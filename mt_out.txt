@@ -1,0 +1,6 @@
+Parakeet Unified English loaded.
+Press Enter to start recording, or Ctrl+C to quit... RECORDING 2s ... speak now
+
+PARAKEET (2.00s audio, 0.06s compute):
+
+

@@ -1,0 +1,6 @@
+Parakeet Unified English loaded.
+Press Enter to start recording, or Ctrl+C to quit... RECORDING 7s ... speak now
+
+PARAKEET (7.00s audio, 0.12s compute):
+Hi, I am testing the live microphone. This is my first interview answer.
+
