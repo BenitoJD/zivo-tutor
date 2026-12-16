@@ -2,36 +2,43 @@
 
 **Talk to Zivo. She explains simply, asks you back, quizzes you, and draws the idea when a picture helps.**
 
-Zivo is a personal, single-learner AI tutor that runs locally on a Mac. The interface is deliberately minimal: a white page, black text, one blue ocean orb, and no timers. Tap the orb, speak your question, and Zivo answers out loud.
+Zivo is a personal, single-learner AI tutor that runs locally on a Mac. The interface is deliberately minimal: a white page, black text, one blue ocean orb, and no timers. Tap the orb, speak your question, and Zivo answers out loud. In **voice mode**, the page becomes an obsidian, transcript-visible workspace inspired by ChatGPT voice: a luminous **Moon-tide** orb floats above a dark pill with `+`, `Type`, a mic and a blue stop. Normal chat stays white.
 
 ![Zivo home — ink question, one blue ocean orb: the Tide Lens](docs/screenshots/home.png)
 
 ## What works
 
-- **Voice-first chat, no takeover** — tap the ocean orb to talk and tap it again to finish. Recording happens **inline in the composer**: the orb and pill bloom with microphone energy, the placeholder and hint say “Listening…”, and the page stays exactly where you are. Thinking is inline too; only while Zivo speaks does the orb slip into its 92 px dock above the composer. Text input is always there.
+- **Voice mode — dark, transcript-visible, no detached Listening screen** — tap the orb and Zivo opens a dark voice workspace rather than a black orb-only overlay. The conversation stays visible (or the welcome headline turns white before the first turn), and a luminous 96 px Moon-tide orb floats bottom-centre above a dark pill: **+**, **Type**, **mic**, and a bright blue **stop (×)**. Listening → thinking → speaking → voice idle all use the same floating orb. The dark workspace persists after the reply, ready for a follow-up, until you exit with the blue stop, Escape, or by clicking/typing in **Type** (or the + attachment). If you cancel before a reply, the light welcome returns; after a conversation the transcript stays, now on the normal white chat. Typed messages still send from the standard light composer.
 - **Real conversation** — Zivo teaches one thing at a time, gives an example, and checks understanding with a misconception-based quick-check MCQ when a good one exists. No quiz spam: many plain factual answers need none.
-- **Premium composer** — a luminous floating pill: layered soft shadow + blue ambient haze, living focus halo, a recessed tactile attach button, SVG send button that wakes into a glossy black circle as soon as there is text, and the Tide Lens seated as a **full-bleed glass bead** at the right — no white moat, no ring at rest. The textarea grows with multi-line input on desktop and mobile.
+- **Premium composer** — a luminous floating light pill: layered soft shadow + blue ambient haze, living focus halo, a recessed tactile attach button, SVG send button that wakes into a glossy black circle as soon as there is text, and the Tide Lens seated as a **full-bleed glass bead** at the right — no white moat, no ring at rest. In voice mode the same composer becomes the dark voice pill described above.
 
 ![Premium composer — glass pill with focus halo, active send arrow, and the full-bleed Tide Lens bead](docs/screenshots/composer.png)
 
-- **Gradual reply reveal** — while Zivo's Kokoro audio plays, her reply appears word by word, synced to the audio clock (250 ms reading-speed fallback). Blocks and the Play/reasoning actions stay hidden until the reveal finishes.
-- **The Tide Lens (ocean orb)** — one lit sapphire-glass lens, not a glowing fbm blob: a single fixed upper-left soft key, a deep saturated cobalt shadow mass (~55% of the face), one neutral pearl softbox reflection, one slow internal tide arc, and a thin directional rim that dies to a dark hairline seat. It owns the blue: the headline is ink, hint chrome is muted, and the period in **zivo.** is a 9 px micro-lens. At rest a faint tide moves; while you listen its light and a soft aura respond to microphone energy, and the cobalt mass stays deep. Supersampled at DPR 1/2/3 (hero 340–720, composer 320 backing) with analytic AA; reduced motion freezes the composed frame. Full record: [docs/orb_tide_lens.md](docs/orb_tide_lens.md). While Zivo speaks the composer bead leaves its slot and the orb travels to a 92 px dock at the **bottom-centre, just above the composer**, with one trailing aura; the answer stays readable above it.
+- **The Tide Lens (always-visible orb)** — normal chat gets one lit sapphire-glass lens: a single fixed upper-left soft key, a deep saturated cobalt shadow mass (`55% of the face), one neutral pearl softbox reflection, one slow internal tide arc, and a thin directional rim dying to a dark hairline seat. Voice mode swaps the palette in-shader (`uLight`) to the **Moon-tide** orb: luminous periwinkle and pearl-white, same geometry and one fixed light, floating on obsidian with a soft blue-white aura. The orb owns the blue: the headline is ink, hint chrome is muted, and the period in **zivo.** is a 9 px micro-lens. Supersampled at DPR 1/2/3 with analytic AA; reduced motion freezes the composed frame. Full record: [docs/orb_tide_lens.md](docs/orb_tide_lens.md).
+- **Gradual reply reveal** — while Zivo's Kokoro audio plays, her reply appears word by word, synced to the audio clock (250 ms reading-speed fallback). Blocks and the Play/reasoning actions stay hidden until the reveal finishes. In voice mode the transcript and floating orb stay in the dark workspace throughout.
+- **Voice controls** — while listening the mic button toggles mute (the recorder track is disabled, aura dims, aria-pressed updates), and the orb or blue stop ends recording. Thinking keeps the orb lit but disabled; the blue stop aborts it quietly. Speaking can be stopped with the blue stop; Escape also exits voice mode.
 - **Adaptive reasoning** — DeepSeek V4.1 Flash is called with `reasoning_effort` chosen per question: `low` for short factual questions and plain explain/difference/comparison requests, `high` for why/how/what-happens, multiple questions, math/code and long questions, `max` for technical cues (prove, derive, solve, debug, design, complexity…) and very long/multi-part questions. The chosen level is shown beside “Play answer”. Budgets: low 8k, high 24k, max 40k completion tokens (reasoning + answer); if reasoning ever leaves no answer, it retries once at 2×.
 - **No time limit** — no timers, no fixed question count, no deadlines. Stop and return whenever.
-- **No phantom scroll** — the welcome screen and ordinary short exchanges fit the viewport exactly: an empty `#thread` reserves no composer padding, so there is no scrollbar until a conversation genuinely fills more than the screen. Once the thread really overflows, normal page scrolling takes over (verified by `qa_scroll_guard.js`).
-- **Inline learning blocks** — optional quick-check MCQ (four options, answer index 0–3, explanation naming the tempting trap) and an inline 480×300 SVG diagram, parsed and validated server-side before TTS or DOM. Raw marker/JSON/SVG can never reach speech; malformed or unsafe blocks never render.
+- **No phantom scroll** — light welcome and short exchanges fit the viewport exactly: an empty `#thread` reserves no composer padding, so there is no scrollbar until a conversation genuinely fills more than the screen. Voice-mode listening from welcome is also exactly one viewport; the transcript scrolls only when it really overflows (verified by `qa_scroll_guard.js` and the voice QA).
+- **Inline learning blocks** — optional quick-check MCQ (four options, answer index 0–3, explanation naming the tempting trap) and an inline 480×300 SVG diagram, parsed and validated server-side before TTS or DOM. Raw marker/JSON/SVG can never reach speech; malformed or unsafe blocks never render. Dark voice mode styles quiz/diagram cards for the dark workspace.
 - **Pi diagram illustrator** — diagrams are not one-shot LLM layout attempts anymore. Zivo's rough SVG is handed to the **Pi coding-agent harness** (https://pi.dev), which redesigns it with a house art-direction skill, renders it with headless Chrome, runs a geometry checker and looks at its own preview before writing the final SVG. The final artifact is validated by the app before display. See below.
 - **Uploads** — PDF, DOCX, TXT/MD/CSV/JSON/HTML and images (OCR). A `+` button in the composer uploads through `/api/upload`; attachment chips show progress and ready states. The extracted text (capped to a context-sized excerpt) is injected into the next chat turn with the filename, so answers can cite the actual material.
 
 ![Pi-illustrated diagram — stack vs queue: two tinted panels, 21+ unit typography, arrows, one-glance reading path](docs/screenshots/pi-diagram.png)
 
-![Inline listening — the Tide Lens blooms in the composer, placeholder and hint say Listening…, and the page stays put](docs/screenshots/listening.png)
+## Voice mode gallery — inspired by ChatGPT voice
 
-![Inline thinking — Zivo thinking deeply in the thread while the composer orb holds the light](docs/screenshots/listening-thinking.png)
+![Voice mode listening — dark welcome, the luminous Moon-tide orb floating above the dark pill with +, Type, mic and blue stop](docs/screenshots/voice-mode-listening.png)
 
-![Zivo speaking — text revealing gradually, the Tide Lens docked bottom-centre above the composer](docs/screenshots/speaking.png)
+![Voice mode thinking — Z thinking deeply in the dark transcript while the orb stays put](docs/screenshots/voice-mode-thinking.png)
 
-<img src="docs/screenshots/mobile.png" width="320" alt="Zivo at 390px, 3× Retina: the Tide Lens hero orb and 46px composer bead, no horizontal overflow">
+![Voice mode speaking — transcript visible, orb floating, word-by-word reveal](docs/screenshots/voice-mode-speaking.png)
+
+![Voice mode idle after the reply — dark workspace waits for the next spoken turn](docs/screenshots/voice-mode-idle.png)
+
+![Exited to normal chat — transcript intact, light page, Tide Lens back inside the composer](docs/screenshots/voice-mode-exited.png)
+
+<img src="docs/screenshots/voice-mode-mobile.png" width="330" alt="Zivo voice mode at 390 px, 3× Retina: Moon-tide orb floating above the dark pill with +, Type, mic and blue stop">
 
 ## Diagram illustrator: the Pi harness in Zivo
 
@@ -157,13 +164,13 @@ Provider-side cache TTL/eviction is outside our control: the first call after a 
 | `harness/prompts/diagram_artist.md` | Pi operating brief: inputs, required write→check→view→fix loop, do-nots |
 | `learning_blocks.py` | Parser/validator for optional quiz + diagram blocks; history + prompt fragment |
 | `file_ingest.py` | Document/image text extraction for uploads |
-| `web/index.html` | The whole minimal frontend: Tide Lens WebGL orb, inline voice recording/thinking, speaking dock, gradual reveal, quiz renderer, Pi diagram placeholder + job poll |
+| `web/index.html` | The whole minimal frontend: deep Tide Lens + Moon-tide voice orb shader, dark transcript-visible voice mode, controls, reveal, quiz renderer, Pi diagram placeholder + job poll |
 | `web/upload.js`, `web/upload.css` | Self-contained attachment UI (chips, upload, retry, drag-drop) |
 | `docs/learning_quality.md` | MCQ/diagram pedagogy, rules, examples, QA checklist |
-| `docs/orb_tide_lens.md` | Current orb design record: Tide Lens material, optical sizes, motion, a11y, QA |
+| `docs/orb_tide_lens.md` | Current orb design record: Tide Lens, Moon-tide voice orb, dark voice workspace, sizes, motion, a11y, QA |
 | `docs/orb_design_council.md` | 108-voice orb design council: 8 live specialists + 100 independent agent personas |
 | `test_learning_blocks.py`, `test_file_ingest.py` | Unit tests (88 tests total) |
-| `cdp_blocks_test.js`, `qa_live_full.js`, `qa_orb_lens.js`, `qa_scroll_guard.js`, `docs/screenshots/` | Headless Chrome QA scripts (blocks, full voice/reveal/upload, DPR/mobile/reduced-motion orb, scroll/no-phantom-scroll) and captured states |
+| `cdp_blocks_test.js`, `qa_live_full.js`, `qa_voice_controls.js`, `qa_orb_lens.js`, `qa_scroll_guard.js`, `docs/screenshots/` | Headless Chrome QA scripts (blocks, full voice-mode + reveal + upload, Escape/stop/abort/mobile controls, DPR/mobile/reduced-motion orb, no-phantom-scroll) and captured states |
 | `sample_answer_48k.wav` | Fake-microphone fixture for voice QA |
 | `web_app_interview_coach.py`, `web/index_interview_coach.html` | Earlier interview-coach prototype kept for history |
 
@@ -172,16 +179,17 @@ Provider-side cache TTL/eviction is outside our control: the first call after a 
 ```bash
 .venv/bin/python -m unittest test_learning_blocks test_file_ingest      # 88 unit tests
 .venv/bin/python harness/skills/diagram/scripts/test_check_diagram.py      # 13 checker tests (Chrome)
-# Headless Chrome on :9222, server on :8787:
+# Headless Chrome on :9222 (fake mic flags for voice tests), server on :8787:
+node qa_live_full.js                    # 27/27 voice mode + orb + reveal + upload
+node qa_voice_controls.js               # 10/10 Escape / blue-stop / abort / mobile dark layout
+node qa_orb_lens.js                     # 11/11 DPR1/2/3, mobile, backing, reduced-motion stillness
+node qa_scroll_guard.js                 # 8/8 welcome/short chat never scroll; long chat does
 node cdp_blocks_test.js --api-only      # /api/chat quiz+diagram contract
 CDP_WAIT_MS=220000 DIAGRAM_WAIT_MS=380000 node cdp_blocks_test.js --ui-only  # waits for async Pi SVG, then clicks MCQ
-node qa_live_full.js                    # inline voice (no overlay), orb halo, bottom dock, reveal, upload funnel
-node qa_orb_lens.js                     # DPR 1/2/3, 390px mobile, backing resolution, reduced-motion stillness
-node qa_scroll_guard.js                 # welcome + short chat never scroll; scroll appears only on real overflow
 python3 cache_probe.py                  # live prompt-cache hit rates + aggregate stats
 ```
 
-Latest live runs on Zivo: **24/24** full live QA on the inline-voice build (WebGL orb live; recording stays inline — no full-screen stage, placeholder “Listening…”, aria “Finish recording”, halo opacity 0.919 at energy 0.968; thinking inline with aria “Zivo is thinking” and the composer orb disabled; speaking hands off to the 92 px dock and back with no duplicate orb; dock centred x=720, orb bottom 646 above composer top 654; every reply word revealed; upload answer; zero console errors), **11/11** Tide Lens visual QA (DPR 1/2/3 backing, 390 px mobile no-overflow, reduced-motion frames hash-identical) and **8/8** scroll-guard checks (welcome, short chat and new chat never scroll; long chat does; 1440×900/757 and 390×844). Earlier passes: **UI 10/10** blocks QA on the async Pi-illustrated pipeline (first reply speaking at 21.7 s, audio done at 81.2 s; Pi SVG arrived asynchronously at 76.4 s after idle — the user reads/answers while the placeholder resolves) and 24/24 pre-orb full QA. Unit/checker: 88/88 + 13/13. Main-model latency is provider-variable; plain explanations route to `low`, cutting a repeated stack-vs-queue reply from ~90–300 s at high to ~20–46 s in observed runs.
+Latest live runs on Zivo: **27/27** full live QA on the dark voice-mode build (no detached voice stage; body rgb(5,5,8); 96 px Moon-tide orb at x=720, bottom 640 above pill top 654 through listening/thinking/speaking/voice-idle; mic mute disables the real audio track and unmute restores it; blue stop and Escape cancel cleanly; Type exits to rgb(252,252,250) light chat with the transcript intact, send arrow back and the 52 px Tide Lens in the composer; upload answer; zero console errors), **10/10** voice-control QA (Escape and blue-stop cancel listening and restore the light welcome; blue stop during thinking aborts quietly with inflight false; 390×844 @3x mobile dark mode has docW 390, 86 px orb centred at x=195 bottom 741 above pill top 753; zero overflow), **11/11** Tide Lens visual QA (DPR 1/2/3 backing, mobile no-overflow, reduced-motion frames byte-identical) and **8/8** scroll-guard checks (welcome 900/900, 757/757, 844/844; short chat no scroll; long chat scrolls). Unit/checker: 88/88 + 13/13. Earlier passes: **UI 10/10 + API 10/10** blocks QA on the async Pi-illustrated pipeline. Main-model latency is provider-variable; plain explanations route to `low`, cutting a repeated stack-vs-queue reply from `90–300 s at high to `20–46 s in observed runs.
 
 ## Status
 

@@ -1,100 +1,128 @@
-# The Tide Lens — Zivo's always-visible orb
+# The Tide Lens & Moon-tide voice mode — Zivo's always-visible orb
 
 ![The Tide Lens — Zivo's sapphire-glass ocean orb](screenshots/hero-orb.png)
 
-**Thesis.** Stop drawing a glowing AI blob. Light one small sapphire-glass lens containing a deep ocean — one fixed soft key, one neutral reflection, one slow internal tide, a thin directional rim and a deep cobalt shadow mass. Glow is earned by voice, never painted on at rest.
+**Thesis.** Stop drawing a glowing AI blob. In normal chat, the orb is a deep sapphire-glass Tide Lens — one fixed soft key, one neutral reflection, one slow internal tide, a thin directional rim and a deep cobalt shadow mass. In voice mode, the same fixed-light geometry becomes the **Moon-tide** orb: luminous periwinkle and pearl white floating above a dark pill in a transcript-visible, obsidian voice workspace inspired by ChatGPT voice mode. Glow is earned by voice, never painted on at rest; normal chat stays white.
 
-The user pointed at the composer orb and asked for Apple-grade craft on the thing people see always. The harness caps live sub-agents at 8 concurrent, so the design ran as **8 specialist sub-agents plus 100 independent design-agent calls** in a parallel council; all 100 returned. The full 108-voice record is in [orb_design_council.md](orb_design_council.md). This is the resulting design and its implementation.
+The user first pointed at the tiny composer orb and asked for Apple-grade craft on the thing people see always. The harness caps live sub-agents at 8 concurrent, so that design ran as **8 specialist sub-agents plus 100 independent design-agent calls** in a parallel council; all 100 returned. The full 108-voice record is in [orb_design_council.md](orb_design_council.md). Later the user shared ChatGPT's dark voice mode as their inspiration and chose: **dark transcript-visible voice mode + luminous light orb; normal chat stays white.** This is the resulting design and implementation.
 
-## What changed, and why it reads as an object
+## Light chat — the Tide Lens
 
 | Before | Tide Lens |
 |---|---|
-| 3-octave fbm cloud + radius shimmer + hue drift; a soft blurry blue marble, worse at 52 px | Analytic sphere, no fbm/hash noise. One fixed upper-left key `L=(-0.46, 0.58, 0.67)` shapes a five-stop ink→deep→cobalt→brand-blue ramp. Roughly 55% of the face is saturated deep-cobalt shadow, not pastel fog. |
+| 3-octave fbm cloud + radius shimmer + hue drift; a soft blurry blue marble, worse at 52 px | Analytic sphere, no fbm/hash noise. One fixed upper-left key L = (-0.46, 0.58, 0.67) shapes a five-stop ink → deep → cobalt → brand-blue ramp. Roughly 55% of the face is saturated deep-cobalt shadow, not pastel fog. |
 | World-space highlight blob plus a separate pin dot; milky cyan wash | **One** curved, pearl-neutral softbox reflection folded into a tight glint, no second pinpoint. Sheen is minimal. |
-| Broad S-ribbon + filament + a second arc = logo swirl / generic glass marble | **One** slow, asymmetric, windowed internal tide arc. Dim, soft, deeply blue — internal light, not a second surface reflection. It still reads at 26 px radius; large sizes reveal only a faint swell, no extra decoration. |
-| Soft `smoothstep(.965,1)` silhouette, uniform fresnel halo, white moat + stacked blue rings around the composer orb | Crisp analytic alpha edge (supersampled), one thin **directional** lower-right rim (lights the edge and dies to an ink seat upper-left), no bright double ring. Composer orb is full-bleed glass; no white ring, no idle halo. |
+| Broad S-ribbon + filament + a second arc = logo swirl / generic glass marble | **One** slow, asymmetric, windowed internal tide arc. Dim, soft, deeply blue — internal light, not a second surface reflection. Still reads at 26 px radius; large sizes reveal only a faint swell. |
+| Soft 0.965–1 silhouette, uniform fresnel halo, white moat + stacked blue rings around the composer orb | Crisp analytic alpha edge (supersampled), one thin **directional** lower-right rim that dies to an ink seat upper-left, no bright double ring. The composer orb is full-bleed glass; no white ring, no idle halo. |
 | Same shader scaled from 52 to 420 full-screen; soft/pixel-ish at 1×; hidden canvases drawn every frame | Size-aware shading and backing. Small beads get a lifted saturated cobalt shadow floor so they never turn dark candy; detail is absent at 52 px and restrained at hero sizes. Visible orbs only; caches/handles context loss. |
-| Candy-blue headline competed with the orb; the brand period was a plain dot | **The orb owns the blue.** Headline and hint bullet are ink/muted; the blue is the orb, its voice halo, focus glow and the wordmark's 9 px micro-lens. |
+| Candy-blue headline competed with the orb; the brand period was a plain dot | **The orb owns the blue.** Headline and hint chrome are ink/muted; the blue is the orb, its earned glow and the wordmark's 9 px micro-lens. |
 
 ![Composer — full-bleed glass bead, no white ring, ink headline system](screenshots/composer.png)
 
-## The system at a glance
+- **One light, one blue family.** Shadow: deep cobalt/navy (#031A5C family); mid: cobalt; lit: brand #2C65E9 family; ice/periwinkle only in the tide, rim and reflection. No cyan body fill, no hue cycling, no purple/pink.
+- **One material, rendered honestly.** Opaque glass bead; neutral pearl softbox; deep blue internal caustic; lower-right cobalt transmission. No sparkles, particles, nebula or drawn wave glyph.
+- **One edge.** Clean circular silhouette in device pixels: alpha = 1 - smoothstep(1 - aa, 1, r), aa = 1.25 / uSize in viewBox units, supersampled backing. On paper the outside edge is an ink-cobalt hairline with a thin ice-blue directional rim fading out upper-left. No uniform fresnel ring, no second inner ring.
 
-- **One light, one blue family.** Key light upper-left; lit region only in the top-left third. Shadow: deep cobalt/navy (`#031A5C` family); mid: cobalt; lit: brand `#2C65E9` family; ice/periwinkle only in the tide, rim and reflection. No cyan body fill, no hue cycling, no purple/pink.
-- **One material, rendered honestly.** Opaque glass bead; softbox reflection is neutral pearl; tide is a deep blue internal caustic; lower-right transmitted light is cobalt. No sparkles, no particles, no nebula, no drawn wave glyph.
-- **One edge.** A clean circular silhouette in device pixels: `alpha = 1 - smoothstep(1 - aa, 1, r)` with `aa = 1.25 / uSize` in viewBox units and supersampled backing. On paper the outside edge is a dark ink-cobalt hairline with a thin ice-blue directional rim that fades out upper-left. No uniform fresnel ring, no second inner ring.
+## Voice mode — dark, transcript-visible, inspired by ChatGPT voice
+
+The user's reference: a dark conversation with the messages still visible, a luminous pale orb floating above a dark action pill, and voice controls in the pill. The old detached Listening screen was removed; voice now opens a complete workspace.
+
+![Voice mode listening — dark welcome, Moon-tide orb above the dark pill](screenshots/voice-mode-listening.png)
+
+**Enter.** Tap the ocean orb from idle (light chat or welcome). The page switches to obsidian #050508; existing transcript stays visible, or the welcome headline turns white when no messages exist yet. A luminous **Moon-tide** orb floats bottom-centre above a dark pill. There is no detached Listening screen and no page lock; the composer pill takes the reference's layout: **+**, **Type**, **mic**, and a bright blue **stop (×)**.
+
+- **Orb placement:** 96 px at desktop (86 px on ≤640 px), 14 px above the dark pill (12 px mobile), perfectly centred. In voice mode there is one orb: the same button carries listening, thinking, speaking and voice-idle. The transcript renders beneath it and keeps clear space; normal light-mode dock is not used here.
+- **Listening:** the Moon-tide orb's aura opens with mic RMS; hint reads “Listening… tap the orb when you're done”; aria “Finish recording”; mic button is live and can be muted/unmuted (tracks disabled; aura dims; icon slash + aria-pressed); input is disabled; the orb itself stops recording on tap.
+- **Thinking:** orb stays exactly put, fully lit, disabled; the normal “Thinking deeply…” row appears with Z avatar; hint “Zivo is thinking…”; mic disabled; blue stop remains enabled and cancels/aborts quietly.
+- **Speaking:** orb stays floating; the transcript reveals word by word; hint “Zivo is speaking…”; blue stop interrupts speech and closes voice mode; there is no ghost orb in the composer and no dock swap.
+- **Voice idle after the reply:** the dark workspace stays open, ready for a follow-up — orb enabled, mic enabled (tap to start a new recording), orb tap starts listening; placeholder “Type”; hint “Tap the orb to speak”. The conversation remains visible in dark styling.
+- **Exit to normal chat:** blue stop (×), Escape, clicking **Type** / focusing the input, typing, or using + attachment all close voice mode; the page returns to white chat with the orb back in the pill; transcript is intact. If no conversation happened (listening cancelled, or thinking aborted before a reply), the light welcome restores. Standard typed messages whose TTS speaks on white may still use the 92 px speaking dock; voice-mode turns use the floating voice orb.
+
+![Voice mode thinking](screenshots/voice-mode-thinking.png)
+
+![Voice mode speaking — transcript visible, Moon-tide orb floating above the dark pill](screenshots/voice-mode-speaking.png)
+
+![Voice mode idle after the reply — dark workspace waits for the next spoken turn](screenshots/voice-mode-idle.png)
+
+![Exited to normal light chat — transcript intact, Tide Lens back in the composer](screenshots/voice-mode-exited.png)
+
+<img src="screenshots/voice-mode-mobile.png" width="320" alt="Zivo voice mode at 390 px, 3× Retina: Moon-tide orb floating above the dark pill with +, Type, mic and blue stop">
+
+### The Moon-tide material
+
+The same analytic sphere, fixed upper-left key, softbox position and one tide arc are shared. A **uLight** uniform switches the palette in-shader (deep branch unchanged when 0; luminous branch early-returns when 1):
+
+- Body: deep periwinkle #3347D6 → luminous periwinkle/cobalt → pale sky #C7DBFF; most of the face is light, shadow is saturated periwinkle rather than grey or black.
+- Tide: the same curved arc becomes a pearl-white luminous ribbon with a soft periwinkle trough just below it for depth; a second light swell adds silk. No new noise/hash.
+- Reflection: neutral-white curved softbox tip; no second pinpoint.
+- Rim/edge: luminous pearl-white lower-right rim, periwinkle edge upper-left; on obsidian, glow is carried by a soft blue-white CSS aura (opacity rises with voice energy) plus drop-shadow bloom. There is no dark hairline in voice mode.
+- The 228 px beauty study in the light-orb lab confirmed the material; shipping size is 96 px desktop / 86 px mobile, where it reads as a glowing moon-pearl rather than a shrunken 420 px texture.
+- The clock is the same single rAF: uTime, uEnergy (0.14 idle; listening 0.38 + 0.62 × smoothstep(0.012, 0.12, micRMS); thinking 0.27; speaking 0.82 ± 0.05), aura lag, breath; voice-mode CSS energy goes into aura/rim; reduced-motion freezes shader time and breath.
 
 ### Optical sizes (not one texture stretched)
 
 | Context | CSS size | Backing (DPR 1 / 2 / 3) | Design |
 |---|---|---|---|
-| Composer bead — always there | 48 px lens in a 52 px hit target (46/50 on ≤640 px mobile) | 320 / 320 / 320 (4× minimum) | Single glint, deep cobalt floor, restrained internal tide; no halo at rest; hairline + tight blue-tinted contact shadow. On tap it becomes the inline recorder: aura blooms with mic energy, placeholder/hint say Listening…, tap again to finish. |
-| Speaking dock | 92 px | 368 / 368 / 368 | Same light figure; one soft aura that trails voice; no ring stacks. |
-| Welcome hero | 170–240 px responsive | 340–480 / 340–480 / 510–720 | Gallery object: quiet ambient spill + natural blue contact shadow; deep shadow mass, softbox, visible clean tide arc. |
+| Light composer bead | 48 px lens in 52 px hit target (46/50 mobile) | 320 / 320 / 320 | Deep cobalt Tide Lens, single glint, tide arc; no halo at rest; hairline + contact shadow. |
+| Voice-mode floating orb | 96 px desktop, 86 px mobile | 384 / 384 / 384 (344 mobile) | Moon-tide luminous variant; same geometry; 96 px target; aura + drop-shadow; stays put through listening → thinking → speaking → voice idle. |
+| Typed-TTS speaking dock (normal chat) | 92 px | 368 / 368 / 368 | Deep Tide Lens; one soft aura; appears only when a typed reply speaks outside voice mode. |
+| Welcome hero | 170–240 px responsive | 340–480 / 340–480 / 510–720 | Gallery Tide Lens; quiet ambient spill + contact shadow. Hidden in voice mode (the floating Moon-tide orb is the single voice orb). |
 
-Backing formula (`orbPixelSize`): `min(1400, max(320, round(css * (css <= 120 ? max(4, dpr) : maximum(2, dpr)))))`; all orbs are supersampled at 1× and match the physical grid on Retina. The composer lens is 48/46 px so the 52 px target stays comfortable; the canvas is never stretched past a usable LOD.
+Backing formula (orbPixelSize): min(1400, max(320, round(css × (css ≤ 120 ? max(4, dpr) : max(2, dpr))))). All orbs are supersampled at 1× and match the physical pixel grid on Retina.
 
-### Inline voice — the composer is the stage
+### Motion, state and accessibility
 
-There is **no full-screen listening/thinking overlay**. The old `#voiceStage`, its 420 px orb and its copy were removed at the user's request. Recording happens in place:
-
-- Tap the composer orb → `listening`; the same 48 px bead becomes the recorder. `--orb-energy` follows mic RMS, `.wave::before` opens a soft cobalt aura, the composer takes its active ring, `placeholder` becomes `Listening…`, the hint becomes `Listening… tap the orb when you’re done` with an active blue dot, and the button's aria-label becomes `Finish recording`. Tap the same orb again to stop. The welcome hero orb, if still visible, shares the same energy; the page never locks or moves.
-- `thinking` stays inline: the orb remains present and fully lit (disabled, not dimmed), placeholder/hint say `Zivo is thinking…`, the button reads `Zivo is thinking`, and the normal “Thinking deeply…” row appears in the thread. No page overflow change.
-- Only `speaking` hands the orb off: the composer slot hides and the 92 px dock orb appears bottom-centre above the composer; placeholder/hint say `Zivo is speaking…`. On idle the composer bead returns and aria-label resets to `Tap to speak`.
-
-![Inline listening](screenshots/listening.png)
-
-![Inline thinking](screenshots/listening-thinking.png)
-
-### Motion & state — stillness is default, motion is earned
-
-- **One clock.** One rAF writes `--orb-energy` (surface, 80 ms attack / 320 ms release), `--orb-aura` (halo, 160 ms lag) and `--orb-breath` (9 s sine) for the hero aura, inline composer aura and dock glow. The old independent CSS aura/halo keyframes are disabled; the shader's tide runs from the same time base.
-- **Energy table:** idle `.14`; listening `.38 + .62 × smoothstep(.012,.12, micRMS)`; thinking `.27`; speaking `.82 + .05 sin(2πt/3.6)`. Energy mainly feeds motion/pool/tide/rim, not a global brightness multiply. Inline listening energy opens the composer orb/pill aura and softly lifts the lit pool; the cobalt shadow stays deep. Thinking keeps the bead present but calm.
-- **Hover/press:** hover lifts 1 px + scale 1.028 with a 160 ms ease; press compresses to .945 in 90 ms; focus adds a 2 px cobalt outline at 3 px offset. No hover glow, no jitter.
-- **Handoff:** during `speaking` the composer voice button is removed from the slot (no ghost orb beside the dock) and the docked orb appears at bottom-centre above the composer. On idle the composer bead returns. No duplicate orb is rendered. During listening/thinking the composer bead is the only orb besides the welcome hero.
-- **Reduced motion:** `prefers-reduced-motion` freezes shader time at a composed frame, fixes breath to .5 and caps energy (.14/.72/.30/.82 per state); animations are disabled. In QA, two frames 650 ms apart are byte-identical. 
-- **Accessibility:** ARIA labels stay on the real buttons (`Tap to speak`, `Finish recording`, `Stop Zivo's voice`); orb canvases are decorative; state is text + topbar status, never hue alone. Hint/placeholder contrast was raised (#6f7584 on paper, #787e8b placeholder).
+- **Hover/press:** light-mode orb hover lifts 1 px + scale 1.028, press .945 in 90 ms; dark voice orb hover lifts 1 px + scale 1.028, mic/stop press .94. No hover glow.
+- **Controls:** + upload remains the upload.js button (using it leaves voice mode); Type field is the real textarea (enabled in voice idle; focus/pointerdown/input exits); mic button toggles mute while listening or starts listening in voice idle; blue stop cancels/aborts/stops/exits. All have aria-labels/pressed state updated per state; Escape exits.
+- **Reduced motion:** prefers-reduced-motion freezes shader time at a composed frame, fixes breath to 0.5 and caps energy; animations disabled. Verified two frames 650 ms apart hash-identical on home.
+- **Contrast:** voice-mode body text #eef1f8 on #050508; user bubble #1a3f7d with #eef4ff; avatars #1b1d24 with Z; inactive mic icon dims to .45; placeholder #8d95a7. Default light hint/placeholder were raised to #6f7584/#787e8b.
+- **No phantom scroll:** the empty thread is hidden on welcome; light welcome is exactly one viewport; dark listening from welcome is also 900/900 both in QA. Voice mode thread has 322 px bottom clearance for the floating orb + pill; scrolling only when content overflows.
+- **Persistence and handoff:** voice mode stays dark after a reply until Type / Escape / X; the orb never teleports; there is no duplicate orb. Normal chat returns light with the deep Tide Lens in the composer.
 
 ### The mark itself
 
-The period in **zivo.** is a 9 px Tide Lens drawn with layered radial gradients: dark ink-cobalt body, tiny upper-left pearl glint, tight contact shadow and a 6 px blue halo. It uses the same fixed-light figure as the 48 px inline bead, the 92 px speaking dock and the hero, so the smallest thing people see is already the orb. The headline is ink; the orb is the only chromatic hero. A hint bullet and focus glow stay quiet in neutral/blue.
+The period in **zivo.** is a 9 px Tide Lens drawn with layered radial gradients: ink-cobalt body, tiny upper-left pearl glint, tight contact shadow and a 6 px blue halo. It uses the same fixed-light figure as the 48 px light bead, the 96 px voice orb, the 92 px dock and the hero. Headline is ink; hint chrome muted; the blue belongs to the orb and its earned glow.
 
 ## What the council and critics changed
 
-These reviews were made while a 420 px full-screen listening stage still existed; the user later removed that screen and moved listening/thinking inline into the composer. The material lessons below carried over to the inline bead, hero and dock.
+The design reviews were made while the old 420 px full-screen listening stage existed; the user later removed that screen, then chose a dark transcript-visible voice mode with the luminous Moon-tide orb. The material lessons carried over to both light and voice variants.
 
-The first implementation (v4) added a much cleaner analytic glass body, but the second-round critique was sharp and correct: it still read as a *glossy 3D ball*, with a bright cyan fill, a condensed S-ribbon that looked like a logo/eye, a stray pin glint, a double edge and an exposure that bleached the orb on the black stage. The final build responds directly:
+The first implementation (v4) added a cleaner analytic glass body, but the second-round critique was sharp: it read as a glossy 3D ball, with bright cyan fill, a condensed S-ribbon like a logo/eye, a stray pin glint, a double edge and an exposure that bleached the orb on the black stage. The final light build responds directly:
 
-- **Apple material director:** “Stop drawing a nebula in a circle… one lit glass body.” → fixed key, single material, deep shadow, one edge; dark-stage energy must not lift the body. Later verdict on the white/paper v5: *“Yes on the white paper — home, dock and the 52px bead now read as a machined cobalt-glass lens.”* Last note: black-stage exposure; v5e removes the body lift and keeps energy in the thin rim, tide and aura.
-- **Brand/icon designer:** “Candy cyan, no calm… enlarge the single tide into one clean arc that still reads at 26px; halve the light.” → tide redesigned as one windowed internal arc, cyan/pearl pulled toward blue, highlight neutralised, 9 px period made a real micro-lens. Verdict: *“Yes… for the first time it reads as one authored object.”*
-- **Red-team critic:** “Two swooshes… make the tide interior light, cut its cyan, lift the small-size shadow floor; recolor the headline ink so the orb owns all the blue.” → v5e dims/softens the tide into internal light, lifts the 52 px shadow floor, folds the single neutral glint, and recolors the headline/hint. (Remaining judgement call: it is still a glossy jewel at heart — intentionally.)
-- **Shader artist / WebGL engineer / motion / micro-interaction / ambient voice leads:** analytic sphere normals, no fbm, directional rim, no white moat; `uSize` LOD; 320/840 supersampling; one rAF; visible-only draws; context-loss handlers; reduced-motion freeze; calm touchable states. Their full briefs are summarised in the council document.
+- **Apple material director:** “Stop drawing a nebula in a circle… one lit glass body.” → fixed key, single material, deep shadow, one edge. Later verdict on white: “Yes on the white paper — home, dock and the 52px bead now read as a machined cobalt-glass lens.”
+- **Brand/icon designer:** “Candy cyan, no calm… enlarge the single tide into one clean arc that still reads at 26px; halve the light.” → one windowed internal arc, cyan/pearl pulled toward blue, neutralised highlight, real 9 px period micro-lens. Verdict: “Yes… for the first time it reads as one authored object.”
+- **Red-team critic:** “Two swooshes… make the tide interior light, cut its cyan, lift the small-size shadow floor; recolor the headline ink so the orb owns all the blue.” → v5e dims/softens the tide, lifts 52 px shadow floor, folds the single glint, recolours headline/hint. Remaining judgement: still a glossy jewel at heart — intentionally.
+- **Shader artist / WebGL engineer / motion / micro-interaction / ambient voice leads:** analytic normals, no fbm, directional rim, no white moat; uSize LOD; 320/840 supersampling; one rAF; visible-only draws; context-loss handlers; reduced-motion freeze; calm touchable states.
+- **Voice mode iteration (ChatGPT reference chosen by the user):** dark transcript workspace, light Moon-tide orb, floating above the pill, + / Type / mic / blue stop; one orb across listening, thinking, speaking and voice idle; clean cancellation, abort and welcome restore. Built and independently verified by qa_live_full.js and qa_voice_controls.js.
 
 ## Verification
 
-```bash
-.venv/bin/python -m unittest test_learning_blocks test_file_ingest      # 88/88
-.venv/bin/python harness/skills/diagram/scripts/test_check_diagram.py # 13/13
-node cdp_blocks_test.js --ui-only / --api-only        # quiz + diagram + live pipeline (10/10 UI + 10/10 API; async Pi variant UI 10/10)
-node qa_live_full.js                                 # 24/24 inline voice, orb halo, dock, reveal, topbar, upload
-node qa_orb_lens.js                                  # 11/11 DPR1/2/3, mobile 390, backing, reduced-motion stillness
-node qa_scroll_guard.js                              # 8/8 welcome/short chat never scroll; long chat does
-```
+Commands (Chrome CDP on 9222, server on 8787; fake mic sample for voice):
 
-Live evidence at 1440×900, 1440×757 and 390×844:
+- .venv/bin/python -m unittest test_learning_blocks test_file_ingest — 88/88 unit tests
+- .venv/bin/python harness/skills/diagram/scripts/test_check_diagram.py — 13/13 checker tests
+- node qa_live_full.js — 27/27 full live voice-mode + reveal + upload QA
+- node qa_voice_controls.js — 10/10 voice controls / cancel / abort / mobile QA
+- node qa_orb_lens.js — 11/11 DPR1/2/3, mobile, backing, reduced-motion QA
+- node qa_scroll_guard.js — 8/8 no-phantom-scroll QA
+- node cdp_blocks_test.js — 10/10 UI + 10/10 API for quiz/diagram blocks (async Pi pipeline; earlier pass)
 
-- **24/24** full live QA after the inline-voice refactor (WebGL hero live; no `#voiceStage`, inline listening placeholder `Listening…`, aria `Finish recording`, halo opacity .919 at energy .968; inline thinking aria `Zivo is thinking` with the orb disabled but lit; speaking hides the composer bead for the dock orb and returns it on idle; dock centred at x=720, orb bottom 646 above composer top 654; all 193/193 words revealed; no gated leftovers; upload answer; zero console errors).
-- **11/11** Tide Lens visual QA: DPR1 hero 480 / wave 320, DPR2 480/320, DPR3 720/320; composer sits inside the pill; mobile 390 has no horizontal overflow, 46 px lens at 320 backing; reduced-motion frames 650 ms apart hash-identical, frozen clock `breath=0.500`.
-- **8/8** scroll guard: welcome is exactly one viewport at 1440×900 (doc 900 px), 1440×757 (757 px) and 390×844 (844 px); a two-message exchange also fits; 18 injected messages overflow naturally (doc 1795 px, maxScroll 895); new chat returns to a non-scrolling welcome. The empty thread is hidden (`:empty{display:none}`), so its 225 px composer reserve is not added until a real message exists.
-- **DPR 1/2/3** screenshots and crops are in [screenshots](screenshots/). Piper diagram/caching tests remain green (88 unit + 13 checker).
+Live evidence (1440×900 and 390×844):
+
+- **27/27 full live QA**: voice opens dark workspace (body bg rgb(5,5,8), no voiceStage, placeholder Type, send hidden, mic/end visible, hint Listening, welcome visible with hero hidden, doc 900/900); voice orb 96 px centred at x=720, bottom 640 above pill top 654; halo raised; mic mute disables track, aria Unmute, unmute restores; dark thinking keeps orb disabled but opacity 1 and focused as the only orb; speaking keeps 96 px orb at x=720/bottom 640, hint “Zivo is speaking…”, no dock, text reveals gradually, topbar sticky; after speech dark voice idle persists (input enabled, Type, orb/mic/end enabled, hint Tap the orb to speak, 141/141 words, no gated blocks); Type/pointerdown exits to rgb(252,252,250) light chat with transcript intact, wave 52 px inside composer, send back, mic/end hidden; new chat reload + upload answer + zero console errors.
+- **10/10 voice controls QA**: dark voice opens from welcome (hero hidden, 96 px orb, doc 900/900); Escape cancels listening and restores light welcome (hero visible, wave 52 px in composer, placeholder Ask anything, no media active, 0 msgs, 0 errors); blue × cancels listening likewise; thinking is dark/cancelable; blue × during thinking aborts quietly, removes thinking row, inflight false, welcome restored; mobile 390×844 has no horizontal overflow (docW 390) and dark voice orb is 86 px centred x=195 bottom 741 above pill top 753; mobile × restores light welcome with no overflow; zero exceptions/console errors.
+- **11/11 Tide Lens visual QA**: DPR1 hero 480 / wave 320, DPR2 480/320, DPR3 720/320; composer inside pill; mobile 390 no overflow with 46 px bead at 320 backing; reduced-motion frames 650 ms apart hash-identical, frozen clock breath=0.500.
+- **8/8 scroll guard**: welcome 1440×900 docH 900, 1440×757 docH 757, 390×844 docH 844; short 2-message exchange docH 900 (no scroll); 18 messages docH 1795 maxScroll 895 (scrolls); new chat returns non-scrolling welcome.
+- **DPR1/2/3** screenshots and voice-mode states are in [screenshots](screenshots/). App green in the browser at 1440×900 and 390×844 with zero console errors.
 
 ### Files
 
-- [web/index.html](../web/index.html) — `orb.frag` shader, `orbPixelSize` / WebGL context, `orbFrame` clock and state loop, inline voice recording/thinking, orb/wordmark/composer/dock CSS.
-- [qa_orb_lens.js](../qa_orb_lens.js) — DPR, mobile, backing-resolution and reduced-motion visual QA.
-- [qa_scroll_guard.js](../qa_scroll_guard.js) — no-phantom-scroll regression: welcome/short chat fit, long chat scrolls.
+- [web/index.html](../web/index.html) — orb shader with deep + uLight Moon-tide branches, orbPixelSize/context/frame loop, dark voice-mode CSS, voice state machine (enter/exit, mute, abort, Type/Escape, mobile), drag/drop and upload integration.
+- [qa_live_full.js](../qa_live_full.js) — full live voice-mode + reveal + typed upload + audio QA.
+- [qa_voice_controls.js](../qa_voice_controls.js) — Escape/blue-stop cancel, thinking abort, mobile dark layout and welcome restore.
+- [qa_orb_lens.js](../qa_orb_lens.js) — DPR, mobile, backing and reduced-motion visual QA.
+- [qa_scroll_guard.js](../qa_scroll_guard.js) — no-phantom-scroll regression.
 - [docs/orb_design_council.md](orb_design_council.md) — all 100 council personas plus the 8 live specialists' synthesis.
 - [README.md](../README.md) — user-facing overview, screenshots, tests and run instructions.
 
-> Earlier orb iterations (the “more globe”, fbm and halo passes) are preserved in git history. This Tide Lens document is the current design record.
+> Earlier orb iterations (the “more globe”, fbm and halo passes) are preserved in git history. This document is the current design record.
