@@ -36,26 +36,27 @@ function check(name, ok, detail) { results.push(!!ok); console.log((ok ? 'PASS' 
   check('WebGL ocean orb initialized (home)', await ev("!!document.getElementById('heroOrb')._orbGL"));
   await shot('qa_orb_home.png');
 
-  // ---- 1. Voice flow: listening -> thinking -> speaking with bottom dock + gradual reveal ----
+  // ---- 1. Inline voice flow: listening -> thinking -> speaking with bottom dock + gradual reveal ----
+  // Tapping the composer orb records in place; there is no full-screen voice stage.
   await ev("document.getElementById('waveBtn').click()");
   let w = await waitState('listening', 10000);
-  check('voice stage enters listening', w.ok, 'after ' + w.ms + 'ms');
   await sleep(900);
-  const halo = await ev("getComputedStyle(document.getElementById('orbBtn'),'::before').opacity");
-  const energy = await ev("document.documentElement.style.getPropertyValue('--orb-energy')");
-  check('listening glow halo raised', parseFloat(halo) > 0.72, 'opacity=' + halo + ' energy=' + energy);
+  const listen = await ev("(() => { const b=document.getElementById('waveBtn'); return {stage:!!document.getElementById('voiceStage'), halo:getComputedStyle(b,'::before').opacity, energy:document.documentElement.style.getPropertyValue('--orb-energy'), placeholder:document.getElementById('input').placeholder, aria:b.getAttribute('aria-label'), waveDisplay:getComputedStyle(b).display, docH:document.documentElement.scrollHeight, vh:innerHeight}; })()");
+  check('voice enters inline listening (no full-screen takeover)', w.ok && !listen.stage && listen.placeholder === 'Listening…' && listen.aria === 'Finish recording' && listen.waveDisplay !== 'none' && listen.docH <= listen.vh + 1, 'after ' + w.ms + 'ms; ' + JSON.stringify(listen));
+  check('listening halo raised on the composer orb', parseFloat(listen.halo) > 0.45, 'opacity=' + listen.halo + ' energy=' + listen.energy);
   await shot('qa_orb_listening.png');
   await sleep(12500);
-  await ev("document.getElementById('orbBtn').click()");
+  await ev("document.getElementById('waveBtn').click()");
   w = await waitState('thinking', 15000);
-  check('after stop -> thinking', w.ok, 'after ' + w.ms + 'ms');
+  const think = await ev("(() => { const b=document.getElementById('waveBtn'); return {stage:!!document.getElementById('voiceStage'), placeholder:document.getElementById('input').placeholder, aria:b.getAttribute('aria-label'), waveDisplay:getComputedStyle(b).display, disabled:b.disabled}; })()");
+  check('after stop -> inline thinking', w.ok && !think.stage && think.placeholder === 'Zivo is thinking…' && think.aria === 'Zivo is thinking' && think.waveDisplay !== 'none' && think.disabled === true, 'after ' + w.ms + 'ms; ' + JSON.stringify(think));
   await sleep(250);
   await shot('qa_orb_thinking.png');
   w = await waitState('speaking', 180000);
   check('assistant starts speaking', w.ok, 'after ' + w.ms + 'ms');
   await sleep(1200);
-  const sp = await ev("(() => { const o=document.getElementById('voiceDock').querySelector('.voice-dock-orb').getBoundingClientRect(); const c=document.querySelector('.composer').getBoundingClientRect(); const all=[...document.querySelectorAll('.msg.ai:last-child .reveal-word')]; return {stageHidden:document.getElementById('voiceStage').hidden, dockHidden:document.getElementById('voiceDock').hidden, cx:Math.round(o.left+o.width/2), ocy:Math.round(o.top+o.height/2), orbBottom:Math.round(o.bottom), compTop:Math.round(c.top), compCenter:Math.round(c.left+c.width/2), words:all.length, revealed:all.filter(x=>x.classList.contains('is-revealed')).length, blocksGated:document.querySelectorAll('.msg.ai:last-child .reveal-gate').length, headerTop:Math.round(document.querySelector('.topbar').getBoundingClientRect().top), actionsGated:document.querySelectorAll('.msg.ai:last-child .reply-actions.reveal-gate').length, actionsVis:getComputedStyle(document.querySelector('.msg.ai:last-child .reply-actions')||document.body).visibility, state:state}; })()");
-  check('voice stage closed while speaking', sp.stageHidden === true && sp.dockHidden === false);
+  const sp = await ev("(() => { const o=document.getElementById('voiceDock').querySelector('.voice-dock-orb').getBoundingClientRect(); const c=document.querySelector('.composer').getBoundingClientRect(); const all=[...document.querySelectorAll('.msg.ai:last-child .reveal-word')]; return {stage:!!document.getElementById('voiceStage'), dockHidden:document.getElementById('voiceDock').hidden, waveDisplay:getComputedStyle(document.getElementById('waveBtn')).display, placeholder:document.getElementById('input').placeholder, cx:Math.round(o.left+o.width/2), ocy:Math.round(o.top+o.height/2), orbBottom:Math.round(o.bottom), compTop:Math.round(c.top), compCenter:Math.round(c.left+c.width/2), words:all.length, revealed:all.filter(x=>x.classList.contains('is-revealed')).length, blocksGated:document.querySelectorAll('.msg.ai:last-child .reveal-gate').length, headerTop:Math.round(document.querySelector('.topbar').getBoundingClientRect().top), actionsGated:document.querySelectorAll('.msg.ai:last-child .reply-actions.reveal-gate').length, actionsVis:getComputedStyle(document.querySelector('.msg.ai:last-child .reply-actions')||document.body).visibility, state:state}; })()");
+  check('inline voice hands off to the dock while speaking', sp.stage === false && sp.dockHidden === false && sp.waveDisplay === 'none' && sp.placeholder === 'Zivo is speaking…', JSON.stringify({stage: sp.stage, dockHidden: sp.dockHidden, waveDisplay: sp.waveDisplay, placeholder: sp.placeholder}));
   check('orb dock is bottom-centre above composer', Math.abs(sp.cx - sp.compCenter) <= 4 && sp.orbBottom <= sp.compTop - 6, JSON.stringify(sp));
   check('reply text reveals gradually (partial at ~1.2s)', sp.words > 20 && sp.revealed > 0 && sp.revealed < sp.words, 'revealed ' + sp.revealed + '/' + sp.words);
   check('topbar stays visible while scrolled to answer', sp.headerTop === 0, 'headerTop=' + sp.headerTop);
@@ -64,9 +65,9 @@ function check(name, ok, detail) { results.push(!!ok); console.log((ok ? 'PASS' 
   w = await waitState('idle', 260000);
   check('returns to idle after speech', w.ok, 'after ' + w.ms + 'ms');
   await sleep(600);
-  const done = await ev("(() => { const all=[...document.querySelectorAll('.msg.ai:last-child .reveal-word')]; return {words:all.length, revealed:all.filter(x=>x.classList.contains('is-revealed')).length, dockHidden:document.getElementById('voiceDock').hidden, quiz:document.querySelectorAll('.msg.ai:last-child .quiz').length, diagram:document.querySelectorAll('.msg.ai:last-child .diagram-card').length, visibleGates:document.querySelectorAll('.msg.ai:last-child .reveal-gate').length, actionsVis:getComputedStyle(document.querySelector('.msg.ai:last-child .reply-actions')||document.body).visibility, reply:(document.querySelector('.msg.ai:last-child .ai-text')||{}).textContent||''}; })()");
+  const done = await ev("(() => { const all=[...document.querySelectorAll('.msg.ai:last-child .reveal-word')]; const b=document.getElementById('waveBtn'); return {words:all.length, revealed:all.filter(x=>x.classList.contains('is-revealed')).length, dockHidden:document.getElementById('voiceDock').hidden, waveDisplay:getComputedStyle(b).display, placeholder:document.getElementById('input').placeholder, aria:b.getAttribute('aria-label'), quiz:document.querySelectorAll('.msg.ai:last-child .quiz').length, diagram:document.querySelectorAll('.msg.ai:last-child .diagram-card').length, visibleGates:document.querySelectorAll('.msg.ai:last-child .reveal-gate').length, actionsVis:getComputedStyle(document.querySelector('.msg.ai:last-child .reply-actions')||document.body).visibility, reply:(document.querySelector('.msg.ai:last-child .ai-text')||{}).textContent||''}; })()");
   check('all reply words revealed at end', done.words > 0 && done.revealed === done.words, done.revealed + '/' + done.words);
-  check('dock hidden on idle', done.dockHidden === true);
+  check('dock hidden on idle and composer orb returns', done.dockHidden === true && done.waveDisplay !== 'none' && done.aria === 'Tap to speak', JSON.stringify({dockHidden: done.dockHidden, waveDisplay: done.waveDisplay, aria: done.aria}));
   check('no blocks or actions left gated after reveal', done.visibleGates === 0 && done.actionsVis === 'visible', 'quiz=' + done.quiz + ' diagram=' + done.diagram + ' actions=' + done.actionsVis);
   await shot('qa_orb_done.png');
 

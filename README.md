@@ -8,14 +8,14 @@ Zivo is a personal, single-learner AI tutor that runs locally on a Mac. The inte
 
 ## What works
 
-- **Voice-first chat** — tap the ocean orb to talk, tap it again to send. Text input is always there too.
+- **Voice-first chat, no takeover** — tap the ocean orb to talk and tap it again to finish. Recording happens **inline in the composer**: the orb and pill bloom with microphone energy, the placeholder and hint say “Listening…”, and the page stays exactly where you are. Thinking is inline too; only while Zivo speaks does the orb slip into its 92 px dock above the composer. Text input is always there.
 - **Real conversation** — Zivo teaches one thing at a time, gives an example, and checks understanding with a misconception-based quick-check MCQ when a good one exists. No quiz spam: many plain factual answers need none.
 - **Premium composer** — a luminous floating pill: layered soft shadow + blue ambient haze, living focus halo, a recessed tactile attach button, SVG send button that wakes into a glossy black circle as soon as there is text, and the Tide Lens seated as a **full-bleed glass bead** at the right — no white moat, no ring at rest. The textarea grows with multi-line input on desktop and mobile.
 
 ![Premium composer — glass pill with focus halo, active send arrow, and the full-bleed Tide Lens bead](docs/screenshots/composer.png)
 
 - **Gradual reply reveal** — while Zivo's Kokoro audio plays, her reply appears word by word, synced to the audio clock (250 ms reading-speed fallback). Blocks and the Play/reasoning actions stay hidden until the reveal finishes.
-- **The Tide Lens (ocean orb)** — one lit sapphire-glass lens, not a glowing fbm blob: a single fixed upper-left soft key, a deep saturated cobalt shadow mass (~55% of the face), one neutral pearl softbox reflection, one slow internal tide arc, and a thin directional rim that dies to a dark hairline seat. It owns the blue: the headline is ink, hint chrome is muted, and the period in **zivo.** is a 9 px micro-lens. At rest a faint tide moves; while you speak its light responds to microphone energy, and on the black stage the aura blooms behind it without bleaching the glass. Supersampled at DPR 1/2/3 (hero 480–720, composer 320 backing, stage 840–1260) with analytic AA; reduced motion freezes the composed frame. Full record: [docs/orb_tide_lens.md](docs/orb_tide_lens.md). While Zivo speaks the composer bead leaves its slot and the orb travels to a 92 px dock at the **bottom-centre, just above the composer**, with one trailing aura; the answer stays readable above it.
+- **The Tide Lens (ocean orb)** — one lit sapphire-glass lens, not a glowing fbm blob: a single fixed upper-left soft key, a deep saturated cobalt shadow mass (~55% of the face), one neutral pearl softbox reflection, one slow internal tide arc, and a thin directional rim that dies to a dark hairline seat. It owns the blue: the headline is ink, hint chrome is muted, and the period in **zivo.** is a 9 px micro-lens. At rest a faint tide moves; while you listen its light and a soft aura respond to microphone energy, and the cobalt mass stays deep. Supersampled at DPR 1/2/3 (hero 340–720, composer 320 backing) with analytic AA; reduced motion freezes the composed frame. Full record: [docs/orb_tide_lens.md](docs/orb_tide_lens.md). While Zivo speaks the composer bead leaves its slot and the orb travels to a 92 px dock at the **bottom-centre, just above the composer**, with one trailing aura; the answer stays readable above it.
 - **Adaptive reasoning** — DeepSeek V4.1 Flash is called with `reasoning_effort` chosen per question: `low` for short factual questions and plain explain/difference/comparison requests, `high` for why/how/what-happens, multiple questions, math/code and long questions, `max` for technical cues (prove, derive, solve, debug, design, complexity…) and very long/multi-part questions. The chosen level is shown beside “Play answer”. Budgets: low 8k, high 24k, max 40k completion tokens (reasoning + answer); if reasoning ever leaves no answer, it retries once at 2×.
 - **No time limit** — no timers, no fixed question count, no deadlines. Stop and return whenever.
 - **No phantom scroll** — the welcome screen and ordinary short exchanges fit the viewport exactly: an empty `#thread` reserves no composer padding, so there is no scrollbar until a conversation genuinely fills more than the screen. Once the thread really overflows, normal page scrolling takes over (verified by `qa_scroll_guard.js`).
@@ -25,7 +25,9 @@ Zivo is a personal, single-learner AI tutor that runs locally on a Mac. The inte
 
 ![Pi-illustrated diagram — stack vs queue: two tinted panels, 21+ unit typography, arrows, one-glance reading path](docs/screenshots/pi-diagram.png)
 
-![Listening — the black voice stage with the tide-lit cobalt orb and its earned aura](docs/screenshots/listening.png)
+![Inline listening — the Tide Lens blooms in the composer, placeholder and hint say Listening…, and the page stays put](docs/screenshots/listening.png)
+
+![Inline thinking — Zivo thinking deeply in the thread while the composer orb holds the light](docs/screenshots/listening-thinking.png)
 
 ![Zivo speaking — text revealing gradually, the Tide Lens docked bottom-centre above the composer](docs/screenshots/speaking.png)
 
@@ -155,7 +157,7 @@ Provider-side cache TTL/eviction is outside our control: the first call after a 
 | `harness/prompts/diagram_artist.md` | Pi operating brief: inputs, required write→check→view→fix loop, do-nots |
 | `learning_blocks.py` | Parser/validator for optional quiz + diagram blocks; history + prompt fragment |
 | `file_ingest.py` | Document/image text extraction for uploads |
-| `web/index.html` | The whole minimal frontend: Tide Lens WebGL orb, bottom dock, gradual reveal, quiz renderer, Pi diagram placeholder + job poll |
+| `web/index.html` | The whole minimal frontend: Tide Lens WebGL orb, inline voice recording/thinking, speaking dock, gradual reveal, quiz renderer, Pi diagram placeholder + job poll |
 | `web/upload.js`, `web/upload.css` | Self-contained attachment UI (chips, upload, retry, drag-drop) |
 | `docs/learning_quality.md` | MCQ/diagram pedagogy, rules, examples, QA checklist |
 | `docs/orb_tide_lens.md` | Current orb design record: Tide Lens material, optical sizes, motion, a11y, QA |
@@ -173,13 +175,13 @@ Provider-side cache TTL/eviction is outside our control: the first call after a 
 # Headless Chrome on :9222, server on :8787:
 node cdp_blocks_test.js --api-only      # /api/chat quiz+diagram contract
 CDP_WAIT_MS=220000 DIAGRAM_WAIT_MS=380000 node cdp_blocks_test.js --ui-only  # waits for async Pi SVG, then clicks MCQ
-node qa_live_full.js                    # voice, orb halo, bottom dock, reveal, upload funnel
+node qa_live_full.js                    # inline voice (no overlay), orb halo, bottom dock, reveal, upload funnel
 node qa_orb_lens.js                     # DPR 1/2/3, 390px mobile, backing resolution, reduced-motion stillness
 node qa_scroll_guard.js                 # welcome + short chat never scroll; scroll appears only on real overflow
 python3 cache_probe.py                  # live prompt-cache hit rates + aggregate stats
 ```
 
-Latest live runs on Zivo: **24/24** full live QA after the rename (WebGL orb live; listening halo opacity 0.933 at energy 0.969; dock centred at x=720 with orb bottom 646 above composer top 654; all reply words revealed; no gated blocks left; upload answer; zero console errors) and **11/11** Tide Lens visual QA (DPR 1/2/3 backing, 390 px mobile no-overflow, reduced-motion frames hash-identical) plus **8/8** scroll-guard checks (welcome, short chat and new chat never scroll; long chat does; desktop 1440×900/757 and mobile 390×844). Earlier passes: **UI 10/10** blocks QA on the async Pi-illustrated pipeline (first reply speaking at 21.7 s, audio done at 81.2 s; Pi SVG arrived asynchronously at 76.4 s after idle — the user reads/answers while the placeholder resolves) and 24/24 pre-orb full QA. Unit/checker: 88/88 + 13/13. Main-model latency is provider-variable; plain explanations route to `low`, cutting a repeated stack-vs-queue reply from ~90–300 s at high to ~20–46 s in observed runs.
+Latest live runs on Zivo: **24/24** full live QA on the inline-voice build (WebGL orb live; recording stays inline — no full-screen stage, placeholder “Listening…”, aria “Finish recording”, halo opacity 0.919 at energy 0.968; thinking inline with aria “Zivo is thinking” and the composer orb disabled; speaking hands off to the 92 px dock and back with no duplicate orb; dock centred x=720, orb bottom 646 above composer top 654; every reply word revealed; upload answer; zero console errors), **11/11** Tide Lens visual QA (DPR 1/2/3 backing, 390 px mobile no-overflow, reduced-motion frames hash-identical) and **8/8** scroll-guard checks (welcome, short chat and new chat never scroll; long chat does; 1440×900/757 and 390×844). Earlier passes: **UI 10/10** blocks QA on the async Pi-illustrated pipeline (first reply speaking at 21.7 s, audio done at 81.2 s; Pi SVG arrived asynchronously at 76.4 s after idle — the user reads/answers while the placeholder resolves) and 24/24 pre-orb full QA. Unit/checker: 88/88 + 13/13. Main-model latency is provider-variable; plain explanations route to `low`, cutting a repeated stack-vs-queue reply from ~90–300 s at high to ~20–46 s in observed runs.
 
 ## Status
 

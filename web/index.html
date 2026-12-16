@@ -78,30 +78,8 @@ h1 em{font-style:normal;color:var(--blue)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .hero-orb-wrap{margin:0 0 24px;width:112px;height:112px}
 .hero-orb{width:100%;height:100%;display:block}
-.voice-stage{position:fixed;inset:0;z-index:80;background:#040507;color:#edf3ff;display:flex;align-items:center;justify-content:center;padding:24px}
-.voice-stage::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(49,98,255,.27),transparent 62%);pointer-events:none;transition:background .3s ease}
-body[data-state='listening'] .voice-stage::before{background:radial-gradient(circle at 50% 45%,rgba(47,93,255,.38),rgba(47,93,255,.08) 38%,transparent 58%)}
-.voice-brand{position:absolute;top:24px;left:28px;font-size:19px;font-weight:750;letter-spacing:-.04em;color:#fff}
-.voice-brand span{color:#5c89ff}
-.voice-box{display:flex;flex-direction:column;align-items:center;text-align:center;gap:20px;position:relative;z-index:1}
-.orb-btn{width:min(64vw,420px);height:min(64vw,420px);border:0;padding:0;background:transparent;cursor:pointer;border-radius:50%;position:relative;display:block;isolation:isolate}
-.orb-btn::before{content:'';position:absolute;border-radius:50%;pointer-events:none;z-index:-1}
-.orb-btn::before{content:'';position:absolute;inset:-55%;border-radius:50%;pointer-events:none;z-index:-1;background:radial-gradient(circle closest-side,rgba(68,122,255,.62) 0%,rgba(64,118,255,.56) 40%,rgba(60,114,255,.48) 48%,rgba(58,112,255,.44) 53%,rgba(56,110,255,.33) 58%,rgba(54,108,255,.25) 63%,rgba(52,104,255,.18) 68%,rgba(50,102,255,.12) 73%,rgba(50,102,255,.06) 82%,rgba(50,102,255,.02) 91%,rgba(50,102,255,0) 100%);filter:blur(18px);opacity:calc(.62 + .30*var(--orb-energy,.3));animation:orbAuraBreathe 5.8s ease-in-out infinite}
-@keyframes orbAuraBreathe{0%,100%{transform:scale(1);opacity:calc(.62 + .30*var(--orb-energy,.3))}50%{transform:scale(1.06);opacity:calc(.80 + .20*var(--orb-energy,.3))}}
-/* the aura must not paint over the stage text */
-.voice-state,.voice-sub,.voice-caption{position:relative;z-index:2}
-
-.orb-btn:disabled{cursor:default}
 .orb-canvas{position:relative;width:100%;height:100%;display:block;border-radius:50%}
-.voice-state{font-size:27px;font-weight:600;letter-spacing:-.02em;margin:0}
-.voice-sub{font-size:14px;color:#96a5c2;margin:0}
-.voice-caption{max-width:640px;font-size:15.5px;line-height:1.5;color:#c3d0e8;max-height:72px;overflow:hidden;text-align:center;padding:0 16px}
-.voice-foot{position:absolute;bottom:22px;left:0;right:0;text-align:center;font-size:11px;color:#69758d}
-.voice-stage{animation:voiceIn .45s cubic-bezier(.2,.7,.2,1) both}
-@keyframes voiceIn{from{opacity:0}to{opacity:1}}
-.voice-stage .orb-btn{animation:orbIn .55s cubic-bezier(.2,.8,.2,1) both}
-@keyframes orbIn{from{transform:scale(.86);opacity:0}to{transform:scale(1);opacity:1}}
-@media(max-width:640px){.hero-orb-wrap{width:86px;height:86px}.voice-state{font-size:22px}.orb-btn{width:min(76vw,360px);height:min(76vw,360px)}}
+@media(max-width:640px){.hero-orb-wrap{width:86px;height:86px}}
 @media(max-width:640px){.topbar{height:56px}.status{display:none}.welcome{padding-top:5vh;min-height:calc(100dvh - 56px)}.sub{font-size:16.5px}.thread{padding-top:18px}.ai-text,.msg.user .bubble{font-size:16px}.composer{padding-left:17px}#input{font-size:16px}}
 @media(prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important;scroll-behavior:auto !important}}
 
@@ -325,7 +303,7 @@ body[data-state='listening'] .voice-stage::before{background:radial-gradient(cir
 .welcome .hero-orb{filter:drop-shadow(0 22px 22px rgba(9,30,100,.22)) drop-shadow(0 3px 4px rgba(8,24,80,.12))}
 
 /* Composer lens: full-bleed glass disc, no white moat. The hit target stays 52px. */
-.wave{width:52px;height:52px;flex:0 0 52px;margin-left:2px;padding:2px;border:0;border-radius:50%;background:transparent !important;box-shadow:none !important;overflow:visible;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;transition:transform .24s cubic-bezier(.2,.7,.2,1.05),opacity .18s ease;-webkit-tap-highlight-color:transparent}
+.wave{width:52px;height:52px;flex:0 0 52px;margin-left:2px;padding:2px;border:0;border-radius:50%;background:transparent !important;box-shadow:none !important;overflow:visible;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;isolation:isolate;transition:transform .24s cubic-bezier(.2,.7,.2,1.05),opacity .18s ease;-webkit-tap-highlight-color:transparent}
 .wave[data-state]{box-shadow:none !important}
 .wave .orb-canvas{width:100%;height:100%;display:block;border-radius:50%;filter:drop-shadow(0 4px 4px rgba(8,28,92,.24));transition:filter .24s ease}
 .wave:hover{transform:translateY(-1px) scale(1.028);filter:none;box-shadow:none !important}
@@ -342,21 +320,26 @@ body[data-state='listening'] .voice-stage::before{background:radial-gradient(cir
 .voice-dock-orb::before{content:'';position:absolute;inset:-38%;z-index:-1;border-radius:50%;pointer-events:none;background:radial-gradient(circle closest-side,rgba(58,112,255,.48) 0%,rgba(52,104,255,.27) 38%,rgba(48,100,255,.09) 66%,rgba(48,100,255,0) 100%);filter:blur(18px);opacity:calc(.24 + .60*var(--orb-aura,.8));transform:scale(calc(.93 + .10*var(--orb-energy,.8)));animation:none}
 .voice-dock-orb::after{content:'';position:absolute;inset:-1px;z-index:-1;border-radius:50%;pointer-events:none;background:none;box-shadow:0 0 0 1px rgba(8,24,64,.07),0 16px 28px -16px rgba(16,52,150,.36);opacity:1;animation:none}
 
-/* Black voice stage: one aurora bloom driven by voice energy; brightness is the consequence, not the material */
-.orb-btn::before{inset:-38%;background:radial-gradient(circle closest-side,rgba(48,104,255,.50) 0%,rgba(46,100,255,.30) 36%,rgba(44,98,255,.12) 58%,rgba(44,98,255,.03) 78%,rgba(44,98,255,0) 100%);filter:blur(24px);opacity:calc(.10 + .86*var(--orb-energy,.2));transform:scale(calc(.94 + .09*var(--orb-energy,.2)));animation:none}
-.orb-btn .orb-canvas{filter:drop-shadow(0 30px 46px rgba(0,4,24,.52))}
-
 @media(max-width:640px){.wave{width:50px;height:50px;flex:0 0 50px;padding:2px;margin-left:1px}}
 /* Hide the composer orb immediately when it hands off to the dock (overrides :disabled dimming) */
 .is-speaking .wave, .is-speaking .wave:disabled{display:none !important;opacity:0;pointer-events:none}
 /* The wordmark's period is a tiny Tide Lens — the orb, in miniature, always present */
-.brand span,.voice-brand span{display:inline-block;width:9px;height:9px;flex:0 0 9px;border-radius:50%;font-size:0;line-height:0;color:transparent;overflow:hidden;margin-left:2px;align-self:center;transform:translateY(1px);background:radial-gradient(circle at 31% 26%,#f7fcff 0 4%,rgba(247,252,255,0) 14%),radial-gradient(circle at 37% 34%,#2a77ff 0%,#1754e4 32%,#0a2e9e 68%,#041647 100%);box-shadow:0 0 0 .5px rgba(5,18,58,.40),0 1px 1.6px rgba(8,28,90,.34),0 0 6px rgba(56,118,255,.24)}
+.brand span{display:inline-block;width:9px;height:9px;flex:0 0 9px;border-radius:50%;font-size:0;line-height:0;color:transparent;overflow:hidden;margin-left:2px;align-self:center;transform:translateY(1px);background:radial-gradient(circle at 31% 26%,#f7fcff 0 4%,rgba(247,252,255,0) 14%),radial-gradient(circle at 37% 34%,#2a77ff 0%,#1754e4 32%,#0a2e9e 68%,#041647 100%);box-shadow:0 0 0 .5px rgba(5,18,58,.40),0 1px 1.6px rgba(8,28,90,.34),0 0 6px rgba(56,118,255,.24)}
 
-@media(prefers-reduced-motion:reduce){.welcome .hero-orb-wrap::before,.voice-dock-orb::before,.orb-btn::before{transform:none !important}}
+@media(prefers-reduced-motion:reduce){.welcome .hero-orb-wrap::before,.voice-dock-orb::before{transform:none !important}}
 
 
 /* No phantom page scroll on the welcome screen: the empty thread reserves nothing. */
 .thread:empty{display:none}
+/* Inline listening / thinking: the page stays put; the orb, pill and hint carry the state. */
+.wave::before{content:'';position:absolute;inset:-40%;z-index:-1;border-radius:50%;pointer-events:none;background:radial-gradient(circle closest-side,rgba(52,106,255,.48) 0%,rgba(52,106,255,.25) 42%,rgba(52,106,255,.06) 68%,rgba(52,106,255,0) 100%);filter:blur(13px);opacity:calc((var(--orb-energy,.14) - .14) * 1.15);transform:scale(calc(.94 + .12*var(--orb-energy,.14)));transition:opacity .3s ease}
+body[data-state="thinking"] .wave:disabled{opacity:1;filter:none;cursor:default}
+/* State placeholders stay legible inside the disabled pill during inline listening/thinking/speaking. */
+body[data-state="listening"] #input:disabled,body[data-state="thinking"] #input:disabled,body[data-state="speaking"] #input:disabled{opacity:1}
+body[data-state="listening"] #input::placeholder,body[data-state="thinking"] #input::placeholder,body[data-state="speaking"] #input::placeholder{color:#697286}
+body[data-state="listening"] .composer,body[data-state="thinking"] .composer{border-color:rgba(48,104,239,.30);box-shadow:inset 0 1px 0 #fff,0 0 0 4px rgba(44,101,233,.08),0 1px 2px rgba(15,23,42,.04),0 24px 54px -20px rgba(20,45,115,.34),0 12px 28px -14px rgba(44,101,233,.42)}
+body[data-state="listening"] .hint::before{background:var(--blue);box-shadow:0 0 0 4px rgba(44,101,233,.14);animation:pulse 1.2s ease-in-out infinite}
+body[data-state="thinking"] .hint::before{background:#8fa4dc;animation:pulse 1.1s ease-in-out infinite}
 </style>
 <link rel="stylesheet" href="/upload.css">
 </head>
@@ -387,16 +370,7 @@ body[data-state='listening'] .voice-stage::before{background:radial-gradient(cir
     <button id="sendBtn" class="send" type="button" aria-label="Send message" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none"><path d="M12 19.5V4.5M5.5 11 12 4.5 18.5 11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button id="waveBtn" class="wave" type="button" data-state="idle" aria-label="Tap to speak"><canvas id="waveOrb" class="orb-canvas" aria-hidden="true"></canvas></button>
   </div>
-  <p id="hint" class="hint">Type, or tap the blue wave to speak. <b>English only · no time limit</b></p>
-</div>
-<div id="voiceStage" class="voice-stage" hidden role="dialog" aria-modal="true" aria-label="Voice mode">
-  <div class="voice-brand">zivo<span>.</span></div>
-  <div class="voice-box">
-    <button id="orbBtn" class="orb-btn" type="button" aria-label="Finish recording"><canvas id="orbCanvas" class="orb-canvas" aria-hidden="true"></canvas></button>
-    <h2 id="voiceState" class="voice-state">Listening</h2>
-    <p id="voiceSub" class="voice-sub">Speak now. Tap the orb when you’re done.</p>
-    <p id="voiceCaption" class="voice-caption"></p>
-  </div>
+  <p id="hint" class="hint">Tap the orb to speak</p>
 </div>
 <div id="toast" class="toast" role="status"></div>
 <script src="/upload.js"></script>
@@ -413,8 +387,8 @@ let toastTimer = 0;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 4200); }
 const HINTS = {
   idle: 'Tap the orb to speak',
-  listening: 'Listening… tap the orb to finish',
-  thinking: 'Thinking…',
+  listening: 'Listening… tap the orb when you’re done',
+  thinking: 'Zivo is thinking…',
   speaking: 'Zivo is speaking…'
 };
 function instantScrollTo(y) { const root = document.documentElement, prev = root.style.scrollBehavior; root.style.scrollBehavior = 'auto'; window.scrollTo(0, y); root.style.scrollBehavior = prev; }
@@ -432,17 +406,11 @@ function setState(s) {
   $('hint').innerHTML = HINTS[s] || HINTS.idle;
   waveBtn.disabled = (s === 'thinking' || s === 'speaking');
   input.disabled = (s === 'thinking' || s === 'speaking' || s === 'listening');
-  const showStage = (s === 'listening' || s === 'thinking');
-  $('voiceStage').hidden = !showStage;
   $('voiceDock').hidden = (s !== 'speaking');
   document.body.classList.toggle('is-speaking', s === 'speaking');
-  document.body.style.overflow = showStage ? 'hidden' : '';
-  if (s !== 'idle') {
-    $('voiceState').textContent = {listening:'Listening', thinking:'Thinking', speaking:'Zivo is speaking'}[s] || '';
-    $('voiceSub').textContent = {listening:'Speak now. Tap the orb when you’re done.', thinking:'Zivo is thinking deeply…', speaking:'Listen to Zivo — the answer is in the chat below.'}[s] || '';
-    $('orbBtn').disabled = (s !== 'listening');
-    if (s === 'listening' || s === 'thinking') $('voiceCaption').textContent = '';
-  }
+  // Voice is inline: the composer orb is the recording button, the placeholder/hint carry the state.
+  input.placeholder = {listening:'Listening…', thinking:'Zivo is thinking…', speaking:'Zivo is speaking…'}[s] || 'Ask anything…';
+  waveBtn.setAttribute('aria-label', {listening:'Finish recording', thinking:'Zivo is thinking', speaking:'Zivo is speaking'}[s] || 'Tap to speak');
   updateSend();
   // entering speaking after a reply: start at the top of the new answer so the word reveal is visible
   if (s === 'speaking' && prev === 'thinking') jumpToAnswerStart();
@@ -692,7 +660,7 @@ function buildQuiz(quiz) {
 }
 function addAssistant(text, b64, effort, quiz, diagram, diagramJob) {
   const row = document.createElement('div'); row.className = 'msg ai';
-  const av = document.createElement('div'); av.className = 'avatar'; av.textContent = 'M'; av.setAttribute('aria-hidden','true');
+  const av = document.createElement('div'); av.className = 'avatar'; av.textContent = 'Z'; av.setAttribute('aria-hidden','true');
   const body = document.createElement('div'); body.className = 'ai-body';
   const nm = document.createElement('div'); nm.className = 'ai-name'; nm.textContent = 'Zivo';
   const tx = document.createElement('div'); tx.className = 'ai-text';
@@ -723,7 +691,7 @@ function addAssistant(text, b64, effort, quiz, diagram, diagramJob) {
 }
 function addThinking() {
   const row = document.createElement('div'); row.className = 'msg ai';
-  const av = document.createElement('div'); av.className = 'avatar'; av.textContent = 'M'; av.setAttribute('aria-hidden','true');
+  const av = document.createElement('div'); av.className = 'avatar'; av.textContent = 'Z'; av.setAttribute('aria-hidden','true');
   const body = document.createElement('div'); body.className = 'ai-body';
   const t = document.createElement('div'); t.className = 'thinking-text'; t.textContent = 'Thinking deeply';
   for (let i=0;i<3;i++) { const d=document.createElement('i'); t.appendChild(d); }
@@ -763,7 +731,6 @@ async function doChat(payload) {
     if (j.empty) { toast('I didn’t catch that — try again.'); setState('idle'); return; }
     if (payload.audio_b64 && j.transcript) addUser(j.transcript);
     const reveal = addAssistant(j.reply, j.audio_b64, j.reasoning_effort, j.quiz, j.diagram, j.diagram_job);
-    $('voiceCaption').textContent = j.reply;
     await playAnswer(j.audio_b64, reveal);
   } catch(e) { if (thinking.parentNode) thinking.remove(); addError('Something went wrong: ' + (e.message || e)); toast('Something went wrong'); setState('idle'); }
   finally { inflight = false; }
@@ -803,7 +770,6 @@ async function startRecording() {
 }
 function stopRecording() { if (state !== 'listening' || !rec) return; setState('thinking'); try { rec.stop(); } catch(e) { toast('Recorder error'); setState('idle'); } }
 waveBtn.addEventListener('click', () => { if (state === 'listening') stopRecording(); else if (state === 'idle') startRecording(); });
-$('orbBtn').addEventListener('click', () => { if (state === 'listening') stopRecording(); });
 $('dockOrbBtn').addEventListener('click', () => { if (state === 'speaking') { audioEl.pause(); const f = audioEl.onended; if (f) f(); } });
 $('newChat').addEventListener('click', () => { try { history.scrollRestoration = 'manual'; } catch (e) {} window.scrollTo(0, 0); location.reload(); });
 ['wheel','touchmove','pointerdown','keydown'].forEach(ev => window.addEventListener(ev, () => { if (activeReveal) activeReveal.stopFollow(); }, {passive:true}));
@@ -922,8 +888,7 @@ function orbFrame(now) {
   for (let i = 0; i < orbCanvases.length; i++) {
     const c = orbCanvases[i];
     if (!c.clientWidth || c.clientWidth < 2) continue;
-    if (c.id === 'waveOrb' && state !== 'idle') continue;
-    if (c.id === 'heroOrb' && state !== 'idle') continue;
+    if (c.id === 'waveOrb' && state === 'speaking') continue; // hidden when the dock takes over
     const o = ensureOrbGL(c);
     if (o) drawOrbGL(c, o, t, orbEnergy); else drawOrb2D(c, t, orbEnergy);
   }
