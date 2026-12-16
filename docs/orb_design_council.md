@@ -29,7 +29,7 @@ The 8 live specialists and 100 council personas repeated the same handful of tru
 4. **Give it one ownable gesture.** A single slow caustic tide arc inside deep cobalt - not a swirly S-ribbon, not a logo swoosh, no stray second pin glint.
 5. **Optical sizes, not a scaled texture.** 46-48px composer bead, 92px dock, 228-240px hero and 420px black-stage orb get the same physics but not the same detail: the tide arc stays legible at 26px radius; large screens reveal soft volume only. Supersample small orbs, keep the edge analytically crisp at DPR 1/2/3.
 6. **Motion is state, not decoration.** Idle is nearly still; one slow tide/breath. Voice energy makes the surface respond; the aura trails the light; reduced-motion freezes the frame. Hover/press are physical and tiny.
-7. **Make the mark itself an orb.** The period in **zivo.** is now a 9px Tide Lens, so the identity always ends in the product's signature object.
+7. **Make the mark itself an orb.** The period in **zivo.** is now a 6px Tide Lens, so the identity always ends in the product's signature object.
 
 ## The 100 personas
 

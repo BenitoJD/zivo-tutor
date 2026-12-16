@@ -15,7 +15,7 @@ The user first pointed at the tiny composer orb and asked for Apple-grade craft 
 | Broad S-ribbon + filament + a second arc = logo swirl / generic glass marble | **One** slow, asymmetric, windowed internal tide arc. Dim, soft, deeply blue - internal light, not a second surface reflection. Still reads at 26 px radius; large sizes reveal only a faint swell. |
 | Soft 0.965-1 silhouette, uniform fresnel halo, white moat + stacked blue rings around the composer orb | Crisp analytic alpha edge (supersampled), one thin **directional** lower-right rim that dies to an ink seat upper-left, no bright double ring. The composer orb is full-bleed glass; no white ring, no idle halo. |
 | Same shader scaled from 52 to 420 full-screen; soft/pixel-ish at 1×; hidden canvases drawn every frame | Size-aware shading and backing. Small beads get a lifted saturated cobalt shadow floor so they never turn dark candy; detail is absent at 52 px and restrained at hero sizes. Visible orbs only; caches/handles context loss. |
-| Candy-blue headline competed with the orb; the brand period was a plain dot | **The orb owns the blue.** Headline and hint chrome are ink/muted; the blue is the orb, its earned glow and the wordmark's 9 px micro-lens. |
+| Candy-blue headline competed with the orb; the brand period was a plain dot | **The orb owns the blue.** Headline and hint chrome are ink/muted; the blue is the orb, its earned glow and the wordmark's 6 px micro-lens. |
 
 ![Composer - full-bleed glass bead, no white ring, ink headline system](screenshots/composer.png)
 
@@ -101,7 +101,7 @@ The animation language is heavy, slow and liquid: the orb should feel like a lit
 
 ### The mark itself
 
-The period in **zivo.** is a 9 px Tide Lens drawn with layered radial gradients: ink-cobalt body, tiny upper-left pearl glint, tight contact shadow and a 6 px blue halo. It uses the same fixed-light figure as the 48 px light bead, the 96 px voice orb, the 92 px dock and the hero. Headline is ink; hint chrome muted; the blue belongs to the orb and its earned glow.
+The period in **zivo.** is a 6 px Tide Lens drawn with layered radial gradients: ink-cobalt body, tiny upper-left pearl glint, tight contact shadow and a 4 px blue halo. It uses the same fixed-light figure as the 48 px light bead, the 96 px voice orb, the 92 px dock and the hero. Headline is ink; hint chrome muted; the blue belongs to the orb and its earned glow.
 
 ## What the council and critics changed
 
