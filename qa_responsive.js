@@ -98,7 +98,7 @@ const short = d => d.replace('phone-', '').replace('tablet-', 'tab-').replace('d
     await shot('home-'+d.n+'.png');
     // Keep the light home above, then choose Dark explicitly for the dark voice room.
     await ev("themePref='dark'; applyTheme(false);"); await sleep(300);
-    await ev("document.getElementById('waveBtn').click()"); await sleep(420);
+    await ev("document.getElementById('waveBtn').click()"); await sleep(720);
     const vm = await ev(VOICE); const vf = [];
     if (!vm.voiceMode || !vm.voiceOpen) vf.push('notVoice'); if (vm.state !== 'listening') vf.push('notListening'); if (vm.sw > vm.vw + 1) vf.push('scrollX'); if (vm.sh > vm.vh + 1) vf.push('scrollY'); if (vm.orb.b > vm.comp.t) vf.push('orbOverPill'); if (vm.orb.t < vm.topT - 1) vf.push('orbUnderTopbar'); if (vm.h1 && vm.h1.t < vm.topT - 1) vf.push('h1UnderTopbar'); if (vm.h1 && vm.h1.b > vm.orb.t) vf.push('h1OverlapsOrb'); if (Math.abs((vm.orb.l + vm.orb.r)/2 - (vm.comp.l + vm.comp.r)/2) > 2) vf.push('orbOffCentre'); if (vm.orb.r > vm.vw + 1 || vm.orb.l < -1) vf.push('orbX'); if (vm.comp.sw > vm.comp.cw + 1) vf.push('pillOverflow'); if (vm.end.r > vm.comp.r - 1 || vm.end.b > vm.comp.b + 1) vf.push('endOut'); if (vm.mic.l < vm.input.r - 1) vf.push('micOverInput'); if (vm.hint.b > vm.vh + 1) vf.push('hintCut'); if (vm.input.w < 30) vf.push('inputTiny=' + vm.input.w); if (vm.sendD !== 'none') vf.push('sendVisible');    check('voice listening '+d.n, vf.length === 0, vf.join(', ') + ' ' + JSON.stringify({orb:vm.orb,comp:vm.comp,h1:vm.h1,kb:vm.hint}));
     if (['fold-280x653','phone-320x480','phone-320x568','phone-390x844','land-480x320','land-568x320','land-667x375','land-844x390','land-932x430','tablet-768x600','zoom200-720x450','zoom400-320x225'].includes(d.n)) await shot('voice-'+d.n+'.png');
@@ -122,7 +122,7 @@ const short = d => d.replace('phone-', '').replace('tablet-', 'tab-').replace('d
     check('light transcript '+d.n, f.length === 0, f.join(', ') + ' ' + JSON.stringify({lastB:m.lastB,comp:m.comp,vh:m.vh,sh:m.sh}));
     if (['fold-280x653','phone-320x480','phone-390x844','land-568x320','land-667x375','tablet-768x600','zoom400-320x225'].includes(d.n)) await shot('light-transcript-'+d.n+'.png');
   }
-  await setVp(390, 844, 3, 1); await sleep(180);
+  await setVp(390, 844, 3, 1); await sleep(720); // let the last exit transition settle before direct transcript setup
   await ev("themePref='dark'; applyTheme(false); enterVoiceMode(); setState('idle'); hideWelcome(); jumpDown();");
   for (const d of CONTENT_DEVICES) {
     await setVp(d.w, d.h, d.dpr, d.m); await sleep(250); await ev('jumpDown()'); await sleep(140);

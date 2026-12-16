@@ -669,6 +669,50 @@ html[data-theme="light"] body.voice-open .voice-mic{background:#fff;color:#2a2d3
 html[data-theme="light"] body.voice-open .voice-mic:hover{background:#f5f7fb}
 html[data-theme="light"] body.voice-open .voice-mic:disabled{opacity:.42}
 html[data-theme="light"] body.voice-open .voice-end{box-shadow:0 0 0 1px rgba(53,108,244,.30),0 6px 16px -8px rgba(47,104,255,.65),inset 0 1px 0 rgba(255,255,255,.35)}
+
+/* ═══════════════════════════════════════════════════════════════
+   SMOOTH APPEARANCE + VOICE CHOREOGRAPHY (View Transitions)
+   - Theme switches dissolve paper ↔ obsidian while the orb material crossfades.
+   - Voice entry/exit morphs the same orb from the composer bead to the floating
+     voice orb (and back), crossfades composer controls, and glides the welcome title.
+   - Reduced motion skips transitions entirely; unsupported browsers fall back to CSS.
+   ═══════════════════════════════════════════════════════════════ */
+#waveBtn{view-transition-name:zivo-orb}
+#heroOrbBtn{view-transition-name:zivo-hero}
+.composer{view-transition-name:zivo-composer}
+.welcome h1{view-transition-name:zivo-title}
+.theme-menu{view-transition-name:zivo-menu}
+html.vt-active *,html.vt-active *::before,html.vt-active *::after{transition:none !important}
+::view-transition-group(root){animation-duration:.44s;animation-timing-function:cubic-bezier(.22,.72,.2,1)}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.44s;animation-timing-function:cubic-bezier(.22,.72,.2,1)}
+::view-transition-group(zivo-orb){animation-duration:.52s;animation-timing-function:cubic-bezier(.2,.78,.2,1)}
+::view-transition-old(zivo-orb),::view-transition-new(zivo-orb){animation-duration:.34s;animation-timing-function:cubic-bezier(.22,.7,.2,1)}
+::view-transition-group(zivo-composer){animation-duration:.46s;animation-timing-function:cubic-bezier(.2,.78,.2,1)}
+::view-transition-old(zivo-composer),::view-transition-new(zivo-composer){animation-duration:.3s;animation-timing-function:cubic-bezier(.22,.7,.2,1)}
+::view-transition-group(zivo-title){animation-duration:.48s;animation-timing-function:cubic-bezier(.2,.78,.2,1)}
+::view-transition-old(zivo-title),::view-transition-new(zivo-title){animation-duration:.32s;animation-timing-function:cubic-bezier(.22,.7,.2,1)}
+@keyframes vtHeroOut{to{opacity:0;transform:scale(.72)}}
+@keyframes vtHeroIn{from{opacity:0;transform:scale(.88)}}
+::view-transition-group(zivo-hero){animation-duration:.36s;animation-timing-function:cubic-bezier(.22,.72,.2,1)}
+::view-transition-old(zivo-hero){animation-duration:.3s;animation-timing-function:cubic-bezier(.22,.72,.2,1)}
+::view-transition-new(zivo-hero){animation-duration:.36s;animation-timing-function:cubic-bezier(.22,.72,.2,1)}
+::view-transition-old(zivo-hero):only-child{animation-name:vtHeroOut;animation-duration:.24s;animation-timing-function:cubic-bezier(.4,0,.2,1);animation-fill-mode:both}
+::view-transition-new(zivo-hero):only-child{animation-name:vtHeroIn;animation-duration:.36s;animation-timing-function:cubic-bezier(.22,.72,.2,1);animation-fill-mode:both}
+@keyframes vtMenuOut{to{opacity:0;transform:translateY(-4px) scale(.97)}}
+@keyframes vtMenuIn{from{opacity:0;transform:translateY(-4px) scale(.97)}}
+::view-transition-old(zivo-menu):only-child{animation:vtMenuOut .2s cubic-bezier(.4,0,.2,1) both}
+::view-transition-new(zivo-menu):only-child{animation:vtMenuIn .24s cubic-bezier(.22,.72,.2,1) both}
+@keyframes vtComposerOut{to{opacity:0;transform:translateY(4px) scale(.985)}}
+@keyframes vtComposerIn{from{opacity:0;transform:translateY(6px) scale(.985)}to{opacity:1;transform:none}}
+html.vt-kind-voice::view-transition-old(root){display:none !important;animation:none !important}
+html.vt-kind-voice::view-transition-new(root){animation:none !important;opacity:1 !important}
+html.vt-kind-voice::view-transition-group(zivo-composer){animation-duration:.42s;animation-timing-function:cubic-bezier(.2,.78,.2,1)}
+html.vt-kind-voice::view-transition-old(zivo-composer){animation:vtComposerOut .16s cubic-bezier(.4,0,.2,1) both}
+html.vt-kind-voice::view-transition-new(zivo-composer){animation:vtComposerIn .32s cubic-bezier(.22,.72,.2,1) .08s both}
+@supports (view-transition-name:zivo-orb){.voice-orb-slot .wave{animation:none !important}}
+@supports not (view-transition-name:zivo-orb){
+  body,.topbar,.composer,.welcome h1,.brand,.new-chat,.theme-btn,.hint,.ai-text,.msg.user .bubble,.quiz,.diagram-card,.toast,.zivo-upload-chip{transition:background-color .38s cubic-bezier(.22,.72,.2,1),border-color .38s cubic-bezier(.22,.72,.2,1),color .32s cubic-bezier(.22,.72,.2,1),box-shadow .38s cubic-bezier(.22,.72,.2,1)}
+}
 </style>
 <link rel="stylesheet" href="/upload.css">
 </head>
@@ -747,6 +791,38 @@ const THEME_PREFS = ['auto', 'light', 'dark'];
 const themeMq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : { matches: false, addEventListener: null };
 function readThemePref() { try { const v = localStorage.getItem(THEME_KEY); return THEME_PREFS.indexOf(v) >= 0 ? v : 'auto'; } catch (e) { return 'auto'; } }
 let themePref = readThemePref();
+/* One shared motion system for appearance and voice-room changes. View Transitions let the
+   orb glide between composer and floating slot, the composer crossfade its controls, and the
+   whole page dissolve between paper and obsidian without layout jumps. Falls back to an
+   immediate update (plus CSS transitions where available) and is skipped for reduced motion. */
+let liveSmoothTransitions = 0;
+function startSmoothTransition(update, kind) {
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!document.startViewTransition || reduce) { update(); return null; }
+  const root = document.documentElement;
+  const k = kind === 'voice' ? 'voice' : 'theme';
+  let vt;
+  try {
+    liveSmoothTransitions++;
+    root.classList.remove('vt-kind-theme', 'vt-kind-voice');
+    root.classList.add('vt-kind-' + k);
+    vt = document.startViewTransition(() => {
+      root.classList.add('vt-active');
+      update();
+    });
+  } catch (e) {
+    liveSmoothTransitions = Math.max(0, liveSmoothTransitions - 1);
+    root.classList.remove('vt-active', 'vt-kind-theme', 'vt-kind-voice');
+    update();
+    return null;
+  }
+  const done = () => {
+    liveSmoothTransitions = Math.max(0, liveSmoothTransitions - 1);
+    if (!liveSmoothTransitions) root.classList.remove('vt-active', 'vt-kind-theme', 'vt-kind-voice');
+  };
+  try { vt.finished.then(done, done); } catch (e) { done(); }
+  return vt;
+}
 function themeLabel(pref) { return pref === 'light' ? 'Light' : pref === 'dark' ? 'Dark' : 'Auto'; }
 function resolvedThemeFor(pref) {
   if (pref === 'light') return 'light';
@@ -785,7 +861,11 @@ function isThemeMenuOpen() { const m = $('themeMenu'); return !!(m && !m.hidden)
   const btn = $('themeBtn'), menu = $('themeMenu');
   if (btn && menu) {
     btn.addEventListener('click', e => { e.stopPropagation(); if (isThemeMenuOpen()) closeThemeMenu(false); else openThemeMenu(); });
-    menu.querySelectorAll('.theme-option').forEach(o => o.addEventListener('click', () => { themePref = o.dataset.themePref; applyTheme(true); closeThemeMenu(true); }));
+    menu.querySelectorAll('.theme-option').forEach(o => o.addEventListener('click', () => {
+      const next = o.dataset.themePref;
+      if (next === themePref) { closeThemeMenu(true); return; }
+      startSmoothTransition(() => { themePref = next; applyTheme(true); closeThemeMenu(true); }, 'theme');
+    }));
     menu.addEventListener('keydown', e => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeThemeMenu(true); return; }
       if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Home' && e.key !== 'End') return;
@@ -806,7 +886,7 @@ function isThemeMenuOpen() { const m = $('themeMenu'); return !!(m && !m.hidden)
   }
   applyTheme(false);
 })();
-if (themeMq && themeMq.addEventListener) themeMq.addEventListener('change', () => { if (themePref === 'auto') applyTheme(false); });
+if (themeMq && themeMq.addEventListener) themeMq.addEventListener('change', () => { if (themePref === 'auto') startSmoothTransition(() => applyTheme(false), 'theme'); });
 let toastTimer = 0;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 4200); }
 const HINTS = {
@@ -855,6 +935,9 @@ function enterVoiceMode() {
 }
 function exitVoiceMode(opts) {
   if (!voiceMode) return;
+  startSmoothTransition(() => performExitVoiceMode(opts), 'voice');
+}
+function performExitVoiceMode(opts) {
   const s = state;
   if (s === 'listening') { recCancel = true; try { if (rec) rec.stop(); } catch (e) {} }
   if (s === 'thinking') { try { if (activeChatAbort) activeChatAbort.abort(); } catch (e) {} }
@@ -1251,8 +1334,7 @@ async function startRecording() {
       const b64 = await blobB64(blob); doChat({audio_b64:b64, mime:blob.type});
     };
     rec.start(250);
-    enterVoiceMode();
-    setState('listening');
+    startSmoothTransition(() => { enterVoiceMode(); setState('listening'); }, 'voice');
   } catch(e) { toast('Microphone unavailable: ' + (e.message || e)); setState('idle'); }
 }
 function stopRecording() { if (state !== 'listening' || !rec) return; setState('thinking'); try { rec.stop(); } catch(e) { toast('Recorder error'); setState('idle'); } }

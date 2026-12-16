@@ -112,7 +112,9 @@ function pixelDiffs(pairs) {
   const motionState = await ev("(() => { const c=document.getElementById('heroOrb'); orbRipple(1); return {ptrX:+orbPtr.x.toFixed(3), ptrY:+orbPtr.y.toFixed(3), pulse:+orbPulse.toFixed(3), heroAnim:getComputedStyle(c).animationName, waveAnim:getComputedStyle(document.getElementById('waveOrb')).animationName, reduce:matchMedia('(prefers-reduced-motion: reduce)').matches}; })()");
   await sleep(300); // keep pointer parked away from the hero so the test isolates motion/pointer/ripple
   const rc = await shot('reduced-after-ripple');
-  check('reduced motion freezes the orb and ignores pointer/ripple', ra === rb && rb === rc && motionState.reduce && Math.abs(motionState.ptrX) < 0.001 && Math.abs(motionState.ptrY) < 0.001 && motionState.pulse === 0 && motionState.heroAnim === 'none' && motionState.waveAnim === 'none', JSON.stringify({ same: [ra, rb, rc], motionState }));
+  const rdiffs = pixelDiffs([['a-b', frames['reduced-a'], frames['reduced-b']], ['b-c', frames['reduced-b'], frames['reduced-after-ripple']]]);
+  const still = rdiffs['a-b'].changed === 0 && rdiffs['b-c'].changed === 0 && rdiffs['a-b'].mean < 0.2 && rdiffs['b-c'].mean < 0.2;
+  check('reduced motion freezes the orb and ignores pointer/ripple', still && motionState.reduce && Math.abs(motionState.ptrX) < 0.001 && Math.abs(motionState.ptrY) < 0.001 && motionState.pulse === 0 && motionState.heroAnim === 'none' && motionState.waveAnim === 'none', JSON.stringify({ hashes: [ra, rb, rc], rdiffs, motionState }));
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
   check('no uncaught page exceptions or console errors', errors.length === 0, errors.slice(0, 4).join(' | '));
   console.log('\nMOTION SUMMARY: ' + pass + '/' + (pass + fail) + ' checks passed; frames=' + OUT);
