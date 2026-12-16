@@ -7,8 +7,9 @@ __pycache__/
 
 # Pi diagram harness runtime / deps
 harness/node_modules/
-harness/agent/
 harness/work/
+harness/agent/*
+!harness/agent/models.json
 
 # transient browser/test artifacts
 /tmp/

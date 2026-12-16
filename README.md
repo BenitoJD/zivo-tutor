@@ -106,12 +106,46 @@ you answer back → she finds the gap → explains differently → you prove it
 
 The pedagogy contract and worked MCQ/diagram examples are in [`docs/learning_quality.md`](docs/learning_quality.md). The orb motion + glow design is in [`docs/orb_ux_spec.md`](docs/orb_ux_spec.md) and [`docs/orb_glow_notes.md`](docs/orb_glow_notes.md). The diagram illustrator's art direction lives in [`harness/skills/diagram/SKILL.md`](harness/skills/diagram/SKILL.md), [`harness/prompts/diagram_artist.md`](harness/prompts/diagram_artist.md) and `harness/skills/diagram/references/`.
 
+## Prompt caching & token efficiency
+
+OpenCode Go's DeepSeek endpoint caches unchanged prompt prefixes automatically and reports hits in `usage.prompt_tokens_details.cached_tokens` (also `usage.opencode.tokens.cache_read`). Cache scope is the `x-opencode-session` header. What Maya now does:
+
+- **Byte-stable system prefix** — the tutor policy + quiz/diagram contract are one static block at the very start of every request. No time, session id, model name, or dynamic context is mixed into it, so every call can reuse it.
+- **One cache scope for the single learner** — `LLM_CACHE_SCOPE = maya-tutor-main-cache` (`MAYA_LLM_CACHE_KEY`). That means even a brand-new chat hits the cached system prefix, not just the second turn of one session.
+- **Append-only history** — prior user/assistant messages are never rewritten or reordered; only a new tail is added. The provider caches on exact prefix, so earlier turns stay cache-resident as a conversation grows.
+- **Compact diagram memory** — assistant history no longer carries the 3–5 KB raw SVG every turn. It stores the explanation, the validated quiz (needed for follow-ups) and a short `[Diagram shown to the learner: title/description …]` note (~250 chars instead of ~3.7 KB). Saves roughly 500–1,200 prompt tokens per diagram turn while Maya still remembers what she drew. The actual inline SVG is still rendered and validated.
+- **One LLM call + deterministic routing** — effort is chosen by a cheap local rule (no classifier call), budgets don't reserve tokens unless used, and a retry only happens if reasoning consumed the whole budget and left no answer. Plain explanations now run at `low` (observed ~20–46 s vs ~90–300 s at high), with `high`/`max` reserved for why/how and technical work.
+- **Capped inputs** — uploaded documents are excerpted (40k chars/file, 100k per message) and entered once in the cached prefix, instead of resending unlimited raw files.
+
+### Measured on the live server
+
+```
+turn 1  prompt 1029  cached    0  uncached 1029   0.0% hit   (cold after restart)
+turn 2  prompt 1087  cached 1024  uncached   63  94.2% hit
+turn 3  prompt 1191  cached 1024  uncached  167  86.0% hit
+turn 4  prompt 1313  cached 1152  uncached  161  87.7% hit
+fresh session after warm scope: prompt 1029  cached 1024  → 99.5% hit
+```
+
+Every `/api/chat` response now includes `cache: {prompt_tokens, cached_tokens, uncached_tokens, cache_hit_rate, completion_tokens, reasoning_tokens}`; the server logs `[cache] prompt=… cached=…`; `GET /api/cache_stats` returns aggregate hit rate; `/api/health` includes the snapshot. Run `python3 cache_probe.py` to reproduce a 4-turn probe.
+
+### Pi illustrator caching
+
+- `harness/agent/models.json` pins the `opencode-go` header `x-opencode-session: maya-pi-diagram-cache` while keeping Pi's built-in model catalog/auth; all Pi illustration sessions share one prompt-cache scope.
+- The illustrator's working directory is now a stable path (`harness/work/current`) and jobs are serialized with a lock, so Pi's base system prompt/base directory stays identical across runs. `request.md` is the only dynamic part. Work files are cleaned after each job.
+- In a two-run Pi smoke test before/after the pinned header: first run input 1,596 tokens / cache read 0 → after pin, input 60 tokens + **1,536 cache-read tokens** per request. (The real illustration prompt is larger; this shows the static prefix is reusable.)
+- Each illustration is still a fresh, sessionless context — no conversation state or secret from other chats is sent to Pi; only the request brief, explanation, quiz context and rough SVG.
+
+Provider-side cache TTL/eviction is outside our control: the first call after a cold scope or eviction is full-price, and OpenCode Go bills cache-read tokens at its reduced cache rate. For a future multi-user deployment, give each learner their own cache key — today this is one learner and one local server.
+
 ## Repo map
 
 | Path | What it is |
 |---|---|
 | `tutor_app.py` | Server, prompt, ASR/TTS, adaptive reasoning, `/api/chat`, `/api/upload`, async `/api/diagram_job` |
-| `diagram_harness.py` | Runs the Pi diagram illustrator in an isolated temp workspace; validates its SVG |
+| `diagram_harness.py` | Runs the Pi diagram illustrator in a serialized fixed workspace; validates its SVG; cache-aware briefs |
+| `cache_probe.py` | Four-turn live prompt-cache probe + `/api/cache_stats` output |
+| `harness/agent/models.json` | Pi built-in OpenCode Go override: stable `x-opencode-session` prompt-cache scope |
 | `harness/package.json`, `package-lock.json` | Pi harness install manifest (`npm install` in `harness/`) |
 | `harness/skills/diagram/` | `diagram-design` art-direction skill, archetype blueprints, worked examples |
 | `harness/skills/diagram/scripts/` | `check_diagram.py` (structure + real-Chrome geometry + PNG preview), tests + fixtures |
@@ -136,9 +170,10 @@ The pedagogy contract and worked MCQ/diagram examples are in [`docs/learning_qua
 node cdp_blocks_test.js --api-only      # /api/chat quiz+diagram contract
 CDP_WAIT_MS=220000 DIAGRAM_WAIT_MS=380000 node cdp_blocks_test.js --ui-only  # waits for async Pi SVG, then clicks MCQ
 node qa_live_full.js                    # orb glow, bottom dock, reveal, upload funnel
+python3 cache_probe.py                  # live prompt-cache hit rates + aggregate stats
 ```
 
-Latest live runs (after Pi integration): **UI 10/10** on the Pi-illustrated pipeline (first reply speaking at 21.7 s, audio done at 81.2 s; the async Pi SVG arrived 76.4 s after that idle — the user reads/answers while the placeholder resolves) and **24/24** full live QA for voice, orb glow, bottom dock, gradual reveal, topbar and upload funnel. Main-model latency is provider-variable; plain explanations now route to `low`, which cut a repeated stack-vs-queue reply from ~90–300 s at high to ~20–46 s in observed runs.
+Latest live runs (after the prompt-caching + compact-history pass): **24/24** full live QA; **UI 10/10** on the Pi-illustrated pipeline (first reply speaking at 21.7 s, audio done at 81.2 s; the async Pi SVG arrived 76.4 s after that idle — the user reads/answers while the placeholder resolves) and **24/24** full live QA for voice, orb glow, bottom dock, gradual reveal, topbar and upload funnel. Main-model latency is provider-variable; plain explanations now route to `low`, which cut a repeated stack-vs-queue reply from ~90–300 s at high to ~20–46 s in observed runs.
 
 ## Status
 

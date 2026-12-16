@@ -1,0 +1,10 @@
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "opencode-go": {
+      "headers": {
+        "x-opencode-session": "maya-pi-diagram-cache"
+      }
+    }
+  }
+}

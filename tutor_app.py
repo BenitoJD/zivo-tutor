@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import os, json, time, glob, io, base64, subprocess, tempfile, threading, uuid, re
+import os, json, time, glob, io, base64, subprocess, tempfile, threading, uuid, re, html as html_lib
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
@@ -26,6 +26,9 @@ KOKORO_LOCK = threading.Lock()
 
 AUTH = json.load(open(os.path.expanduser('~/.local/share/opencode/auth.json')))['opencode-go']['key']
 LLM_URL = 'https://opencode.ai/inference/go/openai/v1/chat/completions'
+# OpenCode Go scopes its automatic prompt cache to x-opencode-session. One learner,
+# one stable cache scope: even a brand-new chat hits the cached system prefix.
+LLM_CACHE_SCOPE = os.environ.get('MAYA_LLM_CACHE_KEY', 'maya-tutor-main-cache')
 # Adaptive reasoning: low for small questions, high for explanations, max for long/hard ones.
 EFFORT_LEVELS = ('low', 'high', 'max')
 FORCE_EFFORT = os.environ.get('REASONING_EFFORT', '').strip().lower()
@@ -34,6 +37,55 @@ _CODE_RE = re.compile(r'(\d\s*[+\-*/=^]|\^|```|\bdef\b|\bfunction\b|\bselect\b.*
 _HARD_RE = re.compile(r'\b(?:prove|derive|calculate|solve|debug|optimize|algorithm|complexity|step[ -]by[ -]step|trace|implement|design (?:a|the)|architecture|trade-?off|analy[sz]e|evaluate|integrate|equation|theorem|probability|dynamic programming|time complexity|space complexity)\b', re.I)
 _MED_RE = re.compile(r'\b(?:explain|why|how|compare|difference|example|teach me|what happens|when should|which is better|when to use|tell me about|walk me through)\b', re.I)
 _WHYHOW_RE = re.compile(r'\b(?:why|how|what happens|when (?:should|would|do|does)|which (?:is|one is) better|when to use|pros and cons|trade-?offs?)\b', re.I)
+
+CACHE_LOCK = threading.Lock()
+CACHE_STATS = {'calls': 0, 'prompt_tokens': 0, 'cached_tokens': 0, 'uncached_tokens': 0, 'completion_tokens': 0, 'reasoning_tokens': 0, 'last': None}
+
+def _cache_from_usage(usage):
+    """Normalise DeepSeek/OpenCode prompt-cache accounting from one LLM response."""
+    usage = usage or {}
+    prompt = int(usage.get('prompt_tokens') or 0)
+    details = usage.get('prompt_tokens_details') or {}
+    cached = details.get('cached_tokens')
+    if cached is None:
+        cached = (((usage.get('opencode') or {}).get('tokens') or {}).get('cache_read'))
+    cached = max(0, min(prompt, int(cached or 0)))
+    comp = int(usage.get('completion_tokens') or 0)
+    reasoning = int(((usage.get('completion_tokens_details') or {}).get('reasoning_tokens')) or 0)
+    info = {'prompt_tokens': prompt, 'cached_tokens': cached, 'uncached_tokens': prompt - cached,
+            'cache_hit_rate': round(100.0 * cached / prompt, 1) if prompt else 0.0,
+            'completion_tokens': comp, 'reasoning_tokens': reasoning}
+    with CACHE_LOCK:
+        CACHE_STATS['calls'] += 1
+        for k in ('prompt_tokens', 'cached_tokens', 'uncached_tokens', 'completion_tokens', 'reasoning_tokens'):
+            CACHE_STATS[k] += info[k]
+        CACHE_STATS['last'] = info
+    return info
+
+def _cache_snapshot():
+    with CACHE_LOCK:
+        snap = dict(CACHE_STATS)
+    p = snap.get('prompt_tokens') or 0
+    snap['cache_hit_rate'] = round(100.0 * snap.get('cached_tokens', 0) / p, 1) if p else 0.0
+    return snap
+
+def diagram_history_note(raw):
+    """Short text memory for the chat model instead of re-sending a 3–5 KB SVG every turn."""
+    s = raw or ''
+    def plain(m):
+        return re.sub(r'\s+', ' ', html_lib.unescape(re.sub(r'<[^>]+>', '', m.group(1)))).strip()
+    def tag(name):
+        m = re.search(r'<' + name + r'[^>]*>(.*?)</' + name + r'>', s, re.I | re.S)
+        return plain(m) if m else ''
+    title, desc = tag('title'), tag('desc')
+    aria = re.search(r'aria-label="([^"]+)"', s, re.I)
+    label = html_lib.unescape(aria.group(1)).strip() if aria else ''
+    label = label or title or desc
+    bits = []
+    if label: bits.append(label.rstrip('.'))
+    if desc and desc.lower() != label.lower(): bits.append(desc)
+    if not bits: return '[A diagram accompanied this explanation.]'
+    return '[Diagram shown to the learner: ' + ' — '.join(bits)[:700] + ']'
 
 def choose_reasoning_effort(text, last_effort=None):
     q = (text or '').strip(); ql = q.lower(); n = len(q)
@@ -133,7 +185,7 @@ def llm_chat(messages, session_id, max_tokens=8000, temperature=0.4, reasoning_e
     body = {'model':'deepseek-v4.1-flash', 'reasoning_effort':reasoning_effort, 'stream':True,
             'messages':messages, 'max_tokens':max_tokens, 'temperature':temperature}
     h = {'Authorization':'Bearer ' + AUTH, 'Content-Type':'application/json',
-         'User-Agent':'maya-tutor/1.0', 'x-opencode-session':'tutor-'+session_id}
+         'User-Agent':'maya-tutor/1.0', 'x-opencode-session':LLM_CACHE_SCOPE}
     t0 = time.time(); first = None; out = []; usage = None; finish = None
     with requests.post(LLM_URL, json=body, headers=h, stream=True, timeout=300) as r:
         r.encoding = 'utf-8'
@@ -236,10 +288,12 @@ class H(BaseHTTPRequestHandler):
             self._send(200, (ROOT / 'web' / 'upload.js').read_bytes(), 'application/javascript; charset=utf-8')
         elif path == '/upload.css':
             self._send(200, (ROOT / 'web' / 'upload.css').read_bytes(), 'text/css; charset=utf-8')
+        elif path == '/api/cache_stats':
+            self._send(200, {'ok':True, **_cache_snapshot()})
         elif path == '/api/diagram_job':
             self.api_diagram_job()
         elif path == '/api/health':
-            self._send(200, {'ok':True,'mode':'tutor','asr':'parakeet-unified-en-0.6b-q8','llm':'deepseek-v4.1-flash','reasoning':'adaptive','reasoning_levels':list(EFFORT_LEVELS),'tts':'kokoro-82m-onnx','uploads':True,'pi_diagram':pi_available()})
+            self._send(200, {'ok':True,'mode':'tutor','asr':'parakeet-unified-en-0.6b-q8','llm':'deepseek-v4.1-flash','reasoning':'adaptive','reasoning_levels':list(EFFORT_LEVELS),'tts':'kokoro-82m-onnx','uploads':True,'pi_diagram':pi_available(),'cache':_cache_snapshot()})
         elif path == '/favicon.ico': self._send(204, b'')
         else: self._send(404, {'ok':False,'error':'not found'})
     def do_POST(self):
@@ -323,10 +377,14 @@ class H(BaseHTTPRequestHandler):
         msgs = [{'role':'system','content':SYSTEM}] + sess['messages']
         budget = {'low': 8000, 'high': 24000, 'max': 40000}.get(effort, 12000)
         r = llm_chat(msgs, sid, reasoning_effort=effort, max_tokens=budget); raw_reply = r['text'].strip()
+        cache_info = _cache_from_usage(r.get('usage'))
+        print('[cache] prompt=%d cached=%d (%.1f%% hit) uncached=%d completion=%d reasoning=%d' % (cache_info['prompt_tokens'], cache_info['cached_tokens'], cache_info['cache_hit_rate'], cache_info['uncached_tokens'], cache_info['completion_tokens'], cache_info['reasoning_tokens']), flush=True)
         if not raw_reply and r.get('finish_reason') == 'length':
             print('[chat] effort=%s hit max_tokens=%d; retrying with %d' % (effort, budget, budget * 2), flush=True)
             budget *= 2
             r = llm_chat(msgs, sid, reasoning_effort=effort, max_tokens=budget); raw_reply = r['text'].strip()
+            cache_info = _cache_from_usage(r.get('usage'))
+            print('[cache] retry prompt=%d cached=%d (%.1f%% hit) uncached=%d' % (cache_info['prompt_tokens'], cache_info['cached_tokens'], cache_info['cache_hit_rate'], cache_info['uncached_tokens']), flush=True)
         if not raw_reply: raise RuntimeError('empty LLM reply (finish_reason=%s, max_tokens=%d)' % (r.get('finish_reason'), budget))
         try:
             parsed, block_issues = parse_blocks_with_issues(raw_reply)
@@ -358,15 +416,20 @@ class H(BaseHTTPRequestHandler):
                 diagram_job = None
         if not diagram and not diagram_job and reply == 'Take a look at the diagram.':
             reply = 'Let me explain that step by step.'
+        hist_reply = reply
+        if diagram or diagram_job:
+            # Keep the lesson context but never re-send a 3–5 KB SVG each turn:
+            # cache-friendly short memory beats burning diagram tokens.
+            hist_reply = (reply + '\n\n' + diagram_history_note(diagram or raw_reply)).strip()
         with SESS_LOCK:
-            # Store clean text plus the validated blocks so Maya remembers the
-            # exact question, options and answer she just asked about.
-            sess['messages'].append({'role':'assistant','content':history_content(reply, quiz, diagram)}); sess['last_effort'] = effort
+            # Store clean text + compact diagram note + validated quiz so Maya
+            # remembers the check question without re-sending raw SVG.
+            sess['messages'].append({'role':'assistant','content':history_content(hist_reply, quiz, None)}); sess['last_effort'] = effort
         audio, tts_sec, adur = tts_b64(reply)
         if quiz or diagram:
             print('[blocks] session=%s quiz=%s diagram=%s spoken_chars=%d' % (sid, int(quiz is not None), int(diagram is not None), len(reply)), flush=True)
         self._send(200, {'ok':True,'session_id':sid,'transcript':text,'reply':reply,'quiz':quiz,'diagram':diagram,'diagram_engine':diagram_engine,'diagram_job':diagram_job,'audio_b64':audio,
-                         'reasoning_effort':effort,'reasoning_why':effort_why,
+                         'reasoning_effort':effort,'reasoning_why':effort_why,'cache':cache_info,
                          'timings':{'asr_sec':round(asr_sec,2),'llm_sec':round(r['seconds'],2),'llm_first_sec':round(r['first'],2) if r['first'] else None,'diagram_sec':round(pi_sec,2),'tts_sec':round(tts_sec,2),'total_sec':round(time.time()-t0,2)},
                          'usage':r['usage']})
 

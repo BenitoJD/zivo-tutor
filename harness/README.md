@@ -22,8 +22,9 @@ Pi 1.10.0 is pinned in `package.json`. It uses Pi's built-in `opencode-go` provi
 - `skills/diagram/scripts/check_diagram.py` — structural check via `learning_blocks.validate_diagram`, real browser geometry (headless Chrome, 1000px stage): text outside margin, text overlaps, text crossing a rectangle edge, tiny text, shapes outside viewBox, plus root contract. `--png OUT.png` renders a 1000px preview; `--json` for machine output; exit 0/1/2.
 - `skills/diagram/scripts/test_check_diagram.py` — 13 Chrome-backed tests with good/bad fixtures. `fixtures/` holds them; `fixtures/good_preview.png` is a sample render.
 - `package.json` / `package-lock.json` — Pi + lockfile.
+- `agent/models.json` — tracked overlay on Pi's built-in `opencode-go` provider: pins `x-opencode-session: maya-pi-diagram-cache` so Pi's static system prompt stays in OpenCode Go's prompt cache across illustration runs. `agent/auth.json` and `agent/models-store.json` are runtime files and ignored.
 
-`agent/` (Pi's local agent dir/model store), `node_modules/` and `work/` are runtime artifacts and git-ignored.
+`node_modules/` and `work/` are runtime artifacts and git-ignored. Illustration runs are serialized in a fixed `work/current` directory (same cwd + same static prompt every run), which is what makes Pi's prefix cache reusable.
 
 ## How a run works
 
@@ -37,7 +38,7 @@ pi --agent-dir harness/agent --no-session --no-mcp --no-extensions --no-context-
    --append-system-prompt harness/prompts/diagram_artist.md "<illustrator request>"
 ```
 
-It reads `diagram.svg`, runs `learning_blocks.validate_diagram`, and returns the validated SVG. In Maya's server this runs in a background thread (`/api/chat` returns a `diagram_job` id immediately; `GET /api/diagram_job?id=…` serves the result), so voice/text replies are not held up by the illustrator. If Pi fails or times out, the valid rough LLM SVG (if any) is the fallback.
+It reads `diagram.svg`, runs `learning_blocks.validate_diagram`, and returns the validated SVG. In Maya's server this runs in a background thread (`/api/chat` returns a `diagram_job` id immediately; `GET /api/diagram_job?id=…` serves the result), so voice/text replies are not held up by the illustrator. If Pi fails or times out, the valid rough LLM SVG (if any) is the fallback. Runs are serialized by `RUN_LOCK` so Pi keeps the same working directory and stable static prompt for provider prompt-cache reuse.
 
 ## Environment
 

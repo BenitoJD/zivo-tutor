@@ -10,7 +10,7 @@ app uses and return it. The original raw SVG remains the fallback on failure.
 """
 from __future__ import annotations
 
-import json, os, re, shutil, signal, subprocess, tempfile, time
+import json, os, re, shutil, signal, subprocess, tempfile, threading, time
 from pathlib import Path
 from typing import Any, Dict, Optional
 
@@ -26,6 +26,10 @@ DEFAULT_MODEL = os.environ.get("MAYA_PI_MODEL", "deepseek-v4.1-flash")
 DEFAULT_THINKING = os.environ.get("MAYA_PI_THINKING", "low")
 DEFAULT_TIMEOUT = int(os.environ.get("MAYA_PI_TIMEOUT", "210"))
 KEEP_WORKDIR = os.environ.get("MAYA_PI_KEEP", "0") == "1"
+# One stable working directory + serialized runs: Pi sees the same cwd/static prompt each
+# time and the provider can reuse its automatic prefix cache. Jobs queue behind the lock.
+WORK_ROOT = HARNESS / "work" / "current"
+RUN_LOCK = threading.Lock()
 
 DIAGRAM_MARKER_RE = re.compile(r"\[\[\s*DIAGRAM\s*\]\]", re.I)
 DIAGRAM_BLOCK_RE = re.compile(r"\[\[\s*DIAGRAM\s*\]\](.*?)\[\[\s*/\s*DIAGRAM\s*\]\]", re.I | re.S)
@@ -121,10 +125,21 @@ def _run_pi(workdir: Path, timeout: int = DEFAULT_TIMEOUT) -> Dict[str, Any]:
             "elapsed": round(elapsed, 2), "stdout": (out or "")[-2500:], "stderr": (err or "")[-2500:]}
 
 
+def _empty_workdir():
+    if WORK_ROOT.exists():
+        for child in list(WORK_ROOT.iterdir()):
+            try:
+                if child.is_dir() and not child.is_symlink(): shutil.rmtree(child, ignore_errors=True)
+                else: child.unlink(missing_ok=True)
+            except Exception: pass
+    else:
+        WORK_ROOT.mkdir(parents=True, exist_ok=True)
+
+
 def generate_diagram(question: str, explanation: str, quiz: Optional[Dict[str, Any]] = None,
                      rough_svg: Optional[str] = None, raw_reply: Optional[str] = None,
                      timeout: Optional[int] = None) -> Dict[str, Any]:
-    """Run the Pi diagram harness and return {"ok": True, "svg", ...} or an error."""
+    """Run the Pi diagram harness in a stable serialized workspace; validate its SVG."""
     t0 = time.time()
     try:
         from learning_blocks import validate_diagram
@@ -132,35 +147,36 @@ def generate_diagram(question: str, explanation: str, quiz: Optional[Dict[str, A
         return {"ok": False, "error": "could not import validator: %r" % (e,), "elapsed": 0}
     if not pi_available():
         return {"ok": False, "error": "Pi harness unavailable (binary, skill, prompt, or auth missing)", "elapsed": 0}
-    workdir = Path(tempfile.mkdtemp(prefix="maya-pi-diagram-"))
-    try:
-        _write_request(workdir, question, explanation, quiz, rough_svg, raw_reply)
-        run = _run_pi(workdir, timeout=timeout or DEFAULT_TIMEOUT)
-        svg = ""
-        svg_path = workdir / "diagram.svg"
-        if svg_path.exists():
-            svg = svg_path.read_text(encoding="utf-8", errors="replace")
-        else:
-            # be forgiving if the agent chose a slightly different filename
-            cands = sorted(workdir.glob("*.svg"), key=lambda p: p.stat().st_mtime, reverse=True)
-            if cands: svg = cands[0].read_text(encoding="utf-8", errors="replace")
-        valid, err = (None, "no diagram.svg written")
-        if svg:
-            valid, err = validate_diagram(svg)
-        if valid is not None:
-            return {"ok": True, "svg": valid, "elapsed": round(time.time() - t0, 2),
-                    "agent_sec": run.get("elapsed"), "returncode": run.get("returncode"),
-                    "stdout": run.get("stdout", "")[-300:], "stderr": run.get("stderr", "")[-500:]}
-        err_msg = err or run.get("error") or "no valid SVG produced"
-        if run.get("timed_out"): err_msg = "Pi diagram agent timed out"
-        return {"ok": False, "error": str(err_msg)[:500], "elapsed": round(time.time() - t0, 2), "run": run}
-    except Exception as e:
-        return {"ok": False, "error": "%s: %s" % (type(e).__name__, str(e)[:400]), "elapsed": round(time.time() - t0, 2)}
-    finally:
-        if KEEP_WORKDIR:
-            print("[pi] kept workdir", workdir, flush=True)
-        else:
-            shutil.rmtree(workdir, ignore_errors=True)
+    with RUN_LOCK:
+        try:
+            _empty_workdir()
+            _write_request(WORK_ROOT, question, explanation, quiz, rough_svg, raw_reply)
+            run = _run_pi(WORK_ROOT, timeout=timeout or DEFAULT_TIMEOUT)
+            svg = ""
+            svg_path = WORK_ROOT / "diagram.svg"
+            if svg_path.exists():
+                svg = svg_path.read_text(encoding="utf-8", errors="replace")
+            else:
+                # be forgiving if the agent chose a slightly different filename
+                cands = sorted(WORK_ROOT.glob("*.svg"), key=lambda p: p.stat().st_mtime, reverse=True)
+                if cands: svg = cands[0].read_text(encoding="utf-8", errors="replace")
+            valid, err = (None, "no diagram.svg written")
+            if svg:
+                valid, err = validate_diagram(svg)
+            if valid is not None:
+                return {"ok": True, "svg": valid, "elapsed": round(time.time() - t0, 2),
+                        "agent_sec": run.get("elapsed"), "returncode": run.get("returncode"),
+                        "stdout": run.get("stdout", "")[-300:], "stderr": run.get("stderr", "")[-500:]}
+            err_msg = err or run.get("error") or "no valid SVG produced"
+            if run.get("timed_out"): err_msg = "Pi diagram agent timed out"
+            return {"ok": False, "error": str(err_msg)[:500], "elapsed": round(time.time() - t0, 2), "run": run}
+        except Exception as e:
+            return {"ok": False, "error": "%s: %s" % (type(e).__name__, str(e)[:400]), "elapsed": round(time.time() - t0, 2)}
+        finally:
+            if KEEP_WORKDIR:
+                print("[pi] kept workdir", WORK_ROOT, flush=True)
+            else:
+                _empty_workdir()
 
 
 if __name__ == "__main__":
