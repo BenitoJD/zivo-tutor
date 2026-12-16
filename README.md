@@ -41,7 +41,7 @@ Flow for a turn that calls for a diagram:
 
 Config: `MAYA_PI_DIAGRAM=0` disables the illustrator (raw LLM diagrams only); `MAYA_PI_THINKING=low` (default) — high/medium makes richer but much slower passes; `MAYA_PI_TIMEOUT=210`; `MAYA_PI_MODEL` / `MAYA_PI_PROVIDER` default to `deepseek-v4.1-flash` on Pi's built-in `opencode-go` provider. The wrapper reads the local OpenCode Go key from `~/.local/share/opencode/auth.json` and passes it to Pi as `OPENCODE_API_KEY` in the child environment — never written to disk.
 
-Measured: with Pi thinking=low the diagram illustrator took 47–135 s while the main reply/voice ran independently; the chat reply itself no longer waits for it. Main-model latency is provider-dependent (about 20–80 s at high/low in observed runs); the thinking state has no timer. The geometry gate rejects tiny labels, overlapping/crossing text, out-of-viewBox shapes; its own 13 tests cover good and deliberately broken fixtures.
+Measured: with Pi thinking=low the diagram illustrator took roughly 45–180 s in observed runs while the main reply/voice ran independently; the chat reply itself no longer waits for it. Main-model latency is provider-dependent (about 20–80 s at high/low in observed runs); the thinking state has no timer. The geometry gate rejects tiny labels, overlapping/crossing text, out-of-viewBox shapes; its own 13 tests cover good and deliberately broken fixtures.
 
 ## Stack
 

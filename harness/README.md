@@ -42,7 +42,7 @@ It reads `diagram.svg`, runs `learning_blocks.validate_diagram`, and returns the
 ## Environment
 
 - `MAYA_PI_DIAGRAM=0` — turn off the Pi illustrator (raw LLM diagrams only).
-- `MAYA_PI_THINKING` — Pi thinking level; default `low` (measured 47–135 s for full loop; `high` took ~260 s).
+- `MAYA_PI_THINKING` — Pi thinking level; default `low` (measured roughly 45–180 s for the full loop; `high` took ~260 s).
 - `MAYA_PI_TIMEOUT` — seconds per illustration; default 210.
 - `MAYA_PI_MODEL`, `MAYA_PI_PROVIDER` — default `deepseek-v4.1-flash` on `opencode-go`.
 
