@@ -354,6 +354,9 @@ body[data-state='listening'] .voice-stage::before{background:radial-gradient(cir
 
 @media(prefers-reduced-motion:reduce){.welcome .hero-orb-wrap::before,.voice-dock-orb::before,.orb-btn::before{transform:none !important}}
 
+
+/* No phantom page scroll on the welcome screen: the empty thread reserves nothing. */
+.thread:empty{display:none}
 </style>
 <link rel="stylesheet" href="/upload.css">
 </head>

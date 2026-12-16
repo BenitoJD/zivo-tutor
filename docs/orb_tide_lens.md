@@ -66,18 +66,21 @@ The first implementation (v4) added a much cleaner analytic glass body, but the 
 node cdp_blocks_test.js --ui-only / --api-only        # quiz + diagram + live pipeline (10/10 UI + 10/10 API; async Pi variant UI 10/10)
 node qa_live_full.js                                 # 24/24 voice, orb glow, dock, reveal, topbar, upload
 node qa_orb_lens.js                                  # 11/11 DPR1/2/3, mobile 390, backing, reduced-motion stillness
+node qa_scroll_guard.js                              # 8/8 welcome/short chat never scroll; long chat does
 ```
 
 Live evidence at 1440×900, 1440×720 black stage, and 390×844:
 
 - **24/24** full live QA after v5e (WebGL hero live; listening halo opacity .944 at energy .981; dock centred at x=720, orb bottom 646 above composer top 654; 213/213 words revealed; no gated leftovers; upload answer; zero console errors).
 - **11/11** Tide Lens visual QA: DPR1 hero 480 / wave 320, DPR2 480/320, DPR3 720/320; composer sits inside the pill; mobile 390 has no horizontal overflow, 46 px lens at 320 backing; reduced-motion frames 650 ms apart hash-identical, frozen clock `breath=0.500`.
+- **8/8** scroll guard: welcome is exactly one viewport at 1440×900 (doc 900 px), 1440×757 (757 px) and 390×844 (844 px); a two-message exchange also fits; 18 injected messages overflow naturally (doc 1795 px, maxScroll 895); new chat returns to a non-scrolling welcome. The empty thread is hidden (`:empty{display:none}`), so its 225 px composer reserve is not added until a real message exists.
 - **DPR 1/2/3** screenshots and crops are in [screenshots](screenshots/). Piper diagram/caching tests remain green (88 unit + 13 checker).
 
 ### Files
 
 - [web/index.html](../web/index.html) — `orb.frag` shader, `orbPixelSize` / WebGL context, `orbFrame` clock and state loop, orb/wordmark/composer/stage/dock CSS.
 - [qa_orb_lens.js](../qa_orb_lens.js) — DPR, mobile, backing-resolution and reduced-motion visual QA.
+- [qa_scroll_guard.js](../qa_scroll_guard.js) — no-phantom-scroll regression: welcome/short chat fit, long chat scrolls.
 - [docs/orb_design_council.md](orb_design_council.md) — all 100 council personas plus the 8 live specialists' synthesis.
 - [README.md](../README.md) — user-facing overview, screenshots, tests and run instructions.
 
