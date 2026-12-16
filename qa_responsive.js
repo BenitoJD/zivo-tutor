@@ -82,6 +82,9 @@ const short = d => d.replace('phone-', '').replace('tablet-', 'tab-').replace('d
   const setVp = async (w, h, dpr, m) => { await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: dpr, mobile: !!m }); await sleep(150); };
   const load = async () => { await send('Page.navigate', { url: APP + '/' }); for (let k = 0; k < 60; k++) { await sleep(120); try { if ((await ev('document.readyState')) === 'complete' && (await ev('typeof state')) === 'string') break; } catch (e) {} } await sleep(500); };
   await send('Page.enable'); await send('Runtime.enable'); await send('DOM.enable');
+  // Legacy suites pin Auto + system light: light home, dark signature voice.
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: "try{localStorage.removeItem('zivo-theme')}catch(e){}" });
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
 
   // ---------- A. Device matrix: home + dark voice listening ----------
   const HOME = "(() => { const q=s=>document.querySelector(s), rr=e=>e?e.getBoundingClientRect():null; const top=rr(q('.topbar')), hero=rr(q('.welcome .hero-orb-wrap')), hd=rr(q('.welcome h1')), wrap=rr(q('.composer-wrap')), comp=rr(q('.composer')), hint=rr(q('#hint')), newc=rr(q('#newChat')); return {sw:document.documentElement.scrollWidth,sh:document.documentElement.scrollHeight,vw:innerWidth,vh:innerHeight,topT:Math.round(top.top),topB:Math.round(top.bottom),heroD:getComputedStyle(q('.welcome .hero-orb-wrap')).display,heroT:Math.round(hero.top),heroB:Math.round(hero.bottom),heroW:Math.round(hero.width),h1:hd?{t:Math.round(hd.top),b:Math.round(hd.bottom),l:Math.round(hd.left),r:Math.round(hd.right),w:Math.round(hd.width)}:null,wrapT:Math.round(wrap.top),compT:Math.round(comp.top),compB:Math.round(comp.bottom),compX:Math.round(comp.right),hintB:Math.round(hint.bottom),newR:Math.round(newc.right)}; })()";

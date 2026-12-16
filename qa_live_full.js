@@ -27,6 +27,9 @@ function check(name, ok, detail) { results.push(!!ok); console.log((ok ? 'PASS' 
   await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
   const send = (method, params = {}) => new Promise((res, rej) => { const id = ++seq; pend.set(id, { resolve: res, reject: rej }); ws.send(JSON.stringify({ id, method, params })); });
   await send('Runtime.enable'); await send('Page.enable'); await send('DOM.enable');
+  // Legacy suites pin Auto + system light: light home, dark signature voice.
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: "try{localStorage.removeItem('zivo-theme')}catch(e){}" });
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
   const ev = async (expression, awaitPromise = true) => { const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise }); if (r.exceptionDetails) throw new Error('eval: ' + JSON.stringify(r.exceptionDetails).slice(0, 400)); return r.result ? r.result.value : undefined; };
   const shot = async name => { const r = await send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync('/tmp/' + name, Buffer.from(r.data, 'base64')); console.log('      shot /tmp/' + name); };
   const waitState = async (want, ms) => { const t0 = Date.now(); let s = ''; while (Date.now() - t0 < ms) { s = await ev('state'); if (s === want) return { ok: true, s, ms: Date.now() - t0 }; await sleep(150); } return { ok: false, s, ms: Date.now() - t0 }; };

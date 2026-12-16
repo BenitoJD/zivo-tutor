@@ -1,11 +1,34 @@
-# The Tide Lens & Moon-tide voice mode: Zivo's always-visible orb
+# The Tide Lens, Moon-tide and Auto / Light / Dark appearance
 
 ![The Tide Lens - Zivo's sapphire-glass ocean orb](screenshots/hero-orb.png)
 
-**Thesis.** Stop drawing a glowing AI blob. In normal chat, the orb is a deep sapphire-glass Tide Lens - one fixed soft key, one neutral reflection, one slow internal tide, a thin directional rim and a deep cobalt shadow mass. In voice mode, the same fixed-light geometry becomes the **Moon-tide** orb: luminous periwinkle and pearl white floating above a dark pill in a transcript-visible, obsidian voice workspace inspired by ChatGPT voice mode. Glow is earned by voice, never painted on at rest; normal chat stays white.
+**Thesis.** Stop drawing a glowing AI blob. On light paper, the orb is a deep sapphire-glass Tide Lens: one fixed soft key, one neutral reflection, one slow internal tide, a thin directional rim and a deep cobalt shadow mass. On obsidian, the same fixed-light geometry becomes the **Moon-tide** orb: luminous periwinkle and pearl white with a soft blue-white aura. Glow is earned by voice, never painted on at rest. The two appearances are both first-class: **Light** is warm paper with the deep Tide Lens everywhere; **Dark** is obsidian with Moon-tide orbs and dark chat, quiz, diagram, upload and voice surfaces; **Auto** follows the system and keeps voice as the dark focus room.
 
-The user first pointed at the tiny composer orb and asked for Apple-grade craft on the thing people see always. The harness caps live sub-agents at 8 concurrent, so that design ran as **8 specialist sub-agents plus 100 independent design-agent calls** in a parallel council; all 100 returned. The full 108-voice record is in [orb_design_council.md](orb_design_council.md). Later the user shared ChatGPT's dark voice mode as their inspiration and chose: **dark transcript-visible voice mode + luminous light orb; normal chat stays white.** This is the resulting design and implementation.
+The user first pointed at the tiny composer orb and asked for Apple-grade craft on the thing people see always. The harness caps live sub-agents at 8 concurrent, so that design ran as **8 specialist sub-agents plus 100 independent design-agent calls** in a parallel council; all 100 returned. The full 108-voice record is in [orb_design_council.md](orb_design_council.md). Later the user shared ChatGPT's dark voice mode as their inspiration and chose: **dark transcript-visible voice mode + luminous light orb; normal chat stays white.** Later still the user asked for **both dark and light modes**, so Auto preserves that signature while Light and Dark apply an entire appearance, voice included. This is the resulting design and implementation.
 
+## Appearance: Auto, Light and Dark
+
+The topbar sun/moon button opens a three-choice appearance menu (ARIA menu with radio items, roving focus, arrow keys, Escape and outside-click close):
+
+| Preference | Home and chat | Voice room | Orb material | Persistence |
+|---|---|---|---|---|
+| **Auto** (default) | Follows live system appearance | Dark focus room (signature) | Deep Tide Lens on light paper; Moon-tide on obsidian | Clears `zivo-theme` |
+| **Light** | Always warm paper (#fcfcfa) | Light paper voice room with white glass pill and white mic | Deep Tide Lens in hero, composer, dock and voice | Saves `zivo-theme=light` |
+| **Dark** | Always obsidian (#050508) | Obsidian voice room with dark pill | Moon-tide in hero, composer, dock and voice | Saves `zivo-theme=dark` |
+
+![Light home and dark home - same layout, deep Tide Lens on paper and Moon-tide on obsidian](screenshots/theme-home-light-dark.png)
+
+The resolved appearance is written to `data-theme` and `data-orb` before first paint by a tiny head bootstrap, then kept in sync by the main theme controller. It updates browser `theme-color` (#fcfcfa / #050508), `color-scheme`, the sun/moon icon, the button label, menu checks and radio state. Choosing a theme applies instantly, persists across reloads and works live while listening. Auto responds to `prefers-color-scheme` changes without reload.
+
+Under **Dark**, every surface is tuned, not just the page background: obsidian body and topbar, pale headline and brand, deep-blue user bubble, dark transcript text, dark quiz options with green/red answer states and a navy feedback panel, dark diagram card and skeleton, dark upload chips and notices, obsidian composer with a pearl active send button and Moon-tide bead, and Moon-tide orbs inside every glass target. Light voice mode keeps the base light palette and swaps the floating orb to the deep Tide Lens with a cobalt aura, a white glass pill and a white mic control.
+
+![Light voice and dark voice - paper voice room with deep Tide Lens; obsidian voice room with Moon-tide](screenshots/theme-voice-light-dark.png)
+
+![Dark chat - obsidian transcript, diagram card, quiz feedback and pearl active send](screenshots/theme-dark-chat.png)
+
+![Appearance menu at 280 px - Auto, Light and Dark fit inside the fold with no overflow](screenshots/theme-menu-280.png)
+
+- **QA:** `qa_themes.js` - **14/14** checks: Auto light home baseline; menu roles/roving focus/keys/Escape; Auto voice dark Moon-tide then light restore; Auto live system following; Dark immediate + persisted + Moon-tide; dark upload chips; dark transcript/quiz/diagram/bubble; dark feedback + active send contrast; Light persists into light voice with deep Tide Lens, white mic and paper composer; live theme switch inside voice stays listening; blue-stop handoff to light home; Auto clears storage; 280 px menu fit; zero console errors.
 ## Light chat: the Tide Lens
 
 | Before | Tide Lens |
@@ -23,20 +46,20 @@ The user first pointed at the tiny composer orb and asked for Apple-grade craft 
 - **One material, rendered honestly.** Opaque glass bead; neutral pearl softbox; deep blue internal caustic; lower-right cobalt transmission. No sparkles, particles, nebula or drawn wave glyph.
 - **One edge.** Clean circular silhouette in device pixels: alpha = 1 - smoothstep(1 - aa, 1, r), aa = 1.25 / uSize in viewBox units, supersampled backing. On paper the outside edge is an ink-cobalt hairline with a thin ice-blue directional rim fading out upper-left. No uniform fresnel ring, no second inner ring.
 
-## Voice mode: dark, transcript-visible, inspired by ChatGPT voice
+## Voice mode: transcript-visible, inspired by ChatGPT voice
 
-The user's reference: a dark conversation with the messages still visible, a luminous pale orb floating above a dark action pill, and voice controls in the pill. The old detached Listening screen was removed; voice now opens a complete workspace.
+The user's reference: a dark conversation with the messages still visible, a luminous pale orb floating above a dark action pill, and voice controls in the pill. The old detached Listening screen was removed; voice now opens a complete workspace. It is obsidian in **Auto** and **Dark**; in **Light** it is the same transcript-visible room on warm paper with the deep Tide Lens and a white glass pill.
 
 ![Voice mode listening - dark welcome, Moon-tide orb above the dark pill](screenshots/voice-mode-listening.png)
 
-**Enter.** Tap the ocean orb from idle (light chat or welcome). The page switches to obsidian #050508; existing transcript stays visible, or the welcome headline turns white when no messages exist yet. A luminous **Moon-tide** orb floats bottom-centre above a dark pill. There is no detached Listening screen and no page lock; the composer pill takes the reference's layout: **+**, **Type**, **mic**, and a bright blue **stop (×)**.
+- **Enter.** Tap the ocean orb from idle (welcome or chat). In Auto and Dark the page switches to obsidian #050508; existing transcript stays visible, or the welcome headline turns white when no messages exist yet. A luminous **Moon-tide** orb floats bottom-centre above a dark pill. In Light the page stays warm paper, the headline stays ink, and the deep **Tide Lens** floats above a white glass pill with a white mic control. There is no detached Listening screen and no page lock; the composer pill takes the reference's layout: **+**, **Type**, **mic**, and a bright blue **stop (×)**.
 
-- **Orb placement:** 96 px at desktop (86 px on ≤640 px), 14 px above the dark pill (12 px mobile), perfectly centred. In voice mode there is one orb: the same button carries listening, thinking, speaking and voice-idle. The transcript renders beneath it and keeps clear space; normal light-mode dock is not used here.
+- **Orb placement:** 96 px at desktop (86 px on ≤640 px), 14 px above the pill (12 px mobile), perfectly centred. In voice mode there is one orb: the same button carries listening, thinking, speaking and voice-idle. The transcript renders beneath it with 322 px bottom clearance; the normal dock is not used here.
 - **Listening:** the Moon-tide orb's aura opens with mic RMS; hint reads “Listening… tap the orb when you're done”; aria “Finish recording”; mic button is live and can be muted/unmuted (tracks disabled; aura dims; icon slash + aria-pressed); input is disabled; the orb itself stops recording on tap.
 - **Thinking:** orb stays exactly put, fully lit, disabled; the normal “Thinking deeply…” row appears with Z avatar; hint “Zivo is thinking…”; mic disabled; blue stop remains enabled and cancels/aborts quietly.
 - **Speaking:** orb stays floating; the transcript reveals word by word; hint “Zivo is speaking…”; blue stop interrupts speech and closes voice mode; there is no ghost orb in the composer and no dock swap.
-- **Voice idle after the reply:** the dark workspace stays open, ready for a follow-up - orb enabled, mic enabled (tap to start a new recording), orb tap starts listening; placeholder “Type”; hint “Tap the orb to speak”. The conversation remains visible in dark styling.
-- **Exit to normal chat:** blue stop (×), Escape, clicking **Type** / focusing the input, typing, or using + attachment all close voice mode; the page returns to white chat with the orb back in the pill; transcript is intact. If no conversation happened (listening cancelled, or thinking aborted before a reply), the light welcome restores. Standard typed messages whose TTS speaks on white may still use the 92 px speaking dock; voice-mode turns use the floating voice orb.
+- **Voice idle after the reply:** the workspace stays open in the resolved appearance, ready for a follow-up - orb enabled, mic enabled (tap to start a new recording), orb tap starts listening; placeholder “Type”; hint “Tap the orb to speak”. The conversation remains visible in matching light or dark styling.
+- **Exit to normal chat:** blue stop (×), Escape, clicking **Type** / focusing the input, typing, or using + attachment all close voice mode; the page returns to the normal chat in the current appearance (light paper in Auto/Light, obsidian in Dark) with the orb back in the composer pill; the transcript is intact. If no conversation happened (listening cancelled, or thinking aborted before a reply), the welcome restores in the matching appearance. Standard typed messages whose TTS speaks in normal chat may still use the 92 px speaking dock; voice-mode turns use the floating voice orb.
 
 ![Voice mode thinking](screenshots/voice-mode-thinking.png)
 
@@ -50,7 +73,7 @@ The user's reference: a dark conversation with the messages still visible, a lum
 
 ### The Moon-tide material
 
-The same analytic sphere, fixed upper-left key, softbox position and one tide arc are shared. A **uLight** uniform switches the palette in-shader (deep branch unchanged when 0; luminous branch early-returns when 1):
+The same analytic sphere, fixed upper-left key, softbox position and one tide arc are shared. A **uLight** uniform switches the palette in-shader (deep branch unchanged when 0; luminous branch early-returns when 1). The orb material follows the resolved appearance: Light uses the deep branch in every orb; Dark and Auto voice use the luminous branch. In Auto light-system home and chat, the home/composer/dock orbs are deep Tide Lens; switching to the dark voice room swaps the floating orb to Moon-tide.
 
 - Body: deep periwinkle #3347D6 → luminous periwinkle/cobalt → pale sky #C7DBFF; most of the face is light, shadow is saturated periwinkle rather than grey or black.
 - Tide: the same curved arc becomes a pearl-white luminous ribbon with a soft periwinkle trough just below it for depth; a second light swell adds silk. No new noise/hash.
@@ -64,9 +87,9 @@ The same analytic sphere, fixed upper-left key, softbox position and one tide ar
 | Context | CSS size | Backing (DPR 1 / 2 / 3) | Design |
 |---|---|---|---|
 | Light composer bead | 48 px lens in 52 px hit target (46/50 mobile) | 320 / 320 / 320 | Deep cobalt Tide Lens, single glint, tide arc; no halo at rest; hairline + contact shadow. |
-| Voice-mode floating orb | 96 px desktop, 86 px mobile | 384 / 384 / 384 (344 mobile) | Moon-tide luminous variant; same geometry; 96 px target; aura + drop-shadow; stays put through listening → thinking → speaking → voice idle. |
-| Typed-TTS speaking dock (normal chat) | 92 px | 368 / 368 / 368 | Deep Tide Lens; one soft aura; appears only when a typed reply speaks outside voice mode. |
-| Welcome hero | 170-240 px responsive | 340-480 / 340-480 / 510-720 | Gallery Tide Lens; quiet ambient spill + contact shadow. Hidden in voice mode (the floating Moon-tide orb is the single voice orb). |
+| Voice-mode floating orb | 96 px desktop, 86 px mobile | 384 / 384 / 384 (344 mobile) | Moon-tide luminous variant in Auto/Dark; deep Tide Lens in Light; same geometry; 96 px target; aura + drop-shadow; stays put through listening → thinking → speaking → voice idle. |
+| Typed-TTS speaking dock (normal chat) | 92 px | 368 / 368 / 368 | Tide Lens on light, Moon-tide on dark; one soft aura; appears only when a typed reply speaks outside voice mode. |
+| Welcome hero | 170-240 px responsive | 340-480 / 340-480 / 510-720 | Gallery Tide Lens on light, Moon-tide on dark; quiet ambient spill + contact shadow. Hidden in voice mode (the floating orb is the single voice orb). |
 
 Backing formula (orbPixelSize): min(1400, max(320, round(css × (css ≤ 120 ? max(4, dpr) : max(2, dpr))))). All orbs are supersampled at 1× and match the physical pixel grid on Retina.
 
@@ -95,9 +118,9 @@ The animation language is heavy, slow and liquid: the orb should feel like a lit
 - **Hover/press:** light-mode orb hover lifts 1 px + scale 1.028, press .945 in 90 ms; dark voice orb hover lifts 1 px + scale 1.028, mic/stop press .94. No hover glow.
 - **Controls:** + upload remains the upload.js button (using it leaves voice mode); Type field is the real textarea (enabled in voice idle; focus/pointerdown/input exits); mic button toggles mute while listening or starts listening in voice idle; blue stop cancels/aborts/stops/exits. All have aria-labels/pressed state updated per state; Escape exits.
 - **Reduced motion:** prefers-reduced-motion freezes shader time at a composed frame, fixes breath to 0.5 and caps energy; animations disabled. Verified two frames 650 ms apart hash-identical on home.
-- **Contrast:** voice-mode body text #eef1f8 on #050508; user bubble #1a3f7d with #eef4ff; avatars #1b1d24 with Z; inactive mic icon dims to .45; placeholder #8d95a7. Default light hint/placeholder were raised to #6f7584/#787e8b.
+- **Contrast:** voice-mode body text #eef1f8 on #050508; user bubble #1a3f7d with #eef4ff; avatars #1b1d24 with Z; inactive mic icon dims to .45; placeholder #8d95a7. Default light hint/placeholder were raised to #6f7584/#787e8b. In Light voice mode the room keeps the paper palette: ink type on #fcfcfa, white mic with dark icon, deep Tide Lens.
 - **No phantom scroll:** the empty thread is hidden on welcome; light welcome is exactly one viewport; dark listening from welcome is also 900/900 both in QA. Voice mode thread has 322 px bottom clearance for the floating orb + pill; scrolling only when content overflows.
-- **Persistence and handoff:** voice mode stays dark after a reply until Type / Escape / X; the orb never teleports; there is no duplicate orb. Normal chat returns light with the deep Tide Lens in the composer.
+- **Persistence and handoff:** voice mode keeps the resolved appearance after a reply (obsidian in Auto/Dark, warm paper in Light) until Type / Escape / X; the orb never teleports; there is no duplicate orb. Normal chat returns in the resolved appearance with the matching orb in the composer - deep Tide Lens on paper, Moon-tide on obsidian.
 
 ### The mark itself
 
@@ -125,38 +148,41 @@ Commands (Chrome CDP on 9222, server on 8787; fake mic sample for voice):
 - node qa_voice_controls.js - 10/10 voice controls / cancel / abort / mobile QA
 - node qa_orb_lens.js - 11/11 DPR1/2/3, mobile, backing, reduced-motion QA
 - node qa_orb_motion.js - 13/13 living orb motion, pointer, press ripple, hero tap-to-speak and reduced-motion QA
+- node qa_themes.js - 14/14 Auto/Light/Dark appearance, persistence, system following, menu keyboard, dark chat/upload/quiz, light voice and 280 px menu QA
 - node qa_scroll_guard.js - 8/8 no-phantom-scroll QA
 - node qa_responsive.js - 151/151 all-device responsive QA (41 viewports home+voice, 25 transcript sizes light+dark, long input, toast, keyboard lift, rotation, upload chips)
 - node cdp_blocks_test.js - 10/10 UI + 10/10 API for quiz/diagram blocks (async Pi pipeline; earlier pass)
 
 Live evidence (1440×900 and 390×844):
 
+- **14/14 appearance QA**: Auto with light system gives light home (#fcfcfa), deep Tide Lens and Auto checked; menu has 3 radio options, roving focus (Auto → Light → Dark by ArrowDown), Escape closes and returns focus; tapping the hero starts dark Moon-tide voice in Auto and blue stop restores light home; Auto follows live system dark ↔ light; choosing Dark persists in localStorage, flips icon/meta and swaps all orbs to Moon-tide; dark upload chip is #151821 with #f1f4fa name; dark quiz #0f1117 / #151821, user bubble #1a3f7d, diagram card #0f1117; dark feedback #101a2e with green/red answer states and pearl active send; Light persists to phone, starts a light paper voice room with deep Tide Lens, white mic and field “Type”; choosing Dark then Light live inside listening keeps voice open and swaps Moon-tide ↔ Tide Lens; stop returns light home; Auto clears storage; 280 px fold menu fits both themes with no scroll; zero console errors.
 - **27/27 full live QA**: voice opens dark workspace (body bg rgb(5,5,8), no voiceStage, placeholder Type, send hidden, mic/end visible, hint Listening, welcome visible with hero hidden, doc 900/900); voice orb 96 px centred at x=720, bottom 640 above pill top 654; halo raised; mic mute disables track, aria Unmute, unmute restores; dark thinking keeps orb disabled but opacity 1 and focused as the only orb; speaking keeps 96 px orb at x=720/bottom 640, hint “Zivo is speaking…”, no dock, text reveals gradually, topbar sticky; after speech dark voice idle persists (input enabled, Type, orb/mic/end enabled, hint Tap the orb to speak, 141/141 words, no gated blocks); Type/pointerdown exits to rgb(252,252,250) light chat with transcript intact, wave 52 px inside composer, send back, mic/end hidden; new chat reload + upload answer + zero console errors.
 - **10/10 voice controls QA**: dark voice opens from welcome (hero hidden, 96 px orb, doc 900/900); Escape cancels listening and restores light welcome (hero visible, wave 52 px in composer, placeholder Ask anything, no media active, 0 msgs, 0 errors); blue × cancels listening likewise; thinking is dark/cancelable; blue × during thinking aborts quietly, removes thinking row, inflight false, welcome restored; mobile 390×844 has no horizontal overflow (docW 390) and dark voice orb is 86 px centred x=195 bottom 741 above pill top 753; mobile × restores light welcome with no overflow; zero exceptions/console errors.
 - **11/11 Tide Lens visual QA**: DPR1 hero 480 / wave 320, DPR2 480/320, DPR3 720/320; composer inside pill; mobile 390 no overflow with 46 px bead at 320 backing; reduced-motion frames 650 ms apart hash-identical, frozen clock breath=0.500.
 - **8/8 scroll guard**: welcome 1440×900 docH 900, 1440×757 docH 757, 390×844 docH 844; short 2-message exchange docH 900 (no scroll); 18 messages docH 1795 maxScroll 895 (scrolls); new chat returns non-scrolling welcome.
-- **DPR1/2/3** screenshots and voice-mode states are in [screenshots](screenshots/). App green in the browser at 1440×900 and 390×844 with zero console errors.
+- **DPR1/2/3** screenshots, voice-mode states and the Auto/Light/Dark galleries are in [screenshots](screenshots/). App green in the browser at 1440×900 and 390×844 with zero console errors.
 
 ### Quality-first: no LLM budget
 
 The user's standing rule: quality is what matters; do not trade it for token savings. Applied across the app:
 
 - **Pi-only tutor:** every learner turn runs through Pi 1.10.0 RPC (persistent Pi session per conversation; custom static `--system-prompt`; no tools/skills; `--thinking max` even for greetings). There is no direct OpenCode/DeepSeek HTTP client in Zivo and no silent direct fallback. Every turn defaults to max thinking for quality and cache continuity; `REASONING_EFFORT` / request `reasoning_effort` remain for deliberate overrides. Pi's model configuration governs output (384k model maximum); Zivo sets no completion cap and does no low-effort downgrade.
-- **Diagram illustrator:** a second Pi run (`--mode json`, `thinking=max`, no timeout by default, no-budget brief, diagram skill + checker). Jobs stay pollable for 24h; chat/voice never wait on the illustration. Live Pi-only run: tutor returned quiz + 1,934-char rough SVG; Pi job ready in **407.9 s**; final **2,307-char** SVG passed validator + checker; tutor-speaking in live QA at 13.1 s and upload answer at 17.5 s.
+- **Diagram illustrator:** a second Pi run (`--mode json`, `thinking=max`, no timeout by default, no-budget brief, diagram skill + checker). Jobs stay pollable for 24h; chat/voice never wait on the illustration. Live Pi-only run: tutor returned quiz + 1,934-char rough SVG; Pi job ready in **407.9 s**; final **2,307-char** SVG passed validator + checker; tutor-speaking in live QA at 16.1 s and upload answer at 26.3 s.
 - **Context:** Pi owns conversation memory in persistent per-conversation sessions; the final refined diagram SVG is appended as context to the next Pi tutor turn so follow-ups stay grounded in what was shown; uploads are sent in full up to 200k chars/file and 1.2M chars per turn (six full files). Extraction caps remain only as file-ingest safety limits.
 - **Caching is not a budget:** Pi's tracked header `x-opencode-session: zivo-pi-cache` is shared by tutor + illustrator. Default all-max turns keep the prefix stable; persistent Pi sessions append history. Measured tutor hits: 87.6% → 84.4% → 79.8% over `cache_probe` turns, 90.0% / 87.1% on memory-turn follow-ups, 91.3% on a fresh isolated session, 91.7% on the diagram-question turn. No reasoning tier is lowered to save tokens.
 - **Pi token/cache visibility:** every Pi run - tutor RPC and illustrator JSON - aggregates assistant `message_end` usage into `usage` + mapped `cache`, logs `[pi] tutor … tokens …` / `[pi] job … tokens input=… cacheRead=… output=… reasoning=… hit=…%`, returns it on `/api/chat` / `/api/diagram_job`, and folds it into `/api/cache_stats` + `/api/health.pi_cache` with `roles: {tutor, diagram}` and `cache_scope: "zivo-pi-cache"` (per server process). Live Pi-only run: tutor cache hits 91.7% (diagram question); Pi job ready in 407.9 s with input 70,389 / cacheRead 851,712 / cacheWrite 0 / output 41,718 / reasoning 38,235 / 963,819 total / **92.4% hit** / $0.03814; final 2,307-char SVG passed validator+checker. Memory probe: MANGO-7391 remembered in-session, NO-WORD in a fresh session; tutor hits 90.0%, 87.1%, 91.3%.
 - **Text policy:** zero em/en dashes across tracked app, prompt, docs and QA text; tutor and SVG output normalized by `strip_long_dashes()`; `qa_text_policy.py` passes.
-- **Verification after the Pi-only + quality-first + responsive + motion passes:** 88/88 unit, 13/13 checker, 27/27 full live voice mode QA (through Pi tutor, max thinking), 10/10 voice-control QA, 11/11 orb QA, 13/13 orb motion QA, 8/8 scroll-guard QA, 151/151 responsive QA; Pi tutor memory/isolation + live tutor→illustrator diagram job verified (ready 407.9 s, cache 92.4%).
+- **Verification after the Pi-only + quality-first + responsive + motion + appearance passes:** 88/88 unit, 13/13 checker, 27/27 full live voice mode QA (through Pi tutor, max thinking), 10/10 voice-control QA, 11/11 orb QA, 13/13 orb motion QA, 14/14 appearance QA, 8/8 scroll-guard QA, 151/151 responsive QA; Pi tutor memory/isolation + live tutor→illustrator diagram job verified (ready 407.9 s, cache 92.4%).
 ### Files
 
 - [tutor_harness.py](../tutor_harness.py) - Pi-only tutor runtime: one-shot Pi RPC process per turn, persistent Pi sessions, static `--system-prompt`, no tools/skills, JSONL event/usage parsing, session TTL and concurrency lock.
 - [diagram_harness.py](../diagram_harness.py) - Pi illustrator harness + shared Pi token/cache stats with `tutor`/`diagram` roles.
-- [web/index.html](../web/index.html) - living Tide Lens: deep + uLight Moon-tide shader with pointer/press uniforms, orbPixelSize/context/frame loop, hero entrance/levitation/aura motion, tap-to-speak hero button, dark voice-mode CSS, voice state machine (enter/exit, mute, abort, Type/Escape, mobile), responsive tiers/safe areas/keyboard, drag/drop and upload integration.
+- [web/index.html](../web/index.html) - living Tide Lens: Auto/Light/Dark appearance controller with no-flash head bootstrap, menu/ARIA/keyboard, persistence and theme-color, deep + uLight Moon-tide shader with pointer/press uniforms, hero entrance/levitation/aura motion, tap-to-speak hero button, light and dark voice rooms, voice state machine (enter/exit, mute, abort, Type/Escape, mobile), responsive tiers/safe areas/keyboard, drag/drop and upload integration.
 - [qa_live_full.js](../qa_live_full.js) - full live voice-mode + reveal + typed upload + audio QA.
 - [qa_voice_controls.js](../qa_voice_controls.js) - Escape/blue-stop cancel, thinking abort, mobile dark layout and welcome restore.
 - [qa_orb_lens.js](../qa_orb_lens.js) - DPR, mobile, backing and reduced-motion visual QA.
 - [qa_orb_motion.js](../qa_orb_motion.js) - living Tide Lens motion QA: entrance/levitation, liquid drift, pointer parallax, press ripple, hero tap-to-speak and reduced-motion freeze.
+- [qa_themes.js](../qa_themes.js) - Auto/Light/Dark appearance QA: system following, persistence, menu keyboard, theme-aware orbs, dark uploads/chat/quiz/diagram/feedback, light voice, live switching and 280 px menu fit.
 - [qa_scroll_guard.js](../qa_scroll_guard.js) - no-phantom-scroll regression.
 - [qa_text_policy.py](../qa_text_policy.py) - zero long-dash policy across tracked text plus sanitizer behavior.
 - [qa_responsive.js](../qa_responsive.js) - all-device responsive QA: 41-portrait/landscape/tablet/laptop/ultrawide/zoom viewports, transcript stress, long input, toast, keyboard offset, rotation and long-filename uploads.

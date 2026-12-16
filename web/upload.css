@@ -112,3 +112,21 @@
   .zivo-upload-btn,.zivo-upload-chip{transition:none}
   .zivo-upload-chip[data-status='uploading'] .zivo-upload-chip-icon{animation:none}
 }
+
+/* Dark theme upload surfaces (this file is loaded after the inline app styles). */
+html[data-theme="dark"] .zivo-upload-chip{background:#151821;border-color:rgba(255,255,255,.10);color:#e8ecf5;box-shadow:0 8px 24px rgba(0,0,0,.30)}
+html[data-theme="dark"] .zivo-upload-chip[data-status='uploading']{border-color:rgba(100,140,255,.28)}
+html[data-theme="dark"] .zivo-upload-chip[data-status='ready']{border-color:rgba(110,150,255,.26)}
+html[data-theme="dark"] .zivo-upload-chip[data-status='error']{border-color:rgba(220,130,115,.35);background:#241a1a}
+html[data-theme="dark"] .zivo-upload-chip-name{color:#f1f4fa}
+html[data-theme="dark"] .zivo-upload-chip-meta{color:#98a4ba}
+html[data-theme="dark"] .zivo-upload-chip[data-status='uploading'] .zivo-upload-chip-meta{color:#93a6c9}
+html[data-theme="dark"] .zivo-upload-chip[data-status='ready'] .zivo-upload-chip-meta{color:#93a6c9}
+html[data-theme="dark"] .zivo-upload-chip[data-status='error'] .zivo-upload-chip-meta{color:#f0a093}
+html[data-theme="dark"] .zivo-upload-chip[data-status='uploading'] .zivo-upload-chip-icon{border-color:#2a3142;border-top-color:var(--blue,#2c65e9)}
+html[data-theme="dark"] .zivo-upload-chip-retry{background:#1b2030;border-color:rgba(120,150,255,.28);color:#9dbcff}
+html[data-theme="dark"] .zivo-upload-chip-retry:hover{background:#232b40}
+html[data-theme="dark"] .zivo-upload-chip-remove{color:#94a0b6}
+html[data-theme="dark"] .zivo-upload-chip-remove:hover{background:#232838;color:#fff}
+html[data-theme="dark"] .zivo-upload-notice{background:#171a22;color:#aeb8ca}
+html[data-theme="dark"] .composer.zivo-upload-dragover{border-color:rgba(120,160,255,.55);background:#101522;box-shadow:0 0 0 4px rgba(88,130,255,.12),0 22px 44px -20px rgba(0,0,0,.6)}

@@ -46,6 +46,9 @@ function pixelDiffs(pairs) {
   const waitState = async (want, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if ((await ev('state')) === want) return true; } catch (e) {} await sleep(100); } return false; };
   const mouse = (type, x, y, extra = {}) => send('Input.dispatchMouseEvent', Object.assign({ type, x, y, button: 'left', clickCount: 1 }, extra));
   await send('Page.enable'); await send('Runtime.enable');
+  // Legacy suites pin Auto + system light: light home, dark signature voice.
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: "try{localStorage.removeItem('zivo-theme')}catch(e){}" });
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
   await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   await load();
   const rect = await ev("(() => { const r=document.getElementById('heroOrbBtn').getBoundingClientRect(); return {x:r.left,y:r.top,w:r.width,h:r.height}; })()");
@@ -102,7 +105,7 @@ function pixelDiffs(pairs) {
   check('press ripple visibly changes the orb pixels', diffs.press.mean > 0.8 && diffs.press.changed > 4, JSON.stringify(diffs.press));
 
   // Reduced motion: all orb animation freezes; pointer and ripple are inert.
-  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }, { name: 'prefers-color-scheme', value: 'light' }] });
   await load(); await sleep(900);
   const ra = await shot('reduced-a'); await sleep(650); const rb = await shot('reduced-b');
   await mouse('mouseMoved', 48, 420); await sleep(520); // park away from the hero: no hover styling, only pointer/ripple should be tested
@@ -110,7 +113,7 @@ function pixelDiffs(pairs) {
   await sleep(300); // keep pointer parked away from the hero so the test isolates motion/pointer/ripple
   const rc = await shot('reduced-after-ripple');
   check('reduced motion freezes the orb and ignores pointer/ripple', ra === rb && rb === rc && motionState.reduce && Math.abs(motionState.ptrX) < 0.001 && Math.abs(motionState.ptrY) < 0.001 && motionState.pulse === 0 && motionState.heroAnim === 'none' && motionState.waveAnim === 'none', JSON.stringify({ same: [ra, rb, rc], motionState }));
-  await send('Emulation.setEmulatedMedia', { features: [] });
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
   check('no uncaught page exceptions or console errors', errors.length === 0, errors.slice(0, 4).join(' | '));
   console.log('\nMOTION SUMMARY: ' + pass + '/' + (pass + fail) + ' checks passed; frames=' + OUT);
   if (fail) console.log('Failures:\n - ' + failures.join('\n - '));
