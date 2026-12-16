@@ -1,5 +1,8 @@
 # Orb glow lab — “a little more globe” (task-7)
 
+> **Superseded — design history.** The current always-visible orb is [The Tide Lens](orb_tide_lens.md).
+
+
 **Prototype only.** No changes were made to `web/index.html` or `tutor_app.py` by this task.  
 All artifacts live in `/Users/benito/Desktop/maya-tutor/docs/`.
 

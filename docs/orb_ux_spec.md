@@ -1,5 +1,8 @@
 # Orb UX spec — "more globe", docked at the very bottom
 
+> **Superseded — design history.** The current always-visible orb is [The Tide Lens](orb_tide_lens.md).
+
+
 For `web/index.html` (not edited here). Values verified at 1440×1000 and 390×844; proposed geometry simulated in headless Chrome against the current page.
 
 ## 1. Reading the correction

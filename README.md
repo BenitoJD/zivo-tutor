@@ -4,18 +4,18 @@
 
 Maya is a personal, single-learner AI tutor that runs locally on a Mac. The interface is deliberately minimal: a white page, black text, one blue ocean orb, and no timers. Tap the orb, speak your question, and Maya answers out loud.
 
-![Maya home — ocean orb and one question](docs/screenshots/home.png)
+![Maya home — ink question, one blue ocean orb: the Tide Lens](docs/screenshots/home.png)
 
 ## What works
 
 - **Voice-first chat** — tap the ocean orb to talk, tap it again to send. Text input is always there too.
 - **Real conversation** — Maya teaches one thing at a time, gives an example, and checks understanding with a misconception-based quick-check MCQ when a good one exists. No quiz spam: many plain factual answers need none.
-- **Premium composer** — a luminous floating pill: layered soft shadow + blue ambient haze, living focus halo, a recessed tactile attach button, SVG send button that wakes into a glossy black circle as soon as there is text, and the ocean orb set in its own soft blue ring. The textarea grows with multi-line input on desktop and mobile.
+- **Premium composer** — a luminous floating pill: layered soft shadow + blue ambient haze, living focus halo, a recessed tactile attach button, SVG send button that wakes into a glossy black circle as soon as there is text, and the Tide Lens seated as a **full-bleed glass bead** at the right — no white moat, no ring at rest. The textarea grows with multi-line input on desktop and mobile.
 
-![Premium composer — glass pill with focus halo, active send arrow, and haloed ocean orb](docs/screenshots/composer.png)
+![Premium composer — glass pill with focus halo, active send arrow, and the full-bleed Tide Lens bead](docs/screenshots/composer.png)
 
 - **Gradual reply reveal** — while Maya's Kokoro audio plays, her reply appears word by word, synced to the audio clock (250 ms reading-speed fallback). Blocks and the Play/reasoning actions stay hidden until the reveal finishes.
-- **Ocean orb** — a WebGL liquid sphere that drifts slowly, reacts softly to microphone energy while you speak, and gets a stronger halo / volume glow when you talk. While Maya speaks it shrinks and travels down to a dock at the **bottom-centre, just above the composer**; the answer stays readable above it.
+- **The Tide Lens (ocean orb)** — one lit sapphire-glass lens, not a glowing fbm blob: a single fixed upper-left soft key, a deep saturated cobalt shadow mass (~55% of the face), one neutral pearl softbox reflection, one slow internal tide arc, and a thin directional rim that dies to a dark hairline seat. It owns the blue: the headline is ink, hint chrome is muted, and the period in **maya.** is a 9 px micro-lens. At rest a faint tide moves; while you speak its light responds to microphone energy, and on the black stage the aura blooms behind it without bleaching the glass. Supersampled at DPR 1/2/3 (hero 480–720, composer 320 backing, stage 840–1260) with analytic AA; reduced motion freezes the composed frame. Full record: [docs/orb_tide_lens.md](docs/orb_tide_lens.md). While Maya speaks the composer bead leaves its slot and the orb travels to a 92 px dock at the **bottom-centre, just above the composer**, with one trailing aura; the answer stays readable above it.
 - **Adaptive reasoning** — DeepSeek V4.1 Flash is called with `reasoning_effort` chosen per question: `low` for short factual questions and plain explain/difference/comparison requests, `high` for why/how/what-happens, multiple questions, math/code and long questions, `max` for technical cues (prove, derive, solve, debug, design, complexity…) and very long/multi-part questions. The chosen level is shown beside “Play answer”. Budgets: low 8k, high 24k, max 40k completion tokens (reasoning + answer); if reasoning ever leaves no answer, it retries once at 2×.
 - **No time limit** — no timers, no fixed question count, no deadlines. Stop and return whenever.
 - **Inline learning blocks** — optional quick-check MCQ (four options, answer index 0–3, explanation naming the tempting trap) and an inline 480×300 SVG diagram, parsed and validated server-side before TTS or DOM. Raw marker/JSON/SVG can never reach speech; malformed or unsafe blocks never render.
@@ -24,9 +24,11 @@ Maya is a personal, single-learner AI tutor that runs locally on a Mac. The inte
 
 ![Pi-illustrated diagram — stack vs queue: two tinted panels, 21+ unit typography, arrows, one-glance reading path](docs/screenshots/pi-diagram.png)
 
-![Listening — the black voice stage with the glowing orb](docs/screenshots/listening.png)
+![Listening — the black voice stage with the tide-lit cobalt orb and its earned aura](docs/screenshots/listening.png)
 
-![Maya speaking — text revealing gradually, orb docked bottom-centre above the composer](docs/screenshots/speaking.png)
+![Maya speaking — text revealing gradually, the Tide Lens docked bottom-centre above the composer](docs/screenshots/speaking.png)
+
+<img src="docs/screenshots/mobile.png" width="320" alt="Maya at 390px, 3× Retina: the Tide Lens hero orb and 46px composer bead, no horizontal overflow">
 
 ## Diagram illustrator: the Pi harness in Maya
 
@@ -104,7 +106,7 @@ ask → Maya explains simply → example → quick check (MCQ) + Pi-illustrated 
 you answer back → she finds the gap → explains differently → you prove it
 ```
 
-The pedagogy contract and worked MCQ/diagram examples are in [`docs/learning_quality.md`](docs/learning_quality.md). The orb motion + glow design is in [`docs/orb_ux_spec.md`](docs/orb_ux_spec.md) and [`docs/orb_glow_notes.md`](docs/orb_glow_notes.md). The diagram illustrator's art direction lives in [`harness/skills/diagram/SKILL.md`](harness/skills/diagram/SKILL.md), [`harness/prompts/diagram_artist.md`](harness/prompts/diagram_artist.md) and `harness/skills/diagram/references/`.
+The pedagogy contract and worked MCQ/diagram examples are in [`docs/learning_quality.md`](docs/learning_quality.md). The Tide Lens material, optical sizes, state/motion system, accessibility and measured QA are in [`docs/orb_tide_lens.md`](docs/orb_tide_lens.md); the 108-voice process that produced it is in [`docs/orb_design_council.md`](docs/orb_design_council.md) (8 live specialist sub-agents + 100 independent design-agent calls; the harness caps live sub-agents at 8). Earlier orb iterations are kept in [`docs/orb_ux_spec.md`](docs/orb_ux_spec.md) and [`docs/orb_glow_notes.md`](docs/orb_glow_notes.md) as design history. The diagram illustrator's art direction lives in [`harness/skills/diagram/SKILL.md`](harness/skills/diagram/SKILL.md), [`harness/prompts/diagram_artist.md`](harness/prompts/diagram_artist.md) and `harness/skills/diagram/references/`.
 
 ## Prompt caching & token efficiency
 
@@ -152,12 +154,14 @@ Provider-side cache TTL/eviction is outside our control: the first call after a 
 | `harness/prompts/diagram_artist.md` | Pi operating brief: inputs, required write→check→view→fix loop, do-nots |
 | `learning_blocks.py` | Parser/validator for optional quiz + diagram blocks; history + prompt fragment |
 | `file_ingest.py` | Document/image text extraction for uploads |
-| `web/index.html` | The whole minimal frontend: WebGL orb, bottom dock, gradual reveal, quiz renderer, Pi diagram placeholder + job poll |
+| `web/index.html` | The whole minimal frontend: Tide Lens WebGL orb, bottom dock, gradual reveal, quiz renderer, Pi diagram placeholder + job poll |
 | `web/upload.js`, `web/upload.css` | Self-contained attachment UI (chips, upload, retry, drag-drop) |
 | `docs/learning_quality.md` | MCQ/diagram pedagogy, rules, examples, QA checklist |
-| `docs/orb_ux_spec.md`, `docs/orb_glow_notes.md`, `docs/orb_glow_lab.html` | Orb layout/motion spec, glow lab + before/after screenshots |
+| `docs/orb_tide_lens.md` | Current orb design record: Tide Lens material, optical sizes, motion, a11y, QA |
+| `docs/orb_design_council.md` | 108-voice orb design council: 8 live specialists + 100 independent agent personas |
+| `docs/orb_ux_spec.md`, `docs/orb_glow_notes.md`, `docs/orb_glow_lab.html` | Earlier orb iterations kept as history (superseded) |
 | `test_learning_blocks.py`, `test_file_ingest.py` | Unit tests (88 tests total) |
-| `cdp_blocks_test.js`, `qa_live_full.js`, `docs/screenshots/` | Headless Chrome QA scripts and captured states |
+| `cdp_blocks_test.js`, `qa_live_full.js`, `qa_orb_lens.js`, `docs/screenshots/` | Headless Chrome QA scripts (blocks, full voice/reveal/upload, DPR/mobile/reduced-motion orb) and captured states |
 | `sample_answer_48k.wav` | Fake-microphone fixture for voice QA |
 | `web_app_interview_coach.py`, `web/index_interview_coach.html` | Earlier interview-coach prototype kept for history |
 
@@ -169,11 +173,12 @@ Provider-side cache TTL/eviction is outside our control: the first call after a 
 # Headless Chrome on :9222, server on :8787:
 node cdp_blocks_test.js --api-only      # /api/chat quiz+diagram contract
 CDP_WAIT_MS=220000 DIAGRAM_WAIT_MS=380000 node cdp_blocks_test.js --ui-only  # waits for async Pi SVG, then clicks MCQ
-node qa_live_full.js                    # orb glow, bottom dock, reveal, upload funnel
+node qa_live_full.js                    # voice, orb halo, bottom dock, reveal, upload funnel
+node qa_orb_lens.js                     # DPR 1/2/3, 390px mobile, backing resolution, reduced-motion stillness
 python3 cache_probe.py                  # live prompt-cache hit rates + aggregate stats
 ```
 
-Latest live runs (after the prompt-caching + compact-history pass): **24/24** full live QA; **UI 10/10** on the Pi-illustrated pipeline (first reply speaking at 21.7 s, audio done at 81.2 s; the async Pi SVG arrived 76.4 s after that idle — the user reads/answers while the placeholder resolves) and **24/24** full live QA for voice, orb glow, bottom dock, gradual reveal, topbar and upload funnel. Main-model latency is provider-variable; plain explanations now route to `low`, which cut a repeated stack-vs-queue reply from ~90–300 s at high to ~20–46 s in observed runs.
+Latest live runs on the Tide Lens build: **24/24** full live QA (WebGL orb live; listening halo opacity 0.944 at energy 0.981; dock centred at x=720 with orb bottom 646 above composer top 654; 213/213 words revealed; no gated blocks left; upload answer; zero console errors) and **11/11** Tide Lens visual QA (DPR 1/2/3 backing, 390 px mobile no-overflow, reduced-motion frames hash-identical). Earlier passes: **UI 10/10** blocks QA on the async Pi-illustrated pipeline (first reply speaking at 21.7 s, audio done at 81.2 s; Pi SVG arrived asynchronously at 76.4 s after idle — the user reads/answers while the placeholder resolves) and 24/24 pre-orb full QA. Unit/checker: 88/88 + 13/13. Main-model latency is provider-variable; plain explanations route to `low`, cutting a repeated stack-vs-queue reply from ~90–300 s at high to ~20–46 s in observed runs.
 
 ## Status
 
