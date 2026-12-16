@@ -13,7 +13,7 @@ import transcribe_cpp
 from kokoro_onnx import Kokoro
 from learning_blocks import block_instructions, history_content, parse_blocks_with_issues
 from file_ingest import extract_text as ingest_extract_text
-from diagram_harness import generate_diagram, has_diagram_marker, pi_available
+from diagram_harness import generate_diagram, has_diagram_marker, pi_available, pi_cache_snapshot
 
 PORT = int(os.environ.get('PORT', '8787'))
 MP = glob.glob(os.path.expanduser('~/.cache/huggingface/hub/models--handy-computer--parakeet-unified-en-0.6b-gguf/snapshots/*/parakeet-unified-en-0.6b-Q8_0.gguf'))[0]
@@ -236,7 +236,7 @@ def _prune_diagram_jobs(now=None):
 def start_diagram_job(question, explanation, quiz, rough_svg, raw_reply, sid):
     """Kick off the slow Pi illustrator in the background; the chat replies immediately."""
     jid = uuid.uuid4().hex[:16]
-    job = {'id': jid, 'status': 'pending', 'created': time.time(), 'diagram': None, 'engine': None, 'error': None, 'elapsed': None}
+    job = {'id': jid, 'status': 'pending', 'created': time.time(), 'diagram': None, 'engine': None, 'error': None, 'elapsed': None, 'usage': None, 'cache': None}
     with DIAGRAM_LOCK:
         _prune_diagram_jobs()
         diagram_jobs[jid] = job
@@ -247,14 +247,21 @@ def start_diagram_job(question, explanation, quiz, rough_svg, raw_reply, sid):
         except Exception as e:
             res = {'ok': False, 'error': repr(e)[:400]}
         elapsed = round(time.time() - t, 2)
+        usage = res.get('usage') or (res.get('run') or {}).get('usage')
+        cache = res.get('cache') or (res.get('run') or {}).get('cache')
         with DIAGRAM_LOCK:
             if res.get('ok'):
-                job.update(status='ready', diagram=res['svg'], engine='pi', error=None, elapsed=elapsed)
+                job.update(status='ready', diagram=res['svg'], engine='pi', error=None, elapsed=elapsed, usage=usage, cache=cache)
             else:
-                job.update(status='failed', diagram=rough_svg, engine=('llm' if rough_svg else None), error=str(res.get('error') or 'diagram failed')[:500], elapsed=elapsed)
+                job.update(status='failed', diagram=rough_svg, engine=('llm' if rough_svg else None), error=str(res.get('error') or 'diagram failed')[:500], elapsed=elapsed, usage=usage, cache=cache)
             job['finished'] = time.time()
         ok = bool(res.get('ok'))
-        print('[pi] job %s %s in %.1fs%s' % (jid, ('ready' if ok else 'failed -> fallback'), elapsed, ('' if ok else ' (' + str(res.get('error'))[:200] + ')')), flush=True)
+        toks = ''
+        if cache:
+            toks = ' | tokens input=%d cacheRead=%d cacheWrite=%d output=%d reasoning=%d hit=%.1f%%' % (
+                cache.get('input_tokens', 0), cache.get('cache_read_tokens', 0), cache.get('cache_write_tokens', 0),
+                cache.get('output_tokens', 0), cache.get('reasoning_tokens', 0), cache.get('cache_hit_rate', 0.0))
+        print('[pi] job %s %s in %.1fs%s%s' % (jid, ('ready' if ok else 'failed -> fallback'), elapsed, toks, ('' if ok else ' (' + str(res.get('error'))[:200] + ')')), flush=True)
     threading.Thread(target=run, name='pi-diagram-' + jid, daemon=True).start()
     return jid
 
@@ -277,11 +284,11 @@ class H(BaseHTTPRequestHandler):
         elif path == '/upload.css':
             self._send(200, (ROOT / 'web' / 'upload.css').read_bytes(), 'text/css; charset=utf-8')
         elif path == '/api/cache_stats':
-            self._send(200, {'ok':True, **_cache_snapshot()})
+            self._send(200, {'ok':True, **_cache_snapshot(), 'pi': pi_cache_snapshot()})
         elif path == '/api/diagram_job':
             self.api_diagram_job()
         elif path == '/api/health':
-            self._send(200, {'ok':True,'mode':'tutor','asr':'parakeet-unified-en-0.6b-q8','llm':'deepseek-v4.1-flash','reasoning':'quality-first','reasoning_levels':list(EFFORT_LEVELS),'tts':'kokoro-82m-onnx','uploads':True,'pi_diagram':pi_available(),'cache':_cache_snapshot()})
+            self._send(200, {'ok':True,'mode':'tutor','asr':'parakeet-unified-en-0.6b-q8','llm':'deepseek-v4.1-flash','reasoning':'quality-first','reasoning_levels':list(EFFORT_LEVELS),'tts':'kokoro-82m-onnx','uploads':True,'pi_diagram':pi_available(),'cache':_cache_snapshot(),'pi_cache': pi_cache_snapshot()})
         elif path == '/favicon.ico': self._send(204, b'')
         else: self._send(404, {'ok':False,'error':'not found'})
     def do_POST(self):
@@ -310,7 +317,8 @@ class H(BaseHTTPRequestHandler):
         if snap is None:
             self._send(404, {'ok': False, 'error': 'diagram job not found or expired'}); return
         self._send(200, {'ok': True, 'id': snap['id'], 'status': snap['status'], 'diagram': snap.get('diagram'),
-                         'engine': snap.get('engine'), 'error': snap.get('error'), 'elapsed': snap.get('elapsed')})
+                         'engine': snap.get('engine'), 'error': snap.get('error'), 'elapsed': snap.get('elapsed'),
+                         'usage': snap.get('usage'), 'cache': snap.get('cache')})
     def api_upload(self, data):
         t0 = time.time()
         filename = os.path.basename(str(data.get('filename') or 'file').strip().replace('\\', '/'))[:200] or 'file'
