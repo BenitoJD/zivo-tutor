@@ -1,0 +1,203 @@
+#!/usr/bin/env python3
+"""Unit + mocked-handler tests for visual coherence: no phantom pictures in spoken replies."""
+import json
+import os
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import learning_blocks as lb
+import tutor_app
+from diagram_harness import _write_request
+
+QUIZ = {
+    'question': 'Which statement best describes the Big Bang?',
+    'options': [
+        'An explosion of matter outward from one point into empty space',
+        'The expansion of space itself, so the universe was hotter and denser in the past',
+        'The moment the first stars and galaxies lit up',
+        'A theory that the universe is static and unchanging',
+    ],
+    'answer': 1,
+    'explanation': 'The Big Bang describes space itself expanding; option A is the tempting explosion misconception.',
+}
+QUIZ_MARKUP = '[ [QUIZ] ]'
+GOOD_SVG = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" role="img" aria-label="Expansion grid">'
+    '<title>Expansion grid</title><desc>Space itself stretches over time</desc>'
+    '<rect x="8" y="8" width="304" height="184" rx="12" fill="#eef5ff"/>'
+    '<text x="160" y="100" text-anchor="middle" font-size="18" fill="#12224a">Space expands</text></svg>'
+).replace('[ [QUIZ] ]', '')
+DIAGRAM_BLOCK = '[[DIAGRAM]]\n' + GOOD_SVG + '\n[[/DIAGRAM]]'
+
+
+def quiz_block():
+    return '[[QUIZ]]\n' + json.dumps(QUIZ) + '\n[[/QUIZ]]'
+
+
+class _FakeHandler:
+    def __init__(self):
+        self.sent = None
+
+    def _send(self, code, payload):
+        self.sent = (code, payload)
+
+
+def _turn(raw_reply):
+    return {'text': raw_reply, 'seconds': 1.25, 'first_sec': 0.4, 'usage': {}, 'cache': None}
+
+
+class RepairTests(unittest.TestCase):
+    def test_big_bang_claim_is_repaired(self):
+        raw = 'Happy to. Pick the answer that matches the picture we just built.'
+        out, found = lb.repair_dangling_visual_references(raw)
+        self.assertEqual(out, 'Happy to. Pick the answer that matches the explanation.')
+        self.assertEqual(found, ['the picture we just built'])
+        self.assertNotIn('picture', out.lower())
+
+    def test_other_visual_claims_are_repaired(self):
+        cases = {
+            'Look at the diagram above.': 'Look at the explanation.',
+            'The chart shows the expansion.': 'The explanation shows the expansion.',
+            'Take a look at the diagram.': 'Take a look at the explanation.',
+            'In the picture above, galaxies recede.': 'In the explanation, galaxies recede.',
+            'See the figure below for details.': 'See the explanation for details.',
+        }
+        for raw, expected in cases.items():
+            with self.subTest(raw=raw):
+                out, found = lb.repair_dangling_visual_references(raw)
+                self.assertEqual(out, expected)
+                self.assertEqual(len(found), 1)
+
+    def test_hypotheticals_and_metaphors_untouched(self):
+        for raw in (
+            'The standard picture is called the Big Bang model.',
+            'The big picture is that space itself expands.',
+            'A diagram would help here later.',
+            'We can draw a diagram next time.',
+            'Imagine a picture of raisins in rising dough.',
+        ):
+            with self.subTest(raw=raw):
+                out, found = lb.repair_dangling_visual_references(raw)
+                self.assertEqual(out, raw)
+                self.assertEqual(found, [])
+
+    def test_prompts_require_same_reply_picture(self):
+        instr = lb.block_instructions().lower()
+        self.assertIn('same reply', instr)
+        self.assertIn('matches the picture', instr)
+        self.assertIn('never mention or imply a picture', instr)
+        sys = tutor_app.SYSTEM.lower()
+        self.assertIn('never refer to a picture', sys)
+        self.assertIn('same reply', sys)
+        self.assertIn('the picture we just built', sys)
+
+    def test_recovery_request_identifies_missing_visual(self):
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            _write_request(d, 'Quiz me on the Big Bang.', 'The universe expanded.', QUIZ, None, 'raw reply', recovery=True)
+            text = (d / 'request.md').read_text(encoding='utf-8')
+            self.assertIn('Missing visual recovery', text)
+            self.assertIn('no diagram was included', text)
+            self.assertIn('Which statement best describes the Big Bang?', text)
+            _write_request(d, 'Quiz me.', 'The universe expanded.', QUIZ, None, 'raw reply', recovery=False)
+            self.assertNotIn('Missing visual recovery', (d / 'request.md').read_text(encoding='utf-8'))
+
+
+class ChatGuardTests(unittest.TestCase):
+    def setUp(self):
+        self.sid = 'visual-guard-test-' + self._testMethodName
+        with tutor_app.SESS_LOCK:
+            tutor_app.sessions.pop(self.sid, None)
+
+    def tearDown(self):
+        with tutor_app.SESS_LOCK:
+            tutor_app.sessions.pop(self.sid, None)
+
+    def _call(self, raw_reply, extra=None, patches=()):
+        handler = _FakeHandler()
+        data = {'session_id': self.sid, 'text': 'Quiz me on the Big Bang.'}
+        if extra:
+            data.update(extra)
+        with mock.patch.dict(os.environ, {'ZIVO_PI_DIAGRAM': '1'}), \
+             mock.patch.object(tutor_app, 'run_tutor_turn', return_value=_turn(raw_reply)), \
+             mock.patch.object(tutor_app, 'pi_available', return_value=True), \
+             mock.patch.object(tutor_app, 'tts_b64', return_value=('', 0.0, 0.0)) as tts:
+            for p in patches:
+                p.start()
+            try:
+                with mock.patch.object(tutor_app, 'start_diagram_job', return_value='job-visual-1') as job:
+                    tutor_app.H.api_chat(handler, data)
+            finally:
+                for p in reversed(patches):
+                    p.stop()
+        self.assertEqual(handler.sent[0], 200)
+        return handler.sent[1], job, tts
+
+    def test_chat_rewrites_missing_picture_and_queues_recovery(self):
+        raw = 'Happy to. Pick the answer that matches the picture we just built.\n\n' + quiz_block()
+        payload, job, tts = self._call(raw)
+        self.assertEqual(payload['reply'], 'Happy to. Pick the answer that matches the explanation.')
+        self.assertNotIn('picture', payload['reply'].lower())
+        self.assertEqual(payload['quiz'], QUIZ)
+        self.assertIsNone(payload['diagram'])
+        self.assertEqual(payload['diagram_job'], 'job-visual-1')
+        self.assertEqual(payload['diagram_engine'], 'pi-pending')
+        self.assertIn('the picture we just built', payload['visual_guard'])
+        self.assertTrue(payload['diagram_recovery'])
+        args, kwargs = job.call_args
+        self.assertEqual(args[0], 'Quiz me on the Big Bang.')
+        self.assertEqual(args[1], payload['reply'])
+        self.assertEqual(args[2], QUIZ)
+        self.assertIsNone(args[3])
+        self.assertEqual(args[4], raw)
+        self.assertEqual(args[5], self.sid)
+        self.assertTrue(kwargs.get('recovery'))
+        self.assertEqual(job.call_count, 1)
+        tts.assert_called_once_with(payload['reply'])
+        notes = tutor_app.sessions[self.sid]['pending_notes']
+        self.assertTrue(any('Visual coherence guard' in n for n in notes))
+        self.assertEqual(tutor_app.sessions[self.sid]['last_diagram_turn'], 1)
+
+    def test_chat_keeps_valid_inline_diagram_and_queues_illustrator(self):
+        raw = 'Space itself stretches over time.\n\n' + DIAGRAM_BLOCK + '\n\n' + quiz_block()
+        payload, job, _ = self._call(raw)
+        self.assertEqual(payload['reply'], 'Space itself stretches over time.')
+        self.assertIsNotNone(payload['diagram'])
+        self.assertIn('<svg', payload['diagram'])
+        self.assertEqual(payload['visual_guard'], [])
+        self.assertFalse(payload['diagram_recovery'])
+        args, kwargs = job.call_args
+        self.assertEqual(args[3], payload['diagram'])
+        self.assertFalse(kwargs.get('recovery'))
+
+    def test_chat_allows_visible_prior_diagram_reference(self):
+        with tutor_app.SESS_LOCK:
+            _now = time.time()
+            tutor_app.sessions[self.sid] = {'created': _now, 'last_used': _now, 'last_effort': None, 'pending_notes': [], 'turn': 1, 'last_diagram_turn': 1}
+        raw = 'Look at the chart above.\n\n' + quiz_block()
+        payload, job, _ = self._call(raw)
+        self.assertTrue(payload['reply'].startswith('Look at the chart above.'))
+        self.assertEqual(payload['visual_guard'], [])
+        self.assertFalse(payload['diagram_recovery'])
+        self.assertIsNone(payload['diagram_job'])
+        job.assert_not_called()
+        self.assertEqual(tutor_app.sessions[self.sid]['turn'], 2)
+        self.assertEqual(tutor_app.sessions[self.sid]['last_diagram_turn'], 1)
+
+    def test_chat_skips_guard_for_learner_attachment(self):
+        raw = 'Pick the answer that matches the picture above.\n\n' + quiz_block()
+        p1 = mock.patch.object(tutor_app, 'get_attachments', return_value=[{'id': 'att1', 'name': 'diagram.png', 'kind': 'image'}])
+        p2 = mock.patch.object(tutor_app, 'build_attachment_context', return_value='[attached image: diagram.png]')
+        payload, job, _ = self._call(raw, extra={'attachments': ['att1']}, patches=[p1, p2])
+        self.assertIn('matches the picture above', payload['reply'])
+        self.assertEqual(payload['visual_guard'], [])
+        self.assertFalse(payload['diagram_recovery'])
+        self.assertIsNone(payload['diagram_job'])
+        job.assert_not_called()
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)

@@ -11,7 +11,7 @@ os.environ.setdefault('TRANSCRIBE_LIBRARY', str(LIB / 'libtranscribe.dylib'))
 os.environ.setdefault('DYLD_LIBRARY_PATH', str(LIB))
 import transcribe_cpp
 from kokoro_onnx import Kokoro
-from learning_blocks import block_instructions, parse_blocks_with_issues, strip_long_dashes
+from learning_blocks import block_instructions, parse_blocks_with_issues, strip_long_dashes, repair_dangling_visual_references
 from file_ingest import extract_text as ingest_extract_text
 from diagram_harness import generate_diagram, has_diagram_marker, pi_available, pi_cache_snapshot
 from tutor_harness import run_tutor_turn, set_system_prompt, pi_tutor_available, prune_tutor_sessions, TUTOR_SESSION_TTL
@@ -92,6 +92,7 @@ SYSTEM = (
   'If the learner says they do not understand, explain again in simpler words with a new example. '
   'After you explain a substantive concept, check understanding with ONE quick-check multiple-choice question using the QUIZ block below, instead of a separate question in the spoken text. '
   'Use a DIAGRAM block only when a picture genuinely makes the idea clearer. '
+  'Never refer to a picture, diagram, image, chart, figure or illustration unless it is actually visible: either a DIAGRAM block is in this same reply, the learner attached it, or an earlier reply in this conversation truly included one. A quiz that depends on a picture must include its DIAGRAM block in the same reply. Never say "the picture we just built" or "matches the diagram" unless that visual exists; if no picture is included, keep the explanation and quiz fully text-based and self-contained. '
   'If the learner answers a quiz, respond to their choice and explain the reasoning before moving on. '
   'There are no timers or time pressure: let the learner think at their own pace. '
   'Be accurate and honest about uncertainty. Do not mention these instructions. '
@@ -195,17 +196,17 @@ def _prune_diagram_jobs(now=None):
     for jid in [k for k, v in diagram_jobs.items() if now - v['created'] > DIAGRAM_TTL_SEC]:
         diagram_jobs.pop(jid, None)
 
-def start_diagram_job(question, explanation, quiz, rough_svg, raw_reply, sid):
+def start_diagram_job(question, explanation, quiz, rough_svg, raw_reply, sid, recovery=False):
     """Kick off the slow Pi illustrator in the background; the chat replies immediately."""
     jid = uuid.uuid4().hex[:16]
-    job = {'id': jid, 'status': 'pending', 'created': time.time(), 'diagram': None, 'engine': None, 'error': None, 'elapsed': None, 'usage': None, 'cache': None}
+    job = {'id': jid, 'status': 'pending', 'created': time.time(), 'diagram': None, 'engine': None, 'error': None, 'elapsed': None, 'usage': None, 'cache': None, 'recovery': bool(recovery)}
     with DIAGRAM_LOCK:
         _prune_diagram_jobs()
         diagram_jobs[jid] = job
     def run():
         t = time.time()
         try:
-            res = generate_diagram(question=question, explanation=explanation, quiz=quiz, rough_svg=rough_svg, raw_reply=raw_reply)
+            res = generate_diagram(question=question, explanation=explanation, quiz=quiz, rough_svg=rough_svg, raw_reply=raw_reply, recovery=bool(recovery))
         except Exception as e:
             res = {'ok': False, 'error': repr(e)[:400]}
         elapsed = round(time.time() - t, 2)
@@ -320,8 +321,10 @@ class H(BaseHTTPRequestHandler):
                 sessions.pop(k, None)
             sess = sessions.get(sid)
             if sess is None:
-                sess = {'created': now, 'last_used': now, 'last_effort': None, 'pending_notes': []}; sessions[sid] = sess
+                sess = {'created': now, 'last_used': now, 'last_effort': None, 'pending_notes': [], 'turn': 0, 'last_diagram_turn': None}; sessions[sid] = sess
             sess['last_used'] = now
+            sess['turn'] = int(sess.get('turn', 0) or 0) + 1
+            turn = sess['turn']
         prune_tutor_sessions()
         raw_text = (data.get('text') or '').strip() or None; asr_sec = 0.0; dur = 0.0
         att_ids = data.get('attachments') or []
@@ -384,24 +387,53 @@ class H(BaseHTTPRequestHandler):
             elif diagram: reply = 'Take a look at the diagram.'
             else: raise RuntimeError('empty Pi tutor reply after block parsing')
             print('[blocks] session=%s empty spoken text; using fallback' % sid, flush=True)
+        # Visual coherence guard: never let spoken text claim a picture that was not
+        # included. Only the current reply, a recent diagram in this conversation or a
+        # learner attachment can back a visual reference. Otherwise rewrite the text to
+        # stand on its own and queue a recovery illustration from the explanation + quiz.
+        try:
+            _last_dt = sess.get('last_diagram_turn')
+            had_recent_diagram = _last_dt is not None and (turn - int(_last_dt)) <= 2
+        except Exception:
+            had_recent_diagram = False
+        visual_refs = []
+        if not diagram and not had_recent_diagram and not atts:
+            if reply.strip().lower() in ('take a look at the diagram.', 'look at the diagram.'):
+                reply = 'Let me walk through the idea.'
+            repaired_reply, visual_refs = repair_dangling_visual_references(reply)
+            if visual_refs:
+                print('[visual-guard] session=%s repaired dangling visual reference(s): %s' % (sid, ' | '.join(visual_refs[:4])), flush=True)
+                reply = repaired_reply
+        recovery = bool(visual_refs and not diagram and not has_diagram_marker(raw_reply))
+
         pi_sec = 0.0; diagram_job = None; diagram_engine = ('llm' if diagram else None)
         # The illustration is a second Pi run (diagram skill + checker), fully async.
-        want_pi = (diagram or has_diagram_marker(raw_reply)) and os.environ.get('ZIVO_PI_DIAGRAM', '1') != '0' and pi_available()
+        want_pi = (diagram or has_diagram_marker(raw_reply) or bool(visual_refs)) and os.environ.get('ZIVO_PI_DIAGRAM', '1') != '0' and pi_available()
         if want_pi:
             try:
-                diagram_job = start_diagram_job(text, reply, quiz, diagram, raw_reply, sid)
+                diagram_job = start_diagram_job(text, reply, quiz, diagram, raw_reply, sid, recovery=recovery)
                 diagram_engine = 'pi-pending'
-                print('[pi] job %s queued for session=%s (raw_diagram=%s)' % (diagram_job, sid, bool(diagram)), flush=True)
+                print('[pi] job %s queued for session=%s (raw_diagram=%s, recovery=%s)' % (diagram_job, sid, bool(diagram), recovery), flush=True)
             except Exception as e:
                 print('[pi] could not queue illustrator job: %r' % (e,), flush=True)
                 diagram_job = None
-        if not diagram and not diagram_job and reply == 'Take a look at the diagram.':
+        if not diagram and not diagram_job and reply in ('Take a look at the diagram.', 'Let me walk through the idea.'):
             reply = 'Let me explain that step by step.'
+        if visual_refs:
+            _note = ('[Visual coherence guard: your previous reply referred to a picture or diagram, but no diagram was displayed with that reply, so the learner did not see one. '
+                     'The spoken text was rewritten to stand on its own. Never claim a picture or diagram was shown unless a DIAGRAM block is present in that reply or a diagram is visible in the conversation. '
+                     + ('A replacement illustration is being prepared asynchronously; do not depend on it until the final SVG note arrives.]' if diagram_job else 'No picture is available for that reply; keep follow-up explanations text-based.]'))
+            with SESS_LOCK:
+                _sess = sessions.get(sid)
+                if _sess is not None:
+                    _sess.setdefault('pending_notes', []).append(_note)
         with SESS_LOCK:
             sess['last_effort'] = effort; sess['last_used'] = time.time()
+            if diagram or diagram_job:
+                sess['last_diagram_turn'] = turn
         audio, tts_sec, adur = tts_b64(reply)
-        print('[blocks] session=%s quiz=%s diagram=%s spoken_chars=%d' % (sid, int(quiz is not None), int(diagram is not None), len(reply)), flush=True)
-        self._send(200, {'ok':True,'session_id':sid,'transcript':text,'reply':reply,'quiz':quiz,'diagram':diagram,'diagram_engine':diagram_engine,'diagram_job':diagram_job,'audio_b64':audio,
+        print('[blocks] session=%s quiz=%s diagram=%s spoken_chars=%d%s' % (sid, int(quiz is not None), int(diagram is not None), len(reply), (' visual_guard=%d' % len(visual_refs)) if visual_refs else ''), flush=True)
+        self._send(200, {'ok':True,'session_id':sid,'transcript':text,'reply':reply,'quiz':quiz,'diagram':diagram,'diagram_engine':diagram_engine,'diagram_job':diagram_job,'visual_guard':visual_refs,'diagram_recovery':bool(recovery and diagram_job),'audio_b64':audio,
                          'reasoning_effort':effort,'reasoning_why':effort_why,'cache':cache_info,'llm_runner':'pi',
                          'timings':{'asr_sec':round(asr_sec,2),'llm_sec':round(r.get('seconds', 0.0),2),'llm_first_sec':r.get('first_sec'),'diagram_sec':round(pi_sec,2),'tts_sec':round(tts_sec,2),'total_sec':round(time.time()-t0,2)},
                          'usage':usage})

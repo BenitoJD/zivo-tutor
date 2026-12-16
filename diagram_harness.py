@@ -160,7 +160,7 @@ def pi_available() -> bool:
         return False
 
 
-def _write_request(workdir: Path, question: str, explanation: str, quiz: Optional[Dict[str, Any]], rough_svg: Optional[str], raw_reply: Optional[str]) -> None:
+def _write_request(workdir: Path, question: str, explanation: str, quiz: Optional[Dict[str, Any]], rough_svg: Optional[str], raw_reply: Optional[str], recovery: bool = False) -> None:
     parts = ["# Request for Zivo's diagram illustrator", ""]
     parts += ["## Learner's question", question.strip() or "(spoken question; see explanation)", ""]
     parts += ["## Zivo's explanation (the diagram must support this - do not contradict or repeat it verbatim)", explanation.strip() or "(none)", ""]
@@ -172,6 +172,8 @@ def _write_request(workdir: Path, question: str, explanation: str, quiz: Optiona
         draft = raw_diagram_markup(raw_reply)
         if draft:
             parts += ["## Zivo's rough diagram attempt (may be malformed; content guide only)", "```text", draft, "```", ""]
+    if recovery and not rough_svg:
+        parts += ["## Missing visual recovery", "The tutor's reply referred to a picture or diagram, but no diagram was included in that reply. This illustration is required so the learner can see the visual the explanation and quick-check depend on. Design one clear, self-contained diagram from the explanation and quiz context above.", ""]
     (workdir / "request.md").write_text("\n".join(parts), encoding="utf-8")
 
 
@@ -245,7 +247,7 @@ def _empty_workdir():
 
 def generate_diagram(question: str, explanation: str, quiz: Optional[Dict[str, Any]] = None,
                      rough_svg: Optional[str] = None, raw_reply: Optional[str] = None,
-                     timeout: Optional[int] = None) -> Dict[str, Any]:
+                     timeout: Optional[int] = None, recovery: bool = False) -> Dict[str, Any]:
     """Run the Pi diagram harness in a stable serialized workspace; validate its SVG."""
     t0 = time.time()
     try:
@@ -257,7 +259,7 @@ def generate_diagram(question: str, explanation: str, quiz: Optional[Dict[str, A
     with RUN_LOCK:
         try:
             _empty_workdir()
-            _write_request(WORK_ROOT, question, explanation, quiz, rough_svg, raw_reply)
+            _write_request(WORK_ROOT, question, explanation, quiz, rough_svg, raw_reply, recovery=recovery)
             run = _run_pi(WORK_ROOT, timeout=DEFAULT_TIMEOUT if timeout is None else timeout)
             svg = ""
             svg_path = WORK_ROOT / "diagram.svg"

@@ -82,6 +82,48 @@ def strip_long_dashes(text):
         out = out.replace('  -  ', '  - ')
     return out
 
+# Visual coherence guard: a spoken reply must never refer to a picture or diagram
+# that is not actually present. The tutor model is instructed to include a DIAGRAM
+# block in the same reply; this deterministic server guard catches the rare miss,
+# rewrites the dangling reference into self-contained wording, and lets the caller
+# queue a recovery illustration.
+_VISUAL_NOUNS = r'(?:pictures?|images?|figures?|diagrams?|illustrations?|drawings?|charts?|graphics?|visuals?|graphs?)'
+_VISUAL_CUES = r'(?:above|below|is\s+(?:above|below)|shown(?:\s+(?:above|below))?|here|we\s+(?:just\s+)?(?:built|made|drew|created|showed)|you\s+(?:just\s+)?(?:built|made|drew|created|shown)|i\s+(?:just\s+)?(?:built|made|drew|created|showed))'
+_VISUAL_REF_RULES = (
+    (re.compile(r'\b(?:the|this|that|these|those|our)\s+' + _VISUAL_NOUNS + r'\s+' + _VISUAL_CUES + r'\b', re.I), 'cue'),
+    (re.compile(r'\b(matches?|match|see|look\s+at|check\s+out|refer\s+to|based\s+on|according\s+to|shown\s+in|depicted\s+in|pictured\s+in|in)\s+(?:the|this|that|our)\s+(?:pictures?|images?|figures?)\b', re.I), 'verb'),
+    (re.compile(r'\b(?:pictures?|images?|figures?)\s+(above|below)\b', re.I), 'postfix'),
+    (re.compile(r'\b(?:the|this|that|these|those|our)\s+(?:diagrams?|illustrations?|drawings?|charts?|graphics?|visuals?|graphs?)\b', re.I), 'diagram'),
+)
+
+def repair_dangling_visual_references(text):
+    """Rewrite definite references to an absent picture/diagram as 'the explanation'.
+
+    Returns (repaired_text, found_phrases). Used by tutor_app only when no diagram
+    is present in this reply, no recent diagram exists in the conversation and the
+    learner did not attach an image. Pure function for deterministic unit testing.
+    """
+    if not isinstance(text, str) or not text:
+        return text, []
+    out = text
+    found = []
+    for pattern, kind in _VISUAL_REF_RULES:
+        def sub(m):
+            original = m.group(0)
+            found.append(original)
+            low = original.lower()
+            if kind == 'verb':
+                rep = m.group(1) + ' the explanation'
+            else:
+                rep = 'the explanation'
+            if original[:1].isupper():
+                rep = rep[:1].upper() + rep[1:]
+            return rep
+        out = pattern.sub(sub, out)
+    if found:
+        out = re.sub(r'[ \t]{2,}', ' ', out)
+    return out, found
+
 def _local_name(name: Any) -> str:
     if not isinstance(name, str):
         return ''
@@ -392,7 +434,7 @@ _BLOCK_INSTRUCTIONS = (
     '"answer" is the zero-based index of the correct option, 0 to 3 (a letter A-D is also accepted). '
     '"explanation" should be 1-3 sentences: say why the correct answer is right AND why the most tempting wrong option is wrong. '
     'Do not repeat the quiz question or its options in the spoken text: the spoken explanation must stand on its own, and a brief lead-in such as "Let us check that." is enough. '
-    'Do not also ask a separate check question in the spoken text. '
+    'Do not also ask a separate check question in the spoken text, and never describe the quiz as matching a picture or diagram unless that DIAGRAM block is included in the same reply. '
     'Skip the quiz for greetings, acknowledgements, short factual answers, clarifying questions, or when you are asking the learner for information.\n\n'
     'DIAGRAM: Use one only when a simple picture genuinely clarifies the idea (a cycle, a structure, a comparison, a step-by-step flow). '
     'The block must contain one self-contained, well-formed SVG starting with <svg, with a compact landscape viewBox (roughly 320 wide; example 0 0 320 200), role="img", an aria-label, and <title> and <desc> as the first children. '
@@ -400,7 +442,8 @@ _BLOCK_INSTRUCTIONS = (
     'Plan coordinates so text never overlaps a shape or another label, and every text stays inside the viewBox with at least 8 units of margin. '
     'Use only plain SVG shapes, text, and inline colors. No scripts, no event handlers, no foreignObject, no HTML, no style sheets, no external images, fonts, links, or URLs; the only URL allowed is the SVG namespace. '
     'Do not put markdown fences or HTML around the SVG. '
-    'The spoken text must explain the idea fully on its own, without referring to the diagram (never say "as you can see").\n\n'
+    'The spoken text must explain the idea fully on its own. Never refer to the diagram or to any picture, image, figure, chart or illustration in the spoken text: "as you can see", "look at the diagram", "the picture we built" and "matches the picture" are forbidden references to a visual. '
+    'A quiz that depends on a picture must include the DIAGRAM block in the same reply. If you do not include a DIAGRAM block, never mention or imply a picture or diagram in the spoken text, and keep the explanation and quiz fully text-based.\n\n'
     'RULES: Never mention blocks, markers, JSON, or SVG in the spoken text. Never read out block content or marker syntax. '
     'At most one QUIZ and one DIAGRAM per reply. Blocks may appear together (quiz first, then diagram) but only at the end. '
     'If you add a quiz, the spoken reply should still feel complete; do not end with a separate question. '

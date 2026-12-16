@@ -72,6 +72,7 @@ The quiz object has no hint or per-option fields; do not invent any. Hints happe
 - **Skip it when:** a sentence or analogy is clearer; the idea is abstract and needs prose; the picture would be decoration; it would need many labels/arrows or tiny text; you cannot draw it accurately and accessibly; the turn is a greeting or short fact.
 - **One idea per diagram:** roughly 3-7 meaningful, labelled elements. If it needs more, simplify or drop it.
 - **Complement, never carry:** the spoken `reply` must explain everything essential on its own, without saying "as you can see". A quiz must not depend on fine visual detail or colour.
+- **Visual coherence invariant:** never mention a picture, diagram, image, chart, figure or illustration in spoken text unless it is genuinely visible (a `DIAGRAM` block in the same reply, an attachment from the learner, or an earlier reply in this conversation that truly included one). A quiz that depends on a picture must include the `DIAGRAM` block in the **same reply**. If no picture is included, keep both the explanation and quiz fully text-based; "matches the picture we just built" without a picture is a hard failure.
 - **Truth first:** directions, relative lengths, labels, units, topology, and signs must be correct. Simplified schematics are fine, but label "Not to scale" if relative size would mislead; never add fake details for cuteness.
 
 ### 3.2 Visual craft
@@ -89,6 +90,23 @@ The quiz object has no hint or per-option fields; do not invent any. Hints happe
 - **Well-formed XML:** close every tag, quote every attribute, escape `&`, `<`, `>` in text (`&amp;`, `&lt;`, `&gt;`). UTF-8 symbols such as `², ×, θ, →` are fine inside the card when labelled and meaningful; avoid symbols that screen readers read poorly. Do not put block markers inside the SVG.
 - **Unique IDs:** prefix marker IDs by topic (e.g. `ramp-arrow`, `list-arrow`) and keep them unique within the SVG (and across the conversation). Define each marker before use in `<defs>`.
 - **Budget:** aim <= 6 KB, <= 40 elements, and a handful of shapes. The parser's hard ceiling is 30 KB / 200 elements, but bloat usually means the diagram is doing too much. If it is bigger, simplify or drop it.
+
+### 3.4 Visual coherence and missing-picture repair
+
+**Regression (Big Bang lesson).** A reply ended with "Pick the answer that matches the picture we just built" and a quiz, but Pi emitted no `[[DIAGRAM]]` block and no earlier turn contained a diagram. The learner saw only text and a quiz. The renderer was correct; the tutor model invented a visual reference and skipped the visual.
+
+**Hard invariant.** Spoken text may refer to a picture only when that picture is actually present. A quiz that depends on a picture must include its `DIAGRAM` block in the same reply. The tutor prompt now states this in both the system policy and the learning-block protocol.
+
+**Deterministic repair.** `repair_dangling_visual_references()` in `learning_blocks.py` runs in `tutor_app.api_chat` only when the current reply has no diagram, no diagram was shown in the last two turns, and the learner attached nothing. It rewrites definite visual claims ("the picture we just built", "matches the picture", "look at the diagram above", "the chart shows") to "the explanation" before TTS, memory or the browser sees them. Metaphors and hypotheticals ("the standard picture is called the Big Bang model", "the big picture", "a diagram would help") are left alone.
+
+**Recovery illustration.** When a reference was repaired and Illustrator is available, the chat response carries `diagram: null` plus a `diagram_job` created from the learner question, rewritten explanation and quiz (`recovery=True` in the request brief). The frontend shows the normal "Illustrator is sketching this diagram..." card above the quiz; the quiz accepts an answer while the job runs; the finished SVG replaces the placeholder card in place. If the job fails or expires, the placeholder is removed cleanly, leaving self-contained prose and quiz. A pending note tells the next tutor turn that no picture was shown and to wait for the final SVG note. `/api/chat` exposes `visual_guard` (matched phrases) and `diagram_recovery` for diagnostics.
+
+![Big Bang lesson fixed - a live Pi reply with the quiz and an inline timeline diagram above it](screenshots/visual-coherence-bigbang.png)
+
+**Verification.**
+- `test_visual_guard.py`: **9/9** tests - repair cases and metaphor preservation; prompt same-reply rules; recovery request brief; mocked `api_chat` missing-picture rewrite plus recovery job queue and TTS uses rewritten text; valid inline diagram passes untouched; recent visible diagram allows a follow-up reference; learner attachment skips the guard. Total unit tests: **97/97**.
+- `qa_visual_guard.js`: **6/6** browser checks - self-contained reply, sketch placeholder above the quiz, quiz answerable while pending, finished SVG swap, clean failure cleanup, zero console errors.
+- Live Pi check with Illustrator disabled: a Big Bang quiz request returned a clean reply, quiz and a real 1,253-char inline timeline SVG (viewBox 0 0 320 200) after 98.6 s at max thinking; no guard intervention was needed. The screenshot above renders that real response.
 
 ## 4. Language, voice, and accessibility
 
@@ -306,6 +324,7 @@ Revenue is the money coming in; profit is what is left after costs. Last month t
 - [ ] `quiz` is `null` or an object with exactly `question` (non-empty string), `options` (four distinct non-empty strings), `answer` (integer 0-3), `explanation` (non-empty string); no extra keys; `options[answer]` is genuinely correct.
 - [ ] `diagram` is `null` or a raw string starting `<svg` and ending `</svg>`; well-formed XML; numeric positive `viewBox`; `role="img"`, `aria-label`, `<title>`, `<desc>` present; only allowed elements/attributes; no script, `foreignObject`, `<style>`, event attributes, animation, images, or external URLs (only internal `#fragment` refs); unique IDs; within budget.
 - [ ] `reply` is clean: no markers, JSON, SVG, fences, headings, or tables; English only; complete without the blocks. Audio is synthesized from `reply` only and contains no block markup; malformed blocks are dropped without leaking raw content.
+- [ ] **Visual coherence:** `reply` never refers to a picture, diagram, chart or figure that is not visible in this reply or earlier conversation; a picture-dependent quiz has its `DIAGRAM` block in the same reply; a missing-picture reference is repaired and a recovery illustration is queued, never left as an invisible promise.
 - [ ] A missing block yields `null`, not `""` or `{}`; a malformed quiz and an unsafe SVG each fail closed without leaking markers or raw payload into the reply/transcript.
 - [ ] Rendered DOM: `.quiz` card with four `button.quiz-option` controls, locked after one choice, correct/incorrect state shown with text (not colour alone), correct answer revealed with `.quiz-feedback` explanation; `.diagram-card` holds the inline SVG, scales to its container, and has no horizontal overflow at 320 px; keyboard, touch, and screen-reader usable.
 - [ ] No timer, countdown, or pressure UI appears around any block.
