@@ -10,6 +10,9 @@ Maya is a personal, single-learner AI tutor that runs locally on a Mac. The inte
 
 - **Voice-first chat** — tap the ocean orb to talk, tap it again to send. Text input is always there too.
 - **Real conversation** — Maya teaches one thing at a time, gives an example, and checks understanding with a misconception-based quick-check MCQ when a good one exists. No quiz spam: many plain factual answers need none.
+- **Premium composer** — a luminous floating pill: layered soft shadow + blue ambient haze, living focus halo, a recessed tactile attach button, SVG send button that wakes into a glossy black circle as soon as there is text, and the ocean orb set in its own soft blue ring. The textarea grows with multi-line input on desktop and mobile.
+
+![Premium composer — glass pill with focus halo, active send arrow, and haloed ocean orb](docs/screenshots/composer.png)
 - **Gradual reply reveal** — while Maya's Kokoro audio plays, her reply appears word by word, synced to the audio clock (250 ms reading-speed fallback). Blocks and the Play/reasoning actions stay hidden until the reveal finishes.
 - **Ocean orb** — a WebGL liquid sphere that drifts slowly, reacts softly to microphone energy while you speak, and gets a stronger halo / volume glow when you talk. While Maya speaks it shrinks and travels down to a dock at the **bottom-centre, just above the composer**; the answer stays readable above it.
 - **Adaptive reasoning** — DeepSeek V4.1 Flash is called with `reasoning_effort` chosen per question: `low` for short factual questions, `high` for explanations and “why/how/compare” questions, `max` for technical cues (prove, derive, solve, debug, design…), multi-part or very long questions. The chosen level is shown beside “Play answer”. Budgets are scaled (`low 2k`, `high 8k`, `max 16k`) and automatically retried double if reasoning ever exhausts the token budget.
@@ -107,7 +110,7 @@ node cdp_blocks_test.js --ui-only       # render + click MCQ + diagram
 node qa_live_full.js                    # orb glow, bottom dock, reveal, upload funnel
 ```
 
-Latest live runs: block QA 10/10 UI + 10/10 API; full live QA 24/24 checks. High/max reasoning latency varies with the provider (from ~10s to ~100s); the UI has no timer and simply keeps the thinking state up.
+Latest live runs: block QA 10/10 UI + 10/10 API; full live QA 24/24 checks re-run on the premium composer build (glow, bottom dock, gradual reveal, topbar, upload funnel, attachment answer), and the quiz/diagram screenshot above was recaptured from the live app after the composer pass. High/max reasoning latency varies with the provider (from ~10s to ~100s); the UI has no timer and simply keeps the thinking state up.
 
 ## Status
 
