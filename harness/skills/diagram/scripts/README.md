@@ -1,4 +1,4 @@
-# check_diagram.py — geometry checker for Zivo's inline SVG diagrams
+# check_diagram.py: geometry checker for Zivo's inline SVG diagrams
 
 Structural + rendered-geometry QA for the SVG a Pi diagram illustrator writes.
 It is the gate behind Zivo's 480-wide diagram card: run it after every edit,
@@ -51,7 +51,7 @@ find \`learning_blocks.py\` by walking up from its own path.
 ### 1. Structure (before any browser work)
 
 The first gate is the app's own \`learning_blocks.validate_diagram()\` (imported
-from the repo's \`learning_blocks.py\` — scripts/config/scripts, DOCTYPE, external
+from the repo's \`learning_blocks.py\` - scripts/config/scripts, DOCTYPE, external
 URLs, etc. are rejected exactly as the app rejects them). **If validation fails
 the checker exits 1 with one \`[invalid_svg]\` issue and does not run Chrome.**
 
@@ -60,7 +60,7 @@ On top of that it enforces Zivo's root contract:
 - root \`<svg>\` has \`role="img"\` and a non-empty \`aria-label\` (or an
   \`aria-labelledby\` that resolves to an existing id)
 - the first element child is \`<title>\` and the second is \`<desc>\` (both
-  non-empty, both direct children of root — put \`<defs>\` after them)
+  non-empty, both direct children of root - put \`<defs>\` after them)
 - viewBox is numeric and positive (validated) and landscape (portrait is a
   warning)
 - SVG namespace is right: missing \`xmlns\` is a warning; a wrong namespace is
@@ -102,12 +102,12 @@ These are **errors** (exit 1). \`--json\` also exposes per-element numbers:
 \`\`\`
 PASS  /…/fixtures/good.svg
   viewBox 0 0 480 300  |  aspect 1.6:1  |  8 text, 15 shapes (4 rect)
-  text size: 21–26u  (min allowed 20.25u; smallest = 13.12 CSS px at a 300px card)
+  text size: 21-26u  (min allowed 20.25u; smallest = 13.12 CSS px at a 300px card)
   text margins: L 24 / T 18 / R 37.9 / B 13u  (min allowed 8u)
   geometry: 0 text/text overlaps · 0 text/rect edge crossings · 0 shapes outside viewBox
   preview PNG: /…/fixtures/good_preview.png (1000x640, 66471 bytes)
 
-OK — structure and geometry pass.
+OK - structure and geometry pass.
 \`\`\`
 
 Sample error lines (these are the exact message shapes):
@@ -149,18 +149,18 @@ for text bboxes at least ~12u inside the edge, which is comfortably stricter.
   non-rect shapes. The designer still looks at the 1000 px PNG.
 - Fonts are the system's (no external fonts are allowed in the SVG anyway);
   widths can vary slightly between machines. Use Helvetica/Arial/sans-serif.
-- The checker cannot judge whether the diagram is correct or tutorial-grade —
+- The checker cannot judge whether the diagram is correct or tutorial-grade -
   only structure + geometry.
 
 ## Files
 
-- \`check_diagram.py\` — the checker (single file; measurement JS is embedded).
-- \`test_check_diagram.py\` — 13 unittest cases against real Chrome:
+- \`check_diagram.py\` - the checker (single file; measurement JS is embedded).
+- \`test_check_diagram.py\` - 13 unittest cases against real Chrome:
   good fixture, PNG, overflow, overlap, tiny text, margin, shape outside,
   transforms/defs/markers, root contract, invalid markup, warnings, missing
   file, help. Run: \`python3 test_check_diagram.py -v\` (~7 s).
-- \`fixtures/good.svg\` — clean 480×300 example (\"Three states of matter\"), and
-  \`fixtures/good_preview.png\` — its 1000×640 preview.
-- \`fixtures/bad_*.svg\` — one deliberately broken case per geometry error.
-- \`measure.js\` — pre-existing standalone measurement snippet; **unused** now
+- \`fixtures/good.svg\` - clean 480×300 example (\"Three states of matter\"), and
+  \`fixtures/good_preview.png\` - its 1000×640 preview.
+- \`fixtures/bad_*.svg\` - one deliberately broken case per geometry error.
+- \`measure.js\` - pre-existing standalone measurement snippet; **unused** now
   (the working measurement JS is embedded in \`check_diagram.py\`).

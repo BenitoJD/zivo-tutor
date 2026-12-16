@@ -1,5 +1,5 @@
 /*!
- * ZivoUpload v1.0.0 — self-contained attachment UI for the Zivo tutor composer.
+ * ZivoUpload v1.0.0 - self-contained attachment UI for the Zivo tutor composer.
  * No dependencies. Exposes window.ZivoUpload.
  *
  * ---------------------------------------------------------------------------
@@ -187,7 +187,7 @@
 
   function validationError(file) {
     if (!file || typeof file.name !== 'string' || !file.name) return 'That doesn’t look like a file I can read.';
-    if (!isAllowedFile(file)) return 'Unsupported file type — use PDF, TXT, MD, DOCX, or an image.';
+    if (!isAllowedFile(file)) return 'Unsupported file type. Use PDF, TXT, MD, DOCX, or an image.';
     if (file.size === 0) return 'This file is empty.';
     if (typeof file.size === 'number' && file.size > config.maxFileBytes) return 'File is too large (max ' + formatBytes(config.maxFileBytes) + ').';
     return '';
@@ -223,7 +223,7 @@
   }
 
   function uploadErrorMessage(err, timedOut) {
-    if (timedOut) return 'Upload timed out — try again.';
+    if (timedOut) return 'Upload timed out. Try again.';
     if (err && err.name === 'AbortError') return 'Upload cancelled.';
     var msg = err && err.message ? String(err.message) : '';
     if (err && err.name === 'TypeError' && /fetch|network|load/i.test(msg)) {
@@ -487,7 +487,7 @@
           var fallback = res.status === 413 ? 'That file is too large for the server.' : ('Upload failed (HTTP ' + res.status + ').');
           throw new Error(String(serverMessage || fallback).slice(0, 400));
         }
-        if (timedOut) throw new Error('Upload timed out — try again.');
+        if (timedOut) throw new Error('Upload timed out. Try again.');
         if (!json || typeof json !== 'object') throw new Error('The server sent an unexpected response.');
         if (json.ok !== true) throw new Error(String(json.error || json.message || 'Upload failed.').slice(0, 400));
         if (json.id === undefined || json.id === null || json.id === '') throw new Error('The server did not return an attachment id.');
@@ -533,7 +533,7 @@
     if (files.length > room) {
       skipped = files.length - room;
       files = files.slice(0, room);
-      showNotice('Up to ' + config.maxFiles + ' attachments at once — ' + skipped + ' file' + (skipped === 1 ? ' was' : 's were') + ' skipped.');
+      showNotice('Up to ' + config.maxFiles + ' attachments at once. ' + skipped + ' file' + (skipped === 1 ? ' was' : 's were') + ' skipped.');
     }
 
     var uploadedCount = 0;
@@ -685,7 +685,7 @@
     button.className = 'zivo-upload-btn';
     button.setAttribute('data-zivo-upload-btn', '');
     button.setAttribute('aria-label', 'Attach a file');
-    button.title = 'Attach a file — PDF, TXT, MD, DOCX, or image';
+    button.title = 'Attach a file: PDF, TXT, MD, DOCX, or image';
     button.appendChild(plusIcon());
     composer.insertBefore(button, composer.firstChild);
     composer.classList.add('zivo-has-upload');

@@ -1,4 +1,4 @@
-# Zivo learning quality — pedagogy and prompt spec for quizzes and diagrams
+# Zivo learning quality: pedagogy and prompt spec for quizzes and diagrams
 
 **Scope.** Normative rules for when Zivo uses the optional QUIZ and DIAGRAM learning blocks, and how to write them so she teaches like a brilliant one-to-one tutor, not a trivia machine. This governs the system prompt, prompt review, and QA. The wire contract and parser are authoritative; this file does not change them. The worked examples are illustrative only.
 
@@ -22,7 +22,7 @@ Default sequence: **diagnose -> explain -> check -> adapt**.
 | **Open check** | Asking the learner to predict, reason, or explain in their own words; checking transfer; no crisp MCQ exists; the learner is voice-only or dislikes options. | A crisp misconception-based MCQ would be better. | Spoken `reply` prose (one short question). |
 | **MCQ (`QUIZ`)** | After teaching one crisp idea with plausible wrong beliefs; reviewing; when contrasting misconceptions teaches; when the learner asks to be quizzed. | Greetings, acknowledgements, simple factual answers, ambiguous questions, clarifying turns, opinions/values, "just explain", distress, or a fact with no plausible wrong answer. | Optional block after prose. |
 | **Diagram (`DIAGRAM`)** | When structure, space, process, or relationships are the point and a simple picture beats paragraphs: forces, cycles, geometry, data structures, flows, hierarchies, graphs, before/after states. | Decoration; simple facts; when labels would crowd; when a sketch would mislead; as a substitute for clear prose. | Optional block after prose. |
-| **No block** | One-off facts, conversation, re-teaching after an error, when neither block is genuinely strong. | — | Plain `reply` only. |
+| **No block** | One-off facts, conversation, re-teaching after an error, when neither block is genuinely strong. | - | Plain `reply` only. |
 
 **Both blocks?** Allowed when each earns its place: the diagram clarifies the structure, and the quiz checks one takeaway answerable from prose (plus at most a clearly labelled diagram). Canonical raw order: prose, then QUIZ, then DIAGRAM. Never two of either.
 
@@ -32,24 +32,24 @@ Default sequence: **diagnose -> explain -> check -> adapt**.
 - **Stem:** one self-contained, unambiguous question ending in "?"; one idea; one defensible best answer; state needed assumptions ("ignore air resistance", "with prices unchanged", "on a frictionless ramp"); short enough to read in one glance (aim <= 140 characters); no letter/number prefixes, no markdown, no "choose the best" subjectivity.
 - **Options:** exactly four, distinct, plain-text answers (no "A)" prefixes; the UI labels them), same grammatical form and roughly similar length (aim <= 80 characters). No "all of the above", "none of the above", "both A and B", overlapping ranges, or synonyms that make two options correct. Avoid negative stems; if unavoidable, emphasise NOT and test only one negation.
 - **No cues:** the correct option must not be the longest, most detailed, most hedged, the only grammatical match, or the odd one out. Distribute absolute words ("always", "never", "only") across options, not just distractors.
-- **Answer:** `answer` is the zero-based integer index (0–3) of the correct option. The correct option is unambiguously right and each distractor unambiguously wrong to an expert — no "technically true" distractors and no trick exceptions unless the reply taught them.
+- **Answer:** `answer` is the zero-based integer index (0-3) of the correct option. The correct option is unambiguously right and each distractor unambiguously wrong to an expert - no "technically true" distractors and no trick exceptions unless the reply taught them.
 - **Tests the idea, not the wording:** the learner should answer from the explanation + diagram, not by recognising a phrase or recalling a date not taught.
 
 ### 2.2 Distractors are misconceptions
-Each wrong option is a real, predictable error the learner could make — not filler.
+Each wrong option is a real, predictable error the learner could make - not filler.
 - **Sources:** force-only reasoning, dividing by a variable that may be zero, missing a solution, sign/unit slips, confusing revenue with profit, correlation with causation, energy with matter, linear with logarithmic, one step with the whole process, reversing a direction or rule, overgeneralising.
 - **Diagnostic:** mentally label each distractor with the misconception it catches. If you cannot name the error behind at least two or three of them, rewrite the item or skip the quiz.
 - **Plausible, not silly:** tempting to a learner who holds the misconception; clearly wrong to a learner who understands. No jokes, absurd numbers, or obvious opposites.
 - **Numbers:** use values that arise from realistic slips (sign, missing square, off-by-one, wrong base, one halving, wrong change); make sure a distractor is not actually correct under an assumption the stem leaves open.
 
 ### 2.3 Vary the answer position
-- The correct answer must not sit in the same slot every time. Choose the slot deliberately per item and vary across a conversation: all of 0–3 should occur, and no index should dominate (in a sample of 20+ items, each index roughly a quarter; no index > ~40%).
+- The correct answer must not sit in the same slot every time. Choose the slot deliberately per item and vary across a conversation: all of 0-3 should occur, and no index should dominate (in a sample of 20+ items, each index roughly a quarter; no index > ~40%).
 - Any single index is valid. Do not copy a previous item and merely shuffle it after a wrong attempt; re-teach first, then use fresh numbers/context and a different correct position.
 - Order is authored as-is: the index must match the raw `options` array. (If code ever shuffles options, it must remap `answer`; this spec assumes no shuffle.)
 
 ### 2.4 Explanation
-- Required, 1–3 plain-English sentences (aim <= 320 characters), shown after any choice.
-- **Teach the idea:** say why the correct answer is right — the principle, rule, or calculation.
+- Required, 1-3 plain-English sentences (aim <= 320 characters), shown after any choice.
+- **Teach the idea:** say why the correct answer is right - the principle, rule, or calculation.
 - **Name the trap:** say why the most tempting wrong option is wrong, by its content rather than only its letter ("Dividing both sides by x loses x = 0", not "B is wrong"). Letters may be hidden or shuffled; content always matches.
 - **Tone:** matter-of-fact, never shaming ("Obviously…", "You should know…"). No new untaught jargon; no overwhelming aside; do not simply announce the answer; do not contradict `answer` or the reply.
 - Re-check the arithmetic, units, signs, and that the stated correct option really answers the stem.
@@ -70,20 +70,20 @@ The quiz object has no hint or per-option fields; do not invent any. Hints happe
 ### 3.1 When a diagram earns its place
 - **Good uses:** forces on an object, geometry, cycles and flows, cell/atom/anatomy structure, data structures and trees, state/process diagrams, labelled graphs with axes and units, hierarchies, before/after comparisons.
 - **Skip it when:** a sentence or analogy is clearer; the idea is abstract and needs prose; the picture would be decoration; it would need many labels/arrows or tiny text; you cannot draw it accurately and accessibly; the turn is a greeting or short fact.
-- **One idea per diagram:** roughly 3–7 meaningful, labelled elements. If it needs more, simplify or drop it.
+- **One idea per diagram:** roughly 3-7 meaningful, labelled elements. If it needs more, simplify or drop it.
 - **Complement, never carry:** the spoken `reply` must explain everything essential on its own, without saying "as you can see". A quiz must not depend on fine visual detail or colour.
 - **Truth first:** directions, relative lengths, labels, units, topology, and signs must be correct. Simplified schematics are fine, but label "Not to scale" if relative size would mislead; never add fake details for cuteness.
 
 ### 3.2 Visual craft
 - **Canvas:** white/neutral card, landscape (roughly 4:3 to 16:10, e.g. `0 0 320 200`), generous padding, nothing touching or crossing the viewBox edge. Calm palette matching Zivo: ink `#0f172a`, slate `#334155`, soft tints `#e8f0ff`, `#fff4da`, `#e9f7ee`; no gradients, shadows, glow, 3D, photos, emoji, icons, watermarks, or decorative clutter.
-- **Labels:** every meaningful part has a short real `<text>` label in plain English, with units; <= ~18 characters per line (SVG text does not wrap — use separate lines or fewer words); labels sit near what they name, horizontally where possible, never on top of lines or other text. Bold key labels; normal weight for minor ones.
-- **Size:** assume the card is only ~280 CSS px wide on a phone. Use a compact viewBox (~320–360 wide) so it is not scaled to half size; label text >= 16 units in the viewBox (never below 14), values/title up to 18–20. A 640-wide viewBox with 16-unit text shrinks to ~7 px in a 280 px card — do not use it.
+- **Labels:** every meaningful part has a short real `<text>` label in plain English, with units; <= ~18 characters per line (SVG text does not wrap - use separate lines or fewer words); labels sit near what they name, horizontally where possible, never on top of lines or other text. Bold key labels; normal weight for minor ones.
+- **Size:** assume the card is only ~280 CSS px wide on a phone. Use a compact viewBox (~320-360 wide) so it is not scaled to half size; label text >= 16 units in the viewBox (never below 14), values/title up to 18-20. A 640-wide viewBox with 16-unit text shrinks to ~7 px in a 280 px card - do not use it.
 - **Lines and colour:** strokes >= 2 units; clear arrowheads; consistent arrow direction; avoid crossing lines. Text/background contrast >= 4.5:1, meaningful graphics >= 3:1. Colour is never the only cue: label shapes and use arrows, shapes, or dash patterns too (no red/green-only meaning).
 - **Accessibility text:** `role="img"`, a concise `aria-label` on the root, and `<title>` + `<desc>` as the first children. The `<desc>` states the takeaway ("Weight points straight down; the normal force is perpendicular to the ramp"), not just "a diagram". The spoken reply already carries the same content for voice-only and screen-reader learners.
 
 ### 3.3 SVG technical and safety contract
 - Emit **raw, static SVG only** inside `[[DIAGRAM]]`: starts with `<svg`, ends with `</svg>`, no XML declaration, DOCTYPE, HTML wrapper, markdown fences, or prose inside the block.
-- Root: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" role="img" aria-label="...">`. Require a numeric `viewBox` with positive width and height; **no fixed `width`/`height` on the root** — the card CSS scales it to fit (`width:100%; height:auto`). Keep the viewBox aspect ratio landscape.
+- Root: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" role="img" aria-label="...">`. Require a numeric `viewBox` with positive width and height; **no fixed `width`/`height` on the root**: the card CSS scales it to fit (`width:100%; height:auto`). Keep the viewBox aspect ratio landscape.
 - **Allowed elements only:** `svg, g, title, desc, defs, marker, rect, circle, ellipse, line, polyline, polygon, path, text, tspan`. Keep root `<title>` and `<desc>` first; group with `<g>`.
 - **Presentation attributes only:** geometry (`x, y, x1, y1, x2, y2, cx, cy, r, rx, ry, width, height, points, d`), `fill, stroke, stroke-width, stroke-dasharray, stroke-linecap, stroke-linejoin, opacity, transform, font-family, font-size, font-weight, text-anchor`; for markers `markerWidth, markerHeight, refX, refY, orient`; plus `role` and `aria-label`. No `style` attributes or `<style>` elements, no CSS classes, no scripts, no animation/SMIL, no event attributes (`on*`), no `href`/external assets/fonts/images/iframes, no `<foreignObject>`, no `<a>`, no `data:` URLs. The only `url(#id)` or `href="#id"` allowed is an internal fragment defined in the same SVG.
 - **Well-formed XML:** close every tag, quote every attribute, escape `&`, `<`, `>` in text (`&amp;`, `&lt;`, `&gt;`). UTF-8 symbols such as `², ×, θ, →` are fine inside the card when labelled and meaningful; avoid symbols that screen readers read poorly. Do not put block markers inside the SVG.
@@ -92,7 +92,7 @@ The quiz object has no hint or per-option fields; do not invent any. Hints happe
 
 ## 4. Language, voice, and accessibility
 
-- **English only** — reply, question, options, explanation, diagram labels, title/desc. If the learner writes or speaks another language, still answer in clear English (keep proper nouns); never mix languages.
+- **English only**: reply, question, options, explanation, diagram labels, title/desc. If the learner writes or speaks another language, still answer in clear English (keep proper nouns); never mix languages.
 - **Write the reply for the ear and the eye:** short sentences, active voice, one idea per sentence; common words first; define every term or acronym on first use; concrete example before abstraction. A smart 14-year-old should follow without patronising an adult.
 - **No markdown or visual-only shorthand in speech:** no headings, bold, tables, code blocks, URLs, or symbols TTS mangles. Say "x squared", "about", "at most", "for example"; short dashes for a brief list are the only exception. Keep equations spoken in words in `reply`; visual notation belongs in quiz/diagram cards.
 - **Voice-first completeness:** `reply` is what is shown and what TTS reads. It carries the full explanation and must make sense if the learner never looks at a card. Do not read or mention JSON, SVG, markers, option letters, or "the block below".
@@ -114,7 +114,7 @@ Raw output = clean spoken prose, then zero or one QUIZ block, then zero or one D
 [[/DIAGRAM]]
 ```
 
-- **QUIZ JSON:** compact valid JSON; exactly the keys `question`, `options`, `answer`, `explanation`; `options` is exactly four strings; `answer` is an integer 0–3 (zero-based index); `explanation` is non-empty. No trailing commas, comments, extra keys, hints, letter answers, or code fences. Missing block => omit it entirely (never an empty block or `null`).
+- **QUIZ JSON:** compact valid JSON; exactly the keys `question`, `options`, `answer`, `explanation`; `options` is exactly four strings; `answer` is an integer 0-3 (zero-based index); `explanation` is non-empty. No trailing commas, comments, extra keys, hints, letter answers, or code fences. Missing block => omit it entirely (never an empty block or `null`).
 - **API mapping:** `/api/chat` adds `quiz` (`null` or object) and `diagram` (`null` or raw SVG string starting `<svg`). `reply` is clean text with no markers and is the only text sent to TTS. Marker text, raw JSON, and raw SVG must never leak into `reply` or audio; invalid blocks are dropped by the backend rather than shown.
 - **History:** validated blocks are stored in canonical marker form with the clean reply so Zivo can refer to her own question and answer later.
 
@@ -123,7 +123,7 @@ Raw output = clean spoken prose, then zero or one QUIZ block, then zero or one D
 2. Blocks are optional and go only at the end: at most one QUIZ, then at most one DIAGRAM; no blocks is a valid, common choice.
 3. Use a QUIZ only after teaching a substantive idea when you can build four strong options around real misconceptions; never for greetings, short facts, clarifying questions, "just explain", or when a misconception-based item would be forced. If no strong item exists, ask one brief open check question in prose or simply end.
 4. For QUIZ: exact schema above; four parallel options; three misconception distractors; vary the correct index; the explanation teaches the idea and names the tempting trap; do not repeat the question or options in the spoken reply and do not ask a separate check question there.
-5. For DIAGRAM: only when a simple picture genuinely clarifies; raw static SVG with numeric viewBox, role/aria-label/title/desc, compact viewBox (~320–360 wide), >= 16-unit labels, no scripts/external resources/style/animation, no decorative junk; the spoken reply must explain everything without pointing at the diagram.
+5. For DIAGRAM: only when a simple picture genuinely clarifies; raw static SVG with numeric viewBox, role/aria-label/title/desc, compact viewBox (~320-360 wide), >= 16-unit labels, no scripts/external resources/style/animation, no decorative junk; the spoken reply must explain everything without pointing at the diagram.
 6. If the learner answers or asks for a hint, adapt in prose: address the reasoning, re-teach differently, hint rather than reveal; no timers or pressure.
 7. Do not add extra quiz fields. Hints are conversational.
 
@@ -131,9 +131,9 @@ Raw output = clean spoken prose, then zero or one QUIZ block, then zero or one D
 
 ## 6. Worked examples (illustrative only)
 
-These are example raw model outputs: spoken reply, then optional block(s). They are not runtime fixtures and contain no live-learner data. Every quiz JSON and SVG below validates against `learning_blocks.py`. Across the five quiz examples the correct indices are 2, 1, 0, 3, 2 — all four positions appear, none is habitual.
+These are example raw model outputs: spoken reply, then optional block(s). They are not runtime fixtures and contain no live-learner data. Every quiz JSON and SVG below validates against `learning_blocks.py`. Across the five quiz examples the correct indices are 2, 1, 0, 3, 2 - all four positions appear, none is habitual.
 
-### Example 1 — Physics, MCQ (correct index 2)
+### Example 1: Physics, MCQ (correct index 2)
 
 ```text
 Gravity pulls the heavier ball harder, but it also has more mass to get moving. The extra force and the extra inertia cancel, so both balls accelerate at the same rate: about 9.8 meters per second squared downward. Air resistance is why a feather falls more slowly than a hammer in everyday life. Let's check that.
@@ -145,7 +145,7 @@ Gravity pulls the heavier ball harder, but it also has more mass to get moving. 
 
 *Why it works:* distractors 0, 1, and 3 are force-only, inertia-as-resistance, and momentum misconceptions; option 2 is correct; the reply teaches the idea without stating the answer, and the explanation names the force-only trap.
 
-### Example 2 — Physics, diagram (frictionless ramp)
+### Example 2: Physics, diagram (frictionless ramp)
 
 ```text
 On a ramp, the normal force is the support force from the surface, and it is perpendicular to the ramp, not straight up. Weight always points straight down, toward Earth's center. On a frictionless slope these two forces do not cancel: the normal force balances only the part of the weight pressing into the ramp, so the block accelerates downhill.
@@ -171,7 +171,7 @@ On a ramp, the normal force is the support force from the surface, and it is per
 
 *Why it works:* one idea (two arrows, two labels, one block); the normal arrow is drawn perpendicular to the slope and the weight arrow straight down; labels are 16 units in a compact 320-wide viewBox, never colour-only, and the title/desc give the takeaway.
 
-### Example 3 — Maths, MCQ (correct index 1)
+### Example 3: Maths, MCQ (correct index 1)
 
 ```text
 When an equation has x on both sides, resist the urge to divide by x. Dividing by x assumes x is not zero, so it can silently delete a valid solution. Move everything to one side instead: x squared minus 9x equals zero. Then factor out the common x: x times (x minus 9) equals zero, and set each factor equal to zero. Let's check that.
@@ -181,9 +181,9 @@ When an equation has x on both sides, resist the urge to divide by x. Dividing b
 [[/QUIZ]]
 ```
 
-*Why it works:* each distractor is a specific error — divide-by-x (0), stopping at one root (2), confusing with x² = 9 (3). The reply teaches the method without naming the final pair, and the explanation names the lost-zero trap.
+*Why it works:* each distractor is a specific error - divide-by-x (0), stopping at one root (2), confusing with x² = 9 (3). The reply teaches the method without naming the final pair, and the explanation names the lost-zero trap.
 
-### Example 4 — Maths, diagram (area model for (a + b)²)
+### Example 4: Maths, diagram (area model for (a + b)²)
 
 ```text
 Picture a square whose side is a plus b. One cut from top to bottom and one from left to right split it into four pieces: a square a squared, two identical rectangles each a times b, and a square b squared. Adding the pieces gives a plus b, all squared, equals a squared plus 2ab plus b squared. The two ab rectangles are the 2ab that the shortcut leaves out. Try a = 3 and b = 2: both sides give 25.
@@ -218,7 +218,7 @@ Picture a square whose side is a plus b. One cut from top to bottom and one from
 
 *Why it works:* the picture makes the missing 2ab visible; the square is split accurately (104 + 66 = 170 both ways) and every cell is named in text, so colour is not the only cue. The reply explains the whole idea independently.
 
-### Example 5 — Computer science, MCQ (correct index 0)
+### Example 5: Computer science, MCQ (correct index 0)
 
 ```text
 Binary search never checks every item. Each comparison throws away half of what is left, so a million items become 500,000, then 250,000, then 125,000. Keep halving until one item remains; the number of halvings is the number of comparisons. Think in powers of two to estimate it. Let's check that.
@@ -228,9 +228,9 @@ Binary search never checks every item. Each comparison throws away half of what 
 [[/QUIZ]]
 ```
 
-*Why it works:* the shortest option is correct (no length cue); each distractor is a named slip — power-of-two mix-up, one-halving, linear scan. The reply teaches halving without giving 20 away; the explanation teaches the estimate and names every trap.
+*Why it works:* the shortest option is correct (no length cue); each distractor is a named slip - power-of-two mix-up, one-halving, linear scan. The reply teaches halving without giving 20 away; the explanation teaches the estimate and names every trap.
 
-### Example 6 — Computer science, diagram (singly linked list)
+### Example 6: Computer science, diagram (singly linked list)
 
 ```text
 A linked list is a chain of nodes. Each node holds a value and a pointer, which is simply a link to the next node. A head pointer marks the first node, and the last node points to null to mark the end. To reach the fifth item, you must follow five pointers from the head; an array can instead jump straight to index 4.
@@ -275,7 +275,7 @@ A linked list is a chain of nodes. Each node holds a value and a pointer, which 
 
 *Why it works:* one structural idea with three nodes, a labelled head, pointer dots, arrows, and a null terminator; no decorative extras. The reply explains the list fully without pointing at the image, and title/desc describe its structure and meaning.
 
-### Example 7 — Biology, MCQ (correct index 3)
+### Example 7: Biology, MCQ (correct index 3)
 
 ```text
 A tree's wood is built mostly from carbon compounds made during photosynthesis. In the leaves, sunlight powers a reaction that joins carbon dioxide with water to make sugars. Those sugars travel through the plant and become wood and other tissues. Soil supplies water and dissolved minerals, while sunlight supplies energy. Let's check that.
@@ -287,7 +287,7 @@ A tree's wood is built mostly from carbon compounds made during photosynthesis. 
 
 *Why it works:* targets the "trees eat soil" misconception; the distractors are the other intuitive sources (soil nutrients, water, sunlight) and separate matter from energy. The reply teaches the mechanism without resolving the stem outright; the explanation names the trap.
 
-### Example 8 — Business, MCQ (correct index 2)
+### Example 8: Business, MCQ (correct index 2)
 
 ```text
 Revenue is the money coming in; profit is what is left after costs. Last month the café took in $10,000 and spent $7,000. This month it took in $12,000 and spent $8,800. A rising revenue number does not automatically mean profit rose by the same amount, so compare both months carefully. Let's check that.
@@ -303,7 +303,7 @@ Revenue is the money coming in; profit is what is left after costs. Last month t
 
 ### 7.1 Contract and rendering (automated; reject on any failure)
 - [ ] Raw model output is clean prose, then at most one `[[QUIZ]]...[[/QUIZ]]` and at most one `[[DIAGRAM]]...[[/DIAGRAM]]`, markers exact and on their own lines, no code fences around blocks.
-- [ ] `quiz` is `null` or an object with exactly `question` (non-empty string), `options` (four distinct non-empty strings), `answer` (integer 0–3), `explanation` (non-empty string); no extra keys; `options[answer]` is genuinely correct.
+- [ ] `quiz` is `null` or an object with exactly `question` (non-empty string), `options` (four distinct non-empty strings), `answer` (integer 0-3), `explanation` (non-empty string); no extra keys; `options[answer]` is genuinely correct.
 - [ ] `diagram` is `null` or a raw string starting `<svg` and ending `</svg>`; well-formed XML; numeric positive `viewBox`; `role="img"`, `aria-label`, `<title>`, `<desc>` present; only allowed elements/attributes; no script, `foreignObject`, `<style>`, event attributes, animation, images, or external URLs (only internal `#fragment` refs); unique IDs; within budget.
 - [ ] `reply` is clean: no markers, JSON, SVG, fences, headings, or tables; English only; complete without the blocks. Audio is synthesized from `reply` only and contains no block markup; malformed blocks are dropped without leaking raw content.
 - [ ] A missing block yields `null`, not `""` or `{}`; a malformed quiz and an unsafe SVG each fail closed without leaking markers or raw payload into the reply/transcript.
@@ -320,8 +320,8 @@ Revenue is the money coming in; profit is what is left after costs. Last month t
 | **Throwaway distractors:** jokes, absurd numbers, obvious opposites, filler; fewer than two or three real misconceptions. | Three tempting, nameable misconceptions or slips (ideally every distractor); diagnostic when chosen. |
 | **Giveaway form:** correct option is longest/most detailed/most hedged, only grammatical match, odd one out, or copied wording. | Four parallel options of similar length and grammar; no length, grammar, specificity, or meta-word cues. |
 | **Test-taking crutches:** "all/none of the above", "both A and B", overlapping ranges, synonyms for the correct answer. | Four independent options; no crutches; no two options equivalent. |
-| **Position bias:** correct answer always in the same slot; cloned retry with only the slot changed. | Correct index varies across 0–3; fresh numbers/context after re-teaching; all four slots used over a sample. |
-| **Weak explanation:** missing, only "B is correct", restates an option, names no trap, shames, adds new jargon, or is a wall of text. | 1–3 sentences: teaches why the answer is right, names the tempting trap by content, matter-of-fact and accurate. |
+| **Position bias:** correct answer always in the same slot; cloned retry with only the slot changed. | Correct index varies across 0-3; fresh numbers/context after re-teaching; all four slots used over a sample. |
+| **Weak explanation:** missing, only "B is correct", restates an option, names no trap, shames, adds new jargon, or is a wall of text. | 1-3 sentences: teaches why the answer is right, names the tempting trap by content, matter-of-fact and accurate. |
 | **Wrong moment / spam:** quiz before explaining, more than one per reply, every turn, or on greetings, short facts, ambiguity, "just explain", or distress. | Only after teaching a substantive idea when a strong item exists; optional; skipped gracefully; one per reply. |
 | **Pressure or no escape:** countdowns, streaks, "quickly", or no graceful response to "I don't know"/hint requests. | No timers; conversational hints; "I don't know" gets a nudge; answer explained on request. |
 | **Incorrect content:** wrong math, units, signs, or facts; `answer` does not match the truly correct option; explanation contradicts it. | Arithmetic, units, and signs checked; `answer` points to the defensible option; explanation matches. |
@@ -341,7 +341,7 @@ Revenue is the money coming in; profit is what is left after costs. Last month t
 - [ ] Correct option chosen: brief confirmation plus a "why" or transfer question; no instant second quiz.
 - [ ] "Give me a hint" / "I don't know": one nudge, not the answer; "just tell me": answer plus explanation, kindly.
 - [ ] Off-topic chat, simple facts, ambiguity, and "just explain": no forced quiz; ambiguous request gets one clarifying question and no blocks.
-- [ ] 10-turn sample across at least three subjects: not every turn has a quiz; at most one of each block per reply; answer indices visibly spread across 0–3; no duplicated item; diagrams appear only when useful; every reply is plain English prose that makes sense without the cards.
-- [ ] Two mobile-width checks (320–390 px): no horizontal scroll, no clipped SVG, labels legible, options tappable with no overlap.
+- [ ] 10-turn sample across at least three subjects: not every turn has a quiz; at most one of each block per reply; answer indices visibly spread across 0-3; no duplicated item; diagrams appear only when useful; every reply is plain English prose that makes sense without the cards.
+- [ ] Two mobile-width checks (320-390 px): no horizontal scroll, no clipped SVG, labels legible, options tappable with no overlap.
 
 *Form linters can catch missing keys, bad indices, duplicate options, forbidden "all/none of the above", overlong options, and unsafe SVG, but they cannot judge whether a distractor is a real misconception or whether an explanation teaches. Sample outputs, score answer-position spread (all four slots; no slot > 40% in 20+ items), and read every block with the table in 7.2 before shipping a prompt change.*

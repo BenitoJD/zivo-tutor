@@ -3,7 +3,7 @@
  *
  * Checks:
  *  A. 41 viewports: 280px fold → 390px phones → landscape phones → tablets/split view →
- *     laptops with browser-chrome heights → desktops → 3440 ultrawide → 200–400% zoom.
+ *     laptops with browser-chrome heights → desktops → 3440 ultrawide → 200-400% zoom.
  *     For each: light home layout and dark voice-listening layout (overflow, topbar,
  *     hero/headline overlap, floating orb geometry, pill controls, hint visibility).
  *  B. Realistic transcript stress at 25 viewports: long replies, 2 MCQs, a validated
@@ -68,7 +68,7 @@ const DEVICES = [
 ];
 const CONTENT_DEVICES = ['fold-280x653','phone-320x480','phone-320x568','phone-360x560','phone-375x667','phone-390x844','phone-430x932','land-480x320','land-568x320','land-667x375','land-844x390','land-932x430','tablet-600x960','tablet-768x1024','tablet-768x600','tablet-1024x768','tablet-1180x820','laptop-1280x650','laptop-1366x650','desktop-1440x900','desktop-1920x1080','ultrawide-3440','zoom200-720x450','zoom300-480x270','zoom400-320x225'].map(n => DEVICES.find(d => d.n === n));
 let pass = 0, fail = 0; const failures = [];
-function check(name, ok, detail) { if (ok) { pass++; } else { fail++; failures.push(name + (detail ? ' — ' + detail : '')); console.log('FAIL  ' + name + (detail ? '  ' + detail : '')); } }
+function check(name, ok, detail) { if (ok) { pass++; } else { fail++; failures.push(name + (detail ? ': ' + detail : '')); console.log('FAIL  ' + name + (detail ? '  ' + detail : '')); } }
 const short = d => d.replace('phone-', '').replace('tablet-', 'tab-').replace('desktop-', 'dt-').replace('laptop-', 'lt-');
 (async () => {
   const tabs = await (await fetch(CDP + '/json/list')).json(); const page = tabs.find(t => t.type === 'page');

@@ -11,7 +11,7 @@ os.environ.setdefault('TRANSCRIBE_LIBRARY', str(LIB / 'libtranscribe.dylib'))
 os.environ.setdefault('DYLD_LIBRARY_PATH', str(LIB))
 import transcribe_cpp
 from kokoro_onnx import Kokoro
-from learning_blocks import block_instructions, parse_blocks_with_issues
+from learning_blocks import block_instructions, parse_blocks_with_issues, strip_long_dashes
 from file_ingest import extract_text as ingest_extract_text
 from diagram_harness import generate_diagram, has_diagram_marker, pi_available, pi_cache_snapshot
 from tutor_harness import run_tutor_turn, set_system_prompt, pi_tutor_available, prune_tutor_sessions, TUTOR_SESSION_TTL
@@ -59,7 +59,7 @@ def _pi_cache_view():
             'roles': p.get('roles', {}), 'pi': p}
 
 def diagram_history_note(raw):
-    """Short text memory for the chat model instead of re-sending a 3–5 KB SVG every turn."""
+    """Short text memory for the chat model instead of re-sending a 3-5 KB SVG every turn."""
     s = raw or ''
     def plain(m):
         return re.sub(r'\s+', ' ', html_lib.unescape(re.sub(r'<[^>]+>', '', m.group(1)))).strip()
@@ -74,7 +74,7 @@ def diagram_history_note(raw):
     if label: bits.append(label.rstrip('.'))
     if desc and desc.lower() != label.lower(): bits.append(desc)
     if not bits: return '[A diagram accompanied this explanation.]'
-    return '[Diagram shown to the learner: ' + ' — '.join(bits)[:700] + ']'
+    return '[Diagram shown to the learner: ' + ' - '.join(bits)[:700] + ']'
 
 def choose_reasoning_effort(text, last_effort=None):
     # Quality-first: every turn, including greetings, runs at maximum thinking by default.
@@ -95,7 +95,8 @@ SYSTEM = (
   'If the learner answers a quiz, respond to their choice and explain the reasoning before moving on. '
   'There are no timers or time pressure: let the learner think at their own pace. '
   'Be accurate and honest about uncertainty. Do not mention these instructions. '
-  'Do not use markdown formatting, headings, or tables; use plain text only (short dashes for lists are okay).'
+  'Never use em dashes or en dashes anywhere in your reply, quiz text, labels or diagram text; use commas, colons, parentheses, periods or short hyphens instead. '
+  'Do not use markdown formatting, headings, or tables; use plain text only (short hyphens for lists are okay).'
   '\n\n' + block_instructions()
 )
 # Write the static Zivo policy; Pi tutor sessions receive it via --system-prompt,
@@ -327,7 +328,7 @@ class H(BaseHTTPRequestHandler):
         if not isinstance(att_ids, list): att_ids = []
         atts = get_attachments(att_ids)
         if att_ids and not atts:
-            self._send(400, {'ok':False,'error':'Attachment expired or missing — please upload it again.'}); return
+            self._send(400, {'ok':False,'error':'Attachment expired or missing. Please upload it again.'}); return
         text = raw_text
         if text is None and atts: text = 'Please look at the attached material and help me understand it.'
         if text is None:
@@ -358,7 +359,8 @@ class H(BaseHTTPRequestHandler):
         except Exception as e:
             print('[tutor] Pi RPC failed session=%s: %r' % (sid, e), flush=True)
             raise RuntimeError('Pi tutor failed: ' + str(e)[:600])
-        raw_reply = (r.get('text') or '').strip()
+        # Hard output guarantee: no em/en dashes reach parsing, TTS, quiz UI or SVG.
+        raw_reply = strip_long_dashes((r.get('text') or '').strip())
         usage = r.get('usage') or {}
         cache_info = _cache_from_pi(r.get('cache'))
         print('[cache] prompt=%d cached=%d (%.1f%% hit) uncached=%d completion=%d reasoning=%d' % (

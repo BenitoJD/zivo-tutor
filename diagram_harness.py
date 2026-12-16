@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pi coding-agent harness integration — Zivo's diagram illustrator.
+"""Pi coding-agent harness integration - Zivo's diagram illustrator.
 
 When Zivo marks a diagram as useful, the chat model supplies a rough SVG and
 the verbal explanation. This module hands that to a locally installed Pi
@@ -163,11 +163,11 @@ def pi_available() -> bool:
 def _write_request(workdir: Path, question: str, explanation: str, quiz: Optional[Dict[str, Any]], rough_svg: Optional[str], raw_reply: Optional[str]) -> None:
     parts = ["# Request for Zivo's diagram illustrator", ""]
     parts += ["## Learner's question", question.strip() or "(spoken question; see explanation)", ""]
-    parts += ["## Zivo's explanation (the diagram must support this — do not contradict or repeat it verbatim)", explanation.strip() or "(none)", ""]
+    parts += ["## Zivo's explanation (the diagram must support this - do not contradict or repeat it verbatim)", explanation.strip() or "(none)", ""]
     if quiz:
         parts += ["## Quick-check question (optional context; do not draw the whole quiz)", quiz.get("question") or "", "Options: " + " | ".join(quiz.get("options") or []), ""]
     if rough_svg:
-        parts += ["## Zivo's rough SVG draft (content guide only — redesign from scratch for clarity and polish; keep the correct idea and labels)", "```svg", rough_svg.strip(), "```", ""]
+        parts += ["## Zivo's rough SVG draft (content guide only - redesign from scratch for clarity and polish; keep the correct idea and labels)", "```svg", rough_svg.strip(), "```", ""]
     elif raw_reply:
         draft = raw_diagram_markup(raw_reply)
         if draft:
@@ -187,9 +187,9 @@ def _run_pi(workdir: Path, timeout: int = DEFAULT_TIMEOUT) -> Dict[str, Any]:
     prompt = (
         "You are Zivo's diagram illustrator. Read request.md and follow the diagram-artist instructions and the diagram-design skill. "
         "Create one premium, tutorial-grade SVG diagram that makes the key idea obvious at a glance. "
-        "The rough draft, if present, is only a content guide — redraw it from scratch for clarity, balance and polish. "
+        "The rough draft, if present, is only a content guide - redraw it from scratch for clarity, balance and polish. "
         "Write the final SVG to diagram.svg in the current working directory. "
-        "You have no token, time or tool-call budget — take as many careful passes as the quality needs. "
+        "You have no token, time or tool-call budget - take as many careful passes as the quality needs. "
         "Run the checker and view your rendered preview; revise until it passes and truly looks gallery-worthy. "
         "When finished, reply with exactly: done"
     )
@@ -249,7 +249,7 @@ def generate_diagram(question: str, explanation: str, quiz: Optional[Dict[str, A
     """Run the Pi diagram harness in a stable serialized workspace; validate its SVG."""
     t0 = time.time()
     try:
-        from learning_blocks import validate_diagram
+        from learning_blocks import validate_diagram, strip_long_dashes
     except Exception as e:
         return {"ok": False, "error": "could not import validator: %r" % (e,), "elapsed": 0}
     if not pi_available():
@@ -269,6 +269,7 @@ def generate_diagram(question: str, explanation: str, quiz: Optional[Dict[str, A
                 if cands: svg = cands[0].read_text(encoding="utf-8", errors="replace")
             valid, err = (None, "no diagram.svg written")
             if svg:
+                svg = strip_long_dashes(svg)
                 valid, err = validate_diagram(svg)
             if valid is not None:
                 return {"ok": True, "svg": valid, "elapsed": round(time.time() - t0, 2),

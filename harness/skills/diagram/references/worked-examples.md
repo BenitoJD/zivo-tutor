@@ -1,21 +1,21 @@
-# Worked examples — two diagrams at the bar
+# Worked examples: two diagrams at the bar
 
-Both files below are verbatim `diagram.svg` outputs in the house system. Each passed `learning_blocks.validate_diagram()` and the final `check_diagram.py diagram.svg --png preview.png` (exit 0, geometry clean). Treat them as calibration for tone, spacing and decision-making — not as clip art to paste. The content must always come from Zivo's explanation.
+Both files below are verbatim `diagram.svg` outputs in the house system. Each passed `learning_blocks.validate_diagram()` and the final `check_diagram.py diagram.svg --png preview.png` (exit 0, geometry clean). Treat them as calibration for tone, spacing and decision-making - not as clip art to paste. The content must always come from Zivo's explanation.
 
-What to copy from both: a white canvas, one left-aligned 28 u title, ink labels at 21–22 u, soft tinted cards with 2 u borders and 18–20 u radii, one cobalt accent, an obvious reading path, and nothing decorative. Note how much of the canvas is empty — the whitespace is the design.
+What to copy from both: a white canvas, one left-aligned 28 u title, ink labels at 21-22 u, soft tinted cards with 2 u borders and 18-20 u radii, one cobalt accent, an obvious reading path, and nothing decorative. Note how much of the canvas is empty - the whitespace is the design.
 
 ---
 
-## Example 1 — Comparison: "Stack vs queue"
+## Example 1: Comparison: "Stack vs queue"
 
-**Idea sentence:** A stack removes the newest item first; a queue removes the oldest item first.  
-**Archetype:** Comparison — two equal panels.  
+**Idea sentence:** A stack removes the newest item first; a queue removes the oldest item first.
+**Archetype:** Comparison - two equal panels.
 **Canvas:** 480 × 300. 15 text nodes, 35 elements, 3.7 KB. Text margins: L 24 / T 17 / R 50 / B 37 u.
 
 **Design decisions worth reusing**
 
 - **Same input, one difference.** Both panels hold the same A, B, C. Only the cell that leaves first is filled with the panel accent and has the arrow + "out" label. The comparison happens before you read a word.
-- **Two named panels, one idea.** Left is cobalt (LIFO), right is amber (FIFO). Amber is acting as "the other category" here, never as a warning — and both sides are named in 68 × 30 pills, so colour is not the only cue.
+- **Two named panels, one idea.** Left is cobalt (LIFO), right is amber (FIFO). Amber is acting as "the other category" here, never as a warning - and both sides are named in 68 × 30 pills, so colour is not the only cue.
 - **Equal weight.** Both panels are 208 × 216 at y=62, same radius, same padding, same heading baseline 98, same footer baseline 259. The eye trusts the comparison because nothing is privileged.
 - **Reading path.** Title top-left → panel heading → highlighted cell and "out" arrow → footer takeaway. Vertical stack on the left, horizontal row on the right: the different geometry itself signals "different rule".
 - **Type.** Title 28/700, headings 22/700 in each hue's deep token, cells 22, footers 21/600. Nothing under 21 u. Pill letter-spacing 0.5; no other tracking.
@@ -61,23 +61,23 @@ What to copy from both: a white canvas, one left-aligned 28 u title, ink labels 
 </svg>
 ```
 
-**Checker:** PASS — 15 texts, 21–28 u, 0 overlaps, 0 box crossings, 0 shapes outside the viewBox.
+**Checker:** PASS - 15 texts, 21-28 u, 0 overlaps, 0 box crossings, 0 shapes outside the viewBox.
 
 ---
 
-## Example 2 — Cause → effect chain: "Why ice floats"
+## Example 2: Cause → effect chain: "Why ice floats"
 
-**Idea sentence:** An open hydrogen-bond lattice makes ice less dense than water, so ice floats.  
-**Archetype:** Cause → effect chain — three links, arrows mean "so".  
+**Idea sentence:** An open hydrogen-bond lattice makes ice less dense than water, so ice floats.
+**Archetype:** Cause → effect chain - three links, arrows mean "so".
 **Canvas:** 480 × 300. 10 text nodes, 22 elements, 2.4 KB. Text margins: L 24 / T 17 / R 55 / B 15 u.
 
 **Design decisions worth reusing**
 
 - **Three links, each one concept.** "Open lattice" → "Lower density" → "Ice floats". Two short lines per card, centre-aligned, baselines identical across cards (153 / 179), so the middle of the chain reads as a single rhythm.
-- **The chain lands on an accent.** Cards 1–2 are quiet neutral #f8fafc with a #dbe3ee border; the outcome card is the only tinted shape — cobalt tint + cobalt line and 22/700 cobalt-deep words. There is exactly one accent shape on the page.
-- **"so" is the only decoration, and it carries meaning.** The 21/600 cobalt-deep "so" sits in the 36 u gap above each 2.5 u arrow, centred at x=162 and x=318, baseline 143 — clear of both cards and both arrows. If the arrows already read as consequence, these words could be dropped; they are not ornament.
-- **Caption completes the mechanism.** "An open lattice makes ice less dense." is the one fact the three labels compress. A hairline at y=254 separates it from the diagram; 21/500 slate. The first draft was 49 characters and the checker sent it back (only 5.3 u right margin) — the fix was to shorten the sentence, never to shrink the font.
-- **Labels fit their cards.** The first draft used "Less dense / than water" and "Ice floats" on one line; at 21–22 u with weight 600 those phrases nearly touched the card borders (less than 8 u padding). Rewording to "Lower / density" and breaking "Ice / floats" restored real internal air without changing type size.
+- **The chain lands on an accent.** Cards 1-2 are quiet neutral #f8fafc with a #dbe3ee border; the outcome card is the only tinted shape - cobalt tint + cobalt line and 22/700 cobalt-deep words. There is exactly one accent shape on the page.
+- **"so" is the only decoration, and it carries meaning.** The 21/600 cobalt-deep "so" sits in the 36 u gap above each 2.5 u arrow, centred at x=162 and x=318, baseline 143 - clear of both cards and both arrows. If the arrows already read as consequence, these words could be dropped; they are not ornament.
+- **Caption completes the mechanism.** "An open lattice makes ice less dense." is the one fact the three labels compress. A hairline at y=254 separates it from the diagram; 21/500 slate. The first draft was 49 characters and the checker sent it back (only 5.3 u right margin) - the fix was to shorten the sentence, never to shrink the font.
+- **Labels fit their cards.** The first draft used "Less dense / than water" and "Ice floats" on one line; at 21-22 u with weight 600 those phrases nearly touched the card borders (less than 8 u padding). Rewording to "Lower / density" and breaking "Ice / floats" restored real internal air without changing type size.
 - **Alignment.** Three 120 × 108 cards at x=24 / 180 / 336, y=100, 36 u gaps; arrows on the shared centre line y=158, tips at 177 and 333, 3 u before the next card.
 
 ```svg
@@ -106,7 +106,7 @@ What to copy from both: a white canvas, one left-aligned 28 u title, ink labels 
 </svg>
 ```
 
-**Checker:** PASS — 10 texts, 21–28 u, 0 overlaps, 0 box crossings, 0 shapes outside the viewBox.
+**Checker:** PASS - 10 texts, 21-28 u, 0 overlaps, 0 box crossings, 0 shapes outside the viewBox.
 
 ---
 
@@ -116,5 +116,5 @@ What to copy from both: a white canvas, one left-aligned 28 u title, ink labels 
 2. Pick the archetype; start from its coordinate blueprint in `archetypes.md`, then adapt.
 3. Assign labels from Zivo's explanation, shortest honest wording, two lines maximum.
 4. Draw in this order: tint panels → connectors → cards/shapes → text.
-5. Budget: 4–7 labelled elements, ≤ ~35 words, ≤ 8 KB, every text ≥ 21 u.
+5. Budget: 4-7 labelled elements, ≤ ~35 words, ≤ 8 KB, every text ≥ 21 u.
 6. Run the checker; read every issue as a geometry fix. Then view the PNG at phone scale and delete anything that is not helping.

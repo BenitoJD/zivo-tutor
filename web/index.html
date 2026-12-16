@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#fcfcfa">
-<title>Zivo — Learn anything</title>
+<title>Zivo: Learn anything</title>
 <style>
 :root{--bg:#fcfcfa;--ink:#121212;--muted:#797977;--line:#e4e4e0;--soft:#f0f0ed;--blue:#2c65e9;--blue-soft:#edf3ff;--radius:26px}
 *{box-sizing:border-box}
@@ -139,7 +139,7 @@ h1 em{font-style:normal;color:var(--blue)}
 @media(prefers-reduced-motion:reduce){.ai-text .reveal-word{filter:none !important;transform:none !important}}
 
 /* ────────────────────────────────────────────────────────────────
-   Premium composer — glass pill, tactile buttons, jewel orb.
+   Premium composer: glass pill, tactile buttons, jewel orb.
    ──────────────────────────────────────────────────────────────── */
 .composer-wrap{
   position:fixed;left:0;right:0;bottom:0;z-index:20;
@@ -294,7 +294,7 @@ h1 em{font-style:normal;color:var(--blue)}
 .welcome h1 em{color:var(--ink)}
 .hint::before{background:#7b8494;box-shadow:none}
 /* ═══════════════════════════════════════════════════════════════════
-   THE TIDE LENS — a precision sapphire-glass ocean, lit by one key.
+   THE TIDE LENS: a precision sapphire-glass ocean, lit by one key.
    One material, one light, one blue. Glow is earned by Zivo's voice.
    ═══════════════════════════════════════════════════════════════════ */
 /* Hero: a gallery object with a quiet ambient spill and natural contact shadow */
@@ -323,7 +323,7 @@ h1 em{font-style:normal;color:var(--blue)}
 @media(max-width:640px){.wave{width:50px;height:50px;flex:0 0 50px;padding:2px;margin-left:1px}}
 /* Hide the composer orb immediately when it hands off to the dock (overrides :disabled dimming) */
 .is-speaking .wave, .is-speaking .wave:disabled{display:none !important;opacity:0;pointer-events:none}
-/* The wordmark's period is a tiny Tide Lens — the orb, in miniature, always present */
+/* The wordmark's period is a tiny Tide Lens: the orb, in miniature, always present */
 .brand span{display:inline-block;width:9px;height:9px;flex:0 0 9px;border-radius:50%;font-size:0;line-height:0;color:transparent;overflow:hidden;margin-left:2px;align-self:center;transform:translateY(1px);background:radial-gradient(circle at 31% 26%,#f7fcff 0 4%,rgba(247,252,255,0) 14%),radial-gradient(circle at 37% 34%,#2a77ff 0%,#1754e4 32%,#0a2e9e 68%,#041647 100%);box-shadow:0 0 0 .5px rgba(5,18,58,.40),0 1px 1.6px rgba(8,28,90,.34),0 0 6px rgba(56,118,255,.24)}
 
 @media(prefers-reduced-motion:reduce){.welcome .hero-orb-wrap::before,.voice-dock-orb::before{transform:none !important}}
@@ -342,7 +342,7 @@ body[data-state="listening"] .hint::before{background:var(--blue);box-shadow:0 0
 body[data-state="thinking"] .hint::before{background:#8fa4dc;animation:pulse 1.1s ease-in-out infinite}
 
 /* ═══════════════════════════════════════════════════════════════
-   VOICE MODE — a dark, transcript-visible workspace (ChatGPT-style
+   VOICE MODE: a dark, transcript-visible workspace (ChatGPT-style
    voice inspiration): the conversation stays; a luminous Moon-tide
    orb floats above a dark pill with + / Type / mic / blue stop.
    Normal chat remains white and untouched.
@@ -416,8 +416,8 @@ body.voice-open[data-state="thinking"] .hint::before{background:#8f9bb5;animatio
 
 /* ═══════════════════════════════════════════════════════════════════════
    RESPONSIVE / ALL-DEVICE PASS
-   Covers: 280–3440px widths, portrait + landscape phones, tablets/split
-   view, laptops with browser chrome, 4K/ultrawide, 200–400% zoom,
+   Covers: 280-3440px widths, portrait + landscape phones, tablets/split
+   view, laptops with browser chrome, 4K/ultrawide, 200-400% zoom,
    iOS/Android notches & home indicators, dynamic browser bars and the
    on-screen keyboard.
    ═══════════════════════════════════════════════════════════════════════ */
@@ -472,7 +472,7 @@ body.voice-open{color-scheme:dark}
   .welcome h1{font-size:clamp(28px,min(4.2vw,7vh),44px);line-height:1.08;max-width:680px}
 }
 
-/* Phones in landscape, tiny portrait screens, short split windows and 200–300% zoom. */
+/* Phones in landscape, tiny portrait screens, short split windows and 200-300% zoom. */
 @media(max-height:560px){
   :root{--topbar-h:48px}
   .topbar{padding-left:max(14px, env(safe-area-inset-left));padding-right:max(14px, env(safe-area-inset-right))}
@@ -903,13 +903,13 @@ function buildQuiz(quiz) {
       buttons.forEach((opt, j) => {
         opt.disabled = true; opt.setAttribute('aria-disabled', 'true');
         let name = QUIZ_LETTERS[j] + '. ' + options[j];
-        if (j === answer) { opt.classList.add('correct'); opt.dataset.result = 'correct'; opt.querySelector('.quiz-mark').textContent = '✓'; name += ' — correct answer'; }
-        else if (j === i) { opt.classList.add('incorrect'); opt.dataset.result = 'incorrect'; opt.querySelector('.quiz-mark').textContent = '✕'; name += ' — incorrect, your answer'; }
+        if (j === answer) { opt.classList.add('correct'); opt.dataset.result = 'correct'; opt.querySelector('.quiz-mark').textContent = '✓'; name += ', correct answer'; }
+        else if (j === i) { opt.classList.add('incorrect'); opt.dataset.result = 'incorrect'; opt.querySelector('.quiz-mark').textContent = '✕'; name += ', incorrect, your answer'; }
         else { opt.dataset.result = 'unselected'; }
         opt.setAttribute('aria-label', name);
       });
       const verdict = document.createElement('strong');
-      verdict.textContent = i === answer ? 'Correct. ' : 'Not quite — the correct answer is ' + QUIZ_LETTERS[answer] + '. ';
+      verdict.textContent = i === answer ? 'Correct. ' : 'Not quite. The correct answer is ' + QUIZ_LETTERS[answer] + '. ';
       feedback.textContent = ''; feedback.appendChild(verdict);
       if (explanation) feedback.appendChild(document.createTextNode(explanation));
       requestAnimationFrame(() => { try { feedback.scrollIntoView({ block: 'nearest' }); } catch (e) {} });
@@ -976,7 +976,7 @@ function playAnswer(b64, reveal) {
     audioEl.src = 'data:audio/wav;base64,' + b64; audioEl.currentTime = 0;
     if (reveal) reveal.startWithAudio(audioEl);
     let playing; try { playing = audioEl.play(); } catch (e) { playing = Promise.reject(e); }
-    Promise.resolve(playing).catch(() => { toast('Audio was blocked — click “Play answer” on the reply.'); settle(true); });
+    Promise.resolve(playing).catch(() => { toast('Audio was blocked. Click “Play answer” on the reply.'); settle(true); });
   });
 }
 async function doChat(payload) {
@@ -990,7 +990,7 @@ async function doChat(payload) {
     const j = await res.json().catch(() => ({}));
     thinking.remove();
     if (!res.ok || !j.ok) throw new Error(j.error || ('HTTP ' + res.status));
-    if (j.empty) { toast('I didn’t catch that — try again.'); setState('idle'); return; }
+    if (j.empty) { toast('I didn’t catch that. Try again.'); setState('idle'); return; }
     if (payload.audio_b64 && j.transcript) addUser(j.transcript);
     const reveal = addAssistant(j.reply, j.audio_b64, j.reasoning_effort, j.quiz, j.diagram, j.diagram_job);
     await playAnswer(j.audio_b64, reveal);
@@ -1031,7 +1031,7 @@ async function startRecording() {
       micMuted = false;
       if (recCancel) { recCancel = false; updateVoiceControls(); return; }
       const blob = new Blob(chunks, {type:recMime});
-      if (blob.size < 1200) { toast('That was too short — try again.'); setState('idle'); updateVoiceControls(); return; }
+      if (blob.size < 1200) { toast('That was too short. Try again.'); setState('idle'); updateVoiceControls(); return; }
       const b64 = await blobB64(blob); doChat({audio_b64:b64, mime:blob.type});
     };
     rec.start(250);

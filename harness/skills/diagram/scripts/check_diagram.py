@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""check_diagram.py — structural + rendered-geometry quality gate for Zivo SVGs.
+"""check_diagram.py - structural + rendered-geometry quality gate for Zivo SVGs.
 
 Usage:
     python3 check_diagram.py diagram.svg
@@ -10,10 +10,10 @@ Exit codes: 0 = pass (warnings allowed), 1 = diagram issues, 2 = could not check
 (usage, file IO, missing Chrome, or the 25 s timeout).
 
 Two stages:
-  1. Structure — learning_blocks.validate_diagram() (the app's real gate) plus the
+  1. Structure - learning_blocks.validate_diagram() (the app's real gate) plus the
      root contract from Zivo's prompt (role="img", an accessible name, <title> then
      <desc> as the first element children, a landscape viewBox) and reference hygiene.
-  2. Rendered geometry — the validated SVG is put in a 1000px-wide white HTML page and
+  2. Rendered geometry - the validated SVG is put in a 1000px-wide white HTML page and
      measured in headless Chrome. Every rendered <text>, <rect> and shape gets its
      real getBoundingClientRect(), mapped back to viewBox units. The checker flags
      text that is too small, text inside the viewBox edge margin, text/text overlap,
@@ -24,7 +24,7 @@ illustrator should inspect that PNG with its read tool before finishing.
 
 Thresholds (override on the command line):
   * minimum font size: 13.5 viewBox units at a 320-wide viewBox, scaled to the
-    actual width — 20.25u for the standard 480x300 viewBox (--min-font).
+    actual width - 20.25u for the standard 480x300 viewBox (--min-font).
   * text edge margin: 8 viewBox units (--margin).
   * shape overflow tolerance: 0.5u; text may overhang a rect edge by 0.5u.
   * whole run timeout: 25 s (--timeout) for the headless-Chrome work.
@@ -875,7 +875,7 @@ def format_human(report: Dict[str, Any]) -> str:
         )
     if vb and m.get("textCount"):
         out.append(
-            f"  text size: {_n(m.get('minFontUnits'))}–{_n(m.get('maxFontUnits'))}u  "
+            f"  text size: {_n(m.get('minFontUnits'))}-{_n(m.get('maxFontUnits'))}u  "
             f"(min allowed {_n(m.get('minFontAllowedUnits'))}u; smallest = {_n(m.get('minFontCssAt300'))} CSS px at a 300px card)"
         )
         mm = m.get("minTextMargins") or {}
@@ -908,7 +908,7 @@ def format_human(report: Dict[str, Any]) -> str:
             out.append(f"  [{it.get('code')}] {it.get('message')}")
     if status == "pass":
         out.append("")
-        out.append("OK — structure and geometry pass." if not warns else "OK — no blocking issues (warnings above).")
+        out.append("OK - structure and geometry pass." if not warns else "OK - no blocking issues (warnings above).")
     return "\n".join(out)
 
 

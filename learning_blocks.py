@@ -60,6 +60,28 @@ _FORBIDDEN_SVG_TAGS = frozenset({
 })
 
 
+
+# Zivo's written-text policy: never emit typographic em/en dashes. Model output is
+# normalized through this helper before block parsing, TTS, quiz display or SVG
+# validation. Source intentionally uses escapes so this file contains no long dash.
+_EM_DASH = '\u2014'
+_EN_DASH = '\u2013'
+_HORIZONTAL_BAR = '\u2015'
+_FIGURE_DASH = '\u2012'
+
+def strip_long_dashes(text):
+    if not isinstance(text, str) or not text:
+        return text
+    out = text
+    for ch in (_EM_DASH, _HORIZONTAL_BAR, _FIGURE_DASH):
+        if ch in out:
+            out = out.replace(' ' + ch + ' ', ' - ').replace(ch, ' - ')
+    if _EN_DASH in out:
+        out = out.replace(_EN_DASH, '-')
+    while '  -  ' in out:
+        out = out.replace('  -  ', '  - ')
+    return out
+
 def _local_name(name: Any) -> str:
     if not isinstance(name, str):
         return ''

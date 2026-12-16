@@ -42,7 +42,7 @@ async function main() {
   await load('mobile3x');
   const m = await profile('mobile3x'); const s3 = await shot('mobile-390-3x.png');
   check('mobile 390: no horizontal overflow', m.vw === 390 && m.scrollW <= 391, 'vw=' + m.vw + ' scrollW=' + m.scrollW);
-  check('mobile 390: orb remains a 44–48px glass disc in the pill', m.wave.css >= 44 && m.wave.css <= 52 && m.wave.x > m.waveParent.x && m.wave.right <= m.waveParent.right, JSON.stringify({ css: m.wave.css, backing: m.wave.backing, x: m.wave.x, right: m.wave.right, pillRight: m.waveParent.right }));
+  check('mobile 390: orb remains a 44-48px glass disc in the pill', m.wave.css >= 44 && m.wave.css <= 52 && m.wave.x > m.waveParent.x && m.wave.right <= m.waveParent.right, JSON.stringify({ css: m.wave.css, backing: m.wave.backing, x: m.wave.x, right: m.wave.right, pillRight: m.waveParent.right }));
   check('mobile 390: 3x retina backing stays supersampled', m.dpr === 3 && m.wave.backing >= 320 && m.hero.backing >= 500, 'hero=' + m.hero.backing + ' wave=' + m.wave.backing);
   check('mobile 390: hero + composer fit inside viewport', m.hero.x >= 0 && m.hero.right <= 390 && m.wave.right <= 390, JSON.stringify({ hero: [m.hero.x, m.hero.right], waveRight: m.wave.right }));
   // ---- Desktop @3x ----

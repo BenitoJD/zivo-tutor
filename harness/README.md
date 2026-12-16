@@ -1,9 +1,9 @@
-# Pi runtime — Zivo's only LLM path
+# Pi runtime: Zivo's only LLM path
 
 [Pi](https://pi.dev) 1.10.0 (`@earendil-works/pi-coding-agent`) runs **every** model interaction in Zivo, end to end:
 
-1. **Tutor turns** — one-shot Pi **RPC** processes with a persistent Pi session per conversation, custom Zivo system prompt, no tools, `max` thinking.
-2. **Diagrams** — Pi JSON mode with the `diagram-design` skill, real Chrome geometry checker, preview self-review and revision loop.
+1. **Tutor turns**: one-shot Pi **RPC** processes with a persistent Pi session per conversation, custom Zivo system prompt, no tools, `max` thinking.
+2. **Diagrams**: Pi JSON mode with the `diagram-design` skill, real Chrome geometry checker, preview self-review and revision loop.
 
 There are no direct OpenCode/DeepSeek API calls in Zivo. Speech (Parakeet + Kokoro), OCR/extraction, block parsing and geometry checks are deterministic local components. Pi's built-in `opencode-go` provider runs `deepseek-v4.1-flash`; the local OpenCode Go key (`~/.local/share/opencode/auth.json`) is only passed to the Pi child via `OPENCODE_API_KEY` and is never written to the repo.
 
@@ -33,6 +33,7 @@ pi --agent-dir harness/agent --mode rpc \
 - **No tools/skills/MCP/extensions/context files** for tutor turns; `--no-tools --no-skills --no-mcp --no-extensions --no-context-files --no-prompt-templates --no-themes --offline`.
 - **Prompt delivery via RPC stdin:** `{"id":"think","type":"set_thinking_level","level":thinking}` then `{"id":"prompt","type":"prompt","message": ...}`. This supports 1.2M-character attachment context without argv limits.
 - **Response parsing:** reads JSONL stdout events until `agent_settled`; aggregates assistant `message_end` usage across all turns; captures final text and stop reason; treats `error/aborted` as failure. A per-session lock serializes same-session turns. The process exits after the turn; no resident Pi process is kept.
+- **No em/en dashes:** Zivo's tutor policy forbids them; Pi replies and final SVGs pass through `learning_blocks.strip_long_dashes()` before parsing, TTS or validation; `qa_text_policy.py` verifies repo text and the sanitizer.
 - **Default effort is `max` on every turn** (including greetings) for quality and cache continuity; `REASONING_EFFORT` or request `reasoning_effort` can override (`low|high|max` mapped to Pi thinking).
 - **No silent fallback:** if Pi binary/prompt/key is missing or a turn fails, `/api/chat` returns an explicit error.
 - **Refined diagram context:** when a diagram job completes, the final SVG is appended as a context note to the next user message in that Pi session, so follow-ups stay grounded in what the learner actually saw.
@@ -54,7 +55,7 @@ It reads `diagram.svg`, runs `learning_blocks.validate_diagram`, and returns the
 
 ## Tokens & cache
 
-Every Pi call — tutor RPC and illustrator JSON — reports exact usage. `diagram_harness.summarize_pi_usage` maps Pi's `input / output / cacheRead / cacheWrite / reasoning / totalTokens / cost` onto Zivo's summary shape; `_record_pi_usage` accumulates process-wide totals, split into **`roles: {tutor, diagram}`**:
+Every Pi call - tutor RPC and illustrator JSON - reports exact usage. `diagram_harness.summarize_pi_usage` maps Pi's `input / output / cacheRead / cacheWrite / reasoning / totalTokens / cost` onto Zivo's summary shape; `_record_pi_usage` accumulates process-wide totals, split into **`roles: {tutor, diagram}`**:
 
 - `GET /api/chat` returns tutor `usage` (raw Pi totals) + mapped `cache`, and logs `[pi] tutor session=… elapsed=… tokens input=… cacheRead=… cacheWrite=… output=… reasoning=… hit=…%`.
 - `GET /api/diagram_job` returns the illustrator `usage` + `cache`, and completion logs `[pi] job … ready in …s | tokens input=… cacheRead=… cacheWrite=… output=… reasoning=… hit=…%`.
@@ -73,11 +74,11 @@ Provider-side cache TTL/eviction is outside our control: the first call after a 
 
 ## Environment
 
-- `ZIVO_PI_DIAGRAM=0` — disable the Pi illustrator (tutor's raw SVG remains; tutor still runs through Pi).
-- `ZIVO_PI_THINKING` — illustrator thinking level; default `max` (quality first). Tutor effort defaults to `max` per turn; override via `REASONING_EFFORT` or request `reasoning_effort`.
-- `ZIVO_PI_TIMEOUT` — seconds per illustration; default `0` = no timeout. The illustrator brief has no token/time/tool-call budget and asks for gallery-worthy revision. Tutor turns have no timeout (Pi exits when done; no resident process).
-- `ZIVO_TUTOR_SESSION_TTL` — Pi tutor session file TTL; default `86400` s (24 h).
-- `ZIVO_PI_MODEL`, `ZIVO_PI_PROVIDER` — default `deepseek-v4.1-flash` on `opencode-go` (used by both tutor and illustrator).
+- `ZIVO_PI_DIAGRAM=0` - disable the Pi illustrator (tutor's raw SVG remains; tutor still runs through Pi).
+- `ZIVO_PI_THINKING` - illustrator thinking level; default `max` (quality first). Tutor effort defaults to `max` per turn; override via `REASONING_EFFORT` or request `reasoning_effort`.
+- `ZIVO_PI_TIMEOUT` - seconds per illustration; default `0` = no timeout. The illustrator brief has no token/time/tool-call budget and asks for gallery-worthy revision. Tutor turns have no timeout (Pi exits when done; no resident process).
+- `ZIVO_TUTOR_SESSION_TTL` - Pi tutor session file TTL; default `86400` s (24 h).
+- `ZIVO_PI_MODEL`, `ZIVO_PI_PROVIDER` - default `deepseek-v4.1-flash` on `opencode-go` (used by both tutor and illustrator).
 
 ## Manual check
 

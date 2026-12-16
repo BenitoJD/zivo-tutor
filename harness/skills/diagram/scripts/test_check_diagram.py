@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression tests for check_diagram.py — stdlib unittest + real headless Chrome.
+"""Regression tests for check_diagram.py - stdlib unittest + real headless Chrome.
 
 Run:  python3 test_check_diagram.py -v
 """

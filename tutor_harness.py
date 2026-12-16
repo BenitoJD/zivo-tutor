@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pi RPC tutor runtime — Zivo's only LLM path.
+"""Pi RPC tutor runtime: Zivo's only LLM path.
 
 Every learner turn is a real Pi coding-agent run (https://pi.dev):
   * one-shot Pi RPC process per turn, resuming a persistent Pi session per
