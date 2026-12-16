@@ -43,6 +43,7 @@
  * ENV OVERRIDES
  *   MAYA_URL (http://127.0.0.1:8787)        CDP_URL (http://127.0.0.1:9222)
  *   CDP_WAIT_MS (120000)                     API_TIMEOUT_MS (180000)
+ *   DIAGRAM_WAIT_MS (330000)                 wait for async Pi illustrator SVG after idle
  *   BLOCKS_QUESTION                          BLOCKS_SHOT (/tmp/blocks_answer.png)
  *   BLOCKS_API_DUMP (/tmp/blocks_api_check.json)
  */
@@ -407,7 +408,22 @@ async function runUiCheck() {
     check('UI-02', idleAgain, idleAgain
       ? 'state returned to idle after ' + elapsed + 's (' + transitions.join(' -> ') + ')'
       : (exitReason || ('timed out after ' + Math.round(WAIT_MS / 1000) + 's waiting for state idle; last state=' + st)));
-    if (idleAgain) await sleep(300);
+    if (idleAgain) {
+      // Pi illustrates asynchronously after the chat reply: the .diagram-card starts as a
+      // shimmer placeholder and is swapped for the final SVG when the background job lands.
+      const dWait = Number(process.env.DIAGRAM_WAIT_MS || 330000);
+      const dT0 = Date.now(); let dResolved = false; let dPending = false;
+      while (Date.now() - dT0 < dWait) {
+        let info = null;
+        try { info = await ev('({ hasSvg: !!document.querySelector(".diagram-card svg"), pending: !!document.querySelector(".diagram-pending") })'); } catch (e) {}
+        if (info && info.hasSvg) { dResolved = true; dPending = false; break; }
+        if (info && !info.pending) { dPending = false; break; }
+        if (info && info.pending) dPending = true;
+        await sleep(500);
+      }
+      console.log('diagram job wait: ' + (dResolved ? 'SVG arrived' : (dPending ? 'STILL SKETCHING at timeout' : 'ended without SVG')) + ' after ' + ((Date.now() - dT0) / 1000).toFixed(1) + 's');
+      await sleep(300);
+    }
 
     const snap = await ev([
       '(() => {',

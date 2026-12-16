@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""Pi coding-agent harness integration — Maya's diagram illustrator.
+
+When Maya marks a diagram as useful, the chat model supplies a rough SVG and
+the verbal explanation. This module hands that to a locally installed Pi
+harness (https://pi.dev) running in an isolated temp workspace with a
+`diagram-artist` skill + checker. Pi redesigns the diagram, renders it,
+checks it, and writes `diagram.svg`; we validate it with the same parser the
+app uses and return it. The original raw SVG remains the fallback on failure.
+"""
+from __future__ import annotations
+
+import json, os, re, shutil, signal, subprocess, tempfile, time
+from pathlib import Path
+from typing import Any, Dict, Optional
+
+ROOT = Path(__file__).resolve().parent
+HARNESS = ROOT / "harness"
+PI_BIN = HARNESS / "node_modules" / ".bin" / "pi"
+AGENT_DIR = HARNESS / "agent"
+SKILL_DIR = HARNESS / "skills" / "diagram"
+PROMPT_FILE = HARNESS / "prompts" / "diagram_artist.md"
+AUTH_FILE = Path.home() / ".local" / "share" / "opencode" / "auth.json"
+DEFAULT_PROVIDER = os.environ.get("MAYA_PI_PROVIDER", "opencode-go")
+DEFAULT_MODEL = os.environ.get("MAYA_PI_MODEL", "deepseek-v4.1-flash")
+DEFAULT_THINKING = os.environ.get("MAYA_PI_THINKING", "low")
+DEFAULT_TIMEOUT = int(os.environ.get("MAYA_PI_TIMEOUT", "210"))
+KEEP_WORKDIR = os.environ.get("MAYA_PI_KEEP", "0") == "1"
+
+DIAGRAM_MARKER_RE = re.compile(r"\[\[\s*DIAGRAM\s*\]\]", re.I)
+DIAGRAM_BLOCK_RE = re.compile(r"\[\[\s*DIAGRAM\s*\]\](.*?)\[\[\s*/\s*DIAGRAM\s*\]\]", re.I | re.S)
+
+
+def has_diagram_marker(raw_text: str) -> bool:
+    """True if the chat model attempted a DIAGRAM block (even a malformed one)."""
+    return bool(DIAGRAM_MARKER_RE.search(raw_text or ""))
+
+
+def raw_diagram_markup(raw_text: str) -> str:
+    m = DIAGRAM_BLOCK_RE.search(raw_text or "")
+    return (m.group(1).strip() if m else "")[:12000]
+
+
+def _api_key() -> str:
+    with open(AUTH_FILE, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    key = (data.get("opencode-go") or {}).get("key") or ""
+    if not key:
+        raise RuntimeError("opencode-go key missing from ~/.local/share/opencode/auth.json")
+    return key
+
+
+def pi_available() -> bool:
+    try:
+        return bool(PI_BIN.exists() and SKILL_DIR.joinpath("SKILL.md").exists() and PROMPT_FILE.exists() and _api_key())
+    except Exception:
+        return False
+
+
+def _write_request(workdir: Path, question: str, explanation: str, quiz: Optional[Dict[str, Any]], rough_svg: Optional[str], raw_reply: Optional[str]) -> None:
+    parts = ["# Request for Maya's diagram illustrator", ""]
+    parts += ["## Learner's question", question.strip() or "(spoken question; see explanation)", ""]
+    parts += ["## Maya's explanation (the diagram must support this — do not contradict or repeat it verbatim)", explanation.strip() or "(none)", ""]
+    if quiz:
+        parts += ["## Quick-check question (optional context; do not draw the whole quiz)", quiz.get("question") or "", "Options: " + " | ".join(quiz.get("options") or []), ""]
+    if rough_svg:
+        parts += ["## Maya's rough SVG draft (content guide only — redesign from scratch for clarity and polish; keep the correct idea and labels)", "```svg", rough_svg.strip(), "```", ""]
+    elif raw_reply:
+        draft = raw_diagram_markup(raw_reply)
+        if draft:
+            parts += ["## Maya's rough diagram attempt (may be malformed; content guide only)", "```text", draft, "```", ""]
+    (workdir / "request.md").write_text("\n".join(parts), encoding="utf-8")
+
+
+def _run_pi(workdir: Path, timeout: int = DEFAULT_TIMEOUT) -> Dict[str, Any]:
+    if not PI_BIN.exists():
+        return {"ok": False, "error": "Pi CLI not installed under harness/node_modules"}
+    if not SKILL_DIR.joinpath("SKILL.md").exists() or not PROMPT_FILE.exists():
+        return {"ok": False, "error": "diagram skill/prompt files missing"}
+    AGENT_DIR.mkdir(parents=True, exist_ok=True)
+    env = os.environ.copy()
+    env["OPENCODE_API_KEY"] = _api_key()
+    env["PI_OFFLINE"] = "1"
+    prompt = (
+        "You are Maya's diagram illustrator. Read request.md and follow the diagram-artist instructions and the diagram-design skill. "
+        "Create one premium, tutorial-grade SVG diagram that makes the key idea obvious at a glance. "
+        "The rough draft, if present, is only a content guide — redraw it from scratch for clarity, balance and polish. "
+        "Write the final SVG to diagram.svg in the current working directory. "
+        "Run the checker and view your rendered preview; revise until it passes and truly looks clean. "
+        "When finished, reply with exactly: done"
+    )
+    cmd = [
+        str(PI_BIN),
+        "--agent-dir", str(AGENT_DIR),
+        "--no-session", "--no-mcp", "--no-extensions",
+        "--no-context-files", "--no-prompt-templates", "--no-themes", "--offline",
+        "--print",
+        "--provider", DEFAULT_PROVIDER,
+        "--model", DEFAULT_MODEL,
+        "--thinking", DEFAULT_THINKING,
+        "--tools", "read,write,edit,bash",
+        "--no-skills", "--skill", str(SKILL_DIR),
+        "--append-system-prompt", str(PROMPT_FILE),
+        prompt,
+    ]
+    t0 = time.time()
+    proc = subprocess.Popen(cmd, cwd=str(workdir), env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
+    timed_out = False
+    try:
+        out, err = proc.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        timed_out = True
+        try: os.killpg(proc.pid, signal.SIGTERM); proc.wait(timeout=8)
+        except Exception:
+            try: os.killpg(proc.pid, signal.SIGKILL)
+            except Exception: pass
+        try: out, err = proc.communicate(timeout=5)
+        except Exception: out, err = "", ""
+    elapsed = time.time() - t0
+    return {"ok": proc.returncode == 0 and not timed_out, "returncode": proc.returncode, "timed_out": timed_out,
+            "elapsed": round(elapsed, 2), "stdout": (out or "")[-2500:], "stderr": (err or "")[-2500:]}
+
+
+def generate_diagram(question: str, explanation: str, quiz: Optional[Dict[str, Any]] = None,
+                     rough_svg: Optional[str] = None, raw_reply: Optional[str] = None,
+                     timeout: Optional[int] = None) -> Dict[str, Any]:
+    """Run the Pi diagram harness and return {"ok": True, "svg", ...} or an error."""
+    t0 = time.time()
+    try:
+        from learning_blocks import validate_diagram
+    except Exception as e:
+        return {"ok": False, "error": "could not import validator: %r" % (e,), "elapsed": 0}
+    if not pi_available():
+        return {"ok": False, "error": "Pi harness unavailable (binary, skill, prompt, or auth missing)", "elapsed": 0}
+    workdir = Path(tempfile.mkdtemp(prefix="maya-pi-diagram-"))
+    try:
+        _write_request(workdir, question, explanation, quiz, rough_svg, raw_reply)
+        run = _run_pi(workdir, timeout=timeout or DEFAULT_TIMEOUT)
+        svg = ""
+        svg_path = workdir / "diagram.svg"
+        if svg_path.exists():
+            svg = svg_path.read_text(encoding="utf-8", errors="replace")
+        else:
+            # be forgiving if the agent chose a slightly different filename
+            cands = sorted(workdir.glob("*.svg"), key=lambda p: p.stat().st_mtime, reverse=True)
+            if cands: svg = cands[0].read_text(encoding="utf-8", errors="replace")
+        valid, err = (None, "no diagram.svg written")
+        if svg:
+            valid, err = validate_diagram(svg)
+        if valid is not None:
+            return {"ok": True, "svg": valid, "elapsed": round(time.time() - t0, 2),
+                    "agent_sec": run.get("elapsed"), "returncode": run.get("returncode"),
+                    "stdout": run.get("stdout", "")[-300:], "stderr": run.get("stderr", "")[-500:]}
+        err_msg = err or run.get("error") or "no valid SVG produced"
+        if run.get("timed_out"): err_msg = "Pi diagram agent timed out"
+        return {"ok": False, "error": str(err_msg)[:500], "elapsed": round(time.time() - t0, 2), "run": run}
+    except Exception as e:
+        return {"ok": False, "error": "%s: %s" % (type(e).__name__, str(e)[:400]), "elapsed": round(time.time() - t0, 2)}
+    finally:
+        if KEEP_WORKDIR:
+            print("[pi] kept workdir", workdir, flush=True)
+        else:
+            shutil.rmtree(workdir, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    # quick manual run: python diagram_harness.py "question" "explanation" [rough.svg]
+    import sys
+    q = sys.argv[1] if len(sys.argv) > 1 else "Why does ice float on water?"
+    ex = sys.argv[2] if len(sys.argv) > 2 else "Ice is less dense than liquid water because its hydrogen-bonded crystal lattice is open."
+    rough = Path(sys.argv[3]).read_text() if len(sys.argv) > 3 and Path(sys.argv[3]).exists() else None
+    res = generate_diagram(q, ex, rough_svg=rough)
+    print({k: (v[:200] + "..." if isinstance(v, str) and len(v) > 200 else v) for k, v in res.items()})

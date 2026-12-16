@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import os, json, time, glob, io, base64, subprocess, tempfile, threading, uuid, re
 from pathlib import Path
+from urllib.parse import urlparse, parse_qs
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 import numpy as np, soundfile as sf, requests
 
@@ -12,6 +13,7 @@ import transcribe_cpp
 from kokoro_onnx import Kokoro
 from learning_blocks import block_instructions, history_content, parse_blocks_with_issues
 from file_ingest import extract_text as ingest_extract_text
+from diagram_harness import generate_diagram, has_diagram_marker, pi_available
 
 PORT = int(os.environ.get('PORT', '8787'))
 MP = glob.glob(os.path.expanduser('~/.cache/huggingface/hub/models--handy-computer--parakeet-unified-en-0.6b-gguf/snapshots/*/parakeet-unified-en-0.6b-Q8_0.gguf'))[0]
@@ -31,25 +33,35 @@ _SIMPLE_RE = re.compile(r'^(hi|hello|hey|thanks|thank you|ok|okay|yes|no|got it|
 _CODE_RE = re.compile(r'(\d\s*[+\-*/=^]|\^|```|\bdef\b|\bfunction\b|\bselect\b.*\bfrom\b)')
 _HARD_RE = re.compile(r'\b(?:prove|derive|calculate|solve|debug|optimize|algorithm|complexity|step[ -]by[ -]step|trace|implement|design (?:a|the)|architecture|trade-?off|analy[sz]e|evaluate|integrate|equation|theorem|probability|dynamic programming|time complexity|space complexity)\b', re.I)
 _MED_RE = re.compile(r'\b(?:explain|why|how|compare|difference|example|teach me|what happens|when should|which is better|when to use|tell me about|walk me through)\b', re.I)
+_WHYHOW_RE = re.compile(r'\b(?:why|how|what happens|when (?:should|would|do|does)|which (?:is|one is) better|when to use|pros and cons|trade-?offs?)\b', re.I)
 
 def choose_reasoning_effort(text, last_effort=None):
     q = (text or '').strip(); ql = q.lower(); n = len(q)
     if _SIMPLE_RE.match(ql):
         return 'low', 'short acknowledgement'
-    score = 0; why = []
-    if n >= 240: score += 3; why.append('very long')
-    elif n >= 120: score += 2; why.append('long')
-    elif n >= 55: score += 1; why.append('medium length')
-    if q.count('?') >= 2: score += 2; why.append('multiple questions')
-    if '\n' in q: score += 1; why.append('multi-line')
-    if _HARD_RE.search(ql): score += 3; why.append('technical cue')
-    if _MED_RE.search(ql): score += 1; why.append('explanation cue')
-    if _CODE_RE.search(q): score += 2; why.append('math or code')
-    if score == 0 and last_effort in ('high', 'max'):
-        score = 1; why.append('follow-up after a ' + last_effort + ' turn')
-    if score <= 0: return 'low', 'short, simple question'
-    if score <= 2: return 'high', ', '.join(why)
-    return 'max', ', '.join(why)
+    # Hard technical work: max thinking.
+    if _HARD_RE.search(ql):
+        return 'max', 'technical cue'
+    if n >= 260:
+        return 'max', 'very long question'
+    if q.count('?') >= 2 and n >= 100:
+        return 'max', 'multiple long questions'
+    # Math/code or genuine why/how reasoning: high.
+    if _CODE_RE.search(q):
+        return 'high', 'math or code'
+    if _WHYHOW_RE.search(ql):
+        return 'high', 'why/how cue'
+    if n >= 150:
+        return 'high', 'long question'
+    if q.count('?') >= 2:
+        return 'high', 'multiple questions'
+    if '\n' in q and n >= 60:
+        return 'high', 'multi-line question'
+    if last_effort in ('high', 'max') and n >= 4:
+        return 'high', 'follow-up after ' + last_effort
+    # Plain explanations, definitions and comparisons are fine on low: fast and sufficient.
+    return 'low', 'plain explanation or short question'
+
 SYSTEM = (
   'You are Maya, a patient, deeply knowledgeable teacher, talking with one learner in English by voice or text. '
   'Always reply in English. '
@@ -171,6 +183,41 @@ def transcribe_upload(audio_b64, mime):
             try: os.remove(p)
             except OSError: pass
 
+
+diagram_jobs = {}
+DIAGRAM_LOCK = threading.Lock()
+DIAGRAM_TTL_SEC = 900
+
+def _prune_diagram_jobs(now=None):
+    now = now or time.time()
+    for jid in [k for k, v in diagram_jobs.items() if now - v['created'] > DIAGRAM_TTL_SEC]:
+        diagram_jobs.pop(jid, None)
+
+def start_diagram_job(question, explanation, quiz, rough_svg, raw_reply, sid):
+    """Kick off the slow Pi illustrator in the background; the chat replies immediately."""
+    jid = uuid.uuid4().hex[:16]
+    job = {'id': jid, 'status': 'pending', 'created': time.time(), 'diagram': None, 'engine': None, 'error': None, 'elapsed': None}
+    with DIAGRAM_LOCK:
+        _prune_diagram_jobs()
+        diagram_jobs[jid] = job
+    def run():
+        t = time.time()
+        try:
+            res = generate_diagram(question=question, explanation=explanation, quiz=quiz, rough_svg=rough_svg, raw_reply=raw_reply)
+        except Exception as e:
+            res = {'ok': False, 'error': repr(e)[:400]}
+        elapsed = round(time.time() - t, 2)
+        with DIAGRAM_LOCK:
+            if res.get('ok'):
+                job.update(status='ready', diagram=res['svg'], engine='pi', error=None, elapsed=elapsed)
+            else:
+                job.update(status='failed', diagram=rough_svg, engine=('llm' if rough_svg else None), error=str(res.get('error') or 'diagram failed')[:500], elapsed=elapsed)
+            job['finished'] = time.time()
+        ok = bool(res.get('ok'))
+        print('[pi] job %s %s in %.1fs%s' % (jid, ('ready' if ok else 'failed -> fallback'), elapsed, ('' if ok else ' (' + str(res.get('error'))[:200] + ')')), flush=True)
+    threading.Thread(target=run, name='pi-diagram-' + jid, daemon=True).start()
+    return jid
+
 class H(BaseHTTPRequestHandler):
     server_version = 'MayaTutor/1.0'
     def log_message(self, fmt, *args):
@@ -189,8 +236,10 @@ class H(BaseHTTPRequestHandler):
             self._send(200, (ROOT / 'web' / 'upload.js').read_bytes(), 'application/javascript; charset=utf-8')
         elif path == '/upload.css':
             self._send(200, (ROOT / 'web' / 'upload.css').read_bytes(), 'text/css; charset=utf-8')
+        elif path == '/api/diagram_job':
+            self.api_diagram_job()
         elif path == '/api/health':
-            self._send(200, {'ok':True,'mode':'tutor','asr':'parakeet-unified-en-0.6b-q8','llm':'deepseek-v4.1-flash','reasoning':'adaptive','reasoning_levels':list(EFFORT_LEVELS),'tts':'kokoro-82m-onnx','uploads':True})
+            self._send(200, {'ok':True,'mode':'tutor','asr':'parakeet-unified-en-0.6b-q8','llm':'deepseek-v4.1-flash','reasoning':'adaptive','reasoning_levels':list(EFFORT_LEVELS),'tts':'kokoro-82m-onnx','uploads':True,'pi_diagram':pi_available()})
         elif path == '/favicon.ico': self._send(204, b'')
         else: self._send(404, {'ok':False,'error':'not found'})
     def do_POST(self):
@@ -208,6 +257,18 @@ class H(BaseHTTPRequestHandler):
         except Exception as e:
             print('ERROR', repr(e), flush=True)
             self._send(500, {'ok':False,'error':str(e)[:500]})
+    def api_diagram_job(self):
+        q = parse_qs(urlparse(self.path).query)
+        jid = (q.get('id') or [''])[0].strip()
+        now = time.time()
+        with DIAGRAM_LOCK:
+            _prune_diagram_jobs(now)
+            job = diagram_jobs.get(jid)
+            snap = dict(job) if job else None
+        if snap is None:
+            self._send(404, {'ok': False, 'error': 'diagram job not found or expired'}); return
+        self._send(200, {'ok': True, 'id': snap['id'], 'status': snap['status'], 'diagram': snap.get('diagram'),
+                         'engine': snap.get('engine'), 'error': snap.get('error'), 'elapsed': snap.get('elapsed')})
     def api_upload(self, data):
         t0 = time.time()
         filename = os.path.basename(str(data.get('filename') or 'file').strip().replace('\\', '/'))[:200] or 'file'
@@ -260,7 +321,7 @@ class H(BaseHTTPRequestHandler):
             effort, effort_why = data['reasoning_effort'], 'request override'
         print('[chat] effort=%s why=%s chars=%d' % (effort, effort_why, len(text)), flush=True)
         msgs = [{'role':'system','content':SYSTEM}] + sess['messages']
-        budget = {'low': 2000, 'high': 8000, 'max': 16000}.get(effort, 8000)
+        budget = {'low': 8000, 'high': 24000, 'max': 40000}.get(effort, 12000)
         r = llm_chat(msgs, sid, reasoning_effort=effort, max_tokens=budget); raw_reply = r['text'].strip()
         if not raw_reply and r.get('finish_reason') == 'length':
             print('[chat] effort=%s hit max_tokens=%d; retrying with %d' % (effort, budget, budget * 2), flush=True)
@@ -282,6 +343,21 @@ class H(BaseHTTPRequestHandler):
             elif diagram: reply = 'Take a look at the diagram.'
             else: raise RuntimeError('empty LLM reply after block parsing')
             print('[blocks] session=%s empty spoken text; using fallback' % sid, flush=True)
+        pi_sec = 0.0; diagram_job = None; diagram_engine = 'llm' if diagram else None
+        # Pi coding-agent harness: Maya's rough diagram is redrawn by a real illustrator agent.
+        # It can take a minute or two, so the chat reply + voice return immediately; the
+        # frontend polls /api/diagram_job?id=... and swaps in the premium SVG when ready.
+        want_pi = (diagram or has_diagram_marker(raw_reply)) and os.environ.get('MAYA_PI_DIAGRAM', '1') != '0' and pi_available()
+        if want_pi:
+            try:
+                diagram_job = start_diagram_job(text, reply, quiz, diagram, raw_reply, sid)
+                diagram_engine = 'pi-pending'
+                print('[pi] job %s queued for session=%s (raw_diagram=%s)' % (diagram_job, sid, bool(diagram)), flush=True)
+            except Exception as e:
+                print('[pi] could not queue illustrator job: %r' % (e,), flush=True)
+                diagram_job = None
+        if not diagram and not diagram_job and reply == 'Take a look at the diagram.':
+            reply = 'Let me explain that step by step.'
         with SESS_LOCK:
             # Store clean text plus the validated blocks so Maya remembers the
             # exact question, options and answer she just asked about.
@@ -289,9 +365,9 @@ class H(BaseHTTPRequestHandler):
         audio, tts_sec, adur = tts_b64(reply)
         if quiz or diagram:
             print('[blocks] session=%s quiz=%s diagram=%s spoken_chars=%d' % (sid, int(quiz is not None), int(diagram is not None), len(reply)), flush=True)
-        self._send(200, {'ok':True,'session_id':sid,'transcript':text,'reply':reply,'quiz':quiz,'diagram':diagram,'audio_b64':audio,
+        self._send(200, {'ok':True,'session_id':sid,'transcript':text,'reply':reply,'quiz':quiz,'diagram':diagram,'diagram_engine':diagram_engine,'diagram_job':diagram_job,'audio_b64':audio,
                          'reasoning_effort':effort,'reasoning_why':effort_why,
-                         'timings':{'asr_sec':round(asr_sec,2),'llm_sec':round(r['seconds'],2),'llm_first_sec':round(r['first'],2) if r['first'] else None,'tts_sec':round(tts_sec,2),'total_sec':round(time.time()-t0,2)},
+                         'timings':{'asr_sec':round(asr_sec,2),'llm_sec':round(r['seconds'],2),'llm_first_sec':round(r['first'],2) if r['first'] else None,'diagram_sec':round(pi_sec,2),'tts_sec':round(tts_sec,2),'total_sec':round(time.time()-t0,2)},
                          'usage':r['usage']})
 
 if __name__ == '__main__':

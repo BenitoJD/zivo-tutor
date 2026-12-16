@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" role="img" aria-label="Three states of matter: solid, liquid and gas" font-family="Helvetica, Arial, sans-serif">
+  <title>Three states of matter</title>
+  <desc>Adding heat turns solid ice into liquid water and then into water vapor as particles move faster and spread apart.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#2B6CB0"/>
+    </marker>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F8FAFC"/>
+      <stop offset="1" stop-color="#EEF4FB"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="480" height="300" rx="20" fill="url(#bg)"/>
+  <text x="24" y="42" font-size="26" font-weight="700" fill="#14213D">Three states of matter</text>
+  <rect x="24" y="80" width="120" height="136" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+  <circle cx="74" cy="104" r="5" fill="#2B6CB0"/>
+  <circle cx="84" cy="104" r="5" fill="#2B6CB0"/>
+  <circle cx="94" cy="104" r="5" fill="#2B6CB0"/>
+  <text x="84" y="143" text-anchor="middle" font-size="24" font-weight="700" fill="#14213D">Solid</text>
+  <text x="84" y="172" text-anchor="middle" font-size="21" font-weight="500" fill="#475569">fixed shape</text>
+  <line x1="150" y1="148" x2="172" y2="148" stroke="#2B6CB0" stroke-width="3" marker-end="url(#arrow)"/>
+  <rect x="180" y="80" width="120" height="136" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+  <circle cx="70" cy="104" r="5" fill="#2B6CB0"/>
+  <circle cx="86" cy="108" r="5" fill="#2B6CB0"/>
+  <circle cx="100" cy="101" r="5" fill="#2B6CB0"/>
+  <text x="240" y="143" text-anchor="middle" font-size="24" font-weight="700" fill="#14213D">Liquid</text>
+  <text x="240" y="172" text-anchor="middle" font-size="21" font-weight="500" fill="#475569">takes shape</text>
+  <line x1="306" y1="148" x2="328" y2="148" stroke="#2B6CB0" stroke-width="3" marker-end="url(#arrow)"/>
+  <rect x="336" y="80" width="120" height="136" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+  <circle cx="361" cy="100" r="5" fill="#2B6CB0"/>
+  <circle cx="386" cy="112" r="5" fill="#2B6CB0"/>
+  <circle cx="421" cy="98" r="5" fill="#2B6CB0"/>
+  <text x="396" y="143" text-anchor="middle" font-size="24" font-weight="700" fill="#14213D">Gas</text>
+  <text x="396" y="172" text-anchor="middle" font-size="21" font-weight="500" fill="#475569">fills space</text>
+  <text x="24" y="282" font-size="21" font-weight="500" fill="#475569">Adding heat makes particles move faster.</text>
+</svg>

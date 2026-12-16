@@ -295,6 +295,23 @@ body[data-state='listening'] .voice-stage::before{background:radial-gradient(cir
 @media(prefers-reduced-motion:reduce){
   .composer{animation:none}
 }
+/* Pi illustrator: live sketch placeholder → premium SVG swap */
+.diagram-slot{display:block}
+.diagram-card.diagram-pending{min-height:250px;padding:16px 16px 14px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;border-color:#e1e9fb;background:linear-gradient(120deg,#f8faff 0%,#ffffff 45%,#f7f9ff 100%);box-shadow:inset 0 1px 0 #fff}
+.diagram-pending-head{display:flex;align-items:center;gap:9px;font-size:12px;font-weight:550;letter-spacing:.01em;color:#5c6c8c}
+.diagram-pending-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 4px rgba(44,101,233,.10);animation:pulse 1.2s ease-in-out infinite}
+.diagram-skel{display:flex;flex-direction:column;gap:10px;flex:1;justify-content:center;padding:4px 2px 2px}
+.diagram-skel-row{display:flex;gap:12px}
+.diagram-skel-box{height:86px;flex:1;border-radius:14px;border:1px solid #eef2fb;background:linear-gradient(100deg,#edf2fc 20%,#fafcff 40%,#edf2fc 60%);background-size:220% 100%;animation:diagramShimmer 1.9s linear infinite}
+.diagram-skel-line{height:10px;border-radius:999px;background:linear-gradient(100deg,#edf2fc 20%,#fafcff 40%,#edf2fc 60%);background-size:220% 100%;animation:diagramShimmer 1.9s linear infinite}
+.diagram-skel-line.w55{width:55%}.diagram-skel-line.w38{width:38%}
+.diagram-skel-row .diagram-skel-box:nth-child(2){animation-delay:.15s}
+.diagram-skel-line.w38{animation-delay:.25s}
+@keyframes diagramShimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+@keyframes diagramIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.diagram-slot>.diagram-card{animation:diagramIn .42s cubic-bezier(.2,.8,.2,1) both}
+@media(max-width:640px){.diagram-card.diagram-pending{min-height:200px;padding:13px}.diagram-skel-box{height:68px;border-radius:11px}}
+@media(prefers-reduced-motion:reduce){.diagram-card.diagram-pending,.diagram-skel-box,.diagram-skel-line{animation:none !important}}
 </style>
 <link rel="stylesheet" href="/upload.css">
 </head>
@@ -544,6 +561,46 @@ function buildDiagram(raw) {
   const fig = document.createElement('figure'); fig.className = 'diagram-card'; fig.appendChild(svg);
   return fig;
 }
+function buildDiagramPending() {
+  const fig = document.createElement('figure'); fig.className = 'diagram-card diagram-pending';
+  fig.setAttribute('role', 'img'); fig.setAttribute('aria-label', 'Maya’s illustrator is sketching the diagram');
+  const head = document.createElement('div'); head.className = 'diagram-pending-head';
+  const dot = document.createElement('span'); dot.className = 'diagram-pending-dot'; dot.setAttribute('aria-hidden', 'true');
+  const label = document.createElement('span'); label.textContent = 'Illustrator is sketching this diagram…';
+  head.append(dot, label);
+  const skel = document.createElement('div'); skel.className = 'diagram-skel'; skel.setAttribute('aria-hidden', 'true');
+  const row = document.createElement('div'); row.className = 'diagram-skel-row';
+  const box1 = document.createElement('div'); box1.className = 'diagram-skel-box';
+  const box2 = document.createElement('div'); box2.className = 'diagram-skel-box';
+  row.append(box1, box2);
+  const l1 = document.createElement('div'); l1.className = 'diagram-skel-line w55';
+  const l2 = document.createElement('div'); l2.className = 'diagram-skel-line w38';
+  skel.append(row, l1, l2); fig.append(head, skel);
+  return fig;
+}
+function pollDiagramJob(jobId, slot, fallbackSvg) {
+  if (!jobId) return;
+  let attempts = 0;
+  const swap = raw => {
+    const card = raw ? buildDiagram(raw) : null;
+    if (card) { slot.replaceChildren(card); }
+    else { slot.remove(); }
+  };
+  const tick = async () => {
+    attempts++;
+    try {
+      const r = await fetch('/api/diagram_job?id=' + encodeURIComponent(jobId), { cache: 'no-store' });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.ok) {
+        if (d.status === 'ready' && d.diagram) { swap(d.diagram); return; }
+        if (d.status === 'failed') { swap(d.diagram || fallbackSvg || null); return; }
+      } else if (r.status === 404) { swap(fallbackSvg || null); return; }
+    } catch (e) { /* transient; keep polling */ }
+    if (attempts < 420) setTimeout(tick, 1500);
+    else swap(fallbackSvg || null);
+  };
+  setTimeout(tick, 700);
+}
 function buildQuiz(quiz) {
   if (!quiz || typeof quiz !== 'object') return null;
   const question = typeof quiz.question === 'string' ? quiz.question.trim() : '';
@@ -588,7 +645,7 @@ function buildQuiz(quiz) {
   card.append(kicker, qEl, list, feedback);
   return card;
 }
-function addAssistant(text, b64, effort, quiz, diagram) {
+function addAssistant(text, b64, effort, quiz, diagram, diagramJob) {
   const row = document.createElement('div'); row.className = 'msg ai';
   const av = document.createElement('div'); av.className = 'avatar'; av.textContent = 'M'; av.setAttribute('aria-hidden','true');
   const body = document.createElement('div'); body.className = 'ai-body';
@@ -596,7 +653,14 @@ function addAssistant(text, b64, effort, quiz, diagram) {
   const tx = document.createElement('div'); tx.className = 'ai-text';
   const reveal = createTextReveal(tx, text);
   body.append(nm, tx);
-  const dg = buildDiagram(diagram); if (dg) { dg.classList.add('reveal-gate'); body.appendChild(dg); }
+  let dg = null, dgSlot = null;
+  if (diagramJob) {
+    dgSlot = document.createElement('div'); dgSlot.className = 'diagram-slot reveal-gate';
+    dgSlot.appendChild(buildDiagramPending()); body.appendChild(dgSlot);
+    pollDiagramJob(diagramJob, dgSlot, diagram);
+  } else {
+    dg = buildDiagram(diagram); if (dg) { dg.classList.add('reveal-gate'); body.appendChild(dg); }
+  }
   const qz = buildQuiz(quiz); if (qz) { qz.classList.add('reveal-gate'); body.appendChild(qz); }
   let acts = null;
   if (b64) {
@@ -607,7 +671,7 @@ function addAssistant(text, b64, effort, quiz, diagram) {
     if (effort) { const tg = document.createElement('span'); tg.className = 'reason-tag'; tg.textContent = effort + ' reasoning'; tg.title = 'Auto-chosen from the length and complexity of your question.'; acts.appendChild(tg); }
     body.appendChild(acts);
   }
-  reveal.onComplete(() => { if (dg) dg.classList.remove('reveal-gate'); if (qz) qz.classList.remove('reveal-gate'); if (acts) acts.classList.remove('reveal-gate'); });
+  reveal.onComplete(() => { if (dg) dg.classList.remove('reveal-gate'); if (dgSlot) dgSlot.classList.remove('reveal-gate'); if (qz) qz.classList.remove('reveal-gate'); if (acts) acts.classList.remove('reveal-gate'); });
   row.append(av, body); $('thread').appendChild(row);
   activeReveal = reveal;
   return reveal;
@@ -653,7 +717,7 @@ async function doChat(payload) {
     if (!res.ok || !j.ok) throw new Error(j.error || ('HTTP ' + res.status));
     if (j.empty) { toast('I didn’t catch that — try again.'); setState('idle'); return; }
     if (payload.audio_b64 && j.transcript) addUser(j.transcript);
-    const reveal = addAssistant(j.reply, j.audio_b64, j.reasoning_effort, j.quiz, j.diagram);
+    const reveal = addAssistant(j.reply, j.audio_b64, j.reasoning_effort, j.quiz, j.diagram, j.diagram_job);
     $('voiceCaption').textContent = j.reply;
     await playAnswer(j.audio_b64, reveal);
   } catch(e) { if (thinking.parentNode) thinking.remove(); addError('Something went wrong: ' + (e.message || e)); toast('Something went wrong'); setState('idle'); }
