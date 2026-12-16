@@ -52,9 +52,11 @@ h1 em{font-style:normal;color:var(--blue)}
 .msg.user{justify-content:flex-end}
 .msg.user .bubble{max-width:88%;background:var(--soft);border-radius:22px 22px 7px 22px;padding:12px 17px;font-size:16.5px;white-space:pre-wrap;line-height:1.5;overflow-wrap:anywhere}
 .msg.ai{align-items:flex-start}
-.avatar{width:30px;height:30px;flex:0 0 30px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:12.5px;font-weight:700;margin-top:2px}
+.avatar{position:relative;width:32px;height:32px;flex:0 0 32px;border-radius:50%;display:grid;place-items:center;margin-top:0;color:#f8fbff;overflow:hidden;background:radial-gradient(ellipse 62% 36% at 31% 20%,#ffffff 0%,rgba(255,255,255,.58) 36%,rgba(255,255,255,0) 100%),radial-gradient(circle at 72% 84%,rgba(132,174,255,.62) 0%,rgba(132,174,255,0) 52%),radial-gradient(circle at 37% 31%,#3078ff 0%,#1a56e5 34%,#0c319d 69%,#04143d 100%);box-shadow:0 0 0 .5px rgba(4,16,52,.62),0 0 0 3px rgba(44,101,233,.075),0 6px 14px -6px rgba(7,24,82,.55),inset 0 1px 1px rgba(255,255,255,.55),inset 0 -8px 12px rgba(2,10,32,.38)}
+.avatar::after{content:'';position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 .75px rgba(220,236,255,.24);pointer-events:none}
+.avatar-z{position:relative;z-index:1;width:19px;height:19px;display:block;filter:drop-shadow(0 1px 1.2px rgba(2,10,36,.58))}
 .ai-body{flex:1;min-width:0}
-.ai-name{font-size:12px;font-weight:700;color:var(--muted);margin:0 0 4px}
+.ai-name{font-size:12.5px;font-weight:650;letter-spacing:.02em;line-height:1.2;color:#686d77;margin:1px 0 6px}
 .ai-text{font-size:17px;line-height:1.66;white-space:pre-wrap;overflow-wrap:anywhere}
 .reply-actions{display:flex;gap:8px;margin-top:12px}
 .replay{border:1px solid var(--line);background:transparent;border-radius:999px;padding:5px 10px;font-size:12px;color:var(--muted);cursor:pointer}
@@ -486,7 +488,8 @@ body{min-height:100vh;min-height:100dvh}
   .msg{gap:10px;margin-bottom:20px}
   .msg.user .bubble{padding:10px 14px;border-radius:18px 18px 6px 18px}
   .ai-text{line-height:1.58}
-  .avatar{width:26px;height:26px;flex-basis:26px;margin-top:1px;font-size:11.5px}
+  .avatar{width:28px;height:28px;flex-basis:28px}
+  .avatar-z{width:17px;height:17px}
   .reply-actions{margin-top:8px}
   /* Dark voice mode: shrink the floating orb + pill so the transcript remains usable. */
   .voice-orb-slot{height:66px;margin-bottom:3px}
@@ -580,6 +583,7 @@ html[data-theme="dark"] .theme-icon-moon{display:block}
 .theme-option[aria-checked="true"]{background:#f7f8fc}
 .theme-option[aria-checked="true"] .theme-option-check{opacity:1}
 @media(max-width:640px){.theme-btn{width:32px;height:32px}.theme-icon{width:16px;height:16px}.theme-menu{right:-78px;width:242px;max-width:calc(100vw - 24px)}}
+@media(max-width:640px){.avatar{width:28px;height:28px;flex-basis:28px}.avatar-z{width:17px;height:17px}.msg{gap:10px}}
 @media(max-width:340px){.theme-menu{right:-92px;width:236px}.theme-option{padding:8px 9px}.theme-option-text small{font-size:10.5px}}
 @media(max-height:560px){.theme-btn{width:30px;height:30px}.theme-option{padding:7px 9px}}
 
@@ -612,7 +616,9 @@ html[data-theme="dark"] .thread{color:#eef1f8}
 html[data-theme="dark"] .msg.user .bubble{background:#1a3f7d;color:#eef4ff}
 html[data-theme="dark"] .ai-text{color:#eef1f8}
 html[data-theme="dark"] .ai-name{color:#8f9bb1}
-html[data-theme="dark"] .avatar{background:#1b1d24;color:#f2f5fb;box-shadow:0 0 0 1px rgba(255,255,255,.10)}
+html[data-theme="dark"] .avatar{color:#0a1738;background:radial-gradient(ellipse 64% 38% at 31% 20%,#ffffff 0%,rgba(255,255,255,.62) 38%,rgba(255,255,255,0) 100%),radial-gradient(circle at 72% 84%,rgba(116,150,255,.78) 0%,rgba(116,150,255,0) 55%),radial-gradient(circle at 37% 31%,#f2f6ff 0%,#cad9ff 35%,#90a9ff 69%,#5d79f0 100%);box-shadow:0 0 0 .5px rgba(204,221,255,.58),0 0 0 3px rgba(116,150,255,.12),0 6px 16px -6px rgba(42,74,190,.68),inset 0 1px 1px rgba(255,255,255,.88),inset 0 -8px 12px rgba(48,76,170,.22)}
+html[data-theme="dark"] .avatar::after{box-shadow:inset 0 0 0 .75px rgba(255,255,255,.42)}
+html[data-theme="dark"] .avatar-z{filter:drop-shadow(0 1px 1px rgba(255,255,255,.3))}
 html[data-theme="dark"] .thinking-text{color:#97a2b7}
 html[data-theme="dark"] .thinking-text i{background:#7f8ca6}
 html[data-theme="dark"] .replay{border-color:rgba(255,255,255,.14);color:#aab4c8}
@@ -1218,9 +1224,11 @@ function buildQuiz(quiz) {
   card.append(kicker, qEl, list, feedback);
   return card;
 }
+const AVATAR_MARK = '<svg class="avatar-z" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.7 7.6h10.6l-10.8 8.8h10.9" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function makeAvatar() { const av = document.createElement('div'); av.className = 'avatar'; av.setAttribute('aria-hidden', 'true'); av.innerHTML = AVATAR_MARK; return av; }
 function addAssistant(text, b64, effort, quiz, diagram, diagramJob) {
   const row = document.createElement('div'); row.className = 'msg ai';
-  const av = document.createElement('div'); av.className = 'avatar'; av.textContent = 'Z'; av.setAttribute('aria-hidden','true');
+  const av = makeAvatar();
   const body = document.createElement('div'); body.className = 'ai-body';
   const nm = document.createElement('div'); nm.className = 'ai-name'; nm.textContent = 'Zivo';
   const tx = document.createElement('div'); tx.className = 'ai-text';
@@ -1251,7 +1259,7 @@ function addAssistant(text, b64, effort, quiz, diagram, diagramJob) {
 }
 function addThinking() {
   const row = document.createElement('div'); row.className = 'msg ai';
-  const av = document.createElement('div'); av.className = 'avatar'; av.textContent = 'Z'; av.setAttribute('aria-hidden','true');
+  const av = makeAvatar();
   const body = document.createElement('div'); body.className = 'ai-body';
   const t = document.createElement('div'); t.className = 'thinking-text'; t.textContent = 'Thinking deeply';
   for (let i=0;i<3;i++) { const d=document.createElement('i'); t.appendChild(d); }
