@@ -106,7 +106,7 @@ ask → Zivo explains simply → example → quick check (MCQ) + Pi-illustrated 
 you answer back → she finds the gap → explains differently → you prove it
 ```
 
-The pedagogy contract and worked MCQ/diagram examples are in [`docs/learning_quality.md`](docs/learning_quality.md). The Tide Lens material, optical sizes, state/motion system, accessibility and measured QA are in [`docs/orb_tide_lens.md`](docs/orb_tide_lens.md); the 108-voice process that produced it is in [`docs/orb_design_council.md`](docs/orb_design_council.md) (8 live specialist sub-agents + 100 independent design-agent calls; the harness caps live sub-agents at 8). Earlier orb iterations are kept in [`docs/orb_ux_spec.md`](docs/orb_ux_spec.md) and [`docs/orb_glow_notes.md`](docs/orb_glow_notes.md) as design history. The diagram illustrator's art direction lives in [`harness/skills/diagram/SKILL.md`](harness/skills/diagram/SKILL.md), [`harness/prompts/diagram_artist.md`](harness/prompts/diagram_artist.md) and `harness/skills/diagram/references/`.
+The pedagogy contract and worked MCQ/diagram examples are in [`docs/learning_quality.md`](docs/learning_quality.md). The Tide Lens material, optical sizes, state/motion system, accessibility and measured QA are in [`docs/orb_tide_lens.md`](docs/orb_tide_lens.md); the 108-voice process that produced it is in [`docs/orb_design_council.md`](docs/orb_design_council.md) (8 live specialist sub-agents + 100 independent design-agent calls; the harness caps live sub-agents at 8). Earlier orb iterations are preserved in git history. The diagram illustrator's art direction lives in [`harness/skills/diagram/SKILL.md`](harness/skills/diagram/SKILL.md), [`harness/prompts/diagram_artist.md`](harness/prompts/diagram_artist.md) and `harness/skills/diagram/references/`.
 
 ## Prompt caching & token efficiency
 
@@ -159,7 +159,6 @@ Provider-side cache TTL/eviction is outside our control: the first call after a 
 | `docs/learning_quality.md` | MCQ/diagram pedagogy, rules, examples, QA checklist |
 | `docs/orb_tide_lens.md` | Current orb design record: Tide Lens material, optical sizes, motion, a11y, QA |
 | `docs/orb_design_council.md` | 108-voice orb design council: 8 live specialists + 100 independent agent personas |
-| `docs/orb_ux_spec.md`, `docs/orb_glow_notes.md`, `docs/orb_glow_lab.html` | Earlier orb iterations kept as history (superseded) |
 | `test_learning_blocks.py`, `test_file_ingest.py` | Unit tests (88 tests total) |
 | `cdp_blocks_test.js`, `qa_live_full.js`, `qa_orb_lens.js`, `docs/screenshots/` | Headless Chrome QA scripts (blocks, full voice/reveal/upload, DPR/mobile/reduced-motion orb) and captured states |
 | `sample_answer_48k.wav` | Fake-microphone fixture for voice QA |

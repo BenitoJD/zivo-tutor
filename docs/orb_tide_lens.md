@@ -81,4 +81,4 @@ Live evidence at 1440×900, 1440×720 black stage, and 390×844:
 - [docs/orb_design_council.md](orb_design_council.md) — all 100 council personas plus the 8 live specialists' synthesis.
 - [README.md](../README.md) — user-facing overview, screenshots, tests and run instructions.
 
-> Earlier orb notes in [orb_ux_spec.md](orb_ux_spec.md) and [orb_glow_notes.md](orb_glow_notes.md) document previous iterations (the “more globe”, fbm and halo passes). They are retained as design history; this Tide Lens document supersedes them.
+> Earlier orb iterations (the “more globe”, fbm and halo passes) are preserved in git history. This Tide Lens document is the current design record.
