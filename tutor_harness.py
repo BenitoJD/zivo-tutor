@@ -124,7 +124,7 @@ def _clean_text(value: Any) -> str:
     return re.sub(r"\s+", " ", str(value or "")).strip()[:300]
 
 
-def run_tutor_turn(sid: str, message: str, thinking: str = "max") -> Dict[str, Any]:
+def run_tutor_turn(sid: str, message: str, thinking: str = "max", on_progress=None) -> Dict[str, Any]:
     """Run one learner turn entirely inside Pi; return reply + usage + timings.
 
     The Pi process loads the persisted Pi session for this conversation via
@@ -142,9 +142,9 @@ def run_tutor_turn(sid: str, message: str, thinking: str = "max") -> Dict[str, A
     lock = _sid_lock(pi_sid)
     # Serialize turns per conversation so two Pi processes never write one session file.
     with lock:
-        return _run_tutor_turn_locked(sid, pi_sid, message, thinking)
+        return _run_tutor_turn_locked(sid, pi_sid, message, thinking, on_progress=on_progress)
 
-def _run_tutor_turn_locked(sid: str, pi_sid: str, message: str, thinking: str) -> Dict[str, Any]:
+def _run_tutor_turn_locked(sid: str, pi_sid: str, message: str, thinking: str, on_progress=None) -> Dict[str, Any]:
     env = os.environ.copy()
     env["OPENCODE_API_KEY"] = _api_key()
     env["PI_OFFLINE"] = "1"
@@ -201,6 +201,14 @@ def _run_tutor_turn_locked(sid: str, pi_sid: str, message: str, thinking: str) -
         except Exception:
             pass
 
+    def emit_progress(ev: Dict[str, Any]) -> None:
+        if on_progress is None:
+            return
+        try:
+            on_progress(ev)
+        except Exception:
+            pass
+
     try:
         def send(obj: Dict[str, Any]) -> None:
             proc.stdin.write((json.dumps(obj, ensure_ascii=False) + "\n").encode("utf-8"))
@@ -232,7 +240,22 @@ def _run_tutor_turn_locked(sid: str, pi_sid: str, message: str, thinking: str) -
             elif first_sec is None and typ == "message_start":
                 if (ev.get("message") or {}).get("role") == "assistant":
                     first_sec = round(time.time() - t0, 2)
-            if typ == "response":
+            if typ == "message_update":
+                ae = ev.get("assistantMessageEvent") or {}
+                aet = ae.get("type")
+                if aet == "thinking_start":
+                    emit_progress({"type": "phase", "phase": "thinking"})
+                elif aet == "thinking_delta":
+                    delta = ae.get("delta") or ae.get("text") or ae.get("content") or ""
+                    if delta:
+                        emit_progress({"type": "thinking", "delta": str(delta)})
+                elif aet == "text_start":
+                    emit_progress({"type": "phase", "phase": "writing"})
+                elif aet == "text_delta":
+                    delta = ae.get("delta") or ""
+                    if delta:
+                        emit_progress({"type": "answer", "chars": len(str(delta))})
+            elif typ == "response":
                 if ev.get("command") == "prompt" or ev.get("id") == "prompt":
                     if ev.get("success"):
                         prompt_ok = True

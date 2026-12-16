@@ -201,3 +201,88 @@ class ChatGuardTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)
+
+
+class ProgressTraceTests(unittest.TestCase):
+    def setUp(self):
+        with tutor_app.PROGRESS_LOCK:
+            tutor_app.progress_jobs.clear()
+
+    def tearDown(self):
+        with tutor_app.PROGRESS_LOCK:
+            tutor_app.progress_jobs.clear()
+
+    def test_trace_lifecycle_accumulates_reasoning_and_enforces_phases(self):
+        tid = 'trace-unit-1'
+        tutor_app._start_progress(tid)
+        tutor_app._trace_event(tid, {'type': 'phase', 'phase': 'thinking'})
+        tutor_app._trace_event(tid, {'type': 'thinking', 'delta': 'First idea. '})
+        tutor_app._trace_event(tid, {'type': 'thinking', 'delta': 'Second idea.'})
+        p = tutor_app.progress_jobs[tid]
+        self.assertEqual(p['phase'], 'thinking')
+        self.assertEqual(p['thinking'], 'First idea. Second idea.')
+        self.assertEqual(p['thinking_chars'], 24)
+        tutor_app._trace_event(tid, {'type': 'phase', 'phase': 'writing'})
+        tutor_app._trace_event(tid, {'type': 'answer', 'chars': 40})
+        tutor_app._trace_event(tid, {'type': 'phase', 'phase': 'thinking'})
+        tutor_app._trace_event(tid, {'type': 'thinking', 'delta': 'late note'})
+        self.assertEqual(p['phase'], 'writing')
+        self.assertEqual(p['answer_chars'], 40)
+        self.assertEqual(p['thinking_chars'], 33)
+        tutor_app._finish_progress(tid)
+        self.assertTrue(p['done'])
+        self.assertEqual(p['phase'], 'done')
+        tutor_app._trace_event(tid, {'type': 'thinking', 'delta': 'after done'})
+        self.assertEqual(p['thinking_chars'], 33)
+
+    def test_trace_tail_cap_and_pruning(self):
+        tid = 'trace-unit-2'
+        old_cap = tutor_app.TRACE_MAX_CHARS
+        tutor_app.TRACE_MAX_CHARS = 20
+        try:
+            tutor_app._start_progress(tid)
+            tutor_app._trace_event(tid, {'type': 'thinking', 'delta': '0123456789'})
+            tutor_app._trace_event(tid, {'type': 'thinking', 'delta': 'abcdefghij'})
+            tutor_app._trace_event(tid, {'type': 'thinking', 'delta': 'KLMNOPQRST'})
+        finally:
+            tutor_app.TRACE_MAX_CHARS = old_cap
+        p = tutor_app.progress_jobs[tid]
+        self.assertEqual(p['thinking'], 'abcdefghijKLMNOPQRST')
+        self.assertEqual(p['thinking_chars'], 30)
+        p['updated'] = time.time() - tutor_app.PROGRESS_TTL_SEC - 5
+        tutor_app._prune_progress()
+        self.assertNotIn(tid, tutor_app.progress_jobs)
+
+    def test_trace_strips_long_dashes(self):
+        tid = 'trace-unit-3'
+        tutor_app._start_progress(tid)
+        em = chr(0x2014)
+        en = chr(0x2013)
+        tutor_app._trace_event(tid, {'type': 'thinking', 'delta': 'alpha ' + em + ' beta ' + en + ' gamma'})
+        text = tutor_app.progress_jobs[tid]['thinking']
+        self.assertNotIn(em, text)
+        self.assertNotIn(en, text)
+        self.assertIn('alpha', text)
+        self.assertIn('gamma', text)
+
+    def test_progress_api_snapshot_and_missing(self):
+        tid = 'trace-unit-api'
+        tutor_app._start_progress(tid)
+        tutor_app._trace_event(tid, {'type': 'thinking', 'delta': 'Working it out.'})
+        tutor_app._trace_event(tid, {'type': 'answer', 'chars': 12})
+        h = _FakeHandler()
+        h.path = '/api/progress?id=' + tid
+        tutor_app.H.api_progress(h)
+        code, body = h.sent
+        self.assertEqual(code, 200)
+        self.assertTrue(body['ok'])
+        self.assertEqual(body['id'], tid)
+        self.assertEqual(body['phase'], 'writing')
+        self.assertEqual(body['thinking'], 'Working it out.')
+        self.assertEqual(body['answer_chars'], 12)
+        self.assertFalse(body['done'])
+        h2 = _FakeHandler()
+        h2.path = '/api/progress?id=missing-trace'
+        tutor_app.H.api_progress(h2)
+        self.assertEqual(h2.sent[0], 404)
+        self.assertFalse(h2.sent[1]['ok'])

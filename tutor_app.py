@@ -239,6 +239,80 @@ def start_diagram_job(question, explanation, quiz, rough_svg, raw_reply, sid, re
     threading.Thread(target=run, name='pi-diagram-' + jid, daemon=True).start()
     return jid
 
+# Live working-trace registry: while Pi runs a tutor turn, its real reasoning
+# stream is collected here and polled by the browser so the thinking row shows what
+# is actually happening behind the scenes (auto-scrolling, non-interactive).
+progress_jobs = {}
+PROGRESS_LOCK = threading.Lock()
+PROGRESS_TTL_SEC = 180
+PROGRESS_MAX_ACTIVE = 64
+TRACE_MAX_CHARS = 9000
+
+def _prune_progress(now=None):
+    now = now or time.time()
+    for k in [k for k, v in progress_jobs.items()
+              if now - v.get('updated', v.get('started', now)) > PROGRESS_TTL_SEC]:
+        progress_jobs.pop(k, None)
+    if len(progress_jobs) > PROGRESS_MAX_ACTIVE:
+        for k, _ in sorted(progress_jobs.items(), key=lambda kv: kv[1].get('updated', 0))[:len(progress_jobs) - PROGRESS_MAX_ACTIVE]:
+            progress_jobs.pop(k, None)
+
+def _start_progress(tid):
+    if not tid:
+        return
+    now = time.time()
+    with PROGRESS_LOCK:
+        _prune_progress(now)
+        progress_jobs[tid] = {'id': tid, 'phase': 'starting', 'thinking': '', 'thinking_chars': 0,
+                              'answer_chars': 0, 'events': 0, 'started': now, 'updated': now,
+                              'done': False, 'error': None}
+
+def _trace_event(tid, ev):
+    if not tid or not isinstance(ev, dict):
+        return
+    with PROGRESS_LOCK:
+        p = progress_jobs.get(tid)
+        if p is None or p.get('done'):
+            return
+        now = time.time()
+        p['updated'] = now
+        p['events'] = int(p.get('events', 0)) + 1
+        typ = ev.get('type')
+        if typ == 'phase':
+            ph = ev.get('phase')
+            if ph == 'writing':
+                p['phase'] = 'writing'
+            elif ph == 'thinking' and p.get('phase') != 'writing':
+                p['phase'] = 'thinking'
+        elif typ == 'thinking':
+            delta = strip_long_dashes(str(ev.get('delta') or ''))
+            if delta:
+                buf = (p.get('thinking') or '') + delta
+                if len(buf) > TRACE_MAX_CHARS:
+                    buf = buf[-TRACE_MAX_CHARS:]
+                p['thinking'] = buf
+                p['thinking_chars'] = int(p.get('thinking_chars', 0)) + len(delta)
+                if p.get('phase') != 'writing':
+                    p['phase'] = 'thinking'
+        elif typ == 'answer':
+            try:
+                p['answer_chars'] = int(p.get('answer_chars', 0)) + int(ev.get('chars') or 0)
+            except Exception:
+                pass
+            p['phase'] = 'writing'
+
+def _finish_progress(tid, error=None):
+    if not tid:
+        return
+    with PROGRESS_LOCK:
+        p = progress_jobs.get(tid)
+        if p is None:
+            return
+        p['done'] = True
+        p['phase'] = 'error' if error else 'done'
+        p['error'] = (str(error)[:300] if error else None)
+        p['updated'] = time.time()
+
 class H(BaseHTTPRequestHandler):
     server_version = 'ZivoTutor/1.0'
     def log_message(self, fmt, *args):
@@ -259,6 +333,8 @@ class H(BaseHTTPRequestHandler):
             self._send(200, (ROOT / 'web' / 'upload.css').read_bytes(), 'text/css; charset=utf-8')
         elif path == '/api/cache_stats':
             self._send(200, {'ok':True, **_pi_cache_view()})
+        elif path == '/api/progress':
+            self.api_progress()
         elif path == '/api/diagram_job':
             self.api_diagram_job()
         elif path == '/api/health':
@@ -281,6 +357,25 @@ class H(BaseHTTPRequestHandler):
         except Exception as e:
             print('ERROR', repr(e), flush=True)
             self._send(500, {'ok':False,'error':str(e)[:500]})
+    def api_progress(self):
+        q = parse_qs(urlparse(self.path).query)
+        tid = (q.get('id') or [''])[0].strip()
+        now = time.time()
+        with PROGRESS_LOCK:
+            _prune_progress(now)
+            p = progress_jobs.get(tid)
+            snap = dict(p) if p else None
+        if snap is None:
+            self._send(404, {'ok': False, 'error': 'turn trace not found or expired'}); return
+        out = {'ok': True, 'id': snap['id'], 'phase': snap.get('phase') or 'starting',
+               'thinking': snap.get('thinking') or '', 'thinking_chars': snap.get('thinking_chars', 0),
+               'answer_chars': snap.get('answer_chars', 0), 'events': snap.get('events', 0),
+               'elapsed': round(max(0.0, now - snap.get('started', now)), 2),
+               'done': bool(snap.get('done'))}
+        if snap.get('error'):
+            out['error'] = snap['error']
+        self._send(200, out)
+
     def api_diagram_job(self):
         q = parse_qs(urlparse(self.path).query)
         jid = (q.get('id') or [''])[0].strip()
@@ -356,10 +451,19 @@ class H(BaseHTTPRequestHandler):
         if data.get('reasoning_effort') in EFFORT_LEVELS:
             effort, effort_why = data['reasoning_effort'], 'request override'
         print('[chat] runner=pi effort=%s why=%s chars=%d' % (effort, effort_why, len(text)), flush=True)
+        trace_id = data.get('turn_id') if isinstance(data.get('turn_id'), str) else ''
+        trace_id = trace_id.strip()[:96]
+        if trace_id and not re.fullmatch(r'[A-Za-z0-9_-]+', trace_id):
+            trace_id = ''
+        if trace_id:
+            _start_progress(trace_id)
         # Pi is the only LLM path: a real Pi RPC tutor session owns the transcript.
         try:
-            r = run_tutor_turn(sid, user_content, thinking=effort)
+            r = run_tutor_turn(sid, user_content, thinking=effort,
+                               on_progress=(lambda ev: _trace_event(trace_id, ev)) if trace_id else None)
         except Exception as e:
+            if trace_id:
+                _finish_progress(trace_id, error=str(e)[:300])
             print('[tutor] Pi RPC failed session=%s: %r' % (sid, e), flush=True)
             raise RuntimeError('Pi tutor failed: ' + str(e)[:600])
         # Hard output guarantee: no em/en dashes reach parsing, TTS, quiz UI or SVG.
@@ -432,6 +536,8 @@ class H(BaseHTTPRequestHandler):
             if diagram or diagram_job:
                 sess['last_diagram_turn'] = turn
         audio, tts_sec, adur = tts_b64(reply)
+        if trace_id:
+            _finish_progress(trace_id)
         print('[blocks] session=%s quiz=%s diagram=%s spoken_chars=%d%s' % (sid, int(quiz is not None), int(diagram is not None), len(reply), (' visual_guard=%d' % len(visual_refs)) if visual_refs else ''), flush=True)
         self._send(200, {'ok':True,'session_id':sid,'transcript':text,'reply':reply,'quiz':quiz,'diagram':diagram,'diagram_engine':diagram_engine,'diagram_job':diagram_job,'visual_guard':visual_refs,'diagram_recovery':bool(recovery and diagram_job),'audio_b64':audio,
                          'reasoning_effort':effort,'reasoning_why':effort_why,'cache':cache_info,'llm_runner':'pi',

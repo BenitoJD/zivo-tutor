@@ -104,7 +104,7 @@ The quiz object has no hint or per-option fields; do not invent any. Hints happe
 ![Big Bang lesson fixed - a live Pi reply with the quiz and an inline timeline diagram above it](screenshots/visual-coherence-bigbang.png)
 
 **Verification.**
-- `test_visual_guard.py`: **9/9** tests - repair cases and metaphor preservation; prompt same-reply rules; recovery request brief; mocked `api_chat` missing-picture rewrite plus recovery job queue and TTS uses rewritten text; valid inline diagram passes untouched; recent visible diagram allows a follow-up reference; learner attachment skips the guard. Total unit tests: **97/97**.
+- `test_visual_guard.py`: **13/13** tests - 9 visual-coherence tests (repair cases and metaphor preservation; prompt same-reply rules; recovery request brief; mocked `api_chat` missing-picture rewrite plus recovery job queue and TTS uses rewritten text; valid inline diagram passes untouched; recent visible diagram allows a follow-up reference; learner attachment skips the guard) plus 4 live progress-trace tests (reasoning accumulation/phase precedence, tail cap/prune, long-dash stripping, `/api/progress` snapshot/404). Total unit tests: **101/101**.
 - `qa_visual_guard.js`: **6/6** browser checks - self-contained reply, sketch placeholder above the quiz, quiz answerable while pending, finished SVG swap, clean failure cleanup, zero console errors.
 - Live Pi check with Illustrator disabled: a Big Bang quiz request returned a clean reply, quiz and a real 1,253-char inline timeline SVG (viewBox 0 0 320 200) after 98.6 s at max thinking; no guard intervention was needed. The screenshot above renders that real response.
 
