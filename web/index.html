@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#fcfcfa">
 <title>Zivo — Learn anything</title>
 <style>
@@ -10,7 +10,7 @@
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 html,body{margin:0;padding:0}
-body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5;min-height:100dvh}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;line-height:1.5;min-height:100vh;min-height:100dvh}
 button{font:inherit;color:inherit}
 button:focus-visible,textarea:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 [hidden]{display:none !important}
@@ -413,6 +413,131 @@ body.voice-open[data-state="thinking"] .hint::before{background:#8f9bb5;animatio
 .voice-mic:disabled{opacity:.45;cursor:default}
 @media(max-width:640px){.voice-orb-slot{height:86px;margin-bottom:12px}.voice-orb-slot .wave{width:86px;height:86px;flex-basis:86px}.voice-orb-slot .wave::before{inset:-43%}.voice-mic,.voice-end{width:38px;height:38px;flex-basis:38px}}
 @media(prefers-reduced-motion:reduce){.voice-orb-slot .wave{animation:none}}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   RESPONSIVE / ALL-DEVICE PASS
+   Covers: 280–3440px widths, portrait + landscape phones, tablets/split
+   view, laptops with browser chrome, 4K/ultrawide, 200–400% zoom,
+   iOS/Android notches & home indicators, dynamic browser bars and the
+   on-screen keyboard.
+   ═══════════════════════════════════════════════════════════════════════ */
+:root{--topbar-h:64px}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{min-height:100vh;min-height:100dvh}
+/* Safe areas: notch / Dynamic Island / rounded corners / home indicator. */
+.topbar{
+  height:calc(var(--topbar-h) + env(safe-area-inset-top));
+  padding:env(safe-area-inset-top) max(clamp(16px,4vw,32px), env(safe-area-inset-right)) 0 max(clamp(16px,4vw,32px), env(safe-area-inset-left));
+}
+.welcome{
+  min-height:calc(100vh - var(--topbar-h));
+  min-height:calc(100dvh - var(--topbar-h));
+  min-height:calc(100vh - var(--topbar-h) - env(safe-area-inset-top));
+  min-height:calc(100dvh - var(--topbar-h) - env(safe-area-inset-top));
+}
+.composer-wrap{
+  bottom:var(--kb-offset, 0px);
+  padding-left:max(clamp(16px,4vw,28px), env(safe-area-inset-left));
+  padding-right:max(clamp(16px,4vw,28px), env(safe-area-inset-right));
+}
+.thread{
+  padding-left:max(clamp(18px,5vw,24px), env(safe-area-inset-left));
+  padding-right:max(clamp(18px,5vw,24px), env(safe-area-inset-right));
+}
+.toast{top:calc(18px + env(safe-area-inset-top));width:max-content;max-width:min(calc(100vw - 28px - env(safe-area-inset-left) - env(safe-area-inset-right)),560px);overflow-wrap:anywhere}
+.msg,.ai-body,.ai-text,.quiz,.diagram-card,.reply-actions{min-width:0}
+.quiz-option{overflow-wrap:anywhere}
+body.voice-open{color-scheme:dark}
+
+@media(max-width:640px){
+  :root{--topbar-h:56px}
+  .topbar{padding-left:max(16px, env(safe-area-inset-left));padding-right:max(16px, env(safe-area-inset-right))}
+  .composer-wrap{padding:12px max(14px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left))}
+  .thread{padding-left:max(18px, env(safe-area-inset-left));padding-right:max(18px, env(safe-area-inset-right))}
+}
+
+/* Small-height desk/tablet windows & laptops with browser chrome: preserve the welcome without overlap. */
+@media(max-height:700px){
+  .welcome{
+    padding-top:18px;
+    padding-bottom:150px;
+    min-height:calc(100vh - var(--topbar-h) - env(safe-area-inset-top));
+    min-height:calc(100dvh - var(--topbar-h) - env(safe-area-inset-top));
+  }
+  .welcome .hero-orb-wrap{
+    width:clamp(88px,17vh,150px);
+    height:clamp(88px,17vh,150px);
+    margin-bottom:14px;
+  }
+  .welcome h1{font-size:clamp(28px,min(4.2vw,7vh),44px);line-height:1.08;max-width:680px}
+}
+
+/* Phones in landscape, tiny portrait screens, short split windows and 200–300% zoom. */
+@media(max-height:560px){
+  :root{--topbar-h:48px}
+  .topbar{padding-left:max(14px, env(safe-area-inset-left));padding-right:max(14px, env(safe-area-inset-right))}
+  .brand{font-size:19px}
+  .brand span{font-size:23px}
+  .new-chat{padding:6px 12px;font-size:12.5px}
+  .welcome{
+    padding:6px max(14px, env(safe-area-inset-right)) 110px max(14px, env(safe-area-inset-left));
+    min-height:calc(100vh - var(--topbar-h) - env(safe-area-inset-top));
+    min-height:calc(100dvh - var(--topbar-h) - env(safe-area-inset-top));
+    justify-content:center;
+  }
+  .welcome .hero-orb-wrap{
+    width:clamp(56px,20vh,84px);
+    height:clamp(56px,20vh,84px);
+    margin-bottom:8px;
+  }
+  .welcome h1{font-size:clamp(24px,4.6vh + 1.8vw,38px);line-height:1.06;max-width:680px}
+  .composer-wrap{
+    padding:6px max(clamp(12px,4vw,24px), env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(clamp(12px,4vw,24px), env(safe-area-inset-left));
+  }
+  .composer{gap:6px;padding:5px 6px 5px 15px;border-radius:26px}
+  .composer.zivo-has-upload{padding-left:15px}
+  #input{font-size:16px;line-height:1.35;padding:5px 0;min-height:32px;max-height:72px}
+  .send{width:38px;height:38px;flex-basis:38px}
+  .send svg{width:18px;height:18px}
+  .composer .zivo-upload-btn{flex-basis:36px;width:36px;height:36px;margin-bottom:1px}
+  .composer > .wave{width:40px;height:40px;flex:0 0 40px;padding:0;margin-left:0}
+  .hint{margin-top:4px;font-size:10.5px;line-height:1.35;padding:0 4px}
+  .composer-wrap > .zivo-upload-tray{margin-bottom:4px;gap:4px}
+  .thread{padding-top:12px;padding-bottom:calc(128px + env(safe-area-inset-bottom))}
+  .msg{gap:10px;margin-bottom:20px}
+  .msg.user .bubble{padding:10px 14px;border-radius:18px 18px 6px 18px}
+  .ai-text{line-height:1.58}
+  .avatar{width:26px;height:26px;flex-basis:26px;margin-top:1px;font-size:11.5px}
+  .reply-actions{margin-top:8px}
+  /* Dark voice mode: shrink the floating orb + pill so the transcript remains usable. */
+  .voice-orb-slot{height:66px;margin-bottom:3px}
+  .voice-orb-slot .wave{width:64px;height:64px;flex-basis:64px}
+  .voice-orb-slot .wave::before{inset:-36%}
+  .voice-mic,.voice-end{width:36px;height:36px;flex-basis:36px}
+  .voice-mic svg,.voice-end svg{width:18px;height:18px}
+  body.voice-open .thread{padding-bottom:calc(176px + env(safe-area-inset-bottom))}
+  .toast{top:calc(8px + env(safe-area-inset-top));padding:8px 14px;font-size:12.5px}
+}
+
+/* Folded/very narrow phones (Galaxy Fold, 280px): keep the pill controls and placeholder on one line. */
+@media(max-width:340px){
+  .composer-wrap{padding-left:max(10px, env(safe-area-inset-left));padding-right:max(10px, env(safe-area-inset-right))}
+  .composer{gap:4px;padding:6px 5px 6px 13px}
+  .composer.zivo-has-upload{padding-left:13px}
+  .composer .zivo-upload-btn{flex-basis:32px;width:32px;height:32px;margin-bottom:3px}
+  .send{width:34px;height:34px;flex:0 0 34px}
+  .composer > .wave{width:44px;height:44px;flex:0 0 44px;margin-left:0;padding:1px}
+  #input{font-size:16px}
+  .hint{font-size:10.5px;padding:0 2px}
+}
+
+/* Very short viewports: 400% page zoom, phone keyboard open, tiny embedded view. */
+@media(max-height:300px){
+  .welcome .hero-orb-wrap{display:none}
+  body.voice-open .welcome{display:none}
+  .welcome{padding-bottom:96px}
+  .welcome h1{font-size:clamp(22px,7vh,30px)}
+}
 </style>
 <link rel="stylesheet" href="/upload.css">
 </head>
@@ -505,6 +630,7 @@ function enterVoiceMode() {
   if (voiceMode) return;
   voiceMode = true;
   document.body.classList.add('voice-open');
+  const themeMeta = document.querySelector('meta[name="theme-color"]'); if (themeMeta) themeMeta.setAttribute('content', '#050508');
   const slot = $('voiceOrbSlot');
   slot.appendChild(waveBtn);
   slot.hidden = false;
@@ -518,6 +644,7 @@ function exitVoiceMode(opts) {
   if (s === 'thinking') { try { if (activeChatAbort) activeChatAbort.abort(); } catch (e) {} }
   voiceMode = false; micMuted = false;
   document.body.classList.remove('voice-open');
+  const themeMeta = document.querySelector('meta[name="theme-color"]'); if (themeMeta) themeMeta.setAttribute('content', '#fcfcfa');
   $('voiceOrbSlot').hidden = true;
   $('sendBtn').after(waveBtn);
   if (s === 'speaking') {
@@ -1062,6 +1189,23 @@ if (window.ZivoUpload && window.ZivoUpload.initUploadUI) {
   window.ZivoUpload.initUploadUI({ composerEl: document.querySelector('.composer') });
   document.querySelector('.composer').addEventListener('zivo-upload-change', updateSend);
 }
+// Keep the fixed composer above the on-screen keyboard (iOS Safari & visual-viewport browsers).
+(function () {
+  const vv = window.visualViewport; if (!vv) return;
+  const root = document.documentElement; let raf = 0;
+  const sync = () => {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => {
+      const scale = vv.scale || 1;
+      const kb = scale > 1.02 ? 0 : Math.max(0, Math.round(window.innerHeight - (vv.height + vv.offsetTop)));
+      root.style.setProperty('--kb-offset', kb > 24 ? kb + 'px' : '0px');
+    });
+  };
+  vv.addEventListener('resize', sync); vv.addEventListener('scroll', sync);
+  window.addEventListener('resize', sync); window.addEventListener('orientationchange', sync);
+  sync();
+})();
+
 setState('idle'); input.focus();
 </script>
 </body>

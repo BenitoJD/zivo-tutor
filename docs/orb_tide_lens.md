@@ -70,6 +70,13 @@ The same analytic sphere, fixed upper-left key, softbox position and one tide ar
 
 Backing formula (orbPixelSize): min(1400, max(320, round(css × (css ≤ 120 ? max(4, dpr) : max(2, dpr))))). All orbs are supersampled at 1× and match the physical pixel grid on Retina.
 
+### Responsive system
+
+- **Fluid 280 → 3440 px** with four deliberate tiers: ≤700 px height compacts the welcome/hero (short browser windows + laptops); ≤560 px height compacts topbar, hero, headings, pill, hint, transcript rhythm and the floating voice orb (64 px, 66 px slot, 36 px controls, 176 px voice thread reserve); ≤300 px height drops the hero and, in voice mode, hides the welcome headline so the orb never collides with text at 400% zoom; ≤340 px width tightens the pill to a 44 px orb, 32 px attach, 34 px send and one-line placeholder for folded phones (280 px).
+- **Landscape is a first-class voice layout:** 568×320 / 667×375 / 844×390 / 932×430 keep the transcript above the 64 px Moon-tide orb, with the compact dark pill, hint and at most one scroll reserve. Light home in landscape is exactly one viewport (no scroll, no overlap with the composer); portrait keeps the large 170 px hero and 86 px mobile voice orb.
+- **Device integration:** viewport-fit=cover with env(safe-area-inset-*) on topbar/welcome/pill/thread/toast, 100dvh with 100vh fallback, interactive-widget=resizes-content, a visualViewport keyboard offset that lifts the fixed composer above the on-screen keyboard (verified 320 px lift), live portrait↔landscape rotation without reload, dynamic theme-color (#050508 in voice mode, #fcfcfa in light), 16 px mobile inputs (no iOS focus zoom), 36–40 px touch controls, wrapping upload chips (long names ellipsized in chip, full viewport width) and long multi-line textarea growth.
+- **QA:** qa_responsive.js — **151/151** checks: 41 viewports × {light home, dark listening} + 25 viewport transcript stress × {light, dark voice idle} with long replies, two MCQs, a validated diagram and a 180-char unbroken token + long input at 6 sizes + 320 px toast + keyboard lift + live rotation 390×844→844×390→back + long-filename upload chip at 5 sizes; zero scroll/overflow/overlap, zero console errors.
+
 ### Motion, state and accessibility
 
 - **Hover/press:** light-mode orb hover lifts 1 px + scale 1.028, press .945 in 90 ms; dark voice orb hover lifts 1 px + scale 1.028, mic/stop press .94. No hover glow.
@@ -105,6 +112,7 @@ Commands (Chrome CDP on 9222, server on 8787; fake mic sample for voice):
 - node qa_voice_controls.js — 10/10 voice controls / cancel / abort / mobile QA
 - node qa_orb_lens.js — 11/11 DPR1/2/3, mobile, backing, reduced-motion QA
 - node qa_scroll_guard.js — 8/8 no-phantom-scroll QA
+- node qa_responsive.js — 151/151 all-device responsive QA (41 viewports home+voice, 25 transcript sizes light+dark, long input, toast, keyboard lift, rotation, upload chips)
 - node cdp_blocks_test.js — 10/10 UI + 10/10 API for quiz/diagram blocks (async Pi pipeline; earlier pass)
 
 Live evidence (1440×900 and 390×844):
@@ -124,7 +132,7 @@ The user's standing rule: quality is what matters; do not trade it for token sav
 - **Context:** full validated diagrams stay in assistant history (plus a short description and quiz) instead of compact summaries; uploads are sent in full up to 200k chars/file and 1.2M chars per turn (six full files). Extraction caps remain only as file-ingest safety limits.
 - **Caching is not a budget:** prompt-prefix caching stays because it lowers cost and latency without changing output. No reasoning tier is lowered to save cached or uncached tokens.
 - **Pi token/cache visibility:** Pi now runs `--mode json`; its assistant usage is summed across every tool-loop turn and surfaced as `usage` + `cache` on `/api/diagram_job`, in the `[pi] job … tokens input=… cacheRead=… output=… reasoning=… hit=…%` log, in `/api/cache_stats.pi` and `/api/health.pi_cache` (per server process; `cache_scope: "zivo-pi-diagram-cache"`). Live audit: job ready in 287.9 s with input 624,550 / cacheRead 190,720 / cacheWrite 0 / output 36,870 / reasoning 32,436 / 852,140 total / hit 23.4% / $0.11638; final 3,411-char SVG passed validator+checker (raw fallback 824 chars). Short-turn probe: input 54 + cacheRead 4,096 each call (98.7% of 4,150 prompt tokens cached). Main cache after quality-first restart: cold 0 → 1,024/1,941 (52.8%) → 1,920/2,890 (66.4%); short turn 1,024/1,052 (97.3%).
-- **Verification after the quality-first switch:** 88/88 unit, 13/13 checker, 27/27 full live voice mode QA (max reasoning), 10/10 voice-control QA, 11/11 orb QA, 8/8 scroll-guard QA; Pi max/no-timeout benchmark valid at 429 s.
+- **Verification after the quality-first switch + responsive pass:** 88/88 unit, 13/13 checker, 27/27 full live voice mode QA (max reasoning), 10/10 voice-control QA, 11/11 orb QA, 8/8 scroll-guard QA, 151/151 responsive QA; Pi max/no-timeout benchmark valid at 429 s.
 ### Files
 
 - [web/index.html](../web/index.html) — orb shader with deep + uLight Moon-tide branches, orbPixelSize/context/frame loop, dark voice-mode CSS, voice state machine (enter/exit, mute, abort, Type/Escape, mobile), drag/drop and upload integration.
@@ -132,6 +140,7 @@ The user's standing rule: quality is what matters; do not trade it for token sav
 - [qa_voice_controls.js](../qa_voice_controls.js) — Escape/blue-stop cancel, thinking abort, mobile dark layout and welcome restore.
 - [qa_orb_lens.js](../qa_orb_lens.js) — DPR, mobile, backing and reduced-motion visual QA.
 - [qa_scroll_guard.js](../qa_scroll_guard.js) — no-phantom-scroll regression.
+- [qa_responsive.js](../qa_responsive.js) — all-device responsive QA: 41-portrait/landscape/tablet/laptop/ultrawide/zoom viewports, transcript stress, long input, toast, keyboard offset, rotation and long-filename uploads.
 - [docs/orb_design_council.md](orb_design_council.md) — all 100 council personas plus the 8 live specialists' synthesis.
 - [README.md](../README.md) — user-facing overview, screenshots, tests and run instructions.
 
