@@ -115,6 +115,15 @@ Live evidence (1440×900 and 390×844):
 - **8/8 scroll guard**: welcome 1440×900 docH 900, 1440×757 docH 757, 390×844 docH 844; short 2-message exchange docH 900 (no scroll); 18 messages docH 1795 maxScroll 895 (scrolls); new chat returns non-scrolling welcome.
 - **DPR1/2/3** screenshots and voice-mode states are in [screenshots](screenshots/). App green in the browser at 1440×900 and 390×844 with zero console errors.
 
+### Quality-first — no LLM budget
+
+The user's standing rule: quality is what matters; do not trade it for token savings. Applied across the app:
+
+- **Main model:** every substantive question runs at maximum reasoning effort; only pure greetings use low. The completion ceiling is the model maximum (384k tokens), not a budget; there is no low-effort downgrade and no doubling-token retry. A retry happens only if the provider returns no text at the ceiling. Overrides (`REASONING_EFFORT`, request `reasoning_effort`, `ZIVO_MAX_OUTPUT`) remain for deliberate experiments.
+- **Diagram illustrator:** Pi runs at `thinking=max`, with no timeout at all by default (`ZIVO_PI_TIMEOUT=0`), and its brief contains no token, time or tool-call budget — it keeps revising until the result is gallery-worthy. Jobs stay pollable for 24h; the chat/voice never wait on the illustration. Quality-first benchmark: a complete stack-vs-queue diagram passed the parser and 1000px geometry checker (15 labels, 0 overlaps, 0 box-edge crossings) after 429 s at max/no-timeout; under max reasoning, the live voice QA turn began speaking after 15.2 s and the typed upload answer arrived in 24.3 s.
+- **Context:** full validated diagrams stay in assistant history (plus a short description and quiz) instead of compact summaries; uploads are sent in full up to 200k chars/file and 1.2M chars per turn (six full files). Extraction caps remain only as file-ingest safety limits.
+- **Caching is not a budget:** prompt-prefix caching stays because it lowers cost and latency without changing output. No reasoning tier is lowered to save cached or uncached tokens.
+- **Verification after the quality-first switch:** 88/88 unit, 13/13 checker, 27/27 full live voice mode QA (max reasoning), 10/10 voice-control QA, 11/11 orb QA, 8/8 scroll-guard QA; Pi max/no-timeout benchmark valid at 429 s.
 ### Files
 
 - [web/index.html](../web/index.html) — orb shader with deep + uLight Moon-tide branches, orbPixelSize/context/frame loop, dark voice-mode CSS, voice state machine (enter/exit, mute, abort, Type/Escape, mobile), drag/drop and upload integration.

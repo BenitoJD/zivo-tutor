@@ -29,7 +29,9 @@ LLM_URL = 'https://opencode.ai/inference/go/openai/v1/chat/completions'
 # OpenCode Go scopes its automatic prompt cache to x-opencode-session. One learner,
 # one stable cache scope: even a brand-new chat hits the cached system prefix.
 LLM_CACHE_SCOPE = os.environ.get('ZIVO_LLM_CACHE_KEY', 'zivo-tutor-main-cache')
-# Adaptive reasoning: low for small questions, high for explanations, max for long/hard ones.
+# Quality-first: no output-token budget. 384k is DeepSeek V4.1 Flash's model maximum output.
+# Every substantive question gets maximum reasoning effort; only pure greetings skip it.
+LLM_MAX_OUTPUT = int(os.environ.get('ZIVO_MAX_OUTPUT', '384000'))
 EFFORT_LEVELS = ('low', 'high', 'max')
 FORCE_EFFORT = os.environ.get('REASONING_EFFORT', '').strip().lower()
 _SIMPLE_RE = re.compile(r'^(hi|hello|hey|thanks|thank you|ok|okay|yes|no|got it|continue|next)[\s!.?]*$', re.I)
@@ -88,31 +90,13 @@ def diagram_history_note(raw):
     return '[Diagram shown to the learner: ' + ' — '.join(bits)[:700] + ']'
 
 def choose_reasoning_effort(text, last_effort=None):
-    q = (text or '').strip(); ql = q.lower(); n = len(q)
+    q = (text or '').strip(); ql = q.lower()
     if _SIMPLE_RE.match(ql):
         return 'low', 'short acknowledgement'
-    # Hard technical work: max thinking.
-    if _HARD_RE.search(ql):
-        return 'max', 'technical cue'
-    if n >= 260:
-        return 'max', 'very long question'
-    if q.count('?') >= 2 and n >= 100:
-        return 'max', 'multiple long questions'
-    # Math/code or genuine why/how reasoning: high.
-    if _CODE_RE.search(q):
-        return 'high', 'math or code'
-    if _WHYHOW_RE.search(ql):
-        return 'high', 'why/how cue'
-    if n >= 150:
-        return 'high', 'long question'
-    if q.count('?') >= 2:
-        return 'high', 'multiple questions'
-    if '\n' in q and n >= 60:
-        return 'high', 'multi-line question'
-    if last_effort in ('high', 'max') and n >= 4:
-        return 'high', 'follow-up after ' + last_effort
-    # Plain explanations, definitions and comparisons are fine on low: fast and sufficient.
-    return 'low', 'plain explanation or short question'
+    # Quality-first: no token budget and no low-effort downgrade for real questions.
+    # Every substantive question gets the maximum reasoning tier; providers can still
+    # override via REASONING_EFFORT or a request-level reasoning_effort.
+    return 'max', 'maximum reasoning (quality-first)'
 
 SYSTEM = (
   'You are Zivo, a patient, deeply knowledgeable teacher, talking with one learner in English by voice or text. '
@@ -137,9 +121,9 @@ ATTACH_LOCK = threading.Lock()
 ATTACH_TTL_SEC = 6 * 3600
 ATTACH_MAX_ITEMS = 64
 ATTACH_MAX_PER_MSG = 6
-ATTACH_TEXT_PER_FILE = 40000
-ATTACH_TEXT_TOTAL = 100000
-UPLOAD_EXTRACT_CHARS = 80000
+ATTACH_TEXT_PER_FILE = 200000
+ATTACH_TEXT_TOTAL = 1200000
+UPLOAD_EXTRACT_CHARS = 200000
 
 def store_attachment(filename, text, meta, fmt):
     aid = uuid.uuid4().hex[:20]; now = time.time()
@@ -169,25 +153,29 @@ def get_attachments(ids):
     return out
 
 def build_attachment_context(items):
+    # Quality-first: send the full extracted text (up to 200k chars/file, 1.2M total = six full files).
     if not items: return ''
-    parts = []; budget = ATTACH_TEXT_TOTAL
+    parts = []; remaining = ATTACH_TEXT_TOTAL
     for a in items:
-        if budget <= 0: break
-        take = a['text'][:min(len(a['text']), ATTACH_TEXT_PER_FILE, budget)]
-        budget -= len(take)
+        if remaining <= 0: break
+        take = a['text'][:min(len(a['text']), ATTACH_TEXT_PER_FILE, remaining)]
+        remaining -= len(take)
         more = ''
         if len(take) < len(a['text']): more = ' [excerpt: %d of %d extracted characters shown]' % (len(take), len(a['text']))
         trunc = ' (extraction truncated)' if a.get('truncated') else ''
         parts.append('===== ATTACHED FILE: %s (format %s, %d chars%s)%s =====\n%s' % (a['filename'], a.get('format') or 'file', a['chars'], trunc, more, take))
     return '\n\n'.join(parts)
 
-def llm_chat(messages, session_id, max_tokens=8000, temperature=0.4, reasoning_effort='max'):
+def llm_chat(messages, session_id, max_tokens=None, temperature=0.4, reasoning_effort='max'):
+    # No practical completion budget: use the model's 384k output ceiling unless an explicit
+    # ceiling is supplied via ZIVO_MAX_OUTPUT. Prompt caching stays (it never lowers quality).
+    max_tokens = int(max_tokens or LLM_MAX_OUTPUT)
     body = {'model':'deepseek-v4.1-flash', 'reasoning_effort':reasoning_effort, 'stream':True,
             'messages':messages, 'max_tokens':max_tokens, 'temperature':temperature}
     h = {'Authorization':'Bearer ' + AUTH, 'Content-Type':'application/json',
          'User-Agent':'zivo-tutor/1.0', 'x-opencode-session':LLM_CACHE_SCOPE}
     t0 = time.time(); first = None; out = []; usage = None; finish = None
-    with requests.post(LLM_URL, json=body, headers=h, stream=True, timeout=300) as r:
+    with requests.post(LLM_URL, json=body, headers=h, stream=True, timeout=(15, 1800)) as r:
         r.encoding = 'utf-8'
         if r.status_code != 200:
             raise RuntimeError('LLM HTTP %s: %s' % (r.status_code, r.text[:200]))
@@ -238,7 +226,7 @@ def transcribe_upload(audio_b64, mime):
 
 diagram_jobs = {}
 DIAGRAM_LOCK = threading.Lock()
-DIAGRAM_TTL_SEC = 900
+DIAGRAM_TTL_SEC = 86400  # long Pi runs allowed; jobs remain pollable for 24h
 
 def _prune_diagram_jobs(now=None):
     now = now or time.time()
@@ -293,7 +281,7 @@ class H(BaseHTTPRequestHandler):
         elif path == '/api/diagram_job':
             self.api_diagram_job()
         elif path == '/api/health':
-            self._send(200, {'ok':True,'mode':'tutor','asr':'parakeet-unified-en-0.6b-q8','llm':'deepseek-v4.1-flash','reasoning':'adaptive','reasoning_levels':list(EFFORT_LEVELS),'tts':'kokoro-82m-onnx','uploads':True,'pi_diagram':pi_available(),'cache':_cache_snapshot()})
+            self._send(200, {'ok':True,'mode':'tutor','asr':'parakeet-unified-en-0.6b-q8','llm':'deepseek-v4.1-flash','reasoning':'quality-first','reasoning_levels':list(EFFORT_LEVELS),'tts':'kokoro-82m-onnx','uploads':True,'pi_diagram':pi_available(),'cache':_cache_snapshot()})
         elif path == '/favicon.ico': self._send(204, b'')
         else: self._send(404, {'ok':False,'error':'not found'})
     def do_POST(self):
@@ -375,17 +363,16 @@ class H(BaseHTTPRequestHandler):
             effort, effort_why = data['reasoning_effort'], 'request override'
         print('[chat] effort=%s why=%s chars=%d' % (effort, effort_why, len(text)), flush=True)
         msgs = [{'role':'system','content':SYSTEM}] + sess['messages']
-        budget = {'low': 8000, 'high': 24000, 'max': 40000}.get(effort, 12000)
-        r = llm_chat(msgs, sid, reasoning_effort=effort, max_tokens=budget); raw_reply = r['text'].strip()
+        # Quality-first: no completion budget; every substantive turn runs at max reasoning (or an explicit override).
+        r = llm_chat(msgs, sid, reasoning_effort=effort, max_tokens=LLM_MAX_OUTPUT); raw_reply = r['text'].strip()
         cache_info = _cache_from_usage(r.get('usage'))
         print('[cache] prompt=%d cached=%d (%.1f%% hit) uncached=%d completion=%d reasoning=%d' % (cache_info['prompt_tokens'], cache_info['cached_tokens'], cache_info['cache_hit_rate'], cache_info['uncached_tokens'], cache_info['completion_tokens'], cache_info['reasoning_tokens']), flush=True)
         if not raw_reply and r.get('finish_reason') == 'length':
-            print('[chat] effort=%s hit max_tokens=%d; retrying with %d' % (effort, budget, budget * 2), flush=True)
-            budget *= 2
-            r = llm_chat(msgs, sid, reasoning_effort=effort, max_tokens=budget); raw_reply = r['text'].strip()
+            print('[chat] effort=%s returned no text at the %d-token model ceiling; retrying once' % (effort, LLM_MAX_OUTPUT), flush=True)
+            r = llm_chat(msgs, sid, reasoning_effort=effort, max_tokens=LLM_MAX_OUTPUT); raw_reply = r['text'].strip()
             cache_info = _cache_from_usage(r.get('usage'))
             print('[cache] retry prompt=%d cached=%d (%.1f%% hit) uncached=%d' % (cache_info['prompt_tokens'], cache_info['cached_tokens'], cache_info['cache_hit_rate'], cache_info['uncached_tokens']), flush=True)
-        if not raw_reply: raise RuntimeError('empty LLM reply (finish_reason=%s, max_tokens=%d)' % (r.get('finish_reason'), budget))
+        if not raw_reply: raise RuntimeError('empty LLM reply (finish_reason=%s, max_tokens=%d)' % (r.get('finish_reason'), LLM_MAX_OUTPUT))
         try:
             parsed, block_issues = parse_blocks_with_issues(raw_reply)
         except Exception as e:
@@ -416,15 +403,14 @@ class H(BaseHTTPRequestHandler):
                 diagram_job = None
         if not diagram and not diagram_job and reply == 'Take a look at the diagram.':
             reply = 'Let me explain that step by step.'
-        hist_reply = reply
+        hist_reply = reply; hist_diagram = diagram
         if diagram or diagram_job:
-            # Keep the lesson context but never re-send a 3–5 KB SVG each turn:
-            # cache-friendly short memory beats burning diagram tokens.
+            # Quality-first: keep the full validated diagram plus its short description in
+            # history so follow-up questions can see exactly what was drawn. Prompt caching
+            # makes the extra context cheap; no tokens are deliberately withheld.
             hist_reply = (reply + '\n\n' + diagram_history_note(diagram or raw_reply)).strip()
         with SESS_LOCK:
-            # Store clean text + compact diagram note + validated quiz so Zivo
-            # remembers the check question without re-sending raw SVG.
-            sess['messages'].append({'role':'assistant','content':history_content(hist_reply, quiz, None)}); sess['last_effort'] = effort
+            sess['messages'].append({'role':'assistant','content':history_content(hist_reply, quiz, hist_diagram)}); sess['last_effort'] = effort
         audio, tts_sec, adur = tts_b64(reply)
         if quiz or diagram:
             print('[blocks] session=%s quiz=%s diagram=%s spoken_chars=%d' % (sid, int(quiz is not None), int(diagram is not None), len(reply)), flush=True)

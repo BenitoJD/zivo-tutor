@@ -23,8 +23,9 @@ PROMPT_FILE = HARNESS / "prompts" / "diagram_artist.md"
 AUTH_FILE = Path.home() / ".local" / "share" / "opencode" / "auth.json"
 DEFAULT_PROVIDER = os.environ.get("ZIVO_PI_PROVIDER", "opencode-go")
 DEFAULT_MODEL = os.environ.get("ZIVO_PI_MODEL", "deepseek-v4.1-flash")
-DEFAULT_THINKING = os.environ.get("ZIVO_PI_THINKING", "low")
-DEFAULT_TIMEOUT = int(os.environ.get("ZIVO_PI_TIMEOUT", "210"))
+DEFAULT_THINKING = os.environ.get("ZIVO_PI_THINKING", "max")
+# Quality-first: 0 means no timeout at all. Pi may take as long as the work needs.
+DEFAULT_TIMEOUT = int(os.environ.get("ZIVO_PI_TIMEOUT", "0"))
 KEEP_WORKDIR = os.environ.get("ZIVO_PI_KEEP", "0") == "1"
 # One stable working directory + serialized runs: Pi sees the same cwd/static prompt each
 # time and the provider can reuse its automatic prefix cache. Jobs queue behind the lock.
@@ -90,7 +91,8 @@ def _run_pi(workdir: Path, timeout: int = DEFAULT_TIMEOUT) -> Dict[str, Any]:
         "Create one premium, tutorial-grade SVG diagram that makes the key idea obvious at a glance. "
         "The rough draft, if present, is only a content guide — redraw it from scratch for clarity, balance and polish. "
         "Write the final SVG to diagram.svg in the current working directory. "
-        "Run the checker and view your rendered preview; revise until it passes and truly looks clean. "
+        "You have no token, time or tool-call budget — take as many careful passes as the quality needs. "
+        "Run the checker and view your rendered preview; revise until it passes and truly looks gallery-worthy. "
         "When finished, reply with exactly: done"
     )
     cmd = [
@@ -110,16 +112,19 @@ def _run_pi(workdir: Path, timeout: int = DEFAULT_TIMEOUT) -> Dict[str, Any]:
     t0 = time.time()
     proc = subprocess.Popen(cmd, cwd=str(workdir), env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
     timed_out = False
-    try:
-        out, err = proc.communicate(timeout=timeout)
-    except subprocess.TimeoutExpired:
-        timed_out = True
-        try: os.killpg(proc.pid, signal.SIGTERM); proc.wait(timeout=8)
-        except Exception:
-            try: os.killpg(proc.pid, signal.SIGKILL)
-            except Exception: pass
-        try: out, err = proc.communicate(timeout=5)
-        except Exception: out, err = "", ""
+    if timeout and timeout > 0:
+        try:
+            out, err = proc.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            try: os.killpg(proc.pid, signal.SIGTERM); proc.wait(timeout=8)
+            except Exception:
+                try: os.killpg(proc.pid, signal.SIGKILL)
+                except Exception: pass
+            try: out, err = proc.communicate(timeout=5)
+            except Exception: out, err = "", ""
+    else:
+        out, err = proc.communicate()  # no time budget
     elapsed = time.time() - t0
     return {"ok": proc.returncode == 0 and not timed_out, "returncode": proc.returncode, "timed_out": timed_out,
             "elapsed": round(elapsed, 2), "stdout": (out or "")[-2500:], "stderr": (err or "")[-2500:]}
@@ -151,7 +156,7 @@ def generate_diagram(question: str, explanation: str, quiz: Optional[Dict[str, A
         try:
             _empty_workdir()
             _write_request(WORK_ROOT, question, explanation, quiz, rough_svg, raw_reply)
-            run = _run_pi(WORK_ROOT, timeout=timeout or DEFAULT_TIMEOUT)
+            run = _run_pi(WORK_ROOT, timeout=DEFAULT_TIMEOUT if timeout is None else timeout)
             svg = ""
             svg_path = WORK_ROOT / "diagram.svg"
             if svg_path.exists():

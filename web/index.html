@@ -728,14 +728,14 @@ function buildDiagramPending() {
 }
 function pollDiagramJob(jobId, slot, fallbackSvg) {
   if (!jobId) return;
-  let attempts = 0;
+  // Quality-first: no practical illustration time budget. Poll until the job is ready,
+  // failed, or expired on the server (404, 24h TTL), then fall back to the rough SVG.
   const swap = raw => {
     const card = raw ? buildDiagram(raw) : null;
     if (card) { slot.replaceChildren(card); }
     else { slot.remove(); }
   };
   const tick = async () => {
-    attempts++;
     try {
       const r = await fetch('/api/diagram_job?id=' + encodeURIComponent(jobId), { cache: 'no-store' });
       const d = await r.json().catch(() => ({}));
@@ -744,8 +744,7 @@ function pollDiagramJob(jobId, slot, fallbackSvg) {
         if (d.status === 'failed') { swap(d.diagram || fallbackSvg || null); return; }
       } else if (r.status === 404) { swap(fallbackSvg || null); return; }
     } catch (e) { /* transient; keep polling */ }
-    if (attempts < 420) setTimeout(tick, 1500);
-    else swap(fallbackSvg || null);
+    setTimeout(tick, 1500);
   };
   setTimeout(tick, 700);
 }

@@ -33,7 +33,7 @@ Pi 1.10.0 is pinned in `package.json`. It uses Pi's built-in `opencode-go` provi
 ```text
 pi --agent-dir harness/agent --no-session --no-mcp --no-extensions --no-context-files \
    --no-prompt-templates --no-themes --offline --print \
-   --provider opencode-go --model deepseek-v4.1-flash --thinking low \
+   --provider opencode-go --model deepseek-v4.1-flash --thinking max \
    --tools read,write,edit,bash --no-skills --skill harness/skills/diagram \
    --append-system-prompt harness/prompts/diagram_artist.md "<illustrator request>"
 ```
@@ -43,8 +43,8 @@ It reads `diagram.svg`, runs `learning_blocks.validate_diagram`, and returns the
 ## Environment
 
 - `ZIVO_PI_DIAGRAM=0` — turn off the Pi illustrator (raw LLM diagrams only).
-- `ZIVO_PI_THINKING` — Pi thinking level; default `low` (measured roughly 45–180 s for the full loop; `high` took ~260 s).
-- `ZIVO_PI_TIMEOUT` — seconds per illustration; default 210.
+- `ZIVO_PI_THINKING` — Pi thinking level; default `max` (quality is the only priority).
+- `ZIVO_PI_TIMEOUT` — seconds per illustration; default `0` = no timeout at all. The brief gives Pi no token, time or tool-call budget and asks it to revise until gallery-worthy.
 - `ZIVO_PI_MODEL`, `ZIVO_PI_PROVIDER` — default `deepseek-v4.1-flash` on `opencode-go`.
 
 ## Manual check

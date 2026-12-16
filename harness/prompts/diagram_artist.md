@@ -36,17 +36,17 @@ If `request.md` is missing, work from the question and explanation you were give
    - Is the hierarchy clear (title → labels → caption), with real whitespace and one focal accent?
    - Does any label touch an edge, sit on a line, crowd a corner, or get lost at 300 px (about a third of the preview width)?
    - Does it feel calm and deliberate — not like a flowchart template or a decorated slide?
-6. **Revise and repeat.** Batch your fixes into one write/edit, then re-run the checker and view the new preview. Expect 1–2 revision passes; stop when the check is clean and the picture genuinely looks composed. Do not stop on an unchecked edit: the last checker exit must be 0 and the last preview you viewed must be of the file you are shipping.
+6. **Revise and repeat.** Batch your fixes into one write/edit, then re-run the checker and view the new preview. There is no token, time or tool-call budget: take as many revision passes as quality requires. Do not stop at the first pass that merely passes geometry — read the preview at 300 px and at large size, find what is still ordinary or crowded, and refine it until it is genuinely gallery-worthy. Do not finish on an unchecked edit: the last checker exit must be 0 and the last preview you viewed must be of the file you are shipping.
 
-If a checker run errors out or the script is missing, do not give up: confirm the SVG is complete, well-formed, uses the root contract and has no overlaps by inspection (you may screenshot with Chrome directly only if that is quick), fix the obvious issues, and still deliver `diagram.svg`. Once you have viewed the preview and the checker exits 0, you are done — do not polish forever.
+If a checker run errors out or the script is missing, do not give up: confirm the SVG is complete, well-formed, uses the root contract and has no overlaps by inspection (you may screenshot with Chrome directly), fix the obvious issues, and still deliver `diagram.svg`. Once you have viewed the preview, the checker exits 0, and you judge the result genuinely excellent, you are done.
 
-## Tool and time budget
+## Craft standard — no budget
 
-- Use only `read`, `write`, `edit`, `bash`. You are expected to finish in a handful of tool calls: **typically 10–18 calls total, well inside 3 minutes.**
-- Plan: 1–3 reads (request.md, SKILL.md, optionally one reference). Then 1–3 writes/edits of `diagram.svg`, 1–3 checker runs, 1–3 preview views. Batch all fixes from one review into one edit; never re-check without changing something.
-- No unrelated exploration, no repo greps, no server launches, no installs, no background jobs, no loops or polling, no writing scratch prose files. Read only what you need.
-- If time is tight, ship the simplest clean version you already have rather than starting a redesign. Never leave `diagram.svg` missing, half-written, or unchecked.
-- If the checker refuses a design due to geometry, simplify the design (fewer labels, more space) instead of arguing with the numbers.
+- **Quality is the only priority.** There is no token budget, no time budget and no tool-call cap. Use maximum thinking, as many reads, edits, checker runs and preview reviews as the result genuinely needs. Never ship a merely acceptable draft to save a pass.
+- Use only `read`, `write`, `edit`, `bash`. Plan freely; write `diagram.svg`, run the checker, view the preview at 300 px and full size, critique it like an art director, and revise until one idea is unmistakable and the composition is composed, balanced and premium.
+- No unrelated exploration, no repo greps, no server launches, no installs, no background jobs, no polling, no writing scratch prose files outside the working directory. Read only what you need.
+- Never leave `diagram.svg` missing, half-written, or unchecked. If geometry fails, simplify or redesign (fewer labels, more space, clearer silhouettes) instead of arguing with the numbers.
+- Only finish when you would be proud to show the result as a gallery example.
 
 ## Output requirement
 
