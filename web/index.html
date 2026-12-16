@@ -538,6 +538,39 @@ body.voice-open{color-scheme:dark}
   .welcome{padding-bottom:96px}
   .welcome h1{font-size:clamp(22px,7vh,30px)}
 }
+
+/* Living Tide Lens motion: quiet levitation, breathing aura, pointer-aware glint, press ripple. */
+#heroOrbBtn{padding:0;border:0;background:transparent;flex:0 0 auto;border-radius:50%;cursor:pointer;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent}
+#heroOrbBtn:focus-visible{outline:2px solid var(--blue);outline-offset:8px}
+.welcome .hero-orb{
+  animation:heroOrbEnter .9s cubic-bezier(.2,.75,.2,1) both,heroOrbFloat 8.6s cubic-bezier(.42,.05,.58,.95) .9s infinite;
+  will-change:transform,opacity;transition:filter .45s cubic-bezier(.2,.7,.2,1);
+}
+.welcome .hero-orb-wrap::before{
+  transform:translate3d(calc(var(--orb-tilt-x,0)*-7px),calc(var(--orb-tilt-y,0)*-6px),0) scale(calc(.95 + .05*var(--orb-breath,.5)));
+  transition:opacity .55s cubic-bezier(.2,.7,.2,1);
+}
+.voice-orb-slot .wave::before{
+  transform:translate3d(calc(var(--orb-tilt-x,0)*4px),calc(var(--orb-tilt-y,0)*3px),0) scale(calc(.95 + .08*var(--orb-energy,.2)));
+}
+.wave .orb-canvas,.voice-dock-orb .orb-canvas{animation:orbBreathFloat 6.6s cubic-bezier(.42,.05,.58,.95) infinite}
+@media(hover:hover){
+  .welcome .hero-orb-wrap:hover::before{opacity:calc(.72 + .26*var(--orb-breath,.5))}
+  .welcome .hero-orb-wrap:hover .hero-orb{filter:drop-shadow(0 24px 24px rgba(9,30,100,.27)) drop-shadow(0 3px 4px rgba(8,24,80,.14)) brightness(1.04)}
+  .welcome .hero-orb-wrap:active .hero-orb{filter:drop-shadow(0 16px 18px rgba(9,30,100,.22)) drop-shadow(0 2px 3px rgba(8,24,80,.11)) brightness(.985)}
+}
+@keyframes heroOrbEnter{from{opacity:0;transform:translate3d(0,10px,0) scale(.93)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes heroOrbFloat{
+  0%,100%{transform:translate3d(0,0,0)}
+  32%{transform:translate3d(1px,-3.2px,0)}
+  58%{transform:translate3d(-.6px,-4px,0)}
+  82%{transform:translate3d(-.8px,-1.2px,0)}
+}
+@keyframes orbBreathFloat{
+  0%,100%{transform:translate3d(0,0,0) scale(1)}
+  50%{transform:translate3d(0,-.9px,0) scale(1.008)}
+}
+@media(max-height:560px){.voice-orb-slot .wave .orb-canvas{animation:none}}
 </style>
 <link rel="stylesheet" href="/upload.css">
 </head>
@@ -551,7 +584,7 @@ body.voice-open{color-scheme:dark}
 </header>
 <main>
   <section id="welcome" class="welcome">
-    <div class="hero-orb-wrap"><canvas id="heroOrb" class="orb-canvas hero-orb" aria-hidden="true"></canvas></div>
+    <button id="heroOrbBtn" class="hero-orb-wrap" type="button" aria-label="Tap the orb to speak"><canvas id="heroOrb" class="orb-canvas hero-orb" aria-hidden="true"></canvas></button>
     <h1>What do you want to <em>understand?</em></h1>
   </section>
   <section id="thread" class="thread" aria-live="polite"></section>
@@ -674,6 +707,7 @@ function setState(s) {
   updateSend();
   // entering speaking after a reply: start at the top of the new answer so the word reveal is visible
   if (s === 'speaking' && prev === 'thinking') jumpToAnswerStart();
+  if (s !== prev && (s === 'listening' || s === 'speaking')) orbRipple(s === 'speaking' ? 0.9 : 0.72);
 }
 function updateSend() {
   const mu = window.ZivoUpload;
@@ -1041,6 +1075,12 @@ async function startRecording() {
 }
 function stopRecording() { if (state !== 'listening' || !rec) return; setState('thinking'); try { rec.stop(); } catch(e) { toast('Recorder error'); setState('idle'); } }
 waveBtn.addEventListener('click', () => { if (state === 'listening') stopRecording(); else if (state === 'idle') startRecording(); });
+waveBtn.addEventListener('pointerdown', () => orbRipple(0.9), {passive:true});
+const heroOrbBtn = $('heroOrbBtn');
+if (heroOrbBtn) {
+  heroOrbBtn.addEventListener('pointerdown', () => orbRipple(0.95), {passive:true});
+  heroOrbBtn.addEventListener('click', () => { if (state === 'idle' && !voiceMode) startRecording(); });
+}
 $('voiceMicBtn').addEventListener('click', () => { if (!voiceMode) return; if (state === 'listening') toggleMicMute(); else if (state === 'idle') startRecording(); });
 $('voiceEndBtn').addEventListener('click', () => { if (voiceMode) exitVoiceMode(); });
 $('dockOrbBtn').addEventListener('click', () => { if (state === 'speaking') { audioEl.pause(); const f = audioEl.onended; if (f) f(); } });
@@ -1117,7 +1157,7 @@ function ensureOrbGL(c) {
     const gl = c.getContext('webgl', {alpha:true, antialias:false, premultipliedAlpha:true, preserveDrawingBuffer:false, powerPreference:'default'});
     if (!gl) { c._orbGL = null; return null; }
     const vs = 'attribute vec2 a_position; varying vec2 vUv; void main(){ vUv = a_position*0.5+0.5; gl_Position = vec4(a_position, 0.0, 1.0); }';
-    const fs = "precision highp float;\nvarying vec2 vUv;\nuniform float uTime;\nuniform float uEnergy;\nuniform float uSize;\nuniform float uDark;\nuniform float uLight;\n\nfloat gauss(float x, float c, float w) { float d = (x - c) / w; return exp(-d * d); }\n\nvoid main() {\n  vec2 p = (vUv - 0.5) * 2.0;\n  float r = length(p);\n  float aa = 1.25 / max(uSize, 24.0);\n  float alpha = 1.0 - smoothstep(1.0 - aa, 1.0, r);\n  if (alpha <= 0.0) discard;\n  float big = smoothstep(84.0, 210.0, uSize);\n  float small = 1.0 - smoothstep(54.0, 100.0, uSize);\n  float en = clamp(uEnergy, 0.0, 1.0);\n  float tempo = 0.72 + 0.35 * en;\n  float t = uTime;\n\n  // One fixed studio key from upper-left. The normal carries the light; color is built from it.\n  float nz = sqrt(max(0.0, 1.0 - r * r));\n  vec3 n = vec3(p, nz);\n  vec3 L = normalize(vec3(-0.46, 0.58, 0.67));\n  vec3 V = vec3(0.0, 0.0, 1.0);\n  float diff = clamp(dot(n, L), 0.0, 1.0);\n  float NdotH = clamp(dot(n, normalize(L + V)), 0.0, 1.0);\n  float theta = atan(p.y, p.x);\n\n  if (uLight > 0.5) {\n    // Moon-tide palette: luminous periwinkle/pale-ivory, shadow is soft violet-blue, never black.\n    vec3 cDeep = vec3(0.20, 0.28, 0.84);\n    vec3 cNavy = vec3(0.33, 0.43, 0.98);\n    vec3 cCobalt = vec3(0.52, 0.64, 1.0);\n    vec3 cBlue = vec3(0.78, 0.86, 1.0);\n    vec3 cAccent = vec3(0.96, 0.975, 1.0);\n    vec3 cPearl = vec3(1.0, 1.0, 1.0);\n    vec2 pg = p - vec2(-0.23, 0.19);\n    float pool = exp(-dot(pg, pg) / 0.40);\n    float lit = smoothstep(0.14, 0.98, diff + 0.10 * pool);\n    vec3 col = mix(cDeep, cNavy, smoothstep(0.0, 0.42, lit));\n    col = mix(col, cCobalt, smoothstep(0.28, 0.78, lit));\n    col = mix(col, cBlue, smoothstep(0.68, 1.0, lit + 0.04 * pool));\n    col *= mix(0.58, 1.0, smoothstep(-0.95, 0.55, dot(p, vec2(-0.55, 0.63))));\n    col += cBlue * pool * (0.13 + 0.04 * en) * (0.55 + 0.45 * lit);\n    col += cAccent * pool * pool * (0.10 + 0.04 * en);\n\n    vec2 q = p;\n    q.x += 0.09 * sin(p.y * 2.2 + t * 0.08 * tempo + 0.5);\n    q.y += 0.13 * sin(p.x * 1.9 - t * 0.065 * tempo);\n    float swell = 0.5 + 0.5 * sin(q.y * 2.7 + q.x * 1.25 + 0.7 * sin(q.x * 1.7 - t * 0.07) - t * 0.06 * tempo);\n    float swell2 = 0.5 + 0.5 * sin(q.y * 4.2 - q.x * 1.8 + t * 0.09 + 1.4);\n    float flow = mix(swell, swell2, 0.18 + 0.22 * big);\n    float shadowSide = smoothstep(-0.85, 0.20, dot(p, vec2(-0.56, 0.62)));\n    float silk = smoothstep(0.52, 0.96, flow) * shadowSide;\n    col += cAccent * silk * (0.16 + 0.07 * big);\n    col += cBlue * smoothstep(0.72, 0.98, flow * flow) * (0.10 + 0.08 * big);\n    // a cooler deep-violet swell between the light bands keeps depth on the pale body\n    col = mix(col, cDeep * 0.90, smoothstep(0.50, 0.96, 1.0 - flow) * 0.18 * shadowSide);\n\n    vec3 L2 = normalize(vec3(0.62, -0.40, 0.68));\n    float ca = pow(clamp(dot(n, L2), 0.0, 1.0), 4.5);\n    col += cBlue * ca * (0.18 + 0.06 * en);\n    col += cAccent * pow(ca, 2.2) * (0.12 + 0.05 * en);\n\n    // One clean white tide arc, with a soft violet-blue trough below it for liquid depth.\n    vec2 ta = p;\n    ta.x += 0.06 * sin(p.y * 2.1 + t * 0.07 * tempo + 0.3);\n    ta.y += 0.07 * sin(p.x * 1.8 - t * 0.06 * tempo);\n    float tideArcY = ta.y + 0.58 * ta.x * ta.x + 0.15 * ta.x - 0.105 - 0.025 * sin(t * 0.09 * tempo);\n    float tideWin = smoothstep(-0.72, -0.34, ta.x) * (1.0 - smoothstep(0.24, 0.62, ta.x));\n    float tideCore = gauss(tideArcY, 0.0, 0.062 + 0.018 * big) * tideWin;\n    float tideHalo = gauss(tideArcY, 0.0, 0.19 + 0.05 * big) * tideWin;\n    vec3 cTrough = vec3(0.40, 0.48, 0.94);\n    col = mix(col, cTrough, gauss(tideArcY, 0.085, 0.085) * tideWin * 0.24);\n    col = mix(col, cAccent, tideCore * (0.55 + 0.14 * big + 0.12 * en));\n    col += cBlue * tideHalo * (0.10 + 0.03 * en);\n    col += cAccent * tideCore * (0.18 + 0.08 * en);\n\n    // Softbox reflection: same fixed upper-left key, pearl highlight, no second sparkle.\n    vec2 hp = p - vec2(-0.345, 0.415);\n    float ha = -0.52;\n    vec2 hr = vec2(hp.x * cos(ha) - hp.y * sin(ha), hp.x * sin(ha) + hp.y * cos(ha));\n    hr.y += 0.58 * hr.x * hr.x;\n    float win = exp(-pow(hr.x / 0.17, 2.0) - pow(hr.y / (0.034 + 0.010 * big), 2.0));\n    float winSoft = exp(-pow(hr.x / 0.25, 2.0) - pow(hr.y / 0.10, 2.0));\n    col = mix(col, cAccent, winSoft * (0.34 + 0.06 * en));\n    col = mix(col, cPearl, win * (0.94 + 0.05 * en));\n    col += vec3(0.80, 0.88, 1.0) * pow(NdotH, 24.0) * (0.12 + 0.04 * en);\n\n    // Luminous rim: bright ice-white lower-right, deep periwinkle keyline upper-left.\n    float lr = smoothstep(-0.15, 0.92, cos(theta + 0.76));\n    float lrStrong = pow(lr, 1.25);\n    float rimGlow = smoothstep(0.78, 0.995, r);\n    col += vec3(0.82, 0.90, 1.0) * rimGlow * lr * lr * (0.22 + 0.045 * en);\n    float fres = pow(1.0 - nz, 3.0);\n    col += cAccent * fres * lr * (0.10 + 0.03 * en);\n    float edge = smoothstep(1.0 - 1.85 * aa, 1.0 - 0.12 * aa, r);\n    vec3 edgeCol = mix(vec3(0.32, 0.42, 0.94), vec3(0.92, 0.96, 1.0), lrStrong);\n    col = mix(col, edgeCol, edge * (0.56 + 0.30 * lrStrong));\n    col *= 0.95 + 0.08 * en;\n    col = col / (1.0 + 0.10 * col);\n    col = clamp(col, 0.0, 1.0);\n    gl_FragColor = vec4(col * alpha, alpha);\n    return;\n  }\n\n  // One indigo\u2192cobalt\u2192brand-blue ramp. Cyan/pearl only as light accents, never as body fill.\n  vec3 cInk = vec3(0.008, 0.026, 0.12);\n  vec3 cDeep = vec3(0.012, 0.050, 0.24);\n  vec3 cNavy = vec3(0.014, 0.070, 0.34);\n  vec3 cCobalt = vec3(0.032, 0.160, 0.62);\n  vec3 cBlue = vec3(0.100, 0.305, 0.875);\n  vec3 cAccent = vec3(0.50, 0.72, 1.0);\n  vec3 cPearl = vec3(0.94, 0.975, 1.0);\n\n  vec2 pg = p - vec2(-0.23, 0.19);\n  float pool = exp(-dot(pg, pg) / 0.40);\n  float lit = smoothstep(0.16, 0.98, diff + 0.10 * pool);\n  vec3 col = mix(cDeep, cNavy, smoothstep(0.0, 0.42, lit));\n  col = mix(col, cCobalt, smoothstep(0.30, 0.80, lit));\n  col = mix(col, cBlue, smoothstep(0.72, 1.0, lit + 0.04 * pool));\n  // Small beads get a cobalt shadow floor, never a near-black lower half.\n  col = mix(col, mix(cDeep, cCobalt, 0.40), small * (1.0 - smoothstep(0.0, 0.88, lit)));\n  col = mix(col, cInk, smoothstep(0.65, 0.98, r) * (1.0 - 0.35 * lit) * 0.35);\n  col += cBlue * pool * (0.08 + 0.025 * en) * (0.55 + 0.45 * lit);\n  col += mix(cBlue, cAccent, 0.4) * pool * pool * (0.05 + 0.025 * en);\n\n  // Soft, slow ocean depth: broad smooth swell only; no high-frequency texture.\n  vec2 q = p;\n  q.x += 0.09 * sin(p.y * 2.2 + t * 0.08 * tempo + 0.5);\n  q.y += 0.13 * sin(p.x * 1.9 - t * 0.065 * tempo);\n  float swell = 0.5 + 0.5 * sin(q.y * 2.7 + q.x * 1.25 + 0.7 * sin(q.x * 1.7 - t * 0.07) - t * 0.06 * tempo);\n  float swell2 = 0.5 + 0.5 * sin(q.y * 4.2 - q.x * 1.8 + t * 0.09 + 1.4);\n  float flow = mix(swell, swell2, 0.18 + 0.22 * big);\n  float shadowSide = smoothstep(-0.85, 0.20, dot(p, vec2(-0.56, 0.62)));\n  col += cBlue * smoothstep(0.52, 0.96, flow) * (0.045 + 0.045 * big) * shadowSide;\n  col += cAccent * smoothstep(0.72, 0.98, flow * flow) * (0.020 + 0.040 * big) * shadowSide;\n\n  // Lens caustic: light transmitted through the sphere opposite the key, mostly in the lower-right interior.\n  vec3 L2 = normalize(vec3(0.62, -0.40, 0.68));\n  float ca = pow(clamp(dot(n, L2), 0.0, 1.0), 4.5);\n  col += mix(cCobalt, cBlue, 0.55) * ca * (0.26 + 0.07 * en);\n  col += cAccent * pow(ca, 2.2) * (0.04 + 0.015 * en);\n\n  // ONE clean tide arc: a slow swell of refracted light curving through the lower cobalt body.\n  // Asymmetric and windowed so it reads as liquid light, never a logo swoosh.\n  vec2 ta = p;\n  ta.x += 0.06 * sin(p.y * 2.1 + t * 0.07 * tempo + 0.3);\n  ta.y += 0.07 * sin(p.x * 1.8 - t * 0.06 * tempo);\n  float tideArcY = ta.y + 0.58 * ta.x * ta.x + 0.15 * ta.x - 0.105 - 0.025 * sin(t * 0.09 * tempo);\n  float tideWin = smoothstep(-0.72, -0.34, ta.x) * (1.0 - smoothstep(0.24, 0.62, ta.x));\n  float tideCore = gauss(tideArcY, 0.0, 0.064 + 0.018 * big) * tideWin;\n  float tideHalo = gauss(tideArcY, 0.0, 0.18 + 0.05 * big) * tideWin;\n  col += mix(cCobalt, cBlue, 0.72) * tideCore * (0.235 + 0.135 * big + 0.060 * en);\n  col += mix(cBlue, cAccent, 0.30) * tideHalo * (0.068 + 0.020 * en);\n\n  // One softbox reflection, curved along the glass; no second pinpoint, no glow fog.\n  vec2 hp = p - vec2(-0.345, 0.415);\n  float ha = -0.52;\n  vec2 hr = vec2(hp.x * cos(ha) - hp.y * sin(ha), hp.x * sin(ha) + hp.y * cos(ha));\n  hr.y += 0.58 * hr.x * hr.x;\n  float win = exp(-pow(hr.x / 0.17, 2.0) - pow(hr.y / (0.034 + 0.010 * big), 2.0));\n  float winSoft = exp(-pow(hr.x / 0.25, 2.0) - pow(hr.y / 0.10, 2.0));\n  col += vec3(0.996, 0.986, 0.972) * win * (0.84 + 0.03 * en);\n  col += mix(cBlue, cPearl, 0.30) * winSoft * (0.065 + 0.02 * en);\n  col += vec3(0.40, 0.56, 0.92) * pow(NdotH, 24.0) * (0.060 + 0.02 * en);\n\n  // Directional glass rim: only lower-right catches light. No uniform bright ring, no second inner edge.\n  float lr = smoothstep(-0.15, 0.92, cos(theta + 0.76));\n  float rimGlow = smoothstep(mix(0.76, 0.83, uDark), 0.995, r);\n  col += cAccent * rimGlow * lr * lr * (mix(0.10, 0.27, uDark) + 0.035 * en);\n  float fres = pow(1.0 - nz, 3.0);\n  col += cAccent * fres * lr * (0.04 + 0.02 * en);\n  float edge = smoothstep(1.0 - mix(2.15, 1.70, uDark) * aa, 1.0 - 0.15 * aa, r);\n  float lrStrong = pow(lr, 1.25);\n  vec3 edgePaper = mix(vec3(0.008, 0.034, 0.15), vec3(0.67, 0.88, 1.0), lrStrong);\n  vec3 edgeStage = mix(vec3(0.012, 0.045, 0.20), vec3(0.56, 0.81, 1.0), lrStrong);\n  col = mix(col, mix(edgePaper, edgeStage, uDark), edge * mix(0.62, mix(0.90, 0.93, uDark), lrStrong));\n\n  col = col / (1.0 + 0.14 * col);\n  col = clamp(col, 0.0, 1.0);\n  gl_FragColor = vec4(col * alpha, alpha);\n}";
+    const fs = "precision highp float;\nvarying vec2 vUv;\nuniform float uTime;\nuniform float uEnergy;\nuniform float uSize;\nuniform float uDark;\nuniform float uLight;\nuniform vec2 uPointer;\nuniform float uPulse;\n\nfloat gauss(float x, float c, float w) { float d = (x - c) / w; return exp(-d * d); }\n\nvoid main() {\n  vec2 p = (vUv - 0.5) * 2.0;\n  float r = length(p);\n  float aa = 1.25 / max(uSize, 24.0);\n  float alpha = 1.0 - smoothstep(1.0 - aa, 1.0, r);\n  if (alpha <= 0.0) discard;\n  float big = smoothstep(84.0, 210.0, uSize);\n  float small = 1.0 - smoothstep(54.0, 100.0, uSize);\n  float en = clamp(uEnergy, 0.0, 1.0);\n  float tempo = 0.82 + 0.42 * en;\n  float t = uTime;\n\n  // One fixed studio key from upper-left. The normal carries the light; color is built from it.\n  float nz = sqrt(max(0.0, 1.0 - r * r));\n  vec3 n = vec3(p, nz);\n  vec3 L = normalize(vec3(-0.46, 0.58, 0.67));\n  vec3 V = vec3(0.0, 0.0, 1.0);\n  float diff = clamp(dot(n, L), 0.0, 1.0);\n  float NdotH = clamp(dot(n, normalize(L + V)), 0.0, 1.0);\n  float theta = atan(p.y, p.x);\n  vec2 ptr = clamp(uPointer, vec2(-1.0), vec2(1.0));\n  // Press/ripple: uPulse decays 1 -> 0 and sends one soft luminous ring out to the rim.\n  float pulseAge = clamp(1.0 - uPulse, 0.0, 1.0);\n  float pulseOn = step(0.002, uPulse);\n  float pulseRingR = mix(0.16, 0.99, smoothstep(0.0, 1.0, pulseAge));\n  float pulseRing = pulseOn * exp(-pow((r - pulseRingR) / (0.058 + 0.042 * pulseAge), 2.0)) * sin(pulseAge * 3.14159265);\n  float wake = uPulse * uPulse * (0.55 + 0.45 * (1.0 - smoothstep(0.0, 0.85, r)));\n  // A soft diagonal refraction sweeps slowly across the glass from edge to edge.\n  float sweep = exp(-pow((p.x * 0.78 + p.y * 0.62 + 0.95 - 1.9 * (0.5 + 0.5 * sin(t * 0.40 - 1.15 + ptr.x * 0.55 + ptr.y * 0.25))) / 0.23, 2.0));\n\n  if (uLight > 0.5) {\n    // Moon-tide palette: luminous periwinkle/pale-ivory, shadow is soft violet-blue, never black.\n    vec3 cDeep = vec3(0.20, 0.28, 0.84);\n    vec3 cNavy = vec3(0.33, 0.43, 0.98);\n    vec3 cCobalt = vec3(0.52, 0.64, 1.0);\n    vec3 cBlue = vec3(0.78, 0.86, 1.0);\n    vec3 cAccent = vec3(0.96, 0.975, 1.0);\n    vec3 cPearl = vec3(1.0, 1.0, 1.0);\n    vec2 pg = p - vec2(-0.23 + 0.058 * ptr.x + 0.028 * sin(t * 0.31), 0.19 - 0.048 * ptr.y + 0.022 * cos(t * 0.25));\n    float pool = exp(-dot(pg, pg) / 0.40);\n    float lit = smoothstep(0.14, 0.98, diff + 0.10 * pool);\n    vec3 col = mix(cDeep, cNavy, smoothstep(0.0, 0.42, lit));\n    col = mix(col, cCobalt, smoothstep(0.28, 0.78, lit));\n    col = mix(col, cBlue, smoothstep(0.68, 1.0, lit + 0.04 * pool));\n    col *= mix(0.58, 1.0, smoothstep(-0.95, 0.55, dot(p, vec2(-0.55, 0.63))));\n    col += cBlue * pool * (0.13 + 0.04 * en) * (0.55 + 0.45 * lit);\n    col += cAccent * pool * pool * (0.10 + 0.04 * en);\n    col += mix(cBlue, cAccent, 0.35) * sweep * (0.045 + 0.025 * big + 0.020 * en) * (0.30 + 0.70 * lit);\n\n    vec2 q = p;\n    q.x += 0.09 * sin(p.y * 2.2 + t * 0.24 * tempo + 0.5);\n    q.y += 0.13 * sin(p.x * 1.9 - t * 0.20 * tempo);\n    float swell = 0.5 + 0.5 * sin(q.y * 2.7 + q.x * 1.25 + 0.7 * sin(q.x * 1.7 - t * 0.18) - t * 0.22 * tempo);\n    float swell2 = 0.5 + 0.5 * sin(q.y * 4.2 - q.x * 1.8 + t * 0.29 + 1.4);\n    float flow = mix(swell, swell2, 0.18 + 0.22 * big);\n    float shadowSide = smoothstep(-0.85, 0.20, dot(p, vec2(-0.56, 0.62)));\n    float silk = smoothstep(0.52, 0.96, flow) * shadowSide;\n    col += cAccent * silk * (0.16 + 0.07 * big);\n    col += cBlue * smoothstep(0.72, 0.98, flow * flow) * (0.10 + 0.08 * big);\n    // a cooler deep-violet swell between the light bands keeps depth on the pale body\n    col = mix(col, cDeep * 0.90, smoothstep(0.50, 0.96, 1.0 - flow) * 0.18 * shadowSide);\n\n    vec3 L2 = normalize(vec3(0.62, -0.40, 0.68));\n    float ca = pow(clamp(dot(n, L2), 0.0, 1.0), 4.5);\n    col += cBlue * ca * (0.18 + 0.06 * en);\n    col += cAccent * pow(ca, 2.2) * (0.12 + 0.05 * en);\n\n    // One clean white tide arc, with a soft violet-blue trough below it for liquid depth.\n    vec2 ta = p;\n    ta.x += 0.06 * sin(p.y * 2.1 + t * 0.07 * tempo + 0.3) + 0.032 * ptr.x + 0.018 * sin(t * 0.21 * tempo + 0.6);\n    ta.y += 0.07 * sin(p.x * 1.8 - t * 0.06 * tempo) + 0.026 * ptr.y;\n    float tideArcY = ta.y + 0.58 * ta.x * ta.x + 0.15 * ta.x - 0.105 - 0.027 * sin(t * 0.31 * tempo) - 0.013 * sin(t * 0.57 * tempo + 0.9 + ptr.y * 0.5);\n    float tideWin = smoothstep(-0.72, -0.34, ta.x) * (1.0 - smoothstep(0.24, 0.62, ta.x));\n    float tideCore = gauss(tideArcY, 0.0, 0.062 + 0.018 * big) * tideWin;\n    float tideHalo = gauss(tideArcY, 0.0, 0.19 + 0.05 * big) * tideWin;\n    vec3 cTrough = vec3(0.40, 0.48, 0.94);\n    col = mix(col, cTrough, gauss(tideArcY, 0.085, 0.085) * tideWin * 0.24);\n    col = mix(col, cAccent, tideCore * (0.55 + 0.14 * big + 0.12 * en));\n    col += cBlue * tideHalo * (0.10 + 0.03 * en);\n    col += cAccent * tideCore * (0.18 + 0.08 * en);\n\n    // Softbox reflection: same fixed upper-left key, pearl highlight, no second sparkle.\n    vec2 hp = p - vec2(-0.345 + 0.060 * ptr.x + 0.018 * sin(t * 0.27), 0.415 - 0.050 * ptr.y - 0.014 * cos(t * 0.22));\n    float ha = -0.52 + 0.13 * ptr.x + 0.045 * sin(t * 0.24);\n    vec2 hr = vec2(hp.x * cos(ha) - hp.y * sin(ha), hp.x * sin(ha) + hp.y * cos(ha));\n    hr.y += 0.58 * hr.x * hr.x;\n    float win = exp(-pow(hr.x / (0.17 + 0.008 * sin(t * 0.37 + ptr.y)), 2.0) - pow(hr.y / (0.034 + 0.010 * big), 2.0));\n    float winSoft = exp(-pow(hr.x / 0.25, 2.0) - pow(hr.y / 0.10, 2.0));\n    col = mix(col, cAccent, winSoft * (0.34 + 0.06 * en));\n    col = mix(col, cPearl, win * (0.94 + 0.05 * en));\n    col += vec3(0.80, 0.88, 1.0) * pow(NdotH, 24.0) * (0.12 + 0.04 * en);\n\n    // Luminous rim: bright ice-white lower-right, deep periwinkle keyline upper-left.\n    float lr = smoothstep(-0.15, 0.92, cos(theta + 0.76));\n    float lrStrong = pow(lr, 1.25);\n    float rimGlow = smoothstep(0.78, 0.995, r);\n    col += vec3(0.82, 0.90, 1.0) * rimGlow * lr * lr * (0.22 + 0.045 * en);\n    col += cAccent * rimGlow * lr * lr * (0.018 * sin(t * 0.62 + theta * 2.0 + ptr.x * 1.2));\n    float fres = pow(1.0 - nz, 3.0);\n    col += cAccent * fres * lr * (0.10 + 0.03 * en);\n    col += mix(cAccent, cPearl, 0.65) * pulseRing * (0.30 + 0.08 * big);\n    col += cBlue * wake * 0.05;\n    float edge = smoothstep(1.0 - 1.85 * aa, 1.0 - 0.12 * aa, r);\n    vec3 edgeCol = mix(vec3(0.32, 0.42, 0.94), vec3(0.92, 0.96, 1.0), lrStrong);\n    col = mix(col, edgeCol, edge * (0.56 + 0.30 * lrStrong));\n    col *= 0.95 + 0.08 * en;\n    col = col / (1.0 + 0.10 * col);\n    col = clamp(col, 0.0, 1.0);\n    gl_FragColor = vec4(col * alpha, alpha);\n    return;\n  }\n\n  // One indigo\u2192cobalt\u2192brand-blue ramp. Cyan/pearl only as light accents, never as body fill.\n  vec3 cInk = vec3(0.008, 0.026, 0.12);\n  vec3 cDeep = vec3(0.012, 0.050, 0.24);\n  vec3 cNavy = vec3(0.014, 0.070, 0.34);\n  vec3 cCobalt = vec3(0.032, 0.160, 0.62);\n  vec3 cBlue = vec3(0.100, 0.305, 0.875);\n  vec3 cAccent = vec3(0.50, 0.72, 1.0);\n  vec3 cPearl = vec3(0.94, 0.975, 1.0);\n\n  vec2 pg = p - vec2(-0.23 + 0.058 * ptr.x + 0.028 * sin(t * 0.31), 0.19 - 0.048 * ptr.y + 0.022 * cos(t * 0.25));\n  float pool = exp(-dot(pg, pg) / 0.40);\n  float lit = smoothstep(0.16, 0.98, diff + 0.10 * pool);\n  vec3 col = mix(cDeep, cNavy, smoothstep(0.0, 0.42, lit));\n  col = mix(col, cCobalt, smoothstep(0.30, 0.80, lit));\n  col = mix(col, cBlue, smoothstep(0.72, 1.0, lit + 0.04 * pool));\n  // Small beads get a cobalt shadow floor, never a near-black lower half.\n  col = mix(col, mix(cDeep, cCobalt, 0.40), small * (1.0 - smoothstep(0.0, 0.88, lit)));\n  col = mix(col, cInk, smoothstep(0.65, 0.98, r) * (1.0 - 0.35 * lit) * 0.35);\n  col += cBlue * pool * (0.08 + 0.025 * en) * (0.55 + 0.45 * lit);\n  col += mix(cBlue, cAccent, 0.4) * pool * pool * (0.05 + 0.025 * en);\n  col += mix(cCobalt, cAccent, 0.28) * sweep * (0.042 + 0.030 * big + 0.020 * en) * (0.30 + 0.70 * lit);\n\n  // Soft, slow ocean depth: broad smooth swell only; no high-frequency texture.\n  vec2 q = p;\n  q.x += 0.09 * sin(p.y * 2.2 + t * 0.24 * tempo + 0.5);\n  q.y += 0.13 * sin(p.x * 1.9 - t * 0.20 * tempo);\n  float swell = 0.5 + 0.5 * sin(q.y * 2.7 + q.x * 1.25 + 0.7 * sin(q.x * 1.7 - t * 0.18) - t * 0.22 * tempo);\n  float swell2 = 0.5 + 0.5 * sin(q.y * 4.2 - q.x * 1.8 + t * 0.29 + 1.4);\n  float flow = mix(swell, swell2, 0.18 + 0.22 * big);\n  float shadowSide = smoothstep(-0.85, 0.20, dot(p, vec2(-0.56, 0.62)));\n  col += cBlue * smoothstep(0.52, 0.96, flow) * (0.045 + 0.045 * big) * shadowSide;\n  col += cAccent * smoothstep(0.72, 0.98, flow * flow) * (0.020 + 0.040 * big) * shadowSide;\n\n  // Lens caustic: light transmitted through the sphere opposite the key, mostly in the lower-right interior.\n  vec3 L2 = normalize(vec3(0.62, -0.40, 0.68));\n  float ca = pow(clamp(dot(n, L2), 0.0, 1.0), 4.5);\n  col += mix(cCobalt, cBlue, 0.55) * ca * (0.26 + 0.07 * en);\n  col += cAccent * pow(ca, 2.2) * (0.04 + 0.015 * en);\n\n  // ONE clean tide arc: a slow swell of refracted light curving through the lower cobalt body.\n  // Asymmetric and windowed so it reads as liquid light, never a logo swoosh.\n  vec2 ta = p;\n  ta.x += 0.06 * sin(p.y * 2.1 + t * 0.07 * tempo + 0.3) + 0.032 * ptr.x + 0.018 * sin(t * 0.21 * tempo + 0.6);\n  ta.y += 0.07 * sin(p.x * 1.8 - t * 0.06 * tempo) + 0.026 * ptr.y;\n  float tideArcY = ta.y + 0.58 * ta.x * ta.x + 0.15 * ta.x - 0.105 - 0.027 * sin(t * 0.31 * tempo) - 0.013 * sin(t * 0.57 * tempo + 0.9 + ptr.y * 0.5);\n  float tideWin = smoothstep(-0.72, -0.34, ta.x) * (1.0 - smoothstep(0.24, 0.62, ta.x));\n  float tideCore = gauss(tideArcY, 0.0, 0.064 + 0.018 * big) * tideWin;\n  float tideHalo = gauss(tideArcY, 0.0, 0.18 + 0.05 * big) * tideWin;\n  col += mix(cCobalt, cBlue, 0.72) * tideCore * (0.235 + 0.135 * big + 0.060 * en);\n  col += mix(cBlue, cAccent, 0.30) * tideHalo * (0.068 + 0.020 * en);\n\n  // One softbox reflection, curved along the glass; no second pinpoint, no glow fog.\n  vec2 hp = p - vec2(-0.345 + 0.060 * ptr.x + 0.018 * sin(t * 0.27), 0.415 - 0.050 * ptr.y - 0.014 * cos(t * 0.22));\n  float ha = -0.52 + 0.13 * ptr.x + 0.045 * sin(t * 0.24);\n  vec2 hr = vec2(hp.x * cos(ha) - hp.y * sin(ha), hp.x * sin(ha) + hp.y * cos(ha));\n  hr.y += 0.58 * hr.x * hr.x;\n  float win = exp(-pow(hr.x / (0.17 + 0.008 * sin(t * 0.37 + ptr.y)), 2.0) - pow(hr.y / (0.034 + 0.010 * big), 2.0));\n  float winSoft = exp(-pow(hr.x / 0.25, 2.0) - pow(hr.y / 0.10, 2.0));\n  col += vec3(0.996, 0.986, 0.972) * win * (0.84 + 0.03 * en);\n  col += mix(cBlue, cPearl, 0.30) * winSoft * (0.065 + 0.02 * en);\n  col += vec3(0.40, 0.56, 0.92) * pow(NdotH, 24.0) * (0.060 + 0.02 * en);\n\n  // Directional glass rim: only lower-right catches light. No uniform bright ring, no second inner edge.\n  float lr = smoothstep(-0.15, 0.92, cos(theta + 0.76));\n  float rimGlow = smoothstep(mix(0.76, 0.83, uDark), 0.995, r);\n  col += cAccent * rimGlow * lr * lr * (mix(0.10, 0.27, uDark) + 0.035 * en);\n  col += cAccent * rimGlow * lr * lr * (0.020 * (0.5 + 0.5 * sin(t * 0.65 + theta * 1.7 + ptr.x * 1.1)));\n  float fres = pow(1.0 - nz, 3.0);\n  col += cAccent * fres * lr * (0.04 + 0.02 * en);\n  col += mix(cAccent, cPearl, 0.35) * pulseRing * (0.27 + 0.08 * big);\n  col += cBlue * wake * 0.06;\n  float edge = smoothstep(1.0 - mix(2.15, 1.70, uDark) * aa, 1.0 - 0.15 * aa, r);\n  float lrStrong = pow(lr, 1.25);\n  vec3 edgePaper = mix(vec3(0.008, 0.034, 0.15), vec3(0.67, 0.88, 1.0), lrStrong);\n  vec3 edgeStage = mix(vec3(0.012, 0.045, 0.20), vec3(0.56, 0.81, 1.0), lrStrong);\n  col = mix(col, mix(edgePaper, edgeStage, uDark), edge * mix(0.62, mix(0.90, 0.93, uDark), lrStrong));\n\n  col = col / (1.0 + 0.14 * col);\n  col = clamp(col, 0.0, 1.0);\n  gl_FragColor = vec4(col * alpha, alpha);\n}";
     const v = orbGLCompile(gl, gl.VERTEX_SHADER, vs), f = orbGLCompile(gl, gl.FRAGMENT_SHADER, fs);
     if (!v || !f) { c._orbGL = null; return null; }
     const prog = gl.createProgram(); gl.attachShader(prog, v); gl.attachShader(prog, f); gl.linkProgram(prog);
@@ -1125,7 +1165,7 @@ function ensureOrbGL(c) {
     const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(prog, 'a_position'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     gl.useProgram(prog); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    c._orbGL = {gl:gl, prog:prog, buf:buf, loc:loc, uTime:gl.getUniformLocation(prog,'uTime'), uEnergy:gl.getUniformLocation(prog,'uEnergy'), uSize:gl.getUniformLocation(prog,'uSize'), uDark:gl.getUniformLocation(prog,'uDark'), uLight:gl.getUniformLocation(prog,'uLight')};
+    c._orbGL = {gl:gl, prog:prog, buf:buf, loc:loc, uTime:gl.getUniformLocation(prog,'uTime'), uEnergy:gl.getUniformLocation(prog,'uEnergy'), uSize:gl.getUniformLocation(prog,'uSize'), uDark:gl.getUniformLocation(prog,'uDark'), uLight:gl.getUniformLocation(prog,'uLight'), uPointer:gl.getUniformLocation(prog,'uPointer'), uPulse:gl.getUniformLocation(prog,'uPulse')};
     return c._orbGL;
   } catch(e) { console.warn('webgl orb unavailable', e); c._orbGL = null; return null; }
 }
@@ -1133,41 +1173,84 @@ function orbPixelSize(cw) {
   const dpr = Math.max(window.devicePixelRatio || 1, 2);
   return Math.min(1400, Math.max(320, Math.round(cw * (cw <= 120 ? Math.max(4, dpr) : dpr))));
 }
-function drawOrbGL(c, o, t, energy, light) {
+function drawOrbGL(c, o, t, energy, light, px, py, pulse) {
   const cw = c.clientWidth; if (cw < 2) return;
   const w = orbPixelSize(cw);
   if (c.width !== w || c.height !== w) { c.width = w; c.height = w; }
   const gl = o.gl; gl.viewport(0, 0, c.width, c.height); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT);
   gl.useProgram(o.prog); gl.bindBuffer(gl.ARRAY_BUFFER, o.buf); gl.enableVertexAttribArray(o.loc); gl.vertexAttribPointer(o.loc, 2, gl.FLOAT, false, 0, 0);
   gl.uniform1f(o.uTime, t); gl.uniform1f(o.uEnergy, energy); gl.uniform1f(o.uSize, cw); gl.uniform1f(o.uDark, 0); gl.uniform1f(o.uLight, light ? 1 : 0);
+  if (o.uPointer) gl.uniform2f(o.uPointer, px || 0, py || 0);
+  if (o.uPulse) gl.uniform1f(o.uPulse, pulse || 0);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
 const orbT0 = performance.now();
 let micLevel = 0, audioCtx = null, analyser = null, micBuf = null;
-let orbEnergy = 0.14, orbAura = 0.12, orbEnergyShown = '', orbAuraShown = '', orbBreathShown = '', orbLastT = orbT0, orbReducedSig = '';
+let orbEnergy = 0.14, orbAura = 0.12, orbEnergyShown = '', orbAuraShown = '', orbBreathShown = '', orbTiltShown = '', orbLastT = orbT0, orbReducedSig = '';
+let orbPulse = 0;
+const orbPtr = { x: 0, y: 0 }, orbPtrTarget = { x: 0, y: 0 };
 const orbCanvases = Array.from(document.querySelectorAll('.orb-canvas'));
 const orbReduceMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 const ORB_FIXED_T = 8.3;
 function smoothstep(a, b, x) { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+function orbRipple(strength) {
+  if (orbReduceMotion && orbReduceMotion.matches) return;
+  const s = strength == null ? 0.9 : strength;
+  if (s > orbPulse) orbPulse = s;
+}
+function aimOrbPointer(e) {
+  if (orbReduceMotion && orbReduceMotion.matches) return;
+  const el = e.target && e.target.closest ? e.target.closest('.hero-orb-wrap, .wave') : null;
+  if (el) {
+    const r = el.getBoundingClientRect();
+    const nx = ((e.clientX - r.left) / Math.max(1, r.width)) * 2 - 1;
+    const ny = ((e.clientY - r.top) / Math.max(1, r.height)) * 2 - 1;
+    orbPtrTarget.x = Math.max(-1, Math.min(1, nx));
+    orbPtrTarget.y = Math.max(-1, Math.min(1, ny));
+  } else {
+    orbPtrTarget.x = Math.max(-1, Math.min(1, (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1)) * 0.22;
+    orbPtrTarget.y = Math.max(-1, Math.min(1, (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1)) * 0.22;
+  }
+}
+window.addEventListener('pointermove', aimOrbPointer, {passive: true});
+function releaseOrbPointer(e) { if (e && e.pointerType === 'mouse') return; orbPtrTarget.x = 0; orbPtrTarget.y = 0; }
+window.addEventListener('pointerup', releaseOrbPointer, {passive: true});
+window.addEventListener('pointercancel', releaseOrbPointer, {passive: true});
+window.addEventListener('blur', () => { orbPtrTarget.x = 0; orbPtrTarget.y = 0; });
+document.addEventListener('pointerleave', () => { orbPtrTarget.x = 0; orbPtrTarget.y = 0; }, {passive: true});
+
 function orbFrame(now) {
   const reduce = !!orbReduceMotion.matches;
   const t = reduce ? ORB_FIXED_T : (now - orbT0) / 1000;
   if (state === 'listening' && analyser && micBuf && !micMuted) { analyser.getFloatTimeDomainData(micBuf); let s=0; for (let i=0;i<micBuf.length;i++) s+=micBuf[i]*micBuf[i]; micLevel = Math.sqrt(s/micBuf.length); } else micLevel = 0;
   const dt = Math.min(0.05, Math.max(0, (now - orbLastT) / 1000)); orbLastT = now;
   let target;
-  if (state === 'speaking') target = 0.82 + 0.05 * Math.sin(t * Math.PI * 2 / 3.6);
+  if (state === 'speaking') target = 0.78 + 0.07 * Math.sin(t * 1.35 + 0.4) * Math.sin(t * 0.57 + 1.1) + 0.03 * Math.sin(t * 2.4);
   else if (state === 'listening') target = 0.38 + 0.62 * smoothstep(0.012, 0.12, micLevel);
   else if (state === 'thinking') target = 0.27;
   else target = 0.14;
   if (reduce) target = ({speaking:0.82, listening:0.72, thinking:0.30})[state] || 0.14;
   orbEnergy += (target - orbEnergy) * (1 - Math.exp(-dt / (target > orbEnergy ? 0.08 : 0.32)));
   orbAura += (orbEnergy - orbAura) * (1 - Math.exp(-dt / 0.16));
+  if (reduce) {
+    orbPtr.x = 0; orbPtr.y = 0; orbPtrTarget.x = 0; orbPtrTarget.y = 0; orbPulse = 0;
+  } else {
+    const k = 1 - Math.exp(-dt / 0.19);
+    orbPtr.x += (orbPtrTarget.x - orbPtr.x) * k;
+    orbPtr.y += (orbPtrTarget.y - orbPtr.y) * k;
+    if (orbPulse > 0) { orbPulse *= Math.exp(-dt / 0.68); if (orbPulse < 0.003) orbPulse = 0; }
+  }
+  const ptrX = orbPtr.x + (reduce ? 0 : Math.sin(t * 0.37) * 0.11 + Math.sin(t * 0.19 + 1.7) * 0.04);
+  const ptrY = orbPtr.y + (reduce ? 0 : Math.cos(t * 0.31 + 0.4) * 0.09 + Math.sin(t * 0.23 + 2.1) * 0.035);
+  const pulseNow = reduce ? 0 : orbPulse;
   const breath = reduce ? 0.5 : 0.5 + 0.5 * Math.sin(t * Math.PI * 2 / 9.0);
   const es = orbEnergy.toFixed(3), as = orbAura.toFixed(3), bs = breath.toFixed(3);
+  const tx = ptrX.toFixed(3), ty = ptrY.toFixed(3), ts = tx + '|' + ty;
   const rootStyle = document.documentElement.style;
   if (es !== orbEnergyShown) { orbEnergyShown = es; rootStyle.setProperty('--orb-energy', es); }
   if (as !== orbAuraShown) { orbAuraShown = as; rootStyle.setProperty('--orb-aura', as); }
   if (bs !== orbBreathShown) { orbBreathShown = bs; rootStyle.setProperty('--orb-breath', bs); }
+  if (ts !== orbTiltShown) { orbTiltShown = ts; rootStyle.setProperty('--orb-tilt-x', tx); rootStyle.setProperty('--orb-tilt-y', ty); }
   if (reduce) {
     const sig = state + '|' + (voiceMode ? 'v' : 'l') + '|' + es.slice(0, 4) + '|' + window.innerWidth + '|' + window.innerHeight + '|' + (window.devicePixelRatio || 1);
     if (sig === orbReducedSig) { requestAnimationFrame(orbFrame); return; }
@@ -1179,7 +1262,7 @@ function orbFrame(now) {
     if (c.id === 'waveOrb' && state === 'speaking' && !voiceMode) continue; // light chat: dock takes over
     const o = ensureOrbGL(c);
     const light = voiceMode && c.id === 'waveOrb';
-    if (o) drawOrbGL(c, o, t, orbEnergy, light); else drawOrb2D(c, t, orbEnergy, light);
+    if (o) drawOrbGL(c, o, t, orbEnergy, light, ptrX, ptrY, pulseNow); else drawOrb2D(c, t, orbEnergy, light);
   }
   requestAnimationFrame(orbFrame);
 }
