@@ -52,7 +52,7 @@ h1 em{font-style:normal;color:var(--blue)}
 .thinking-text i{display:inline-block;width:4px;height:4px;border-radius:50%;background:#aaa;margin-left:2px;animation:pulse 1s infinite}
 .thinking-text i:nth-child(2){animation-delay:.15s}.thinking-text i:nth-child(3){animation-delay:.3s}
 .error{max-width:780px;margin:0 auto 18px;padding:0 24px;font-size:13px;color:#b24134}
-.composer-wrap{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:22px clamp(14px,4vw,24px) calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(252,252,250,0),var(--bg) 36%)}
+.composer-wrap{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:12px clamp(14px,4vw,24px) calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(252,252,250,0),var(--bg) 36%)}
 .composer{max-width:780px;margin:0 auto;display:flex;align-items:flex-end;gap:8px;background:#fff;border:1px solid #deded9;border-radius:29px;padding:8px 8px 8px 21px;box-shadow:0 10px 45px rgba(0,0,0,.075)}
 #input{flex:1;min-width:0;border:0;outline:none;resize:none;background:transparent;font:inherit;font-size:16.5px;line-height:1.42;min-height:35px;max-height:150px;padding:7px 0;color:var(--ink)}
 #input::placeholder{color:#95958f}
@@ -79,12 +79,18 @@ h1 em{font-style:normal;color:var(--blue)}
 .hero-orb-wrap{margin:0 0 24px;width:112px;height:112px}
 .hero-orb{width:100%;height:100%;display:block}
 .voice-stage{position:fixed;inset:0;z-index:80;background:#040507;color:#edf3ff;display:flex;align-items:center;justify-content:center;padding:24px}
-.voice-stage::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(47,93,255,.22),transparent 56%);pointer-events:none}
+.voice-stage::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(49,98,255,.27),transparent 62%);pointer-events:none;transition:background .3s ease}
+body[data-state='listening'] .voice-stage::before{background:radial-gradient(circle at 50% 45%,rgba(47,93,255,.38),rgba(47,93,255,.08) 38%,transparent 58%)}
 .voice-brand{position:absolute;top:24px;left:28px;font-size:19px;font-weight:750;letter-spacing:-.04em;color:#fff}
 .voice-brand span{color:#5c89ff}
 .voice-box{display:flex;flex-direction:column;align-items:center;text-align:center;gap:20px;position:relative;z-index:1}
-.orb-btn{width:min(64vw,420px);height:min(64vw,420px);border:0;padding:0;background:transparent;cursor:pointer;border-radius:50%;position:relative;display:block}
-.orb-btn::before{content:'';position:absolute;inset:-18%;border-radius:50%;background:radial-gradient(circle,rgba(62,110,255,.3) 0%,rgba(62,110,255,0) 67%);filter:blur(12px)}
+.orb-btn{width:min(64vw,420px);height:min(64vw,420px);border:0;padding:0;background:transparent;cursor:pointer;border-radius:50%;position:relative;display:block;isolation:isolate}
+.orb-btn::before{content:'';position:absolute;border-radius:50%;pointer-events:none;z-index:-1}
+.orb-btn::before{content:'';position:absolute;inset:-55%;border-radius:50%;pointer-events:none;z-index:-1;background:radial-gradient(circle closest-side,rgba(68,122,255,.62) 0%,rgba(64,118,255,.56) 40%,rgba(60,114,255,.48) 48%,rgba(58,112,255,.44) 53%,rgba(56,110,255,.33) 58%,rgba(54,108,255,.25) 63%,rgba(52,104,255,.18) 68%,rgba(50,102,255,.12) 73%,rgba(50,102,255,.06) 82%,rgba(50,102,255,.02) 91%,rgba(50,102,255,0) 100%);filter:blur(18px);opacity:calc(.62 + .30*var(--orb-energy,.3));animation:orbAuraBreathe 5.8s ease-in-out infinite}
+@keyframes orbAuraBreathe{0%,100%{transform:scale(1);opacity:calc(.62 + .30*var(--orb-energy,.3))}50%{transform:scale(1.06);opacity:calc(.80 + .20*var(--orb-energy,.3))}}
+/* the aura must not paint over the stage text */
+.voice-state,.voice-sub,.voice-caption{position:relative;z-index:2}
+
 .orb-btn:disabled{cursor:default}
 .orb-canvas{position:relative;width:100%;height:100%;display:block;border-radius:50%}
 .voice-state{font-size:27px;font-weight:600;letter-spacing:-.02em;margin:0}
@@ -108,18 +114,53 @@ h1 em{font-style:normal;color:var(--blue)}
 .wave:disabled{background:transparent !important;opacity:.55}
 .wave .orb-canvas{width:100%;height:100%;display:block}
 .wave:hover{filter:brightness(1.07)}
-/* voice dock: the big orb shrinks above the chat while Maya speaks */
-.thread{transition:padding-top .35s ease}
-.voice-dock{position:fixed;top:68px;left:50%;transform:translateX(-50%);z-index:25;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
-.voice-dock-orb{width:92px;height:92px;flex:0 0 92px;border:0;padding:0;border-radius:50%;background:transparent;cursor:pointer;pointer-events:auto;display:block}
+/* voice dock: anchored above the composer; the orb shrinks from centre down to this bottom lane */
+.thread{padding-bottom:calc(225px + env(safe-area-inset-bottom))}
+.wave{transition:opacity .18s ease}
+.is-speaking .wave{opacity:0}
+.voice-dock{position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;gap:4px;margin:0 auto 8px;pointer-events:none}
+.voice-dock-orb{--orb-lift:160px;position:relative;isolation:isolate;width:92px;height:92px;flex:0 0 92px;border:0;padding:0;border-radius:50%;background:transparent;cursor:pointer;pointer-events:auto;display:block}
+.voice-dock-orb::before{content:'';position:absolute;inset:-32%;z-index:-1;border-radius:50%;pointer-events:none;background:radial-gradient(circle closest-side,rgba(70,124,255,.52) 0%,rgba(64,120,255,.42) 48%,rgba(58,112,255,.26) 70%,rgba(50,102,255,.10) 88%,rgba(50,102,255,0) 100%);filter:blur(12px);opacity:calc(.62 + .30*var(--orb-energy,.3));animation:orbAuraBreathe 5.8s ease-in-out infinite}
+.voice-dock-orb::after{content:'';position:absolute;inset:-3%;z-index:-1;border-radius:50%;pointer-events:none;box-shadow:0 0 20px 4px rgba(84,138,255,.40),0 0 54px 12px rgba(54,104,255,.18);opacity:calc(.62 + .30*var(--orb-energy,.3));animation:orbHaloBreathe 5.8s ease-in-out infinite}
+@keyframes orbHaloBreathe{0%,100%{opacity:calc(.62 + .30*var(--orb-energy,.3))}50%{opacity:calc(.78 + .24*var(--orb-energy,.3))}}
 .voice-dock-orb .orb-canvas{width:100%;height:100%;display:block}
-.voice-dock-label{font-size:12px;color:var(--muted);letter-spacing:.01em;pointer-events:none}
-.voice-dock:not([hidden]) .voice-dock-orb{animation:dockOrb .55s cubic-bezier(.2,.8,.2,1) both}
-@keyframes dockOrb{from{transform:translateY(24vh) scale(2.4);opacity:.15}to{transform:translateY(0) scale(1);opacity:1}}
-.is-speaking .thread{padding-top:200px}
-@media(max-width:640px){.voice-dock{top:60px}.voice-dock-orb{width:76px;height:76px;flex-basis:76px}.is-speaking .thread{padding-top:160px}}
+.voice-dock-label{display:none}
+.voice-dock:not([hidden]) .voice-dock-orb{animation:dockOrb .55s cubic-bezier(.22,.85,.24,1) both}
+@keyframes dockOrb{from{transform:translateY(calc(var(--orb-lift) - 50vh)) scale(2.4);opacity:.15}to{transform:translateY(0) scale(1);opacity:1}}
+@media(max-width:640px){.voice-dock-orb{width:76px;height:76px;flex-basis:76px;--orb-lift:152px}}
 .reason-tag{font-size:11.5px;color:#9b9b96;margin-left:4px;align-self:center;letter-spacing:.01em}
+/* inline learning blocks: quiz + diagram */
+.diagram-card{margin:14px 0 0;padding:12px;border:1px solid var(--line);border-radius:18px;background:#fff;overflow:hidden;max-width:100%}
+.diagram-card svg{display:block;width:100%;max-width:100%;height:auto}
+.quiz{margin:14px 0 0;padding:15px 16px 14px;border:1px solid var(--line);border-radius:18px;background:#fff;max-width:100%}
+.quiz-kicker{font-size:10.5px;font-weight:750;letter-spacing:.14em;text-transform:uppercase;color:var(--blue);margin:0 0 6px}
+.quiz-question{font-size:15.5px;line-height:1.45;font-weight:620;color:var(--ink);margin:0 0 11px;overflow-wrap:anywhere}
+.quiz-options{display:flex;flex-direction:column;gap:7px}
+.quiz-option{display:flex;align-items:flex-start;gap:10px;width:100%;border:1px solid var(--line);border-radius:12px;background:#fff;padding:9px 11px;text-align:left;font-size:14.5px;line-height:1.42;cursor:pointer;transition:border-color .15s ease,background .15s ease,opacity .15s ease}
+.quiz-option:hover:not(:disabled){border-color:#b9b9b3;background:#fafaf8}
+.quiz-option:disabled{cursor:default}
+.quiz-option[aria-disabled='true']:not(.correct):not(.incorrect){opacity:.55}
+.quiz-marker{flex:0 0 22px;width:22px;height:22px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;line-height:1;color:var(--muted);background:var(--bg)}
+.quiz-option-text{flex:1;min-width:0;overflow-wrap:anywhere;padding-top:1px}
+.quiz-mark{flex:0 0 18px;width:18px;text-align:center;font-size:14px;font-weight:700;line-height:22px}
+.quiz-option.correct{border-color:#8fbb9e;background:#f2f8f3}
+.quiz-option.correct .quiz-marker{border-color:#3d7f55;background:#3d7f55;color:#fff}
+.quiz-option.correct .quiz-mark{color:#2f7047}
+.quiz-option.incorrect{border-color:#dcb0a6;background:#fcf4f1}
+.quiz-option.incorrect .quiz-marker{border-color:#b65643;background:#b65643;color:#fff}
+.quiz-option.incorrect .quiz-mark{color:#a84635}
+.quiz-feedback{margin:11px 0 0;padding:10px 12px;border:1px solid #dbe5fb;border-radius:11px;background:var(--blue-soft);font-size:13.5px;line-height:1.5;color:#35445f;overflow-wrap:anywhere}
+.quiz-feedback:empty{display:none}
+.quiz-feedback strong{font-weight:650;color:#1e2c46}
+@media(max-width:640px){.diagram-card{padding:8px;border-radius:15px;margin-top:12px}.quiz{margin-top:12px;padding:13px 13px 12px;border-radius:16px}.quiz-question{font-size:15px}.quiz-option{font-size:14px;padding:8px 9px;gap:8px}.quiz-feedback{font-size:13px}}
+/* progressive word reveal while Maya's audio plays */
+.ai-text .reveal-word{display:inline-block;max-width:100%;opacity:0;filter:blur(5px);transform:translateY(.28em);transition:opacity .25s ease,filter .25s ease,transform .25s ease}
+.ai-text .reveal-word.is-revealed{opacity:1;filter:blur(0);transform:translateY(0)}
+.reveal-gate{visibility:hidden;opacity:0;pointer-events:none}
+.diagram-card,.quiz{transition:opacity .3s ease}
+@media(prefers-reduced-motion:reduce){.ai-text .reveal-word{filter:none !important;transform:none !important}}
 </style>
+<link rel="stylesheet" href="/upload.css">
 </head>
 <body>
 <header class="topbar">
@@ -134,15 +175,15 @@ h1 em{font-style:normal;color:var(--blue)}
     <div class="hero-orb-wrap"><canvas id="heroOrb" class="orb-canvas hero-orb" aria-hidden="true"></canvas></div>
     <h1>What do you want to <em>understand?</em></h1>
   </section>
+  <section id="thread" class="thread" aria-live="polite"></section>
+</main>
+<div class="composer-wrap">
   <div id="voiceDock" class="voice-dock" hidden>
     <button id="dockOrbBtn" class="voice-dock-orb" type="button" aria-label="Stop Maya's voice">
       <canvas id="dockOrb" class="orb-canvas" aria-hidden="true"></canvas>
     </button>
     <div id="dockLabel" class="voice-dock-label">Maya is speaking</div>
   </div>
-  <section id="thread" class="thread" aria-live="polite"></section>
-</main>
-<div class="composer-wrap">
   <div class="composer">
     <textarea id="input" rows="1" placeholder="Ask anything…" aria-label="Ask Maya anything" autocomplete="off"></textarea>
     <button id="sendBtn" class="send" type="button" aria-label="Send message" disabled>↑</button>
@@ -160,6 +201,7 @@ h1 em{font-style:normal;color:var(--blue)}
   </div>
 </div>
 <div id="toast" class="toast" role="status"></div>
+<script src="/upload.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const input = $('input'), sendBtn = $('sendBtn'), waveBtn = $('waveBtn');
@@ -168,6 +210,7 @@ let state = 'idle';
 let inflight = false;
 let rec = null, media = null, chunks = [], recMime = '';
 let audioEl = new Audio();
+let activeReveal = null;
 let toastTimer = 0;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 4200); }
 const HINTS = {
@@ -176,8 +219,17 @@ const HINTS = {
   thinking: 'Thinking…',
   speaking: 'Maya is speaking…'
 };
+function instantScrollTo(y) { const root = document.documentElement, prev = root.style.scrollBehavior; root.style.scrollBehavior = 'auto'; window.scrollTo(0, y); root.style.scrollBehavior = prev; }
+function scrollByInstant(delta) { if (!delta) return; const root = document.documentElement, prev = root.style.scrollBehavior; root.style.scrollBehavior = 'auto'; window.scrollBy(0, delta); root.style.scrollBehavior = prev; }
+function jumpDown() { instantScrollTo(document.documentElement.scrollHeight); }
+function jumpToAnswerStart() {
+  const row = document.querySelector('#thread .msg.ai:last-child');
+  if (!row) { jumpDown(); return; }
+  instantScrollTo(Math.max(0, window.scrollY + row.getBoundingClientRect().top - 82));
+}
 function setState(s) {
-  state = s; waveBtn.dataset.state = s; $('status').className = 'status ' + s;
+  const prev = state;
+  state = s; waveBtn.dataset.state = s; $('status').className = 'status ' + s; document.body.dataset.state = s;
   $('statusText').textContent = {idle:'Ready', listening:'Listening', thinking:'Thinking', speaking:'Speaking'}[s] || 'Ready';
   $('hint').innerHTML = HINTS[s] || HINTS.idle;
   waveBtn.disabled = (s === 'thinking' || s === 'speaking');
@@ -194,8 +246,15 @@ function setState(s) {
     if (s === 'listening' || s === 'thinking') $('voiceCaption').textContent = '';
   }
   updateSend();
+  // entering speaking after a reply: start at the top of the new answer so the word reveal is visible
+  if (s === 'speaking' && prev === 'thinking') jumpToAnswerStart();
 }
-function updateSend() { sendBtn.disabled = state !== 'idle' || !input.value.trim(); }
+function updateSend() {
+  const mu = window.MayaUpload;
+  const hasAtt = !!(mu && mu.hasReadyAttachments && mu.hasReadyAttachments());
+  const uploading = !!(mu && mu.isUploading && mu.isUploading());
+  sendBtn.disabled = state !== 'idle' || uploading || !(input.value.trim() || hasAtt);
+}
 function autosize() { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 150) + 'px'; }
 input.addEventListener('input', () => { autosize(); updateSend(); });
 input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitFromInput(); } });
@@ -206,22 +265,215 @@ function addUser(text) {
   const b = document.createElement('div'); b.className = 'bubble'; b.textContent = text;
   row.appendChild(b); $('thread').appendChild(row); scrollDown();
 }
-function addAssistant(text, b64, effort) {
+function createTextReveal(textEl, text) {
+  textEl.textContent = '';
+  const frag = document.createDocumentFragment();
+  const words = [];
+  String(text == null ? '' : text).split(/(\s+)/).forEach(part => {
+    if (!part) return;
+    if (/^\s+$/.test(part)) frag.appendChild(document.createTextNode(part));
+    else { const s = document.createElement('span'); s.className = 'reveal-word'; s.textContent = part; frag.appendChild(s); words.push(s); }
+  });
+  textEl.appendChild(frag);
+  const READ_MS = 250;
+  let shown = 0, done = false, raf = 0, mode = 'idle', startedAt = 0, started = false, follow = true;
+  const completeCbs = [];
+  function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
+  function show(n) { n = Math.max(0, Math.min(words.length, n)); while (shown < n) words[shown++].classList.add('is-revealed'); }
+  function keepCursorVisible() {
+    if (!follow || !shown) return;
+    const r = words[shown - 1].getBoundingClientRect();
+    const dock = document.getElementById('voiceDock');
+    const bottom = (dock && !dock.hidden ? dock.getBoundingClientRect().top : document.querySelector('.composer').getBoundingClientRect().top) - 16;
+    if (r.bottom > bottom) scrollByInstant(r.bottom - bottom + 4);
+    else if (r.top < 78) scrollByInstant(r.top - 82);
+  }
+  function complete() {
+    if (done) return;
+    done = true; stop(); mode = 'done'; show(words.length);
+    completeCbs.splice(0).forEach(cb => { try { cb(); } catch (e) { console.warn(e); } });
+    if (activeReveal === api) activeReveal = null;
+    if (follow && started) scrollDown();
+  }
+  function onComplete(cb) { if (done) { try { cb(); } catch (e) { console.warn(e); } } else completeCbs.push(cb); }
+  function startWithAudio(audio) {
+    if (done) return;
+    started = true; mode = 'audio'; stop();
+    const total = words.length; startedAt = performance.now();
+    if (!total) { complete(); return; }
+    const tick = () => {
+      if (done || mode !== 'audio') return;
+      const dur = audio.duration;
+      let p = Number.isFinite(dur) && dur > 0 ? audio.currentTime / dur : (performance.now() - startedAt) / (total * READ_MS);
+      p = Math.max(0, Math.min(1, p));
+      const target = Math.ceil(p * total);
+      if (target > shown) { show(target); keepCursorVisible(); }
+      if (shown >= total) { complete(); return; }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+  }
+  function startReading() {
+    if (done) return;
+    started = true; mode = 'reading'; stop();
+    const total = words.length, base = shown, remaining = total - base;
+    if (remaining <= 0) { complete(); return; }
+    const durMs = remaining * READ_MS; startedAt = performance.now();
+    const tick = () => {
+      if (done || mode !== 'reading') return;
+      const p = Math.min(1, (performance.now() - startedAt) / durMs);
+      const target = base + Math.ceil(p * remaining);
+      if (target > shown) { show(target); keepCursorVisible(); }
+      if (shown >= total) { complete(); return; }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+  }
+  const api = { complete: complete, onComplete: onComplete, startWithAudio: startWithAudio, startReading: startReading, stopFollow: function () { follow = false; } };
+  if (!words.length) complete();
+  return api;
+}
+let quizSeq = 0;
+const QUIZ_LETTERS = ['A', 'B', 'C', 'D'];
+const SVG_NS = 'http://www.w3.org/2000/svg';
+// <style> blocks are dropped because CSS is document-global; inline styles and presentation attributes survive.
+const SVG_DROP_TAGS = new Set(['script', 'foreignobject', 'iframe', 'object', 'embed', 'link', 'meta', 'base', 'audio', 'video', 'animate', 'animatemotion', 'animatetransform', 'set', 'discard', 'handler', 'style']);
+function svgCssSafe(value) {
+  const s = String(value);
+  if (/(@import|expression\s*\(|javascript\s*:|vbscript\s*:|-moz-binding|behavior\s*:)/i.test(s)) return false;
+  const re = /url\s*\(\s*(['"]?)([^'")]+)\1\s*\)/gi;
+  let m; while ((m = re.exec(s))) { if (!m[2].trim().startsWith('#')) return false; }
+  return true;
+}
+function svgAttrSafe(value) {
+  const compact = String(value).replace(/[\u0000-\u0020\u00a0]+/g, '').toLowerCase();
+  if (compact.includes('javascript:') || compact.includes('vbscript:') || compact.startsWith('data:text/html') || compact.startsWith('data:image/svg+xml')) return false;
+  if (/url\s*\(/i.test(String(value))) return svgCssSafe(value);
+  return true;
+}
+function sanitizeSvgAttrs(el) {
+  for (const attr of Array.from(el.attributes)) {
+    const an = attr.name.toLowerCase(), al = (attr.localName || '').toLowerCase();
+    if (an.startsWith('on') || al.startsWith('on')) { el.removeAttributeNode(attr); continue; }
+    if (al === 'href' || an === 'src') { if (!attr.value.trim().startsWith('#')) el.removeAttributeNode(attr); continue; }
+    if (!svgAttrSafe(attr.value) || (an === 'style' && !svgCssSafe(attr.value))) el.removeAttributeNode(attr);
+  }
+}
+function sanitizeSvg(raw) {
+  if (typeof raw !== 'string' || !raw.trim()) return null;
+  let src = raw.trim(), doc;
+  try { doc = new DOMParser().parseFromString(src, 'image/svg+xml'); } catch (e) { return null; }
+  if (!doc || !doc.documentElement || doc.getElementsByTagName('parsererror').length) return null;
+  let root = doc.documentElement;
+  if (root.localName !== 'svg') return null;
+  if (root.namespaceURI !== SVG_NS) {
+    if (root.namespaceURI !== null) return null;
+    // Model SVGs often omit xmlns; add it and reparse so every node is a real SVG element.
+    src = src.replace(/<svg\b/i, '<svg xmlns="' + SVG_NS + '"');
+    try { doc = new DOMParser().parseFromString(src, 'image/svg+xml'); } catch (e) { return null; }
+    if (!doc || doc.getElementsByTagName('parsererror').length) return null;
+    root = doc.documentElement;
+    if (root.localName !== 'svg' || root.namespaceURI !== SVG_NS) return null;
+  }
+  for (const el of Array.from(root.querySelectorAll('*'))) {
+    if (el.namespaceURI !== SVG_NS || SVG_DROP_TAGS.has((el.localName || '').toLowerCase())) { el.remove(); continue; }
+    sanitizeSvgAttrs(el);
+  }
+  sanitizeSvgAttrs(root);
+  let vb = null;
+  for (const attr of Array.from(root.attributes)) {
+    if (attr.name.toLowerCase() === 'viewbox') { vb = attr.value; if (attr.name !== 'viewBox') root.removeAttribute(attr.name); break; }
+  }
+  let box = null;
+  if (vb) { const nums = vb.trim().split(/[\s,]+/).map(Number); if (nums.length === 4 && nums.every(Number.isFinite) && nums[2] > 0 && nums[3] > 0) box = nums; }
+  if (!box) {
+    const w = parseFloat(root.getAttribute('width') || ''), h = parseFloat(root.getAttribute('height') || '');
+    if (Number.isFinite(w) && w > 0 && Number.isFinite(h) && h > 0) box = [0, 0, w, h];
+  }
+  if (!box) return null;
+  root.setAttribute('viewBox', box.join(' '));
+  root.removeAttribute('width'); root.removeAttribute('height');
+  root.setAttribute('role', 'img');
+  if (!root.hasAttribute('aria-label') && !root.hasAttribute('aria-labelledby')) {
+    const title = root.querySelector('title');
+    root.setAttribute('aria-label', (title && title.textContent.trim()) || 'Diagram');
+  }
+  return document.importNode(root, true);
+}
+function buildDiagram(raw) {
+  if (raw == null || raw === '') return null;
+  const svg = sanitizeSvg(raw);
+  if (!svg) { console.warn('Maya: skipped invalid diagram SVG'); return null; }
+  const fig = document.createElement('figure'); fig.className = 'diagram-card'; fig.appendChild(svg);
+  return fig;
+}
+function buildQuiz(quiz) {
+  if (!quiz || typeof quiz !== 'object') return null;
+  const question = typeof quiz.question === 'string' ? quiz.question.trim() : '';
+  const options = Array.isArray(quiz.options) ? quiz.options.map(o => typeof o === 'string' ? o.trim() : '') : [];
+  const answer = typeof quiz.answer === 'number' ? quiz.answer : (typeof quiz.answer === 'string' && quiz.answer.trim() !== '' ? Number(quiz.answer) : NaN);
+  if (!question || options.length !== 4 || options.some(o => !o) || !Number.isInteger(answer) || answer < 0 || answer > 3) {
+    console.warn('Maya: skipped malformed quiz'); return null;
+  }
+  const explanation = typeof quiz.explanation === 'string' ? quiz.explanation.trim() : '';
+  const card = document.createElement('div'); card.className = 'quiz'; card.setAttribute('role', 'group');
+  const qid = 'quiz-q-' + (++quizSeq); card.setAttribute('aria-labelledby', qid);
+  const kicker = document.createElement('div'); kicker.className = 'quiz-kicker'; kicker.textContent = 'Quick check';
+  const qEl = document.createElement('p'); qEl.className = 'quiz-question'; qEl.id = qid; qEl.textContent = question;
+  const list = document.createElement('div'); list.className = 'quiz-options';
+  const feedback = document.createElement('div'); feedback.className = 'quiz-feedback'; feedback.setAttribute('role', 'status'); feedback.setAttribute('aria-live', 'polite'); feedback.setAttribute('aria-atomic', 'true');
+  let answered = false;
+  const buttons = options.map((text, i) => {
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'quiz-option'; btn.setAttribute('aria-disabled', 'false');
+    const mk = document.createElement('span'); mk.className = 'quiz-marker'; mk.setAttribute('aria-hidden', 'true'); mk.textContent = QUIZ_LETTERS[i];
+    const label = document.createElement('span'); label.className = 'quiz-option-text'; label.textContent = text;
+    const mark = document.createElement('span'); mark.className = 'quiz-mark'; mark.setAttribute('aria-hidden', 'true');
+    btn.append(mk, label, mark);
+    btn.addEventListener('click', () => {
+      if (answered) return;
+      answered = true; card.classList.add('answered'); card.dataset.answered = 'true';
+      buttons.forEach((opt, j) => {
+        opt.disabled = true; opt.setAttribute('aria-disabled', 'true');
+        let name = QUIZ_LETTERS[j] + '. ' + options[j];
+        if (j === answer) { opt.classList.add('correct'); opt.dataset.result = 'correct'; opt.querySelector('.quiz-mark').textContent = '✓'; name += ' — correct answer'; }
+        else if (j === i) { opt.classList.add('incorrect'); opt.dataset.result = 'incorrect'; opt.querySelector('.quiz-mark').textContent = '✕'; name += ' — incorrect, your answer'; }
+        else { opt.dataset.result = 'unselected'; }
+        opt.setAttribute('aria-label', name);
+      });
+      const verdict = document.createElement('strong');
+      verdict.textContent = i === answer ? 'Correct. ' : 'Not quite — the correct answer is ' + QUIZ_LETTERS[answer] + '. ';
+      feedback.textContent = ''; feedback.appendChild(verdict);
+      if (explanation) feedback.appendChild(document.createTextNode(explanation));
+      requestAnimationFrame(() => { try { feedback.scrollIntoView({ block: 'nearest' }); } catch (e) {} });
+    });
+    list.appendChild(btn); return btn;
+  });
+  card.append(kicker, qEl, list, feedback);
+  return card;
+}
+function addAssistant(text, b64, effort, quiz, diagram) {
   const row = document.createElement('div'); row.className = 'msg ai';
   const av = document.createElement('div'); av.className = 'avatar'; av.textContent = 'M'; av.setAttribute('aria-hidden','true');
   const body = document.createElement('div'); body.className = 'ai-body';
   const nm = document.createElement('div'); nm.className = 'ai-name'; nm.textContent = 'Maya';
-  const tx = document.createElement('div'); tx.className = 'ai-text'; tx.textContent = text;
+  const tx = document.createElement('div'); tx.className = 'ai-text';
+  const reveal = createTextReveal(tx, text);
   body.append(nm, tx);
+  const dg = buildDiagram(diagram); if (dg) { dg.classList.add('reveal-gate'); body.appendChild(dg); }
+  const qz = buildQuiz(quiz); if (qz) { qz.classList.add('reveal-gate'); body.appendChild(qz); }
+  let acts = null;
   if (b64) {
-    const acts = document.createElement('div'); acts.className = 'reply-actions';
+    acts = document.createElement('div'); acts.className = 'reply-actions reveal-gate';
     const rp = document.createElement('button'); rp.type = 'button'; rp.className = 'replay'; rp.textContent = '▶ Play answer';
-    rp.addEventListener('click', () => { if (state === 'idle' && !inflight) playAnswer(b64); });
+    rp.addEventListener('click', () => { if (state === 'idle' && !inflight) playAnswer(b64, reveal); });
     acts.appendChild(rp);
     if (effort) { const tg = document.createElement('span'); tg.className = 'reason-tag'; tg.textContent = effort + ' reasoning'; tg.title = 'Auto-chosen from the length and complexity of your question.'; acts.appendChild(tg); }
     body.appendChild(acts);
   }
-  row.append(av, body); $('thread').appendChild(row); scrollDown();
+  reveal.onComplete(() => { if (dg) dg.classList.remove('reveal-gate'); if (qz) qz.classList.remove('reveal-gate'); if (acts) acts.classList.remove('reveal-gate'); });
+  row.append(av, body); $('thread').appendChild(row);
+  activeReveal = reveal;
+  return reveal;
 }
 function addThinking() {
   const row = document.createElement('div'); row.className = 'msg ai';
@@ -233,17 +485,29 @@ function addThinking() {
   return row;
 }
 function addError(msg) { const el = document.createElement('div'); el.className = 'error'; el.textContent = msg; $('thread').appendChild(el); scrollDown(); }
-function playAnswer(b64) {
+function playAnswer(b64, reveal) {
   return new Promise(resolve => {
+    if (!b64) { jumpToAnswerStart(); setState('idle'); if (reveal) reveal.startReading(); resolve(); return; }
     setState('speaking');
-    let done = false; const finish = () => { if (done) return; done = true; audioEl.onended = null; audioEl.onerror = null; setState('idle'); resolve(); };
-    audioEl.onended = finish; audioEl.onerror = finish;
+    let settled = false;
+    const settle = reading => {
+      if (settled) return; settled = true;
+      audioEl.onended = null; audioEl.onerror = null;
+      if (reveal) { if (reading) reveal.startReading(); else reveal.complete(); }
+      setState('idle'); resolve();
+    };
+    audioEl.onended = () => settle(false);
+    audioEl.onerror = () => settle(true);
     audioEl.src = 'data:audio/wav;base64,' + b64; audioEl.currentTime = 0;
-    audioEl.play().catch(() => { toast('Audio was blocked — click “Play answer” on the reply.'); finish(); });
+    if (reveal) reveal.startWithAudio(audioEl);
+    let playing; try { playing = audioEl.play(); } catch (e) { playing = Promise.reject(e); }
+    Promise.resolve(playing).catch(() => { toast('Audio was blocked — click “Play answer” on the reply.'); settle(true); });
   });
 }
 async function doChat(payload) {
   if (inflight) return; inflight = true;
+  const att = (window.MayaUpload && window.MayaUpload.consumeAttachmentIds) ? window.MayaUpload.consumeAttachmentIds() : [];
+  if (att.length) payload = Object.assign({}, payload, { attachments: att });
   hideWelcome(); setState('thinking'); const thinking = addThinking();
   try {
     const res = await fetch('/api/chat', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(Object.assign({session_id:sessionId}, payload)) });
@@ -252,21 +516,27 @@ async function doChat(payload) {
     if (!res.ok || !j.ok) throw new Error(j.error || ('HTTP ' + res.status));
     if (j.empty) { toast('I didn’t catch that — try again.'); setState('idle'); return; }
     if (payload.audio_b64 && j.transcript) addUser(j.transcript);
-    addAssistant(j.reply, j.audio_b64, j.reasoning_effort);
+    const reveal = addAssistant(j.reply, j.audio_b64, j.reasoning_effort, j.quiz, j.diagram);
     $('voiceCaption').textContent = j.reply;
-    await playAnswer(j.audio_b64);
+    await playAnswer(j.audio_b64, reveal);
   } catch(e) { if (thinking.parentNode) thinking.remove(); addError('Something went wrong: ' + (e.message || e)); toast('Something went wrong'); setState('idle'); }
   finally { inflight = false; }
 }
 function submitFromInput() {
   if (state !== 'idle' || inflight) return;
-  const v = input.value.trim(); if (!v) return;
-  input.value = ''; autosize(); updateSend(); addUser(v); doChat({text: v});
+  const v = input.value.trim();
+  const mu = window.MayaUpload;
+  if (mu && mu.isUploading && mu.isUploading()) { toast('Wait for the upload to finish first.'); return; }
+  if (!v && !(mu && mu.hasReadyAttachments && mu.hasReadyAttachments())) return;
+  input.value = ''; autosize(); updateSend();
+  addUser(v || 'Please look at the attached material and help me understand it.');
+  doChat({text: v});
 }
 sendBtn.addEventListener('click', submitFromInput);
 function blobB64(blob) { return new Promise((resolve, reject) => { const r = new FileReader(); r.onloadend = () => resolve(String(r.result).split(',')[1] || ''); r.onerror = reject; r.readAsDataURL(blob); }); }
 async function startRecording() {
   if (state !== 'idle' || inflight) return;
+  if (window.MayaUpload && window.MayaUpload.isUploading && window.MayaUpload.isUploading()) { toast('Wait for the upload to finish first.'); return; }
   try {
     media = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
     try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { audioCtx = new AC(); const src = audioCtx.createMediaStreamSource(media); analyser = audioCtx.createAnalyser(); analyser.fftSize = 512; src.connect(analyser); micBuf = new Float32Array(analyser.fftSize); } } catch(e) {}
@@ -289,12 +559,13 @@ function stopRecording() { if (state !== 'listening' || !rec) return; setState('
 waveBtn.addEventListener('click', () => { if (state === 'listening') stopRecording(); else if (state === 'idle') startRecording(); });
 $('orbBtn').addEventListener('click', () => { if (state === 'listening') stopRecording(); });
 $('dockOrbBtn').addEventListener('click', () => { if (state === 'speaking') { audioEl.pause(); const f = audioEl.onended; if (f) f(); } });
-$('newChat').addEventListener('click', () => location.reload());
+$('newChat').addEventListener('click', () => { try { history.scrollRestoration = 'manual'; } catch (e) {} window.scrollTo(0, 0); location.reload(); });
+['wheel','touchmove','pointerdown','keydown'].forEach(ev => window.addEventListener(ev, () => { if (activeReveal) activeReveal.stopFollow(); }, {passive:true}));
 document.querySelectorAll('.suggestion').forEach(b => b.addEventListener('click', () => { input.value = b.textContent; autosize(); updateSend(); submitFromInput(); }));
 function drawOrb2D(c, t, energy) {
-  const rect = c.getBoundingClientRect(); if (rect.width < 2) return;
+  const cw = c.clientWidth; if (cw < 2) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const w = Math.round(rect.width * dpr);
+  const w = Math.round(cw * dpr);
   if (c.width !== w || c.height !== w) { c.width = w; c.height = w; }
   const ctx = c.getContext('2d'); const cx = w/2, cy = w/2, R = w*0.44;
   ctx.clearRect(0, 0, w, w);
@@ -327,12 +598,16 @@ function drawOrb2D(c, t, energy) {
   }
   ctx.globalCompositeOperation = 'source-over';
   const hg = ctx.createRadialGradient(cx-R*0.38, cy-R*0.44, 0, cx-R*0.38, cy-R*0.44, R*0.9);
-  hg.addColorStop(0, 'rgba(255,255,255,.95)'); hg.addColorStop(.18, 'rgba(255,255,255,.55)'); hg.addColorStop(.55, 'rgba(255,255,255,0)');
+  const hk = .80 + .18*energy;
+  hg.addColorStop(0, 'rgba(255,255,255,' + (.95*hk).toFixed(3) + ')'); hg.addColorStop(.18, 'rgba(255,255,255,' + (.55*hk).toFixed(3) + ')'); hg.addColorStop(.55, 'rgba(255,255,255,0)');
   ctx.fillStyle = hg; ctx.fillRect(0, 0, w, w);
+  const limb = ctx.createRadialGradient(cx, cy, R*.60, cx, cy, R);
+  limb.addColorStop(0, 'rgba(110,165,255,0)'); limb.addColorStop(.80, 'rgba(110,165,255,' + (.04 + .10*energy).toFixed(3) + ')'); limb.addColorStop(1, 'rgba(160,200,255,' + (.10 + .24*energy).toFixed(3) + ')');
+  ctx.fillStyle = limb; ctx.fillRect(0, 0, w, w);
   const sh = ctx.createLinearGradient(0, cy, 0, cy+R); sh.addColorStop(0, 'rgba(4,15,55,0)'); sh.addColorStop(1, 'rgba(4,15,55,.42)');
   ctx.fillStyle = sh; ctx.fillRect(0, 0, w, w);
   ctx.restore();
-  ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.283); ctx.strokeStyle = 'rgba(200,225,255,.34)'; ctx.lineWidth = Math.max(1, w*.0035); ctx.stroke();
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.283); ctx.strokeStyle = 'rgba(200,225,255,' + (.22 + .50*energy).toFixed(3) + ')'; ctx.lineWidth = Math.max(1, w*.0035); ctx.stroke();
 }
 function orbGLCompile(gl, type, src) { const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.warn('orb shader', gl.getShaderInfoLog(sh)); gl.deleteShader(sh); return null; } return sh; }
 function ensureOrbGL(c) {
@@ -341,7 +616,7 @@ function ensureOrbGL(c) {
     const gl = c.getContext('webgl', {alpha:true, antialias:true, premultipliedAlpha:true, preserveDrawingBuffer:true});
     if (!gl) { c._orbGL = null; return null; }
     const vs = 'attribute vec2 a_position; varying vec2 vUv; void main(){ vUv = a_position*0.5+0.5; gl_Position = vec4(a_position, 0.0, 1.0); }';
-    const fs = "precision highp float;\nvarying vec2 vUv;\nuniform float uTime; uniform float uEnergy;\nfloat hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }\nfloat noise(vec2 p){ vec2 i=floor(p); vec2 f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x), mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x), f.y); }\nfloat fbm(vec2 p){ float v=0.5*noise(p); v+=0.3*noise(p*2.0+vec2(3.1,1.9)); v+=0.2*noise(p*4.0+vec2(7.3,4.2)); return v; }\nvoid main(){\n vec2 p=(vUv-.5)*2.;\n float r=length(p);\n float alpha=1.-smoothstep(.965,1.,r);\n if(alpha<=0.) discard;\n float t=uTime;\n vec2 w=p*1.15;\n w += .22*vec2(sin(w.y*1.1 + t*.13), cos(w.x*.95 - t*.11));\n float n=fbm(w + vec2(t*.022, -t*.018));\n float n2=noise(w*1.55 + vec2(3.7,1.3) + vec2(-t*.017, t*.02));\n float v=.78*n + .22*n2;\n float hs=.5+.5*sin(t*.07);\n vec3 deep=mix(vec3(.035,.095,.36), vec3(.05,.10,.40), hs);\n vec3 mid=mix(vec3(.12,.41,.96), vec3(.16,.50,1.0), hs);\n vec3 pale=mix(vec3(.71,.84,1.0), vec3(.86,.94,1.0), hs);\n vec3 col=mix(deep,mid,smoothstep(.30,.57,v));\n col=mix(col,pale,smoothstep(.55,.78,v));\n vec3 nrm=normalize(vec3(p,sqrt(max(0.,1.-r*r))+.001));\n float l=max(dot(nrm,normalize(vec3(-.55,.68,.62))),0.);\n col += vec3(.10,.15,.26)*pow(l,2.2);\n float hl=1.-smoothstep(0.,.30,length(p-vec2(-.30,.38)));\n col += vec3(.62,.77,1.)*hl*(.55+.10*uEnergy);\n float shimmer=.5+.5*sin(r*17.0 - t*1.6 + .8*sin(p.y*2.0 + t*.25));\n col += vec3(.35,.55,.95)*shimmer*smoothstep(.10,.95,r)*uEnergy*.09;\n col *= .82+.18*smoothstep(-.95,.45,p.y);\n col += smoothstep(.80,1.,r)*vec3(.18,.38,.85)*(.25+.20*uEnergy);\n col *= .93+.10*uEnergy;\n gl_FragColor=vec4(col*alpha,alpha);\n}";
+    const fs = "precision highp float;\nvarying vec2 vUv;\nuniform float uTime; uniform float uEnergy;\nfloat hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }\nfloat noise(vec2 p){ vec2 i=floor(p); vec2 f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x), mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x), f.y); }\nfloat fbm(vec2 p){ float v=0.5*noise(p); v+=0.3*noise(p*2.0+vec2(3.1,1.9)); v+=0.2*noise(p*4.0+vec2(7.3,4.2)); return v; }\nvoid main(){\n vec2 p=(vUv-.5)*2.;\n float r=length(p);\n float alpha=1.-smoothstep(.965,1.,r);\n if(alpha<=0.) discard;\n float t=uTime;\n float breath=.5+.5*sin(t*.62);\n vec2 w=p*1.15;\n w += .22*vec2(sin(w.y*1.1 + t*.13), cos(w.x*.95 - t*.11));\n float n=fbm(w + vec2(t*.022, -t*.018));\n float n2=noise(w*1.55 + vec2(3.7,1.3) + vec2(-t*.017, t*.02));\n float v=.78*n + .22*n2;\n float hs=.5+.5*sin(t*.07);\n vec3 deep=mix(vec3(.035,.095,.36), vec3(.05,.10,.40), hs);\n vec3 mid=mix(vec3(.12,.41,.96), vec3(.16,.50,1.0), hs);\n vec3 pale=mix(vec3(.71,.84,1.0), vec3(.86,.94,1.0), hs);\n vec3 col=mix(deep,mid,smoothstep(.30,.57,v));\n col=mix(col,pale,smoothstep(.55,.78,v));\n // inner luminous volume: soft light pool + brighter water crests\n float nz=sqrt(max(0.,1.-r*r));\n float pool=exp(-2.6*dot(p-vec2(-.14,.08), p-vec2(-.14,.08)));\n col += vec3(.20,.33,.70)*pool*(.07+.24*uEnergy);\n col += vec3(.22,.38,.78)*smoothstep(.50,.80,v)*(.03+.09*uEnergy);\n vec3 nrm=normalize(vec3(p,nz+.001));\n float l=max(dot(nrm,normalize(vec3(-.55,.68,.62))),0.);\n col += vec3(.10,.15,.26)*pow(l,2.2);\n // fresnel atmosphere + crisp inner limb glow\n float fres=pow(1.-nz,3.0);\n col += vec3(.32,.58,1.0)*fres*(.08+.26*uEnergy);\n col += vec3(.42,.68,1.0)*smoothstep(.82,1.,r)*(.10+.20*uEnergy);\n float hl=1.-smoothstep(0.,.30,length(p-vec2(-.30,.38)));\n col += vec3(.62,.77,1.)*hl*(.55+.10*uEnergy);\n float shimmer=.5+.5*sin(r*17.0 - t*1.6 + .8*sin(p.y*2.0 + t*.25));\n col += vec3(.35,.55,.95)*shimmer*smoothstep(.10,.95,r)*uEnergy*.09;\n col *= .82+.18*smoothstep(-.95,.45,p.y);\n col += smoothstep(.80,1.,r)*vec3(.18,.38,.85)*(.25+.20*uEnergy);\n col *= .93+.10*uEnergy;\n // gentle breath + soft highlight shoulder (no washout)\n col *= 1.+.05*breath*uEnergy;\n col = col/(1.+.22*col);\n col *= 1.13;\n gl_FragColor=vec4(col*alpha,alpha);\n}";
     const v = orbGLCompile(gl, gl.VERTEX_SHADER, vs), f = orbGLCompile(gl, gl.FRAGMENT_SHADER, fs);
     if (!v || !f) { c._orbGL = null; return null; }
     const prog = gl.createProgram(); gl.attachShader(prog, v); gl.attachShader(prog, f); gl.linkProgram(prog);
@@ -354,9 +629,9 @@ function ensureOrbGL(c) {
   } catch(e) { console.warn('webgl orb unavailable', e); c._orbGL = null; return null; }
 }
 function drawOrbGL(c, o, t, energy) {
-  const rect = c.getBoundingClientRect(); if (rect.width < 2) return;
+  const cw = c.clientWidth; if (cw < 2) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const w = Math.round(rect.width * dpr);
+  const w = Math.round(cw * dpr);
   if (c.width !== w || c.height !== w) { c.width = w; c.height = w; }
   const gl = o.gl; gl.viewport(0, 0, c.width, c.height); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT);
   gl.useProgram(o.prog); gl.bindBuffer(gl.ARRAY_BUFFER, o.buf); gl.enableVertexAttribArray(o.loc); gl.vertexAttribPointer(o.loc, 2, gl.FLOAT, false, 0, 0);
@@ -364,16 +639,28 @@ function drawOrbGL(c, o, t, energy) {
 }
 const orbT0 = performance.now();
 let micLevel = 0, audioCtx = null, analyser = null, micBuf = null;
-let orbEnergy = 0.22;
+let orbEnergy = 0.18, orbEnergyShown = '', orbLastT = orbT0;
+function smoothstep(a, b, x) { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
 function orbFrame(now) {
   const t = (now - orbT0) / 1000;
   if (state === 'listening' && analyser && micBuf) { analyser.getFloatTimeDomainData(micBuf); let s=0; for (let i=0;i<micBuf.length;i++) s+=micBuf[i]*micBuf[i]; micLevel = Math.sqrt(s/micBuf.length); } else micLevel = 0;
-  const target = state === 'speaking' ? 0.88 : state === 'listening' ? (0.34 + Math.min(0.66, micLevel*2.6)) : state === 'thinking' ? 0.32 : 0.22;
-  orbEnergy += (target - orbEnergy) * 0.045;
+  const dt = Math.min(0.05, Math.max(0, (now - orbLastT) / 1000)); orbLastT = now;
+  let target;
+  if (state === 'speaking') target = 0.84 + 0.06 * Math.sin(t * Math.PI * 2 / 3.2);
+  else if (state === 'listening') target = 0.40 + 0.60 * smoothstep(0.012, 0.12, micLevel);
+  else if (state === 'thinking') target = 0.30;
+  else target = 0.18;
+  orbEnergy += (target - orbEnergy) * (1 - Math.exp(-dt / (target > orbEnergy ? 0.08 : 0.32)));
+  const es = orbEnergy.toFixed(3);
+  if (es !== orbEnergyShown) { orbEnergyShown = es; document.documentElement.style.setProperty('--orb-energy', es); }
   document.querySelectorAll('.orb-canvas').forEach(c => { const o = ensureOrbGL(c); if (o) drawOrbGL(c, o, t, orbEnergy); else drawOrb2D(c, t, orbEnergy); });
   requestAnimationFrame(orbFrame);
 }
 requestAnimationFrame(orbFrame);
+if (window.MayaUpload && window.MayaUpload.initUploadUI) {
+  window.MayaUpload.initUploadUI({ composerEl: document.querySelector('.composer') });
+  document.querySelector('.composer').addEventListener('maya-upload-change', updateSend);
+}
 setState('idle'); input.focus();
 </script>
 </body>
