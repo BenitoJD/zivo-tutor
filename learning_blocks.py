@@ -1,4 +1,4 @@
-"""Structured learning blocks for Maya.
+"""Structured learning blocks for Zivo.
 
 A reply is clean spoken text optionally followed by at most one QUIZ block and
 one DIAGRAM block:
@@ -340,7 +340,7 @@ def parse_blocks(raw_text: str) -> Dict[str, Any]:
 
 def history_content(text: str, quiz: Optional[Dict[str, Any]] = None,
                     diagram: Optional[str] = None) -> str:
-    """Build the assistant history entry so Maya remembers what she asked.
+    """Build the assistant history entry so Zivo remembers what she asked.
 
     Stores the clean spoken text plus validated blocks in canonical wire
     format.  A later turn can then refer back to the exact quiz question,

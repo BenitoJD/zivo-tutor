@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure Maya prompt caching on the live local server.
+"""Measure Zivo prompt caching on the live local server.
 
 Runs four short messages in one session, prints per-turn prompt/cached token
 counts + hit rate, then the aggregate /api/cache_stats. The first call of a fresh

@@ -1,7 +1,7 @@
-# check_diagram.py — geometry checker for Maya's inline SVG diagrams
+# check_diagram.py — geometry checker for Zivo's inline SVG diagrams
 
 Structural + rendered-geometry QA for the SVG a Pi diagram illustrator writes.
-It is the gate behind Maya's 480-wide diagram card: run it after every edit,
+It is the gate behind Zivo's 480-wide diagram card: run it after every edit,
 read the errors, fix coordinates/words, repeat until it exits **0**, and view
 the \`--png\` preview before you finish.
 
@@ -29,7 +29,7 @@ Exit codes: **0 = pass** (warnings allowed), **1 = diagram issues**,
 
 Requires only Python 3 stdlib and headless Chrome (macOS default
 \`/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\`; override with
-\`--chrome PATH\` or \`MAYA_CHROME\`). No pip packages.
+\`--chrome PATH\` or \`ZIVO_CHROME\`). No pip packages.
 
 ## Options
 
@@ -40,10 +40,10 @@ Requires only Python 3 stdlib and headless Chrome (macOS default
 | \`--min-font UNITS\` | override the minimum effective font size (viewBox units). Default: \`13.5 * viewBoxWidth / 320\` → **20.25u at 480 wide** |
 | \`--margin UNITS\` | minimum text distance from every viewBox edge (default **8**) |
 | \`--timeout SECONDS\` | total headless-Chrome budget for measure + screenshot (default **25**) |
-| \`--chrome PATH\` | Chrome binary, or set \`MAYA_CHROME\` |
+| \`--chrome PATH\` | Chrome binary, or set \`ZIVO_CHROME\` |
 | \`--version\` | print version |
 
-\`MAYA_TUTOR_ROOT\` can point at the maya-tutor checkout if the script cannot
+\`ZIVO_TUTOR_ROOT\` can point at the zivo-tutor checkout if the script cannot
 find \`learning_blocks.py\` by walking up from its own path.
 
 ## What it checks
@@ -55,7 +55,7 @@ from the repo's \`learning_blocks.py\` — scripts/config/scripts, DOCTYPE, exte
 URLs, etc. are rejected exactly as the app rejects them). **If validation fails
 the checker exits 1 with one \`[invalid_svg]\` issue and does not run Chrome.**
 
-On top of that it enforces Maya's root contract:
+On top of that it enforces Zivo's root contract:
 
 - root \`<svg>\` has \`role="img"\` and a non-empty \`aria-label\` (or an
   \`aria-labelledby\` that resolves to an existing id)
@@ -125,7 +125,7 @@ rects / all rendered shapes; an \`id\` is shown when the element has one.
 
 ## Font-size rule (why 20.25u at 480 wide)
 
-Maya's card is roughly 300 CSS px wide, whatever the viewBox width. **13.5
+Zivo's card is roughly 300 CSS px wide, whatever the viewBox width. **13.5
 viewBox units at a 320-wide reference** is the smallest readable label (12.7 CSS
 px at 300 px); the same physical size in a 480-wide viewBox is
 \`13.5 * 480 / 320 = 20.25\` units. The checker therefore scales the floor with

@@ -33,7 +33,7 @@ def run(args, timeout: int = 90):
 class CheckerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.TemporaryDirectory(prefix="maya-check-test-")
+        cls.tmp = tempfile.TemporaryDirectory(prefix="zivo-check-test-")
         cls.dir = Path(cls.tmp.name)
 
     @classmethod

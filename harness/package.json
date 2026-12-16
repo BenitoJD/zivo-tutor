@@ -1,8 +1,8 @@
 {
-  "name": "maya-diagram-harness",
+  "name": "zivo-diagram-harness",
   "private": true,
   "version": "1.0.0",
-  "description": "Pi agent harness integrated as Maya's diagram illustrator",
+  "description": "Pi agent harness integrated as Zivo's diagram illustrator",
   "dependencies": {
     "@earendil-works/pi-coding-agent": "1.10.0"
   }

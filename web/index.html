@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fcfcfa">
-<title>Maya — Learn anything</title>
+<title>Zivo — Learn anything</title>
 <style>
 :root{--bg:#fcfcfa;--ink:#121212;--muted:#797977;--line:#e4e4e0;--soft:#f0f0ed;--blue:#2c65e9;--blue-soft:#edf3ff;--radius:26px}
 *{box-sizing:border-box}
@@ -153,7 +153,7 @@ body[data-state='listening'] .voice-stage::before{background:radial-gradient(cir
 .quiz-feedback:empty{display:none}
 .quiz-feedback strong{font-weight:650;color:#1e2c46}
 @media(max-width:640px){.diagram-card{padding:8px;border-radius:15px;margin-top:12px}.quiz{margin-top:12px;padding:13px 13px 12px;border-radius:16px}.quiz-question{font-size:15px}.quiz-option{font-size:14px;padding:8px 9px;gap:8px}.quiz-feedback{font-size:13px}}
-/* progressive word reveal while Maya's audio plays */
+/* progressive word reveal while Zivo's audio plays */
 .ai-text .reveal-word{display:inline-block;max-width:100%;opacity:0;filter:blur(5px);transform:translateY(.28em);transition:opacity .25s ease,filter .25s ease,transform .25s ease}
 .ai-text .reveal-word.is-revealed{opacity:1;filter:blur(0);transform:translateY(0)}
 .reveal-gate{visibility:hidden;opacity:0;pointer-events:none}
@@ -199,26 +199,26 @@ body[data-state='listening'] .voice-stage::before{background:radial-gradient(cir
     0 24px 54px -20px rgba(20,45,115,.34),
     0 12px 28px -14px rgba(44,101,233,.42);
 }
-.composer.maya-has-upload{padding-left:10px}
-.composer.maya-upload-dragover{
+.composer.zivo-has-upload{padding-left:10px}
+.composer.zivo-upload-dragover{
   border-color:rgba(44,101,233,.55);background:#f8fbff;
   box-shadow:0 0 0 4px rgba(44,101,233,.10),0 22px 44px -20px rgba(21,40,88,.28);
 }
-.composer .maya-upload-btn{
+.composer .zivo-upload-btn{
   flex:0 0 40px;width:40px;height:40px;margin:0;
   border:1px solid rgba(15,23,42,.07);border-radius:50%;
   background:#f5f6f9;color:#20232b;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 2px rgba(15,23,42,.04);
   transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease,box-shadow .18s ease;
 }
-.composer .maya-upload-btn svg{width:18px;height:18px}
-.composer .maya-upload-btn svg path{stroke-width:1.8}
-.composer .maya-upload-btn:hover{
+.composer .zivo-upload-btn svg{width:18px;height:18px}
+.composer .zivo-upload-btn svg path{stroke-width:1.8}
+.composer .zivo-upload-btn:hover{
   background:#fff;border-color:rgba(44,101,233,.28);color:var(--blue);
   box-shadow:0 7px 16px -8px rgba(24,39,75,.25);
 }
-.composer .maya-upload-btn:active{transform:scale(.93)}
-.composer .maya-upload-tray{max-width:820px}
+.composer .zivo-upload-btn:active{transform:scale(.93)}
+.composer .zivo-upload-tray{max-width:820px}
 #input{
   font-size:17px;font-weight:450;letter-spacing:-.012em;line-height:1.42;
   padding:9px 2px 9px 3px;min-height:38px;max-height:160px;
@@ -270,7 +270,7 @@ body[data-state='listening'] .voice-stage::before{background:radial-gradient(cir
   background:radial-gradient(circle at 50% 42%,#ffffff 0%,#eff4ff 62%,#e0ebff 100%) !important;
   box-shadow:0 0 0 1px rgba(49,102,238,.16),0 4px 12px -6px rgba(44,101,233,.28);
 }
-.wave:focus-visible,.send:focus-visible,.composer .maya-upload-btn:focus-visible{outline:2px solid rgba(44,101,233,.55);outline-offset:3px}
+.wave:focus-visible,.send:focus-visible,.composer .zivo-upload-btn:focus-visible{outline:2px solid rgba(44,101,233,.55);outline-offset:3px}
 .hint{
   max-width:820px;margin:11px auto 0;padding:0 8px;
   display:flex;align-items:center;justify-content:center;gap:6px;
@@ -284,8 +284,8 @@ body[data-state='listening'] .voice-stage::before{background:radial-gradient(cir
 @media(max-width:640px){
   .composer-wrap{padding:14px 14px calc(12px + env(safe-area-inset-bottom))}
   .composer{gap:6px;padding:7px 7px 7px 8px;border-radius:32px}
-  .composer.maya-has-upload{padding-left:8px}
-  .composer .maya-upload-btn{flex-basis:38px;width:38px;height:38px}
+  .composer.zivo-has-upload{padding-left:8px}
+  .composer .zivo-upload-btn{flex-basis:38px;width:38px;height:38px}
   #input{font-size:16px;padding:8px 1px;min-height:36px}
   .send{width:36px;height:36px;flex-basis:36px}
   .send svg{width:18px;height:18px}
@@ -317,7 +317,7 @@ body[data-state='listening'] .voice-stage::before{background:radial-gradient(cir
 .hint::before{background:#7b8494;box-shadow:none}
 /* ═══════════════════════════════════════════════════════════════════
    THE TIDE LENS — a precision sapphire-glass ocean, lit by one key.
-   One material, one light, one blue. Glow is earned by Maya's voice.
+   One material, one light, one blue. Glow is earned by Zivo's voice.
    ═══════════════════════════════════════════════════════════════════ */
 /* Hero: a gallery object with a quiet ambient spill and natural contact shadow */
 .welcome .hero-orb-wrap{position:relative;isolation:isolate}
@@ -336,7 +336,7 @@ body[data-state='listening'] .voice-stage::before{background:radial-gradient(cir
 .wave:disabled{opacity:.52;filter:saturate(.5);background:transparent !important;box-shadow:none !important;cursor:default}
 .wave:disabled .orb-canvas{filter:drop-shadow(0 2px 3px rgba(8,28,92,.18))}
 
-/* Docked orb while Maya speaks: one soft aura that blooms after the voice, never a ring stack */
+/* Docked orb while Zivo speaks: one soft aura that blooms after the voice, never a ring stack */
 .voice-dock-orb{isolation:isolate}
 .voice-dock-orb .orb-canvas{filter:drop-shadow(0 14px 16px rgba(7,25,84,.22))}
 .voice-dock-orb::before{content:'';position:absolute;inset:-38%;z-index:-1;border-radius:50%;pointer-events:none;background:radial-gradient(circle closest-side,rgba(58,112,255,.48) 0%,rgba(52,104,255,.27) 38%,rgba(48,100,255,.09) 66%,rgba(48,100,255,0) 100%);filter:blur(18px);opacity:calc(.24 + .60*var(--orb-aura,.8));transform:scale(calc(.93 + .10*var(--orb-energy,.8)));animation:none}
@@ -359,7 +359,7 @@ body[data-state='listening'] .voice-stage::before{background:radial-gradient(cir
 </head>
 <body>
 <header class="topbar">
-  <div class="brand">maya<span>.</span></div>
+  <div class="brand">zivo<span>.</span></div>
   <div class="top-right">
     <span id="status" class="status idle" aria-hidden="true"><span class="dot"></span><span id="statusText">Ready</span></span>
     <button id="newChat" class="new-chat" type="button">New chat</button>
@@ -374,20 +374,20 @@ body[data-state='listening'] .voice-stage::before{background:radial-gradient(cir
 </main>
 <div class="composer-wrap">
   <div id="voiceDock" class="voice-dock" hidden>
-    <button id="dockOrbBtn" class="voice-dock-orb" type="button" aria-label="Stop Maya's voice">
+    <button id="dockOrbBtn" class="voice-dock-orb" type="button" aria-label="Stop Zivo's voice">
       <canvas id="dockOrb" class="orb-canvas" aria-hidden="true"></canvas>
     </button>
-    <div id="dockLabel" class="voice-dock-label">Maya is speaking</div>
+    <div id="dockLabel" class="voice-dock-label">Zivo is speaking</div>
   </div>
   <div class="composer">
-    <textarea id="input" rows="1" placeholder="Ask anything…" aria-label="Ask Maya anything" autocomplete="off"></textarea>
+    <textarea id="input" rows="1" placeholder="Ask anything…" aria-label="Ask Zivo anything" autocomplete="off"></textarea>
     <button id="sendBtn" class="send" type="button" aria-label="Send message" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none"><path d="M12 19.5V4.5M5.5 11 12 4.5 18.5 11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button id="waveBtn" class="wave" type="button" data-state="idle" aria-label="Tap to speak"><canvas id="waveOrb" class="orb-canvas" aria-hidden="true"></canvas></button>
   </div>
   <p id="hint" class="hint">Type, or tap the blue wave to speak. <b>English only · no time limit</b></p>
 </div>
 <div id="voiceStage" class="voice-stage" hidden role="dialog" aria-modal="true" aria-label="Voice mode">
-  <div class="voice-brand">maya<span>.</span></div>
+  <div class="voice-brand">zivo<span>.</span></div>
   <div class="voice-box">
     <button id="orbBtn" class="orb-btn" type="button" aria-label="Finish recording"><canvas id="orbCanvas" class="orb-canvas" aria-hidden="true"></canvas></button>
     <h2 id="voiceState" class="voice-state">Listening</h2>
@@ -412,7 +412,7 @@ const HINTS = {
   idle: 'Tap the orb to speak',
   listening: 'Listening… tap the orb to finish',
   thinking: 'Thinking…',
-  speaking: 'Maya is speaking…'
+  speaking: 'Zivo is speaking…'
 };
 function instantScrollTo(y) { const root = document.documentElement, prev = root.style.scrollBehavior; root.style.scrollBehavior = 'auto'; window.scrollTo(0, y); root.style.scrollBehavior = prev; }
 function scrollByInstant(delta) { if (!delta) return; const root = document.documentElement, prev = root.style.scrollBehavior; root.style.scrollBehavior = 'auto'; window.scrollBy(0, delta); root.style.scrollBehavior = prev; }
@@ -435,8 +435,8 @@ function setState(s) {
   document.body.classList.toggle('is-speaking', s === 'speaking');
   document.body.style.overflow = showStage ? 'hidden' : '';
   if (s !== 'idle') {
-    $('voiceState').textContent = {listening:'Listening', thinking:'Thinking', speaking:'Maya is speaking'}[s] || '';
-    $('voiceSub').textContent = {listening:'Speak now. Tap the orb when you’re done.', thinking:'Maya is thinking deeply…', speaking:'Listen to Maya — the answer is in the chat below.'}[s] || '';
+    $('voiceState').textContent = {listening:'Listening', thinking:'Thinking', speaking:'Zivo is speaking'}[s] || '';
+    $('voiceSub').textContent = {listening:'Speak now. Tap the orb when you’re done.', thinking:'Zivo is thinking deeply…', speaking:'Listen to Zivo — the answer is in the chat below.'}[s] || '';
     $('orbBtn').disabled = (s !== 'listening');
     if (s === 'listening' || s === 'thinking') $('voiceCaption').textContent = '';
   }
@@ -445,7 +445,7 @@ function setState(s) {
   if (s === 'speaking' && prev === 'thinking') jumpToAnswerStart();
 }
 function updateSend() {
-  const mu = window.MayaUpload;
+  const mu = window.ZivoUpload;
   const hasAtt = !!(mu && mu.hasReadyAttachments && mu.hasReadyAttachments());
   const uploading = !!(mu && mu.isUploading && mu.isUploading());
   sendBtn.disabled = state !== 'idle' || uploading || !(input.value.trim() || hasAtt);
@@ -599,13 +599,13 @@ function sanitizeSvg(raw) {
 function buildDiagram(raw) {
   if (raw == null || raw === '') return null;
   const svg = sanitizeSvg(raw);
-  if (!svg) { console.warn('Maya: skipped invalid diagram SVG'); return null; }
+  if (!svg) { console.warn('Zivo: skipped invalid diagram SVG'); return null; }
   const fig = document.createElement('figure'); fig.className = 'diagram-card'; fig.appendChild(svg);
   return fig;
 }
 function buildDiagramPending() {
   const fig = document.createElement('figure'); fig.className = 'diagram-card diagram-pending';
-  fig.setAttribute('role', 'img'); fig.setAttribute('aria-label', 'Maya’s illustrator is sketching the diagram');
+  fig.setAttribute('role', 'img'); fig.setAttribute('aria-label', 'Zivo’s illustrator is sketching the diagram');
   const head = document.createElement('div'); head.className = 'diagram-pending-head';
   const dot = document.createElement('span'); dot.className = 'diagram-pending-dot'; dot.setAttribute('aria-hidden', 'true');
   const label = document.createElement('span'); label.textContent = 'Illustrator is sketching this diagram…';
@@ -649,7 +649,7 @@ function buildQuiz(quiz) {
   const options = Array.isArray(quiz.options) ? quiz.options.map(o => typeof o === 'string' ? o.trim() : '') : [];
   const answer = typeof quiz.answer === 'number' ? quiz.answer : (typeof quiz.answer === 'string' && quiz.answer.trim() !== '' ? Number(quiz.answer) : NaN);
   if (!question || options.length !== 4 || options.some(o => !o) || !Number.isInteger(answer) || answer < 0 || answer > 3) {
-    console.warn('Maya: skipped malformed quiz'); return null;
+    console.warn('Zivo: skipped malformed quiz'); return null;
   }
   const explanation = typeof quiz.explanation === 'string' ? quiz.explanation.trim() : '';
   const card = document.createElement('div'); card.className = 'quiz'; card.setAttribute('role', 'group');
@@ -691,7 +691,7 @@ function addAssistant(text, b64, effort, quiz, diagram, diagramJob) {
   const row = document.createElement('div'); row.className = 'msg ai';
   const av = document.createElement('div'); av.className = 'avatar'; av.textContent = 'M'; av.setAttribute('aria-hidden','true');
   const body = document.createElement('div'); body.className = 'ai-body';
-  const nm = document.createElement('div'); nm.className = 'ai-name'; nm.textContent = 'Maya';
+  const nm = document.createElement('div'); nm.className = 'ai-name'; nm.textContent = 'Zivo';
   const tx = document.createElement('div'); tx.className = 'ai-text';
   const reveal = createTextReveal(tx, text);
   body.append(nm, tx);
@@ -749,7 +749,7 @@ function playAnswer(b64, reveal) {
 }
 async function doChat(payload) {
   if (inflight) return; inflight = true;
-  const att = (window.MayaUpload && window.MayaUpload.consumeAttachmentIds) ? window.MayaUpload.consumeAttachmentIds() : [];
+  const att = (window.ZivoUpload && window.ZivoUpload.consumeAttachmentIds) ? window.ZivoUpload.consumeAttachmentIds() : [];
   if (att.length) payload = Object.assign({}, payload, { attachments: att });
   hideWelcome(); setState('thinking'); const thinking = addThinking();
   try {
@@ -768,7 +768,7 @@ async function doChat(payload) {
 function submitFromInput() {
   if (state !== 'idle' || inflight) return;
   const v = input.value.trim();
-  const mu = window.MayaUpload;
+  const mu = window.ZivoUpload;
   if (mu && mu.isUploading && mu.isUploading()) { toast('Wait for the upload to finish first.'); return; }
   if (!v && !(mu && mu.hasReadyAttachments && mu.hasReadyAttachments())) return;
   input.value = ''; autosize(); updateSend();
@@ -779,7 +779,7 @@ sendBtn.addEventListener('click', submitFromInput);
 function blobB64(blob) { return new Promise((resolve, reject) => { const r = new FileReader(); r.onloadend = () => resolve(String(r.result).split(',')[1] || ''); r.onerror = reject; r.readAsDataURL(blob); }); }
 async function startRecording() {
   if (state !== 'idle' || inflight) return;
-  if (window.MayaUpload && window.MayaUpload.isUploading && window.MayaUpload.isUploading()) { toast('Wait for the upload to finish first.'); return; }
+  if (window.ZivoUpload && window.ZivoUpload.isUploading && window.ZivoUpload.isUploading()) { toast('Wait for the upload to finish first.'); return; }
   try {
     media = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
     try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { audioCtx = new AC(); const src = audioCtx.createMediaStreamSource(media); analyser = audioCtx.createAnalyser(); analyser.fftSize = 512; src.connect(analyser); micBuf = new Float32Array(analyser.fftSize); } } catch(e) {}
@@ -928,9 +928,9 @@ function orbFrame(now) {
 }
 requestAnimationFrame(orbFrame);
 
-if (window.MayaUpload && window.MayaUpload.initUploadUI) {
-  window.MayaUpload.initUploadUI({ composerEl: document.querySelector('.composer') });
-  document.querySelector('.composer').addEventListener('maya-upload-change', updateSend);
+if (window.ZivoUpload && window.ZivoUpload.initUploadUI) {
+  window.ZivoUpload.initUploadUI({ composerEl: document.querySelector('.composer') });
+  document.querySelector('.composer').addEventListener('zivo-upload-change', updateSend);
 }
 setState('idle'); input.focus();
 </script>

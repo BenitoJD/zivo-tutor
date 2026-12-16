@@ -2,7 +2,7 @@
 'use strict';
 
 /**
- * cdp_blocks_test.js - QA for Maya's inline MCQ + diagram learning blocks (task-8).
+ * cdp_blocks_test.js - QA for Zivo's inline MCQ + diagram learning blocks (task-8).
  *
  * Owned by blocks-qa. Writes only /tmp artifacts; never edits app files and never restarts
  * the server. App under test: http://127.0.0.1:8787.
@@ -29,10 +29,10 @@
  *   Exit code: 0 = all selected checks PASS, 1 = any FAIL or fatal error.
  *
  * PREREQUISITES (both must already be running; this script starts neither)
- *   1. Server: cd /Users/benito/Desktop/maya-tutor && PORT=8787 .venv/bin/python tutor_app.py
+ *   1. Server: cd /Users/benito/Desktop/zivo-tutor && PORT=8787 .venv/bin/python tutor_app.py
  *   2. Chrome with remote debugging on 9222. Either reuse a debug instance, or launch:
  *        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
- *          --remote-debugging-port=9222 --user-data-dir=/tmp/maya-cdp-profile \
+ *          --remote-debugging-port=9222 --user-data-dir=/tmp/zivo-cdp-profile \
  *          --no-first-run --no-default-browser-check http://127.0.0.1:8787/
  *      Check: curl http://127.0.0.1:9222/json/list
  *      The script ATTACHES to an existing page target and navigates it to the app; it does
@@ -41,7 +41,7 @@
  *   3. Node >= 22 (built-in fetch + WebSocket; verified on v24).
  *
  * ENV OVERRIDES
- *   MAYA_URL (http://127.0.0.1:8787)        CDP_URL (http://127.0.0.1:9222)
+ *   ZIVO_URL (http://127.0.0.1:8787)        CDP_URL (http://127.0.0.1:9222)
  *   CDP_WAIT_MS (120000)                     API_TIMEOUT_MS (180000)
  *   DIAGRAM_WAIT_MS (330000)                 wait for async Pi illustrator SVG after idle
  *   BLOCKS_QUESTION                          BLOCKS_SHOT (/tmp/blocks_answer.png)
@@ -51,7 +51,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const APP_URL = (process.env.MAYA_URL || 'http://127.0.0.1:8787').replace(/\/+$/, '');
+const APP_URL = (process.env.ZIVO_URL || 'http://127.0.0.1:8787').replace(/\/+$/, '');
 const CDP_URL = (process.env.CDP_URL || 'http://127.0.0.1:9222').replace(/\/+$/, '');
 const QUESTION = process.env.BLOCKS_QUESTION ||
   'Explain the difference between a stack and a queue. Give me a quick MCQ with four options and a simple diagram.';
@@ -83,16 +83,16 @@ function usage() {
     '  node cdp_blocks_test.js --ui-only   Chrome/CDP UI flow only',
     '  node cdp_blocks_test.js --help',
     '',
-    'Env: MAYA_URL=http://127.0.0.1:8787  CDP_URL=http://127.0.0.1:9222',
+    'Env: ZIVO_URL=http://127.0.0.1:8787  CDP_URL=http://127.0.0.1:9222',
     '     CDP_WAIT_MS=120000  API_TIMEOUT_MS=180000  BLOCKS_QUESTION=...',
     '     BLOCKS_SHOT=/tmp/blocks_answer.png  BLOCKS_API_DUMP=/tmp/blocks_api_check.json',
     '',
     'Chrome CDP (must already be running; the script does not launch it):',
-    '  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --remote-debugging-port=9222 --user-data-dir=/tmp/maya-cdp-profile --no-first-run --no-default-browser-check http://127.0.0.1:8787/',
+    '  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --remote-debugging-port=9222 --user-data-dir=/tmp/zivo-cdp-profile --no-first-run --no-default-browser-check http://127.0.0.1:8787/',
     '  curl http://127.0.0.1:9222/json/list',
     '',
     'Server (must already be running; the script does not restart it):',
-    '  cd /Users/benito/Desktop/maya-tutor && PORT=8787 .venv/bin/python tutor_app.py',
+    '  cd /Users/benito/Desktop/zivo-tutor && PORT=8787 .venv/bin/python tutor_app.py',
   ].join('\n'));
 }
 
@@ -101,7 +101,7 @@ function chromeHelp() {
     '',
     'Chrome DevTools Protocol endpoint not reachable at ' + CDP_URL + '.',
     'Start a dedicated Chrome with remote debugging enabled (keep it running), then rerun:',
-    '  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --remote-debugging-port=9222 --user-data-dir=/tmp/maya-cdp-profile --no-first-run --no-default-browser-check http://127.0.0.1:8787/',
+    '  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --remote-debugging-port=9222 --user-data-dir=/tmp/zivo-cdp-profile --no-first-run --no-default-browser-check http://127.0.0.1:8787/',
     'Verify with: curl ' + CDP_URL + '/json/list',
     'Or set CDP_URL to an already-running debug endpoint.',
     '',

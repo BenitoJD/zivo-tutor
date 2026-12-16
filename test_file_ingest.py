@@ -140,7 +140,7 @@ def png_to_heic(png_bytes):
     if not sips:
         return None
     try:
-        with tempfile.TemporaryDirectory(prefix="maya_test_heic_") as td:
+        with tempfile.TemporaryDirectory(prefix="zivo_test_heic_") as td:
             src = os.path.join(td, "in.png")
             dst = os.path.join(td, "out.heic")
             with open(src, "wb") as fh:

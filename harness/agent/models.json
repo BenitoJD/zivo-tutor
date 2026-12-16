@@ -3,7 +3,7 @@
   "providers": {
     "opencode-go": {
       "headers": {
-        "x-opencode-session": "maya-pi-diagram-cache"
+        "x-opencode-session": "zivo-pi-diagram-cache"
       }
     }
   }

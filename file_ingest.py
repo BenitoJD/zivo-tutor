@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""file_ingest.py - safe, dependency-light text extraction for Maya uploads.
+"""file_ingest.py - safe, dependency-light text extraction for Zivo uploads.
 
 Public contract
 ---------------
@@ -317,7 +317,7 @@ def _run_tool(argv, timeout: float = SUBPROCESS_TIMEOUT):
 @contextmanager
 def _temp_file(data: bytes, suffix: str):
     """Write bytes to a private temp file and always remove it afterwards."""
-    fd, path = tempfile.mkstemp(prefix="maya_ingest_", suffix=suffix)
+    fd, path = tempfile.mkstemp(prefix="zivo_ingest_", suffix=suffix)
     try:
         with os.fdopen(fd, "wb") as fh:
             fh.write(data)
@@ -556,7 +556,7 @@ def _ocr_pdf(data: bytes, max_pages: int = PDF_OCR_MAX_PAGES):
     """Render the first pages of a scanned PDF and OCR them. (text, pages_used)."""
     if not (_has_tool("pdftoppm") and _has_tool("tesseract")):
         return "", 0
-    workdir = tempfile.mkdtemp(prefix="maya_ingest_pdf_")
+    workdir = tempfile.mkdtemp(prefix="zivo_ingest_pdf_")
     try:
         pdf_path = os.path.join(workdir, "input.pdf")
         with open(pdf_path, "wb") as fh:
@@ -922,7 +922,7 @@ def _ocr_image(data: bytes, kind: str):
             "Image OCR is not available on this machine (tesseract was not found).",
         )
     kind = kind or "png"
-    workdir = tempfile.mkdtemp(prefix="maya_ingest_img_")
+    workdir = tempfile.mkdtemp(prefix="zivo_ingest_img_")
     try:
         src = os.path.join(workdir, "input" + _IMAGE_SUFFIX.get(kind, ".img"))
         with open(src, "wb") as fh:
@@ -1018,7 +1018,7 @@ def extract_text(filename, mime, data, *, max_bytes: int = MAX_UPLOAD_BYTES,
             shown = "." + ext if ext else "that file type"
             raise IngestError(
                 "unsupported_type",
-                "Unsupported file type (%s). Maya can read PDF, DOCX, text, Markdown, CSV, JSON, HTML and images (PNG, JPG, WebP, GIF, BMP, TIFF, HEIC)." % shown,
+                "Unsupported file type (%s). Zivo can read PDF, DOCX, text, Markdown, CSV, JSON, HTML and images (PNG, JPG, WebP, GIF, BMP, TIFF, HEIC)." % shown,
             )
 
         if fmt in _TEXT_FORMATS:

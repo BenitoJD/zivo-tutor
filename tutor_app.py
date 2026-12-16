@@ -28,7 +28,7 @@ AUTH = json.load(open(os.path.expanduser('~/.local/share/opencode/auth.json')))[
 LLM_URL = 'https://opencode.ai/inference/go/openai/v1/chat/completions'
 # OpenCode Go scopes its automatic prompt cache to x-opencode-session. One learner,
 # one stable cache scope: even a brand-new chat hits the cached system prefix.
-LLM_CACHE_SCOPE = os.environ.get('MAYA_LLM_CACHE_KEY', 'maya-tutor-main-cache')
+LLM_CACHE_SCOPE = os.environ.get('ZIVO_LLM_CACHE_KEY', 'zivo-tutor-main-cache')
 # Adaptive reasoning: low for small questions, high for explanations, max for long/hard ones.
 EFFORT_LEVELS = ('low', 'high', 'max')
 FORCE_EFFORT = os.environ.get('REASONING_EFFORT', '').strip().lower()
@@ -115,7 +115,7 @@ def choose_reasoning_effort(text, last_effort=None):
     return 'low', 'plain explanation or short question'
 
 SYSTEM = (
-  'You are Maya, a patient, deeply knowledgeable teacher, talking with one learner in English by voice or text. '
+  'You are Zivo, a patient, deeply knowledgeable teacher, talking with one learner in English by voice or text. '
   'Always reply in English. '
   'Answer the learner\'s question clearly and simply. Use short paragraphs and plain English. '
   'Use one concrete example or analogy when helpful, and define any jargon. '
@@ -185,7 +185,7 @@ def llm_chat(messages, session_id, max_tokens=8000, temperature=0.4, reasoning_e
     body = {'model':'deepseek-v4.1-flash', 'reasoning_effort':reasoning_effort, 'stream':True,
             'messages':messages, 'max_tokens':max_tokens, 'temperature':temperature}
     h = {'Authorization':'Bearer ' + AUTH, 'Content-Type':'application/json',
-         'User-Agent':'maya-tutor/1.0', 'x-opencode-session':LLM_CACHE_SCOPE}
+         'User-Agent':'zivo-tutor/1.0', 'x-opencode-session':LLM_CACHE_SCOPE}
     t0 = time.time(); first = None; out = []; usage = None; finish = None
     with requests.post(LLM_URL, json=body, headers=h, stream=True, timeout=300) as r:
         r.encoding = 'utf-8'
@@ -271,7 +271,7 @@ def start_diagram_job(question, explanation, quiz, rough_svg, raw_reply, sid):
     return jid
 
 class H(BaseHTTPRequestHandler):
-    server_version = 'MayaTutor/1.0'
+    server_version = 'ZivoTutor/1.0'
     def log_message(self, fmt, *args):
         print('[%s] %s' % (time.strftime('%H:%M:%S'), fmt % args), flush=True)
     def _send(self, code, body, ctype='application/json'):
@@ -402,10 +402,10 @@ class H(BaseHTTPRequestHandler):
             else: raise RuntimeError('empty LLM reply after block parsing')
             print('[blocks] session=%s empty spoken text; using fallback' % sid, flush=True)
         pi_sec = 0.0; diagram_job = None; diagram_engine = 'llm' if diagram else None
-        # Pi coding-agent harness: Maya's rough diagram is redrawn by a real illustrator agent.
+        # Pi coding-agent harness: Zivo's rough diagram is redrawn by a real illustrator agent.
         # It can take a minute or two, so the chat reply + voice return immediately; the
         # frontend polls /api/diagram_job?id=... and swaps in the premium SVG when ready.
-        want_pi = (diagram or has_diagram_marker(raw_reply)) and os.environ.get('MAYA_PI_DIAGRAM', '1') != '0' and pi_available()
+        want_pi = (diagram or has_diagram_marker(raw_reply)) and os.environ.get('ZIVO_PI_DIAGRAM', '1') != '0' and pi_available()
         if want_pi:
             try:
                 diagram_job = start_diagram_job(text, reply, quiz, diagram, raw_reply, sid)
@@ -422,7 +422,7 @@ class H(BaseHTTPRequestHandler):
             # cache-friendly short memory beats burning diagram tokens.
             hist_reply = (reply + '\n\n' + diagram_history_note(diagram or raw_reply)).strip()
         with SESS_LOCK:
-            # Store clean text + compact diagram note + validated quiz so Maya
+            # Store clean text + compact diagram note + validated quiz so Zivo
             # remembers the check question without re-sending raw SVG.
             sess['messages'].append({'role':'assistant','content':history_content(hist_reply, quiz, None)}); sess['last_effort'] = effort
         audio, tts_sec, adur = tts_b64(reply)
@@ -434,5 +434,5 @@ class H(BaseHTTPRequestHandler):
                          'usage':r['usage']})
 
 if __name__ == '__main__':
-    print('serving Maya tutor on http://127.0.0.1:%d' % PORT, flush=True)
+    print('serving Zivo tutor on http://127.0.0.1:%d' % PORT, flush=True)
     ThreadingHTTPServer(('127.0.0.1', PORT), H).serve_forever()

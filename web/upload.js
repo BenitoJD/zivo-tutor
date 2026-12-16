@@ -1,6 +1,6 @@
 /*!
- * MayaUpload v1.0.0 — self-contained attachment UI for the Maya tutor composer.
- * No dependencies. Exposes window.MayaUpload.
+ * ZivoUpload v1.0.0 — self-contained attachment UI for the Zivo tutor composer.
+ * No dependencies. Exposes window.ZivoUpload.
  *
  * ---------------------------------------------------------------------------
  * WIRE-UP in web/index.html (4 small edits; no other JS changes needed)
@@ -12,10 +12,10 @@
  *      <script src="/upload.js"></script>
  *
  * 3. At the end of the main inline <script>:
- *      window.MayaUpload.initUploadUI({ composerEl: document.querySelector('.composer') });
+ *      window.ZivoUpload.initUploadUI({ composerEl: document.querySelector('.composer') });
  *
  * 4. In doChat(payload), immediately after "if (inflight) return; inflight = true;":
- *      const att = window.MayaUpload.consumeAttachmentIds();
+ *      const att = window.ZivoUpload.consumeAttachmentIds();
  *      if (att.length) payload = Object.assign({}, payload, { attachments: att });
  *
  *    That single spot covers text sends AND voice sends (both go through doChat).
@@ -26,22 +26,22 @@
  *
  * RECOMMENDED (optional): keep Send disabled while a file is uploading and allow
  * an attachments-only message. In updateSend():
- *      sendBtn.disabled = state !== 'idle' || window.MayaUpload.isUploading() ||
- *        !(input.value.trim() || window.MayaUpload.hasReadyAttachments());
- *   document.querySelector('.composer').addEventListener('maya-upload-change', updateSend);
+ *      sendBtn.disabled = state !== 'idle' || window.ZivoUpload.isUploading() ||
+ *        !(input.value.trim() || window.ZivoUpload.hasReadyAttachments());
+ *   document.querySelector('.composer').addEventListener('zivo-upload-change', updateSend);
  * In submitFromInput(), allow an empty textarea when there are ready attachments,
  * and pass text: v || '' to doChat. (Only do this if /api/chat accepts an empty text
  * when attachments are present.)
  *
  * ---------------------------------------------------------------------------
- * Public API (window.MayaUpload)
+ * Public API (window.ZivoUpload)
  * ---------------------------------------------------------------------------
  *   initUploadUI({ composerEl, fileInputEl?, uploadUrl?, accept?, maxFileBytes?,
  *                  maxFiles?, uploadTimeoutMs?, dragAndDrop?, onChange?, onError? })
  *       Adds the + button, a hidden multiple file input, and the chip tray.
  *       composerEl accepts an Element or a selector string. Calling it again for the
  *       same composer is a no-op; calling it for a new composer replaces the old UI.
- *       Returns the MayaUpload API object. Options:
+ *       Returns the ZivoUpload API object. Options:
  *         uploadUrl         default '/api/upload'
  *         accept            default '.pdf,.txt,.md,.docx,image/*'
  *         maxFileBytes      default 20 * 1024 * 1024
@@ -67,7 +67,7 @@
  *   clearAttachments()                    abort uploads, remove all chips, forget ids
  *   destroyUploadUI()                     remove UI + listeners, reset state
  *
- *   Event: 'maya-upload-change' on the composer element (bubbles), detail = getState().
+ *   Event: 'zivo-upload-change' on the composer element (bubbles), detail = getState().
  *   Convenience accessors: getElements() -> { composerEl, buttonEl, fileInputEl, trayEl,
  *   listEl, noticeEl } (buttonEl/fileInputEl are useful for disabling in setState()).
  * ---------------------------------------------------------------------------
@@ -227,7 +227,7 @@
     if (err && err.name === 'AbortError') return 'Upload cancelled.';
     var msg = err && err.message ? String(err.message) : '';
     if (err && err.name === 'TypeError' && /fetch|network|load/i.test(msg)) {
-      return 'Couldn’t reach the server. Check Maya is running and try again.';
+      return 'Couldn’t reach the server. Check Zivo is running and try again.';
     }
     return msg || 'Upload failed. Try again.';
   }
@@ -235,7 +235,7 @@
   function newItem(file) {
     seq += 1;
     return {
-      uid: 'maya-upload-' + seq,
+      uid: 'zivo-upload-' + seq,
       file: file,
       name: (file && file.name) ? String(file.name) : 'File',
       size: (file && typeof file.size === 'number') ? file.size : 0,
@@ -294,16 +294,16 @@
       try {
         var ev;
         if (typeof window.CustomEvent === 'function') {
-          ev = new window.CustomEvent('maya-upload-change', { detail: detail, bubbles: true });
+          ev = new window.CustomEvent('zivo-upload-change', { detail: detail, bubbles: true });
         } else {
           ev = document.createEvent('CustomEvent');
-          ev.initCustomEvent('maya-upload-change', true, false, detail);
+          ev.initCustomEvent('zivo-upload-change', true, false, detail);
         }
         els.composer.dispatchEvent(ev);
       } catch (e) { /* a listener/event failure must never stop uploads */ }
     }
     if (config && typeof config.onChange === 'function') {
-      try { config.onChange(detail); } catch (e) { if (window.console) console.error('[MayaUpload] onChange failed', e); }
+      try { config.onChange(detail); } catch (e) { if (window.console) console.error('[ZivoUpload] onChange failed', e); }
     }
   }
 
@@ -311,7 +311,7 @@
     if (config && typeof config.onError === 'function') {
       try { config.onError(message, { uid: item.uid, name: item.name, status: item.status }); } catch (e) {}
     }
-    if (window.console && console.warn) console.warn('[MayaUpload] ' + message + ' (' + item.name + ')');
+    if (window.console && console.warn) console.warn('[ZivoUpload] ' + message + ' (' + item.name + ')');
   }
 
   function showNotice(text) {
@@ -373,33 +373,33 @@
 
   function appendChip(item) {
     var root = document.createElement('li');
-    root.className = 'maya-upload-chip';
+    root.className = 'zivo-upload-chip';
     root.setAttribute('role', 'listitem');
     root.setAttribute('data-uid', item.uid);
 
     var icon = document.createElement('span');
-    icon.className = 'maya-upload-chip-icon';
+    icon.className = 'zivo-upload-chip-icon';
     icon.setAttribute('aria-hidden', 'true');
 
     var text = document.createElement('span');
-    text.className = 'maya-upload-chip-text';
+    text.className = 'zivo-upload-chip-text';
     var name = document.createElement('span');
-    name.className = 'maya-upload-chip-name';
+    name.className = 'zivo-upload-chip-name';
     var meta = document.createElement('span');
-    meta.className = 'maya-upload-chip-meta';
+    meta.className = 'zivo-upload-chip-meta';
     text.appendChild(name);
     text.appendChild(meta);
 
     var retry = document.createElement('button');
     retry.type = 'button';
-    retry.className = 'maya-upload-chip-retry';
+    retry.className = 'zivo-upload-chip-retry';
     retry.textContent = 'Retry';
     retry.hidden = true;
     retry.addEventListener('click', function () { retryItem(item); });
 
     var remove = document.createElement('button');
     remove.type = 'button';
-    remove.className = 'maya-upload-chip-remove';
+    remove.className = 'zivo-upload-chip-remove';
     remove.textContent = '×';
     remove.addEventListener('click', function () { removeItem(item); });
 
@@ -654,7 +654,7 @@
     if (typeof composer === 'string') composer = document.querySelector(composer);
     if (!composer) composer = document.querySelector('.composer');
     if (!composer || composer.nodeType !== 1) {
-      if (window.console && console.error) console.error('[MayaUpload] initUploadUI: composer element not found. Pass { composerEl: document.querySelector(".composer") }.');
+      if (window.console && console.error) console.error('[ZivoUpload] initUploadUI: composer element not found. Pass { composerEl: document.querySelector(".composer") }.');
       return api;
     }
     if (initialized) {
@@ -665,15 +665,15 @@
     config = normalizeConfig(options);
 
     var tray = document.createElement('div');
-    tray.className = 'maya-upload-tray';
+    tray.className = 'zivo-upload-tray';
     tray.hidden = true;
-    tray.setAttribute('data-maya-upload-tray', '');
+    tray.setAttribute('data-zivo-upload-tray', '');
     var notice = document.createElement('p');
-    notice.className = 'maya-upload-notice';
+    notice.className = 'zivo-upload-notice';
     notice.setAttribute('role', 'status');
     notice.hidden = true;
     var list = document.createElement('ul');
-    list.className = 'maya-upload-list';
+    list.className = 'zivo-upload-list';
     list.setAttribute('aria-label', 'Attachments');
     tray.appendChild(notice);
     tray.appendChild(list);
@@ -682,28 +682,28 @@
 
     var button = document.createElement('button');
     button.type = 'button';
-    button.className = 'maya-upload-btn';
-    button.setAttribute('data-maya-upload-btn', '');
+    button.className = 'zivo-upload-btn';
+    button.setAttribute('data-zivo-upload-btn', '');
     button.setAttribute('aria-label', 'Attach a file');
     button.title = 'Attach a file — PDF, TXT, MD, DOCX, or image';
     button.appendChild(plusIcon());
     composer.insertBefore(button, composer.firstChild);
-    composer.classList.add('maya-has-upload');
+    composer.classList.add('zivo-has-upload');
 
     var input = options.fileInputEl || null;
     ownsInput = !input;
     if (!input) {
       input = document.createElement('input');
       input.type = 'file';
-      input.className = 'maya-upload-input';
-      input.setAttribute('data-maya-upload-input', '');
+      input.className = 'zivo-upload-input';
+      input.setAttribute('data-zivo-upload-input', '');
       input.setAttribute('aria-hidden', 'true');
       input.setAttribute('tabindex', '-1');
       composer.appendChild(input);
     } else {
       if (input.tagName === 'INPUT' && input.type !== 'file') input.type = 'file';
-      input.classList.add('maya-upload-input');
-      input.setAttribute('data-maya-upload-input', '');
+      input.classList.add('zivo-upload-input');
+      input.setAttribute('data-zivo-upload-input', '');
       if (!input.multiple) input.multiple = true;
       if (!input.getAttribute('accept')) input.setAttribute('accept', config.accept);
     }
@@ -713,7 +713,7 @@
     }
 
     var live = document.createElement('span');
-    live.className = 'maya-upload-sr';
+    live.className = 'zivo-upload-sr';
     live.setAttribute('role', 'status');
     live.setAttribute('aria-live', 'polite');
     live.setAttribute('aria-atomic', 'true');
@@ -752,7 +752,7 @@
         if (!hasFiles(event)) return;
         event.preventDefault();
         dragDepth += 1;
-        if (els.composer) els.composer.classList.add('maya-upload-dragover');
+        if (els.composer) els.composer.classList.add('zivo-upload-dragover');
       };
       var onDragOver = function (event) {
         if (!hasFiles(event)) return;
@@ -761,19 +761,19 @@
       };
       var onDragLeave = function () {
         dragDepth = Math.max(0, dragDepth - 1);
-        if (dragDepth === 0 && els.composer) els.composer.classList.remove('maya-upload-dragover');
+        if (dragDepth === 0 && els.composer) els.composer.classList.remove('zivo-upload-dragover');
       };
       var onDrop = function (event) {
         if (!hasFiles(event)) return;
         event.preventDefault();
         dragDepth = 0;
-        if (els.composer) els.composer.classList.remove('maya-upload-dragover');
+        if (els.composer) els.composer.classList.remove('zivo-upload-dragover');
         var dropped = event.dataTransfer && event.dataTransfer.files;
         if (dropped && dropped.length) addFiles(dropped);
       };
       var resetDrag = function () {
         dragDepth = 0;
-        if (els.composer) els.composer.classList.remove('maya-upload-dragover');
+        if (els.composer) els.composer.classList.remove('zivo-upload-dragover');
       };
       [composer, tray].forEach(function (zone) {
         bind(zone, 'dragenter', onDragEnter);
@@ -796,12 +796,12 @@
     for (var i = 0; i < listeners.length; i++) { try { listeners[i](); } catch (e) {} }
     listeners = [];
     dragDepth = 0;
-    if (els.composer) els.composer.classList.remove('maya-has-upload', 'maya-upload-dragover');
+    if (els.composer) els.composer.classList.remove('zivo-has-upload', 'zivo-upload-dragover');
     if (els.button && els.button.parentNode) els.button.parentNode.removeChild(els.button);
     if (els.tray && els.tray.parentNode) els.tray.parentNode.removeChild(els.tray);
     if (els.live && els.live.parentNode) els.live.parentNode.removeChild(els.live);
     if (ownsInput && els.input && els.input.parentNode) els.input.parentNode.removeChild(els.input);
-    if (!ownsInput && els.input) els.input.classList.remove('maya-upload-input');
+    if (!ownsInput && els.input) els.input.classList.remove('zivo-upload-input');
     els = { composer: null, button: null, input: null, tray: null, list: null, notice: null, live: null };
     initialized = false;
     ownsInput = false;
@@ -826,5 +826,5 @@
     getElements: getElements
   };
 
-  window.MayaUpload = api;
+  window.ZivoUpload = api;
 })();

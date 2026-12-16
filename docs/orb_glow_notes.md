@@ -4,7 +4,7 @@
 
 
 **Prototype only.** No changes were made to `web/index.html` or `tutor_app.py` by this task.  
-All artifacts live in `/Users/benito/Desktop/maya-tutor/docs/`.
+All artifacts live in `/Users/benito/Desktop/zivo-tutor/docs/`.
 
 | artifact | what it is |
 |---|---|
@@ -49,8 +49,8 @@ Open `docs/orb_glow_lab.html` (file:// is fine).
 
 ## 3. Screenshots + measured evidence
 
-**Capture setup.** Google Chrome 159.0.8154.107 **headless**, `--remote-debugging-port=9333` + a unique `--user-data-dir=…/maya-orb-glow-chrome-XXXX` (private profile; **9222 was not touched**), `--window-size=1440,900 --force-device-scale-factor=1`, DPR 1, CDP `Page.captureScreenshot` (`fromSurface`). GPU = ANGLE Metal, Apple M4. No server needed.
-URLs: `file:///Users/benito/Desktop/maya-tutor/docs/orb_glow_lab.html?shot=1&mode=before&e=0.88&t=8` → then `mode=after` (everything else identical).
+**Capture setup.** Google Chrome 159.0.8154.107 **headless**, `--remote-debugging-port=9333` + a unique `--user-data-dir=…/zivo-orb-glow-chrome-XXXX` (private profile; **9222 was not touched**), `--window-size=1440,900 --force-device-scale-factor=1`, DPR 1, CDP `Page.captureScreenshot` (`fromSurface`). GPU = ANGLE Metal, Apple M4. No server needed.
+URLs: `file:///Users/benito/Desktop/zivo-tutor/docs/orb_glow_lab.html?shot=1&mode=before&e=0.88&t=8` → then `mode=after` (everything else identical).
 
 Both shots freeze the **same frame**: `uTime=8.00 s`, `uEnergy=0.88`, orb 420 px at x=510..930, y=196..616 → centre (719.5, 405.5), R≈207.5.
 
@@ -250,7 +250,7 @@ At low energy the lab AFTER is about as bright as the old BEFORE at e=.88 (canva
 
 ## 7. Bottom-dock glow (92px on the light chat)
 
-The lab's dock card mocks the corrected layout: answer → 92px orb (centred) → “Maya is speaking” → composer, on `#fcfcfa`. The road there is orb_ux_spec's job; glow values for the dock are below (lab selectors `.dock-orb` → index `.voice-dock-orb`). On white the same blue at alpha .52 reads as a soft blue bloom, not a dark ring — see `orb_glow_dock_after.png`.
+The lab's dock card mocks the corrected layout: answer → 92px orb (centred) → “Zivo is speaking” → composer, on `#fcfcfa`. The road there is orb_ux_spec's job; glow values for the dock are below (lab selectors `.dock-orb` → index `.voice-dock-orb`). On white the same blue at alpha .52 reads as a soft blue bloom, not a dark ring — see `orb_glow_dock_after.png`.
 
 ~~~css
 .voice-dock-orb::before{content:'';position:absolute;inset:-32%;border-radius:50%;pointer-events:none;background:radial-gradient(circle closest-side,rgba(70,124,255,.52) 0%,rgba(64,120,255,.42) 48%,rgba(58,112,255,.26) 70%,rgba(50,102,255,.10) 88%,rgba(50,102,255,0) 100%);filter:blur(12px);opacity:calc(.62 + .30*var(--orb-energy,.3));animation:orbAuraBreathe 5.8s ease-in-out infinite}

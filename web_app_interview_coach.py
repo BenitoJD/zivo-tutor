@@ -24,7 +24,7 @@ AUTH = json.load(open(os.path.expanduser('~/.local/share/opencode/auth.json')))[
 LLM_URL = 'https://opencode.ai/inference/go/openai/v1/chat/completions'
 MAX_TURNS = 5
 DEFAULT_TOPIC = 'Software Engineer — Fresher'
-FIRST_Q = "Hi, I'm Maya, your interview coach. Let's begin — tell me a little about yourself and why you want this role."
+FIRST_Q = "Hi, I'm Zivo, your interview coach. Let's begin — tell me a little about yourself and why you want this role."
 sessions = {}
 SESS_LOCK = threading.Lock()
 
@@ -132,7 +132,7 @@ class H(BaseHTTPRequestHandler):
     def api_start(self, data):
         topic = (data.get('topic') or DEFAULT_TOPIC).strip()[:80] or DEFAULT_TOPIC
         sid = uuid.uuid4().hex
-        start_sys = ("You are Maya, a warm, direct interview coach. The candidate wants to practise: %s. "
+        start_sys = ("You are Zivo, a warm, direct interview coach. The candidate wants to practise: %s. "
                      "Greet them in one short sentence, then ask ONE interview question to begin. "
                      "Under 30 words. Speak directly to the candidate. Plain English, no preamble, no markdown.") % topic
         t0 = time.time(); llm_sec = 0.0; first = None; usage = {}
@@ -164,7 +164,7 @@ class H(BaseHTTPRequestHandler):
         sess['turn'] += 1
         turn = sess['turn']; final = turn >= MAX_TURNS
         topic = sess.get('topic', DEFAULT_TOPIC)
-        instr = ('You are Maya, a sharp, supportive interview coach. Topic: %s. '
+        instr = ('You are Zivo, a sharp, supportive interview coach. Topic: %s. '
                  'Evaluate ONLY the candidate’s last answer, then give the next question. '
                  'Return ONLY valid JSON with exactly these keys: '
                  '"verdict" ("strong", "almost" or "needs work"), "score" (0-10), '
@@ -191,11 +191,11 @@ class H(BaseHTTPRequestHandler):
         sid = data.get('session_id','')
         with SESS_LOCK: sess = sessions.get(sid)
         if not sess: raise ValueError('unknown session')
-        instruction = ('The practice session is over. You are Maya, an interview coach for this topic: ' + sess.get('topic', DEFAULT_TOPIC) + '. '
+        instruction = ('The practice session is over. You are Zivo, an interview coach for this topic: ' + sess.get('topic', DEFAULT_TOPIC) + '. '
                        'Return ONLY a JSON object with keys: score (integer 0-10), summary (one sentence), '
                        'strengths (array of 3 short strings), improvements (array of 3 short strings), next_steps (array of 2 short strings). '
                        'Judge only the candidate answers above and make it an interview readiness report. No markdown.')
-        msgs = [{'role':'system','content':'You are Maya, a sharp but encouraging interview coach.'}] + sess['messages'] + [{'role':'user','content':instruction}]
+        msgs = [{'role':'system','content':'You are Zivo, a sharp but encouraging interview coach.'}] + sess['messages'] + [{'role':'user','content':instruction}]
         r = llm_chat(msgs, sid, 400, 0.3); fb = clean_feedback(r['text'])
         self._send(200, {'ok':True,'feedback':fb,'raw':r['text'],'timings':{'llm_sec':round(r['seconds'],2)}})
 

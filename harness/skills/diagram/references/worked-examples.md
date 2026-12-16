@@ -1,6 +1,6 @@
 # Worked examples — two diagrams at the bar
 
-Both files below are verbatim `diagram.svg` outputs in the house system. Each passed `learning_blocks.validate_diagram()` and the final `check_diagram.py diagram.svg --png preview.png` (exit 0, geometry clean). Treat them as calibration for tone, spacing and decision-making — not as clip art to paste. The content must always come from Maya's explanation.
+Both files below are verbatim `diagram.svg` outputs in the house system. Each passed `learning_blocks.validate_diagram()` and the final `check_diagram.py diagram.svg --png preview.png` (exit 0, geometry clean). Treat them as calibration for tone, spacing and decision-making — not as clip art to paste. The content must always come from Zivo's explanation.
 
 What to copy from both: a white canvas, one left-aligned 28 u title, ink labels at 21–22 u, soft tinted cards with 2 u borders and 18–20 u radii, one cobalt accent, an obvious reading path, and nothing decorative. Note how much of the canvas is empty — the whitespace is the design.
 
@@ -114,7 +114,7 @@ What to copy from both: a white canvas, one left-aligned 28 u title, ink labels 
 
 1. Write the idea sentence first; if it needs an "and", cut one half.
 2. Pick the archetype; start from its coordinate blueprint in `archetypes.md`, then adapt.
-3. Assign labels from Maya's explanation, shortest honest wording, two lines maximum.
+3. Assign labels from Zivo's explanation, shortest honest wording, two lines maximum.
 4. Draw in this order: tint panels → connectors → cards/shapes → text.
 5. Budget: 4–7 labelled elements, ≤ ~35 words, ≤ 8 KB, every text ≥ 21 u.
 6. Run the checker; read every issue as a geometry fix. Then view the PNG at phone scale and delete anything that is not helping.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#090a0c">
-<title>Maya — Interview Coach</title>
+<title>Zivo — Interview Coach</title>
 <style>
 :root{--bg:#090a0c;--surface:#111319;--surface2:#171a22;--line:rgba(255,255,255,.09);--muted:#969aa6;--text:#f6f2e9;--amber:#f2bc55;--amber-hi:#ffd883;--danger:#ff938a;--green:#8de6ae}
 *{box-sizing:border-box}
@@ -151,7 +151,7 @@ h1 span{color:var(--amber-hi)}
   <header class="topbar">
     <button id="brandBtn" class="brand" type="button" title="Start a new interview">
       <span class="brand-mark"></span>
-      <span class="brand-text"><strong>Maya</strong><small>voice interview</small></span>
+      <span class="brand-text"><strong>Zivo</strong><small>voice interview</small></span>
     </button>
     <div class="top-right">
       <span id="qchip" class="qchip hidden">Question 1 of 5</span>
@@ -163,7 +163,7 @@ h1 span{color:var(--amber-hi)}
       <div>
         <p class="kicker">VOICE INTERVIEW COACH</p>
         <h1>Learn the answers.<br><span>Out loud.</span></h1>
-        <p class="lede">Maya is your interview coach. Pick a topic, answer by voice, and get instant feedback plus a stronger answer after every question — so you walk into the real interview ready.</p>
+        <p class="lede">Zivo is your interview coach. Pick a topic, answer by voice, and get instant feedback plus a stronger answer after every question — so you walk into the real interview ready.</p>
         <div class="topic-block">
           <label class="topic-label" for="topicInput">I'm preparing for</label>
           <input id="topicInput" class="topic-input" type="text" maxlength="80" value="Software Engineer — Fresher" autocomplete="off" spellcheck="false">
@@ -187,7 +187,7 @@ h1 span{color:var(--amber-hi)}
           <span class="ring r1"></span><span class="ring r2"></span><div class="orb-core"></div>
           <div class="orb-wave"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
         </div>
-        <div class="art-caption">Maya · your interview coach</div>
+        <div class="art-caption">Zivo · your interview coach</div>
       </div>
     </section>
     <section id="callScreen" class="screen call hidden">
@@ -251,12 +251,12 @@ async function post(path, body) {
   return j;
 }
 const COPY = {
-  speaking: ['Maya is asking…', 'Listen to the question. Answer when she finishes.'],
+  speaking: ['Zivo is asking…', 'Listen to the question. Answer when she finishes.'],
   ready: ['Your turn', 'Tap the microphone and speak naturally — no time limit.'],
   listening: ['Listening…', 'Take your time. Tap stop when you’re done.'],
-  thinking: ['Thinking…', 'Transcribing your answer, then Maya writes feedback and the next question.'],
+  thinking: ['Thinking…', 'Transcribing your answer, then Zivo writes feedback and the next question.'],
   feedback: ['Writing your practice report…', 'Reading through your answers.'],
-  done: ['Practice complete', 'Maya is preparing your practice report.']
+  done: ['Practice complete', 'Zivo is preparing your practice report.']
 };
 function setUI(name) {
   S.ui = name; const orb=$('orb'); if (orb) orb.dataset.state=name;
@@ -272,7 +272,7 @@ function updateChip() {
 }
 function addTurn(role, text) {
   const row=document.createElement('div'); row.className='turn '+role;
-  const lab=document.createElement('div'); lab.className='turn-label'; lab.textContent=role==='ai'?'Maya':'You';
+  const lab=document.createElement('div'); lab.className='turn-label'; lab.textContent=role==='ai'?'Zivo':'You';
   const body=document.createElement('div'); body.className='turn-body'; body.textContent=text;
   row.append(lab, body); $('conversation').appendChild(row); $('conversation').scrollTop=$('conversation').scrollHeight;
 }
@@ -311,7 +311,7 @@ function playAudio(b64) {
     let done=false; const complete=()=>{ if(done)return; done=true; resolve(); };
     p.onended=()=>{ p.hidden=true; complete(); };
     p.onerror=()=>{ p.hidden=true; complete(); };
-    const pr=p.play(); if (pr && pr.catch) pr.catch(()=>{ toast('Tap the audio bar to hear Maya.'); complete(); });
+    const pr=p.play(); if (pr && pr.catch) pr.catch(()=>{ toast('Tap the audio bar to hear Zivo.'); complete(); });
   });
 }
 function fmtTime(ms) { const s=Math.max(0,Math.floor(ms/1000)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
@@ -383,7 +383,7 @@ async function submitAnswer(payload) {
 function showSummary(f) {
   $('callScreen').classList.add('hidden'); $('dock').classList.add('hidden'); $('typePanel').classList.add('hidden');
   $('summaryScreen').classList.remove('hidden'); $('qchip').classList.add('hidden'); $('endBtn').classList.add('hidden'); $('player').hidden=true;
-  document.title='Your practice report · Maya';
+  document.title='Your practice report · Zivo';
   if (f && !f.raw && (f.score!==undefined || f.summary || f.strengths)) {
     const score=Number(f.score); const ok=Number.isFinite(score);
     $('fbScore').textContent=ok?String(score):'–';
@@ -421,7 +421,7 @@ document.querySelectorAll('.topic-chip').forEach(b=>{ b.onclick=()=>{ $('topicIn
 $('micBtn').onclick=()=>{ if (S.recording) stopRecording(); else startRecording(); };
 $('handsBtn').onclick=()=>{
   S.handsFree=!S.handsFree; $('handsBtn').classList.toggle('on',S.handsFree); $('handsBtn').setAttribute('aria-pressed',S.handsFree?'true':'false');
-  if (S.handsFree) { toast('Hands-free on: pause to send, and Maya will listen again after she replies.'); if (S.ui==='ready') startRecording(); }
+  if (S.handsFree) { toast('Hands-free on: pause to send, and Zivo will listen again after she replies.'); if (S.ui==='ready') startRecording(); }
 };
 $('typeToggle').onclick=()=>{ $('typePanel').classList.toggle('hidden'); if (!$('typePanel').classList.contains('hidden')) $('textInput').focus(); };
 function sendTyped() { const v=$('textInput').value.trim(); if (!v || S.busy || S.recording || S.ended) return; $('textInput').value=''; $('typePanel').classList.add('hidden'); submitAnswer({text:v}); }

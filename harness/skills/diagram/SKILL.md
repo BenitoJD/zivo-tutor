@@ -1,13 +1,13 @@
 ---
 name: diagram-design
-description: Maya's house style for premium inline SVG explainer diagrams — 480x300 canvas, palette, typography, seven layout archetypes, marker/rounded-card/title/caption snippets, phone-legibility rules, and the write-check-view-fix loop. Use when turning a rough sketch or brief into Maya's final diagram.svg.
+description: Zivo's house style for premium inline SVG explainer diagrams — 480x300 canvas, palette, typography, seven layout archetypes, marker/rounded-card/title/caption snippets, phone-legibility rules, and the write-check-view-fix loop. Use when turning a rough sketch or brief into Zivo's final diagram.svg.
 ---
 
-# Maya diagram design system
+# Zivo diagram design system
 
 **The job in one line:** turn one rough idea into a small, beautiful explainer that makes a single relationship obvious at a glance — then prove it is safe and readable at 300 px.
 
-This is the art direction for Maya's inline chat-card diagrams: the composure and clarity of the best Stripe / Linear / Apple documentation illustrations, at the scale of a phone card — not a whiteboard sketch, a slide deck, or a flowchart template.
+This is the art direction for Zivo's inline chat-card diagrams: the composure and clarity of the best Stripe / Linear / Apple documentation illustrations, at the scale of a phone card — not a whiteboard sketch, a slide deck, or a flowchart template.
 
 Read this file before the first write. Use [references/archetypes.md](references/archetypes.md) for coordinate blueprints and [references/worked-examples.md](references/worked-examples.md) for finished diagrams at the bar.
 
@@ -18,7 +18,7 @@ Read this file before the first write. Use [references/archetypes.md](references
 - **One idea.** Write it as a sentence before drawing: "___ because ___", or "___ differs from ___ in ___". If you cannot write that sentence in one line, the diagram is trying to do too much — cut until you can.
 - **4–7 labelled elements maximum.** A repeated row of three identical queue cells is one element. If the draft has more than 7, merge, drop, or use two lines of text instead of extra boxes.
 - **Truth first.** Directions, relative lengths, order, signs, units and topology must be correct. Simplified schematics are fine; add "Not to scale" (21 u) when relative size would otherwise mislead. Never add a fact the explanation does not support.
-- **The explanation already teaches.** Your diagram is the picture that makes Maya's key relation immediate. It must not contradict her, correct her, summarise her whole lesson, or introduce new claims. If the quiz context is present, do not draw the quiz options.
+- **The explanation already teaches.** Your diagram is the picture that makes Zivo's key relation immediate. It must not contradict her, correct her, summarise her whole lesson, or introduce new claims. If the quiz context is present, do not draw the quiz options.
 - **Words are labels, not paragraphs.** Target ≤ 35 words of visible text in the whole SVG including title. One to four words per label; a label may run to two short lines. The full idea lives in the prose and in <desc>.
 - **Structure, not furniture.** No decorative arrows, sparkles, emoji, icons-for-vibes, badges or frames. Every shape, line and word earns its place by carrying meaning.
 
@@ -60,7 +60,7 @@ Read this file before the first write. Use [references/archetypes.md](references
 
 ---
 
-## 3. Look and feel — Maya's visual system
+## 3. Look and feel — Zivo's visual system
 
 **Calm, bright, editorial.** A white canvas, confident ink typography, one cobalt accent, soft tinted rounded cards, hairline rules, and lots of air. Flat fills only: no drop shadows, glows, 3D, filters, textures, hand-drawn wobble, clip-art, emoji, watermarks or gradients-as-decoration. Compose like a magazine page: a clear title, an obvious reading path, and one focal point.
 
@@ -294,10 +294,10 @@ The card is ~300 CSS px wide. A 480-wide viewBox scales by 0.625: **21 u → 13.
 Run the bundled checker after every write, from the working directory:
 
 ```bash
-python3 /Users/benito/Desktop/maya-tutor/harness/skills/diagram/scripts/check_diagram.py diagram.svg --png preview.png
+python3 /Users/benito/Desktop/zivo-tutor/harness/skills/diagram/scripts/check_diagram.py diagram.svg --png preview.png
 ```
 
-It runs Maya's real parser/validator, enforces the root contract (role="img", accessible name, title then desc order, landscape viewBox, reference hygiene), then renders the SVG at 1000 px wide in headless Chrome, measures real bounding boxes, and fails on: text under 20.25 u at 480 width, text closer than 8 u to a viewBox edge, label collisions, text straddling a rect edge, shapes outside the viewBox. It writes `preview.png` for you to inspect with the read tool. Exit 0 = pass (advisory warnings allowed), 1 = issues to fix, 2 = the check itself could not run.
+It runs Zivo's real parser/validator, enforces the root contract (role="img", accessible name, title then desc order, landscape viewBox, reference hygiene), then renders the SVG at 1000 px wide in headless Chrome, measures real bounding boxes, and fails on: text under 20.25 u at 480 width, text closer than 8 u to a viewBox edge, label collisions, text straddling a rect edge, shapes outside the viewBox. It writes `preview.png` for you to inspect with the read tool. Exit 0 = pass (advisory warnings allowed), 1 = issues to fix, 2 = the check itself could not run.
 
 The checker verifies safety and geometry, not taste: passing is necessary, not sufficient. After it passes, view the preview at phone size (about one third of its width) and apply the two-second test — can you see the one idea, is the reading path obvious, is there calm whitespace and a single focal accent? Fix issues by moving, shortening or simplifying the design; never by dropping text below 21 u. After any edit, re-run the checker and re-view. Ship only a file whose last check passed and whose last preview you have seen.
 

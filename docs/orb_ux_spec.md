@@ -7,15 +7,15 @@ For `web/index.html` (not edited here). Values verified at 1440×1000 and 390×8
 
 ## 1. Reading the correction
 
-- **"this arb" = this orb; "very bottom of the chat" = bottom-centre of the chat column, directly above the composer, below the answer.** The top dock (`top:68px`; mobile `60px`) is wrong. The small orb shows only while Maya speaks; during the user's turn the big orb stays centred on the black stage.
-- **"More globe" = more glow and volume, not an Earth.** While the user speaks: soft outer bloom, thicker brighter fresnel rim, stronger specular core, driven by mic energy. Listening gets the biggest, most responsive halo; Maya's speaking orb also glows more than idle. Chat stays white and minimal.
+- **"this arb" = this orb; "very bottom of the chat" = bottom-centre of the chat column, directly above the composer, below the answer.** The top dock (`top:68px`; mobile `60px`) is wrong. The small orb shows only while Zivo speaks; during the user's turn the big orb stays centred on the black stage.
+- **"More globe" = more glow and volume, not an Earth.** While the user speaks: soft outer bloom, thicker brighter fresnel rim, stronger specular core, driven by mic energy. Listening gets the biggest, most responsive halo; Zivo's speaking orb also glows more than idle. Chat stays white and minimal.
 - **One orb, no clutter.** The speaking orb is the same orb shrinking and travelling down from the stage, not a new widget; it hides when audio ends. Drop the duplicate dock label and fade the composer wave orb to 0 during speech.
 
 ## 2. Current-pass defects
 
 - Top dock 68/60px plus `.is-speaking .thread{padding-top:200px}` (160px mobile) wastes the reading area. That padding is added after `scrollDown()`: in a long-answer run desktop scrollY ended 1531 vs max 1705, last message bottom y=919 vs composer top 894 (last line 25px behind composer); mobile 3510 vs 3717, 796 vs 738 (58px hidden).
 - `dockOrb` (`translateY(24vh) scale(2.4)`, 0.55s) moves *up* into the topbar while the stage vanishes instantly; nothing travels down from the big orb.
-- Glow is nearly static: fixed halo; shader energy adds only `.10` highlight, `.09` shimmer, `.20` rim, `.10` gain; 2D ignores `energy`. Two "Maya is speaking" captions and the 55%-opacity wave orb compete with the dock orb.
+- Glow is nearly static: fixed halo; shader energy adds only `.10` highlight, `.09` shimmer, `.20` rim, `.10` gain; 2D ignores `energy`. Two "Zivo is speaking" captions and the 55%-opacity wave orb compete with the dock orb.
 
 ## 3. States
 
@@ -23,7 +23,7 @@ For `web/index.html` (not edited here). Values verified at 1440×1000 and 390×8
 |---|---|---|
 | **Welcome / idle** | White; hero orb 240px desktop / 170px mobile centred. No dock/stage. Composer active. | 0.18; optional static halo. |
 | **Listening** | Black stage; big orb 420px desktop / 296px mobile centred; "Listening". Covers chat; composer disabled. | `0.40+0.60·voice` from mic RMS: silent 0.40, peaks 1.0. Largest halo/rim. |
-| **Thinking** | Same stage/orb position; "Thinking" / "Maya is thinking deeply…". | Ease to 0.30; calm breathing; no layout change. |
+| **Thinking** | Same stage/orb position; "Thinking" / "Zivo is thinking deeply…". | Ease to 0.30; calm breathing; no layout change. |
 | **Speaking** | Stage fades; the same orb flies down and docks at 92px desktop / 76px mobile. Chat visible, scrolled to the answer; orb between answer and composer. Composer visible, disabled, stationary. | `0.84+0.06·sin(2πt/3.2)` (or TTS analyser `0.72+0.26·audioLevel`). Strong sustained glow; quieter halo on white. |
 | **Post-speaking idle** | Dock fades out; stage stays hidden. Scroll unchanged; composer re-enables in place. | Decays to 0.18. |
 

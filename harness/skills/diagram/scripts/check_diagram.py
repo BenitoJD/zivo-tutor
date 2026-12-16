@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""check_diagram.py — structural + rendered-geometry quality gate for Maya SVGs.
+"""check_diagram.py — structural + rendered-geometry quality gate for Zivo SVGs.
 
 Usage:
     python3 check_diagram.py diagram.svg
@@ -11,7 +11,7 @@ Exit codes: 0 = pass (warnings allowed), 1 = diagram issues, 2 = could not check
 
 Two stages:
   1. Structure — learning_blocks.validate_diagram() (the app's real gate) plus the
-     root contract from Maya's prompt (role="img", an accessible name, <title> then
+     root contract from Zivo's prompt (role="img", an accessible name, <title> then
      <desc> as the first element children, a landscape viewBox) and reference hygiene.
   2. Rendered geometry — the validated SVG is put in a 1000px-wide white HTML page and
      measured in headless Chrome. Every rendered <text>, <rect> and shape gets its
@@ -53,7 +53,7 @@ SVG_NS = "http://www.w3.org/2000/svg"
 DEFAULT_CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 DEFAULT_MIN_FONT_REF = 13.5  # viewBox units at a 320-wide reference viewBox
 DEFAULT_REF_WIDTH = 320.0
-CARD_WIDTH = 300.0  # Maya's inline diagram card is roughly this wide on a phone
+CARD_WIDTH = 300.0  # Zivo's inline diagram card is roughly this wide on a phone
 DEFAULT_MARGIN = 8.0
 SHAPE_TOL = 0.5  # viewBox units a shape may exceed the viewBox before we flag it
 INSIDE_TOL = 0.5  # text may overhang a rect edge by this much and still count as inside
@@ -147,9 +147,9 @@ def _parse_viewbox(root: ET.Element) -> Optional[List[float]]:
 
 
 def _find_tutor_root() -> Optional[Path]:
-    """Locate the maya-tutor checkout that holds learning_blocks.py."""
+    """Locate the zivo-tutor checkout that holds learning_blocks.py."""
     starts: List[Path] = []
-    env = os.environ.get("MAYA_TUTOR_ROOT")
+    env = os.environ.get("ZIVO_TUTOR_ROOT")
     if env:
         starts.append(Path(env).expanduser())
     starts.extend([SCRIPT_DIR, Path.cwd()])
@@ -173,7 +173,7 @@ def _load_validate_diagram() -> Tuple[Any, Path]:
     if root is None:
         raise CheckError(
             "could not locate learning_blocks.py by walking up from the script or cwd; "
-            "set MAYA_TUTOR_ROOT to the maya-tutor checkout"
+            "set ZIVO_TUTOR_ROOT to the zivo-tutor checkout"
         )
     root_s = str(root)
     if root_s not in sys.path:
@@ -224,7 +224,7 @@ def check_structure(svg: str) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
             issues.append(_issue(
                 "viewbox_not_landscape", "warning",
                 f"viewBox {' '.join(_n(x) for x in vb)} is not landscape "
-                f"({_n(vb[2])}x{_n(vb[3])}); Maya's diagram card expects a landscape viewBox such as 0 0 480 300."))
+                f"({_n(vb[2])}x{_n(vb[3])}); Zivo's diagram card expects a landscape viewBox such as 0 0 480 300."))
 
     ids: Dict[str, List[ET.Element]] = {}
     for el in root.iter():
@@ -361,7 +361,7 @@ _PAGE_TEMPLATE = r"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Maya diagram check</title>
+<title>Zivo diagram check</title>
 <style>
   html, body { margin: 0; padding: 0; background: #ffffff; }
   #stage { width: 1000px; padding: 20px; box-sizing: border-box; background: #ffffff; }
@@ -582,14 +582,14 @@ def _run_chrome_command(cmd: Sequence[str], timeout_s: float) -> Tuple[int, str,
 
 
 def _resolve_chrome(cli_value: Optional[str]) -> str:
-    cand = cli_value or os.environ.get("MAYA_CHROME") or os.environ.get("CHROME_PATH") or DEFAULT_CHROME
+    cand = cli_value or os.environ.get("ZIVO_CHROME") or os.environ.get("CHROME_PATH") or DEFAULT_CHROME
     p = Path(cand).expanduser()
     if p.is_file():
         return str(p)
     found = shutil.which(cand)
     if found:
         return found
-    raise ChromeError(f"Chrome not found at {cand!r}. Pass --chrome PATH or set MAYA_CHROME.")
+    raise ChromeError(f"Chrome not found at {cand!r}. Pass --chrome PATH or set ZIVO_CHROME.")
 
 
 def _extract_measurement(dump: str) -> Tuple[Optional[dict], Optional[str]]:
@@ -915,14 +915,14 @@ def format_human(report: Dict[str, Any]) -> str:
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="check_diagram.py",
-        description="Validate a Maya inline SVG (structure + rendered geometry in headless Chrome).",
+        description="Validate a Zivo inline SVG (structure + rendered geometry in headless Chrome).",
         epilog=(
             "examples:\n"
             "  check_diagram.py diagram.svg\n"
             "  check_diagram.py diagram.svg --png preview.png\n"
             "  check_diagram.py diagram.svg --json\n\n"
             "exit codes: 0 pass (warnings allowed), 1 diagram issues, 2 could not check\n"
-            "headless Chrome is required (default: macOS Google Chrome; override with --chrome or MAYA_CHROME)."
+            "headless Chrome is required (default: macOS Google Chrome; override with --chrome or ZIVO_CHROME)."
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -938,7 +938,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--timeout", type=float, metavar="SECONDS", default=DEFAULT_TIMEOUT,
                    help="total headless-Chrome time budget in seconds (default: 25)")
     p.add_argument("--chrome", metavar="PATH", default=None,
-                   help="headless Chrome binary (default: macOS Google Chrome, or MAYA_CHROME)")
+                   help="headless Chrome binary (default: macOS Google Chrome, or ZIVO_CHROME)")
     p.add_argument("--version", action="version", version="check_diagram.py " + VERSION)
     return p
 
@@ -1035,7 +1035,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         report.update(status="error", ok=False, error=str(exc))
         return emit(2)
 
-    td = tempfile.mkdtemp(prefix="maya-diagram-check-")
+    td = tempfile.mkdtemp(prefix="zivo-diagram-check-")
     try:
         html_path = Path(td) / "page.html"
         html_path.write_text(_build_page_html(safe_svg), encoding="utf-8")

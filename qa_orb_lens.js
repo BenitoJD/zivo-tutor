@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /* Tide Lens visual QA: DPR 1/2/3, mobile reflow, backing resolution, reduced-motion stillness.
- * Requires Chrome with --remote-debugging-port=9222 and Maya on http://127.0.0.1:8787.
+ * Requires Chrome with --remote-debugging-port=9222 and Zivo on http://127.0.0.1:8787.
  */
 const fs = require('fs');
 const crypto = require('crypto');
-const APP = process.env.MAYA_URL || 'http://127.0.0.1:8787';
+const APP = process.env.ZIVO_URL || 'http://127.0.0.1:8787';
 const CDP = process.env.CDP_URL || 'http://127.0.0.1:9222';
-const OUT = process.env.ORB_QA_DIR || '/tmp/maya_orb_qa';
+const OUT = process.env.ORB_QA_DIR || '/tmp/zivo_orb_qa';
 fs.mkdirSync(OUT, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let pass = 0, fail = 0;

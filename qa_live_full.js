@@ -3,9 +3,12 @@
 /* Lead QA: orb glow + bottom dock + gradual reveal + upload in the live app. Requires Chrome CDP 9222 and 8787. */
 const fs = require('fs');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const APP = process.env.MAYA_URL || 'http://127.0.0.1:8787';
+const APP = process.env.ZIVO_URL || 'http://127.0.0.1:8787';
 const CDP = process.env.CDP_URL || 'http://127.0.0.1:9222';
-const UPLOAD = process.env.MAYA_UPLOAD_FILE || '/tmp/maya_upload_note.txt';
+const UPLOAD = process.env.ZIVO_UPLOAD_FILE || '/tmp/zivo_upload_note.txt';
+const UPLOAD_TEXT = 'The secret word for the orbital test is ORBITAL-42. A stack is last-in first-out.\n';
+// QA is self-contained: create the attachment fixture if the machine has never run this script.
+try { if (!fs.existsSync(UPLOAD) || fs.statSync(UPLOAD).size === 0) fs.writeFileSync(UPLOAD, UPLOAD_TEXT); } catch (e) { console.warn('fixture write failed:', e.message); }
 const results = [];
 function check(name, ok, detail) { results.push(!!ok); console.log((ok ? 'PASS' : 'FAIL') + '  ' + name + (detail !== undefined ? '  ' + String(detail).slice(0, 500) : '')); }
 
@@ -29,7 +32,7 @@ function check(name, ok, detail) { results.push(!!ok); console.log((ok ? 'PASS' 
   const waitState = async (want, ms) => { const t0 = Date.now(); let s = ''; while (Date.now() - t0 < ms) { s = await ev('state'); if (s === want) return { ok: true, s, ms: Date.now() - t0 }; await sleep(150); } return { ok: false, s, ms: Date.now() - t0 }; };
 
   await send('Page.navigate', { url: APP + '/' }); await sleep(1800);
-  check('page loaded idle', (await ev('state')) === 'idle' && (await ev('document.title')).includes('Maya'));
+  check('page loaded idle', (await ev('state')) === 'idle' && (await ev('document.title')).includes('Zivo'));
   check('WebGL ocean orb initialized (home)', await ev("!!document.getElementById('heroOrb')._orbGL"));
   await shot('qa_orb_home.png');
 
@@ -75,10 +78,10 @@ function check(name, ok, detail) { results.push(!!ok); console.log((ok ? 'PASS' 
   if (!fileObj.result || !fileObj.result.objectId) throw new Error('file input not found');
   await send('DOM.setFileInputFiles', { files: [UPLOAD], objectId: fileObj.result.objectId });
   let ready = false; let upT0 = Date.now();
-  while (Date.now() - upT0 < 30000) { ready = await ev("window.MayaUpload.hasReadyAttachments()"); if (ready) break; await sleep(200); }
+  while (Date.now() - upT0 < 30000) { ready = await ev("window.ZivoUpload.hasReadyAttachments()"); if (ready) break; await sleep(200); }
   check('upload reached ready state', ready, 'after ' + (Date.now() - upT0) + 'ms');
-  const chip = await ev("document.querySelector('.maya-upload-chip')?.textContent||''");
-  check('attachment chip shows uploaded file', chip.includes('maya_upload_note'), chip.replace(/\\s+/g, ' ').slice(0, 90));
+  const chip = await ev("document.querySelector('.zivo-upload-chip')?.textContent||''");
+  check('attachment chip shows uploaded file', chip.includes('zivo_upload_note'), chip.replace(/\\s+/g, ' ').slice(0, 90));
   await shot('qa_upload_ready.png');
   await ev("(() => { const i=document.getElementById('input'); i.value='What is the secret word in the attached file?'; i.dispatchEvent(new Event('input',{bubbles:true})); document.getElementById('sendBtn').click(); })()");
   await sleep(400);
@@ -87,7 +90,7 @@ function check(name, ok, detail) { results.push(!!ok); console.log((ok ? 'PASS' 
   await sleep(400);
   const upReply = await ev("[...document.querySelectorAll('.msg.ai .ai-text')].pop()?.textContent || ''");
   check('attachment content reached model', upReply.includes('ORBITAL-42'), upReply.slice(0, 180).replace(/\\s+/g, ' '));
-  const chipsAfter = await ev("document.querySelectorAll('.maya-upload-chip').length");
+  const chipsAfter = await ev("document.querySelectorAll('.zivo-upload-chip').length");
   check('attachment chips cleared after send', chipsAfter === 0, 'chips=' + chipsAfter);
   await shot('qa_upload_answer.png');
 

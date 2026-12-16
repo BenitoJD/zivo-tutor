@@ -1,47 +1,47 @@
-# Maya — a voice-first personal tutor
+# Zivo — a voice-first personal tutor
 
-**Talk to Maya. She explains simply, asks you back, quizzes you, and draws the idea when a picture helps.**
+**Talk to Zivo. She explains simply, asks you back, quizzes you, and draws the idea when a picture helps.**
 
-Maya is a personal, single-learner AI tutor that runs locally on a Mac. The interface is deliberately minimal: a white page, black text, one blue ocean orb, and no timers. Tap the orb, speak your question, and Maya answers out loud.
+Zivo is a personal, single-learner AI tutor that runs locally on a Mac. The interface is deliberately minimal: a white page, black text, one blue ocean orb, and no timers. Tap the orb, speak your question, and Zivo answers out loud.
 
-![Maya home — ink question, one blue ocean orb: the Tide Lens](docs/screenshots/home.png)
+![Zivo home — ink question, one blue ocean orb: the Tide Lens](docs/screenshots/home.png)
 
 ## What works
 
 - **Voice-first chat** — tap the ocean orb to talk, tap it again to send. Text input is always there too.
-- **Real conversation** — Maya teaches one thing at a time, gives an example, and checks understanding with a misconception-based quick-check MCQ when a good one exists. No quiz spam: many plain factual answers need none.
+- **Real conversation** — Zivo teaches one thing at a time, gives an example, and checks understanding with a misconception-based quick-check MCQ when a good one exists. No quiz spam: many plain factual answers need none.
 - **Premium composer** — a luminous floating pill: layered soft shadow + blue ambient haze, living focus halo, a recessed tactile attach button, SVG send button that wakes into a glossy black circle as soon as there is text, and the Tide Lens seated as a **full-bleed glass bead** at the right — no white moat, no ring at rest. The textarea grows with multi-line input on desktop and mobile.
 
 ![Premium composer — glass pill with focus halo, active send arrow, and the full-bleed Tide Lens bead](docs/screenshots/composer.png)
 
-- **Gradual reply reveal** — while Maya's Kokoro audio plays, her reply appears word by word, synced to the audio clock (250 ms reading-speed fallback). Blocks and the Play/reasoning actions stay hidden until the reveal finishes.
-- **The Tide Lens (ocean orb)** — one lit sapphire-glass lens, not a glowing fbm blob: a single fixed upper-left soft key, a deep saturated cobalt shadow mass (~55% of the face), one neutral pearl softbox reflection, one slow internal tide arc, and a thin directional rim that dies to a dark hairline seat. It owns the blue: the headline is ink, hint chrome is muted, and the period in **maya.** is a 9 px micro-lens. At rest a faint tide moves; while you speak its light responds to microphone energy, and on the black stage the aura blooms behind it without bleaching the glass. Supersampled at DPR 1/2/3 (hero 480–720, composer 320 backing, stage 840–1260) with analytic AA; reduced motion freezes the composed frame. Full record: [docs/orb_tide_lens.md](docs/orb_tide_lens.md). While Maya speaks the composer bead leaves its slot and the orb travels to a 92 px dock at the **bottom-centre, just above the composer**, with one trailing aura; the answer stays readable above it.
+- **Gradual reply reveal** — while Zivo's Kokoro audio plays, her reply appears word by word, synced to the audio clock (250 ms reading-speed fallback). Blocks and the Play/reasoning actions stay hidden until the reveal finishes.
+- **The Tide Lens (ocean orb)** — one lit sapphire-glass lens, not a glowing fbm blob: a single fixed upper-left soft key, a deep saturated cobalt shadow mass (~55% of the face), one neutral pearl softbox reflection, one slow internal tide arc, and a thin directional rim that dies to a dark hairline seat. It owns the blue: the headline is ink, hint chrome is muted, and the period in **zivo.** is a 9 px micro-lens. At rest a faint tide moves; while you speak its light responds to microphone energy, and on the black stage the aura blooms behind it without bleaching the glass. Supersampled at DPR 1/2/3 (hero 480–720, composer 320 backing, stage 840–1260) with analytic AA; reduced motion freezes the composed frame. Full record: [docs/orb_tide_lens.md](docs/orb_tide_lens.md). While Zivo speaks the composer bead leaves its slot and the orb travels to a 92 px dock at the **bottom-centre, just above the composer**, with one trailing aura; the answer stays readable above it.
 - **Adaptive reasoning** — DeepSeek V4.1 Flash is called with `reasoning_effort` chosen per question: `low` for short factual questions and plain explain/difference/comparison requests, `high` for why/how/what-happens, multiple questions, math/code and long questions, `max` for technical cues (prove, derive, solve, debug, design, complexity…) and very long/multi-part questions. The chosen level is shown beside “Play answer”. Budgets: low 8k, high 24k, max 40k completion tokens (reasoning + answer); if reasoning ever leaves no answer, it retries once at 2×.
 - **No time limit** — no timers, no fixed question count, no deadlines. Stop and return whenever.
 - **Inline learning blocks** — optional quick-check MCQ (four options, answer index 0–3, explanation naming the tempting trap) and an inline 480×300 SVG diagram, parsed and validated server-side before TTS or DOM. Raw marker/JSON/SVG can never reach speech; malformed or unsafe blocks never render.
-- **Pi diagram illustrator** — diagrams are not one-shot LLM layout attempts anymore. Maya's rough SVG is handed to the **Pi coding-agent harness** (https://pi.dev), which redesigns it with a house art-direction skill, renders it with headless Chrome, runs a geometry checker and looks at its own preview before writing the final SVG. The final artifact is validated by the app before display. See below.
+- **Pi diagram illustrator** — diagrams are not one-shot LLM layout attempts anymore. Zivo's rough SVG is handed to the **Pi coding-agent harness** (https://pi.dev), which redesigns it with a house art-direction skill, renders it with headless Chrome, runs a geometry checker and looks at its own preview before writing the final SVG. The final artifact is validated by the app before display. See below.
 - **Uploads** — PDF, DOCX, TXT/MD/CSV/JSON/HTML and images (OCR). A `+` button in the composer uploads through `/api/upload`; attachment chips show progress and ready states. The extracted text (capped to a context-sized excerpt) is injected into the next chat turn with the filename, so answers can cite the actual material.
 
 ![Pi-illustrated diagram — stack vs queue: two tinted panels, 21+ unit typography, arrows, one-glance reading path](docs/screenshots/pi-diagram.png)
 
 ![Listening — the black voice stage with the tide-lit cobalt orb and its earned aura](docs/screenshots/listening.png)
 
-![Maya speaking — text revealing gradually, the Tide Lens docked bottom-centre above the composer](docs/screenshots/speaking.png)
+![Zivo speaking — text revealing gradually, the Tide Lens docked bottom-centre above the composer](docs/screenshots/speaking.png)
 
-<img src="docs/screenshots/mobile.png" width="320" alt="Maya at 390px, 3× Retina: the Tide Lens hero orb and 46px composer bead, no horizontal overflow">
+<img src="docs/screenshots/mobile.png" width="320" alt="Zivo at 390px, 3× Retina: the Tide Lens hero orb and 46px composer bead, no horizontal overflow">
 
-## Diagram illustrator: the Pi harness in Maya
+## Diagram illustrator: the Pi harness in Zivo
 
-https://pi.dev is a minimal, extensible terminal coding-agent harness. Maya uses it for the one thing a single LLM call is bad at: designing a diagram while actually looking at the result and fixing layout mistakes.
+https://pi.dev is a minimal, extensible terminal coding-agent harness. Zivo uses it for the one thing a single LLM call is bad at: designing a diagram while actually looking at the result and fixing layout mistakes.
 
 Flow for a turn that calls for a diagram:
 1. The chat model writes the explanation + quick-check MCQ plus a rough SVG content draft (fallback if the illustrator is unavailable).
 2. `/api/chat` returns immediately with `diagram_engine: "pi-pending"` and a `diagram_job` id; the reply is spoken while the illustrator starts in a background thread. The chat shows a quiet **“Illustrator is sketching this diagram…”** placeholder card in the diagram slot.
-3. `diagram_harness.py` starts `pi --mode` (print) with only `read,write,edit,bash` tools, a temp working directory, `--no-session`, no MCP/extensions, and the local `diagram-design` skill. It receives the learner question, Maya's explanation, the quiz context and the rough SVG in `request.md`.
+3. `diagram_harness.py` starts `pi --mode` (print) with only `read,write,edit,bash` tools, a temp working directory, `--no-session`, no MCP/extensions, and the local `diagram-design` skill. It receives the learner question, Zivo's explanation, the quiz context and the rough SVG in `request.md`.
 4. Pi writes `diagram.svg`, runs `harness/skills/diagram/scripts/check_diagram.py diagram.svg --png preview.png` (validate + real Chrome geometry + preview image), reads `preview.png` to inspect its own design, and iterates until clean. Output is a flat, editorial 480×300 SVG: ink/cobalt/amber palette, 21-unit minimum type, 4–7 labelled elements, one idea.
 5. The backend validates the SVG again with `learning_blocks.validate_diagram` (no scripts, no `<style>`, no external refs, safe attributes only). The frontend polls `GET /api/diagram_job?id=…` and swaps the placeholder for the premium SVG. On failure/timeout it falls back to a valid rough SVG or removes the card.
 
-Config: `MAYA_PI_DIAGRAM=0` disables the illustrator (raw LLM diagrams only); `MAYA_PI_THINKING=low` (default) — high/medium makes richer but much slower passes; `MAYA_PI_TIMEOUT=210`; `MAYA_PI_MODEL` / `MAYA_PI_PROVIDER` default to `deepseek-v4.1-flash` on Pi's built-in `opencode-go` provider. The wrapper reads the local OpenCode Go key from `~/.local/share/opencode/auth.json` and passes it to Pi as `OPENCODE_API_KEY` in the child environment — never written to disk.
+Config: `ZIVO_PI_DIAGRAM=0` disables the illustrator (raw LLM diagrams only); `ZIVO_PI_THINKING=low` (default) — high/medium makes richer but much slower passes; `ZIVO_PI_TIMEOUT=210`; `ZIVO_PI_MODEL` / `ZIVO_PI_PROVIDER` default to `deepseek-v4.1-flash` on Pi's built-in `opencode-go` provider. The wrapper reads the local OpenCode Go key from `~/.local/share/opencode/auth.json` and passes it to Pi as `OPENCODE_API_KEY` in the child environment — never written to disk.
 
 Measured: with Pi thinking=low the diagram illustrator took roughly 45–180 s in observed runs while the main reply/voice ran independently; the chat reply itself no longer waits for it. Main-model latency is provider-dependent (about 20–80 s at high/low in observed runs); the thinking state has no timer. The geometry gate rejects tiny labels, overlapping/crossing text, out-of-viewBox shapes; its own 13 tests cover good and deliberately broken fixtures.
 
@@ -64,7 +64,7 @@ The expected local model files are:
 - `voices-small.npz` in the repo root (committed).
 
 ```bash
-cd maya-tutor
+cd zivo-tutor
 python3.11 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 # Pi diagram illustrator (Node ≥ 22.19; node_modules is git-ignored)
@@ -102,7 +102,7 @@ Returns `{ok:true, id, filename, chars, preview, truncated, format}`. Uploads ar
 ## The learning loop
 
 ```
-ask → Maya explains simply → example → quick check (MCQ) + Pi-illustrated diagram →
+ask → Zivo explains simply → example → quick check (MCQ) + Pi-illustrated diagram →
 you answer back → she finds the gap → explains differently → you prove it
 ```
 
@@ -110,12 +110,12 @@ The pedagogy contract and worked MCQ/diagram examples are in [`docs/learning_qua
 
 ## Prompt caching & token efficiency
 
-OpenCode Go's DeepSeek endpoint caches unchanged prompt prefixes automatically and reports hits in `usage.prompt_tokens_details.cached_tokens` (also `usage.opencode.tokens.cache_read`). Cache scope is the `x-opencode-session` header. What Maya now does:
+OpenCode Go's DeepSeek endpoint caches unchanged prompt prefixes automatically and reports hits in `usage.prompt_tokens_details.cached_tokens` (also `usage.opencode.tokens.cache_read`). Cache scope is the `x-opencode-session` header. What Zivo now does:
 
 - **Byte-stable system prefix** — the tutor policy + quiz/diagram contract are one static block at the very start of every request. No time, session id, model name, or dynamic context is mixed into it, so every call can reuse it.
-- **One cache scope for the single learner** — `LLM_CACHE_SCOPE = maya-tutor-main-cache` (`MAYA_LLM_CACHE_KEY`). That means even a brand-new chat hits the cached system prefix, not just the second turn of one session.
+- **One cache scope for the single learner** — `LLM_CACHE_SCOPE = zivo-tutor-main-cache` (`ZIVO_LLM_CACHE_KEY`). That means even a brand-new chat hits the cached system prefix, not just the second turn of one session.
 - **Append-only history** — prior user/assistant messages are never rewritten or reordered; only a new tail is added. The provider caches on exact prefix, so earlier turns stay cache-resident as a conversation grows.
-- **Compact diagram memory** — assistant history no longer carries the 3–5 KB raw SVG every turn. It stores the explanation, the validated quiz (needed for follow-ups) and a short `[Diagram shown to the learner: title/description …]` note (~250 chars instead of ~3.7 KB). Saves roughly 500–1,200 prompt tokens per diagram turn while Maya still remembers what she drew. The actual inline SVG is still rendered and validated.
+- **Compact diagram memory** — assistant history no longer carries the 3–5 KB raw SVG every turn. It stores the explanation, the validated quiz (needed for follow-ups) and a short `[Diagram shown to the learner: title/description …]` note (~250 chars instead of ~3.7 KB). Saves roughly 500–1,200 prompt tokens per diagram turn while Zivo still remembers what she drew. The actual inline SVG is still rendered and validated.
 - **One LLM call + deterministic routing** — effort is chosen by a cheap local rule (no classifier call), budgets don't reserve tokens unless used, and a retry only happens if reasoning consumed the whole budget and left no answer. Plain explanations now run at `low` (observed ~20–46 s vs ~90–300 s at high), with `high`/`max` reserved for why/how and technical work.
 - **Capped inputs** — uploaded documents are excerpted (40k chars/file, 100k per message) and entered once in the cached prefix, instead of resending unlimited raw files.
 
@@ -133,7 +133,7 @@ Every `/api/chat` response now includes `cache: {prompt_tokens, cached_tokens, u
 
 ### Pi illustrator caching
 
-- `harness/agent/models.json` pins the `opencode-go` header `x-opencode-session: maya-pi-diagram-cache` while keeping Pi's built-in model catalog/auth; all Pi illustration sessions share one prompt-cache scope.
+- `harness/agent/models.json` pins the `opencode-go` header `x-opencode-session: zivo-pi-diagram-cache` while keeping Pi's built-in model catalog/auth; all Pi illustration sessions share one prompt-cache scope.
 - The illustrator's working directory is now a stable path (`harness/work/current`) and jobs are serialized with a lock, so Pi's base system prompt/base directory stays identical across runs. `request.md` is the only dynamic part. Work files are cleaned after each job.
 - In a two-run Pi smoke test before/after the pinned header: first run input 1,596 tokens / cache read 0 → after pin, input 60 tokens + **1,536 cache-read tokens** per request. (The real illustration prompt is larger; this shows the static prefix is reusable.)
 - Each illustration is still a fresh, sessionless context — no conversation state or secret from other chats is sent to Pi; only the request brief, explanation, quiz context and rough SVG.
@@ -178,8 +178,8 @@ node qa_orb_lens.js                     # DPR 1/2/3, 390px mobile, backing resol
 python3 cache_probe.py                  # live prompt-cache hit rates + aggregate stats
 ```
 
-Latest live runs on the Tide Lens build: **24/24** full live QA (WebGL orb live; listening halo opacity 0.944 at energy 0.981; dock centred at x=720 with orb bottom 646 above composer top 654; 213/213 words revealed; no gated blocks left; upload answer; zero console errors) and **11/11** Tide Lens visual QA (DPR 1/2/3 backing, 390 px mobile no-overflow, reduced-motion frames hash-identical). Earlier passes: **UI 10/10** blocks QA on the async Pi-illustrated pipeline (first reply speaking at 21.7 s, audio done at 81.2 s; Pi SVG arrived asynchronously at 76.4 s after idle — the user reads/answers while the placeholder resolves) and 24/24 pre-orb full QA. Unit/checker: 88/88 + 13/13. Main-model latency is provider-variable; plain explanations route to `low`, cutting a repeated stack-vs-queue reply from ~90–300 s at high to ~20–46 s in observed runs.
+Latest live runs on Zivo: **24/24** full live QA after the rename (WebGL orb live; listening halo opacity 0.933 at energy 0.969; dock centred at x=720 with orb bottom 646 above composer top 654; all reply words revealed; no gated blocks left; upload answer; zero console errors) and **11/11** Tide Lens visual QA (DPR 1/2/3 backing, 390 px mobile no-overflow, reduced-motion frames hash-identical). Earlier passes: **UI 10/10** blocks QA on the async Pi-illustrated pipeline (first reply speaking at 21.7 s, audio done at 81.2 s; Pi SVG arrived asynchronously at 76.4 s after idle — the user reads/answers while the placeholder resolves) and 24/24 pre-orb full QA. Unit/checker: 88/88 + 13/13. Main-model latency is provider-variable; plain explanations route to `low`, cutting a repeated stack-vs-queue reply from ~90–300 s at high to ~20–46 s in observed runs.
 
 ## Status
 
-This is an early personal prototype. One user, localhost only, no login, no telemetry. No warranty — Maya can be wrong; verify what matters.
+This is an early personal prototype. One user, localhost only, no login, no telemetry. No warranty — Zivo can be wrong; verify what matters.

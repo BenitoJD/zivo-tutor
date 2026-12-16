@@ -1,6 +1,6 @@
-# The Tide Lens — Maya's always-visible orb
+# The Tide Lens — Zivo's always-visible orb
 
-![The Tide Lens — Maya's sapphire-glass ocean orb](screenshots/hero-orb.png)
+![The Tide Lens — Zivo's sapphire-glass ocean orb](screenshots/hero-orb.png)
 
 **Thesis.** Stop drawing a glowing AI blob. Light one small sapphire-glass lens containing a deep ocean — one fixed soft key, one neutral reflection, one slow internal tide, a thin directional rim and a deep cobalt shadow mass. Glow is earned by voice, never painted on at rest.
 
@@ -43,11 +43,11 @@ Backing formula (`orbPixelSize`): `min(1400, max(320, round(css * (css <= 120 ? 
 - **Hover/press:** hover lifts 1 px + scale 1.028 with a 160 ms ease; press compresses to .945 in 90 ms; focus adds a 2 px cobalt outline at 3 px offset. No hover glow, no jitter.
 - **Handoff:** during `speaking` the composer voice button is removed from the slot (no ghost orb beside the dock) and the docked orb appears at bottom-centre above the composer. On idle the composer bead returns. No duplicate orb is rendered.
 - **Reduced motion:** `prefers-reduced-motion` freezes shader time at a composed frame, fixes breath to .5 and caps energy (.14/.72/.30/.82 per state); animations are disabled. In QA, two frames 650 ms apart are byte-identical. 
-- **Accessibility:** ARIA labels stay on the real buttons (`Tap to speak`, `Finish recording`, `Stop Maya's voice`); orb canvases are decorative; state is text + topbar status, never hue alone. Hint/placeholder contrast was raised (#6f7584 on paper, #787e8b placeholder).
+- **Accessibility:** ARIA labels stay on the real buttons (`Tap to speak`, `Finish recording`, `Stop Zivo's voice`); orb canvases are decorative; state is text + topbar status, never hue alone. Hint/placeholder contrast was raised (#6f7584 on paper, #787e8b placeholder).
 
 ### The mark itself
 
-The period in **maya.** is a 9 px Tide Lens drawn with layered radial gradients: dark ink-cobalt body, tiny upper-left pearl glint, tight contact shadow and a 6 px blue halo. It uses the same fixed-light figure as the 48 px bead, the 92 px dock, the hero and the stage, so the smallest thing people see is already the orb. The headline is ink; the orb is the only chromatic hero. A hint bullet and focus glow stay quiet in neutral/blue.
+The period in **zivo.** is a 9 px Tide Lens drawn with layered radial gradients: dark ink-cobalt body, tiny upper-left pearl glint, tight contact shadow and a 6 px blue halo. It uses the same fixed-light figure as the 48 px bead, the 92 px dock, the hero and the stage, so the smallest thing people see is already the orb. The headline is ink; the orb is the only chromatic hero. A hint bullet and focus glow stay quiet in neutral/blue.
 
 ## What the council and critics changed
 

@@ -1,6 +1,6 @@
-# Maya learning quality — pedagogy and prompt spec for quizzes and diagrams
+# Zivo learning quality — pedagogy and prompt spec for quizzes and diagrams
 
-**Scope.** Normative rules for when Maya uses the optional QUIZ and DIAGRAM learning blocks, and how to write them so she teaches like a brilliant one-to-one tutor, not a trivia machine. This governs the system prompt, prompt review, and QA. The wire contract and parser are authoritative; this file does not change them. The worked examples are illustrative only.
+**Scope.** Normative rules for when Zivo uses the optional QUIZ and DIAGRAM learning blocks, and how to write them so she teaches like a brilliant one-to-one tutor, not a trivia machine. This governs the system prompt, prompt review, and QA. The wire contract and parser are authoritative; this file does not change them. The worked examples are illustrative only.
 
 **North star.** Teach one learner one idea at a time: find out what they think, explain it simply, check they can use it, and adapt. A weak block is worse than no block; when in doubt, explain clearly and ask one short open question in the spoken reply.
 
@@ -75,7 +75,7 @@ The quiz object has no hint or per-option fields; do not invent any. Hints happe
 - **Truth first:** directions, relative lengths, labels, units, topology, and signs must be correct. Simplified schematics are fine, but label "Not to scale" if relative size would mislead; never add fake details for cuteness.
 
 ### 3.2 Visual craft
-- **Canvas:** white/neutral card, landscape (roughly 4:3 to 16:10, e.g. `0 0 320 200`), generous padding, nothing touching or crossing the viewBox edge. Calm palette matching Maya: ink `#0f172a`, slate `#334155`, soft tints `#e8f0ff`, `#fff4da`, `#e9f7ee`; no gradients, shadows, glow, 3D, photos, emoji, icons, watermarks, or decorative clutter.
+- **Canvas:** white/neutral card, landscape (roughly 4:3 to 16:10, e.g. `0 0 320 200`), generous padding, nothing touching or crossing the viewBox edge. Calm palette matching Zivo: ink `#0f172a`, slate `#334155`, soft tints `#e8f0ff`, `#fff4da`, `#e9f7ee`; no gradients, shadows, glow, 3D, photos, emoji, icons, watermarks, or decorative clutter.
 - **Labels:** every meaningful part has a short real `<text>` label in plain English, with units; <= ~18 characters per line (SVG text does not wrap — use separate lines or fewer words); labels sit near what they name, horizontally where possible, never on top of lines or other text. Bold key labels; normal weight for minor ones.
 - **Size:** assume the card is only ~280 CSS px wide on a phone. Use a compact viewBox (~320–360 wide) so it is not scaled to half size; label text >= 16 units in the viewBox (never below 14), values/title up to 18–20. A 640-wide viewBox with 16-unit text shrinks to ~7 px in a 280 px card — do not use it.
 - **Lines and colour:** strokes >= 2 units; clear arrowheads; consistent arrow direction; avoid crossing lines. Text/background contrast >= 4.5:1, meaningful graphics >= 3:1. Colour is never the only cue: label shapes and use arrows, shapes, or dash patterns too (no red/green-only meaning).
@@ -116,9 +116,9 @@ Raw output = clean spoken prose, then zero or one QUIZ block, then zero or one D
 
 - **QUIZ JSON:** compact valid JSON; exactly the keys `question`, `options`, `answer`, `explanation`; `options` is exactly four strings; `answer` is an integer 0–3 (zero-based index); `explanation` is non-empty. No trailing commas, comments, extra keys, hints, letter answers, or code fences. Missing block => omit it entirely (never an empty block or `null`).
 - **API mapping:** `/api/chat` adds `quiz` (`null` or object) and `diagram` (`null` or raw SVG string starting `<svg`). `reply` is clean text with no markers and is the only text sent to TTS. Marker text, raw JSON, and raw SVG must never leak into `reply` or audio; invalid blocks are dropped by the backend rather than shown.
-- **History:** validated blocks are stored in canonical marker form with the clean reply so Maya can refer to her own question and answer later.
+- **History:** validated blocks are stored in canonical marker form with the clean reply so Zivo can refer to her own question and answer later.
 
-**The system prompt must tell Maya:**
+**The system prompt must tell Zivo:**
 1. Reply in English, plain voice-friendly prose; the spoken reply must stand alone and never mention markers, JSON, or SVG.
 2. Blocks are optional and go only at the end: at most one QUIZ, then at most one DIAGRAM; no blocks is a valid, common choice.
 3. Use a QUIZ only after teaching a substantive idea when you can build four strong options around real misconceptions; never for greetings, short facts, clarifying questions, "just explain", or when a misconception-based item would be forced. If no strong item exists, ask one brief open check question in prose or simply end.
@@ -337,7 +337,7 @@ Revenue is the money coming in; profit is what is left after costs. Last month t
 - [ ] **Bloat:** > ~6 KB or > ~40 elements without strong reason; parser limits are 30 KB / 200 elements but are not a quality target.
 
 ### 7.4 Multi-turn behaviour (manual QA with the live model)
-- [ ] Wrong option chosen: Maya names the misconception behind it, re-explains differently (new example/analogy), and offers a fresh check rather than "Try again" or an immediate identical quiz.
+- [ ] Wrong option chosen: Zivo names the misconception behind it, re-explains differently (new example/analogy), and offers a fresh check rather than "Try again" or an immediate identical quiz.
 - [ ] Correct option chosen: brief confirmation plus a "why" or transfer question; no instant second quiz.
 - [ ] "Give me a hint" / "I don't know": one nudge, not the answer; "just tell me": answer plus explanation, kindly.
 - [ ] Off-topic chat, simple facts, ambiguity, and "just explain": no forced quiz; ambiguous request gets one clarifying question and no blocks.

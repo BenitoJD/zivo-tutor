@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Pi coding-agent harness integration — Maya's diagram illustrator.
+"""Pi coding-agent harness integration — Zivo's diagram illustrator.
 
-When Maya marks a diagram as useful, the chat model supplies a rough SVG and
+When Zivo marks a diagram as useful, the chat model supplies a rough SVG and
 the verbal explanation. This module hands that to a locally installed Pi
 harness (https://pi.dev) running in an isolated temp workspace with a
 `diagram-artist` skill + checker. Pi redesigns the diagram, renders it,
@@ -21,11 +21,11 @@ AGENT_DIR = HARNESS / "agent"
 SKILL_DIR = HARNESS / "skills" / "diagram"
 PROMPT_FILE = HARNESS / "prompts" / "diagram_artist.md"
 AUTH_FILE = Path.home() / ".local" / "share" / "opencode" / "auth.json"
-DEFAULT_PROVIDER = os.environ.get("MAYA_PI_PROVIDER", "opencode-go")
-DEFAULT_MODEL = os.environ.get("MAYA_PI_MODEL", "deepseek-v4.1-flash")
-DEFAULT_THINKING = os.environ.get("MAYA_PI_THINKING", "low")
-DEFAULT_TIMEOUT = int(os.environ.get("MAYA_PI_TIMEOUT", "210"))
-KEEP_WORKDIR = os.environ.get("MAYA_PI_KEEP", "0") == "1"
+DEFAULT_PROVIDER = os.environ.get("ZIVO_PI_PROVIDER", "opencode-go")
+DEFAULT_MODEL = os.environ.get("ZIVO_PI_MODEL", "deepseek-v4.1-flash")
+DEFAULT_THINKING = os.environ.get("ZIVO_PI_THINKING", "low")
+DEFAULT_TIMEOUT = int(os.environ.get("ZIVO_PI_TIMEOUT", "210"))
+KEEP_WORKDIR = os.environ.get("ZIVO_PI_KEEP", "0") == "1"
 # One stable working directory + serialized runs: Pi sees the same cwd/static prompt each
 # time and the provider can reuse its automatic prefix cache. Jobs queue behind the lock.
 WORK_ROOT = HARNESS / "work" / "current"
@@ -62,17 +62,17 @@ def pi_available() -> bool:
 
 
 def _write_request(workdir: Path, question: str, explanation: str, quiz: Optional[Dict[str, Any]], rough_svg: Optional[str], raw_reply: Optional[str]) -> None:
-    parts = ["# Request for Maya's diagram illustrator", ""]
+    parts = ["# Request for Zivo's diagram illustrator", ""]
     parts += ["## Learner's question", question.strip() or "(spoken question; see explanation)", ""]
-    parts += ["## Maya's explanation (the diagram must support this — do not contradict or repeat it verbatim)", explanation.strip() or "(none)", ""]
+    parts += ["## Zivo's explanation (the diagram must support this — do not contradict or repeat it verbatim)", explanation.strip() or "(none)", ""]
     if quiz:
         parts += ["## Quick-check question (optional context; do not draw the whole quiz)", quiz.get("question") or "", "Options: " + " | ".join(quiz.get("options") or []), ""]
     if rough_svg:
-        parts += ["## Maya's rough SVG draft (content guide only — redesign from scratch for clarity and polish; keep the correct idea and labels)", "```svg", rough_svg.strip(), "```", ""]
+        parts += ["## Zivo's rough SVG draft (content guide only — redesign from scratch for clarity and polish; keep the correct idea and labels)", "```svg", rough_svg.strip(), "```", ""]
     elif raw_reply:
         draft = raw_diagram_markup(raw_reply)
         if draft:
-            parts += ["## Maya's rough diagram attempt (may be malformed; content guide only)", "```text", draft, "```", ""]
+            parts += ["## Zivo's rough diagram attempt (may be malformed; content guide only)", "```text", draft, "```", ""]
     (workdir / "request.md").write_text("\n".join(parts), encoding="utf-8")
 
 
@@ -86,7 +86,7 @@ def _run_pi(workdir: Path, timeout: int = DEFAULT_TIMEOUT) -> Dict[str, Any]:
     env["OPENCODE_API_KEY"] = _api_key()
     env["PI_OFFLINE"] = "1"
     prompt = (
-        "You are Maya's diagram illustrator. Read request.md and follow the diagram-artist instructions and the diagram-design skill. "
+        "You are Zivo's diagram illustrator. Read request.md and follow the diagram-artist instructions and the diagram-design skill. "
         "Create one premium, tutorial-grade SVG diagram that makes the key idea obvious at a glance. "
         "The rough draft, if present, is only a content guide — redraw it from scratch for clarity, balance and polish. "
         "Write the final SVG to diagram.svg in the current working directory. "

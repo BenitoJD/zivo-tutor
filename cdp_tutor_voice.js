@@ -15,7 +15,7 @@ async function main(){
  t0=Date.now(); st=''; let seen=new Set(); while(Date.now()-t0<180000){st=await ev('state'); if(!seen.has(st)){seen.add(st); console.log('state ->',st,'at',Math.round((Date.now()-t0)/100)/10+'s');} if(st==='idle' && await ev("document.querySelectorAll('.msg.user').length")>0) break; await sleep(500);} 
  console.log('final state',st,'secs',Math.round((Date.now()-t0)/1000));
  console.log('YOU:',await ev("document.querySelector('.msg.user .bubble')?.textContent||''"));
- console.log('MAYA:',await ev("document.querySelector('.ai-text')?.textContent.slice(0,200)||''"));
+ console.log('ZIVO:',await ev("document.querySelector('.ai-text')?.textContent.slice(0,200)||''"));
  const shot=await send('Page.captureScreenshot',{format:'png'}); fs.writeFileSync('/tmp/tutor_voice_answer.png',Buffer.from(shot.data,'base64')); console.log('shot');
  ws.close();
 }
