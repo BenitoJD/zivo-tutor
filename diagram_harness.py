@@ -39,12 +39,12 @@ RUN_LOCK = threading.Lock()
 # Pi prompt-cache scope is pinned in harness/agent/models.json (tracked), which
 # sets x-opencode-session for Pi's built-in opencode-go provider. The stable
 # working directory + constant prompt allow that static prefix to be reused.
-PI_CACHE_SCOPE = 'zivo-pi-diagram-cache'
+PI_CACHE_SCOPE = 'zivo-pi-cache'
 PI_STATS_LOCK = threading.Lock()
 PI_STATS = {
     'calls': 0, 'input_tokens': 0, 'cache_read_tokens': 0, 'cache_write_tokens': 0,
     'output_tokens': 0, 'reasoning_tokens': 0, 'total_tokens': 0, 'cost_usd': 0.0,
-    'last': None,
+    'last': None, 'roles': {},
 }
 
 def summarize_pi_usage(usage):
@@ -95,7 +95,7 @@ def _parse_pi_json(stdout):
         usage['cost'] = {'total': round(usage.pop('cost_total'), 8)}
     return {'events': events, 'usage': usage, 'final_text': (texts[-1] if texts else '')[-200:]}
 
-def _record_pi_usage(usage, elapsed):
+def _record_pi_usage(usage, elapsed, role='diagram'):
     s = summarize_pi_usage(usage)
     if not s: return
     with PI_STATS_LOCK:
@@ -107,13 +107,26 @@ def _record_pi_usage(usage, elapsed):
         PI_STATS['reasoning_tokens'] += s['reasoning_tokens']
         PI_STATS['total_tokens'] += s['total_tokens']
         PI_STATS['cost_usd'] = round(PI_STATS['cost_usd'] + s['cost_usd'], 8)
-        PI_STATS['last'] = dict(s, elapsed=elapsed)
+        PI_STATS['last'] = dict(s, elapsed=elapsed, role=role)
+        r = PI_STATS['roles'].setdefault(role, {'calls': 0, 'input_tokens': 0, 'cache_read_tokens': 0, 'cache_write_tokens': 0, 'output_tokens': 0, 'reasoning_tokens': 0, 'total_tokens': 0, 'cost_usd': 0.0, 'last': None})
+        r['calls'] += 1
+        r['input_tokens'] += s['input_tokens']
+        r['cache_read_tokens'] += s['cache_read_tokens']
+        r['cache_write_tokens'] += s['cache_write_tokens']
+        r['output_tokens'] += s['output_tokens']
+        r['reasoning_tokens'] += s['reasoning_tokens']
+        r['total_tokens'] += s['total_tokens']
+        r['cost_usd'] = round(r['cost_usd'] + s['cost_usd'], 8)
+        r['last'] = dict(s, elapsed=elapsed, role=role)
 
 def pi_cache_snapshot():
     with PI_STATS_LOCK:
         snap = json.loads(json.dumps(PI_STATS))
     denom = snap['input_tokens'] + snap['cache_read_tokens'] + snap['cache_write_tokens']
     snap['cache_hit_rate'] = round(100.0 * snap['cache_read_tokens'] / denom, 1) if denom else 0.0
+    for r in snap.get('roles', {}).values():
+        d = r['input_tokens'] + r['cache_read_tokens'] + r['cache_write_tokens']
+        r['cache_hit_rate'] = round(100.0 * r['cache_read_tokens'] / d, 1) if d else 0.0
     snap['cache_scope'] = PI_CACHE_SCOPE
     return snap
 
@@ -212,7 +225,7 @@ def _run_pi(workdir: Path, timeout: int = DEFAULT_TIMEOUT) -> Dict[str, Any]:
         out, err = proc.communicate()  # no time budget
     elapsed = time.time() - t0
     parsed = _parse_pi_json(out)
-    _record_pi_usage(parsed['usage'], round(elapsed, 2))
+    _record_pi_usage(parsed['usage'], round(elapsed, 2), role='diagram')
     return {"ok": proc.returncode == 0 and not timed_out, "returncode": proc.returncode, "timed_out": timed_out,
             "elapsed": round(elapsed, 2), "stdout": (out or "")[-2500:], "stderr": (err or "")[-2500:],
             "usage": parsed['usage'], "cache": summarize_pi_usage(parsed['usage']),

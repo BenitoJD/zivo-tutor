@@ -5,7 +5,7 @@ __pycache__/
 .DS_Store
 *.log
 
-# Pi diagram harness runtime / deps
+# Pi harness runtime / deps
 harness/node_modules/
 harness/work/
 harness/agent/*

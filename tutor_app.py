@@ -3,7 +3,7 @@ import os, json, time, glob, io, base64, subprocess, tempfile, threading, uuid, 
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
-import numpy as np, soundfile as sf, requests
+import numpy as np, soundfile as sf
 
 ROOT = Path(__file__).resolve().parent
 LIB = ROOT / 'tcpp/transcribe-native-macos-arm64-metal'
@@ -11,9 +11,10 @@ os.environ.setdefault('TRANSCRIBE_LIBRARY', str(LIB / 'libtranscribe.dylib'))
 os.environ.setdefault('DYLD_LIBRARY_PATH', str(LIB))
 import transcribe_cpp
 from kokoro_onnx import Kokoro
-from learning_blocks import block_instructions, history_content, parse_blocks_with_issues
+from learning_blocks import block_instructions, parse_blocks_with_issues
 from file_ingest import extract_text as ingest_extract_text
 from diagram_harness import generate_diagram, has_diagram_marker, pi_available, pi_cache_snapshot
+from tutor_harness import run_tutor_turn, set_system_prompt, pi_tutor_available, prune_tutor_sessions, TUTOR_SESSION_TTL
 
 PORT = int(os.environ.get('PORT', '8787'))
 MP = glob.glob(os.path.expanduser('~/.cache/huggingface/hub/models--handy-computer--parakeet-unified-en-0.6b-gguf/snapshots/*/parakeet-unified-en-0.6b-Q8_0.gguf'))[0]
@@ -24,14 +25,9 @@ print('loading Kokoro...', flush=True)
 KOKORO = Kokoro(KS + '/onnx/model_quantized.onnx', str(ROOT / 'voices-small.npz'))
 KOKORO_LOCK = threading.Lock()
 
-AUTH = json.load(open(os.path.expanduser('~/.local/share/opencode/auth.json')))['opencode-go']['key']
-LLM_URL = 'https://opencode.ai/inference/go/openai/v1/chat/completions'
-# OpenCode Go scopes its automatic prompt cache to x-opencode-session. One learner,
-# one stable cache scope: even a brand-new chat hits the cached system prefix.
-LLM_CACHE_SCOPE = os.environ.get('ZIVO_LLM_CACHE_KEY', 'zivo-tutor-main-cache')
-# Quality-first: no output-token budget. 384k is DeepSeek V4.1 Flash's model maximum output.
-# Every substantive question gets maximum reasoning effort; only pure greetings skip it.
-LLM_MAX_OUTPUT = int(os.environ.get('ZIVO_MAX_OUTPUT', '384000'))
+# Pi is the only LLM runtime. There are no direct provider HTTP calls in Zivo:
+# every tutor turn is a Pi RPC session and every refined diagram is a Pi illustrator run.
+# Reasoning effort maps directly to Pi's thinking level; every substantive question uses max.
 EFFORT_LEVELS = ('low', 'high', 'max')
 FORCE_EFFORT = os.environ.get('REASONING_EFFORT', '').strip().lower()
 _SIMPLE_RE = re.compile(r'^(hi|hello|hey|thanks|thank you|ok|okay|yes|no|got it|continue|next)[\s!.?]*$', re.I)
@@ -40,36 +36,27 @@ _HARD_RE = re.compile(r'\b(?:prove|derive|calculate|solve|debug|optimize|algorit
 _MED_RE = re.compile(r'\b(?:explain|why|how|compare|difference|example|teach me|what happens|when should|which is better|when to use|tell me about|walk me through)\b', re.I)
 _WHYHOW_RE = re.compile(r'\b(?:why|how|what happens|when (?:should|would|do|does)|which (?:is|one is) better|when to use|pros and cons|trade-?offs?)\b', re.I)
 
-CACHE_LOCK = threading.Lock()
-CACHE_STATS = {'calls': 0, 'prompt_tokens': 0, 'cached_tokens': 0, 'uncached_tokens': 0, 'completion_tokens': 0, 'reasoning_tokens': 0, 'last': None}
+def _cache_from_pi(summary):
+    """Map a Pi usage summary onto Zivo's stable prompt/cache response shape."""
+    s = summary or {}
+    inp = int(s.get('input_tokens') or 0); cr = int(s.get('cache_read_tokens') or 0); cw = int(s.get('cache_write_tokens') or 0)
+    prompt = inp + cr + cw
+    return {'prompt_tokens': prompt, 'cached_tokens': cr, 'uncached_tokens': prompt - cr,
+            'cache_hit_rate': s.get('cache_hit_rate', 0.0),
+            'completion_tokens': int(s.get('output_tokens') or 0),
+            'reasoning_tokens': int(s.get('reasoning_tokens') or 0),
+            'input_tokens': inp, 'cache_read_tokens': cr, 'cache_write_tokens': cw,
+            'cost_usd': s.get('cost_usd', 0.0)}
 
-def _cache_from_usage(usage):
-    """Normalise DeepSeek/OpenCode prompt-cache accounting from one LLM response."""
-    usage = usage or {}
-    prompt = int(usage.get('prompt_tokens') or 0)
-    details = usage.get('prompt_tokens_details') or {}
-    cached = details.get('cached_tokens')
-    if cached is None:
-        cached = (((usage.get('opencode') or {}).get('tokens') or {}).get('cache_read'))
-    cached = max(0, min(prompt, int(cached or 0)))
-    comp = int(usage.get('completion_tokens') or 0)
-    reasoning = int(((usage.get('completion_tokens_details') or {}).get('reasoning_tokens')) or 0)
-    info = {'prompt_tokens': prompt, 'cached_tokens': cached, 'uncached_tokens': prompt - cached,
-            'cache_hit_rate': round(100.0 * cached / prompt, 1) if prompt else 0.0,
-            'completion_tokens': comp, 'reasoning_tokens': reasoning}
-    with CACHE_LOCK:
-        CACHE_STATS['calls'] += 1
-        for k in ('prompt_tokens', 'cached_tokens', 'uncached_tokens', 'completion_tokens', 'reasoning_tokens'):
-            CACHE_STATS[k] += info[k]
-        CACHE_STATS['last'] = info
-    return info
-
-def _cache_snapshot():
-    with CACHE_LOCK:
-        snap = dict(CACHE_STATS)
-    p = snap.get('prompt_tokens') or 0
-    snap['cache_hit_rate'] = round(100.0 * snap.get('cached_tokens', 0) / p, 1) if p else 0.0
-    return snap
+def _pi_cache_view():
+    """Pi-only aggregate, with legacy main-cache field names kept for probes/health."""
+    p = pi_cache_snapshot()
+    prompt = p['input_tokens'] + p['cache_read_tokens'] + p['cache_write_tokens']
+    return {'calls': p['calls'], 'prompt_tokens': prompt, 'cached_tokens': p['cache_read_tokens'],
+            'uncached_tokens': p['input_tokens'] + p['cache_write_tokens'],
+            'completion_tokens': p['output_tokens'], 'reasoning_tokens': p['reasoning_tokens'],
+            'cache_hit_rate': p['cache_hit_rate'], 'last': p['last'],
+            'roles': p.get('roles', {}), 'pi': p}
 
 def diagram_history_note(raw):
     """Short text memory for the chat model instead of re-sending a 3–5 KB SVG every turn."""
@@ -90,12 +77,9 @@ def diagram_history_note(raw):
     return '[Diagram shown to the learner: ' + ' — '.join(bits)[:700] + ']'
 
 def choose_reasoning_effort(text, last_effort=None):
-    q = (text or '').strip(); ql = q.lower()
-    if _SIMPLE_RE.match(ql):
-        return 'low', 'short acknowledgement'
-    # Quality-first: no token budget and no low-effort downgrade for real questions.
-    # Every substantive question gets the maximum reasoning tier; providers can still
-    # override via REASONING_EFFORT or a request-level reasoning_effort.
+    # Quality-first: every turn, including greetings, runs at maximum thinking by default.
+    # There is no low-effort downgrade, no token budget, and no cache-breaking effort switch.
+    # REASONING_EFFORT or a request-level reasoning_effort can still override deliberately.
     return 'max', 'maximum reasoning (quality-first)'
 
 SYSTEM = (
@@ -114,6 +98,9 @@ SYSTEM = (
   'Do not use markdown formatting, headings, or tables; use plain text only (short dashes for lists are okay).'
   '\n\n' + block_instructions()
 )
+# Write the static Zivo policy; Pi tutor sessions receive it via --system-prompt,
+# replacing Pi's default coding persona. No tools/skills are available to tutor runs.
+set_system_prompt(SYSTEM)
 sessions = {}
 SESS_LOCK = threading.Lock()
 attachments = {}
@@ -165,32 +152,6 @@ def build_attachment_context(items):
         trunc = ' (extraction truncated)' if a.get('truncated') else ''
         parts.append('===== ATTACHED FILE: %s (format %s, %d chars%s)%s =====\n%s' % (a['filename'], a.get('format') or 'file', a['chars'], trunc, more, take))
     return '\n\n'.join(parts)
-
-def llm_chat(messages, session_id, max_tokens=None, temperature=0.4, reasoning_effort='max'):
-    # No practical completion budget: use the model's 384k output ceiling unless an explicit
-    # ceiling is supplied via ZIVO_MAX_OUTPUT. Prompt caching stays (it never lowers quality).
-    max_tokens = int(max_tokens or LLM_MAX_OUTPUT)
-    body = {'model':'deepseek-v4.1-flash', 'reasoning_effort':reasoning_effort, 'stream':True,
-            'messages':messages, 'max_tokens':max_tokens, 'temperature':temperature}
-    h = {'Authorization':'Bearer ' + AUTH, 'Content-Type':'application/json',
-         'User-Agent':'zivo-tutor/1.0', 'x-opencode-session':LLM_CACHE_SCOPE}
-    t0 = time.time(); first = None; out = []; usage = None; finish = None
-    with requests.post(LLM_URL, json=body, headers=h, stream=True, timeout=(15, 1800)) as r:
-        r.encoding = 'utf-8'
-        if r.status_code != 200:
-            raise RuntimeError('LLM HTTP %s: %s' % (r.status_code, r.text[:200]))
-        for line in r.iter_lines(decode_unicode=True):
-            if not line or not line.startswith('data:'): continue
-            data = line[5:].strip()
-            if data == '[DONE]': break
-            j = json.loads(data); usage = j.get('usage') or usage
-            ch = j.get('choices') or [{}]; choice = ch[0] if ch else {}; d = choice.get('delta', {})
-            finish = choice.get('finish_reason') or finish
-            c = d.get('content') or ''
-            if c and first is None: first = time.time() - t0
-            out.append(c)
-    return {'text': ''.join(out).strip(), 'seconds': time.time() - t0,
-            'first': first, 'usage': usage or {}, 'finish_reason': finish}
 
 def tts_b64(text):
     t = time.time()
@@ -256,6 +217,17 @@ def start_diagram_job(question, explanation, quiz, rough_svg, raw_reply, sid):
                 job.update(status='failed', diagram=rough_svg, engine=('llm' if rough_svg else None), error=str(res.get('error') or 'diagram failed')[:500], elapsed=elapsed, usage=usage, cache=cache)
             job['finished'] = time.time()
         ok = bool(res.get('ok'))
+        if ok and res.get('svg'):
+            with SESS_LOCK:
+                _sess = sessions.get(sid)
+                if _sess is not None:
+                    try:
+                        _note = ('The diagram in your previous reply was redrawn by the illustrator for display. '
+                                 'Here is the final SVG shown to the learner; keep follow-up explanations consistent with it:\n'
+                                 + res['svg'])
+                        _sess.setdefault('pending_notes', []).append(_note)
+                    except Exception:
+                        pass
         toks = ''
         if cache:
             toks = ' | tokens input=%d cacheRead=%d cacheWrite=%d output=%d reasoning=%d hit=%.1f%%' % (
@@ -284,11 +256,12 @@ class H(BaseHTTPRequestHandler):
         elif path == '/upload.css':
             self._send(200, (ROOT / 'web' / 'upload.css').read_bytes(), 'text/css; charset=utf-8')
         elif path == '/api/cache_stats':
-            self._send(200, {'ok':True, **_cache_snapshot(), 'pi': pi_cache_snapshot()})
+            self._send(200, {'ok':True, **_pi_cache_view()})
         elif path == '/api/diagram_job':
             self.api_diagram_job()
         elif path == '/api/health':
-            self._send(200, {'ok':True,'mode':'tutor','asr':'parakeet-unified-en-0.6b-q8','llm':'deepseek-v4.1-flash','reasoning':'quality-first','reasoning_levels':list(EFFORT_LEVELS),'tts':'kokoro-82m-onnx','uploads':True,'pi_diagram':pi_available(),'cache':_cache_snapshot(),'pi_cache': pi_cache_snapshot()})
+            prune_tutor_sessions()
+            self._send(200, {'ok':True,'mode':'tutor','llm':'deepseek-v4.1-flash','llm_runner':'pi','reasoning':'quality-first','reasoning_levels':list(EFFORT_LEVELS),'asr':'parakeet-unified-en-0.6b-q8','tts':'kokoro-82m-onnx','uploads':True,'pi_diagram':pi_available(),'pi_tutor':pi_tutor_available(),'cache':_pi_cache_view(),'pi_cache': pi_cache_snapshot()})
         elif path == '/favicon.ico': self._send(204, b'')
         else: self._send(404, {'ok':False,'error':'not found'})
     def do_POST(self):
@@ -340,10 +313,15 @@ class H(BaseHTTPRequestHandler):
     def api_chat(self, data):
         t0 = time.time()
         sid = (data.get('session_id') or '').strip() or uuid.uuid4().hex
+        now = time.time()
         with SESS_LOCK:
+            for k in [k for k, v in sessions.items() if now - v.get('last_used', v.get('created', now)) > TUTOR_SESSION_TTL]:
+                sessions.pop(k, None)
             sess = sessions.get(sid)
             if sess is None:
-                sess = {'messages': [], 'created': time.time()}; sessions[sid] = sess
+                sess = {'created': now, 'last_used': now, 'last_effort': None, 'pending_notes': []}; sessions[sid] = sess
+            sess['last_used'] = now
+        prune_tutor_sessions()
         raw_text = (data.get('text') or '').strip() or None; asr_sec = 0.0; dur = 0.0
         att_ids = data.get('attachments') or []
         if not isinstance(att_ids, list): att_ids = []
@@ -363,43 +341,49 @@ class H(BaseHTTPRequestHandler):
             actx = build_attachment_context(atts)
             user_content = text + '\n\n[The learner attached the following material. Ground your answer in it where relevant, name the file, and say if the answer is not in it.]\n\n' + actx
             print('[upload] using %d attachment(s) (%d chars) for session=%s' % (len(atts), len(actx), sid), flush=True)
-        with SESS_LOCK: sess['messages'].append({'role':'user','content':user_content})
+        with SESS_LOCK:
+            notes = sess.get('pending_notes') or []
+            sess['pending_notes'] = []
+        if notes:
+            user_content = '\n\n'.join(notes) + '\n\n[Current learner message]\n' + user_content
         effort, effort_why = choose_reasoning_effort(text, sess.get('last_effort'))
         if FORCE_EFFORT in EFFORT_LEVELS:
             effort, effort_why = FORCE_EFFORT, 'REASONING_EFFORT env override'
         if data.get('reasoning_effort') in EFFORT_LEVELS:
             effort, effort_why = data['reasoning_effort'], 'request override'
-        print('[chat] effort=%s why=%s chars=%d' % (effort, effort_why, len(text)), flush=True)
-        msgs = [{'role':'system','content':SYSTEM}] + sess['messages']
-        # Quality-first: no completion budget; every substantive turn runs at max reasoning (or an explicit override).
-        r = llm_chat(msgs, sid, reasoning_effort=effort, max_tokens=LLM_MAX_OUTPUT); raw_reply = r['text'].strip()
-        cache_info = _cache_from_usage(r.get('usage'))
-        print('[cache] prompt=%d cached=%d (%.1f%% hit) uncached=%d completion=%d reasoning=%d' % (cache_info['prompt_tokens'], cache_info['cached_tokens'], cache_info['cache_hit_rate'], cache_info['uncached_tokens'], cache_info['completion_tokens'], cache_info['reasoning_tokens']), flush=True)
-        if not raw_reply and r.get('finish_reason') == 'length':
-            print('[chat] effort=%s returned no text at the %d-token model ceiling; retrying once' % (effort, LLM_MAX_OUTPUT), flush=True)
-            r = llm_chat(msgs, sid, reasoning_effort=effort, max_tokens=LLM_MAX_OUTPUT); raw_reply = r['text'].strip()
-            cache_info = _cache_from_usage(r.get('usage'))
-            print('[cache] retry prompt=%d cached=%d (%.1f%% hit) uncached=%d' % (cache_info['prompt_tokens'], cache_info['cached_tokens'], cache_info['cache_hit_rate'], cache_info['uncached_tokens']), flush=True)
-        if not raw_reply: raise RuntimeError('empty LLM reply (finish_reason=%s, max_tokens=%d)' % (r.get('finish_reason'), LLM_MAX_OUTPUT))
+        print('[chat] runner=pi effort=%s why=%s chars=%d' % (effort, effort_why, len(text)), flush=True)
+        # Pi is the only LLM path: a real Pi RPC tutor session owns the transcript.
+        try:
+            r = run_tutor_turn(sid, user_content, thinking=effort)
+        except Exception as e:
+            print('[tutor] Pi RPC failed session=%s: %r' % (sid, e), flush=True)
+            raise RuntimeError('Pi tutor failed: ' + str(e)[:600])
+        raw_reply = (r.get('text') or '').strip()
+        usage = r.get('usage') or {}
+        cache_info = _cache_from_pi(r.get('cache'))
+        print('[cache] prompt=%d cached=%d (%.1f%% hit) uncached=%d completion=%d reasoning=%d' % (
+            cache_info['prompt_tokens'], cache_info['cached_tokens'], cache_info['cache_hit_rate'],
+            cache_info['uncached_tokens'], cache_info['completion_tokens'], cache_info['reasoning_tokens']), flush=True)
+        print('[pi] tutor session=%s elapsed=%.2fs tokens input=%d cacheRead=%d cacheWrite=%d output=%d reasoning=%d hit=%.1f%%' % (
+            sid, r.get('seconds', 0.0), cache_info['input_tokens'], cache_info['cache_read_tokens'],
+            cache_info['cache_write_tokens'], cache_info['completion_tokens'], cache_info['reasoning_tokens'],
+            cache_info['cache_hit_rate']), flush=True)
+        if not raw_reply: raise RuntimeError('empty Pi tutor reply')
         try:
             parsed, block_issues = parse_blocks_with_issues(raw_reply)
         except Exception as e:
             print('[blocks] session=%s parser crashed: %r' % (sid, e), flush=True)
-            raise RuntimeError('could not parse LLM reply blocks')
+            raise RuntimeError('could not parse Pi tutor reply blocks')
         if block_issues:
             print('[blocks] session=%s parse issues: %s' % (sid, ' | '.join(block_issues)), flush=True)
         reply = parsed['text']; quiz = parsed['quiz']; diagram = parsed['diagram']
         if not reply:
-            # A reply made only of blocks (or whose blocks failed validation) has
-            # no spoken text. Give TTS a short safe lead-in, never raw markup.
             if quiz: reply = 'Let us check that with a quick question.'
             elif diagram: reply = 'Take a look at the diagram.'
-            else: raise RuntimeError('empty LLM reply after block parsing')
+            else: raise RuntimeError('empty Pi tutor reply after block parsing')
             print('[blocks] session=%s empty spoken text; using fallback' % sid, flush=True)
-        pi_sec = 0.0; diagram_job = None; diagram_engine = 'llm' if diagram else None
-        # Pi coding-agent harness: Zivo's rough diagram is redrawn by a real illustrator agent.
-        # It can take a minute or two, so the chat reply + voice return immediately; the
-        # frontend polls /api/diagram_job?id=... and swaps in the premium SVG when ready.
+        pi_sec = 0.0; diagram_job = None; diagram_engine = ('llm' if diagram else None)
+        # The illustration is a second Pi run (diagram skill + checker), fully async.
         want_pi = (diagram or has_diagram_marker(raw_reply)) and os.environ.get('ZIVO_PI_DIAGRAM', '1') != '0' and pi_available()
         if want_pi:
             try:
@@ -411,21 +395,15 @@ class H(BaseHTTPRequestHandler):
                 diagram_job = None
         if not diagram and not diagram_job and reply == 'Take a look at the diagram.':
             reply = 'Let me explain that step by step.'
-        hist_reply = reply; hist_diagram = diagram
-        if diagram or diagram_job:
-            # Quality-first: keep the full validated diagram plus its short description in
-            # history so follow-up questions can see exactly what was drawn. Prompt caching
-            # makes the extra context cheap; no tokens are deliberately withheld.
-            hist_reply = (reply + '\n\n' + diagram_history_note(diagram or raw_reply)).strip()
         with SESS_LOCK:
-            sess['messages'].append({'role':'assistant','content':history_content(hist_reply, quiz, hist_diagram)}); sess['last_effort'] = effort
+            sess['last_effort'] = effort; sess['last_used'] = time.time()
         audio, tts_sec, adur = tts_b64(reply)
-        if quiz or diagram:
-            print('[blocks] session=%s quiz=%s diagram=%s spoken_chars=%d' % (sid, int(quiz is not None), int(diagram is not None), len(reply)), flush=True)
+        print('[blocks] session=%s quiz=%s diagram=%s spoken_chars=%d' % (sid, int(quiz is not None), int(diagram is not None), len(reply)), flush=True)
         self._send(200, {'ok':True,'session_id':sid,'transcript':text,'reply':reply,'quiz':quiz,'diagram':diagram,'diagram_engine':diagram_engine,'diagram_job':diagram_job,'audio_b64':audio,
-                         'reasoning_effort':effort,'reasoning_why':effort_why,'cache':cache_info,
-                         'timings':{'asr_sec':round(asr_sec,2),'llm_sec':round(r['seconds'],2),'llm_first_sec':round(r['first'],2) if r['first'] else None,'diagram_sec':round(pi_sec,2),'tts_sec':round(tts_sec,2),'total_sec':round(time.time()-t0,2)},
-                         'usage':r['usage']})
+                         'reasoning_effort':effort,'reasoning_why':effort_why,'cache':cache_info,'llm_runner':'pi',
+                         'timings':{'asr_sec':round(asr_sec,2),'llm_sec':round(r.get('seconds', 0.0),2),'llm_first_sec':r.get('first_sec'),'diagram_sec':round(pi_sec,2),'tts_sec':round(tts_sec,2),'total_sec':round(time.time()-t0,2)},
+                         'usage':usage})
+
 
 if __name__ == '__main__':
     print('serving Zivo tutor on http://127.0.0.1:%d' % PORT, flush=True)

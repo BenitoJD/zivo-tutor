@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Measure Zivo prompt caching on the live local server.
+"""Measure Zivo's Pi-only prompt caching on the live local server.
 
-Runs four short messages in one session, prints per-turn prompt/cached token
-counts + hit rate, then the aggregate /api/cache_stats. The first call of a fresh
-cache scope is cold; subsequent calls should show the static system prefix cached
-(~1024 tokens), and later turns cache more of the growing conversation prefix.
+Each message is a real Pi tutor RPC turn (persistent Pi session + static Zivo
+system prompt, max thinking every turn). Prints per-turn prompt/cached token
+counts + hit rate from Pi's usage events, then the aggregate /api/cache_stats
+(tutor + diagram roles). The first call after cache eviction is cold; follow-up
+turns reuse the static prefix and growing Pi session history.
 """
 import json, sys, time, urllib.request
 
