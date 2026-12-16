@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-/* Full live QA: dark voice mode + Moon-tide orb + reveal + typed upload. Requires Chrome CDP 9222, Zivo on 8787 and fake mic. */
+/* Full live QA on the Dark theme: obsidian home, dark voice mode + Moon-tide orb + reveal + typed upload. Requires Chrome CDP 9222, Zivo on 8787 and fake mic. */
 const fs = require('fs');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const APP = process.env.ZIVO_URL || 'http://127.0.0.1:8787';
@@ -27,8 +27,8 @@ function check(name, ok, detail) { results.push(!!ok); console.log((ok ? 'PASS' 
   await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
   const send = (method, params = {}) => new Promise((res, rej) => { const id = ++seq; pend.set(id, { resolve: res, reject: rej }); ws.send(JSON.stringify({ id, method, params })); });
   await send('Runtime.enable'); await send('Page.enable'); await send('DOM.enable');
-  // Legacy suites pin Auto + system light: light home, dark signature voice.
-  await send('Page.addScriptToEvaluateOnNewDocument', { source: "try{localStorage.removeItem('zivo-theme')}catch(e){}" });
+  // Full live suite runs on explicit Dark: home, voice, chat and uploads all stay obsidian.
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: "try{localStorage.setItem('zivo-theme','dark')}catch(e){}" });
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
   const ev = async (expression, awaitPromise = true) => { const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise }); if (r.exceptionDetails) throw new Error('eval: ' + JSON.stringify(r.exceptionDetails).slice(0, 400)); return r.result ? r.result.value : undefined; };
   const shot = async name => { const r = await send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync('/tmp/' + name, Buffer.from(r.data, 'base64')); console.log('      shot /tmp/' + name); };
@@ -81,7 +81,7 @@ function check(name, ok, detail) { results.push(!!ok); console.log((ok ? 'PASS' 
   await shot('qa_voice_idle.png');
   await ev("(() => { const i=document.getElementById('input'); i.blur(); i.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true})); i.focus(); return document.activeElement.id; })()"); await sleep(500);
   const ex = await ev("(() => { const b=document.getElementById('waveBtn'), r=b.getBoundingClientRect(); return {state, voiceMode, bodyClass:document.body.className, bg:getComputedStyle(document.body).backgroundColor, active:document.activeElement && document.activeElement.id, placeholder:document.getElementById('input').placeholder, inputDisabled:document.getElementById('input').disabled, waveW:Math.round(r.width), waveInsideComposer:document.querySelector('.composer').contains(b), slotHidden:document.getElementById('voiceOrbSlot').hidden, sendDisplay:getComputedStyle(document.getElementById('sendBtn')).display, micDisplay:getComputedStyle(document.getElementById('voiceMicBtn')).display, endDisplay:getComputedStyle(document.getElementById('voiceEndBtn')).display, welcomeHidden:document.getElementById('welcome').hidden, msgs:document.querySelectorAll('.msg').length}; })()");
-  check('Type/focus exits to the white chat with transcript intact', ex.state === 'idle' && ex.voiceMode === false && !ex.bodyClass.includes('voice-open') && ex.bg === 'rgb(252, 252, 250)' && ex.active === 'input' && ex.placeholder === 'Ask anything…' && ex.inputDisabled === false && ex.waveW >= 44 && ex.waveInsideComposer === true && ex.slotHidden === true && ex.sendDisplay !== 'none' && ex.micDisplay === 'none' && ex.endDisplay === 'none' && ex.welcomeHidden === true && ex.msgs >= 2, JSON.stringify(ex));
+  check('Type/focus exits to the dark chat with transcript intact', ex.state === 'idle' && ex.voiceMode === false && !ex.bodyClass.includes('voice-open') && ex.bg === 'rgb(5, 5, 8)' && ex.active === 'input' && ex.placeholder === 'Ask anything…' && ex.inputDisabled === false && ex.waveW >= 44 && ex.waveInsideComposer === true && ex.slotHidden === true && ex.sendDisplay !== 'none' && ex.micDisplay === 'none' && ex.endDisplay === 'none' && ex.welcomeHidden === true && ex.msgs >= 2, JSON.stringify(ex));
   await shot('qa_voice_exited.png');
 
   // ---- 2. Upload UI flow on a new chat ----

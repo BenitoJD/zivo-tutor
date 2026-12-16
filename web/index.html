@@ -684,15 +684,15 @@ html[data-theme="light"] body.voice-open .voice-end{box-shadow:0 0 0 1px rgba(53
       </button>
       <div id="themeMenu" class="theme-menu" role="menu" aria-label="Appearance" hidden>
         <button type="button" class="theme-option" role="menuitemradio" data-theme-pref="auto" aria-checked="true" tabindex="0">
-          <span class="theme-option-text"><b>Auto</b><small>Follows system; voice stays dark</small></span>
+          <span class="theme-option-text"><b>Auto</b><small>Follows system, everywhere</small></span>
           <span class="theme-option-check" aria-hidden="true">✓</span>
         </button>
         <button type="button" class="theme-option" role="menuitemradio" data-theme-pref="light" aria-checked="false" tabindex="-1">
-          <span class="theme-option-text"><b>Light</b><small>Always light, including voice</small></span>
+          <span class="theme-option-text"><b>Light</b><small>Always light, everywhere</small></span>
           <span class="theme-option-check" aria-hidden="true">✓</span>
         </button>
         <button type="button" class="theme-option" role="menuitemradio" data-theme-pref="dark" aria-checked="false" tabindex="-1">
-          <span class="theme-option-text"><b>Dark</b><small>Always dark, including chat</small></span>
+          <span class="theme-option-text"><b>Dark</b><small>Always dark, everywhere</small></span>
           <span class="theme-option-check" aria-hidden="true">✓</span>
         </button>
       </div>
@@ -748,10 +748,10 @@ const themeMq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: da
 function readThemePref() { try { const v = localStorage.getItem(THEME_KEY); return THEME_PREFS.indexOf(v) >= 0 ? v : 'auto'; } catch (e) { return 'auto'; } }
 let themePref = readThemePref();
 function themeLabel(pref) { return pref === 'light' ? 'Light' : pref === 'dark' ? 'Dark' : 'Auto'; }
-function resolvedThemeFor(pref, inVoice) {
+function resolvedThemeFor(pref) {
   if (pref === 'light') return 'light';
   if (pref === 'dark') return 'dark';
-  return (inVoice || (themeMq && themeMq.matches)) ? 'dark' : 'light';
+  return (themeMq && themeMq.matches) ? 'dark' : 'light';
 }
 function syncThemeUI() {
   const btn = $('themeBtn'), menu = $('themeMenu');
@@ -760,7 +760,7 @@ function syncThemeUI() {
 }
 function applyTheme(persist) {
   if (THEME_PREFS.indexOf(themePref) < 0) themePref = 'auto';
-  const dark = resolvedThemeFor(themePref, voiceMode) === 'dark';
+  const dark = resolvedThemeFor(themePref) === 'dark';
   const root = document.documentElement;
   root.dataset.theme = dark ? 'dark' : 'light';
   root.dataset.themePref = themePref;
@@ -847,7 +847,6 @@ function enterVoiceMode() {
   if (voiceMode) return;
   voiceMode = true;
   document.body.classList.add('voice-open');
-  applyTheme(false);
   const slot = $('voiceOrbSlot');
   slot.appendChild(waveBtn);
   slot.hidden = false;
@@ -861,7 +860,6 @@ function exitVoiceMode(opts) {
   if (s === 'thinking') { try { if (activeChatAbort) activeChatAbort.abort(); } catch (e) {} }
   voiceMode = false; micMuted = false;
   document.body.classList.remove('voice-open');
-  applyTheme(false);
   $('voiceOrbSlot').hidden = true;
   $('sendBtn').after(waveBtn);
   if (s === 'speaking') {

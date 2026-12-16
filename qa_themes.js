@@ -50,13 +50,13 @@ const quiz = { question: 'Which option correctly describes how a stack and a que
   await key('Escape'); const esc = await ev("({hidden:document.getElementById('themeMenu').hidden, expanded:document.getElementById('themeBtn').getAttribute('aria-expanded'), focus:document.activeElement && document.activeElement.id})");
   check('appearance menu exposes menu roles, roving focus, arrows and Escape', !m0.hidden && m0.expanded === 'true' && m0.role === 'menu' && m0.options === 3 && m0.checked === 'auto' && m0.focused === 'auto' && m0.rect[0] >= 0 && m0.rect[1] <= 1440 && f1 === 'light' && f2 === 'dark' && esc.hidden && esc.expanded === 'false' && esc.focus === 'themeBtn', JSON.stringify({ m0, f1, f2, esc }));
 
-  // 3. Auto + light system: voice mode is the signed dark focus workspace, then restores light.
-  await ev("document.getElementById('heroOrbBtn').click()"); const listenA = await waitState('listening', 8000); await sleep(450);
+  // 3. Auto + light system: tapping the orb opens a light voice room and never flips the theme.
+  await ev("document.getElementById('heroOrbBtn').click()"); const listenA = await waitState('listening', 8000); await sleep(500);
   const av = await env();
   const av2 = await ev("(() => { const m=document.getElementById('voiceMicBtn'), e=document.getElementById('voiceEndBtn'), o=document.getElementById('waveBtn'); return {mic:getComputedStyle(m).backgroundColor, micColor:getComputedStyle(m).color, stop:getComputedStyle(e).backgroundImage.slice(0,55), orbW:Math.round(o.getBoundingClientRect().width), hint:document.getElementById('hint').textContent}; })()");
-  await ev("document.getElementById('voiceEndBtn').click()"); const idleA = await waitState('idle', 5000); await sleep(420);
+  await ev("document.getElementById('voiceEndBtn').click()"); const idleA = await waitState('idle', 5000); await sleep(500);
   const ab = await env();
-  check('Auto light: voice stays dark Moon-tide with Auto label, blue stop restores light Tide Lens', listenA && av.theme === 'dark' && av.pref === 'auto' && av.orb === 'moon-tide' && av.bg === 'rgb(5, 5, 8)' && av.label === 'Appearance: Auto' && av.meta === '#050508' && av2.orbW >= 92 && av2.mic === 'rgb(27, 28, 34)' && av2.hint.includes('Listening') && idleA && ab.theme === 'light' && ab.orb === 'tide' && ab.bg === 'rgb(252, 252, 250)' && ab.heroDisplay !== 'none' && ab.meta === '#fcfcfa' && !ab.voiceOpen, JSON.stringify({ av, av2, ab }));
+  check('Auto light: tapping the orb opens light voice with the deep Tide Lens and never switches theme', listenA && av.theme === 'light' && av.pref === 'auto' && av.orb === 'tide' && av.bg === 'rgb(252, 252, 250)' && av.label === 'Appearance: Auto' && av.meta === '#fcfcfa' && av2.orbW >= 92 && av2.mic === 'rgb(255, 255, 255)' && av2.micColor === 'rgb(42, 45, 53)' && av2.hint.includes('Listening') && idleA && ab.theme === 'light' && ab.orb === 'tide' && ab.bg === 'rgb(252, 252, 250)' && ab.heroDisplay !== 'none' && ab.meta === '#fcfcfa' && !ab.voiceOpen, JSON.stringify({ av: {theme:av.theme, orb:av.orb, bg:av.bg, voice:av.voiceMode}, av2, ab: {theme:ab.theme, orb:ab.orb, bg:ab.bg} }));
 
   // 4. Auto follows live system appearance changes.
   await setSystem('dark'); const sysD = await env();
@@ -68,6 +68,13 @@ const quiz = { question: 'Which option correctly describes how a stack and a que
   const d1 = await env(); const iconD = await ev("({sun:getComputedStyle(document.querySelector('.theme-icon-sun')).display, moon:getComputedStyle(document.querySelector('.theme-icon-moon')).display})");
   await shot('dark-home-desktop.png'); await load(); const d2 = await env();
   check('Dark applies immediately, persists across reload and shows the Moon-tide orb', d1.theme === 'dark' && d1.pref === 'dark' && d1.local === 'dark' && d1.orb === 'moon-tide' && d1.label === 'Appearance: Dark' && d1.expanded === 'false' && d1.menuHidden && d1.bg === 'rgb(5, 5, 8)' && d1.h1 === 'rgb(244, 246, 251)' && d1.meta === '#050508' && iconD.sun === 'none' && iconD.moon === 'block' && d2.theme === 'dark' && d2.pref === 'dark' && d2.orb === 'moon-tide' && d2.local === 'dark', JSON.stringify({ d1, iconD, d2: { theme: d2.theme, pref: d2.pref, local: d2.local } }));
+
+  // 5b. Dark mode never flips to white when the orb is tapped or the blue stop is used.
+  await ev("document.getElementById('heroOrbBtn').click()"); const dListen = await waitState('listening', 8000); await sleep(500);
+  const dv = await env();
+  await ev("document.getElementById('voiceEndBtn').click()"); const dIdle = await waitState('idle', 5000); await sleep(500);
+  const db = await env();
+  check('Dark: tapping the orb stays dark Moon-tide; blue stop returns to dark home', dListen && dv.theme === 'dark' && dv.pref === 'dark' && dv.voiceMode && dv.voiceOpen && dv.orb === 'moon-tide' && dv.bg === 'rgb(5, 5, 8)' && dv.h1 === 'rgb(244, 246, 251)' && dv.meta === '#050508' && dv.label === 'Appearance: Dark' && dIdle && db.theme === 'dark' && db.pref === 'dark' && db.bg === 'rgb(5, 5, 8)' && db.orb === 'moon-tide' && db.h1 === 'rgb(244, 246, 251)' && db.heroDisplay !== 'none' && db.meta === '#050508' && !db.voiceOpen && db.label === 'Appearance: Dark', JSON.stringify({ dv: {theme:dv.theme, orb:dv.orb, bg:dv.bg, voice:dv.voiceMode}, db:{theme:db.theme, orb:db.orb, bg:db.bg, hero:db.heroDisplay} }));
 
   // 6. Dark upload chip surfaces.
   const upFile = '/tmp/Zivo_theme_upload_note.txt';

@@ -76,7 +76,7 @@ function pixelDiffs(pairs) {
   await shot('pointer-br');
   check('pointer moves the glint and aura with smooth spring lag', pTL.x < -0.2 && pTL.y < -0.2 && pBR.x > 0.2 && pBR.y > 0.2 && parseFloat(pTL.tx) < -0.15 && parseFloat(pBR.tx) > 0.15, 'top-left ' + JSON.stringify(pTL) + ' bottom-right ' + JSON.stringify(pBR));
 
-  // Press and release on the hero orb: ripple appears, then tap starts dark voice listening.
+  // Press and release on the hero orb: ripple appears, then tap starts voice listening in the current light theme.
   await mouse('mouseMoved', cx, cy); await sleep(520); await shot('press-pre');
   await mouse('mousePressed', cx, cy); await sleep(170);
   const press = await ev("({pulse:+orbPulse.toFixed(3), state, voiceMode})");
@@ -84,8 +84,8 @@ function pixelDiffs(pairs) {
   check('pressing the orb sends a luminous ripple (orbPulse > 0.25)', press.pulse > 0.25 && press.state === 'idle' && press.voiceMode === false, JSON.stringify(press));
   await mouse('mouseReleased', cx, cy);
   const listened = await waitState('listening', 8000); await sleep(550);
-  const listenInfo = await ev("(() => { const b=document.getElementById('waveBtn').getBoundingClientRect(), s=document.getElementById('voiceOrbSlot'); return {voiceMode, open:document.body.classList.contains('voice-open'), hint:document.getElementById('hint').textContent, orbW:Math.round(b.width), slotHidden:s.hidden, heroDisplay:getComputedStyle(document.getElementById('heroOrbBtn')).display, aria:document.getElementById('waveBtn').getAttribute('aria-label')}; })()");
-  check('tapping the hero orb starts dark voice listening', listened && listenInfo.voiceMode && listenInfo.open && listenInfo.orbW >= 92 && !listenInfo.slotHidden && listenInfo.heroDisplay === 'none' && listenInfo.hint.includes('Listening') && listenInfo.aria === 'Finish recording', JSON.stringify(listenInfo));
+  const listenInfo = await ev("(() => { const b=document.getElementById('waveBtn').getBoundingClientRect(), s=document.getElementById('voiceOrbSlot'); return {theme:document.documentElement.dataset.theme, pref:document.documentElement.dataset.themePref, voiceMode, open:document.body.classList.contains('voice-open'), hint:document.getElementById('hint').textContent, orbW:Math.round(b.width), slotHidden:s.hidden, heroDisplay:getComputedStyle(document.getElementById('heroOrbBtn')).display, aria:document.getElementById('waveBtn').getAttribute('aria-label')}; })()");
+  check('tapping the hero orb starts voice listening without flipping the light theme', listened && listenInfo.theme === 'light' && listenInfo.pref === 'auto' && listenInfo.voiceMode && listenInfo.open && listenInfo.orbW >= 92 && !listenInfo.slotHidden && listenInfo.heroDisplay === 'none' && listenInfo.hint.includes('Listening') && listenInfo.aria === 'Finish recording', JSON.stringify(listenInfo));
   await ev("document.getElementById('voiceEndBtn').click()"); const backIdle = await waitState('idle', 5000); await sleep(600);
   const restored = await ev("({state, voiceMode, open:document.body.classList.contains('voice-open'), welcomeHidden:document.getElementById('welcome').hidden, heroDisplay:getComputedStyle(document.getElementById('heroOrbBtn')).display})");
   check('blue stop cancels the hero-started recording and restores the light hero', backIdle && restored.state === 'idle' && !restored.voiceMode && !restored.open && !restored.welcomeHidden && restored.heroDisplay !== 'none', JSON.stringify(restored));
