@@ -13870,6 +13870,14 @@ function loadProgressPage() {
     });
 }
 function renderProgressPage() {
+  const activeId = document.activeElement && document.activeElement.id;
+  _renderProgressPageInner();
+  if (activeId === 'progressRefreshBtn') {
+    const btn = $('progressRefreshBtn');
+    if (btn) { try { btn.focus({ preventScroll: true }); } catch (e) {} }
+  }
+}
+function _renderProgressPageInner() {
   if (!document.body || document.body.dataset.page !== 'progress') return;
   const host = $('pageProgress'); if (!host) return;
   host.textContent = '';
