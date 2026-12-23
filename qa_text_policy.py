@@ -19,7 +19,7 @@ from learning_blocks import strip_long_dashes
 
 FORBIDDEN_CODES = {0x2014: 'em dash', 0x2013: 'en dash', 0x2015: 'horizontal bar', 0x2012: 'figure dash'}
 FORBIDDEN_ENTITIES = tuple('&' + n + ';' for n in ('mdash', 'ndash')) + tuple('&#' + n + ';' for n in ('8212', '8211'))
-BINARY_EXT = ('.wav', '.aiff', '.png', '.whl', '.gz', '.npz', '.dylib', '.bin', '.jpg', '.jpeg', '.webp', '.pdf')
+BINARY_EXT = ('.wav', '.aiff', '.png', '.whl', '.gz', '.npz', '.dylib', '.bin', '.jpg', '.jpeg', '.webp', '.pdf', '.woff', '.woff2', '.ttf', '.ico')
 
 
 def candidate_files():
@@ -36,6 +36,8 @@ def candidate_files():
                 listed.append(str(Path(dirpath, name).relative_to(ROOT)))
     for rel in sorted(set(listed)):
         if rel.endswith(BINARY_EXT):
+            continue
+        if rel.startswith('web/vendor/'):
             continue
         yield rel
 

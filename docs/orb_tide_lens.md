@@ -1,5 +1,7 @@
 # The Tide Lens, Moon-tide and Auto / Light / Dark appearance
 
+> **Current orb material (restored):** Zivo's editor UI is flat, with one deliberate material exception: every orb (hero, composer, speaking dock and floating voice slot) renders the Tide Lens on Light paper and Moon-tide on Dark obsidian through the WebGL glass shader, styled 2D canvas fallback and scoped aura/drop-shadow layers described below. The assistant avatar seal, wordmark dot and every other surface stay flat. See [flat_ui.md](flat_ui.md) for the flat editor system and the orb exception scope.
+
 ![The Tide Lens - Zivo's sapphire-glass ocean orb](screenshots/hero-orb.png)
 
 **Thesis.** Stop drawing a glowing AI blob. On light paper, the orb is a deep sapphire-glass Tide Lens: one fixed soft key, one neutral reflection, one slow internal tide, a thin directional rim and a deep cobalt shadow mass. On obsidian, the same fixed-light geometry becomes the **Moon-tide** orb: luminous periwinkle and pearl white with a soft blue-white aura. Glow is earned by voice, never painted on at rest. The two appearances are both first-class: **Light** is warm paper with the deep Tide Lens everywhere; **Dark** is obsidian with Moon-tide orbs and dark chat, quiz, diagram, upload and voice surfaces; **Auto** follows the system everywhere. The theme is independent of voice: tapping the orb, recording, stopping or typing never flips it.

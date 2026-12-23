@@ -1,0 +1,347 @@
+name: Zivo CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zivo-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.11"
+  NODE_VERSION: "22"
+
+jobs:
+  unit:
+    name: Unit tests + text policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ZIVO_DATABASE_URL: postgresql:///zivo_tutor_test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check repository completeness
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -f site/index.html ]; then
+            echo "::error::site/ is not tracked in git. Run git add site before pushing; the public landing cannot ship without it."
+            exit 1
+          fi
+          if [ ! -f vendor/archify/assets/template.html ]; then
+            echo "::error::vendor/archify runtime is missing. Commit the vendored Archify folder before pushing."
+            exit 1
+          fi
+          for f in Dockerfile docker-compose.yml .dockerignore deploy/docker-entrypoint.sh deploy/zivo-backup.sh; do
+            if [ ! -f "$f" ]; then
+              echo "::error::$f is missing. Commit the deployment files before pushing."
+              exit 1
+            fi
+          done
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: harness/package-lock.json
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            postgresql postgresql-contrib libsndfile1 ffmpeg \
+            tesseract-ocr tesseract-ocr-eng poppler-utils fonts-liberation
+
+      - name: Start local PostgreSQL test database
+        run: |
+          sudo service postgresql start || true
+          for i in $(seq 1 30); do
+            pg_isready -q && break
+            sleep 1
+          done
+          pg_isready
+          sudo -u postgres createuser -s runner 2>/dev/null || true
+          createdb -O runner zivo_tutor_test 2>/dev/null || true
+          psql -d zivo_tutor_test -tAc "select 1" >/dev/null
+
+      - name: Install Python dependencies
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --upgrade pip wheel
+          .venv/bin/python -m pip install -r requirements.txt
+
+      - name: Run unit tests
+        run: .venv/bin/python -m unittest discover -p 'test_*.py'
+
+      - name: Check text policy
+        run: .venv/bin/python qa_text_policy.py
+
+  browser:
+    name: Browser QA on headless Chrome
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ZIVO_DATABASE_URL: postgresql:///zivo_tutor_test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check repository completeness
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -f site/index.html ]; then
+            echo "::error::site/ is not tracked in git. Run git add site before pushing; the public landing cannot ship without it."
+            exit 1
+          fi
+          if [ ! -f vendor/archify/assets/template.html ]; then
+            echo "::error::vendor/archify runtime is missing. Commit the vendored Archify folder before pushing."
+            exit 1
+          fi
+          for f in Dockerfile docker-compose.yml .dockerignore deploy/docker-entrypoint.sh deploy/zivo-backup.sh; do
+            if [ ! -f "$f" ]; then
+              echo "::error::$f is missing. Commit the deployment files before pushing."
+              exit 1
+            fi
+          done
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: harness/package-lock.json
+
+      - name: Set up Chrome
+        id: chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: stable
+          install-chromedriver: false
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            postgresql postgresql-contrib libsndfile1 ffmpeg \
+            tesseract-ocr tesseract-ocr-eng poppler-utils fonts-liberation
+
+      - name: Start local PostgreSQL test database
+        run: |
+          sudo service postgresql start || true
+          for i in $(seq 1 30); do
+            pg_isready -q && break
+            sleep 1
+          done
+          pg_isready
+          sudo -u postgres createuser -s runner 2>/dev/null || true
+          createdb -O runner zivo_tutor_test 2>/dev/null || true
+          psql -d zivo_tutor_test -tAc "select 1" >/dev/null
+
+      - name: Install Python dependencies
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --upgrade pip wheel
+          .venv/bin/python -m pip install -r requirements.txt
+
+      - name: Install Pi harness Node dependencies
+        working-directory: harness
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Browser QA on headless Chrome
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/zivo_smoke_backups /tmp/zivo_ci /tmp/zivo_ci_cdp
+          server_log=/tmp/zivo_ci/server.log
+          chrome_log=/tmp/zivo_ci/chrome.log
+          ZIVO_DATABASE_URL=postgresql:///zivo_tutor_test \
+            ZIVO_BACKUP_DIR=/tmp/zivo_smoke_backups \
+            ZIVO_HOST=127.0.0.1 PORT=8791 \
+            .venv/bin/python tutor_app.py >"$server_log" 2>&1 &
+          server_pid=$!
+          cleanup() {
+            kill "$server_pid" 2>/dev/null || true
+            if [ -n "${chrome_pid:-}" ]; then kill "$chrome_pid" 2>/dev/null || true; fi
+          }
+          trap cleanup EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8791/api/ready >/dev/null 2>&1; then break; fi
+            sleep 0.5
+          done
+          if ! curl -fsS http://127.0.0.1:8791/api/ready >/dev/null 2>&1; then
+            echo "Server failed to start"
+            tail -n 80 "$server_log"
+            exit 1
+          fi
+          chrome="${{ steps.chrome.outputs.chrome-path }}"
+          audio_args=()
+          if [ -f sample_answer.wav ]; then
+            audio_args=(--use-file-for-fake-audio-capture="$PWD/sample_answer.wav")
+          fi
+          "$chrome" --headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage \
+            --remote-debugging-port=9222 --user-data-dir=/tmp/zivo_ci_cdp \
+            --window-size=1440,900 --autoplay-policy=no-user-gesture-required \
+            --use-fake-ui-for-media-stream --use-fake-device-for-media-stream \
+            "${audio_args[@]}" about:blank >"$chrome_log" 2>&1 &
+          chrome_pid=$!
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:9222/json/version >/dev/null 2>&1; then break; fi
+            sleep 0.5
+          done
+          if ! curl -fsS http://127.0.0.1:9222/json/version >/dev/null 2>&1; then
+            echo "Chrome CDP failed to start"
+            tail -n 80 "$chrome_log"
+            exit 1
+          fi
+          export ZIVO_URL=http://127.0.0.1:8791
+          export CDP_URL=http://127.0.0.1:9222
+          node qa_diagrams_studio.js
+          node qa_notes_studio.js
+          node qa_wave_features.js
+
+  deploy:
+    name: Deploy to production
+    needs: [unit, browser]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    concurrency:
+      group: zivo-production-deploy
+      cancel-in-progress: false
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          for name in DEPLOY_HOST DEPLOY_USER DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::$name secret is missing"
+              exit 1
+            fi
+          done
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$HOME/.ssh/zivo_deploy"
+          chmod 600 "$HOME/.ssh/zivo_deploy"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/known_hosts"
+          ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -i "$HOME/.ssh/zivo_deploy" "$DEPLOY_USER@$DEPLOY_HOST" 'echo SSH ready'
+
+      - name: Back up production database and session work
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -i "$HOME/.ssh/zivo_deploy" "$DEPLOY_USER@$DEPLOY_HOST" \
+            'bash /opt/zivo/deploy/zivo-backup.sh'
+
+      - name: Sync committed release to /opt/zivo
+        run: |
+          set -euo pipefail
+          rsync -az --delete \
+            --exclude='.git/' \
+            --exclude='.venv/' \
+            --exclude='__pycache__/' \
+            --exclude='*.pyc' \
+            --exclude='.ruff_cache/' \
+            --exclude='backups/' \
+            --exclude='.env' \
+            --exclude='.env.*' \
+            --exclude='google-oauth.json' \
+            --exclude='docs/' \
+            --exclude='site-dist/' \
+            --exclude='harness/node_modules/' \
+            --exclude='harness/work/' \
+            --exclude='harness/agent/auth.json' \
+            --exclude='harness/agent/models-store.json' \
+            --exclude='*.log' \
+            --exclude='*.wav' \
+            --exclude='*.aiff' \
+            --exclude='*.mp3' \
+            --exclude='*.npz' \
+            --exclude='tcpp/' \
+            --exclude='.DS_Store' \
+            -e "ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -i $HOME/.ssh/zivo_deploy" \
+            ./ "$DEPLOY_USER@$DEPLOY_HOST:/opt/zivo/"
+
+      - name: Build and restart zivo-app
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -i "$HOME/.ssh/zivo_deploy" "$DEPLOY_USER@$DEPLOY_HOST" 'bash -s' <<'REMOTE'
+          set -euo pipefail
+          cd /opt/zivo
+          old_image="$(docker inspect -f '{{.Image}}' zivo-app 2>/dev/null || true)"
+          if [ -n "$old_image" ]; then
+            docker tag "$old_image" zivo-app:rollback
+          fi
+          docker compose build app
+          docker compose up -d --no-deps app
+          REMOTE
+
+      - name: Verify production and roll back on failure
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -i "$HOME/.ssh/zivo_deploy" "$DEPLOY_USER@$DEPLOY_HOST" 'bash -s' <<'REMOTE'
+          set -euo pipefail
+          ok=0
+          for i in $(seq 1 60); do
+            if curl -fsS --max-time 4 http://127.0.0.1:8790/api/ready 2>/dev/null | grep -q '"ready": true'; then
+              ok=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$ok" != "1" ]; then
+            echo "Production health check failed; rolling back to previous image"
+            docker logs --tail 80 zivo-app || true
+            if docker image inspect zivo-app:rollback >/dev/null 2>&1; then
+              docker tag zivo-app:rollback zivo-app:local
+              cd /opt/zivo && docker compose up -d --no-deps app
+            fi
+            exit 1
+          fi
+          docker inspect --format 'health={{{{.State.Health.Status}}}}' zivo-app
+          REMOTE
+          curl -fsS --retry 8 --retry-delay 3 --retry-all-errors --max-time 15 \
+            https://zivo.fyi/api/ready | grep -q '"ready": true'
+          curl -fsS --retry 8 --retry-delay 3 --retry-all-errors --max-time 15 \
+            https://zivo.fyi/site/ -o /tmp/zivo_prod_site.html
+          grep -q 'landing.css' /tmp/zivo_prod_site.html
+          curl -fsS --retry 8 --retry-delay 3 --retry-all-errors --max-time 15 \
+            https://zivo.fyi/login -o /tmp/zivo_prod_login.html
+          grep -q 'Continue without signing in' /tmp/zivo_prod_login.html
+          echo "Production verified."

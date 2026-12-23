@@ -1,11 +1,24 @@
-# Core runtime (macOS Apple Silicon prototype)
-numpy==2.4.6
+# Core runtime (cloud-only speech + cloud LLM through Pi)
+numpy==1.26.4
 soundfile==0.14.0
 requests==2.34.2
-kokoro-onnx==0.6.1
-onnxruntime==1.32.0
+# YouTube transcript metadata and caption extraction for Notes studio
+yt-dlp==2026.12.12
 pypdf==7.4.0
 python-docx==1.2.0
-# local Parakeet ASR binding + Metal dylib bundle (in tcpp/)
-./tcpp/transcribe_cpp-0.6.0-py3-none-any.whl
-transcribe-cpp-native==0.6.0
+psycopg[binary]==3.3.10
+# MCP server (zivo_mcp.py) for operating Zivo from MCP-capable LLM clients
+mcp==2.3.0
+# Keyless web research page extraction (no API key, no MCP server)
+trafilatura==2.4.0
+# Direct MCP SDK dependencies imported by zivo_mcp.py
+pydantic==2.14.4
+mcp-types==2.3.0
+# Optional image helper used by OCR confidence tests/previews
+Pillow==13.0.0
+
+# System tools still used locally (not speech models):
+#   ffmpeg   - convert browser audio recordings to WAV for DeepInfra Whisper
+#   tesseract + pdftoppm/pdftotext - OCR/PDF extraction
+# Speech (DeepInfra Whisper + Xiaomi MiMo TTS) and LLM (Command Code / OpenCode Go
+# plans via Pi) run through cloud APIs only. No local speech model packages are needed.

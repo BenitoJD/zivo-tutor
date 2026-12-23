@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Tide Lens visual QA: DPR 1/2/3, mobile reflow, backing resolution, reduced-motion stillness.
+/* Flat Z orb visual QA: DPR 1/2/3, mobile reflow, backing resolution, reduced-motion stillness.
  * Requires Chrome with --remote-debugging-port=9222 and Zivo on http://127.0.0.1:8787.
  */
 const fs = require('fs');
@@ -45,7 +45,7 @@ async function main() {
   await load('mobile3x');
   const m = await profile('mobile3x'); const s3 = await shot('mobile-390-3x.png');
   check('mobile 390: no horizontal overflow', m.vw === 390 && m.scrollW <= 391, 'vw=' + m.vw + ' scrollW=' + m.scrollW);
-  check('mobile 390: orb remains a 44-48px glass disc in the pill', m.wave.css >= 44 && m.wave.css <= 52 && m.wave.x > m.waveParent.x && m.wave.right <= m.waveParent.right, JSON.stringify({ css: m.wave.css, backing: m.wave.backing, x: m.wave.x, right: m.wave.right, pillRight: m.waveParent.right }));
+  check('mobile 390: orb remains a 44-48px flat disc in the pill', m.wave.css >= 44 && m.wave.css <= 52 && m.wave.x > m.waveParent.x && m.wave.right <= m.waveParent.right, JSON.stringify({ css: m.wave.css, backing: m.wave.backing, x: m.wave.x, right: m.wave.right, pillRight: m.waveParent.right }));
   check('mobile 390: 3x retina backing stays supersampled', m.dpr === 3 && m.wave.backing >= 320 && m.hero.backing >= 500, 'hero=' + m.hero.backing + ' wave=' + m.wave.backing);
   check('mobile 390: hero + composer fit inside viewport', m.hero.x >= 0 && m.hero.right <= 390 && m.wave.right <= 390, JSON.stringify({ hero: [m.hero.x, m.hero.right], waveRight: m.wave.right }));
   // ---- Desktop @3x ----
@@ -60,9 +60,9 @@ async function main() {
   await ev('document.activeElement && document.activeElement.blur && document.activeElement.blur(); window.scrollTo(0,0);');
   await sleep(900);
   const ra = await shot('reduced-a.png'); await sleep(650); const rb = await shot('reduced-b.png');
-  check('reduced motion: orb is perfectly still (two frames 650ms apart identical)', ra.hash === rb.hash, ra.hash + ' vs ' + rb.hash);
+  check('reduced motion: flat orb is perfectly still (two frames 650ms apart identical)', ra.hash === rb.hash, ra.hash + ' vs ' + rb.hash);
   const rm = await ev('({ reduced: matchMedia("(prefers-reduced-motion: reduce)").matches, energy: getComputedStyle(document.documentElement).getPropertyValue("--orb-energy").trim(), breath: getComputedStyle(document.documentElement).getPropertyValue("--orb-breath").trim() })');
-  check('reduced motion: frozen shader clock + fixed breath', rm.reduced && rm.breath === '0.500', JSON.stringify(rm));
+  check('reduced motion: frozen flat orb clock + fixed breath', rm.reduced && rm.breath === '0.500', JSON.stringify(rm));
   console.log('screens: ' + [s1, s2, s3].map(s => s.path + ' (' + s.size + 'b)').join(', '));
   console.log('SUMMARY: ' + pass + ' passed, ' + fail + ' failed');
   ws.close(); process.exit(fail ? 1 : 0);

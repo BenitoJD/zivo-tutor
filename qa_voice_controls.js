@@ -27,7 +27,7 @@ async function main() {
   // 1) Escape cancels recording and restores the dark welcome intact.
   await load(); await ev("document.getElementById('waveBtn').click()"); let w = await waitState('listening', 10000); await sleep(700);
   const listenHome = await ev(stateExpr);
-  check('dark voice mode opens from welcome (hero hidden, floating orb, pill controls)', w.ok && listenHome.voiceMode && listenHome.voiceOpen && !listenHome.welcomeHidden && listenHome.heroDisplay === 'none' && listenHome.waveW >= 92 && listenHome.micDisplay !== 'none' && listenHome.endDisplay !== 'none' && listenHome.docH <= listenHome.vh + 1, JSON.stringify({state:listenHome.state, orb:listenHome.waveW, docH:listenHome.docH, vh:listenHome.vh}));
+  check('dark voice mode opens from welcome into the live bubble workspace (welcome yields, hero hidden, floating orb, pill controls)', w.ok && listenHome.voiceMode && listenHome.voiceOpen && listenHome.welcomeHidden === true && listenHome.heroDisplay === 'none' && listenHome.waveW >= 92 && listenHome.micDisplay !== 'none' && listenHome.endDisplay !== 'none' && listenHome.docH <= listenHome.vh + 1, JSON.stringify({state:listenHome.state, orb:listenHome.waveW, docH:listenHome.docH, vh:listenHome.vh}));
   await ev("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))"); let idle = await waitState('idle', 4000); await sleep(650);
   const esc = await ev(stateExpr);
   check('Escape cancels listening and restores the dark welcome', idle.ok && !esc.voiceMode && !esc.voiceOpen && esc.bg === 'rgb(5, 5, 8)' && !esc.welcomeHidden && esc.heroDisplay !== 'none' && esc.waveInComposer && esc.waveW >= 44 && esc.placeholder === 'Ask anything…' && esc.sendDisplay !== 'none' && esc.micDisplay === 'none' && esc.endDisplay === 'none' && esc.msgs === 0 && esc.errors === 0 && !esc.mediaActive, JSON.stringify(esc));
@@ -37,14 +37,17 @@ async function main() {
   const xcancel = await ev(stateExpr);
   check('blue stop cancels listening and restores the dark welcome', w.ok && idle.ok && !xcancel.voiceMode && !xcancel.voiceOpen && xcancel.bg === 'rgb(5, 5, 8)' && !xcancel.welcomeHidden && xcancel.heroDisplay !== 'none' && xcancel.waveInComposer && xcancel.placeholder === 'Ask anything…' && xcancel.sendDisplay !== 'none' && xcancel.micDisplay === 'none' && xcancel.endDisplay === 'none' && xcancel.msgs === 0 && xcancel.errors === 0 && !xcancel.mediaActive, JSON.stringify(xcancel));
   await shot('qa_voice_cancel.png');
-  // 3) Blue stop during thinking aborts the request, removes the thinking row and restores welcome.
+  // 3) Blue stop during thinking aborts the request and removes the thinking row; the spoken
+  // transcript stays as the user bubble (same as a typed message), with no AI reply or error.
   await load(); await ev("document.getElementById('waveBtn').click()"); w = await waitState('listening', 10000); await sleep(2500);
-  await ev("document.getElementById('waveBtn').click()"); let think = await waitState('thinking', 15000); await sleep(150);
+  await ev("document.getElementById('waveBtn').click()");
+  let turnReady = false; for (let k = 0; k < 80; k++) { await sleep(100); try { if (await ev("state === 'thinking' && !!document.querySelector('.msg.user .bubble')")) { turnReady = true; break; } } catch (e) {} }
   const beforeAbort = await ev(stateExpr);
-  check('thinking is dark and cancelable', think.ok && beforeAbort.voiceMode && beforeAbort.voiceOpen && beforeAbort.micDisabled === true && beforeAbort.endDisabled === false, JSON.stringify({state:beforeAbort.state, micDisabled:beforeAbort.micDisabled, endDisabled:beforeAbort.endDisabled}));
+  check('thinking is dark and cancelable', turnReady && beforeAbort.state === 'thinking' && beforeAbort.voiceMode && beforeAbort.voiceOpen && beforeAbort.micDisabled === true && beforeAbort.endDisabled === false, JSON.stringify({state:beforeAbort.state, turnReady, micDisabled:beforeAbort.micDisabled, endDisabled:beforeAbort.endDisabled}));
   await ev("document.getElementById('voiceEndBtn').click()"); idle = await waitState('idle', 5000); await sleep(900);
   const aborted = await ev(stateExpr);
-  check('blue stop during thinking aborts quietly and restores the dark welcome', idle.ok && !aborted.voiceMode && !aborted.voiceOpen && !aborted.welcomeHidden && aborted.heroDisplay !== 'none' && aborted.msgs === 0 && aborted.errors === 0 && aborted.placeholder === 'Ask anything…' && aborted.inflight === false, JSON.stringify(aborted));
+  const abortExtra = await ev("({working:document.querySelectorAll('.msg.ai.is-working').length, bubble:(document.querySelector('.msg.user .bubble')||{}).textContent||'', ai:document.querySelectorAll('.msg.ai .ai-text').length})");
+  check('blue stop during thinking aborts quietly, clears the working row and keeps the spoken user bubble', idle.ok && !aborted.voiceMode && !aborted.voiceOpen && aborted.welcomeHidden === true && aborted.msgs === 1 && abortExtra.working === 0 && abortExtra.ai === 0 && abortExtra.bubble.length > 6 && aborted.errors === 0 && aborted.placeholder === 'Ask anything…' && aborted.inflight === false, JSON.stringify({state:aborted.state, msgs:aborted.msgs, bubble:abortExtra.bubble.slice(0,60), working:abortExtra.working, errors:aborted.errors}));
   // 4) Mobile 390x844 @3x dark voice layout fits, then X cancels cleanly.
   await viewport(390, 844, 3, true); await load();
   const homeM = await ev(stateExpr);

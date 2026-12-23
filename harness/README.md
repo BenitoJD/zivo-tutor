@@ -5,7 +5,7 @@
 1. **Tutor turns**: one-shot Pi **RPC** processes with a persistent Pi session per conversation, custom Zivo system prompt, no tools, `max` thinking.
 2. **Diagrams**: Pi JSON mode with the `diagram-design` skill, real Chrome geometry checker, preview self-review and revision loop.
 
-There are no direct OpenCode/DeepSeek API calls in Zivo. Speech (Parakeet + Kokoro), OCR/extraction, block parsing and geometry checks are deterministic local components. Pi's built-in `opencode-go` provider runs `deepseek-v4.1-flash`; the local OpenCode Go key (`~/.local/share/opencode/auth.json`) is only passed to the Pi child via `OPENCODE_API_KEY` and is never written to the repo.
+There are no direct OpenCode/DeepSeek API calls in Zivo. Speech runs through DeepInfra cloud APIs (Whisper ASR + Xiaomi MiMo TTS), while OCR/extraction, block parsing and geometry checks are deterministic local components. Pi's built-in `opencode-go` provider runs `deepseek-v4.1-flash`; the local OpenCode Go key (`~/.local/share/opencode/auth.json`) is only passed to the Pi child via `OPENCODE_API_KEY` and is never written to the repo. Child Pi processes inherit only a minimal non-secret environment plus the selected provider key.
 
 ## Install
 
@@ -59,9 +59,9 @@ Every Pi call - tutor RPC and illustrator JSON - reports exact usage. `diagram_h
 
 - `GET /api/chat` returns tutor `usage` (raw Pi totals) + mapped `cache`, and logs `[pi] tutor session=… elapsed=… tokens input=… cacheRead=… cacheWrite=… output=… reasoning=… hit=…%`.
 - `GET /api/diagram_job` returns the illustrator `usage` + `cache`, and completion logs `[pi] job … ready in …s | tokens input=… cacheRead=… cacheWrite=… output=… reasoning=… hit=…%`.
-- `GET /api/health` returns `cache` (legacy field names mapped over all Pi calls) and `pi_cache` (full totals + `roles` + `cache_scope: "zivo-pi-cache"`); `GET /api/cache_stats` returns the mapped aggregate top-level plus `pi`/`roles`. Totals reset on server restart.
+- `GET /api/health` returns `cache` (legacy field names mapped over the current tenant's Pi calls) and `pi_cache` (full totals + `roles` + `cache_scope: "per-conversation"`); `GET /api/cache_stats` returns the mapped aggregate top-level plus `pi`/`roles`. Totals reset on server restart.
 
-**Cache scope:** tracked `agent/models.json` pins the built-in `opencode-go` provider header `x-opencode-session: zivo-pi-cache`, shared by tutor RPC and illustrator runs. Tutor runs send a static `--system-prompt`; Pi sessions append history; illustrator runs use a fixed workspace/skill/brief. No effort switching by default.
+**Cache scope:** provider session identity is per conversation (Command Code receives `ZIVO_CMD_SESSION_ID`; OpenCode Go receives Pi's per-session header). Tutor runs send a static `--system-prompt`; Pi sessions append history; illustrator runs use a fixed workspace/skill/brief. No effort switching by default.
 
 ### Measured live (2026-12-16, Pi-only, max thinking)
 

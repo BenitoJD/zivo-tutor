@@ -1,0 +1,123 @@
+#!/usr/bin/env node
+// Spoken voice picker QA: Settings > Voice & speaking lists the MiMo voices for the
+// selected voice language pack, saves tts_voice to the profile, resets cleanly when the
+// voice language changes, shows the honest Spanish fallback, survives reload and fits
+// desktop + 390px phone layouts with flat controls.
+const fs = require('fs');
+const { connect, sleep } = require('./qa_lib.js');
+const APP = process.env.ZIVO_URL || 'http://127.0.0.1:8794';
+let pass = 0, fail = 0; const failures = [];
+function check(name, ok, detail) { console.log((ok ? 'PASS  ' : 'FAIL  ') + name + (ok ? '' : '  ' + String(detail || '').slice(0, 3200))); if (ok) pass++; else { fail++; failures.push(name + (detail ? ' - ' + String(detail).slice(0, 1400) : '')); } }
+async function api(path, opts) { const r = await fetch(APP + path, opts || {}); let d = null; try { d = await r.json(); } catch (e) {} return { status: r.status, data: d }; }
+async function setPrefs(patch) { return api('/api/profile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prefs: patch || {} }) }); }
+async function readProfile() { const r = await api('/api/profile'); return (r.data && r.data.profile) || {}; }
+
+(async () => {
+  await setPrefs({ ui_language: 'en', voice_language: 'en', tts_voice: '' });
+  const c = await connect({ out: '/tmp/zivo_voice_picker' });
+  const { ev, waitFor, shot, errors, consoleErrors, netFail } = c;
+  try {
+    await c.load('light', '', { 'zivo-ui-language': 'en' });
+    await c.waitFor("document.readyState === 'complete' && typeof state === 'string'", 12000);
+    await c.sleep(350);
+    await ev("navigatePage('settings')");
+    const ready = await waitFor("document.body.dataset.page === 'settings' && document.querySelectorAll('#setVoiceRow [data-voice-choice]').length === 4 && document.querySelector('#setVoiceRow [data-voice-choice=\"Mia\"]').classList.contains('is-selected')", 9000);
+    await sleep(350);
+    const packs = await api('/api/speech/packs');
+    const packsOk = packs.status === 200 && packs.data && Array.isArray(packs.data.voices) && packs.data.voices.map(v => v.id).join(',') === 'Mia,Chloe,Milo,Dean';
+    const initial = await ev("({ title: [...document.querySelectorAll('#pageSettings .pg-card > .pg-card-title')].find(t => t.textContent === 'Voice') ? 'ok' : 'missing', choices: [...document.querySelectorAll('#setVoiceRow [data-voice-choice]')].map(b => b.dataset.voiceChoice), selected: [...document.querySelectorAll('#setVoiceRow [data-voice-choice].is-selected')].map(b => b.dataset.voiceChoice), pressed: [...document.querySelectorAll('#setVoiceRow [data-voice-choice][aria-pressed=\"true\"]')].map(b => b.dataset.voiceChoice), now: (document.getElementById('setVoiceNow') || {}).textContent || '', labels: [...document.querySelectorAll('#setVoiceRow [data-voice-choice]')].map(b => b.textContent.replace(/\\s+/g, ' ').trim()) })");
+    const prof0 = await readProfile();
+    check('Settings > Voice shows the 4 English MiMo voice choices, defaults to Mia, and loads live voice packs from /api/speech/packs',
+      ready && packsOk && initial.title === 'ok' && initial.choices.join(',') === 'Mia,Chloe,Milo,Dean' && initial.selected.join(',') === 'Mia' && initial.pressed.join(',') === 'Mia' &&
+      /Using Mia for spoken replies\./.test(initial.now) && initial.labels.every(l => /^Mia|^Chloe|^Milo|^Dean/.test(l)) &&
+      prof0.voice_language === 'en' && prof0.tts_voice === '',
+      JSON.stringify({ ready, packsOk, initial, prof0 }));
+
+    await ev("document.querySelector('#setVoiceRow [data-voice-choice=\"Milo\"]').click(); true");
+    const miloToast = await waitFor("/Voice set to Milo/.test((document.getElementById('toast') || {}).textContent || '')", 6000);
+    let profMilo = {};
+    for (let i = 0; i < 30; i++) { profMilo = await readProfile(); if (profMilo.tts_voice === 'Milo') break; await sleep(120); }
+    await sleep(180);
+    const milo = await ev("({ selected: [...document.querySelectorAll('#setVoiceRow [data-voice-choice].is-selected')].map(b => b.dataset.voiceChoice), pressed: [...document.querySelectorAll('#setVoiceRow [data-voice-choice][aria-pressed=\"true\"]')].map(b => b.dataset.voiceChoice), now: (document.getElementById('setVoiceNow') || {}).textContent || '' })");
+    check('Choosing Milo saves tts_voice Milo to the profile and updates the selected button, aria-pressed and current voice line',
+      miloToast && profMilo.voice_language === 'en' && profMilo.tts_voice === 'Milo' && milo.selected.join(',') === 'Milo' && milo.pressed.join(',') === 'Milo' && /Using Milo for spoken replies\./.test(milo.now),
+      JSON.stringify({ miloToast, profMilo, milo }));
+    await shot('voice-picker-desktop-milo-light');
+
+    // Change voice language to Hindi: pack constrains choices to Chloe/Milo and clears saved voice.
+    await ev("(() => { const s = document.getElementById('settingVoiceLanguage'); s.value = 'hi'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()");
+    const hiToast = await waitFor("/Voice language: Hindi/.test((document.getElementById('toast') || {}).textContent || '')", 6000);
+    let profHi = {};
+    for (let i = 0; i < 30; i++) { profHi = await readProfile(); if (profHi.voice_language === 'hi' && profHi.tts_voice === '') break; await sleep(120); }
+    const hiUiOk = await waitFor("document.querySelectorAll('#setVoiceRow [data-voice-choice]').length === 2 && [...document.querySelectorAll('#setVoiceRow [data-voice-choice]')].map(b => b.dataset.voiceChoice).join(',') === 'Chloe,Milo' && document.querySelector('#setVoiceRow [data-voice-choice=\"Chloe\"]').classList.contains('is-selected')", 6000);
+    const hiUi = await ev("({ choices: [...document.querySelectorAll('#setVoiceRow [data-voice-choice]')].map(b => b.dataset.voiceChoice), selected: [...document.querySelectorAll('#setVoiceRow [data-voice-choice].is-selected')].map(b => b.dataset.voiceChoice), now: (document.getElementById('setVoiceNow') || {}).textContent || '' })");
+    await ev("document.querySelector('#setVoiceRow [data-voice-choice=\"Milo\"]').click(); true");
+    const hiMiloToast = await waitFor("/Voice set to Milo/.test((document.getElementById('toast') || {}).textContent || '')", 6000);
+    let profHiMilo = {};
+    for (let i = 0; i < 30; i++) { profHiMilo = await readProfile(); if (profHiMilo.voice_language === 'hi' && profHiMilo.tts_voice === 'Milo') break; await sleep(120); }
+    const hiMiloUi = await ev("({ selected: [...document.querySelectorAll('#setVoiceRow [data-voice-choice].is-selected')].map(b => b.dataset.voiceChoice), pressed: [...document.querySelectorAll('#setVoiceRow [data-voice-choice][aria-pressed=\"true\"]')].map(b => b.dataset.voiceChoice) })");
+    check('Switching to Hindi resets the voice to Chloe, limits choices to Chloe and Milo, and Milo still saves under the Hindi pack',
+      hiToast && profHi.voice_language === 'hi' && profHi.tts_voice === '' && hiUiOk && hiUi.choices.join(',') === 'Chloe,Milo' && hiUi.selected.join(',') === 'Chloe' && /Using Chloe for spoken replies\./.test(hiUi.now) &&
+      hiMiloToast && profHiMilo.voice_language === 'hi' && profHiMilo.tts_voice === 'Milo' && hiMiloUi.selected.join(',') === 'Milo' && hiMiloUi.pressed.join(',') === 'Milo',
+      JSON.stringify({ hiToast, profHi, hiUiOk, hiUi, hiMiloToast, profHiMilo, hiMiloUi }));
+
+    // Spanish has no voice preset: show the honest fallback note and clear the saved voice.
+    await ev("(() => { const s = document.getElementById('settingVoiceLanguage'); s.value = 'es'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()");
+    const esToast = await waitFor("/Voice language: Spanish/.test((document.getElementById('toast') || {}).textContent || '')", 6000);
+    let profEs = {};
+    for (let i = 0; i < 30; i++) { profEs = await readProfile(); if (profEs.voice_language === 'es' && profEs.tts_voice === '') break; await sleep(120); }
+    const esUiOk = await waitFor("document.querySelectorAll('#setVoiceRow [data-voice-choice]').length === 0 && !!document.getElementById('setVoiceFallback')", 6000);
+    const esUi = await ev("({ fallback: (document.getElementById('setVoiceFallback') || {}).textContent || '', now: (document.getElementById('setVoiceNow') || {}).textContent || '', aria: document.getElementById('setVoiceRow').getAttribute('aria-label') })");
+    check('Switching to Spanish removes voice buttons, clears tts_voice, and explains the English cloud voice fallback',
+      esToast && profEs.voice_language === 'es' && profEs.tts_voice === '' && esUiOk && /No Spanish voice is available yet/.test(esUi.fallback) && esUi.now === '' && /English voice/.test(esUi.fallback) && !esUi.aria,
+      JSON.stringify({ esToast, profEs, esUiOk, esUi }));
+
+    // Back to English, choose Dean, reload and confirm the saved voice restores.
+    await ev("(() => { const s = document.getElementById('settingVoiceLanguage'); s.value = 'en'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()");
+    const enToast = await waitFor("/Voice language: English/.test((document.getElementById('toast') || {}).textContent || '')", 6000);
+    const enUiOk = await waitFor("document.querySelectorAll('#setVoiceRow [data-voice-choice]').length === 4 && document.querySelector('#setVoiceRow [data-voice-choice=\"Mia\"]').classList.contains('is-selected')", 6000);
+    let profEn = {};
+    for (let i = 0; i < 30; i++) { profEn = await readProfile(); if (profEn.voice_language === 'en' && profEn.tts_voice === '') break; await sleep(120); }
+    await ev("document.querySelector('#setVoiceRow [data-voice-choice=\"Dean\"]').click(); true");
+    const deanToast = await waitFor("/Voice set to Dean/.test((document.getElementById('toast') || {}).textContent || '')", 6000);
+    let profDean = {};
+    for (let i = 0; i < 30; i++) { profDean = await readProfile(); if (profDean.voice_language === 'en' && profDean.tts_voice === 'Dean') break; await sleep(120); }
+    await c.load('light');
+    await sleep(400);
+    await ev("navigatePage('settings')");
+    const reloadOk = await waitFor("document.body.dataset.page === 'settings' && document.querySelectorAll('#setVoiceRow [data-voice-choice]').length === 4 && document.querySelector('#setVoiceRow [data-voice-choice=\"Dean\"]').classList.contains('is-selected')", 9000);
+    const reloadUi = await ev("({ choices: [...document.querySelectorAll('#setVoiceRow [data-voice-choice]')].map(b => b.dataset.voiceChoice), selected: [...document.querySelectorAll('#setVoiceRow [data-voice-choice].is-selected')].map(b => b.dataset.voiceChoice), now: (document.getElementById('setVoiceNow') || {}).textContent || '' })");
+    check('Returning to English restores all 4 voices with Mia selected, choosing Dean persists tts_voice Dean, and reloading Settings restores Dean as the active voice',
+      enToast && profEn.voice_language === 'en' && profEn.tts_voice === '' && enUiOk && deanToast && profDean.voice_language === 'en' && profDean.tts_voice === 'Dean' &&
+      reloadOk && reloadUi.choices.join(',') === 'Mia,Chloe,Milo,Dean' && reloadUi.selected.join(',') === 'Dean' && /Using Dean for spoken replies\./.test(reloadUi.now),
+      JSON.stringify({ enToast, profEn, enUiOk, deanToast, profDean, reloadOk, reloadUi }));
+
+    // Flat audit and 390px phone fit.
+    const flat = await ev("(() => { const bad = []; [...document.querySelectorAll('#setVoiceRow [data-voice-choice]')].forEach(e => { const cs = getComputedStyle(e); const b1 = getComputedStyle(e, '::before'); const b2 = getComputedStyle(e, '::after'); if ((cs.backgroundImage && cs.backgroundImage.indexOf('gradient') !== -1) || (cs.boxShadow && cs.boxShadow !== 'none') || (cs.filter && cs.filter !== 'none') || (b1.backgroundImage && b1.backgroundImage.indexOf('gradient') !== -1) || (b2.backgroundImage && b2.backgroundImage.indexOf('gradient') !== -1)) bad.push(e.dataset.voiceChoice); }); return { bad, bg: getComputedStyle(document.querySelector('#setVoiceRow [data-voice-choice]')).backgroundColor, shadow: getComputedStyle(document.querySelector('#setVoiceRow [data-voice-choice]')).boxShadow }; })()");
+    await c.viewport(390, 844, true, 2);
+    await c.load('light');
+    await sleep(350);
+    await ev("navigatePage('settings')");
+    await waitFor("document.body.dataset.page === 'settings' && document.querySelectorAll('#setVoiceRow [data-voice-choice]').length === 4", 9000);
+    await sleep(300);
+    const mobile = await ev("(() => { const row = document.getElementById('setVoiceRow'), card = row.closest('.pg-card'); const rr = e => { const r = e.getBoundingClientRect(); return { l: Math.round(r.left), r: Math.round(r.right), w: Math.round(r.width), h: Math.round(r.height) }; }; return { vw: innerWidth, sw: document.documentElement.scrollWidth, row: rr(row), card: rr(card), choices: [...row.querySelectorAll('[data-voice-choice]')].map(b => ({ id: b.dataset.voiceChoice, r: rr(b) })), selected: [...row.querySelectorAll('[data-voice-choice].is-selected')].map(b => b.dataset.voiceChoice) }; })()");
+    await shot('voice-picker-mobile-light');
+    check('Voice picker stays flat (solid fill, no shadow, gradient or filter) and fits a 390px phone without horizontal overflow or clipping',
+      flat.bad.length === 0 && flat.shadow === 'none' &&
+      mobile.vw === 390 && mobile.sw <= mobile.vw + 2 && mobile.choices.length === 4 && mobile.selected.join(',') === 'Dean' &&
+      mobile.choices.every(b => b.r.l >= 8 && b.r.r <= mobile.vw - 8 && b.r.w >= 80 && b.r.h >= 44) && mobile.card.r <= mobile.vw,
+      JSON.stringify({ flat, mobile }));
+
+    const realErrors = errors.filter(e => !/ERR_INTERNET|Failed to fetch|NetworkError|Load failed|AbortError/i.test(e));
+    const realConsole = consoleErrors.filter(e => !/ERR_INTERNET|Failed to fetch|NetworkError|Load failed|AbortError|net::ERR/i.test(e));
+    check('No uncaught page exceptions, console errors or failed API responses across voice picker QA',
+      realErrors.length === 0 && realConsole.length === 0 && netFail.filter(x => /\/api\/speech\/packs|\/api\/profile/.test(x)).length === 0,
+      JSON.stringify({ errors: realErrors.slice(0, 4), console: realConsole.slice(0, 4), netFail: netFail.filter(x => /\/api\/speech\/packs|\/api\/profile/.test(x)).slice(0, 4) }));
+    console.log('\nVOICE PICKER SUMMARY: ' + pass + '/' + (pass + fail) + ' checks passed; screenshots=' + c.OUT);
+    if (failures.length) console.log('Failures:\n - ' + failures.join('\n - '));
+    try { await setPrefs({ voice_language: 'en', tts_voice: '' }); } catch (e) {}
+    if (fail) process.exitCode = 1;
+  } finally {
+    c.close();
+  }
+})();

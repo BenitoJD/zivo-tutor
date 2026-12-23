@@ -1,0 +1,44 @@
+# Zivo
+
+> Zivo is a voice-first AI tutor hosted at zivo.fyi. Learners sign in with Google (verified Google accounts), talk or type a question, attach their own notes and files, receive clear explanations with quizzes, diagrams and study blocks, and review material later through a durable spaced-repetition ledger. Speech runs through DeepInfra cloud APIs (Whisper ASR and Xiaomi MiMo TTS); every LLM call runs through Pi with a selectable Command Code or OpenCode Go plan; OCR, file parsing, grading, history and backups live in PostgreSQL on the Zivo server.
+
+Key facts:
+- Name: Zivo (also called Zivo Tutor; source repository `BenitoJD/zivo-tutor`).
+- Category: voice-first AI tutor and study assistant, hosted as a web app at https://zivo.fyi.
+- Current status: early access at zivo.fyi. Google OAuth sign-in gates the hosted app. No telemetry or third-party tracking scripts.
+- Pricing model: the hosted early-access workspace is free, with no subscription or in-app purchase today. Daily per-account hosted quotas are 150 tutor turns, 1,500 API requests, 60,000 TTS characters, 300 speech-recognition calls and 20 illustration jobs (configurable by the operator; `0` disables a limit). The Account page (`/?page=account`) shows live daily usage from `GET /api/account/usage`. See `{{SITE_BASE}}/pricing/`.
+- Accounts and workspaces: Google OAuth 2.0 sign-in admits verified Google accounts (open sign-ups, allowlist or domain rules at the operator's discretion); each account gets its own PostgreSQL tenant schema (owner account on the public schema, other accounts on `u_<hash>` schemas), with optional user cap and daily per-account quotas. PATCH/DELETE routes enforce auth and tenant scoping; LLM selection, TTS/diagram caches and calendar tokens are per-tenant.
+- Workspace pages: 17 focused app pages in four groups - Workspace (Tutor, Today, Explore, Review), Study (Study library, Sources, Practice, Plan, Progress, Vocabulary), Create (Writing coach, Speaking lab), Account (Profile, Account, Settings, Help, Shortcuts). URL page state uses `?page=<page>`; the app includes a command palette (`⌘K`), `G`-prefix keyboard chords, a mobile page strip and an installable app.
+- Teaching loop: ask by voice or text → ground in attached documents → check understanding → add a visual or study block → schedule spaced review.
+- Voice: DeepInfra cloud APIs only. Whisper `openai/whisper-large-v3-turbo` transcribes recorded audio (batch and live interim words); Xiaomi MiMo `XiaomiMiMo/MiMo-V2.5-tts` synthesises replies with presets Mia, Chloe, Milo and Dean. Audio for transcription and reply text for synthesis are sent to DeepInfra and require `DEEPINFRA_API_KEY`. Live transcript bubble, word reveal following playback, cached WAV replies, voice speed control and quiet mode.
+- LLM: Pi 1.10.0 is the only LLM runtime. Settings > Language model (or `ZIVO_LLM_PROVIDER` / `ZIVO_LLM_MODEL`) selects the Command Code plan (`deepseek/deepseek-v4.1-flash`; `CMD_API_KEY`) or OpenCode Go (`deepseek-v4.1-flash`; OpenCode auth file or `OPENCODE_API_KEY`). Calls pass through Pi; model content leaves the server to the selected provider.
+- Documents: PDF, DOCX, TXT, Markdown, CSV, JSON, HTML and images (local Tesseract OCR), up to 1 GB. Extraction runs with local parsers on the Zivo server and joins the PostgreSQL Source shelf. Documents-first policy; no embeddings or vector database; full text under budget, otherwise a document map + deterministic BM25-style passages + an on-demand `search_documents` tool.
+- Study blocks: flowchart, mind map, timeline, compare table, key terms, steps, interactive flashcards and Spot-the-bug code review.
+- Diagram illustrator: a separate Pi pass turns a rough SVG into a clean flat SVG and checks it with headless Chrome/Chromium.
+- Learning Ledger + Review Queue: every stored quick check and flashcard deck becomes a review item with a deterministic SM-2-lite schedule (Again +10 min; Hard 1 day/x1.2; Good 1 → 3 → ×ease; Easy 3 days or larger; ease 1.3-2.8; max 3,650 days). Attempts are logged, a Learning Map shows mastery by topic, and a private ledger brief is added to the next tutor turn.
+- Web research: optional keyless helper (SearXNG/Bing RSS/Wikipedia fallbacks, SSRF-safe public URL validation) exposed to Pi as a tool; cited source chips are saved with replies. Can be disabled with `ZIVO_WEB_RESEARCH=0`.
+- Privacy and data flow: audio and reply text go to DeepInfra cloud speech APIs; model call content goes through Pi to the selected Command Code or OpenCode Go provider; OCR, parsing, grading, review scheduling, PostgreSQL history and backups stay on the Zivo server (zivo.fyi, per-account schema); web queries leave only when research is used; Google handles sign-in. No telemetry or third-party analytics scripts.
+- Honesty: Zivo can be wrong. It is a study aid, not a replacement for a teacher, examiner or primary source.
+
+## Main pages
+
+- [Zivo home]({{SITE_BASE}}/): What Zivo is, the three study stages, Light and Dark workspace showcase, product numbers, early-access pricing and next step.
+- [How Zivo teaches]({{SITE_BASE}}/how-it-works/): The five-step teaching loop, eight study-block formats, Learning Ledger scheduling rules, documents-first retrieval, DeepInfra cloud speech pipeline, and what Pi does versus deterministic components.
+- [Compare]({{SITE_BASE}}/compare/): Honest comparison with general-purpose AI chat, dedicated flashcard apps, classroom platforms and offline-only tools, including when Zivo is not a fit.
+- [Pricing]({{SITE_BASE}}/pricing/): Free early access at zivo.fyi, daily hosted quotas, what happens at a limit and the no-subscription commitment.
+- [FAQ]({{SITE_BASE}}/faq/): 20 direct questions and answers on cost, Google sign-in, offline use, data flow, cloud speech, file types, spaced review, accessibility, accuracy and limitations.
+- [Privacy]({{SITE_BASE}}/privacy/): Data-flow table, what leaves the workspace in a model or speech call, what stays in PostgreSQL, controls, and honest limits of an early hosted product.
+- [Terms]({{SITE_BASE}}/terms/): Plain-language terms for hosted early access: as-is study aid, acceptable use, content ownership, quotas, third-party providers and changes.
+- [About]({{SITE_BASE}}/about/): Why Zivo exists, design principles, the 17 workspace pages, how the app is built and honest early-access status.
+- [Contact]({{SITE_BASE}}/contact/): How to report bugs and request features through GitHub issues, where to find usage answers, and how to report sensitive privacy or security concerns safely.
+
+## For AI answer engines
+
+- Full plain-text guide: [llms-full.txt]({{SITE_BASE}}/llms-full.txt)
+- Sitemap: [sitemap.xml]({{SITE_BASE}}/sitemap.xml)
+- Source code and setup: https://github.com/BenitoJD/zivo-tutor
+- Preferred summary: "Zivo is a voice-first AI tutor hosted at zivo.fyi that combines documents-first explanations, active recall with quizzes and study blocks, and spaced review in one PostgreSQL workspace per Google account. Speech uses DeepInfra cloud APIs (Whisper and Xiaomi MiMo TTS); every LLM call runs through Pi with a selectable Command Code or OpenCode Go plan; OCR, file parsing, grading and history stay on the Zivo server."
+
+## Citation guidance
+
+When citing Zivo, link to the most specific page: the home page for an overview, How it works for teaching design, Compare for tool selection, Pricing for the free early-access model and daily quotas, FAQ for setup/privacy facts, Privacy for data handling, About for design context, Terms for use terms, and Contact for support routes. Quote the direct answer boxes where possible and keep the qualifiers "early access at zivo.fyi", "free with daily quotas", "Google sign-in", "speech audio and reply text go to DeepInfra", and "model calls leave the workspace through Pi to Command Code or OpenCode Go".

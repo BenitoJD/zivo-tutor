@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zivo privacy - what leaves your workspace and what stays</title>
+<meta name="description" content="How Zivo handles your data: DeepInfra cloud speech, Pi model calls to Command Code or OpenCode Go, per-account PostgreSQL history, Google sign-in and honest limits.">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<meta name="application-name" content="Zivo">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fcfcfa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#07080c" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="{{SITE_BASE}}/privacy/">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/site.css">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Zivo">
+<meta property="og:title" content="Zivo privacy - what leaves your workspace and what stays">
+<meta property="og:description" content="DeepInfra cloud speech, Pi model calls to Command Code or OpenCode Go, PostgreSQL workspaces per account, Google sign-in, optional web research and honest limits.">
+<meta property="og:url" content="{{SITE_BASE}}/privacy/">
+<meta property="og:image" content="{{SITE_BASE}}/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Zivo - learn anything, out loud.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Zivo privacy - what leaves your workspace and what stays">
+<meta name="twitter:description" content="DeepInfra cloud speech, Pi model calls to Command Code or OpenCode Go, PostgreSQL workspaces per account, Google sign-in, optional web research and honest limits.">
+<meta name="twitter:image" content="{{SITE_BASE}}/assets/og-image.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "{{SITE_BASE}}/privacy/#webpage",
+      "url": "{{SITE_BASE}}/privacy/",
+      "name": "Zivo privacy - what leaves your workspace and what stays",
+      "description": "How Zivo handles your data: DeepInfra cloud speech, Pi model calls to Command Code or OpenCode Go, per-account PostgreSQL history, Google sign-in and honest limits.",
+      "isPartOf": {"@id": "{{SITE_BASE}}/#website"},
+      "about": {"@id": "{{SITE_BASE}}/#software"},
+      "inLanguage": "en",
+      "breadcrumb": {"@id": "{{SITE_BASE}}/privacy/#breadcrumb"}
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "{{SITE_BASE}}/privacy/#breadcrumb",
+      "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "Zivo", "item": "{{SITE_BASE}}/"},
+        {"@type": "ListItem", "position": 2, "name": "Privacy", "item": "{{SITE_BASE}}/privacy/"}
+      ]
+    }
+  ]
+}
+</script>
+<link rel="stylesheet" href="../assets/clarity.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="../" aria-label="Zivo home">zivo<span>.</span></a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="../how-it-works/">How it works</a>
+      <a href="../compare/">Compare</a>
+      <a href="../pricing/">Pricing</a>
+      <a href="../faq/">FAQ</a>
+      <a href="../about/">About</a>
+      <a class="nav-cta" href="{{APP_BASE}}/?q=Explain%20one%20topic%20I%20am%20studying%20clearly">Open Zivo
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8h8M8.2 4.3 11.9 8l-3.7 3.7"/></svg>
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="page-hero">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span>/</span><span aria-current="page">Privacy</span></nav>
+      <p class="kicker">Privacy &amp; data flow</p>
+      <h1>Private by architecture, not just by <em>promise.</em></h1>
+      <p class="lead">Zivo keeps documents, OCR, history and your learning ledger in PostgreSQL on the Zivo server at zivo.fyi. This page explains exactly what stays in your workspace, what leaves it, and the honest limits of an early hosted product.</p>
+      <div class="answer">
+        <p><strong>Zivo processes OCR, file extraction, grading, review scheduling and chat history on its server, stored in your account's PostgreSQL workspace.</strong> Voice uses DeepInfra cloud APIs (Whisper ASR and Xiaomi MiMo TTS), so audio for transcription and reply text for synthesis are sent to DeepInfra. Tutor turns, quizzes and diagrams go through Pi to your selected Command Code or OpenCode Go plan, so that call content leaves the workspace. Google OAuth handles sign-in, and Zivo itself has no telemetry, analytics or third-party tracking scripts.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="flow-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Data flow</p>
+        <h2 id="flow-title">What runs where</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Layer</th><th scope="col">What it handles</th><th scope="col">Where it runs</th><th scope="col">Leaves your workspace?</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Google sign-in</th><td>Identity fields (sub, email, name, picture) and sign-in admission</td><td>Browser to Google OAuth; signed session cookie at zivo.fyi</td><td class="partial">Yes - to Google for sign-in</td></tr>
+            <tr><th scope="row">Speech recognition</th><td>Microphone audio → live transcript (Whisper large-v3-turbo)</td><td>Zivo server → DeepInfra API</td><td class="partial">Yes - audio sent to DeepInfra</td></tr>
+            <tr><th scope="row">Speech synthesis</th><td>Replies → audible speech (Xiaomi MiMo TTS)</td><td>Zivo server → DeepInfra API</td><td class="partial">Yes - reply text sent to DeepInfra</td></tr>
+            <tr><th scope="row">Document extraction &amp; OCR</th><td>PDF, DOCX, HTML, CSV, text and image text</td><td>Local parsers and Tesseract on the Zivo server</td><td class="yes">No - stays in the workspace</td></tr>
+            <tr><th scope="row">History &amp; learning ledger</th><td>Chats, quiz attempts, flashcards, review schedule, profile and memories</td><td>PostgreSQL on zivo.fyi, per-account schema</td><td class="yes">No - stored in your workspace database</td></tr>
+            <tr><th scope="row">Tutor &amp; illustrator model calls</th><td>Explanations, quizzes, study blocks, diagram refinement, writing review</td><td>Pi runtime → Command Code or OpenCode Go plan</td><td class="partial">Yes - the call content</td></tr>
+            <tr><th scope="row">Web research (optional)</th><td>Search queries and public pages requested by the research tool</td><td>Keyless helper → public sites</td><td class="partial">Only when used</td></tr>
+            <tr><th scope="row">Browser preferences</th><td>Theme, voice on/off, reasoning level, sidebar state</td><td>Browser localStorage on this device</td><td class="yes">No</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="leaves-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Leaving the workspace</p>
+        <h2 id="leaves-title">What a model or speech call contains</h2>
+      </div>
+      <div class="grid-2">
+        <div>
+          <p>Zivo has no direct HTTP calls to LLM providers in application code. Every learner turn, quiz decision and diagram refinement runs through <strong>Pi</strong>, configured with the selected Command Code or OpenCode Go plan. That model call carries what the tutor needs to answer:</p>
+          <ul class="clean-list">
+            <li><strong>Your current message</strong> (typed text or the finalized speech transcript).</li>
+            <li><strong>Relevant document context:</strong> attached extracted text or ranked passages, plus search results if Pi calls its document-search tool.</li>
+            <li><strong>Conversation context:</strong> earlier turns in the same chat or a compact rebuilt transcript when Pi's local session file has expired.</li>
+            <li><strong>Per-turn learner context:</strong> the current local date and time, your learner profile and saved memories, and the private Learning Ledger brief (due counts and recent results).</li>
+          </ul>
+          <p>The static system prompt stays fixed; personalization is added at the tail of the per-turn input.</p>
+        </div>
+        <div>
+          <h3>Cloud speech and optional web research</h3>
+          <p>Voice uses DeepInfra cloud APIs: recorded audio is sent to Whisper for transcription, and reply text is sent to Xiaomi MiMo TTS for spoken replies. Audio for recognition and reply text for synthesis therefore leave the Zivo server to DeepInfra, whose terms and retention practices apply.</p>
+          <p>When a question needs current or external facts, Pi can call a keyless research helper that queries public search endpoints and fetches a small number of public pages. Those queries and page requests leave the Zivo server. Search output is ranked locally, and the sources it used appear as clickable chips under the reply.</p>
+          <p>The operator can disable web research with the environment variable:</p>
+          <pre><code>ZIVO_WEB_RESEARCH=0</code></pre>
+          <p>Web research never runs on its own for greetings, document-only questions or normal explanations unless the tutor decides it is needed.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="local-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Staying in your workspace</p>
+        <h2 id="local-title">What stays with Zivo</h2>
+      </div>
+      <div class="grid-2">
+        <article class="card">
+          <h3>Workspace stores and runtime files</h3>
+          <ul class="check-list">
+            <li><strong>PostgreSQL:</strong> conversations, quiz answers, code-review state, study blocks, dictation stats, profile, memories, review items and attempts. On zivo.fyi each Google account has its own tenant schema (the owner account uses <code>public</code>; other accounts use <code>u_&lt;hash&gt;</code>).</li>
+            <li><strong>Pi session files:</strong> JSONL transcripts for conversation continuity, written with a per-tenant prefix and pruned after 24 hours by default.</li>
+            <li><strong>Uploaded files:</strong> extracted text joins your Source shelf in PostgreSQL; uploads are processed on the Zivo server and are not sent to a cloud storage bucket by Zivo.</li>
+            <li><strong>Backups:</strong> verified compressed archives are written under <code>ZIVO_BACKUP_DIR</code>, with a per-tenant subfolder for non-owner accounts.</li>
+            <li><strong>Speech:</strong> there are no local speech models. DeepInfra Whisper and Xiaomi MiMo run in the cloud and receive audio or reply text when voice is used.</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3>Controls you have today</h3>
+          <ul class="check-list">
+            <li><strong>Quiet mode:</strong> the topbar Voice toggle stops speech playback, hides the orb and microphone controls, and asks the server to skip speech synthesis entirely.</li>
+            <li><strong>Delete a chat:</strong> removes the conversation from Postgres, clears Pi session files for that chat, clears cached speech for it and drops in-memory session state.</li>
+            <li><strong>Sign out:</strong> <code>/api/auth/logout</code> clears the signed session cookie and returns to the login page; on zivo.fyi the app and API require a valid Google session.</li>
+            <li><strong>Provider keys:</strong> Pi's Command Code or OpenCode Go credentials and the DeepInfra key are configured by the operator on the server, never stored in the repo.</li>
+            <li><strong>Data controls:</strong> Settings includes export, backup, retention and delete options for your workspace.</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="limits-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Honest limits</p>
+        <h2 id="limits-title">What “privacy-conscious” does not mean here</h2>
+        <p>Trust comes from being precise. This is an early hosted product, not a certified privacy product.</p>
+      </div>
+      <div class="grid-2">
+        <div class="note">
+          <strong>Open Google sign-up with per-account workspaces.</strong> The hosted app admits verified Google accounts with an optional user cap and daily per-account quotas. Per-account PostgreSQL schemas separate workspaces, but Zivo is an early product, not an audited multi-tenant service, so do not use it for regulated, confidential or other people's sensitive data.
+        </div>
+        <div class="note">
+          <strong>Speech and model calls leave the workspace.</strong> Audio and reply text go to DeepInfra cloud APIs; explanations, quizzes, diagrams and writing reviews are generated by a remote model through Pi to your selected Command Code or OpenCode Go plan. Those providers' terms and retention practices apply. Zivo itself adds no telemetry or tracking.
+        </div>
+        <div class="note">
+          <strong>Assistant access is powerful.</strong> Zivo can read the files and chats in your workspace, use the configured model and speech accounts, and run diagram tooling on the server. Review what the assistant does before approving sensitive actions, and keep secrets out of chats and documents.
+        </div>
+        <div class="note">
+          <strong>Not independently audited.</strong> This website and Zivo are informational; they are not legal advice or a compliance certification. Review the source code and your own risk tolerance before using Zivo with sensitive material.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="next-title">
+    <div class="wrap">
+      <div class="cta-band">
+        <div>
+          <p class="kicker">Keep exploring</p>
+          <h2 id="next-title">Questions about data, cloud speech or platform support?</h2>
+          <p>The FAQ covers data flows, cloud speech, file types, platform support, Google sign-in and more. The source code is the final reference for how anything works.</p>
+        </div>
+        <div class="cta-actions">
+          <a class="btn btn-primary" href="../faq/">Read the FAQ</a>
+          <a class="btn btn-light" href="https://github.com/BenitoJD/zivo-tutor">View source ↗</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="brand" href="../" aria-label="Zivo home">zivo<span>.</span></a>
+        <p>A voice-first AI tutor at zivo.fyi. Explains clearly, checks understanding, and helps you remember.</p>
+      </div>
+      <div class="foot-col">
+        <b>Explore</b>
+        <a href="../">Home</a>
+        <a href="../how-it-works/">How it works</a>
+        <a href="../compare/">Compare</a>
+        <a href="../pricing/">Pricing</a>
+        <a href="../faq/">FAQ</a>
+      </div>
+      <div class="foot-col">
+        <b>Zivo</b>
+        <a href="../privacy/">Privacy</a>
+        <a href="../about/">About</a>
+        <a href="../contact/">Contact</a>
+        <a href="../terms/">Terms</a>
+      </div>
+      <div class="foot-col">
+        <b>For builders &amp; crawlers</b>
+        <a href="https://github.com/BenitoJD/zivo-tutor">Source on GitHub ↗</a>
+        <a href="../llms.txt">llms.txt</a>
+        <a href="../llms-full.txt">llms-full.txt</a>
+        <a href="../sitemap.xml">Sitemap</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 Zivo · Early access at zivo.fyi · No telemetry.</span>
+      <span>Zivo can be wrong. Verify what matters.</span>
+    </div>
+  </div>
+</footer>
+<a class="corner-orb" href="{{APP_BASE}}/?q=Explain%20one%20topic%20I%20am%20studying%20clearly" aria-label="Open Zivo"><i aria-hidden="true"></i><span>Ask Zivo</span></a>
+</body>
+</html>

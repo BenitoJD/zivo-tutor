@@ -1,0 +1,77 @@
+# Zivo production stack for the existing VPS (Docker + shared Caddy edge network).
+# Caddy (in the gracewood_edge network) routes the public domain to zivo-app:8787.
+name: zivo
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: '10m'
+    max-file: '3'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ${ZIVO_IMAGE:-zivo-app:local}
+    container_name: zivo-app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PORT: '8787'
+      ZIVO_HOST: '0.0.0.0'
+      HOME: /data
+      XDG_CACHE_HOME: /data/.cache
+      ZIVO_BACKUP_DIR: /data/backups
+      ZIVO_CHROME: /usr/bin/chromium
+      ZIVO_PYTHON: /app/.venv/bin/python
+    ports:
+      - '127.0.0.1:8790:8787'
+    volumes:
+      - zivo_data:/data
+      - zivo_work:/app/harness/work
+    networks:
+      edge: {}
+      internal: {}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -fsS http://127.0.0.1:8787/api/ready >/dev/null || exit 1']
+      interval: 15s
+      timeout: 8s
+      retries: 6
+      start_period: 30s
+    logging: *default-logging
+
+  postgres:
+    image: postgres:18.7-alpine
+    container_name: zivo-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-zivo_tutor}
+      POSTGRES_USER: ${POSTGRES_USER:-zivo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD missing in .env}
+      PGDATA: /var/lib/postgresql/data
+    volumes:
+      - zivo_pgdata:/var/lib/postgresql/data
+    networks:
+      - internal
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-zivo} -d ${POSTGRES_DB:-zivo_tutor}']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging: *default-logging
+
+volumes:
+  zivo_pgdata:
+  zivo_data:
+  zivo_work:
+
+networks:
+  edge:
+    external: true
+    name: gracewood_edge
+  internal:
+    internal: true

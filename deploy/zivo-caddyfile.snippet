@@ -1,0 +1,23 @@
+# Zivo app domain (add inside the existing /opt/gracewood/Caddyfile next to the
+# gracewoodindustry.in site block; replace __ZIVO_DOMAIN__ with the real hostname).
+__ZIVO_DOMAIN__ {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "microphone=(self), camera=(), geolocation=()"
+		-Server
+	}
+	reverse_proxy zivo-app:8787 {
+		health_uri /api/ready
+		health_interval 10s
+		health_timeout 5s
+		health_status 200
+	}
+}
+
+www.__ZIVO_DOMAIN__ {
+	redir https://__ZIVO_DOMAIN__{uri} permanent
+}

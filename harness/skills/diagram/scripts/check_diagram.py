@@ -545,12 +545,16 @@ def _tail(text: str, limit: int = 400) -> str:
 
 
 def _chrome_prefix(chrome: str, profile_dir: str) -> List[str]:
-    return [
+    args = [
         chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars",
         "--no-first-run", "--no-default-browser-check", "--disable-extensions",
         "--disable-background-networking", "--disable-sync", "--disable-default-apps",
         "--mute-audio", "--force-device-scale-factor=1", f"--user-data-dir={profile_dir}",
     ]
+    if sys.platform.startswith("linux"):
+        # Containers/root and small /dev/shm need these Chromium flags.
+        args[1:1] = ["--no-sandbox", "--disable-dev-shm-usage"]
+    return args
 
 
 def _run_chrome_command(cmd: Sequence[str], timeout_s: float) -> Tuple[int, str, str]:

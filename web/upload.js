@@ -44,9 +44,9 @@
  *       Returns the ZivoUpload API object. Options:
  *         uploadUrl         default '/api/upload'
  *         accept            default '.pdf,.txt,.md,.docx,image/*'
- *         maxFileBytes      default 20 * 1024 * 1024
+ *         maxFileBytes      default 1024 * 1024 * 1024 (1 GB)
  *         maxFiles          default 8 (total chips currently in the tray)
- *         uploadTimeoutMs   default 120000
+ *         uploadTimeoutMs   default 600000
  *         dragAndDrop       default true
  *         onChange(state)   called after every attachment state change
  *         onError(message, item) called when a file is rejected or an upload fails
@@ -78,14 +78,28 @@
   'use strict';
 
   var VERSION = '1.0.0';
-  var DEFAULT_ACCEPT = '.pdf,.txt,.md,.docx,image/*';
-  var DOC_EXTENSIONS = ['.pdf', '.txt', '.md', '.docx'];
+  var DEFAULT_ACCEPT = '.pdf,.docx,.pptx,.xlsx,.epub,.txt,.md,.csv,.tsv,.json,.html,.htm,.mp3,.m4a,.wav,.webm,.ogg,image/*';
+  var DOC_EXTENSIONS = ['.pdf', '.docx', '.pptx', '.xlsx', '.epub', '.txt', '.md', '.csv', '.tsv', '.json', '.html', '.htm'];
   var IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.heic', '.heif', '.bmp'];
+  var AUDIO_EXTENSIONS = ['.mp3', '.m4a', '.wav', '.webm', '.ogg'];
   var MIME_BY_EXTENSION = {
     '.pdf': 'application/pdf',
     '.txt': 'text/plain',
     '.md': 'text/markdown',
     '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    '.epub': 'application/epub+zip',
+    '.csv': 'text/csv',
+    '.tsv': 'text/tab-separated-values',
+    '.json': 'application/json',
+    '.html': 'text/html',
+    '.htm': 'text/html',
+    '.mp3': 'audio/mpeg',
+    '.m4a': 'audio/mp4',
+    '.wav': 'audio/wav',
+    '.webm': 'audio/webm',
+    '.ogg': 'audio/ogg',
     '.png': 'image/png',
     '.jpg': 'image/jpeg',
     '.jpeg': 'image/jpeg',
@@ -98,9 +112,9 @@
   var DEFAULTS = {
     uploadUrl: '/api/upload',
     accept: DEFAULT_ACCEPT,
-    maxFileBytes: 20 * 1024 * 1024,
+    maxFileBytes: 1024 * 1024 * 1024,
     maxFiles: 8,
-    uploadTimeoutMs: 120000,
+    uploadTimeoutMs: 600000,
     dragAndDrop: true,
     onChange: null,
     onError: null
@@ -161,9 +175,10 @@
   function isAllowedFile(file) {
     var mime = String((file && file.type) || '').toLowerCase();
     var ext = extOf(file && file.name);
-    if (mime.indexOf('image/') === 0) return true;
+    if (mime.indexOf('image/') === 0 || mime.indexOf('audio/') === 0) return true;
     if (DOC_EXTENSIONS.indexOf(ext) !== -1) return true;
     if (IMAGE_EXTENSIONS.indexOf(ext) !== -1) return true;
+    if (AUDIO_EXTENSIONS.indexOf(ext) !== -1) return true;
     return false;
   }
 
@@ -177,7 +192,8 @@
     if (typeof bytes !== 'number' || !isFinite(bytes) || bytes < 0) return '';
     if (bytes < 1024) return Math.round(bytes) + ' B';
     if (bytes < 1024 * 1024) return (Math.round(bytes / 1024 * 10) / 10) + ' KB';
-    return (Math.round(bytes / (1024 * 1024) * 10) / 10) + ' MB';
+    if (bytes < 1024 * 1024 * 1024) return (Math.round(bytes / (1024 * 1024) * 10) / 10) + ' MB';
+    return (Math.round(bytes / (1024 * 1024 * 1024) * 10) / 10) + ' GB';
   }
 
   function formatCount(n) {
@@ -187,7 +203,7 @@
 
   function validationError(file) {
     if (!file || typeof file.name !== 'string' || !file.name) return 'That doesn’t look like a file I can read.';
-    if (!isAllowedFile(file)) return 'Unsupported file type. Use PDF, TXT, MD, DOCX, or an image.';
+    if (!isAllowedFile(file)) return 'Unsupported file type. Use PDF, DOCX, PPTX, XLSX, EPUB, TXT, MD, CSV, TSV, JSON, HTML, audio, or an image.';
     if (file.size === 0) return 'This file is empty.';
     if (typeof file.size === 'number' && file.size > config.maxFileBytes) return 'File is too large (max ' + formatBytes(config.maxFileBytes) + ').';
     return '';
@@ -205,21 +221,6 @@
     }
     out.push(input);
     return out;
-  }
-
-  function readFileBase64(file) {
-    return new Promise(function (resolve, reject) {
-      var reader;
-      try { reader = new FileReader(); } catch (e) { reject(new Error('Could not read this file.')); return; }
-      reader.onload = function () {
-        var out = String(reader.result || '');
-        var comma = out.indexOf(',');
-        resolve(comma >= 0 ? out.slice(comma + 1) : out);
-      };
-      reader.onerror = function () { reject(new Error('Could not read this file.')); };
-      reader.onabort = function () { reject(new Error('Could not read this file.')); };
-      try { reader.readAsDataURL(file); } catch (e) { reject(new Error('Could not read this file.')); }
-    });
   }
 
   function uploadErrorMessage(err, timedOut) {
@@ -241,10 +242,20 @@
       size: (file && typeof file.size === 'number') ? file.size : 0,
       status: 'uploading',
       id: null,
+      documentId: null,
+      format: '',
+      pages: null,
+      ocrConfidence: null,
+      deduped: false,
+      durable: false,
+      lowOcr: false,
       chars: null,
       preview: '',
       error: '',
       retryable: false,
+      jobId: null,
+      jobStatus: '',
+      jobProgress: 0,
       controller: null,
       timeoutId: 0,
       dom: null
@@ -270,6 +281,13 @@
         size: it.size,
         status: it.status,
         id: it.status === 'ready' ? it.id : null,
+        documentId: it.documentId || null,
+        format: it.format || '',
+        pages: it.pages,
+        ocrConfidence: it.ocrConfidence,
+        deduped: !!it.deduped,
+        durable: !!it.durable,
+        lowOcr: !!it.lowOcr,
         chars: it.chars,
         preview: it.preview || '',
         error: it.error || '',
@@ -370,6 +388,18 @@
     startUpload(item);
   }
 
+  function emitUploadPreview(item) {
+    if (!item || item.status !== 'ready' || !item.documentId) return;
+    var detail = { uid: item.uid, documentId: item.documentId, name: item.name, preview: item.preview || '', ocrConfidence: item.ocrConfidence, lowOcr: !!item.lowOcr };
+    if (!els.composer) return;
+    try {
+      var evR;
+      if (typeof window.CustomEvent === 'function') evR = new window.CustomEvent('zivo-upload-review', { detail: detail, bubbles: true });
+      else { evR = document.createEvent('CustomEvent'); evR.initCustomEvent('zivo-upload-review', true, false, detail); }
+      els.composer.dispatchEvent(evR);
+    } catch (e) {}
+  }
+
 
   function appendChip(item) {
     var root = document.createElement('li');
@@ -390,25 +420,51 @@
     text.appendChild(name);
     text.appendChild(meta);
 
+    var openBtn = document.createElement('button');
+    openBtn.type = 'button';
+    openBtn.className = 'zivo-upload-chip-open';
+    openBtn.textContent = 'Open';
+    openBtn.hidden = true;
+    openBtn.setAttribute('aria-label', 'Open ' + item.name);
+    openBtn.title = 'Open file preview';
+    openBtn.addEventListener('click', function (e) { e.stopPropagation(); emitUploadPreview(item); });
+
+    var review = document.createElement('button');
+    review.type = 'button';
+    review.className = 'zivo-upload-chip-review';
+    review.hidden = true;
+    review.setAttribute('aria-label', 'Review extracted text');
+    review.title = 'Review extracted text and OCR confidence';
+    review.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 5.5v4h4"/></svg>';
+    review.addEventListener('click', function (e) { if (e) e.stopPropagation(); emitUploadPreview(item); });
+
     var retry = document.createElement('button');
     retry.type = 'button';
     retry.className = 'zivo-upload-chip-retry';
     retry.textContent = 'Retry';
     retry.hidden = true;
-    retry.addEventListener('click', function () { retryItem(item); });
+    retry.addEventListener('click', function (e) { if (e) e.stopPropagation(); retryItem(item); });
 
     var remove = document.createElement('button');
     remove.type = 'button';
     remove.className = 'zivo-upload-chip-remove';
     remove.textContent = '×';
-    remove.addEventListener('click', function () { removeItem(item); });
+    remove.addEventListener('click', function (e) { if (e) e.stopPropagation(); removeItem(item); });
+
+    root.addEventListener('click', function (e) {
+      if (item.status !== 'ready' || !item.documentId) return;
+      if (e.target && e.target.closest && e.target.closest('button')) return;
+      emitUploadPreview(item);
+    });
 
     root.appendChild(icon);
     root.appendChild(text);
+    root.appendChild(openBtn);
+    root.appendChild(review);
     root.appendChild(retry);
     root.appendChild(remove);
 
-    item.dom = { root: root, icon: icon, name: name, meta: meta, retry: retry, remove: remove };
+    item.dom = { root: root, icon: icon, name: name, meta: meta, open: openBtn, retry: retry, review: review, remove: remove };
     if (els.list) els.list.appendChild(root);
     updateChip(item);
   }
@@ -419,27 +475,122 @@
     var status = item.status;
     d.root.setAttribute('data-status', status);
     d.root.setAttribute('aria-busy', status === 'uploading' ? 'true' : 'false');
+    var canOpen = !!(status === 'ready' && item.documentId);
+    if (d.open) {
+      d.open.hidden = !canOpen;
+      if (canOpen) d.open.setAttribute('aria-label', 'Open ' + item.name);
+    }
+    if (canOpen) d.root.setAttribute('data-openable', 'true');
+    else d.root.removeAttribute('data-openable');
     d.name.textContent = item.name;
     d.name.title = item.name;
     d.remove.setAttribute('aria-label', 'Remove ' + item.name);
     d.remove.title = 'Remove ' + item.name;
 
     if (status === 'uploading') {
-      d.meta.textContent = 'Uploading…';
+      if (item.jobId) {
+        d.meta.textContent = (item.jobStatus === 'running' ? 'Transcribing' : 'Queued') + (item.jobProgress ? (' ' + item.jobProgress + '%') : '') + '…';
+      } else {
+        d.meta.textContent = 'Uploading…';
+      }
       d.root.title = item.name + (item.size ? ' · ' + formatBytes(item.size) : '');
       d.retry.hidden = true;
+      if (d.review) d.review.hidden = true;
       d.root.removeAttribute('data-attachment-id');
     } else if (status === 'ready') {
-      d.meta.textContent = (item.chars !== null && item.chars > 0) ? (formatCount(item.chars) + ' chars') : 'Ready';
-      d.root.title = item.preview ? ('Preview: ' + item.preview) : (item.name + (item.size ? ' · ' + formatBytes(item.size) : ''));
+      var fmtLabel = item.format ? String(item.format).toUpperCase() + ' · ' : '';
+      if (item.lowOcr) {
+        d.meta.textContent = fmtLabel + 'OCR ' + (item.ocrConfidence !== null && item.ocrConfidence !== undefined ? Math.round(Number(item.ocrConfidence)) + '%' : 'text') + ' · check text';
+      } else if (item.deduped) {
+        d.meta.textContent = fmtLabel + 'Already on your shelf' + ((item.chars !== null && item.chars > 0) ? (' · ' + formatCount(item.chars) + ' chars') : '');
+      } else {
+        var metaParts = [fmtLabel + ((item.chars !== null && item.chars > 0) ? (formatCount(item.chars) + ' chars') : 'Ready')];
+        if (item.durable) metaParts.push('Saved');
+        d.meta.textContent = metaParts.join(' · ');
+      }
+      d.root.title = (item.preview ? ('Preview: ' + item.preview) : (item.name + (item.size ? ' · ' + formatBytes(item.size) : ''))) + (canOpen ? ' · Click to open' : '');
       d.retry.hidden = true;
+      var canReview = !!item.documentId && item.ocrConfidence !== null && item.ocrConfidence !== undefined && Number(item.ocrConfidence) < 85;
+      if (d.review) d.review.hidden = !canReview;
+      if (item.lowOcr) d.root.setAttribute('data-ocr', 'low');
+      else d.root.removeAttribute('data-ocr');
       if (item.id !== null && item.id !== undefined) d.root.setAttribute('data-attachment-id', String(item.id));
     } else {
       d.meta.textContent = item.error || 'Upload failed.';
       d.root.title = item.error || 'Upload failed.';
+      if (d.review) d.review.hidden = true;
       d.retry.hidden = !item.retryable;
       d.retry.setAttribute('aria-label', 'Retry upload of ' + item.name);
       d.root.removeAttribute('data-attachment-id');
+    }
+  }
+
+  function waitAbortable(ms, signal) {
+    return new Promise(function (resolve, reject) {
+      var timer = setTimeout(resolve, ms);
+      if (!signal) return;
+      if (signal.aborted) {
+        clearTimeout(timer);
+        var e0 = new Error('Aborted');
+        e0.name = 'AbortError';
+        reject(e0);
+        return;
+      }
+      signal.addEventListener('abort', function () {
+        clearTimeout(timer);
+        var err = new Error('Aborted');
+        err.name = 'AbortError';
+        reject(err);
+      }, { once: true });
+    });
+  }
+
+  async function pollAudioJob(item, initial, signal, controller) {
+    var jobId = String(initial.job_id || initial.id || '');
+    if (!jobId) throw new Error('The server did not return an audio job id.');
+    if (item.timeoutId) { clearTimeout(item.timeoutId); item.timeoutId = 0; }
+    item.jobId = jobId;
+    item.jobStatus = 'queued';
+    updateChip(item);
+    emitChange();
+    var delay = 700;
+    var deadline = Date.now() + Math.max(config.uploadTimeoutMs || 0, 30 * 60 * 1000);
+    try {
+      while (true) {
+        if (Date.now() > deadline) throw new Error('Audio transcription is taking too long. Check Sources in a minute.');
+        await waitAbortable(delay, signal);
+        delay = Math.min(5000, Math.round(delay * 1.5));
+        var res = await fetch('/api/ingest/jobs/' + encodeURIComponent(jobId), { method: 'GET', cache: 'no-store', signal: signal });
+        var d = await res.json().catch(function () { return {}; });
+        if (!res.ok || !d || d.ok === false) {
+          throw new Error(String((d && d.error) || ('Could not check the transcription job (HTTP ' + res.status + ').')).slice(0, 400));
+        }
+        var job = d.job || d;
+        var st = String(job.status || '');
+        item.jobStatus = st;
+        item.jobProgress = Math.max(0, Math.min(100, Number(job.progress || 0)));
+        updateChip(item);
+        if (st === 'ready' || (st !== 'failed' && st !== 'cancelled' && st !== 'running' && st !== 'queued' && st !== 'pending' && job.document_id)) {
+          var r = job.result || {};
+          var doc = job.document || r.document || {};
+          var docId = job.document_id || r.document_id || doc.id || null;
+          if (!docId) throw new Error('Transcription finished without a document.');
+          return {
+            ok: true, id: docId, document_id: docId, job_id: jobId, status: 'ready',
+            filename: doc.filename || job.filename || item.name,
+            format: doc.format || 'txt', chars: (typeof doc.chars === 'number' ? doc.chars : null),
+            pages: doc.pages, ocr_confidence: null, preview: doc.preview || '',
+            deduped: !!r.deduped, durable: true
+          };
+        }
+        if (st === 'failed') throw new Error(String(job.error || 'Audio transcription failed.').slice(0, 400));
+        if (st === 'cancelled') throw new Error('Audio transcription was cancelled.');
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError' && jobId) {
+        try { fetch('/api/ingest/jobs/' + encodeURIComponent(jobId) + '/cancel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', keepalive: true }).catch(function () {}); } catch (e) {}
+      }
+      throw err;
     }
   }
 
@@ -448,10 +599,20 @@
     if (item.timeoutId) { clearTimeout(item.timeoutId); item.timeoutId = 0; }
     item.status = 'uploading';
     item.id = null;
+    item.documentId = null;
+    item.format = '';
+    item.pages = null;
+    item.ocrConfidence = null;
+    item.deduped = false;
+    item.durable = false;
+    item.lowOcr = false;
     item.chars = null;
     item.preview = '';
     item.error = '';
     item.retryable = false;
+    item.jobId = null;
+    item.jobStatus = '';
+    item.jobProgress = 0;
     var controller = (typeof AbortController === 'function') ? new AbortController() : null;
     item.controller = controller;
     var timedOut = false;
@@ -460,13 +621,17 @@
 
     return (async function () {
       try {
-        var b64 = await readFileBase64(item.file);
         if (items.indexOf(item) === -1) return;
 
+        // Raw binary upload: streams the file straight from disk (no base64 or JSON
+        // copies), so files up to the 1 GB limit do not blow up browser memory.
+        var mime = guessMime(item.file);
+        var sep = config.uploadUrl.indexOf('?') === -1 ? '?' : '&';
+        var rawUrl = config.uploadUrl + sep + 'filename=' + encodeURIComponent(item.name) + '&mime=' + encodeURIComponent(mime);
         var request = {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ filename: item.name, mime: guessMime(item.file), b64: b64 })
+          headers: { 'Content-Type': mime || 'application/octet-stream' },
+          body: item.file
         };
         if (controller) request.signal = controller.signal;
         if (config.uploadTimeoutMs > 0) {
@@ -476,24 +641,37 @@
           }, config.uploadTimeoutMs);
         }
 
-        var res = await fetch(config.uploadUrl, request);
+        var res = await fetch(rawUrl, request);
         var raw = '';
         try { raw = await res.text(); } catch (e) { raw = ''; }
         var json = null;
         if (raw) { try { json = JSON.parse(raw); } catch (e) { json = null; } }
 
         if (!res.ok) {
+          if (res.status === 401 && json && json.guest_limit && typeof window.zivoOnGuestLimit === 'function') {
+            try { window.zivoOnGuestLimit(json); } catch (e) {}
+          }
           var serverMessage = json && (json.error || json.message);
           var fallback = res.status === 413 ? 'That file is too large for the server.' : ('Upload failed (HTTP ' + res.status + ').');
           throw new Error(String(serverMessage || fallback).slice(0, 400));
         }
-        if (timedOut) throw new Error('Upload timed out. Try again.');
-        if (!json || typeof json !== 'object') throw new Error('The server sent an unexpected response.');
         if (json.ok !== true) throw new Error(String(json.error || json.message || 'Upload failed.').slice(0, 400));
         if (json.id === undefined || json.id === null || json.id === '') throw new Error('The server did not return an attachment id.');
         if (items.indexOf(item) === -1) return;
+        if (json.job_id && json.status !== 'ready') {
+          json = await pollAudioJob(item, json, controller ? controller.signal : null, controller);
+          if (items.indexOf(item) === -1) return;
+        }
+        if (timedOut) throw new Error('Upload timed out. Try again.');
 
         item.id = json.id;
+        item.documentId = (json.document_id !== undefined && json.document_id !== null) ? json.document_id : null;
+        item.format = typeof json.format === 'string' ? json.format : '';
+        item.pages = (typeof json.pages === 'number' && isFinite(json.pages)) ? json.pages : null;
+        item.ocrConfidence = (typeof json.ocr_confidence === 'number' && isFinite(json.ocr_confidence)) ? json.ocr_confidence : null;
+        item.deduped = json.deduped === true;
+        item.durable = json.durable === true;
+        item.lowOcr = item.ocrConfidence !== null && item.ocrConfidence < 70;
         item.chars = (typeof json.chars === 'number' && isFinite(json.chars)) ? json.chars : null;
         item.preview = typeof json.preview === 'string' ? json.preview : '';
         item.status = 'ready';
@@ -587,6 +765,13 @@
   function removeAttachment(uid) {
     for (var i = 0; i < items.length; i++) {
       if (items[i].uid === uid) return removeItem(items[i]);
+    }
+    return false;
+  }
+
+  function retryAttachment(uid) {
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].uid === uid) { retryItem(items[i]); return true; }
     }
     return false;
   }
@@ -685,7 +870,7 @@
     button.className = 'zivo-upload-btn';
     button.setAttribute('data-zivo-upload-btn', '');
     button.setAttribute('aria-label', 'Attach a file');
-    button.title = 'Attach a file: PDF, TXT, MD, DOCX, or image';
+    button.title = 'Attach a file: PDF, DOCX, TXT, MD, CSV, TSV, JSON, HTML, or image';
     button.appendChild(plusIcon());
     composer.insertBefore(button, composer.firstChild);
     composer.classList.add('zivo-has-upload');
@@ -818,6 +1003,7 @@
     getAttachmentIds: peekAttachmentIds,
     clearAttachments: clearAttachments,
     removeAttachment: removeAttachment,
+    retryAttachment: retryAttachment,
     addFiles: addFiles,
     hasReadyAttachments: hasReadyAttachments,
     isUploading: isUploading,
@@ -827,4 +1013,5 @@
   };
 
   window.ZivoUpload = api;
+  try { window.dispatchEvent(new Event('zivo-vendor-ready')); } catch (e) {}
 })();

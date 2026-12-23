@@ -14,9 +14,12 @@ returned alongside each job so cache reuse is auditable, not assumed.
 """
 from __future__ import annotations
 
-import json, os, re, shutil, signal, subprocess, tempfile, threading, time
+import hashlib, json, os, re, shutil, signal, subprocess, tempfile, threading, time
 from pathlib import Path
 from typing import Any, Dict, Optional
+
+import llm_models
+import tenant
 
 ROOT = Path(__file__).resolve().parent
 HARNESS = ROOT / "harness"
@@ -25,8 +28,9 @@ AGENT_DIR = HARNESS / "agent"
 SKILL_DIR = HARNESS / "skills" / "diagram"
 PROMPT_FILE = HARNESS / "prompts" / "diagram_artist.md"
 AUTH_FILE = Path.home() / ".local" / "share" / "opencode" / "auth.json"
-DEFAULT_PROVIDER = os.environ.get("ZIVO_PI_PROVIDER", "opencode-go")
-DEFAULT_MODEL = os.environ.get("ZIVO_PI_MODEL", "deepseek-v4.1-flash")
+_default_sel = llm_models.default_selection()
+DEFAULT_PROVIDER = _default_sel["provider"]
+DEFAULT_MODEL = _default_sel["model"]
 DEFAULT_THINKING = os.environ.get("ZIVO_PI_THINKING", "max")
 # Quality-first: 0 means no timeout at all. Pi may take as long as the work needs.
 DEFAULT_TIMEOUT = int(os.environ.get("ZIVO_PI_TIMEOUT", "0"))
@@ -36,16 +40,130 @@ KEEP_WORKDIR = os.environ.get("ZIVO_PI_KEEP", "0") == "1"
 WORK_ROOT = HARNESS / "work" / "current"
 RUN_LOCK = threading.Lock()
 
-# Pi prompt-cache scope is pinned in harness/agent/models.json (tracked), which
-# sets x-opencode-session for Pi's built-in opencode-go provider. The stable
-# working directory + constant prompt allow that static prefix to be reused.
-PI_CACHE_SCOPE = 'zivo-pi-cache'
+
+def diagram_cache_enabled() -> bool:
+    return os.environ.get("ZIVO_DIAGRAM_CACHE", "1").strip() != "0"
+
+
+def diagram_cache_dir() -> Path:
+    raw = (os.environ.get("ZIVO_DIAGRAM_CACHE_DIR") or "").strip()
+    base = Path(os.path.expanduser(raw)).resolve() if raw else (Path.home() / ".cache" / "zivo" / "diagrams")
+    try:
+        import tenant
+        schema = tenant.current_schema()
+    except Exception:
+        schema = "public"
+    return base / "tenants" / schema if schema != "public" else base
+
+
+def clear_diagram_cache() -> int:
+    """Delete cached diagram SVGs owned by the current tenant schema."""
+    base = diagram_cache_dir()
+    if not base.is_dir():
+        return 0
+    removed = 0
+    try:
+        entries = list(base.iterdir())
+    except OSError:
+        return 0
+    for fp in entries:
+        try:
+            if not fp.is_file():
+                continue
+            if fp.suffix == '.svg' or fp.name.startswith('.diag-'):
+                fp.unlink()
+                if fp.suffix == '.svg':
+                    removed += 1
+        except OSError:
+            continue
+    return removed
+
+
+def diagram_cache_key(question: str, explanation: str, quiz: Optional[Dict[str, Any]],
+                      rough_svg: Optional[str], raw_reply: Optional[str], recovery: bool = False) -> str:
+    """Stable hash of the illustrator brief (identical briefs reuse the validated SVG)."""
+    sel = llm_models.active_selection()
+    payload = {
+        "v": 1, "model": sel["model"], "provider": sel["provider"],
+        "question": str(question or "").strip(), "explanation": str(explanation or "").strip(),
+        "quiz": quiz if isinstance(quiz, dict) else None,
+        "rough_svg": str(rough_svg or "").strip(), "raw_reply": str(raw_reply or "").strip(),
+        "recovery": bool(recovery),
+    }
+    return hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+
+
+def _diagram_cache_get(key: str) -> Optional[str]:
+    if not diagram_cache_enabled() or not key:
+        return None
+    try:
+        fp = diagram_cache_dir() / (key + ".svg")
+        if fp.is_file():
+            return fp.read_text(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+    return None
+
+
+def _diagram_cache_put(key: str, svg: str) -> None:
+    if not diagram_cache_enabled() or not key or not svg:
+        return
+    try:
+        base = diagram_cache_dir()
+        base.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(prefix=".diag-", suffix=".svg", dir=str(base))
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write(svg)
+            os.replace(tmp, str(base / (key + ".svg")))
+        except Exception:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+    except Exception:
+        pass
+
+# Pi prompt-cache scope: provider session identity is derived per conversation by Pi
+# (Command Code receives ZIVO_CMD_SESSION_ID; OpenCode Go receives the per-session
+# x-opencode-session header from Pi itself). The stable working directory + constant
+# prompt still allow prefix reuse without sharing one routing session across tenants.
+PI_CACHE_SCOPE = 'per-conversation'
 PI_STATS_LOCK = threading.Lock()
-PI_STATS = {
-    'calls': 0, 'input_tokens': 0, 'cache_read_tokens': 0, 'cache_write_tokens': 0,
-    'output_tokens': 0, 'reasoning_tokens': 0, 'total_tokens': 0, 'cost_usd': 0.0,
-    'last': None, 'roles': {},
-}
+PI_STATS_BY_SCHEMA = {}
+
+
+def _empty_pi_stats():
+    return {
+        'calls': 0, 'input_tokens': 0, 'cache_read_tokens': 0, 'cache_write_tokens': 0,
+        'output_tokens': 0, 'reasoning_tokens': 0, 'total_tokens': 0, 'cost_usd': 0.0,
+        'last': None, 'roles': {},
+    }
+
+
+PI_STATS = _empty_pi_stats()
+
+
+def _accumulate_pi_stats(bucket, s, elapsed, role):
+    bucket['calls'] += 1
+    bucket['input_tokens'] += s['input_tokens']
+    bucket['cache_read_tokens'] += s['cache_read_tokens']
+    bucket['cache_write_tokens'] += s['cache_write_tokens']
+    bucket['output_tokens'] += s['output_tokens']
+    bucket['reasoning_tokens'] += s['reasoning_tokens']
+    bucket['total_tokens'] += s['total_tokens']
+    bucket['cost_usd'] = round(bucket['cost_usd'] + s['cost_usd'], 8)
+    bucket['last'] = dict(s, elapsed=elapsed, role=role)
+    r = bucket['roles'].setdefault(role, {'calls': 0, 'input_tokens': 0, 'cache_read_tokens': 0, 'cache_write_tokens': 0, 'output_tokens': 0, 'reasoning_tokens': 0, 'total_tokens': 0, 'cost_usd': 0.0, 'last': None})
+    r['calls'] += 1
+    r['input_tokens'] += s['input_tokens']
+    r['cache_read_tokens'] += s['cache_read_tokens']
+    r['cache_write_tokens'] += s['cache_write_tokens']
+    r['output_tokens'] += s['output_tokens']
+    r['reasoning_tokens'] += s['reasoning_tokens']
+    r['total_tokens'] += s['total_tokens']
+    r['cost_usd'] = round(r['cost_usd'] + s['cost_usd'], 8)
+    r['last'] = dict(s, elapsed=elapsed, role=role)
 
 def summarize_pi_usage(usage):
     """Turn Pi's per-run usage totals into a compact cache/token summary."""
@@ -98,30 +216,20 @@ def _parse_pi_json(stdout):
 def _record_pi_usage(usage, elapsed, role='diagram'):
     s = summarize_pi_usage(usage)
     if not s: return
+    sc = tenant.current_schema()
     with PI_STATS_LOCK:
-        PI_STATS['calls'] += 1
-        PI_STATS['input_tokens'] += s['input_tokens']
-        PI_STATS['cache_read_tokens'] += s['cache_read_tokens']
-        PI_STATS['cache_write_tokens'] += s['cache_write_tokens']
-        PI_STATS['output_tokens'] += s['output_tokens']
-        PI_STATS['reasoning_tokens'] += s['reasoning_tokens']
-        PI_STATS['total_tokens'] += s['total_tokens']
-        PI_STATS['cost_usd'] = round(PI_STATS['cost_usd'] + s['cost_usd'], 8)
-        PI_STATS['last'] = dict(s, elapsed=elapsed, role=role)
-        r = PI_STATS['roles'].setdefault(role, {'calls': 0, 'input_tokens': 0, 'cache_read_tokens': 0, 'cache_write_tokens': 0, 'output_tokens': 0, 'reasoning_tokens': 0, 'total_tokens': 0, 'cost_usd': 0.0, 'last': None})
-        r['calls'] += 1
-        r['input_tokens'] += s['input_tokens']
-        r['cache_read_tokens'] += s['cache_read_tokens']
-        r['cache_write_tokens'] += s['cache_write_tokens']
-        r['output_tokens'] += s['output_tokens']
-        r['reasoning_tokens'] += s['reasoning_tokens']
-        r['total_tokens'] += s['total_tokens']
-        r['cost_usd'] = round(r['cost_usd'] + s['cost_usd'], 8)
-        r['last'] = dict(s, elapsed=elapsed, role=role)
+        _accumulate_pi_stats(PI_STATS, s, elapsed, role)
+        bucket = PI_STATS_BY_SCHEMA.get(sc)
+        if bucket is None:
+            bucket = _empty_pi_stats()
+            PI_STATS_BY_SCHEMA[sc] = bucket
+        _accumulate_pi_stats(bucket, s, elapsed, role)
 
 def pi_cache_snapshot():
+    sc = tenant.current_schema()
     with PI_STATS_LOCK:
-        snap = json.loads(json.dumps(PI_STATS))
+        bucket = PI_STATS_BY_SCHEMA.get(sc)
+        snap = json.loads(json.dumps(bucket if bucket is not None else _empty_pi_stats()))
     denom = snap['input_tokens'] + snap['cache_read_tokens'] + snap['cache_write_tokens']
     snap['cache_hit_rate'] = round(100.0 * snap['cache_read_tokens'] / denom, 1) if denom else 0.0
     for r in snap.get('roles', {}).values():
@@ -144,13 +252,16 @@ def raw_diagram_markup(raw_text: str) -> str:
     return (m.group(1).strip() if m else "")[:12000]
 
 
-def _api_key() -> str:
-    with open(AUTH_FILE, "r", encoding="utf-8") as f:
-        data = json.load(f)
-    key = (data.get("opencode-go") or {}).get("key") or ""
-    if not key:
-        raise RuntimeError("opencode-go key missing from ~/.local/share/opencode/auth.json")
-    return key
+def _api_key(provider: Optional[str] = None) -> str:
+    """Credentials for the active/selected Pi provider (never logged)."""
+    prov = str(provider or llm_models.active_selection().get("provider") or DEFAULT_PROVIDER)
+    return llm_models.api_key_for(prov)
+
+
+def _apply_provider_env(env: Dict[str, str], provider: str, session_id: str) -> None:
+    env.update(llm_models.provider_env(provider, _api_key(provider)))
+    env["PI_OFFLINE"] = "1"
+    env["ZIVO_CMD_SESSION_ID"] = str(session_id or "")[:256]
 
 
 def pi_available() -> bool:
@@ -177,15 +288,20 @@ def _write_request(workdir: Path, question: str, explanation: str, quiz: Optiona
     (workdir / "request.md").write_text("\n".join(parts), encoding="utf-8")
 
 
-def _run_pi(workdir: Path, timeout: int = DEFAULT_TIMEOUT) -> Dict[str, Any]:
+def _run_pi(workdir: Path, timeout: int = DEFAULT_TIMEOUT, cancel_event=None) -> Dict[str, Any]:
     if not PI_BIN.exists():
         return {"ok": False, "error": "Pi CLI not installed under harness/node_modules"}
     if not SKILL_DIR.joinpath("SKILL.md").exists() or not PROMPT_FILE.exists():
         return {"ok": False, "error": "diagram skill/prompt files missing"}
+    if cancel_event is not None and cancel_event.is_set():
+        return {"ok": False, "cancelled": True, "error": "cancelled", "returncode": None,
+                "elapsed": 0.0, "stdout": "", "stderr": "", "usage": None,
+                "cache": summarize_pi_usage(None), "final_text": "", "events": 0}
     AGENT_DIR.mkdir(parents=True, exist_ok=True)
-    env = os.environ.copy()
-    env["OPENCODE_API_KEY"] = _api_key()
-    env["PI_OFFLINE"] = "1"
+    sel = llm_models.active_selection()
+    provider, model = sel["provider"], sel["model"]
+    env = tenant.safe_child_env()
+    _apply_provider_env(env, provider, "zivo_diagram_" + os.urandom(12).hex())
     prompt = (
         "You are Zivo's diagram illustrator. Read request.md and follow the diagram-artist instructions and the diagram-design skill. "
         "Create one premium, tutorial-grade SVG diagram that makes the key idea obvious at a glance. "
@@ -201,8 +317,8 @@ def _run_pi(workdir: Path, timeout: int = DEFAULT_TIMEOUT) -> Dict[str, Any]:
         "--no-session", "--no-mcp", "--no-extensions",
         "--no-context-files", "--no-prompt-templates", "--no-themes", "--offline",
         "--mode", "json",
-        "--provider", DEFAULT_PROVIDER,
-        "--model", DEFAULT_MODEL,
+        "--provider", provider,
+        "--model", model,
         "--thinking", DEFAULT_THINKING,
         "--tools", "read,write,edit,bash",
         "--no-skills", "--skill", str(SKILL_DIR),
@@ -212,6 +328,50 @@ def _run_pi(workdir: Path, timeout: int = DEFAULT_TIMEOUT) -> Dict[str, Any]:
     t0 = time.time()
     proc = subprocess.Popen(cmd, cwd=str(workdir), env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
     timed_out = False
+    cancelled = False
+    if cancel_event is not None:
+        # Cancellable path: drain pipes in threads and poll so a learner cancel can
+        # terminate the illustrator process group promptly without waiting for it.
+        out_chunks = []; err_chunks = []
+        def _reader(stream, sink):
+            try:
+                for chunk in iter(lambda: stream.read(4096), ""):
+                    if chunk:
+                        sink.append(chunk)
+            except Exception:
+                pass
+        t_out = threading.Thread(target=_reader, args=(proc.stdout, out_chunks), daemon=True)
+        t_err = threading.Thread(target=_reader, args=(proc.stderr, err_chunks), daemon=True)
+        t_out.start(); t_err.start()
+        deadline = (t0 + timeout) if (timeout and timeout > 0) else None
+        while proc.poll() is None:
+            if cancel_event.is_set():
+                cancelled = True
+                break
+            if deadline is not None and time.time() > deadline:
+                timed_out = True
+                break
+            time.sleep(0.1)
+        if cancelled or timed_out:
+            try: os.killpg(proc.pid, signal.SIGTERM); proc.wait(timeout=6)
+            except Exception:
+                try: os.killpg(proc.pid, signal.SIGKILL)
+                except Exception: pass
+            try: proc.wait(timeout=5)
+            except Exception: pass
+        t_out.join(timeout=2.0); t_err.join(timeout=2.0)
+        out = "".join(out_chunks); err = "".join(err_chunks)
+        elapsed = time.time() - t0
+        if cancelled:
+            return {"ok": False, "cancelled": True, "timed_out": False, "returncode": None,
+                    "elapsed": round(elapsed, 2), "stdout": (out or "")[-1000:], "stderr": (err or "")[-1000:],
+                    "usage": None, "cache": summarize_pi_usage(None), "final_text": "", "events": 0}
+        parsed = _parse_pi_json(out)
+        _record_pi_usage(parsed['usage'], round(elapsed, 2), role='diagram')
+        return {"ok": proc.returncode == 0 and not timed_out, "returncode": proc.returncode, "timed_out": timed_out,
+                "elapsed": round(elapsed, 2), "stdout": (out or "")[-2500:], "stderr": (err or "")[-2500:],
+                "usage": parsed['usage'], "cache": summarize_pi_usage(parsed['usage']),
+                "final_text": parsed['final_text'], "events": parsed['events']}
     if timeout and timeout > 0:
         try:
             out, err = proc.communicate(timeout=timeout)
@@ -247,20 +407,35 @@ def _empty_workdir():
 
 def generate_diagram(question: str, explanation: str, quiz: Optional[Dict[str, Any]] = None,
                      rough_svg: Optional[str] = None, raw_reply: Optional[str] = None,
-                     timeout: Optional[int] = None, recovery: bool = False) -> Dict[str, Any]:
+                     timeout: Optional[int] = None, recovery: bool = False, cancel_event=None) -> Dict[str, Any]:
     """Run the Pi diagram harness in a stable serialized workspace; validate its SVG."""
     t0 = time.time()
     try:
         from learning_blocks import validate_diagram, strip_long_dashes
     except Exception as e:
         return {"ok": False, "error": "could not import validator: %r" % (e,), "elapsed": 0}
+    cache_key = diagram_cache_key(question, explanation, quiz, rough_svg, raw_reply, recovery=recovery)
+    cached_svg = _diagram_cache_get(cache_key)
+    if cached_svg:
+        cached_svg = strip_long_dashes(cached_svg)
+        valid_cached, _err_c = validate_diagram(cached_svg)
+        if valid_cached is not None:
+            return {"ok": True, "svg": valid_cached, "elapsed": round(time.time() - t0, 2), "cached": True,
+                    "agent_sec": 0, "returncode": 0, "usage": None, "cache": None, "events": 0}
+    if cancel_event is not None and cancel_event.is_set():
+        return {"ok": False, "cancelled": True, "error": "cancelled", "elapsed": 0}
     if not pi_available():
         return {"ok": False, "error": "Pi harness unavailable (binary, skill, prompt, or auth missing)", "elapsed": 0}
     with RUN_LOCK:
         try:
+            if cancel_event is not None and cancel_event.is_set():
+                return {"ok": False, "cancelled": True, "error": "cancelled", "elapsed": round(time.time() - t0, 2)}
             _empty_workdir()
             _write_request(WORK_ROOT, question, explanation, quiz, rough_svg, raw_reply, recovery=recovery)
-            run = _run_pi(WORK_ROOT, timeout=DEFAULT_TIMEOUT if timeout is None else timeout)
+            run = _run_pi(WORK_ROOT, timeout=DEFAULT_TIMEOUT if timeout is None else timeout, cancel_event=cancel_event)
+            if run.get("cancelled"):
+                return {"ok": False, "cancelled": True, "error": "cancelled", "elapsed": round(time.time() - t0, 2),
+                        "run": run}
             svg = ""
             svg_path = WORK_ROOT / "diagram.svg"
             if svg_path.exists():
@@ -274,7 +449,11 @@ def generate_diagram(question: str, explanation: str, quiz: Optional[Dict[str, A
                 svg = strip_long_dashes(svg)
                 valid, err = validate_diagram(svg)
             if valid is not None:
-                return {"ok": True, "svg": valid, "elapsed": round(time.time() - t0, 2),
+                try:
+                    _diagram_cache_put(cache_key, valid)
+                except Exception:
+                    pass
+                return {"ok": True, "svg": valid, "elapsed": round(time.time() - t0, 2), "cached": False,
                         "agent_sec": run.get("elapsed"), "returncode": run.get("returncode"),
                         "usage": run.get("usage"), "cache": run.get("cache"), "events": run.get("events"),
                         "stdout": run.get("stdout", "")[-300:], "stderr": run.get("stderr", "")[-500:]}

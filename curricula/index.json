@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "packs": [
+    {
+      "id": "cbse-class10-science",
+      "board": "CBSE",
+      "subject": "Science",
+      "grade": "10",
+      "title": "CBSE Class 10 Science",
+      "file": "cbse/class10-science.json",
+      "topic_count": 14
+    },
+    {
+      "id": "cbse-class10-maths",
+      "board": "CBSE",
+      "subject": "Maths",
+      "grade": "10",
+      "title": "CBSE Class 10 Maths",
+      "file": "cbse/class10-maths.json",
+      "topic_count": 14
+    }
+  ]
+}

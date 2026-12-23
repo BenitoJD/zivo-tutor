@@ -184,7 +184,9 @@ class TextFormatTests(unittest.TestCase):
         json.dumps(r)  # must be JSON-serialisable
 
     def test_default_caps(self):
-        self.assertEqual(fi.MAX_UPLOAD_BYTES, 20 * 1024 * 1024)
+        self.assertEqual(fi.MAX_UPLOAD_BYTES, 1024 * 1024 * 1024)
+        self.assertEqual(fi._human_bytes(fi.MAX_UPLOAD_BYTES), "1.0 GB")
+        self.assertEqual(fi._human_bytes(30 * 1024 * 1024), "30.0 MB")
         self.assertEqual(fi.MAX_TEXT_CHARS, 200_000)
         for ext in ("txt", "md", "csv", "json", "html", "pdf", "docx", "png", "jpg", "heic"):
             self.assertIn(ext, fi.SUPPORTED_EXTENSIONS)
@@ -636,6 +638,265 @@ class LimitsAndResilienceTests(unittest.TestCase):
         self.assertEqual(r["meta"]["chars"], 0)
         self.assertEqual(r["meta"]["extracted_chars"], 0)
         self.assertFalse(r["meta"]["truncated"])
+
+
+class _ZipFixtureMixin:
+    @staticmethod
+    def zip_bytes(entries):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+            for name, content in entries.items():
+                zf.writestr(name, content)
+        return buf.getvalue()
+
+    def make_pptx(self, slides=None, notes=None, extra=None):
+        slides = slides if slides is not None else ["Title one\nBullet point", "Second slide text"]
+        notes = notes or ["Speaker note alpha"]
+        entries = {}
+        pres_ns = 'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"'
+        ids = "".join('<p:sldId id="%d" r:id="rId%d"/>' % (255 + i, i) for i in range(1, len(slides) + 1))
+        entries["ppt/presentation.xml"] = ('<?xml version="1.0" encoding="UTF-8"?><p:presentation %s><p:sldIdLst>%s</p:sldIdLst></p:presentation>' % (pres_ns, ids))
+        rels = []
+        for i, slide_text in enumerate(slides):
+            idx = i + 1
+            rels.append('<Relationship Id="rId%d" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide%d.xml"/>' % (idx, idx))
+            paras = "".join('<a:p><a:r><a:t>%s</a:t></a:r></a:p>' % line for line in str(slide_text).split("\n"))
+            entries["ppt/slides/slide%d.xml" % idx] = (
+                '<?xml version="1.0" encoding="UTF-8"?><p:sld %s><p:cSld><p:spTree><p:sp><p:txBody>%s</p:txBody></p:sp></p:spTree></p:cSld></p:sld>' % (pres_ns, paras)
+            )
+            if i < len(notes):
+                entries["ppt/slides/_rels/slide%d.xml.rels" % idx] = (
+                    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                    '<Relationship Id="rId9" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesSlide" Target="../notesSlides/notesSlide%d.xml"/>'
+                    '</Relationships>' % idx
+                )
+                entries["ppt/notesSlides/notesSlide%d.xml" % idx] = (
+                    '<?xml version="1.0" encoding="UTF-8"?><p:notes %s><p:cSld><p:spTree><p:sp><p:txBody><a:p><a:r><a:t>%s</a:t></a:r></a:p></p:txBody></p:sp></p:spTree></p:cSld></p:notes>'
+                    % (pres_ns, notes[i])
+                )
+        entries["ppt/_rels/presentation.xml.rels"] = (
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">%s</Relationships>' % "".join(rels)
+        )
+        if extra:
+            entries.update(extra)
+        return self.zip_bytes(entries)
+
+    def make_xlsx(self, extra_rows=None, sheets=None, shared=None, extra=None):
+        sheets = sheets if sheets is not None else [("Summary", "xl/worksheets/sheet1.xml"), ("Data", "xl/worksheets/sheet2.xml")]
+        shared = shared if shared is not None else ["Item", "Score", "Rich Text"]
+        sheet_defs = "".join('<sheet name="%s" sheetId="%d" r:id="rId%d"/>' % (name, i + 1, i + 1) for i, (name, _t) in enumerate(sheets))
+        entries = {}
+        entries["xl/workbook.xml"] = (
+            '<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+            'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>%s</sheets></workbook>' % sheet_defs
+        )
+        rels = "".join(
+            '<Relationship Id="rId%d" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="%s"/>'
+            % (i + 1, target.replace("xl/", "", 1)) for i, (_name, target) in enumerate(sheets)
+        )
+        entries["xl/_rels/workbook.xml.rels"] = (
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">%s</Relationships>' % rels
+        )
+        entries["xl/sharedStrings.xml"] = (
+            '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">%s</sst>'
+            % "".join("<si><t>%s</t></si>" % s for s in shared)
+        )
+        ws_ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
+        entries["xl/worksheets/sheet1.xml"] = (
+            '<?xml version="1.0" encoding="UTF-8"?><worksheet %s><sheetData>'
+            '<row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c></row>'
+            '<row r="2"><c r="A2" t="inlineStr"><is><t>Ada</t></is></c><c r="B2"><v>10</v></c>'
+            '<c r="C2"><f>SUM(B2:B3)</f><v>25</v></c></row>'
+            '<row r="3"><c r="A3" t="s"><v>2</v></c><c r="B3"><v>15</v></c></row>'
+            '</sheetData></worksheet>' % ws_ns
+        )
+        if extra_rows is not None:
+            row_xml = "".join('<row r="%d"><c r="A%d"><v>%s</v></c></row>' % (i + 1, i + 1, v) for i, v in enumerate(extra_rows))
+            entries[sheets[1][1]] = '<?xml version="1.0" encoding="UTF-8"?><worksheet %s><sheetData>%s</sheetData></worksheet>' % (ws_ns, row_xml)
+        else:
+            entries["xl/worksheets/sheet2.xml"] = (
+                '<?xml version="1.0" encoding="UTF-8"?><worksheet %s><sheetData>'
+                '<row r="1"><c r="A1" t="str"><v>Note</v></c><c r="B1" t="inlineStr"><is><t>hi</t></is></c></row>'
+                '<row r="2"><c r="A2"><v>42</v></c><c r="C2"><v>7</v></c></row>'
+                '</sheetData></worksheet>' % ws_ns
+            )
+        for i, (_name, target) in enumerate(sheets):
+            if i >= 2 and target not in entries:
+                entries[target] = '<?xml version="1.0"?><worksheet %s><sheetData/></worksheet>' % ws_ns
+        if extra:
+            entries.update(extra)
+        return self.zip_bytes(entries)
+
+    def make_epub(self, chapters=None, extra=None):
+        chapters = chapters if chapters is not None else [
+            ("c1", "text/ch1.xhtml", "First Chapter", "<h1>Plants</h1><p>Plants make sugar from light.</p>"),
+            ("c2", "text/ch2.xhtml", "Second Chapter", "<p>Roots absorb water and minerals.</p>"),
+        ]
+        entries = {}
+        entries["META-INF/container.xml"] = (
+            '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">'
+            '<rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'
+        )
+        manifest = []
+        spine = []
+        for cid, href, _title, _body in chapters:
+            manifest.append('<item id="%s" href="%s" media-type="application/xhtml+xml"/>' % (cid, href))
+            spine.append('<itemref idref="%s"/>' % cid)
+            entries["OEBPS/" + href] = (
+                '<html xmlns="http://www.w3.org/1999/xhtml"><head><title>%s</title></head><body>%s</body></html>' % (_title, _body)
+            )
+        manifest.append('<item id="ext" href="https://example.com/ext.xhtml" media-type="application/xhtml+xml"/>')
+        manifest.append('<item id="escape" href="../../secret.xhtml" media-type="application/xhtml+xml"/>')
+        spine.append('<itemref idref="ext"/>')
+        spine.append('<itemref idref="escape"/>')
+        entries["OEBPS/content.opf"] = (
+            '<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id">'
+            '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Test Book</dc:title>'
+            '<dc:creator>Ada Author</dc:creator><dc:language>en</dc:language></metadata>'
+            '<manifest>%s</manifest><spine>%s</spine></package>' % ("".join(manifest), "".join(spine))
+        )
+        if extra:
+            entries.update(extra)
+        return self.zip_bytes(entries)
+
+
+class OfficeArchiveIngestTests(_ZipFixtureMixin, unittest.TestCase):
+    def test_pptx_slides_notes_and_order(self):
+        data = self.make_pptx(["Title one\nBullet point", "Second slide text"], ["Speaker note alpha", "Second note"])
+        r = fi.extract_text("deck.pptx", "application/vnd.openxmlformats-officedocument.presentationml.presentation", data)
+        self.assertTrue(r["ok"], r)
+        text = r["text"]
+        self.assertEqual(r["meta"]["format"], "pptx")
+        self.assertEqual(r["meta"]["engine"], "builtin-pptx")
+        self.assertEqual(r["meta"]["slides"], 2)
+        self.assertIn("[Slide 1]", text)
+        self.assertIn("Title one\nBullet point", text)
+        self.assertIn("Notes: Speaker note alpha", text)
+        self.assertIn("[Slide 2]", text)
+        self.assertIn("Second slide text", text)
+        self.assertLess(text.index("[Slide 1]"), text.index("[Slide 2]"))
+        self.assertLess(text.index("Speaker note alpha"), text.index("[Slide 2]"))
+        # Detection by zip member sniff, extension or MIME.
+        self.assertTrue(fi.extract_text("blob.bin", "", data)["ok"])
+        self.assertTrue(fi.extract_text("deck.bin", "application/vnd.openxmlformats-officedocument.presentationml.presentation", data)["ok"])
+
+    def test_xlsx_shared_inline_formula_ignore_and_profile(self):
+        data = self.make_xlsx()
+        r = fi.extract_text("book.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", data)
+        self.assertTrue(r["ok"], r)
+        text = r["text"]
+        self.assertEqual(r["meta"]["format"], "xlsx")
+        self.assertEqual(r["meta"]["engine"], "builtin-xlsx")
+        self.assertIn("# Sheet: Summary", text)
+        self.assertIn("# Sheet: Data", text)
+        self.assertIn("Item,Score", text)
+        self.assertIn("Ada,10,25", text)
+        self.assertIn("Rich Text,15", text)
+        self.assertIn("Note,hi", text)
+        self.assertIn("42,,7", text)
+        self.assertNotIn("SUM(", text)
+        self.assertLess(text.index("# Sheet: Summary"), text.index("# Sheet: Data"))
+        self.assertEqual(r["meta"]["sheet_count"], 2)
+        self.assertEqual([s["name"] for s in r["meta"]["sheets"]], ["Summary", "Data"])
+        self.assertTrue(r["meta"]["profile"]["columns"])
+        self.assertEqual(r["meta"]["profile"]["rows_total"], 2)
+        self.assertTrue(fi.extract_text("blob.bin", "", data)["ok"])
+        self.assertTrue(fi.extract_text("book.bin", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", data)["ok"])
+
+    def test_epub_spine_headings_external_refs_and_metadata(self):
+        data = self.make_epub()
+        r = fi.extract_text("book.epub", "application/epub+zip", data)
+        self.assertTrue(r["ok"], r)
+        text = r["text"]
+        self.assertEqual(r["meta"]["format"], "epub")
+        self.assertEqual(r["meta"]["engine"], "builtin-epub")
+        self.assertEqual(r["meta"]["chapters"], 2)
+        self.assertEqual(r["meta"]["title"], "Test Book")
+        self.assertEqual(r["meta"]["author"], "Ada Author")
+        self.assertEqual(r["meta"]["language"], "en")
+        self.assertIn("## First Chapter", text)
+        self.assertIn("## Second Chapter", text)
+        self.assertIn("# Plants", text)
+        self.assertIn("Plants make sugar from light.", text)
+        self.assertIn("Roots absorb water and minerals.", text)
+        self.assertLess(text.index("Plants make sugar"), text.index("Roots absorb"))
+        self.assertNotIn("ext.xhtml", text)
+        self.assertTrue(fi.extract_text("blob.bin", "", data)["ok"])
+        self.assertTrue(fi.extract_text("book.bin", "application/epub+zip", data)["ok"])
+
+    def test_archive_security_caps_and_rejections(self):
+        # Path traversal entry anywhere in the archive is rejected.
+        bad = self.make_pptx(["Safe slide"], extra={"../evil.xml": "<x>bad</x>"})
+        r = fi.extract_text("bad.pptx", "", bad)
+        self.assertFalse(r["ok"])
+        self.assertEqual(r["error_code"], "parse_error")
+
+        # Entry count, uncompressed byte total and per-XML caps.
+        with mock.patch.object(fi, "MAX_ARCHIVE_ENTRIES", 3):
+            r = fi.extract_text("deck.pptx", "", self.make_pptx())
+        self.assertFalse(r["ok"])
+        self.assertEqual(r["error_code"], "too_large")
+        with mock.patch.object(fi, "MAX_ARCHIVE_UNCOMPRESSED_BYTES", 120):
+            r = fi.extract_text("deck.pptx", "", self.make_pptx())
+        self.assertFalse(r["ok"])
+        self.assertEqual(r["error_code"], "too_large")
+        with mock.patch.object(fi, "MAX_OFFICE_XML_BYTES", 40):
+            r = fi.extract_text("deck.pptx", "", self.make_pptx())
+        self.assertFalse(r["ok"])
+        self.assertEqual(r["error_code"], "too_large")
+
+        # DTD / ENTITY declarations are rejected.
+        evil_pptx = self.make_pptx(extra={"ppt/presentation.xml": '<!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]><p:presentation xmlns:p="urn:p"/>'})
+        r = fi.extract_text("evil.pptx", "", evil_pptx)
+        self.assertFalse(r["ok"])
+        self.assertEqual(r["error_code"], "parse_error")
+
+        # Slide / row / column / chapter caps.
+        with mock.patch.object(fi, "MAX_PPTX_SLIDES", 2):
+            r = fi.extract_text("deck.pptx", "", self.make_pptx(["A", "B", "C", "D"]))
+        self.assertTrue(r["ok"])
+        self.assertEqual(r["text"].count("[Slide "), 2)
+        self.assertTrue(r["meta"].get("parts_truncated"))
+        with mock.patch.object(fi, "MAX_XLSX_ROWS_PER_SHEET", 1), mock.patch.object(fi, "MAX_XLSX_TOTAL_ROWS", 10):
+            r = fi.extract_text("book.xlsx", "", self.make_xlsx(extra_rows=[1, 2, 3, 4]))
+        self.assertTrue(r["ok"])
+        self.assertIn("# Sheet: Data\n1", r["text"])
+        self.assertNotIn("2\n", r["text"].split("# Sheet: Data")[1])
+        self.assertTrue(r["meta"].get("parts_truncated"))
+        wide = self.make_xlsx(extra={"xl/worksheets/sheet1.xml": '<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1"><v>1</v></c><c r="B1"><v>2</v></c><c r="C1"><v>3</v></c><c r="D1"><v>4</v></c></row></sheetData></worksheet>'})
+        with mock.patch.object(fi, "MAX_XLSX_COLS", 2):
+            r = fi.extract_text("wide.xlsx", "", wide)
+        self.assertTrue(r["ok"])
+        self.assertIn("1,2", r["text"])
+        self.assertNotIn("3", r["text"])
+        self.assertTrue(r["meta"].get("parts_truncated"))
+        many_chapters = [("c%d" % i, "text/c%d.xhtml" % i, "Chapter %d" % i, "<p>Body text for chapter %d.</p>" % i) for i in range(1, 5)]
+        with mock.patch.object(fi, "MAX_EPUB_CHAPTERS", 2):
+            r = fi.extract_text("book.epub", "", self.make_epub(many_chapters))
+        self.assertTrue(r["ok"])
+        self.assertEqual(r["meta"]["chapters"], 2)
+        self.assertTrue(r["meta"].get("parts_truncated"))
+
+        # Corrupt archives and missing required parts fail cleanly.
+        for name, payload in (("broken.pptx", b"PK\x03\x04junk"), ("empty.xlsx", b"not a zip"), ("missing.epub", self.zip_bytes({"META-INF/other.xml": "<x/>"}))):
+            r = fi.extract_text(name, "", payload)
+            self.assertFalse(r["ok"])
+            self.assertIn(r["error_code"], ("parse_error", "no_text"))
+        # External-only EPUB spine gives no_text rather than fetching external files.
+        ext_epub = self.make_epub([])
+        r = fi.extract_text("empty.epub", "", ext_epub)
+        self.assertFalse(r["ok"])
+        self.assertEqual(r["error_code"], "no_text")
+
+    def test_unsupported_copy_mentions_new_formats(self):
+        r = fi.extract_text("archive.zip", "application/zip", b"PK\x03\x04" + b"\x00" * 30)
+        self.assertFalse(r["ok"])
+        self.assertEqual(r["error_code"], "unsupported_type")
+        self.assertIn("PPTX", r["error"])
+        self.assertIn("XLSX", r["error"])
+        self.assertIn("EPUB", r["error"])
+        for ext in ("pptx", "xlsx", "epub"):
+            self.assertIn(ext, fi.SUPPORTED_EXTENSIONS)
 
 
 if __name__ == "__main__":

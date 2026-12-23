@@ -1,0 +1,350 @@
+{
+  "schema_version": 1,
+  "profiles": [
+    {
+      "id": "upsc-cse-prelims",
+      "label": "UPSC CSE Prelims - GS Paper I",
+      "category": "civil_services",
+      "level": "graduate",
+      "words_per_mcq": 200,
+      "options_count": 4,
+      "grounding": "S",
+      "formats": {"single_best": 0.72, "assertion_reason": 0.10, "statement_based": 0.12, "match_list": 0.06},
+      "cognitive": {"recall": 0.15, "conceptual": 0.35, "application": 0.30, "analysis": 0.20},
+      "difficulty": {"easy": 0.15, "medium": 0.50, "hard": 0.35},
+      "directives": [
+        "Prefer statement-based and assertion-reason style thinking using the single best answer format when a future format is unavailable.",
+        "Use near-miss terms, dates and partially true statements as distractors.",
+        "Keep explanation analytical: state the verdict on each claim and why alternatives fail."
+      ],
+      "min_quality": 50,
+      "explanation_words": {"min": 60, "max": 160},
+      "notes": "Prelims GS I pattern; grounded strictly in the uploaded source."
+    },
+    {
+      "id": "upsc-csat",
+      "label": "UPSC CSAT (Paper II)",
+      "category": "civil_services",
+      "level": "graduate",
+      "words_per_mcq": 140,
+      "options_count": 4,
+      "grounding": "S+",
+      "formats": {"single_best": 0.80, "case_passage": 0.10, "numerical_calculation": 0.10},
+      "cognitive": {"recall": 0.0, "conceptual": 0.15, "application": 0.45, "analysis": 0.40},
+      "difficulty": {"easy": 0.25, "medium": 0.50, "hard": 0.25},
+      "directives": [
+        "Focus on comprehension, logical reasoning, data interpretation and basic numeracy.",
+        "Use source-grounded data and standard arithmetic only."
+      ],
+      "min_quality": 50,
+      "explanation_words": {"min": 50, "max": 140},
+      "notes": "CSAT qualifying paper."
+    },
+    {
+      "id": "psc-general",
+      "label": "State PSC - General Studies",
+      "category": "civil_services",
+      "level": "graduate",
+      "words_per_mcq": 170,
+      "options_count": 4,
+      "grounding": "S",
+      "formats": {"single_best": 0.75, "assertion_reason": 0.10, "statement_based": 0.15},
+      "cognitive": {"recall": 0.20, "conceptual": 0.35, "application": 0.30, "analysis": 0.15},
+      "difficulty": {"easy": 0.25, "medium": 0.50, "hard": 0.25},
+      "directives": [
+        "Model a general studies preset; state-specific facts must come only from the source.",
+        "Use direct and statement-based framing with concise explanations."
+      ],
+      "min_quality": 45,
+      "explanation_words": {"min": 35, "max": 100},
+      "notes": "Editable general studies preset."
+    },
+    {
+      "id": "ssc-cgl-chsl-tier1",
+      "label": "SSC CGL / CHSL Tier I",
+      "category": "ssc",
+      "level": "graduate",
+      "words_per_mcq": 110,
+      "options_count": 4,
+      "grounding": "S",
+      "formats": {"single_best": 0.85, "numerical_calculation": 0.10, "sequence_order": 0.05},
+      "cognitive": {"recall": 0.25, "conceptual": 0.25, "application": 0.35, "analysis": 0.15},
+      "difficulty": {"easy": 0.35, "medium": 0.50, "hard": 0.15},
+      "directives": [
+        "Keep general awareness questions direct and factual where the source supports it.",
+        "Build quantitative distractors from common slip and unit errors."
+      ],
+      "min_quality": 40,
+      "explanation_words": {"min": 25, "max": 80},
+      "notes": "Tier I objective pattern."
+    },
+    {
+      "id": "banking-po-prelims",
+      "label": "Banking PO Prelims",
+      "category": "banking",
+      "level": "graduate",
+      "words_per_mcq": 110,
+      "options_count": 5,
+      "grounding": "S+",
+      "formats": {"single_best": 0.80, "data_interpretation": 0.15, "numerical_calculation": 0.05},
+      "cognitive": {"recall": 0.05, "conceptual": 0.15, "application": 0.45, "analysis": 0.35},
+      "difficulty": {"easy": 0.20, "medium": 0.50, "hard": 0.30},
+      "directives": [
+        "Banking Prelims uses five options A to E; only one option is correct.",
+        "Use percentage, ratio, unit and approximation traps drawn from source data.",
+        "Keep explanations like a shortcut plus step-by-step reasoning."
+      ],
+      "min_quality": 45,
+      "explanation_words": {"min": 40, "max": 110},
+      "notes": "IBPS / SBI PO Prelims pattern."
+    },
+    {
+      "id": "banking-clerk-prelims",
+      "label": "Banking Clerk Prelims",
+      "category": "banking",
+      "level": "graduate",
+      "words_per_mcq": 105,
+      "options_count": 5,
+      "grounding": "S+",
+      "formats": {"single_best": 0.85, "data_interpretation": 0.10, "numerical_calculation": 0.05},
+      "cognitive": {"recall": 0.10, "conceptual": 0.20, "application": 0.45, "analysis": 0.25},
+      "difficulty": {"easy": 0.35, "medium": 0.50, "hard": 0.15},
+      "directives": [
+        "Banking Clerk uses five options A to E; favor speed-oriented, concise items.",
+        "Keep explanations brief and direct."
+      ],
+      "min_quality": 45,
+      "explanation_words": {"min": 30, "max": 90},
+      "notes": "IBPS / SBI Clerk Prelims pattern."
+    },
+    {
+      "id": "rrb-ntpc",
+      "label": "RRB NTPC",
+      "category": "railways",
+      "level": "graduate",
+      "words_per_mcq": 110,
+      "options_count": 4,
+      "grounding": "S",
+      "formats": {"single_best": 0.85, "numerical_calculation": 0.10, "sequence_order": 0.05},
+      "cognitive": {"recall": 0.30, "conceptual": 0.25, "application": 0.30, "analysis": 0.15},
+      "difficulty": {"easy": 0.35, "medium": 0.50, "hard": 0.15},
+      "directives": [
+        "General awareness items use near-miss dates, names and terms.",
+        "Arithmetic distractors use sign and unit slips."
+      ],
+      "min_quality": 40,
+      "explanation_words": {"min": 25, "max": 80},
+      "notes": "CBT 1 and CBT 2 objective pattern."
+    },
+    {
+      "id": "neet-ug",
+      "label": "NEET UG",
+      "category": "medical",
+      "level": "school_11_12",
+      "words_per_mcq": 160,
+      "options_count": 4,
+      "grounding": "S+",
+      "formats": {"single_best": 0.85, "assertion_reason": 0.08, "numerical_calculation": 0.07},
+      "cognitive": {"recall": 0.20, "conceptual": 0.35, "application": 0.30, "analysis": 0.15},
+      "difficulty": {"easy": 0.25, "medium": 0.55, "hard": 0.20},
+      "directives": [
+        "Stay close to standard NCERT style terminology present in the source.",
+        "Use misconception-based distractors and unit or sign traps where data appears.",
+        "Explain the correct option, each distractor and the underlying concept."
+      ],
+      "min_quality": 50,
+      "explanation_words": {"min": 50, "max": 130},
+      "notes": "Single correct, four options; Physics, Chemistry, Botany and Zoology."
+    },
+    {
+      "id": "jee-main",
+      "label": "JEE Main",
+      "category": "engineering",
+      "level": "school_11_12",
+      "words_per_mcq": 170,
+      "options_count": 4,
+      "grounding": "S+",
+      "formats": {"single_best": 0.80, "numerical_calculation": 0.15, "numerical_entry": 0.05},
+      "cognitive": {"recall": 0.05, "conceptual": 0.20, "application": 0.45, "analysis": 0.30},
+      "difficulty": {"easy": 0.20, "medium": 0.50, "hard": 0.30},
+      "directives": [
+        "Use standard formulas and constants only as transformation tools; never introduce new facts.",
+        "Show worked steps and the formula used in explanations.",
+        "Numerical items must include every quantity and unit."
+      ],
+      "min_quality": 50,
+      "explanation_words": {"min": 60, "max": 160},
+      "notes": "Objective MCQs with compulsory numerical items modeled for later expansion."
+    },
+    {
+      "id": "jee-advanced",
+      "label": "JEE Advanced",
+      "category": "engineering",
+      "level": "school_11_12",
+      "words_per_mcq": 180,
+      "options_count": 4,
+      "grounding": "S+",
+      "formats": {"single_best": 0.65, "multi_select": 0.15, "numerical_calculation": 0.15, "match_list": 0.05},
+      "cognitive": {"recall": 0.0, "conceptual": 0.15, "application": 0.40, "analysis": 0.45},
+      "difficulty": {"easy": 0.05, "medium": 0.35, "hard": 0.60},
+      "directives": [
+        "Favor multi-step problems with distractors that survive partial solving.",
+        "Give a full solution and distractor analysis in the explanation."
+      ],
+      "min_quality": 55,
+      "explanation_words": {"min": 80, "max": 190},
+      "notes": "Blueprint varies yearly; future multi-select and entry formats are schema-ready."
+    },
+    {
+      "id": "cuet-ug",
+      "label": "CUET UG",
+      "category": "entrance",
+      "level": "school_11_12",
+      "words_per_mcq": 130,
+      "options_count": 4,
+      "grounding": "S",
+      "formats": {"single_best": 0.85, "assertion_reason": 0.07, "match_list": 0.08},
+      "cognitive": {"recall": 0.30, "conceptual": 0.40, "application": 0.20, "analysis": 0.10},
+      "difficulty": {"easy": 0.30, "medium": 0.50, "hard": 0.20},
+      "directives": [
+        "Keep items straightforward and within the source, with no outside current affairs.",
+        "Explain in two to four sentences."
+      ],
+      "min_quality": 45,
+      "explanation_words": {"min": 30, "max": 90},
+      "notes": "Domain subject pattern."
+    },
+    {
+      "id": "cat",
+      "label": "CAT",
+      "category": "management",
+      "level": "graduate",
+      "words_per_mcq": 150,
+      "options_count": 4,
+      "grounding": "S*",
+      "formats": {"case_passage": 0.35, "data_interpretation": 0.25, "single_best": 0.25, "numerical_calculation": 0.15},
+      "cognitive": {"recall": 0.0, "conceptual": 0.15, "application": 0.45, "analysis": 0.40},
+      "difficulty": {"easy": 0.10, "medium": 0.45, "hard": 0.45},
+      "directives": [
+        "Favor reasoning-heavy items and short cut methods in explanations.",
+        "Avoid extreme or length-based option cues."
+      ],
+      "min_quality": 50,
+      "explanation_words": {"min": 50, "max": 150},
+      "notes": "VARC, DILR and QA style; TITA support modeled for later."
+    },
+    {
+      "id": "gate",
+      "label": "GATE",
+      "category": "engineering",
+      "level": "graduate",
+      "words_per_mcq": 170,
+      "options_count": 4,
+      "grounding": "S+",
+      "formats": {"single_best": 0.70, "numerical_calculation": 0.15, "multi_select": 0.10, "match_list": 0.05},
+      "cognitive": {"recall": 0.10, "conceptual": 0.25, "application": 0.40, "analysis": 0.25},
+      "difficulty": {"easy": 0.20, "medium": 0.50, "hard": 0.30},
+      "directives": [
+        "State assumptions, formula and unit check in every worked explanation.",
+        "Use formula and unit traps as distractors."
+      ],
+      "min_quality": 50,
+      "explanation_words": {"min": 60, "max": 170},
+      "notes": "MCQ, MSQ and NAT patterns; MSQ and NAT enabled later."
+    },
+    {
+      "id": "school-6-8",
+      "label": "School Class 6-8",
+      "category": "school",
+      "level": "middle_school",
+      "words_per_mcq": 90,
+      "options_count": 4,
+      "grounding": "S",
+      "formats": {"single_best": 0.85, "assertion_reason": 0.05, "case_passage": 0.10},
+      "cognitive": {"recall": 0.25, "conceptual": 0.40, "application": 0.25, "analysis": 0.10},
+      "difficulty": {"easy": 0.45, "medium": 0.40, "hard": 0.15},
+      "directives": [
+        "Use age-appropriate language and avoid trick or negative wording.",
+        "Keep explanations simple and short."
+      ],
+      "min_quality": 40,
+      "explanation_words": {"min": 20, "max": 65},
+      "notes": "Foundational competency-based style."
+    },
+    {
+      "id": "school-9-10",
+      "label": "School Class 9-10",
+      "category": "school",
+      "level": "high_school",
+      "words_per_mcq": 105,
+      "options_count": 4,
+      "grounding": "S+",
+      "formats": {"single_best": 0.75, "assertion_reason": 0.08, "case_passage": 0.17},
+      "cognitive": {"recall": 0.20, "conceptual": 0.35, "application": 0.30, "analysis": 0.15},
+      "difficulty": {"easy": 0.35, "medium": 0.45, "hard": 0.20},
+      "directives": [
+        "Emphasize competency and case-based thinking.",
+        "Keep explanations stepwise."
+      ],
+      "min_quality": 45,
+      "explanation_words": {"min": 30, "max": 95},
+      "notes": "CBSE competency-focused style."
+    },
+    {
+      "id": "school-11-12",
+      "label": "School Class 11-12",
+      "category": "school",
+      "level": "senior_secondary",
+      "words_per_mcq": 115,
+      "options_count": 4,
+      "grounding": "S+",
+      "formats": {"single_best": 0.75, "assertion_reason": 0.10, "case_passage": 0.15},
+      "cognitive": {"recall": 0.15, "conceptual": 0.35, "application": 0.35, "analysis": 0.15},
+      "difficulty": {"easy": 0.25, "medium": 0.45, "hard": 0.30},
+      "directives": [
+        "Favor higher-order application and analysis.",
+        "Keep explanations stepwise with source terminology."
+      ],
+      "min_quality": 45,
+      "explanation_words": {"min": 40, "max": 115},
+      "notes": "CBSE senior secondary competency style."
+    },
+    {
+      "id": "professional-cert",
+      "label": "Professional Certification",
+      "category": "professional",
+      "level": "professional",
+      "words_per_mcq": 140,
+      "options_count": 4,
+      "grounding": "S",
+      "formats": {"single_best": 0.85, "case_passage": 0.10, "exception_negative": 0.05},
+      "cognitive": {"recall": 0.10, "conceptual": 0.30, "application": 0.45, "analysis": 0.15},
+      "difficulty": {"easy": 0.25, "medium": 0.50, "hard": 0.25},
+      "directives": [
+        "Use scenario stems such as most appropriate next action.",
+        "Distractors should be plausible but non-compliant with the source."
+      ],
+      "min_quality": 45,
+      "explanation_words": {"min": 40, "max": 125},
+      "notes": "Generic certification and compliance exams."
+    },
+    {
+      "id": "custom",
+      "label": "Custom exam",
+      "category": "custom",
+      "level": "mixed",
+      "words_per_mcq": 140,
+      "options_count": 4,
+      "grounding": "S",
+      "formats": {"single_best": 0.85, "assertion_reason": 0.05, "case_passage": 0.10},
+      "cognitive": {"recall": 0.25, "conceptual": 0.35, "application": 0.25, "analysis": 0.15},
+      "difficulty": {"easy": 0.30, "medium": 0.50, "hard": 0.20},
+      "directives": [
+        "Use clear, unambiguous single-best-answer items grounded strictly in the source."
+      ],
+      "min_quality": 45,
+      "explanation_words": {"min": 30, "max": 110},
+      "notes": "Fallback profile; every field can be tailored later."
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Unit + mocked-handler tests for visual coherence: no phantom pictures in spoken replies."""
+import base64
+import io
 import json
 import os
 import tempfile
@@ -7,9 +9,12 @@ import time
 import unittest
 from pathlib import Path
 from unittest import mock
+from urllib.parse import parse_qs, urlparse
 
+os.environ.setdefault('ZIVO_DATABASE_URL', 'postgresql:///zivo_tutor_test')
 import learning_blocks as lb
 import tutor_app
+import history_db
 from diagram_harness import _write_request
 
 QUIZ = {
@@ -115,6 +120,10 @@ class ChatGuardTests(unittest.TestCase):
     def tearDown(self):
         with tutor_app.SESS_LOCK:
             tutor_app.sessions.pop(self.sid, None)
+        try:
+            history_db.delete_session(self.sid)
+        except Exception:
+            pass
 
     def _call(self, raw_reply, extra=None, patches=()):
         handler = _FakeHandler()
@@ -156,7 +165,7 @@ class ChatGuardTests(unittest.TestCase):
         self.assertEqual(args[5], self.sid)
         self.assertTrue(kwargs.get('recovery'))
         self.assertEqual(job.call_count, 1)
-        tts.assert_called_once_with(payload['reply'])
+        tts.assert_called_once_with(payload['reply'], 1.0)
         notes = tutor_app.sessions[self.sid]['pending_notes']
         self.assertTrue(any('Visual coherence guard' in n for n in notes))
         self.assertEqual(tutor_app.sessions[self.sid]['last_diagram_turn'], 1)
@@ -198,9 +207,28 @@ class ChatGuardTests(unittest.TestCase):
         self.assertIsNone(payload['diagram_job'])
         job.assert_not_called()
 
-
-if __name__ == '__main__':
-    unittest.main(verbosity=2)
+    def test_chat_treats_visual_study_blocks_as_present_visuals(self):
+        study = {'blocks': [{'type': 'timeline', 'events': [
+            {'when': '1947', 'title': 'Independence'}, {'when': '1950', 'title': 'Republic'}]}]}
+        raw = 'Pick the right order below. Look at the chart above.\n\n[[STUDY]]\n' + json.dumps(study) + '\n[[/STUDY]]'
+        payload, job, _ = self._call(raw)
+        self.assertIn('Look at the chart above.', payload['reply'])
+        self.assertEqual(payload['reply'], 'Pick the right order below. Look at the chart above.')
+        self.assertEqual([b['type'] for b in payload['blocks']], ['timeline'])
+        self.assertEqual(payload['visual_guard'], [])
+        self.assertFalse(payload['diagram_recovery'])
+        self.assertIsNone(payload['diagram_job'])
+        job.assert_not_called()
+        # Recall-only blocks (flashcards) are not pictures: a missing-picture claim is still repaired.
+        recall = {'blocks': [{'type': 'flashcards', 'cards': [{'front': 'Q1', 'back': 'A1'}, {'front': 'Q2', 'back': 'A2'}]}]}
+        raw2 = 'Pick the answer that matches the picture above.\n\n[[STUDY]]\n' + json.dumps(recall) + '\n[[/STUDY]]'
+        payload2, job2, _ = self._call(raw2)
+        self.assertEqual(payload2['reply'], 'Pick the answer that matches the explanation.')
+        self.assertEqual(len(payload2['visual_guard']), 1)
+        self.assertTrue(payload2['diagram_recovery'])
+        self.assertEqual(payload2['diagram_job'], 'job-visual-1')
+        self.assertEqual([b['type'] for b in payload2['blocks']], ['flashcards'])
+        job2.assert_called_once()
 
 
 class ProgressTraceTests(unittest.TestCase):
@@ -286,3 +314,191 @@ class ProgressTraceTests(unittest.TestCase):
         tutor_app.H.api_progress(h2)
         self.assertEqual(h2.sent[0], 404)
         self.assertFalse(h2.sent[1]['ok'])
+
+    def test_trace_records_web_research_tool_phase_and_lines(self):
+        tid = 'trace-tool-1'
+        tutor_app._start_progress(tid)
+        tutor_app._trace_event(tid, {'type': 'phase', 'phase': 'thinking'})
+        tutor_app._trace_event(tid, {'type': 'thinking', 'delta': 'First idea. '})
+        tutor_app._trace_event(tid, {'type': 'tool_start', 'name': 'web_research',
+                                     'args': {'query': 'latest Node.js LTS', 'urls': ['https://nodejs.org/en/']}})
+        p = tutor_app.progress_jobs[tid]
+        self.assertEqual(p['phase'], 'searching')
+        self.assertIn('First idea.', p['thinking'])
+        self.assertIn('Searching the web for "latest Node.js LTS" and reading 1 link.', p['thinking'])
+        tutor_app._trace_event(tid, {'type': 'tool_end', 'name': 'web_research', 'ok': True, 'query': 'latest Node.js LTS',
+                                     'pages_read': 3, 'sites': ['nodejs.org', 'example.com', 'nodejs.org'], 'elapsed': 1.2})
+        self.assertIn('Read 3 pages: nodejs.org, example.com.', p['thinking'])
+        self.assertEqual(p['phase'], 'searching')
+        tutor_app._trace_event(tid, {'type': 'phase', 'phase': 'thinking'})
+        self.assertEqual(p['phase'], 'thinking')
+        tutor_app._trace_event(tid, {'type': 'thinking', 'delta': 'After the search.'})
+        self.assertIn('example.com.\n\nAfter the search.', p['thinking'])
+        self.assertTrue(p['thinking'].endswith('After the search.'))
+        self.assertEqual(p['thinking_chars'], len('First idea. ') + len('After the search.'))
+        # Direct URL reads, snippet-only runs and failures get honest trace lines.
+        tutor_app._trace_event(tid, {'type': 'tool_start', 'name': 'web_research',
+                                     'args': {'urls': ['https://a.example', 'https://b.example']}})
+        self.assertIn('Reading 2 shared links.', p['thinking'])
+        tutor_app._trace_event(tid, {'type': 'tool_end', 'name': 'web_research', 'ok': True, 'pages_read': 0})
+        self.assertIn('checking the snippets.', p['thinking'])
+        em = chr(0x2014)
+        tutor_app._trace_event(tid, {'type': 'tool_start', 'name': 'web_research', 'args': {'query': 'x ' + em + ' y'}})
+        tutor_app._trace_event(tid, {'type': 'tool_end', 'name': 'web_research', 'ok': False, 'error': 'HTTP 503 ' + em + ' busy'})
+        self.assertIn('Searching the web for "x - y".', p['thinking'])
+        self.assertIn('Web search failed: HTTP 503 - busy. Answering without it.', p['thinking'])
+        self.assertNotIn(em, p['thinking'])
+        tutor_app._finish_progress(tid)
+        tutor_app._trace_event(tid, {'type': 'tool_start', 'name': 'web_research', 'args': {'query': 'zzz-after-done'}})
+        self.assertNotIn('zzz-after-done', p['thinking'])
+
+    def test_trace_records_document_search_tool_lines(self):
+        tid = 'trace-tool-2'
+        tutor_app._start_progress(tid)
+        tutor_app._trace_event(tid, {'type': 'tool_start', 'name': 'search_documents',
+                                     'args': {'query': 'override code', 'attachment': 'handbook.pdf'}})
+        p = tutor_app.progress_jobs[tid]
+        self.assertEqual(p['phase'], 'searching')
+        self.assertIn('Searching in handbook.pdf for "override code".', p['thinking'])
+        tutor_app._trace_event(tid, {'type': 'tool_end', 'name': 'search_documents', 'ok': True, 'match_count': 3,
+                                     'files': ['handbook.pdf'], 'files_searched': 1})
+        self.assertIn('Found 3 matching passages in handbook.pdf.', p['thinking'])
+        tutor_app._trace_event(tid, {'type': 'tool_start', 'name': 'search_documents', 'args': {'query': 'xylophone'}})
+        self.assertIn('Searching in the attached files for "xylophone".', p['thinking'])
+        tutor_app._trace_event(tid, {'type': 'tool_end', 'name': 'search_documents', 'ok': True, 'match_count': 0})
+        self.assertIn('No passages matched those keywords; trying another angle.', p['thinking'])
+        tutor_app._trace_event(tid, {'type': 'tool_start', 'name': 'search_documents', 'args': {'query': 'broken'}})
+        tutor_app._trace_event(tid, {'type': 'tool_end', 'name': 'search_documents', 'ok': False, 'error': 'boom'})
+        self.assertIn('Document search failed: boom.', p['thinking'])
+        # The phase must not be dragged backwards from writing by a late tool event.
+        tutor_app._trace_event(tid, {'type': 'answer', 'chars': 10})
+        tutor_app._trace_event(tid, {'type': 'tool_start', 'name': 'search_documents', 'args': {'query': 'late'}})
+        self.assertEqual(p['phase'], 'writing')
+
+    def test_trace_tool_lines_respect_tail_cap_and_api_phase(self):
+        tid = 'trace-tool-3'
+        old_cap = tutor_app.TRACE_MAX_CHARS
+        tutor_app.TRACE_MAX_CHARS = 140
+        try:
+            tutor_app._start_progress(tid)
+            tutor_app._trace_event(tid, {'type': 'tool_start', 'name': 'web_research', 'args': {'query': 'q' * 200}})
+            tutor_app._trace_event(tid, {'type': 'tool_end', 'name': 'web_research', 'ok': True, 'pages_read': 2, 'sites': ['example.com']})
+        finally:
+            tutor_app.TRACE_MAX_CHARS = old_cap
+        text = tutor_app.progress_jobs[tid]['thinking']
+        self.assertLessEqual(len(text), 140)
+        self.assertTrue(text.endswith('Read 2 pages: example.com.'))
+        h = _FakeHandler()
+        h.path = '/api/progress?id=' + tid
+        tutor_app.H.api_progress(h)
+        code, body = h.sent
+        self.assertEqual(code, 200)
+        self.assertEqual(body['phase'], 'searching')
+        self.assertIn('Read 2 pages: example.com.', body['thinking'])
+
+    def test_trace_records_compaction_phase_and_lines(self):
+        tid = 'trace-compact-1'
+        tutor_app._start_progress(tid)
+        p = tutor_app.progress_jobs[tid]
+        tutor_app._trace_event(tid, {'type': 'compact_start', 'reason': 'threshold'})
+        self.assertEqual(p['phase'], 'compacting')
+        self.assertIn('The chat is getting long. Compacting earlier turns into a short memory summary.', p['thinking'])
+        tutor_app._trace_event(tid, {'type': 'compact_end', 'reason': 'threshold', 'ok': True, 'tokens_before': 150000, 'tokens_after': 32000})
+        self.assertIn('Compacted earlier turns: 150,000 to 32,000 tokens. Continuing with the summary.', p['thinking'])
+        self.assertEqual(p['phase'], 'thinking')
+        tutor_app._trace_event(tid, {'type': 'thinking', 'delta': 'Now I remember the key facts.'})
+        self.assertIn('summary.\n\nNow I remember the key facts.', p['thinking'])
+        tutor_app._trace_event(tid, {'type': 'compact_start', 'reason': 'overflow'})
+        self.assertIn('went over the context limit. Compacting earlier turns and retrying.', p['thinking'])
+        em = chr(0x2014)
+        tutor_app._trace_event(tid, {'type': 'compact_end', 'reason': 'overflow', 'ok': False, 'error': 'summary ' + em + ' failed'})
+        self.assertIn('Compaction did not finish: summary - failed. Continuing with the current context.', p['thinking'])
+        self.assertNotIn(em, p['thinking'])
+        tutor_app._trace_event(tid, {'type': 'compact_start', 'reason': 'manual'})
+        self.assertIn('Compacting the conversation into a shorter memory.', p['thinking'])
+        tutor_app._trace_event(tid, {'type': 'compact_end', 'reason': 'manual', 'ok': True, 'tokens_before': 0, 'tokens_after': 0, 'summary_chars': 420})
+        self.assertIn('Compacted earlier turns into a memory summary of 420 characters. Continuing.', p['thinking'])
+        tutor_app._trace_event(tid, {'type': 'compact_end', 'reason': 'threshold', 'ok': True, 'tokens_before': 1000, 'tokens_after': 1400, 'summary_chars': 0})
+        self.assertIn('Compacted earlier turns into a memory summary. Continuing.', p['thinking'])
+        tutor_app._trace_event(tid, {'type': 'answer', 'chars': 10})
+        tutor_app._trace_event(tid, {'type': 'compact_start', 'reason': 'threshold'})
+        self.assertEqual(p['phase'], 'writing')
+        tutor_app._trace_event(tid, {'type': 'compact_end', 'reason': 'threshold', 'ok': True, 'tokens_before': 1000, 'tokens_after': 400})
+        self.assertEqual(p['phase'], 'writing')
+
+
+class UploadLimitTests(unittest.TestCase):
+    def test_limits_are_one_gigabyte_in_client_ingest_and_server(self):
+        self.assertEqual(tutor_app.MAX_UPLOAD_BYTES, 1024 * 1024 * 1024)
+        self.assertEqual(tutor_app.MAX_UPLOAD_BYTES, lesson_ingest_max())
+        self.assertGreaterEqual(tutor_app.MAX_UPLOAD_JSON_BYTES, 1_400_000_000)
+        self.assertEqual(tutor_app.MAX_JSON_BODY_BYTES, 50_000_000)
+        js = (Path(__file__).resolve().parent / 'web' / 'upload.js').read_text(encoding='utf-8')
+        self.assertIn('maxFileBytes: 1024 * 1024 * 1024', js)
+        self.assertIn("' GB'", js)
+        self.assertNotIn('maxFileBytes: 20 * 1024 * 1024', js)
+        self.assertNotIn('readFileBase64', js)
+
+    def test_raw_binary_upload_streams_to_extraction(self):
+        body = b'Hello raw upload world.\nSecond line.'
+        h = _FakeHandler()
+        h.path = '/api/upload?filename=notes.txt&mime=text%2Fplain'
+        h.headers = {'Content-Length': str(len(body)), 'Content-Type': 'text/plain'}
+        h.rfile = io.BytesIO(body)
+        h.close_connection = False
+        h._finish_upload = lambda filename, mime, raw, t0: tutor_app.H._finish_upload(h, filename, mime, raw, t0)
+        q = parse_qs(urlparse(h.path).query)
+        tutor_app.H.api_upload_raw(h, len(body), q)
+        code, payload = h.sent
+        self.assertEqual(code, 200, payload)
+        self.assertEqual(payload['filename'], 'notes.txt')
+        self.assertEqual(payload['format'], 'txt')
+        self.assertEqual(payload['bytes'], len(body))
+        self.assertIn('Hello raw upload world.', payload['preview'])
+        rec = tutor_app.attachments.get(payload['id'])
+        self.assertIsNotNone(rec)
+        self.assertIn('Second line.', rec['text'])
+        tutor_app.attachments.pop(payload['id'], None)
+
+    def test_raw_upload_over_limit_returns_413_without_reading(self):
+        h = _FakeHandler()
+        h.path = '/api/upload?filename=huge.pdf&mime=application%2Fpdf'
+        h.headers = {'Content-Length': str(tutor_app.MAX_UPLOAD_BYTES + 1)}
+        h.rfile = io.BytesIO(b'')
+        h.close_connection = False
+        q = parse_qs(urlparse(h.path).query)
+        tutor_app.H.api_upload_raw(h, tutor_app.MAX_UPLOAD_BYTES + 1, q)
+        code, payload = h.sent
+        self.assertEqual(code, 413)
+        self.assertEqual(payload['error_code'], 'too_large')
+        self.assertIn('1 GB', payload['error'])
+        self.assertTrue(h.close_connection)
+        self.assertEqual(h.rfile.tell(), 0)
+
+    def test_legacy_json_upload_too_large_and_text_upload_ok(self):
+        def upload_handler():
+            h = _FakeHandler()
+            h._finish_upload = lambda filename, mime, raw, t0: tutor_app.H._finish_upload(h, filename, mime, raw, t0)
+            return h
+        h = upload_handler()
+        tutor_app.H.api_upload(h, {'filename': 'j.txt', 'mime': 'text/plain', 'b64': base64.b64encode(b'JSON path works.').decode()})
+        self.assertEqual(h.sent[0], 200, h.sent[1])
+        self.assertEqual(h.sent[1]['bytes'], len(b'JSON path works.'))
+        tutor_app.attachments.pop(h.sent[1]['id'], None)
+        h2 = upload_handler()
+        with mock.patch.object(tutor_app, 'ingest_extract_text', return_value={'ok': False, 'error': 'That file is 1.2 GB; the upload limit is 1.0 GB.', 'error_code': 'too_large'}):
+            tutor_app.H.api_upload(h2, {'filename': 'huge.pdf', 'mime': 'application/pdf', 'b64': 'JVBERg=='})
+        self.assertEqual(h2.sent[0], 413)
+        self.assertEqual(h2.sent[1]['error_code'], 'too_large')
+        h3 = upload_handler()
+        with self.assertRaises(ValueError):
+            tutor_app.H.api_upload(h3, {'filename': 'x.pdf', 'mime': 'application/pdf', 'b64': ''})
+
+
+def lesson_ingest_max():
+    import file_ingest
+    return file_ingest.MAX_UPLOAD_BYTES
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)

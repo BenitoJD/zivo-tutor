@@ -1,3 +1,10 @@
+# secrets and provider credentials (never commit)
+.env
+.env.*
+google-oauth.json
+harness/agent/auth.json
+harness/agent/models-store.json
+
 # local environment
 .venv/
 __pycache__/
@@ -10,6 +17,14 @@ harness/node_modules/
 harness/work/
 harness/agent/*
 !harness/agent/models.json
+!harness/agent/settings.json
 
 # transient browser/test artifacts
 /tmp/
+site-dist/
+# Zivo local runtime state
+/backups/
+/tutor_server.pid
+.ruff_cache/
+# Manual probe scripts live under probes/ (not collected as unit tests)
+probes/__pycache__/

@@ -1,0 +1,54 @@
+# Zivo Premium workspace refresh (2026-12-23)
+
+The workspace moves to a calmer, premium chat-product feel in the spirit of ChatGPT without copying its brand or layout.
+
+![Premium home Light](screenshots/premium-home-light.png)
+![Premium home Dark](screenshots/premium-home-dark.png)
+
+## Direction
+
+- **Neutral palette**: pure white canvas in Light and `#212121` in Dark, a quiet `#f9f9f9` / `#171717` sidebar, soft gray lines and monochrome primary actions. Brand blue is reserved for the small voice orb and focus cues.
+- **Quiet sidebar**: 260 px, small lowercase wordmark, ghost New chat row, compact text-only Saved / Review / Files shortcuts, muted workspace navigation with a gray active row, minimal search, title-only chat history, and a borderless account prompt.
+- **Calm welcome**: small 64 px voice orb (52 px mobile), a system sans headline (`What can I help you learn?`), one concise subline and four clean suggestion cards in a 2 x 2 grid. The previous oversized orb, serif italic headline, blue halo and pill chips are removed.
+- **Text-first default with optional orb**: new devices start with Voice off so replies are readable text and `speak:false` skips cloud TTS, while the welcome orb and composer orb stay visible as the opt-in voice entry. Tapping either orb turns Voice on and starts a spoken turn; the topbar speaker toggle, Settings > Voice and `G` then `Q` also opt in, while Listen/read-aloud actions remain available on demand for any reply.
+- **Premium composer**: single white / `#2f2f2f` rounded 28 px field with soft shadow, borderless 36 px attach button, borderless reasoning/style/speed ghost controls, monochrome 34 px send button, smaller voice orb without blue rings and a centered quiet meta row.
+- **Conversation-first chat**: assistant messages are full-width text with no avatar or name header; user messages are soft gray fully rounded bubbles at 72 percent max width; cards are subtle `#f9f9f9` / `#2a2a2a` surfaces with neutral uppercase labels; reply actions are ghost text buttons; visual-first captions lose the blue bar and KEY IDEA prefix; the working trace is a quiet neutral card.
+- **Consistent workspace**: workspace pages, Settings, library, review and study surfaces inherit the same neutral cards, monochrome primary buttons and sans headings. Provider modals, menus, toasts, overlays and the starter guide use neutral surfaces, no backdrop blur, and monochrome primary actions. Guest preview state uses a quiet sidebar account row and a neutral **Sign in to continue** dialog when the preview ends.
+- **Public landing page**: `/site/` now shares the same premium neutral system instead of the old cobalt hero. The floating pill nav, centered welcome with a 64 px orb, silent vertical rhythm, monochrome "Try Zivo free" actions, interactive sample lesson window, five-card bento, numbered Learn cards, free plan card, FAQ accordion, quiet orb close and soft footer all follow the white / `#212121` canvas, `#f9f9f9` / `#171717` bands, system sans headings and restrained semantic colors. The sample lesson and illustrations adapt to Light and Dark, the hero and section copy lead with typing and the optional orb, and the 280 px fold through 1440 px desktop layouts stay centered and overflow free. Details and captures: [docs/landing_page.md](landing_page.md).
+
+## Final polish layer
+
+A second final CSS layer (`#zivoPremiumPolish`, with its extended tail in `web/index.html`) and small module updates finish the secondary surfaces:
+
+- **Menus and dialogs**: theme, reasoning, teaching style and voice speed panels use neutral selected rows, monochrome theme swatches, no selected-ring halos, monochrome sliders and check marks. The starter guide, profile modal, command palette and confirmation dialogs match.
+- **Conversation details**: quiz markers, study blocks (timeline, steps, flashcards, terms, compare tables), reply actions, working trace, live dictation bubble, status dots, voice mode and study check controls are neutralized. Correct / incorrect and flashcard confidence states keep restrained semantic colors only where they carry meaning.
+- **Workspace pages**: Today, Explore, Review (including Learning map and the Review room ledger calibration cells), Progress, Plan, Vocabulary, Practice (question bank, quiz pack wizard, mock exams, SQL lab, Anki import), Library, Sources, Notes studio, Diagrams studio, Account and Settings all use neutral cards, monochrome tabs/pills and quiet inputs. The Reading comfort card uses monochrome text size and line height controls.
+- **Overlays and tools**: Saved excerpts, Files, Writing coach, Dictation speed log, Spoken review, Listen transcript rows, Notes/Diagrams empty canvases and preview stages, upload chips, source filters, personalization memory controls and safety confirmation dialogs lose legacy navy panels and bright blue selections.
+- **Small-screen fix**: the backup restore file control now shrinks inside its row so Settings no longer widens the 280 px viewport.
+
+## Files
+
+- `web/index.html`: final `<style id="zivoPremium">` redesign layer, `<style id="zivoPremiumPolish">` finishing layer and updated welcome headline/subline copy. All existing IDs, controls, shortcuts, feature modules, API contracts and theme persistence remain unchanged.
+- `web/features/reading_comfort.js`: neutral selected pills and switches for the Reading comfort card.
+- `web/features/mcq_studio.css`: monochrome wizard step, profile card and progress accents.
+- `site/index.html`, `site/assets/landing.css`: premium neutral landing markup and full design system; copy leads with typing and the optional orb; structured data and all six study-intent CTA links remain.
+
+## Verification
+
+- Headless Chrome state audit in Light and Dark across the home, rich chat, all workspace pages, menus, starter guide, profile, command palette, review room, saved, files, writing, dictation, spoken review, sources shelf and every Practice tab: zero bright blue backgrounds, text, borders, SVG strokes or shadows, and zero tinted navy dark surfaces outside intentional preview swatches and the voice orb. Zero console errors.
+- Headless Chrome layout audit across 1440x900, 1280x800, 1024x768, 768x1024, 390x844, 320x568, 280x653 and 568x320 in Light and Dark: zero horizontal overflow, composer and meta row inside viewport, topbar controls contained, welcome content clear of the composer, mobile chat and drawer inside the phone width, and all workspace pages including Settings at 280 px without horizontal expansion.
+- Text-first default browser audit: a fresh device loads with Voice off, the welcome and composer orbs visible as optional voice entry, the topbar speaker `aria-pressed="false"`, the hint `Text first · tap the orb to talk`, and the typing-first welcome subline. A typed reply sends `speak:false`, shows Copy/Download/Listen/Queue actions without auto-play, and keeps Listen available for reading aloud. Tapping an orb turns Voice on and starts a spoken turn; the speaker toggle also restores the active voice hint, and Voice off persists across reload. Zero console errors.
+- Headless landing audit across 1440x1000, 1280x900, 1024x768, 768x1024, 390x844, 320x568, 280x653 and 844x390 in Light and Dark: zero horizontal overflow, zero bright blue accents outside the orb and focus states, quiz feedback, flashcard flip, single-open FAQ accordion, nav scroll state, six study-intent links and zero console errors.
+- Full unit suite (976 tests), `test_public_site.py` (16 tests) and text policy pass.
+- Screenshots captured from the live local app with the test database.
+
+| Surface | Light | Dark |
+|---|---|---|
+| Home | [premium-home-light.png](screenshots/premium-home-light.png) | [premium-home-dark.png](screenshots/premium-home-dark.png) |
+| Chat | [premium-chat-light.png](screenshots/premium-chat-light.png) | [premium-chat-dark.png](screenshots/premium-chat-dark.png) |
+| Study blocks | [premium-study-light.png](screenshots/premium-study-light.png) | [premium-study-dark.png](screenshots/premium-study-dark.png) |
+| Settings | [premium-settings-light.png](screenshots/premium-settings-light.png) | [premium-settings-dark.png](screenshots/premium-settings-dark.png) |
+| Review | | [premium-review-dark.png](screenshots/premium-review-dark.png) |
+| Library | | [premium-library-dark.png](screenshots/premium-library-dark.png) |
+| Mobile | [premium-home-mobile.png](screenshots/premium-home-mobile.png), [premium-chat-mobile.png](screenshots/premium-chat-mobile.png) | |
+| Landing hero | [clarity-landing.png](screenshots/clarity-landing.png), [landing-mobile-top.png](screenshots/landing-mobile-top.png) | [landing-dark.png](screenshots/landing-dark.png), [landing-mobile-dark.png](screenshots/landing-mobile-dark.png) |

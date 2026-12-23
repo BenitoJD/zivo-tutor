@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-/* Tide Lens living-motion QA: entrance/levitation, shader liquid drift, pointer parallax,
- * press ripple, hero tap-to-speak handoff, and reduced-motion stillness.
+/* Flat Z orb motion QA: entrance/levitation, flat disc pointer nudge,
+ * press scale/color feedback, hero tap-to-speak handoff, and reduced-motion stillness.
  * Requires Zivo on :8787, Chrome CDP :9222 with fake media flags, and .venv Pillow.
  */
 const fs = require('fs');
@@ -74,14 +74,14 @@ function pixelDiffs(pairs) {
   await mouse('mouseMoved', Math.round(rect.x + rect.w * 0.8), Math.round(rect.y + rect.h * 0.8)); await sleep(620);
   const pBR = await ev("({x:+orbPtr.x.toFixed(3), y:+orbPtr.y.toFixed(3), tx:getComputedStyle(document.documentElement).getPropertyValue('--orb-tilt-x').trim()})");
   await shot('pointer-br');
-  check('pointer moves the glint and aura with smooth spring lag', pTL.x < -0.2 && pTL.y < -0.2 && pBR.x > 0.2 && pBR.y > 0.2 && parseFloat(pTL.tx) < -0.15 && parseFloat(pBR.tx) > 0.15, 'top-left ' + JSON.stringify(pTL) + ' bottom-right ' + JSON.stringify(pBR));
+  check('pointer nudges the flat orb disc with smooth spring lag', pTL.x < -0.2 && pTL.y < -0.2 && pBR.x > 0.2 && pBR.y > 0.2 && parseFloat(pTL.tx) < -0.15 && parseFloat(pBR.tx) > 0.15, 'top-left ' + JSON.stringify(pTL) + ' bottom-right ' + JSON.stringify(pBR));
 
   // Press and release on the hero orb: ripple appears, then tap starts voice listening in the current light theme.
   await mouse('mouseMoved', cx, cy); await sleep(520); await shot('press-pre');
   await mouse('mousePressed', cx, cy); await sleep(170);
   const press = await ev("({pulse:+orbPulse.toFixed(3), state, voiceMode})");
   await shot('press-ripple');
-  check('pressing the orb sends a luminous ripple (orbPulse > 0.25)', press.pulse > 0.25 && press.state === 'idle' && press.voiceMode === false, JSON.stringify(press));
+  check('pressing the orb scales and darkens the flat disc (orbPulse > 0.25)', press.pulse > 0.25 && press.state === 'idle' && press.voiceMode === false, JSON.stringify(press));
   await mouse('mouseReleased', cx, cy);
   const listened = await waitState('listening', 8000); await sleep(550);
   const listenInfo = await ev("(() => { const b=document.getElementById('waveBtn').getBoundingClientRect(), s=document.getElementById('voiceOrbSlot'); return {theme:document.documentElement.dataset.theme, pref:document.documentElement.dataset.themePref, voiceMode, open:document.body.classList.contains('voice-open'), hint:document.getElementById('hint').textContent, orbW:Math.round(b.width), slotHidden:s.hidden, heroDisplay:getComputedStyle(document.getElementById('heroOrbBtn')).display, aria:document.getElementById('waveBtn').getAttribute('aria-label')}; })()");
@@ -93,16 +93,16 @@ function pixelDiffs(pairs) {
   // Let the ripple settle and confirm it does not leave a permanent ring.
   await sleep(1500);
   const settled = await ev("({pulse:+orbPulse.toFixed(3), energy:getComputedStyle(document.documentElement).getPropertyValue('--orb-energy').trim()})");
-  check('ripple decays back to still glass', settled.pulse < 0.08, JSON.stringify(settled));
+  check('press pulse decays back to the resting flat disc', settled.pulse < 0.08, JSON.stringify(settled));
 
   const diffs = pixelDiffs([
     ['idle', frames['idle-a'], frames['idle-b']],
     ['pointer', frames['pointer-tl'], frames['pointer-br']],
     ['press', frames['press-pre'], frames['press-ripple']],
   ]);
-  check('idle liquid light visibly moves the orb pixels', diffs.idle.mean > 0.6 && diffs.idle.changed > 3, JSON.stringify(diffs.idle));
-  check('pointer tracking visibly changes the orb pixels', diffs.pointer.mean > 0.8 && diffs.pointer.changed > 4, JSON.stringify(diffs.pointer));
-  check('press ripple visibly changes the orb pixels', diffs.press.mean > 0.8 && diffs.press.changed > 4, JSON.stringify(diffs.press));
+  check('idle levitation visibly moves the flat orb pixels', diffs.idle.mean > 0.6 && diffs.idle.changed > 3, JSON.stringify(diffs.idle));
+  check('pointer tracking visibly nudges the flat orb pixels', diffs.pointer.mean > 0.8 && diffs.pointer.changed > 4, JSON.stringify(diffs.pointer));
+  check('press feedback visibly changes the flat orb pixels', diffs.press.mean > 0.8 && diffs.press.changed > 4, JSON.stringify(diffs.press));
 
   // Reduced motion: all orb animation freezes; pointer and ripple are inert.
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }, { name: 'prefers-color-scheme', value: 'light' }] });
@@ -114,7 +114,7 @@ function pixelDiffs(pairs) {
   const rc = await shot('reduced-after-ripple');
   const rdiffs = pixelDiffs([['a-b', frames['reduced-a'], frames['reduced-b']], ['b-c', frames['reduced-b'], frames['reduced-after-ripple']]]);
   const still = rdiffs['a-b'].changed === 0 && rdiffs['b-c'].changed === 0 && rdiffs['a-b'].mean < 0.2 && rdiffs['b-c'].mean < 0.2;
-  check('reduced motion freezes the orb and ignores pointer/ripple', still && motionState.reduce && Math.abs(motionState.ptrX) < 0.001 && Math.abs(motionState.ptrY) < 0.001 && motionState.pulse === 0 && motionState.heroAnim === 'none' && motionState.waveAnim === 'none', JSON.stringify({ hashes: [ra, rb, rc], rdiffs, motionState }));
+  check('reduced motion freezes the flat orb and ignores pointer/press', still && motionState.reduce && Math.abs(motionState.ptrX) < 0.001 && Math.abs(motionState.ptrY) < 0.001 && motionState.pulse === 0 && motionState.heroAnim === 'none' && motionState.waveAnim === 'none', JSON.stringify({ hashes: [ra, rb, rc], rdiffs, motionState }));
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
   check('no uncaught page exceptions or console errors', errors.length === 0, errors.slice(0, 4).join(' | '));
   console.log('\nMOTION SUMMARY: ' + pass + '/' + (pass + fail) + ' checks passed; frames=' + OUT);

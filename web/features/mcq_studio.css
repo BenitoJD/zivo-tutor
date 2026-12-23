@@ -1,0 +1,46 @@
+/* MCQ Studio wizard foundation */
+.mcq { display: grid; gap: 12px; margin-bottom: 16px; }
+.mcq .mcq-card { display: grid; gap: 10px; }
+.mcq-title { margin: 0; font-size: 1.05rem; font-weight: 650; }
+.mcq-stepper { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; }
+.mcq-step-btn { border: 1px solid var(--border, rgba(127,127,127,.28)); background: transparent; color: inherit;
+  border-radius: 999px; padding: 5px 11px; font: inherit; font-size: .82rem; cursor: pointer; }
+.mcq-step.is-current .mcq-step-btn { background: var(--ink, #0d0d0d); color: var(--bg, #fff); border-color: var(--ink, #0d0d0d); }
+.mcq-step.is-done .mcq-step-btn { border-color: var(--ink, #0d0d0d); }
+.mcq-step-btn:disabled { opacity: .55; cursor: default; }
+.mcq-step-body { display: grid; gap: 12px; }
+.mcq-source-docs, .mcq-doc-group { border: 1px solid var(--border, rgba(127,127,127,.25)); border-radius: 10px; padding: 10px 12px; margin: 0; }
+.mcq-doc-row, .mcq-unit { display: flex; align-items: center; gap: 8px; padding: 5px 0; cursor: pointer; flex-wrap: wrap; }
+.mcq-doc-name, .mcq-unit-label { overflow-wrap: anywhere; }
+.mcq-upload-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mcq-file-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.mcq-upload-list { margin: 0; padding-left: 18px; font-size: .85rem; opacity: .85; }
+.mcq-range-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+.mcq-range-row .pr-input { max-width: 110px; }
+.mcq-unit-list { display: grid; gap: 2px; max-height: 260px; overflow: auto; padding-right: 4px; }
+.mcq-profile-list { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.mcq-profile-card { display: flex; gap: 8px; align-items: flex-start; border: 1px solid var(--border, rgba(127,127,127,.25));
+  border-radius: 10px; padding: 9px 10px; cursor: pointer; }
+.mcq-profile-card.is-selected { border-color: var(--ink, #0d0d0d); box-shadow: 0 0 0 1px var(--ink, #0d0d0d) inset; }
+.mcq-profile-main { display: grid; gap: 3px; }
+.mcq-badge.is-warn { display: inline-block; padding: 2px 8px; border-radius: 999px; background: rgba(220,150,0,.14); font-size: .78rem; margin: 2px 0; }
+.mcq-progress { height: 10px; border-radius: 999px; background: var(--line, rgba(127,127,127,.22)); overflow: hidden; }
+.mcq-progress-fill { height: 100%; background: var(--ink, #0d0d0d); transition: width .25s ease; }
+.mcq-source-docs, .mcq-doc-group { border-color: var(--line, rgba(127,127,127,.25)); }
+.mcq-profile-card { border-color: var(--line, rgba(127,127,127,.25)); }
+.mcq-counts { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.mcq-count-box { border: 1px solid var(--border, rgba(127,127,127,.22)); border-radius: 10px; padding: 8px 10px; display: grid; gap: 2px; }
+.mcq-count-box strong { font-size: 1.2rem; }
+.mcq-count-box span { font-size: .78rem; opacity: .75; }
+.mcq-count-modes { display: flex; gap: 14px; flex-wrap: wrap; }
+.mcq-radio { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.mcq-legacy { margin-top: 14px; }
+.mcq-legacy > summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+.mcq-job-card, .mcq-result-card { display: grid; gap: 10px; }
+.pg-btn.is-danger { color: var(--destructive, #c0392b); }
+@media (max-width: 640px) {
+  .mcq-stepper { gap: 4px; }
+  .mcq-step-btn { padding: 4px 8px; font-size: .76rem; }
+  .mcq-profile-list { grid-template-columns: 1fr; }
+  .mcq-doc-row, .mcq-unit { align-items: flex-start; }
+}

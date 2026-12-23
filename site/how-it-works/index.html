@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Zivo teaches - voice-first tutoring and spaced review</title>
+<meta name="description" content="See how Zivo teaches: documents-first explanations, Socratic checks, eight study-block formats, Pi-redrawn diagrams, cloud speech via DeepInfra, and a spaced Review Queue.">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<meta name="application-name" content="Zivo">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fcfcfa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#07080c" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="{{SITE_BASE}}/how-it-works/">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/site.css">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Zivo">
+<meta property="og:title" content="How Zivo teaches - voice-first tutoring and spaced review">
+<meta property="og:description" content="The teaching loop, voice pipeline, documents-first retrieval, study blocks, and the Learning Ledger behind Zivo.">
+<meta property="og:url" content="{{SITE_BASE}}/how-it-works/">
+<meta property="og:image" content="{{SITE_BASE}}/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Zivo - learn anything, out loud.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How Zivo teaches - voice-first tutoring and spaced review">
+<meta name="twitter:description" content="The teaching loop, voice pipeline, documents-first retrieval, study blocks, and the Learning Ledger behind Zivo.">
+<meta name="twitter:image" content="{{SITE_BASE}}/assets/og-image.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "{{SITE_BASE}}/how-it-works/#webpage",
+      "url": "{{SITE_BASE}}/how-it-works/",
+      "name": "How Zivo teaches - voice-first tutoring and spaced review",
+      "description": "The teaching loop, voice pipeline, documents-first retrieval, study blocks, and the Learning Ledger behind Zivo.",
+      "isPartOf": {"@id": "{{SITE_BASE}}/#website"},
+      "about": {"@id": "{{SITE_BASE}}/#software"},
+      "inLanguage": "en",
+      "breadcrumb": {"@id": "{{SITE_BASE}}/how-it-works/#breadcrumb"}
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "{{SITE_BASE}}/how-it-works/#breadcrumb",
+      "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "Zivo", "item": "{{SITE_BASE}}/"},
+        {"@type": "ListItem", "position": 2, "name": "How it works", "item": "{{SITE_BASE}}/how-it-works/"}
+      ]
+    },
+    {
+      "@type": "HowTo",
+      "@id": "{{SITE_BASE}}/how-it-works/#howto",
+      "name": "How Zivo teaches a topic",
+      "description": "Zivo's five-step learning loop: ask by voice or text, ground in documents, check understanding, visualize, and schedule spaced review.",
+      "totalTime": "PT10M",
+      "step": [
+        {"@type": "HowToStep", "position": 1, "name": "Ask by voice or text", "text": "Tap the orb and speak, or type a question. The browser streams audio chunks to Zivo, which transcribes them with DeepInfra Whisper so the learner's words appear in the thread while they speak."},
+        {"@type": "HowToStep", "position": 2, "name": "Ground the answer in documents", "text": "Attach PDFs, notes, slides, spreadsheets or images. Zivo extracts them with local parsers and OCR, prioritizes the attached material, names the file or section, and only then uses its own knowledge or optional web research."},
+        {"@type": "HowToStep", "position": 3, "name": "Check understanding", "text": "A quick check, a Spot-the-bug code review, or a follow-up question asks the learner to retrieve or apply the idea instead of just recognizing it."},
+        {"@type": "HowToStep", "position": 4, "name": "Make the idea visible", "text": "When structure matters, Zivo adds a study block or a Pi-redrawn diagram: a flowchart, mind map, timeline, comparison table, key terms, steps or flashcards."},
+        {"@type": "HowToStep", "position": 5, "name": "Review at spaced intervals", "text": "Every quick check and flashcard becomes a review item in the Learning Ledger. The Review Room interleaves due items by topic and updates mastery after each attempt."}
+      ]
+    }
+  ]
+}
+</script>
+<link rel="stylesheet" href="../assets/clarity.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="../" aria-label="Zivo home">zivo<span>.</span></a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="../how-it-works/" aria-current="page">How it works</a>
+      <a href="../compare/">Compare</a>
+      <a href="../pricing/">Pricing</a>
+      <a href="../faq/">FAQ</a>
+      <a href="../about/">About</a>
+      <a class="nav-cta" href="{{APP_BASE}}/?q=Quiz%20me%20on%20one%20topic%20I%20am%20studying">Open Zivo
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8h8M8.2 4.3 11.9 8l-3.7 3.7"/></svg>
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="page-hero">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span>/</span><span aria-current="page">How it works</span></nav>
+      <p class="kicker">How Zivo teaches</p>
+      <h1>Explain. Check. <em>Draw.</em> Remember.</h1>
+      <p class="lead">Zivo is built around one loop: ground the answer in the learner’s own material, check that the idea landed, turn it into something visible when that helps, and bring it back at the right moment.</p>
+      <div class="answer">
+        <p><strong>Zivo teaches through a documents-first loop: a clear explanation, an active check, a visual or study aid when it earns its place, and a scheduled review.</strong> Every learner turn runs through Pi with your selected Command Code or OpenCode Go plan. Speech recognition and synthesis use DeepInfra cloud APIs (Whisper and Xiaomi MiMo TTS), so audio is sent to DeepInfra; OCR, file parsing, grading, guards and the review scheduler run deterministically on the Zivo server.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="loop-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Step by step</p>
+        <h2 id="loop-title">The five-step teaching loop</h2>
+        <p>Zivo is not designed to dump a wall of text. Each reply should move the learner one step forward - and leave a trace the next turn can use.</p>
+      </div>
+      <div class="grid-2">
+        <article class="card">
+          <span class="card-kicker">01</span>
+          <h3>Ask by voice or text</h3>
+          <p>Tap the orb and speak: the browser streams short audio chunks to Zivo, which buffers them and asks DeepInfra Whisper for interim tentative words while you speak and a final transcript when you stop. Typed questions take the same path. Zivo can also read replies aloud with Xiaomi MiMo TTS and reveal each word in time with playback.</p>
+        </article>
+        <article class="card">
+          <span class="card-kicker">02</span>
+          <h3>Ground the answer in your documents</h3>
+          <p>Uploaded PDFs, notes, slides, spreadsheets, web pages and images are extracted once with local parsers and Tesseract OCR on the Zivo server, and stored in your PostgreSQL Source shelf. Zivo’s policy is documents first, naming the file or section; its own reliable knowledge comes next; web research is used only when the answer needs current or external facts.</p>
+        </article>
+        <article class="card">
+          <span class="card-kicker">03</span>
+          <h3>Check understanding</h3>
+          <p>Instead of ending at “does that make sense?”, Zivo can ask a four-option quick check with misconception-based distractors, give a short code-review exercise, or ask you to explain the idea back. Wrong answers can reshape the next explanation.</p>
+        </article>
+        <article class="card">
+          <span class="card-kicker">04</span>
+          <h3>Make the idea visible</h3>
+          <p>When structure, sequence, comparison or recall matters, Zivo adds a study block - flowchart, mind map, timeline, compare table, key terms, steps, flashcards or code review. For a bespoke picture, a second Pi illustrator pass redesigns a rough SVG into a clean flat diagram.</p>
+        </article>
+        <article class="card">
+          <span class="card-kicker">05</span>
+          <h3>Review at spaced intervals</h3>
+          <p>Quick checks and flashcard decks become items in the Learning Ledger. The Review Room mixes due items across topics, grades answers on the server, and reschedules each item with a deterministic SM-2-lite scheduler. A Learning Map groups mastery by topic.</p>
+        </article>
+        <article class="card">
+          <span class="card-kicker">+</span>
+          <h3>Carry context forward</h3>
+          <p>A compact learner context is added to the tail of each turn: date and time, profile, saved memories, and a private Learning Ledger brief with due counts and recent results. The static system prompt stays unchanged, so prompt-cache reuse is preserved.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="blocks-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Study aids</p>
+        <h2 id="blocks-title">Eight study-block formats, chosen for the idea</h2>
+        <p>Each block is structured JSON validated on the server, stored with the reply, restored from history, and included in Copy and Download study notes. Up to three blocks fit in one reply.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Block</th><th scope="col">What it gives you</th><th scope="col">Best for</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Flowchart</th><td>Layered SVG with start, step, decision (hexagon), end nodes, arrowheads and branch labels.</td><td>Processes, algorithms, branching rules and decisions.</td></tr>
+            <tr><th scope="row">Mind map</th><td>Central idea, color-coded branch cards and curved connectors.</td><td>Topic overviews and relationships between parts.</td></tr>
+            <tr><th scope="row">Timeline</th><td>Dated events on a vertical rail with short labels and details.</td><td>History, biology sequences and project milestones.</td></tr>
+            <tr><th scope="row">Compare table</th><td>Accessible table with row headers, 2-4 columns and cell scopes.</td><td>Easily confused ideas, pros and cons, mitosis vs meiosis.</td></tr>
+            <tr><th scope="row">Key terms</th><td>Term, crisp meaning and an optional example.</td><td>Vocabulary and definitions you want to reuse.</td></tr>
+            <tr><th scope="row">Steps</th><td>Numbered procedure with optional tips and details.</td><td>Recipes, methods, calculations and lab procedures.</td></tr>
+            <tr><th scope="row">Flashcards</th><td>Interactive recall deck: flip, self-rate Again / Got it, live known counter, review all again. Ratings persist to the Learning Ledger.</td><td>Facts, definitions and dates to memorize.</td></tr>
+            <tr><th scope="row">Code review</th><td>Flat syntax-highlighted snippet; mark the buggy line(s), explain the bug, compare with the reference fix. State is persisted.</td><td>Reading code carefully, debugging practice and algorithm tracing.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="ledger-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Learning Ledger + Review Queue</p>
+        <h2 id="ledger-title">A tutor that remembers what happened next</h2>
+        <p>Most AI answers are disposable. Zivo turns every stored quick check and flashcard deck into a durable review item, logs each attempt, and decides when to bring it back.</p>
+      </div>
+      <div class="grid-2">
+        <div>
+          <h3>What gets tracked</h3>
+          <ul class="clean-list">
+            <li><strong>Review items:</strong> stable identity, source chat, topic, prompt, options/answer or flashcard front/back, due date, interval, ease, repetitions, lapses and streak.</li>
+            <li><strong>Attempts:</strong> every pick or self-rating, with correctness, grade, elapsed time and timestamp.</li>
+            <li><strong>Code reviews and quiz picks:</strong> used in the Learning Map and the private next-turn ledger brief.</li>
+            <li><strong>Flashcard decks in chat:</strong> Again / Got it taps persist through the review API, and known cards hydrate back into the deck when you reopen a chat.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>How a review feels</h3>
+          <p>The sidebar Review button carries a due badge and opens a flat review room with two tabs. <strong>Review</strong> mixes due items round-robin across topics: quick checks get server grading and an explanation; flashcards reveal the answer and then ask Again, Hard, Good or Easy. <strong>Learning map</strong> shows due and strong counts, accuracy, a mastery bar per topic and recent attempts.</p>
+        </div>
+      </div>
+      <h3 style="margin-top:28px">Scheduling rules</h3>
+      <div class="table-wrap" style="margin-top:12px">
+        <table>
+          <thead><tr><th scope="col">Rating</th><th scope="col">Ease change</th><th scope="col">Next interval</th><th scope="col">When it comes back</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Again</th><td>−0.2, floor 1.3</td><td>Reset to same-day learning</td><td>10 minutes later</td></tr>
+            <tr><th scope="row">Hard</th><td>−0.15, floor 1.3</td><td>1 day for new cards; otherwise ×1.2</td><td>After the new interval</td></tr>
+            <tr><th scope="row">Good</th><td>Unchanged</td><td>1 day → 3 days → interval × ease</td><td>After the new interval</td></tr>
+            <tr><th scope="row">Easy</th><td>+0.15, cap 2.8</td><td>3 days for new cards; otherwise a larger ×ease×1.3 step</td><td>After the new interval</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small" style="margin-top:10px">In-chat quick-check answers map correct to Good and incorrect to Again. Intervals are clamped to 3,650 days and rounded half-up for deterministic tests. Status buckets: new, learning, familiar (7+ days) and mastered (21+ days).</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="docs-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Documents first</p>
+        <h2 id="docs-title">Index-free reading, without a vector database</h2>
+        <p>Zivo keeps retrieval simple, inspectable and free of embeddings or a vector store to run.</p>
+      </div>
+      <div class="grid-2">
+        <div>
+          <p>When you upload a file, Zivo extracts its text once with local parsers and Tesseract OCR on the Zivo server, then stores the extracted text in your PostgreSQL Source shelf. Small batches that fit the context budget are sent to the model in full. For larger batches, Zivo builds a short document map and ranks passages on the fly with a deterministic BM25-style scorer.</p>
+          <p>During a turn, Pi can call a <code>search_documents</code> tool to search the full stored text of every attached file with new keywords. Uploads and extraction stay on Zivo’s server, and files are not indexed in a remote vector service.</p>
+        </div>
+        <div>
+          <h3>Supported today</h3>
+          <ul class="check-list">
+            <li>PDF, DOCX, TXT, Markdown, CSV, JSON and HTML</li>
+            <li>Images read with local Tesseract OCR on the server - useful for screenshots, slides and clear handwritten notes</li>
+            <li>Large files up to 1 GB, streamed as raw binary uploads</li>
+            <li>File names and ranked passages, with on-demand search across the full stored text</li>
+            <li>Source chips and a visible evidence trail for web research</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="voice-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Voice pipeline</p>
+        <h2 id="voice-title">From speech to text, and back again - through DeepInfra</h2>
+      </div>
+      <div class="grid-2">
+        <article class="card">
+          <h3>Listening</h3>
+          <p>The browser sends short mono float32 PCM chunks to Zivo’s server, which buffers them and sends new speech to DeepInfra Whisper for interim tentative words. Your words appear in the flat live bubble while you speak; stopping sends the full utterance for the final transcript (measured around 3 seconds for a 12-second clip) and sends it straight to the tutor turn - no second speech pass. Audio is sent to DeepInfra for transcription, and cancelling discards the buffer without calling the API.</p>
+        </article>
+        <article class="card">
+          <h3>Speaking</h3>
+          <p>DeepInfra’s Xiaomi MiMo TTS synthesises Zivo’s replies in one cloud request, and the WAV is kept in a 500 MB LRU cache for replay. The interface reveals each word in time with the audio using fallback playback timing, supports a voice-speed control that adjusts style and playback, and turns all voice off in quiet mode so typed study stays silent. A dictation flight log keeps words-per-minute stats for spoken turns.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="pi-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Architecture</p>
+        <h2 id="pi-title">What Pi does - and what stays deterministic</h2>
+        <p>Pi is the only LLM runtime in Zivo, with a selectable Command Code or OpenCode Go plan. Everything that can be checked, parsed, graded or scheduled without a model is kept deterministic on the Zivo server.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Handled by Pi</th><th scope="col">Handled deterministically or by cloud speech adapters</th></tr></thead>
+          <tbody>
+            <tr><td>Tutor explanations, follow-ups and quiz/study-block decisions</td><td>Speech recognition (DeepInfra Whisper) and speech synthesis (Xiaomi MiMo) through cloud APIs, with audio sent to DeepInfra</td></tr>
+            <tr><td>Diagram illustration (a separate Pi pass with a checker)</td><td>File extraction, Tesseract OCR, document map and BM25 retrieval</td></tr>
+            <tr><td>Optional web research through a keyless Pi extension</td><td>Block parsing/validation, visual-coherence repair, code-review grading</td></tr>
+            <tr><td>Writing coach analysis and learner-memory tool calls</td><td>Learning Ledger scheduling, review grading and mastery aggregation</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note" style="margin-top:16px">
+        <strong>At a glance:</strong> a single-page web app in the browser talks to a Python HTTP server hosted at zivo.fyi. The server keeps per-account conversation history and review state in PostgreSQL, sends speech to DeepInfra cloud APIs, calls Pi for every learner turn and illustration, and cleans up temporary files after the turn.
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="next-title">
+    <div class="wrap">
+      <div class="cta-band">
+        <div>
+          <p class="kicker">Keep reading</p>
+          <h2 id="next-title">See how Zivo compares - and where it doesn’t fit.</h2>
+          <p>Curious whether a hosted voice-first tutor is right for your study routine? Read the honest comparison and the full FAQ.</p>
+        </div>
+        <div class="cta-actions">
+          <a class="btn btn-primary" href="../compare/">Compare study tools</a>
+          <a class="btn btn-light" href="../faq/">Read the FAQ</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="brand" href="../" aria-label="Zivo home">zivo<span>.</span></a>
+        <p>A voice-first AI tutor at zivo.fyi. Explains clearly, checks understanding, and helps you remember.</p>
+      </div>
+      <div class="foot-col">
+        <b>Explore</b>
+        <a href="../">Home</a>
+        <a href="../how-it-works/">How it works</a>
+        <a href="../compare/">Compare</a>
+        <a href="../pricing/">Pricing</a>
+        <a href="../faq/">FAQ</a>
+      </div>
+      <div class="foot-col">
+        <b>Zivo</b>
+        <a href="../privacy/">Privacy</a>
+        <a href="../about/">About</a>
+        <a href="../contact/">Contact</a>
+        <a href="../terms/">Terms</a>
+      </div>
+      <div class="foot-col">
+        <b>For builders &amp; crawlers</b>
+        <a href="https://github.com/BenitoJD/zivo-tutor">Source on GitHub ↗</a>
+        <a href="../llms.txt">llms.txt</a>
+        <a href="../llms-full.txt">llms-full.txt</a>
+        <a href="../sitemap.xml">Sitemap</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 Zivo · Early access at zivo.fyi · No telemetry.</span>
+      <span>Zivo can be wrong. Verify what matters.</span>
+    </div>
+  </div>
+</footer>
+<a class="corner-orb" href="{{APP_BASE}}/?q=Quiz%20me%20on%20one%20topic%20I%20am%20studying" aria-label="Open Zivo"><i aria-hidden="true"></i><span>Ask Zivo</span></a>
+</body>
+</html>

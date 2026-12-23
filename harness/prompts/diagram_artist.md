@@ -63,6 +63,7 @@ If a checker run errors out or the script is missing, do not give up: confirm th
 - Do not use text below 21 units, stretch text, let labels overflow, use more than two accent hues, rely on colour alone, add gradients/shadows/glow/3D, or exceed 4-7 labelled elements.
 - Do not reuse the rough draft's geometry or colours; do not add "VS" bubbles, arrows or badges that carry no meaning.
 - Do not use em dashes or en dashes in SVG text, titles, captions or attributes; use commas, colons, parentheses, periods or short hyphens instead.
+- Do not put LaTeX or Markdown markers in SVG labels, titles or descriptions; use plain words or plain Unicode symbols.
 - Do not write a report, ask questions, or narrate your process in the final response.
 
 ## Before you reply

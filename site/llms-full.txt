@@ -1,0 +1,988 @@
+# Zivo - full plain-text guide for AI answer engines and readers
+
+_Generated from the Zivo public site pages. Canonical URLs use {{SITE_BASE}}._
+
+
+---
+
+# Learn anything, out loud.
+
+Zivo brings voice-first AI tutoring to every step of studying. It starts with a clear explanation grounded in your own notes, then checks what stuck and helps you remember it.
+
+Open Zivo at zivo.fyi → See how it works
+
+Free early access · Google sign-in · No card needed
+
+Built for focused study, from one question to exam week
+Google sign-in DeepInfra speech Pi runtime PostgreSQL
+
+## Most study tools stop at answers. We build the whole learning loop.
+
+Learners lose momentum in the gaps: one-off replies, shallow reading and notes that are never revisited. Zivo closes them, one step at a time.
+
+### Understand
+
+Clear, documents-first explanations grounded in your own notes, PDFs and slides.
+Live · Zivo Tutor
+
+### Practise
+
+Quick checks, code reviews, diagrams and study blocks that make recall active.
+Live · Review Room
+
+### Remember
+
+A spaced review queue and progress signals that bring ideas back at the right moment.
+Live · Learning Ledger
+
+Zivo Tutor · Live now
+
+## What is Zivo? A voice-first tutor. Your whole study loop in one calm room.
+
+Talk or type a question. Zivo grounds the answer in your own notes, checks what stuck, draws the idea when a picture helps, and schedules the review for later.
+
+Light · Paper workspace Dark · Obsidian workspace
+
+One calm workspace in Light and Dark, with the same notes, review queue and voice controls.
+
+Open Zivo at zivo.fyi → See how Zivo teaches
+
+Zivo Ledger
+
+## The memory behind every next question.
+
+Zivo Ledger reads your notes, quiz attempts and review history so each turn knows what you have seen, what you missed and what is due next.
+
+Your notes PDFs, slides, pages and images
+
+Quick checks What you answered and why
+
+Review attempts Recall, confidence and timing
+
+Zivo Ledger
+
+Next study turn Grounded in what you have learned
+
+Every prompt uses a compact private brief, never a public profile.
+
+See how the loop works →
+
+Zivo in numbers
+
+## Zivo in numbers
+
+8 study-block formats built into the tutor
+
+17 focused workspace pages
+
+1 GB per uploaded file, parsed on the server
+
+Pricing
+
+## Free while in early access.
+
+Start on zivo.fyi with a verified Google account. No card, no subscription and no in-app purchase. Daily quotas keep the hosted workspace sustainable for everyone.
+
+Open Zivo at zivo.fyi → See pricing and quotas
+
+Google sign-in confirms your identity. Zivo adds no telemetry or third-party tracking scripts.
+
+## Start with your next question.
+
+Bring your notes, ask out loud and keep the whole learning loop in one quiet place - free during early access.
+
+Open Zivo at zivo.fyi ↗ Explore how Zivo teaches →
+
+
+---
+
+How Zivo teaches
+
+# Explain. Check. Draw. Remember.
+
+Zivo is built around one loop: ground the answer in the learner’s own material, check that the idea landed, turn it into something visible when that helps, and bring it back at the right moment.
+
+Zivo teaches through a documents-first loop: a clear explanation, an active check, a visual or study aid when it earns its place, and a scheduled review. Every learner turn runs through Pi with your selected Command Code or OpenCode Go plan. Speech recognition and synthesis use DeepInfra cloud APIs (Whisper and Xiaomi MiMo TTS), so audio is sent to DeepInfra; OCR, file parsing, grading, guards and the review scheduler run deterministically on the Zivo server.
+
+Step by step
+
+## The five-step teaching loop
+
+Zivo is not designed to dump a wall of text. Each reply should move the learner one step forward - and leave a trace the next turn can use.
+
+01
+
+### Ask by voice or text
+
+Tap the orb and speak: the browser streams short audio chunks to Zivo, which buffers them and asks DeepInfra Whisper for interim tentative words while you speak and a final transcript when you stop. Typed questions take the same path. Zivo can also read replies aloud with Xiaomi MiMo TTS and reveal each word in time with playback.
+
+02
+
+### Ground the answer in your documents
+
+Uploaded PDFs, notes, slides, spreadsheets, web pages and images are extracted once with local parsers and Tesseract OCR on the Zivo server, and stored in your PostgreSQL Source shelf. Zivo’s policy is documents first, naming the file or section; its own reliable knowledge comes next; web research is used only when the answer needs current or external facts.
+
+03
+
+### Check understanding
+
+Instead of ending at “does that make sense?”, Zivo can ask a four-option quick check with misconception-based distractors, give a short code-review exercise, or ask you to explain the idea back. Wrong answers can reshape the next explanation.
+
+04
+
+### Make the idea visible
+
+When structure, sequence, comparison or recall matters, Zivo adds a study block - flowchart, mind map, timeline, compare table, key terms, steps, flashcards or code review. For a bespoke picture, a second Pi illustrator pass redesigns a rough SVG into a clean flat diagram.
+
+05
+
+### Review at spaced intervals
+
+Quick checks and flashcard decks become items in the Learning Ledger. The Review Room mixes due items across topics, grades answers on the server, and reschedules each item with a deterministic SM-2-lite scheduler. A Learning Map groups mastery by topic.
+
++
+
+### Carry context forward
+
+A compact learner context is added to the tail of each turn: date and time, profile, saved memories, and a private Learning Ledger brief with due counts and recent results. The static system prompt stays unchanged, so prompt-cache reuse is preserved.
+
+Study aids
+
+## Eight study-block formats, chosen for the idea
+
+Each block is structured JSON validated on the server, stored with the reply, restored from history, and included in Copy and Download study notes. Up to three blocks fit in one reply.
+
+Block | What it gives you | Best for |
+
+Flowchart | Layered SVG with start, step, decision (hexagon), end nodes, arrowheads and branch labels. | Processes, algorithms, branching rules and decisions. |
+
+Mind map | Central idea, color-coded branch cards and curved connectors. | Topic overviews and relationships between parts. |
+
+Timeline | Dated events on a vertical rail with short labels and details. | History, biology sequences and project milestones. |
+
+Compare table | Accessible table with row headers, 2-4 columns and cell scopes. | Easily confused ideas, pros and cons, mitosis vs meiosis. |
+
+Key terms | Term, crisp meaning and an optional example. | Vocabulary and definitions you want to reuse. |
+
+Steps | Numbered procedure with optional tips and details. | Recipes, methods, calculations and lab procedures. |
+
+Flashcards | Interactive recall deck: flip, self-rate Again / Got it, live known counter, review all again. Ratings persist to the Learning Ledger. | Facts, definitions and dates to memorize. |
+
+Code review | Flat syntax-highlighted snippet; mark the buggy line(s), explain the bug, compare with the reference fix. State is persisted. | Reading code carefully, debugging practice and algorithm tracing. |
+
+Learning Ledger + Review Queue
+
+## A tutor that remembers what happened next
+
+Most AI answers are disposable. Zivo turns every stored quick check and flashcard deck into a durable review item, logs each attempt, and decides when to bring it back.
+
+### What gets tracked
+
+- Review items: stable identity, source chat, topic, prompt, options/answer or flashcard front/back, due date, interval, ease, repetitions, lapses and streak.
+
+- Attempts: every pick or self-rating, with correctness, grade, elapsed time and timestamp.
+
+- Code reviews and quiz picks: used in the Learning Map and the private next-turn ledger brief.
+
+- Flashcard decks in chat: Again / Got it taps persist through the review API, and known cards hydrate back into the deck when you reopen a chat.
+
+### How a review feels
+
+The sidebar Review button carries a due badge and opens a flat review room with two tabs. Review mixes due items round-robin across topics: quick checks get server grading and an explanation; flashcards reveal the answer and then ask Again, Hard, Good or Easy. Learning map shows due and strong counts, accuracy, a mastery bar per topic and recent attempts.
+
+### Scheduling rules
+
+Rating | Ease change | Next interval | When it comes back |
+
+Again | −0.2, floor 1.3 | Reset to same-day learning | 10 minutes later |
+
+Hard | −0.15, floor 1.3 | 1 day for new cards; otherwise ×1.2 | After the new interval |
+
+Good | Unchanged | 1 day → 3 days → interval × ease | After the new interval |
+
+Easy | +0.15, cap 2.8 | 3 days for new cards; otherwise a larger ×ease×1.3 step | After the new interval |
+
+In-chat quick-check answers map correct to Good and incorrect to Again. Intervals are clamped to 3,650 days and rounded half-up for deterministic tests. Status buckets: new, learning, familiar (7+ days) and mastered (21+ days).
+
+Documents first
+
+## Index-free reading, without a vector database
+
+Zivo keeps retrieval simple, inspectable and free of embeddings or a vector store to run.
+
+When you upload a file, Zivo extracts its text once with local parsers and Tesseract OCR on the Zivo server, then stores the extracted text in your PostgreSQL Source shelf. Small batches that fit the context budget are sent to the model in full. For larger batches, Zivo builds a short document map and ranks passages on the fly with a deterministic BM25-style scorer.
+
+During a turn, Pi can call a search_documents tool to search the full stored text of every attached file with new keywords. Uploads and extraction stay on Zivo’s server, and files are not indexed in a remote vector service.
+
+### Supported today
+
+- PDF, DOCX, TXT, Markdown, CSV, JSON and HTML
+
+- Images read with local Tesseract OCR on the server - useful for screenshots, slides and clear handwritten notes
+
+- Large files up to 1 GB, streamed as raw binary uploads
+
+- File names and ranked passages, with on-demand search across the full stored text
+
+- Source chips and a visible evidence trail for web research
+
+Voice pipeline
+
+## From speech to text, and back again - through DeepInfra
+
+### Listening
+
+The browser sends short mono float32 PCM chunks to Zivo’s server, which buffers them and sends new speech to DeepInfra Whisper for interim tentative words. Your words appear in the flat live bubble while you speak; stopping sends the full utterance for the final transcript (measured around 3 seconds for a 12-second clip) and sends it straight to the tutor turn - no second speech pass. Audio is sent to DeepInfra for transcription, and cancelling discards the buffer without calling the API.
+
+### Speaking
+
+DeepInfra’s Xiaomi MiMo TTS synthesises Zivo’s replies in one cloud request, and the WAV is kept in a 500 MB LRU cache for replay. The interface reveals each word in time with the audio using fallback playback timing, supports a voice-speed control that adjusts style and playback, and turns all voice off in quiet mode so typed study stays silent. A dictation flight log keeps words-per-minute stats for spoken turns.
+
+Architecture
+
+## What Pi does - and what stays deterministic
+
+Pi is the only LLM runtime in Zivo, with a selectable Command Code or OpenCode Go plan. Everything that can be checked, parsed, graded or scheduled without a model is kept deterministic on the Zivo server.
+
+Handled by Pi | Handled deterministically or by cloud speech adapters |
+
+Tutor explanations, follow-ups and quiz/study-block decisions | Speech recognition (DeepInfra Whisper) and speech synthesis (Xiaomi MiMo) through cloud APIs, with audio sent to DeepInfra |
+
+Diagram illustration (a separate Pi pass with a checker) | File extraction, Tesseract OCR, document map and BM25 retrieval |
+
+Optional web research through a keyless Pi extension | Block parsing/validation, visual-coherence repair, code-review grading |
+
+Writing coach analysis and learner-memory tool calls | Learning Ledger scheduling, review grading and mastery aggregation |
+
+At a glance: a single-page web app in the browser talks to a Python HTTP server hosted at zivo.fyi. The server keeps per-account conversation history and review state in PostgreSQL, sends speech to DeepInfra cloud APIs, calls Pi for every learner turn and illustration, and cleans up temporary files after the turn.
+
+Keep reading
+
+## See how Zivo compares - and where it doesn’t fit.
+
+Curious whether a hosted voice-first tutor is right for your study routine? Read the honest comparison and the full FAQ.
+
+Compare study tools Read the FAQ
+
+
+---
+
+Honest comparison
+
+# Zivo vs. a chatbot or a flashcard app.
+
+General AI chat is broader. Flashcard apps are more portable. Zivo is built for one specific loop - studying with your own notes, by voice or text, with active checks, spaced review and a PostgreSQL workspace.
+
+Zivo is a voice-first, documents-first AI tutor hosted at zivo.fyi that combines explanations, active recall and spaced review in one workspace. A general-purpose AI chat is the better choice for broad, casual questions across platforms; a dedicated flashcard app is better for mature mobile review and shared decks. Zivo fits when you want the whole learning loop in one place behind Google sign-in, with speech through DeepInfra cloud APIs and model calls through Pi.
+
+At a glance
+
+## Feature comparison
+
+“Varies” means the capability depends on the specific product, plan or add-on. Use this table as a conversation starter, not a substitute for trying a tool with your own material.
+
+What you need | General-purpose AI chat | Dedicated flashcard app | Zivo |
+
+Voice-first, live conversation | Varies by app; often tap-to-talk | Limited or absent | Built in: live DeepInfra Whisper transcript, Xiaomi MiMo spoken replies, dictation pace log |
+
+Answers grounded in your documents | Often requires manual uploads or connectors | Cards are created from notes you write or import | Documents-first: files attached to the chat are prioritized, named and searched on demand |
+
+Active checks while learning | Usually prose answers; quizzes are an extra prompt | Recall is the core loop | Quick checks, Spot-the-bug code reviews, study blocks and teach-back prompts |
+
+Diagrams and visual study aids | Text-first; images vary by product | Usually simple card layouts | Pi-redrawn diagrams plus flowcharts, mind maps, timelines, compare tables and more |
+
+Spaced review of what you got wrong | Not native; you manage prompts yourself | Mature SRS scheduling and mobile review | Learning Ledger + Review Queue with topic mixing, mastery map and server-graded checks |
+
+Speech, files and history handling | Typically cloud-hosted | Varies; decks often sync to an account | Speech audio and reply text go to DeepInfra; model calls go via Pi to Command Code or OpenCode Go; OCR, parsing and PostgreSQL history stay in Zivo's per-account workspace on its server |
+
+Works on multiple platforms | Usually yes, including phones | Usually iOS, Android and web | Yes in a modern browser at zivo.fyi (desktop and mobile PWA) |
+
+Account and setup | Sign-up is the norm | Sign-up is the norm for sync | Google sign-in on zivo.fyi; no install needed, with an optional PWA install |
+
+Where Zivo shines
+
+## Three loops Zivo closes that a text box doesn’t
+
+### The voice loop
+
+Speaking is the fastest way to think out loud. Zivo’s live cloud transcript, spoken replies, read-along reveal and dictation pace log make conversation the primary interface rather than a microphone bolted onto a chat box.
+
+### The grounding loop
+
+Your PDFs, notes and slides come first. Zivo names the file or section it used, says when a point is outside your material, and treats web research as a last resort with cited source chips.
+
+### The memory loop
+
+Quick answers fade. Zivo logs every quiz pick, flashcard rating and review, then feeds a compact private brief into the next turn - so follow-ups respond to what you actually got wrong.
+
+Where other tools are better
+
+## When you should choose something else
+
+A fair comparison has to include the cases where Zivo is not the right tool.
+
+### General AI chat or search
+
+Choose a general assistant when you need the widest breadth, fast mobile access, integrations with email and calendars, or real-time multimodal chat across devices. Zivo is a focused tutor, not a replacement for every AI tool.
+
+### A dedicated flashcard or SRS app
+
+Choose a mature flashcard app if your priority is thousands of existing cards, shared decks, Anki add-ons and polished phone review. Zivo’s Review Queue is newer and focused on material learned in its own chats.
+
+### A classroom or LMS platform
+
+If you need teacher dashboards, rosters, assignments, proctoring or institution-managed accounts, use a course platform. Zivo admits individual Google accounts with separate PostgreSQL workspaces, not classroom administration or student rosters.
+
+### Offline-only or anonymous use
+
+Zivo needs connectivity for speech (DeepInfra cloud APIs) and model calls (Pi to Command Code or OpenCode Go), and the hosted app at zivo.fyi requires Google sign-in. If you need a fully offline or account-free tutor, choose a different tool.
+
+Decision guide
+
+## Is Zivo a fit for your study routine?
+
+### Zivo is a good fit if…
+
+- You want a browser-based tutor at zivo.fyi with a Google account.
+
+- You learn best by talking things through and being asked questions back.
+
+- You want your own notes and PDFs to be the first source, not an afterthought.
+
+- You want explanations, quizzes, diagrams and review in one place instead of four tabs.
+
+- You are comfortable that speech goes to DeepInfra cloud APIs and model calls go through Pi to your selected provider, while history stays in your PostgreSQL workspace.
+
+### Zivo is not a fit if…
+
+- You need a fully offline or anonymous tutor with no account and no cloud APIs.
+
+- You need multi-user classrooms, rosters, teacher analytics or school-managed accounts.
+
+- You want a mature Anki-scale deck ecosystem and shared decks.
+
+- You want a general assistant for email, calendar, coding tasks and web browsing across apps.
+
+- You expect a guaranteed-correct answer: Zivo can be wrong, like any model-backed tutor.
+
+Go deeper
+
+## See the teaching loop, or read the source.
+
+How Zivo teaches explains the documents-first loop, voice pipeline, study blocks and Review Queue in detail.
+
+How Zivo works GitHub ↗
+
+FAQ → Direct answers about setup, privacy, cloud speech and spaced review. Privacy & data flow → Exactly what stays in your workspace and what leaves it. Back to overview → What Zivo is and how a session feels.
+
+
+---
+
+Pricing & quotas
+
+# Free during early access. Honest limits.
+
+Zivo is in early access at zivo.fyi. There is no subscription, no in-app purchase and no paid tier today. The hosted service runs on the operator’s cloud credentials with daily per-account quotas.
+
+Early access at zivo.fyi is free. Each signed-in Google account gets its own PostgreSQL workspace and a daily usage allowance that keeps the shared service fair. If a paid plan is ever introduced, this page and the app will say so clearly before any charge.
+
+One hosted workspace
+
+## Free early access at zivo.fyi.
+
+Sign in with a verified Google account and open your own workspace. The hosted service covers cloud speech, model calls and storage under daily fair-use quotas.
+
+01
+
+### Hosted at zivo.fyi - free early access
+
+Sign in with a verified Google account and open your own workspace immediately. No card, no subscription and no in-app purchase.
+
+- Included: tutoring by voice or text, documents and OCR, quick checks, study blocks, diagrams, spaced review, Writing coach, Speaking lab, Explore prompts, Plan and Vocabulary.
+
+- Your workspace: chats, sources, review state, profile and memories live in a separate PostgreSQL schema for your account.
+
+- Fair use: daily per-account quotas apply to cloud API calls, tutor turns, speech and illustrations.
+
+- Credentials: DeepInfra speech and the selected Pi model plan are provided by the operator.
+
+Open Zivo at zivo.fyi ↗
+
+02
+
+### How the free workspace stays sustainable
+
+Quotas keep cloud speech and model costs predictable while Zivo is free. If a paid plan is ever introduced, it will be explained clearly before any charge.
+
+- Software: no licence fee, subscription or in-app purchase during early access.
+
+- Provider costs: DeepInfra cloud speech and the selected Pi model plan are provided by the operator within fair-use quotas.
+
+- Operations: the operator manages hosting, updates, TLS and backups.
+
+- Daily quotas: counted per account and reset each day; live usage appears on the Account page.
+
+Read the FAQ
+
+Limits are configured by the operator and may change as early access evolves. Live usage for your workspace is shown in the app.
+
+Hosted daily limits
+
+## What the free workspace includes each day.
+
+Quotas are counted per account, per day, in the server’s usage table and reset each day. They protect the shared service from runaway costs and keep it usable for everyone.
+
+Meter | Current hosted daily limit | What it covers |
+
+Tutor turns | 150 per day | Messages sent to Zivo for tutoring, explanations, quizzes and regeneration. |
+
+API requests | 1,500 per day | Authenticated app requests across the workspace, including history, library, review and page data. |
+
+Voice characters | 60,000 characters per day | Reply text sent to cloud text-to-speech when spoken replies are on. |
+
+Speech recognition | 300 calls per day | Cloud Whisper requests for live dictation and spoken turns. |
+
+Illustration jobs | 20 per day | Pi-redrawn diagram jobs where illustrations are enabled for the workspace. |
+
+Limits are configured by the operator and may be adjusted as the early-access service changes; the Account page in the app shows today’s live usage against the limits for your workspace. Quiet mode uses no voice characters or speech-recognition calls. Reaching a limit shows a clear message instead of charging you.
+
+### Why quotas instead of a price?
+
+Speech and model calls cost the operator real money per use. A daily allowance lets people try the whole learning loop for free without turning the service into a cost attack surface. It also keeps the product honest while it is still early.
+
+### What happens if I hit a limit?
+
+The request that crosses the line is declined for that day; your saved chats, documents and review ledger are untouched. Most limits reset with the next usage day. Provider-wide outages are separate from quotas and appear in Help & status.
+
+No surprises
+
+## What we promise about pricing today.
+
+### No hidden charge
+
+There is no card on file, no trial countdown and no in-app purchase. Opening the hosted app does not start a subscription.
+
+### Changes are announced
+
+If a paid plan is introduced later, the public page and the app will describe what is free, what changes and when, before anything is billed.
+
+### No card required
+
+There is no card on file and no trial countdown. The free workspace opens with a Google sign-in and the same daily quotas apply to every account.
+
+Early access. Zivo is an early hosted product, not a certified or audited service. Features, quotas and provider choices may change as it matures. See Terms of use and Privacy & data flow.
+
+Keep exploring
+
+## Ready to try the free early-access workspace?
+
+Sign in with your Google account at zivo.fyi, or read how the tutor loop works first.
+
+Open Zivo at zivo.fyi ↗ How Zivo teaches
+
+
+---
+
+Frequently asked questions
+
+# Zivo, answered straight.
+
+What Zivo is, how its learning loop works, what stays in your workspace and what leaves it, what it cannot do yet, and how to use it.
+
+About Zivo
+
+## What Zivo is - and what it isn’t
+
+### What is Zivo?
+
+Zivo is a voice-first AI tutor hosted at zivo.fyi. You sign in with Google, talk or type a question, attach your own notes or files, and get clear explanations, quizzes and study aids. A durable Learning Ledger then schedules spaced review of what you have learned. Speech runs through DeepInfra cloud APIs (Whisper and Xiaomi MiMo TTS), explanations and diagrams run through Pi with your selected Command Code or OpenCode Go plan, and history lives in your account's PostgreSQL workspace.
+
+### Is Zivo an AI chatbot?
+
+No. Zivo uses a chat thread as its interface, but it is built around a tutoring loop rather than open-ended conversation. It prioritizes your uploaded documents, asks you questions back, grades quick checks and code reviews, adds diagrams and study blocks, and tracks what you should review later.
+
+### Who is Zivo for?
+
+Zivo is for students, exam candidates, self-directed learners and technical learners who like thinking out loud and want their own notes quizzed back. It is designed for individual learners with Google accounts, where each account gets its own PostgreSQL workspace; it is not a classroom, LMS or team administration platform.
+
+### How do I get Zivo, and does it cost anything?
+
+Zivo is live in early access at https://zivo.fyi and its source code is on GitHub. There is no in-app purchase or subscription. The hosted service uses the operator's DeepInfra and Command Code or OpenCode Go credentials and is free during early access, with daily quotas. Access uses verified Google sign-in, with separate per-account workspaces; see the pricing page for current limits.
+
+Learning & memory
+
+## How Zivo teaches and remembers
+
+### How does Zivo teach a new topic?
+
+Zivo follows a five-step loop: ask by voice or text, ground the answer in attached documents, check understanding with a quick check or code review, add a visual or study aid when it helps, and schedule the idea for spaced review. Each turn carries forward a compact profile and learning-ledger brief.
+
+### How does spaced repetition work in Zivo?
+
+Every stored quick check and flashcard deck becomes a review item in the Learning Ledger. A deterministic SM-2-lite scheduler updates its due date after each attempt: Again returns in 10 minutes, Hard and Good grow the interval gradually, and Easy grows it faster. The Review Room mixes due items across topics, and a Learning Map shows mastery by topic.
+
+### What are study blocks?
+
+Study blocks are structured learning aids Zivo can attach to a reply: flowcharts, mind maps, timelines, comparison tables, key terms, numbered steps, interactive flashcards and Spot-the-bug code reviews. They are validated on the server, stored with the conversation, restored from history and included in downloaded study notes.
+
+### Does Zivo use RAG, embeddings or a vector database?
+
+No. Zivo uses index-free document reading. Files are extracted with local tools on the Zivo server (Tesseract OCR and Python parsers), small batches are sent in full to the model, while larger batches get a document map and relevance-ranked passages from a deterministic BM25-style scorer. During a turn, Pi can also call a search_documents tool over the full stored text.
+
+### Can Zivo quiz me from my own notes?
+
+Yes. Attach your notes, a PDF or an image, then ask Zivo to quiz you. It can generate a four-option quick check, flashcards or other study blocks grounded in your file. Quick checks and flashcards become review items, and answers are graded on the server or rescheduled deterministically.
+
+### Does Zivo help with programming?
+
+Yes. Zivo can include a code-review study block: a short snippet with a findable bug. You mark the buggy line or lines, explain what goes wrong, and compare your reasoning with the reference explanation and fix. It also supports debugging explanations, algorithm tracing and code-related questions by voice or text.
+
+Voice, documents & privacy
+
+## What stays in your workspace
+
+### How does voice conversation work?
+
+When you tap the orb, the browser streams short mono audio chunks to Zivo's server, which sends speech to DeepInfra Whisper for transcription: interim words appear as tentative text while you speak, and stopping sends the full utterance for the final transcript. Replies can be read aloud with Xiaomi MiMo TTS through DeepInfra, with word-by-word highlights that follow playback and adjustable speed. Quiet mode turns voice off; audio and reply text are sent to DeepInfra when voice is used.
+
+### What file types can I upload?
+
+Zivo ingests PDF, DOCX, TXT, Markdown, CSV, JSON, HTML and images such as PNG or JPG. Image text is read with local Tesseract OCR on the Zivo server. Files up to 1 GB are supported through a raw binary upload path, and extracted documents are stored in your PostgreSQL workspace's Source shelf and ranked and searched without an embedding index.
+
+### Does Zivo work offline?
+
+No. Zivo is online-only: the app shell, tutoring, speech, OCR, file parsing, grading, review scheduling and PostgreSQL history all need a connection to the Zivo server. There is no offline mode or cached app shell. Web research is optional.
+
+### What data leaves my workspace?
+
+When you use voice, audio for recognition or reply text for synthesis goes to DeepInfra. The content needed for an explanation or diagram goes through Pi to your selected Command Code or OpenCode Go provider, including relevant document passages, your question and the per-turn learner context. Web research contacts public search endpoints and pages only when used. OCR, file parsing, grading and your PostgreSQL history stay on the Zivo server at zivo.fyi; Google handles sign-in and Zivo stores only your Google profile fields (sub, email, name, picture) for the session and account record.
+
+Setup & limits
+
+## Using Zivo, and what to expect
+
+### What platforms does Zivo support?
+
+Zivo runs in any modern desktop or mobile browser at https://zivo.fyi and is installable as a PWA on supported browsers. Native iOS and Android apps are not offered.
+
+### How do I start using Zivo?
+
+Open https://zivo.fyi and sign in with a verified Google account. There is no install step; the app can be installed as a PWA from the browser if you want an app icon. No card is needed during early access.
+
+### Can more than one learner use Zivo?
+
+Yes. On https://zivo.fyi, Google sign-in admits verified Google accounts (open sign-ups are enabled at the operator's discretion, with optional allowlists or domain rules). The owner account uses the public schema and each other account gets its own PostgreSQL schema, with optional account caps and daily quotas. Each account's chats, sources and review state stay isolated in its own schema.
+
+### How accurate is Zivo, and can I trust its answers?
+
+Zivo can be wrong, like any tutor or model-backed system. It is designed to show sources, cite your files and check understanding, which helps you catch mistakes, but you should verify anything important. It is a study aid, not a substitute for a qualified teacher, examiner or primary source.
+
+### Is Zivo accessible?
+
+Zivo includes keyboard shortcuts, a command palette, visible focus outlines, ARIA dialogs, a quiet voice-off mode and a live transcript. Accessibility is treated as ongoing work in an early hosted product, not a certified compliance claim; if you rely on a specific assistive technology, test the current build before depending on it.
+
+### Where can I find the source and updates?
+
+The source code, issue tracker and setup notes live at github.com/BenitoJD/zivo-tutor. The public site also publishes llms.txt and llms-full.txt for AI answer engines. Features and APIs may evolve while Zivo remains in early access.
+
+Still curious?
+
+## See how the loop works in practice.
+
+The teaching-loop page walks through documents-first retrieval, study blocks, cloud speech and the Learning Ledger.
+
+How Zivo works Compare tools
+
+
+---
+
+Privacy & data flow
+
+# Private by architecture, not just by promise.
+
+Zivo keeps documents, OCR, history and your learning ledger in PostgreSQL on the Zivo server at zivo.fyi. This page explains exactly what stays in your workspace, what leaves it, and the honest limits of an early hosted product.
+
+Zivo processes OCR, file extraction, grading, review scheduling and chat history on its server, stored in your account's PostgreSQL workspace. Voice uses DeepInfra cloud APIs (Whisper ASR and Xiaomi MiMo TTS), so audio for transcription and reply text for synthesis are sent to DeepInfra. Tutor turns, quizzes and diagrams go through Pi to your selected Command Code or OpenCode Go plan, so that call content leaves the workspace. Google OAuth handles sign-in, and Zivo itself has no telemetry, analytics or third-party tracking scripts.
+
+Data flow
+
+## What runs where
+
+Layer | What it handles | Where it runs | Leaves your workspace? |
+
+Google sign-in | Identity fields (sub, email, name, picture) and sign-in admission | Browser to Google OAuth; signed session cookie at zivo.fyi | Yes - to Google for sign-in |
+
+Speech recognition | Microphone audio → live transcript (Whisper large-v3-turbo) | Zivo server → DeepInfra API | Yes - audio sent to DeepInfra |
+
+Speech synthesis | Replies → audible speech (Xiaomi MiMo TTS) | Zivo server → DeepInfra API | Yes - reply text sent to DeepInfra |
+
+Document extraction & OCR | PDF, DOCX, HTML, CSV, text and image text | Local parsers and Tesseract on the Zivo server | No - stays in the workspace |
+
+History & learning ledger | Chats, quiz attempts, flashcards, review schedule, profile and memories | PostgreSQL on zivo.fyi, per-account schema | No - stored in your workspace database |
+
+Tutor & illustrator model calls | Explanations, quizzes, study blocks, diagram refinement, writing review | Pi runtime → Command Code or OpenCode Go plan | Yes - the call content |
+
+Web research (optional) | Search queries and public pages requested by the research tool | Keyless helper → public sites | Only when used |
+
+Browser preferences | Theme, voice on/off, reasoning level, sidebar state | Browser localStorage on this device | No |
+
+Leaving the workspace
+
+## What a model or speech call contains
+
+Zivo has no direct HTTP calls to LLM providers in application code. Every learner turn, quiz decision and diagram refinement runs through Pi, configured with the selected Command Code or OpenCode Go plan. That model call carries what the tutor needs to answer:
+
+- Your current message (typed text or the finalized speech transcript).
+
+- Relevant document context: attached extracted text or ranked passages, plus search results if Pi calls its document-search tool.
+
+- Conversation context: earlier turns in the same chat or a compact rebuilt transcript when Pi's local session file has expired.
+
+- Per-turn learner context: the current local date and time, your learner profile and saved memories, and the private Learning Ledger brief (due counts and recent results).
+
+The static system prompt stays fixed; personalization is added at the tail of the per-turn input.
+
+### Cloud speech and optional web research
+
+Voice uses DeepInfra cloud APIs: recorded audio is sent to Whisper for transcription, and reply text is sent to Xiaomi MiMo TTS for spoken replies. Audio for recognition and reply text for synthesis therefore leave the Zivo server to DeepInfra, whose terms and retention practices apply.
+
+When a question needs current or external facts, Pi can call a keyless research helper that queries public search endpoints and fetches a small number of public pages. Those queries and page requests leave the Zivo server. Search output is ranked locally, and the sources it used appear as clickable chips under the reply.
+
+The operator can disable web research with the environment variable:
+
+ZIVO_WEB_RESEARCH=0
+
+Web research never runs on its own for greetings, document-only questions or normal explanations unless the tutor decides it is needed.
+
+Staying in your workspace
+
+## What stays with Zivo
+
+### Workspace stores and runtime files
+
+- PostgreSQL: conversations, quiz answers, code-review state, study blocks, dictation stats, profile, memories, review items and attempts. On zivo.fyi each Google account has its own tenant schema (the owner account uses public; other accounts use u_<hash> ).
+
+- Pi session files: JSONL transcripts for conversation continuity, written with a per-tenant prefix and pruned after 24 hours by default.
+
+- Uploaded files: extracted text joins your Source shelf in PostgreSQL; uploads are processed on the Zivo server and are not sent to a cloud storage bucket by Zivo.
+
+- Backups: verified compressed archives are written under ZIVO_BACKUP_DIR, with a per-tenant subfolder for non-owner accounts.
+
+- Speech: there are no local speech models. DeepInfra Whisper and Xiaomi MiMo run in the cloud and receive audio or reply text when voice is used.
+
+### Controls you have today
+
+- Quiet mode: the topbar Voice toggle stops speech playback, hides the orb and microphone controls, and asks the server to skip speech synthesis entirely.
+
+- Delete a chat: removes the conversation from Postgres, clears Pi session files for that chat, clears cached speech for it and drops in-memory session state.
+
+- Sign out: /api/auth/logout clears the signed session cookie and returns to the login page; on zivo.fyi the app and API require a valid Google session.
+
+- Provider keys: Pi's Command Code or OpenCode Go credentials and the DeepInfra key are configured by the operator on the server, never stored in the repo.
+
+- Data controls: Settings includes export, backup, retention and delete options for your workspace.
+
+Honest limits
+
+## What “privacy-conscious” does not mean here
+
+Trust comes from being precise. This is an early hosted product, not a certified privacy product.
+
+Open Google sign-up with per-account workspaces. The hosted app admits verified Google accounts with an optional user cap and daily per-account quotas. Per-account PostgreSQL schemas separate workspaces, but Zivo is an early product, not an audited multi-tenant service, so do not use it for regulated, confidential or other people's sensitive data.
+
+Speech and model calls leave the workspace. Audio and reply text go to DeepInfra cloud APIs; explanations, quizzes, diagrams and writing reviews are generated by a remote model through Pi to your selected Command Code or OpenCode Go plan. Those providers' terms and retention practices apply. Zivo itself adds no telemetry or tracking.
+
+Assistant access is powerful. Zivo can read the files and chats in your workspace, use the configured model and speech accounts, and run diagram tooling on the server. Review what the assistant does before approving sensitive actions, and keep secrets out of chats and documents.
+
+Not independently audited. This website and Zivo are informational; they are not legal advice or a compliance certification. Review the source code and your own risk tolerance before using Zivo with sensitive material.
+
+Keep exploring
+
+## Questions about data, cloud speech or platform support?
+
+The FAQ covers data flows, cloud speech, file types, platform support, Google sign-in and more. The source code is the final reference for how anything works.
+
+Read the FAQ View source ↗
+
+
+---
+
+Terms of use
+
+# Plain-language terms.
+
+These terms cover the hosted early-access service at zivo.fyi and the public website.
+
+Use Zivo as a study aid, not as an authority. The service is provided as-is during early access, quotas and features may change, and Zivo can be wrong. Your content stays yours; the operator processes it only to run the service and uses third-party providers for sign-in, speech and model calls.
+
+The service
+
+## Early access, provided as-is.
+
+### 1. What you get
+
+Zivo is an early-access, voice-first AI tutor hosted at zivo.fyi. It lets signed-in learners ask questions by voice or text, attach their own documents, receive explanations, quizzes and study aids, and track spaced review in a personal PostgreSQL workspace. The public website explains features and setup; the actual app may change during early access.
+
+### 2. No warranty or guaranteed availability
+
+Zivo is provided “as is” and “as available”, without warranties of any kind. It can be unavailable, lose features, change quotas or change providers. It can also produce incorrect, incomplete or misleading answers. Always verify important facts, calculations and sources with a teacher, examiner, original material or another dependable source.
+
+### 3. Not for high-stakes decisions
+
+Do not rely on Zivo for medical, legal, financial, safety, immigration or other high-stakes decisions. Zivo is a study aid, not a qualified teacher, examiner, professional adviser or primary source. If a decision matters, consult a qualified person and the underlying source material.
+
+### 4. Accounts and access
+
+The hosted app uses Google sign-in for verified Google accounts. You are responsible for activity under your sign-in. The operator may admit or decline accounts, enable or disable open sign-ups, apply account caps, or apply daily quotas to protect the service. Do not share your account or try to access another learner’s workspace.
+
+Acceptable use
+
+## Keep the service safe for everyone.
+
+### Please do
+
+- Use Zivo for legitimate learning, study and teaching preparation.
+
+- Respect third-party rights in anything you upload or ask about.
+
+- Keep secrets, API keys, passwords and other people’s sensitive data out of chats and documents.
+
+- Report bugs and failures through the public issue tracker or contact page.
+
+### Please do not
+
+- Attack, overload, scrape or attempt to bypass sign-in, quotas or workspace isolation.
+
+- Use the service for unlawful activity, harassment or content that harms others.
+
+- Upload material you have no right to process or share.
+
+- Resell mass access to the hosted service without the operator’s permission.
+
+The operator may suspend access or remove content that appears to violate these rules or that creates a security, abuse or legal risk. Where reasonable, the operator will try to explain what happened.
+
+Your content & data
+
+## You keep ownership of what you bring.
+
+You keep whatever rights you already have in the messages, files, notes and other material you upload. You give the operator permission to store, parse, search and process that material only as needed to run Zivo for you: OCR and document extraction, tutoring calls through Pi, speech through DeepInfra, spell/format handling in code, backups and the learning ledger.
+
+Do not upload confidential, regulated or other people’s sensitive material. Zivo is an early hosted product, not an audited compliance service.
+
+Zivo adds no telemetry or third-party tracking scripts. Processing involves third-party providers: Google handles sign-in; DeepInfra handles cloud speech recognition and synthesis; your selected Command Code or OpenCode Go plan handles model calls through Pi; optional web research contacts public sites only when used. Their terms apply to their parts of the flow.
+
+You can delete chats, words, memories and workspace data from the app. Backup archives kept by the operator follow the retention settings you choose. See Privacy & data flow for the full map.
+
+Costs, changes and ending use
+
+## No surprises, but an early product changes.
+
+### Costs and quotas
+
+The hosted early-access service is currently free with daily quotas. There is no subscription or in-app purchase today. If paid plans are introduced, the public pricing page and app will explain the change before any charge; you will not be billed retroactively for usage that was free.
+
+### Changes and discontinuation
+
+Features, quotas, provider choices and these terms may change. Meaningful updates will be reflected on this page with a new date. You may stop using the hosted service at any time and delete your data; the operator may suspend or discontinue the early-access service.
+
+### Your controls
+
+You can delete chats, vocabulary, memories and workspace data in the app, export or back up your workspace from Settings, and stop using the hosted service at any time.
+
+### Liability and disputes
+
+To the extent permitted by law, the operator is not liable for indirect or consequential losses, lost data, or decisions made in reliance on model output. Keep your own copies of anything important. These plain-language terms are not legal advice and may be updated as the product matures.
+
+Last updated: 21 December 2026. Questions about these terms can be raised through the contact page.
+
+Keep exploring
+
+## Questions about data or limits?
+
+The FAQ covers setup, Google sign-in, cloud speech, data flow and when Zivo is not a fit.
+
+Read the FAQ Read the privacy notes
+
+
+---
+
+About Zivo
+
+# A calmer way to understand.
+
+Zivo began from a simple frustration: most AI study tools stop at a polished answer. Understanding takes a loop - ask, ground the idea in your own material, check it, picture it, and meet it again later. Zivo is built around that loop.
+
+Zivo is a voice-first, documents-first AI tutor hosted at zivo.fyi. It combines explanations, active recall and spaced review in a personal PostgreSQL workspace, with cloud speech through DeepInfra and model calls through Pi.
+
+Design principles
+
+## Four ideas shape every screen.
+
+01
+
+### Voice-first, not voice-added
+
+Speaking is the fastest way to think out loud. The live transcript appears while you talk, replies reveal with spoken playback, and dictation pace is logged. Quiet mode stays one click away for typing or reading.
+
+02
+
+### Your documents come first
+
+Answers start from your notes, PDFs and images. Zivo parses and OCRs them locally, stores extracted text in your Source shelf, names the file or section it used, and treats web research as an optional last resort.
+
+03
+
+### Remembering is the point
+
+Quick checks, flashcards, code reviews and study aids aren’t decoration. They feed a Learning Ledger that schedules spaced review by topic, so the next conversation builds on what you actually remember.
+
+04
+
+### Calm, flat and legible
+
+The workspace uses solid paper, crisp 1 px rules and a small blue accent instead of gradients and glow. One deliberate exception is the Tide Lens orb, the single place where a little material depth belongs. The goal is a room you can think in.
+
+Beyond a chat box
+
+## Seventeen focused workspace pages.
+
+Zivo is organized around the jobs a learner actually has, not around a single endless transcript.
+
+### Start & ask
+
+Tutor for conversation, Today for a daily snapshot and next step, and Explore for a curated library of study prompts.
+
+### Study & practise
+
+Review for the due queue and mastery map, Study library for saved aids, Sources for documents, Practice for question banks and quiz packs, Plan for deadlines and Vocabulary for saved words.
+
+### Create & reflect
+
+Writing coach reviews your own messages, Speaking lab charts pace and practice, and Progress shows activity and reports over time.
+
+### Make it yours
+
+Profile keeps what Zivo remembers and your goal spaces, Account shows sign-in and daily usage, Settings holds appearance and data controls, and Help checks service status.
+
+### Keyboard-first
+
+A command palette ( ⌘K ) and short G chords move between pages without breaking flow. Shortcuts documents every key in one place.
+
+### Learn on the go
+
+The app is installable as a progressive web app, plus layouts tuned for phones, fold-sized screens and short landscape viewports.
+
+How it is built
+
+## Simple parts, assembled carefully.
+
+Zivo is a single Python web server with a vanilla HTML, CSS and JavaScript workspace. PostgreSQL stores chats, documents, review items, profile and memories; each hosted account gets its own schema. There is no vector database: document reading is index-free, using full text or BM25-ranked passages computed on the fly.
+
+Pi is the only LLM runtime. It runs the tutor turn, quiz follow-ups, writing review and illustration pass, using the Command Code or OpenCode Go plan selected in Settings. Speech is cloud-only through DeepInfra Whisper and Xiaomi MiMo TTS.
+
+The source is public on GitHub so you can inspect the teaching policy, review scheduling rules, security headers and quota checks. The project is built in the open and remains in early access; features, providers and limits will keep evolving.
+
+Zivo adds no analytics or third-party tracking scripts. The public site publishes llms.txt and llms-full.txt for readers and AI answer engines.
+
+View source on GitHub ↗
+
+Honest status
+
+## An early product with clear edges.
+
+### What it is good at
+
+Explaining hard ideas in plain language, grounding answers in your own notes, quizzing you back, drawing study aids and bringing ideas around again for review.
+
+### What it needs
+
+Connectivity for speech and model calls, a modern browser, and a willingness to verify anything important. It is not a replacement for a teacher, examiner or primary source.
+
+### Who builds it
+
+Zivo is an independent project by BenitoJD, developed in public on GitHub. Bug reports, corrections and feature ideas are welcome through the issue tracker.
+
+Keep exploring
+
+## See the teaching loop for yourself.
+
+Or try the hosted early-access workspace with your Google account.
+
+Open Zivo at zivo.fyi ↗ How Zivo teaches
+
+
+---
+
+Contact & support
+
+# Questions, bugs and ideas.
+
+Zivo is an independent early-access project. The fastest way to reach the maintainer is the public GitHub issue tracker; most usage questions are already answered in the FAQ and in Help & status inside the app.
+
+For bugs and feature requests, open an issue on GitHub. Include what you tried, what you expected and what happened instead. Never include API keys, passwords, private notes or other people’s personal data in a public issue.
+
+Where to go
+
+## Pick the right channel.
+
+01
+
+### Bugs & feature requests
+
+Open an issue in the public GitHub repository. Search existing issues first so duplicates stay tidy.
+
+- Browser and device, plus the page or workspace page involved.
+
+- Steps to reproduce, what you expected and what happened.
+
+- The exact error message or a screenshot with personal content hidden.
+
+- For speech issues: whether quiet mode is off, which action was used and whether other voice actions work.
+
+Open GitHub issues ↗
+
+02
+
+### Using Zivo
+
+Check the written guides first - they cover most questions about accounts, quotas, privacy and document types.
+
+- FAQ - 20 direct answers about setup, cloud speech and limits.
+
+- Pricing & quotas - what the free hosted workspace includes each day.
+
+- Help & status in the app - service readiness and troubleshooting (sign-in required).
+
+Writing a useful report
+
+## What helps a bug get fixed quickly.
+
+### Make it reproducible
+
+Describe the shortest sequence that shows the problem. Mention whether it happens with a new chat or only one specific conversation.
+
+### Separate content from plumbing
+
+You can describe a bad answer without pasting your private notes. Explain what kind of question it was and what looked wrong.
+
+### Keep secrets secret
+
+Never paste API keys, OAuth secrets, session cookies, passwords or other people’s personal data into an issue, screenshot or chat.
+
+Privacy & security
+
+## Report sensitive problems carefully.
+
+Security or privacy concern? Open a minimal GitHub issue asking for a private channel rather than posting exploit details, tokens or another learner’s data publicly. Include only the affected area and enough context to start a safe conversation.
+
+Data requests? Signed-in learners can delete chats, words, memories and workspace data inside the app, and export or back up their own workspace from Settings or Account. For hosted-account questions, use the issue tracker without including private content.
+
+Zivo does not publish a support phone line or guaranteed response SLA during early access. GitHub issues are monitored on a best-effort basis.
+
+Keep exploring
+
+## Looking for a quick answer?
+
+Most questions about cost, data, speech and sign-in are answered in the FAQ.
+
+Read the FAQ Privacy & data flow

@@ -60,6 +60,8 @@ from contextlib import contextmanager
 from html.parser import HTMLParser
 from xml.etree import ElementTree as ET
 
+import tenant
+
 __all__ = [
     "extract_text",
     "normalise_text",
@@ -67,16 +69,35 @@ __all__ = [
     "MAX_UPLOAD_BYTES",
     "MAX_TEXT_CHARS",
     "SUPPORTED_EXTENSIONS",
+    "MAX_ARCHIVE_ENTRIES",
+    "MAX_ARCHIVE_UNCOMPRESSED_BYTES",
+    "MAX_OFFICE_XML_BYTES",
+    "MAX_PPTX_SLIDES",
+    "MAX_XLSX_SHEETS",
+    "MAX_XLSX_ROWS_PER_SHEET",
+    "MAX_XLSX_TOTAL_ROWS",
+    "MAX_XLSX_COLS",
+    "MAX_EPUB_CHAPTERS",
     "IngestError",
 ]
 
-MAX_UPLOAD_BYTES = 20 * 1024 * 1024      # raw file size cap (20 MB)
+MAX_UPLOAD_BYTES = 1024 * 1024 * 1024    # raw file size cap (1 GB)
 MAX_TEXT_CHARS = 200_000                # extracted text cap after normalisation
 MAX_PDF_PAGES = 200                     # page cap for the pypdf fallback
 PDF_OCR_MAX_PAGES = 5                   # scanned-PDF OCR only reads the first pages
 MIN_PDF_TEXT_CHARS = 20                 # below this a PDF is treated as image-only
 SUBPROCESS_TIMEOUT = 60                 # default timeout for local tools
 MAX_DOCX_XML_BYTES = 80 * 1024 * 1024   # zip-bomb guard for word/document.xml
+MAX_ARCHIVE_ENTRIES = 4000              # zip member count cap for PPTX / XLSX / EPUB
+MAX_ARCHIVE_UNCOMPRESSED_BYTES = 120 * 1024 * 1024  # total uncompressed bytes across members
+MAX_OFFICE_XML_BYTES = 24 * 1024 * 1024  # per-XML part cap
+MAX_PPTX_SLIDES = 500                   # slide cap for presentations
+MAX_XLSX_SHEETS = 50                    # worksheet cap
+MAX_XLSX_ROWS_PER_SHEET = 2000          # row cap per worksheet
+MAX_XLSX_TOTAL_ROWS = 5000              # row cap across the workbook
+MAX_XLSX_COLS = 50                      # column cap per worksheet
+MAX_EPUB_CHAPTERS = 200                 # spine item cap
+MAX_EPUB_CHAPTER_CHARS = 400_000        # per-chapter raw markup cap
 
 # ---------------------------------------------------------------------------
 # Format tables and detection
@@ -90,6 +111,9 @@ _EXT_TO_FORMAT = {
     "html": "html", "htm": "html",
     "pdf": "pdf",
     "docx": "docx",
+    "pptx": "pptx", "ppsx": "pptx",
+    "xlsx": "xlsx", "xlsm": "xlsx",
+    "epub": "epub",
     "png": "image", "jpg": "image", "jpeg": "image", "webp": "image",
     "gif": "image", "bmp": "image", "tif": "image", "tiff": "image",
     "heic": "image", "heif": "image",
@@ -112,6 +136,11 @@ _MIME_TO_FORMAT = {
     "text/html": "html", "application/xhtml+xml": "html",
     "application/pdf": "pdf",
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation": "pptx",
+    "application/vnd.openxmlformats-officedocument.presentationml.slideshow": "pptx",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "xlsx",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.template": "xlsx",
+    "application/epub+zip": "epub",
     "image/png": "image", "image/jpeg": "image", "image/jpg": "image",
     "image/webp": "image", "image/gif": "image", "image/bmp": "image",
     "image/x-ms-bmp": "image", "image/tiff": "image",
@@ -197,8 +226,15 @@ def _sniff(data: bytes) -> str | None:
     if data[:4] in (b"PK\x03\x04", b"PK\x05\x06"):
         try:
             with zipfile.ZipFile(io.BytesIO(data)) as zf:
-                if "word/document.xml" in zf.namelist():
+                names = set(zf.namelist())
+                if "word/document.xml" in names:
                     return "docx"
+                if "ppt/presentation.xml" in names:
+                    return "pptx"
+                if "xl/workbook.xml" in names:
+                    return "xlsx"
+                if "META-INF/container.xml" in names:
+                    return "epub"
         except Exception:
             pass
     return None
@@ -281,7 +317,97 @@ def normalise_text(text: str) -> str:
 normalize_text = normalise_text  # US-spelling alias
 
 
+def normalise_lossless(text: str) -> str:
+    """Lossless normaliser for CSV/TSV/JSON: keeps tabs, repeated spaces and row shape intact."""
+    if not text:
+        return ""
+    text = unicodedata.normalize("NFC", text)
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    text = text.replace("\ufeff", "").replace("\u200b", "").replace("\u200c", "").replace("\u200d", "")
+    text = "".join(" " if (ch.isspace() and ch not in "\n\t") else ch for ch in text)
+    text = "".join(ch for ch in text if ch in "\n\t" or unicodedata.category(ch) != "Cc")
+    lines = text.split("\n")
+    text = "\n".join(lines)
+    return text.strip()
+
+
+def _dataset_profile(text: str, delimiter: str, *, sample_rows: int = 2000) -> dict:
+    """Small deterministic dataset profile for CSV/TSV uploads (bounded, JSON-safe)."""
+    if not text:
+        return {}
+    import datetime as _dt
+    try:
+        delim = delimiter or ","
+        reader = csv.reader(io.StringIO(text), delimiter=delim)
+        try:
+            rows = []
+            hit_limit = False
+            for idx, row in enumerate(reader):
+                if idx >= sample_rows:
+                    hit_limit = True
+                    break
+                rows.append(row)
+        except csv.Error:
+            return {}
+        if not rows:
+            return {}
+        header = [(str(c).strip() or ("column_%d" % (i + 1)))[:60] for i, c in enumerate(rows[0])]
+        # If the first row looks like data (mostly numbers), synthesize column names and keep it.
+        data_rows = rows[1:]
+        first_looks_header = bool(rows[0]) and not all(re.fullmatch(r"[-+]?\d+(?:\.\d+)?", str(c).strip()) for c in rows[0] if str(c).strip())
+        if not first_looks_header:
+            header = ["column_%d" % (i + 1) for i in range(max(len(r) for r in rows[:5]))]
+            data_rows = rows
+        width = min(max(len(header), max((len(r) for r in data_rows[:50]), default=0)), 40)
+        header = (header + ["column_%d" % (i + 1) for i in range(len(header), width)])[:width]
+
+        def infer(col_vals):
+            present = [v.strip() for v in col_vals if str(v).strip()]
+            if not present:
+                return "empty"
+            def is_int(v): return bool(re.fullmatch(r"[-+]?\d+", v))
+            def is_float(v): return bool(re.fullmatch(r"[-+]?\d*\.\d+(?:[eE][-+]?\d+)?", v))
+            if all(is_int(v) for v in present):
+                return "integer"
+            if all(is_int(v) or is_float(v) for v in present):
+                return "float"
+            if all(re.fullmatch(r"(?:true|false|yes|no)", v, re.I) for v in present):
+                return "boolean"
+            if all(re.fullmatch(r"\d{4}-\d{2}-\d{2}", v) for v in present):
+                try:
+                    for v in present[:20]: _dt.date.fromisoformat(v)
+                    return "date"
+                except ValueError:
+                    pass
+            return "text"
+
+        columns = []
+        for ci in range(width):
+            vals = [r[ci].strip() if ci < len(r) else "" for r in data_rows]
+            present = [v for v in vals if v]
+            ctype = infer(vals)
+            col = {"name": header[ci], "type": ctype, "non_empty": len(present),
+                   "missing": len(vals) - len(present), "unique": len(set(present)),
+                   "examples": list(dict.fromkeys(present))[:3]}
+            if ctype in ("integer", "float") and present:
+                try:
+                    raw_nums = [float(v.replace(",", "")) for v in present[:5000]]
+                    nums = [n for n in raw_nums if __import__("math").isfinite(n)]
+                    if nums:
+                        col["min"] = min(nums); col["max"] = max(nums); col["mean"] = round(sum(nums) / len(nums), 6)
+                except (ValueError, OverflowError):
+                    pass
+            columns.append(col)
+        sample = [[str(c)[:120] for c in (r[:width] + [""] * max(0, width - len(r)))] for r in data_rows[:5]]
+        return {"rows_total": len(data_rows), "columns_total": width, "sampled_rows": min(len(data_rows), sample_rows),
+                "truncated": bool(hit_limit), "columns": columns, "sample": sample}
+    except Exception:
+        return {}
+
+
 def _human_bytes(n: int) -> str:
+    if n >= 1024 * 1024 * 1024:
+        return "%.1f GB" % (n / (1024 * 1024 * 1024))
     if n >= 1024 * 1024:
         return "%.1f MB" % (n / (1024 * 1024))
     if n >= 1024:
@@ -317,7 +443,7 @@ def _run_tool(argv, timeout: float = SUBPROCESS_TIMEOUT):
 @contextmanager
 def _temp_file(data: bytes, suffix: str):
     """Write bytes to a private temp file and always remove it afterwards."""
-    fd, path = tempfile.mkstemp(prefix="zivo_ingest_", suffix=suffix)
+    fd, path = tempfile.mkstemp(prefix=tenant.temp_prefix("zivo_ingest") + "_", suffix=suffix)
     try:
         with os.fdopen(fd, "wb") as fh:
             fh.write(data)
@@ -396,6 +522,8 @@ class _HTMLTextExtractor(HTMLParser):
             self.parts.append("\n")
         elif tag == "li":
             self.parts.append("\n- ")
+        elif re.fullmatch(r"h[1-6]", tag):
+            self.parts.append("\n" + "#" * int(tag[1]) + " ")
         elif tag in _HTML_CELL:
             self.parts.append(" | ")
         elif tag in _HTML_BLOCK:
@@ -552,11 +680,82 @@ def _pdf_page_count_from_pdfinfo(data: bytes):
     return None
 
 
-def _ocr_pdf(data: bytes, max_pages: int = PDF_OCR_MAX_PAGES):
-    """Render the first pages of a scanned PDF and OCR them. (text, pages_used)."""
+def _tesseract_tsv(path: str, psm: str = "3", timeout: float = 60):
+    """Run tesseract TSV output and rebuild text plus confidence stats.
+
+    Returns (text, confidence_mean_0_100 or None, word_count, low_conf_word_count).
+    """
+    try:
+        rc, out, _err = _run_tool(
+            ["tesseract", path, "stdout", "-l", "eng", "--psm", str(psm), "tsv"], timeout
+        )
+    except Exception:
+        return "", None, 0, 0
+    if rc != 0 or not out:
+        return "", None, 0, 0
+    try:
+        rows = list(csv.reader(io.StringIO(out), delimiter="\t"))
+    except Exception:
+        return "", None, 0, 0
+    if not rows:
+        return "", None, 0, 0
+    header = [h.strip().lower() for h in rows[0]]
+    def idx(name):
+        try: return header.index(name)
+        except ValueError: return -1
+    i_level, i_page, i_block, i_par, i_line, i_word, i_conf, i_text = (
+        idx("level"), idx("page_num"), idx("block_num"), idx("par_num"), idx("line_num"), idx("word_num"), idx("conf"), idx("text")
+    )
+    if min(i_level, i_text, i_conf) < 0:
+        return "", None, 0, 0
+    lines = []
+    cur_key = None; cur_words = []
+    confs = []; low = 0
+    for row in rows[1:]:
+        if len(row) <= max(i_level, i_text, i_conf):
+            continue
+        if str(row[i_level]).strip() != "5":
+            continue
+        word = str(row[i_text]).strip()
+        if not word:
+            continue
+        try:
+            conf = float(row[i_conf])
+        except (TypeError, ValueError):
+            conf = -1.0
+        if conf < 0:
+            continue
+        key = tuple(row[i] if i >= 0 and i < len(row) else "" for i in (i_page, i_block, i_par, i_line)) if min(i_page, i_block, i_par, i_line) >= 0 else ("", "", "", len(lines))
+        if key != cur_key:
+            if cur_words:
+                lines.append(" ".join(cur_words))
+            cur_words = []; cur_key = key
+        cur_words.append(word)
+        confs.append(conf)
+        if conf < 60:
+            low += 1
+    if cur_words:
+        lines.append(" ".join(cur_words))
+    text = "\n".join(lines).strip()
+    mean = round(sum(confs) / len(confs), 1) if confs else None
+    return text, mean, len(confs), low
+
+
+def _confidence_level(conf):
+    if conf is None:
+        return "unknown"
+    if conf >= 85:
+        return "high"
+    if conf >= 70:
+        return "medium"
+    return "low"
+
+
+def _ocr_pdf_pages(data: bytes, max_pages: int = PDF_OCR_MAX_PAGES):
+    """Render first pages of a scanned PDF and OCR with confidence. Returns (text, used, confidence)."""
     if not (_has_tool("pdftoppm") and _has_tool("tesseract")):
-        return "", 0
-    workdir = tempfile.mkdtemp(prefix="zivo_ingest_pdf_")
+        return "", 0, None
+    workdir = tempfile.mkdtemp(prefix=tenant.temp_prefix("zivo_ingest_pdf") + "_")
     try:
         pdf_path = os.path.join(workdir, "input.pdf")
         with open(pdf_path, "wb") as fh:
@@ -567,28 +766,71 @@ def _ocr_pdf(data: bytes, max_pages: int = PDF_OCR_MAX_PAGES):
             60,
         )
         if rc != 0:
-            return "", 0
+            return "", 0, None
         names = sorted(
             f for f in os.listdir(workdir)
             if f.startswith("page") and f.lower().endswith(".png")
         )
-        texts = []
-        used = 0
+        texts = []; used = 0; confs = []
         for name in names[:max_pages]:
             used += 1
-            rc2, out2, _err2 = _run_tool(
-                ["tesseract", os.path.join(workdir, name), "stdout", "-l", "eng", "--psm", "3"],
-                40,
-            )
-            if rc2 == 0 and out2.strip():
-                texts.append(out2.strip())
-        return "\n\n".join(texts), used
+            page_path = os.path.join(workdir, name)
+            text, conf, _words, _low = _tesseract_tsv(page_path, "3", 40)
+            if not text.strip():
+                text, conf, _words, _low = _tesseract_tsv(page_path, "6", 40)
+            if text.strip():
+                texts.append("[Page %d]\n%s" % (used, text.strip()))
+                if conf is not None:
+                    confs.append(conf)
+        mean = round(sum(confs) / len(confs), 1) if confs else None
+        return "\n\n".join(texts), used, mean
     finally:
         shutil.rmtree(workdir, ignore_errors=True)
 
 
+def _ocr_pdf(data: bytes, max_pages: int = PDF_OCR_MAX_PAGES):
+    """Backward-compatible wrapper: returns (text, pages_used)."""
+    text, used, _conf = _ocr_pdf_pages(data, max_pages)
+    return text, used
+
+
+def _pipe_table_lines(page_text: str) -> str:
+    """Turn aligned multi-space column groups (>=2 consecutive lines) into 'A | B' table rows."""
+    lines = page_text.split("\n")
+    out = []
+    i = 0
+    col_re = re.compile(r"\S {2,}\S")
+    while i < len(lines):
+        if col_re.search(lines[i].strip()):
+            j = i
+            while j < len(lines) and col_re.search(lines[j].strip()):
+                j += 1
+            if j - i >= 2:
+                for ln in lines[i:j]:
+                    out.append(re.sub(r" {2,}", " | ", ln.strip()))
+                i = j
+                continue
+        out.append(lines[i])
+        i += 1
+    return "\n".join(out)
+
+
+def _format_pdf_pages(raw: str, *, layout: bool = True) -> str:
+    """Insert stable [Page N] markers and pipe table rows for aligned columns."""
+    pages = str(raw or "").split("\f")
+    if len(pages) > 1 and not pages[-1].strip():
+        pages = pages[:-1]
+    out = []
+    for idx, page in enumerate(pages, 1):
+        body = _pipe_table_lines(page) if layout else page
+        body = body.strip("\n")
+        if body.strip() or len(pages) == 1:
+            out.append("[Page %d]\n%s" % (idx, body.strip()))
+    return "\n\n".join(x for x in out if x.strip())
+
+
 def _extract_pdf(data: bytes, max_chars: int):
-    """pdftotext first, pypdf fallback, then local OCR for scanned PDFs."""
+    """pdftotext -layout first, pypdf fallback, then local OCR with confidence for scanned PDFs."""
     if b"%PDF-" not in data[:1024]:
         raise IngestError("parse_error", "That file does not look like a valid PDF.")
     extra = {"engine": "pdf", "pages": None, "ocr_used": False}
@@ -596,12 +838,14 @@ def _extract_pdf(data: bytes, max_chars: int):
     errors: list[str] = []
     parsed_ok = False
 
-    # 1) poppler pdftotext: fast and good reading order
+    # 1) poppler pdftotext: fast and good reading order. Large PDFs (up to the
+    # 1 GB upload cap) get proportionally more time before pypdf fallback/OCR.
+    pdf_timeout = 45 if len(data) <= 50 * 1024 * 1024 else min(600, 45 + len(data) // (4 * 1024 * 1024))
     if _has_tool("pdftotext"):
         try:
             with _temp_file(data, ".pdf") as path:
                 rc, out, err = _run_tool(
-                    ["pdftotext", "-enc", "UTF-8", "-q", path, "-"], 45
+                    ["pdftotext", "-layout", "-enc", "UTF-8", "-q", path, "-"], pdf_timeout
                 )
         except Exception as exc:
             rc, out, err = 1, "", str(exc)
@@ -609,7 +853,7 @@ def _extract_pdf(data: bytes, max_chars: int):
             parsed_ok = True
             extra["pages"] = _pdf_pages_from_formfeeds(out)
             if out.strip():
-                raw = out
+                raw = _format_pdf_pages(out, layout=True)
                 extra["engine"] = "pdftotext"
         else:
             errors.append("pdftotext: " + _last_line(err))
@@ -652,7 +896,9 @@ def _extract_pdf(data: bytes, max_chars: int):
                     page_text = reader.pages[i].extract_text() or ""
                 except Exception:
                     page_text = ""
-                parts.append(page_text)
+                body = _pipe_table_lines(page_text).strip()
+                if body:
+                    parts.append("[Page %d]\n%s" % (i + 1, body))
                 total += len(page_text)
                 if total > max_chars + 2000:
                     break
@@ -667,12 +913,15 @@ def _extract_pdf(data: bytes, max_chars: int):
 
     # 3) OCR fallback for image-only PDFs (first PDF_OCR_MAX_PAGES pages only)
     if len(raw.strip()) < MIN_PDF_TEXT_CHARS:
-        ocr_text, ocr_pages = _ocr_pdf(data, PDF_OCR_MAX_PAGES)
+        ocr_text, ocr_pages, ocr_conf = _ocr_pdf_pages(data, PDF_OCR_MAX_PAGES)
         if ocr_text and len(ocr_text.strip()) > len(raw.strip()):
             raw = ocr_text
             extra["engine"] = "pdf-ocr"
             extra["ocr_used"] = True
             extra["ocr_pages"] = ocr_pages
+            if ocr_conf is not None:
+                extra["ocr_confidence"] = ocr_conf
+                extra["ocr_confidence_level"] = _confidence_level(ocr_conf)
 
     if not raw.strip():
         if extra.get("pages") is None:
@@ -906,6 +1155,504 @@ def _extract_docx(data: bytes):
 
 
 # ---------------------------------------------------------------------------
+# Archived office/ebook formats: PPTX, XLSX, EPUB (stdlib zip + ElementTree)
+# ---------------------------------------------------------------------------
+
+_ARCHIVE_DASH_RE = re.compile(r"[\u2012\u2013\u2014\u2015\u2212]")
+
+
+def _zip_safe_name(name: str) -> bool:
+    raw = str(name or "")
+    if not raw or "\x00" in raw or "\\" in raw or raw.startswith("/"):
+        return False
+    parts = [p for p in raw.split("/") if p not in ("", ".")]
+    return bool(parts) and not any(p == ".." for p in parts)
+
+
+def _norm_member(name: str) -> str:
+    return "/".join(p for p in str(name or "").replace("\\", "/").split("/") if p not in ("", "."))
+
+
+def _resolve_member(base_dir: str, target: str):
+    """Resolve an internal zip link relative to base_dir; None if external or unsafe."""
+    from urllib.parse import unquote
+    t = str(target or "").strip()
+    if not t or t.startswith("/") or t.startswith("\\") or "\\" in t or "\x00" in t:
+        return None
+    low = t.lower()
+    if re.match(r"^[a-z][a-z0-9+.-]*:", low) or low.startswith("//"):
+        return None
+    t = t.split("#", 1)[0].split("?", 1)[0]
+    if not t:
+        return None
+    try:
+        t = unquote(t)
+    except Exception:
+        pass
+    base_parts = [p for p in str(base_dir or "").split("/") if p and p != "."]
+    for part in t.replace("\\", "/").split("/"):
+        if part in ("", "."):
+            continue
+        if part == "..":
+            if not base_parts:
+                return None
+            base_parts.pop()
+        else:
+            base_parts.append(part)
+    return "/".join(base_parts) if base_parts else None
+
+
+@contextmanager
+def _validate_archive_zip(data: bytes, required: str, label: str):
+    try:
+        zf = zipfile.ZipFile(io.BytesIO(data))
+    except Exception as exc:
+        raise IngestError(
+            "parse_error",
+            "That file is not a readable %s file (it may be damaged or mislabelled)." % label,
+            detail=str(exc)[:200],
+        )
+    try:
+        infos = zf.infolist()
+        if len(infos) > MAX_ARCHIVE_ENTRIES:
+            raise IngestError("too_large", "That %s file has too many internal parts to read safely." % label)
+        total = 0
+        names = set()
+        for info in infos:
+            raw_name = info.filename or ""
+            if not _zip_safe_name(raw_name):
+                raise IngestError("parse_error", "That %s file contains an unsafe internal path." % label)
+            names.add(raw_name)
+            total += max(0, int(info.file_size or 0))
+            if total > MAX_ARCHIVE_UNCOMPRESSED_BYTES:
+                raise IngestError("too_large", "That %s file expands to too much data to read safely." % label)
+        if required not in names:
+            raise IngestError("parse_error", "That file does not contain %s content." % label)
+    except IngestError:
+        zf.close()
+        raise
+    except Exception as exc:
+        zf.close()
+        raise IngestError("parse_error", "That file is not a readable %s file." % label, detail=str(exc)[:200])
+    try:
+        yield zf
+    finally:
+        try:
+            zf.close()
+        except Exception:
+            pass
+
+
+def _zip_read(zf, name: str, *, max_bytes: int | None = None) -> bytes:
+    limit = MAX_OFFICE_XML_BYTES if max_bytes is None else int(max_bytes)
+    norm = _norm_member(name)
+    if not norm or not _zip_safe_name(norm):
+        raise IngestError("parse_error", "That book or document contains an unsafe internal path.")
+    try:
+        info = zf.getinfo(norm)
+    except KeyError:
+        raise IngestError("parse_error", "That file is missing an internal part.", detail=norm[:200])
+    if int(info.file_size or 0) > limit:
+        raise IngestError("too_large", "A part of that file is too large to read safely.")
+    try:
+        with zf.open(info) as fh:
+            raw = fh.read(limit + 1)
+    except Exception as exc:
+        raise IngestError("parse_error", "That file has a damaged internal part.", detail=str(exc)[:200])
+    if len(raw) > limit:
+        raise IngestError("too_large", "A part of that file is too large to read safely.")
+    return raw
+
+
+def _zip_has(zf, name: str) -> bool:
+    try:
+        return _norm_member(name) in set(zf.namelist())
+    except Exception:
+        return False
+
+
+def _parse_xml_part(raw: bytes, label: str = "document"):
+    if b"<!DOCTYPE" in raw.upper() or b"<!ENTITY" in raw.upper():
+        raise IngestError("parse_error", "That %s uses unsupported XML declarations." % label)
+    try:
+        return ET.fromstring(raw)
+    except Exception as exc:
+        raise IngestError("parse_error", "That %s has unreadable XML content." % label, detail=str(exc)[:200])
+
+
+def _local(tag) -> str:
+    try:
+        return str(tag).rsplit("}", 1)[-1]
+    except Exception:
+        return ""
+
+
+def _rels_map(zf, rels_path: str, *, base_dir: str = "") -> dict:
+    """Read a .rels part into {Id: (resolved_member, Type, TargetMode)}."""
+    if not _zip_has(zf, rels_path):
+        return {}
+    try:
+        root = _parse_xml_part(_zip_read(zf, rels_path), "relationships")
+    except IngestError:
+        return {}
+    out = {}
+    for el in root.iter():
+        if _local(el.tag) != "Relationship":
+            continue
+        rid = str(el.get("Id") or "")
+        if not rid:
+            continue
+        mode = str(el.get("TargetMode") or "")
+        target = str(el.get("Target") or "")
+        resolved = None if mode.lower() == "external" else _resolve_member(base_dir, target)
+        out[rid] = (resolved, str(el.get("Type") or ""), mode)
+    return out
+
+
+def _pptx_paragraph_lines(root):
+    lines: list[str] = []
+    for p in root.iter():
+        if _local(p.tag) != "p":
+            continue
+        chunks: list[str] = []
+        for el in p.iter():
+            tag = _local(el.tag)
+            if tag == "t":
+                chunks.append(el.text or "")
+            elif tag in ("br", "cr"):
+                chunks.append(" ")
+        line = re.sub(r"\s+", " ", "".join(chunks)).strip()
+        if line:
+            lines.append(line)
+    return lines
+
+
+def _extract_pptx(data: bytes):
+    label = "PowerPoint"
+    with _validate_archive_zip(data, "ppt/presentation.xml", label) as zf:
+        pres = _parse_xml_part(_zip_read(zf, "ppt/presentation.xml"), label)
+        rels = _rels_map(zf, "ppt/_rels/presentation.xml.rels", base_dir="ppt")
+        slide_targets: list[str] = []
+        for el in pres.iter():
+            if _local(el.tag) != "sldId":
+                continue
+            rid = ""
+            for k, v in el.attrib.items():
+                if _local(k) == "id" and str(k).startswith("{"):
+                    rid = str(v)
+                    break
+            if rid and rid in rels and rels[rid][0]:
+                slide_targets.append(rels[rid][0])
+        if not slide_targets:
+            numbered = []
+            for name in zf.namelist():
+                m = re.fullmatch(r"ppt/slides/slide(\d{1,5})\.xml", name)
+                if m:
+                    numbered.append((int(m.group(1)), name))
+            slide_targets = [name for _, name in sorted(numbered)]
+        slides_out: list[str] = []
+        notes_count = 0
+        capped = len(slide_targets) > MAX_PPTX_SLIDES
+        for idx, target in enumerate(slide_targets[:MAX_PPTX_SLIDES], 1):
+            if not target or not _zip_has(zf, target):
+                continue
+            try:
+                slide_root = _parse_xml_part(_zip_read(zf, target), "slide")
+            except IngestError:
+                continue
+            lines = _pptx_paragraph_lines(slide_root)
+            block: list[str] = ["[Slide %d]" % idx]
+            if lines:
+                block.append("\n".join(lines))
+            slide_dir = target.rsplit("/", 1)[0] if "/" in target else ""
+            slide_name = target.rsplit("/", 1)[-1]
+            srels = _rels_map(zf, (slide_dir + "/_rels/" if slide_dir else "_rels/") + slide_name + ".rels", base_dir=slide_dir)
+            notes_lines: list[str] = []
+            for _rid, (resolved, rtype, _mode) in srels.items():
+                if not resolved or not rtype.lower().endswith("/notesslide"):
+                    continue
+                if not _zip_has(zf, resolved):
+                    continue
+                try:
+                    nroot = _parse_xml_part(_zip_read(zf, resolved), "slide notes")
+                except IngestError:
+                    continue
+                notes_count += 1
+                notes_lines.extend(_pptx_paragraph_lines(nroot))
+                break
+            if notes_lines:
+                block.append("Notes: " + " ".join(notes_lines))
+            slides_out.append("\n".join(block))
+        extra = {
+            "engine": "builtin-pptx",
+            "slides": len(slides_out),
+            "notes_slides": notes_count,
+        }
+        if capped:
+            extra["parts_truncated"] = True
+        return "\n\n".join(slides_out), extra
+
+
+def _xlsx_col_index(ref: str, fallback: int) -> int:
+    m = re.match(r"([A-Za-z]{1,3})", str(ref or ""))
+    if not m:
+        return fallback
+    idx = 0
+    for ch in m.group(1).upper():
+        idx = idx * 26 + (ord(ch) - 64)
+    return max(0, idx - 1)
+
+
+def _xlsx_shared_strings(zf) -> list[str]:
+    if not _zip_has(zf, "xl/sharedStrings.xml"):
+        return []
+    root = _parse_xml_part(_zip_read(zf, "xl/sharedStrings.xml"), "spreadsheet")
+    out: list[str] = []
+    for si in root:
+        if _local(si.tag) != "si":
+            continue
+        out.append("".join(str(t.text or "") for t in si.iter() if _local(t.tag) == "t"))
+        if len(out) >= 100_000:
+            break
+    return out
+
+
+def _xlsx_cell_value(cell, shared: list[str]) -> str:
+    ctype = str(cell.get("t") or "")
+    if ctype == "inlineStr":
+        return "".join(str(el.text or "") for el in cell.iter() if _local(el.tag) == "t")[:4000]
+    val = ""
+    for child in list(cell):
+        if _local(child.tag) == "v":
+            val = str(child.text or "")
+            break
+    if ctype == "s":
+        try:
+            idx = int(val)
+        except (TypeError, ValueError):
+            return ""
+        return shared[idx][:4000] if 0 <= idx < len(shared) else ""
+    if ctype == "b":
+        return "TRUE" if val.strip() == "1" else ("FALSE" if val.strip() == "0" else val[:40])
+    if ctype == "e":
+        return ""
+    return val[:4000]
+
+
+def _xlsx_sheet_rows(zf, target: str, shared: list[str], max_rows: int, max_cols: int):
+    root = _parse_xml_part(_zip_read(zf, target), "worksheet")
+    rows: list[list[str]] = []
+    truncated = False
+    for row_el in root.iter():
+        if _local(row_el.tag) != "row":
+            continue
+        if len(rows) >= max_rows:
+            truncated = True
+            break
+        cells: dict[int, str] = {}
+        next_idx = 0
+        for cell in list(row_el):
+            if _local(cell.tag) != "c":
+                continue
+            col_idx = _xlsx_col_index(str(cell.get("r") or ""), next_idx)
+            next_idx = col_idx + 1
+            if col_idx >= max_cols:
+                truncated = True
+                continue
+            val = re.sub(r"\s+", " ", _xlsx_cell_value(cell, shared)).strip()
+            if val:
+                cells[col_idx] = val
+        if not cells:
+            continue
+        width = max(cells.keys()) + 1
+        rows.append([cells.get(i, "") for i in range(width)])
+    return rows, truncated
+
+
+def _extract_xlsx(data: bytes):
+    label = "Excel workbook"
+    with _validate_archive_zip(data, "xl/workbook.xml", label) as zf:
+        wb = _parse_xml_part(_zip_read(zf, "xl/workbook.xml"), label)
+        rels = _rels_map(zf, "xl/_rels/workbook.xml.rels", base_dir="xl")
+        shared = _xlsx_shared_strings(zf)
+        sheets: list[tuple[str, str]] = []
+        for el in wb.iter():
+            if _local(el.tag) != "sheet":
+                continue
+            name = re.sub(r"\s+", " ", str(el.get("name") or "")).strip()[:120] or ("Sheet %d" % (len(sheets) + 1))
+            rid = ""
+            for k, v in el.attrib.items():
+                if _local(k) == "id" and str(k).startswith("{"):
+                    rid = str(v)
+                    break
+            target = rels.get(rid, (None, "", ""))[0] if rid else None
+            if not target:
+                target = "xl/worksheets/sheet%d.xml" % (len(sheets) + 1)
+            sheets.append((name, target))
+        if not sheets:
+            numbered = []
+            for name in zf.namelist():
+                m = re.fullmatch(r"xl/worksheets/sheet(\d{1,5})\.xml", name)
+                if m:
+                    numbered.append((int(m.group(1)), name))
+            sheets = [("Sheet %d" % n, name) for n, name in sorted(numbered)]
+        capped = len(sheets) > MAX_XLSX_SHEETS
+        sheets = sheets[:MAX_XLSX_SHEETS]
+        parts: list[str] = []
+        summaries: list[dict] = []
+        first_profile: dict = {}
+        total_rows = 0
+        for name, target in sheets:
+            if not target or not _zip_has(zf, target):
+                continue
+            remaining = MAX_XLSX_TOTAL_ROWS - total_rows
+            if remaining <= 0:
+                capped = True
+                break
+            rows, trunc = _xlsx_sheet_rows(zf, target, shared, min(MAX_XLSX_ROWS_PER_SHEET, remaining), MAX_XLSX_COLS)
+            if trunc:
+                capped = True
+            total_rows += len(rows)
+            buf = io.StringIO()
+            writer = csv.writer(buf, delimiter=",", lineterminator="\n")
+            for row in rows:
+                writer.writerow(row[:MAX_XLSX_COLS])
+            csv_text = buf.getvalue().strip()
+            width = max((len(r) for r in rows), default=0)
+            summaries.append({"name": name, "rows": len(rows), "columns": width})
+            if not first_profile and csv_text:
+                first_profile = _dataset_profile(csv_text, ",")
+            parts.append("# Sheet: %s\n%s" % (name, csv_text if csv_text else "(empty sheet)"))
+        extra = {
+            "engine": "builtin-xlsx",
+            "sheet_count": len(summaries),
+            "sheets": summaries[:MAX_XLSX_SHEETS],
+        }
+        if first_profile:
+            extra["profile"] = first_profile
+        if capped:
+            extra["parts_truncated"] = True
+        return "\n\n".join(parts), extra
+
+
+def _decode_markup(raw: bytes) -> str:
+    if raw.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        return raw.decode("utf-16", errors="replace")
+    if raw.startswith(codecs.BOM_UTF8):
+        return raw.decode("utf-8-sig", errors="replace")
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        pass
+    m = re.search(rb'encoding=["\']([A-Za-z0-9._-]{2,24})["\']', raw[:400])
+    if m:
+        try:
+            return raw.decode(m.group(1).decode("ascii"), errors="replace")
+        except Exception:
+            pass
+    return raw.decode("cp1252", errors="replace")
+
+
+def _extract_epub(data: bytes):
+    label = "EPUB"
+    with _validate_archive_zip(data, "META-INF/container.xml", label) as zf:
+        container = _parse_xml_part(_zip_read(zf, "META-INF/container.xml"), label)
+        opf_paths: list[str] = []
+        for el in container.iter():
+            if _local(el.tag) != "rootfile":
+                continue
+            fp = str(el.get("full-path") or "").strip()
+            mt = str(el.get("media-type") or "").lower()
+            if fp and _zip_safe_name(fp) and ("oebps-package" in mt or fp.lower().endswith(".opf") or not mt):
+                opf_paths.append(_norm_member(fp))
+        opf_path = next((p for p in opf_paths if _zip_has(zf, p)), opf_paths[0] if opf_paths else "")
+        if not opf_path or not _zip_has(zf, opf_path):
+            raise IngestError("parse_error", "That EPUB does not include a readable package document.")
+        opf = _parse_xml_part(_zip_read(zf, opf_path), label)
+        base_dir = opf_path.rsplit("/", 1)[0] if "/" in opf_path else ""
+        title = ""
+        author = ""
+        language = ""
+        manifest: dict[str, tuple[str, str]] = {}
+        spine_ids: list[str] = []
+        for el in opf.iter():
+            tag = _local(el.tag)
+            if tag == "title" and not title:
+                title = re.sub(r"\s+", " ", str(el.text or "")).strip()[:200]
+            elif tag == "creator" and not author:
+                author = re.sub(r"\s+", " ", str(el.text or "")).strip()[:160]
+            elif tag == "language" and not language:
+                language = re.sub(r"\s+", " ", str(el.text or "")).strip()[:40]
+            elif tag == "item":
+                iid = str(el.get("id") or "")
+                href = str(el.get("href") or "")
+                mt = str(el.get("media-type") or "").lower()
+                if iid:
+                    manifest[iid] = (href, mt)
+            elif tag == "itemref":
+                idref = str(el.get("idref") or "")
+                linear = str(el.get("linear") or "yes").lower()
+                if idref and linear != "no":
+                    spine_ids.append(idref)
+        chapters: list[str] = []
+        chapter_titles: list[str] = []
+        capped = len(spine_ids) > MAX_EPUB_CHAPTERS
+        for idref in spine_ids:
+            item = manifest.get(idref)
+            if not item:
+                continue
+            href, mt = item
+            resolved = _resolve_member(base_dir, href)
+            if not resolved or not _zip_has(zf, resolved):
+                continue
+            low = resolved.lower()
+            if not low.endswith((".xhtml", ".html", ".htm")):
+                continue
+            if mt and not ("html" in mt or "xml" in mt):
+                continue
+            if len(chapters) >= MAX_EPUB_CHAPTERS:
+                capped = True
+                break
+            raw = _zip_read(zf, resolved, max_bytes=MAX_EPUB_CHAPTER_CHARS)
+            markup = _decode_markup(raw)
+            upper = markup.upper()
+            if "<!ENTITY" in upper:
+                continue
+            if "<!DOCTYPE" in upper:
+                markup = re.sub(r"<!DOCTYPE[^>]*>", "", markup, flags=re.I)
+            text, hextra = _extract_html(markup)
+            text = _ARCHIVE_DASH_RE.sub("-", text).strip()
+            if not text:
+                continue
+            heading = re.sub(r"\s+", " ", str(hextra.get("title") or "")).strip()
+            lines = [ln for ln in text.splitlines() if ln.strip()]
+            chapter_no = len(chapters) + 1
+            label_txt = heading or ("Chapter %d" % chapter_no)
+            if lines and re.match(r"^#{1,3}\s+\S", lines[0].strip()):
+                body = text
+                first_heading = re.sub(r"^#{1,3}\s+", "", lines[0].strip())[:120]
+                chapter_titles.append(first_heading or label_txt)
+            else:
+                body = "## " + label_txt[:120] + "\n\n" + text
+                chapter_titles.append(label_txt)
+            chapters.append(body)
+        extra = {
+            "engine": "builtin-epub",
+            "chapters": len(chapters),
+            "chapter_titles": chapter_titles[:80],
+        }
+        if title:
+            extra["title"] = title
+        if author:
+            extra["author"] = author
+        if language:
+            extra["language"] = language
+        if capped:
+            extra["parts_truncated"] = True
+        return "\n\n".join(chapters), extra
+
+
+# ---------------------------------------------------------------------------
 # Image OCR (local tesseract; sips handles HEIC conversion on macOS)
 # ---------------------------------------------------------------------------
 
@@ -922,7 +1669,7 @@ def _ocr_image(data: bytes, kind: str):
             "Image OCR is not available on this machine (tesseract was not found).",
         )
     kind = kind or "png"
-    workdir = tempfile.mkdtemp(prefix="zivo_ingest_img_")
+    workdir = tempfile.mkdtemp(prefix=tenant.temp_prefix("zivo_ingest_img") + "_")
     try:
         src = os.path.join(workdir, "input" + _IMAGE_SUFFIX.get(kind, ".img"))
         with open(src, "wb") as fh:
@@ -943,28 +1690,50 @@ def _ocr_image(data: bytes, kind: str):
                     "Could not convert that HEIC image for OCR. Convert it to PNG or JPG and try again.",
                 )
             src = png_path
-        rc, out, err = _run_tool(
-            ["tesseract", src, "stdout", "-l", "eng", "--psm", "3"], 60
-        )
-        if rc != 0:
-            raise IngestError(
-                "ocr_failed",
-                "Could not read that image with OCR. Try a clearer PNG or JPG screenshot.",
-                detail=_last_line(err)[:300] or None,
+        text, conf, words_n, low_n = _tesseract_tsv(src, "3", 60)
+        if not text.strip():
+            text2, conf2, words2, low2 = _tesseract_tsv(src, "6", 60)
+            if text2.strip():
+                text, conf, words_n, low_n = text2, conf2, words2, low2
+        if not text.strip():
+            # Fallback for mocked/older tesseract outputs that do not emit TSV rows.
+            rc, out, err = _run_tool(
+                ["tesseract", src, "stdout", "-l", "eng", "--psm", "3"], 60
             )
-        if not out.strip():
-            rc2, out2, _err2 = _run_tool(
-                ["tesseract", src, "stdout", "-l", "eng", "--psm", "6"], 60
-            )
-            if rc2 == 0 and out2.strip():
-                out = out2
+            if rc != 0:
+                raise IngestError(
+                    "ocr_failed",
+                    "Could not read that image with OCR. Try a clearer PNG or JPG screenshot.",
+                    detail=_last_line(err)[:300] or None,
+                )
+            if not out.strip():
+                rc2, out2, _err2 = _run_tool(
+                    ["tesseract", src, "stdout", "-l", "eng", "--psm", "6"], 60
+                )
+                if rc2 == 0 and out2.strip():
+                    out = out2
+            if not out.strip():
+                # Keep legacy "no text" behaviour for blank images.
+                extra = {"engine": "tesseract", "ocr_used": True, "ocr_lang": "eng", "image_format": kind}
+                return out, extra
+            return out, {"engine": "tesseract", "ocr_used": True, "ocr_lang": "eng", "image_format": kind}
+        # If confidence is low, retry with psm 6 and keep the higher-confidence result.
+        if conf is not None and conf < 65:
+            text2, conf2, words2, low2 = _tesseract_tsv(src, "6", 60)
+            if text2.strip() and (conf2 is not None and conf2 > conf):
+                text, conf, words_n, low_n = text2, conf2, words2, low2
         extra = {
             "engine": "tesseract",
             "ocr_used": True,
             "ocr_lang": "eng",
             "image_format": kind,
         }
-        return out, extra
+        if conf is not None:
+            extra["ocr_confidence"] = conf
+            extra["ocr_confidence_level"] = _confidence_level(conf)
+            extra["ocr_words"] = words_n
+            extra["ocr_low_confidence_words"] = low_n
+        return text, extra
     finally:
         shutil.rmtree(workdir, ignore_errors=True)
 
@@ -1018,7 +1787,7 @@ def extract_text(filename, mime, data, *, max_bytes: int = MAX_UPLOAD_BYTES,
             shown = "." + ext if ext else "that file type"
             raise IngestError(
                 "unsupported_type",
-                "Unsupported file type (%s). Zivo can read PDF, DOCX, text, Markdown, CSV, JSON, HTML and images (PNG, JPG, WebP, GIF, BMP, TIFF, HEIC)." % shown,
+                "Unsupported file type (%s). Zivo can read PDF, DOCX, PPTX, XLSX, EPUB, text, Markdown, CSV, JSON, HTML and images (PNG, JPG, WebP, GIF, BMP, TIFF, HEIC)." % shown,
             )
 
         if fmt in _TEXT_FORMATS:
@@ -1033,18 +1802,30 @@ def extract_text(filename, mime, data, *, max_bytes: int = MAX_UPLOAD_BYTES,
             elif fmt == "csv":
                 raw = text0
                 extra.update(_csv_stats(text0))
+                prof = _dataset_profile(text0, extra.get("delimiter", ","))
+                if prof:
+                    extra["profile"] = prof
             else:
                 raw = text0
         elif fmt == "pdf":
             raw, extra = _extract_pdf(data, max_chars)
         elif fmt == "docx":
             raw, extra = _extract_docx(data)
+        elif fmt == "pptx":
+            raw, extra = _extract_pptx(data)
+        elif fmt == "xlsx":
+            raw, extra = _extract_xlsx(data)
+        elif fmt == "epub":
+            raw, extra = _extract_epub(data)
         elif fmt == "image":
             raw, extra = _ocr_image(data, image_kind or "png")
         else:  # pragma: no cover - defensive
             raise IngestError("unsupported_type", "Unsupported file type.")
 
-        text = normalise_text(raw)
+        if fmt in ("csv", "json", "xlsx"):
+            text = normalise_lossless(raw)
+        else:
+            text = normalise_text(raw)
         meta.update(extra)
         if not text:
             raise IngestError(

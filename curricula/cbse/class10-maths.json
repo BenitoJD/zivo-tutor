@@ -1,0 +1,372 @@
+{
+  "id": "cbse-class10-maths",
+  "board": "CBSE",
+  "subject": "Maths",
+  "grade": "10",
+  "title": "CBSE Class 10 Maths",
+  "description": "Curated CBSE and NCERT Class 10 Mathematics topics for deterministic coverage tracking.",
+  "topics": [
+    {
+      "id": "real-numbers",
+      "code": "math-01",
+      "title": "Real Numbers",
+      "aliases": [
+        "real numbers",
+        "real number",
+        "number system"
+      ],
+      "keywords": [
+        "euclid division lemma",
+        "euclid algorithm",
+        "hcf",
+        "lcm",
+        "fundamental theorem of arithmetic",
+        "prime factorisation",
+        "prime factorization",
+        "irrational number",
+        "irrational numbers",
+        "rational number",
+        "rational numbers",
+        "terminating decimal",
+        "non terminating",
+        "recurring decimal"
+      ]
+    },
+    {
+      "id": "polynomials",
+      "code": "math-02",
+      "title": "Polynomials",
+      "aliases": [
+        "polynomials",
+        "polynomial"
+      ],
+      "keywords": [
+        "zeroes",
+        "zeros",
+        "zero of a polynomial",
+        "degree",
+        "coefficient",
+        "coefficients",
+        "linear polynomial",
+        "quadratic polynomial",
+        "cubic polynomial",
+        "division algorithm",
+        "relationship between zeroes and coefficients",
+        "value of a polynomial"
+      ]
+    },
+    {
+      "id": "pair-of-linear-equations-in-two-variables",
+      "code": "math-03",
+      "title": "Pair of Linear Equations in Two Variables",
+      "aliases": [
+        "pair of linear equations in two variables",
+        "pair of linear equations",
+        "linear equations in two variables",
+        "simultaneous equations",
+        "simultaneous linear equations",
+        "linear equations"
+      ],
+      "keywords": [
+        "substitution method",
+        "elimination method",
+        "cross multiplication method",
+        "graphical method",
+        "consistent",
+        "inconsistent",
+        "dependent",
+        "unique solution",
+        "infinitely many solutions",
+        "no solution",
+        "word problems"
+      ]
+    },
+    {
+      "id": "quadratic-equations",
+      "code": "math-04",
+      "title": "Quadratic Equations",
+      "aliases": [
+        "quadratic equations",
+        "quadratic equation",
+        "quadratics"
+      ],
+      "keywords": [
+        "discriminant",
+        "roots",
+        "root of a quadratic equation",
+        "quadratic formula",
+        "factorisation",
+        "factorization",
+        "completing the square",
+        "nature of roots",
+        "real roots",
+        "equal roots",
+        "standard form"
+      ]
+    },
+    {
+      "id": "arithmetic-progressions",
+      "code": "math-05",
+      "title": "Arithmetic Progressions",
+      "aliases": [
+        "arithmetic progressions",
+        "arithmetic progression",
+        "arithmetic sequence",
+        "arithmetic series"
+      ],
+      "keywords": [
+        "common difference",
+        "nth term",
+        "general term",
+        "sum of first n terms",
+        "finite ap",
+        "infinite ap",
+        "term of an ap",
+        "sum of an ap"
+      ]
+    },
+    {
+      "id": "triangles",
+      "code": "math-06",
+      "title": "Triangles",
+      "aliases": [
+        "triangles",
+        "triangle",
+        "similar triangles",
+        "similarity of triangles",
+        "similarity"
+      ],
+      "keywords": [
+        "similar figures",
+        "congruence",
+        "congruent",
+        "basic proportionality theorem",
+        "thales theorem",
+        "bpt",
+        "pythagoras theorem",
+        "pythagorean theorem",
+        "aaa similarity",
+        "aa similarity",
+        "sss similarity",
+        "sas similarity",
+        "corresponding angles",
+        "corresponding sides",
+        "ratio of areas"
+      ]
+    },
+    {
+      "id": "coordinate-geometry",
+      "code": "math-07",
+      "title": "Coordinate Geometry",
+      "aliases": [
+        "coordinate geometry",
+        "coordinate geometry basics",
+        "coordinates",
+        "cartesian plane"
+      ],
+      "keywords": [
+        "distance formula",
+        "section formula",
+        "midpoint formula",
+        "mid point formula",
+        "cartesian",
+        "ordinate",
+        "abscissa",
+        "collinear",
+        "collinear points",
+        "x axis",
+        "y axis",
+        "quadrants",
+        "point of trisection"
+      ]
+    },
+    {
+      "id": "introduction-to-trigonometry",
+      "code": "math-08",
+      "title": "Introduction to Trigonometry",
+      "aliases": [
+        "introduction to trigonometry",
+        "trigonometry",
+        "trigonometric ratios",
+        "trigonometric ratio",
+        "trigonometry basics"
+      ],
+      "keywords": [
+        "sin",
+        "cos",
+        "tan",
+        "cosec",
+        "cosecant",
+        "sec",
+        "secant",
+        "cot",
+        "cotangent",
+        "pythagorean identity",
+        "trigonometric identity",
+        "trigonometric identities",
+        "complementary angles",
+        "angle of elevation"
+      ]
+    },
+    {
+      "id": "some-applications-of-trigonometry",
+      "code": "math-09",
+      "title": "Some Applications of Trigonometry",
+      "aliases": [
+        "some applications of trigonometry",
+        "applications of trigonometry",
+        "application of trigonometry",
+        "heights and distances",
+        "height and distance",
+        "angles of elevation and depression"
+      ],
+      "keywords": [
+        "angle of elevation",
+        "angle of depression",
+        "elevation",
+        "depression",
+        "height",
+        "distance",
+        "tower",
+        "shadow",
+        "line of sight",
+        "observer"
+      ]
+    },
+    {
+      "id": "circles",
+      "code": "math-10",
+      "title": "Circles",
+      "aliases": [
+        "circles",
+        "circle",
+        "circle geometry",
+        "tangents to a circle",
+        "tangent to a circle"
+      ],
+      "keywords": [
+        "tangent",
+        "tangents",
+        "secant",
+        "chord",
+        "radius",
+        "diameter",
+        "cyclic quadrilateral",
+        "arc",
+        "point of contact",
+        "length of tangent",
+        "number of tangents"
+      ]
+    },
+    {
+      "id": "areas-related-to-circles",
+      "code": "math-11",
+      "title": "Areas Related to Circles",
+      "aliases": [
+        "areas related to circles",
+        "area related to circles",
+        "sector and segment",
+        "areas of circles",
+        "area of circle"
+      ],
+      "keywords": [
+        "circumference",
+        "sector",
+        "minor sector",
+        "major sector",
+        "segment",
+        "minor segment",
+        "major segment",
+        "area of a sector",
+        "area of a segment",
+        "perimeter of a sector",
+        "central angle"
+      ]
+    },
+    {
+      "id": "surface-areas-and-volumes",
+      "code": "math-12",
+      "title": "Surface Areas and Volumes",
+      "aliases": [
+        "surface areas and volumes",
+        "surface area and volume",
+        "surface area and volumes",
+        "areas and volumes",
+        "mensuration",
+        "solid geometry"
+      ],
+      "keywords": [
+        "cuboid",
+        "cube",
+        "cylinder",
+        "cone",
+        "sphere",
+        "hemisphere",
+        "frustum",
+        "volume",
+        "volumes",
+        "surface area",
+        "curved surface area",
+        "total surface area",
+        "capacity",
+        "combination of solids",
+        "conversion of solids"
+      ]
+    },
+    {
+      "id": "statistics",
+      "code": "math-13",
+      "title": "Statistics",
+      "aliases": [
+        "statistics",
+        "statistic",
+        "mean median mode",
+        "central tendency"
+      ],
+      "keywords": [
+        "mean",
+        "median",
+        "mode",
+        "frequency",
+        "frequency distribution",
+        "cumulative frequency",
+        "ogive",
+        "histogram",
+        "grouped data",
+        "class mark",
+        "class interval",
+        "assumed mean method",
+        "step deviation method",
+        "empirical relationship"
+      ]
+    },
+    {
+      "id": "probability",
+      "code": "math-14",
+      "title": "Probability",
+      "aliases": [
+        "probability",
+        "theoretical probability",
+        "experimental probability",
+        "probability basics"
+      ],
+      "keywords": [
+        "random experiment",
+        "outcome",
+        "outcomes",
+        "sample space",
+        "event",
+        "events",
+        "dice",
+        "die",
+        "coin",
+        "playing cards",
+        "favourable outcomes",
+        "favorable outcomes",
+        "complementary event",
+        "equally likely",
+        "probability of an event"
+      ]
+    }
+  ]
+}

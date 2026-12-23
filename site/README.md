@@ -1,0 +1,72 @@
+# Zivo public site (SEO + GEO)
+
+This folder is a crawlable, server-rendered public site for Zivo - separate from the tutor app in `web/index.html`. It is plain HTML and CSS with structured data, answer-first content and AI-crawler files, so search engines and generative answer engines can read it without executing JavaScript. Zivo itself is a voice-first AI tutor hosted at https://zivo.fyi behind Google OAuth sign-in.
+
+## Pages
+
+| Path | Search / answer intent | Structured data |
+|---|---|---|
+| `index.html` | What is Zivo? Voice-first AI tutor hosted at zivo.fyi, cloud speech and Pi model plans | WebSite, SoftwareApplication, WebPage |
+| `how-it-works/index.html` | How Zivo teaches: loop, study blocks, spaced review, DeepInfra cloud speech, documents-first retrieval | WebPage, BreadcrumbList, HowTo |
+| `compare/index.html` | Zivo vs AI chatbots / flashcard apps / when not to use it | WebPage, BreadcrumbList |
+| `pricing/index.html` | Free early-access hosted workspace, daily quotas and no-subscription commitment | WebPage, BreadcrumbList |
+| `faq/index.html` | 20 direct Q&As on setup, Google sign-in, privacy, connectivity, cloud speech and spaced review | WebPage, BreadcrumbList, FAQPage |
+| `privacy/index.html` | What stays in your PostgreSQL workspace, what leaves it for DeepInfra speech and Pi model calls, controls and honest limits | WebPage, BreadcrumbList |
+| `terms/index.html` | Plain-language terms for hosted early access: as-is study aid, acceptable use, content, quotas and providers | WebPage, BreadcrumbList |
+| `about/index.html` | Why Zivo exists, design principles, 17 workspace pages, architecture and honest early-access status | WebPage, BreadcrumbList |
+| `contact/index.html` | GitHub issue support route, usage guides and how to report sensitive privacy or security concerns safely | WebPage, BreadcrumbList |
+
+Supporting files: `robots.txt` (explicitly allows search + AI crawlers), `sitemap.xml`, `llms.txt`, `llms-full.txt` (generated plain-text guide), `404.html`, and `assets/` (`site.css`, `landing.css`, `clarity.css` loaded last on every page for the shared Zivo Clarity design system, `landing.js`, `landing-*.webp`, `favicon.svg`, `og-image.png`, `apple-touch-icon.png`).
+
+## Routes and static build
+
+In hosted mode (Google auth enabled), signed-out visits to `/` redirect to `/site/` so the landing page is the front door; root requests with app intent (`?q=`, `?page=`, `?capture=`) go to `/login?next=...` instead so the study prompt, page or capture survives sign-in. Signed-in visitors to `/` still open the workspace, and local single-user mode keeps `/` on the app for development. The hosted app server serves the public site under `/site/` and mirrors the crawler files at the root: `/robots.txt`, `/sitemap.xml`, `/llms.txt`, `/llms-full.txt`, `/favicon.svg`, `/og-image.png` and `/apple-touch-icon.png`. `/site` redirects to `/site/`; directories get trailing-slash redirects; unknown `/site/...` paths return the flat 404 page (HTTP 404); path traversal is rejected.
+
+The source pages use `{{SITE_BASE}}` tokens for canonical URLs, Open Graph, JSON-LD, sitemap, robots and llms files, and `{{APP_BASE}}` tokens for hosted-app CTA links that carry study intent (`?q=...` or `?page=...`). Build a static folder with the tokens resolved to the hosted origins:
+
+```bash
+python3 scripts/build_site.py --base-url https://zivo.fyi/site --app-base https://zivo.fyi --refresh-llms-full --out site-dist
+```
+
+`--app-base` defaults to `ZIVO_APP_URL` when set, otherwise to `--base-url` with a trailing `/site` removed. Outputs `site-dist/` with `index.html` at the root, `how-it-works/index.html`, etc. Hosted-app CTAs open the app with a useful prompt (for example `/?q=Explain%20one%20topic%20I%20am%20studying%20clearly`, `/?q=Quiz%20me%20on%20one%20topic%20I%20am%20studying` on How it works, or `/?page=help` on Contact) instead of a bare origin.
+
+The hosted zivo.fyi site is served under `/site/` with `ZIVO_PUBLIC_URL=https://zivo.fyi/site`. `site-dist/` is git-ignored.
+
+### Environment variables on the app server
+
+| Variable | Purpose | Default |
+|---|---|---|
+| `ZIVO_PUBLIC_URL` | Public origin of this site. Used for `{{SITE_BASE}}` in canonical/OG/JSON-LD/sitemap/robots/llms files. Production uses `https://zivo.fyi/site`. | `http://<request host>/site` |
+| `ZIVO_APP_URL` | Public origin of the app page (`/`). Used for `{{APP_BASE}}` in the app head's canonical, Open Graph and JSON-LD tags, and for hosted-app CTA links on the public site. Production uses `https://zivo.fyi`. | `http://<request host>` |
+
+`X-Forwarded-Proto: https` is honoured when deriving the request origin behind a TLS-terminating proxy. Host headers are sanitized before being inserted into any page, and only loopback/configured allowed hosts pass the API Host guard.
+
+## SEO checklist
+
+- Unique title + meta description + one H1 per page; canonical URL on every page.
+- Semantic landmarks (`header`, `nav`, `main`, `footer`), skip link, breadcrumb navigation, descriptive internal links and a 404 page that returns HTTP 404.
+- Open Graph + Twitter card tags with a 1200×630 PNG (`assets/og-image.png`); favicon SVG and 180×180 Apple touch icon.
+- `robots.txt` allows all crawlers and explicitly welcomes major search and AI crawlers; `sitemap.xml` lists all nine pages.
+- Internal linking between Home, How it works, Compare, Pricing, FAQ, Privacy, Terms, About and Contact; external `rel`-safe links to the GitHub source.
+- Accuracy and E-E-A-T: author/person entity, source link, labeled illustrative session card, honest early-access status, comparison caveats and privacy limits.
+- No client-side JS required for content, no tracking scripts, fast static HTML/CSS with system fonts (print styles included).
+
+## GEO checklist (generative engine optimization)
+
+- **Answer-first blocks:** each page opens with a direct 40-70 word definition/summary inside `.answer`; FAQ answers are self-contained and quotable.
+- **Consistent entity facts:** name (Zivo / Zivo Tutor), category (voice-first AI tutor web app hosted at zivo.fyi), platform (modern web browser), runtime (Pi 1.10.0 with selectable Command Code or OpenCode Go plans), speech (cloud-only DeepInfra Whisper ASR + Xiaomi MiMo TTS), storage (PostgreSQL per-account tenant schemas), sign-in (Google OAuth sign-in), limitations and status are repeated consistently across pages, JSON-LD, `llms.txt` and `llms-full.txt`.
+- **Structured data:** `SoftwareApplication`/`WebApplication`, `WebSite`, `HowTo`, `FAQPage`, `BreadcrumbList`, `Person` and `WebPage` with stable `@id` anchors in a single `@graph` per page. FAQPage answer text matches the visible FAQ answers.
+- **Citable specifics:** concrete format list, 1 GB upload limit, review intervals (Again 10 min; Good 1 → 3 → ×ease; ease 1.3-2.8), data-flow table, cloud speech providers and models, selectable Pi plans, and explicit “when Zivo is not a fit” guidance.
+- **Crawler guidance:** `llms.txt` (curated summary + canonical links), `llms-full.txt` (generated full text), permissive `robots.txt`, sitemap, and `<link rel="alternate" type="text/plain" href="/llms.txt">` in the app head.
+- **App head:** `web/index.html` carries description, canonical, Open Graph/Twitter tags, `WebApplication` + `WebSite` JSON-LD, icon links and a `<noscript>` summary pointing to the public pages. `{{APP_BASE}}` is resolved by `tutor_app.py` at serve time.
+
+## Validation
+
+- `test_public_site.py` checks titles, descriptions, canonicals, H1s, JSON-LD, internal links, assets, sitemap/robots/llms files, hosted-app CTA intent URLs (`?q=` prompts and `?page=help`), token resolution with `--app-base`, the static build output, and live HTTP routes (token replacement, redirects, traversal rejection, 404s, env-driven canonical URLs).
+- `python3 scripts/build_site.py --base-url https://your-domain.example --out /tmp/zivo-site-check` should exit 0 with no unresolved `{{SITE_BASE}}` or `{{APP_BASE}}` tokens.
+
+## Notes
+
+- Do not add `{{SITE_BASE}}`-relative absolute links inside site HTML; use relative links so pages work both under `/site/` and at the domain root after building. Only canonical/OG/JSON-LD/sitemap/robots/llms files use the SITE token. Hosted-app CTA anchors use `{{APP_BASE}}` with an encoded `?q=` study prompt or `?page=` route, never a bare origin; inline `https://zivo.fyi` mentions in FAQ answers and entity metadata stay literal.
+- The `Person` author entity points to the GitHub account listed in the repository remote. Update it if the site moves to an organisation or a different author.
+- Content describes the current hosted product. Update the status, providers, plan names, counts and review-schedule rules here and in the FAQs whenever the product changes, and regenerate `llms-full.txt` with `scripts/build_site.py --refresh-llms-full`.

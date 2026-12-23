@@ -1,0 +1,95 @@
+# LLM provider/model selection
+
+Zivo can route every Pi-backed model call through different LLM providers/plans.
+The active selection is exposed in **Settings > Language model** and through
+`GET /api/llm/options` / `POST /api/llm/select`, and is persisted in
+`learner_profile.prefs` (`llm_provider`, `llm_model`). The hosted deployment at zivo.fyi sets Command Code as the
+default in `/opt/zivo/.env`. Pi is still the only LLM runtime; model call
+content leaves the server to the selected provider.
+
+## Selectable catalog (`llm_models.py`)
+
+| Id | Provider | Plan | Model | Credentials |
+|---|---|---|---|---|
+| `command-code\|deepseek/deepseek-v4.1-flash` | `command-code` | Command Code plan | DeepSeek V4.1 Flash (latest) | `CMD_API_KEY` |
+| `opencode-go\|deepseek-v4.1-flash` | `opencode-go` | OpenCode Go | DeepSeek V4.1 Flash | `~/.local/share/opencode/auth.json` (or `OPENCODE_API_KEY`) |
+
+Selection precedence: saved profile prefs (loaded at startup and when changed in
+Settings/API) → environment defaults `ZIVO_LLM_PROVIDER`/`ZIVO_LLM_MODEL`
+(legacy `ZIVO_PI_PROVIDER`/`ZIVO_PI_MODEL` also work) → historical default
+OpenCode Go / `deepseek-v4.1-flash`.
+
+## Command Code plan wiring
+
+[`harness/agent/models.json`](../harness/agent/models.json) adds the
+`command-code` Pi provider:
+
+- `baseUrl`: `https://api.commandcode.ai/provider/v1`
+- `api`: `openai-completions`
+- `apiKey`: `$CMD_API_KEY` (injected into the Pi child env from `CMD_API_KEY`)
+- header `CommandCode-Session-Id: $ZIVO_CMD_SESSION_ID` - one stable session id
+  per conversation (`zivo_<hash>` for tutor chats, unique ids for isolated runs
+  and diagram jobs) plus `compat.sendSessionAffinityHeaders: true`
+- model `deepseek/deepseek-v4.1-flash`: reasoning enabled, 1M context, 16K output,
+  `thinkingLevelMap` maps `max`/`xhigh` to `high` (Command Code/OpenAI-style
+  `reasoning_effort`).
+
+`tutor_harness.py` and `diagram_harness.py` now resolve the active selection on
+every call and inject `--provider`, `--model`, the provider env key, and the
+Command Code session id. The warm Pi pool validates the cached process matches
+the current provider/model and evicts it when the selection changes.
+
+## Configuration
+
+```bash
+# Hosted operator environment outside the repo (/opt/zivo/.env, mode 600)
+CMD_API_KEY=your-command-code-key
+ZIVO_LLM_PROVIDER=command-code
+ZIVO_LLM_MODEL=deepseek/deepseek-v4.1-flash
+```
+
+To make another provider default without the UI, set `ZIVO_LLM_PROVIDER` and
+`ZIVO_LLM_MODEL` (for example `opencode-go` / `deepseek-v4.1-flash`). A saved
+A saved Settings choice overrides the environment default. The hosted operator
+sets `CMD_API_KEY` (or `OPENCODE_API_KEY`), `ZIVO_LLM_PROVIDER=command-code` and
+`ZIVO_LLM_MODEL=deepseek/deepseek-v4.1-flash` in `/opt/zivo/.env`; speech keys
+(`DEEPINFRA_API_KEY`) are separate cloud speech config (see
+[cloud_speech.md](cloud_speech.md)).
+
+## API
+
+- `GET /api/llm/options` → `{ok, active, options:[{id, provider, model, plan, label, title, note, available, active}]}`
+- `POST /api/llm/select` → body `{provider, model}` or `{id}`; validates the pair
+  and that the provider key is configured, persists to profile prefs, updates the
+  live selection, and returns the refreshed catalog/profile.
+- `GET /api/health` now includes `llm_provider`, `llm_plan`, `llm_options`, and
+  `llm` reports the active model id.
+
+`/api/profile` prefs accepts `llm_provider`/`llm_model` too, validated by
+`history_db._clean_profile_prefs`.
+
+## Verification (2026-12-20, rechecked 2026-12-21)
+
+- `test_llm_models.py` **7/7** - catalog/normalization/default/select/key env tests.
+- `test_tutor_harness.py` - default OpenCode Go command/env contract unchanged;
+  new Command Code selection test verifies `--provider`, `--model`, `CMD_API_KEY`,
+  `OPENCODE_API_KEY` isolation and `CommandCode-Session-Id` env wiring.
+- Direct Command Code API smoke: `/provider/v1/models` 115 models,
+  `deepseek/deepseek-v4.1-flash` answered `Command Code plan works.` in 2.68 s.
+- Pi CLI with `command-code` provider answered `Pi Command Code works.` in 2.x s.
+- Live Zivo server (temp copy with real Pi harness + temporary Postgres):
+  startup reported `[llm] provider=command-code model=deepseek/deepseek-v4.1-flash key=set`;
+  `/api/llm/options` listed both plans available; `/api/chat` returned exactly
+  `Command Code plan is wired into Zivo.` in **3.30 s** (5,207 input / 25 output /
+  15 reasoning tokens, cost $0.000796). A second turn after switching
+  Command Code -> OpenCode Go -> Command Code returned `Second turn works.` in
+  8.75 s with **93.7% cache hit** (5,120 cached / 347 input tokens).
+  `POST /api/llm/select` persisted `{llm_provider, llm_model}` in
+  `learner_profile.prefs`, rejected bogus provider/model with HTTP 400, and a
+  restart loaded the saved OpenCode Go selection over the environment default.
+- Tests: `test_llm_models` **7/7**, `test_tutor_harness` **22/22**,
+  `test_cloud_speech` **9/9**, `test_live_listening` **9/9**,
+  `test_history_db` **53/53**, `test_perf_resilience` + `test_i18n_language`
+  **12/12** (`test_tts_stream.py` was removed with the local TTS code). Inline
+  `web/index.html` scripts pass `node --check`; the full unit suite is 560+ tests
+  (see README Tests).

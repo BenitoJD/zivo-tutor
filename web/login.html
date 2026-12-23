@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · Zivo</title>
+<meta name="robots" content="noindex,nofollow">
+<script>
+try { var zt = localStorage.getItem('zivo-theme'); if (zt === 'light' || zt === 'dark') document.documentElement.dataset.theme = zt; } catch (e) {}
+</script>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f6f7f9; --ink: #101828; --muted: #566176; --faint: #667085;
+    --line: #e4e7ec; --line-strong: #d0d5dd; --surface: #ffffff; --surface-2: #f8f9fb;
+    --blue: #2463eb; --blue-hover: #1d4ed8; --blue-soft: #eef4ff; --blue-line: #d3e0fb; --blue-ink: #1b4fc7;
+    --font: 'Avenir Next', Avenir, 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif;
+    --serif: 'New York', 'Iowan Old Style', 'Palatino Linotype', Palatino, ui-serif, Georgia, serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #0b0d12; --ink: #f2f5fa; --muted: #a3aec2; --faint: #8c98ad;
+      --line: rgba(255,255,255,.09); --line-strong: rgba(255,255,255,.17); --surface: #12151c; --surface-2: #171b24;
+      --blue: #3b82f6; --blue-hover: #60a5fa; --blue-soft: #15233f; --blue-line: #2a4677; --blue-ink: #a9c8ff;
+    }
+  }
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0b0d12; --ink: #f2f5fa; --muted: #a3aec2; --faint: #8c98ad;
+    --line: rgba(255,255,255,.09); --line-strong: rgba(255,255,255,.17); --surface: #12151c; --surface-2: #171b24;
+    --blue: #3b82f6; --blue-hover: #60a5fa; --blue-soft: #15233f; --blue-line: #2a4677; --blue-ink: #a9c8ff;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+  a { color: var(--blue-ink); }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 8px; }
+  .shell { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); }
+
+  .showcase { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding: 44px clamp(32px, 4.4vw, 64px) 38px; background: #0f172a; color: #fff; }
+  .showcase::before { content: ""; position: absolute; left: -18%; top: 26%; width: 760px; height: 620px; background: radial-gradient(ellipse at center, rgba(59,130,246,.42) 0%, rgba(59,130,246,.14) 42%, rgba(59,130,246,0) 70%); pointer-events: none; }
+  .showcase::after { content: ""; position: absolute; right: -140px; bottom: -180px; width: 420px; height: 420px; border-radius: 50%; background: radial-gradient(circle at 38% 32%, rgba(143,194,255,.22) 0%, rgba(59,130,246,.08) 46%, rgba(59,130,246,0) 72%); pointer-events: none; }
+  .showcase > * { position: relative; z-index: 1; }
+  .brand { display: inline-flex; align-items: center; gap: 0; align-self: flex-start; color: inherit; text-decoration: none; font-size: 25px; font-weight: 800; letter-spacing: -.055em; line-height: 1; white-space: nowrap; }
+  .brand .orb-dot { width: 10px; height: 10px; flex: 0 0 10px; margin-left: 3px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #8fb6ff 0%, #3c74ee 42%, #12318f 100%); box-shadow: 0 2px 5px -1px rgba(20,70,200,.45); }
+  .brand .dot-mark { display: none; }
+  .showcase-copy { margin: 26px 0 auto; padding-top: 34px; max-width: 480px; }
+  .orb-visual { width: clamp(112px, 12vw, 152px); height: clamp(112px, 12vw, 152px); margin-bottom: 30px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #e3efff 0%, #8bb8ff 18%, #3b82f6 44%, #1a3a9c 74%, #0a1c56 100%); box-shadow: 0 0 70px 8px rgba(59,130,246,.36), inset -14px -20px 32px rgba(4,12,40,.46), inset 10px 12px 22px rgba(255,255,255,.32); }
+  .showcase-kicker { margin: 0 0 14px; color: #93c5fd; font-size: 11.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+  .showcase h2 { margin: 0 0 18px; font-family: var(--serif); font-size: clamp(2.7rem, 4.6vw, 4.25rem); font-weight: 500; line-height: 1.02; letter-spacing: -.038em; color: #fff; }
+  .showcase h2 em { font-style: italic; font-weight: 500; color: #8fc2ff; }
+  .showcase-sub { margin: 0 0 26px; max-width: 420px; color: #b9c5d8; font-size: 15.5px; line-height: 1.6; }
+  .showcase-points { list-style: none; margin: 0; padding: 0; display: grid; gap: 11px; color: #dbe4f2; font-size: 13.5px; font-weight: 500; }
+  .showcase-points li { display: flex; align-items: center; gap: 10px; }
+  .showcase-points li::before { content: ""; width: 18px; height: 18px; flex: 0 0 18px; border-radius: 6px; background: rgba(96,165,250,.2); box-shadow: inset 0 0 0 1px rgba(147,197,253,.34); }
+  .showcase-foot { margin: 26px 0 0; color: #8fa1ba; font-size: 12px; font-weight: 500; }
+
+  .auth { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 40px clamp(20px, 5vw, 64px); background: var(--bg); }
+  .mobile-brand { display: none; margin-bottom: 24px; color: var(--ink); }
+  .mobile-brand .orb-dot { background: radial-gradient(circle at 34% 28%, #8fb6ff 0%, #3c74ee 42%, #12318f 100%); }
+  main { width: 100%; max-width: 420px; padding: 0; }
+  .kicker { margin: 0 0 10px; color: var(--blue-ink); font-size: 11.5px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; }
+  h1 { margin: 0 0 10px; font-family: var(--serif); font-size: clamp(2.35rem, 3.6vw, 3.15rem); font-weight: 500; letter-spacing: -.032em; line-height: 1.04; color: var(--ink); }
+  .lead { margin: 0 0 24px; color: var(--muted); font-size: 15px; line-height: 1.6; max-width: 390px; }
+  .error { display: none; margin: 0 0 16px; padding: 11px 13px; border: 1px solid #f3c2bc; border-radius: 11px; color: #a12c1d; background: #fef3f2; font-size: 13px; line-height: 1.45; }
+  .error.is-on { display: block; }
+  .google-btn { display: flex; align-items: center; justify-content: center; gap: 11px; width: 100%; min-height: 52px; padding: 12px 18px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); text-decoration: none; font-weight: 650; font-size: 14.5px; box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 8px 18px -14px rgba(16,24,40,.25); transition: border-color .15s ease, box-shadow .15s ease, transform .12s ease, background-color .15s ease; }
+  .google-btn:hover { border-color: var(--blue); background: var(--blue-soft); box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 10px 22px -14px rgba(36,99,235,.4); }
+  .google-btn:active { transform: scale(.985); }
+  .google-btn:focus-visible { border-color: var(--blue); outline: 2px solid var(--blue); outline-offset: 3px; }
+  .google-btn svg { width: 20px; height: 20px; flex: 0 0 auto; }
+  .guest-link { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 46px; margin-top: 10px; padding: 11px 16px; border: 1px solid var(--line-strong); border-radius: 12px; background: transparent; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14px; transition: border-color .15s ease, background-color .15s ease; }
+  .guest-link:hover { border-color: var(--ink); background: var(--surface); }
+  .guest-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .guest-note { margin-top: 9px; }
+  .note { margin: 15px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--muted); max-width: 390px; }
+  .access-box { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); text-align: left; }
+  .access-toggle { border: 0; background: transparent; padding: 0; color: var(--blue-ink); font: inherit; font-size: 12.5px; font-weight: 650; cursor: pointer; text-decoration: underline; text-decoration-color: var(--blue-line); text-underline-offset: 3px; }
+  .access-toggle:hover { color: var(--blue); }
+  .access-toggle:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 4px; }
+  .access-form { margin-top: 14px; display: grid; gap: 11px; }
+  .access-form[hidden] { display: none; }
+  .access-form label { display: grid; gap: 5px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  .access-form input[type="email"], .access-form input[type="text"], .access-form select, .access-form textarea { width: 100%; padding: 10px 11px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; line-height: 1.4; }
+  .access-form textarea { min-height: 68px; resize: vertical; }
+  .access-form input:focus-visible, .access-form select:focus-visible, .access-form textarea:focus-visible { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(36,99,235,.14); }
+  .access-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .access-actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+  .access-submit { border: 1px solid var(--blue); border-radius: 10px; background: var(--blue); color: #fff; padding: 9px 16px; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; box-shadow: 0 1px 2px rgba(16,24,40,.08), 0 6px 14px -8px rgba(36,99,235,.5); }
+  .access-submit:hover:not(:disabled) { background: var(--blue-hover); border-color: var(--blue-hover); }
+  .access-submit:disabled { opacity: .6; cursor: default; }
+  .access-submit:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+  .access-help { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+  .access-status { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); flex: 1 1 180px; min-width: 0; }
+  .access-status.is-ok { color: #15803d; }
+  .access-status.is-error { color: #b42318; }
+  .foot-links { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); display: flex; gap: 8px 16px; flex-wrap: wrap; }
+  .foot-links a { color: var(--muted); text-decoration: none; font-weight: 600; }
+  .foot-links a:hover, .foot-links a:focus-visible { color: var(--blue-ink); }
+  .legal { margin: 0; max-width: 420px; text-align: center; color: var(--faint); font-size: 11.5px; line-height: 1.5; }
+  .legal a { color: var(--muted); text-decoration: none; font-weight: 600; }
+  .legal a:hover { color: var(--blue-ink); }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .error { color: #ffb3ab; border-color: #6b2b30; background: #2a1719; }
+    :root:not([data-theme="light"]) .access-status.is-ok { color: #8fdcb2; }
+    :root:not([data-theme="light"]) .access-status.is-error { color: #ffb3ab; }
+  }
+  html[data-theme="dark"] .error { color: #ffb3ab; border-color: #6b2b30; background: #2a1719; }
+  html[data-theme="dark"] .access-status.is-ok { color: #8fdcb2; }
+  html[data-theme="dark"] .access-status.is-error { color: #ffb3ab; }
+
+  @media (max-width: 900px) {
+    .shell { grid-template-columns: 1fr; }
+    .showcase { display: none; }
+    .auth { justify-content: flex-start; padding: 28px 20px 30px; min-height: 100vh; min-height: 100dvh; }
+    .mobile-brand { display: inline-flex; }
+    main { max-width: 430px; }
+    .legal { max-width: 430px; }
+  }
+  @media (max-width: 420px) {
+    .auth { padding: 22px 18px 24px; gap: 18px; }
+    h1 { font-size: 2.2rem; }
+    .google-btn { min-height: 50px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .google-btn { transition: none; } }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="showcase" aria-label="About Zivo">
+    <a class="brand" href="/site/" aria-label="Zivo home"><span>zivo</span><span class="orb-dot" aria-hidden="true"></span></a>
+    <div class="showcase-copy">
+      <div class="orb-visual" aria-hidden="true"></div>
+      <p class="showcase-kicker">Voice-first AI tutor</p>
+      <h2>Learn anything,<br><em>out loud.</em></h2>
+      <p class="showcase-sub">Ask by voice or text. Zivo explains clearly, checks what stuck, and helps you remember it.</p>
+      <ul class="showcase-points">
+        <li>Grounded in your own notes</li>
+        <li>Quizzes, diagrams and study blocks</li>
+        <li>Spaced review that brings ideas back</li>
+      </ul>
+    </div>
+    <p class="showcase-foot">Free early access · Google sign-in · No card needed</p>
+  </aside>
+  <div class="auth">
+    <main>
+      <a class="brand mobile-brand" href="/site/" aria-label="Zivo home"><span>zivo</span><span class="orb-dot" aria-hidden="true"></span></a>
+      <p class="kicker">Welcome back</p>
+      <h1>Sign in to Zivo</h1>
+      <p class="lead">Use your Google account to open your personal tutor workspace. Voice, notes, quick checks and spaced review wait inside.</p>
+      <div class="error" id="authError" role="alert"></div>
+      <a class="google-btn" href="/auth/google">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.3-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 18.9 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.3-11.3-8l-6.5 5C9.6 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C41.9 35.5 44 30.1 44 24c0-1.3-.1-2.3-.4-3.5z"/></svg>
+        Continue with Google
+      </a>
+      <p class="note">Zivo uses Google only to confirm your identity. Your chats and study data stay in your own Zivo workspace.</p>
+      <a class="guest-link" id="guestContinue" href="/auth/guest">Continue without signing in</a>
+      <p class="note guest-note">Try a short guest preview without an account. Sign in with Google whenever you want to keep going.</p>
+      <section class="access-box" aria-label="Access requests">
+        <button id="accessToggle" class="access-toggle" type="button" aria-expanded="false" aria-controls="accessForm">Request access or higher limits</button>
+        <form id="accessForm" class="access-form" method="post" action="/api/access-request" novalidate hidden>
+          <p id="accessTitle" class="access-help">Leave your email and we will reply about access to Zivo. We only use it to answer this request.</p>
+          <label for="accessKind">What do you need?
+            <select id="accessKind" name="kind">
+              <option value="waitlist">Workspace access</option>
+              <option value="higher_limits">Higher daily limits</option>
+            </select>
+          </label>
+          <label for="accessEmail">Email
+            <input id="accessEmail" name="email" type="email" maxlength="320" autocomplete="email" required placeholder="you@example.com">
+          </label>
+          <label for="accessName">Name (optional)
+            <input id="accessName" name="name" type="text" maxlength="120" autocomplete="name">
+          </label>
+          <label for="accessNote">Note (optional)
+            <textarea id="accessNote" name="note" maxlength="500" rows="2" placeholder="What do you want to learn or use?"></textarea>
+          </label>
+          <div class="access-hp" aria-hidden="true">
+            <label for="accessWebsite">Leave this field empty
+              <input id="accessWebsite" name="website" type="text" tabindex="-1" autocomplete="off">
+            </label>
+          </div>
+          <div class="access-actions">
+            <button id="accessSubmit" class="access-submit" type="submit">Send request</button>
+            <span id="accessStatus" class="access-status" role="status" aria-live="polite"></span>
+          </div>
+        </form>
+      </section>
+      <footer class="foot-links">
+        <a href="/site/">Back to Zivo home</a>
+        <a href="/site/how-it-works/">How it works</a>
+        <a href="/site/pricing/">Pricing</a>
+        <a href="/site/privacy/">Privacy</a>
+        <a href="/site/terms/">Terms</a>
+      </footer>
+    </main>
+    <p class="legal">By continuing you agree to the <a href="/site/terms/">Terms</a> and <a href="/site/privacy/">Privacy Policy</a>.</p>
+  </div>
+</div>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  try {
+    ['zivo-offline-cache-v1', 'zivo-offline-cache-v2', 'zivo-offline-outbox-v1'].forEach(function (name) {
+      if (window.indexedDB) { try { indexedDB.deleteDatabase(name); } catch (e) {} }
+    });
+    var dead = [];
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (k && k.indexOf('zivo-offline') === 0) dead.push(k);
+    }
+    dead.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+    if (window.caches && caches.keys) {
+      caches.keys().then(function (names) {
+        names.forEach(function (name) {
+          if (name.indexOf('zivo-shell-') === 0 || name === 'zivo-capture-v1') { try { caches.delete(name); } catch (e) {} }
+        });
+      }).catch(function () {});
+    }
+    if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+      navigator.serviceWorker.getRegistrations().then(function (regs) {
+        regs.forEach(function (reg) { try { reg.unregister(); } catch (e) {} });
+      }).catch(function () {});
+    }
+  } catch (e) {}
+
+  function safeNext(raw) {
+    var s = String(raw || '').trim();
+    if (!s || s.length > 512) return '';
+    if (s.charAt(0) !== '/') return '';
+    if (s.indexOf('//') === 0) return '';
+    if (s.indexOf('\\') !== -1) return '';
+    if (/[\u0000-\u001f\u007f]/.test(s)) return '';
+    if (/^\/login(?:[/?#]|$)/.test(s)) return '';
+    if (/^\/auth(?:\/|\?|#|$)/.test(s)) return '';
+    if (/^\/api\/auth(?:\/|\?|#|$)/.test(s)) return '';
+    return s;
+  }
+  var nextPath = safeNext(q.get('next'));
+  var googleLink = document.querySelector('.google-btn');
+  if (googleLink && nextPath) {
+    googleLink.setAttribute('href', '/auth/google?next=' + encodeURIComponent(nextPath));
+  }
+  var guestLink = document.getElementById('guestContinue');
+  if (guestLink && nextPath) {
+    guestLink.setAttribute('href', '/auth/guest?next=' + encodeURIComponent(nextPath));
+  }
+
+  var code = q.get('error') || '';
+  var el = document.getElementById('authError');
+  if (code && el) {
+    var msg = 'Google sign-in could not be completed. Please try again.';
+    if (code === 'not_allowed') msg = 'That Google account is not authorized for this Zivo workspace. Sign in with the account allowed for this workspace.';
+    else if (code === 'state') msg = 'Your sign-in session expired. Please tap Continue with Google to try again.';
+    else if (code === 'config') msg = 'Google sign-in is not configured on this server yet.';
+    else if (code === 'full') msg = 'This Zivo workspace has reached its account limit. Please try again later.';
+    else if (code === 'cancelled') msg = 'Sign-in was cancelled.';
+    el.textContent = msg; el.classList.add('is-on');
+  }
+
+  var toggle = document.getElementById('accessToggle');
+  var form = document.getElementById('accessForm');
+  var kindSel = document.getElementById('accessKind');
+  var emailInp = document.getElementById('accessEmail');
+  var nameInp = document.getElementById('accessName');
+  var noteInp = document.getElementById('accessNote');
+  var hpInp = document.getElementById('accessWebsite');
+  var submitBtn = document.getElementById('accessSubmit');
+  var statusEl = document.getElementById('accessStatus');
+
+  function setStatus(text, cls) {
+    if (!statusEl) return;
+    statusEl.textContent = text || '';
+    statusEl.classList.remove('is-ok', 'is-error');
+    if (cls) statusEl.classList.add(cls);
+  }
+  function showForm(show, kind) {
+    if (!form) return;
+    if (kind && kindSel) kindSel.value = kind;
+    form.hidden = !show;
+    if (toggle) toggle.setAttribute('aria-expanded', show ? 'true' : 'false');
+  }
+  if (code === 'not_allowed' || code === 'full') {
+    showForm(true, code === 'not_allowed' ? 'waitlist' : 'higher_limits');
+  }
+  if (toggle) {
+    toggle.addEventListener('click', function () {
+      if (!form) return;
+      var open = !!form.hidden;
+      if (open && code === 'not_allowed') kindSel.value = 'waitlist';
+      if (open && code === 'full') kindSel.value = 'higher_limits';
+      showForm(open);
+      if (open && emailInp) { try { emailInp.focus(); } catch (e) {} }
+    });
+  }
+  if (form) {
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var email = String((emailInp && emailInp.value) || '').trim();
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        setStatus('Enter a valid email address.', 'is-error');
+        if (emailInp) { try { emailInp.focus(); } catch (e) {} }
+        return;
+      }
+      var payload = {
+        kind: (kindSel && kindSel.value) || 'waitlist',
+        email: email,
+        name: String((nameInp && nameInp.value) || '').trim(),
+        note: String((noteInp && noteInp.value) || '').trim(),
+        website: String((hpInp && hpInp.value) || ''),
+        source: 'login'
+      };
+      if (submitBtn) submitBtn.disabled = true;
+      setStatus('Sending request...', '');
+      fetch('/api/access-request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }).then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (d) { return { ok: res.ok, status: res.status, d: d || {} }; });
+      }).then(function (res) {
+        if (res.ok && res.d && res.d.ok) {
+          setStatus('Request received. We will only use this email to reply about access.', 'is-ok');
+          if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Request sent'; }
+          if (noteInp) noteInp.value = '';
+          return;
+        }
+        if (submitBtn) submitBtn.disabled = false;
+        if (res.status === 429) {
+          var wait = Number((res.d && res.d.retry_after) || 0);
+          var mins = wait > 0 ? Math.max(1, Math.round(wait / 60)) : 0;
+          setStatus('Too many requests right now. Please try again' + (mins ? ' in about ' + mins + ' minute' + (mins === 1 ? '' : 's') : ' later') + '.', 'is-error');
+          return;
+        }
+        var err = (res.d && res.d.error) ? String(res.d.error).slice(0, 180) : 'Could not send the request. Check the email and try again.';
+        setStatus(err, 'is-error');
+      }).catch(function () {
+        if (submitBtn) submitBtn.disabled = false;
+        setStatus('Could not send the request right now. Please try again later.', 'is-error');
+      });
+    });
+  }
+})();
+</script>
+</body>
+</html>
