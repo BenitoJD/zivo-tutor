@@ -1081,12 +1081,14 @@ _PUBLIC_SCHEMA_WAVES = (
 
 
 def init_db(force: bool = False) -> Dict[str, Any]:
-    """Create the schema if needed and return a small health snapshot."""
+    """Create tenant and public schemas if needed and return a small health snapshot."""
     url = database_url()
     schema = tenant.current_schema()
     if force:
         _SCHEMA_READY.discard((url, schema))
+        _AUTH_TABLES_READY.discard(url)
     _ensure_schema(force=force)
+    _ensure_auth_tables(force=force)
     return health()
 
 
@@ -1224,15 +1226,15 @@ _AUTH_TABLES_SQL = (
 )
 
 
-_AUTH_TABLES_READY = False
+_AUTH_TABLES_READY = set()
 
 
 def _ensure_auth_tables(force: bool = False) -> None:
-    global _AUTH_TABLES_READY
-    if _AUTH_TABLES_READY and not force:
+    url = database_url()
+    if not force and url in _AUTH_TABLES_READY:
         return
     with _INIT_LOCK:
-        if _AUTH_TABLES_READY and not force:
+        if not force and url in _AUTH_TABLES_READY:
             return
         with _raw_connect("public") as conn:
             with conn.transaction():
@@ -1256,7 +1258,7 @@ def _ensure_auth_tables(force: bool = False) -> None:
                         "ON CONFLICT (id) DO UPDATE SET version = EXCLUDED.version, updated_at = now()",
                         (SCHEMA_VERSION,),
                     )
-        _AUTH_TABLES_READY = True
+        _AUTH_TABLES_READY.add(url)
 
 
 def upsert_auth_user(identity: Dict[str, Any], schema: str) -> Dict[str, Any]:

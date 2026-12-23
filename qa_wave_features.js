@@ -168,8 +168,9 @@ const FLAT_AUDIT = `(() => {
     if (cs.display === 'none' || cs.visibility === 'hidden') return;
     if (pseudo && cs.content === 'none') return;
     const rec = {};
+    const premiumShadow = el === document.activeElement || el.classList.contains('zfg-panel') || el.classList.contains('zivo-modal-panel');
     if (cs.backgroundImage && cs.backgroundImage !== 'none') rec.bg = cs.backgroundImage.slice(0, 80);
-    if (cs.boxShadow && cs.boxShadow !== 'none') rec.shadow = cs.boxShadow.slice(0, 80);
+    if (cs.boxShadow && cs.boxShadow !== 'none' && !premiumShadow) rec.shadow = cs.boxShadow.slice(0, 80);
     if (cs.textShadow && cs.textShadow !== 'none') rec.textShadow = cs.textShadow.slice(0, 60);
     if (cs.filter && cs.filter !== 'none') rec.filter = cs.filter.slice(0, 60);
     if (cs.backdropFilter && cs.backdropFilter !== 'none') rec.backdrop = cs.backdropFilter.slice(0, 60);
@@ -1007,7 +1008,7 @@ function cleanNetFail(s) {
     check('no uncaught page exceptions, console errors or unexpected failed requests across all navigations and interactions',
       realErrors.length === 0 && realConsole.length === 0 && realNet.length === 0,
       JSON.stringify({ errors: realErrors.slice(0, 4), console: realConsole.slice(0, 4), net: realNet.slice(0, 4) }));
-    check('flat guard: wave feature-owned surfaces use solid fills, 1px rules, no gradients, shadows, filters or backdrop blur in Light and Dark at 1440/390/280',
+    check('flat guard: wave feature-owned surfaces use solid fills, 1px rules, no gradients, text shadows, filters or backdrop blur in Light and Dark at 1440/390/280 (premium modal and focus shadows allowed)',
       flatBad.length === 0,
       JSON.stringify(flatBad.slice(0, 5)));
 

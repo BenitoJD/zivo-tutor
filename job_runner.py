@@ -294,17 +294,17 @@ def _jsonb_literal(value: Any) -> Optional[str]:
     return json.dumps(value, allow_nan=False, separators=(",", ":"), ensure_ascii=False)
 
 
-_QUEUE_READY = False
+_QUEUE_READY = set()
 _QUEUE_LOCK = threading.Lock()
 
 
 def _ensure_queue() -> None:
-    """Ensure the shared cross-tenant queue table exists (idempotent, once per process)."""
-    global _QUEUE_READY
-    if _QUEUE_READY:
+    """Ensure the shared cross-tenant queue table exists (idempotent, once per database)."""
+    url = history_db.database_url()
+    if url in _QUEUE_READY:
         return
     with _QUEUE_LOCK:
-        if _QUEUE_READY:
+        if url in _QUEUE_READY:
             return
         with history_db._raw_connect("public") as conn:
             with conn.transaction():
@@ -323,7 +323,7 @@ def _ensure_queue() -> None:
                 conn.execute(
                     "CREATE INDEX IF NOT EXISTS idx_job_queue_lease ON public.job_queue (status, lease_expires_at)"
                 )
-        _QUEUE_READY = True
+        _QUEUE_READY.add(url)
 
 
 def _queue_update(job_id: str, status: str, *, lease_owner: str = "",

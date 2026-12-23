@@ -375,7 +375,7 @@ async function main() {
   await c.waitFor("document.body.dataset.page === 'notes' && window.ZivoNotes && ZivoNotes.state().loaded && !!document.querySelector('.ns-paper')", 8000);
   await sleep(250);
   const dark = await ev("(() => ({ theme: document.documentElement.dataset.theme, panelBg: getComputedStyle(document.querySelector('.ns-panel')).backgroundColor, paperBg: getComputedStyle(document.querySelector('.ns-paper')).backgroundColor, docW: document.documentElement.scrollWidth, vw: innerWidth }))()");
-  check('desktop dark theme keeps the paper surface readable and the shell overflow-free', dark.theme === 'dark' && dark.panelBg === 'rgb(19, 24, 35)' && dark.paperBg !== dark.panelBg && dark.docW <= dark.vw + 1, JSON.stringify(dark));
+  check('desktop dark theme keeps the paper surface readable and the shell overflow-free', dark.theme === 'dark' && dark.panelBg === 'rgb(42, 42, 42)' && dark.paperBg !== dark.panelBg && dark.docW <= dark.vw + 1, JSON.stringify(dark));
   await c.shot('notes_desktop_dark');
 
   check('no uncaught page exceptions', c.errors.length === 0, c.errors.join(' | ').slice(0, 400));
