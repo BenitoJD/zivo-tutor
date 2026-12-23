@@ -25,6 +25,7 @@ jobs:
     timeout-minutes: 30
     env:
       ZIVO_DATABASE_URL: postgresql:///zivo_tutor_test
+      OPENCODE_API_KEY: ci-test-key
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -78,7 +79,9 @@ jobs:
           done
           pg_isready
           sudo -u postgres createuser -s runner 2>/dev/null || true
-          createdb -O runner zivo_tutor_test 2>/dev/null || true
+          for db in zivo_tutor_test zivo_ws_a zivo_ws_b zivo_ws_c zivo_ws_d zivo_ws_e zivo_ws_f zivo_ws_g zivo_ws_h zivo_ws_i zivo_ws_j zivo_ws_oral; do
+            createdb -O runner "$db" 2>/dev/null || true
+          done
           psql -d zivo_tutor_test -tAc "select 1" >/dev/null
 
       - name: Install Python dependencies
@@ -86,6 +89,10 @@ jobs:
           python3 -m venv .venv
           .venv/bin/python -m pip install --upgrade pip wheel
           .venv/bin/python -m pip install -r requirements.txt
+
+      - name: Install Pi harness Node dependencies
+        working-directory: harness
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Run unit tests
         run: .venv/bin/python -m unittest discover -p 'test_*.py'
@@ -99,6 +106,7 @@ jobs:
     timeout-minutes: 30
     env:
       ZIVO_DATABASE_URL: postgresql:///zivo_tutor_test
+      OPENCODE_API_KEY: ci-test-key
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -159,7 +167,9 @@ jobs:
           done
           pg_isready
           sudo -u postgres createuser -s runner 2>/dev/null || true
-          createdb -O runner zivo_tutor_test 2>/dev/null || true
+          for db in zivo_tutor_test zivo_ws_a zivo_ws_b zivo_ws_c zivo_ws_d zivo_ws_e zivo_ws_f zivo_ws_g zivo_ws_h zivo_ws_i zivo_ws_j zivo_ws_oral; do
+            createdb -O runner "$db" 2>/dev/null || true
+          done
           psql -d zivo_tutor_test -tAc "select 1" >/dev/null
 
       - name: Install Python dependencies

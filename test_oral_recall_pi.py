@@ -359,6 +359,7 @@ class TutorHarnessRecallRunnerTests(unittest.TestCase):
         return result, captured
 
     def test_recall_system_prompt_file_and_registration(self):
+        self.assertTrue(th._ensure_recall_system_file())
         self.assertTrue(th.RECALL_SYSTEM_FILE.exists())
         self.assertEqual(th.RECALL_SYSTEM_FILE.name, "system.md")
         self.assertEqual(th.RECALL_SYSTEM_FILE.parent.name, "recall")
