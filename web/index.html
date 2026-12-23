@@ -18785,7 +18785,8 @@ function fmtFocusClock(seconds) {
 let focusOverlayLastFocus = null;
 function openFocusOverlay(session) {
   const ov = $('focusOverlay'); if (!ov || !session) return;
-  focusOverlayLastFocus = (document.activeElement && document.activeElement.focus) ? document.activeElement : null;
+  const active = document.activeElement;
+  focusOverlayLastFocus = (active && active !== document.body && active !== document.documentElement && active.focus) ? active : null;
   focusState.session = session; focusState.debrief = null; focusState.note = '';
   ov.hidden = false; document.body.classList.add('modal-open');
   const closeBtn = $('focusCloseBtn');

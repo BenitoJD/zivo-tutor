@@ -443,10 +443,11 @@ def _count_pending_all(conn: Any) -> int:
     total = 0
     for sc in _all_job_schemas():
         try:
-            row = conn.execute(
-                _pg_sql.SQL("SELECT count(*) AS n FROM {}.jobs WHERE status = %s").format(_pg_sql.Identifier(sc)),
-                ("pending",),
-            ).fetchone()
+            with conn.transaction():
+                row = conn.execute(
+                    _pg_sql.SQL("SELECT count(*) AS n FROM {}.jobs WHERE status = %s").format(_pg_sql.Identifier(sc)),
+                    ("pending",),
+                ).fetchone()
             total += int((row or {}).get("n") or 0)
         except Exception:
             continue
@@ -467,14 +468,15 @@ def _pending_schemas() -> List[str]:
         with history_db._raw_connect("public") as conn:
             for sc in names:
                 try:
-                    row = conn.execute(
-                        _pg_sql.SQL("SELECT count(*) AS n FROM {}.jobs WHERE status = %s").format(_pg_sql.Identifier(sc)),
-                        ("pending",),
-                    ).fetchone()
+                    with conn.transaction():
+                        row = conn.execute(
+                            _pg_sql.SQL("SELECT count(*) AS n FROM {}.jobs WHERE status = %s").format(_pg_sql.Identifier(sc)),
+                            ("pending",),
+                        ).fetchone()
+                    if int((row or {}).get("n") or 0) > 0:
+                        out.append(sc)
                 except Exception:
                     continue
-                if int((row or {}).get("n") or 0) > 0:
-                    out.append(sc)
     except Exception:
         return []
     _discovery_cache["pending"] = out
