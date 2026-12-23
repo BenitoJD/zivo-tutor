@@ -344,7 +344,7 @@ jobs:
             fi
             exit 1
           fi
-          docker inspect --format 'health={{{{.State.Health.Status}}}}' zivo-app
+          docker inspect --format 'health={{.State.Health.Status}}' zivo-app
           REMOTE
           curl -fsS --retry 8 --retry-delay 3 --retry-all-errors --max-time 15 \
             https://zivo.fyi/api/ready | grep -q '"ready": true'
