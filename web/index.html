@@ -7075,6 +7075,25 @@ html[data-theme="dark"] .guest-limit-panel{background:var(--surface)!important;b
 .guest-limit-actions .pg-btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;height:36px}
 .guest-limit-note{margin:14px 0 0;font-size:11.5px;line-height:1.45;color:var(--faint)}
 body.guest-limit-open{overflow:hidden}
+
+/* Brand wordmark: clean 650 weight with a crisp miniature Tide Lens orb period */
+.topbar .brand,.history-head .brand{font-family:var(--font-ui)!important;font-size:20px!important;font-weight:650!important;letter-spacing:-.03em!important;line-height:1!important;color:var(--ink)!important;gap:0!important}
+.history-head .brand{align-items:center!important}
+.topbar .brand span,.history-head .brand span{
+  display:inline-block!important;width:7px!important;height:7px!important;flex:0 0 7px!important;margin-left:2px!important;border-radius:50%!important;
+  font-size:0!important;line-height:0!important;color:transparent!important;overflow:hidden!important;opacity:1!important;
+  align-self:center!important;transform:translateY(3px)!important;animation:none!important;
+  background:radial-gradient(circle at 34% 28%,#f2f7ff 0%,#a9c8ff 17%,#4c82f4 44%,#1d4fbf 72%,#0c2470 100%)!important;
+  box-shadow:0 1px 2px rgba(37,99,235,.35)!important;
+}
+html[data-theme="dark"] .topbar .brand span,html[data-theme="dark"] .history-head .brand span{
+  background:radial-gradient(circle at 34% 28%,#f0f6ff 0%,#abcaff 17%,#5288f6 46%,#2053c4 74%,#0c2470 100%)!important;
+  box-shadow:0 1px 2px rgba(80,140,255,.4)!important;
+}
+@media(max-width:640px){
+  .topbar .brand,.history-head .brand{font-size:18px!important}
+  .topbar .brand span,.history-head .brand span{width:6px!important;height:6px!important;flex-basis:6px!important;margin-left:1.5px!important;transform:translateY(2.5px)!important}
+}
 </style>
 </head>
 <body data-page="tutor" class="voice-off">
