@@ -455,10 +455,11 @@ body.landing .zv-foot{padding:48px 0 24px;background:var(--paper-2);border-top:1
 }
 .corner-orb:hover{border-color:var(--ink)!important;background:var(--ink)!important;color:var(--paper)!important;opacity:.84;text-decoration:none}
 .corner-orb i{
-  position:relative;width:30px;height:30px;flex:0 0 30px;border-radius:50%;
+  position:relative;width:30px;height:30px;flex:0 0 30px;border-radius:50%;animation:none;
   background:radial-gradient(circle at 34% 28%,#eef5ff 0%,#9cc1ff 17%,#3c74ee 43%,#1740b4 73%,#0b1e63 100%);
   box-shadow:inset -3px -4px 6px rgba(4,14,50,.3),inset 2px 2px 4px rgba(255,255,255,.34);
 }
+.corner-orb i::before{content:none}
 .corner-orb i::after{content:"";position:absolute;left:25%;top:16%;width:32%;height:17%;border-radius:50%;background:rgba(255,255,255,.6);filter:blur(1.5px);transform:rotate(-24deg)}
 
 /* -- Responsive ----------------------------------------------------------- */
