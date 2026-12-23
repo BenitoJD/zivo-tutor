@@ -1807,11 +1807,25 @@ def pi_diagram_allowed_here():
     return flags.flag('ZIVO_PI_DIAGRAM_ANY_TENANT', False)
 
 
-def start_diagram_job(question, explanation, quiz, rough_svg, raw_reply, sid, recovery=False, message_id=None):
+def _resolve_diagram_style(profile=None, requested=None):
+    """Resolve the illustrator style from an explicit request or saved profile preference."""
+    raw = str(requested or '').strip().lower()
+    if raw in ('clean', 'cartoon'):
+        return raw
+    if not isinstance(profile, dict):
+        try:
+            profile = history_db.get_learner_profile()
+        except Exception:
+            profile = {}
+    pref = str((profile or {}).get('diagram_style') or ((profile or {}).get('prefs') or {}).get('diagram_style') or '').strip().lower()
+    return 'cartoon' if pref == 'cartoon' else 'clean'
+
+
+def start_diagram_job(question, explanation, quiz, rough_svg, raw_reply, sid, recovery=False, message_id=None, style='clean'):
     """Queue the slow Pi illustrator through the durable job runner; returns the job id."""
     return studio_jobs.submit_diagram_job(
         question, explanation, quiz, rough_svg, raw_reply, sid,
-        recovery=bool(recovery), message_id=message_id,
+        recovery=bool(recovery), message_id=message_id, style=style,
     )
 
 
@@ -2597,7 +2611,8 @@ class H(BaseHTTPRequestHandler):
             return
         try:
             jid = start_diagram_job(question, explanation, quiz, rough_svg or None, raw_reply or None,
-                                   str(data.get('session_id') or 'mcp'), recovery=False, message_id=None)
+                                   str(data.get('session_id') or 'mcp'), recovery=False, message_id=None,
+                                   style=_resolve_diagram_style(None, data.get('diagram_style')))
         except Exception as e:
             self._send(503, {'ok': False, 'error': 'Could not start diagram job: ' + str(e)[:200]}); return
         self._send(200, {'ok': True, 'id': jid, 'job_id': jid, 'status': 'pending'})
@@ -5817,6 +5832,8 @@ class H(BaseHTTPRequestHandler):
         self._send(200, {'ok': True, 'diagram': diagram})
 
     def api_diagram_view(self, diagram_id):
+        q = parse_qs(urlparse(self.path).query)
+        theme = str((q.get('theme') or [''])[0]).strip().lower()
         try:
             diagram = history_db.get_diagram(diagram_id)
         except Exception as e:
@@ -5824,15 +5841,24 @@ class H(BaseHTTPRequestHandler):
             self._send(503, {'ok': False, 'error': 'History database unavailable: ' + str(e)[:220]}); return
         if not diagram:
             self._send(404, {'ok': False, 'error': 'diagram not found'}); return
+        spec = diagram.get('spec') or {}
         try:
-            html_bytes = diagrams_studio.render_diagram_html(diagram.get('spec') or {})
+            if diagrams_studio.is_cartoon_spec(spec):
+                meta = spec.get('meta') if isinstance(spec.get('meta'), dict) else {}
+                html_bytes = diagrams_studio.render_cartoon_html(
+                    spec.get('svg'), meta.get('title') or diagram.get('title') or '',
+                    theme=theme if theme in ('light', 'dark') else None,
+                )
+            else:
+                html_bytes = diagrams_studio.decorate_viewer_html(
+                    diagrams_studio.render_diagram_html(spec)
+                )
         except diagrams_studio.DiagramRenderError as e:
             print('[diagrams] view render failed: %s' % str(e)[:300], flush=True)
             self._send(503, {'ok': False, 'error': 'Could not render this diagram right now.'}); return
         except Exception as e:
             print('[diagrams] view render crashed: %r' % (e,), flush=True)
             self._send(503, {'ok': False, 'error': 'Could not render this diagram right now.'}); return
-        html_bytes = diagrams_studio.decorate_viewer_html(html_bytes)
         self._send_web_bytes(
             html_bytes, 'text/html; charset=utf-8', cache='no-store',
             frame_options='SAMEORIGIN',
@@ -5858,8 +5884,19 @@ class H(BaseHTTPRequestHandler):
             except Exception:
                 self._send(500, {'ok': False, 'error': 'Could not serialize this diagram.'}); return
             self._send_download(200, raw, 'application/json; charset=utf-8', base + '.json'); return
+        spec = diagram.get('spec') or {}
         try:
-            raw_html = diagrams_studio.decorate_viewer_html(diagrams_studio.render_diagram_html(diagram.get('spec') or {}))
+            if diagrams_studio.is_cartoon_spec(spec):
+                meta = spec.get('meta') if isinstance(spec.get('meta'), dict) else {}
+                theme = str((q.get('theme') or [''])[0]).strip().lower()
+                raw_html = diagrams_studio.render_cartoon_html(
+                    spec.get('svg'), meta.get('title') or diagram.get('title') or '',
+                    theme=theme if theme in ('light', 'dark') else None,
+                )
+            else:
+                raw_html = diagrams_studio.decorate_viewer_html(
+                    diagrams_studio.render_diagram_html(spec)
+                )
         except Exception as e:
             print('[diagrams] download render failed: %r' % (e,), flush=True)
             self._send(503, {'ok': False, 'error': 'Could not render this diagram right now.'}); return
@@ -5927,19 +5964,32 @@ class H(BaseHTTPRequestHandler):
         else:
             first_line = next((ln.strip() for ln in diagrams_studio.normalize_source_text(raw_prompt, diagrams_studio.MAX_PROMPT_CHARS).splitlines() if ln.strip()), '')
             source_label = (first_line or 'Diagram prompt')[:110]
-        if not pi_diagrams_available():
-            self._send(503, {'ok': False, 'error': 'Diagrams studio unavailable: Pi binary, prompt, or provider key missing'}); return
-        if not diagrams_studio.renderer_available():
-            self._send(503, {'ok': False, 'error': 'Diagrams renderer unavailable on this server'}); return
+        is_cartoon = opts['preset'] == 'cartoon'
+        if is_cartoon:
+            if not pi_available('cartoon'):
+                self._send(503, {'ok': False, 'error': 'Cartoon explainer unavailable: Pi binary, prompt, or provider key missing'}); return
+        else:
+            if not pi_diagrams_available():
+                self._send(503, {'ok': False, 'error': 'Diagrams studio unavailable: Pi binary, prompt, or provider key missing'}); return
+            if not diagrams_studio.renderer_available():
+                self._send(503, {'ok': False, 'error': 'Diagrams renderer unavailable on this server'}); return
         if not _quota_gate_for(self, 'chat_turns', 1):
             return
+        brief = None
         try:
             if _dg_focus:
                 source_text = diagrams_studio.normalize_source_text(source_ingest.apply_focus(source_text, _dg_focus, 40000))
-            prompt = diagrams_studio.build_prompt(
-                diagram_type=opts['diagram_type'], prompt=raw_prompt, preset=opts['preset'],
-                source_kind=source_kind, source_label=source_label, source_text=source_text,
-            )
+            if is_cartoon:
+                brief = diagrams_studio.build_cartoon_brief(
+                    prompt=raw_prompt, source_kind=source_kind, source_label=source_label,
+                    source_text=source_text if source_kind != 'prompt' else '',
+                )
+                prompt = ''
+            else:
+                prompt = diagrams_studio.build_prompt(
+                    diagram_type=opts['diagram_type'], prompt=raw_prompt, preset=opts['preset'],
+                    source_kind=source_kind, source_label=source_label, source_text=source_text,
+                )
         except ValueError as e:
             self._send(400, {'ok': False, 'error': str(e)[:300]}); return
         except diagrams_studio.DiagramRenderError as e:
@@ -5947,7 +5997,7 @@ class H(BaseHTTPRequestHandler):
             self._send(503, {'ok': False, 'error': 'Diagrams studio is not available right now.'}); return
         stored_prompt = diagrams_studio.normalize_source_text(raw_prompt, diagrams_studio.MAX_PROMPT_CHARS)
         if not stored_prompt and source_text:
-            stored_prompt = diagrams_studio.DEFAULT_SOURCE_TASK
+            stored_prompt = diagrams_studio.default_source_task(opts['preset'])
         fallback_title = 'Diagram of ' + (source_label or stored_prompt or 'your topic')[:80]
         if source_kind == 'prompt':
             fallback_title = diagrams_studio._clean_inline(stored_prompt, 90) or 'Untitled diagram'
@@ -5958,6 +6008,9 @@ class H(BaseHTTPRequestHandler):
             'document_id': document_id if source_kind == 'document' else None,
             'thinking': diagrams_studio.thinking_for(),
         }
+        if is_cartoon and brief:
+            payload['cartoon_question'] = brief['question']
+            payload['cartoon_explanation'] = brief['explanation']
         try:
             job = studio_jobs.submit_diagram_generate_job(payload)
         except Exception as e:
@@ -5985,17 +6038,31 @@ class H(BaseHTTPRequestHandler):
             self._send(503, {'ok': False, 'error': 'History database unavailable: ' + str(e)[:220]}); return
         if not existing:
             self._send(404, {'ok': False, 'error': 'diagram not found'}); return
-        if not pi_diagrams_available():
-            self._send(503, {'ok': False, 'error': 'Diagrams studio unavailable: Pi binary, prompt, or provider key missing'}); return
-        if not diagrams_studio.renderer_available():
-            self._send(503, {'ok': False, 'error': 'Diagrams renderer unavailable on this server'}); return
+        is_cartoon = diagrams_studio.is_cartoon_diagram(existing)
+        if is_cartoon:
+            if not pi_available('cartoon'):
+                self._send(503, {'ok': False, 'error': 'Cartoon explainer unavailable: Pi binary, prompt, or provider key missing'}); return
+        else:
+            if not pi_diagrams_available():
+                self._send(503, {'ok': False, 'error': 'Diagrams studio unavailable: Pi binary, prompt, or provider key missing'}); return
+            if not diagrams_studio.renderer_available():
+                self._send(503, {'ok': False, 'error': 'Diagrams renderer unavailable on this server'}); return
         if not _quota_gate_for(self, 'chat_turns', 1):
             return
+        brief = None
         try:
-            prompt = diagrams_studio.build_refine_prompt(
-                diagram_type=existing['diagram_type'], current_spec=existing.get('spec') or {},
-                preset=existing.get('preset') or 'classic', instruction=instruction,
-            )
+            if is_cartoon:
+                brief = diagrams_studio.build_cartoon_refine_brief(
+                    title=existing.get('title') or '',
+                    original_prompt=existing.get('prompt') or '',
+                    instruction=instruction,
+                )
+                prompt = ''
+            else:
+                prompt = diagrams_studio.build_refine_prompt(
+                    diagram_type=existing['diagram_type'], current_spec=existing.get('spec') or {},
+                    preset=existing.get('preset') or 'classic', instruction=instruction,
+                )
         except ValueError as e:
             self._send(400, {'ok': False, 'error': str(e)[:300]}); return
         except diagrams_studio.DiagramRenderError as e:
@@ -6003,10 +6070,16 @@ class H(BaseHTTPRequestHandler):
             self._send(503, {'ok': False, 'error': 'Diagrams studio is not available right now.'}); return
         payload = {
             'diagram_id': int(existing['id']), 'instruction': instruction, 'prompt': prompt,
-            'diagram_type': existing['diagram_type'], 'preset': existing.get('preset') or 'classic',
+            'diagram_type': existing['diagram_type'],
+            'preset': 'cartoon' if is_cartoon else (existing.get('preset') or 'classic'),
             'fallback_title': existing.get('title') or 'Untitled diagram',
             'thinking': diagrams_studio.thinking_for(),
         }
+        if is_cartoon and brief:
+            existing_spec = existing.get('spec') if isinstance(existing.get('spec'), dict) else {}
+            payload['original_prompt'] = str(existing_spec.get('prompt') or existing.get('prompt') or '')
+            payload['cartoon_question'] = brief['question']
+            payload['cartoon_explanation'] = brief['explanation']
         try:
             job = studio_jobs.submit_diagram_refine_job(payload)
         except Exception as e:
@@ -6036,6 +6109,8 @@ class H(BaseHTTPRequestHandler):
                     raise ValueError('Title cannot be empty.')
             if 'preset' in data:
                 new_preset = diagrams_studio.normalize_options(existing['diagram_type'], data.get('preset'))['preset']
+                if diagrams_studio.is_cartoon_diagram(existing) and new_preset != 'cartoon':
+                    raise ValueError('Cartoon explainers keep the Cartoon visual style.')
         except ValueError as e:
             self._send(400, {'ok': False, 'error': str(e)[:300]}); return
         if new_title is None and new_preset is None:
@@ -7519,9 +7594,11 @@ class H(BaseHTTPRequestHandler):
         # Learner profile + system memory + current local date/time, rebuilt every turn.
         # Placed at the tail of the prompt (after any rebuilt history, before the current
         # message) so the static cached prefix stays intact and the clock is always fresh.
+        _diagram_style = 'clean'
         try:
             _profile = history_db.get_learner_profile()
             _memories = history_db.list_learner_memories(active_only=True)
+            _diagram_style = _resolve_diagram_style(_profile)
         except Exception as e:
             _profile, _memories = {}, []
             print('[memory] context unavailable session=%s: %r' % (sid, e), flush=True)
@@ -7888,7 +7965,7 @@ class H(BaseHTTPRequestHandler):
                     print('[pregen] schedule failed session=%s: %r' % (sid, e), flush=True)
         if want_pi:
             try:
-                diagram_job = start_diagram_job(text, reply, quiz, diagram, raw_reply, sid, recovery=recovery, message_id=assistant_message_id)
+                diagram_job = start_diagram_job(text, reply, quiz, diagram, raw_reply, sid, recovery=recovery, message_id=assistant_message_id, style=_diagram_style)
                 print('[pi] job %s queued for session=%s (raw_diagram=%s, recovery=%s)' % (diagram_job, sid, bool(diagram), recovery), flush=True)
                 if assistant_message_id is not None:
                     try:

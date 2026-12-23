@@ -213,6 +213,27 @@ class StudioJobTests(unittest.TestCase):
         self.assertEqual(h2.sent[1]["status"], "failed")
         self.assertIn("boom", h2.sent[1]["error"])
 
+    def test_cartoon_diagram_job_style_forwarding_and_resolver(self):
+        self.assertEqual(tutor_app._resolve_diagram_style({}), "clean")
+        self.assertEqual(tutor_app._resolve_diagram_style({"diagram_style": "cartoon"}), "cartoon")
+        self.assertEqual(tutor_app._resolve_diagram_style({"prefs": {"diagram_style": "cartoon"}}), "cartoon")
+        self.assertEqual(tutor_app._resolve_diagram_style({"diagram_style": "cartoon"}, "clean"), "clean")
+        self.assertEqual(tutor_app._resolve_diagram_style({"diagram_style": "clean"}, "cartoon"), "cartoon")
+        self.assertEqual(tutor_app._resolve_diagram_style({"diagram_style": "bogus"}), "clean")
+        svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" role="img" aria-label="Smiling drop">'
+               '<title>Smiling drop</title><desc>A friendly water drop smiles.</desc>'
+               '<circle cx="60" cy="60" r="20" fill="#6fa8ff"/><text x="24" y="220" font-size="22" fill="#1f2937">Water drop</text></svg>')
+        with mock.patch.object(tutor_app, "generate_diagram", return_value={"ok": True, "svg": svg, "elapsed": 0.3}) as gen:
+            jid = tutor_app.start_diagram_job(
+                "Why does water rise?", "Warm water rises and falls as rain.", None, None,
+                "raw", "studio-cartoon", style="cartoon",
+            )
+            job = _wait_job(self.schema, jid)
+        self.assertEqual(job["status"], "ready")
+        self.assertIn("<svg", (job["result"] or {}).get("diagram") or "")
+        self.assertEqual(gen.call_args.kwargs.get("style"), "cartoon")
+        self.assertIsNotNone(gen.call_args.kwargs.get("cancel_event"))
+
     def test_pregen_hint_job_and_retry_after_terminal(self):
         saved = history_db.save_turn(
             "studio-pregen-chat", "Photosynthesis?", "Plants absorb light.",

@@ -151,7 +151,7 @@ class PersonalizationCleanerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ls.clean_personalization_prefs('not-a-dict')
         # Existing style cleaners are untouched.
-        self.assertEqual(set(ls.STYLE_CHOICES), {'reading_level', 'explanation_style', 'tone', 'answer_length'})
+        self.assertEqual(set(ls.STYLE_CHOICES), {'reading_level', 'explanation_style', 'tone', 'answer_length', 'diagram_style'})
         self.assertEqual(ls.clean_style_value('tone', 'WARM'), 'warm')
 
     def test_language_codes_ui_languages_and_tz_helpers(self):

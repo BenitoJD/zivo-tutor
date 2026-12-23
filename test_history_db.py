@@ -1786,6 +1786,13 @@ class LearnerMemoryDbAndApiTests(HistoryDbBase):
         p3 = history_db.update_learner_profile({'name': long_name, 'about': 'Uses ' + chr(0x2014) + ' a lot'})
         self.assertEqual(len(p3['name']), 80)
         self.assertEqual(p3['about'], 'Uses - a lot')
+        p3b = history_db.update_learner_profile({'diagram_style': 'cartoon'})
+        self.assertEqual(p3b['diagram_style'], 'cartoon')
+        self.assertEqual(p3b['prefs']['diagram_style'], 'cartoon')
+        p3c = history_db.update_learner_profile({'prefs': {'diagram_style': 'clean'}})
+        self.assertEqual(p3c['diagram_style'], 'clean')
+        with self.assertRaises(ValueError):
+            history_db.update_learner_profile({'diagram_style': 'sketchy'})
         with self.assertRaises(ValueError):
             history_db.update_learner_profile({'name': 123})
         with self.assertRaises(ValueError):
@@ -1798,7 +1805,15 @@ class LearnerMemoryDbAndApiTests(HistoryDbBase):
         tutor_app.H.api_profile(h0)
         self.assertEqual(h0.sent[0], 200)
         self.assertEqual(h0.sent[1]['profile']['name'], 'A' * 80)
+        self.assertEqual(h0.sent[1]['profile']['diagram_style'], 'clean')
         self.assertTrue(h0.sent[1]['profile']['onboarded'])
+        hs_style = _FakeHandler('/api/profile')
+        tutor_app.H.api_profile_save(hs_style, {'diagram_style': 'cartoon'})
+        self.assertEqual(hs_style.sent[0], 200)
+        self.assertEqual(hs_style.sent[1]['profile']['diagram_style'], 'cartoon')
+        hb_style = _FakeHandler('/api/profile')
+        with self.assertRaises(ValueError):
+            tutor_app.H.api_profile_save(hb_style, {'diagram_style': 'bogus'})
         h_skip = _FakeHandler('/api/profile')
         tutor_app.H.api_profile_save(h_skip, {'onboarded': True})
         self.assertEqual(h_skip.sent[0], 200)

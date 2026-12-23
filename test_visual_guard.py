@@ -170,6 +170,14 @@ class ChatGuardTests(unittest.TestCase):
         self.assertTrue(any('Visual coherence guard' in n for n in notes))
         self.assertEqual(tutor_app.sessions[self.sid]['last_diagram_turn'], 1)
 
+    def test_chat_queues_cartoon_illustrator_style_from_profile(self):
+        raw = 'Space itself stretches over time.\n\n' + DIAGRAM_BLOCK + '\n\n' + quiz_block()
+        with mock.patch.object(tutor_app.history_db, 'get_learner_profile', return_value={'diagram_style': 'cartoon'}):
+            payload, job, _ = self._call(raw)
+        self.assertEqual(payload['diagram_job'], 'job-visual-1')
+        self.assertEqual(payload['diagram_engine'], 'pi-pending')
+        self.assertEqual(job.call_args.kwargs.get('style'), 'cartoon')
+
     def test_chat_keeps_valid_inline_diagram_and_queues_illustrator(self):
         raw = 'Space itself stretches over time.\n\n' + DIAGRAM_BLOCK + '\n\n' + quiz_block()
         payload, job, _ = self._call(raw)

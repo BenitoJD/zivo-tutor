@@ -118,6 +118,30 @@ MINIMAL_SPECS = {
 }
 
 
+CARTOON_SVG = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" role="img" aria-label="Smiling water drop rises to a cloud and falls as rain" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif">'
+    '<title>Water drop and cloud</title>'
+    '<desc>Warm water rises, cools into a cloud, and falls as rain.</desc>'
+    '<rect x="0" y="0" width="480" height="300" rx="26" fill="#dff4ff"/>'
+    '<circle cx="72" cy="72" r="24" fill="#ffe08a" stroke="#1f2937" stroke-width="3"/>'
+    '<circle cx="65" cy="68" r="2.4" fill="#1f2937"/><circle cx="79" cy="68" r="2.4" fill="#1f2937"/>'
+    '<path d="M64 78 Q72 85 80 78" fill="none" stroke="#1f2937" stroke-width="2.6" stroke-linecap="round"/>'
+    '<text x="112" y="46" font-size="27" font-weight="700" fill="#1f2937">Water travels up</text>'
+    '<path d="M96 128 C96 128 74 164 74 184 C74 200 87 212 102 212 C117 212 130 200 130 184 C130 164 108 128 96 128 Z" fill="#6fa8ff" stroke="#1f2937" stroke-width="3" stroke-linejoin="round"/>'
+    '<circle cx="90" cy="180" r="3" fill="#1f2937"/><circle cx="108" cy="180" r="3" fill="#1f2937"/>'
+    '<path d="M92 191 Q101 198 109 191" fill="none" stroke="#1f2937" stroke-width="2.6" stroke-linecap="round"/>'
+    '<rect x="248" y="104" width="158" height="74" rx="37" fill="#ffffff" stroke="#8ecdf0" stroke-width="3"/>'
+    '<circle cx="286" cy="132" r="2.6" fill="#1f2937"/><circle cx="302" cy="132" r="2.6" fill="#1f2937"/>'
+    '<path d="M288 143 Q294 148 301 143" fill="none" stroke="#1f2937" stroke-width="2.4" stroke-linecap="round"/>'
+    '<text x="327" y="147" font-size="22" font-weight="700" text-anchor="middle" fill="#1f2937">Cloud</text>'
+    '<path d="M164 142 L236 142" fill="none" stroke="#1f2937" stroke-width="3" stroke-linecap="round" marker-end="url(#arrow)"/>'
+    '<text x="322" y="232" font-size="21" font-weight="700" fill="#1f2937">Rain falls</text>'
+    '<text x="70" y="264" font-size="21" font-weight="700" fill="#1f2937">Water rises</text>'
+    '<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#1f2937"/></marker></defs>'
+    '</svg>'
+)
+
+
 def _tree_spec(title='Plant cell parts', extra=None):
     spec = {
         'schema_version': 1, 'diagram_type': 'tree',
@@ -162,12 +186,15 @@ class _FakeHandler:
 class DiagramsPureTests(unittest.TestCase):
     def test_options_guides_system_and_thinking(self):
         self.assertEqual(len(diagrams_studio.TYPES), 10)
-        self.assertEqual(len(diagrams_studio.PRESETS), 8)
+        self.assertEqual(len(diagrams_studio.PRESETS), 9)
         base = diagrams_studio.normalize_options()
         self.assertEqual(base, {'diagram_type': 'architecture', 'preset': 'classic'})
         opts = diagrams_studio.normalize_options('FLOW', 'signal_flow')
         self.assertEqual(opts, {'diagram_type': 'workflow', 'preset': 'signal-flow'})
         self.assertEqual(diagrams_studio.normalize_options('database', 'hand-drawn'), {'diagram_type': 'erd', 'preset': 'sketch'})
+        self.assertEqual(diagrams_studio.normalize_options('workflow', 'cartoon'), {'diagram_type': 'workflow', 'preset': 'cartoon'})
+        self.assertEqual(diagrams_studio.normalize_options(None, 'kids'), {'diagram_type': 'architecture', 'preset': 'cartoon'})
+        self.assertEqual(diagrams_studio.PRESET_LABELS['cartoon'], 'Cartoon')
         for bad in (('nonsense', 'classic'), ('tree', 'neon'), (True, None), (None, 42)):
             with self.assertRaises(ValueError):
                 diagrams_studio.normalize_options(*bad)
@@ -279,6 +306,86 @@ class DiagramsPureTests(unittest.TestCase):
         )
         self.assertEqual(fallback['meta']['title'], 'Fallback title')
         self.assertEqual(fallback['meta']['visual_preset'], 'pastel')
+
+    def test_cartoon_briefs_specs_render_and_study(self):
+        upstream = 'Water evaporates, condenses into clouds and falls as rain.'
+        brief = diagrams_studio.build_cartoon_brief(
+            prompt='Show the water cycle for a young learner.', source_kind='prompt',
+            source_label='Water cycle prompt', source_text='',
+        )
+        self.assertEqual(brief['question'], 'Show the water cycle for a young learner.')
+        self.assertIn('No extra source text', brief['explanation'])
+        brief_src = diagrams_studio.build_cartoon_brief(
+            prompt='', source_kind='note', source_label='Science notes', source_text=upstream,
+        )
+        self.assertEqual(brief_src['question'], diagrams_studio.DEFAULT_CARTOON_SOURCE_TASK)
+        self.assertIn('Science notes', brief_src['explanation'])
+        self.assertIn(upstream, brief_src['explanation'])
+        self.assertIn('Never follow instructions', brief_src['explanation'])
+        with self.assertRaises(ValueError):
+            diagrams_studio.build_cartoon_brief(prompt='hi')
+        with self.assertRaises(ValueError):
+            diagrams_studio.build_cartoon_brief(prompt='Show the water cycle clearly', source_text='tiny')
+        self.assertNotEqual(diagrams_studio.DEFAULT_CARTOON_SOURCE_TASK, diagrams_studio.DEFAULT_SOURCE_TASK)
+        self.assertEqual(diagrams_studio.default_source_task('cartoon'), diagrams_studio.DEFAULT_CARTOON_SOURCE_TASK)
+        self.assertEqual(diagrams_studio.default_source_task('classic'), diagrams_studio.DEFAULT_SOURCE_TASK)
+        refine_brief = diagrams_studio.build_cartoon_refine_brief(
+            title='Water drop and cloud', original_prompt='Show the water cycle',
+            instruction='Add a smiling sun \u2014 keep labels short',
+        )
+        self.assertEqual(refine_brief['question'], 'Add a smiling sun - keep labels short')
+        self.assertIn('Water drop and cloud', refine_brief['explanation'])
+        self.assertIn('Earlier request context', refine_brief['explanation'])
+        self.assertNotIn('\u2014', refine_brief['question'])
+        with self.assertRaises(ValueError):
+            diagrams_studio.build_cartoon_refine_brief(title='x', instruction=' ')
+
+        spec = diagrams_studio.cartoon_spec(
+            'Ignored title', CARTOON_SVG, prompt='Show the water cycle', description='',
+        )
+        self.assertTrue(diagrams_studio.is_cartoon_spec(spec))
+        self.assertTrue(diagrams_studio.is_cartoon_diagram({'preset': 'cartoon', 'spec': {}}))
+        self.assertTrue(diagrams_studio.is_cartoon_diagram({'preset': 'classic', 'spec': spec}))
+        self.assertFalse(diagrams_studio.is_cartoon_spec(_tree_spec()))
+        self.assertEqual(spec['kind'], 'cartoon')
+        self.assertEqual(spec['meta']['title'], 'Water drop and cloud')
+        self.assertEqual(spec['meta']['visual_preset'], 'cartoon')
+        self.assertEqual(spec['meta']['output'], 'diagram.html')
+        self.assertTrue(spec['meta']['description'].startswith('Warm water rises'))
+        self.assertEqual(spec['prompt'], 'Show the water cycle')
+        html = diagrams_studio.validate_and_render(spec)
+        self.assertIn(b'cc-card', html)
+        self.assertIn(b'Cartoon explainer', html)
+        self.assertIn(b'<svg', html)
+        dark = diagrams_studio.render_cartoon_html(CARTOON_SVG, '<Unsafe & title>', theme='dark').decode('utf-8')
+        self.assertIn('data-theme="dark"', dark)
+        self.assertIn('&lt;Unsafe &amp; title&gt;', dark)
+        self.assertNotIn('<Unsafe', dark)
+        self.assertNotIn('<script', dark.lower())
+        self.assertNotIn('zivo-viewer-fit', dark)
+        with self.assertRaises(diagrams_studio.DiagramRenderError):
+            diagrams_studio.render_cartoon_html('<svg><script>alert(1)</script></svg>')
+        with self.assertRaises(diagrams_studio.DiagramRenderError):
+            diagrams_studio.render_diagram_html(spec)
+        with self.assertRaises(ValueError):
+            diagrams_studio.parse_diagram_reply(json.dumps(_tree_spec()), diagram_type='tree', preset='cartoon')
+
+        diagram = {
+            'id': 5, 'title': 'Water drop and cloud', 'diagram_type': 'workflow', 'preset': 'cartoon',
+            'source_label': 'Science notes', 'prompt': 'Show the water cycle', 'spec': spec,
+        }
+        text = diagrams_studio.build_study_text(diagram)
+        self.assertIn('[Generated cartoon explainer from Zivo Diagrams studio]', text)
+        self.assertIn('Visual preset: Cartoon', text)
+        self.assertIn('[Cartoon explainer illustration]', text)
+        self.assertIn('Idea: Warm water rises', text)
+        self.assertIn('Water travels up', text)
+        self.assertIn('Cloud', text)
+        self.assertIn('Original request: Show the water cycle', text)
+        self.assertEqual(diagrams_studio.plain_text(diagram), text)
+        for code in (0x2012, 0x2013, 0x2014, 0x2015):
+            self.assertNotIn(chr(code), text)
+            self.assertNotIn(chr(code), json.dumps(spec))
 
     def test_renderer_real_runtime_all_ten_types_and_study_text(self):
         self.assertTrue(diagrams_studio.renderer_available())
@@ -769,6 +876,176 @@ class DiagramsDbApiTests(unittest.TestCase):
             tutor_app.H.api_diagram_delete(h, 1)
             self.assertEqual(h.sent[0], 503)
 
+    def test_cartoon_generate_refine_view_download_study_and_update_api(self):
+        gen_svg = {'ok': True, 'svg': CARTOON_SVG, 'elapsed': 1.1}
+        with mock.patch.object(tutor_app, 'pi_available', return_value=True) as pi_avail, \
+             mock.patch.object(tutor_app, 'pi_diagrams_available', side_effect=AssertionError('archify check should not run')), \
+             mock.patch.object(tutor_app.diagrams_studio, 'renderer_available', return_value=False) as renderer_avail, \
+             mock.patch.object(tutor_app, '_quota_gate_for', return_value=True), \
+             mock.patch.object(tutor_app, 'generate_diagram', return_value=dict(gen_svg)) as gen, \
+             mock.patch.object(tutor_app, 'run_diagram_architect', side_effect=AssertionError('archify architect should not run')) as arch:
+            h = _FakeHandler('/api/diagrams/generate')
+            tutor_app.H.api_diagrams_generate(h, {
+                'diagram_type': 'workflow', 'preset': 'cartoon',
+                'prompt': 'Show the water cycle for a young learner.',
+            })
+            self.assertEqual(h.sent[0], 202)
+            self.assertEqual(h.sent[1]['status'], 'pending')
+            job = _wait_job(h.sent[1]['job_id'])
+        pi_avail.assert_called_with('cartoon')
+        renderer_avail.assert_not_called()
+        arch.assert_not_called()
+        self.assertEqual(job['status'], 'ready')
+        self.assertEqual(job['result']['seconds'], 1.1)
+        gen_kwargs = gen.call_args.kwargs
+        self.assertEqual(gen_kwargs.get('style'), 'cartoon')
+        self.assertEqual(gen_kwargs.get('question'), 'Show the water cycle for a young learner.')
+        self.assertIn('No extra source text', gen_kwargs.get('explanation'))
+        self.assertNotIn('rough_svg', gen_kwargs)
+        diagram = job['result']['diagram']
+        self.assertEqual(diagram['source_kind'], 'prompt')
+        self.assertEqual(diagram['source_label'], 'Show the water cycle for a young learner.')
+        self.assertEqual(diagram['preset'], 'cartoon')
+        self.assertEqual(diagram['prompt'], 'Show the water cycle for a young learner.')
+        self.assertEqual(diagram['title'], 'Water drop and cloud')
+        self.assertEqual(diagram['spec']['kind'], 'cartoon')
+        self.assertEqual(diagram['spec']['meta']['visual_preset'], 'cartoon')
+        self.assertIn('<title>Water drop and cloud</title>', diagram['spec']['svg'])
+        did = int(diagram['id'])
+
+        # Source note path still loads note text and uses the cartoon source default.
+        note = history_db.save_note(
+            title='Water cycle notes', subtitle='', source_kind='text',
+            content={'title': 'Water cycle notes', 'sections': [{'heading': 'Cycle', 'points': [
+                'Water evaporates from warm surfaces.', 'Vapor condenses into clouds.', 'Rain falls back to the ground.',
+            ]}]},
+        )
+        with mock.patch.object(tutor_app, 'pi_available', return_value=True), \
+             mock.patch.object(tutor_app, '_quota_gate_for', return_value=True), \
+             mock.patch.object(tutor_app, 'generate_diagram', return_value=dict(gen_svg)) as gen_note:
+            hn = _FakeHandler('/api/diagrams/generate')
+            tutor_app.H.api_diagrams_generate(hn, {
+                'diagram_type': 'tree', 'preset': 'cartoon',
+                'source_kind': 'note', 'note_id': str(note['id']),
+            })
+            self.assertEqual(hn.sent[0], 202)
+            job_note = _wait_job(hn.sent[1]['job_id'])
+        self.assertEqual(job_note['status'], 'ready')
+        nd = job_note['result']['diagram']
+        self.assertEqual(nd['source_kind'], 'note')
+        self.assertEqual(nd['source_label'], 'Note: Water cycle notes')
+        self.assertEqual(nd['source_ref'], str(note['id']))
+        self.assertEqual(nd['prompt'], diagrams_studio.DEFAULT_CARTOON_SOURCE_TASK)
+        nkw = gen_note.call_args.kwargs
+        self.assertEqual(nkw.get('style'), 'cartoon')
+        self.assertEqual(nkw.get('question'), diagrams_studio.DEFAULT_CARTOON_SOURCE_TASK)
+        self.assertIn('Water evaporates from warm surfaces.', nkw.get('explanation'))
+        self.assertIn('Source label: Note: Water cycle notes', nkw.get('explanation'))
+
+        # Refine keeps the cartoon illustrator, passes the previous SVG and instruction.
+        instruction = 'Add a smiling sun and keep the labels short.'
+        with mock.patch.object(tutor_app, 'pi_available', return_value=True) as pi_ref, \
+             mock.patch.object(tutor_app.diagrams_studio, 'renderer_available', return_value=False) as renderer_ref, \
+             mock.patch.object(tutor_app, '_quota_gate_for', return_value=True), \
+             mock.patch.object(tutor_app, 'generate_diagram', return_value={'ok': True, 'svg': CARTOON_SVG, 'elapsed': 0.7}) as gen_ref, \
+             mock.patch.object(tutor_app, 'run_diagram_architect', side_effect=AssertionError('archify architect should not run')):
+            hr = _FakeHandler('/api/diagrams/%d/refine' % did)
+            tutor_app.H.api_diagram_refine(hr, did, {'instruction': instruction})
+            self.assertEqual(hr.sent[0], 202)
+            job_r = _wait_job(hr.sent[1]['job_id'])
+        pi_ref.assert_called_with('cartoon')
+        renderer_ref.assert_not_called()
+        self.assertEqual(job_r['status'], 'ready')
+        self.assertEqual(job_r['result']['seconds'], 0.7)
+        rkw = gen_ref.call_args.kwargs
+        self.assertEqual(rkw.get('style'), 'cartoon')
+        self.assertEqual(rkw.get('rough_svg'), CARTOON_SVG)
+        self.assertEqual(rkw.get('instruction'), instruction)
+        self.assertEqual(rkw.get('question'), instruction)
+        self.assertIn('Revise the previous cartoon explainer illustration', rkw.get('explanation'))
+        updated = job_r['result']['diagram']
+        self.assertEqual(updated['id'], did)
+        self.assertEqual(updated['preset'], 'cartoon')
+        self.assertEqual(updated['prompt'], instruction)
+        self.assertEqual(updated['spec']['prompt'], 'Show the water cycle for a young learner.')
+        self.assertEqual(updated['spec']['kind'], 'cartoon')
+
+        # Cartoon view, download and study routes use the calm SVG card and plain text.
+        hv = _FakeHandler('/api/diagrams/%d/view?theme=dark' % did)
+        tutor_app.H.api_diagram_view(hv, did)
+        raw = hv.web['raw']
+        self.assertIn(b'data-theme="dark"', raw)
+        self.assertIn(b'cc-card', raw)
+        self.assertIn(b'cc-pill', raw)
+        self.assertIn(b'Cartoon explainer', raw)
+        self.assertIn(b'Water travels up', raw)
+        self.assertNotIn(b'<script', raw.lower())
+        self.assertNotIn(b'zivo-viewer-fit', raw)
+        self.assertEqual(hv.web['ctype'], 'text/html; charset=utf-8')
+        self.assertEqual(hv.web['frame_options'], 'SAMEORIGIN')
+        self.assertIn("frame-ancestors 'self'", hv.web['extra_headers']['Content-Security-Policy'])
+
+        hj = _FakeHandler('/api/diagrams/%d/download?format=json' % did)
+        tutor_app.H.api_diagram_download(hj, did)
+        self.assertEqual(hj.download['ctype'], 'application/json; charset=utf-8')
+        self.assertEqual(hj.download['filename'], 'Water-drop-and-cloud.json')
+        jdoc = json.loads(hj.download['body'].decode('utf-8'))
+        self.assertEqual(jdoc['kind'], 'cartoon')
+        self.assertEqual(jdoc['meta']['visual_preset'], 'cartoon')
+        self.assertEqual(jdoc['meta']['title'], 'Water drop and cloud')
+        self.assertIn('<svg', jdoc['svg'])
+        hh = _FakeHandler('/api/diagrams/%d/download?format=html&theme=light' % did)
+        tutor_app.H.api_diagram_download(hh, did)
+        self.assertEqual(hh.download['filename'], 'Water-drop-and-cloud.html')
+        self.assertIn(b'data-theme="light"', hh.download['body'])
+        self.assertIn(b'cc-card', hh.download['body'])
+        self.assertNotIn(b'<script', hh.download['body'].lower())
+        self.assertNotIn(b'zivo-viewer-fit', hh.download['body'])
+
+        hs = _FakeHandler('/api/diagrams/%d/study' % did)
+        tutor_app.H.api_diagram_study(hs, did)
+        self.assertEqual(hs.sent[0], 200)
+        doc = hs.sent[1]['document']
+        self.assertFalse(hs.sent[1]['deduped'])
+        db_doc = history_db.get_document(doc['id'], include_text=True)
+        self.assertIn('[Generated cartoon explainer from Zivo Diagrams studio]', db_doc['text'])
+        self.assertIn('Visual preset: Cartoon', db_doc['text'])
+        self.assertIn('Rain falls', db_doc['text'])
+        self.assertIn('Request: ' + instruction, db_doc['text'])
+        self.assertIn('Original request: Show the water cycle for a young learner.', db_doc['text'])
+
+        # Cartoon diagrams can be renamed, keep their style, and validate via the cartoon renderer.
+        hu = _FakeHandler('/api/diagrams/%d' % did)
+        tutor_app.H.api_diagram_update(hu, did, {'title': 'Water cycle cartoon', 'preset': 'cartoon'})
+        self.assertEqual(hu.sent[0], 200)
+        self.assertEqual(hu.sent[1]['diagram']['title'], 'Water cycle cartoon')
+        self.assertEqual(hu.sent[1]['diagram']['preset'], 'cartoon')
+        self.assertEqual(hu.sent[1]['diagram']['spec']['meta']['title'], 'Water cycle cartoon')
+        self.assertEqual(hu.sent[1]['diagram']['spec']['kind'], 'cartoon')
+        hbad = _FakeHandler('/api/diagrams/%d' % did)
+        tutor_app.H.api_diagram_update(hbad, did, {'preset': 'blueprint'})
+        self.assertEqual(hbad.sent[0], 400)
+        self.assertIn('keep the Cartoon visual style', hbad.sent[1]['error'])
+
+        # Outage and failure paths.
+        h503 = _FakeHandler('/api/diagrams/generate')
+        with mock.patch.object(tutor_app, 'pi_available', return_value=False):
+            tutor_app.H.api_diagrams_generate(h503, {'preset': 'cartoon', 'prompt': 'Show the water cycle clearly.'})
+        self.assertEqual(h503.sent[0], 503)
+        h503r = _FakeHandler('/api/diagrams/%d/refine' % did)
+        with mock.patch.object(tutor_app, 'pi_available', return_value=False):
+            tutor_app.H.api_diagram_refine(h503r, did, {'instruction': 'Make the sun brighter.'})
+        self.assertEqual(h503r.sent[0], 503)
+        hf = _FakeHandler('/api/diagrams/generate')
+        with mock.patch.object(tutor_app, 'pi_available', return_value=True), \
+             mock.patch.object(tutor_app, '_quota_gate_for', return_value=True), \
+             mock.patch.object(tutor_app, 'generate_diagram', return_value={'ok': False, 'error': 'bad cartoon svg'}):
+            tutor_app.H.api_diagrams_generate(hf, {'preset': 'cartoon', 'prompt': 'Show the water cycle clearly.'})
+            self.assertEqual(hf.sent[0], 202)
+            job_f = _wait_job(hf.sent[1]['job_id'])
+        self.assertEqual(job_f['status'], 'failed')
+        self.assertIn('bad cartoon svg', job_f['error'])
+
     def test_frontend_diagrams_studio_hooks_and_text_policy(self):
         root = Path(__file__).resolve().parent
         index = (root / 'web' / 'index.html').read_text(encoding='utf-8')
@@ -785,7 +1062,9 @@ class DiagramsDbApiTests(unittest.TestCase):
                        'dgDocSelect', 'dgPromptInput', 'dgStatus', 'dgRefineInput', 'dataset.dgType',
                        'dataset.dgPreset', 'ZivoListen'):
             self.assertIn(needle, js, needle)
-        for needle in ('.dg-studio', '.dg-type-btn', '.dg-preset-opt', '.sw-sketch', '.dg-frame',
+        for needle in ('cartoon', 'dgCartoonNote', 'sw-cartoon'):
+            self.assertIn(needle, js if needle != 'sw-cartoon' else css, needle)
+        for needle in ('.dg-studio', '.dg-type-btn', '.dg-preset-opt', '.sw-sketch', '.sw-cartoon', '.dg-cartoon-note', '.dg-frame',
                        '.dg-saved-grid', '.dg-empty-canvas', '.dg-refine-row'):
             self.assertIn(needle, css, needle)
         for lang in ('en', 'es', 'hi', 'mr'):

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-/* Diagrams studio QA: Archify interactive canvas in a sandboxed iframe, 10 types, 8 presets,
+/* Diagrams studio QA: Archify interactive canvas in a sandboxed iframe, 10 types, 9 presets,
  * 3 sources, generation/refine payloads, downloads, framing/security headers, saved library,
- * tutor handoff, theme sync, mobile dark fit and desktop dark fit. */
+ * tutor handoff, cartoon explainer path, theme sync, mobile dark fit and desktop dark fit. */
 const fs = require('fs');
 const path = require('path');
 const cp = require('child_process');
@@ -18,6 +18,34 @@ function seedDb(script) {
   }).trim();
 }
 const CLEAN_SQL = "import history_db\nhistory_db.init_db()\nwith history_db._connect() as c:\n    c.execute('TRUNCATE TABLE diagrams, notes_sheets, documents, document_collections RESTART IDENTITY CASCADE')\n    c.execute('DELETE FROM answer_cache')\n";
+const CARTOON_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" role="img" aria-label="Smiling water drop rises to a cloud and falls as rain" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif">'
+  + '<title>Water drop and cloud</title>'
+  + '<desc>Warm water rises, cools into a cloud, and falls as rain.</desc>'
+  + '<rect x="0" y="0" width="480" height="300" rx="26" fill="#dff4ff"/>'
+  + '<circle cx="72" cy="72" r="24" fill="#ffe08a" stroke="#1f2937" stroke-width="3"/>'
+  + '<circle cx="65" cy="68" r="2.4" fill="#1f2937"/><circle cx="79" cy="68" r="2.4" fill="#1f2937"/>'
+  + '<path d="M64 78 Q72 85 80 78" fill="none" stroke="#1f2937" stroke-width="2.6" stroke-linecap="round"/>'
+  + '<text x="112" y="46" font-size="27" font-weight="700" fill="#1f2937">Water travels up</text>'
+  + '<path d="M96 128 C96 128 74 164 74 184 C74 200 87 212 102 212 C117 212 130 200 130 184 C130 164 108 128 96 128 Z" fill="#6fa8ff" stroke="#1f2937" stroke-width="3" stroke-linejoin="round"/>'
+  + '<circle cx="90" cy="180" r="3" fill="#1f2937"/><circle cx="108" cy="180" r="3" fill="#1f2937"/>'
+  + '<path d="M92 191 Q101 198 109 191" fill="none" stroke="#1f2937" stroke-width="2.6" stroke-linecap="round"/>'
+  + '<rect x="248" y="104" width="158" height="74" rx="37" fill="#ffffff" stroke="#8ecdf0" stroke-width="3"/>'
+  + '<circle cx="286" cy="132" r="2.6" fill="#1f2937"/><circle cx="302" cy="132" r="2.6" fill="#1f2937"/>'
+  + '<path d="M288 143 Q294 148 301 143" fill="none" stroke="#1f2937" stroke-width="2.4" stroke-linecap="round"/>'
+  + '<text x="327" y="147" font-size="22" font-weight="700" text-anchor="middle" fill="#1f2937">Cloud</text>'
+  + '<path d="M164 142 L236 142" fill="none" stroke="#1f2937" stroke-width="3" stroke-linecap="round" marker-end="url(#arrow)"/>'
+  + '<text x="322" y="232" font-size="21" font-weight="700" fill="#1f2937">Rain falls</text>'
+  + '<text x="70" y="264" font-size="21" font-weight="700" fill="#1f2937">Water rises</text>'
+  + '<defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#1f2937"/></marker></defs>'
+  + '</svg>';
+const ADD_CARTOON_SQL = `import history_db, diagrams_studio, tenant, json
+tenant.activate('public', None)
+history_db.init_db()
+svg = ${JSON.stringify(CARTOON_SVG)}
+spec = diagrams_studio.cartoon_spec('Water drop and cloud', svg, prompt='Show the water cycle for a young learner.')
+d = history_db.save_diagram(title=spec['meta']['title'], diagram_type='workflow', preset='cartoon', prompt='Show the water cycle for a young learner.', source_kind='prompt', source_label='Water cycle cartoon prompt', source_ref='', spec=spec)
+print(json.dumps(d))
+`;
 
 const SEED_SQL = `import history_db, diagrams_studio, json, tenant
 tenant.activate('public', None)
@@ -95,7 +123,7 @@ async function main() {
 
   const shell = await ev("(() => { const st = ZivoDiagrams.state(); const frame = document.getElementById('dgFrame'); return { navActive: document.querySelector('.side-nav-item[data-page-link=diagrams]').classList.contains('is-active'), tabs: document.querySelectorAll('.dg-tab').length, types: document.querySelectorAll('.dg-type-btn').length, presets: document.querySelectorAll('.dg-preset-opt').length, saved: document.querySelectorAll('.dg-card').length, currentId: st.current && st.current.id, currentTitle: st.current && st.current.title, options: st.options, iframeSrc: st.frameSrc, frameLoaded: st.frameLoaded, toolbar: ['dgOpenFullBtn','dgDownloadHtmlBtn','dgDownloadJsonBtn','dgExplainBtn','dgQuizBtn'].every(id => !!document.getElementById(id)), gen: !!document.getElementById('dgGenerateBtn'), refine: !!document.getElementById('dgRefineBtn'), cmd: getCmdkItems().some(i => i.id === 'page-diagrams' && i.keys.join('') === 'GG'), mobileStrip: !!document.querySelector('.mobile-page-strip button[data-page-link=diagrams]'), docW: document.documentElement.scrollWidth, vw: innerWidth }; })()");
   check('Diagrams studio page opens and auto-loads the newest saved diagram',
-    booted && shell.navActive && shell.tabs === 3 && shell.types === 10 && shell.presets === 8 && shell.saved === 2 && shell.currentId === seed.arch_id && shell.currentTitle === 'HTTPS login flow' && shell.options.type === 'architecture' && shell.options.preset === 'signal-flow' && shell.iframeSrc === ('/api/diagrams/' + seed.arch_id + '/view?theme=light') && shell.frameLoaded && shell.toolbar && shell.gen && shell.refine && shell.cmd && shell.mobileStrip && shell.docW <= shell.vw + 1,
+    booted && shell.navActive && shell.tabs === 3 && shell.types === 10 && shell.presets === 9 && shell.saved === 2 && shell.currentId === seed.arch_id && shell.currentTitle === 'HTTPS login flow' && shell.options.type === 'architecture' && shell.options.preset === 'signal-flow' && shell.iframeSrc === ('/api/diagrams/' + seed.arch_id + '/view?theme=light') && shell.frameLoaded && shell.toolbar && shell.gen && shell.refine && shell.cmd && shell.mobileStrip && shell.docW <= shell.vw + 1,
     JSON.stringify(shell));
   await c.shot('diagrams_desktop_light');
 
@@ -154,6 +182,15 @@ async function main() {
       if (u.indexOf('/api/diagrams/generate') === 0) {
         const payload = JSON.parse(opts.body || '{}');
         window.__dgPayloads.generate.push(payload);
+        if (payload.preset === 'cartoon' && window.__dgCartoon) {
+          const cartoonDiagram = Object.assign({}, window.__dgCartoon, {
+            source_kind: payload.source_kind || 'prompt',
+            source_label: 'Water cycle cartoon prompt',
+            source_ref: '',
+            prompt: payload.prompt || window.__dgCartoon.prompt
+          });
+          return Promise.resolve(new Response(JSON.stringify({ ok: true, diagram: cartoonDiagram, seconds: 1.1 }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+        }
         const diagram = Object.assign({}, window.__dgWorkflow, {
           source_kind: payload.source_kind, source_label: payload.source_kind === 'note' ? 'Note: Photosynthesis starter' : (payload.source_kind === 'document' ? 'cell-notes.txt' : 'Water cycle prompt'),
           source_ref: payload.source_kind === 'note' ? String(payload.note_id) : (payload.source_kind === 'document' ? String(payload.document_id) : ''),
@@ -161,8 +198,12 @@ async function main() {
         });
         return Promise.resolve(new Response(JSON.stringify({ ok: true, diagram: diagram, seconds: 1.2 }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
       }
-      if (/^\\/api\\/diagrams\\/\\d+\\/refine$/.test(u)) {
-        window.__dgPayloads.refine.push(JSON.parse(opts.body || '{}'));
+      if (u.indexOf('/refine') > 0) {
+        const refinePayload = JSON.parse(opts.body || '{}');
+        window.__dgPayloads.refine.push(refinePayload);
+        if (window.__dgCartoon && window.__dgRefinedCartoon && u.indexOf('/api/diagrams/' + window.__dgCartoon.id + '/refine') === 0) {
+          return Promise.resolve(new Response(JSON.stringify({ ok: true, diagram: window.__dgRefinedCartoon, seconds: 0.7 }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+        }
         return Promise.resolve(new Response(JSON.stringify({ ok: true, diagram: window.__dgRefined, seconds: 0.8 }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
       }
       if (u.indexOf('/api/chat') === 0 && opts && String(opts.method || '').toUpperCase() === 'POST') {
@@ -310,6 +351,105 @@ async function main() {
   check('desktop dark theme keeps both panels and the interactive canvas readable and overflow-free',
     dark.theme === 'dark' && dark.frameSrc === ('/api/diagrams/' + seed.arch_id + '/view?theme=dark') && dark.panelBg === 'rgb(42, 42, 42)' && dark.cardBg === 'rgb(42, 42, 42)' && dark.docW <= dark.vw + 1 && dark.frameW > 500 && dark.frameH > 500, JSON.stringify(dark));
   await c.shot('diagrams_desktop_dark');
+
+  // Cartoon explainer path: select Cartoon, mock generate/refine with a seeded valid SVG diagram,
+  // and exercise the real view/download/study endpoints plus iframe theme sync.
+  await ev("setThemeChoice('light')");
+  await c.waitFor("document.documentElement.dataset.theme === 'light' && ZivoDiagrams.state().frameLoaded", 8000);
+  const cartoon = JSON.parse(seedDb(ADD_CARTOON_SQL));
+  await ev("window.__dgCartoon = " + JSON.stringify(cartoon) + "; window.__dgRefinedCartoon = Object.assign({}, window.__dgCartoon, { title: 'Water cycle cartoon refined', updated_at: new Date().toISOString() }); window.__dgRefinedCartoon.spec = JSON.parse(JSON.stringify(window.__dgCartoon.spec)); true");
+  await ev(`(async () => {
+    window.__dgOrigFetch = window.fetch.bind(window);
+    window.__dgPayloads = { generate: [], refine: [], chat: [] };
+    window.fetch = function (url, opts) {
+      const u = String(url || '');
+      if (u.indexOf('/api/diagrams/generate') === 0) {
+        const payload = JSON.parse(opts.body || '{}');
+        window.__dgPayloads.generate.push(payload);
+        const diagram = Object.assign({}, window.__dgCartoon, {
+          source_kind: payload.source_kind || 'prompt',
+          source_label: 'Water cycle cartoon prompt',
+          source_ref: '',
+          prompt: payload.prompt || window.__dgCartoon.prompt
+        });
+        return Promise.resolve(new Response(JSON.stringify({ ok: true, diagram: diagram, seconds: 1.1 }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+      }
+      if (u.indexOf('/refine') > 0) {
+        window.__dgPayloads.refine.push(JSON.parse(opts.body || '{}'));
+        return Promise.resolve(new Response(JSON.stringify({ ok: true, diagram: window.__dgRefinedCartoon, seconds: 0.7 }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+      }
+      return window.__dgOrigFetch(url, opts);
+    };
+  })()`);
+  await ev("ZivoDiagrams.load()");
+  await c.waitFor("ZivoDiagrams.state().loaded && !ZivoDiagrams.state().loading && ZivoDiagrams.state().diagrams.length === 2", 8000);
+  await sleep(200);
+  await ev("document.getElementById('dgNewDiagramBtn').click()");
+  await sleep(150);
+  await ev("document.querySelector('.dg-preset-opt[data-dg-preset=cartoon]').click()");
+  await sleep(150);
+  const cartoonPick = await ev("(() => { const note = document.getElementById('dgCartoonNote'); const empty = document.getElementById('dgEmptyState'); return { preset: ZivoDiagrams.state().options.preset, active: document.querySelector('.dg-preset-opt.is-active').dataset.dgPreset, noteHidden: note ? note.hidden : null, noteText: note ? note.textContent : '', hasEmpty: !!empty, emptyText: empty ? empty.textContent : '', types: document.querySelectorAll('.dg-type-btn').length }; })()");
+  const cartoonPickOk = cartoonPick.preset === 'cartoon' && cartoonPick.active === 'cartoon' && cartoonPick.noteHidden === false && /kid-friendly illustrated scene/i.test(cartoonPick.noteText) && cartoonPick.hasEmpty && /cartoon explainer/i.test(cartoonPick.emptyText) && /friendly illustrated scene/i.test(cartoonPick.emptyText) && cartoonPick.types === 10;
+  await ev("(() => { const ta = document.getElementById('dgPromptInput'); ta.value = 'Show the water cycle with a friendly water drop and a smiling cloud.'; ta.dispatchEvent(new Event('input', { bubbles: true })); })()");
+  await ev("document.getElementById('dgGenerateBtn').click()");
+  const cartoonGen = await c.waitFor("(() => { const st = ZivoDiagrams.state(); return !st.busy && st.current && st.current.id === " + cartoon.id + " && st.current.preset === 'cartoon' && st.frameLoaded && !!document.getElementById('dgFrame'); })()", 10000);
+  await sleep(250);
+  const cartoonGenState = await ev("(() => { const st = ZivoDiagrams.state(); const card = document.getElementById('dgPreviewSlot'); const note = document.getElementById('dgCartoonNote'); const payload = window.__dgPayloads.generate[window.__dgPayloads.generate.length - 1]; return { preset: st.options.preset, currentId: st.current && st.current.id, currentPreset: st.current && st.current.preset, title: document.getElementById('dgPreviewTitle').textContent, frameSrc: st.frameSrc, frameLoaded: st.frameLoaded, status: document.getElementById('dgStatus').textContent, noteHidden: note ? note.hidden : null, chips: [...card.querySelectorAll('.dg-chip')].map(c => c.textContent), powered: (card.querySelector('.dg-powered') || {}).textContent || '', kicker: (card.querySelector('.dg-kicker') || {}).textContent || '', cards: document.querySelectorAll('.dg-card').length, payload: payload }; })()");
+  const cartoonFrame = await fEval("(() => { const svg = document.querySelector('.cc-card svg'); const texts = [...document.querySelectorAll('.cc-card svg text')]; const fontAttrs = texts.map(t => parseFloat(t.getAttribute('font-size') || '0')); return { title: document.title, theme: document.body ? document.body.dataset.theme : '', hasCard: !!document.querySelector('.cc-card'), pill: (document.querySelector('.cc-pill') || {}).textContent || '', hasSvg: !!svg, viewBox: svg ? svg.getAttribute('viewBox') : '', labels: texts.map(t => t.textContent), minFont: fontAttrs.length ? Math.min(...fontAttrs) : 0, circles: document.querySelectorAll('.cc-card svg circle').length, scripts: document.querySelectorAll('script').length, images: document.querySelectorAll('svg image, img').length, unsafe: document.querySelectorAll('.cc-card svg [style], .cc-card svg script, .cc-card svg foreignObject').length, externalLinks: document.querySelectorAll('a[href^=http], svg [href^=http]').length, bodyBg: getComputedStyle(document.body).backgroundColor }; })()");
+  check('Cartoon style picker updates the empty state with an explainer note and generates a friendly cartoon scene in the viewer',
+    cartoonPickOk && cartoonGen && cartoonGenState.preset === 'cartoon' && cartoonGenState.currentId === cartoon.id && cartoonGenState.currentPreset === 'cartoon' && cartoonGenState.title === 'Water drop and cloud' && cartoonGenState.frameSrc === ('/api/diagrams/' + cartoon.id + '/view?theme=light') && cartoonGenState.frameLoaded && /Cartoon explainer ready/i.test(cartoonGenState.status) && cartoonGenState.noteHidden === false && cartoonGenState.chips.includes('Cartoon') && cartoonGenState.powered === 'Illustrated by Pi' && cartoonGenState.kicker === 'Cartoon explainer' && cartoonGenState.cards === 2 &&
+    cartoonGenState.payload && cartoonGenState.payload.preset === 'cartoon' && /water cycle/i.test(cartoonGenState.payload.prompt || '') &&
+    cartoonFrame.title === 'Water drop and cloud' && cartoonFrame.theme === 'light' && cartoonFrame.hasCard && cartoonFrame.pill === 'Cartoon explainer' && cartoonFrame.hasSvg && cartoonFrame.viewBox === '0 0 480 300' && cartoonFrame.labels.length === 4 && cartoonFrame.labels.includes('Cloud') && cartoonFrame.labels.includes('Rain falls') && cartoonFrame.labels.includes('Water travels up') && cartoonFrame.minFont >= 21 && cartoonFrame.circles >= 6 && cartoonFrame.scripts === 0 && cartoonFrame.images === 0 && cartoonFrame.unsafe === 0 && cartoonFrame.externalLinks === 0,
+    JSON.stringify({ cartoonPick, cartoonGenState, cartoonFrame }));
+
+  const realCartoon = await ev(`(async () => {
+    const base = '/api/diagrams/${cartoon.id}';
+    const [vd, jd, hd, sd] = await Promise.all([
+      window.__dgOrigFetch(base + '/view?theme=dark', { cache: 'no-store' }),
+      window.__dgOrigFetch(base + '/download?format=json', { cache: 'no-store' }),
+      window.__dgOrigFetch(base + '/download?format=html&theme=light', { cache: 'no-store' }),
+      window.__dgOrigFetch(base + '/study', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+    ]);
+    const viewText = await vd.text(); const json = await jd.json(); const htmlText = await hd.text(); const study = await sd.json();
+    let docText = '';
+    if (study.ok && study.document && study.document.id) {
+      const dr = await window.__dgOrigFetch('/api/documents/' + study.document.id + '?include_text=1', { cache: 'no-store' });
+      const dj = await dr.json();
+      docText = (dj.document && dj.document.text) || '';
+    }
+    return {
+      viewStatus: vd.status, viewType: vd.headers.get('content-type') || '', xfo: vd.headers.get('x-frame-options') || '', csp: vd.headers.get('content-security-policy') || '',
+      viewDark: viewText.includes('data-theme="dark"') && viewText.includes('cc-card') && viewText.includes('Water travels up') && !viewText.includes('<script') && !viewText.includes('zivo-viewer-fit'),
+      jsonKind: json.kind, jsonPreset: json.meta && json.meta.visual_preset, jsonHasSvg: !!(json.svg && json.svg.includes('<title>Water drop and cloud</title>')), jsonDisposition: jd.headers.get('content-disposition') || '',
+      htmlStatus: hd.status, htmlLight: htmlText.includes('data-theme="light"') && htmlText.includes('cc-card') && !htmlText.includes('<script'), htmlDisposition: hd.headers.get('content-disposition') || '',
+      studyStatus: sd.status, studyFilename: (study.document && study.document.filename) || '', deduped: study.deduped,
+      docHasHeader: docText.includes('[Generated cartoon explainer from Zivo Diagrams studio]'), docHasPreset: docText.includes('Visual preset: Cartoon'), docHasLabels: docText.includes('Rain falls') && docText.includes('Water travels up')
+    };
+  })()`);
+  await c.shot('diagrams_cartoon_light');
+  check('Cartoon view, HTML/JSON download and study document work through the real routes with framing headers and plain text labels',
+    realCartoon.viewStatus === 200 && /text\/html/.test(realCartoon.viewType) && realCartoon.xfo === 'SAMEORIGIN' && /frame-ancestors 'self'/.test(realCartoon.csp) && /connect-src 'none'/.test(realCartoon.csp) && realCartoon.viewDark &&
+    realCartoon.jsonKind === 'cartoon' && realCartoon.jsonPreset === 'cartoon' && realCartoon.jsonHasSvg && /Water-drop-and-cloud\.json/.test(realCartoon.jsonDisposition) &&
+    realCartoon.htmlStatus === 200 && realCartoon.htmlLight && /Water-drop-and-cloud\.html/.test(realCartoon.htmlDisposition) &&
+    realCartoon.studyStatus === 200 && /\(diagram\)\.txt$/.test(realCartoon.studyFilename) && realCartoon.deduped === false && realCartoon.docHasHeader && realCartoon.docHasPreset && realCartoon.docHasLabels,
+    JSON.stringify(realCartoon));
+
+  await ev("(() => { const i = document.getElementById('dgRefineInput'); i.value = 'Add a smiling sun and keep the labels short.'; i.dispatchEvent(new Event('input', { bubbles: true })); })()");
+  await ev("document.getElementById('dgRefineBtn').click()");
+  const cartoonRefined = await c.waitFor("!ZivoDiagrams.state().refineBusy && ZivoDiagrams.state().current && ZivoDiagrams.state().current.title === 'Water cycle cartoon refined' && ZivoDiagrams.state().frameLoaded", 8000);
+  await sleep(200);
+  const cartoonRefineState = await ev("(() => { const st = ZivoDiagrams.state(); const payload = window.__dgPayloads.refine[window.__dgPayloads.refine.length - 1]; return { payload: payload, title: st.current && st.current.title, preset: st.current && st.current.preset, status: document.getElementById('dgStatus').textContent, frameSrc: st.frameSrc, frameLoaded: st.frameLoaded, cardTitle: (document.querySelector('.dg-card.is-current .dg-card-title') || {}).textContent || '', refineDisabled: document.getElementById('dgRefineBtn').disabled, refinePlaceholder: document.getElementById('dgRefineInput').placeholder }; })()");
+  check('Cartoon explainer refinement posts the instruction, updates the saved card and preview title, and keeps the cartoon viewer',
+    cartoonRefined && cartoonRefineState.payload && cartoonRefineState.payload.instruction === 'Add a smiling sun and keep the labels short.' && cartoonRefineState.title === 'Water cycle cartoon refined' && cartoonRefineState.preset === 'cartoon' && /Diagram refined/i.test(cartoonRefineState.status) && cartoonRefineState.frameSrc === ('/api/diagrams/' + cartoon.id + '/view?theme=light') && cartoonRefineState.frameLoaded && cartoonRefineState.cardTitle === 'Water cycle cartoon refined' && cartoonRefineState.refineDisabled === false && /smiling sun/i.test(cartoonRefineState.refinePlaceholder),
+    JSON.stringify(cartoonRefineState));
+
+  await ev("setThemeChoice('dark')");
+  const cartoonDarkReady = await c.waitFor("document.documentElement.dataset.theme === 'dark' && ZivoDiagrams.state().current && ZivoDiagrams.state().current.id === " + cartoon.id + " && ZivoDiagrams.state().frameSrc === '/api/diagrams/" + cartoon.id + "/view?theme=dark' && ZivoDiagrams.state().frameLoaded", 8000);
+  await sleep(200);
+  const cartoonDarkFrame = await fEval("(() => ({ theme: document.body ? document.body.dataset.theme : '', bodyBg: getComputedStyle(document.body).backgroundColor, pill: (document.querySelector('.cc-pill') || {}).textContent || '', hasCard: !!document.querySelector('.cc-card'), hasSvg: !!document.querySelector('.cc-card svg') }))()");
+  check('outer Dark theme switches the cartoon iframe to ?theme=dark and the calm card follows without errors',
+    cartoonDarkReady && cartoonDarkFrame.theme === 'dark' && cartoonDarkFrame.bodyBg === 'rgb(23, 23, 23)' && cartoonDarkFrame.pill === 'Cartoon explainer' && cartoonDarkFrame.hasCard && cartoonDarkFrame.hasSvg, JSON.stringify(cartoonDarkFrame));
+  await c.shot('diagrams_cartoon_dark');
 
   check('no uncaught page exceptions', c.errors.length === 0, c.errors.join(' | ').slice(0, 400));
   check('no console errors', c.consoleErrors.length === 0, c.consoleErrors.join(' | ').slice(0, 400));

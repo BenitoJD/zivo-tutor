@@ -13,6 +13,7 @@ import threading
 import time
 from typing import Any, Dict, Optional
 
+import diagrams_studio
 import history_db
 import job_runner
 import notes_studio
@@ -105,6 +106,7 @@ def _handle_diagram(schema: str, payload: Any, ctx: Any) -> Dict[str, Any]:
     rough_svg = data.get("rough_svg") if isinstance(data.get("rough_svg"), str) else None
     raw_reply = data.get("raw_reply") if isinstance(data.get("raw_reply"), str) else None
     recovery = bool(data.get("recovery"))
+    style = "cartoon" if str(data.get("style") or "").strip().lower() == "cartoon" else "clean"
     cancel_event = getattr(ctx, "cancel_event", None)
     job_id = str(getattr(ctx, "job_id", "") or "")
     t0 = time.time()
@@ -116,6 +118,8 @@ def _handle_diagram(schema: str, payload: Any, ctx: Any) -> Dict[str, Any]:
             kwargs: Dict[str, Any] = {}
             if cancel_event is not None and _supports_kwarg(app.generate_diagram, "cancel_event"):
                 kwargs["cancel_event"] = cancel_event
+            if style == "cartoon" and _supports_kwarg(app.generate_diagram, "style"):
+                kwargs["style"] = "cartoon"
             res = app.generate_diagram(
                 question=question, explanation=explanation, quiz=quiz,
                 rough_svg=rough_svg, raw_reply=raw_reply, recovery=recovery, **kwargs,
@@ -265,6 +269,39 @@ def _diagram_pi_call(app: Any, prompt: str, *, diagram_type: str, preset: str, f
         raise RuntimeError("Diagrams studio returned an unusable diagram. Please try again.")
 
 
+def _diagram_cartoon_call(app: Any, *, question: str, explanation: str, fallback_title: str,
+                          ctx: Any, stored_prompt: str = "", instruction: Optional[str] = None,
+                          rough_svg: Optional[str] = None):
+    """Run the cartoon Pi illustrator for one Diagrams studio generation or refinement."""
+    kwargs: Dict[str, Any] = {
+        "question": str(question or ""),
+        "explanation": str(explanation or ""),
+        "style": "cartoon",
+    }
+    if instruction:
+        kwargs["instruction"] = str(instruction)
+    if rough_svg:
+        kwargs["rough_svg"] = str(rough_svg)
+    cancel = getattr(ctx, "cancel_event", None)
+    if cancel is not None and _supports_kwarg(app.generate_diagram, "cancel_event"):
+        kwargs["cancel_event"] = cancel
+    try:
+        res = app.generate_diagram(**kwargs) or {}
+    except Exception as e:
+        raise RuntimeError("Cartoon explainer failed: " + str(e)[:280])
+    if res.get("cancelled"):
+        raise RuntimeError("Cartoon explainer cancelled")
+    if not res.get("ok"):
+        raise RuntimeError("Cartoon explainer failed: " + str(res.get("error") or "no valid SVG produced")[:280])
+    try:
+        spec = diagrams_studio.cartoon_spec(
+            fallback_title, res.get("svg"), prompt=stored_prompt,
+        )
+    except ValueError as e:
+        raise RuntimeError("Cartoon explainer failed: " + str(e)[:280])
+    return spec, float(res.get("elapsed") or 0.0)
+
+
 def _handle_diagram_studio_generate(schema: str, payload: Any, ctx: Any) -> Dict[str, Any]:
     app = _app()
     data = payload if isinstance(payload, dict) else {}
@@ -278,9 +315,17 @@ def _handle_diagram_studio_generate(schema: str, payload: Any, ctx: Any) -> Dict
     source_ref = str(data.get("source_ref") or "")
     document_id = data.get("document_id") or None
     thinking = str(data.get("thinking") or "") or None
-    spec, seconds = _diagram_pi_call(
-        app, prompt, diagram_type=diagram_type, preset=preset,
-        fallback_title=fallback_title, thinking=thinking, ctx=ctx)
+    if preset == "cartoon":
+        c_question = str(data.get("cartoon_question") or stored_prompt or fallback_title or "")
+        c_explanation = str(data.get("cartoon_explanation") or prompt or "")
+        spec, seconds = _diagram_cartoon_call(
+            app, question=c_question, explanation=c_explanation,
+            fallback_title=fallback_title, ctx=ctx, stored_prompt=stored_prompt,
+        )
+    else:
+        spec, seconds = _diagram_pi_call(
+            app, prompt, diagram_type=diagram_type, preset=preset,
+            fallback_title=fallback_title, thinking=thinking, ctx=ctx)
     try:
         diagram = history_db.save_diagram(
             title=spec["meta"]["title"], diagram_type=diagram_type, preset=preset,
@@ -310,12 +355,31 @@ def _handle_diagram_studio_refine(schema: str, payload: Any, ctx: Any) -> Dict[s
     existing = history_db.get_diagram(diagram_id)
     if not existing:
         raise RuntimeError("diagram not found")
-    spec, seconds = _diagram_pi_call(
-        app, prompt, diagram_type=diagram_type, preset=preset,
-        fallback_title=fallback_title, thinking=thinking, ctx=ctx)
+    is_cartoon_existing = diagrams_studio.is_cartoon_diagram(existing) or preset == "cartoon"
+    if is_cartoon_existing:
+        existing_spec = existing.get("spec") if isinstance(existing.get("spec"), dict) else {}
+        prev_svg = str(existing_spec.get("svg") or "")
+        original_prompt = str(data.get("original_prompt") or existing_spec.get("prompt") or existing.get("prompt") or "")
+        c_question = str(data.get("cartoon_question") or instruction or "Refine this cartoon explainer")
+        c_explanation = str(data.get("cartoon_explanation") or (
+            "Revise the previous cartoon explainer illustration for the learner refinement request. "
+            "Keep its good idea, accurate facts and friendly characters, and change only what the learner asks for."
+        ))
+        spec, seconds = _diagram_cartoon_call(
+            app, question=c_question, explanation=c_explanation,
+            fallback_title=fallback_title, ctx=ctx,
+            stored_prompt=original_prompt or instruction,
+            instruction=instruction, rough_svg=prev_svg or None,
+        )
+        preset_out = "cartoon"
+    else:
+        spec, seconds = _diagram_pi_call(
+            app, prompt, diagram_type=diagram_type, preset=preset,
+            fallback_title=fallback_title, thinking=thinking, ctx=ctx)
+        preset_out = existing.get("preset") or "classic"
     try:
         updated = history_db.update_diagram(
-            diagram_id, title=spec["meta"]["title"], preset=existing.get("preset") or "classic",
+            diagram_id, title=spec["meta"]["title"], preset=preset_out,
             prompt=instruction, spec=spec,
         )
     except Exception as e:
@@ -400,8 +464,9 @@ def _schema() -> str:
 
 def submit_diagram_job(question: str, explanation: str, quiz: Any, rough_svg: Any,
                        raw_reply: Any, sid: Any, *, recovery: bool = False,
-                       message_id: Any = None) -> str:
+                       message_id: Any = None, style: str = "clean") -> str:
     ensure_handlers()
+    style_value = "cartoon" if str(style or "").strip().lower() == "cartoon" else "clean"
     payload = {
         "question": str(question or ""),
         "explanation": str(explanation or ""),
@@ -410,6 +475,7 @@ def submit_diagram_job(question: str, explanation: str, quiz: Any, rough_svg: An
         "raw_reply": raw_reply if isinstance(raw_reply, str) else None,
         "sid": str(sid or ""),
         "recovery": bool(recovery),
+        "style": style_value,
         "message_id": int(message_id) if message_id is not None and not isinstance(message_id, bool) else None,
     }
     job = job_runner.submit(

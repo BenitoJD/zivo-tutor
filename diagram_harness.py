@@ -27,6 +27,19 @@ PI_BIN = HARNESS / "node_modules" / ".bin" / "pi"
 AGENT_DIR = HARNESS / "agent"
 SKILL_DIR = HARNESS / "skills" / "diagram"
 PROMPT_FILE = HARNESS / "prompts" / "diagram_artist.md"
+CARTOON_SKILL_DIR = HARNESS / "skills" / "cartoon-diagram"
+CARTOON_PROMPT_FILE = HARNESS / "prompts" / "cartoon_diagram_artist.md"
+DIAGRAM_STYLES = ("clean", "cartoon")
+
+
+def normalize_style(value: Any = None) -> str:
+    """Normalize the illustration style to clean (default) or cartoon."""
+    raw = str(value or "").strip().lower().replace("_", "-")
+    aliases = {"kids": "cartoon", "kid": "cartoon", "storybook": "cartoon", "comic": "cartoon", "illustrated": "cartoon"}
+    raw = aliases.get(raw, raw)
+    return raw if raw in DIAGRAM_STYLES else "clean"
+
+
 AUTH_FILE = Path.home() / ".local" / "share" / "opencode" / "auth.json"
 _default_sel = llm_models.default_selection()
 DEFAULT_PROVIDER = _default_sel["provider"]
@@ -80,15 +93,17 @@ def clear_diagram_cache() -> int:
 
 
 def diagram_cache_key(question: str, explanation: str, quiz: Optional[Dict[str, Any]],
-                      rough_svg: Optional[str], raw_reply: Optional[str], recovery: bool = False) -> str:
+                      rough_svg: Optional[str], raw_reply: Optional[str], recovery: bool = False,
+                      style: str = "clean", instruction: Optional[str] = None) -> str:
     """Stable hash of the illustrator brief (identical briefs reuse the validated SVG)."""
     sel = llm_models.active_selection()
     payload = {
-        "v": 1, "model": sel["model"], "provider": sel["provider"],
+        "v": 2, "model": sel["model"], "provider": sel["provider"],
         "question": str(question or "").strip(), "explanation": str(explanation or "").strip(),
         "quiz": quiz if isinstance(quiz, dict) else None,
         "rough_svg": str(rough_svg or "").strip(), "raw_reply": str(raw_reply or "").strip(),
-        "recovery": bool(recovery),
+        "recovery": bool(recovery), "style": normalize_style(style),
+        "instruction": str(instruction or "").strip(),
     }
     return hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
 
@@ -264,34 +279,52 @@ def _apply_provider_env(env: Dict[str, str], provider: str, session_id: str) -> 
     env["ZIVO_CMD_SESSION_ID"] = str(session_id or "")[:256]
 
 
-def pi_available() -> bool:
+def _style_paths(style: str = "clean"):
+    if normalize_style(style) == "cartoon":
+        return CARTOON_SKILL_DIR, CARTOON_PROMPT_FILE
+    return SKILL_DIR, PROMPT_FILE
+
+
+def pi_available(style: str = "clean") -> bool:
+    skill_dir, prompt_file = _style_paths(style)
     try:
-        return bool(PI_BIN.exists() and SKILL_DIR.joinpath("SKILL.md").exists() and PROMPT_FILE.exists() and _api_key())
+        return bool(PI_BIN.exists() and skill_dir.joinpath("SKILL.md").exists() and prompt_file.exists() and _api_key())
     except Exception:
         return False
 
 
-def _write_request(workdir: Path, question: str, explanation: str, quiz: Optional[Dict[str, Any]], rough_svg: Optional[str], raw_reply: Optional[str], recovery: bool = False) -> None:
-    parts = ["# Request for Zivo's diagram illustrator", ""]
-    parts += ["## Learner's question", question.strip() or "(spoken question; see explanation)", ""]
-    parts += ["## Zivo's explanation (the diagram must support this - do not contradict or repeat it verbatim)", explanation.strip() or "(none)", ""]
+def _write_request(workdir: Path, question: str, explanation: str, quiz: Optional[Dict[str, Any]], rough_svg: Optional[str], raw_reply: Optional[str], recovery: bool = False, style: str = "clean", instruction: Optional[str] = None) -> None:
+    style = normalize_style(style)
+    if style == "cartoon":
+        parts = ["# Request for Zivo's cartoon diagram illustrator", ""]
+        parts += ["## Visual style", "Zivo Cartoon Classroom: a friendly storybook illustration for young learners with original smiling characters or objects, rounded outlines, bright limited palette and large short labels. Draw a real little scene, not a plain flowchart.", ""]
+    else:
+        parts = ["# Request for Zivo's diagram illustrator", ""]
+    parts += ["## Learner's question or request", question.strip() or "(spoken question; see explanation)", ""]
+    parts += ["## Zivo's explanation or source (the diagram must support this - do not contradict or repeat it verbatim)", explanation.strip() or "(none)", ""]
     if quiz:
         parts += ["## Quick-check question (optional context; do not draw the whole quiz)", quiz.get("question") or "", "Options: " + " | ".join(quiz.get("options") or []), ""]
+    if instruction:
+        parts += ["## Refinement request", str(instruction).strip(), ""]
     if rough_svg:
-        parts += ["## Zivo's rough SVG draft (content guide only - redesign from scratch for clarity and polish; keep the correct idea and labels)", "```svg", rough_svg.strip(), "```", ""]
+        heading = "## Previous cartoon illustration (revise this scene to satisfy the refinement request while keeping the clear idea and friendly characters)" if style == "cartoon" and instruction else ("## Zivo's rough idea (content guide only - redraw from scratch as a friendly cartoon scene; keep the correct idea and labels)" if style == "cartoon" else "## Zivo's rough SVG draft (content guide only - redesign from scratch for clarity and polish; keep the correct idea and labels)")
+        parts += [heading, "```svg", rough_svg.strip(), "```", ""]
     elif raw_reply:
         draft = raw_diagram_markup(raw_reply)
         if draft:
             parts += ["## Zivo's rough diagram attempt (may be malformed; content guide only)", "```text", draft, "```", ""]
     if recovery and not rough_svg:
-        parts += ["## Missing visual recovery", "The tutor's reply referred to a picture or diagram, but no diagram was included in that reply. This illustration is required so the learner can see the visual the explanation and quick-check depend on. Design one clear, self-contained diagram from the explanation and quiz context above.", ""]
+        what = "cartoon illustration" if style == "cartoon" else "diagram"
+        parts += ["## Missing visual recovery", "The tutor's reply referred to a picture or diagram, but no diagram was included in that reply. This illustration is required so the learner can see the visual the explanation and quick-check depend on. Design one clear, self-contained " + what + " from the explanation and quiz context above.", ""]
     (workdir / "request.md").write_text("\n".join(parts), encoding="utf-8")
 
 
-def _run_pi(workdir: Path, timeout: int = DEFAULT_TIMEOUT, cancel_event=None) -> Dict[str, Any]:
+def _run_pi(workdir: Path, timeout: int = DEFAULT_TIMEOUT, cancel_event=None, style: str = "clean") -> Dict[str, Any]:
+    style = normalize_style(style)
+    skill_dir, prompt_file = _style_paths(style)
     if not PI_BIN.exists():
         return {"ok": False, "error": "Pi CLI not installed under harness/node_modules"}
-    if not SKILL_DIR.joinpath("SKILL.md").exists() or not PROMPT_FILE.exists():
+    if not skill_dir.joinpath("SKILL.md").exists() or not prompt_file.exists():
         return {"ok": False, "error": "diagram skill/prompt files missing"}
     if cancel_event is not None and cancel_event.is_set():
         return {"ok": False, "cancelled": True, "error": "cancelled", "returncode": None,
@@ -302,15 +335,25 @@ def _run_pi(workdir: Path, timeout: int = DEFAULT_TIMEOUT, cancel_event=None) ->
     provider, model = sel["provider"], sel["model"]
     env = tenant.safe_child_env()
     _apply_provider_env(env, provider, "zivo_diagram_" + os.urandom(12).hex())
-    prompt = (
-        "You are Zivo's diagram illustrator. Read request.md and follow the diagram-artist instructions and the diagram-design skill. "
-        "Create one premium, tutorial-grade SVG diagram that makes the key idea obvious at a glance. "
-        "The rough draft, if present, is only a content guide - redraw it from scratch for clarity, balance and polish. "
-        "Write the final SVG to diagram.svg in the current working directory. "
-        "You have no token, time or tool-call budget - take as many careful passes as the quality needs. "
-        "Run the checker and view your rendered preview; revise until it passes and truly looks gallery-worthy. "
-        "When finished, reply with exactly: done"
-    )
+    if style == "cartoon":
+        prompt = (
+            "You are Zivo's cartoon diagram illustrator. Read request.md and follow the cartoon_diagram_artist instructions and the cartoon-diagram skill. "
+            "Create one friendly, kid-friendly storybook SVG illustration with original smiling characters or objects that makes the key idea obvious at a glance. "
+            "Draw a real little scene, not a plain box-and-arrow flowchart. If a previous illustration or refinement request is present, revise it as asked while keeping the correct idea. "
+            "Write the final SVG to diagram.svg in the current working directory. "
+            "Run the checker from the working directory and view your rendered preview; revise until it passes with exit 0 and feels warm, clear and genuinely illustrated. "
+            "When finished, reply with exactly: done"
+        )
+    else:
+        prompt = (
+            "You are Zivo's diagram illustrator. Read request.md and follow the diagram-artist instructions and the diagram-design skill. "
+            "Create one premium, tutorial-grade SVG diagram that makes the key idea obvious at a glance. "
+            "The rough draft, if present, is only a content guide - redraw it from scratch for clarity, balance and polish. "
+            "Write the final SVG to diagram.svg in the current working directory. "
+            "You have no token, time or tool-call budget - take as many careful passes as the quality needs. "
+            "Run the checker and view your rendered preview; revise until it passes and truly looks gallery-worthy. "
+            "When finished, reply with exactly: done"
+        )
     cmd = [
         str(PI_BIN),
         "--agent-dir", str(AGENT_DIR),
@@ -321,8 +364,8 @@ def _run_pi(workdir: Path, timeout: int = DEFAULT_TIMEOUT, cancel_event=None) ->
         "--model", model,
         "--thinking", DEFAULT_THINKING,
         "--tools", "read,write,edit,bash",
-        "--no-skills", "--skill", str(SKILL_DIR),
-        "--append-system-prompt", str(PROMPT_FILE),
+        "--no-skills", "--skill", str(skill_dir),
+        "--append-system-prompt", str(prompt_file),
         prompt,
     ]
     t0 = time.time()
@@ -407,14 +450,16 @@ def _empty_workdir():
 
 def generate_diagram(question: str, explanation: str, quiz: Optional[Dict[str, Any]] = None,
                      rough_svg: Optional[str] = None, raw_reply: Optional[str] = None,
-                     timeout: Optional[int] = None, recovery: bool = False, cancel_event=None) -> Dict[str, Any]:
+                     timeout: Optional[int] = None, recovery: bool = False, cancel_event=None,
+                     style: str = "clean", instruction: Optional[str] = None) -> Dict[str, Any]:
     """Run the Pi diagram harness in a stable serialized workspace; validate its SVG."""
     t0 = time.time()
+    style = normalize_style(style)
     try:
         from learning_blocks import validate_diagram, strip_long_dashes
     except Exception as e:
         return {"ok": False, "error": "could not import validator: %r" % (e,), "elapsed": 0}
-    cache_key = diagram_cache_key(question, explanation, quiz, rough_svg, raw_reply, recovery=recovery)
+    cache_key = diagram_cache_key(question, explanation, quiz, rough_svg, raw_reply, recovery=recovery, style=style, instruction=instruction)
     cached_svg = _diagram_cache_get(cache_key)
     if cached_svg:
         cached_svg = strip_long_dashes(cached_svg)
@@ -424,15 +469,15 @@ def generate_diagram(question: str, explanation: str, quiz: Optional[Dict[str, A
                     "agent_sec": 0, "returncode": 0, "usage": None, "cache": None, "events": 0}
     if cancel_event is not None and cancel_event.is_set():
         return {"ok": False, "cancelled": True, "error": "cancelled", "elapsed": 0}
-    if not pi_available():
+    if not pi_available(style):
         return {"ok": False, "error": "Pi harness unavailable (binary, skill, prompt, or auth missing)", "elapsed": 0}
     with RUN_LOCK:
         try:
             if cancel_event is not None and cancel_event.is_set():
                 return {"ok": False, "cancelled": True, "error": "cancelled", "elapsed": round(time.time() - t0, 2)}
             _empty_workdir()
-            _write_request(WORK_ROOT, question, explanation, quiz, rough_svg, raw_reply, recovery=recovery)
-            run = _run_pi(WORK_ROOT, timeout=DEFAULT_TIMEOUT if timeout is None else timeout, cancel_event=cancel_event)
+            _write_request(WORK_ROOT, question, explanation, quiz, rough_svg, raw_reply, recovery=recovery, style=style, instruction=instruction)
+            run = _run_pi(WORK_ROOT, timeout=DEFAULT_TIMEOUT if timeout is None else timeout, cancel_event=cancel_event, style=style)
             if run.get("cancelled"):
                 return {"ok": False, "cancelled": True, "error": "cancelled", "elapsed": round(time.time() - t0, 2),
                         "run": run}

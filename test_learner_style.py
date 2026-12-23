@@ -7,7 +7,7 @@ import learner_style as ls
 
 class StyleTests(unittest.TestCase):
     def test_whitelists_and_cleaners(self):
-        self.assertEqual(set(ls.STYLE_CHOICES), {'reading_level', 'explanation_style', 'tone', 'answer_length'})
+        self.assertEqual(set(ls.STYLE_CHOICES), {'reading_level', 'explanation_style', 'tone', 'answer_length', 'diagram_style'})
         for field, choices in ls.STYLE_CHOICES.items():
             for c in choices:
                 self.assertEqual(ls.clean_style_value(field, c.upper()), c)
@@ -32,6 +32,10 @@ class StyleTests(unittest.TestCase):
         self.assertEqual(ls.style_note({}), '')
         self.assertEqual(ls.style_note({'reading_level': '', 'explanation_style': '', 'tone': '', 'answer_length': ''}), '')
         self.assertEqual(ls.style_note(None), '')
+        self.assertEqual(ls.diagram_style_note({}), '')
+        self.assertEqual(ls.diagram_style_note({'diagram_style': 'clean'}), '')
+        self.assertTrue(ls.diagram_style_note({'diagram_style': 'cartoon'}).startswith('Diagram style: cartoon.'))
+        self.assertIn('DIAGRAM block', ls.diagram_style_note({'diagram_style': 'cartoon'}))
         self.assertEqual(ls.persona_note('default'), '')
         self.assertEqual(ls.persona_note(None), '')
         self.assertEqual(ls.goal_space_note(None), '')
@@ -83,6 +87,12 @@ class StyleTests(unittest.TestCase):
         for line in lines:
             self.assertNotIn('\u2014', line)
             self.assertNotIn('\u2013', line)
+        cartoon_lines = ls.build_style_context({'diagram_style': 'cartoon'})
+        self.assertEqual(len(cartoon_lines), 1)
+        self.assertIn('Diagram style: cartoon', cartoon_lines[0])
+        self.assertIn('kid-friendly cartoon storybook illustration', cartoon_lines[0])
+        self.assertNotIn('\u2014', cartoon_lines[0])
+        self.assertNotIn('\u2013', cartoon_lines[0])
 
 
 if __name__ == '__main__':

@@ -4291,6 +4291,7 @@ def _profile_public(row: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         "explanation_style": str(prefs.get("explanation_style") or ""),
         "tone": str(prefs.get("tone") or ""),
         "answer_length": str(prefs.get("answer_length") or ""),
+        "diagram_style": str(prefs.get("diagram_style") or ""),
         "ui_language": str(prefs.get("ui_language") or "en"),
         "target_language": str(prefs.get("target_language") or ""),
         "language_level": str(prefs.get("language_level") or "beginner"),

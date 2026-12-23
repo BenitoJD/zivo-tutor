@@ -13,18 +13,20 @@ from datetime import timezone
 from typing import Any, Dict, List, Optional
 from zoneinfo import ZoneInfo
 
-STYLE_FIELDS = ('reading_level', 'explanation_style', 'tone', 'answer_length')
+STYLE_FIELDS = ('reading_level', 'explanation_style', 'tone', 'answer_length', 'diagram_style')
 STYLE_CHOICES: Dict[str, tuple] = {
     'reading_level': ('simple', 'standard', 'expert'),
     'explanation_style': ('analogy', 'steps', 'direct', 'exam', 'socratic'),
     'tone': ('warm', 'neutral', 'playful', 'direct'),
     'answer_length': ('brief', 'full'),
+    'diagram_style': ('clean', 'cartoon'),
 }
 STYLE_LABELS = {
     'reading_level': {'simple': 'Simple', 'standard': 'Standard', 'expert': 'Expert'},
     'explanation_style': {'analogy': 'Analogy first', 'steps': 'Step by step', 'direct': 'Direct', 'exam': 'Exam-focused', 'socratic': 'Socratic'},
     'tone': {'warm': 'Warm', 'neutral': 'Neutral', 'playful': 'Playful', 'direct': 'Direct'},
     'answer_length': {'brief': 'Brief', 'full': 'Full'},
+    'diagram_style': {'clean': 'Clean', 'cartoon': 'Cartoon'},
 }
 
 PERSONAS: Dict[str, Dict[str, str]] = {
@@ -454,12 +456,30 @@ def goal_space_note(space: Any) -> str:
     return (note + '. Tie examples and practice back to this goal when relevant.')[:420]
 
 
+def diagram_style_note(profile: Any) -> str:
+    """Cache-safe note when the learner wants cartoon diagrams in Tutor replies."""
+    if not isinstance(profile, dict):
+        return ''
+    style = str(profile.get('diagram_style') or '').strip().lower()
+    if style != 'cartoon':
+        return ''
+    return (
+        'Diagram style: cartoon. When a picture or diagram would help, include a DIAGRAM block '
+        'in the same reply with a simple rough idea; the illustrator turns it into a friendly, '
+        'kid-friendly cartoon storybook illustration with short everyday labels. Keep the spoken '
+        'caption simple and self-contained, and never mention the diagram or picture in speech.'
+    )
+
+
 def build_style_context(profile: Any, persona: Any = None, goal_space: Any = None) -> List[str]:
     """Lines to append inside the per-turn Learner context block (empty when defaults)."""
     out: List[str] = []
     sn = style_note(profile)
     if sn:
         out.append(sn)
+    dn = diagram_style_note(profile)
+    if dn:
+        out.append(dn)
     pn = persona_note(persona)
     if pn:
         out.append(pn)

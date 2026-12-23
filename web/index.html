@@ -18052,7 +18052,8 @@ const STYLE_META = [
   { key: 'reading_level', label: 'Reading level', choices: [['', 'Default'], ['simple', 'Simple'], ['standard', 'Standard'], ['expert', 'Expert']] },
   { key: 'explanation_style', label: 'Explanation style', choices: [['', 'Default'], ['analogy', 'Analogy first'], ['steps', 'Step by step'], ['direct', 'Direct'], ['exam', 'Exam-focused'], ['socratic', 'Socratic']] },
   { key: 'tone', label: 'Tone', choices: [['', 'Default'], ['warm', 'Warm'], ['neutral', 'Neutral'], ['playful', 'Playful'], ['direct', 'Direct']] },
-  { key: 'answer_length', label: 'Answer length', choices: [['', 'Default'], ['brief', 'Brief'], ['full', 'Full']] }
+  { key: 'answer_length', label: 'Answer length', choices: [['', 'Default'], ['brief', 'Brief'], ['full', 'Full']] },
+  { key: 'diagram_style', label: 'Diagram style', choices: [['', 'Clean'], ['cartoon', 'Cartoon']] }
 ];
 const STYLE_CHOICE_LABELS = {};
 STYLE_META.forEach(function (f) { STYLE_CHOICE_LABELS[f.key] = {}; f.choices.forEach(function (c) { STYLE_CHOICE_LABELS[f.key][c[0]] = c[1]; }); });

@@ -1,4 +1,4 @@
-/* Zivo Diagrams studio: Archify-powered interactive diagrams from prompts, notes or shelf sources. */
+/* Zivo Diagrams studio: Archify-powered interactive diagrams and cartoon explainers from prompts, notes or shelf sources. */
 (function () {
   'use strict';
 
@@ -18,7 +18,8 @@
   TYPES.forEach(function (t) { TYPE_MAP[t[0]] = { id: t[0], label: t[1], blurb: t[2] }; });
   var PRESETS = [
     ['classic', 'Classic'], ['signal-flow', 'Signal flow'], ['blueprint', 'Blueprint'], ['editorial', 'Editorial'],
-    ['sketch', 'Sketch'], ['pastel', 'Pastel'], ['playbook', 'Playbook'], ['notebook', 'Notebook']
+    ['sketch', 'Sketch'], ['pastel', 'Pastel'], ['playbook', 'Playbook'], ['notebook', 'Notebook'],
+    ['cartoon', 'Cartoon']
   ];
   var PRESET_MAP = {};
   PRESETS.forEach(function (p) { PRESET_MAP[p[0]] = { id: p[0], label: p[1] }; });
@@ -67,6 +68,13 @@
   }
   function typeInfo(id) { return TYPE_MAP[id] || TYPE_MAP.architecture; }
   function presetInfo(id) { return PRESET_MAP[id] || PRESET_MAP.classic; }
+  function isCartoonDiagram(d) {
+    if (!d) return false;
+    if (String(d.preset || '').toLowerCase() === 'cartoon') return true;
+    var spec = d.spec || {};
+    var meta = spec.meta || {};
+    return String(spec.kind || '').toLowerCase() === 'cartoon' || String(meta.visual_preset || '').toLowerCase() === 'cartoon';
+  }
   function diagramTitle(d) {
     return String((d && d.title) || (d && d.spec && d.spec.meta && d.spec.meta.title) || 'Untitled diagram');
   }
@@ -333,9 +341,10 @@
     }
     state.busy = true;
     state.busyKind = 'generate';
+    var cartoonPick = state.options.preset === 'cartoon';
     state.status = tab === 'prompt'
-      ? 'Pi is planning the diagram and Archify is drawing the interactive canvas...'
-      : 'Pi is reading your source and shaping the diagram...';
+      ? (cartoonPick ? 'Pi is drawing a friendly cartoon explainer...' : 'Pi is planning the diagram and Archify is drawing the interactive canvas...')
+      : (cartoonPick ? 'Pi is reading your source and drawing a cartoon explainer...' : 'Pi is reading your source and shaping the diagram...');
     state.statusErr = false;
     renderPanelSlot();
     if (!state.current) renderPreviewSlot();
@@ -360,7 +369,9 @@
       state.busy = false;
       state.busyKind = '';
       state.jobId = '';
-      state.status = (data.seconds ? 'Diagram ready in ' + String(data.seconds) + 's. ' : 'Diagram ready. ') + 'Try Focus, Reach, Path or the viewer export menu.';
+      var cartoonReady = isCartoonDiagram(diagram);
+      state.status = (data.seconds ? (cartoonReady ? 'Cartoon explainer ready in ' : 'Diagram ready in ') + String(data.seconds) + 's. ' : (cartoonReady ? 'Cartoon explainer ready. ' : 'Diagram ready. '))
+        + (cartoonReady ? 'Refine it or send it to Zivo for a walkthrough.' : 'Try Focus, Reach, Path or the viewer export menu.');
       state.statusErr = false;
       state.current = diagram;
       state.blankMode = false;
@@ -372,7 +383,7 @@
       renderPreviewSlot();
       renderSavedSlot();
       syncPreviewToolbar();
-      toastMsg('Interactive diagram ready');
+      toastMsg(cartoonReady ? 'Cartoon explainer ready' : 'Interactive diagram ready');
       return true;
     }).catch(function (e) {
       state.busy = false;
@@ -605,7 +616,7 @@
     var busy = state.busy || state.refine.busy;
     panel.appendChild(elm('span', 'dg-kicker', 'Create'));
     panel.appendChild(elm('h2', '', 'Build a diagram'));
-    panel.appendChild(elm('p', 'dg-panel-sub', 'Describe a system, process or idea. Pi writes the structure and Archify renders the interactive canvas.'));
+    panel.appendChild(elm('p', 'dg-panel-sub', 'Describe a system, process or idea. Archify renders interactive diagrams, or Cartoon draws a friendly kid-friendly explainer.'));
 
     var tabs = elm('div', 'dg-tabs');
     tabs.setAttribute('role', 'tablist');
@@ -757,7 +768,7 @@
     var presetGroup = elm('div', 'dg-group');
     var presetHead = elm('div', 'dg-group-head');
     presetHead.appendChild(elm('span', 'dg-group-title', 'Visual style'));
-    presetHead.appendChild(elm('span', 'dg-group-note', '8 presets'));
+    presetHead.appendChild(elm('span', 'dg-group-note', '9 presets'));
     presetGroup.appendChild(presetHead);
     var pgrid = elm('div', 'dg-preset-grid');
     pgrid.setAttribute('role', 'group'); pgrid.setAttribute('aria-label', 'Visual style');
@@ -779,15 +790,22 @@
           x.classList.toggle('is-active', active);
           x.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
+        var note = document.getElementById('dgCartoonNote');
+        if (note) note.hidden = p[0] !== 'cartoon';
+        if (!state.current) renderPreviewSlot();
       });
       pgrid.appendChild(b);
     });
     presetGroup.appendChild(pgrid);
+    var cartoonNote = elm('p', 'dg-cartoon-note', 'Cartoon draws one warm, kid-friendly illustrated scene with short labels instead of an interactive Archify chart.');
+    cartoonNote.id = 'dgCartoonNote';
+    cartoonNote.hidden = state.options.preset !== 'cartoon';
+    presetGroup.appendChild(cartoonNote);
     panel.appendChild(presetGroup);
 
     var genRow = elm('div', 'dg-gen-row');
     genRow.appendChild(mkBtn(state.busy ? 'Generating...' : 'Generate diagram', 'pg-btn is-primary dg-gen-btn', function () { if (!state.busy && !state.refine.busy) generateNow(); }, {
-      id: 'dgGenerateBtn', disabled: state.busy || state.refine.busy, title: 'Generate an interactive diagram with Pi and Archify'
+      id: 'dgGenerateBtn', disabled: state.busy || state.refine.busy, title: state.options.preset === 'cartoon' ? 'Generate a friendly cartoon explainer with Pi' : 'Generate an interactive diagram with Pi and Archify'
     }));
     if (state.jobId) {
       genRow.appendChild(mkBtn(state.jobCancelBusy ? 'Cancelling...' : 'Cancel', 'pg-btn is-sm', cancelDiagramStudioJob, {
@@ -808,7 +826,9 @@
     var refineRow = elm('div', 'dg-refine-row');
     var refineInput = document.createElement('input');
     refineInput.type = 'text'; refineInput.id = 'dgRefineInput'; refineInput.className = 'dg-input';
-    refineInput.placeholder = state.current ? 'e.g. Add a cache layer between API and database' : 'Open or generate a diagram to refine it';
+    refineInput.placeholder = state.current
+      ? (isCartoonDiagram(state.current) ? 'e.g. Add a smiling sun and make the labels shorter' : 'e.g. Add a cache layer between API and database')
+      : 'Open or generate a diagram to refine it';
     refineInput.value = state.refine.text || '';
     refineInput.autocomplete = 'off'; refineInput.spellcheck = false;
     refineInput.disabled = !state.current || busy;
@@ -830,6 +850,7 @@
   function emptyCanvasEl() {
     var empty = elm('div', 'dg-empty-canvas');
     empty.id = 'dgEmptyState';
+    var cartoonPick = state.options.preset === 'cartoon';
     var art = elm('div', 'dg-empty-art');
     art.innerHTML = '<svg class="dg-empty-art" viewBox="0 0 360 150" role="img" aria-label="Connected diagram preview">'
       + '<path class="ea-line" d="M82 75H128M232 75h44M180 58V34M180 92v24"/>'
@@ -843,10 +864,12 @@
       + '<circle cx="306" cy="75" r="6" fill="#2c65e9"/>'
       + '</svg>';
     empty.appendChild(art);
-    empty.appendChild(elm('b', '', 'Your interactive diagram will appear here'));
-    empty.appendChild(elm('p', '', 'Choose a diagram type and visual style on the left, describe what you want to see, then press Generate diagram. Every diagram opens with Focus, Reach, Path, guided views, themes and export tools.'));
+    empty.appendChild(elm('b', '', cartoonPick ? 'Your cartoon explainer will appear here' : 'Your interactive diagram will appear here'));
+    empty.appendChild(elm('p', '', cartoonPick
+      ? 'Keep Cartoon selected, describe one idea for a young learner, then press Generate diagram. Pi draws a friendly illustrated scene with big short labels.'
+      : 'Choose a diagram type and visual style on the left, describe what you want to see, then press Generate diagram. Every diagram opens with Focus, Reach, Path, guided views, themes and export tools.'));
     var chips = elm('div', 'dg-empty-chips');
-    ['Focus + Reach + Path', 'Light and dark themes', 'SVG, PNG, WebP, Excalidraw'].forEach(function (t) { chips.appendChild(elm('span', 'dg-chip', t)); });
+    (cartoonPick ? ['Friendly characters', 'Short labels', 'Light and dark themes'] : ['Focus + Reach + Path', 'Light and dark themes', 'SVG, PNG, WebP, Excalidraw']).forEach(function (t) { chips.appendChild(elm('span', 'dg-chip', t)); });
     empty.appendChild(chips);
     return empty;
   }
@@ -861,7 +884,7 @@
     if (studio) studio.classList.toggle('has-current', !!state.current);
     var head = elm('div', 'dg-preview-head');
     var txtWrap = elm('div', '');
-    txtWrap.appendChild(elm('span', 'dg-kicker', 'Interactive canvas'));
+    txtWrap.appendChild(elm('span', 'dg-kicker', state.current && isCartoonDiagram(state.current) ? 'Cartoon explainer' : 'Interactive canvas'));
     var titleEl = elm('p', 'dg-preview-title', state.current ? diagramTitle(state.current) : 'No diagram open');
     titleEl.id = 'dgPreviewTitle';
     txtWrap.appendChild(titleEl);
@@ -877,7 +900,7 @@
     var blocked = state.busy || state.refine.busy;
     toolbar.appendChild(mkBtn('Open full view', 'pg-btn is-sm', openFullView, { id: 'dgOpenFullBtn', disabled: !has || blocked, title: 'Open this interactive diagram in a new tab' }));
     toolbar.appendChild(mkBtn('Download HTML', 'pg-btn is-sm', exportHtml, { id: 'dgDownloadHtmlBtn', disabled: !has || blocked, title: 'Download the self-contained interactive HTML file' }));
-    toolbar.appendChild(mkBtn('Download JSON', 'pg-btn is-sm', exportJson, { id: 'dgDownloadJsonBtn', disabled: !has || blocked, title: 'Download the Archify diagram specification' }));
+    toolbar.appendChild(mkBtn('Download JSON', 'pg-btn is-sm', exportJson, { id: 'dgDownloadJsonBtn', disabled: !has || blocked, title: state.current && isCartoonDiagram(state.current) ? 'Download the cartoon explainer specification' : 'Download the Archify diagram specification' }));
     toolbar.appendChild(elm('span', 'dg-toolbar-spacer'));
     toolbar.appendChild(mkBtn(state.studyBusy === 'explain' ? 'Sending...' : 'Ask Zivo', 'pg-btn is-sm', function () { handoffToTutor('explain'); }, {
       id: 'dgExplainBtn', disabled: !has || blocked || !!state.studyBusy, title: 'Ask Zivo to explain this diagram step by step'
@@ -895,7 +918,7 @@
       var iframe = document.createElement('iframe');
       iframe.className = 'dg-frame';
       iframe.id = 'dgFrame';
-      iframe.title = diagramTitle(state.current) + ' interactive diagram';
+      iframe.title = diagramTitle(state.current) + (isCartoonDiagram(state.current) ? ' cartoon explainer' : ' interactive diagram');
       iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-downloads allow-popups allow-popups-to-escape-sandbox allow-presentation');
       iframe.setAttribute('allowfullscreen', '');
       iframe.setAttribute('referrerpolicy', 'no-referrer');
@@ -934,12 +957,12 @@
       foot.appendChild(elm('span', 'dg-chip', pinfo.label));
       if (d.source_label) foot.appendChild(elm('span', 'dg-chip', 'Source: ' + String(d.source_label).slice(0, 48)));
       if (d.updated_at) foot.appendChild(elm('span', '', 'Updated ' + timeLabel(d.updated_at)));
-      foot.appendChild(elm('span', 'dg-powered', 'Powered by Archify'));
+      foot.appendChild(elm('span', 'dg-powered', isCartoonDiagram(d) ? 'Illustrated by Pi' : 'Powered by Archify'));
     } else {
       foot.appendChild(elm('span', 'dg-chip', '10 diagram types'));
-      foot.appendChild(elm('span', 'dg-chip', '8 visual presets'));
-      foot.appendChild(elm('span', 'dg-chip', 'Focus, Reach, Path'));
-      foot.appendChild(elm('span', '', 'Saved in your workspace. Powered by Archify.'));
+      foot.appendChild(elm('span', 'dg-chip', '9 visual presets'));
+      foot.appendChild(elm('span', 'dg-chip', 'Cartoon explainers'));
+      foot.appendChild(elm('span', '', 'Saved in your workspace. Powered by Archify and Pi.'));
     }
     card.appendChild(foot);
     if (activeId) {
