@@ -7279,6 +7279,37 @@ html[data-theme="dark"] .dg-saved-empty{background:var(--surface-2)!important;bo
   .dg-refine-row{flex-wrap:wrap!important}
   .dg-refine-row .pg-btn{width:100%!important}
 }
+
+
+/* Orb profile avatars: Tide Lens in Light, Moon-tide in Dark, with the user's initial */
+.sidebar-account-avatar.is-orb-avatar,.acct-avatar.is-orb-avatar{
+  position:relative!important;display:grid!important;place-items:center!important;padding:0!important;
+  background:transparent!important;border:0!important;border-radius:50%!important;overflow:visible!important;
+  color:#ffffff!important;box-shadow:none!important;isolation:isolate;
+}
+html[data-theme="dark"] .sidebar-account-avatar.is-orb-avatar,
+html[data-theme="dark"] .acct-avatar.is-orb-avatar{background:transparent!important;color:#0f1b49!important}
+.sidebar-account-avatar.is-orb-avatar{width:30px!important;height:30px!important;flex:0 0 30px!important}
+.acct-avatar.is-orb-avatar{width:48px!important;height:48px!important;flex:0 0 48px!important}
+.orb-avatar-canvas{
+  position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+  display:block!important;border-radius:50%!important;pointer-events:none!important;
+  filter:drop-shadow(0 2px 4px rgba(8,24,80,.28))!important;
+}
+html[data-theme="dark"] .orb-avatar-canvas{
+  filter:drop-shadow(0 2px 7px rgba(0,0,0,.5)) drop-shadow(0 0 8px rgba(118,150,255,.35))!important;
+}
+.orb-avatar-initial{
+  position:relative!important;z-index:1!important;display:block!important;
+  font-family:var(--font-ui)!important;font-weight:700!important;letter-spacing:-.02em!important;line-height:1!important;
+  color:#ffffff!important;text-shadow:0 1px 2px rgba(3,14,54,.55)!important;pointer-events:none!important;
+}
+.sidebar-account-avatar.is-orb-avatar .orb-avatar-initial{font-size:13px!important}
+.acct-avatar.is-orb-avatar .orb-avatar-initial{font-size:20px!important}
+html[data-theme="dark"] .sidebar-account-avatar.is-orb-avatar .orb-avatar-initial,
+html[data-theme="dark"] .acct-avatar.is-orb-avatar .orb-avatar-initial{
+  color:#0f1b49!important;text-shadow:0 1px 1px rgba(255,255,255,.32)!important;
+}
 </style>
 </head>
 <body data-page="tutor" class="voice-off">
@@ -12879,7 +12910,11 @@ let micLevel = 0, audioCtx = null, analyser = null, micBuf = null;
 let orbEnergy = 0.14, orbAura = 0.12, orbEnergyShown = '', orbAuraShown = '', orbBreathShown = '', orbTiltShown = '', orbLastT = orbT0, orbReducedSig = '';
 let orbPulse = 0;
 const orbPtr = { x: 0, y: 0 }, orbPtrTarget = { x: 0, y: 0 };
-const orbCanvases = Array.from(document.querySelectorAll('.orb-canvas'));
+let orbCanvases = Array.from(document.querySelectorAll('.orb-canvas'));
+function refreshOrbCanvases() {
+  orbCanvases = Array.from(document.querySelectorAll('.orb-canvas'));
+  try { if (typeof startOrbLoop === 'function') requestAnimationFrame(function () { startOrbLoop(); }); } catch (e) {}
+}
 const orbReduceMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 const ORB_FIXED_T = 8.3;
 function smoothstep(a, b, x) { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
@@ -14374,9 +14409,22 @@ function signOutZivo(ev) {
     go();
   } catch (e) { go(); }
 }
+function makeOrbAvatar(tag, cls, initial) {
+  const av = wsNode(tag, cls + ' is-orb-avatar', '');
+  av.setAttribute('aria-hidden', 'true');
+  const canvas = document.createElement('canvas');
+  canvas.className = 'orb-canvas orb-avatar-canvas';
+  canvas.setAttribute('aria-hidden', 'true');
+  av.appendChild(canvas);
+  const mark = wsNode('span', 'orb-avatar-initial', initial);
+  mark.setAttribute('aria-hidden', 'true');
+  av.appendChild(mark);
+  return av;
+}
 function renderSidebarAccount() {
   const host = $('sidebarAccount'); if (!host) return;
   host.textContent = '';
+  try { refreshOrbCanvases(); } catch (e) {}
   const st = authAccountState || {};
   if (!st.loaded || st.error || !st.auth_enabled) { host.hidden = true; return; }
   host.hidden = false;
@@ -14404,13 +14452,14 @@ function renderSidebarAccount() {
   const u = st.user || {};
   const id = wsNode('div', 'sidebar-account-id');
   const initial = String(u.name || u.email || 'Z').trim().charAt(0).toUpperCase() || 'Z';
-  const av = wsNode('span', 'sidebar-account-avatar', initial); av.setAttribute('aria-hidden', 'true');
+  const av = makeOrbAvatar('span', 'sidebar-account-avatar', initial);
   const txt = wsNode('span', 'sidebar-account-text');
   txt.append(wsNode('b', '', String(u.name || u.email || 'Signed in')), wsNode('small', '', String(u.email || 'Google account')));
   id.append(av, txt);
   const out = wsNode('button', 'sidebar-account-btn', 'Sign out'); out.type = 'button'; out.id = 'sidebarAccountSignOut'; out.setAttribute('aria-label', 'Sign out of Zivo');
   out.addEventListener('click', signOutZivo);
   host.append(id, out);
+  try { refreshOrbCanvases(); } catch (e) {}
 }
 async function loadAuthAccount(force, opts) {
   opts = opts || {};
@@ -22552,6 +22601,7 @@ function renderAccountPage() {
   if (!document.body || document.body.dataset.page !== 'account') return;
   const host = $('pageAccount'); if (!host) return;
   host.textContent = '';
+  try { refreshOrbCanvases(); } catch (e) {}
   const st = accountPageState;
   host.appendChild(pageHeader('account', 'Account', 'Account',
     'Sign-in, workspace and today\'s usage.',
@@ -22585,7 +22635,7 @@ function renderAccountPage() {
   if (authEnabled && authenticated && user.email) {
     const name = String(user.name || user.email || 'Account');
     const initial = name.trim().charAt(0).toUpperCase() || 'Z';
-    const av = wsNode('div', 'acct-avatar', initial); av.setAttribute('aria-hidden', 'true');
+    const av = makeOrbAvatar('div', 'acct-avatar', initial);
     identityRow.appendChild(av);
     const info = wsNode('div', '');
     info.appendChild(wsNode('span', 'acct-name', name));
@@ -22721,6 +22771,7 @@ function renderAccountPage() {
 
   grid.append(left, right);
   host.appendChild(grid);
+  try { refreshOrbCanvases(); } catch (e) {}
 }
 
 /* ── Help and status ────────────────────────────────────────────────── */
