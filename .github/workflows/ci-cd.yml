@@ -240,6 +240,7 @@ jobs:
           node qa_chat_stall.js
           node qa_thinking_ui.js
           node qa_explanation_prominence.js
+          node qa_orb_voice_gate.js
 
   deploy:
     name: Deploy to production

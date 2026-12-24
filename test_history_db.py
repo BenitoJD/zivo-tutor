@@ -1093,29 +1093,42 @@ class HistoryApiTests(HistoryDbBase):
         self.assertEqual(after[0]['content'], 'Typed latest question')
         self.assertEqual(after[1]['content'], 'Typed latest answer.')
 
-    def test_chat_speak_false_skips_tts_and_default_keeps_speaking(self):
+    def test_chat_default_and_speak_false_skip_tts_and_speak_true_speaks(self):
         sid = 'api-chat-quiet-1'
         h = _FakeHandler()
+        with mock.patch.dict(os.environ, {'ZIVO_PI_DIAGRAM': '1'}), \
+             mock.patch.object(tutor_app, 'run_tutor_turn', return_value=_turn('Silent default reply.')), \
+             mock.patch.object(tutor_app, 'pi_available', return_value=False), \
+             mock.patch.object(tutor_app, 'pi_session_exists', return_value=True), \
+             mock.patch.object(tutor_app, 'tts_b64', side_effect=AssertionError('default text chat must stay silent')) as tts:
+            tutor_app.H.api_chat(h, {'session_id': sid, 'text': 'Hello quietly'})
+        code, body = h.sent
+        self.assertEqual(code, 200)
+        self.assertEqual(body['reply'], 'Silent default reply.')
+        self.assertIsNone(body['audio_b64'])
+        self.assertEqual(body['timings']['tts_sec'], 0.0)
+        tts.assert_not_called()
+        hq = _FakeHandler()
         with mock.patch.dict(os.environ, {'ZIVO_PI_DIAGRAM': '1'}), \
              mock.patch.object(tutor_app, 'run_tutor_turn', return_value=_turn('Silent reply.')), \
              mock.patch.object(tutor_app, 'pi_available', return_value=False), \
              mock.patch.object(tutor_app, 'pi_session_exists', return_value=True), \
-             mock.patch.object(tutor_app, 'tts_b64', side_effect=AssertionError('tts should be skipped')) as tts:
-            tutor_app.H.api_chat(h, {'session_id': sid, 'text': 'Hello quietly', 'speak': False})
-        code, body = h.sent
+             mock.patch.object(tutor_app, 'tts_b64', side_effect=AssertionError('tts should be skipped')) as ttsq:
+            tutor_app.H.api_chat(hq, {'session_id': sid, 'text': 'Hello quietly', 'speak': False})
+        code, body = hq.sent
         self.assertEqual(code, 200)
         self.assertEqual(body['reply'], 'Silent reply.')
         self.assertIsNone(body['audio_b64'])
         self.assertEqual(body['timings']['tts_sec'], 0.0)
-        tts.assert_not_called()
-        self.assertEqual(history_db.get_session_with_messages(sid)['messages'][1]['content'], 'Silent reply.')
+        ttsq.assert_not_called()
+        self.assertEqual(history_db.get_session_with_messages(sid)['messages'][1]['content'], 'Silent default reply.')
         h2 = _FakeHandler()
         with mock.patch.dict(os.environ, {'ZIVO_PI_DIAGRAM': '1'}), \
              mock.patch.object(tutor_app, 'run_tutor_turn', return_value=_turn('Spoken reply.')), \
              mock.patch.object(tutor_app, 'pi_available', return_value=False), \
              mock.patch.object(tutor_app, 'pi_session_exists', return_value=True), \
              mock.patch.object(tutor_app, 'tts_b64', return_value=('QUJD', 0.2, 1.0)) as tts2:
-            tutor_app.H.api_chat(h2, {'session_id': sid, 'text': 'Hello aloud'})
+            tutor_app.H.api_chat(h2, {'session_id': sid, 'text': 'Hello aloud', 'speak': True})
         self.assertEqual(h2.sent[0], 200)
         self.assertEqual(h2.sent[1]['audio_b64'], 'QUJD')
         self.assertEqual(h2.sent[1]['timings']['tts_sec'], 0.2)
@@ -1147,15 +1160,15 @@ class HistoryApiTests(HistoryDbBase):
              mock.patch.object(tutor_app, 'pi_available', return_value=False), \
              mock.patch.object(tutor_app, 'pi_session_exists', return_value=True), \
              mock.patch.object(tutor_app, 'tts_b64', side_effect=lambda text, speed=1.0: (seen.append((text, speed)) or ('QUJD', 0.2, 1.0))):
-            tutor_app.H.api_chat(h, {'session_id': sid, 'text': 'Hello aloud', 'voice_speed': 1.5})
+            tutor_app.H.api_chat(h, {'session_id': sid, 'text': 'Hello aloud', 'voice_speed': 1.5, 'speak': True})
             self.assertEqual(h.sent[0], 200)
             self.assertEqual(h.sent[1]['audio_b64'], 'QUJD')
             self.assertEqual(h.sent[1]['voice_speed'], 1.5)
             self.assertEqual(seen[-1], ('Spoken reply.', 1.5))
-            tutor_app.H.api_chat(h, {'session_id': sid, 'text': 'Faster', 'voice_speed': 9})
+            tutor_app.H.api_chat(h, {'session_id': sid, 'text': 'Faster', 'voice_speed': 9, 'speak': True})
             self.assertEqual(h.sent[1]['voice_speed'], 2.0)
             self.assertEqual(seen[-1], ('Spoken reply.', 2.0))
-            tutor_app.H.api_chat(h, {'session_id': sid, 'text': 'Bad speed', 'voice_speed': 'zoom'})
+            tutor_app.H.api_chat(h, {'session_id': sid, 'text': 'Bad speed', 'voice_speed': 'zoom', 'speak': True})
             self.assertEqual(h.sent[1]['voice_speed'], 1.0)
             self.assertEqual(seen[-1], ('Spoken reply.', 1.0))
             before = len(seen)

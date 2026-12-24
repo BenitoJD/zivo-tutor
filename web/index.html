@@ -7472,6 +7472,30 @@ html[data-theme="dark"] .msg.ai.visual-answer .ai-text{color:var(--ink)!importan
   .msg.ai.visual-answer .diagram-card,.msg.ai.visual-answer .diagram-slot,
   .msg.ai.visual-answer .study-blocks,.msg.ai.visual-answer .quiz{margin-bottom:12px!important}
 }
+
+/* Orb-only audio gate: typed text mode is silent. Audio and voice controls appear
+   only during an orb voice session, when body.voice-off is absent. */
+body.voice-off .voice-toggle-btn,
+body.voice-off .reply-listen,
+body.voice-off .reply-queue,
+body.voice-off .msg-quote-listen,
+body.voice-off #selectionResultListen,
+body.voice-off .selection-btn[data-sel-action="listen"],
+body.voice-off .listen-bar{
+  display:none!important;
+}
+/* In an orb voice session the floating orb lives above the composer, so the Listen
+   queue sits above the orb rather than covering it. */
+body.voice-open.has-listen-bar .listen-bar{bottom:calc(326px + env(safe-area-inset-bottom))!important}
+body.voice-open.has-listen-bar .thread{padding-bottom:calc(500px + env(safe-area-inset-bottom))!important}
+@media(max-width:640px){
+  body.voice-open.has-listen-bar .listen-bar{bottom:calc(214px + env(safe-area-inset-bottom))!important}
+  body.voice-open.has-listen-bar .thread{padding-bottom:calc(360px + env(safe-area-inset-bottom))!important}
+}
+@media(max-height:560px){
+  body.voice-open.has-listen-bar .listen-bar{bottom:calc(188px + env(safe-area-inset-bottom))!important}
+  body.voice-open.has-listen-bar .thread{padding-bottom:calc(320px + env(safe-area-inset-bottom))!important}
+}
 </style>
 </head>
 <body data-page="tutor" class="voice-off">
@@ -7750,7 +7774,7 @@ html[data-theme="dark"] .msg.ai.visual-answer .ai-text{color:var(--ink)!importan
   <section id="welcome" class="welcome">
     <button id="heroOrbBtn" class="hero-orb-wrap" type="button" aria-label="Tap the orb to speak"><canvas id="heroOrb" class="orb-canvas hero-orb" aria-hidden="true"></canvas></button>
     <h1>What can I help you <em>learn?</em></h1>
-    <p class="welcome-sub">Type a question, or tap the orb whenever you want to talk. Listen can read answers aloud.</p>
+    <p class="welcome-sub">Type a question, or tap the orb whenever you want to talk.</p>
     <div class="welcome-suggestions" role="group" aria-label="Suggested questions">
       <button class="suggestion" type="button">Why is the sky blue?</button>
       <button class="suggestion" type="button">Explain photosynthesis</button>
@@ -8084,10 +8108,11 @@ let activeUserEdit = null;
 let voiceMode = false, micMuted = false, recCancel = false, activeChatAbort = null, activeTurnId = '';
 let audioEl = new Audio();
 let activeReveal = null;
-/* Text-first default: replies stay readable text; voice is an opt-in per device (stored 'on'). */
+/* Orb-only audio: typed text stays silent. Audio turns on only inside an orb voice
+   session and never persists across reloads. Clear the old opt-in key on load. */
 const VOICE_KEY = 'zivo-voice';
 let voiceEnabled = false;
-try { voiceEnabled = localStorage.getItem(VOICE_KEY) === 'on'; } catch (e) { voiceEnabled = false; }
+try { localStorage.removeItem(VOICE_KEY); } catch (e) {}
 document.body.classList.toggle('voice-off', !voiceEnabled);
 /* Voice speed preference: multiplier for speech synthesis and live playback (0.5x to 2x). */
 const VOICE_SPEED_KEY = 'zivo-voice-speed';
@@ -8262,12 +8287,27 @@ function syncVoiceUI() {
   if (btn) {
     btn.setAttribute('aria-pressed', voiceEnabled ? 'true' : 'false');
     btn.setAttribute('aria-label', 'Voice');
-    btn.title = voiceEnabled ? 'Voice on. Click to turn voice off.' : 'Voice off. Click to turn voice on.';
+    btn.title = voiceEnabled ? 'Voice on. Click to end the voice session.' : 'Voice off. Tap the orb to start a voice session.';
   }
   if ($('hint') && state === 'idle') $('hint').innerHTML = hintForState('idle');
   if (typeof syncVoiceSpeedUI === 'function') syncVoiceSpeedUI();
   updateVoiceControls();
   updateSend();
+}
+function setVoiceAudioActive(on) {
+  on = !!on;
+  if (voiceEnabled === on) { document.body.classList.toggle('voice-off', !voiceEnabled); return; }
+  voiceEnabled = on;
+  try { localStorage.removeItem(VOICE_KEY); } catch (e) {}
+  if (!voiceEnabled) {
+    // Leaving the orb voice session closes every queued or spoken audio source at once.
+    try { if (window.ZivoListen && typeof ZivoListen.close === 'function') ZivoListen.close(); } catch (e) {}
+    try { if (typeof stopAck === 'function') stopAck(); } catch (e) {}
+    try { if (typeof closeVoiceSpeedPanel === 'function') closeVoiceSpeedPanel(false); } catch (e) {}
+  }
+  syncVoiceUI();
+  if ($('hint') && state === 'idle') $('hint').innerHTML = hintForState('idle');
+  if (typeof syncSettingsPage === 'function') syncSettingsPage();
 }
 function stopSpokenPlayback() {
   if (!audioEl) return;
@@ -8313,26 +8353,30 @@ function syncVoiceSkipUI() {
 }
 function setVoiceEnabled(next, opts) {
   next = !!next;
-  if (voiceEnabled === next) return;
-  voiceEnabled = next;
-  try { localStorage.setItem(VOICE_KEY, voiceEnabled ? 'on' : 'off'); } catch (e) {}
-  if (!voiceEnabled) {
-    // Stop speaking immediately wherever the voice is; then leave the voice workspace.
-    if (typeof closeVoiceSpeedPanel === 'function') closeVoiceSpeedPanel(false);
-    if (state === 'speaking') stopSpokenPlayback();
-    if (voiceMode || state === 'listening') {
-      if (voiceMode) performExitVoiceMode({ keepChat: state === 'thinking', silent: true });
-      else {
-        cancelLiveListening();
-        if (rec) { recCancel = true; try { rec.stop(); } catch (e) {} }
-        setState('idle');
-      }
+  if (next) {
+    if (voiceEnabled) return;
+    if (voiceMode) { setVoiceAudioActive(true); return; }
+    // Audio is entered only by selecting an orb, never by a text-mode toggle or shortcut.
+    toast('Tap the orb to start a voice session.');
+    return;
+  }
+  if (!voiceEnabled && !voiceMode) return;
+  const wasSpeaking = state === 'speaking';
+  // Close the audio gate first so settle callbacks and any immediate typed send stay silent.
+  setVoiceAudioActive(false);
+  if (typeof closeVoiceSpeedPanel === 'function') closeVoiceSpeedPanel(false);
+  if (wasSpeaking) stopSpokenPlayback();
+  if (voiceMode || state === 'listening') {
+    if (voiceMode) performExitVoiceMode({ keepChat: state === 'thinking', silent: true });
+    else {
+      cancelLiveListening();
+      if (rec) { recCancel = true; try { rec.stop(); } catch (e) {} }
+      setState('idle');
     }
   }
-  syncVoiceUI();
   if (state === 'idle' && $('hint')) $('hint').innerHTML = hintForState('idle');
   if (!(opts && opts.silent)) {
-    toast(voiceEnabled ? 'Voice on. Zivo can speak again.' : 'Voice off. Zivo stays silent.');
+    toast(voiceEnabled ? 'Voice on. Zivo can speak again.' : 'Voice off. Text mode stays silent.');
   }
 }
 (function initVoiceUI() {
@@ -8573,6 +8617,7 @@ function toggleMicMute() {
 function enterVoiceMode() {
   if (voiceMode) return;
   voiceMode = true;
+  if (!voiceEnabled) setVoiceAudioActive(true);
   document.body.classList.add('voice-open');
   const slot = $('voiceOrbSlot');
   slot.appendChild(waveBtn);
@@ -8582,9 +8627,14 @@ function enterVoiceMode() {
 }
 function exitVoiceMode(opts) {
   if (!voiceMode) return;
+  // Silence the audio gate synchronously so typing or sending during the view
+  // transition already stays in silent text mode.
+  setVoiceAudioActive(false);
   startSmoothTransition(() => performExitVoiceMode(opts), 'voice');
 }
 function performExitVoiceMode(opts) {
+  if (!voiceMode) { setVoiceAudioActive(false); return; }
+  setVoiceAudioActive(false);
   const s = state;
   const keepChat = !!(opts && opts.keepChat && s === 'thinking');
   cancelLiveListening();
@@ -8600,7 +8650,7 @@ function performExitVoiceMode(opts) {
     if (f) { try { f(); } catch (e) {} }
   }
   if (keepChat) {
-    // Turning voice off mid-turn: the in-flight answer finishes silently in the text chat.
+    // Leaving voice mid-turn: the in-flight answer finishes silently in the text chat.
     input.placeholder = 'Zivo is thinking…';
     $('hint').innerHTML = hintForState('thinking');
     updateVoiceControls();
@@ -10589,7 +10639,10 @@ function addAssistant(text, b64, effort, quiz, diagram, diagramJob, opts) {
   const tx = document.createElement('div'); tx.className = 'ai-text';
   let reveal;
   let richRendered = false;
-  if (history) {
+  // Silent text mode renders the complete answer immediately, ChatGPT-style. The word
+  // reveal animation is reserved for an orb voice reply with spoken audio.
+  const spokenReveal = !history && voiceEnabled && voiceMode && !!b64;
+  if (!spokenReveal) {
     if (window.ZivoRich && ZivoRich.hasAny(text)) {
       try { ZivoRich.renderInto(tx, text, { autolink: true }); richRendered = true; } catch (e) {}
     }
@@ -10597,7 +10650,11 @@ function addAssistant(text, b64, effort, quiz, diagram, diagramJob, opts) {
       tx.textContent = text;
       if (window.ZivoMath && ZivoMath.hasMath(String(text == null ? '' : text))) { try { ZivoMath.setText(tx, text); } catch (e) {} }
     }
-    reveal = { complete: function () {}, onComplete: function () {}, startWithAudio: function () {}, startReading: function () {}, stopFollow: function () {}, rich: richRendered };
+    reveal = {
+      complete: function () {},
+      onComplete: function (cb) { if (typeof cb === 'function') { try { cb(); } catch (e) {} } },
+      startWithAudio: function () {}, startReading: function () {}, stopFollow: function () {}, rich: richRendered
+    };
   } else {
     reveal = createTextReveal(tx, text, opts.speechTiming || null);
     richRendered = !!(reveal && reveal.rich);
@@ -10665,9 +10722,9 @@ function addAssistant(text, b64, effort, quiz, diagram, diagramJob, opts) {
   let acts = null;
   if (!history) {
     acts = document.createElement('div'); acts.className = 'reply-actions reveal-gate';
-    if (b64 && voiceEnabled) {
+    if (b64 && voiceEnabled && voiceMode) {
       const rp = document.createElement('button'); rp.type = 'button'; rp.className = 'replay reply-play'; rp.textContent = '▶ Play answer';
-      rp.addEventListener('click', () => { if (state === 'idle' && !inflight && voiceEnabled) playAnswer(b64, reveal, replyBaseSpeed); });
+      rp.addEventListener('click', () => { if (state === 'idle' && !inflight && voiceEnabled && voiceMode) playAnswer(b64, reveal, replyBaseSpeed); });
       acts.appendChild(rp);
     }
     addReplyExportButtons(row, acts, text, quiz, blocks);
@@ -11018,7 +11075,7 @@ function addError(msg) { const el = document.createElement('div'); el.className 
 function playAnswer(b64, reveal, baseSpeed) {
   return new Promise(resolve => {
     try { if (window.ZivoListen && ZivoListen.state().playing) ZivoListen.pause(); } catch (e) {}
-    if (!b64 || !voiceEnabled) { jumpToAnswerStart(); setState('idle'); if (reveal) reveal.startReading(); resolve(); return; }
+    if (!b64 || !voiceEnabled || !voiceMode) { jumpToAnswerStart(); setState('idle'); if (reveal) reveal.complete(); resolve(); return; }
     audioBaseSpeed = normalizeVoiceSpeed(baseSpeed == null ? VOICE_SPEED_DEFAULT : baseSpeed);
     setState('speaking');
     let settled = false;
@@ -11261,8 +11318,11 @@ async function doChat(payload, opts) {
   }
   const ctrl = new AbortController(); activeChatAbort = ctrl;
   try {
-    const reqBody = Object.assign({session_id:sessionId, turn_id:turnId, speak: voiceEnabled}, payload);
-    if (voiceEnabled && voiceSpeed !== VOICE_SPEED_DEFAULT) reqBody.voice_speed = voiceSpeed;
+    // Only an active orb voice session asks for speech; typed text mode never sends speak:true.
+    const spokenTurn = voiceEnabled && voiceMode;
+    const reqBody = Object.assign({session_id:sessionId, turn_id:turnId, speak: spokenTurn}, payload);
+    reqBody.speak = spokenTurn;
+    if (spokenTurn && voiceSpeed !== VOICE_SPEED_DEFAULT) reqBody.voice_speed = voiceSpeed;
     if (reasoningPref !== 'auto' && payload.reasoning_effort === undefined) reqBody.reasoning_effort = reasoningPref;
     if (typeof currentPersona === 'string' && currentPersona && payload.persona === undefined) reqBody.persona = currentPersona;
     if (payload.goal_space_id === undefined) reqBody.goal_space_id = currentGoalSpaceId ? Number(currentGoalSpaceId) : null;
@@ -11318,7 +11378,7 @@ async function doChat(payload, opts) {
         if (rowEl && rowEl !== newestAi) btn.remove();
       });
     }
-    if (j.tts_error && voiceEnabled) toast('Voice is unavailable right now. Showing the text reply.');
+    if (j.tts_error && voiceEnabled && voiceMode) toast('Voice is unavailable right now. Showing the text reply.');
     try { if (typeof refreshReviewBadge === 'function') refreshReviewBadge(); } catch (e) {}
     onTurnPersisted(j);
     if (authAccountState && authAccountState.auth_enabled && !authAccountState.authenticated && authAccountState.guest) {
@@ -11361,7 +11421,7 @@ async function doChat(payload, opts) {
   }
 }
 function submitFromInput() {
-  if (state !== 'idle' || inflight || voiceMode) return;
+  if (state !== 'idle' || inflight || (voiceMode && voiceEnabled)) return;
   if (guestPreviewBlocked()) {
     if (window.zivoOnGuestLimit) window.zivoOnGuestLimit({ guest: authAccountState.guest });
     return;
@@ -12921,14 +12981,21 @@ function stopRecorderBlob() {
     try { rec.stop(); } catch (e) { recStopResolve = null; resolve(null); }
   });
 }
-async function startRecording() {
+async function startRecording(opts) {
+  opts = opts || {};
+  const fromOrb = opts.fromOrb === true;
   if (state !== 'idle' || inflight || recStarting) return;
   if (guestPreviewBlocked()) {
     if (window.zivoOnGuestLimit) window.zivoOnGuestLimit({ guest: authAccountState.guest });
     return;
   }
-  if (!voiceEnabled) { toast('Voice is off. Tap the speaker in the topbar to turn it on.'); return; }
   if (window.ZivoUpload && window.ZivoUpload.isUploading && window.ZivoUpload.isUploading()) { toast('Wait for the upload to finish first.'); return; }
+  if (!voiceMode) {
+    if (!fromOrb) { toast('Tap the orb to start a voice session.'); return; }
+    if (!voiceEnabled) setVoiceAudioActive(true);
+  } else if (!voiceEnabled) {
+    setVoiceAudioActive(true);
+  }
   recStarting = true;
   handsFreeHold = false;
   clearHandsFreeTimer();
@@ -13010,7 +13077,7 @@ async function startRecording() {
     startSmoothTransition(() => { enterVoiceMode(); hideWelcome(); setState('listening'); }, 'voice');
   } catch (e) {
     recStarting = false;
-    if (!voiceEnabled) { setState('idle'); return; }
+    if (!voiceMode) setVoiceAudioActive(false);
     toast('Microphone unavailable: ' + (e.message || e)); setState('idle');
   }
 }
@@ -13066,7 +13133,7 @@ function stopRecording() {
 }
 waveBtn.addEventListener('click', () => {
   if (state === 'listening') stopRecording();
-  else if (state === 'idle') { if (!voiceEnabled) setVoiceEnabled(true, { silent: true }); startRecording(); }
+  else if (state === 'idle') startRecording({ fromOrb: true });
   else if (state === 'speaking' && voiceMode) {
     clearHandsFreeTimer();
     try { if (window.ZivoListen) ZivoListen.pause(); } catch (e) {}
@@ -13078,7 +13145,7 @@ waveBtn.addEventListener('pointerdown', () => orbRipple(0.9), {passive:true});
 const heroOrbBtn = $('heroOrbBtn');
 if (heroOrbBtn) {
   heroOrbBtn.addEventListener('pointerdown', () => orbRipple(0.95), {passive:true});
-  heroOrbBtn.addEventListener('click', () => { if (state === 'idle' && !voiceMode) { if (!voiceEnabled) setVoiceEnabled(true, { silent: true }); startRecording(); } });
+  heroOrbBtn.addEventListener('click', () => { if (state === 'idle' && !voiceMode) startRecording({ fromOrb: true }); });
 }
 $('voiceMicBtn').addEventListener('click', () => { if (!voiceMode) return; if (state === 'listening') toggleMicMute(); else if (state === 'idle') startRecording(); });
 $('voiceEndBtn').addEventListener('click', () => { if (voiceMode) exitVoiceMode(); });
@@ -13762,7 +13829,14 @@ function speakingChartNode(entries, summary) {
 }
 function startSpeakingFromPage() {
   navigatePage('tutor', { noFocus: true, keepScroll: true });
-  setTimeout(function() { try { if (state === 'idle' && !voiceMode && typeof startRecording === 'function') startRecording(); } catch (e) {} }, 90);
+  setTimeout(function() {
+    try {
+      if (state !== 'idle' || voiceMode) return;
+      var orb = !$('welcome').hidden ? $('heroOrbBtn') : $('waveBtn');
+      if (orb) { try { orb.focus({ preventScroll: true }); } catch (e) { orb.focus(); } }
+      toast('Tap the orb to start a voice session.');
+    } catch (e) {}
+  }, 90);
 }
 /* ── Voice lab extras: voice-only quiz, reading coach, session recap, dictation vocabulary ── */
 const voiceLabState = { loaded: false, loading: false, vocab: [], recaps: [], passages: [], readingExpected: '', readingTargetWpm: 150, readingExplain: false, readingResult: null, recapTranscript: '', recapResult: null, busy: '', quiz: null };
@@ -14574,9 +14648,9 @@ function syncSettingsPage() {
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
   const status = $('setVoiceStatus');
-  if (status) status.textContent = voiceEnabled ? 'Voice on: replies can be spoken aloud' : 'Voice off: replies stay text-only';
+  if (status) status.textContent = voiceEnabled ? 'Voice on in the active orb session.' : 'Text mode is silent. Tap the orb in Tutor to start a voice session.';
   const vt = $('setVoiceToggle');
-  if (vt) { const label = vt.querySelector('span'); if (label) label.textContent = voiceEnabled ? 'Turn voice off' : 'Turn voice on'; vt.setAttribute('aria-label', voiceEnabled ? 'Turn voice off' : 'Turn voice on'); }
+  if (vt) { const label = vt.querySelector('span'); if (label) label.textContent = voiceEnabled ? 'End voice session' : 'Go to orb'; vt.setAttribute('aria-label', voiceEnabled ? 'End voice session' : 'Go to the Tutor orb'); }
   const sv = $('setSpeedValue'); if (sv) sv.textContent = formatVoiceSpeed(voiceSpeed);
   const range = $('setVoiceRange');
   if (range) {
@@ -14916,10 +14990,20 @@ function renderSettingsPage() {
   // Voice
   const voice = wsNode('section', 'pg-card');
   voice.appendChild(wsNode('h2', 'pg-card-title', 'Voice'));
-  voice.appendChild(wsNode('p', 'pg-card-sub', 'Turn voice on whenever you want to talk or hear replies aloud. Choose a voice and playback speed.'));
+  voice.appendChild(wsNode('p', 'pg-card-sub', 'Voice and audio belong to the orb session. Tap the orb in Tutor to talk and hear spoken replies; typed text stays silent. Pick a voice and speed for voice sessions.'));
   const voiceLine = wsNode('div', 'set-voice-line');
-  const vs = wsNode('span', 'set-voice-status', 'Voice off: replies stay text-only'); vs.id = 'setVoiceStatus';
-  const vt = wsButton('Turn voice on', 'pg-btn is-sm', function() { setVoiceEnabled(!voiceEnabled, { silent: true }); syncSettingsPage(); }, { id: 'setVoiceToggle' });
+  const vs = wsNode('span', 'set-voice-status', 'Text mode is silent. Tap the orb in Tutor to start a voice session.'); vs.id = 'setVoiceStatus';
+  const vt = wsButton('Go to orb', 'pg-btn is-sm', function() {
+    if (voiceEnabled) { setVoiceEnabled(false, { silent: true }); syncSettingsPage(); return; }
+    navigatePage('tutor', { noFocus: true, keepScroll: true });
+    setTimeout(function() {
+      try {
+        const orb = !$('welcome').hidden ? $('heroOrbBtn') : $('waveBtn');
+        if (orb) { try { orb.focus({ preventScroll: true }); } catch (e) { orb.focus(); } }
+        toast('Tap the orb to start a voice session.');
+      } catch (e) {}
+    }, 80);
+  }, { id: 'setVoiceToggle' });
   voiceLine.append(vs, vt);
   voice.appendChild(voiceLine);
   const hfLine = wsNode('div', 'set-voice-line');
@@ -15644,12 +15728,14 @@ function getCmdkItems() {
   ];
   const actions = [
     { id: 'action-new-chat', group: 'Actions', title: 'New chat', hint: 'Start a fresh conversation', keys: ['G', 'N'], icon: 'plus', run: function() { newChat(); } },
-    { id: 'action-voice', group: 'Actions', title: voiceEnabled ? 'Turn voice off' : 'Turn voice on', hint: voiceEnabled ? 'Silence spoken replies' : 'Let Zivo speak replies aloud', keys: ['G', 'Q'], icon: 'voice', run: function() { setVoiceEnabled(!voiceEnabled, { silent: true }); } },
+    ...(voiceEnabled ? [
+      { id: 'action-voice', group: 'Actions', title: 'End voice session', hint: 'Stop speaking and return to silent text mode', keys: ['G', 'Q'], icon: 'voice', run: function() { setVoiceEnabled(false, { silent: true }); } },
+      { id: 'action-listen-last', group: 'Actions', title: 'Read the last answer aloud', hint: 'Play the newest reply in the Listen queue', icon: 'play', run: function() { replayLastAnswer(); } },
+      { id: 'action-hands-free', group: 'Actions', title: handsFree ? 'Turn hands-free off' : 'Turn hands-free on', hint: handsFree ? 'Stop automatic listening after replies' : 'Let Zivo listen again after each reply', icon: 'voice', run: function() { setHandsFree(!handsFree); } }
+    ] : []),
     { id: 'action-sidebar', group: 'Actions', title: 'Toggle sidebar', hint: 'Collapse or open chat history', keys: ['⌘', '\\'], icon: 'sidebar', run: function() { toggleSidebar(); } },
     { id: 'action-focus', group: 'Actions', title: 'Focus message box', hint: 'Jump to the Tutor composer', keys: ['⌘', '/'], icon: 'focus', run: function() { focusComposer(); } },
     { id: 'action-review-room', group: 'Actions', title: 'Open review room', hint: 'Mixed spaced review of due quick checks and flashcards', icon: 'target', run: function() { openReviewOverlay('review'); } },
-    { id: 'action-listen-last', group: 'Actions', title: 'Read the last answer aloud', hint: 'Play the newest reply in the Listen queue', icon: 'play', run: function() { replayLastAnswer(); } },
-    { id: 'action-hands-free', group: 'Actions', title: handsFree ? 'Turn hands-free off' : 'Turn hands-free on', hint: handsFree ? 'Stop automatic listening after replies' : 'Let Zivo listen again after each reply', icon: 'voice', run: function() { setHandsFree(!handsFree); } },
     { id: 'action-backup', group: 'Actions', title: 'Create a backup now', hint: 'Verified archive of your workspace data', icon: 'backup', run: function() { if (window.ZivoData && ZivoData.backupNow) ZivoData.backupNow(); } },
     ...(authAccountState.auth_enabled && authAccountState.authenticated ? [{ id: 'action-sign-out', group: 'Actions', title: 'Sign out', hint: 'Sign out of this Zivo workspace on this browser', icon: 'account', run: function() { signOutZivo(); } }] : []),
     { id: 'action-search-messages', group: 'Actions', title: 'Search every message', hint: 'Type ? in the palette to search chats, quizzes, cards and sources', icon: 'search', run: function() { openCmdk(); setTimeout(function() { const i = $('cmdkInput'); if (i) { i.value = '?'; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); } }, 40); } },
@@ -16102,7 +16188,7 @@ function clearChord() {
 }
 function showChordHint() {
   const hint = $('chordHint'); if (!hint) return;
-  hint.innerHTML = '<kbd>G</kbd> then <kbd>H</kbd> Tutor <kbd>T</kbd> Today <kbd>E</kbd> Explore <kbd>V</kbd> Review <kbd>J</kbd> Notes <kbd>G</kbd> Diagrams <kbd>L</kbd> Library <kbd>F</kbd> Sources <kbd>R</kbd> Practice <kbd>C</kbd> Plan <kbd>P</kbd> Progress <kbd>U</kbd> Vocabulary <kbd>W</kbd> Writing <kbd>D</kbd> Speaking <kbd>M</kbd> Profile <kbd>A</kbd> Account <kbd>S</kbd> Settings <kbd>I</kbd> Help <kbd>K</kbd> Shortcuts <kbd>N</kbd> New chat <kbd>Q</kbd> Quiet';
+  hint.innerHTML = '<kbd>G</kbd> then <kbd>H</kbd> Tutor <kbd>T</kbd> Today <kbd>E</kbd> Explore <kbd>V</kbd> Review <kbd>J</kbd> Notes <kbd>G</kbd> Diagrams <kbd>L</kbd> Library <kbd>F</kbd> Sources <kbd>R</kbd> Practice <kbd>C</kbd> Plan <kbd>P</kbd> Progress <kbd>U</kbd> Vocabulary <kbd>W</kbd> Writing <kbd>D</kbd> Speaking <kbd>M</kbd> Profile <kbd>A</kbd> Account <kbd>S</kbd> Settings <kbd>I</kbd> Help <kbd>K</kbd> Shortcuts <kbd>N</kbd> New chat <kbd>Q</kbd> Voice';
   hint.hidden = false;
   if (chordTimer) { try { clearTimeout(chordTimer); } catch (e) {} }
   chordTimer = setTimeout(clearChord, 1900);
@@ -18395,6 +18481,7 @@ function listenStopAudio() {
   try { listenAudio.removeAttribute('src'); listenAudio.load(); } catch (e) {}
 }
 async function listenPlayIndex(i) {
+  if (!voiceEnabled) { listenClose(); return; }
   if (!listenQueue.length) { listenRender(); return; }
   const len = listenQueue.length;
   listenIndex = ((i % len) + len) % len;
@@ -18462,6 +18549,7 @@ function listenOnEnded(token) {
 }
 function listenEnqueue(item, opts) {
   opts = opts || {};
+  if (!voiceEnabled) { toast('Tap the orb to start a voice session.'); return false; }
   if (!item || (!item.text && (item.messageId === null || item.messageId === undefined))) return false;
   const messageId = (item.messageId !== undefined && item.messageId !== null && item.messageId !== '' && isFinite(Number(item.messageId))) ? Number(item.messageId) : null;
   const text = String(item.text || '').trim();
@@ -18527,6 +18615,7 @@ function listenClose() {
   try { syncVoiceSkipUI(); } catch (e) {}
 }
 function replayLastAnswer() {
+  if (!voiceEnabled) { toast('Tap the orb to start a voice session.'); return false; }
   if (listenQueue.length) {
     if (listenState.playing || listenState.paused) { listenPlayIndex(listenIndex); return true; }
     listenPlayIndex(listenIndex); return true;
@@ -21324,7 +21413,7 @@ function buildDataCard() {
 function syncNewSettingsControls() {
   if (!document.body || document.body.dataset.page !== 'settings') return;
   const hs = $('setHandsFreeStatus');
-  if (hs) hs.textContent = handsFree ? 'Hands-free is on. Zivo listens again after each reply.' : 'Hands-free is off. Tap the orb for each turn.';
+  if (hs) hs.textContent = handsFree ? 'Hands-free is on. Zivo listens again after each reply in an orb voice session.' : 'Hands-free is off. Tap the orb for each turn in a voice session.';
   const hb = $('setHandsFreeToggle');
   if (hb) {
     hb.setAttribute('aria-pressed', handsFree ? 'true' : 'false');
@@ -23691,9 +23780,10 @@ function showSelToolbar(ctx, rect, range) {
   selActive = { ref: ctx.ref, anchor: rect, anchorEl: ctx.anchorEl || null, range: range || null };
   const ref = ctx.ref;
   const tutor = selIsTutorSource(ref);
-  const defs = tutor
+  const audioDefs = tutor
     ? [['explain', selT('selection.explain', 'Explain'), true], ['simplify', selT('selection.simplify', 'Simplify'), false], ['example', selT('selection.example', 'Example'), false], ['quiz', selT('selection.quiz', 'Quiz me'), false], ['listen', selT('selection.listen', 'Listen'), false]]
     : [['explain', selT('selection.explain', 'Explain'), true], ['simplify', selT('selection.simplify', 'Simplify'), false], ['translate-picker', selT('selection.translate', 'Translate'), false], ['listen', selT('selection.listen', 'Listen'), false]];
+  const defs = audioDefs.filter(function (d) { return d[0] !== 'listen' || voiceEnabled; });
   selToolbarEl.textContent = '';
   selToolbarEl.setAttribute('aria-label', selT('selection.toolbarAria', 'Actions for selected text') + ' · ' + selSourceLabel(ref));
   defs.forEach(function (d) {
@@ -23888,6 +23978,7 @@ function askAboutSelection(ref) {
   toast('Excerpt added. Ask your question below.');
 }
 function selectionSpeakText(text, title) {
+  if (!voiceEnabled) { toast('Tap the orb to start a voice session.'); return false; }
   const clean = selNormalizeQuote(text || '');
   if (!clean) return false;
   try {
@@ -23979,7 +24070,7 @@ function renderSelResultText(state, d) {
   const foot = wsNode('footer', 'selection-result-foot');
   foot.appendChild(wsNode('span', 'saved-meta', quoteSourceLabel(state.ref)));
   const right = wsNode('div', 'page-actions');
-  right.appendChild(wsButton('Listen', 'pg-btn is-sm', function () { selectionSpeakText(state.text, state.title || selActionLabel(state.action)); }, { id: 'selectionResultListen', ariaLabel: 'Listen to selection result' }));
+  if (voiceEnabled) right.appendChild(wsButton('Listen', 'pg-btn is-sm', function () { selectionSpeakText(state.text, state.title || selActionLabel(state.action)); }, { id: 'selectionResultListen', ariaLabel: 'Listen to selection result' }));
   right.appendChild(wsButton('Copy', 'pg-btn is-sm', function () { copySelectionText(state.text); }, { id: 'selectionResultCopy' }));
   right.appendChild(wsButton('Close', 'pg-btn is-sm', function () { closeSelResult(); }, { id: 'selectionResultDone' }));
   foot.appendChild(right); selResultEl.appendChild(foot);

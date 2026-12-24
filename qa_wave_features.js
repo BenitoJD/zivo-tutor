@@ -831,6 +831,9 @@ function cleanNetFail(s) {
 
     // ── 13. Voice/Listen: transcript controls, Settings voice check, spoken review
     await nav('tutor');
+    // Audio and Listen belong to an orb voice session: select the orb first.
+    await rawEv("(() => { const b=document.getElementById('heroOrbBtn'); if (b) b.click(); return true; })()");
+    await rawWait("voiceMode === true && voiceEnabled === true", 6000);
     await rawEv("ZivoListen.playReply({ text:'Density compares mass to volume. Ice floats because it is less dense than liquid water.', title:'Density reply', messageId: 2 }); true");
     await rawWait("!document.getElementById('listenBar').hidden && !!document.getElementById('listenTranscriptToggle')", 5000);
     await rawWait("(() => { const st=ZivoListen.state()||{}; const cap=(document.getElementById('listenCaption')||{}).textContent||''; return !!(st.error || cap.trim()); })()", 5000);
@@ -849,6 +852,8 @@ function cleanNetFail(s) {
       (/Voice synthesis unavailable/.test(listenPre.error) ? /Could not read that aloud/.test(listenPre.caption) : true) &&
       listen1.pressed === 'true' && /listen-contrast/.test(listen1.cls) && listen1.cap === 'high',
       JSON.stringify({ listenPre, listen0, listen1 }));
+    await rawEv("try{ if (voiceMode) exitVoiceMode(); }catch(e){} true");
+    await rawWait("!voiceMode && state === 'idle' && !voiceEnabled", 5000);
 
     // Spoken review overlay (flashcards created by Anki import are due now)
     await nav('speaking');

@@ -127,7 +127,7 @@ class ChatGuardTests(unittest.TestCase):
 
     def _call(self, raw_reply, extra=None, patches=()):
         handler = _FakeHandler()
-        data = {'session_id': self.sid, 'text': 'Quiz me on the Big Bang.'}
+        data = {'session_id': self.sid, 'text': 'Quiz me on the Big Bang.', 'speak': True}
         if extra:
             data.update(extra)
         with mock.patch.dict(os.environ, {'ZIVO_PI_DIAGRAM': '1'}), \

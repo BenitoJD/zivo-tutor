@@ -617,12 +617,20 @@ class PublicSiteHttpTests(unittest.TestCase):
         self.assertIn('rel="icon" href="/favicon.svg"', text)
         self.assertIn('href="/llms.txt"', text)
         self.assertIn('reviewOverlay', text)
-        # Text-first default: voice is opt-in and the shell starts in text-only mode.
+        # Orb-only audio default: typed text starts silent, never reads a stored opt-in,
+        # and audio controls stay hidden until an orb voice session begins.
         self.assertIn('<body data-page="tutor" class="voice-off">', text)
         self.assertIn('id="voiceToggleBtn" class="voice-toggle-btn" type="button" aria-label="Voice" aria-pressed="false"', text)
-        self.assertIn("localStorage.getItem(VOICE_KEY) === 'on'", text)
-        self.assertIn('Type a question, or tap the orb whenever you want to talk', text)
+        self.assertNotIn("localStorage.getItem(VOICE_KEY) === 'on'", text)
+        self.assertIn('localStorage.removeItem(VOICE_KEY)', text)
+        self.assertIn('Type a question, or tap the orb whenever you want to talk.</p>', text)
+        self.assertNotIn('Listen can read answers aloud', text)
         self.assertIn('Text first · tap the orb to talk', text)
+        self.assertIn('body.voice-off .voice-toggle-btn', text)
+        self.assertIn('body.voice-off .reply-listen', text)
+        self.assertIn('body.voice-off .reply-queue', text)
+        self.assertIn("const spokenTurn = voiceEnabled && voiceMode", text)
+        self.assertIn('startRecording({ fromOrb: true })', text)
         status, hdrs, _ = self._get('/login.html')
         self.assertEqual(status, 302)
         self.assertEqual(hdrs.get('Location'), '/login')

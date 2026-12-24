@@ -8107,8 +8107,9 @@ class H(BaseHTTPRequestHandler):
         speech_part = None
         speech_more = False
         sentence_mode = data.get('speak') == 'sentences'
-        if data.get('speak') is False:
-            # Quiet mode: the browser asked for a text-only reply, so skip cloud TTS entirely.
+        if data.get('speak') is not True and not sentence_mode:
+            # Silent by default: cloud TTS runs only when the orb voice session explicitly
+            # asks for speech (speak:true) or requests streamed sentences.
             audio, tts_sec, adur = None, 0.0, 0.0
         elif sentence_mode:
             try:
