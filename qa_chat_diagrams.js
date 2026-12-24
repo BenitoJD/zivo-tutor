@@ -4,7 +4,7 @@
  * Covers: immediate valid draft shown in a normal chat reply while the illustrator
  * upgrades it, clean swap to the polished SVG, rough stays if the upgrade fails,
  * the server-queued auto diagram with no draft shows the sketching placeholder then
- * resolves above the caption, dark/mobile fit and zero console errors.
+ * resolves beneath the prominent explanation, dark/mobile fit and zero console errors.
  * Requires Zivo (ZIVO_URL) and Chrome CDP (CDP_URL). */
 const { connect } = require('./qa_lib.js');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -52,7 +52,7 @@ const SNAP = `(() => {
     viewBox: svg ? svg.getAttribute('viewBox') : '',
     role: svg ? svg.getAttribute('role') : '',
     rawMarkers: /\\[\\[(?:DIAGRAM|QUIZ|STUDY)\\]\\]/.test(row.textContent),
-    cardBeforeCaption: !!(slot && text && slot.getBoundingClientRect().top < text.getBoundingClientRect().top),
+    cardAfterCaption: !!(slot && text && slot.getBoundingClientRect().top >= text.getBoundingClientRect().bottom - 1),
     slotInsideBody: !!(slot && slot.closest('.ai-body')),
     sw: document.documentElement.scrollWidth, vw: innerWidth
   };
@@ -119,8 +119,8 @@ async function sendQuestion(c, question) {
     await sleep(120);
     const rough = await c.ev(SNAP);
     await c.shot('chat-diagram-draft-light');
-    check('Normal chat reply shows the valid diagram draft immediately as part of the answer, ahead of the caption, with no raw markers or placeholder skeleton',
-      drafted && rough && rough.cards === 1 && rough.svgs === 1 && rough.label === 'Draft bill steps' && rough.viewBox === '0 0 320 200' && rough.role === 'img' && !rough.pending && rough.slot && rough.slotInsideBody && rough.cardBeforeCaption && /\bvisual-answer\b/.test(rough.rowClass) && rough.caption === REPLY && !rough.rawMarkers,
+    check('Normal chat reply shows the valid diagram draft immediately as part of the answer, beneath the prominent explanation, with no raw markers or placeholder skeleton',
+      drafted && rough && rough.cards === 1 && rough.svgs === 1 && rough.label === 'Draft bill steps' && rough.viewBox === '0 0 320 200' && rough.role === 'img' && !rough.pending && rough.slot && rough.slotInsideBody && rough.cardAfterCaption && /\bvisual-answer\b/.test(rough.rowClass) && rough.caption === REPLY && !rough.rawMarkers,
       JSON.stringify(rough));
     check('Illustrator upgrade keeps the chat reply occupied while polling',
       rough && rough.busy === 'true' && (await c.ev("window.__dgPolls >= 0")) === true,
@@ -132,7 +132,7 @@ async function sendQuestion(c, question) {
     const final = await c.ev(SNAP);
     await c.shot('chat-diagram-final-light');
     check('Polished diagram replaces the draft in place without duplicating cards, clearing aria-busy and keeping the caption intact',
-      upgraded && final && final.cards === 1 && final.svgs === 1 && final.label === 'Bills become laws' && final.viewBox === '0 0 480 300' && final.busy === null && !final.pending && final.caption === REPLY && final.cardBeforeCaption && !final.rawMarkers,
+      upgraded && final && final.cards === 1 && final.svgs === 1 && final.label === 'Bills become laws' && final.viewBox === '0 0 480 300' && final.busy === null && !final.pending && final.caption === REPLY && final.cardAfterCaption && !final.rawMarkers,
       JSON.stringify(final));
 
     // Scenario B: illustrator failure keeps the valid draft instead of blanking the diagram.
@@ -155,15 +155,15 @@ async function sendQuestion(c, question) {
     await sleep(120);
     const autoPending = await c.ev(SNAP);
     await c.shot('chat-diagram-auto-pending-light');
-    check('Automatic text-mode diagram queues in normal chat with the sketching placeholder above the caption while the illustrator works',
-      autoRow && autoPending && autoPending.slot && autoPending.pending && /Illustrator is sketching this diagram/.test(autoPending.pendingText) && autoPending.svgs === 0 && autoPending.cards === 1 && /\bvisual-answer\b/.test(autoPending.rowClass) && autoPending.cardBeforeCaption && autoPending.caption === REPLY && !autoPending.rawMarkers,
+    check('Automatic text-mode diagram queues in normal chat with the sketching placeholder beneath the prominent explanation while the illustrator works',
+      autoRow && autoPending && autoPending.slot && autoPending.pending && /Illustrator is sketching this diagram/.test(autoPending.pendingText) && autoPending.svgs === 0 && autoPending.cards === 1 && /\bvisual-answer\b/.test(autoPending.rowClass) && autoPending.cardAfterCaption && autoPending.caption === REPLY && !autoPending.rawMarkers,
       JSON.stringify(autoPending));
     await c.ev("window.__dgMode = 'ready'; true");
     const autoDone = await c.waitFor("(() => { const s=document.querySelector('#thread .msg.ai:not(.is-working) .diagram-slot svg'); return !!s && s.getAttribute('aria-label') === 'Bills become laws'; })()", 7000);
     await sleep(160);
     const autoFinal = await c.ev(SNAP);
     check('Queued in-chat diagram resolves into one polished card in the same reply with no leftover placeholder',
-      autoDone && autoFinal && autoFinal.cards === 1 && autoFinal.svgs === 1 && autoFinal.label === 'Bills become laws' && !autoFinal.pending && autoFinal.caption === REPLY && autoFinal.cardBeforeCaption && !autoFinal.rawMarkers,
+      autoDone && autoFinal && autoFinal.cards === 1 && autoFinal.svgs === 1 && autoFinal.label === 'Bills become laws' && !autoFinal.pending && autoFinal.caption === REPLY && autoFinal.cardAfterCaption && !autoFinal.rawMarkers,
       JSON.stringify(autoFinal));
 
     // Scenario D: dark mobile fit.
@@ -175,8 +175,8 @@ async function sendQuestion(c, question) {
     await sleep(140);
     const mobile = await c.ev(SNAP);
     await c.shot('chat-diagram-draft-mobile-dark');
-    check('390 px dark mobile keeps the in-chat diagram inside the viewport ahead of the caption with no horizontal overflow',
-      mobile && mobile.cards === 1 && mobile.label === 'Draft bill steps' && mobile.cardBeforeCaption && mobile.sw <= mobile.vw + 1 && mobile.slotInsideBody,
+    check('390 px dark mobile keeps the in-chat diagram inside the viewport beneath the prominent explanation with no horizontal overflow',
+      mobile && mobile.cards === 1 && mobile.label === 'Draft bill steps' && mobile.cardAfterCaption && mobile.sw <= mobile.vw + 1 && mobile.slotInsideBody,
       JSON.stringify(mobile));
 
     check('no uncaught page exceptions across in-chat diagram QA', c.errors.length === 0, c.errors.join(' | ').slice(0, 400));
