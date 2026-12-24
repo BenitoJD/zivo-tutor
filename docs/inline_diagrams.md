@@ -25,9 +25,9 @@ When the model emits a `[[DIAGRAM]]` block or a diagram marker, the automatic fa
 
 ## In-chat rendering (`web/index.html`)
 
-- **Valid draft present:** a normal chat reply with a valid tutor draft now shows that diagram immediately in the existing visual-first slot above the caption, with `aria-busy="true"` on the slot while the illustrator works. When the job resolves, the polished 480x300 SVG replaces the draft in place and `aria-busy` is cleared. If the illustrator fails, the valid draft stays and the reply never shows a blank card.
+- **Valid draft present:** a normal chat reply with a valid tutor draft now shows that diagram immediately in the existing diagram slot beneath the prominent explanation, with `aria-busy="true"` on the slot while the illustrator works. When the job resolves, the polished 480x300 SVG replaces the draft in place and `aria-busy` is cleared. If the illustrator fails, the valid draft stays and the reply never shows a blank card.
 - **No draft yet:** a reply with a diagram job but no draft, such as the automatic fallback path, shows the existing sketching placeholder above the caption. The finished SVG replaces it in the same slot; failure or expiry removes the slot cleanly.
-- **Normal reply shape:** the diagram sits inside the reply body, takes part in the visual-first layout that leads with the visual explanation, keeps the prose caption intact, and works in Light, Dark and 390 px mobile layouts.
+- **Normal reply shape:** the diagram sits inside the reply body, takes part in the explanation-first layout that leads with primary explanation text, keeps the prose caption intact, and works in Light, Dark and 390 px mobile layouts.
 - **History:** the resolved SVG is saved to the assistant message and hydrated normally, so reopening a chat keeps the same diagram. Pending jobs keep polling through the existing `/api/diagram_job` route.
 
 ## Files

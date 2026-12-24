@@ -7428,6 +7428,50 @@ html[data-theme="dark"] .work-trace:hover::-webkit-scrollbar-thumb,html[data-the
   .work-glyph,.work-title,.work-panel.is-empty .work-stream{animation:none!important}
   .work-chevron svg{transition:none!important}
 }
+
+/* Explanation prominence: the explanation is the main answer, set in primary ink
+   and shown in full for normal lengths, above its supporting visual aids. */
+.msg.ai.visual-answer .ai-text{
+  order:1!important;
+  margin:2px 0 16px!important;
+  padding:0!important;
+  border-left:0!important;
+  font-family:var(--font-ui)!important;
+  font-size:17px!important;
+  line-height:1.68!important;
+  font-weight:450!important;
+  letter-spacing:-.004em!important;
+  color:var(--ink)!important;
+  max-width:100%!important;
+}
+html[data-theme="dark"] .msg.ai.visual-answer .ai-text{color:var(--ink)!important}
+.msg.ai.visual-answer .ai-text strong,.msg.ai.visual-answer .ai-text b{font-weight:650!important;color:var(--ink)!important}
+.msg.ai.visual-answer .ai-text.is-compact{max-height:5.8em!important}
+.msg.ai.visual-answer .ai-text-toggle{
+  order:2!important;
+  margin-top:0!important;
+  margin-bottom:16px!important;
+}
+.msg.ai.visual-answer .diagram-card,.msg.ai.visual-answer .diagram-slot{
+  order:3!important;
+  margin-top:0!important;
+  margin-bottom:14px!important;
+}
+.msg.ai.visual-answer .study-blocks{
+  order:4!important;
+  margin-top:0!important;
+  margin-bottom:14px!important;
+}
+.msg.ai.visual-answer .quiz{order:5!important;margin-top:0!important;margin-bottom:14px!important}
+.msg.ai.visual-answer .sources{order:6!important;margin-top:0!important}
+.msg.ai.visual-answer .reply-actions{order:7!important}
+@media(max-width:640px){
+  .msg.ai.visual-answer .ai-text{font-size:16px!important;line-height:1.66!important;margin-bottom:14px!important}
+  .msg.ai.visual-answer .ai-text.is-compact{max-height:5.6em!important}
+  .msg.ai.visual-answer .ai-text-toggle{margin-bottom:14px!important}
+  .msg.ai.visual-answer .diagram-card,.msg.ai.visual-answer .diagram-slot,
+  .msg.ai.visual-answer .study-blocks,.msg.ai.visual-answer .quiz{margin-bottom:12px!important}
+}
 </style>
 </head>
 <body data-page="tutor" class="voice-off">
@@ -10653,7 +10697,7 @@ function addAssistant(text, b64, effort, quiz, diagram, diagramJob, opts) {
   // apply it immediately; live rows apply it when the reveal completes.
   const isVisualAnswer = !!(dg || dgSlot || blkEl);
   const plainLen = String(text == null ? '' : text).replace(/\s+/g, ' ').trim().length;
-  const shouldCompact = plainLen > 170 && (isVisualAnswer || !!qz || plainLen > 260);
+  const shouldCompact = (isVisualAnswer || !!qz) ? plainLen > 420 : plainLen > 480;
   let visualLayoutApplied = false, compactToggle = null;
   function applyVisualFirstLayout() {
     if (visualLayoutApplied) return;
