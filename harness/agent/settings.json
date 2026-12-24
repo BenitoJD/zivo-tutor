@@ -2,7 +2,7 @@
   "$schema": "https://pi.dev/schemas/settings.schema.json",
   "compaction": {
     "enabled": true,
-    "reserveTokens": 250000,
-    "keepRecentTokens": 40000
+    "reserveTokens": 450000,
+    "keepRecentTokens": 30000
   }
 }

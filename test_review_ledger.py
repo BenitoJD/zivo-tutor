@@ -430,6 +430,24 @@ class ReviewLedgerDbTests(ReviewLedgerBase):
         self.assertTrue(all(t in ('Alpha topic first', 'Beta topic first') for t in topics))
         self.assertTrue(a and b)
 
+    def test_mark_review_item_known_fast_forwards_quiz_and_logs_attempt(self):
+        saved = history_db.save_turn('rev-placement-1', 'Why does ice float?', 'Because density.', quiz=QUIZ)
+        item = self._items(saved['assistant_message_id'])[0]
+        res = history_db.mark_review_item_known(item['id'], elapsed_ms=1500, now=T0)
+        self.assertTrue(res['known'])
+        self.assertEqual(res['grade'], 'easy')
+        self.assertEqual(res['item']['reps'], 1)
+        self.assertEqual(res['item']['last_grade'], 'easy')
+        self.assertEqual(res['item']['interval_days'], 3.0)
+        self.assertEqual(datetime.fromisoformat(res['item']['due_at']), T0 + timedelta(days=3))
+        attempts = self._attempts(item['id'])
+        self.assertEqual(len(attempts), 1)
+        self.assertEqual(attempts[0]['grade'], 'easy')
+        self.assertEqual(attempts[0]['item_kind'], 'quiz')
+        self.assertIsNone(history_db.mark_review_item_known(999999, now=T0))
+        with self.assertRaises(ValueError):
+            history_db.mark_review_item_known('bad')
+
     def test_review_quiz_answer_grades_server_side(self):
         saved = history_db.save_turn('rev-room-1', 'Why does ice float?', 'Because density.', quiz=QUIZ)
         item = self._items(saved['assistant_message_id'])[0]

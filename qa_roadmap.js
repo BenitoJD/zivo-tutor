@@ -508,7 +508,7 @@ seeded.assistant; id.doc1 = seeded.doc1; id.doc2 = seeded.doc2; id.goal = seeded
   const palEmpty = await waitFor("/No messages match/.test(document.getElementById('cmdkList').textContent || '')", 5000);
   await ev("closeCmdk(false)");
   check('Command palette adds Sources, Practice hub, review/listen/hands-free/backup/search actions and ?query searches message contents with Enter opening the hit',
-    pal0.items === 30 && pal0.rows === 30 && pal0.hasSources && pal0.hasPractice && pal0.hasReview && pal0.hasBackup && palSearch && pal1.group === 'Messages' && pal1.rows.some(t => /floats because|ice floats/i.test(t)) && pal1.activeDesc === 'cmdk-opt-0' && pal1.inputVal === '?floats' && palEmpty, JSON.stringify({ pal0: { items: pal0.items, rows: pal0.rows, hasSources: pal0.hasSources, hasPractice: pal0.hasPractice, hasReview: pal0.hasReview, hasBackup: pal0.hasBackup }, pal1, palEmpty }));
+    pal0.items === 34 && pal0.rows === 34 && pal0.hasSources && pal0.hasPractice && pal0.hasReview && pal0.hasBackup && palSearch && pal1.group === 'Messages' && pal1.rows.some(t => /floats because|ice floats/i.test(t)) && pal1.activeDesc === 'cmdk-opt-0' && pal1.inputVal === '?floats' && palEmpty, JSON.stringify({ pal0: { items: pal0.items, rows: pal0.rows, hasSources: pal0.hasSources, hasPractice: pal0.hasPractice, hasReview: pal0.hasReview, hasBackup: pal0.hasBackup }, pal1, palEmpty }));
 
   // ── 16. Settings: delete confirmations (typed) + delete chats ───────
   await ev("document.querySelector('.side-nav-item[data-page-link=\"settings\"]').click()"); await sleep(1100);

@@ -1107,6 +1107,7 @@
         toolbar.appendChild(mkBtn('Add card', 'pg-btn is-sm', addCard, { id: 'nsAddCardBtn', disabled: !has || state.busy, title: 'Add a flashcard to the deck' }));
       }
       toolbar.appendChild(mkBtn('Ask Zivo', 'pg-btn is-sm', function () { handoffToTutor('quiz'); }, { id: 'nsQuizBtn', disabled: !has || state.busy || state.studyBusy, title: 'Ask Zivo to check your understanding of this deck' }));
+      toolbar.appendChild(mkBtn('Send to Review', 'pg-btn is-sm', function () { sendNoteToReview(); }, { id: 'nsToReviewBtn', disabled: !has || state.busy || state.studyBusy, title: 'Add this flashcard deck to your spaced review queue' }));
     } else if (activeKind === 'quiz') {
       toolbar.appendChild(mkBtn(state.quizTry.active ? 'Edit quiz' : 'Try quiz', 'pg-btn is-sm ns-kind-action', toggleQuizTry, {
         id: 'nsTryQuizBtn', disabled: !has || state.busy, title: state.quizTry.active ? 'Back to question editing' : 'Answer the quiz and see instant feedback'
@@ -1115,6 +1116,7 @@
         toolbar.appendChild(mkBtn('Add question', 'pg-btn is-sm', addQuestion, { id: 'nsAddQuestionBtn', disabled: !has || state.busy, title: 'Add a multiple-choice question' }));
       }
       toolbar.appendChild(mkBtn('Ask Zivo', 'pg-btn is-sm', function () { handoffToTutor('quiz'); }, { id: 'nsQuizBtn', disabled: !has || state.busy || state.studyBusy, title: 'Ask Zivo about this quiz' }));
+      toolbar.appendChild(mkBtn('Send to Review', 'pg-btn is-sm', function () { sendNoteToReview(); }, { id: 'nsToReviewBtn', disabled: !has || state.busy || state.studyBusy, title: 'Add these quiz questions to your spaced review queue' }));
     } else {
       toolbar.appendChild(mkBtn('Add section', 'pg-btn is-sm', addSection, { id: 'nsAddSectionBtn', disabled: !has || state.busy, title: 'Add a new section to the sheet' }));
       toolbar.appendChild(mkBtn('Quiz me', 'pg-btn is-sm', function () { handoffToTutor('quiz'); }, { id: 'nsQuizBtn', disabled: !has || state.busy || state.studyBusy, title: 'Ask Zivo to quiz you on this sheet' }));
@@ -1691,6 +1693,29 @@
       var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
       document.body.removeChild(ta); done(ok);
     } catch (e) { done(false); }
+  }
+
+  function sendNoteToReview() {
+    if (!state.current || state.studyBusy) return;
+    var note = state.current;
+    state.studyBusy = true;
+    renderPage();
+    flushNoteSave().then(function () {
+      return fetch('/api/notes/' + encodeURIComponent(String(note.id)) + '/review', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; }); });
+    }).then(function (res) {
+      if (!res.ok || !res.data || !res.data.ok) throw new Error(apiError(res.data, 'Could not send this to Review.'));
+      var added = Number(res.data.added) || 0, total = Number(res.data.total) || 0;
+      state.studyBusy = false;
+      renderPage();
+      if (res.data.summary && typeof updateReviewBadgeFromSummary === 'function') updateReviewBadgeFromSummary(res.data.summary);
+      else { try { if (typeof refreshReviewBadge === 'function') refreshReviewBadge(); } catch (e) {} }
+      toastMsg(added > 0 ? ('Added ' + added + ' of ' + total + ' to Review.') : ('Already in Review (' + total + ' items).'));
+    }).catch(function (e) {
+      state.studyBusy = false;
+      renderPage();
+      toastMsg((e && e.message) ? String(e.message) : 'Could not send this to Review.');
+    });
   }
 
   function handoffToTutor(kind) {

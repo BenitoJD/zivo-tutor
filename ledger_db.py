@@ -787,7 +787,8 @@ def attempt(item_id: Any, response: Any, confidence: Any = None, hints_used: Any
                 "reps": item.get("reps"), "lapses": item.get("lapses"), "streak": item.get("streak"),
                 "leech": item.get("leech"), "relearn_step": item.get("relearn_step"),
             }
-            scheduled = review_scheduler.schedule(state_in, grade, now=when)
+            scheduled = review_scheduler.schedule(state_in, grade, now=when,
+                                                   deadline_at=history_db._nearest_exam_deadline_at(conn, when))
             rescued = review_scheduler.apply_rescue(state_in, scheduled, grade, now=when)
             new_payload = item.get("payload") if isinstance(item.get("payload"), dict) else {}
             new_payload = dict(new_payload)
@@ -1001,7 +1002,10 @@ def insights(now: Optional[datetime] = None) -> Dict[str, Any]:
 # ---------------------------------------------------------------------------
 def review_queue_ext(mode: str = "due", kind: Optional[str] = None, kinds: Any = None,
                      filter: Optional[str] = None, limit: Any = 30,
-                     now: Optional[datetime] = None) -> Dict[str, Any]:
+                     now: Optional[datetime] = None, order: Optional[str] = None) -> Dict[str, Any]:
+    order = str(order or "").strip().lower() or None
+    if order is not None and order not in ("due", "adaptive"):
+        raise ValueError("order must be due or adaptive")
     mode = str(mode or "due").strip().lower()
     if mode not in ("due", "all"):
         raise ValueError("mode must be due or all")
@@ -1061,6 +1065,51 @@ def review_queue_ext(mode: str = "due", kind: Optional[str] = None, kinds: Any =
             ).fetchall()
             attempt_rows = history_db._attempt_rows_minimal(conn)
             summary = history_db._summary_from_rows(item_rows, attempt_rows, when)
+            per_item_stats: Dict[int, Dict[str, Any]] = {}
+            if order == "adaptive":
+                try:
+                    stat_rows = conn.execute(
+                        "SELECT item_id, count(*) AS n, "
+                        "avg(CASE WHEN is_correct THEN 1.0 ELSE 0.0 END) AS acc "
+                        "FROM review_attempts GROUP BY item_id"
+                    ).fetchall()
+                    for sr in stat_rows:
+                        per_item_stats[int(sr["item_id"])] = {"n": int(sr["n"] or 0), "acc": float(sr["acc"] or 0.0)}
+                except Exception:
+                    per_item_stats = {}
+    if filt:
+        # Weak-spot sessions prioritize leeches and relearning items, then historically
+        # lapse-heavy cards, then cards with the shortest current success streak.
+        rows = sorted(rows, key=lambda r: (
+            0 if (r.get("leech") or int(r.get("relearn_step") or 0) > 0) else 1,
+            -int(r.get("relearn_step") or 0),
+            -int(r.get("lapses") or 0),
+            int(r.get("streak") or 0),
+            r.get("due_at") or when,
+            int(r.get("id") or 0),
+        ))
+    if order == "adaptive":
+        def _predicted_success(row: Dict[str, Any]) -> float:
+            stats = per_item_stats.get(int(row.get("id") or 0))
+            if stats and stats.get("n", 0) >= 2:
+                return max(0.05, min(0.95, float(stats.get("acc") or 0.0)))
+            reps = int(row.get("reps") or 0)
+            if reps <= 0:
+                return 0.6
+            if row.get("leech") or int(row.get("relearn_step") or 0) > 0:
+                return 0.4
+            if row.get("last_result") == 1:
+                return min(0.95, 0.65 + 0.1 * int(row.get("streak") or 0) + 0.05 * reps)
+            return 0.45
+
+        def _band_key(row: Dict[str, Any]):
+            pred = _predicted_success(row)
+            in_band = 0 if 0.75 <= pred <= 0.85 else 1
+            rehab = 0 if (row.get("leech") or int(row.get("relearn_step") or 0) > 0) else 1
+            return (rehab, in_band, abs(pred - 0.80), -int(row.get("lapses") or 0),
+                    row.get("due_at") or when, int(row.get("id") or 0))
+
+        rows = sorted(rows, key=_band_key)
     rows = history_db._interleave_review_rows(rows, lim)
     items = []
     for row in rows:
@@ -1404,7 +1453,8 @@ def attempt_say_back(item_id: Any, text: Any, confidence: Any = None, elapsed_ms
                 "reps": item.get("reps"), "lapses": item.get("lapses"), "streak": item.get("streak"),
                 "leech": item.get("leech"), "relearn_step": item.get("relearn_step"),
             }
-            scheduled = review_scheduler.schedule(state_in, grade, now=when)
+            scheduled = review_scheduler.schedule(state_in, grade, now=when,
+                                                   deadline_at=history_db._nearest_exam_deadline_at(conn, when))
             rescued = review_scheduler.apply_rescue(state_in, scheduled, grade, now=when)
             updated = conn.execute(
                 "UPDATE review_items SET due_at = %s, interval_days = %s, ease = %s, reps = %s, lapses = %s, "

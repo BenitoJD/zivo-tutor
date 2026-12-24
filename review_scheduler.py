@@ -50,7 +50,8 @@ def _number(state: Optional[Mapping[str, Any]], key: str, default: float) -> Dec
 
 
 def schedule(state: Optional[Mapping[str, Any]], grade: str,
-             now: Optional[datetime] = None) -> dict:
+             now: Optional[datetime] = None,
+             deadline_at: Optional[datetime] = None) -> dict:
     """Compute the next review state for an item after ``grade`` at ``now``.
 
     ``state`` may hold optional interval_days, ease, reps, lapses, and streak.
@@ -102,6 +103,19 @@ def schedule(state: Optional[Mapping[str, Any]], grade: str,
     interval = min(max(interval, Decimal("0")), Decimal(str(MAX_INTERVAL_DAYS)))
     interval = interval.quantize(_CENT, rounding=ROUND_HALF_UP)
     days = float(interval)
+    if deadline_at is not None and grade != "again" and days > 1.0:
+        try:
+            deadline_utc = _as_utc(deadline_at)
+            remaining_days = (deadline_utc - reviewed_at).total_seconds() / 86400.0
+            if 0.5 < remaining_days <= 60.0:
+                # Conservative pre-exam compression: half the remaining days, never
+                # below one day, and never extending an interval.
+                cap = max(1.0, round(remaining_days * 0.5, 2))
+                if days > cap:
+                    interval = Decimal(str(cap)).quantize(_CENT, rounding=ROUND_HALF_UP)
+                    days = float(interval)
+        except Exception:
+            pass
     delay = (timedelta(minutes=AGAIN_DELAY_MINUTES) if grade == "again"
              else timedelta(days=days))
     return {

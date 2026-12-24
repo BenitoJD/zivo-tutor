@@ -170,8 +170,8 @@ def _acquire_quiz_slot(cancel_event=None, timeout: Optional[float] = None):
 _SELECTION_LOCK = threading.Lock()
 _NOTES_LOCK = threading.Lock()
 _DIAGRAMS_LOCK = threading.Lock()
-DEFAULT_COMPACT_RESERVE = 250000
-DEFAULT_COMPACT_KEEP_RECENT = 40000
+DEFAULT_COMPACT_RESERVE = 450000
+DEFAULT_COMPACT_KEEP_RECENT = 30000
 THINKING_LEVELS = ("off", "minimal", "low", "medium", "high", "xhigh", "max")
 RECALL_THINKING = (os.environ.get("ZIVO_RECALL_THINKING", "low").strip().lower() or "low")
 if RECALL_THINKING not in THINKING_LEVELS:
@@ -227,6 +227,105 @@ def warm_pool_status() -> Dict[str, Any]:
     with _WARM_GUARD:
         visible = sorted(psid for psid, w in _WARM_POOL.items() if _warm_belongs_to(w, psid, sc))
         return {"enabled": warm_enabled(), "size": len(visible), "sessions": visible}
+
+
+def prewarm_tutor_session(sid: str) -> bool:
+    """Spawn an idle warm Pi worker for a chat before its first turn arrives.
+
+    Returns True when a reusable warm worker is ready for this tenant session.
+    Safe to call repeatedly; active or incompatible workers are left untouched.
+    """
+    if not warm_enabled() or not pi_tutor_available():
+        return False
+    sid = str(sid or "").strip()
+    if not sid:
+        return False
+    sel = llm_models.active_selection()
+    provider, model = sel["provider"], sel["model"]
+    pi_sid = pi_session_id(sid)
+    _prune_warm_pool()
+    with _WARM_GUARD:
+        existing = _WARM_POOL.get(pi_sid)
+    if existing is not None:
+        if existing.get("busy"):
+            return False
+        wproc = existing.get("proc")
+        try:
+            alive = wproc is not None and wproc.poll() is None
+        except Exception:
+            alive = False
+        if (alive and time.time() - float(existing.get("last_used") or 0) <= WARM_IDLE_SEC
+                and existing.get("provider") == provider and existing.get("model") == model):
+            existing["last_used"] = time.time()
+            return True
+        _evict_warm(pi_sid)
+    lock = _sid_lock(pi_sid)
+    if not lock.acquire(blocking=False):
+        return False
+    try:
+        if not pi_tutor_available():
+            return False
+        env = tenant.safe_child_env()
+        _apply_provider_env(env, provider, pi_sid)
+        env["ZIVO_REPO_ROOT"] = str(TUTOR_REPO_ROOT)
+        env["ZIVO_PYTHON"] = str(TUTOR_PYTHON)
+        if os.environ.get("ZIVO_WEB_RESEARCH", "1").strip() == "0":
+            env["ZIVO_WEB_RESEARCH"] = "0"
+        else:
+            env.pop("ZIVO_WEB_RESEARCH", None)
+        env.pop("ZIVO_ATTACHMENTS_FILE", None)
+        cmd = [
+            str(PI_BIN),
+            "--agent-dir", str(AGENT_DIR),
+            "--mode", "rpc",
+            "--session-dir", str(TUTOR_SESSIONS),
+            "--session-id", pi_sid,
+            "--provider", provider,
+            "--model", model,
+            "--thinking", "low",
+            "--no-builtin-tools",
+            "--no-skills",
+            "--system-prompt", str(SYSTEM_FILE),
+            "-e", str(EXTENSION_FILE),
+            "-e", str(MEMORY_EXTENSION_FILE),
+            "--no-mcp", "--no-extensions",
+            "--no-context-files", "--no-prompt-templates", "--no-themes",
+            "--offline",
+        ]
+        TUTOR_WORK.mkdir(parents=True, exist_ok=True)
+        TUTOR_SESSIONS.mkdir(parents=True, exist_ok=True)
+        memory_spool = None
+        try:
+            fd_spool, memory_spool = tempfile.mkstemp(prefix=tenant.temp_prefix("memory") + "-", suffix=".jsonl", dir=str(TUTOR_WORK))
+            os.close(fd_spool)
+            env["ZIVO_MEMORY_SPOOL"] = memory_spool
+        except Exception:
+            memory_spool = None
+            env.pop("ZIVO_MEMORY_SPOOL", None)
+        _ensure_warm_atexit()
+        proc = subprocess.Popen(cmd, cwd=str(TUTOR_WORK), env=env, stdin=subprocess.PIPE,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                text=False, bufsize=0, start_new_session=True)
+        err_lines = deque(maxlen=80)
+        err_thread = threading.Thread(target=_drain_stderr, args=(proc, err_lines), daemon=True)
+        err_thread.start()
+        worker = {"proc": proc, "err_lines": err_lines, "err_thread": err_thread,
+                  "memory_spool": memory_spool, "created": time.time(),
+                  "last_used": time.time(), "busy": False,
+                  "provider": provider, "model": model,
+                  "schema": tenant.current_schema()}
+        with _WARM_GUARD:
+            _WARM_POOL[pi_sid] = worker
+        print("[pi] prewarm session=%s provider=%s model=%s" % (pi_sid, provider, model), flush=True)
+        return True
+    except Exception as e:
+        try:
+            print("[pi] prewarm failed session=%s: %r" % (pi_sid, e), flush=True)
+        except Exception:
+            pass
+        return False
+    finally:
+        lock.release()
 
 
 def _warm_belongs_to(worker: Dict[str, Any], pi_sid: str, schema: str) -> bool:
@@ -700,8 +799,8 @@ def compaction_settings() -> Dict[str, Any]:
     Pi's own compaction is the backbone: when the model context approaches its
     window, Pi summarizes earlier turns into a structured memory entry and keeps
     the most recent messages. The tracked harness/agent/settings.json sets the
-    thresholds (for the 1M-token tutor model: compact at 750k tokens used, keep
-    the latest 40k tokens verbatim). ZIVO_AUTO_COMPACT=0 disables auto-compaction
+    thresholds (for the 1M-token tutor model: compact once about 550k tokens are used, keep
+    the latest 30k tokens verbatim). ZIVO_AUTO_COMPACT=0 disables auto-compaction
     for this process; the default is always on.
     """
     out: Dict[str, Any] = {"enabled": True, "reserve_tokens": DEFAULT_COMPACT_RESERVE,

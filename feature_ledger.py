@@ -68,13 +68,20 @@ def handle_get(handler, path):
         kind = (q.get("kind") or [None])[0] or None
         kinds = (q.get("kinds") or [None])[0]
         filt = (q.get("filter") or [None])[0]
+        order = (q.get("order") or [None])[0]
         limit = (q.get("limit") or ["30"])[0]
         try:
-            data = ledger_db.review_queue_ext(mode=mode, kind=kind, kinds=kinds, filter=filt, limit=limit)
+            data = ledger_db.review_queue_ext(mode=mode, kind=kind, kinds=kinds, filter=filt, limit=limit, order=order)
         except ValueError as exc:
             return _error(handler, 400, exc)
         except Exception as exc:
             return _unavailable(handler, exc)
+        if str(mode or "due").strip().lower() == "due":
+            try:
+                import tutor_app
+                tutor_app.schedule_upcoming_review_pregen(limit=2)
+            except Exception:
+                pass
         handler._send(200, {"ok": True, **data})
         return True
 

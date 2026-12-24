@@ -45,7 +45,7 @@ AUTH_FILE = Path.home() / ".local" / "share" / "opencode" / "auth.json"
 _default_sel = llm_models.default_selection()
 DEFAULT_PROVIDER = _default_sel["provider"]
 DEFAULT_MODEL = _default_sel["model"]
-DEFAULT_THINKING = os.environ.get("ZIVO_PI_THINKING", "max")
+DEFAULT_THINKING = os.environ.get("ZIVO_PI_THINKING", "high")
 # Quality-first: 0 means no timeout at all. Pi may take as long as the work needs.
 DEFAULT_TIMEOUT = int(os.environ.get("ZIVO_PI_TIMEOUT", "0"))
 KEEP_WORKDIR = os.environ.get("ZIVO_PI_KEEP", "0") == "1"

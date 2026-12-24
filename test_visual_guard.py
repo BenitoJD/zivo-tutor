@@ -168,7 +168,10 @@ class ChatGuardTests(unittest.TestCase):
         self.assertEqual(args[5], self.sid)
         self.assertTrue(kwargs.get('recovery'))
         self.assertEqual(job.call_count, 1)
-        tts.assert_called_once_with(payload['reply'], 1.0)
+        tts.assert_called_once_with('Happy to.', 1.0)
+        self.assertTrue(payload['speech_more'])
+        self.assertEqual([s['text'] for s in payload['speech_segments']],
+                         ['Happy to.', 'Pick the answer that matches the explanation.'])
         notes = tutor_app.sessions[self.sid]['pending_notes']
         self.assertTrue(any('Visual coherence guard' in n for n in notes))
         self.assertEqual(tutor_app.sessions[self.sid]['last_diagram_turn'], 1)

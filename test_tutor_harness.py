@@ -688,6 +688,26 @@ class WarmPoolTests(HarnessTestBase):
         self.assertEqual((r1['text'], r2['text'], r3['text']),
                          ('First warm turn.', 'Second warm turn.', 'Attachment cold turn.'))
 
+    def test_prewarm_spawns_idle_worker_reused_by_first_turn(self):
+        popens = []
+
+        def fake_popen(cmd, **kw):
+            proc = WarmProc(self.turn_events('Prewarmed first turn.'), rc=0)
+            popens.append(proc)
+            return proc
+
+        sid = 'unit-prewarm-sess-1'
+        with mock.patch.object(th.subprocess, 'Popen', side_effect=fake_popen):
+            self.assertTrue(th.prewarm_tutor_session(sid))
+            st = th.warm_pool_status()
+            self.assertEqual(st['size'], 1)
+            self.assertEqual(st['sessions'], [th.pi_session_id(sid)])
+            r = th.run_tutor_turn(sid, 'hello after prewarm', thinking='low')
+            self.assertEqual(len(popens), 1)
+            lines = [json.loads(x) for x in popens[0].stdin.lines]
+            self.assertEqual(lines[2], {'id': 'prompt', 'type': 'prompt', 'message': 'hello after prewarm'})
+        self.assertEqual(r['text'], 'Prewarmed first turn.')
+
     def test_answer_stream_resets_when_a_tool_loop_starts_its_final_message(self):
         events = [
             {'type': 'response', 'id': 'prompt', 'command': 'prompt', 'success': True},

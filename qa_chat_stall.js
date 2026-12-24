@@ -111,7 +111,7 @@ const SNAP = `(() => {
     check('While a reply is stuck in text mode, the composer swaps Send for an enabled Stop button in place',
       started && spinning.state === 'thinking' && spinning.working && spinning.stopDisplay === 'grid' && !spinning.stopDisabled &&
       spinning.stopLabel === 'Stop replying' && spinning.stopInComposer && spinning.stopW >= 30 && spinning.stopW <= 42 &&
-      spinning.sendDisabled === true && spinning.sendDisplay === 'none' && spinning.inputDisabled === true &&
+      spinning.sendDisabled === true && spinning.sendDisplay === 'none' && spinning.inputDisabled === false &&
       spinning.lastChat && spinning.lastChat.turn_id === spinning.turnId && spinning.lastChat.speak === false,
       JSON.stringify(spinning));
 

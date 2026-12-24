@@ -7300,6 +7300,24 @@ html[data-theme="dark"] .acct-avatar.is-flat-avatar{background:var(--ink)!import
 .composer .send.chat-stop svg{width:15px!important;height:15px!important}
 body[data-state="thinking"]:not(.voice-open) .composer .send:not(.chat-stop){display:none!important}
 body[data-state="thinking"]:not(.voice-open) .composer .send.chat-stop:not(:disabled){display:grid!important}
+body[data-state="thinking"]:not(.voice-open) .composer.queue-ready .send:not(.chat-stop){display:grid!important}
+body[data-state="thinking"]:not(.voice-open) .composer.queue-ready .send.chat-stop{display:grid!important}
+.queued-followup{max-width:780px;margin:0 auto 7px;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;border:1px solid #c7d8fb;border-radius:999px;background:#edf3ff;color:#1c3f9e;font-size:12px;font-weight:650}
+.queued-followup[hidden]{display:none}
+.queued-followup .qf-kicker{flex:0 0 auto;font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#4b63a5}
+.queued-followup .qf-text{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.queued-followup .qf-cancel{flex:0 0 auto;width:22px;height:22px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:inherit;font:inherit;font-size:15px;line-height:1;cursor:pointer}
+.queued-followup .qf-cancel:hover{background:#dbe7ff}
+html[data-theme="dark"] .queued-followup{background:#17233b;border-color:#34518a;color:#cfe0ff}
+html[data-theme="dark"] .queued-followup .qf-kicker{color:#93a7cf}
+html[data-theme="dark"] .queued-followup .qf-cancel:hover{background:#22365a}
+.reply-practice{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:8px}
+.reply-practice .replay{border-color:#c7d8fb;background:#edf3ff;color:#1c3f9e}
+.reply-practice .replay:hover{background:#2c65e9;border-color:#2c65e9;color:#fff}
+html[data-theme="dark"] .reply-practice .replay{background:#17233b;border-color:#34518a;color:#cfe0ff}
+html[data-theme="dark"] .reply-practice .replay:hover{background:#2c65e9;border-color:#2c65e9;color:#fff}
+.msg.ai.visual-answer .reply-practice{order:8}
+.msg.ai.compact-text:not(.visual-answer) .reply-practice{order:6}
 
 /* Thinking disclosure: a calm ChatGPT-style Thinking row, collapsed by default,
    with a collapsible live reasoning panel and a final Thought for Xs summary. */
@@ -7883,6 +7901,11 @@ body.voice-open.has-listen-bar .thread{padding-bottom:calc(500px + env(safe-area
   </div>
   <div id="composerQuote" class="composer-quote" role="group" aria-label="Highlighted excerpt attached to the next message" hidden></div>
   <div id="composerDocs" class="composer-docs" role="group" aria-label="Documents attached to the next message" hidden></div>
+  <div id="queuedFollowup" class="queued-followup" role="group" aria-label="Queued follow-up" hidden>
+    <span class="qf-kicker">Queued</span>
+    <span id="queuedFollowupText" class="qf-text"></span>
+    <button id="queuedFollowupCancel" class="qf-cancel" type="button" aria-label="Cancel queued follow-up" title="Cancel queued follow-up">×</button>
+  </div>
   <div class="composer">
     <textarea id="input" rows="1" placeholder="Ask anything…" data-i18n-placeholder="composer.placeholder" aria-label="Ask Zivo anything" data-i18n-aria="composer.aria" autocomplete="off"></textarea>
     <button id="reasonBtn" class="reason-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="reasonMenu" aria-label="Reasoning: Auto" title="Reasoning: Auto - smart choice for each question. Click to change.">
@@ -8743,7 +8766,8 @@ function setState(s) {
   if (s === 'listening') { ensureLiveBubble(); renderLiveBubble(); followLiveBubble(true); }
   else if (s === 'thinking') settleLiveBubble();
   waveBtn.disabled = (s === 'thinking') || (s === 'speaking' && !voiceMode);
-  input.disabled = (s === 'thinking' || s === 'speaking' || s === 'listening');
+  // Text mode keeps the composer usable while Zivo thinks so a follow-up can be queued.
+  input.disabled = (s === 'listening' || s === 'speaking' || (s === 'thinking' && (voiceMode || voiceEnabled)));
   $('voiceDock').hidden = (s !== 'speaking') || voiceMode;
   document.body.classList.toggle('is-speaking', s === 'speaking' && !voiceMode);
   // In voice mode the dark pill always says Type; the hint/aria and orb carry state.
@@ -8772,8 +8796,46 @@ function updateSend() {
   const uploading = !!(mu && mu.isUploading && mu.isUploading());
   const hasDoc = !!(window.ZivoDocs && window.ZivoDocs.hasPending && window.ZivoDocs.hasPending());
   const hasQuote = !!(typeof hasPendingSelectionQuote === 'function' && hasPendingSelectionQuote());
-  sendBtn.disabled = state !== 'idle' || uploading || !(input.value.trim() || hasAtt || hasDoc || hasQuote);
+  const composerEl = document.querySelector('.composer');
+  const canQueueNext = state === 'thinking' && !(voiceMode && voiceEnabled) && !!input.value.trim();
+  sendBtn.disabled = !(state === 'idle' || canQueueNext) || uploading || !(input.value.trim() || hasAtt || hasDoc || hasQuote);
+  if (composerEl) composerEl.classList.toggle('queue-ready', canQueueNext);
   if (chatStopBtn) chatStopBtn.disabled = !(state === 'thinking' && !voiceMode);
+}
+let queuedFollowup = null;
+function renderQueuedFollowup() {
+  const box = $('queuedFollowup'), txt = $('queuedFollowupText');
+  if (!box) return;
+  if (!queuedFollowup) { box.hidden = true; if (txt) txt.textContent = ''; return; }
+  if (txt) txt.textContent = queuedFollowup.text;
+  box.hidden = false;
+}
+function clearQueuedFollowup() {
+  if (!queuedFollowup) return;
+  queuedFollowup = null; renderQueuedFollowup();
+}
+function restoreQueuedFollowupToInput() {
+  if (!queuedFollowup) return;
+  const q = queuedFollowup; queuedFollowup = null; renderQueuedFollowup();
+  if (input && !input.value.trim()) {
+    input.value = q.text;
+    try { autosize(); } catch (e) {}
+    try { updateSend(); } catch (e) {}
+  }
+}
+function queueFollowup(text) {
+  const t = String(text || '').trim();
+  if (!t) return false;
+  queuedFollowup = { text: t };
+  renderQueuedFollowup();
+  try { toast('Queued. It will send after this reply.'); } catch (e) {}
+  return true;
+}
+function parseAnswerIndexKey(key) {
+  const k = String(key || '').toLowerCase();
+  if (/^[1-4]$/.test(k)) return Number(k) - 1;
+  if (/^[a-d]$/.test(k)) return k.charCodeAt(0) - 97;
+  return -1;
 }
 function autosize() { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 150) + 'px'; }
 input.addEventListener('input', () => { if (voiceMode && state === 'idle') exitVoiceMode(); autosize(); updateSend(); });
@@ -9373,6 +9435,16 @@ function buildQuiz(quiz, opts) {
   if (confidenceRow) card.appendChild(confidenceRow.el);
   card.append(list, feedback);
   if (remedy) card.appendChild(remedy.el);
+  card.tabIndex = 0;
+  card.setAttribute('aria-label', question + ' Press 1 to 4 or A to D to answer.');
+  card.addEventListener('keydown', function (e) {
+    if (isEditableTarget(e.target)) return;
+    const idx = parseAnswerIndexKey(e.key);
+    if (idx >= 0 && idx <= 3 && !answered) {
+      e.preventDefault(); e.stopPropagation();
+      applyAnswer(idx, false);
+    }
+  });
   richApply(card);
   // Register the live quick check now so voice commands ("read quiz", "option B") work before answering.
   runtime = { messageId: messageId, question: question, options: options.slice(), answered: function () { return answered; }, apply: function (opt) { applyAnswer(opt, false); } };
@@ -9866,6 +9938,22 @@ function lbBuildFlashcards(block, opts) {
     persistCard(ci, 'good');
   });
   reviewBtn.addEventListener('click', function () { queue = cards.map((_, i) => i); knownSet.clear(); flipped = false; paint(); });
+  card.tabIndex = 0;
+  card.setAttribute('aria-label', 'Flashcards. Press Enter or Space to flip, 1 for Again, 2 for Got it.');
+  card.addEventListener('keydown', function (e) {
+    if (isEditableTarget(e.target)) return;
+    const k = String(e.key || '').toLowerCase();
+    if (k === 'enter' || k === ' ') {
+      if (e.target && /^(BUTTON|A)$/.test(e.target.tagName || '')) return;
+      e.preventDefault(); e.stopPropagation();
+      if (!queue.length) return;
+      if (!flipped) reveal(); else { flipped = !flipped; paint(); }
+      return;
+    }
+    if (!queue.length || !flipped) return;
+    if (k === '1' || k === 'a') { e.preventDefault(); e.stopPropagation(); againBtn.click(); }
+    else if (k === '2' || k === 'd') { e.preventDefault(); e.stopPropagation(); gotBtn.click(); }
+  });
   paint();
   return card;
 }
@@ -10747,6 +10835,7 @@ function addAssistant(text, b64, effort, quiz, diagram, diagramJob, opts) {
   const sessionIdForRow = opts.sessionId || (typeof sessionId === 'string' ? sessionId : '');
   const row = document.createElement('div'); row.className = 'msg ai';
   row._replyText = String(text == null ? '' : text);
+  if (opts.speechMeta) row._playMeta = opts.speechMeta;
   if (opts.messageId !== undefined && opts.messageId !== null) row.dataset.messageId = String(opts.messageId);
   const av = makeAvatar();
   const body = document.createElement('div'); body.className = 'ai-body';
@@ -10844,7 +10933,7 @@ function addAssistant(text, b64, effort, quiz, diagram, diagramJob, opts) {
     acts = document.createElement('div'); acts.className = 'reply-actions reveal-gate';
     if (b64 && voiceEnabled && voiceMode) {
       const rp = document.createElement('button'); rp.type = 'button'; rp.className = 'replay reply-play'; rp.textContent = '▶ Play answer';
-      rp.addEventListener('click', () => { if (state === 'idle' && !inflight && voiceEnabled && voiceMode) playAnswer(b64, reveal, replyBaseSpeed); });
+      rp.addEventListener('click', () => { if (state === 'idle' && !inflight && voiceEnabled && voiceMode) playAnswer(b64, reveal, replyBaseSpeed, row._playMeta || null); });
       acts.appendChild(rp);
     }
     addReplyExportButtons(row, acts, text, quiz, blocks, { allowDownload: !hasDiagram });
@@ -10888,7 +10977,23 @@ function addAssistant(text, b64, effort, quiz, diagram, diagramJob, opts) {
     }
   }
   applyVisualFirstLayout();
-  if (!history) reveal.onComplete(() => { if (acts) acts.classList.remove('reveal-gate'); if (!richRendered && window.ZivoMath && ZivoMath.hasMath(String(text == null ? '' : text))) { try { ZivoMath.setText(tx, text); } catch (e) {} } });
+  if (opts.messageId !== undefined && opts.messageId !== null) {
+    const practiceRow = document.createElement('div');
+    practiceRow.className = 'reply-practice' + (!history ? ' reveal-gate' : '');
+    practiceRow.setAttribute('role', 'group');
+    practiceRow.setAttribute('aria-label', 'Practice this answer');
+    practiceRow.appendChild(replyExtraButton('quiz', 'Quiz me on this', REPLY_EXTRA_ICONS.quiz, function () {
+      askFollowUp('Quiz me on that explanation with one quick check. Keep it focused on the main idea.');
+    }, 'Quiz me on this answer', 'Ask Zivo for one quick check on this answer'));
+    practiceRow.appendChild(replyExtraButton('cards', 'Flashcards', REPLY_EXTRA_ICONS.cards, function () {
+      askFollowUp('Give me a few flashcards to help me remember that explanation.');
+    }, 'Make flashcards from this answer', 'Ask Zivo for a short flashcard deck on this answer'));
+    practiceRow.appendChild(replyExtraButton('explain', 'Explain back', REPLY_EXTRA_ICONS.explain, function () {
+      askFollowUp('Ask me to explain that back in my own words, one idea at a time. Then grade my explanation, name what I missed and tell me the one thing to tighten.');
+    }, 'Explain this back in your own words', 'Practice recalling this answer by explaining it back'));
+    body.appendChild(practiceRow);
+  }
+  if (!history) reveal.onComplete(() => { if (acts) acts.classList.remove('reveal-gate'); row.querySelectorAll('.reply-practice.reveal-gate').forEach(function (el) { el.classList.remove('reveal-gate'); }); if (!richRendered && window.ZivoMath && ZivoMath.hasMath(String(text == null ? '' : text))) { try { ZivoMath.setText(tx, text); } catch (e) {} } });
   row.append(av, body); $('thread').appendChild(row);
   activeReveal = reveal;
   return reveal;
@@ -10905,6 +11010,7 @@ function addThinking(turnId, opts) {
   // the reply lands, the element collapses into a Thought for Xs summary inside it.
   opts = opts || {};
   const PHASES = {
+    preparing: ['Preparing', 'Gathering context'],
     transcribing: ['Transcribing your speech', 'Turning speech into text'],
     starting: ['Reading your question', 'Preparing'],
     thinking: ['Thinking it through', 'Live thinking'],
@@ -10916,6 +11022,7 @@ function addThinking(turnId, opts) {
     error: ['Interrupted', 'Interrupted'],
   };
   const PLACEHOLDERS = {
+    preparing: 'Preparing your workspace and learner context...',
     transcribing: 'Turning your recording into text so Zivo can start...',
     starting: 'Reading your question and planning the best way to explain it...',
     thinking: 'Working through the reasoning step by step...',
@@ -11192,11 +11299,62 @@ function addThinking(turnId, opts) {
   return row;
 }
 function addError(msg) { const el = document.createElement('div'); el.className = 'error'; el.setAttribute('role', 'alert'); el.textContent = msg; $('thread').appendChild(el); scrollDown(); try { uiAnnounce(String(msg || 'Something went wrong')); } catch (e) {} }
-function playAnswer(b64, reveal, baseSpeed) {
+function playAnswer(b64, reveal, baseSpeed, meta) {
   return new Promise(resolve => {
     try { if (window.ZivoListen && ZivoListen.state().playing) ZivoListen.pause(); } catch (e) {}
     if (!b64 || !voiceEnabled || !voiceMode) { jumpToAnswerStart(); setState('idle'); if (reveal) reveal.complete(); resolve(); return; }
     audioBaseSpeed = normalizeVoiceSpeed(baseSpeed == null ? VOICE_SPEED_DEFAULT : baseSpeed);
+    const segments = meta && meta.speech_more && Array.isArray(meta.speech_segments) && meta.speech_segments.length > 1
+      && meta.assistant_message_id && reveal && typeof reveal.startRegion === 'function'
+      ? meta.speech_segments.filter(function (s) { return s && typeof s.text === 'string' && s.text.trim(); }) : null;
+    if (segments && segments.length > 1) {
+      setState('speaking');
+      let settled = false, stopped = false, wordOffset = 0;
+      const segWordCounts = segments.map(function (s) { return Math.max(1, String(s.text || '').trim().split(/\s+/).filter(Boolean).length); });
+      const finish = reading => {
+        if (settled) return; settled = true; stopped = true;
+        audioEl.onended = null; audioEl.onerror = null;
+        if (reveal) { if (reading) reveal.startReading(); else reveal.complete(); }
+        setState('idle'); resolve();
+      };
+      const playSegment = (idx, audioB64, timing) => {
+        if (settled || stopped) return;
+        const count = segWordCounts[idx] || 0;
+        audioEl.onended = () => {
+          if (settled) return;
+          const natural = audioEl.ended || (Number(audioEl.duration) > 0 && Number(audioEl.currentTime) >= Number(audioEl.duration) - 0.08);
+          if (!natural) { finish(false); return; }  // skip/stop paused the audio mid-segment
+          wordOffset += count;
+          if (idx + 1 < segments.length) fetchSegment(idx + 1);
+          else finish(false);
+        };
+        audioEl.onerror = () => finish(true);
+        audioEl.src = 'data:audio/wav;base64,' + audioB64; audioEl.currentTime = 0;
+        applyVoiceSpeedToPlayback();
+        if (idx === 0) reveal.startRegion(audioEl, timing, 0, count);
+        else reveal.startRegion(audioEl, timing, wordOffset, count);
+        let playing; try { playing = audioEl.play(); } catch (e) { playing = Promise.reject(e); }
+        Promise.resolve(playing).catch(() => { toast('Audio was blocked. Click “Play answer” on the reply.'); finish(true); });
+      };
+      const fetchSegment = idx => {
+        if (settled || stopped) return;
+        const mid = Number(meta.assistant_message_id) || 0;
+        if (!mid) { finish(true); return; }
+        const qs = ['message_id=' + encodeURIComponent(String(mid)), 'seg=' + encodeURIComponent(String(idx)), 'speed=' + encodeURIComponent(String(audioBaseSpeed))];
+        if (meta.voice) qs.push('voice=' + encodeURIComponent(String(meta.voice)));
+        if (meta.voice_language) qs.push('language=' + encodeURIComponent(String(meta.voice_language)));
+        fetch('/api/tts?' + qs.join('&'), { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (d) {
+            if (settled || stopped) return;
+            if (!d || !d.ok || !d.audio_b64) { finish(true); return; }
+            playSegment(idx, d.audio_b64, d.timing || null);
+          })
+          .catch(function () { if (!settled) finish(true); });
+      };
+      playSegment(0, b64, meta.speech_timing || null);
+      return;
+    }
     setState('speaking');
     let settled = false;
     const settle = reading => {
@@ -11493,6 +11651,7 @@ async function doChat(payload, opts) {
     }
   } catch (e) {}
   inflight = true;
+  let turnOk = false;
   try { if (window.ZivoListen && ZivoListen.state().playing) ZivoListen.pause(); } catch (e) {}
   const myEpoch = chatEpoch;
   const isRegen = payload.regenerate_message_id !== undefined && payload.regenerate_message_id !== null;
@@ -11592,7 +11751,8 @@ async function doChat(payload, opts) {
     if (payload.audio_b64 && j.transcript) addUser(j.transcript, { messageId: j.user_message_id, attachments: j.attachments || [], contextRefs: opts.selectionRef ? [opts.selectionRef] : [] });
     else if (j.user_message_id !== undefined && j.user_message_id !== null) { const ur = lastUserRow(); if (ur) setUserMessageId(ur, j.user_message_id); }
     const replyBaseSpeed = (typeof j.voice_speed === 'number' && isFinite(j.voice_speed) && j.voice_speed > 0) ? normalizeVoiceSpeed(j.voice_speed) : VOICE_SPEED_DEFAULT;
-    const reveal = addAssistant(j.reply, j.audio_b64, j.reasoning_effort, j.quiz, j.diagram, j.diagram_job, { thought: thought, messageId: j.assistant_message_id, sessionId: j.session_id || sessionId, sources: j.sources || [], blocks: j.blocks || [], practiceStates: j.practice_states || {}, reviewItems: j.review_items || [], quizAnswer: j.quiz_answer, reasoningWhy: j.reasoning_why || '', reasoningMode: j.reasoning_mode || '', voiceSpeed: replyBaseSpeed, speechTiming: j.speech_timing || null, canRegenerate: true, answerCacheHit: !!(j.answer_cache && j.answer_cache.hit) });
+    const playMeta = { speech_more: !!j.speech_more, speech_segments: Array.isArray(j.speech_segments) ? j.speech_segments : null, speech_timing: j.speech_timing || null, assistant_message_id: j.assistant_message_id || null, voice: j.voice || '', voice_language: j.voice_language || '' };
+    const reveal = addAssistant(j.reply, j.audio_b64, j.reasoning_effort, j.quiz, j.diagram, j.diagram_job, { thought: thought, messageId: j.assistant_message_id, sessionId: j.session_id || sessionId, sources: j.sources || [], blocks: j.blocks || [], practiceStates: j.practice_states || {}, reviewItems: j.review_items || [], quizAnswer: j.quiz_answer, reasoningWhy: j.reasoning_why || '', reasoningMode: j.reasoning_mode || '', voiceSpeed: replyBaseSpeed, speechTiming: j.speech_timing || null, speechMeta: playMeta, canRegenerate: true, answerCacheHit: !!(j.answer_cache && j.answer_cache.hit) });
     if (regenRow && regenRow.parentNode) {
       const newRow = $('thread') ? $('thread').lastElementChild : null;
       if (newRow && newRow !== regenRow) { regenRow.parentNode.insertBefore(newRow, regenRow); }
@@ -11615,7 +11775,8 @@ async function doChat(payload, opts) {
     if (j.memory) applyChatMemory(j.memory);
     if (payload.dictation && dictationPanelOpen()) loadDictationLog();
     if (opts.onReply) { try { opts.onReply(j); } catch (e) {} }
-    await playAnswer(j.audio_b64, reveal, replyBaseSpeed);
+    await playAnswer(j.audio_b64, reveal, replyBaseSpeed, playMeta);
+    turnOk = true;
     return {ok:true, j:j};
   } catch(e) {
     if (streamingAnswer) { try { streamingAnswer.remove(); } catch (e) {} }
@@ -11646,16 +11807,45 @@ async function doChat(payload, opts) {
   finally {
     if (activeChatAbort === ctrl) activeChatAbort = null;
     if (activeTurnId === turnId) activeTurnId = '';
-    if (myEpoch === chatEpoch) { inflight = false; updateUserEditAvailability(); }
+    if (myEpoch === chatEpoch) {
+      inflight = false; updateUserEditAvailability();
+      if (queuedFollowup) {
+        if (turnOk && state === 'idle' && !(voiceMode && voiceEnabled)) {
+          const q = queuedFollowup; queuedFollowup = null; renderQueuedFollowup();
+          setTimeout(function () {
+            if (chatEpoch !== myEpoch || state !== 'idle' || inflight) return;
+            addUser(q.text, {});
+            doChat({ text: q.text });
+          }, 30);
+        } else if (!turnOk) {
+          restoreQueuedFollowupToInput();
+        }
+      }
+    }
   }
 }
 function submitFromInput() {
-  if (state !== 'idle' || inflight || (voiceMode && voiceEnabled)) return;
+  const v = input.value.trim();
+  if (state !== 'idle' || inflight) {
+    if (state === 'thinking' && !(voiceMode && voiceEnabled) && v) {
+      if (guestPreviewBlocked()) {
+        if (window.zivoOnGuestLimit) window.zivoOnGuestLimit({ guest: authAccountState.guest });
+        return;
+      }
+      const muQ = window.ZivoUpload;
+      if (muQ && muQ.isUploading && muQ.isUploading()) { toast('Wait for the upload to finish first.'); return; }
+      if ((muQ && muQ.hasReadyAttachments && muQ.hasReadyAttachments()) || (window.ZivoDocs && ZivoDocs.hasPending && ZivoDocs.hasPending()) || (typeof hasPendingSelectionQuote === 'function' && hasPendingSelectionQuote())) {
+        toast('Wait for this reply to finish before adding files or excerpts.'); return;
+      }
+      input.value = ''; autosize(); updateSend();
+      queueFollowup(v);
+    }
+    return;
+  }
   if (guestPreviewBlocked()) {
     if (window.zivoOnGuestLimit) window.zivoOnGuestLimit({ guest: authAccountState.guest });
     return;
   }
-  const v = input.value.trim();
   const mu = window.ZivoUpload;
   if (mu && mu.isUploading && mu.isUploading()) { toast('Wait for the upload to finish first.'); return; }
   const upState = (mu && mu.getState) ? mu.getState() : { items: [] };
@@ -11673,6 +11863,10 @@ function submitFromInput() {
   doChat(chatPayload);
 }
 sendBtn.addEventListener('click', submitFromInput);
+(function initQueuedFollowup() {
+  const cancel = $('queuedFollowupCancel');
+  if (cancel) cancel.addEventListener('click', function () { clearQueuedFollowup(); try { input.focus(); } catch (e) {} });
+})();
 if (chatStopBtn) chatStopBtn.addEventListener('click', function () {
   if (state !== 'thinking') return;
   stopActiveWork();
@@ -11697,6 +11891,22 @@ const HISTORY_EMPTY_ICONS = {
 };
 function newSessionId() {
   return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('s-' + Date.now() + '-' + Math.random().toString(36).slice(2));
+}
+let prewarmTimer = 0, prewarmLastSid = '';
+function prewarmCurrentSession(force) {
+  if (!sessionId || document.body.dataset.page && document.body.dataset.page !== 'tutor') return;
+  if (!force && prewarmLastSid === sessionId) return;
+  if (prewarmTimer) { try { clearTimeout(prewarmTimer); } catch (e) {} }
+  prewarmTimer = setTimeout(function () {
+    prewarmTimer = 0;
+    if (!sessionId || inflight || state !== 'idle') return;
+    if (document.body.dataset.page && document.body.dataset.page !== 'tutor') return;
+    const sid = sessionId;
+    prewarmLastSid = sid;
+    try {
+      fetch('/api/prewarm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ session_id: sid }) }).catch(function () {});
+    } catch (e) {}
+  }, 220);
 }
 function readSessionHash() {
   const m = /^#chat=([A-Za-z0-9_-]{4,80})$/.exec(String(location.hash || ''));
@@ -11973,6 +12183,7 @@ function stopActiveWork() {
   try { if (activeChatAbort) activeChatAbort.abort(); } catch (e) {}
   activeChatAbort = null; activeTurnId = ''; inflight = false;
   activeUserEdit = null;
+  try { restoreQueuedFollowupToInput(); } catch (e) {}
   cancelLiveListening();
   if (state === 'listening') { recCancel = true; try { if (rec) rec.stop(); } catch (e) {} }
   if (voiceMode) {
@@ -12010,6 +12221,8 @@ async function openHistorySession(id, opts) {
   if (typeof closeReasonMenu === 'function') closeReasonMenu(false);
   sessionId = d.session.id;
   activeHistoryId = d.session.id; activeHistoryTitle = d.session.title || '';
+  try { prewarmCurrentSession(true); } catch (e) {}
+  try { clearQueuedFollowup(); } catch (e) {}
   try { setTeachState(d.persona || (d.session && d.session.persona) || 'default', d.goal_space ? d.goal_space.id : ((d.session && d.session.goal_space_id) || null), { silent: true }); } catch (e) {}
   try { loadGoalSpaces(); } catch (e) {}
   updateTopbarTitle();
@@ -12052,6 +12265,8 @@ function newChat() {
   clearPendingSelectionQuote();
   if (typeof closeReasonMenu === 'function') closeReasonMenu(false);
   sessionId = newSessionId();
+  try { prewarmCurrentSession(true); } catch (e) {}
+  try { clearQueuedFollowup(); } catch (e) {}
   activeHistoryId = null; activeHistoryTitle = '';
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
   const thread = $('thread'); if (thread) thread.textContent = '';
@@ -13381,7 +13596,7 @@ $('voiceEndBtn').addEventListener('click', () => { if (voiceMode) exitVoiceMode(
 $('voiceSkipBtn').addEventListener('click', function (e) { if (e) { e.preventDefault(); e.stopPropagation(); } skipOngoingVoice(); });
 $('dockOrbBtn').addEventListener('click', () => { skipOngoingVoice(); });
 // Clicking/typing in Type, pressing Escape, or attaching a file leaves voice mode for the light composer.
-input.addEventListener('focus', () => { if (voiceMode && state === 'idle') exitVoiceMode(); });
+input.addEventListener('focus', () => { if (voiceMode && state === 'idle') exitVoiceMode(); try { prewarmCurrentSession(); } catch (e) {} });
 window.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   const _zshOvE = document.getElementById('zshOverlay'); if (_zshOvE && !_zshOvE.hidden) return;
@@ -13914,6 +14129,22 @@ function startTutorPrompt(text) {
   try { autosize(); } catch (e) {}
   try { updateSend(); } catch (e) {}
   try { input.focus({ preventScroll: true }); } catch (e) {}
+}
+function askFollowUp(text) {
+  navigatePage('tutor', { noFocus: true, keepScroll: true });
+  if (!input) return;
+  const clean = String(text || '').trim();
+  if (!clean) return;
+  if (state !== 'idle' || inflight) {
+    if (state === 'thinking' && !(voiceMode && voiceEnabled)) queueFollowup(clean);
+    else startTutorPrompt(clean);
+    return;
+  }
+  if (voiceMode && typeof exitVoiceMode === 'function') { try { exitVoiceMode(); } catch (e) {} }
+  input.value = clean;
+  try { autosize(); } catch (e) {}
+  try { updateSend(); } catch (e) {}
+  submitFromInput();
 }
 
 /* ── Writing coach page ─────────────────────────────────────────────── */
@@ -14572,6 +14803,14 @@ function libPillClass(type) {
   if (type === 'diagram') return 'lib-pill is-diagram';
   return 'lib-pill';
 }
+function practiseLibraryItem(it) {
+  if (!it || !it.session_id) return;
+  Promise.resolve(openHistorySession(it.session_id)).then(function () {
+    setTimeout(function () {
+      askFollowUp('Quiz me on "' + String(it.title || 'that idea').slice(0, 90) + '" with one quick check. Keep it focused on the main idea.');
+    }, 160);
+  }).catch(function () { toast('Could not open that chat for practice.'); });
+}
 function renderLibraryItems() {
   const grid = $('libraryGrid'), countEl = $('libraryCount');
   if (!grid) return;
@@ -14616,6 +14855,7 @@ function renderLibraryItems() {
     if (when) bits.push(when);
     foot.appendChild(wsNode('span', 'lib-source', bits.join(' · ')));
     foot.appendChild(wsButton('Open chat', 'pg-btn is-sm', function() { openHistorySession(it.session_id); }));
+    if (it.session_id) foot.appendChild(wsButton('Quiz me', 'pg-btn is-sm', function() { practiseLibraryItem(it); }, { ariaLabel: 'Ask Zivo a quick check on ' + String(it.title || 'this saved aid'), title: 'Open this chat and start a quick check on this saved aid' }));
     card.appendChild(foot);
     grid.appendChild(card);
   });
@@ -15429,7 +15669,7 @@ function reviewOverlayOpen() { const ov = $('reviewOverlay'); return !!(ov && !o
 function newReviewState(tab) {
   return {
     tab: tab === 'map' ? 'map' : 'review', seq: 0, loading: false, error: '', data: null, items: [], index: 0,
-    mode: 'due', summary: null, selected: null, result: null, submitting: false, submitError: '',
+    mode: 'due', filter: '', order: '', summary: null, selected: null, result: null, submitting: false, submitError: '',
     gradesBusy: false, revealed: false, itemShownAt: Date.now(), doneCount: 0, correctCount: 0,
     againCount: 0, finished: false, mastery: null, masteryLoading: false, masteryError: '',
     confidence: null, hintsUsed: 0, remedyState: null
@@ -15527,13 +15767,17 @@ function loadReviewQueue(mode, opts) {
   opts = opts || {};
   const st = reviewState, seq = ++st.seq;
   st.loading = true; st.error = ''; st.mode = mode === 'all' ? 'all' : 'due';
+  st.filter = (opts && opts.filter) ? String(opts.filter) : '';
+  st.order = (opts && opts.order) ? String(opts.order) : '';
   if (!opts.keepItems) {
     st.items = []; st.index = 0; st.selected = null; st.result = null; st.revealed = false; st.submitting = false;
     st.gradesBusy = false; st.submitError = ''; st.finished = false; st.doneCount = 0; st.correctCount = 0; st.againCount = 0;
     st.confidence = null; st.hintsUsed = 0; st.remedyState = null;
   }
   paintReviewChrome(); renderReviewOverlay();
-  reviewFetch('/api/review?mode=' + encodeURIComponent(st.mode) + '&limit=50').then(function (res) {
+  reviewFetch('/api/review?mode=' + encodeURIComponent(st.mode) + '&limit=50'
+    + (st.filter ? '&filter=' + encodeURIComponent(st.filter) : '')
+    + (st.order ? '&order=' + encodeURIComponent(st.order) : '')).then(function (res) {
     if (reviewState !== st || seq !== st.seq) return;
     if (!res.ok || !res.d || !res.d.ok) throw new Error((res.d && res.d.error) || 'Review queue unavailable');
     st.data = res.d; st.items = Array.isArray(res.d.items) ? res.d.items : []; st.summary = res.d.summary || {};
@@ -15593,6 +15837,19 @@ function openReviewOverlay(tab) {
   paintReviewChrome();
   const c = $('reviewClose'); if (c) { try { c.focus({ preventScroll: true }); } catch (e) { try { c.focus(); } catch (err) {} } }
   if (reviewState.tab === 'map') loadReviewMastery(); else loadReviewQueue('due');
+}
+function openWeakReview() {
+  if (window.ZivoReview) {
+    if (!reviewOverlayOpen()) openReviewOverlay('review');
+    else if (reviewState && reviewState.tab !== 'review') setReviewTab('review');
+    loadReviewQueue('all', { filter: 'wobbly' });
+  }
+}
+function openAdaptiveReview() {
+  if (!window.ZivoReview) return;
+  if (!reviewOverlayOpen()) openReviewOverlay('review');
+  else if (reviewState && reviewState.tab !== 'review') setReviewTab('review');
+  loadReviewQueue('due', { order: 'adaptive' });
 }
 function closeReviewOverlay(refocus) {
   const ov = $('reviewOverlay'); if (!ov || ov.hidden) return;
@@ -15704,6 +15961,11 @@ function renderReviewRoom(body) {
       list.appendChild(b);
     });
     card.appendChild(list);
+    if (!res && !st.submitting) {
+      const knownRow = wsNode('div', 'review-actions');
+      knownRow.appendChild(wsButton('I know this', 'pg-btn is-sm', function () { markReviewKnown(item); }, { id: 'reviewKnownBtn', ariaLabel: 'Skip ahead: I already know this item', title: 'Schedule a quick spot check later instead of answering now' }));
+      card.appendChild(knownRow);
+    }
     if (res) {
       const fb = wsNode('div', 'review-feedback ' + (res.correct ? 'is-correct' : 'is-wrong')); fb.setAttribute('role', 'status');
       const strong = wsNode('strong', '', res.correct ? 'Correct. ' : ('Not quite. The correct answer is ' + (letters[Number(res.correct_answer)] || '') + '. '));
@@ -15744,6 +16006,10 @@ function renderReviewMap(body) {
     wsStat('Saved items', Number(totals.total) || 0, '', (Number(totals.quiz) || 0) + ' quick checks · ' + (Number(totals.flashcard) || 0) + ' flashcards')
   );
   body.appendChild(stats);
+  if (totals.avg_elapsed_sec !== null && totals.avg_elapsed_sec !== undefined) {
+    const spentMin = Math.max(1, Math.round((Number(totals.elapsed_ms_total) || 0) / 60000));
+    body.appendChild(wsNode('p', 'review-section-sub', 'Average answer time: ' + Number(totals.avg_elapsed_sec) + 's · ' + spentMin + ' min of focused attempts logged.'));
+  }
   const topics = Array.isArray(m.topics) ? m.topics.filter(function (t) { return Number(t.total || 0) > 0; }) : [];
   if (!topics.length) {
     body.appendChild(pgEmpty('progress', 'Your learning map starts here', 'Answer a quick check or rate a flashcard and each topic will gather its own mastery bar and accuracy here.', [
@@ -15773,6 +16039,21 @@ function renderReviewMap(body) {
     row.append(main, bar, side); list.appendChild(row);
   });
   body.appendChild(list);
+  const misconceptions = Array.isArray(m.misconceptions) ? m.misconceptions : [];
+  if (misconceptions.length) {
+    body.appendChild(wsNode('h3', 'review-section-title', 'Recurring wrong picks'));
+    body.appendChild(wsNode('p', 'review-section-sub', 'Tempting wrong answers that show up most often. A short weak-spot session targets them.'));
+    const mlist = wsNode('div', 'review-misconception-list'); mlist.id = 'reviewMisconceptionList';
+    misconceptions.slice(0, 5).forEach(function (mc) {
+      const row = wsNode('div', 'review-recent-row');
+      row.appendChild(wsNode('span', 'review-result-pill is-wrong', Number(mc.count || 0) + 'x'));
+      const main = wsNode('div', 'review-recent-main');
+      main.appendChild(wsNode('div', 'review-recent-prompt', richPlain(String(mc.example_prompt || '').slice(0, 160))));
+      main.appendChild(wsNode('div', 'review-recent-meta', (mc.topic || 'General') + ' · chose "' + String(mc.selected_text || '').slice(0, 90) + '" over "' + String(mc.correct_text || '').slice(0, 90) + '"'));
+      row.appendChild(main); mlist.appendChild(row);
+    });
+    body.appendChild(mlist);
+  }
   const recent = Array.isArray(m.recent) ? m.recent : [];
   if (recent.length) {
     body.appendChild(wsNode('h3', 'review-section-title', 'Recent attempts'));
@@ -15796,6 +16077,7 @@ function renderReviewMap(body) {
   const acts = wsNode('div', 'review-actions'); acts.style.marginTop = '16px';
   acts.appendChild(wsButton('Back to review', 'pg-btn is-primary', function () { setReviewTab('review'); }));
   if (Number(summary.due_now) > 0) acts.appendChild(wsButton('Review ' + Number(summary.due_now) + ' due', 'pg-btn', function () { setReviewTab('review'); loadReviewQueue('due'); }));
+  if (misconceptions.length) acts.appendChild(wsButton('Review weak spots', 'pg-btn', function () { openWeakReview(); }, { id: 'reviewMapWeakBtn' }));
   body.appendChild(acts);
 }
 function reviewFocusable() {
@@ -15827,6 +16109,31 @@ function handleReviewOverlayKey(e) {
   if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeReviewOverlay(true); return; }
   if (reviewArrowTab(e)) return;
   if (e.key === 'Tab') { e.stopPropagation(); reviewTrapTab(e); }
+  if (isEditableTarget(e.target)) return;
+  const st = reviewState;
+  if (!st || st.tab !== 'review' || st.loading || st.error || st.finished) return;
+  const items = Array.isArray(st.items) ? st.items : [];
+  if (st.index >= items.length) return;
+  const item = items[st.index]; if (!item) return;
+  const key = String(e.key || '').toLowerCase();
+  const pick = parseAnswerIndexKey(key);
+  const onButton = !!(e.target && /^(BUTTON|A)$/.test(e.target.tagName || ''));
+  if (item.kind === 'flashcard') {
+    if (!st.revealed) {
+      if ((key === 'enter' || key === ' ') && !onButton) { e.preventDefault(); e.stopPropagation(); st.revealed = true; renderReviewOverlay(); focusReviewPrimary(); }
+      return;
+    }
+    if (pick >= 0 && pick <= 3 && !st.gradesBusy) {
+      e.preventDefault(); e.stopPropagation();
+      submitReviewGrade(item, ['again', 'hard', 'good', 'easy'][pick]);
+    }
+    return;
+  }
+  if (!st.result) {
+    if (pick >= 0 && pick <= 3 && !st.submitting) { e.preventDefault(); e.stopPropagation(); submitReviewQuiz(item, pick); }
+    return;
+  }
+  if ((key === 'enter' || key === ' ') && !onButton) { e.preventDefault(); e.stopPropagation(); reviewAdvance(); }
 }
 function ensureReviewFocus() {
   if (!reviewOverlayOpen()) return;
@@ -15877,6 +16184,22 @@ function submitReviewQuiz(item, selected) {
     renderReviewOverlay();
   });
 }
+function markReviewKnown(item) {
+  const st = reviewState; if (!st || st.submitting || st.result) return;
+  st.submitting = true; st.submitError = ''; st.selected = null; renderReviewOverlay();
+  const elapsed = Math.max(0, Date.now() - (st.itemShownAt || Date.now()));
+  reviewFetch('/api/review/known', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ item_id: item.id, elapsed_ms: elapsed }) }).then(function (res) {
+    if (reviewState !== st) return;
+    if (!res.ok || !res.d || !res.d.ok) throw new Error((res.d && res.d.error) || 'Could not skip that item');
+    st.submitting = false; st.mastery = null; st.doneCount += 1; st.correctCount += 1;
+    if (res.d.summary) { st.summary = res.d.summary; st.data = Object.assign({}, st.data || {}, { summary: res.d.summary }); updateReviewBadgeFromSummary(res.d.summary); }
+    reviewAdvance();
+  }).catch(function (e) {
+    if (reviewState !== st) return;
+    st.submitting = false; st.submitError = (e && e.message) ? String(e.message) : 'Could not skip that item';
+    renderReviewOverlay();
+  });
+}
 function submitReviewGrade(item, grade) {
   const st = reviewState; if (!st || st.gradesBusy) return;
   st.gradesBusy = true; st.submitError = ''; renderReviewOverlay();
@@ -15917,6 +16240,7 @@ window.ZivoReview = {
     const st = reviewState || {};
     return { open: reviewOverlayOpen(), tab: st.tab || 'review', loading: !!st.loading, error: st.error || '', mode: st.mode || 'due',
       items: (st.items || []).length, index: st.index || 0, finished: !!st.finished, summary: st.summary || null,
+      filter: st.filter || '', order: st.order || '',
       current: (st.items && st.items[st.index]) || null, result: st.result || null, revealed: !!st.revealed,
       confidence: st.confidence || null, hintsUsed: st.hintsUsed || 0, remedy: st.remedyState || null,
       mastery: st.mastery || null, masteryLoading: !!st.masteryLoading, masteryError: st.masteryError || '' };
@@ -15958,6 +16282,10 @@ function getCmdkItems() {
     { id: 'action-sidebar', group: 'Actions', title: 'Toggle sidebar', hint: 'Collapse or open chat history', keys: ['⌘', '\\'], icon: 'sidebar', run: function() { toggleSidebar(); } },
     { id: 'action-focus', group: 'Actions', title: 'Focus message box', hint: 'Jump to the Tutor composer', keys: ['⌘', '/'], icon: 'focus', run: function() { focusComposer(); } },
     { id: 'action-review-room', group: 'Actions', title: 'Open review room', hint: 'Mixed spaced review of due quick checks and flashcards', icon: 'target', run: function() { openReviewOverlay('review'); } },
+    { id: 'action-continue-studying', group: 'Actions', title: 'Continue studying', hint: 'Reopen your most recent chat and keep going', icon: 'tutor', run: function() { if (Array.isArray(historySessions) && historySessions.length) openHistorySession(historySessions[0].id); else navigatePage('today'); } },
+    { id: 'action-weak-spots', group: 'Actions', title: 'Review weak spots', hint: 'Practice wobbly and leech items from your ledger', icon: 'target', run: function() { if (typeof openWeakReview === 'function') openWeakReview(); } },
+    { id: 'action-quick5', group: 'Actions', title: 'Quick 5 practice', hint: 'Open the question bank for a fast 5-question set', icon: 'practice', run: function() { navigatePage('practice'); if (window.ZivoPractice && typeof ZivoPractice.setTab === 'function') ZivoPractice.setTab('bank'); } },
+    { id: 'action-focus5', group: 'Actions', title: 'Start a 5-min focus sprint', hint: 'Short count-up learning sprint', icon: 'clock', run: function() { startFocusSprint(5); } },
     { id: 'action-backup', group: 'Actions', title: 'Create a backup now', hint: 'Verified archive of your workspace data', icon: 'backup', run: function() { if (window.ZivoData && ZivoData.backupNow) ZivoData.backupNow(); } },
     ...(authAccountState.auth_enabled && authAccountState.authenticated ? [{ id: 'action-sign-out', group: 'Actions', title: 'Sign out', hint: 'Sign out of this Zivo workspace on this browser', icon: 'account', run: function() { signOutZivo(); } }] : []),
     { id: 'action-search-messages', group: 'Actions', title: 'Search every message', hint: 'Type ? in the palette to search chats, quizzes, cards and sources', icon: 'search', run: function() { openCmdk(); setTimeout(function() { const i = $('cmdkInput'); if (i) { i.value = '?'; i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); } }, 40); } },
@@ -17142,10 +17470,28 @@ const docState = {
   docs: [], total: 0, collections: [], quota: null,
   query: '', collectionId: null, manage: false, newColName: '',
   renamingId: null, renameDraft: '', confirmDeleteId: null,
-  adding: false, addStatus: ''
+  studyingId: null, adding: false, addStatus: ''
 };
 const docPreview = { doc: null, loading: false, error: '', editing: false, draft: '', saving: false, status: '', statusError: false, id: null };
 let pendingShelfDocs = [];
+let sourceMasteryMap = {};
+let sourceMasteryLoading = false;
+let sourceMasteryLoaded = false;
+function loadSourceMastery(force) {
+  if (sourceMasteryLoading) return;
+  if (sourceMasteryLoaded && !force) return;
+  sourceMasteryLoading = true;
+  apiJson('/api/documents/mastery').then(function (res) {
+    sourceMasteryLoading = false;
+    if (!res.ok || !res.data || !res.data.ok) return;
+    const map = {};
+    (Array.isArray(res.data.sources) ? res.data.sources : []).forEach(function (s) { if (s && s.document_id != null) map[String(s.document_id)] = s; });
+    sourceMasteryMap = map;
+    sourceMasteryLoaded = true;
+    const active = document.activeElement;
+    if (document.body.dataset.page === 'sources' && !(active && active.id === 'srcSearch')) renderSourcesPage();
+  }).catch(function () { sourceMasteryLoading = false; });
+}
 
 function syncBodyModalClass() {
   const d = $('docOverlay'), e = $('examOverlay');
@@ -17209,6 +17555,48 @@ function removePendingDoc(id) {
   pendingShelfDocs = pendingShelfDocs.filter(function (d) { return d.document_id !== id; });
   if (pendingShelfDocs.length !== before) { renderComposerDocs(); try { updateSend(); } catch (e) {} }
 }
+async function startDocStudySet(doc) {
+  if (!doc || !doc.id || docState.studyingId) return;
+  docState.studyingId = String(doc.id);
+  if (document.body.dataset.page === 'sources') renderSourcesPage();
+  const baseTitle = String(doc.filename || 'Study set').replace(/\.[A-Za-z0-9]{1,8}$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 80) || 'Study set';
+  try {
+    const res = await apiJson('/api/quiz_packs', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ document_ids: [String(doc.id)], count: 5, title: baseTitle, topic: baseTitle })
+    });
+    docState.studyingId = null;
+    if (!res.ok || !res.data || !res.data.ok) {
+      toast(apiErr(res, 'Could not build a study set from that source.'));
+      if (document.body.dataset.page === 'sources') renderSourcesPage();
+      return;
+    }
+    const total = Number(res.data.total_items) || 0;
+    toast('Study set ready: ' + total + ' questions added to Practice and Review.');
+    try { if (typeof refreshReviewBadge === 'function') refreshReviewBadge(); } catch (e) {}
+    try { loadSourceMastery(true); } catch (e) {}
+    if (document.body.dataset.page === 'sources') renderSourcesPage();
+    if (typeof openReviewOverlay === 'function') openReviewOverlay('review');
+  } catch (e) {
+    docState.studyingId = null;
+    toast('Could not build a study set from that source.');
+    if (document.body.dataset.page === 'sources') renderSourcesPage();
+  }
+}
+
+function startDocPractice(doc) {
+  if (!doc || !doc.id) return;
+  attachDocToComposer(doc);
+  setTimeout(function () {
+    const prompt = 'Quiz me on this source with a few quick checks, one at a time. Start with one quick check now.';
+    if (state !== 'idle' || inflight) { try { startTutorPrompt(prompt); } catch (e) {} return; }
+    if (!input) return;
+    input.value = prompt;
+    try { autosize(); } catch (e) {}
+    try { updateSend(); } catch (e) {}
+    submitFromInput();
+  }, 140);
+}
 function attachDocToComposer(doc) {
   if (!doc || !doc.id) return;
   const id = String(doc.id);
@@ -17248,7 +17636,7 @@ function loadSourcesPage() {
     docState.error = (e && e.message) ? String(e.message) : 'Could not load your source shelf.';
   }).then(function () {
     if (seq !== docState.seq) return;
-    if (document.body.dataset.page === 'sources') renderSourcesPage();
+    if (document.body.dataset.page === 'sources') { renderSourcesPage(); loadSourceMastery(); }
   });
 }
 function sourcesQueryChanged() {
@@ -17305,6 +17693,14 @@ function docCard(doc) {
   card.appendChild(tags);
 
   card.appendChild(wsNode('p', 'src-preview', doc.preview || 'No preview text available.'));
+  const sm = sourceMasteryMap[String(doc.id)];
+  if (sm && Number(sm.total_questions) > 0) {
+    const smBits = ['Study set: ' + Number(sm.total_questions) + (Number(sm.total_questions) === 1 ? ' question' : ' questions')];
+    if (sm.accuracy !== null && sm.accuracy !== undefined) smBits.push(Number(sm.accuracy) + '% accuracy');
+    smBits.push(Number(sm.mastered || 0) + ' mastered');
+    if ((Number(sm.new || 0) + Number(sm.learning || 0)) > 0) smBits.push((Number(sm.new || 0) + Number(sm.learning || 0)) + ' to learn');
+    card.appendChild(wsNode('p', 'src-sub src-mastery', smBits.join(' · ')));
+  }
 
   const actions = wsNode('div', 'src-actions');
   actions.appendChild(wsButton('Ask Zivo', 'pg-btn is-sm is-primary', function () { attachDocToComposer(doc); }));
@@ -17320,6 +17716,10 @@ function docCard(doc) {
   actions.appendChild(sel);
   const del = wsButton(docState.confirmDeleteId === doc.id ? 'Delete?' : 'Delete', 'pg-btn is-sm src-del' + (docState.confirmDeleteId === doc.id ? ' is-confirming' : ''), function () { requestDeleteDoc(doc); }, { ariaLabel: 'Delete ' + (doc.filename || 'document') });
   actions.appendChild(del);
+  actions.appendChild(wsButton('Quiz me', 'pg-btn is-sm src-quiz', function () { startDocPractice(doc); }, { ariaLabel: 'Quiz me on ' + (doc.filename || 'document'), title: 'Start a few quick checks on this source' }));
+  const studyBusy = docState.studyingId === String(doc.id);
+  const studyBtn = wsButton(studyBusy ? 'Building set…' : 'Study set', 'pg-btn is-sm is-primary src-study-set', function () { startDocStudySet(doc); }, { ariaLabel: (studyBusy ? 'Building study set for ' : 'Build a 5-question study set from ') + (doc.filename || 'document'), title: 'Build a 5-question study set from this source and open review', disabled: studyBusy || !!docState.studyingId });
+  actions.appendChild(studyBtn);
   card.appendChild(actions);
   return card;
 }
@@ -19582,6 +19982,8 @@ function renderTodayCard() {
   if (progressExtras.activeFocus) {
     focusRow.appendChild(wsButton('Resume ' + Number(progressExtras.activeFocus.duration_min || 25) + ' min sprint', 'pg-btn is-sm is-primary', function () { openFocusOverlay(progressExtras.activeFocus); }, { id: 'focusResumeBtn' }));
   }
+  focusRow.appendChild(wsButton('5 min', 'pg-btn is-sm', function () { startFocusSprint(5); }, { id: 'focusStart5' }));
+  focusRow.appendChild(wsButton('10 min', 'pg-btn is-sm', function () { startFocusSprint(10); }, { id: 'focusStart10' }));
   focusRow.appendChild(wsButton('25 min', 'pg-btn is-sm', function () { startFocusSprint(25); }, { id: 'focusStart25' }));
   focusRow.appendChild(wsButton('50 min', 'pg-btn is-sm', function () { startFocusSprint(50); }, { id: 'focusStart50' }));
   card.appendChild(focusRow);
@@ -19724,6 +20126,11 @@ function renderFocusOverlay() {
     body.appendChild(wsNode('p', 'today-empty', db.next_step || ''));
     if (ses.plan_item_title) body.appendChild(wsNode('p', 'today-empty', 'Plan item: ' + ses.plan_item_title + (db.plan_item_done ? ' · marked done' : '')));
     if (!db.plan_item_done && ses.plan_item_id) foot.appendChild(wsButton('Mark plan item done', 'pg-btn', function () { markFocusPlanDone(); }, { id: 'focusPlanDoneBtn' }));
+    const focusTopic = ses.plan_item_title || (Array.isArray(db.topics) && db.topics[0]) || '';
+    foot.appendChild(wsButton('Quiz me on this', 'pg-btn', function () {
+      closeFocusOverlay(false);
+      askFollowUp(focusTopic ? ('Quiz me on ' + focusTopic + ' with one quick check. Keep it focused on the main idea.') : 'Quiz me on what I just studied with one quick check.');
+    }, { id: 'focusQuizBtn', ariaLabel: 'Ask Zivo for a quick check on this sprint' }));
     foot.appendChild(wsButton('Done', 'pg-btn is-primary', function () { closeFocusOverlay(); }, { id: 'focusDoneBtn' }));
     return;
   }
@@ -19738,6 +20145,10 @@ function renderFocusOverlay() {
   const track = wsNode('div', 'focus-track'); const fill = wsNode('div', 'focus-fill'); fill.id = 'focusFill'; fill.style.width = Math.min(100, Math.round(elapsed * 100 / (targetMin * 60))) + '%';
   track.appendChild(fill); body.appendChild(track);
   if (ses.plan_item_title) body.appendChild(wsNode('p', 'today-empty', 'Tied to plan item: ' + ses.plan_item_title));
+  const learnRow = wsNode('div', 'today-focus-row'); learnRow.style.margin = '6px 0 4px';
+  learnRow.appendChild(wsButton('Due reviews', 'pg-btn is-sm', function () { closeFocusOverlay(false); if (typeof openReviewOverlay === 'function') openReviewOverlay('review'); }, { id: 'focusDueBtn', ariaLabel: 'Open due reviews without ending the focus sprint' }));
+  learnRow.appendChild(wsButton('Quick 5', 'pg-btn is-sm', function () { closeFocusOverlay(false); navigatePage('practice'); if (window.ZivoPractice && typeof ZivoPractice.setTab === 'function') ZivoPractice.setTab('bank'); }, { id: 'focusQuick5Btn', ariaLabel: 'Open Practice quick 5 without ending the focus sprint' }));
+  body.appendChild(learnRow);
   const ta = document.createElement('textarea'); ta.className = 'focus-note'; ta.id = 'focusNote'; ta.maxLength = 500; ta.placeholder = 'Optional note about this sprint';
   ta.setAttribute('aria-label', 'Optional focus note');
   ta.addEventListener('input', function () { focusState.note = ta.value; });
@@ -20589,6 +21000,40 @@ function prUpdateBankStartUi() {
   const st = $('prBankStatus');
   if (st) { st.hidden = !b.status; st.textContent = b.status || ''; st.className = 'pr-status' + (b.statusError ? ' is-error' : (b.status ? ' is-ok' : '')); }
 }
+async function prStartQuickSet(kind) {
+  const b = practiceState.bank;
+  if (b.starting) return;
+  const quizzes = (b.items || []).filter(function (it) { return it && it.kind === 'quiz' && Number(it.id) > 0; });
+  let ids = [], title = 'Quick 5', count = 5;
+  if (kind === 'random') {
+    title = 'Random 5'; ids = quizzes.map(function (it) { return Number(it.id); });
+    for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = ids[i]; ids[i] = ids[j]; ids[j] = t; }
+    ids = ids.slice(0, 5);
+  } else if (kind === 'weak') {
+    title = 'Weakest 5';
+    const attempted = quizzes.filter(function (it) { return Number(it.attempts) > 0; });
+    const pool = attempted.length ? attempted : quizzes;
+    pool.sort(function (a, c) {
+      const pa = (a.percent_correct == null || a.percent_correct === '') ? 50 : Number(a.percent_correct);
+      const pc = (c.percent_correct == null || c.percent_correct === '') ? 50 : Number(c.percent_correct);
+      if (pa !== pc) return pa - pc;
+      const wa = (a.top_wrong && Number(a.top_wrong.count)) || 0, wc = (c.top_wrong && Number(c.top_wrong.count)) || 0;
+      return wc - wa;
+    });
+    ids = pool.slice(0, 5).map(function (it) { return Number(it.id); });
+  }
+  b.starting = true; b.status = 'Starting ' + title.toLowerCase() + '…'; b.statusError = false; prUpdateBankStartUi();
+  const minutes = Math.max(1, Number(prDraft.bankMinutes) || 10);
+  const payload = ids.length
+    ? { title: title, time_limit_sec: 10 * 60, count: ids.length, source: 'bank', bank_ids: ids }
+    : { title: title, time_limit_sec: 10 * 60, count: count, source: 'bank' };
+  payload.time_limit_sec = Math.max(1, Math.min(minutes, 10)) * 60;
+  const out = await examStartRequest(payload);
+  b.starting = false;
+  if (!out.ok) { b.status = out.error; b.statusError = true; prUpdateBankStartUi(); return; }
+  b.status = ''; prUpdateBankStartUi();
+  openExam(out.exam.id);
+}
 async function prStartBankPractice() {
   const b = practiceState.bank;
   if (b.starting) return;
@@ -20628,7 +21073,11 @@ function prBuildBank(body) {
   const startBtn = wsButton('Start practice exam (0 selected)', 'pg-btn is-sm is-primary', function () { prStartBankPractice(); }, { id: 'prBankStart' });
   startBtn.disabled = true;
   const st = prStatusEl('prBankStatus', b.status, b.statusError);
-  c1.card.append(filters, search, countLine, prField('Timed practice length', minuteSel), startBtn, st, wsNode('p', 'pr-note', 'Answers and explanations stay hidden until you submit. Practice exams are completely optional and never affect your normal tutor or review room.'));
+  const quickRow = wsNode('div', 'today-actions'); quickRow.style.margin = '0 0 4px';
+  quickRow.appendChild(wsButton('Quick 5', 'pg-btn is-sm is-primary', function () { prStartQuickSet('quick'); }, { id: 'prBankQuick5', title: 'Start a fast 5-question practice set from your bank' }));
+  quickRow.appendChild(wsButton('Random 5', 'pg-btn is-sm', function () { prStartQuickSet('random'); }, { id: 'prBankRandom5', title: 'Start 5 random questions from the loaded bank' }));
+  quickRow.appendChild(wsButton('Weakest 5', 'pg-btn is-sm', function () { prStartQuickSet('weak'); }, { id: 'prBankWeak5', title: 'Start 5 questions from your weakest or most-missed bank items' }));
+  c1.card.append(filters, search, countLine, quickRow, prField('Timed practice length', minuteSel), startBtn, st, wsNode('p', 'pr-note', 'Answers and explanations stay hidden until you submit. Practice exams are completely optional and never affect your normal tutor or review room.'));
   left.appendChild(c1.card);
 
   const c2 = prCard('Saved questions', 'practice', 'Every quick check and flashcard deck from your chats plus generated quiz packs lands here, deduplicated by question.');
@@ -21686,7 +22135,10 @@ const REPLY_EXTRA_ICONS = {
   listen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 9.5v5h3.2L12 18V6L7.7 9.5H4.5Z"/><path d="M15.4 9.2a4 4 0 0 1 0 5.6"/><path d="M17.8 6.8a7.4 7.4 0 0 1 0 10.4"/></svg>',
   queue: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h10M4.5 12h10M4.5 17h6"/><path d="M15.8 9.6v6.8l4.4-3.4-4.4-3.4Z" fill="currentColor" stroke="none"/></svg>',
   regen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19.2 12a7.2 7.2 0 1 1-2.1-5.1"/><path d="M19.2 4.2v4.2H15"/></svg>',
-  fork: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="5.6" r="2.1"/><circle cx="17" cy="5.6" r="2.1"/><circle cx="12" cy="18.6" r="2.1"/><path d="M7 7.7v2.4a2.4 2.4 0 0 0 2.4 2.4h5.2a2.4 2.4 0 0 0 2.4-2.4V7.7M12 12.5v4"/></svg>'
+  fork: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="5.6" r="2.1"/><circle cx="17" cy="5.6" r="2.1"/><circle cx="12" cy="18.6" r="2.1"/><path d="M7 7.7v2.4a2.4 2.4 0 0 0 2.4 2.4h5.2a2.4 2.4 0 0 0 2.4-2.4V7.7M12 12.5v4"/></svg>',
+  quiz: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.2"/><path d="M9.2 9.4a2.8 2.8 0 0 1 5.5.9c0 2.1-2.8 2.3-2.8 4.3"/><circle cx="12" cy="17.4" r=".9" fill="currentColor" stroke="none"/></svg>',
+  cards: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6.2" width="12.5" height="13.6" rx="2.2"/><path d="M7.6 4h12.2v11.8"/><path d="M7.8 11h4.8M7.8 14.4h3.2"/></svg>',
+  explain: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5h15v9.5H10l-4 3v-3H4.5V6.5Z"/><path d="M8 9.5h8M8 12.4h5"/></svg>'
 };
 function replyExtraButton(kind, label, iconHtml, onClick, ariaLabel, title) {
   const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'replay reply-' + kind + ' reply-extra';
@@ -22002,6 +22454,13 @@ function todayPageRepick() {
     loadTodayPage(true);
   }).catch(function () { toast('Could not re-pick today\'s three.'); });
 }
+function startTodaySession() {
+  const data = todayPageState.data || {};
+  const due = Number(((data.digest || {}).due || {}).due_now || 0);
+  if (due > 0 && typeof openReviewOverlay === 'function') { openReviewOverlay('review'); return; }
+  navigatePage('practice');
+  setTimeout(function () { if (window.ZivoPractice && typeof ZivoPractice.setTab === 'function') ZivoPractice.setTab('bank'); }, 80);
+}
 function renderTodayPage() {
   if (!document.body || document.body.dataset.page !== 'today') return;
   const host = $('pageToday'); if (!host) return;
@@ -22018,7 +22477,8 @@ function renderTodayPage() {
   host.appendChild(pageHeader('today', 'Today', title,
     'What to study next' + (dateLabel ? ' · ' + dateLabel : '') + '.',
     [
-      { label: 'Ask Zivo', cls: 'pg-btn is-primary', id: 'todayAskBtn', onClick: function () { focusComposer(); } },
+      { label: 'Start session', cls: 'pg-btn is-primary', id: 'todayStartSessionBtn', onClick: startTodaySession },
+      { label: 'Ask Zivo', cls: 'pg-btn', id: 'todayAskBtn', onClick: function () { focusComposer(); } },
       { label: due > 0 ? ('Review ' + due + ' due') : 'Review', cls: 'pg-btn', id: 'todayReviewPageBtn', onClick: function () { if (due > 0 && typeof openReviewOverlay === 'function') openReviewOverlay('review'); else navigatePage('review'); } }
     ]));
   if (!st.loaded) {
@@ -22163,7 +22623,83 @@ function renderTodayPage() {
 
   grid.append(left, right);
   host.appendChild(grid);
+  const jobsCard = wsNode('section', 'pg-card'); jobsCard.id = 'todayJobsCard';
+  host.appendChild(jobsCard);
   richApply(host);
+  loadTodayJobs();
+}
+const todayJobsState = { loading: false, loaded: false, jobs: [], error: '', busy: '' };
+const TODAY_JOB_LABELS = {
+  notes_generate: 'Notes studio', diagram: 'Tutor diagram', diagram_studio_generate: 'Diagrams studio',
+  diagram_studio_refine: 'Diagram refine', pregen_hint: 'Hint precompute'
+};
+function todayJobStatusLabel(status) {
+  var s = String(status || '').toLowerCase();
+  if (s === 'pending') return 'Queued';
+  if (s === 'running') return 'Working';
+  if (s === 'ready') return 'Ready';
+  if (s === 'failed') return 'Failed';
+  if (s === 'cancelled') return 'Cancelled';
+  return s || 'Job';
+}
+function renderTodayJobs() {
+  const card = $('todayJobsCard'); if (!card) return;
+  card.textContent = '';
+  const st = todayJobsState;
+  const head = wsNode('div', 'ui-head-row');
+  head.appendChild(uiPageIconTitle('clock', 'Study jobs'));
+  head.appendChild(wsButton('Refresh', 'pg-btn is-sm', function () { loadTodayJobs(true); }, { id: 'todayJobsRefreshBtn' }));
+  card.appendChild(head);
+  card.appendChild(wsNode('p', 'pg-card-sub', 'Background work across Notes, diagrams and hint precompute. Cancel anything you no longer need.'));
+  if (st.loading && !st.loaded) { card.appendChild(wsNode('p', 'ui-empty-note', 'Checking background jobs…')); return; }
+  if (st.error) { card.appendChild(wsNode('p', 'pr-status is-error', st.error)); return; }
+  const jobs = Array.isArray(st.jobs) ? st.jobs.slice(0, 8) : [];
+  if (!jobs.length) { card.appendChild(wsNode('p', 'ui-empty-note', 'No background study jobs right now.')); return; }
+  const list = wsNode('div', 'today-list');
+  jobs.forEach(function (job) {
+    const row = wsNode('div', 'pr-row');
+    const main = wsNode('div', 'pr-row-main');
+    main.appendChild(wsNode('b', 'ui-row-title', TODAY_JOB_LABELS[job.kind] || job.kind || 'Study job'));
+    const bits = [todayJobStatusLabel(job.status)];
+    if (job.progress) bits.push(Number(job.progress) + '%');
+    if (job.error) bits.push(String(job.error).slice(0, 80));
+    main.appendChild(wsNode('span', 'ui-row-meta', bits.join(' · ')));
+    row.appendChild(main);
+    const side = wsNode('div', 'pr-row-side');
+    if (job.status === 'pending' || job.status === 'running') {
+      side.appendChild(wsButton(st.busy === job.id ? 'Cancelling…' : 'Cancel', 'pg-btn is-sm is-danger', function () { cancelTodayJob(job.id); }, { disabled: st.busy === job.id, ariaLabel: 'Cancel ' + (TODAY_JOB_LABELS[job.kind] || 'study job') }));
+    }
+    row.appendChild(side);
+    list.appendChild(row);
+  });
+  card.appendChild(list);
+}
+function loadTodayJobs(force) {
+  if (!document.body || document.body.dataset.page !== 'today') return;
+  if (todayJobsState.loading) return;
+  if (todayJobsState.loaded && !force) { renderTodayJobs(); return; }
+  todayJobsState.loading = true; todayJobsState.error = '';
+  renderTodayJobs();
+  apiJson('/api/jobs?limit=20').then(function (res) {
+    todayJobsState.loading = false;
+    if (!res.ok || !res.data || !res.data.ok) throw new Error(apiErr(res, 'Study jobs are unavailable right now.'));
+    todayJobsState.jobs = Array.isArray(res.data.jobs) ? res.data.jobs : [];
+    todayJobsState.loaded = true;
+  }).catch(function (e) {
+    todayJobsState.loading = false;
+    todayJobsState.error = (e && e.message) ? String(e.message) : 'Study jobs are unavailable right now.';
+  }).then(function () { if (document.body && document.body.dataset.page === 'today') renderTodayJobs(); });
+}
+function cancelTodayJob(jobId) {
+  if (!jobId || todayJobsState.busy) return;
+  todayJobsState.busy = String(jobId);
+  renderTodayJobs();
+  apiJson('/api/jobs/' + encodeURIComponent(String(jobId)) + '/cancel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then(function (res) {
+    todayJobsState.busy = '';
+    if (!res.ok || !res.data || !res.data.ok) { toast(apiErr(res, 'Could not cancel that job.')); renderTodayJobs(); return; }
+    toast(res.data.cancelled ? 'Job cancelled' : 'Job is already finishing');
+    loadTodayJobs(true);
+  }).catch(function () { todayJobsState.busy = ''; toast('Could not cancel that job.'); renderTodayJobs(); });
 }
 
 /* ── Explore ─────────────────────────────────────────────────────────── */
@@ -22173,6 +22709,7 @@ const EXPLORE_TEMPLATES = [
   { id: 'connect', cat: 'Understand', title: 'Connect two ideas', desc: 'See how two topics overlap, where they differ, and why the link matters.', prompt: 'Connect these two ideas for me. Explain the shared pattern, the key difference and one example that makes the link obvious: ', time: '3 min' },
   { id: 'compare', cat: 'Understand', title: 'Compare and contrast', desc: 'Make a clean comparison table and name the trade-offs that actually matter.', prompt: 'Compare these two things side by side. Give me a compact comparison table, the main trade-offs and when I should choose each: ', time: '3 min' },
   { id: 'misconception', cat: 'Practice', title: 'Find my blind spot', desc: 'Ask me a few diagnostic questions and gently surface what I misunderstood.', prompt: 'Diagnose my understanding of this topic with a few short questions, one at a time. Start with a medium question and adapt based on my answer: ', time: '5 min' },
+  { id: 'placement', cat: 'Practice', title: 'Placement check first', desc: 'Take a short check before the lesson, skip what you know and target only gaps.', prompt: 'Run a short placement check on this topic before teaching me. Ask 5 to 8 quick questions one at a time, mark what I already know, and only teach what I miss: ', time: '5 min' },
   { id: 'quiz', cat: 'Practice', title: 'Quiz me step by step', desc: 'Practice a short adaptive quiz that gets harder when you are ready.', prompt: 'Quiz me on this topic. Ask one multiple-choice question at a time with four options, wait for my answer, then explain why: ', time: '5 min' },
   { id: 'flashcards', cat: 'Practice', title: 'Make flashcards', desc: 'Generate a focused deck that joins your spaced review queue.', prompt: 'Create a small set of high-value flashcards for this topic. Keep each side short and add the deck to my review items: ', time: '3 min' },
   { id: 'socratic', cat: 'Practice', title: 'Learn by being asked', desc: 'Work through a problem using hints and questions, not a lecture.', prompt: 'Coach me through a problem in this topic using the Socratic method. Ask me one step at a time and give hints before revealing anything: ', time: '6 min' },
@@ -22305,6 +22842,8 @@ function renderReviewPage() {
     'Due quick checks and flashcards, sorted for spaced review.',
     [
       { label: 'Start review', cls: 'pg-btn is-primary', id: 'reviewPageStartBtn', onClick: function () { if (typeof openReviewOverlay === 'function') openReviewOverlay('review'); } },
+      { label: 'Weak spots', cls: 'pg-btn', id: 'reviewPageWeakBtn', onClick: function () { if (typeof openWeakReview === 'function') openWeakReview(); } },
+      { label: 'Smart order', cls: 'pg-btn', id: 'reviewPageAdaptiveBtn', onClick: function () { if (typeof openAdaptiveReview === 'function') openAdaptiveReview(); }, title: 'Order due reviews toward your 75-85% success band' },
       { label: 'Learning map', cls: 'pg-btn', id: 'reviewPageMapBtn', onClick: function () { if (typeof openReviewOverlay === 'function') openReviewOverlay('map'); } },
       { label: 'Refresh', cls: 'pg-btn', id: 'reviewPageRefreshBtn', onClick: function () { loadReviewPage(true); } }
     ]));

@@ -295,7 +295,7 @@ const FLAT_AUDIT = `(() => {
     newPages.help = await ev("({ title:(document.querySelector('#pageHelp .page-title')||{}).textContent, cards:document.querySelectorAll('#pageHelp .pg-card').length, rows:document.querySelectorAll('#pageHelp .help-status-row').length, links:[...document.querySelectorAll('#pageHelp .help-link')].length, pricing:!!document.querySelector('#pageHelp a[href*=\"/site/pricing/\"]'), url:location.search, docTitle:document.title })");
     check('New workspace pages render live data: Today snapshot, Explore prompt library with live search, Review mastery stats, Plan cards/forms, Vocabulary notebook, Profile memory form, Account workspace links and Help status/public links (with URL + title sync)',
       /^Good (morning|afternoon|evening)/.test(newPages.today.title || '') && newPages.today.stats === 4 && newPages.today.quick === 6 && /page=today/.test(newPages.today.url) && /Today/.test(newPages.today.docTitle || '') &&
-      newPages.explore.cards === 20 && newPages.explore.cats === 7 && /20 prompts/.test(newPages.explore.count || '') && newPages.exploreSearch.cards === 1 && /flashcard/i.test(newPages.exploreSearch.title || '') &&
+      newPages.explore.cards === 21 && newPages.explore.cats === 7 && /21 prompts/.test(newPages.explore.count || '') && newPages.exploreSearch.cards === 1 && /flashcard/i.test(newPages.exploreSearch.title || '') &&
       newPages.review.title === 'Review' && newPages.review.stats === 4 && newPages.review.start && newPages.review.map && newPages.review.refresh &&
       newPages.plan.title === 'Plan' && newPages.plan.cards >= 4 && newPages.plan.add && newPages.plan.gen &&
       newPages.vocab.title === 'Vocabulary' && newPages.vocab.stats === 4 && newPages.vocab.form && newPages.vocab.search && newPages.vocab.due &&
@@ -379,7 +379,7 @@ const FLAT_AUDIT = `(() => {
     check('Command palette opens from the Shortcuts page with dialog/combobox ARIA, focused search input, grouped 30 commands, active Tutor row, flat solid panel and locked background scroll',
       cmd0.open === true && cmd0.role === 'dialog' && cmd0.modal === 'true' && cmd0.panelLabel === 'Command palette' && cmd0.focus === 'cmdkInput' &&
       cmd0.inputRole === 'combobox' && cmd0.expanded === 'true' && cmd0.controls === 'cmdkList' && cmd0.value === '' &&
-      cmd0.groups.join(',') === 'Pages,Actions,Appearance,Help' && cmd0.items === 30 && cmd0.activeIndex === '0' && cmd0.activeTitle === 'Tutor' && cmd0.activedescendant === 'cmdk-opt-0' &&
+      cmd0.groups.join(',') === 'Pages,Actions,Appearance,Help' && cmd0.items === 34 && cmd0.activeIndex === '0' && cmd0.activeTitle === 'Tutor' && cmd0.activedescendant === 'cmdk-opt-0' &&
       cmd0.keys.join(',') === 'G,H' && cmd0.bg === 'rgb(255, 255, 255)' && cmd0.img === 'none' && cmd0.shadow === 'none' &&
       cmd0.rect[0] >= 0 && cmd0.rect[1] >= 0 && cmd0.rect[2] <= cmd0.vw && cmd0.rect[3] <= cmd0.vh && cmd0.bodyOverflow === 'hidden',
       JSON.stringify(cmd0));

@@ -2469,6 +2469,33 @@ def _review_topic(value: Any) -> str:
     return (text or "General")[:120]
 
 
+def _nearest_exam_deadline_at(conn: Any, when: Any = None) -> Optional[datetime]:
+    """Nearest future goal-space target date (1 to 60 days out) for interval compression."""
+    base = _utc_now(when)
+    today = base.date()
+    try:
+        rows = conn.execute(
+            "SELECT target_date FROM goal_spaces WHERE target_date IS NOT NULL AND target_date <> ''"
+        ).fetchall()
+    except Exception:
+        return None
+    best = None
+    for r in rows:
+        raw = str((r.get("target_date") if isinstance(r, dict) else r[0]) or "").strip()
+        if len(raw) != 10 or raw[4] != "-" or raw[7] != "-":
+            continue
+        try:
+            due = date.fromisoformat(raw)
+        except ValueError:
+            continue
+        days = (due - today).days
+        if 1 <= days <= 60 and (best is None or days < best):
+            best = days
+    if best is None:
+        return None
+    return base + timedelta(days=best)
+
+
 def _review_interval_label(days: Any) -> str:
     try:
         d = float(days or 0)
@@ -2768,10 +2795,11 @@ def record_quiz_answer(session_id: str, message_id: int, answer: int, elapsed_ms
             ).fetchall()
             first_attempt = len(prev) == 0
             first_answer = int(prev[0]["selected"]) if prev and prev[0].get("selected") is not None else int(answer)
+            deadline_at = _nearest_exam_deadline_at(conn, when)
             new_state = review_scheduler.schedule({
                 "interval_days": item.get("interval_days"), "ease": item.get("ease"),
                 "reps": item.get("reps"), "lapses": item.get("lapses"), "streak": item.get("streak"),
-            }, grade, now=when)
+            }, grade, now=when, deadline_at=deadline_at)
             updated = conn.execute(
                 "UPDATE review_items SET due_at = %s, interval_days = %s, ease = %s, reps = %s, lapses = %s, "
                 "streak = %s, last_grade = %s, last_result = %s, last_reviewed_at = %s, last_confidence = %s, updated_at = now() "
@@ -3354,10 +3382,11 @@ def record_flashcard_grade(*, item_id: Any = None, message_id: Any = None, block
                 return None
             if row.get("kind") != "flashcard":
                 raise ValueError("item is not a flashcard")
+            deadline_at = _nearest_exam_deadline_at(conn, when)
             new_state = review_scheduler.schedule({
                 "interval_days": row.get("interval_days"), "ease": row.get("ease"),
                 "reps": row.get("reps"), "lapses": row.get("lapses"), "streak": row.get("streak"),
-            }, grade, now=when)
+            }, grade, now=when, deadline_at=deadline_at)
             passed = grade in ("good", "easy")
             updated = conn.execute(
                 "UPDATE review_items SET due_at = %s, interval_days = %s, ease = %s, reps = %s, lapses = %s, "
@@ -3387,6 +3416,54 @@ def record_flashcard_grade(*, item_id: Any = None, message_id: Any = None, block
                          new_state["last_reviewed_at"], vid),
                     )
     return {"item": _review_state_public(updated), "grade": grade, "is_correct": bool(passed)}
+
+
+def mark_review_item_known(item_id: Any, elapsed_ms: Any = 0, now: Optional[datetime] = None) -> Optional[Dict[str, Any]]:
+    """Fast-forward one review item the learner already knows (placement-style skip).
+
+    Schedules the item with the Easy interval (a spot check returns in a few days)
+    and logs a self-reported attempt so mastery and calibration stay honest.
+    """
+    _ensure_schema()
+    if isinstance(item_id, bool):
+        raise ValueError("item_id must be an integer")
+    try:
+        iid = int(item_id)
+    except (TypeError, ValueError):
+        raise ValueError("item_id must be an integer")
+    if iid <= 0:
+        raise ValueError("item_id must be positive")
+    ms = _clean_elapsed_ms(elapsed_ms)
+    when = _utc_now(now)
+    with _connect() as conn:
+        with conn.transaction():
+            row = conn.execute("SELECT * FROM review_items WHERE id = %s FOR UPDATE", (iid,)).fetchone()
+            if row is None:
+                return None
+            state = {
+                "interval_days": row.get("interval_days"), "ease": row.get("ease"),
+                "reps": row.get("reps"), "lapses": row.get("lapses"), "streak": row.get("streak"),
+                "leech": row.get("leech"), "relearn_step": row.get("relearn_step"),
+            }
+            scheduled = review_scheduler.schedule(state, "easy", now=when,
+                                                  deadline_at=_nearest_exam_deadline_at(conn, when))
+            rescued = review_scheduler.apply_rescue(state, scheduled, "easy", now=when)
+            updated = conn.execute(
+                "UPDATE review_items SET due_at = %s, interval_days = %s, ease = %s, reps = %s, lapses = %s, "
+                "streak = %s, last_grade = 'easy', last_result = 1, last_reviewed_at = %s, "
+                "leech = %s, relearn_step = %s, updated_at = now() WHERE id = %s RETURNING *",
+                (rescued["due_at"], rescued["interval_days"], rescued["ease"], rescued["reps"],
+                 rescued["lapses"], rescued["streak"], when,
+                 bool(rescued.get("leech")), int(rescued.get("relearn_step") or 0), int(row["id"])),
+            ).fetchone()
+            conn.execute(
+                "INSERT INTO review_attempts (item_id, item_kind, session_id, selected, is_correct, grade, "
+                "elapsed_ms, reviewed_at, confidence, detail) "
+                "VALUES (%s, %s, %s, NULL, TRUE, 'easy', %s, %s, 'sure', %s)",
+                (int(row["id"]), str(row.get("kind") or "quiz"), row.get("source_session_id"),
+                 ms, when, _jsonb({"origin": "known", "known": True})),
+            )
+    return {"item": _review_state_public(updated), "grade": "easy", "is_correct": True, "known": True}
 
 
 def review_quiz_answer(item_id: Any, selected: Any, elapsed_ms: Any = 0,
@@ -3425,10 +3502,11 @@ def review_quiz_answer(item_id: Any, selected: Any, elapsed_ms: Any = 0,
             answer_idx = int(row["answer"])
             correct = choice == answer_idx
             grade = review_scheduler.quiz_grade(choice, answer_idx)
+            deadline_at = _nearest_exam_deadline_at(conn, when)
             new_state = review_scheduler.schedule({
                 "interval_days": row.get("interval_days"), "ease": row.get("ease"),
                 "reps": row.get("reps"), "lapses": row.get("lapses"), "streak": row.get("streak"),
-            }, grade, now=when)
+            }, grade, now=when, deadline_at=deadline_at)
             updated = conn.execute(
                 "UPDATE review_items SET due_at = %s, interval_days = %s, ease = %s, reps = %s, lapses = %s, "
                 "streak = %s, last_grade = %s, last_result = %s, last_reviewed_at = %s, last_confidence = %s, updated_at = now() "
@@ -3493,7 +3571,8 @@ def mastery(now: Optional[datetime] = None) -> Dict[str, Any]:
     def new_topic(name: str) -> Dict[str, Any]:
         return {"topic": name, "total": 0, "quiz": 0, "flashcard": 0, "due": 0, "new": 0, "learning": 0,
                 "familiar": 0, "mastered": 0, "attempts": 0, "quiz_attempts": 0, "quiz_correct": 0,
-                "quiz_accuracy": None, "flashcard_attempts": 0, "flashcard_recalls": 0, "last_reviewed_at": None}
+                "quiz_accuracy": None, "flashcard_attempts": 0, "flashcard_recalls": 0, "last_reviewed_at": None,
+                "elapsed_ms_total": 0, "elapsed_ms_count": 0, "avg_elapsed_sec": None}
 
     topics: Dict[str, Dict[str, Any]] = {}
     last_seen: Dict[str, datetime] = {}
@@ -3514,14 +3593,36 @@ def mastery(now: Optional[datetime] = None) -> Dict[str, Any]:
         ra = row.get("last_reviewed_at")
         if ra is not None and (name not in last_seen or ra > last_seen[name]):
             last_seen[name] = ra
+    misconceptions: Dict[Tuple[str, str, str], Dict[str, Any]] = {}
     for a in attempt_rows:
         name = str(a.get("topic") or "General").strip() or "General"
         t = topics.setdefault(name, new_topic(name))
         t["attempts"] += 1
+        elapsed = a.get("elapsed_ms")
+        if elapsed is not None:
+            try:
+                ems = max(0, int(elapsed))
+            except (TypeError, ValueError):
+                ems = 0
+            t["elapsed_ms_total"] += ems
+            t["elapsed_ms_count"] += 1
         if str(a.get("item_kind") or "") == "quiz":
             t["quiz_attempts"] += 1
             if a.get("is_correct"):
                 t["quiz_correct"] += 1
+            else:
+                opts = a.get("options") if isinstance(a.get("options"), list) else []
+                sel = a.get("selected")
+                ans = a.get("answer")
+                if sel is not None and 0 <= int(sel) < len(opts) and ans is not None and 0 <= int(ans) < len(opts):
+                    sel_text = str(opts[int(sel)])[:160]
+                    corr_text = str(opts[int(ans)])[:160]
+                    key = (name, sel_text, corr_text)
+                    mc = misconceptions.setdefault(key, {
+                        "topic": name, "selected_text": sel_text, "correct_text": corr_text,
+                        "count": 0, "example_prompt": str(a.get("prompt") or "")[:180],
+                    })
+                    mc["count"] += 1
         else:
             t["flashcard_attempts"] += 1
             if str(a.get("grade") or "") in ("good", "easy"):
@@ -3532,6 +3633,7 @@ def mastery(now: Optional[datetime] = None) -> Dict[str, Any]:
     topic_list = []
     for name, t in topics.items():
         t["quiz_accuracy"] = round(t["quiz_correct"] * 100.0 / t["quiz_attempts"], 1) if t["quiz_attempts"] else None
+        t["avg_elapsed_sec"] = round(t["elapsed_ms_total"] / 1000.0 / t["elapsed_ms_count"], 1) if t["elapsed_ms_count"] else None
         t["last_reviewed_at"] = _iso(last_seen.get(name))
         topic_list.append(t)
     topic_list.sort(key=lambda t: (-t["due"], -t["attempts"], -t["total"], t["topic"].lower()))
@@ -3541,9 +3643,10 @@ def mastery(now: Optional[datetime] = None) -> Dict[str, Any]:
     totals["flashcard"] = sum(t["flashcard"] for t in topic_list)
     totals["due"] = sum(t["due"] for t in topic_list)
     for key in ("new", "learning", "familiar", "mastered", "attempts", "quiz_attempts", "quiz_correct",
-                "flashcard_attempts", "flashcard_recalls"):
+                "flashcard_attempts", "flashcard_recalls", "elapsed_ms_total", "elapsed_ms_count"):
         totals[key] = sum(t[key] for t in topic_list)
     totals["quiz_accuracy"] = round(totals["quiz_correct"] * 100.0 / totals["quiz_attempts"], 1) if totals["quiz_attempts"] else None
+    totals["avg_elapsed_sec"] = round(totals["elapsed_ms_total"] / 1000.0 / totals["elapsed_ms_count"], 1) if totals["elapsed_ms_count"] else None
     last_all = max(last_seen.values()) if last_seen else None
     totals["last_reviewed_at"] = _iso(last_all)
     recent = []
@@ -3563,8 +3666,9 @@ def mastery(now: Optional[datetime] = None) -> Dict[str, Any]:
             "correct_text": str(opts[int(ans)])[:200] if ans is not None and 0 <= int(ans) < len(opts) else "",
             "reviewed_at": _iso(a.get("reviewed_at")),
         })
+    misconception_list = sorted(misconceptions.values(), key=lambda m: (-m["count"], m["topic"].lower(), m["selected_text"].lower()))[:8]
     return {"generated_at": _iso(when), "totals": totals, "topics": topic_list[:30], "recent": recent,
-            "summary": summary}
+            "misconceptions": misconception_list, "summary": summary}
 
 
 def review_context(now: Optional[datetime] = None) -> str:
@@ -5168,6 +5272,110 @@ def list_session_documents(session_id: Any) -> List[Dict[str, Any]]:
     return out
 
 
+def documents_mastery(limit: int = 200) -> Dict[str, Any]:
+    """Per-source study mastery from linked quiz packs, bank rows and review items."""
+    _ensure_schema()
+    try:
+        lim = max(1, min(int(limit or 200), 500))
+    except (TypeError, ValueError):
+        lim = 200
+    with _connect() as conn:
+        docs = conn.execute(
+            "SELECT id, filename, format, chars FROM documents ORDER BY updated_at DESC, id DESC LIMIT %s",
+            (lim,),
+        ).fetchall()
+        packs = conn.execute(
+            "SELECT id, title, source_name, scope, item_count FROM quiz_packs ORDER BY created_at DESC, id DESC"
+        ).fetchall()
+        bank_rows = conn.execute(
+            "SELECT id, pack_id, fingerprint, kind, attempts, correct FROM question_bank WHERE pack_id IS NOT NULL"
+        ).fetchall()
+        ri_rows = conn.execute(
+            "SELECT fingerprint, kind, interval_days, ease, reps, lapses, streak, last_grade, last_result, leech, relearn_step "
+            "FROM review_items WHERE fingerprint IS NOT NULL AND fingerprint <> ''"
+        ).fetchall()
+    try:
+        import review_scheduler as _rs
+    except Exception:
+        _rs = None
+    bank_by_pack: Dict[int, List[Dict[str, Any]]] = {}
+    for row in bank_rows:
+        pid = row.get("pack_id")
+        if pid is None:
+            continue
+        bank_by_pack.setdefault(int(pid), []).append(dict(row))
+    ri_by_fp: Dict[str, List[Dict[str, Any]]] = {}
+    for row in ri_rows:
+        fp = str(row.get("fingerprint") or "")
+        if fp:
+            ri_by_fp.setdefault(fp, []).append(dict(row))
+    pack_docs: Dict[int, List[str]] = {}
+    for pack in packs:
+        pid = int(pack["id"])
+        linked: List[str] = []
+        scope = pack.get("scope") if isinstance(pack.get("scope"), dict) else {}
+        raw_ids = scope.get("document_ids") if isinstance(scope.get("document_ids"), list) else []
+        linked.extend(str(x) for x in raw_ids if x)
+        pack_docs[pid] = linked
+    # Fallback link for packs created before scope stored: source_name mentions document filename.
+    for doc in docs:
+        did = str(doc["id"])
+        name = str(doc.get("filename") or "").strip().casefold()
+        if not name:
+            continue
+        for pack in packs:
+            pid = int(pack["id"])
+            if did in pack_docs.get(pid, []):
+                continue
+            src = str(pack.get("source_name") or "").casefold()
+            if src and name in src:
+                pack_docs.setdefault(pid, []).append(did)
+    out = []
+    totals = {"total_questions": 0, "attempts": 0, "correct": 0, "mastered": 0, "familiar": 0, "learning": 0, "new": 0}
+    for doc in docs:
+        did = str(doc["id"])
+        pids = [pid for pid, linked in pack_docs.items() if did in linked]
+        rows = []
+        for pid in pids:
+            rows.extend(bank_by_pack.get(pid, []))
+        questions = len(rows)
+        attempts = sum(int(r.get("attempts") or 0) for r in rows)
+        correct = sum(int(r.get("correct") or 0) for r in rows)
+        fps = {str(r.get("fingerprint") or "") for r in rows if r.get("fingerprint")}
+        status_counts = {"mastered": 0, "familiar": 0, "learning": 0, "new": 0}
+        seen_ri = set()
+        for fp in fps:
+            for ri in ri_by_fp.get(fp, []):
+                rid = id(ri)
+                if rid in seen_ri:
+                    continue
+                seen_ri.add(rid)
+                if _rs is not None:
+                    st = _rs.item_status({
+                        "interval_days": ri.get("interval_days"), "ease": ri.get("ease"), "reps": ri.get("reps"),
+                        "lapses": ri.get("lapses"), "streak": ri.get("streak"), "last_grade": ri.get("last_grade"),
+                        "last_result": ri.get("last_result"), "leech": ri.get("leech"),
+                        "relearn_step": ri.get("relearn_step"),
+                    })
+                else:
+                    reps = int(ri.get("reps") or 0)
+                    days = float(ri.get("interval_days") or 0)
+                    st = "mastered" if reps > 0 and days >= 21 else ("familiar" if reps > 0 and days >= 1 else ("learning" if reps > 0 else "new"))
+                if st in status_counts:
+                    status_counts[st] += 1
+        accuracy = round(correct * 100.0 / attempts, 1) if attempts else None
+        entry = {
+            "document_id": did, "filename": str(doc.get("filename") or "Document")[:200],
+            "quiz_sets": len(pids), "total_questions": questions, "attempts": attempts, "correct": correct,
+            "accuracy": accuracy, **status_counts,
+        }
+        for key in totals:
+            totals[key] += int(entry.get(key) or 0)
+        out.append(entry)
+    totals["accuracy"] = round(totals["correct"] * 100.0 / totals["attempts"], 1) if totals["attempts"] else None
+    return {"sources": out, "totals": totals}
+
+
 def documents_health() -> Dict[str, Any]:
     _ensure_schema()
     with _connect() as conn:
@@ -5291,6 +5499,91 @@ def update_note(note_id: Any, *, title: Any = None, subtitle: Any = None, mode: 
             else:
                 row = conn.execute("SELECT * FROM notes_sheets WHERE id = %s", (nid,)).fetchone()
     return _note_public(row)
+
+
+def seed_note_review_items(note_id: Any) -> Optional[Dict[str, Any]]:
+    """Create recountable review_items from a note sheet's flashcards or quiz questions.
+
+    Idempotent by stable note-scoped item keys; edits update wording without resetting
+    schedules or attempts. Returns None when the note does not exist.
+    """
+    _ensure_schema()
+    try:
+        nid = int(note_id)
+    except (TypeError, ValueError):
+        return None
+    if isinstance(note_id, bool) or nid <= 0:
+        return None
+    from learning_blocks import normalize_quiz
+    with _connect() as conn:
+        with conn.transaction():
+            row = conn.execute("SELECT * FROM notes_sheets WHERE id = %s", (nid,)).fetchone()
+            if not row:
+                return None
+            content = row.get("content")
+            if not isinstance(content, dict):
+                content = {}
+            topic = _review_topic(row.get("title") or "Notes")
+            entries: List[Dict[str, Any]] = []
+            cards = content.get("cards") if isinstance(content.get("cards"), list) else []
+            for cidx, card in enumerate(cards[:48]):
+                if not isinstance(card, dict):
+                    continue
+                front = _LONG_DASH_RE.sub("-", str(card.get("front") or "")).strip()
+                back = _LONG_DASH_RE.sub("-", str(card.get("back") or "")).strip()
+                if not front or not back:
+                    continue
+                entries.append({
+                    "key": "note:%d:flashcard:%d" % (nid, cidx), "kind": "flashcard",
+                    "prompt": front[:500], "answer_text": back[:1000],
+                })
+            questions = content.get("questions") if isinstance(content.get("questions"), list) else []
+            for qidx, question in enumerate(questions[:48]):
+                if not isinstance(question, dict):
+                    continue
+                q, _err = normalize_quiz(question)
+                if not q:
+                    continue
+                entries.append({
+                    "key": "note:%d:quiz:%d" % (nid, qidx), "kind": "quiz",
+                    "prompt": str(q["question"])[:1000], "options": [str(o)[:500] for o in q["options"]],
+                    "answer": int(q["answer"]), "explanation": str(q["explanation"])[:2000],
+                })
+            if not entries:
+                return {"note_id": nid, "added": 0, "existing": 0, "total": 0, "items": []}
+            keys = [e["key"] for e in entries]
+            before = conn.execute(
+                "SELECT item_key FROM review_items WHERE item_key = ANY(%s)", (keys,)
+            ).fetchall()
+            existing_keys = {r["item_key"] for r in before}
+            for e in entries:
+                if e["kind"] == "flashcard":
+                    conn.execute(
+                        "INSERT INTO review_items (item_key, kind, topic, prompt, answer_text, card_type, payload) "
+                        "VALUES (%s, 'flashcard', %s, %s, %s, 'basic', '{}'::jsonb) "
+                        "ON CONFLICT (item_key) DO UPDATE SET topic = EXCLUDED.topic, prompt = EXCLUDED.prompt, "
+                        "answer_text = EXCLUDED.answer_text, updated_at = now() "
+                        "WHERE review_items.topic IS DISTINCT FROM EXCLUDED.topic OR review_items.prompt IS DISTINCT FROM EXCLUDED.prompt "
+                        "OR review_items.answer_text IS DISTINCT FROM EXCLUDED.answer_text",
+                        (e["key"], topic, e["prompt"], e["answer_text"]),
+                    )
+                else:
+                    conn.execute(
+                        "INSERT INTO review_items (item_key, kind, topic, prompt, options, answer, explanation, card_type) "
+                        "VALUES (%s, 'quiz', %s, %s, %s, %s, %s, 'choice') "
+                        "ON CONFLICT (item_key) DO UPDATE SET topic = EXCLUDED.topic, prompt = EXCLUDED.prompt, "
+                        "options = EXCLUDED.options, answer = EXCLUDED.answer, explanation = EXCLUDED.explanation, updated_at = now() "
+                        "WHERE review_items.topic IS DISTINCT FROM EXCLUDED.topic OR review_items.prompt IS DISTINCT FROM EXCLUDED.prompt "
+                        "OR review_items.options IS DISTINCT FROM EXCLUDED.options OR review_items.answer IS DISTINCT FROM EXCLUDED.answer "
+                        "OR review_items.explanation IS DISTINCT FROM EXCLUDED.explanation",
+                        (e["key"], topic, e["prompt"], _jsonb(e["options"]), e["answer"], e["explanation"]),
+                    )
+            rows = conn.execute(
+                "SELECT id, item_key, kind FROM review_items WHERE item_key = ANY(%s) ORDER BY id ASC", (keys,)
+            ).fetchall()
+            items = [{"id": int(r["id"]), "item_key": r["item_key"], "kind": r["kind"]} for r in rows]
+            return {"note_id": nid, "added": len(entries) - len(existing_keys),
+                    "existing": len(existing_keys), "total": len(entries), "items": items}
 
 
 def delete_note(note_id: Any) -> bool:
@@ -6038,7 +6331,8 @@ def add_question_bank_item(item: Dict[str, Any], *, source: str = "chat", source
     return {"item": _question_bank_public(row), "created": True}
 
 
-def create_quiz_pack(title: Any, topic: Any, source_name: Any, items: List[Dict[str, Any]]) -> Dict[str, Any]:
+def create_quiz_pack(title: Any, topic: Any, source_name: Any, items: List[Dict[str, Any]],
+                     scope: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Persist a generated quiz pack and its deduped question_bank rows."""
     import quiz_packs
     if not isinstance(items, list) or not items:
@@ -6074,8 +6368,8 @@ def create_quiz_pack(title: Any, topic: Any, source_name: Any, items: List[Dict[
     with _connect() as conn:
         with conn.transaction():
             pack = conn.execute(
-                "INSERT INTO quiz_packs (title, topic, source_name, item_count) VALUES (%s, %s, %s, %s) RETURNING *",
-                (clean_title, clean_topic, clean_source, len(accepted)),
+                "INSERT INTO quiz_packs (title, topic, source_name, item_count, scope) VALUES (%s, %s, %s, %s, %s) RETURNING *",
+                (clean_title, clean_topic, clean_source, len(accepted), _jsonb(scope if isinstance(scope, dict) else {})),
             ).fetchone()
             pack_id = int(pack["id"])
             for ord_idx, (item, fp) in enumerate(accepted):
@@ -9391,7 +9685,7 @@ def grade_vocabulary(entry_id: Any, grade: Any, elapsed_ms: Any = 0,
             new_state = review_scheduler.schedule({
                 "interval_days": base.get("interval_days"), "ease": base.get("ease"),
                 "reps": base.get("reps"), "lapses": base.get("lapses"), "streak": base.get("streak"),
-            }, grade, now=when)
+            }, grade, now=when, deadline_at=_nearest_exam_deadline_at(conn, when))
             passed = grade in ("good", "easy")
             updated = conn.execute(
                 "UPDATE vocabulary_entries SET due_at = %s, interval_days = %s, ease = %s, reps = %s, lapses = %s, "
@@ -9571,16 +9865,16 @@ def _focus_public(row: Optional[Dict[str, Any]], plan_title: Optional[str] = Non
 
 def start_focus_session(duration_min: Any = 25, plan_item_id: Any = None,
                         now: Optional[datetime] = None) -> Dict[str, Any]:
-    """Start a calm count-up focus session (25 or 50 minutes), optionally tied to a plan item."""
+    """Start a calm count-up focus session (5, 10, 15, 25 or 50 minutes), optionally tied to a plan item."""
     _ensure_schema()
     if isinstance(duration_min, bool):
-        raise ValueError("duration_min must be 25 or 50")
+        raise ValueError("duration_min must be 5, 10, 15, 25 or 50")
     try:
         dur = int(duration_min if duration_min is not None else 25)
     except (TypeError, ValueError):
-        raise ValueError("duration_min must be 25 or 50")
-    if dur not in (25, 50):
-        raise ValueError("duration_min must be 25 or 50")
+        raise ValueError("duration_min must be 5, 10, 15, 25 or 50")
+    if dur not in (5, 10, 15, 25, 50):
+        raise ValueError("duration_min must be 5, 10, 15, 25 or 50")
     pid = None
     if plan_item_id not in (None, "", 0):
         if isinstance(plan_item_id, bool):

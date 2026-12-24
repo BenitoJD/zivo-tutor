@@ -209,6 +209,24 @@ class ScheduleTests(unittest.TestCase):
                 schedule({}, bad, now=NOW)
 
 
+    def test_exam_deadline_compression_caps_only_long_intervals(self):
+        deadline = NOW + timedelta(days=10)
+        long_state = {"interval_days": 20, "ease": 2.5, "reps": 5, "lapses": 0, "streak": 5}
+        normal = schedule(long_state, "easy", now=NOW)
+        self.assertGreater(normal["interval_days"], 30)
+        compressed = schedule(long_state, "easy", now=NOW, deadline_at=deadline)
+        self.assertLessEqual(compressed["interval_days"], 5.0)
+        self.assertLessEqual(compressed["due_at"], deadline)
+        self.assertEqual(compressed["reps"], normal["reps"])
+        self.assertEqual(compressed["ease"], normal["ease"])
+        # Short first-review intervals and Again are untouched by compression.
+        first = schedule({}, "easy", now=NOW, deadline_at=deadline)
+        self.assertEqual(first["interval_days"], 3.0)
+        again = schedule(long_state, "again", now=NOW, deadline_at=deadline)
+        self.assertEqual(again["interval_days"], 0.0)
+        self.assertEqual(again["due_at"], NOW + timedelta(minutes=AGAIN_DELAY_MINUTES))
+
+
 class StatusAndUtilityTests(unittest.TestCase):
     def test_item_status(self):
         self.assertEqual(item_status({}), "new")

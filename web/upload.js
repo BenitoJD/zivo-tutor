@@ -401,6 +401,35 @@
   }
 
 
+  function startUploadStudySet(item) {
+    if (!item || item.status !== 'ready' || !item.documentId || item._studying) return;
+    item._studying = true;
+    updateChip(item);
+    var base = String(item.name || 'Study set').replace(/\.[A-Za-z0-9]{1,8}$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 80) || 'Study set';
+    fetch('/api/quiz_packs', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ document_ids: [String(item.documentId)], count: 5, title: base, topic: base })
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, status: r.status, data: d }; }); })
+      .then(function (res) {
+        item._studying = false;
+        if (!res.ok || !res.data || !res.data.ok) {
+          if (typeof window.toast === 'function') window.toast((res.data && res.data.error) || 'Could not build a study set from that file.');
+          updateChip(item);
+          return;
+        }
+        var total = Number(res.data.total_items) || 0;
+        if (typeof window.toast === 'function') window.toast('Study set ready: ' + total + ' questions added to Practice and Review.');
+        try { if (typeof window.refreshReviewBadge === 'function') window.refreshReviewBadge(); } catch (e) {}
+        if (item.dom) item.dom.meta.textContent += ' · Study set ready';
+        updateChip(item);
+        try { if (typeof window.openReviewOverlay === 'function') window.openReviewOverlay('review'); } catch (e) {}
+      }).catch(function () {
+        item._studying = false;
+        if (typeof window.toast === 'function') window.toast('Could not build a study set from that file.');
+        updateChip(item);
+      });
+  }
+
   function appendChip(item) {
     var root = document.createElement('li');
     root.className = 'zivo-upload-chip';
@@ -428,6 +457,15 @@
     openBtn.setAttribute('aria-label', 'Open ' + item.name);
     openBtn.title = 'Open file preview';
     openBtn.addEventListener('click', function (e) { e.stopPropagation(); emitUploadPreview(item); });
+
+    var studyBtn = document.createElement('button');
+    studyBtn.type = 'button';
+    studyBtn.className = 'zivo-upload-chip-open zivo-upload-chip-study';
+    studyBtn.textContent = 'Study';
+    studyBtn.hidden = true;
+    studyBtn.setAttribute('aria-label', 'Build a 5-question study set from ' + item.name);
+    studyBtn.title = 'Build a 5-question study set and add it to Review';
+    studyBtn.addEventListener('click', function (e) { e.stopPropagation(); startUploadStudySet(item); });
 
     var review = document.createElement('button');
     review.type = 'button';
@@ -459,12 +497,13 @@
 
     root.appendChild(icon);
     root.appendChild(text);
+    root.appendChild(studyBtn);
     root.appendChild(openBtn);
     root.appendChild(review);
     root.appendChild(retry);
     root.appendChild(remove);
 
-    item.dom = { root: root, icon: icon, name: name, meta: meta, open: openBtn, retry: retry, review: review, remove: remove };
+    item.dom = { root: root, icon: icon, name: name, meta: meta, open: openBtn, study: studyBtn, retry: retry, review: review, remove: remove };
     if (els.list) els.list.appendChild(root);
     updateChip(item);
   }
@@ -479,6 +518,12 @@
     if (d.open) {
       d.open.hidden = !canOpen;
       if (canOpen) d.open.setAttribute('aria-label', 'Open ' + item.name);
+    }
+    if (d.study) {
+      d.study.hidden = !canOpen;
+      d.study.disabled = !!item._studying || !canOpen;
+      d.study.textContent = item._studying ? 'Building…' : 'Study';
+      if (canOpen) d.study.setAttribute('aria-label', (item._studying ? 'Building study set for ' : 'Build a 5-question study set from ') + item.name);
     }
     if (canOpen) d.root.setAttribute('data-openable', 'true');
     else d.root.removeAttribute('data-openable');

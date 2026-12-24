@@ -151,7 +151,7 @@ const SNAP = `(() => {
       waiting && shown && mid.state === 'thinking' && mid.request && mid.request.stream === true && mid.request.speak === false &&
       mid.hasWorking && mid.hasStreaming && mid.streamingText === 'Blue light ' && mid.streamingBusy === 'true' &&
       mid.lastRowStreaming && mid.streamingActions === 0 && mid.finalRows === 0 && mid.finalQuiz === false && mid.userRows === 1 &&
-      mid.stopDisplay === 'grid' && mid.stopDisabled === false && mid.inputDisabled === true &&
+      mid.stopDisplay === 'grid' && mid.stopDisabled === false && mid.inputDisabled === false &&
       mid.progressCalls >= 1 && /air scatters light/.test(mid.workingText) &&
       mid.streamingRect && mid.streamingRect.w >= 420 && mid.streamingRect.r <= mid.vw &&
       mid.after && mid.after.display !== 'none' && mid.after.width === '2px' && mid.after.bg !== 'rgba(0, 0, 0, 0)' && mid.after.animation === 'streamCaretPulse' &&

@@ -1561,7 +1561,7 @@ _BLOCK_INSTRUCTIONS = r'''VISUAL-FIRST LEARNING BLOCKS (visual and study blocks 
 
 DIAGRAMS ARE A NORMAL OUTPUT: before you answer, ask silently whether one picture would make this idea easier to understand. If yes, include a DIAGRAM block in the same reply on your own judgment, even when the learner never asked for a diagram. A DIAGRAM is a first-class answer for how something works, parts and structures, cycles, processes, cause and effect, spatial layouts, comparisons, graphs and before/after states. Do not reserve DIAGRAM for rare cases and do not replace a helpful picture with text alone.
 
-After your short caption, append the visual learning blocks that make the idea visible at the very end of your reply, each marker on its own line, using exactly these formats:
+Always write the short spoken caption BEFORE the first block marker, even when a diagram or study block is the main explanation: stream the caption first, then append the visual learning blocks that make the idea visible at the very end of your reply, each marker on its own line, using exactly these formats. Never start a reply with a block marker.
 
 [[STUDY]]
 {"blocks":[{"type":"timeline","title":"Three key dates","events":[{"when":"15 Aug 1947","title":"Independence","detail":"India becomes independent."},{"when":"26 Jan 1950","title":"Constitution comes into force","detail":"The Constitution of India takes effect."}]}]}

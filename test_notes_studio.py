@@ -589,6 +589,40 @@ class NotesDbApiTests(unittest.TestCase):
         tutor_app.H.api_note_detail(hlist404)
         self.assertEqual(hlist404.sent[0], 404)
 
+    def test_note_seed_review_items_and_api(self):
+        with history_db._connect() as conn:
+            conn.execute("DELETE FROM review_items WHERE item_key LIKE 'note:%'")
+        cards = {'title': 'Saturn deck', 'subtitle': '', 'cards': [{'front': 'Which planet has bright rings?', 'back': 'Saturn', 'type': 'qa'}, {'front': 'Saturn is the _____ largest planet.', 'back': 'second', 'type': 'cloze'}]}
+        note = history_db.save_note(title='Saturn deck', subtitle='', source_kind='text', source_label='Pasted', mode='quick', style='student', paper='ruled', kind='flashcards', content=cards)
+        first = history_db.seed_note_review_items(note['id'])
+        self.assertEqual((first['added'], first['existing'], first['total']), (2, 0, 2))
+        self.assertEqual(history_db.review_queue(mode='all')['summary']['total_items'] >= 2, True)
+        second = history_db.seed_note_review_items(note['id'])
+        self.assertEqual((second['added'], second['existing']), (0, 2))
+        # Editing a card updates wording without adding duplicate review items.
+        cards['cards'][0]['front'] = 'Which planet has the bright rings?'
+        history_db.update_note(note['id'], content=cards)
+        third = history_db.seed_note_review_items(note['id'])
+        self.assertEqual((third['added'], third['existing'], third['total']), (0, 2, 2))
+        with history_db._connect() as conn:
+            row = conn.execute("SELECT prompt FROM review_items WHERE item_key = %s", ('note:%d:flashcard:0' % note['id'],)).fetchone()
+        self.assertEqual(row['prompt'], 'Which planet has the bright rings?')
+        qnote = history_db.save_note(title='Saturn quiz', subtitle='', source_kind='text', source_label='Pasted', mode='quick', style='student', paper='ruled', kind='quiz', content={'title': 'Saturn quiz', 'subtitle': '', 'questions': [{'question': 'Which planet has bright rings?', 'options': ['Mars', 'Saturn', 'Venus', 'Mercury'], 'answer': 1, 'explanation': 'Saturn is famous for its bright rings.'}]})
+        hq = _FakeHandler('/api/notes/' + str(qnote['id']) + '/review')
+        tutor_app.H.api_note_review(hq, qnote['id'])
+        self.assertEqual(hq.sent[0], 200)
+        self.assertEqual((hq.sent[1]['added'], hq.sent[1]['total']), (1, 1))
+        self.assertTrue(any(it['kind'] == 'quiz' for it in hq.sent[1]['items']))
+        empty = history_db.save_note(title='Just notes', subtitle='', source_kind='text', source_label='Pasted', mode='quick', style='student', paper='ruled', kind='notes', content={'title': 'Just notes', 'subtitle': '', 'sections': [{'heading': 'H', 'points': ['P']}]})
+        hb = _FakeHandler()
+        tutor_app.H.api_note_review(hb, empty['id'])
+        self.assertEqual(hb.sent[0], 400)
+        h404 = _FakeHandler()
+        tutor_app.H.api_note_review(h404, 999999)
+        self.assertEqual(h404.sent[0], 404)
+        with history_db._connect() as conn:
+            conn.execute("DELETE FROM review_items WHERE item_key LIKE 'note:%'")
+
     def test_api_outage_paths(self):
         with mock.patch.object(history_db, 'list_notes', side_effect=RuntimeError('db down')):
             h = _FakeHandler()

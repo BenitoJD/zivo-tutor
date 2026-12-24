@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 import os, sys, json, time, glob, io, base64, subprocess, tempfile, threading, uuid, re, math, hashlib, secrets, html as html_lib, queue, gzip
-from datetime import datetime, timezone, timedelta
+from datetime import date, datetime, timezone, timedelta
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs, unquote, quote
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
@@ -17,7 +17,7 @@ from tutor_harness import (run_tutor_turn, set_system_prompt, pi_tutor_available
                            pi_writing_available, set_hint_system_prompt, set_quiz_pack_system_prompt,
                            run_hint_coach, run_quiz_pack, pi_hint_available, pi_quiz_pack_available,
                            delete_all_pi_sessions, work_residue_report, purge_work_residue,
-                           is_context_overflow_error, warm_pool_status, evict_warm_for_schema,
+                           is_context_overflow_error, warm_pool_status, evict_warm_for_schema, prewarm_tutor_session,
                            set_reading_system_prompt, pi_reading_available, run_reading_coach,
                            set_selection_system_prompt, pi_selection_available, run_selection_action,
                            set_notes_system_prompt, pi_notes_available, run_notes_architect,
@@ -196,9 +196,10 @@ if not cloud_speech.api_key():
 # Pi is the only LLM runtime. There are no direct provider HTTP calls in Zivo:
 # every tutor turn is a Pi RPC session and every refined diagram is a Pi illustrator run.
 # Reasoning effort maps directly to Pi's thinking level; every substantive question uses max.
-EFFORT_LEVELS = ('low', 'high', 'max')
+EFFORT_LEVELS = ('minimal', 'low', 'high', 'max')
 FORCE_EFFORT = os.environ.get('REASONING_EFFORT', '').strip().lower()
 _SIMPLE_RE = re.compile(r'^(?:hi|hello|hey|hiya|thanks(?: a lot| so much)?|thank you(?: so much)?|ok(?:ay)?|yes|no|nope|yep|got it|good|great|cool|nice|awesome|alright|sure|bye|goodbye|see you|see ya|cheers|please)[\s!,.?…]*$', re.I)
+_QUICK_FACT_RE = re.compile(r"^(?:what(?:'s| is| are| was| were)?|who(?:'s| is| was| are)?|when (?:is|was|did|does|do)|where (?:is|are|was|were)|which |how many |how much |define |meaning of |full form of )", re.I)
 _FOLLOW_RE = re.compile(r'^(?:continue|next|go on|keep going|go deeper|more|why|how|how so|why so|how come|explain more|tell me more|elaborate|expand|and then|then what|what else|what next|in what way|which one|simpler|shorter)[\s!,.?…]*$', re.I)
 _CODE_RE = re.compile(r'(?:```|`[^`]{2,}`|\b(?:def|class|function|const|let|var|import|export|return|async|await|select|insert|update|delete)\b|\b(?:python|javascript|typescript|java|c\+\+|rust|golang|react|node\.?js|sql|regex|api)\b|\b[a-zA-Z_]\w*\s*\([^)]*\)\s*[{:]|[{};]\s*$)', re.I)
 _MATH_RE = re.compile(r'(?:\b(?:solve|equation|integral|derivative|differentiate|matrix|polynomial|quadratic|simultaneous|geometry|theorem|probability|calculate|compute|simplify|factor(?:ise|ize)?|proof|prove|derive|derivation)\b|\b\d+\s*[a-zA-Z]\s*[+\-*/=^]|\b[a-zA-Z]\s*[=^]\s*[\d(])', re.I)
@@ -279,6 +280,9 @@ def choose_reasoning_effort(text, last_effort=None, has_attachments=False):
         return 'max', 'detailed or step-by-step request'
     if n_words > 65 or (n_sent >= 3 and n_words >= 24) or (n_q >= 2 and n_words >= 12) or asks >= 3 or (asks >= 2 and n_words >= 26):
         return 'max', 'long or multi-part question'
+    # Short factual lookups answer fastest with minimal thinking; explanations still get high or max.
+    if _QUICK_FACT_RE.match(low) and n_words <= 12 and asks == 0 and n_q <= 1:
+        return 'minimal', 'quick factual lookup'
     return 'high', 'balanced explanation depth'
 
 _VISUAL_QUIZ_ONLY_RE = re.compile(r"^\s*(?:(?:quiz|test|ask)\s+me\b|give\s+me\s+(?:a\s+)?(?:quick\s+)?(?:quiz|check)\b)", re.I)
@@ -343,7 +347,7 @@ SYSTEM = (
   'After using web_research, base factual claims on the returned evidence, mention sources by name in your spoken text (for example "according to the BBC" or "Source 2"), and never invent URLs, numbers or details that are not in the evidence. Never read raw URLs aloud; the interface shows clickable links to your sources. Say briefly when an answer draws on a live web lookup, and if documents and web evidence disagree, say so plainly. '
   'If the learner says they do not understand, explain again in simpler words with a new example. '
   'After the visual explanation, check understanding with ONE quick-check multiple-choice question using the QUIZ block below when it genuinely checks the main idea, instead of a separate question in the spoken text. '
-  'Teach for speed and memory: lead with the visual explanation, then add at most one short caption. Whenever a picture would make the idea easier to understand, include a DIAGRAM block in the same reply on your own judgment, even if the learner never asked for a diagram: how things work, parts and structures, cycles, processes, cause and effect, spatial layouts, comparisons, graphs and before/after states all belong here. For timelines, connected parts, key definitions, ordered steps, facts to memorize, math, programming or code reading, also include a STUDY block with the format that fits best (flowchart, timeline, mindmap, compare, terms, steps, worked, flashcards or codereview) when it helps recall; prefer one or two strong visual or recall aids over many, and keep the short spoken reply complete enough for a voice-only learner to grasp the key takeaway on its own without repeating the visual. '
+  'Teach for speed and memory: write the short spoken caption as the very first line of your reply, before any block markers, then append the visual explanation blocks after it so the learner can read or hear the first sentence while the blocks are still being written. Whenever a picture would make the idea easier to understand, include a DIAGRAM block in the same reply on your own judgment, even if the learner never asked for a diagram: how things work, parts and structures, cycles, processes, cause and effect, spatial layouts, comparisons, graphs and before/after states all belong here. For timelines, connected parts, key definitions, ordered steps, facts to memorize, math, programming or code reading, also include a STUDY block with the format that fits best (flowchart, timeline, mindmap, compare, terms, steps, worked, flashcards or codereview) when it helps recall; prefer one or two strong visual or recall aids over many, and keep the short spoken reply complete enough for a voice-only learner to grasp the key takeaway on its own without repeating the visual. '
   'For code reading, debugging practice or algorithm tracing, include a codereview block with a short realistic snippet that has exactly one findable bug: the learner marks the exact buggy line(s), explains what goes wrong, and compares with your reference explanation and fix. A brief natural lead-in such as "Try this code review" is welcome, but never reveal the bug, line number or fix in speech. '
   'A DIAGRAM block is a normal part of an answer, not a fallback: use it whenever a drawn picture makes the idea clearer than words alone or than a structured study aid, such as cycles, anatomy, geometry, spatial structures, graphs, processes, comparisons or before/after states, and pair it with one STUDY block when both genuinely help. Draw it as a finished house-style figure, not a rough whiteboard sketch: 480x300 viewBox, white canvas, ink #0f172a with one cobalt #2456e6 accent and soft tint cards, 21-unit labels, 4-7 labelled elements and a clean reading path. Keep the prose beside it to one short caption. '
   'Never refer to a picture, diagram, image, chart, figure or illustration unless it is actually visible: either a DIAGRAM block is in this same reply, the learner attached it, or an earlier reply in this conversation truly included one. A quiz that depends on a picture must include its DIAGRAM block in the same reply. Never say "the picture we just built" or "matches the diagram" unless that visual exists; if no picture is included, keep the explanation and quiz fully text-based and self-contained. '
@@ -1055,6 +1059,41 @@ def run_tutor_turn_resilient(sid, pi_input, *, thinking, on_progress=None, attac
         return res
 
 
+def goal_space_deadlines(*, start_date=None, limit=8):
+    """Active goal-space target dates as plan deadlines (nearest first)."""
+    try:
+        today = date.fromisoformat(str(start_date)[:10]) if start_date else date.today()
+    except Exception:
+        today = date.today()
+    horizon = today + timedelta(days=180)
+    out = []
+    try:
+        spaces = history_db.list_goal_spaces()
+    except Exception:
+        return []
+    for sp in spaces or []:
+        if not isinstance(sp, dict):
+            continue
+        raw = str(sp.get('target_date') or '').strip()
+        if len(raw) != 10 or raw[4] != '-' or raw[7] != '-':
+            continue
+        try:
+            due = date.fromisoformat(raw)
+        except ValueError:
+            continue
+        if due < today or due > horizon:
+            continue
+        out.append({'kind': 'goal', 'source': 'goal_space', 'id': int(sp.get('id') or 0),
+                    'title': str(sp.get('name') or 'Goal')[:120],
+                    'due_at': raw, 'starts_at': raw, 'all_day': True})
+    out.sort(key=lambda d: (d.get('due_at') or '', d.get('title') or ''))
+    try:
+        lim = max(1, min(int(limit or 8), 40))
+    except (TypeError, ValueError):
+        lim = 8
+    return out[:lim]
+
+
 def generate_study_plan_bundle(minutes_per_day=30, days=7, start_date=None, start_hour=None):
     """Build and persist a deadline-aware deterministic study plan; returns (plan, items)."""
     try:
@@ -1082,6 +1121,8 @@ def generate_study_plan_bundle(minutes_per_day=30, days=7, start_date=None, star
                 busy_blocks = _lms_sync.list_busy_blocks(_plan_conn, days=30)
         except Exception as _dl_err:
             print('[plan] deadline context unavailable: %r' % (_dl_err,), flush=True)
+        deadlines = list(deadlines or []) + goal_space_deadlines(start_date=start_date, limit=8)
+        deadlines.sort(key=lambda d: (str(d.get('due_at') or ''), str(d.get('title') or '')))
         plan = study_kit.build_study_plan(
             due_items=due, mastery_topics=topics, minutes_per_day=minutes_per_day, days=days,
             start=start_date, loose_ends=loose, learner_name=profile.get('name') or '',
@@ -1512,6 +1553,31 @@ def readiness_snapshot():
 
 
 # ── Background pre-generation: first hint rung for freshly generated quick checks ──
+_ANSWER_FLIGHTS = {}
+_ANSWER_FLIGHT_LOCK = threading.Lock()
+
+
+class _AnswerFlight:
+    __slots__ = ("event", "result", "created")
+
+    def __init__(self) -> None:
+        self.event = threading.Event()
+        self.result = None
+        self.created = time.time()
+
+
+def _finish_answer_flight(key, flight, result=None) -> None:
+    if key and flight is None:
+        return
+    with _ANSWER_FLIGHT_LOCK:
+        if flight is not None and result is not None and flight.result is None:
+            flight.result = result
+        if flight is not None:
+            flight.event.set()
+        if key and _ANSWER_FLIGHTS.get(key) is flight:
+            _ANSWER_FLIGHTS.pop(key, None)
+
+
 def _pregenerate_enabled():
     return flags.flag('ZIVO_PREGEN', False)
 
@@ -1539,6 +1605,37 @@ def schedule_hint_pregeneration(assistant_message_id, *, quiz=None):
     except Exception as e:
         print('[pregen] could not schedule hint pre-generation: %r' % (e,), flush=True)
         return False
+
+
+def schedule_upcoming_review_pregen(limit=2):
+    """Queue first-rung hint pre-generation for the next due quiz review items."""
+    if not _pregenerate_enabled():
+        return 0
+    try:
+        queue = history_db.review_queue(mode='due', kind='quiz', limit=max(1, min(int(limit or 2) * 3, 12)))
+    except Exception:
+        return 0
+    queued = 0
+    for entry in (queue.get('items') or []):
+        if queued >= max(1, int(limit or 2)):
+            break
+        try:
+            iid = int(entry.get('id') or 0)
+            if iid <= 0:
+                continue
+            item = history_db.get_quiz_item_internal(item_id=iid)
+            if not item or not item.get('question') or len(item.get('options') or []) != 4:
+                continue
+            cached = history_db.get_quiz_hints(item_id=iid)
+            if cached.get('count', 0) > 0:
+                continue
+            job = studio_jobs.submit_pregen_job(iid)
+            if job:
+                queued += 1
+                print('[pregen] queued upcoming review hint rung 1 item=%s job=%s' % (iid, job.get('id')), flush=True)
+        except Exception as e:
+            print('[pregen] upcoming review schedule failed: %r' % (e,), flush=True)
+    return queued
 
 
 _CITATION_TOKEN_RE = re.compile(r"\[(?:Source\s+)?(\d{1,2})\]", re.I)
@@ -3291,6 +3388,14 @@ class H(BaseHTTPRequestHandler):
             self._send(503, {'ok': False, 'error': 'History database unavailable: ' + str(e)[:220]}); return
         self._send(200, {'ok': True, **data})
 
+    def api_documents_mastery(self):
+        try:
+            data = history_db.documents_mastery()
+        except Exception as e:
+            print('[db] documents mastery failed: %r' % (e,), flush=True)
+            self._send(503, {'ok': False, 'error': 'History database unavailable: ' + str(e)[:220]}); return
+        self._send(200, {'ok': True, **data})
+
     def api_document_detail(self):
         try:
             did = self._doc_id_from_path()
@@ -3874,7 +3979,8 @@ class H(BaseHTTPRequestHandler):
         topic_final = topic or parsed.get('topic') or 'General'
         source_name = ', '.join(names)[:200] if names else 'typed notes'
         try:
-            pack = history_db.create_quiz_pack(title, topic_final, source_name, parsed['items'])
+            pack = history_db.create_quiz_pack(title, topic_final, source_name, parsed['items'],
+                                               scope={'document_ids': ids} if ids else {})
         except ValueError as e:
             self._send(400, {'ok': False, 'error': str(e)[:240]}); return
         except Exception as e:
@@ -4040,6 +4146,8 @@ class H(BaseHTTPRequestHandler):
                 busy_blocks = _lms_sync.list_busy_blocks(_plan_conn, days=30)
         except Exception as e:
             print('[plan] extras unavailable: %r' % (e,), flush=True)
+        deadlines = list(deadlines or []) + goal_space_deadlines(limit=8)
+        deadlines.sort(key=lambda d: (str(d.get('due_at') or ''), str(d.get('title') or '')))
         self._send(200, {'ok': True, 'items': items, 'lms_feeds': feeds, 'lms_events': events,
                          'feed': feed, 'deadlines': deadlines, 'busy_blocks': busy_blocks})
 
@@ -5447,6 +5555,8 @@ class H(BaseHTTPRequestHandler):
             self.api_review_summary()
         elif path == '/api/mastery':
             self.api_mastery()
+        elif path == '/api/documents/mastery':
+            self.api_documents_mastery()
         elif path == '/api/documents':
             self.api_documents_list()
         elif path.startswith('/api/documents/'):
@@ -5561,6 +5671,7 @@ class H(BaseHTTPRequestHandler):
                 return
             if path == '/api/chat': self.api_chat(data)
             elif path == '/api/chat/cancel': self.api_chat_cancel(data)
+            elif path == '/api/prewarm': self.api_prewarm(data)
             elif path == '/api/selection_action': self.api_selection_action(data)
             elif path == '/api/selections': self.api_selections_save(data)
             elif path == '/api/diagram_job/cancel': self.api_diagram_job_cancel(data)
@@ -5581,6 +5692,7 @@ class H(BaseHTTPRequestHandler):
             elif path == '/api/memories': self.api_memory_add(data)
             elif path == '/api/review/answer': self.api_review_answer(data)
             elif path == '/api/review/grade': self.api_review_grade(data)
+            elif path == '/api/review/known': self.api_review_known(data)
             elif path == '/api/voice/command': self.api_voice_command(data)
             elif path == '/api/voice_quiz/start': self.api_voice_quiz_start(data)
             elif path == '/api/voice_quiz/answer': self.api_voice_quiz_answer(data)
@@ -5617,12 +5729,15 @@ class H(BaseHTTPRequestHandler):
                 m_lms = re.fullmatch(r'/api/lms/feeds/(\d{1,12})/refresh', path)
                 m_exam_ans = re.fullmatch(r'/api/exams/(\d{1,12})/(answer|submit)', path)
                 note_study_m = re.fullmatch(r'/api/notes/(\d{1,12})/study', path)
+                note_review_m = re.fullmatch(r'/api/notes/(\d{1,12})/review', path)
                 diagram_refine_m = re.fullmatch(r'/api/diagrams/(\d{1,12})/refine', path)
                 diagram_study_m = re.fullmatch(r'/api/diagrams/(\d{1,12})/study', path)
                 if m:
                     self.api_session_fork(data, sid=m.group(1))
                 elif note_study_m:
                     self.api_note_study(int(note_study_m.group(1)))
+                elif note_review_m:
+                    self.api_note_review(int(note_review_m.group(1)))
                 elif diagram_refine_m:
                     self.api_diagram_refine(int(diagram_refine_m.group(1)), data)
                 elif diagram_study_m:
@@ -5953,6 +6068,24 @@ class H(BaseHTTPRequestHandler):
         if not deleted:
             self._send(404, {'ok': False, 'error': 'notes sheet not found'}); return
         self._send(200, {'ok': True, 'deleted': True, 'note_id': int(note_id)})
+
+    def api_note_review(self, note_id):
+        try:
+            result = history_db.seed_note_review_items(note_id)
+        except Exception as e:
+            print('[notes] review seed failed: %r' % (e,), flush=True)
+            self._send(503, {'ok': False, 'error': 'History database unavailable: ' + str(e)[:220]}); return
+        if result is None:
+            self._send(404, {'ok': False, 'error': 'notes sheet not found'}); return
+        if not result.get('total'):
+            self._send(400, {'ok': False, 'error': 'Generate flashcards or quiz questions first, then send them to review.'}); return
+        try:
+            summary = history_db.review_summary()
+        except Exception:
+            summary = None
+        self._send(200, {'ok': True, 'note_id': int(note_id), 'added': int(result.get('added') or 0),
+                         'existing': int(result.get('existing') or 0), 'total': int(result.get('total') or 0),
+                         'items': result.get('items') or [], 'summary': summary})
 
     def api_note_study(self, note_id):
         try:
@@ -6481,6 +6614,27 @@ class H(BaseHTTPRequestHandler):
             self._send(404, {'ok':False,'error':'flashcard not found'}); return
         body = {'ok':True, 'item_id':result['item']['id'], 'grade':result['grade'], 'is_correct':result['is_correct'],
                 'item':result['item']}
+        summary = review_summary_or_none()
+        if summary is not None:
+            body['summary'] = summary
+        self._send(200, body)
+
+    def api_review_known(self, data):
+        if not isinstance(data, dict):
+            self._send(400, {'ok': False, 'error': 'review known payload must be an object'}); return
+        raw_id = data.get('item_id')
+        if not isinstance(raw_id, int) or isinstance(raw_id, bool) or raw_id <= 0:
+            self._send(400, {'ok': False, 'error': 'item_id must be a positive integer'}); return
+        try:
+            result = history_db.mark_review_item_known(raw_id, elapsed_ms=data.get('elapsed_ms', 0))
+        except ValueError as e:
+            self._send(400, {'ok': False, 'error': str(e)[:300]}); return
+        except Exception as e:
+            print('[db] review known failed: %r' % (e,), flush=True)
+            self._send(503, {'ok': False, 'error': 'History database unavailable: ' + str(e)[:220]}); return
+        if result is None:
+            self._send(404, {'ok': False, 'error': 'review item not found'}); return
+        body = {'ok': True, **result}
         summary = review_summary_or_none()
         if summary is not None:
             body['summary'] = summary
@@ -7201,6 +7355,19 @@ class H(BaseHTTPRequestHandler):
         lid = self._listen_id()
         did = cancel_live_listen(lid)
         self._send(200, {'ok': True, 'id': lid, 'cancelled': bool(did)})
+    def api_prewarm(self, data):
+        if not isinstance(data, dict):
+            self._send(400, {'ok': False, 'error': 'prewarm payload must be an object'}); return
+        sid = (data.get('session_id') or '').strip() or uuid.uuid4().hex
+        if not re.fullmatch(r'[A-Za-z0-9_-]{4,80}', sid):
+            self._send(400, {'ok': False, 'error': 'session_id must be 4 to 80 letters, digits, hyphens or underscores'}); return
+        try:
+            warm = bool(prewarm_tutor_session(sid))
+        except Exception as e:
+            print('[pi] prewarm endpoint failed session=%s: %r' % (sid, e), flush=True)
+            warm = False
+        self._send(200, {'ok': True, 'session_id': sid, 'warm': warm})
+
     def api_chat_cancel(self, data):
         if not isinstance(data, dict):
             self._send(400, {'ok': False, 'error': 'cancel payload must be an object'}); return
@@ -7513,6 +7680,18 @@ class H(BaseHTTPRequestHandler):
                 self._send(400, {'ok':False,'error':'Only the latest turn can be asked again. Save this correction instead.'}); return
             if edit_target.get('attachments'):
                 self._send(400, {'ok':False,'error':'This message has attachments. Upload the file again to ask a different question.'}); return
+        stream_requested = data.get('stream') is True
+        trace_id = data.get('turn_id') if isinstance(data.get('turn_id'), str) else ''
+        trace_id = trace_id.strip()[:96]
+        if trace_id and not re.fullmatch(r'[A-Za-z0-9_-]+', trace_id):
+            trace_id = ''
+        if stream_requested:
+            _begin_early = getattr(self, '_sse_begin', None)
+            if callable(_begin_early):
+                _begin_early({'session_id': sid, 'turn_id': trace_id})
+            _emit_early = getattr(self, '_sse_emit', None)
+            if callable(_emit_early):
+                _emit_early('phase', {'phase': 'preparing'})
         now = time.time()
         with SESS_LOCK:
             for k in [k for k, v in sessions.items() if now - v.get('last_used', v.get('created', now)) > TUTOR_SESSION_TTL]:
@@ -7655,6 +7834,12 @@ class H(BaseHTTPRequestHandler):
                 if not b64: raise ValueError('no message or audio received')
                 if not _quota_gate_for(self, 'asr_calls', 1):
                     return
+                _emit_asr = getattr(self, '_sse_emit', None)
+                if stream_requested and callable(_emit_asr):
+                    try:
+                        _emit_asr('phase', {'phase': 'transcribing'})
+                    except Exception:
+                        pass
                 try:
                     text, dur, asr_sec = transcribe_upload(b64, data.get('mime') or '')
                 except ValueError as e:
@@ -7775,6 +7960,12 @@ class H(BaseHTTPRequestHandler):
             if force_rebuild:
                 try:
                     delete_pi_session(sid)
+                    # Spawn a fresh idle Pi worker now so the edit/regenerate turn reuses it
+                    # instead of cold-starting Node while the reply is already waiting.
+                    try:
+                        prewarm_tutor_session(sid)
+                    except Exception:
+                        pass
                 except Exception as e:
                     print('[edit] could not reset Pi session session=%s: %r' % (sid, e), flush=True)
             if force_rebuild or not pi_session_exists(sid):
@@ -7865,7 +8056,9 @@ class H(BaseHTTPRequestHandler):
         answer_cache_key_val = None
         cached_answer = None
         answer_cache_meta = {'hit': False, 'stored': False}
-        if atts and edit_target is None and regen_target is None and answer_cache_enabled():
+        cache_eligible = bool(atts) or (turn == 1 and edit_target is None and regen_target is None
+                                        and selection is None and not notes)
+        if cache_eligible and edit_target is None and regen_target is None and answer_cache_enabled():
             try:
                 _cache_extra_parts = []
                 if notes:
@@ -7895,6 +8088,35 @@ class H(BaseHTTPRequestHandler):
             except Exception as e:
                 print('[cache] answer cache lookup unavailable session=%s: %r' % (sid, e), flush=True)
                 cached_answer = None
+        flight_key = None
+        flight = None
+        flight_leader = False
+        if (cached_answer is None and cache_eligible and edit_target is None and regen_target is None
+                and answer_cache_enabled() and answer_cache_key_val):
+            flight_key = answer_cache_key_val
+            with _ANSWER_FLIGHT_LOCK:
+                existing_flight = _ANSWER_FLIGHTS.get(flight_key)
+                if existing_flight is None or (not existing_flight.event.is_set()
+                                               and time.time() - existing_flight.created > 180):
+                    flight = _AnswerFlight()
+                    _ANSWER_FLIGHTS[flight_key] = flight
+                    flight_leader = True
+                else:
+                    flight = existing_flight
+            if not flight_leader and flight is not None:
+                try:
+                    flight.event.wait(90)
+                except Exception:
+                    pass
+                if flight.result:
+                    cached_answer = dict(flight.result)
+                    cached_answer.setdefault('hits', 0)
+                    answer_cache_meta = {'hit': True, 'stored': False, 'key': flight_key[:16],
+                                         'coalesced': True, 'hits': int(cached_answer.get('hits') or 0)}
+                    print('[cache] single-flight hit session=%s key=%s' % (sid, flight_key[:16]), flush=True)
+                else:
+                    flight = None
+                    flight_key = None
         _prefs_voice = {}
         try:
             _prefs_voice = _profile.get('prefs') if isinstance(_profile, dict) and isinstance(_profile.get('prefs'), dict) else {}
@@ -7957,6 +8179,9 @@ class H(BaseHTTPRequestHandler):
                                              attachments_file=att_tool_file, rebuild_context=_rebuild_compacted_context,
                                              cancel_event=_chat_cancel_event)
             except Exception as e:
+                if flight_leader and flight is not None:
+                    _finish_answer_flight(flight_key, flight, None)
+                    flight_leader = False
                 if trace_id:
                     _finish_progress(trace_id, error=('Cancelled' if is_turn_cancelled(e) else str(e)[:300]))
                 if edit_target is None and regen_target is None:
@@ -8087,6 +8312,11 @@ class H(BaseHTTPRequestHandler):
                 print('[visual-guard] session=%s repaired dangling visual reference(s): %s' % (sid, ' | '.join(visual_refs[:4])), flush=True)
                 reply = repaired_reply
         recovery = bool(visual_refs and not diagram and not has_study_visual and not has_diagram_marker(raw_reply))
+        if flight_leader and flight is not None:
+            _finish_answer_flight(flight_key, flight, {
+                'reply': reply, 'quiz': quiz, 'diagram': diagram, 'blocks': blocks,
+            })
+            flight_leader = False
 
         pi_sec = 0.0; diagram_job = None
         has_pictorial_block = any(isinstance(b, dict) and b.get('type') in _PICTORIAL_STUDY_TYPES for b in blocks)
@@ -8113,6 +8343,60 @@ class H(BaseHTTPRequestHandler):
         diagram_engine = ('pi-pending' if want_pi else ('llm' if diagram else None))
         if not diagram and not want_pi and reply in ('Take a look at the diagram.', 'Let me walk through the idea.'):
             reply = 'Let me explain that step by step.'
+        # Start cloud TTS as soon as the final reply text is known, in parallel with
+        # Postgres turn persistence, review hydration, job queueing and session metadata.
+        voice_speed = clean_voice_speed(data.get('voice_speed', VOICE_SPEED_DEFAULT))
+        speech_timing = None
+        tts_error = None
+        tts_streamed = False
+        tts_chunks = 1
+        speech_segments = None
+        speech_part = None
+        speech_more = False
+        audio, tts_sec, adur = None, 0.0, 0.0
+        sentence_mode = data.get('speak') == 'sentences' or data.get('speak') is True
+        _tts_job = None
+        if data.get('speak') is True or sentence_mode:
+            _tts_target = reply
+            _tts_quota = {'ok': True}
+            if sentence_mode:
+                try:
+                    _sentence_list = tts_cache.split_sentences(reply) or ([reply] if str(reply or '').strip() else [])
+                except Exception:
+                    _sentence_list = [str(reply or '')]
+                speech_segments = [{'i': _i, 'text': _s} for _i, _s in enumerate(_sentence_list)]
+                speech_part = 0
+                speech_more = len(_sentence_list) > 1
+                _first_sentence = _sentence_list[0] if _sentence_list else ''
+                if not _first_sentence:
+                    tts_error = 'Voice unavailable'
+                    _tts_target = ''
+                else:
+                    _tts_target = _first_sentence
+                    _tts_quota = _quota_ok_for(self, 'tts_chars', max(1, len(_first_sentence)))
+            else:
+                _tts_quota = _quota_ok_for(self, 'tts_chars', max(1, len(reply)))
+            if _tts_target and not _tts_quota.get('ok'):
+                tts_error = _tts_quota.get('error') or 'Daily voice limit reached'
+            elif _tts_target:
+                import contextvars as _contextvars
+                _tts_ctx = _contextvars.copy_context()
+                _tts_result = {}
+                _tts_voice = _voice_cfg['voice']
+                _tts_lang = _voice_cfg['lang']
+                _tts_text = _tts_target
+
+                def _tts_runner():
+                    try:
+                        _tts_result['out'] = _tts_ctx.run(
+                            synthesize_streamed_reply, _tts_text, voice_speed,
+                            voice=_tts_voice, lang=_tts_lang)
+                    except Exception as _tts_exc:
+                        _tts_result['err'] = _tts_exc
+
+                _tts_thread = threading.Thread(target=_tts_runner, daemon=True)
+                _tts_thread.start()
+                _tts_job = {'thread': _tts_thread, 'result': _tts_result, 'sentence_mode': sentence_mode}
         # Persist the turn in Postgres before queueing the async illustrator, so the
         # assistant message id is available for the final SVG update and history.
         assistant_message_id = None; user_message_id = None; session_title = None; new_review_items = []
@@ -8228,8 +8512,9 @@ class H(BaseHTTPRequestHandler):
                 _sess = sessions.get(_tkey(sid))
                 if _sess is not None:
                     _sess.setdefault('pending_notes', []).append(_note)
-        if (cached_answer is None and answer_cache_key_val and atts and not want_pi and not diagram_job
-                and not sources and not visual_refs and not recovery and reply and not turn_citations):
+        if (cached_answer is None and answer_cache_key_val and cache_eligible and not want_pi and not diagram_job
+                and not sources and not visual_refs and not recovery and reply and not turn_citations
+                and not tool_calls and not memory_result.get('profile_updated') and not memory_result.get('memories_added')):
             try:
                 if history_db.put_answer_cache(answer_cache_key_val, session_id=sid, question=text, reply=reply,
                                                quiz=quiz, diagram=diagram, diagram_engine=diagram_engine, blocks=blocks,
@@ -8257,69 +8542,25 @@ class H(BaseHTTPRequestHandler):
                 history_db.update_session_meta(sid, meta_snapshot)
             except Exception as e:
                 print('[db] session meta failed session=%s: %r' % (sid, e), flush=True)
-        voice_speed = clean_voice_speed(data.get('voice_speed', VOICE_SPEED_DEFAULT))
-        speech_timing = None
-        tts_error = None
-        tts_streamed = False
-        tts_chunks = 1
-        speech_segments = None
-        speech_part = None
-        speech_more = False
-        sentence_mode = data.get('speak') == 'sentences'
-        if data.get('speak') is not True and not sentence_mode:
-            # Silent by default: cloud TTS runs only when the orb voice session explicitly
-            # asks for speech (speak:true) or requests streamed sentences.
-            audio, tts_sec, adur = None, 0.0, 0.0
-        elif sentence_mode:
+        if _tts_job is not None:
             try:
-                _sentence_list = tts_cache.split_sentences(reply) or ([reply] if str(reply or '').strip() else [])
+                _tts_job['thread'].join()
             except Exception:
-                _sentence_list = [str(reply or '')]
-            speech_segments = [{'i': _i, 'text': _s} for _i, _s in enumerate(_sentence_list)]
-            speech_part = 0
-            speech_more = len(_sentence_list) > 1
-            _first_sentence = _sentence_list[0] if _sentence_list else ''
-            if not _first_sentence:
-                audio, tts_sec, adur = None, 0.0, 0.0
+                pass
+            if 'out' in _tts_job['result']:
+                _tts_out = _tts_job['result'].get('out') or {}
+                audio = _tts_out.get('audio_b64')
+                tts_sec = float(_tts_out.get('secs') or 0.0)
+                adur = float(_tts_out.get('adur') or 0.0)
+                speech_timing = _tts_out.get('timing')
+                tts_streamed = bool(_tts_out.get('streamed'))
+                tts_chunks = int(_tts_out.get('chunks') or 1)
+            else:
+                _tts_exc = _tts_job['result'].get('err')
+                print('[tts] %s failed session=%s: %r' % (
+                    'sentence 0' if _tts_job.get('sentence_mode') else 'synthesis', sid, _tts_exc), flush=True)
+                audio, tts_sec, adur, speech_timing = None, 0.0, 0.0, None
                 tts_error = 'Voice unavailable'
-            else:
-                _tts_quota = _quota_ok_for(self, 'tts_chars', max(1, len(_first_sentence)))
-                if not _tts_quota.get('ok'):
-                    audio, tts_sec, adur = None, 0.0, 0.0
-                    tts_error = _tts_quota.get('error') or 'Daily voice limit reached'
-                else:
-                    try:
-                        _tts_out = synthesize_streamed_reply(_first_sentence, voice_speed,
-                                                             voice=_voice_cfg['voice'], lang=_voice_cfg['lang'])
-                        audio = _tts_out.get('audio_b64')
-                        tts_sec = float(_tts_out.get('secs') or 0.0)
-                        adur = float(_tts_out.get('adur') or 0.0)
-                        speech_timing = _tts_out.get('timing')
-                        tts_streamed = bool(_tts_out.get('streamed'))
-                        tts_chunks = int(_tts_out.get('chunks') or 1)
-                    except Exception as e:
-                        print('[tts] sentence 0 failed session=%s: %r' % (sid, e), flush=True)
-                        audio, tts_sec, adur, speech_timing = None, 0.0, 0.0, None
-                        tts_error = 'Voice unavailable'
-        else:
-            _tts_quota = _quota_ok_for(self, 'tts_chars', max(1, len(reply)))
-            if not _tts_quota.get('ok'):
-                audio, tts_sec, adur = None, 0.0, 0.0
-                tts_error = _tts_quota.get('error') or 'Daily voice limit reached'
-            else:
-                try:
-                    _tts_out = synthesize_streamed_reply(reply, voice_speed,
-                                                         voice=_voice_cfg['voice'], lang=_voice_cfg['lang'])
-                    audio = _tts_out.get('audio_b64')
-                    tts_sec = float(_tts_out.get('secs') or 0.0)
-                    adur = float(_tts_out.get('adur') or 0.0)
-                    speech_timing = _tts_out.get('timing')
-                    tts_streamed = bool(_tts_out.get('streamed'))
-                    tts_chunks = int(_tts_out.get('chunks') or 1)
-                except Exception as e:
-                    print('[tts] failed session=%s: %r' % (sid, e), flush=True)
-                    audio, tts_sec, adur, speech_timing = None, 0.0, 0.0, None
-                    tts_error = 'Voice unavailable'
         if trace_id:
             _finish_progress(trace_id)
         try:
@@ -8333,6 +8574,9 @@ class H(BaseHTTPRequestHandler):
                                          'regenerated': bool(regen_target is not None)})
         except Exception:
             pass
+        if flight_leader and flight is not None:
+            _finish_answer_flight(flight_key, flight, None)
+            flight_leader = False
         print('[blocks] session=%s quiz=%s diagram=%s spoken_chars=%d%s' % (sid, int(quiz is not None), int(diagram is not None), len(reply), (' visual_guard=%d' % len(visual_refs)) if visual_refs else ''), flush=True)
         self._send(200, {'ok':True,'session_id':sid,'transcript':text,'reply':reply,'quiz':quiz,'diagram':diagram,'diagram_engine':diagram_engine,'diagram_job':diagram_job,'visual_guard':visual_refs,'diagram_recovery':bool(recovery and diagram_job),'audio_b64':audio,'tts_error':tts_error,'voice_speed':voice_speed,
                          'reasoning_effort':effort,'reasoning_why':effort_why,'reasoning_mode':reasoning_mode,'cache':cache_info,'llm_runner':'pi',

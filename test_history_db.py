@@ -1191,7 +1191,8 @@ class HistoryApiTests(HistoryDbBase):
             ('ok', 'low'),
             ('Why does ice float on water?', 'high'),
             ('Explain photosynthesis for a ten year old', 'high'),
-            ('What is the capital of France?', 'high'),
+            ('What is the capital of France?', 'minimal'),
+            ('How many states are in India?', 'minimal'),
             ('Compare DNA and RNA', 'high'),
             ('Solve 2x + 5 = 13.', 'max'),
             ('Prove that the square root of 2 is irrational.', 'max'),
@@ -2111,6 +2112,42 @@ class AIRuntimeIntegrationTests(HistoryDbBase):
         self.assertFalse(body2['answer_cache']['stored'])
         stored = history_db.get_session_with_messages(sid2)
         self.assertEqual(stored['messages'][1]['content'], 'It stores chemical energy.')
+
+    def test_answer_cache_single_flight_coalesces_identical_concurrent_questions(self):
+        import threading as _threading
+        history_db.clear_answer_cache()
+        q = 'What is the chemical symbol for gold?'
+        started = _threading.Event()
+
+        def fake_run(session_id, message, **kwargs):
+            started.set()
+            time.sleep(0.25)
+            return _turn('The symbol for gold is Au.')
+
+        h1 = _FakeHandler()
+        h2 = _FakeHandler()
+        with mock.patch.dict(os.environ, {'ZIVO_ANSWER_CACHE': '1'}), \
+             mock.patch.object(tutor_app, 'run_tutor_turn', side_effect=fake_run) as rt, \
+             mock.patch.object(tutor_app, 'pi_session_exists', return_value=True), \
+             mock.patch.object(tutor_app, 'pi_available', return_value=False), \
+             mock.patch.object(tutor_app, 'tts_b64', side_effect=AssertionError('quiet')):
+            t1 = _threading.Thread(target=lambda: tutor_app.H.api_chat(
+                h1, {'session_id': 'singleflight-one', 'text': q, 'speak': False}))
+            t1.start()
+            self.assertTrue(started.wait(2.0))
+            t2 = _threading.Thread(target=lambda: tutor_app.H.api_chat(
+                h2, {'session_id': 'singleflight-two', 'text': q, 'speak': False}))
+            t2.start()
+            t1.join(5.0); t2.join(5.0)
+        self.assertEqual(h1.sent[0], 200)
+        self.assertEqual(h2.sent[0], 200)
+        self.assertEqual(h1.sent[1]['reply'], 'The symbol for gold is Au.')
+        self.assertEqual(h2.sent[1]['reply'], 'The symbol for gold is Au.')
+        self.assertEqual(rt.call_count, 1)
+        metas = [h1.sent[1]['answer_cache'], h2.sent[1]['answer_cache']]
+        self.assertTrue(any(m.get('coalesced') or m.get('hit') for m in metas), metas)
+        self.assertEqual(history_db.get_session_with_messages('singleflight-two')['messages'][1]['content'],
+                         'The symbol for gold is Au.')
 
     def test_answer_cache_key_normalizes_question_and_tracks_context(self):
         k1 = tutor_app.answer_cache_key('  What  IS photosynthesis?! ', ['b' * 64], effort='high', persona='default',
