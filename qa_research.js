@@ -110,7 +110,7 @@ const AFTER = 'I have the official release data now, so I will write a short ans
     const sawSearchingEmpty = await waitFor("(() => { const r = document.querySelector('.msg.ai.is-working'); return !!r && r.dataset.phase === 'searching' && r.querySelector('.work-stream').textContent.indexOf('Searching the web and reading the best pages') !== -1; })()", 3000);
     const s1 = await traceSnap(); await shot('research-trace-searching-empty-dark');
     check('live trace: searching phase shows its own label and placeholder before research lines arrive',
-      started && sawSearchingEmpty && s1.phase === 'searching' && s1.phaseText === 'Searching the web' && s1.empty === true && /Searching the web and reading the best pages/.test(s1.stream) && s1.title === 'Working through your question' && s1.state === 'thinking',
+      started && sawSearchingEmpty && s1.phase === 'searching' && s1.phaseText === 'Searching the web' && s1.empty === true && /Searching the web and reading the best pages/.test(s1.stream) && s1.title === 'Thinking' && s1.state === 'thinking',
       JSON.stringify({ phase: s1.phase, phaseText: s1.phaseText, empty: s1.empty, stream: s1.stream, state: s1.state }));
 
     await setTrace('searching', THOUGHT + '\n\n' + LINES);

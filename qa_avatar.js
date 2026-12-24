@@ -45,7 +45,7 @@ const quiz = { question: 'Which option correctly describes how a stack and a que
 
   // Thinking row reuses the same avatar mark.
   const think = await ev("(() => { const row=addThinking(); const av=row.querySelector('.avatar'); const z=av&&av.querySelector('.avatar-z'); const tr=row.querySelector('.work-trace'); return {svg:!!z, path:z?z.querySelector('path').getAttribute('d'):null, avatar:[av?av.offsetWidth:0,av?av.offsetHeight:0], title:(row.querySelector('.thinking-text')||{}).textContent||'', phase:(row.querySelector('.work-phase')||{}).textContent||'', hasTrace:!!tr, stream:(row.querySelector('.work-stream')||{}).textContent||'', theme:document.documentElement.dataset.theme}; })()");
-  check('thinking row reuses the same flat monogram mark and hosts the live working trace', think.svg && think.path === 'M6.7 7.6h10.6l-10.8 8.8h10.9' && think.avatar[0] === 32 && think.theme === 'dark' && think.title === 'Working through your question' && think.hasTrace && think.phase === 'Reading your question' && think.stream.length > 20, JSON.stringify(think));
+  check('thinking row reuses the same flat monogram mark and hosts the live working trace', think.svg && think.path === 'M6.7 7.6h10.6l-10.8 8.8h10.9' && think.avatar[0] === 32 && think.theme === 'dark' && think.title === 'Thinking' && think.hasTrace && think.phase === 'Reading your question' && think.stream.length > 20, JSON.stringify(think));
 
   // Compact mobile layout (28 px seal, 17 px mark, no overflow) in light theme.
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true });

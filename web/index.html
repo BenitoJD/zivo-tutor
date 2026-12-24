@@ -7315,6 +7315,119 @@ html[data-theme="dark"] .acct-avatar.is-orb-avatar .orb-avatar-initial{
 .composer .send.chat-stop svg{width:15px!important;height:15px!important}
 body[data-state="thinking"]:not(.voice-open) .composer .send:not(.chat-stop){display:none!important}
 body[data-state="thinking"]:not(.voice-open) .composer .send.chat-stop:not(:disabled){display:grid!important}
+
+/* Thinking disclosure: a calm ChatGPT-style Thinking row, collapsed by default,
+   with a collapsible live reasoning panel and a final Thought for Xs summary. */
+.work-head{
+  display:inline-flex!important;align-items:center;gap:7px!important;width:auto!important;max-width:100%!important;min-width:0!important;
+  min-height:28px!important;margin:2px 0 0!important;padding:2px 6px 2px 0!important;border:0!important;border-radius:8px!important;
+  background:transparent!important;color:var(--ink)!important;cursor:pointer!important;user-select:none!important;-webkit-user-select:none!important;
+  outline:none!important;box-shadow:none!important;
+}
+.work-head:hover .work-title,.work-head:hover .work-chevron{color:var(--ink)!important}
+.work-head:focus-visible{outline:2px solid var(--ink)!important;outline-offset:2px}
+.work-glyph{
+  display:inline-block!important;position:relative!important;width:8px!important;height:8px!important;flex:0 0 8px!important;margin:0 2px!important;
+  border:0!important;border-radius:50%!important;background:var(--ink)!important;box-shadow:none!important;
+  animation:workThinkPulse 1.45s ease-in-out infinite!important;
+}
+.work-glyph::before,.work-glyph::after{display:none!important;content:none!important}
+@keyframes workThinkPulse{0%,100%{opacity:.35;transform:scale(.86)}50%{opacity:1;transform:scale(1)}}
+.work-title{
+  flex:0 0 auto!important;min-width:0!important;margin:0!important;padding:0!important;
+  font-family:var(--font-ui)!important;font-size:14.5px!important;font-weight:600!important;letter-spacing:-.012em!important;line-height:1.3!important;
+  color:var(--ink)!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+  animation:workThinkText 1.7s ease-in-out infinite!important;
+}
+@keyframes workThinkText{0%,100%{opacity:.56}50%{opacity:1}}
+.work-time{
+  flex:0 0 auto!important;margin-left:1px!important;font-family:var(--font-ui)!important;font-size:12px!important;font-weight:500!important;
+  font-variant-numeric:tabular-nums!important;letter-spacing:0!important;color:var(--faint)!important;
+}
+.work-chevron{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:14px!important;height:14px!important;flex:0 0 14px!important;margin-left:1px!important;color:var(--faint)!important}
+.work-chevron svg{display:block!important;width:12px!important;height:12px!important;transition:transform .2s cubic-bezier(.22,.72,.2,1)!important}
+.work-head[aria-expanded="true"] .work-chevron svg,.thought-head[aria-expanded="true"] .work-chevron svg{transform:rotate(180deg)}
+.work-sub{
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:6px!important;min-width:0!important;
+  padding-left:20px!important;margin:1px 0 0!important;font-family:var(--font-ui)!important;font-size:11.5px!important;font-weight:500!important;
+  letter-spacing:0!important;line-height:1.4!important;color:var(--muted)!important;
+}
+.msg.ai.is-working.is-expanded .work-sub{margin-bottom:9px!important}
+.work-phase{min-width:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;color:var(--muted)!important;font-weight:500!important}
+.work-effort{flex:0 0 auto!important;color:var(--faint)!important;font-weight:500!important}
+.work-effort::before{content:"\00B7";margin-right:6px;color:var(--line-strong)!important}
+.work-panel{
+  position:relative!important;display:block!important;width:100%!important;max-width:100%!important;margin-top:0!important;padding:0!important;
+  border:1px solid var(--line)!important;border-radius:12px!important;background:var(--surface-2)!important;box-shadow:none!important;
+  pointer-events:auto!important;user-select:text!important;-webkit-user-select:text!important;cursor:auto!important;overflow:hidden!important;animation:none!important;
+}
+.work-panel[hidden]{display:none!important}
+.work-panel::before,.work-panel::after{display:none!important;content:none!important}
+.work-trace{
+  position:relative!important;height:180px!important;overflow-y:auto!important;overflow-x:hidden!important;pointer-events:auto!important;
+  user-select:text!important;-webkit-user-select:text!important;cursor:auto!important;overscroll-behavior:contain!important;
+  border-radius:0!important;scroll-behavior:auto!important;scrollbar-width:thin!important;scrollbar-color:transparent transparent!important;
+  transition:none!important;box-shadow:none!important;outline:none!important;-webkit-mask-image:none!important;mask-image:none!important;
+}
+.work-trace:focus-visible{outline:2px solid var(--ink)!important;outline-offset:-2px!important;box-shadow:none!important}
+.work-trace.is-scrolled{-webkit-mask-image:none!important;mask-image:none!important}
+.work-trace::-webkit-scrollbar{width:10px!important}
+.work-trace::-webkit-scrollbar-track{background:transparent!important}
+.work-trace::-webkit-scrollbar-thumb{background:transparent!important;border-radius:99px!important;border:3px solid transparent!important;background-clip:content-box!important}
+.work-trace:hover::-webkit-scrollbar-thumb,.work-trace:focus-visible::-webkit-scrollbar-thumb{background:var(--line-strong)!important;background-clip:content-box!important}
+.work-stream{
+  font-family:var(--font-ui)!important;font-size:13.25px!important;line-height:1.66!important;font-weight:400!important;letter-spacing:0!important;
+  color:var(--muted)!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;padding:13px 15px!important;transition:none!important;
+}
+.work-panel.is-empty .work-trace{height:auto!important;min-height:44px!important}
+.work-panel.is-empty .work-stream{color:var(--faint)!important;padding:12px 15px!important;animation:workPlaceholder 2.6s ease-in-out infinite!important}
+.work-progress{display:none!important}
+.work-latest{
+  position:absolute!important;right:10px!important;bottom:10px!important;z-index:4!important;width:28px!important;height:28px!important;padding:0!important;
+  border:1px solid var(--line-strong)!important;border-radius:50%!important;background:var(--surface)!important;color:var(--muted)!important;
+  display:grid!important;place-items:center!important;cursor:pointer!important;box-shadow:none!important;filter:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;animation:none!important;
+}
+.work-latest[hidden]{display:none!important}
+.work-latest:hover{background:var(--soft)!important;color:var(--ink)!important}
+.work-latest:focus-visible{outline:2px solid var(--ink)!important;outline-offset:2px!important}
+.work-latest svg{width:13px!important;height:13px!important;display:block!important}
+html[data-theme="dark"] .work-panel{background:var(--surface-2)!important;border-color:var(--line)!important;box-shadow:none!important}
+html[data-theme="dark"] .work-glyph{background:var(--ink)!important}
+html[data-theme="dark"] .work-stream{color:var(--muted)!important}
+html[data-theme="dark"] .work-panel.is-empty .work-stream{color:var(--faint)!important}
+html[data-theme="dark"] .work-title{color:var(--ink)!important}
+html[data-theme="dark"] .work-latest{background:var(--surface)!important;border-color:var(--line)!important;color:var(--muted)!important;box-shadow:none!important}
+html[data-theme="dark"] .work-trace:hover::-webkit-scrollbar-thumb,html[data-theme="dark"] .work-trace:focus-visible::-webkit-scrollbar-thumb{background:var(--line-strong)!important;background-clip:content-box!important}
+
+/* Final thought summary inside the assistant reply: Thought for Xs, chevron, expandable details. */
+.thought-summary{width:100%!important;min-width:0!important;margin:0 0 10px!important}
+.thought-head{
+  display:inline-flex!important;align-items:center!important;gap:7px!important;max-width:100%!important;min-height:26px!important;
+  padding:2px 6px 2px 0!important;border:0!important;border-radius:8px!important;background:transparent!important;
+  color:var(--muted)!important;font-family:var(--font-ui)!important;font-size:12.5px!important;font-weight:500!important;line-height:1.35!important;
+  cursor:pointer!important;user-select:none!important;-webkit-user-select:none!important;outline:none!important;box-shadow:none!important;
+}
+.thought-head:hover{color:var(--ink)!important}
+.thought-head:focus-visible{outline:2px solid var(--ink)!important;outline-offset:2px}
+.thought-glyph{width:7px!important;height:7px!important;flex:0 0 7px!important;margin:0 1px!important;background:var(--faint)!important;animation:none!important;opacity:1!important;transform:none!important}
+.thought-label{min-width:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;color:inherit!important}
+.thought-summary .work-panel{margin-top:8px!important}
+.thought-summary .work-trace{height:auto!important;max-height:280px!important;overflow-y:auto!important}
+.thought-summary .work-stream{padding:12px 14px!important}
+.thought-summary .work-panel.is-empty .work-stream{color:var(--muted)!important}
+
+@media(max-width:640px){
+  .work-title{font-size:13.5px!important}
+  .work-time{font-size:11.5px!important}
+  .work-sub{font-size:11px!important;padding-left:19px!important}
+  .work-trace{height:150px!important}
+  .thought-summary .work-trace{height:auto!important;max-height:220px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .work-glyph,.work-title,.work-panel.is-empty .work-stream{animation:none!important}
+  .work-chevron svg{transition:none!important}
+}
 </style>
 </head>
 <body data-page="tutor" class="voice-off">
@@ -10420,6 +10533,7 @@ function addAssistant(text, b64, effort, quiz, diagram, diagramJob, opts) {
   opts = opts || {};
   const history = !!opts.history;
   const blocks = Array.isArray(opts.blocks) ? opts.blocks : [];
+  const thoughtEl = opts.thought || null;
   const replyBaseSpeed = normalizeVoiceSpeed(opts.voiceSpeed == null ? VOICE_SPEED_DEFAULT : opts.voiceSpeed);
   const sessionIdForRow = opts.sessionId || (typeof sessionId === 'string' ? sessionId : '');
   const row = document.createElement('div'); row.className = 'msg ai';
@@ -10444,7 +10558,9 @@ function addAssistant(text, b64, effort, quiz, diagram, diagramJob, opts) {
     reveal = createTextReveal(tx, text, opts.speechTiming || null);
     richRendered = !!(reveal && reveal.rich);
   }
-  body.append(nm, tx);
+  body.append(nm);
+  if (thoughtEl) body.appendChild(thoughtEl);
+  body.appendChild(tx);
   // Sources sit right under the answer copy and are visible immediately: the learner can
   // open a source while the reply is still being read aloud, so they are never gated.
   const srcEl = buildSources(opts.sources || [], text);
@@ -10561,11 +10677,11 @@ function dismissThinking(row) {
   try { if (row.stopTrace) row.stopTrace(); } catch (e) {}
   if (row.parentNode) row.parentNode.removeChild(row);
 }
+const THINK_CHEVRON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5 12 15l5.5-5.5"/></svg>';
 function addThinking(turnId, opts) {
-  // Live working trace - Thought Light: shows Pi's real reasoning stream while it cooks.
-  // It auto-follows newest lines while pinned to the bottom, but the reader stays in
-  // control: the trace scrolls by wheel, touch, scrollbar or keyboard, pausing
-  // auto-follow when scrolled up, with a glass "jump to latest" button to resume.
+  // Thinking disclosure, in the spirit of ChatGPT: a calm Thinking row that stays
+  // collapsed by default, with the live reasoning trace available on demand. When
+  // the reply lands, the element collapses into a Thought for Xs summary inside it.
   opts = opts || {};
   const PHASES = {
     transcribing: ['Transcribing your speech', 'Turning speech into text'],
@@ -10590,14 +10706,19 @@ function addThinking(turnId, opts) {
     error: 'The work was interrupted.',
   };
   const initialPhase = (opts.phase && Object.prototype.hasOwnProperty.call(PHASES, opts.phase)) ? opts.phase : 'starting';
-  const row = document.createElement('div'); row.className = 'msg ai is-working'; row.dataset.turnId = turnId || ''; row.dataset.phase = initialPhase;
+  const row = document.createElement('div'); row.className = 'msg ai is-working'; row.dataset.turnId = turnId || ''; row.dataset.phase = initialPhase; row.dataset.open = 'false';
+  row.setAttribute('aria-busy', 'true');
   const av = makeAvatar();
   const body = document.createElement('div'); body.className = 'ai-body work-body';
+  const panelId = 'work-panel-' + (String(turnId || '').replace(/[^A-Za-z0-9_-]/g, '').slice(-18) || Math.random().toString(36).slice(2, 8));
   const head = document.createElement('div'); head.className = 'work-head';
+  head.setAttribute('role', 'button'); head.tabIndex = 0; head.setAttribute('aria-expanded', 'false');
+  head.setAttribute('aria-controls', panelId); head.title = 'Show reasoning';
   const glyph = document.createElement('span'); glyph.className = 'work-glyph'; glyph.setAttribute('aria-hidden', 'true');
-  const title = document.createElement('span'); title.className = 'thinking-text work-title'; title.textContent = 'Working through your question';
+  const title = document.createElement('span'); title.className = 'thinking-text work-title'; title.textContent = 'Thinking';
   const time = document.createElement('span'); time.className = 'work-time'; time.setAttribute('aria-hidden', 'true'); time.textContent = '0:00';
-  head.append(glyph, title, time);
+  const chev = document.createElement('span'); chev.className = 'work-chevron'; chev.setAttribute('aria-hidden', 'true'); chev.innerHTML = THINK_CHEVRON_SVG;
+  head.append(glyph, title, time, chev);
   const sub = document.createElement('div'); sub.className = 'work-sub'; sub.setAttribute('aria-hidden', 'true');
   const phaseEl = document.createElement('span'); phaseEl.className = 'work-phase'; phaseEl.textContent = PHASES[initialPhase][0];
   const effortEl = document.createElement('span'); effortEl.className = 'work-effort';
@@ -10626,17 +10747,17 @@ function addThinking(turnId, opts) {
       effortEl.title = 'Environment override: ' + (why || level) + '.';
     }
   }
-  const panel = document.createElement('div'); panel.className = 'work-panel is-empty';
+  const panel = document.createElement('div'); panel.className = 'work-panel is-empty'; panel.id = panelId; panel.hidden = true;
   const trace = document.createElement('div'); trace.className = 'work-trace';
   trace.tabIndex = 0; trace.setAttribute('role', 'region');
-  trace.setAttribute('aria-label', 'Working through your question: live reasoning');
+  trace.setAttribute('aria-label', 'Thinking: reasoning details');
   trace.setAttribute('aria-live', 'off');
   const stream = document.createElement('div'); stream.className = 'work-stream';
   trace.appendChild(stream);
   const progress = document.createElement('div'); progress.className = 'work-progress'; progress.setAttribute('aria-hidden', 'true');
   const latest = document.createElement('button'); latest.type = 'button'; latest.className = 'work-latest'; latest.hidden = true;
   latest.setAttribute('aria-label', 'Jump to latest thinking'); latest.title = 'Jump to latest';
-  latest.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5 12 15l5.5-5.5"/></svg>';
+  latest.innerHTML = THINK_CHEVRON_SVG;
   panel.append(trace, progress, latest);
   body.append(head, sub, panel); row.append(av, body); $('thread').appendChild(row); scrollDown();
 
@@ -10644,17 +10765,31 @@ function addThinking(turnId, opts) {
   let streamText = '';
   let shown = '';
   let stopped = false;
+  let expanded = false;
   let pinned = true, lastScrollTop = 0, gliding = false;
   let pollTimer = 0, timerId = 0, rafId = 0, glideTimer = 0;
   const startedAt = performance.now();
 
   function fmtTime(sec) { sec = Math.max(0, Math.floor(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
+  function fmtThoughtDuration(sec) {
+    sec = Math.max(0, Math.round(sec));
+    if (sec < 1) return 'a moment';
+    if (sec < 60) return sec + 's';
+    const m = Math.floor(sec / 60), s = sec % 60;
+    return s ? (m + 'm ' + s + 's') : (m + 'm');
+  }
   function tickTime() {
     if (stopped) return;
     time.textContent = fmtTime((performance.now() - startedAt) / 1000);
     timerId = setTimeout(tickTime, 250);
   }
   function updateScrollUi() {
+    if (!expanded) {
+      trace.classList.remove('is-scrolled');
+      latest.hidden = true;
+      row.classList.remove('is-unpinned');
+      return;
+    }
     const can = trace.scrollHeight > trace.clientHeight + 2;
     trace.classList.toggle('is-scrolled', can);
     const gap = trace.scrollHeight - trace.scrollTop - trace.clientHeight;
@@ -10662,12 +10797,12 @@ function addThinking(turnId, opts) {
     row.classList.toggle('is-unpinned', !pinned);
   }
   function follow() {
-    if (stopped) return;
+    if (stopped || !expanded) return;
     if (!pinned) { updateScrollUi(); return; }
     if (rafId) cancelAnimationFrame(rafId);
     rafId = requestAnimationFrame(() => {
       rafId = 0;
-      if (stopped) return;
+      if (stopped || !expanded) return;
       const target = Math.max(0, trace.scrollHeight - trace.clientHeight);
       if (Math.abs(trace.scrollTop - target) > 0.5) trace.scrollTop = target;
       lastScrollTop = trace.scrollTop;
@@ -10680,6 +10815,30 @@ function addThinking(turnId, opts) {
     updateScrollUi();
     if (pinned) follow();
   }
+  function setExpanded(open) {
+    expanded = !!open;
+    row.classList.toggle('is-expanded', expanded);
+    row.dataset.open = expanded ? 'true' : 'false';
+    head.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    head.title = expanded ? 'Hide reasoning' : 'Show reasoning';
+    panel.hidden = !expanded;
+    if (expanded) {
+      const target = Math.max(0, trace.scrollHeight - trace.clientHeight);
+      try { trace.scrollTop = target; } catch (e) {}
+      lastScrollTop = trace.scrollTop;
+      updateScrollUi();
+      follow();
+    } else {
+      updateScrollUi();
+    }
+  }
+  head.addEventListener('click', () => setExpanded(!expanded));
+  head.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+      e.preventDefault();
+      setExpanded(!expanded);
+    }
+  });
   trace.addEventListener('scroll', () => {
     if (stopped) return;
     const top = trace.scrollTop;
@@ -10696,7 +10855,6 @@ function addThinking(turnId, opts) {
     lastScrollTop = top;
     updateScrollUi();
   }, {passive: true});
-  // Taking over with wheel, touch or keys cancels a glide so the reader stays in control.
   const stopGlide = () => { gliding = false; clearTimeout(glideTimer); };
   trace.addEventListener('wheel', stopGlide, {passive: true});
   trace.addEventListener('touchstart', stopGlide, {passive: true});
@@ -10720,7 +10878,7 @@ function addThinking(turnId, opts) {
     const has = !!streamText;
     const next = has ? streamText : (PLACEHOLDERS[phase] || PLACEHOLDERS.starting);
     if (next !== shown) { shown = next; stream.textContent = richPlain(next); panel.classList.toggle('is-empty', !has); }
-    follow();
+    if (expanded) follow();
   }
   function applyPhase(next) {
     if (!next || !Object.prototype.hasOwnProperty.call(PHASES, next)) next = 'starting';
@@ -10757,15 +10915,55 @@ function addThinking(turnId, opts) {
     poll();
   }
   if (turnId) startPolling(turnId);
-  row.setPhase = applyPhase;
-  row.startPolling = startPolling;
-  row.stopTrace = () => {
+  function stopTrace() {
     if (stopped) return;
     stopped = true;
     clearTimeout(pollTimer); clearTimeout(timerId); clearTimeout(glideTimer);
     if (rafId) cancelAnimationFrame(rafId);
     rafId = 0;
-  };
+  }
+  function finalize() {
+    stopTrace();
+    const elapsedSec = Math.max(0, Math.round((performance.now() - startedAt) / 1000));
+    if (elapsedSec < 1 && !streamText) return null;
+    const dur = fmtThoughtDuration(elapsedSec);
+    const labelText = dur === 'a moment' ? 'Thought for a moment' : ('Thought for ' + dur);
+    row.setAttribute('aria-busy', 'false');
+    const wrap = document.createElement('div'); wrap.className = 'thought-summary'; wrap.dataset.thoughtSeconds = String(elapsedSec);
+    const th = document.createElement('div'); th.className = 'thought-head';
+    th.setAttribute('role', 'button'); th.tabIndex = 0; th.setAttribute('aria-expanded', 'false');
+    th.setAttribute('aria-label', labelText + '. Show reasoning details.');
+    const tlGlyph = document.createElement('span'); tlGlyph.className = 'work-glyph thought-glyph'; tlGlyph.setAttribute('aria-hidden', 'true');
+    const lbl = document.createElement('span'); lbl.className = 'thought-label'; lbl.textContent = labelText;
+    const tlChev = document.createElement('span'); tlChev.className = 'work-chevron'; tlChev.setAttribute('aria-hidden', 'true'); tlChev.innerHTML = THINK_CHEVRON_SVG;
+    th.append(tlGlyph, lbl, tlChev);
+    panel.hidden = true;
+    panel.classList.remove('is-empty');
+    row.classList.remove('is-expanded', 'is-unpinned');
+    trace.classList.remove('is-scrolled');
+    try { if (latest.parentNode) latest.remove(); } catch (e) {}
+    try { if (progress.parentNode) progress.remove(); } catch (e) {}
+    stream.textContent = richPlain(streamText || 'No extra reasoning details for this turn.');
+    trace.setAttribute('aria-label', labelText + ': reasoning details');
+    try { trace.scrollTop = 0; } catch (e) {}
+    function setThoughtOpen(open) {
+      panel.hidden = !open;
+      wrap.classList.toggle('is-open', open);
+      th.setAttribute('aria-expanded', open ? 'true' : 'false');
+      th.setAttribute('aria-label', labelText + (open ? '. Hide reasoning details.' : '. Show reasoning details.'));
+      if (open) { try { trace.scrollTop = 0; } catch (e) {} }
+    }
+    th.addEventListener('click', () => setThoughtOpen(panel.hidden));
+    th.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); setThoughtOpen(panel.hidden); }
+    });
+    wrap.append(th, panel);
+    return wrap;
+  }
+  row.setPhase = applyPhase;
+  row.startPolling = startPolling;
+  row.stopTrace = stopTrace;
+  row.finalize = finalize;
   return row;
 }
 function addError(msg) { const el = document.createElement('div'); el.className = 'error'; el.setAttribute('role', 'alert'); el.textContent = msg; $('thread').appendChild(el); scrollDown(); try { uiAnnounce(String(msg || 'Something went wrong')); } catch (e) {} }
@@ -11023,6 +11221,7 @@ async function doChat(payload, opts) {
     if (payload.audio_b64) reqBody.voice_command_check = true;
     const res = await fetch('/api/chat', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(reqBody), signal: ctrl.signal });
     const j = await res.json().catch(() => ({}));
+    const thought = (thinking.finalize ? thinking.finalize() : null);
     if (thinking.stopTrace) thinking.stopTrace();
     thinking.remove();
     if (myEpoch !== chatEpoch) return {ok:false, stale:true};
@@ -11057,7 +11256,7 @@ async function doChat(payload, opts) {
     if (payload.audio_b64 && j.transcript) addUser(j.transcript, { messageId: j.user_message_id, attachments: j.attachments || [], contextRefs: opts.selectionRef ? [opts.selectionRef] : [] });
     else if (j.user_message_id !== undefined && j.user_message_id !== null) { const ur = lastUserRow(); if (ur) setUserMessageId(ur, j.user_message_id); }
     const replyBaseSpeed = (typeof j.voice_speed === 'number' && isFinite(j.voice_speed) && j.voice_speed > 0) ? normalizeVoiceSpeed(j.voice_speed) : VOICE_SPEED_DEFAULT;
-    const reveal = addAssistant(j.reply, j.audio_b64, j.reasoning_effort, j.quiz, j.diagram, j.diagram_job, { messageId: j.assistant_message_id, sessionId: j.session_id || sessionId, sources: j.sources || [], blocks: j.blocks || [], practiceStates: j.practice_states || {}, reviewItems: j.review_items || [], quizAnswer: j.quiz_answer, reasoningWhy: j.reasoning_why || '', reasoningMode: j.reasoning_mode || '', voiceSpeed: replyBaseSpeed, speechTiming: j.speech_timing || null, canRegenerate: true, answerCacheHit: !!(j.answer_cache && j.answer_cache.hit) });
+    const reveal = addAssistant(j.reply, j.audio_b64, j.reasoning_effort, j.quiz, j.diagram, j.diagram_job, { thought: thought, messageId: j.assistant_message_id, sessionId: j.session_id || sessionId, sources: j.sources || [], blocks: j.blocks || [], practiceStates: j.practice_states || {}, reviewItems: j.review_items || [], quizAnswer: j.quiz_answer, reasoningWhy: j.reasoning_why || '', reasoningMode: j.reasoning_mode || '', voiceSpeed: replyBaseSpeed, speechTiming: j.speech_timing || null, canRegenerate: true, answerCacheHit: !!(j.answer_cache && j.answer_cache.hit) });
     if (regenRow && regenRow.parentNode) {
       const newRow = $('thread') ? $('thread').lastElementChild : null;
       if (newRow && newRow !== regenRow) { regenRow.parentNode.insertBefore(newRow, regenRow); }

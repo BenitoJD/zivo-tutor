@@ -53,8 +53,9 @@ const MOCK_CHAT = { ok: true, reply: REPLY, quiz: null, diagram: null, diagram_e
     const sawEmpty = await waitFor("(() => { const r=document.querySelector('.msg.ai.is-working'); return !!r && r.dataset.phase==='compacting' && r.querySelector('.work-stream').textContent.indexOf('Summarizing earlier turns so the conversation fits the model context') !== -1; })()", 3000);
     const c0 = await snap(); await shot('compaction-waiting-dark');
     check('compacting phase shows its own label and placeholder before the first compaction line arrives',
-      started && sawEmpty && c0.phase === 'compacting' && c0.phaseText === 'Compacting chat history' && c0.empty === true && /Summarizing earlier turns so the conversation fits the model context/.test(c0.stream) && c0.title === 'Working through your question' && c0.state === 'thinking',
+      started && sawEmpty && c0.phase === 'compacting' && c0.phaseText === 'Compacting chat history' && c0.empty === true && /Summarizing earlier turns so the conversation fits the model context/.test(c0.stream) && c0.title === 'Thinking' && c0.state === 'thinking',
       JSON.stringify({ phase: c0.phase, phaseText: c0.phaseText, empty: c0.empty, stream: c0.stream }));
+    await ev("document.querySelector('.msg.ai.is-working .work-head').click(); true"); await sleep(80);
 
     await setTrace('compacting', LINE_START);
     const sawStart = await waitFor("(() => { const r=document.querySelector('.msg.ai.is-working'); return !!r && r.querySelector('.work-stream').textContent.indexOf('Compacting earlier turns into a short memory summary') !== -1; })()", 3000);
