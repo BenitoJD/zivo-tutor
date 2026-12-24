@@ -1,0 +1,263 @@
+#!/usr/bin/env python3
+"""Unit and HTTP integration tests for streamed chat replies (SSE)."""
+import http.client
+import json
+import os
+import threading
+import time
+import unittest
+from http.server import ThreadingHTTPServer
+from unittest import mock
+
+os.environ.setdefault('ZIVO_DATABASE_URL', 'postgresql:///zivo_tutor_test')
+import history_db
+import tutor_app
+
+QUIZ = {
+    'question': 'Why does air scatter blue light more than red light?',
+    'options': [
+        'Blue light has a shorter wavelength, so it scatters more strongly.',
+        'Blue light travels faster than red light.',
+        'Air absorbs red light and re-emits blue light.',
+        'The Sun only sends blue light toward Earth.',
+    ],
+    'answer': 0,
+    'explanation': 'Shorter wavelengths scatter more strongly in air, which is why the sky looks blue.',
+}
+CAPTION = 'The sky looks blue because air scatters short blue light.'
+RAW_REPLY = CAPTION + '\n\n[[QUIZ]]\n' + json.dumps(QUIZ, ensure_ascii=False) + '\n[[/QUIZ]]'
+
+
+class StreamTextTests(unittest.TestCase):
+    def test_partial_markers_and_blocks_never_leak_into_visible_text(self):
+        em_dash = chr(0x2014)
+        cases = [
+            ('The idea is simple' + em_dash + 'really.', 'The idea is simple - really.'),
+            ('Visible answer.\n[[QU', 'Visible answer.'),
+            ('Visible answer.\n[[QUIZ]]\n{"question":"half', 'Visible answer.'),
+            ('Visible answer.\n[[DIAGRAM]]\n<svg xmlns="http://www.w3.org/2000/svg"><rect x="0"', 'Visible answer.'),
+            ('Visible answer.\n[[STUDY]]\n{"blocks":[{"type":"terms"', 'Visible answer.'),
+            ('Visible answer.\n[[QUIZ] broken', 'Visible answer.'),
+        ]
+        for raw, expected in cases:
+            with self.subTest(raw=raw[:24]):
+                out = tutor_app._visible_stream_text(raw)
+                self.assertEqual(out, expected)
+                self.assertNotIn('[[', out)
+                self.assertNotIn(em_dash, out)
+
+    def test_partial_text_keeps_normal_brackets_and_strips_citation_tokens(self):
+        out = tutor_app._visible_stream_text('The list uses [a, b] and a note [S1:P2].')
+        self.assertEqual(out, 'The list uses [a, b] and a note.')
+        self.assertEqual(tutor_app._visible_stream_text(''), '')
+        self.assertEqual(tutor_app._visible_stream_text('  Plain text  '), 'Plain text')
+
+
+class ChatStreamHTTPTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        os.environ['ZIVO_DATABASE_URL'] = 'postgresql:///zivo_tutor_test'
+        history_db.init_db()
+        cls.server = ThreadingHTTPServer(('127.0.0.1', 0), tutor_app.H)
+        cls.port = cls.server.server_address[1]
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.thread.join(timeout=3)
+
+    def setUp(self):
+        self.sid = 'stream-chat-' + self._testMethodName[:28]
+        with tutor_app.SESS_LOCK:
+            tutor_app.sessions.pop(self.sid, None)
+        with history_db._connect() as conn:
+            conn.execute('TRUNCATE TABLE chat_sessions RESTART IDENTITY CASCADE')
+        self.cleanup_ids = [self.sid]
+
+    def tearDown(self):
+        if self.cleanup_ids:
+            for sid in set(self.cleanup_ids):
+                with tutor_app.SESS_LOCK:
+                    tutor_app.sessions.pop(sid, None)
+            try:
+                with history_db._connect() as conn:
+                    for sid in set(self.cleanup_ids):
+                        conn.execute('DELETE FROM chat_sessions WHERE id = %s', (sid,))
+                    conn.commit()
+            except Exception:
+                pass
+
+    def _request(self, body):
+        conn = http.client.HTTPConnection('127.0.0.1', self.port, timeout=10)
+        payload = json.dumps(body).encode('utf-8')
+        conn.request('POST', '/api/chat', body=payload, headers={
+            'Content-Type': 'application/json', 'Content-Length': str(len(payload)),
+            'Connection': 'close',
+        })
+        return conn, conn.getresponse()
+
+    def _fake_turn_factory(self, timing):
+        chunks = []
+        raw = RAW_REPLY
+        for i in range(0, len(raw), 7):
+            chunks.append(raw[i:i + 7])
+
+        def fake_run(sid, pi_input, *, thinking, on_progress=None, attachments_file=None,
+                     rebuild_context=None, cancel_event=None):
+            if on_progress:
+                on_progress({'type': 'phase', 'phase': 'thinking'})
+                on_progress({'type': 'thinking', 'delta': 'Checking how air scatters light.'})
+                on_progress({'type': 'answer', 'chars': 14, 'delta': 'Let me check. '})
+                on_progress({'type': 'answer', 'chars': 0, 'delta': '', 'reset': True})
+                on_progress({'type': 'phase', 'phase': 'writing'})
+                for i, chunk in enumerate(chunks):
+                    on_progress({'type': 'answer', 'chars': len(chunk), 'delta': chunk})
+                    if i == 4:
+                        time.sleep(0.28)
+            timing['finished'] = time.time()
+            return {'text': raw, 'seconds': 0.4, 'first_sec': 0.05, 'usage': {}, 'cache': None,
+                    'sources': [], 'tool_calls': [], 'tools_used': [], 'compactions': [],
+                    'memory_updates': {'profile': {}, 'memories': []}}
+
+        return fake_run
+
+    def test_stream_endpoint_emits_visible_progress_before_final_structured_payload(self):
+        timing = {}
+        seen = {}
+        fake_run = self._fake_turn_factory(timing)
+
+        def spy_run(*args, **kwargs):
+            seen['sid'] = args[0]
+            return fake_run(*args, **kwargs)
+
+        with mock.patch.dict(os.environ, {'ZIVO_PI_DIAGRAM': '0', 'ZIVO_AUTO_DIAGRAM': '0'}), \
+             mock.patch.object(tutor_app, 'run_tutor_turn_resilient', side_effect=spy_run), \
+             mock.patch.object(tutor_app, 'pi_session_exists', return_value=True), \
+             mock.patch.object(tutor_app, 'pi_available', return_value=False):
+            conn, resp = self._request({
+                'session_id': self.sid, 'text': 'Why is the sky blue?', 'speak': False,
+                'stream': True, 'turn_id': 'stream-turn-1',
+            })
+            try:
+                self.assertEqual(resp.status, 200)
+                self.assertIn('text/event-stream', resp.getheader('Content-Type', ''))
+                self.assertIn('no-transform', resp.getheader('Cache-Control', ''))
+                self.assertEqual(resp.getheader('X-Accel-Buffering'), 'no')
+                events = []
+                event_name = ''
+                data_lines = []
+                while True:
+                    line = resp.readline()
+                    if not line:
+                        break
+                    text = line.decode('utf-8', 'replace').rstrip('\r\n')
+                    if text.startswith('event:'):
+                        event_name = text[6:].strip()
+                    elif text.startswith('data:'):
+                        data_lines.append(text[5:].lstrip())
+                    elif text == '':
+                        if event_name:
+                            events.append((time.time(), event_name, json.loads('\n'.join(data_lines) or '{}')))
+                        event_name = ''
+                        data_lines = []
+            finally:
+                conn.close()
+
+        self.assertEqual(seen.get('sid'), self.sid)
+        names = [name for _at, name, _payload in events]
+        self.assertEqual(names[0], 'meta')
+        self.assertIn('phase', names)
+        self.assertIn('answer', names)
+        self.assertEqual(names[-1], 'done')
+        answers = [(at, payload) for at, name, payload in events if name == 'answer']
+        visible_answers = [(at, payload) for at, payload in answers if payload.get('text')]
+        self.assertTrue(visible_answers)
+        self.assertTrue(any(payload.get('reset') and payload.get('text') == '' for _at, payload in answers))
+        # Nothing raw from the QUIZ block or a partial marker reached the live answer.
+        for _at, payload in answers:
+            text = payload.get('text') or ''
+            self.assertNotIn('[[', text)
+            self.assertNotIn('QUIZ', text)
+            self.assertNotIn('"question"', text)
+        final_stream_text = visible_answers[-1][1]['text']
+        self.assertEqual(final_stream_text, CAPTION)
+        self.assertNotIn('Let me check', final_stream_text)
+        # The caption started arriving while the Pi turn was still running.
+        caption_at = next(at for at, payload in visible_answers if CAPTION.startswith(payload['text'][:12]) and payload['text'].startswith('The sky'))
+        self.assertLess(caption_at, timing['finished'] - 0.08,
+                        'expected streamed answer before the turn finished')
+        done = [payload for _at, name, payload in events if name == 'done'][-1]
+        self.assertTrue(done['ok'])
+        self.assertEqual(done['reply'], CAPTION)
+        self.assertEqual(done['quiz'], QUIZ)
+        self.assertTrue(done['assistant_message_id'])
+        self.assertEqual(done['session_id'], self.sid)
+        stored = history_db.get_session_with_messages(self.sid)
+        assistant = [m for m in stored['messages'] if m['role'] == 'assistant'][-1]
+        self.assertEqual(assistant['content'], CAPTION)
+        self.assertEqual(assistant['quiz'], QUIZ)
+
+    def test_stream_errors_arrive_as_sse_error_events_not_corrupt_frames(self):
+        def stalled(*args, **kwargs):
+            raise RuntimeError('Pi tutor stalled: timed out waiting for the model (first; ZIVO_TUTOR_FIRST_TIMEOUT=60s)')
+
+        with mock.patch.dict(os.environ, {'ZIVO_PI_DIAGRAM': '0', 'ZIVO_AUTO_DIAGRAM': '0'}), \
+             mock.patch.object(tutor_app, 'run_tutor_turn_resilient', side_effect=stalled), \
+             mock.patch.object(tutor_app, 'pi_session_exists', return_value=True), \
+             mock.patch.object(tutor_app, 'pi_available', return_value=False):
+            conn, resp = self._request({
+                'session_id': self.sid, 'text': 'Explain gravity.', 'speak': False,
+                'stream': True, 'turn_id': 'stream-stall-1',
+            })
+            try:
+                self.assertEqual(resp.status, 200)
+                raw = resp.read().decode('utf-8', 'replace')
+            finally:
+                conn.close()
+        parsed = []
+        event_name = ''
+        data_lines = []
+        for line in raw.splitlines():
+            if line.startswith('event:'):
+                event_name = line[6:].strip()
+            elif line.startswith('data:'):
+                data_lines.append(line[5:].lstrip())
+            elif line == '':
+                if event_name:
+                    parsed.append((event_name, json.loads('\n'.join(data_lines) or '{}')))
+                event_name = ''
+                data_lines = []
+        names = [name for name, _payload in parsed]
+        self.assertEqual(names[0], 'meta')
+        self.assertEqual(names[-1], 'error')
+        error = parsed[-1][1]
+        self.assertEqual(error['status'], 504)
+        self.assertEqual(error['payload']['error_code'], 'tutor_timeout')
+        self.assertTrue(error['payload']['retryable'])
+
+    def test_without_stream_flag_chat_remains_plain_json(self):
+        fake_run = self._fake_turn_factory({})
+        with mock.patch.dict(os.environ, {'ZIVO_PI_DIAGRAM': '0', 'ZIVO_AUTO_DIAGRAM': '0'}), \
+             mock.patch.object(tutor_app, 'run_tutor_turn_resilient', side_effect=fake_run), \
+             mock.patch.object(tutor_app, 'pi_session_exists', return_value=True), \
+             mock.patch.object(tutor_app, 'pi_available', return_value=False):
+            conn, resp = self._request({
+                'session_id': self.sid, 'text': 'Why is the sky blue?', 'speak': False,
+            })
+            try:
+                raw = resp.read()
+                self.assertEqual(resp.status, 200)
+                self.assertIn('application/json', resp.getheader('Content-Type', ''))
+                payload = json.loads(raw.decode('utf-8'))
+            finally:
+                conn.close()
+        self.assertTrue(payload['ok'])
+        self.assertEqual(payload['reply'], CAPTION)
+        self.assertEqual(payload['quiz'], QUIZ)
+
+
+if __name__ == '__main__':
+    unittest.main()

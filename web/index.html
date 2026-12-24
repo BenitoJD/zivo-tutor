@@ -2390,6 +2390,10 @@ html[data-theme="dark"] .theme-option[aria-checked="true"] .theme-swatch{border-
 html[data-theme="dark"] .msg.user:not(.live-msg) .bubble{border-color:rgba(145,175,255,.26)}
 .ai-text{font-size:16.5px;line-height:1.68;letter-spacing:-.006em;color:#1b2230}
 html[data-theme="dark"] .ai-text{color:#eef1f8}
+.msg.ai.streaming-answer .ai-text{white-space:pre-wrap}
+.msg.ai.streaming-answer .ai-text::after{content:'';display:inline-block;width:2px;height:1.05em;margin-left:3px;border-radius:1px;vertical-align:-.16em;background:currentColor;opacity:.55;animation:streamCaretPulse 1s steps(1,end) infinite}
+@keyframes streamCaretPulse{0%,45%{opacity:.55}50%,100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.msg.ai.streaming-answer .ai-text::after{animation:none;opacity:.45}}
 .quiz-kicker,.lb-kicker{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border:1px solid #d3e0fb;border-radius:999px;background:#eaf1ff;color:#1d4ed8;font-size:9.5px;font-weight:800;letter-spacing:.12em;line-height:1.25}
 html[data-theme="dark"] .quiz-kicker,html[data-theme="dark"] .lb-kicker{background:#1a2a47;border-color:#2f4a7a;color:#a9c5ff}
 .lb-title{font-size:16px;font-weight:700;letter-spacing:-.015em}
@@ -11297,6 +11301,90 @@ function primeVoicePlayback() {
     else { try { voicePrimeAudio.pause(); } catch (e) {} }
   } catch (e) { voiceAudioPrimed = false; }
 }
+function createStreamingAnswer() {
+  let row = null, textEl = null, lastText = '';
+  function remove() {
+    if (row && row.parentNode) row.remove();
+    row = null; textEl = null; lastText = '';
+  }
+  function setText(raw) {
+    const next = String(raw == null ? '' : raw);
+    if (!next.trim()) { remove(); return; }
+    const thread = $('thread');
+    if (!thread) return;
+    const gap = document.documentElement.scrollHeight - window.scrollY - window.innerHeight;
+    const follow = gap < 260;
+    if (!row) {
+      row = document.createElement('div');
+      row.className = 'msg ai streaming-answer';
+      row.setAttribute('aria-busy', 'true');
+      row.dataset.streaming = 'true';
+      const av = makeAvatar();
+      const body = document.createElement('div'); body.className = 'ai-body';
+      const nm = document.createElement('div'); nm.className = 'ai-name'; nm.textContent = 'Zivo';
+      textEl = document.createElement('div'); textEl.className = 'ai-text'; textEl.setAttribute('data-streaming', 'true');
+      body.append(nm, textEl);
+      row.append(av, body);
+      thread.appendChild(row);
+    }
+    if (lastText !== next) { lastText = next; textEl.textContent = next; }
+    if (follow) scrollDown();
+  }
+  return { setText: setText, remove: remove };
+}
+async function readChatStream(res, handlers) {
+  handlers = handlers || {};
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder('utf-8');
+  let buffer = '', eventName = '', dataLines = [];
+  let finalPayload = null, errorPayload = null, errorStatus = res.status || 500;
+  function dispatchEvent() {
+    if (!dataLines.length && !eventName) return;
+    let payload = {};
+    if (dataLines.length) {
+      try { payload = JSON.parse(dataLines.join('\n')); } catch (e) { payload = {}; }
+    }
+    if (eventName === 'answer') {
+      if (handlers.onAnswer) { try { handlers.onAnswer(payload); } catch (e) {} }
+    } else if (eventName === 'phase') {
+      if (handlers.onPhase && payload && payload.phase) { try { handlers.onPhase(payload.phase); } catch (e) {} }
+    } else if (eventName === 'done') {
+      finalPayload = payload;
+    } else if (eventName === 'error') {
+      errorStatus = Number(payload && payload.status) || errorStatus;
+      const inner = payload && payload.payload;
+      errorPayload = (inner && typeof inner === 'object') ? inner : { ok: false, error: (payload && payload.error) || 'Could not finish the reply.' };
+    }
+    eventName = ''; dataLines = [];
+  }
+  function consumeLine(line) {
+    if (line.endsWith('\r')) line = line.slice(0, -1);
+    if (!line) { dispatchEvent(); return; }
+    if (line.charAt(0) === ':') return;
+    if (line.indexOf('event:') === 0) eventName = line.slice(6).trim();
+    else if (line.indexOf('data:') === 0) dataLines.push(line.slice(5).replace(/^ /, ''));
+  }
+  try {
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      buffer += decoder.decode(part.value, { stream: true });
+      let idx;
+      while ((idx = buffer.indexOf('\n')) !== -1) {
+        consumeLine(buffer.slice(0, idx));
+        buffer = buffer.slice(idx + 1);
+      }
+    }
+    buffer += decoder.decode();
+    if (buffer) consumeLine(buffer);
+    dispatchEvent();
+  } finally {
+    try { reader.releaseLock(); } catch (e) {}
+  }
+  if (errorPayload) return { ok: false, status: errorStatus, j: errorPayload };
+  if (finalPayload) return { ok: true, status: 200, j: finalPayload };
+  return { ok: false, status: 502, j: { ok: false, error: 'The connection ended before Zivo finished replying. Please try again.' } };
+}
 async function doChat(payload, opts) {
   opts = opts || {};
   primeVoicePlayback();
@@ -11339,6 +11427,7 @@ async function doChat(payload, opts) {
     thinking = addThinking(turnId);
   }
   const ctrl = new AbortController(); activeChatAbort = ctrl;
+  let streamingAnswer = null;
   try {
     // Only an active orb voice session asks for speech; typed text mode never sends speak:true.
     const spokenTurn = voiceEnabled && voiceMode;
@@ -11349,13 +11438,30 @@ async function doChat(payload, opts) {
     if (typeof currentPersona === 'string' && currentPersona && payload.persona === undefined) reqBody.persona = currentPersona;
     if (payload.goal_space_id === undefined) reqBody.goal_space_id = currentGoalSpaceId ? Number(currentGoalSpaceId) : null;
     if (payload.audio_b64) reqBody.voice_command_check = true;
-    const res = await fetch('/api/chat', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(reqBody), signal: ctrl.signal });
-    const j = await res.json().catch(() => ({}));
+    reqBody.stream = true;
+    const res = await fetch('/api/chat', { method:'POST', headers:{'Content-Type':'application/json', 'Accept':'text/event-stream'}, body: JSON.stringify(reqBody), signal: ctrl.signal });
+    let j = {};
+    let respOk = !!res.ok;
+    let respStatus = res.status;
+    const responseType = String((res.headers && res.headers.get && res.headers.get('Content-Type')) || '').toLowerCase();
+    if (responseType.indexOf('text/event-stream') !== -1 && res.body && typeof res.body.getReader === 'function') {
+      streamingAnswer = createStreamingAnswer();
+      const parsed = await readChatStream(res, {
+        onPhase: function (phase) { if (thinking && thinking.setPhase) { try { thinking.setPhase(phase); } catch (e) {} } },
+        onAnswer: function (ev) { if (streamingAnswer && ev && typeof ev.text === 'string') streamingAnswer.setText(ev.text); }
+      });
+      j = parsed.j || {};
+      respOk = !!parsed.ok;
+      respStatus = parsed.status || res.status;
+      streamingAnswer.remove();
+    } else {
+      j = await res.json().catch(() => ({}));
+    }
     const thought = (thinking.finalize ? thinking.finalize() : null);
     if (thinking.stopTrace) thinking.stopTrace();
     thinking.remove();
     if (myEpoch !== chatEpoch) return {ok:false, stale:true};
-    if (res.status === 401 && j && j.guest_limit) {
+    if (respStatus === 401 && j && j.guest_limit) {
       if (j.guest) authAccountState.guest = j.guest;
       if (!isRegen) {
         const ur = lastUserRow();
@@ -11369,11 +11475,17 @@ async function doChat(payload, opts) {
       if (window.zivoOnGuestLimit) window.zivoOnGuestLimit(j);
       return {ok:false, guest_limit:true, j:j};
     }
-    if (!res.ok || !j.ok) {
-      const err = new Error(j.error || ('HTTP ' + res.status));
+    if (!respOk || !j.ok) {
+      const err = new Error(j.error || ('HTTP ' + respStatus));
       err.errorCode = (j && j.error_code) || '';
       err.payload = j;
       throw err;
+    }
+    if (j.cancelled) {
+      removeLiveBubble();
+      setState('idle');
+      try { restoreWelcomeIfEmpty(); } catch (e) {}
+      return {ok:false, aborted:true, j:j};
     }
     if (j.voice_command && j.voice_command.matched) {
       removeLiveBubble();
@@ -11412,6 +11524,7 @@ async function doChat(payload, opts) {
     await playAnswer(j.audio_b64, reveal, replyBaseSpeed);
     return {ok:true, j:j};
   } catch(e) {
+    if (streamingAnswer) { try { streamingAnswer.remove(); } catch (e) {} }
     if (thinking.stopTrace) thinking.stopTrace();
     if (thinking.parentNode) thinking.remove();
     if (regenRow) regenRow.classList.remove('is-regenerating');

@@ -688,6 +688,25 @@ class WarmPoolTests(HarnessTestBase):
         self.assertEqual((r1['text'], r2['text'], r3['text']),
                          ('First warm turn.', 'Second warm turn.', 'Attachment cold turn.'))
 
+    def test_answer_stream_resets_when_a_tool_loop_starts_its_final_message(self):
+        events = [
+            {'type': 'response', 'id': 'prompt', 'command': 'prompt', 'success': True},
+            {'type': 'message_start', 'message': {'role': 'assistant'}},
+            {'type': 'message_update', 'assistantMessageEvent': {'type': 'text_start'}},
+            {'type': 'message_update', 'assistantMessageEvent': {'type': 'text_delta', 'delta': 'Let me check. '}},
+            tool_call_message_end('web_research', {'query': 'latest node lts'}),
+            {'type': 'message_start', 'message': {'role': 'assistant'}},
+            {'type': 'message_update', 'assistantMessageEvent': {'type': 'text_start'}},
+            {'type': 'message_update', 'assistantMessageEvent': {'type': 'text_delta', 'delta': 'Final answer.'}},
+            text_message_end('Final answer.'),
+            {'type': 'agent_settled', 'aborted': False},
+        ]
+        result, _cap, progress = self.run_with(events)
+        self.assertEqual(result['text'], 'Final answer.')
+        answers = [e for e in progress if e.get('type') == 'answer']
+        self.assertEqual([(e.get('delta'), bool(e.get('reset'))) for e in answers],
+                         [('Let me check. ', False), ('', True), ('Final answer.', False)])
+
     def test_context_overflow_classifier_and_answer_delta_progress(self):
         self.assertTrue(th.is_context_overflow_error('Pi tutor turn failed: context_length_exceeded'))
         self.assertTrue(th.is_context_overflow_error('prompt is too long: 210000 tokens'))

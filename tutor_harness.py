@@ -1470,6 +1470,7 @@ def _run_tutor_turn_locked(sid: str, pi_sid: str, message: str, thinking: str, o
     auto_compact = bool(compaction_settings().get("enabled"))
     timed_out_reason: Optional[str] = None
     first_assistant_seen = False
+    answer_streamed_for_message = False
     last_activity = t0
     first_timeout, idle_timeout, total_timeout = tutor_watchdog_limits()
     first_deadline = None
@@ -1593,6 +1594,11 @@ def _run_tutor_turn_locked(sid: str, pi_sid: str, message: str, thinking: str, o
                     first_sec = round(time.time() - t0, 2)
             elif typ == "message_start":
                 if (ev.get("message") or {}).get("role") == "assistant":
+                    if answer_streamed_for_message:
+                        # A tool loop can stream a short lead-in before the final answer.
+                        # Pi returns the last assistant message, so reset the live preview.
+                        emit_progress({"type": "answer", "chars": 0, "delta": "", "reset": True})
+                        answer_streamed_for_message = False
                     first_assistant_seen = True
                     if first_sec is None:
                         first_sec = round(time.time() - t0, 2)
@@ -1612,6 +1618,7 @@ def _run_tutor_turn_locked(sid: str, pi_sid: str, message: str, thinking: str, o
                 elif aet == "text_delta":
                     delta = ae.get("delta") or ""
                     if delta:
+                        answer_streamed_for_message = True
                         emit_progress({"type": "answer", "chars": len(str(delta)), "delta": str(delta)})
             elif typ == "compaction_start":
                 compact_reason = str(ev.get("reason") or "threshold")

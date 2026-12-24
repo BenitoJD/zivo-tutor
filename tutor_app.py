@@ -1899,6 +1899,37 @@ def _prune_progress(now=None):
         for k, _ in sorted(progress_jobs.items(), key=lambda kv: kv[1].get('updated', 0))[:len(progress_jobs) - PROGRESS_MAX_ACTIVE]:
             progress_jobs.pop(k, None)
 
+_STREAM_PARTIAL_MARKER_RE = re.compile(
+    r'\[\[\s*/?\s*(?:Q(?:U(?:I(?:Z)?)?)?|D(?:I(?:A(?:G(?:R(?:A(?:M)?)?)?)?)?)?|S(?:T(?:U(?:D(?:Y)?)?)?)?)?\s*\]?$',
+    re.IGNORECASE,
+)
+
+def _visible_stream_text(raw_text):
+    """Return the safe visible portion of a partial Pi reply.
+
+    Strips block markers and their payloads, incomplete marker tails and document
+    citation tokens so quizzes, SVG markup or JSON never flash in the live answer.
+    """
+    raw = str(raw_text or '').replace('\r\n', '\n').replace('\r', '\n')
+    if not raw:
+        return ''
+    raw = strip_long_dashes(raw)
+    clean = raw
+    if '[[' in raw:
+        idx = raw.rfind('[[')
+        if idx != -1 and _STREAM_PARTIAL_MARKER_RE.match(raw[idx:]):
+            raw = raw[:idx]
+        try:
+            parsed, _issues = parse_blocks_with_issues(raw)
+            clean = parsed.get('text') or ''
+        except Exception:
+            clean = raw
+    try:
+        clean = doc_retrieval.strip_citation_tokens(clean)
+    except Exception:
+        pass
+    return clean.strip()
+
 def _start_progress(tid, effort=None, reasoning_why=None, reasoning_mode=None):
     if not tid:
         return
@@ -2235,6 +2266,20 @@ class H(BaseHTTPRequestHandler):
             pass
         print('[%s] %s' % (time.strftime('%H:%M:%S'), msg), flush=True)
     def _send(self, code, body, ctype='application/json', extra_headers=None):
+        if getattr(self, '_sse_active', False):
+            payload = body if isinstance(body, dict) else {'ok': False, 'error': str(body)[:500]}
+            if code < 400 and payload.get('ok'):
+                flush_answer = getattr(self, '_sse_flush_answer', None)
+                if callable(flush_answer):
+                    try:
+                        flush_answer(force=True)
+                    except Exception:
+                        pass
+                self._sse_emit('done', payload)
+            else:
+                self._sse_emit('error', {'status': int(code), 'payload': payload})
+            self._sse_close()
+            return
         if isinstance(body, (dict, list)):
             try:
                 body = json.dumps(body, allow_nan=False).encode()
@@ -2256,6 +2301,104 @@ class H(BaseHTTPRequestHandler):
                 self.send_header(str(k), str(v))
         _emit_security_headers(self)
         self.end_headers(); self.wfile.write(body)
+    def _sse_begin(self, meta=None):
+        """Start a chunked Server-Sent Events response for a live chat turn."""
+        if getattr(self, '_sse_active', False):
+            return
+        self._sse_active = True
+        self._sse_closed = False
+        self._sse_raw_answer = ''
+        self._sse_visible_answer = ''
+        self._sse_last_answer_at = 0.0
+        # Use HTTP/1.1 only for this response so chunked streaming reaches the browser
+        # immediately through Caddy without changing every other endpoint's framing.
+        self.protocol_version = 'HTTP/1.1'
+        self.close_connection = True
+        self.send_response(200)
+        self.send_header('Content-Type', 'text/event-stream; charset=utf-8')
+        self.send_header('Cache-Control', 'no-store, no-cache, no-transform')
+        self.send_header('Connection', 'close')
+        self.send_header('X-Accel-Buffering', 'no')
+        self.send_header('Transfer-Encoding', 'chunked')
+        _emit_security_headers(self)
+        self.end_headers()
+        try:
+            self.wfile.flush()
+        except Exception:
+            self._sse_closed = True
+            self._sse_active = False
+            return
+        if isinstance(meta, dict) and meta:
+            self._sse_emit('meta', meta)
+    def _sse_emit(self, event, payload):
+        if not getattr(self, '_sse_active', False) or getattr(self, '_sse_closed', False):
+            return
+        try:
+            data = json.dumps(payload, ensure_ascii=False, separators=(',', ':'), allow_nan=False)
+            frame = ('event: ' + str(event) + '\ndata: ' + data + '\n\n').encode('utf-8')
+            chunk = ('%x\r\n' % len(frame)).encode('ascii') + frame + b'\r\n'
+            self.wfile.write(chunk)
+            self.wfile.flush()
+        except Exception as e:
+            self._sse_closed = True
+            self._sse_active = False
+            try:
+                print('[stream] write failed: %r' % (e,), flush=True)
+            except Exception:
+                pass
+    def _sse_close(self):
+        if not getattr(self, '_sse_active', False):
+            return
+        if not getattr(self, '_sse_closed', False):
+            try:
+                self.wfile.write(b'0\r\n\r\n')
+                self.wfile.flush()
+            except Exception:
+                pass
+        self._sse_closed = True
+        self._sse_active = False
+    def _sse_flush_answer(self, force=False):
+        if not getattr(self, '_sse_active', False) or getattr(self, '_sse_closed', False):
+            return
+        visible = _visible_stream_text(getattr(self, '_sse_raw_answer', ''))
+        if visible == getattr(self, '_sse_visible_answer', ''):
+            return
+        now = time.time()
+        last_at = float(getattr(self, '_sse_last_answer_at', 0.0) or 0.0)
+        if not force and last_at and (now - last_at) < 0.035 and abs(len(visible) - len(getattr(self, '_sse_visible_answer', ''))) < 28:
+            return
+        self._sse_visible_answer = visible
+        self._sse_last_answer_at = now
+        self._sse_emit('answer', {'text': visible, 'chars': len(visible)})
+    def _sse_answer_progress(self, ev):
+        if not getattr(self, '_sse_active', False) or getattr(self, '_sse_closed', False) or not isinstance(ev, dict):
+            return
+        typ = ev.get('type')
+        if typ == 'phase':
+            phase = str(ev.get('phase') or '')
+            if phase:
+                self._sse_emit('phase', {'phase': phase})
+            return
+        if typ == 'compact_start':
+            # A context-overflow retry starts a fresh Pi answer; clear any preview
+            # from the failed attempt so it cannot be concatenated with the retry.
+            if getattr(self, '_sse_raw_answer', ''):
+                self._sse_raw_answer = ''
+                self._sse_visible_answer = ''
+                self._sse_last_answer_at = 0.0
+                self._sse_emit('answer', {'text': '', 'chars': 0, 'reset': True})
+            return
+        if typ != 'answer':
+            return
+        if ev.get('reset'):
+            self._sse_raw_answer = ''
+            self._sse_visible_answer = ''
+            self._sse_last_answer_at = 0.0
+            self._sse_emit('answer', {'text': '', 'chars': 0, 'reset': True})
+        delta = str(ev.get('delta') or '')
+        if delta:
+            self._sse_raw_answer = str(getattr(self, '_sse_raw_answer', '') or '') + delta
+        self._sse_flush_answer(force=False)
     def _host_is_local(self):
         host = str(self.headers.get('Host') or '').strip().lower()
         if not host:
@@ -7615,6 +7758,7 @@ class H(BaseHTTPRequestHandler):
             effort, effort_why, reasoning_mode = 'max', 'deeper regeneration preset', 'regenerate'
         print('[chat] runner=pi effort=%s mode=%s why=%s chars=%d%s%s' % (effort, reasoning_mode, effort_why, len(text),
               (' edit=%d' % edit_target['id']) if edit_target else '', (' regen=%d' % regen_target['assistant_message_id']) if regen_target else ''), flush=True)
+        stream_requested = data.get('stream') is True
         trace_id = data.get('turn_id') if isinstance(data.get('turn_id'), str) else ''
         trace_id = trace_id.strip()[:96]
         if trace_id and not re.fullmatch(r'[A-Za-z0-9_-]+', trace_id):
@@ -7761,6 +7905,13 @@ class H(BaseHTTPRequestHandler):
         def _progress_cb(ev):
             if trace_id:
                 _trace_event(trace_id, ev)
+            if stream_requested:
+                _stream_cb = getattr(self, '_sse_answer_progress', None)
+                if callable(_stream_cb):
+                    try:
+                        _stream_cb(ev)
+                    except Exception as _stream_err:
+                        print('[stream] progress callback failed session=%s: %r' % (sid, _stream_err), flush=True)
 
         def _rebuild_compacted_context(_old_input):
             try:
@@ -7796,6 +7947,12 @@ class H(BaseHTTPRequestHandler):
                 with CHAT_CANCEL_LOCK:
                     active_chat_cancels[_tkey(trace_id)] = _chat_cancel_event
             try:
+                if stream_requested:
+                    _begin_stream = getattr(self, '_sse_begin', None)
+                    if callable(_begin_stream):
+                        _begin_stream({'session_id': sid, 'turn_id': trace_id,
+                                       'reasoning_effort': effort, 'reasoning_why': effort_why,
+                                       'reasoning_mode': reasoning_mode})
                 r = run_tutor_turn_resilient(sid, pi_input, thinking=effort, on_progress=_progress_cb,
                                              attachments_file=att_tool_file, rebuild_context=_rebuild_compacted_context,
                                              cancel_event=_chat_cancel_event)
