@@ -10844,14 +10844,18 @@ function addThinking(turnId, opts) {
     if (stopped || !expanded) return;
     if (!pinned) { updateScrollUi(); return; }
     if (rafId) cancelAnimationFrame(rafId);
-    rafId = requestAnimationFrame(() => {
+    const snapToLatest = () => {
       rafId = 0;
-      if (stopped || !expanded) return;
+      if (stopped || !expanded || !pinned) { updateScrollUi(); return; }
       const target = Math.max(0, trace.scrollHeight - trace.clientHeight);
       if (Math.abs(trace.scrollTop - target) > 0.5) trace.scrollTop = target;
       lastScrollTop = trace.scrollTop;
       updateScrollUi();
-    });
+    };
+    // Snap immediately so a chunk that arrives during the next frame never leaves the
+    // live trace visibly behind at the bottom, then confirm once layout settles.
+    snapToLatest();
+    if (!stopped && expanded && pinned) rafId = requestAnimationFrame(snapToLatest);
   }
   function setPinned(v) {
     if (pinned === v) return;
