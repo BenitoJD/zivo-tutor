@@ -221,7 +221,7 @@ const seed = JSON.parse(db("exec(open('qa_seed_buttons.py').read())").split('\n'
   await ev(`(() => {
     window.__quizAnsImpl = function () { return { ok: true, result: { correct: false } }; };
     window.__hintImpl = function (b) { return { ok: true, rung: b.rung, total: 4, hint: 'Hint rung ' + b.rung + ' points at the open lattice and $x^2$ geometry.', hints_used: b.rung, cached: false }; };
-    window.__followImpl = function () { return { ok: true, session_id: 'x', message_id: 501, reply: 'Picture a crowded dance floor: $\\\\rho_{ice} < \\\\rho_{water}$ means the solid takes more room. <script>window.__xss=8<\\/script>', quiz: null, blocks: [], sources: [] }; };
+    window.__followImpl = function (b) { return { ok: true, session_id: b.session_id, user_message_id: 601, assistant_message_id: 602, visible_text: 'Explain my mistake on: Why does ice float on water?', reasoning_effort: 'high', reply: 'Picture a crowded dance floor: $\\rho_{ice} < \\rho_{water}$ means the solid takes more room. <script>window.__xss=8<\/script>', quiz: { question: 'Fresh check on ice?', options: ['It is colder', 'It is less dense', 'It has air', 'It is lighter salt'], answer: 1, explanation: 'Ice is less dense because water forms an open lattice.' }, blocks: [], sources: [] }; };
     window.__ttsImpl = function (u, method, body) { return { ok: true, audio_b64: window.__wavB64, audio_sec: 0.1, text: body && body.text || '', segments: [] }; };
     document.querySelectorAll('#thread .msg.ai .quiz-option')[0].click();
     return true;
@@ -245,40 +245,58 @@ const seed = JSON.parse(db("exec(open('qa_seed_buttons.py').read())").split('\n'
   }
   const hint4 = await ev("({ hints: [...document.querySelectorAll('#thread .msg.ai .quiz-remedy .remedy-hint')].map(h => h.textContent), btn: document.querySelector('#thread .msg.ai .quiz-remedy .remedy-btn').textContent, btnDisabled: document.querySelector('#thread .msg.ai .quiz-remedy .remedy-btn').disabled, reqs: window.__hintReqs.map(r => r.rung), katex: document.querySelectorAll('#thread .msg.ai .quiz-remedy .remedy-hints .katex').length })");
   await ev("document.querySelectorAll('#thread .msg.ai .quiz-remedy .remedy-btn')[1].click()");
-  const followOk = await waitFor("!!document.querySelector('#thread .msg.ai .quiz-remedy .remedy-followup') && !document.querySelector('#thread .msg.ai .quiz-remedy .remedy-followup').hidden && document.querySelectorAll('#thread .msg.ai .quiz-remedy .remedy-followup .katex').length >= 1", 5000);
-  await sleep(200);
-  const follow = await ev("({ text: (document.querySelector('#thread .msg.ai .quiz-remedy .remedy-followup')||{}).textContent, katex: document.querySelectorAll('#thread .msg.ai .quiz-remedy .remedy-followup .katex').length, btn: document.querySelectorAll('#thread .msg.ai .quiz-remedy .remedy-btn')[1].textContent, reqs: window.__followReqs, scripts: document.querySelectorAll('#thread .msg.ai .quiz-remedy .remedy-followup script').length, xss: window.__xss })");
-  await ev("document.querySelectorAll('#thread .msg.ai .quiz-remedy .remedy-btn')[1].click()"); await sleep(300);
-  const follow2 = await ev("window.__followReqs.length");
-  check('Live quiz: confidence chips toggle and lock on answer; wrong pick marks A wrong/B right, shows feedback with math, reveals remediation; cached-style hint ladder renders 4 math hints and disables; Explain my mistake renders a safe math follow-up (repeatable)',
+  const followOk = await waitFor("document.querySelectorAll('#thread .msg.ai:not(.is-working)').length === 2 && (() => { const rows=document.querySelectorAll('#thread .msg.ai'); const last=rows[rows.length-1]; return !!last.querySelector('.quiz') && /crowded dance floor/.test((last.querySelector('.ai-text')||{}).textContent || ''); })()", 5000);
+  await sleep(220);
+  const follow = await ev(`(() => {
+    const rows = [...document.querySelectorAll('#thread .msg.ai')];
+    const oldRow = rows[0], last = rows[rows.length - 1];
+    const users = [...document.querySelectorAll('#thread .msg.user')];
+    return {
+      text: (last.querySelector('.ai-text')||{}).textContent,
+      katex: last.querySelectorAll('.ai-text .katex').length,
+      btn: oldRow.querySelectorAll('.quiz-remedy .remedy-btn')[1].textContent,
+      reqs: window.__followReqs,
+      scripts: last.querySelectorAll('script').length,
+      xss: window.__xss,
+      aiCount: rows.length,
+      userText: (users[users.length - 1].querySelector('.bubble')||{}).textContent,
+      oldInline: !!oldRow.querySelector('.remedy-followup'),
+      oldCardBg: getComputedStyle(oldRow.querySelector('.quiz-remedy')).backgroundColor,
+      oldCardBorder: getComputedStyle(oldRow.querySelector('.quiz-remedy')).borderTopWidth,
+      oldTitleDisplay: getComputedStyle(oldRow.querySelector('.remedy-title')).display,
+      freshQuizQ: (last.querySelector('.quiz-question')||{}).textContent
+    };
+  })()`);
+  check('Live quiz: confidence chips toggle and lock on answer; wrong pick marks A wrong/B right, shows feedback with math, reveals a quiet remediation row; cached-style hint ladder renders 4 math hints and disables; Explain my mistake opens as a normal new turn with a safe math reply and fresh check',
     confA.join(',') === 'false,true,false' && confB.join(',') === 'false,false,false' && confC.join(',') === 'false,false,true' && wrongOk && wrong.chosen === '0' && wrong.correctIdx === 1 && wrong.incorrectIdx === 0 && wrong.allDisabled && /^Not quite\. The correct answer is B\./.test(wrong.feedback || '') && wrong.fbKatex >= 1 && wrong.confDisabled && wrong.confOn === 'guess' && wrong.confLocked === 'true' && wrong.remedyHidden === false && wrong.remedyBtns.join('|') === 'Get a hint|Explain my mistake' && wrong.req && wrong.req.answer === 0 && wrong.req.confidence === 'guess' && wrong.req.message_id === 501 &&
     hint1ok && hint1.hints.length === 1 && /Hint 1 of 4/.test(hint1.hints[0]) && hint1.katex >= 1 && hint1.btn === 'Another hint (1 of 4)' && hint1.reqs.join(',') === '1' &&
     hint4.hints.length === 4 && /Hint 4 of 4/.test(hint4.hints[3]) && hint4.btn === 'All hints shown' && hint4.btnDisabled && hint4.reqs.join(',') === '1,2,3,4' && hint4.katex >= 4 &&
-    followOk && /crowded dance floor/.test(follow.text || '') && follow.katex >= 1 && follow.btn === 'Explain it another way' && follow.reqs.length === 1 && follow.reqs[0].message_id === 501 && follow.reqs[0].session_id && follow.scripts === 0 && follow.xss === undefined && follow2 === 2,
-    JSON.stringify({ confA, confB, confC, wrongOk, wrong, hint1ok, hint1, hint4, followOk, follow: { text: (follow.text || '').slice(0, 90), katex: follow.katex, btn: follow.btn, reqs: follow.reqs, scripts: follow.scripts }, follow2 }));
+    followOk && /crowded dance floor/.test(follow.text || '') && follow.katex >= 1 && follow.btn === 'Explain it another way' && follow.reqs.length === 1 && follow.reqs[0].message_id === 501 && follow.reqs[0].session_id && follow.scripts === 0 && follow.xss === undefined &&
+    follow.aiCount === 2 && /^Explain my mistake on:/.test(follow.userText || '') && follow.oldInline === false && follow.oldTitleDisplay === 'none' && follow.oldCardBorder === '0px' && follow.freshQuizQ === 'Fresh check on ice?',
+    JSON.stringify({ confA, confB, confC, wrongOk, wrong, hint1ok, hint1, hint4, followOk, follow: { text: (follow.text || '').slice(0, 90), katex: follow.katex, btn: follow.btn, reqs: follow.reqs, scripts: follow.scripts, aiCount: follow.aiCount, userText: follow.userText, oldInline: follow.oldInline, oldCardBorder: follow.oldCardBorder, freshQuizQ: follow.freshQuizQ } }));
 
   // ── 9. Second live reply + voice quiz commands + stale Regenerate ────
   await ev("(() => { const i = document.getElementById('input'); i.value = 'Why is water polar?'; i.dispatchEvent(new Event('input', { bubbles: true })); document.getElementById('sendBtn').click(); })()");
-  const secondReady = await waitFor("document.querySelectorAll('#thread .msg.ai:not(.is-working)').length === 2 && document.querySelectorAll('#thread .msg.ai')[1].querySelector('.quiz') && !document.querySelectorAll('#thread .msg.ai')[1].querySelector('.reply-actions').classList.contains('reveal-gate')", 14000);
+  const secondReady = await waitFor("document.querySelectorAll('#thread .msg.ai:not(.is-working)').length === 3 && document.querySelectorAll('#thread .msg.ai')[2].querySelector('.quiz') && !document.querySelectorAll('#thread .msg.ai')[2].querySelector('.reply-actions').classList.contains('reveal-gate')", 14000);
   await sleep(300);
   const afterSecond = await ev(`(() => {
     const rows = [...document.querySelectorAll('#thread .msg.ai')];
-    return { n: rows.length, regen0: !!rows[0].querySelector('.reply-regen'), regen1: !!rows[1].querySelector('.reply-regen'), ids: rows.map(r => r.dataset.messageId), secondQuizText: /Water is polar/.test(rows[1].querySelector('.ai-text').textContent), katex: rows[1].querySelectorAll('.ai-text .katex').length, runtimeQ: lastQuizRuntime && lastQuizRuntime.question, runtimeAnswered: lastQuizRuntime && lastQuizRuntime.answered(), body: window.__chatBodies[1] };
+    return { n: rows.length, regen0: !!rows[0].querySelector('.reply-regen'), regen1: !!rows[1].querySelector('.reply-regen'), ids: rows.map(r => r.dataset.messageId), secondQuizText: /Water is polar/.test(rows[2].querySelector('.ai-text').textContent), katex: rows[2].querySelectorAll('.ai-text .katex').length, runtimeQ: lastQuizRuntime && lastQuizRuntime.question, runtimeAnswered: lastQuizRuntime && lastQuizRuntime.answered(), body: window.__chatBodies[1] };
   })()`);
   // voice: read quiz
   await ev("ZivoVoiceCmd.run({ matched: true, action: 'read_quiz', args: {}, say: '' })"); await sleep(400);
   const readQuiz = await ev("({ calls: window.__ttsCalls.map(c => ({ u: c.u, text: c.body && c.body.text })), runtimeAnswered: lastQuizRuntime.answered() })");
   // confidence sure then answer via voice option C (=2)
-  await ev("document.querySelectorAll('#thread .msg.ai')[1].querySelector('.conf-chip[data-confidence=sure]').click()"); await sleep(120);
+  await ev("document.querySelectorAll('#thread .msg.ai')[2].querySelector('.conf-chip[data-confidence=sure]').click()"); await sleep(120);
   await ev("(async () => { return await ZivoVoiceCmd.run({ matched: true, action: 'answer_option', args: { option: 2 }, say: '' }); })()");
-  const correctOk = await waitFor("document.querySelectorAll('#thread .msg.ai')[1].querySelector('.quiz').classList.contains('answered')", 5000);
+  const correctOk = await waitFor("document.querySelectorAll('#thread .msg.ai')[2].querySelector('.quiz').classList.contains('answered')", 5000);
   await sleep(260);
   const correct = await ev(`(() => {
-    const row = document.querySelectorAll('#thread .msg.ai')[1]; const q = row.querySelector('.quiz'); const conf = [...q.querySelectorAll('.conf-chip')]; const opts = [...q.querySelectorAll('.quiz-option')];
+    const row = document.querySelectorAll('#thread .msg.ai')[2]; const q = row.querySelector('.quiz'); const conf = [...q.querySelectorAll('.conf-chip')]; const opts = [...q.querySelectorAll('.quiz-option')];
     return { chosen: q.dataset.chosen, answered: q.classList.contains('answered'), feedback: q.querySelector('.quiz-feedback').textContent, fbKatex: q.querySelectorAll('.quiz-feedback .katex').length, remedyHidden: q.querySelector('.quiz-remedy').hidden, confDisabled: conf.every(c => c.disabled), confOn: conf.filter(c => c.getAttribute('aria-pressed') === 'true').map(c => c.dataset.confidence), correctIdx: opts.findIndex(o => o.classList.contains('correct')), req: window.__quizReqs.slice(-1)[0], runtimeAnswered: lastQuizRuntime.answered() };
   })()`);
   check('Second reply keeps only the newest Regenerate button; voice read_quiz speaks the live quick check via TTS; voice option C answers correctly with Sure confidence, hides remediation and shows correct math feedback',
-    secondReady && afterSecond.n === 2 && afterSecond.regen0 === false && afterSecond.regen1 === true && afterSecond.ids.join(',') === '501,502' && afterSecond.secondQuizText && afterSecond.katex >= 1 && afterSecond.runtimeQ === 'Why is water polar?' && afterSecond.runtimeAnswered === false &&
+    secondReady && afterSecond.n === 3 && afterSecond.regen0 === false && afterSecond.regen1 === true && afterSecond.ids.join(',') === '501,602,502' && afterSecond.secondQuizText && afterSecond.katex >= 1 && afterSecond.runtimeQ === 'Why is water polar?' && afterSecond.runtimeAnswered === false &&
     readQuiz.calls.some(c => /Quick check\. Why is water polar\?/.test(c.text || '')) && readQuiz.runtimeAnswered === false &&
     correctOk && correct.chosen === '2' && correct.correctIdx === 2 && /^Correct\./.test(correct.feedback || '') && correct.fbKatex >= 1 && correct.remedyHidden === true && correct.confDisabled && correct.confOn.join(',') === 'sure' && correct.req && correct.req.answer === 2 && correct.req.confidence === 'sure' && correct.req.message_id === 502 && correct.runtimeAnswered === true,
     JSON.stringify({ secondReady, afterSecond, readQuiz, correctOk, correct }));
@@ -291,13 +309,13 @@ const seed = JSON.parse(db("exec(open('qa_seed_buttons.py').read())").split('\n'
     URL.createObjectURL = function (b) { window.__lastBlob = b; return 'blob:qa-download'; };
     window.__realAnchorClick = HTMLAnchorElement.prototype.click;
     HTMLAnchorElement.prototype.click = function () { if (this.download) { window.__dl.push({ download: this.download, href: this.href }); return; } return window.__realAnchorClick.apply(this, arguments); };
-    document.querySelectorAll('#thread .msg.ai')[1].querySelector('.reply-copy').click();
+    document.querySelectorAll('#thread .msg.ai')[2].querySelector('.reply-copy').click();
     return true;
   })()`);
   const copyOk = await waitFor("!!window.__copied && /Water is polar/.test(window.__copied)", 3000);
   await sleep(150);
-  const copyInfo = await ev("({ copied: window.__copied, label: document.querySelectorAll('#thread .msg.ai')[1].querySelector('.reply-copy .reply-label').textContent, done: document.querySelectorAll('#thread .msg.ai')[1].querySelector('.reply-copy').classList.contains('is-done'), toast: (document.querySelector('.toast')||{}).textContent || '' })");
-  await ev("document.querySelectorAll('#thread .msg.ai')[1].querySelector('.reply-download').click()"); await sleep(350);
+  const copyInfo = await ev("({ copied: window.__copied, label: document.querySelectorAll('#thread .msg.ai')[2].querySelector('.reply-copy .reply-label').textContent, done: document.querySelectorAll('#thread .msg.ai')[2].querySelector('.reply-copy').classList.contains('is-done'), toast: (document.querySelector('.toast')||{}).textContent || '' })");
+  await ev("document.querySelectorAll('#thread .msg.ai')[2].querySelector('.reply-download').click()"); await sleep(350);
   const dlInfo = await ev("(async () => ({ dl: window.__dl.slice(), blob: window.__lastBlob ? (await window.__lastBlob.text()) : '', toast: (document.querySelector('.toast')||{}).textContent || '' }))()");
   check('Reply Copy puts the answer (with question/check) on the clipboard and shows Copied; Download builds an escaped HTML study note and triggers a download',
     copyOk && /Water is polar/.test(copyInfo.copied || '') && copyInfo.label === 'Copied' && copyInfo.done && /Copied to clipboard/.test(copyInfo.toast || '') &&
@@ -305,23 +323,23 @@ const seed = JSON.parse(db("exec(open('qa_seed_buttons.py').read())").split('\n'
     JSON.stringify({ copyOk, copyInfo: { label: copyInfo.label, done: copyInfo.done, toast: copyInfo.toast, copiedLen: (copyInfo.copied || '').length }, dl: dlInfo.dl, blobStart: (dlInfo.blob || '').slice(0, 120), toast: dlInfo.toast }));
 
   // ── 11. Regenerate presets (cancel, then Simpler replaces in place) ───
-  await ev("document.querySelectorAll('#thread .msg.ai')[1].querySelector('.reply-regen').click()"); await sleep(220);
+  await ev("document.querySelectorAll('#thread .msg.ai')[2].querySelector('.reply-regen').click()"); await sleep(220);
   const regen0 = await ev("({ rows: document.querySelectorAll('#thread .regen-row').length, presets: [...document.querySelectorAll('#thread .regen-row .regen-btn')].map(b => b.textContent), focus: document.activeElement && document.activeElement.textContent })");
   await ev("document.querySelector('#thread .regen-row .regen-btn.is-cancel').click()"); await sleep(160);
   const regenCancel = await ev("document.querySelectorAll('#thread .regen-row').length === 0");
-  await ev("document.querySelectorAll('#thread .msg.ai')[1].querySelector('.reply-regen').click()"); await sleep(220);
+  await ev("document.querySelectorAll('#thread .msg.ai')[2].querySelector('.reply-regen').click()"); await sleep(220);
   await ev("[...document.querySelectorAll('#thread .regen-row .regen-btn')].find(b => b.textContent === 'Simpler').click()");
-  const regenDone = await waitFor("document.querySelectorAll('#thread .msg.ai').length === 2 && document.querySelectorAll('#thread .regen-row').length === 0 && /Simpler: oxygen pulls electrons/.test(document.querySelectorAll('#thread .msg.ai')[1].querySelector('.ai-text').textContent) && !document.querySelectorAll('#thread .msg.ai')[1].querySelector('.reply-actions').classList.contains('reveal-gate') && document.querySelectorAll('#thread .msg.ai')[1].querySelectorAll('.ai-text .katex').length >= 1", 12000);
+  const regenDone = await waitFor("document.querySelectorAll('#thread .msg.ai').length === 3 && document.querySelectorAll('#thread .regen-row').length === 0 && /Simpler: oxygen pulls electrons/.test(document.querySelectorAll('#thread .msg.ai')[2].querySelector('.ai-text').textContent) && !document.querySelectorAll('#thread .msg.ai')[2].querySelector('.reply-actions').classList.contains('reveal-gate') && document.querySelectorAll('#thread .msg.ai')[2].querySelectorAll('.ai-text .katex').length >= 1", 12000);
   await sleep(350);
-  const regen1 = await ev("({ aiCount: document.querySelectorAll('#thread .msg.ai').length, regenRows: document.querySelectorAll('#thread .regen-row').length, text: document.querySelectorAll('#thread .msg.ai')[1].querySelector('.ai-text').textContent, katex: document.querySelectorAll('#thread .msg.ai')[1].querySelectorAll('.ai-text .katex').length, ids: [...document.querySelectorAll('#thread .msg.ai')].map(r => r.dataset.messageId), bodies: window.__regenBodies, regen0: !!document.querySelectorAll('#thread .msg.ai')[0].querySelector('.reply-regen'), regen1: !!document.querySelectorAll('#thread .msg.ai')[1].querySelector('.reply-regen'), quizGone: !document.querySelectorAll('#thread .msg.ai')[1].querySelector('.quiz') })");
+  const regen1 = await ev("({ aiCount: document.querySelectorAll('#thread .msg.ai').length, regenRows: document.querySelectorAll('#thread .regen-row').length, text: document.querySelectorAll('#thread .msg.ai')[2].querySelector('.ai-text').textContent, katex: document.querySelectorAll('#thread .msg.ai')[2].querySelectorAll('.ai-text .katex').length, ids: [...document.querySelectorAll('#thread .msg.ai')].map(r => r.dataset.messageId), bodies: window.__regenBodies, regen0: !!document.querySelectorAll('#thread .msg.ai')[0].querySelector('.reply-regen'), regen1: !!document.querySelectorAll('#thread .msg.ai')[2].querySelector('.reply-regen'), quizGone: !document.querySelectorAll('#thread .msg.ai')[2].querySelector('.quiz') })");
   check('Regenerate opens a preset row (Retry, Simpler, With an example, Go deeper, Cancel), focuses it, cancels cleanly, and Simpler replaces the latest reply in place keeping two replies and the message id',
     regen0.rows === 1 && regen0.presets.join(',') === 'Retry,Simpler,With an example,Go deeper,Cancel' && regen0.focus === 'Retry' && regenCancel &&
-    regenDone && regen1.aiCount === 2 && regen1.regenRows === 0 && regen1.bodies.length === 1 && regen1.bodies[0].regenerate_message_id === 502 && regen1.bodies[0].preset === 'simpler' && regen1.bodies[0].session_id && regen1.ids.join(',') === '501,502' && regen1.katex >= 1 && regen1.regen0 === false && regen1.regen1 === true && regen1.quizGone === true,
+    regenDone && regen1.aiCount === 3 && regen1.regenRows === 0 && regen1.bodies.length === 1 && regen1.bodies[0].regenerate_message_id === 502 && regen1.bodies[0].preset === 'simpler' && regen1.bodies[0].session_id && regen1.ids.join(',') === '501,602,502' && regen1.katex >= 1 && regen1.regen0 === false && regen1.regen1 === true && regen1.quizGone === true,
     JSON.stringify({ regen0, regenCancel, regenDone, regen1: { aiCount: regen1.aiCount, regenRows: regen1.regenRows, text: regen1.text.slice(0, 80), katex: regen1.katex, ids: regen1.ids, bodies: regen1.bodies, regen0: regen1.regen0, regen1: regen1.regen1, quizGone: regen1.quizGone } }));
 
   // ── 12. Listen error path, queue, mocked playback, pause/resume/next/close ──
   await ev("window.__ttsImpl = function () { return { __status: 503, ok: false, error: 'Voice engine warming up' }; };");
-  await ev("document.querySelectorAll('#thread .msg.ai')[1].querySelector('.reply-listen').click()");
+  await ev("document.querySelectorAll('#thread .msg.ai')[2].querySelector('.reply-listen').click()");
   const listenErrOk = await waitFor("ZivoListen.state().visible && !ZivoListen.state().playing && !ZivoListen.state().loading && /Voice engine warming up/.test(ZivoListen.state().error || '')", 5000);
   await sleep(200);
   const listenErr = await ev("({ state: ZivoListen.state(), barHidden: document.getElementById('listenBar').hidden, caption: document.getElementById('listenCaption').textContent, toast: (document.querySelector('.toast')||{}).textContent || '', playLabel: document.getElementById('listenPlay').textContent, bodyCls: document.body.classList.contains('has-listen-bar') })");
@@ -338,7 +356,7 @@ const seed = JSON.parse(db("exec(open('qa_seed_buttons.py').read())").split('\n'
   const q1 = await ev("({ state: ZivoListen.state(), count: document.getElementById('listenCount').textContent, play: document.getElementById('listenPlay').textContent, title: document.getElementById('listenTitle').textContent })");
   await ev("document.querySelectorAll('#thread .msg.ai')[0].querySelector('.reply-queue').click()"); await sleep(220);
   const qDup = await ev("({ count: ZivoListen.state().count, toast: (document.querySelector('.toast')||{}).textContent || '' })");
-  await ev("document.querySelectorAll('#thread .msg.ai')[1].querySelector('.reply-queue').click()"); await sleep(250);
+  await ev("document.querySelectorAll('#thread .msg.ai')[2].querySelector('.reply-queue').click()"); await sleep(250);
   const q2 = await ev("({ state: ZivoListen.state(), count: document.getElementById('listenCount').textContent, play: document.getElementById('listenPlay').textContent, buttons: { prev: document.getElementById('listenPrev').disabled, next: document.getElementById('listenNext').disabled } })");
   await ev("document.getElementById('listenNext').click()");
   const playOk = await waitFor("ZivoListen.state().playing && ZivoListen.state().index === 1", 5000);

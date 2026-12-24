@@ -7452,6 +7452,42 @@ html[data-theme="dark"] .work-trace:hover::-webkit-scrollbar-thumb,html[data-the
   .thought-label,.work-head .work-chevron{color:var(--muted)!important}
 }
 
+/* Quiz remediation stays a quiet inline row like ChatGPT; the follow-up explanation
+   and any fresh check open as a normal new user and assistant turn in the thread. */
+.quiz-remedy{
+  margin:8px 0 0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;
+  display:flex!important;flex-direction:column!important;gap:8px!important;
+}
+.remedy-title{display:none!important}
+.remedy-actions{gap:6px!important;display:flex!important;align-items:center!important;flex-wrap:wrap!important}
+.remedy-btn{
+  height:28px!important;padding:0 11px!important;border:1px solid var(--line-strong)!important;border-radius:999px!important;
+  background:transparent!important;color:var(--muted)!important;font-family:var(--font-ui)!important;font-size:11.5px!important;
+  font-weight:600!important;line-height:1!important;box-shadow:none!important;
+}
+.remedy-btn:hover:not(:disabled){background:var(--soft)!important;border-color:var(--line-strong)!important;color:var(--ink)!important}
+.remedy-btn:disabled{opacity:.5!important;cursor:default!important}
+.remedy-btn.is-primary{background:transparent!important;border-color:var(--line-strong)!important;color:var(--ink)!important}
+.remedy-btn.is-primary:hover:not(:disabled){background:var(--soft)!important;border-color:var(--line-strong)!important;color:var(--ink)!important}
+.remedy-hints{gap:6px!important;display:flex!important;flex-direction:column!important}
+.remedy-hint{
+  padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;
+  color:var(--muted)!important;font-family:var(--font-ui)!important;font-size:13px!important;line-height:1.55!important;
+}
+.remedy-hint b{
+  display:inline!important;margin:0 7px 0 0!important;padding:0!important;font-size:10px!important;font-weight:700!important;
+  letter-spacing:.08em!important;text-transform:uppercase!important;color:var(--faint)!important;
+}
+.remedy-note{font-size:11.5px!important;line-height:1.45!important;color:var(--faint)!important;margin:0!important}
+html[data-theme="dark"] .remedy-hint,html[data-theme="dark"] .remedy-note{color:var(--faint)!important}
+html[data-theme="dark"] .quiz-remedy{background:transparent!important;border:0!important;border-radius:0!important}
+html[data-theme="dark"] .remedy-hint,html[data-theme="dark"] .remedy-note{background:transparent!important;border:0!important}
+html[data-theme="dark"] .remedy-btn,
+html[data-theme="dark"] .remedy-btn.is-primary{background:transparent!important;border-color:var(--line-strong)!important;color:var(--muted)!important}
+html[data-theme="dark"] .remedy-btn.is-primary{color:var(--ink)!important}
+html[data-theme="dark"] .remedy-btn:hover:not(:disabled),
+html[data-theme="dark"] .remedy-btn.is-primary:hover:not(:disabled){background:var(--soft)!important;border-color:var(--line-strong)!important;color:var(--ink)!important}
+
 /* Explanation prominence: the explanation is the main answer, set in primary ink
    and shown in full for normal lengths, above its supporting visual aids. */
 .msg.ai.visual-answer .ai-text{
@@ -9185,6 +9221,44 @@ function pollDiagramJob(jobId, slot, fallbackSvg) {
   };
   setTimeout(tick, 700);
 }
+function createQuizFollowupHandlers(sessionIdForRow) {
+  let pendingUser = null, pendingThinking = null;
+  return {
+    onStart: function (info) {
+      const q = String((info && info.question) || 'that quick check').slice(0, 140);
+      pendingUser = addUser('Explain my mistake on: ' + q, { scroll: false });
+      pendingThinking = addThinking();
+      scrollDown();
+    },
+    onError: function () {
+      if (pendingThinking) { dismissThinking(pendingThinking); pendingThinking = null; }
+      if (pendingUser && pendingUser.parentNode) { pendingUser.remove(); pendingUser = null; }
+    },
+    onDone: function (d) {
+      if (!d || typeof d !== 'object') return;
+      if (pendingThinking) { dismissThinking(pendingThinking); pendingThinking = null; }
+      if (!pendingUser) pendingUser = addUser(String(d.visible_text || 'Explain my mistake'), { scroll: false });
+      else if (d.visible_text && pendingUser._messageText !== String(d.visible_text)) setUserBubbleText(pendingUser, String(d.visible_text));
+      if (d.user_message_id !== undefined && d.user_message_id !== null) setUserMessageId(pendingUser, d.user_message_id);
+      const reply = String(d.reply || '').trim();
+      if (reply) {
+        const rev = addAssistant(reply, null, d.reasoning_effort || 'high', d.quiz || null, d.diagram || null, d.diagram_job || null, {
+          history: false,
+          messageId: d.assistant_message_id,
+          sessionId: sessionIdForRow || d.session_id || sessionId,
+          sources: Array.isArray(d.sources) ? d.sources : [],
+          blocks: Array.isArray(d.blocks) ? d.blocks : [],
+          reviewItems: Array.isArray(d.review_items) ? d.review_items : [],
+          canRegenerate: true
+        });
+        try { if (rev && rev.complete) rev.complete(); } catch (e) {}
+      }
+      pendingUser = null;
+      scrollDown();
+      try { loadHistorySessions(); } catch (e) {}
+    }
+  };
+}
 function buildQuiz(quiz, opts) {
   opts = opts || {};
   if (!quiz || typeof quiz !== 'object') return null;
@@ -9250,7 +9324,12 @@ function buildQuiz(quiz, opts) {
     savedRemedy = { hints: hs, hintsUsed: nUsed, rung: nUsed, total: 4, followup: '', followupTitle: '' };
   }
   if (window.ZivoRemedy && typeof ZivoRemedy.create === 'function' && (messageId !== null || sessionIdForQuiz)) {
-    remedy = ZivoRemedy.create({ messageId: messageId, sessionId: sessionIdForQuiz, idPrefix: qid }, savedRemedy, null);
+    remedy = ZivoRemedy.create({
+      messageId: messageId, sessionId: sessionIdForQuiz, idPrefix: qid, question: question,
+      onFollowupStart: opts.onRemedyFollowupStart,
+      onFollowup: opts.onRemedyFollowup,
+      onFollowupError: opts.onRemedyFollowupError
+    }, savedRemedy, null);
     remedy.hide();
   }
   function applyAnswer(i, silent) {
@@ -10726,12 +10805,16 @@ function addAssistant(text, b64, effort, quiz, diagram, diagramJob, opts) {
   const blkEl = buildStudyBlocks(blocks, { messageId: opts.messageId, codeReviews: opts.codeReviews || {}, reviewItems: Array.isArray(opts.reviewItems) ? opts.reviewItems : [], practiceStates: opts.practiceStates || {}, sessionId: sessionIdForRow });
   if (blkEl) { if (!history) blkEl.classList.add('is-fresh'); body.appendChild(blkEl); }
   const quizShownAt = Date.now();
+  const quizFollowup = createQuizFollowupHandlers(sessionIdForRow);
   const qz = buildQuiz(quiz, {
     messageId: opts.messageId,
     sessionId: sessionIdForRow,
     answered: (opts.quizAnswer === null || opts.quizAnswer === undefined) ? undefined : Number(opts.quizAnswer),
     confidence: opts.quizConfidence || null,
     savedHints: Array.isArray(opts.quizHints) ? opts.quizHints : [],
+    onRemedyFollowupStart: quizFollowup.onStart,
+    onRemedyFollowup: quizFollowup.onDone,
+    onRemedyFollowupError: quizFollowup.onError,
     onAnswer: function (i, meta) {
       const mid = row.dataset.messageId;
       if (!mid) return null;
@@ -17991,6 +18074,7 @@ function createRemedy(opts, saved, onChange) {
   state.busyHint = false; state.busyFollowup = false; state.hintError = ''; state.followupError = '';
   const hasHintTarget = (opts.messageId !== undefined && opts.messageId !== null && opts.messageId !== '') || (opts.itemId !== undefined && opts.itemId !== null && opts.itemId !== '');
   const canFollowup = !!(opts.sessionId && opts.messageId !== undefined && opts.messageId !== null && opts.messageId !== '');
+  const inlineFollowup = typeof opts.onFollowup !== 'function';
   const el = wsNode('div', 'quiz-remedy');
   const title = wsNode('div', 'remedy-title', opts.title || 'Want to work through it?');
   const actions = wsNode('div', 'remedy-actions');
@@ -18004,7 +18088,8 @@ function createRemedy(opts, saved, onChange) {
   const followBox = wsNode('div', 'remedy-followup');
   followBox.style.marginTop = '0';
   const followErr = wsNode('p', 'remedy-note'); followErr.setAttribute('role', 'status');
-  el.append(title, actions, hintsWrap, hintErr, followBox, followErr);
+  if (inlineFollowup) el.append(title, actions, hintsWrap, hintErr, followBox, followErr);
+  else el.append(title, actions, hintsWrap, hintErr, followErr);
 
   function emit() { if (typeof onChange === 'function') { try { onChange(remedySnapshot(state)); } catch (e) {} } }
   function render() {
@@ -18031,7 +18116,7 @@ function createRemedy(opts, saved, onChange) {
     richApply(hintsWrap);
     hintErr.textContent = state.hintError || '';
     hintErr.hidden = !state.hintError;
-    if (state.followup) {
+    if (inlineFollowup && state.followup) {
       followBox.hidden = false; followBox.textContent = '';
       followBox.appendChild(wsNode('b', '', state.followupTitle || 'Explain my mistake'));
       const fbody = wsNode('div', 'remedy-followup-body');
@@ -18066,7 +18151,7 @@ function createRemedy(opts, saved, onChange) {
         else if (fd.diagramJob) { const slot = document.createElement('div'); slot.className = 'diagram-slot'; slot.appendChild(buildDiagramPending()); extra.appendChild(slot); pollDiagramJob(fd.diagramJob, slot, null); }
         if (extra.firstChild) followBox.appendChild(extra);
       }
-    } else { followBox.hidden = true; followBox.textContent = ''; }
+    } else if (inlineFollowup) { followBox.hidden = true; followBox.textContent = ''; }
     followErr.textContent = state.followupError || '';
     followErr.hidden = !state.followupError;
     el.hidden = !(opts.alwaysVisible || shown > 0 || state.followup || state.hintError || state.followupError || state.busyHint || state.busyFollowup);
@@ -18099,23 +18184,33 @@ function createRemedy(opts, saved, onChange) {
     if (state.busyFollowup) return;
     if (!canFollowup) { state.followupError = 'Explanations open from the chat where this check lives.'; render(); emit(); return; }
     state.busyFollowup = true; state.followupError = ''; render();
-    const res = await apiJson('/api/quiz_followup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ session_id: opts.sessionId, message_id: Number(opts.messageId) }) });
+    if (typeof opts.onFollowupStart === 'function') { try { opts.onFollowupStart({ question: opts.question || '' }); } catch (e) {} }
+    let res;
+    try {
+      res = await apiJson('/api/quiz_followup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ session_id: opts.sessionId, message_id: Number(opts.messageId) }) });
+    } catch (e) {
+      res = { ok: false, status: 0, data: { error: 'Could not reach the tutor for an explanation. Try again.' } };
+    }
     state.busyFollowup = false;
     if (!res.ok || !res.data || !res.data.reply) {
       state.followupError = apiErr(res, 'Could not reach the tutor for an explanation. Try again.');
-      render(); emit(); return;
+      render(); emit();
+      if (typeof opts.onFollowupError === 'function') { try { opts.onFollowupError(state.followupError); } catch (e) {} }
+      return;
     }
     const d = res.data;
     state.followup = String(d.reply || ''); state.followupTitle = 'Explain my mistake';
-    state.followupData = {
-      quiz: d.quiz || null,
-      diagram: d.diagram || null,
-      diagramJob: d.diagram_job || null,
-      blocks: Array.isArray(d.blocks) ? d.blocks : [],
-      sources: Array.isArray(d.sources) ? d.sources : [],
-      reviewItems: Array.isArray(d.review_items) ? d.review_items : [],
-      messageId: (d.assistant_message_id !== undefined && d.assistant_message_id !== null && isFinite(Number(d.assistant_message_id))) ? Number(d.assistant_message_id) : null
-    };
+    if (inlineFollowup) {
+      state.followupData = {
+        quiz: d.quiz || null,
+        diagram: d.diagram || null,
+        diagramJob: d.diagram_job || null,
+        blocks: Array.isArray(d.blocks) ? d.blocks : [],
+        sources: Array.isArray(d.sources) ? d.sources : [],
+        reviewItems: Array.isArray(d.review_items) ? d.review_items : [],
+        messageId: (d.assistant_message_id !== undefined && d.assistant_message_id !== null && isFinite(Number(d.assistant_message_id))) ? Number(d.assistant_message_id) : null
+      };
+    }
     if (d.review_summary && typeof updateReviewBadgeFromSummary === 'function') updateReviewBadgeFromSummary(d.review_summary);
     render(); emit();
     if (typeof opts.onFollowup === 'function') { try { opts.onFollowup(d); } catch (e) {} }

@@ -168,10 +168,11 @@ const seed = JSON.parse(db("exec(open('qa_seed_buttons.py').read())").split('\n'
   const hint2Ok = await waitFor("document.querySelectorAll('#thread .quiz-remedy .remedy-hint').length === 2", 5000);
   await sleep(250);
   const rh2 = await ev("({ hints: [...document.querySelectorAll('#thread .quiz-remedy .remedy-hint')].map(h => h.textContent), katex: document.querySelectorAll('#thread .quiz-remedy .remedy-hints .katex').length, btn: document.querySelector('#thread .quiz-remedy .remedy-btn').textContent, reqs: window.__h2Reqs })");
+  const aiBeforeFu = await ev("document.querySelectorAll('#thread .msg.ai').length");
   await ev("document.querySelectorAll('#thread .quiz-remedy .remedy-btn')[1].click()");
-  const fuOk = await waitFor("!!document.querySelector('#thread .quiz-remedy .remedy-followup') && !document.querySelector('#thread .quiz-remedy .remedy-followup').hidden && document.querySelectorAll('#thread .quiz-remedy .remedy-followup .katex').length >= 1", 5000);
+  const fuOk = await waitFor("document.querySelectorAll('#thread .msg.ai').length === " + (aiBeforeFu + 1) + " && (() => { const rows=document.querySelectorAll('#thread .msg.ai'); const last=rows[rows.length-1]; return /Open lattice keeps ice less dense/.test((last.querySelector('.ai-text')||{}).textContent || '') && last.querySelectorAll('.ai-text .katex').length >= 1; })()", 5000);
   await sleep(200);
-  const rfu = await ev("({ text: document.querySelector('#thread .quiz-remedy .remedy-followup').textContent, katex: document.querySelectorAll('#thread .quiz-remedy .remedy-followup .katex').length, btn: document.querySelectorAll('#thread .quiz-remedy .remedy-btn')[1].textContent, reqs: window.__fuReqs })");
+  const rfu = await ev(`(() => { const rows=[...document.querySelectorAll('#thread .msg.ai')]; const last=rows[rows.length-1]; const users=[...document.querySelectorAll('#thread .msg.user')]; return { text: (last.querySelector('.ai-text')||{}).textContent, katex: last.querySelectorAll('.ai-text .katex').length, btn: document.querySelectorAll('#thread .quiz-remedy .remedy-btn')[1].textContent, reqs: window.__fuReqs, aiCount: rows.length, userText: (users[users.length-1].querySelector('.bubble')||{}).textContent, oldInline: !!document.querySelector('#thread .remedy-followup') }; })()`);
   await ev("window.fetch = window.__histFetch || window.__realFetchHist;");
   const dbQuiz1 = JSON.parse(db(`
 import json, history_db as h
@@ -197,7 +198,7 @@ print(json.dumps(dict(a) if a else {}))
     wrongDone && rq.chosen === '0' && /^Not quite\. The correct answer is B\./.test(rq.fb || '') && rq.correctIdx === 1 && rq.allOptDisabled && rq.confDis && rq.confOn.join(',') === 'unsure' && !rq.remHidden && rq.btns.join('|') === 'Get a hint|Explain my mistake' &&
     hint1Ok && hint1Ms < 2500 && /Hint 1 of 4/.test(rh1.hint || '') && /takes up more space/.test(rh1.hint || '') && rh1.btn === 'Another hint (1 of 4)' &&
     hint2Ok && /Hint 2 of 4/.test(rh2.hints[1] || '') && /Mock hint 2/.test(rh2.hints[1] || '') && rh2.katex >= 1 && rh2.btn === 'Another hint (2 of 4)' && rh2.reqs.length === 1 && rh2.reqs[0].rung === 2 && rh2.reqs[0].message_id === seed.assistant &&
-    fuOk && /Open lattice keeps ice less dense/.test(rfu.text || '') && rfu.katex >= 1 && rfu.btn === 'Explain it another way' && rfu.reqs.length === 1 && rfu.reqs[0].message_id === seed.assistant && rfu.reqs[0].session_id === 'btn-1' &&
+    fuOk && /Open lattice keeps ice less dense/.test(rfu.text || '') && rfu.katex >= 1 && rfu.btn === 'Explain it another way' && rfu.reqs.length === 1 && rfu.reqs[0].message_id === seed.assistant && rfu.reqs[0].session_id === 'btn-1' && rfu.aiCount === aiBeforeFu + 1 && /^Explain my mistake on:/.test(rfu.userText || '') && rfu.oldInline === false &&
     dbQuiz1.quiz_answer === 0 && dbQuiz1.last_confidence === 'unsure' && Array.isArray(dbQuiz1.hints) && dbQuiz1.hints.length === 4 && /takes up more space/.test(dbQuiz1.hints[0]) && dbQuiz1.hints_revealed === 1 && dbAtt.confidence === 'unsure' && dbAtt.hints_used === 0 && dbAtt.hints_revealed === 1,
     JSON.stringify({ wrongDone, rq, hint1Ok, hint1Ms, rh1, hint2Ok, rh2, fuOk, rfu, dbQuiz1, dbAtt }));
 

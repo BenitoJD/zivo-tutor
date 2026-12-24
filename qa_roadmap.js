@@ -353,7 +353,7 @@ seeded.assistant; id.doc1 = seeded.doc1; id.doc2 = seeded.doc2; id.goal = seeded
       const u = String(url);
       if (u.indexOf('/api/quiz_followup') === 0) {
         window.__followupBody = JSON.parse((opts && opts.body) || '{}');
-        return Promise.resolve(new Response(JSON.stringify({ ok: true, session_id: window.__followupBody.session_id, message_id: window.__followupBody.message_id, reply: 'Ice floats because hydrogen bonds lock water into an open lattice that takes more space than liquid water.', quiz: null, blocks: [], sources: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+        return Promise.resolve(new Response(JSON.stringify({ ok: true, session_id: window.__followupBody.session_id, user_message_id: 701, assistant_message_id: 702, visible_text: 'Explain my mistake on: Why does ice float on water?', message_id: window.__followupBody.message_id, reasoning_effort: 'high', reply: 'Ice floats because hydrogen bonds lock water into an open lattice that takes more space than liquid water.', quiz: null, blocks: [], sources: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
       }
       if (u.indexOf('/api/quiz_hint') === 0) { window.__hintReq = JSON.parse((opts && opts.body) || '{}'); }
       return window.__qaOrigFetch.apply(this, arguments);
@@ -366,9 +366,10 @@ seeded.assistant; id.doc1 = seeded.doc1; id.doc2 = seeded.doc2; id.goal = seeded
   await ev("document.querySelector('#thread .quiz-remedy .remedy-btn').click()");
   const hintOk = await waitFor("document.querySelectorAll('#thread .quiz-remedy .remedy-hint').length === 1 && !document.querySelector('#thread .quiz-remedy .remedy-hint').hidden", 8000);
   const hintInfo = await ev("({ hint: (document.querySelector('#thread .quiz-remedy .remedy-hint')||{}).textContent, btn: document.querySelector('#thread .quiz-remedy .remedy-btn').textContent, req: window.__hintReq })");
+  const aiBeforeRoadFu = await ev("document.querySelectorAll('#thread .msg.ai').length");
   await ev("document.querySelectorAll('#thread .quiz-remedy .remedy-btn')[1].click()");
-  const followOk = await waitFor("!!document.querySelector('#thread .quiz-remedy .remedy-followup') && !document.querySelector('#thread .quiz-remedy .remedy-followup').hidden", 5000);
-  const followInfo = await ev("({ follow: (document.querySelector('#thread .quiz-remedy .remedy-followup')||{}).textContent, body: window.__followupBody, btn: (document.querySelectorAll('#thread .quiz-remedy .remedy-btn')[1]||{}).textContent })");
+  const followOk = await waitFor("document.querySelectorAll('#thread .msg.ai').length === " + (aiBeforeRoadFu + 1) + " && (() => { const rows=document.querySelectorAll('#thread .msg.ai'); const last=rows[rows.length-1]; return /hydrogen bonds lock water/.test((last.querySelector('.ai-text')||{}).textContent || ''); })()", 5000);
+  const followInfo = await ev(`(() => { const rows=[...document.querySelectorAll('#thread .msg.ai')]; const last=rows[rows.length-1]; const users=[...document.querySelectorAll('#thread .msg.user')]; return { follow: (last.querySelector('.ai-text')||{}).textContent, body: window.__followupBody, btn: (document.querySelectorAll('#thread .quiz-remedy .remedy-btn')[1]||{}).textContent, aiCount: rows.length, userText: (users[users.length-1].querySelector('.bubble')||{}).textContent, oldInline: !!document.querySelector('#thread .remedy-followup') }; })()`);
   await sleep(350);
   const savedAns = await ev("(async () => { const d = await (await fetch('/api/sessions/qa-road-1')).json(); const m = d.messages.find(x => x.quiz); return m ? m.quiz_answer : null; })()");
   await ev("window.fetch = window.__qaOrigFetch;");
@@ -376,7 +377,7 @@ seeded.assistant; id.doc1 = seeded.doc1; id.doc2 = seeded.doc2; id.goal = seeded
   check('Wrong quiz answer locks the chosen Guessed confidence, shows the remediation panel, uses the cached hint ladder and a mocked explain-my-mistake follow-up',
     wrong.chosen === '0' && wrong.answered && /Not quite\. The correct answer is B\./.test(wrong.feedback) && wrong.remedyHidden === false && wrong.confLocked && wrong.confOn === 'guess' && /Get a hint/.test(wrong.hintBtn || '') && /Explain my mistake/.test(wrong.followBtn || '') &&
     hintOk && /Hint 1 of 4/.test(hintInfo.hint || '') && /takes up more space|solid water/.test(hintInfo.hint || '') && hintInfo.btn === 'Another hint (1 of 4)' && hintInfo.req && hintInfo.req.rung === 1 &&
-    followOk && /hydrogen bonds lock water/.test(followInfo.follow || '') && followInfo.body && followInfo.body.session_id === 'qa-road-1' && followInfo.body.message_id === seeded.assistant && followInfo.btn === 'Explain it another way',
+    followOk && /hydrogen bonds lock water/.test(followInfo.follow || '') && followInfo.body && followInfo.body.session_id === 'qa-road-1' && followInfo.body.message_id === seeded.assistant && followInfo.btn === 'Explain it another way' && followInfo.aiCount === aiBeforeRoadFu + 1 && /^Explain my mistake on:/.test(followInfo.userText || '') && followInfo.oldInline === false,
     JSON.stringify({ wrong: { chosen: wrong.chosen, feedback: wrong.feedback.slice(0, 80), katex: wrong.katex, remedyHidden: wrong.remedyHidden, confLocked: wrong.confLocked, confOn: wrong.confOn, hintBtn: wrong.hintBtn, followBtn: wrong.followBtn }, hintOk, hintInfo, followOk, followBody: followInfo.body, followText: (followInfo.follow || '').slice(0, 80) }));
   check('answered quiz state is saved in PostgreSQL (wrong answer 0) and hydrates back from the session API',
     savedAns === 0 && /"answer": 0/.test(dbQuiz), JSON.stringify({ savedAns, dbQuiz }));

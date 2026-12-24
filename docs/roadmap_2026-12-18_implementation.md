@@ -19,7 +19,7 @@ This build delivers roadmap items 3 through 15 from `docs/feature_roadmap_2026-1
 
 - `remediation.py`: strict leak guard (hint must not name the correct option, answer index or explanation phrases), 4 deterministic hint rungs, fallback hints, confidence labels (sure, unsure, guess) and a remediation prompt.
 - `history_db`: `review_attempts.confidence/hints_used`, `review_items.hints/last_confidence`, `save_quiz_hint`, `get_quiz_hints`, `quiz_context_for_followup`; `/api/quiz_answer` and `/api/review/answer` accept `confidence` and `hints_used`; `/api/quiz_hint` serves cached hints then asks Pi hint coach (`run_hint_coach`); `/api/quiz_followup` runs an isolated Pi explanation turn.
-- **UI**: quick checks show a confidence chip row (Sure, Unsure, Guessed); on a wrong answer a remediation panel offers progressive hints (cached per rung, up to 4) and Explain my mistake (renders the Pi follow-up with math). The Review room has the same confidence + hint/follow-up flow. History answers show saved confidence locking and any wrong-answer remediation.
+- **UI**: quick checks show a confidence chip row (Sure, Unsure, Guessed); on a wrong answer a quiet inline row offers progressive hints (cached per rung, up to 4, plain text lines) and Explain my mistake. In the tutor thread, Explain my mistake adds a real new user turn and a shimmering Thinking row, then appends Pi's reply and any fresh quick check as a normal assistant message, so history reload matches the live flow. The Review room keeps the same confidence + hint/inline follow-up flow, and history answers show saved confidence locking and any wrong-answer remediation.
 
 ## 6. Backup, restore, privacy hub
 

@@ -3690,7 +3690,7 @@ class H(BaseHTTPRequestHandler):
             sess['turn'] = int(sess.get('turn') or 0) + 1
             turn = sess['turn']
             effort = sess.get('last_effort') if sess.get('last_effort') in EFFORT_LEVELS else 'high'
-        visible = strip_long_dashes('Help me understand my mistake on: ' + str(ctx.get('question') or 'that quick check')[:140])
+        visible = strip_long_dashes('Explain my mistake on: ' + str(ctx.get('question') or 'that quick check')[:140])
         prompt_block = remediation.remediation_prompt(ctx, confidence=ctx.get('confidence'), hints_used=ctx.get('hints_used') or 0)
         pi_input = visible + '\n\n' + prompt_block
         try:
