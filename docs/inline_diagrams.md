@@ -30,18 +30,27 @@ When the model emits a `[[DIAGRAM]]` block or a diagram marker, the automatic fa
 - **Normal reply shape:** the diagram sits inside the reply body, takes part in the explanation-first layout that leads with primary explanation text, keeps the prose caption intact, and works in Light, Dark and 390 px mobile layouts.
 - **History:** the resolved SVG is saved to the assistant message and hydrated normally, so reopening a chat keeps the same diagram. Pending jobs keep polling through the existing `/api/diagram_job` route.
 
+## Quality gate
+
+The finished SVG is not trusted on the illustrator's own report. After safety validation, `diagram_harness.generate_diagram()` runs `harness/skills/diagram/scripts/check_diagram.py` in headless Chrome. It checks the root accessibility contract, 20.25-unit minimum effective type at 480 wide, text edge margins, text/text overlaps, text straddling rect edges, text crossed by a stroked line, polyline or path, and shapes outside the viewBox. Blocking issues are written into the next `request.md` beside the saved `previous.svg` and returned to Pi for up to 2 repair rounds (`ZIVO_DIAGRAM_REPAIR_ROUNDS`, default 2). A diagram that still fails is rejected and not cached; the rough tutor draft stays visible as the fallback. A runner without Chrome reports the checker as unavailable rather than blocking valid work. The cache key is version 3 so older pre-gate SVGs are regenerated.
+
+Tutor-emitted drafts also follow the house style now: a finished 480x300 figure with white paper, 28-unit ink title, 21-22 unit labels, ink and cobalt palette, 4-7 labelled elements and one of seven proven layouts. In the chat card the white paper stays white in Light and Dark, so the ink palette remains readable instead of dark text on a dark card. See [docs/diagram_quality.md](diagram_quality.md).
+
 ## Files
 
-- `tutor_app.py`: prompt guidance, `should_illustrate_reply()` and automatic diagram queue wiring in `api_chat()`.
+- `tutor_app.py`: prompt guidance, finished house-style draft contract, `should_illustrate_reply()` and automatic diagram queue wiring in `api_chat()`.
 - `learning_blocks.py`: updated `block_instructions()` prompt for diagrams as a normal output.
 - `web/index.html`: immediate valid draft display in the diagram slot, in-place upgrade and busy-state cleanup.
 - `test_chat_diagrams.py`: unit tests for prompt guidance, opportunity decisions, automatic job queueing, flag off, pictorial block skip, quota exhaustion and model-emitted diagram compatibility.
 - `qa_chat_diagrams.js`: headless Chrome QA for immediate draft display, polished swap, failed-upgrade fallback, automatic queued diagram placeholder and resolution, 390 px Dark mobile fit and zero console errors.
-- `.github/workflows/ci-cd.yml`: browser job runs `qa_chat_diagrams.js` and `qa_visual_guard.js`.
+- `.github/workflows/ci-cd.yml`: browser job runs the 15-check checker suite, `qa_chat_diagrams.js`, `qa_diagram_quality.js` and `qa_visual_guard.js`.
 
 ## Verification
 
 - `test_chat_diagrams.py` **9/9**.
 - `qa_chat_diagrams.js` **10/10**.
+- `qa_diagram_quality.js` **8/8**.
+- `test_diagram_quality.py` **8/8**.
+- `harness/skills/diagram/scripts/test_check_diagram.py` **15/15**.
 - `qa_visual_guard.js` **6/6**.
 - `qa_text_policy.py` PASS and the full unit suite green.

@@ -26,10 +26,10 @@ If `request.md` is missing, work from the question and explanation you were give
 3. **Run the checker** from the current directory:
 
    ```bash
-   python3 /Users/benito/Desktop/zivo-tutor/harness/skills/diagram/scripts/check_diagram.py diagram.svg --png preview.png
+   python3 ../../skills/diagram/scripts/check_diagram.py diagram.svg --png preview.png
    ```
 
-   (That is the script beside the skill's SKILL.md; use its path from the skill listing if it differs.) Exit 0 = pass (advisory warnings allowed), 1 = issues to fix, 2 = could not check (usage or Chrome problem). It validates safety via Zivo's parser, enforces the root contract (role="img", accessible name, title then desc order, landscape viewBox, reference hygiene) and measures rendered text/shape geometry in headless Chrome: text outside the viewBox or too small, overlapping labels, text crossing a card edge, shapes outside the viewBox. It writes `preview.png` at 1000 px wide.
+   This relative path works from the working directory in both local and hosted runs. Exit 0 = pass (advisory warnings allowed), 1 = issues to fix, 2 = could not check (usage or Chrome problem). It validates safety via Zivo's parser, enforces the root contract (role="img", accessible name, title then desc order, landscape viewBox, reference hygiene) and measures rendered text/shape geometry in headless Chrome: text outside the viewBox or too small, overlapping labels, text crossing a card edge or a connector line, shapes outside the viewBox. It writes `preview.png` at 1000 px wide. The harness runs this same checker after you finish, so an SVG with blocking geometry issues is sent back for repair or rejected - the checker must pass before you reply.
 4. **Fix every issue it lists.** Change coordinates, wording, width or layout - never shrink text below 21 units to make a label fit. Re-run the checker. Exit 0 is required on the final file.
 5. **View `preview.png` with the read tool** (it shows you the image). Look at it like a designer:
    - Can I see the one idea in two seconds? Is the reading path obvious?

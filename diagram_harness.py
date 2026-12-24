@@ -14,7 +14,7 @@ returned alongside each job so cache reuse is auditable, not assumed.
 """
 from __future__ import annotations
 
-import hashlib, json, os, re, shutil, signal, subprocess, tempfile, threading, time
+import hashlib, json, os, re, shutil, signal, subprocess, sys, tempfile, threading, time
 from pathlib import Path
 from typing import Any, Dict, Optional
 
@@ -30,6 +30,7 @@ PROMPT_FILE = HARNESS / "prompts" / "diagram_artist.md"
 CARTOON_SKILL_DIR = HARNESS / "skills" / "cartoon-diagram"
 CARTOON_PROMPT_FILE = HARNESS / "prompts" / "cartoon_diagram_artist.md"
 DIAGRAM_STYLES = ("clean", "cartoon")
+DEFAULT_REPAIR_ROUNDS = 2
 
 
 def normalize_style(value: Any = None) -> str:
@@ -56,6 +57,131 @@ RUN_LOCK = threading.Lock()
 
 def diagram_cache_enabled() -> bool:
     return os.environ.get("ZIVO_DIAGRAM_CACHE", "1").strip() != "0"
+
+
+def diagram_quality_enabled() -> bool:
+    return os.environ.get("ZIVO_DIAGRAM_CHECK", "1").strip() != "0"
+
+
+def diagram_repair_rounds() -> int:
+    raw = str(os.environ.get("ZIVO_DIAGRAM_REPAIR_ROUNDS", DEFAULT_REPAIR_ROUNDS)).strip()
+    try:
+        n = int(raw)
+    except (TypeError, ValueError):
+        n = DEFAULT_REPAIR_ROUNDS
+    return max(0, min(4, n))
+
+
+def check_svg_quality(svg_path: Path, *, timeout: float = 35.0) -> Dict[str, Any]:
+    """Run the bundled headless-Chrome geometry checker on one generated SVG.
+
+    The Pi illustrator is told to run this checker itself, but the harness also
+    enforces it server-side so a diagram cannot ship with clipped, tiny, overlapping
+    or line-crossed text just because the agent skipped its final check. A checker
+    infrastructure failure (for example no Chrome in a unit-test runner) is reported
+    as unavailable instead of failing an otherwise valid illustration.
+    """
+    if not diagram_quality_enabled():
+        return {"status": "disabled", "exit_code": None, "errors": [], "warnings": []}
+    checker = SKILL_DIR / "scripts" / "check_diagram.py"
+    if not checker.is_file():
+        return {"status": "unavailable", "exit_code": None, "errors": [], "warnings": [],
+                "reason": "diagram checker script is missing"}
+    try:
+        proc = subprocess.run(
+            [sys.executable, str(checker), str(svg_path), "--json"],
+            cwd=str(svg_path.parent), env=tenant.safe_child_env(), capture_output=True, text=True,
+            encoding="utf-8", errors="replace", timeout=max(8.0, float(timeout) + 10.0),
+        )
+    except Exception as exc:
+        return {"status": "unavailable", "exit_code": None, "errors": [], "warnings": [],
+                "reason": "checker could not run: %s" % str(exc)[:220]}
+    report: Dict[str, Any] = {}
+    try:
+        report = json.loads(proc.stdout or "")
+    except Exception:
+        report = {}
+    if proc.returncode == 0 and isinstance(report, dict) and report.get("ok"):
+        warnings = []
+        for item in (report.get("issues") or []):
+            if isinstance(item, dict) and item.get("severity") != "error":
+                warnings.append("[" + str(item.get("code") or "warning") + "] " + str(item.get("message") or "")[:260])
+        return {"status": "pass", "exit_code": 0, "errors": [], "warnings": warnings[:10],
+                "metrics": report.get("metrics") or {}}
+    if proc.returncode == 1 and isinstance(report, dict):
+        errors, warnings = [], []
+        for item in (report.get("issues") or []):
+            if not isinstance(item, dict):
+                continue
+            line = "[" + str(item.get("code") or "issue") + "] " + str(item.get("message") or "")[:300]
+            if item.get("severity") == "error":
+                errors.append(line)
+            else:
+                warnings.append(line)
+        if not errors:
+            errors = [str(report.get("error") or "diagram checker rejected the SVG")[:300]]
+        return {"status": "fail", "exit_code": 1, "errors": errors[:12], "warning_count": len(warnings),
+                "warnings": warnings[:10], "metrics": report.get("metrics") or {}}
+    reason = (report.get("error") if isinstance(report, dict) else "") or _tail_local(proc.stderr, 220) or ("exit " + str(proc.returncode))
+    return {"status": "unavailable", "exit_code": proc.returncode, "errors": [], "warnings": [],
+            "reason": "checker unavailable: " + str(reason)[:220]}
+
+
+def _tail_local(text: str, limit: int = 220) -> str:
+    s = " ".join((text or "").split())
+    return s[-limit:]
+
+
+def _append_quality_feedback(workdir: Path, quality: Dict[str, Any], round_no: int, max_rounds: int) -> None:
+    parts = [
+        "",
+        "## Checker feedback on your previous diagram (repair round %d of %d)" % (round_no, max_rounds),
+        "The harness ran check_diagram.py on the SVG you wrote and it failed. Your previous SVG is saved as previous.svg for reference. Fix every blocking issue below while keeping the same one idea, house palette and 480-wide canvas; do not shrink text or add clutter. Write the corrected SVG to diagram.svg, run the checker until it exits 0, view the new preview.png, then reply done.",
+        "",
+    ]
+    errs = quality.get("errors") or []
+    for line in errs[:12]:
+        parts.append("- " + str(line))
+    if len(errs) > 12:
+        parts.append("- ... and %d more checker issues." % (len(errs) - 12))
+    parts.append("")
+    req = workdir / "request.md"
+    with req.open("a", encoding="utf-8") as fh:
+        fh.write("\n".join(parts))
+
+
+def _latest_svg_path(workdir: Path) -> Optional[Path]:
+    target = workdir / "diagram.svg"
+    if target.is_file():
+        return target
+    try:
+        cands = [p for p in workdir.glob("*.svg") if p.name != "previous.svg" and p.is_file()]
+    except Exception:
+        cands = []
+    if not cands:
+        return None
+    try:
+        cands.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+    except Exception:
+        pass
+    return cands[0]
+
+
+def _sum_raw_usage(a: Optional[Dict[str, Any]], b: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+    if not a:
+        return b
+    if not b:
+        return a
+    out = {}
+    for key in ("input", "output", "cacheRead", "cacheWrite", "reasoning", "totalTokens"):
+        out[key] = int(a.get(key) or 0) + int(b.get(key) or 0)
+    try:
+        c1 = float(((a.get("cost") or {}) if isinstance(a.get("cost"), dict) else {}).get("total") or 0.0)
+        c2 = float(((b.get("cost") or {}) if isinstance(b.get("cost"), dict) else {}).get("total") or 0.0)
+        out["cost"] = {"total": round(c1 + c2, 8)}
+    except Exception:
+        out["cost"] = {"total": 0.0}
+    return out
 
 
 def diagram_cache_dir() -> Path:
@@ -98,7 +224,7 @@ def diagram_cache_key(question: str, explanation: str, quiz: Optional[Dict[str, 
     """Stable hash of the illustrator brief (identical briefs reuse the validated SVG)."""
     sel = llm_models.active_selection()
     payload = {
-        "v": 2, "model": sel["model"], "provider": sel["provider"],
+        "v": 3, "model": sel["model"], "provider": sel["provider"],
         "question": str(question or "").strip(), "explanation": str(explanation or "").strip(),
         "quiz": quiz if isinstance(quiz, dict) else None,
         "rough_svg": str(rough_svg or "").strip(), "raw_reply": str(raw_reply or "").strip(),
@@ -477,30 +603,74 @@ def generate_diagram(question: str, explanation: str, quiz: Optional[Dict[str, A
                 return {"ok": False, "cancelled": True, "error": "cancelled", "elapsed": round(time.time() - t0, 2)}
             _empty_workdir()
             _write_request(WORK_ROOT, question, explanation, quiz, rough_svg, raw_reply, recovery=recovery, style=style, instruction=instruction)
-            run = _run_pi(WORK_ROOT, timeout=DEFAULT_TIMEOUT if timeout is None else timeout, cancel_event=cancel_event, style=style)
+            run_timeout = DEFAULT_TIMEOUT if timeout is None else timeout
+            run = _run_pi(WORK_ROOT, timeout=run_timeout, cancel_event=cancel_event, style=style)
             if run.get("cancelled"):
                 return {"ok": False, "cancelled": True, "error": "cancelled", "elapsed": round(time.time() - t0, 2),
                         "run": run}
-            svg = ""
-            svg_path = WORK_ROOT / "diagram.svg"
-            if svg_path.exists():
-                svg = svg_path.read_text(encoding="utf-8", errors="replace")
-            else:
-                # be forgiving if the agent chose a slightly different filename
-                cands = sorted(WORK_ROOT.glob("*.svg"), key=lambda p: p.stat().st_mtime, reverse=True)
-                if cands: svg = cands[0].read_text(encoding="utf-8", errors="replace")
+            total_usage = run.get("usage")
+            total_agent_sec = float(run.get("elapsed") or 0.0)
+            total_events = int(run.get("events") or 0)
+            repairs = 0
+            max_repairs = diagram_repair_rounds()
+            svg_path = _latest_svg_path(WORK_ROOT)
+            svg = svg_path.read_text(encoding="utf-8", errors="replace") if svg_path else ""
             valid, err = (None, "no diagram.svg written")
             if svg:
                 svg = strip_long_dashes(svg)
                 valid, err = validate_diagram(svg)
+            quality = None
+            if valid is not None and svg_path is not None:
+                quality = check_svg_quality(svg_path)
+                while quality.get("status") == "fail" and repairs < max_repairs:
+                    if cancel_event is not None and cancel_event.is_set():
+                        return {"ok": False, "cancelled": True, "error": "cancelled", "elapsed": round(time.time() - t0, 2), "run": run}
+                    repairs += 1
+                    # Keep the failed SVG as previous.svg for the repair agent, clear the
+                    # generated artifacts so a no-op repair cannot masquerade as a fix.
+                    try:
+                        shutil.copyfile(svg_path, WORK_ROOT / "previous.svg")
+                        for old_svg in list(WORK_ROOT.glob("*.svg")):
+                            if old_svg.name != "previous.svg":
+                                old_svg.unlink()
+                        old_png = WORK_ROOT / "preview.png"
+                        if old_png.exists():
+                            old_png.unlink()
+                    except Exception:
+                        pass
+                    _append_quality_feedback(WORK_ROOT, quality, repairs, max_repairs)
+                    run2 = _run_pi(WORK_ROOT, timeout=run_timeout, cancel_event=cancel_event, style=style)
+                    if run2.get("cancelled"):
+                        return {"ok": False, "cancelled": True, "error": "cancelled", "elapsed": round(time.time() - t0, 2), "run": run2}
+                    total_usage = _sum_raw_usage(total_usage, run2.get("usage"))
+                    total_agent_sec += float(run2.get("elapsed") or 0.0)
+                    total_events += int(run2.get("events") or 0)
+                    run = run2
+                    svg_path = _latest_svg_path(WORK_ROOT)
+                    svg2 = svg_path.read_text(encoding="utf-8", errors="replace") if svg_path else ""
+                    valid2, err2 = (None, "no diagram.svg written")
+                    if svg2:
+                        svg2 = strip_long_dashes(svg2)
+                        valid2, err2 = validate_diagram(svg2)
+                    if valid2 is None:
+                        valid, err, svg = None, err2, svg2
+                        break
+                    valid, err, svg = valid2, None, svg2
+                    quality = check_svg_quality(svg_path)
+            if valid is not None and quality and quality.get("status") == "fail":
+                first_issue = (quality.get("errors") or ["geometry check failed"])[0][:220]
+                return {"ok": False, "error": "diagram failed checker after %d repair round(s): %s" % (repairs, first_issue),
+                        "elapsed": round(time.time() - t0, 2), "quality": quality, "repairs": repairs, "run": run}
             if valid is not None:
                 try:
                     _diagram_cache_put(cache_key, valid)
                 except Exception:
                     pass
+                combined_cache = summarize_pi_usage(total_usage) if total_usage else run.get("cache")
                 return {"ok": True, "svg": valid, "elapsed": round(time.time() - t0, 2), "cached": False,
-                        "agent_sec": run.get("elapsed"), "returncode": run.get("returncode"),
-                        "usage": run.get("usage"), "cache": run.get("cache"), "events": run.get("events"),
+                        "agent_sec": round(total_agent_sec, 2), "returncode": run.get("returncode"),
+                        "usage": total_usage, "cache": combined_cache, "events": total_events,
+                        "quality": quality, "repairs": repairs,
                         "stdout": run.get("stdout", "")[-300:], "stderr": run.get("stderr", "")[-500:]}
             err_msg = err or run.get("error") or "no valid SVG produced"
             if run.get("timed_out"): err_msg = "Pi diagram agent timed out"

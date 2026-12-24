@@ -91,6 +91,7 @@ inside a \`<use>\` shadow cannot be measured and produces a
 | \`text_outside_margin\` | a text bbox comes closer than \`--margin\` (default 8u) to any viewBox edge (negative = outside the viewBox). Suggests the exact move. |
 | \`text_text_overlap\` | two text elements' glyph boxes intersect by > 0.5u and > 1 sq u. Per-line rects from \`Range.getClientRects()\` are used for multi-line text, so an L-shaped multi-line block doesn't create false positives. |
 | \`text_crosses_rect_edge\` | a text bbox intersects a rendered \`<rect>\` but is not fully inside it (0.5u overhang tolerance). A label fully inside its box is fine; touching/adjacent is fine. |
+| \`text_line_overlap\` | a rendered text glyph box is crossed by a stroked \`<line>\`, \`<polyline>\` or \`<path>\` (arrow, connector, curve or callout leader), with the stroke centerline sampled in viewBox units through the real CTM. Move the label or reroute the line so it never passes through glyphs. |
 | \`shape_outside_viewbox\` | a rendered shape's bbox (\`rect, circle, ellipse, line, polyline, polygon, path, use, image\`) extends past the viewBox by > 0.5u. Tolerance absorbs sub-pixel rounding. |
 
 These are **errors** (exit 1). \`--json\` also exposes per-element numbers:
@@ -104,7 +105,7 @@ PASS  /…/fixtures/good.svg
   viewBox 0 0 480 300  |  aspect 1.6:1  |  8 text, 15 shapes (4 rect)
   text size: 21-26u  (min allowed 20.25u; smallest = 13.12 CSS px at a 300px card)
   text margins: L 24 / T 18 / R 37.9 / B 13u  (min allowed 8u)
-  geometry: 0 text/text overlaps · 0 text/rect edge crossings · 0 shapes outside viewBox
+  geometry: 0 text/text overlaps · 0 text/rect edge crossings · 0 text/line crossings · 0 shapes outside viewBox
   preview PNG: /…/fixtures/good_preview.png (1000x640, 66471 bytes)
 
 OK - structure and geometry pass.
@@ -141,7 +142,9 @@ for text bboxes at least ~12u inside the edge, which is comfortably stricter.
 - Text inside \`<use>\` shadows is not measured (warning \`use_text_unmeasured\`);
   markers, arrows and gradients in \`<defs>\` are correctly ignored.
 - Shape bounds use the element's layout bbox: stroke width and marker overflow
-  are not added. Keep arrowheads and strokes inside the viewBox.
+  are not added. Keep arrowheads and strokes inside the viewBox. Line, polyline
+  and path centerlines are sampled in viewBox units for text crossing detection;
+  marker arrowheads themselves are not measured.
 - Rotated text is measured by its axis-aligned screen bbox (conservative).
 - Only \`<rect>\` is treated as a label container for the edge-crossing check
   (circles, paths, etc. are not). Fully-inside labels are always fine.
@@ -155,9 +158,10 @@ for text bboxes at least ~12u inside the edge, which is comfortably stricter.
 ## Files
 
 - \`check_diagram.py\` - the checker (single file; measurement JS is embedded).
-- \`test_check_diagram.py\` - 13 unittest cases against real Chrome:
-  good fixture, PNG, overflow, overlap, tiny text, margin, shape outside,
-  transforms/defs/markers, root contract, invalid markup, warnings, missing
+- \`test_check_diagram.py\` - 15 unittest cases against real Chrome:
+  good fixture, PNG, overflow, overlap, tiny text, margin, line crossing, clear
+  connector, shape outside, transforms/defs/markers, root contract, invalid
+  markup, warnings, missing
   file, help. Run: \`python3 test_check_diagram.py -v\` (~7 s).
 - \`fixtures/good.svg\` - clean 480×300 example (\"Three states of matter\"), and
   \`fixtures/good_preview.png\` - its 1000×640 preview.

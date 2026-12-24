@@ -7484,6 +7484,28 @@ body.voice-off .selection-btn[data-sel-action="listen"],
 body.voice-off .listen-bar{
   display:none!important;
 }
+/* Diagram paper stays a white canvas in every theme so the house palette
+   (ink #0f172a, cobalt #2456e6, soft tints) stays readable in Dark. */
+.diagram-card:not(.diagram-pending),
+html[data-theme="dark"] .diagram-card:not(.diagram-pending){
+  background:#ffffff!important;
+  border-color:var(--line)!important;
+}
+html[data-theme="dark"] .diagram-card:not(.diagram-pending){border-color:rgba(255,255,255,.16)!important}
+.diagram-card:not(.diagram-pending)>svg{background:#ffffff!important}
+/* The optional Read as text disclosure lives inside the white diagram paper. */
+.diagram-card:not(.diagram-pending) .lb-alt,
+html[data-theme="dark"] .diagram-card:not(.diagram-pending) .lb-alt{
+  background:#f8fafc!important;
+  border-color:#dbe3ee!important;
+  color:#0f172a!important;
+}
+.diagram-card:not(.diagram-pending) .lb-alt summary,
+html[data-theme="dark"] .diagram-card:not(.diagram-pending) .lb-alt summary{color:#0f172a!important}
+.diagram-card:not(.diagram-pending) .lb-alt[open] summary{border-bottom-color:#dbe3ee!important}
+.diagram-card:not(.diagram-pending) .lb-alt-list,
+html[data-theme="dark"] .diagram-card:not(.diagram-pending) .lb-alt-list{color:#475569!important}
+
 /* In an orb voice session the floating orb lives above the composer, so the Listen
    queue sits above the orb rather than covering it. */
 body.voice-open.has-listen-bar .listen-bar{bottom:calc(326px + env(safe-area-inset-bottom))!important}

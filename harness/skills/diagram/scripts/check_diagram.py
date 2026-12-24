@@ -17,7 +17,8 @@ Two stages:
      measured in headless Chrome. Every rendered <text>, <rect> and shape gets its
      real getBoundingClientRect(), mapped back to viewBox units. The checker flags
      text that is too small, text inside the viewBox edge margin, text/text overlap,
-     text that straddles a <rect> edge, and shapes outside the viewBox.
+     text that straddles a <rect> edge, text crossed by a connector line or path
+     stroke, and shapes outside the viewBox.
 
 --png screenshots the same 1000px-wide white page to the given path. The Pi diagram
 illustrator should inspect that PNG with its read tool before finishing.
@@ -48,7 +49,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-VERSION = "1.0"
+VERSION = "1.1"
 SVG_NS = "http://www.w3.org/2000/svg"
 DEFAULT_CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 DEFAULT_MIN_FONT_REF = 13.5  # viewBox units at a 320-wide reference viewBox
@@ -519,12 +520,66 @@ _PAGE_TEMPLATE = r"""<!doctype html>
       if (ln === 'rect') rects.push({ index: rects.length, id: el.id || null, bbox: bb, shapeIndex: shapes.length - 1 });
     }
 
+    // Connector strokes (line, polyline, path) sampled in viewBox units so text
+    // crossed by an arrow or leader can be flagged even when no rect is involved.
+    var STROKED = { line: 1, polyline: 1, path: 1 };
+    var strokes = [];
+    function strokeUsable(el) {
+      var cs = getComputedStyle(el);
+      if (!cs) return false;
+      if (!cs.stroke || cs.stroke === 'none' || cs.stroke === 'transparent') return false;
+      if (!(parseFloat(cs.strokeWidth) > 0)) return false;
+      var so = parseFloat(cs.strokeOpacity);
+      if (isFinite(so) && so < 0.12) return false;
+      return true;
+    }
+    function pointToVB(x, y, el) {
+      try {
+        var m = el.getScreenCTM();
+        if (!m) return null;
+        var q = new DOMPoint(x, y).matrixTransform(m).matrixTransform(inv);
+        return { x: r3(q.x), y: r3(q.y) };
+      } catch (e) { return null; }
+    }
+    function sampleCurve(el) {
+      var len = 0;
+      try { len = el.getTotalLength(); } catch (e) { len = 0; }
+      if (!(len > 0.01)) return [];
+      var n = Math.max(2, Math.min(200, Math.ceil(len / 4)));
+      var out = [], prev = null;
+      for (var k = 0; k <= n; k++) {
+        var p = null;
+        try { p = el.getPointAtLength(len * k / n); } catch (e) { p = null; }
+        if (!p) continue;
+        var q = pointToVB(p.x, p.y, el);
+        if (!q) continue;
+        if (prev) out.push([prev, q]);
+        prev = q;
+      }
+      return out;
+    }
+    for (var sti = 0; sti < allEls.length; sti++) {
+      var stEl = allEls[sti];
+      var stLn = (stEl.localName || '').toLowerCase();
+      if (!STROKED[stLn] || !isRendered(stEl) || !strokeUsable(stEl)) continue;
+      var segs = [];
+      if (stLn === 'line') {
+        var x1 = parseFloat(stEl.getAttribute('x1') || '0'), y1 = parseFloat(stEl.getAttribute('y1') || '0');
+        var x2 = parseFloat(stEl.getAttribute('x2') || '0'), y2 = parseFloat(stEl.getAttribute('y2') || '0');
+        var pa = pointToVB(x1, y1, stEl), pb = pointToVB(x2, y2, stEl);
+        if (pa && pb) segs.push([pa, pb]);
+      } else {
+        segs = sampleCurve(stEl);
+      }
+      if (segs.length) strokes.push({ tag: stLn, id: stEl.id || null, segments: segs });
+    }
+
     out.data = {
       viewBox: { x: vb.x, y: vb.y, w: vb.width, h: vb.height },
       rootRect: { x: r3(rootRect.x), y: r3(rootRect.y), w: r3(rootRect.width), h: r3(rootRect.height) },
       rootScale: r3(rootScale),
-      texts: texts, shapes: shapes, rects: rects,
-      counts: { elements: allEls.length + 1, textEls: allText.length, textRendered: texts.length, shapes: shapes.length, rects: rects.length }
+      texts: texts, shapes: shapes, rects: rects, strokes: strokes,
+      counts: { elements: allEls.length + 1, textEls: allText.length, textRendered: texts.length, shapes: shapes.length, rects: rects.length, strokes: strokes.length }
     };
     out.ok = true;
   } catch (err) {
@@ -665,15 +720,42 @@ def _screenshot_svg(chrome: str, html_path: Path, png_arg: str, win_h: int, td: 
     return {"path": str(out_png), "width": w, "height": h, "bytes": out_png.stat().st_size}
 
 
+def _segment_hits_rect(p: Sequence[float], q: Sequence[float], box: Dict[str, float]) -> bool:
+    """Liang-Barsky segment/rect intersection for connector-vs-label detection."""
+    x0, y0 = float(p[0]), float(p[1])
+    x1, y1 = float(q[0]), float(q[1])
+    dx, dy = x1 - x0, y1 - y0
+    t0, t1 = 0.0, 1.0
+    for pv, qv in ((-dx, x0 - box["x"]), (dx, box["x"] + box["w"] - x0),
+                   (-dy, y0 - box["y"]), (dy, box["y"] + box["h"] - y0)):
+        if abs(pv) < 1e-9:
+            if qv < 0:
+                return False
+            continue
+        t = qv / pv
+        if pv < 0:
+            if t > t1:
+                return False
+            if t > t0:
+                t0 = t
+        else:
+            if t < t0:
+                return False
+            if t < t1:
+                t1 = t
+    return t0 <= t1
+
+
 def analyze_geometry(data: Dict[str, Any], viewbox: Sequence[float], min_font_units: float,
                      margin: float) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
     """Turn Chrome measurements (viewBox units) into actionable issues + metrics."""
     texts = data.get("texts") or []
     shapes = data.get("shapes") or []
     rects = data.get("rects") or []
+    strokes = data.get("strokes") or []
     vx, vy, vw, vh = [float(v) for v in viewbox]
     issues: List[Dict[str, Any]] = []
-    too_small = outside = overlaps = crossings = shapes_out = 0
+    too_small = outside = overlaps = crossings = shapes_out = line_crossings = 0
 
     # 1. Type size (effective, transform-aware) against the viewBox-scaled floor.
     for i, t in enumerate(texts):
@@ -806,6 +888,40 @@ def analyze_geometry(data: Dict[str, Any], viewbox: Sequence[float], min_font_un
                 rectId=r.get("id"), text=t.get("text"), bbox=tb, rectBbox=rb, overlap=inter,
                 overhang={k: round(v, 2) for k, v in over.items()}))
 
+    # 4b. Text crossed by a connector line, arrow, curve or callout leader.
+    flat_segments = []
+    for st in strokes:
+        for seg in (st.get("segments") or []):
+            if len(seg) >= 2:
+                flat_segments.append((st.get("tag") or "line", st.get("id"), seg[0], seg[1]))
+    if flat_segments:
+        for i, t in enumerate(texts):
+            tlines = t.get("lines") or [t["bbox"]]
+            hit = None
+            for tag, sid, a, b in flat_segments:
+                for lb in tlines:
+                    pad = 1.5
+                    if lb["w"] <= 2 * pad or lb["h"] <= 2 * pad:
+                        continue
+                    shrunk = {"x": lb["x"] + pad, "y": lb["y"] + pad,
+                              "w": lb["w"] - 2 * pad, "h": lb["h"] - 2 * pad}
+                    if _segment_hits_rect((a["x"], a["y"]), (b["x"], b["y"]), shrunk):
+                        hit = (tag, sid, a, b)
+                        break
+                if hit:
+                    break
+            if not hit:
+                continue
+            line_crossings += 1
+            tag, sid, a, b = hit
+            sname = "<" + tag + ">" + (f" (id={sid})" if sid else "")
+            msg = (f"text #{i + 1} {_quoted(t.get('text'))} is crossed by a connector or stroke {sname} "
+                   f"near ({_n(a['x'])}, {_n(a['y'])}) to ({_n(b['x'])}, {_n(b['y'])}). "
+                   "Move the label or reroute the line so it never passes through glyphs.")
+            issues.append(_issue(
+                "text_line_overlap", "error", msg, textIndex=i, text=t.get("text"),
+                strokeTag=tag, strokeId=sid, segmentA=a, segmentB=b))
+
     # 5. Shapes (including <use>) beyond the viewBox.
     for i, s in enumerate(shapes):
         bb = s["bbox"]
@@ -850,7 +966,8 @@ def analyze_geometry(data: Dict[str, Any], viewbox: Sequence[float], min_font_un
         "elements": data.get("counts", {}).get("elements"),
         "textCount": len(texts), "shapeCount": len(shapes), "rectCount": len(rects),
         "textsTooSmall": too_small, "textsOutsideMargin": outside,
-        "textOverlapPairs": overlaps, "textRectCrossings": crossings, "shapesOutsideViewBox": shapes_out,
+        "textOverlapPairs": overlaps, "textRectCrossings": crossings, "textLineCrossings": line_crossings,
+        "shapesOutsideViewBox": shapes_out,
         "minFontUnits": min_fs, "maxFontUnits": max_fs,
         "minFontCssAt300": round(min_fs * CARD_WIDTH / vw, 2) if min_fs is not None else None,
         "minFontAllowedUnits": round(min_font_units, 2),
@@ -892,7 +1009,7 @@ def format_human(report: Dict[str, Any]) -> str:
     if m:
         out.append(
             f"  geometry: {m.get('textOverlapPairs', 0)} text/text overlaps · {m.get('textRectCrossings', 0)} text/rect edge crossings · "
-            f"{m.get('shapesOutsideViewBox', 0)} shapes outside viewBox"
+            f"{m.get('textLineCrossings', 0)} text/line crossings · {m.get('shapesOutsideViewBox', 0)} shapes outside viewBox"
         )
     png = report.get("png")
     if png:

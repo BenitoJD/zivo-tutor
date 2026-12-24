@@ -295,8 +295,10 @@ The card is ~300 CSS px wide. A 480-wide viewBox scales by 0.625: **21 u → 13.
 Run the bundled checker after every write, from the working directory:
 
 ```bash
-python3 /Users/benito/Desktop/zivo-tutor/harness/skills/diagram/scripts/check_diagram.py diagram.svg --png preview.png
+python3 ../../skills/diagram/scripts/check_diagram.py diagram.svg --png preview.png
 ```
+
+The checker is the final gate: text outside the viewBox or too small, overlapping labels, text crossing a rect edge or a connector line, unresolved references and shapes outside the viewBox all fail with exit 1. The harness re-runs the checker after you finish.
 
 It runs Zivo's real parser/validator, enforces the root contract (role="img", accessible name, title then desc order, landscape viewBox, reference hygiene), then renders the SVG at 1000 px wide in headless Chrome, measures real bounding boxes, and fails on: text under 20.25 u at 480 width, text closer than 8 u to a viewBox edge, label collisions, text straddling a rect edge, shapes outside the viewBox. It writes `preview.png` for you to inspect with the read tool. Exit 0 = pass (advisory warnings allowed), 1 = issues to fix, 2 = the check itself could not run.
 

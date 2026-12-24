@@ -68,6 +68,7 @@ class CheckerTests(unittest.TestCase):
         m = r["metrics"]
         self.assertEqual(m["textCount"], 8); self.assertEqual(m["shapeCount"], 15)
         self.assertEqual(m["textOverlapPairs"], 0); self.assertEqual(m["textRectCrossings"], 0)
+        self.assertEqual(m["textLineCrossings"], 0)
         self.assertEqual(m["shapesOutsideViewBox"], 0); self.assertEqual(m["textsTooSmall"], 0)
         self.assertEqual(m["minFontUnits"], 21.0); self.assertGreaterEqual(m["minTextMarginUnits"], 13.0)
         # element detail + CTM mapping sanity: the heading starts at x=24
@@ -132,6 +133,29 @@ class CheckerTests(unittest.TestCase):
         msg = next(i["message"] for i in r["issues"] if i["code"] == "text_outside_margin")
         self.assertIn("left edge is 2u from the edge (min 8u)", msg)
         self.assertIn("Move it right by 6u", msg)
+
+    def test_line_crossing_label_is_reported(self):
+        body = (
+            '<text x="200" y="120" font-size="22" fill="#123">Crossed label</text>'
+            '<line x1="170" y1="114" x2="360" y2="114" stroke="#2456e6" stroke-width="3"/>'
+        )
+        proc, r = self.check("line_cross.svg", wrap(body))
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("text_line_overlap", self.codes(r))
+        self.assertEqual(r["metrics"]["textLineCrossings"], 1)
+        msg = next(i["message"] for i in r["issues"] if i["code"] == "text_line_overlap")
+        self.assertIn("Crossed label", msg)
+        self.assertIn("<line>", msg)
+
+    def test_connector_stopping_before_label_passes(self):
+        body = (
+            '<text x="200" y="120" font-size="22" fill="#123">Clear label</text>'
+            '<line x1="120" y1="114" x2="184" y2="114" stroke="#2456e6" stroke-width="3"/>'
+        )
+        proc, r = self.check("line_clear.svg", wrap(body))
+        self.assertEqual(proc.returncode, 0, proc.stdout[-1500:])
+        self.assertTrue(r["ok"])
+        self.assertEqual(r["metrics"]["textLineCrossings"], 0)
 
     def test_shape_outside_viewbox(self):
         body = (
