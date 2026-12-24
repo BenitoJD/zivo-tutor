@@ -5,93 +5,209 @@ _Generated from the Zivo public site pages. Canonical URLs use {{SITE_BASE}}._
 
 ---
 
+Free early access · Talk or type
+
 # Learn anything, out loud.
 
-Zivo brings voice-first AI tutoring to every step of studying. It starts with a clear explanation grounded in your own notes, then checks what stuck and helps you remember it.
+Zivo is a calm tutor you can type to or talk with. Bring your notes, ask a question, and get clear explanations with quick checks and cards that make it stick.
 
-Open Zivo at zivo.fyi → See how it works
+Try Zivo free → See a sample lesson
 
-Free early access · Google sign-in · No card needed
+Guest preview available · Sign in with Google for longer use · No card needed
 
-Built for focused study, from one question to exam week
-Google sign-in DeepInfra speech Pi runtime PostgreSQL
+zivo.fyi
 
-## Most study tools stop at answers. We build the whole learning loop.
+You
+Why do ice cubes float?
 
-Learners lose momentum in the gaps: one-off replies, shallow reading and notes that are never revisited. Zivo closes them, one step at a time.
+Sample lesson
 
-### Understand
+Z Zivo The big idea
 
-Clear, documents-first explanations grounded in your own notes, PDFs and slides.
-Live · Zivo Tutor
+Ice is less dense than water. When water freezes, its tiny parts line up with extra space between them. The same amount of water takes up more room, so ice floats.
 
-### Practise
+Keep it simple Give me an example Quiz me Make flashcards
 
-Quick checks, code reviews, diagrams and study blocks that make recall active.
-Live · Review Room
+Quick check Pick one
 
-### Remember
+Why does ice float on water?
+A It is less dense than water B It is colder than water C It is heavier than water
 
-A spaced review queue and progress signals that bring ideas back at the right moment.
-Live · Learning Ledger
+Flashcard Tap to flip What happens to water when it freezes?
 
-Zivo Tutor · Live now
+Ask anything. Zivo explains, checks and helps you remember. Try it yourself →
 
-## What is Zivo? A voice-first tutor. Your whole study loop in one calm room.
+Everything you need to actually learn it
 
-Talk or type a question. Zivo grounds the answer in your own notes, checks what stuck, draws the idea when a picture helps, and schedules the review for later.
+- Talk or type
 
-Light · Paper workspace Dark · Obsidian workspace
+- Your notes and PDFs
 
-One calm workspace in Light and Dark, with the same notes, review queue and voice controls.
+- Quick checks
 
-Open Zivo at zivo.fyi → See how Zivo teaches
+- Flashcards and tidy notes
 
-Zivo Ledger
+- Review that sticks
 
-## The memory behind every next question.
+How it works
 
-Zivo Ledger reads your notes, quiz attempts and review history so each turn knows what you have seen, what you missed and what is due next.
+## One calm place to learn it, check it and remember it.
 
-Your notes PDFs, slides, pages and images
+Most tools stop at an answer. Zivo stays with you for the whole study session, from the first question to the review that makes it stick.
 
-Quick checks What you answered and why
+Can you explain photosynthesis like I am 12?
 
-Review attempts Recall, confidence and timing
+Z Zivo
 
-Zivo Ledger
+Tap to talk
 
-Next study turn Grounded in what you have learned
+Talk or type
 
-Every prompt uses a compact private brief, never a public profile.
+### Ask out loud, or type it.
 
-See how the loop works →
+Tap the orb and say what you are stuck on, or type it. Zivo explains in plain words and can read the answer aloud when you want.
 
-Zivo in numbers
+PDF Lecture 4
 
-## Zivo in numbers
+Photosynthesis
 
-8 study-block formats built into the tutor
+Slides Week 3
 
-17 focused workspace pages
+Energy and light
 
-1 GB per uploaded file, parsed on the server
+Z Your study shelf
+
+Photosynthesis notes
+
+Key terms cards
+
+Quick check set
+
+Uploads and notes
+
+### Bring your own notes.
+
+Upload PDFs, slides, Word files or photos of handwritten notes. Zivo reads them and builds its explanations around your material, then turns them into tidy notes you can edit.
+
+Flashcard
+What happens to water when it freezes?
+Tap to flip
+
+Note
+Water lines up with extra space, so ice takes up more room.
+Saved to notes
+
+Notes and flashcards
+
+### Turn any lesson into cards and tidy notes.
+
+One tap turns an explanation into flashcards, revision notes or a diagram you can keep in your study library.
+
+Quick check Pick one
+
+Why does ice float on water?
+
+A It is colder
+
+B It is less dense
+
+C It is heavier
+
+Quick checks
+
+### Check what stuck.
+
+Short questions with friendly feedback show what you know and where to look again, before an exam does it for you.
+
+This week 3 reviews done
+
+M T W T F S S
+
+Ice floats: ready for a review
+
+Review and progress
+
+### Come back and remember.
+
+Zivo brings ideas back at the right moment and shows simple progress, so what you learned last week is still there next month.
+
+Learn
+
+## What is Zivo?
+
+Zivo is a calm study tutor you can type to or talk with. Ask a question by typing or tap the orb to speak, and Zivo explains it in plain words, using your own notes and files when you share them.
+
+Then it checks what stuck with a quick question, turns the idea into flashcards or tidy notes, draws it when a picture helps, and reminds you to look again later.
+
+See how Zivo teaches →
+
+- 01 → How Zivo teachesAsk, understand, practise and remember, step by step.
+
+- 02 → Zivo vs other study toolsWhere a tutor that stays with you makes the difference.
+
+- 03 → Pricing and daily limitsFree during early access, with fair limits in plain words.
+
+- 04 → Questions and answersUploads, voice, privacy, phones and everything else.
+
+- 05 → Privacy and your notesWhat stays yours, what Zivo needs, and the choices you have.
+
+- 06 → About ZivoWhy we built a calmer way to study, and where we are headed.
 
 Pricing
 
 ## Free while in early access.
 
-Start on zivo.fyi with a verified Google account. No card, no subscription and no in-app purchase. Daily quotas keep the hosted workspace sustainable for everyone.
+No card, no subscription, no surprises. Fair daily limits keep Zivo free for everyone.
 
-Open Zivo at zivo.fyi → See pricing and quotas
+Everything included
 
-Google sign-in confirms your identity. Zivo adds no telemetry or third-party tracking scripts.
+For everyday study, exam week, or just curious questions.
+
+Free during early access
+
+- Talk or type lessons with spoken answers
+
+- Upload notes, PDFs, slides and photos
+
+- Quick checks, flashcards, notes and diagrams
+
+- Review reminders and simple progress
+
+Start free →
+Guest preview available · Google sign-in for daily limits · See limits and details
+
+FAQs
+
+## Good to know.
+
+Short answers to the questions people ask before their first lesson.
+
+All questions and answers → See how Zivo compares →
+
+What is Zivo?
+Zivo is a calm tutor you can type to or talk with. Ask a question and it gives you a clear explanation, then checks what stuck with a quick question and helps you remember it later.
+Do I need to bring my own notes?
+No. You can ask about anything. If you upload your notes, PDFs, slides or photos, Zivo uses them first so the explanation matches what you are actually studying.
+Can I really talk to it out loud?
+Yes. Tap the orb and speak your question, or type it like a chat. Zivo can also read its reply aloud when you tap Listen, so you can listen while you read along.
+What can I upload?
+PDFs, slides, Word documents, spreadsheets, text files and photos of handwritten notes. You can add files up to 1 GB each.
+What can I practise with?
+Quick checks, flashcards, code review, written questions and diagrams. Zivo keeps the ones you make in one study library, ready to revisit.
+Is Zivo free?
+Yes. Zivo is free during early access. There is no card and no subscription. Fair daily limits keep it free for everyone, and the pricing page explains them in plain words.
+Does it work on my phone?
+Yes. It works on phones, tablets and computers. Your notes, chats and study cards are saved when you sign in, so you can pick up where you left off.
+How is Zivo different from just asking for an answer?
+An answer is only the start. Zivo stays with you: it checks what stuck, makes cards and notes, draws a picture when that helps, and reminds you to review.
+
+Your next question
 
 ## Start with your next question.
 
-Bring your notes, ask out loud and keep the whole learning loop in one quiet place - free during early access.
+Bring your notes, ask in your own way, and keep everything you learn in one quiet place. Free during early access.
 
-Open Zivo at zivo.fyi ↗ Explore how Zivo teaches →
+Open Zivo free ↗ See how it works
 
 
 ---
@@ -468,7 +584,7 @@ If a paid plan is introduced later, the public page and the app will describe wh
 
 ### No card required
 
-There is no card on file and no trial countdown. The free workspace opens with a Google sign-in and the same daily quotas apply to every account.
+There is no card on file and no trial countdown. The free workspace opens with a short guest preview or a Google sign-in, and the same daily quotas apply to every account.
 
 Early access. Zivo is an early hosted product, not a certified or audited service. Features, quotas and provider choices may change as it matures. See Terms of use and Privacy & data flow.
 
@@ -602,7 +718,7 @@ Privacy & data flow
 
 Zivo keeps documents, OCR, history and your learning ledger in PostgreSQL on the Zivo server at zivo.fyi. This page explains exactly what stays in your workspace, what leaves it, and the honest limits of an early hosted product.
 
-Zivo processes OCR, file extraction, grading, review scheduling and chat history on its server, stored in your account's PostgreSQL workspace. Voice uses DeepInfra cloud APIs (Whisper ASR and Xiaomi MiMo TTS), so audio for transcription and reply text for synthesis are sent to DeepInfra. Tutor turns, quizzes and diagrams go through Pi to your selected Command Code or OpenCode Go plan, so that call content leaves the workspace. Google OAuth handles sign-in, and Zivo itself has no telemetry, analytics or third-party tracking scripts.
+Zivo processes OCR, file extraction, grading, review scheduling and chat history on its server, stored in your account's PostgreSQL workspace. Voice uses DeepInfra cloud APIs (Whisper ASR and Xiaomi MiMo TTS), so audio for transcription and reply text for synthesis are sent to DeepInfra. Tutor turns, quizzes and diagrams go through Pi to your selected Command Code or OpenCode Go plan, so that call content leaves the workspace. Google OAuth handles sign-in. Zivo itself adds no own telemetry or analytics. The public marketing site loads Google AdSense to display ads, which may set cookies and receive device data under Google's policies; the signed-in study workspace does not load AdSense.
 
 Data flow
 
@@ -625,6 +741,8 @@ Tutor & illustrator model calls | Explanations, quizzes, study blocks, diagram r
 Web research (optional) | Search queries and public pages requested by the research tool | Keyless helper → public sites | Only when used |
 
 Browser preferences | Theme, voice on/off, reasoning level, sidebar state | Browser localStorage on this device | No |
+
+Public site ads | Google AdSense script, advertising cookies and device data on public marketing pages | Browser to Google | Yes - public site only; not in the study workspace |
 
 Leaving the workspace
 
@@ -690,7 +808,7 @@ Trust comes from being precise. This is an early hosted product, not a certified
 
 Open Google sign-up with per-account workspaces. The hosted app admits verified Google accounts with an optional user cap and daily per-account quotas. Per-account PostgreSQL schemas separate workspaces, but Zivo is an early product, not an audited multi-tenant service, so do not use it for regulated, confidential or other people's sensitive data.
 
-Speech and model calls leave the workspace. Audio and reply text go to DeepInfra cloud APIs; explanations, quizzes, diagrams and writing reviews are generated by a remote model through Pi to your selected Command Code or OpenCode Go plan. Those providers' terms and retention practices apply. Zivo itself adds no telemetry or tracking.
+Speech and model calls leave the workspace. Audio and reply text go to DeepInfra cloud APIs; explanations, quizzes, diagrams and writing reviews are generated by a remote model through Pi to your selected Command Code or OpenCode Go plan. Those providers' terms and retention practices apply. Zivo itself adds no own telemetry or analytics; the public marketing site uses Google AdSense for ads, while the study workspace does not load ad scripts.
 
 Assistant access is powerful. Zivo can read the files and chats in your workspace, use the configured model and speech accounts, and run diagram tooling on the server. Review what the assistant does before approving sensitive actions, and keep secrets out of chats and documents.
 
@@ -713,7 +831,7 @@ Terms of use
 
 These terms cover the hosted early-access service at zivo.fyi and the public website.
 
-Use Zivo as a study aid, not as an authority. The service is provided as-is during early access, quotas and features may change, and Zivo can be wrong. Your content stays yours; the operator processes it only to run the service and uses third-party providers for sign-in, speech and model calls.
+Use Zivo as a study aid, not as an authority. The service is provided as-is during early access, quotas and features may change, and Zivo can be wrong. Your content stays yours; the operator processes it only to run the service and uses third-party providers for sign-in, speech and model calls, plus Google AdSense on the public marketing site.
 
 The service
 
@@ -769,7 +887,7 @@ You keep whatever rights you already have in the messages, files, notes and othe
 
 Do not upload confidential, regulated or other people’s sensitive material. Zivo is an early hosted product, not an audited compliance service.
 
-Zivo adds no telemetry or third-party tracking scripts. Processing involves third-party providers: Google handles sign-in; DeepInfra handles cloud speech recognition and synthesis; your selected Command Code or OpenCode Go plan handles model calls through Pi; optional web research contacts public sites only when used. Their terms apply to their parts of the flow.
+Zivo adds no own telemetry or analytics. Processing involves third-party providers: Google handles sign-in and Google AdSense supplies ads on the public marketing site; DeepInfra handles cloud speech recognition and synthesis; your selected Command Code or OpenCode Go plan handles model calls through Pi; optional web research contacts public sites only when used. The signed-in study workspace does not load ad scripts. Their terms apply to their parts of the flow.
 
 You can delete chats, words, memories and workspace data from the app. Backup archives kept by the operator follow the retention settings you choose. See Privacy & data flow for the full map.
 
@@ -882,7 +1000,7 @@ Pi is the only LLM runtime. It runs the tutor turn, quiz follow-ups, writing rev
 
 The source is public on GitHub so you can inspect the teaching policy, review scheduling rules, security headers and quota checks. The project is built in the open and remains in early access; features, providers and limits will keep evolving.
 
-Zivo adds no analytics or third-party tracking scripts. The public site publishes llms.txt and llms-full.txt for readers and AI answer engines.
+Zivo adds no own analytics or tracking scripts. The public marketing site loads Google AdSense to display ads; the signed-in study workspace does not load ad scripts. The public site publishes llms.txt and llms-full.txt for readers and AI answer engines.
 
 View source on GitHub ↗
 

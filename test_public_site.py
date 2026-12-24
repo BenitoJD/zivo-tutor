@@ -42,6 +42,10 @@ EXPLAIN_PATH = '/?q=' + EXPLAIN_PROMPT.replace(' ', '%20')
 QUIZ_PATH = '/?q=' + QUIZ_PROMPT.replace(' ', '%20')
 HELP_PATH = '/?page=help'
 ALLOWED_APP_PATHS = (EXPLAIN_PATH, QUIZ_PATH, HELP_PATH)
+ADSENSE_SNIPPET = (
+    '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3919552493314049"\n'
+    '     crossorigin="anonymous"></script>'
+)
 
 
 class _PageParser(HTMLParser):
@@ -346,6 +350,22 @@ class PublicSiteSourceTests(unittest.TestCase):
                       (SITE / 'contact/index.html').read_text(encoding='utf-8'))
         self.assertEqual(_parse(SITE / 'faq/index.html').anchors.count('https://zivo.fyi'), 3)
 
+    def test_public_site_loads_adsense_script_on_every_page(self):
+        pages = dict(PAGES)
+        pages['404.html'] = '/404'
+        for rel in pages:
+            raw = (SITE / rel).read_text(encoding='utf-8')
+            head = raw.split('</head>', 1)[0]
+            self.assertIn(ADSENSE_SNIPPET, head, rel)
+            self.assertEqual(raw.count('googlesyndication.com'), 1, rel)
+            self.assertIn('crossorigin="anonymous"', head, rel)
+        privacy = (SITE / 'privacy/index.html').read_text(encoding='utf-8')
+        self.assertIn('Google AdSense', privacy)
+        self.assertIn('study workspace does not load ad scripts', privacy)
+        full = (SITE / 'llms-full.txt').read_text(encoding='utf-8')
+        self.assertNotIn('adsbygoogle', full)
+        self.assertIn('public marketing site loads Google AdSense', full)
+
     def test_landing_page_dark_palette_and_learn_cards(self):
         css = (SITE / 'assets' / 'landing.css').read_text(encoding='utf-8')
         self.assertIn('@media (prefers-color-scheme:dark)', css)
@@ -422,6 +442,9 @@ class PublicSiteSourceTests(unittest.TestCase):
                     self.assertNotIn('{{SITE_BASE}}', text, str(path))
                     self.assertNotIn('{{APP_BASE}}', text, str(path))
             home = (out / 'index.html').read_text(encoding='utf-8')
+            self.assertIn(ADSENSE_SNIPPET, home)
+            for rel in tuple(PAGES) + ('404.html',):
+                self.assertIn(ADSENSE_SNIPPET, (out / rel).read_text(encoding='utf-8'), rel)
             self.assertIn('<link rel="canonical" href="https://zivo.test/">', home)
             self.assertNotIn('https://zivo.test//', home)
             sitemap = (out / 'sitemap.xml').read_text(encoding='utf-8')
@@ -644,6 +667,7 @@ class PublicSiteHttpTests(unittest.TestCase):
         app_base = 'http://127.0.0.1:%d' % self.port
         self.assertIn('href="%s%s"' % (app_base, EXPLAIN_PATH), text)
         self.assertIn('assets/site.css', text)
+        self.assertIn('googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3919552493314049', text)
         status, hdrs, _ = self._get('/site/how-it-works')
         self.assertEqual(status, 301)
         self.assertEqual(hdrs.get('Location'), '/site/how-it-works/')
@@ -658,6 +682,7 @@ class PublicSiteHttpTests(unittest.TestCase):
             if route == '/contact/':
                 self.assertIn('href="%s%s"' % (app_base, HELP_PATH), text)
             self.assertIn('faq-grid' if route == '/faq/' else 'site-foot', text)
+            self.assertIn('googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3919552493314049', text, route)
         # CSS + images + crawler files
         status, hdrs, css = self._text('/site/assets/site.css')
         self.assertEqual(status, 200)

@@ -49,7 +49,7 @@ The hosted zivo.fyi site is served under `/site/` with `ZIVO_PUBLIC_URL=https://
 - `robots.txt` allows all crawlers and explicitly welcomes major search and AI crawlers; `sitemap.xml` lists all nine pages.
 - Internal linking between Home, How it works, Compare, Pricing, FAQ, Privacy, Terms, About and Contact; external `rel`-safe links to the GitHub source.
 - Accuracy and E-E-A-T: author/person entity, source link, labeled illustrative session card, honest early-access status, comparison caveats and privacy limits.
-- No client-side JS required for content, no tracking scripts, fast static HTML/CSS with system fonts (print styles included).
+- No client-side JS required for content, no own analytics or tracking scripts, fast static HTML/CSS with system fonts (print styles included). Public pages load the Google AdSense async script (`ca-pub-3919552493314049`) for ads; the signed-in study workspace does not load it.
 
 ## GEO checklist (generative engine optimization)
 
