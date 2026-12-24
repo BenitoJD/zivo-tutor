@@ -85,6 +85,9 @@ const SNAP = `(() => {
   const chev = row.querySelector('.work-chevron svg');
   const hcs = getComputedStyle(head), tcs = getComputedStyle(title), pcs = getComputedStyle(panel), stcs = getComputedStyle(stream), gcs = getComputedStyle(glyph);
   const hr = head.getBoundingClientRect(), rr = row.getBoundingClientRect();
+  const av = row.querySelector('.avatar');
+  const glyphEl = row.querySelector('.work-glyph'), timeEl = row.querySelector('.work-time'), subEl = row.querySelector('.work-sub');
+  const chevEl = row.querySelector('.work-chevron');
   return {
     state, mode: voiceMode,
     title: title ? title.textContent : '', phase: row.dataset.phase, open: row.dataset.open, rowClass: row.className,
@@ -100,7 +103,13 @@ const SNAP = `(() => {
     unpinned: row.classList.contains('is-unpinned'),
     headH: Math.round(hr.height), rowH: Math.round(rr.height), rowW: Math.round(rr.width),
     glyphBg: gcs.backgroundColor, glyphImg: gcs.backgroundImage, glyphShadow: gcs.boxShadow, glyphAnim: gcs.animationName,
-    titleColor: tcs.color, titleAnim: tcs.animationName,
+    avatarDisplay: av ? getComputedStyle(av).display : 'none',
+    glyphDisplay: glyphEl ? getComputedStyle(glyphEl).display : 'none',
+    timeDisplay: timeEl ? getComputedStyle(timeEl).display : 'none',
+    subDisplay: subEl ? getComputedStyle(subEl).display : 'none',
+    chevDisplay: chevEl ? getComputedStyle(chevEl).display : 'none',
+    headLeft: Math.round(hr.left), bodyLeft: Math.round((row.querySelector('.ai-body') || row).getBoundingClientRect().left),
+    titleColor: tcs.color, titleAnim: tcs.animationName, titleBg: tcs.backgroundImage, titleFill: tcs.webkitTextFillColor || tcs.color,
     panelBg: pcs.backgroundColor, panelImg: pcs.backgroundImage, panelShadow: pcs.boxShadow, panelFilter: pcs.filter, panelBackdrop: pcs.backdropFilter, panelRadius: pcs.borderRadius,
     streamColor: stcs.color, streamFont: stcs.fontSize, streamShadow: stcs.textShadow,
     chevTransform: chev ? getComputedStyle(chev).transform : '',
@@ -152,17 +161,20 @@ const THOUGHT_SNAP = `(() => {
     await sleep(160);
     const initial = await c.ev(SNAP);
     await c.shot('thinking-collapsed-light');
-    check('Thinking row starts as a compact ChatGPT-style collapsed disclosure: Thinking title, timer, phase and effort, with the reasoning panel hidden',
+    check('Working row matches ChatGPT: no avatar, dot, timer, phase clutter or collapsed chevron; just a compact Thinking disclosure aligned with the answer column',
       started && initial && initial.title === 'Thinking' && initial.role === 'button' && initial.tabIndex === 0 && initial.expanded === 'false' && initial.open === 'false' &&
       initial.panelHidden === true && initial.panelVisibleH === 0 && initial.panelDisplay === 'none' && initial.controls && initial.panelId === initial.controls &&
       initial.phaseText === 'Reading your question' && initial.effort === 'Auto thinking' && /^0:0[0-9]$/.test(initial.time) &&
-      initial.rowH <= 78 && initial.headH >= 24 && initial.headH <= 32 && initial.rowW <= 720 && /^rgb\(13, 13, 13\)$/.test(initial.glyphBg) &&
-      initial.glyphImg === 'none' && initial.glyphShadow === 'none' && initial.titleColor === 'rgb(13, 13, 13)' && initial.panelBg === 'rgb(249, 249, 249)' &&
-      initial.panelImg === 'none' && initial.panelShadow === 'none' && initial.streamColor === 'rgb(143, 143, 143)' && initial.streamShadow === 'none',
+      initial.avatarDisplay === 'none' && initial.glyphDisplay === 'none' && initial.timeDisplay === 'none' && initial.subDisplay === 'none' && initial.chevDisplay === 'none' &&
+      initial.rowH <= 40 && initial.headH >= 24 && initial.headH <= 32 && initial.rowW <= 720 && initial.headLeft === initial.bodyLeft &&
+      initial.titleColor === 'rgb(107, 107, 107)' && initial.titleFill === 'rgba(0, 0, 0, 0)' && /linear-gradient/.test(initial.titleBg) && initial.titleAnim === 'workThinkShimmer' &&
+      initial.panelBg === 'rgb(249, 249, 249)' && initial.panelImg === 'none' && initial.panelShadow === 'none' &&
+      initial.streamColor === 'rgb(143, 143, 143)' && initial.streamShadow === 'none',
       JSON.stringify(initial));
-    check('Collapsed thinking row still has a quiet pulse on the glyph and Thinking title without gradients or shadows',
-      /workThinkPulse/.test(initial.glyphAnim) && /workThinkText/.test(initial.titleAnim) && initial.glyphImg === 'none' && initial.glyphShadow === 'none',
-      JSON.stringify({ glyphAnim: initial.glyphAnim, titleAnim: initial.titleAnim }));
+    check('Collapsed working row uses the ChatGPT-style muted text shimmer instead of a dot, avatar or timer',
+      /workThinkShimmer/.test(initial.titleAnim) && /linear-gradient/.test(initial.titleBg) && initial.avatarDisplay === 'none' &&
+      initial.glyphDisplay === 'none' && initial.timeDisplay === 'none' && initial.subDisplay === 'none' && initial.titleColor === 'rgb(107, 107, 107)',
+      JSON.stringify({ titleAnim: initial.titleAnim, avatar: initial.avatarDisplay, glyph: initial.glyphDisplay, time: initial.timeDisplay, sub: initial.subDisplay }));
 
     // Expand by click: trace visible, placeholder text inside quiet flat panel.
     await c.ev("document.querySelector('.msg.ai.is-working .work-head').click(); true");
@@ -273,11 +285,12 @@ const THOUGHT_SNAP = `(() => {
     await sleep(160);
     const darkOpen = await c.ev(SNAP);
     await c.shot('thinking-open-dark');
-    check('Dark thinking row uses solid neutral surfaces: ink pulse glyph, surface-2 panel, muted readable reasoning text and no gradients/shadows/blur',
-      darkInitial.title === 'Thinking' && darkInitial.glyphBg === 'rgb(236, 236, 236)' && darkInitial.titleColor === 'rgb(236, 236, 236)' &&
+    check('Dark working row uses muted shimmering Thinking text with no avatar or dot, and the expanded panel keeps a solid neutral surface with readable reasoning text',
+      darkInitial.title === 'Thinking' && darkInitial.avatarDisplay === 'none' && darkInitial.glyphDisplay === 'none' && darkInitial.titleColor === 'rgb(180, 180, 180)' &&
+      /linear-gradient/.test(darkInitial.titleBg) && darkInitial.titleAnim === 'workThinkShimmer' &&
       darkOpen.panelBg === 'rgb(42, 42, 42)' && darkOpen.panelImg === 'none' && darkOpen.panelShadow === 'none' && darkOpen.panelFilter === 'none' && darkOpen.panelBackdrop === 'none' &&
       darkOpen.streamColor === 'rgb(180, 180, 180)' && darkOpen.streamShadow === 'none' && darkOpen.traceScrollH > darkOpen.traceH && darkOpen.sw <= darkOpen.vw + 1,
-      JSON.stringify({ initial: { title: darkInitial.title, glyphBg: darkInitial.glyphBg, titleColor: darkInitial.titleColor }, open: { panelBg: darkOpen.panelBg, streamColor: darkOpen.streamColor, panelImg: darkOpen.panelImg, shadow: darkOpen.panelShadow, filter: darkOpen.panelFilter, backdrop: darkOpen.panelBackdrop } }));
+      JSON.stringify({ initial: { title: darkInitial.title, avatar: darkInitial.avatarDisplay, glyph: darkInitial.glyphDisplay, titleColor: darkInitial.titleColor }, open: { panelBg: darkOpen.panelBg, streamColor: darkOpen.streamColor, panelImg: darkOpen.panelImg, shadow: darkOpen.panelShadow, filter: darkOpen.panelFilter, backdrop: darkOpen.panelBackdrop } }));
     await c.ev("window.__th.resolveChat()");
     await c.waitFor("!!document.querySelector('#thread .msg.ai:not(.is-working) .thought-summary')", 5000);
     await sleep(250);
@@ -327,9 +340,9 @@ const THOUGHT_SNAP = `(() => {
     await c.waitFor("state === 'thinking' && !!document.querySelector('#thread .msg.ai.is-working')", 4000);
     await sleep(120);
     const reduced = await c.ev(SNAP);
-    check('Reduced-motion mode removes the glyph and title pulse animations',
-      /^none$/.test(reduced.glyphAnim) && /^none$/.test(reduced.titleAnim),
-      JSON.stringify({ glyph: reduced.glyphAnim, title: reduced.titleAnim }));
+    check('Reduced-motion mode turns off the Thinking shimmer and leaves a plain muted label',
+      /^none$/.test(reduced.glyphAnim) && /^none$/.test(reduced.titleAnim) && reduced.titleBg === 'none' && reduced.titleColor === 'rgb(107, 107, 107)',
+      JSON.stringify({ glyph: reduced.glyphAnim, title: reduced.titleAnim, bg: reduced.titleBg, color: reduced.titleColor }));
     await c.ev("window.__th.resolveChat()");
 
     check('no uncaught page exceptions across thinking UI QA', c.errors.length === 0, c.errors.join(' | ').slice(0, 420));

@@ -7381,7 +7381,7 @@ html[data-theme="dark"] .work-panel{background:var(--surface-2)!important;border
 html[data-theme="dark"] .work-glyph{background:var(--ink)!important}
 html[data-theme="dark"] .work-stream{color:var(--muted)!important}
 html[data-theme="dark"] .work-panel.is-empty .work-stream{color:var(--faint)!important}
-html[data-theme="dark"] .work-title{color:var(--ink)!important}
+html[data-theme="dark"] .work-title{color:var(--muted)!important}
 html[data-theme="dark"] .work-latest{background:var(--surface)!important;border-color:var(--line)!important;color:var(--muted)!important;box-shadow:none!important}
 html[data-theme="dark"] .work-trace:hover::-webkit-scrollbar-thumb,html[data-theme="dark"] .work-trace:focus-visible::-webkit-scrollbar-thumb{background:var(--line-strong)!important;background-clip:content-box!important}
 
@@ -7412,6 +7412,44 @@ html[data-theme="dark"] .work-trace:hover::-webkit-scrollbar-thumb,html[data-the
 @media(prefers-reduced-motion:reduce){
   .work-glyph,.work-title,.work-panel.is-empty .work-stream{animation:none!important}
   .work-chevron svg{transition:none!important}
+}
+
+/* ChatGPT-style live reasoning row: no assistant avatar or Z seal, no dot, timer,
+   phase metadata or chevron; just a quiet shimmering Thinking label aligned with
+   the answer column. The completed row is a plain Thought for Xs with a chevron. */
+.msg.ai.is-working{gap:0!important}
+.msg.ai.is-working > .avatar{display:none!important}
+.msg.ai.is-working .ai-body{width:100%!important;max-width:100%!important;flex:1 1 100%!important}
+.work-head{
+  display:inline-flex!important;align-items:center!important;gap:5px!important;width:auto!important;max-width:100%!important;
+  min-height:28px!important;margin:0!important;padding:1px 4px 1px 0!important;border:0!important;border-radius:6px!important;
+  background:transparent!important;color:var(--muted)!important;outline:none!important;box-shadow:none!important;
+}
+.work-glyph,.work-time,.work-sub{display:none!important}
+.work-head .work-chevron{display:none!important}
+.work-head[aria-expanded="true"] .work-chevron{display:inline-flex!important}
+.work-title{
+  flex:0 0 auto!important;min-width:0!important;margin:0!important;padding:0!important;
+  font-family:var(--font-ui)!important;font-size:15px!important;font-weight:500!important;letter-spacing:-.006em!important;line-height:1.4!important;
+  color:var(--muted)!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+  background-image:linear-gradient(100deg,var(--muted) 0%,var(--muted) 34%,var(--ink) 50%,var(--muted) 66%,var(--muted) 100%)!important;
+  background-size:220% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;
+  -webkit-text-fill-color:transparent!important;
+  animation:workThinkShimmer 2.1s linear infinite!important;
+}
+@keyframes workThinkShimmer{0%{background-position:120% 0}100%{background-position:-120% 0}}
+.work-head:focus-visible{outline:2px solid var(--ink)!important;outline-offset:2px}
+.work-panel{margin-top:8px!important}
+.thought-head{
+  gap:4px!important;min-height:28px!important;padding:1px 4px 1px 0!important;font-size:14px!important;font-weight:500!important;
+  color:var(--muted)!important;
+}
+.thought-head .work-chevron{display:inline-flex!important;width:16px!important;height:16px!important;flex:0 0 16px!important;margin-left:0!important}
+.thought-head .work-chevron svg{width:14px!important;height:14px!important}
+.thought-glyph{display:none!important}
+@media(prefers-reduced-motion:reduce){
+  .work-title{animation:none!important;background-image:none!important;-webkit-text-fill-color:var(--muted)!important}
+  .thought-label,.work-head .work-chevron{color:var(--muted)!important}
 }
 
 /* Explanation prominence: the explanation is the main answer, set in primary ink
