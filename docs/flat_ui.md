@@ -59,7 +59,7 @@ The exempt orb hosts use that freedom only for the Tide Lens / Moon-tide materia
 
 ## Orb and avatar
 
-The orb is the one non-flat material in Zivo; the assistant avatar stays flat so replies keep a crisp paper-cut seal.
+The orb is the one non-flat material in Zivo; the assistant avatar seal, account profile avatars and wordmark dot stay flat with solid fills and crisp initial marks.
 
 - **Avatar:** a flat 32 px solid brand-blue circle (`#2c65e9`) with a crisp white inline SVG Z (`28 px` seal and `17 px` Z at `<= 640 px`). No gradient, gloss, ring, shadow or filter.
 - **Hero, composer, dock and voice orb:** rendered by one WebGL fragment shader (restored from the Tide Lens era) with supersampled backing at DPR 1/2/3 and a styled 2D canvas fallback. In **Light** (and light voice) it paints the deep **Tide Lens**: a fixed upper-left studio key, five-stop ink to deep cobalt to brand-blue sapphire body, one curved neutral pearl softbox reflection, one slow windowed internal tide arc, a thin directional lower-right ice rim, a crisp analytic alpha edge and a lifted cobalt floor on small composer/dock beads. In **Dark** (and dark voice) the same geometry switches to **Moon-tide**: luminous periwinkle and pearl body, soft violet-blue shadows, a white tide arc with a violet trough, a pearl softbox reflection, an ice-white lower-right rim and a blue-white outer aura. State energy brightens the glass, aura and ripple when listening, speaking or thinking.

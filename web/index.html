@@ -4781,7 +4781,7 @@ html[data-theme="dark"] .history-actions{background:#151b28!important;border-col
   html[data-theme="dark"] .side-nav-key{background:#151a26!important;border-color:rgba(255,255,255,.12)!important;color:#7d89a0!important}
 }
 .sidebar-account{background:var(--surface-2)!important;border:1px solid var(--line)!important;border-radius:16px!important;margin:0 12px 8px!important;padding:8px 9px!important;box-shadow:none!important}
-.sidebar-account-avatar{width:30px;height:30px;flex-basis:30px;border-radius:50%!important;border:0!important;background:radial-gradient(circle at 32% 26%,#fff 0 8%,#9cc6ff 20%,#3c74ee 48%,#0a2a86 100%)!important;color:#fff!important;font-weight:800}
+.sidebar-account-avatar{width:30px;height:30px;flex-basis:30px;border-radius:50%!important;border:0!important;background:var(--ink)!important;color:var(--bg)!important;font-weight:700}
 .sidebar-account-btn{border-radius:999px!important;height:28px!important;padding:0 11px!important;background:var(--surface)!important;border:1px solid var(--line)!important;color:#4a5568!important}
 .sidebar-account-btn:hover{background:var(--blue-soft)!important;border-color:var(--blue-line)!important;color:var(--blue-ink)!important}
 .profile-prompt{margin:6px 12px 12px!important}
@@ -4937,7 +4937,7 @@ html[data-theme="dark"] .set-input,html[data-theme="dark"] .pr-input,html[data-t
 html[data-theme="dark"] .lib-filter,html[data-theme="dark"] .ex-filter-chip,html[data-theme="dark"] .ex-cat,html[data-theme="dark"] .lib-pill,html[data-theme="dark"] .rv-pill,html[data-theme="dark"] .ui-chip,html[data-theme="dark"] .style-chip,html[data-theme="dark"] .vocab-filter{background:#171d2a!important;border-color:rgba(255,255,255,.10)!important;color:#bac6da!important}
 html[data-theme="dark"] .lib-filter.is-active,html[data-theme="dark"] .ex-filter-chip.is-active,html[data-theme="dark"] .style-chip.is-on,html[data-theme="dark"] .ui-chip.is-on{background:#18325a!important;border-color:#31538f!important;color:#e4efff!important}
 .acct-identity{border-radius:20px!important;background:var(--surface-2)!important;border:1px solid var(--line)!important;padding:16px!important}
-.acct-avatar{width:48px!important;height:48px!important;border-radius:50%!important;border:0!important;background:radial-gradient(circle at 32% 26%,#fff 0 7%,#9cc6ff 20%,#3c74ee 48%,#0a2a86 100%)!important;color:#fff!important;font-weight:800}
+.acct-avatar{width:48px!important;height:48px!important;border-radius:50%!important;border:0!important;background:var(--ink)!important;color:var(--bg)!important;font-weight:700}
 .acct-link{border-radius:999px!important;border:1px solid var(--line)!important;background:var(--surface)!important;padding:8px 14px!important;box-shadow:var(--app-shadow-soft)!important;color:var(--ink)!important}
 .acct-link:hover{border-color:var(--blue-line)!important;background:var(--blue-soft)!important;color:var(--blue-ink)!important}
 html[data-theme="dark"] .acct-identity{background:#111621!important;border-color:rgba(255,255,255,.09)!important}
@@ -7285,35 +7285,18 @@ html[data-theme="dark"] .dg-saved-empty{background:var(--surface-2)!important;bo
 }
 
 
-/* Orb profile avatars: Tide Lens in Light, Moon-tide in Dark, with the user's initial */
-.sidebar-account-avatar.is-orb-avatar,.acct-avatar.is-orb-avatar{
-  position:relative!important;display:grid!important;place-items:center!important;padding:0!important;
-  background:transparent!important;border:0!important;border-radius:50%!important;overflow:visible!important;
-  color:#ffffff!important;box-shadow:none!important;isolation:isolate;
-}
-html[data-theme="dark"] .sidebar-account-avatar.is-orb-avatar,
-html[data-theme="dark"] .acct-avatar.is-orb-avatar{background:transparent!important;color:#0f1b49!important}
-.sidebar-account-avatar.is-orb-avatar{width:30px!important;height:30px!important;flex:0 0 30px!important}
-.acct-avatar.is-orb-avatar{width:48px!important;height:48px!important;flex:0 0 48px!important}
-.orb-avatar-canvas{
-  position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
-  display:block!important;border-radius:50%!important;pointer-events:none!important;
-  filter:drop-shadow(0 2px 4px rgba(8,24,80,.28))!important;
-}
-html[data-theme="dark"] .orb-avatar-canvas{
-  filter:drop-shadow(0 2px 7px rgba(0,0,0,.5)) drop-shadow(0 0 8px rgba(118,150,255,.35))!important;
-}
-.orb-avatar-initial{
-  position:relative!important;z-index:1!important;display:block!important;
+/* Flat account avatars: solid ink disc with the learner's initial, no orb material */
+.sidebar-account-avatar.is-flat-avatar,.acct-avatar.is-flat-avatar{
+  display:grid!important;place-items:center!important;padding:0!important;
+  border:0!important;border-radius:50%!important;overflow:hidden!important;
+  background:var(--ink)!important;background-image:none!important;color:var(--bg)!important;
+  box-shadow:none!important;text-shadow:none!important;filter:none!important;
   font-family:var(--font-ui)!important;font-weight:700!important;letter-spacing:-.02em!important;line-height:1!important;
-  color:#ffffff!important;text-shadow:0 1px 2px rgba(3,14,54,.55)!important;pointer-events:none!important;
 }
-.sidebar-account-avatar.is-orb-avatar .orb-avatar-initial{font-size:13px!important}
-.acct-avatar.is-orb-avatar .orb-avatar-initial{font-size:20px!important}
-html[data-theme="dark"] .sidebar-account-avatar.is-orb-avatar .orb-avatar-initial,
-html[data-theme="dark"] .acct-avatar.is-orb-avatar .orb-avatar-initial{
-  color:#0f1b49!important;text-shadow:0 1px 1px rgba(255,255,255,.32)!important;
-}
+html[data-theme="dark"] .sidebar-account-avatar.is-flat-avatar,
+html[data-theme="dark"] .acct-avatar.is-flat-avatar{background:var(--ink)!important;background-image:none!important;color:#171717!important;box-shadow:none!important}
+.sidebar-account-avatar.is-flat-avatar{width:30px!important;height:30px!important;flex:0 0 30px!important;font-size:13px!important}
+.acct-avatar.is-flat-avatar{width:48px!important;height:48px!important;flex:0 0 48px!important;font-size:20px!important}
 /* Thinking stop control: swaps Send for a square Stop button in text mode while a reply is in flight. */
 .composer .send.chat-stop{display:none!important}
 .composer .send.chat-stop svg{width:15px!important;height:15px!important}
@@ -14913,16 +14896,9 @@ function signOutZivo(ev) {
     go();
   } catch (e) { go(); }
 }
-function makeOrbAvatar(tag, cls, initial) {
-  const av = wsNode(tag, cls + ' is-orb-avatar', '');
+function makeFlatAvatar(tag, cls, initial) {
+  const av = wsNode(tag, cls + ' is-flat-avatar', String(initial || 'Z'));
   av.setAttribute('aria-hidden', 'true');
-  const canvas = document.createElement('canvas');
-  canvas.className = 'orb-canvas orb-avatar-canvas';
-  canvas.setAttribute('aria-hidden', 'true');
-  av.appendChild(canvas);
-  const mark = wsNode('span', 'orb-avatar-initial', initial);
-  mark.setAttribute('aria-hidden', 'true');
-  av.appendChild(mark);
   return av;
 }
 function renderSidebarAccount() {
@@ -14956,7 +14932,7 @@ function renderSidebarAccount() {
   const u = st.user || {};
   const id = wsNode('div', 'sidebar-account-id');
   const initial = String(u.name || u.email || 'Z').trim().charAt(0).toUpperCase() || 'Z';
-  const av = makeOrbAvatar('span', 'sidebar-account-avatar', initial);
+  const av = makeFlatAvatar('span', 'sidebar-account-avatar', initial);
   const txt = wsNode('span', 'sidebar-account-text');
   txt.append(wsNode('b', '', String(u.name || u.email || 'Signed in')), wsNode('small', '', String(u.email || 'Google account')));
   id.append(av, txt);
@@ -23154,7 +23130,7 @@ function renderAccountPage() {
   if (authEnabled && authenticated && user.email) {
     const name = String(user.name || user.email || 'Account');
     const initial = name.trim().charAt(0).toUpperCase() || 'Z';
-    const av = makeOrbAvatar('div', 'acct-avatar', initial);
+    const av = makeFlatAvatar('div', 'acct-avatar', initial);
     identityRow.appendChild(av);
     const info = wsNode('div', '');
     info.appendChild(wsNode('span', 'acct-name', name));

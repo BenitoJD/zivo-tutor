@@ -163,15 +163,15 @@ Every Zivo reply and thinking row now opens with the product's own glass materia
 - **Thinking rows** reuse the same seal and run the same light or dark material.
 - **QA:** `qa_avatar.js` - **7/7** checks: bespoke SVG path (no direct text, no font letter), light sapphire seal colors and pearl Z, dark Moon-tide pearl seal and ink-navy Z, header alignment metrics, dark thinking-row reuse, 28 px mobile seal and 17 px mark without overflow, zero console errors.
 
-### Account avatars: Tide Lens and Moon-tide with the learner's initial
+### Account avatars: flat monochrome badges
 
-The signed-in profile avatar now uses the **actual live orb material** instead of a static CSS gradient ball. The 30 px sidebar account avatar and the 48 px Account page avatar mount a real `canvas.orb-canvas` behind the initial letter, registered with the existing orb loop (`refreshOrbCanvases()`), so they follow the same Light Tide Lens / Dark Moon-tide branch, pointer-driven glint, softbox reflection, internal tide arc and theme switching as the welcome and composer orbs. When WebGL is unavailable they use the existing 2D orb fallback, never a blank circle.
+Account avatars are part of the flat editor chrome, not the orb material. The signed-in 30 px sidebar avatar and 48 px Account page avatar render a solid `var(--ink)` disc with the learner's initial in `var(--bg)` (Light) or `#171717` (Dark). There is no canvas, gradient, glow, shadow, text-shadow or filter; `.is-flat-avatar` marks the signed-in badge and `.is-flat-avatar` is 13 px text in the sidebar and 20 px in the Account identity card.
 
-- **Light:** deep sapphire Tide Lens with a pearl-white initial and a tight contact shadow.
-- **Dark:** luminous Moon-tide with an ink-navy initial for readability, plus the soft periwinkle drop-shadow bloom.
-- **Letter overlay:** `.orb-avatar-initial` is centered above the canvas; 13 px on the 30 px sidebar avatar, 20 px on the 48 px Account page avatar, `aria-hidden` with the accessible account name still carried by the sidebar row and Account identity fields.
-- **Neutral guest/local avatars:** guest preview `G` in the sidebar and guest/local Account placeholders keep their flat neutral badges; only a signed-in learner gets the orb material.
-- **QA:** `qa_orb_avatar.js` **9/9** checks cover the live orb canvas registration and 30 px sidebar size, Light Tide Lens white initial, Dark Moon-tide ink-navy initial and glow, 48 px Account page avatar, both themes, neutral guest badge, mobile no-overflow and zero console errors; `test_orb_avatar.py` adds static contract coverage.
+- **Light:** solid ink (`#0d0d0d`) disc with a white initial.
+- **Dark:** solid light ink (`#ececec`) disc with a dark `#171717` initial.
+- **Accessibility:** the badge is `aria-hidden`; the accessible account name and email remain in the sidebar row and Account identity fields.
+- **Neutral guest/local avatars:** guest preview `G` in the sidebar and guest/local Account placeholders keep their existing flat neutral badges; signed-in badges use the monochrome disc.
+- **QA:** `qa_orb_avatar.js` **9/9** checks cover the flat sidebar and Account page badges in both themes, 30 px and 48 px sizes, 13 px and 20 px initials, solid fills with no gradients or canvases, neutral guest badge, mobile no-overflow and zero console errors; `test_orb_avatar.py` adds static contract coverage.
 
 ## What the council and critics changed
 
