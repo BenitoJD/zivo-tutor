@@ -7611,6 +7611,85 @@ body.voice-open.has-listen-bar .thread{padding-bottom:calc(500px + env(safe-area
 @media(max-width:1199px) and (max-height:420px){
   .sidebar-foot{display:none!important}
 }
+
+/* Quoted excerpt attached to the composer, in the ChatGPT style: a muted
+   top panel inside the composer card with a reply arrow and a plain close
+   control. Visible only while an excerpt is waiting to be sent. */
+.composer.has-quote{
+  flex-wrap:wrap!important;padding-top:0!important;row-gap:0!important;
+  padding-left:12px!important;padding-right:10px!important;
+}
+.composer.has-quote #input{flex:1 1 0%!important;width:0!important;}
+.composer > #composerQuote.composer-quote{
+  order:-1!important;flex:0 0 calc(100% + 22px)!important;width:calc(100% + 22px)!important;
+  max-width:none!important;min-width:0!important;align-self:flex-start!important;
+  margin:0 -10px 0 -12px!important;padding:0!important;
+  border:0!important;border-radius:27px 27px 0 0!important;
+  background:transparent!important;box-shadow:none!important;
+}
+.composer > #composerQuote[hidden]{display:none!important}
+#composerQuote .composer-quote-inner{
+  display:flex!important;align-items:flex-start!important;gap:9px!important;width:100%!important;
+  box-sizing:border-box!important;padding:9px 8px 9px 12px!important;
+  border:0!important;border-bottom:1px solid rgba(0,0,0,.07)!important;
+  border-radius:27px 27px 0 0!important;background:#f4f4f4!important;color:#5d5d5d!important;
+  box-shadow:none!important;
+}
+html[data-theme="dark"] #composerQuote .composer-quote-inner{
+  background:#3a3a3a!important;border-bottom-color:rgba(255,255,255,.06)!important;color:#bdbdbd!important;
+}
+#composerQuote .composer-quote-ico{
+  flex:0 0 16px!important;width:16px!important;height:16px!important;margin-top:2px!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;color:#8f8f8f!important;
+}
+#composerQuote .composer-quote-ico svg{width:16px!important;height:16px!important;display:block!important}
+html[data-theme="dark"] #composerQuote .composer-quote-ico{color:#9f9f9f!important}
+#composerQuote .composer-quote-main{min-width:0!important;flex:1 1 auto!important;display:block!important;position:relative!important}
+#composerQuote .composer-quote-kicker{
+  position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;
+  overflow:hidden!important;clip:rect(0 0 0 0)!important;clip-path:inset(50%)!important;
+  white-space:nowrap!important;border:0!important;
+}
+#composerQuote .composer-quote-text{
+  display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;
+  overflow:hidden!important;font-family:var(--font-ui)!important;font-size:13.5px!important;
+  font-weight:400!important;line-height:1.45!important;letter-spacing:-.002em!important;
+  color:#5d5d5d!important;overflow-wrap:anywhere!important;
+}
+html[data-theme="dark"] #composerQuote .composer-quote-text{color:#bdbdbd!important}
+#composerQuote .composer-quote-remove{
+  flex:0 0 auto!important;width:28px!important;height:28px!important;margin:-1px 0 0 0!important;padding:0!important;
+  display:grid!important;place-items:center!important;border:0!important;border-radius:999px!important;
+  background:transparent!important;color:#8f8f8f!important;box-shadow:none!important;
+  font:inherit!important;line-height:1!important;cursor:pointer!important;
+  transition:background-color .14s ease,color .14s ease!important;
+}
+#composerQuote .composer-quote-remove svg{width:16px!important;height:16px!important;display:block!important}
+#composerQuote .composer-quote-remove:hover{background:rgba(0,0,0,.06)!important;color:#0d0d0d!important}
+html[data-theme="dark"] #composerQuote .composer-quote-remove{color:#a0a0a0!important}
+html[data-theme="dark"] #composerQuote .composer-quote-remove:hover{background:rgba(255,255,255,.1)!important;color:#fff!important}
+#composerQuote .composer-quote-remove:focus-visible{outline:2px solid var(--focus)!important;outline-offset:1px!important}
+@media(max-width:640px){
+  .composer.has-quote{padding-left:12px!important;padding-right:8px!important}
+  .composer > #composerQuote.composer-quote{
+    flex-basis:calc(100% + 20px)!important;width:calc(100% + 20px)!important;
+    margin:0 -8px 0 -12px!important;border-radius:25px 25px 0 0!important;
+  }
+  #composerQuote .composer-quote-inner{
+    border-radius:25px 25px 0 0!important;padding:8px 6px 8px 11px!important;gap:7px!important;
+  }
+  #composerQuote .composer-quote-text{font-size:13px!important}
+}
+@media(max-width:340px){
+  .composer.has-quote{padding-left:12px!important;padding-right:6px!important}
+  .composer > #composerQuote.composer-quote{
+    flex-basis:calc(100% + 18px)!important;width:calc(100% + 18px)!important;
+    margin:0 -6px 0 -12px!important;border-radius:21px 21px 0 0!important;
+  }
+  #composerQuote .composer-quote-inner{
+    border-radius:21px 21px 0 0!important;padding:7px 5px 7px 9px!important;gap:6px!important;
+  }
+}
 </style>
 </head>
 <body data-page="tutor" class="voice-off">
@@ -7929,7 +8008,6 @@ body.voice-open.has-listen-bar .thread{padding-bottom:calc(500px + env(safe-area
     </button>
     <div id="dockLabel" class="voice-dock-label">Zivo is speaking</div>
   </div>
-  <div id="composerQuote" class="composer-quote" role="group" aria-label="Highlighted excerpt attached to the next message" hidden></div>
   <div id="composerDocs" class="composer-docs" role="group" aria-label="Documents attached to the next message" hidden></div>
   <div id="queuedFollowup" class="queued-followup" role="group" aria-label="Queued follow-up" hidden>
     <span class="qf-kicker">Queued</span>
@@ -7937,6 +8015,7 @@ body.voice-open.has-listen-bar .thread{padding-bottom:calc(500px + env(safe-area
     <button id="queuedFollowupCancel" class="qf-cancel" type="button" aria-label="Cancel queued follow-up" title="Cancel queued follow-up">×</button>
   </div>
   <div class="composer">
+    <div id="composerQuote" class="composer-quote" role="group" aria-label="Highlighted excerpt attached to the next message" hidden></div>
     <textarea id="input" rows="1" placeholder="Ask anything…" data-i18n-placeholder="composer.placeholder" aria-label="Ask Zivo anything" data-i18n-aria="composer.aria" autocomplete="off"></textarea>
     <button id="reasonBtn" class="reason-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="reasonMenu" aria-label="Reasoning: Auto" title="Reasoning: Auto - smart choice for each question. Click to change.">
       <svg class="reason-ico" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M11 3l1.55 4.45L17 9l-4.45 1.55L11 15l-1.55-4.45L5 9l4.45-1.55L11 3Z"/><path d="M18 14l.9 2.1L21 17l-2.1.9L18 20l-.9-2.1L15 17l2.1-.9L18 14Z"/></svg>
@@ -24291,19 +24370,22 @@ function selectionPayloadForChat(ref) { return selectionPayload(ref, ref && ref.
 function hasPendingSelectionQuote() { return !!selPendingQuote; }
 function renderComposerQuote() {
   const host = $('composerQuote'); if (!host) return;
+  const comp = document.querySelector('.composer');
+  if (comp) comp.classList.toggle('has-quote', !!selPendingQuote);
   if (!selPendingQuote) { host.hidden = true; host.textContent = ''; return; }
   host.textContent = '';
   const inner = wsNode('div', 'composer-quote-inner');
+  const ico = wsNode('span', 'composer-quote-ico');
+  ico.setAttribute('aria-hidden', 'true');
+  ico.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5v6.8a3.2 3.2 0 0 0 3.2 3.2H16"/><path d="M12.6 10.3 16 13.5l-3.4 3.2"/></svg>';
   const main = wsNode('div', 'composer-quote-main');
   main.appendChild(wsNode('span', 'composer-quote-kicker', quoteSourceLabel(selPendingQuote)));
   main.appendChild(wsNode('span', 'composer-quote-text', selPendingQuote.quote));
-  const listen = document.createElement('button'); listen.type = 'button'; listen.className = 'composer-quote-listen';
-  listen.setAttribute('aria-label', 'Listen to highlighted excerpt'); listen.title = 'Listen to highlighted excerpt';
-  listen.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 9.5v5h3.2L12 18V6L7.7 9.5H4.5Z"/><path d="M15.4 9.2a4 4 0 0 1 0 5.6"/><path d="M17.8 6.8a7.4 7.4 0 0 1 0 10.4"/></svg>Listen';
-  listen.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); selectionSpeakText(selPendingQuote && selPendingQuote.quote, quoteSourceLabel(selPendingQuote)); });
-  const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'composer-quote-remove'; rm.id = 'composerQuoteRemove'; rm.setAttribute('aria-label', 'Remove highlighted excerpt'); rm.title = 'Remove excerpt'; rm.textContent = '×';
+  const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'composer-quote-remove'; rm.id = 'composerQuoteRemove';
+  rm.setAttribute('aria-label', 'Remove highlighted excerpt'); rm.title = 'Remove excerpt';
+  rm.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9"/></svg>';
   rm.addEventListener('click', function () { clearPendingSelectionQuote(); try { focusComposer(); } catch (e) {} });
-  inner.append(main, listen, rm);
+  inner.append(ico, main, rm);
   host.appendChild(inner);
   host.hidden = false;
 }
