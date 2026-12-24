@@ -831,9 +831,10 @@ function cleanNetFail(s) {
 
     // ── 13. Voice/Listen: transcript controls, Settings voice check, spoken review
     await nav('tutor');
-    // Audio and Listen belong to an orb voice session: select the orb first.
-    await rawEv("(() => { const b=document.getElementById('heroOrbBtn'); if (b) b.click(); return true; })()");
-    await rawWait("voiceMode === true && voiceEnabled === true", 6000);
+    // Audio and Listen belong to an orb voice session: enter that session state directly
+    // here so this feature-module audit does not request cloud listening in CI.
+    await rawEv("(() => { if (!voiceEnabled) setVoiceAudioActive(true); if (!voiceMode) enterVoiceMode(); return true; })()");
+    await rawWait("voiceMode === true && voiceEnabled === true", 4000);
     await rawEv("ZivoListen.playReply({ text:'Density compares mass to volume. Ice floats because it is less dense than liquid water.', title:'Density reply', messageId: 2 }); true");
     await rawWait("!document.getElementById('listenBar').hidden && !!document.getElementById('listenTranscriptToggle')", 5000);
     await rawWait("(() => { const st=ZivoListen.state()||{}; const cap=(document.getElementById('listenCaption')||{}).textContent||''; return !!(st.error || cap.trim()); })()", 5000);

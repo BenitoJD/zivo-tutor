@@ -41,6 +41,9 @@ const installMock = wav => `(() => {
     if (u.indexOf('/api/progress') === 0) {
       return Promise.resolve(new Response(JSON.stringify({ ok: true, phase: 'thinking', thinking: '', elapsed: 0.2, done: false }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
     }
+    if (u.indexOf('/api/listening/') === 0) {
+      return Promise.resolve(new Response(JSON.stringify({ ok: true, id: 'qa-orb-listen', committed: '', tentative: '', text: '', raw: {} }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    }
     if (u.indexOf('/api/tts') === 0) {
       window.__ovg.ttsCalls.push(u);
       const payload = { ok: true, audio_b64: window.__ovg.wav, audio_sec: 1.4, secs: 0.05, text: ${JSON.stringify(REPLY)}, speed: 1, segments: [{ text: 'Density is mass per unit volume.', start: 0, end: 0.7 }, { text: 'Ice floats because its open lattice takes more room.', start: 0.7, end: 1.4 }] };
