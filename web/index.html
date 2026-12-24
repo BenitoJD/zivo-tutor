@@ -1243,11 +1243,12 @@ html[data-theme="dark"] .work-latest:hover{background:rgba(30,38,58,.96)}
 
 /* ═══════════════════════════════════════════════════════════════
    LIVE MESSAGE BUBBLE - Tide Glass
-   While the learner speaks, the live bubble is a luminous glass capsule
-   with a slowly orbiting gradient light ring, a mic-reactive waveform
-   and a quiet "Listening" label. As cloud Nemotron interim words arrive they replace
-   the wave with ink text and a soft glowing caret. Stopping fades the
-   ring and settles into the normal sent-bubble material.
+   While the learner speaks, the live bubble shows only the growing
+   spoken transcript as cloud Nemotron interim words arrive, with a
+   quiet caret. It stays hidden until words, a muted notice or a
+   degraded recording status are available, so there is no Listening
+   placeholder or waveform to wait through. Stopping settles the same
+   bubble into the normal sent-bubble material.
    ═══════════════════════════════════════════════════════════════ */
 @property --live-ring-angle{syntax:'<angle>';inherits:false;initial-value:0deg}
 @keyframes liveRingSpin{to{--live-ring-angle:360deg}}
@@ -13338,12 +13339,13 @@ function ensureLiveBubble() {
   const row = document.createElement('div');
   row.id = 'liveMsg';
   row.className = 'msg user live-msg';
+  row.hidden = true;
   const bubble = document.createElement('div');
   bubble.className = 'bubble live-bubble';
   const ph = document.createElement('span'); ph.className = 'live-ph';
-  const wave = document.createElement('span'); wave.className = 'live-wave'; wave.setAttribute('aria-hidden', 'true');
+  const wave = document.createElement('span'); wave.className = 'live-wave'; wave.setAttribute('aria-hidden', 'true'); wave.hidden = true;
   for (let i = 0; i < 5; i++) wave.appendChild(document.createElement('i'));
-  const phText = document.createElement('span'); phText.className = 'live-ph-text'; phText.textContent = 'Listening';
+  const phText = document.createElement('span'); phText.className = 'live-ph-text';
   ph.append(wave, phText);
   const committed = document.createElement('span'); committed.className = 'live-committed';
   const tentative = document.createElement('span'); tentative.className = 'live-tentative';
@@ -13381,11 +13383,15 @@ function renderLiveBubble() {
   const committed = L.lastCommitted || '', tentative = L.lastTentative || '';
   const has = !!(committed || tentative);
   const ph = bubble.querySelector('.live-ph'), phText = bubble.querySelector('.live-ph-text'), wave = bubble.querySelector('.live-wave');
-  if (!has) {
+  liveRow.hidden = !has && !muted && !degraded;
+  if (!has && (muted || degraded)) {
     ph.hidden = false;
-    phText.textContent = muted ? 'Microphone muted. Tap the mic to resume.' : degraded ? 'Recording. Your words will appear when you stop.' : 'Listening';
-    wave.hidden = muted || degraded;
-  } else { ph.hidden = true; }
+    phText.textContent = muted ? 'Microphone muted. Tap the mic to resume.' : 'Recording. Your words will appear when you stop.';
+  } else {
+    ph.hidden = true;
+    phText.textContent = '';
+  }
+  wave.hidden = true;
   bubble.querySelector('.live-committed').textContent = committed;
   bubble.querySelector('.live-tentative').textContent = (committed && tentative && !/\s$/.test(committed) && !/^\s/.test(tentative)) ? (' ' + tentative) : tentative;
   bubble.querySelector('.live-caret').hidden = !(has && !muted && !degraded);
@@ -13416,6 +13422,7 @@ function commitLiveBubble(text, dictation, selectionRef) {
     addUser(text, fallback); return;
   }
   row.classList.remove('live-msg', 'is-muted', 'is-degraded', 'is-settling');
+  row.hidden = false;
   row.removeAttribute('id');
   row._messageText = String(text == null ? '' : text);
   const bubble = row.querySelector('.bubble');
@@ -13475,6 +13482,7 @@ function beginLiveTranscriptEdit(row) {
   if (!text) { toast('No words to edit yet.'); return; }
   stopLiveCaptureForEdit();
   liveRow = null;
+  row.hidden = false;
   row.removeAttribute('id');
   row.classList.remove('live-msg', 'is-muted', 'is-degraded', 'is-settling');
   row._messageText = text;
