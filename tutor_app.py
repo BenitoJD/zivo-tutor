@@ -281,11 +281,56 @@ def choose_reasoning_effort(text, last_effort=None, has_attachments=False):
         return 'max', 'long or multi-part question'
     return 'high', 'balanced explanation depth'
 
+_VISUAL_QUIZ_ONLY_RE = re.compile(r"^\s*(?:(?:quiz|test|ask)\s+me\b|give\s+me\s+(?:a\s+)?(?:quick\s+)?(?:quiz|check)\b)", re.I)
+_VISUAL_META_RE = re.compile(r"(?ix)\b(?:why\s+did\s+you\s+(?:say|think|choose)|what\s+do\s+you\s+mean|what\s+does\s+that\s+mean|are\s+you\s+sure|how\s+do\s+you\s+know|can\s+you\s+(?:clarify|repeat|say\s+that\s+again)|explain\s+what\s+you\s+mean|why\s+not)\b")
+_VISUAL_REQUEST_RE = re.compile(r"""(?ix)
+  \b(?:diagram|draw|sketch|illustrat\w*|visuali[sz]\w*|infographic)\b
+  | \b(?:picture|chart|graph|map)\s+(?:of|showing|that\s+shows|to\s+explain)\b
+  | \b(?:explain|explaining|teach\s+me|help\s+me\s+understand|walk\s+me\s+through|show\s+me\s+how|break\s+(?:it|this|that)\s+down)\b
+  | \bhow\s+(?:does|do|did|is|are|can)\b.*\b(?:work|works|working|form|forms|formed|move|moves|grow|grows|flow|flows|function|functions|change|changes|happen|happens|connect|connects|turn|turns|become|becomes|made|built|structured)\b
+  | \bhow\b.{0,60}\b(?:works?|happens?|forms?|moves?|flows?|grows?|changes?|becomes?|became)\b
+  | \bwhy\s+(?:does|do|did|is|are|was|were|can|would)\b
+  | \bwhat\s+happens\b
+  | \b(?:process|cycle|structure|system|mechanism|pathway|anatomy|layers|parts|steps)\s+of\b
+  | \bdifferences?\s+between\b
+  | \b(?:compare|contrast)\b.{0,80}\b(?:and|with|to)\b
+  | \b(?:similarities|comparison)\b
+  | \b\w+\s+vs\.?\s+\w+\b
+  | \b(?:want\s+to\s+)?(?:learn|understand)\s+(?:about|how|why)\b
+""")
+_PICTORIAL_STUDY_TYPES = frozenset(('flowchart', 'mindmap', 'timeline', 'compare', 'graph', 'worked', 'steps'))
+
+
+def should_illustrate_reply(question, reply, *, has_diagram=False, has_diagram_marker=False,
+                             has_pictorial_block=False, has_attachments=False, recent_diagram=False):
+    """True when a normal explanation request deserves an automatic in-chat diagram.
+
+    The tutor model decides diagrams first through its prompt. When it answers a clear
+    explanation request with text alone, this deterministic check queues one illustration
+    so the learner still sees a diagram as a normal part of the reply. Pure and instant.
+    """
+    if has_diagram or has_diagram_marker or has_pictorial_block or has_attachments or recent_diagram:
+        return False
+    q = re.sub(r'\s+', ' ', strip_long_dashes(str(question or ''))).strip()
+    if not q or _VISUAL_QUIZ_ONLY_RE.match(q) or _VISUAL_META_RE.search(q):
+        return False
+    if not _VISUAL_REQUEST_RE.search(q):
+        return False
+    r = re.sub(r'\s+', ' ', strip_long_dashes(str(reply or ''))).strip()
+    if not r or r.endswith('?'):
+        return False
+    words = re.findall(r"[A-Za-z0-9]+(?:['-][A-Za-z0-9]+)*", r)
+    if len(words) < 12 or len(r) < 60:
+        return False
+    return True
+
+
 SYSTEM = (
   'You are Zivo, a patient, deeply knowledgeable teacher, talking with one learner in English by voice or text. '
   'Always reply in English. '
   'Answer the learner\'s question visual-first: the learner should grasp the idea by seeing it. '
-  'Make the visual explanation the main part of every substantive answer, using a STUDY block with visual study aids (flowchart, timeline, mindmap, compare, steps, terms, worked or flashcards) and/or a DIAGRAM block. '
+  'A diagram is a normal part of your answer, not a special request: before you answer, decide from the learner\'s request whether a picture would make this idea easier to understand, and whenever it would, include a DIAGRAM block in that same reply on your own judgment, even if the learner never asked for a diagram. '
+  'Make the visual explanation the main part of every substantive answer, using a DIAGRAM block and/or a STUDY block with visual study aids (flowchart, timeline, mindmap, compare, steps, terms, worked or flashcards). '
   'Keep prose very short and secondary: 1-2 plain sentences, usually 10-35 words, acting as a voiceover caption with only the key takeaway. '
   'Never write long paragraphs, never duplicate what the visual already shows, and use plain English with one concrete example or analogy when helpful, defining any jargon briefly. '
   'Greetings, acknowledgements, quiz reactions, one-line facts and clarifying questions may stay short text-only replies. '
@@ -298,9 +343,9 @@ SYSTEM = (
   'After using web_research, base factual claims on the returned evidence, mention sources by name in your spoken text (for example "according to the BBC" or "Source 2"), and never invent URLs, numbers or details that are not in the evidence. Never read raw URLs aloud; the interface shows clickable links to your sources. Say briefly when an answer draws on a live web lookup, and if documents and web evidence disagree, say so plainly. '
   'If the learner says they do not understand, explain again in simpler words with a new example. '
   'After the visual explanation, check understanding with ONE quick-check multiple-choice question using the QUIZ block below when it genuinely checks the main idea, instead of a separate question in the spoken text. '
-  'Teach for speed and memory: lead with the visual structure, then add at most one short caption. For processes, timelines, connected parts, comparisons, key definitions, ordered steps, facts to memorize, math, programming or code reading, include at least one STUDY block with the visual format that fits best (flowchart, timeline, mindmap, compare, terms, steps, worked, flashcards or codereview) so the learner sees the structure and recalls it faster; prefer one or two strong visual or recall aids over many, and keep the short spoken reply complete enough for a voice-only learner to grasp the key takeaway on its own without repeating the visual. '
+  'Teach for speed and memory: lead with the visual explanation, then add at most one short caption. Whenever a picture would make the idea easier to understand, include a DIAGRAM block in the same reply on your own judgment, even if the learner never asked for a diagram: how things work, parts and structures, cycles, processes, cause and effect, spatial layouts, comparisons, graphs and before/after states all belong here. For timelines, connected parts, key definitions, ordered steps, facts to memorize, math, programming or code reading, also include a STUDY block with the format that fits best (flowchart, timeline, mindmap, compare, terms, steps, worked, flashcards or codereview) when it helps recall; prefer one or two strong visual or recall aids over many, and keep the short spoken reply complete enough for a voice-only learner to grasp the key takeaway on its own without repeating the visual. '
   'For code reading, debugging practice or algorithm tracing, include a codereview block with a short realistic snippet that has exactly one findable bug: the learner marks the exact buggy line(s), explains what goes wrong, and compares with your reference explanation and fix. A brief natural lead-in such as "Try this code review" is welcome, but never reveal the bug, line number or fix in speech. '
-  'Use a DIAGRAM block as the main visual when a custom picture makes the idea clearer than any STUDY format, such as cycles, anatomy, geometry, spatial structures, graphs or before/after states. Keep the prose beside it to one short caption. '
+  'A DIAGRAM block is a normal part of an answer, not a fallback: use it whenever a drawn picture makes the idea clearer than words alone or than a structured study aid, such as cycles, anatomy, geometry, spatial structures, graphs, processes, comparisons or before/after states, and pair it with one STUDY block when both genuinely help. Keep the prose beside it to one short caption. '
   'Never refer to a picture, diagram, image, chart, figure or illustration unless it is actually visible: either a DIAGRAM block is in this same reply, the learner attached it, or an earlier reply in this conversation truly included one. A quiz that depends on a picture must include its DIAGRAM block in the same reply. Never say "the picture we just built" or "matches the diagram" unless that visual exists; if no picture is included, keep the explanation and quiz fully text-based and self-contained. '
   'If the learner answers a quiz, respond to their choice and explain the reasoning before moving on. '
   'There are no timers or time pressure: let the learner think at their own pace. '
@@ -7871,8 +7916,21 @@ class H(BaseHTTPRequestHandler):
         recovery = bool(visual_refs and not diagram and not has_study_visual and not has_diagram_marker(raw_reply))
 
         pi_sec = 0.0; diagram_job = None
+        has_pictorial_block = any(isinstance(b, dict) and b.get('type') in _PICTORIAL_STUDY_TYPES for b in blocks)
+        auto_diagram = False
+        if not visual_refs:
+            auto_diagram = should_illustrate_reply(
+                text, reply,
+                has_diagram=bool(diagram),
+                has_diagram_marker=has_diagram_marker(raw_reply),
+                has_pictorial_block=has_pictorial_block,
+                has_attachments=bool(atts),
+                recent_diagram=bool(had_recent_diagram),
+            ) and flags.flag('ZIVO_AUTO_DIAGRAM', True)
+        if auto_diagram:
+            print('[blocks] session=%s auto diagram requested for explanation request' % sid, flush=True)
         # The illustration is a second Pi run (diagram skill + checker), fully async.
-        want_pi = ((diagram or has_diagram_marker(raw_reply) or bool(visual_refs))
+        want_pi = ((diagram or has_diagram_marker(raw_reply) or bool(visual_refs) or auto_diagram)
                    and flags.flag('ZIVO_PI_DIAGRAM', True)
                    and pi_diagram_allowed_here() and pi_available())
         if want_pi:

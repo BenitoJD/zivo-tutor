@@ -8920,6 +8920,7 @@ function pollDiagramJob(jobId, slot, fallbackSvg) {
   // Quality-first: no practical illustration time budget. Poll until the job is ready,
   // failed, or expired on the server (404, 24h TTL), then fall back to the rough SVG.
   const swap = raw => {
+    slot.removeAttribute('aria-busy');
     const card = raw ? buildDiagram(raw) : null;
     if (card) { slot.replaceChildren(card); }
     else { slot.remove(); }
@@ -10444,7 +10445,19 @@ function addAssistant(text, b64, effort, quiz, diagram, diagramJob, opts) {
   let dg = null, dgSlot = null;
   if (!history && diagramJob) {
     dgSlot = document.createElement('div'); dgSlot.className = 'diagram-slot';
-    dgSlot.appendChild(buildDiagramPending()); body.appendChild(dgSlot);
+    // When the tutor already drew a valid draft, show it immediately as a normal
+    // part of the reply and let the illustrator upgrade it in place. Only a reply
+    // with no draft yet shows the sketching placeholder.
+    const roughCard = buildDiagram(diagram);
+    if (roughCard) {
+      roughCard.classList.add('is-fresh');
+      dg = roughCard;
+      dgSlot.appendChild(roughCard);
+      dgSlot.setAttribute('aria-busy', 'true');
+    } else {
+      dgSlot.appendChild(buildDiagramPending());
+    }
+    body.appendChild(dgSlot);
     pollDiagramJob(diagramJob, dgSlot, diagram);
   } else {
     dg = buildDiagram(diagram);

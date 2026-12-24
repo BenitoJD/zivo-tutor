@@ -234,6 +234,8 @@ jobs:
           node qa_notes_studio.js
           node qa_wave_features.js
           node qa_orb_avatar.js
+          node qa_chat_diagrams.js
+          node qa_visual_guard.js
 
   deploy:
     name: Deploy to production
