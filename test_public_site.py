@@ -382,6 +382,34 @@ class PublicSiteSourceTests(unittest.TestCase):
         self.assertIn('class="zv-hero-orb"', home)
         self.assertNotIn('zv-float', home)
 
+    def test_landing_sample_diagram_matches_particles_and_chips_are_interactive(self):
+        home = (SITE / 'index.html').read_text(encoding='utf-8')
+        self.assertIn('viewBox="0 0 440 148"', home)
+        self.assertIn('aria-labelledby="zvDTitle zvDDesc"', home)
+        self.assertIn('the same 14 parts', home)
+        liquid = re.search(r'<g class="zv-d-dots zv-d-dots-liquid">(.*?)</g>', home, re.S)
+        ice = re.search(r'<g class="zv-d-dots zv-d-dots-ice">(.*?)</g>', home, re.S)
+        self.assertIsNotNone(liquid)
+        self.assertIsNotNone(ice)
+        self.assertEqual(liquid.group(1).count('<circle'), 14)
+        self.assertEqual(ice.group(1).count('<circle'), 14)
+        self.assertIn('class="zv-d-bond"', home)
+        self.assertIn('FREEZES', home)
+        self.assertIn('tightly packed', home)
+        self.assertIn('open pattern, more room', home)
+        self.assertEqual(home.count('class="zv-chip"'), 4)
+        for name in ('simple', 'example', 'quiz', 'cards'):
+            self.assertIn('data-zv-chip="' + name + '"', home)
+        self.assertNotIn('<span>Keep it simple</span>', home)
+        css = (SITE / 'assets' / 'landing.css').read_text(encoding='utf-8')
+        self.assertIn('.zv-chip[aria-pressed="true"]', css)
+        self.assertIn('.zv-d-bond', css)
+        self.assertNotIn('stroke-dasharray:4 4', css)
+        self.assertIn('.zv-quiz.is-spotlight,.zv-flip.is-spotlight', css)
+        js = (SITE / 'assets' / 'landing.js').read_text(encoding='utf-8')
+        for phrase in ('data-zv-chip', 'setView', 'In plain words', 'Everyday example', 'crowded room', 'is-spotlight'):
+            self.assertIn(phrase, js)
+
     def test_robots_sitemap_llms_and_assets(self):
         robots = (SITE / 'robots.txt').read_text(encoding='utf-8')
         self.assertIn('User-agent: *', robots)

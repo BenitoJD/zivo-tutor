@@ -138,35 +138,45 @@
             <span class="zv-live-pill" id="zvLivePill"><span class="zv-live-dot" aria-hidden="true"></span> Sample lesson</span>
           </div>
           <div class="zv-answer-grid">
-            <div class="zv-answer">
+            <div class="zv-answer" id="zvSampleAnswer" data-view="idea">
               <div class="zv-answer-head">
                 <span class="zv-avatar zv-avatar-z" aria-hidden="true">Z</span>
                 <b>Zivo</b>
-                <span class="zv-badge">The big idea</span>
+                <span class="zv-badge" id="zvAnswerBadge">The big idea</span>
               </div>
-              <p>Ice is <strong>less dense than water</strong>. When water freezes, its tiny parts line up with extra space between them. The same amount of water takes up more room, so ice floats.</p>
+              <p class="zv-answer-copy" id="zvAnswerCopy" aria-live="polite">Ice is <strong>less dense than water</strong>. When water freezes, its tiny parts line up with extra space between them. The same amount of water takes up more room, so ice floats.</p>
               <div class="zv-drawing">
-                <svg viewBox="0 0 440 112" role="img" aria-label="Liquid water has closely packed parts. When it freezes into ice, the parts line up with extra space between them.">
-                  <rect class="zv-d-box" x="10" y="4" width="194" height="104" rx="14"/>
-                  <text class="zv-d-label" x="107" y="25" text-anchor="middle" font-size="10.5" font-weight="700" letter-spacing="1.1">LIQUID WATER</text>
+                <svg viewBox="0 0 440 148" role="img" aria-labelledby="zvDTitle zvDDesc">
+                  <title id="zvDTitle">Why ice floats</title>
+                  <desc id="zvDDesc">Liquid water has 14 water parts packed closely together. In ice, the same 14 parts line up in an open six-sided pattern with extra space between them, so ice takes up more room.</desc>
+                  <rect class="zv-d-box" x="6" y="4" width="188" height="140" rx="16"/>
+                  <text class="zv-d-label" x="100" y="27" text-anchor="middle" font-size="10.5" font-weight="700" letter-spacing="1.1">LIQUID WATER</text>
                   <g class="zv-d-dots zv-d-dots-liquid">
-                    <circle cx="44" cy="48" r="4.6"/><circle cx="75" cy="48" r="4.6"/><circle cx="106" cy="48" r="4.6"/><circle cx="137" cy="48" r="4.6"/><circle cx="168" cy="48" r="4.6"/>
-                    <circle cx="44" cy="66" r="4.6"/><circle cx="75" cy="66" r="4.6"/><circle cx="106" cy="66" r="4.6"/><circle cx="137" cy="66" r="4.6"/><circle cx="168" cy="66" r="4.6"/>
-                    <circle cx="44" cy="84" r="4.6"/><circle cx="75" cy="84" r="4.6"/><circle cx="106" cy="84" r="4.6"/><circle cx="137" cy="84" r="4.6"/><circle cx="168" cy="84" r="4.6"/>
+                    <circle cx="68" cy="64" r="4.6"/><circle cx="84" cy="64" r="4.6"/><circle cx="100" cy="64" r="4.6"/><circle cx="116" cy="64" r="4.6"/><circle cx="132" cy="64" r="4.6"/>
+                    <circle cx="76" cy="80" r="4.6"/><circle cx="92" cy="80" r="4.6"/><circle cx="108" cy="80" r="4.6"/><circle cx="124" cy="80" r="4.6"/>
+                    <circle cx="68" cy="96" r="4.6"/><circle cx="84" cy="96" r="4.6"/><circle cx="100" cy="96" r="4.6"/><circle cx="116" cy="96" r="4.6"/><circle cx="132" cy="96" r="4.6"/>
                   </g>
-                  <path class="zv-d-arrow" d="M214 56h20"/>
-                  <path class="zv-d-arrow" d="m228 50 6 6-6 6"/>
-                  <rect class="zv-d-box zv-d-box-ice" x="244" y="4" width="186" height="104" rx="14"/>
-                  <text class="zv-d-label" x="337" y="25" text-anchor="middle" font-size="10.5" font-weight="700" letter-spacing="1.1">ICE</text>
+                  <text class="zv-d-note" x="100" y="132" text-anchor="middle">tightly packed</text>
+                  <text class="zv-d-arrow-label" x="219" y="64" text-anchor="middle">FREEZES</text>
+                  <path class="zv-d-arrow" d="M207 80h24"/>
+                  <path class="zv-d-arrow" d="m225 74 6 6-6 6"/>
+                  <rect class="zv-d-box zv-d-box-ice" x="246" y="4" width="188" height="140" rx="16"/>
+                  <text class="zv-d-label" x="340" y="27" text-anchor="middle" font-size="10.5" font-weight="700" letter-spacing="1.1">ICE</text>
+                  <path class="zv-d-bond" d="M288 70V90M322.7 70V90M357.3 70V90M392 70V90M305.4 60L288 70M305.4 60L322.7 70M340 60L322.7 70M340 60L357.3 70M374.6 60L357.3 70M374.6 60L392 70M288 90L305.4 100M322.7 90L305.4 100M322.7 90L340 100M357.3 90L340 100M357.3 90L374.6 100M392 90L374.6 100"/>
                   <g class="zv-d-dots zv-d-dots-ice">
-                    <circle cx="292" cy="50" r="4.8"/><circle cx="337" cy="50" r="4.8"/><circle cx="382" cy="50" r="4.8"/>
-                    <circle cx="292" cy="74" r="4.8"/><circle cx="337" cy="74" r="4.8"/><circle cx="382" cy="74" r="4.8"/>
-                    <circle cx="292" cy="96" r="4.8"/><circle cx="337" cy="96" r="4.8"/><circle cx="382" cy="96" r="4.8"/>
+                    <circle cx="305.4" cy="60" r="4.6"/><circle cx="340" cy="60" r="4.6"/><circle cx="374.6" cy="60" r="4.6"/>
+                    <circle cx="288" cy="70" r="4.6"/><circle cx="322.7" cy="70" r="4.6"/><circle cx="357.3" cy="70" r="4.6"/><circle cx="392" cy="70" r="4.6"/>
+                    <circle cx="288" cy="90" r="4.6"/><circle cx="322.7" cy="90" r="4.6"/><circle cx="357.3" cy="90" r="4.6"/><circle cx="392" cy="90" r="4.6"/>
+                    <circle cx="305.4" cy="100" r="4.6"/><circle cx="340" cy="100" r="4.6"/><circle cx="374.6" cy="100" r="4.6"/>
                   </g>
+                  <text class="zv-d-note" x="340" y="132" text-anchor="middle">open pattern, more room</text>
                 </svg>
               </div>
-              <div class="zv-chips" aria-label="Suggested follow-ups">
-                <span>Keep it simple</span><span>Give me an example</span><span>Quiz me</span><span>Make flashcards</span>
+              <div class="zv-chips" role="group" aria-label="Suggested follow-ups">
+                <button type="button" class="zv-chip" data-zv-chip="simple" aria-pressed="false">Keep it simple</button>
+                <button type="button" class="zv-chip" data-zv-chip="example" aria-pressed="false">Give me an example</button>
+                <button type="button" class="zv-chip" data-zv-chip="quiz">Quiz me</button>
+                <button type="button" class="zv-chip" data-zv-chip="cards">Make flashcards</button>
               </div>
             </div>
             <aside class="zv-side" aria-label="Practice cards">
