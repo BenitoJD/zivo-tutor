@@ -10,6 +10,8 @@ A fake subprocess feeds real RPC-shaped JSONL events so these tests pin down:
 import io
 import json
 import os
+import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -718,6 +720,123 @@ class FailurePathTests(HarnessTestBase):
             self.run_with(events, cancel_event=ev)
         self.assertIn('cancelled', str(ctx.exception).lower())
         self.assertTrue(self.popens[-1].killed)
+
+    def test_watchdog_limits_env_parse_and_disable(self):
+        with mock.patch.dict(os.environ, {}, clear=False):
+            for key in ('ZIVO_TUTOR_FIRST_TIMEOUT', 'ZIVO_TUTOR_IDLE_TIMEOUT', 'ZIVO_TUTOR_TIMEOUT'):
+                os.environ.pop(key, None)
+            self.assertEqual(th.tutor_watchdog_limits(), (60.0, 120.0, 600.0))
+        with mock.patch.dict(os.environ, {'ZIVO_TUTOR_FIRST_TIMEOUT': '12.5', 'ZIVO_TUTOR_IDLE_TIMEOUT': '0', 'ZIVO_TUTOR_TIMEOUT': 'oops'}):
+            self.assertEqual(th.tutor_watchdog_limits(), (12.5, 0.0, 600.0))
+
+    def test_first_reply_watchdog_kills_stalled_pi_and_raises(self):
+        procs = []
+        started = time.time()
+        real_popen = subprocess.Popen
+
+        def fake_popen(cmd, **kw):
+            proc = real_popen(
+                [sys.executable, '-c', 'import time; time.sleep(10)'],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                text=False, bufsize=0, start_new_session=True,
+            )
+            procs.append(proc)
+            return proc
+
+        with mock.patch.dict(os.environ, {'ZIVO_PI_WARM': '0', 'ZIVO_TUTOR_FIRST_TIMEOUT': '0.25',
+                                          'ZIVO_TUTOR_IDLE_TIMEOUT': '0', 'ZIVO_TUTOR_TIMEOUT': '5'}), \
+             mock.patch.object(th.subprocess, 'Popen', side_effect=fake_popen):
+            with self.assertRaises(RuntimeError) as ctx:
+                th.run_tutor_turn('unit-stall-first', 'hello learner', thinking='low')
+        msg = str(ctx.exception).lower()
+        self.assertIn('stalled', msg)
+        self.assertIn('zivo_tutor_first_timeout', msg)
+        self.assertLess(time.time() - started, 5.0)
+        self.assertIsNotNone(procs and procs[0].poll())
+        for proc in procs:
+            for stream in (proc.stdin, proc.stdout, proc.stderr):
+                try:
+                    stream.close()
+                except Exception:
+                    pass
+
+    def test_idle_watchdog_kills_pi_after_partial_activity(self):
+        procs = []
+        real_popen = subprocess.Popen
+        script = (
+            'import sys, time\n'
+            'events = [\n'
+            '  {"type": "response", "id": "prompt", "command": "prompt", "success": True},\n'
+            '  {"type": "message_start", "message": {"role": "assistant"}},\n'
+            '  {"type": "message_update", "assistantMessageEvent": {"type": "thinking_start"}},\n'
+            '  {"type": "message_update", "assistantMessageEvent": {"type": "thinking_delta", "delta": "Starting."}},\n'
+            ']\n'
+            'for e in events:\n'
+            '    import json; sys.stdout.write(json.dumps(e) + "\\n"); sys.stdout.flush()\n'
+            'time.sleep(10)\n'
+        )
+
+        def fake_popen(cmd, **kw):
+            proc = real_popen(
+                [sys.executable, '-c', script],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                text=False, bufsize=0, start_new_session=True,
+            )
+            procs.append(proc)
+            return proc
+
+        progress = []
+        with mock.patch.dict(os.environ, {'ZIVO_PI_WARM': '0', 'ZIVO_TUTOR_FIRST_TIMEOUT': '2',
+                                          'ZIVO_TUTOR_IDLE_TIMEOUT': '0.25', 'ZIVO_TUTOR_TIMEOUT': '5'}), \
+             mock.patch.object(th.subprocess, 'Popen', side_effect=fake_popen):
+            with self.assertRaises(RuntimeError) as ctx:
+                th.run_tutor_turn('unit-stall-idle', 'hello learner', thinking='low', on_progress=progress.append)
+        msg = str(ctx.exception).lower()
+        self.assertIn('stalled', msg)
+        self.assertIn('zivo_tutor_idle_timeout', msg)
+        self.assertIsNotNone(procs and procs[0].poll())
+        self.assertTrue(any(e.get('type') == 'thinking' and 'Starting.' in (e.get('delta') or '') for e in progress))
+        for proc in procs:
+            for stream in (proc.stdin, proc.stdout, proc.stderr):
+                try:
+                    stream.close()
+                except Exception:
+                    pass
+
+    def test_cancel_event_stops_real_posix_child_promptly(self):
+        import threading as _threading
+        real_popen = subprocess.Popen
+        procs = []
+
+        def fake_popen(cmd, **kw):
+            proc = real_popen(
+                [sys.executable, '-c', 'import time; time.sleep(10)'],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                text=False, bufsize=0, start_new_session=True,
+            )
+            procs.append(proc)
+            return proc
+
+        ev = _threading.Event()
+        timer = _threading.Timer(0.2, ev.set)
+        timer.daemon = True
+        timer.start()
+        started = time.time()
+        with mock.patch.dict(os.environ, {'ZIVO_PI_WARM': '0', 'ZIVO_TUTOR_FIRST_TIMEOUT': '5',
+                                          'ZIVO_TUTOR_IDLE_TIMEOUT': '5', 'ZIVO_TUTOR_TIMEOUT': '10'}), \
+             mock.patch.object(th.subprocess, 'Popen', side_effect=fake_popen):
+            with self.assertRaises(RuntimeError) as ctx:
+                th.run_tutor_turn('unit-cancel-real', 'hello learner', thinking='low', cancel_event=ev)
+        timer.cancel()
+        self.assertIn('cancelled', str(ctx.exception).lower())
+        self.assertLess(time.time() - started, 3.0)
+        self.assertIsNotNone(procs and procs[0].poll())
+        for proc in procs:
+            for stream in (proc.stdin, proc.stdout, proc.stderr):
+                try:
+                    stream.close()
+                except Exception:
+                    pass
 
     def test_prompt_rejected_raises_clear_error(self):
         events = [{'type': 'response', 'id': 'prompt', 'command': 'prompt', 'success': False, 'error': 'model unavailable'}]

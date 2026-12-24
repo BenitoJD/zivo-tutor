@@ -81,6 +81,45 @@ READING_THINKING = os.environ.get("ZIVO_READING_THINKING", "low").strip().lower(
 if READING_THINKING not in ("off", "minimal", "low", "medium", "high", "xhigh", "max"):
     READING_THINKING = "low"
 TUTOR_SESSION_TTL = int(os.environ.get("ZIVO_TUTOR_SESSION_TTL", str(24 * 3600)))
+DEFAULT_TUTOR_FIRST_TIMEOUT = 60.0
+DEFAULT_TUTOR_IDLE_TIMEOUT = 120.0
+DEFAULT_TUTOR_TOTAL_TIMEOUT = 600.0
+
+
+def _positive_env_seconds(name: str, default: float) -> float:
+    raw = os.environ.get(name)
+    if raw is None or not str(raw).strip():
+        return float(default)
+    try:
+        val = float(raw)
+    except (TypeError, ValueError):
+        return float(default)
+    if val != val:
+        return float(default)
+    return max(0.0, val)
+
+
+def tutor_watchdog_limits():
+    """(first_reply_sec, idle_sec, total_sec) read per turn; 0 disables that limit."""
+    return (
+        _positive_env_seconds("ZIVO_TUTOR_FIRST_TIMEOUT", DEFAULT_TUTOR_FIRST_TIMEOUT),
+        _positive_env_seconds("ZIVO_TUTOR_IDLE_TIMEOUT", DEFAULT_TUTOR_IDLE_TIMEOUT),
+        _positive_env_seconds("ZIVO_TUTOR_TIMEOUT", DEFAULT_TUTOR_TOTAL_TIMEOUT),
+    )
+
+
+def _kill_tutor_proc(proc: Any) -> None:
+    if proc is None:
+        return
+    try:
+        os.killpg(proc.pid, 9)
+        return
+    except Exception:
+        pass
+    try:
+        proc.kill()
+    except Exception:
+        pass
 HINT_THINKING = (os.environ.get("ZIVO_HINT_THINKING", "low").strip().lower() or "low")
 if HINT_THINKING not in ("off", "minimal", "low", "medium", "high", "xhigh", "max"):
     HINT_THINKING = "low"
@@ -1429,6 +1468,12 @@ def _run_tutor_turn_locked(sid: str, pi_sid: str, message: str, thinking: str, o
     compact_started: Optional[float] = None
     compact_reason: Optional[str] = None
     auto_compact = bool(compaction_settings().get("enabled"))
+    timed_out_reason: Optional[str] = None
+    first_assistant_seen = False
+    last_activity = t0
+    first_timeout, idle_timeout, total_timeout = tutor_watchdog_limits()
+    first_deadline = None
+    total_deadline = None
 
     def accumulate(u: Dict[str, Any]) -> None:
         nonlocal usage
@@ -1466,23 +1511,70 @@ def _run_tutor_turn_locked(sid: str, pi_sid: str, message: str, thinking: str, o
         send({"id": "autocompact", "type": "set_auto_compaction", "enabled": auto_compact})
         send({"id": "think", "type": "set_thinking_level", "level": thinking})
         send({"id": "prompt", "type": "prompt", "message": message})
+        watchdog_start = time.time()
+        last_activity = watchdog_start
+        first_deadline = (watchdog_start + first_timeout) if first_timeout > 0 else None
+        total_deadline = (watchdog_start + total_timeout) if total_timeout > 0 else None
 
-        while True:
-            if cancel_event is not None and cancel_event.is_set():
-                cancelled = True
-                emit_progress({"type": "cancelled", "reason": "user"})
-                break
-            if cancel_event is not None:
+        def read_lines():
+            nonlocal timed_out_reason
+            fd = None
+            try:
+                fd = proc.stdout.fileno()
+            except Exception:
+                fd = None
+            if not isinstance(fd, int):
+                # Test doubles and non-POSIX streams keep the line-based path.
+                while True:
+                    if cancel_event is not None and cancel_event.is_set():
+                        return
+                    line = proc.stdout.readline()
+                    if not line:
+                        return
+                    yield line
+            buf = b""
+            while True:
+                if cancel_event is not None and cancel_event.is_set():
+                    return
+                now = time.time()
+                if total_deadline is not None and now >= total_deadline:
+                    timed_out_reason = "total"
+                    return
+                if not first_assistant_seen:
+                    if first_deadline is not None and now >= first_deadline:
+                        timed_out_reason = "first"
+                        return
+                elif idle_timeout > 0 and (now - last_activity) >= idle_timeout:
+                    timed_out_reason = "idle"
+                    return
+                wait = 0.15
+                if total_deadline is not None:
+                    wait = min(wait, max(0.01, total_deadline - now))
+                if not first_assistant_seen and first_deadline is not None:
+                    wait = min(wait, max(0.01, first_deadline - now))
+                elif first_assistant_seen and idle_timeout > 0:
+                    wait = min(wait, max(0.01, last_activity + idle_timeout - now))
                 try:
-                    ready_fds, _, _ = select.select([proc.stdout], [], [], 0.15)
-                    if not ready_fds:
-                        continue
+                    ready_fds, _, _ = select.select([fd], [], [], wait)
                 except Exception:
-                    pass
-            line = proc.stdout.readline()
-            if not line:
-                break
-            line = line.strip()
+                    return
+                if not ready_fds:
+                    continue
+                try:
+                    chunk = os.read(fd, 65536)
+                except Exception:
+                    return
+                if not chunk:
+                    if buf.strip():
+                        yield buf
+                    return
+                buf += chunk
+                while b"\n" in buf:
+                    raw_line, buf = buf.split(b"\n", 1)
+                    yield raw_line
+
+        for raw_line in read_lines():
+            line = raw_line.strip()
             if not line:
                 continue
             try:
@@ -1492,14 +1584,20 @@ def _run_tutor_turn_locked(sid: str, pi_sid: str, message: str, thinking: str, o
             if not isinstance(ev, dict):
                 continue
             events += 1
+            last_activity = time.time()
             typ = ev.get("type")
-            if first_sec is None and typ == "message_update":
+            if typ == "message_update":
+                first_assistant_seen = True
                 ae = ev.get("assistantMessageEvent") or {}
-                if ae.get("type") in ("text_start", "text_delta", "thinking_start", "thinking_delta"):
+                if first_sec is None and ae.get("type") in ("text_start", "text_delta", "thinking_start", "thinking_delta"):
                     first_sec = round(time.time() - t0, 2)
-            elif first_sec is None and typ == "message_start":
+            elif typ == "message_start":
                 if (ev.get("message") or {}).get("role") == "assistant":
-                    first_sec = round(time.time() - t0, 2)
+                    first_assistant_seen = True
+                    if first_sec is None:
+                        first_sec = round(time.time() - t0, 2)
+            elif typ in ("compaction_start", "tool_execution_start"):
+                first_assistant_seen = True
             if typ == "message_update":
                 ae = ev.get("assistantMessageEvent") or {}
                 aet = ae.get("type")
@@ -1635,6 +1733,7 @@ def _run_tutor_turn_locked(sid: str, pi_sid: str, message: str, thinking: str, o
             elif typ == "message_end":
                 msg = ev.get("message") or {}
                 if msg.get("role") == "assistant":
+                    first_assistant_seen = True
                     accumulate(msg.get("usage") or {})
                     txt = "".join(str(c.get("text") or "") for c in (msg.get("content") or [])
                                   if isinstance(c, dict) and c.get("type") == "text")
@@ -1649,6 +1748,9 @@ def _run_tutor_turn_locked(sid: str, pi_sid: str, message: str, thinking: str, o
                 settled = True
                 aborted = bool(ev.get("aborted"))
                 break
+        if not settled and cancel_event is not None and cancel_event.is_set():
+            cancelled = True
+            emit_progress({"type": "cancelled", "reason": "user"})
     except Exception as e:
         loop_failed = True
         try:
@@ -1658,19 +1760,20 @@ def _run_tutor_turn_locked(sid: str, pi_sid: str, message: str, thinking: str, o
             pass
         raise RuntimeError("Pi tutor process failed: %s" % (str(e)[:300],))
     finally:
-        if cancelled:
+        if cancelled or timed_out_reason:
             loop_failed = True
+        if cancelled or timed_out_reason:
             try:
-                proc.kill()
+                _kill_tutor_proc(proc)
             except Exception:
                 pass
         if warm_worker is not None:
             with _WARM_GUARD:
                 warm_worker["busy"] = False
                 warm_worker["last_used"] = time.time()
-            if loop_failed or cancelled:
+            if loop_failed or cancelled or timed_out_reason:
                 try:
-                    proc.kill()
+                    _kill_tutor_proc(proc)
                 except Exception:
                     pass
                 _evict_warm(pi_sid)
@@ -1715,6 +1818,24 @@ def _run_tutor_turn_locked(sid: str, pi_sid: str, message: str, thinking: str, o
             os.remove(memory_spool)
         except OSError:
             pass
+    if timed_out_reason:
+        elapsed = round(time.time() - t0, 2)
+        if usage is not None:
+            usage["cost"] = {"total": round(usage.pop("cost_total"), 8)}
+            _record_pi_usage(usage, elapsed, role="tutor")
+        limit = {"first": first_timeout, "idle": idle_timeout, "total": total_timeout}.get(timed_out_reason, 0.0)
+        label = {"first": "ZIVO_TUTOR_FIRST_TIMEOUT", "idle": "ZIVO_TUTOR_IDLE_TIMEOUT", "total": "ZIVO_TUTOR_TIMEOUT"}.get(timed_out_reason, "watchdog")
+        try:
+            print("[pi] tutor session=%s stalled timeout=%s after %.2fs (%s=%gs)" % (sid, timed_out_reason, elapsed, label, limit), flush=True)
+        except Exception:
+            pass
+        if timed_out_reason == "first":
+            detail = "no model response for %gs" % first_timeout
+        elif timed_out_reason == "idle":
+            detail = "no model activity for %gs" % idle_timeout
+        else:
+            detail = "turn exceeded %gs" % total_timeout
+        raise RuntimeError("Pi tutor stalled: timed out waiting for the model (%s; %s)" % (detail, label))
     if cancelled:
         elapsed = round(time.time() - t0, 2)
         if usage is not None:

@@ -1419,6 +1419,11 @@ def is_turn_cancelled(error):
     return 'cancelled by the learner' in str(error or '').lower()
 
 
+def is_tutor_stall_error(error):
+    low = str(error or '').lower()
+    return ('pi tutor stalled' in low) or ('timed out waiting for the model' in low)
+
+
 # ── Readiness (degraded-mode contract) ─────────────────────────────────────
 def readiness_snapshot():
     """Per-subsystem readiness for /api/ready and the browser degraded-mode banner."""
@@ -7104,6 +7109,10 @@ class H(BaseHTTPRequestHandler):
         with PROGRESS_LOCK:
             _prune_progress(now)
             p = progress_jobs.get(_tkey(tid))
+            if p is not None and not p.get('done'):
+                # An actively polled turn stays visible for its whole duration, even
+                # while the model is quiet before its first streamed token.
+                p['updated'] = now
             snap = dict(p) if p else None
         if snap is None:
             self._send(404, {'ok': False, 'error': 'turn trace not found or expired'}); return
@@ -7801,6 +7810,11 @@ class H(BaseHTTPRequestHandler):
                 if is_turn_cancelled(e):
                     print('[tutor] Pi turn cancelled by learner session=%s' % sid, flush=True)
                     self._send(200, {'ok': True, 'cancelled': True, 'session_id': sid, 'transcript': text})
+                    return
+                if is_tutor_stall_error(e):
+                    print('[tutor] Pi turn stalled session=%s: %r' % (sid, e), flush=True)
+                    self._send(504, {'ok': False, 'error': 'Zivo took too long to reply. Nothing was saved. Your question is back in the box, ready to send again.',
+                                     'error_code': 'tutor_timeout', 'retryable': True})
                     return
                 print('[tutor] Pi RPC failed session=%s: %r' % (sid, e), flush=True)
                 raise RuntimeError('Pi tutor failed: ' + str(e)[:600])

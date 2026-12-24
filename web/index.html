@@ -7310,6 +7310,11 @@ html[data-theme="dark"] .sidebar-account-avatar.is-orb-avatar .orb-avatar-initia
 html[data-theme="dark"] .acct-avatar.is-orb-avatar .orb-avatar-initial{
   color:#0f1b49!important;text-shadow:0 1px 1px rgba(255,255,255,.32)!important;
 }
+/* Thinking stop control: swaps Send for a square Stop button in text mode while a reply is in flight. */
+.composer .send.chat-stop{display:none!important}
+.composer .send.chat-stop svg{width:15px!important;height:15px!important}
+body[data-state="thinking"]:not(.voice-open) .composer .send:not(.chat-stop){display:none!important}
+body[data-state="thinking"]:not(.voice-open) .composer .send.chat-stop:not(:disabled){display:grid!important}
 </style>
 </head>
 <body data-page="tutor" class="voice-off">
@@ -7636,6 +7641,7 @@ html[data-theme="dark"] .acct-avatar.is-orb-avatar .orb-avatar-initial{
       <svg class="reason-caret" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5 12 15l5.5-5.5"/></svg>
     </button>
     <button id="sendBtn" class="send" type="button" aria-label="Send message" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none"><path d="M12 19.5V4.5M5.5 11 12 4.5 18.5 11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button id="chatStopBtn" class="send chat-stop" type="button" aria-label="Stop replying" title="Stop replying" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><rect x="6.8" y="6.8" width="10.4" height="10.4" rx="2.4"/></svg></button>
     <button id="voiceSkipBtn" class="voice-skip" type="button" aria-label="Skip ongoing voice" title="Skip the rest of this spoken answer">
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M5.5 6.2v11.6L14 12 5.5 6.2Z"/><rect x="15.5" y="6.2" width="2.6" height="11.6" rx="1"/></svg>
       <span>Skip</span>
@@ -7910,7 +7916,7 @@ html[data-theme="dark"] .acct-avatar.is-orb-avatar .orb-avatar-initial{
 <script defer src="/diagrams.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-const input = $('input'), sendBtn = $('sendBtn'), waveBtn = $('waveBtn');
+const input = $('input'), sendBtn = $('sendBtn'), chatStopBtn = $('chatStopBtn'), waveBtn = $('waveBtn');
 let sessionId = newSessionId();
 let state = 'idle';
 let inflight = false;
@@ -8491,6 +8497,7 @@ function updateSend() {
   const hasDoc = !!(window.ZivoDocs && window.ZivoDocs.hasPending && window.ZivoDocs.hasPending());
   const hasQuote = !!(typeof hasPendingSelectionQuote === 'function' && hasPendingSelectionQuote());
   sendBtn.disabled = state !== 'idle' || uploading || !(input.value.trim() || hasAtt || hasDoc || hasQuote);
+  if (chatStopBtn) chatStopBtn.disabled = !(state === 'thinking' && !voiceMode);
 }
 function autosize() { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 150) + 'px'; }
 input.addEventListener('input', () => { if (voiceMode && state === 'idle') exitVoiceMode(); autosize(); updateSend(); });
@@ -11033,7 +11040,12 @@ async function doChat(payload, opts) {
       if (window.zivoOnGuestLimit) window.zivoOnGuestLimit(j);
       return {ok:false, guest_limit:true, j:j};
     }
-    if (!res.ok || !j.ok) throw new Error(j.error || ('HTTP ' + res.status));
+    if (!res.ok || !j.ok) {
+      const err = new Error(j.error || ('HTTP ' + res.status));
+      err.errorCode = (j && j.error_code) || '';
+      err.payload = j;
+      throw err;
+    }
     if (j.voice_command && j.voice_command.matched) {
       removeLiveBubble();
       if (typeof state !== 'undefined' && state === 'thinking') setState('idle');
@@ -11076,6 +11088,22 @@ async function doChat(payload, opts) {
     if (regenRow) regenRow.classList.remove('is-regenerating');
     if (myEpoch !== chatEpoch) return {ok:false, stale:true};
     if (e && e.name === 'AbortError') { setState('idle'); return {ok:false, aborted:true}; }
+    if (e && e.errorCode === 'tutor_timeout') {
+      const ur = lastUserRow();
+      if (!isRegen && payload && typeof payload.text === 'string' && !payload.audio_b64 && ur && !ur.dataset.messageId) {
+        ur.remove();
+        if (input && !input.value) {
+          input.value = payload.text;
+          try { autosize(); } catch (e2) {}
+        }
+      }
+      setState('idle');
+      try { input.focus(); } catch (e2) {}
+      restoreWelcomeIfEmpty();
+      addError('Zivo took too long to reply. Nothing was saved. Your question is back in the box, ready to send again.');
+      toast('Zivo took too long to reply');
+      return {ok:false, timeout:true, j:e.payload};
+    }
     addError('Something went wrong: ' + (e.message || e)); toast('Something went wrong'); setState('idle');
     return {ok:false, error: (e && e.message) || String(e)};
   }
@@ -11109,6 +11137,13 @@ function submitFromInput() {
   doChat(chatPayload);
 }
 sendBtn.addEventListener('click', submitFromInput);
+if (chatStopBtn) chatStopBtn.addEventListener('click', function () {
+  if (state !== 'thinking') return;
+  stopActiveWork();
+  try { restoreWelcomeIfEmpty(); } catch (e) {}
+  toast('Stopped');
+  try { input.focus(); } catch (e) {}
+});
 
 /* ── Chat history sidebar (PostgreSQL-backed) ─────────────────────────── */
 let activeHistoryId = null;
