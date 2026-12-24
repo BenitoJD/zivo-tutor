@@ -83,7 +83,7 @@
       <h1>Private by architecture, not just by <em>promise.</em></h1>
       <p class="lead">Zivo keeps documents, OCR, history and your learning ledger in PostgreSQL on the Zivo server at zivo.fyi. This page explains exactly what stays in your workspace, what leaves it, and the honest limits of an early hosted product.</p>
       <div class="answer">
-        <p><strong>Zivo processes OCR, file extraction, grading, review scheduling and chat history on its server, stored in your account's PostgreSQL workspace.</strong> Voice uses DeepInfra cloud APIs (Whisper ASR and Xiaomi MiMo TTS), so audio for transcription and reply text for synthesis are sent to DeepInfra. Tutor turns, quizzes and diagrams go through Pi to your selected Command Code or OpenCode Go plan, so that call content leaves the workspace. Google OAuth handles sign-in. Zivo itself adds no own telemetry or analytics. The public marketing site loads Google AdSense to display ads, which may set cookies and receive device data under Google's policies; the signed-in study workspace does not load AdSense.</p>
+        <p><strong>Zivo processes OCR, file extraction, grading, review scheduling and chat history on its server, stored in your account's PostgreSQL workspace.</strong> Voice uses DeepInfra cloud APIs (Nemotron ASR and Xiaomi MiMo TTS), so audio for transcription and reply text for synthesis are sent to DeepInfra. Tutor turns, quizzes and diagrams go through Pi to your selected Command Code or OpenCode Go plan, so that call content leaves the workspace. Google OAuth handles sign-in. Zivo itself adds no own telemetry or analytics. The public marketing site loads Google AdSense to display ads, which may set cookies and receive device data under Google's policies; the signed-in study workspace does not load AdSense.</p>
       </div>
     </div>
   </section>
@@ -99,7 +99,7 @@
           <thead><tr><th scope="col">Layer</th><th scope="col">What it handles</th><th scope="col">Where it runs</th><th scope="col">Leaves your workspace?</th></tr></thead>
           <tbody>
             <tr><th scope="row">Google sign-in</th><td>Identity fields (sub, email, name, picture) and sign-in admission</td><td>Browser to Google OAuth; signed session cookie at zivo.fyi</td><td class="partial">Yes - to Google for sign-in</td></tr>
-            <tr><th scope="row">Speech recognition</th><td>Microphone audio → live transcript (Whisper large-v3-turbo)</td><td>Zivo server → DeepInfra API</td><td class="partial">Yes - audio sent to DeepInfra</td></tr>
+            <tr><th scope="row">Speech recognition</th><td>Microphone audio → live transcript (Nemotron-3.5-ASR-Streaming-Multilingual-0.6b)</td><td>Zivo server → DeepInfra API</td><td class="partial">Yes - audio sent to DeepInfra</td></tr>
             <tr><th scope="row">Speech synthesis</th><td>Replies → audible speech (Xiaomi MiMo TTS)</td><td>Zivo server → DeepInfra API</td><td class="partial">Yes - reply text sent to DeepInfra</td></tr>
             <tr><th scope="row">Document extraction &amp; OCR</th><td>PDF, DOCX, HTML, CSV, text and image text</td><td>Local parsers and Tesseract on the Zivo server</td><td class="yes">No - stays in the workspace</td></tr>
             <tr><th scope="row">History &amp; learning ledger</th><td>Chats, quiz attempts, flashcards, review schedule, profile and memories</td><td>PostgreSQL on zivo.fyi, per-account schema</td><td class="yes">No - stored in your workspace database</td></tr>
@@ -132,7 +132,7 @@
         </div>
         <div>
           <h3>Cloud speech and optional web research</h3>
-          <p>Voice uses DeepInfra cloud APIs: recorded audio is sent to Whisper for transcription, and reply text is sent to Xiaomi MiMo TTS for spoken replies. Audio for recognition and reply text for synthesis therefore leave the Zivo server to DeepInfra, whose terms and retention practices apply.</p>
+          <p>Voice uses DeepInfra cloud APIs: recorded audio is sent to DeepInfra Nemotron for transcription, and reply text is sent to Xiaomi MiMo TTS for spoken replies. Audio for recognition and reply text for synthesis therefore leave the Zivo server to DeepInfra, whose terms and retention practices apply.</p>
           <p>When a question needs current or external facts, Pi can call a keyless research helper that queries public search endpoints and fetches a small number of public pages. Those queries and page requests leave the Zivo server. Search output is ranked locally, and the sources it used appear as clickable chips under the reply.</p>
           <p>The operator can disable web research with the environment variable:</p>
           <pre><code>ZIVO_WEB_RESEARCH=0</code></pre>
@@ -156,7 +156,7 @@
             <li><strong>Pi session files:</strong> JSONL transcripts for conversation continuity, written with a per-tenant prefix and pruned after 24 hours by default.</li>
             <li><strong>Uploaded files:</strong> extracted text joins your Source shelf in PostgreSQL; uploads are processed on the Zivo server and are not sent to a cloud storage bucket by Zivo.</li>
             <li><strong>Backups:</strong> verified compressed archives are written under <code>ZIVO_BACKUP_DIR</code>, with a per-tenant subfolder for non-owner accounts.</li>
-            <li><strong>Speech:</strong> there are no local speech models. DeepInfra Whisper and Xiaomi MiMo run in the cloud and receive audio or reply text when voice is used.</li>
+            <li><strong>Speech:</strong> there are no local speech models. DeepInfra Nemotron and Xiaomi MiMo run in the cloud and receive audio or reply text when voice is used.</li>
           </ul>
         </article>
         <article class="card">

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cloud speech capability registry: DeepInfra Whisper ASR + Xiaomi MiMo TTS voice packs.
+"""Cloud speech capability registry: DeepInfra Nemotron ASR + Xiaomi MiMo TTS voice packs.
 
 No local speech models are bundled or loaded. Voices are MiMo-V2.5-tts built-in
 voices resolved per language pack, with English fallback for unsupported packs.
@@ -26,11 +26,11 @@ LEGACY_VOICE_ALIASES: Dict[str, str] = {
 
 PACKS: Dict[str, Dict[str, Any]] = {
     "en": {"label": "English", "voices": ["Mia", "Chloe", "Milo", "Dean"], "default_voice": "Mia", "tts_lang": "en-us",
-           "asr_languages": ["en"], "note": "Cloud speech: DeepInfra Whisper transcription and Xiaomi MiMo voice."},
+           "asr_languages": ["en"], "note": "Cloud speech: DeepInfra Nemotron transcription and Xiaomi MiMo voice."},
     "hi": {"label": "Hindi", "voices": ["Chloe", "Milo"], "default_voice": "Chloe", "tts_lang": "hi",
-           "asr_languages": ["hi"], "note": "Cloud speech: DeepInfra Whisper transcription and Xiaomi MiMo voice (English-capable voice presets)."},
+           "asr_languages": ["hi"], "note": "Cloud speech: DeepInfra Nemotron transcription and Xiaomi MiMo voice (English-capable voice presets)."},
     "mr": {"label": "Marathi", "voices": ["Chloe", "Milo"], "default_voice": "Chloe", "tts_lang": "hi",
-           "asr_languages": ["mr"], "note": "Cloud speech: DeepInfra Whisper transcription and Xiaomi MiMo voice (English-capable voice presets)."},
+           "asr_languages": ["mr"], "note": "Cloud speech: DeepInfra Nemotron transcription and Xiaomi MiMo voice (English-capable voice presets)."},
     "es": {"label": "Spanish", "voices": [], "default_voice": None, "tts_lang": None,
            "asr_languages": ["es"], "note": "No Spanish voice preset yet; replies use the English cloud voice fallback."},
 }
@@ -136,7 +136,7 @@ def capabilities() -> Dict[str, Any]:
         asr_model = cloud_speech.asr_model()
         tts_model = cloud_speech.tts_model()
     except Exception:
-        asr_model = "openai/whisper-large-v3-turbo"
+        asr_model = "nvidia/Nemotron-3.5-ASR-Streaming-Multilingual-0.6b"
         tts_model = "XiaomiMiMo/MiMo-V2.5-tts"
     packs = []
     asr_hints: List[str] = []

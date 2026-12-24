@@ -1245,7 +1245,7 @@ html[data-theme="dark"] .work-latest:hover{background:rgba(30,38,58,.96)}
    LIVE MESSAGE BUBBLE - Tide Glass
    While the learner speaks, the live bubble is a luminous glass capsule
    with a slowly orbiting gradient light ring, a mic-reactive waveform
-   and a quiet "Listening" label. As cloud Whisper interim words arrive they replace
+   and a quiet "Listening" label. As cloud Nemotron interim words arrive they replace
    the wave with ink text and a soft glowing caret. Stopping fades the
    ring and settles into the normal sent-bubble material.
    ═══════════════════════════════════════════════════════════════ */
@@ -7814,7 +7814,7 @@ html[data-theme="dark"] .selection-dot{background:#b4b4b4!important}
 <noscript>
   <div style="max-width:760px;margin:40px auto;padding:24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#12151c;background:#fcfcfa;line-height:1.6">
     <h1>Zivo - a voice-first AI tutor workspace</h1>
-    <p>Zivo is a voice-first AI tutor that explains ideas by voice or text, grounds answers in documents you upload, checks understanding with quizzes and study aids, and schedules spaced review. Your documents, OCR, history and review state live in your own PostgreSQL workspace; voice uses DeepInfra Whisper and Xiaomi MiMo cloud APIs, and explanations and diagrams run through Pi with your selected LLM plan.</p>
+    <p>Zivo is a voice-first AI tutor that explains ideas by voice or text, grounds answers in documents you upload, checks understanding with quizzes and study aids, and schedules spaced review. Your documents, OCR, history and review state live in your own PostgreSQL workspace; voice uses DeepInfra Nemotron ASR and Xiaomi MiMo cloud APIs, and explanations and diagrams run through Pi with your selected LLM plan.</p>
     <p><a href="/site/">How Zivo works</a> · <a href="/site/compare/">Compare</a> · <a href="/site/faq/">FAQ</a> · <a href="/site/privacy/">Privacy</a> · <a href="https://github.com/BenitoJD/zivo-tutor">Source on GitHub</a></p>
   </div>
 </noscript>
@@ -13316,7 +13316,7 @@ function closeWritingPanel(refocus) {
 
 /* ── Live message bubble ─────────────────────────────────────────────────
    The microphone is tapped as 16 kHz mono float32 PCM and posted in ~250 ms
-   chunks to /api/listening/chunk. Cloud Whisper streams the growing transcript
+   chunks to /api/listening/chunk. Cloud Nemotron streams the growing transcript
    into a real right-aligned user bubble in the thread while the learner is
    still speaking. On stop, /api/listening/end returns the final text and the
    same bubble becomes the sent turn directly (no second ASR pass). Any
@@ -14779,7 +14779,7 @@ function renderVoiceLabExtras() {
   // 2. Pronunciation & reading coach card.
   const readCard = wsNode('section', 'pg-card');
   readCard.appendChild(wsNode('h2', 'pg-card-title', 'Pronunciation and reading coach'));
-  readCard.appendChild(wsNode('p', 'pg-card-sub', 'Read the passage aloud. Cloud Whisper (DeepInfra) listens and compares each word with the text, showing missed and misread words, accuracy and words per minute.'));
+  readCard.appendChild(wsNode('p', 'pg-card-sub', 'Read the passage aloud. Cloud Nemotron ASR (DeepInfra) listens and compares each word with the text, showing missed and misread words, accuracy and words per minute.'));
   const pField = wsNode('label', 'weekly-field', 'Practice passage');
   const sel = document.createElement('select'); sel.id = 'rcPassageSelect';
   const opt0 = document.createElement('option'); opt0.value = ''; opt0.textContent = 'Custom passage below'; sel.appendChild(opt0);
@@ -17194,9 +17194,9 @@ const SPEECH_PACKS_FALLBACK = (function () {
     defaults: { language: 'en', voice: 'Mia', lang: 'en-us' },
     voices: Object.keys(voices).map(function (id) { return Object.assign({}, voices[id]); }),
     packs: [
-      { code: 'en', label: 'English', voices: voiceList(['Mia', 'Chloe', 'Milo', 'Dean']), default_voice: 'Mia', tts_lang: 'en-us', tts_available: true, note: 'Cloud speech: DeepInfra Whisper transcription and Xiaomi MiMo voice.' },
-      { code: 'hi', label: 'Hindi', voices: voiceList(['Chloe', 'Milo']), default_voice: 'Chloe', tts_lang: 'hi', tts_available: true, note: 'Cloud speech: DeepInfra Whisper transcription and Xiaomi MiMo voice (English-capable voice presets).' },
-      { code: 'mr', label: 'Marathi', voices: voiceList(['Chloe', 'Milo']), default_voice: 'Chloe', tts_lang: 'hi', tts_available: true, note: 'Cloud speech: DeepInfra Whisper transcription and Xiaomi MiMo voice (English-capable voice presets).' },
+      { code: 'en', label: 'English', voices: voiceList(['Mia', 'Chloe', 'Milo', 'Dean']), default_voice: 'Mia', tts_lang: 'en-us', tts_available: true, note: 'Cloud speech: DeepInfra Nemotron transcription and Xiaomi MiMo voice.' },
+      { code: 'hi', label: 'Hindi', voices: voiceList(['Chloe', 'Milo']), default_voice: 'Chloe', tts_lang: 'hi', tts_available: true, note: 'Cloud speech: DeepInfra Nemotron transcription and Xiaomi MiMo voice (English-capable voice presets).' },
+      { code: 'mr', label: 'Marathi', voices: voiceList(['Chloe', 'Milo']), default_voice: 'Chloe', tts_lang: 'hi', tts_available: true, note: 'Cloud speech: DeepInfra Nemotron transcription and Xiaomi MiMo voice (English-capable voice presets).' },
       { code: 'es', label: 'Spanish', voices: [], default_voice: null, tts_lang: null, tts_available: false, note: 'No Spanish voice preset yet; replies use the English cloud voice fallback.' }
     ]
   };
@@ -24289,7 +24289,7 @@ function renderHelpPage() {
   privacy.appendChild(uiPageIconTitle('shield', 'Your data and privacy'));
   privacy.appendChild(wsNode('p', 'pg-card-sub', 'A plain-language summary of what stays in your workspace and what leaves it when you use a cloud feature.'));
   ['Chats, sources, study aids, profile, memories and review history stay in your workspace PostgreSQL schema.',
-   'Voice requests send audio to DeepInfra Whisper and reply text to Xiaomi MiMo TTS when speech is used.',
+   'Voice requests send audio to DeepInfra Nemotron ASR and reply text to Xiaomi MiMo TTS when speech is used.',
    'Tutor turns and illustrations run through Pi with the language model plan selected in Settings.',
    'Google receives your sign-in identity when you use Google sign-in; Zivo adds no analytics or third-party tracking scripts.'
   ].forEach(function (line) { privacy.appendChild(wsNode('p', 'ui-muted', '· ' + line)); });

@@ -145,7 +145,7 @@ class SecurityHardeningUnitTests(unittest.TestCase):
 
         def fake_transcribe(pcm, **_kw):
             calls.append(len(pcm))
-            return {'text': 'hello world', 'secs': 0.01, 'model': 'openai/whisper-large-v3-turbo'}
+            return {'text': 'hello world', 'secs': 0.01, 'model': 'nvidia/Nemotron-3.5-ASR-Streaming-Multilingual-0.6b'}
 
         with mock.patch.dict(os.environ, {'DEEPINFRA_API_KEY': 'test-key'}):
             with mock.patch.object(tutor_app, 'LISTEN_CLOUD_INTERIM_WINDOW_SEC', 2.0), \

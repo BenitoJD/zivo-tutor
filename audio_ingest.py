@@ -4,7 +4,7 @@
 Uploads are streamed to a tenant temp file by ``feature_sources.py`` and handed
 to a bounded background worker. The worker normalizes to 16 kHz mono PCM with
 ffmpeg, slices <= 10 minute WAV chunks, transcribes each chunk through
-DeepInfra Whisper (``cloud_speech.transcribe_bytes``), stitches ``[MM:SS]``
+DeepInfra Nemotron (``cloud_speech.transcribe_bytes``), stitches ``[MM:SS]``
 text and saves one document with ``source='audio'``.
 
 Missing ffmpeg or DEEPINFRA_API_KEY surfaces as a readable 503 before queuing.

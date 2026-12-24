@@ -36,7 +36,7 @@
   "settings.levelIntermediate": "Intermedio",
   "settings.levelAdvanced": "Avanzado",
   "settings.voicePack": "Idioma de la voz hablada",
-  "settings.voicePackSub": "Voces en la nube (DeepInfra Whisper + Xiaomi MiMo). El reconocimiento de voz admite varios idiomas; escribir funciona en cualquier idioma.",
+  "settings.voicePackSub": "Voces en la nube (DeepInfra Nemotron + Xiaomi MiMo). El reconocimiento de voz admite varios idiomas; escribir funciona en cualquier idioma.",
   "vocab.title": "Cuaderno de vocabulario",
   "vocab.sub": "Guarda palabras y frases de las respuestas o fuentes. Se añaden al repaso espaciado cuando se guardan desde un chat.",
   "vocab.termPh": "Palabra o frase",

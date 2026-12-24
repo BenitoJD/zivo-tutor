@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Cloud speech adapters: DeepInfra Whisper ASR + Xiaomi MiMo TTS (cloud only).
+"""Cloud speech adapters: DeepInfra Nemotron ASR + Xiaomi MiMo TTS (cloud only).
 
 Zivo no longer loads local ASR/TTS models. All speech recognition and
 synthesis goes through DeepInfra APIs and requires DEEPINFRA_API_KEY:
 
   DEEPINFRA_API_KEY=...                    (never commit; set in the environment)
-  ZIVO_ASR_MODEL=openai/whisper-large-v3-turbo
+  ZIVO_ASR_MODEL=nvidia/Nemotron-3.5-ASR-Streaming-Multilingual-0.6b
   ZIVO_TTS_MODEL=XiaomiMiMo/MiMo-V2.5-tts
   ZIVO_TTS_VOICE=Mia                       (optional override for the MiMo voice)
   ZIVO_TTS_INSTRUCT=...                    (optional style instruction)
@@ -31,7 +31,7 @@ import requests
 import soundfile as sf
 
 DEFAULT_BASE_URL = "https://api.deepinfra.com"
-DEFAULT_ASR_MODEL = "openai/whisper-large-v3-turbo"
+DEFAULT_ASR_MODEL = "nvidia/Nemotron-3.5-ASR-Streaming-Multilingual-0.6b"
 DEFAULT_TTS_MODEL = "XiaomiMiMo/MiMo-V2.5-tts"
 DEFAULT_TTS_VOICE = "Mia"
 DEFAULT_TTS_INSTRUCT = "Speak in a warm, clear, friendly voice, like an engaging personal tutor."
@@ -89,7 +89,7 @@ def _retries() -> int:
 
 
 def asr_provider() -> str:
-    """Speech is cloud-only: ASR is always DeepInfra Whisper."""
+    """Speech is cloud-only: ASR is always DeepInfra Nemotron."""
     return "deepinfra"
 
 
@@ -209,11 +209,13 @@ def asr_auth_headers() -> dict:
 
 def transcribe_bytes(raw: bytes, *, filename: str = "audio.wav", mime: str = "audio/wav",
                      language: str | None = None, fast: bool = False) -> dict:
-    """Transcribe one audio file via DeepInfra's OpenAI-compatible Whisper endpoint.
+    """Transcribe one audio file via DeepInfra's OpenAI-compatible speech-to-text endpoint.
 
-    ``fast=True`` asks for the compact JSON response without word/segment
-    timestamps; live captions and the final live utterance only need text, and
-    it trims transcription latency on the stop path.
+    The default model is Nemotron 3.5 ASR Streaming Multilingual, served by
+    DeepInfra's file transcription endpoint with OpenAI-compatible
+    ``verbose_json`` output (word and segment timestamps). ``fast=True`` asks
+    for the compact JSON response without timestamps; live captions and the
+    final live utterance only need text.
 
     Returns {text, duration, language, words, segments, secs, model, request_id}.
     """

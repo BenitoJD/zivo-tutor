@@ -1699,11 +1699,11 @@ def transcribe_upload(audio_b64, mime, language=None):
             except OSError: pass
 
 
-# ── Live listening: cloud Whisper captions while the learner speaks ──────────
+# ── Live listening: cloud Nemotron captions while the learner speaks ─────────
 # The browser taps the microphone as 16 kHz mono float32 PCM and posts ~250 ms
 # chunks to /api/listening/chunk. The server buffers the PCM, runs background
-# Whisper interim passes for live captions, and sends the full utterance to
-# DeepInfra Whisper on /api/listening/end. There are no local speech models.
+# Nemotron interim passes for live captions, and sends the full utterance to
+# DeepInfra Nemotron on /api/listening/end. There are no local speech models.
 listen_streams = {}
 LISTEN_LOCK = threading.Lock()
 LISTEN_IDLE_TTL_SEC = 90.0
@@ -1786,7 +1786,7 @@ def _tail_pcm(pcm_parts, max_samples):
     return np.concatenate(chunks)
 
 def start_live_listen(language=None):
-    """Open one cloud Whisper live stream buffer; stale streams are closed first."""
+    """Open one cloud Nemotron live stream buffer; stale streams are closed first."""
     if not flags.flag('ZIVO_LIVE_LISTEN', True):
         raise cloud_speech.CloudSpeechError(
             'Live listening is disabled on this server (ZIVO_LIVE_LISTEN=0).')
@@ -1883,7 +1883,7 @@ def feed_live_listen(lid, pcm):
     return _feed_cloud_live_listen(item, pcm)
 
 def end_live_listen(lid):
-    """Finalize a cloud live stream with DeepInfra Whisper (None if unknown)."""
+    """Finalize a cloud live stream with DeepInfra Nemotron (None if unknown)."""
     with LISTEN_LOCK:
         item = listen_streams.pop(_tkey(lid), None)
     if item is None:
@@ -4668,7 +4668,7 @@ class H(BaseHTTPRequestHandler):
                         'latest': backups[0] if backups else None},
             'retention': retention,
             'leaves_mac': [
-                {'what': 'Cloud speech (DeepInfra Whisper ASR + Xiaomi MiMo TTS)', 'when': 'whenever live listening, uploaded audio, voice quiz answers or spoken replies are used; audio and reply text go to DeepInfra'},
+                {'what': 'Cloud speech (DeepInfra Nemotron ASR + Xiaomi MiMo TTS)', 'when': 'whenever live listening, uploaded audio, voice quiz answers or spoken replies are used; audio and reply text go to DeepInfra'},
                 {'what': 'Pi tutor, writing/quiz/hint and diagram model calls', 'when': 'when you ask Zivo, run a writing review, generate study aids or diagrams; the text needed for the task goes to the selected LLM provider'},
                 {'what': 'Web research pages', 'when': 'only when Pi chooses the web_research tool for a question'},
                 {'what': 'Google sign-in', 'when': 'only when you choose Sign in with Google; Google verifies your identity and returns your email and profile'},
@@ -5516,7 +5516,7 @@ class H(BaseHTTPRequestHandler):
             except Exception as _doc_err:
                 _doc_health = {'ok': False, 'error': str(_doc_err)[:120]}
             _live_ready = bool(cloud_speech.asr_available() and flags.flag('ZIVO_LIVE_LISTEN', True))
-            self._send(200, {'ok':True,'mode':'tutor','llm':llm_models.active_selection()['model'],'llm_provider':llm_models.active_selection()['provider'],'llm_plan':llm_models.active_selection()['plan'],'llm_options':llm_models.options(),'llm_runner':'pi','reasoning':'smart-auto','reasoning_levels':list(EFFORT_LEVELS),'reasoning_modes':['auto'] + list(EFFORT_LEVELS),'asr':cloud_speech.asr_label(),'live_listening':_live_ready,'live_asr':'deepinfra-whisper-interim','tts':cloud_speech.tts_label(),'speech_providers':{'asr':ASR_PROVIDER,'tts':TTS_PROVIDER},'uploads':True,'code_review':True,'review_queue':True,'voice_speed':{'default':VOICE_SPEED_DEFAULT,'min':VOICE_SPEED_MIN,'max':VOICE_SPEED_MAX,'key':'zivo-voice-speed'},'writing_coach':{'available':pi_writing_available(),'max_messages':writing_coach.MAX_MESSAGES,'max_chars':writing_coach.MAX_TOTAL_CHARS,'prompt_version':writing_coach.PROMPT_VERSION},'pi_diagram':pi_available(),'pi_tutor':pi_tutor_available(),'pi_hint':pi_hint_available(),'pi_quiz_pack':pi_quiz_pack_available(),'pi_selection':pi_selection_available(),'pi_notes':pi_notes_available(),'pi_diagrams':pi_diagrams_available(),'saved_selections':True,'web_research': flags.flag('ZIVO_WEB_RESEARCH', True),'document_search':'bm25-on-demand','compaction': compaction_settings(),'warm_pool': warm_pool_status(),'speech_packs': speech_packs.capabilities(),'locales': list(learner_style.UI_LANGUAGES),'translit': True,'vocab_notebook': True,'history': True, 'database': history_db.health(), 'documents': _doc_health, 'tts_cache': tts_cache.cache_stats(), 'personas': list(learner_style.PERSONA_KEYS), 'cache':_pi_cache_view(),'pi_cache': pi_cache_snapshot()})
+            self._send(200, {'ok':True,'mode':'tutor','llm':llm_models.active_selection()['model'],'llm_provider':llm_models.active_selection()['provider'],'llm_plan':llm_models.active_selection()['plan'],'llm_options':llm_models.options(),'llm_runner':'pi','reasoning':'smart-auto','reasoning_levels':list(EFFORT_LEVELS),'reasoning_modes':['auto'] + list(EFFORT_LEVELS),'asr':cloud_speech.asr_label(),'live_listening':_live_ready,'live_asr':'deepinfra-nemotron-interim','tts':cloud_speech.tts_label(),'speech_providers':{'asr':ASR_PROVIDER,'tts':TTS_PROVIDER},'uploads':True,'code_review':True,'review_queue':True,'voice_speed':{'default':VOICE_SPEED_DEFAULT,'min':VOICE_SPEED_MIN,'max':VOICE_SPEED_MAX,'key':'zivo-voice-speed'},'writing_coach':{'available':pi_writing_available(),'max_messages':writing_coach.MAX_MESSAGES,'max_chars':writing_coach.MAX_TOTAL_CHARS,'prompt_version':writing_coach.PROMPT_VERSION},'pi_diagram':pi_available(),'pi_tutor':pi_tutor_available(),'pi_hint':pi_hint_available(),'pi_quiz_pack':pi_quiz_pack_available(),'pi_selection':pi_selection_available(),'pi_notes':pi_notes_available(),'pi_diagrams':pi_diagrams_available(),'saved_selections':True,'web_research': flags.flag('ZIVO_WEB_RESEARCH', True),'document_search':'bm25-on-demand','compaction': compaction_settings(),'warm_pool': warm_pool_status(),'speech_packs': speech_packs.capabilities(),'locales': list(learner_style.UI_LANGUAGES),'translit': True,'vocab_notebook': True,'history': True, 'database': history_db.health(), 'documents': _doc_health, 'tts_cache': tts_cache.cache_stats(), 'personas': list(learner_style.PERSONA_KEYS), 'cache':_pi_cache_view(),'pi_cache': pi_cache_snapshot()})
         elif path == '/api/tts':
             self.api_tts_get()
         elif path == '/api/sessions':

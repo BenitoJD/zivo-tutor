@@ -36,7 +36,7 @@
   "settings.levelIntermediate": "मध्यम",
   "settings.levelAdvanced": "प्रगत",
   "settings.voicePack": "बोलल्या जाणाऱ्या आवाजाची भाषा",
-  "settings.voicePackSub": "क्लाउड व्हॉइस प्रीसेट (DeepInfra Whisper + Xiaomi MiMo). वाणी ओळख अनेक भाषा समर्थते; टायपिंग कोणत्याही भाषेत चालते.",
+  "settings.voicePackSub": "क्लाउड व्हॉइस प्रीसेट (DeepInfra Nemotron + Xiaomi MiMo). वाणी ओळख अनेक भाषा समर्थते; टायपिंग कोणत्याही भाषेत चालते.",
   "vocab.title": "शब्दसंग्रह वही",
   "vocab.sub": "उत्तरे किंवा स्रोतांमधून शब्द आणि वाक्ये जतन करा. चॅटमधून जतन केलेले शब्द उजळणीत जोडले जातात.",
   "vocab.termPh": "शब्द किंवा वाक्यांश",

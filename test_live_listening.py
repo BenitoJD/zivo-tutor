@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit + API tests for cloud-only live listening: DeepInfra Whisper interim/final captions."""
+"""Unit + API tests for cloud-only live listening: DeepInfra Nemotron interim/final captions."""
 import os
 import time
 import unittest
@@ -45,9 +45,9 @@ def _load_sample():
 def _fake_transcribe(pcm, **_kw):
     seconds = len(pcm) / 16000.0
     if seconds >= 10.0:
-        return {'text': FINAL_TEXT, 'secs': 0.01, 'model': 'openai/whisper-large-v3-turbo'}
+        return {'text': FINAL_TEXT, 'secs': 0.01, 'model': 'nvidia/Nemotron-3.5-ASR-Streaming-Multilingual-0.6b'}
     return {'text': 'I am a final year computer science student.', 'secs': 0.01,
-            'model': 'openai/whisper-large-v3-turbo'}
+            'model': 'nvidia/Nemotron-3.5-ASR-Streaming-Multilingual-0.6b'}
 
 
 class CloudLiveListeningTests(unittest.TestCase):

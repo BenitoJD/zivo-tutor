@@ -5,7 +5,7 @@
 1. **Tutor turns**: one-shot Pi **RPC** processes with a persistent Pi session per conversation, custom Zivo system prompt, no tools, `max` thinking.
 2. **Diagrams**: Pi JSON mode with the `diagram-design` skill, real Chrome geometry checker, preview self-review and revision loop.
 
-There are no direct OpenCode/DeepSeek API calls in Zivo. Speech runs through DeepInfra cloud APIs (Whisper ASR + Xiaomi MiMo TTS), while OCR/extraction, block parsing and geometry checks are deterministic local components. Pi's built-in `opencode-go` provider runs `deepseek-v4.1-flash`; the local OpenCode Go key (`~/.local/share/opencode/auth.json`) is only passed to the Pi child via `OPENCODE_API_KEY` and is never written to the repo. Child Pi processes inherit only a minimal non-secret environment plus the selected provider key.
+There are no direct OpenCode/DeepSeek API calls in Zivo. Speech runs through DeepInfra cloud APIs (Nemotron ASR + Xiaomi MiMo TTS), while OCR/extraction, block parsing and geometry checks are deterministic local components. Pi's built-in `opencode-go` provider runs `deepseek-v4.1-flash`; the local OpenCode Go key (`~/.local/share/opencode/auth.json`) is only passed to the Pi child via `OPENCODE_API_KEY` and is never written to the repo. Child Pi processes inherit only a minimal non-secret environment plus the selected provider key.
 
 ## Install
 

@@ -36,7 +36,7 @@
   "settings.levelIntermediate": "Intermediate",
   "settings.levelAdvanced": "Advanced",
   "settings.voicePack": "Spoken voice language",
-  "settings.voicePackSub": "Cloud voice presets (DeepInfra Whisper + Xiaomi MiMo). Speech recognition supports multiple languages; typing works in any language.",
+  "settings.voicePackSub": "Cloud voice presets (DeepInfra Nemotron + Xiaomi MiMo). Speech recognition supports multiple languages; typing works in any language.",
   "vocab.title": "Vocabulary notebook",
   "vocab.sub": "Save words and phrases from replies or sources. They join spaced review and sync to the Learning Ledger when saved from a chat.",
   "vocab.termPh": "Word or phrase",

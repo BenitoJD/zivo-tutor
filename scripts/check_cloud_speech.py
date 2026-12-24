@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Live check for Zivo's cloud speech providers (DeepInfra Whisper + MiMo TTS).
+"""Live check for Zivo's cloud speech providers (DeepInfra Nemotron + MiMo TTS).
 
 Usage:
   set -a; . ~/.config/zivo/speech.env; set +a

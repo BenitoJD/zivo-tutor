@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for cloud_speech (DeepInfra Whisper ASR + MiMo TTS adapters)."""
+"""Unit tests for cloud_speech (DeepInfra Nemotron ASR + MiMo TTS adapters)."""
 import base64
 import io
 import json
@@ -59,24 +59,24 @@ class ProviderConfigTests(unittest.TestCase):
             self.assertEqual(cloud_speech.tts_provider(), "deepinfra")
             self.assertFalse(cloud_speech.asr_available())
             self.assertFalse(cloud_speech.tts_available())
-            self.assertEqual(cloud_speech.asr_label(), "deepinfra:openai/whisper-large-v3-turbo")
+            self.assertEqual(cloud_speech.asr_label(), "deepinfra:nvidia/Nemotron-3.5-ASR-Streaming-Multilingual-0.6b")
             self.assertEqual(cloud_speech.tts_label(), "deepinfra:XiaomiMiMo/MiMo-V2.5-tts")
         with _FakeCtx({"DEEPINFRA_API_KEY": "test-key"}):
             self.assertEqual(cloud_speech.asr_provider(), "deepinfra")
             self.assertEqual(cloud_speech.tts_provider(), "deepinfra")
             self.assertTrue(cloud_speech.asr_available())
             self.assertTrue(cloud_speech.tts_available())
-            self.assertEqual(cloud_speech.asr_label(), "deepinfra:openai/whisper-large-v3-turbo")
+            self.assertEqual(cloud_speech.asr_label(), "deepinfra:nvidia/Nemotron-3.5-ASR-Streaming-Multilingual-0.6b")
             self.assertEqual(cloud_speech.tts_label(), "deepinfra:XiaomiMiMo/MiMo-V2.5-tts")
 
     def test_models_env_and_no_local_fallback(self):
         with _FakeCtx({"ZIVO_ASR_PROVIDER": "local", "ZIVO_TTS_PROVIDER": "local",
-                       "ZIVO_ASR_MODEL": "openai/whisper-large-v3",
+                       "ZIVO_ASR_MODEL": "nvidia/Nemotron-3.5-ASR-Custom",
                        "ZIVO_TTS_MODEL": "XiaomiMiMo/MiMo-V2.5-tts"}):
             # Legacy provider env vars cannot switch speech back to local models.
             self.assertEqual(cloud_speech.asr_provider(), "deepinfra")
             self.assertEqual(cloud_speech.tts_provider(), "deepinfra")
-            self.assertEqual(cloud_speech.asr_label(), "deepinfra:openai/whisper-large-v3")
+            self.assertEqual(cloud_speech.asr_label(), "deepinfra:nvidia/Nemotron-3.5-ASR-Custom")
             self.assertEqual(cloud_speech.tts_label(), "deepinfra:XiaomiMiMo/MiMo-V2.5-tts")
             self.assertFalse(cloud_speech.asr_available())
 
@@ -111,7 +111,7 @@ class AsrTests(unittest.TestCase):
         self.assertEqual(out["text"], "Hello world.")
         self.assertEqual(out["duration"], 1.25)
         self.assertEqual(out["language"], "en")
-        self.assertEqual(out["model"], "openai/whisper-large-v3-turbo")
+        self.assertEqual(out["model"], "nvidia/Nemotron-3.5-ASR-Streaming-Multilingual-0.6b")
         self.assertEqual(len(out["words"]), 1)
         self.assertEqual(out["request_id"], "r1")
         self.assertTrue(out["secs"] >= 0)
@@ -119,7 +119,7 @@ class AsrTests(unittest.TestCase):
         self.assertEqual(args[0], "https://api.deepinfra.com/v1/audio/transcriptions")
         self.assertEqual(kwargs["headers"]["Authorization"], "Bearer test-key")
         fields = dict([(k, v) for k, v in kwargs["data"]])
-        self.assertEqual(fields["model"], "openai/whisper-large-v3-turbo")
+        self.assertEqual(fields["model"], "nvidia/Nemotron-3.5-ASR-Streaming-Multilingual-0.6b")
         self.assertEqual(fields["response_format"], "verbose_json")
         self.assertEqual(fields["language"], "en")
         self.assertEqual(kwargs["files"][0][1][0], "a.wav")

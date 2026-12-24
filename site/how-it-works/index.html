@@ -57,7 +57,7 @@
       "description": "Zivo's five-step learning loop: ask by voice or text, ground in documents, check understanding, visualize, and schedule spaced review.",
       "totalTime": "PT10M",
       "step": [
-        {"@type": "HowToStep", "position": 1, "name": "Ask by voice or text", "text": "Tap the orb and speak, or type a question. The browser streams audio chunks to Zivo, which transcribes them with DeepInfra Whisper so the learner's words appear in the thread while they speak."},
+        {"@type": "HowToStep", "position": 1, "name": "Ask by voice or text", "text": "Tap the orb and speak, or type a question. The browser streams audio chunks to Zivo, which transcribes them with DeepInfra Nemotron so the learner's words appear in the thread while they speak."},
         {"@type": "HowToStep", "position": 2, "name": "Ground the answer in documents", "text": "Attach PDFs, notes, slides, spreadsheets or images. Zivo extracts them with local parsers and OCR, prioritizes the attached material, names the file or section, and only then uses its own knowledge or optional web research."},
         {"@type": "HowToStep", "position": 3, "name": "Check understanding", "text": "A quick check, a Spot-the-bug code review, or a follow-up question asks the learner to retrieve or apply the idea instead of just recognizing it."},
         {"@type": "HowToStep", "position": 4, "name": "Make the idea visible", "text": "When structure matters, Zivo adds a study block or a Pi-redrawn diagram: a flowchart, mind map, timeline, comparison table, key terms, steps or flashcards."},
@@ -97,7 +97,7 @@
       <h1>Explain. Check. <em>Draw.</em> Remember.</h1>
       <p class="lead">Zivo is built around one loop: ground the answer in the learner’s own material, check that the idea landed, turn it into something visible when that helps, and bring it back at the right moment.</p>
       <div class="answer">
-        <p><strong>Zivo teaches through a documents-first loop: a clear explanation, an active check, a visual or study aid when it earns its place, and a scheduled review.</strong> Every learner turn runs through Pi with your selected Command Code or OpenCode Go plan. Speech recognition and synthesis use DeepInfra cloud APIs (Whisper and Xiaomi MiMo TTS), so audio is sent to DeepInfra; OCR, file parsing, grading, guards and the review scheduler run deterministically on the Zivo server.</p>
+        <p><strong>Zivo teaches through a documents-first loop: a clear explanation, an active check, a visual or study aid when it earns its place, and a scheduled review.</strong> Every learner turn runs through Pi with your selected Command Code or OpenCode Go plan. Speech recognition and synthesis use DeepInfra cloud APIs (Nemotron and Xiaomi MiMo TTS), so audio is sent to DeepInfra; OCR, file parsing, grading, guards and the review scheduler run deterministically on the Zivo server.</p>
       </div>
     </div>
   </section>
@@ -113,7 +113,7 @@
         <article class="card">
           <span class="card-kicker">01</span>
           <h3>Ask by voice or text</h3>
-          <p>Tap the orb and speak: the browser streams short audio chunks to Zivo, which buffers them and asks DeepInfra Whisper for interim tentative words while you speak and a final transcript when you stop. Typed questions take the same path. Zivo can also read replies aloud with Xiaomi MiMo TTS and reveal each word in time with playback.</p>
+          <p>Tap the orb and speak: the browser streams short audio chunks to Zivo, which buffers them and asks DeepInfra Nemotron for interim tentative words while you speak and a final transcript when you stop. Typed questions take the same path. Zivo can also read replies aloud with Xiaomi MiMo TTS and reveal each word in time with playback.</p>
         </article>
         <article class="card">
           <span class="card-kicker">02</span>
@@ -242,7 +242,7 @@
       <div class="grid-2">
         <article class="card">
           <h3>Listening</h3>
-          <p>The browser sends short mono float32 PCM chunks to Zivo’s server, which buffers them and sends new speech to DeepInfra Whisper for interim tentative words. Your words appear in the flat live bubble while you speak; stopping sends the full utterance for the final transcript (measured around 3 seconds for a 12-second clip) and sends it straight to the tutor turn - no second speech pass. Audio is sent to DeepInfra for transcription, and cancelling discards the buffer without calling the API.</p>
+          <p>The browser sends short mono float32 PCM chunks to Zivo’s server, which buffers them and sends new speech to DeepInfra Nemotron for interim tentative words. Your words appear in the flat live bubble while you speak; stopping sends the full utterance for the final transcript (measured 2.95-11.9 seconds for a 12-second clip depending on provider load) and sends it straight to the tutor turn - no second speech pass. Audio is sent to DeepInfra for transcription, and cancelling discards the buffer without calling the API.</p>
         </article>
         <article class="card">
           <h3>Speaking</h3>
@@ -263,7 +263,7 @@
         <table>
           <thead><tr><th scope="col">Handled by Pi</th><th scope="col">Handled deterministically or by cloud speech adapters</th></tr></thead>
           <tbody>
-            <tr><td>Tutor explanations, follow-ups and quiz/study-block decisions</td><td>Speech recognition (DeepInfra Whisper) and speech synthesis (Xiaomi MiMo) through cloud APIs, with audio sent to DeepInfra</td></tr>
+            <tr><td>Tutor explanations, follow-ups and quiz/study-block decisions</td><td>Speech recognition (DeepInfra Nemotron) and speech synthesis (Xiaomi MiMo) through cloud APIs, with audio sent to DeepInfra</td></tr>
             <tr><td>Diagram illustration (a separate Pi pass with a checker)</td><td>File extraction, Tesseract OCR, document map and BM25 retrieval</td></tr>
             <tr><td>Optional web research through a keyless Pi extension</td><td>Block parsing/validation, visual-coherence repair, code-review grading</td></tr>
             <tr><td>Writing coach analysis and learner-memory tool calls</td><td>Learning Ledger scheduling, review grading and mastery aggregation</td></tr>
