@@ -1053,7 +1053,7 @@ class DiagramsDbApiTests(unittest.TestCase):
         css = (root / 'web' / 'diagrams.css').read_text(encoding='utf-8')
         for needle in ('/diagrams.css', '/diagrams.js', 'pageDiagrams', 'data-page-link="diagrams"',
                        "diagrams: { label: 'Diagrams'", "g: 'diagrams'", '<kbd>G</kbd> Diagrams',
-                       "id: 'page-diagrams'", 'Interactive Archify diagrams'):
+                       "id: 'page-diagrams'", 'Clear diagrams and cartoon explainers'):
             self.assertIn(needle, index, needle)
         for needle in ('/api/diagrams/generate', '/refine', '/study', '/download?format=html',
                        '/download?format=json', '/view?theme=', 'dgGenerateBtn', 'dgRefineBtn',

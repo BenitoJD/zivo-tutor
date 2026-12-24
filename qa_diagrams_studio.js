@@ -116,16 +116,32 @@ async function main() {
     }
     throw new Error('iframe eval failed: ' + last);
   }
+  async function dismissStarter() {
+    try {
+      await ev("(() => { const m = document.getElementById('starterModal'); if (m) { const s = document.getElementById('starterSkipBtn'); if (s) s.click(); else m.remove(); } return true; })()");
+      await sleep(150);
+    } catch (e) {}
+  }
+  async function shotClean(name) {
+    await dismissStarter();
+    try {
+      await ev("(() => { let s = document.getElementById('qaShotStyle'); if (!s) { s = document.createElement('style'); s.id = 'qaShotStyle'; s.textContent = '#toast{display:none!important;opacity:0!important;visibility:hidden!important}'; document.head.appendChild(s); } return true; })()");
+      await c.shot(name);
+      await ev("(() => { const s = document.getElementById('qaShotStyle'); if (s) s.remove(); return true; })()");
+    } catch (e) { await c.shot(name).catch(function () {}); }
+  }
   await c.load('light');
   await ev("navigatePage('diagrams')");
   const booted = await c.waitFor("document.body.dataset.page === 'diagrams' && window.ZivoDiagrams && ZivoDiagrams.state().loaded && ZivoDiagrams.state().frameLoaded && !!document.querySelector('.dg-frame')", 12000);
   await sleep(350);
+  await dismissStarter();
 
   const shell = await ev("(() => { const st = ZivoDiagrams.state(); const frame = document.getElementById('dgFrame'); return { navActive: document.querySelector('.side-nav-item[data-page-link=diagrams]').classList.contains('is-active'), tabs: document.querySelectorAll('.dg-tab').length, types: document.querySelectorAll('.dg-type-btn').length, presets: document.querySelectorAll('.dg-preset-opt').length, saved: document.querySelectorAll('.dg-card').length, currentId: st.current && st.current.id, currentTitle: st.current && st.current.title, options: st.options, iframeSrc: st.frameSrc, frameLoaded: st.frameLoaded, toolbar: ['dgOpenFullBtn','dgDownloadHtmlBtn','dgDownloadJsonBtn','dgExplainBtn','dgQuizBtn'].every(id => !!document.getElementById(id)), gen: !!document.getElementById('dgGenerateBtn'), refine: !!document.getElementById('dgRefineBtn'), cmd: getCmdkItems().some(i => i.id === 'page-diagrams' && i.keys.join('') === 'GG'), mobileStrip: !!document.querySelector('.mobile-page-strip button[data-page-link=diagrams]'), docW: document.documentElement.scrollWidth, vw: innerWidth }; })()");
   check('Diagrams studio page opens and auto-loads the newest saved diagram',
     booted && shell.navActive && shell.tabs === 3 && shell.types === 10 && shell.presets === 9 && shell.saved === 2 && shell.currentId === seed.arch_id && shell.currentTitle === 'HTTPS login flow' && shell.options.type === 'architecture' && shell.options.preset === 'signal-flow' && shell.iframeSrc === ('/api/diagrams/' + seed.arch_id + '/view?theme=light') && shell.frameLoaded && shell.toolbar && shell.gen && shell.refine && shell.cmd && shell.mobileStrip && shell.docW <= shell.vw + 1,
     JSON.stringify(shell));
-  await c.shot('diagrams_desktop_light');
+  await shotClean('diagrams_desktop_light');
+  await ev("window.scrollTo(0, document.body.scrollHeight); true"); await sleep(200); await shotClean('diagrams_library_light'); await ev("window.scrollTo(0, 0); true"); await sleep(120);
 
   // Sandboxed Archify viewer: interaction, focus, reach, path, theme and preset controls.
   const sandbox = await ev("(() => { const f = document.getElementById('dgFrame'); return { attr: f.getAttribute('sandbox') || '', src: f.getAttribute('src') || '', title: f.title }; })()");
@@ -339,7 +355,7 @@ async function main() {
     JSON.stringify(mobile));
   const mobileFrame = await fEval("(() => ({ theme: document.documentElement.dataset.theme, width: window.innerWidth, hasExport: !!document.getElementById('btn-export'), docW: document.documentElement.scrollWidth }))()");
   check('mobile viewer canvas loads in dark theme inside the iframe without missing toolbar', mobileFrame.theme === 'dark' && mobileFrame.width >= 300 && mobileFrame.hasExport && mobileFrame.docW >= 300, JSON.stringify(mobileFrame));
-  await c.shot('diagrams_mobile_dark');
+  await shotClean('diagrams_mobile_dark');
 
   // Desktop dark fit.
   await c.viewport(1440, 900, false, 1);
@@ -350,7 +366,7 @@ async function main() {
   const dark = await ev("(() => { const st = ZivoDiagrams.state(); return { theme: document.documentElement.dataset.theme, frameSrc: st.frameSrc, panelBg: getComputedStyle(document.getElementById('dgPanelSlot')).backgroundColor, cardBg: getComputedStyle(document.getElementById('dgPreviewSlot')).backgroundColor, docW: document.documentElement.scrollWidth, vw: innerWidth, frameW: Math.round(document.getElementById('dgFrame').getBoundingClientRect().width), frameH: Math.round(document.getElementById('dgFrame').getBoundingClientRect().height) }; })()");
   check('desktop dark theme keeps both panels and the interactive canvas readable and overflow-free',
     dark.theme === 'dark' && dark.frameSrc === ('/api/diagrams/' + seed.arch_id + '/view?theme=dark') && dark.panelBg === 'rgb(42, 42, 42)' && dark.cardBg === 'rgb(42, 42, 42)' && dark.docW <= dark.vw + 1 && dark.frameW > 500 && dark.frameH > 500, JSON.stringify(dark));
-  await c.shot('diagrams_desktop_dark');
+  await shotClean('diagrams_desktop_dark');
 
   // Cartoon explainer path: select Cartoon, mock generate/refine with a seeded valid SVG diagram,
   // and exercise the real view/download/study endpoints plus iframe theme sync.
@@ -389,15 +405,16 @@ async function main() {
   await ev("document.querySelector('.dg-preset-opt[data-dg-preset=cartoon]').click()");
   await sleep(150);
   const cartoonPick = await ev("(() => { const note = document.getElementById('dgCartoonNote'); const empty = document.getElementById('dgEmptyState'); return { preset: ZivoDiagrams.state().options.preset, active: document.querySelector('.dg-preset-opt.is-active').dataset.dgPreset, noteHidden: note ? note.hidden : null, noteText: note ? note.textContent : '', hasEmpty: !!empty, emptyText: empty ? empty.textContent : '', types: document.querySelectorAll('.dg-type-btn').length }; })()");
+  await shotClean('diagrams_empty_cartoon');
   const cartoonPickOk = cartoonPick.preset === 'cartoon' && cartoonPick.active === 'cartoon' && cartoonPick.noteHidden === false && /kid-friendly illustrated scene/i.test(cartoonPick.noteText) && cartoonPick.hasEmpty && /cartoon explainer/i.test(cartoonPick.emptyText) && /friendly illustrated scene/i.test(cartoonPick.emptyText) && cartoonPick.types === 10;
   await ev("(() => { const ta = document.getElementById('dgPromptInput'); ta.value = 'Show the water cycle with a friendly water drop and a smiling cloud.'; ta.dispatchEvent(new Event('input', { bubbles: true })); })()");
   await ev("document.getElementById('dgGenerateBtn').click()");
   const cartoonGen = await c.waitFor("(() => { const st = ZivoDiagrams.state(); return !st.busy && st.current && st.current.id === " + cartoon.id + " && st.current.preset === 'cartoon' && st.frameLoaded && !!document.getElementById('dgFrame'); })()", 10000);
   await sleep(250);
-  const cartoonGenState = await ev("(() => { const st = ZivoDiagrams.state(); const card = document.getElementById('dgPreviewSlot'); const note = document.getElementById('dgCartoonNote'); const payload = window.__dgPayloads.generate[window.__dgPayloads.generate.length - 1]; return { preset: st.options.preset, currentId: st.current && st.current.id, currentPreset: st.current && st.current.preset, title: document.getElementById('dgPreviewTitle').textContent, frameSrc: st.frameSrc, frameLoaded: st.frameLoaded, status: document.getElementById('dgStatus').textContent, noteHidden: note ? note.hidden : null, chips: [...card.querySelectorAll('.dg-chip')].map(c => c.textContent), powered: (card.querySelector('.dg-powered') || {}).textContent || '', kicker: (card.querySelector('.dg-kicker') || {}).textContent || '', cards: document.querySelectorAll('.dg-card').length, payload: payload }; })()");
+  const cartoonGenState = await ev("(() => { const st = ZivoDiagrams.state(); const card = document.getElementById('dgPreviewSlot'); const note = document.getElementById('dgCartoonNote'); const payload = window.__dgPayloads.generate[window.__dgPayloads.generate.length - 1]; return { preset: st.options.preset, currentId: st.current && st.current.id, currentPreset: st.current && st.current.preset, title: document.getElementById('dgPreviewTitle').textContent, frameSrc: st.frameSrc, frameLoaded: st.frameLoaded, status: document.getElementById('dgStatus').textContent, noteHidden: note ? note.hidden : null, chips: [...card.querySelectorAll('.dg-chip')].map(c => c.textContent), powered: (card.querySelector('.dg-powered') || {}).textContent || '', kicker: (card.querySelector('.dg-kicker') || {}).textContent || '', cards: document.querySelectorAll('.dg-card').length, jargonFree: !/Archify|\bPi\b/.test(document.getElementById('pageDiagrams').innerText), payload: payload }; })()");
   const cartoonFrame = await fEval("(() => { const svg = document.querySelector('.cc-card svg'); const texts = [...document.querySelectorAll('.cc-card svg text')]; const fontAttrs = texts.map(t => parseFloat(t.getAttribute('font-size') || '0')); return { title: document.title, theme: document.body ? document.body.dataset.theme : '', hasCard: !!document.querySelector('.cc-card'), pill: (document.querySelector('.cc-pill') || {}).textContent || '', hasSvg: !!svg, viewBox: svg ? svg.getAttribute('viewBox') : '', labels: texts.map(t => t.textContent), minFont: fontAttrs.length ? Math.min(...fontAttrs) : 0, circles: document.querySelectorAll('.cc-card svg circle').length, scripts: document.querySelectorAll('script').length, images: document.querySelectorAll('svg image, img').length, unsafe: document.querySelectorAll('.cc-card svg [style], .cc-card svg script, .cc-card svg foreignObject').length, externalLinks: document.querySelectorAll('a[href^=http], svg [href^=http]').length, bodyBg: getComputedStyle(document.body).backgroundColor }; })()");
   check('Cartoon style picker updates the empty state with an explainer note and generates a friendly cartoon scene in the viewer',
-    cartoonPickOk && cartoonGen && cartoonGenState.preset === 'cartoon' && cartoonGenState.currentId === cartoon.id && cartoonGenState.currentPreset === 'cartoon' && cartoonGenState.title === 'Water drop and cloud' && cartoonGenState.frameSrc === ('/api/diagrams/' + cartoon.id + '/view?theme=light') && cartoonGenState.frameLoaded && /Cartoon explainer ready/i.test(cartoonGenState.status) && cartoonGenState.noteHidden === false && cartoonGenState.chips.includes('Cartoon') && cartoonGenState.powered === 'Illustrated by Pi' && cartoonGenState.kicker === 'Cartoon explainer' && cartoonGenState.cards === 2 &&
+    cartoonPickOk && cartoonGen && cartoonGenState.preset === 'cartoon' && cartoonGenState.currentId === cartoon.id && cartoonGenState.currentPreset === 'cartoon' && cartoonGenState.title === 'Water drop and cloud' && cartoonGenState.frameSrc === ('/api/diagrams/' + cartoon.id + '/view?theme=light') && cartoonGenState.frameLoaded && /Cartoon explainer ready/i.test(cartoonGenState.status) && cartoonGenState.noteHidden === false && cartoonGenState.chips.includes('Cartoon') && cartoonGenState.powered === 'Made with Zivo' && cartoonGenState.kicker === 'Cartoon explainer' && cartoonGenState.cards === 2 && cartoonGenState.jargonFree &&
     cartoonGenState.payload && cartoonGenState.payload.preset === 'cartoon' && /water cycle/i.test(cartoonGenState.payload.prompt || '') &&
     cartoonFrame.title === 'Water drop and cloud' && cartoonFrame.theme === 'light' && cartoonFrame.hasCard && cartoonFrame.pill === 'Cartoon explainer' && cartoonFrame.hasSvg && cartoonFrame.viewBox === '0 0 480 300' && cartoonFrame.labels.length === 4 && cartoonFrame.labels.includes('Cloud') && cartoonFrame.labels.includes('Rain falls') && cartoonFrame.labels.includes('Water travels up') && cartoonFrame.minFont >= 21 && cartoonFrame.circles >= 6 && cartoonFrame.scripts === 0 && cartoonFrame.images === 0 && cartoonFrame.unsafe === 0 && cartoonFrame.externalLinks === 0,
     JSON.stringify({ cartoonPick, cartoonGenState, cartoonFrame }));
@@ -426,7 +443,7 @@ async function main() {
       docHasHeader: docText.includes('[Generated cartoon explainer from Zivo Diagrams studio]'), docHasPreset: docText.includes('Visual preset: Cartoon'), docHasLabels: docText.includes('Rain falls') && docText.includes('Water travels up')
     };
   })()`);
-  await c.shot('diagrams_cartoon_light');
+  await shotClean('diagrams_cartoon_light');
   check('Cartoon view, HTML/JSON download and study document work through the real routes with framing headers and plain text labels',
     realCartoon.viewStatus === 200 && /text\/html/.test(realCartoon.viewType) && realCartoon.xfo === 'SAMEORIGIN' && /frame-ancestors 'self'/.test(realCartoon.csp) && /connect-src 'none'/.test(realCartoon.csp) && realCartoon.viewDark &&
     realCartoon.jsonKind === 'cartoon' && realCartoon.jsonPreset === 'cartoon' && realCartoon.jsonHasSvg && /Water-drop-and-cloud\.json/.test(realCartoon.jsonDisposition) &&
@@ -434,6 +451,17 @@ async function main() {
     realCartoon.studyStatus === 200 && /\(diagram\)\.txt$/.test(realCartoon.studyFilename) && realCartoon.deduped === false && realCartoon.docHasHeader && realCartoon.docHasPreset && realCartoon.docHasLabels,
     JSON.stringify(realCartoon));
 
+  await ev("setThemeChoice('dark')");
+  const cartoonDarkReady = await c.waitFor("document.documentElement.dataset.theme === 'dark' && ZivoDiagrams.state().current && ZivoDiagrams.state().current.id === " + cartoon.id + " && ZivoDiagrams.state().frameSrc === '/api/diagrams/" + cartoon.id + "/view?theme=dark' && ZivoDiagrams.state().frameLoaded", 8000);
+  await sleep(200);
+  const cartoonDarkFrame = await fEval("(() => ({ theme: document.body ? document.body.dataset.theme : '', bodyBg: getComputedStyle(document.body).backgroundColor, pill: (document.querySelector('.cc-pill') || {}).textContent || '', hasCard: !!document.querySelector('.cc-card'), hasSvg: !!document.querySelector('.cc-card svg') }))()");
+  check('outer Dark theme switches the cartoon iframe to ?theme=dark and the calm card follows without errors',
+    cartoonDarkReady && cartoonDarkFrame.theme === 'dark' && cartoonDarkFrame.bodyBg === 'rgb(23, 23, 23)' && cartoonDarkFrame.pill === 'Cartoon explainer' && cartoonDarkFrame.hasCard && cartoonDarkFrame.hasSvg, JSON.stringify(cartoonDarkFrame));
+  await shotClean('diagrams_cartoon_dark');
+
+  await ev("setThemeChoice('light')");
+  await c.waitFor("document.documentElement.dataset.theme === 'light' && ZivoDiagrams.state().current && ZivoDiagrams.state().current.id === " + cartoon.id + " && ZivoDiagrams.state().frameSrc === '/api/diagrams/" + cartoon.id + "/view?theme=light' && ZivoDiagrams.state().frameLoaded", 8000);
+  await sleep(150);
   await ev("(() => { const i = document.getElementById('dgRefineInput'); i.value = 'Add a smiling sun and keep the labels short.'; i.dispatchEvent(new Event('input', { bubbles: true })); })()");
   await ev("document.getElementById('dgRefineBtn').click()");
   const cartoonRefined = await c.waitFor("!ZivoDiagrams.state().refineBusy && ZivoDiagrams.state().current && ZivoDiagrams.state().current.title === 'Water cycle cartoon refined' && ZivoDiagrams.state().frameLoaded", 8000);
@@ -442,14 +470,6 @@ async function main() {
   check('Cartoon explainer refinement posts the instruction, updates the saved card and preview title, and keeps the cartoon viewer',
     cartoonRefined && cartoonRefineState.payload && cartoonRefineState.payload.instruction === 'Add a smiling sun and keep the labels short.' && cartoonRefineState.title === 'Water cycle cartoon refined' && cartoonRefineState.preset === 'cartoon' && /Diagram refined/i.test(cartoonRefineState.status) && cartoonRefineState.frameSrc === ('/api/diagrams/' + cartoon.id + '/view?theme=light') && cartoonRefineState.frameLoaded && cartoonRefineState.cardTitle === 'Water cycle cartoon refined' && cartoonRefineState.refineDisabled === false && /smiling sun/i.test(cartoonRefineState.refinePlaceholder),
     JSON.stringify(cartoonRefineState));
-
-  await ev("setThemeChoice('dark')");
-  const cartoonDarkReady = await c.waitFor("document.documentElement.dataset.theme === 'dark' && ZivoDiagrams.state().current && ZivoDiagrams.state().current.id === " + cartoon.id + " && ZivoDiagrams.state().frameSrc === '/api/diagrams/" + cartoon.id + "/view?theme=dark' && ZivoDiagrams.state().frameLoaded", 8000);
-  await sleep(200);
-  const cartoonDarkFrame = await fEval("(() => ({ theme: document.body ? document.body.dataset.theme : '', bodyBg: getComputedStyle(document.body).backgroundColor, pill: (document.querySelector('.cc-pill') || {}).textContent || '', hasCard: !!document.querySelector('.cc-card'), hasSvg: !!document.querySelector('.cc-card svg') }))()");
-  check('outer Dark theme switches the cartoon iframe to ?theme=dark and the calm card follows without errors',
-    cartoonDarkReady && cartoonDarkFrame.theme === 'dark' && cartoonDarkFrame.bodyBg === 'rgb(23, 23, 23)' && cartoonDarkFrame.pill === 'Cartoon explainer' && cartoonDarkFrame.hasCard && cartoonDarkFrame.hasSvg, JSON.stringify(cartoonDarkFrame));
-  await c.shot('diagrams_cartoon_dark');
 
   check('no uncaught page exceptions', c.errors.length === 0, c.errors.join(' | ').slice(0, 400));
   check('no console errors', c.consoleErrors.length === 0, c.consoleErrors.join(' | ').slice(0, 400));

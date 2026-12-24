@@ -28,6 +28,18 @@ Zivo now offers a warm, friendly storybook look for learners who understand idea
   - Renaming applies through `PATCH /api/diagrams/<id>`; changing a cartoon diagram to a non-cartoon preset through that route is rejected so the stored `svg` and `preset` cannot drift apart.
 - The outer Light/Dark theme switch updates the iframe query to `?theme=...` and the card follows without reloading the workspace. Saved library cards, two-step delete, mobile layout and the toolbar stay on the existing components.
 
+## Interface craft pass (2026-12-24)
+
+The Diagrams studio and Cartoon viewer received a focused world-class polish pass while keeping every control, ID, route, keyboard shortcut and QA hook:
+
+- **Plain-language header and helper copy:** the page is now simply **Diagrams** with the line "Turn an idea, a note or a source into a clear visual. Choose an interactive diagram or a friendly cartoon explainer." Visible references to Archify and Pi were removed from the studio, including loading states, status lines, tooltips, footer and command palette hints. The footer now says **Made with Zivo**.
+- **Calm composer:** the panel opens with **Describe your idea**, a short explainer line, three quiet source tabs (**Describe**, **Note**, **Source**) and a clear prompt field. The 10 structures and 9 styles live inside two compact disclosure rows (**Structure** and **Style**) that show the current choice and open on demand, so the primary **Create diagram / Create cartoon** action, status line and refine row stay above the fold at 1440x900. Structure buttons are compact label chips with a solid selected state, and the Cartoon note is a neutral quiet inset rather than a warning tint.
+- **Refined preview card:** the preview header uses a quiet context label, title and borderless Saved pill. The toolbar is split into a quiet file group (**Open**, **Save page**, **Save data**, plus the existing Share action) and a learning group with a single solid **Ask Zivo** action beside **Quiz me**. The stage is shorter and calmer, with a neutral empty state, a new two-card diagram and cartoon preview illustration, plain-language empty copy and no export-format or activation jargon.
+- **Saved library:** saved diagrams are now a clean page section with quiet cards instead of another nested bordered panel. Cards use subtle type chips, a clear title, one muted metadata line and compact Open / Share / Delete actions. The empty library message is short and friendly.
+- **Cartoon viewer:** the standalone SVG card uses the same neutral palette as the workspace: light gray stage in Light, `#171717` stage in Dark, a white paper card with a soft hairline border and restrained shadow, a quiet title caption and the "Cartoon explainer" label as a tiny dot-and-text mark instead of a bordered pill. Typography, spacing and border radii are consistent with the rest of Zivo.
+- **Responsive behavior:** the composer and preview stack with the canvas first when a diagram is open, the page title and actions scale down on phones, buttons keep comfortable touch heights, and the toolbar groups wrap without horizontal overflow at 390 px.
+- **Clean captures:** the documentation screenshots were recaptured without the first-run starter modal or transient toast, so they show the actual studio surface in Light and Dark.
+
 ## Art direction and safety
 
 The cartoon look lives in two dedicated harness assets, selected by `diagram_harness._style_paths(style)`:
@@ -57,6 +69,6 @@ Key constraints:
 ## Verification
 
 - Unit tests: `test_cartoon_diagrams` **5/5**, `test_diagrams_studio` **13/13**, `test_studio_jobs`, `test_visual_guard`, `test_learner_style` and `test_history_db` profile tests green; full unit suite **985 tests** green.
-- Browser QA: `qa_diagrams_studio.js` **22/22** (desktop Light/Dark, 390 px Dark, sandboxed Archify viewer, 10 types, 9 presets, three sources, prompt/refine payloads, real view/download/study endpoints, saved library, Tutor handoff, Cartoon picker and empty state, cartoon SVG frame inspection at 480x300 with 4 labels and 21+ unit type, real cartoon endpoints, refinement, theme sync and zero console errors).
+- Browser QA: `qa_diagrams_studio.js` **22/22** (desktop Light/Dark, 390 px Dark, sandboxed viewer, 10 structures, 9 styles, three sources, prompt/refine payloads, real view/download/study endpoints, saved library, Tutor handoff, Cartoon picker and empty state, cartoon SVG frame inspection at 480x300 with 4 labels and 21+ unit type, real cartoon endpoints, refinement, theme sync, no visible developer jargon and zero console errors).
 - `qa_text_policy.py` pass across all text files.
 - Checker preview: the sample water-cycle SVG used in tests passes `check_diagram.py` exit 0 in headless Chrome.
