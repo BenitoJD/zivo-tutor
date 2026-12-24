@@ -653,7 +653,11 @@ class NotesDbApiTests(unittest.TestCase):
             self.assertEqual(qz_note['kind'], 'quiz')
             self.assertEqual(qz_note['paper'], 'cornell')
             self.assertEqual(len(qz_note['content']['questions']), 2)
-            self.assertEqual(qz_note['content']['questions'][1]['answer'], 2)
+            qz_q0, qz_q1 = qz_note['content']['questions']
+            self.assertEqual(qz_q0['options'][qz_q0['answer']], 'Saturn')
+            self.assertEqual(sorted(qz_q0['options']), ['Earth', 'Mars', 'Saturn', 'Venus'])
+            self.assertEqual(qz_q1['options'][qz_q1['answer']], 'Less than water')
+            self.assertEqual(sorted(qz_q1['options']), ['Equal to water', 'Greater than Earth', 'Greater than iron', 'Less than water'])
             self.assertIn('"questions"', run.call_args_list[1][0][0])
             self.assertEqual(run.call_args_list[1].kwargs.get('thinking'), 'medium')
 

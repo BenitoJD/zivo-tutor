@@ -582,8 +582,8 @@ class ChatSelectionContextTests(SelectionDbBase):
         self.assertTrue(body['ok'])
         self.assertEqual(body['reply'], plain)
         self.assertEqual(body['quiz']['question'], 'Why does Saturn have no solid surface?')
-        self.assertEqual(body['quiz']['options'][1], 'It is a gas giant mostly hydrogen and helium')
-        self.assertEqual(body['quiz']['answer'], 1)
+        self.assertEqual(sorted(body['quiz']['options']), sorted(['It is only made of ice', 'It is a gas giant mostly hydrogen and helium', 'It is hotter than the Sun', 'It has no moons']))
+        self.assertEqual(body['quiz']['options'][body['quiz']['answer']], 'It is a gas giant mostly hydrogen and helium')
         self.assertEqual(len(body['review_items']), 1)
         tutor_prompt = rt.call_args[0][1]
         self.assertIn('[Selection action: quiz.', tutor_prompt)
@@ -597,7 +597,8 @@ class ChatSelectionContextTests(SelectionDbBase):
         history = history_db.get_session_with_messages(sid)
         assistant = history['messages'][-1]
         self.assertEqual(assistant['quiz']['question'], 'Why does Saturn have no solid surface?')
-        self.assertEqual(assistant['quiz']['answer'], 1)
+        self.assertEqual(assistant['quiz']['options'][assistant['quiz']['answer']], 'It is a gas giant mostly hydrogen and helium')
+        self.assertEqual(assistant['quiz'], body['quiz'])
 
     def test_chat_selection_quiz_keeps_tutor_quiz_without_fallback_call(self):
         sid = 'sel-chat-quiz-2'
@@ -627,7 +628,10 @@ class ChatSelectionContextTests(SelectionDbBase):
         body = h.sent[1]
         self.assertTrue(body['ok'])
         self.assertEqual(body['reply'], 'Let us check that.')
-        self.assertEqual(body['quiz'], quiz_obj)
+        self.assertEqual(body['quiz']['question'], quiz_obj['question'])
+        self.assertEqual(body['quiz']['explanation'], quiz_obj['explanation'])
+        self.assertEqual(sorted(body['quiz']['options']), sorted(quiz_obj['options']))
+        self.assertEqual(body['quiz']['options'][body['quiz']['answer']], quiz_obj['options'][quiz_obj['answer']])
         rsa.assert_not_called()
 
     def test_chat_selection_rejects_bad_provenance_and_combined_edit(self):

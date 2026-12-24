@@ -31,6 +31,13 @@ QUIZ = {
     'explanation': 'Water molecules form an open lattice when freezing, so ice is less dense than liquid water.',
 }
 QUIZ_BLOCK = '[[QUIZ]]\n' + json.dumps(QUIZ) + '\n[[/QUIZ]]'
+
+
+def assert_quiz_equivalent(tc, actual, expected):
+    tc.assertEqual(actual['question'], expected['question'])
+    tc.assertEqual(actual['explanation'], expected['explanation'])
+    tc.assertEqual(sorted(actual['options']), sorted(expected['options']))
+    tc.assertEqual(actual['options'][actual['answer']], expected['options'][expected['answer']])
 CODEREVIEW = {
     'type': 'codereview',
     'title': 'Find the off-by-one bug',
@@ -614,13 +621,13 @@ class HistoryApiTests(HistoryDbBase):
         self.assertIsInstance(body['assistant_message_id'], int)
         self.assertIsInstance(body['user_message_id'], int)
         self.assertEqual(body['session_title'], 'Why does ice float?')
-        self.assertEqual(body['quiz'], QUIZ)
+        assert_quiz_equivalent(self, body['quiz'], QUIZ)
         data = history_db.get_session_with_messages(sid)
         self.assertEqual(data['session']['title'], 'Why does ice float?')
         self.assertEqual(len(data['messages']), 2)
         self.assertEqual(data['messages'][0]['content'], 'Why does ice float?')
         self.assertEqual(data['messages'][1]['content'], 'Ice floats because water expands when it freezes.')
-        self.assertEqual(data['messages'][1]['quiz'], QUIZ)
+        assert_quiz_equivalent(self, data['messages'][1]['quiz'], QUIZ)
         self.assertEqual(data['messages'][1]['id'], body['assistant_message_id'])
         self.assertEqual(data['messages'][1]['reasoning_effort'], 'high')
         self.assertEqual(body['reasoning_effort'], 'high')
@@ -1300,7 +1307,7 @@ class HistoryApiTests(HistoryDbBase):
         self.assertEqual(body['reply'], 'Here is the process.')
         self.assertEqual([b['type'] for b in body['blocks']], ['flowchart', 'flashcards', 'terms'])
         self.assertEqual(body['blocks'][0]['edges'][1]['label'], 'Yes')
-        self.assertEqual(body['quiz'], QUIZ)
+        assert_quiz_equivalent(self, body['quiz'], QUIZ)
         data = history_db.get_session_with_messages(sid)
         stored = data['messages'][1]['blocks']
         self.assertEqual([b['type'] for b in stored], ['flowchart', 'flashcards', 'terms'])

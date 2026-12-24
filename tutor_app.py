@@ -8,7 +8,7 @@ from http.cookies import SimpleCookie
 import numpy as np, soundfile as sf
 
 ROOT = Path(__file__).resolve().parent
-from learning_blocks import block_instructions, parse_blocks_with_issues, strip_long_dashes, repair_dangling_visual_references, split_sql_refs as split_block_sql_refs
+from learning_blocks import block_instructions, parse_blocks_with_issues, shuffle_quiz_options, strip_long_dashes, repair_dangling_visual_references, split_sql_refs as split_block_sql_refs
 from file_ingest import extract_text as ingest_extract_text, MAX_UPLOAD_BYTES as INGEST_MAX_UPLOAD_BYTES
 from diagram_harness import generate_diagram, has_diagram_marker, pi_available, pi_cache_snapshot, clear_diagram_cache
 from tutor_harness import (run_tutor_turn, set_system_prompt, pi_tutor_available, prune_tutor_sessions,
@@ -3724,7 +3724,7 @@ class H(BaseHTTPRequestHandler):
         except Exception as e:
             self._send(502, {'ok': False, 'error': 'could not parse Pi reply: ' + str(e)[:200]}); return
         reply = parsed.get('text') or ''
-        quiz = parsed.get('quiz')
+        quiz = shuffle_quiz_options(parsed.get('quiz')) if parsed.get('quiz') else None
         diagram = parsed.get('diagram')
         _raw_fu_blocks = parsed.get('blocks') if isinstance(parsed.get('blocks'), list) else []
         try:
@@ -3867,7 +3867,7 @@ class H(BaseHTTPRequestHandler):
             print('[quizpack] Pi generation failed: %r' % (e,), flush=True)
             self._send(502, {'ok': False, 'error': 'Pi quiz pack failed: ' + str(e)[:300]}); return
         parsed = quiz_packs_mod.parse_pack((r or {}).get('text') or '', default_title=title_req or 'Quiz pack',
-                                          default_topic=topic or 'General', max_items=count)
+                                          default_topic=topic or 'General', max_items=count, shuffle=True)
         if not parsed.get('items'):
             self._send(502, {'ok': False, 'error': 'Pi returned no valid quiz items', 'details': parsed.get('errors') or []}); return
         title = title_req or parsed.get('title') or 'Quiz pack'
@@ -8049,6 +8049,8 @@ class H(BaseHTTPRequestHandler):
                 print('[selection] quiz fallback session=%s generated one quick check' % sid, flush=True)
             except Exception as e:
                 print('[selection] quiz fallback failed session=%s: %r' % (sid, e), flush=True)
+        if quiz:
+            quiz = shuffle_quiz_options(quiz)
         if not reply:
             has_codereview = any(isinstance(b, dict) and b.get('type') == 'codereview' for b in blocks)
             if quiz: reply = 'Let us check that with a quick question.'

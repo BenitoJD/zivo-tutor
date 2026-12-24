@@ -104,6 +104,14 @@ class QuizPackTests(unittest.TestCase):
         new4, d4 = quiz_packs.dedupe_against(['bad', None], [])
         self.assertEqual((new4, d4), ([], 0))
 
+    def test_parse_pack_can_randomize_option_order_for_generated_packs(self):
+        res = quiz_packs.parse_pack(GOOD, shuffle=True)
+        self.assertEqual(len(res['items']), 2)
+        for got, expected in zip(res['items'], GOOD['items']):
+            self.assertEqual(got['question'], expected['question'])
+            self.assertEqual(sorted(got['options']), sorted(expected['options']))
+            self.assertEqual(got['options'][got['answer']], expected['options'][expected['answer']])
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

@@ -438,7 +438,7 @@ def build_quiz_prompt(selection: Dict[str, Any], context_text: str = "") -> str:
     """Build a strict prompt for a guaranteed fallback quick check on an excerpt."""
     lines = [
         "Action: quiz. Create exactly one quick-check multiple-choice question that checks the highlighted excerpt.",
-        "Give exactly four short, plausible options built from real misconceptions. Set answer to the zero-based index of the correct option (0 to 3). Explain in 1 to 3 sentences why the correct answer is right and why the most tempting wrong option is wrong.",
+        "Give exactly four short, plausible options built from real misconceptions. Set answer to the zero-based index of the correct option (0 to 3), vary the correct position across items instead of always placing it second, and explain in 1 to 3 sentences why the correct answer is right and why the most tempting wrong option is wrong. Refer to options by content rather than by letter or position because the app shuffles option order.",
         "",
         "The learner highlighted the excerpt below inside %s." % source_label(selection),
         "LEARNER_SELECTION:",

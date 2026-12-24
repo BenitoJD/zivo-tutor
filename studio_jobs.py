@@ -16,6 +16,7 @@ from typing import Any, Dict, Optional
 import diagrams_studio
 import history_db
 import job_runner
+import learning_blocks
 import notes_studio
 import remediation
 import tenant
@@ -232,6 +233,8 @@ def _handle_notes(schema: str, payload: Any, ctx: Any) -> Dict[str, Any]:
         parsed = notes_studio.parse_studio_reply((r or {}).get("text") or "", opts["kind"])
     except ValueError:
         raise RuntimeError("Notes studio returned unusable notes. Please try again.")
+    if opts["kind"] == "quiz" and isinstance(parsed.get("questions"), list):
+        parsed["questions"] = [learning_blocks.shuffle_quiz_options(q) for q in parsed["questions"]]
     try:
         note = history_db.save_note(
             title=parsed["title"], subtitle=parsed.get("subtitle") or "", source_kind=source_kind,

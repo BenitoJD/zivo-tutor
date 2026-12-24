@@ -2,6 +2,7 @@
 """Unit tests for learning_blocks.py.  Run: python -m unittest -v test_learning_blocks"""
 
 import json
+import random
 import unittest
 
 from learning_blocks import (
@@ -19,6 +20,7 @@ from learning_blocks import (
     normalize_quiz,
     normalize_study_block,
     normalize_study_payload,
+    shuffle_quiz_options,
     split_sql_refs,
     parse_blocks,
     parse_blocks_with_issues,
@@ -269,6 +271,32 @@ class QuizTests(unittest.TestCase):
         quiz, error = normalize_quiz([])
         self.assertIsNone(quiz)
         self.assertIsNotNone(error)
+
+    def test_shuffle_quiz_options_remaps_answer_and_preserves_original(self):
+        original = dict(GOOD_QUIZ)
+        shuffled = shuffle_quiz_options(original, rng=random.Random(7))
+        self.assertEqual(original, GOOD_QUIZ)
+        self.assertEqual(shuffled['question'], GOOD_QUIZ['question'])
+        self.assertEqual(shuffled['explanation'], GOOD_QUIZ['explanation'])
+        self.assertEqual(sorted(shuffled['options']), sorted(GOOD_QUIZ['options']))
+        self.assertEqual(shuffled['options'][shuffled['answer']], GOOD_QUIZ['options'][GOOD_QUIZ['answer']])
+        self.assertEqual(shuffle_quiz_options('not a quiz'), 'not a quiz')
+        self.assertEqual(shuffle_quiz_options({'options': ['a', 'b', 'c', 'd'], 'answer': 9}), {'options': ['a', 'b', 'c', 'd'], 'answer': 9})
+
+    def test_shuffle_quiz_options_spreads_correct_answer_across_all_positions(self):
+        rng = random.Random(20261224)
+        counts = [0, 0, 0, 0]
+        for _ in range(400):
+            shuffled = shuffle_quiz_options(dict(GOOD_QUIZ), rng=rng)
+            counts[shuffled['answer']] += 1
+        self.assertEqual([c > 0 for c in counts], [True, True, True, True])
+        self.assertTrue(all(c < 150 for c in counts), counts)
+
+    def test_instruction_tells_model_to_vary_answer_position_and_avoid_letters(self):
+        low = block_instructions().lower()
+        self.assertIn('vary the correct answer position', low)
+        self.assertIn('shuffles option order', low)
+        self.assertIn('by their content', low)
 
 
 class DiagramTests(unittest.TestCase):

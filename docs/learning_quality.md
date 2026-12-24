@@ -45,7 +45,7 @@ Each wrong option is a real, predictable error the learner could make - not fill
 ### 2.3 Vary the answer position
 - The correct answer must not sit in the same slot every time. Choose the slot deliberately per item and vary across a conversation: all of 0-3 should occur, and no index should dominate (in a sample of 20+ items, each index roughly a quarter; no index > ~40%).
 - Any single index is valid. Do not copy a previous item and merely shuffle it after a wrong attempt; re-teach first, then use fresh numbers/context and a different correct position.
-- Order is authored as-is: the index must match the raw `options` array. (If code ever shuffles options, it must remap `answer`; this spec assumes no shuffle.)
+- Generated quizzes are randomized server-side. `learning_blocks.shuffle_quiz_options()` shuffles the four options with system randomness and remaps `answer` to the same correct content before a quiz is saved or returned: chat quick checks, follow-up quick checks and selection fallback quizzes, generated quiz packs, and Notes studio quiz sheets. Stored quizzes keep that order on reload so saved answers, review items and hints stay aligned. The authored index must match the raw `options` array before shuffling, and explanations refer to options by content rather than by letter or position (for example "Ice is less dense", never "option B").
 
 ### 2.4 Explanation
 - Required, 1-3 plain-English sentences (aim <= 320 characters), shown after any choice.
@@ -366,4 +366,4 @@ Revenue is the money coming in; profit is what is left after costs. Last month t
 - [ ] 10-turn sample across at least three subjects: not every turn has a quiz; at most one of each block per reply; answer indices visibly spread across 0-3; no duplicated item; diagrams appear only when useful; every reply is plain English prose that makes sense without the cards.
 - [ ] Two mobile-width checks (320-390 px): no horizontal scroll, no clipped SVG, labels legible, options tappable with no overlap.
 
-*Form linters can catch missing keys, bad indices, duplicate options, forbidden "all/none of the above", overlong options, and unsafe SVG, but they cannot judge whether a distractor is a real misconception or whether an explanation teaches. Sample outputs, score answer-position spread (all four slots; no slot > 40% in 20+ items), and read every block with the table in 7.2 before shipping a prompt change.*
+*Form linters can catch missing keys, bad indices, duplicate options, forbidden "all/none of the above", overlong options, and unsafe SVG, but they cannot judge whether a distractor is a real misconception or whether an explanation teaches. Sample outputs, score answer-position spread (all four slots; no slot > 40% in 20+ items; the server shuffle makes displayed positions uniform even if a model always authors the same slot), and read every block with the table in 7.2 before shipping a prompt change.*

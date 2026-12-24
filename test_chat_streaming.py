@@ -192,13 +192,15 @@ class ChatStreamHTTPTests(unittest.TestCase):
         done = [payload for _at, name, payload in events if name == 'done'][-1]
         self.assertTrue(done['ok'])
         self.assertEqual(done['reply'], CAPTION)
-        self.assertEqual(done['quiz'], QUIZ)
+        self.assertEqual(done['quiz']['question'], QUIZ['question'])
+        self.assertEqual(sorted(done['quiz']['options']), sorted(QUIZ['options']))
+        self.assertEqual(done['quiz']['options'][done['quiz']['answer']], QUIZ['options'][QUIZ['answer']])
         self.assertTrue(done['assistant_message_id'])
         self.assertEqual(done['session_id'], self.sid)
         stored = history_db.get_session_with_messages(self.sid)
         assistant = [m for m in stored['messages'] if m['role'] == 'assistant'][-1]
         self.assertEqual(assistant['content'], CAPTION)
-        self.assertEqual(assistant['quiz'], QUIZ)
+        self.assertEqual(assistant['quiz'], done['quiz'])
 
     def test_stream_errors_arrive_as_sse_error_events_not_corrupt_frames(self):
         def stalled(*args, **kwargs):
@@ -256,7 +258,9 @@ class ChatStreamHTTPTests(unittest.TestCase):
                 conn.close()
         self.assertTrue(payload['ok'])
         self.assertEqual(payload['reply'], CAPTION)
-        self.assertEqual(payload['quiz'], QUIZ)
+        self.assertEqual(payload['quiz']['question'], QUIZ['question'])
+        self.assertEqual(sorted(payload['quiz']['options']), sorted(QUIZ['options']))
+        self.assertEqual(payload['quiz']['options'][payload['quiz']['answer']], QUIZ['options'][QUIZ['answer']])
 
 
 if __name__ == '__main__':

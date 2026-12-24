@@ -83,6 +83,7 @@ def build_pack_prompt(source_text: Any, count: int = 5, topic: str = "", difficu
         lines.append("Topic focus: " + topic_s)
     lines.extend([
         "Every item must be grounded in the material. Distractors should reflect common misconceptions. "
+        "Vary the correct answer position across 0, 1, 2 and 3 instead of always placing it second, and refer to options by content rather than by letter in each explanation because the app shuffles option order. "
         "Return strict JSON only: {\"title\": \"...\", \"topic\": \"...\", \"items\": [{\"question\": \"...\", \"options\": [\"...\", \"...\", \"...\", \"...\"], \"answer\": 0, \"explanation\": \"...\"}]}",
         "",
         "STUDY MATERIAL:",
@@ -91,12 +92,14 @@ def build_pack_prompt(source_text: Any, count: int = 5, topic: str = "", difficu
     return "\n".join(lines)
 
 
-def _normalize_item(raw: Any, topic_fallback: str = "") -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+def _normalize_item(raw: Any, topic_fallback: str = "", *, shuffle: bool = False) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
     if not isinstance(raw, dict):
         return None, "item is not an object"
     quiz, err = learning_blocks.normalize_quiz(raw)
     if quiz is None:
         return None, err or "invalid quiz item"
+    if shuffle:
+        quiz = learning_blocks.shuffle_quiz_options(quiz)
     item = dict(quiz)
     topic = _clean(raw.get("topic") or topic_fallback or "General", 80)
     item["topic"] = topic
@@ -104,7 +107,8 @@ def _normalize_item(raw: Any, topic_fallback: str = "") -> Tuple[Optional[Dict[s
 
 
 def parse_pack(raw: Any, *, default_title: str = "Quiz pack", default_topic: str = "General",
-               max_items: int = MAX_PACK_ITEMS, limit_cap: Optional[int] = None) -> Dict[str, Any]:
+               max_items: int = MAX_PACK_ITEMS, limit_cap: Optional[int] = None,
+               shuffle: bool = False) -> Dict[str, Any]:
     """Parse and validate a Pi quiz-pack reply.
 
     Invalid items are dropped individually; duplicates within the pack are removed.
@@ -142,7 +146,7 @@ def parse_pack(raw: Any, *, default_title: str = "Quiz pack", default_topic: str
     seen: Set[str] = set()
     dropped = 0
     for idx, raw_item in enumerate(raw_items):
-        item, err = _normalize_item(raw_item, topic)
+        item, err = _normalize_item(raw_item, topic, shuffle=shuffle)
         if item is None:
             dropped += 1
             if len(errors) < 8:
