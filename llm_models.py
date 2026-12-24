@@ -21,8 +21,10 @@ Provider credentials are read from the environment (never stored in the repo):
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import re
 import threading
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -249,11 +251,30 @@ def provider_available(provider: Any) -> bool:
         return False
 
 
+def cache_session_id(role: Any, *, provider: Any = "", model: Any = "", system: Any = "") -> str:
+    """Stable, tenant-scoped session id for stateless role runs that share a prompt cache.
+
+    The id is reused across calls for the same tenant, role, provider, model and
+    system prompt file, so providers with session-affinity routing and prompt
+    caching can reuse the same cached prefix. It is never used to resume a Pi
+    transcript: isolated callers still create a fresh temporary session directory.
+    """
+    sc = _schema_key(None)
+    label = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(role or "run")).strip("_.-")[:40] or "run"
+    basis = "\n".join((sc, label, str(provider or ""), str(model or ""), str(system or "")))
+    digest = hashlib.sha256(basis.encode("utf-8")).hexdigest()[:24]
+    return label + "_" + digest
+
+
 def provider_env(provider: Any, key: str) -> Dict[str, str]:
-    """Child-process env vars that authenticate Pi for this provider."""
+    """Child-process env vars that authenticate Pi for this provider.
+
+    Command Code accepts prompt_cache_key and prompt_cache_retention (verified
+    against the provider API), so ask Pi for the long 24h cache tier there.
+    """
     prov = str(provider or "")
     if prov == "command-code":
-        return {"CMD_API_KEY": key}
+        return {"CMD_API_KEY": key, "PI_CACHE_RETENTION": "long"}
     return {"OPENCODE_API_KEY": key}
 
 

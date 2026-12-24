@@ -31,7 +31,6 @@ import subprocess
 import tempfile
 import threading
 import time
-import uuid
 from collections import deque
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -833,15 +832,16 @@ def _run_isolated_pi_turn(system_file: Path, prompt: str, thinking: Optional[str
     session_dir = tempfile.mkdtemp(prefix=tenant.temp_prefix(prefix) + "-", dir=str(TUTOR_WORK))
     sel = llm_models.active_selection()
     provider, model = sel["provider"], sel["model"]
-    unique_sid = session_prefix + "_" + uuid.uuid4().hex[:24]
+    cache_sid = llm_models.cache_session_id(
+        session_prefix, provider=provider, model=model, system=system_file.name)
     env = tenant.safe_child_env()
-    _apply_provider_env(env, provider, unique_sid)
+    _apply_provider_env(env, provider, cache_sid)
     cmd = [
         str(PI_BIN),
         "--agent-dir", str(AGENT_DIR),
         "--mode", "rpc",
         "--session-dir", session_dir,
-        "--session-id", unique_sid,
+        "--session-id", cache_sid,
         "--provider", provider,
         "--model", model,
         "--thinking", level,

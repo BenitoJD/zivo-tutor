@@ -14,6 +14,8 @@
       },
       "compat": {
         "sendSessionAffinityHeaders": true,
+        "promptCacheKeyMode": "enabled",
+        "supportsLongCacheRetention": true,
         "supportsReasoningEffort": true,
         "thinkingFormat": "openai"
       },

@@ -27,9 +27,17 @@ OpenCode Go / `deepseek-v4.1-flash`.
 - `baseUrl`: `https://api.commandcode.ai/provider/v1`
 - `api`: `openai-completions`
 - `apiKey`: `$CMD_API_KEY` (injected into the Pi child env from `CMD_API_KEY`)
-- header `CommandCode-Session-Id: $ZIVO_CMD_SESSION_ID` - one stable session id
-  per conversation (`zivo_<hash>` for tutor chats, unique ids for isolated runs
-  and diagram jobs) plus `compat.sendSessionAffinityHeaders: true`
+- header `CommandCode-Session-Id: $ZIVO_CMD_SESSION_ID` plus
+  `compat.sendSessionAffinityHeaders: true`
+- `compat.promptCacheKeyMode: "enabled"` and
+  `compat.supportsLongCacheRetention: true`; the child env sets
+  `PI_CACHE_RETENTION=long` for Command Code only, so Pi sends
+  `prompt_cache_key` and `prompt_cache_retention: "24h"` (both verified accepted
+  by the provider API)
+- `llm_models.cache_session_id()` assigns stable tenant-scoped ids per isolated
+  role (writing, hints, quiz packs, MCQ, reading, recall, selection, notes,
+  diagrams) and per diagram style/tenant instead of random ids on every run;
+  tutor chats keep their per-conversation `zivo_<hash>` id
 - model `deepseek/deepseek-v4.1-flash`: reasoning enabled, 1M context, 16K output,
   `thinkingLevelMap` maps `max`/`xhigh` to `high` (Command Code/OpenAI-style
   `reasoning_effort`).
@@ -87,9 +95,15 @@ sets `CMD_API_KEY` (or `OPENCODE_API_KEY`), `ZIVO_LLM_PROVIDER=command-code` and
   `POST /api/llm/select` persisted `{llm_provider, llm_model}` in
   `learner_profile.prefs`, rejected bogus provider/model with HTTP 400, and a
   restart loaded the saved OpenCode Go selection over the environment default.
-- Tests: `test_llm_models` **7/7**, `test_tutor_harness` **22/22**,
-  `test_cloud_speech` **9/9**, `test_live_listening` **9/9**,
+- Tests: `test_llm_models` **7/7**, `test_llm_cache` **5/5**,
+  `test_tutor_harness` **27/27**, `test_cartoon_diagrams` and `test_oral_recall_pi`
+  pass, `test_cloud_speech` **9/9**, `test_live_listening` **9/9**,
   `test_history_db` **53/53**, `test_perf_resilience` + `test_i18n_language`
   **12/12** (`test_tts_stream.py` was removed with the local TTS code). Inline
   `web/index.html` scripts pass `node --check`; the full unit suite is 560+ tests
   (see README Tests).
+- Command Code cache probe (2026-12-24): `prompt_cache_key` and
+  `prompt_cache_retention: "24h"` accepted; an 843-token prefix returned 512
+  cached tokens and a 1,482-token prefix returned 1,280 cached tokens. Live Pi
+  turn two hit **97.5%** cache read (7,168 of 7,356 prompt tokens) at
+  $0.00005285 versus $0.00111045 cold. Details in [llm_caching.md](llm_caching.md).

@@ -460,7 +460,9 @@ def _run_pi(workdir: Path, timeout: int = DEFAULT_TIMEOUT, cancel_event=None, st
     sel = llm_models.active_selection()
     provider, model = sel["provider"], sel["model"]
     env = tenant.safe_child_env()
-    _apply_provider_env(env, provider, "zivo_diagram_" + os.urandom(12).hex())
+    cache_sid = llm_models.cache_session_id(
+        "zivo_diagram_" + style, provider=provider, model=model, system=prompt_file.name)
+    _apply_provider_env(env, provider, cache_sid)
     if style == "cartoon":
         prompt = (
             "You are Zivo's cartoon diagram illustrator. Read request.md and follow the cartoon_diagram_artist instructions and the cartoon-diagram skill. "
@@ -483,7 +485,8 @@ def _run_pi(workdir: Path, timeout: int = DEFAULT_TIMEOUT, cancel_event=None, st
     cmd = [
         str(PI_BIN),
         "--agent-dir", str(AGENT_DIR),
-        "--no-session", "--no-mcp", "--no-extensions",
+        "--no-session", "--session-id", cache_sid,
+        "--no-mcp", "--no-extensions",
         "--no-context-files", "--no-prompt-templates", "--no-themes", "--offline",
         "--mode", "json",
         "--provider", provider,

@@ -112,7 +112,7 @@ class LlmSelectionTests(unittest.TestCase):
             self.assertIn("CMD_API_KEY", str(cm.exception))
             self.assertFalse(llm_models.provider_available("command-code"))
             self.assertTrue(llm_models.provider_available("opencode-go"))
-            self.assertEqual(llm_models.provider_env("command-code", "k"), {"CMD_API_KEY": "k"})
+            self.assertEqual(llm_models.provider_env("command-code", "k"), {"CMD_API_KEY": "k", "PI_CACHE_RETENTION": "long"})
             self.assertEqual(llm_models.provider_env("opencode-go", "k"), {"OPENCODE_API_KEY": "k"})
 
     def test_history_db_prefs_validation_and_harness_env(self):
