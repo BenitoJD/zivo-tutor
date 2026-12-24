@@ -436,8 +436,7 @@
       'html[data-zr-contrast="high"] .quiz-option.incorrect,html[data-zr-contrast="high"] .review-option.is-wrong{border-color:var(--ink)!important;border-width:2px!important;}',
       'html[data-zr-contrast="high"] .ns-paper{background-color:var(--surface)!important;color:var(--ink)!important;border:1px solid var(--line-strong)!important;}',
       'html[data-zr-contrast="high"] .lb-fc-card,html[data-zr-contrast="high"] .review-fc-card,html[data-zr-contrast="high"] .quiz-feedback,html[data-zr-contrast="high"] .review-feedback{background:var(--surface)!important;color:var(--ink)!important;border:1px solid var(--line-strong)!important;}',
-      'html[data-zr-contrast="high"] .lb-svg-wrap,html[data-zr-contrast="high"] .diagram-card{background:var(--surface)!important;}',
-      'html[data-zr-contrast="high"] .lb-alt,html[data-zr-contrast="high"] .lb-alt-list{background:var(--surface)!important;color:var(--ink)!important;border-color:var(--line)!important;}'
+      'html[data-zr-contrast="high"] .lb-svg-wrap,html[data-zr-contrast="high"] .diagram-card{background:var(--surface)!important;}'
     ].join('\n');
   }
 

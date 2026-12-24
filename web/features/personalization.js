@@ -257,30 +257,6 @@
     } catch (e) {}
   }
 
-  function appendAltDetails(card, lines, extraClass) {
-    if (!card || !card.querySelector) return;
-    if (card.querySelector('details.lb-alt')) return;
-    var clean = clampLines(lines, 40, 1200);
-    if (!clean.length) clean = ['No text description available.'];
-    try {
-      var details = document.createElement('details');
-      details.className = 'lb-alt' + (extraClass ? ' ' + extraClass : '');
-      details.dataset.zprAltDetails = '1';
-      var summary = document.createElement('summary');
-      summary.textContent = 'Read as text';
-      details.appendChild(summary);
-      var list = document.createElement('ul');
-      list.className = 'lb-alt-list';
-      clean.forEach(function (line) {
-        var li = document.createElement('li');
-        li.textContent = line;
-        list.appendChild(li);
-      });
-      details.appendChild(list);
-      card.appendChild(details);
-    } catch (e) {}
-  }
-
   function nearbySvgTitle(card, svg, fallbackPrefix) {
     var title = '';
     try {
@@ -339,7 +315,6 @@
     if (!lines.length) lines = [title || 'Diagram'];
     var desc = clampLines(lines, 40, 1200).join('\n');
     ensureSvgAlt(svg, title || 'Diagram', desc);
-    appendAltDetails(card, lines, type === 'diagram' ? 'zpr-diagram-alt' : '');
     card.dataset.zprAlt = '1';
     var wrap = card.querySelector('.lb-svg-wrap');
     if (wrap) wrap.dataset.zprAlt = '1';
@@ -2021,18 +1996,6 @@
   /* ── Flat injected styles ──────────────────────────────────────────── */
   function buildCss() {
     return [
-      /* Text alternatives */
-      '.lb-alt{margin:10px 0 0;border:1px solid var(--line,#e2e2dd);border-radius:12px;background:var(--surface-2,#f6f6f3);color:var(--ink,#121212);font-family:var(--font-ui,sans-serif);box-shadow:none!important;}',
-      '.lb-alt summary{cursor:pointer;padding:8px 11px;font-size:12px;font-weight:700;line-height:1.35;color:var(--ink,#121212);list-style-position:inside;}',
-      '.lb-alt summary:focus-visible{outline:2px solid var(--focus,#2a67e8);outline-offset:-2px;}',
-      '.lb-alt[open] summary{border-bottom:1px solid var(--line,#e2e2dd);}',
-      '.lb-alt-list{margin:0;padding:8px 12px 10px 27px;display:flex;flex-direction:column;gap:3px;font-size:12px;line-height:1.5;color:var(--ink,#121212);}',
-      '.lb-alt-list li{margin:0;overflow-wrap:anywhere;white-space:pre-wrap;}',
-      '.zpr-diagram-alt{margin-top:10px;}',
-      'html[data-theme="dark"] .lb-alt{background:#10131b;border-color:rgba(255,255,255,.12);color:#e8eef9;}',
-      'html[data-theme="dark"] .lb-alt summary{color:#e8eef9;}',
-      'html[data-theme="dark"] .lb-alt-list{color:#e8eef9;}',
-
       /* Shared flat controls */
       '.zpr-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:30px;padding:0 11px;border:1px solid var(--line-strong,#c9c9c3);border-radius:999px;background:var(--surface,#fff);color:var(--ink,#121212);font:inherit;font-size:11.5px;font-weight:650;line-height:1.2;cursor:pointer;box-shadow:none!important;transition:none;}',
       '.zpr-btn:hover:not(:disabled){background:var(--blue-soft,#eaf4ff);border-color:var(--blue-line,#c7e0fd);}',
@@ -2141,7 +2104,7 @@
             for (var i = 0; i < mutations.length; i++) {
               var targetEl = mutations[i].target;
               if (targetEl && targetEl.nodeType === 1 && targetEl.closest) {
-                if (targetEl.closest('.work-stream,.work-trace,.zpr-undo-toast,.lb-alt,.zpr-vocab-filters')) continue;
+                if (targetEl.closest('.work-stream,.work-trace,.zpr-undo-toast,.zpr-vocab-filters')) continue;
               }
               scheduleEnhance();
               return;

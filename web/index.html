@@ -7028,8 +7028,6 @@ html[data-theme="dark"] .zivo-btn-primary,html[data-theme="dark"] .zivo-btn-prim
 .zivo-lesson-row,.zivo-exit-q,.zivo-lab-tools{border-color:var(--line)!important}
 
 /* Personalization controls, memories and coverage */
-.lb-alt,html[data-theme="dark"] .lb-alt{background:var(--surface-2)!important;border-color:var(--line)!important;color:var(--ink)!important}
-.lb-alt summary,.lb-alt-list,html[data-theme="dark"] .lb-alt summary,html[data-theme="dark"] .lb-alt-list{color:var(--ink)!important}
 .zpr-btn.is-primary,.zpr-btn.is-primary:hover:not(:disabled),.zpr-undo-toast .zpr-btn{background:var(--ink)!important;border-color:var(--ink)!important;color:var(--bg)!important}
 html[data-theme="dark"] .zpr-btn.is-primary,html[data-theme="dark"] .zpr-btn.is-primary:hover:not(:disabled),html[data-theme="dark"] .zpr-undo-toast .zpr-btn{color:#171717!important}
 .zpr-btn:hover:not(:disabled),.zpr-chip:hover{background:var(--soft)!important;border-color:var(--line-strong)!important;color:var(--ink)!important}
@@ -7480,18 +7478,6 @@ html[data-theme="dark"] .diagram-card:not(.diagram-pending){
 }
 html[data-theme="dark"] .diagram-card:not(.diagram-pending){border-color:rgba(255,255,255,.16)!important}
 .diagram-card:not(.diagram-pending)>svg{background:#ffffff!important}
-/* The optional Read as text disclosure lives inside the white diagram paper. */
-.diagram-card:not(.diagram-pending) .lb-alt,
-html[data-theme="dark"] .diagram-card:not(.diagram-pending) .lb-alt{
-  background:#f8fafc!important;
-  border-color:#dbe3ee!important;
-  color:#0f172a!important;
-}
-.diagram-card:not(.diagram-pending) .lb-alt summary,
-html[data-theme="dark"] .diagram-card:not(.diagram-pending) .lb-alt summary{color:#0f172a!important}
-.diagram-card:not(.diagram-pending) .lb-alt[open] summary{border-bottom-color:#dbe3ee!important}
-.diagram-card:not(.diagram-pending) .lb-alt-list,
-html[data-theme="dark"] .diagram-card:not(.diagram-pending) .lb-alt-list{color:#475569!important}
 
 /* In an orb voice session the floating orb lives above the composer, so the Listen
    queue sits above the orb rather than covering it. */
@@ -10593,9 +10579,9 @@ function makeReplyActionButton(kind, label) {
   btn.append(icon, text);
   return btn;
 }
-function addReplyExportButtons(row, container, text, quiz, blocks) {
+function addReplyExportButtons(row, container, text, quiz, blocks, opts) {
+  opts = opts || {};
   const cp = makeReplyActionButton('copy', 'Copy'); cp.title = 'Copy answer'; cp.setAttribute('aria-label', 'Copy answer');
-  const dl = makeReplyActionButton('download', 'Download'); dl.title = 'Download answer as a study note'; dl.setAttribute('aria-label', 'Download answer');
   cp.addEventListener('click', async () => {
     const data = collectReplyExport(row, text, quiz, blocks);
     const ok = await copyReplyText(replyCopyText(data));
@@ -10606,12 +10592,15 @@ function addReplyExportButtons(row, container, text, quiz, blocks) {
     cp._doneTimer = setTimeout(function () { cp.classList.remove('is-done'); if (lbl) lbl.textContent = 'Copy'; }, 1600);
     toast('Copied to clipboard');
   });
+  container.append(cp);
+  if (opts.allowDownload === false) return;
+  const dl = makeReplyActionButton('download', 'Download'); dl.title = 'Download answer as a study note'; dl.setAttribute('aria-label', 'Download answer');
   dl.addEventListener('click', () => {
     const data = collectReplyExport(row, text, quiz, blocks);
     downloadReplyHtml(exportFilename(data.question, data.when), buildReplyExportHtml(data));
     toast('Answer downloaded');
   });
-  container.append(cp, dl);
+  container.append(dl);
 }
 let aiTextSeq = 0;
 function createAiTextToggle(tx, row) {
@@ -10728,6 +10717,7 @@ function addAssistant(text, b64, effort, quiz, diagram, diagramJob, opts) {
   if (blkEl) richApply(blkEl);
   if (qz) richApply(qz);
   const canRegen = opts.canRegenerate !== false && opts.messageId !== undefined && opts.messageId !== null;
+  const hasDiagram = !!(dg || dgSlot);
   let acts = null;
   if (!history) {
     acts = document.createElement('div'); acts.className = 'reply-actions reveal-gate';
@@ -10736,7 +10726,7 @@ function addAssistant(text, b64, effort, quiz, diagram, diagramJob, opts) {
       rp.addEventListener('click', () => { if (state === 'idle' && !inflight && voiceEnabled && voiceMode) playAnswer(b64, reveal, replyBaseSpeed); });
       acts.appendChild(rp);
     }
-    addReplyExportButtons(row, acts, text, quiz, blocks);
+    addReplyExportButtons(row, acts, text, quiz, blocks, { allowDownload: !hasDiagram });
     addReplyTools(row, acts, text, { messageId: opts.messageId, sessionId: sessionIdForRow, canRegenerate: canRegen, history: false });
     if (sessionIdForRow && opts.messageId !== undefined && opts.messageId !== null) acts.appendChild(wsButton('Save word', 'replay reply-vocab', function () { showVocabQuickAdd(sessionIdForRow, opts.messageId, text); }, { ariaLabel: 'Save a word or phrase from this reply to the vocabulary notebook' }));
     if (effort) {
@@ -10753,7 +10743,7 @@ function addAssistant(text, b64, effort, quiz, diagram, diagramJob, opts) {
     body.appendChild(acts);
   } else {
     acts = document.createElement('div'); acts.className = 'reply-actions reply-actions-history';
-    addReplyExportButtons(row, acts, text, quiz, blocks);
+    addReplyExportButtons(row, acts, text, quiz, blocks, { allowDownload: !hasDiagram });
     addReplyTools(row, acts, text, { messageId: opts.messageId, sessionId: sessionIdForRow, canRegenerate: canRegen, history: true });
     if (sessionIdForRow && opts.messageId !== undefined && opts.messageId !== null) acts.appendChild(wsButton('Save word', 'replay reply-vocab', function () { showVocabQuickAdd(sessionIdForRow, opts.messageId, text); }, { ariaLabel: 'Save a word or phrase from this reply to the vocabulary notebook' }));
     body.appendChild(acts);

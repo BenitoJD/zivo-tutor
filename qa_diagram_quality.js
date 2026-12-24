@@ -38,8 +38,6 @@ const SNAP = `(() => {
   const card = q('#thread .msg.ai .diagram-card:not(.diagram-pending)');
   if (!card) return { missing: true };
   const svg = card.querySelector('svg');
-  const alt = card.querySelector('.lb-alt');
-  const altSummary = alt ? alt.querySelector('summary') : null;
   const ccs = cs(card), scs = cs(svg), bcs = cs(document.body);
   const r = card.getBoundingClientRect(), sr = svg ? svg.getBoundingClientRect() : null;
   const padL = parseFloat(ccs.paddingLeft) || 0, padR = parseFloat(ccs.paddingRight) || 0;
@@ -62,8 +60,10 @@ const SNAP = `(() => {
     bodyBg: bcs.backgroundColor, bodyLum: lum(parseRgb(bcs.backgroundColor) || [255, 255, 255]),
     cardBg: ccs.backgroundColor, cardBgRgb: cardBg, cardBorder: ccs.borderTopColor,
     cardRadius: ccs.borderRadius, cardBoxShadow: ccs.boxShadow, cardPadL: padL, cardPadR: padR,
-    altBg: alt ? cs(alt).backgroundColor : null, altBorder: alt ? cs(alt).borderTopColor : null,
-    altSummaryColor: altSummary ? cs(altSummary).color : null, altSummaryText: altSummary ? altSummary.textContent.trim() : null,
+    hasAlt: !!card.querySelector('.lb-alt'),
+    readAsText: /Read as text/.test(card.textContent || ''),
+    copyBtns: document.querySelectorAll('#thread .msg.ai .reply-copy').length,
+    downloadBtns: document.querySelectorAll('#thread .msg.ai .reply-download').length,
     card: rr(card), svg: rr(svg), svgBg: scs.backgroundColor, svgBgRgb: svgBg,
     viewBox: svg ? svg.getAttribute('viewBox') : null, svgRole: svg ? svg.getAttribute('role') : null,
     title: svg && svg.querySelector('title') ? svg.querySelector('title').textContent : '',
@@ -90,7 +90,7 @@ const SNAP = `(() => {
     // 1. Light desktop: white paper, house geometry, readable ink.
     await c.load('light', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed-v1': '1' });
     await c.ev(inject);
-    await c.waitFor("!!document.querySelector('#thread .msg.ai .diagram-card .lb-alt')", 5000);
+    await c.waitFor("!!document.querySelector('#thread .msg.ai .diagram-card:not(.diagram-pending) svg')", 5000);
     await sleep(180);
     const light = await c.ev(SNAP);
     await c.shot('diagram-paper-light');
@@ -103,14 +103,13 @@ const SNAP = `(() => {
       light && light.cardBgRgb && light.cardBgRgb[0] === 255 && light.cardBgRgb[1] === 255 && light.cardBgRgb[2] === 255 &&
       light.svgBgRgb && light.svgBgRgb[0] === 255 && light.svgBgRgb[1] === 255 && light.svgBgRgb[2] === 255 &&
       light.cardBoxShadow === 'none' && light.nonWhite.length >= 8 && light.minInkContrast >= 4.5 &&
-      light.titleText && light.titleText.fontAttr === 28 && light.titleText.fill === 'rgb(15, 23, 42)' && light.titleText.contrastWhite >= 12 &&
-      light.altBg === 'rgb(248, 250, 252)' && light.altSummaryText === 'Read as text' && light.altSummaryColor === 'rgb(15, 23, 42)',
+      light.titleText && light.titleText.fontAttr === 28 && light.titleText.fill === 'rgb(15, 23, 42)' && light.titleText.contrastWhite >= 12,
       JSON.stringify({ cardBg: light && light.cardBg, svgBg: light && light.svgBg, minContrast: light && light.minInkContrast, labels: light && light.nonWhite.length, title: light && light.titleText }));
 
     // 2. Dark desktop: paper must stay white so the transparent-canvas SVG stays readable.
     await c.load('dark', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed-v1': '1' });
     await c.ev(inject);
-    await c.waitFor("!!document.querySelector('#thread .msg.ai .diagram-card .lb-alt')", 5000);
+    await c.waitFor("!!document.querySelector('#thread .msg.ai .diagram-card:not(.diagram-pending) svg')", 5000);
     await sleep(180);
     const dark = await c.ev(SNAP);
     await c.shot('diagram-paper-dark');
@@ -122,24 +121,26 @@ const SNAP = `(() => {
       JSON.stringify({ theme: dark && dark.theme, bodyLum: dark && dark.bodyLum, cardBg: dark && dark.cardBg, svgBg: dark && dark.svgBg, border: dark && dark.cardBorder, radius: dark && dark.cardRadius, card: dark && dark.card, svg: dark && dark.svg }));
     check('Dark diagram ink stays readable on the white paper with strong contrast (no dark text on a dark card)',
       dark && dark.nonWhite.length >= 8 && dark.minInkContrast >= 4.5 && dark.titleText && dark.titleText.fill === 'rgb(15, 23, 42)' &&
-      dark.titleText.contrastWhite >= 12 && dark.minFontCss >= 12.5 &&
-      dark.altBg === 'rgb(248, 250, 252)' && dark.altBorder === 'rgb(219, 227, 238)' && dark.altSummaryColor === 'rgb(15, 23, 42)' && dark.altSummaryText === 'Read as text',
-      JSON.stringify({ minContrast: dark && dark.minInkContrast, title: dark && dark.titleText, minFontCss: dark && dark.minFontCss, altBg: dark && dark.altBg, altBorder: dark && dark.altBorder, altColor: dark && dark.altSummaryColor }));
+      dark.titleText.contrastWhite >= 12 && dark.minFontCss >= 12.5,
+      JSON.stringify({ minContrast: dark && dark.minInkContrast, title: dark && dark.titleText, minFontCss: dark && dark.minFontCss }));
 
     // 3. Dark 390 px mobile: paper, scale and fit.
     await c.viewport(390, 844, true, 2);
     await c.load('dark', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed-v1': '1' });
     await c.ev(inject);
-    await c.waitFor("!!document.querySelector('#thread .msg.ai .diagram-card .lb-alt')", 5000);
+    await c.waitFor("!!document.querySelector('#thread .msg.ai .diagram-card:not(.diagram-pending) svg')", 5000);
     await sleep(180);
     const mobile = await c.ev(SNAP);
     await c.shot('diagram-paper-mobile-dark');
     check('390 px dark mobile keeps the white diagram paper, scales the 480x300 SVG to the card and keeps every label readable with no horizontal overflow',
       mobile && !mobile.missing && mobile.theme === 'dark' && mobile.cardBg === 'rgb(255, 255, 255)' && mobile.svgBg === 'rgb(255, 255, 255)' &&
       mobile.viewBox === '0 0 480 300' && mobile.cards === 1 && mobile.svgs === 1 && mobile.svgFillsCard && mobile.svgInsideCard && !mobile.cardOverflow &&
-      mobile.card.l >= 0 && mobile.card.r <= 390 && mobile.sw <= mobile.vw + 1 && mobile.minInkContrast >= 4.5 && mobile.minFontCss >= 12.5 && mobile.aspect >= 1.58 && mobile.aspect <= 1.62 &&
-      mobile.altBg === 'rgb(248, 250, 252)' && mobile.altSummaryColor === 'rgb(15, 23, 42)',
+      mobile.card.l >= 0 && mobile.card.r <= 390 && mobile.sw <= mobile.vw + 1 && mobile.minInkContrast >= 4.5 && mobile.minFontCss >= 12.5 && mobile.aspect >= 1.58 && mobile.aspect <= 1.62,
       JSON.stringify({ card: mobile && mobile.card, svg: mobile && mobile.svg, minFontCss: mobile && mobile.minFontCss, contrast: mobile && mobile.minInkContrast, sw: mobile && mobile.sw, vw: mobile && mobile.vw }));
+
+    check('Diagram cards omit the Read as text disclosure and the image Download action while keeping Copy in Light, Dark and mobile',
+      [light, dark, mobile].every(s => s && s.hasAlt === false && s.readAsText === false && s.downloadBtns === 0 && s.copyBtns === 1),
+      JSON.stringify({ light: light && { alt: light.hasAlt, download: light.downloadBtns, copy: light.copyBtns }, dark: dark && { alt: dark.hasAlt, download: dark.downloadBtns }, mobile: mobile && { alt: mobile.hasAlt, download: mobile.downloadBtns } }));
 
     check('no uncaught page exceptions across diagram quality QA', c.errors.length === 0, c.errors.join(' | ').slice(0, 450));
     check('no console errors across diagram quality QA', c.consoleErrors.length === 0, c.consoleErrors.join(' | ').slice(0, 450));

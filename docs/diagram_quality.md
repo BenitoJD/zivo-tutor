@@ -9,7 +9,7 @@ The inline diagram pipeline now produces more consistent, readable figures in ev
 ## What changed
 
 ### Dark mode diagram paper
-The clean and cartoon house palettes assume a white canvas with dark ink `#0f172a`, cobalt `#2456e6` and soft tint panels. In Dark mode the card previously turned `#2a2a2a`, so transparent-canvas polished SVGs put dark text on a dark card. `.diagram-card:not(.diagram-pending)` now keeps `background:#ffffff` in every theme and in its SVG, with a quiet neutral border in Dark. The injected `Read as text` disclosure inside the diagram card also uses the light paper palette (`#f8fafc` with ink text) so it does not become a dark pill inside a white figure.
+The clean and cartoon house palettes assume a white canvas with dark ink `#0f172a`, cobalt `#2456e6` and soft tint panels. In Dark mode the card previously turned `#2a2a2a`, so transparent-canvas polished SVGs put dark text on a dark card. `.diagram-card:not(.diagram-pending)` now keeps `background:#ffffff` in every theme and in its SVG, with a quiet neutral border in Dark. The visible `Read as text` disclosure was removed from diagram, flowchart and mindmap cards and diagram replies hide the image `Download` action while keeping `Copy`; `<title>`, `<desc>`, `aria-labelledby` and `aria-describedby` remain for screen readers.
 
 ### Server-side quality gate with bounded repair
 `diagram_harness.generate_diagram()` now runs `harness/skills/diagram/scripts/check_diagram.py` on the generated SVG after safety validation. The Pi illustrator still runs the checker itself, but if it skipped or missed a blocking issue the harness:
@@ -37,21 +37,22 @@ The goal is that even before the Pi illustrator upgrades the reply, and for tena
 
 ## Files
 
-- `web/index.html`: white diagram paper and light `Read as text` styling inside diagram cards in all themes.
+- `web/index.html`: white diagram paper in all themes, diagram replies keep `Copy` but omit `Download`, and `Read as text` styling is removed.
+- `web/features/personalization.js`, `web/features/reading_comfort.js`: removed the injected `Read as text` disclosure and its styles while keeping SVG title and description accessibility.
 - `diagram_harness.py`: `check_svg_quality`, repair loop, `previous.svg` staging, feedback writer, usage aggregation, v3 cache key, `ZIVO_DIAGRAM_CHECK`, `ZIVO_DIAGRAM_REPAIR_ROUNDS`.
 - `learning_blocks.py`, `tutor_app.py`: finished house-style tutor diagram instructions and valid arrowed example.
 - `harness/prompts/diagram_artist.md`, `harness/skills/diagram/SKILL.md`: portable checker command and server-side gate note.
 - `harness/skills/diagram/scripts/check_diagram.py`: v1.1 line/path sampling and `text_line_overlap` check.
 - `test_diagram_quality.py`: 8 unit tests for repair rounds, rejection, unavailable checker, env flags, prompt contract, SVG example and geometry collision logic.
 - `harness/skills/diagram/scripts/test_check_diagram.py`: 15 Chrome-backed checker tests, including line-crossing failure and clear-connector pass.
-- `qa_diagram_quality.js`: 8 browser checks for white paper in Light, Dark and 390 px mobile, transparent-canvas SVG fit, high-contrast ink labels and the light `Read as text` disclosure.
+- `qa_diagram_quality.js`: 9 browser checks for white paper in Light, Dark and 390 px mobile, transparent-canvas SVG fit, high-contrast ink labels, and the absence of the `Read as text` disclosure and image `Download` action.
 - `.github/workflows/ci-cd.yml`: runs `qa_diagram_quality.js` and the checker test suite in the browser job.
 
 ## Verification
 
 - `test_diagram_quality.py`: 8/8.
 - `harness/skills/diagram/scripts/test_check_diagram.py`: 15/15.
-- `qa_diagram_quality.js`: 8/8.
+- `qa_diagram_quality.js`: 9/9.
 - `qa_chat_diagrams.js`: 10/10.
 - `qa_visual_guard.js`: 6/6.
 - Full unit suite: 1015 tests OK.
