@@ -35,7 +35,7 @@ The workspace and the public site now share one calm, legible product system. Th
 - Root requests that carry app intent (`?q=`, `?page=`, `?capture=`) are not swallowed by the landing redirect: they go to `/login?next=...`, and the exact destination survives Google OAuth so a "Try Zivo free" click opens the workspace with the study prompt prefilled.
 - Signed-in visitors to `/` still go straight to the workspace, and the app intent links on the site remain unchanged.
 - Local single-user mode keeps `/` on the app for development and QA; the landing page preview is at `/site/`.
-- The sign-in page was refreshed to match the landing and workspace: a deep-ink editorial panel with the orb and "Learn anything, out loud.", a calm sign-in pane with a 12 px Google button, readable 12.5 px helper copy, clear focus rings, light/dark support that respects the saved `zivo-theme` choice, and a Back to Zivo home link.
+- The sign-in page was rebuilt in the current neutral Zivo system: a centered 1180 px split shell with a deep neutral showcase holding the Tide Lens orb, a system-sans "Learn anything, out loud." headline and three real icon feature rows; a calm Light/Dark sign-in pane with a 432 px white or `#212121` card, monochrome ink **Continue with Google** primary action (dark on Light, light on Dark), secondary guest button, readable helper copy, a compact Request access disclosure with inline error and success states, and footer links. It keeps every auth, guest, `next` and error route, respects saved `zivo-theme` plus Auto system preference, uses ink focus rings, and collapses to a flat mobile layout with a brand row at 390 px and 280 px folds.
 
 ### Public site
 - The home page at `/site/` is now a new editorial landing page inspired by the structure and punch of meetribbon.app (studied online; no text or images copied). It has a floating pill nav, a full-bleed cobalt hero with an oversized serif headline ("Learn anything, *out loud.*"), one plain subline, a single primary CTA plus a secondary "See a sample lesson" action, a hand-built interactive sample lesson window, a five-card "How it works" bento, a two-column "What is Zivo?" Learn block, a simple free plan card, an eight-question FAQ accordion with FAQ and Compare links, a cobalt closing CTA and a compact dark footer. Details and captures: [landing_page.md](landing_page.md).
@@ -54,14 +54,16 @@ The workspace and the public site now share one calm, legible product system. Th
 - `docs/screenshots/clarity-*.png`, `docs/screenshots/landing-*.png`: workspace, chat, library, settings, landing and mobile captures.
 - `docs/flat_ui.md`: marked as historical where it conflicts with the clarity system.
 - `tutor_app.py`: signed-out root redirect to `/site/` with app-intent preservation through login; `test_security_hardening.py`: new root/landing/login test.
-- `web/login.html`: refreshed sign-in page in the clarity system.
-- `docs/screenshots/clarity-login.png`: sign-in capture.
+- `web/login.html`: rebuilt neutral sign-in page with orb showcase, monochrome Google action, guest button, access request disclosure and Auto theme support.
+- `qa_login_ui.js`: headless Chrome QA for the login page in Light, Dark, Auto and 390 px/280 px mobile.
+- `docs/screenshots/clarity-login.png`, `docs/screenshots/clarity-login-dark.png`: sign-in captures.
 
 ## Verification
 
 - Layout audit in headless Chrome at 1440x900, 1280x800, 1024x768, 768x1024, 390x844, 320x568 and 844x390: no horizontal overflow, no clipped topbar controls, no phantom scroll on the welcome at standard viewports (320x568 short-fold content scrolls inside the page, no horizontal scroll).
 - Functional smoke: theme menu switches and persists, `G` then `S` opens Settings with More tools expanded and active, returning to a primary page collapses it, composer send enables on input, upload and orb controls remain present, zero console errors.
 - `qa_text_policy.py`: PASS, zero em/en dashes across 605 text files.
+- `qa_login_ui.js`: **16/16** PASS on headless Chrome (Light and Dark desktop, Auto system preference, keyboard focus rings, access form open, validation, submit and confirmation, `?error=not_allowed&next=%2Fsettings` propagation, 390 px mobile Light/Dark, 280 px fold, zero console errors or failed requests). Captures: [Light](screenshots/clarity-login.png), [Dark](screenshots/clarity-login-dark.png).
 - `test_public_site.py`: 13/13 PASS (includes build script, links, tokens, structured data and assets).
 - `test_security_hardening.HttpAuthHardeningTests` and `test_google_auth`: all PASS, including the new signed-out root landing redirect, UTM passthrough, `q`/`page`/`capture` intent preservation through `/login?next=`, and signed-in root workspace serving.
 - Full unit suite: 957 tests run, 956 pass. The single failure is pre-existing and unrelated to this refresh: `test_selection_features.test_schema_export_summary_and_backup_roundtrip` still asserts schema version 21 while `history_db.SCHEMA_VERSION` is 22.
@@ -74,6 +76,7 @@ The workspace and the public site now share one calm, legible product system. Th
 | Home | [clarity-home-light.png](screenshots/clarity-home-light.png) | [clarity-home-dark.png](screenshots/clarity-home-dark.png) |
 | Visual-first chat | [clarity-chat-light.png](screenshots/clarity-chat-light.png) | [clarity-chat-dark.png](screenshots/clarity-chat-dark.png) |
 | Study library | [clarity-library-light.png](screenshots/clarity-library-light.png) | [clarity-library-dark.png](screenshots/clarity-library-dark.png) |
+| Sign in | [clarity-login.png](screenshots/clarity-login.png) | [clarity-login-dark.png](screenshots/clarity-login-dark.png) |
 | Mobile | [clarity-mobile-light.png](screenshots/clarity-mobile-light.png) | [clarity-mobile-dark.png](screenshots/clarity-mobile-dark.png) |
 
-Additional captures: [Settings](screenshots/clarity-settings-light.png), [Today](screenshots/clarity-today-light.png), [public landing](screenshots/clarity-landing.png), [sign-in page](screenshots/clarity-login.png).
+Additional captures: [Settings](screenshots/clarity-settings-light.png), [Today](screenshots/clarity-today-light.png), [public landing](screenshots/clarity-landing.png).

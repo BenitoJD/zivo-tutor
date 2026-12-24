@@ -166,7 +166,7 @@ use requires a Google account:
 
 | Route | Behaviour |
 |---|---|
-| `GET /login` | Flat sign-in page with **Continue with Google** and **Continue without signing in**; redirects to `/` if already signed in |
+| `GET /login` | Neutral Zivo sign-in page with **Continue with Google**, **Continue without signing in**, a Request access disclosure and Light/Dark/Auto themes; redirects to `/` if already signed in |
 | `GET /auth/google` | Generates CSRF `state` (HttpOnly cookie, 10 min) and redirects to Google's authorization endpoint |
 | `GET /auth/guest` | Starts or reuses a signed guest preview, sets `zivo_guest` and redirects to a safe `next` path or `/` |
 | `GET /api/auth/google/callback` | Verifies state, exchanges code at Google token endpoint, fetches userinfo, requires `email_verified`, applies admission controls (`ZIVO_ALLOW_ANY_GOOGLE` / allowlist / owner), records account + tenant schema (`ZIVO_MAX_USERS`), clears any guest cookie, sets 30-day signed session cookie, redirects to `/` |
@@ -188,6 +188,10 @@ remain readable without sign-in.
 - `test_google_auth.py` **6/6** (mocked HTTP): auth URL, token exchange,
   userinfo verification, allow-any and allowlist/domain/owner admission, session
   signing, tamper/expiry rejection, state matching, login/UI hooks.
+- `qa_login_ui.js` **16/16** (headless Chrome): login page structure and
+  contrast in Light, Dark and Auto themes, keyboard focus rings, access request
+  validation/submit states, error and `next` preservation, 390 px mobile and
+  280 px fold fit with no console or network errors.
 - `test_guest_access.py`: guest cookie signing, isolated `g_<hash>` workspace
   mapping, trial turn/time caps, read-only expired previews, 401 guest sign-in
   contract, `/auth/guest` safe redirects, blocked account/data surfaces and

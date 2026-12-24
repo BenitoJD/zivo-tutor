@@ -3,200 +3,286 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>Sign in · Zivo</title>
 <meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="/site/assets/favicon.svg" type="image/svg+xml">
 <script>
 try { var zt = localStorage.getItem('zivo-theme'); if (zt === 'light' || zt === 'dark') document.documentElement.dataset.theme = zt; } catch (e) {}
 </script>
 <style>
   :root {
     color-scheme: light;
-    --bg: #f6f7f9; --ink: #101828; --muted: #566176; --faint: #667085;
-    --line: #e4e7ec; --line-strong: #d0d5dd; --surface: #ffffff; --surface-2: #f8f9fb;
-    --blue: #2463eb; --blue-hover: #1d4ed8; --blue-soft: #eef4ff; --blue-line: #d3e0fb; --blue-ink: #1b4fc7;
-    --font: 'Avenir Next', Avenir, 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI Variable', 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif;
-    --serif: 'New York', 'Iowan Old Style', 'Palatino Linotype', Palatino, ui-serif, Georgia, serif;
+    --stage: #efefed; --panel: #ffffff; --panel-soft: #f7f7f5; --card: #ffffff;
+    --ink: #0d0d0d; --ink-2: #333330; --muted: #646461; --faint: #747471;
+    --line: #e8e8e5; --line-strong: #d6d6d1; --soft: #f3f3f1; --focus: #0d0d0d;
+    --primary: #0d0d0d; --primary-hover: #292929; --on-primary: #ffffff;
+    --showcase: #111111; --showcase-ink: #f7f7f4; --showcase-muted: #b7b7b2; --showcase-line: rgba(255,255,255,.13);
+    --ok: #166534; --err: #9f2f24; --err-bg: #fff4f2; --err-line: #f0c8c1;
+    --shadow-shell: 0 36px 90px -48px rgba(0,0,0,.32), 0 2px 6px rgba(0,0,0,.04);
+    --shadow-card: 0 18px 48px -32px rgba(0,0,0,.22);
+    --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  }
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --stage: #0b0b0b; --panel: #171717; --panel-soft: #171717; --card: #212121;
+    --ink: #ececec; --ink-2: #cfcfcb; --muted: #b1b1ad; --faint: #9b9b97;
+    --line: #303030; --line-strong: #454545; --soft: #2a2a2a; --focus: #ececec;
+    --primary: #ececec; --primary-hover: #ffffff; --on-primary: #171717;
+    --showcase: #111111; --showcase-ink: #f7f7f4; --showcase-muted: #b7b7b2; --showcase-line: rgba(255,255,255,.13);
+    --ok: #8fdcb2; --err: #ffb4ab; --err-bg: #2a1717; --err-line: #6b3030;
+    --shadow-shell: 0 36px 90px -48px rgba(0,0,0,.75), 0 2px 6px rgba(0,0,0,.25);
+    --shadow-card: 0 18px 48px -32px rgba(0,0,0,.5);
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       color-scheme: dark;
-      --bg: #0b0d12; --ink: #f2f5fa; --muted: #a3aec2; --faint: #8c98ad;
-      --line: rgba(255,255,255,.09); --line-strong: rgba(255,255,255,.17); --surface: #12151c; --surface-2: #171b24;
-      --blue: #3b82f6; --blue-hover: #60a5fa; --blue-soft: #15233f; --blue-line: #2a4677; --blue-ink: #a9c8ff;
+      --stage: #0b0b0b; --panel: #171717; --panel-soft: #171717; --card: #212121;
+      --ink: #ececec; --ink-2: #cfcfcb; --muted: #b1b1ad; --faint: #9b9b97;
+      --line: #303030; --line-strong: #454545; --soft: #2a2a2a; --focus: #ececec;
+      --primary: #ececec; --primary-hover: #ffffff; --on-primary: #171717;
+      --showcase: #111111; --showcase-ink: #f7f7f4; --showcase-muted: #b7b7b2; --showcase-line: rgba(255,255,255,.13);
+      --ok: #8fdcb2; --err: #ffb4ab; --err-bg: #2a1717; --err-line: #6b3030;
+      --shadow-shell: 0 36px 90px -48px rgba(0,0,0,.75), 0 2px 6px rgba(0,0,0,.25);
+      --shadow-card: 0 18px 48px -32px rgba(0,0,0,.5);
     }
-  }
-  html[data-theme="dark"] {
-    color-scheme: dark;
-    --bg: #0b0d12; --ink: #f2f5fa; --muted: #a3aec2; --faint: #8c98ad;
-    --line: rgba(255,255,255,.09); --line-strong: rgba(255,255,255,.17); --surface: #12151c; --surface-2: #171b24;
-    --blue: #3b82f6; --blue-hover: #60a5fa; --blue-soft: #15233f; --blue-line: #2a4677; --blue-ink: #a9c8ff;
   }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
-  body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
-  a { color: var(--blue-ink); }
-  :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 8px; }
-  .shell { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; background: var(--stage); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.55; letter-spacing: -.004em; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 10px; }
 
-  .showcase { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding: 44px clamp(32px, 4.4vw, 64px) 38px; background: #0f172a; color: #fff; }
-  .showcase::before { content: ""; position: absolute; left: -18%; top: 26%; width: 760px; height: 620px; background: radial-gradient(ellipse at center, rgba(59,130,246,.42) 0%, rgba(59,130,246,.14) 42%, rgba(59,130,246,0) 70%); pointer-events: none; }
-  .showcase::after { content: ""; position: absolute; right: -140px; bottom: -180px; width: 420px; height: 420px; border-radius: 50%; background: radial-gradient(circle at 38% 32%, rgba(143,194,255,.22) 0%, rgba(59,130,246,.08) 46%, rgba(59,130,246,0) 72%); pointer-events: none; }
+  .stage { min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: clamp(16px, 3vw, 34px); background: var(--stage); }
+  .shell { width: min(1180px, 100%); min-height: min(760px, calc(100dvh - 68px)); display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); overflow: hidden; border: 1px solid var(--line); border-radius: 30px; background: var(--panel); box-shadow: var(--shadow-shell); }
+
+  .showcase { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding: 36px clamp(30px, 3.4vw, 46px) 32px; background: var(--showcase); color: var(--showcase-ink); }
+  .showcase::before { content: ""; position: absolute; left: -130px; top: 18%; width: 460px; height: 460px; border-radius: 50%; background: radial-gradient(circle, rgba(76,130,244,.24) 0%, rgba(76,130,244,.07) 44%, rgba(76,130,244,0) 72%); filter: blur(12px); pointer-events: none; }
   .showcase > * { position: relative; z-index: 1; }
-  .brand { display: inline-flex; align-items: center; gap: 0; align-self: flex-start; color: inherit; text-decoration: none; font-size: 25px; font-weight: 800; letter-spacing: -.055em; line-height: 1; white-space: nowrap; }
-  .brand .orb-dot { width: 10px; height: 10px; flex: 0 0 10px; margin-left: 3px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #8fb6ff 0%, #3c74ee 42%, #12318f 100%); box-shadow: 0 2px 5px -1px rgba(20,70,200,.45); }
-  .brand .dot-mark { display: none; }
-  .showcase-copy { margin: 26px 0 auto; padding-top: 34px; max-width: 480px; }
-  .orb-visual { width: clamp(112px, 12vw, 152px); height: clamp(112px, 12vw, 152px); margin-bottom: 30px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #e3efff 0%, #8bb8ff 18%, #3b82f6 44%, #1a3a9c 74%, #0a1c56 100%); box-shadow: 0 0 70px 8px rgba(59,130,246,.36), inset -14px -20px 32px rgba(4,12,40,.46), inset 10px 12px 22px rgba(255,255,255,.32); }
-  .showcase-kicker { margin: 0 0 14px; color: #93c5fd; font-size: 11.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
-  .showcase h2 { margin: 0 0 18px; font-family: var(--serif); font-size: clamp(2.7rem, 4.6vw, 4.25rem); font-weight: 500; line-height: 1.02; letter-spacing: -.038em; color: #fff; }
-  .showcase h2 em { font-style: italic; font-weight: 500; color: #8fc2ff; }
-  .showcase-sub { margin: 0 0 26px; max-width: 420px; color: #b9c5d8; font-size: 15.5px; line-height: 1.6; }
-  .showcase-points { list-style: none; margin: 0; padding: 0; display: grid; gap: 11px; color: #dbe4f2; font-size: 13.5px; font-weight: 500; }
-  .showcase-points li { display: flex; align-items: center; gap: 10px; }
-  .showcase-points li::before { content: ""; width: 18px; height: 18px; flex: 0 0 18px; border-radius: 6px; background: rgba(96,165,250,.2); box-shadow: inset 0 0 0 1px rgba(147,197,253,.34); }
-  .showcase-foot { margin: 26px 0 0; color: #8fa1ba; font-size: 12px; font-weight: 500; }
+  .brand { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; color: inherit; text-decoration: none; font-size: 23px; font-weight: 700; letter-spacing: -.055em; line-height: 1; white-space: nowrap; }
+  .brand .orb-dot { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #f0f6ff 0%, #a7c8ff 17%, #4c82f4 44%, #1c4dbe 72%, #0b2168 100%); box-shadow: 0 2px 5px -1px rgba(20,70,200,.45); }
+  .showcase-copy { margin: 12px 0 auto; max-width: 410px; }
+  .orb-stage { position: relative; isolation: isolate; width: clamp(104px, 10vw, 132px); height: clamp(104px, 10vw, 132px); margin-bottom: 28px; }
+  .orb-stage::before { content: ""; position: absolute; inset: -36%; z-index: -1; border-radius: 50%; background: radial-gradient(circle, rgba(76,130,244,.30) 0%, rgba(76,130,244,.09) 44%, rgba(76,130,244,0) 72%); filter: blur(14px); animation: orbBreath 7s ease-in-out infinite; }
+  .orb-visual { position: relative; width: 100%; height: 100%; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #f4f8ff 0%, #a7c8ff 17%, #4c82f4 44%, #1c4dbe 72%, #0b2168 100%); box-shadow: 0 24px 46px -18px rgba(47,102,245,.55), inset -10px -14px 22px rgba(6,18,64,.28), inset 8px 10px 16px rgba(255,255,255,.34); }
+  .orb-visual::after { content: ""; position: absolute; left: 22%; top: 15%; width: 30%; height: 16%; border-radius: 50%; background: rgba(255,255,255,.65); filter: blur(2px); transform: rotate(-28deg); }
+  @keyframes orbBreath { 0%, 100% { opacity: .68; transform: scale(.95); } 50% { opacity: 1; transform: scale(1.06); } }
+  .showcase-kicker { margin: 0 0 14px; color: #c9c9c3; font-size: 10.5px; font-weight: 650; letter-spacing: .15em; text-transform: uppercase; }
+  .showcase h2 { margin: 0 0 18px; font-size: clamp(2.75rem, 4.4vw, 3.8rem); font-weight: 650; line-height: .99; letter-spacing: -.05em; color: var(--showcase-ink); }
+  .showcase h2 span { display: block; color: #a2a29d; font-weight: 500; }
+  .showcase-sub { margin: 0 0 24px; max-width: 345px; color: var(--showcase-muted); font-size: 15px; line-height: 1.6; }
+  .showcase-points { list-style: none; margin: 0; padding: 0; display: grid; gap: 11px; }
+  .showcase-points li { display: flex; align-items: center; gap: 11px; color: #e8e8e4; font-size: 13.5px; font-weight: 500; line-height: 1.35; }
+  .point-ico { width: 25px; height: 25px; flex: 0 0 25px; display: grid; place-items: center; border: 1px solid var(--showcase-line); border-radius: 50%; background: rgba(255,255,255,.055); color: #dcdcd6; }
+  .point-ico svg { display: block; width: 13px; height: 13px; }
+  .showcase-foot { margin: 22px 0 0; color: #9e9e99; font-size: 11.5px; font-weight: 500; line-height: 1.45; }
 
-  .auth { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 40px clamp(20px, 5vw, 64px); background: var(--bg); }
-  .mobile-brand { display: none; margin-bottom: 24px; color: var(--ink); }
-  .mobile-brand .orb-dot { background: radial-gradient(circle at 34% 28%, #8fb6ff 0%, #3c74ee 42%, #12318f 100%); }
-  main { width: 100%; max-width: 420px; padding: 0; }
-  .kicker { margin: 0 0 10px; color: var(--blue-ink); font-size: 11.5px; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; }
-  h1 { margin: 0 0 10px; font-family: var(--serif); font-size: clamp(2.35rem, 3.6vw, 3.15rem); font-weight: 500; letter-spacing: -.032em; line-height: 1.04; color: var(--ink); }
-  .lead { margin: 0 0 24px; color: var(--muted); font-size: 15px; line-height: 1.6; max-width: 390px; }
-  .error { display: none; margin: 0 0 16px; padding: 11px 13px; border: 1px solid #f3c2bc; border-radius: 11px; color: #a12c1d; background: #fef3f2; font-size: 13px; line-height: 1.45; }
+  .auth-pane { display: flex; flex-direction: column; min-width: 0; padding: 24px clamp(24px, 3.6vw, 50px) 22px; background: var(--panel-soft); }
+  .auth-top { display: flex; align-items: center; justify-content: flex-end; gap: 14px; min-height: 36px; }
+  .mobile-brand { display: none; margin-right: auto; color: var(--ink); }
+  .home-link { display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; border-radius: 999px; color: var(--muted); font-size: 12px; font-weight: 600; line-height: 1; text-decoration: none; transition: background-color .15s ease, color .15s ease; }
+  .home-link svg { display: block; width: 12px; height: 12px; }
+  .home-link:hover { background: var(--soft); color: var(--ink); }
+  .auth-main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 18px 0 16px; }
+  .auth-card { width: 100%; max-width: 432px; padding: 34px 34px 28px; border: 1px solid var(--line); border-radius: 26px; background: var(--card); box-shadow: var(--shadow-card); }
+  .kicker { display: flex; align-items: center; gap: 8px; margin: 0 0 11px; color: var(--muted); font-size: 10.5px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
+  .kicker::before { content: ""; width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; background: var(--ink); opacity: .68; }
+  h1 { margin: 0 0 10px; color: var(--ink); font-size: clamp(2rem, 3.2vw, 2.45rem); font-weight: 650; line-height: 1.05; letter-spacing: -.04em; }
+  .lead { margin: 0 0 24px; max-width: 360px; color: var(--muted); font-size: 14.5px; line-height: 1.58; }
+  .error { display: none; margin: 0 0 16px; padding: 10px 12px; border: 1px solid var(--err-line); border-radius: 11px; background: var(--err-bg); color: var(--err); font-size: 12.5px; line-height: 1.45; }
   .error.is-on { display: block; }
-  .google-btn { display: flex; align-items: center; justify-content: center; gap: 11px; width: 100%; min-height: 52px; padding: 12px 18px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink); text-decoration: none; font-weight: 650; font-size: 14.5px; box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 8px 18px -14px rgba(16,24,40,.25); transition: border-color .15s ease, box-shadow .15s ease, transform .12s ease, background-color .15s ease; }
-  .google-btn:hover { border-color: var(--blue); background: var(--blue-soft); box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 10px 22px -14px rgba(36,99,235,.4); }
+  .auth-actions { display: block; }
+  .google-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 52px; padding: 12px 18px; border: 1px solid var(--primary); border-radius: 14px; background: var(--primary); color: var(--on-primary); text-decoration: none; font-weight: 600; font-size: 14.5px; transition: background-color .15s ease, border-color .15s ease, transform .12s ease; }
+  .google-btn:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
   .google-btn:active { transform: scale(.985); }
-  .google-btn:focus-visible { border-color: var(--blue); outline: 2px solid var(--blue); outline-offset: 3px; }
-  .google-btn svg { width: 20px; height: 20px; flex: 0 0 auto; }
-  .guest-link { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 46px; margin-top: 10px; padding: 11px 16px; border: 1px solid var(--line-strong); border-radius: 12px; background: transparent; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14px; transition: border-color .15s ease, background-color .15s ease; }
-  .guest-link:hover { border-color: var(--ink); background: var(--surface); }
-  .guest-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-  .guest-note { margin-top: 9px; }
-  .note { margin: 15px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--muted); max-width: 390px; }
-  .access-box { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); text-align: left; }
-  .access-toggle { border: 0; background: transparent; padding: 0; color: var(--blue-ink); font: inherit; font-size: 12.5px; font-weight: 650; cursor: pointer; text-decoration: underline; text-decoration-color: var(--blue-line); text-underline-offset: 3px; }
-  .access-toggle:hover { color: var(--blue); }
-  .access-toggle:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 4px; }
-  .access-form { margin-top: 14px; display: grid; gap: 11px; }
+  .google-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+  .google-mark { width: 26px; height: 26px; flex: 0 0 26px; display: grid; place-items: center; border: 1px solid #e6e6e3; border-radius: 50%; background: #ffffff; }
+  .google-mark svg { display: block; width: 15px; height: 15px; }
+  .micro { margin: 10px 2px 0; color: var(--muted); font-size: 11.5px; line-height: 1.5; }
+  .divider { display: flex; align-items: center; gap: 12px; margin: 18px 0 14px; color: var(--faint); font-size: 10.5px; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; }
+  .divider::before, .divider::after { content: ""; height: 1px; flex: 1; background: var(--line); }
+  .guest-link { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; padding: 11px 16px; border: 1px solid var(--line-strong); border-radius: 14px; background: transparent; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14px; transition: background-color .15s ease, border-color .15s ease, transform .12s ease; }
+  .guest-link svg { display: block; width: 14px; height: 14px; color: var(--muted); transition: transform .15s ease, color .15s ease; }
+  .guest-link:hover { border-color: var(--ink); background: var(--soft); }
+  .guest-link:hover svg { color: var(--ink); transform: translateX(2px); }
+  .guest-link:active { transform: scale(.985); }
+  .guest-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+  .access-box { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .access-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .access-label { color: var(--muted); font-size: 11.5px; font-weight: 550; line-height: 1.4; }
+  .access-toggle { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 11px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--card); color: var(--ink); font: inherit; font-size: 11.5px; font-weight: 600; line-height: 1; cursor: pointer; transition: background-color .15s ease, border-color .15s ease; }
+  .access-toggle svg { display: block; width: 11px; height: 11px; transition: transform .16s ease; }
+  .access-toggle:hover { background: var(--soft); border-color: var(--ink); }
+  .access-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .access-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+  .access-form { margin-top: 15px; display: grid; gap: 12px; }
   .access-form[hidden] { display: none; }
-  .access-form label { display: grid; gap: 5px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
-  .access-form input[type="email"], .access-form input[type="text"], .access-form select, .access-form textarea { width: 100%; padding: 10px 11px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 14px; line-height: 1.4; }
-  .access-form textarea { min-height: 68px; resize: vertical; }
-  .access-form input:focus-visible, .access-form select:focus-visible, .access-form textarea:focus-visible { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(36,99,235,.14); }
+  .access-help { margin: 0; color: var(--muted); font-size: 11.5px; line-height: 1.5; }
+  .form-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 10px; }
+  .field { display: grid; gap: 5px; min-width: 0; color: var(--muted); font-size: 11px; font-weight: 600; line-height: 1.35; }
+  .field.span-2 { grid-column: 1 / -1; }
+  .field input, .field select, .field textarea { width: 100%; padding: 9px 10px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--card); color: var(--ink); font: inherit; font-size: 13px; font-weight: 450; line-height: 1.4; }
+  .field textarea { min-height: 64px; resize: vertical; }
+  .field input::placeholder, .field textarea::placeholder { color: var(--faint); opacity: 1; }
+  .field input:focus-visible, .field select:focus-visible, .field textarea:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 12%, transparent); }
   .access-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
-  .access-actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
-  .access-submit { border: 1px solid var(--blue); border-radius: 10px; background: var(--blue); color: #fff; padding: 9px 16px; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; box-shadow: 0 1px 2px rgba(16,24,40,.08), 0 6px 14px -8px rgba(36,99,235,.5); }
-  .access-submit:hover:not(:disabled) { background: var(--blue-hover); border-color: var(--blue-hover); }
-  .access-submit:disabled { opacity: .6; cursor: default; }
-  .access-submit:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
-  .access-help { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
-  .access-status { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); flex: 1 1 180px; min-width: 0; }
-  .access-status.is-ok { color: #15803d; }
-  .access-status.is-error { color: #b42318; }
-  .foot-links { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); display: flex; gap: 8px 16px; flex-wrap: wrap; }
-  .foot-links a { color: var(--muted); text-decoration: none; font-weight: 600; }
-  .foot-links a:hover, .foot-links a:focus-visible { color: var(--blue-ink); }
-  .legal { margin: 0; max-width: 420px; text-align: center; color: var(--faint); font-size: 11.5px; line-height: 1.5; }
+  .access-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .access-submit { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 15px; border: 1px solid var(--primary); border-radius: 10px; background: var(--primary); color: var(--on-primary); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: background-color .15s ease, border-color .15s ease; }
+  .access-submit:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
+  .access-submit:disabled { opacity: .55; cursor: default; }
+  .access-submit:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+  .access-status { margin: 0; flex: 1 1 160px; min-width: 0; font-size: 11.5px; line-height: 1.45; color: var(--muted); }
+  .access-status.is-ok { color: var(--ok); }
+  .access-status.is-error { color: var(--err); }
+
+  .auth-footer { margin-top: 6px; }
+  .foot-links { display: flex; align-items: center; justify-content: center; gap: 6px 16px; flex-wrap: wrap; font-size: 11.5px; line-height: 1.5; }
+  .foot-links a { color: var(--muted); text-decoration: none; font-weight: 550; }
+  .foot-links a:hover, .foot-links a:focus-visible { color: var(--ink); }
+  .legal { margin: 12px 0 0; text-align: center; color: var(--faint); font-size: 11px; line-height: 1.5; }
   .legal a { color: var(--muted); text-decoration: none; font-weight: 600; }
-  .legal a:hover { color: var(--blue-ink); }
+  .legal a:hover, .legal a:focus-visible { color: var(--ink); }
 
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .error { color: #ffb3ab; border-color: #6b2b30; background: #2a1719; }
-    :root:not([data-theme="light"]) .access-status.is-ok { color: #8fdcb2; }
-    :root:not([data-theme="light"]) .access-status.is-error { color: #ffb3ab; }
+  @media (max-width: 1040px) and (min-width: 901px) {
+    .showcase { padding: 32px 30px 28px; }
+    .showcase h2 { font-size: clamp(2.4rem, 4.1vw, 3.05rem); }
+    .auth-pane { padding: 20px 24px 20px; }
+    .auth-card { padding: 28px 26px 24px; }
   }
-  html[data-theme="dark"] .error { color: #ffb3ab; border-color: #6b2b30; background: #2a1719; }
-  html[data-theme="dark"] .access-status.is-ok { color: #8fdcb2; }
-  html[data-theme="dark"] .access-status.is-error { color: #ffb3ab; }
-
+  @media (max-height: 720px) and (min-width: 901px) {
+    .stage { padding: 16px; }
+    .shell { min-height: calc(100dvh - 32px); }
+    .showcase { padding: 26px 34px 24px; }
+    .orb-stage { width: 92px; height: 92px; margin-bottom: 18px; }
+    .showcase-kicker { margin-bottom: 9px; }
+    .showcase h2 { margin-bottom: 11px; font-size: 2.5rem; }
+    .showcase-sub { margin-bottom: 15px; font-size: 14px; }
+    .showcase-points { gap: 8px; }
+    .showcase-foot { margin-top: 15px; }
+    .auth-main { padding: 10px 0; }
+    .auth-card { padding: 24px 28px 20px; }
+    h1 { font-size: 2rem; }
+    .lead { margin-bottom: 17px; }
+    .access-box { margin-top: 18px; padding-top: 15px; }
+  }
   @media (max-width: 900px) {
-    .shell { grid-template-columns: 1fr; }
+    .stage { display: block; padding: 0; background: var(--panel); }
+    .shell { display: block; width: 100%; min-height: 100vh; min-height: 100dvh; border: 0; border-radius: 0; background: var(--panel); box-shadow: none; }
     .showcase { display: none; }
-    .auth { justify-content: flex-start; padding: 28px 20px 30px; min-height: 100vh; min-height: 100dvh; }
+    .auth-pane { min-height: 100vh; min-height: 100dvh; padding: 20px 20px 26px; background: var(--panel); }
+    .auth-top { margin-bottom: 8px; }
     .mobile-brand { display: inline-flex; }
-    main { max-width: 430px; }
-    .legal { max-width: 430px; }
+    .auth-main { align-items: center; padding: 10px 0 18px; }
+    .auth-card { max-width: 440px; padding: 8px 4px 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+    .auth-footer { margin-top: 4px; }
   }
-  @media (max-width: 420px) {
-    .auth { padding: 22px 18px 24px; gap: 18px; }
-    h1 { font-size: 2.2rem; }
-    .google-btn { min-height: 50px; }
+  @media (max-width: 460px) {
+    .auth-pane { padding: 16px 16px 22px; }
+    .auth-card { padding: 10px 2px 0; }
+    h1 { font-size: 2.05rem; }
+    .form-grid { grid-template-columns: 1fr; }
+    .foot-links { gap: 6px 13px; }
   }
-  @media (prefers-reduced-motion: reduce) { .google-btn { transition: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .orb-stage::before { animation: none; opacity: .85; transform: none; }
+    .google-btn, .guest-link, .home-link, .access-toggle, .access-toggle svg, .guest-link svg { transition: none; }
+  }
 </style>
 </head>
 <body>
-<div class="shell">
-  <aside class="showcase" aria-label="About Zivo">
-    <a class="brand" href="/site/" aria-label="Zivo home"><span>zivo</span><span class="orb-dot" aria-hidden="true"></span></a>
-    <div class="showcase-copy">
-      <div class="orb-visual" aria-hidden="true"></div>
-      <p class="showcase-kicker">Voice-first AI tutor</p>
-      <h2>Learn anything,<br><em>out loud.</em></h2>
-      <p class="showcase-sub">Ask by voice or text. Zivo explains clearly, checks what stuck, and helps you remember it.</p>
-      <ul class="showcase-points">
-        <li>Grounded in your own notes</li>
-        <li>Quizzes, diagrams and study blocks</li>
-        <li>Spaced review that brings ideas back</li>
-      </ul>
-    </div>
-    <p class="showcase-foot">Free early access · Google sign-in · No card needed</p>
-  </aside>
-  <div class="auth">
-    <main>
-      <a class="brand mobile-brand" href="/site/" aria-label="Zivo home"><span>zivo</span><span class="orb-dot" aria-hidden="true"></span></a>
-      <p class="kicker">Welcome back</p>
-      <h1>Sign in to Zivo</h1>
-      <p class="lead">Use your Google account to open your personal tutor workspace. Voice, notes, quick checks and spaced review wait inside.</p>
-      <div class="error" id="authError" role="alert"></div>
-      <a class="google-btn" href="/auth/google">
-        <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.3-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 18.9 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.3-11.3-8l-6.5 5C9.6 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C41.9 35.5 44 30.1 44 24c0-1.3-.1-2.3-.4-3.5z"/></svg>
-        Continue with Google
-      </a>
-      <p class="note">Zivo uses Google only to confirm your identity. Your chats and study data stay in your own Zivo workspace.</p>
-      <a class="guest-link" id="guestContinue" href="/auth/guest">Continue without signing in</a>
-      <p class="note guest-note">Try a short guest preview without an account. Sign in with Google whenever you want to keep going.</p>
-      <section class="access-box" aria-label="Access requests">
-        <button id="accessToggle" class="access-toggle" type="button" aria-expanded="false" aria-controls="accessForm">Request access or higher limits</button>
-        <form id="accessForm" class="access-form" method="post" action="/api/access-request" novalidate hidden>
-          <p id="accessTitle" class="access-help">Leave your email and we will reply about access to Zivo. We only use it to answer this request.</p>
-          <label for="accessKind">What do you need?
-            <select id="accessKind" name="kind">
-              <option value="waitlist">Workspace access</option>
-              <option value="higher_limits">Higher daily limits</option>
-            </select>
-          </label>
-          <label for="accessEmail">Email
-            <input id="accessEmail" name="email" type="email" maxlength="320" autocomplete="email" required placeholder="you@example.com">
-          </label>
-          <label for="accessName">Name (optional)
-            <input id="accessName" name="name" type="text" maxlength="120" autocomplete="name">
-          </label>
-          <label for="accessNote">Note (optional)
-            <textarea id="accessNote" name="note" maxlength="500" rows="2" placeholder="What do you want to learn or use?"></textarea>
-          </label>
-          <div class="access-hp" aria-hidden="true">
-            <label for="accessWebsite">Leave this field empty
-              <input id="accessWebsite" name="website" type="text" tabindex="-1" autocomplete="off">
-            </label>
+<div class="stage">
+  <div class="shell">
+    <aside class="showcase" aria-label="About Zivo">
+      <a class="brand" href="/site/" aria-label="Zivo home"><span>zivo</span><span class="orb-dot" aria-hidden="true"></span></a>
+      <div class="showcase-copy">
+        <div class="orb-stage" aria-hidden="true"><div class="orb-visual"></div></div>
+        <p class="showcase-kicker">Voice-first AI tutor</p>
+        <h2>Learn anything,<br> <span>out loud.</span></h2>
+        <p class="showcase-sub">Ask by voice or text. Zivo explains clearly, checks what stuck, and helps you remember it.</p>
+        <ul class="showcase-points">
+          <li><span class="point-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h7.5L18 7v13.5H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"/><path d="M14.5 3.5V7H18M9 11h6M9 14.5h4.5"/></svg></span><span>Grounded in your own notes</span></li>
+          <li><span class="point-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.9 5.3L19 10l-5.1 1.7L12 17l-1.9-5.3L5 10l5.1-1.7L12 3Z"/><path d="m18.5 15 .8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z"/></svg></span><span>Quizzes, diagrams and study blocks</span></li>
+          <li><span class="point-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.5-4.4L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.4L20 16"/><path d="M20 20v-4h-4"/></svg></span><span>Spaced review that brings ideas back</span></li>
+        </ul>
+      </div>
+      <p class="showcase-foot">Free early access &middot; Google sign-in &middot; No card needed</p>
+    </aside>
+
+    <section class="auth-pane">
+      <header class="auth-top">
+        <a class="brand mobile-brand" href="/site/" aria-label="Zivo home"><span>zivo</span><span class="orb-dot" aria-hidden="true"></span></a>
+        <a class="home-link" href="/site/"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>Back to Zivo home</span></a>
+      </header>
+      <main class="auth-main">
+        <div class="auth-card">
+          <div class="auth-heading">
+            <p class="kicker">Welcome back</p>
+            <h1>Sign in to Zivo</h1>
+            <p class="lead">Use your Google account to open your personal tutor workspace. Voice, notes, quick checks and spaced review wait inside.</p>
           </div>
-          <div class="access-actions">
-            <button id="accessSubmit" class="access-submit" type="submit">Send request</button>
-            <span id="accessStatus" class="access-status" role="status" aria-live="polite"></span>
+          <div class="error" id="authError" role="alert"></div>
+          <div class="auth-actions">
+            <a class="google-btn" href="/auth/google">
+              <span class="google-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.3-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 18.9 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.3-11.3-8l-6.5 5C9.6 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C41.9 35.5 44 30.1 44 24c0-1.3-.1-2.3-.4-3.5z"/></svg></span>
+              <span>Continue with Google</span>
+            </a>
+            <p class="micro">Zivo uses Google only to confirm your identity. Your chats and study data stay in your own Zivo workspace.</p>
+            <div class="divider" aria-hidden="true">or</div>
+            <a class="guest-link" id="guestContinue" href="/auth/guest">
+              <span>Continue without signing in</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+            <p class="micro">Try a short guest preview without an account. Sign in with Google whenever you want to keep going.</p>
           </div>
-        </form>
-      </section>
-      <footer class="foot-links">
-        <a href="/site/">Back to Zivo home</a>
-        <a href="/site/how-it-works/">How it works</a>
-        <a href="/site/pricing/">Pricing</a>
-        <a href="/site/privacy/">Privacy</a>
-        <a href="/site/terms/">Terms</a>
+          <section class="access-box" aria-label="Access requests">
+            <div class="access-head">
+              <span class="access-label">Need workspace access or higher limits?</span>
+              <button id="accessToggle" class="access-toggle" type="button" aria-expanded="false" aria-controls="accessForm"><span>Request access</span><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+            </div>
+            <form id="accessForm" class="access-form" method="post" action="/api/access-request" novalidate hidden>
+              <p id="accessTitle" class="access-help">Leave your email and we will reply about access to Zivo. We only use it to answer this request.</p>
+              <div class="form-grid">
+                <label class="field" for="accessKind">What do you need?
+                  <select id="accessKind" name="kind">
+                    <option value="waitlist">Workspace access</option>
+                    <option value="higher_limits">Higher daily limits</option>
+                  </select>
+                </label>
+                <label class="field" for="accessEmail">Email
+                  <input id="accessEmail" name="email" type="email" maxlength="320" autocomplete="email" required placeholder="you@example.com">
+                </label>
+                <label class="field span-2" for="accessName">Name (optional)
+                  <input id="accessName" name="name" type="text" maxlength="120" autocomplete="name">
+                </label>
+                <label class="field span-2" for="accessNote">Note (optional)
+                  <textarea id="accessNote" name="note" maxlength="500" rows="2" placeholder="What do you want to learn or use?"></textarea>
+                </label>
+              </div>
+              <div class="access-hp" aria-hidden="true">
+                <label for="accessWebsite">Leave this field empty
+                  <input id="accessWebsite" name="website" type="text" tabindex="-1" autocomplete="off">
+                </label>
+              </div>
+              <div class="access-actions">
+                <button id="accessSubmit" class="access-submit" type="submit">Send request</button>
+                <span id="accessStatus" class="access-status" role="status" aria-live="polite"></span>
+              </div>
+            </form>
+          </section>
+        </div>
+      </main>
+      <footer class="auth-footer">
+        <nav class="foot-links" aria-label="Zivo links">
+          <a href="/site/">Home</a>
+          <a href="/site/how-it-works/">How it works</a>
+          <a href="/site/pricing/">Pricing</a>
+          <a href="/site/privacy/">Privacy</a>
+          <a href="/site/terms/">Terms</a>
+        </nav>
+        <p class="legal">By continuing you agree to the <a href="/site/terms/">Terms</a> and <a href="/site/privacy/">Privacy Policy</a>.</p>
       </footer>
-    </main>
-    <p class="legal">By continuing you agree to the <a href="/site/terms/">Terms</a> and <a href="/site/privacy/">Privacy Policy</a>.</p>
+    </section>
   </div>
 </div>
 <script>

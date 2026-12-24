@@ -238,6 +238,7 @@ jobs:
           node qa_chat_diagrams.js
           node qa_diagram_quality.js
           node qa_visual_guard.js
+          node qa_login_ui.js
           node qa_landing_sample.js
           node qa_chat_stall.js
           node qa_thinking_ui.js
