@@ -773,6 +773,246 @@ class JobRunnerTests(unittest.TestCase):
 
         _as(a, ready_route)
 
+    def test_central_queue_indexes_all_kinds_and_skips_capped_tenant(self):
+        self._set_env(ZIVO_PI_MAX_CONCURRENT="2", ZIVO_PI_MAX_PER_TENANT="1", ZIVO_JOB_POLL_INTERVAL="0.02")
+        a, b = self.schemas
+        job_runner.pause_for_tests()
+        both_started = threading.Event()
+        gate = threading.Event()
+        active_schemas = []
+        lock = threading.Lock()
+
+        def handler(schema, payload, ctx):
+            with lock:
+                active_schemas.append(schema)
+                if len(active_schemas) >= 2:
+                    both_started.set()
+            gate.wait(4.0)
+            return {"ok": True, "schema": schema}
+
+        job_runner.register_handler("notes_generate", handler)
+        # Seed an orphan queue row that points to a missing job to ensure cleanup.
+        orphan_id = uuid.uuid4().hex
+        with history_db._raw_connect("public") as conn:
+            conn.execute(
+                "INSERT INTO public.job_queue (job_id, schema_name, kind, status, priority, payload) "
+                "VALUES (%s, %s, 'notes_generate', 'pending', 99, '{}'::jsonb)",
+                (orphan_id, a),
+            )
+            conn.commit()
+        a1 = job_runner.submit(a, "notes_generate", {"n": 1})
+        a2 = job_runner.submit(a, "notes_generate", {"n": 2})
+        a3 = job_runner.submit(a, "notes_generate", {"n": 3})
+        b1 = job_runner.submit(b, "notes_generate", {"n": 4})
+
+        with history_db._raw_connect("public") as conn:
+            qrows = conn.execute(
+                "SELECT job_id, kind, status FROM public.job_queue WHERE job_id = ANY(%s)",
+                ([a1["id"], a2["id"], a3["id"], b1["id"]],),
+            ).fetchall()
+        self.assertEqual(len(qrows), 4)
+        self.assertTrue(all(r["kind"] == "notes_generate" and r["status"] == "pending" for r in qrows))
+
+        job_runner.resume_for_tests()
+        self.assertTrue(both_started.wait(4.0), "tenant B must not be starved behind capped tenant A")
+        self.assertEqual(sorted(active_schemas[:2]), sorted([a, b]))
+        gate.set()
+        for sc, jid in ((a, a1["id"]), (a, a2["id"]), (a, a3["id"]), (b, b1["id"])):
+            self.assertEqual(self._wait_status(sc, jid, "ready")["status"], "ready")
+        with history_db._raw_connect("public") as conn:
+            orphan = conn.execute("SELECT job_id FROM public.job_queue WHERE job_id = %s", (orphan_id,)).fetchone()
+        self.assertIsNone(orphan)
+
+    def test_graceful_shutdown_requeues_resumable_and_fails_legacy(self):
+        self._set_env(ZIVO_PI_MAX_CONCURRENT="2", ZIVO_PI_MAX_PER_TENANT="2", ZIVO_JOB_POLL_INTERVAL="0.02")
+        a = self.schemas[0]
+        started_res = threading.Event()
+        started_leg = threading.Event()
+        saw_shutdown = {"res": False}
+
+        def res_handler(schema, payload, ctx):
+            started_res.set()
+            ctx.cancel_event.wait(5.0)
+            saw_shutdown["res"] = bool(getattr(ctx, "shutting_down", False))
+            return {"ok": False, "interrupted": True}
+
+        def leg_handler(schema, payload, ctx):
+            started_leg.set()
+            ctx.cancel_event.wait(5.0)
+            return {"ok": False}
+
+        job_runner.register_handler("audio_lesson", res_handler)
+        job_runner.register_handler("diagram", leg_handler)
+        rj = job_runner.submit(a, "audio_lesson", {"lesson_id": 42})
+        lj = job_runner.submit(a, "diagram", {"question": "Why?"})
+        self.assertTrue(started_res.wait(4.0))
+        self.assertTrue(started_leg.wait(4.0))
+
+        job_runner.graceful_shutdown(timeout=5.0)
+        self.assertTrue(saw_shutdown["res"], "handler should distinguish shutdown from user cancel")
+
+        rrow = _row(a, rj["id"])
+        self.assertEqual(rrow["status"], "pending")
+        self.assertEqual(rrow["payload"], {"lesson_id": 42})
+        self.assertEqual(rrow["resume_count"], 1)
+        with history_db._raw_connect("public") as conn:
+            qrow = conn.execute("SELECT status FROM public.job_queue WHERE job_id = %s", (rj["id"],)).fetchone()
+        self.assertEqual(qrow["status"], "pending")
+
+        lrow = _row(a, lj["id"])
+        self.assertEqual(lrow["status"], "failed")
+        self.assertEqual(lrow["result"], {"error_code": "interrupted"})
+        self.assertEqual(lrow["error"], "Interrupted by server restart")
+
+    def test_reap_expired_leases_and_prune_queue(self):
+        job_runner.pause_for_tests()
+        a = self.schemas[0]
+        job_runner.register_handler("audio_lesson", lambda s, p, c: {"ok": True})
+        job_runner.register_handler("diagram", lambda s, p, c: {"ok": True})
+        expired_res = job_runner.submit(a, "audio_lesson", {"lesson_id": 9})
+        expired_leg = job_runner.submit(a, "diagram", {"x": 1})
+        live_res = job_runner.submit(a, "audio_lesson", {"lesson_id": 10})
+        old_done = job_runner.submit(a, "diagram", {"x": 2})
+
+        with history_db._raw_connect(a) as conn:
+            conn.execute(
+                "UPDATE jobs SET status = 'running', owner_boot = 'dead-1', lease_owner = 'dead-1', "
+                "lease_expires_at = now() - interval '30 seconds' WHERE id = ANY(%s)",
+                ([expired_res["id"], expired_leg["id"]],),
+            )
+            conn.execute(
+                "UPDATE jobs SET status = 'running', owner_boot = 'live-1', lease_owner = 'live-1', "
+                "lease_expires_at = now() + interval '5 minutes' WHERE id = %s",
+                (live_res["id"],),
+            )
+            conn.execute("UPDATE jobs SET status = 'ready' WHERE id = %s", (old_done["id"],))
+            conn.execute(
+                "UPDATE public.job_queue SET status = 'running', lease_owner = 'dead-1', "
+                "lease_expires_at = now() - interval '30 seconds' WHERE job_id = ANY(%s)",
+                ([expired_res["id"], expired_leg["id"]],),
+            )
+            conn.execute(
+                "UPDATE public.job_queue SET status = 'running', lease_owner = 'live-1', "
+                "lease_expires_at = now() + interval '5 minutes' WHERE job_id = %s",
+                (live_res["id"],),
+            )
+            conn.execute(
+                "UPDATE public.job_queue SET status = 'ready', updated_at = now() - interval '30 days' "
+                "WHERE job_id = %s",
+                (old_done["id"],),
+            )
+            conn.commit()
+
+        stats = job_runner.pending_stats()
+        self.assertGreaterEqual(stats["running"], 3)
+        self.assertGreaterEqual(stats["expired_leases"], 2)
+
+        reaped = job_runner.reap_expired_leases()
+        self.assertTrue(reaped["ok"])
+        self.assertEqual(reaped["requeued"], 1)
+        self.assertEqual(reaped["failed"], 1)
+        self.assertEqual(_row(a, expired_res["id"])["status"], "pending")
+        self.assertEqual(_row(a, expired_leg["id"])["status"], "failed")
+        self.assertEqual(_row(a, live_res["id"])["status"], "running")
+
+        pruned = job_runner.prune_completed_queue(days=14)
+        self.assertGreaterEqual(pruned, 1)
+        with history_db._raw_connect("public") as conn:
+            self.assertIsNone(
+                conn.execute("SELECT job_id FROM public.job_queue WHERE job_id = %s", (old_done["id"],)).fetchone()
+            )
+            self.assertIsNotNone(
+                conn.execute("SELECT job_id FROM public.job_queue WHERE job_id = %s", (expired_res["id"],)).fetchone()
+            )
+
+    def test_lanes_prevent_bulk_jobs_from_starving_fast_jobs(self):
+        saved_lanes = {k: os.environ.get(k) for k in (
+            "ZIVO_WORKER_LANES", "ZIVO_WORKER_FAST_CONCURRENCY",
+            "ZIVO_WORKER_MEDIA_CONCURRENCY", "ZIVO_WORKER_BULK_CONCURRENCY",
+        )}
+        try:
+            self._set_env(
+                ZIVO_WORKER_LANES="all",
+                ZIVO_WORKER_FAST_CONCURRENCY="1",
+                ZIVO_WORKER_MEDIA_CONCURRENCY="1",
+                ZIVO_WORKER_BULK_CONCURRENCY="1",
+                ZIVO_PI_MAX_PER_TENANT="2",
+                ZIVO_JOB_POLL_INTERVAL="0.02",
+            )
+            a = self.schemas[0]
+            bulk_started = threading.Event()
+            release_bulk = threading.Event()
+
+            def bulk_handler(schema, payload, ctx):
+                bulk_started.set()
+                release_bulk.wait(5.0)
+                return {"ok": True, "lane": "bulk"}
+
+            def fast_handler(schema, payload, ctx):
+                return {"ok": True, "lane": "fast"}
+
+            job_runner.register_handler("mcq_generate", bulk_handler)
+            job_runner.register_handler("diagram", fast_handler)
+            bulk = job_runner.submit(a, "mcq_generate", {"pack_id": 1})
+            self.assertTrue(bulk_started.wait(4.0))
+
+            fast = job_runner.submit(a, "diagram", {"q": "fast"})
+            fast_done = self._wait_status(a, fast["id"], "ready", timeout=3.0)
+            self.assertEqual(fast_done["result"], {"ok": True, "lane": "fast"})
+            self.assertEqual(job_runner.get(a, bulk["id"])["status"], "running")
+
+            release_bulk.set()
+            self.assertEqual(self._wait_status(a, bulk["id"], "ready", timeout=3.0)["status"], "ready")
+        finally:
+            job_runner.reset_for_tests()
+            for k, v in saved_lanes.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+
+    def test_transient_failure_retries_with_backoff_and_succeeds(self):
+        saved = os.environ.get("ZIVO_JOB_RETRY_BACKOFF_SEC")
+        try:
+            self._set_env(ZIVO_JOB_RETRY_BACKOFF_SEC="0.08", ZIVO_JOB_POLL_INTERVAL="0.02")
+            a = self.schemas[0]
+            seen = {"n": 0}
+
+            def flaky_handler(schema, payload, ctx):
+                seen["n"] += 1
+                if seen["n"] < 3:
+                    raise RuntimeError("temporary upstream blip %d" % seen["n"])
+                return {"ok": True, "attempt": ctx.attempts}
+
+            job_runner.register_handler("notes_generate", flaky_handler)
+            job = job_runner.submit(a, "notes_generate", {"x": 1}, max_attempts=3)
+            final = self._wait_status(a, job["id"], "ready", timeout=5.0)
+            self.assertEqual(seen["n"], 3)
+            self.assertEqual(final["attempts"], 3)
+            self.assertEqual(final["result"], {"ok": True, "attempt": 3})
+        finally:
+            if saved is None:
+                os.environ.pop("ZIVO_JOB_RETRY_BACKOFF_SEC", None)
+            else:
+                os.environ["ZIVO_JOB_RETRY_BACKOFF_SEC"] = saved
+
+    def test_worker_heartbeats_and_fleet_stats(self):
+        wid = "test-worker-" + uuid.uuid4().hex[:8]
+        job_runner.upsert_worker_heartbeat(wid, lanes="fast,media,bulk", concurrency=6)
+        try:
+            stats = job_runner.fleet_stats(max_worker_age_sec=60)
+            self.assertGreaterEqual(stats["active_workers"], 1)
+            self.assertGreaterEqual(stats["total_concurrency"], 6)
+            self.assertIn("by_lane", stats)
+        finally:
+            job_runner.remove_worker_heartbeat(wid)
+        with history_db._raw_connect("public") as conn:
+            row = conn.execute(
+                "SELECT worker_id FROM public.worker_heartbeats WHERE worker_id = %s",
+                (wid,),
+            ).fetchone()
+        self.assertIsNone(row)
+
     def test_reset_for_tests_stops_worker_threads(self):
         job_runner.register_handler("diagram", lambda s, p, c: {"ok": True})
         job_runner.submit(self.schemas[0], "diagram", {})

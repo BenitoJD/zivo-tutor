@@ -20,9 +20,13 @@ services:
     environment:
       PORT: '8787'
       ZIVO_HOST: '0.0.0.0'
+      ZIVO_ROLE: 'web'
       HOME: /data
       XDG_CACHE_HOME: /data/.cache
       ZIVO_BACKUP_DIR: /data/backups
+      ZIVO_AUDIO_UPLOAD_DIR: /data/audio_uploads
+      ZIVO_DIAGRAM_WORK_ROOT: /tmp/zivo-diagram-work
+      ZIVO_DB_POOL_MAX_ACTIVE: '${ZIVO_DB_POOL_MAX_ACTIVE:-24}'
       ZIVO_CHROME: /usr/bin/chromium
       ZIVO_PYTHON: /app/.venv/bin/python
     ports:
@@ -44,10 +48,67 @@ services:
       start_period: 30s
     logging: *default-logging
 
+  worker:
+    image: ${ZIVO_IMAGE:-zivo-app:local}
+    restart: unless-stopped
+    stop_grace_period: 30s
+    shm_size: 256m
+    command: ['/app/.venv/bin/python', '/app/job_worker.py']
+    env_file: .env
+    environment:
+      ZIVO_ROLE: 'worker'
+      HOME: /data
+      XDG_CACHE_HOME: /data/.cache
+      ZIVO_BACKUP_DIR: /data/backups
+      ZIVO_AUDIO_UPLOAD_DIR: /data/audio_uploads
+      ZIVO_AUDIO_UPLOAD_TTL_SEC: '${ZIVO_AUDIO_UPLOAD_TTL_SEC:-86400}'
+      ZIVO_DIAGRAM_WORK_ROOT: /tmp/zivo-diagram-work
+      ZIVO_CHROME: /usr/bin/chromium
+      ZIVO_PYTHON: /app/.venv/bin/python
+      ZIVO_WORKER_HEARTBEAT_FILE: /tmp/zivo-worker.heartbeat
+      ZIVO_JOB_SHUTDOWN_GRACE: '${ZIVO_JOB_SHUTDOWN_GRACE:-15}'
+      ZIVO_JOB_REAP_INTERVAL: '${ZIVO_JOB_REAP_INTERVAL:-30}'
+      ZIVO_JOB_QUEUE_RETENTION_DAYS: '${ZIVO_JOB_QUEUE_RETENTION_DAYS:-14}'
+      ZIVO_DB_POOL_MAX_ACTIVE: '${ZIVO_WORKER_DB_POOL_MAX_ACTIVE:-20}'
+      # Dedicated lanes prevent slow bulk/media work from starving interactive tasks.
+      # Scale all lanes with: docker compose up -d --scale worker=2
+      # Or run specialized containers by setting ZIVO_WORKER_LANES=fast | media | bulk.
+      ZIVO_WORKER_LANES: '${ZIVO_WORKER_LANES:-all}'
+      ZIVO_WORKER_FAST_CONCURRENCY: '${ZIVO_WORKER_FAST_CONCURRENCY:-2}'
+      ZIVO_WORKER_MEDIA_CONCURRENCY: '${ZIVO_WORKER_MEDIA_CONCURRENCY:-2}'
+      ZIVO_WORKER_BULK_CONCURRENCY: '${ZIVO_WORKER_BULK_CONCURRENCY:-2}'
+      ZIVO_JOB_LISTEN: '${ZIVO_JOB_LISTEN:-1}'
+      ZIVO_LISTEN_DATABASE_URL: '${ZIVO_LISTEN_DATABASE_URL:-}'
+      ZIVO_JOB_IDLE_FALLBACK_SEC: '${ZIVO_JOB_IDLE_FALLBACK_SEC:-5}'
+      ZIVO_JOB_RETRY_BACKOFF_SEC: '${ZIVO_JOB_RETRY_BACKOFF_SEC:-5}'
+      ZIVO_PI_MAX_CONCURRENT: '${ZIVO_PI_MAX_CONCURRENT:-4}'
+      ZIVO_PI_MAX_PER_TENANT: '${ZIVO_PI_MAX_PER_TENANT:-2}'
+      ZIVO_JOB_PENDING_MAX_TENANT: '${ZIVO_JOB_PENDING_MAX_TENANT:-25}'
+      ZIVO_JOB_PENDING_MAX_GLOBAL: '${ZIVO_JOB_PENDING_MAX_GLOBAL:-500}'
+      ZIVO_DIAGRAM_CONCURRENCY: '${ZIVO_DIAGRAM_CONCURRENCY:-2}'
+      ZIVO_QUIZ_CONCURRENCY: '${ZIVO_QUIZ_CONCURRENCY:-4}'
+    volumes:
+      - zivo_data:/data
+      - zivo_work:/app/harness/work
+    networks:
+      edge: {}
+      internal: {}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD-SHELL', 'python3 -c "import os,time; p=os.environ.get(\"ZIVO_WORKER_HEARTBEAT_FILE\",\"/tmp/zivo-worker.heartbeat\"); assert time.time()-os.path.getmtime(p)<30"']
+      interval: 15s
+      timeout: 8s
+      retries: 4
+      start_period: 25s
+    logging: *default-logging
+
   postgres:
     image: postgres:18.7-alpine
     container_name: zivo-postgres
     restart: unless-stopped
+    command: ['postgres', '-c', 'max_connections=200']
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-zivo_tutor}
       POSTGRES_USER: ${POSTGRES_USER:-zivo}
@@ -62,6 +123,29 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
+    logging: *default-logging
+
+  # Optional PgBouncer pooler for high replica counts:
+  #   docker compose --profile scale up -d
+  # Point ZIVO_DATABASE_URL at postgresql://USER:PASS@pgbouncer:5432/zivo_tutor
+  # and keep ZIVO_LISTEN_DATABASE_URL pointed directly at postgres:5432.
+  pgbouncer:
+    image: edoburu/pgbouncer:v1.24.1-p1
+    profiles: ['scale']
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: 'postgresql://${POSTGRES_USER:-zivo}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-zivo_tutor}'
+      POOL_MODE: session
+      AUTH_TYPE: scram-sha-256
+      MAX_CLIENT_CONN: '${PGBOUNCER_MAX_CLIENT_CONN:-500}'
+      DEFAULT_POOL_SIZE: '${PGBOUNCER_DEFAULT_POOL_SIZE:-40}'
+      MIN_POOL_SIZE: '5'
+      RESERVE_POOL_SIZE: '10'
+    networks:
+      - internal
+    depends_on:
+      postgres:
+        condition: service_healthy
     logging: *default-logging
 
 volumes:

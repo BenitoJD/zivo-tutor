@@ -481,16 +481,25 @@ def get_lesson(lesson_id: Any, *, include_segments: bool = True) -> Optional[Dic
     return _public_row(row, include_segments=include_segments)
 
 
-def list_lessons(limit: Any = 20) -> List[Dict[str, Any]]:
+def list_lessons(limit: Any = 20, *, include_segments: bool = False) -> List[Dict[str, Any]]:
     import history_db
     try:
         lim = max(1, min(int(limit or 20), 50))
     except (TypeError, ValueError):
         lim = 20
     _fail_stale()
+    cols = (
+        "*" if include_segments
+        else "id, title, subtitle, source_kind, source_ref, source_label, language, status, error, "
+             "script, chapters, transcript, exit_questions, duration_sec, progress, voice_a, voice_b, "
+             "created_at, updated_at, completed_at"
+    )
     with history_db._connect() as conn:
-        rows = conn.execute("SELECT * FROM audio_lessons ORDER BY updated_at DESC, id DESC LIMIT %s", (lim,)).fetchall()
-    return [p for p in (_public_row(r) for r in rows) if p]
+        rows = conn.execute(
+            "SELECT " + cols + " FROM audio_lessons ORDER BY updated_at DESC, id DESC LIMIT %s",
+            (lim,),
+        ).fetchall()
+    return [p for p in (_public_row(r, include_segments=include_segments) for r in rows) if p]
 
 
 def delete_lesson(lesson_id: Any) -> bool:
@@ -582,8 +591,12 @@ def _normalize_synth_result(out: Any) -> Tuple[str, float, Optional[str], Option
     return audio, duration, key, timing
 
 
-def synthesize_lesson(lesson_id: Any) -> Optional[Dict[str, Any]]:
-    """Synthesize every segment for one lesson, updating progress in the DB."""
+def synthesize_lesson(lesson_id: Any, *, cancel_event: Any = None, progress_cb: Any = None,
+                      shutdown_event: Any = None) -> Optional[Dict[str, Any]]:
+    """Synthesize every segment for one lesson, updating progress in the DB.
+
+    Resumes cleanly from already-synthesized segments when restarted by a worker.
+    """
     row = get_lesson(lesson_id)
     if not row:
         return None
@@ -599,20 +612,45 @@ def synthesize_lesson(lesson_id: Any) -> Optional[Dict[str, Any]]:
     if not segments:
         _update_row(int(row["id"]), status="failed", error="No lesson segments to synthesize.")
         return get_lesson(row["id"])
+    existing_segs = row.get("segments") if isinstance(row.get("segments"), list) else []
+    existing_by_i: Dict[int, Dict[str, Any]] = {}
+    for es in existing_segs:
+        if isinstance(es, dict) and es.get("audio_b64") and es.get("i") is not None:
+            try:
+                existing_by_i[int(es["i"])] = es
+            except (TypeError, ValueError):
+                pass
     total = len(segments)
     try:
         for idx, seg in enumerate(segments):
-            out = synthesize_text(seg["text"], voice=seg.get("voice") or speech_packs.DEFAULT_VOICE,
-                                  lang=seg.get("lang") or speech_packs.tts_lang_for(language) or speech_packs.DEFAULT_LANG)
-            audio, duration, key, timing = _normalize_synth_result(out)
-            seg["audio_b64"] = audio
-            seg["duration_sec"] = round(duration, 3)
-            seg["key"] = key
-            seg["timing"] = timing
+            if cancel_event is not None and cancel_event.is_set():
+                if shutdown_event is not None and shutdown_event.is_set():
+                    return get_lesson(row["id"])
+                _update_row(int(row["id"]), status="failed", error="Audio lesson cancelled.")
+                return get_lesson(row["id"])
+            prev = existing_by_i.get(int(seg["i"])) if seg.get("i") is not None else None
+            if prev and prev.get("text") == seg.get("text") and prev.get("voice") == seg.get("voice"):
+                seg["audio_b64"] = prev["audio_b64"]
+                seg["duration_sec"] = round(float(prev.get("duration_sec") or 0.0), 3)
+                seg["key"] = prev.get("key")
+                seg["timing"] = prev.get("timing")
+            else:
+                out = synthesize_text(seg["text"], voice=seg.get("voice") or speech_packs.DEFAULT_VOICE,
+                                      lang=seg.get("lang") or speech_packs.tts_lang_for(language) or speech_packs.DEFAULT_LANG)
+                audio, duration, key, timing = _normalize_synth_result(out)
+                seg["audio_b64"] = audio
+                seg["duration_sec"] = round(duration, 3)
+                seg["key"] = key
+                seg["timing"] = timing
             progress = min(95, int(round((idx + 1) * 95.0 / total)))
             updated = _update_row(int(row["id"]), segments=segments, progress=progress)
             if not updated:
                 return None  # deleted while generating
+            if callable(progress_cb):
+                try:
+                    progress_cb(progress, stage="synthesizing", detail={"lesson_id": int(row["id"]), "done": idx + 1, "total": total})
+                except Exception:
+                    pass
         # Chapter marks with cumulative start/end seconds.
         chapters: List[Dict[str, Any]] = []
         acc = 0.0
@@ -639,15 +677,73 @@ def synthesize_lesson(lesson_id: Any) -> Optional[Dict[str, Any]]:
                     progress=100, status="ready", error="", completed_at=True)
         return get_lesson(row["id"])
     except Exception as exc:
+        if shutdown_event is not None and shutdown_event.is_set():
+            return get_lesson(row["id"])
         _update_row(int(row["id"]), status="failed", error=("Audio synthesis failed: " + str(exc))[:300])
         return get_lesson(row["id"])
 
 
-def start_background_synthesis(lesson_id: Any) -> threading.Thread:
-    ctx = contextvars.copy_context()
-    thread = threading.Thread(
-        target=ctx.run, args=(synthesize_lesson, lesson_id), daemon=True,
-        name="zivo-audio-lesson-%s" % str(lesson_id),
+def handle_lesson_job(schema: str, payload: Any, ctx: Any) -> Dict[str, Any]:
+    """Durable job_runner handler for audio_lesson synthesis."""
+    data = payload if isinstance(payload, dict) else {}
+    try:
+        lesson_id = int(data.get("lesson_id") or 0)
+    except (TypeError, ValueError):
+        raise RuntimeError("invalid audio lesson job payload")
+    if lesson_id <= 0:
+        raise RuntimeError("invalid audio lesson job payload")
+    cancel_event = getattr(ctx, "cancel_event", None)
+    shutdown_event = getattr(ctx, "shutdown_event", None)
+    update_progress = getattr(ctx, "update_progress", None)
+
+    def _progress(pct: int, *, stage: Optional[str] = None, detail: Optional[Dict[str, Any]] = None) -> None:
+        if callable(update_progress):
+            update_progress(pct, stage=stage, detail=detail)
+
+    result = synthesize_lesson(
+        lesson_id,
+        cancel_event=cancel_event,
+        progress_cb=_progress,
+        shutdown_event=shutdown_event,
     )
-    thread.start()
-    return thread
+    if shutdown_event is not None and shutdown_event.is_set():
+        return {"ok": False, "interrupted": True, "lesson_id": lesson_id}
+    if cancel_event is not None and cancel_event.is_set():
+        raise RuntimeError("Audio lesson cancelled")
+    if result is None:
+        return {"ok": True, "lesson_id": lesson_id, "deleted": True}
+    if result.get("status") != "ready":
+        raise RuntimeError(str(result.get("error") or "Audio synthesis failed")[:300])
+    return {
+        "ok": True,
+        "lesson_id": lesson_id,
+        "status": "ready",
+        "duration_sec": float(result.get("duration_sec") or 0.0),
+    }
+
+
+def register_job_handlers() -> bool:
+    """Register the audio_lesson handler with job_runner (idempotent)."""
+    import job_runner
+    if not job_runner.has_handler("audio_lesson"):
+        job_runner.register_handler("audio_lesson", handle_lesson_job)
+    return True
+
+
+def start_background_synthesis(lesson_id: Any) -> Any:
+    """Queue durable audio_lesson synthesis via job_runner (daemon thread fallback if unavailable)."""
+    try:
+        import job_runner
+        import tenant
+        register_job_handlers()
+        schema = tenant.current_schema()
+        return job_runner.submit(schema, "audio_lesson", {"lesson_id": int(lesson_id)}, start=True)
+    except Exception as exc:
+        print("[audio_lessons] job_runner submit failed, falling back to thread: %r" % (exc,), flush=True)
+        ctx = contextvars.copy_context()
+        thread = threading.Thread(
+            target=ctx.run, args=(synthesize_lesson, lesson_id), daemon=True,
+            name="zivo-audio-lesson-%s" % str(lesson_id),
+        )
+        thread.start()
+        return thread

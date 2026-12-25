@@ -1,5 +1,6 @@
-/* Zivo feature modules loader. Each file is self-contained and attaches to existing
-   globals/DOM. Missing files are skipped silently so partial deployments stay clean. */
+/* Zivo feature modules loader. Downloads modules in parallel and executes them
+   in deterministic order via external <script> tags so HTTP caching and ETag/304
+   work cleanly without inline script injection. */
 (function () {
   var files = [
     "reading_comfort.js",
@@ -15,24 +16,12 @@
     "retry.js",
     "personalization.js"
   ];
-  function loadNext(i) {
-    if (i >= files.length) return;
-    var name = files[i];
-    fetch('/features/' + name, { method: 'GET', credentials: 'same-origin', cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.text() : null; })
-      .then(function (text) {
-        if (text) {
-          try {
-            var s = document.createElement('script');
-            s.textContent = text + '\n//# sourceURL=/features/' + name;
-            document.body.appendChild(s);
-          } catch (e) {
-            console.warn('[features] failed to execute ' + name, e);
-          }
-        }
-      })
-      .catch(function () {})
-      .then(function () { loadNext(i + 1); });
+  var target = document.head || document.body || document.documentElement;
+  for (var i = 0; i < files.length; i++) {
+    var s = document.createElement('script');
+    s.src = '/features/' + files[i];
+    s.async = false;
+    s.defer = true;
+    target.appendChild(s);
   }
-  loadNext(0);
 })();

@@ -437,7 +437,11 @@ def _clean_upload_name(value: Any) -> str:
 
 
 def _tmp_audio_path(suffix: str = ".audio") -> str:
-    fd, path = tempfile.mkstemp(prefix=tenant.temp_prefix("zivo_audio_up") + "_", suffix=suffix)
+    fd, path = tempfile.mkstemp(
+        prefix=tenant.temp_prefix("zivo_audio_up") + "_",
+        suffix=suffix,
+        dir=audio_ingest.upload_dir(),
+    )
     os.close(fd)
     try:
         os.chmod(path, 0o600)

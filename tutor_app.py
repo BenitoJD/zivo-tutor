@@ -1380,6 +1380,11 @@ def _review_due_watcher_loop():
                 except Exception:
                     pass
                 try:
+                    import webhook_queue as _wq
+                    _wq.deliver_pending(limit=20, schema=_schema)
+                except Exception:
+                    pass
+                try:
                     res = history_db.apply_retention()
                     for sid in (res.get('removed') or []):
                         with SESS_LOCK:
@@ -1393,6 +1398,40 @@ def _review_due_watcher_loop():
             finally:
                 tenant.reset(_tokens)
         _time.sleep(interval)
+
+
+_session_pruner_started = False
+
+
+def _session_pruner_loop():
+    """In-memory tutor session cleanup when durable loops run in job_worker.py."""
+    import time as _time
+    while True:
+        try:
+            interval = max(15, int(os.environ.get('ZIVO_EVENT_INTERVAL', '60')))
+        except (TypeError, ValueError):
+            interval = 60
+        try:
+            schemas = history_db.list_user_schemas()
+        except Exception:
+            schemas = ['public']
+        for _schema in schemas:
+            _tokens = tenant.activate(_schema, None)
+            try:
+                prune_tutor_sessions()
+            except Exception:
+                pass
+            finally:
+                tenant.reset(_tokens)
+        _time.sleep(interval)
+
+
+def _start_session_pruner():
+    global _session_pruner_started
+    if _session_pruner_started:
+        return
+    _session_pruner_started = True
+    threading.Thread(target=_session_pruner_loop, name='zivo-session-pruner', daemon=True).start()
 
 
 _lms_sync_last_tick = 0.0
@@ -1423,7 +1462,8 @@ def _lms_sync_watcher_loop():
                             (max_feeds,)).fetchall()
                         for f in feeds:
                             try:
-                                res = lms_sync.sync_feed(conn, int(f['id']))
+                                with conn.transaction():
+                                    res = lms_sync.sync_feed(conn, int(f['id']))
                                 if res and (res.get('added') or res.get('moved') or res.get('removed')):
                                     emit_event('deadline_changed', {
                                         'feed_id': int(f['id']), 'added': len(res.get('added') or []),
@@ -1431,7 +1471,8 @@ def _lms_sync_watcher_loop():
                             except Exception as _fe:
                                 print('[lms] feed %s sync failed: %r' % (f.get('id'), _fe), flush=True)
                         try:
-                            lms_sync.fire_due_deadlines(conn, emit=lambda n, p, k: emit_event(n, p, dedupe_key=k))
+                            with conn.transaction():
+                                lms_sync.fire_due_deadlines(conn, emit=lambda n, p, k: emit_event(n, p, dedupe_key=k))
                         except Exception as _de:
                             print('[lms] deadline check failed: %r' % (_de,), flush=True)
                 except Exception:
@@ -1546,9 +1587,14 @@ def readiness_snapshot():
         messages.append('Voice transcription is unavailable; typing still works.')
     if not tts_ok:
         messages.append('Voice playback is unavailable; replies stay text.')
+    try:
+        jobs_stats = job_runner.fleet_stats()
+    except Exception:
+        jobs_stats = None
     ready = bool(db_ok and pi_tutor_ok)
     return {
         'ok': ready, 'ready': ready, 'subsystems': subsystems, 'messages': messages,
+        'jobs': jobs_stats,
         'features': {'web_research': web_research, 'diagram': diagram_enabled, 'voice': bool(asr_ok and tts_ok),
                      'hints': hint_ok, 'quiz_pack': quiz_ok, 'writing_coach': writing_ok,
                      'live_listening': bool(asr_ok and flags.flag('ZIVO_LIVE_LISTEN', True)),
@@ -2357,8 +2403,93 @@ def _session_epoch_allowed(user):
         return False
 
 
+_STATIC_CACHE_LOCK = threading.Lock()
+_STATIC_CACHE = {}
+_STATIC_CACHE_MAX = 96
+
+
+def _accepts_gzip(accept_header):
+    """Return True if Accept-Encoding enables gzip (respecting q=0 opt-outs)."""
+    if not accept_header:
+        return False
+    for part in str(accept_header).lower().split(','):
+        toks = [t.strip() for t in part.split(';')]
+        enc = toks[0] if toks else ''
+        if enc not in ('gzip', '*'):
+            continue
+        q = 1.0
+        for param in toks[1:]:
+            if param.startswith('q='):
+                try:
+                    q = float(param[2:].strip())
+                except ValueError:
+                    q = 0.0
+                break
+        if q > 0.0:
+            return enc == 'gzip'
+    return False
+
+
+def _etag_matches(inm_header, etag):
+    if not inm_header or not etag:
+        return False
+    raw = str(inm_header).strip()
+    if raw == '*':
+        return True
+    target = etag.removeprefix('W/').strip()
+    for part in raw.split(','):
+        cand = part.strip().removeprefix('W/').strip()
+        if cand == target:
+            return True
+    return False
+
+
+def _static_cache_entry(key, raw, compressible):
+    with _STATIC_CACHE_LOCK:
+        entry = _STATIC_CACHE.get(key)
+        if entry is not None:
+            return entry
+    digest = hashlib.sha256(raw).hexdigest()[:20]
+    etag = '"' + digest + '"'
+    gz = None
+    if compressible and len(raw) > 512:
+        try:
+            comp = gzip.compress(raw, compresslevel=6)
+            if len(comp) < len(raw):
+                gz = comp
+        except Exception:
+            gz = None
+    entry = (raw, gz, etag)
+    with _STATIC_CACHE_LOCK:
+        if len(_STATIC_CACHE) >= _STATIC_CACHE_MAX:
+            _STATIC_CACHE.pop(next(iter(_STATIC_CACHE)), None)
+        _STATIC_CACHE[key] = entry
+    return entry
+
+
+class _ZivoHTTPServer(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+    request_queue_size = 128
+
+
 class H(BaseHTTPRequestHandler):
     server_version = 'ZivoTutor/1.0'
+    timeout = 30
+
+    def do_HEAD(self):
+        self._head_only = True
+        try:
+            self.do_GET()
+        finally:
+            self._head_only = False
+
+    def _release_dangling_answer_flight(self):
+        active = getattr(self, '_active_answer_flight', None)
+        if active is not None:
+            self._active_answer_flight = None
+            fk, fl = active
+            _finish_answer_flight(fk, fl, None)
     def log_message(self, fmt, *args):
         try:
             msg = fmt % args if args else str(fmt)
@@ -2411,7 +2542,9 @@ class H(BaseHTTPRequestHandler):
             for k, v in dict(extra_headers).items():
                 self.send_header(str(k), str(v))
         _emit_security_headers(self)
-        self.end_headers(); self.wfile.write(body)
+        self.end_headers()
+        if not getattr(self, '_head_only', False):
+            self.wfile.write(body)
     def _sse_begin(self, meta=None):
         """Start a chunked Server-Sent Events response for a live chat turn."""
         if getattr(self, '_sse_active', False):
@@ -2574,15 +2707,24 @@ class H(BaseHTTPRequestHandler):
         p = Path(file_path)
         if not p.is_file():
             self._send(404, {'ok':False,'error':'not found'}); return
-        ctype = SITE_MIME.get(p.suffix.lower(), 'application/octet-stream')
-        bases = _public_bases(getattr(self, 'headers', None), self._server_port())
-        body = _render_public_bytes(p, bases)
-        self.send_response(status)
-        self.send_header('Content-Type', ctype)
-        self.send_header('Content-Length', str(len(body)))
-        self.send_header('Cache-Control', 'no-store')
-        _emit_security_headers(self)
-        self.end_headers(); self.wfile.write(body)
+        suffix = p.suffix.lower()
+        ctype = SITE_MIME.get(suffix, 'application/octet-stream')
+        templated = suffix in ('.html', '.xml', '.txt', '.json', '.webmanifest')
+        if templated:
+            bases = _public_bases(getattr(self, 'headers', None), self._server_port())
+            body = _render_public_bytes(p, bases)
+            cache = 'no-cache' if status == 200 else 'no-store'
+            cache_key = None
+            if status == 200:
+                try:
+                    st = p.stat()
+                    cache_key = ('site-tpl', str(p), st.st_mtime_ns, st.st_size, bases)
+                except OSError:
+                    cache_key = None
+            self._send_web_bytes(body, ctype, cache=cache, status=status, cache_key=cache_key)
+            return
+        cache = 'no-cache' if suffix in ('.css', '.js') else ('public, max-age=3600' if status == 200 else 'no-store')
+        self._serve_web_file(p, ctype, cache=cache, status=status)
     def _wants_sw_retire(self):
         try:
             sw_header = str(self.headers.get('Service-Worker') or '').strip().lower()
@@ -2599,7 +2741,9 @@ class H(BaseHTTPRequestHandler):
         self.send_header('Cache-Control', 'no-store, no-cache, must-revalidate')
         self.send_header('Service-Worker-Allowed', '/')
         _emit_security_headers(self)
-        self.end_headers(); self.wfile.write(body)
+        self.end_headers()
+        if not getattr(self, '_head_only', False):
+            self.wfile.write(body)
 
     def _serve_site_not_found(self):
         if (SITE_ROOT / '404.html').is_file():
@@ -4003,6 +4147,31 @@ class H(BaseHTTPRequestHandler):
             self._send(503, {'ok': False, 'error': 'Quiz pack generation unavailable: Pi binary, prompt, or provider key missing'}); return
         if not _quota_gate_for(self, 'chat_turns', 1):
             return
+        source_name = ', '.join(names)[:200] if names else 'typed notes'
+        q_async = ''
+        try:
+            q_async = (parse_qs(urlparse(self.path).query).get('async') or [''])[0].strip().lower()
+        except Exception:
+            q_async = ''
+        wants_async = bool(data.get('async')) or q_async in ('1', 'true', 'yes')
+        if wants_async:
+            try:
+                job = studio_jobs.submit_quiz_pack_job({
+                    'source_text': source_text,
+                    'document_ids': ids,
+                    'count': count,
+                    'topic': topic,
+                    'title': title_req,
+                    'difficulty': difficulty,
+                    'source_name': source_name,
+                })
+            except RuntimeError as e:
+                if 'queue_full' in str(e).lower():
+                    self._send(429, {'ok': False, 'error': 'The background queue is full. Wait a moment and try again.'}); return
+                self._send(503, {'ok': False, 'error': 'Could not queue quiz pack: ' + str(e)[:220]}); return
+            except Exception as e:
+                self._send(503, {'ok': False, 'error': 'Could not queue quiz pack: ' + str(e)[:220]}); return
+            self._send(202, {'ok': True, 'status': job.get('status') or 'pending', 'job_id': job.get('id'), 'job': job}); return
         prompt = quiz_packs_mod.build_pack_prompt(source_text, count=count, topic=topic, difficulty=difficulty)
         try:
             r = run_quiz_pack(prompt)
@@ -4015,7 +4184,6 @@ class H(BaseHTTPRequestHandler):
             self._send(502, {'ok': False, 'error': 'Pi returned no valid quiz items', 'details': parsed.get('errors') or []}); return
         title = title_req or parsed.get('title') or 'Quiz pack'
         topic_final = topic or parsed.get('topic') or 'General'
-        source_name = ', '.join(names)[:200] if names else 'typed notes'
         try:
             pack = history_db.create_quiz_pack(title, topic_final, source_name, parsed['items'],
                                                scope={'document_ids': ids} if ids else {})
@@ -4754,6 +4922,24 @@ class H(BaseHTTPRequestHandler):
             self._send(503, {'ok': False, 'error': str(e)[:200]}); return
         self._send(200, {'ok': True, 'backups': backups, 'dir': str(history_db.backup_dir())})
 
+    def _send_file_download(self, code, path, ctype, filename):
+        size = path.stat().st_size
+        self.send_response(code)
+        self.send_header('Content-Type', ctype)
+        self.send_header('Content-Length', str(size))
+        self.send_header('Content-Disposition', 'attachment; filename="%s"' % re.sub(r'[^A-Za-z0-9._-]', '_', filename)[:120])
+        self.send_header('Cache-Control', 'no-store')
+        _emit_security_headers(self)
+        self.end_headers()
+        if getattr(self, '_head_only', False):
+            return
+        with open(path, 'rb') as fh:
+            while True:
+                chunk = fh.read(65536)
+                if not chunk:
+                    break
+                self.wfile.write(chunk)
+
     def api_data_backup_download(self, name):
         safe = str(name or '').strip()
         if not re.fullmatch(r'[A-Za-z0-9._-]+\.zivo\.tar\.gz', safe):
@@ -4763,7 +4949,7 @@ class H(BaseHTTPRequestHandler):
             root = history_db.backup_dir().resolve()
             if root not in path.parents or not path.is_file():
                 self._send(404, {'ok': False, 'error': 'backup not found'}); return
-            self._send_download(200, path.read_bytes(), 'application/gzip', safe)
+            self._send_file_download(200, path, 'application/gzip', safe)
         except Exception as e:
             self._send(500, {'ok': False, 'error': str(e)[:200]})
 
@@ -4934,36 +5120,73 @@ class H(BaseHTTPRequestHandler):
                 pass
         self._send(200, {'ok': True, **result, 'removed_pi_files': removed_pi})
 
-    def _send_web_bytes(self, raw, ctype, cache='no-cache', extra_headers=None, frame_options='DENY'):
-        """Send a web asset with optional gzip compression and cache headers."""
-        raw = raw if isinstance(raw, (bytes, bytearray)) else str(raw).encode('utf-8')
+    def _send_web_bytes(self, raw, ctype, cache='no-cache', extra_headers=None, frame_options='DENY',
+                        status=200, cache_key=None):
+        """Send a web asset with cached gzip compression, ETag/304 and cache headers."""
+        raw_bytes = bytes(raw) if isinstance(raw, (bytes, bytearray)) else str(raw).encode('utf-8')
         compressible = any(ctype.startswith(prefix) for prefix in (
             'text/', 'application/javascript', 'application/json', 'application/manifest+json', 'image/svg+xml'))
-        accept = str(self.headers.get('Accept-Encoding') or '').lower() if getattr(self, 'headers', None) is not None else ''
-        use_gzip = bool(compressible and 'gzip' in accept and len(raw) > 512)
-        body = bytes(raw)
-        if use_gzip:
-            try:
-                body = gzip.compress(bytes(raw), compresslevel=6)
-            except Exception:
-                body = bytes(raw); use_gzip = False
-        self.send_response(200)
+        if cache_key is not None:
+            raw_bytes, gz_bytes, etag = _static_cache_entry(cache_key, raw_bytes, compressible)
+        else:
+            etag = '"' + hashlib.sha256(raw_bytes).hexdigest()[:20] + '"'
+            gz_bytes = None
+            if compressible and len(raw_bytes) > 512:
+                try:
+                    comp = gzip.compress(raw_bytes, compresslevel=6)
+                    if len(comp) < len(raw_bytes):
+                        gz_bytes = comp
+                except Exception:
+                    gz_bytes = None
+        inm = str(self.headers.get('If-None-Match') or '') if getattr(self, 'headers', None) is not None else ''
+        if status == 200 and _etag_matches(inm, etag):
+            self.send_response(304)
+            self.send_header('ETag', etag)
+            self.send_header('Cache-Control', cache)
+            if compressible:
+                self.send_header('Vary', 'Accept-Encoding')
+            _emit_security_headers(self, frame_options)
+            for k, v in (extra_headers or {}).items():
+                self.send_header(k, v)
+            self.end_headers()
+            return
+        accept = str(self.headers.get('Accept-Encoding') or '') if getattr(self, 'headers', None) is not None else ''
+        use_gzip = bool(gz_bytes is not None and _accepts_gzip(accept))
+        body = gz_bytes if use_gzip else raw_bytes
+        self.send_response(status)
         self.send_header('Content-Type', ctype)
+        if compressible:
+            self.send_header('Vary', 'Accept-Encoding')
         if use_gzip:
             self.send_header('Content-Encoding', 'gzip')
-            self.send_header('Vary', 'Accept-Encoding')
+        self.send_header('ETag', etag)
         self.send_header('Content-Length', str(len(body)))
         self.send_header('Cache-Control', cache)
         _emit_security_headers(self, frame_options)
         for k, v in (extra_headers or {}).items():
             self.send_header(k, v)
-        self.end_headers(); self.wfile.write(body)
+        self.end_headers()
+        if not getattr(self, '_head_only', False):
+            self.wfile.write(body)
 
-    def _serve_web_file(self, file_path, ctype, *, cache='no-cache', extra_headers=None):
+    def _serve_web_file(self, file_path, ctype, *, cache='no-cache', extra_headers=None, status=200):
         p = Path(file_path)
         if not p.is_file():
             self._send(404, {'ok':False,'error':'not found'}); return
-        self._send_web_bytes(p.read_bytes(), ctype, cache=cache, extra_headers=extra_headers)
+        try:
+            st = p.stat()
+            cache_key = ('file', str(p), st.st_mtime_ns, st.st_size)
+        except OSError:
+            cache_key = None
+        if cache_key is not None:
+            with _STATIC_CACHE_LOCK:
+                hit = _STATIC_CACHE.get(cache_key)
+            if hit is not None:
+                self._send_web_bytes(hit[0], ctype, cache=cache, extra_headers=extra_headers,
+                                     status=status, cache_key=cache_key)
+                return
+        self._send_web_bytes(p.read_bytes(), ctype, cache=cache, extra_headers=extra_headers,
+                             status=status, cache_key=cache_key)
 
     # ── Google OAuth session gate ─────────────────────────────────────────
     def _cookies(self):
@@ -5680,6 +5903,8 @@ class H(BaseHTTPRequestHandler):
                     return
             ctype = str(self.headers.get('Content-Type') or '')
             n = int(self.headers.get('Content-Length', '0') or 0)
+            if n < 0:
+                raise ValueError('invalid Content-Length')
             if feature_routes.dispatch_post_raw(self, path):
                 return
             if path == '/api/upload':
@@ -5795,6 +6020,8 @@ class H(BaseHTTPRequestHandler):
         except Exception as e:
             print('ERROR', repr(e), flush=True)
             self._send(500, {'ok':False,'error':str(e)[:500]})
+        finally:
+            self._release_dangling_answer_flight()
     def do_PATCH(self):
         tenant.activate('public', None)
         if not self._guard_request(state_changing=True):
@@ -5812,6 +6039,7 @@ class H(BaseHTTPRequestHandler):
                     self.close_connection = True
                     return
             n = int(self.headers.get('Content-Length', '0') or 0)
+            if n < 0: raise ValueError('invalid Content-Length')
             if n > 1_000_000: raise ValueError('body too large')
             data = _json_loads_body(self.rfile.read(n) if n > 0 else b'{}')
             if feature_routes.dispatch_patch(self, path, data):
@@ -8076,6 +8304,9 @@ class H(BaseHTTPRequestHandler):
                                           'text': a.get('text') or ''} for a in atts]}, f_att, ensure_ascii=False)
             except Exception as e:
                 print('[upload] could not prepare document search file: %r' % (e,), flush=True)
+                if att_tool_file:
+                    try: os.remove(att_tool_file)
+                    except OSError: pass
                 att_tool_file = None
         # Pi is the only LLM path: a real Pi RPC tutor session owns the transcript and
         # runs the zivo-research tools through Pi's own tool loop when needed.
@@ -8132,7 +8363,7 @@ class H(BaseHTTPRequestHandler):
         flight_leader = False
         if (cached_answer is None and cache_eligible and edit_target is None and regen_target is None
                 and answer_cache_enabled() and answer_cache_key_val):
-            flight_key = answer_cache_key_val
+            flight_key = (tenant.current_schema(), answer_cache_key_val)
             with _ANSWER_FLIGHT_LOCK:
                 existing_flight = _ANSWER_FLIGHTS.get(flight_key)
                 if existing_flight is None or (not existing_flight.event.is_set()
@@ -8140,6 +8371,7 @@ class H(BaseHTTPRequestHandler):
                     flight = _AnswerFlight()
                     _ANSWER_FLIGHTS[flight_key] = flight
                     flight_leader = True
+                    self._active_answer_flight = (flight_key, flight)
                 else:
                     flight = existing_flight
             if not flight_leader and flight is not None:
@@ -8150,9 +8382,9 @@ class H(BaseHTTPRequestHandler):
                 if flight.result:
                     cached_answer = dict(flight.result)
                     cached_answer.setdefault('hits', 0)
-                    answer_cache_meta = {'hit': True, 'stored': False, 'key': flight_key[:16],
+                    answer_cache_meta = {'hit': True, 'stored': False, 'key': answer_cache_key_val[:16],
                                          'coalesced': True, 'hits': int(cached_answer.get('hits') or 0)}
-                    print('[cache] single-flight hit session=%s key=%s' % (sid, flight_key[:16]), flush=True)
+                    print('[cache] single-flight hit session=%s key=%s' % (sid, answer_cache_key_val[:16]), flush=True)
                 else:
                     flight = None
                     flight_key = None
@@ -8191,6 +8423,10 @@ class H(BaseHTTPRequestHandler):
             return '\n\n'.join(parts_c)
 
         if cached_answer is not None:
+            if att_tool_file:
+                try: os.remove(att_tool_file)
+                except OSError: pass
+                att_tool_file = None
             r = {'text': str(cached_answer.get('reply') or ''), 'usage': {}, 'cache': None,
                  'seconds': 0.0, 'first_sec': 0.0, 'events': 0, 'stop_reason': 'cached',
                  'sources': [], 'tool_calls': [], 'tools_used': [], 'compactions': [],
@@ -8219,6 +8455,7 @@ class H(BaseHTTPRequestHandler):
                                              cancel_event=_chat_cancel_event)
             except Exception as e:
                 if flight_leader and flight is not None:
+                    self._active_answer_flight = None
                     _finish_answer_flight(flight_key, flight, None)
                     flight_leader = False
                 if trace_id:
@@ -8366,6 +8603,7 @@ class H(BaseHTTPRequestHandler):
             ensure_followups(followups, text, reply, quiz=quiz, blocks=blocks, diagram=diagram)
         )
         if flight_leader and flight is not None:
+            self._active_answer_flight = None
             _finish_answer_flight(flight_key, flight, {
                 'reply': reply, 'quiz': quiz, 'diagram': diagram, 'blocks': blocks,
                 'followups': followups,
@@ -8632,6 +8870,7 @@ class H(BaseHTTPRequestHandler):
         except Exception:
             pass
         if flight_leader and flight is not None:
+            self._active_answer_flight = None
             _finish_answer_flight(flight_key, flight, None)
             flight_leader = False
         print('[blocks] session=%s quiz=%s diagram=%s spoken_chars=%d%s' % (sid, int(quiz is not None), int(diagram is not None), len(reply), (' visual_guard=%d' % len(visual_refs)) if visual_refs else ''), flush=True)
@@ -8687,14 +8926,20 @@ if __name__ == '__main__':
         job_runner.wake()
     except Exception as _jobs_err:
         print('[jobs] startup registration failed: %r' % (_jobs_err,), flush=True)
-    try:
-        _start_review_due_watcher()
-    except Exception:
-        pass
-    try:
-        _start_lms_sync_watcher()
-    except Exception:
-        pass
+    if job_runner.workers_enabled():
+        try:
+            _start_review_due_watcher()
+        except Exception:
+            pass
+        try:
+            _start_lms_sync_watcher()
+        except Exception:
+            pass
+    else:
+        try:
+            _start_session_pruner()
+        except Exception:
+            pass
     try:
         _prof = history_db.get_learner_profile()
         llm_models.load_from_prefs((_prof or {}).get('prefs') or {})
@@ -8705,4 +8950,4 @@ if __name__ == '__main__':
         _sel['provider'], _sel['model'],
         'set' if llm_models.provider_available(_sel['provider']) else 'missing'), flush=True)
     print('serving Zivo tutor on http://%s:%d' % (HOST, PORT), flush=True)
-    ThreadingHTTPServer((HOST, PORT), H).serve_forever()
+    _ZivoHTTPServer((HOST, PORT), H).serve_forever()

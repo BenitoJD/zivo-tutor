@@ -2402,9 +2402,9 @@
         voiceSampleBusy = true;
         var status = byId('zivoVoiceSampleStatus');
         setText(status, 'Playing ' + label + '...');
-        playVoiceSample(id, currentVoiceLanguageSafe()).then(function () {
+        playVoiceSample(id, currentVoiceLanguageSafe()).then(function (ok) {
           voiceSampleBusy = false;
-          setText(status, 'Sample finished.');
+          setText(status, ok ? 'Sample finished.' : 'Voice sample failed. Check voice settings or network.');
         });
       }, { ariaLabel: 'Hear a sample of voice ' + label, title: 'Play a short sample with this voice' });
       sample.dataset.voiceSample = id;
@@ -2420,7 +2420,11 @@
         var voice = currentSpokenVoiceSafe();
         var lang = currentVoiceLanguageSafe();
         setText(status, 'Playing voice sample...');
-        playVoiceSample(voice, lang).then(function () {
+        playVoiceSample(voice, lang).then(function (ok) {
+          if (!ok) {
+            setText(status, 'Voice sample failed. Check voice settings or network.');
+            return;
+          }
           setText(status, 'Voice checked. Checking microphone...');
           if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
             setText(status, 'Voice checked. Microphone is not available in this browser.');

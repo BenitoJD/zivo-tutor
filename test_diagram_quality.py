@@ -94,6 +94,49 @@ class QualityGateTests(unittest.TestCase):
         self.assertAlmostEqual(res['usage']['cost']['total'], 0.02)
         self.assertEqual(res['agent_sec'], 3.0)
 
+    def test_concurrent_diagram_slots_run_in_parallel(self):
+        import threading
+        entered = []
+        lock = threading.Lock()
+        both = threading.Event()
+        dirs = []
+
+        def fake_run(workdir, timeout=0, cancel_event=None, style='clean'):
+            wd = Path(workdir)
+            with lock:
+                entered.append(wd.name)
+                dirs.append(str(wd))
+                if len(entered) >= 2:
+                    both.set()
+            both.wait(3.0)
+            (wd / 'diagram.svg').write_text(GOOD_SVG, encoding='utf-8')
+            return {'ok': True, 'returncode': 0, 'elapsed': 0.05, 'events': 1, 'usage': None}
+
+        results = []
+        with mock.patch.dict(os.environ, {'ZIVO_DIAGRAM_CONCURRENCY': '2', 'ZIVO_DIAGRAM_REPAIR_ROUNDS': '0'}), \
+             mock.patch.object(dh, 'WORK_ROOT', self.work), \
+             mock.patch.object(dh, '_diagram_cache_get', return_value=None), \
+             mock.patch.object(dh, '_diagram_cache_put'), \
+             mock.patch.object(dh, 'pi_available', return_value=True), \
+             mock.patch.object(dh, '_run_pi', side_effect=fake_run), \
+             mock.patch.object(dh, 'check_svg_quality', return_value=dict(PASS)):
+            t1 = threading.Thread(target=lambda: results.append(dh.generate_diagram('Q1', 'E1', style='clean')))
+            t2 = threading.Thread(target=lambda: results.append(dh.generate_diagram('Q2', 'E2', style='clean')))
+            t1.start(); t2.start()
+            t1.join(timeout=5.0); t2.join(timeout=5.0)
+        self.assertTrue(both.is_set(), 'expected two diagrams to run concurrently')
+        self.assertEqual(len(set(dirs)), 2, 'concurrent diagrams must use distinct slot workspaces')
+        self.assertEqual(len(results), 2)
+        self.assertTrue(all(r.get('ok') for r in results), results)
+
+    def test_env_work_root_isolates_container_workdir(self):
+        env_dir = Path(self._td.name) / 'container-work'
+        with mock.patch.dict(os.environ, {'ZIVO_DIAGRAM_WORK_ROOT': str(env_dir)}):
+            self.assertEqual(dh._base_work_root(), env_dir)
+        with mock.patch.dict(os.environ, {'ZIVO_DIAGRAM_WORK_ROOT': str(env_dir)}), \
+             mock.patch.object(dh, 'WORK_ROOT', self.work):
+            self.assertEqual(dh._base_work_root(), self.work)
+
     def test_diagram_that_never_passes_checker_is_rejected_not_cached(self):
         calls = {'n': 0}
 

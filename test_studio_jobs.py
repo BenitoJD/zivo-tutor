@@ -274,6 +274,39 @@ class StudioJobTests(unittest.TestCase):
             self.assertEqual(inner.call_args.kwargs.get("timeout"), 3)
             self.assertIs(inner.call_args.kwargs.get("cancel_event"), ev)
 
+    def test_quiz_pack_generate_async_route_and_handler(self):
+        reply = {
+            "text": json.dumps({
+                "title": "Async Cells Pack",
+                "topic": "Biology",
+                "items": [
+                    {
+                        "question": "Which organelle stores DNA in eukaryotic cells?",
+                        "options": ["Nucleus", "Ribosome", "Wall", "Vacuole"],
+                        "answer": 0,
+                        "explanation": "The nucleus holds chromosomal DNA.",
+                    }
+                ],
+            })
+        }
+        h = _FakeHandler("/api/quiz_packs")
+        with mock.patch.object(tutor_app, "pi_quiz_pack_available", return_value=True), \
+             mock.patch.object(tutor_app, "_quota_gate_for", return_value=True), \
+             mock.patch.object(tutor_app, "run_quiz_pack", return_value=reply) as run_mock:
+            tutor_app.H.api_quiz_packs(h, {
+                "text": "Eukaryotic cells store DNA inside the nucleus, surrounded by a double membrane.",
+                "count": 1,
+                "async": True,
+            })
+            self.assertEqual(h.sent[0], 202, h.sent)
+            self.assertTrue(h.sent[1]["ok"])
+            jid = h.sent[1]["job_id"]
+            job = _wait_job(self.schema, jid)
+        self.assertEqual(job["status"], "ready", job)
+        self.assertEqual(job["kind"], "quiz_pack_generate")
+        self.assertEqual((job["result"] or {}).get("total_items"), 1)
+        run_mock.assert_called_once()
+
     def test_frontend_polls_job_endpoints_and_exposes_cancel(self):
         root = os.path.dirname(os.path.abspath(__file__))
         with open(os.path.join(root, "web", "notes.js"), encoding="utf-8") as fh:

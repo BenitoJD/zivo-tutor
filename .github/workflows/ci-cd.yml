@@ -322,7 +322,7 @@ jobs:
             -e "ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -i $HOME/.ssh/zivo_deploy" \
             ./ "$DEPLOY_USER@$DEPLOY_HOST:/opt/zivo/"
 
-      - name: Build and restart zivo-app
+      - name: Build and restart zivo-app and worker
         run: |
           set -euo pipefail
           ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
@@ -334,7 +334,7 @@ jobs:
             docker tag "$old_image" zivo-app:rollback
           fi
           docker compose build app
-          docker compose up -d --no-deps app
+          docker compose up -d --no-deps app worker
           REMOTE
 
       - name: Verify production and roll back on failure
@@ -351,16 +351,32 @@ jobs:
             fi
             sleep 2
           done
-          if [ "$ok" != "1" ]; then
-            echo "Production health check failed; rolling back to previous image"
+          worker_id="$(cd /opt/zivo && docker compose ps -q worker | head -n 1 || true)"
+          worker_ok=0
+          if [ -n "$worker_id" ]; then
+            for i in $(seq 1 30); do
+              wstatus="$(docker inspect --format '{{.State.Health.Status}}' "$worker_id" 2>/dev/null || true)"
+              if [ "$wstatus" = "healthy" ]; then
+                worker_ok=1
+                break
+              fi
+              sleep 2
+            done
+          fi
+          if [ "$ok" != "1" ] || [ "$worker_ok" != "1" ]; then
+            echo "Production health check failed (app=$ok worker=$worker_ok); rolling back to previous image"
             docker logs --tail 80 zivo-app || true
+            if [ -n "$worker_id" ]; then
+              docker logs --tail 80 "$worker_id" || true
+            fi
             if docker image inspect zivo-app:rollback >/dev/null 2>&1; then
               docker tag zivo-app:rollback zivo-app:local
-              cd /opt/zivo && docker compose up -d --no-deps app
+              cd /opt/zivo && docker compose up -d --no-deps app worker
             fi
             exit 1
           fi
-          docker inspect --format 'health={{.State.Health.Status}}' zivo-app
+          docker inspect --format 'app_health={{.State.Health.Status}}' zivo-app
+          docker inspect --format 'worker_health={{.State.Health.Status}}' "$worker_id"
           REMOTE
           curl -fsS --retry 8 --retry-delay 3 --retry-all-errors --max-time 15 \
             https://zivo.fyi/api/ready | grep -q '"ready": true'

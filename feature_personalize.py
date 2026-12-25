@@ -107,18 +107,11 @@ def _due_vocab_rows(target_language: Any = None, limit: int = 12,
         "ORDER BY (due_at IS NULL) ASC, due_at ASC, lapses DESC, COALESCE(last_result, 0) ASC, id DESC "
         "LIMIT %s"
     )
-    close = False
     if conn is None:
-        conn = history_db._connect()
-        close = True
-    try:
+        with history_db._connect() as own_conn:
+            rows = own_conn.execute(sql, tuple(langs) + (lim,)).fetchall() or []
+    else:
         rows = conn.execute(sql, tuple(langs) + (lim,)).fetchall() or []
-    finally:
-        if close:
-            try:
-                conn.close()
-            except Exception:
-                pass
     entries: List[Dict[str, Any]] = []
     for row in rows:
         pub = vocab.record_public(row)

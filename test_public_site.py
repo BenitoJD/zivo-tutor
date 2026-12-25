@@ -182,7 +182,8 @@ class PublicSiteSourceTests(unittest.TestCase):
             self.assertTrue((page.meta.get('twitter:image') or [''])[0], rel)
             # icons + stylesheet
             hrefs = [l.get('href') for l in page.links]
-            self.assertTrue(any(h and h.endswith('assets/site.css') for h in hrefs), rel)
+            expected_css = 'assets/landing.css' if rel == 'index.html' else 'assets/site.css'
+            self.assertTrue(any(h and h.endswith(expected_css) for h in hrefs), rel)
             self.assertTrue(any(h and h.endswith('assets/favicon.svg') for h in hrefs), rel)
             self.assertTrue(any(h and h.endswith('assets/apple-touch-icon.png') for h in hrefs), rel)
             # JSON-LD must parse and carry WebPage / BreadcrumbList as appropriate
@@ -370,17 +371,29 @@ class PublicSiteSourceTests(unittest.TestCase):
         css = (SITE / 'assets' / 'landing.css').read_text(encoding='utf-8')
         self.assertIn('@media (prefers-color-scheme:dark)', css)
         dark = css.split('@media (prefers-color-scheme:dark)', 1)[1]
-        for token in ('--paper:#212121', '--paper-2:#171717', '--card:#2a2a2a', '--surface:#2f2f2f', '--ink:#ececec', '--muted:#b4b4b4'):
+        for token in ('--bg:#111419', '--bg-alt:#0d1015', '--surface:#181d25', '--ink:#f2f4f7', '--muted:#9aa3af', '--granite:#14181f'):
             self.assertIn(token, dark)
-        self.assertIn('--paper:#ffffff', css)
-        self.assertIn('.zv-btn-primary{background:var(--ink)!important', css)
+        for token in ('--bg:#f4f2ee', '--granite:#14181f', '--summit:#fb5b34'):
+            self.assertIn(token, css)
+        self.assertIn('.zv-tile:hover', css)
         self.assertNotIn('#1944bd', css)
         home = (SITE / 'index.html').read_text(encoding='utf-8')
         self.assertEqual(home.count('class="zv-learn-top"'), 6)
         self.assertEqual(home.count('class="zv-learn-num"'), 6)
         self.assertIn('class="zv-learn-list" aria-label="Explore more about Zivo"', home)
         self.assertIn('class="zv-hero-orb"', home)
+        self.assertIn('class="zv-hero-console"', home)
+        self.assertIn('class="zv-components-panel"', home)
         self.assertNotIn('zv-float', home)
+        self.assertIn('class="zv-brand-tag">Learn anything, out loud.</span>', home)
+        self.assertIn('class="zv-mob-tagline">Learn anything, out loud.</p>', home)
+        for rel in PAGES:
+            if rel == 'index.html':
+                continue
+            raw = (SITE / rel).read_text(encoding='utf-8')
+            self.assertIn('class="brand-tag"', raw, rel)
+            self.assertIn('Learn anything, out loud.', raw, rel)
+        self.assertIn('class="brand-tag"', (SITE / '404.html').read_text(encoding='utf-8'))
 
     def test_landing_sample_diagram_matches_particles_and_chips_are_interactive(self):
         home = (SITE / 'index.html').read_text(encoding='utf-8')
@@ -603,7 +616,9 @@ class PublicSiteHttpTests(unittest.TestCase):
         base = 'http://127.0.0.1:%d' % self.port
         self.assertNotIn('{{APP_BASE}}', text)
         self.assertNotIn('{{SITE_BASE}}', text)
-        self.assertIn('<title>Zivo - Voice-first AI tutor workspace</title>', text)
+        self.assertIn('<title>Zivo - Learn anything, out loud.</title>', text)
+        self.assertIn('class="brand-tagline">Learn anything, out loud.</span>', text)
+        self.assertIn('class="history-tagline">Learn anything, out loud.</span>', text)
         self.assertIn('<link rel="canonical" href="%s/">' % base, text)
         self.assertIn('<meta property="og:url" content="%s/">' % base, text)
         self.assertIn('<meta property="og:image" content="%s/og-image.png">' % base, text)
@@ -623,7 +638,7 @@ class PublicSiteHttpTests(unittest.TestCase):
         self.assertIn('id="voiceToggleBtn" class="voice-toggle-btn" type="button" aria-label="Voice" aria-pressed="false"', text)
         self.assertNotIn("localStorage.getItem(VOICE_KEY) === 'on'", text)
         self.assertIn('localStorage.removeItem(VOICE_KEY)', text)
-        self.assertIn('Type a question, or tap the orb whenever you want to talk.</p>', text)
+        self.assertIn('One calm place to learn any subject. Type a question, or tap the orb to talk.</p>', text)
         self.assertNotIn('Listen can read answers aloud', text)
         self.assertIn('Text first · tap the orb to talk', text)
         self.assertIn('body.voice-off .voice-toggle-btn', text)
@@ -702,7 +717,7 @@ class PublicSiteHttpTests(unittest.TestCase):
         self.assertNotIn('{{APP_BASE}}', text)
         app_base = 'http://127.0.0.1:%d' % self.port
         self.assertIn('href="%s%s"' % (app_base, EXPLAIN_PATH), text)
-        self.assertIn('assets/site.css', text)
+        self.assertIn('assets/landing.css', text)
         self.assertIn('googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3919552493314049', text)
         status, hdrs, _ = self._get('/site/how-it-works')
         self.assertEqual(status, 301)

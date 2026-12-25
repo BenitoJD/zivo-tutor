@@ -333,6 +333,27 @@ class AudioDbAndJobTests(unittest.TestCase):
         finally:
             shutil.rmtree(td, ignore_errors=True)
 
+    def test_prune_stale_uploads_removes_only_old_audio_temps(self):
+        td = tempfile.mkdtemp(prefix="zivo_audio_prune_")
+        try:
+            old_audio = os.path.join(td, "zivo_audio_up_old.mp3")
+            new_audio = os.path.join(td, "zivo_audio_up_new.mp3")
+            other_old = os.path.join(td, "unrelated.txt")
+            for p in (old_audio, new_audio, other_old):
+                with open(p, "wb") as fh:
+                    fh.write(b"data")
+            old_ts = time.time() - 7200
+            os.utime(old_audio, (old_ts, old_ts))
+            os.utime(other_old, (old_ts, old_ts))
+            with mock.patch.dict(os.environ, {"ZIVO_AUDIO_UPLOAD_DIR": td}):
+                removed = audio_ingest.prune_stale_uploads(max_age_sec=3600)
+            self.assertEqual(removed, 1)
+            self.assertFalse(os.path.exists(old_audio))
+            self.assertTrue(os.path.exists(new_audio))
+            self.assertTrue(os.path.exists(other_old))
+        finally:
+            shutil.rmtree(td, ignore_errors=True)
+
     def test_job_runner_integration_busy_state_and_cleanup(self):
         try:
             import job_runner

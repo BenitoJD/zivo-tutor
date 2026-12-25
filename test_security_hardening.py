@@ -454,7 +454,7 @@ class HttpAuthHardeningTests(unittest.TestCase):
                 for target in ('/?q=Explain%20gravity%20simply', '/?page=pricing', '/?capture=abc123', '/?guest=1'):
                     status, hdrs, raw, _ = self._request('GET', target)
                     self.assertEqual(status, 200, target)
-                    self.assertIn(b'Zivo - Voice-first AI tutor workspace', raw)
+                    self.assertIn(b'Zivo - Learn anything, out loud.', raw)
                     set_cookie = hdrs.get('Set-Cookie') or ''
                     self.assertIn('zivo_guest=', set_cookie, target)
                     token = set_cookie.split(';', 1)[0].split('=', 1)[1]
@@ -464,15 +464,15 @@ class HttpAuthHardeningTests(unittest.TestCase):
                     self.assertTrue(tenant.schema_for_guest(info['gid']).startswith('g_'))
                     status, _, raw2, _ = self._request('GET', '/', cookie='zivo_guest=' + token)
                     self.assertEqual(status, 200, target)
-                    self.assertIn(b'Zivo - Voice-first AI tutor workspace', raw2)
+                    self.assertIn(b'Zivo - Learn anything, out loud.', raw2)
                 cookie = google_auth.COOKIE_SESSION + '=' + google_auth.make_session(
                     {'sub': 's-owner', 'email': 'owner@example.com', 'name': 'Owner'})
                 status, hdrs, raw, _ = self._request('GET', '/', cookie=cookie)
                 self.assertEqual(status, 200)
-                self.assertIn(b'Zivo - Voice-first AI tutor workspace', raw)
+                self.assertIn(b'Zivo - Learn anything, out loud.', raw)
                 status, hdrs, raw, _ = self._request('GET', '/?q=Explain%20gravity%20simply', cookie=cookie)
                 self.assertEqual(status, 200)
-                self.assertIn(b'Zivo - Voice-first AI tutor workspace', raw)
+                self.assertIn(b'Zivo - Learn anything, out loud.', raw)
             finally:
                 with history_db._raw_connect('public') as conn:
                     for gid in guest_gids:

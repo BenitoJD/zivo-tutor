@@ -99,7 +99,7 @@ const SNAP = `(() => {
     await c.shot('default-silent-light');
     check('Fresh text mode clears any old voice opt-in and starts silent with the text-first hint and orb entry',
       defaults.voiceEnabled === false && defaults.zivoVoice === false && defaults.voiceMode === false && defaults.offClass === true && defaults.stored === null &&
-      defaults.hint === 'Text first · tap the orb to talk' && defaults.subline === 'Type a question, or tap the orb whenever you want to talk.' &&
+      defaults.hint === 'Text first · tap the orb to talk' && defaults.subline === 'One calm place to learn any subject. Type a question, or tap the orb to talk.' &&
       defaults.heroVisible && defaults.waveVisible && defaults.waveInSlot === false && defaults.sw <= defaults.vw + 1,
       JSON.stringify(defaults));
     check('Text mode hides the topbar speaker, voice speed, microphone and end controls, and stays in silent idle',

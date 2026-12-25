@@ -20,10 +20,10 @@ Handler context ``ctx`` exposes ``update_progress(percent)``, ``cancel_event``
 ``kind``, ``schema``, ``attempts`` and ``max_attempts``.
 
 Environment knobs (read lazily so tests and operators can override):
-    ZIVO_PI_MAX_CONCURRENT        worker threads / global concurrent jobs (2)
-    ZIVO_PI_MAX_PER_TENANT        running jobs per tenant schema (1)
-    ZIVO_JOB_PENDING_MAX_TENANT   pending rows per tenant (10)
-    ZIVO_JOB_PENDING_MAX_GLOBAL   pending rows across all tenants (200)
+    ZIVO_PI_MAX_CONCURRENT        worker threads / global concurrent jobs (4)
+    ZIVO_PI_MAX_PER_TENANT        running jobs per tenant schema (2)
+    ZIVO_JOB_PENDING_MAX_TENANT   pending rows per tenant (25)
+    ZIVO_JOB_PENDING_MAX_GLOBAL   pending rows across all tenants (500)
     ZIVO_JOB_POLL_INTERVAL        idle poll seconds (0.5)
     ZIVO_JOB_DIAGRAM_TIMEOUT      diagram deadline seconds (900)
     ZIVO_JOB_STUDIO_TIMEOUT       studio/notes deadline seconds (300)
@@ -61,6 +61,8 @@ import copy
 import json
 import math
 import os
+import select
+import socket
 import threading
 import time
 import uuid
@@ -87,10 +89,26 @@ ALLOWED_KINDS = (
     "audio_lesson",
     "mcq_generate",
     "audiobook_build",
+    "quiz_pack_generate",
 )
 ALLOWED_STATUSES = ("pending", "running", "ready", "failed", "cancelled")
 TERMINAL_STATUSES = ("ready", "failed", "cancelled")
-RESUMABLE_KINDS = ("mcq_generate", "audiobook_build")
+RESUMABLE_KINDS = ("mcq_generate", "audiobook_build", "audio_lesson")
+
+LANES = ("fast", "media", "bulk")
+KIND_LANE = {
+    "diagram": "fast",
+    "diagram_studio_generate": "fast",
+    "diagram_studio_refine": "fast",
+    "notes_generate": "fast",
+    "pregen_hint": "fast",
+    "quiz_pack_generate": "fast",
+    "audio_ingest": "media",
+    "audio_lesson": "media",
+    "audiobook_build": "media",
+    "mcq_generate": "bulk",
+}
+NOTIFY_CHANNEL = "zivo_job_queue"
 
 # Default queue priority by kind (higher runs first). Callers may pass an
 # explicit non-zero priority to override.
@@ -99,6 +117,7 @@ DEFAULT_PRIORITY = {
     "diagram_studio_refine": 20,
     "diagram": 10,
     "notes_generate": 10,
+    "quiz_pack_generate": 10,
     "audio_ingest": 5,
     "audio_lesson": 5,
     "audiobook_build": 5,
@@ -135,6 +154,9 @@ class JobFailed(RuntimeError):
         self.result = result if isinstance(result, dict) else None
 
 _workers: List[threading.Thread] = []
+_listener_thread: Optional[threading.Thread] = None
+_listen_healthy = False
+_active_jobs = 0
 _stop_event: Optional[threading.Event] = None
 _paused = False
 _reconciled_once = False
@@ -182,19 +204,19 @@ def _env_int(name: str, default: int, minimum: int, maximum: int) -> int:
 
 
 def _max_concurrent() -> int:
-    return _env_int("ZIVO_PI_MAX_CONCURRENT", 2, 1, 16)
+    return _env_int("ZIVO_PI_MAX_CONCURRENT", 4, 1, 16)
 
 
 def _max_per_tenant() -> int:
-    return _env_int("ZIVO_PI_MAX_PER_TENANT", 1, 1, 16)
+    return _env_int("ZIVO_PI_MAX_PER_TENANT", 2, 1, 16)
 
 
 def _pending_max_tenant() -> int:
-    return _env_int("ZIVO_JOB_PENDING_MAX_TENANT", 10, 0, 10000)
+    return _env_int("ZIVO_JOB_PENDING_MAX_TENANT", 25, 0, 10000)
 
 
 def _pending_max_global() -> int:
-    return _env_int("ZIVO_JOB_PENDING_MAX_GLOBAL", 200, 0, 100000)
+    return _env_int("ZIVO_JOB_PENDING_MAX_GLOBAL", 500, 0, 100000)
 
 
 def _poll_interval() -> float:
@@ -203,6 +225,58 @@ def _poll_interval() -> float:
 
 def _timeout_grace() -> float:
     return _env_float("ZIVO_JOB_TIMEOUT_GRACE", 2.0, 0.0, 120.0)
+
+
+def _shutdown_grace() -> float:
+    return _env_float("ZIVO_JOB_SHUTDOWN_GRACE", 15.0, 0.05, 120.0)
+
+
+def _cancel_poll_interval() -> float:
+    base = _poll_interval()
+    if base < 0.25:
+        return max(0.02, base)
+    return _env_float("ZIVO_JOB_CANCEL_POLL_INTERVAL", 1.0, 0.05, 10.0)
+
+
+def _retry_backoff_base() -> float:
+    return _env_float("ZIVO_JOB_RETRY_BACKOFF_SEC", 5.0, 0.05, 120.0)
+
+
+def _listen_enabled() -> bool:
+    raw = str(os.environ.get("ZIVO_JOB_LISTEN", "1")).strip().lower()
+    return raw not in ("0", "false", "no", "off")
+
+
+def _idle_fallback_interval() -> float:
+    return _env_float("ZIVO_JOB_IDLE_FALLBACK_SEC", 5.0, 0.05, 60.0)
+
+
+def lane_for_kind(kind: str) -> str:
+    return KIND_LANE.get(str(kind or ""), "fast")
+
+
+def worker_topology() -> Dict[str, Any]:
+    """Resolve worker pool layout: dedicated lanes or unified backwards-compatible pool."""
+    raw_lanes = str(os.environ.get("ZIVO_WORKER_LANES") or "").strip().lower()
+    if not raw_lanes:
+        n = _max_concurrent()
+        return {"mode": "unified", "lanes": builtins.list(LANES), "counts": {"all": n}, "concurrency": n}
+    if raw_lanes == "all":
+        selected = builtins.list(LANES)
+    else:
+        selected = [x.strip() for x in raw_lanes.split(",") if x.strip() in LANES]
+        if not selected:
+            selected = builtins.list(LANES)
+    counts: Dict[str, int] = {}
+    for lane in selected:
+        env_name = "ZIVO_WORKER_%s_CONCURRENCY" % lane.upper()
+        counts[lane] = _env_int(env_name, 2, 1, 16)
+    return {
+        "mode": "lanes",
+        "lanes": selected,
+        "counts": counts,
+        "concurrency": sum(counts.values()),
+    }
 
 
 def _default_timeout(kind: str) -> float:
@@ -316,18 +390,153 @@ def _ensure_queue() -> None:
                     "CREATE TABLE IF NOT EXISTS public.job_queue ("
                     "job_id TEXT PRIMARY KEY, schema_name TEXT NOT NULL, kind TEXT NOT NULL, "
                     "status TEXT NOT NULL DEFAULT 'pending', priority SMALLINT NOT NULL DEFAULT 0, "
+                    "lane TEXT NOT NULL DEFAULT 'fast', available_at TIMESTAMPTZ NOT NULL DEFAULT now(), "
                     "lease_owner TEXT NOT NULL DEFAULT '', lease_expires_at TIMESTAMPTZ, "
                     "payload JSONB NOT NULL DEFAULT '{}'::jsonb, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), "
                     "updated_at TIMESTAMPTZ NOT NULL DEFAULT now())"
+                )
+                conn.execute(
+                    "ALTER TABLE public.job_queue ADD COLUMN IF NOT EXISTS lane TEXT NOT NULL DEFAULT 'fast'"
+                )
+                conn.execute(
+                    "ALTER TABLE public.job_queue ADD COLUMN IF NOT EXISTS available_at TIMESTAMPTZ NOT NULL DEFAULT now()"
                 )
                 conn.execute(
                     "CREATE INDEX IF NOT EXISTS idx_job_queue_pending ON public.job_queue "
                     "(status, priority DESC, created_at ASC, job_id ASC)"
                 )
                 conn.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_job_queue_pending_active ON public.job_queue "
+                    "(priority DESC, created_at ASC, job_id ASC) WHERE status = 'pending'"
+                )
+                conn.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_job_queue_lane_claim ON public.job_queue "
+                    "(lane, priority DESC, available_at ASC, created_at ASC, job_id ASC) WHERE status = 'pending'"
+                )
+                conn.execute(
                     "CREATE INDEX IF NOT EXISTS idx_job_queue_lease ON public.job_queue (status, lease_expires_at)"
                 )
+                conn.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_job_queue_terminal_updated ON public.job_queue "
+                    "(updated_at) WHERE status IN ('ready', 'failed', 'cancelled')"
+                )
+                conn.execute(
+                    "CREATE TABLE IF NOT EXISTS public.worker_heartbeats ("
+                    "worker_id TEXT PRIMARY KEY, hostname TEXT NOT NULL DEFAULT '', "
+                    "pid INTEGER NOT NULL DEFAULT 0, lanes TEXT NOT NULL DEFAULT 'all', "
+                    "concurrency INTEGER NOT NULL DEFAULT 0, active_jobs INTEGER NOT NULL DEFAULT 0, "
+                    "updated_at TIMESTAMPTZ NOT NULL DEFAULT now())"
+                )
+                conn.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_worker_heartbeats_updated "
+                    "ON public.worker_heartbeats (updated_at)"
+                )
         _QUEUE_READY.add(url)
+
+
+def _notify_queue(conn: Any, lane: str = "fast") -> None:
+    try:
+        conn.execute("SELECT pg_notify(%s, %s)", (NOTIFY_CHANNEL, str(lane or "fast")))
+    except Exception:
+        pass
+
+
+def upsert_worker_heartbeat(worker_id: str, *, lanes: str = "all", concurrency: int = 0) -> None:
+    try:
+        _ensure_queue()
+        with _lock:
+            active = int(_active_jobs)
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                conn.execute(
+                    "INSERT INTO public.worker_heartbeats "
+                    "(worker_id, hostname, pid, lanes, concurrency, active_jobs, updated_at) "
+                    "VALUES (%s, %s, %s, %s, %s, %s, now()) "
+                    "ON CONFLICT (worker_id) DO UPDATE SET "
+                    "hostname = EXCLUDED.hostname, pid = EXCLUDED.pid, lanes = EXCLUDED.lanes, "
+                    "concurrency = EXCLUDED.concurrency, active_jobs = EXCLUDED.active_jobs, "
+                    "updated_at = now()",
+                    (str(worker_id)[:120], socket.gethostname()[:120], int(os.getpid()),
+                     str(lanes or "all")[:60], int(concurrency), active),
+                )
+    except Exception:
+        pass
+
+
+def remove_worker_heartbeat(worker_id: str) -> None:
+    try:
+        _ensure_queue()
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                conn.execute("DELETE FROM public.worker_heartbeats WHERE worker_id = %s", (str(worker_id)[:120],))
+    except Exception:
+        pass
+
+
+def prune_stale_workers(max_age_sec: int = 120) -> int:
+    ttl = max(15, int(max_age_sec or 120))
+    try:
+        _ensure_queue()
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                cur = conn.execute(
+                    "DELETE FROM public.worker_heartbeats "
+                    "WHERE updated_at < now() - make_interval(secs => %s)",
+                    (ttl,),
+                )
+                return int(cur.rowcount or 0)
+    except Exception:
+        return 0
+
+
+def fleet_stats(max_worker_age_sec: int = 60) -> Dict[str, Any]:
+    """Queue depth by lane plus live worker fleet counts (no tenant data exposed)."""
+    out: Dict[str, Any] = {
+        "pending": 0,
+        "running": 0,
+        "expired_leases": 0,
+        "by_lane": {},
+        "active_workers": 0,
+        "total_concurrency": 0,
+        "active_jobs": 0,
+    }
+    try:
+        _ensure_queue()
+        with history_db._raw_connect("public") as conn:
+            qrow = conn.execute(
+                "SELECT "
+                "count(*) FILTER (WHERE status = 'pending') AS pending, "
+                "count(*) FILTER (WHERE status = 'running') AS running, "
+                "count(*) FILTER (WHERE status = 'running' AND lease_expires_at IS NOT NULL "
+                "AND lease_expires_at <= now()) AS expired_leases "
+                "FROM public.job_queue"
+            ).fetchone()
+            out["pending"] = int((qrow or {}).get("pending") or 0)
+            out["running"] = int((qrow or {}).get("running") or 0)
+            out["expired_leases"] = int((qrow or {}).get("expired_leases") or 0)
+            lrows = conn.execute(
+                "SELECT lane, "
+                "count(*) FILTER (WHERE status = 'pending') AS pending, "
+                "count(*) FILTER (WHERE status = 'running') AS running "
+                "FROM public.job_queue WHERE status IN ('pending', 'running') GROUP BY lane"
+            ).fetchall()
+            out["by_lane"] = {
+                str(r["lane"]): {"pending": int(r["pending"] or 0), "running": int(r["running"] or 0)}
+                for r in lrows
+            }
+            wrow = conn.execute(
+                "SELECT count(*) AS workers, COALESCE(sum(concurrency), 0) AS cap, "
+                "COALESCE(sum(active_jobs), 0) AS active "
+                "FROM public.worker_heartbeats "
+                "WHERE updated_at >= now() - make_interval(secs => %s)",
+                (max(15, int(max_worker_age_sec or 60)),),
+            ).fetchone()
+            out["active_workers"] = int((wrow or {}).get("workers") or 0)
+            out["total_concurrency"] = int((wrow or {}).get("cap") or 0)
+            out["active_jobs"] = int((wrow or {}).get("active") or 0)
+    except Exception:
+        pass
+    return out
 
 
 def _queue_update(job_id: str, status: str, *, lease_owner: str = "",
@@ -395,6 +604,11 @@ def has_handler(kind: str) -> bool:
         return callable(_HANDLERS.get(str(kind)))
 
 
+def _registered_kinds() -> List[str]:
+    with _HANDLERS_LOCK:
+        return [k for k, fn in _HANDLERS.items() if callable(fn)]
+
+
 def _get_handler(kind: str) -> Optional[Callable[..., Any]]:
     with _HANDLERS_LOCK:
         fn = _HANDLERS.get(str(kind))
@@ -442,6 +656,12 @@ def _all_job_schemas() -> List[str]:
 
 
 def _count_pending_all(conn: Any) -> int:
+    """O(1) pending count from ``public.job_queue`` with schema-scan fallback."""
+    try:
+        row = conn.execute("SELECT count(*) AS n FROM public.job_queue WHERE status = 'pending'").fetchone()
+        return int((row or {}).get("n") or 0)
+    except Exception:
+        pass
     if _pg_sql is None:
         return 0
     total = 0
@@ -456,6 +676,47 @@ def _count_pending_all(conn: Any) -> int:
         except Exception:
             continue
     return total
+
+
+def pending_stats() -> Dict[str, int]:
+    """Cheap global queue counters from ``public.job_queue`` for readiness and metrics."""
+    try:
+        _ensure_queue()
+        with history_db._raw_connect("public") as conn:
+            row = conn.execute(
+                "SELECT "
+                "count(*) FILTER (WHERE status = 'pending') AS pending, "
+                "count(*) FILTER (WHERE status = 'running') AS running, "
+                "count(*) FILTER (WHERE status = 'running' AND lease_expires_at IS NOT NULL "
+                "AND lease_expires_at <= now()) AS expired_leases "
+                "FROM public.job_queue"
+            ).fetchone()
+        return {
+            "pending": int((row or {}).get("pending") or 0),
+            "running": int((row or {}).get("running") or 0),
+            "expired_leases": int((row or {}).get("expired_leases") or 0),
+        }
+    except Exception:
+        return {"pending": 0, "running": 0, "expired_leases": 0}
+
+
+def prune_completed_queue(days: int = 14) -> int:
+    """Delete terminal rows older than ``days`` from ``public.job_queue``."""
+    keep_days = max(1, min(int(days or 14), 365))
+    try:
+        _ensure_queue()
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                cur = conn.execute(
+                    "DELETE FROM public.job_queue "
+                    "WHERE status IN ('ready', 'failed', 'cancelled') "
+                    "AND updated_at < now() - make_interval(days => %s)",
+                    (keep_days,),
+                )
+                return int(cur.rowcount or 0)
+    except Exception as exc:
+        print("[jobs] queue prune failed: %r" % (exc,), flush=True)
+        return 0
 
 
 def _pending_schemas() -> List[str]:
@@ -504,11 +765,12 @@ def _rr_schemas(schemas: List[str]) -> List[str]:
 class JobContext:
     def __init__(self, schema: str, job_id: str, kind: str, cancel_event: threading.Event,
                  deadline_at: Optional[datetime], attempts: int, max_attempts: int,
-                 dedupe_key: str = ""):
+                 dedupe_key: str = "", shutdown_event: Optional[threading.Event] = None):
         self.schema = schema
         self.job_id = job_id
         self.kind = kind
         self.cancel_event = cancel_event
+        self.shutdown_event = shutdown_event if shutdown_event is not None else threading.Event()
         self.deadline_at = deadline_at
         self.attempts = attempts
         self.max_attempts = max_attempts
@@ -518,6 +780,10 @@ class JobContext:
     @property
     def cancelled(self) -> bool:
         return self.cancel_event.is_set()
+
+    @property
+    def shutting_down(self) -> bool:
+        return self.shutdown_event.is_set()
 
     @property
     def deadline_epoch(self) -> Optional[float]:
@@ -668,8 +934,7 @@ def submit(schema: str, kind: str, payload: Any, *, session_id: Optional[str] = 
 
     if start and not _is_paused() and workers_enabled():
         _ensure_started()
-    if kind == "mcq_generate":
-        _ensure_queue()
+    _ensure_queue()
 
     row = None
     with _submit_lock:
@@ -692,8 +957,11 @@ def submit(schema: str, kind: str, payload: Any, *, session_id: Optional[str] = 
                         if _count_pending_all(conn) >= _pending_max_global():
                             raise RuntimeError("queue_full")
                         job_id = uuid.uuid4().hex
+                        # Web-only processes do not own pending rows, so worker startup
+                        # reconciliation must not treat freshly queued web jobs as crashed.
+                        submit_boot = BOOT_ID if workers_enabled() else ""
                         params = (
-                            job_id, kind, payload_text, prio, max_attempts_i, BOOT_ID,
+                            job_id, kind, payload_text, prio, max_attempts_i, submit_boot,
                             session_id, message_id, dedupe_key, timeout,
                         )
                         if dedupe_key is not None:
@@ -718,15 +986,19 @@ def submit(schema: str, kind: str, payload: Any, *, session_id: Optional[str] = 
                                 "RETURNING *",
                                 params,
                             ).fetchone()
-                        if kind == "mcq_generate" and row is not None:
+                        if row is not None:
+                            lane = lane_for_kind(kind)
                             try:
-                                conn.execute(
-                                    "INSERT INTO public.job_queue (job_id, schema_name, kind, status, priority, "
-                                    "payload, created_at, updated_at) VALUES (%s, %s, %s, %s, %s, '{}'::jsonb, %s, now()) "
-                                    "ON CONFLICT (job_id) DO NOTHING",
-                                    (str(row["id"]), schema, kind, str(row["status"]), int(row["priority"]),
-                                     row.get("created_at")),
-                                )
+                                with conn.transaction():
+                                    conn.execute(
+                                        "INSERT INTO public.job_queue (job_id, schema_name, kind, status, priority, "
+                                        "lane, available_at, payload, created_at, updated_at) "
+                                        "VALUES (%s, %s, %s, %s, %s, %s, now(), '{}'::jsonb, %s, now()) "
+                                        "ON CONFLICT (job_id) DO NOTHING",
+                                        (str(row["id"]), schema, kind, str(row["status"]), int(row["priority"]),
+                                         lane, row.get("created_at")),
+                                    )
+                                    _notify_queue(conn, lane)
                             except Exception as _q_err:
                                 print("[jobs] queue index insert failed: %r" % (_q_err,), flush=True)
         finally:
@@ -819,6 +1091,16 @@ def cancel(schema: str, job_id: str) -> Optional[Dict[str, Any]]:
                     "WHERE id = %s AND status = 'pending' RETURNING *",
                     (job_id,),
                 ).fetchone()
+                if row is not None:
+                    try:
+                        with conn.transaction():
+                            conn.execute(
+                                "UPDATE public.job_queue SET status = 'cancelled', lease_owner = '', "
+                                "lease_expires_at = NULL, updated_at = now() WHERE job_id = %s",
+                                (job_id,),
+                            )
+                    except Exception:
+                        pass
                 if row is None:
                     row = conn.execute(
                         "UPDATE jobs SET cancel_requested = TRUE, updated_at = now() "
@@ -846,61 +1128,77 @@ def cancel(schema: str, job_id: str) -> Optional[Dict[str, Any]]:
             pass
     if job["status"] == "running":
         _wake_all()
-    elif job["status"] == "cancelled":
-        _queue_update(job_id, "cancelled")
     return job
 
 
 # ---------------------------------------------------------------------------
 # Startup reconciliation
 # ---------------------------------------------------------------------------
-def reconcile_on_startup() -> Dict[str, Any]:
-    """Recover stale pending/running rows left by older processes or expired leases."""
+def _reconcile_schemas(schemas: List[str], *, require_expired_lease: bool = False) -> Dict[str, Any]:
+    """Reclaim stale/expired jobs across ``schemas`` without running DDL per tenant."""
     total = 0
     per_schema: Dict[str, int] = {}
     requeued = 0
     requeued_schemas: Dict[str, int] = {}
     result_text = _jsonb_literal({"error_code": "interrupted"})
-    _invalidate_discovery_cache()
-    try:
-        _ensure_queue()
-    except Exception:
-        pass
-    for schema in _all_job_schemas():
+    lease_clause = (
+        "AND lease_expires_at IS NOT NULL AND lease_expires_at <= now() "
+        if require_expired_lease
+        else "AND (lease_expires_at IS NULL OR lease_expires_at <= now()) "
+    )
+    boot_clause = "" if require_expired_lease else "AND owner_boot <> '' AND owner_boot <> %s "
+    for schema in schemas:
+        if not tenant.valid_schema(schema):
+            continue
         tokens = tenant.activate(schema, None)
         try:
-            try:
-                history_db._ensure_schema()
-            except Exception:
-                pass
             with history_db._raw_connect(schema) as conn:
                 with conn.transaction():
-                    # Legacy kinds keep their historical interrupted-on-restart behavior,
-                    # except rows owned by another live worker with a valid lease.
+                    fail_params: Tuple[Any, ...] = (
+                        (result_text, "Interrupted by server restart", builtins.list(RESUMABLE_KINDS))
+                        if require_expired_lease
+                        else (result_text, "Interrupted by server restart", BOOT_ID, builtins.list(RESUMABLE_KINDS))
+                    )
                     rows = conn.execute(
                         "UPDATE jobs SET status = 'failed', result = %s::jsonb, "
                         "error = %s, progress = 100, payload = '{}'::jsonb, "
                         "finished_at = now(), updated_at = now(), lease_owner = '', lease_expires_at = NULL "
-                        "WHERE status IN ('pending', 'running') AND owner_boot <> %s "
-                        "AND kind <> ALL(%s::text[]) "
-                        "AND (lease_expires_at IS NULL OR lease_expires_at <= now()) "
-                        "RETURNING id",
-                        (result_text, "Interrupted by server restart", BOOT_ID, builtins.list(RESUMABLE_KINDS)),
+                        "WHERE status IN ('pending', 'running') " + boot_clause +
+                        "AND kind <> ALL(%s::text[]) " + lease_clause + "RETURNING id",
+                        fail_params,
                     ).fetchall()
+                    res_params: Tuple[Any, ...] = (
+                        (builtins.list(RESUMABLE_KINDS),)
+                        if require_expired_lease
+                        else (BOOT_ID, builtins.list(RESUMABLE_KINDS))
+                    )
                     resumable = conn.execute(
-                        "SELECT * FROM jobs WHERE status IN ('pending', 'running') AND owner_boot <> %s "
-                        "AND kind = ANY(%s::text[]) AND cancel_requested = FALSE "
-                        "AND (lease_expires_at IS NULL OR lease_expires_at <= now()) FOR UPDATE",
-                        (BOOT_ID, builtins.list(RESUMABLE_KINDS)),
+                        "SELECT * FROM jobs WHERE status IN ('pending', 'running') " + boot_clause +
+                        "AND kind = ANY(%s::text[]) AND cancel_requested = FALSE " +
+                        lease_clause + "FOR UPDATE SKIP LOCKED",
+                        res_params,
                     ).fetchall()
                     cancelled_res = conn.execute(
                         "UPDATE jobs SET status = 'cancelled', cancel_requested = TRUE, result = NULL, "
                         "error = '', payload = '{}'::jsonb, progress = 100, finished_at = now(), updated_at = now(), "
                         "lease_owner = '', lease_expires_at = NULL "
-                        "WHERE status IN ('pending', 'running') AND owner_boot <> %s "
-                        "AND kind = ANY(%s::text[]) AND cancel_requested = TRUE RETURNING id",
-                        (BOOT_ID, builtins.list(RESUMABLE_KINDS)),
+                        "WHERE status IN ('pending', 'running') " + boot_clause +
+                        "AND kind = ANY(%s::text[]) AND cancel_requested = TRUE " +
+                        lease_clause + "RETURNING id",
+                        res_params,
                     ).fetchall()
+                    for r in rows:
+                        jid = str(r["id"])
+                        try:
+                            with conn.transaction():
+                                conn.execute(
+                                    "UPDATE public.job_queue SET status = 'failed', lease_owner = '', "
+                                    "lease_expires_at = NULL, updated_at = now() WHERE job_id = %s",
+                                    (jid,),
+                                )
+                        except Exception:
+                            pass
+                        _invalidate(schema, jid)
                     requeued_here = 0
                     for r in resumable:
                         jid = str(r["id"])
@@ -917,8 +1215,12 @@ def reconcile_on_startup() -> Dict[str, Any]:
                                 (_jsonb_literal({"error_code": "interrupted"}), jid),
                             )
                             try:
-                                conn.execute("UPDATE public.job_queue SET status = 'failed', lease_owner = '', "
-                                             "lease_expires_at = NULL, updated_at = now() WHERE job_id = %s", (jid,))
+                                with conn.transaction():
+                                    conn.execute(
+                                        "UPDATE public.job_queue SET status = 'failed', lease_owner = '', "
+                                        "lease_expires_at = NULL, updated_at = now() WHERE job_id = %s",
+                                        (jid,),
+                                    )
                             except Exception:
                                 pass
                             per_schema[schema] = per_schema.get(schema, 0) + 1
@@ -936,34 +1238,36 @@ def reconcile_on_startup() -> Dict[str, Any]:
                             (timeout_sec, jid),
                         )
                         try:
-                            conn.execute(
-                                "INSERT INTO public.job_queue (job_id, schema_name, kind, status, priority, "
-                                "payload, created_at, updated_at) VALUES (%s, %s, %s, 'pending', %s, '{}'::jsonb, %s, now()) "
-                                "ON CONFLICT (job_id) DO UPDATE SET status = 'pending', lease_owner = '', "
-                                "lease_expires_at = NULL, updated_at = now()",
-                                (jid, schema, str(r.get("kind") or "mcq_generate"), int(r.get("priority") or 0),
-                                 r.get("created_at")),
-                            )
+                            with conn.transaction():
+                                rk = str(r.get("kind") or "mcq_generate")
+                                rlane = lane_for_kind(rk)
+                                conn.execute(
+                                    "INSERT INTO public.job_queue (job_id, schema_name, kind, status, priority, lane, "
+                                    "available_at, payload, created_at, updated_at) "
+                                    "VALUES (%s, %s, %s, 'pending', %s, %s, now(), '{}'::jsonb, %s, now()) "
+                                    "ON CONFLICT (job_id) DO UPDATE SET status = 'pending', lane = EXCLUDED.lane, "
+                                    "available_at = now(), lease_owner = '', lease_expires_at = NULL, updated_at = now()",
+                                    (jid, schema, rk, int(r.get("priority") or 0), rlane, r.get("created_at")),
+                                )
+                                _notify_queue(conn, rlane)
                         except Exception:
                             pass
                         requeued_here += 1
                         _invalidate(schema, jid)
                     for r in cancelled_res:
                         try:
-                            conn.execute("UPDATE public.job_queue SET status = 'cancelled', lease_owner = '', "
-                                         "lease_expires_at = NULL, updated_at = now() WHERE job_id = %s", (str(r["id"]),))
+                            with conn.transaction():
+                                conn.execute(
+                                    "UPDATE public.job_queue SET status = 'cancelled', lease_owner = '', "
+                                    "lease_expires_at = NULL, updated_at = now() WHERE job_id = %s",
+                                    (str(r["id"]),),
+                                )
                         except Exception:
                             pass
                         _invalidate(schema, str(r["id"]))
                     if requeued_here:
                         requeued_schemas[schema] = requeued_here
                         requeued += requeued_here
-            for r in rows:
-                _invalidate(schema, str(r["id"]))
-                try:
-                    _queue_update(str(r["id"]), "failed")
-                except Exception:
-                    pass
             if rows:
                 per_schema[schema] = per_schema.get(schema, 0) + len(rows)
                 total += len(rows)
@@ -971,8 +1275,44 @@ def reconcile_on_startup() -> Dict[str, Any]:
             print("[jobs] reconcile failed schema=%s: %r" % (schema, exc), flush=True)
         finally:
             tenant.reset(tokens)
+    if total or requeued:
+        _invalidate_discovery_cache()
+        _wake_all()
     return {"ok": True, "failed": total, "schemas": per_schema,
             "requeued": requeued, "requeued_schemas": requeued_schemas}
+
+
+def reconcile_on_startup() -> Dict[str, Any]:
+    """Recover stale pending/running rows left by older processes or expired leases."""
+    _invalidate_discovery_cache()
+    try:
+        _ensure_queue()
+    except Exception:
+        pass
+    return _reconcile_schemas(_all_job_schemas(), require_expired_lease=False)
+
+
+def reap_expired_leases() -> Dict[str, Any]:
+    """Live reaper for crashed sibling workers whose leases expired.
+
+    Queries ``public.job_queue`` first so idle multi-tenant deployments do not
+    scan every tenant schema on each tick.
+    """
+    try:
+        _ensure_queue()
+        with history_db._raw_connect("public") as conn:
+            rows = conn.execute(
+                "SELECT DISTINCT schema_name FROM public.job_queue "
+                "WHERE status = 'running' AND lease_expires_at IS NOT NULL "
+                "AND lease_expires_at <= now()"
+            ).fetchall()
+        schemas = [str(r["schema_name"]) for r in rows if tenant.valid_schema(r.get("schema_name"))]
+    except Exception as exc:
+        print("[jobs] lease reaper query failed: %r" % (exc,), flush=True)
+        return {"ok": False, "failed": 0, "schemas": {}, "requeued": 0, "requeued_schemas": {}}
+    if not schemas:
+        return {"ok": True, "failed": 0, "schemas": {}, "requeued": 0, "requeued_schemas": {}}
+    return _reconcile_schemas(schemas, require_expired_lease=True)
 
 
 # ---------------------------------------------------------------------------
@@ -1001,7 +1341,7 @@ def resume_for_tests() -> None:
 
 
 def _ensure_started() -> None:
-    global _stop_event, _reconciled_once, _workers
+    global _stop_event, _reconciled_once, _workers, _listener_thread
     if not workers_enabled():
         return
     if _is_paused():
@@ -1023,14 +1363,72 @@ def _ensure_started() -> None:
             return
         stop = threading.Event()
         _stop_event = stop
-        n = _max_concurrent()
+        topo = worker_topology()
         workers = []
-        for i in range(n):
-            t = threading.Thread(target=_worker_loop, args=(stop,), daemon=True, name="zivo-job-%d" % (i + 1))
-            workers.append(t)
+        if topo["mode"] == "lanes":
+            for lane, count in topo["counts"].items():
+                for i in range(int(count)):
+                    t = threading.Thread(
+                        target=_worker_loop,
+                        args=(stop, lane),
+                        daemon=True,
+                        name="zivo-job-%s-%d" % (lane, i + 1),
+                    )
+                    workers.append(t)
+        else:
+            for i in range(int(topo["concurrency"])):
+                t = threading.Thread(
+                    target=_worker_loop,
+                    args=(stop, None),
+                    daemon=True,
+                    name="zivo-job-%d" % (i + 1),
+                )
+                workers.append(t)
         _workers = workers
+        if _listen_enabled():
+            lt = threading.Thread(target=_listen_loop, args=(stop,), daemon=True, name="zivo-job-listen")
+            _listener_thread = lt
+            lt.start()
         for t in workers:
             t.start()
+
+
+def _listen_loop(stop_event: threading.Event) -> None:
+    """Dedicated autocommit LISTEN connection for sub-10ms push wakeup."""
+    global _listen_healthy
+    try:
+        import psycopg
+    except Exception:
+        return
+    backoff = 0.5
+    while not stop_event.is_set():
+        conn = None
+        try:
+            url = str(os.environ.get("ZIVO_LISTEN_DATABASE_URL") or "").strip() or history_db.database_url()
+            conn = psycopg.connect(url, autocommit=True, connect_timeout=3)
+            conn.execute("LISTEN " + NOTIFY_CHANNEL)
+            _listen_healthy = True
+            backoff = 0.5
+            while not stop_event.is_set():
+                rlist, _, _ = select.select([conn.fileno()], [], [], 1.0)
+                if rlist:
+                    woke = False
+                    for _notify in conn.notifies(timeout=0.0):
+                        woke = True
+                    if woke:
+                        _wake_all()
+        except Exception:
+            _listen_healthy = False
+            if stop_event.wait(timeout=backoff):
+                break
+            backoff = min(10.0, backoff * 2.0)
+        finally:
+            _listen_healthy = False
+            if conn is not None:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
 
 
 def wake() -> None:
@@ -1042,14 +1440,59 @@ def wake() -> None:
         _wake_all()
 
 
+def graceful_shutdown(timeout: Optional[float] = None) -> None:
+    """Stop claiming new work and wait for running handlers to checkpoint or requeue."""
+    global _workers, _stop_event, _paused, _listener_thread, _listen_healthy
+    grace = _shutdown_grace() if timeout is None else max(0.05, float(timeout))
+    with _lock:
+        _paused = True
+        stop = _stop_event
+        workers = [w for w in _workers]
+        listener = _listener_thread
+        _stop_event = None
+        _workers = []
+        _listener_thread = None
+        _listen_healthy = False
+        for sig in _cancel_signals.values():
+            try:
+                sig["shutdown"] = True
+                if "shutdown_event" in sig and sig["shutdown_event"] is not None:
+                    sig["shutdown_event"].set()
+                sig["event"].set()
+            except Exception:
+                pass
+    if stop is not None:
+        stop.set()
+    _wake_all()
+    deadline = time.monotonic() + grace
+    for t in workers:
+        if t is threading.current_thread():
+            continue
+        remaining = max(0.05, deadline - time.monotonic())
+        try:
+            t.join(timeout=remaining)
+        except Exception:
+            pass
+    if listener is not None and listener is not threading.current_thread():
+        try:
+            listener.join(timeout=2.0)
+        except Exception:
+            pass
+    with _lock:
+        _cancel_signals.clear()
+
+
 def reset_for_tests(clear_handlers: bool = True) -> None:
     """Stop worker threads and clear in-memory state. Safe to call repeatedly."""
-    global _workers, _stop_event, _paused, _reconciled_once, _last_schema
+    global _workers, _stop_event, _paused, _reconciled_once, _last_schema, _listener_thread, _listen_healthy
     with _lock:
         stop = _stop_event
         workers = [w for w in _workers]
+        listener = _listener_thread
         _stop_event = None
         _workers = []
+        _listener_thread = None
+        _listen_healthy = False
         _paused = False
         _reconciled_once = False
         _last_schema = None
@@ -1076,11 +1519,16 @@ def reset_for_tests(clear_handlers: bool = True) -> None:
             t.join(timeout=5.0)
         except Exception:
             pass
+    if listener is not None and listener is not threading.current_thread():
+        try:
+            listener.join(timeout=2.0)
+        except Exception:
+            pass
     with _lock:
         _cancel_signals.clear()
 
 
-def _worker_loop(stop_event: threading.Event) -> None:
+def _worker_loop(stop_event: threading.Event, lane: Optional[str] = None) -> None:
     while not stop_event.is_set():
         if _is_paused():
             with _cond:
@@ -1091,35 +1539,37 @@ def _worker_loop(stop_event: threading.Event) -> None:
             seq = _wake_seq
         worked = False
         try:
-            worked = _claim_and_run_one(stop_event)
+            worked = _claim_and_run_one(stop_event, lane=lane)
         except Exception as exc:
-            print("[jobs] worker loop error: %r" % (exc,), flush=True)
+            print("[jobs] worker loop error lane=%s: %r" % (lane or "all", exc), flush=True)
         if stop_event.is_set():
             break
         if not worked:
+            wait_sec = _idle_fallback_interval() if _listen_healthy else _poll_interval()
             with _cond:
                 if (not stop_event.is_set() and not _is_paused()
                         and _wake_seq == seq):
-                    _cond.wait(timeout=_poll_interval())
+                    _cond.wait(timeout=wait_sec)
 
 
-def _claim_and_run_one(stop_event: threading.Event) -> bool:
+def _claim_and_run_one(stop_event: threading.Event, *, lane: Optional[str] = None) -> bool:
     claimed_schema = None
     row = None
     with _claim_lock:
         if stop_event.is_set() or _is_paused():
             return False
-        if _get_handler("mcq_generate") is not None:
+        kinds = _registered_kinds()
+        if lane is not None:
+            kinds = [k for k in kinds if lane_for_kind(k) == lane]
+        if kinds:
             try:
-                central = _claim_central_mcq()
+                central = _claim_central(kinds, lane=lane)
             except Exception as exc:
                 print("[jobs] central claim failed: %r" % (exc,), flush=True)
                 central = None
             if central:
                 claimed_schema, row = central
-            elif central is None and not _pending_schemas():
-                return False
-        if row is None:
+        if row is None and lane is None:
             pending = _pending_schemas()
             if not pending:
                 return False
@@ -1143,7 +1593,7 @@ def _claim_and_run_one(stop_event: threading.Event) -> bool:
             if not row:
                 _sweep_expired_pending(ordered)
                 return False
-        else:
+        elif row is not None:
             with _lock:
                 _last_schema = claimed_schema
     if row and claimed_schema:
@@ -1155,20 +1605,49 @@ def _claim_and_run_one(stop_event: threading.Event) -> bool:
     return False
 
 
-def _claim_central_mcq() -> Optional[Tuple[str, Dict[str, Any]]]:
-    """Claim one mcq_generate job from the shared cross-tenant queue."""
+def _claim_central(kinds: Optional[List[str]] = None, *, lane: Optional[str] = None) -> Optional[Tuple[str, Dict[str, Any]]]:
+    """Claim one pending job across all tenants from ``public.job_queue``.
+
+    Respects lane isolation, delayed ``available_at`` retries, strict priority,
+    round-robin fairness across tenant schemas at equal priority, cross-process
+    per-tenant caps via ``pg_try_advisory_xact_lock``, and ``FOR UPDATE SKIP LOCKED``.
+    """
     if _pg_sql is None:
+        return None
+    allowed = builtins.list(kinds) if kinds is not None else _registered_kinds()
+    if lane is not None:
+        allowed = [k for k in allowed if lane_for_kind(k) == lane]
+    if not allowed:
         return None
     _ensure_queue()
     cap = _max_per_tenant()
     lease_sec = _lease_seconds()
+    with _lock:
+        last_schema = _last_schema or ""
+    skip_schemas: List[str] = []
     with history_db._raw_connect("public") as conn:
         with conn.transaction():
-            for _ in range(24):
-                q = conn.execute(
-                    "SELECT * FROM public.job_queue WHERE status = 'pending' AND kind = 'mcq_generate' "
-                    "ORDER BY priority DESC, created_at ASC, job_id ASC FOR UPDATE SKIP LOCKED LIMIT 1"
-                ).fetchone()
+            for _ in range(64):
+                if lane is not None:
+                    q = conn.execute(
+                        "SELECT * FROM public.job_queue "
+                        "WHERE status = 'pending' AND lane = %s AND kind = ANY(%s::text[]) "
+                        "AND available_at <= now() "
+                        "AND NOT (schema_name = ANY(%s::text[])) "
+                        "ORDER BY priority DESC, (CASE WHEN schema_name = %s THEN 1 ELSE 0 END), "
+                        "created_at ASC, job_id ASC FOR UPDATE SKIP LOCKED LIMIT 1",
+                        (lane, allowed, skip_schemas, last_schema),
+                    ).fetchone()
+                else:
+                    q = conn.execute(
+                        "SELECT * FROM public.job_queue "
+                        "WHERE status = 'pending' AND kind = ANY(%s::text[]) "
+                        "AND available_at <= now() "
+                        "AND NOT (schema_name = ANY(%s::text[])) "
+                        "ORDER BY priority DESC, (CASE WHEN schema_name = %s THEN 1 ELSE 0 END), "
+                        "created_at ASC, job_id ASC FOR UPDATE SKIP LOCKED LIMIT 1",
+                        (allowed, skip_schemas, last_schema),
+                    ).fetchone()
                 if not q:
                     return None
                 jid = str(q["job_id"])
@@ -1181,30 +1660,48 @@ def _claim_central_mcq() -> Optional[Tuple[str, Dict[str, Any]]]:
                 error = None
                 try:
                     with conn.transaction():
-                        run_row = conn.execute(
-                            _pg_sql.SQL("SELECT count(*) AS n FROM {}.jobs WHERE status = 'running'").format(
-                                _pg_sql.Identifier(schema))
+                        lock_row = conn.execute(
+                            "SELECT pg_try_advisory_xact_lock(hashtextextended(%s, 0)) AS ok",
+                            ("zivo_job_claim:" + schema,),
                         ).fetchone()
-                        if int((run_row or {}).get("n") or 0) >= cap:
+                        if not (lock_row and lock_row.get("ok")):
                             at_cap = True
                         else:
-                            job = conn.execute(
-                                _pg_sql.SQL(
-                                    "UPDATE {}.jobs SET status = 'running', started_at = now(), attempts = attempts + 1, "
-                                    "owner_boot = %s, lease_owner = %s, lease_expires_at = now() + make_interval(secs => %s), "
-                                    "lease_heartbeat_at = now(), updated_at = now() "
-                                    "WHERE id = %s AND status = 'pending' AND cancel_requested = FALSE "
-                                    "AND (deadline_at IS NULL OR deadline_at > now()) RETURNING *"
-                                ).format(_pg_sql.Identifier(schema)),
-                                (BOOT_ID, BOOT_ID, lease_sec, jid),
+                            run_row = conn.execute(
+                                _pg_sql.SQL("SELECT count(*) AS n FROM {}.jobs WHERE status = 'running'").format(
+                                    _pg_sql.Identifier(schema))
                             ).fetchone()
+                            if int((run_row or {}).get("n") or 0) >= cap:
+                                at_cap = True
+                            else:
+                                job = conn.execute(
+                                    _pg_sql.SQL(
+                                        "UPDATE {}.jobs SET status = 'running', started_at = now(), attempts = attempts + 1, "
+                                        "owner_boot = %s, lease_owner = %s, lease_expires_at = now() + make_interval(secs => %s), "
+                                        "lease_heartbeat_at = now(), updated_at = now() "
+                                        "WHERE id = %s AND status = 'pending' AND cancel_requested = FALSE "
+                                        "AND (deadline_at IS NULL OR deadline_at > now()) RETURNING *"
+                                    ).format(_pg_sql.Identifier(schema)),
+                                    (BOOT_ID, BOOT_ID, lease_sec, jid),
+                                ).fetchone()
                 except Exception as exc:
                     error = exc
                 if error is not None:
-                    conn.execute("UPDATE public.job_queue SET status = 'failed', lease_owner = '', "
-                                 "lease_expires_at = NULL, updated_at = now() WHERE job_id = %s", (jid,))
+                    # Only prune central queue entries when the tenant schema or jobs table is
+                    # genuinely gone; transient lock/DB errors should defer instead of losing work.
+                    sqlstate = getattr(error, "sqlstate", None)
+                    if sqlstate in ("42P01", "3F000"):
+                        conn.execute("DELETE FROM public.job_queue WHERE job_id = %s", (jid,))
+                    else:
+                        conn.execute(
+                            "UPDATE public.job_queue SET available_at = now() + interval '5 seconds', "
+                            "updated_at = now() WHERE job_id = %s",
+                            (jid,),
+                        )
                     continue
                 if at_cap:
+                    if schema not in skip_schemas:
+                        skip_schemas.append(schema)
                     continue
                 if job is None:
                     trow = None
@@ -1216,8 +1713,38 @@ def _claim_central_mcq() -> Optional[Tuple[str, Dict[str, Any]]]:
                             ).fetchone()
                     except Exception:
                         trow = None
-                    if trow and (str(trow.get("status")) == "cancelled" or trow.get("cancel_requested")):
+                    if trow is None:
+                        conn.execute("DELETE FROM public.job_queue WHERE job_id = %s", (jid,))
+                        continue
+                    tstatus = str(trow.get("status") or "")
+                    if tstatus == "cancelled" or trow.get("cancel_requested"):
                         qstatus = "cancelled"
+                    elif tstatus in TERMINAL_STATUSES:
+                        qstatus = tstatus
+                    elif tstatus == "pending":
+                        # Expired deadline before start; mark both failed so queue stays clean.
+                        try:
+                            with conn.transaction():
+                                conn.execute(
+                                    _pg_sql.SQL(
+                                        "UPDATE {}.jobs SET status = 'failed', result = %s::jsonb, "
+                                        "error = %s, progress = 100, payload = '{}'::jsonb, "
+                                        "finished_at = now(), updated_at = now() "
+                                        "WHERE id = %s AND status = 'pending' "
+                                        "AND deadline_at IS NOT NULL AND deadline_at <= now()"
+                                    ).format(_pg_sql.Identifier(schema)),
+                                    (_jsonb_literal({"error_code": "timeout"}), "Job timed out before it started", jid),
+                                )
+                        except Exception:
+                            pass
+                        _invalidate(schema, jid)
+                        qstatus = "failed"
+                    elif tstatus == "running":
+                        conn.execute(
+                            "UPDATE public.job_queue SET status = 'running', updated_at = now() WHERE job_id = %s",
+                            (jid,),
+                        )
+                        continue
                     else:
                         qstatus = "failed"
                     conn.execute("UPDATE public.job_queue SET status = %s, lease_owner = '', "
@@ -1231,6 +1758,11 @@ def _claim_central_mcq() -> Optional[Tuple[str, Dict[str, Any]]]:
                 _invalidate(schema, jid)
                 return schema, job
     return None
+
+
+def _claim_central_mcq() -> Optional[Tuple[str, Dict[str, Any]]]:
+    """Backwards-compatible alias for claiming only mcq_generate jobs."""
+    return _claim_central(["mcq_generate"])
 
 
 def _running_count(schema: str) -> int:
@@ -1287,6 +1819,15 @@ def _sweep_expired_pending(schemas: List[str]) -> None:
                         "RETURNING id",
                         (timeout_result, "Job timed out before it started"),
                     ).fetchall()
+                    if rows:
+                        try:
+                            conn.execute(
+                                "UPDATE public.job_queue SET status = 'failed', lease_owner = '', "
+                                "lease_expires_at = NULL, updated_at = now() WHERE job_id = ANY(%s)",
+                                ([str(r["id"]) for r in rows],),
+                            )
+                        except Exception:
+                            pass
             for r in rows:
                 _invalidate(schema, str(r["id"]))
         except Exception:
@@ -1356,17 +1897,138 @@ def _finalize(schema: str, job_id: str, status: str, result: Any = None,
                     "WHERE id = %s AND status = 'running' AND owner_boot = %s RETURNING *",
                     (status, result_text, " ".join(str(error or "").split())[:500], job_id, BOOT_ID),
                 ).fetchone()
+                if row:
+                    try:
+                        with conn.transaction():
+                            conn.execute(
+                                "UPDATE public.job_queue SET status = %s, lease_owner = '', "
+                                "lease_expires_at = NULL, updated_at = now() WHERE job_id = %s",
+                                (status, job_id),
+                            )
+                    except Exception:
+                        pass
     finally:
         tenant.reset(tokens)
     _invalidate(schema, job_id)
     _invalidate_discovery_cache()
-    if row:
-        _queue_update(job_id, status)
     return _public_job(row) if row else None
 
 
+def _requeue_for_shutdown(schema: str, job_id: str, kind: str) -> bool:
+    """Release a running resumable job back to ``pending`` during graceful worker shutdown."""
+    tokens = tenant.activate(schema, None)
+    requeued = False
+    try:
+        with history_db._raw_connect(schema) as conn:
+            with conn.transaction():
+                row = conn.execute(
+                    "SELECT id, resume_count, priority, created_at, cancel_requested "
+                    "FROM jobs WHERE id = %s AND status = 'running' AND owner_boot = %s FOR UPDATE",
+                    (job_id, BOOT_ID),
+                ).fetchone()
+                if not row:
+                    return False
+                if row.get("cancel_requested"):
+                    conn.execute(
+                        "UPDATE jobs SET status = 'cancelled', result = NULL, error = '', "
+                        "payload = '{}'::jsonb, progress = 100, finished_at = now(), updated_at = now(), "
+                        "lease_owner = '', lease_expires_at = NULL WHERE id = %s",
+                        (job_id,),
+                    )
+                    conn.execute(
+                        "UPDATE public.job_queue SET status = 'cancelled', lease_owner = '', "
+                        "lease_expires_at = NULL, updated_at = now() WHERE job_id = %s",
+                        (job_id,),
+                    )
+                    return False
+                rc = int(row.get("resume_count") or 0)
+                if rc >= _max_resumes():
+                    conn.execute(
+                        "UPDATE jobs SET status = 'failed', result = %s::jsonb, "
+                        "error = 'Interrupted by server restart', progress = 100, payload = '{}'::jsonb, "
+                        "finished_at = now(), updated_at = now(), lease_owner = '', lease_expires_at = NULL "
+                        "WHERE id = %s",
+                        (_jsonb_literal({"error_code": "interrupted"}), job_id),
+                    )
+                    conn.execute(
+                        "UPDATE public.job_queue SET status = 'failed', lease_owner = '', "
+                        "lease_expires_at = NULL, updated_at = now() WHERE job_id = %s",
+                        (job_id,),
+                    )
+                    return False
+                timeout_sec = _default_timeout(kind)
+                conn.execute(
+                    "UPDATE jobs SET status = 'pending', owner_boot = '', started_at = NULL, "
+                    "finished_at = NULL, error = '', result = NULL, lease_owner = '', "
+                    "lease_expires_at = NULL, lease_heartbeat_at = NULL, "
+                    "resume_count = resume_count + 1, "
+                    "deadline_at = GREATEST(COALESCE(deadline_at, now()), now() + make_interval(secs => %s)), "
+                    "updated_at = now() WHERE id = %s",
+                    (timeout_sec, job_id),
+                )
+                conn.execute(
+                    "INSERT INTO public.job_queue (job_id, schema_name, kind, status, priority, lane, available_at, "
+                    "payload, created_at, updated_at) VALUES (%s, %s, %s, 'pending', %s, %s, now(), '{}'::jsonb, %s, now()) "
+                    "ON CONFLICT (job_id) DO UPDATE SET status = 'pending', lane = EXCLUDED.lane, "
+                    "available_at = now(), lease_owner = '', lease_expires_at = NULL, updated_at = now()",
+                    (job_id, schema, kind, int(row.get("priority") or 0), lane_for_kind(kind), row.get("created_at")),
+                )
+                _notify_queue(conn, lane_for_kind(kind))
+                requeued = True
+    except Exception as exc:
+        print("[jobs] shutdown requeue failed job=%s schema=%s: %r" % (job_id, schema, exc), flush=True)
+    finally:
+        tenant.reset(tokens)
+    _invalidate(schema, job_id)
+    _invalidate_discovery_cache()
+    return requeued
+
+
+def _requeue_for_retry(schema: str, job_id: str, kind: str, error_msg: str, attempts: int) -> Optional[float]:
+    """Requeue a transiently failed job with exponential backoff via ``available_at``."""
+    delay = min(300.0, _retry_backoff_base() * (2 ** max(0, int(attempts) - 1)))
+    tokens = tenant.activate(schema, None)
+    requeued = False
+    try:
+        with history_db._raw_connect(schema) as conn:
+            with conn.transaction():
+                row = conn.execute(
+                    "SELECT priority, created_at, cancel_requested FROM jobs "
+                    "WHERE id = %s AND status = 'running' AND owner_boot = %s FOR UPDATE",
+                    (job_id, BOOT_ID),
+                ).fetchone()
+                if not row or row.get("cancel_requested"):
+                    return None
+                conn.execute(
+                    "UPDATE jobs SET status = 'pending', owner_boot = '', started_at = NULL, "
+                    "finished_at = NULL, error = %s, result = NULL, lease_owner = '', "
+                    "lease_expires_at = NULL, lease_heartbeat_at = NULL, updated_at = now() "
+                    "WHERE id = %s",
+                    (" ".join(str(error_msg or "").split())[:500], job_id),
+                )
+                conn.execute(
+                    "INSERT INTO public.job_queue (job_id, schema_name, kind, status, priority, lane, available_at, "
+                    "payload, created_at, updated_at) "
+                    "VALUES (%s, %s, %s, 'pending', %s, %s, now() + make_interval(secs => %s), '{}'::jsonb, %s, now()) "
+                    "ON CONFLICT (job_id) DO UPDATE SET status = 'pending', lane = EXCLUDED.lane, "
+                    "available_at = now() + make_interval(secs => %s), lease_owner = '', "
+                    "lease_expires_at = NULL, updated_at = now()",
+                    (job_id, schema, kind, int(row.get("priority") or 0), lane_for_kind(kind),
+                     delay, row.get("created_at"), delay),
+                )
+                _notify_queue(conn, lane_for_kind(kind))
+                requeued = True
+    except Exception as exc:
+        print("[jobs] retry requeue failed job=%s schema=%s: %r" % (job_id, schema, exc), flush=True)
+    finally:
+        tenant.reset(tokens)
+    _invalidate(schema, job_id)
+    _invalidate_discovery_cache()
+    return delay if requeued else None
+
+
 def _refresh_lease(schema: str, job_id: str) -> None:
-    """Renew this worker's lease for a running job (heartbeat, not progress)."""
+    """Renew this worker's lease for a running job in one connection/transaction."""
     lease_sec = _lease_seconds()
     tokens = tenant.activate(schema, None)
     try:
@@ -1378,14 +2040,6 @@ def _refresh_lease(schema: str, job_id: str) -> None:
                     "WHERE id = %s AND status = 'running' AND owner_boot = %s",
                     (lease_sec, job_id, BOOT_ID),
                 )
-    except Exception:
-        pass
-    finally:
-        tenant.reset(tokens)
-    try:
-        _ensure_queue()
-        with history_db._raw_connect("public") as conn:
-            with conn.transaction():
                 conn.execute(
                     "UPDATE public.job_queue SET lease_expires_at = now() + make_interval(secs => %s), "
                     "updated_at = now() WHERE job_id = %s AND lease_owner = %s",
@@ -1393,6 +2047,8 @@ def _refresh_lease(schema: str, job_id: str) -> None:
                 )
     except Exception:
         pass
+    finally:
+        tenant.reset(tokens)
 
 
 def _run_claimed(schema: str, row: Dict[str, Any], stop_event: threading.Event) -> None:
@@ -1417,9 +2073,12 @@ def _run_claimed(schema: str, row: Dict[str, Any], stop_event: threading.Event) 
                   error_code="no_handler")
         return
 
+    global _active_jobs
     event = threading.Event()
-    sig = {"event": event, "cancel": False}
+    shutdown_event = threading.Event()
+    sig = {"event": event, "shutdown_event": shutdown_event, "cancel": False, "shutdown": False}
     with _lock:
+        _active_jobs += 1
         _cancel_signals[(schema, job_id)] = sig
     ctx = JobContext(
         schema=schema,
@@ -1430,6 +2089,7 @@ def _run_claimed(schema: str, row: Dict[str, Any], stop_event: threading.Event) 
         attempts=int(row.get("attempts") or 1),
         max_attempts=int(row.get("max_attempts") or 1),
         dedupe_key=str(row.get("dedupe_key") or ""),
+        shutdown_event=shutdown_event,
     )
     box: Dict[str, Any] = {}
 
@@ -1452,6 +2112,7 @@ def _run_claimed(schema: str, row: Dict[str, Any], stop_event: threading.Event) 
     next_db_check = 0.0
     next_lease_check = 0.0
     cancel_seen_at: Optional[float] = None
+    shutdown_seen_at: Optional[float] = None
     abandoned: Optional[str] = None
     try:
         # If immediate cancel or deadline already passed, set the cancel signal
@@ -1463,8 +2124,9 @@ def _run_claimed(schema: str, row: Dict[str, Any], stop_event: threading.Event) 
             if now >= next_lease_check:
                 next_lease_check = now + max(1.0, _lease_seconds() / 3.0)
                 _refresh_lease(schema, job_id)
-            if stop_event.is_set() and not sig["cancel"]:
-                sig["cancel"] = True
+            if stop_event.is_set() and not sig["shutdown"]:
+                sig["shutdown"] = True
+                shutdown_event.set()
                 event.set()
             if sig["cancel"]:
                 if cancel_seen_at is None:
@@ -1472,15 +2134,21 @@ def _run_claimed(schema: str, row: Dict[str, Any], stop_event: threading.Event) 
                 elif now >= cancel_seen_at + grace:
                     abandoned = "cancelled"
                     break
+            elif sig["shutdown"]:
+                if shutdown_seen_at is None:
+                    shutdown_seen_at = now
+                elif now >= shutdown_seen_at + _shutdown_grace():
+                    abandoned = "shutdown"
+                    break
             if now >= next_db_check:
-                next_db_check = now + max(0.02, min(_poll_interval(), 0.25))
+                next_db_check = now + _cancel_poll_interval()
                 if not sig["cancel"] and _db_cancel_requested(schema, job_id):
                     sig["cancel"] = True
                     event.set()
             if deadline_epoch is not None and now >= deadline_epoch:
                 if not event.is_set():
                     event.set()
-                if not sig["cancel"] and now >= deadline_epoch + grace:
+                if not sig["cancel"] and not sig["shutdown"] and now >= deadline_epoch + grace:
                     abandoned = "timeout"
                     break
             hthread.join(timeout=0.025)
@@ -1491,6 +2159,14 @@ def _run_claimed(schema: str, row: Dict[str, Any], stop_event: threading.Event) 
             db_cancel = _db_cancel_requested(schema, job_id)
         if abandoned == "cancelled" or sig["cancel"] or db_cancel:
             _finalize(schema, job_id, "cancelled")
+            return
+        if abandoned == "shutdown" or sig["shutdown"]:
+            if kind in RESUMABLE_KINDS:
+                if _requeue_for_shutdown(schema, job_id, kind):
+                    print("[jobs] requeued resumable job=%s kind=%s schema=%s for restart" % (
+                        job_id, kind, schema), flush=True)
+                return
+            _finalize(schema, job_id, "failed", error="Interrupted by server restart", error_code="interrupted")
             return
         if abandoned == "timeout":
             _finalize(schema, job_id, "failed", error="Job timed out", error_code="timeout")
@@ -1511,6 +2187,14 @@ def _run_claimed(schema: str, row: Dict[str, Any], stop_event: threading.Event) 
                     _finalize(schema, job_id, "failed", result=result or exc.result,
                               error=_safe_error(exc), error_code="error")
                 return
+            attempts_now = int(row.get("attempts") or 1)
+            max_attempts_now = int(row.get("max_attempts") or 1)
+            if attempts_now < max_attempts_now and isinstance(exc, Exception):
+                delay = _requeue_for_retry(schema, job_id, kind, _safe_error(exc), attempts_now)
+                if delay is not None:
+                    print("[jobs] scheduled retry job=%s kind=%s attempt=%d/%d in %.1fs" % (
+                        job_id, kind, attempts_now + 1, max_attempts_now, delay), flush=True)
+                    return
             _finalize(schema, job_id, "failed", error=_safe_error(exc), error_code="error")
             return
         result, code, err = _validated_result(box.get("result"))
@@ -1520,4 +2204,5 @@ def _run_claimed(schema: str, row: Dict[str, Any], stop_event: threading.Event) 
         _finalize(schema, job_id, "ready", result=result)
     finally:
         with _lock:
+            _active_jobs = max(0, _active_jobs - 1)
             _cancel_signals.pop((schema, job_id), None)

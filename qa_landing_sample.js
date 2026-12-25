@@ -69,7 +69,7 @@ const SNAP_DIAGRAM = `(() => {
     check('Light landing sample loads the upgraded ice diagram with matching 14-particle states, open lattice bonds and clear labels',
       loaded && diagram && diagram.labelled === 'zvDTitle zvDDesc' && diagram.title === 'Why ice floats' && /same 14 parts/.test(diagram.desc) &&
       diagram.liquidCount === 14 && diagram.iceCount === 14 && diagram.iceSpan > diagram.liquidSpan * 1.4 && diagram.bonds &&
-      diagram.iceDash === 'none' && diagram.nodeFill === 'rgb(13, 13, 13)' && diagram.noteFill === 'rgb(107, 107, 107)' &&
+      diagram.iceDash === 'none' && diagram.nodeFill === 'rgb(251, 91, 52)' && diagram.noteFill === 'rgb(104, 102, 97)' &&
       diagram.labels.includes('LIQUID WATER') && diagram.labels.includes('ICE') && diagram.labels.includes('FREEZES') &&
       diagram.labels.includes('tightly packed') && diagram.labels.includes('open pattern, more room') &&
       diagram.width <= diagram.answerWidth && diagram.height > 100,
@@ -164,10 +164,10 @@ const SNAP_DIAGRAM = `(() => {
         chipBg:getComputedStyle(chip).backgroundColor, chipColor:getComputedStyle(chip).color, blue:blue.slice(0, 4) };
     })()`);
     await c.shot('landing-sample-dark');
-    check('Dark sample keeps the neutral palette, readable diagram fills and an inverted active chip with no stray blue accents',
-      darkLoaded && dark.body === 'rgb(33, 33, 33)' && dark.stage === 'rgb(47, 47, 47)' && dark.iceFill === 'rgb(23, 23, 23)' &&
-      dark.iceNodeFill === 'rgb(236, 236, 236)' && dark.noteFill === 'rgb(180, 180, 180)' &&
-      dark.chipBg === 'rgb(236, 236, 236)' && dark.chipColor === 'rgb(33, 33, 33)' && dark.blue.length === 0,
+    check('Dark sample keeps the editorial dark palette, readable diagram fills and an inverted coral active chip with no stray blue accents',
+      darkLoaded && dark.body === 'rgb(17, 20, 25)' && dark.stage === 'rgba(0, 0, 0, 0)' && dark.iceFill === 'rgba(251, 91, 52, 0.08)' &&
+      dark.iceNodeFill === 'rgb(251, 91, 52)' && dark.noteFill === 'rgb(154, 163, 175)' &&
+      dark.chipBg === 'rgb(251, 91, 52)' && dark.chipColor === 'rgb(20, 24, 31)' && dark.blue.length === 0,
       JSON.stringify(dark));
 
     // Mobile 390: fit and chip interactions.

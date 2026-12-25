@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#fcfcfa">
-<title>Zivo - Voice-first AI tutor workspace</title>
+<meta name="theme-color" content="#ffffff">
+<title>Zivo - Learn anything, out loud.</title>
 <meta name="description" content="Zivo is a voice-first AI tutor workspace. Talk or type, study your own notes, get clear explanations, quizzes, diagrams and spaced review, with Google sign-in, cloud voice and your own PostgreSQL learning history.">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
 <meta name="application-name" content="Zivo">
@@ -18,7 +18,7 @@
 <link rel="alternate" type="text/plain" href="/llms.txt" title="Zivo guide for AI answer engines">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Zivo">
-<meta property="og:title" content="Zivo - Voice-first AI tutor workspace">
+<meta property="og:title" content="Zivo - Learn anything, out loud.">
 <meta property="og:description" content="Talk or type, study your own notes, get clear explanations, quizzes, diagrams and spaced review - with your own Google-protected workspace, cloud voice and PostgreSQL learning history.">
 <meta property="og:url" content="{{APP_BASE}}/">
 <meta property="og:image" content="{{APP_BASE}}/og-image.png">
@@ -27,7 +27,7 @@
 <meta property="og:image:alt" content="Zivo - learn anything, out loud. A voice-first AI tutor workspace.">
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Zivo - Voice-first AI tutor workspace">
+<meta name="twitter:title" content="Zivo - Learn anything, out loud.">
 <meta name="twitter:description" content="Talk or type, study your own notes, get clear explanations, quizzes and spaced review in a secure personal tutor workspace.">
 <meta name="twitter:image" content="{{APP_BASE}}/og-image.png">
 <meta name="twitter:image:alt" content="Zivo - learn anything, out loud.">
@@ -83,7 +83,7 @@
   var dark=(pref==='dark'||(pref==='auto'&&sys));
   var root=document.documentElement;
   root.dataset.themePref=pref; root.dataset.theme=dark?'dark':'light'; root.dataset.orb=dark?'moon-tide':'tide';
-  var meta=document.querySelector('meta[name="theme-color"]'); if(meta) meta.setAttribute('content', dark?'#050508':'#fcfcfa');
+  var meta=document.querySelector('meta[name="theme-color"]'); if(meta) meta.setAttribute('content', dark?'#212121':'#ffffff');
 })();
 </script>
 <style>
@@ -6423,7 +6423,7 @@ html[data-theme="dark"] .sys-banner{background:#2a261c!important;border-bottom-c
 </style>
 <style id="zivoPremiumPolish">
 /* Menu and dialog details: neutral selection, no rings or leftover blue */
-.reason-opt:focus-visible,.theme-option:focus-visible{outline:none!important;box-shadow:none!important;border-color:transparent!important;background:var(--soft)!important}
+.reason-opt:focus-visible,.theme-option:focus-visible{outline:2px solid var(--ink)!important;outline-offset:-2px!important;box-shadow:none!important;border-color:transparent!important;background:var(--soft)!important}
 .reason-opt[aria-checked="true"],.theme-option[aria-checked="true"]{border:1px solid transparent!important;border-color:transparent!important;box-shadow:none!important;background:var(--soft)!important;color:var(--ink)!important}
 .reason-opt[aria-checked="true"]:hover,.theme-option[aria-checked="true"]:hover{background:var(--soft)!important;border-color:transparent!important}
 .reason-opt-check,.theme-option-check{border:0!important;background:transparent!important;box-shadow:none!important;color:var(--ink)!important;font-size:13px!important}
@@ -7004,11 +7004,13 @@ html[data-theme="dark"] .src-pill.is-warn{background:#332615!important;border-co
 .zs-panel,.zs-lib-panel,html[data-theme="dark"] .zs-panel,html[data-theme="dark"] .zs-lib-panel{background:var(--surface-2)!important;border-color:var(--line)!important}
 .zs-input,.zs-select,.zs-doc-search,html[data-theme="dark"] .zs-input,html[data-theme="dark"] .zs-select,html[data-theme="dark"] .zs-doc-search{background:var(--surface)!important;border-color:var(--line-strong)!important;border-radius:9px!important;color:var(--ink)!important;box-shadow:none!important}
 .zs-input:focus,.zs-select:focus,.zs-doc-search:focus{border-color:var(--ink)!important;box-shadow:0 0 0 3px rgba(13,13,13,.08)!important;outline:none!important}
+html[data-theme="dark"] .zs-input:focus,html[data-theme="dark"] .zs-select:focus,html[data-theme="dark"] .zs-doc-search:focus{box-shadow:0 0 0 3px rgba(236,236,236,.14)!important}
 .zs-source-badge,html[data-theme="dark"] .zs-source-badge{background:var(--soft)!important;border-color:var(--line)!important;color:var(--muted)!important;font-weight:600!important}
 .zs-open-original{color:var(--ink)!important}
 .zs-goal-chip .cdc-meta,html[data-theme="dark"] .zs-goal-chip .cdc-meta{color:var(--muted)!important}
 .zs-label,.zs-status,.zs-hint,.zs-preview-state,.zs-lib-group-title,.zs-lib-hit small,.zs-lib-empty,html[data-theme="dark"] .zs-label,html[data-theme="dark"] .zs-status,html[data-theme="dark"] .zs-hint,html[data-theme="dark"] .zs-preview-state,html[data-theme="dark"] .zs-lib-group-title,html[data-theme="dark"] .zs-lib-hit small,html[data-theme="dark"] .zs-lib-empty{color:var(--muted)!important}
-.zs-lib-hit:hover,.zs-lib-hit:focus-visible,html[data-theme="dark"] .zs-lib-hit:hover,html[data-theme="dark"] .zs-lib-hit:focus-visible{background:var(--soft)!important;border-color:var(--line)!important;outline:none!important}
+.zs-lib-hit:hover,.zs-lib-hit:focus-visible,html[data-theme="dark"] .zs-lib-hit:hover,html[data-theme="dark"] .zs-lib-hit:focus-visible{background:var(--soft)!important;border-color:var(--line)!important}
+.zs-lib-hit:focus-visible,html[data-theme="dark"] .zs-lib-hit:focus-visible{outline:2px solid var(--ink)!important;outline-offset:-2px!important}
 pre.doc-preview-text mark.zs-hit.zs-hit-current{outline:2px solid var(--ink)!important}
 
 /* Spoken review and listen pipeline surfaces */
@@ -7019,6 +7021,7 @@ html[data-theme="dark"] .zivo-modal-overlay{background:rgba(0,0,0,.6)!important}
 .zivo-modal-sub,.zivo-muted,.zivo-status-line{color:var(--muted)!important}
 .zivo-input,.zivo-select,.zivo-textarea,html[data-theme="dark"] .zivo-input,html[data-theme="dark"] .zivo-select,html[data-theme="dark"] .zivo-textarea{background:var(--surface)!important;border:1px solid var(--line-strong)!important;border-radius:9px!important;color:var(--ink)!important;box-shadow:none!important}
 .zivo-input:focus,.zivo-select:focus,.zivo-textarea:focus{border-color:var(--ink)!important;outline:none!important;box-shadow:0 0 0 3px rgba(13,13,13,.08)!important}
+html[data-theme="dark"] .zivo-input:focus,html[data-theme="dark"] .zivo-select:focus,html[data-theme="dark"] .zivo-textarea:focus{box-shadow:0 0 0 3px rgba(236,236,236,.14)!important}
 .zivo-card-box,html[data-theme="dark"] .zivo-card-box{background:var(--surface-2)!important;border-color:var(--line)!important;color:var(--ink)!important}
 .zivo-grade-btn,html[data-theme="dark"] .zivo-grade-btn,.zivo-chip,html[data-theme="dark"] .zivo-chip{background:transparent!important;border-color:var(--line-strong)!important;color:var(--ink)!important}
 .zivo-grade-btn:hover:not(:disabled),.zivo-chip:hover{border-color:var(--ink)!important;background:var(--soft)!important}
@@ -7874,6 +7877,201 @@ body.voice-open[data-state="listening"] .thread:has(.live-msg:not([hidden])){
     padding-bottom:max(170px, calc(186px + env(safe-area-inset-bottom) - var(--sys-banner-h,0px)))!important;
   }
 }
+/* ── Background jobs: topbar pill, popover & world-class Jobs page ── */
+.jobs-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:34px;height:34px;padding:0 8px;border:1px solid transparent;border-radius:999px;background:transparent;color:var(--muted);font:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:background-color .15s ease,border-color .15s ease,color .15s ease;-webkit-tap-highlight-color:transparent}
+.jobs-btn:hover{background:var(--soft);color:var(--ink)}
+.jobs-btn[aria-expanded="true"]{background:var(--soft);border-color:var(--line-strong);color:var(--ink)}
+.jobs-btn.has-active{background:var(--surface-2);border-color:var(--line-strong);color:var(--ink);padding:0 10px 0 9px}
+.jobs-btn-ico{width:17px;height:17px;display:block;flex:0 0 17px}
+.jobs-btn-dot{display:none;width:6px;height:6px;border-radius:50%;background:var(--ink);flex:0 0 6px}
+.jobs-btn.has-active .jobs-btn-dot{display:block;animation:none}
+html[data-theme="dark"] .jobs-btn.has-active .jobs-btn-dot{background:var(--ink)}
+.jobs-btn-count{display:none;font-size:11.5px;font-weight:650;line-height:1;font-variant-numeric:tabular-nums}
+.jobs-btn.has-active .jobs-btn-count{display:inline}
+@keyframes jobsPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
+.jobs-panel{position:fixed;top:calc(var(--topbar-h,64px) + env(safe-area-inset-top) + 4px);right:max(clamp(14px,3.5vw,28px),env(safe-area-inset-right));width:min(400px,calc(100vw - 24px));max-height:calc(100dvh - var(--topbar-h,64px) - env(safe-area-inset-top) - 20px);overflow-y:auto;overscroll-behavior:contain;z-index:88;padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 48px rgba(0,0,0,.18);color:var(--ink);scrollbar-width:thin}
+html[data-theme="dark"] .jobs-panel{background:#2f2f2f;border-color:#424242;box-shadow:0 12px 48px rgba(0,0,0,.5)}
+.jobs-panel[hidden]{display:none!important}
+.jobs-panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:8px}
+.jobs-panel-kicker{font-size:10.5px;font-weight:600;letter-spacing:.06em;color:var(--faint);margin-bottom:2px}
+.jobs-panel-title{margin:0;font-size:16px;font-weight:600;letter-spacing:-.02em;color:var(--ink)}
+.jobs-panel-actions{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.jobs-panel-sub{margin:0 0 12px;font-size:12.5px;line-height:1.45;color:var(--muted)}
+.jobs-panel-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:12px;margin-top:12px;border-top:1px solid var(--line)}
+.jobs-live-pill{display:inline-flex;align-items:center;gap:7px;height:26px;padding:0 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface-2);color:var(--muted);font-size:12px;font-weight:550;white-space:nowrap}
+.jobs-live-pill.is-active{color:var(--ink);background:var(--surface);border-color:var(--line-strong)}
+html[data-theme="dark"] .jobs-live-pill.is-active{color:var(--ink);background:var(--soft);border-color:var(--line-strong)}
+.jobs-live-pill.is-calm{color:#15623b;background:rgba(22,128,61,.08);border-color:rgba(22,128,61,.18)}
+html[data-theme="dark"] .jobs-live-pill.is-calm{color:#9be0b4;background:rgba(104,211,145,.12);border-color:rgba(104,211,145,.22)}
+.jobs-live-dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:0 0 6px}
+.jobs-live-pill.is-active .jobs-live-dot{animation:none}
+.jobs-hero-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:20px}
+.jobs-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 18px}
+.jobs-stat{text-align:left;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface-2);display:flex;flex-direction:column;gap:4px;min-width:0;cursor:pointer;font:inherit;transition:background-color .14s ease,border-color .14s ease}
+.jobs-stat:hover{background:var(--soft);border-color:var(--line-strong)}
+.jobs-stat.is-selected{border-color:var(--ink);background:var(--surface);box-shadow:0 0 0 1px var(--ink)}
+.jobs-stat-top{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}
+.jobs-stat-label{font-size:12px;font-weight:500;color:var(--muted)}
+.jobs-stat-dot{width:7px;height:7px;border-radius:50%;background:var(--line-strong);flex:0 0 7px}
+.jobs-stat b{font-size:24px;font-weight:600;line-height:1.1;letter-spacing:-.025em;color:var(--ink);font-variant-numeric:tabular-nums}
+.jobs-stat.is-working .jobs-stat-dot{background:var(--ink)}
+.jobs-stat.is-working b{color:var(--ink)}
+html[data-theme="dark"] .jobs-stat.is-working b{color:var(--ink)}
+.jobs-stat.is-ready .jobs-stat-dot{background:#16a34a}
+.jobs-stat.is-ready b{color:#15623b}
+html[data-theme="dark"] .jobs-stat.is-ready b{color:#8ad8a8}
+.jobs-stat.is-failed .jobs-stat-dot{background:#dc2626}
+.jobs-stat.is-failed b{color:#a12c22}
+html[data-theme="dark"] .jobs-stat.is-failed b{color:#ffaba0}
+.jobs-stats.is-compact{margin:0 0 12px;gap:8px}
+.jobs-stats.is-compact .jobs-stat{padding:10px 12px;border-radius:12px}
+.jobs-stats.is-compact .jobs-stat b{font-size:18px}
+.jobs-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin:0 0 18px}
+.jobs-filters{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px;padding:3px;border:1px solid var(--line);border-radius:11px;background:var(--surface-2)}
+.jobs-filter{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;transition:background-color .12s ease,color .12s ease}
+.jobs-filter:hover{color:var(--ink)}
+.jobs-filter.is-active{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+html[data-theme="dark"] .jobs-filter.is-active{background:#3a3a3a;color:var(--ink);box-shadow:none}
+.jobs-filter-count{font-size:11px;font-variant-numeric:tabular-nums;opacity:.68}
+.jobs-search-group{display:flex;align-items:center;gap:8px;flex:1 1 240px;justify-content:flex-end;min-width:0}
+.jobs-search-wrap{position:relative;flex:1 1 200px;max-width:260px;min-width:140px}
+.jobs-search-ico{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:var(--faint);pointer-events:none}
+.jobs-search{width:100%;height:34px;padding:0 10px 0 31px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px;outline:none;transition:border-color .14s ease,box-shadow .14s ease}
+.jobs-search::placeholder{color:var(--faint)}
+.jobs-search:focus{border-color:var(--ink);box-shadow:0 0 0 3px rgba(13,13,13,.07)}
+html[data-theme="dark"] .jobs-search:focus{box-shadow:0 0 0 3px rgba(236,236,236,.12)}
+.jobs-select{height:34px;padding:0 11px;border:1px solid var(--line-strong);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:12.5px;cursor:pointer;outline:none}
+.jobs-select:focus{border-color:var(--ink)}
+.jobs-group{border:1px solid var(--line);border-radius:16px;background:var(--surface-2);overflow:hidden;margin-bottom:16px}
+.jobs-group:last-child{margin-bottom:0}
+.jobs-group-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--surface)}
+html[data-theme="dark"] .jobs-group-head{background:var(--surface-2)}
+.jobs-group-title-wrap{display:flex;align-items:center;gap:8px;min-width:0}
+.jobs-group-title{margin:0;font-size:13.5px;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
+.jobs-group-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--soft);color:var(--muted);font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
+.jobs-list{display:flex;flex-direction:column}
+.jobs-row{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line);background:var(--surface-2);min-width:0;transition:background-color .12s ease}
+.jobs-row:last-child{border-bottom:0}
+.jobs-row:hover{background:var(--soft)}
+.jobs-panel .jobs-group{border-radius:12px;margin-bottom:0}
+.jobs-panel .jobs-row{padding:11px 12px}
+.jobs-row-top{display:flex;align-items:center;gap:12px;min-width:0}
+.jobs-ico-well{width:36px;height:36px;flex:0 0 36px;border-radius:10px;display:grid;place-items:center;background:var(--soft);color:var(--muted);border:1px solid var(--line)}
+.jobs-ico-well svg{width:17px;height:17px;display:block}
+.jobs-ico-well.is-running{background:var(--surface);border-color:var(--line-strong);color:var(--ink)}
+html[data-theme="dark"] .jobs-ico-well.is-running{background:var(--soft);border-color:var(--line-strong);color:var(--ink)}
+.jobs-ico-well.is-ready{background:rgba(22,128,61,.10);border-color:rgba(22,128,61,.20);color:#15623b}
+html[data-theme="dark"] .jobs-ico-well.is-ready{background:rgba(104,211,145,.13);border-color:rgba(104,211,145,.25);color:#9be0b4}
+.jobs-ico-well.is-failed{background:rgba(185,48,37,.10);border-color:rgba(185,48,37,.22);color:#9c2c23}
+html[data-theme="dark"] .jobs-ico-well.is-failed{background:rgba(255,138,128,.13);border-color:rgba(255,138,128,.25);color:#ffb3aa}
+.jobs-row-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px}
+.jobs-row-title-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.jobs-row-title{font-size:13.5px;font-weight:600;color:var(--ink);line-height:1.3;letter-spacing:-.01em;overflow-wrap:anywhere}
+.jobs-pill{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:600;line-height:1;background:var(--soft);color:var(--muted);white-space:nowrap}
+.jobs-pill.is-running{background:var(--surface);border:1px solid var(--line-strong);color:var(--ink)}
+html[data-theme="dark"] .jobs-pill.is-running{background:var(--soft);border:1px solid var(--line-strong);color:var(--ink)}
+.jobs-pill.is-ready{background:rgba(22,128,61,.12);color:#15623b}
+html[data-theme="dark"] .jobs-pill.is-ready{background:rgba(104,211,145,.15);color:#90dca9}
+.jobs-pill.is-failed{background:rgba(185,48,37,.12);color:#9c2c23}
+html[data-theme="dark"] .jobs-pill.is-failed{background:rgba(255,138,128,.16);color:#ffb3aa}
+.jobs-row-meta{font-size:12px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere}
+.jobs-row-detail{margin-top:2px;font-size:12px;line-height:1.45;color:#9c2c23;background:rgba(185,48,37,.07);border:1px solid rgba(185,48,37,.18);border-radius:8px;padding:6px 9px;overflow-wrap:anywhere}
+html[data-theme="dark"] .jobs-row-detail{color:#ffb9b0;background:rgba(255,138,128,.10);border-color:rgba(255,138,128,.22)}
+.jobs-row-side{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.jobs-progress-wrap{display:flex;align-items:center;gap:10px;padding-left:48px}
+.jobs-panel .jobs-progress-wrap{padding-left:0}
+.jobs-bar{position:relative;flex:1 1 auto;height:5px;border-radius:999px;background:var(--soft);overflow:hidden}
+.jobs-bar-fill{height:100%;border-radius:999px;background:var(--ink);transition:width .35s ease}
+html[data-theme="dark"] .jobs-bar-fill{background:var(--ink)}
+.jobs-bar.is-indeterminate .jobs-bar-fill{width:35%!important;position:absolute;top:0;left:0;animation:jobsSlide 1.35s ease-in-out infinite}
+.jobs-pct{font-size:11.5px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums;min-width:34px;text-align:right}
+@keyframes jobsSlide{0%{transform:translateX(-110%)}100%{transform:translateX(290%)}}
+.jobs-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:42px 24px;text-align:center}
+.jobs-panel .jobs-empty{padding:24px 16px}
+.jobs-empty-ico{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--soft);color:var(--muted);border:1px solid var(--line)}
+.jobs-empty-ico svg{width:22px;height:22px}
+.jobs-empty b{font-size:15px;font-weight:600;color:var(--ink);letter-spacing:-.01em}
+.jobs-empty p{margin:0;max-width:380px;font-size:13px;line-height:1.5;color:var(--muted)}
+.jobs-empty-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:6px}
+html[dir="rtl"] .jobs-row-top,html[dir="rtl"] .jobs-panel-head,html[dir="rtl"] .jobs-group-head{flex-direction:row-reverse}
+html[dir="rtl"] .jobs-progress-wrap{padding-left:0;padding-right:48px}
+html[dir="rtl"] .jobs-search{padding:0 31px 0 10px}
+html[dir="rtl"] .jobs-search-ico{left:auto;right:10px}
+html[dir="rtl"] .jobs-stat{text-align:right}
+html[dir="rtl"] .jobs-panel{right:auto;left:max(clamp(14px,3.5vw,28px),env(safe-area-inset-left))}
+@media(max-width:640px){
+  .jobs-panel{right:12px;width:calc(100vw - 24px);padding:14px}
+  html[dir="rtl"] .jobs-panel{right:auto;left:12px}
+  .jobs-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .jobs-search-group{justify-content:stretch;flex-basis:100%}
+  .jobs-search-wrap{max-width:none}
+  .jobs-progress-wrap{padding-left:0}
+  .jobs-row-top{align-items:flex-start}
+}
+@media(prefers-reduced-motion:reduce){
+  .jobs-btn.has-active .jobs-btn-dot,.jobs-live-pill.is-active .jobs-live-dot,.jobs-bar.is-indeterminate .jobs-bar-fill{animation:none}
+  .jobs-bar-fill{transition:none}
+}
+/* World-class workspace finish: unified neutral chrome for Diagrams & Notes studios, tabular numerals, balanced headings & smooth scrollbars */
+.page-title,.welcome h1,.pg-card h2,.pg-card h3{text-wrap:balance}
+.page-sub,.pg-card-sub{text-wrap:pretty}
+.side-nav-badge,.review-due-badge,.files-count-badge,.jobs-btn-count,.jobs-filter-count,.jobs-group-count,.jobs-pct,.ab-time,.ab-chapter-num{font-variant-numeric:tabular-nums}
+#filesCountBadge{background:var(--ink)!important;color:var(--bg)!important}
+.jobs-panel,.side-nav-more,.app-page,.modal-body{scrollbar-width:thin;scrollbar-color:#c9c9c9 transparent}
+html[data-theme="dark"] .jobs-panel,html[data-theme="dark"] .side-nav-more,html[data-theme="dark"] .app-page,html[data-theme="dark"] .modal-body{scrollbar-color:#555 transparent}
+html[data-theme="dark"] .dg-panel,html[data-theme="dark"] .dg-preview-card,html[data-theme="dark"] .dg-saved,html[data-theme="dark"] .ns-panel,html[data-theme="dark"] .ns-saved{background:var(--surface-2)!important;border-color:var(--line)!important;box-shadow:none!important}
+html[data-theme="dark"] .dg-tabs,html[data-theme="dark"] .ns-tabs{background:var(--soft)!important;border-color:var(--line)!important}
+html[data-theme="dark"] .dg-tab.is-active,html[data-theme="dark"] .ns-tab.is-active{background:#3a3a3a!important;color:var(--ink)!important}
+html[data-theme="dark"] .dg-type-btn,html[data-theme="dark"] .dg-preset-opt,html[data-theme="dark"] .dg-card,html[data-theme="dark"] .dg-stage,html[data-theme="dark"] .dg-frame-loading,html[data-theme="dark"] .dg-empty-canvas,html[data-theme="dark"] .dg-saved-empty,html[data-theme="dark"] .dg-save-state,html[data-theme="dark"] .dg-chip,html[data-theme="dark"] .dg-source-empty{background:var(--surface)!important;border-color:var(--line)!important}
+html[data-theme="dark"] .dg-type-btn:hover:not(:disabled),html[data-theme="dark"] .dg-preset-opt:hover:not(:disabled),html[data-theme="dark"] .ns-style-opt:hover,html[data-theme="dark"] .ns-paper-opt:hover{background:var(--soft)!important;border-color:var(--line-strong)!important;color:var(--ink)!important}
+html[data-theme="dark"] .dg-type-btn.is-active,html[data-theme="dark"] .dg-preset-opt.is-active,html[data-theme="dark"] .dg-card.is-current{background:var(--soft)!important;border-color:var(--ink)!important;box-shadow:inset 0 0 0 1px var(--ink)!important;color:var(--ink)!important}
+.ns-seg-btn:hover,.ns-mode:hover,.ns-style-opt:hover,.ns-paper-opt:hover{border-color:var(--line-strong)!important;background:var(--soft)!important;color:var(--ink)!important}
+.ns-seg-btn.is-active,.ns-mode.is-active,.ns-style-opt.is-active,.ns-paper-opt.is-active{border-color:var(--ink)!important;background:var(--surface)!important;color:var(--ink)!important;box-shadow:inset 0 0 0 1px var(--ink)!important}
+.ns-save-state.is-saving{color:var(--ink)!important;border-color:var(--line-strong)!important;background:var(--soft)!important}
+.dg-kicker,.ns-kicker{color:var(--faint)!important}
+html[data-theme="dark"] .dg-kicker,html[data-theme="dark"] .ns-kicker{color:var(--faint)!important}
+html[data-theme="dark"] .dg-empty-art .ea-box{fill:#262626!important;stroke:#4a4a4a!important}
+html[data-theme="dark"] .dg-empty-art .ea-accent{fill:#333333!important;stroke:#9a9a9a!important}
+html[data-theme="dark"] .dg-empty-art .ea-line{stroke:#666666!important}
+html[data-theme="dark"] .zfg-input:focus,html[data-theme="dark"] .zfg-textarea:focus,html[data-theme="dark"] .saved-note-input:focus,html[data-theme="dark"] .note-textarea:focus,html[data-theme="dark"] .files-search:focus,html[data-theme="dark"] .src-search:focus,html[data-theme="dark"] .ns-input:focus,html[data-theme="dark"] .ns-textarea:focus,html[data-theme="dark"] .ns-select:focus,html[data-theme="dark"] .dg-input:focus,html[data-theme="dark"] .dg-textarea:focus,html[data-theme="dark"] .dg-select:focus,html[data-theme="dark"] .pr-input:focus,html[data-theme="dark"] .pr-select:focus,html[data-theme="dark"] .pr-textarea:focus,html[data-theme="dark"] .zpr-input:focus,html[data-theme="dark"] .zpr-select:focus,html[data-theme="dark"] .zht-radio:focus-within,html[data-theme="dark"] .zht-input:focus{box-shadow:0 0 0 3px rgba(236,236,236,.14)!important}
+/* Tactile, non-AI editorial finish: strip leftover blue/indigo glows, glossy pills, glass blurs, and neon gradients */
+.brand span,.topbar .brand span,.history-head .brand span{background:#fb5b34!important;opacity:1!important;box-shadow:none!important}
+.source-chip{background:var(--surface)!important;background-image:none!important;border:1px solid var(--line)!important;box-shadow:none!important;color:var(--ink)!important}
+.source-chip:hover{border-color:var(--line-strong)!important;background:var(--soft)!important;box-shadow:none!important;transform:none!important}
+.source-chip:focus-visible{box-shadow:0 0 0 2px var(--ink)!important}
+.source-num{background:var(--soft)!important;background-image:none!important;border:1px solid var(--line)!important;color:var(--ink)!important;box-shadow:none!important}
+.lb-step-num{background:var(--ink)!important;background-image:none!important;color:var(--bg)!important;box-shadow:none!important}
+.lb-fc-card{background:var(--surface)!important;background-image:none!important;border-color:var(--line-strong)!important;box-shadow:none!important}
+.lb-fc-card:hover{border-color:var(--ink)!important;box-shadow:none!important}
+.lb-fc-card.is-back{background:var(--surface-2)!important;background-image:none!important;border-color:var(--line-strong)!important}
+.lb-fc-show{background:var(--soft)!important;border-color:var(--line-strong)!important;color:var(--ink)!important}
+.diagram-card.diagram-pending{background:var(--surface-2)!important;background-image:none!important;border-color:var(--line)!important;box-shadow:none!important}
+.diagram-pending-dot{background:var(--ink)!important;box-shadow:none!important}
+.diagram-skel-box,.diagram-skel-line{background:var(--soft)!important;background-image:none!important;border-color:var(--line)!important;animation:none!important}
+.history-item.is-active::before,html[data-theme="dark"] .history-item.is-active::before{background:var(--ink)!important;background-image:none!important;box-shadow:none!important}
+.history-empty-art{background:var(--soft)!important;background-image:none!important;color:var(--muted)!important;border:1px solid var(--line)!important;box-shadow:none!important}
+.reason-opt-ico{background:var(--soft)!important;color:var(--ink)!important}
+.reason-opt-text em{background:var(--soft)!important;color:var(--muted)!important}
+.user-edit-save{background:var(--ink)!important;border-color:var(--ink)!important;color:var(--bg)!important;box-shadow:none!important}
+.status.listening .dot,.dictation-meta .dm-dot{background:var(--ink)!important;box-shadow:none!important}
+.wave[data-state='listening']{box-shadow:0 0 0 1px var(--ink)!important}
+.pg-stat.is-feature,.ui-callout{background:var(--surface-2)!important;background-image:none!important;border-color:var(--line-strong)!important;color:var(--ink)!important;box-shadow:none!important}
+.pg-stat.is-feature .pg-stat-label,.pg-stat.is-feature .pg-stat-value{color:var(--ink)!important}
+html[data-theme="dark"] .pg-stat.is-feature,html[data-theme="dark"] .ui-callout{background:var(--surface-2)!important;background-image:none!important;border-color:var(--line-strong)!important;color:var(--ink)!important}
+html[data-theme="dark"] .pg-stat.is-feature .pg-stat-label,html[data-theme="dark"] .pg-stat.is-feature .pg-stat-value{color:var(--ink)!important}
+.topbar,.mobile-page-strip{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.dg-panel,.dg-preview-card,.dg-saved,.ns-panel,.ns-saved{box-shadow:none!important}
+.dg-kicker,.ns-kicker{color:var(--faint)!important}
+.dg-tabs,.ns-tabs{background:var(--soft)!important;border-color:var(--line)!important}
+.dg-tab.is-active,.ns-tab.is-active{background:var(--surface)!important;color:var(--ink)!important;box-shadow:0 1px 2px rgba(0,0,0,.06)!important}
+.dg-type-btn.is-active,.dg-preset-opt.is-active,.dg-card.is-current{background:var(--surface)!important;border-color:var(--ink)!important;box-shadow:inset 0 0 0 1px var(--ink)!important;color:var(--ink)!important}
+.dg-type-btn:hover:not(:disabled),.dg-preset-opt:hover:not(:disabled){background:var(--soft)!important;border-color:var(--line-strong)!important}
+.dg-load-dot{background:var(--ink)!important;box-shadow:none!important}
+.brand-tagline{display:inline-flex;align-items:center;margin-left:10px;padding-left:10px;border-left:1px solid var(--line-strong);font-size:12px;font-weight:500;letter-spacing:.01em;color:var(--muted);line-height:1;white-space:nowrap}
+@media(min-width:1200px){body:not(.sidebar-collapsed) .brand-tagline{display:none}}
+@media(max-width:720px){.brand-tagline{display:none}}
+.history-brand-group{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+.history-tagline{display:block;max-width:100%;font-size:10.5px;font-weight:600;letter-spacing:.012em;color:var(--muted);line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;user-select:none}
 </style>
 </head>
 <body data-page="tutor" class="voice-off">
@@ -7881,7 +8079,7 @@ body.voice-open[data-state="listening"] .thread:has(.live-msg:not([hidden])){
 <div id="srAnnouncer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 <noscript>
   <div style="max-width:760px;margin:40px auto;padding:24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#12151c;background:#fcfcfa;line-height:1.6">
-    <h1>Zivo - a voice-first AI tutor workspace</h1>
+    <h1>Zivo - learn anything, out loud.</h1>
     <p>Zivo is a voice-first AI tutor that explains ideas by voice or text, grounds answers in documents you upload, checks understanding with quizzes and study aids, and schedules spaced review. Your documents, OCR, history and review state live in your own PostgreSQL workspace; voice uses DeepInfra Nemotron ASR and Xiaomi MiMo cloud APIs, and explanations and diagrams run through Pi with your selected LLM plan.</p>
     <p><a href="/site/">How Zivo works</a> · <a href="/site/compare/">Compare</a> · <a href="/site/faq/">FAQ</a> · <a href="/site/privacy/">Privacy</a> · <a href="https://github.com/BenitoJD/zivo-tutor">Source on GitHub</a></p>
   </div>
@@ -7889,7 +8087,10 @@ body.voice-open[data-state="listening"] .thread:has(.live-msg:not([hidden])){
 <div id="historyBackdrop" class="history-backdrop" aria-hidden="true"></div>
 <aside id="historySidebar" class="history-sidebar" aria-label="Chat history">
   <div class="history-head">
-    <div class="brand" aria-label="Zivo">zivo<span>.</span></div>
+    <div class="history-brand-group">
+      <div class="brand" aria-label="Zivo">zivo<span>.</span></div>
+      <span class="history-tagline">Learn anything, out loud.</span>
+    </div>
     <button id="sidebarCloseBtn" class="sidebar-icon-btn history-collapse-btn" type="button" aria-label="Collapse sidebar" title="Collapse sidebar">
       <svg class="icon-collapse" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.25" y="4.25" width="17.5" height="15.5" rx="3.6"/><path d="M9.25 4.5v15"/><path d="M14.9 9.6 12.5 12l2.4 2.4"/></svg>
       <svg class="icon-close" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6.8 6.8l10.4 10.4M17.2 6.8 6.8 17.2"/></svg>
@@ -7981,6 +8182,11 @@ body.voice-open[data-state="listening"] .thread:has(.live-msg:not([hidden])){
       <span class="side-nav-label" data-i18n="nav.progress">Progress</span>
       <span class="side-nav-key" aria-hidden="true">P</span>
     </button>
+    <button type="button" class="side-nav-item" data-page-link="jobs" title="Jobs (G then Q)">
+      <span class="side-nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v4.8l3.2 1.8"/></svg></span>
+      <span class="side-nav-label">Jobs</span>
+      <span id="sideNavJobsBadge" class="side-nav-badge" hidden>0</span><span class="side-nav-key" aria-hidden="true">Q</span>
+    </button>
     <button type="button" class="side-nav-item" data-page-link="vocabulary" title="Vocabulary (G then U)">
       <span class="side-nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h14v15H5z"/><path d="M8 8.5h8M8 12h8M8 15.5h5"/></svg></span>
       <span class="side-nav-label">Vocabulary</span>
@@ -8049,6 +8255,7 @@ body.voice-open[data-state="listening"] .thread:has(.live-msg:not([hidden])){
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path d="M6 7.5h.01M6 11h.01M6 14.5h.01"/></svg>
     </button>
     <div class="brand">zivo<span>.</span></div>
+    <span class="brand-tagline">Learn anything, out loud.</span>
     <div id="topbarTitle" class="topbar-title"></div>
   </div>
   <div class="top-right">
@@ -8062,6 +8269,11 @@ body.voice-open[data-state="listening"] .thread:has(.live-msg:not([hidden])){
     </button>
     <button id="writingBtn" class="writing-btn" type="button" aria-label="Writing coach" aria-haspopup="dialog" aria-expanded="false" aria-controls="writingPanel" title="Writing coach">
       <svg class="writing-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.8 19.2l3.8-.9L19 7.9a2.05 2.05 0 0 0-2.9-2.9L5.7 15.4l-.9 3.8Z"/><path d="M14.6 6.5l2.9 2.9"/><path d="M12.2 19.2h6.6"/></svg>
+    </button>
+    <button id="jobsBtn" class="jobs-btn" type="button" aria-label="Background jobs" aria-haspopup="dialog" aria-expanded="false" aria-controls="jobsPanel" title="Background jobs">
+      <span class="jobs-btn-dot" aria-hidden="true"></span>
+      <svg class="jobs-btn-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v4.8l3.2 1.8"/></svg>
+      <span id="jobsBtnCount" class="jobs-btn-count">0</span>
     </button>
     <div class="theme-wrap">
       <button id="themeBtn" class="theme-btn" type="button" aria-label="Appearance: Auto" aria-haspopup="menu" aria-expanded="false" aria-controls="themeMenu" title="Appearance">
@@ -8092,6 +8304,23 @@ body.voice-open[data-state="listening"] .thread:has(.live-msg:not([hidden])){
 </header>
 <nav id="mobilePageStrip" class="mobile-page-strip" aria-label="Quick workspace pages" hidden></nav>
 <div id="degradedBanner" class="sys-banner" role="status" hidden></div>
+<section id="jobsPanel" class="jobs-panel" role="dialog" aria-label="Background study jobs" hidden>
+  <div class="jobs-panel-head">
+    <div>
+      <div class="jobs-panel-kicker">Background queue</div>
+      <h2 class="jobs-panel-title">Study jobs</h2>
+    </div>
+    <div class="jobs-panel-actions">
+      <button id="jobsPanelRefresh" class="pg-btn is-sm" type="button">Refresh</button>
+      <button id="jobsPanelClose" class="dl-close" type="button" aria-label="Close background jobs"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7 7 17"/></svg></button>
+    </div>
+  </div>
+  <p class="jobs-panel-sub">Tasks keep running on the server even if you close this tab.</p>
+  <div id="jobsPanelBody"></div>
+  <div class="jobs-panel-foot">
+    <button id="jobsPanelOpenToday" class="pg-btn is-sm" type="button">Open Jobs page</button>
+  </div>
+</section>
 <section id="dictationPanel" class="dictation-panel" role="dialog" aria-label="Dictation speed log" hidden>
   <div class="dl-head">
     <div>
@@ -8158,13 +8387,13 @@ body.voice-open[data-state="listening"] .thread:has(.live-msg:not([hidden])){
 <main id="mainContent" tabindex="-1">
   <section id="welcome" class="welcome">
     <button id="heroOrbBtn" class="hero-orb-wrap" type="button" aria-label="Tap the orb to speak"><canvas id="heroOrb" class="orb-canvas hero-orb" aria-hidden="true"></canvas></button>
-    <h1>What can I help you <em>learn?</em></h1>
-    <p class="welcome-sub">Type a question, or tap the orb whenever you want to talk.</p>
+    <h1>Learn <em>anything.</em></h1>
+    <p class="welcome-sub">One calm place to learn any subject. Type a question, or tap the orb to talk.</p>
     <div class="welcome-suggestions" role="group" aria-label="Suggested questions">
       <button class="suggestion" type="button">Why is the sky blue?</button>
-      <button class="suggestion" type="button">Explain photosynthesis</button>
-      <button class="suggestion" type="button">Quiz me on key dates</button>
-      <button class="suggestion" type="button">Spot a Python bug</button>
+      <button class="suggestion" type="button">Teach me basic Spanish</button>
+      <button class="suggestion" type="button">Help me understand recursion</button>
+      <button class="suggestion" type="button">Quiz me on world history</button>
     </div>
   </section>
   <section id="thread" class="thread" role="log" aria-live="off" aria-relevant="additions" aria-label="Conversation"></section>
@@ -8182,6 +8411,7 @@ body.voice-open[data-state="listening"] .thread:has(.live-msg:not([hidden])){
   <section id="pageSettings" class="app-page" data-page="settings" tabindex="-1" hidden></section>
   <section id="pageShortcuts" class="app-page" data-page="shortcuts" tabindex="-1" hidden></section>
   <section id="pageToday" class="app-page" data-page="today" tabindex="-1" hidden></section>
+  <section id="pageJobs" class="app-page" data-page="jobs" tabindex="-1" hidden></section>
   <section id="pageExplore" class="app-page" data-page="explore" tabindex="-1" hidden></section>
   <section id="pageReview" class="app-page" data-page="review" tabindex="-1" hidden></section>
   <section id="pagePlan" class="app-page" data-page="plan" tabindex="-1" hidden></section>
@@ -8607,7 +8837,7 @@ function applyTheme(persist) {
   root.dataset.themePref = themePref;
   root.dataset.orb = dark ? 'moon-tide' : 'tide';
   if (persist) { try { if (themePref === 'auto') localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, themePref); } catch (e) {} }
-  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', dark ? '#050508' : '#fcfcfa');
+  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', dark ? '#212121' : '#ffffff');
   syncThemeUI();
   if (typeof syncSettingsPage === 'function') syncSettingsPage();
 }
@@ -9491,8 +9721,8 @@ function sanitizeSvg(raw) {
   if (root.localName !== 'svg') return null;
   if (root.namespaceURI !== SVG_NS) {
     if (root.namespaceURI !== null) return null;
-    // Model SVGs often omit xmlns; add it and reparse so every node is a real SVG element.
-    src = src.replace(/<svg\b/i, '<svg xmlns="' + SVG_NS + '"');
+    // Model SVGs often omit xmlns; add it to the root <svg> tag (skipping leading comments/PIs).
+    src = src.replace(/^((?:\s|<!--[\s\S]*?-->|<\?[\s\S]*?\?>)*)<svg\b/i, '$1<svg xmlns="' + SVG_NS + '"');
     try { doc = new DOMParser().parseFromString(src, 'image/svg+xml'); } catch (e) { return null; }
     if (!doc || doc.getElementsByTagName('parsererror').length) return null;
     root = doc.documentElement;
@@ -12356,7 +12586,7 @@ function updateTopbarTitle() {
   try {
     document.title = (pg && pg !== 'tutor' && typeof PAGE_META !== 'undefined' && PAGE_META[pg])
       ? ((PAGE_META[pg].label || 'Zivo') + ' · Zivo')
-      : ((activeHistoryTitle ? (activeHistoryTitle + ' · ') : '') + 'Zivo - Voice-first AI tutor workspace');
+      : ((activeHistoryTitle ? (activeHistoryTitle + ' · ') : '') + 'Zivo - Learn anything, out loud.');
   } catch (e) {}
 }
 function buildHistoryItem(s) {
@@ -14272,6 +14502,7 @@ const PAGE_META = {
   practice: { label: 'Practice hub', topbar: 'Practice', key: 'R' },
   plan: { label: 'Plan', topbar: 'Plan', key: 'C' },
   progress: { label: 'Progress', topbar: 'Progress', key: 'P' },
+  jobs: { label: 'Jobs', topbar: 'Jobs', key: 'Q' },
   vocabulary: { label: 'Vocabulary', topbar: 'Vocabulary', key: 'U' },
   writing: { label: 'Writing coach', topbar: 'Writing coach', key: 'W' },
   speaking: { label: 'Speaking lab', topbar: 'Speaking lab', key: 'D' },
@@ -14291,6 +14522,7 @@ const PAGE_ICONS = {
   diagrams: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.4" y="8" width="6" height="8" rx="1.6"/><rect x="14.6" y="4.6" width="6" height="6.4" rx="1.6"/><rect x="14.6" y="13" width="6" height="6.4" rx="1.6"/><path d="M9.4 10.4h2.6l2.6-2.9M11.4 13.2l3.2 2.8"/></svg>',
   library: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15.5H7.5A2.5 2.5 0 0 0 5 21V5.5Z"/><path d="M5 18.5A2.5 2.5 0 0 1 7.5 16H19"/><path d="M9 7.5h6"/></svg>',
   progress: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17.5l5-6 4 3 6.5-8"/><path d="M15.5 6.5h4v4"/><path d="M4 20.5h16"/></svg>',
+  jobs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v4.8l3.2 1.8"/></svg>',
   settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h8M16 7h4M4 12h2M10 12h10M4 17h10M18 17h2"/><circle cx="14" cy="7" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="17" r="2"/></svg>',
   shortcuts: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M8 14h8"/></svg>',
   plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 5.5v13M5.5 12h13"/></svg>',
@@ -14458,6 +14690,9 @@ function navigatePage(page, opts) {
     loadPracticePage();
   } else if (page === 'progress') {
     loadProgressPage();
+  } else if (page === 'jobs') {
+    if (typeof loadTodayJobs === 'function') loadTodayJobs(true);
+    if (typeof renderJobsPage === 'function') renderJobsPage();
   } else if (page === 'today') {
     if (typeof loadTodayPage === 'function') loadTodayPage();
   } else if (page === 'explore') {
@@ -15993,7 +16228,7 @@ const SHORTCUT_GROUPS = [
   ] },
   { title: 'Quick actions', icon: 'plus', sub: 'More ways to keep moving.', rows: [
     { title: 'New chat', hint: 'Start a fresh conversation', keys: ['G', 'then', 'N'] },
-    { title: 'Voice', hint: 'Toggle spoken replies on or off', keys: ['G', 'then', 'Q'] }
+    { title: 'Background jobs', hint: 'Open the background queue page', keys: ['G', 'then', 'Q'] }
   ] }
 ];
 function renderShortcutKeys(keys) {
@@ -16302,7 +16537,7 @@ function renderReviewRoom(body) {
       card.appendChild(acts);
     } else {
       const grades = wsNode('div', 'review-grades'); grades.setAttribute('role', 'group'); grades.setAttribute('aria-label', 'How well did you remember this card?');
-      [['again', 'Again', 'Missed', 'is-again'], ['hard', 'Hard', 'Tricky', 'is-hard'], ['good', 'Good', 'Got it', 'is-good'], ['easy', 'Easy', 'Effortless', 'is-easy']].forEach(function (def) {
+      [['again', 'Again', 'Missed', 'is-again'], ['hard', 'Hard', 'Tricky', 'is-hard'], ['good', 'Good', 'Got it', 'is-good'], ['easy', 'Easy', 'Clear', 'is-easy']].forEach(function (def) {
         const g = document.createElement('button'); g.type = 'button'; g.className = 'review-grade-btn ' + def[3]; g.dataset.grade = def[0]; g.disabled = !!st.gradesBusy;
         g.append(wsNode('span', '', def[1]), wsNode('small', '', def[2]));
         g.addEventListener('click', function () { submitReviewGrade(item, def[0]); });
@@ -16640,6 +16875,7 @@ function getCmdkItems() {
     { id: 'page-practice', group: 'Pages', title: 'Practice hub', hint: 'Question bank, quiz packs, study plan, mock exams and Anki export', keys: ['G', 'R'], icon: 'practice', run: function() { navigatePage('practice'); } },
     { id: 'page-plan', group: 'Pages', title: 'Plan', hint: 'Study plan, deadlines and calendar feed', keys: ['G', 'C'], icon: 'plan', run: function() { navigatePage('plan'); } },
     { id: 'page-progress', group: 'Pages', title: 'Progress', hint: 'Weekly activity, reports and practice stats', keys: ['G', 'P'], icon: 'progress', run: function() { navigatePage('progress'); } },
+    { id: 'page-jobs', group: 'Pages', title: 'Jobs', hint: 'Track progress, cancel running work and open finished items', keys: ['G', 'Q'], icon: 'jobs', run: function() { navigatePage('jobs'); } },
     { id: 'page-vocabulary', group: 'Pages', title: 'Vocabulary', hint: 'Saved words with spaced repetition and source links', keys: ['G', 'U'], icon: 'vocabulary', run: function() { navigatePage('vocabulary'); } },
     { id: 'page-writing', group: 'Pages', title: 'Writing coach', hint: 'Grammar fixes, clearer versions and tips', keys: ['G', 'W'], icon: 'writing', run: function() { navigatePage('writing'); } },
     { id: 'page-speaking', group: 'Pages', title: 'Speaking lab', hint: 'Words per minute, pace chart and recent turns', keys: ['G', 'D'], icon: 'speaking', run: function() { navigatePage('speaking'); } },
@@ -16652,7 +16888,7 @@ function getCmdkItems() {
   const actions = [
     { id: 'action-new-chat', group: 'Actions', title: 'New chat', hint: 'Start a fresh conversation', keys: ['G', 'N'], icon: 'plus', run: function() { newChat(); } },
     ...(voiceEnabled ? [
-      { id: 'action-voice', group: 'Actions', title: 'End voice session', hint: 'Stop speaking and return to silent text mode', keys: ['G', 'Q'], icon: 'voice', run: function() { setVoiceEnabled(false, { silent: true }); } },
+      { id: 'action-voice', group: 'Actions', title: 'End voice session', hint: 'Stop speaking and return to silent text mode', icon: 'voice', run: function() { setVoiceEnabled(false, { silent: true }); } },
       { id: 'action-listen-last', group: 'Actions', title: 'Read the last answer aloud', hint: 'Play the newest reply in the Listen queue', icon: 'play', run: function() { replayLastAnswer(); } },
       { id: 'action-hands-free', group: 'Actions', title: handsFree ? 'Turn hands-free off' : 'Turn hands-free on', hint: handsFree ? 'Stop automatic listening after replies' : 'Let Zivo listen again after each reply', icon: 'voice', run: function() { setHandsFree(!handsFree); } }
     ] : []),
@@ -17107,7 +17343,7 @@ function closeCmdk(refocus) {
 
 /* ── G-prefix chord shortcuts and global shortcut listener ──────────── */
 let chordPending = false, chordTimer = 0;
-const CHORD_ROUTES = { h: 'tutor', t: 'today', e: 'explore', v: 'review', w: 'writing', d: 'speaking', j: 'notes', b: 'audiobooks', g: 'diagrams', l: 'library', f: 'sources', r: 'practice', c: 'plan', p: 'progress', u: 'vocabulary', m: 'profile', a: 'account', s: 'settings', i: 'help', k: 'shortcuts' };
+const CHORD_ROUTES = { h: 'tutor', t: 'today', e: 'explore', v: 'review', w: 'writing', d: 'speaking', j: 'notes', b: 'audiobooks', g: 'diagrams', l: 'library', f: 'sources', r: 'practice', c: 'plan', p: 'progress', q: 'jobs', u: 'vocabulary', m: 'profile', a: 'account', s: 'settings', i: 'help', k: 'shortcuts' };
 function clearChord() {
   chordPending = false;
   if (chordTimer) { try { clearTimeout(chordTimer); } catch (e) {} chordTimer = 0; }
@@ -17115,7 +17351,7 @@ function clearChord() {
 }
 function showChordHint() {
   const hint = $('chordHint'); if (!hint) return;
-  hint.innerHTML = '<kbd>G</kbd> then <kbd>H</kbd> Tutor <kbd>T</kbd> Today <kbd>E</kbd> Explore <kbd>V</kbd> Review <kbd>J</kbd> Notes <kbd>B</kbd> Audiobooks <kbd>G</kbd> Diagrams <kbd>L</kbd> Library <kbd>F</kbd> Sources <kbd>R</kbd> Practice <kbd>C</kbd> Plan <kbd>P</kbd> Progress <kbd>U</kbd> Vocabulary <kbd>W</kbd> Writing <kbd>D</kbd> Speaking <kbd>M</kbd> Profile <kbd>A</kbd> Account <kbd>S</kbd> Settings <kbd>I</kbd> Help <kbd>K</kbd> Shortcuts <kbd>N</kbd> New chat <kbd>Q</kbd> Voice';
+  hint.innerHTML = '<kbd>G</kbd> then <kbd>H</kbd> Tutor <kbd>T</kbd> Today <kbd>E</kbd> Explore <kbd>V</kbd> Review <kbd>J</kbd> Notes <kbd>B</kbd> Audiobooks <kbd>G</kbd> Diagrams <kbd>L</kbd> Library <kbd>F</kbd> Sources <kbd>R</kbd> Practice <kbd>C</kbd> Plan <kbd>P</kbd> Progress <kbd>Q</kbd> Jobs <kbd>U</kbd> Vocabulary <kbd>W</kbd> Writing <kbd>D</kbd> Speaking <kbd>M</kbd> Profile <kbd>A</kbd> Account <kbd>S</kbd> Settings <kbd>I</kbd> Help <kbd>K</kbd> Shortcuts <kbd>N</kbd> New chat';
   hint.hidden = false;
   if (chordTimer) { try { clearTimeout(chordTimer); } catch (e) {} }
   chordTimer = setTimeout(clearChord, 1900);
@@ -17124,7 +17360,6 @@ function runChordKey(key) {
   const route = CHORD_ROUTES[key];
   clearChord();
   if (route) { navigatePage(route); return true; }
-  if (key === 'q') { setVoiceEnabled(!voiceEnabled, { silent: true }); return true; }
   if (key === 'n') { navigatePage('tutor', { noFocus: true }); newChat(); return true; }
   return false;
 }
@@ -17932,6 +18167,27 @@ function removePendingDoc(id) {
   pendingShelfDocs = pendingShelfDocs.filter(function (d) { return d.document_id !== id; });
   if (pendingShelfDocs.length !== before) { renderComposerDocs(); try { updateSend(); } catch (e) {} }
 }
+async function pollStudioJob(jobId, opts) {
+  const maxWaitMs = (opts && opts.maxWaitMs) || 300000;
+  const intervalMs = (opts && opts.intervalMs) || 1500;
+  const deadline = Date.now() + maxWaitMs;
+  while (Date.now() < deadline) {
+    const r = await apiJson('/api/jobs/' + encodeURIComponent(String(jobId)), { cache: 'no-store' });
+    if (!r.ok || !r.data || !r.data.ok || !r.data.job) {
+      throw new Error(apiErr(r, 'Could not check background job status.'));
+    }
+    const job = r.data.job;
+    if (opts && typeof opts.onProgress === 'function') {
+      try { opts.onProgress(job); } catch (e) {}
+    }
+    if (job.status === 'ready') return job.result || {};
+    if (job.status === 'failed' || job.status === 'cancelled') {
+      throw new Error(job.error || (job.status === 'cancelled' ? 'Job cancelled.' : 'Background job failed.'));
+    }
+    await new Promise(function (resolve) { setTimeout(resolve, intervalMs); });
+  }
+  throw new Error('Still working in the background. Check Study jobs on Today.');
+}
 async function startDocStudySet(doc) {
   if (!doc || !doc.id || docState.studyingId) return;
   docState.studyingId = String(doc.id);
@@ -17940,15 +18196,21 @@ async function startDocStudySet(doc) {
   try {
     const res = await apiJson('/api/quiz_packs', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ document_ids: [String(doc.id)], count: 5, title: baseTitle, topic: baseTitle })
+      body: JSON.stringify({ document_ids: [String(doc.id)], count: 5, title: baseTitle, topic: baseTitle, async: true })
     });
-    docState.studyingId = null;
     if (!res.ok || !res.data || !res.data.ok) {
+      docState.studyingId = null;
       toast(apiErr(res, 'Could not build a study set from that source.'));
       if (document.body.dataset.page === 'sources') renderSourcesPage();
       return;
     }
-    const total = Number(res.data.total_items) || 0;
+    let payload = res.data;
+    if (res.data.job_id && res.data.status !== 'ready') {
+      toast('Building study set in the background. You can close this page anytime.');
+      payload = await pollStudioJob(res.data.job_id);
+    }
+    docState.studyingId = null;
+    const total = Number(payload.total_items) || 0;
     toast('Study set ready: ' + total + ' questions added to Practice and Review.');
     try { if (typeof refreshReviewBadge === 'function') refreshReviewBadge(); } catch (e) {}
     try { loadSourceMastery(true); } catch (e) {}
@@ -17956,7 +18218,7 @@ async function startDocStudySet(doc) {
     if (typeof openReviewOverlay === 'function') openReviewOverlay('review');
   } catch (e) {
     docState.studyingId = null;
-    toast('Could not build a study set from that source.');
+    toast((e && e.message) ? String(e.message) : 'Could not build a study set from that source.');
     if (document.body.dataset.page === 'sources') renderSourcesPage();
   }
 }
@@ -21489,15 +21751,28 @@ async function prGenerateQuizPack() {
   const docId = prDraft.packDoc;
   const text = String(prDraft.packText || '').trim();
   if (!docId && text.length < 20) { pk.status = 'Pick a shelf document or paste at least a couple of sentences of study notes.'; pk.statusError = true; renderPracticePage(); return; }
-  pk.generating = true; pk.status = 'Pi is writing your quiz pack from your notes. This can take up to a minute…'; pk.statusError = false;
+  pk.generating = true; pk.status = 'Queued in background. You can close this page and come back anytime.'; pk.statusError = false;
   renderPracticePage();
   const res = await apiJson('/api/quiz_packs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
-    document_ids: docId ? [docId] : [], text: text, count: Number(prDraft.packCount) || 5, topic: prDraft.packTopic.trim(), title: prDraft.packTitle.trim(), difficulty: prDraft.packDifficulty
+    document_ids: docId ? [docId] : [], text: text, count: Number(prDraft.packCount) || 5, topic: prDraft.packTopic.trim(), title: prDraft.packTitle.trim(), difficulty: prDraft.packDifficulty, async: true
   }) });
+  if (!res.ok || !res.data || !res.data.ok) { pk.generating = false; pk.status = apiErr(res, 'Could not generate a quiz pack. Try again.'); pk.statusError = true; renderPracticePage(); return; }
+  let d = res.data || {};
+  if (d.job_id && d.status !== 'ready') {
+    try {
+      d = await pollStudioJob(d.job_id, {
+        onProgress: function (job) {
+          const msg = (job.detail && job.detail.message) ? String(job.detail.message) : 'Working in the background...';
+          pk.status = msg + (job.progress ? ' (' + Number(job.progress) + '%)' : '');
+          if (practiceState.tab === 'packs') renderPracticePage();
+        }
+      });
+    } catch (e) {
+      pk.generating = false; pk.status = (e && e.message) ? String(e.message) : 'Could not generate a quiz pack. Try again.'; pk.statusError = true; renderPracticePage(); return;
+    }
+  }
   pk.generating = false;
-  if (!res.ok) { pk.status = apiErr(res, 'Could not generate a quiz pack. Try again.'); pk.statusError = true; renderPracticePage(); return; }
-  pk.lastPack = res.data || null;
-  const d = res.data || {};
+  pk.lastPack = d || null;
   pk.status = 'Quiz pack ready: ' + (Number(d.total_items) || 0) + ' questions (' + (Number(d.added) || 0) + ' new, ' + (Number(d.duplicates) || 0) + ' already in your bank).';
   pk.statusError = false; prDraft.packTitle = ''; prDraft.packText = '';
   toast('Quiz pack ready: ' + (Number(d.total_items) || 0) + ' questions');
@@ -23009,11 +23284,142 @@ function renderTodayPage() {
   richApply(host);
   loadTodayJobs();
 }
-const todayJobsState = { loading: false, loaded: false, jobs: [], error: '', busy: '' };
+const todayJobsState = {
+  loading: false,
+  loaded: false,
+  jobs: [],
+  error: '',
+  busy: '',
+  cancelAllArmed: false,
+  cancelAllBusy: false,
+  cancelAllTimer: null,
+  lastLoadedAt: 0,
+  filter: 'all',
+  kindFilter: 'all',
+  search: '',
+  pollTimer: null,
+  statusById: {},
+  wired: false,
+  pageMounted: false
+};
 const TODAY_JOB_LABELS = {
   notes_generate: 'Notes studio', diagram: 'Tutor diagram', diagram_studio_generate: 'Diagrams studio',
-  diagram_studio_refine: 'Diagram refine', pregen_hint: 'Hint precompute'
+  diagram_studio_refine: 'Diagram refine', pregen_hint: 'Hint precompute',
+  quiz_pack_generate: 'Quiz pack', mcq_generate: 'MCQ studio',
+  audio_ingest: 'Audio transcript', audio_lesson: 'Audio lesson', audiobook_build: 'Audiobook'
 };
+const JOB_KIND_ICONS = {
+  notes_generate: 'notes',
+  diagram: 'diagrams',
+  diagram_studio_generate: 'diagrams',
+  diagram_studio_refine: 'diagrams',
+  pregen_hint: 'tutor',
+  quiz_pack_generate: 'library',
+  mcq_generate: 'library',
+  audio_ingest: 'speaking',
+  audio_lesson: 'speaking',
+  audiobook_build: 'audiobooks'
+};
+const JOB_OPEN_PAGE = {
+  notes_generate: 'notes',
+  diagram_studio_generate: 'diagrams',
+  diagram_studio_refine: 'diagrams',
+  quiz_pack_generate: 'practice',
+  mcq_generate: 'practice',
+  audio_ingest: 'sources',
+  audio_lesson: 'speaking',
+  audiobook_build: 'audiobooks'
+};
+function jobsPanelOpen() {
+  const panel = $('jobsPanel');
+  return !!(panel && !panel.hidden);
+}
+function jobRelativeTime(iso) {
+  if (!iso) return '';
+  const ts = Date.parse(String(iso));
+  if (!isFinite(ts)) return '';
+  const sec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (sec < 45) return 'just now';
+  if (sec < 3600) return Math.floor(sec / 60) + 'm ago';
+  if (sec < 86400) return Math.floor(sec / 3600) + 'h ago';
+  return Math.floor(sec / 86400) + 'd ago';
+}
+function jobDurationText(job) {
+  if (!job || !job.started_at || !job.finished_at) return '';
+  const a = Date.parse(String(job.started_at)), b = Date.parse(String(job.finished_at));
+  if (!isFinite(a) || !isFinite(b) || b < a) return '';
+  const sec = Math.round((b - a) / 1000);
+  if (sec < 1) return '<1s';
+  if (sec < 60) return sec + 's';
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return s ? (m + 'm ' + s + 's') : (m + 'm');
+}
+function jobResultSummary(job) {
+  const r = job && job.result;
+  if (!r || typeof r !== 'object') return '';
+  if (job.kind === 'quiz_pack_generate' && Number(r.total_items) > 0) return Number(r.total_items) + ' questions saved';
+  if (job.kind === 'mcq_generate' && Number(r.saved) > 0) return Number(r.saved) + ' questions generated';
+  if ((job.kind === 'audio_lesson' || job.kind === 'audio_ingest') && Number(r.duration_sec) > 0) {
+    const secs = Math.round(Number(r.duration_sec));
+    const m = Math.floor(secs / 60), s = secs % 60;
+    return m > 0 ? (m + 'm ' + s + 's audio') : (s + 's audio');
+  }
+  if (job.kind === 'notes_generate' && r.note && r.note.title) return String(r.note.title).slice(0, 60);
+  if ((job.kind === 'diagram_studio_generate' || job.kind === 'diagram_studio_refine') && r.diagram && r.diagram.title) return String(r.diagram.title).slice(0, 60);
+  if (job.kind === 'audiobook_build' && r.status === 'ready') return 'Chapters narrated';
+  return '';
+}
+function stopTodayJobsPoll() {
+  if (todayJobsState.pollTimer) { clearTimeout(todayJobsState.pollTimer); todayJobsState.pollTimer = null; }
+}
+function activeJobsCount(jobs) {
+  const list = Array.isArray(jobs) ? jobs : [];
+  let count = 0;
+  for (let i = 0; i < list.length; i++) {
+    const st = list[i] && list[i].status;
+    if (st === 'pending' || st === 'running') count++;
+  }
+  return count;
+}
+function jobCountsByBucket(jobs) {
+  const arr = Array.isArray(jobs) ? jobs : [];
+  const out = { all: 0, running: 0, pending: 0, active: 0, ready: 0, failed: 0 };
+  arr.forEach(function (j) {
+    if (!j) return;
+    out.all++;
+    if (j.status === 'running') { out.running++; out.active++; }
+    else if (j.status === 'pending') { out.pending++; out.active++; }
+    else if (j.status === 'ready') out.ready++;
+    else if (j.status === 'failed' || j.status === 'cancelled') out.failed++;
+  });
+  return out;
+}
+function updateJobsTopButton() {
+  const active = activeJobsCount(todayJobsState.jobs);
+  const sideBadge = $('sideNavJobsBadge');
+  if (sideBadge) {
+    sideBadge.textContent = String(active);
+    sideBadge.hidden = active <= 0;
+  }
+  const btn = $('jobsBtn'), countEl = $('jobsBtnCount');
+  if (!btn) return;
+  btn.classList.toggle('has-active', active > 0);
+  if (countEl) countEl.textContent = String(active);
+  btn.setAttribute('aria-label', active > 0 ? ('Background jobs (' + active + ' running)') : 'Background jobs');
+  btn.title = active > 0 ? (active + ' background ' + (active === 1 ? 'job' : 'jobs') + ' running') : 'Background jobs';
+}
+function scheduleTodayJobsPoll() {
+  stopTodayJobsPoll();
+  if (document.hidden) return;
+  const curPage = document.body && document.body.dataset ? document.body.dataset.page : '';
+  const onJobsSurface = curPage === 'today' || curPage === 'jobs' || jobsPanelOpen();
+  const active = activeJobsCount(todayJobsState.jobs) > 0;
+  const delay = active ? 3500 : (onJobsSurface ? 12000 : 30000);
+  todayJobsState.pollTimer = setTimeout(function () {
+    todayJobsState.pollTimer = null;
+    if (!document.hidden) loadTodayJobs(true);
+  }, delay);
+}
 function todayJobStatusLabel(status) {
   var s = String(status || '').toLowerCase();
   if (s === 'pending') return 'Queued';
@@ -23023,54 +23429,552 @@ function todayJobStatusLabel(status) {
   if (s === 'cancelled') return 'Cancelled';
   return s || 'Job';
 }
+function jobRowMetaText(job) {
+  const bits = [];
+  const statusKey = String(job.status || '').toLowerCase();
+  const detailMsg = (job.detail && job.detail.message) ? String(job.detail.message) : (job.stage ? String(job.stage).replace(/_/g, ' ') : '');
+  if (statusKey === 'pending') {
+    bits.push(detailMsg ? detailMsg.slice(0, 72) : 'Waiting to start');
+  } else if (statusKey === 'running') {
+    bits.push(detailMsg ? detailMsg.slice(0, 72) : 'Processing in background');
+  } else if (statusKey === 'ready') {
+    const summary = jobResultSummary(job);
+    if (summary) bits.push(summary);
+    const dur = jobDurationText(job);
+    if (dur) bits.push('Finished in ' + dur);
+  }
+  const rel = jobRelativeTime(job.updated_at || job.created_at);
+  if (rel) bits.push(rel);
+  return bits.join(' · ') || 'Waiting in queue';
+}
+function openJobDestination(job) {
+  const target = job && JOB_OPEN_PAGE[job.kind];
+  if (!target) return;
+  closeJobsPanel(false);
+  try { navigatePage(target); } catch (e) {}
+}
+function buildJobRowNode(job, opts) {
+  opts = opts || {};
+  const st = todayJobsState;
+  const label = TODAY_JOB_LABELS[job.kind] || job.kind || 'Study job';
+  const statusKey = String(job.status || '').toLowerCase();
+  const normStatus = (statusKey === 'pending' || statusKey === 'running' || statusKey === 'ready' || statusKey === 'failed' || statusKey === 'cancelled') ? statusKey : 'neutral';
+  const row = wsNode('div', 'jobs-row');
+  const top = wsNode('div', 'jobs-row-top');
+  const iconName = JOB_KIND_ICONS[job.kind] || 'jobs';
+  const well = wsIcon(iconName, 'jobs-ico-well is-' + normStatus);
+  top.appendChild(well);
+
+  const main = wsNode('div', 'jobs-row-main');
+  const titleLine = wsNode('div', 'jobs-row-title-line');
+  titleLine.appendChild(wsNode('span', 'jobs-row-title', label));
+  titleLine.appendChild(wsNode('span', 'jobs-pill is-' + normStatus, todayJobStatusLabel(statusKey)));
+  main.appendChild(titleLine);
+  main.appendChild(wsNode('span', 'jobs-row-meta', jobRowMetaText(job)));
+  if (statusKey === 'failed' && job.error && !opts.compact) {
+    main.appendChild(wsNode('div', 'jobs-row-detail', String(job.error).slice(0, 180)));
+  }
+  top.appendChild(main);
+
+  const side = wsNode('div', 'jobs-row-side');
+  if (statusKey === 'pending' || statusKey === 'running') {
+    side.appendChild(wsButton(st.busy === job.id ? 'Stopping...' : 'Cancel', 'pg-btn is-sm is-danger', function () { cancelTodayJob(job.id); }, { disabled: st.busy === job.id, ariaLabel: 'Cancel ' + label }));
+  } else if (statusKey === 'ready' && JOB_OPEN_PAGE[job.kind]) {
+    side.appendChild(wsButton('Open', 'pg-btn is-sm', function () { openJobDestination(job); }, { ariaLabel: 'Open ' + label }));
+  }
+  top.appendChild(side);
+  row.appendChild(top);
+
+  if (statusKey === 'pending' || statusKey === 'running') {
+    const pct = Math.max(0, Math.min(100, Number(job.progress) || 0));
+    const wrap = wsNode('div', 'jobs-progress-wrap');
+    const bar = wsNode('div', 'jobs-bar' + (statusKey === 'pending' || pct <= 0 ? ' is-indeterminate' : ''));
+    const fill = wsNode('div', 'jobs-bar-fill');
+    if (statusKey === 'running' && pct > 0) fill.style.width = pct + '%';
+    bar.appendChild(fill);
+    wrap.appendChild(bar);
+    if (statusKey === 'running' && pct > 0) wrap.appendChild(wsNode('span', 'jobs-pct', pct + '%'));
+    row.appendChild(wrap);
+  }
+  return row;
+}
+function filterJobsList(jobs, mode) {
+  const arr = Array.isArray(jobs) ? jobs : [];
+  if (mode === 'running') return arr.filter(function (j) { return j && j.status === 'running'; });
+  if (mode === 'pending') return arr.filter(function (j) { return j && j.status === 'pending'; });
+  if (mode === 'active') return arr.filter(function (j) { return j && (j.status === 'pending' || j.status === 'running'); });
+  if (mode === 'ready') return arr.filter(function (j) { return j && j.status === 'ready'; });
+  if (mode === 'failed') return arr.filter(function (j) { return j && (j.status === 'failed' || j.status === 'cancelled'); });
+  return arr;
+}
+function buildJobsSummaryStrip(jobs, opts) {
+  opts = opts || {};
+  const counts = jobCountsByBucket(jobs);
+  const strip = wsNode('div', 'jobs-stats' + (opts.compact ? ' is-compact' : ''));
+  const items = [
+    { id: 'running', label: 'Working', val: counts.running, cls: counts.running ? ' is-working' : '' },
+    { id: 'pending', label: 'Queued', val: counts.pending, cls: '' },
+    { id: 'ready', label: 'Ready', val: counts.ready, cls: counts.ready ? ' is-ready' : '' },
+    { id: 'failed', label: 'Failed', val: counts.failed, cls: counts.failed ? ' is-failed' : '' }
+  ];
+  items.forEach(function (item) {
+    const selected = opts.interactive && todayJobsState.filter === item.id;
+    const box = document.createElement(opts.interactive ? 'button' : 'div');
+    if (opts.interactive) box.type = 'button';
+    box.className = 'jobs-stat' + item.cls + (selected ? ' is-selected' : '');
+    const top = wsNode('div', 'jobs-stat-top');
+    top.appendChild(wsNode('span', 'jobs-stat-label', item.label));
+    top.appendChild(wsNode('span', 'jobs-stat-dot'));
+    box.appendChild(top);
+    box.appendChild(wsNode('b', '', String(item.val)));
+    if (opts.interactive) {
+      box.setAttribute('aria-pressed', selected ? 'true' : 'false');
+      box.addEventListener('click', function () {
+        todayJobsState.filter = (todayJobsState.filter === item.id) ? 'all' : item.id;
+        renderJobsPageDynamic();
+      });
+    }
+    strip.appendChild(box);
+  });
+  return strip;
+}
+function buildJobsEmptyNode(title, text, showQuickActions) {
+  const box = wsNode('div', 'jobs-empty');
+  box.appendChild(wsIcon('jobs', 'jobs-empty-ico'));
+  box.appendChild(wsNode('b', '', title));
+  box.appendChild(wsNode('p', '', text));
+  if (showQuickActions) {
+    const row = wsNode('div', 'jobs-empty-actions');
+    [
+      { label: 'Notes studio', page: 'notes' },
+      { label: 'Diagrams', page: 'diagrams' },
+      { label: 'Audiobooks', page: 'audiobooks' }
+    ].forEach(function (q) {
+      row.appendChild(wsButton(q.label, 'pg-btn is-sm', function () {
+        closeJobsPanel(false);
+        try { navigatePage(q.page); } catch (e) {}
+      }));
+    });
+    box.appendChild(row);
+  }
+  return box;
+}
+function cancelAllActiveJobs() {
+  const st = todayJobsState;
+  if (st.cancelAllBusy) return;
+  const active = filterJobsList(st.jobs, 'active');
+  if (!active.length) return;
+  if (!st.cancelAllArmed) {
+    st.cancelAllArmed = true;
+    clearTimeout(st.cancelAllTimer);
+    st.cancelAllTimer = setTimeout(function () {
+      st.cancelAllArmed = false;
+      renderJobsPageDynamic();
+    }, 4000);
+    renderJobsPageDynamic();
+    return;
+  }
+  st.cancelAllArmed = false;
+  st.cancelAllBusy = true;
+  clearTimeout(st.cancelAllTimer);
+  renderJobsPageDynamic();
+  Promise.all(active.map(function (job) {
+    return apiJson('/api/jobs/' + encodeURIComponent(String(job.id)) + '/cancel', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}'
+    }).catch(function () { return null; });
+  })).then(function (results) {
+    st.cancelAllBusy = false;
+    const cancelledCount = results.filter(function (res) { return res && res.ok && res.data && res.data.cancelled; }).length;
+    if (cancelledCount > 0) {
+      toast('Cancelled ' + cancelledCount + ' running ' + (cancelledCount === 1 ? 'job' : 'jobs'));
+    } else {
+      toast('Active jobs are already finishing');
+    }
+    loadTodayJobs(true);
+  });
+}
+function renderJobsPanel() {
+  const body = $('jobsPanelBody'); if (!body) return;
+  body.textContent = '';
+  const st = todayJobsState;
+  if (st.loading && !st.loaded) { body.appendChild(buildJobsEmptyNode('Checking queue...', 'Loading your background tasks.', false)); return; }
+  if (st.error) { body.appendChild(wsNode('p', 'pr-status is-error', st.error)); return; }
+  const all = Array.isArray(st.jobs) ? st.jobs : [];
+  if (!all.length) {
+    body.appendChild(buildJobsEmptyNode('Your queue is clear', 'Notes, quizzes, diagrams and audio keep processing here when you close Zivo.', false));
+    return;
+  }
+  const active = filterJobsList(all, 'active');
+  const recent = all.filter(function (j) { return j && j.status !== 'pending' && j.status !== 'running'; });
+  const shown = active.concat(recent).slice(0, 6);
+  const group = wsNode('div', 'jobs-group');
+  const list = wsNode('div', 'jobs-list');
+  shown.forEach(function (job) { list.appendChild(buildJobRowNode(job, { compact: true })); });
+  group.appendChild(list);
+  body.appendChild(group);
+}
+function mountJobsPageShell() {
+  const host = $('pageJobs'); if (!host) return;
+  host.textContent = '';
+  const headerActions = [
+    { id: 'jobsPageRefreshBtn', label: 'Refresh', cls: 'pg-btn is-sm', onClick: function () { loadTodayJobs(true); } }
+  ];
+  host.appendChild(pageHeader('jobs', 'Jobs', 'Background jobs', 'Everything keeps running on the server even if you close Zivo.', headerActions));
+
+  const heroBar = wsNode('div', 'jobs-hero-bar');
+  const liveSlot = wsNode('div', ''); liveSlot.id = 'jobsPageLiveSlot';
+  heroBar.appendChild(liveSlot);
+  host.appendChild(heroBar);
+
+  const summarySlot = wsNode('div', ''); summarySlot.id = 'jobsPageSummarySlot';
+  host.appendChild(summarySlot);
+
+  const toolbar = wsNode('div', 'jobs-toolbar');
+  const tabsSlot = wsNode('div', 'jobs-filters'); tabsSlot.id = 'jobsPageTabsSlot';
+  tabsSlot.setAttribute('role', 'group');
+  tabsSlot.setAttribute('aria-label', 'Filter jobs by status');
+  toolbar.appendChild(tabsSlot);
+
+  const searchGroup = wsNode('div', 'jobs-search-group');
+  const searchWrap = wsNode('div', 'jobs-search-wrap');
+  const sIco = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  sIco.setAttribute('viewBox', '0 0 24 24'); sIco.setAttribute('fill', 'none');
+  sIco.setAttribute('stroke', 'currentColor'); sIco.setAttribute('stroke-width', '2');
+  sIco.setAttribute('stroke-linecap', 'round'); sIco.setAttribute('aria-hidden', 'true');
+  sIco.classList.add('jobs-search-ico');
+  sIco.innerHTML = '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>';
+  searchWrap.appendChild(sIco);
+  const searchInput = document.createElement('input');
+  searchInput.type = 'search';
+  searchInput.id = 'jobsSearchInput';
+  searchInput.className = 'jobs-search';
+  searchInput.placeholder = 'Search tasks...';
+  searchInput.setAttribute('aria-label', 'Search background jobs');
+  searchInput.value = todayJobsState.search || '';
+  searchInput.addEventListener('input', function () {
+    todayJobsState.search = searchInput.value || '';
+    renderJobsPageDynamic();
+  });
+  searchWrap.appendChild(searchInput);
+  searchGroup.appendChild(searchWrap);
+
+  const kindSel = document.createElement('select');
+  kindSel.id = 'jobsKindFilter';
+  kindSel.className = 'jobs-select';
+  kindSel.setAttribute('aria-label', 'Filter by task type');
+  const allOpt = document.createElement('option');
+  allOpt.value = 'all'; allOpt.textContent = 'All types';
+  kindSel.appendChild(allOpt);
+  Object.keys(TODAY_JOB_LABELS).forEach(function (k) {
+    const opt = document.createElement('option');
+    opt.value = k; opt.textContent = TODAY_JOB_LABELS[k];
+    kindSel.appendChild(opt);
+  });
+  kindSel.value = todayJobsState.kindFilter || 'all';
+  kindSel.addEventListener('change', function () {
+    todayJobsState.kindFilter = kindSel.value || 'all';
+    renderJobsPageDynamic();
+  });
+  searchGroup.appendChild(kindSel);
+  toolbar.appendChild(searchGroup);
+  host.appendChild(toolbar);
+
+  const bodySlot = wsNode('div', ''); bodySlot.id = 'jobsPageBodySlot';
+  host.appendChild(bodySlot);
+  todayJobsState.pageMounted = true;
+}
+function renderJobsPageDynamic() {
+  if (!document.body || document.body.dataset.page !== 'jobs') return;
+  const host = $('pageJobs'); if (!host) return;
+  if (!todayJobsState.pageMounted || !$('jobsPageBodySlot')) mountJobsPageShell();
+  const st = todayJobsState;
+  const all = Array.isArray(st.jobs) ? st.jobs : [];
+  const counts = jobCountsByBucket(all);
+
+  const liveSlot = $('jobsPageLiveSlot');
+  if (liveSlot) {
+    liveSlot.textContent = '';
+    const livePill = wsNode('span', 'jobs-live-pill' + (counts.active > 0 ? ' is-active' : (st.loaded ? ' is-calm' : '')));
+    livePill.appendChild(wsNode('span', 'jobs-live-dot'));
+    const synced = st.lastLoadedAt ? jobRelativeTime(new Date(st.lastLoadedAt).toISOString()) : '';
+    const liveText = counts.active > 0
+      ? (counts.active + ' running · Safe to close Zivo')
+      : (st.loaded ? ('All caught up · Updated ' + (synced || 'just now')) : 'Connecting to queue...');
+    livePill.appendChild(wsNode('span', '', liveText));
+    liveSlot.appendChild(livePill);
+  }
+
+  const summarySlot = $('jobsPageSummarySlot');
+  if (summarySlot) {
+    summarySlot.textContent = '';
+    summarySlot.appendChild(buildJobsSummaryStrip(all, { interactive: true }));
+  }
+
+  const tabsSlot = $('jobsPageTabsSlot');
+  if (tabsSlot) {
+    tabsSlot.textContent = '';
+    [
+      { id: 'all', label: 'All', count: counts.all },
+      { id: 'active', label: 'Active', count: counts.active },
+      { id: 'ready', label: 'Ready', count: counts.ready },
+      { id: 'failed', label: 'Failed', count: counts.failed }
+    ].forEach(function (tab) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'jobs-filter' + (st.filter === tab.id ? ' is-active' : '');
+      b.setAttribute('aria-pressed', st.filter === tab.id ? 'true' : 'false');
+      b.appendChild(wsNode('span', '', tab.label));
+      b.appendChild(wsNode('span', 'jobs-filter-count', String(tab.count)));
+      b.addEventListener('click', function () {
+        st.filter = tab.id;
+        renderJobsPageDynamic();
+      });
+      tabsSlot.appendChild(b);
+    });
+  }
+
+  const bodySlot = $('jobsPageBodySlot');
+  if (!bodySlot) return;
+  bodySlot.textContent = '';
+  if (st.loading && !st.loaded) {
+    const grp = wsNode('div', 'jobs-group');
+    grp.appendChild(buildJobsEmptyNode('Checking queue...', 'Loading your background study tasks.', false));
+    bodySlot.appendChild(grp);
+    return;
+  }
+  if (st.error) {
+    const grp = wsNode('div', 'jobs-group');
+    const p = wsNode('p', 'pr-status is-error', st.error);
+    p.style.padding = '20px';
+    p.style.margin = '0';
+    grp.appendChild(p);
+    bodySlot.appendChild(grp);
+    return;
+  }
+
+  const byStatus = filterJobsList(all, st.filter);
+  const byKind = (st.kindFilter && st.kindFilter !== 'all')
+    ? byStatus.filter(function (j) { return j && j.kind === st.kindFilter; })
+    : byStatus;
+  const q = String(st.search || '').trim().toLowerCase();
+  const filtered = q
+    ? byKind.filter(function (j) {
+        const hay = [
+          TODAY_JOB_LABELS[j.kind] || j.kind || '',
+          j.status || '',
+          j.stage || '',
+          j.error || '',
+          (j.detail && j.detail.message) || '',
+          jobResultSummary(j)
+        ].join(' ').toLowerCase();
+        return hay.indexOf(q) >= 0;
+      })
+    : byKind;
+
+  if (!filtered.length) {
+    const grp = wsNode('div', 'jobs-group');
+    const pristine = st.filter === 'all' && (!st.kindFilter || st.kindFilter === 'all') && !q;
+    const emptyNode = buildJobsEmptyNode(
+      pristine ? 'Your queue is clear' : 'No matching tasks',
+      pristine
+        ? 'Start notes, diagrams, quizzes, audio lessons, or audiobooks and they will run here even if you close Zivo.'
+        : 'Try clearing your search or switching filters.',
+      pristine
+    );
+    if (!pristine) {
+      const act = wsNode('div', 'jobs-empty-actions');
+      act.appendChild(wsButton('Clear filters', 'pg-btn is-sm', function () {
+        st.filter = 'all';
+        st.kindFilter = 'all';
+        st.search = '';
+        const si = $('jobsSearchInput'); if (si) si.value = '';
+        const ks = $('jobsKindFilter'); if (ks) ks.value = 'all';
+        renderJobsPageDynamic();
+      }));
+      emptyNode.appendChild(act);
+    }
+    grp.appendChild(emptyNode);
+    bodySlot.appendChild(grp);
+    return;
+  }
+
+  const active = filtered.filter(function (j) { return j && (j.status === 'pending' || j.status === 'running'); });
+  const past = filtered.filter(function (j) { return j && j.status !== 'pending' && j.status !== 'running'; });
+  if (active.length < 2 && st.cancelAllArmed) {
+    st.cancelAllArmed = false;
+    clearTimeout(st.cancelAllTimer);
+  }
+
+  if (active.length) {
+    const group = wsNode('section', 'jobs-group');
+    const ghead = wsNode('div', 'jobs-group-head');
+    const gtw = wsNode('div', 'jobs-group-title-wrap');
+    gtw.appendChild(wsNode('h2', 'jobs-group-title', 'Running now'));
+    gtw.appendChild(wsNode('span', 'jobs-group-count', String(active.length)));
+    ghead.appendChild(gtw);
+    if (active.length >= 2) {
+      ghead.appendChild(wsButton(
+        st.cancelAllBusy ? 'Cancelling...' : (st.cancelAllArmed ? 'Confirm cancel all' : 'Cancel all'),
+        'pg-btn is-sm is-danger',
+        cancelAllActiveJobs,
+        { disabled: st.cancelAllBusy }
+      ));
+    }
+    group.appendChild(ghead);
+    const list = wsNode('div', 'jobs-list');
+    active.forEach(function (job) { list.appendChild(buildJobRowNode(job)); });
+    group.appendChild(list);
+    bodySlot.appendChild(group);
+  }
+
+  if (past.length) {
+    const group = wsNode('section', 'jobs-group');
+    const ghead = wsNode('div', 'jobs-group-head');
+    const gtw = wsNode('div', 'jobs-group-title-wrap');
+    gtw.appendChild(wsNode('h2', 'jobs-group-title', active.length ? 'Recent' : 'History'));
+    gtw.appendChild(wsNode('span', 'jobs-group-count', String(past.length)));
+    ghead.appendChild(gtw);
+    group.appendChild(ghead);
+    const list = wsNode('div', 'jobs-list');
+    past.forEach(function (job) { list.appendChild(buildJobRowNode(job)); });
+    group.appendChild(list);
+    bodySlot.appendChild(group);
+  }
+}
+function renderJobsPage() {
+  if (!document.body || document.body.dataset.page !== 'jobs') return;
+  mountJobsPageShell();
+  renderJobsPageDynamic();
+}
 function renderTodayJobs() {
+  updateJobsTopButton();
+  renderJobsPanel();
+  renderJobsPageDynamic();
   const card = $('todayJobsCard'); if (!card) return;
   card.textContent = '';
   const st = todayJobsState;
   const head = wsNode('div', 'ui-head-row');
   head.appendChild(uiPageIconTitle('clock', 'Study jobs'));
-  head.appendChild(wsButton('Refresh', 'pg-btn is-sm', function () { loadTodayJobs(true); }, { id: 'todayJobsRefreshBtn' }));
+  const headActions = wsNode('div', 'jobs-panel-actions');
+  headActions.appendChild(wsButton('Open Jobs', 'pg-btn is-sm', function () { try { navigatePage('jobs'); } catch (e) {} }));
+  head.appendChild(headActions);
   card.appendChild(head);
-  card.appendChild(wsNode('p', 'pg-card-sub', 'Background work across Notes, diagrams and hint precompute. Cancel anything you no longer need.'));
-  if (st.loading && !st.loaded) { card.appendChild(wsNode('p', 'ui-empty-note', 'Checking background jobs…')); return; }
+  card.appendChild(wsNode('p', 'pg-card-sub', 'Tasks keep running even if you close Zivo.'));
+  if (st.loading && !st.loaded) { card.appendChild(buildJobsEmptyNode('Checking queue...', 'Loading your background jobs.', false)); return; }
   if (st.error) { card.appendChild(wsNode('p', 'pr-status is-error', st.error)); return; }
-  const jobs = Array.isArray(st.jobs) ? st.jobs.slice(0, 8) : [];
-  if (!jobs.length) { card.appendChild(wsNode('p', 'ui-empty-note', 'No background study jobs right now.')); return; }
-  const list = wsNode('div', 'today-list');
-  jobs.forEach(function (job) {
-    const row = wsNode('div', 'pr-row');
-    const main = wsNode('div', 'pr-row-main');
-    main.appendChild(wsNode('b', 'ui-row-title', TODAY_JOB_LABELS[job.kind] || job.kind || 'Study job'));
-    const bits = [todayJobStatusLabel(job.status)];
-    if (job.progress) bits.push(Number(job.progress) + '%');
-    if (job.error) bits.push(String(job.error).slice(0, 80));
-    main.appendChild(wsNode('span', 'ui-row-meta', bits.join(' · ')));
-    row.appendChild(main);
-    const side = wsNode('div', 'pr-row-side');
-    if (job.status === 'pending' || job.status === 'running') {
-      side.appendChild(wsButton(st.busy === job.id ? 'Cancelling…' : 'Cancel', 'pg-btn is-sm is-danger', function () { cancelTodayJob(job.id); }, { disabled: st.busy === job.id, ariaLabel: 'Cancel ' + (TODAY_JOB_LABELS[job.kind] || 'study job') }));
+  const all = Array.isArray(st.jobs) ? st.jobs : [];
+  card.appendChild(buildJobsSummaryStrip(all, { compact: true }));
+  const active = filterJobsList(all, 'active');
+  const recent = all.filter(function (j) { return j && j.status !== 'pending' && j.status !== 'running'; });
+  const shown = active.concat(recent).slice(0, 4);
+  if (!shown.length) {
+    card.appendChild(buildJobsEmptyNode('Your queue is clear', 'Notes, quizzes, diagrams and audio will appear here.', false));
+    return;
+  }
+  const group = wsNode('div', 'jobs-group');
+  const list = wsNode('div', 'jobs-list');
+  shown.forEach(function (job) { list.appendChild(buildJobRowNode(job, { compact: true })); });
+  group.appendChild(list);
+  card.appendChild(group);
+}
+function notifyJobTransitions(nextJobs) {
+  const prev = todayJobsState.statusById || {};
+  const hadLoaded = todayJobsState.loaded;
+  const nextMap = {};
+  (Array.isArray(nextJobs) ? nextJobs : []).forEach(function (job) {
+    if (!job || !job.id) return;
+    nextMap[job.id] = job.status;
+    if (!hadLoaded) return;
+    const before = prev[job.id];
+    if ((before === 'pending' || before === 'running') && job.status === 'ready') {
+      toast((TODAY_JOB_LABELS[job.kind] || 'Background job') + ' is ready');
+    } else if ((before === 'pending' || before === 'running') && job.status === 'failed') {
+      toast((TODAY_JOB_LABELS[job.kind] || 'Background job') + ' failed');
     }
-    row.appendChild(side);
-    list.appendChild(row);
   });
-  card.appendChild(list);
+  todayJobsState.statusById = nextMap;
 }
 function loadTodayJobs(force) {
-  if (!document.body || document.body.dataset.page !== 'today') return;
   if (todayJobsState.loading) return;
-  if (todayJobsState.loaded && !force) { renderTodayJobs(); return; }
+  if (todayJobsState.loaded && !force) { renderTodayJobs(); scheduleTodayJobsPoll(); return; }
   todayJobsState.loading = true; todayJobsState.error = '';
   renderTodayJobs();
-  apiJson('/api/jobs?limit=20').then(function (res) {
+  apiJson('/api/jobs?limit=50').then(function (res) {
     todayJobsState.loading = false;
     if (!res.ok || !res.data || !res.data.ok) throw new Error(apiErr(res, 'Study jobs are unavailable right now.'));
-    todayJobsState.jobs = Array.isArray(res.data.jobs) ? res.data.jobs : [];
+    const nextJobs = Array.isArray(res.data.jobs) ? res.data.jobs : [];
+    notifyJobTransitions(nextJobs);
+    todayJobsState.jobs = nextJobs;
     todayJobsState.loaded = true;
+    todayJobsState.lastLoadedAt = Date.now();
   }).catch(function (e) {
     todayJobsState.loading = false;
     todayJobsState.error = (e && e.message) ? String(e.message) : 'Study jobs are unavailable right now.';
-  }).then(function () { if (document.body && document.body.dataset.page === 'today') renderTodayJobs(); });
+  }).then(function () {
+    renderTodayJobs();
+    scheduleTodayJobsPoll();
+  });
 }
+function openJobsPanel() {
+  const panel = $('jobsPanel'), btn = $('jobsBtn');
+  if (!panel || !btn) return;
+  try { if (typeof closeDictationPanel === 'function') closeDictationPanel(false); } catch (e) {}
+  try { if (typeof closeWritingPanel === 'function') closeWritingPanel(false); } catch (e) {}
+  panel.hidden = false;
+  btn.setAttribute('aria-expanded', 'true');
+  loadTodayJobs(true);
+}
+function closeJobsPanel(restoreFocus) {
+  const panel = $('jobsPanel'), btn = $('jobsBtn');
+  if (!panel || panel.hidden) return;
+  panel.hidden = true;
+  if (btn) {
+    btn.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) btn.focus();
+  }
+}
+function wireJobsUi() {
+  if (todayJobsState.wired) return;
+  todayJobsState.wired = true;
+  const btn = $('jobsBtn'), panel = $('jobsPanel'), close = $('jobsPanelClose'), refresh = $('jobsPanelRefresh'), openToday = $('jobsPanelOpenToday');
+  if (btn && panel) {
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (jobsPanelOpen()) closeJobsPanel(false);
+      else openJobsPanel();
+    });
+  }
+  if (close) close.addEventListener('click', function () { closeJobsPanel(true); });
+  if (refresh) refresh.addEventListener('click', function () { loadTodayJobs(true); });
+  if (openToday) openToday.addEventListener('click', function () { closeJobsPanel(false); try { navigatePage('jobs'); } catch (e) {} });
+  document.addEventListener('click', function (e) {
+    if (jobsPanelOpen() && e.target && e.target.closest && !e.target.closest('#jobsPanel') && !e.target.closest('#jobsBtn')) closeJobsPanel(false);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && jobsPanelOpen()) { e.preventDefault(); closeJobsPanel(true); return; }
+    if (e.defaultPrevented || (typeof cmdkOpen === 'function' && cmdkOpen())) return;
+    if (!document.body || document.body.dataset.page !== 'jobs') return;
+    const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+    const inField = tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable);
+    if (e.key === '/' && !inField && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      const si = $('jobsSearchInput');
+      if (si) { e.preventDefault(); si.focus(); }
+    } else if (e.key === 'Escape' && e.target && e.target.id === 'jobsSearchInput' && e.target.value) {
+      e.preventDefault();
+      e.target.value = '';
+      todayJobsState.search = '';
+      renderJobsPageDynamic();
+    } else if ((e.key === 'r' || e.key === 'R') && !inField && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      loadTodayJobs(true);
+    }
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) stopTodayJobsPoll();
+    else loadTodayJobs(true);
+  });
+  loadTodayJobs(true);
+}
+setTimeout(wireJobsUi, 400);
 function cancelTodayJob(jobId) {
   if (!jobId || todayJobsState.busy) return;
   todayJobsState.busy = String(jobId);
@@ -25706,7 +26610,7 @@ if (initHistoryHash) {
   Array.prototype.forEach.call(nav.querySelectorAll('.side-nav-item'), function (b) {
     if (b.dataset && b.dataset.pageLink) all[b.dataset.pageLink] = b;
   });
-  var primaryPages = ['tutor', 'today', 'review', 'library', 'notes', 'audiobooks', 'diagrams', 'practice', 'progress'];
+  var primaryPages = ['tutor', 'today', 'review', 'library', 'notes', 'audiobooks', 'diagrams', 'practice', 'progress', 'jobs'];
   var moreSections = [
     { label: 'Study tools', pages: ['explore', 'sources', 'plan', 'vocabulary'] },
     { label: 'Coaches', pages: ['writing', 'speaking'] },

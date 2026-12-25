@@ -14,9 +14,9 @@ returned alongside each job so cache reuse is auditable, not assumed.
 """
 from __future__ import annotations
 
-import hashlib, json, os, re, shutil, signal, subprocess, sys, tempfile, threading, time
+import hashlib, json, os, queue, re, shutil, signal, subprocess, sys, tempfile, threading, time
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Tuple
 
 import llm_models
 import tenant
@@ -49,10 +49,98 @@ DEFAULT_THINKING = os.environ.get("ZIVO_PI_THINKING", "high")
 # Quality-first: 0 means no timeout at all. Pi may take as long as the work needs.
 DEFAULT_TIMEOUT = int(os.environ.get("ZIVO_PI_TIMEOUT", "0"))
 KEEP_WORKDIR = os.environ.get("ZIVO_PI_KEEP", "0") == "1"
-# One stable working directory + serialized runs: Pi sees the same cwd/static prompt each
-# time and the provider can reuse its automatic prefix cache. Jobs queue behind the lock.
-WORK_ROOT = HARNESS / "work" / "current"
+# Stable working directories + bounded concurrency pool: each slot keeps a stable
+# cwd/static prompt so the provider can reuse its prefix cache while multiple
+# diagrams render concurrently. Set ZIVO_DIAGRAM_CONCURRENCY=1 to serialize.
+_DEFAULT_WORK_ROOT = HARNESS / "work" / "current"
+WORK_ROOT = _DEFAULT_WORK_ROOT
 RUN_LOCK = threading.Lock()
+_SLOT_LOCK = threading.Lock()
+_SLOT_POOL: Optional["queue.Queue[int]"] = None
+_SLOT_POOL_SIZE = 0
+
+
+def _base_work_root() -> Path:
+    """Resolve the diagram workspace root.
+
+    Honors ``ZIVO_DIAGRAM_WORK_ROOT`` for container-local isolation across
+    scaled worker replicas, while still respecting tests that patch ``WORK_ROOT``.
+    """
+    if WORK_ROOT != _DEFAULT_WORK_ROOT:
+        return WORK_ROOT
+    env_root = str(os.environ.get("ZIVO_DIAGRAM_WORK_ROOT") or "").strip()
+    if env_root:
+        return Path(env_root)
+    return WORK_ROOT
+
+
+def _diagram_concurrency() -> int:
+    raw = str(os.environ.get("ZIVO_DIAGRAM_CONCURRENCY", "2")).strip()
+    try:
+        n = int(raw)
+    except (TypeError, ValueError):
+        n = 2
+    return max(1, min(8, n))
+
+
+def _get_slot_pool() -> "queue.Queue[int]":
+    global _SLOT_POOL, _SLOT_POOL_SIZE
+    size = _diagram_concurrency()
+    with _SLOT_LOCK:
+        if _SLOT_POOL is None or _SLOT_POOL_SIZE != size:
+            q: "queue.Queue[int]" = queue.Queue()
+            for idx in range(size):
+                q.put(idx)
+            _SLOT_POOL = q
+            _SLOT_POOL_SIZE = size
+        return _SLOT_POOL
+
+
+def _acquire_slot(cancel_event=None, timeout: Optional[float] = None) -> Tuple[Optional[int], Optional[Path], Optional["queue.Queue[int]"]]:
+    base_root = _base_work_root()
+    size = _diagram_concurrency()
+    if size <= 1:
+        deadline = (time.time() + float(timeout)) if timeout and float(timeout) > 0 else None
+        while True:
+            if cancel_event is not None and cancel_event.is_set():
+                return None, None, None
+            wait = 0.1
+            if deadline is not None:
+                remaining = deadline - time.time()
+                if remaining <= 0:
+                    raise TimeoutError("diagram slot timed out")
+                wait = min(wait, max(0.01, remaining))
+            if RUN_LOCK.acquire(timeout=wait):
+                return -1, base_root, None
+    pool = _get_slot_pool()
+    deadline = (time.time() + float(timeout)) if timeout and float(timeout) > 0 else None
+    while True:
+        if cancel_event is not None and cancel_event.is_set():
+            return None, None, pool
+        wait = 0.1
+        if deadline is not None:
+            remaining = deadline - time.time()
+            if remaining <= 0:
+                raise TimeoutError("diagram slot timed out")
+            wait = min(wait, max(0.01, remaining))
+        try:
+            idx = pool.get(timeout=wait)
+            slot_dir = base_root if idx == 0 else (base_root.parent / ("%s-slot-%d" % (base_root.name, idx)))
+            return idx, slot_dir, pool
+        except queue.Empty:
+            continue
+
+
+def _release_slot(idx: Optional[int], pool: Optional["queue.Queue[int]"]) -> None:
+    if idx is None:
+        return
+    if idx == -1:
+        try:
+            RUN_LOCK.release()
+        except RuntimeError:
+            pass
+    elif pool is not None:
+        pool.put(idx)
 
 
 def diagram_cache_enabled() -> bool:
@@ -339,12 +427,9 @@ def _parse_pi_json(stdout):
         if isinstance(u, dict) and u:
             if usage is None:
                 usage = {'input': 0, 'output': 0, 'cacheRead': 0, 'cacheWrite': 0, 'reasoning': 0, 'totalTokens': 0, 'cost_total': 0.0}
-            usage['input'] += int(u.get('input') or 0)
-            usage['output'] += int(u.get('output') or 0)
-            usage['cacheRead'] += int(u.get('cacheRead') or 0)
-            usage['cacheWrite'] += int(u.get('cacheWrite') or 0)
-            usage['reasoning'] += int(u.get('reasoning') or 0)
-            usage['totalTokens'] += int(u.get('totalTokens') or 0)
+            for _k in ('input', 'output', 'cacheRead', 'cacheWrite', 'reasoning', 'totalTokens'):
+                try: usage[_k] += int(u.get(_k) or 0)
+                except (TypeError, ValueError): pass
             c = u.get('cost') or {}
             try: usage['cost_total'] += float(c.get('total') or 0.0) if isinstance(c, dict) else 0.0
             except Exception: pass
@@ -505,11 +590,14 @@ def _run_pi(workdir: Path, timeout: int = DEFAULT_TIMEOUT, cancel_event=None, st
         # Cancellable path: drain pipes in threads and poll so a learner cancel can
         # terminate the illustrator process group promptly without waiting for it.
         out_chunks = []; err_chunks = []
+        _MAX_PIPE_BYTES = 4 * 1024 * 1024
         def _reader(stream, sink):
+            total = 0
             try:
                 for chunk in iter(lambda: stream.read(4096), ""):
-                    if chunk:
+                    if chunk and total < _MAX_PIPE_BYTES:
                         sink.append(chunk)
+                        total += len(chunk)
             except Exception:
                 pass
         t_out = threading.Thread(target=_reader, args=(proc.stdout, out_chunks), daemon=True)
@@ -566,22 +654,23 @@ def _run_pi(workdir: Path, timeout: int = DEFAULT_TIMEOUT, cancel_event=None, st
             "final_text": parsed['final_text'], "events": parsed['events']}
 
 
-def _empty_workdir():
-    if WORK_ROOT.exists():
-        for child in list(WORK_ROOT.iterdir()):
+def _empty_workdir(workdir: Optional[Path] = None):
+    target = workdir if workdir is not None else WORK_ROOT
+    if target.exists():
+        for child in list(target.iterdir()):
             try:
                 if child.is_dir() and not child.is_symlink(): shutil.rmtree(child, ignore_errors=True)
                 else: child.unlink(missing_ok=True)
             except Exception: pass
     else:
-        WORK_ROOT.mkdir(parents=True, exist_ok=True)
+        target.mkdir(parents=True, exist_ok=True)
 
 
 def generate_diagram(question: str, explanation: str, quiz: Optional[Dict[str, Any]] = None,
                      rough_svg: Optional[str] = None, raw_reply: Optional[str] = None,
                      timeout: Optional[int] = None, recovery: bool = False, cancel_event=None,
                      style: str = "clean", instruction: Optional[str] = None) -> Dict[str, Any]:
-    """Run the Pi diagram harness in a stable serialized workspace; validate its SVG."""
+    """Run the Pi diagram harness in a bounded pool of stable workspaces; validate its SVG."""
     t0 = time.time()
     style = normalize_style(style)
     try:
@@ -600,91 +689,97 @@ def generate_diagram(question: str, explanation: str, quiz: Optional[Dict[str, A
         return {"ok": False, "cancelled": True, "error": "cancelled", "elapsed": 0}
     if not pi_available(style):
         return {"ok": False, "error": "Pi harness unavailable (binary, skill, prompt, or auth missing)", "elapsed": 0}
-    with RUN_LOCK:
-        try:
-            if cancel_event is not None and cancel_event.is_set():
-                return {"ok": False, "cancelled": True, "error": "cancelled", "elapsed": round(time.time() - t0, 2)}
-            _empty_workdir()
-            _write_request(WORK_ROOT, question, explanation, quiz, rough_svg, raw_reply, recovery=recovery, style=style, instruction=instruction)
-            run_timeout = DEFAULT_TIMEOUT if timeout is None else timeout
-            run = _run_pi(WORK_ROOT, timeout=run_timeout, cancel_event=cancel_event, style=style)
-            if run.get("cancelled"):
-                return {"ok": False, "cancelled": True, "error": "cancelled", "elapsed": round(time.time() - t0, 2),
-                        "run": run}
-            total_usage = run.get("usage")
-            total_agent_sec = float(run.get("elapsed") or 0.0)
-            total_events = int(run.get("events") or 0)
-            repairs = 0
-            max_repairs = diagram_repair_rounds()
-            svg_path = _latest_svg_path(WORK_ROOT)
-            svg = svg_path.read_text(encoding="utf-8", errors="replace") if svg_path else ""
-            valid, err = (None, "no diagram.svg written")
-            if svg:
-                svg = strip_long_dashes(svg)
-                valid, err = validate_diagram(svg)
-            quality = None
-            if valid is not None and svg_path is not None:
-                quality = check_svg_quality(svg_path)
-                while quality.get("status") == "fail" and repairs < max_repairs:
-                    if cancel_event is not None and cancel_event.is_set():
-                        return {"ok": False, "cancelled": True, "error": "cancelled", "elapsed": round(time.time() - t0, 2), "run": run}
-                    repairs += 1
-                    # Keep the failed SVG as previous.svg for the repair agent, clear the
-                    # generated artifacts so a no-op repair cannot masquerade as a fix.
-                    try:
-                        shutil.copyfile(svg_path, WORK_ROOT / "previous.svg")
-                        for old_svg in list(WORK_ROOT.glob("*.svg")):
-                            if old_svg.name != "previous.svg":
-                                old_svg.unlink()
-                        old_png = WORK_ROOT / "preview.png"
-                        if old_png.exists():
-                            old_png.unlink()
-                    except Exception:
-                        pass
-                    _append_quality_feedback(WORK_ROOT, quality, repairs, max_repairs)
-                    run2 = _run_pi(WORK_ROOT, timeout=run_timeout, cancel_event=cancel_event, style=style)
-                    if run2.get("cancelled"):
-                        return {"ok": False, "cancelled": True, "error": "cancelled", "elapsed": round(time.time() - t0, 2), "run": run2}
-                    total_usage = _sum_raw_usage(total_usage, run2.get("usage"))
-                    total_agent_sec += float(run2.get("elapsed") or 0.0)
-                    total_events += int(run2.get("events") or 0)
-                    run = run2
-                    svg_path = _latest_svg_path(WORK_ROOT)
-                    svg2 = svg_path.read_text(encoding="utf-8", errors="replace") if svg_path else ""
-                    valid2, err2 = (None, "no diagram.svg written")
-                    if svg2:
-                        svg2 = strip_long_dashes(svg2)
-                        valid2, err2 = validate_diagram(svg2)
-                    if valid2 is None:
-                        valid, err, svg = None, err2, svg2
-                        break
-                    valid, err, svg = valid2, None, svg2
-                    quality = check_svg_quality(svg_path)
-            if valid is not None and quality and quality.get("status") == "fail":
-                first_issue = (quality.get("errors") or ["geometry check failed"])[0][:220]
-                return {"ok": False, "error": "diagram failed checker after %d repair round(s): %s" % (repairs, first_issue),
-                        "elapsed": round(time.time() - t0, 2), "quality": quality, "repairs": repairs, "run": run}
-            if valid is not None:
+    run_timeout = DEFAULT_TIMEOUT if timeout is None else timeout
+    try:
+        slot_idx, workdir, pool = _acquire_slot(cancel_event=cancel_event, timeout=run_timeout or None)
+    except TimeoutError:
+        return {"ok": False, "error": "Pi diagram agent timed out waiting for a slot", "elapsed": round(time.time() - t0, 2)}
+    if workdir is None:
+        return {"ok": False, "cancelled": True, "error": "cancelled", "elapsed": round(time.time() - t0, 2)}
+    try:
+        if cancel_event is not None and cancel_event.is_set():
+            return {"ok": False, "cancelled": True, "error": "cancelled", "elapsed": round(time.time() - t0, 2)}
+        _empty_workdir(workdir)
+        _write_request(workdir, question, explanation, quiz, rough_svg, raw_reply, recovery=recovery, style=style, instruction=instruction)
+        run = _run_pi(workdir, timeout=run_timeout, cancel_event=cancel_event, style=style)
+        if run.get("cancelled"):
+            return {"ok": False, "cancelled": True, "error": "cancelled", "elapsed": round(time.time() - t0, 2),
+                    "run": run}
+        total_usage = run.get("usage")
+        total_agent_sec = float(run.get("elapsed") or 0.0)
+        total_events = int(run.get("events") or 0)
+        repairs = 0
+        max_repairs = diagram_repair_rounds()
+        svg_path = _latest_svg_path(workdir)
+        svg = svg_path.read_text(encoding="utf-8", errors="replace") if svg_path else ""
+        valid, err = (None, "no diagram.svg written")
+        if svg:
+            svg = strip_long_dashes(svg)
+            valid, err = validate_diagram(svg)
+        quality = None
+        if valid is not None and svg_path is not None:
+            quality = check_svg_quality(svg_path)
+            while quality.get("status") == "fail" and repairs < max_repairs:
+                if cancel_event is not None and cancel_event.is_set():
+                    return {"ok": False, "cancelled": True, "error": "cancelled", "elapsed": round(time.time() - t0, 2), "run": run}
+                repairs += 1
+                # Keep the failed SVG as previous.svg for the repair agent, clear the
+                # generated artifacts so a no-op repair cannot masquerade as a fix.
                 try:
-                    _diagram_cache_put(cache_key, valid)
+                    shutil.copyfile(svg_path, workdir / "previous.svg")
+                    for old_svg in list(workdir.glob("*.svg")):
+                        if old_svg.name != "previous.svg":
+                            old_svg.unlink()
+                    old_png = workdir / "preview.png"
+                    if old_png.exists():
+                        old_png.unlink()
                 except Exception:
                     pass
-                combined_cache = summarize_pi_usage(total_usage) if total_usage else run.get("cache")
-                return {"ok": True, "svg": valid, "elapsed": round(time.time() - t0, 2), "cached": False,
-                        "agent_sec": round(total_agent_sec, 2), "returncode": run.get("returncode"),
-                        "usage": total_usage, "cache": combined_cache, "events": total_events,
-                        "quality": quality, "repairs": repairs,
-                        "stdout": run.get("stdout", "")[-300:], "stderr": run.get("stderr", "")[-500:]}
-            err_msg = err or run.get("error") or "no valid SVG produced"
-            if run.get("timed_out"): err_msg = "Pi diagram agent timed out"
-            return {"ok": False, "error": str(err_msg)[:500], "elapsed": round(time.time() - t0, 2), "run": run}
-        except Exception as e:
-            return {"ok": False, "error": "%s: %s" % (type(e).__name__, str(e)[:400]), "elapsed": round(time.time() - t0, 2)}
-        finally:
-            if KEEP_WORKDIR:
-                print("[pi] kept workdir", WORK_ROOT, flush=True)
-            else:
-                _empty_workdir()
+                _append_quality_feedback(workdir, quality, repairs, max_repairs)
+                run2 = _run_pi(workdir, timeout=run_timeout, cancel_event=cancel_event, style=style)
+                if run2.get("cancelled"):
+                    return {"ok": False, "cancelled": True, "error": "cancelled", "elapsed": round(time.time() - t0, 2), "run": run2}
+                total_usage = _sum_raw_usage(total_usage, run2.get("usage"))
+                total_agent_sec += float(run2.get("elapsed") or 0.0)
+                total_events += int(run2.get("events") or 0)
+                run = run2
+                svg_path = _latest_svg_path(workdir)
+                svg2 = svg_path.read_text(encoding="utf-8", errors="replace") if svg_path else ""
+                valid2, err2 = (None, "no diagram.svg written")
+                if svg2:
+                    svg2 = strip_long_dashes(svg2)
+                    valid2, err2 = validate_diagram(svg2)
+                if valid2 is None:
+                    valid, err, svg = None, err2, svg2
+                    break
+                valid, err, svg = valid2, None, svg2
+                quality = check_svg_quality(svg_path)
+        if valid is not None and quality and quality.get("status") == "fail":
+            first_issue = (quality.get("errors") or ["geometry check failed"])[0][:220]
+            return {"ok": False, "error": "diagram failed checker after %d repair round(s): %s" % (repairs, first_issue),
+                    "elapsed": round(time.time() - t0, 2), "quality": quality, "repairs": repairs, "run": run}
+        if valid is not None:
+            try:
+                _diagram_cache_put(cache_key, valid)
+            except Exception:
+                pass
+            combined_cache = summarize_pi_usage(total_usage) if total_usage else run.get("cache")
+            return {"ok": True, "svg": valid, "elapsed": round(time.time() - t0, 2), "cached": False,
+                    "agent_sec": round(total_agent_sec, 2), "returncode": run.get("returncode"),
+                    "usage": total_usage, "cache": combined_cache, "events": total_events,
+                    "quality": quality, "repairs": repairs,
+                    "stdout": run.get("stdout", "")[-300:], "stderr": run.get("stderr", "")[-500:]}
+        err_msg = err or run.get("error") or "no valid SVG produced"
+        if run.get("timed_out"): err_msg = "Pi diagram agent timed out"
+        return {"ok": False, "error": str(err_msg)[:500], "elapsed": round(time.time() - t0, 2), "run": run}
+    except Exception as e:
+        return {"ok": False, "error": "%s: %s" % (type(e).__name__, str(e)[:400]), "elapsed": round(time.time() - t0, 2)}
+    finally:
+        if KEEP_WORKDIR:
+            print("[pi] kept workdir", workdir, flush=True)
+        else:
+            _empty_workdir(workdir)
+        _release_slot(slot_idx, pool)
 
 
 if __name__ == "__main__":

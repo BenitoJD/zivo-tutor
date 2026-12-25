@@ -329,7 +329,7 @@ class GuestAccessHttpTests(unittest.TestCase):
             cookie = 'zivo_guest=' + token
             status, _, raw, _ = self._request('GET', '/', cookie=cookie)
             self.assertEqual(status, 200)
-            self.assertIn(b'Zivo - Voice-first AI tutor workspace', raw)
+            self.assertIn(b'Zivo - Learn anything, out loud.', raw)
             status, _, _, data = self._request('GET', '/api/sessions', cookie=cookie)
             self.assertEqual(status, 200)
             self.assertEqual(data.get('sessions'), [])

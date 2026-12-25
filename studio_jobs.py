@@ -27,6 +27,7 @@ HANDLER_KINDS = (
     "diagram_studio_generate",
     "diagram_studio_refine",
     "pregen_hint",
+    "quiz_pack_generate",
 )
 
 _HANDLER_LOCK = threading.Lock()
@@ -157,16 +158,41 @@ def _handle_diagram(schema: str, payload: Any, ctx: Any) -> Dict[str, Any]:
         except Exception as e:
             print("[db] diagram update failed message=%s: %r" % (mid, e), flush=True)
     if ok and res.get("svg"):
+        note = ("The diagram in your previous reply was redrawn by the illustrator for display. "
+                "Here is the final SVG shown to the learner; keep follow-up explanations consistent with it:\n"
+                + res["svg"])
+        persisted_meta = None
         try:
             with app.SESS_LOCK:
                 sess = app.sessions.get(app._tkey(sid))
                 if sess is not None:
-                    note = ("The diagram in your previous reply was redrawn by the illustrator for display. "
-                            "Here is the final SVG shown to the learner; keep follow-up explanations consistent with it:\n"
-                            + res["svg"])
-                    sess.setdefault("pending_notes", []).append(note)
+                    notes = list(sess.get("pending_notes") or []) if isinstance(sess.get("pending_notes"), list) else []
+                    notes = (notes + [note])[-8:]
+                    sess["pending_notes"] = notes
+                    persisted_meta = {
+                        "last_effort": sess.get("last_effort"),
+                        "last_diagram_turn": sess.get("last_diagram_turn"),
+                        "last_compaction": sess.get("last_compaction"),
+                        "pending_notes": notes,
+                        "turn": sess.get("turn"),
+                        "persona": sess.get("persona") or "default",
+                    }
         except Exception:
             pass
+        if sid:
+            try:
+                if persisted_meta is None:
+                    existing = history_db.get_session_meta(sid)
+                    if existing:
+                        base = existing.get("metadata") if isinstance(existing.get("metadata"), dict) else {}
+                        persisted_meta = dict(base)
+                        notes = list(persisted_meta.get("pending_notes") or []) if isinstance(persisted_meta.get("pending_notes"), list) else []
+                        persisted_meta["pending_notes"] = (notes + [note])[-8:]
+                        persisted_meta.setdefault("persona", "default")
+                if persisted_meta is not None:
+                    history_db.update_session_meta(sid, persisted_meta)
+            except Exception as _meta_err:
+                print("[pi] diagram note persist failed session=%s: %r" % (sid, _meta_err), flush=True)
     err = None if ok else str(res.get("error") or "diagram failed")[:500]
     try:
         app.emit_event("diagram_finished", {
@@ -434,6 +460,57 @@ def _handle_pregen_hint(schema: str, payload: Any, ctx: Any) -> Dict[str, Any]:
         raise
 
 
+def _handle_quiz_pack_generate(schema: str, payload: Any, ctx: Any) -> Dict[str, Any]:
+    app = _app()
+    import quiz_packs as quiz_packs_mod
+
+    data = payload if isinstance(payload, dict) else {}
+    source_text = str(data.get("source_text") or "").strip()
+    if not source_text:
+        raise job_runner.JobFailed("Attach a document or provide study text first.")
+    count = max(1, min(int(data.get("count") or 5), quiz_packs_mod.MAX_PACK_ITEMS))
+    topic = str(data.get("topic") or "").strip()[:100]
+    title_req = str(data.get("title") or "").strip()[:120]
+    difficulty = str(data.get("difficulty") or "standard").strip().lower()
+    ids = [str(x) for x in (data.get("document_ids") or []) if isinstance(x, str) and x.strip()]
+    source_name = str(data.get("source_name") or "typed notes")[:200]
+    if not app.pi_quiz_pack_available():
+        raise job_runner.JobFailed("Quiz pack generation unavailable: Pi binary, prompt, or provider key missing")
+    ctx.update_progress(15, stage="generating", detail={"message": "Writing quiz questions..."})
+    prompt = quiz_packs_mod.build_pack_prompt(source_text, count=count, topic=topic, difficulty=difficulty)
+    r = call_runner(
+        app.run_quiz_pack,
+        prompt,
+        cancel_event=getattr(ctx, "cancel_event", None),
+        deadline_at=getattr(ctx, "deadline_at", None),
+    )
+    ctx.update_progress(80, stage="saving", detail={"message": "Saving quiz pack..."})
+    parsed = quiz_packs_mod.parse_pack(
+        (r or {}).get("text") or "",
+        default_title=title_req or "Quiz pack",
+        default_topic=topic or "General",
+        max_items=count,
+        shuffle=True,
+    )
+    if not parsed.get("items"):
+        raise job_runner.JobFailed("Pi returned no valid quiz items")
+    title = title_req or parsed.get("title") or "Quiz pack"
+    topic_final = topic or parsed.get("topic") or "General"
+    pack = history_db.create_quiz_pack(
+        title,
+        topic_final,
+        source_name,
+        parsed["items"],
+        scope={"document_ids": ids} if ids else {},
+    )
+    return {
+        "ok": True,
+        **pack,
+        "dropped": parsed.get("dropped") or 0,
+        "errors": parsed.get("errors") or [],
+    }
+
+
 def ensure_handlers() -> bool:
     """Register handler callbacks once per process (idempotent)."""
     global _REGISTERED
@@ -444,6 +521,7 @@ def ensure_handlers() -> bool:
             "diagram_studio_generate": _handle_diagram_studio_generate,
             "diagram_studio_refine": _handle_diagram_studio_refine,
             "pregen_hint": _handle_pregen_hint,
+            "quiz_pack_generate": _handle_quiz_pack_generate,
         }
         for kind, fn in handlers.items():
             if not job_runner.has_handler(kind):
@@ -452,6 +530,11 @@ def ensure_handlers() -> bool:
     try:
         import audio_ingest
         audio_ingest.register_job_handlers()
+    except Exception:
+        pass
+    try:
+        import audio_lessons
+        audio_lessons.register_job_handlers()
     except Exception:
         pass
     try:
@@ -507,6 +590,11 @@ def submit_diagram_generate_job(payload: Dict[str, Any]) -> Dict[str, Any]:
 def submit_diagram_refine_job(payload: Dict[str, Any]) -> Dict[str, Any]:
     ensure_handlers()
     return job_runner.submit(_schema(), "diagram_studio_refine", _clean_json(payload))
+
+
+def submit_quiz_pack_job(payload: Dict[str, Any]) -> Dict[str, Any]:
+    ensure_handlers()
+    return job_runner.submit(_schema(), "quiz_pack_generate", _clean_json(payload), max_attempts=2)
 
 
 def pregen_job_status(item_id: Any) -> Optional[Dict[str, Any]]:

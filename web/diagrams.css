@@ -109,7 +109,7 @@ html[data-theme="dark"] .dg-stage{background:#0b0f17;border-color:rgba(255,255,2
 .dg-frame{display:block;width:100%;height:clamp(580px,78vh,880px);min-height:580px;border:0;background:#0d1117;border-radius:16px}
 .dg-frame-loading{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;gap:9px;border-radius:16px;background:var(--soft,#f0f0ed);color:#5f6c82;font-size:12.5px;font-weight:650}
 html[data-theme="dark"] .dg-frame-loading{background:#0b0f17;color:#99a7bf}
-.dg-load-dot{width:8px;height:8px;border-radius:50%;background:var(--blue,#2c65e9);box-shadow:0 0 0 4px rgba(44,101,233,.14);animation:dgPulse 1.05s ease-in-out infinite}
+.dg-load-dot{width:7px;height:7px;border-radius:50%;background:var(--ink,#17181a);animation:dgPulse 1.3s ease-in-out infinite}
 @keyframes dgPulse{50%{opacity:.35}}
 .dg-empty-canvas{width:100%;min-height:600px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:38px 26px;text-align:center;color:#677389;background:var(--surface,#fff);border-radius:16px}
 html[data-theme="dark"] .dg-empty-canvas{background:#131a27;color:#a2afc5}

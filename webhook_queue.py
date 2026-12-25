@@ -155,6 +155,11 @@ def enqueue_event(conn, event_name: Any, payload: Any = None, dedupe_key: Any = 
         ).fetchone()
         if row:
             inserted += 1
+            try:
+                import central_scheduler
+                central_scheduler.upsert_webhook_due(conn, int(row["id"]), delay_sec=0.0, notify=True)
+            except Exception:
+                pass
     return inserted
 
 
@@ -281,6 +286,12 @@ def retry_delivery(delivery_id: Any) -> Optional[Dict[str, Any]]:
                 "WHERE id = %s RETURNING *",
                 (did,),
             ).fetchone()
+            if updated:
+                try:
+                    import central_scheduler
+                    central_scheduler.upsert_webhook_due(conn, did, delay_sec=0.0, notify=True)
+                except Exception:
+                    pass
     return _delivery_public(updated) if updated else None
 
 
@@ -317,9 +328,19 @@ def deliver_one(delivery_id: Any, schema: Any = None) -> Optional[Dict[str, Any]
             (did,),
         ).fetchone()
         if not row:
+            try:
+                import central_scheduler
+                central_scheduler.delete_webhook_outbox(conn, did, schema=sc)
+            except Exception:
+                pass
             return None
         status = str(row.get("status") or "pending")
         if status in ("delivered", "dead"):
+            try:
+                import central_scheduler
+                central_scheduler.delete_webhook_outbox(conn, did, schema=sc)
+            except Exception:
+                pass
             return _delivery_result(row, status == "delivered", row.get("error"), skipped=True)
         if not bool(row.get("hook_enabled")):
             updated = conn.execute(
@@ -327,7 +348,16 @@ def deliver_one(delivery_id: Any, schema: Any = None) -> Optional[Dict[str, Any]
                 "updated_at = now() WHERE id = %s RETURNING *",
                 ("webhook endpoint is disabled", did),
             ).fetchone()
+            try:
+                import central_scheduler
+                central_scheduler.upsert_webhook_due(conn, did, schema=sc, delay_sec=60.0)
+            except Exception:
+                pass
             return _delivery_result(updated, False, "webhook endpoint is disabled", skipped=True)
+        hook_url = row.get("hook_url") or ""
+        hook_secret = row.get("hook_secret") or ""
+        attempts_prev = int(row.get("attempts") or 0)
+        max_attempts = int(row.get("max_attempts") or DEFAULT_MAX_ATTEMPTS) or DEFAULT_MAX_ATTEMPTS
         payload = row.get("payload") if isinstance(row.get("payload"), dict) else {}
         event = {
             "id": int(row["id"]),
@@ -335,17 +365,16 @@ def deliver_one(delivery_id: Any, schema: Any = None) -> Optional[Dict[str, Any]
             "created_at": _iso(row.get("created_at")) or datetime.now(timezone.utc).isoformat(),
             "data": payload,
         }
-        try:
-            result = event_hub.deliver_webhook(
-                row.get("hook_url") or "", event, row.get("hook_secret") or "", timeout=DELIVER_TIMEOUT
-            )
-        except Exception as exc:
-            result = {"ok": False, "status": None, "error": str(exc)[:160]}
-        ok = bool(result.get("ok"))
-        http_raw = result.get("status")
-        http_status = int(http_raw) if isinstance(http_raw, int) and not isinstance(http_raw, bool) else None
-        attempts_new = int(row.get("attempts") or 0) + 1
-        max_attempts = int(row.get("max_attempts") or DEFAULT_MAX_ATTEMPTS) or DEFAULT_MAX_ATTEMPTS
+    # Perform outbound HTTP delivery outside any database transaction/connection.
+    try:
+        result = event_hub.deliver_webhook(hook_url, event, hook_secret, timeout=DELIVER_TIMEOUT)
+    except Exception as exc:
+        result = {"ok": False, "status": None, "error": str(exc)[:160]}
+    ok = bool(result.get("ok"))
+    http_raw = result.get("status")
+    http_status = int(http_raw) if isinstance(http_raw, int) and not isinstance(http_raw, bool) else None
+    attempts_new = attempts_prev + 1
+    with history_db._raw_connect(sc) as conn:
         if ok:
             updated = conn.execute(
                 "UPDATE webhook_deliveries SET status = 'delivered', attempts = %s, http_status = %s, "
@@ -353,6 +382,11 @@ def deliver_one(delivery_id: Any, schema: Any = None) -> Optional[Dict[str, Any]
                 "WHERE id = %s RETURNING *",
                 (attempts_new, http_status, did),
             ).fetchone()
+            try:
+                import central_scheduler
+                central_scheduler.delete_webhook_outbox(conn, did, schema=sc)
+            except Exception:
+                pass
             return _delivery_result(updated, True)
         err = str(result.get("error") or (("HTTP %s" % http_status) if http_status else "delivery failed"))[:300]
         if attempts_new >= max_attempts:
@@ -361,6 +395,11 @@ def deliver_one(delivery_id: Any, schema: Any = None) -> Optional[Dict[str, Any]
                 "error = %s, next_attempt_at = NULL, updated_at = now() WHERE id = %s RETURNING *",
                 (attempts_new, http_status, err, did),
             ).fetchone()
+            try:
+                import central_scheduler
+                central_scheduler.delete_webhook_outbox(conn, did, schema=sc)
+            except Exception:
+                pass
         else:
             delay = min(MAX_BACKOFF_SEC, BASE_BACKOFF_SEC * (2 ** min(attempts_new, 20)))
             updated = conn.execute(
@@ -369,6 +408,11 @@ def deliver_one(delivery_id: Any, schema: Any = None) -> Optional[Dict[str, Any]
                 "WHERE id = %s RETURNING *",
                 (attempts_new, http_status, err, delay, did),
             ).fetchone()
+            try:
+                import central_scheduler
+                central_scheduler.upsert_webhook_due(conn, did, schema=sc, delay_sec=float(delay))
+            except Exception:
+                pass
         return _delivery_result(updated, False, err)
 
 
@@ -395,6 +439,12 @@ def process_due(limit: Any = 10, schema: Any = None) -> List[Dict[str, Any]]:
                     "updated_at = now() WHERE id = ANY(%s)",
                     (RETRY_LEASE_SEC, ids),
                 )
+                try:
+                    import central_scheduler
+                    for did in ids:
+                        central_scheduler.upsert_webhook_due(conn, did, schema=sc, delay_sec=RETRY_LEASE_SEC)
+                except Exception:
+                    pass
     results: List[Dict[str, Any]] = []
     for did in ids:
         try:

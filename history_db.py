@@ -60,7 +60,7 @@ import tenant
 import selection_actions
 
 DEFAULT_DATABASE_URL = "postgresql:///zivo_tutor"
-SCHEMA_VERSION = 24
+SCHEMA_VERSION = 26
 DOC_MAX_ITEMS_DEFAULT = 200
 DOC_MAX_CHARS_DEFAULT = 20_000_000
 BLOCK_TYPES = ("flowchart", "mindmap", "timeline", "compare", "terms", "steps", "flashcards", "codereview", "cloze", "shortanswer", "worked", "graph", "sql")
@@ -1091,6 +1091,29 @@ _SCHEMA_WAVES = (
             END IF;
         END $$""",
     )),
+    (25, (
+        """DO $$
+        DECLARE c record;
+        BEGIN
+            IF NOT EXISTS (
+                SELECT 1 FROM pg_constraint
+                WHERE conrelid = 'jobs'::regclass AND conname = 'jobs_kind_v25'
+            ) THEN
+                FOR c IN
+                    SELECT conname FROM pg_constraint
+                    WHERE conrelid = 'jobs'::regclass AND contype = 'c'
+                      AND pg_get_constraintdef(oid) LIKE '%kind%'
+                      AND pg_get_constraintdef(oid) NOT LIKE '%status%'
+                LOOP
+                    EXECUTE format('ALTER TABLE jobs DROP CONSTRAINT %I', c.conname);
+                END LOOP;
+                ALTER TABLE jobs ADD CONSTRAINT jobs_kind_v25 CHECK (kind IN
+                    ('diagram','notes_generate','diagram_studio_generate','diagram_studio_refine',
+                     'pregen_hint','audio_ingest','audio_lesson','mcq_generate','audiobook_build',
+                     'quiz_pack_generate'));
+            END IF;
+        END $$""",
+    )),
 )
 
 
@@ -1158,6 +1181,51 @@ _PUBLIC_SCHEMA_WAVES = (
         )
         """,
         "CREATE INDEX IF NOT EXISTS idx_rate_limits_window ON public.rate_limits (window_start)",
+    )),
+    (25, (
+        "ALTER TABLE public.job_queue ADD COLUMN IF NOT EXISTS lane TEXT NOT NULL DEFAULT 'fast'",
+        "ALTER TABLE public.job_queue ADD COLUMN IF NOT EXISTS available_at TIMESTAMPTZ NOT NULL DEFAULT now()",
+        "CREATE INDEX IF NOT EXISTS idx_job_queue_pending_active ON public.job_queue (priority DESC, created_at ASC, job_id ASC) WHERE status = 'pending'",
+        "CREATE INDEX IF NOT EXISTS idx_job_queue_lane_claim ON public.job_queue (lane, priority DESC, available_at ASC, created_at ASC, job_id ASC) WHERE status = 'pending'",
+        "CREATE INDEX IF NOT EXISTS idx_job_queue_terminal_updated ON public.job_queue (updated_at) WHERE status IN ('ready', 'failed', 'cancelled')",
+        """
+        CREATE TABLE IF NOT EXISTS public.worker_heartbeats (
+            worker_id TEXT PRIMARY KEY,
+            hostname TEXT NOT NULL DEFAULT '',
+            pid INTEGER NOT NULL DEFAULT 0,
+            lanes TEXT NOT NULL DEFAULT 'all',
+            concurrency INTEGER NOT NULL DEFAULT 0,
+            active_jobs INTEGER NOT NULL DEFAULT 0,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+        """,
+        "CREATE INDEX IF NOT EXISTS idx_worker_heartbeats_updated ON public.worker_heartbeats (updated_at)",
+    )),
+    (26, (
+        """
+        CREATE TABLE IF NOT EXISTS public.webhook_outbox (
+            schema_name TEXT NOT NULL,
+            delivery_id BIGINT NOT NULL,
+            next_attempt_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+            PRIMARY KEY (schema_name, delivery_id)
+        )
+        """,
+        "CREATE INDEX IF NOT EXISTS idx_webhook_outbox_due ON public.webhook_outbox (next_attempt_at ASC, schema_name, delivery_id)",
+        """
+        CREATE TABLE IF NOT EXISTS public.tenant_schedules (
+            schema_name TEXT NOT NULL,
+            task_kind TEXT NOT NULL,
+            target_id TEXT NOT NULL DEFAULT '',
+            next_run_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+            lease_owner TEXT NOT NULL DEFAULT '',
+            lease_expires_at TIMESTAMPTZ,
+            last_sig TEXT NOT NULL DEFAULT '',
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+            PRIMARY KEY (schema_name, task_kind, target_id)
+        )
+        """,
+        "CREATE INDEX IF NOT EXISTS idx_tenant_schedules_due ON public.tenant_schedules (task_kind, next_run_at ASC, schema_name, target_id)",
     )),
 )
 
@@ -1260,6 +1328,17 @@ def ensure_user_schema(schema: str) -> str:
     tokens = tenant.activate(schema, None)
     try:
         _ensure_schema()
+        try:
+            import central_scheduler
+            with _raw_connect(schema) as conn:
+                with conn.transaction():
+                    central_scheduler.upsert_schedule(
+                        conn, "retention", "", schema=schema,
+                        delay_sec=central_scheduler.retention_jitter_sec(schema),
+                        only_if_missing=True,
+                    )
+        except Exception:
+            pass
     finally:
         tenant.reset(tokens)
     return schema
@@ -2789,6 +2868,7 @@ def _expected_review_item_keys(message_id: int, quiz: Any, blocks: Any) -> List[
     keys: List[str] = []
     if isinstance(quiz, dict) and quiz:
         try:
+            from learning_blocks import normalize_quiz
             q, _err = normalize_quiz(quiz)
         except Exception:
             q = None
@@ -7667,6 +7747,11 @@ def add_lms_feed(name: Any, url: Any) -> Dict[str, Any]:
             "INSERT INTO lms_feeds (name, url) VALUES (%s, %s) RETURNING *", (clean_name, raw_url)
         ).fetchone()
         row = dict(row); row["event_count"] = 0
+        try:
+            import central_scheduler
+            central_scheduler.upsert_schedule(conn, "lms_feed", str(int(row["id"])), delay_sec=0.0)
+        except Exception:
+            pass
     return _lms_feed_public(row)
 
 
@@ -7680,6 +7765,12 @@ def delete_lms_feed(feed_id: Any) -> bool:
         return False
     with _connect() as conn:
         row = conn.execute("DELETE FROM lms_feeds WHERE id = %s RETURNING id", (fid,)).fetchone()
+        if row:
+            try:
+                import central_scheduler
+                central_scheduler.delete_schedule(conn, "lms_feed", str(fid))
+            except Exception:
+                pass
     return bool(row)
 
 
@@ -7961,7 +8052,7 @@ _SERIAL_TABLES = (
 )
 _RETENTION_CHOICES = (0, 30, 90, 180, 365)
 _RETENTION_LOCK = threading.Lock()
-_RETENTION_LAST = 0.0
+_RETENTION_LAST: Dict[str, float] = {}
 
 
 def _json_safe(value: Any) -> Any:
@@ -9377,13 +9468,14 @@ def prune_history(older_than_days: Optional[int] = None, *, include_pinned: bool
 
 
 def apply_retention(now: Optional[datetime] = None) -> Dict[str, Any]:
-    """Run configured retention at most hourly per process; safe to call from /api/health."""
-    global _RETENTION_LAST
+    """Run configured retention at most hourly per tenant per process; safe to call from /api/health."""
     import time as _time
+    schema = tenant.current_schema() or "public"
     with _RETENTION_LOCK:
-        if _time.time() - _RETENTION_LAST < 3600:
+        last = float(_RETENTION_LAST.get(schema) or 0.0)
+        if _time.time() - last < 3600:
             return {"skipped": True}
-        _RETENTION_LAST = _time.time()
+        _RETENTION_LAST[schema] = _time.time()
     try:
         return prune_history(now=now)
     except Exception as exc:
@@ -9603,6 +9695,11 @@ def add_webhook(url: Any, events: Any = None, secret: Any = "", enabled: bool = 
             "INSERT INTO webhook_endpoints (url, events, secret, enabled) VALUES (%s, %s, %s, %s) RETURNING *",
             (clean_url, _jsonb(clean_events), sec, enabled),
         ).fetchone()
+        try:
+            import central_scheduler
+            central_scheduler.sync_webhook_schedules(conn)
+        except Exception:
+            pass
     return _webhook_public(row)
 
 
@@ -9635,6 +9732,12 @@ def update_webhook(webhook_id: Any, fields: Dict[str, Any]) -> Optional[Dict[str
             "UPDATE webhook_endpoints SET " + ", ".join(sets) + ", updated_at = now() WHERE id = %s RETURNING *",
             tuple(params) + (wid,),
         ).fetchone()
+        if row:
+            try:
+                import central_scheduler
+                central_scheduler.sync_webhook_schedules(conn)
+            except Exception:
+                pass
     return _webhook_public(row)
 
 
@@ -9650,6 +9753,12 @@ def delete_webhook(webhook_id: Any) -> bool:
         return False
     with _connect() as conn:
         row = conn.execute("DELETE FROM webhook_endpoints WHERE id = %s RETURNING id", (wid,)).fetchone()
+        if row:
+            try:
+                import central_scheduler
+                central_scheduler.sync_webhook_schedules(conn)
+            except Exception:
+                pass
     return bool(row)
 
 

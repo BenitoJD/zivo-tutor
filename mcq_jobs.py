@@ -198,6 +198,8 @@ def handle_mcq_job(schema: str, payload: Any, ctx: Any) -> Dict[str, Any]:
         if ck and str(ck.get("status")) == "done":
             continue
         if ctx.cancel_event.is_set():
+            if getattr(ctx, "shutting_down", False):
+                return {"ok": False, "interrupted": True, "pack_id": pid}
             totals["saved"] = int((history_db.get_quiz_pack(pid, include_items=False) or {}).get("item_count") or totals["saved"])
             res = _finalize_on_stop(pid, meta, error_code="cancelled", error="Cancelled by user", totals=totals)
             raise RuntimeError("mcq generation cancelled")
@@ -216,6 +218,8 @@ def handle_mcq_job(schema: str, payload: Any, ctx: Any) -> Dict[str, Any]:
         success = False
         for attempt in (1, 2, 3):
             if ctx.cancel_event.is_set():
+                if getattr(ctx, "shutting_down", False):
+                    return {"ok": False, "interrupted": True, "pack_id": pid}
                 totals["saved"] = int((history_db.get_quiz_pack(pid, include_items=False) or {}).get("item_count") or totals["saved"])
                 _finalize_on_stop(pid, meta, error_code="cancelled", error="Cancelled by user", totals=totals)
                 raise RuntimeError("mcq generation cancelled")
@@ -249,6 +253,8 @@ def handle_mcq_job(schema: str, payload: Any, ctx: Any) -> Dict[str, Any]:
                 reply = tutor_harness.run_mcq_chunk(prompt, timeout=timeout, cancel_event=ctx.cancel_event)
             except Exception as exc:
                 if ctx.cancel_event.is_set():
+                    if getattr(ctx, "shutting_down", False):
+                        return {"ok": False, "interrupted": True, "pack_id": pid}
                     totals["saved"] = int((history_db.get_quiz_pack(pid, include_items=False) or {}).get("item_count") or totals["saved"])
                     _finalize_on_stop(pid, meta, error_code="cancelled", error="Cancelled by user", totals=totals)
                     raise RuntimeError("mcq generation cancelled")
@@ -256,6 +262,8 @@ def handle_mcq_job(schema: str, payload: Any, ctx: Any) -> Dict[str, Any]:
                 if attempt < 3:
                     delay = RETRY_BACKOFF[min(attempt - 1, len(RETRY_BACKOFF) - 1)]
                     if ctx.cancel_event.wait(delay):
+                        if getattr(ctx, "shutting_down", False):
+                            return {"ok": False, "interrupted": True, "pack_id": pid}
                         totals["saved"] = int((history_db.get_quiz_pack(pid, include_items=False) or {}).get("item_count") or totals["saved"])
                         _finalize_on_stop(pid, meta, error_code="cancelled", error="Cancelled by user", totals=totals)
                         raise RuntimeError("mcq generation cancelled")
@@ -273,6 +281,8 @@ def handle_mcq_job(schema: str, payload: Any, ctx: Any) -> Dict[str, Any]:
                 if attempt < 3:
                     delay = RETRY_BACKOFF[min(attempt - 1, len(RETRY_BACKOFF) - 1)]
                     if ctx.cancel_event.wait(delay):
+                        if getattr(ctx, "shutting_down", False):
+                            return {"ok": False, "interrupted": True, "pack_id": pid}
                         totals["saved"] = int((history_db.get_quiz_pack(pid, include_items=False) or {}).get("item_count") or totals["saved"])
                         _finalize_on_stop(pid, meta, error_code="cancelled", error="Cancelled by user", totals=totals)
                         raise RuntimeError("mcq generation cancelled")
@@ -285,6 +295,10 @@ def handle_mcq_job(schema: str, payload: Any, ctx: Any) -> Dict[str, Any]:
                 last_err = "all_duplicates"
                 if attempt < 3:
                     if ctx.cancel_event.wait(RETRY_BACKOFF[min(attempt - 1, len(RETRY_BACKOFF) - 1)]):
+                        if getattr(ctx, "shutting_down", False):
+                            return {"ok": False, "interrupted": True, "pack_id": pid}
+                        totals["saved"] = int((history_db.get_quiz_pack(pid, include_items=False) or {}).get("item_count") or totals["saved"])
+                        _finalize_on_stop(pid, meta, error_code="cancelled", error="Cancelled by user", totals=totals)
                         raise RuntimeError("mcq generation cancelled")
                 continue
             state = _state(meta, version=1, run_seq=run_seq, active_job_id=ctx.job_id,
@@ -301,6 +315,10 @@ def handle_mcq_job(schema: str, payload: Any, ctx: Any) -> Dict[str, Any]:
                 print("[mcq] append failed pack=%s batch=%s: %r" % (pid, bidx, exc), flush=True)
                 if attempt < 3:
                     if ctx.cancel_event.wait(RETRY_BACKOFF[min(attempt - 1, len(RETRY_BACKOFF) - 1)]):
+                        if getattr(ctx, "shutting_down", False):
+                            return {"ok": False, "interrupted": True, "pack_id": pid}
+                        totals["saved"] = int((history_db.get_quiz_pack(pid, include_items=False) or {}).get("item_count") or totals["saved"])
+                        _finalize_on_stop(pid, meta, error_code="cancelled", error="Cancelled by user", totals=totals)
                         raise RuntimeError("mcq generation cancelled")
                 continue
             seen_fps.update(str(x.get("fingerprint")) for x in chosen if x.get("fingerprint"))

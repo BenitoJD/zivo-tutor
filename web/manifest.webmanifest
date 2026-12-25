@@ -1,7 +1,7 @@
 {
-  "name": "Zivo - AI tutor",
+  "name": "Zivo - Study tutor",
   "short_name": "Zivo",
-  "description": "A voice-first AI tutor workspace. Talk or type, study your own notes, get clear explanations, quizzes, diagrams and spaced review, with Google sign-in and cloud voice.",
+  "description": "A voice-first study tutor workspace. Talk or type, study your own notes, get clear explanations, quizzes, diagrams and spaced review, with Google sign-in and cloud voice.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
@@ -11,8 +11,8 @@
     "standalone",
     "browser"
   ],
-  "background_color": "#fcfcfa",
-  "theme_color": "#2c65e9",
+  "background_color": "#ffffff",
+  "theme_color": "#0d0d0d",
   "lang": "en",
   "dir": "ltr",
   "categories": [

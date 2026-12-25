@@ -7,6 +7,7 @@ tenant's tables to another. Set `ZIVO_DB_POOL=0` to fall back to direct connecti
 """
 from __future__ import annotations
 
+import atexit
 import os
 import threading
 import time
@@ -43,14 +44,6 @@ def _max_wait_sec() -> float:
     except (TypeError, ValueError):
         val = 20.0
     return max(0.1, min(val, 300.0))
-
-
-def enabled() -> bool:
-    try:
-        import flags
-        return flags.flag("ZIVO_DB_POOL", True)
-    except Exception:
-        return str(os.environ.get("ZIVO_DB_POOL", "1")).strip() != "0"
 
 
 def _max_total_idle() -> int:
@@ -126,6 +119,7 @@ class PooledConnection:
         self._conn = conn
         self._key = key
         self._released = False
+        self._finalizer = weakref.finalize(self, pool._reclaim_slot, key, conn)
 
     def __enter__(self):
         return self
@@ -138,6 +132,7 @@ class PooledConnection:
         if self._released:
             return
         self._released = True
+        self._finalizer.detach()
         conn = self._conn
         ok = True
         try:
@@ -150,7 +145,6 @@ class PooledConnection:
                     conn.commit()
         except Exception:
             ok = False
-            _STATS["errors"] += 1
             try:
                 conn.rollback()
             except Exception:
@@ -165,47 +159,72 @@ class PooledConnection:
 
 
 class Pool:
+    def _reclaim_slot(self, key, conn) -> None:
+        _close_quiet(conn)
+        with _COND:
+            n = int(_CHECKED_OUT.get(key) or 0)
+            _CHECKED_OUT[key] = max(0, n - 1)
+            if not _CHECKED_OUT[key]:
+                _CHECKED_OUT.pop(key, None)
+            _STATS["errors"] += 1
+            _COND.notify_all()
+
     def acquire(self, url: str, schema: str):
         key = (url, schema)
         conn = None
         cap = _max_active()
         deadline = time.monotonic() + _max_wait_sec()
+        # Reserve the active slot under _COND before connecting so concurrent bursts
+        # can never overshoot ZIVO_DB_POOL_MAX_ACTIVE.
         while True:
             with _COND:
                 if sum(int(v or 0) for v in _CHECKED_OUT.values()) < cap:
+                    _CHECKED_OUT[key] = int(_CHECKED_OUT.get(key) or 0) + 1
                     break
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
                     raise RuntimeError("database connection pool is busy; try again shortly")
                 _STATS["waited"] += 1
                 _COND.wait(timeout=min(0.1, remaining))
-        now = time.monotonic()
-        with _COND:
-            items = _IDLE.get(key)
-            while items:
-                cand, ts = items.pop()
-                if getattr(cand, "closed", False) or (now - ts) > _idle_ttl():
-                    _close_quiet(cand)
-                    _STATS["closed_idle"] += 1
-                    continue
-                conn = cand
-                break
-            if not items and key in _IDLE:
-                _IDLE.pop(key, None)
-        if conn is not None:
-            try:
-                conn.execute("SELECT set_config('search_path', %s, false)", (schema,))
-                conn.commit()
-                _STATS["reused"] += 1
-            except Exception:
+        try:
+            now = time.monotonic()
+            with _COND:
+                items = _IDLE.get(key)
+                while items:
+                    cand, ts = items.pop()
+                    if getattr(cand, "closed", False) or (now - ts) > _idle_ttl():
+                        _close_quiet(cand)
+                        _STATS["closed_idle"] += 1
+                        continue
+                    conn = cand
+                    break
+                if not items and key in _IDLE:
+                    _IDLE.pop(key, None)
+            if conn is not None:
+                try:
+                    conn.execute("SELECT set_config('search_path', %s, false)", (schema,))
+                    conn.commit()
+                    with _LOCK:
+                        _STATS["reused"] += 1
+                except Exception:
+                    _close_quiet(conn)
+                    conn = None
+            if conn is None:
+                conn = _new_conn(url, schema)
+                with _LOCK:
+                    _STATS["created"] += 1
+            return PooledConnection(self, conn, key)
+        except Exception:
+            if conn is not None:
                 _close_quiet(conn)
-                conn = None
-        if conn is None:
-            conn = _new_conn(url, schema)
-            _STATS["created"] += 1
-        with _LOCK:
-            _CHECKED_OUT[key] = int(_CHECKED_OUT.get(key) or 0) + 1
-        return PooledConnection(self, conn, key)
+            with _COND:
+                n = int(_CHECKED_OUT.get(key) or 0)
+                _CHECKED_OUT[key] = max(0, n - 1)
+                if not _CHECKED_OUT[key]:
+                    _CHECKED_OUT.pop(key, None)
+                _STATS["errors"] += 1
+                _COND.notify_all()
+            raise
 
     def release(self, key, conn) -> None:
         with _COND:
@@ -260,3 +279,6 @@ def close_idle() -> int:
                 _close_quiet(conn)
                 n += 1
     return n
+
+
+atexit.register(close_idle)

@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  // Nav gets a slightly deeper surface once the page scrolls.
+  // Header gets a stronger hairline border once scrolled.
   var navWrap = document.getElementById("zvNavWrap");
   if (navWrap) {
     var onScroll = function () {
@@ -26,6 +26,78 @@
       el.classList.remove("is-spotlight");
     }, 1800));
   }
+
+  // Hero console tabs: Ask / Voice / Upload.
+  var consoleTabs = Array.prototype.slice.call(document.querySelectorAll("[data-zv-tab]"));
+  var consolePanels = Array.prototype.slice.call(document.querySelectorAll(".zv-console-panel"));
+  function activateConsoleTab(tab) {
+    var targetId = tab.getAttribute("aria-controls");
+    consoleTabs.forEach(function (btn) {
+      var selected = btn === tab;
+      btn.setAttribute("aria-selected", selected ? "true" : "false");
+      btn.tabIndex = selected ? 0 : -1;
+    });
+    consolePanels.forEach(function (panel) {
+      panel.hidden = panel.id !== targetId;
+    });
+  }
+  consoleTabs.forEach(function (tab, idx) {
+    tab.tabIndex = idx === 0 ? 0 : -1;
+    tab.addEventListener("click", function () {
+      activateConsoleTab(tab);
+    });
+    tab.addEventListener("keydown", function (e) {
+      var nextIdx = -1;
+      if (e.key === "ArrowRight") nextIdx = (idx + 1) % consoleTabs.length;
+      else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + consoleTabs.length) % consoleTabs.length;
+      else if (e.key === "Home") nextIdx = 0;
+      else if (e.key === "End") nextIdx = consoleTabs.length - 1;
+      else return;
+      e.preventDefault();
+      activateConsoleTab(consoleTabs[nextIdx]);
+      consoleTabs[nextIdx].focus();
+    });
+  });
+
+  // Hero console copy buttons.
+  function legacyCopy(text) {
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch (e) {
+      return false;
+    }
+  }
+  var copyButtons = Array.prototype.slice.call(document.querySelectorAll("[data-zv-copy]"));
+  copyButtons.forEach(function (btn) {
+    var timer = null;
+    btn.addEventListener("click", function () {
+      var text = btn.getAttribute("data-zv-copy") || "";
+      if (!text) return;
+      var setLabel = function (ok) {
+        btn.classList.toggle("is-done", !!ok);
+        btn.textContent = ok ? "Copied" : "Copy failed";
+        if (timer) window.clearTimeout(timer);
+        timer = window.setTimeout(function () {
+          btn.classList.remove("is-done");
+          btn.textContent = "Copy";
+        }, 1600);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { setLabel(true); }).catch(function () { setLabel(legacyCopy(text)); });
+      } else {
+        setLabel(legacyCopy(text));
+      }
+    });
+  });
 
   // Sample lesson: quick check with friendly feedback.
   var feedback = document.getElementById("zvQuizFeedback");

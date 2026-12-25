@@ -599,21 +599,73 @@ def _prune_jobs_locked(now: float) -> None:
         _JOBS.pop(jid, None)
 
 
+def upload_dir() -> str:
+    """Shared directory for pending audio uploads (visible to both web and worker containers)."""
+    configured = str(os.environ.get("ZIVO_AUDIO_UPLOAD_DIR") or "").strip()
+    if configured:
+        os.makedirs(configured, exist_ok=True)
+        return configured
+    return tempfile.gettempdir()
+
+
+def prune_stale_uploads(max_age_sec: Optional[float] = None) -> int:
+    """Delete abandoned ``zivo_audio_up*`` temp files older than ``max_age_sec``."""
+    if max_age_sec is None:
+        raw = str(os.environ.get("ZIVO_AUDIO_UPLOAD_TTL_SEC") or "86400").strip()
+        try:
+            max_age_sec = float(raw)
+        except (TypeError, ValueError):
+            max_age_sec = 86400.0
+    ttl = max(60.0, float(max_age_sec))
+    base = upload_dir()
+    cutoff = time.time() - ttl
+    removed = 0
+    try:
+        entries = list(os.scandir(base))
+    except OSError:
+        return 0
+    for ent in entries:
+        try:
+            if not ent.is_file(follow_symlinks=False):
+                continue
+            if "zivo_audio_up" not in ent.name:
+                continue
+            if ent.stat(follow_symlinks=False).st_mtime < cutoff:
+                os.remove(ent.path)
+                removed += 1
+        except OSError:
+            continue
+    return removed
+
+
+def _max_active_per_tenant() -> int:
+    raw = str(os.environ.get("ZIVO_AUDIO_MAX_PER_TENANT") or "1").strip()
+    try:
+        val = int(raw)
+    except (TypeError, ValueError):
+        val = 1
+    return max(1, min(val, 8))
+
+
 def _active_job_for_tenant_locked(tenant_key: str) -> Optional[Dict[str, Any]]:
-    for job in _JOBS.values():
-        if job.get("tenant") == tenant_key and job.get("status") in ("queued", "running") and not job.get("cancel_event").is_set():
-            return job
-    return None
+    active = [
+        job for job in _JOBS.values()
+        if job.get("tenant") == tenant_key and job.get("status") in ("queued", "running") and not job.get("cancel_event").is_set()
+    ]
+    return active[0] if len(active) >= _max_active_per_tenant() else None
 
 
 def _db_active_audio_job(tenant_key: str) -> Optional[Dict[str, Any]]:
     try:
         with history_db._connect() as conn:
-            row = conn.execute(
+            rows = conn.execute(
                 "SELECT * FROM jobs WHERE kind = 'audio_ingest' AND status IN ('pending', 'running') "
-                "ORDER BY created_at DESC LIMIT 1"
-            ).fetchone()
-        return dict(row) if row else None
+                "ORDER BY created_at DESC LIMIT %s",
+                (_max_active_per_tenant(),),
+            ).fetchall()
+        if len(rows) >= _max_active_per_tenant():
+            return dict(rows[0])
+        return None
     except Exception:
         return None
 

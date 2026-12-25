@@ -401,6 +401,29 @@
   }
 
 
+  function pollUploadJob(jobId, maxWaitMs) {
+    var deadline = Date.now() + (maxWaitMs || 300000);
+    function step() {
+      if (Date.now() >= deadline) {
+        return Promise.reject(new Error('Still working in the background. Check Study jobs on Today.'));
+      }
+      return fetch('/api/jobs/' + encodeURIComponent(String(jobId)), { cache: 'no-store' })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; }); })
+        .then(function (res) {
+          if (!res.ok || !res.data || !res.data.ok || !res.data.job) {
+            throw new Error((res.data && res.data.error) || 'Could not check background job status.');
+          }
+          var job = res.data.job;
+          if (job.status === 'ready') return job.result || {};
+          if (job.status === 'failed' || job.status === 'cancelled') {
+            throw new Error(job.error || 'Could not build a study set from that file.');
+          }
+          return new Promise(function (resolve) { setTimeout(resolve, 1500); }).then(step);
+        });
+    }
+    return step();
+  }
+
   function startUploadStudySet(item) {
     if (!item || item.status !== 'ready' || !item.documentId || item._studying) return;
     item._studying = true;
@@ -408,24 +431,29 @@
     var base = String(item.name || 'Study set').replace(/\.[A-Za-z0-9]{1,8}$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 80) || 'Study set';
     fetch('/api/quiz_packs', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ document_ids: [String(item.documentId)], count: 5, title: base, topic: base })
+      body: JSON.stringify({ document_ids: [String(item.documentId)], count: 5, title: base, topic: base, async: true })
     }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, status: r.status, data: d }; }); })
       .then(function (res) {
-        item._studying = false;
         if (!res.ok || !res.data || !res.data.ok) {
-          if (typeof window.toast === 'function') window.toast((res.data && res.data.error) || 'Could not build a study set from that file.');
-          updateChip(item);
-          return;
+          throw new Error((res.data && res.data.error) || 'Could not build a study set from that file.');
         }
-        var total = Number(res.data.total_items) || 0;
+        if (res.data.job_id && res.data.status !== 'ready') {
+          if (typeof window.toast === 'function') window.toast('Building study set in the background. You can close this page anytime.');
+          return pollUploadJob(res.data.job_id);
+        }
+        return res.data;
+      })
+      .then(function (payload) {
+        item._studying = false;
+        var total = Number(payload && payload.total_items) || 0;
         if (typeof window.toast === 'function') window.toast('Study set ready: ' + total + ' questions added to Practice and Review.');
         try { if (typeof window.refreshReviewBadge === 'function') window.refreshReviewBadge(); } catch (e) {}
         if (item.dom) item.dom.meta.textContent += ' · Study set ready';
         updateChip(item);
         try { if (typeof window.openReviewOverlay === 'function') window.openReviewOverlay('review'); } catch (e) {}
-      }).catch(function () {
+      }).catch(function (err) {
         item._studying = false;
-        if (typeof window.toast === 'function') window.toast('Could not build a study set from that file.');
+        if (typeof window.toast === 'function') window.toast((err && err.message) || 'Could not build a study set from that file.');
         updateChip(item);
       });
   }

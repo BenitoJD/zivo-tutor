@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f2ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111419" media="(prefers-color-scheme: dark)">
 <title>Sign in · Zivo</title>
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="/site/assets/favicon.svg" type="image/svg+xml">
@@ -14,38 +16,42 @@ try { var zt = localStorage.getItem('zivo-theme'); if (zt === 'light' || zt === 
 <style>
   :root {
     color-scheme: light;
-    --stage: #efefed; --panel: #ffffff; --panel-soft: #f7f7f5; --card: #ffffff;
-    --ink: #0d0d0d; --ink-2: #333330; --muted: #646461; --faint: #747471;
-    --line: #e8e8e5; --line-strong: #d6d6d1; --soft: #f3f3f1; --focus: #0d0d0d;
-    --primary: #0d0d0d; --primary-hover: #292929; --on-primary: #ffffff;
-    --showcase: #111111; --showcase-ink: #f7f7f4; --showcase-muted: #b7b7b2; --showcase-line: rgba(255,255,255,.13);
-    --ok: #166534; --err: #9f2f24; --err-bg: #fff4f2; --err-line: #f0c8c1;
-    --shadow-shell: 0 36px 90px -48px rgba(0,0,0,.32), 0 2px 6px rgba(0,0,0,.04);
-    --shadow-card: 0 18px 48px -32px rgba(0,0,0,.22);
-    --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --stage: #f4f2ee; --panel: #ffffff; --panel-soft: #faf9f6; --card: #ffffff;
+    --ink: #17181a; --ink-2: #3d3c38; --muted: #686661; --faint: #7d7a74;
+    --line: #e3e1dc; --line-strong: #d4d1cb; --soft: #eeebe5; --focus: #e6461d;
+    --primary: #14181f; --primary-hover: #232a35; --on-primary: #ffffff;
+    --showcase: #14181f; --showcase-ink: #f5f7fa; --showcase-muted: #b0b8c4; --showcase-line: rgba(255,255,255,.14);
+    --summit: #fb5b34;
+    --ok: #15803d; --err: #9f2f24; --err-bg: #fff4f2; --err-line: #f0c8c1;
+    --shadow-shell: 0 28px 72px -46px rgba(14,18,26,.34), 0 1px 2px rgba(0,0,0,.04);
+    --shadow-card: 0 1px 2px rgba(0,0,0,.04);
+    --font: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --mono: 'IBM Plex Mono', 'SF Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }
   html[data-theme="dark"] {
     color-scheme: dark;
-    --stage: #0b0b0b; --panel: #171717; --panel-soft: #171717; --card: #212121;
-    --ink: #ececec; --ink-2: #cfcfcb; --muted: #b1b1ad; --faint: #9b9b97;
-    --line: #303030; --line-strong: #454545; --soft: #2a2a2a; --focus: #ececec;
-    --primary: #ececec; --primary-hover: #ffffff; --on-primary: #171717;
-    --showcase: #111111; --showcase-ink: #f7f7f4; --showcase-muted: #b7b7b2; --showcase-line: rgba(255,255,255,.13);
+    --stage: #111419; --panel: #14181f; --panel-soft: #14181f; --card: #181d25;
+    --ink: #f2f4f7; --ink-2: #c6ccd4; --muted: #9aa3af; --faint: #7d8794;
+    --line: #252c36; --line-strong: #343e4c; --soft: #222933; --focus: #fb5b34;
+    --primary: #fb5b34; --primary-hover: #ff6c49; --on-primary: #14181f;
+    --showcase: #0d1015; --showcase-ink: #f5f7fa; --showcase-muted: #a6b0bd; --showcase-line: rgba(255,255,255,.12);
+    --summit: #fb5b34;
     --ok: #8fdcb2; --err: #ffb4ab; --err-bg: #2a1717; --err-line: #6b3030;
-    --shadow-shell: 0 36px 90px -48px rgba(0,0,0,.75), 0 2px 6px rgba(0,0,0,.25);
-    --shadow-card: 0 18px 48px -32px rgba(0,0,0,.5);
+    --shadow-shell: 0 36px 90px -48px rgba(0,0,0,.78);
+    --shadow-card: none;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       color-scheme: dark;
-      --stage: #0b0b0b; --panel: #171717; --panel-soft: #171717; --card: #212121;
-      --ink: #ececec; --ink-2: #cfcfcb; --muted: #b1b1ad; --faint: #9b9b97;
-      --line: #303030; --line-strong: #454545; --soft: #2a2a2a; --focus: #ececec;
-      --primary: #ececec; --primary-hover: #ffffff; --on-primary: #171717;
-      --showcase: #111111; --showcase-ink: #f7f7f4; --showcase-muted: #b7b7b2; --showcase-line: rgba(255,255,255,.13);
+      --stage: #111419; --panel: #14181f; --panel-soft: #14181f; --card: #181d25;
+      --ink: #f2f4f7; --ink-2: #c6ccd4; --muted: #9aa3af; --faint: #7d8794;
+      --line: #252c36; --line-strong: #343e4c; --soft: #222933; --focus: #fb5b34;
+      --primary: #fb5b34; --primary-hover: #ff6c49; --on-primary: #14181f;
+      --showcase: #0d1015; --showcase-ink: #f5f7fa; --showcase-muted: #a6b0bd; --showcase-line: rgba(255,255,255,.12);
+      --summit: #fb5b34;
       --ok: #8fdcb2; --err: #ffb4ab; --err-bg: #2a1717; --err-line: #6b3030;
-      --shadow-shell: 0 36px 90px -48px rgba(0,0,0,.75), 0 2px 6px rgba(0,0,0,.25);
-      --shadow-card: 0 18px 48px -32px rgba(0,0,0,.5);
+      --shadow-shell: 0 36px 90px -48px rgba(0,0,0,.78);
+      --shadow-card: none;
     }
   }
   * { box-sizing: border-box; }
@@ -55,45 +61,44 @@ try { var zt = localStorage.getItem('zivo-theme'); if (zt === 'light' || zt === 
   :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 10px; }
 
   .stage { min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: clamp(16px, 3vw, 34px); background: var(--stage); }
-  .shell { width: min(1180px, 100%); min-height: min(760px, calc(100dvh - 68px)); display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); overflow: hidden; border: 1px solid var(--line); border-radius: 30px; background: var(--panel); box-shadow: var(--shadow-shell); }
+  .shell { width: min(1160px, 100%); min-height: min(740px, calc(100dvh - 64px)); display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); overflow: hidden; border: 1px solid var(--line-strong); border-radius: 16px; background: var(--panel); box-shadow: var(--shadow-shell); }
 
   .showcase { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding: 36px clamp(30px, 3.4vw, 46px) 32px; background: var(--showcase); color: var(--showcase-ink); }
-  .showcase::before { content: ""; position: absolute; left: -130px; top: 18%; width: 460px; height: 460px; border-radius: 50%; background: radial-gradient(circle, rgba(76,130,244,.24) 0%, rgba(76,130,244,.07) 44%, rgba(76,130,244,0) 72%); filter: blur(12px); pointer-events: none; }
   .showcase > * { position: relative; z-index: 1; }
   .brand { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; color: inherit; text-decoration: none; font-size: 23px; font-weight: 700; letter-spacing: -.055em; line-height: 1; white-space: nowrap; }
-  .brand .orb-dot { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #f0f6ff 0%, #a7c8ff 17%, #4c82f4 44%, #1c4dbe 72%, #0b2168 100%); box-shadow: 0 2px 5px -1px rgba(20,70,200,.45); }
+  .brand .orb-dot { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: var(--summit); }
   .showcase-copy { margin: 12px 0 auto; max-width: 410px; }
   .orb-stage { position: relative; isolation: isolate; width: clamp(104px, 10vw, 132px); height: clamp(104px, 10vw, 132px); margin-bottom: 28px; }
-  .orb-stage::before { content: ""; position: absolute; inset: -36%; z-index: -1; border-radius: 50%; background: radial-gradient(circle, rgba(76,130,244,.30) 0%, rgba(76,130,244,.09) 44%, rgba(76,130,244,0) 72%); filter: blur(14px); animation: orbBreath 7s ease-in-out infinite; }
-  .orb-visual { position: relative; width: 100%; height: 100%; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #f4f8ff 0%, #a7c8ff 17%, #4c82f4 44%, #1c4dbe 72%, #0b2168 100%); box-shadow: 0 24px 46px -18px rgba(47,102,245,.55), inset -10px -14px 22px rgba(6,18,64,.28), inset 8px 10px 16px rgba(255,255,255,.34); }
-  .orb-visual::after { content: ""; position: absolute; left: 22%; top: 15%; width: 30%; height: 16%; border-radius: 50%; background: rgba(255,255,255,.65); filter: blur(2px); transform: rotate(-28deg); }
-  @keyframes orbBreath { 0%, 100% { opacity: .68; transform: scale(.95); } 50% { opacity: 1; transform: scale(1.06); } }
-  .showcase-kicker { margin: 0 0 14px; color: #c9c9c3; font-size: 10.5px; font-weight: 650; letter-spacing: .15em; text-transform: uppercase; }
-  .showcase h2 { margin: 0 0 18px; font-size: clamp(2.75rem, 4.4vw, 3.8rem); font-weight: 650; line-height: .99; letter-spacing: -.05em; color: var(--showcase-ink); }
-  .showcase h2 span { display: block; color: #a2a29d; font-weight: 500; }
+  .orb-visual { position: relative; width: 100%; height: 100%; border-radius: 50%; background: linear-gradient(155deg, #252c36 0%, #171c24 62%, #11151b 100%); border: 1px solid rgba(255,255,255,.14); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
+  .orb-visual::after { content: ""; position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--summit); }
+  .showcase-kicker { margin: 0 0 14px; color: #b7c0cc; font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; }
+  .showcase h2 { margin: 0 0 18px; font-size: clamp(2.65rem, 4.2vw, 3.65rem); font-weight: 600; line-height: 1.01; letter-spacing: -.035em; color: var(--showcase-ink); }
+  .showcase h2 span { display: block; color: #8f9aa8; font-weight: 500; }
   .showcase-sub { margin: 0 0 24px; max-width: 345px; color: var(--showcase-muted); font-size: 15px; line-height: 1.6; }
   .showcase-points { list-style: none; margin: 0; padding: 0; display: grid; gap: 11px; }
   .showcase-points li { display: flex; align-items: center; gap: 11px; color: #e8e8e4; font-size: 13.5px; font-weight: 500; line-height: 1.35; }
   .point-ico { width: 25px; height: 25px; flex: 0 0 25px; display: grid; place-items: center; border: 1px solid var(--showcase-line); border-radius: 50%; background: rgba(255,255,255,.055); color: #dcdcd6; }
   .point-ico svg { display: block; width: 13px; height: 13px; }
-  .showcase-foot { margin: 22px 0 0; color: #9e9e99; font-size: 11.5px; font-weight: 500; line-height: 1.45; }
+  .showcase-foot { margin: 22px 0 0; color: #8f9aa8; font-family: var(--mono); font-size: 11.5px; font-weight: 400; line-height: 1.45; }
 
   .auth-pane { display: flex; flex-direction: column; min-width: 0; padding: 24px clamp(24px, 3.6vw, 50px) 22px; background: var(--panel-soft); }
   .auth-top { display: flex; align-items: center; justify-content: flex-end; gap: 14px; min-height: 36px; }
-  .mobile-brand { display: none; margin-right: auto; color: var(--ink); }
+  .auth-top-brand { display: none; flex-direction: column; align-items: flex-start; gap: 3px; margin-right: auto; min-width: 0; }
+  .mobile-brand { display: none; color: var(--ink); }
+  .mobile-tagline { display: none; margin: 0; color: var(--muted); font-family: var(--mono); font-size: 10px; font-weight: 500; letter-spacing: .04em; line-height: 1.2; white-space: nowrap; }
   .home-link { display: inline-flex; align-items: center; gap: 6px; padding: 7px 10px; border-radius: 999px; color: var(--muted); font-size: 12px; font-weight: 600; line-height: 1; text-decoration: none; transition: background-color .15s ease, color .15s ease; }
   .home-link svg { display: block; width: 12px; height: 12px; }
   .home-link:hover { background: var(--soft); color: var(--ink); }
   .auth-main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 18px 0 16px; }
-  .auth-card { width: 100%; max-width: 432px; padding: 34px 34px 28px; border: 1px solid var(--line); border-radius: 26px; background: var(--card); box-shadow: var(--shadow-card); }
-  .kicker { display: flex; align-items: center; gap: 8px; margin: 0 0 11px; color: var(--muted); font-size: 10.5px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
-  .kicker::before { content: ""; width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; background: var(--ink); opacity: .68; }
+  .auth-card { width: 100%; max-width: 432px; padding: 32px 32px 26px; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--card); box-shadow: inset 0 3px 0 var(--summit), var(--shadow-card); }
+  .kicker { display: flex; align-items: center; gap: 8px; margin: 0 0 11px; color: var(--muted); font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; }
+  .kicker::before { content: ""; width: 6px; height: 6px; flex: 0 0 6px; border-radius: 50%; background: var(--summit); }
   h1 { margin: 0 0 10px; color: var(--ink); font-size: clamp(2rem, 3.2vw, 2.45rem); font-weight: 650; line-height: 1.05; letter-spacing: -.04em; }
   .lead { margin: 0 0 24px; max-width: 360px; color: var(--muted); font-size: 14.5px; line-height: 1.58; }
   .error { display: none; margin: 0 0 16px; padding: 10px 12px; border: 1px solid var(--err-line); border-radius: 11px; background: var(--err-bg); color: var(--err); font-size: 12.5px; line-height: 1.45; }
   .error.is-on { display: block; }
   .auth-actions { display: block; }
-  .google-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 52px; padding: 12px 18px; border: 1px solid var(--primary); border-radius: 14px; background: var(--primary); color: var(--on-primary); text-decoration: none; font-weight: 600; font-size: 14.5px; transition: background-color .15s ease, border-color .15s ease, transform .12s ease; }
+  .google-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 48px; padding: 11px 16px; border: 1px solid var(--primary); border-radius: 8px; background: var(--primary); color: var(--on-primary); text-decoration: none; font-weight: 600; font-size: 14.5px; transition: background-color .15s ease, border-color .15s ease, transform .12s ease; }
   .google-btn:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
   .google-btn:active { transform: scale(.985); }
   .google-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
@@ -102,7 +107,7 @@ try { var zt = localStorage.getItem('zivo-theme'); if (zt === 'light' || zt === 
   .micro { margin: 10px 2px 0; color: var(--muted); font-size: 11.5px; line-height: 1.5; }
   .divider { display: flex; align-items: center; gap: 12px; margin: 18px 0 14px; color: var(--faint); font-size: 10.5px; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; }
   .divider::before, .divider::after { content: ""; height: 1px; flex: 1; background: var(--line); }
-  .guest-link { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; padding: 11px 16px; border: 1px solid var(--line-strong); border-radius: 14px; background: transparent; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14px; transition: background-color .15s ease, border-color .15s ease, transform .12s ease; }
+  .guest-link { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 46px; padding: 10px 16px; border: 1px solid var(--line-strong); border-radius: 8px; background: transparent; color: var(--ink); text-decoration: none; font-weight: 500; font-size: 14px; transition: background-color .15s ease, border-color .15s ease, transform .12s ease; }
   .guest-link svg { display: block; width: 14px; height: 14px; color: var(--muted); transition: transform .15s ease, color .15s ease; }
   .guest-link:hover { border-color: var(--ink); background: var(--soft); }
   .guest-link:hover svg { color: var(--ink); transform: translateX(2px); }
@@ -173,7 +178,9 @@ try { var zt = localStorage.getItem('zivo-theme'); if (zt === 'light' || zt === 
     .showcase { display: none; }
     .auth-pane { min-height: 100vh; min-height: 100dvh; padding: 20px 20px 26px; background: var(--panel); }
     .auth-top { margin-bottom: 8px; }
+    .auth-top-brand { display: flex; }
     .mobile-brand { display: inline-flex; }
+    .mobile-tagline { display: block; }
     .auth-main { align-items: center; padding: 10px 0 18px; }
     .auth-card { max-width: 440px; padding: 8px 4px 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
     .auth-footer { margin-top: 4px; }
@@ -198,12 +205,12 @@ try { var zt = localStorage.getItem('zivo-theme'); if (zt === 'light' || zt === 
       <a class="brand" href="/site/" aria-label="Zivo home"><span>zivo</span><span class="orb-dot" aria-hidden="true"></span></a>
       <div class="showcase-copy">
         <div class="orb-stage" aria-hidden="true"><div class="orb-visual"></div></div>
-        <p class="showcase-kicker">Voice-first AI tutor</p>
+        <p class="showcase-kicker">Learn anything</p>
         <h2>Learn anything,<br> <span>out loud.</span></h2>
         <p class="showcase-sub">Ask by voice or text. Zivo explains clearly, checks what stuck, and helps you remember it.</p>
         <ul class="showcase-points">
           <li><span class="point-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h7.5L18 7v13.5H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"/><path d="M14.5 3.5V7H18M9 11h6M9 14.5h4.5"/></svg></span><span>Grounded in your own notes</span></li>
-          <li><span class="point-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.9 5.3L19 10l-5.1 1.7L12 17l-1.9-5.3L5 10l5.1-1.7L12 3Z"/><path d="m18.5 15 .8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z"/></svg></span><span>Quizzes, diagrams and study blocks</span></li>
+          <li><span class="point-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-9 4.5L12 12l9-4.5L12 3Z"/><path d="m3 12.5 9 4.5 9-4.5"/><path d="m3 17.5 9 4.5 9-4.5"/></svg></span><span>Quizzes, diagrams and study blocks</span></li>
           <li><span class="point-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.5-4.4L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.4L20 16"/><path d="M20 20v-4h-4"/></svg></span><span>Spaced review that brings ideas back</span></li>
         </ul>
       </div>
@@ -212,7 +219,10 @@ try { var zt = localStorage.getItem('zivo-theme'); if (zt === 'light' || zt === 
 
     <section class="auth-pane">
       <header class="auth-top">
-        <a class="brand mobile-brand" href="/site/" aria-label="Zivo home"><span>zivo</span><span class="orb-dot" aria-hidden="true"></span></a>
+        <div class="auth-top-brand">
+          <a class="brand mobile-brand" href="/site/" aria-label="Zivo home"><span>zivo</span><span class="orb-dot" aria-hidden="true"></span></a>
+          <p class="mobile-tagline">Learn anything, out loud.</p>
+        </div>
         <a class="home-link" href="/site/"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>Back to Zivo home</span></a>
       </header>
       <main class="auth-main">
@@ -220,7 +230,7 @@ try { var zt = localStorage.getItem('zivo-theme'); if (zt === 'light' || zt === 
           <div class="auth-heading">
             <p class="kicker">Welcome back</p>
             <h1>Sign in to Zivo</h1>
-            <p class="lead">Use your Google account to open your personal tutor workspace. Voice, notes, quick checks and spaced review wait inside.</p>
+            <p class="lead">Sign in to learn anything in one calm place. Your notes, voice chats, diagrams and spaced review stay with you.</p>
           </div>
           <div class="error" id="authError" role="alert"></div>
           <div class="auth-actions">
@@ -376,8 +386,8 @@ try { var zt = localStorage.getItem('zivo-theme'); if (zt === 'light' || zt === 
     toggle.addEventListener('click', function () {
       if (!form) return;
       var open = !!form.hidden;
-      if (open && code === 'not_allowed') kindSel.value = 'waitlist';
-      if (open && code === 'full') kindSel.value = 'higher_limits';
+      if (open && code === 'not_allowed' && kindSel) kindSel.value = 'waitlist';
+      if (open && code === 'full' && kindSel) kindSel.value = 'higher_limits';
       showForm(open);
       if (open && emailInp) { try { emailInp.focus(); } catch (e) {} }
     });

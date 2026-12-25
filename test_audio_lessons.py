@@ -270,6 +270,52 @@ class AudioLessonRouteTests(unittest.TestCase):
         self.assertEqual(self._post('/api/audio_lessons', {'source_kind': 'bad', 'text': 'x' * 100}).sent[0], 400)
         self.assertEqual(self._post('/api/audio_lessons/999999/retry', {}).sent[0], 404)
 
+    def test_audio_lesson_job_runner_and_resume_skips_completed_segments(self):
+        import job_runner
+        job_runner.reset_for_tests()
+        self.addCleanup(job_runner.reset_for_tests)
+        synth_calls = []
+
+        def fake_synth(text, *, voice, lang, speed=1.0):
+            synth_calls.append(text)
+            return {'audio_b64': wav_b64(), 'adur': 1.0, 'secs': 0.01, 'key': 'k%d' % len(synth_calls), 'timing': None}
+
+        # Create a lesson via API without mocking start_background_synthesis so it queues via job_runner.
+        with mock.patch.object(audio_lessons, 'synthesize_text', side_effect=fake_synth):
+            h = self._post('/api/audio_lessons', {
+                'source_kind': 'text',
+                'text': 'Cells store genetic material in the nucleus and use membranes to control transport.',
+                'source_label': 'Cell biology job', 'language': 'en', 'voices': ['Mia', 'Dean'],
+            })
+            self.assertEqual(h.sent[0], 202)
+            lid = h.sent[1]['lesson']['id']
+            deadline = __import__('time').time() + 10.0
+            lesson = None
+            while __import__('time').time() < deadline:
+                lesson = audio_lessons.get_lesson(lid)
+                if lesson and lesson.get('status') in ('ready', 'failed'):
+                    break
+                __import__('time').sleep(0.05)
+        self.assertIsNotNone(lesson)
+        self.assertEqual(lesson['status'], 'ready', lesson)
+        self.assertTrue(synth_calls)
+        jobs = job_runner.list_jobs('public', kind='audio_lesson', limit=5)
+        self.assertTrue(any(j['status'] == 'ready' and (j.get('result') or {}).get('lesson_id') == lid for j in jobs), jobs)
+
+        # Resume path: mark back to generating with first segment already populated, ensure no duplicate TTS call.
+        first_only = [lesson['segments'][0]]
+        audio_lessons._update_row(lid, status='generating', segments=first_only, progress=10)
+        resumed_calls = []
+
+        def fake_resume_synth(text, *, voice, lang, speed=1.0):
+            resumed_calls.append(text)
+            return {'audio_b64': wav_b64(), 'adur': 1.0, 'secs': 0.01, 'key': 'rk%d' % len(resumed_calls), 'timing': None}
+
+        with mock.patch.object(audio_lessons, 'synthesize_text', side_effect=fake_resume_synth):
+            resumed = audio_lessons.synthesize_lesson(lid)
+        self.assertEqual(resumed['status'], 'ready')
+        self.assertEqual(len(resumed_calls), len(lesson['segments']) - 1)
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

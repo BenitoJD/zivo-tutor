@@ -98,32 +98,32 @@ const SNAP = `(() => {
     await c.shot('login-light');
     check('Light desktop renders a centered, contained split sign-in shell that fits 1440x900 without overflow',
       okLight && light.theme === 'light' && light.shell && Math.abs((light.shell.l + light.shell.r) / 2 - light.vw / 2) <= 1 && light.shell.w >= 1120 && light.shell.w <= 1185 &&
-      light.shell.h >= 740 && light.shell.h <= 770 && light.shell.t >= 30 && light.shell.b <= light.vh - 30 &&
-      light.shellRadius === '30px' && light.shellBorder !== 'rgba(0, 0, 0, 0)' && light.shellShadow !== 'none' && light.show.w >= 480 && light.show.w <= 540 &&
-      light.showDisplay !== 'none' && light.showBg === 'rgb(17, 17, 17)' && light.paneBg === 'rgb(247, 247, 245)' && light.cardBg === 'rgb(255, 255, 255)' &&
+      light.shell.h >= 735 && light.shell.h <= 770 && light.shell.t >= 30 && light.shell.b <= light.vh - 30 &&
+      light.shellRadius === '16px' && light.shellBorder !== 'rgba(0, 0, 0, 0)' && light.shellShadow !== 'none' && light.show.w >= 480 && light.show.w <= 540 &&
+      light.showDisplay !== 'none' && light.showBg === 'rgb(20, 24, 31)' && light.paneBg === 'rgb(250, 249, 246)' && light.cardBg === 'rgb(255, 255, 255)' &&
       light.card && light.card.r - light.card.l >= 420 && light.card.r - light.card.l <= 440 && light.cardInsidePane && light.cardInsideShell && light.footerInsidePane &&
       light.overflows === 0 && light.docs && light.sw <= light.vw + 1,
       JSON.stringify(light));
 
-    check('Showcase has the neutral dark stage, orb material, system sans headline and three real icon feature rows (no empty marker boxes)',
+    check('Showcase has the granite dark stage, orb material, system sans headline and three real icon feature rows (no empty marker boxes)',
       light.brandText === 'zivo' && light.brandHref === '/site/' && light.orb.w >= 120 && light.orb.h >= 120 && light.orb.h <= 140 && light.orbRadius === '50%' &&
-      /radial-gradient/.test(light.orbBgImg) && light.orbGlowAnim === 'orbBreath' && light.kicker === 'Voice-first AI tutor' &&
-      light.h2 === 'Learn anything, out loud.' && parseFloat(light.h2Size) >= 55 && light.h2Weight === '650' && light.h2Color === 'rgb(247, 247, 244)' &&
+      /linear-gradient/.test(light.orbBgImg) && light.orbGlowAnim === 'none' && light.kicker === 'Learn anything' &&
+      light.h2 === 'Learn anything, out loud.' && parseFloat(light.h2Size) >= 55 && Number(light.h2Weight) >= 600 && light.h2Color === 'rgb(245, 247, 250)' &&
       !/Georgia|New York|Iowan|Palatino|Times/i.test(light.h2Family) && light.sub.length > 50 &&
       light.points.length === 3 && light.points.every(p => p.icon && p.iconBg !== 'rgba(0, 0, 0, 0)' && p.iconColor === 'rgb(220, 220, 214)') &&
       light.points[0].text === 'Grounded in your own notes' && light.points[1].text === 'Quizzes, diagrams and study blocks' && light.points[2].text === 'Spaced review that brings ideas back' &&
       /Free early access/.test(light.foot) && /No card needed/.test(light.foot),
       JSON.stringify({ orb: light.orb, h2: light.h2, size: light.h2Size, weight: light.h2Weight, pointCount: light.points.length, points: light.points }));
 
-    check('Auth card has clear hierarchy, system sans type, readable contrast and a neutral dark primary Google action',
-      light.cardRadius === '26px' && light.cardBorder === 'rgb(232, 232, 229)' && light.cardShadow !== 'none' && light.cardPad === '34px 34px' &&
-      light.kickerMain === 'Welcome back' && light.kickerBeforeBg === 'rgb(13, 13, 13)' && light.h1 === 'Sign in to Zivo' && light.h1Weight === '650' &&
+    check('Auth card has clear hierarchy, system sans type, readable contrast and a granite dark primary Google action',
+      light.cardRadius === '12px' && light.cardBorder === 'rgb(212, 209, 203)' && light.cardShadow !== 'none' && light.cardPad === '32px 32px' &&
+      light.kickerMain === 'Welcome back' && light.kickerBeforeBg === 'rgb(251, 91, 52)' && light.h1 === 'Sign in to Zivo' && Number(light.h1Weight) >= 600 &&
       !/Georgia|New York|Iowan|Palatino|Times/i.test(light.h1Family) && light.h1Contrast >= 12 && light.leadContrast >= 4.5 &&
-      light.googleText === 'Continue with Google' && light.googleHref === '/auth/google' && light.googleBg === 'rgb(13, 13, 13)' && light.googleColor === 'rgb(255, 255, 255)' &&
-      light.googleRadius === '14px' && light.googleShadow === 'none' && light.googleContrast >= 12 &&
+      light.googleText === 'Continue with Google' && light.googleHref === '/auth/google' && light.googleBg === 'rgb(20, 24, 31)' && light.googleColor === 'rgb(255, 255, 255)' &&
+      light.googleRadius === '8px' && light.googleShadow === 'none' && light.googleContrast >= 12 &&
       light.googleMark && light.googleMark.w === 26 && light.googleMark.h === 26 && light.googleMarkBg === 'rgb(255, 255, 255)' && light.googleMarkSvg && light.googleMarkSvg.w === 15 &&
-      light.microCount === 2 && light.microColors.every(col => col === 'rgb(100, 100, 97)') &&
-      light.guestText === 'Continue without signing in' && light.guestHref === '/auth/guest' && light.guestColor === 'rgb(13, 13, 13)' && light.guestRadius === '14px' && light.guestContrast >= 12 && light.guestSvg && light.guestSvg.w === 14 &&
+      light.microCount === 2 && light.microColors.every(col => col === 'rgb(104, 102, 97)') &&
+      light.guestText === 'Continue without signing in' && light.guestHref === '/auth/guest' && light.guestColor === 'rgb(23, 24, 26)' && light.guestRadius === '8px' && light.guestContrast >= 12 && light.guestSvg && light.guestSvg.w === 14 &&
       light.divider === 'or' && light.toggleText === 'Request access' && light.toggleAria === 'false' && light.toggleControls === 'accessForm' &&
       light.toggleRadius === '999px' && light.toggleBg === 'rgb(255, 255, 255)' && light.formHidden === true && light.formDisplay === 'none' &&
       light.footLinks.length === 5 && light.footLinks.every(a => a.href && a.href.startsWith('/site/')) && /By continuing you agree/.test(light.legal),
@@ -143,9 +143,9 @@ const SNAP = `(() => {
     await c.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 });
     await c.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9, nativeVirtualKeyCode: 9 });
     guestFocus = await c.ev("(() => { const el = document.activeElement; if (!el || el.id !== 'guestContinue') return null; const cs = getComputedStyle(el); return { id: el.id, outlineStyle: cs.outlineStyle, outlineWidth: cs.outlineWidth, outlineColor: cs.outlineColor, outlineOffset: cs.outlineOffset }; })()");
-    check('Keyboard tabbing reaches Google then guest with crisp 2 px ink focus rings', 
-      focusSnap && focusSnap.tag === 'A' && focusSnap.outlineStyle === 'solid' && focusSnap.outlineWidth === '2px' && focusSnap.outlineColor === 'rgb(13, 13, 13)' && focusSnap.outlineOffset === '3px' &&
-      guestFocus && guestFocus.outlineStyle === 'solid' && guestFocus.outlineWidth === '2px' && guestFocus.outlineColor === 'rgb(13, 13, 13)' && guestFocus.outlineOffset === '3px',
+    check('Keyboard tabbing reaches Google then guest with crisp 2 px coral focus rings',
+      focusSnap && focusSnap.tag === 'A' && focusSnap.outlineStyle === 'solid' && focusSnap.outlineWidth === '2px' && focusSnap.outlineColor === 'rgb(230, 70, 29)' && focusSnap.outlineOffset === '3px' &&
+      guestFocus && guestFocus.outlineStyle === 'solid' && guestFocus.outlineWidth === '2px' && guestFocus.outlineColor === 'rgb(230, 70, 29)' && guestFocus.outlineOffset === '3px',
       JSON.stringify({ focusSnap, guestFocus }));
 
     // 2. Access request disclosure and submit states.
@@ -206,15 +206,15 @@ const SNAP = `(() => {
     const okDark = await go(c, 'dark', 1440, 900, false, 2);
     const dark = await c.ev(SNAP);
     await c.shot('login-dark');
-    check('Dark desktop uses the obsidian neutral palette, keeps the orb showcase and swaps the primary action to a light surface with dark text',
-      okDark && dark.theme === 'dark' && dark.stageBg === 'rgb(11, 11, 11)' && dark.shellBg === 'rgb(23, 23, 23)' && dark.shellBorder === 'rgb(48, 48, 48)' &&
-      dark.paneBg === 'rgb(23, 23, 23)' && dark.cardBg === 'rgb(33, 33, 33)' && dark.cardBorder === 'rgb(48, 48, 48)' && dark.cardShadow !== 'none' &&
-      dark.h1Color === 'rgb(236, 236, 236)' && dark.h1Contrast >= 12 && dark.leadContrast >= 4.5 && dark.paneH1Contrast >= 12 && dark.paneLeadContrast >= 4.5 &&
-      dark.showBg === 'rgb(17, 17, 17)' && dark.orb && dark.orb.w >= 120 &&
-      dark.googleBg === 'rgb(236, 236, 236)' && dark.googleColor === 'rgb(23, 23, 23)' && dark.googleContrast >= 12 && dark.googleBorder === 'rgb(236, 236, 236)' &&
-      dark.guestColor === 'rgb(236, 236, 236)' && dark.guestBorder === 'rgb(69, 69, 69)' && dark.guestBg === 'rgba(0, 0, 0, 0)' && dark.guestRadius === '14px' &&
-      dark.toggleBg === 'rgb(33, 33, 33)' && dark.toggleBorder === 'rgb(69, 69, 69)' && dark.microColors.every(col => col === 'rgb(177, 177, 173)') &&
-      dark.shell.h >= 740 && dark.shell.h <= 770 && dark.cardInsidePane && dark.footerInsidePane && dark.overflows === 0 && dark.docs && dark.sw <= dark.vw + 1,
+    check('Dark desktop uses the granite dark palette, keeps the orb showcase and uses high-contrast coral primary action',
+      okDark && dark.theme === 'dark' && dark.stageBg === 'rgb(17, 20, 25)' && dark.shellBg === 'rgb(20, 24, 31)' && dark.shellBorder === 'rgb(52, 62, 76)' &&
+      dark.paneBg === 'rgb(20, 24, 31)' && dark.cardBg === 'rgb(24, 29, 37)' && dark.cardBorder === 'rgb(52, 62, 76)' && dark.cardShadow === 'none' &&
+      dark.h1Color === 'rgb(242, 244, 247)' && dark.h1Contrast >= 12 && dark.leadContrast >= 4.5 && dark.paneH1Contrast >= 12 && dark.paneLeadContrast >= 4.5 &&
+      dark.showBg === 'rgb(13, 16, 21)' && dark.orb && dark.orb.w >= 120 &&
+      dark.googleBg === 'rgb(251, 91, 52)' && dark.googleColor === 'rgb(20, 24, 31)' && dark.googleContrast >= 4.5 && dark.googleBorder === 'rgb(251, 91, 52)' &&
+      dark.guestColor === 'rgb(242, 244, 247)' && dark.guestBorder === 'rgb(52, 62, 76)' && dark.guestBg === 'rgba(0, 0, 0, 0)' && dark.guestRadius === '8px' &&
+      dark.toggleBg === 'rgb(24, 29, 37)' && dark.toggleBorder === 'rgb(52, 62, 76)' && dark.microColors.every(col => col === 'rgb(154, 163, 175)') &&
+      dark.shell.h >= 735 && dark.shell.h <= 770 && dark.cardInsidePane && dark.footerInsidePane && dark.overflows === 0 && dark.docs && dark.sw <= dark.vw + 1,
       JSON.stringify({ stage: dark.stageBg, shell: dark.shellBg, pane: dark.paneBg, card: dark.cardBg, h1: [dark.h1Color, dark.h1Contrast], lead: dark.leadContrast, google: [dark.googleBg, dark.googleColor, dark.googleContrast], guest: [dark.guestBorder, dark.guestColor], micro: dark.microColors, shellRect: dark.shell }));
 
     // 5. 390 px mobile Dark and Light fit.
@@ -223,9 +223,9 @@ const SNAP = `(() => {
     await c.shot('login-mobile-dark');
     check('390 px mobile Dark replaces the split showcase with a mobile brand row, flat card and full-width stacked actions with no overflow',
       okMobD && mobD.theme === 'dark' && mobD.showDisplay === 'none' && mobD.mobileBrandDisplay !== 'none' && mobD.homeDisplay !== 'none' &&
-      mobD.shell.l === 0 && mobD.shell.r === 390 && mobD.shellRadius === '0px' && mobD.shellShadow === 'none' && mobD.shellBg === 'rgb(23, 23, 23)' &&
-      mobD.paneBg === 'rgb(23, 23, 23)' && mobD.cardBg === 'rgba(0, 0, 0, 0)' && mobD.cardRadius === '0px' && mobD.cardShadow === 'none' &&
-      mobD.card.l >= 14 && mobD.card.r <= 376 && mobD.googleBg === 'rgb(236, 236, 236)' && mobD.googleColor === 'rgb(23, 23, 23)' &&
+      mobD.shell.l === 0 && mobD.shell.r === 390 && mobD.shellRadius === '0px' && mobD.shellShadow === 'none' && mobD.shellBg === 'rgb(20, 24, 31)' &&
+      mobD.paneBg === 'rgb(20, 24, 31)' && mobD.cardBg === 'rgba(0, 0, 0, 0)' && mobD.cardRadius === '0px' && mobD.cardShadow === 'none' &&
+      mobD.card.l >= 14 && mobD.card.r <= 376 && mobD.googleBg === 'rgb(251, 91, 52)' && mobD.googleColor === 'rgb(20, 24, 31)' &&
       mobD.googleBox && Math.abs((mobD.googleBox.l + mobD.googleBox.r) / 2 - 195) <= 2 && mobD.guestBox && mobD.guestBox.w >= 320 && mobD.guestBox.w <= 360 &&
       mobD.footLinks.length === 5 && mobD.footerInsidePane && mobD.overflows === 0 && mobD.docs && mobD.sw <= 390,
       JSON.stringify({ show: mobD.showDisplay, mobileBrand: mobD.mobileBrandDisplay, home: mobD.homeDisplay, shell: mobD.shell, shellRadius: mobD.shellRadius, shellShadow: mobD.shellShadow, shellBg: mobD.shellBg, paneBg: mobD.paneBg, card: mobD.card, cardBg: mobD.cardBg, cardRadius: mobD.cardRadius, cardShadow: mobD.cardShadow, google: mobD.googleBox, googleBg: mobD.googleBg, googleColor: mobD.googleColor, guest: mobD.guestBox, footLinks: mobD.footLinks.length, overflows: mobD.overflows, docs: mobD.docs, sw: mobD.sw, footerInside: mobD.footerInsidePane }));
@@ -233,8 +233,8 @@ const SNAP = `(() => {
     const okMobL = await go(c, 'light', 390, 844, true, 2);
     const mobL = await c.ev(SNAP);
     await c.shot('login-mobile-light');
-    check('390 px mobile Light uses the white panel, ink primary action and readable card typography without overflow',
-      okMobL && mobL.theme === 'light' && mobL.paneBg === 'rgb(255, 255, 255)' && mobL.cardBg === 'rgba(0, 0, 0, 0)' && mobL.googleBg === 'rgb(13, 13, 13)' && mobL.googleColor === 'rgb(255, 255, 255)' &&
+    check('390 px mobile Light uses the white panel, granite primary action and readable card typography without overflow',
+      okMobL && mobL.theme === 'light' && mobL.paneBg === 'rgb(255, 255, 255)' && mobL.cardBg === 'rgba(0, 0, 0, 0)' && mobL.googleBg === 'rgb(20, 24, 31)' && mobL.googleColor === 'rgb(255, 255, 255)' &&
       mobL.h1 === 'Sign in to Zivo' && mobL.paneH1Contrast >= 12 && mobL.paneLeadContrast >= 4.5 && mobL.card.l >= 14 && mobL.card.r <= 376 &&
       mobL.footerInsidePane && mobL.overflows === 0 && mobL.docs && mobL.sw <= 390,
       JSON.stringify({ show: mobL.showDisplay, mobileBrand: mobL.mobileBrandDisplay, pane: mobL.paneBg, card: mobL.card, cardBg: mobL.cardBg, google: [mobL.googleBg, mobL.googleColor], h1: mobL.h1, h1Contrast: mobL.paneH1Contrast, leadContrast: mobL.paneLeadContrast, overflows: mobL.overflows, docs: mobL.docs, sw: mobL.sw, footerInside: mobL.footerInsidePane }));
@@ -257,8 +257,8 @@ const SNAP = `(() => {
     await c.send('Emulation.setEmulatedMedia', { media: '', features: [] });
     check('Auto theme with no saved choice follows system Dark and Light palettes',
       autoDarkOk && autoLightOk && autoDark.theme === '' && autoLight.theme === '' &&
-      autoDark.stageBg === 'rgb(11, 11, 11)' && autoDark.cardBg === 'rgb(33, 33, 33)' && autoDark.googleBg === 'rgb(236, 236, 236)' && autoDark.googleColor === 'rgb(23, 23, 23)' &&
-      autoLight.stageBg === 'rgb(239, 239, 237)' && autoLight.cardBg === 'rgb(255, 255, 255)' && autoLight.googleBg === 'rgb(13, 13, 13)' && autoLight.googleColor === 'rgb(255, 255, 255)',
+      autoDark.stageBg === 'rgb(17, 20, 25)' && autoDark.cardBg === 'rgb(24, 29, 37)' && autoDark.googleBg === 'rgb(251, 91, 52)' && autoDark.googleColor === 'rgb(20, 24, 31)' &&
+      autoLight.stageBg === 'rgb(244, 242, 238)' && autoLight.cardBg === 'rgb(255, 255, 255)' && autoLight.googleBg === 'rgb(20, 24, 31)' && autoLight.googleColor === 'rgb(255, 255, 255)',
       JSON.stringify({ autoDark: [autoDark.theme, autoDark.stageBg, autoDark.cardBg, autoDark.googleBg, autoDark.googleColor], autoLight: [autoLight.theme, autoLight.stageBg, autoLight.cardBg, autoLight.googleBg, autoLight.googleColor] }));
 
     // 6. Narrow fold fit.

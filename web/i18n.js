@@ -46,7 +46,7 @@
     } catch (e) {}
   }
   function loadBundle(code) {
-    return fetch('/locales/' + encodeURIComponent(code) + '.json', { cache: 'no-store' })
+    return fetch('/locales/' + encodeURIComponent(code) + '.json')
       .then(function (r) { return r.ok ? r.json() : {}; })
       .catch(function () { return {}; });
   }

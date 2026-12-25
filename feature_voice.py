@@ -68,12 +68,12 @@ def _quota_gate(handler: Any, kind: str, amount: int = 1) -> bool:
             try:
                 return bool(gate(kind, amount))
             except Exception:
-                pass
+                return False
     try:
         import tutor_app
         return bool(tutor_app._quota_gate_for(handler, kind, amount))
     except Exception:
-        return True
+        return False
 
 
 def _voice_prefs() -> Tuple[Any, Any]:

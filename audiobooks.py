@@ -1428,7 +1428,7 @@ def update_book(book_id: int, **fields: Any) -> Optional[Dict[str, Any]]:
     allowed = {
         "title", "author", "status", "error", "job_id", "total_chapters", "ready_chapters",
         "chars", "duration_sec", "progress", "position_sec", "chapter_index", "meta",
-        "source_label", "voice", "language", "mode",
+        "source_label", "voice", "language", "mode", "completed_at",
     }
     sets: List[str] = []
     params: List[Any] = []
@@ -1843,6 +1843,9 @@ def run_build(book_id: int, ctx: Any = None) -> Dict[str, Any]:
         raise job_runner.JobFailed("Some audiobook chapters could not be narrated.",
                                    result={"book_id": int(book_id), "error_code": "audiobook_incomplete"})
     except CancelledError:
+        if getattr(ctx, "shutting_down", False):
+            print("[audiobooks] paused book=%s for worker shutdown" % book_id, flush=True)
+            return {"ok": False, "interrupted": True, "book_id": int(book_id)}
         _mark_cancelled(int(book_id))
         print("[audiobooks] job cancelled book=%s" % book_id, flush=True)
         raise job_runner.JobFailed("Audiobook cancelled", result={"book_id": int(book_id), "error_code": "cancelled"})

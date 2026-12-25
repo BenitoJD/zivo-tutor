@@ -891,7 +891,7 @@ def _cli() -> int:
         if req_mode in ('search', 'search_documents', 'context'):
             mode = req_mode
         if mode in ('search', 'search_documents'):
-            att_file = (req.get('attachments_file') or os.environ.get('ZIVO_ATTACHMENTS_FILE') or '').strip()
+            att_file = (os.environ.get('ZIVO_ATTACHMENTS_FILE') or req.get('attachments_file') or '').strip()
             if not att_file:
                 raise ValueError('no attachments file for this turn')
             items = _load_attachments_file(att_file)
@@ -899,7 +899,7 @@ def _cli() -> int:
                                    max_chars=req.get('max_chars') or DEFAULT_SEARCH_CHARS,
                                    top_k=req.get('top_k') or DEFAULT_SEARCH_TOP_K)
         elif mode == 'context':
-            att_file = (req.get('attachments_file') or os.environ.get('ZIVO_ATTACHMENTS_FILE') or '').strip()
+            att_file = (os.environ.get('ZIVO_ATTACHMENTS_FILE') or req.get('attachments_file') or '').strip()
             items = _load_attachments_file(att_file) if att_file else (req.get('files') or [])
             text = build_document_context(req.get('query') or '', items, total_budget_chars=int(req.get('budget') or DEFAULT_CONTEXT_BUDGET))
             out = {'ok': True, 'text': text, 'chars': len(text)}
