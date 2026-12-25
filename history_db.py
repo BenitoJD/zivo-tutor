@@ -60,7 +60,7 @@ import tenant
 import selection_actions
 
 DEFAULT_DATABASE_URL = "postgresql:///zivo_tutor"
-SCHEMA_VERSION = 23
+SCHEMA_VERSION = 24
 DOC_MAX_ITEMS_DEFAULT = 200
 DOC_MAX_CHARS_DEFAULT = 20_000_000
 BLOCK_TYPES = ("flowchart", "mindmap", "timeline", "compare", "terms", "steps", "flashcards", "codereview", "cloze", "shortanswer", "worked", "graph", "sql")
@@ -1013,6 +1013,83 @@ _SCHEMA_WAVES = (
     (23, (
         "ALTER TABLE messages ADD COLUMN IF NOT EXISTS followups JSONB NOT NULL DEFAULT '[]'::jsonb",
         "ALTER TABLE answer_cache ADD COLUMN IF NOT EXISTS followups JSONB NOT NULL DEFAULT '[]'::jsonb",
+    )),
+    (24, (
+        # Audiobooks: long-form narration books and their per-chapter script/audio state.
+        """
+        CREATE TABLE IF NOT EXISTS audiobooks (
+            id BIGSERIAL PRIMARY KEY,
+            title TEXT NOT NULL DEFAULT 'Audiobook',
+            author TEXT NOT NULL DEFAULT '',
+            source_kind TEXT NOT NULL DEFAULT 'text' CHECK (source_kind IN ('document','text','upload')),
+            source_ref TEXT NOT NULL DEFAULT '',
+            source_label TEXT NOT NULL DEFAULT '',
+            mode TEXT NOT NULL DEFAULT 'verbatim' CHECK (mode IN ('verbatim','study')),
+            language TEXT NOT NULL DEFAULT 'en',
+            voice TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','preparing','synthesizing','ready','failed','cancelled')),
+            error TEXT NOT NULL DEFAULT '',
+            job_id TEXT NOT NULL DEFAULT '',
+            total_chapters INTEGER NOT NULL DEFAULT 0,
+            ready_chapters INTEGER NOT NULL DEFAULT 0,
+            chars INTEGER NOT NULL DEFAULT 0,
+            duration_sec DOUBLE PRECISION NOT NULL DEFAULT 0,
+            progress SMALLINT NOT NULL DEFAULT 0 CHECK (progress BETWEEN 0 AND 100),
+            position_sec DOUBLE PRECISION NOT NULL DEFAULT 0,
+            chapter_index INTEGER NOT NULL DEFAULT 0,
+            meta JSONB NOT NULL DEFAULT '{}'::jsonb,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+            completed_at TIMESTAMPTZ
+        )
+        """,
+        "CREATE INDEX IF NOT EXISTS idx_audiobooks_updated ON audiobooks (updated_at DESC, id DESC)",
+        "CREATE INDEX IF NOT EXISTS idx_audiobooks_status ON audiobooks (status)",
+        """
+        CREATE TABLE IF NOT EXISTS audiobook_chapters (
+            id BIGSERIAL PRIMARY KEY,
+            audiobook_id BIGINT NOT NULL REFERENCES audiobooks(id) ON DELETE CASCADE,
+            idx INTEGER NOT NULL,
+            title TEXT NOT NULL DEFAULT '',
+            source_text TEXT NOT NULL DEFAULT '',
+            narration_text TEXT NOT NULL DEFAULT '',
+            study JSONB NOT NULL DEFAULT '{}'::jsonb,
+            status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','adapting','synthesizing','ready','failed')),
+            error TEXT NOT NULL DEFAULT '',
+            duration_sec DOUBLE PRECISION NOT NULL DEFAULT 0,
+            audio_file TEXT NOT NULL DEFAULT '',
+            mime TEXT NOT NULL DEFAULT '',
+            bytes BIGINT NOT NULL DEFAULT 0,
+            chars INTEGER NOT NULL DEFAULT 0,
+            segments JSONB NOT NULL DEFAULT '[]'::jsonb,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+            completed_at TIMESTAMPTZ,
+            UNIQUE (audiobook_id, idx)
+        )
+        """,
+        "CREATE INDEX IF NOT EXISTS idx_audiobook_chapters_book ON audiobook_chapters (audiobook_id, idx)",
+        "CREATE INDEX IF NOT EXISTS idx_audiobook_chapters_status ON audiobook_chapters (status)",
+        """DO $$
+        DECLARE c record;
+        BEGIN
+            IF NOT EXISTS (
+                SELECT 1 FROM pg_constraint
+                WHERE conrelid = 'jobs'::regclass AND conname = 'jobs_kind_v24'
+            ) THEN
+                FOR c IN
+                    SELECT conname FROM pg_constraint
+                    WHERE conrelid = 'jobs'::regclass AND contype = 'c'
+                      AND pg_get_constraintdef(oid) LIKE '%kind%'
+                      AND pg_get_constraintdef(oid) NOT LIKE '%status%'
+                LOOP
+                    EXECUTE format('ALTER TABLE jobs DROP CONSTRAINT %I', c.conname);
+                END LOOP;
+                ALTER TABLE jobs ADD CONSTRAINT jobs_kind_v24 CHECK (kind IN
+                    ('diagram','notes_generate','diagram_studio_generate','diagram_studio_refine',
+                     'pregen_hint','audio_ingest','audio_lesson','mcq_generate','audiobook_build'));
+            END IF;
+        END $$""",
     )),
 )
 
@@ -7863,6 +7940,7 @@ _EXPORT_TABLES = (
     "review_items", "review_attempts", "review_sync_state",
     "writing_reviews", "reading_attempts", "jobs", "client_ops",
     "audio_lessons", "language_drill_attempts",
+    "audiobooks", "audiobook_chapters",
     "session_documents", "question_bank", "quiz_pack_items", "mcq_job_batches",
     "exam_sessions", "exam_items", "study_plan_items", "focus_sessions",
     "lms_feeds", "lms_events", "calendar_feed", "app_settings",
@@ -7878,6 +7956,7 @@ _SERIAL_TABLES = (
     "exam_items", "study_plan_items", "focus_sessions", "lms_feeds", "lms_events",
     "vocabulary_entries", "webhook_endpoints", "dictation_vocab", "session_recaps", "weekly_reviews", "notes_sheets", "diagrams",
     "safety_reports", "doc_citations", "reading_attempts", "audio_lessons", "language_drill_attempts",
+    "audiobooks", "audiobook_chapters",
     "webhook_deliveries", "busy_blocks", "share_links", "report_shares",
 )
 _RETENTION_CHOICES = (0, 30, 90, 180, 365)
@@ -8828,6 +8907,39 @@ def _merge_restore_tables(conn, tables: Dict[str, Any]) -> Dict[str, int]:
         ins("diagrams", vals_d)
         bump("diagrams")
 
+    # Audiobooks: remap the surrogate book id so chapter rows keep their parent.
+    book_map: Dict[Any, Any] = {}
+    for row in rows("audiobooks"):
+        old_id = row.get("id")
+        title_b = str(row.get("title") or "Audiobook")
+        vals_b = {k: v for k, v in row.items() if k != "id"}
+        found = conn.execute(
+            "SELECT id FROM audiobooks WHERE title = %s AND source_label = %s AND created_at = %s LIMIT 1",
+            (title_b, vals_b.get("source_label"), _coerce_restore_value(vals_b.get("created_at"), {"data_type": "timestamp with time zone", "udt_name": "timestamptz"})),
+        ).fetchone()
+        if found:
+            book_map[old_id] = found["id"]
+            continue
+        got_b = ins("audiobooks", vals_b, returning="id")
+        if got_b:
+            book_map[old_id] = got_b["id"]
+            bump("audiobooks")
+    for row in rows("audiobook_chapters"):
+        old_book = row.get("audiobook_id")
+        new_book = book_map.get(old_book)
+        if not new_book:
+            continue
+        vals_c = {k: v for k, v in row.items() if k not in ("id", "audiobook_id")}
+        vals_c["audiobook_id"] = new_book
+        found_c = conn.execute(
+            "SELECT id FROM audiobook_chapters WHERE audiobook_id = %s AND idx = %s LIMIT 1",
+            (new_book, vals_c.get("idx")),
+        ).fetchone()
+        if found_c:
+            continue
+        ins("audiobook_chapters", vals_c)
+        bump("audiobook_chapters")
+
     # Generic fallback for additive tables without custom remapping: insert present
     # columns (minus surrogate id) and let unique constraints dedupe. Explicit handlers
     # above keep their ID-remapping behavior. Each insert runs in its own savepoint so
@@ -8840,7 +8952,7 @@ def _merge_restore_tables(conn, tables: Dict[str, Any]) -> Dict[str, int]:
         "daily_state", "saved_selections", "vocabulary_entries", "webhook_endpoints",
         "dictation_vocab", "session_recaps", "weekly_reviews", "notes_sheets", "diagrams",
         "calendar_feed", "app_settings", "review_sync_state", "document_structures",
-        "quiz_pack_items", "mcq_job_batches",
+        "quiz_pack_items", "mcq_job_batches", "audiobooks", "audiobook_chapters",
     }
     for table in _EXPORT_TABLES:
         if table in handled:
@@ -8944,6 +9056,15 @@ def restore_backup(path: Any, *, merge: bool = False, pre_snapshot: bool = True,
                         "SELECT setval(pg_get_serial_sequence(%s, 'id'), COALESCE(MAX(id), 1), MAX(id) IS NOT NULL) FROM \"%s\"" % ("%s", table),
                         (table,),
                     )
+    # Audiobook audio binaries live outside Postgres: clear them on replace and flag
+    # restored rows whose files are missing so Retry can narrate them again.
+    try:
+        import audiobooks as _audiobooks
+        if not merge:
+            _audiobooks.clear_tenant_storage()
+        _audiobooks.mark_missing_audio()
+    except Exception as exc:
+        print("[audiobooks] restore audio sync failed: %r" % (exc,), flush=True)
     # Restore Pi session transcripts that were archived under pi_sessions/.
     restored_pi = 0
     pi_files = {k: v for k, v in (_extra or {}).items()
@@ -9110,6 +9231,11 @@ def delete_all_data() -> Dict[str, Any]:
                 counts[t] = 0
         if tables:
             conn.execute("TRUNCATE TABLE " + ", ".join('"%s"' % t for t in tables) + " RESTART IDENTITY CASCADE")
+    try:
+        import audiobooks
+        audiobooks.clear_tenant_storage()
+    except Exception:
+        pass
     try:
         import sharing
         sharing.sync_share_registry()

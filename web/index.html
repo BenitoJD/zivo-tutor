@@ -5129,6 +5129,7 @@ html[data-theme="dark"] .voice-skip:hover{background:#203a63!important;border-co
 </style>
 <link rel="stylesheet" href="/upload.css">
 <link rel="stylesheet" href="/notes.css">
+<link rel="stylesheet" href="/audiobooks.css">
 <link rel="stylesheet" href="/diagrams.css">
 <link rel="stylesheet" href="/features/mcq_studio.css">
 <style id="zivoClarity">
@@ -7945,6 +7946,11 @@ body.voice-open[data-state="listening"] .thread:has(.live-msg:not([hidden])){
       <span class="side-nav-label" data-i18n="nav.notes">Notes studio</span>
       <span class="side-nav-key" aria-hidden="true">J</span>
     </button>
+    <button type="button" class="side-nav-item" data-page-link="audiobooks" title="Audiobooks (G then B)">
+      <span class="side-nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5.4A1.6 1.6 0 0 1 6.6 3.8h4.1v14.9H6.6A1.6 1.6 0 0 0 5 20.3V5.4Z"/><path d="M13.3 3.8h4.1A1.6 1.6 0 0 1 19 5.4v14.9a1.6 1.6 0 0 0-1.6-1.6h-4.1V3.8Z"/><path d="M8.6 7.4h.9M15.6 7.4h.9M8.6 10.4h.9M15.6 10.4h.9"/></svg></span>
+      <span class="side-nav-label">Audiobooks</span>
+      <span class="side-nav-key" aria-hidden="true">B</span>
+    </button>
     <button type="button" class="side-nav-item" data-page-link="diagrams" title="Diagrams (G then G)">
       <span class="side-nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.4" y="8" width="6" height="8" rx="1.6"/><rect x="14.6" y="4.6" width="6" height="6.4" rx="1.6"/><rect x="14.6" y="13" width="6" height="6.4" rx="1.6"/><path d="M9.4 10.4h2.6l2.6-2.9M11.4 13.2l3.2 2.8"/></svg></span>
       <span class="side-nav-label" data-i18n="nav.diagrams">Diagrams</span>
@@ -8167,6 +8173,7 @@ body.voice-open[data-state="listening"] .thread:has(.live-msg:not([hidden])){
   <section id="pageWriting" class="app-page" data-page="writing" tabindex="-1" hidden></section>
   <section id="pageSpeaking" class="app-page" data-page="speaking" tabindex="-1" hidden></section>
   <section id="pageNotes" class="app-page" data-page="notes" tabindex="-1" hidden></section>
+  <section id="pageAudiobooks" class="app-page" data-page="audiobooks" tabindex="-1" hidden></section>
   <section id="pageDiagrams" class="app-page" data-page="diagrams" tabindex="-1" hidden></section>
   <section id="pageLibrary" class="app-page" data-page="library" tabindex="-1" hidden></section>
   <section id="pageSources" class="app-page" data-page="sources" tabindex="-1" hidden></section>
@@ -8478,6 +8485,7 @@ body.voice-open[data-state="listening"] .thread:has(.live-msg:not([hidden])){
 <script defer src="/richtext.js"></script>
 <script defer src="/upload.js"></script>
 <script defer src="/notes.js"></script>
+<script defer src="/audiobooks.js"></script>
 <script defer src="/diagrams.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -14257,6 +14265,7 @@ const PAGE_META = {
   explore: { label: 'Explore', topbar: 'Explore', key: 'E' },
   review: { label: 'Review', topbar: 'Review', key: 'V' },
   notes: { label: 'Notes studio', topbar: 'Notes studio', key: 'J' },
+  audiobooks: { label: 'Audiobooks', topbar: 'Audiobooks', key: 'B' },
   diagrams: { label: 'Diagrams', topbar: 'Diagrams', key: 'G' },
   library: { label: 'Study library', topbar: 'Study library', key: 'L' },
   sources: { label: 'Sources', topbar: 'Sources', key: 'F' },
@@ -14278,6 +14287,7 @@ const PAGE_ICONS = {
   writing: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.8 19.2l3.8-.9L19 7.9a2.05 2.05 0 0 0-2.9-2.9L5.7 15.4l-.9 3.8Z"/><path d="M14.6 6.5l2.9 2.9"/><path d="M12.2 19.2h6.6"/></svg>',
   speaking: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 12v3M8 8v11M12 5v14M16 9v9M20 11v5"/></svg>',
   notes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.8h10.2l3.8 3.8v10.6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5.8a1 1 0 0 1 1-1Z"/><path d="M15.2 4.8v3.8H19"/><path d="M8.2 12h6.4M8.2 15.4h4.2"/><path d="M17.4 14.6l1.8 1.8-2.9 2.9-2.2.5.5-2.2 2.8-3Z"/></svg>',
+  audiobooks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5.4A1.6 1.6 0 0 1 6.6 3.8h4.1v14.9H6.6A1.6 1.6 0 0 0 5 20.3V5.4Z"/><path d="M13.3 3.8h4.1A1.6 1.6 0 0 1 19 5.4v14.9a1.6 1.6 0 0 0-1.6-1.6h-4.1V3.8Z"/><path d="M8.6 7.4h.9M15.6 7.4h.9M8.6 10.4h.9M15.6 10.4h.9"/></svg>',
   diagrams: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.4" y="8" width="6" height="8" rx="1.6"/><rect x="14.6" y="4.6" width="6" height="6.4" rx="1.6"/><rect x="14.6" y="13" width="6" height="6.4" rx="1.6"/><path d="M9.4 10.4h2.6l2.6-2.9M11.4 13.2l3.2 2.8"/></svg>',
   library: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15.5H7.5A2.5 2.5 0 0 0 5 21V5.5Z"/><path d="M5 18.5A2.5 2.5 0 0 1 7.5 16H19"/><path d="M9 7.5h6"/></svg>',
   progress: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17.5l5-6 4 3 6.5-8"/><path d="M15.5 6.5h4v4"/><path d="M4 20.5h16"/></svg>',
@@ -14436,6 +14446,8 @@ function navigatePage(page, opts) {
     loadSpeakingPage();
   } else if (page === 'notes') {
     if (window.ZivoNotes && typeof window.ZivoNotes.load === 'function') window.ZivoNotes.load();
+  } else if (page === 'audiobooks') {
+    if (window.ZivoAudiobooks && typeof window.ZivoAudiobooks.load === 'function') window.ZivoAudiobooks.load();
   } else if (page === 'diagrams') {
     if (window.ZivoDiagrams && typeof window.ZivoDiagrams.load === 'function') window.ZivoDiagrams.load();
   } else if (page === 'library') {
@@ -16621,6 +16633,7 @@ function getCmdkItems() {
     { id: 'page-explore', group: 'Pages', title: 'Explore', hint: 'Curated study prompts for explaining, practice and planning', keys: ['G', 'E'], icon: 'explore', run: function() { navigatePage('explore'); } },
     { id: 'page-review', group: 'Pages', title: 'Review', hint: 'Due queue, learning ledger and mastery by topic', keys: ['G', 'V'], icon: 'review', run: function() { navigatePage('review'); } },
     { id: 'page-notes', group: 'Pages', title: 'Notes studio', hint: 'Turn YouTube lectures, PDFs or text into handwritten notes, revision sheets, flashcards and quizzes', keys: ['G', 'J'], icon: 'notes', run: function() { navigatePage('notes'); } },
+    { id: 'page-audiobooks', group: 'Pages', title: 'Audiobooks', hint: 'Turn a PDF, Word file or any text into a narrated audiobook and download it', keys: ['G', 'B'], icon: 'audiobooks', run: function() { navigatePage('audiobooks'); } },
     { id: 'page-diagrams', group: 'Pages', title: 'Diagrams', hint: 'Clear diagrams and cartoon explainers from prompts, notes or sources', keys: ['G', 'G'], icon: 'diagrams', run: function() { navigatePage('diagrams'); } },
     { id: 'page-library', group: 'Pages', title: 'Study library', hint: 'Saved flashcards, diagrams, quizzes and code reviews', keys: ['G', 'L'], icon: 'library', run: function() { navigatePage('library'); } },
     { id: 'page-sources', group: 'Pages', title: 'Sources', hint: 'Source shelf: persistent documents, collections and previews', keys: ['G', 'F'], icon: 'sources', run: function() { navigatePage('sources'); } },
@@ -17094,7 +17107,7 @@ function closeCmdk(refocus) {
 
 /* ── G-prefix chord shortcuts and global shortcut listener ──────────── */
 let chordPending = false, chordTimer = 0;
-const CHORD_ROUTES = { h: 'tutor', t: 'today', e: 'explore', v: 'review', w: 'writing', d: 'speaking', j: 'notes', g: 'diagrams', l: 'library', f: 'sources', r: 'practice', c: 'plan', p: 'progress', u: 'vocabulary', m: 'profile', a: 'account', s: 'settings', i: 'help', k: 'shortcuts' };
+const CHORD_ROUTES = { h: 'tutor', t: 'today', e: 'explore', v: 'review', w: 'writing', d: 'speaking', j: 'notes', b: 'audiobooks', g: 'diagrams', l: 'library', f: 'sources', r: 'practice', c: 'plan', p: 'progress', u: 'vocabulary', m: 'profile', a: 'account', s: 'settings', i: 'help', k: 'shortcuts' };
 function clearChord() {
   chordPending = false;
   if (chordTimer) { try { clearTimeout(chordTimer); } catch (e) {} chordTimer = 0; }
@@ -17102,7 +17115,7 @@ function clearChord() {
 }
 function showChordHint() {
   const hint = $('chordHint'); if (!hint) return;
-  hint.innerHTML = '<kbd>G</kbd> then <kbd>H</kbd> Tutor <kbd>T</kbd> Today <kbd>E</kbd> Explore <kbd>V</kbd> Review <kbd>J</kbd> Notes <kbd>G</kbd> Diagrams <kbd>L</kbd> Library <kbd>F</kbd> Sources <kbd>R</kbd> Practice <kbd>C</kbd> Plan <kbd>P</kbd> Progress <kbd>U</kbd> Vocabulary <kbd>W</kbd> Writing <kbd>D</kbd> Speaking <kbd>M</kbd> Profile <kbd>A</kbd> Account <kbd>S</kbd> Settings <kbd>I</kbd> Help <kbd>K</kbd> Shortcuts <kbd>N</kbd> New chat <kbd>Q</kbd> Voice';
+  hint.innerHTML = '<kbd>G</kbd> then <kbd>H</kbd> Tutor <kbd>T</kbd> Today <kbd>E</kbd> Explore <kbd>V</kbd> Review <kbd>J</kbd> Notes <kbd>B</kbd> Audiobooks <kbd>G</kbd> Diagrams <kbd>L</kbd> Library <kbd>F</kbd> Sources <kbd>R</kbd> Practice <kbd>C</kbd> Plan <kbd>P</kbd> Progress <kbd>U</kbd> Vocabulary <kbd>W</kbd> Writing <kbd>D</kbd> Speaking <kbd>M</kbd> Profile <kbd>A</kbd> Account <kbd>S</kbd> Settings <kbd>I</kbd> Help <kbd>K</kbd> Shortcuts <kbd>N</kbd> New chat <kbd>Q</kbd> Voice';
   hint.hidden = false;
   if (chordTimer) { try { clearTimeout(chordTimer); } catch (e) {} }
   chordTimer = setTimeout(clearChord, 1900);
@@ -25692,7 +25705,7 @@ if (initHistoryHash) {
   Array.prototype.forEach.call(nav.querySelectorAll('.side-nav-item'), function (b) {
     if (b.dataset && b.dataset.pageLink) all[b.dataset.pageLink] = b;
   });
-  var primaryPages = ['tutor', 'today', 'review', 'library', 'notes', 'diagrams', 'practice', 'progress'];
+  var primaryPages = ['tutor', 'today', 'review', 'library', 'notes', 'audiobooks', 'diagrams', 'practice', 'progress'];
   var moreSections = [
     { label: 'Study tools', pages: ['explore', 'sources', 'plan', 'vocabulary'] },
     { label: 'Coaches', pages: ['writing', 'speaking'] },

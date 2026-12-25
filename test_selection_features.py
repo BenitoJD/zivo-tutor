@@ -667,7 +667,7 @@ class ChatSelectionContextTests(SelectionDbBase):
 
 class SelectionExportWiringTests(SelectionDbBase):
     def test_schema_export_summary_and_backup_roundtrip(self):
-        self.assertEqual(history_db.SCHEMA_VERSION, 23)
+        self.assertEqual(history_db.SCHEMA_VERSION, 24)
         self.assertLess(history_db._EXPORT_TABLES.index('saved_selections'),
                         history_db._EXPORT_TABLES.index('review_items'))
         self.assertIn('saved_selections', history_db._SERIAL_TABLES)

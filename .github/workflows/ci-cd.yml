@@ -189,6 +189,8 @@ jobs:
           mkdir -p /tmp/zivo_smoke_backups /tmp/zivo_ci /tmp/zivo_ci_cdp
           server_log=/tmp/zivo_ci/server.log
           chrome_log=/tmp/zivo_ci/chrome.log
+          export ZIVO_AUDIOBOOK_DIR=/tmp/zivo_ci/audiobooks
+          mkdir -p "$ZIVO_AUDIOBOOK_DIR"
           ZIVO_DATABASE_URL=postgresql:///zivo_tutor_test \
             ZIVO_BACKUP_DIR=/tmp/zivo_smoke_backups \
             ZIVO_HOST=127.0.0.1 PORT=8791 \
@@ -233,6 +235,7 @@ jobs:
           ZIVO_CHROME="$chrome" .venv/bin/python harness/skills/diagram/scripts/test_check_diagram.py
           node qa_diagrams_studio.js
           node qa_notes_studio.js
+          node qa_audiobooks.js
           node qa_wave_features.js
           node qa_orb_avatar.js
           node qa_chat_diagrams.js

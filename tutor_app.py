@@ -22,6 +22,7 @@ from tutor_harness import (run_tutor_turn, set_system_prompt, pi_tutor_available
                            set_selection_system_prompt, pi_selection_available, run_selection_action,
                            set_notes_system_prompt, pi_notes_available, run_notes_architect,
                            set_diagrams_system_prompt, pi_diagrams_available, run_diagram_architect,
+                           set_audiobook_system_prompt, pi_audiobook_available, run_audiobook_architect,
                            set_mcq_studio_system_prompt)
 from doc_retrieval import build_document_context as build_doc_context, DEFAULT_CONTEXT_BUDGET as DOC_CONTEXT_BUDGET
 import history_db
@@ -45,6 +46,7 @@ import recap
 import selection_actions
 import notes_studio
 import diagrams_studio
+import audiobooks
 import lecture_ingest
 import feed_fetch
 import progress_report
@@ -373,6 +375,7 @@ set_quiz_pack_system_prompt(quiz_packs_mod.QUIZ_PACK_SYSTEM)
 set_selection_system_prompt(selection_actions.SYSTEM)
 set_notes_system_prompt(notes_studio.SYSTEM)
 set_diagrams_system_prompt(diagrams_studio.SYSTEM)
+set_audiobook_system_prompt(audiobooks.SYSTEM)
 set_mcq_studio_system_prompt(mcq_studio.MCQ_STUDIO_SYSTEM)
 sessions = {}
 SESS_LOCK = threading.Lock()
@@ -2196,6 +2199,8 @@ WEB_PUBLIC_ASSETS = {
     '/upload.css': ('upload.css', 'text/css; charset=utf-8', 'public, max-age=300', None),
     '/notes.js': ('notes.js', 'application/javascript; charset=utf-8', 'public, max-age=300', None),
     '/notes.css': ('notes.css', 'text/css; charset=utf-8', 'public, max-age=300', None),
+    '/audiobooks.js': ('audiobooks.js', 'application/javascript; charset=utf-8', 'public, max-age=300', None),
+    '/audiobooks.css': ('audiobooks.css', 'text/css; charset=utf-8', 'public, max-age=300', None),
     '/diagrams.js': ('diagrams.js', 'application/javascript; charset=utf-8', 'public, max-age=300', None),
     '/diagrams.css': ('diagrams.css', 'text/css; charset=utf-8', 'public, max-age=300', None),
     '/math.js': ('math.js', 'application/javascript; charset=utf-8', 'no-cache', None),
@@ -5220,7 +5225,7 @@ class H(BaseHTTPRequestHandler):
         blocked_exact = ('/api/account/sign-out-all', '/api/upload', '/api/documents/from_url',
                          '/api/llm/select', '/api/calendar/busy')
         blocked_prefixes = ('/api/data', '/api/tokens', '/api/hooks', '/api/hook_deliveries',
-                            '/api/lms', '/api/ingest')
+                            '/api/lms', '/api/ingest', '/api/audiobooks')
         if path in blocked_exact:
             return False
         for prefix in blocked_prefixes:

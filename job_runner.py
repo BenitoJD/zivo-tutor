@@ -86,10 +86,11 @@ ALLOWED_KINDS = (
     "audio_ingest",
     "audio_lesson",
     "mcq_generate",
+    "audiobook_build",
 )
 ALLOWED_STATUSES = ("pending", "running", "ready", "failed", "cancelled")
 TERMINAL_STATUSES = ("ready", "failed", "cancelled")
-RESUMABLE_KINDS = ("mcq_generate",)
+RESUMABLE_KINDS = ("mcq_generate", "audiobook_build")
 
 # Default queue priority by kind (higher runs first). Callers may pass an
 # explicit non-zero priority to override.
@@ -100,6 +101,7 @@ DEFAULT_PRIORITY = {
     "notes_generate": 10,
     "audio_ingest": 5,
     "audio_lesson": 5,
+    "audiobook_build": 5,
     "pregen_hint": 0,
     "mcq_generate": -10,
 }
@@ -210,6 +212,8 @@ def _default_timeout(kind: str) -> float:
         return _env_float("ZIVO_JOB_PREGEN_TIMEOUT", 60.0, 0.05, 86400.0)
     if kind in ("audio_ingest", "audio_lesson"):
         return _env_float("ZIVO_JOB_AUDIO_TIMEOUT", 900.0, 0.05, 86400.0)
+    if kind == "audiobook_build":
+        return _env_float("ZIVO_JOB_AUDIOBOOK_TIMEOUT", 7200.0, 0.05, 604800.0)
     if kind == "mcq_generate":
         return _env_float("ZIVO_JOB_MCQ_TIMEOUT", 1800.0, 0.05, 86400.0)
     return _env_float("ZIVO_JOB_STUDIO_TIMEOUT", 300.0, 0.05, 86400.0)

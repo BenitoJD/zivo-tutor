@@ -454,6 +454,11 @@ def ensure_handlers() -> bool:
         audio_ingest.register_job_handlers()
     except Exception:
         pass
+    try:
+        import audiobooks
+        audiobooks.register_job_handlers()
+    except Exception:
+        pass
     return True
 
 
