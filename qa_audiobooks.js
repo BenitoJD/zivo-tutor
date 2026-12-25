@@ -321,6 +321,8 @@ async function main() {
   const cleanErrors = c.errors.length === 0 && c.consoleErrors.length === 0;
   const badNet = c.netFail.filter(x => !/\/api\/audiobooks\/\d+$/.test(x));
   check('no console errors or failed requests during the audiobook flows', cleanErrors && badNet.length === 0, JSON.stringify({ errors: c.errors, consoleErrors: c.consoleErrors, netFail: badNet.slice(0, 6) }));
+  // Leave the shared Chrome target clean so later QA scripts start from a fresh page.
+  try { await send('Page.navigate', { url: 'about:blank' }); await sleep(250); } catch (e) {}
   console.log('\\n' + pass + ' passed, ' + fail + ' failed');
   c.close();
   process.exit(fail ? 1 : 0);

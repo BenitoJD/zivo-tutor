@@ -203,6 +203,8 @@
     if (bookId == null || state.pollTimers[bookId]) return;
     state.pollTimers[bookId] = setTimeout(function () {
       state.pollTimers[bookId] = null;
+      // Poll only while the Audiobooks page is open; returning to the page reloads and reschedules.
+      if (!document.body || document.body.dataset.page !== 'audiobooks') return;
       apiJson('/api/audiobooks/' + encodeURIComponent(String(bookId)), { cache: 'no-store' }).then(function (res) {
         if (!res.ok || !res.data || !res.data.ok || !res.data.book) {
           state.pollFails[bookId] = (state.pollFails[bookId] || 0) + 1;
@@ -1517,7 +1519,8 @@
     if (!audioReady && !state.audioTouched) return;
     var pos = Math.max(0, Number(state.audioTime) || 0);
     var idx = Number(state.audioChapter) || 0;
-    if (Number(book.chapter_index) === idx && Math.abs((Number(book.position_sec) || 0) - pos) < 0.4 && !force) return;
+    var minDelta = force ? 0.2 : 0.5;
+    if (Number(book.chapter_index) === idx && Math.abs((Number(book.position_sec) || 0) - pos) < minDelta) return;
     state.lastSavedAt = now;
     book.chapter_index = idx;
     book.position_sec = Math.round(pos * 10) / 10;
@@ -1547,10 +1550,10 @@
 
   /* ── Global listeners and public hooks ──────────────────────────────── */
   window.addEventListener('pagehide', function () {
-    if (state.detail && state.view === 'player') savePosition(true, { keepalive: true });
+    if (state.detail && state.view === 'player' && state.audioTouched) savePosition(true, { keepalive: true });
   });
   window.addEventListener('beforeunload', function () {
-    if (state.detail && state.view === 'player') savePosition(true, { keepalive: true });
+    if (state.detail && state.view === 'player' && state.audioTouched) savePosition(true, { keepalive: true });
   });
   document.addEventListener('keydown', function (ev) {
     if (!document.body || document.body.dataset.page !== 'audiobooks') return;
