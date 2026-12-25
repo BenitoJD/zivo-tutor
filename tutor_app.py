@@ -8,7 +8,7 @@ from http.cookies import SimpleCookie
 import numpy as np, soundfile as sf
 
 ROOT = Path(__file__).resolve().parent
-from learning_blocks import block_instructions, parse_blocks_with_issues, shuffle_quiz_options, strip_long_dashes, repair_dangling_visual_references, split_sql_refs as split_block_sql_refs
+from learning_blocks import block_instructions, ensure_followups, parse_blocks_with_issues, shuffle_quiz_options, strip_long_dashes, repair_dangling_visual_references, split_sql_refs as split_block_sql_refs
 from file_ingest import extract_text as ingest_extract_text, MAX_UPLOAD_BYTES as INGEST_MAX_UPLOAD_BYTES
 from diagram_harness import generate_diagram, has_diagram_marker, pi_available, pi_cache_snapshot, clear_diagram_cache
 from tutor_harness import (run_tutor_turn, set_system_prompt, pi_tutor_available, prune_tutor_sessions,
@@ -1997,7 +1997,7 @@ def _prune_progress(now=None):
             progress_jobs.pop(k, None)
 
 _STREAM_PARTIAL_MARKER_RE = re.compile(
-    r'\[\[\s*/?\s*(?:Q(?:U(?:I(?:Z)?)?)?|D(?:I(?:A(?:G(?:R(?:A(?:M)?)?)?)?)?)?|S(?:T(?:U(?:D(?:Y)?)?)?)?)?\s*\]?$',
+    r'\[\[\s*/?\s*(?:Q(?:U(?:I(?:Z)?)?)?|D(?:I(?:A(?:G(?:R(?:A(?:M)?)?)?)?)?)?|S(?:T(?:U(?:D(?:Y)?)?)?)?|F(?:O(?:L(?:L(?:O(?:W(?:U(?:P)?)?)?)?)?)?)?)?\s*\]?$',
     re.IGNORECASE,
 )
 
@@ -2187,7 +2187,8 @@ SITE_MIME = {
 SITE_TEXT_SUFFIXES = {'.html', '.css', '.js', '.txt', '.xml', '.svg', '.json', '.webmanifest'}
 PUBLIC_ROOT_FILES = {'/robots.txt': 'robots.txt', '/sitemap.xml': 'sitemap.xml',
                      '/llms.txt': 'llms.txt', '/llms-full.txt': 'llms-full.txt'}
-PUBLIC_APP_ASSETS = {'/favicon.svg': ('assets', 'favicon.svg'), '/og-image.png': ('assets', 'og-image.png'),
+PUBLIC_APP_ASSETS = {'/favicon.svg': ('assets', 'favicon.svg'), '/favicon.ico': ('assets', 'favicon.ico'),
+                     '/og-image.png': ('assets', 'og-image.png'),
                      '/apple-touch-icon.png': ('assets', 'apple-touch-icon.png')}
 # Static files served from web/ by URL path: (relative file, content type, cache policy, extra headers).
 WEB_PUBLIC_ASSETS = {
@@ -2372,7 +2373,14 @@ class H(BaseHTTPRequestHandler):
                         flush_answer(force=True)
                     except Exception:
                         pass
-                self._sse_emit('done', payload)
+                delivered = self._sse_emit('done', payload)
+                if not delivered and getattr(self, '_sse_active', False):
+                    # The payload could not be serialized but the socket is still
+                    # usable. Tell the browser instead of ending the stream silently,
+                    # which used to surface as a connection error even though the
+                    # turn had already been saved.
+                    self._sse_emit('error', {'status': 500, 'payload': {
+                        'ok': False, 'error': 'Could not deliver the reply data. Refresh to see the saved answer.'}})
             else:
                 self._sse_emit('error', {'status': int(code), 'payload': payload})
             self._sse_close()
@@ -2429,13 +2437,21 @@ class H(BaseHTTPRequestHandler):
             self._sse_emit('meta', meta)
     def _sse_emit(self, event, payload):
         if not getattr(self, '_sse_active', False) or getattr(self, '_sse_closed', False):
-            return
+            return False
         try:
             data = json.dumps(payload, ensure_ascii=False, separators=(',', ':'), allow_nan=False)
             frame = ('event: ' + str(event) + '\ndata: ' + data + '\n\n').encode('utf-8')
             chunk = ('%x\r\n' % len(frame)).encode('ascii') + frame + b'\r\n'
+        except Exception as e:
+            try:
+                print('[stream] serialize failed event=%s: %r' % (event, e), flush=True)
+            except Exception:
+                pass
+            return False
+        try:
             self.wfile.write(chunk)
             self.wfile.flush()
+            return True
         except Exception as e:
             self._sse_closed = True
             self._sse_active = False
@@ -2443,6 +2459,7 @@ class H(BaseHTTPRequestHandler):
                 print('[stream] write failed: %r' % (e,), flush=True)
             except Exception:
                 pass
+            return False
     def _sse_close(self):
         if not getattr(self, '_sse_active', False):
             return
@@ -3820,6 +3837,16 @@ class H(BaseHTTPRequestHandler):
             r = run_tutor_turn_resilient(sid, pi_input, thinking=effort, rebuild_context=_rebuild_followup_compacted)
         except Exception as e:
             print('[tutor] Pi follow-up failed session=%s: %r' % (sid, e), flush=True)
+            # Keep the failed follow-up from poisoning the shared Pi session
+            # or consuming the next turn number for the rest of the chat.
+            try:
+                delete_pi_session(sid)
+            except Exception:
+                pass
+            with SESS_LOCK:
+                failed_sess = sessions.get(_tkey(sid))
+                if failed_sess is not None and int(failed_sess.get('turn', 0) or 0) == turn:
+                    failed_sess['turn'] = max(0, turn - 1)
             self._send(502, {'ok': False, 'error': 'Pi tutor failed: ' + str(e)[:400]}); return
         raw_reply = strip_long_dashes(((r or {}).get('text') or '').strip())
         if not raw_reply:
@@ -3838,12 +3865,16 @@ class H(BaseHTTPRequestHandler):
             blocks, _sql_refs_fu = _raw_fu_blocks, {}
         if not reply:
             reply = 'Let us look at that idea a different way.'
+        followups = history_db.clean_followups(
+            ensure_followups(parsed.get('followups') or [], visible, reply,
+                             quiz=quiz, blocks=blocks, diagram=diagram)
+        )
         sources = history_db.clean_sources((r or {}).get('sources') or [])
         usage = (r or {}).get('usage') or {}
         try:
             saved = history_db.save_turn(sid, visible, reply, turn_index=turn, quiz=quiz, diagram=diagram,
                                          reasoning_effort=effort, sources=sources, blocks=blocks,
-                                         sql_refs=_sql_refs_fu,
+                                         sql_refs=_sql_refs_fu, followups=followups,
                                          llm_runner='pi', usage=usage)
         except Exception as e:
             print('[db] follow-up save failed session=%s: %r' % (sid, e), flush=True)
@@ -3865,7 +3896,8 @@ class H(BaseHTTPRequestHandler):
         except Exception:
             pass
         body = {'ok': True, 'session_id': sid, 'user_message_id': uid, 'assistant_message_id': aid,
-                'reply': reply, 'quiz': quiz, 'diagram': diagram, 'blocks': blocks, 'sources': sources,
+                'reply': reply, 'quiz': quiz, 'diagram': diagram, 'blocks': blocks,
+                'followups': followups, 'sources': sources,
                 'review_items': new_review_items, 'visible_text': visible, 'confidence': ctx.get('confidence'),
                 'hints_used': ctx.get('hints_used') or 0, 'reasoning_effort': effort,
                 'session_title': saved.get('title')}
@@ -7576,7 +7608,8 @@ class H(BaseHTTPRequestHandler):
             'voice_speed': clean_voice_speed(data.get('voice_speed', VOICE_SPEED_DEFAULT)),
             'reasoning_effort': replay.get('reasoning_effort') or 'auto', 'reasoning_why': '', 'reasoning_mode': 'auto',
             'cache': {'hit': False, 'stored': False}, 'llm_runner': replay.get('llm_runner') or 'pi',
-            'sources': replay.get('sources') or [], 'blocks': replay.get('blocks') or [], 'tools_used': [],
+            'sources': replay.get('sources') or [], 'blocks': replay.get('blocks') or [],
+            'followups': replay.get('followups') or [], 'tools_used': [],
             'review_items': items or [], 'compactions': [], 'dictation': replay.get('dictation'), 'memory': None,
             'speech_timing': None, 'answer_cache': {'hit': False, 'stored': False},
             'tts_streamed': False, 'tts_chunks': 0, 'voice': speech_packs.DEFAULT_VOICE,
@@ -8184,6 +8217,15 @@ class H(BaseHTTPRequestHandler):
                     flight_leader = False
                 if trace_id:
                     _finish_progress(trace_id, error=('Cancelled' if is_turn_cancelled(e) else str(e)[:300]))
+                # The failed or aborted prompt may already be appended to Pi's
+                # session file (as a dangling user turn or an error assistant
+                # message). Resuming that transcript makes every later turn in
+                # this chat fail too. Reset the Pi session so the next turn
+                # rebuilds a clean context from the stored Postgres history.
+                try:
+                    delete_pi_session(sid)
+                except Exception as _reset_err:
+                    print('[pi] failed to reset session after error session=%s: %r' % (sid, _reset_err), flush=True)
                 if edit_target is None and regen_target is None:
                     with SESS_LOCK:
                         failed_sess = sessions.get(_tkey(sid))
@@ -8249,6 +8291,7 @@ class H(BaseHTTPRequestHandler):
             diagram = cached_answer.get('diagram') or None
             _cb = cached_answer.get('blocks')
             blocks = _cb if isinstance(_cb, list) else []
+            followups = history_db.clean_followups(cached_answer.get('followups') or [])
         else:
             try:
                 parsed, block_issues = parse_blocks_with_issues(raw_reply)
@@ -8257,6 +8300,7 @@ class H(BaseHTTPRequestHandler):
                 raise RuntimeError('could not parse Pi tutor reply blocks')
             reply = parsed['text']; quiz = parsed['quiz']; diagram = parsed['diagram']
             blocks = parsed.get('blocks') if isinstance(parsed.get('blocks'), list) else []
+            followups = history_db.clean_followups(parsed.get('followups') or [])
             if block_issues:
                 print('[blocks] session=%s parse issues: %s' % (sid, ' | '.join(block_issues)), flush=True)
         try:
@@ -8312,9 +8356,13 @@ class H(BaseHTTPRequestHandler):
                 print('[visual-guard] session=%s repaired dangling visual reference(s): %s' % (sid, ' | '.join(visual_refs[:4])), flush=True)
                 reply = repaired_reply
         recovery = bool(visual_refs and not diagram and not has_study_visual and not has_diagram_marker(raw_reply))
+        followups = history_db.clean_followups(
+            ensure_followups(followups, text, reply, quiz=quiz, blocks=blocks, diagram=diagram)
+        )
         if flight_leader and flight is not None:
             _finish_answer_flight(flight_key, flight, {
                 'reply': reply, 'quiz': quiz, 'diagram': diagram, 'blocks': blocks,
+                'followups': followups,
             })
             flight_leader = False
 
@@ -8411,7 +8459,8 @@ class H(BaseHTTPRequestHandler):
                 saved = history_db.regenerate_assistant_turn(
                     sid, regen_target['assistant_message_id'], reply, quiz=quiz, diagram=diagram,
                     diagram_engine=diagram_engine, reasoning_effort=effort,
-                    sources=sources, blocks=blocks, llm_runner='pi', usage=usage,
+                    sources=sources, blocks=blocks, followups=followups,
+                    llm_runner='pi', usage=usage,
                     sql_refs=_chat_sql_refs,
                 )
                 print('[regen] regenerated session=%s message=%s preset=%s turn=%s' % (sid, regen_target['assistant_message_id'], regen_preset, turn), flush=True)
@@ -8419,7 +8468,7 @@ class H(BaseHTTPRequestHandler):
                 saved = history_db.replace_edited_turn(
                     sid, edit_target['id'], turn, text, reply, quiz=quiz, diagram=diagram,
                     diagram_engine=diagram_engine, reasoning_effort=effort,
-                    sources=sources, blocks=blocks,
+                    sources=sources, blocks=blocks, followups=followups,
                     llm_runner='pi', usage=usage, sql_refs=_chat_sql_refs,
                 )
                 print('[edit] re-asked session=%s message=%s turn=%s' % (sid, edit_target['id'], turn), flush=True)
@@ -8429,6 +8478,7 @@ class H(BaseHTTPRequestHandler):
                     diagram_engine=diagram_engine, reasoning_effort=effort,
                     attachments=att_meta,
                     sources=sources, blocks=blocks, dictation=dictation,
+                    followups=followups,
                     llm_runner='pi', usage=usage, document_ids=doc_save_ids,
                     context_refs=selection_refs, turn_id=turn_id_key or None,
                     sql_refs=_chat_sql_refs,
@@ -8518,6 +8568,7 @@ class H(BaseHTTPRequestHandler):
             try:
                 if history_db.put_answer_cache(answer_cache_key_val, session_id=sid, question=text, reply=reply,
                                                quiz=quiz, diagram=diagram, diagram_engine=diagram_engine, blocks=blocks,
+                                               followups=followups,
                                                reasoning_effort=effort, source_hashes=att_source_hashes):
                     answer_cache_meta = {'hit': False, 'stored': True, 'key': answer_cache_key_val[:16]}
                     print('[cache] stored answer cache session=%s key=%s' % (sid, answer_cache_meta['key']), flush=True)
@@ -8580,7 +8631,7 @@ class H(BaseHTTPRequestHandler):
         print('[blocks] session=%s quiz=%s diagram=%s spoken_chars=%d%s' % (sid, int(quiz is not None), int(diagram is not None), len(reply), (' visual_guard=%d' % len(visual_refs)) if visual_refs else ''), flush=True)
         self._send(200, {'ok':True,'session_id':sid,'transcript':text,'reply':reply,'quiz':quiz,'diagram':diagram,'diagram_engine':diagram_engine,'diagram_job':diagram_job,'visual_guard':visual_refs,'diagram_recovery':bool(recovery and diagram_job),'audio_b64':audio,'tts_error':tts_error,'voice_speed':voice_speed,
                          'reasoning_effort':effort,'reasoning_why':effort_why,'reasoning_mode':reasoning_mode,'cache':cache_info,'llm_runner':'pi',
-                         'sources':sources,'blocks':blocks,'tools_used':r.get('tools_used') or [],
+                         'sources':sources,'blocks':blocks,'followups':followups,'tools_used':r.get('tools_used') or [],
                          'review_items':new_review_items,
                          'compactions':compactions,'dictation':dictation,'memory':memory_result,
                          'speech_timing': speech_timing,

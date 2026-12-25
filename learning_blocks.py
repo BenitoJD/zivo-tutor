@@ -1,7 +1,8 @@
 """Structured learning blocks for Zivo.
 
 A reply is clean spoken text optionally followed by at most one STUDY block
-(up to three UI-native study aids), one QUIZ block and one DIAGRAM block:
+(up to three UI-native study aids), one QUIZ block, one DIAGRAM block and one
+FOLLOWUP block with 2-3 clickable next questions:
 
     [[QUIZ]]
     {"question": "...", "options": ["...", "...", "...", "..."],
@@ -13,9 +14,13 @@ A reply is clean spoken text optionally followed by at most one STUDY block
     [[STUDY]]
     {"blocks": [{"type": "timeline", "events": [...]}, {"type": "flashcards", "cards": [...]}]}
     [[/STUDY]]
+    [[FOLLOWUP]]
+    {"questions": ["What does chlorophyll do?", "How is photosynthesis linked to respiration?"]}
+    [[/FOLLOWUP]]
 
 STUDY block types are flowchart, mindmap, timeline, compare, terms, steps,
-flashcards and codereview.  They are rendered natively by the UI (no second
+flashcards and codereview. FOLLOWUP holds short related next questions the
+learner can click below the explanation.  They are rendered natively by the UI (no second
 model call), so the tutor can pick the format that makes an idea fastest to
 grasp and easiest to remember.  A codereview block is a short code snippet
 with one findable bug: the learner marks the exact buggy line(s), explains
@@ -47,24 +52,30 @@ DIAGRAM_OPEN = '[[DIAGRAM]]'
 DIAGRAM_CLOSE = '[[/DIAGRAM]]'
 STUDY_OPEN = '[[STUDY]]'
 STUDY_CLOSE = '[[/STUDY]]'
+FOLLOWUP_OPEN = '[[FOLLOWUP]]'
+FOLLOWUP_CLOSE = '[[/FOLLOWUP]]'
 
 MAX_DIAGRAM_CHARS = 30000
 MAX_DIAGRAM_ELEMENTS = 200
 MAX_STUDY_BLOCKS = 3
 MAX_STUDY_CHARS = 14000
+MAX_FOLLOWUPS = 3
+MAX_FOLLOWUP_CHARS = 150
+MAX_FOLLOWUP_JSON_CHARS = 2400
 MAX_CODE_LINES = 20
 MAX_CODE_CHARS = 2400
 MAX_FIX_LINES = 12
 STUDY_TYPES = ('flowchart', 'mindmap', 'timeline', 'compare', 'terms', 'steps', 'flashcards', 'codereview', 'cloze', 'shortanswer', 'worked', 'graph', 'sql')
 BLOCK_TYPES = STUDY_TYPES
 
-_OPEN_RE = re.compile(r'\[\[\s*(QUIZ|DIAGRAM|STUDY)\s*\]\]', re.IGNORECASE)
+_OPEN_RE = re.compile(r'\[\[\s*(QUIZ|DIAGRAM|STUDY|FOLLOWUP)\s*\]\]', re.IGNORECASE)
 _CLOSE_RE = {
     'QUIZ': re.compile(r'\[\[\s*/\s*QUIZ\s*\]\]', re.IGNORECASE),
     'DIAGRAM': re.compile(r'\[\[\s*/\s*DIAGRAM\s*\]\]', re.IGNORECASE),
     'STUDY': re.compile(r'\[\[\s*/\s*STUDY\s*\]\]', re.IGNORECASE),
+    'FOLLOWUP': re.compile(r'\[\[\s*/\s*FOLLOWUP\s*\]\]', re.IGNORECASE),
 }
-_ANY_MARKER_RE = re.compile(r'\[\[\s*/?\s*(?:QUIZ|DIAGRAM|STUDY)\s*\]\]', re.IGNORECASE)
+_ANY_MARKER_RE = re.compile(r'\[\[\s*/?\s*(?:QUIZ|DIAGRAM|STUDY|FOLLOWUP)\s*\]\]', re.IGNORECASE)
 
 # An empty code fence left behind after a fenced block was removed.
 _EMPTY_FENCE_RE = re.compile(
@@ -219,6 +230,113 @@ def normalize_quiz(data: Any) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
         'answer': answer,
         'explanation': explanation.strip(),
     }, None
+
+
+def normalize_followups(data: Any) -> Tuple[List[str], Optional[str]]:
+    """Validate suggested follow-up questions from a FOLLOWUP block.
+
+    Accepts {"questions": [...]}, {"followups": [...]} or a bare array. Returns
+    at most MAX_FOLLOWUPS short plain-text questions, stripped of long dashes and
+    duplicates. Empty or malformed entries are skipped; a non-list payload is an
+    error so the caller can strip the block cleanly.
+    """
+    if isinstance(data, dict):
+        raw = data.get('questions')
+        if raw is None:
+            raw = data.get('followups')
+    else:
+        raw = data
+    if not isinstance(raw, (list, tuple)):
+        return [], 'followup questions must be an array'
+    out: List[str] = []
+    seen = set()
+    for item in raw:
+        if isinstance(item, dict):
+            item = item.get('question') or item.get('text') or item.get('prompt') or ''
+        if not isinstance(item, str):
+            continue
+        text = strip_long_dashes(item)
+        if '[[' in text or ']]' in text or chr(96) * 3 in text:
+            continue
+        # Suggested questions render as plain buttons, so never let HTML or
+        # Markdown formatting leak through from model output.
+        text = re.sub(r'<[^>]{1,160}>', ' ', text)
+        text = re.sub(r'\[([^\]]{1,160})\]\([^)]{1,300}\)', r'\1', text)
+        text = re.sub(r'[*_~]+', '', text)
+        text = re.sub(r'^\s*(?:[-*]|\d+[.)])\s+', '', text)
+        text = re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]+', ' ', text)
+        text = re.sub(r'\s+', ' ', text).strip()
+        text = text.strip(' "\'')
+        if not text or len(text) > MAX_FOLLOWUP_CHARS:
+            continue
+        key = text.casefold()
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(text)
+        if len(out) >= MAX_FOLLOWUPS:
+            break
+    if not out:
+        return [], 'followup block had no usable questions'
+    return out, None
+
+
+FALLBACK_FOLLOWUPS = (
+    'Can you give me a concrete example of this?',
+    'What is the part people most often get wrong?',
+    'How does this connect to something I already learned?',
+)
+_EXPLANATION_FALLBACK_MIN_CHARS = 100
+_NON_EXPLANATION_REPLY_RE = re.compile(
+    r'^(?:hi|hello|hey|thanks|thank you|ok(?:ay)?|got it|cool|nice|great|awesome|perfect|yes|no|sure|bye|goodbye|see you)[!\s.?,]*$',
+    re.IGNORECASE,
+)
+
+
+def fallback_followups(question: Any = '', reply: Any = '', *, quiz: Any = None,
+                       blocks: Any = None, diagram: Any = None) -> List[str]:
+    """Return useful generic next questions when Pi omits a FOLLOWUP block.
+
+    Only substantive explanations get fallback suggestions: short greetings,
+    acknowledgements and one-line factual notes stay clean. A reply that carries
+    a quiz, diagram or study block always counts as substantive.
+    """
+    q = re.sub(r'\s+', ' ', str(question or '')).strip()
+    if q and _NON_EXPLANATION_REPLY_RE.match(q):
+        return []
+    text = re.sub(r'\s+', ' ', str(reply or '')).strip()
+    has_visual = bool(isinstance(quiz, dict) and quiz) or bool(diagram and str(diagram).strip())
+    has_blocks = isinstance(blocks, list) and any(isinstance(b, dict) and b for b in blocks)
+    if not (has_visual or has_blocks or len(text) >= _EXPLANATION_FALLBACK_MIN_CHARS):
+        return []
+    if _NON_EXPLANATION_REPLY_RE.match(text):
+        return []
+    return list(FALLBACK_FOLLOWUPS)
+
+
+def ensure_followups(existing: Any = None, question: Any = '', reply: Any = '', *,
+                     quiz: Any = None, blocks: Any = None, diagram: Any = None) -> List[str]:
+    """Return 2-3 short follow-up questions, padding Pi output with fallback prompts.
+
+    Valid model-provided questions are kept in order (up to three). When fewer
+    than two remain and the reply is a substantive explanation, useful generic
+    fallback questions fill the gap so the UI never shows a lone orphan chip.
+    Greetings and short notes stay empty.
+    """
+    base, _err = normalize_followups(existing if isinstance(existing, (list, tuple)) else [])
+    if len(base) >= 2:
+        return base[:MAX_FOLLOWUPS]
+    extras = fallback_followups(question, reply, quiz=quiz, blocks=blocks, diagram=diagram)
+    seen = {q.casefold() for q in base}
+    out = list(base)
+    for q in extras:
+        if q.casefold() in seen:
+            continue
+        seen.add(q.casefold())
+        out.append(q)
+        if len(out) >= MAX_FOLLOWUPS:
+            break
+    return out
 
 
 def shuffle_quiz_options(quiz: Any, *, rng: Any = None) -> Any:
@@ -1443,6 +1561,51 @@ def _parse_study_at(text: str, body_start: int) -> Tuple[List[Dict[str, Any]], i
     return blocks, end, issues
 
 
+def _parse_followup_at(text: str, body_start: int) -> Tuple[List[str], int, List[str]]:
+    """Parse one FOLLOWUP block whose opening marker ends at body_start.
+
+    The payload is a JSON object {"questions": [...]} or a bare array. Invalid
+    JSON consumes the whole region to the next block or end of reply so raw JSON
+    and markers never leak into the spoken text.
+    """
+    issues: List[str] = []
+    limit = _next_open_start(text, body_start)
+    i = body_start
+    while i < limit and text[i].isspace():
+        i += 1
+    if i < limit and text[i] not in '{[':
+        candidates = [p for p in (text.find('{', i, limit), text.find('[', i, limit)) if p != -1]
+        i = min(candidates) if candidates else -1
+    if i == -1 or i >= limit:
+        issues.append('followup block rejected: no JSON found')
+        close_m = _CLOSE_RE['FOLLOWUP'].search(text, body_start, limit)
+        return [], (close_m.end() if close_m is not None else limit), issues
+    try:
+        data, json_end = json.JSONDecoder().raw_decode(text, i)
+    except Exception as exc:
+        issues.append('followup block rejected: invalid JSON (%s)' % _short(exc))
+        close_m = _CLOSE_RE['FOLLOWUP'].search(text, body_start, limit)
+        return [], (close_m.end() if close_m is not None else limit), issues
+    after_limit = _next_open_start(text, json_end)
+    close = _CLOSE_RE['FOLLOWUP'].search(text, json_end, after_limit)
+    if close is not None:
+        end = close.end()
+    else:
+        end = json_end
+        fence = re.match(r'\s*\x60\x60\x60[A-Za-z0-9_+.-]*\s*', text[json_end:limit])
+        if fence:
+            end = json_end + fence.end()
+        issues.append('followup block missing closing marker (recovered)')
+    if json_end - i > MAX_FOLLOWUP_JSON_CHARS:
+        issues.append('followup block rejected: JSON is too large (%d chars)' % (json_end - i))
+        return [], (close.end() if close is not None else limit), issues
+    questions, error = normalize_followups(data)
+    if error:
+        issues.append('followup block ignored: ' + error)
+        return [], end, issues
+    return questions, end, issues
+
+
 def _tidy_text(text: str) -> str:
     text = _EMPTY_FENCE_RE.sub('', text)
     text = '\n'.join(line.rstrip() for line in text.split('\n'))
@@ -1454,7 +1617,8 @@ def parse_blocks_with_issues(raw_text: str) -> Tuple[Dict[str, Any], List[str]]:
     """Parse raw model output into (result, issues).
 
     result is {'text': clean_text, 'quiz': dict | None, 'diagram': str | None,
-    'blocks': list}. blocks holds up to MAX_STUDY_BLOCKS validated study blocks
+    'blocks': list} plus 'followups': list when a FOLLOWUP block was present.
+    blocks holds up to MAX_STUDY_BLOCKS validated study blocks
     (flowchart, mindmap, timeline, compare, terms, steps, flashcards, codereview), merged in
     order across any STUDY blocks in the reply. At most the first valid quiz,
     the first valid diagram and the first three valid study blocks are kept.
@@ -1469,6 +1633,8 @@ def parse_blocks_with_issues(raw_text: str) -> Tuple[Dict[str, Any], List[str]]:
     quiz: Optional[Dict[str, Any]] = None
     diagram: Optional[str] = None
     blocks: List[Dict[str, Any]] = []
+    followups: List[str] = []
+    saw_followup = False
     pieces: List[str] = []
     pos = 0
     while True:
@@ -1494,6 +1660,15 @@ def parse_blocks_with_issues(raw_text: str) -> Tuple[Dict[str, Any], List[str]]:
                     diagram = parsed_svg
                 else:
                     issues.append('extra diagram block ignored (only one allowed)')
+        elif tag == 'FOLLOWUP':
+            parsed_followups, end, sub_issues = _parse_followup_at(text, match.end())
+            issues.extend(sub_issues)
+            if parsed_followups:
+                if not saw_followup:
+                    followups = parsed_followups
+                else:
+                    issues.append('extra followup block ignored (only one allowed)')
+            saw_followup = True
         else:
             parsed_blocks, end, sub_issues = _parse_study_at(text, match.end())
             issues.extend(sub_issues)
@@ -1512,18 +1687,25 @@ def parse_blocks_with_issues(raw_text: str) -> Tuple[Dict[str, Any], List[str]]:
     if stray_markers:
         issues.append('%d stray block marker(s) removed' % stray_markers)
         clean = _ANY_MARKER_RE.sub('', clean)
-    loose_marker = re.search(r'\[\[\s*/?\s*(QUIZ|DIAGRAM|STUDY)\s*\](?!\])', clean, re.IGNORECASE)
+    loose_marker = re.search(r'\[\[\s*/?\s*(QUIZ|DIAGRAM|STUDY|FOLLOWUP)\s*\](?!\])', clean, re.IGNORECASE)
     if loose_marker:
         # A truncated marker like [[QUIZ] carries raw JSON after it; never let marker or
         # its malformed payload reach speech/display.
         issues.append('malformed %s block marker removed' % loose_marker.group(1).upper())
         clean = clean[:loose_marker.start()]
+    dangling_marker = re.search(r'\[\[\s*/?\s*[A-Za-z]{0,12}\s*\]?$', clean)
+    if dangling_marker:
+        issues.append('incomplete block marker removed')
+        clean = clean[:dangling_marker.start()]
     clean = _tidy_text(clean)
-    return {'text': clean, 'quiz': quiz, 'diagram': diagram, 'blocks': blocks}, issues
+    result = {'text': clean, 'quiz': quiz, 'diagram': diagram, 'blocks': blocks}
+    if saw_followup:
+        result['followups'] = followups
+    return result, issues
 
 
 def parse_blocks(raw_text: str) -> Dict[str, Any]:
-    """Return {'text': clean_text, 'quiz': dict | None, 'diagram': str | None, 'blocks': list}."""
+    """Return clean text, quiz, diagram, study blocks and optional followups."""
     result, _issues = parse_blocks_with_issues(raw_text)
     return result
 
@@ -1557,7 +1739,7 @@ def history_content(text: str, quiz: Optional[Dict[str, Any]] = None,
     return '\n\n'.join(part for part in parts if part)
 
 
-_BLOCK_INSTRUCTIONS = r'''VISUAL-FIRST LEARNING BLOCKS (visual and study blocks carry the main explanation while prose stays a very short caption; at most one STUDY block with up to three study aids, one QUIZ and one DIAGRAM per reply)
+_BLOCK_INSTRUCTIONS = r'''VISUAL-FIRST LEARNING BLOCKS (visual and study blocks carry the main explanation while prose stays a very short caption; at most one STUDY block with up to three study aids, one QUIZ, one DIAGRAM and one FOLLOWUP per reply)
 
 DIAGRAMS ARE A NORMAL OUTPUT: before you answer, ask silently whether one picture would make this idea easier to understand. If yes, include a DIAGRAM block in the same reply on your own judgment, even when the learner never asked for a diagram. A DIAGRAM is a first-class answer for how something works, parts and structures, cycles, processes, cause and effect, spatial layouts, comparisons, graphs and before/after states. Do not reserve DIAGRAM for rare cases and do not replace a helpful picture with text alone.
 
@@ -1570,6 +1752,10 @@ Always write the short spoken caption BEFORE the first block marker, even when a
 [[QUIZ]]
 {"question":"...","options":["...","...","...","..."],"answer":2,"explanation":"..."}
 [[/QUIZ]]
+
+[[FOLLOWUP]]
+{"questions":["How does the light reaction make energy?","What does chlorophyll do?","How is photosynthesis linked to respiration?"]}
+[[/FOLLOWUP]]
 
 [[DIAGRAM]]
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" role="img" aria-label="An open lattice makes ice less dense than water, so ice floats" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"><title>Why ice floats</title><desc>An open hydrogen-bond lattice makes ice less dense than water.</desc><defs><marker id="ice-arrow" viewBox="0 0 12 12" refX="9.5" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M2.5 2 L9.5 6 L2.5 10" fill="none" stroke="#2456e6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></marker></defs><rect x="24" y="92" width="120" height="132" rx="18" fill="#f8fafc" stroke="#dbe3ee" stroke-width="2"/><rect x="180" y="92" width="120" height="132" rx="18" fill="#f8fafc" stroke="#dbe3ee" stroke-width="2"/><rect x="336" y="92" width="120" height="132" rx="18" fill="#e9f0ff" stroke="#bfd2ff" stroke-width="2"/><text x="24" y="44" font-size="28" font-weight="700" fill="#0f172a">Why ice floats</text><text x="84" y="166" text-anchor="middle" font-size="21" font-weight="600" fill="#0f172a">Open</text><text x="84" y="192" text-anchor="middle" font-size="21" font-weight="600" fill="#0f172a">lattice</text><text x="240" y="166" text-anchor="middle" font-size="21" font-weight="600" fill="#0f172a">Lower</text><text x="240" y="192" text-anchor="middle" font-size="21" font-weight="600" fill="#0f172a">density</text><text x="396" y="166" text-anchor="middle" font-size="22" font-weight="700" fill="#1e40af">Ice</text><text x="396" y="192" text-anchor="middle" font-size="22" font-weight="700" fill="#1e40af">floats</text><line x1="148" y1="158" x2="177" y2="158" stroke="#2456e6" stroke-width="2.5" stroke-linecap="round" marker-end="url(#ice-arrow)"/><line x1="304" y1="158" x2="333" y2="158" stroke="#2456e6" stroke-width="2.5" stroke-linecap="round" marker-end="url(#ice-arrow)"/></svg>
@@ -1597,7 +1783,9 @@ QUIZ: After the visual explanation, add a quick-check multiple-choice question (
 
 DIAGRAM: A DIAGRAM is a normal part of an answer, not a last resort. Use it on your own judgment whenever a simple custom picture makes the idea easier to understand (how something works, a cycle, a structure, a comparison, a spatial layout, a graph, a before/after state), even if the learner never mentions a diagram or picture. Keep the prose caption to 1-2 short sentences. With one DIAGRAM per reply, draw it as a finished house-style figure, not a rough whiteboard sketch: use a self-contained, well-formed SVG starting with <svg, viewBox="0 0 480 300" (480 340 only when a graph truly needs the height), role="img", aria-label, <title> then <desc> as the first two children, and one system font-family on the root such as "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif". Set the title at x=24, baseline y=44, 28 units, weight 700, fill #0f172a. Use 21-22 unit labels (never below 21), weight 600-700, ink #0f172a or slate #475569, and accent-deep #1e40af on tint. Keep a white canvas with no colored page background, 24-unit side margins, a clear left-to-right or top-down reading path, and one idea with 4-7 labelled elements and at most 35 visible words. Use rounded cards (rx 18-20, 2-unit border), hairline rules, clear whitespace, and only the house palette: ink #0f172a, cobalt #2456e6 with tint #e9f0ff and line #bfd2ff, neutral tint #f8fafc with hairline #dbe3ee, plus at most one optional amber #b45309/#fff4da comparison hue or a restrained semantic green/red pair only when meaning truly calls for it. Choose a proven layout: two equal comparison panels; a three-step process row or cycle with cobalt arrows; a three-card cause-to-effect chain ending in a cobalt-tinted outcome; an anatomy schematic with dotted callout leaders ending in 3.5-unit dots; a horizontal timeline with three dots; a simple if/else branch with rounded elbow connectors; or a small labelled graph with axes titles and units. Labels stay 2-6 words and two lines at most; place them inside cards with generous padding or clear of leaders. Plan coordinates so text never overlaps a shape, another label, an arrow or a connector line, and keep every text at least 24 units inside the sides of the viewBox (8 absolute minimum). Every arrow starts and ends on clear edges, points one way per meaning, and never crosses a word. No full-bleed colored panels, gradients, shadows, filters, emoji, decorative icons, dense flowchart clutter or arbitrary rainbow colors; colour is never the only cue. Use only plain SVG shapes, text, and inline colours. All text inside the SVG must be plain words or plain Unicode symbols, never LaTeX or Markdown. No scripts, no event handlers, no foreignObject, no HTML, no style sheets, no external images, fonts, links, or URLs; the only URL allowed is the SVG namespace. Do not put markdown fences or HTML around the SVG. The short spoken caption must make the key takeaway clear on its own without duplicating the diagram. Never refer to the diagram or to any picture, image, figure, chart or illustration in the spoken text: "as you can see", "look at the diagram", "the picture we built" and "matches the picture" are forbidden references to a visual. A quiz that depends on a picture must include the DIAGRAM block in the same reply. If you do not include a DIAGRAM block, never mention or imply a picture or diagram in the spoken text, and keep the explanation and quiz fully text-based.
 
-RULES: Never mention blocks, markers, JSON, SVG, flowcharts, mind maps, timelines, tables or flashcards in the spoken text. Never read out block content or marker syntax. At most one STUDY block (up to three study aids, including at most one codereview unless the learner explicitly asks for several), at most one QUIZ and at most one DIAGRAM per reply. Blocks may appear together at the end of the reply. If you add a quiz, the spoken reply should still feel complete; do not end with a separate question. If the learner answers your quiz, respond to their choice specifically, explain the reasoning, and continue teaching. When the learner marks lines or explains a code review bug, respond to their exact mark and reasoning, confirm or fix the misunderstanding, and explain the fix and why it works. When you include no blocks, reply with plain text only.
+FOLLOWUP: For every substantive explanation, add 2-3 short follow-up questions inside one FOLLOWUP block at the very end of the reply so the learner can keep exploring the same topic. Write each question in the learner's voice, the way they would naturally ask it next, and connect it directly to the topic just explained. Mix directions when helpful: one deeper detail, one nearby or prerequisite idea, and one application or connection to a related concept (for example after explaining photosynthesis, ask about chlorophyll, the light reactions, or how photosynthesis connects to respiration). Keep each question under 140 characters, plain text only, no markdown, no dashes, and never repeat the quiz question or offer generic filler such as "Tell me more". Skip the FOLLOWUP block for greetings, acknowledgements, quiz reactions, clarifying questions, or when the reply is only a short factual note.
+
+RULES: Never mention blocks, markers, JSON, SVG, flowcharts, mind maps, timelines, tables or flashcards in the spoken text. Never read out block content or marker syntax. At most one STUDY block (up to three study aids, including at most one codereview unless the learner explicitly asks for several), at most one QUIZ, at most one DIAGRAM and at most one FOLLOWUP per reply. Blocks may appear together at the end of the reply. If you add a quiz, the spoken reply should still feel complete; do not end with a separate question. If the learner answers your quiz, respond to their choice specifically, explain the reasoning, and continue teaching. When the learner marks lines or explains a code review bug, respond to their exact mark and reasoning, confirm or fix the misunderstanding, and explain the fix and why it works. When you include no blocks, reply with plain text only.
 '''
 def block_instructions() -> str:
     """Prompt fragment describing the STUDY / QUIZ / DIAGRAM protocol, including codereview."""

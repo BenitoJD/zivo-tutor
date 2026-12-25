@@ -72,6 +72,17 @@ class StalledTurnTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {'ZIVO_TUTOR_FIRST_TIMEOUT': '9', 'ZIVO_TUTOR_IDLE_TIMEOUT': '0', 'ZIVO_TUTOR_TIMEOUT': '120'}):
             self.assertEqual(tutor_harness.tutor_watchdog_limits(), (9.0, 0.0, 120.0))
 
+    def test_failed_turn_resets_pi_session_so_next_turn_works(self):
+        h = _FakeHandler()
+        with mock.patch.object(tutor_app, 'run_tutor_turn', side_effect=RuntimeError('Pi tutor turn failed: provider boom')), \
+             mock.patch.object(tutor_app, 'delete_pi_session', return_value=1) as reset:
+            with self.assertRaises(RuntimeError):
+                tutor_app.H.api_chat(h, {'session_id': self.sid, 'text': 'Explain tides.', 'turn_id': 'stall-turn-1', 'speak': False})
+        reset.assert_called_with(self.sid)
+        self.assertIsNone(history_db.get_session_with_messages(self.sid))
+        with tutor_app.SESS_LOCK:
+            self.assertEqual(tutor_app.sessions[self.sid]['turn'], 0)
+
     def test_progress_poll_touches_active_trace_without_keeping_expired_done_traces(self):
         tid = 'touch-progress-1'
         tutor_app._start_progress(tid)
@@ -104,11 +115,21 @@ class StopAndTimeoutUiContractTests(unittest.TestCase):
             "if (chatStopBtn) chatStopBtn.addEventListener('click'",
             "stopActiveWork();",
             "err.errorCode = (j && j.error_code) || '';",
+            "err.status = respStatus;",
+            "err.retryable = j.retryable === true || respStatus === 408 || (respStatus >= 500 && respStatus <= 599);",
             "if (e && e.errorCode === 'tutor_timeout')",
             "input.value = payload.text;",
+            "if (state === 'thinking') { try { setState('idle'); } catch (err) {} }",
+            "let historyOpenSeq = 0;",
+            "const requestEpoch = ++historyOpenSeq;",
+            "if (requestEpoch !== historyOpenSeq) return;",
             "Zivo took too long to reply. Nothing was saved. Your question is back in the box, ready to send again.",
         ):
             self.assertIn(needle, html, needle)
+        retry_js = (ROOT / 'web' / 'features' / 'retry.js').read_text(encoding='utf-8')
+        self.assertIn('function isRetryable(turnId, outcome)', retry_js)
+        self.assertIn('if (outcome && outcome.retryable) return true;', retry_js)
+        self.assertIn('isRetryable(record.turnId, outcome)', retry_js)
 
 
 if __name__ == '__main__':

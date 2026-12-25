@@ -1013,16 +1013,11 @@
     var excluded = [];
     if (g && g.excluded) Object.keys(g.excluded).forEach(function (k) { if (g.excluded[k]) excluded.push(k); });
     if (excluded.length) body.exclude_goal_document_ids = excluded;
-    if (!g || !Array.isArray(g.docs) || !g.docs.length) return explicit;
-    var add = [];
-    g.docs.forEach(function (d) {
-      var id = String((d && d.id) || '');
-      if (!id || excluded.indexOf(id) >= 0 || explicit.indexOf(id) >= 0) return;
-      if (explicit.length + add.length >= 4) return;
-      add.push(id);
-    });
-    if (add.length) body.document_ids = explicit.concat(add);
-    return explicit.concat(add);
+    // Goal-space sources are inherited by the server from the chat's goal
+    // space on every turn. Do not also send cached copies as explicit
+    // document_ids: a source deleted or evicted mid-conversation would then
+    // fail every later message with document_missing until a page refresh.
+    return body.document_ids ? body.document_ids.slice() : explicit;
   }
 
   /* ── Audio uploads from the Sources page ─────────────────────────── */

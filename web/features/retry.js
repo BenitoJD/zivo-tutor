@@ -129,11 +129,12 @@
     });
   };
 
-  function isRetryable(turnId) {
+  function isRetryable(turnId, outcome) {
     var info = attemptStats[turnId];
-    if (!info || info.aborted) return false;
-    if (info.networkError) return true;
-    var st = Number(info.status) || 0;
+    if (outcome && outcome.retryable) return true;
+    if (info && info.aborted) return false;
+    if (info && info.networkError) return true;
+    var st = Number(outcome && outcome.status) || Number(info && info.status) || 0;
     if (st === 0 || st === 408) return true;
     if (st >= 500 && st <= 599) return true;
     return false;
@@ -332,7 +333,7 @@
       }
       return;
     }
-    var retryable = isRetryable(record.turnId);
+    var retryable = isRetryable(record.turnId, outcome);
     if (retryable) {
       var row = ensureErrorRow(outcome.error ? ('Something went wrong: ' + outcome.error) : 'Something went wrong');
       record.errorRow = row;
@@ -425,7 +426,7 @@
       delete attemptStats[turnId];
       return outcome;
     }
-    if (!isRetryable(turnId)) {
+    if (!isRetryable(turnId, outcome)) {
       var er = findFreshErrorRow();
       if (er) er.setAttribute('data-zir-bound', '1');
       delete capturedBodies[turnId];

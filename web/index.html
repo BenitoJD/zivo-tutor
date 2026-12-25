@@ -11,6 +11,7 @@
 <meta name="color-scheme" content="light dark">
 <link rel="canonical" href="{{APP_BASE}}/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/vendor/katex/katex.min.css" media="print" onload="this.media='all'">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -4542,8 +4543,8 @@ html[data-theme="dark"] .msg.ai .ai-text-toggle:hover{background:#1b2740;border-
 .msg.ai.compact-text:not(.visual-answer) .quiz{order:3;margin-top:12px}
 .msg.ai.visual-answer .sources{order:6;margin-top:12px}
 .msg.ai.compact-text:not(.visual-answer) .sources{order:4;margin-top:12px}
-.msg.ai.visual-answer .reply-actions{order:7}
-.msg.ai.compact-text:not(.visual-answer) .reply-actions{order:5}
+.msg.ai.visual-answer .reply-actions{order:8}
+.msg.ai.compact-text:not(.visual-answer) .reply-actions{order:6}
 @media(max-width:640px){
   .msg.ai.visual-answer .ai-text{font-size:15.5px;line-height:1.56}
   .msg.ai .ai-text.is-compact{max-height:4.35em}
@@ -7317,8 +7318,23 @@ html[data-theme="dark"] .queued-followup .qf-cancel:hover{background:#22365a}
 .reply-practice .replay:hover{background:#2c65e9;border-color:#2c65e9;color:#fff}
 html[data-theme="dark"] .reply-practice .replay{background:#17233b;border-color:#34518a;color:#cfe0ff}
 html[data-theme="dark"] .reply-practice .replay:hover{background:#2c65e9;border-color:#2c65e9;color:#fff}
-.msg.ai.visual-answer .reply-practice{order:8}
-.msg.ai.compact-text:not(.visual-answer) .reply-practice{order:6}
+.reply-followups{display:flex;flex-direction:column;gap:7px;margin-top:14px;min-width:0}
+.reply-followups-kicker{font-family:var(--font-ui);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;line-height:1.2;color:var(--faint)}
+.reply-followups-list{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;max-width:100%}
+.followup-chip{display:inline-flex;align-items:center;gap:10px;max-width:100%;min-height:34px;padding:7px 11px 7px 13px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-family:var(--font-ui);font-size:13.25px;font-weight:500;line-height:1.4;letter-spacing:-.004em;text-align:left;cursor:pointer;box-shadow:none;transition:border-color .15s ease,background-color .15s ease;-webkit-tap-highlight-color:transparent}
+.followup-chip:hover{border-color:var(--line-strong);background:var(--soft)}
+.followup-chip:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.followup-chip-text{min-width:0;overflow-wrap:anywhere}
+.followup-chip-arrow{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;flex:0 0 14px;color:var(--faint)}
+.followup-chip:hover .followup-chip-arrow{color:var(--ink)}
+.followup-chip-arrow svg{width:100%;height:100%;display:block}
+html[data-theme="dark"] .followup-chip{background:var(--surface-2);border-color:var(--line);color:var(--ink)}
+html[data-theme="dark"] .followup-chip:hover{background:var(--soft);border-color:var(--line-strong)}
+@media(prefers-reduced-motion:reduce){.followup-chip{transition:none}}
+.msg.ai.visual-answer .reply-followups{order:7}
+.msg.ai.compact-text:not(.visual-answer) .reply-followups{order:5}
+.msg.ai.visual-answer .reply-practice{order:9}
+.msg.ai.compact-text:not(.visual-answer) .reply-practice{order:7}
 
 /* Thinking disclosure: a calm ChatGPT-style Thinking row, collapsed by default,
    with a collapsible live reasoning panel and a final Thought for Xs summary. */
@@ -7542,7 +7558,7 @@ html[data-theme="dark"] .msg.ai.visual-answer .ai-text{color:var(--ink)!importan
 }
 .msg.ai.visual-answer .quiz{order:5!important;margin-top:0!important;margin-bottom:14px!important}
 .msg.ai.visual-answer .sources{order:6!important;margin-top:0!important}
-.msg.ai.visual-answer .reply-actions{order:7!important}
+.msg.ai.visual-answer .reply-actions{order:8!important}
 @media(max-width:640px){
   .msg.ai.visual-answer .ai-text{font-size:16px!important;line-height:1.66!important;margin-bottom:14px!important}
   .msg.ai.visual-answer .ai-text.is-compact{max-height:5.6em!important}
@@ -7807,6 +7823,56 @@ html[data-theme="dark"] .selection-result-foot{background:#2f2f2f!important}
 html[data-theme="dark"] .selection-fc-item{background:#262626!important;border-color:#424242!important}
 html[data-theme="dark"] .selection-fc-item span{color:#9a9a9a!important}
 html[data-theme="dark"] .selection-dot{background:#b4b4b4!important}
+
+/* Voice orb floats above the transcript instead of owning a full-width band
+   above the composer. The composer wrap keeps only its own solid backdrop; the
+   orb sits over message content so content stays visible on both sides and can
+   scroll behind it. */
+.voice-orb-slot{
+  position:absolute!important;
+  left:50%!important;
+  bottom:calc(100% + 2px)!important;
+  transform:translateX(-50%)!important;
+  width:96px!important;
+  height:96px!important;
+  margin:0!important;
+  z-index:4!important;
+}
+.voice-dock{
+  position:absolute!important;
+  left:50%!important;
+  bottom:calc(100% + 2px)!important;
+  transform:translateX(-50%)!important;
+  width:max-content!important;
+  margin:0!important;
+  z-index:4!important;
+}
+@media(max-width:640px){
+  .voice-orb-slot{width:86px!important;height:86px!important}
+}
+@media(max-height:560px){
+  .voice-orb-slot{width:64px!important;height:64px!important}
+  .voice-dock{bottom:100%!important}
+}
+/* The orb no longer lives inside the scroll flow, so the thread only needs
+   clearance for the composer itself (not the orb band). While a visible live
+   transcript bubble is listening at the bottom, keep that bubble above the orb. */
+body.voice-open .thread,
+body.voice-open[data-state="listening"] .thread{
+  padding-bottom:calc(150px + env(safe-area-inset-bottom) - var(--sys-banner-h,0px))!important;
+}
+body.voice-open[data-state="listening"] .thread:has(.live-msg:not([hidden])){
+  padding-bottom:calc(246px + env(safe-area-inset-bottom) - var(--sys-banner-h,0px))!important;
+}
+@media(max-height:560px){
+  body.voice-open .thread,
+  body.voice-open[data-state="listening"] .thread{
+    padding-bottom:max(100px, calc(112px + env(safe-area-inset-bottom) - var(--sys-banner-h,0px)))!important;
+  }
+  body.voice-open[data-state="listening"] .thread:has(.live-msg:not([hidden])){
+    padding-bottom:max(170px, calc(186px + env(safe-area-inset-bottom) - var(--sys-banner-h,0px)))!important;
+  }
+}
 </style>
 </head>
 <body data-page="tutor" class="voice-off">
@@ -9536,6 +9602,7 @@ function createQuizFollowupHandlers(sessionIdForRow) {
           sessionId: sessionIdForRow || d.session_id || sessionId,
           sources: Array.isArray(d.sources) ? d.sources : [],
           blocks: Array.isArray(d.blocks) ? d.blocks : [],
+          followups: d.followups,
           reviewItems: Array.isArray(d.review_items) ? d.review_items : [],
           canRegenerate: true
         });
@@ -11052,10 +11119,59 @@ function createAiTextToggle(tx, row) {
   });
   return btn;
 }
+const FOLLOWUP_ARROW_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13"/><path d="m12.5 6 6 6-6 6"/></svg>';
+function normalizeFollowups(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  const seen = {};
+  for (let i = 0; i < raw.length; i++) {
+    const item = raw[i];
+    if (typeof item !== 'string') continue;
+    let s = item.replace(/[\u2014\u2015\u2012]/g, ' - ').replace(/\u2013/g, '-');
+    s = s.replace(/<[^>]{1,160}>/g, ' ').replace(/\[([^\]]{1,160})\]\([^)]{1,300}\)/g, '$1').replace(/[*_~]+/g, '').replace(/\s+/g, ' ').trim();
+    if (!s || s.length > 150 || s.indexOf('[[') >= 0 || s.indexOf(']]') >= 0 || s.indexOf('```') >= 0) continue;
+    const key = s.toLowerCase();
+    if (seen[key]) continue;
+    seen[key] = true;
+    out.push(s);
+    if (out.length >= 3) break;
+  }
+  return out;
+}
+function followupFallbackForReply(text, quiz, blocks, diagram) {
+  const plain = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+  const hasVisual = !!(quiz && typeof quiz === 'object') || !!String(diagram || '').trim();
+  const hasBlocks = Array.isArray(blocks) && blocks.some(function (b) { return b && typeof b === 'object'; });
+  if (!(hasVisual || hasBlocks || plain.length >= 100)) return [];
+  return ['Can you give me a concrete example of this?', 'What is the part people most often get wrong?', 'How does this connect to something I already learned?'];
+}
+function buildFollowupSection(rawFollowups, opts) {
+  opts = opts || {};
+  const items = normalizeFollowups(rawFollowups);
+  if (!items.length) return null;
+  const box = document.createElement('div');
+  box.className = 'reply-followups' + (!opts.history ? ' reveal-gate' : '');
+  box.setAttribute('role', 'group');
+  box.setAttribute('aria-label', 'Keep learning');
+  const kicker = document.createElement('div'); kicker.className = 'reply-followups-kicker'; kicker.textContent = 'Keep learning';
+  const list = document.createElement('div'); list.className = 'reply-followups-list';
+  items.forEach(function (q) {
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'followup-chip';
+    const label = document.createElement('span'); label.className = 'followup-chip-text'; label.textContent = q;
+    const arrow = document.createElement('span'); arrow.className = 'followup-chip-arrow'; arrow.setAttribute('aria-hidden', 'true'); arrow.innerHTML = FOLLOWUP_ARROW_ICON;
+    btn.append(label, arrow);
+    btn.addEventListener('click', function () { askFollowUp(q); });
+    list.appendChild(btn);
+  });
+  box.append(kicker, list);
+  return box;
+}
 function addAssistant(text, b64, effort, quiz, diagram, diagramJob, opts) {
   opts = opts || {};
   const history = !!opts.history;
   const blocks = Array.isArray(opts.blocks) ? opts.blocks : [];
+  let followups = normalizeFollowups(opts.followups);
+  if (!followups.length && !history && opts.followups === undefined) followups = followupFallbackForReply(text, quiz, blocks, diagram);
   const thoughtEl = opts.thought || null;
   const replyBaseSpeed = normalizeVoiceSpeed(opts.voiceSpeed == null ? VOICE_SPEED_DEFAULT : opts.voiceSpeed);
   const sessionIdForRow = opts.sessionId || (typeof sessionId === 'string' ? sessionId : '');
@@ -11152,6 +11268,8 @@ function addAssistant(text, b64, effort, quiz, diagram, diagramJob, opts) {
   if (qz) { if (!history) qz.classList.add('is-fresh'); body.appendChild(qz); }
   if (blkEl) richApply(blkEl);
   if (qz) richApply(qz);
+  const followupEl = buildFollowupSection(followups, { history: history });
+  if (followupEl) body.appendChild(followupEl);
   const canRegen = opts.canRegenerate !== false && opts.messageId !== undefined && opts.messageId !== null;
   const hasDiagram = !!(dg || dgSlot);
   let acts = null;
@@ -11219,8 +11337,8 @@ function addAssistant(text, b64, effort, quiz, diagram, diagramJob, opts) {
     }, 'Explain this back in your own words', 'Practice recalling this answer by explaining it back'));
     body.appendChild(practiceRow);
   }
-  if (!history) reveal.onComplete(() => { if (acts) acts.classList.remove('reveal-gate'); row.querySelectorAll('.reply-practice.reveal-gate').forEach(function (el) { el.classList.remove('reveal-gate'); }); if (!richRendered && window.ZivoMath && ZivoMath.hasMath(String(text == null ? '' : text))) { try { ZivoMath.setText(tx, text); } catch (e) {} } });
   row.append(av, body); $('thread').appendChild(row);
+  if (!history) reveal.onComplete(() => { if (acts) acts.classList.remove('reveal-gate'); row.querySelectorAll('.reply-practice.reveal-gate, .reply-followups.reveal-gate').forEach(function (el) { el.classList.remove('reveal-gate'); }); if (!richRendered && window.ZivoMath && ZivoMath.hasMath(String(text == null ? '' : text))) { try { ZivoMath.setText(tx, text); } catch (e) {} } });
   activeReveal = reveal;
   return reveal;
 }
@@ -11958,6 +12076,8 @@ async function doChat(payload, opts) {
       const err = new Error(j.error || ('HTTP ' + respStatus));
       err.errorCode = (j && j.error_code) || '';
       err.payload = j;
+      err.status = respStatus;
+      err.retryable = j.retryable === true || respStatus === 408 || (respStatus >= 500 && respStatus <= 599);
       throw err;
     }
     if (j.cancelled) {
@@ -11978,7 +12098,7 @@ async function doChat(payload, opts) {
     else if (j.user_message_id !== undefined && j.user_message_id !== null) { const ur = lastUserRow(); if (ur) setUserMessageId(ur, j.user_message_id); }
     const replyBaseSpeed = (typeof j.voice_speed === 'number' && isFinite(j.voice_speed) && j.voice_speed > 0) ? normalizeVoiceSpeed(j.voice_speed) : VOICE_SPEED_DEFAULT;
     const playMeta = { speech_more: !!j.speech_more, speech_segments: Array.isArray(j.speech_segments) ? j.speech_segments : null, speech_timing: j.speech_timing || null, assistant_message_id: j.assistant_message_id || null, voice: j.voice || '', voice_language: j.voice_language || '' };
-    const reveal = addAssistant(j.reply, j.audio_b64, j.reasoning_effort, j.quiz, j.diagram, j.diagram_job, { thought: thought, messageId: j.assistant_message_id, sessionId: j.session_id || sessionId, sources: j.sources || [], blocks: j.blocks || [], practiceStates: j.practice_states || {}, reviewItems: j.review_items || [], quizAnswer: j.quiz_answer, reasoningWhy: j.reasoning_why || '', reasoningMode: j.reasoning_mode || '', voiceSpeed: replyBaseSpeed, speechTiming: j.speech_timing || null, speechMeta: playMeta, canRegenerate: true, answerCacheHit: !!(j.answer_cache && j.answer_cache.hit) });
+    const reveal = addAssistant(j.reply, j.audio_b64, j.reasoning_effort, j.quiz, j.diagram, j.diagram_job, { thought: thought, messageId: j.assistant_message_id, sessionId: j.session_id || sessionId, sources: j.sources || [], blocks: j.blocks || [], followups: j.followups, practiceStates: j.practice_states || {}, reviewItems: j.review_items || [], quizAnswer: j.quiz_answer, reasoningWhy: j.reasoning_why || '', reasoningMode: j.reasoning_mode || '', voiceSpeed: replyBaseSpeed, speechTiming: j.speech_timing || null, speechMeta: playMeta, canRegenerate: true, answerCacheHit: !!(j.answer_cache && j.answer_cache.hit) });
     if (regenRow && regenRow.parentNode) {
       const newRow = $('thread') ? $('thread').lastElementChild : null;
       if (newRow && newRow !== regenRow) { regenRow.parentNode.insertBefore(newRow, regenRow); }
@@ -12005,9 +12125,9 @@ async function doChat(payload, opts) {
     turnOk = true;
     return {ok:true, j:j};
   } catch(e) {
-    if (streamingAnswer) { try { streamingAnswer.remove(); } catch (e) {} }
-    if (thinking.stopTrace) thinking.stopTrace();
-    if (thinking.parentNode) thinking.remove();
+    if (streamingAnswer) { try { streamingAnswer.remove(); } catch (err) {} }
+    try { if (thinking && thinking.stopTrace) thinking.stopTrace(); } catch (err) {}
+    try { if (thinking && thinking.parentNode) thinking.remove(); } catch (err) {}
     if (regenRow) regenRow.classList.remove('is-regenerating');
     if (myEpoch !== chatEpoch) return {ok:false, stale:true};
     if (e && e.name === 'AbortError') { setState('idle'); return {ok:false, aborted:true}; }
@@ -12025,16 +12145,20 @@ async function doChat(payload, opts) {
       restoreWelcomeIfEmpty();
       addError('Zivo took too long to reply. Nothing was saved. Your question is back in the box, ready to send again.');
       toast('Zivo took too long to reply');
-      return {ok:false, timeout:true, j:e.payload};
+      return {ok:false, timeout:true, j:e.payload, status: 504};
     }
     addError('Something went wrong: ' + (e.message || e)); toast('Something went wrong'); setState('idle');
-    return {ok:false, error: (e && e.message) || String(e)};
+    return {ok:false, error: (e && e.message) || String(e), status: (e && e.status) || 0, errorCode: (e && e.errorCode) || '', retryable: !!(e && e.retryable)};
   }
   finally {
     if (activeChatAbort === ctrl) activeChatAbort = null;
     if (activeTurnId === turnId) activeTurnId = '';
     if (myEpoch === chatEpoch) {
       inflight = false; updateUserEditAvailability();
+      // Safety net: if an unexpected error escaped the catch path, never leave
+      // the composer in the thinking state (where new sends would only queue
+      // forever until a full page refresh).
+      if (state === 'thinking') { try { setState('idle'); } catch (err) {} }
       if (queuedFollowup) {
         if (turnOk && state === 'idle' && !(voiceMode && voiceEnabled)) {
           const q = queuedFollowup; queuedFollowup = null; renderQueuedFollowup();
@@ -12109,6 +12233,7 @@ let historyLoaded = false;
 let historyError = false;
 let historyQuery = '';
 let chatEpoch = 0;
+let historyOpenSeq = 0;
 const SIDEBAR_COLLAPSED_KEY = 'zivo-sidebar-collapsed';
 const HISTORY_EMPTY_ICONS = {
   chat: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7.2A3.2 3.2 0 0 1 7.7 4h8.6a3.2 3.2 0 0 1 3.2 3.2v5.6a3.2 3.2 0 0 1-3.2 3.2h-3.9l-4.2 3.1V16H7.7a3.2 3.2 0 0 1-3.2-3.2V7.2Z"/><path d="M8.6 8.1h6.8M8.6 11h4.4"/></svg>',
@@ -12429,19 +12554,24 @@ async function openHistorySession(id, opts) {
   if (!id) return;
   if (document.body.dataset.page && document.body.dataset.page !== 'tutor' && typeof navigatePage === 'function') navigatePage('tutor', { noFocus: true, keepScroll: true });
   if (id === activeHistoryId && hasRealConversation()) { if (opts.highlightMessageId) highlightMessageInThread(opts.highlightMessageId); closeDrawer(); return; }
-  const requestEpoch = ++chatEpoch;
+  // History loads use their own request sequence and do not bump chatEpoch
+  // until the new chat has actually loaded. Bumping chatEpoch before the fetch
+  // invalidated an in-flight turn; if the history request then failed, that
+  // turn returned stale without resetting state/inflight and chat stayed stuck.
+  const requestEpoch = ++historyOpenSeq;
   let r = null, d = null;
   try {
     r = await fetch('/api/sessions/' + encodeURIComponent(id), { cache: 'no-store' });
     d = await r.json().catch(() => ({}));
   } catch (e) { toast('Could not open that chat'); return; }
-  if (requestEpoch !== chatEpoch) return;
+  if (requestEpoch !== historyOpenSeq) return;
   if (!r.ok || !d || !d.ok) {
     toast((d && d.error) || 'Could not open that chat');
     if (r.status === 404) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
     loadHistorySessions();
     return;
   }
+  chatEpoch++;
   stopActiveWork();
   clearPendingSelectionQuote();
   if (typeof closeReasonMenu === 'function') closeReasonMenu(false);
@@ -12467,7 +12597,7 @@ async function openHistorySession(id, opts) {
       const quizRev = mItems.find(function (x) { return x && x.kind === 'quiz'; }) || null;
       const quizConf = (quizRev && ['sure', 'unsure', 'guess'].indexOf(quizRev.last_confidence) >= 0) ? quizRev.last_confidence : null;
       const quizHints = (quizRev && Array.isArray(quizRev.hints)) ? quizRev.hints.filter(function (h) { return typeof h === 'string' && h.trim(); }).slice(0, 4) : [];
-      addAssistant(m.content || '', null, m.reasoning_effort || '', m.quiz || null, m.diagram || null, null, { history: true, messageId: m.id, quizAnswer: m.quiz_answer, quizConfidence: quizConf, quizHints: quizHints, sources: m.sources || [], blocks: m.blocks || [], practiceStates: m.practice_states || {}, codeReviews: m.code_reviews || {}, reviewItems: mItems, sessionId: d.session.id, canRegenerate: m.id === latestAssistantId });
+      addAssistant(m.content || '', null, m.reasoning_effort || '', m.quiz || null, m.diagram || null, null, { history: true, messageId: m.id, quizAnswer: m.quiz_answer, quizConfidence: quizConf, quizHints: quizHints, sources: m.sources || [], blocks: m.blocks || [], followups: Array.isArray(m.followups) ? m.followups : [], practiceStates: m.practice_states || {}, codeReviews: m.code_reviews || {}, reviewItems: mItems, sessionId: d.session.id, canRegenerate: m.id === latestAssistantId });
     }
   });
   if (!messages.length) {
@@ -12487,6 +12617,7 @@ async function openHistorySession(id, opts) {
 function newChat() {
   if (document.body.dataset.page && document.body.dataset.page !== 'tutor' && typeof navigatePage === 'function') navigatePage('tutor', { noFocus: true, keepScroll: true });
   chatEpoch++;
+  historyOpenSeq++;
   stopActiveWork();
   clearPendingSelectionQuote();
   if (typeof closeReasonMenu === 'function') closeReasonMenu(false);
@@ -18782,6 +18913,8 @@ function createRemedy(opts, saved, onChange) {
         }
         if (fd.diagram) { const dg = buildDiagram(fd.diagram); if (dg) extra.appendChild(dg); }
         else if (fd.diagramJob) { const slot = document.createElement('div'); slot.className = 'diagram-slot'; slot.appendChild(buildDiagramPending()); extra.appendChild(slot); pollDiagramJob(fd.diagramJob, slot, null); }
+        const ff = buildFollowupSection(fd.followups, { history: true });
+        if (ff) extra.appendChild(ff);
         if (extra.firstChild) followBox.appendChild(extra);
       }
     } else if (inlineFollowup) { followBox.hidden = true; followBox.textContent = ''; }
@@ -18839,6 +18972,7 @@ function createRemedy(opts, saved, onChange) {
         diagram: d.diagram || null,
         diagramJob: d.diagram_job || null,
         blocks: Array.isArray(d.blocks) ? d.blocks : [],
+        followups: Array.isArray(d.followups) ? d.followups : [],
         sources: Array.isArray(d.sources) ? d.sources : [],
         reviewItems: Array.isArray(d.review_items) ? d.review_items : [],
         messageId: (d.assistant_message_id !== undefined && d.assistant_message_id !== null && isFinite(Number(d.assistant_message_id))) ? Number(d.assistant_message_id) : null
@@ -22280,6 +22414,7 @@ async function runDeleteEverything() {
 }
 function refreshChatAfterDataChange() {
   try {
+    historyOpenSeq++;
     if (document.body && document.body.dataset.page === 'tutor') { if (typeof newChat === 'function') newChat(); return; }
     chatEpoch++;
     try { stopActiveWork(); } catch (e) {}

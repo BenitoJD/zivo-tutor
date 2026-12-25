@@ -9,7 +9,8 @@ Database layout (created automatically on first use, or via ``python3 history_db
                  diagram_engine, diagram_job, reasoning_effort, attachments JSONB,
                  sources JSONB (web sources cited by an assistant reply), blocks JSONB
                  (study blocks: flowchart, mindmap, timeline, compare, terms, steps,
-                 flashcards, codereview), code_reviews JSONB (per-block learner state
+                 flashcards, codereview), followups JSONB (2-3 suggested next
+                 questions from the assistant reply), code_reviews JSONB (per-block learner state
                  for code review blocks: marked lines, explanation, status, reason,
                  attempts keyed by study block index), dictation JSONB (speech speed
                  stats for a spoken user turn: wpm, words, audio_sec, finish_sec),
@@ -59,7 +60,7 @@ import tenant
 import selection_actions
 
 DEFAULT_DATABASE_URL = "postgresql:///zivo_tutor"
-SCHEMA_VERSION = 22
+SCHEMA_VERSION = 23
 DOC_MAX_ITEMS_DEFAULT = 200
 DOC_MAX_CHARS_DEFAULT = 20_000_000
 BLOCK_TYPES = ("flowchart", "mindmap", "timeline", "compare", "terms", "steps", "flashcards", "codereview", "cloze", "shortanswer", "worked", "graph", "sql")
@@ -1009,6 +1010,10 @@ _SCHEMA_WAVES = (
             END IF;
         END $$""",
     )),
+    (23, (
+        "ALTER TABLE messages ADD COLUMN IF NOT EXISTS followups JSONB NOT NULL DEFAULT '[]'::jsonb",
+        "ALTER TABLE answer_cache ADD COLUMN IF NOT EXISTS followups JSONB NOT NULL DEFAULT '[]'::jsonb",
+    )),
 )
 
 
@@ -1790,6 +1795,18 @@ def _strip_long_dashes_obj(value: Any) -> Any:
     return value
 
 
+def clean_followups(raw: Any) -> List[str]:
+    """Normalize stored suggested follow-up questions (bounded plain strings)."""
+    if raw is None:
+        return []
+    try:
+        from learning_blocks import normalize_followups
+        out, _err = normalize_followups(raw)
+        return out if isinstance(out, list) else []
+    except Exception:
+        return []
+
+
 def _message_public(row: Dict[str, Any]) -> Dict[str, Any]:
     att = row.get("attachments")
     if not isinstance(att, list):
@@ -1811,6 +1828,7 @@ def _message_public(row: Dict[str, Any]) -> Dict[str, Any]:
         refs = selection_actions.clean_context_refs(row.get("context_refs"))
     except Exception:
         refs = []
+    followups = clean_followups(row.get("followups"))
     return {
         "id": int(row["id"]),
         "turn_index": int(row.get("turn_index") or 0),
@@ -1830,6 +1848,7 @@ def _message_public(row: Dict[str, Any]) -> Dict[str, Any]:
         "llm_runner": row.get("llm_runner"),
         "quiz_answer": (int(row["quiz_answer"]) if row.get("quiz_answer") is not None else None),
         "context_refs": refs,
+        "followups": followups,
         "created_at": _iso(row.get("created_at")),
     }
 
@@ -1906,7 +1925,7 @@ def get_session_with_messages(sid: str) -> Optional[Dict[str, Any]]:
             return None
         mrows = conn.execute(
             "SELECT id, turn_index, role, content, quiz, diagram, diagram_engine, diagram_job, "
-            "reasoning_effort, attachments, sources, blocks, code_reviews, practice_states, dictation, llm_runner, quiz_answer, context_refs, created_at "
+            "reasoning_effort, attachments, sources, blocks, code_reviews, practice_states, dictation, llm_runner, quiz_answer, context_refs, followups, created_at "
             "FROM messages WHERE session_id = %s ORDER BY turn_index ASC, id ASC",
             (sid,),
         ).fetchall()
@@ -1997,6 +2016,7 @@ def save_turn(
     context_refs: Optional[Iterable[Dict[str, Any]]] = None,
     turn_id: Optional[str] = None,
     sql_refs: Optional[Dict[str, Any]] = None,
+    followups: Optional[Iterable[str]] = None,
 ) -> Dict[str, Any]:
     """Persist one complete learner/assistant turn and update the conversation summary."""
     _ensure_schema()
@@ -2010,6 +2030,7 @@ def save_turn(
     _pub_blocks, _sql_refs = _split_block_refs(blocks, sql_refs)
     blk_list = clean_blocks(list(_pub_blocks) if _pub_blocks is not None else [])
     ref_list = selection_actions.clean_context_refs(list(context_refs) if context_refs is not None else [])
+    fu_list = clean_followups(followups)
     dic = clean_dictation(dictation)
     title = derive_title(user_text)
     preview = derive_preview(assistant_text)
@@ -2037,13 +2058,14 @@ def save_turn(
             ).fetchone()
             arow = conn.execute(
                 "INSERT INTO messages (session_id, turn_index, role, content, quiz, diagram, diagram_engine, "
-                "reasoning_effort, sources, blocks, sql_refs, llm_runner, usage) "
-                "VALUES (%s, %s, 'assistant', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
+                "reasoning_effort, sources, blocks, sql_refs, followups, llm_runner, usage) "
+                "VALUES (%s, %s, 'assistant', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
                 (
                     session_id, turn_index, assistant_text,
                     _jsonb(quiz) if quiz is not None else None,
                     diagram, diagram_engine, reasoning_effort,
                     _jsonb(src_list), _jsonb(blk_list), _jsonb(_sql_refs or {}),
+                    _jsonb(fu_list),
                     llm_runner,
                     _jsonb(usage) if usage is not None else None,
                 ),
@@ -2104,7 +2126,7 @@ def get_turn_replay(session_id: str, turn_id: str) -> Optional[Dict[str, Any]]:
         if not urow:
             return None
         arow = conn.execute(
-            "SELECT id, content, quiz, diagram, diagram_engine, reasoning_effort, sources, blocks, llm_runner, usage, "
+            "SELECT id, content, quiz, diagram, diagram_engine, reasoning_effort, sources, blocks, followups, llm_runner, usage, "
             "practice_states, code_reviews, quiz_answer FROM messages "
             "WHERE session_id = %s AND turn_index = %s AND role = 'assistant' ORDER BY id ASC LIMIT 1",
             (sid, urow["turn_index"]),
@@ -2124,6 +2146,7 @@ def get_turn_replay(session_id: str, turn_id: str) -> Optional[Dict[str, Any]]:
         "reasoning_effort": arow.get("reasoning_effort") or "auto",
         "sources": arow.get("sources") or [],
         "blocks": arow.get("blocks") or [],
+        "followups": clean_followups(arow.get("followups")),
         "practice_states": arow.get("practice_states") or {},
         "code_reviews": arow.get("code_reviews") or {},
         "quiz_answer": arow.get("quiz_answer"),
@@ -2217,6 +2240,7 @@ def replace_edited_turn(
     llm_runner: Optional[str] = None,
     usage: Optional[Dict[str, Any]] = None,
     sql_refs: Optional[Dict[str, Any]] = None,
+    followups: Optional[Iterable[str]] = None,
 ) -> Dict[str, Any]:
     """Update an edited learner message and replace its assistant reply in place."""
     _ensure_schema()
@@ -2226,6 +2250,7 @@ def replace_edited_turn(
     src_list = clean_sources(list(sources) if sources is not None else [])
     _pub_blocks, _sql_refs = _split_block_refs(blocks, sql_refs)
     blk_list = clean_blocks(list(_pub_blocks) if _pub_blocks is not None else [])
+    fu_list = clean_followups(followups)
     mid = int(message_id)
     turn_index = int(turn_index)
     title = derive_title(user_text)
@@ -2249,14 +2274,14 @@ def replace_edited_turn(
                 aid = int(old_arow["id"])
                 conn.execute(
                     "UPDATE messages SET content = %s, quiz = %s, diagram = %s, diagram_engine = %s, "
-                    "reasoning_effort = %s, sources = %s, blocks = %s, sql_refs = %s, llm_runner = %s, usage = %s, "
+                    "reasoning_effort = %s, sources = %s, blocks = %s, sql_refs = %s, followups = %s, llm_runner = %s, usage = %s, "
                     "quiz_answer = NULL, quiz_answered_at = NULL, code_reviews = '{}'::jsonb, "
                     "practice_states = '{}'::jsonb, diagram_job = NULL WHERE id = %s",
                     (
                         assistant_text,
                         _jsonb(quiz) if quiz is not None else None,
                         diagram, diagram_engine, reasoning_effort,
-                        _jsonb(src_list), _jsonb(blk_list), _jsonb(_sql_refs or {}),
+                        _jsonb(src_list), _jsonb(blk_list), _jsonb(_sql_refs or {}), _jsonb(fu_list),
                         llm_runner,
                         _jsonb(usage) if usage is not None else None,
                         aid,
@@ -2266,13 +2291,13 @@ def replace_edited_turn(
             else:
                 arow = conn.execute(
                     "INSERT INTO messages (session_id, turn_index, role, content, quiz, diagram, diagram_engine, "
-                    "reasoning_effort, sources, blocks, sql_refs, llm_runner, usage) "
-                    "VALUES (%s, %s, 'assistant', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
+                    "reasoning_effort, sources, blocks, sql_refs, followups, llm_runner, usage) "
+                    "VALUES (%s, %s, 'assistant', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
                     (
                         sid, turn_index, assistant_text,
                         _jsonb(quiz) if quiz is not None else None,
                         diagram, diagram_engine, reasoning_effort,
-                        _jsonb(src_list), _jsonb(blk_list), _jsonb(_sql_refs or {}),
+                        _jsonb(src_list), _jsonb(blk_list), _jsonb(_sql_refs or {}), _jsonb(fu_list),
                         llm_runner,
                         _jsonb(usage) if usage is not None else None,
                     ),
@@ -5817,9 +5842,9 @@ def fork_session(sid: str, *, turn_index: Optional[int] = None, message_id: Opti
             for r in rows:
                 new_row = conn.execute(
                     "INSERT INTO messages (session_id, turn_index, role, content, quiz, diagram, diagram_engine, "
-                    "reasoning_effort, attachments, sources, blocks, sql_refs, code_reviews, practice_states, dictation, llm_runner, usage, "
+                    "reasoning_effort, attachments, sources, blocks, sql_refs, followups, code_reviews, practice_states, dictation, llm_runner, usage, "
                     "quiz_answer, quiz_answered_at) "
-                    "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
+                    "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
                     (new_id, r["turn_index"], r["role"], r.get("content") or "",
                      _jsonb(r.get("quiz")) if r.get("quiz") is not None else None, r.get("diagram"),
                      r.get("diagram_engine"), r.get("reasoning_effort"),
@@ -5827,6 +5852,7 @@ def fork_session(sid: str, *, turn_index: Optional[int] = None, message_id: Opti
                      _jsonb(r.get("sources") if isinstance(r.get("sources"), list) else []),
                      _jsonb(r.get("blocks") if isinstance(r.get("blocks"), list) else []),
                      _jsonb(r.get("sql_refs") if isinstance(r.get("sql_refs"), dict) else {}),
+                     _jsonb(clean_followups(r.get("followups"))),
                      _jsonb(r.get("code_reviews") if isinstance(r.get("code_reviews"), dict) else {}),
                      _jsonb(r.get("practice_states") if isinstance(r.get("practice_states"), dict) else {}),
                      _jsonb(r.get("dictation")) if r.get("dictation") is not None else None,
@@ -6008,7 +6034,8 @@ def regenerate_assistant_turn(session_id: str, assistant_message_id: int, reply:
                               blocks: Optional[Iterable[Dict[str, Any]]] = None,
                               llm_runner: Optional[str] = None,
                               usage: Optional[Dict[str, Any]] = None,
-                              sql_refs: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+                              sql_refs: Optional[Dict[str, Any]] = None,
+                              followups: Optional[Iterable[str]] = None) -> Dict[str, Any]:
     """Replace an assistant reply in place, keeping the message id and stable review item keys."""
     _ensure_schema()
     sid = str(session_id or "")
@@ -6017,6 +6044,7 @@ def regenerate_assistant_turn(session_id: str, assistant_message_id: int, reply:
     src_list = clean_sources(list(sources) if sources is not None else [])
     _pub_blocks, _sql_refs = _split_block_refs(blocks, sql_refs)
     blk_list = clean_blocks(list(_pub_blocks) if _pub_blocks is not None else [])
+    fu_list = clean_followups(followups)
     preview = derive_preview(assistant_text)
     with _connect() as conn:
         with conn.transaction():
@@ -6033,10 +6061,10 @@ def regenerate_assistant_turn(session_id: str, assistant_message_id: int, reply:
             ).fetchone()
             updated_row = conn.execute(
                 "UPDATE messages SET content = %s, quiz = %s, diagram = %s, diagram_engine = %s, reasoning_effort = %s, "
-                "sources = %s, blocks = %s, sql_refs = %s, llm_runner = %s, usage = %s, quiz_answer = NULL, quiz_answered_at = NULL, "
+                "sources = %s, blocks = %s, sql_refs = %s, followups = %s, llm_runner = %s, usage = %s, quiz_answer = NULL, quiz_answered_at = NULL, "
                 "code_reviews = '{}'::jsonb, practice_states = '{}'::jsonb, diagram_job = NULL WHERE id = %s RETURNING id",
                 (assistant_text, _jsonb(quiz) if quiz is not None else None, diagram, diagram_engine, reasoning_effort,
-                 _jsonb(src_list), _jsonb(blk_list), _jsonb(_sql_refs or {}), llm_runner,
+                 _jsonb(src_list), _jsonb(blk_list), _jsonb(_sql_refs or {}), _jsonb(fu_list), llm_runner,
                  _jsonb(usage) if usage is not None else None, mid),
             ).fetchone()
             srow = conn.execute(
@@ -9102,7 +9130,7 @@ def get_answer_cache(cache_key: Any) -> Optional[Dict[str, Any]]:
     with _connect() as conn:
         with conn.transaction():
             row = conn.execute(
-                "SELECT cache_key, session_id, question, reply, quiz, diagram, diagram_engine, blocks, "
+                "SELECT cache_key, session_id, question, reply, quiz, diagram, diagram_engine, blocks, followups, "
                 "reasoning_effort, source_hashes, created_at, last_used_at, hits FROM answer_cache WHERE cache_key = %s",
                 (key,),
             ).fetchone()
@@ -9114,6 +9142,7 @@ def get_answer_cache(cache_key: Any) -> Optional[Dict[str, Any]]:
             )
     out = dict(row)
     out["hits"] = int(out.get("hits") or 0) + 1
+    out["followups"] = clean_followups(out.get("followups"))
     out["created_at"] = _iso(out.get("created_at"))
     out["last_used_at"] = _iso(out.get("last_used_at"))
     return out
@@ -9121,7 +9150,8 @@ def get_answer_cache(cache_key: Any) -> Optional[Dict[str, Any]]:
 
 def put_answer_cache(cache_key: Any, *, session_id: Optional[str], question: Any, reply: Any, quiz: Any = None,
                      diagram: Any = None, diagram_engine: Any = None, blocks: Any = None,
-                     reasoning_effort: Any = None, source_hashes: Any = None) -> bool:
+                     reasoning_effort: Any = None, source_hashes: Any = None,
+                     followups: Any = None) -> bool:
     """Store or refresh one answer cache row (bounded LRU by last_used_at)."""
     _ensure_schema()
     key = str(cache_key or "").strip()
@@ -9130,19 +9160,20 @@ def put_answer_cache(cache_key: Any, *, session_id: Optional[str], question: Any
         return False
     blk = blocks if isinstance(blocks, list) else []
     hashes = source_hashes if isinstance(source_hashes, list) else []
+    fus = clean_followups(followups)
     with _connect() as conn:
         with conn.transaction():
             conn.execute(
                 "INSERT INTO answer_cache (cache_key, session_id, question, reply, quiz, diagram, diagram_engine, "
-                "blocks, reasoning_effort, source_hashes) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) "
+                "blocks, followups, reasoning_effort, source_hashes) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) "
                 "ON CONFLICT (cache_key) DO UPDATE SET session_id = EXCLUDED.session_id, question = EXCLUDED.question, "
                 "reply = EXCLUDED.reply, quiz = EXCLUDED.quiz, diagram = EXCLUDED.diagram, "
-                "diagram_engine = EXCLUDED.diagram_engine, blocks = EXCLUDED.blocks, "
+                "diagram_engine = EXCLUDED.diagram_engine, blocks = EXCLUDED.blocks, followups = EXCLUDED.followups, "
                 "reasoning_effort = EXCLUDED.reasoning_effort, source_hashes = EXCLUDED.source_hashes, "
                 "last_used_at = now()",
                 (key, str(session_id or ""), str(question or "")[:2000], text[:200000],
                  _jsonb(quiz) if quiz is not None else None, diagram, diagram_engine,
-                 _jsonb(blk), reasoning_effort, _jsonb(hashes)),
+                 _jsonb(blk), _jsonb(fus), reasoning_effort, _jsonb(hashes)),
             )
             conn.execute(
                 "DELETE FROM answer_cache WHERE cache_key IN ("

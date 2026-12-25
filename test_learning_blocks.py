@@ -8,6 +8,10 @@ import unittest
 from learning_blocks import (
     DIAGRAM_CLOSE,
     DIAGRAM_OPEN,
+    FALLBACK_FOLLOWUPS,
+    FOLLOWUP_CLOSE,
+    FOLLOWUP_OPEN,
+    MAX_FOLLOWUPS,
     MAX_STUDY_BLOCKS,
     QUIZ_CLOSE,
     QUIZ_OPEN,
@@ -15,8 +19,11 @@ from learning_blocks import (
     STUDY_OPEN,
     STUDY_TYPES,
     block_instructions,
+    ensure_followups,
     evaluate_code_review,
+    fallback_followups,
     history_content,
+    normalize_followups,
     normalize_quiz,
     normalize_study_block,
     normalize_study_payload,
@@ -459,6 +466,128 @@ class CombinedBlockTests(unittest.TestCase):
                 out = parse_blocks(raw)
                 assert_no_block_markup(self, out['text'])
                 self.assertTrue(out['text'].startswith('x'))
+
+
+class FollowupBlockTests(unittest.TestCase):
+    def _followup_block(self, questions):
+        return FOLLOWUP_OPEN + '\n' + json.dumps({'questions': questions}, ensure_ascii=False) + '\n' + FOLLOWUP_CLOSE
+
+    def test_valid_followup_block_is_parsed_and_stripped_from_text(self):
+        questions = ['How does chlorophyll absorb light?', 'What limits the rate of photosynthesis?', 'How is photosynthesis linked to respiration?']
+        raw = 'Photosynthesis turns light energy into chemical energy.\n\n' + self._followup_block(questions)
+        out, issues = parse_blocks_with_issues(raw)
+        self.assertEqual(out['text'], 'Photosynthesis turns light energy into chemical energy.')
+        self.assertEqual(out['followups'], questions)
+        self.assertEqual(issues, [])
+        assert_no_block_markup(self, out['text'])
+        # Clean parsed text stays clean and does not invent followups.
+        self.assertEqual(parse_blocks(out['text']), {'text': out['text'], 'quiz': None, 'diagram': None, 'blocks': []})
+
+    def test_followups_are_limited_deduped_cleaned_and_dashed(self):
+        em = chr(0x2014)
+        en = chr(0x2013)
+        raw = 'Long explanation.\n[[FOLLOWUP]]\n' + json.dumps({
+            'questions': [
+                '- **What does chlorophyll do?**',
+                'What does chlorophyll do?',
+                '<b>What limits the rate?</b>',
+                'Why is it ' + em + ' important ' + en + ' here?',
+                'x' * 151,
+                'Fourth question should be dropped?',
+                'Fifth question should be dropped too?',
+            ]
+        }, ensure_ascii=False) + '\n[[/FOLLOWUP]]'
+        out, issues = parse_blocks_with_issues(raw)
+        self.assertEqual(out['text'], 'Long explanation.')
+        self.assertEqual(out['followups'], [
+            'What does chlorophyll do?',
+            'What limits the rate?',
+            'Why is it - important - here?',
+        ])
+        self.assertEqual(len(out['followups']), MAX_FOLLOWUPS)
+        for q in out['followups']:
+            self.assertNotIn(em, q)
+            self.assertNotIn(en, q)
+            self.assertNotIn('<b>', q)
+            self.assertNotIn('**', q)
+        self.assertEqual(issues, [])
+
+    def test_followups_alias_and_bare_array_shapes(self):
+        questions = ['Why is the sky blue?', 'What happens at sunset?']
+        self.assertEqual(normalize_followups({'followups': questions})[0], questions)
+        self.assertEqual(normalize_followups(questions)[0], questions)
+        self.assertEqual(normalize_followups({'questions': ['Only one?']})[0], ['Only one?'])
+        self.assertEqual(normalize_followups({'questions': 'Not a list'}), ([], 'followup questions must be an array'))
+        self.assertEqual(normalize_followups([123, None, {}, '   '])[0], [])
+        self.assertEqual(normalize_followups({'questions': [{'question': 'What next?'}]})[0], ['What next?'])
+
+    def test_malformed_or_truncated_followup_never_leaks_markers_or_payload(self):
+        cases = [
+            'Real explanation.\n[[FOLLOWUP]]\nnot json\n[[/FOLLOWUP]]',
+            'Real explanation.\n[[FOLLOWUP]]\n{"questions": "nope"}\n[[/FOLLOWUP]]',
+            'Real explanation.\n[[FOLLOWUP]]\n{"questions": []}\n[[/FOLLOWUP]]',
+            'Real explanation.\n[[FOO',
+        ]
+        for raw in cases:
+            with self.subTest(raw=raw[:42]):
+                out = parse_blocks(raw)
+                self.assertEqual(out['text'], 'Real explanation.')
+                self.assertFalse(out.get('followups'))
+                assert_no_block_markup(self, out['text'])
+                self.assertNotIn('questions', out['text'])
+                self.assertNotIn('FOLLOWUP', out['text'])
+
+    def test_unclosed_followup_json_is_recovered_without_leaking(self):
+        raw = 'Caption here.\n[[FOLLOWUP]]\n{"questions":["What does chlorophyll do?","How does it work?"]}'
+        out, issues = parse_blocks_with_issues(raw)
+        self.assertEqual(out['text'], 'Caption here.')
+        self.assertEqual(out['followups'], ['What does chlorophyll do?', 'How does it work?'])
+        self.assertTrue(any('missing closing marker' in i for i in issues), issues)
+
+    def test_only_first_followup_block_wins_and_other_blocks_still_parse(self):
+        raw = ('Explanation.\n\n' + self._followup_block(['First question?']) + '\n\n'
+               + QUIZ_OPEN + '\n' + quiz_body() + '\n' + QUIZ_CLOSE + '\n\n'
+               + self._followup_block(['Second question?']))
+        out, issues = parse_blocks_with_issues(raw)
+        self.assertEqual(out['text'], 'Explanation.')
+        self.assertEqual(out['followups'], ['First question?'])
+        self.assertEqual(out['quiz'], GOOD_QUIZ)
+        self.assertTrue(any('extra followup block ignored' in i for i in issues), issues)
+
+    def test_fallback_followups_appear_only_for_substantive_explanations(self):
+        self.assertEqual(fallback_followups('hi', 'Hello! How can I help today?'), [])
+        self.assertEqual(fallback_followups('thanks!', 'You are welcome! ' + 'x' * 200), [])
+        self.assertEqual(fallback_followups('What is 2+2?', '4.'), [])
+        long_reply = 'Photosynthesis is how plants turn light energy into chemical energy using chlorophyll and water. ' * 2
+        fb = fallback_followups('Explain photosynthesis', long_reply)
+        self.assertEqual(fb, list(FALLBACK_FOLLOWUPS))
+        self.assertEqual(len(fb), 3)
+        for q in fb:
+            self.assertLessEqual(len(q), 150)
+            self.assertNotIn(chr(0x2014), q)
+            self.assertNotIn(chr(0x2013), q)
+        self.assertEqual(fallback_followups('What is density?', 'Short.', quiz=GOOD_QUIZ), list(FALLBACK_FOLLOWUPS))
+        paired = ensure_followups(['What does chlorophyll do?'], 'Explain photosynthesis', long_reply)
+        self.assertEqual(paired[0], 'What does chlorophyll do?')
+        self.assertEqual(len(paired), 3)
+        self.assertEqual(ensure_followups(['A?', 'B?'], 'Explain photosynthesis', long_reply), ['A?', 'B?'])
+        self.assertEqual(ensure_followups([], 'hi', 'Hello!'), [])
+        self.assertEqual(ensure_followups(['A?', 'A?', 'B?'], 'Explain photosynthesis', long_reply), ['A?', 'B?'])
+
+    def test_instructions_request_and_example_followups(self):
+        text = block_instructions()
+        self.assertIn(FOLLOWUP_OPEN, text)
+        self.assertIn(FOLLOWUP_CLOSE, text)
+        low = text.lower()
+        for phrase in ('2-3 short follow-up questions', "learner's voice", 'generic filler', 'one quiz, one diagram and one followup per reply'):
+            self.assertIn(phrase, low, phrase)
+        start = text.index(FOLLOWUP_OPEN) + len(FOLLOWUP_OPEN)
+        end = text.index(FOLLOWUP_CLOSE, start)
+        example = json.loads(text[start:end].strip())
+        questions, error = normalize_followups(example)
+        self.assertIsNone(error)
+        self.assertEqual(len(questions), 3)
+        self.assertTrue(all('photosynthesis' in q.lower() or 'chlorophyll' in q.lower() or 'light' in q.lower() or 'respiration' in q.lower() for q in questions))
 
 
 class InstructionAndHistoryTests(unittest.TestCase):

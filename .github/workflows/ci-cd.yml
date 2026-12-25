@@ -240,6 +240,7 @@ jobs:
           node qa_visual_guard.js
           node qa_login_ui.js
           node qa_chat_streaming.js
+          node qa_followups.js
           node qa_landing_sample.js
           node qa_chat_stall.js
           node qa_thinking_ui.js

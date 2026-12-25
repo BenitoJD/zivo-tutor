@@ -12,6 +12,7 @@ from unittest import mock
 os.environ.setdefault('ZIVO_DATABASE_URL', 'postgresql:///zivo_tutor_test')
 import history_db
 import tutor_app
+from learning_blocks import FALLBACK_FOLLOWUPS
 
 QUIZ = {
     'question': 'Why does air scatter blue light more than red light?',
@@ -37,6 +38,9 @@ class StreamTextTests(unittest.TestCase):
             ('Visible answer.\n[[QUIZ]]\n{"question":"half', 'Visible answer.'),
             ('Visible answer.\n[[DIAGRAM]]\n<svg xmlns="http://www.w3.org/2000/svg"><rect x="0"', 'Visible answer.'),
             ('Visible answer.\n[[STUDY]]\n{"blocks":[{"type":"terms"', 'Visible answer.'),
+            ('Visible answer.\n[[FO', 'Visible answer.'),
+            ('Visible answer.\n[[/FOLL', 'Visible answer.'),
+            ('Visible answer.\n[[FOLLOWUP]]\n{"questions":["What next?"', 'Visible answer.'),
             ('Visible answer.\n[[QUIZ] broken', 'Visible answer.'),
         ]
         for raw, expected in cases:
@@ -44,6 +48,7 @@ class StreamTextTests(unittest.TestCase):
                 out = tutor_app._visible_stream_text(raw)
                 self.assertEqual(out, expected)
                 self.assertNotIn('[[', out)
+                self.assertNotIn('FOLLOWUP', out)
                 self.assertNotIn(em_dash, out)
 
     def test_partial_text_keeps_normal_brackets_and_strips_citation_tokens(self):
@@ -201,6 +206,8 @@ class ChatStreamHTTPTests(unittest.TestCase):
         assistant = [m for m in stored['messages'] if m['role'] == 'assistant'][-1]
         self.assertEqual(assistant['content'], CAPTION)
         self.assertEqual(assistant['quiz'], done['quiz'])
+        self.assertEqual(done['followups'], list(FALLBACK_FOLLOWUPS))
+        self.assertEqual(assistant['followups'], list(FALLBACK_FOLLOWUPS))
 
     def test_stream_errors_arrive_as_sse_error_events_not_corrupt_frames(self):
         def stalled(*args, **kwargs):
@@ -261,6 +268,59 @@ class ChatStreamHTTPTests(unittest.TestCase):
         self.assertEqual(payload['quiz']['question'], QUIZ['question'])
         self.assertEqual(sorted(payload['quiz']['options']), sorted(QUIZ['options']))
         self.assertEqual(payload['quiz']['options'][payload['quiz']['answer']], QUIZ['options'][QUIZ['answer']])
+        self.assertEqual(payload['followups'], list(FALLBACK_FOLLOWUPS))
+
+    def test_chat_reply_followup_block_roundtrips_in_response_history_and_replay(self):
+        questions = ['How does chlorophyll absorb light?', 'What limits the rate of photosynthesis?', 'How is photosynthesis linked to respiration?']
+        raw = CAPTION + '\n\n[[FOLLOWUP]]\n' + json.dumps({'questions': questions}) + '\n[[/FOLLOWUP]]'
+        fake_run = lambda *args, **kwargs: {
+            'text': raw, 'seconds': 0.2, 'first_sec': 0.05, 'usage': {}, 'cache': None,
+            'sources': [], 'tool_calls': [], 'tools_used': [], 'compactions': [],
+            'memory_updates': {'profile': {}, 'memories': []},
+        }
+        with mock.patch.dict(os.environ, {'ZIVO_PI_DIAGRAM': '0', 'ZIVO_AUTO_DIAGRAM': '0', 'ZIVO_ANSWER_CACHE': '0'}), \
+             mock.patch.object(tutor_app, 'run_tutor_turn_resilient', side_effect=fake_run) as run, \
+             mock.patch.object(tutor_app, 'pi_session_exists', return_value=True), \
+             mock.patch.object(tutor_app, 'pi_available', return_value=False):
+            conn, resp = self._request({
+                'session_id': self.sid, 'text': 'How does photosynthesis work?', 'speak': False,
+                'turn_id': 'stream-follow-turn-1',
+            })
+            try:
+                payload = json.loads(resp.read().decode('utf-8'))
+                self.assertEqual(resp.status, 200)
+            finally:
+                conn.close()
+        self.assertTrue(payload['ok'])
+        self.assertEqual(payload['reply'], CAPTION)
+        self.assertEqual(payload['followups'], questions)
+        self.assertNotIn('FOLLOWUP', payload['reply'])
+        self.assertNotIn('[[', payload['reply'])
+        self.assertEqual(run.call_count, 1)
+        stored = history_db.get_session_with_messages(self.sid)
+        assistant = [m for m in stored['messages'] if m['role'] == 'assistant'][-1]
+        self.assertEqual(assistant['followups'], questions)
+        self.assertEqual(assistant['content'], CAPTION)
+        # Idempotent retry returns the stored followups without asking Pi again.
+        with mock.patch.dict(os.environ, {'ZIVO_PI_DIAGRAM': '0', 'ZIVO_AUTO_DIAGRAM': '0', 'ZIVO_ANSWER_CACHE': '0'}), \
+             mock.patch.object(tutor_app, 'run_tutor_turn_resilient', side_effect=AssertionError('replay should not run Pi')), \
+             mock.patch.object(tutor_app, 'pi_session_exists', return_value=True), \
+             mock.patch.object(tutor_app, 'pi_available', return_value=False):
+            conn, resp = self._request({
+                'session_id': self.sid, 'text': 'How does photosynthesis work?', 'speak': False,
+                'turn_id': 'stream-follow-turn-1',
+            })
+            try:
+                replay_payload = json.loads(resp.read().decode('utf-8'))
+                self.assertEqual(resp.status, 200)
+            finally:
+                conn.close()
+        self.assertTrue(replay_payload.get('replay'))
+        self.assertEqual(replay_payload['followups'], questions)
+        self.assertEqual(replay_payload['reply'], CAPTION)
+        self.assertEqual(replay_payload['assistant_message_id'], payload['assistant_message_id'])
+        stored2 = history_db.get_session_with_messages(self.sid)
+        self.assertEqual(len(stored2['messages']), 2)
 
 
 if __name__ == '__main__':

@@ -150,6 +150,52 @@ class HistoryDbLayerTests(HistoryDbBase):
         self.assertEqual(data2['session']['preview'], 'A steel ball sinks because steel is denser than water.')
         self.assertGreaterEqual(data2['session']['updated_at'], data['session']['updated_at'])
 
+    def test_followup_suggestions_roundtrip_edit_regen_fork_replay_and_export(self):
+        sid = 'sess-followups'
+        saved = history_db.save_turn(
+            sid, 'How does photosynthesis work?', 'Plants use chlorophyll to turn light into chemical energy.',
+            turn_id='follow-turn-1',
+            followups=['Why is chlorophyll green?', 'Why is chlorophyll green?',
+                       'How do the light reactions work?', 'What happens in the Calvin cycle?'],
+        )
+        aid = saved['assistant_message_id']
+        uid = saved['user_message_id']
+        detail = history_db.get_session_with_messages(sid)
+        self.assertEqual(detail['messages'][0]['followups'], [])
+        self.assertEqual(detail['messages'][1]['followups'], [
+            'Why is chlorophyll green?', 'How do the light reactions work?', 'What happens in the Calvin cycle?',
+        ])
+        replay = history_db.get_turn_replay(sid, 'follow-turn-1')
+        self.assertEqual(replay['followups'], detail['messages'][1]['followups'])
+
+        updated = history_db.replace_edited_turn(
+            sid, uid, 1, 'How does photosynthesis work in plants?', 'Chlorophyll captures light energy.',
+            followups=['What does chlorophyll absorb?', 'How do plants use glucose?'],
+        )
+        self.assertEqual(updated['assistant_message_id'], aid)
+        detail = history_db.get_session_with_messages(sid)
+        self.assertEqual(detail['messages'][1]['followups'], ['What does chlorophyll absorb?', 'How do plants use glucose?'])
+
+        regen = history_db.regenerate_assistant_turn(
+            sid, aid, 'Chlorophyll captures light and releases electrons.',
+            followups=['What is a common mistake here?'],
+        )
+        self.assertEqual(regen['assistant_message_id'], aid)
+        detail = history_db.get_session_with_messages(sid)
+        self.assertEqual(detail['messages'][1]['followups'], ['What is a common mistake here?'])
+
+        forked = history_db.fork_session(sid, message_id=aid)
+        copied = history_db.get_session_with_messages(forked['session']['id'])['messages']
+        self.assertEqual(copied[1]['followups'], ['What is a common mistake here?'])
+
+        exported = history_db.export_all(sid)
+        exported_assistant = [m for m in exported['tables']['messages'] if m['role'] == 'assistant'][-1]
+        self.assertEqual(exported_assistant['followups'], ['What is a common mistake here?'])
+
+        # Old/omitted followups stay empty instead of carrying stale suggestions.
+        history_db.replace_edited_turn(sid, uid, 1, 'Edited again', 'Fresh answer without suggestions.')
+        self.assertEqual(history_db.get_session_with_messages(sid)['messages'][1]['followups'], [])
+
     def test_title_and_preview_derivation(self):
         em = chr(0x2014)
         en = chr(0x2013)
@@ -327,6 +373,32 @@ class HistoryDbLayerTests(HistoryDbBase):
             history_db.replace_edited_turn(sid, u1, 2, 'wrong turn', 'answer')
         with self.assertRaises(ValueError):
             history_db.replace_edited_turn('other-session', u2, 2, 'wrong session', 'answer')
+
+    def test_quiz_followup_returns_and_persists_followup_questions(self):
+        sid = 'sess-quiz-followup'
+        saved = history_db.save_turn(
+            sid, 'Why does ice float on water?',
+            'Ice floats because water expands when it freezes and becomes less dense.',
+            quiz=QUIZ,
+        )
+        mid = saved['assistant_message_id']
+        questions = ['Why is ice less dense than liquid water?', 'What happens to water molecules as ice melts?']
+        raw = ('The tempting wrong option ignores how freezing changes the spacing of water molecules.\n\n'
+               '[[FOLLOWUP]]\n' + json.dumps({'questions': questions}) + '\n[[/FOLLOWUP]]')
+        h = _FakeHandler()
+        with mock.patch.object(tutor_app, 'run_tutor_turn_resilient', return_value=_turn(raw)), \
+             mock.patch.object(tutor_app, 'pi_session_exists', return_value=True):
+            tutor_app.H.api_quiz_followup(h, {'session_id': sid, 'message_id': mid})
+        self.assertEqual(h.sent[0], 200)
+        body = h.sent[1]
+        self.assertTrue(body['ok'])
+        self.assertEqual(body['followups'], questions)
+        self.assertNotIn('[[', body['reply'])
+        self.assertNotIn('FOLLOWUP', body['reply'])
+        stored = history_db.get_session_with_messages(sid)['messages']
+        self.assertEqual(stored[-1]['role'], 'assistant')
+        self.assertEqual(stored[-1]['followups'], questions)
+        self.assertEqual(stored[-1]['content'], body['reply'])
 
     def test_health_reports_postgres(self):
         h = history_db.health()
@@ -2112,6 +2184,65 @@ class AIRuntimeIntegrationTests(HistoryDbBase):
         self.assertFalse(body2['answer_cache']['stored'])
         stored = history_db.get_session_with_messages(sid2)
         self.assertEqual(stored['messages'][1]['content'], 'It stores chemical energy.')
+
+    def test_answer_cache_persists_and_reuses_followup_suggestions(self):
+        history_db.clear_answer_cache()
+        sid1 = 'cache-follow-one'
+        sid2 = 'cache-follow-two'
+        q = 'What does chlorophyll do in photosynthesis?'
+        questions = ['How does chlorophyll absorb light?', 'What happens to oxygen at night?']
+        raw = ('Chlorophyll absorbs light energy so plants can turn carbon dioxide and water into glucose.\n\n'
+               '[[FOLLOWUP]]\n' + json.dumps({'questions': questions}) + '\n[[/FOLLOWUP]]')
+        h1 = _FakeHandler()
+        with mock.patch.dict(os.environ, {'ZIVO_ANSWER_CACHE': '1', 'ZIVO_PI_DIAGRAM': '0', 'ZIVO_AUTO_DIAGRAM': '0'}), \
+             mock.patch.object(tutor_app, 'run_tutor_turn', return_value=_turn(raw)), \
+             mock.patch.object(tutor_app, 'pi_session_exists', return_value=True), \
+             mock.patch.object(tutor_app, 'pi_available', return_value=False), \
+             mock.patch.object(tutor_app, 'tts_b64', side_effect=AssertionError('quiet')):
+            tutor_app.H.api_chat(h1, {'session_id': sid1, 'text': q, 'speak': False})
+        self.assertEqual(h1.sent[0], 200)
+        body1 = h1.sent[1]
+        self.assertEqual(body1['reply'], 'Chlorophyll absorbs light energy so plants can turn carbon dioxide and water into glucose.')
+        self.assertEqual(body1['followups'], questions)
+        self.assertTrue(body1['answer_cache']['stored'])
+        row = history_db.get_answer_cache(tutor_app.answer_cache_key(
+            q, [], effort=body1['reasoning_effort'], persona='default', goal_space_id=None,
+            profile={}, memories=[]))
+        self.assertIsNotNone(row)
+        self.assertEqual(row['followups'], questions)
+        stored1 = history_db.get_session_with_messages(sid1)
+        self.assertEqual(stored1['messages'][1]['followups'], questions)
+
+        h2 = _FakeHandler()
+        with mock.patch.dict(os.environ, {'ZIVO_ANSWER_CACHE': '1', 'ZIVO_PI_DIAGRAM': '0', 'ZIVO_AUTO_DIAGRAM': '0'}), \
+             mock.patch.object(tutor_app, 'run_tutor_turn', side_effect=AssertionError('should hit cache')), \
+             mock.patch.object(tutor_app, 'pi_session_exists', return_value=True), \
+             mock.patch.object(tutor_app, 'pi_available', return_value=False), \
+             mock.patch.object(tutor_app, 'tts_b64', side_effect=AssertionError('quiet')):
+            tutor_app.H.api_chat(h2, {'session_id': sid2, 'text': '  what does CHLOROPHYLL do in photosynthesis?! ', 'speak': False})
+        self.assertEqual(h2.sent[0], 200)
+        body2 = h2.sent[1]
+        self.assertTrue(body2['answer_cache']['hit'])
+        self.assertEqual(body2['followups'], questions)
+        stored2 = history_db.get_session_with_messages(sid2)
+        self.assertEqual(stored2['messages'][1]['followups'], questions)
+        self.assertEqual(stored2['messages'][1]['content'], body1['reply'])
+
+        # A cached row from before followups existed still gets useful fallback prompts.
+        history_db.put_answer_cache(tutor_app.answer_cache_key(
+            q, [], effort=body1['reasoning_effort'], persona='default', goal_space_id=None,
+            profile={}, memories=[]), session_id=sid1, question=q,
+            reply='Chlorophyll absorbs light energy so plants can make glucose from carbon dioxide and water in the chloroplast.',
+            reasoning_effort=body1['reasoning_effort'])
+        h3 = _FakeHandler()
+        with mock.patch.dict(os.environ, {'ZIVO_ANSWER_CACHE': '1', 'ZIVO_PI_DIAGRAM': '0', 'ZIVO_AUTO_DIAGRAM': '0'}), \
+             mock.patch.object(tutor_app, 'run_tutor_turn', side_effect=AssertionError('should hit cache')), \
+             mock.patch.object(tutor_app, 'pi_session_exists', return_value=True), \
+             mock.patch.object(tutor_app, 'pi_available', return_value=False), \
+             mock.patch.object(tutor_app, 'tts_b64', side_effect=AssertionError('quiet')):
+            tutor_app.H.api_chat(h3, {'session_id': 'cache-follow-three', 'text': q, 'speak': False})
+        self.assertEqual(h3.sent[0], 200)
+        self.assertEqual(len(h3.sent[1]['followups']), 3)
 
     def test_answer_cache_single_flight_coalesces_identical_concurrent_questions(self):
         import threading as _threading

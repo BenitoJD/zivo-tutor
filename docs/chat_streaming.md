@@ -1,6 +1,6 @@
 # Streamed chat replies (2026-12-24)
 
-Assistant answers now stream into the chat thread while Pi is still writing. The full structured reply still lands at the end, so quizzes, diagrams, study blocks, sources, voice and reply actions keep their existing behavior.
+Assistant answers now stream into the chat thread while Pi is still writing. The full structured reply still lands at the end, so quizzes, diagrams, study blocks, suggested follow-up questions, sources, voice and reply actions keep their existing behavior.
 
 ## Request and transport
 
@@ -17,7 +17,7 @@ Assistant answers now stream into the chat thread while Pi is still writing. The
 | `meta` | `{session_id, turn_id, reasoning_effort, reasoning_why, reasoning_mode}` | Pi is starting. |
 | `phase` | `{phase}` | High-level progress (`thinking`, `writing`, `compacting` and so on) shared with the progress trace. |
 | `answer` | `{text, chars}` | Sanitized visible snapshot of the answer so far. A reset event sends `{text: "", chars: 0, reset: true}`. |
-| `done` | Full existing `/api/chat` response JSON | Turn completed and persisted; includes ids, quiz, diagram job, blocks, audio, sources and timings. |
+| `done` | Full existing `/api/chat` response JSON | Turn completed and persisted; includes ids, quiz, diagram job, blocks, followups, audio, sources and timings. |
 | `error` | `{status, payload}` | The turn failed after streaming began, for example a retryable `504` `tutor_timeout`. |
 
 ### Safe live text
@@ -26,7 +26,7 @@ Assistant answers now stream into the chat thread while Pi is still writing. The
 
 - Runs `strip_long_dashes` so the text policy holds during streaming too.
 - Trims an incomplete marker tail such as `[[QU` or `[[QUIZ]` before it becomes a full marker.
-- Runs `parse_blocks_with_issues` on the partial raw text so complete or incomplete `[[STUDY]]`, `[[QUIZ]]` and `[[DIAGRAM]]` regions, JSON and SVG are removed from the visible answer.
+- Runs `parse_blocks_with_issues` on the partial raw text so complete or incomplete `[[STUDY]]`, `[[QUIZ]]`, `[[DIAGRAM]]` and `[[FOLLOWUP]]` regions, JSON and SVG are removed from the visible answer.
 - Strips `[S#:P#]` citation tokens and collapses extra whitespace.
 
 The server sends a snapshot when the visible text changes, throttled to avoid a write for every token at very high token rates; the final pending snapshot is flushed before `done`. The browser replaces the text of the same live row in place, keeping scroll follow only when the reader is already near the bottom.
@@ -47,7 +47,7 @@ The server sends a snapshot when the visible text changes, throttled to avoid a 
 
 ## Verification
 
-- `test_chat_streaming.py` **5/5**: safe partial text, markers/citations/em dashes, real HTTP SSE stream with timed early answer event, reset, full done payload and persisted quiz, SSE timeout error framing, and plain JSON default.
+- `test_chat_streaming.py` **6/6**: safe partial text (including partial follow-up markers), markers/citations/em dashes, real HTTP SSE stream with timed early answer event, reset, full done payload and persisted quiz plus followups, follow-up block roundtrip and idempotent replay, SSE timeout error framing, and plain JSON default.
 - `test_tutor_harness.py` **27/27**: added pre-tool answer reset progress event coverage.
 - `qa_chat_streaming.js` **11/11**: live partial row, in-place snapshot updates, reset and fresh row, done handoff with actions and quiz, SSE timeout restore in Dark, Stop cancellation, plain JSON fallback, 390 px mobile fit, zero console/network errors.
 - Existing browser suites that share chat rendering (`qa_chat_stall.js`, `qa_explanation_prominence.js`, `qa_orb_voice_gate.js`, `qa_chat_diagrams.js`, `qa_visual_guard.js`, `qa_wave_features.js`) still pass.
