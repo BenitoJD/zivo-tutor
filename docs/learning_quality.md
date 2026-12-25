@@ -26,6 +26,20 @@ Default sequence: **diagnose -> explain -> check -> adapt**.
 
 **Both blocks?** Allowed when each earns its place: the diagram clarifies the structure, and the quiz checks one takeaway answerable from prose (plus at most a clearly labelled diagram). Canonical raw order: prose, then QUIZ, then DIAGRAM. Never two of either.
 
+### Zoom-out bridge and scale-up follow-ups
+
+A tiny unit's operating rule is an analogical handle on much larger systems. Zivo turns that into a four-beat **zoom-out bridge**:
+
+1. **Rule:** name the small unit's core rule in one plain sentence (for example, a neuron sums inputs and fires at a threshold).
+2. **Analogue:** map that rule onto a much larger system, explicitly as an analogy (a network of such units, a brain, or a larger intelligence built from them). Cosmic or superhuman intelligence is always framed as an imaginative analogy, never as an established fact.
+3. **Limit:** say plainly where the analogy breaks or what differs at that scale, so the learner does not overclaim.
+4. **Brainstorm:** end with one short open question inviting the learner to extend, apply or integrate the idea.
+
+Where it lives:
+- **How I learn style: Zoom out (`explanation_style: zoomout`).** `learner_style.style_note()` injects this instruction in the per-turn learner context only when selected; substantive explanations add the bridge, while greetings, acknowledgements and short factual notes stay short.
+- **Follow-up questions (`FOLLOWUP`).** The tutor asks for 2-3 questions in the learner's voice, with at least one scale-up question that takes the tiny unit or rule into a much larger system (for example, "If one chloroplast captures light this way, what would a whole forest look like at a larger scale?"). If a scale-up would mislead or feel empty, it uses an honest connection question instead. The deterministic fallback questions include "If this idea scaled up, what bigger system would work the same way?".
+- **Tapped scale-up question.** Zivo answers with the four beats and one brainstorm prompt, using the usual visual-first caption and blocks.
+
 ## 2. MCQ rules
 
 ### 2.1 Shape

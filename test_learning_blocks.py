@@ -581,6 +581,9 @@ class FollowupBlockTests(unittest.TestCase):
         low = text.lower()
         for phrase in ('2-3 short follow-up questions', "learner's voice", 'generic filler', 'one quiz, one diagram and one followup per reply'):
             self.assertIn(phrase, low, phrase)
+        for phrase in ('zoom-out question', 'much larger system', 'openly analogical leap', 'rather than a proven fact', 'honest connection question'):
+            self.assertIn(phrase, low, phrase)
+        self.assertIn('what bigger system would work the same way', ' '.join(FALLBACK_FOLLOWUPS).lower())
         start = text.index(FOLLOWUP_OPEN) + len(FOLLOWUP_OPEN)
         end = text.index(FOLLOWUP_CLOSE, start)
         example = json.loads(text[start:end].strip())

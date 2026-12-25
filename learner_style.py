@@ -16,14 +16,14 @@ from zoneinfo import ZoneInfo
 STYLE_FIELDS = ('reading_level', 'explanation_style', 'tone', 'answer_length', 'diagram_style')
 STYLE_CHOICES: Dict[str, tuple] = {
     'reading_level': ('simple', 'standard', 'expert'),
-    'explanation_style': ('analogy', 'steps', 'direct', 'exam', 'socratic'),
+    'explanation_style': ('analogy', 'steps', 'direct', 'exam', 'socratic', 'zoomout'),
     'tone': ('warm', 'neutral', 'playful', 'direct'),
     'answer_length': ('brief', 'full'),
     'diagram_style': ('clean', 'cartoon'),
 }
 STYLE_LABELS = {
     'reading_level': {'simple': 'Simple', 'standard': 'Standard', 'expert': 'Expert'},
-    'explanation_style': {'analogy': 'Analogy first', 'steps': 'Step by step', 'direct': 'Direct', 'exam': 'Exam-focused', 'socratic': 'Socratic'},
+    'explanation_style': {'analogy': 'Analogy first', 'steps': 'Step by step', 'direct': 'Direct', 'exam': 'Exam-focused', 'socratic': 'Socratic', 'zoomout': 'Zoom out'},
     'tone': {'warm': 'Warm', 'neutral': 'Neutral', 'playful': 'Playful', 'direct': 'Direct'},
     'answer_length': {'brief': 'Brief', 'full': 'Full'},
     'diagram_style': {'clean': 'Clean', 'cartoon': 'Cartoon'},
@@ -400,6 +400,8 @@ def style_note(profile: Any) -> str:
         parts.append('highlight definitions, likely exam traps and concise model answers')
     elif es == 'socratic':
         parts.append('ask a guiding question before giving the full answer')
+    elif es == 'zoomout':
+        parts.append('close substantive answers with a zoom-out bridge: map the small unit rule as an explicit analogy onto a much larger system, even at cosmic scale, note where the analogy breaks, and invite the learner to brainstorm')
     tone = str(profile.get('tone') or '').strip().lower()
     if tone == 'warm':
         parts.append('keep a warm encouraging tone')

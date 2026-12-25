@@ -43,6 +43,14 @@ class PromptGuidanceTests(unittest.TestCase):
         self.assertIn('never refer to a picture', sys)
         self.assertIn('the picture we just built', sys)
 
+    def test_system_prompt_teaches_zoom_out_bridge_with_guardrail(self):
+        sys = tutor_app.SYSTEM.lower()
+        for phrase in ('zoom-out bridge', 'small unit', 'much larger system', 'explicit analogy',
+                       'where the analogy breaks', 'brainstorm question', 'cosmic or superhuman intelligence',
+                       'imaginative analogy', 'never an established fact', 'substantive explanations'):
+            self.assertIn(phrase, sys, phrase)
+        self.assertNotIn(chr(0x2014), tutor_app.SYSTEM)
+
     def test_block_instructions_make_diagrams_a_normal_output_and_keep_protocol(self):
         text = learning_blocks.block_instructions()
         low = text.lower()

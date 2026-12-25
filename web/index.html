@@ -11151,7 +11151,7 @@ function followupFallbackForReply(text, quiz, blocks, diagram) {
   const hasVisual = !!(quiz && typeof quiz === 'object') || !!String(diagram || '').trim();
   const hasBlocks = Array.isArray(blocks) && blocks.some(function (b) { return b && typeof b === 'object'; });
   if (!(hasVisual || hasBlocks || plain.length >= 100)) return [];
-  return ['Can you give me a concrete example of this?', 'What is the part people most often get wrong?', 'How does this connect to something I already learned?'];
+  return ['Can you give me a concrete example of this?', 'If this idea scaled up, what bigger system would work the same way?', 'What is the part people most often get wrong?'];
 }
 function buildFollowupSection(rawFollowups, opts) {
   opts = opts || {};
@@ -19682,7 +19682,7 @@ window.ZivoListen = {
    ═══════════════════════════════════════════════════════════════════════ */
 const STYLE_META = [
   { key: 'reading_level', label: 'Reading level', choices: [['', 'Default'], ['simple', 'Simple'], ['standard', 'Standard'], ['expert', 'Expert']] },
-  { key: 'explanation_style', label: 'Explanation style', choices: [['', 'Default'], ['analogy', 'Analogy first'], ['steps', 'Step by step'], ['direct', 'Direct'], ['exam', 'Exam-focused'], ['socratic', 'Socratic']] },
+  { key: 'explanation_style', label: 'Explanation style', choices: [['', 'Default'], ['analogy', 'Analogy first'], ['steps', 'Step by step'], ['direct', 'Direct'], ['exam', 'Exam-focused'], ['socratic', 'Socratic'], ['zoomout', 'Zoom out']] },
   { key: 'tone', label: 'Tone', choices: [['', 'Default'], ['warm', 'Warm'], ['neutral', 'Neutral'], ['playful', 'Playful'], ['direct', 'Direct']] },
   { key: 'answer_length', label: 'Answer length', choices: [['', 'Default'], ['brief', 'Brief'], ['full', 'Full']] },
   { key: 'diagram_style', label: 'Diagram style', choices: [['', 'Clean'], ['cartoon', 'Cartoon']] }
@@ -23939,10 +23939,11 @@ function renderProfilePage() {
   style.appendChild(uiPageIconTitle('style', 'How I learn'));
   style.appendChild(wsNode('p', 'pg-card-sub', 'Your reading level, explanation style, tone and answer length guide every reply. Change them in Settings.'));
   const kv = wsNode('div', '');
-  [['Reading level', p.reading_level || 'default'], ['Explanation style', p.explanation_style || 'default'], ['Tone', p.tone || 'default'], ['Answer length', p.answer_length || 'default']].forEach(function (pair) {
+  [['Reading level', 'reading_level', p.reading_level], ['Explanation style', 'explanation_style', p.explanation_style], ['Tone', 'tone', p.tone], ['Answer length', 'answer_length', p.answer_length]].forEach(function (pair) {
     const row = wsNode('div', 'ui-kv');
+    const shown = ((STYLE_CHOICE_LABELS[pair[1]] || {})[pair[2]]) || pair[2] || 'default';
     row.appendChild(wsNode('span', 'ui-kv-label', pair[0]));
-    row.appendChild(wsNode('b', '', String(pair[1])));
+    row.appendChild(wsNode('b', '', String(shown)));
     kv.appendChild(row);
   });
   style.appendChild(kv);

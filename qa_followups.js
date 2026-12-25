@@ -32,8 +32,8 @@ const MOBILE_QUESTIONS = [
 ];
 const FALLBACK = [
   'Can you give me a concrete example of this?',
-  'What is the part people most often get wrong?',
-  'How does this connect to something I already learned?'
+  'If this idea scaled up, what bigger system would work the same way?',
+  'What is the part people most often get wrong?'
 ];
 
 const INSTALL = `(() => {

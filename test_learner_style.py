@@ -63,6 +63,11 @@ class StyleTests(unittest.TestCase):
         self.assertIn('exam traps', n4); self.assertIn('direct concise tone', n4)
         n5 = ls.style_note({'explanation_style': 'socratic'})
         self.assertIn('guiding question', n5)
+        zoom = ls.style_note({'reading_level': 'expert', 'explanation_style': 'zoomout', 'tone': 'playful', 'answer_length': 'full'})
+        for phrase in ('zoom-out bridge', 'explicit analogy', 'much larger system', 'cosmic scale', 'where the analogy breaks', 'invite the learner to brainstorm', 'worked example'):
+            self.assertIn(phrase, zoom, phrase)
+        self.assertLessEqual(len(zoom), 520)
+        self.assertEqual(ls.STYLE_LABELS['explanation_style']['zoomout'], 'Zoom out')
         n6 = ls.style_note({'reading_level': 'bogus', 'tone': ''})
         self.assertEqual(n6, '')
 
