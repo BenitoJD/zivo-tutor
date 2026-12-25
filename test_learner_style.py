@@ -64,8 +64,9 @@ class StyleTests(unittest.TestCase):
         n5 = ls.style_note({'explanation_style': 'socratic'})
         self.assertIn('guiding question', n5)
         zoom = ls.style_note({'reading_level': 'expert', 'explanation_style': 'zoomout', 'tone': 'playful', 'answer_length': 'full'})
-        for phrase in ('zoom-out bridge', 'explicit analogy', 'much larger system', 'cosmic scale', 'where the analogy breaks', 'invite the learner to brainstorm', 'worked example'):
+        for phrase in ('zoom-out bridge', 'explicit analogy', 'larger system', '(even cosmic)', 'compare/mindmap block', 'where it breaks', 'brainstorm question in the caption', 'not a quiz', 'worked example'):
             self.assertIn(phrase, zoom, phrase)
+        self.assertTrue(zoom.endswith('.'))
         self.assertLessEqual(len(zoom), 520)
         self.assertEqual(ls.STYLE_LABELS['explanation_style']['zoomout'], 'Zoom out')
         n6 = ls.style_note({'reading_level': 'bogus', 'tone': ''})

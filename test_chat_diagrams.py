@@ -46,8 +46,10 @@ class PromptGuidanceTests(unittest.TestCase):
     def test_system_prompt_teaches_zoom_out_bridge_with_guardrail(self):
         sys = tutor_app.SYSTEM.lower()
         for phrase in ('zoom-out bridge', 'small unit', 'much larger system', 'explicit analogy',
-                       'where the analogy breaks', 'brainstorm question', 'cosmic or superhuman intelligence',
-                       'imaginative analogy', 'never an established fact', 'substantive explanations'):
+                       'compare or mindmap block', 'where the analogy breaks', 'brainstorm question',
+                       'open invitation, not a quiz or check question', 'when a quiz block follows',
+                       'cosmic or superhuman intelligence', 'imaginative analogy', 'never an established fact',
+                       'substantive explanations'):
             self.assertIn(phrase, sys, phrase)
         self.assertNotIn(chr(0x2014), tutor_app.SYSTEM)
 

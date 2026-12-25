@@ -583,6 +583,8 @@ class FollowupBlockTests(unittest.TestCase):
             self.assertIn(phrase, low, phrase)
         for phrase in ('zoom-out question', 'much larger system', 'openly analogical leap', 'rather than a proven fact', 'honest connection question'):
             self.assertIn(phrase, low, phrase)
+        for phrase in ('zoom-out brainstorm question is allowed', 'open brainstorm question of a zoom-out bridge is not a check and may stay'):
+            self.assertIn(phrase, low, phrase)
         self.assertIn('what bigger system would work the same way', ' '.join(FALLBACK_FOLLOWUPS).lower())
         start = text.index(FOLLOWUP_OPEN) + len(FOLLOWUP_OPEN)
         end = text.index(FOLLOWUP_CLOSE, start)

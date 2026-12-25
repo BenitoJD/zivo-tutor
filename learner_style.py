@@ -401,7 +401,7 @@ def style_note(profile: Any) -> str:
     elif es == 'socratic':
         parts.append('ask a guiding question before giving the full answer')
     elif es == 'zoomout':
-        parts.append('close substantive answers with a zoom-out bridge: map the small unit rule as an explicit analogy onto a much larger system, even at cosmic scale, note where the analogy breaks, and invite the learner to brainstorm')
+        parts.append('close answers with a zoom-out bridge: small unit rule, explicit analogy to a larger system (even cosmic) in the short caption or compare/mindmap block, where it breaks, then one brainstorm question in the caption, not a quiz')
     tone = str(profile.get('tone') or '').strip().lower()
     if tone == 'warm':
         parts.append('keep a warm encouraging tone')
