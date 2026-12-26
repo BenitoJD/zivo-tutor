@@ -95,7 +95,7 @@ const SNAP = `(() => {
     const light = await c.ev(SNAP);
     await c.shot('diagram-paper-light');
     check('Light desktop renders the finished house-style diagram in one clean card: 0 0 480 300 viewBox, 16:10 fit, title and desc intact, no overflow',
-      light && !light.missing && light.theme === 'light' && light.cards === 1 && light.svgs === 1 && light.viewBox === '0 0 480 300' && light.svgRole === 'img' &&
+      light && !light.missing && light.theme === 'light' && light.cards === 1 && light.svgs === 1 && light.viewBox === '0 0 480 300' && light.svgRole === 'group' &&
       /^Stack vs queue/.test(light.title) && light.desc.length > 20 && light.aspect >= 1.58 && light.aspect <= 1.62 &&
       light.svgFillsCard && light.svgInsideCard && !light.cardOverflow && light.sw <= light.vw + 1,
       JSON.stringify(light));

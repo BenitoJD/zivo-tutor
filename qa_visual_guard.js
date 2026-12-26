@@ -47,7 +47,7 @@ const REPLY = 'Happy to. Let us start with a foundational one about what the Big
   check('quiz stays usable while the illustration is still pending', /Correct\./.test(answered.feedback) && answered.feedback.length > 20, JSON.stringify({ feedback: answered.feedback.slice(0, 110) }));
   const gotSvg = await waitFor("!!document.querySelector('#thread .msg.ai:last-child .diagram-card svg')", 5000); await sleep(160);
   const final = await snap(); await shot('recovery-final');
-  check('resolved job swaps the placeholder for one valid SVG in the same slot above the quiz', gotSvg && final.svgCount === 1 && final.cardCount === 1 && !final.pending && final.quizCount === 1 && final.slotBeforeQuiz && final.svgRole === 'img' && final.svgViewBox === '0 0 480 300' && !final.rawMarkers && final.optCount === 4 && /Correct\./.test(final.feedback), JSON.stringify(final));
+  check('resolved job swaps the placeholder for one valid SVG in the same slot above the quiz', gotSvg && final.svgCount === 1 && final.cardCount === 1 && !final.pending && final.quizCount === 1 && final.slotBeforeQuiz && final.svgRole === 'group' && final.svgViewBox === '0 0 480 300' && !final.rawMarkers && final.optCount === 4 && /Correct\./.test(final.feedback), JSON.stringify(final));
 
   // Scenario B: illustrator failure removes the placeholder cleanly; text and quiz survive.
   await load(); await install('failed'); await inject('visual-recovery-failed'); await sleep(120);

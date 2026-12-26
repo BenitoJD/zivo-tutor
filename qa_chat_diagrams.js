@@ -120,19 +120,19 @@ async function sendQuestion(c, question) {
     const rough = await c.ev(SNAP);
     await c.shot('chat-diagram-draft-light');
     check('Normal chat reply shows the valid diagram draft immediately as part of the answer, beneath the prominent explanation, with no raw markers or placeholder skeleton',
-      drafted && rough && rough.cards === 1 && rough.svgs === 1 && rough.label === 'Draft bill steps' && rough.viewBox === '0 0 320 200' && rough.role === 'img' && !rough.pending && rough.slot && rough.slotInsideBody && rough.cardAfterCaption && /\bvisual-answer\b/.test(rough.rowClass) && rough.caption === REPLY && !rough.rawMarkers,
+      drafted && rough && rough.cards === 1 && rough.svgs === 1 && rough.label === 'Interactive diagram: Draft bill steps. Tap any part to explore it.' && rough.viewBox === '0 0 320 200' && rough.role === 'group' && !rough.pending && rough.slot && rough.slotInsideBody && rough.cardAfterCaption && /\bvisual-answer\b/.test(rough.rowClass) && rough.caption === REPLY && !rough.rawMarkers,
       JSON.stringify(rough));
     check('Illustrator upgrade keeps the chat reply occupied while polling',
       rough && rough.busy === 'true' && (await c.ev("window.__dgPolls >= 0")) === true,
       JSON.stringify({ busy: rough && rough.busy }));
 
     await c.ev("window.__dgMode = 'ready'; true");
-    const upgraded = await c.waitFor("(() => { const s=document.querySelector('#thread .msg.ai:not(.is-working) .diagram-slot svg'); return !!s && s.getAttribute('aria-label') === 'Bills become laws'; })()", 7000);
+    const upgraded = await c.waitFor("(() => { const s=document.querySelector('#thread .msg.ai:not(.is-working) .diagram-slot svg'); return !!s && /^Interactive diagram: Bills become laws\\./.test(s.getAttribute('aria-label') || ''); })()", 7000);
     await sleep(180);
     const final = await c.ev(SNAP);
     await c.shot('chat-diagram-final-light');
     check('Polished diagram replaces the draft in place without duplicating cards, clearing aria-busy and keeping the caption intact',
-      upgraded && final && final.cards === 1 && final.svgs === 1 && final.label === 'Bills become laws' && final.viewBox === '0 0 480 300' && final.busy === null && !final.pending && final.caption === REPLY && final.cardAfterCaption && !final.rawMarkers,
+      upgraded && final && final.cards === 1 && final.svgs === 1 && final.label === 'Interactive diagram: Bills become laws. Tap any part to explore it.' && final.viewBox === '0 0 480 300' && final.busy === null && !final.pending && final.caption === REPLY && final.cardAfterCaption && !final.rawMarkers,
       JSON.stringify(final));
 
     // Scenario B: illustrator failure keeps the valid draft instead of blanking the diagram.
@@ -144,7 +144,7 @@ async function sendQuestion(c, question) {
     await sleep(140);
     const failed = await c.ev(SNAP);
     check('Failed illustrator upgrade keeps the valid draft diagram, removes the busy state and never shows a blank card',
-      failedQuiet && failed && failed.cards === 1 && failed.svgs === 1 && failed.label === 'Draft bill steps' && failed.busy === null && !failed.pending && failed.caption === REPLY && !failed.rawMarkers,
+      failedQuiet && failed && failed.cards === 1 && failed.svgs === 1 && failed.label === 'Interactive diagram: Draft bill steps. Tap any part to explore it.' && failed.busy === null && !failed.pending && failed.caption === REPLY && !failed.rawMarkers,
       JSON.stringify(failed));
 
     // Scenario C: server-queued automatic diagram for a text-only explanation reply.
@@ -159,11 +159,11 @@ async function sendQuestion(c, question) {
       autoRow && autoPending && autoPending.slot && autoPending.pending && /Illustrator is sketching this diagram/.test(autoPending.pendingText) && autoPending.svgs === 0 && autoPending.cards === 1 && /\bvisual-answer\b/.test(autoPending.rowClass) && autoPending.cardAfterCaption && autoPending.caption === REPLY && !autoPending.rawMarkers,
       JSON.stringify(autoPending));
     await c.ev("window.__dgMode = 'ready'; true");
-    const autoDone = await c.waitFor("(() => { const s=document.querySelector('#thread .msg.ai:not(.is-working) .diagram-slot svg'); return !!s && s.getAttribute('aria-label') === 'Bills become laws'; })()", 7000);
+    const autoDone = await c.waitFor("(() => { const s=document.querySelector('#thread .msg.ai:not(.is-working) .diagram-slot svg'); return !!s && /^Interactive diagram: Bills become laws\\./.test(s.getAttribute('aria-label') || ''); })()", 7000);
     await sleep(160);
     const autoFinal = await c.ev(SNAP);
     check('Queued in-chat diagram resolves into one polished card in the same reply with no leftover placeholder',
-      autoDone && autoFinal && autoFinal.cards === 1 && autoFinal.svgs === 1 && autoFinal.label === 'Bills become laws' && !autoFinal.pending && autoFinal.caption === REPLY && autoFinal.cardAfterCaption && !autoFinal.rawMarkers,
+      autoDone && autoFinal && autoFinal.cards === 1 && autoFinal.svgs === 1 && autoFinal.label === 'Interactive diagram: Bills become laws. Tap any part to explore it.' && !autoFinal.pending && autoFinal.caption === REPLY && autoFinal.cardAfterCaption && !autoFinal.rawMarkers,
       JSON.stringify(autoFinal));
 
     // Scenario D: dark mobile fit.
@@ -176,7 +176,7 @@ async function sendQuestion(c, question) {
     const mobile = await c.ev(SNAP);
     await c.shot('chat-diagram-draft-mobile-dark');
     check('390 px dark mobile keeps the in-chat diagram inside the viewport beneath the prominent explanation with no horizontal overflow',
-      mobile && mobile.cards === 1 && mobile.label === 'Draft bill steps' && mobile.cardAfterCaption && mobile.sw <= mobile.vw + 1 && mobile.slotInsideBody,
+      mobile && mobile.cards === 1 && mobile.label === 'Interactive diagram: Draft bill steps. Tap any part to explore it.' && mobile.cardAfterCaption && mobile.sw <= mobile.vw + 1 && mobile.slotInsideBody,
       JSON.stringify(mobile));
 
     check('no uncaught page exceptions across in-chat diagram QA', c.errors.length === 0, c.errors.join(' | ').slice(0, 400));
