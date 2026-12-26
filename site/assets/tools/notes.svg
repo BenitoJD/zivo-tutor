@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 420" width="560" height="420">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f8f6f2"/><stop offset="100%" stop-color="#f3f0ea"/></linearGradient>
+  <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#c39d79"/><stop offset="100%" stop-color="#966f4e"/></linearGradient>
+  <linearGradient id="woodDark" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#9b7554"/><stop offset="100%" stop-color="#765539"/></linearGradient>
+  <linearGradient id="slate" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#9fb3c8"/><stop offset="100%" stop-color="#6c849d"/></linearGradient>
+  <linearGradient id="slateSoft" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#cbd7e2"/><stop offset="100%" stop-color="#9ab0c4"/></linearGradient>
+  <linearGradient id="sage" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#a8b89f"/><stop offset="100%" stop-color="#788c70"/></linearGradient>
+  <linearGradient id="cream" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fcfaf4"/><stop offset="100%" stop-color="#e9e0ce"/></linearGradient>
+  <linearGradient id="creamPage" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#fffdf8"/><stop offset="86%" stop-color="#f7f2e6"/><stop offset="100%" stop-color="#e3d8c4"/></linearGradient>
+  <linearGradient id="creamPageR" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#e3d8c4"/><stop offset="14%" stop-color="#faf6ec"/><stop offset="100%" stop-color="#fffdf8"/></linearGradient>
+  <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e6c889"/><stop offset="100%" stop-color="#b58d4f"/></linearGradient>
+  <radialGradient id="coral" cx="35%" cy="32%" r="72%"><stop offset="0%" stop-color="#ff8561"/><stop offset="58%" stop-color="#fb5b34"/><stop offset="100%" stop-color="#d8421f"/></radialGradient>
+  <radialGradient id="coralHalo" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fb5b34" stop-opacity="0.18"/><stop offset="100%" stop-color="#fb5b34" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="560" height="420" fill="url(#bg)"/>
+
+<!-- Soft studio shadow -->
+<ellipse cx="276" cy="322" rx="184" ry="20" fill="#dcd6ca" opacity="0.58"/>
+<circle cx="280" cy="204" r="146" fill="url(#coralHalo)" opacity="0.55"/>
+
+<!-- Botanical sage sprig peeking behind top-left -->
+<g opacity="0.92">
+  <path d="M126 168 C108 144 98 118 96 92" fill="none" stroke="#4f6148" stroke-width="1.8" stroke-linecap="round"/>
+  <ellipse cx="102" cy="126" rx="16" ry="7" transform="rotate(-48 102 126)" fill="url(#sage)" stroke="#262c36" stroke-width="1.35"/>
+  <ellipse cx="114" cy="108" rx="14" ry="6.5" transform="rotate(24 114 108)" fill="url(#sage)" stroke="#262c36" stroke-width="1.35"/>
+  <ellipse cx="90" cy="102" rx="13" ry="6" transform="rotate(-18 90 102)" fill="url(#sage)" stroke="#262c36" stroke-width="1.35"/>
+</g>
+
+<!-- Colored index tabs peeking right edge -->
+<rect x="424" y="132" width="22" height="32" rx="5" fill="url(#coral)" stroke="#262c36" stroke-width="1.8" stroke-linejoin="round"/>
+<rect x="424" y="172" width="19" height="30" rx="5" fill="url(#sage)" stroke="#262c36" stroke-width="1.8" stroke-linejoin="round"/>
+<rect x="424" y="210" width="16" height="28" rx="5" fill="url(#slateSoft)" stroke="#262c36" stroke-width="1.8" stroke-linejoin="round"/>
+
+<!-- Hardcover linen-walnut backing -->
+<rect x="116" y="108" width="316" height="202" rx="14" fill="url(#woodDark)" stroke="#262c36" stroke-width="2" stroke-linejoin="round"/>
+<rect x="122" y="104" width="304" height="198" rx="11" fill="url(#wood)" stroke="#262c36" stroke-width="2" stroke-linejoin="round"/>
+
+<!-- Left open page -->
+<path d="M132 108 L266 108 C272 108 274 112 274 118 L274 294 C262 288 242 286 132 288 Z" fill="url(#creamPage)" stroke="#262c36" stroke-width="2" stroke-linejoin="round"/>
+<!-- Right open page -->
+<path d="M274 118 C274 112 276 108 282 108 L416 108 L416 288 C306 286 286 288 274 294 Z" fill="url(#creamPageR)" stroke="#262c36" stroke-width="2" stroke-linejoin="round"/>
+<!-- Stacked page edges -->
+<path d="M132 288 L274 294 L416 288 L416 296 C312 296 284 298 274 303 C264 298 236 296 132 296 Z" fill="url(#cream)" stroke="#262c36" stroke-width="1.5" stroke-linejoin="round"/>
+
+<!-- Center spine crease -->
+<line x1="274" y1="112" x2="274" y2="294" stroke="#262c36" stroke-width="1.6" opacity="0.55"/>
+
+<!-- Left page handwritten lines + coral highlight + mini geometric sketch -->
+<rect x="150" y="132" width="66" height="10" rx="5" fill="#fb5b34" opacity="0.24"/>
+<line x1="150" y1="137" x2="212" y2="137" stroke="#262c36" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
+<g stroke="#8e959e" stroke-width="1.6" stroke-linecap="round" opacity="0.65">
+  <line x1="150" y1="156" x2="248" y2="156"/>
+  <line x1="150" y1="170" x2="236" y2="170"/>
+  <line x1="150" y1="184" x2="250" y2="184"/>
+  <line x1="150" y1="198" x2="220" y2="198"/>
+</g>
+<!-- Sketch box diagram on left page -->
+<rect x="150" y="216" width="102" height="52" rx="7" fill="#f1ece1" stroke="#6c849d" stroke-width="1.5" stroke-dasharray="4 3"/>
+<circle cx="176" cy="242" r="11" fill="url(#slateSoft)" stroke="#262c36" stroke-width="1.4"/>
+<line x1="188" y1="242" x2="210" y2="242" stroke="#262c36" stroke-width="1.4" stroke-linecap="round"/>
+<polygon points="224,230 237,253 211,253" fill="url(#sage)" stroke="#262c36" stroke-width="1.4" stroke-linejoin="round"/>
+
+<!-- Right page heading + checklist + pinned sticky note -->
+<line x1="296" y1="136" x2="368" y2="136" stroke="#262c36" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
+<g>
+  <circle cx="301" cy="158" r="4" fill="url(#coral)" stroke="#262c36" stroke-width="1.1"/>
+  <line x1="312" y1="158" x2="394" y2="158" stroke="#8e959e" stroke-width="1.6" stroke-linecap="round" opacity="0.72"/>
+  <circle cx="301" cy="176" r="4" fill="url(#sage)" stroke="#262c36" stroke-width="1.1"/>
+  <line x1="312" y1="176" x2="386" y2="176" stroke="#8e959e" stroke-width="1.6" stroke-linecap="round" opacity="0.72"/>
+  <circle cx="301" cy="194" r="4" fill="url(#slateSoft)" stroke="#262c36" stroke-width="1.1"/>
+  <line x1="312" y1="194" x2="372" y2="194" stroke="#8e959e" stroke-width="1.6" stroke-linecap="round" opacity="0.72"/>
+</g>
+<!-- Small sage sticky note on right page -->
+<g transform="rotate(4 362 246)">
+  <rect x="316" y="218" width="84" height="54" rx="5" fill="#e5ebdf" stroke="#262c36" stroke-width="1.5" stroke-linejoin="round"/>
+  <circle cx="358" cy="222" r="5" fill="url(#brass)" stroke="#262c36" stroke-width="1.2"/>
+  <line x1="328" y1="240" x2="386" y2="240" stroke="#5d6f56" stroke-width="1.5" stroke-linecap="round" opacity="0.72"/>
+  <line x1="328" y1="254" x2="374" y2="254" stroke="#5d6f56" stroke-width="1.5" stroke-linecap="round" opacity="0.62"/>
+</g>
+
+<!-- Vermilion bookmark ribbon trailing from spine -->
+<path d="M268 292 L280 292 L280 340 L274 331 L268 340 Z" fill="url(#coral)" stroke="#262c36" stroke-width="1.6" stroke-linejoin="round"/>
+
+<!-- Resting slate & brass fountain pen diagonally below-right -->
+<g transform="rotate(-14 332 326)">
+  <rect x="294" y="314" width="136" height="14" rx="7" fill="url(#slate)" stroke="#262c36" stroke-width="1.8" stroke-linejoin="round"/>
+  <rect x="406" y="314" width="14" height="14" rx="2" fill="url(#brass)" stroke="#262c36" stroke-width="1.5"/>
+  <polygon points="294,315 272,321 294,327" fill="url(#cream)" stroke="#262c36" stroke-width="1.8" stroke-linejoin="round"/>
+  <polygon points="278,319.3 272,321 278,322.7" fill="#262c36"/>
+  <rect x="420" y="316" width="14" height="10" rx="4" fill="url(#coral)" stroke="#262c36" stroke-width="1.5"/>
+</g>
+</svg>

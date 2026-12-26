@@ -1132,7 +1132,7 @@
       var artFrame = elm('div', 'zivo-empty-art-frame');
       artFrame.setAttribute('aria-hidden', 'true');
       var artImg = document.createElement('img');
-      artImg.src = '/site/assets/tools/notes.webp';
+      artImg.src = '/site/assets/tools/notes.svg';
       artImg.alt = '';
       artImg.decoding = 'async';
       artFrame.appendChild(artImg);

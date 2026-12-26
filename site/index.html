@@ -173,93 +173,162 @@ try {
       </div>
 
       <div class="zv-hero-console" aria-label="Example Zivo workflows">
-          <div class="zv-console-tabs" role="tablist" aria-label="Study mode preview">
-            <button type="button" class="zv-console-tab" role="tab" id="zvTabAsk" aria-selected="true" aria-controls="zvPanelAsk" data-zv-tab="ask">Ask</button>
-            <button type="button" class="zv-console-tab" role="tab" id="zvTabVoice" aria-selected="false" aria-controls="zvPanelVoice" data-zv-tab="voice">Voice</button>
-            <button type="button" class="zv-console-tab" role="tab" id="zvTabUpload" aria-selected="false" aria-controls="zvPanelUpload" data-zv-tab="upload">Upload</button>
-            <span class="zv-console-status">example</span>
-          </div>
-          <div class="zv-console-body">
-            <div class="zv-console-panel" id="zvPanelAsk" role="tabpanel" aria-labelledby="zvTabAsk">
-              <div class="zv-console-pre-wrap">
-                <button type="button" class="zv-copy-btn" data-zv-copy="Explain photosynthesis in plain language with one everyday analogy, then quiz me with 3 short questions.">Copy</button>
-                <div class="zv-console-pre">
-                  <div class="zv-console-block">
+        <div class="zv-console-tabs" role="tablist" aria-label="Study mode preview">
+          <span class="zv-console-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+          <button type="button" class="zv-console-tab" role="tab" id="zvTabAsk" aria-selected="true" aria-controls="zvPanelAsk" data-zv-tab="ask"><span class="zv-tab-dot" aria-hidden="true"></span>Ask</button>
+          <button type="button" class="zv-console-tab" role="tab" id="zvTabVoice" aria-selected="false" aria-controls="zvPanelVoice" data-zv-tab="voice"><span class="zv-tab-dot" aria-hidden="true"></span>Voice</button>
+          <button type="button" class="zv-console-tab" role="tab" id="zvTabUpload" aria-selected="false" aria-controls="zvPanelUpload" data-zv-tab="upload"><span class="zv-tab-dot" aria-hidden="true"></span>Upload</button>
+          <span class="zv-console-status"><i aria-hidden="true"></i> Interactive studio</span>
+        </div>
+
+        <div class="zv-console-body">
+          <div class="zv-console-panel" id="zvPanelAsk" role="tabpanel" aria-labelledby="zvTabAsk">
+            <div class="zv-console-split">
+              <div class="zv-console-visual">
+                <img src="assets/login-notes.webp" alt="Lamp-lit study desk with diagrams and origami rising from an open notebook." width="864" height="1152" loading="lazy" decoding="async">
+                <div class="zv-console-scrim" aria-hidden="true"></div>
+                <div class="zv-console-vmeta">
+                  <span class="zv-console-vkick">01 · Ask anything</span>
+                  <h3>One question turns into a complete lesson.</h3>
+                  <p>Clear explanations, visual diagrams and spaced recall saved together.</p>
+                </div>
+              </div>
+              <div class="zv-console-studio">
+                <div class="zv-prompt-card">
+                  <div class="zv-prompt-top">
                     <span class="zv-tok-key">You ask</span>
-                    <span class="zv-tok-val">"Explain photosynthesis with one analogy, then quiz me with 3 short questions."</span>
+                    <button type="button" class="zv-copy-btn" data-zv-copy="Explain photosynthesis in plain language with one everyday analogy, then quiz me with 3 short questions.">Copy prompt</button>
                   </div>
-                  <div class="zv-console-block">
-                    <span class="zv-tok-key">In your lesson</span>
-                    <div class="zv-console-list">
-                      <div><span class="zv-tok-ok">Explanation</span><span class="zv-tok-cmt">Plain words and a clean diagram</span></div>
-                      <div><span class="zv-tok-ok">Quick check</span><span class="zv-tok-cmt">3 short questions to test recall</span></div>
-                      <div><span class="zv-tok-ok">Flashcards</span><span class="zv-tok-cmt">Saved to your review queue</span></div>
-                    </div>
+                  <p class="zv-prompt-text">"Explain photosynthesis with one analogy, then quiz me with 3 short questions."</p>
+                </div>
+                <div class="zv-out-stack" aria-label="Lesson outputs">
+                  <div class="zv-out-card">
+                    <span class="zv-out-art" aria-hidden="true"><img src="assets/tools/notes.svg" alt="" width="560" height="420" loading="lazy" decoding="async"></span>
+                    <div class="zv-out-meta"><b>Plain explanation</b><span>Clear analogy &amp; tidy diagram</span></div>
+                    <span class="zv-out-pill is-live">Ready</span>
+                  </div>
+                  <div class="zv-out-card">
+                    <span class="zv-out-art" aria-hidden="true"><img src="assets/tools/practice.webp" alt="" width="560" height="420" loading="lazy" decoding="async"></span>
+                    <div class="zv-out-meta"><b>Quick check</b><span>3 short questions to test recall</span></div>
+                    <span class="zv-out-pill">Step 2</span>
+                  </div>
+                  <div class="zv-out-card">
+                    <span class="zv-out-art" aria-hidden="true"><img src="assets/tools/review.webp" alt="" width="560" height="420" loading="lazy" decoding="async"></span>
+                    <div class="zv-out-meta"><b>Flashcard deck</b><span>Scheduled in spaced review</span></div>
+                    <span class="zv-out-pill is-warm">Saved</span>
                   </div>
                 </div>
-              </div>
-              <div class="zv-console-steps">
-                <div class="zv-console-step"><span>Step 01</span><b>Ask clearly</b></div>
-                <div class="zv-console-step"><span>Step 02</span><b>Check recall</b></div>
-                <div class="zv-console-step"><span>Step 03</span><b>Review later</b></div>
-              </div>
-            </div>
-
-            <div class="zv-console-panel" id="zvPanelVoice" role="tabpanel" aria-labelledby="zvTabVoice" hidden>
-              <div class="zv-console-pre-wrap">
-                <button type="button" class="zv-copy-btn" data-zv-copy="Run a short mock oral exam on cell respiration. Ask one question at a time and coach me gently.">Copy</button>
-                <div class="zv-console-pre">
-                  <div class="zv-console-block">
-                    <span class="zv-tok-key">You say</span>
-                    <span class="zv-tok-val">"Run a mock oral exam on cell respiration. Ask one question at a time."</span>
-                  </div>
-                  <div class="zv-console-block">
-                    <span class="zv-tok-key">How it flows</span>
-                    <div class="zv-console-list">
-                      <div><span class="zv-tok-ok">Listen</span><span class="zv-tok-cmt">Speaks and transcribes cleanly</span></div>
-                      <div><span class="zv-tok-ok">Coach</span><span class="zv-tok-cmt">Hints first, full answer after</span></div>
-                      <div><span class="zv-tok-ok">Read aloud</span><span class="zv-tok-cmt">Calm spoken reply whenever needed</span></div>
-                    </div>
-                  </div>
+                <div class="zv-console-meta-row">
+                  <span><b>Plain words</b> No fluff</span>
+                  <span><b>Grounded</b> In your notes</span>
+                  <span><b>Saved</b> Private space</span>
                 </div>
-              </div>
-              <div class="zv-console-steps">
-                <div class="zv-console-step"><span>Input</span><b>Tap &amp; talk</b></div>
-                <div class="zv-console-step"><span>Feedback</span><b>Spoken back</b></div>
-                <div class="zv-console-step"><span>Saved</span><b>Full log</b></div>
-              </div>
-            </div>
-
-            <div class="zv-console-panel" id="zvPanelUpload" role="tabpanel" aria-labelledby="zvTabUpload" hidden>
-              <div class="zv-console-pre-wrap">
-                <button type="button" class="zv-copy-btn" data-zv-copy="Turn Lecture 4 PDF into tidy revision notes, 8 flashcards, and a diagram of the key steps.">Copy</button>
-                <div class="zv-console-pre">
-                  <div class="zv-console-block">
-                    <span class="zv-tok-key">Your files</span>
-                    <span class="zv-tok-val">lecture-4.pdf, slides.pptx, notes.jpg <span class="zv-tok-cmt">(up to 1 GB each)</span></span>
-                  </div>
-                  <div class="zv-console-block">
-                    <span class="zv-tok-key">Finishes while you close the tab</span>
-                    <div class="zv-console-list">
-                      <div><span class="zv-tok-ok">Notes</span><span class="zv-tok-cmt">Editable revision summary</span></div>
-                      <div><span class="zv-tok-ok">Quiz pack</span><span class="zv-tok-cmt">Practice questions from your pages</span></div>
-                      <div><span class="zv-tok-ok">Audiobook</span><span class="zv-tok-cmt">Listen on your commute</span></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div class="zv-console-steps">
-                <div class="zv-console-step"><span>Formats</span><b>PDF / img</b></div>
-                <div class="zv-console-step"><span>Background</span><b>Keeps going</b></div>
-                <div class="zv-console-step"><span>Storage</span><b>Private</b></div>
               </div>
             </div>
           </div>
-          <div class="zv-console-foot">
-            <span>Works in any modern browser.</span>
-            <a href="#sample">Try live lesson below</a>
+
+          <div class="zv-console-panel" id="zvPanelVoice" role="tabpanel" aria-labelledby="zvTabVoice" hidden>
+            <div class="zv-console-split">
+              <div class="zv-console-visual">
+                <img src="assets/login-voice.webp" alt="Glowing vermilion voice orb radiating acoustic rings above a tranquil mountain study pavilion." width="864" height="1152" loading="lazy" decoding="async">
+                <div class="zv-console-scrim" aria-hidden="true"></div>
+                <div class="zv-console-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+                <div class="zv-console-vmeta">
+                  <span class="zv-console-vkick">02 · Voice tutoring</span>
+                  <h3>Talk out loud like a real study partner.</h3>
+                  <p>Natural listening, gentle coaching hints and calm spoken replies.</p>
+                </div>
+              </div>
+              <div class="zv-console-studio">
+                <div class="zv-prompt-card">
+                  <div class="zv-prompt-top">
+                    <span class="zv-tok-key">You say</span>
+                    <button type="button" class="zv-copy-btn" data-zv-copy="Run a short mock oral exam on cell respiration. Ask one question at a time and coach me gently.">Copy prompt</button>
+                  </div>
+                  <p class="zv-prompt-text">"Run a mock oral exam on cell respiration. Ask one question at a time."</p>
+                </div>
+                <div class="zv-out-stack" aria-label="Voice outputs">
+                  <div class="zv-out-card">
+                    <span class="zv-out-art" aria-hidden="true"><img src="assets/tools/speaking.svg" alt="" width="560" height="420" loading="lazy" decoding="async"></span>
+                    <div class="zv-out-meta"><b>Live listening</b><span>Natural pauses &amp; clean transcript</span></div>
+                    <span class="zv-out-pill is-warm">Listening</span>
+                  </div>
+                  <div class="zv-out-card">
+                    <span class="zv-out-art" aria-hidden="true"><img src="assets/tools/tutor.webp" alt="" width="560" height="420" loading="lazy" decoding="async"></span>
+                    <div class="zv-out-meta"><b>Gentle coaching</b><span>Hints first, full answer after</span></div>
+                    <span class="zv-out-pill is-live">Spoken</span>
+                  </div>
+                  <div class="zv-out-card">
+                    <span class="zv-out-art" aria-hidden="true"><img src="assets/tools/audiobooks.svg" alt="" width="560" height="420" loading="lazy" decoding="async"></span>
+                    <div class="zv-out-meta"><b>Read aloud &amp; log</b><span>Replay anytime from history</span></div>
+                    <span class="zv-out-pill">Saved</span>
+                  </div>
+                </div>
+                <div class="zv-console-meta-row">
+                  <span><b>Input</b> Tap &amp; talk</span>
+                  <span><b>Feedback</b> Spoken back</span>
+                  <span><b>History</b> Full transcript</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="zv-console-panel" id="zvPanelUpload" role="tabpanel" aria-labelledby="zvTabUpload" hidden>
+            <div class="zv-console-split">
+              <div class="zv-console-visual">
+                <img src="assets/login-memory.webp" alt="Cliffside stone library amphitheater with warm paper lanterns rising into twilight." width="864" height="1152" loading="lazy" decoding="async">
+                <div class="zv-console-scrim" aria-hidden="true"></div>
+                <div class="zv-file-float" aria-hidden="true">
+                  <span><i>PDF</i> lecture-4.pdf</span>
+                  <span><i>PPT</i> slides.pptx</span>
+                  <span><i>IMG</i> notes.jpg</span>
+                </div>
+                <div class="zv-console-vmeta">
+                  <span class="zv-console-vkick">03 · Drop &amp; generate</span>
+                  <h3>Throw in a PDF. Ask for everything.</h3>
+                  <p>Runs safely in the background, even if you close the tab.</p>
+                </div>
+              </div>
+              <div class="zv-console-studio">
+                <div class="zv-prompt-card">
+                  <div class="zv-prompt-top">
+                    <span class="zv-tok-key">Your files &amp; request</span>
+                    <button type="button" class="zv-copy-btn" data-zv-copy="Turn Lecture 4 PDF into tidy revision notes, 8 flashcards, and a diagram of the key steps.">Copy prompt</button>
+                  </div>
+                  <p class="zv-prompt-text">"Turn Lecture 4 PDF into tidy revision notes, a quiz pack and an audiobook."</p>
+                </div>
+                <div class="zv-out-stack" aria-label="Uploaded file outputs">
+                  <div class="zv-out-card">
+                    <span class="zv-out-art" aria-hidden="true"><img src="assets/tools/notes.svg" alt="" width="560" height="420" loading="lazy" decoding="async"></span>
+                    <div class="zv-out-meta"><b>Notes studio</b><span>Editable revision summary &amp; cards</span></div>
+                    <span class="zv-out-pill is-live">Ready</span>
+                  </div>
+                  <div class="zv-out-card">
+                    <span class="zv-out-art" aria-hidden="true"><img src="assets/tools/practice.webp" alt="" width="560" height="420" loading="lazy" decoding="async"></span>
+                    <div class="zv-out-meta"><b>Quiz pack</b><span>Exam questions from your pages</span></div>
+                    <span class="zv-out-pill is-warm">Queued</span>
+                  </div>
+                  <div class="zv-out-card">
+                    <span class="zv-out-art" aria-hidden="true"><img src="assets/tools/audiobooks.svg" alt="" width="560" height="420" loading="lazy" decoding="async"></span>
+                    <div class="zv-out-meta"><b>Audiobook</b><span>Narrated chapters for your commute</span></div>
+                    <span class="zv-out-pill">Background</span>
+                  </div>
+                </div>
+                <div class="zv-console-meta-row">
+                  <span><b>Formats</b> PDF / PPTX / img</span>
+                  <span><b>Limit</b> Up to 1 GB each</span>
+                  <span><b>Storage</b> Private shelf</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
+
+        <div class="zv-console-foot">
+          <span>Works in any modern browser. Control every tool right from chat.</span>
+          <a href="#sample">Try live lesson below →</a>
+        </div>
+      </div>
     </div>
 
     <section class="zv-trust" aria-label="What you can do with Zivo">
@@ -269,7 +338,7 @@ try {
           <li><img src="assets/tools/speaking.svg" alt="" width="560" height="420" loading="lazy" decoding="async"><span>01</span>Talk or type</li>
           <li><img src="assets/tools/sources.webp" alt="" width="560" height="420" loading="lazy" decoding="async"><span>02</span>Your notes and PDFs</li>
           <li><img src="assets/tools/practice.webp" alt="" width="560" height="420" loading="lazy" decoding="async"><span>03</span>Quick checks</li>
-          <li><img src="assets/tools/notes.webp" alt="" width="560" height="420" loading="lazy" decoding="async"><span>04</span>Flashcards and tidy notes</li>
+          <li><img src="assets/tools/notes.svg" alt="" width="560" height="420" loading="lazy" decoding="async"><span>04</span>Flashcards and tidy notes</li>
           <li><img src="assets/tools/review.webp" alt="" width="560" height="420" loading="lazy" decoding="async"><span>05</span>Review that sticks</li>
         </ul>
       </div>
@@ -353,7 +422,7 @@ try {
           <li>
             <a class="zv-tile" href="#sample">
               <div class="zv-tile-top">
-                <span class="zv-tile-art" aria-hidden="true"><img src="assets/tools/notes.webp" alt="" width="560" height="420" loading="lazy" decoding="async"></span>
+                <span class="zv-tile-art" aria-hidden="true"><img src="assets/tools/notes.svg" alt="" width="560" height="420" loading="lazy" decoding="async"></span>
                 <span class="zv-tile-label">Study studio</span>
               </div>
               <span class="zv-tile-arrow" aria-hidden="true">↗</span>
@@ -406,14 +475,14 @@ try {
           <p class="zv-sec-kicker">Inside the workspace</p>
           <h2 id="toolbox-title">Twenty-one illustrated tools, <em>one calm desk.</em></h2>
         </div>
-        <p class="zv-sec-sub">Everything lives behind one clean launcher — notes, diagrams, audiobooks, spaced review, coaches and your source shelf — ready whenever you need it.</p>
+        <p class="zv-sec-sub">Everything lives behind one clean launcher: notes, diagrams, audiobooks, spaced review, coaches and your source shelf, ready whenever you need it.</p>
       </header>
       <ul class="zv-toolbox-grid" aria-label="Zivo workspace tools gallery">
         <li><figure class="zv-tool-card"><div class="zv-tool-img"><img src="assets/tools/tutor.webp" alt="Watercolor pavilion for Tutor" width="560" height="420" loading="lazy" decoding="async"></div><figcaption><b>Tutor</b><span>Voice &amp; chat</span></figcaption></figure></li>
         <li><figure class="zv-tool-card"><div class="zv-tool-img"><img src="assets/tools/today.svg" alt="Editorial art for Today" width="560" height="420" loading="lazy" decoding="async"></div><figcaption><b>Today</b><span>Daily focus</span></figcaption></figure></li>
         <li><figure class="zv-tool-card"><div class="zv-tool-img"><img src="assets/tools/review.webp" alt="Editorial art for Review" width="560" height="420" loading="lazy" decoding="async"></div><figcaption><b>Review</b><span>Spaced recall</span></figcaption></figure></li>
         <li><figure class="zv-tool-card"><div class="zv-tool-img"><img src="assets/tools/library.webp" alt="Editorial art for Library" width="560" height="420" loading="lazy" decoding="async"></div><figcaption><b>Library</b><span>Saved outputs</span></figcaption></figure></li>
-        <li><figure class="zv-tool-card"><div class="zv-tool-img"><img src="assets/tools/notes.webp" alt="Editorial art for Notes studio" width="560" height="420" loading="lazy" decoding="async"></div><figcaption><b>Notes studio</b><span>Handwritten sheets</span></figcaption></figure></li>
+        <li><figure class="zv-tool-card"><div class="zv-tool-img"><img src="assets/tools/notes.svg" alt="Editorial art for Notes studio" width="560" height="420" loading="lazy" decoding="async"></div><figcaption><b>Notes studio</b><span>Handwritten sheets</span></figcaption></figure></li>
         <li><figure class="zv-tool-card"><div class="zv-tool-img"><img src="assets/tools/audiobooks.svg" alt="Editorial art for Audiobooks" width="560" height="420" loading="lazy" decoding="async"></div><figcaption><b>Audiobooks</b><span>Narrated chapters</span></figcaption></figure></li>
         <li><figure class="zv-tool-card"><div class="zv-tool-img"><img src="assets/tools/diagrams.webp" alt="Editorial art for Diagrams" width="560" height="420" loading="lazy" decoding="async"></div><figcaption><b>Diagrams</b><span>Visual explainers</span></figcaption></figure></li>
         <li><figure class="zv-tool-card"><div class="zv-tool-img"><img src="assets/tools/practice.webp" alt="Editorial art for Practice" width="560" height="420" loading="lazy" decoding="async"></div><figcaption><b>Practice</b><span>Quizzes &amp; drills</span></figcaption></figure></li>

@@ -106,6 +106,7 @@
   var copyButtons = Array.prototype.slice.call(document.querySelectorAll("[data-zv-copy]"));
   copyButtons.forEach(function (btn) {
     var timer = null;
+    var origLabel = btn.textContent || "Copy";
     btn.addEventListener("click", function () {
       var text = btn.getAttribute("data-zv-copy") || "";
       if (!text) return;
@@ -115,7 +116,7 @@
         if (timer) window.clearTimeout(timer);
         timer = window.setTimeout(function () {
           btn.classList.remove("is-done");
-          btn.textContent = "Copy";
+          btn.textContent = origLabel;
         }, 1600);
       };
       if (navigator.clipboard && navigator.clipboard.writeText) {
