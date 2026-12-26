@@ -1623,6 +1623,31 @@ async def zivo_sql_query(
     return _json(data if isinstance(data, dict) else {"ok": True})
 
 
+@mcp.tool(
+    name="zivo_learning_lesson",
+    title="Get a Lesson Contract plan for any question",
+    description=(
+        "Run the Tutor Protocol: turn any learner question or topic into a structured learning-only lesson plan "
+        "(objective, teaching steps, check, teach-back prompt and hint ladder) instead of a raw answer. "
+        "Use this when another app or agent wants Zivo's pedagogy for a question."
+    ),
+    annotations=_ann(read_only=True, idempotent=True),
+)
+async def zivo_learning_lesson(
+    question: Annotated[str, Field(description="The learner question or topic (max 2000 characters).")] = "",
+    mode: Annotated[str, Field(description="Lesson mode: lesson, explain, coach, quiz, socratic, feynman or exam.")] = "lesson",
+    topic: Annotated[str, Field(description="Optional short topic label.")] = "",
+) -> str:
+    """Return a structured Lesson Contract plan for a question."""
+    q = _text(question, "question", max_len=2000)
+    m = str(mode or "lesson").strip().lower()
+    if m not in ("lesson", "explain", "coach", "quiz", "socratic", "feynman", "exam"):
+        raise ToolError("mode must be lesson, explain, coach, quiz, socratic, feynman or exam")
+    payload = {"question": q, "mode": m, "topic": str(topic or "").strip()[:80]}
+    data = await _tool_api("POST", "/api/learning/lesson", payload)
+    return _json(data if isinstance(data, dict) else {"ok": True})
+
+
 # ── Resources ──────────────────────────────────────────────────────────────
 @mcp.resource("zivo://guide", name="guide", title="Zivo MCP operating guide", description="How LLM clients should operate Zivo: workflows, spoiler rules, tool map and environment notes.", mime_type="text/markdown")
 def resource_guide() -> str:

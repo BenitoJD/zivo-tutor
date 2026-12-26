@@ -653,9 +653,10 @@ body.voice-open[data-state="thinking"] .hint::before{background:#8a8a86;animatio
 .voice-end:hover{background:linear-gradient(180deg,#4c88ff,#3a72f5)}
 .voice-end:active{transform:scale(.94)}
 .voice-mic svg,.voice-end svg{width:19px;height:19px;display:block}
-.voice-mic .mic-on{display:none}
-.voice-mic.is-live .mic-on{display:block}
-.voice-mic.is-live .mic-off{display:none}
+.voice-mic .mic-off{display:none}
+.voice-mic[aria-pressed="true"] .mic-on{display:none}
+.voice-mic[aria-pressed="true"] .mic-off{display:block}
+.voice-mic.is-live{border-color:var(--ink)!important}
 .voice-mic:disabled{opacity:.45;cursor:default}
 @media(max-width:640px){.voice-orb-slot{height:86px;margin-bottom:12px}.voice-orb-slot .wave{width:86px;height:86px;flex-basis:86px}.voice-orb-slot .wave::before{inset:-43%}.voice-mic,.voice-end{width:38px;height:38px;flex-basis:38px}}
 @media(prefers-reduced-motion:reduce){.voice-orb-slot .wave{animation:none}}
@@ -3394,7 +3395,7 @@ html[data-theme="dark"] .teach-select{background:#12151d;border-color:rgba(255,2
 html[data-theme="dark"] .teach-link{color:#9dbdff}
 
 /* Listen queue bar */
-.listen-bar{position:fixed;left:50%;bottom:calc(132px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:45;width:min(780px, calc(100vw - 22px));display:flex;flex-direction:column;gap:6px;padding:10px 12px 11px;border:1px solid var(--line-strong,#c9c9c3);border-radius:16px;background:var(--surface,#fff);color:var(--ink)}
+.listen-bar{position:fixed;left:calc(50% + var(--sidebar-w,0px) * .5);bottom:calc(132px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:45;width:min(768px, calc(100vw - var(--sidebar-w,0px) - 28px));display:flex;flex-direction:column;gap:6px;padding:10px 12px 11px;border:1px solid var(--line-strong,#c9c9c3);border-radius:16px;background:var(--surface,#fff);color:var(--ink);transition:left .28s cubic-bezier(.22,.72,.2,1)}
 .listen-bar[hidden]{display:none !important}
 .listen-top{display:flex;align-items:center;gap:8px;min-width:0}
 .listen-kicker{flex:0 0 auto;display:inline-flex;align-items:center;height:20px;padding:0 7px;border:1px solid #d3e0fb;border-radius:999px;background:#eaf1ff;color:#1d4ed8;font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
@@ -4498,12 +4499,12 @@ body.has-sys-banner .welcome{padding-bottom:140px}
 @media(max-width:1199px){
   body.has-sys-banner .welcome{justify-content:flex-start}
 }
-body.voice-open .thread{padding-bottom:calc(322px + env(safe-area-inset-bottom) - var(--sys-banner-h,0px))}
+body.voice-open .thread{padding-bottom:calc(252px + env(safe-area-inset-bottom))}
 @media(max-height:560px){
-  body.voice-open .thread{padding-bottom:max(136px, calc(156px + env(safe-area-inset-bottom) - var(--sys-banner-h,0px)))}
+  body.voice-open .thread{padding-bottom:calc(186px + env(safe-area-inset-bottom))}
 }
 @media(max-height:560px) and (min-height:301px){
-  body.voice-open[data-state="listening"] .thread{padding-bottom:max(64px, calc(156px + env(safe-area-inset-bottom) - var(--sys-banner-h,0px)))}
+  body.voice-open[data-state="listening"] .thread{padding-bottom:calc(186px + env(safe-area-inset-bottom))}
 }
 /* Align the sidebar search row: one inset system for the input and shortcut
    button, with the search icon and clear button positioned inside the input. */
@@ -6047,11 +6048,13 @@ html[data-theme="dark"] .profile-prompt-ico{background:var(--soft)!important;col
   min-height:calc(100vh - var(--topbar-h) - var(--mobile-strip-h,0px) - var(--sys-banner-h,0px) - 2px)!important;
 }
 .welcome::before{display:none!important}
-.welcome .hero-orb-wrap{width:64px!important;height:64px!important;margin:0 0 20px!important;border-radius:50%!important}
-.welcome .hero-orb-wrap::before{opacity:.28!important;filter:blur(16px)!important;background:radial-gradient(circle closest-side,rgba(37,99,235,.22) 0%,rgba(37,99,235,.08) 42%,rgba(37,99,235,0) 100%)!important}
-html[data-theme="dark"] .welcome .hero-orb-wrap::before{background:radial-gradient(circle closest-side,rgba(140,180,255,.2) 0%,rgba(140,180,255,.06) 44%,rgba(140,180,255,0) 100%)!important;filter:blur(16px)!important}
-.welcome .hero-orb{filter:drop-shadow(0 6px 14px rgba(15,23,42,.16))!important}
-html[data-theme="dark"] .welcome .hero-orb{filter:drop-shadow(0 6px 18px rgba(0,0,0,.45))!important}
+.welcome .hero-orb-wrap{width:80px!important;height:80px!important;margin:0 0 22px!important;border-radius:50%!important;transition:transform .4s cubic-bezier(.16,1,.3,1)!important}
+.welcome .hero-orb-wrap:hover{transform:translateY(-2px) scale(1.035)!important}
+.welcome .hero-orb-wrap:active{transform:scale(.95)!important;transition-duration:.12s!important}
+.welcome .hero-orb-wrap::before{inset:-42%!important;opacity:calc(.34 + .20*var(--orb-breath,.5))!important;filter:blur(18px)!important;background:radial-gradient(circle closest-side,rgba(46,104,248,.24) 0%,rgba(86,142,255,.10) 44%,rgba(86,142,255,0) 74%)!important}
+html[data-theme="dark"] .welcome .hero-orb-wrap::before{background:radial-gradient(circle closest-side,rgba(104,142,255,.28) 0%,rgba(128,154,255,.10) 46%,rgba(128,154,255,0) 76%)!important;filter:blur(20px)!important}
+.welcome .hero-orb{filter:drop-shadow(0 12px 22px rgba(20,58,176,.22)) drop-shadow(0 3px 6px rgba(10,32,110,.12))!important}
+html[data-theme="dark"] .welcome .hero-orb{filter:drop-shadow(0 14px 26px rgba(14,28,96,.58)) drop-shadow(0 0 18px rgba(112,148,255,.16))!important}
 .welcome h1{
   font-family:var(--font-ui)!important;font-size:clamp(26px,3.2vw,32px)!important;font-weight:600!important;
   line-height:1.2!important;letter-spacing:-.028em!important;color:var(--ink)!important;max-width:620px!important;margin:0 auto!important;text-wrap:balance;
@@ -6376,7 +6379,7 @@ html[data-theme="dark"] .sys-banner{background:#2a261c!important;border-bottom-c
   .theme-btn,.dictation-btn,.writing-btn,.voice-toggle-btn,.history-toggle{width:32px!important;height:32px!important;flex-basis:32px!important}
   #newChat.new-chat{height:32px!important;padding:0 11px!important;font-size:12px!important;margin-left:4px!important}
   .welcome{padding:24px 16px 150px!important}
-  .welcome .hero-orb-wrap{width:52px!important;height:52px!important;margin-bottom:16px!important}
+  .welcome .hero-orb-wrap{width:60px!important;height:60px!important;margin-bottom:18px!important}
   .welcome h1{font-size:clamp(23px,7vw,28px)!important;line-height:1.2!important}
   .welcome-sub{font-size:13.5px!important;margin-top:8px!important;max-width:360px!important}
   .welcome-suggestions{grid-template-columns:1fr!important;gap:8px!important;max-width:360px!important;margin-top:20px!important}
@@ -6719,8 +6722,12 @@ html[data-theme="dark"] .voice-end{color:#171717!important}
 html[data-theme="dark"] .msg.user .live-bubble{background:#2f2f2f!important;border-color:#555555!important}
 .live-msg.is-muted .live-bubble,.live-msg.is-degraded .live-bubble{background:var(--surface-2)!important;border-color:var(--line)!important;color:var(--muted)!important}
 html[data-theme="dark"] .live-msg.is-muted .live-bubble,html[data-theme="dark"] .live-msg.is-degraded .live-bubble{background:#2a2a2a!important;border-color:var(--line)!important;color:var(--muted)!important}
-.voice-orb-slot .wave::before,html[data-theme="light"] body.voice-open .voice-orb-slot .wave::before{background:radial-gradient(circle closest-side,rgba(37,99,235,.2) 0%,rgba(37,99,235,.06) 42%,rgba(37,99,235,0) 72%)!important;filter:blur(16px)!important}
-.voice-orb-slot .wave .orb-canvas{filter:none!important}
+.voice-orb-slot .wave::before,html[data-theme="light"] body.voice-open .voice-orb-slot .wave::before{inset:-48%!important;background:radial-gradient(circle closest-side,rgba(44,104,250,.28) 0%,rgba(86,144,255,.11) 42%,rgba(86,144,255,0) 74%)!important;filter:blur(20px)!important;opacity:calc(.26 + .62*var(--orb-aura,.14))!important;transform:translate3d(calc(var(--orb-tilt-x,0)*4px),calc(var(--orb-tilt-y,0)*3px),0) scale(calc(.92 + .18*var(--orb-aura,.14)))!important}
+html[data-theme="dark"] .voice-orb-slot .wave::before{background:radial-gradient(circle closest-side,rgba(116,154,255,.36) 0%,rgba(112,138,255,.14) 44%,rgba(112,138,255,0) 76%)!important;filter:blur(22px)!important}
+.voice-orb-slot .wave .orb-canvas{filter:drop-shadow(0 14px 24px rgba(22,62,182,.22)) drop-shadow(0 4px 8px rgba(10,32,110,.12))!important}
+html[data-theme="dark"] .voice-orb-slot .wave .orb-canvas{filter:drop-shadow(0 16px 30px rgba(8,18,68,.55)) drop-shadow(0 0 24px rgba(112,148,255,.22))!important}
+.voice-orb-slot .wave:disabled .orb-canvas{filter:drop-shadow(0 12px 22px rgba(22,62,182,.18)) drop-shadow(0 3px 6px rgba(10,32,110,.10))!important}
+html[data-theme="dark"] .voice-orb-slot .wave:disabled .orb-canvas{filter:drop-shadow(0 14px 26px rgba(8,18,68,.48)) drop-shadow(0 0 20px rgba(112,148,255,.18))!important}
 body.voice-open .composer{box-shadow:none!important}
 body[data-state="listening"] .composer,body[data-state="thinking"] .composer{border-color:var(--line-strong)!important;box-shadow:0 1px 2px rgba(0,0,0,.02),0 6px 22px rgba(0,0,0,.06)!important}
 html[data-theme="dark"] body[data-state="listening"] .composer,html[data-theme="dark"] body[data-state="thinking"] .composer{border-color:#5a5a5a!important;box-shadow:0 1px 2px rgba(0,0,0,.25),0 8px 24px rgba(0,0,0,.18)!important}
@@ -7334,7 +7341,66 @@ html[data-theme="dark"] .reply-practice .replay:hover{background:#2c65e9;border-
 .followup-chip-arrow svg{width:100%;height:100%;display:block}
 html[data-theme="dark"] .followup-chip{background:var(--surface-2);border-color:var(--line);color:var(--ink)}
 html[data-theme="dark"] .followup-chip:hover{background:var(--soft);border-color:var(--line-strong)}
-@media(prefers-reduced-motion:reduce){.followup-chip{transition:none}}
+.followup-chip-role{flex:0 0 auto;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 6px;border-radius:999px;background:var(--soft);color:var(--muted);line-height:1.25;white-space:nowrap}
+.followup-chip-role.is-review{color:#9a5b13;background:rgba(180,105,20,.11)}
+.followup-chip-role.is-check{color:#1f6a43;background:rgba(31,106,67,.10)}
+.followup-chip-role.is-recap{color:var(--ink);background:var(--soft)}
+html[data-theme="dark"] .followup-chip-role{background:#343434;color:var(--muted)}
+html[data-theme="dark"] .followup-chip-role.is-review{color:#f2c27e;background:rgba(242,194,126,.14)}
+html[data-theme="dark"] .followup-chip-role.is-check{color:#9be0b4;background:rgba(155,224,180,.13)}
+.lp-tracker{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);max-width:100%;min-width:0;box-shadow:none}
+.lp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}
+.lp-head-main{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;min-width:0;flex:1 1 180px}
+.lp-topic{font-family:var(--font-ui);font-size:13px;font-weight:650;color:var(--ink);letter-spacing:-.01em;overflow-wrap:anywhere;min-width:0}
+.lp-meta{font-family:var(--font-ui);font-size:11.5px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.lp-meta.is-complete{color:#1f6a43}
+.lp-meta.is-review{color:#9a5b13}
+.lp-toggle{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;min-height:26px;padding:3px 9px;border:1px solid var(--line-strong);border-radius:999px;background:transparent;color:var(--ink);font-family:var(--font-ui);font-size:11.5px;font-weight:600;line-height:1.2;cursor:pointer;box-shadow:none;white-space:nowrap}
+.lp-toggle:hover{background:var(--soft)}
+.lp-toggle:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.lp-progress{position:relative;height:5px;width:100%;border-radius:999px;background:var(--line);overflow:hidden;display:flex}
+.lp-bar-seg{height:100%;transition:width .25s ease}
+.lp-bar-mastered{background:#1f6a43}
+.lp-bar-covered{background:var(--muted);opacity:.65}
+.lp-bar-review{background:#b46914}
+.lp-map{display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--line);padding-top:8px;min-width:0}
+.lp-map[hidden]{display:none}
+.lp-list{display:flex;flex-direction:column;gap:3px;min-width:0}
+.lp-item{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:9px;min-width:0}
+.lp-item:hover{background:var(--soft)}
+.lp-item.is-current{background:var(--soft)}
+.lp-item-main{display:flex;align-items:flex-start;gap:8px;flex:1 1 auto;min-width:0;border:0;background:transparent;padding:3px 2px;text-align:left;cursor:pointer;color:var(--ink);font-family:var(--font-ui);font-size:12.75px;line-height:1.35}
+.lp-item-main:focus-visible{outline:2px solid var(--ink);outline-offset:1px;border-radius:6px}
+.lp-glyph{flex:0 0 16px;width:16px;text-align:center;font-size:12px;font-weight:700;line-height:1.35;color:var(--faint)}
+.lp-item.is-mastered .lp-glyph{color:#1f6a43}
+.lp-item.is-covered .lp-glyph{color:var(--ink)}
+.lp-item.is-needs_review .lp-glyph{color:#9a5b13}
+.lp-item.is-in_progress .lp-glyph{color:var(--ink)}
+.lp-item-body{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1 1 auto}
+.lp-item-title{font-weight:500;overflow-wrap:anywhere;min-width:0}
+.lp-item.is-mastered .lp-item-title{color:var(--muted)}
+.lp-item-sub{font-size:10.5px;color:var(--faint);letter-spacing:.02em}
+.lp-item.is-needs_review .lp-item-sub{color:#9a5b13}
+.lp-item.is-mastered .lp-item-sub{color:#1f6a43}
+.lp-item-mark{flex:0 0 auto;min-height:24px;padding:2px 8px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--muted);font-family:var(--font-ui);font-size:11px;font-weight:600;line-height:1.2;cursor:pointer;white-space:nowrap}
+.lp-item-mark:hover{color:var(--ink);border-color:var(--line-strong);background:var(--surface)}
+.lp-item-mark:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.lp-map-foot{display:flex;flex-direction:column;gap:7px;padding-top:6px;border-top:1px solid var(--line);min-width:0}
+.lp-add-form{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.lp-add-input{flex:1 1 160px;min-width:0;height:30px;padding:0 10px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface);color:var(--ink);font-family:var(--font-ui);font-size:12.5px}
+.lp-add-input:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.lp-add-btn,.lp-reset-btn,.lp-arch-btn{flex:0 0 auto;min-height:28px;padding:3px 10px;border:1px solid var(--line-strong);border-radius:8px;background:transparent;color:var(--ink);font-family:var(--font-ui);font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.lp-add-btn:hover,.lp-reset-btn:hover,.lp-arch-btn:hover{background:var(--soft)}
+.lp-reset-btn{color:var(--muted)}
+.lp-arch-row{display:flex;align-items:center;flex-wrap:wrap;gap:5px;min-width:0}
+.lp-arch-label{font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--faint)}
+html[data-theme="dark"] .lp-tracker{background:var(--surface-2);border-color:var(--line)}
+html[data-theme="dark"] .lp-meta.is-complete,html[data-theme="dark"] .lp-item.is-mastered .lp-glyph,html[data-theme="dark"] .lp-item.is-mastered .lp-item-sub{color:#9be0b4}
+html[data-theme="dark"] .lp-meta.is-review,html[data-theme="dark"] .lp-item.is-needs_review .lp-glyph,html[data-theme="dark"] .lp-item.is-needs_review .lp-item-sub{color:#f2c27e}
+html[data-theme="dark"] .lp-bar-mastered{background:#66c289}
+html[data-theme="dark"] .lp-bar-review{background:#e2ad63}
+html[data-theme="dark"] .lp-add-input{background:#2a2a2a;border-color:var(--line-strong);color:var(--ink)}
+@media(prefers-reduced-motion:reduce){.followup-chip,.lp-bar-seg{transition:none}}
 .msg.ai.visual-answer .reply-followups{order:7}
 .msg.ai.compact-text:not(.visual-answer) .reply-followups{order:5}
 .msg.ai.visual-answer .reply-practice{order:9}
@@ -7592,17 +7658,17 @@ html[data-theme="dark"] .diagram-card:not(.diagram-pending){
 html[data-theme="dark"] .diagram-card:not(.diagram-pending){border-color:rgba(255,255,255,.16)!important}
 .diagram-card:not(.diagram-pending)>svg{background:#ffffff!important}
 
-/* In an orb voice session the floating orb lives above the composer, so the Listen
-   queue sits above the orb rather than covering it. */
-body.voice-open.has-listen-bar .listen-bar{bottom:calc(326px + env(safe-area-inset-bottom))!important}
-body.voice-open.has-listen-bar .thread{padding-bottom:calc(500px + env(safe-area-inset-bottom))!important}
+/* In an orb voice session the floating orb sits just above the composer, so the
+   Listen queue sits cleanly above the orb rather than covering it or floating far above. */
+body.voice-open.has-listen-bar .listen-bar{bottom:calc(230px + env(safe-area-inset-bottom))!important}
+body.voice-open.has-listen-bar .thread{padding-bottom:calc(362px + env(safe-area-inset-bottom))!important}
 @media(max-width:640px){
-  body.voice-open.has-listen-bar .listen-bar{bottom:calc(214px + env(safe-area-inset-bottom))!important}
-  body.voice-open.has-listen-bar .thread{padding-bottom:calc(360px + env(safe-area-inset-bottom))!important}
+  body.voice-open.has-listen-bar .listen-bar{bottom:calc(206px + env(safe-area-inset-bottom))!important}
+  body.voice-open.has-listen-bar .thread{padding-bottom:calc(338px + env(safe-area-inset-bottom))!important}
 }
 @media(max-height:560px){
-  body.voice-open.has-listen-bar .listen-bar{bottom:calc(188px + env(safe-area-inset-bottom))!important}
-  body.voice-open.has-listen-bar .thread{padding-bottom:calc(320px + env(safe-area-inset-bottom))!important}
+  body.voice-open.has-listen-bar .listen-bar{bottom:calc(170px + env(safe-area-inset-bottom))!important}
+  body.voice-open.has-listen-bar .thread{padding-bottom:calc(300px + env(safe-area-inset-bottom))!important}
 }
 
 /* Sidebar account and profile prompt stay pinned to the bottom of the sidebar.
@@ -7858,23 +7924,39 @@ html[data-theme="dark"] .selection-dot{background:#b4b4b4!important}
   .voice-orb-slot{width:64px!important;height:64px!important}
   .voice-dock{bottom:100%!important}
 }
-/* The orb no longer lives inside the scroll flow, so the thread only needs
-   clearance for the composer itself (not the orb band). While a visible live
-   transcript bubble is listening at the bottom, keep that bubble above the orb. */
+/* Voice mode keeps the composer pill strictly to voice controls (hide text send/stop
+   buttons overridden by later .composer .send rules). */
+body.voice-open .composer .send,
+body.voice-open .composer .send.chat-stop{display:none!important}
+/* Keep scrolled-to-bottom replies, Keep learning chips, reply actions and live
+   transcript bubbles cleanly above the floating orb without subtracting top banner
+   height from bottom clearance. */
 body.voice-open .thread,
-body.voice-open[data-state="listening"] .thread{
-  padding-bottom:calc(150px + env(safe-area-inset-bottom) - var(--sys-banner-h,0px))!important;
-}
+body.voice-open[data-state="listening"] .thread,
 body.voice-open[data-state="listening"] .thread:has(.live-msg:not([hidden])){
-  padding-bottom:calc(246px + env(safe-area-inset-bottom) - var(--sys-banner-h,0px))!important;
+  padding-bottom:calc(252px + env(safe-area-inset-bottom))!important;
+}
+body.voice-open.has-listen-bar[data-state="listening"] .thread:has(.live-msg:not([hidden])){
+  padding-bottom:calc(362px + env(safe-area-inset-bottom))!important;
+}
+@media(max-width:640px){
+  body.voice-open .thread,
+  body.voice-open[data-state="listening"] .thread,
+  body.voice-open[data-state="listening"] .thread:has(.live-msg:not([hidden])){
+    padding-bottom:calc(224px + env(safe-area-inset-bottom))!important;
+  }
+  body.voice-open.has-listen-bar[data-state="listening"] .thread:has(.live-msg:not([hidden])){
+    padding-bottom:calc(338px + env(safe-area-inset-bottom))!important;
+  }
 }
 @media(max-height:560px){
   body.voice-open .thread,
-  body.voice-open[data-state="listening"] .thread{
-    padding-bottom:max(100px, calc(112px + env(safe-area-inset-bottom) - var(--sys-banner-h,0px)))!important;
-  }
+  body.voice-open[data-state="listening"] .thread,
   body.voice-open[data-state="listening"] .thread:has(.live-msg:not([hidden])){
-    padding-bottom:max(170px, calc(186px + env(safe-area-inset-bottom) - var(--sys-banner-h,0px)))!important;
+    padding-bottom:calc(186px + env(safe-area-inset-bottom))!important;
+  }
+  body.voice-open.has-listen-bar[data-state="listening"] .thread:has(.live-msg:not([hidden])){
+    padding-bottom:calc(300px + env(safe-area-inset-bottom))!important;
   }
 }
 /* ── Background jobs: topbar pill, popover & world-class Jobs page ── */
@@ -8054,7 +8136,6 @@ html[data-theme="dark"] .zfg-input:focus,html[data-theme="dark"] .zfg-textarea:f
 .reason-opt-text em{background:var(--soft)!important;color:var(--muted)!important}
 .user-edit-save{background:var(--ink)!important;border-color:var(--ink)!important;color:var(--bg)!important;box-shadow:none!important}
 .status.listening .dot,.dictation-meta .dm-dot{background:var(--ink)!important;box-shadow:none!important}
-.wave[data-state='listening']{box-shadow:0 0 0 1px var(--ink)!important}
 .pg-stat.is-feature,.ui-callout{background:var(--surface-2)!important;background-image:none!important;border-color:var(--line-strong)!important;color:var(--ink)!important;box-shadow:none!important}
 .pg-stat.is-feature .pg-stat-label,.pg-stat.is-feature .pg-stat-value{color:var(--ink)!important}
 html[data-theme="dark"] .pg-stat.is-feature,html[data-theme="dark"] .ui-callout{background:var(--surface-2)!important;background-image:none!important;border-color:var(--line-strong)!important;color:var(--ink)!important}
@@ -10142,10 +10223,11 @@ function restoreQueuedFollowupToInput() {
     try { updateSend(); } catch (e) {}
   }
 }
-function queueFollowup(text) {
+function queueFollowup(text, meta) {
   const t = String(text || '').trim();
   if (!t) return false;
-  queuedFollowup = { text: t };
+  const itemId = (meta && typeof meta.learningPathItemId === 'string') ? meta.learningPathItemId.trim() : '';
+  queuedFollowup = { text: t, learningPathItemId: itemId || '' };
   renderQueuedFollowup();
   try { toast('Queued. It will send after this reply.'); } catch (e) {}
   return true;
@@ -10622,6 +10704,10 @@ function createQuizFollowupHandlers(sessionIdForRow) {
       else if (d.visible_text && pendingUser._messageText !== String(d.visible_text)) setUserBubbleText(pendingUser, String(d.visible_text));
       if (d.user_message_id !== undefined && d.user_message_id !== null) setUserMessageId(pendingUser, d.user_message_id);
       const reply = String(d.reply || '').trim();
+      if (d.learning_path !== undefined) {
+        activeLearningPath = normalizeLearningPath(d.learning_path);
+        activeLearningPathsArchive = Array.isArray(d.learning_paths_archive) ? d.learning_paths_archive.map(normalizeLearningPath).filter(Boolean) : [];
+      }
       if (reply) {
         const rev = addAssistant(reply, null, d.reasoning_effort || 'high', d.quiz || null, d.diagram || null, d.diagram_job || null, {
           history: false,
@@ -10630,6 +10716,9 @@ function createQuizFollowupHandlers(sessionIdForRow) {
           sources: Array.isArray(d.sources) ? d.sources : [],
           blocks: Array.isArray(d.blocks) ? d.blocks : [],
           followups: d.followups,
+          followupItems: Array.isArray(d.followup_items) ? d.followup_items : [],
+          learningPath: d.learning_path || null,
+          learningPathsArchive: Array.isArray(d.learning_paths_archive) ? d.learning_paths_archive : [],
           reviewItems: Array.isArray(d.review_items) ? d.review_items : [],
           canRegenerate: true
         });
@@ -12276,6 +12365,23 @@ function createAiTextToggle(tx, row) {
   return btn;
 }
 const FOLLOWUP_ARROW_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13"/><path d="m12.5 6 6 6-6 6"/></svg>';
+let activeLearningPath = null;
+let activeLearningPathsArchive = [];
+let learningPathMapOpen = false;
+const LP_SOCIAL_USER_RE = /^\s*(?:(?:hi|hello|hey|hiya|howdy|yo|sup|namaste|hola|good\s+(?:morning|afternoon|evening|night|day))(?:\s+(?:zivo|there|friend|tutor|buddy|everyone|all))?(?:\s*[,!.]?\s*(?:how\s+are\s+you(?:\s+(?:doing|today))?|how(?:'s|\s+is)\s+(?:it\s+going|your\s+day|everything|life)|what(?:'s|\s+is)\s+up|you\s+good|all\s+good))?|(?:how\s+are\s+you(?:\s+(?:doing|today))?|how(?:'s|\s+is)\s+(?:it\s+going|your\s+day|everything)|what(?:'s|\s+is)\s+up)|(?:thanks?(?:\s+a\s+lot|\s+so\s+much|\s+zivo)?|thank\s+you(?:\s+so\s+much|\s+zivo)?|ty|cheers)|(?:ok(?:ay)?|yes|yep|yeah|no|nope|nah|got\s+it|makes\s+sense|understood|cool|nice|great|awesome|perfect|sounds\s+good|alright|fine|sure)|(?:bye|goodbye|see\s+(?:you|ya)(?:\s+(?:later|soon))?|good\s+night|take\s+care)|(?:who\s+are\s+you|what\s+(?:can\s+you\s+do|is\s+your\s+name)))[\s!,.?…]*$/i;
+const LP_SOCIAL_REPLY_CUE_RE = /(?:anything\s+on\s+your\s+mind|what\s+(?:would\s+you\s+like\s+to|should\s+we|do\s+you\s+want\s+to)\s+(?:learn|study|work\s+on|explore|tackle|cover)|how\s+can\s+i\s+help(?:\s+you)?\s+(?:today|with)?|what\s+can\s+i\s+help(?:\s+you)?\s+with|ready\s+(?:when|whenever)\s+you\s+are|doing\s+well|treating\s+you\s+well)/i;
+const LP_ROLE_LABELS = { review: 'Review', next: 'Up next', check: 'Check', recap: 'Recap', connect: 'Next topic' };
+const LP_KIND_LABELS = { core: 'Core', detail: 'Detail', misconception: 'Common trap', application: 'Application', connection: 'Connection' };
+const LP_STATUS_GLYPHS = { mastered: '✓', covered: '●', needs_review: '↻', in_progress: '◐', todo: '○' };
+const LP_STATUS_LABELS = { mastered: 'Mastered', covered: 'Covered', needs_review: 'Needs review', in_progress: 'In progress', todo: 'To learn' };
+function isSocialFollowupTurn(question, reply) {
+  const q = String(question == null ? '' : question).replace(/\s+/g, ' ').trim();
+  if (q && LP_SOCIAL_USER_RE.test(q)) return true;
+  const r = String(reply == null ? '' : reply).replace(/\s+/g, ' ').trim();
+  if (!r) return false;
+  if (r.length <= 360 && LP_SOCIAL_REPLY_CUE_RE.test(r) && (!q || q.split(' ').length <= 10)) return true;
+  return false;
+}
 function normalizeFollowups(raw) {
   if (!Array.isArray(raw)) return [];
   const out = [];
@@ -12294,40 +12400,341 @@ function normalizeFollowups(raw) {
   }
   return out;
 }
-function followupFallbackForReply(text, quiz, blocks, diagram) {
+function normalizeLearningPath(raw) {
+  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.items) || raw.items.length < 2) return null;
+  const topic = String(raw.topic || '').trim();
+  if (!topic) return null;
+  const items = [];
+  for (let i = 0; i < raw.items.length; i++) {
+    const it = raw.items[i];
+    if (!it || typeof it !== 'object' || !it.title) continue;
+    const st = ['todo', 'in_progress', 'covered', 'needs_review', 'mastered'].indexOf(it.status) >= 0 ? it.status : 'todo';
+    items.push({
+      id: String(it.id || ('step-' + (i + 1))),
+      title: String(it.title || '').trim(),
+      status: st,
+      prompt: String(it.prompt || ('Teach me ' + it.title + ' in ' + topic + '.')).trim(),
+      kind: String(it.kind || 'core'),
+      missed_count: Number(it.missed_count || 0),
+      correct_count: Number(it.correct_count || 0)
+    });
+  }
+  if (items.length < 2) return null;
+  const total = items.length;
+  const mastered = items.filter(function (x) { return x.status === 'mastered'; }).length;
+  const needsReview = items.filter(function (x) { return x.status === 'needs_review'; }).length;
+  const inProgress = items.filter(function (x) { return x.status === 'in_progress'; }).length;
+  const coveredOnly = items.filter(function (x) { return x.status === 'covered'; }).length;
+  const remaining = items.filter(function (x) { return x.status === 'todo'; }).length;
+  const covered = coveredOnly + mastered;
+  const summary = {
+    total: total, covered: covered, mastered: mastered, needs_review: needsReview,
+    in_progress: inProgress, remaining: remaining, unchecked: total - mastered,
+    coverage_pct: Math.round(100 * covered / total),
+    mastery_pct: Math.round(100 * mastered / total),
+    all_covered: remaining === 0 && inProgress === 0 && needsReview === 0,
+    all_mastered: mastered === total
+  };
+  const nextSteps = Array.isArray(raw.next_steps) ? raw.next_steps.filter(function (s) { return s && typeof s === 'object' && s.prompt; }).slice(0, 3) : [];
+  return {
+    topic: topic,
+    status: summary.all_mastered ? 'complete' : (summary.all_covered ? 'covered' : 'learning'),
+    current_id: String(raw.current_id || ''),
+    items: items,
+    summary: summary,
+    next_steps: nextSteps
+  };
+}
+function followupFallbackForReply(text, quiz, blocks, diagram, question) {
+  if (isSocialFollowupTurn(question, text)) return [];
   const plain = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
   const hasVisual = !!(quiz && typeof quiz === 'object') || !!String(diagram || '').trim();
   const hasBlocks = Array.isArray(blocks) && blocks.some(function (b) { return b && typeof b === 'object'; });
   if (!(hasVisual || hasBlocks || plain.length >= 100)) return [];
   return ['Can you give me a concrete example of this?', 'If this idea scaled up, what bigger system would work the same way?', 'What is the part people most often get wrong?'];
 }
+async function learningPathAction(action, payload, sidOverride) {
+  const sid = sidOverride || (typeof sessionId === 'string' ? sessionId : '');
+  if (!sid) return null;
+  try {
+    const res = await apiJson('/api/sessions/' + encodeURIComponent(sid) + '/learning_path', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.assign({ action: action }, payload || {}))
+    });
+    if (!res.ok) {
+      toast(apiErr(res, 'Could not update the learning roadmap.'));
+      return null;
+    }
+    const d = res.data || {};
+    updateActiveLearningPath(d.learning_path || null, Array.isArray(d.learning_paths_archive) ? d.learning_paths_archive : activeLearningPathsArchive, { sid: sid, followupItems: d.followup_items, followups: d.followups });
+    return d;
+  } catch (e) {
+    toast('Could not update the learning roadmap.');
+    return null;
+  }
+}
+function buildLearningPathTracker(path, opts) {
+  opts = opts || {};
+  const lp = normalizeLearningPath(path);
+  if (!lp) return null;
+  const s = lp.summary;
+  const sidForRow = opts.sessionId || (typeof sessionId === 'string' ? sessionId : '');
+  const archive = Array.isArray(opts.archive) ? opts.archive.map(normalizeLearningPath).filter(Boolean) : [];
+  const wrap = document.createElement('div');
+  wrap.className = 'lp-tracker';
+  wrap.setAttribute('data-topic', lp.topic);
+  const head = document.createElement('div'); head.className = 'lp-head';
+  const headMain = document.createElement('div'); headMain.className = 'lp-head-main';
+  const topicEl = document.createElement('span'); topicEl.className = 'lp-topic'; topicEl.textContent = lp.topic;
+  const metaEl = document.createElement('span'); metaEl.className = 'lp-meta';
+  if (s.all_mastered) {
+    metaEl.classList.add('is-complete');
+    metaEl.textContent = 'All ' + s.total + ' mastered ✓';
+  } else if (s.needs_review > 0) {
+    metaEl.classList.add('is-review');
+    metaEl.textContent = s.covered + ' of ' + s.total + ' covered · ' + s.needs_review + ' to review';
+  } else if (s.all_covered) {
+    metaEl.textContent = 'All ' + s.total + ' covered · ' + s.mastered + ' mastered';
+  } else {
+    metaEl.textContent = s.covered + ' of ' + s.total + ' covered' + (s.mastered > 0 ? (' · ' + s.mastered + ' mastered') : '');
+  }
+  headMain.append(topicEl, metaEl);
+  const mapId = 'lp-map-' + Math.random().toString(36).slice(2, 9);
+  const toggleBtn = document.createElement('button');
+  toggleBtn.type = 'button';
+  toggleBtn.className = 'lp-toggle';
+  toggleBtn.setAttribute('aria-expanded', learningPathMapOpen ? 'true' : 'false');
+  toggleBtn.setAttribute('aria-controls', mapId);
+  toggleBtn.textContent = learningPathMapOpen ? 'Hide map ▴' : ('Roadmap ' + s.covered + '/' + s.total + ' ▾');
+  head.append(headMain, toggleBtn);
+  const prog = document.createElement('div'); prog.className = 'lp-progress';
+  prog.setAttribute('role', 'progressbar');
+  prog.setAttribute('aria-label', lp.topic + ' mastery progress');
+  prog.setAttribute('aria-valuemin', '0');
+  prog.setAttribute('aria-valuemax', String(s.total));
+  prog.setAttribute('aria-valuenow', String(s.covered));
+  const mPct = s.total ? (100 * s.mastered / s.total) : 0;
+  const cPct = s.total ? (100 * Math.max(0, s.covered - s.mastered) / s.total) : 0;
+  const rPct = s.total ? (100 * s.needs_review / s.total) : 0;
+  const segM = document.createElement('div'); segM.className = 'lp-bar-seg lp-bar-mastered'; segM.style.width = mPct.toFixed(1) + '%';
+  const segC = document.createElement('div'); segC.className = 'lp-bar-seg lp-bar-covered'; segC.style.width = cPct.toFixed(1) + '%';
+  const segR = document.createElement('div'); segR.className = 'lp-bar-seg lp-bar-review'; segR.style.width = rPct.toFixed(1) + '%';
+  prog.append(segM, segC, segR);
+  const mapPanel = document.createElement('div');
+  mapPanel.id = mapId;
+  mapPanel.className = 'lp-map';
+  mapPanel.hidden = !learningPathMapOpen;
+  toggleBtn.addEventListener('click', function () {
+    learningPathMapOpen = !learningPathMapOpen;
+    mapPanel.hidden = !learningPathMapOpen;
+    toggleBtn.setAttribute('aria-expanded', learningPathMapOpen ? 'true' : 'false');
+    toggleBtn.textContent = learningPathMapOpen ? 'Hide map ▴' : ('Roadmap ' + s.covered + '/' + s.total + ' ▾');
+  });
+  const list = document.createElement('div'); list.className = 'lp-list';
+  lp.items.forEach(function (it) {
+    const row = document.createElement('div');
+    row.className = 'lp-item is-' + it.status + (it.id === lp.current_id && !s.all_mastered ? ' is-current' : '');
+    const mainBtn = document.createElement('button');
+    mainBtn.type = 'button';
+    mainBtn.className = 'lp-item-main';
+    const glyph = document.createElement('span'); glyph.className = 'lp-glyph'; glyph.setAttribute('aria-hidden', 'true');
+    glyph.textContent = LP_STATUS_GLYPHS[it.status] || '○';
+    const body = document.createElement('span'); body.className = 'lp-item-body';
+    const title = document.createElement('span'); title.className = 'lp-item-title'; title.textContent = it.title;
+    const sub = document.createElement('span'); sub.className = 'lp-item-sub';
+    const stLbl = LP_STATUS_LABELS[it.status] || 'To learn';
+    const kindLbl = LP_KIND_LABELS[it.kind] || '';
+    sub.textContent = kindLbl ? (stLbl + ' · ' + kindLbl) : stLbl;
+    body.append(title, sub);
+    mainBtn.append(glyph, body);
+    mainBtn.title = it.status === 'covered' ? ('Quiz me on ' + it.title) : (it.status === 'needs_review' ? ('Revisit ' + it.title) : ('Learn ' + it.title));
+    mainBtn.addEventListener('click', function () {
+      const prompt = it.status === 'covered'
+        ? ('Quiz me on ' + it.title + ' to make sure I really know it.')
+        : (it.status === 'needs_review'
+          ? ('Let us revisit ' + it.title + ' with a fresh example and check it again.')
+          : it.prompt);
+      askFollowUp(prompt, { learningPathItemId: it.id });
+    });
+    const markBtn = document.createElement('button');
+    markBtn.type = 'button';
+    markBtn.className = 'lp-item-mark';
+    const isMastered = it.status === 'mastered';
+    markBtn.textContent = isMastered ? 'Revisit' : 'Got it';
+    markBtn.setAttribute('aria-label', (isMastered ? 'Mark for review: ' : 'Mark mastered: ') + it.title);
+    markBtn.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      markBtn.disabled = true;
+      learningPathAction('set_status', { item_id: it.id, status: isMastered ? 'needs_review' : 'mastered' }, sidForRow)
+        .finally(function () { markBtn.disabled = false; });
+    });
+    row.append(mainBtn, markBtn);
+    list.appendChild(row);
+  });
+  mapPanel.appendChild(list);
+  const foot = document.createElement('div'); foot.className = 'lp-map-foot';
+  if (lp.items.length < 12) {
+    const addForm = document.createElement('form'); addForm.className = 'lp-add-form';
+    const addInp = document.createElement('input'); addInp.type = 'text'; addInp.className = 'lp-add-input';
+    addInp.placeholder = 'Add a subtopic to make sure we cover...'; addInp.maxLength = 68;
+    addInp.setAttribute('aria-label', 'Add a subtopic to the learning roadmap');
+    const addBtn = document.createElement('button'); addBtn.type = 'submit'; addBtn.className = 'lp-add-btn'; addBtn.textContent = 'Add';
+    const resetBtn = document.createElement('button'); resetBtn.type = 'button'; resetBtn.className = 'lp-reset-btn'; resetBtn.textContent = 'Reset';
+    resetBtn.title = 'Reset progress on ' + lp.topic;
+    resetBtn.addEventListener('click', function () {
+      resetBtn.disabled = true;
+      learningPathAction('reset', {}, sidForRow).finally(function () { resetBtn.disabled = false; });
+    });
+    addForm.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      const val = addInp.value.trim();
+      if (val.length < 2) { addInp.focus(); return; }
+      addBtn.disabled = true;
+      learningPathAction('add_item', { title: val }, sidForRow).then(function (ok) {
+        if (ok) addInp.value = '';
+      }).finally(function () { addBtn.disabled = false; });
+    });
+    addForm.append(addInp, addBtn, resetBtn);
+    foot.appendChild(addForm);
+  } else {
+    const resetBtn = document.createElement('button'); resetBtn.type = 'button'; resetBtn.className = 'lp-reset-btn'; resetBtn.textContent = 'Reset progress';
+    resetBtn.addEventListener('click', function () {
+      resetBtn.disabled = true;
+      learningPathAction('reset', {}, sidForRow).finally(function () { resetBtn.disabled = false; });
+    });
+    foot.appendChild(resetBtn);
+  }
+  if (archive.length) {
+    const archRow = document.createElement('div'); archRow.className = 'lp-arch-row';
+    const archLbl = document.createElement('span'); archLbl.className = 'lp-arch-label'; archLbl.textContent = 'Previous topics:';
+    archRow.appendChild(archLbl);
+    archive.forEach(function (prev) {
+      const ab = document.createElement('button'); ab.type = 'button'; ab.className = 'lp-arch-btn';
+      ab.textContent = prev.topic + ' (' + prev.summary.covered + '/' + prev.summary.total + ')';
+      ab.addEventListener('click', function () { learningPathAction('restore', { topic: prev.topic }, sidForRow); });
+      archRow.appendChild(ab);
+    });
+    foot.appendChild(archRow);
+  }
+  mapPanel.appendChild(foot);
+  wrap.append(head, prog, mapPanel);
+  return wrap;
+}
 function buildFollowupSection(rawFollowups, opts) {
   opts = opts || {};
-  const items = normalizeFollowups(rawFollowups);
-  if (!items.length) return null;
+  const lp = normalizeLearningPath(opts.learningPath);
+  const rawMetaItems = Array.isArray(opts.followupItems) ? opts.followupItems : [];
+  let entries = [];
+  if (rawMetaItems.length) {
+    rawMetaItems.forEach(function (it) {
+      if (!it || typeof it !== 'object' || !it.text) return;
+      entries.push({ text: String(it.text), itemId: String(it.item_id || ''), role: String(it.role || '') });
+    });
+  } else if (opts.history && lp && Array.isArray(lp.next_steps) && lp.next_steps.length) {
+    entries = lp.next_steps.map(function (st) {
+      return { text: String(st.prompt), itemId: String(st.id || ''), role: String(st.role || '') };
+    });
+  } else {
+    const items = normalizeFollowups(rawFollowups);
+    if (items.length) {
+      entries = items.map(function (q, idx) {
+        const matchStep = (lp && lp.next_steps && lp.next_steps[idx]) ? lp.next_steps[idx] : null;
+        return { text: q, itemId: matchStep ? String(matchStep.id || '') : '', role: (lp && matchStep) ? String(matchStep.role || '') : '' };
+      });
+    } else if (lp && Array.isArray(lp.next_steps) && lp.next_steps.length) {
+      entries = lp.next_steps.map(function (st) {
+        return { text: String(st.prompt), itemId: String(st.id || ''), role: String(st.role || '') };
+      });
+    }
+  }
+  if (!entries.length && !lp) return null;
   const box = document.createElement('div');
-  box.className = 'reply-followups' + (!opts.history ? ' reveal-gate' : '');
+  box.className = 'reply-followups' + (lp ? ' has-roadmap' : '') + (!opts.history ? ' reveal-gate' : '');
   box.setAttribute('role', 'group');
   box.setAttribute('aria-label', 'Keep learning');
   const kicker = document.createElement('div'); kicker.className = 'reply-followups-kicker'; kicker.textContent = 'Keep learning';
-  const list = document.createElement('div'); list.className = 'reply-followups-list';
-  items.forEach(function (q) {
-    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'followup-chip';
-    const label = document.createElement('span'); label.className = 'followup-chip-text'; label.textContent = q;
-    const arrow = document.createElement('span'); arrow.className = 'followup-chip-arrow'; arrow.setAttribute('aria-hidden', 'true'); arrow.innerHTML = FOLLOWUP_ARROW_ICON;
-    btn.append(label, arrow);
-    btn.addEventListener('click', function () { askFollowUp(q); });
-    list.appendChild(btn);
-  });
-  box.append(kicker, list);
+  box.appendChild(kicker);
+  if (lp) {
+    const tracker = buildLearningPathTracker(lp, { sessionId: opts.sessionId, archive: opts.learningPathsArchive });
+    if (tracker) box.appendChild(tracker);
+  }
+  if (entries.length) {
+    const list = document.createElement('div'); list.className = 'reply-followups-list';
+    entries.forEach(function (ent) {
+      const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'followup-chip';
+      if (ent.role && lp) btn.dataset.role = ent.role;
+      const roleLbl = (lp && ent.role && LP_ROLE_LABELS[ent.role]) ? LP_ROLE_LABELS[ent.role] : '';
+      if (roleLbl) {
+        const badge = document.createElement('span');
+        badge.className = 'followup-chip-role is-' + ent.role;
+        badge.textContent = roleLbl;
+        btn.appendChild(badge);
+      }
+      const label = document.createElement('span'); label.className = 'followup-chip-text'; label.textContent = ent.text;
+      const arrow = document.createElement('span'); arrow.className = 'followup-chip-arrow'; arrow.setAttribute('aria-hidden', 'true'); arrow.innerHTML = FOLLOWUP_ARROW_ICON;
+      btn.append(label, arrow);
+      btn.addEventListener('click', function () {
+        askFollowUp(ent.text, ent.itemId ? { learningPathItemId: ent.itemId } : undefined);
+      });
+      list.appendChild(btn);
+    });
+    box.appendChild(list);
+  }
   return box;
+}
+function stripOlderLearningPathTrackers(exceptRow) {
+  document.querySelectorAll('#thread .msg.ai .reply-followups.has-roadmap').forEach(function (el) {
+    const owner = el.closest('.msg.ai');
+    if (exceptRow && owner === exceptRow) return;
+    el.classList.remove('has-roadmap');
+    const tr = el.querySelector('.lp-tracker');
+    if (tr) tr.remove();
+    el.querySelectorAll('.followup-chip-role').forEach(function (b) { b.remove(); });
+  });
+}
+function updateActiveLearningPath(rawPath, rawArchive, opts) {
+  opts = opts || {};
+  const lp = normalizeLearningPath(rawPath);
+  activeLearningPath = lp;
+  if (Array.isArray(rawArchive)) activeLearningPathsArchive = rawArchive.map(normalizeLearningPath).filter(Boolean);
+  const rows = document.querySelectorAll('#thread .msg.ai:not(.is-working):not(.streaming-answer)');
+  const row = rows.length ? rows[rows.length - 1] : null;
+  if (!row) return;
+  const body = row.querySelector('.ai-body');
+  if (!body) return;
+  stripOlderLearningPathTrackers(row);
+  if (!lp) return;
+  const old = body.querySelector('.reply-followups');
+  const nextFollowups = Array.isArray(opts.followups) && opts.followups.length
+    ? opts.followups
+    : (Array.isArray(lp.next_steps) ? lp.next_steps.map(function (st) { return st.prompt; }) : []);
+  const nextFollowupItems = Array.isArray(opts.followupItems) && opts.followupItems.length
+    ? opts.followupItems
+    : (Array.isArray(lp.next_steps) ? lp.next_steps.map(function (st) { return { text: st.prompt, item_id: st.id || '', role: st.role || '' }; }) : []);
+  const fresh = buildFollowupSection(nextFollowups, {
+    history: true,
+    learningPath: lp,
+    learningPathsArchive: activeLearningPathsArchive,
+    followupItems: nextFollowupItems,
+    sessionId: opts.sid || (typeof sessionId === 'string' ? sessionId : '')
+  });
+  if (!fresh) return;
+  if (old) {
+    old.replaceWith(fresh);
+  } else {
+    const acts = body.querySelector('.reply-actions');
+    if (acts) body.insertBefore(fresh, acts);
+    else body.appendChild(fresh);
+  }
 }
 function addAssistant(text, b64, effort, quiz, diagram, diagramJob, opts) {
   opts = opts || {};
   const history = !!opts.history;
   const blocks = Array.isArray(opts.blocks) ? opts.blocks : [];
   let followups = normalizeFollowups(opts.followups);
-  if (!followups.length && !history && opts.followups === undefined) followups = followupFallbackForReply(text, quiz, blocks, diagram);
+  const lpForRow = normalizeLearningPath(opts.learningPath);
+  if (!followups.length && !history && opts.followups === undefined && !lpForRow) followups = followupFallbackForReply(text, quiz, blocks, diagram, opts.question || '');
   const thoughtEl = opts.thought || null;
   const replyBaseSpeed = normalizeVoiceSpeed(opts.voiceSpeed == null ? VOICE_SPEED_DEFAULT : opts.voiceSpeed);
   const sessionIdForRow = opts.sessionId || (typeof sessionId === 'string' ? sessionId : '');
@@ -12415,6 +12822,7 @@ function addAssistant(text, b64, effort, quiz, diagram, diagramJob, opts) {
           .then(function (d) {
             if (!d || !d.ok) return null;
             if (d.review_summary && typeof updateReviewBadgeFromSummary === 'function') updateReviewBadgeFromSummary(d.review_summary);
+            if (d.learning_path) updateActiveLearningPath(d.learning_path, activeLearningPathsArchive, { sid: sessionIdForRow || sessionId });
             return d;
           })
           .catch(function () { return null; });
@@ -12424,8 +12832,17 @@ function addAssistant(text, b64, effort, quiz, diagram, diagramJob, opts) {
   if (qz) { if (!history) qz.classList.add('is-fresh'); body.appendChild(qz); }
   if (blkEl) richApply(blkEl);
   if (qz) richApply(qz);
-  const followupEl = buildFollowupSection(followups, { history: history });
-  if (followupEl) body.appendChild(followupEl);
+  const followupEl = buildFollowupSection(followups, {
+    history: history,
+    learningPath: lpForRow,
+    learningPathsArchive: opts.learningPathsArchive,
+    followupItems: opts.followupItems,
+    sessionId: sessionIdForRow
+  });
+  if (followupEl) {
+    if (lpForRow) stripOlderLearningPathTrackers(row);
+    body.appendChild(followupEl);
+  }
   const canRegen = opts.canRegenerate !== false && opts.messageId !== undefined && opts.messageId !== null;
   const hasDiagram = !!(dg || dgSlot);
   let acts = null;
@@ -13254,7 +13671,11 @@ async function doChat(payload, opts) {
     else if (j.user_message_id !== undefined && j.user_message_id !== null) { const ur = lastUserRow(); if (ur) setUserMessageId(ur, j.user_message_id); }
     const replyBaseSpeed = (typeof j.voice_speed === 'number' && isFinite(j.voice_speed) && j.voice_speed > 0) ? normalizeVoiceSpeed(j.voice_speed) : VOICE_SPEED_DEFAULT;
     const playMeta = { speech_more: !!j.speech_more, speech_segments: Array.isArray(j.speech_segments) ? j.speech_segments : null, speech_timing: j.speech_timing || null, assistant_message_id: j.assistant_message_id || null, voice: j.voice || '', voice_language: j.voice_language || '' };
-    const reveal = addAssistant(j.reply, j.audio_b64, j.reasoning_effort, j.quiz, j.diagram, j.diagram_job, { thought: thought, messageId: j.assistant_message_id, sessionId: j.session_id || sessionId, sources: j.sources || [], blocks: j.blocks || [], followups: j.followups, practiceStates: j.practice_states || {}, reviewItems: j.review_items || [], quizAnswer: j.quiz_answer, reasoningWhy: j.reasoning_why || '', reasoningMode: j.reasoning_mode || '', voiceSpeed: replyBaseSpeed, speechTiming: j.speech_timing || null, speechMeta: playMeta, canRegenerate: true, answerCacheHit: !!(j.answer_cache && j.answer_cache.hit) });
+    if (j.learning_path !== undefined) {
+      activeLearningPath = normalizeLearningPath(j.learning_path);
+      activeLearningPathsArchive = Array.isArray(j.learning_paths_archive) ? j.learning_paths_archive.map(normalizeLearningPath).filter(Boolean) : [];
+    }
+    const reveal = addAssistant(j.reply, j.audio_b64, j.reasoning_effort, j.quiz, j.diagram, j.diagram_job, { thought: thought, messageId: j.assistant_message_id, sessionId: j.session_id || sessionId, question: payload.text || j.transcript || '', sources: j.sources || [], blocks: j.blocks || [], followups: j.followups, followupItems: j.followup_items || [], learningPath: j.learning_path || null, learningPathsArchive: j.learning_paths_archive || [], practiceStates: j.practice_states || {}, reviewItems: j.review_items || [], quizAnswer: j.quiz_answer, reasoningWhy: j.reasoning_why || '', reasoningMode: j.reasoning_mode || '', voiceSpeed: replyBaseSpeed, speechTiming: j.speech_timing || null, speechMeta: playMeta, canRegenerate: true, answerCacheHit: !!(j.answer_cache && j.answer_cache.hit), lesson: j.lesson || null, learning: j.learning || null });
     if (regenRow && regenRow.parentNode) {
       const newRow = $('thread') ? $('thread').lastElementChild : null;
       if (newRow && newRow !== regenRow) { regenRow.parentNode.insertBefore(newRow, regenRow); }
@@ -13321,8 +13742,10 @@ async function doChat(payload, opts) {
           const q = queuedFollowup; queuedFollowup = null; renderQueuedFollowup();
           setTimeout(function () {
             if (chatEpoch !== myEpoch || state !== 'idle' || inflight) return;
+            const qPayload = { text: q.text };
+            if (q.learningPathItemId) qPayload.learning_path_item_id = q.learningPathItemId;
             addUser(q.text, {});
-            doChat({ text: q.text });
+            doChat(qPayload);
           }, 30);
         } else if (!turnOk) {
           restoreQueuedFollowupToInput();
@@ -13457,7 +13880,9 @@ function applyChatToolActions(actions) {
   if (refreshJobs && typeof loadTodayJobs === 'function') { try { loadTodayJobs(true); } catch (e) {} }
   if (refreshReview && typeof refreshReviewBadge === 'function') { try { refreshReviewBadge(); } catch (e) {} }
 }
-function submitFromInput() {
+function submitFromInput(opts) {
+  opts = (opts && typeof opts === 'object' && !(opts instanceof Event)) ? opts : {};
+  const lpItemId = (typeof opts.learningPathItemId === 'string') ? opts.learningPathItemId.trim() : '';
   const v = input.value.trim();
   if (state !== 'idle' || inflight) {
     if (state === 'thinking' && !(voiceMode && voiceEnabled) && v) {
@@ -13493,6 +13918,7 @@ function submitFromInput() {
   addUser(finalText, { attachments: previews.concat(shelfPreviews), contextRefs: qref ? [qref] : [] });
   const chatPayload = { text: finalText };
   if (qref) chatPayload.selection = selectionPayloadForChat(qref);
+  if (lpItemId) chatPayload.learning_path_item_id = lpItemId;
   doChat(chatPayload);
 }
 sendBtn.addEventListener('click', submitFromInput);
@@ -13874,6 +14300,9 @@ async function openHistorySession(id, opts) {
   if (docsRow) thread.appendChild(docsRow);
   let latestAssistantId = null;
   if (messages.length) { const lastM = messages[messages.length - 1]; if (lastM && lastM.role === 'assistant') latestAssistantId = lastM.id; }
+  activeLearningPath = normalizeLearningPath(d.learning_path || null);
+  activeLearningPathsArchive = Array.isArray(d.learning_paths_archive) ? d.learning_paths_archive.map(normalizeLearningPath).filter(Boolean) : [];
+  learningPathMapOpen = false;
   messages.forEach(m => {
     if (!m || typeof m !== 'object') return;
     if (m.role === 'user') addUser(m.content || '', { attachments: m.attachments || [], dictation: m.dictation || null, contextRefs: Array.isArray(m.context_refs) ? m.context_refs : [], messageId: m.id, scroll: false });
@@ -13882,7 +14311,8 @@ async function openHistorySession(id, opts) {
       const quizRev = mItems.find(function (x) { return x && x.kind === 'quiz'; }) || null;
       const quizConf = (quizRev && ['sure', 'unsure', 'guess'].indexOf(quizRev.last_confidence) >= 0) ? quizRev.last_confidence : null;
       const quizHints = (quizRev && Array.isArray(quizRev.hints)) ? quizRev.hints.filter(function (h) { return typeof h === 'string' && h.trim(); }).slice(0, 4) : [];
-      addAssistant(m.content || '', null, m.reasoning_effort || '', m.quiz || null, m.diagram || null, null, { history: true, messageId: m.id, quizAnswer: m.quiz_answer, quizConfidence: quizConf, quizHints: quizHints, sources: m.sources || [], blocks: m.blocks || [], followups: Array.isArray(m.followups) ? m.followups : [], practiceStates: m.practice_states || {}, codeReviews: m.code_reviews || {}, reviewItems: mItems, sessionId: d.session.id, canRegenerate: m.id === latestAssistantId });
+      const isLatest = m.id === latestAssistantId;
+      addAssistant(m.content || '', null, m.reasoning_effort || '', m.quiz || null, m.diagram || null, null, { history: true, messageId: m.id, quizAnswer: m.quiz_answer, quizConfidence: quizConf, quizHints: quizHints, sources: m.sources || [], blocks: m.blocks || [], followups: Array.isArray(m.followups) ? m.followups : [], learningPath: isLatest ? activeLearningPath : null, learningPathsArchive: isLatest ? activeLearningPathsArchive : [], practiceStates: m.practice_states || {}, codeReviews: m.code_reviews || {}, reviewItems: mItems, sessionId: d.session.id, canRegenerate: isLatest });
     }
   });
   if (!messages.length) {
@@ -13907,6 +14337,9 @@ function newChat() {
   clearPendingSelectionQuote();
   if (typeof closeReasonMenu === 'function') closeReasonMenu(false);
   sessionId = newSessionId();
+  activeLearningPath = null;
+  activeLearningPathsArchive = [];
+  learningPathMapOpen = false;
   try { prewarmCurrentSession(true); } catch (e) {}
   try { clearQueuedFollowup(); } catch (e) {}
   activeHistoryId = null; activeHistoryTitle = '';
@@ -15269,81 +15702,348 @@ document.querySelector('.composer').addEventListener('click', e => { if (voiceMo
 $('newChat').addEventListener('click', () => newChat());
 ['wheel','touchmove','pointerdown','keydown'].forEach(ev => window.addEventListener(ev, () => { if (activeReveal) activeReveal.stopFollow(); }, {passive:true}));
 document.querySelectorAll('.suggestion').forEach(b => b.addEventListener('click', () => { input.value = b.textContent; autosize(); updateSend(); submitFromInput(); }));
-function drawOrb2D(c, t, energy, light) {
+function drawOrb2D(c, t, energy, light, sListen, sThink, sSpeak, sMuted) {
   const cw = c.clientWidth; if (cw < 2) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const w = Math.round(cw * dpr);
   if (c.width !== w || c.height !== w) { c.width = w; c.height = w; }
-  const ctx = c.getContext('2d'); if (!ctx) return; const cx = w/2, cy = w/2, R = w*0.44;
-  if (light) {
-    ctx.clearRect(0, 0, w, w);
-    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI*2); ctx.clip();
-    let lg = ctx.createLinearGradient(cx-R*.65, cy-R*.7, cx+R*.55, cy+R*.72);
-    lg.addColorStop(0, '#eef3ff'); lg.addColorStop(.36, '#b9caff'); lg.addColorStop(.72, '#7896f5'); lg.addColorStop(1, '#4b62d2');
-    ctx.fillStyle = lg; ctx.fillRect(0, 0, w, w);
-    let hg = ctx.createRadialGradient(cx-R*.3, cy-R*.02, 0, cx-R*.3, cy-R*.02, R*.92);
-    hg.addColorStop(0, 'rgba(255,255,255,.98)'); hg.addColorStop(.16, 'rgba(255,255,255,.9)'); hg.addColorStop(.38, 'rgba(225,236,255,.42)'); hg.addColorStop(1, 'rgba(225,236,255,0)');
-    ctx.fillStyle = hg; ctx.fillRect(0, 0, w, w);
-    ctx.restore(); return;
-  }
+  const ctx = c.getContext('2d'); if (!ctx) return;
+  const cx = w / 2, cy = w / 2, R = w * 0.475;
+  const en = Math.max(0, Math.min(1, energy || 0.14));
+  const wL = sListen || 0, wT = sThink || 0, wS = sSpeak || 0, wM = sMuted || 0;
   ctx.clearRect(0, 0, w, w);
-  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI*2); ctx.clip();
-  const hue = 208 + 18*Math.sin(t*0.13);
-  let g = ctx.createLinearGradient(cx-R, cy-R, cx+R, cy+R);
-  g.addColorStop(0, 'hsl(' + (hue-8) + ' 95% 25%)');
-  g.addColorStop(0.42, 'hsl(' + hue + ' 93% 55%)');
-  g.addColorStop(0.75, 'hsl(' + (hue+18) + ' 100% 78%)');
-  g.addColorStop(1, 'hsl(' + (hue+25) + ' 100% 94%)');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, w, w);
+  ctx.save();
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
+  // Optical crystal body: Sapphire Crystal (light theme) vs Liquid Pearl / Obsidian Glass (dark theme).
+  const body = ctx.createRadialGradient(cx - R * 0.28, cy - R * 0.34, R * 0.04, cx + R * 0.06, cy + R * 0.10, R * 1.12);
+  if (light) {
+    // Dark theme: velvety midnight-indigo glass interior (never blown-out white plastic).
+    body.addColorStop(0.0, wM > 0.5 ? '#5b667a' : '#3a58c8');
+    body.addColorStop(0.38, wM > 0.5 ? '#353d4d' : '#1b2e78');
+    body.addColorStop(0.76, wM > 0.5 ? '#1c222e' : '#0d1740');
+    body.addColorStop(1.0, wM > 0.5 ? '#141923' : '#070d26');
+  } else {
+    // Light theme: clear translucent royal sapphire crystal.
+    body.addColorStop(0.0, wM > 0.5 ? '#c6cfdd' : '#96c2ff');
+    body.addColorStop(0.36, wM > 0.5 ? '#8f9cb0' : '#3c78f8');
+    body.addColorStop(0.76, wM > 0.5 ? '#616d82' : '#1844bf');
+    body.addColorStop(1.0, wM > 0.5 ? '#434d60' : '#0e2882');
+  }
+  ctx.fillStyle = body; ctx.fillRect(0, 0, w, w);
+  // Layered inner silk caustics (no rigid sticker swooshes).
   ctx.globalCompositeOperation = 'screen';
-  for (let i=0; i<7; i++) {
-    const a = t*(0.20 + 0.025*i) + i*2.3;
-    const bx = cx + Math.cos(a)*R*0.58; const by = cy + Math.sin(a*1.2 + i)*R*0.46;
-    const br = R*(0.34 + 0.18*Math.sin(t*0.25 + i*1.3));
-    const hh = hue + 20*Math.sin(t*0.18 + i*0.9); const ll = 55 + 16*Math.sin(t*0.27 + i);
-    const bg = ctx.createRadialGradient(bx, by, 0, bx, by, br);
-    bg.addColorStop(0, 'hsla(' + hh + ',100%,' + ll + '%,0.60)');
-    bg.addColorStop(0.5, 'hsla(' + hh + ',100%,' + ll + '%,0.28)');
-    bg.addColorStop(1, 'hsla(' + hh + ',100%,' + ll + '%,0)');
-    ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(bx, by, br, 0, 6.283); ctx.fill();
+  const sat = 1 - 0.72 * wM;
+  for (let i = 0; i < 3; i++) {
+    const a = t * (0.28 + i * 0.11 + wT * 0.32) + i * 2.15;
+    const bx = cx + Math.cos(a) * R * (0.26 - 0.08 * wT);
+    const by = cy + Math.sin(a * 0.85 + i) * R * 0.24;
+    const br = R * (0.58 + 0.12 * en - 0.08 * i);
+    const sg = ctx.createRadialGradient(bx, by, 0, bx, by, br);
+    const col = i === 1 ? (light ? '138,132,255' : '118,142,255') : (light ? '170,204,255' : '196,226,255');
+    const peak = ((light ? 0.30 : 0.36) + 0.14 * en) * sat * (i === 2 ? 0.7 : 1);
+    sg.addColorStop(0, 'rgba(' + col + ',' + peak.toFixed(3) + ')');
+    sg.addColorStop(0.45, 'rgba(' + col + ',' + (peak * 0.38).toFixed(3) + ')');
+    sg.addColorStop(1, 'rgba(' + col + ',0)');
+    ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
   }
-  ctx.globalCompositeOperation = 'lighter';
-  for (let k=0; k<3; k++) {
-    ctx.beginPath();
-    ctx.ellipse(cx + Math.sin(t*0.2 + k)*R*0.25, cy - R*0.05 + k*R*0.22, R*0.78, R*0.16, Math.sin(t*0.15 + k)*0.5, 0, Math.PI*2);
-    ctx.strokeStyle = 'rgba(255,255,255,' + (0.10 + 0.05*Math.sin(t+k)) + ')';
-    ctx.lineWidth = R*0.045; ctx.stroke();
+  // Antipodal internal caustic opposite the upper-left studio key.
+  const ca = ctx.createRadialGradient(cx + R * 0.34, cy + R * 0.40, 0, cx + R * 0.34, cy + R * 0.40, R * 0.62);
+  ca.addColorStop(0, 'rgba(190,222,255,' + ((light ? 0.24 : 0.30) * sat).toFixed(3) + ')');
+  ca.addColorStop(1, 'rgba(120,170,255,0)');
+  ctx.fillStyle = ca; ctx.fillRect(0, 0, w, w);
+  // Subtle state aperture ring for listening/speaking.
+  if (wL > 0.05 || wS > 0.05) {
+    ctx.beginPath(); ctx.arc(cx, cy, R * (0.78 + 0.04 * en), 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(218,236,255,' + ((wL * 0.38 + wS * 0.28) * (0.5 + 0.5 * en)).toFixed(3) + ')';
+    ctx.lineWidth = Math.max(1.2, R * 0.045); ctx.stroke();
   }
+  // Soft curved glass softbox catchlight.
   ctx.globalCompositeOperation = 'source-over';
-  const hg = ctx.createRadialGradient(cx-R*0.38, cy-R*0.44, 0, cx-R*0.38, cy-R*0.44, R*0.9);
-  const hk = .80 + .18*energy;
-  hg.addColorStop(0, 'rgba(255,255,255,' + (.95*hk).toFixed(3) + ')'); hg.addColorStop(.18, 'rgba(255,255,255,' + (.55*hk).toFixed(3) + ')'); hg.addColorStop(.55, 'rgba(255,255,255,0)');
+  const hg = ctx.createRadialGradient(cx - R * 0.32, cy - R * 0.38, 0, cx - R * 0.30, cy - R * 0.36, R * 0.56);
+  hg.addColorStop(0, 'rgba(255,255,255,' + (0.68 - 0.28 * wM).toFixed(3) + ')');
+  hg.addColorStop(0.32, 'rgba(230,242,255,' + (0.20 - 0.08 * wM).toFixed(3) + ')');
+  hg.addColorStop(1, 'rgba(230,242,255,0)');
   ctx.fillStyle = hg; ctx.fillRect(0, 0, w, w);
-  const limb = ctx.createRadialGradient(cx, cy, R*.60, cx, cy, R);
-  limb.addColorStop(0, 'rgba(110,165,255,0)'); limb.addColorStop(.80, 'rgba(110,165,255,' + (.04 + .10*energy).toFixed(3) + ')'); limb.addColorStop(1, 'rgba(160,200,255,' + (.10 + .24*energy).toFixed(3) + ')');
-  ctx.fillStyle = limb; ctx.fillRect(0, 0, w, w);
-  const sh = ctx.createLinearGradient(0, cy, 0, cy+R); sh.addColorStop(0, 'rgba(4,15,55,0)'); sh.addColorStop(1, 'rgba(4,15,55,.42)');
-  ctx.fillStyle = sh; ctx.fillRect(0, 0, w, w);
+  // Grazing Fresnel rim light.
+  const rim = ctx.createRadialGradient(cx, cy, R * 0.72, cx, cy, R);
+  rim.addColorStop(0, 'rgba(190,218,255,0)');
+  rim.addColorStop(0.84, 'rgba(170,206,255,' + (light ? 0.14 : 0.10).toFixed(3) + ')');
+  rim.addColorStop(1, 'rgba(220,236,255,' + ((light ? 0.42 : 0.30) * (1 - 0.35 * wM)).toFixed(3) + ')');
+  ctx.fillStyle = rim; ctx.fillRect(0, 0, w, w);
   ctx.restore();
-  ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.283); ctx.strokeStyle = 'rgba(200,225,255,' + (.22 + .50*energy).toFixed(3) + ')'; ctx.lineWidth = Math.max(1, w*.0035); ctx.stroke();
 }
 function orbGLCompile(gl, type, src) { const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.warn('orb shader', gl.getShaderInfoLog(sh)); gl.deleteShader(sh); return null; } return sh; }
+const ORB_VERT_SRC = 'attribute vec2 a_position; varying vec2 vUv; void main(){ vUv = a_position * 0.5 + 0.5; gl_Position = vec4(a_position, 0.0, 1.0); }';
+const ORB_FRAG_SRC = [
+  'precision highp float;',
+  'varying vec2 vUv;',
+  'uniform float uTime;',
+  'uniform float uEnergy;',
+  'uniform float uSize;',
+  'uniform float uDark;',
+  'uniform float uLight;',
+  'uniform vec2 uPointer;',
+  'uniform float uPulse;',
+  'uniform float uListen;',
+  'uniform float uThink;',
+  'uniform float uSpeak;',
+  'uniform float uMuted;',
+  '',
+  'float gauss(float x, float c, float w) { float d = (x - c) / w; return exp(-d * d); }',
+  'float hash21(vec2 p) {',
+  '  p = fract(p * vec2(123.34, 456.21));',
+  '  p += dot(p, p + 45.32);',
+  '  return fract(p.x * p.y);',
+  '}',
+  'float vnoise(vec2 p) {',
+  '  vec2 i = floor(p);',
+  '  vec2 f = fract(p);',
+  '  f = f * f * (3.0 - 2.0 * f);',
+  '  float a = hash21(i);',
+  '  float b = hash21(i + vec2(1.0, 0.0));',
+  '  float c = hash21(i + vec2(0.0, 1.0));',
+  '  float d = hash21(i + vec2(1.0, 1.0));',
+  '  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);',
+  '}',
+  'float fbm(vec2 p) {',
+  '  float s = 0.0;',
+  '  float a = 0.5;',
+  '  mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);',
+  '  for (int i = 0; i < 3; i++) {',
+  '    s += a * vnoise(p);',
+  '    p = rot * p * 2.03 + vec2(13.1, 7.7);',
+  '    a *= 0.5;',
+  '  }',
+  '  return s;',
+  '}',
+  '',
+  'void main() {',
+  '  vec2 p = (vUv - 0.5) * 2.0;',
+  '  float pr = length(p);',
+  '  float theta = atan(p.y, p.x);',
+  '  float en = clamp(uEnergy, 0.0, 1.0);',
+  '  float t = uTime;',
+  '  float big = smoothstep(56.0, 128.0, uSize);',
+  '  float tiny = 1.0 - smoothstep(32.0, 62.0, uSize);',
+  '  float wL = clamp(uListen, 0.0, 1.0);',
+  '  float wT = clamp(uThink, 0.0, 1.0);',
+  '  float wS = clamp(uSpeak, 0.0, 1.0);',
+  '  float wM = clamp(uMuted, 0.0, 1.0);',
+  '  float isDark = clamp(uLight, 0.0, 1.0);',
+  '  vec2 ptr = clamp(uPointer, vec2(-1.0), vec2(1.0));',
+  '',
+  '  // Subtle organic surface tension while actively listening or speaking; pure circle at idle.',
+  '  float breathAmp = (wS * (0.45 + 0.55 * en) + wL * (0.20 + 0.80 * en) * 0.45) * (1.0 - wM);',
+  '  float edgeWave = breathAmp * (0.013 * sin(theta * 2.0 + t * 2.4) + 0.009 * sin(theta * 3.0 - t * 3.1) + 0.005 * sin(theta * 5.0 + t * 4.3));',
+  '  float edgeR = 0.962 + 0.010 * en * (wS + wL * 0.6) * (1.0 - wM) + edgeWave;',
+  '  float r = pr / edgeR;',
+  '  float aa = 1.7 / max(uSize, 24.0);',
+  '  float alpha = 1.0 - smoothstep(1.0 - aa, 1.0, r);',
+  '  if (alpha <= 0.0) discard;',
+  '',
+  '  // Optical sphere normal & refracted inner ray (BK7 / sapphire crystal IOR ~ 1.46).',
+  '  vec2 q = p / edgeR;',
+  '  float rr = min(1.0, dot(q, q));',
+  '  float nz = sqrt(max(0.0, 1.0 - rr));',
+  '  vec3 n = vec3(q, nz);',
+  '  vec3 V = vec3(0.0, 0.0, 1.0);',
+  '  vec3 L = normalize(vec3(-0.46, 0.56, 0.68));',
+  '  vec3 L2 = normalize(vec3(0.58, -0.44, 0.68));',
+  '  float diff = clamp(dot(n, L), 0.0, 1.0);',
+  '  float ndh = clamp(dot(n, normalize(L + V)), 0.0, 1.0);',
+  '  float fres = pow(max(0.0, 1.0 - nz), 3.1);',
+  '  float fresSoft = pow(max(0.0, 1.0 - nz), 1.85);',
+  '  vec3 rd = refract(vec3(0.0, 0.0, -1.0), n, 1.0 / 1.46);',
+  '  vec2 refr = rd.xy * (0.44 + 0.22 * nz);',
+  '',
+  '  // Crisp optical tap wave (replaces muddy concentric halo).',
+  '  float pAge = clamp(1.0 - uPulse, 0.0, 1.0);',
+  '  float pOn = step(0.002, uPulse);',
+  '  float pR = mix(0.05, 0.99, 1.0 - pow(max(0.0, 1.0 - pAge), 2.3));',
+  '  float pEnv = sin(pAge * 3.14159265) * (1.0 - pAge * 0.28);',
+  '  float pRing = pOn * gauss(r, pR, 0.026 + 0.014 * pAge) * pEnv;',
+  '  vec2 pShift = q * pRing * 0.035;',
+  '',
+  '  // Two parallax interior planes rotated gently during Thinking focus.',
+  '  float swirl = wT * (1.15 * (1.0 - smoothstep(0.0, 1.0, r)) + 0.42 * sin(t * 0.7)) + 0.05 * sin(t * 0.21);',
+  '  float sc = cos(swirl), ss = sin(swirl);',
+  '  mat2 swirlM = mat2(sc, -ss, ss, sc);',
+  '  vec2 uvFar = swirlM * (q * 1.18 - refr * 1.08 - ptr * 0.14 + pShift);',
+  '  vec2 uvMid = swirlM * (q * 1.38 - refr * 0.62 - ptr * 0.09 + pShift * 0.65);',
+  '',
+  '  // Domain-warped fluid field: serene laminar silk, never noisy or pixelated.',
+  '  vec2 w1 = vec2(',
+  '    fbm(uvFar + vec2(t * 0.17, -t * 0.12)),',
+  '    fbm(uvFar + vec2(4.7 - t * 0.11, 1.9 + t * 0.15))',
+  '  );',
+  '  vec2 w2 = vec2(',
+  '    fbm(uvMid + 1.35 * w1 + vec2(1.4 + t * 0.14, 8.6)),',
+  '    fbm(uvMid + 1.35 * w1 + vec2(7.8, 2.5 - t * 0.13))',
+  '  );',
+  '  float fFar = fbm(uvFar + 1.48 * w1);',
+  '  float fMid = fbm(uvMid + 1.06 * w2);',
+  '',
+  '  // Three delicate volumetric light ribbons floating in 3D inside the crystal.',
+  '  float rFade = smoothstep(0.02, 0.36, nz);',
+  '  float rib1 = pow(max(0.0, 1.0 - abs(sin((uvMid.y * 2.05 + uvMid.x * 0.85 + fMid * 2.55 + t * 0.26) * 1.10))), 4.2) * rFade;',
+  '  float rib2 = pow(max(0.0, 1.0 - abs(sin((uvFar.y * 1.65 - uvFar.x * 1.35 + fFar * 2.85 - t * 0.22) * 1.02))), 3.5) * rFade;',
+  '  float rib3 = pow(max(0.0, 1.0 - abs(sin((uvMid.x * 2.15 + uvMid.y * 0.65 - fMid * 2.05 + t * 0.18) * 1.06))), 4.6) * rFade;',
+  '  float silk = clamp(rib1 * 0.56 + rib2 * 0.44 + rib3 * 0.34, 0.0, 1.35);',
+  '  float depthShade = smoothstep(0.18, 0.86, fFar * 0.65 + fMid * 0.35);',
+  '',
+  '  // State optical signatures.',
+  '  float dSpk = (r - 0.10) / 0.82;',
+  '  float spkWave = wS * (0.5 + 0.5 * sin(r * 13.5 - t * 6.4 + fMid * 2.1)) * exp(-dSpk * dSpk) * (0.45 + 0.55 * en);',
+  '  float listenAp = gauss(r, 0.81 + 0.04 * en, 0.095) * wL * (1.0 - wM) * (0.38 + 0.62 * en);',
+  '  float thinkArc = gauss(r, 0.60, 0.16) * (0.5 + 0.5 * cos(theta - t * 2.1)) * wT;',
+  '  float thinkCore = exp(-r * r * 5.2) * wT * (0.65 + 0.35 * sin(t * 1.9));',
+  '  float causticBack = pow(max(0.0, dot(n, L2)), 3.6);',
+  '  float causticCore = pow(max(0.0, dot(n, L2)), 9.0);',
+  '  float coreGlow = exp(-rr * 2.6);',
+  '',
+  '  vec3 col;',
+  '  if (isDark > 0.5) {',
+  '    // DARK THEME - "Liquid Pearl / Obsidian Glass"',
+  '    // Deep velvety indigo-obsidian interior so luminous silk filaments float in 3D glass (never blown-out white).',
+  '    vec3 cVoid = vec3(0.032, 0.052, 0.145);',
+  '    vec3 cDeep = vec3(0.082, 0.135, 0.365);',
+  '    vec3 cCobalt = vec3(0.185, 0.315, 0.780);',
+  '    vec3 cIris = vec3(0.390, 0.390, 0.880);',
+  '    vec3 cIce = vec3(0.710, 0.825, 1.000);',
+  '    vec3 cPearl = vec3(0.965, 0.980, 1.000);',
+  '',
+  '    float lit = smoothstep(0.08, 0.95, diff * 0.72 + coreGlow * 0.38 + depthShade * 0.18);',
+  '    col = mix(cVoid, cDeep, smoothstep(0.0, 0.48, lit));',
+  '    col = mix(col, cCobalt, smoothstep(0.36, 0.92, lit) * 0.78);',
+  '    col = mix(col, mix(cDeep, cIris, 0.52), smoothstep(0.35, 0.90, fFar) * 0.42 * rFade);',
+  '    col += cCobalt * depthShade * (0.14 + 0.10 * big) * rFade;',
+  '    // Keep small beads richly legible rather than vanishing into obsidian.',
+  '    col = mix(col, cCobalt * 0.78, tiny * 0.22 * coreGlow);',
+  '    // Suspended moonlight silk currents.',
+  '    col += mix(cIris, cIce, 0.58) * rib2 * (0.28 + 0.10 * big + 0.14 * en);',
+  '    col += cIce * rib1 * (0.34 + 0.12 * big + 0.18 * en);',
+  '    col += cPearl * rib3 * (0.14 + 0.10 * big + 0.08 * en) * smoothstep(0.25, 0.90, rib1 + rib2);',
+  '    // Internal refracted caustic opposite the key.',
+  '    col += mix(cCobalt, cIce, 0.42) * causticBack * (0.24 + 0.10 * en);',
+  '    col += cIce * causticCore * (0.22 + 0.08 * en);',
+  '    // State-specific internal luminescence.',
+  '    col += mix(cIce, cPearl, 0.35) * spkWave * 0.30;',
+  '    col += mix(cIris, cIce, 0.62) * listenAp * 0.48;',
+  '    col += mix(cIce, cPearl, 0.40) * thinkArc * 0.34;',
+  '    col += cPearl * thinkCore * 0.30;',
+  '    // Grazing Fresnel moonlight + whisper of Leica prism dispersion.',
+  '    vec3 prism = mix(vec3(0.42, 0.60, 1.00), vec3(0.76, 0.80, 1.00), smoothstep(-0.6, 0.8, cos(theta + 0.9)));',
+  '    float lr = smoothstep(-0.25, 0.95, cos(theta + 0.72));',
+  '    col += prism * fres * (0.34 + 0.22 * lr + 0.16 * en);',
+  '    col += cIce * fresSoft * (0.07 + 0.05 * en);',
+  '    // Subtle warm-blue tap ripple.',
+  '    col += mix(cIce, cPearl, 0.55) * pRing * 0.52;',
+  '  } else {',
+  '    // LIGHT THEME - "Sapphire Crystal"',
+  '    // Clear translucent royal sapphire glass with silky inner currents & zero muddy black bottom.',
+  '    vec3 cAbyss = vec3(0.048, 0.145, 0.540);',
+  '    vec3 cRoyal = vec3(0.088, 0.265, 0.790);',
+  '    vec3 cCobalt = vec3(0.165, 0.425, 0.960);',
+  '    vec3 cSky = vec3(0.420, 0.680, 1.000);',
+  '    vec3 cIris = vec3(0.435, 0.460, 0.960);',
+  '    vec3 cIce = vec3(0.805, 0.905, 1.000);',
+  '    vec3 cPearl = vec3(0.985, 0.992, 1.000);',
+  '',
+  '    float lit = smoothstep(0.04, 0.96, diff * 0.64 + coreGlow * 0.34 + depthShade * 0.22);',
+  '    col = mix(cAbyss, cRoyal, smoothstep(0.0, 0.40, lit));',
+  '    col = mix(col, cCobalt, smoothstep(0.28, 0.74, lit));',
+  '    col = mix(col, cSky, smoothstep(0.64, 1.0, lit) * 0.85);',
+  '    // Translucent upper-left brightness pool tracks pointer gently.',
+  '    vec2 pg = q - vec2(-0.26 + 0.07 * ptr.x, 0.26 - 0.06 * ptr.y);',
+  '    float pool = exp(-dot(pg, pg) / 0.46);',
+  '    col = mix(col, cSky, pool * 0.34);',
+  '    col = mix(col, mix(cRoyal, cIris, 0.42), smoothstep(0.30, 0.92, 1.0 - fFar) * 0.30 * rFade);',
+  '    // Silky luminous currents inside optical glass.',
+  '    col += mix(cSky, cIce, 0.55) * rib2 * (0.28 + 0.10 * big + 0.12 * en);',
+  '    col += cIce * rib1 * (0.34 + 0.12 * big + 0.16 * en);',
+  '    col += cPearl * rib3 * (0.14 + 0.08 * big) * smoothstep(0.25, 0.90, rib1 + rib2);',
+  '    // Bright antipodal internal caustic (light focused through glass).',
+  '    col += mix(cSky, cIce, 0.45) * causticBack * (0.30 + 0.10 * en);',
+  '    col += cIce * causticCore * (0.26 + 0.08 * en);',
+  '    // Subtle warm-pearl core lift while speaking.',
+  '    col += mix(cIce, vec3(1.0, 0.98, 0.96), 0.35) * spkWave * 0.26;',
+  '    col += cIce * listenAp * 0.42;',
+  '    col += cIce * thinkArc * 0.30;',
+  '    col += cPearl * thinkCore * 0.28;',
+  '    // Subtle chromatic edge dispersion & Fresnel glass lift.',
+  '    vec3 disp = mix(vec3(0.32, 0.56, 1.00), vec3(0.62, 0.72, 1.00), smoothstep(-0.6, 0.9, cos(theta + 0.85)));',
+  '    float lr = smoothstep(-0.20, 0.95, cos(theta + 0.72));',
+  '    col += disp * fres * (0.26 + 0.18 * lr + 0.12 * en);',
+  '    col += cSky * fresSoft * 0.08;',
+  '    // Crisp optical tap wave.',
+  '    col += mix(cIce, cPearl, 0.65) * pRing * 0.48;',
+  '  }',
+  '',
+  '  // Curved studio softbox reflection (physical glass sheen, never a harsh sticker swoosh).',
+  '  vec2 hp = q - vec2(-0.34 + 0.065 * ptr.x, 0.40 - 0.055 * ptr.y);',
+  '  float ha = -0.56 + 0.14 * ptr.x;',
+  '  vec2 hr = vec2(hp.x * cos(ha) - hp.y * sin(ha), hp.x * sin(ha) + hp.y * cos(ha));',
+  '  hr.y += 0.52 * hr.x * hr.x;',
+  '  float sx = hr.x / (0.165 + 0.015 * big);',
+  '  float sy = hr.y / (0.042 + 0.010 * big);',
+  '  float sx2 = hr.x / 0.29;',
+  '  float sy2 = hr.y / 0.14;',
+  '  float specSoft = exp(-(sx2 * sx2 + sy2 * sy2));',
+  '  float specCore = exp(-(sx * sx + sy * sy));',
+  '  float specMask = 1.0 - 0.48 * wM;',
+  '  col += vec3(0.86, 0.93, 1.00) * specSoft * (isDark > 0.5 ? 0.18 : 0.22) * specMask;',
+  '  col += vec3(1.00, 1.00, 1.00) * specCore * (isDark > 0.5 ? 0.56 : 0.62) * specMask;',
+  '  col += vec3(0.85, 0.92, 1.00) * pow(max(0.0, ndh), 28.0) * 0.16 * specMask;',
+  '',
+  '  // Muted state: calm smoked-quartz silence.',
+  '  float lum = dot(col, vec3(0.299, 0.587, 0.114));',
+  '  vec3 smoked = vec3(lum) * (isDark > 0.5 ? vec3(0.76, 0.80, 0.88) : vec3(0.88, 0.91, 0.96));',
+  '  col = mix(col, smoked, 0.80 * wM);',
+  '',
+  '  // Microscopic chromatic rim kiss + crisp hairline sapphire/silver edge.',
+  '  float rimKiss = smoothstep(0.86, 0.99, r) * (1.0 - smoothstep(0.99, 1.0, r));',
+  '  vec3 edgeDark = mix(vec3(0.22, 0.34, 0.72), vec3(0.82, 0.90, 1.00), smoothstep(-0.35, 0.95, cos(theta + 0.72)));',
+  '  vec3 edgeLight = mix(vec3(0.07, 0.20, 0.62), vec3(0.78, 0.89, 1.00), smoothstep(-0.30, 0.95, cos(theta + 0.72)));',
+  '  vec3 edgeCol = mix(edgeLight, edgeDark, isDark);',
+  '  edgeCol = mix(edgeCol, vec3(lum * 0.95), 0.65 * wM);',
+  '  float edgeLine = smoothstep(1.0 - 2.0 * aa, 1.0 - 0.15 * aa, r);',
+  '  col = mix(col, edgeCol, edgeLine * (isDark > 0.5 ? 0.68 : 0.52));',
+  '  col += mix(vec3(0.32, 0.52, 1.00), vec3(0.84, 0.76, 1.00), 0.5 + 0.5 * sin(theta * 2.0 - 0.6)) * rimKiss * 0.14 * (1.0 - 0.65 * wM);',
+  '',
+  '  // Subtle filmic highlight roll-off + anti-banding dither.',
+  '  col = col / (1.0 + 0.12 * col);',
+  '  col += (hash21(gl_FragCoord.xy) - 0.5) * (1.2 / 255.0);',
+  '  col = clamp(col, 0.0, 1.0);',
+  '  gl_FragColor = vec4(col * alpha, alpha);',
+  '}'
+].join('\n');
 function ensureOrbGL(c) {
   if (c._orbGL !== undefined) return c._orbGL;
   try {
     if (!c._orbLostHooked) { c._orbLostHooked = true; c.addEventListener('webglcontextlost', e => { e.preventDefault(); c._orbGL = undefined; }, false); c.addEventListener('webglcontextrestored', () => { c._orbGL = undefined; }, false); }
     const gl = c.getContext('webgl', {alpha:true, antialias:false, premultipliedAlpha:true, preserveDrawingBuffer:false, powerPreference:'default'});
     if (!gl) { c._orbGL = null; return null; }
-    const vs = 'attribute vec2 a_position; varying vec2 vUv; void main(){ vUv = a_position*0.5+0.5; gl_Position = vec4(a_position, 0.0, 1.0); }';
-    const fs = "precision highp float;\nvarying vec2 vUv;\nuniform float uTime;\nuniform float uEnergy;\nuniform float uSize;\nuniform float uDark;\nuniform float uLight;\nuniform vec2 uPointer;\nuniform float uPulse;\n\nfloat gauss(float x, float c, float w) { float d = (x - c) / w; return exp(-d * d); }\n\nvoid main() {\n  vec2 p = (vUv - 0.5) * 2.0;\n  float r = length(p);\n  float aa = 1.25 / max(uSize, 24.0);\n  float alpha = 1.0 - smoothstep(1.0 - aa, 1.0, r);\n  if (alpha <= 0.0) discard;\n  float big = smoothstep(84.0, 210.0, uSize);\n  float small = 1.0 - smoothstep(54.0, 100.0, uSize);\n  float en = clamp(uEnergy, 0.0, 1.0);\n  float tempo = 0.82 + 0.42 * en;\n  float t = uTime;\n\n  // One fixed studio key from upper-left. The normal carries the light; color is built from it.\n  float nz = sqrt(max(0.0, 1.0 - r * r));\n  vec3 n = vec3(p, nz);\n  vec3 L = normalize(vec3(-0.46, 0.58, 0.67));\n  vec3 V = vec3(0.0, 0.0, 1.0);\n  float diff = clamp(dot(n, L), 0.0, 1.0);\n  float NdotH = clamp(dot(n, normalize(L + V)), 0.0, 1.0);\n  float theta = atan(p.y, p.x);\n  vec2 ptr = clamp(uPointer, vec2(-1.0), vec2(1.0));\n  // Press/ripple: uPulse decays 1 -> 0 and sends one soft luminous ring out to the rim.\n  float pulseAge = clamp(1.0 - uPulse, 0.0, 1.0);\n  float pulseOn = step(0.002, uPulse);\n  float pulseRingR = mix(0.16, 0.99, smoothstep(0.0, 1.0, pulseAge));\n  float pulseRing = pulseOn * exp(-pow((r - pulseRingR) / (0.058 + 0.042 * pulseAge), 2.0)) * sin(pulseAge * 3.14159265);\n  float wake = uPulse * uPulse * (0.55 + 0.45 * (1.0 - smoothstep(0.0, 0.85, r)));\n  // A soft diagonal refraction sweeps slowly across the glass from edge to edge.\n  float sweep = exp(-pow((p.x * 0.78 + p.y * 0.62 + 0.95 - 1.9 * (0.5 + 0.5 * sin(t * 0.40 - 1.15 + ptr.x * 0.55 + ptr.y * 0.25))) / 0.23, 2.0));\n\n  if (uLight > 0.5) {\n    // Moon-tide palette: luminous periwinkle/pale-ivory, shadow is soft violet-blue, never black.\n    vec3 cDeep = vec3(0.20, 0.28, 0.84);\n    vec3 cNavy = vec3(0.33, 0.43, 0.98);\n    vec3 cCobalt = vec3(0.52, 0.64, 1.0);\n    vec3 cBlue = vec3(0.78, 0.86, 1.0);\n    vec3 cAccent = vec3(0.96, 0.975, 1.0);\n    vec3 cPearl = vec3(1.0, 1.0, 1.0);\n    vec2 pg = p - vec2(-0.23 + 0.058 * ptr.x + 0.028 * sin(t * 0.31), 0.19 - 0.048 * ptr.y + 0.022 * cos(t * 0.25));\n    float pool = exp(-dot(pg, pg) / 0.40);\n    float lit = smoothstep(0.14, 0.98, diff + 0.10 * pool);\n    vec3 col = mix(cDeep, cNavy, smoothstep(0.0, 0.42, lit));\n    col = mix(col, cCobalt, smoothstep(0.28, 0.78, lit));\n    col = mix(col, cBlue, smoothstep(0.68, 1.0, lit + 0.04 * pool));\n    col *= mix(0.58, 1.0, smoothstep(-0.95, 0.55, dot(p, vec2(-0.55, 0.63))));\n    col += cBlue * pool * (0.13 + 0.04 * en) * (0.55 + 0.45 * lit);\n    col += cAccent * pool * pool * (0.10 + 0.04 * en);\n    col += mix(cBlue, cAccent, 0.35) * sweep * (0.045 + 0.025 * big + 0.020 * en) * (0.30 + 0.70 * lit);\n\n    vec2 q = p;\n    q.x += 0.09 * sin(p.y * 2.2 + t * 0.24 * tempo + 0.5);\n    q.y += 0.13 * sin(p.x * 1.9 - t * 0.20 * tempo);\n    float swell = 0.5 + 0.5 * sin(q.y * 2.7 + q.x * 1.25 + 0.7 * sin(q.x * 1.7 - t * 0.18) - t * 0.22 * tempo);\n    float swell2 = 0.5 + 0.5 * sin(q.y * 4.2 - q.x * 1.8 + t * 0.29 + 1.4);\n    float flow = mix(swell, swell2, 0.18 + 0.22 * big);\n    float shadowSide = smoothstep(-0.85, 0.20, dot(p, vec2(-0.56, 0.62)));\n    float silk = smoothstep(0.52, 0.96, flow) * shadowSide;\n    col += cAccent * silk * (0.16 + 0.07 * big);\n    col += cBlue * smoothstep(0.72, 0.98, flow * flow) * (0.10 + 0.08 * big);\n    // a cooler deep-violet swell between the light bands keeps depth on the pale body\n    col = mix(col, cDeep * 0.90, smoothstep(0.50, 0.96, 1.0 - flow) * 0.18 * shadowSide);\n\n    vec3 L2 = normalize(vec3(0.62, -0.40, 0.68));\n    float ca = pow(clamp(dot(n, L2), 0.0, 1.0), 4.5);\n    col += cBlue * ca * (0.18 + 0.06 * en);\n    col += cAccent * pow(ca, 2.2) * (0.12 + 0.05 * en);\n\n    // One clean white tide arc, with a soft violet-blue trough below it for liquid depth.\n    vec2 ta = p;\n    ta.x += 0.06 * sin(p.y * 2.1 + t * 0.07 * tempo + 0.3) + 0.032 * ptr.x + 0.018 * sin(t * 0.21 * tempo + 0.6);\n    ta.y += 0.07 * sin(p.x * 1.8 - t * 0.06 * tempo) + 0.026 * ptr.y;\n    float tideArcY = ta.y + 0.58 * ta.x * ta.x + 0.15 * ta.x - 0.105 - 0.027 * sin(t * 0.31 * tempo) - 0.013 * sin(t * 0.57 * tempo + 0.9 + ptr.y * 0.5);\n    float tideWin = smoothstep(-0.72, -0.34, ta.x) * (1.0 - smoothstep(0.24, 0.62, ta.x));\n    float tideCore = gauss(tideArcY, 0.0, 0.062 + 0.018 * big) * tideWin;\n    float tideHalo = gauss(tideArcY, 0.0, 0.19 + 0.05 * big) * tideWin;\n    vec3 cTrough = vec3(0.40, 0.48, 0.94);\n    col = mix(col, cTrough, gauss(tideArcY, 0.085, 0.085) * tideWin * 0.24);\n    col = mix(col, cAccent, tideCore * (0.55 + 0.14 * big + 0.12 * en));\n    col += cBlue * tideHalo * (0.10 + 0.03 * en);\n    col += cAccent * tideCore * (0.18 + 0.08 * en);\n\n    // Softbox reflection: same fixed upper-left key, pearl highlight, no second sparkle.\n    vec2 hp = p - vec2(-0.345 + 0.060 * ptr.x + 0.018 * sin(t * 0.27), 0.415 - 0.050 * ptr.y - 0.014 * cos(t * 0.22));\n    float ha = -0.52 + 0.13 * ptr.x + 0.045 * sin(t * 0.24);\n    vec2 hr = vec2(hp.x * cos(ha) - hp.y * sin(ha), hp.x * sin(ha) + hp.y * cos(ha));\n    hr.y += 0.58 * hr.x * hr.x;\n    float win = exp(-pow(hr.x / (0.17 + 0.008 * sin(t * 0.37 + ptr.y)), 2.0) - pow(hr.y / (0.034 + 0.010 * big), 2.0));\n    float winSoft = exp(-pow(hr.x / 0.25, 2.0) - pow(hr.y / 0.10, 2.0));\n    col = mix(col, cAccent, winSoft * (0.34 + 0.06 * en));\n    col = mix(col, cPearl, win * (0.94 + 0.05 * en));\n    col += vec3(0.80, 0.88, 1.0) * pow(NdotH, 24.0) * (0.12 + 0.04 * en);\n\n    // Luminous rim: bright ice-white lower-right, deep periwinkle keyline upper-left.\n    float lr = smoothstep(-0.15, 0.92, cos(theta + 0.76));\n    float lrStrong = pow(lr, 1.25);\n    float rimGlow = smoothstep(0.78, 0.995, r);\n    col += vec3(0.82, 0.90, 1.0) * rimGlow * lr * lr * (0.22 + 0.045 * en);\n    col += cAccent * rimGlow * lr * lr * (0.018 * sin(t * 0.62 + theta * 2.0 + ptr.x * 1.2));\n    float fres = pow(1.0 - nz, 3.0);\n    col += cAccent * fres * lr * (0.10 + 0.03 * en);\n    col += mix(cAccent, cPearl, 0.65) * pulseRing * (0.30 + 0.08 * big);\n    col += cBlue * wake * 0.05;\n    float edge = smoothstep(1.0 - 1.85 * aa, 1.0 - 0.12 * aa, r);\n    vec3 edgeCol = mix(vec3(0.32, 0.42, 0.94), vec3(0.92, 0.96, 1.0), lrStrong);\n    col = mix(col, edgeCol, edge * (0.56 + 0.30 * lrStrong));\n    col *= 0.95 + 0.08 * en;\n    col = col / (1.0 + 0.10 * col);\n    col = clamp(col, 0.0, 1.0);\n    gl_FragColor = vec4(col * alpha, alpha);\n    return;\n  }\n\n  // One indigo\u2192cobalt\u2192brand-blue ramp. Cyan/pearl only as light accents, never as body fill.\n  vec3 cInk = vec3(0.008, 0.026, 0.12);\n  vec3 cDeep = vec3(0.012, 0.050, 0.24);\n  vec3 cNavy = vec3(0.014, 0.070, 0.34);\n  vec3 cCobalt = vec3(0.032, 0.160, 0.62);\n  vec3 cBlue = vec3(0.100, 0.305, 0.875);\n  vec3 cAccent = vec3(0.50, 0.72, 1.0);\n  vec3 cPearl = vec3(0.94, 0.975, 1.0);\n\n  vec2 pg = p - vec2(-0.23 + 0.058 * ptr.x + 0.028 * sin(t * 0.31), 0.19 - 0.048 * ptr.y + 0.022 * cos(t * 0.25));\n  float pool = exp(-dot(pg, pg) / 0.40);\n  float lit = smoothstep(0.16, 0.98, diff + 0.10 * pool);\n  vec3 col = mix(cDeep, cNavy, smoothstep(0.0, 0.42, lit));\n  col = mix(col, cCobalt, smoothstep(0.30, 0.80, lit));\n  col = mix(col, cBlue, smoothstep(0.72, 1.0, lit + 0.04 * pool));\n  // Small beads get a cobalt shadow floor, never a near-black lower half.\n  col = mix(col, mix(cDeep, cCobalt, 0.40), small * (1.0 - smoothstep(0.0, 0.88, lit)));\n  col = mix(col, cInk, smoothstep(0.65, 0.98, r) * (1.0 - 0.35 * lit) * 0.35);\n  col += cBlue * pool * (0.08 + 0.025 * en) * (0.55 + 0.45 * lit);\n  col += mix(cBlue, cAccent, 0.4) * pool * pool * (0.05 + 0.025 * en);\n  col += mix(cCobalt, cAccent, 0.28) * sweep * (0.042 + 0.030 * big + 0.020 * en) * (0.30 + 0.70 * lit);\n\n  // Soft, slow ocean depth: broad smooth swell only; no high-frequency texture.\n  vec2 q = p;\n  q.x += 0.09 * sin(p.y * 2.2 + t * 0.24 * tempo + 0.5);\n  q.y += 0.13 * sin(p.x * 1.9 - t * 0.20 * tempo);\n  float swell = 0.5 + 0.5 * sin(q.y * 2.7 + q.x * 1.25 + 0.7 * sin(q.x * 1.7 - t * 0.18) - t * 0.22 * tempo);\n  float swell2 = 0.5 + 0.5 * sin(q.y * 4.2 - q.x * 1.8 + t * 0.29 + 1.4);\n  float flow = mix(swell, swell2, 0.18 + 0.22 * big);\n  float shadowSide = smoothstep(-0.85, 0.20, dot(p, vec2(-0.56, 0.62)));\n  col += cBlue * smoothstep(0.52, 0.96, flow) * (0.045 + 0.045 * big) * shadowSide;\n  col += cAccent * smoothstep(0.72, 0.98, flow * flow) * (0.020 + 0.040 * big) * shadowSide;\n\n  // Lens caustic: light transmitted through the sphere opposite the key, mostly in the lower-right interior.\n  vec3 L2 = normalize(vec3(0.62, -0.40, 0.68));\n  float ca = pow(clamp(dot(n, L2), 0.0, 1.0), 4.5);\n  col += mix(cCobalt, cBlue, 0.55) * ca * (0.26 + 0.07 * en);\n  col += cAccent * pow(ca, 2.2) * (0.04 + 0.015 * en);\n\n  // ONE clean tide arc: a slow swell of refracted light curving through the lower cobalt body.\n  // Asymmetric and windowed so it reads as liquid light, never a logo swoosh.\n  vec2 ta = p;\n  ta.x += 0.06 * sin(p.y * 2.1 + t * 0.07 * tempo + 0.3) + 0.032 * ptr.x + 0.018 * sin(t * 0.21 * tempo + 0.6);\n  ta.y += 0.07 * sin(p.x * 1.8 - t * 0.06 * tempo) + 0.026 * ptr.y;\n  float tideArcY = ta.y + 0.58 * ta.x * ta.x + 0.15 * ta.x - 0.105 - 0.027 * sin(t * 0.31 * tempo) - 0.013 * sin(t * 0.57 * tempo + 0.9 + ptr.y * 0.5);\n  float tideWin = smoothstep(-0.72, -0.34, ta.x) * (1.0 - smoothstep(0.24, 0.62, ta.x));\n  float tideCore = gauss(tideArcY, 0.0, 0.064 + 0.018 * big) * tideWin;\n  float tideHalo = gauss(tideArcY, 0.0, 0.18 + 0.05 * big) * tideWin;\n  col += mix(cCobalt, cBlue, 0.72) * tideCore * (0.235 + 0.135 * big + 0.060 * en);\n  col += mix(cBlue, cAccent, 0.30) * tideHalo * (0.068 + 0.020 * en);\n\n  // One softbox reflection, curved along the glass; no second pinpoint, no glow fog.\n  vec2 hp = p - vec2(-0.345 + 0.060 * ptr.x + 0.018 * sin(t * 0.27), 0.415 - 0.050 * ptr.y - 0.014 * cos(t * 0.22));\n  float ha = -0.52 + 0.13 * ptr.x + 0.045 * sin(t * 0.24);\n  vec2 hr = vec2(hp.x * cos(ha) - hp.y * sin(ha), hp.x * sin(ha) + hp.y * cos(ha));\n  hr.y += 0.58 * hr.x * hr.x;\n  float win = exp(-pow(hr.x / (0.17 + 0.008 * sin(t * 0.37 + ptr.y)), 2.0) - pow(hr.y / (0.034 + 0.010 * big), 2.0));\n  float winSoft = exp(-pow(hr.x / 0.25, 2.0) - pow(hr.y / 0.10, 2.0));\n  col += vec3(0.996, 0.986, 0.972) * win * (0.84 + 0.03 * en);\n  col += mix(cBlue, cPearl, 0.30) * winSoft * (0.065 + 0.02 * en);\n  col += vec3(0.40, 0.56, 0.92) * pow(NdotH, 24.0) * (0.060 + 0.02 * en);\n\n  // Directional glass rim: only lower-right catches light. No uniform bright ring, no second inner edge.\n  float lr = smoothstep(-0.15, 0.92, cos(theta + 0.76));\n  float rimGlow = smoothstep(mix(0.76, 0.83, uDark), 0.995, r);\n  col += cAccent * rimGlow * lr * lr * (mix(0.10, 0.27, uDark) + 0.035 * en);\n  col += cAccent * rimGlow * lr * lr * (0.020 * (0.5 + 0.5 * sin(t * 0.65 + theta * 1.7 + ptr.x * 1.1)));\n  float fres = pow(1.0 - nz, 3.0);\n  col += cAccent * fres * lr * (0.04 + 0.02 * en);\n  col += mix(cAccent, cPearl, 0.35) * pulseRing * (0.27 + 0.08 * big);\n  col += cBlue * wake * 0.06;\n  float edge = smoothstep(1.0 - mix(2.15, 1.70, uDark) * aa, 1.0 - 0.15 * aa, r);\n  float lrStrong = pow(lr, 1.25);\n  vec3 edgePaper = mix(vec3(0.008, 0.034, 0.15), vec3(0.67, 0.88, 1.0), lrStrong);\n  vec3 edgeStage = mix(vec3(0.012, 0.045, 0.20), vec3(0.56, 0.81, 1.0), lrStrong);\n  col = mix(col, mix(edgePaper, edgeStage, uDark), edge * mix(0.62, mix(0.90, 0.93, uDark), lrStrong));\n\n  col = col / (1.0 + 0.14 * col);\n  col = clamp(col, 0.0, 1.0);\n  gl_FragColor = vec4(col * alpha, alpha);\n}";
-    const v = orbGLCompile(gl, gl.VERTEX_SHADER, vs), f = orbGLCompile(gl, gl.FRAGMENT_SHADER, fs);
+    const v = orbGLCompile(gl, gl.VERTEX_SHADER, ORB_VERT_SRC), f = orbGLCompile(gl, gl.FRAGMENT_SHADER, ORB_FRAG_SRC);
     if (!v || !f) { c._orbGL = null; return null; }
     const prog = gl.createProgram(); gl.attachShader(prog, v); gl.attachShader(prog, f); gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.warn('orb link', gl.getProgramInfoLog(prog)); c._orbGL = null; return null; }
     const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(prog, 'a_position'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     gl.useProgram(prog); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    c._orbGL = {gl:gl, prog:prog, buf:buf, loc:loc, uTime:gl.getUniformLocation(prog,'uTime'), uEnergy:gl.getUniformLocation(prog,'uEnergy'), uSize:gl.getUniformLocation(prog,'uSize'), uDark:gl.getUniformLocation(prog,'uDark'), uLight:gl.getUniformLocation(prog,'uLight'), uPointer:gl.getUniformLocation(prog,'uPointer'), uPulse:gl.getUniformLocation(prog,'uPulse')};
+    c._orbGL = {
+      gl:gl, prog:prog, buf:buf, loc:loc,
+      uTime:gl.getUniformLocation(prog,'uTime'),
+      uEnergy:gl.getUniformLocation(prog,'uEnergy'),
+      uSize:gl.getUniformLocation(prog,'uSize'),
+      uDark:gl.getUniformLocation(prog,'uDark'),
+      uLight:gl.getUniformLocation(prog,'uLight'),
+      uPointer:gl.getUniformLocation(prog,'uPointer'),
+      uPulse:gl.getUniformLocation(prog,'uPulse'),
+      uListen:gl.getUniformLocation(prog,'uListen'),
+      uThink:gl.getUniformLocation(prog,'uThink'),
+      uSpeak:gl.getUniformLocation(prog,'uSpeak'),
+      uMuted:gl.getUniformLocation(prog,'uMuted')
+    };
     return c._orbGL;
   } catch(e) { console.warn('webgl orb unavailable', e); c._orbGL = null; return null; }
 }
@@ -15351,7 +16051,7 @@ function orbPixelSize(cw) {
   const dpr = Math.max(window.devicePixelRatio || 1, 2);
   return Math.min(1400, Math.max(320, Math.round(cw * (cw <= 120 ? Math.max(4, dpr) : dpr))));
 }
-function drawOrbGL(c, o, t, energy, light, px, py, pulse) {
+function drawOrbGL(c, o, t, energy, light, px, py, pulse, sListen, sThink, sSpeak, sMuted) {
   const cw = c.clientWidth; if (cw < 2) return;
   const w = orbPixelSize(cw);
   if (c.width !== w || c.height !== w) { c.width = w; c.height = w; }
@@ -15360,12 +16060,17 @@ function drawOrbGL(c, o, t, energy, light, px, py, pulse) {
   gl.uniform1f(o.uTime, t); gl.uniform1f(o.uEnergy, energy); gl.uniform1f(o.uSize, cw); gl.uniform1f(o.uDark, 0); gl.uniform1f(o.uLight, light ? 1 : 0);
   if (o.uPointer) gl.uniform2f(o.uPointer, px || 0, py || 0);
   if (o.uPulse) gl.uniform1f(o.uPulse, pulse || 0);
+  if (o.uListen) gl.uniform1f(o.uListen, sListen || 0);
+  if (o.uThink) gl.uniform1f(o.uThink, sThink || 0);
+  if (o.uSpeak) gl.uniform1f(o.uSpeak, sSpeak || 0);
+  if (o.uMuted) gl.uniform1f(o.uMuted, sMuted || 0);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
 const orbT0 = performance.now();
 let micLevel = 0, audioCtx = null, analyser = null, micBuf = null;
 let orbEnergy = 0.14, orbAura = 0.12, orbEnergyShown = '', orbAuraShown = '', orbBreathShown = '', orbTiltShown = '', orbLastT = orbT0, orbReducedSig = '';
-let orbPulse = 0;
+let orbPulse = 0, orbPhase = 0;
+let orbWListen = 0, orbWThink = 0, orbWSpeak = 0, orbWMuted = 0;
 const orbPtr = { x: 0, y: 0 }, orbPtrTarget = { x: 0, y: 0 };
 let orbCanvases = Array.from(document.querySelectorAll('.orb-canvas'));
 function refreshOrbCanvases() {
@@ -15433,26 +16138,43 @@ function orbFrame(now) {
   if (state === 'listening' && analyser && micBuf && !micMuted) { analyser.getFloatTimeDomainData(micBuf); let s=0; for (let i=0;i<micBuf.length;i++) s+=micBuf[i]*micBuf[i]; micLevel = Math.sqrt(s/micBuf.length); } else micLevel = 0;
   if (state === 'listening' && liveRow) updateLiveWave(t, micLevel, reduce);
   const dt = Math.min(0.05, Math.max(0, (now - orbLastT) / 1000)); orbLastT = now;
+  const tListen = (state === 'listening' && !micMuted) ? 1 : 0;
+  const tThink = state === 'thinking' ? 1 : 0;
+  const tSpeak = state === 'speaking' ? 1 : 0;
+  const tMuted = (state === 'listening' && micMuted) ? 1 : 0;
   let target;
-  if (state === 'speaking') target = 0.78 + 0.07 * Math.sin(t * 1.35 + 0.4) * Math.sin(t * 0.57 + 1.1) + 0.03 * Math.sin(t * 2.4);
-  else if (state === 'listening') target = 0.38 + 0.62 * smoothstep(0.012, 0.12, micLevel);
-  else if (state === 'thinking') target = 0.27;
+  if (state === 'speaking') target = 0.72 + 0.11 * Math.sin(t * 2.15 + 0.4) * Math.sin(t * 0.73 + 1.1) + 0.05 * Math.sin(t * 4.2);
+  else if (state === 'listening' && !micMuted) target = 0.36 + 0.64 * smoothstep(0.010, 0.11, micLevel);
+  else if (state === 'listening' && micMuted) target = 0.10;
+  else if (state === 'thinking') target = 0.30 + 0.05 * Math.sin(t * 1.6);
   else target = 0.14;
-  if (reduce) target = ({speaking:0.82, listening:0.72, thinking:0.30})[state] || 0.14;
-  orbEnergy += (target - orbEnergy) * (1 - Math.exp(-dt / (target > orbEnergy ? 0.08 : 0.32)));
-  orbAura += (orbEnergy - orbAura) * (1 - Math.exp(-dt / 0.16));
+  if (reduce) target = (state === 'listening' && micMuted) ? 0.10 : (({speaking:0.78, listening:0.66, thinking:0.32})[state] || 0.14);
+  orbEnergy += (target - orbEnergy) * (1 - Math.exp(-dt / (target > orbEnergy ? 0.08 : 0.30)));
+  orbAura += (orbEnergy - orbAura) * (1 - Math.exp(-dt / 0.18));
+  const sk = 1 - Math.exp(-dt / 0.24);
+  if (reduce) {
+    orbWListen = tListen; orbWThink = tThink; orbWSpeak = tSpeak; orbWMuted = tMuted;
+  } else {
+    orbWListen += (tListen - orbWListen) * sk;
+    orbWThink += (tThink - orbWThink) * sk;
+    orbWSpeak += (tSpeak - orbWSpeak) * sk;
+    orbWMuted += (tMuted - orbWMuted) * sk;
+  }
+  const flowRate = (0.78 + 0.42 * orbEnergy + 0.58 * orbWThink + 0.34 * orbWSpeak) * (1 - 0.80 * orbWMuted);
+  if (!reduce) orbPhase += dt * flowRate;
+  const shaderT = reduce ? ORB_FIXED_T : orbPhase;
   if (reduce) {
     orbPtr.x = 0; orbPtr.y = 0; orbPtrTarget.x = 0; orbPtrTarget.y = 0; orbPulse = 0;
   } else {
     const k = 1 - Math.exp(-dt / 0.19);
     orbPtr.x += (orbPtrTarget.x - orbPtr.x) * k;
     orbPtr.y += (orbPtrTarget.y - orbPtr.y) * k;
-    if (orbPulse > 0) { orbPulse *= Math.exp(-dt / 0.68); if (orbPulse < 0.003) orbPulse = 0; }
+    if (orbPulse > 0) { orbPulse *= Math.exp(-dt / 0.62); if (orbPulse < 0.003) orbPulse = 0; }
   }
   const ptrX = orbPtr.x + (reduce ? 0 : Math.sin(t * 0.37) * 0.11 + Math.sin(t * 0.19 + 1.7) * 0.04);
   const ptrY = orbPtr.y + (reduce ? 0 : Math.cos(t * 0.31 + 0.4) * 0.09 + Math.sin(t * 0.23 + 2.1) * 0.035);
   const pulseNow = reduce ? 0 : orbPulse;
-  const breath = reduce ? 0.5 : 0.5 + 0.5 * Math.sin(t * Math.PI * 2 / 9.0);
+  const breath = reduce ? 0.5 : 0.5 + 0.5 * Math.sin(t * Math.PI * 2 / 8.5);
   const es = orbEnergy.toFixed(3), as = orbAura.toFixed(3), bs = breath.toFixed(3);
   const tx = ptrX.toFixed(3), ty = ptrY.toFixed(3), ts = tx + '|' + ty;
   const rootStyle = document.documentElement.style;
@@ -15461,7 +16183,7 @@ function orbFrame(now) {
   if (bs !== orbBreathShown) { orbBreathShown = bs; rootStyle.setProperty('--orb-breath', bs); }
   if (ts !== orbTiltShown) { orbTiltShown = ts; rootStyle.setProperty('--orb-tilt-x', tx); rootStyle.setProperty('--orb-tilt-y', ty); }
   if (reduce) {
-    const sig = state + '|' + (voiceMode ? 'v' : 'l') + '|' + (document.documentElement.dataset.theme || 'light') + '|' + es.slice(0, 4) + '|' + window.innerWidth + '|' + window.innerHeight + '|' + (window.devicePixelRatio || 1);
+    const sig = state + '|' + (micMuted ? 'm' : '') + '|' + (voiceMode ? 'v' : 'l') + '|' + (document.documentElement.dataset.theme || 'light') + '|' + es.slice(0, 4) + '|' + window.innerWidth + '|' + window.innerHeight + '|' + (window.devicePixelRatio || 1);
     if (sig === orbReducedSig) { orbSchedule(); return; }
     orbReducedSig = sig;
   } else if (orbReducedSig) orbReducedSig = '';
@@ -15471,7 +16193,8 @@ function orbFrame(now) {
     if (c.id === 'waveOrb' && state === 'speaking' && !voiceMode) continue; // light chat: dock takes over
     const o = ensureOrbGL(c);
     const light = document.documentElement.dataset.theme === 'dark';
-    if (o) drawOrbGL(c, o, t, orbEnergy, light, ptrX, ptrY, pulseNow); else drawOrb2D(c, t, orbEnergy, light);
+    if (o) drawOrbGL(c, o, shaderT, orbEnergy, light, ptrX, ptrY, pulseNow, orbWListen, orbWThink, orbWSpeak, orbWMuted);
+    else drawOrb2D(c, shaderT, orbEnergy, light, orbWListen, orbWThink, orbWSpeak, orbWMuted);
   }
   if (document.documentElement.classList.contains('orb-low-power')) {
     orbLoopRunning = false;
@@ -15842,13 +16565,14 @@ function startTutorPrompt(text) {
   try { updateSend(); } catch (e) {}
   try { input.focus({ preventScroll: true }); } catch (e) {}
 }
-function askFollowUp(text) {
+function askFollowUp(text, meta) {
   navigatePage('tutor', { noFocus: true, keepScroll: true });
   if (!input) return;
   const clean = String(text || '').trim();
   if (!clean) return;
+  const lpItemId = (meta && typeof meta.learningPathItemId === 'string') ? meta.learningPathItemId.trim() : '';
   if (state !== 'idle' || inflight) {
-    if (state === 'thinking' && !(voiceMode && voiceEnabled)) queueFollowup(clean);
+    if (state === 'thinking' && !(voiceMode && voiceEnabled)) queueFollowup(clean, meta);
     else startTutorPrompt(clean);
     return;
   }
@@ -15856,7 +16580,7 @@ function askFollowUp(text) {
   input.value = clean;
   try { autosize(); } catch (e) {}
   try { updateSend(); } catch (e) {}
-  submitFromInput();
+  submitFromInput(lpItemId ? { learningPathItemId: lpItemId } : undefined);
 }
 
 /* ── Writing coach page ─────────────────────────────────────────────── */
@@ -20437,7 +21161,9 @@ async function prPost(ctx, response) {
   if (!ctx.canSave) return { local: true, ok: true };
   const res = await apiJson('/api/practice_block', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ session_id: ctx.sid, message_id: ctx.mid, block_index: ctx.bidx, response: response }) });
   if (!res.ok) return { ok: false, error: apiErr(res, 'Could not save this attempt. Check your connection and try again.') };
-  return { ok: true, data: res.data || {} };
+  const prData = res.data || {};
+  if (prData.learning_path) updateActiveLearningPath(prData.learning_path, activeLearningPathsArchive, { sid: ctx.sid });
+  return { ok: true, data: prData };
 }
 function prResultLine(el, text, ok, wrong) {
   el.hidden = false;

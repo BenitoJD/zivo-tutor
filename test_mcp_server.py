@@ -391,7 +391,7 @@ class McpServerStdioTests(unittest.TestCase):
                         'zivo_make_quiz_pack', 'zivo_make_diagram', 'zivo_list_plan', 'zivo_generate_plan',
                         'zivo_add_plan_item', 'zivo_update_plan_item', 'zivo_delete_plan_item', 'zivo_backup_create',
                         'zivo_export_anki', 'zivo_batch_quiz_packs', 'zivo_events_since', 'zivo_job_status',
-                        'zivo_list_sql_datasets', 'zivo_sql_query'}
+                        'zivo_list_sql_datasets', 'zivo_sql_query', 'zivo_learning_lesson'}
             self.assertEqual(set(tools), expected)
             for t in tools.values():
                 self.assertTrue((t.description or '').strip(), t.name)
@@ -915,7 +915,7 @@ class McpServerStdioTests(unittest.TestCase):
                         info = getattr(init, 'server_info', None) or getattr(init, 'serverInfo', None)
                         self.assertEqual(getattr(info, 'name', None), 'zivo')
                         tools = await session.list_tools()
-                        self.assertEqual(len(tools.tools), 38)
+                        self.assertEqual(len(tools.tools), 39)
                         health = _ok_json(await session.call_tool('zivo_health', {}))
                         self.assertTrue(health['zivo']['pi_tutor'])
                         self.assertEqual(health['server'], 'http://127.0.0.1:%d' % self.upstream_port)

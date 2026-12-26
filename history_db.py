@@ -2041,6 +2041,17 @@ def clean_followups(raw: Any) -> List[str]:
         return []
 
 
+def clean_learning_path(raw: Any) -> Optional[Dict[str, Any]]:
+    """Normalize a stored Keep learning topic roadmap (or return None)."""
+    if not isinstance(raw, dict):
+        return None
+    try:
+        import keep_learning
+        return keep_learning.normalize_path(raw)
+    except Exception:
+        return None
+
+
 def _message_public(row: Dict[str, Any]) -> Dict[str, Any]:
     att = row.get("attachments")
     if not isinstance(att, list):
@@ -6074,11 +6085,25 @@ def fork_session(sid: str, *, turn_index: Optional[int] = None, message_id: Opti
             for r in rows:
                 if r.get("role") == "assistant" and r.get("content"):
                     preview = derive_preview(r.get("content"))
+            orig_meta = orig.get("metadata") if isinstance(orig.get("metadata"), dict) else {}
+            fork_meta: Dict[str, Any] = {}
+            if isinstance(orig_meta.get("learning_path"), dict):
+                fork_meta["learning_path"] = clean_learning_path(orig_meta.get("learning_path"))
+                if fork_meta["learning_path"] is None:
+                    fork_meta.pop("learning_path", None)
+            if isinstance(orig_meta.get("learning_paths_archive"), list):
+                try:
+                    import keep_learning as _kl_fork
+                    fork_arch = _kl_fork.normalize_archive(orig_meta.get("learning_paths_archive"))
+                    if fork_arch:
+                        fork_meta["learning_paths_archive"] = fork_arch
+                except Exception:
+                    pass
             conn.execute(
                 "INSERT INTO chat_sessions (id, title, title_auto, preview, message_count, created_at, updated_at, metadata, "
                 "parent_session_id, fork_turn_index, goal_space_id) "
-                "VALUES (%s, %s, %s, %s, %s, now(), now(), '{}'::jsonb, %s, %s, %s)",
-                (new_id, new_title, title_auto, preview, len(rows), src_id, k, orig.get("goal_space_id")),
+                "VALUES (%s, %s, %s, %s, %s, now(), now(), %s::jsonb, %s, %s, %s)",
+                (new_id, new_title, title_auto, preview, len(rows), _jsonb(fork_meta), src_id, k, orig.get("goal_space_id")),
             )
             copied = 0
             for r in rows:
@@ -9434,7 +9459,7 @@ def get_answer_cache(cache_key: Any) -> Optional[Dict[str, Any]]:
     with _connect() as conn:
         with conn.transaction():
             row = conn.execute(
-                "SELECT cache_key, session_id, question, reply, quiz, diagram, diagram_engine, blocks, followups, "
+                "SELECT cache_key, session_id, question, reply, quiz, diagram, diagram_engine, blocks, followups, learning_path, "
                 "reasoning_effort, source_hashes, created_at, last_used_at, hits FROM answer_cache WHERE cache_key = %s",
                 (key,),
             ).fetchone()
@@ -9447,6 +9472,7 @@ def get_answer_cache(cache_key: Any) -> Optional[Dict[str, Any]]:
     out = dict(row)
     out["hits"] = int(out.get("hits") or 0) + 1
     out["followups"] = clean_followups(out.get("followups"))
+    out["learning_path"] = clean_learning_path(out.get("learning_path"))
     out["created_at"] = _iso(out.get("created_at"))
     out["last_used_at"] = _iso(out.get("last_used_at"))
     return out
@@ -9455,7 +9481,7 @@ def get_answer_cache(cache_key: Any) -> Optional[Dict[str, Any]]:
 def put_answer_cache(cache_key: Any, *, session_id: Optional[str], question: Any, reply: Any, quiz: Any = None,
                      diagram: Any = None, diagram_engine: Any = None, blocks: Any = None,
                      reasoning_effort: Any = None, source_hashes: Any = None,
-                     followups: Any = None) -> bool:
+                     followups: Any = None, learning_path: Any = None) -> bool:
     """Store or refresh one answer cache row (bounded LRU by last_used_at)."""
     _ensure_schema()
     key = str(cache_key or "").strip()
@@ -9465,19 +9491,20 @@ def put_answer_cache(cache_key: Any, *, session_id: Optional[str], question: Any
     blk = blocks if isinstance(blocks, list) else []
     hashes = source_hashes if isinstance(source_hashes, list) else []
     fus = clean_followups(followups)
+    lp = clean_learning_path(learning_path)
     with _connect() as conn:
         with conn.transaction():
             conn.execute(
                 "INSERT INTO answer_cache (cache_key, session_id, question, reply, quiz, diagram, diagram_engine, "
-                "blocks, followups, reasoning_effort, source_hashes) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) "
+                "blocks, followups, learning_path, reasoning_effort, source_hashes) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) "
                 "ON CONFLICT (cache_key) DO UPDATE SET session_id = EXCLUDED.session_id, question = EXCLUDED.question, "
                 "reply = EXCLUDED.reply, quiz = EXCLUDED.quiz, diagram = EXCLUDED.diagram, "
                 "diagram_engine = EXCLUDED.diagram_engine, blocks = EXCLUDED.blocks, followups = EXCLUDED.followups, "
-                "reasoning_effort = EXCLUDED.reasoning_effort, source_hashes = EXCLUDED.source_hashes, "
+                "learning_path = EXCLUDED.learning_path, reasoning_effort = EXCLUDED.reasoning_effort, source_hashes = EXCLUDED.source_hashes, "
                 "last_used_at = now()",
                 (key, str(session_id or ""), str(question or "")[:2000], text[:200000],
                  _jsonb(quiz) if quiz is not None else None, diagram, diagram_engine,
-                 _jsonb(blk), _jsonb(fus), reasoning_effort, _jsonb(hashes)),
+                 _jsonb(blk), _jsonb(fus), (_jsonb(lp) if lp is not None else None), reasoning_effort, _jsonb(hashes)),
             )
             conn.execute(
                 "DELETE FROM answer_cache WHERE cache_key IN ("

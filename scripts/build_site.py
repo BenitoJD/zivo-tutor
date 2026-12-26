@@ -32,7 +32,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_SITE = ROOT / "site"
 DEFAULT_OUT = ROOT / "site-dist"
-PAGE_DIRS = ("", "how-it-works", "compare", "pricing", "faq", "privacy", "terms", "about", "contact")
+PAGE_DIRS = ("", "how-it-works", "compare", "pricing", "faq", "privacy", "terms", "about", "contact", "blog")
+BLOG_POST_GLOB = "blog/*/index.html"
 TEXT_SUFFIXES = {".html", ".css", ".txt", ".xml", ".svg", ".json", ".webmanifest", ".js"}
 TOKEN_RE = re.compile(r"\{\{(?:SITE_BASE|APP_BASE)\}\}")
 
@@ -139,6 +140,12 @@ def build_llms_full(site_dir: Path) -> str:
             continue
         text = extract_main_text(path.read_bytes())
         sections.append("\n---\n\n" + text.strip() + "\n")
+    for path in sorted(site_dir.glob(BLOG_POST_GLOB)):
+        if path.parent.name in ("drafts",):
+            continue
+        text = extract_main_text(path.read_bytes())
+        if text.strip():
+            sections.append("\n---\n\n" + text.strip() + "\n")
     return "\n".join(sections).strip() + "\n"
 
 
@@ -201,7 +208,8 @@ def build(site_dir: Path, out_dir: Path, base_url: str, refresh_llms_full: bool 
     # Required files gate.
     page_outputs = [(page + "/index.html") if page else "index.html" for page in PAGE_DIRS]
     required = page_outputs + ["robots.txt", "sitemap.xml", "llms.txt", "llms-full.txt",
-                               "assets/site.css", "assets/favicon.svg", "assets/og-image.png"]
+                               "assets/site.css", "assets/favicon.svg", "assets/og-image.png",
+                               "assets/blog.css", "blog/feed.xml", "blog/posts.json"]
     missing = [r for r in required if not (out_dir / r).exists()]
     if missing:
         raise SystemExit("error: missing required output files: %s" % ", ".join(missing))

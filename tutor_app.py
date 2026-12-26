@@ -8,6 +8,8 @@ from http.cookies import SimpleCookie
 import numpy as np, soundfile as sf
 
 ROOT = Path(__file__).resolve().parent
+import keep_learning
+import chat_learning
 from learning_blocks import block_instructions, ensure_followups, parse_blocks_with_issues, shuffle_quiz_options, strip_long_dashes, repair_dangling_visual_references, split_sql_refs as split_block_sql_refs
 from file_ingest import extract_text as ingest_extract_text, MAX_UPLOAD_BYTES as INGEST_MAX_UPLOAD_BYTES
 from diagram_harness import generate_diagram, has_diagram_marker, pi_available, pi_cache_snapshot, clear_diagram_cache
@@ -25,6 +27,7 @@ from tutor_harness import (run_tutor_turn, set_system_prompt, pi_tutor_available
                            set_audiobook_system_prompt, pi_audiobook_available, run_audiobook_architect,
                            set_audiobook_cleanup_system_prompt, pi_audiobook_cleanup_available,
                            run_audiobook_cleaner,
+                           set_learning_coach_system_prompt, run_learning_coach,
                            set_mnemonic_system_prompt, pi_mnemonic_available, run_mnemonic_weaver,
                            set_mcq_studio_system_prompt)
 from doc_retrieval import build_document_context as build_doc_context, DEFAULT_CONTEXT_BUDGET as DOC_CONTEXT_BUDGET
@@ -381,6 +384,7 @@ set_hint_system_prompt(remediation.HINT_SYSTEM)
 set_reading_system_prompt(reading_coach.READING_SYSTEM)
 set_quiz_pack_system_prompt(quiz_packs_mod.QUIZ_PACK_SYSTEM)
 set_selection_system_prompt(selection_actions.SYSTEM)
+set_learning_coach_system_prompt(chat_learning.LEARNING_COACH_SYSTEM)
 set_notes_system_prompt(notes_studio.SYSTEM)
 set_mnemonic_system_prompt(number_memory.SYSTEM)
 set_diagrams_system_prompt(diagrams_studio.SYSTEM)
@@ -880,6 +884,41 @@ def queue_pending_note(sid, note):
         history_db.update_session_meta(sid, meta)
     except Exception as e:
         print('[review] pending note persist failed session=%s: %r' % (sid, e), flush=True)
+
+
+def _record_learning_path_assessment(sid, *, correct, item_id='', text='', topic_hint=''):
+    """Update the active session roadmap after a graded quiz or practice block check."""
+    if not sid:
+        return None
+    cur_path = None
+    with SESS_LOCK:
+        live = sessions.get(_tkey(sid))
+        if live is not None:
+            cur_path = keep_learning.normalize_path(live.get('learning_path'))
+    if cur_path is None:
+        try:
+            meta_row = history_db.get_session_meta(sid) or {}
+            meta = meta_row.get('metadata') if isinstance(meta_row.get('metadata'), dict) else {}
+            cur_path = keep_learning.normalize_path(meta.get('learning_path'))
+        except Exception as e:
+            print('[keep_learning] load failed session=%s: %r' % (sid, e), flush=True)
+            return None
+    if cur_path is None:
+        return None
+    updated = keep_learning.record_assessment(
+        cur_path, correct=bool(correct), item_id=item_id, text=text, topic_hint=topic_hint,
+    )
+    if updated is None:
+        return None
+    with SESS_LOCK:
+        live = sessions.get(_tkey(sid))
+        if live is not None:
+            live['learning_path'] = updated
+    try:
+        history_db.update_session_meta(sid, {'learning_path': updated})
+    except Exception as e:
+        print('[keep_learning] assessment persist failed session=%s: %r' % (sid, e), flush=True)
+    return updated
 
 
 VOICE_SPEED_MIN = 0.5
@@ -2058,7 +2097,7 @@ def _prune_progress(now=None):
             progress_jobs.pop(k, None)
 
 _STREAM_PARTIAL_MARKER_RE = re.compile(
-    r'\[\[\s*/?\s*(?:Q(?:U(?:I(?:Z)?)?)?|D(?:I(?:A(?:G(?:R(?:A(?:M)?)?)?)?)?)?|S(?:T(?:U(?:D(?:Y)?)?)?)?|F(?:O(?:L(?:L(?:O(?:W(?:U(?:P)?)?)?)?)?)?)?)?\s*\]?$',
+    r'\[\[\s*/?\s*(?:Q(?:U(?:I(?:Z)?)?)?|D(?:I(?:A(?:G(?:R(?:A(?:M)?)?)?)?)?)?|S(?:T(?:U(?:D(?:Y)?)?)?)?|F(?:O(?:L(?:L(?:O(?:W(?:U(?:P)?)?)?)?)?)?)?|P(?:A(?:T(?:H)?)?)?|L(?:E(?:S(?:S(?:O(?:N)?)?)?)?)?)?\s*\]?$',
     re.IGNORECASE,
 )
 
@@ -3969,8 +4008,12 @@ class H(BaseHTTPRequestHandler):
                         'pending_notes': list(meta.get('pending_notes') or []) if isinstance(meta.get('pending_notes'), list) else [],
                         'turn': int(db_meta.get('last_turn') or 0), 'last_diagram_turn': meta.get('last_diagram_turn'),
                         'last_compaction': meta.get('last_compaction'), 'persona': meta.get('persona') or 'default',
+                        'learning_path': keep_learning.normalize_path(meta.get('learning_path')),
+                        'learning_paths_archive': keep_learning.normalize_archive(meta.get('learning_paths_archive')),
                         'goal_space_id': db_meta.get('goal_space_id')}
                 sessions[_tkey(sid)] = sess
+            active_path_fu = keep_learning.normalize_path(sess.get('learning_path'))
+            path_archive_fu = keep_learning.normalize_archive(sess.get('learning_paths_archive'))
             sess['last_used'] = now_ts
             sess['turn'] = int(sess.get('turn') or 0) + 1
             turn = sess['turn']
@@ -4028,10 +4071,21 @@ class H(BaseHTTPRequestHandler):
             blocks, _sql_refs_fu = _raw_fu_blocks, {}
         if not reply:
             reply = 'Let us look at that idea a different way.'
-        followups = history_db.clean_followups(
-            ensure_followups(parsed.get('followups') or [], visible, reply,
-                             quiz=quiz, blocks=blocks, diagram=diagram)
-        )
+        parsed_path_fu = parsed.get('learning_path') if isinstance(parsed.get('learning_path'), dict) else None
+        if parsed_path_fu is not None or active_path_fu is not None:
+            active_path_fu, path_archive_fu = keep_learning.apply_turn(
+                active_path_fu, path_archive_fu, parsed_path_fu,
+                user_text=visible, reply=reply, turn_index=turn, quiz=quiz,
+            )
+        followup_items_fu = []
+        if active_path_fu is not None:
+            fu_list, followup_items_fu = keep_learning.ensure_path_followups(parsed.get('followups') or [], active_path_fu)
+            followups = history_db.clean_followups(fu_list)
+        else:
+            followups = history_db.clean_followups(
+                ensure_followups(parsed.get('followups') or [], visible, reply,
+                                 quiz=quiz, blocks=blocks, diagram=diagram)
+            )
         sources = history_db.clean_sources((r or {}).get('sources') or [])
         usage = (r or {}).get('usage') or {}
         try:
@@ -4051,16 +4105,24 @@ class H(BaseHTTPRequestHandler):
                 new_review_items = []
         with SESS_LOCK:
             sess['last_effort'] = effort; sess['last_used'] = time.time()
+            sess['learning_path'] = active_path_fu
+            sess['learning_paths_archive'] = path_archive_fu
             meta_snapshot = {'last_effort': sess.get('last_effort'), 'last_diagram_turn': sess.get('last_diagram_turn'),
                              'last_compaction': sess.get('last_compaction'), 'pending_notes': list(sess.get('pending_notes') or []),
                              'turn': sess.get('turn'), 'persona': sess.get('persona') or 'default'}
+            if active_path_fu is not None:
+                meta_snapshot['learning_path'] = active_path_fu
+            if path_archive_fu:
+                meta_snapshot['learning_paths_archive'] = path_archive_fu
         try:
             history_db.update_session_meta(sid, meta_snapshot)
         except Exception:
             pass
         body = {'ok': True, 'session_id': sid, 'user_message_id': uid, 'assistant_message_id': aid,
                 'reply': reply, 'quiz': quiz, 'diagram': diagram, 'blocks': blocks,
-                'followups': followups, 'sources': sources,
+                'followups': followups, 'followup_items': followup_items_fu,
+                'learning_path': active_path_fu, 'learning_paths_archive': path_archive_fu,
+                'sources': sources,
                 'review_items': new_review_items, 'visible_text': visible, 'confidence': ctx.get('confidence'),
                 'hints_used': ctx.get('hints_used') or 0, 'reasoning_effort': effort,
                 'session_title': saved.get('title')}
@@ -4111,8 +4173,15 @@ class H(BaseHTTPRequestHandler):
             if key in grade:
                 result[key] = grade[key]
         explanation = str(block.get('explanation') or '') if grade.get('correct') else ''
-        self._send(200, {'ok': True, 'message_id': mid, 'block_index': bidx, 'block_type': str(block.get('type') or ''),
-                         'result': result, 'state': saved.get('state') or state, 'saved': True, 'explanation': explanation})
+        updated_path = _record_learning_path_assessment(
+            sid, correct=bool(grade.get('correct')),
+            text=str(block.get('title') or block.get('prompt') or ''),
+        )
+        resp_body = {'ok': True, 'message_id': mid, 'block_index': bidx, 'block_type': str(block.get('type') or ''),
+                     'result': result, 'state': saved.get('state') or state, 'saved': True, 'explanation': explanation}
+        if updated_path is not None:
+            resp_body['learning_path'] = updated_path
+        self._send(200, resp_body)
 
     # ── Quiz packs, question bank, Anki export ─────────────────────────────
     def api_quiz_packs(self, data):
@@ -6002,6 +6071,7 @@ class H(BaseHTTPRequestHandler):
             elif path == '/api/data/prune': self.api_data_prune()
             else:
                 m = re.fullmatch(r'/api/sessions/([A-Za-z0-9_-]{4,80})/fork', path)
+                m_lp = re.fullmatch(r'/api/sessions/([A-Za-z0-9_-]{4,80})/learning_path', path)
                 m_lms = re.fullmatch(r'/api/lms/feeds/(\d{1,12})/refresh', path)
                 m_exam_ans = re.fullmatch(r'/api/exams/(\d{1,12})/(answer|submit)', path)
                 note_study_m = re.fullmatch(r'/api/notes/(\d{1,12})/study', path)
@@ -6010,6 +6080,8 @@ class H(BaseHTTPRequestHandler):
                 diagram_study_m = re.fullmatch(r'/api/diagrams/(\d{1,12})/study', path)
                 if m:
                     self.api_session_fork(data, sid=m.group(1))
+                elif m_lp:
+                    self.api_session_learning_path(data, sid=m_lp.group(1))
                 elif note_study_m:
                     self.api_note_study(int(note_study_m.group(1)))
                 elif note_review_m:
@@ -7356,9 +7428,13 @@ class H(BaseHTTPRequestHandler):
             self._send(404, {'ok':False,'error':'chat not found'}); return
         persona = 'default'
         goal_space = None
+        learning_path = None
+        learning_paths_archive = []
         try:
             meta_row = history_db.get_session_meta(sid) or {}
             meta = meta_row.get('metadata') if isinstance(meta_row.get('metadata'), dict) else {}
+            learning_path = keep_learning.normalize_path(meta.get('learning_path'))
+            learning_paths_archive = keep_learning.normalize_archive(meta.get('learning_paths_archive'))
             raw_persona = meta.get('persona')
             if raw_persona:
                 try: persona = learner_style.clean_persona(raw_persona)
@@ -7377,7 +7453,8 @@ class H(BaseHTTPRequestHandler):
         except Exception:
             session_docs = []
         self._send(200, {'ok':True,'session':data['session'],'messages':data['messages'],
-                         'persona':persona,'goal_space':goal_space,'documents':session_docs})
+                         'persona':persona,'goal_space':goal_space,'documents':session_docs,
+                         'learning_path':learning_path,'learning_paths_archive':learning_paths_archive})
     def api_session_delete(self):
         try:
             sid = self._session_id_from_path()
@@ -7464,10 +7541,65 @@ class H(BaseHTTPRequestHandler):
                 'confidence': result.get('confidence'),
                 'hints_used': result.get('hints_used') or 0,
             })
+        if result.get('correct') is not None:
+            item_info = result.get('item') if isinstance(result.get('item'), dict) else {}
+            updated_path = _record_learning_path_assessment(
+                sid, correct=bool(result.get('correct')),
+                text=str(item_info.get('prompt') or ''),
+                topic_hint=str(item_info.get('topic') or ''),
+            )
+            if updated_path is not None:
+                body['learning_path'] = updated_path
+            try:
+                chat_learning.record_quiz_outcome(sid, str(item_info.get('topic') or ''), bool(result.get('correct')))
+            except Exception:
+                pass
         summary = review_summary_or_none()
         if summary is not None:
             body['review_summary'] = summary
         self._send(200, body)
+
+    def api_session_learning_path(self, data, sid=None):
+        if not isinstance(data, dict):
+            self._send(400, {'ok': False, 'error': 'learning path payload must be an object'}); return
+        sid = str(sid or data.get('session_id') or '').strip()
+        if not sid or not re.fullmatch(r'[A-Za-z0-9_-]{4,80}', sid):
+            self._send(400, {'ok': False, 'error': 'invalid session_id'}); return
+        action = str(data.get('action') or '').strip().lower()
+        try:
+            meta_row = history_db.get_session_meta(sid)
+        except Exception as e:
+            print('[db] learning path load failed: %r' % (e,), flush=True)
+            self._send(503, {'ok': False, 'error': 'History database unavailable: ' + str(e)[:220]}); return
+        if not meta_row:
+            self._send(404, {'ok': False, 'error': 'chat not found'}); return
+        meta = meta_row.get('metadata') if isinstance(meta_row.get('metadata'), dict) else {}
+        cur_path = keep_learning.normalize_path(meta.get('learning_path'))
+        cur_arch = keep_learning.normalize_archive(meta.get('learning_paths_archive'))
+        try:
+            next_path, next_arch = keep_learning.apply_user_action(cur_path, cur_arch, action, data)
+        except ValueError as e:
+            self._send(400, {'ok': False, 'error': str(e)[:240]}); return
+        meta_upd = {}
+        if next_path is not None:
+            meta_upd['learning_path'] = next_path
+        meta_upd['learning_paths_archive'] = next_arch
+        try:
+            history_db.update_session_meta(sid, meta_upd)
+        except Exception as e:
+            print('[db] learning path save failed: %r' % (e,), flush=True)
+            self._send(503, {'ok': False, 'error': 'History database unavailable: ' + str(e)[:220]}); return
+        with SESS_LOCK:
+            live = sessions.get(_tkey(sid))
+            if live is not None:
+                live['learning_path'] = next_path
+                live['learning_paths_archive'] = next_arch
+        fu_list, fu_items = keep_learning.ensure_path_followups([], next_path) if next_path is not None else ([], [])
+        self._send(200, {
+            'ok': True, 'session_id': sid,
+            'learning_path': next_path, 'learning_paths_archive': next_arch,
+            'followups': fu_list, 'followup_items': fu_items,
+        })
     def api_quiz_confidence(self, data):
         try:
             if not isinstance(data, dict):
@@ -7847,6 +7979,18 @@ class H(BaseHTTPRequestHandler):
             _replay_cites = source_ingest.get_citations(rid) if rid > 0 else []
         except Exception:
             _replay_cites = []
+        _replay_lp = None
+        _replay_arch = []
+        try:
+            _rmeta = (history_db.get_session_meta(sid) or {}).get('metadata') or {}
+            _replay_lp = keep_learning.normalize_path(_rmeta.get('learning_path'))
+            _replay_arch = keep_learning.normalize_archive(_rmeta.get('learning_paths_archive'))
+        except Exception:
+            pass
+        _replay_fu = replay.get('followups') or []
+        _replay_fu_items = []
+        if _replay_lp is not None:
+            _replay_fu, _replay_fu_items = keep_learning.ensure_path_followups(_replay_fu, _replay_lp)
         self._send(200, {
             'ok': True, 'replay': True, 'session_id': sid, 'transcript': replay.get('transcript') or '',
             'reply': replay.get('reply') or '', 'quiz': quiz, 'diagram': replay.get('diagram'),
@@ -7856,7 +8000,8 @@ class H(BaseHTTPRequestHandler):
             'reasoning_effort': replay.get('reasoning_effort') or 'auto', 'reasoning_why': '', 'reasoning_mode': 'auto',
             'cache': {'hit': False, 'stored': False}, 'llm_runner': replay.get('llm_runner') or 'pi',
             'sources': replay.get('sources') or [], 'blocks': replay.get('blocks') or [],
-            'followups': replay.get('followups') or [], 'tools_used': [],
+            'followups': _replay_fu, 'followup_items': _replay_fu_items,
+            'learning_path': _replay_lp, 'learning_paths_archive': _replay_arch, 'tools_used': [],
             'review_items': items or [], 'compactions': [], 'dictation': replay.get('dictation'), 'memory': None,
             'speech_timing': None, 'answer_cache': {'hit': False, 'stored': False},
             'tts_streamed': False, 'tts_chunks': 0, 'voice': speech_packs.DEFAULT_VOICE,
@@ -7994,8 +8139,12 @@ class H(BaseHTTPRequestHandler):
                         'last_diagram_turn': meta.get('last_diagram_turn'),
                         'last_compaction': meta.get('last_compaction'),
                         'persona': meta.get('persona') or 'default',
+                        'learning_path': keep_learning.normalize_path(meta.get('learning_path')),
+                        'learning_paths_archive': keep_learning.normalize_archive(meta.get('learning_paths_archive')),
                         'goal_space_id': (db_meta or {}).get('goal_space_id')}
                 sessions[_tkey(sid)] = sess
+            active_path = keep_learning.normalize_path(sess.get('learning_path'))
+            path_archive = keep_learning.normalize_archive(sess.get('learning_paths_archive'))
             sess['last_used'] = now
             if edit_target is not None:
                 turn = int(edit_target['turn_index'])
@@ -8292,8 +8441,45 @@ class H(BaseHTTPRequestHandler):
         except Exception as e:
             _review_ctx = ''
             print('[review] ledger context unavailable session=%s: %r' % (sid, e), flush=True)
+        clicked_path_item_id = ''
+        _raw_lp_id = data.get('learning_path_item_id') if isinstance(data, dict) else None
+        if isinstance(_raw_lp_id, str) and re.fullmatch(r'[A-Za-z0-9_-]{1,40}', _raw_lp_id.strip()):
+            clicked_path_item_id = _raw_lp_id.strip().lower()
+        # Refresh roadmap state when a quiz/practice check updated DB outside this memory slot.
+        if active_path is None:
+            try:
+                _fresh_meta = (history_db.get_session_meta(sid) or {}).get('metadata') or {}
+                if _fresh_meta.get('learning_path'):
+                    active_path = keep_learning.normalize_path(_fresh_meta.get('learning_path'))
+                    path_archive = keep_learning.normalize_archive(_fresh_meta.get('learning_paths_archive'))
+            except Exception:
+                pass
+        if edit_target is not None and turn == 1:
+            active_path = None
         if _review_ctx:
             learner_ctx = (learner_ctx + '\n\n' + _review_ctx) if learner_ctx else _review_ctx
+        _lp_ctx = keep_learning.build_context(active_path, user_text=text, clicked_item_id=clicked_path_item_id)
+        if _lp_ctx:
+            learner_ctx = (learner_ctx + '\n\n' + _lp_ctx) if learner_ctx else _lp_ctx
+        _lc_state = {}
+        _lc_prefs = {}
+        _lc_used = []
+        try:
+            _lc_state = chat_learning.get_state(sid)
+            _lc_prefs = chat_learning.load_prefs()
+            _lc_due = []
+            try:
+                _lc_due = history_db.review_queue(mode='due', limit=8).get('items') or []
+            except Exception:
+                _lc_due = []
+            _lc_ctx, _lc_used = chat_learning.build_turn_context(
+                _lc_state, _lc_prefs, profile=_profile, memories=_memories,
+                user_text=text, path=active_path, review_items=_lc_due,
+            )
+            if _lc_ctx:
+                learner_ctx = (learner_ctx + '\n\n' + _lc_ctx) if learner_ctx else _lc_ctx
+        except Exception as _lc_err:
+            print('[learning_chat] turn context unavailable session=%s: %r' % (sid, _lc_err), flush=True)
         if learner_ctx:
             _marker = '[Current learner message]\n'
             if pi_input.startswith('[Earlier conversation') and _marker in pi_input:
@@ -8565,6 +8751,7 @@ class H(BaseHTTPRequestHandler):
             cache_info['cache_hit_rate']), flush=True)
         if not raw_reply and cached_answer is None: raise RuntimeError('empty Pi tutor reply')
         block_issues = []
+        lesson = None
         if cached_answer is not None:
             reply = strip_long_dashes(str(cached_answer.get('reply') or '').strip())
             _cq = cached_answer.get('quiz')
@@ -8573,6 +8760,14 @@ class H(BaseHTTPRequestHandler):
             _cb = cached_answer.get('blocks')
             blocks = _cb if isinstance(_cb, list) else []
             followups = history_db.clean_followups(cached_answer.get('followups') or [])
+            parsed_path_block = keep_learning.normalize_path(cached_answer.get('learning_path'))
+            if parsed_path_block is not None:
+                parsed_path_block = {
+                    'action': 'init',
+                    'topic': parsed_path_block['topic'],
+                    'current_id': parsed_path_block.get('current_id') or '',
+                    'items': parsed_path_block.get('items') or [],
+                }
         else:
             try:
                 parsed, block_issues = parse_blocks_with_issues(raw_reply)
@@ -8582,6 +8777,8 @@ class H(BaseHTTPRequestHandler):
             reply = parsed['text']; quiz = parsed['quiz']; diagram = parsed['diagram']
             blocks = parsed.get('blocks') if isinstance(parsed.get('blocks'), list) else []
             followups = history_db.clean_followups(parsed.get('followups') or [])
+            parsed_path_block = parsed.get('learning_path') if isinstance(parsed.get('learning_path'), dict) else None
+            lesson = parsed.get('lesson') if isinstance(parsed.get('lesson'), dict) else None
             if block_issues:
                 print('[blocks] session=%s parse issues: %s' % (sid, ' | '.join(block_issues)), flush=True)
         try:
@@ -8637,14 +8834,30 @@ class H(BaseHTTPRequestHandler):
                 print('[visual-guard] session=%s repaired dangling visual reference(s): %s' % (sid, ' | '.join(visual_refs[:4])), flush=True)
                 reply = repaired_reply
         recovery = bool(visual_refs and not diagram and not has_study_visual and not has_diagram_marker(raw_reply))
-        followups = history_db.clean_followups(
-            ensure_followups(followups, text, reply, quiz=quiz, blocks=blocks, diagram=diagram)
-        )
+        if parsed_path_block is not None or active_path is not None:
+            active_path, path_archive = keep_learning.apply_turn(
+                active_path, path_archive, parsed_path_block,
+                user_text=text, reply=reply, turn_index=turn,
+                clicked_item_id=clicked_path_item_id,
+                is_edit=bool(edit_target is not None),
+                is_regen=bool(regen_target is not None),
+                quiz=quiz,
+            )
+        followup_items = []
+        if active_path is not None:
+            _fu_list, followup_items = keep_learning.ensure_path_followups(followups, active_path)
+            followups = history_db.clean_followups(_fu_list)
+        elif keep_learning.is_social_turn(text, reply):
+            followups = []
+        else:
+            followups = history_db.clean_followups(
+                ensure_followups(followups, text, reply, quiz=quiz, blocks=blocks, diagram=diagram)
+            )
         if flight_leader and flight is not None:
             self._active_answer_flight = None
             _finish_answer_flight(flight_key, flight, {
                 'reply': reply, 'quiz': quiz, 'diagram': diagram, 'blocks': blocks,
-                'followups': followups,
+                'followups': followups, 'learning_path': active_path,
             })
             flight_leader = False
 
@@ -8863,14 +9076,38 @@ class H(BaseHTTPRequestHandler):
             try:
                 if history_db.put_answer_cache(answer_cache_key_val, session_id=sid, question=text, reply=reply,
                                                quiz=quiz, diagram=diagram, diagram_engine=diagram_engine, blocks=blocks,
-                                               followups=followups,
+                                               followups=followups, learning_path=active_path,
                                                reasoning_effort=effort, source_hashes=att_source_hashes):
                     answer_cache_meta = {'hit': False, 'stored': True, 'key': answer_cache_key_val[:16]}
                     print('[cache] stored answer cache session=%s key=%s' % (sid, answer_cache_meta['key']), flush=True)
             except Exception as e:
                 print('[cache] answer cache store failed session=%s: %r' % (sid, e), flush=True)
+        learning_result = {'rough_patch': None, 'recurring_misconception': '', 'lesson': lesson, 'context_used': _lc_used}
+        learning_state = _lc_state
+        try:
+            learning_state, _lc_prefs_new, learning_result = chat_learning.apply_turn(
+                _lc_state, _lc_prefs, lesson=lesson, user_text=text, reply=reply,
+                message_id=assistant_message_id, turn_index=turn, path=active_path, quiz=quiz)
+            if isinstance(learning_result, dict):
+                learning_result['context_used'] = _lc_used
+            if _lc_prefs_new and isinstance(_lc_prefs_new, dict) and _lc_prefs_new != _lc_prefs:
+                try:
+                    chat_learning.save_prefs(lambda _p: _lc_prefs_new)
+                except Exception:
+                    pass
+        except Exception as _lc_apply_err:
+            print('[learning_chat] apply failed session=%s: %r' % (sid, _lc_apply_err), flush=True)
+            learning_state = _lc_state
+        meta_learning = None
+        try:
+            if isinstance(learning_state, dict):
+                meta_learning = chat_learning.normalize_state(learning_state)
+        except Exception:
+            meta_learning = learning_state if isinstance(learning_state, dict) else None
         with SESS_LOCK:
             sess['last_effort'] = effort; sess['last_used'] = time.time()
+            sess['learning_path'] = active_path
+            sess['learning_paths_archive'] = path_archive
             if diagram or diagram_job:
                 sess['last_diagram_turn'] = turn
             if compactions:
@@ -8883,6 +9120,12 @@ class H(BaseHTTPRequestHandler):
                              'pending_notes': list(sess.get('pending_notes') or []),
                              'turn': sess.get('turn'),
                              'persona': persona}
+            if meta_learning is not None:
+                meta_snapshot['learning_chat'] = meta_learning
+            if active_path is not None:
+                meta_snapshot['learning_path'] = active_path
+            if path_archive:
+                meta_snapshot['learning_paths_archive'] = path_archive
         if assistant_message_id is not None:
             try:
                 history_db.update_session_meta(sid, meta_snapshot)
@@ -8927,7 +9170,10 @@ class H(BaseHTTPRequestHandler):
         print('[blocks] session=%s quiz=%s diagram=%s spoken_chars=%d%s' % (sid, int(quiz is not None), int(diagram is not None), len(reply), (' visual_guard=%d' % len(visual_refs)) if visual_refs else ''), flush=True)
         self._send(200, {'ok':True,'session_id':sid,'transcript':text,'reply':reply,'quiz':quiz,'diagram':diagram,'diagram_engine':diagram_engine,'diagram_job':diagram_job,'visual_guard':visual_refs,'diagram_recovery':bool(recovery and diagram_job),'audio_b64':audio,'tts_error':tts_error,'voice_speed':voice_speed,
                          'reasoning_effort':effort,'reasoning_why':effort_why,'reasoning_mode':reasoning_mode,'cache':cache_info,'llm_runner':'pi',
-                         'sources':sources,'blocks':blocks,'followups':followups,'tools_used':r.get('tools_used') or [],
+                         'sources':sources,'blocks':blocks,'followups':followups,
+                         'followup_items':followup_items,'learning_path':active_path,
+                         'learning_paths_archive':path_archive,'tools_used':r.get('tools_used') or [],
+                         'lesson': lesson, 'learning': learning_result,
                          'review_items':new_review_items,
                          'compactions':compactions,'dictation':dictation,'memory':memory_result,
                          'tool_actions':tool_actions,

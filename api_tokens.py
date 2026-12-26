@@ -411,6 +411,7 @@ _ROUTE_RULES: List[Tuple[Tuple[str, ...], re.Pattern, Tuple[str, ...]]] = [
     (("PATCH",), re.compile(r"/api/sessions/[A-Za-z0-9_-]{4,80}"), ("write",)),
     (("DELETE",), re.compile(r"/api/sessions/[A-Za-z0-9_-]{4,80}"), ("write",)),
     (("POST",), re.compile(r"/api/sessions/[A-Za-z0-9_-]{4,80}/fork"), ("write",)),
+    (("POST",), re.compile(r"/api/sessions/[A-Za-z0-9_-]{4,80}/learning_path"), ("write",)),
     # Chat and voice input
     (("POST",), re.compile(r"/api/chat"), ("chat",)),
     (("POST",), re.compile(r"/api/chat/cancel"), ("chat",)),

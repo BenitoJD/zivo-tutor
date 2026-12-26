@@ -61,6 +61,8 @@ MNEMONIC_SYSTEM_FILE = TUTOR_WORK / "mnemonic_system.md"
 DIAGRAMS_SYSTEM_FILE = TUTOR_WORK / "diagrams_system.md"
 AUDIOBOOK_SYSTEM_FILE = TUTOR_WORK / "audiobook_system.md"
 AUDIOBOOK_CLEANUP_SYSTEM_FILE = TUTOR_WORK / "audiobook_cleanup_system.md"
+LEARNING_COACH_SYSTEM_FILE = TUTOR_WORK / "learning_coach_system.md"
+BLOG_SYSTEM_FILE = TUTOR_WORK / "blog_system.md"
 RECALL_SYSTEM_FILE = HARNESS / "work" / "recall" / "system.md"
 RECALL_SYSTEM = (
     "You are Zivo's oral recall grader. You receive one study item prompt, a hidden rubric with "
@@ -177,6 +179,8 @@ _MNEMONIC_LOCK = threading.Lock()
 _DIAGRAMS_LOCK = threading.Lock()
 _AUDIOBOOK_LOCK = threading.Lock()
 _AUDIOBOOK_CLEAN_LOCK = threading.Lock()
+_LEARNING_COACH_LOCK = threading.Lock()
+_BLOG_LOCK = threading.Lock()
 DEFAULT_COMPACT_RESERVE = 450000
 DEFAULT_COMPACT_KEEP_RECENT = 30000
 THINKING_LEVELS = ("off", "minimal", "low", "medium", "high", "xhigh", "max")
@@ -628,6 +632,16 @@ def set_audiobook_cleanup_system_prompt(text: str) -> None:
     _write_static_prompt(AUDIOBOOK_CLEANUP_SYSTEM_FILE, text, "audiobook cleanup system prompt")
 
 
+def set_learning_coach_system_prompt(text: str) -> None:
+    """Write the static learning coach policy for isolated Pi chat-learning turns."""
+    _write_static_prompt(LEARNING_COACH_SYSTEM_FILE, text, "learning coach system prompt")
+
+
+def set_blog_system_prompt(text: str) -> None:
+    """Write the static blog editorial agent policy for isolated Pi blog turns."""
+    _write_static_prompt(BLOG_SYSTEM_FILE, text, "blog system prompt")
+
+
 def _api_key(provider: Optional[str] = None) -> str:
     """Credentials for the active/selected Pi provider (never logged)."""
     prov = str(provider or llm_models.active_selection().get("provider") or DEFAULT_PROVIDER)
@@ -712,6 +726,20 @@ def pi_recall_available() -> bool:
 def pi_selection_available() -> bool:
     try:
         return bool(PI_BIN.exists() and SELECTION_SYSTEM_FILE.exists() and _api_key())
+    except Exception:
+        return False
+
+
+def pi_learning_coach_available() -> bool:
+    try:
+        return bool(PI_BIN.exists() and LEARNING_COACH_SYSTEM_FILE.exists() and _api_key())
+    except Exception:
+        return False
+
+
+def pi_blog_available() -> bool:
+    try:
+        return bool(PI_BIN.exists() and BLOG_SYSTEM_FILE.exists() and _api_key())
     except Exception:
         return False
 
@@ -1358,6 +1386,32 @@ def run_selection_action(prompt: str, thinking: Optional[str] = None, *,
             SELECTION_SYSTEM_FILE, prompt, thinking, prefix="selection", session_prefix="selection",
             role="selection", label="selection coach", default_thinking=SELECTION_THINKING,
             require_available=pi_selection_available, timeout=timeout, cancel_event=cancel_event,
+        )
+
+
+def run_learning_coach(prompt: str, thinking: Optional[str] = None, *,
+                       timeout: Optional[float] = None, timeout_sec: Optional[float] = None,
+                       cancel_event: Optional[threading.Event] = None) -> Dict[str, Any]:
+    """Run one isolated Pi learning-coach turn (serialized, no tools or tutor session)."""
+    timeout, cancel_event = _turn_limits(timeout, timeout_sec, cancel_event)
+    with _LEARNING_COACH_LOCK:
+        return _run_isolated_pi_turn(
+            LEARNING_COACH_SYSTEM_FILE, prompt, thinking, prefix="learning", session_prefix="learning",
+            role="learning_coach", label="learning coach", default_thinking="low",
+            require_available=pi_learning_coach_available, timeout=timeout, cancel_event=cancel_event,
+        )
+
+
+def run_blog_writer(prompt: str, thinking: Optional[str] = None, *,
+                    timeout: Optional[float] = None, timeout_sec: Optional[float] = None,
+                    cancel_event: Optional[threading.Event] = None) -> Dict[str, Any]:
+    """Run one isolated Pi blog-agent turn (serialized, no tools or tutor session)."""
+    timeout, cancel_event = _turn_limits(timeout, timeout_sec, cancel_event)
+    with _BLOG_LOCK:
+        return _run_isolated_pi_turn(
+            BLOG_SYSTEM_FILE, prompt, thinking, prefix="blog", session_prefix="blog",
+            role="blog", label="blog writer", default_thinking="medium",
+            require_available=pi_blog_available, timeout=timeout, cancel_event=cancel_event,
         )
 
 

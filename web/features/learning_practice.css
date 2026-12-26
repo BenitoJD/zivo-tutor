@@ -1,0 +1,43 @@
+/* Learning practice extras: One-Step Board, Fading Ladder, Rung Ladder. */
+.zl-practice-board .zl-practice-problem,
+.zl-practice-example,
+.zl-practice-model {
+  border: 1px solid var(--line, #e4e7ec);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: var(--surface-2, #f8fafc);
+  margin-bottom: 10px;
+}
+.zl-practice-problem-text { margin: 4px 0 0; font-size: 14px; line-height: 1.45; color: var(--ink, #101828); font-weight: 600; }
+.zl-practice-steps { margin: 0 0 10px; padding: 0 0 0 18px; display: flex; flex-direction: column; gap: 6px; }
+.zl-practice-step { font-size: 13px; line-height: 1.4; color: var(--ink, #101828); }
+.zl-practice-step-n { font-weight: 700; margin-right: 6px; }
+.zl-practice-step-text { color: var(--muted, #566176); }
+.zl-practice-tick { margin-left: 6px; font-size: 11px; font-weight: 700; color: #047857; }
+.zl-practice-slot { margin-bottom: 8px; }
+.zl-practice-slot .zl-textarea { width: 100%; margin-top: 4px; }
+.zl-practice-feedback { min-height: 0; margin: 8px 0; }
+.zl-practice-verdict { display: block; font-size: 13px; line-height: 1.4; }
+.zl-practice-why { margin: 4px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--muted, #566176); }
+.zl-practice-twin { border-top: 1px solid var(--line, #e4e7ec); margin-top: 10px; padding-top: 10px; }
+.zl-practice-track { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.zl-practice-rung { font-size: 12px; font-weight: 650; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line, #e4e7ec); color: var(--muted, #566176); background: var(--surface, #fff); }
+.zl-practice-rung.is-current { border-color: var(--accent, #2463eb); color: var(--accent, #2463eb); background: var(--accent-soft, #eff4ff); }
+.zl-practice-rung.is-done { color: #047857; border-color: #a7f3d0; }
+.zl-practice-prompt { font-size: 14px; line-height: 1.45; font-weight: 600; margin: 6px 0 8px; color: var(--ink, #101828); }
+.zl-practice-stage .zl-input { width: 100%; margin-bottom: 8px; }
+.zl-practice-model { margin-top: 8px; }
+.zl-practice-rung-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.zl-practice-progress { font-size: 12px; color: var(--muted, #566176); margin-left: auto; }
+.zl-practice-options { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
+.zl-practice-opt { text-align: left; white-space: normal; line-height: 1.35; }
+.zl-practice-next-row { margin-top: 10px; align-items: center; }
+.zl-practice-menu-list { margin: 10px 0; }
+.zl-practice-menu-item { white-space: normal; line-height: 1.4; padding: 10px 12px; height: auto; }
+@media (max-width: 480px) {
+  .zl-practice-board .zl-practice-problem, .zl-practice-example, .zl-practice-model { padding: 10px; }
+  .zl-practice-track { gap: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zl-practice-btn, .zl-practice-rung { transition: none; }
+}

@@ -43,6 +43,8 @@ import re
 import xml.etree.ElementTree as ET
 from typing import Any, Dict, List, Optional, Tuple
 
+import keep_learning
+import chat_learning
 import number_memory
 import sql_playground
 import stem_calc
@@ -55,6 +57,10 @@ STUDY_OPEN = '[[STUDY]]'
 STUDY_CLOSE = '[[/STUDY]]'
 FOLLOWUP_OPEN = '[[FOLLOWUP]]'
 FOLLOWUP_CLOSE = '[[/FOLLOWUP]]'
+PATH_OPEN = keep_learning.PATH_OPEN
+PATH_CLOSE = keep_learning.PATH_CLOSE
+LESSON_OPEN = chat_learning.LESSON_OPEN
+LESSON_CLOSE = chat_learning.LESSON_CLOSE
 
 MAX_DIAGRAM_CHARS = 30000
 MAX_DIAGRAM_ELEMENTS = 200
@@ -63,20 +69,24 @@ MAX_STUDY_CHARS = 14000
 MAX_FOLLOWUPS = 3
 MAX_FOLLOWUP_CHARS = 150
 MAX_FOLLOWUP_JSON_CHARS = 2400
+MAX_PATH_JSON_CHARS = keep_learning.MAX_PATH_JSON_CHARS
+MAX_LESSON_JSON_CHARS = getattr(chat_learning, 'MAX_LESSON_JSON_CHARS', 9000)
 MAX_CODE_LINES = 20
 MAX_CODE_CHARS = 2400
 MAX_FIX_LINES = 12
 STUDY_TYPES = ('flowchart', 'mindmap', 'timeline', 'compare', 'terms', 'steps', 'flashcards', 'codereview', 'cloze', 'shortanswer', 'worked', 'graph', 'sql', 'mnemonic')
 BLOCK_TYPES = STUDY_TYPES
 
-_OPEN_RE = re.compile(r'\[\[\s*(QUIZ|DIAGRAM|STUDY|FOLLOWUP)\s*\]\]', re.IGNORECASE)
+_OPEN_RE = re.compile(r'\[\[\s*(QUIZ|DIAGRAM|STUDY|FOLLOWUP|PATH|LESSON)\s*\]\]', re.IGNORECASE)
 _CLOSE_RE = {
     'QUIZ': re.compile(r'\[\[\s*/\s*QUIZ\s*\]\]', re.IGNORECASE),
     'DIAGRAM': re.compile(r'\[\[\s*/\s*DIAGRAM\s*\]\]', re.IGNORECASE),
     'STUDY': re.compile(r'\[\[\s*/\s*STUDY\s*\]\]', re.IGNORECASE),
     'FOLLOWUP': re.compile(r'\[\[\s*/\s*FOLLOWUP\s*\]\]', re.IGNORECASE),
+    'PATH': re.compile(r'\[\[\s*/\s*PATH\s*\]\]', re.IGNORECASE),
+    'LESSON': re.compile(r'\[\[\s*/\s*LESSON\s*\]\]', re.IGNORECASE),
 }
-_ANY_MARKER_RE = re.compile(r'\[\[\s*/?\s*(?:QUIZ|DIAGRAM|STUDY|FOLLOWUP)\s*\]\]', re.IGNORECASE)
+_ANY_MARKER_RE = re.compile(r'\[\[\s*/?\s*(?:QUIZ|DIAGRAM|STUDY|FOLLOWUP|PATH|LESSON)\s*\]\]', re.IGNORECASE)
 
 # An empty code fence left behind after a fenced block was removed.
 _EMPTY_FENCE_RE = re.compile(
@@ -306,6 +316,8 @@ def fallback_followups(question: Any = '', reply: Any = '', *, quiz: Any = None,
     if q and _NON_EXPLANATION_REPLY_RE.match(q):
         return []
     text = re.sub(r'\s+', ' ', str(reply or '')).strip()
+    if keep_learning.is_social_turn(q, text):
+        return []
     has_visual = bool(isinstance(quiz, dict) and quiz) or bool(diagram and str(diagram).strip())
     has_blocks = isinstance(blocks, list) and any(isinstance(b, dict) and b for b in blocks)
     if not (has_visual or has_blocks or len(text) >= _EXPLANATION_FALLBACK_MIN_CHARS):
@@ -1680,6 +1692,94 @@ def _parse_followup_at(text: str, body_start: int) -> Tuple[List[str], int, List
     return questions, end, issues
 
 
+def _parse_path_at(text: str, body_start: int) -> Tuple[Optional[Dict[str, Any]], int, List[str]]:
+    """Parse one PATH block whose opening marker ends at body_start.
+
+    Invalid JSON consumes the region to the next block marker or end of reply so
+    roadmap metadata never leaks into spoken text or streaming previews.
+    """
+    issues: List[str] = []
+    limit = _next_open_start(text, body_start)
+    i = body_start
+    while i < limit and text[i].isspace():
+        i += 1
+    if i < limit and text[i] != '{':
+        brace = text.find('{', i, limit)
+        i = brace
+    if i == -1 or i >= limit:
+        issues.append('path block rejected: no JSON object found')
+        close_m = _CLOSE_RE['PATH'].search(text, body_start, limit)
+        return None, (close_m.end() if close_m is not None else limit), issues
+    try:
+        data, json_end = json.JSONDecoder().raw_decode(text, i)
+    except Exception as exc:
+        issues.append('path block rejected: invalid JSON (%s)' % _short(exc))
+        close_m = _CLOSE_RE['PATH'].search(text, body_start, limit)
+        return None, (close_m.end() if close_m is not None else limit), issues
+    after_limit = _next_open_start(text, json_end)
+    close = _CLOSE_RE['PATH'].search(text, json_end, after_limit)
+    if close is not None:
+        end = close.end()
+    else:
+        end = json_end
+        fence = re.match(r'\s*\x60\x60\x60[A-Za-z0-9_+.-]*\s*', text[json_end:limit])
+        if fence:
+            end = json_end + fence.end()
+        issues.append('path block missing closing marker (recovered)')
+    if json_end - i > MAX_PATH_JSON_CHARS:
+        issues.append('path block rejected: JSON is too large (%d chars)' % (json_end - i))
+        return None, (close.end() if close is not None else limit), issues
+    norm, error = keep_learning.normalize_path_block(data)
+    if error:
+        issues.append('path block ignored: ' + error)
+        return None, end, issues
+    return norm, end, issues
+
+
+def _parse_lesson_at(text: str, body_start: int) -> Tuple[Optional[Dict[str, Any]], int, List[str]]:
+    """Parse one LESSON block whose opening marker ends at body_start.
+
+    Invalid JSON consumes the region to the next block marker or end of reply so
+    lesson metadata never leaks into spoken text or streaming previews.
+    """
+    issues: List[str] = []
+    limit = _next_open_start(text, body_start)
+    i = body_start
+    while i < limit and text[i].isspace():
+        i += 1
+    if i < limit and text[i] != '{':
+        brace = text.find('{', i, limit)
+        i = brace
+    if i == -1 or i >= limit:
+        issues.append('lesson block rejected: no JSON object found')
+        close_m = _CLOSE_RE['LESSON'].search(text, body_start, limit)
+        return None, (close_m.end() if close_m is not None else limit), issues
+    try:
+        data, json_end = json.JSONDecoder().raw_decode(text, i)
+    except Exception as exc:
+        issues.append('lesson block rejected: invalid JSON (%s)' % _short(exc))
+        close_m = _CLOSE_RE['LESSON'].search(text, body_start, limit)
+        return None, (close_m.end() if close_m is not None else limit), issues
+    after_limit = _next_open_start(text, json_end)
+    close = _CLOSE_RE['LESSON'].search(text, json_end, after_limit)
+    if close is not None:
+        end = close.end()
+    else:
+        end = json_end
+        fence = re.match(r'\s*\x60\x60\x60[A-Za-z0-9_+.-]*\s*', text[json_end:limit])
+        if fence:
+            end = json_end + fence.end()
+        issues.append('lesson block missing closing marker (recovered)')
+    if json_end - i > MAX_LESSON_JSON_CHARS:
+        issues.append('lesson block rejected: JSON is too large (%d chars)' % (json_end - i))
+        return None, (close.end() if close is not None else limit), issues
+    norm, error = chat_learning.normalize_lesson_block(data)
+    if error:
+        issues.append('lesson block ignored: ' + error)
+        return None, end, issues
+    return norm, end, issues
+
+
 def _tidy_text(text: str) -> str:
     text = _EMPTY_FENCE_RE.sub('', text)
     text = '\n'.join(line.rstrip() for line in text.split('\n'))
@@ -1709,6 +1809,10 @@ def parse_blocks_with_issues(raw_text: str) -> Tuple[Dict[str, Any], List[str]]:
     blocks: List[Dict[str, Any]] = []
     followups: List[str] = []
     saw_followup = False
+    path_block: Optional[Dict[str, Any]] = None
+    saw_path = False
+    lesson_block: Optional[Dict[str, Any]] = None
+    saw_lesson = False
     pieces: List[str] = []
     pos = 0
     while True:
@@ -1743,6 +1847,24 @@ def parse_blocks_with_issues(raw_text: str) -> Tuple[Dict[str, Any], List[str]]:
                 else:
                     issues.append('extra followup block ignored (only one allowed)')
             saw_followup = True
+        elif tag == 'PATH':
+            parsed_path, end, sub_issues = _parse_path_at(text, match.end())
+            issues.extend(sub_issues)
+            if parsed_path is not None:
+                if path_block is None:
+                    path_block = parsed_path
+                else:
+                    issues.append('extra path block ignored (only one allowed)')
+            saw_path = True
+        elif tag == 'LESSON':
+            parsed_lesson, end, sub_issues = _parse_lesson_at(text, match.end())
+            issues.extend(sub_issues)
+            if parsed_lesson is not None:
+                if lesson_block is None:
+                    lesson_block = parsed_lesson
+                else:
+                    issues.append('extra lesson block ignored (only one allowed)')
+            saw_lesson = True
         else:
             parsed_blocks, end, sub_issues = _parse_study_at(text, match.end())
             issues.extend(sub_issues)
@@ -1761,7 +1883,7 @@ def parse_blocks_with_issues(raw_text: str) -> Tuple[Dict[str, Any], List[str]]:
     if stray_markers:
         issues.append('%d stray block marker(s) removed' % stray_markers)
         clean = _ANY_MARKER_RE.sub('', clean)
-    loose_marker = re.search(r'\[\[\s*/?\s*(QUIZ|DIAGRAM|STUDY|FOLLOWUP)\s*\](?!\])', clean, re.IGNORECASE)
+    loose_marker = re.search(r'\[\[\s*/?\s*(QUIZ|DIAGRAM|STUDY|FOLLOWUP|PATH|LESSON)\s*\](?!\])', clean, re.IGNORECASE)
     if loose_marker:
         # A truncated marker like [[QUIZ] carries raw JSON after it; never let marker or
         # its malformed payload reach speech/display.
@@ -1775,6 +1897,10 @@ def parse_blocks_with_issues(raw_text: str) -> Tuple[Dict[str, Any], List[str]]:
     result = {'text': clean, 'quiz': quiz, 'diagram': diagram, 'blocks': blocks}
     if saw_followup:
         result['followups'] = followups
+    if saw_path and path_block is not None:
+        result['learning_path'] = path_block
+    if saw_lesson:
+        result['lesson'] = lesson_block
     return result, issues
 
 
@@ -1858,10 +1984,12 @@ QUIZ: After the visual explanation, add a quick-check multiple-choice question (
 
 DIAGRAM: A DIAGRAM is a normal part of an answer, not a last resort. Use it on your own judgment whenever a simple custom picture makes the idea easier to understand (how something works, a cycle, a structure, a comparison, a spatial layout, a graph, a before/after state), even if the learner never mentions a diagram or picture. Keep the prose caption to 1-2 short sentences. With one DIAGRAM per reply, draw it as a finished house-style figure, not a rough whiteboard sketch: use a self-contained, well-formed SVG starting with <svg, viewBox="0 0 480 300" (480 340 only when a graph truly needs the height), role="img", aria-label, <title> then <desc> as the first two children, and one system font-family on the root such as "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif". Set the title at x=24, baseline y=44, 28 units, weight 700, fill #0f172a. Use 21-22 unit labels (never below 21), weight 600-700, ink #0f172a or slate #475569, and accent-deep #1e40af on tint. Keep a white canvas with no colored page background, 24-unit side margins, a clear left-to-right or top-down reading path, and one idea with 4-7 labelled elements and at most 35 visible words. Use rounded cards (rx 18-20, 2-unit border), hairline rules, clear whitespace, and only the house palette: ink #0f172a, cobalt #2456e6 with tint #e9f0ff and line #bfd2ff, neutral tint #f8fafc with hairline #dbe3ee, plus at most one optional amber #b45309/#fff4da comparison hue or a restrained semantic green/red pair only when meaning truly calls for it. Choose a proven layout: two equal comparison panels; a three-step process row or cycle with cobalt arrows; a three-card cause-to-effect chain ending in a cobalt-tinted outcome; an anatomy schematic with dotted callout leaders ending in 3.5-unit dots; a horizontal timeline with three dots; a simple if/else branch with rounded elbow connectors; or a small labelled graph with axes titles and units. Labels stay 2-6 words and two lines at most; place them inside cards with generous padding or clear of leaders. Plan coordinates so text never overlaps a shape, another label, an arrow or a connector line, and keep every text at least 24 units inside the sides of the viewBox (8 absolute minimum). Every arrow starts and ends on clear edges, points one way per meaning, and never crosses a word. No full-bleed colored panels, gradients, shadows, filters, emoji, decorative icons, dense flowchart clutter or arbitrary rainbow colors; colour is never the only cue. Use only plain SVG shapes, text, and inline colours. All text inside the SVG must be plain words or plain Unicode symbols, never LaTeX or Markdown. No scripts, no event handlers, no foreignObject, no HTML, no style sheets, no external images, fonts, links, or URLs; the only URL allowed is the SVG namespace. Do not put markdown fences or HTML around the SVG. The short spoken caption must make the key takeaway clear on its own without duplicating the diagram. Never refer to the diagram or to any picture, image, figure, chart or illustration in the spoken text: "as you can see", "look at the diagram", "the picture we built" and "matches the picture" are forbidden references to a visual. A quiz that depends on a picture must include the DIAGRAM block in the same reply. If you do not include a DIAGRAM block, never mention or imply a picture or diagram in the spoken text, and keep the explanation and quiz fully text-based.
 
-FOLLOWUP: For every substantive explanation, add 2-3 short follow-up questions inside one FOLLOWUP block at the very end of the reply so the learner can keep exploring the same topic. Write each question in the learner's voice, the way they would naturally ask it next, and connect it directly to the topic just explained. Make at least one question a zoom-out question: it takes the tiny unit or rule just taught and asks how the same rule would work in a much larger system, as an openly analogical leap rather than a proven fact (for example, after explaining how one neuron fires, ask what a whole brain or a larger intelligence built from such units might be like). Other questions can cover one deeper detail, one nearby or prerequisite idea, or a practical connection. If a scale-up would be misleading or empty for this topic, ask an honest connection question instead. Keep each question under 140 characters, plain text only, no markdown, no dashes, and never repeat the quiz question or offer generic filler such as "Tell me more". Skip the FOLLOWUP block for greetings, acknowledgements, quiz reactions, clarifying questions, or when the reply is only a short factual note.
+FOLLOWUP: For every substantive explanation, add 2-3 short follow-up questions inside one FOLLOWUP block at the very end of the reply so the learner can keep exploring the same topic. Write each question in the learner's voice, the way they would naturally ask it next, and connect it directly to the topic just explained. When an active learning path is present, always point these questions at the highest-priority needs_review, todo, or unchecked covered subtopics so the learner goes through and verifies everything about the topic; never repeat mastered questions. Make at least one question a zoom-out question when it fits naturally alongside coverage: it takes the tiny unit or rule just taught and asks how the same rule would work in a much larger system, as an openly analogical leap rather than a proven fact (for example, after explaining how one neuron fires, ask what a whole brain or a larger intelligence built from such units might be like). Other questions can cover one deeper detail, one nearby or prerequisite idea, or a practical connection. If a scale-up would be misleading or empty for this topic, ask an honest connection question instead. Keep each question under 140 characters, plain text only, no markdown, no dashes, and never repeat the quiz question or offer generic filler such as "Tell me more". Skip the FOLLOWUP block for greetings, acknowledgements, quiz reactions, clarifying questions, or when the reply is only a short factual note (unless an active learning path still has uncovered or unchecked items).
 
-RULES: Never mention blocks, markers, JSON, SVG, flowcharts, mind maps, timelines, tables or flashcards in the spoken text. Never read out block content or marker syntax. At most one STUDY block (up to three study aids, including at most one codereview unless the learner explicitly asks for several), at most one QUIZ, at most one DIAGRAM and at most one FOLLOWUP per reply. Blocks may appear together at the end of the reply. If you add a quiz, the spoken reply should still feel complete; do not end with a separate quiz or check question (the one open zoom-out brainstorm question is allowed). If the learner answers your quiz, respond to their choice specifically, explain the reasoning, and continue teaching. When the learner marks lines or explains a code review bug, respond to their exact mark and reasoning, confirm or fix the misunderstanding, and explain the fix and why it works. When you include no blocks, reply with plain text only.
+''' + keep_learning.path_instructions() + r'''
+
+RULES: Never mention blocks, markers, JSON, SVG, flowcharts, mind maps, timelines, tables or flashcards in the spoken text. Never read out block content or marker syntax. At most one STUDY block (up to three study aids, including at most one codereview unless the learner explicitly asks for several), at most one QUIZ, at most one DIAGRAM and at most one FOLLOWUP per reply, plus at most one PATH block. Blocks may appear together at the end of the reply. If you add a quiz, the spoken reply should still feel complete; do not end with a separate quiz or check question (the one open zoom-out brainstorm question is allowed). If the learner answers your quiz, respond to their choice specifically, explain the reasoning, and continue teaching. When the learner marks lines or explains a code review bug, respond to their exact mark and reasoning, confirm or fix the misunderstanding, and explain the fix and why it works. When you include no blocks, reply with plain text only.
 '''
 def block_instructions() -> str:
-    """Prompt fragment describing the STUDY / QUIZ / DIAGRAM protocol, including codereview."""
-    return _BLOCK_INSTRUCTIONS
+    """Prompt fragment describing the learning blocks, including the LESSON contract."""
+    return _BLOCK_INSTRUCTIONS + '\n\n' + chat_learning.lesson_instructions()
