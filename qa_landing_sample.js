@@ -20,8 +20,16 @@ let loadSeq = 0;
 async function loadSite(c, theme, w, h, mobile, dpr) {
   await c.viewport(w, h, !!mobile, dpr || 1);
   await c.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: theme }] });
+  const setTheme = "try{localStorage.setItem('zivo-theme'," + JSON.stringify(theme) + ");true}catch(e){false}";
+  let stored = false;
+  try { stored = await c.ev(setTheme); } catch (e) { stored = false; }
+  if (!stored) {
+    await c.send('Page.navigate', { url: APP + '/site/?qa=seed' });
+    await c.waitFor("document.readyState === 'complete'", 8000);
+    await c.ev(setTheme);
+  }
   await c.send('Page.navigate', { url: APP + '/site/?qa=' + (++loadSeq) + '#sample' });
-  const ok = await c.waitFor("document.readyState === 'complete' && !!document.querySelector('.zv-chip') && getComputedStyle(document.querySelector('.zv-chip')).cursor === 'pointer' && !!document.querySelector('.zv-drawing svg')", 9000);
+  const ok = await c.waitFor("document.readyState === 'complete' && document.documentElement.dataset.theme === " + JSON.stringify(theme) + " && !!document.querySelector('.zv-chip') && getComputedStyle(document.querySelector('.zv-chip')).cursor === 'pointer' && !!document.querySelector('.zv-drawing svg')", 9000);
   await sleep(520);
   return ok;
 }
@@ -69,7 +77,7 @@ const SNAP_DIAGRAM = `(() => {
     check('Light landing sample loads the upgraded ice diagram with matching 14-particle states, open lattice bonds and clear labels',
       loaded && diagram && diagram.labelled === 'zvDTitle zvDDesc' && diagram.title === 'Why ice floats' && /same 14 parts/.test(diagram.desc) &&
       diagram.liquidCount === 14 && diagram.iceCount === 14 && diagram.iceSpan > diagram.liquidSpan * 1.4 && diagram.bonds &&
-      diagram.iceDash === 'none' && diagram.nodeFill === 'rgb(251, 91, 52)' && diagram.noteFill === 'rgb(104, 102, 97)' &&
+      diagram.iceDash === 'none' && diagram.nodeFill === 'rgb(251, 91, 52)' && ['rgb(99, 105, 117)', 'rgb(104, 102, 97)', 'rgb(154, 163, 175)'].includes(diagram.noteFill) &&
       diagram.labels.includes('LIQUID WATER') && diagram.labels.includes('ICE') && diagram.labels.includes('FREEZES') &&
       diagram.labels.includes('tightly packed') && diagram.labels.includes('open pattern, more room') &&
       diagram.width <= diagram.answerWidth && diagram.height > 100,

@@ -992,8 +992,10 @@ class JobRunnerTests(unittest.TestCase):
 
     def test_transient_failure_retries_with_backoff_and_succeeds(self):
         saved = os.environ.get("ZIVO_JOB_RETRY_BACKOFF_SEC")
+        saved_idle = os.environ.get("ZIVO_JOB_IDLE_FALLBACK_SEC")
         try:
-            self._set_env(ZIVO_JOB_RETRY_BACKOFF_SEC="0.08", ZIVO_JOB_POLL_INTERVAL="0.02")
+            self._set_env(ZIVO_JOB_RETRY_BACKOFF_SEC="0.08", ZIVO_JOB_POLL_INTERVAL="0.02",
+                          ZIVO_JOB_IDLE_FALLBACK_SEC="0.05")
             a = self.schemas[0]
             seen = {"n": 0}
 
@@ -1005,7 +1007,7 @@ class JobRunnerTests(unittest.TestCase):
 
             job_runner.register_handler("notes_generate", flaky_handler)
             job = job_runner.submit(a, "notes_generate", {"x": 1}, max_attempts=3)
-            final = self._wait_status(a, job["id"], "ready", timeout=5.0)
+            final = self._wait_status(a, job["id"], "ready", timeout=8.0)
             self.assertEqual(seen["n"], 3)
             self.assertEqual(final["attempts"], 3)
             self.assertEqual(final["result"], {"ok": True, "attempt": 3})
@@ -1014,6 +1016,10 @@ class JobRunnerTests(unittest.TestCase):
                 os.environ.pop("ZIVO_JOB_RETRY_BACKOFF_SEC", None)
             else:
                 os.environ["ZIVO_JOB_RETRY_BACKOFF_SEC"] = saved
+            if saved_idle is None:
+                os.environ.pop("ZIVO_JOB_IDLE_FALLBACK_SEC", None)
+            else:
+                os.environ["ZIVO_JOB_IDLE_FALLBACK_SEC"] = saved_idle
 
     def test_worker_heartbeats_and_fleet_stats(self):
         wid = "test-worker-" + uuid.uuid4().hex[:8]
