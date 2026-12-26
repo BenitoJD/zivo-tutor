@@ -2279,6 +2279,10 @@
     var heardOpen = !!document.getElementById('zl-heard-card');
     var visible = false, kind = 'turn', label = '';
     if (callMode) { stateStrip.hidden = true; return; }
+    // This fixed pill is part of the voice workspace. In text chat the thread
+    // already shows its own Thinking row, and a fixed pill here would float over
+    // the last user message whenever the conversation scrolls.
+    if (!voiceOpen) { stateStrip.hidden = true; return; }
     if (heardOpen) { visible = true; kind = 'turn'; label = 'Your turn: check the words'; }
     else if (s === 'listening') { visible = true; kind = 'listening'; label = 'Listening'; }
     else if (s === 'thinking') { visible = true; kind = 'thinking'; label = 'Thinking'; }

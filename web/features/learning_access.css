@@ -993,6 +993,11 @@ body.zl-mode-focus-lane #thread .msg.ai.zl-focus-row:focus-within {
 .zl-state-strip[hidden] {
   display: none !important;
 }
+/* The fixed status pill is for the voice workspace only. Keep it out of text chat
+   so it cannot float over the latest user message while a reply is in flight. */
+body:not(.voice-open) .zl-state-strip {
+  display: none !important;
+}
 .zl-state-label {
   overflow: hidden;
   text-overflow: ellipsis;
