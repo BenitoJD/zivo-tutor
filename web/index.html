@@ -13211,7 +13211,7 @@ function applyChatToolActions(actions) {
   actions.forEach(function (act) {
     if (!act || typeof act !== 'object') return;
     if (act.refresh_jobs) refreshJobs = true;
-    if (act.tool === 'save_vocabulary' && act.ok) refreshReview = true;
+    if (act.refresh_review || ((act.tool === 'save_vocabulary' || act.tool === 'manage_review') && act.ok)) refreshReview = true;
     // Execute live UI actions right away
     const ua = act.ui_action;
     if (ua && typeof ua === 'object') {
@@ -13223,8 +13223,20 @@ function applyChatToolActions(actions) {
           else if (ua.overlay === 'saved' && typeof openSavedOverlay === 'function') openSavedOverlay();
           else if (ua.overlay === 'files' && typeof openFilesTracker === 'function') openFilesTracker();
           else if (ua.overlay === 'jobs_panel' && typeof openJobsPanel === 'function') openJobsPanel();
-          else if (ua.overlay === 'focus_sprint' && typeof openFocusOverlay === 'function') openFocusOverlay();
+          else if (ua.overlay === 'focus_sprint') {
+            const openFocusFromChat = function (sess) {
+              if (sess && typeof openFocusOverlay === 'function') { openFocusOverlay(sess); return; }
+              if (typeof startFocusSprint === 'function') startFocusSprint(25);
+            };
+            if (typeof apiJson === 'function') {
+              apiJson('/api/focus/current').then(function (res) {
+                openFocusFromChat(res && res.ok && res.data ? res.data.session : null);
+              }).catch(function () { openFocusFromChat(null); });
+            } else openFocusFromChat(null);
+          }
           else if (ua.overlay === 'new_chat' && typeof newChat === 'function') newChat();
+          else if (ua.overlay === 'writing_panel' && typeof openWritingPanel === 'function') openWritingPanel();
+          else if (ua.overlay === 'speaking_start' && typeof startSpeakingFromPage === 'function') startSpeakingFromPage();
         } else if (ua.type === 'preference' && ua.changes) {
           if (ua.changes.theme && typeof applyTheme === 'function') { themePref = ua.changes.theme; applyTheme(true); }
           if (typeof ua.changes.voice_enabled === 'boolean' && typeof setVoiceEnabled === 'function') {
@@ -13235,6 +13247,27 @@ function applyChatToolActions(actions) {
           }
         } else if (ua.type === 'rename_chat' && ua.title) {
           try { if (typeof loadHistorySessions === 'function') loadHistorySessions(); } catch (e) {}
+        } else if (ua.type === 'open_exam' && ua.exam_id && typeof openExam === 'function') {
+          openExam(ua.exam_id);
+        } else if (ua.type === 'profile' && ua.profile && typeof applyProfileSnapshot === 'function') {
+          applyProfileSnapshot({ profile: ua.profile }, false);
+        } else if (ua.type === 'goal_space') {
+          currentGoalSpaceId = (ua.goal_space_id !== undefined && ua.goal_space_id !== null) ? Number(ua.goal_space_id) : null;
+          if (currentGoalSpaceId && typeof goalSpaces !== 'undefined' && Array.isArray(goalSpaces)
+              && !goalSpaces.some(function (g) { return g.id === currentGoalSpaceId; })
+              && typeof loadGoalSpaces === 'function') {
+            loadGoalSpaces().then(function () { try { updateTeachUI(); } catch (e) {} }).catch(function () { try { updateTeachUI(); } catch (e) {} });
+          } else {
+            try { if (typeof updateTeachUI === 'function') updateTeachUI(); } catch (e) {}
+          }
+        } else if (ua.type === 'goal_spaces_changed' && typeof loadGoalSpaces === 'function') {
+          loadGoalSpaces().then(function () { try { updateTeachUI(); } catch (e) {} }).catch(function () {});
+        } else if (ua.type === 'download' && ua.url) {
+          try {
+            const a = document.createElement('a');
+            a.href = String(ua.url); a.download = ''; a.style.display = 'none';
+            document.body.appendChild(a); a.click(); a.remove();
+          } catch (e) {}
         }
       } catch (e) {}
     }

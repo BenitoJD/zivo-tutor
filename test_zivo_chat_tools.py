@@ -7,6 +7,7 @@ import os
 import subprocess
 import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 import tenant
@@ -46,7 +47,9 @@ class WorkspaceSnapshotTests(unittest.TestCase):
         self.assertEqual(snap["sources"][0]["document_id"], "doc_abcd")
         self.assertEqual(snap["vocab"]["count"], 12)
         self.assertEqual(snap["vocab"]["due_now"], 2)
-        self.assertEqual(snap["vocab"]["recent"], [{"id": 7, "term": "entropy"}])
+        self.assertEqual(snap["vocab"]["recent"][0]["id"], 7)
+        self.assertEqual(snap["vocab"]["recent"][0]["term"], "entropy")
+        self.assertIn("meaning", snap["vocab"]["recent"][0])
         self.assertEqual(snap["review_summary"]["due_now"], 4)
         self.assertEqual(snap["plan"][0]["title"], "Read Ch 2")
 
@@ -164,6 +167,112 @@ class ExecuteActionsTests(unittest.TestCase):
         self.assertTrue(res_rename[0]["ok"])
         self.assertEqual(res_rename[0]["ui_action"], {"type": "rename_chat", "title": "Quantum chat"})
 
+    def test_audiobook_retry_checks_existence_readiness_and_tts(self):
+        with mock.patch.object(zivo_chat_tools.audiobooks, "get_book", return_value=None), \
+             mock.patch.object(zivo_chat_tools.audiobooks, "start_job_for_book", side_effect=AssertionError("must not queue missing book")):
+            res_missing = zivo_chat_tools.execute_actions(
+                [{"type": "manage_item", "target": "audiobook", "action": "retry", "id": 9999}],
+                sid="s1", is_guest=False,
+            )
+        self.assertFalse(res_missing[0]["ok"])
+        self.assertIn("not found", res_missing[0]["error"])
+
+        ready_book = {"id": 3, "title": "Ready Book", "status": "ready", "job_id": ""}
+        with mock.patch.object(zivo_chat_tools.audiobooks, "get_book", return_value=ready_book), \
+             mock.patch.object(zivo_chat_tools.audiobooks, "start_job_for_book", side_effect=AssertionError("must not rebuild ready book")):
+            res_ready = zivo_chat_tools.execute_actions(
+                [{"type": "manage_item", "target": "audiobook", "action": "retry", "id": 3}],
+                sid="s1", is_guest=False,
+            )
+        self.assertTrue(res_ready[0]["ok"])
+        self.assertEqual(res_ready[0]["status"], "ready")
+        self.assertIn("already ready", res_ready[0]["summary"])
+
+        failed_book = {"id": 4, "title": "Failed Book", "status": "failed", "job_id": ""}
+        with mock.patch.object(zivo_chat_tools.audiobooks, "get_book", return_value=failed_book), \
+             mock.patch.object(zivo_chat_tools.cloud_speech, "tts_available", return_value=False):
+            res_no_tts = zivo_chat_tools.execute_actions(
+                [{"type": "manage_item", "target": "audiobook", "action": "retry", "id": 4}],
+                sid="s1", is_guest=False,
+            )
+        self.assertFalse(res_no_tts[0]["ok"])
+        self.assertIn("DEEPINFRA_API_KEY", res_no_tts[0]["error"])
+
+        with mock.patch.object(zivo_chat_tools.audiobooks, "get_book", return_value=failed_book), \
+             mock.patch.object(zivo_chat_tools.cloud_speech, "tts_available", return_value=True), \
+             mock.patch.object(zivo_chat_tools.audiobooks, "reset_for_retry", return_value={**failed_book, "status": "queued"}), \
+             mock.patch.object(zivo_chat_tools.audiobooks, "start_job_for_book", return_value={"id": "job_retry_1"}) as start_job:
+            res_retry = zivo_chat_tools.execute_actions(
+                [{"type": "manage_item", "target": "audiobook", "action": "retry", "id": 4}],
+                sid="s1", is_guest=False,
+            )
+        self.assertTrue(res_retry[0]["ok"])
+        self.assertEqual(res_retry[0]["job_id"], "job_retry_1")
+        start_job.assert_called_once_with(4)
+
+    def test_frontend_focus_sprint_action_opens_current_or_starts_sprint(self):
+        html = (Path(__file__).resolve().parent / "web" / "index.html").read_text(encoding="utf-8")
+        snippet = html[html.index("ua.overlay === 'focus_sprint'"):html.index("ua.overlay === 'new_chat'")]
+        self.assertIn("/api/focus/current", snippet)
+        self.assertIn("openFocusOverlay(sess)", snippet)
+        self.assertIn("startFocusSprint(25)", snippet)
+
+    def test_tutor_system_prompt_documents_workspace_chat_tools(self):
+        import tutor_app
+        for tool_name in (
+            "get_workspace_state", "create_audiobook", "create_study_material",
+            "manage_study_items", "manage_review", "manage_sources", "manage_profile",
+            "manage_today", "manage_practice", "manage_account",
+            "control_workspace", "update_ui_settings",
+        ):
+            self.assertIn(tool_name, tutor_app.SYSTEM)
+        self.assertIn("at most 8 workspace actions", tutor_app.SYSTEM)
+
+    def test_guest_is_blocked_from_new_write_actions_and_can_open_new_panels(self):
+        actions = [
+            {"type": "manage_review", "operation": "answer", "item_id": 1, "selected": 0},
+            {"type": "manage_sources", "operation": "add_text", "text": "A long enough source text for testing."},
+            {"type": "manage_profile", "operation": "update_profile", "name": "Ada"},
+            {"type": "manage_today", "operation": "complete_task", "task_key": "x"},
+            {"type": "manage_practice", "operation": "create_exam"},
+            {"type": "manage_account", "operation": "backup"},
+            {"type": "create_recap", "text": "Study recap notes."},
+        ]
+        res = zivo_chat_tools.execute_actions(actions, sid="s", is_guest=True)
+        self.assertEqual(len(res), len(actions))
+        self.assertTrue(all((not r["ok"]) and "Sign in" in r["error"] for r in res))
+        ui = zivo_chat_tools.execute_actions([
+            {"type": "navigate_ui", "overlay": "writing_panel"},
+            {"type": "navigate_ui", "overlay": "speaking_start"},
+        ], sid="s", is_guest=True)
+        self.assertTrue(all(r["ok"] for r in ui))
+        self.assertEqual(ui[0]["ui_action"], {"type": "overlay", "overlay": "writing_panel"})
+        self.assertEqual(ui[1]["ui_action"], {"type": "overlay", "overlay": "speaking_start"})
+
+    def test_new_feature_actions_return_honest_cards(self):
+        with mock.patch.object(zivo_chat_tools.history_db, "review_quiz_answer", return_value={
+                 "correct": True, "correct_text": "Cells", "explanation": "Cells divide."}), \
+             mock.patch.object(zivo_chat_tools.history_db, "update_learner_profile", return_value={"name": "Ada", "prefs": {}}), \
+             mock.patch.object(zivo_chat_tools.history_db, "set_daily_task_done", return_value={"day": "2026-12-26", "task_key": "warmup", "done": True}), \
+             mock.patch.object(zivo_chat_tools.history_db, "write_backup", return_value={"name": "b.tar.gz", "archive_bytes": 123}):
+            res = zivo_chat_tools.execute_actions([
+                {"type": "manage_review", "operation": "answer", "item_id": 3, "selected": 0, "confidence": "sure"},
+                {"type": "manage_profile", "operation": "update_profile", "name": "Ada", "explanation_style": "steps"},
+                {"type": "manage_today", "operation": "complete_task", "task_key": "warmup"},
+                {"type": "manage_account", "operation": "backup"},
+            ], sid="s", is_guest=False)
+        self.assertTrue(all(r["ok"] for r in res))
+        self.assertIn("Correct", res[0]["summary"])
+        self.assertEqual(res[1]["ui_action"]["type"], "profile")
+        self.assertEqual(res[2]["page"], "today")
+        self.assertIn("123", res[3]["summary"])
+
+        denied = zivo_chat_tools.execute_actions([
+            {"type": "manage_account", "operation": "delete_chats"},
+            {"type": "manage_account", "operation": "delete_everything", "confirm": "nope"},
+        ], sid="s", is_guest=False)
+        self.assertTrue(all((not r["ok"]) and "confirm" in r["error"] for r in denied))
+
     def test_child_env_allows_spool_and_context_without_secrets(self):
         self.assertIn("ZIVO_ACTION_SPOOL", tenant._CHILD_ENV_KEYS)
         self.assertIn("ZIVO_CONTEXT_FILE", tenant._CHILD_ENV_KEYS)
@@ -219,6 +328,52 @@ class PiExtensionRoundTripTests(unittest.TestCase):
             self.assertEqual([a["type"] for a in actions], [
                 "create_audiobook", "create_quiz_pack", "manage_plan", "rename_chat", "navigate_ui", "set_preference"
             ])
+
+    def test_zivo_tools_extension_exposes_and_spools_new_feature_tools(self):
+        with tempfile.TemporaryDirectory() as td:
+            ctx_path = os.path.join(td, "ctx.json")
+            spool_path = os.path.join(td, "actions.jsonl")
+            with open(ctx_path, "w", encoding="utf-8") as fh:
+                json.dump({"review_due": [{"id": 4, "kind": "quiz", "prompt": "Q?", "options": ["a", "b", "c", "d"]}], "profile": {"name": "Ada"}}, fh)
+            script = r"""
+(async () => {
+  const { createJiti } = await import('@earendil-works/pi-coding-agent/node_modules/jiti/lib/jiti.mjs').catch(async () => import('jiti'));
+  const jiti = createJiti(import.meta.url);
+  const mod = await jiti.import('./extensions/zivo-tools.ts');
+  const tools = new Map();
+  mod.default({ registerTool: (t) => tools.set(t.name, t) });
+  const names = [...tools.keys()].sort();
+  await tools.get('manage_review').execute('1', { operation: 'answer', item_id: 4, selected: 1, confidence: 'sure' });
+  await tools.get('manage_sources').execute('2', { operation: 'add_text', title: 'Bio notes', text: 'Cells divide by mitosis.' });
+  await tools.get('manage_profile').execute('3', { operation: 'update_profile', name: 'Ada', explanation_style: 'steps' });
+  await tools.get('manage_today').execute('4', { operation: 'complete_task', task_key: 'warmup' });
+  await tools.get('manage_practice').execute('5', { operation: 'create_exam', title: 'Bio mock', count: 5 });
+  await tools.get('manage_account').execute('6', { operation: 'list_backups' });
+  await tools.get('create_study_material').execute('7', { kind: 'recap' });
+  await tools.get('control_workspace').execute('8', { overlay: 'writing_panel' });
+  console.log(JSON.stringify({ names }));
+})().catch((e) => { console.error(e); process.exit(1); });
+"""
+            env = dict(os.environ, ZIVO_CONTEXT_FILE=ctx_path, ZIVO_ACTION_SPOOL=spool_path)
+            proc = subprocess.run(
+                ["node", "-e", script],
+                cwd=os.path.join(os.path.dirname(os.path.abspath(__file__)), "harness"),
+                env=env, capture_output=True, text=True, check=True,
+            )
+            names = json.loads(proc.stdout.strip())["names"]
+            self.assertEqual(names, sorted([
+                "get_workspace_state", "create_audiobook", "create_study_material",
+                "manage_study_items", "manage_review", "manage_sources", "manage_profile",
+                "manage_today", "manage_practice", "manage_account", "control_workspace",
+                "update_ui_settings",
+            ]))
+            actions = zivo_chat_tools.read_action_spool(spool_path)
+            self.assertEqual([a["type"] for a in actions], [
+                "manage_review", "manage_sources", "manage_profile", "manage_today",
+                "manage_practice", "manage_account", "create_recap", "navigate_ui",
+            ])
+            self.assertEqual(actions[0]["selected"], 1)
+            self.assertEqual(actions[7]["overlay"], "writing_panel")
 
 
 if __name__ == "__main__":
