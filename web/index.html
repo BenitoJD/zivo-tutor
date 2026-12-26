@@ -6139,7 +6139,7 @@ html[data-theme="dark"] .composer .send:disabled{background:var(--soft)!importan
 .composer-meta .voice-speed-btn:hover,.composer-meta .teach-btn:hover,.composer-meta .voice-speed-btn[aria-expanded="true"],.composer-meta .teach-btn[aria-expanded="true"]{background:var(--soft)!important;color:var(--ink)!important}
 
 /* ── Chat: clean conversation column, no decorative framing ──────────── */
-.thread{max-width:768px!important;padding:24px clamp(16px,4vw,24px) calc(176px + env(safe-area-inset-bottom))!important}
+.thread{max-width:768px!important;padding:24px clamp(16px,4vw,24px) calc(var(--composer-wrap-h, calc(118px + env(safe-area-inset-bottom))) + 48px)!important}
 .msg{margin:0 0 30px!important;gap:0!important}
 .msg.ai:not(.is-working) > .avatar{display:none!important}
 .msg.ai:not(.is-working) .ai-name{display:none!important}
@@ -6393,7 +6393,7 @@ html[data-theme="dark"] .sys-banner{background:#2a261c!important;border-bottom-c
   .reason-btn{height:30px!important;padding:0 6px!important;font-size:12px!important}
   .reason-label{min-width:22px!important}
   .composer-meta{margin-top:4px!important}
-  .thread{padding:18px 14px calc(150px + env(safe-area-inset-bottom))!important}
+  .thread{padding:18px 14px calc(var(--composer-wrap-h, calc(104px + env(safe-area-inset-bottom))) + 40px)!important}
   .msg{margin-bottom:26px!important}
   .msg.user:not(.live-msg) .bubble{max-width:86%!important;font-size:15px!important;padding:9px 14px!important;border-radius:22px!important}
   .ai-text{font-size:15.25px!important;line-height:1.66!important}

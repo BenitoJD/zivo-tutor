@@ -201,7 +201,7 @@ const THOUGHT_SNAP = `(() => {
       JSON.stringify({ phase: live.phase, phaseText: live.phaseText, effort: live.effort, time: live.time, streamLen: live.streamLen, traceH: live.traceH, traceScrollH: live.traceScrollH, traceAtBottom: live.traceAtBottom, chev: live.chevTransform }));
 
     // Wheel-scroll up pauses follow and reveals Latest; click Latest returns to newest.
-    const trCenter = await c.ev("(() => { const r=document.querySelector('.msg.ai.is-working .work-trace').getBoundingClientRect(); return {x:Math.round(r.left+r.width/2), y:Math.round(r.top+r.height/2)}; })()");
+    const trCenter = await c.ev("(() => { const tr=document.querySelector('.msg.ai.is-working .work-trace'); tr.scrollIntoView({ block: 'center' }); const r=tr.getBoundingClientRect(); return {x:Math.round(r.left+r.width/2), y:Math.round(r.top+r.height/2)}; })()");
     for (let i = 0; i < 3; i++) { await c.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: trCenter.x, y: trCenter.y, deltaX: 0, deltaY: -120 }); await sleep(70); }
     await sleep(180);
     const scrolled = await c.ev(SNAP);
