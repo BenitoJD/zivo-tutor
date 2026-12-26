@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Zivo Blog - study smarter, learn faster, remember more</title>
-<meta name="description" content="Zivo Blog features plain-language study guides on active recall, spaced repetition, exam planning and learning with AI. 22 articles.">
-<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<meta name="description" content="Practical Zivo Blog guides on active recall, spaced repetition, exam prep, AI tutors and education technology. 22 evidence-based study guides with clear steps.">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
 <meta name="application-name" content="Zivo">
+<meta name="author" content="Zivo Learning Team">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f4f2ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14181f" media="(prefers-color-scheme: dark)">
@@ -21,7 +22,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Zivo">
 <meta property="og:title" content="Zivo Blog - study smarter, learn faster, remember more">
-<meta property="og:description" content="Zivo Blog features plain-language study guides on active recall, spaced repetition, exam planning and learning with AI. 22 articles.">
+<meta property="og:description" content="Practical Zivo Blog guides on active recall, spaced repetition, exam prep, AI tutors and education technology. 22 evidence-based study guides with clear steps.">
 <meta property="og:url" content="{{SITE_BASE}}/blog/">
 <meta property="og:image" content="{{SITE_BASE}}/assets/og-image.png">
 <meta property="og:image:width" content="1200">
@@ -30,7 +31,7 @@
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Zivo Blog - study smarter, learn faster, remember more">
-<meta name="twitter:description" content="Zivo Blog features plain-language study guides on active recall, spaced repetition, exam planning and learning with AI. 22 articles.">
+<meta name="twitter:description" content="Practical Zivo Blog guides on active recall, spaced repetition, exam prep, AI tutors and education technology. 22 evidence-based study guides with clear steps.">
 <meta name="twitter:image" content="{{SITE_BASE}}/assets/og-image.png">
 
 <script type="application/ld+json">
@@ -38,37 +39,78 @@
   "@context": "https://schema.org",
   "@graph": [
     {
+      "@type": "Organization",
+      "@id": "{{SITE_BASE}}/#organization",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "url": "{{SITE_BASE}}/",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "{{SITE_BASE}}/assets/apple-touch-icon.png",
+        "width": 180,
+        "height": 180
+      },
+      "sameAs": [
+        "https://github.com/BenitoJD/zivo-tutor"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "{{SITE_BASE}}/#website",
+      "url": "{{SITE_BASE}}/",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "description": "A calm tutor you can type to or talk with at zivo.fyi.",
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "{{SITE_BASE}}/#organization"
+      }
+    },
+    {
       "@type": "Blog",
       "@id": "{{SITE_BASE}}/blog/#blog",
       "url": "{{SITE_BASE}}/blog/",
       "name": "Zivo Blog",
-      "description": "Zivo Blog features plain-language study guides on active recall, spaced repetition, exam planning and learning with AI. 22 articles.",
+      "description": "Practical Zivo Blog guides on active recall, spaced repetition, exam prep, AI tutors and education technology. 22 evidence-based study guides with clear steps.",
       "publisher": {
-        "@id": "{{SITE_BASE}}/#author"
+        "@id": "{{SITE_BASE}}/#organization"
       },
       "isPartOf": {
         "@id": "{{SITE_BASE}}/#website"
       },
-      "inLanguage": "en"
+      "inLanguage": "en",
+      "dateModified": "2026-12-26T22:47:24+05:30",
+      "hasPart": [
+        {
+          "@id": "{{SITE_BASE}}/blog/#articles"
+        },
+        {
+          "@id": "{{SITE_BASE}}/blog/#categories"
+        }
+      ]
     },
     {
       "@type": "WebPage",
       "@id": "{{SITE_BASE}}/blog/#webpage",
       "url": "{{SITE_BASE}}/blog/",
-      "name": "Zivo Blog - study smarter, learn faster and remember more",
-      "description": "Zivo Blog features plain-language study guides on active recall, spaced repetition, exam planning and learning with AI. 22 articles.",
+      "name": "Zivo Blog - study smarter, learn faster, remember more",
+      "description": "Practical Zivo Blog guides on active recall, spaced repetition, exam prep, AI tutors and education technology. 22 evidence-based study guides with clear steps.",
       "isPartOf": {
         "@id": "{{SITE_BASE}}/#website"
       },
-      "about": {
-        "@id": "{{SITE_BASE}}/#software"
+      "mainEntity": {
+        "@id": "{{SITE_BASE}}/blog/#blog"
       },
       "inLanguage": "en",
+      "dateModified": "2026-12-26T22:47:24+05:30",
       "breadcrumb": {
         "@id": "{{SITE_BASE}}/blog/#breadcrumb"
       },
-      "mainEntity": {
-        "@id": "{{SITE_BASE}}/blog/#blog"
+      "primaryImageOfPage": {
+        "@type": "ImageObject",
+        "url": "{{SITE_BASE}}/assets/og-image.png",
+        "width": 1200,
+        "height": 630
       }
     },
     {
@@ -92,6 +134,9 @@
     {
       "@type": "ItemList",
       "@id": "{{SITE_BASE}}/blog/#articles",
+      "name": "Zivo Blog articles",
+      "itemListOrder": "https://schema.org/ItemListOrderDescending",
+      "numberOfItems": 22,
       "itemListElement": [
         {
           "@type": "ListItem",
@@ -226,6 +271,50 @@
           "name": "How to Remember Numbers: The 00 to 99 Peg System"
         }
       ]
+    },
+    {
+      "@type": "ItemList",
+      "@id": "{{SITE_BASE}}/blog/#categories",
+      "name": "Zivo Blog categories",
+      "numberOfItems": 6,
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Learning Science",
+          "url": "{{SITE_BASE}}/blog/category/learning-science/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Study Systems",
+          "url": "{{SITE_BASE}}/blog/category/study-systems/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Exam Prep",
+          "url": "{{SITE_BASE}}/blog/category/exam-prep/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "AI & Learning",
+          "url": "{{SITE_BASE}}/blog/category/ai-learning/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 5,
+          "name": "Education Technology",
+          "url": "{{SITE_BASE}}/blog/category/edtech/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 6,
+          "name": "Zivo Guides",
+          "url": "{{SITE_BASE}}/blog/category/zivo-guides/"
+        }
+      ]
     }
   ]
 }
@@ -296,7 +385,7 @@
       <div class="section-head">
         <p class="kicker">Learning Science</p>
         <h2 id="learning-science-title">Learning Science</h2>
-        <p>How memory, attention and retrieval actually work, translated into study moves you can use today.</p>
+        <p>How memory, attention and retrieval actually work, translated into study moves you can use today. <a class="blog-cat-all" href="category/learning-science/">All Learning Science guides</a></p>
       </div>
       <div class="blog-grid blog-grid-3">
         <article class="blog-card" data-category="learning-science">
@@ -385,7 +474,7 @@
       <div class="section-head">
         <p class="kicker">Study Systems</p>
         <h2 id="study-systems-title">Study Systems</h2>
-        <p>Notes, flashcards, schedules and routines that survive a busy week.</p>
+        <p>Notes, flashcards, schedules and routines that survive a busy week. <a class="blog-cat-all" href="category/study-systems/">All Study Systems guides</a></p>
       </div>
       <div class="blog-grid blog-grid-3">
         <article class="blog-card" data-category="study-systems">
@@ -452,7 +541,7 @@
       <div class="section-head">
         <p class="kicker">Exam Prep</p>
         <h2 id="exam-prep-title">Exam Prep</h2>
-        <p>Plans and practice habits for tests, revision weeks and the night before.</p>
+        <p>Plans and practice habits for tests, revision weeks and the night before. <a class="blog-cat-all" href="category/exam-prep/">All Exam Prep guides</a></p>
       </div>
       <div class="blog-grid blog-grid-3">
         <article class="blog-card" data-category="exam-prep">
@@ -497,7 +586,7 @@
       <div class="section-head">
         <p class="kicker">AI &amp; Learning</p>
         <h2 id="ai-learning-title">AI &amp; Learning</h2>
-        <p>Using AI tutors and study tools with clear eyes, honest limits and good habits.</p>
+        <p>Using AI tutors and study tools with clear eyes, honest limits and good habits. <a class="blog-cat-all" href="category/ai-learning/">All AI &amp; Learning guides</a></p>
       </div>
       <div class="blog-grid blog-grid-3">
         <article class="blog-card" data-category="ai-learning">
@@ -531,7 +620,7 @@
       <div class="section-head">
         <p class="kicker">Education Technology</p>
         <h2 id="edtech-title">Education Technology</h2>
-        <p>AI tutors, classroom tools, online learning and the evidence behind education technology.</p>
+        <p>AI tutors, classroom tools, online learning and the evidence behind education technology. <a class="blog-cat-all" href="category/edtech/">All Education Technology guides</a></p>
       </div>
       <div class="blog-grid blog-grid-3">
         <article class="blog-card" data-category="edtech">
@@ -554,7 +643,7 @@
       <div class="section-head">
         <p class="kicker">Zivo Guides</p>
         <h2 id="zivo-guides-title">Zivo Guides</h2>
-        <p>Practical ways to study with Zivo&#x27;s workspace, from uploads to review reminders.</p>
+        <p>Practical ways to study with Zivo&#x27;s workspace, from uploads to review reminders. <a class="blog-cat-all" href="category/zivo-guides/">All Zivo Guides guides</a></p>
       </div>
       <div class="blog-grid blog-grid-3">
         <article class="blog-card" data-category="zivo-guides">

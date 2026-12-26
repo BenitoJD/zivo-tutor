@@ -271,15 +271,30 @@ class BlogSchemaTests(unittest.TestCase):
         self.assertIn('Open Zivo free at', page)
         self.assertIn('https://zivo.fyi', page)
         self.assertIn('aria-current="page">Blog</a>', page)
+        self.assertIn('<meta name="author" content="Zivo Learning Team">', page)
+        self.assertIn('<meta property="article:author" content="{{SITE_BASE}}/about/">', page)
+        self.assertIn('<a href="../../about/">Zivo Learning Team</a>', page)
+        self.assertIn('<a class="blog-chip" href="../category/study-systems/">Study Systems</a>', page)
+        self.assertIn('<a href="../category/study-systems/">Study Systems</a><span>/</span><span aria-current="page">', page)
+        self.assertIn('<span>Published <time datetime="2026-12-26">26 December 2026</time></span>', page)
+        self.assertIn('<span>Updated <time datetime="2026-12-26">26 December 2026</time></span>', page)
+        self.assertIn('class="blog-cite"', page)
+        self.assertIn('Cite this guide:</b> Zivo Learning Team', page)
         blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)
         self.assertEqual(len(blocks), 1)
         data = json.loads(blocks[0])
         graph = data['@graph']
         types = [n['@type'] for n in graph]
-        self.assertIn('WebPage', types)
-        self.assertIn('BreadcrumbList', types)
-        self.assertIn('BlogPosting', types)
-        self.assertIn('FAQPage', types)
+        for expected_type in ('Organization', 'WebSite', 'Blog', 'WebPage', 'BreadcrumbList', 'BlogPosting', 'FAQPage', 'HowTo'):
+            self.assertIn(expected_type, types)
+        org = [n for n in graph if n['@type'] == 'Organization' and n.get('@id', '').endswith('/#organization')][0]
+        self.assertEqual(org['name'], 'Zivo')
+        self.assertEqual(org['logo']['url'], '{{SITE_BASE}}/assets/apple-touch-icon.png')
+        website = [n for n in graph if n['@type'] == 'WebSite'][0]
+        self.assertEqual(website['publisher']['@id'], org['@id'])
+        breadcrumb = [n for n in graph if n['@type'] == 'BreadcrumbList'][0]
+        self.assertEqual(len(breadcrumb['itemListElement']), 4)
+        self.assertEqual(breadcrumb['itemListElement'][2]['item'], '{{SITE_BASE}}/blog/category/study-systems/')
         faq = [n for n in graph if n['@type'] == 'FAQPage'][0]
         self.assertEqual(len(faq['mainEntity']), 2)
         for item in faq['mainEntity']:
@@ -288,7 +303,18 @@ class BlogSchemaTests(unittest.TestCase):
         posting = [n for n in graph if n['@type'] == 'BlogPosting'][0]
         self.assertEqual(posting['headline'], post['title'])
         self.assertEqual(posting['author']['name'], 'Zivo Learning Team')
+        self.assertEqual(posting['publisher']['@id'], '{{SITE_BASE}}/#organization')
+        self.assertEqual(posting['url'], '{{SITE_BASE}}/blog/new-study-guide/')
+        self.assertTrue(posting['isAccessibleForFree'])
         self.assertIn('citation', posting)
+        self.assertTrue(posting['about'])
+        self.assertIn('speakable', posting)
+        self.assertIn('.blog-answer p', posting['speakable']['cssSelector'])
+        howto = [n for n in graph if n['@type'] == 'HowTo'][0]
+        self.assertEqual(howto['name'], 'Four steps')
+        self.assertEqual(len(howto['step']), 4)
+        self.assertEqual(howto['step'][0]['name'], 'Choose')
+        self.assertEqual(howto['step'][0]['@type'], 'HowToStep')
         # Related cards on a post page use ../slug/ links and ../slug/cover.svg images.
         self.assertIn('href="../second-guide/"', page)
         self.assertIn('src="../second-guide/cover.svg"', page)
@@ -304,6 +330,20 @@ class BlogSchemaTests(unittest.TestCase):
         # Related section uses the blog grid and shows the other post only.
         self.assertEqual(page.count('class="blog-card"'), 1)
 
+    def test_faq_heading_renders_once_with_custom_title(self):
+        post = fake_post()
+        blocks = list(post['blocks'])
+        faq_index = [i for i, b in enumerate(blocks) if b['type'] == 'faq'][0]
+        blocks.insert(faq_index, {'type': 'heading', 'level': 2, 'text': 'Common questions about study habits'})
+        html, toc = blog_site.render_blocks(blocks)
+        self.assertEqual(html.count('>Frequently asked questions</h2>'), 0)
+        self.assertEqual(html.count('>Common questions about study habits</h2>'), 1)
+        labels = [label for _anchor, label in toc]
+        self.assertEqual(labels.count('Common questions about study habits'), 1)
+        self.assertIn('class="blog-faq"', html)
+        self.assertIn('How long should a session be?', html)
+        self.assertEqual(len(re.findall(r'<h2\b', html)), len([b for b in blocks if b['type'] == 'heading' and b.get('level', 2) == 2]))
+
     def test_index_manifest_and_rss(self):
         posts = [
             fake_post(),
@@ -316,17 +356,27 @@ class BlogSchemaTests(unittest.TestCase):
         self.assertIn('href="new-study-guide/"', index)
         self.assertIn('src="new-study-guide/cover.svg"', index)
         self.assertIn('href="#learning-science"', index)
+        self.assertIn('href="category/learning-science/"', index)
         self.assertIn('href="feed.xml"', index)
         # 1 featured card plus 1 card in each category section (2 posts, two categories).
         self.assertEqual(index.count('<article class="blog-card'), 3)
         ld = json.loads(re.findall(r'<script type="application/ld\+json">(.*?)</script>', index, re.S)[0])
         types = [n['@type'] for n in ld['@graph']]
+        self.assertIn('Organization', types)
+        self.assertIn('WebSite', types)
         self.assertIn('Blog', types)
         self.assertIn('ItemList', types)
+        category_lists = [n for n in ld['@graph'] if n.get('@id') == '{{SITE_BASE}}/blog/#categories']
+        self.assertEqual(len(category_lists), 1)
+        self.assertEqual(len(category_lists[0]['itemListElement']), 2)
         manifest = json.loads(blog_site.render_manifest(posts))
         self.assertEqual(manifest['count'], 2)
         self.assertEqual(manifest['posts'][0]['url'], '{{SITE_BASE}}/blog/new-study-guide/')
         self.assertEqual(manifest['posts'][0]['category_name'], 'Study Systems')
+        self.assertEqual(manifest['posts'][0]['category_path'], '/blog/category/study-systems/')
+        study_cat = [c for c in manifest['categories'] if c['slug'] == 'study-systems'][0]
+        self.assertEqual(study_cat['post_count'], 1)
+        self.assertEqual(study_cat['url'], '{{SITE_BASE}}/blog/category/study-systems/')
         rss = blog_site.render_rss(posts)
         root = ET.fromstring(rss)
         items = root.findall('./channel/item')
@@ -334,6 +384,10 @@ class BlogSchemaTests(unittest.TestCase):
         self.assertEqual(items[0].findtext('link'), '{{SITE_BASE}}/blog/new-study-guide/')
         self.assertEqual(items[0].findtext('category'), 'Study Systems')
         self.assertTrue(items[0].findtext('pubDate').endswith('+0530'))
+        self.assertEqual(items[0].findtext('{http://purl.org/dc/elements/1.1/}creator'), 'Zivo Learning Team')
+        encoded = items[0].findtext('{http://purl.org/rss/1.0/modules/content/}encoded')
+        self.assertIn('Quick answer:', encoded)
+        self.assertIn('Read the full guide on Zivo Blog', encoded)
 
     def test_render_all_updates_site_files_idempotently_and_removes_stale(self):
         with tempfile.TemporaryDirectory() as td:
@@ -349,6 +403,7 @@ class BlogSchemaTests(unittest.TestCase):
             result = blog_site.render_all(site, posts_dir)
             self.assertEqual(result['posts'], 2)
             for rel in ('blog/index.html', 'blog/feed.xml', 'blog/posts.json',
+                        'blog/category/study-systems/index.html',
                         'blog/new-study-guide/index.html', 'blog/new-study-guide/cover.svg',
                         'blog/second-guide/index.html'):
                 self.assertTrue((site / rel).is_file(), rel)
@@ -356,10 +411,16 @@ class BlogSchemaTests(unittest.TestCase):
             sitemap_once = (site / 'sitemap.xml').read_text(encoding='utf-8')
             llms_once = (site / 'llms.txt').read_text(encoding='utf-8')
             self.assertIn('{{SITE_BASE}}/blog/new-study-guide/', sitemap_once)
+            self.assertIn('{{SITE_BASE}}/blog/category/study-systems/', sitemap_once)
+            self.assertIn('<image:image>', sitemap_once)
+            self.assertIn('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"', sitemap_once)
+            ET.fromstring(sitemap_once.replace('{{SITE_BASE}}', 'https://zivo.test/site'))
             self.assertEqual(sitemap_once.count('zivo-blog:sitemap:start'), 1)
             self.assertEqual(llms_once.count('zivo-blog:llms:start'), 1)
             self.assertIn('## Blog', llms_once)
             self.assertIn('Second Guide for Learners', llms_once)
+            self.assertIn('{{SITE_BASE}}/blog/category/study-systems/', llms_once)
+            self.assertIn('Quick answer:', llms_once)
             # Idempotent second pass leaves the managed blocks unchanged.
             blog_site.render_all(site, posts_dir)
             self.assertEqual(sitemap_once, (site / 'sitemap.xml').read_text(encoding='utf-8'))
@@ -1145,6 +1206,12 @@ class BlogSeedContentTests(unittest.TestCase):
             self.assertIn('<link rel="canonical" href="{{SITE_BASE}}/blog/%s/">' % post['slug'], page)
             self.assertIn('class="answer blog-answer"', page)
             self.assertIn('class="blog-prose"', page)
+            self.assertEqual(page.count('<h1'), 1, post['slug'])
+            self.assertEqual(page.count('class="blog-faq"'), 1, post['slug'])
+            h2_texts = [re.sub(r'<[^>]+>', '', t).strip() for t in re.findall(r'<h2\b[^>]*>(.*?)</h2>', page, re.S)]
+            self.assertEqual(len(h2_texts), len(set(h2_texts)), post['slug'])
+            ids = re.findall(r'\bid="([^"]+)"', page)
+            self.assertEqual(len(ids), len(set(ids)), post['slug'])
             # All relative href/src references in each article exist in site/.
             for ref in re.findall(r'(?:href|src)="([^"]+)"', page):
                 if ref.startswith(('http://', 'https://', '#', 'mailto:', '{{')):
@@ -1176,6 +1243,36 @@ class BlogSeedContentTests(unittest.TestCase):
             target = (SITE / 'blog' / clean).resolve()
             ok = (target.is_dir() and (target / 'index.html').is_file()) if clean.endswith('/') else target.is_file()
             self.assertTrue(ok, ref)
+        for cat in manifest['categories']:
+            if not cat.get('post_count'):
+                continue
+            cat_dir = SITE / 'blog' / 'category' / cat['slug']
+            self.assertTrue((cat_dir / 'index.html').is_file(), cat['slug'])
+            page = (cat_dir / 'index.html').read_text(encoding='utf-8')
+            self.assertIn('<link rel="canonical" href="{{SITE_BASE}}/blog/category/%s/">' % cat['slug'], page)
+            self.assertIn('<meta name="description" content="', page)
+            cat_desc = re.search(r'<meta name="description" content="([^"]*)"', page).group(1)
+            self.assertTrue(60 <= len(cat_desc) <= 170, (cat['slug'], len(cat_desc)))
+            self.assertNotIn('Guides Guides', page)
+            self.assertEqual(page.count('<h1'), 1, cat['slug'])
+            data = json.loads(re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)[0])
+            types = [n['@type'] for n in data['@graph']]
+            for expected_type in ('Organization', 'WebSite', 'Blog', 'CollectionPage', 'BreadcrumbList', 'ItemList'):
+                self.assertIn(expected_type, types)
+            item_list = [n for n in data['@graph'] if n['@type'] == 'ItemList'][0]
+            self.assertEqual(item_list['numberOfItems'], cat['post_count'])
+            for ref in re.findall(r'(?:href|src)="([^"]+)"', page):
+                if ref.startswith(('http://', 'https://', '#', 'mailto:', '{{')):
+                    continue
+                clean = ref.split('#', 1)[0].split('?', 1)[0]
+                if not clean:
+                    continue
+                target = (cat_dir / clean).resolve()
+                ok = (target.is_dir() and (target / 'index.html').is_file()) if clean.endswith('/') else target.is_file()
+                self.assertTrue(ok, (cat['slug'], ref))
+        sitemap = (SITE / 'sitemap.xml').read_text(encoding='utf-8')
+        self.assertIn('<image:loc>{{SITE_BASE}}/blog/', sitemap)
+        self.assertIn('{{SITE_BASE}}/blog/category/zivo-guides/', sitemap)
 
     def test_static_site_build_includes_blog_and_llms_full(self):
         with tempfile.TemporaryDirectory() as td:
@@ -1187,6 +1284,10 @@ class BlogSeedContentTests(unittest.TestCase):
             self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
             self.assertTrue((out / 'blog' / 'index.html').is_file())
             self.assertTrue((out / 'blog' / 'how-to-learn-faster' / 'index.html').is_file())
+            category_page = (out / 'blog' / 'category' / 'learning-science' / 'index.html').read_text(encoding='utf-8')
+            self.assertNotIn('{{SITE_BASE}}', category_page)
+            self.assertNotIn('{{APP_BASE}}', category_page)
+            self.assertIn('https://zivo.test/blog/category/learning-science/', category_page)
             page = (out / 'blog' / 'how-to-learn-faster' / 'index.html').read_text(encoding='utf-8')
             self.assertNotIn('{{SITE_BASE}}', page)
             self.assertNotIn('{{APP_BASE}}', page)
@@ -1195,6 +1296,9 @@ class BlogSeedContentTests(unittest.TestCase):
             self.assertIn('How to Learn Faster', llms_full)
             self.assertIn('The Zivo Blog', llms_full)
             self.assertIn('Learn faster.', llms_full)
+            self.assertIn('Canonical URL: https://zivo.test/blog/how-to-learn-faster/', llms_full)
+            self.assertNotIn('{{SITE_BASE}}', llms_full)
+            self.assertNotIn('On this page', llms_full)
 
     def test_tutor_harness_blog_prompt_and_runner_wiring(self):
         prompt = (ROOT / 'harness' / 'prompts' / 'blog_system.md').read_text(encoding='utf-8')
@@ -1202,6 +1306,9 @@ class BlogSeedContentTests(unittest.TestCase):
         self.assertIn('Never fabricate', prompt)
         self.assertIn('em dashes or en dashes', prompt)
         self.assertIn('zivo.fyi', prompt)
+        self.assertIn('SEO AND GEO', prompt)
+        self.assertIn('AI answer engine', prompt)
+        self.assertIn('HowTo', prompt)
         self.assertTrue(hasattr(tutor_harness, 'run_blog_writer'))
         self.assertTrue(hasattr(tutor_harness, 'pi_blog_available'))
         self.assertTrue(hasattr(tutor_harness, 'set_blog_system_prompt'))
@@ -1268,6 +1375,14 @@ class BlogHttpTests(unittest.TestCase):
         og_file = hero.get('file') if hero.get('file') else 'cover.svg'
         self.assertIn('<meta property="og:image" content="%s/blog/%s/%s">' % (site_base, first, og_file), text)
         self.assertIn('application/ld+json', text)
+        self.assertNotIn('{{SITE_BASE}}', text)
+        self.assertNotIn('{{APP_BASE}}', text)
+        category = next(c for c in manifest['categories'] if c.get('post_count'))
+        status, hdrs, body = self._get('/site/blog/category/%s/' % category['slug'])
+        self.assertEqual(status, 200)
+        text = body.decode('utf-8')
+        self.assertIn('<link rel="canonical" href="%s/blog/category/%s/">' % (site_base, category['slug']), text)
+        self.assertIn('CollectionPage', text)
         self.assertNotIn('{{SITE_BASE}}', text)
         self.assertNotIn('{{APP_BASE}}', text)
         if hero.get('file'):

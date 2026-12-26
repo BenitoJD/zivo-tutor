@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Forgetting Curve: What It Is and How to Beat It</title>
 <meta name="description" content="The forgetting curve explained: what Ebbinghaus found, why forgetting is normal and how recall plus spaced review keeps memory available.">
-<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
 <meta name="application-name" content="Zivo">
+<meta name="author" content="Zivo Learning Team">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f4f2ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14181f" media="(prefers-color-scheme: dark)">
@@ -34,6 +35,7 @@
 <meta name="twitter:image" content="{{SITE_BASE}}/blog/forgetting-curve/cover.svg">
 <meta property="article:published_time" content="2026-12-04T09:00:00+05:30">
 <meta property="article:modified_time" content="2026-12-04T09:00:00+05:30">
+<meta property="article:author" content="{{SITE_BASE}}/about/">
 <meta property="article:section" content="Learning Science">
 <meta property="article:tag" content="forgetting curve">
 <meta property="article:tag" content="ebbinghaus">
@@ -46,6 +48,48 @@
   "@context": "https://schema.org",
   "@graph": [
     {
+      "@type": "Organization",
+      "@id": "{{SITE_BASE}}/#organization",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "url": "{{SITE_BASE}}/",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "{{SITE_BASE}}/assets/apple-touch-icon.png",
+        "width": 180,
+        "height": 180
+      },
+      "sameAs": [
+        "https://github.com/BenitoJD/zivo-tutor"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "{{SITE_BASE}}/#website",
+      "url": "{{SITE_BASE}}/",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "description": "A calm tutor you can type to or talk with at zivo.fyi.",
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "{{SITE_BASE}}/#organization"
+      }
+    },
+    {
+      "@type": "Blog",
+      "@id": "{{SITE_BASE}}/blog/#blog",
+      "url": "{{SITE_BASE}}/blog/",
+      "name": "Zivo Blog",
+      "description": "Zivo Blog features plain-language study guides on active recall, spaced repetition, exam prep, AI tutors, education technology and learning with AI.",
+      "publisher": {
+        "@id": "{{SITE_BASE}}/#organization"
+      },
+      "isPartOf": {
+        "@id": "{{SITE_BASE}}/#website"
+      },
+      "inLanguage": "en"
+    },
+    {
       "@type": "WebPage",
       "@id": "{{SITE_BASE}}/blog/forgetting-curve/#webpage",
       "url": "{{SITE_BASE}}/blog/forgetting-curve/",
@@ -54,10 +98,12 @@
       "isPartOf": {
         "@id": "{{SITE_BASE}}/#website"
       },
-      "about": {
-        "@id": "{{SITE_BASE}}/#software"
+      "mainEntity": {
+        "@id": "{{SITE_BASE}}/blog/forgetting-curve/#article"
       },
       "inLanguage": "en",
+      "datePublished": "2026-12-04T09:00:00+05:30",
+      "dateModified": "2026-12-04T09:00:00+05:30",
       "breadcrumb": {
         "@id": "{{SITE_BASE}}/blog/forgetting-curve/#breadcrumb"
       },
@@ -65,7 +111,8 @@
         "@type": "ImageObject",
         "url": "{{SITE_BASE}}/blog/forgetting-curve/cover.svg",
         "width": 1200,
-        "height": 630
+        "height": 630,
+        "caption": "Each spaced recall flattens the next slide down the curve."
       }
     },
     {
@@ -87,6 +134,12 @@
         {
           "@type": "ListItem",
           "position": 3,
+          "name": "Learning Science",
+          "item": "{{SITE_BASE}}/blog/category/learning-science/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
           "name": "The Forgetting Curve (and How to Beat It)",
           "item": "{{SITE_BASE}}/blog/forgetting-curve/"
         }
@@ -95,6 +148,7 @@
     {
       "@type": "BlogPosting",
       "@id": "{{SITE_BASE}}/blog/forgetting-curve/#article",
+      "url": "{{SITE_BASE}}/blog/forgetting-curve/",
       "headline": "The Forgetting Curve (and How to Beat It)",
       "description": "Why memories fade soon after learning, what Ebbinghaus showed and three practical ways to keep important ideas available for longer.",
       "abstract": "The forgetting curve is the pattern Ebbinghaus described in 1885: newly learned material is forgotten quickly at first and then fades more slowly. You can counter it by recalling material soon after learning, spacing short reviews across days and connecting new ideas to existing knowledge. Each successful retrieval makes the next one easier.",
@@ -102,18 +156,27 @@
         "@type": "ImageObject",
         "url": "{{SITE_BASE}}/blog/forgetting-curve/cover.svg",
         "width": 1200,
-        "height": 630
+        "height": 630,
+        "caption": "Each spaced recall flattens the next slide down the curve."
       },
       "datePublished": "2026-12-04T09:00:00+05:30",
       "dateModified": "2026-12-04T09:00:00+05:30",
       "author": {
         "@type": "Organization",
         "name": "Zivo Learning Team",
-        "url": "{{SITE_BASE}}/about/"
+        "url": "{{SITE_BASE}}/about/",
+        "parentOrganization": {
+          "@id": "{{SITE_BASE}}/#organization"
+        }
       },
       "publisher": {
-        "@id": "{{SITE_BASE}}/#author"
+        "@id": "{{SITE_BASE}}/#organization"
       },
+      "copyrightHolder": {
+        "@id": "{{SITE_BASE}}/#organization"
+      },
+      "copyrightYear": 2026,
+      "isAccessibleForFree": true,
       "mainEntityOfPage": {
         "@id": "{{SITE_BASE}}/blog/forgetting-curve/#webpage"
       },
@@ -122,9 +185,44 @@
       },
       "articleSection": "Learning Science",
       "keywords": "forgetting curve, ebbinghaus, spaced repetition, memory, review",
+      "about": [
+        {
+          "@type": "Thing",
+          "name": "Learning Science"
+        },
+        {
+          "@type": "Thing",
+          "name": "forgetting curve"
+        },
+        {
+          "@type": "Thing",
+          "name": "ebbinghaus"
+        },
+        {
+          "@type": "Thing",
+          "name": "spaced repetition"
+        },
+        {
+          "@type": "Thing",
+          "name": "memory"
+        },
+        {
+          "@type": "Thing",
+          "name": "review"
+        }
+      ],
       "wordCount": 1344,
       "timeRequired": "PT6M",
       "inLanguage": "en",
+      "speakable": {
+        "@type": "SpeakableSpecification",
+        "cssSelector": [
+          "h1",
+          ".blog-answer p",
+          ".blog-takeaways li"
+        ]
+      },
+      "alternativeHeadline": "The Forgetting Curve: What It Is and How to Beat It",
       "citation": [
         {
           "@type": "CreativeWork",
@@ -158,6 +256,9 @@
     {
       "@type": "FAQPage",
       "@id": "{{SITE_BASE}}/blog/forgetting-curve/#faq",
+      "mainEntityOfPage": {
+        "@id": "{{SITE_BASE}}/blog/forgetting-curve/#webpage"
+      },
       "mainEntity": [
         {
           "@type": "Question",
@@ -192,6 +293,36 @@
           }
         }
       ]
+    },
+    {
+      "@type": "HowTo",
+      "@id": "{{SITE_BASE}}/blog/forgetting-curve/#howto",
+      "name": "Flatten the curve",
+      "description": "Why memories fade soon after learning, what Ebbinghaus showed and three practical ways to keep important ideas available for longer.",
+      "url": "{{SITE_BASE}}/blog/forgetting-curve/",
+      "mainEntityOfPage": {
+        "@id": "{{SITE_BASE}}/blog/forgetting-curve/#webpage"
+      },
+      "step": [
+        {
+          "@type": "HowToStep",
+          "position": 1,
+          "name": "Recall soon after learning",
+          "text": "Within the same day, close the book and answer a few questions from memory. Check what you missed and fix one gap."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 2,
+          "name": "Space your next reviews",
+          "text": "Return after a day or two, then a week, then two weeks. The exact gaps can expand when recall feels easy and shrink when it feels shaky."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 3,
+          "name": "Retrieve actively each time",
+          "text": "Answer before you check. Rereading feels smooth but does not ask your memory to find the idea after a gap."
+        }
+      ]
     }
   ]
 }
@@ -224,11 +355,11 @@
 <main id="main">
   <section class="page-hero blog-post-hero">
     <div class="wrap">
-      <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span>/</span><a href="../">Blog</a><span>/</span><span aria-current="page">The Forgetting Curve (and How to Beat It)</span></nav>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span>/</span><a href="../">Blog</a><span>/</span><a href="../category/learning-science/">Learning Science</a><span>/</span><span aria-current="page">The Forgetting Curve (and How to Beat It)</span></nav>
       <p class="kicker">Learning Science</p>
       <h1>The Forgetting Curve (and How to Beat It)</h1>
       <p class="lead">Why memories fade soon after learning, what Ebbinghaus showed and three practical ways to keep important ideas available for longer.</p>
-      <p class="blog-meta"><span class="blog-chip">Learning Science</span> <span>By Zivo Learning Team</span> <span aria-hidden="true">·</span> <time datetime="2026-12-04">4 December 2026</time> <span aria-hidden="true">·</span> <span>6 min read</span></p>
+      <p class="blog-meta"><a class="blog-chip" href="../category/learning-science/">Learning Science</a> <span>By <a href="../../about/">Zivo Learning Team</a></span> <span aria-hidden="true">·</span> <span>Published <time datetime="2026-12-04">4 December 2026</time></span> <span aria-hidden="true">·</span> <span>Updated <time datetime="2026-12-04">4 December 2026</time></span> <span aria-hidden="true">·</span> <span>6 min read</span></p>
     </div>
   </section>
 
@@ -284,6 +415,7 @@
           <h2 id="blog-sources-title">Sources and further reading</h2>
           <ol><li><a href="https://en.wikipedia.org/wiki/Forgetting_curve" rel="noopener" target="_blank">Forgetting curve - Wikipedia</a> <span class="blog-source-site">Wikipedia</span></li><li><a href="https://pubmed.ncbi.nlm.nih.gov/16719566/" rel="noopener" target="_blank">Distributed practice in verbal recall tasks: A review and quantitative synthesis</a> <span class="blog-source-site">PubMed</span></li><li><a href="https://pubmed.ncbi.nlm.nih.gov/16507066/" rel="noopener" target="_blank">Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention</a> <span class="blog-source-site">PubMed</span></li></ol>
         </section>
+        <p class="blog-cite"><b>Cite this guide:</b> Zivo Learning Team, <a href="{{SITE_BASE}}/blog/forgetting-curve/">The Forgetting Curve (and How to Beat It)</a> (Zivo Blog, updated <time datetime="2026-12-04">4 December 2026</time>).</p>
         <section class="blog-cta" aria-label="Try this in Zivo">
       <div class="cta-band blog-cta-band">
         <div>
@@ -311,7 +443,7 @@
         </div>
         <div class="card blog-side-card blog-side-note">
           <b>Editorial note</b>
-          <p>Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.</p>
+          <p>Written and edited by the <a href="../../about/">Zivo Learning Team</a>. Learning advice here is general study guidance, not medical or exam-outcome advice.</p>
         </div>
       </aside>
     </div>
@@ -335,24 +467,24 @@
             </span>
           </a>
         </article>
-        <article class="blog-card" data-category="learning-science">
-          <a class="blog-card-link" href="../active-recall-vs-rereading/">
-            <span class="blog-card-cover"><img src="../active-recall-vs-rereading/hero-person-reading-book-library-81c170e5.jpg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+        <article class="blog-card" data-category="study-systems">
+          <a class="blog-card-link" href="../spaced-repetition-schedule/">
+            <span class="blog-card-cover"><img src="../spaced-repetition-schedule/hero-study-desk-notebook-pen-44f59e91.jpg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
             <span class="blog-card-body">
-              <span class="blog-card-meta"><span class="blog-chip">Learning Science</span><span><time datetime="2026-12-24">24 December 2026</time> · 5 min read</span></span>
-              <h3>Active Recall vs Rereading: Why Testing Yourself Beats Highlighting</h3>
-              <p>Rereading feels easy and familiar. Active recall makes your brain retrieve ideas from scratch. Here is why testing yourself wins and how to start in five minutes.</p>
+              <span class="blog-card-meta"><span class="blog-chip">Study Systems</span><span><time datetime="2026-12-22">22 December 2026</time> · 6 min read</span></span>
+              <h3>Spaced Repetition: A Simple Review Schedule That Sticks</h3>
+              <p>A practical spaced repetition schedule for students, why expanding intervals work and how to adjust the plan when a topic feels shaky.</p>
               <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
             </span>
           </a>
         </article>
-        <article class="blog-card" data-category="learning-science">
-          <a class="blog-card-link" href="../feynman-technique/">
-            <span class="blog-card-cover"><img src="../feynman-technique/hero-person-reading-book-library-6a3e6fbe.jpg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+        <article class="blog-card" data-category="study-systems">
+          <a class="blog-card-link" href="../how-to-make-flashcards-that-work/">
+            <span class="blog-card-cover"><img src="../how-to-make-flashcards-that-work/hero-study-desk-notebook-pen-c7fdbee7.jpg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
             <span class="blog-card-body">
-              <span class="blog-card-meta"><span class="blog-chip">Learning Science</span><span><time datetime="2026-12-20">20 December 2026</time> · 6 min read</span></span>
-              <h3>The Feynman Technique, Step by Step (With a Simple Example)</h3>
-              <p>How to use the Feynman Technique to find gaps in your understanding, with a simple worked example and four steps you can finish in ten minutes.</p>
+              <span class="blog-card-meta"><span class="blog-chip">Study Systems</span><span><time datetime="2026-12-12">12 December 2026</time> · 6 min read</span></span>
+              <h3>How to Make Flashcards That Work (Rules, Examples and Mistakes)</h3>
+              <p>Good flashcards ask one precise question and make you retrieve the answer. Bad cards feel familiar. Learn rules, examples and fixes for cards that keep failing.</p>
               <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
             </span>
           </a>

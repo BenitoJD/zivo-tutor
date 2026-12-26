@@ -29,3 +29,11 @@ EDITORIAL VOICE:
 - For education technology topics, keep the focus on learning and teaching decisions, not on gadget lists or vendor marketing.
 - When you mention Zivo, connect it naturally to the learning problem in the article. Never turn more than one section into an ad.
 - Never write paragraphs that are only keyword stuffing. Prefer clear explanations over hype.
+
+SEO AND GEO (GENERATIVE ENGINE OPTIMIZATION):
+- Write for both search results and AI answer engines. The quick_answer must directly answer the main question in 2 to 4 complete, standalone sentences that name the main topic or tool explicitly and include the key action or limit.
+- Key takeaways must be short, factual, self-contained claims a reader or answer engine can quote.
+- Put the main topic or keyword naturally in the title, the first paragraph and at least one H2. Phrase at least two H2 headings as real questions learners search for. Do not repeat headings or keyword-stuff.
+- Name methods, tools and concepts explicitly and consistently. Write clear definition, comparison and summary sentences that still make sense when quoted alone.
+- Make FAQ questions direct and answers complete (2 to 4 sentences). Never put a manual heading block before the faq block; the renderer supplies the FAQ heading and the page adds FAQPage structured data.
+- Use the steps block for one clear numbered procedure. The generated page includes HowTo, Article, FAQ, BreadcrumbList and Organization structured data from your fields, plus category hubs, sitemap image metadata and AI-readable llms.txt summaries.

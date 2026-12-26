@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How to Study Out Loud: Why Talking Through Ideas Works</title>
 <meta name="description" content="How to study out loud: spoken recall, self-explanation, teach-back, oral quizzes and walk-and-recall routines that improve memory and understanding.">
-<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
 <meta name="application-name" content="Zivo">
+<meta name="author" content="Zivo Learning Team">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f4f2ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14181f" media="(prefers-color-scheme: dark)">
@@ -34,6 +35,7 @@
 <meta name="twitter:image" content="{{SITE_BASE}}/blog/how-to-study-out-loud/hero-university-library-bookshelves-a-d4213042.jpg">
 <meta property="article:published_time" content="2026-12-02T09:00:00+05:30">
 <meta property="article:modified_time" content="2026-12-02T09:00:00+05:30">
+<meta property="article:author" content="{{SITE_BASE}}/about/">
 <meta property="article:section" content="Learning Science">
 <meta property="article:tag" content="study out loud">
 <meta property="article:tag" content="self explanation">
@@ -46,6 +48,48 @@
   "@context": "https://schema.org",
   "@graph": [
     {
+      "@type": "Organization",
+      "@id": "{{SITE_BASE}}/#organization",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "url": "{{SITE_BASE}}/",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "{{SITE_BASE}}/assets/apple-touch-icon.png",
+        "width": 180,
+        "height": 180
+      },
+      "sameAs": [
+        "https://github.com/BenitoJD/zivo-tutor"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "{{SITE_BASE}}/#website",
+      "url": "{{SITE_BASE}}/",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "description": "A calm tutor you can type to or talk with at zivo.fyi.",
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "{{SITE_BASE}}/#organization"
+      }
+    },
+    {
+      "@type": "Blog",
+      "@id": "{{SITE_BASE}}/blog/#blog",
+      "url": "{{SITE_BASE}}/blog/",
+      "name": "Zivo Blog",
+      "description": "Zivo Blog features plain-language study guides on active recall, spaced repetition, exam prep, AI tutors, education technology and learning with AI.",
+      "publisher": {
+        "@id": "{{SITE_BASE}}/#organization"
+      },
+      "isPartOf": {
+        "@id": "{{SITE_BASE}}/#website"
+      },
+      "inLanguage": "en"
+    },
+    {
       "@type": "WebPage",
       "@id": "{{SITE_BASE}}/blog/how-to-study-out-loud/#webpage",
       "url": "{{SITE_BASE}}/blog/how-to-study-out-loud/",
@@ -54,10 +98,12 @@
       "isPartOf": {
         "@id": "{{SITE_BASE}}/#website"
       },
-      "about": {
-        "@id": "{{SITE_BASE}}/#software"
+      "mainEntity": {
+        "@id": "{{SITE_BASE}}/blog/how-to-study-out-loud/#article"
       },
       "inLanguage": "en",
+      "datePublished": "2026-12-02T09:00:00+05:30",
+      "dateModified": "2026-12-02T09:00:00+05:30",
       "breadcrumb": {
         "@id": "{{SITE_BASE}}/blog/how-to-study-out-loud/#breadcrumb"
       },
@@ -65,7 +111,8 @@
         "@type": "ImageObject",
         "url": "{{SITE_BASE}}/blog/how-to-study-out-loud/hero-university-library-bookshelves-a-d4213042.jpg",
         "width": 1600,
-        "height": 2843
+        "height": 2843,
+        "caption": "How to Study Out Loud: Why Talking Through Ideas Works"
       }
     },
     {
@@ -87,6 +134,12 @@
         {
           "@type": "ListItem",
           "position": 3,
+          "name": "Learning Science",
+          "item": "{{SITE_BASE}}/blog/category/learning-science/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
           "name": "How to Study Out Loud: Why Talking Through Ideas Works",
           "item": "{{SITE_BASE}}/blog/how-to-study-out-loud/"
         }
@@ -95,6 +148,7 @@
     {
       "@type": "BlogPosting",
       "@id": "{{SITE_BASE}}/blog/how-to-study-out-loud/#article",
+      "url": "{{SITE_BASE}}/blog/how-to-study-out-loud/",
       "headline": "How to Study Out Loud: Why Talking Through Ideas Works",
       "description": "Speaking your explanations, questions and recall aloud is one of the simplest ways to study actively. Here are six spoken routines you can try today.",
       "abstract": "Studying out loud works because speaking forces you to generate an explanation instead of recognising one. Use spoken recall, self-explanation, teach-back, oral quizzes and short walk-and-recall sessions. Say your answer before checking the source, then correct one gap and try again.",
@@ -102,18 +156,27 @@
         "@type": "ImageObject",
         "url": "{{SITE_BASE}}/blog/how-to-study-out-loud/hero-university-library-bookshelves-a-d4213042.jpg",
         "width": 1600,
-        "height": 2843
+        "height": 2843,
+        "caption": "How to Study Out Loud: Why Talking Through Ideas Works"
       },
       "datePublished": "2026-12-02T09:00:00+05:30",
       "dateModified": "2026-12-02T09:00:00+05:30",
       "author": {
         "@type": "Organization",
         "name": "Zivo Learning Team",
-        "url": "{{SITE_BASE}}/about/"
+        "url": "{{SITE_BASE}}/about/",
+        "parentOrganization": {
+          "@id": "{{SITE_BASE}}/#organization"
+        }
       },
       "publisher": {
-        "@id": "{{SITE_BASE}}/#author"
+        "@id": "{{SITE_BASE}}/#organization"
       },
+      "copyrightHolder": {
+        "@id": "{{SITE_BASE}}/#organization"
+      },
+      "copyrightYear": 2026,
+      "isAccessibleForFree": true,
       "mainEntityOfPage": {
         "@id": "{{SITE_BASE}}/blog/how-to-study-out-loud/#webpage"
       },
@@ -122,9 +185,43 @@
       },
       "articleSection": "Learning Science",
       "keywords": "study out loud, self explanation, oral recall, teach back, voice study",
+      "about": [
+        {
+          "@type": "Thing",
+          "name": "Learning Science"
+        },
+        {
+          "@type": "Thing",
+          "name": "study out loud"
+        },
+        {
+          "@type": "Thing",
+          "name": "self explanation"
+        },
+        {
+          "@type": "Thing",
+          "name": "oral recall"
+        },
+        {
+          "@type": "Thing",
+          "name": "teach back"
+        },
+        {
+          "@type": "Thing",
+          "name": "voice study"
+        }
+      ],
       "wordCount": 1304,
       "timeRequired": "PT6M",
       "inLanguage": "en",
+      "speakable": {
+        "@type": "SpeakableSpecification",
+        "cssSelector": [
+          "h1",
+          ".blog-answer p",
+          ".blog-takeaways li"
+        ]
+      },
       "citation": [
         {
           "@type": "CreativeWork",
@@ -158,6 +255,9 @@
     {
       "@type": "FAQPage",
       "@id": "{{SITE_BASE}}/blog/how-to-study-out-loud/#faq",
+      "mainEntityOfPage": {
+        "@id": "{{SITE_BASE}}/blog/how-to-study-out-loud/#webpage"
+      },
       "mainEntity": [
         {
           "@type": "Question",
@@ -192,6 +292,54 @@
           }
         }
       ]
+    },
+    {
+      "@type": "HowTo",
+      "@id": "{{SITE_BASE}}/blog/how-to-study-out-loud/#howto",
+      "name": "Pick one for today",
+      "description": "Speaking your explanations, questions and recall aloud is one of the simplest ways to study actively. Here are six spoken routines you can try today.",
+      "url": "{{SITE_BASE}}/blog/how-to-study-out-loud/",
+      "mainEntityOfPage": {
+        "@id": "{{SITE_BASE}}/blog/how-to-study-out-loud/#webpage"
+      },
+      "step": [
+        {
+          "@type": "HowToStep",
+          "position": 1,
+          "name": "Spoken recall",
+          "text": "Look away from the page and state what you remember about a heading. Then open the book and mark the missing pieces."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 2,
+          "name": "Teach a pretend student",
+          "text": "Explain a topic to an empty chair as if the listener is twelve years old. Notice any jargon you use without defining it."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 3,
+          "name": "Say the answer before checking",
+          "text": "For each quiz or flashcard prompt, answer out loud, then check the feedback and correct one detail."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 4,
+          "name": "Walk and recall",
+          "text": "During a short walk, explain three ideas from today's lesson without notes. On returning, write the one that felt weakest."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 5,
+          "name": "Two-minute recap",
+          "text": "At the end of a study block, record or speak a summary of what you learned, what is still unclear and what to review next."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 6,
+          "name": "Ask for a follow-up",
+          "text": "Explain a concept to a tutor or study partner and invite one probing question. Answer it before asking whether you were right."
+        }
+      ]
     }
   ]
 }
@@ -224,11 +372,11 @@
 <main id="main">
   <section class="page-hero blog-post-hero">
     <div class="wrap">
-      <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span>/</span><a href="../">Blog</a><span>/</span><span aria-current="page">How to Study Out Loud: Why Talking Through Ideas Works</span></nav>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span>/</span><a href="../">Blog</a><span>/</span><a href="../category/learning-science/">Learning Science</a><span>/</span><span aria-current="page">How to Study Out Loud: Why Talking Through Ideas Works</span></nav>
       <p class="kicker">Learning Science</p>
       <h1>How to Study Out Loud: Why Talking Through Ideas Works</h1>
       <p class="lead">Speaking your explanations, questions and recall aloud is one of the simplest ways to study actively. Here are six spoken routines you can try today.</p>
-      <p class="blog-meta"><span class="blog-chip">Learning Science</span> <span>By Zivo Learning Team</span> <span aria-hidden="true">·</span> <time datetime="2026-12-02">2 December 2026</time> <span aria-hidden="true">·</span> <span>6 min read</span></p>
+      <p class="blog-meta"><a class="blog-chip" href="../category/learning-science/">Learning Science</a> <span>By <a href="../../about/">Zivo Learning Team</a></span> <span aria-hidden="true">·</span> <span>Published <time datetime="2026-12-02">2 December 2026</time></span> <span aria-hidden="true">·</span> <span>Updated <time datetime="2026-12-02">2 December 2026</time></span> <span aria-hidden="true">·</span> <span>6 min read</span></p>
     </div>
   </section>
 
@@ -283,6 +431,7 @@
           <h2 id="blog-sources-title">Sources and further reading</h2>
           <ol><li><a href="https://pubmed.ncbi.nlm.nih.gov/26173288/" rel="noopener" target="_blank">Improving Students&#x27; Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology</a> <span class="blog-source-site">PubMed</span></li><li><a href="https://pubmed.ncbi.nlm.nih.gov/21252317/" rel="noopener" target="_blank">Retrieval Practice Produces More Learning than Elaborative Studying with Concept Mapping</a> <span class="blog-source-site">PubMed</span></li><li><a href="https://zivo.fyi/site/how-it-works/" rel="noopener" target="_blank">How Zivo teaches - voice-first tutoring and oral recall</a> <span class="blog-source-site">Zivo</span></li></ol>
         </section>
+        <p class="blog-cite"><b>Cite this guide:</b> Zivo Learning Team, <a href="{{SITE_BASE}}/blog/how-to-study-out-loud/">How to Study Out Loud: Why Talking Through Ideas Works</a> (Zivo Blog, updated <time datetime="2026-12-02">2 December 2026</time>).</p>
         <section class="blog-cta" aria-label="Try this in Zivo">
       <div class="cta-band blog-cta-band">
         <div>
@@ -310,7 +459,7 @@
         </div>
         <div class="card blog-side-card blog-side-note">
           <b>Editorial note</b>
-          <p>Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.</p>
+          <p>Written and edited by the <a href="../../about/">Zivo Learning Team</a>. Learning advice here is general study guidance, not medical or exam-outcome advice.</p>
         </div>
       </aside>
     </div>
@@ -323,6 +472,17 @@
         <h2 id="blog-related-title">Related guides</h2>
       </div>
       <div class="blog-grid blog-grid-3">
+        <article class="blog-card" data-category="learning-science">
+          <a class="blog-card-link" href="../feynman-technique/">
+            <span class="blog-card-cover"><img src="../feynman-technique/hero-person-reading-book-library-6a3e6fbe.jpg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+            <span class="blog-card-body">
+              <span class="blog-card-meta"><span class="blog-chip">Learning Science</span><span><time datetime="2026-12-20">20 December 2026</time> · 6 min read</span></span>
+              <h3>The Feynman Technique, Step by Step (With a Simple Example)</h3>
+              <p>How to use the Feynman Technique to find gaps in your understanding, with a simple worked example and four steps you can finish in ten minutes.</p>
+              <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
+            </span>
+          </a>
+        </article>
         <article class="blog-card" data-category="learning-science">
           <a class="blog-card-link" href="../how-to-learn-faster/">
             <span class="blog-card-cover"><img src="../how-to-learn-faster/hero-person-reading-book-library-a92758f9.jpg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
@@ -341,17 +501,6 @@
               <span class="blog-card-meta"><span class="blog-chip">Learning Science</span><span><time datetime="2026-12-24">24 December 2026</time> · 5 min read</span></span>
               <h3>Active Recall vs Rereading: Why Testing Yourself Beats Highlighting</h3>
               <p>Rereading feels easy and familiar. Active recall makes your brain retrieve ideas from scratch. Here is why testing yourself wins and how to start in five minutes.</p>
-              <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
-            </span>
-          </a>
-        </article>
-        <article class="blog-card" data-category="learning-science">
-          <a class="blog-card-link" href="../feynman-technique/">
-            <span class="blog-card-cover"><img src="../feynman-technique/hero-person-reading-book-library-6a3e6fbe.jpg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
-            <span class="blog-card-body">
-              <span class="blog-card-meta"><span class="blog-chip">Learning Science</span><span><time datetime="2026-12-20">20 December 2026</time> · 6 min read</span></span>
-              <h3>The Feynman Technique, Step by Step (With a Simple Example)</h3>
-              <p>How to use the Feynman Technique to find gaps in your understanding, with a simple worked example and four steps you can finish in ten minutes.</p>
               <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
             </span>
           </a>

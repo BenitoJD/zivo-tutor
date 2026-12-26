@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>{{SITE_BASE}}/</loc>
     <lastmod>2026-12-21</lastmod>
@@ -62,136 +62,367 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>{{SITE_BASE}}/blog/category/learning-science/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/blog/category/study-systems/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/blog/category/exam-prep/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/blog/category/ai-learning/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/blog/category/edtech/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/blog/category/zivo-guides/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>{{SITE_BASE}}/blog/zivo-vs-anki-where-spaced-review-fits/</loc>
     <lastmod>2026-12-26</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/zivo-vs-anki-where-spaced-review-fits/hero-open-book-laptop-desk-0dbcc8e5.jpg</image:loc>
+      <image:title>Zivo vs Anki: Where Spaced Review Fits Best</image:title>
+      <image:caption>Zivo vs Anki: Where Spaced Review Fits Best</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/zivo-vs-anki-where-spaced-review-fits/inline-open-book-laptop-desk-2211a44d.jpg</image:loc>
+      <image:title>Zivo vs Anki: Where Spaced Review Fits Best</image:title>
+      <image:caption>Deciding where a review item lives takes a minute, not an evening.</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>{{SITE_BASE}}/blog/what-is-an-ai-tutor-plain-guide/</loc>
     <lastmod>2026-12-26</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/what-is-an-ai-tutor-plain-guide/hero-teacher-helping-student-classroo-1f2d4360.jpg</image:loc>
+      <image:title>What Is an AI Tutor? A Plain-Language Guide for Students and Teachers</image:title>
+      <image:caption>What Is an AI Tutor? A Plain-Language Guide for Students and Teachers</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/what-is-an-ai-tutor-plain-guide/inline-student-raising-hand-classroom-d087df75.jpg</image:loc>
+      <image:title>What Is an AI Tutor? A Plain-Language Guide for Students and Teachers</image:title>
+      <image:caption>What Is an AI Tutor? A Plain-Language Guide for Students and Teachers</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>{{SITE_BASE}}/blog/ai-tutor-exam-prep-without-over-reliance/</loc>
     <lastmod>2026-12-26</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/ai-tutor-exam-prep-without-over-reliance/hero-library-books-and-reading-table-56baa317.jpg</image:loc>
+      <image:title>How to Use an AI Tutor for Exam Prep Without Over-Reliance</image:title>
+      <image:caption>How to Use an AI Tutor for Exam Prep Without Over-Reliance</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/ai-tutor-exam-prep-without-over-reliance/inline-library-books-and-reading-table-8ea6a574.jpg</image:loc>
+      <image:title>How to Use an AI Tutor for Exam Prep Without Over-Reliance</image:title>
+      <image:caption>How to Use an AI Tutor for Exam Prep Without Over-Reliance</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>{{SITE_BASE}}/blog/how-to-study-with-audiobooks/</loc>
     <lastmod>2026-12-26</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/how-to-study-with-audiobooks/hero-student-writing-note-b3695576.jpg</image:loc>
+      <image:title>How to Study With Audiobooks: Active Listening That Actually Sticks</image:title>
+      <image:caption>How to Study With Audiobooks: Active Listening That Actually Sticks</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/how-to-study-with-audiobooks/inline-student-writing-note-58df571e.jpg</image:loc>
+      <image:title>How to Study With Audiobooks: Active Listening That Actually Sticks</image:title>
+      <image:caption>How to Study With Audiobooks: Active Listening That Actually Sticks</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>{{SITE_BASE}}/blog/language-learning-routine-fit-your-day/</loc>
     <lastmod>2026-12-26</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/language-learning-routine-fit-your-day/hero-student-writing-note-ac5b4d87.jpg</image:loc>
+      <image:title>How to Learn a Language Faster: A Routine That Fits Your Day</image:title>
+      <image:caption>How to Learn a Language Faster: A Routine That Fits Your Day</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/language-learning-routine-fit-your-day/inline-student-writing-note-e0cef4cd.jpg</image:loc>
+      <image:title>How to Learn a Language Faster: A Routine That Fits Your Day</image:title>
+      <image:caption>How to Learn a Language Faster: A Routine That Fits Your Day</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>{{SITE_BASE}}/blog/how-to-study-with-ai-tutor-without-letting-it-think/</loc>
     <lastmod>2026-12-26</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/how-to-study-with-ai-tutor-without-letting-it-think/hero-hand-typing-laptop-desk-1d25a5ae.jpg</image:loc>
+      <image:title>How to Study With an AI Tutor Without Letting It Do the Thinking</image:title>
+      <image:caption>How to Study With an AI Tutor Without Letting It Do the Thinking</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/how-to-study-with-ai-tutor-without-letting-it-think/inline-hand-typing-laptop-desk-af5dc15a.jpg</image:loc>
+      <image:title>How to Study With an AI Tutor Without Letting It Do the Thinking</image:title>
+      <image:caption>How to Study With an AI Tutor Without Letting It Do the Thinking</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>{{SITE_BASE}}/blog/how-to-learn-faster/</loc>
     <lastmod>2026-12-26</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/how-to-learn-faster/hero-person-reading-book-library-a92758f9.jpg</image:loc>
+      <image:title>How to Learn Faster: 9 Evidence-Based Techniques That Actually Work</image:title>
+      <image:caption>Nine study moves that turn passive review into durable memory.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/how-to-learn-faster/inline-person-reading-book-library-67b48d7c.jpg</image:loc>
+      <image:title>How to Learn Faster: 9 Evidence-Based Techniques That Actually Work</image:title>
+      <image:caption>Nine study moves that turn passive review into durable memory.</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>{{SITE_BASE}}/blog/active-recall-vs-rereading/</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/active-recall-vs-rereading/hero-person-reading-book-library-81c170e5.jpg</image:loc>
+      <image:title>Active Recall vs Rereading: Why Testing Yourself Beats Highlighting</image:title>
+      <image:caption>One page, two methods: one feels easy, one makes the knowledge available later.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/active-recall-vs-rereading/inline-person-reading-book-library-8d6835ec.jpg</image:loc>
+      <image:title>Active Recall vs Rereading: Why Testing Yourself Beats Highlighting</image:title>
+      <image:caption>One page, two methods: one feels easy, one makes the knowledge available later.</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>{{SITE_BASE}}/blog/spaced-repetition-schedule/</loc>
     <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/spaced-repetition-schedule/hero-study-desk-notebook-pen-44f59e91.jpg</image:loc>
+      <image:title>Spaced Repetition: A Simple Review Schedule That Sticks</image:title>
+      <image:caption>Small reviews at growing gaps keep memory easier to reach.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/spaced-repetition-schedule/inline-stack-of-notebooks-and-pens-on-a-cd836657.jpg</image:loc>
+      <image:title>Spaced Repetition: A Simple Review Schedule That Sticks</image:title>
+      <image:caption>Small reviews at growing gaps keep memory easier to reach.</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>{{SITE_BASE}}/blog/feynman-technique/</loc>
     <lastmod>2026-12-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/feynman-technique/hero-person-reading-book-library-6a3e6fbe.jpg</image:loc>
+      <image:title>The Feynman Technique, Step by Step (With a Simple Example)</image:title>
+      <image:caption>Four passes: explain, notice a gap, revisit the source, simplify.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/feynman-technique/inline-person-reading-book-library-00426411.jpg</image:loc>
+      <image:title>The Feynman Technique, Step by Step (With a Simple Example)</image:title>
+      <image:caption>Four passes: explain, notice a gap, revisit the source, simplify.</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>{{SITE_BASE}}/blog/how-to-study-for-exams-without-cramming/</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/how-to-study-for-exams-without-cramming/cover.svg</image:loc>
+      <image:title>How to Study for Exams Without Cramming: A 7-Day Plan</image:title>
+      <image:caption>Seven small days of retrieval beat one long night of cramming.</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>{{SITE_BASE}}/blog/interleaving-study-technique/</loc>
     <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/interleaving-study-technique/hero-person-reading-book-library-52c8414a.jpg</image:loc>
+      <image:title>Interleaving: Why Mixing Topics Makes Learning Stick</image:title>
+      <image:caption>Mixed practice asks your brain to choose the right method.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/interleaving-study-technique/inline-person-reading-book-library-d305c28a.jpg</image:loc>
+      <image:title>Interleaving: Why Mixing Topics Makes Learning Stick</image:title>
+      <image:caption>Mixed practice asks your brain to choose the right method.</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>{{SITE_BASE}}/blog/ai-tutor-vs-chatbot-for-studying/</loc>
     <lastmod>2026-12-14</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/ai-tutor-vs-chatbot-for-studying/hero-hand-typing-laptop-desk-811bd391.jpg</image:loc>
+      <image:title>AI Tutor vs Chatbot: How to Use AI So You Actually Learn</image:title>
+      <image:caption>An answer ends the conversation. A tutoring loop starts your thinking.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/ai-tutor-vs-chatbot-for-studying/inline-hand-typing-laptop-desk-79e23ddf.jpg</image:loc>
+      <image:title>AI Tutor vs Chatbot: How to Use AI So You Actually Learn</image:title>
+      <image:caption>An answer ends the conversation. A tutoring loop starts your thinking.</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>{{SITE_BASE}}/blog/how-to-make-flashcards-that-work/</loc>
     <lastmod>2026-12-12</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/how-to-make-flashcards-that-work/hero-study-desk-notebook-pen-c7fdbee7.jpg</image:loc>
+      <image:title>How to Make Flashcards That Work (Rules, Examples and Mistakes)</image:title>
+      <image:caption>A flashcard is a question that makes memory work, not a mini summary.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/how-to-make-flashcards-that-work/inline-study-desk-notebook-pen-8bbb5bfa.jpg</image:loc>
+      <image:title>How to Make Flashcards That Work (Rules, Examples and Mistakes)</image:title>
+      <image:caption>A flashcard is a question that makes memory work, not a mini summary.</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>{{SITE_BASE}}/blog/how-to-take-study-notes/</loc>
     <lastmod>2026-12-10</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/how-to-take-study-notes/hero-study-desk-notebook-pen-3df9fa99.jpg</image:loc>
+      <image:title>How to Take Study Notes That Actually Help You Remember</image:title>
+      <image:caption>Good notes become questions, not transcripts.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/how-to-take-study-notes/inline-study-desk-notebook-pen-0d7354f5.jpg</image:loc>
+      <image:title>How to Take Study Notes That Actually Help You Remember</image:title>
+      <image:caption>Good notes become questions, not transcripts.</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>{{SITE_BASE}}/blog/how-to-remember-what-you-read/</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/how-to-remember-what-you-read/hero-person-reading-book-library-b51cf1e1.jpg</image:loc>
+      <image:title>How to Remember What You Read: 7 Habits for Deeper Recall</image:title>
+      <image:caption>A chapter becomes memory when you stop and retrieve it.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/how-to-remember-what-you-read/inline-person-reading-book-library-965bd244.jpg</image:loc>
+      <image:title>How to Remember What You Read: 7 Habits for Deeper Recall</image:title>
+      <image:caption>A chapter becomes memory when you stop and retrieve it.</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>{{SITE_BASE}}/blog/how-to-make-a-study-plan/</loc>
     <lastmod>2026-12-06</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/how-to-make-a-study-plan/cover.svg</image:loc>
+      <image:title>How to Make a Study Plan You Will Actually Follow</image:title>
+      <image:caption>A plan is a set of small promises with a finish point.</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>{{SITE_BASE}}/blog/forgetting-curve/</loc>
     <lastmod>2026-12-04</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/forgetting-curve/cover.svg</image:loc>
+      <image:title>The Forgetting Curve (and How to Beat It)</image:title>
+      <image:caption>Each spaced recall flattens the next slide down the curve.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/forgetting-curve/inline-person-reading-a-book-in-a-libra-821e028d.jpg</image:loc>
+      <image:title>The Forgetting Curve (and How to Beat It)</image:title>
+      <image:caption>Each spaced recall flattens the next slide down the curve.</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>{{SITE_BASE}}/blog/how-to-study-out-loud/</loc>
     <lastmod>2026-12-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/how-to-study-out-loud/hero-university-library-bookshelves-a-d4213042.jpg</image:loc>
+      <image:title>How to Study Out Loud: Why Talking Through Ideas Works</image:title>
+      <image:caption>Saying an idea aloud turns recognition into production.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/how-to-study-out-loud/inline-person-reading-a-book-in-a-libra-9cb8af1e.jpg</image:loc>
+      <image:title>How to Study Out Loud: Why Talking Through Ideas Works</image:title>
+      <image:caption>Saying an idea aloud turns recognition into production.</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>{{SITE_BASE}}/blog/how-to-focus-while-studying/</loc>
     <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/how-to-focus-while-studying/cover.svg</image:loc>
+      <image:title>How to Focus While Studying: 8 Practical Ways to Start Deep Work</image:title>
+      <image:caption>Focus starts with fewer choices, not more willpower.</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>{{SITE_BASE}}/blog/turn-notes-into-study-system-zivo/</loc>
     <lastmod>2026-11-28</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/turn-notes-into-study-system-zivo/cover.svg</image:loc>
+      <image:title>Turn Your Notes Into a Study System With Zivo</image:title>
+      <image:caption>From a PDF or notebook page to a repeatable study loop.</image:caption>
+    </image:image>
   </url>
   <url>
     <loc>{{SITE_BASE}}/blog/how-to-remember-numbers-peg-system/</loc>
     <lastmod>2026-11-26</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/blog/how-to-remember-numbers-peg-system/cover.svg</image:loc>
+      <image:title>How to Remember Numbers: The 00 to 99 Peg System</image:title>
+      <image:caption>Digits become characters, characters become a story you can replay.</image:caption>
+    </image:image>
   </url>
 <!-- zivo-blog:sitemap:end -->
 </urlset>

@@ -36,6 +36,11 @@ SITE_NAME = "Zivo"
 BLOG_NAME = "Zivo Blog"
 AUTHOR_NAME = "Zivo Learning Team"
 AUTHOR_URL = "{{SITE_BASE}}/about/"
+ORGANIZATION_ID = "{{SITE_BASE}}/#organization"
+WEBSITE_ID = "{{SITE_BASE}}/#website"
+BLOG_ID = "{{SITE_BASE}}/blog/#blog"
+ORGANIZATION_LOGO = "{{SITE_BASE}}/assets/apple-touch-icon.png"
+BLOG_DESCRIPTION = "Zivo Blog features plain-language study guides on active recall, spaced repetition, exam prep, AI tutors, education technology and learning with AI."
 OG_IMAGE_FALLBACK = "{{SITE_BASE}}/assets/og-image.png"
 ADSENSE_SNIPPET = (
     '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3919552493314049"\n'
@@ -809,8 +814,9 @@ def _head(*, title: str, description: str, canonical_path: str, og_type: str = "
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>%s</title>
 <meta name="description" content="%s">
-<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
 <meta name="application-name" content="Zivo">
+<meta name="author" content="Zivo Learning Team">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f4f2ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14181f" media="(prefers-color-scheme: dark)">
@@ -993,11 +999,16 @@ def render_blocks(blocks: List[Dict[str, Any]]) -> Tuple[str, List[Tuple[str, st
     used: set = set()
     toc: List[Tuple[str, str]] = []
     parts: List[str] = []
-    for block in blocks:
+    for index, block in enumerate(blocks):
         btype = block.get("type")
         if btype == "heading":
             level = int(block.get("level") or 2)
             text = block.get("text") or ""
+            # A heading directly before a faq block becomes that FAQ section's
+            # heading, so the page never renders the same question heading twice.
+            next_block = blocks[index + 1] if index + 1 < len(blocks) else None
+            if level == 2 and isinstance(next_block, dict) and next_block.get("type") == "faq":
+                continue
             anchor = _anchor(text, used)
             if level == 2:
                 toc.append((anchor, text))
@@ -1040,75 +1051,181 @@ def render_blocks(blocks: List[Dict[str, Any]]) -> Tuple[str, List[Tuple[str, st
             parts.append('<figure class="blog-quote"><blockquote><p>%s</p></blockquote>%s</figure>' % (
                 esc(block.get("quote")), caption))
         elif btype == "faq":
-            anchor = _anchor("Frequently asked questions", used)
-            toc.append((anchor, "Frequently asked questions"))
+            heading_text = "Frequently asked questions"
+            if index > 0:
+                previous = blocks[index - 1]
+                if (isinstance(previous, dict) and previous.get("type") == "heading"
+                        and int(previous.get("level") or 2) == 2 and clean_text(previous.get("text"))):
+                    heading_text = clean_text(previous.get("text"))
+            anchor = _anchor(heading_text, used)
+            toc.append((anchor, heading_text))
             items = "".join(
                 '<article class="faq-item"><h3>%s</h3><p>%s</p></article>' % (esc(item.get("q")), esc(item.get("a")))
                 for item in block.get("items") or [])
-            parts.append('<section class="blog-faq" aria-labelledby="%s"><h2 id="%s">Frequently asked questions</h2><div class="faq-grid">%s</div></section>' % (
-                esc(anchor), esc(anchor), items))
+            parts.append('<section class="blog-faq" aria-labelledby="%s"><h2 id="%s">%s</h2><div class="faq-grid">%s</div></section>' % (
+                esc(anchor), esc(anchor), esc(heading_text), items))
     return "\n".join(parts), toc
+
+
+def _category_path(category_slug: str) -> str:
+    return "/blog/category/%s/" % category_slug
+
+
+def _truncate_text(text: Any, max_len: int = 160) -> str:
+    value = re.sub(r"\s+", " ", clean_text(text)).strip()
+    if len(value) <= max_len:
+        return value
+    return value[:max_len - 3].rstrip(" ,.") + "..."
+
+
+def _organization_nodes() -> List[Dict[str, Any]]:
+    """Site-wide Organization and WebSite entities defined on every blog page graph."""
+    return [
+        {
+            "@type": "Organization",
+            "@id": ORGANIZATION_ID,
+            "name": SITE_NAME,
+            "alternateName": "Zivo Tutor",
+            "url": "{{SITE_BASE}}/",
+            "logo": {
+                "@type": "ImageObject",
+                "url": ORGANIZATION_LOGO,
+                "width": 180,
+                "height": 180,
+            },
+            "sameAs": ["https://github.com/BenitoJD/zivo-tutor"],
+        },
+        {
+            "@type": "WebSite",
+            "@id": WEBSITE_ID,
+            "url": "{{SITE_BASE}}/",
+            "name": SITE_NAME,
+            "alternateName": "Zivo Tutor",
+            "description": "A calm tutor you can type to or talk with at zivo.fyi.",
+            "inLanguage": "en",
+            "publisher": {"@id": ORGANIZATION_ID},
+        },
+    ]
+
+
+def _blog_node() -> Dict[str, Any]:
+    return {
+        "@type": "Blog",
+        "@id": BLOG_ID,
+        "url": "{{SITE_BASE}}/blog/",
+        "name": BLOG_NAME,
+        "description": BLOG_DESCRIPTION,
+        "publisher": {"@id": ORGANIZATION_ID},
+        "isPartOf": {"@id": WEBSITE_ID},
+        "inLanguage": "en",
+    }
+
+
+def _author_node() -> Dict[str, Any]:
+    return {
+        "@type": "Organization",
+        "name": AUTHOR_NAME,
+        "url": AUTHOR_URL,
+        "parentOrganization": {"@id": ORGANIZATION_ID},
+    }
 
 
 def _jsonld_post(post: Dict[str, Any], url_path: str) -> Dict[str, Any]:
     canonical = "{{SITE_BASE}}" + url_path
     hero = post.get("hero_image") if isinstance(post.get("hero_image"), dict) else None
-    cover_url = "{{SITE_BASE}}" + url_path + (hero["file"] if hero and hero.get("file") else "cover.svg")
+    cover_file = hero["file"] if hero and hero.get("file") else "cover.svg"
+    cover_url = "{{SITE_BASE}}" + url_path + cover_file
     cover_width = int(hero.get("width") or 1200) if hero else 1200
     cover_height = int(hero.get("height") or 630) if hero else 630
+    cover_caption = _truncate_text(
+        (hero.get("alt") if hero else None) or post.get("cover_caption") or post["title"], 200)
     category = category_for(post["category"])
+    category_path = _category_path(post["category"])
+    category_url = "{{SITE_BASE}}" + category_path
     date_published = _iso_to_datetime(post["published_at"]).isoformat()
     date_modified = _iso_to_datetime(post["updated_at"]).isoformat()
-    nodes: List[Dict[str, Any]] = [
+    published_dt = _iso_to_datetime(post["published_at"])
+    article_id = canonical + "#article"
+    webpage_id = canonical + "#webpage"
+    breadcrumb_id = canonical + "#breadcrumb"
+
+    topic_names: List[str] = []
+    for raw in [category["name"]] + list(post.get("tags") or []):
+        name = clean_text(raw)
+        if name and name.lower() not in {t.lower() for t in topic_names}:
+            topic_names.append(name)
+    topics = [{"@type": "Thing", "name": name} for name in topic_names]
+
+    posting: Dict[str, Any] = {
+        "@type": "BlogPosting",
+        "@id": article_id,
+        "url": canonical,
+        "headline": post["title"],
+        "description": post["excerpt"],
+        "abstract": post["quick_answer"],
+        "image": {
+            "@type": "ImageObject",
+            "url": cover_url,
+            "width": cover_width,
+            "height": cover_height,
+            "caption": cover_caption,
+        },
+        "datePublished": date_published,
+        "dateModified": date_modified,
+        "author": _author_node(),
+        "publisher": {"@id": ORGANIZATION_ID},
+        "copyrightHolder": {"@id": ORGANIZATION_ID},
+        "copyrightYear": published_dt.year,
+        "isAccessibleForFree": True,
+        "mainEntityOfPage": {"@id": webpage_id},
+        "isPartOf": {"@id": BLOG_ID},
+        "articleSection": category["name"],
+        "keywords": ", ".join(post.get("tags") or []),
+        "about": topics,
+        "wordCount": int(post.get("word_count") or post_word_count(post)),
+        "timeRequired": "PT%dM" % int(post.get("read_time_min") or read_time_minutes(post)),
+        "inLanguage": "en",
+        "speakable": {
+            "@type": "SpeakableSpecification",
+            "cssSelector": ["h1", ".blog-answer p", ".blog-takeaways li"],
+        },
+    }
+    if post["seo_title"] and post["seo_title"] != post["title"]:
+        posting["alternativeHeadline"] = post["seo_title"]
+
+    nodes: List[Dict[str, Any]] = _organization_nodes() + [
+        _blog_node(),
         {
             "@type": "WebPage",
-            "@id": canonical + "#webpage",
+            "@id": webpage_id,
             "url": canonical,
             "name": post["seo_title"],
             "description": post["seo_description"],
-            "isPartOf": {"@id": "{{SITE_BASE}}/#website"},
-            "about": {"@id": "{{SITE_BASE}}/#software"},
+            "isPartOf": {"@id": WEBSITE_ID},
+            "mainEntity": {"@id": article_id},
             "inLanguage": "en",
-            "breadcrumb": {"@id": canonical + "#breadcrumb"},
-            "primaryImageOfPage": {"@type": "ImageObject", "url": cover_url, "width": cover_width, "height": cover_height},
-        },
-        {
-            "@type": "BreadcrumbList",
-            "@id": canonical + "#breadcrumb",
-            "itemListElement": [
-                {"@type": "ListItem", "position": 1, "name": "Zivo", "item": "{{SITE_BASE}}/"},
-                {"@type": "ListItem", "position": 2, "name": "Blog", "item": "{{SITE_BASE}}/blog/"},
-                {"@type": "ListItem", "position": 3, "name": post["title"], "item": canonical},
-            ],
-        },
-        {
-            "@type": "BlogPosting",
-            "@id": canonical + "#article",
-            "headline": post["title"],
-            "description": post["excerpt"],
-            "abstract": post["quick_answer"],
-            "image": {
+            "datePublished": date_published,
+            "dateModified": date_modified,
+            "breadcrumb": {"@id": breadcrumb_id},
+            "primaryImageOfPage": {
                 "@type": "ImageObject",
                 "url": cover_url,
                 "width": cover_width,
                 "height": cover_height,
+                "caption": cover_caption,
             },
-            "datePublished": date_published,
-            "dateModified": date_modified,
-            "author": {
-                "@type": "Organization",
-                "name": AUTHOR_NAME,
-                "url": AUTHOR_URL,
-            },
-            "publisher": {"@id": "{{SITE_BASE}}/#author"},
-            "mainEntityOfPage": {"@id": canonical + "#webpage"},
-            "isPartOf": {"@id": "{{SITE_BASE}}/blog/#blog"},
-            "articleSection": category["name"],
-            "keywords": ", ".join(post.get("tags") or []),
-            "wordCount": int(post.get("word_count") or post_word_count(post)),
-            "timeRequired": "PT%dM" % int(post.get("read_time_min") or read_time_minutes(post)),
-            "inLanguage": "en",
         },
+        {
+            "@type": "BreadcrumbList",
+            "@id": breadcrumb_id,
+            "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": "Zivo", "item": "{{SITE_BASE}}/"},
+                {"@type": "ListItem", "position": 2, "name": "Blog", "item": "{{SITE_BASE}}/blog/"},
+                {"@type": "ListItem", "position": 3, "name": category["name"], "item": category_url},
+                {"@type": "ListItem", "position": 4, "name": post["title"], "item": canonical},
+            ],
+        },
+        posting,
     ]
     sources = post.get("sources") or []
     if sources:
@@ -1122,7 +1239,7 @@ def _jsonld_post(post: Dict[str, Any], url_path: str) -> Dict[str, Any]:
             if src.get("publisher"):
                 cite["publisher"] = {"@type": "Organization", "name": src["publisher"]}
             cites.append(cite)
-        nodes[2]["citation"] = cites
+        posting["citation"] = cites
     faq_items: List[Dict[str, str]] = []
     for block in post.get("blocks") or []:
         if block.get("type") == "faq":
@@ -1131,6 +1248,7 @@ def _jsonld_post(post: Dict[str, Any], url_path: str) -> Dict[str, Any]:
         nodes.append({
             "@type": "FAQPage",
             "@id": canonical + "#faq",
+            "mainEntityOfPage": {"@id": webpage_id},
             "mainEntity": [
                 {
                     "@type": "Question",
@@ -1140,6 +1258,34 @@ def _jsonld_post(post: Dict[str, Any], url_path: str) -> Dict[str, Any]:
                 for item in faq_items
             ],
         })
+    for block in post.get("blocks") or []:
+        if block.get("type") != "steps":
+            continue
+        raw_steps = [s for s in block.get("items") or [] if isinstance(s, dict)]
+        if len(raw_steps) < 2:
+            continue
+        howto_steps = []
+        for pos, item in enumerate(raw_steps, 1):
+            step_text = clean_text(item.get("text"))
+            if not step_text:
+                continue
+            howto_steps.append({
+                "@type": "HowToStep",
+                "position": len(howto_steps) + 1,
+                "name": clean_text(item.get("title")) or "Step %d" % (len(howto_steps) + 1),
+                "text": step_text,
+            })
+        if len(howto_steps) >= 2:
+            nodes.append({
+                "@type": "HowTo",
+                "@id": canonical + "#howto",
+                "name": clean_text(block.get("title")) or post["title"],
+                "description": post["excerpt"],
+                "url": canonical,
+                "mainEntityOfPage": {"@id": webpage_id},
+                "step": howto_steps,
+            })
+            break
     return {"@context": "https://schema.org", "@graph": nodes}
 
 
@@ -1232,9 +1378,13 @@ def render_post_page(post: Dict[str, Any], all_posts: List[Dict[str, Any]]) -> T
           <h2 id="blog-sources-title">Sources and further reading</h2>
           <ol>%s</ol>
         </section>""" % "".join(src_items)
+    post_tags = {t.lower() for t in post.get("tags") or []}
     related = [p for p in all_posts if p["slug"] != post["slug"]]
-    related.sort(key=lambda p: (0 if p.get("category") == post.get("category") else 1,
-                                -_iso_to_datetime(p["updated_at"]).timestamp()))
+    related.sort(key=lambda p: (
+        -len(post_tags & {t.lower() for t in p.get("tags") or []}),
+        0 if p.get("category") == post.get("category") else 1,
+        -_iso_to_datetime(p["updated_at"]).timestamp(),
+    ))
     related = related[:3]
     related_html = ""
     if related:
@@ -1252,10 +1402,12 @@ def render_post_page(post: Dict[str, Any], all_posts: List[Dict[str, Any]]) -> T
     article_meta = (
         '<meta property="article:published_time" content="%s">\n'
         '<meta property="article:modified_time" content="%s">\n'
+        '<meta property="article:author" content="%s">\n'
         '<meta property="article:section" content="%s">\n%s'
     ) % (
         esc(_iso_to_datetime(post["published_at"]).isoformat()),
         esc(_iso_to_datetime(post["updated_at"]).isoformat()),
+        esc(AUTHOR_URL),
         esc(category["name"]),
         "".join('<meta property="article:tag" content="%s">\n' % esc(t) for t in post.get("tags") or []),
     )
@@ -1270,6 +1422,22 @@ def render_post_page(post: Dict[str, Any], all_posts: List[Dict[str, Any]]) -> T
     )
     header = _site_header("../../", active="blog")
     footer = _site_footer("../../")
+    category_href = "../category/%s/" % post["category"]
+    category_name = esc(category["name"])
+    published_date = format_date(post["published_at"])
+    updated_date = format_date(post["updated_at"])
+    cite_html = (
+        '<p class="blog-cite"><b>Cite this guide:</b> %s, <a href="%s">%s</a> '
+        '(Zivo Blog, updated <time datetime="%s">%s</time>).</p>'
+    ) % (
+        esc(AUTHOR_NAME), canonical, esc(post["title"]),
+        esc(_date_only(post["updated_at"])), esc(updated_date),
+    )
+    if post.get("agent", {}).get("generated"):
+        editorial_html = ('Drafted with the Zivo content agent using public research sources, then checked and edited '
+                          'by the <a href="../../about/">Zivo Learning Team</a>.')
+    else:
+        editorial_html = 'Written and edited by the <a href="../../about/">Zivo Learning Team</a>.'
     html_doc = """%s
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -1278,11 +1446,11 @@ def render_post_page(post: Dict[str, Any], all_posts: List[Dict[str, Any]]) -> T
 <main id="main">
   <section class="page-hero blog-post-hero">
     <div class="wrap">
-      <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span>/</span><a href="../">Blog</a><span>/</span><span aria-current="page">%s</span></nav>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span>/</span><a href="../">Blog</a><span>/</span><a href="%s">%s</a><span>/</span><span aria-current="page">%s</span></nav>
       <p class="kicker">%s</p>
       <h1>%s</h1>
       <p class="lead">%s</p>
-      <p class="blog-meta"><span class="blog-chip">%s</span> <span>By %s</span> <span aria-hidden="true">·</span> <time datetime="%s">%s</time> <span aria-hidden="true">·</span> <span>%d min read</span></p>
+      <p class="blog-meta"><a class="blog-chip" href="%s">%s</a> <span>By <a href="../../about/">%s</a></span> <span aria-hidden="true">·</span> <span>Published <time datetime="%s">%s</time></span> <span aria-hidden="true">·</span> <span>Updated <time datetime="%s">%s</time></span> <span aria-hidden="true">·</span> <span>%d min read</span></p>
     </div>
   </section>
 
@@ -1310,6 +1478,7 @@ def render_post_page(post: Dict[str, Any], all_posts: List[Dict[str, Any]]) -> T
 %s
         </div>
         %s
+        %s
         <section class="blog-cta" aria-label="Try this in Zivo">
       %s
         </section>
@@ -1326,7 +1495,7 @@ def render_post_page(post: Dict[str, Any], all_posts: List[Dict[str, Any]]) -> T
         </div>
         <div class="card blog-side-card blog-side-note">
           <b>Editorial note</b>
-          <p>%s Researched and edited by the %s. Learning advice here is general study guidance, not medical or exam-outcome advice.</p>
+          <p>%s Learning advice here is general study guidance, not medical or exam-outcome advice.</p>
         </div>
       </aside>
     </div>
@@ -1340,22 +1509,43 @@ def render_post_page(post: Dict[str, Any], all_posts: List[Dict[str, Any]]) -> T
 </html>
 """ % (
         head, header,
-        esc(post["title"]), esc(category["name"]), esc(post["title"]), esc(post["excerpt"]),
-        esc(category["name"]), esc(AUTHOR_NAME),
-        esc(_date_only(post["updated_at"])), esc(format_date(post["updated_at"])),
+        category_href, category_name, esc(post["title"]), category_name, esc(post["title"]), esc(post["excerpt"]),
+        category_href, category_name, esc(AUTHOR_NAME),
+        esc(_date_only(post["published_at"])), esc(published_date),
+        esc(_date_only(post["updated_at"])), esc(updated_date),
         int(post.get("read_time_min") or read_time_minutes(post)),
         " blog-cover-photo" if (hero and hero.get("file")) else "",
         esc(cover_file),
         esc((hero.get("alt") if hero else "Cover illustration for %s" % post["title"]) or post["title"]),
         (' width="%d" height="%d"' % (int(hero.get("width") or 1200), int(hero.get("height") or 630))) if hero else ' width="1200" height="630"',
         esc((hero.get("caption") if hero else post.get("cover_caption")) or post.get("cover_caption") or "Zivo Blog guide."),
-        esc(post["quick_answer"]), takeaway_items, blocks_html, sources_html,
+        esc(post["quick_answer"]), takeaway_items, blocks_html, sources_html, cite_html,
         _render_cta_band(post), toc_html,
         _cta_href(post.get("cta") or DEFAULT_CTA), esc((post.get("cta") or DEFAULT_CTA).get("button_label") or "Open Zivo free"),
-        "Written by the Zivo Learning Team." if not post.get("agent", {}).get("generated") else "Drafted with the Zivo content agent using public research sources and checked before publishing.",
-        esc(AUTHOR_NAME), related_html, footer,
+        editorial_html, related_html, footer,
     )
     return html_doc, toc
+
+
+def _present_categories(posts: List[Dict[str, Any]]) -> List[Dict[str, str]]:
+    return [cat for cat in CATEGORIES if any(p["category"] == cat["slug"] for p in posts)]
+
+
+def _guide_noun(count: int) -> str:
+    return "guide" if int(count) == 1 else "guides"
+
+
+def _category_display_name(category: Dict[str, str]) -> str:
+    name = str(category.get("name") or "").strip()
+    if name.lower().endswith("guides"):
+        return name
+    return name + " Guides"
+
+
+def _category_meta_description(category: Dict[str, str], count: int) -> str:
+    return _truncate_text(
+        "%s Explore %d practical %s in %s on Zivo Blog."
+        % (category["blurb"], count, _guide_noun(count), category["name"]), 170)
 
 
 def render_blog_index(posts: List[Dict[str, Any]]) -> str:
@@ -1363,7 +1553,7 @@ def render_blog_index(posts: List[Dict[str, Any]]) -> str:
     posts = sort_posts(posts)
     featured = posts[0] if posts else None
     category_sections: List[str] = []
-    present_categories = [cat for cat in CATEGORIES if any(p["category"] == cat["slug"] for p in posts)]
+    present_categories = _present_categories(posts)
     for cat in present_categories:
         cat_posts = [p for p in posts if p["category"] == cat["slug"]]
         if not cat_posts:
@@ -1374,7 +1564,7 @@ def render_blog_index(posts: List[Dict[str, Any]]) -> str:
       <div class="section-head">
         <p class="kicker">%s</p>
         <h2 id="%s-title">%s</h2>
-        <p>%s</p>
+        <p>%s <a class="blog-cat-all" href="category/%s/">All %s guides</a></p>
       </div>
       <div class="blog-grid blog-grid-3">
         %s
@@ -1382,7 +1572,7 @@ def render_blog_index(posts: List[Dict[str, Any]]) -> str:
     </div>
   </section>""" % (
             esc(cat["slug"]), esc(cat["slug"]), esc(cat["name"]), esc(cat["slug"]),
-            esc(cat["name"]), esc(cat["blurb"]), cards,
+            esc(cat["name"]), esc(cat["blurb"]), esc(cat["slug"]), esc(cat["name"]), cards,
         ))
     category_nav = "".join(
         '<a href="#%s">%s</a>' % (esc(cat["slug"]), esc(cat["name"])) for cat in present_categories
@@ -1400,10 +1590,8 @@ def render_blog_index(posts: List[Dict[str, Any]]) -> str:
       </div>
     </div>
   </section>""" % _card_html(featured, featured=True)
-    meta_desc = ("%s features plain-language study guides on active recall, spaced repetition, exam planning and learning with AI. %d articles." % (
-        BLOG_NAME, len(posts)))
-    if len(meta_desc) > 170:
-        meta_desc = meta_desc[:167].rstrip(" ,.") + "..."
+    meta_desc = ("Practical Zivo Blog guides on active recall, spaced repetition, exam prep, AI tutors and education technology. %d evidence-based study guides with clear steps." % len(posts))
+    meta_desc = _truncate_text(meta_desc, 170)
     item_list = [
         {
             "@type": "ListItem",
@@ -1411,32 +1599,48 @@ def render_blog_index(posts: List[Dict[str, Any]]) -> str:
             "url": "{{SITE_BASE}}/blog/%s/" % p["slug"],
             "name": p["title"],
         }
-        for i, p in enumerate(posts[:30], 1)
+        for i, p in enumerate(posts[:100], 1)
     ]
+    category_item_list = [
+        {
+            "@type": "ListItem",
+            "position": i,
+            "name": cat["name"],
+            "url": "{{SITE_BASE}}/blog/category/%s/" % cat["slug"],
+        }
+        for i, cat in enumerate(present_categories, 1)
+    ]
+    latest_updated = _iso_to_datetime(posts[0]["updated_at"]).isoformat() if posts else _iso_to_datetime("2026-12-26T09:00:00+05:30").isoformat()
+    blog_node = dict(_blog_node())
+    blog_node.update({
+        "description": meta_desc,
+        "dateModified": latest_updated,
+        "hasPart": [
+            {"@id": "{{SITE_BASE}}/blog/#articles"},
+            {"@id": "{{SITE_BASE}}/blog/#categories"},
+        ],
+    })
     jsonld = {
         "@context": "https://schema.org",
-        "@graph": [
-            {
-                "@type": "Blog",
-                "@id": "{{SITE_BASE}}/blog/#blog",
-                "url": "{{SITE_BASE}}/blog/",
-                "name": BLOG_NAME,
-                "description": meta_desc,
-                "publisher": {"@id": "{{SITE_BASE}}/#author"},
-                "isPartOf": {"@id": "{{SITE_BASE}}/#website"},
-                "inLanguage": "en",
-            },
+        "@graph": _organization_nodes() + [
+            blog_node,
             {
                 "@type": "WebPage",
                 "@id": "{{SITE_BASE}}/blog/#webpage",
                 "url": "{{SITE_BASE}}/blog/",
-                "name": "Zivo Blog - study smarter, learn faster and remember more",
+                "name": "Zivo Blog - study smarter, learn faster, remember more",
                 "description": meta_desc,
-                "isPartOf": {"@id": "{{SITE_BASE}}/#website"},
-                "about": {"@id": "{{SITE_BASE}}/#software"},
+                "isPartOf": {"@id": WEBSITE_ID},
+                "mainEntity": {"@id": BLOG_ID},
                 "inLanguage": "en",
+                "dateModified": latest_updated,
                 "breadcrumb": {"@id": "{{SITE_BASE}}/blog/#breadcrumb"},
-                "mainEntity": {"@id": "{{SITE_BASE}}/blog/#blog"},
+                "primaryImageOfPage": {
+                    "@type": "ImageObject",
+                    "url": OG_IMAGE_FALLBACK,
+                    "width": 1200,
+                    "height": 630,
+                },
             },
             {
                 "@type": "BreadcrumbList",
@@ -1449,7 +1653,17 @@ def render_blog_index(posts: List[Dict[str, Any]]) -> str:
             {
                 "@type": "ItemList",
                 "@id": "{{SITE_BASE}}/blog/#articles",
+                "name": "Zivo Blog articles",
+                "itemListOrder": "https://schema.org/ItemListOrderDescending",
+                "numberOfItems": len(posts),
                 "itemListElement": item_list,
+            },
+            {
+                "@type": "ItemList",
+                "@id": "{{SITE_BASE}}/blog/#categories",
+                "name": "Zivo Blog categories",
+                "numberOfItems": len(category_item_list),
+                "itemListElement": category_item_list,
             },
         ],
     }
@@ -1512,6 +1726,142 @@ def render_blog_index(posts: List[Dict[str, Any]]) -> str:
     return html_doc.replace("</main>", "<!-- blog-latest: %s; posts: %d -->\n</main>" % (latest_date, len(posts)))
 
 
+def render_category_page(category: Dict[str, str], all_posts: List[Dict[str, Any]],
+                         present_categories: Optional[List[Dict[str, str]]] = None) -> str:
+    """Render one category hub page with its own canonical, meta and structured data."""
+    category_slug = category["slug"]
+    path = _category_path(category_slug)
+    canonical = "{{SITE_BASE}}" + path
+    posts = sort_posts([p for p in all_posts if p["category"] == category_slug])
+    present = present_categories or _present_categories(all_posts)
+    category_posts = posts
+    display_name = _category_display_name(category)
+    meta_title = "%s - Zivo Blog" % display_name
+    meta_desc = _category_meta_description(category, len(category_posts))
+    h1 = display_name
+    latest_updated = _iso_to_datetime(category_posts[0]["updated_at"]).isoformat() if category_posts else _iso_to_datetime("2026-12-26T09:00:00+05:30").isoformat()
+    item_list = [
+        {
+            "@type": "ListItem",
+            "position": i,
+            "url": "{{SITE_BASE}}/blog/%s/" % p["slug"],
+            "name": p["title"],
+        }
+        for i, p in enumerate(category_posts[:100], 1)
+    ]
+    collection_id = canonical + "#collection"
+    breadcrumb_id = canonical + "#breadcrumb"
+    items_id = canonical + "#articles"
+    jsonld = {
+        "@context": "https://schema.org",
+        "@graph": _organization_nodes() + [
+            _blog_node(),
+            {
+                "@type": "CollectionPage",
+                "@id": collection_id,
+                "url": canonical,
+                "name": meta_title,
+                "description": meta_desc,
+                "isPartOf": {"@id": BLOG_ID},
+                "mainEntity": {"@id": items_id},
+                "inLanguage": "en",
+                "dateModified": latest_updated,
+                "breadcrumb": {"@id": breadcrumb_id},
+                "about": {"@type": "Thing", "name": category["name"]},
+                "publisher": {"@id": ORGANIZATION_ID},
+            },
+            {
+                "@type": "BreadcrumbList",
+                "@id": breadcrumb_id,
+                "itemListElement": [
+                    {"@type": "ListItem", "position": 1, "name": "Zivo", "item": "{{SITE_BASE}}/"},
+                    {"@type": "ListItem", "position": 2, "name": "Blog", "item": "{{SITE_BASE}}/blog/"},
+                    {"@type": "ListItem", "position": 3, "name": category["name"], "item": canonical},
+                ],
+            },
+            {
+                "@type": "ItemList",
+                "@id": items_id,
+                "name": "%s" % display_name,
+                "itemListOrder": "https://schema.org/ItemListOrderDescending",
+                "numberOfItems": len(category_posts),
+                "itemListElement": item_list,
+            },
+        ],
+    }
+    head = _head(
+        title=meta_title, description=meta_desc, canonical_path=path, og_type="website",
+        rss_href="../../feed.xml", jsonld=jsonld, prefix="../../../",
+    )
+    cards = "\n        ".join(_card_html(p, prefix="../../") for p in category_posts)
+    other_links = []
+    for cat in present:
+        current = ' aria-current="page"' if cat["slug"] == category_slug else ""
+        href = "../%s/" % cat["slug"] if cat["slug"] != category_slug else "./"
+        other_links.append('<a href="%s"%s>%s</a>' % (esc(href), current, esc(cat["name"])))
+    category_nav = '<a href="../../">All guides</a>' + "".join(other_links)
+    html_doc = """%s
+<body>
+<a class="skip" href="#main">Skip to content</a>
+%s
+
+<main id="main">
+  <section class="page-hero blog-index-hero">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="../../../">Home</a><span>/</span><a href="../../">Blog</a><span>/</span><span aria-current="page">%s</span></nav>
+      <p class="kicker">Zivo Blog category</p>
+      <h1>%s</h1>
+      <p class="lead">%s</p>
+      <div class="answer">
+        <p><strong>Zivo Blog publishes %d practical %s on %s.</strong> Each guide gives a direct answer, key takeaways, practical steps, an FAQ and sources where available. New guides are added as the Zivo editorial agent researches the topic.</p>
+      </div>
+      <nav class="faq-toc blog-cat-nav" aria-label="Blog categories">%s</nav>
+    </div>
+  </section>
+
+  <section class="blog-category-section" aria-labelledby="%s-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Latest first</p>
+        <h2 id="%s-title">%s</h2>
+      </div>
+      <div class="blog-grid blog-grid-3">
+        %s
+      </div>
+    </div>
+  </section>
+
+  <section class="blog-cta-section" aria-label="Try Zivo">
+    <div class="wrap">
+      <div class="cta-band">
+        <div>
+          <p class="kicker">Learn anything, out loud</p>
+          <h2>Turn a guide into a study session.</h2>
+          <p>Open Zivo, bring your notes or ask a question, and get an explanation, a quick check and a review plan.</p>
+        </div>
+        <div class="cta-actions">
+          <a class="btn btn-primary" href="%s">Open Zivo free</a>
+          <a class="btn btn-light" href="%s">See how Zivo teaches</a>
+        </div>
+        <p class="blog-cta-site">Open Zivo free at <a href="https://zivo.fyi" rel="noopener">zivo.fyi</a>. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+%s
+</body>
+</html>
+""" % (
+        head, _site_header("../../../", active="blog"),
+        esc(category["name"]), esc(h1), esc(category["blurb"]), len(category_posts),
+        esc(_guide_noun(len(category_posts))), esc(category["name"]), category_nav,
+        esc(category_slug), esc(category_slug), esc(h1), cards,
+        EXPLAIN_HREF, EXPLAIN_HREF, _site_footer("../../../"),
+    )
+    return html_doc.replace("</main>", "<!-- blog-category: %s; posts: %d -->\n</main>" % (category_slug, len(category_posts)))
+
+
 # ---------------------------------------------------------------------------
 # Machine-readable outputs and site integration files
 # ---------------------------------------------------------------------------
@@ -1522,6 +1872,8 @@ def sort_posts(posts: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
 
 def post_summary(post: Dict[str, Any]) -> Dict[str, Any]:
+    category = category_for(post["category"])
+    category_path = _category_path(post["category"])
     summary = {
         "slug": post["slug"],
         "title": post["title"],
@@ -1529,7 +1881,9 @@ def post_summary(post: Dict[str, Any]) -> Dict[str, Any]:
         "quick_answer": post["quick_answer"],
         "key_takeaways": post.get("key_takeaways") or [],
         "category": post["category"],
-        "category_name": category_for(post["category"])["name"],
+        "category_name": category["name"],
+        "category_path": category_path,
+        "category_url": "{{SITE_BASE}}" + category_path,
         "tags": post.get("tags") or [],
         "path": "/blog/%s/" % post["slug"],
         "url": "{{SITE_BASE}}/blog/%s/" % post["slug"],
@@ -1549,6 +1903,14 @@ def post_summary(post: Dict[str, Any]) -> Dict[str, Any]:
 
 def render_manifest(posts: List[Dict[str, Any]]) -> str:
     posts = sort_posts(posts)
+    categories = []
+    for c in CATEGORIES:
+        count = sum(1 for p in posts if p["category"] == c["slug"])
+        item: Dict[str, Any] = {"slug": c["slug"], "name": c["name"], "blurb": c["blurb"], "post_count": count}
+        if count:
+            item["path"] = _category_path(c["slug"])
+            item["url"] = "{{SITE_BASE}}" + item["path"]
+        categories.append(item)
     data = {
         "site": "Zivo",
         "blog": BLOG_NAME,
@@ -1556,12 +1918,14 @@ def render_manifest(posts: List[Dict[str, Any]]) -> str:
         "feed": "{{SITE_BASE}}/blog/feed.xml",
         "updated": (posts[0]["updated_at"] if posts else _dt.datetime.now(ZoneInfo(DEFAULT_TIMEZONE)).isoformat(timespec="seconds")),
         "count": len(posts),
-        "categories": [
-            {"slug": c["slug"], "name": c["name"], "blurb": c["blurb"]} for c in CATEGORIES
-        ],
+        "categories": categories,
         "posts": [post_summary(p) for p in posts],
     }
     return json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+
+
+def _rss_cdata(value: Any) -> str:
+    return str(value or "").replace("]]>", "]]&gt;")
 
 
 def render_rss(posts: List[Dict[str, Any]]) -> str:
@@ -1572,20 +1936,30 @@ def render_rss(posts: List[Dict[str, Any]]) -> str:
         link = "{{SITE_BASE}}/blog/%s/" % post["slug"]
         guid = link
         description = "%s %s" % (post["quick_answer"], "Read the full guide at %s." % link)
+        takeaways_html = "".join("<li>%s</li>" % esc(item) for item in post.get("key_takeaways") or [])
+        content_html = (
+            '<p><strong>Quick answer:</strong> %s</p>'
+            '<ul>%s</ul>'
+            '<p><a href="%s">Read the full guide on Zivo Blog</a></p>'
+        ) % (esc(post["quick_answer"]), takeaways_html, link)
         items.append("""    <item>
       <title>%s</title>
       <link>%s</link>
       <guid isPermaLink="true">%s</guid>
       <pubDate>%s</pubDate>
+      <dc:creator>%s</dc:creator>
+      <dc:date>%s</dc:date>
       <category>%s</category>
       <description>%s</description>
+      <content:encoded><![CDATA[%s]]></content:encoded>
     </item>""" % (
-            esc(post["title"]), link, guid, _rfc822(post["published_at"]), esc(category["name"]),
-            esc(description),
+            esc(post["title"]), link, guid, _rfc822(post["published_at"]),
+            esc(AUTHOR_NAME), esc(_iso_to_datetime(post["updated_at"]).isoformat()),
+            esc(category["name"]), esc(description), _rss_cdata(content_html),
         ))
     last_build = _rfc822(posts[0]["updated_at"]) if posts else _rfc822("2026-12-26T09:00:00+05:30")
     return """<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/">
   <channel>
     <title>Zivo Blog</title>
     <link>{{SITE_BASE}}/blog/</link>
@@ -1599,6 +1973,27 @@ def render_rss(posts: List[Dict[str, Any]]) -> str:
 """ % (last_build, "\n".join(items))
 
 
+def _xml_text(value: Any) -> str:
+    return _html.escape(clean_text(value), quote=False)
+
+
+def _post_sitemap_images(post: Dict[str, Any]) -> List[Tuple[str, str, str]]:
+    """Return (loc suffix, title, caption) for a post hero and inline image."""
+    out: List[Tuple[str, str, str]] = []
+    title = clean_text(post.get("title"))
+    hero = post.get("hero_image") if isinstance(post.get("hero_image"), dict) else None
+    cover_file = hero["file"] if hero and hero.get("file") else "cover.svg"
+    cover_caption = clean_text(
+        (hero.get("caption") if hero else None) or (hero.get("alt") if hero else None)
+        or post.get("cover_caption") or title)
+    out.append((cover_file, title, cover_caption or title))
+    inline = post.get("inline_image") if isinstance(post.get("inline_image"), dict) else None
+    if inline and inline.get("file"):
+        inline_caption = clean_text(inline.get("caption") or inline.get("alt") or title)
+        out.append((inline["file"], title, inline_caption or title))
+    return out
+
+
 def update_sitemap(site_dir: Path, posts: List[Dict[str, Any]]) -> bool:
     """Rewrite the managed blog entries inside site/sitemap.xml. Returns True when changed."""
     path = Path(site_dir) / "sitemap.xml"
@@ -1608,9 +2003,26 @@ def update_sitemap(site_dir: Path, posts: List[Dict[str, Any]]) -> bool:
     text = path.read_text(encoding="utf-8")
     managed_re = re.compile(re.escape(SITEMAP_START) + r".*?" + re.escape(SITEMAP_END) + r"\n?", re.S)
     text = managed_re.sub("", text)
+    root_tag = re.search(r"<urlset\b[^>]*>", text)
+    if root_tag and "xmlns:image=" not in root_tag.group(0):
+        tag = root_tag.group(0)
+        replacement = tag[:-1] + ' xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'
+        text = text[:root_tag.start()] + replacement + text[root_tag.end():]
     latest = _date_only(posts[0]["updated_at"]) if posts else _date_only(_dt.datetime.now(ZoneInfo(DEFAULT_TIMEZONE)).isoformat())
     entries = ["  <url>", "    <loc>{{SITE_BASE}}/blog/</loc>", "    <lastmod>%s</lastmod>" % latest,
                "    <changefreq>weekly</changefreq>", "    <priority>0.8</priority>", "  </url>"]
+    for cat in _present_categories(posts):
+        cat_posts = [p for p in posts if p["category"] == cat["slug"]]
+        cat_latest = (_date_only(max(cat_posts, key=lambda p: _iso_to_datetime(p["updated_at"]))["updated_at"])
+                      if cat_posts else latest)
+        entries.extend([
+            "  <url>",
+            "    <loc>{{SITE_BASE}}/blog/category/%s/</loc>" % cat["slug"],
+            "    <lastmod>%s</lastmod>" % cat_latest,
+            "    <changefreq>weekly</changefreq>",
+            "    <priority>0.6</priority>",
+            "  </url>",
+        ])
     for post in posts:
         entries.extend([
             "  <url>",
@@ -1618,8 +2030,16 @@ def update_sitemap(site_dir: Path, posts: List[Dict[str, Any]]) -> bool:
             "    <lastmod>%s</lastmod>" % _date_only(post["updated_at"]),
             "    <changefreq>monthly</changefreq>",
             "    <priority>0.7</priority>",
-            "  </url>",
         ])
+        for suffix, title, caption in _post_sitemap_images(post):
+            entries.extend([
+                "    <image:image>",
+                "      <image:loc>{{SITE_BASE}}/blog/%s/%s</image:loc>" % (post["slug"], suffix),
+                "      <image:title>%s</image:title>" % _xml_text(title),
+                "      <image:caption>%s</image:caption>" % _xml_text(caption),
+                "    </image:image>",
+            ])
+        entries.append("  </url>")
     block = "%s\n%s\n%s\n" % (SITEMAP_START, "\n".join(entries), SITEMAP_END)
     if "</urlset>" in text:
         idx = text.rfind("</urlset>")
@@ -1630,6 +2050,10 @@ def update_sitemap(site_dir: Path, posts: List[Dict[str, Any]]) -> bool:
         text += "\n"
     path.write_text(text, encoding="utf-8")
     return True
+
+
+def _oneline(value: Any) -> str:
+    return re.sub(r"\s+", " ", clean_text(value)).strip()
 
 
 def update_llms_txt(site_dir: Path, posts: List[Dict[str, Any]]) -> bool:
@@ -1643,12 +2067,22 @@ def update_llms_txt(site_dir: Path, posts: List[Dict[str, Any]]) -> bool:
     text = managed_re.sub("", text)
     lines = ["## Blog", ""]
     if posts:
-        lines.append("- [Zivo Blog]({{SITE_BASE}}/blog/): Study guides on learning faster, active recall, spaced repetition, exams, AI learning tools and Zivo workflows.")
+        lines.append("- [Zivo Blog]({{SITE_BASE}}/blog/): Study guides on learning faster, active recall, spaced repetition, exams, AI tutors, education technology and Zivo workflows.")
         lines.append("- [Blog RSS feed]({{SITE_BASE}}/blog/feed.xml): Latest articles as RSS 2.0.")
+        lines.append("- [Blog manifest]({{SITE_BASE}}/blog/posts.json): Machine-readable index of every guide with quick answers, tags and image metadata.")
         lines.append("")
+        present = _present_categories(posts)
+        for cat in present:
+            count = sum(1 for p in posts if p["category"] == cat["slug"])
+            lines.append("- [%s]({{SITE_BASE}}/blog/category/%s/): %s (%d %s)" % (
+                _category_display_name(cat), cat["slug"], _oneline(cat["blurb"]), count, _guide_noun(count)))
+        if present:
+            lines.append("")
         for post in posts[:60]:
-            summary = post["excerpt"].replace("|", "/")
+            summary = _oneline(post["excerpt"]).replace("|", "/")
             lines.append("- [%s]({{SITE_BASE}}/blog/%s/): %s" % (post["title"], post["slug"], summary))
+            quick = _oneline(post["quick_answer"]).replace("|", "/")
+            lines.append("  - Quick answer: %s (updated %s)" % (quick, _date_only(post["updated_at"])))
     block = "%s\n%s\n%s\n\n" % (LLMS_START, "\n".join(lines).rstrip(), LLMS_END)
     marker = "## For AI answer engines"
     idx = text.find(marker)
@@ -1708,12 +2142,29 @@ def render_all(site_dir: Path = SITE_DIR, posts_dir: Path = POSTS_DIR) -> Dict[s
         (post_dir / "cover.svg").write_text(render_cover_svg(post), encoding="utf-8")
         page, _ = render_post_page(post, posts)
         (post_dir / "index.html").write_text(page, encoding="utf-8")
+    present_categories = _present_categories(posts)
+    category_root = blog_dir / "category"
+    category_root.mkdir(parents=True, exist_ok=True)
+    category_slugs = {c["slug"] for c in present_categories}
+    for stale_cat in list(category_root.iterdir()):
+        if stale_cat.is_dir() and stale_cat.name not in category_slugs:
+            shutil.rmtree(stale_cat, ignore_errors=True)
+    for cat in present_categories:
+        category_dir = category_root / cat["slug"]
+        category_dir.mkdir(parents=True, exist_ok=True)
+        (category_dir / "index.html").write_text(
+            render_category_page(cat, posts, present_categories), encoding="utf-8")
     (blog_dir / "index.html").write_text(render_blog_index(posts), encoding="utf-8")
     (blog_dir / "feed.xml").write_text(render_rss(posts), encoding="utf-8")
     (blog_dir / "posts.json").write_text(render_manifest(posts), encoding="utf-8")
     update_sitemap(site_dir, posts)
     update_llms_txt(site_dir, posts)
-    return {"posts": len(posts), "slugs": [p["slug"] for p in posts], "blog_dir": str(blog_dir)}
+    return {
+        "posts": len(posts),
+        "slugs": [p["slug"] for p in posts],
+        "categories": [c["slug"] for c in present_categories],
+        "blog_dir": str(blog_dir),
+    }
 
 
 if __name__ == "__main__":

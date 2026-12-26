@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How to Remember Numbers: The 00 to 99 Peg System</title>
 <meta name="description" content="Remember any number with a 00 to 99 peg system: digit-letter code, peg characters, story scenes and practice drills in Zivo Number memory.">
-<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
 <meta name="application-name" content="Zivo">
+<meta name="author" content="Zivo Learning Team">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f4f2ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14181f" media="(prefers-color-scheme: dark)">
@@ -34,6 +35,7 @@
 <meta name="twitter:image" content="{{SITE_BASE}}/blog/how-to-remember-numbers-peg-system/cover.svg">
 <meta property="article:published_time" content="2026-11-26T09:00:00+05:30">
 <meta property="article:modified_time" content="2026-11-26T09:00:00+05:30">
+<meta property="article:author" content="{{SITE_BASE}}/about/">
 <meta property="article:section" content="Zivo Guides">
 <meta property="article:tag" content="number memory">
 <meta property="article:tag" content="peg system">
@@ -46,6 +48,48 @@
   "@context": "https://schema.org",
   "@graph": [
     {
+      "@type": "Organization",
+      "@id": "{{SITE_BASE}}/#organization",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "url": "{{SITE_BASE}}/",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "{{SITE_BASE}}/assets/apple-touch-icon.png",
+        "width": 180,
+        "height": 180
+      },
+      "sameAs": [
+        "https://github.com/BenitoJD/zivo-tutor"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "{{SITE_BASE}}/#website",
+      "url": "{{SITE_BASE}}/",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "description": "A calm tutor you can type to or talk with at zivo.fyi.",
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "{{SITE_BASE}}/#organization"
+      }
+    },
+    {
+      "@type": "Blog",
+      "@id": "{{SITE_BASE}}/blog/#blog",
+      "url": "{{SITE_BASE}}/blog/",
+      "name": "Zivo Blog",
+      "description": "Zivo Blog features plain-language study guides on active recall, spaced repetition, exam prep, AI tutors, education technology and learning with AI.",
+      "publisher": {
+        "@id": "{{SITE_BASE}}/#organization"
+      },
+      "isPartOf": {
+        "@id": "{{SITE_BASE}}/#website"
+      },
+      "inLanguage": "en"
+    },
+    {
       "@type": "WebPage",
       "@id": "{{SITE_BASE}}/blog/how-to-remember-numbers-peg-system/#webpage",
       "url": "{{SITE_BASE}}/blog/how-to-remember-numbers-peg-system/",
@@ -54,10 +98,12 @@
       "isPartOf": {
         "@id": "{{SITE_BASE}}/#website"
       },
-      "about": {
-        "@id": "{{SITE_BASE}}/#software"
+      "mainEntity": {
+        "@id": "{{SITE_BASE}}/blog/how-to-remember-numbers-peg-system/#article"
       },
       "inLanguage": "en",
+      "datePublished": "2026-11-26T09:00:00+05:30",
+      "dateModified": "2026-11-26T09:00:00+05:30",
       "breadcrumb": {
         "@id": "{{SITE_BASE}}/blog/how-to-remember-numbers-peg-system/#breadcrumb"
       },
@@ -65,7 +111,8 @@
         "@type": "ImageObject",
         "url": "{{SITE_BASE}}/blog/how-to-remember-numbers-peg-system/cover.svg",
         "width": 1200,
-        "height": 630
+        "height": 630,
+        "caption": "Digits become characters, characters become a story you can replay."
       }
     },
     {
@@ -87,6 +134,12 @@
         {
           "@type": "ListItem",
           "position": 3,
+          "name": "Zivo Guides",
+          "item": "{{SITE_BASE}}/blog/category/zivo-guides/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
           "name": "How to Remember Numbers: The 00 to 99 Peg System",
           "item": "{{SITE_BASE}}/blog/how-to-remember-numbers-peg-system/"
         }
@@ -95,6 +148,7 @@
     {
       "@type": "BlogPosting",
       "@id": "{{SITE_BASE}}/blog/how-to-remember-numbers-peg-system/#article",
+      "url": "{{SITE_BASE}}/blog/how-to-remember-numbers-peg-system/",
       "headline": "How to Remember Numbers: The 00 to 99 Peg System",
       "description": "Turn digits into characters, pairs into scenes and scenes into a story. A step-by-step explanation of the 00 to 99 number peg method and how to practise it.",
       "abstract": "A 00 to 99 peg system gives every two-digit number a vivid character and action. To remember a long number, split it into pairs, turn each pair into a peg scene and link the scenes into a short story. Recall the story and decode the characters back into digits using a fixed digit-to-letter code.",
@@ -102,18 +156,27 @@
         "@type": "ImageObject",
         "url": "{{SITE_BASE}}/blog/how-to-remember-numbers-peg-system/cover.svg",
         "width": 1200,
-        "height": 630
+        "height": 630,
+        "caption": "Digits become characters, characters become a story you can replay."
       },
       "datePublished": "2026-11-26T09:00:00+05:30",
       "dateModified": "2026-11-26T09:00:00+05:30",
       "author": {
         "@type": "Organization",
         "name": "Zivo Learning Team",
-        "url": "{{SITE_BASE}}/about/"
+        "url": "{{SITE_BASE}}/about/",
+        "parentOrganization": {
+          "@id": "{{SITE_BASE}}/#organization"
+        }
       },
       "publisher": {
-        "@id": "{{SITE_BASE}}/#author"
+        "@id": "{{SITE_BASE}}/#organization"
       },
+      "copyrightHolder": {
+        "@id": "{{SITE_BASE}}/#organization"
+      },
+      "copyrightYear": 2026,
+      "isAccessibleForFree": true,
       "mainEntityOfPage": {
         "@id": "{{SITE_BASE}}/blog/how-to-remember-numbers-peg-system/#webpage"
       },
@@ -122,9 +185,43 @@
       },
       "articleSection": "Zivo Guides",
       "keywords": "number memory, peg system, mnemonics, 00-99 pegs, memory",
+      "about": [
+        {
+          "@type": "Thing",
+          "name": "Zivo Guides"
+        },
+        {
+          "@type": "Thing",
+          "name": "number memory"
+        },
+        {
+          "@type": "Thing",
+          "name": "peg system"
+        },
+        {
+          "@type": "Thing",
+          "name": "mnemonics"
+        },
+        {
+          "@type": "Thing",
+          "name": "00-99 pegs"
+        },
+        {
+          "@type": "Thing",
+          "name": "memory"
+        }
+      ],
       "wordCount": 1661,
       "timeRequired": "PT8M",
       "inLanguage": "en",
+      "speakable": {
+        "@type": "SpeakableSpecification",
+        "cssSelector": [
+          "h1",
+          ".blog-answer p",
+          ".blog-takeaways li"
+        ]
+      },
       "citation": [
         {
           "@type": "CreativeWork",
@@ -158,6 +255,9 @@
     {
       "@type": "FAQPage",
       "@id": "{{SITE_BASE}}/blog/how-to-remember-numbers-peg-system/#faq",
+      "mainEntityOfPage": {
+        "@id": "{{SITE_BASE}}/blog/how-to-remember-numbers-peg-system/#webpage"
+      },
       "mainEntity": [
         {
           "@type": "Question",
@@ -192,6 +292,48 @@
           }
         }
       ]
+    },
+    {
+      "@type": "HowTo",
+      "@id": "{{SITE_BASE}}/blog/how-to-remember-numbers-peg-system/#howto",
+      "name": "The encoding routine",
+      "description": "Turn digits into characters, pairs into scenes and scenes into a story. A step-by-step explanation of the 00 to 99 number peg method and how to practise it.",
+      "url": "{{SITE_BASE}}/blog/how-to-remember-numbers-peg-system/",
+      "mainEntityOfPage": {
+        "@id": "{{SITE_BASE}}/blog/how-to-remember-numbers-peg-system/#webpage"
+      },
+      "step": [
+        {
+          "@type": "HowToStep",
+          "position": 1,
+          "name": "Write the digits",
+          "text": "Copy the number exactly, including any leading zeros and separators. A leading 07 must stay 07."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 2,
+          "name": "Split into pairs",
+          "text": "Go left to right in two-digit steps. If one digit is left over, treat it as a pair with a leading zero."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 3,
+          "name": "Look up each pair",
+          "text": "Find the peg character and action for each pair. Say the initials first if that helps you remember the link."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 4,
+          "name": "Group into scenes",
+          "text": "Combine two or more pairs into one short scene with their characters interacting. Keep the order clear."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 5,
+          "name": "Link the scenes into a story",
+          "text": "Move through the scenes in sequence, adding a simple connection such as 'then', 'while' or a place where the next scene happens."
+        }
+      ]
     }
   ]
 }
@@ -224,11 +366,11 @@
 <main id="main">
   <section class="page-hero blog-post-hero">
     <div class="wrap">
-      <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span>/</span><a href="../">Blog</a><span>/</span><span aria-current="page">How to Remember Numbers: The 00 to 99 Peg System</span></nav>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span>/</span><a href="../">Blog</a><span>/</span><a href="../category/zivo-guides/">Zivo Guides</a><span>/</span><span aria-current="page">How to Remember Numbers: The 00 to 99 Peg System</span></nav>
       <p class="kicker">Zivo Guides</p>
       <h1>How to Remember Numbers: The 00 to 99 Peg System</h1>
       <p class="lead">Turn digits into characters, pairs into scenes and scenes into a story. A step-by-step explanation of the 00 to 99 number peg method and how to practise it.</p>
-      <p class="blog-meta"><span class="blog-chip">Zivo Guides</span> <span>By Zivo Learning Team</span> <span aria-hidden="true">·</span> <time datetime="2026-11-26">26 November 2026</time> <span aria-hidden="true">·</span> <span>8 min read</span></p>
+      <p class="blog-meta"><a class="blog-chip" href="../category/zivo-guides/">Zivo Guides</a> <span>By <a href="../../about/">Zivo Learning Team</a></span> <span aria-hidden="true">·</span> <span>Published <time datetime="2026-11-26">26 November 2026</time></span> <span aria-hidden="true">·</span> <span>Updated <time datetime="2026-11-26">26 November 2026</time></span> <span aria-hidden="true">·</span> <span>8 min read</span></p>
     </div>
   </section>
 
@@ -286,6 +428,7 @@
           <h2 id="blog-sources-title">Sources and further reading</h2>
           <ol><li><a href="https://en.wikipedia.org/wiki/Mnemonic_major_system" rel="noopener" target="_blank">Mnemonic major system - Wikipedia</a> <span class="blog-source-site">Wikipedia</span></li><li><a href="https://en.wikipedia.org/wiki/Method_of_loci" rel="noopener" target="_blank">Method of loci - Wikipedia</a> <span class="blog-source-site">Wikipedia</span></li><li><a href="https://zivo.fyi/site/faq/" rel="noopener" target="_blank">Zivo FAQ - workspace pages and study blocks</a> <span class="blog-source-site">Zivo</span></li></ol>
         </section>
+        <p class="blog-cite"><b>Cite this guide:</b> Zivo Learning Team, <a href="{{SITE_BASE}}/blog/how-to-remember-numbers-peg-system/">How to Remember Numbers: The 00 to 99 Peg System</a> (Zivo Blog, updated <time datetime="2026-11-26">26 November 2026</time>).</p>
         <section class="blog-cta" aria-label="Try this in Zivo">
       <div class="cta-band blog-cta-band">
         <div>
@@ -313,7 +456,7 @@
         </div>
         <div class="card blog-side-card blog-side-note">
           <b>Editorial note</b>
-          <p>Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.</p>
+          <p>Written and edited by the <a href="../../about/">Zivo Learning Team</a>. Learning advice here is general study guidance, not medical or exam-outcome advice.</p>
         </div>
       </aside>
     </div>
@@ -326,35 +469,35 @@
         <h2 id="blog-related-title">Related guides</h2>
       </div>
       <div class="blog-grid blog-grid-3">
-        <article class="blog-card" data-category="zivo-guides">
-          <a class="blog-card-link" href="../zivo-vs-anki-where-spaced-review-fits/">
-            <span class="blog-card-cover"><img src="../zivo-vs-anki-where-spaced-review-fits/hero-open-book-laptop-desk-0dbcc8e5.jpg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+        <article class="blog-card" data-category="learning-science">
+          <a class="blog-card-link" href="../how-to-learn-faster/">
+            <span class="blog-card-cover"><img src="../how-to-learn-faster/hero-person-reading-book-library-a92758f9.jpg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
             <span class="blog-card-body">
-              <span class="blog-card-meta"><span class="blog-chip">Zivo Guides</span><span><time datetime="2026-12-26">26 December 2026</time> · 7 min read</span></span>
-              <h3>Zivo vs Anki: Where Spaced Review Fits Best</h3>
-              <p>Anki schedules better, a tutor explains better. A plain guide to which review items belong in a long-running deck and which should come from your own uploads.</p>
+              <span class="blog-card-meta"><span class="blog-chip">Learning Science</span><span><time datetime="2026-12-26">26 December 2026</time> · 7 min read</span></span>
+              <h3>How to Learn Faster: 9 Evidence-Based Techniques That Actually Work</h3>
+              <p>Nine practical, research-backed study techniques that help you learn faster and remember longer, with a first move for each one.</p>
               <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
             </span>
           </a>
         </article>
-        <article class="blog-card" data-category="zivo-guides">
-          <a class="blog-card-link" href="../how-to-study-with-audiobooks/">
-            <span class="blog-card-cover"><img src="../how-to-study-with-audiobooks/hero-student-writing-note-b3695576.jpg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+        <article class="blog-card" data-category="learning-science">
+          <a class="blog-card-link" href="../active-recall-vs-rereading/">
+            <span class="blog-card-cover"><img src="../active-recall-vs-rereading/hero-person-reading-book-library-81c170e5.jpg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
             <span class="blog-card-body">
-              <span class="blog-card-meta"><span class="blog-chip">Zivo Guides</span><span><time datetime="2026-12-26">26 December 2026</time> · 8 min read</span></span>
-              <h3>How to Study With Audiobooks: Active Listening That Actually Sticks</h3>
-              <p>Audio learning works when listening stops being background noise: pick the right chapters, follow along with small cues, and finish each chapter with a short recall check.</p>
+              <span class="blog-card-meta"><span class="blog-chip">Learning Science</span><span><time datetime="2026-12-24">24 December 2026</time> · 5 min read</span></span>
+              <h3>Active Recall vs Rereading: Why Testing Yourself Beats Highlighting</h3>
+              <p>Rereading feels easy and familiar. Active recall makes your brain retrieve ideas from scratch. Here is why testing yourself wins and how to start in five minutes.</p>
               <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
             </span>
           </a>
         </article>
-        <article class="blog-card" data-category="zivo-guides">
-          <a class="blog-card-link" href="../turn-notes-into-study-system-zivo/">
-            <span class="blog-card-cover"><img src="../turn-notes-into-study-system-zivo/cover.svg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+        <article class="blog-card" data-category="study-systems">
+          <a class="blog-card-link" href="../spaced-repetition-schedule/">
+            <span class="blog-card-cover"><img src="../spaced-repetition-schedule/hero-study-desk-notebook-pen-44f59e91.jpg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
             <span class="blog-card-body">
-              <span class="blog-card-meta"><span class="blog-chip">Zivo Guides</span><span><time datetime="2026-11-28">28 November 2026</time> · 6 min read</span></span>
-              <h3>Turn Your Notes Into a Study System With Zivo</h3>
-              <p>A step-by-step walkthrough for turning lecture notes or a PDF chapter into explanations, quick checks, flashcards, diagrams and spaced review in Zivo.</p>
+              <span class="blog-card-meta"><span class="blog-chip">Study Systems</span><span><time datetime="2026-12-22">22 December 2026</time> · 6 min read</span></span>
+              <h3>Spaced Repetition: A Simple Review Schedule That Sticks</h3>
+              <p>A practical spaced repetition schedule for students, why expanding intervals work and how to adjust the plan when a topic feels shaky.</p>
               <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
             </span>
           </a>

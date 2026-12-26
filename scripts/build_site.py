@@ -36,6 +36,7 @@ PAGE_DIRS = ("", "how-it-works", "compare", "pricing", "faq", "privacy", "terms"
 BLOG_POST_GLOB = "blog/*/index.html"
 TEXT_SUFFIXES = {".html", ".css", ".txt", ".xml", ".svg", ".json", ".webmanifest", ".js"}
 TOKEN_RE = re.compile(r"\{\{(?:SITE_BASE|APP_BASE)\}\}")
+CANONICAL_RE = re.compile(r'<link\b[^>]*\brel="canonical"[^>]*\bhref="([^"]+)"', re.I)
 
 
 class _MainText(HTMLParser):
@@ -43,11 +44,15 @@ class _MainText(HTMLParser):
 
     BLOCK = {"section", "article", "div", "p", "ul", "ol", "li", "table", "tr", "pre", "blockquote"}
     HEADINGS = {"h1": 1, "h2": 2, "h3": 3, "h4": 4}
+    SKIP_TAGS = {"nav", "script", "style", "svg"}
+    SKIP_CLASSES = {"blog-side", "blog-cta", "blog-related", "blog-cta-section"}
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.in_main = False
         self.skip_depth = 0
+        self.skip_stack: list[str] = []
+        self.link_hrefs: list[str] = []
         self.heading = 0
         self.parts: list[str] = []
 
@@ -57,10 +62,12 @@ class _MainText(HTMLParser):
             return
         if not self.in_main:
             return
-        if tag in ("nav", "script", "style", "svg"):
-            self.skip_depth += 1
-            return
         if self.skip_depth:
+            return
+        class_tokens = set(str(dict(attrs).get("class") or "").split())
+        if tag in self.SKIP_TAGS or (class_tokens & self.SKIP_CLASSES):
+            self.skip_depth += 1
+            self.skip_stack.append(tag)
             return
         if tag in self.HEADINGS:
             self.heading = self.HEADINGS[tag]
@@ -69,7 +76,11 @@ class _MainText(HTMLParser):
             self.parts.append("\n- ")
         elif tag in ("td", "th"):
             self.parts.append("  ")
-        elif tag in ("a", "span", "strong", "em", "code", "kbd", "abbr", "time"):
+        elif tag == "a":
+            href = str(dict(attrs).get("href") or "").strip()
+            self.link_hrefs.append(href if href.startswith(("http://", "https://")) else "")
+            self.parts.append(" ")
+        elif tag in ("span", "strong", "em", "code", "kbd", "abbr", "time"):
             self.parts.append(" ")
         elif tag == "br":
             self.parts.append(" " if self.heading else "\n")
@@ -82,14 +93,20 @@ class _MainText(HTMLParser):
             return
         if not self.in_main:
             return
-        if tag in ("nav", "script", "style", "svg"):
+        if self.skip_stack and tag == self.skip_stack[-1]:
+            self.skip_stack.pop()
             self.skip_depth = max(0, self.skip_depth - 1)
             return
         if self.skip_depth:
             return
         if tag in ("td", "th"):
             self.parts.append(" | ")
-        elif tag in ("a", "span", "strong", "em", "code", "kbd", "abbr", "time"):
+        elif tag == "a":
+            href = self.link_hrefs.pop() if self.link_hrefs else ""
+            if href:
+                self.parts.append(" (" + href + ")")
+            self.parts.append(" ")
+        elif tag in ("span", "strong", "em", "code", "kbd", "abbr", "time"):
             self.parts.append(" ")
         elif tag in self.HEADINGS or tag in self.BLOCK:
             if tag in self.HEADINGS:
@@ -129,6 +146,18 @@ def extract_main_text(html_bytes: bytes) -> str:
     return text.replace(" |  | ", " | ")
 
 
+def _llms_full_section(path: Path) -> str:
+    raw = path.read_bytes()
+    text = extract_main_text(raw).strip()
+    if not text:
+        return ""
+    canonical = CANONICAL_RE.search(raw.decode("utf-8", "ignore"))
+    prefix = ""
+    if canonical:
+        prefix = "Canonical URL: %s\n\n" % canonical.group(1)
+    return "\n---\n\n" + prefix + text + "\n"
+
+
 def build_llms_full(site_dir: Path) -> str:
     """Generate the full plain-text guide from the source pages (tokens preserved)."""
     sections = ["# Zivo - full plain-text guide for AI answer engines and readers\n",
@@ -138,14 +167,15 @@ def build_llms_full(site_dir: Path) -> str:
         path = site_dir / rel
         if not path.exists():
             continue
-        text = extract_main_text(path.read_bytes())
-        sections.append("\n---\n\n" + text.strip() + "\n")
+        section = _llms_full_section(path)
+        if section:
+            sections.append(section)
     for path in sorted(site_dir.glob(BLOG_POST_GLOB)):
         if path.parent.name in ("drafts",):
             continue
-        text = extract_main_text(path.read_bytes())
-        if text.strip():
-            sections.append("\n---\n\n" + text.strip() + "\n")
+        section = _llms_full_section(path)
+        if section:
+            sections.append(section)
     return "\n".join(sections).strip() + "\n"
 
 

@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How to Learn a Language Faster: A Routine That Fits Your Day</title>
 <meta name="description" content="A practical weekly language learning routine that combines comprehensible input, spaced repetition vocabulary and short daily speaking drills.">
-<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
 <meta name="application-name" content="Zivo">
+<meta name="author" content="Zivo Learning Team">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f4f2ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14181f" media="(prefers-color-scheme: dark)">
@@ -34,6 +35,7 @@
 <meta name="twitter:image" content="{{SITE_BASE}}/blog/language-learning-routine-fit-your-day/hero-student-writing-note-ac5b4d87.jpg">
 <meta property="article:published_time" content="2026-12-26T22:02:27+05:30">
 <meta property="article:modified_time" content="2026-12-26T22:02:27+05:30">
+<meta property="article:author" content="{{SITE_BASE}}/about/">
 <meta property="article:section" content="Study Systems">
 <meta property="article:tag" content="language-learning">
 <meta property="article:tag" content="study-routine">
@@ -46,6 +48,48 @@
   "@context": "https://schema.org",
   "@graph": [
     {
+      "@type": "Organization",
+      "@id": "{{SITE_BASE}}/#organization",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "url": "{{SITE_BASE}}/",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "{{SITE_BASE}}/assets/apple-touch-icon.png",
+        "width": 180,
+        "height": 180
+      },
+      "sameAs": [
+        "https://github.com/BenitoJD/zivo-tutor"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "{{SITE_BASE}}/#website",
+      "url": "{{SITE_BASE}}/",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "description": "A calm tutor you can type to or talk with at zivo.fyi.",
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "{{SITE_BASE}}/#organization"
+      }
+    },
+    {
+      "@type": "Blog",
+      "@id": "{{SITE_BASE}}/blog/#blog",
+      "url": "{{SITE_BASE}}/blog/",
+      "name": "Zivo Blog",
+      "description": "Zivo Blog features plain-language study guides on active recall, spaced repetition, exam prep, AI tutors, education technology and learning with AI.",
+      "publisher": {
+        "@id": "{{SITE_BASE}}/#organization"
+      },
+      "isPartOf": {
+        "@id": "{{SITE_BASE}}/#website"
+      },
+      "inLanguage": "en"
+    },
+    {
       "@type": "WebPage",
       "@id": "{{SITE_BASE}}/blog/language-learning-routine-fit-your-day/#webpage",
       "url": "{{SITE_BASE}}/blog/language-learning-routine-fit-your-day/",
@@ -54,10 +98,12 @@
       "isPartOf": {
         "@id": "{{SITE_BASE}}/#website"
       },
-      "about": {
-        "@id": "{{SITE_BASE}}/#software"
+      "mainEntity": {
+        "@id": "{{SITE_BASE}}/blog/language-learning-routine-fit-your-day/#article"
       },
       "inLanguage": "en",
+      "datePublished": "2026-12-26T22:02:27+05:30",
+      "dateModified": "2026-12-26T22:02:27+05:30",
       "breadcrumb": {
         "@id": "{{SITE_BASE}}/blog/language-learning-routine-fit-your-day/#breadcrumb"
       },
@@ -65,7 +111,8 @@
         "@type": "ImageObject",
         "url": "{{SITE_BASE}}/blog/language-learning-routine-fit-your-day/hero-student-writing-note-ac5b4d87.jpg",
         "width": 1080,
-        "height": 717
+        "height": 717,
+        "caption": "How to Learn a Language Faster: A Routine That Fits Your Day"
       }
     },
     {
@@ -87,6 +134,12 @@
         {
           "@type": "ListItem",
           "position": 3,
+          "name": "Study Systems",
+          "item": "{{SITE_BASE}}/blog/category/study-systems/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
           "name": "How to Learn a Language Faster: A Routine That Fits Your Day",
           "item": "{{SITE_BASE}}/blog/language-learning-routine-fit-your-day/"
         }
@@ -95,6 +148,7 @@
     {
       "@type": "BlogPosting",
       "@id": "{{SITE_BASE}}/blog/language-learning-routine-fit-your-day/#article",
+      "url": "{{SITE_BASE}}/blog/language-learning-routine-fit-your-day/",
       "headline": "How to Learn a Language Faster: A Routine That Fits Your Day",
       "description": "Build a weekly language routine around short daily input, a small spaced repetition deck and a quick speaking slot, starting with ten minutes.",
       "abstract": "You learn a language faster by combining daily comprehensible input, daily spaced repetition vocabulary and frequent speaking practice rather than searching for one magic method. Start with a 10-minute session, then grow the mix across the week. Keep the routine small enough to repeat on busy days.",
@@ -102,18 +156,27 @@
         "@type": "ImageObject",
         "url": "{{SITE_BASE}}/blog/language-learning-routine-fit-your-day/hero-student-writing-note-ac5b4d87.jpg",
         "width": 1080,
-        "height": 717
+        "height": 717,
+        "caption": "How to Learn a Language Faster: A Routine That Fits Your Day"
       },
       "datePublished": "2026-12-26T22:02:27+05:30",
       "dateModified": "2026-12-26T22:02:27+05:30",
       "author": {
         "@type": "Organization",
         "name": "Zivo Learning Team",
-        "url": "{{SITE_BASE}}/about/"
+        "url": "{{SITE_BASE}}/about/",
+        "parentOrganization": {
+          "@id": "{{SITE_BASE}}/#organization"
+        }
       },
       "publisher": {
-        "@id": "{{SITE_BASE}}/#author"
+        "@id": "{{SITE_BASE}}/#organization"
       },
+      "copyrightHolder": {
+        "@id": "{{SITE_BASE}}/#organization"
+      },
+      "copyrightYear": 2026,
+      "isAccessibleForFree": true,
       "mainEntityOfPage": {
         "@id": "{{SITE_BASE}}/blog/language-learning-routine-fit-your-day/#webpage"
       },
@@ -122,9 +185,43 @@
       },
       "articleSection": "Study Systems",
       "keywords": "language-learning, study-routine, spaced-repetition, comprehensible-input, speaking-practice",
+      "about": [
+        {
+          "@type": "Thing",
+          "name": "Study Systems"
+        },
+        {
+          "@type": "Thing",
+          "name": "language-learning"
+        },
+        {
+          "@type": "Thing",
+          "name": "study-routine"
+        },
+        {
+          "@type": "Thing",
+          "name": "spaced-repetition"
+        },
+        {
+          "@type": "Thing",
+          "name": "comprehensible-input"
+        },
+        {
+          "@type": "Thing",
+          "name": "speaking-practice"
+        }
+      ],
       "wordCount": 1453,
       "timeRequired": "PT7M",
       "inLanguage": "en",
+      "speakable": {
+        "@type": "SpeakableSpecification",
+        "cssSelector": [
+          "h1",
+          ".blog-answer p",
+          ".blog-takeaways li"
+        ]
+      },
       "citation": [
         {
           "@type": "CreativeWork",
@@ -158,6 +255,9 @@
     {
       "@type": "FAQPage",
       "@id": "{{SITE_BASE}}/blog/language-learning-routine-fit-your-day/#faq",
+      "mainEntityOfPage": {
+        "@id": "{{SITE_BASE}}/blog/language-learning-routine-fit-your-day/#webpage"
+      },
       "mainEntity": [
         {
           "@type": "Question",
@@ -192,6 +292,42 @@
           }
         }
       ]
+    },
+    {
+      "@type": "HowTo",
+      "@id": "{{SITE_BASE}}/blog/language-learning-routine-fit-your-day/#howto",
+      "name": "Your first 10-minute language session",
+      "description": "Build a weekly language routine around short daily input, a small spaced repetition deck and a quick speaking slot, starting with ten minutes.",
+      "url": "{{SITE_BASE}}/blog/language-learning-routine-fit-your-day/",
+      "mainEntityOfPage": {
+        "@id": "{{SITE_BASE}}/blog/language-learning-routine-fit-your-day/#webpage"
+      },
+      "step": [
+        {
+          "@type": "HowToStep",
+          "position": 1,
+          "name": "Minutes 1 to 3: Choose input",
+          "text": "Pick one short piece you can mostly follow. Read or listen once for the gist."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 2,
+          "name": "Minutes 4 to 6: Pick three items",
+          "text": "Choose three words or phrases from that piece. Say each one aloud and note a simple example sentence."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 3,
+          "name": "Minutes 7 to 9: Speak a few sentences",
+          "text": "Describe your day in four or five short sentences and use at least one of the new phrases. Do not worry about perfect grammar."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 4,
+          "name": "Minute 10: Set up review",
+          "text": "Add the three items to a review deck and stop. Tomorrow, review them first."
+        }
+      ]
     }
   ]
 }
@@ -224,11 +360,11 @@
 <main id="main">
   <section class="page-hero blog-post-hero">
     <div class="wrap">
-      <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span>/</span><a href="../">Blog</a><span>/</span><span aria-current="page">How to Learn a Language Faster: A Routine That Fits Your Day</span></nav>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span>/</span><a href="../">Blog</a><span>/</span><a href="../category/study-systems/">Study Systems</a><span>/</span><span aria-current="page">How to Learn a Language Faster: A Routine That Fits Your Day</span></nav>
       <p class="kicker">Study Systems</p>
       <h1>How to Learn a Language Faster: A Routine That Fits Your Day</h1>
       <p class="lead">Build a weekly language routine around short daily input, a small spaced repetition deck and a quick speaking slot, starting with ten minutes.</p>
-      <p class="blog-meta"><span class="blog-chip">Study Systems</span> <span>By Zivo Learning Team</span> <span aria-hidden="true">·</span> <time datetime="2026-12-26">26 December 2026</time> <span aria-hidden="true">·</span> <span>7 min read</span></p>
+      <p class="blog-meta"><a class="blog-chip" href="../category/study-systems/">Study Systems</a> <span>By <a href="../../about/">Zivo Learning Team</a></span> <span aria-hidden="true">·</span> <span>Published <time datetime="2026-12-26">26 December 2026</time></span> <span aria-hidden="true">·</span> <span>Updated <time datetime="2026-12-26">26 December 2026</time></span> <span aria-hidden="true">·</span> <span>7 min read</span></p>
     </div>
   </section>
 
@@ -283,13 +419,13 @@
 <p>Busy days are where routines die, so plan the small version in advance. Shrink the session instead of skipping: five minutes of input, three minutes of review and three sentences spoken. Keep review daily if you can, because the schedule depends on regular contact. As sive.rs puts it, run through your spaced repetition software once a day; going too long without it disrupts timings and forces re-learning.</p>
 <p>Do not make up for a missed day by cramming. Clear the due items, let the rest wait and return to your normal schedule. A short session you repeat is more useful than a weekend marathon that leaves you behind.</p>
 <p>Every week or two, test whether the routine is producing usable language. Describe your morning out loud, try a short conversation or run a voice practice session. If words come back more easily, the mix is working. If not, lower the input level or trim the deck.</p>
-<h2 id="questions-learners-ask-when-starting">Questions learners ask when starting</h2>
-<section class="blog-faq" aria-labelledby="frequently-asked-questions"><h2 id="frequently-asked-questions">Frequently asked questions</h2><div class="faq-grid"><article class="faq-item"><h3>How many new words should I learn a day?</h3><p>Start small enough that you can review every word the next day. A handful of new items per session is easier to keep than a long list.</p></article><article class="faq-item"><h3>Should I learn grammar before I start speaking?</h3><p>No. Vocabulary comes first by a wide margin, and speaking from day one matters, even badly. Grammar becomes easier once you have phrases to attach it to.</p></article><article class="faq-item"><h3>Morning or evening for vocabulary review?</h3><p>Pick the slot you will actually repeat. Fluent in 3 Months notes that a few minutes of focused review keeps old vocabulary in circulation; consistency matters more than the hour.</p></article><article class="faq-item"><h3>What if I miss a day?</h3><p>Shrink the session instead of skipping. Review due items, do one short piece of input and say a few sentences, then return to your normal schedule.</p></article></div></section>
+<section class="blog-faq" aria-labelledby="questions-learners-ask-when-starting"><h2 id="questions-learners-ask-when-starting">Questions learners ask when starting</h2><div class="faq-grid"><article class="faq-item"><h3>How many new words should I learn a day?</h3><p>Start small enough that you can review every word the next day. A handful of new items per session is easier to keep than a long list.</p></article><article class="faq-item"><h3>Should I learn grammar before I start speaking?</h3><p>No. Vocabulary comes first by a wide margin, and speaking from day one matters, even badly. Grammar becomes easier once you have phrases to attach it to.</p></article><article class="faq-item"><h3>Morning or evening for vocabulary review?</h3><p>Pick the slot you will actually repeat. Fluent in 3 Months notes that a few minutes of focused review keeps old vocabulary in circulation; consistency matters more than the hour.</p></article><article class="faq-item"><h3>What if I miss a day?</h3><p>Shrink the session instead of skipping. Review due items, do one short piece of input and say a few sentences, then return to your normal schedule.</p></article></div></section>
         </div>
         <section class="blog-sources" aria-labelledby="blog-sources-title">
           <h2 id="blog-sources-title">Sources and further reading</h2>
           <ol><li><a href="https://www.fluentin3months.com/spaced-repetition/" rel="noopener" target="_blank">Spaced Repetition System: Learn Vocabulary and Remember It</a> <span class="blog-source-site">fluentin3months.com</span></li><li><a href="https://en.wikipedia.org/wiki/Spaced_repetition" rel="noopener" target="_blank">Spaced repetition</a> <span class="blog-source-site">en.wikipedia.org</span></li><li><a href="https://sive.rs/srs" rel="noopener" target="_blank">Memorizing a programming language using spaced repetition software</a> <span class="blog-source-site">sive.rs</span></li></ol>
         </section>
+        <p class="blog-cite"><b>Cite this guide:</b> Zivo Learning Team, <a href="{{SITE_BASE}}/blog/language-learning-routine-fit-your-day/">How to Learn a Language Faster: A Routine That Fits Your Day</a> (Zivo Blog, updated <time datetime="2026-12-26">26 December 2026</time>).</p>
         <section class="blog-cta" aria-label="Try this in Zivo">
       <div class="cta-band blog-cta-band">
         <div>
@@ -308,7 +444,7 @@
       <aside class="blog-side" aria-label="Article sidebar">
         <nav class="card blog-toc" aria-label="On this page">
           <b>On this page</b>
-          <ol><li><a href="#start-with-ten-minutes-not-a-perfect-plan">Start with ten minutes, not a perfect plan</a></li><li><a href="#pick-input-you-can-mostly-understand">Pick input you can mostly understand</a></li><li><a href="#keep-vocabulary-small-and-review-it-on-schedule">Keep vocabulary small and review it on schedule</a></li><li><a href="#use-a-short-speaking-slot-every-day">Use a short speaking slot every day</a></li><li><a href="#build-a-weekly-routine-that-flexes">Build a weekly routine that flexes</a></li><li><a href="#keep-the-routine-alive-when-time-is-tight">Keep the routine alive when time is tight</a></li><li><a href="#questions-learners-ask-when-starting">Questions learners ask when starting</a></li><li><a href="#frequently-asked-questions">Frequently asked questions</a></li></ol>
+          <ol><li><a href="#start-with-ten-minutes-not-a-perfect-plan">Start with ten minutes, not a perfect plan</a></li><li><a href="#pick-input-you-can-mostly-understand">Pick input you can mostly understand</a></li><li><a href="#keep-vocabulary-small-and-review-it-on-schedule">Keep vocabulary small and review it on schedule</a></li><li><a href="#use-a-short-speaking-slot-every-day">Use a short speaking slot every day</a></li><li><a href="#build-a-weekly-routine-that-flexes">Build a weekly routine that flexes</a></li><li><a href="#keep-the-routine-alive-when-time-is-tight">Keep the routine alive when time is tight</a></li><li><a href="#questions-learners-ask-when-starting">Questions learners ask when starting</a></li></ol>
         </nav>
         <div class="card blog-side-card">
           <b>Study this with Zivo</b>
@@ -317,7 +453,7 @@
         </div>
         <div class="card blog-side-card blog-side-note">
           <b>Editorial note</b>
-          <p>Drafted with the Zivo content agent using public research sources and checked before publishing. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.</p>
+          <p>Drafted with the Zivo content agent using public research sources, then checked and edited by the <a href="../../about/">Zivo Learning Team</a>. Learning advice here is general study guidance, not medical or exam-outcome advice.</p>
         </div>
       </aside>
     </div>

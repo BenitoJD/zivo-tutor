@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Tutor for Exam Prep: A Loop Without Over-Reliance</title>
 <meta name="description" content="A practical exam prep loop that uses an AI tutor for recall questions, gap feedback and revision planning, while you keep the retrieval and marking.">
-<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
 <meta name="application-name" content="Zivo">
+<meta name="author" content="Zivo Learning Team">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f4f2ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14181f" media="(prefers-color-scheme: dark)">
@@ -34,6 +35,7 @@
 <meta name="twitter:image" content="{{SITE_BASE}}/blog/ai-tutor-exam-prep-without-over-reliance/hero-library-books-and-reading-table-56baa317.jpg">
 <meta property="article:published_time" content="2026-12-26T22:02:27+05:30">
 <meta property="article:modified_time" content="2026-12-26T22:02:27+05:30">
+<meta property="article:author" content="{{SITE_BASE}}/about/">
 <meta property="article:section" content="Exam Prep">
 <meta property="article:tag" content="exam prep">
 <meta property="article:tag" content="ai tutor">
@@ -46,6 +48,48 @@
   "@context": "https://schema.org",
   "@graph": [
     {
+      "@type": "Organization",
+      "@id": "{{SITE_BASE}}/#organization",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "url": "{{SITE_BASE}}/",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "{{SITE_BASE}}/assets/apple-touch-icon.png",
+        "width": 180,
+        "height": 180
+      },
+      "sameAs": [
+        "https://github.com/BenitoJD/zivo-tutor"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "{{SITE_BASE}}/#website",
+      "url": "{{SITE_BASE}}/",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "description": "A calm tutor you can type to or talk with at zivo.fyi.",
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "{{SITE_BASE}}/#organization"
+      }
+    },
+    {
+      "@type": "Blog",
+      "@id": "{{SITE_BASE}}/blog/#blog",
+      "url": "{{SITE_BASE}}/blog/",
+      "name": "Zivo Blog",
+      "description": "Zivo Blog features plain-language study guides on active recall, spaced repetition, exam prep, AI tutors, education technology and learning with AI.",
+      "publisher": {
+        "@id": "{{SITE_BASE}}/#organization"
+      },
+      "isPartOf": {
+        "@id": "{{SITE_BASE}}/#website"
+      },
+      "inLanguage": "en"
+    },
+    {
       "@type": "WebPage",
       "@id": "{{SITE_BASE}}/blog/ai-tutor-exam-prep-without-over-reliance/#webpage",
       "url": "{{SITE_BASE}}/blog/ai-tutor-exam-prep-without-over-reliance/",
@@ -54,10 +98,12 @@
       "isPartOf": {
         "@id": "{{SITE_BASE}}/#website"
       },
-      "about": {
-        "@id": "{{SITE_BASE}}/#software"
+      "mainEntity": {
+        "@id": "{{SITE_BASE}}/blog/ai-tutor-exam-prep-without-over-reliance/#article"
       },
       "inLanguage": "en",
+      "datePublished": "2026-12-26T22:02:27+05:30",
+      "dateModified": "2026-12-26T22:02:27+05:30",
       "breadcrumb": {
         "@id": "{{SITE_BASE}}/blog/ai-tutor-exam-prep-without-over-reliance/#breadcrumb"
       },
@@ -65,7 +111,8 @@
         "@type": "ImageObject",
         "url": "{{SITE_BASE}}/blog/ai-tutor-exam-prep-without-over-reliance/hero-library-books-and-reading-table-56baa317.jpg",
         "width": 1600,
-        "height": 1274
+        "height": 1274,
+        "caption": "How to Use an AI Tutor for Exam Prep Without Over-Reliance"
       }
     },
     {
@@ -87,6 +134,12 @@
         {
           "@type": "ListItem",
           "position": 3,
+          "name": "Exam Prep",
+          "item": "{{SITE_BASE}}/blog/category/exam-prep/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
           "name": "How to Use an AI Tutor for Exam Prep Without Over-Reliance",
           "item": "{{SITE_BASE}}/blog/ai-tutor-exam-prep-without-over-reliance/"
         }
@@ -95,6 +148,7 @@
     {
       "@type": "BlogPosting",
       "@id": "{{SITE_BASE}}/blog/ai-tutor-exam-prep-without-over-reliance/#article",
+      "url": "{{SITE_BASE}}/blog/ai-tutor-exam-prep-without-over-reliance/",
       "headline": "How to Use an AI Tutor for Exam Prep Without Over-Reliance",
       "description": "An AI tutor can write practice questions, check your reasoning and plan revision, but the recall has to be yours. Here is a simple exam prep loop that keeps the thinking on your side of the desk.",
       "abstract": "Use an AI tutor for the parts it does well, which are generating practice questions, checking your reasoning and keeping a revision plan, and keep the answering, marking and closed-book recall for yourself. Start with a short diagnostic, write your own answer and mark it before asking for feedback, and close the chat before every timed attempt.",
@@ -102,18 +156,27 @@
         "@type": "ImageObject",
         "url": "{{SITE_BASE}}/blog/ai-tutor-exam-prep-without-over-reliance/hero-library-books-and-reading-table-56baa317.jpg",
         "width": 1600,
-        "height": 1274
+        "height": 1274,
+        "caption": "How to Use an AI Tutor for Exam Prep Without Over-Reliance"
       },
       "datePublished": "2026-12-26T22:02:27+05:30",
       "dateModified": "2026-12-26T22:02:27+05:30",
       "author": {
         "@type": "Organization",
         "name": "Zivo Learning Team",
-        "url": "{{SITE_BASE}}/about/"
+        "url": "{{SITE_BASE}}/about/",
+        "parentOrganization": {
+          "@id": "{{SITE_BASE}}/#organization"
+        }
       },
       "publisher": {
-        "@id": "{{SITE_BASE}}/#author"
+        "@id": "{{SITE_BASE}}/#organization"
       },
+      "copyrightHolder": {
+        "@id": "{{SITE_BASE}}/#organization"
+      },
+      "copyrightYear": 2026,
+      "isAccessibleForFree": true,
       "mainEntityOfPage": {
         "@id": "{{SITE_BASE}}/blog/ai-tutor-exam-prep-without-over-reliance/#webpage"
       },
@@ -122,9 +185,40 @@
       },
       "articleSection": "Exam Prep",
       "keywords": "exam prep, ai tutor, active recall, self marking, revision",
+      "about": [
+        {
+          "@type": "Thing",
+          "name": "Exam Prep"
+        },
+        {
+          "@type": "Thing",
+          "name": "ai tutor"
+        },
+        {
+          "@type": "Thing",
+          "name": "active recall"
+        },
+        {
+          "@type": "Thing",
+          "name": "self marking"
+        },
+        {
+          "@type": "Thing",
+          "name": "revision"
+        }
+      ],
       "wordCount": 1872,
       "timeRequired": "PT9M",
       "inLanguage": "en",
+      "speakable": {
+        "@type": "SpeakableSpecification",
+        "cssSelector": [
+          "h1",
+          ".blog-answer p",
+          ".blog-takeaways li"
+        ]
+      },
+      "alternativeHeadline": "AI Tutor for Exam Prep: A Loop Without Over-Reliance",
       "citation": [
         {
           "@type": "CreativeWork",
@@ -158,6 +252,9 @@
     {
       "@type": "FAQPage",
       "@id": "{{SITE_BASE}}/blog/ai-tutor-exam-prep-without-over-reliance/#faq",
+      "mainEntityOfPage": {
+        "@id": "{{SITE_BASE}}/blog/ai-tutor-exam-prep-without-over-reliance/#webpage"
+      },
       "mainEntity": [
         {
           "@type": "Question",
@@ -192,6 +289,54 @@
           }
         }
       ]
+    },
+    {
+      "@type": "HowTo",
+      "@id": "{{SITE_BASE}}/blog/ai-tutor-exam-prep-without-over-reliance/#howto",
+      "name": "The exam prep loop",
+      "description": "An AI tutor can write practice questions, check your reasoning and plan revision, but the recall has to be yours. Here is a simple exam prep loop that keeps the thinking on your side of the desk.",
+      "url": "{{SITE_BASE}}/blog/ai-tutor-exam-prep-without-over-reliance/",
+      "mainEntityOfPage": {
+        "@id": "{{SITE_BASE}}/blog/ai-tutor-exam-prep-without-over-reliance/#webpage"
+      },
+      "step": [
+        {
+          "@type": "HowToStep",
+          "position": 1,
+          "name": "Diagnose in ten minutes",
+          "text": "Ask for harder questions across the topic, answer badly, and note the three weakest areas."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 2,
+          "name": "Write recall questions for those areas",
+          "text": "One fact per question, no yes or no items, plus why and what-happens-if questions built only from your notes."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 3,
+          "name": "Answer first, then mark yourself",
+          "text": "Full written answer, then a mark and one reason against your mark scheme or textbook."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 4,
+          "name": "Ask about the gap, not the whole answer",
+          "text": "Request the missing points and one follow-up question on the weakest step."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 5,
+          "name": "Log the miss and schedule the review",
+          "text": "One line in the error log, then a review item so the corrected point comes back later."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 6,
+          "name": "Test with the chat closed",
+          "text": "Timed, no notes, then reopen the tutor to check. The topic is done only when you can produce the answer alone."
+        }
+      ]
     }
   ]
 }
@@ -224,11 +369,11 @@
 <main id="main">
   <section class="page-hero blog-post-hero">
     <div class="wrap">
-      <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span>/</span><a href="../">Blog</a><span>/</span><span aria-current="page">How to Use an AI Tutor for Exam Prep Without Over-Reliance</span></nav>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span>/</span><a href="../">Blog</a><span>/</span><a href="../category/exam-prep/">Exam Prep</a><span>/</span><span aria-current="page">How to Use an AI Tutor for Exam Prep Without Over-Reliance</span></nav>
       <p class="kicker">Exam Prep</p>
       <h1>How to Use an AI Tutor for Exam Prep Without Over-Reliance</h1>
       <p class="lead">An AI tutor can write practice questions, check your reasoning and plan revision, but the recall has to be yours. Here is a simple exam prep loop that keeps the thinking on your side of the desk.</p>
-      <p class="blog-meta"><span class="blog-chip">Exam Prep</span> <span>By Zivo Learning Team</span> <span aria-hidden="true">·</span> <time datetime="2026-12-26">26 December 2026</time> <span aria-hidden="true">·</span> <span>9 min read</span></p>
+      <p class="blog-meta"><a class="blog-chip" href="../category/exam-prep/">Exam Prep</a> <span>By <a href="../../about/">Zivo Learning Team</a></span> <span aria-hidden="true">·</span> <span>Published <time datetime="2026-12-26">26 December 2026</time></span> <span aria-hidden="true">·</span> <span>Updated <time datetime="2026-12-26">26 December 2026</time></span> <span aria-hidden="true">·</span> <span>9 min read</span></p>
     </div>
   </section>
 
@@ -290,6 +435,7 @@
           <h2 id="blog-sources-title">Sources and further reading</h2>
           <ol><li><a href="https://zivo.fyi/site/how-it-works/" rel="noopener" target="_blank">How Zivo teaches - the tutoring loop and Learning Ledger</a> <span class="blog-source-site">Zivo</span></li><li><a href="https://pubmed.ncbi.nlm.nih.gov/16507066/" rel="noopener" target="_blank">Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention</a> <span class="blog-source-site">PubMed</span></li><li><a href="https://pubmed.ncbi.nlm.nih.gov/26173288/" rel="noopener" target="_blank">Improving Students&#x27; Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology</a> <span class="blog-source-site">PubMed</span></li></ol>
         </section>
+        <p class="blog-cite"><b>Cite this guide:</b> Zivo Learning Team, <a href="{{SITE_BASE}}/blog/ai-tutor-exam-prep-without-over-reliance/">How to Use an AI Tutor for Exam Prep Without Over-Reliance</a> (Zivo Blog, updated <time datetime="2026-12-26">26 December 2026</time>).</p>
         <section class="blog-cta" aria-label="Try this in Zivo">
       <div class="cta-band blog-cta-band">
         <div>
@@ -317,7 +463,7 @@
         </div>
         <div class="card blog-side-card blog-side-note">
           <b>Editorial note</b>
-          <p>Drafted with the Zivo content agent using public research sources and checked before publishing. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.</p>
+          <p>Drafted with the Zivo content agent using public research sources, then checked and edited by the <a href="../../about/">Zivo Learning Team</a>. Learning advice here is general study guidance, not medical or exam-outcome advice.</p>
         </div>
       </aside>
     </div>
@@ -341,6 +487,17 @@
             </span>
           </a>
         </article>
+        <article class="blog-card" data-category="study-systems">
+          <a class="blog-card-link" href="../how-to-take-study-notes/">
+            <span class="blog-card-cover"><img src="../how-to-take-study-notes/hero-study-desk-notebook-pen-3df9fa99.jpg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+            <span class="blog-card-body">
+              <span class="blog-card-meta"><span class="blog-chip">Study Systems</span><span><time datetime="2026-12-10">10 December 2026</time> · 6 min read</span></span>
+              <h3>How to Take Study Notes That Actually Help You Remember</h3>
+              <p>Most study notes are transcripts. Better notes turn ideas into questions, summaries and examples you can retrieve later. Here is a practical note system.</p>
+              <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
+            </span>
+          </a>
+        </article>
         <article class="blog-card" data-category="exam-prep">
           <a class="blog-card-link" href="../how-to-make-a-study-plan/">
             <span class="blog-card-cover"><img src="../how-to-make-a-study-plan/cover.svg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
@@ -348,17 +505,6 @@
               <span class="blog-card-meta"><span class="blog-chip">Exam Prep</span><span><time datetime="2026-12-06">6 December 2026</time> · 6 min read</span></span>
               <h3>How to Make a Study Plan You Will Actually Follow</h3>
               <p>A realistic weekly study plan method built around outcomes, short active blocks and a five-minute review instead of an overcrowded timetable.</p>
-              <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
-            </span>
-          </a>
-        </article>
-        <article class="blog-card" data-category="zivo-guides">
-          <a class="blog-card-link" href="../zivo-vs-anki-where-spaced-review-fits/">
-            <span class="blog-card-cover"><img src="../zivo-vs-anki-where-spaced-review-fits/hero-open-book-laptop-desk-0dbcc8e5.jpg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
-            <span class="blog-card-body">
-              <span class="blog-card-meta"><span class="blog-chip">Zivo Guides</span><span><time datetime="2026-12-26">26 December 2026</time> · 7 min read</span></span>
-              <h3>Zivo vs Anki: Where Spaced Review Fits Best</h3>
-              <p>Anki schedules better, a tutor explains better. A plain guide to which review items belong in a long-running deck and which should come from your own uploads.</p>
               <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
             </span>
           </a>

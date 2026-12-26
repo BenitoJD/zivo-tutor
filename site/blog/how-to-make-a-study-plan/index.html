@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How to Make a Study Plan You Will Actually Follow</title>
 <meta name="description" content="How to make a realistic study plan: weekly outcomes, concrete study blocks, buffer time, a weekend review and a simple Zivo planning routine.">
-<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
 <meta name="application-name" content="Zivo">
+<meta name="author" content="Zivo Learning Team">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f4f2ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14181f" media="(prefers-color-scheme: dark)">
@@ -34,6 +35,7 @@
 <meta name="twitter:image" content="{{SITE_BASE}}/blog/how-to-make-a-study-plan/cover.svg">
 <meta property="article:published_time" content="2026-12-06T09:00:00+05:30">
 <meta property="article:modified_time" content="2026-12-06T09:00:00+05:30">
+<meta property="article:author" content="{{SITE_BASE}}/about/">
 <meta property="article:section" content="Exam Prep">
 <meta property="article:tag" content="study plan">
 <meta property="article:tag" content="study schedule">
@@ -46,6 +48,48 @@
   "@context": "https://schema.org",
   "@graph": [
     {
+      "@type": "Organization",
+      "@id": "{{SITE_BASE}}/#organization",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "url": "{{SITE_BASE}}/",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "{{SITE_BASE}}/assets/apple-touch-icon.png",
+        "width": 180,
+        "height": 180
+      },
+      "sameAs": [
+        "https://github.com/BenitoJD/zivo-tutor"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "{{SITE_BASE}}/#website",
+      "url": "{{SITE_BASE}}/",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "description": "A calm tutor you can type to or talk with at zivo.fyi.",
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "{{SITE_BASE}}/#organization"
+      }
+    },
+    {
+      "@type": "Blog",
+      "@id": "{{SITE_BASE}}/blog/#blog",
+      "url": "{{SITE_BASE}}/blog/",
+      "name": "Zivo Blog",
+      "description": "Zivo Blog features plain-language study guides on active recall, spaced repetition, exam prep, AI tutors, education technology and learning with AI.",
+      "publisher": {
+        "@id": "{{SITE_BASE}}/#organization"
+      },
+      "isPartOf": {
+        "@id": "{{SITE_BASE}}/#website"
+      },
+      "inLanguage": "en"
+    },
+    {
       "@type": "WebPage",
       "@id": "{{SITE_BASE}}/blog/how-to-make-a-study-plan/#webpage",
       "url": "{{SITE_BASE}}/blog/how-to-make-a-study-plan/",
@@ -54,10 +98,12 @@
       "isPartOf": {
         "@id": "{{SITE_BASE}}/#website"
       },
-      "about": {
-        "@id": "{{SITE_BASE}}/#software"
+      "mainEntity": {
+        "@id": "{{SITE_BASE}}/blog/how-to-make-a-study-plan/#article"
       },
       "inLanguage": "en",
+      "datePublished": "2026-12-06T09:00:00+05:30",
+      "dateModified": "2026-12-06T09:00:00+05:30",
       "breadcrumb": {
         "@id": "{{SITE_BASE}}/blog/how-to-make-a-study-plan/#breadcrumb"
       },
@@ -65,7 +111,8 @@
         "@type": "ImageObject",
         "url": "{{SITE_BASE}}/blog/how-to-make-a-study-plan/cover.svg",
         "width": 1200,
-        "height": 630
+        "height": 630,
+        "caption": "A plan is a set of small promises with a finish point."
       }
     },
     {
@@ -87,6 +134,12 @@
         {
           "@type": "ListItem",
           "position": 3,
+          "name": "Exam Prep",
+          "item": "{{SITE_BASE}}/blog/category/exam-prep/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
           "name": "How to Make a Study Plan You Will Actually Follow",
           "item": "{{SITE_BASE}}/blog/how-to-make-a-study-plan/"
         }
@@ -95,6 +148,7 @@
     {
       "@type": "BlogPosting",
       "@id": "{{SITE_BASE}}/blog/how-to-make-a-study-plan/#article",
+      "url": "{{SITE_BASE}}/blog/how-to-make-a-study-plan/",
       "headline": "How to Make a Study Plan You Will Actually Follow",
       "description": "A realistic weekly study plan method built around outcomes, short active blocks and a five-minute review instead of an overcrowded timetable.",
       "abstract": "Make a study plan by choosing one or two outcomes for the week, turning them into short active study blocks and leaving space for review and buffer time. Write the task for each block, not just the subject name, then check at the end of the week what worked. A plan you follow at seventy percent is better than a perfect timetable you abandon on day two.",
@@ -102,18 +156,27 @@
         "@type": "ImageObject",
         "url": "{{SITE_BASE}}/blog/how-to-make-a-study-plan/cover.svg",
         "width": 1200,
-        "height": 630
+        "height": 630,
+        "caption": "A plan is a set of small promises with a finish point."
       },
       "datePublished": "2026-12-06T09:00:00+05:30",
       "dateModified": "2026-12-06T09:00:00+05:30",
       "author": {
         "@type": "Organization",
         "name": "Zivo Learning Team",
-        "url": "{{SITE_BASE}}/about/"
+        "url": "{{SITE_BASE}}/about/",
+        "parentOrganization": {
+          "@id": "{{SITE_BASE}}/#organization"
+        }
       },
       "publisher": {
-        "@id": "{{SITE_BASE}}/#author"
+        "@id": "{{SITE_BASE}}/#organization"
       },
+      "copyrightHolder": {
+        "@id": "{{SITE_BASE}}/#organization"
+      },
+      "copyrightYear": 2026,
+      "isAccessibleForFree": true,
       "mainEntityOfPage": {
         "@id": "{{SITE_BASE}}/blog/how-to-make-a-study-plan/#webpage"
       },
@@ -122,9 +185,43 @@
       },
       "articleSection": "Exam Prep",
       "keywords": "study plan, study schedule, time management, revision, habits",
+      "about": [
+        {
+          "@type": "Thing",
+          "name": "Exam Prep"
+        },
+        {
+          "@type": "Thing",
+          "name": "study plan"
+        },
+        {
+          "@type": "Thing",
+          "name": "study schedule"
+        },
+        {
+          "@type": "Thing",
+          "name": "time management"
+        },
+        {
+          "@type": "Thing",
+          "name": "revision"
+        },
+        {
+          "@type": "Thing",
+          "name": "habits"
+        }
+      ],
       "wordCount": 1287,
       "timeRequired": "PT6M",
       "inLanguage": "en",
+      "speakable": {
+        "@type": "SpeakableSpecification",
+        "cssSelector": [
+          "h1",
+          ".blog-answer p",
+          ".blog-takeaways li"
+        ]
+      },
       "citation": [
         {
           "@type": "CreativeWork",
@@ -158,6 +255,9 @@
     {
       "@type": "FAQPage",
       "@id": "{{SITE_BASE}}/blog/how-to-make-a-study-plan/#faq",
+      "mainEntityOfPage": {
+        "@id": "{{SITE_BASE}}/blog/how-to-make-a-study-plan/#webpage"
+      },
       "mainEntity": [
         {
           "@type": "Question",
@@ -192,6 +292,42 @@
           }
         }
       ]
+    },
+    {
+      "@type": "HowTo",
+      "@id": "{{SITE_BASE}}/blog/how-to-make-a-study-plan/#howto",
+      "name": "Sunday or first-day setup",
+      "description": "A realistic weekly study plan method built around outcomes, short active blocks and a five-minute review instead of an overcrowded timetable.",
+      "url": "{{SITE_BASE}}/blog/how-to-make-a-study-plan/",
+      "mainEntityOfPage": {
+        "@id": "{{SITE_BASE}}/blog/how-to-make-a-study-plan/#webpage"
+      },
+      "step": [
+        {
+          "@type": "HowToStep",
+          "position": 1,
+          "name": "List two or three outcomes",
+          "text": "Look at deadlines and pick the few results that matter most this week. Write each one as something you can demonstrate."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 2,
+          "name": "Turn each outcome into blocks",
+          "text": "Give each block a clear task, a method and a finish point, such as a 40-minute practice set or a 30-minute blank-page recall."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 3,
+          "name": "Place blocks around commitments",
+          "text": "Schedule around classes and work, keep blocks short and leave at least one empty buffer slot for catch-up."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 4,
+          "name": "Add a review point",
+          "text": "Book ten minutes on the final day to check what happened and turn the unfinished or shaky topics into next week's first tasks."
+        }
+      ]
     }
   ]
 }
@@ -224,11 +360,11 @@
 <main id="main">
   <section class="page-hero blog-post-hero">
     <div class="wrap">
-      <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span>/</span><a href="../">Blog</a><span>/</span><span aria-current="page">How to Make a Study Plan You Will Actually Follow</span></nav>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span>/</span><a href="../">Blog</a><span>/</span><a href="../category/exam-prep/">Exam Prep</a><span>/</span><span aria-current="page">How to Make a Study Plan You Will Actually Follow</span></nav>
       <p class="kicker">Exam Prep</p>
       <h1>How to Make a Study Plan You Will Actually Follow</h1>
       <p class="lead">A realistic weekly study plan method built around outcomes, short active blocks and a five-minute review instead of an overcrowded timetable.</p>
-      <p class="blog-meta"><span class="blog-chip">Exam Prep</span> <span>By Zivo Learning Team</span> <span aria-hidden="true">·</span> <time datetime="2026-12-06">6 December 2026</time> <span aria-hidden="true">·</span> <span>6 min read</span></p>
+      <p class="blog-meta"><a class="blog-chip" href="../category/exam-prep/">Exam Prep</a> <span>By <a href="../../about/">Zivo Learning Team</a></span> <span aria-hidden="true">·</span> <span>Published <time datetime="2026-12-06">6 December 2026</time></span> <span aria-hidden="true">·</span> <span>Updated <time datetime="2026-12-06">6 December 2026</time></span> <span aria-hidden="true">·</span> <span>6 min read</span></p>
     </div>
   </section>
 
@@ -281,6 +417,7 @@
           <h2 id="blog-sources-title">Sources and further reading</h2>
           <ol><li><a href="https://zivo.fyi/site/how-it-works/" rel="noopener" target="_blank">How Zivo teaches - study loop, Today and the Learning Ledger</a> <span class="blog-source-site">Zivo</span></li><li><a href="https://pubmed.ncbi.nlm.nih.gov/26173288/" rel="noopener" target="_blank">Improving Students&#x27; Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology</a> <span class="blog-source-site">PubMed</span></li><li><a href="https://www.learningscientists.org/" rel="noopener" target="_blank">The Learning Scientists - Six Strategies for Effective Learning</a> <span class="blog-source-site">The Learning Scientists</span></li></ol>
         </section>
+        <p class="blog-cite"><b>Cite this guide:</b> Zivo Learning Team, <a href="{{SITE_BASE}}/blog/how-to-make-a-study-plan/">How to Make a Study Plan You Will Actually Follow</a> (Zivo Blog, updated <time datetime="2026-12-06">6 December 2026</time>).</p>
         <section class="blog-cta" aria-label="Try this in Zivo">
       <div class="cta-band blog-cta-band">
         <div>
@@ -308,7 +445,7 @@
         </div>
         <div class="card blog-side-card blog-side-note">
           <b>Editorial note</b>
-          <p>Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.</p>
+          <p>Written and edited by the <a href="../../about/">Zivo Learning Team</a>. Learning advice here is general study guidance, not medical or exam-outcome advice.</p>
         </div>
       </aside>
     </div>
@@ -322,17 +459,6 @@
       </div>
       <div class="blog-grid blog-grid-3">
         <article class="blog-card" data-category="exam-prep">
-          <a class="blog-card-link" href="../ai-tutor-exam-prep-without-over-reliance/">
-            <span class="blog-card-cover"><img src="../ai-tutor-exam-prep-without-over-reliance/hero-library-books-and-reading-table-56baa317.jpg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
-            <span class="blog-card-body">
-              <span class="blog-card-meta"><span class="blog-chip">Exam Prep</span><span><time datetime="2026-12-26">26 December 2026</time> · 9 min read</span></span>
-              <h3>How to Use an AI Tutor for Exam Prep Without Over-Reliance</h3>
-              <p>An AI tutor can write practice questions, check your reasoning and plan revision, but the recall has to be yours. Here is a simple exam prep loop that keeps the thinking on your side of the desk.</p>
-              <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
-            </span>
-          </a>
-        </article>
-        <article class="blog-card" data-category="exam-prep">
           <a class="blog-card-link" href="../how-to-study-for-exams-without-cramming/">
             <span class="blog-card-cover"><img src="../how-to-study-for-exams-without-cramming/cover.svg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
             <span class="blog-card-body">
@@ -343,13 +469,24 @@
             </span>
           </a>
         </article>
-        <article class="blog-card" data-category="zivo-guides">
-          <a class="blog-card-link" href="../zivo-vs-anki-where-spaced-review-fits/">
-            <span class="blog-card-cover"><img src="../zivo-vs-anki-where-spaced-review-fits/hero-open-book-laptop-desk-0dbcc8e5.jpg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+        <article class="blog-card" data-category="exam-prep">
+          <a class="blog-card-link" href="../ai-tutor-exam-prep-without-over-reliance/">
+            <span class="blog-card-cover"><img src="../ai-tutor-exam-prep-without-over-reliance/hero-library-books-and-reading-table-56baa317.jpg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
             <span class="blog-card-body">
-              <span class="blog-card-meta"><span class="blog-chip">Zivo Guides</span><span><time datetime="2026-12-26">26 December 2026</time> · 7 min read</span></span>
-              <h3>Zivo vs Anki: Where Spaced Review Fits Best</h3>
-              <p>Anki schedules better, a tutor explains better. A plain guide to which review items belong in a long-running deck and which should come from your own uploads.</p>
+              <span class="blog-card-meta"><span class="blog-chip">Exam Prep</span><span><time datetime="2026-12-26">26 December 2026</time> · 9 min read</span></span>
+              <h3>How to Use an AI Tutor for Exam Prep Without Over-Reliance</h3>
+              <p>An AI tutor can write practice questions, check your reasoning and plan revision, but the recall has to be yours. Here is a simple exam prep loop that keeps the thinking on your side of the desk.</p>
+              <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
+            </span>
+          </a>
+        </article>
+        <article class="blog-card" data-category="study-systems">
+          <a class="blog-card-link" href="../spaced-repetition-schedule/">
+            <span class="blog-card-cover"><img src="../spaced-repetition-schedule/hero-study-desk-notebook-pen-44f59e91.jpg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+            <span class="blog-card-body">
+              <span class="blog-card-meta"><span class="blog-chip">Study Systems</span><span><time datetime="2026-12-22">22 December 2026</time> · 6 min read</span></span>
+              <h3>Spaced Repetition: A Simple Review Schedule That Sticks</h3>
+              <p>A practical spaced repetition schedule for students, why expanding intervals work and how to adjust the plan when a topic feels shaky.</p>
               <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
             </span>
           </a>

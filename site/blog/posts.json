@@ -9,32 +9,50 @@
     {
       "slug": "learning-science",
       "name": "Learning Science",
-      "blurb": "How memory, attention and retrieval actually work, translated into study moves you can use today."
+      "blurb": "How memory, attention and retrieval actually work, translated into study moves you can use today.",
+      "post_count": 7,
+      "path": "/blog/category/learning-science/",
+      "url": "{{SITE_BASE}}/blog/category/learning-science/"
     },
     {
       "slug": "study-systems",
       "name": "Study Systems",
-      "blurb": "Notes, flashcards, schedules and routines that survive a busy week."
+      "blurb": "Notes, flashcards, schedules and routines that survive a busy week.",
+      "post_count": 5,
+      "path": "/blog/category/study-systems/",
+      "url": "{{SITE_BASE}}/blog/category/study-systems/"
     },
     {
       "slug": "exam-prep",
       "name": "Exam Prep",
-      "blurb": "Plans and practice habits for tests, revision weeks and the night before."
+      "blurb": "Plans and practice habits for tests, revision weeks and the night before.",
+      "post_count": 3,
+      "path": "/blog/category/exam-prep/",
+      "url": "{{SITE_BASE}}/blog/category/exam-prep/"
     },
     {
       "slug": "ai-learning",
       "name": "AI & Learning",
-      "blurb": "Using AI tutors and study tools with clear eyes, honest limits and good habits."
+      "blurb": "Using AI tutors and study tools with clear eyes, honest limits and good habits.",
+      "post_count": 2,
+      "path": "/blog/category/ai-learning/",
+      "url": "{{SITE_BASE}}/blog/category/ai-learning/"
     },
     {
       "slug": "edtech",
       "name": "Education Technology",
-      "blurb": "AI tutors, classroom tools, online learning and the evidence behind education technology."
+      "blurb": "AI tutors, classroom tools, online learning and the evidence behind education technology.",
+      "post_count": 1,
+      "path": "/blog/category/edtech/",
+      "url": "{{SITE_BASE}}/blog/category/edtech/"
     },
     {
       "slug": "zivo-guides",
       "name": "Zivo Guides",
-      "blurb": "Practical ways to study with Zivo's workspace, from uploads to review reminders."
+      "blurb": "Practical ways to study with Zivo's workspace, from uploads to review reminders.",
+      "post_count": 4,
+      "path": "/blog/category/zivo-guides/",
+      "url": "{{SITE_BASE}}/blog/category/zivo-guides/"
     }
   ],
   "posts": [
@@ -52,6 +70,8 @@
       ],
       "category": "zivo-guides",
       "category_name": "Zivo Guides",
+      "category_path": "/blog/category/zivo-guides/",
+      "category_url": "{{SITE_BASE}}/blog/category/zivo-guides/",
       "tags": [
         "spaced repetition",
         "anki",
@@ -129,6 +149,8 @@
       ],
       "category": "edtech",
       "category_name": "Education Technology",
+      "category_path": "/blog/category/edtech/",
+      "category_url": "{{SITE_BASE}}/blog/category/edtech/",
       "tags": [
         "ai tutor",
         "study methods",
@@ -210,6 +232,8 @@
       ],
       "category": "exam-prep",
       "category_name": "Exam Prep",
+      "category_path": "/blog/category/exam-prep/",
+      "category_url": "{{SITE_BASE}}/blog/category/exam-prep/",
       "tags": [
         "exam prep",
         "ai tutor",
@@ -287,6 +311,8 @@
       ],
       "category": "zivo-guides",
       "category_name": "Zivo Guides",
+      "category_path": "/blog/category/zivo-guides/",
+      "category_url": "{{SITE_BASE}}/blog/category/zivo-guides/",
       "tags": [
         "audiobooks",
         "active listening",
@@ -364,6 +390,8 @@
       ],
       "category": "study-systems",
       "category_name": "Study Systems",
+      "category_path": "/blog/category/study-systems/",
+      "category_url": "{{SITE_BASE}}/blog/category/study-systems/",
       "tags": [
         "language-learning",
         "study-routine",
@@ -441,6 +469,8 @@
       ],
       "category": "ai-learning",
       "category_name": "AI & Learning",
+      "category_path": "/blog/category/ai-learning/",
+      "category_url": "{{SITE_BASE}}/blog/category/ai-learning/",
       "tags": [
         "ai-tutor",
         "study-prompts",
@@ -511,6 +541,8 @@
       ],
       "category": "learning-science",
       "category_name": "Learning Science",
+      "category_path": "/blog/category/learning-science/",
+      "category_url": "{{SITE_BASE}}/blog/category/learning-science/",
       "tags": [
         "how to learn faster",
         "active recall",
@@ -586,6 +618,8 @@
       ],
       "category": "learning-science",
       "category_name": "Learning Science",
+      "category_path": "/blog/category/learning-science/",
+      "category_url": "{{SITE_BASE}}/blog/category/learning-science/",
       "tags": [
         "active recall",
         "rereading",
@@ -656,6 +690,8 @@
       ],
       "category": "study-systems",
       "category_name": "Study Systems",
+      "category_path": "/blog/category/study-systems/",
+      "category_url": "{{SITE_BASE}}/blog/category/study-systems/",
       "tags": [
         "spaced repetition",
         "review schedule",
@@ -726,6 +762,8 @@
       ],
       "category": "learning-science",
       "category_name": "Learning Science",
+      "category_path": "/blog/category/learning-science/",
+      "category_url": "{{SITE_BASE}}/blog/category/learning-science/",
       "tags": [
         "feynman technique",
         "self explanation",
@@ -796,6 +834,8 @@
       ],
       "category": "exam-prep",
       "category_name": "Exam Prep",
+      "category_path": "/blog/category/exam-prep/",
+      "category_url": "{{SITE_BASE}}/blog/category/exam-prep/",
       "tags": [
         "exam preparation",
         "study plan",
@@ -842,6 +882,8 @@
       ],
       "category": "learning-science",
       "category_name": "Learning Science",
+      "category_path": "/blog/category/learning-science/",
+      "category_url": "{{SITE_BASE}}/blog/category/learning-science/",
       "tags": [
         "interleaving",
         "mixed practice",
@@ -912,6 +954,8 @@
       ],
       "category": "ai-learning",
       "category_name": "AI & Learning",
+      "category_path": "/blog/category/ai-learning/",
+      "category_url": "{{SITE_BASE}}/blog/category/ai-learning/",
       "tags": [
         "ai tutor",
         "chatbot",
@@ -982,6 +1026,8 @@
       ],
       "category": "study-systems",
       "category_name": "Study Systems",
+      "category_path": "/blog/category/study-systems/",
+      "category_url": "{{SITE_BASE}}/blog/category/study-systems/",
       "tags": [
         "flashcards",
         "active recall",
@@ -1052,6 +1098,8 @@
       ],
       "category": "study-systems",
       "category_name": "Study Systems",
+      "category_path": "/blog/category/study-systems/",
+      "category_url": "{{SITE_BASE}}/blog/category/study-systems/",
       "tags": [
         "study notes",
         "note taking",
@@ -1122,6 +1170,8 @@
       ],
       "category": "learning-science",
       "category_name": "Learning Science",
+      "category_path": "/blog/category/learning-science/",
+      "category_url": "{{SITE_BASE}}/blog/category/learning-science/",
       "tags": [
         "reading comprehension",
         "memory",
@@ -1192,6 +1242,8 @@
       ],
       "category": "exam-prep",
       "category_name": "Exam Prep",
+      "category_path": "/blog/category/exam-prep/",
+      "category_url": "{{SITE_BASE}}/blog/category/exam-prep/",
       "tags": [
         "study plan",
         "study schedule",
@@ -1238,6 +1290,8 @@
       ],
       "category": "learning-science",
       "category_name": "Learning Science",
+      "category_path": "/blog/category/learning-science/",
+      "category_url": "{{SITE_BASE}}/blog/category/learning-science/",
       "tags": [
         "forgetting curve",
         "ebbinghaus",
@@ -1296,6 +1350,8 @@
       ],
       "category": "learning-science",
       "category_name": "Learning Science",
+      "category_path": "/blog/category/learning-science/",
+      "category_url": "{{SITE_BASE}}/blog/category/learning-science/",
       "tags": [
         "study out loud",
         "self explanation",
@@ -1366,6 +1422,8 @@
       ],
       "category": "study-systems",
       "category_name": "Study Systems",
+      "category_path": "/blog/category/study-systems/",
+      "category_url": "{{SITE_BASE}}/blog/category/study-systems/",
       "tags": [
         "study focus",
         "concentration",
@@ -1412,6 +1470,8 @@
       ],
       "category": "zivo-guides",
       "category_name": "Zivo Guides",
+      "category_path": "/blog/category/zivo-guides/",
+      "category_url": "{{SITE_BASE}}/blog/category/zivo-guides/",
       "tags": [
         "zivo",
         "study workflow",
@@ -1458,6 +1518,8 @@
       ],
       "category": "zivo-guides",
       "category_name": "Zivo Guides",
+      "category_path": "/blog/category/zivo-guides/",
+      "category_url": "{{SITE_BASE}}/blog/category/zivo-guides/",
       "tags": [
         "number memory",
         "peg system",

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/">
   <channel>
     <title>Zivo Blog</title>
     <link>{{SITE_BASE}}/blog/</link>
@@ -12,176 +12,242 @@
       <link>{{SITE_BASE}}/blog/zivo-vs-anki-where-spaced-review-fits/</link>
       <guid isPermaLink="true">{{SITE_BASE}}/blog/zivo-vs-anki-where-spaced-review-fits/</guid>
       <pubDate>Sat, 26 Dec 2026 22:47:24 +0530</pubDate>
+      <dc:creator>Zivo Learning Team</dc:creator>
+      <dc:date>2026-12-26T22:47:24+05:30</dc:date>
       <category>Zivo Guides</category>
       <description>Anki is at its best once you already understand a topic and want a long-running deck with fine control over scheduling. A tutor-style tool such as Zivo is at its best before that: it explains the material, questions you on it, and turns those checks into review items. Keep long-life items you write yourself in Anki, keep unit-specific questions with the explanation that produced them, and run one daily review pass over both. Read the full guide at {{SITE_BASE}}/blog/zivo-vs-anki-where-spaced-review-fits/.</description>
+      <content:encoded><![CDATA[<p><strong>Quick answer:</strong> Anki is at its best once you already understand a topic and want a long-running deck with fine control over scheduling. A tutor-style tool such as Zivo is at its best before that: it explains the material, questions you on it, and turns those checks into review items. Keep long-life items you write yourself in Anki, keep unit-specific questions with the explanation that produced them, and run one daily review pass over both.</p><ul><li>Anki is a scheduling engine for cards you author; it does not teach you the material first.</li><li>A tutor-style workflow handles the step before the card: understanding a topic, then getting questions on it.</li><li>Items you will still need in six months belong in a deck you write in your own words; items tied to one unit can stay with the explanation.</li><li>Generated questions should be checked against your notes and rewritten or dropped before they earn a place in your review.</li><li>One weekly sort and one daily review pass keep both tools from doubling your workload.</li></ul><p><a href="{{SITE_BASE}}/blog/zivo-vs-anki-where-spaced-review-fits/">Read the full guide on Zivo Blog</a></p>]]></content:encoded>
     </item>
     <item>
       <title>What Is an AI Tutor? A Plain-Language Guide for Students and Teachers</title>
       <link>{{SITE_BASE}}/blog/what-is-an-ai-tutor-plain-guide/</link>
       <guid isPermaLink="true">{{SITE_BASE}}/blog/what-is-an-ai-tutor-plain-guide/</guid>
       <pubDate>Sat, 26 Dec 2026 22:23:43 +0530</pubDate>
+      <dc:creator>Zivo Learning Team</dc:creator>
+      <dc:date>2026-12-26T22:23:43+05:30</dc:date>
       <category>Education Technology</category>
       <description>An AI tutor is software that keeps a record of what you already know and checks what you learned, rather than answering whatever you ask. Good ones ask questions before teaching, work in prerequisite order, give hints instead of solutions and revisit your gaps on later visits. Evidence from university and school trials shows the structure around the model matters more than the model itself. Read the full guide at {{SITE_BASE}}/blog/what-is-an-ai-tutor-plain-guide/.</description>
+      <content:encoded><![CDATA[<p><strong>Quick answer:</strong> An AI tutor is software that keeps a record of what you already know and checks what you learned, rather than answering whatever you ask. Good ones ask questions before teaching, work in prerequisite order, give hints instead of solutions and revisit your gaps on later visits. Evidence from university and school trials shows the structure around the model matters more than the model itself.</p><ul><li>An AI tutor is defined by two habits: it remembers what you can do and it checks what you learned.</li><li>In trials using similar models, a chat window raised practice scores but lowered later exam scores, while a hints-only version removed that harm.</li><li>Classroom results depend far more on how teachers build routines around an AI tutor than on the model name.</li><li>Students should try first, ask for hints, explain ideas back in their own words and revisit gaps without notes.</li><li>AI tutoring makes help arrive faster, not learning faster; effort, prior knowledge and time on task still decide.</li></ul><p><a href="{{SITE_BASE}}/blog/what-is-an-ai-tutor-plain-guide/">Read the full guide on Zivo Blog</a></p>]]></content:encoded>
     </item>
     <item>
       <title>How to Use an AI Tutor for Exam Prep Without Over-Reliance</title>
       <link>{{SITE_BASE}}/blog/ai-tutor-exam-prep-without-over-reliance/</link>
       <guid isPermaLink="true">{{SITE_BASE}}/blog/ai-tutor-exam-prep-without-over-reliance/</guid>
       <pubDate>Sat, 26 Dec 2026 22:02:27 +0530</pubDate>
+      <dc:creator>Zivo Learning Team</dc:creator>
+      <dc:date>2026-12-26T22:02:27+05:30</dc:date>
       <category>Exam Prep</category>
       <description>Use an AI tutor for the parts it does well, which are generating practice questions, checking your reasoning and keeping a revision plan, and keep the answering, marking and closed-book recall for yourself. Start with a short diagnostic, write your own answer and mark it before asking for feedback, and close the chat before every timed attempt. Read the full guide at {{SITE_BASE}}/blog/ai-tutor-exam-prep-without-over-reliance/.</description>
+      <content:encoded><![CDATA[<p><strong>Quick answer:</strong> Use an AI tutor for the parts it does well, which are generating practice questions, checking your reasoning and keeping a revision plan, and keep the answering, marking and closed-book recall for yourself. Start with a short diagnostic, write your own answer and mark it before asking for feedback, and close the chat before every timed attempt.</p><ul><li>Open with a ten-minute diagnostic so the first session finds weak topics instead of re-explaining what you already know.</li><li>Ask for questions that force recall: one fact per question, no yes or no items, plus why and what-happens-if questions built only from your notes.</li><li>Answer in full and mark yourself before asking for feedback, then ask only about the gap.</li><li>Log every miss in one line and let the log choose the next practice questions.</li><li>Close the chat and test under timed conditions. If you cannot answer without help, the topic is not finished.</li></ul><p><a href="{{SITE_BASE}}/blog/ai-tutor-exam-prep-without-over-reliance/">Read the full guide on Zivo Blog</a></p>]]></content:encoded>
     </item>
     <item>
       <title>How to Study With Audiobooks: Active Listening That Actually Sticks</title>
       <link>{{SITE_BASE}}/blog/how-to-study-with-audiobooks/</link>
       <guid isPermaLink="true">{{SITE_BASE}}/blog/how-to-study-with-audiobooks/</guid>
       <pubDate>Sat, 26 Dec 2026 22:02:27 +0530</pubDate>
+      <dc:creator>Zivo Learning Team</dc:creator>
+      <dc:date>2026-12-26T22:02:27+05:30</dc:date>
       <category>Zivo Guides</category>
       <description>Audiobooks work as a study tool when you treat listening as a session with a goal, a follow-along and a recall check. Audio is best for narrative subjects, second passes and review, and weakest for diagrams, formulas and brand-new dense material. Pause at chapter ends, write a few cues, then test yourself before you move on. Read the full guide at {{SITE_BASE}}/blog/how-to-study-with-audiobooks/.</description>
+      <content:encoded><![CDATA[<p><strong>Quick answer:</strong> Audiobooks work as a study tool when you treat listening as a session with a goal, a follow-along and a recall check. Audio is best for narrative subjects, second passes and review, and weakest for diagrams, formulas and brand-new dense material. Pause at chapter ends, write a few cues, then test yourself before you move on.</p><ul><li>Listening is mostly passive when it runs behind a commute or a chore, and that is where retention gets lost.</li><li>Audio fits narrative subjects, vocabulary work and second passes through material you have already read once.</li><li>Keeping your hands free makes short note cues easy while listening, but it is not a reason to add a second task.</li><li>A five-minute recall check right after a chapter separates recognizing an idea from being able to produce it.</li><li>Review items scheduled over time turn one listened chapter into a small, repeatable study loop.</li></ul><p><a href="{{SITE_BASE}}/blog/how-to-study-with-audiobooks/">Read the full guide on Zivo Blog</a></p>]]></content:encoded>
     </item>
     <item>
       <title>How to Learn a Language Faster: A Routine That Fits Your Day</title>
       <link>{{SITE_BASE}}/blog/language-learning-routine-fit-your-day/</link>
       <guid isPermaLink="true">{{SITE_BASE}}/blog/language-learning-routine-fit-your-day/</guid>
       <pubDate>Sat, 26 Dec 2026 22:02:27 +0530</pubDate>
+      <dc:creator>Zivo Learning Team</dc:creator>
+      <dc:date>2026-12-26T22:02:27+05:30</dc:date>
       <category>Study Systems</category>
       <description>You learn a language faster by combining daily comprehensible input, daily spaced repetition vocabulary and frequent speaking practice rather than searching for one magic method. Start with a 10-minute session, then grow the mix across the week. Keep the routine small enough to repeat on busy days. Read the full guide at {{SITE_BASE}}/blog/language-learning-routine-fit-your-day/.</description>
+      <content:encoded><![CDATA[<p><strong>Quick answer:</strong> You learn a language faster by combining daily comprehensible input, daily spaced repetition vocabulary and frequent speaking practice rather than searching for one magic method. Start with a 10-minute session, then grow the mix across the week. Keep the routine small enough to repeat on busy days.</p><ul><li>The fastest path combines daily comprehensible input, spaced repetition vocabulary and frequent speaking practice.</li><li>Choose input you can mostly follow that sits slightly above your current level.</li><li>Keep spaced repetition for vocabulary and irregular forms, and review a few minutes every day.</li><li>Speak from day one, even briefly, and learn whole phrases rather than isolated words.</li><li>Track focused hours rather than streaks, and shrink the routine on busy days instead of skipping.</li></ul><p><a href="{{SITE_BASE}}/blog/language-learning-routine-fit-your-day/">Read the full guide on Zivo Blog</a></p>]]></content:encoded>
     </item>
     <item>
       <title>How to Study With an AI Tutor Without Letting It Do the Thinking</title>
       <link>{{SITE_BASE}}/blog/how-to-study-with-ai-tutor-without-letting-it-think/</link>
       <guid isPermaLink="true">{{SITE_BASE}}/blog/how-to-study-with-ai-tutor-without-letting-it-think/</guid>
       <pubDate>Sat, 26 Dec 2026 22:02:17 +0530</pubDate>
+      <dc:creator>Zivo Learning Team</dc:creator>
+      <dc:date>2026-12-26T22:02:17+05:30</dc:date>
       <category>AI &amp; Learning</category>
       <description>Use an AI tutor as a thinking partner by asking for hints, reasoning checks and explanations before answers. Type your own attempt first, request one hint at a time, and have the tutor quiz you on the idea afterwards. Then verify anything factual against your course material, because a confident explanation can still be wrong. Read the full guide at {{SITE_BASE}}/blog/how-to-study-with-ai-tutor-without-letting-it-think/.</description>
+      <content:encoded><![CDATA[<p><strong>Quick answer:</strong> Use an AI tutor as a thinking partner by asking for hints, reasoning checks and explanations before answers. Type your own attempt first, request one hint at a time, and have the tutor quiz you on the idea afterwards. Then verify anything factual against your course material, because a confident explanation can still be wrong.</p><ul><li>A clear explanation can feel like understanding, so test recall before you accept more help.</li><li>Ask for one hint or a first step before you ask for the answer.</li><li>Verify names, dates, formulas and references against your own course material.</li><li>End every exchange with a closed-book self-test you did not write the answer to.</li><li>Show the tutor your attempts and mistakes, because that is where useful feedback lives.</li></ul><p><a href="{{SITE_BASE}}/blog/how-to-study-with-ai-tutor-without-letting-it-think/">Read the full guide on Zivo Blog</a></p>]]></content:encoded>
     </item>
     <item>
       <title>How to Learn Faster: 9 Evidence-Based Techniques That Actually Work</title>
       <link>{{SITE_BASE}}/blog/how-to-learn-faster/</link>
       <guid isPermaLink="true">{{SITE_BASE}}/blog/how-to-learn-faster/</guid>
       <pubDate>Sat, 26 Dec 2026 09:00:00 +0530</pubDate>
+      <dc:creator>Zivo Learning Team</dc:creator>
+      <dc:date>2026-12-26T09:00:00+05:30</dc:date>
       <category>Learning Science</category>
       <description>You learn faster by studying in ways that make your brain work: retrieving ideas from memory, spacing reviews over time, mixing related topics and explaining concepts in your own words. Rereading and highlighting feel smooth, but they rarely build durable memory on their own. Read the full guide at {{SITE_BASE}}/blog/how-to-learn-faster/.</description>
+      <content:encoded><![CDATA[<p><strong>Quick answer:</strong> You learn faster by studying in ways that make your brain work: retrieving ideas from memory, spacing reviews over time, mixing related topics and explaining concepts in your own words. Rereading and highlighting feel smooth, but they rarely build durable memory on their own.</p><ul><li>Test yourself from memory before you look back at your notes.</li><li>Spread short reviews across days instead of studying a topic once.</li><li>Mix related problem types and explain ideas in plain language.</li><li>Keep sessions active: every method should make you produce an answer or example.</li></ul><p><a href="{{SITE_BASE}}/blog/how-to-learn-faster/">Read the full guide on Zivo Blog</a></p>]]></content:encoded>
     </item>
     <item>
       <title>Active Recall vs Rereading: Why Testing Yourself Beats Highlighting</title>
       <link>{{SITE_BASE}}/blog/active-recall-vs-rereading/</link>
       <guid isPermaLink="true">{{SITE_BASE}}/blog/active-recall-vs-rereading/</guid>
       <pubDate>Thu, 24 Dec 2026 09:00:00 +0530</pubDate>
+      <dc:creator>Zivo Learning Team</dc:creator>
+      <dc:date>2026-12-24T09:00:00+05:30</dc:date>
       <category>Learning Science</category>
       <description>Active recall beats rereading because pulling an idea out of memory strengthens it far more than seeing it again. Rereading creates a feeling of familiarity that disappears in an exam; testing yourself shows what you truly know and gives your memory a stronger path to return to. Read the full guide at {{SITE_BASE}}/blog/active-recall-vs-rereading/.</description>
+      <content:encoded><![CDATA[<p><strong>Quick answer:</strong> Active recall beats rereading because pulling an idea out of memory strengthens it far more than seeing it again. Rereading creates a feeling of familiarity that disappears in an exam; testing yourself shows what you truly know and gives your memory a stronger path to return to.</p><ul><li>Rereading builds familiarity; active recall builds retrieval.</li><li>The testing effect shows that retrieving an idea improves later recall.</li><li>Closed-book brain dumps, flashcards and teach-back are easy ways to start.</li><li>Do not open your notes until you have written or said your first answer.</li></ul><p><a href="{{SITE_BASE}}/blog/active-recall-vs-rereading/">Read the full guide on Zivo Blog</a></p>]]></content:encoded>
     </item>
     <item>
       <title>Spaced Repetition: A Simple Review Schedule That Sticks</title>
       <link>{{SITE_BASE}}/blog/spaced-repetition-schedule/</link>
       <guid isPermaLink="true">{{SITE_BASE}}/blog/spaced-repetition-schedule/</guid>
       <pubDate>Tue, 22 Dec 2026 09:00:00 +0530</pubDate>
+      <dc:creator>Zivo Learning Team</dc:creator>
+      <dc:date>2026-12-22T09:00:00+05:30</dc:date>
       <category>Study Systems</category>
       <description>Spaced repetition means reviewing an idea at growing intervals instead of once. A simple schedule is to check it the same day, again in two to three days, then after a week, two weeks and a month. Each short recall session makes the next one easier and keeps the idea available for exams. Read the full guide at {{SITE_BASE}}/blog/spaced-repetition-schedule/.</description>
+      <content:encoded><![CDATA[<p><strong>Quick answer:</strong> Spaced repetition means reviewing an idea at growing intervals instead of once. A simple schedule is to check it the same day, again in two to three days, then after a week, two weeks and a month. Each short recall session makes the next one easier and keeps the idea available for exams.</p><ul><li>Review soon after learning, then at expanding intervals.</li><li>Keep each review short and retrieval-first: answer before checking.</li><li>If a topic feels shaky, shorten the next gap instead of cramming.</li><li>A review queue removes the guesswork about what to study today.</li></ul><p><a href="{{SITE_BASE}}/blog/spaced-repetition-schedule/">Read the full guide on Zivo Blog</a></p>]]></content:encoded>
     </item>
     <item>
       <title>The Feynman Technique, Step by Step (With a Simple Example)</title>
       <link>{{SITE_BASE}}/blog/feynman-technique/</link>
       <guid isPermaLink="true">{{SITE_BASE}}/blog/feynman-technique/</guid>
       <pubDate>Sun, 20 Dec 2026 09:00:00 +0530</pubDate>
+      <dc:creator>Zivo Learning Team</dc:creator>
+      <dc:date>2026-12-20T09:00:00+05:30</dc:date>
       <category>Learning Science</category>
       <description>The Feynman Technique is a four-step study method: choose one concept, explain it in plain language as if teaching a beginner, find the point where your explanation breaks and return to the source only for that gap. Repeat until the idea is short, accurate and easy to say aloud. Read the full guide at {{SITE_BASE}}/blog/feynman-technique/.</description>
+      <content:encoded><![CDATA[<p><strong>Quick answer:</strong> The Feynman Technique is a four-step study method: choose one concept, explain it in plain language as if teaching a beginner, find the point where your explanation breaks and return to the source only for that gap. Repeat until the idea is short, accurate and easy to say aloud.</p><ul><li>Explain a concept in plain language without looking at the source.</li><li>Wherever the explanation gets vague or jargon-heavy, mark a gap.</li><li>Re-study only that gap, then explain the whole idea again.</li><li>Finish with a simple example or analogy and check where it breaks.</li></ul><p><a href="{{SITE_BASE}}/blog/feynman-technique/">Read the full guide on Zivo Blog</a></p>]]></content:encoded>
     </item>
     <item>
       <title>How to Study for Exams Without Cramming: A 7-Day Plan</title>
       <link>{{SITE_BASE}}/blog/how-to-study-for-exams-without-cramming/</link>
       <guid isPermaLink="true">{{SITE_BASE}}/blog/how-to-study-for-exams-without-cramming/</guid>
       <pubDate>Fri, 18 Dec 2026 09:00:00 +0530</pubDate>
+      <dc:creator>Zivo Learning Team</dc:creator>
+      <dc:date>2026-12-18T09:00:00+05:30</dc:date>
       <category>Exam Prep</category>
       <description>To study for an exam without cramming, plan a week of short active sessions instead of one long night. Each day, spend most of the time answering from memory or solving questions, check your errors, and review earlier topics again. Keep the final day for light recall and sleep rather than new material. Read the full guide at {{SITE_BASE}}/blog/how-to-study-for-exams-without-cramming/.</description>
+      <content:encoded><![CDATA[<p><strong>Quick answer:</strong> To study for an exam without cramming, plan a week of short active sessions instead of one long night. Each day, spend most of the time answering from memory or solving questions, check your errors, and review earlier topics again. Keep the final day for light recall and sleep rather than new material.</p><ul><li>Start with a short diagnostic quiz to find strong and weak topics.</li><li>Put most of each session into recall and practice, not rereading.</li><li>Review earlier topics at expanding intervals across the week.</li><li>Protect sleep the night before; do not save new topics for the final hours.</li></ul><p><a href="{{SITE_BASE}}/blog/how-to-study-for-exams-without-cramming/">Read the full guide on Zivo Blog</a></p>]]></content:encoded>
     </item>
     <item>
       <title>Interleaving: Why Mixing Topics Makes Learning Stick</title>
       <link>{{SITE_BASE}}/blog/interleaving-study-technique/</link>
       <guid isPermaLink="true">{{SITE_BASE}}/blog/interleaving-study-technique/</guid>
       <pubDate>Wed, 16 Dec 2026 09:00:00 +0530</pubDate>
+      <dc:creator>Zivo Learning Team</dc:creator>
+      <dc:date>2026-12-16T09:00:00+05:30</dc:date>
       <category>Learning Science</category>
       <description>Interleaving is practice that mixes related topics or problem types instead of doing one type in a solid block. It feels harder and can lower confidence during practice, yet it helps learners choose the right method and remember ideas when questions are mixed on a test. Read the full guide at {{SITE_BASE}}/blog/interleaving-study-technique/.</description>
+      <content:encoded><![CDATA[<p><strong>Quick answer:</strong> Interleaving is practice that mixes related topics or problem types instead of doing one type in a solid block. It feels harder and can lower confidence during practice, yet it helps learners choose the right method and remember ideas when questions are mixed on a test.</p><ul><li>Interleaving mixes related problem types in one session.</li><li>It trains discrimination: deciding which idea or method a question needs.</li><li>Start with topics you already understand at least a little.</li><li>Mix selectively; brand-new topics may need a short block first.</li></ul><p><a href="{{SITE_BASE}}/blog/interleaving-study-technique/">Read the full guide on Zivo Blog</a></p>]]></content:encoded>
     </item>
     <item>
       <title>AI Tutor vs Chatbot: How to Use AI So You Actually Learn</title>
       <link>{{SITE_BASE}}/blog/ai-tutor-vs-chatbot-for-studying/</link>
       <guid isPermaLink="true">{{SITE_BASE}}/blog/ai-tutor-vs-chatbot-for-studying/</guid>
       <pubDate>Mon, 14 Dec 2026 09:00:00 +0530</pubDate>
+      <dc:creator>Zivo Learning Team</dc:creator>
+      <dc:date>2026-12-14T09:00:00+05:30</dc:date>
       <category>AI &amp; Learning</category>
       <description>A general chatbot is built to answer your question quickly. An AI tutor is built around a learning loop: it explains at your level, asks you to retrieve or apply the idea, gives feedback and brings it back later. You learn more from AI when you attempt answers, ask for hints and verify important facts. Read the full guide at {{SITE_BASE}}/blog/ai-tutor-vs-chatbot-for-studying/.</description>
+      <content:encoded><![CDATA[<p><strong>Quick answer:</strong> A general chatbot is built to answer your question quickly. An AI tutor is built around a learning loop: it explains at your level, asks you to retrieve or apply the idea, gives feedback and brings it back later. You learn more from AI when you attempt answers, ask for hints and verify important facts.</p><ul><li>Use AI to generate explanations and checks, not to replace your own thinking.</li><li>Ask for one hint at a time before asking for a full solution.</li><li>Say or write your answer before reading the model&#x27;s explanation.</li><li>Check sources and follow your school&#x27;s rules on AI use.</li></ul><p><a href="{{SITE_BASE}}/blog/ai-tutor-vs-chatbot-for-studying/">Read the full guide on Zivo Blog</a></p>]]></content:encoded>
     </item>
     <item>
       <title>How to Make Flashcards That Work (Rules, Examples and Mistakes)</title>
       <link>{{SITE_BASE}}/blog/how-to-make-flashcards-that-work/</link>
       <guid isPermaLink="true">{{SITE_BASE}}/blog/how-to-make-flashcards-that-work/</guid>
       <pubDate>Sat, 12 Dec 2026 09:00:00 +0530</pubDate>
+      <dc:creator>Zivo Learning Team</dc:creator>
+      <dc:date>2026-12-12T09:00:00+05:30</dc:date>
       <category>Study Systems</category>
       <description>A good flashcard asks one small, precise question and makes you produce the answer from memory. Write one idea per card, use your own words, prefer short questions or cloze sentences and review cards at spaced intervals. Retire cards that keep failing by splitting the idea into smaller pieces. Read the full guide at {{SITE_BASE}}/blog/how-to-make-flashcards-that-work/.</description>
+      <content:encoded><![CDATA[<p><strong>Quick answer:</strong> A good flashcard asks one small, precise question and makes you produce the answer from memory. Write one idea per card, use your own words, prefer short questions or cloze sentences and review cards at spaced intervals. Retire cards that keep failing by splitting the idea into smaller pieces.</p><ul><li>One card, one idea: each card should test a single fact or connection.</li><li>Write prompts that require recall, not just recognition.</li><li>Use your own words and add a small example or context cue.</li><li>Split or rewrite cards you miss repeatedly instead of forcing them.</li></ul><p><a href="{{SITE_BASE}}/blog/how-to-make-flashcards-that-work/">Read the full guide on Zivo Blog</a></p>]]></content:encoded>
     </item>
     <item>
       <title>How to Take Study Notes That Actually Help You Remember</title>
       <link>{{SITE_BASE}}/blog/how-to-take-study-notes/</link>
       <guid isPermaLink="true">{{SITE_BASE}}/blog/how-to-take-study-notes/</guid>
       <pubDate>Thu, 10 Dec 2026 09:00:00 +0530</pubDate>
+      <dc:creator>Zivo Learning Team</dc:creator>
+      <dc:date>2026-12-10T09:00:00+05:30</dc:date>
       <category>Study Systems</category>
       <description>Effective study notes are short cues for recall, not a copy of the lecture. Capture only the main idea and a few key details, write a summary in your own words, turn each heading into a question and review the questions from memory later. The note page is a prompt for your future self, not a replacement for thinking. Read the full guide at {{SITE_BASE}}/blog/how-to-take-study-notes/.</description>
+      <content:encoded><![CDATA[<p><strong>Quick answer:</strong> Effective study notes are short cues for recall, not a copy of the lecture. Capture only the main idea and a few key details, write a summary in your own words, turn each heading into a question and review the questions from memory later. The note page is a prompt for your future self, not a replacement for thinking.</p><ul><li>Notes should be selective; capture headings, causes and examples, not every sentence.</li><li>Write a one-line summary in your own words after each section.</li><li>Turn headings and summaries into recall questions.</li><li>Leave white space for examples, diagrams and later corrections.</li></ul><p><a href="{{SITE_BASE}}/blog/how-to-take-study-notes/">Read the full guide on Zivo Blog</a></p>]]></content:encoded>
     </item>
     <item>
       <title>How to Remember What You Read: 7 Habits for Deeper Recall</title>
       <link>{{SITE_BASE}}/blog/how-to-remember-what-you-read/</link>
       <guid isPermaLink="true">{{SITE_BASE}}/blog/how-to-remember-what-you-read/</guid>
       <pubDate>Tue, 08 Dec 2026 09:00:00 +0530</pubDate>
+      <dc:creator>Zivo Learning Team</dc:creator>
+      <dc:date>2026-12-08T09:00:00+05:30</dc:date>
       <category>Learning Science</category>
       <description>To remember what you read, read with a question in mind, pause after each section to recall the main idea without looking and explain it in your own words. Then review the key points after a gap. Rereading feels comfortable, but recall and explanation make the ideas stick. Read the full guide at {{SITE_BASE}}/blog/how-to-remember-what-you-read/.</description>
+      <content:encoded><![CDATA[<p><strong>Quick answer:</strong> To remember what you read, read with a question in mind, pause after each section to recall the main idea without looking and explain it in your own words. Then review the key points after a gap. Rereading feels comfortable, but recall and explanation make the ideas stick.</p><ul><li>Preview headings and write one question before you read closely.</li><li>Pause at the end of each section to recall the main claim from memory.</li><li>Close the text and summarise key ideas in your own words.</li><li>Return to your recall questions after a gap instead of rereading everything.</li></ul><p><a href="{{SITE_BASE}}/blog/how-to-remember-what-you-read/">Read the full guide on Zivo Blog</a></p>]]></content:encoded>
     </item>
     <item>
       <title>How to Make a Study Plan You Will Actually Follow</title>
       <link>{{SITE_BASE}}/blog/how-to-make-a-study-plan/</link>
       <guid isPermaLink="true">{{SITE_BASE}}/blog/how-to-make-a-study-plan/</guid>
       <pubDate>Sun, 06 Dec 2026 09:00:00 +0530</pubDate>
+      <dc:creator>Zivo Learning Team</dc:creator>
+      <dc:date>2026-12-06T09:00:00+05:30</dc:date>
       <category>Exam Prep</category>
       <description>Make a study plan by choosing one or two outcomes for the week, turning them into short active study blocks and leaving space for review and buffer time. Write the task for each block, not just the subject name, then check at the end of the week what worked. A plan you follow at seventy percent is better than a perfect timetable you abandon on day two. Read the full guide at {{SITE_BASE}}/blog/how-to-make-a-study-plan/.</description>
+      <content:encoded><![CDATA[<p><strong>Quick answer:</strong> Make a study plan by choosing one or two outcomes for the week, turning them into short active study blocks and leaving space for review and buffer time. Write the task for each block, not just the subject name, then check at the end of the week what worked. A plan you follow at seventy percent is better than a perfect timetable you abandon on day two.</p><ul><li>Start from outcomes, not from a list of chapters to cover.</li><li>Give every block a concrete task and a finish point.</li><li>Leave buffer time and one weekly review slot.</li><li>Adjust the next week from what actually happened.</li></ul><p><a href="{{SITE_BASE}}/blog/how-to-make-a-study-plan/">Read the full guide on Zivo Blog</a></p>]]></content:encoded>
     </item>
     <item>
       <title>The Forgetting Curve (and How to Beat It)</title>
       <link>{{SITE_BASE}}/blog/forgetting-curve/</link>
       <guid isPermaLink="true">{{SITE_BASE}}/blog/forgetting-curve/</guid>
       <pubDate>Fri, 04 Dec 2026 09:00:00 +0530</pubDate>
+      <dc:creator>Zivo Learning Team</dc:creator>
+      <dc:date>2026-12-04T09:00:00+05:30</dc:date>
       <category>Learning Science</category>
       <description>The forgetting curve is the pattern Ebbinghaus described in 1885: newly learned material is forgotten quickly at first and then fades more slowly. You can counter it by recalling material soon after learning, spacing short reviews across days and connecting new ideas to existing knowledge. Each successful retrieval makes the next one easier. Read the full guide at {{SITE_BASE}}/blog/forgetting-curve/.</description>
+      <content:encoded><![CDATA[<p><strong>Quick answer:</strong> The forgetting curve is the pattern Ebbinghaus described in 1885: newly learned material is forgotten quickly at first and then fades more slowly. You can counter it by recalling material soon after learning, spacing short reviews across days and connecting new ideas to existing knowledge. Each successful retrieval makes the next one easier.</p><ul><li>Forgetting is ordinary; a lot happens soon after first learning.</li><li>Try to recall material soon after learning rather than waiting.</li><li>Space short reviews across days and keep checking after misses.</li><li>Make forgetting useful: a small gap before recall makes it effortful.</li></ul><p><a href="{{SITE_BASE}}/blog/forgetting-curve/">Read the full guide on Zivo Blog</a></p>]]></content:encoded>
     </item>
     <item>
       <title>How to Study Out Loud: Why Talking Through Ideas Works</title>
       <link>{{SITE_BASE}}/blog/how-to-study-out-loud/</link>
       <guid isPermaLink="true">{{SITE_BASE}}/blog/how-to-study-out-loud/</guid>
       <pubDate>Wed, 02 Dec 2026 09:00:00 +0530</pubDate>
+      <dc:creator>Zivo Learning Team</dc:creator>
+      <dc:date>2026-12-02T09:00:00+05:30</dc:date>
       <category>Learning Science</category>
       <description>Studying out loud works because speaking forces you to generate an explanation instead of recognising one. Use spoken recall, self-explanation, teach-back, oral quizzes and short walk-and-recall sessions. Say your answer before checking the source, then correct one gap and try again. Read the full guide at {{SITE_BASE}}/blog/how-to-study-out-loud/.</description>
+      <content:encoded><![CDATA[<p><strong>Quick answer:</strong> Studying out loud works because speaking forces you to generate an explanation instead of recognising one. Use spoken recall, self-explanation, teach-back, oral quizzes and short walk-and-recall sessions. Say your answer before checking the source, then correct one gap and try again.</p><ul><li>Talking forces generation, which exposes gaps that rereading hides.</li><li>Explain a small idea aloud as if teaching a beginner.</li><li>Answer quiz questions by voice before looking at the answer.</li><li>Use short spoken recaps and let a tutor or friend ask follow-up questions.</li></ul><p><a href="{{SITE_BASE}}/blog/how-to-study-out-loud/">Read the full guide on Zivo Blog</a></p>]]></content:encoded>
     </item>
     <item>
       <title>How to Focus While Studying: 8 Practical Ways to Start Deep Work</title>
       <link>{{SITE_BASE}}/blog/how-to-focus-while-studying/</link>
       <guid isPermaLink="true">{{SITE_BASE}}/blog/how-to-focus-while-studying/</guid>
       <pubDate>Mon, 30 Nov 2026 09:00:00 +0530</pubDate>
+      <dc:creator>Zivo Learning Team</dc:creator>
+      <dc:date>2026-11-30T09:00:00+05:30</dc:date>
       <category>Study Systems</category>
       <description>You do not need to wait for motivation to focus. Remove the most obvious distractions, choose one small task with a clear finish line, set a short time limit and keep a place to capture stray thoughts. When attention drifts, notice it, write the distraction down and return to the next step without judging yourself. Read the full guide at {{SITE_BASE}}/blog/how-to-focus-while-studying/.</description>
+      <content:encoded><![CDATA[<p><strong>Quick answer:</strong> You do not need to wait for motivation to focus. Remove the most obvious distractions, choose one small task with a clear finish line, set a short time limit and keep a place to capture stray thoughts. When attention drifts, notice it, write the distraction down and return to the next step without judging yourself.</p><ul><li>Make starting easier by choosing one specific next action.</li><li>Put your phone and other habitual interruptions out of reach.</li><li>Use short focus blocks with a real break between them.</li><li>Capture distracting thoughts on paper instead of chasing them.</li></ul><p><a href="{{SITE_BASE}}/blog/how-to-focus-while-studying/">Read the full guide on Zivo Blog</a></p>]]></content:encoded>
     </item>
     <item>
       <title>Turn Your Notes Into a Study System With Zivo</title>
       <link>{{SITE_BASE}}/blog/turn-notes-into-study-system-zivo/</link>
       <guid isPermaLink="true">{{SITE_BASE}}/blog/turn-notes-into-study-system-zivo/</guid>
       <pubDate>Sat, 28 Nov 2026 09:00:00 +0530</pubDate>
+      <dc:creator>Zivo Learning Team</dc:creator>
+      <dc:date>2026-11-28T09:00:00+05:30</dc:date>
       <category>Zivo Guides</category>
       <description>To turn notes into a study system in Zivo, upload or paste the material, ask for a clear explanation of one section, request a quick check and save missed items to the review queue. Use Notes studio for editable notes, a revision sheet, flashcards or a quiz, and ask for a simple diagram when a process is easier to see. Read the full guide at {{SITE_BASE}}/blog/turn-notes-into-study-system-zivo/.</description>
+      <content:encoded><![CDATA[<p><strong>Quick answer:</strong> To turn notes into a study system in Zivo, upload or paste the material, ask for a clear explanation of one section, request a quick check and save missed items to the review queue. Use Notes studio for editable notes, a revision sheet, flashcards or a quiz, and ask for a simple diagram when a process is easier to see.</p><ul><li>Start with one section or chapter, not a whole semester of files.</li><li>Ask for a plain explanation plus one quick check before moving on.</li><li>Turn the material into editable notes, flashcards or a quiz.</li><li>Let the review queue schedule short return visits for missed ideas.</li></ul><p><a href="{{SITE_BASE}}/blog/turn-notes-into-study-system-zivo/">Read the full guide on Zivo Blog</a></p>]]></content:encoded>
     </item>
     <item>
       <title>How to Remember Numbers: The 00 to 99 Peg System</title>
       <link>{{SITE_BASE}}/blog/how-to-remember-numbers-peg-system/</link>
       <guid isPermaLink="true">{{SITE_BASE}}/blog/how-to-remember-numbers-peg-system/</guid>
       <pubDate>Thu, 26 Nov 2026 09:00:00 +0530</pubDate>
+      <dc:creator>Zivo Learning Team</dc:creator>
+      <dc:date>2026-11-26T09:00:00+05:30</dc:date>
       <category>Zivo Guides</category>
       <description>A 00 to 99 peg system gives every two-digit number a vivid character and action. To remember a long number, split it into pairs, turn each pair into a peg scene and link the scenes into a short story. Recall the story and decode the characters back into digits using a fixed digit-to-letter code. Read the full guide at {{SITE_BASE}}/blog/how-to-remember-numbers-peg-system/.</description>
+      <content:encoded><![CDATA[<p><strong>Quick answer:</strong> A 00 to 99 peg system gives every two-digit number a vivid character and action. To remember a long number, split it into pairs, turn each pair into a peg scene and link the scenes into a short story. Recall the story and decode the characters back into digits using a fixed digit-to-letter code.</p><ul><li>A digit-to-letter code turns each number pair into two initials.</li><li>Each peg has one clear character and one action that fit the initials.</li><li>Group pairs into a story scene to hold a longer sequence in order.</li><li>Practise in both directions: number to peg and peg back to number.</li></ul><p><a href="{{SITE_BASE}}/blog/how-to-remember-numbers-peg-system/">Read the full guide on Zivo Blog</a></p>]]></content:encoded>
     </item>
   </channel>
 </rss>

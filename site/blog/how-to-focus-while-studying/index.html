@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How to Focus While Studying: 8 Practical Ways to Start</title>
 <meta name="description" content="How to focus while studying: remove friction, define a clear task, use focus blocks, capture distractions and build a short daily routine.">
-<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
 <meta name="application-name" content="Zivo">
+<meta name="author" content="Zivo Learning Team">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f4f2ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14181f" media="(prefers-color-scheme: dark)">
@@ -34,6 +35,7 @@
 <meta name="twitter:image" content="{{SITE_BASE}}/blog/how-to-focus-while-studying/cover.svg">
 <meta property="article:published_time" content="2026-11-30T09:00:00+05:30">
 <meta property="article:modified_time" content="2026-11-30T09:00:00+05:30">
+<meta property="article:author" content="{{SITE_BASE}}/about/">
 <meta property="article:section" content="Study Systems">
 <meta property="article:tag" content="study focus">
 <meta property="article:tag" content="concentration">
@@ -46,6 +48,48 @@
   "@context": "https://schema.org",
   "@graph": [
     {
+      "@type": "Organization",
+      "@id": "{{SITE_BASE}}/#organization",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "url": "{{SITE_BASE}}/",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "{{SITE_BASE}}/assets/apple-touch-icon.png",
+        "width": 180,
+        "height": 180
+      },
+      "sameAs": [
+        "https://github.com/BenitoJD/zivo-tutor"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "{{SITE_BASE}}/#website",
+      "url": "{{SITE_BASE}}/",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "description": "A calm tutor you can type to or talk with at zivo.fyi.",
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "{{SITE_BASE}}/#organization"
+      }
+    },
+    {
+      "@type": "Blog",
+      "@id": "{{SITE_BASE}}/blog/#blog",
+      "url": "{{SITE_BASE}}/blog/",
+      "name": "Zivo Blog",
+      "description": "Zivo Blog features plain-language study guides on active recall, spaced repetition, exam prep, AI tutors, education technology and learning with AI.",
+      "publisher": {
+        "@id": "{{SITE_BASE}}/#organization"
+      },
+      "isPartOf": {
+        "@id": "{{SITE_BASE}}/#website"
+      },
+      "inLanguage": "en"
+    },
+    {
       "@type": "WebPage",
       "@id": "{{SITE_BASE}}/blog/how-to-focus-while-studying/#webpage",
       "url": "{{SITE_BASE}}/blog/how-to-focus-while-studying/",
@@ -54,10 +98,12 @@
       "isPartOf": {
         "@id": "{{SITE_BASE}}/#website"
       },
-      "about": {
-        "@id": "{{SITE_BASE}}/#software"
+      "mainEntity": {
+        "@id": "{{SITE_BASE}}/blog/how-to-focus-while-studying/#article"
       },
       "inLanguage": "en",
+      "datePublished": "2026-11-30T09:00:00+05:30",
+      "dateModified": "2026-11-30T09:00:00+05:30",
       "breadcrumb": {
         "@id": "{{SITE_BASE}}/blog/how-to-focus-while-studying/#breadcrumb"
       },
@@ -65,7 +111,8 @@
         "@type": "ImageObject",
         "url": "{{SITE_BASE}}/blog/how-to-focus-while-studying/cover.svg",
         "width": 1200,
-        "height": 630
+        "height": 630,
+        "caption": "Focus starts with fewer choices, not more willpower."
       }
     },
     {
@@ -87,6 +134,12 @@
         {
           "@type": "ListItem",
           "position": 3,
+          "name": "Study Systems",
+          "item": "{{SITE_BASE}}/blog/category/study-systems/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
           "name": "How to Focus While Studying: 8 Practical Ways to Start Deep Work",
           "item": "{{SITE_BASE}}/blog/how-to-focus-while-studying/"
         }
@@ -95,6 +148,7 @@
     {
       "@type": "BlogPosting",
       "@id": "{{SITE_BASE}}/blog/how-to-focus-while-studying/#article",
+      "url": "{{SITE_BASE}}/blog/how-to-focus-while-studying/",
       "headline": "How to Focus While Studying: 8 Practical Ways to Start Deep Work",
       "description": "Eight grounded ways to make focus easier: remove friction, define a small task, use short focus blocks, protect breaks and plan your return.",
       "abstract": "You do not need to wait for motivation to focus. Remove the most obvious distractions, choose one small task with a clear finish line, set a short time limit and keep a place to capture stray thoughts. When attention drifts, notice it, write the distraction down and return to the next step without judging yourself.",
@@ -102,18 +156,27 @@
         "@type": "ImageObject",
         "url": "{{SITE_BASE}}/blog/how-to-focus-while-studying/cover.svg",
         "width": 1200,
-        "height": 630
+        "height": 630,
+        "caption": "Focus starts with fewer choices, not more willpower."
       },
       "datePublished": "2026-11-30T09:00:00+05:30",
       "dateModified": "2026-11-30T09:00:00+05:30",
       "author": {
         "@type": "Organization",
         "name": "Zivo Learning Team",
-        "url": "{{SITE_BASE}}/about/"
+        "url": "{{SITE_BASE}}/about/",
+        "parentOrganization": {
+          "@id": "{{SITE_BASE}}/#organization"
+        }
       },
       "publisher": {
-        "@id": "{{SITE_BASE}}/#author"
+        "@id": "{{SITE_BASE}}/#organization"
       },
+      "copyrightHolder": {
+        "@id": "{{SITE_BASE}}/#organization"
+      },
+      "copyrightYear": 2026,
+      "isAccessibleForFree": true,
       "mainEntityOfPage": {
         "@id": "{{SITE_BASE}}/blog/how-to-focus-while-studying/#webpage"
       },
@@ -122,9 +185,44 @@
       },
       "articleSection": "Study Systems",
       "keywords": "study focus, concentration, deep work, study habits, distraction",
+      "about": [
+        {
+          "@type": "Thing",
+          "name": "Study Systems"
+        },
+        {
+          "@type": "Thing",
+          "name": "study focus"
+        },
+        {
+          "@type": "Thing",
+          "name": "concentration"
+        },
+        {
+          "@type": "Thing",
+          "name": "deep work"
+        },
+        {
+          "@type": "Thing",
+          "name": "study habits"
+        },
+        {
+          "@type": "Thing",
+          "name": "distraction"
+        }
+      ],
       "wordCount": 1465,
       "timeRequired": "PT7M",
       "inLanguage": "en",
+      "speakable": {
+        "@type": "SpeakableSpecification",
+        "cssSelector": [
+          "h1",
+          ".blog-answer p",
+          ".blog-takeaways li"
+        ]
+      },
+      "alternativeHeadline": "How to Focus While Studying: 8 Practical Ways to Start",
       "citation": [
         {
           "@type": "CreativeWork",
@@ -158,6 +256,9 @@
     {
       "@type": "FAQPage",
       "@id": "{{SITE_BASE}}/blog/how-to-focus-while-studying/#faq",
+      "mainEntityOfPage": {
+        "@id": "{{SITE_BASE}}/blog/how-to-focus-while-studying/#webpage"
+      },
       "mainEntity": [
         {
           "@type": "Question",
@@ -192,6 +293,48 @@
           }
         }
       ]
+    },
+    {
+      "@type": "HowTo",
+      "@id": "{{SITE_BASE}}/blog/how-to-focus-while-studying/#howto",
+      "name": "A simple 25-minute focus block",
+      "description": "Eight grounded ways to make focus easier: remove friction, define a small task, use short focus blocks, protect breaks and plan your return.",
+      "url": "{{SITE_BASE}}/blog/how-to-focus-while-studying/",
+      "mainEntityOfPage": {
+        "@id": "{{SITE_BASE}}/blog/how-to-focus-while-studying/#webpage"
+      },
+      "step": [
+        {
+          "@type": "HowToStep",
+          "position": 1,
+          "name": "Set a task",
+          "text": "Write one verb and one object: solve three questions, explain a process or finish a worked example."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 2,
+          "name": "Start the timer",
+          "text": "Put the phone or chat tab out of reach and open only what the task needs."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 3,
+          "name": "Capture distractions",
+          "text": "When an unrelated thought pops up, write it on a scrap sheet and return to the next step. Park the thought instead of chasing it."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 4,
+          "name": "End with a note",
+          "text": "Write what you finished, one remaining question and the first action for the next block."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 5,
+          "name": "Take a real break",
+          "text": "Step away for five minutes. Do not fill the break with a fast feed that pulls attention into a new loop."
+        }
+      ]
     }
   ]
 }
@@ -224,11 +367,11 @@
 <main id="main">
   <section class="page-hero blog-post-hero">
     <div class="wrap">
-      <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span>/</span><a href="../">Blog</a><span>/</span><span aria-current="page">How to Focus While Studying: 8 Practical Ways to Start Deep Work</span></nav>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span>/</span><a href="../">Blog</a><span>/</span><a href="../category/study-systems/">Study Systems</a><span>/</span><span aria-current="page">How to Focus While Studying: 8 Practical Ways to Start Deep Work</span></nav>
       <p class="kicker">Study Systems</p>
       <h1>How to Focus While Studying: 8 Practical Ways to Start Deep Work</h1>
       <p class="lead">Eight grounded ways to make focus easier: remove friction, define a small task, use short focus blocks, protect breaks and plan your return.</p>
-      <p class="blog-meta"><span class="blog-chip">Study Systems</span> <span>By Zivo Learning Team</span> <span aria-hidden="true">·</span> <time datetime="2026-11-30">30 November 2026</time> <span aria-hidden="true">·</span> <span>7 min read</span></p>
+      <p class="blog-meta"><a class="blog-chip" href="../category/study-systems/">Study Systems</a> <span>By <a href="../../about/">Zivo Learning Team</a></span> <span aria-hidden="true">·</span> <span>Published <time datetime="2026-11-30">30 November 2026</time></span> <span aria-hidden="true">·</span> <span>Updated <time datetime="2026-11-30">30 November 2026</time></span> <span aria-hidden="true">·</span> <span>7 min read</span></p>
     </div>
   </section>
 
@@ -285,6 +428,7 @@
           <h2 id="blog-sources-title">Sources and further reading</h2>
           <ol><li><a href="https://zivo.fyi/site/how-it-works/" rel="noopener" target="_blank">How Zivo teaches - the study loop and Learning Ledger</a> <span class="blog-source-site">Zivo</span></li><li><a href="https://www.learningscientists.org/" rel="noopener" target="_blank">The Learning Scientists - Six Strategies for Effective Learning</a> <span class="blog-source-site">The Learning Scientists</span></li><li><a href="https://pubmed.ncbi.nlm.nih.gov/26173288/" rel="noopener" target="_blank">Improving Students&#x27; Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology</a> <span class="blog-source-site">PubMed</span></li></ol>
         </section>
+        <p class="blog-cite"><b>Cite this guide:</b> Zivo Learning Team, <a href="{{SITE_BASE}}/blog/how-to-focus-while-studying/">How to Focus While Studying: 8 Practical Ways to Start Deep Work</a> (Zivo Blog, updated <time datetime="2026-11-30">30 November 2026</time>).</p>
         <section class="blog-cta" aria-label="Try this in Zivo">
       <div class="cta-band blog-cta-band">
         <div>
@@ -312,7 +456,7 @@
         </div>
         <div class="card blog-side-card blog-side-note">
           <b>Editorial note</b>
-          <p>Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.</p>
+          <p>Written and edited by the <a href="../../about/">Zivo Learning Team</a>. Learning advice here is general study guidance, not medical or exam-outcome advice.</p>
         </div>
       </aside>
     </div>
@@ -325,6 +469,17 @@
         <h2 id="blog-related-title">Related guides</h2>
       </div>
       <div class="blog-grid blog-grid-3">
+        <article class="blog-card" data-category="learning-science">
+          <a class="blog-card-link" href="../how-to-remember-what-you-read/">
+            <span class="blog-card-cover"><img src="../how-to-remember-what-you-read/hero-person-reading-book-library-b51cf1e1.jpg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+            <span class="blog-card-body">
+              <span class="blog-card-meta"><span class="blog-chip">Learning Science</span><span><time datetime="2026-12-08">8 December 2026</time> · 6 min read</span></span>
+              <h3>How to Remember What You Read: 7 Habits for Deeper Recall</h3>
+              <p>Seven practical reading habits that turn a familiar page into knowledge you can retrieve later, from asking questions to spaced review.</p>
+              <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
+            </span>
+          </a>
+        </article>
         <article class="blog-card" data-category="study-systems">
           <a class="blog-card-link" href="../language-learning-routine-fit-your-day/">
             <span class="blog-card-cover"><img src="../language-learning-routine-fit-your-day/hero-student-writing-note-ac5b4d87.jpg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
@@ -343,17 +498,6 @@
               <span class="blog-card-meta"><span class="blog-chip">Study Systems</span><span><time datetime="2026-12-22">22 December 2026</time> · 6 min read</span></span>
               <h3>Spaced Repetition: A Simple Review Schedule That Sticks</h3>
               <p>A practical spaced repetition schedule for students, why expanding intervals work and how to adjust the plan when a topic feels shaky.</p>
-              <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
-            </span>
-          </a>
-        </article>
-        <article class="blog-card" data-category="study-systems">
-          <a class="blog-card-link" href="../how-to-make-flashcards-that-work/">
-            <span class="blog-card-cover"><img src="../how-to-make-flashcards-that-work/hero-study-desk-notebook-pen-c7fdbee7.jpg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
-            <span class="blog-card-body">
-              <span class="blog-card-meta"><span class="blog-chip">Study Systems</span><span><time datetime="2026-12-12">12 December 2026</time> · 6 min read</span></span>
-              <h3>How to Make Flashcards That Work (Rules, Examples and Mistakes)</h3>
-              <p>Good flashcards ask one precise question and make you retrieve the answer. Bad cards feel familiar. Learn rules, examples and fixes for cards that keep failing.</p>
               <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
             </span>
           </a>

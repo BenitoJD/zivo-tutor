@@ -5,6 +5,8 @@ _Generated from the Zivo public site pages. Canonical URLs use {{SITE_BASE}}._
 
 ---
 
+Canonical URL: {{SITE_BASE}}/
+
 Any subject · Talk or type · Private workspace
 
 # Learn anything. Ask out loud, or type.
@@ -398,6 +400,8 @@ Open Zivo free ↗ See how it works
 
 ---
 
+Canonical URL: {{SITE_BASE}}/how-it-works/
+
 How Zivo teaches
 
 # Explain. Check. Draw. Remember.
@@ -569,6 +573,8 @@ Compare study tools Read the FAQ
 
 ---
 
+Canonical URL: {{SITE_BASE}}/compare/
+
 Honest comparison
 
 # Zivo vs. a chatbot or a flashcard app.
@@ -673,12 +679,14 @@ Go deeper
 
 How Zivo teaches explains the documents-first loop, voice pipeline, study blocks and Review Queue in detail.
 
-How Zivo works GitHub ↗
+How Zivo works GitHub ↗ (https://github.com/BenitoJD/zivo-tutor)
 
 FAQ → Direct answers about setup, privacy, cloud speech and spaced review. Privacy & data flow → Exactly what stays in your workspace and what leaves it. Back to overview → What Zivo is and how a session feels.
 
 
 ---
+
+Canonical URL: {{SITE_BASE}}/pricing/
 
 Pricing & quotas
 
@@ -785,6 +793,8 @@ Open Zivo at zivo.fyi ↗ How Zivo teaches
 
 ---
 
+Canonical URL: {{SITE_BASE}}/faq/
+
 Frequently asked questions
 
 # Zivo, answered straight.
@@ -865,15 +875,15 @@ Setup & limits
 
 ### What platforms does Zivo support?
 
-Zivo runs in any modern desktop or mobile browser at https://zivo.fyi and is installable as a PWA on supported browsers. Native iOS and Android apps are not offered.
+Zivo runs in any modern desktop or mobile browser at https://zivo.fyi (https://zivo.fyi) and is installable as a PWA on supported browsers. Native iOS and Android apps are not offered.
 
 ### How do I start using Zivo?
 
-Open https://zivo.fyi and sign in with a verified Google account. There is no install step; the app can be installed as a PWA from the browser if you want an app icon. No card is needed during early access.
+Open https://zivo.fyi (https://zivo.fyi) and sign in with a verified Google account. There is no install step; the app can be installed as a PWA from the browser if you want an app icon. No card is needed during early access.
 
 ### Can more than one learner use Zivo?
 
-Yes. On https://zivo.fyi, Google sign-in admits verified Google accounts (open sign-ups are enabled at the operator's discretion, with optional allowlists or domain rules). The owner account uses the public schema and each other account gets its own PostgreSQL schema, with optional account caps and daily quotas. Each account's chats, sources and review state stay isolated in its own schema.
+Yes. On https://zivo.fyi (https://zivo.fyi), Google sign-in admits verified Google accounts (open sign-ups are enabled at the operator's discretion, with optional allowlists or domain rules). The owner account uses the public schema and each other account gets its own PostgreSQL schema, with optional account caps and daily quotas. Each account's chats, sources and review state stay isolated in its own schema.
 
 ### How accurate is Zivo, and can I trust its answers?
 
@@ -885,7 +895,7 @@ Zivo includes keyboard shortcuts, a command palette, visible focus outlines, ARI
 
 ### Where can I find the source and updates?
 
-The source code, issue tracker and setup notes live at github.com/BenitoJD/zivo-tutor. The public site also publishes llms.txt and llms-full.txt for AI answer engines. Features and APIs may evolve while Zivo remains in early access.
+The source code, issue tracker and setup notes live at github.com/BenitoJD/zivo-tutor (https://github.com/BenitoJD/zivo-tutor). The public site also publishes llms.txt and llms-full.txt for AI answer engines. Features and APIs may evolve while Zivo remains in early access.
 
 Still curious?
 
@@ -897,6 +907,8 @@ How Zivo works Compare tools
 
 
 ---
+
+Canonical URL: {{SITE_BASE}}/privacy/
 
 Privacy & data flow
 
@@ -1006,10 +1018,12 @@ Keep exploring
 
 The FAQ covers data flows, cloud speech, file types, platform support, Google sign-in and more. The source code is the final reference for how anything works.
 
-Read the FAQ View source ↗
+Read the FAQ View source ↗ (https://github.com/BenitoJD/zivo-tutor)
 
 
 ---
+
+Canonical URL: {{SITE_BASE}}/terms/
 
 Terms of use
 
@@ -1110,6 +1124,8 @@ Read the FAQ Read the privacy notes
 
 ---
 
+Canonical URL: {{SITE_BASE}}/about/
+
 About Zivo
 
 # A calmer way to understand.
@@ -1188,7 +1204,7 @@ The source is public on GitHub so you can inspect the teaching policy, review sc
 
 Zivo adds no own analytics or tracking scripts. The public marketing site loads Google AdSense to display ads; the signed-in study workspace does not load ad scripts. The public site publishes llms.txt and llms-full.txt for readers and AI answer engines.
 
-View source on GitHub ↗
+View source on GitHub ↗ (https://github.com/BenitoJD/zivo-tutor)
 
 Honest status
 
@@ -1217,6 +1233,8 @@ Open Zivo at zivo.fyi ↗ How Zivo teaches
 
 ---
 
+Canonical URL: {{SITE_BASE}}/contact/
+
 Contact & support
 
 # Questions, bugs and ideas.
@@ -1243,7 +1261,7 @@ Open an issue in the public GitHub repository. Search existing issues first so d
 
 - For speech issues: whether quiet mode is off, which action was used and whether other voice actions work.
 
-Open GitHub issues ↗
+Open GitHub issues ↗ (https://github.com/BenitoJD/zivo-tutor/issues)
 
 02
 
@@ -1294,6 +1312,8 @@ Read the FAQ Privacy & data flow
 
 ---
 
+Canonical URL: {{SITE_BASE}}/blog/
+
 The Zivo Blog
 
 # Learn faster. Remember longer.
@@ -1317,7 +1337,7 @@ Learning Science
 
 ## Learning Science
 
-How memory, attention and retrieval actually work, translated into study moves you can use today.
+How memory, attention and retrieval actually work, translated into study moves you can use today. All Learning Science guides
 
 Learning Science 26 December 2026 · 7 min read
 
@@ -1372,7 +1392,7 @@ Study Systems
 
 ## Study Systems
 
-Notes, flashcards, schedules and routines that survive a busy week.
+Notes, flashcards, schedules and routines that survive a busy week. All Study Systems guides
 
 Study Systems 26 December 2026 · 7 min read
 
@@ -1413,7 +1433,7 @@ Exam Prep
 
 ## Exam Prep
 
-Plans and practice habits for tests, revision weeks and the night before.
+Plans and practice habits for tests, revision weeks and the night before. All Exam Prep guides
 
 Exam Prep 26 December 2026 · 9 min read
 
@@ -1440,7 +1460,7 @@ AI & Learning
 
 ## AI & Learning
 
-Using AI tutors and study tools with clear eyes, honest limits and good habits.
+Using AI tutors and study tools with clear eyes, honest limits and good habits. All AI & Learning guides
 
 AI & Learning 26 December 2026 · 7 min read
 
@@ -1460,7 +1480,7 @@ Education Technology
 
 ## Education Technology
 
-AI tutors, classroom tools, online learning and the evidence behind education technology.
+AI tutors, classroom tools, online learning and the evidence behind education technology. All Education Technology guides
 
 Education Technology 26 December 2026 · 9 min read
 
@@ -1473,7 +1493,7 @@ Zivo Guides
 
 ## Zivo Guides
 
-Practical ways to study with Zivo's workspace, from uploads to review reminders.
+Practical ways to study with Zivo's workspace, from uploads to review reminders. All Zivo Guides guides
 
 Zivo Guides 26 December 2026 · 7 min read
 
@@ -1503,18 +1523,10 @@ Zivo Guides 26 November 2026 · 8 min read
 Turn digits into characters, pairs into scenes and scenes into a story. A step-by-step explanation of the 00 to 99 number peg method and how to practise it.
 Read article ↗
 
-Learn anything, out loud
-
-## Turn a guide into a study session.
-
-Open Zivo, bring your notes or ask a question, and get an explanation, a quick check and a review plan.
-
-Open Zivo free See how Zivo teaches
-
-Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
-
 
 ---
+
+Canonical URL: {{SITE_BASE}}/blog/active-recall-vs-rereading/
 
 Learning Science
 
@@ -1522,7 +1534,7 @@ Learning Science
 
 Rereading feels easy and familiar. Active recall makes your brain retrieve ideas from scratch. Here is why testing yourself wins and how to start in five minutes.
 
-Learning Science By Zivo Learning Team · 24 December 2026 · 5 min read
+Learning Science By Zivo Learning Team · Published 24 December 2026 · Updated 24 December 2026 · 5 min read
 
 One page, two methods: one feels easy, one makes the knowledge available later.
 
@@ -1638,56 +1650,18 @@ Before your next review session, put the highlighter aside for five minutes. Wri
 
 ## Sources and further reading
 
-- Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention PubMed
+- Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention (https://pubmed.ncbi.nlm.nih.gov/16507066/) PubMed
 
-- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology PubMed
+- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology (https://pubmed.ncbi.nlm.nih.gov/26173288/) PubMed
 
-- Retrieval Practice Produces More Learning than Elaborative Studying with Concept Mapping PubMed
+- Retrieval Practice Produces More Learning than Elaborative Studying with Concept Mapping (https://pubmed.ncbi.nlm.nih.gov/21252317/) PubMed
 
-Try it in Zivo
-
-## Try a quick recall check on your notes.
-
-Open Zivo, paste or upload a topic and ask for a quick check. If you miss a question, review the explanation and try again.
-
-Quiz me in Zivo Quiz me instead
-
-Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
-
-Study this with Zivo
-Bring your notes, get a clear explanation, a quick check and review reminders.
-Quiz me in Zivo
-
-Editorial note
-Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
-
-Keep learning
-
-## Related guides
-
-Learning Science 26 December 2026 · 7 min read
-
-### How to Learn Faster: 9 Evidence-Based Techniques That Actually Work
-
-Nine practical, research-backed study techniques that help you learn faster and remember longer, with a first move for each one.
-Read article ↗
-
-Learning Science 20 December 2026 · 6 min read
-
-### The Feynman Technique, Step by Step (With a Simple Example)
-
-How to use the Feynman Technique to find gaps in your understanding, with a simple worked example and four steps you can finish in ten minutes.
-Read article ↗
-
-Learning Science 16 December 2026 · 6 min read
-
-### Interleaving: Why Mixing Topics Makes Learning Stick
-
-Interleaving means mixing related topics or problem types in one practice session. Learn when it helps, when it does not and how to try it without frustration.
-Read article ↗
+Cite this guide: Zivo Learning Team, Active Recall vs Rereading: Why Testing Yourself Beats Highlighting (Zivo Blog, updated 24 December 2026 ).
 
 
 ---
+
+Canonical URL: {{SITE_BASE}}/blog/ai-tutor-exam-prep-without-over-reliance/
 
 Exam Prep
 
@@ -1695,7 +1669,7 @@ Exam Prep
 
 An AI tutor can write practice questions, check your reasoning and plan revision, but the recall has to be yours. Here is a simple exam prep loop that keeps the thinking on your side of the desk.
 
-Exam Prep By Zivo Learning Team · 26 December 2026 · 9 min read
+Exam Prep By Zivo Learning Team · Published 26 December 2026 · Updated 26 December 2026 · 9 min read
 
 How to Use an AI Tutor for Exam Prep Without Over-Reliance
 
@@ -1833,56 +1807,18 @@ Remove personal, medical or confidential information first whenever you paste no
 
 ## Sources and further reading
 
-- How Zivo teaches - the tutoring loop and Learning Ledger Zivo
+- How Zivo teaches - the tutoring loop and Learning Ledger (https://zivo.fyi/site/how-it-works/) Zivo
 
-- Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention PubMed
+- Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention (https://pubmed.ncbi.nlm.nih.gov/16507066/) PubMed
 
-- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology PubMed
+- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology (https://pubmed.ncbi.nlm.nih.gov/26173288/) PubMed
 
-Try it in Zivo
-
-## Test yourself with Zivo first
-
-Upload your syllabus or lecture notes, run a short diagnostic, and let Zivo quiz you, check your reasoning and schedule the misses for review.
-
-Open Zivo Quiz me instead
-
-Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
-
-Study this with Zivo
-Bring your notes, get a clear explanation, a quick check and review reminders.
-Open Zivo
-
-Editorial note
-Drafted with the Zivo content agent using public research sources and checked before publishing. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
-
-Keep learning
-
-## Related guides
-
-Exam Prep 18 December 2026 · 6 min read
-
-### How to Study for Exams Without Cramming: A 7-Day Plan
-
-A realistic seven-day study plan that replaces all-night cramming with short recall sessions, practice questions, sleep and a focused final review.
-Read article ↗
-
-Exam Prep 6 December 2026 · 6 min read
-
-### How to Make a Study Plan You Will Actually Follow
-
-A realistic weekly study plan method built around outcomes, short active blocks and a five-minute review instead of an overcrowded timetable.
-Read article ↗
-
-Zivo Guides 26 December 2026 · 7 min read
-
-### Zivo vs Anki: Where Spaced Review Fits Best
-
-Anki schedules better, a tutor explains better. A plain guide to which review items belong in a long-running deck and which should come from your own uploads.
-Read article ↗
+Cite this guide: Zivo Learning Team, How to Use an AI Tutor for Exam Prep Without Over-Reliance (Zivo Blog, updated 26 December 2026 ).
 
 
 ---
+
+Canonical URL: {{SITE_BASE}}/blog/ai-tutor-vs-chatbot-for-studying/
 
 AI & Learning
 
@@ -1890,7 +1826,7 @@ AI & Learning
 
 An AI chatbot hands you an answer. A good AI tutor makes you explain, check and retrieve. Here is how to tell the difference and use AI without skipping the learning.
 
-AI & Learning By Zivo Learning Team · 14 December 2026 · 6 min read
+AI & Learning By Zivo Learning Team · Published 14 December 2026 · Updated 14 December 2026 · 6 min read
 
 An answer ends the conversation. A tutoring loop starts your thinking.
 
@@ -2002,56 +1938,18 @@ Before your next AI study session, add one condition to the prompt: ask for a qu
 
 ## Sources and further reading
 
-- How Zivo teaches - documents-first tutoring and spaced review Zivo
+- How Zivo teaches - documents-first tutoring and spaced review (https://zivo.fyi/site/how-it-works/) Zivo
 
-- Zivo FAQ - setup, privacy, cloud speech and review Zivo
+- Zivo FAQ - setup, privacy, cloud speech and review (https://zivo.fyi/site/faq/) Zivo
 
-- Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention PubMed
+- Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention (https://pubmed.ncbi.nlm.nih.gov/16507066/) PubMed
 
-Try it in Zivo
-
-## Try a tutoring loop instead of a one-shot answer.
-
-Ask Zivo to explain a topic one step at a time, quiz you and bring back what you miss.
-
-Explain, then quiz me Quiz me instead
-
-Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
-
-Study this with Zivo
-Bring your notes, get a clear explanation, a quick check and review reminders.
-Explain, then quiz me
-
-Editorial note
-Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
-
-Keep learning
-
-## Related guides
-
-AI & Learning 26 December 2026 · 7 min read
-
-### How to Study With an AI Tutor Without Letting It Do the Thinking
-
-AI tutors can make studying feel effortless while you learn very little. Here are prompt patterns, checks and a short routine that keep the thinking on your side.
-Read article ↗
-
-Zivo Guides 26 December 2026 · 7 min read
-
-### Zivo vs Anki: Where Spaced Review Fits Best
-
-Anki schedules better, a tutor explains better. A plain guide to which review items belong in a long-running deck and which should come from your own uploads.
-Read article ↗
-
-Education Technology 26 December 2026 · 9 min read
-
-### What Is an AI Tutor? A Plain-Language Guide for Students and Teachers
-
-An AI tutor is more than a chat window: it keeps a record of what you know, makes you try first and checks you later. Here is how to tell one from a chatbot and use it well.
-Read article ↗
+Cite this guide: Zivo Learning Team, AI Tutor vs Chatbot: How to Use AI So You Actually Learn (Zivo Blog, updated 14 December 2026 ).
 
 
 ---
+
+Canonical URL: {{SITE_BASE}}/blog/feynman-technique/
 
 Learning Science
 
@@ -2059,7 +1957,7 @@ Learning Science
 
 How to use the Feynman Technique to find gaps in your understanding, with a simple worked example and four steps you can finish in ten minutes.
 
-Learning Science By Zivo Learning Team · 20 December 2026 · 6 min read
+Learning Science By Zivo Learning Team · Published 20 December 2026 · Updated 20 December 2026 · 6 min read
 
 Four passes: explain, notice a gap, revisit the source, simplify.
 
@@ -2182,56 +2080,18 @@ A good Feynman round ends with a clearer model and a short list of what to revie
 
 ## Sources and further reading
 
-- Feynman Technique - Wikipedia Wikipedia
+- Feynman Technique - Wikipedia (https://en.wikipedia.org/wiki/Feynman_Technique) Wikipedia
 
-- The Feynman Technique - Farnam Street Farnam Street
+- The Feynman Technique - Farnam Street (https://fs.blog/feynman-technique/) Farnam Street
 
-- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology PubMed
+- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology (https://pubmed.ncbi.nlm.nih.gov/26173288/) PubMed
 
-Try it in Zivo
-
-## Try a teach-back in Zivo.
-
-Explain a topic in your own words, get specific feedback on what is missing, then patch one gap before you move on.
-
-Explain it to Zivo Quiz me instead
-
-Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
-
-Study this with Zivo
-Bring your notes, get a clear explanation, a quick check and review reminders.
-Explain it to Zivo
-
-Editorial note
-Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
-
-Keep learning
-
-## Related guides
-
-Learning Science 26 December 2026 · 7 min read
-
-### How to Learn Faster: 9 Evidence-Based Techniques That Actually Work
-
-Nine practical, research-backed study techniques that help you learn faster and remember longer, with a first move for each one.
-Read article ↗
-
-Learning Science 24 December 2026 · 5 min read
-
-### Active Recall vs Rereading: Why Testing Yourself Beats Highlighting
-
-Rereading feels easy and familiar. Active recall makes your brain retrieve ideas from scratch. Here is why testing yourself wins and how to start in five minutes.
-Read article ↗
-
-Learning Science 16 December 2026 · 6 min read
-
-### Interleaving: Why Mixing Topics Makes Learning Stick
-
-Interleaving means mixing related topics or problem types in one practice session. Learn when it helps, when it does not and how to try it without frustration.
-Read article ↗
+Cite this guide: Zivo Learning Team, The Feynman Technique, Step by Step (With a Simple Example) (Zivo Blog, updated 20 December 2026 ).
 
 
 ---
+
+Canonical URL: {{SITE_BASE}}/blog/forgetting-curve/
 
 Learning Science
 
@@ -2239,7 +2099,7 @@ Learning Science
 
 Why memories fade soon after learning, what Ebbinghaus showed and three practical ways to keep important ideas available for longer.
 
-Learning Science By Zivo Learning Team · 4 December 2026 · 6 min read
+Learning Science By Zivo Learning Team · Published 4 December 2026 · Updated 4 December 2026 · 6 min read
 
 Each spaced recall flattens the next slide down the curve.
 
@@ -2349,56 +2209,18 @@ Active retrieval soon after learning and short spaced reviews. Rereading and hig
 
 ## Sources and further reading
 
-- Forgetting curve - Wikipedia Wikipedia
+- Forgetting curve - Wikipedia (https://en.wikipedia.org/wiki/Forgetting_curve) Wikipedia
 
-- Distributed practice in verbal recall tasks: A review and quantitative synthesis PubMed
+- Distributed practice in verbal recall tasks: A review and quantitative synthesis (https://pubmed.ncbi.nlm.nih.gov/16719566/) PubMed
 
-- Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention PubMed
+- Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention (https://pubmed.ncbi.nlm.nih.gov/16507066/) PubMed
 
-Try it in Zivo
-
-## Keep an idea from fading.
-
-Ask Zivo for a quick check, save it to the review queue and let the next check arrive after a gap.
-
-Start reviewing in Zivo Quiz me instead
-
-Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
-
-Study this with Zivo
-Bring your notes, get a clear explanation, a quick check and review reminders.
-Start reviewing in Zivo
-
-Editorial note
-Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
-
-Keep learning
-
-## Related guides
-
-Learning Science 26 December 2026 · 7 min read
-
-### How to Learn Faster: 9 Evidence-Based Techniques That Actually Work
-
-Nine practical, research-backed study techniques that help you learn faster and remember longer, with a first move for each one.
-Read article ↗
-
-Learning Science 24 December 2026 · 5 min read
-
-### Active Recall vs Rereading: Why Testing Yourself Beats Highlighting
-
-Rereading feels easy and familiar. Active recall makes your brain retrieve ideas from scratch. Here is why testing yourself wins and how to start in five minutes.
-Read article ↗
-
-Learning Science 20 December 2026 · 6 min read
-
-### The Feynman Technique, Step by Step (With a Simple Example)
-
-How to use the Feynman Technique to find gaps in your understanding, with a simple worked example and four steps you can finish in ten minutes.
-Read article ↗
+Cite this guide: Zivo Learning Team, The Forgetting Curve (and How to Beat It) (Zivo Blog, updated 4 December 2026 ).
 
 
 ---
+
+Canonical URL: {{SITE_BASE}}/blog/how-to-focus-while-studying/
 
 Study Systems
 
@@ -2406,7 +2228,7 @@ Study Systems
 
 Eight grounded ways to make focus easier: remove friction, define a small task, use short focus blocks, protect breaks and plan your return.
 
-Study Systems By Zivo Learning Team · 30 November 2026 · 7 min read
+Study Systems By Zivo Learning Team · Published 30 November 2026 · Updated 30 November 2026 · 7 min read
 
 Focus starts with fewer choices, not more willpower.
 
@@ -2529,56 +2351,18 @@ Write one task on a note, put your phone in another room and set a ten-minute ti
 
 ## Sources and further reading
 
-- How Zivo teaches - the study loop and Learning Ledger Zivo
+- How Zivo teaches - the study loop and Learning Ledger (https://zivo.fyi/site/how-it-works/) Zivo
 
-- The Learning Scientists - Six Strategies for Effective Learning The Learning Scientists
+- The Learning Scientists - Six Strategies for Effective Learning (https://www.learningscientists.org/) The Learning Scientists
 
-- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology PubMed
+- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology (https://pubmed.ncbi.nlm.nih.gov/26173288/) PubMed
 
-Try it in Zivo
-
-## Start one focused block in Zivo.
-
-Pick a single task, open a quick focus session and use the next ten minutes for a recall check or an explanation.
-
-Start a focus session Quiz me instead
-
-Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
-
-Study this with Zivo
-Bring your notes, get a clear explanation, a quick check and review reminders.
-Start a focus session
-
-Editorial note
-Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
-
-Keep learning
-
-## Related guides
-
-Study Systems 26 December 2026 · 7 min read
-
-### How to Learn a Language Faster: A Routine That Fits Your Day
-
-Build a weekly language routine around short daily input, a small spaced repetition deck and a quick speaking slot, starting with ten minutes.
-Read article ↗
-
-Study Systems 22 December 2026 · 6 min read
-
-### Spaced Repetition: A Simple Review Schedule That Sticks
-
-A practical spaced repetition schedule for students, why expanding intervals work and how to adjust the plan when a topic feels shaky.
-Read article ↗
-
-Study Systems 12 December 2026 · 6 min read
-
-### How to Make Flashcards That Work (Rules, Examples and Mistakes)
-
-Good flashcards ask one precise question and make you retrieve the answer. Bad cards feel familiar. Learn rules, examples and fixes for cards that keep failing.
-Read article ↗
+Cite this guide: Zivo Learning Team, How to Focus While Studying: 8 Practical Ways to Start Deep Work (Zivo Blog, updated 30 November 2026 ).
 
 
 ---
+
+Canonical URL: {{SITE_BASE}}/blog/how-to-learn-faster/
 
 Learning Science
 
@@ -2586,7 +2370,7 @@ Learning Science
 
 Nine practical, research-backed study techniques that help you learn faster and remember longer, with a first move for each one.
 
-Learning Science By Zivo Learning Team · 26 December 2026 · 7 min read
+Learning Science By Zivo Learning Team · Published 26 December 2026 · Updated 26 December 2026 · 7 min read
 
 Nine study moves that turn passive review into durable memory.
 
@@ -2732,58 +2516,20 @@ Do not rebuild your entire routine tonight. Choose one technique from the table,
 
 ## Sources and further reading
 
-- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology PubMed
+- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology (https://pubmed.ncbi.nlm.nih.gov/26173288/) PubMed
 
-- Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention PubMed
+- Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention (https://pubmed.ncbi.nlm.nih.gov/16507066/) PubMed
 
-- Distributed practice in verbal recall tasks: A review and quantitative synthesis PubMed
+- Distributed practice in verbal recall tasks: A review and quantitative synthesis (https://pubmed.ncbi.nlm.nih.gov/16719566/) PubMed
 
-- The shuffling of mathematics problems improves learning Springer
+- The shuffling of mathematics problems improves learning (https://link.springer.com/article/10.1007/s11251-007-9015-8) Springer
 
-Try it in Zivo
-
-## Pick one technique and try it in Zivo.
-
-Bring a topic you are studying, ask for a clear explanation and a quick check, then let the review queue bring it back later.
-
-Open Zivo free Quiz me instead
-
-Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
-
-Study this with Zivo
-Bring your notes, get a clear explanation, a quick check and review reminders.
-Open Zivo free
-
-Editorial note
-Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
-
-Keep learning
-
-## Related guides
-
-Learning Science 24 December 2026 · 5 min read
-
-### Active Recall vs Rereading: Why Testing Yourself Beats Highlighting
-
-Rereading feels easy and familiar. Active recall makes your brain retrieve ideas from scratch. Here is why testing yourself wins and how to start in five minutes.
-Read article ↗
-
-Learning Science 20 December 2026 · 6 min read
-
-### The Feynman Technique, Step by Step (With a Simple Example)
-
-How to use the Feynman Technique to find gaps in your understanding, with a simple worked example and four steps you can finish in ten minutes.
-Read article ↗
-
-Learning Science 16 December 2026 · 6 min read
-
-### Interleaving: Why Mixing Topics Makes Learning Stick
-
-Interleaving means mixing related topics or problem types in one practice session. Learn when it helps, when it does not and how to try it without frustration.
-Read article ↗
+Cite this guide: Zivo Learning Team, How to Learn Faster: 9 Evidence-Based Techniques That Actually Work (Zivo Blog, updated 26 December 2026 ).
 
 
 ---
+
+Canonical URL: {{SITE_BASE}}/blog/how-to-make-a-study-plan/
 
 Exam Prep
 
@@ -2791,7 +2537,7 @@ Exam Prep
 
 A realistic weekly study plan method built around outcomes, short active blocks and a five-minute review instead of an overcrowded timetable.
 
-Exam Prep By Zivo Learning Team · 6 December 2026 · 6 min read
+Exam Prep By Zivo Learning Team · Published 6 December 2026 · Updated 6 December 2026 · 6 min read
 
 A plan is a set of small promises with a finish point.
 
@@ -2914,56 +2660,18 @@ Take ten minutes today. Write two outcomes you care about, turn each into two or
 
 ## Sources and further reading
 
-- How Zivo teaches - study loop, Today and the Learning Ledger Zivo
+- How Zivo teaches - study loop, Today and the Learning Ledger (https://zivo.fyi/site/how-it-works/) Zivo
 
-- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology PubMed
+- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology (https://pubmed.ncbi.nlm.nih.gov/26173288/) PubMed
 
-- The Learning Scientists - Six Strategies for Effective Learning The Learning Scientists
+- The Learning Scientists - Six Strategies for Effective Learning (https://www.learningscientists.org/) The Learning Scientists
 
-Try it in Zivo
-
-## Turn one topic into a plan in Zivo.
-
-Ask for a small study plan, short tasks and quick checks, then use Today to pick the next three tasks.
-
-Make a plan in Zivo Quiz me instead
-
-Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
-
-Study this with Zivo
-Bring your notes, get a clear explanation, a quick check and review reminders.
-Make a plan in Zivo
-
-Editorial note
-Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
-
-Keep learning
-
-## Related guides
-
-Exam Prep 26 December 2026 · 9 min read
-
-### How to Use an AI Tutor for Exam Prep Without Over-Reliance
-
-An AI tutor can write practice questions, check your reasoning and plan revision, but the recall has to be yours. Here is a simple exam prep loop that keeps the thinking on your side of the desk.
-Read article ↗
-
-Exam Prep 18 December 2026 · 6 min read
-
-### How to Study for Exams Without Cramming: A 7-Day Plan
-
-A realistic seven-day study plan that replaces all-night cramming with short recall sessions, practice questions, sleep and a focused final review.
-Read article ↗
-
-Zivo Guides 26 December 2026 · 7 min read
-
-### Zivo vs Anki: Where Spaced Review Fits Best
-
-Anki schedules better, a tutor explains better. A plain guide to which review items belong in a long-running deck and which should come from your own uploads.
-Read article ↗
+Cite this guide: Zivo Learning Team, How to Make a Study Plan You Will Actually Follow (Zivo Blog, updated 6 December 2026 ).
 
 
 ---
+
+Canonical URL: {{SITE_BASE}}/blog/how-to-make-flashcards-that-work/
 
 Study Systems
 
@@ -2971,7 +2679,7 @@ Study Systems
 
 Good flashcards ask one precise question and make you retrieve the answer. Bad cards feel familiar. Learn rules, examples and fixes for cards that keep failing.
 
-Study Systems By Zivo Learning Team · 12 December 2026 · 6 min read
+Study Systems By Zivo Learning Team · Published 12 December 2026 · Updated 12 December 2026 · 6 min read
 
 A flashcard is a question that makes memory work, not a mini summary.
 
@@ -3105,56 +2813,18 @@ Choose one small topic from today's notes and write five cards. Keep each front 
 
 ## Sources and further reading
 
-- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology PubMed
+- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology (https://pubmed.ncbi.nlm.nih.gov/26173288/) PubMed
 
-- The Learning Scientists - Six Strategies for Effective Learning The Learning Scientists
+- The Learning Scientists - Six Strategies for Effective Learning (https://www.learningscientists.org/) The Learning Scientists
 
-- Zivo FAQ - study blocks, flashcards and review Zivo
+- Zivo FAQ - study blocks, flashcards and review (https://zivo.fyi/site/faq/) Zivo
 
-Try it in Zivo
-
-## Turn your notes into review cards.
-
-Bring a chapter or pasted notes to Zivo, generate a flashcard set and let the review queue schedule the checks.
-
-Make cards in Zivo Quiz me instead
-
-Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
-
-Study this with Zivo
-Bring your notes, get a clear explanation, a quick check and review reminders.
-Make cards in Zivo
-
-Editorial note
-Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
-
-Keep learning
-
-## Related guides
-
-Study Systems 26 December 2026 · 7 min read
-
-### How to Learn a Language Faster: A Routine That Fits Your Day
-
-Build a weekly language routine around short daily input, a small spaced repetition deck and a quick speaking slot, starting with ten minutes.
-Read article ↗
-
-Study Systems 22 December 2026 · 6 min read
-
-### Spaced Repetition: A Simple Review Schedule That Sticks
-
-A practical spaced repetition schedule for students, why expanding intervals work and how to adjust the plan when a topic feels shaky.
-Read article ↗
-
-Study Systems 10 December 2026 · 6 min read
-
-### How to Take Study Notes That Actually Help You Remember
-
-Most study notes are transcripts. Better notes turn ideas into questions, summaries and examples you can retrieve later. Here is a practical note system.
-Read article ↗
+Cite this guide: Zivo Learning Team, How to Make Flashcards That Work (Rules, Examples and Mistakes) (Zivo Blog, updated 12 December 2026 ).
 
 
 ---
+
+Canonical URL: {{SITE_BASE}}/blog/how-to-remember-numbers-peg-system/
 
 Zivo Guides
 
@@ -3162,7 +2832,7 @@ Zivo Guides
 
 Turn digits into characters, pairs into scenes and scenes into a story. A step-by-step explanation of the 00 to 99 number peg method and how to practise it.
 
-Zivo Guides By Zivo Learning Team · 26 November 2026 · 8 min read
+Zivo Guides By Zivo Learning Team · Published 26 November 2026 · Updated 26 November 2026 · 8 min read
 
 Digits become characters, characters become a story you can replay.
 
@@ -3316,56 +2986,18 @@ Pick a number you genuinely want to remember, such as a friend's phone number or
 
 ## Sources and further reading
 
-- Mnemonic major system - Wikipedia Wikipedia
+- Mnemonic major system - Wikipedia (https://en.wikipedia.org/wiki/Mnemonic_major_system) Wikipedia
 
-- Method of loci - Wikipedia Wikipedia
+- Method of loci - Wikipedia (https://en.wikipedia.org/wiki/Method_of_loci) Wikipedia
 
-- Zivo FAQ - workspace pages and study blocks Zivo
+- Zivo FAQ - workspace pages and study blocks (https://zivo.fyi/site/faq/) Zivo
 
-Try it in Zivo
-
-## Encode a number in Zivo Number memory.
-
-Open Number memory, type any number, get its peg story and practise the 00 to 99 table with short drills.
-
-Encode a number Quiz me instead
-
-Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
-
-Study this with Zivo
-Bring your notes, get a clear explanation, a quick check and review reminders.
-Encode a number
-
-Editorial note
-Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
-
-Keep learning
-
-## Related guides
-
-Zivo Guides 26 December 2026 · 7 min read
-
-### Zivo vs Anki: Where Spaced Review Fits Best
-
-Anki schedules better, a tutor explains better. A plain guide to which review items belong in a long-running deck and which should come from your own uploads.
-Read article ↗
-
-Zivo Guides 26 December 2026 · 8 min read
-
-### How to Study With Audiobooks: Active Listening That Actually Sticks
-
-Audio learning works when listening stops being background noise: pick the right chapters, follow along with small cues, and finish each chapter with a short recall check.
-Read article ↗
-
-Zivo Guides 28 November 2026 · 6 min read
-
-### Turn Your Notes Into a Study System With Zivo
-
-A step-by-step walkthrough for turning lecture notes or a PDF chapter into explanations, quick checks, flashcards, diagrams and spaced review in Zivo.
-Read article ↗
+Cite this guide: Zivo Learning Team, How to Remember Numbers: The 00 to 99 Peg System (Zivo Blog, updated 26 November 2026 ).
 
 
 ---
+
+Canonical URL: {{SITE_BASE}}/blog/how-to-remember-what-you-read/
 
 Learning Science
 
@@ -3373,7 +3005,7 @@ Learning Science
 
 Seven practical reading habits that turn a familiar page into knowledge you can retrieve later, from asking questions to spaced review.
 
-Learning Science By Zivo Learning Team · 8 December 2026 · 6 min read
+Learning Science By Zivo Learning Team · Published 8 December 2026 · Updated 8 December 2026 · 6 min read
 
 A chapter becomes memory when you stop and retrieve it.
 
@@ -3468,56 +3100,18 @@ After your next reading session, do not close the book straight away. Take one p
 
 ## Sources and further reading
 
-- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology PubMed
+- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology (https://pubmed.ncbi.nlm.nih.gov/26173288/) PubMed
 
-- Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention PubMed
+- Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention (https://pubmed.ncbi.nlm.nih.gov/16507066/) PubMed
 
-- How Zivo teaches - documents-first explanations and quick checks Zivo
+- How Zivo teaches - documents-first explanations and quick checks (https://zivo.fyi/site/how-it-works/) Zivo
 
-Try it in Zivo
-
-## Read a section, then let Zivo quiz you.
-
-Upload a chapter or paste a passage, ask for the main idea and a quick check, then revisit what you miss.
-
-Read and recall in Zivo Quiz me instead
-
-Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
-
-Study this with Zivo
-Bring your notes, get a clear explanation, a quick check and review reminders.
-Read and recall in Zivo
-
-Editorial note
-Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
-
-Keep learning
-
-## Related guides
-
-Learning Science 26 December 2026 · 7 min read
-
-### How to Learn Faster: 9 Evidence-Based Techniques That Actually Work
-
-Nine practical, research-backed study techniques that help you learn faster and remember longer, with a first move for each one.
-Read article ↗
-
-Learning Science 24 December 2026 · 5 min read
-
-### Active Recall vs Rereading: Why Testing Yourself Beats Highlighting
-
-Rereading feels easy and familiar. Active recall makes your brain retrieve ideas from scratch. Here is why testing yourself wins and how to start in five minutes.
-Read article ↗
-
-Learning Science 20 December 2026 · 6 min read
-
-### The Feynman Technique, Step by Step (With a Simple Example)
-
-How to use the Feynman Technique to find gaps in your understanding, with a simple worked example and four steps you can finish in ten minutes.
-Read article ↗
+Cite this guide: Zivo Learning Team, How to Remember What You Read: 7 Habits for Deeper Recall (Zivo Blog, updated 8 December 2026 ).
 
 
 ---
+
+Canonical URL: {{SITE_BASE}}/blog/how-to-study-for-exams-without-cramming/
 
 Exam Prep
 
@@ -3525,7 +3119,7 @@ Exam Prep
 
 A realistic seven-day study plan that replaces all-night cramming with short recall sessions, practice questions, sleep and a focused final review.
 
-Exam Prep By Zivo Learning Team · 18 December 2026 · 6 min read
+Exam Prep By Zivo Learning Team · Published 18 December 2026 · Updated 18 December 2026 · 6 min read
 
 Seven small days of retrieval beat one long night of cramming.
 
@@ -3636,56 +3230,18 @@ You do not need to fill all seven days perfectly. Spend the first hour making yo
 
 ## Sources and further reading
 
-- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology PubMed
+- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology (https://pubmed.ncbi.nlm.nih.gov/26173288/) PubMed
 
-- Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention PubMed
+- Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention (https://pubmed.ncbi.nlm.nih.gov/16507066/) PubMed
 
-- Distributed practice in verbal recall tasks: A review and quantitative synthesis PubMed
+- Distributed practice in verbal recall tasks: A review and quantitative synthesis (https://pubmed.ncbi.nlm.nih.gov/16719566/) PubMed
 
-Try it in Zivo
-
-## Turn this week's topics into a Zivo plan.
-
-Bring your syllabus or notes, generate quick checks and a mock exercise, and keep missed questions in the review queue.
-
-Plan in Zivo Quiz me instead
-
-Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
-
-Study this with Zivo
-Bring your notes, get a clear explanation, a quick check and review reminders.
-Plan in Zivo
-
-Editorial note
-Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
-
-Keep learning
-
-## Related guides
-
-Exam Prep 26 December 2026 · 9 min read
-
-### How to Use an AI Tutor for Exam Prep Without Over-Reliance
-
-An AI tutor can write practice questions, check your reasoning and plan revision, but the recall has to be yours. Here is a simple exam prep loop that keeps the thinking on your side of the desk.
-Read article ↗
-
-Exam Prep 6 December 2026 · 6 min read
-
-### How to Make a Study Plan You Will Actually Follow
-
-A realistic weekly study plan method built around outcomes, short active blocks and a five-minute review instead of an overcrowded timetable.
-Read article ↗
-
-Zivo Guides 26 December 2026 · 7 min read
-
-### Zivo vs Anki: Where Spaced Review Fits Best
-
-Anki schedules better, a tutor explains better. A plain guide to which review items belong in a long-running deck and which should come from your own uploads.
-Read article ↗
+Cite this guide: Zivo Learning Team, How to Study for Exams Without Cramming: A 7-Day Plan (Zivo Blog, updated 18 December 2026 ).
 
 
 ---
+
+Canonical URL: {{SITE_BASE}}/blog/how-to-study-out-loud/
 
 Learning Science
 
@@ -3693,7 +3249,7 @@ Learning Science
 
 Speaking your explanations, questions and recall aloud is one of the simplest ways to study actively. Here are six spoken routines you can try today.
 
-Learning Science By Zivo Learning Team · 2 December 2026 · 6 min read
+Learning Science By Zivo Learning Team · Published 2 December 2026 · Updated 2 December 2026 · 6 min read
 
 Saying an idea aloud turns recognition into production.
 
@@ -3817,56 +3373,18 @@ Pick a topic you studied within the last day. Turn away from your notes and expl
 
 ## Sources and further reading
 
-- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology PubMed
+- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology (https://pubmed.ncbi.nlm.nih.gov/26173288/) PubMed
 
-- Retrieval Practice Produces More Learning than Elaborative Studying with Concept Mapping PubMed
+- Retrieval Practice Produces More Learning than Elaborative Studying with Concept Mapping (https://pubmed.ncbi.nlm.nih.gov/21252317/) PubMed
 
-- How Zivo teaches - voice-first tutoring and oral recall Zivo
+- How Zivo teaches - voice-first tutoring and oral recall (https://zivo.fyi/site/how-it-works/) Zivo
 
-Try it in Zivo
-
-## Say it out loud with Zivo.
-
-Tap the orb, explain a topic in your own words and get a follow-up question or a quick check based on what you said.
-
-Talk it through Quiz me instead
-
-Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
-
-Study this with Zivo
-Bring your notes, get a clear explanation, a quick check and review reminders.
-Talk it through
-
-Editorial note
-Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
-
-Keep learning
-
-## Related guides
-
-Learning Science 26 December 2026 · 7 min read
-
-### How to Learn Faster: 9 Evidence-Based Techniques That Actually Work
-
-Nine practical, research-backed study techniques that help you learn faster and remember longer, with a first move for each one.
-Read article ↗
-
-Learning Science 24 December 2026 · 5 min read
-
-### Active Recall vs Rereading: Why Testing Yourself Beats Highlighting
-
-Rereading feels easy and familiar. Active recall makes your brain retrieve ideas from scratch. Here is why testing yourself wins and how to start in five minutes.
-Read article ↗
-
-Learning Science 20 December 2026 · 6 min read
-
-### The Feynman Technique, Step by Step (With a Simple Example)
-
-How to use the Feynman Technique to find gaps in your understanding, with a simple worked example and four steps you can finish in ten minutes.
-Read article ↗
+Cite this guide: Zivo Learning Team, How to Study Out Loud: Why Talking Through Ideas Works (Zivo Blog, updated 2 December 2026 ).
 
 
 ---
+
+Canonical URL: {{SITE_BASE}}/blog/how-to-study-with-ai-tutor-without-letting-it-think/
 
 AI & Learning
 
@@ -3874,7 +3392,7 @@ AI & Learning
 
 AI tutors can make studying feel effortless while you learn very little. Here are prompt patterns, checks and a short routine that keep the thinking on your side.
 
-AI & Learning By Zivo Learning Team · 26 December 2026 · 7 min read
+AI & Learning By Zivo Learning Team · Published 26 December 2026 · Updated 26 December 2026 · 7 min read
 
 How to Study With an AI Tutor Without Letting It Do the Thinking
 
@@ -4000,54 +3518,16 @@ Close the chat and write or say the idea from memory. If you can produce the ste
 
 ## Sources and further reading
 
-- Artificial intelligence in education en.wikipedia.org
+- Artificial intelligence in education (https://en.wikipedia.org/wiki/Artificial_intelligence_in_education) en.wikipedia.org
 
-- Retrieval Practice Produces More Learning than Elaborative Studying with Concept Mapping PubMed
+- Retrieval Practice Produces More Learning than Elaborative Studying with Concept Mapping (https://pubmed.ncbi.nlm.nih.gov/21252317/) PubMed
 
-Try it in Zivo
-
-## Bring one chapter and one question
-
-Upload your notes to Zivo and ask for a hint instead of an answer. Then let the quick checks move into your review queue so the idea comes back to you later.
-
-Start a study session Quiz me instead
-
-Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
-
-Study this with Zivo
-Bring your notes, get a clear explanation, a quick check and review reminders.
-Start a study session
-
-Editorial note
-Drafted with the Zivo content agent using public research sources and checked before publishing. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
-
-Keep learning
-
-## Related guides
-
-AI & Learning 14 December 2026 · 6 min read
-
-### AI Tutor vs Chatbot: How to Use AI So You Actually Learn
-
-An AI chatbot hands you an answer. A good AI tutor makes you explain, check and retrieve. Here is how to tell the difference and use AI without skipping the learning.
-Read article ↗
-
-Zivo Guides 26 December 2026 · 7 min read
-
-### Zivo vs Anki: Where Spaced Review Fits Best
-
-Anki schedules better, a tutor explains better. A plain guide to which review items belong in a long-running deck and which should come from your own uploads.
-Read article ↗
-
-Education Technology 26 December 2026 · 9 min read
-
-### What Is an AI Tutor? A Plain-Language Guide for Students and Teachers
-
-An AI tutor is more than a chat window: it keeps a record of what you know, makes you try first and checks you later. Here is how to tell one from a chatbot and use it well.
-Read article ↗
+Cite this guide: Zivo Learning Team, How to Study With an AI Tutor Without Letting It Do the Thinking (Zivo Blog, updated 26 December 2026 ).
 
 
 ---
+
+Canonical URL: {{SITE_BASE}}/blog/how-to-study-with-audiobooks/
 
 Zivo Guides
 
@@ -4055,7 +3535,7 @@ Zivo Guides
 
 Audio learning works when listening stops being background noise: pick the right chapters, follow along with small cues, and finish each chapter with a short recall check.
 
-Zivo Guides By Zivo Learning Team · 26 December 2026 · 8 min read
+Zivo Guides By Zivo Learning Team · Published 26 December 2026 · Updated 26 December 2026 · 8 min read
 
 How to Study With Audiobooks: Active Listening That Actually Sticks
 
@@ -4162,8 +3642,6 @@ Listening still needs the follow-along. Keep the cues and the chapter-end card. 
 
 ## Frequently asked questions
 
-## Frequently asked questions
-
 ### Is listening to an audiobook as good as reading the book?
 
 Not as a first pass through dense material, and not without a recall step. Audiobooks are easy to treat as passive background listening, yet they can help you cover more ground and decide which books deserve a careful read in print with notes and summaries. Treat listening as a way to cover more ground and revise, not as a substitute for the careful read.
@@ -4186,56 +3664,18 @@ Right after the chapter, then again over the following days and weeks. Zivo's re
 
 ## Sources and further reading
 
-- How to take notes while reading a book - Ness Labs nesslabs.com
+- How to take notes while reading a book - Ness Labs (https://nesslabs.com/how-to-take-notes-while-reading-a-book) nesslabs.com
 
-- How Zivo teaches - audiobooks, quick checks and the Learning Ledger Zivo
+- How Zivo teaches - audiobooks, quick checks and the Learning Ledger (https://zivo.fyi/site/how-it-works/) Zivo
 
-- Zivo FAQ - study blocks, review and supported files Zivo
+- Zivo FAQ - study blocks, review and supported files (https://zivo.fyi/site/faq/) Zivo
 
-Try it in Zivo
-
-## Turn your next chapter into a quick check
-
-Upload a chapter, listen through the audio study material, then answer a short quiz while the ideas are still fresh. Zivo schedules what you miss so it comes back when it matters.
-
-Open Zivo Quiz me instead
-
-Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
-
-Study this with Zivo
-Bring your notes, get a clear explanation, a quick check and review reminders.
-Open Zivo
-
-Editorial note
-Drafted with the Zivo content agent using public research sources and checked before publishing. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
-
-Keep learning
-
-## Related guides
-
-Zivo Guides 26 December 2026 · 7 min read
-
-### Zivo vs Anki: Where Spaced Review Fits Best
-
-Anki schedules better, a tutor explains better. A plain guide to which review items belong in a long-running deck and which should come from your own uploads.
-Read article ↗
-
-Zivo Guides 28 November 2026 · 6 min read
-
-### Turn Your Notes Into a Study System With Zivo
-
-A step-by-step walkthrough for turning lecture notes or a PDF chapter into explanations, quick checks, flashcards, diagrams and spaced review in Zivo.
-Read article ↗
-
-Zivo Guides 26 November 2026 · 8 min read
-
-### How to Remember Numbers: The 00 to 99 Peg System
-
-Turn digits into characters, pairs into scenes and scenes into a story. A step-by-step explanation of the 00 to 99 number peg method and how to practise it.
-Read article ↗
+Cite this guide: Zivo Learning Team, How to Study With Audiobooks: Active Listening That Actually Sticks (Zivo Blog, updated 26 December 2026 ).
 
 
 ---
+
+Canonical URL: {{SITE_BASE}}/blog/how-to-take-study-notes/
 
 Study Systems
 
@@ -4243,7 +3683,7 @@ Study Systems
 
 Most study notes are transcripts. Better notes turn ideas into questions, summaries and examples you can retrieve later. Here is a practical note system.
 
-Study Systems By Zivo Learning Team · 10 December 2026 · 6 min read
+Study Systems By Zivo Learning Team · Published 10 December 2026 · Updated 10 December 2026 · 6 min read
 
 Good notes become questions, not transcripts.
 
@@ -4364,56 +3804,18 @@ Choose one existing page of notes. Cover the detail side, answer two headings fr
 
 ## Sources and further reading
 
-- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology PubMed
+- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology (https://pubmed.ncbi.nlm.nih.gov/26173288/) PubMed
 
-- Retrieval Practice Produces More Learning than Elaborative Studying with Concept Mapping PubMed
+- Retrieval Practice Produces More Learning than Elaborative Studying with Concept Mapping (https://pubmed.ncbi.nlm.nih.gov/21252317/) PubMed
 
-- Zivo FAQ - study blocks and review Zivo
+- Zivo FAQ - study blocks and review (https://zivo.fyi/site/faq/) Zivo
 
-Try it in Zivo
-
-## Turn rough notes into study materials.
-
-Bring a page or PDF to Zivo and turn it into notes, flashcards, a revision sheet or a quiz.
-
-Build notes in Zivo Quiz me instead
-
-Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
-
-Study this with Zivo
-Bring your notes, get a clear explanation, a quick check and review reminders.
-Build notes in Zivo
-
-Editorial note
-Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
-
-Keep learning
-
-## Related guides
-
-Study Systems 26 December 2026 · 7 min read
-
-### How to Learn a Language Faster: A Routine That Fits Your Day
-
-Build a weekly language routine around short daily input, a small spaced repetition deck and a quick speaking slot, starting with ten minutes.
-Read article ↗
-
-Study Systems 22 December 2026 · 6 min read
-
-### Spaced Repetition: A Simple Review Schedule That Sticks
-
-A practical spaced repetition schedule for students, why expanding intervals work and how to adjust the plan when a topic feels shaky.
-Read article ↗
-
-Study Systems 12 December 2026 · 6 min read
-
-### How to Make Flashcards That Work (Rules, Examples and Mistakes)
-
-Good flashcards ask one precise question and make you retrieve the answer. Bad cards feel familiar. Learn rules, examples and fixes for cards that keep failing.
-Read article ↗
+Cite this guide: Zivo Learning Team, How to Take Study Notes That Actually Help You Remember (Zivo Blog, updated 10 December 2026 ).
 
 
 ---
+
+Canonical URL: {{SITE_BASE}}/blog/interleaving-study-technique/
 
 Learning Science
 
@@ -4421,7 +3823,7 @@ Learning Science
 
 Interleaving means mixing related topics or problem types in one practice session. Learn when it helps, when it does not and how to try it without frustration.
 
-Learning Science By Zivo Learning Team · 16 December 2026 · 6 min read
+Learning Science By Zivo Learning Team · Published 16 December 2026 · Updated 16 December 2026 · 6 min read
 
 Mixed practice asks your brain to choose the right method.
 
@@ -4542,56 +3944,18 @@ Pick two related topics from a subject you are studying. Prepare a short shuffle
 
 ## Sources and further reading
 
-- The shuffling of mathematics problems improves learning Springer
+- The shuffling of mathematics problems improves learning (https://link.springer.com/article/10.1007/s11251-007-9015-8) Springer
 
-- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology PubMed
+- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology (https://pubmed.ncbi.nlm.nih.gov/26173288/) PubMed
 
-- The Learning Scientists - Six Strategies for Effective Learning The Learning Scientists
+- The Learning Scientists - Six Strategies for Effective Learning (https://www.learningscientists.org/) The Learning Scientists
 
-Try it in Zivo
-
-## Mix two topics in a quick Zivo quiz.
-
-Ask for a short mixed quiz on two topics you already studied, then explain each answer you miss and retry after a gap.
-
-Try a mixed quiz Quiz me instead
-
-Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
-
-Study this with Zivo
-Bring your notes, get a clear explanation, a quick check and review reminders.
-Try a mixed quiz
-
-Editorial note
-Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
-
-Keep learning
-
-## Related guides
-
-Learning Science 26 December 2026 · 7 min read
-
-### How to Learn Faster: 9 Evidence-Based Techniques That Actually Work
-
-Nine practical, research-backed study techniques that help you learn faster and remember longer, with a first move for each one.
-Read article ↗
-
-Learning Science 24 December 2026 · 5 min read
-
-### Active Recall vs Rereading: Why Testing Yourself Beats Highlighting
-
-Rereading feels easy and familiar. Active recall makes your brain retrieve ideas from scratch. Here is why testing yourself wins and how to start in five minutes.
-Read article ↗
-
-Learning Science 20 December 2026 · 6 min read
-
-### The Feynman Technique, Step by Step (With a Simple Example)
-
-How to use the Feynman Technique to find gaps in your understanding, with a simple worked example and four steps you can finish in ten minutes.
-Read article ↗
+Cite this guide: Zivo Learning Team, Interleaving: Why Mixing Topics Makes Learning Stick (Zivo Blog, updated 16 December 2026 ).
 
 
 ---
+
+Canonical URL: {{SITE_BASE}}/blog/language-learning-routine-fit-your-day/
 
 Study Systems
 
@@ -4599,7 +3963,7 @@ Study Systems
 
 Build a weekly language routine around short daily input, a small spaced repetition deck and a quick speaking slot, starting with ten minutes.
 
-Study Systems By Zivo Learning Team · 26 December 2026 · 7 min read
+Study Systems By Zivo Learning Team · Published 26 December 2026 · Updated 26 December 2026 · 7 min read
 
 How to Learn a Language Faster: A Routine That Fits Your Day
 
@@ -4707,8 +4071,6 @@ Every week or two, test whether the routine is producing usable language. Descri
 
 ## Questions learners ask when starting
 
-## Frequently asked questions
-
 ### How many new words should I learn a day?
 
 Start small enough that you can review every word the next day. A handful of new items per session is easier to keep than a long list.
@@ -4727,56 +4089,18 @@ Shrink the session instead of skipping. Review due items, do one short piece of 
 
 ## Sources and further reading
 
-- Spaced Repetition System: Learn Vocabulary and Remember It fluentin3months.com
+- Spaced Repetition System: Learn Vocabulary and Remember It (https://www.fluentin3months.com/spaced-repetition/) fluentin3months.com
 
-- Spaced repetition en.wikipedia.org
+- Spaced repetition (https://en.wikipedia.org/wiki/Spaced_repetition) en.wikipedia.org
 
-- Memorizing a programming language using spaced repetition software sive.rs
+- Memorizing a programming language using spaced repetition software (https://sive.rs/srs) sive.rs
 
-Try it in Zivo
-
-## Start with ten focused minutes
-
-Zivo is a voice-first AI tutor that can quiz your new phrases, let you speak your answers and keep review items on schedule. Bring a short passage or a small word list and leave with a routine you can repeat.
-
-Try Zivo Quiz me instead
-
-Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
-
-Study this with Zivo
-Bring your notes, get a clear explanation, a quick check and review reminders.
-Try Zivo
-
-Editorial note
-Drafted with the Zivo content agent using public research sources and checked before publishing. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
-
-Keep learning
-
-## Related guides
-
-Study Systems 22 December 2026 · 6 min read
-
-### Spaced Repetition: A Simple Review Schedule That Sticks
-
-A practical spaced repetition schedule for students, why expanding intervals work and how to adjust the plan when a topic feels shaky.
-Read article ↗
-
-Study Systems 12 December 2026 · 6 min read
-
-### How to Make Flashcards That Work (Rules, Examples and Mistakes)
-
-Good flashcards ask one precise question and make you retrieve the answer. Bad cards feel familiar. Learn rules, examples and fixes for cards that keep failing.
-Read article ↗
-
-Study Systems 10 December 2026 · 6 min read
-
-### How to Take Study Notes That Actually Help You Remember
-
-Most study notes are transcripts. Better notes turn ideas into questions, summaries and examples you can retrieve later. Here is a practical note system.
-Read article ↗
+Cite this guide: Zivo Learning Team, How to Learn a Language Faster: A Routine That Fits Your Day (Zivo Blog, updated 26 December 2026 ).
 
 
 ---
+
+Canonical URL: {{SITE_BASE}}/blog/spaced-repetition-schedule/
 
 Study Systems
 
@@ -4784,7 +4108,7 @@ Study Systems
 
 A practical spaced repetition schedule for students, why expanding intervals work and how to adjust the plan when a topic feels shaky.
 
-Study Systems By Zivo Learning Team · 22 December 2026 · 6 min read
+Study Systems By Zivo Learning Team · Published 22 December 2026 · Updated 22 December 2026 · 6 min read
 
 Small reviews at growing gaps keep memory easier to reach.
 
@@ -4898,56 +4222,18 @@ Choose one topic you learned this week. Write three recall questions, answer the
 
 ## Sources and further reading
 
-- Distributed practice in verbal recall tasks: A review and quantitative synthesis PubMed
+- Distributed practice in verbal recall tasks: A review and quantitative synthesis (https://pubmed.ncbi.nlm.nih.gov/16719566/) PubMed
 
-- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology PubMed
+- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology (https://pubmed.ncbi.nlm.nih.gov/26173288/) PubMed
 
-- How Zivo teaches - spaced review and the Learning Ledger Zivo
+- How Zivo teaches - spaced review and the Learning Ledger (https://zivo.fyi/site/how-it-works/) Zivo
 
-Try it in Zivo
-
-## Let Zivo schedule the next review.
-
-Ask Zivo for a quick check or flashcard set, then answer the due items in the review queue at the moment they start to fade.
-
-Start a review loop Quiz me instead
-
-Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
-
-Study this with Zivo
-Bring your notes, get a clear explanation, a quick check and review reminders.
-Start a review loop
-
-Editorial note
-Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
-
-Keep learning
-
-## Related guides
-
-Study Systems 26 December 2026 · 7 min read
-
-### How to Learn a Language Faster: A Routine That Fits Your Day
-
-Build a weekly language routine around short daily input, a small spaced repetition deck and a quick speaking slot, starting with ten minutes.
-Read article ↗
-
-Study Systems 12 December 2026 · 6 min read
-
-### How to Make Flashcards That Work (Rules, Examples and Mistakes)
-
-Good flashcards ask one precise question and make you retrieve the answer. Bad cards feel familiar. Learn rules, examples and fixes for cards that keep failing.
-Read article ↗
-
-Study Systems 10 December 2026 · 6 min read
-
-### How to Take Study Notes That Actually Help You Remember
-
-Most study notes are transcripts. Better notes turn ideas into questions, summaries and examples you can retrieve later. Here is a practical note system.
-Read article ↗
+Cite this guide: Zivo Learning Team, Spaced Repetition: A Simple Review Schedule That Sticks (Zivo Blog, updated 22 December 2026 ).
 
 
 ---
+
+Canonical URL: {{SITE_BASE}}/blog/turn-notes-into-study-system-zivo/
 
 Zivo Guides
 
@@ -4955,7 +4241,7 @@ Zivo Guides
 
 A step-by-step walkthrough for turning lecture notes or a PDF chapter into explanations, quick checks, flashcards, diagrams and spaced review in Zivo.
 
-Zivo Guides By Zivo Learning Team · 28 November 2026 · 6 min read
+Zivo Guides By Zivo Learning Team · Published 28 November 2026 · Updated 28 November 2026 · 6 min read
 
 From a PDF or notebook page to a repeatable study loop.
 
@@ -5076,56 +4362,18 @@ Choose one chapter you need to know for an upcoming test. Upload it, ask for a p
 
 ## Sources and further reading
 
-- How Zivo teaches - the tutoring loop and Learning Ledger Zivo
+- How Zivo teaches - the tutoring loop and Learning Ledger (https://zivo.fyi/site/how-it-works/) Zivo
 
-- Zivo FAQ - documents, speech and review Zivo
+- Zivo FAQ - documents, speech and review (https://zivo.fyi/site/faq/) Zivo
 
-- Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention PubMed
+- Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention (https://pubmed.ncbi.nlm.nih.gov/16507066/) PubMed
 
-Try it in Zivo
-
-## Bring one chapter to Zivo.
-
-Upload your notes or paste a section, ask for a clear explanation and a quick check, then save what you miss for review.
-
-Open Zivo free Quiz me instead
-
-Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
-
-Study this with Zivo
-Bring your notes, get a clear explanation, a quick check and review reminders.
-Open Zivo free
-
-Editorial note
-Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
-
-Keep learning
-
-## Related guides
-
-Zivo Guides 26 December 2026 · 7 min read
-
-### Zivo vs Anki: Where Spaced Review Fits Best
-
-Anki schedules better, a tutor explains better. A plain guide to which review items belong in a long-running deck and which should come from your own uploads.
-Read article ↗
-
-Zivo Guides 26 December 2026 · 8 min read
-
-### How to Study With Audiobooks: Active Listening That Actually Sticks
-
-Audio learning works when listening stops being background noise: pick the right chapters, follow along with small cues, and finish each chapter with a short recall check.
-Read article ↗
-
-Zivo Guides 26 November 2026 · 8 min read
-
-### How to Remember Numbers: The 00 to 99 Peg System
-
-Turn digits into characters, pairs into scenes and scenes into a story. A step-by-step explanation of the 00 to 99 number peg method and how to practise it.
-Read article ↗
+Cite this guide: Zivo Learning Team, Turn Your Notes Into a Study System With Zivo (Zivo Blog, updated 28 November 2026 ).
 
 
 ---
+
+Canonical URL: {{SITE_BASE}}/blog/what-is-an-ai-tutor-plain-guide/
 
 Education Technology
 
@@ -5133,7 +4381,7 @@ Education Technology
 
 An AI tutor is more than a chat window: it keeps a record of what you know, makes you try first and checks you later. Here is how to tell one from a chatbot and use it well.
 
-Education Technology By Zivo Learning Team · 26 December 2026 · 9 min read
+Education Technology By Zivo Learning Team · Published 26 December 2026 · Updated 26 December 2026 · 9 min read
 
 What Is an AI Tutor? A Plain-Language Guide for Students and Teachers
 
@@ -5253,8 +4501,6 @@ The useful mental model is simple. The model supplies patience and range. The de
 
 ## Common questions about AI tutors
 
-## Frequently asked questions
-
 ### Is ChatGPT an AI tutor?
 
 Not by default. It is a model behind a chat window, and it only becomes a tutor when structure is supplied, either by a study mode or by you. That structure means asking it to quiz you first, give hints instead of solutions, and check you again on a later visit.
@@ -5277,58 +4523,20 @@ No. A tutor can multiply good teaching when teachers build routines around it, a
 
 ## Sources and further reading
 
-- AI tutoring outperforms in-class active learning: an RCT introducing a novel research-based design in an authentic educational setting PubMed
+- AI tutoring outperforms in-class active learning: an RCT introducing a novel research-based design in an authentic educational setting (https://pubmed.ncbi.nlm.nih.gov/40537565/) PubMed
 
-- Generative AI without guardrails can harm learning: Evidence from high school mathematics PubMed Central
+- Generative AI without guardrails can harm learning: Evidence from high school mathematics (https://pmc.ncbi.nlm.nih.gov/articles/PMC12232635/) PubMed Central
 
-- Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention PubMed
+- Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention (https://pubmed.ncbi.nlm.nih.gov/16507066/) PubMed
 
-- How Zivo teaches - the tutoring loop and Learning Ledger Zivo
+- How Zivo teaches - the tutoring loop and Learning Ledger (https://zivo.fyi/site/how-it-works/) Zivo
 
-Try it in Zivo
-
-## Try a tutor that checks what you learned
-
-Bring a chapter, a problem set or your notes. Zivo asks what you already know, works through the gaps step by step, and turns your checks into review items.
-
-Study with Zivo Quiz me instead
-
-Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
-
-Study this with Zivo
-Bring your notes, get a clear explanation, a quick check and review reminders.
-Study with Zivo
-
-Editorial note
-Drafted with the Zivo content agent using public research sources and checked before publishing. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
-
-Keep learning
-
-## Related guides
-
-Zivo Guides 26 December 2026 · 7 min read
-
-### Zivo vs Anki: Where Spaced Review Fits Best
-
-Anki schedules better, a tutor explains better. A plain guide to which review items belong in a long-running deck and which should come from your own uploads.
-Read article ↗
-
-Exam Prep 26 December 2026 · 9 min read
-
-### How to Use an AI Tutor for Exam Prep Without Over-Reliance
-
-An AI tutor can write practice questions, check your reasoning and plan revision, but the recall has to be yours. Here is a simple exam prep loop that keeps the thinking on your side of the desk.
-Read article ↗
-
-Zivo Guides 26 December 2026 · 8 min read
-
-### How to Study With Audiobooks: Active Listening That Actually Sticks
-
-Audio learning works when listening stops being background noise: pick the right chapters, follow along with small cues, and finish each chapter with a short recall check.
-Read article ↗
+Cite this guide: Zivo Learning Team, What Is an AI Tutor? A Plain-Language Guide for Students and Teachers (Zivo Blog, updated 26 December 2026 ).
 
 
 ---
+
+Canonical URL: {{SITE_BASE}}/blog/zivo-vs-anki-where-spaced-review-fits/
 
 Zivo Guides
 
@@ -5336,7 +4544,7 @@ Zivo Guides
 
 Anki schedules better, a tutor explains better. A plain guide to which review items belong in a long-running deck and which should come from your own uploads.
 
-Zivo Guides By Zivo Learning Team · 26 December 2026 · 7 min read
+Zivo Guides By Zivo Learning Team · Published 26 December 2026 · Updated 26 December 2026 · 7 min read
 
 Zivo vs Anki: Where Spaced Review Fits Best
 
@@ -5432,8 +4640,6 @@ Teachers and tutors can use the same split when planning a week of lessons. The 
 
 ## Frequently asked questions
 
-## Frequently asked questions
-
 ### Is Zivo trying to replace Anki?
 
 No, and it would do a worse job at Anki's job. Zivo is built to explain material and turn that explanation and your uploads into questions and review items. Anki is built for long-running decks you author and schedule in detail. Use each for the part it is good at.
@@ -5452,50 +4658,10 @@ Check it against your notes or textbook, and ask whether it tests a concept or a
 
 ## Sources and further reading
 
-- How Zivo teaches - the tutoring loop and Learning Ledger Zivo
+- How Zivo teaches - the tutoring loop and Learning Ledger (https://zivo.fyi/site/how-it-works/) Zivo
 
-- Zivo FAQ - study blocks, flashcards and review Zivo
+- Zivo FAQ - study blocks, flashcards and review (https://zivo.fyi/site/faq/) Zivo
 
-- Compare - Zivo vs a chatbot or flashcard app Zivo
+- Compare - Zivo vs a chatbot or flashcard app (https://zivo.fyi/site/compare/) Zivo
 
-Try it in Zivo
-
-## Turn today's explanation into tomorrow's review
-
-Upload a chapter or your lecture notes, talk through the confusing parts, and let the quick checks come back to you as review items.
-
-Start a study session Quiz me instead
-
-Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
-
-Study this with Zivo
-Bring your notes, get a clear explanation, a quick check and review reminders.
-Start a study session
-
-Editorial note
-Drafted with the Zivo content agent using public research sources and checked before publishing. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
-
-Keep learning
-
-## Related guides
-
-Zivo Guides 26 December 2026 · 8 min read
-
-### How to Study With Audiobooks: Active Listening That Actually Sticks
-
-Audio learning works when listening stops being background noise: pick the right chapters, follow along with small cues, and finish each chapter with a short recall check.
-Read article ↗
-
-Zivo Guides 28 November 2026 · 6 min read
-
-### Turn Your Notes Into a Study System With Zivo
-
-A step-by-step walkthrough for turning lecture notes or a PDF chapter into explanations, quick checks, flashcards, diagrams and spaced review in Zivo.
-Read article ↗
-
-Zivo Guides 26 November 2026 · 8 min read
-
-### How to Remember Numbers: The 00 to 99 Peg System
-
-Turn digits into characters, pairs into scenes and scenes into a story. A step-by-step explanation of the 00 to 99 number peg method and how to practise it.
-Read article ↗
+Cite this guide: Zivo Learning Team, Zivo vs Anki: Where Spaced Review Fits Best (Zivo Blog, updated 26 December 2026 ).

@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>What Is an AI Tutor? A Plain Guide for Students and Teachers</title>
 <meta name="description" content="An AI tutor is more than a chat window. See what good AI tutoring looks like, what to check before you trust one, and how students and teachers can use it.">
-<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
 <meta name="application-name" content="Zivo">
+<meta name="author" content="Zivo Learning Team">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f4f2ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14181f" media="(prefers-color-scheme: dark)">
@@ -34,6 +35,7 @@
 <meta name="twitter:image" content="{{SITE_BASE}}/blog/what-is-an-ai-tutor-plain-guide/hero-teacher-helping-student-classroo-1f2d4360.jpg">
 <meta property="article:published_time" content="2026-12-26T22:23:43+05:30">
 <meta property="article:modified_time" content="2026-12-26T22:23:43+05:30">
+<meta property="article:author" content="{{SITE_BASE}}/about/">
 <meta property="article:section" content="Education Technology">
 <meta property="article:tag" content="ai tutor">
 <meta property="article:tag" content="study methods">
@@ -45,6 +47,48 @@
   "@context": "https://schema.org",
   "@graph": [
     {
+      "@type": "Organization",
+      "@id": "{{SITE_BASE}}/#organization",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "url": "{{SITE_BASE}}/",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "{{SITE_BASE}}/assets/apple-touch-icon.png",
+        "width": 180,
+        "height": 180
+      },
+      "sameAs": [
+        "https://github.com/BenitoJD/zivo-tutor"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "{{SITE_BASE}}/#website",
+      "url": "{{SITE_BASE}}/",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "description": "A calm tutor you can type to or talk with at zivo.fyi.",
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "{{SITE_BASE}}/#organization"
+      }
+    },
+    {
+      "@type": "Blog",
+      "@id": "{{SITE_BASE}}/blog/#blog",
+      "url": "{{SITE_BASE}}/blog/",
+      "name": "Zivo Blog",
+      "description": "Zivo Blog features plain-language study guides on active recall, spaced repetition, exam prep, AI tutors, education technology and learning with AI.",
+      "publisher": {
+        "@id": "{{SITE_BASE}}/#organization"
+      },
+      "isPartOf": {
+        "@id": "{{SITE_BASE}}/#website"
+      },
+      "inLanguage": "en"
+    },
+    {
       "@type": "WebPage",
       "@id": "{{SITE_BASE}}/blog/what-is-an-ai-tutor-plain-guide/#webpage",
       "url": "{{SITE_BASE}}/blog/what-is-an-ai-tutor-plain-guide/",
@@ -53,10 +97,12 @@
       "isPartOf": {
         "@id": "{{SITE_BASE}}/#website"
       },
-      "about": {
-        "@id": "{{SITE_BASE}}/#software"
+      "mainEntity": {
+        "@id": "{{SITE_BASE}}/blog/what-is-an-ai-tutor-plain-guide/#article"
       },
       "inLanguage": "en",
+      "datePublished": "2026-12-26T22:23:43+05:30",
+      "dateModified": "2026-12-26T22:23:43+05:30",
       "breadcrumb": {
         "@id": "{{SITE_BASE}}/blog/what-is-an-ai-tutor-plain-guide/#breadcrumb"
       },
@@ -64,7 +110,8 @@
         "@type": "ImageObject",
         "url": "{{SITE_BASE}}/blog/what-is-an-ai-tutor-plain-guide/hero-teacher-helping-student-classroo-1f2d4360.jpg",
         "width": 1600,
-        "height": 1063
+        "height": 1063,
+        "caption": "What Is an AI Tutor? A Plain-Language Guide for Students and Teachers"
       }
     },
     {
@@ -86,6 +133,12 @@
         {
           "@type": "ListItem",
           "position": 3,
+          "name": "Education Technology",
+          "item": "{{SITE_BASE}}/blog/category/edtech/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
           "name": "What Is an AI Tutor? A Plain-Language Guide for Students and Teachers",
           "item": "{{SITE_BASE}}/blog/what-is-an-ai-tutor-plain-guide/"
         }
@@ -94,6 +147,7 @@
     {
       "@type": "BlogPosting",
       "@id": "{{SITE_BASE}}/blog/what-is-an-ai-tutor-plain-guide/#article",
+      "url": "{{SITE_BASE}}/blog/what-is-an-ai-tutor-plain-guide/",
       "headline": "What Is an AI Tutor? A Plain-Language Guide for Students and Teachers",
       "description": "An AI tutor is more than a chat window: it keeps a record of what you know, makes you try first and checks you later. Here is how to tell one from a chatbot and use it well.",
       "abstract": "An AI tutor is software that keeps a record of what you already know and checks what you learned, rather than answering whatever you ask. Good ones ask questions before teaching, work in prerequisite order, give hints instead of solutions and revisit your gaps on later visits. Evidence from university and school trials shows the structure around the model matters more than the model itself.",
@@ -101,18 +155,27 @@
         "@type": "ImageObject",
         "url": "{{SITE_BASE}}/blog/what-is-an-ai-tutor-plain-guide/hero-teacher-helping-student-classroo-1f2d4360.jpg",
         "width": 1600,
-        "height": 1063
+        "height": 1063,
+        "caption": "What Is an AI Tutor? A Plain-Language Guide for Students and Teachers"
       },
       "datePublished": "2026-12-26T22:23:43+05:30",
       "dateModified": "2026-12-26T22:23:43+05:30",
       "author": {
         "@type": "Organization",
         "name": "Zivo Learning Team",
-        "url": "{{SITE_BASE}}/about/"
+        "url": "{{SITE_BASE}}/about/",
+        "parentOrganization": {
+          "@id": "{{SITE_BASE}}/#organization"
+        }
       },
       "publisher": {
-        "@id": "{{SITE_BASE}}/#author"
+        "@id": "{{SITE_BASE}}/#organization"
       },
+      "copyrightHolder": {
+        "@id": "{{SITE_BASE}}/#organization"
+      },
+      "copyrightYear": 2026,
+      "isAccessibleForFree": true,
       "mainEntityOfPage": {
         "@id": "{{SITE_BASE}}/blog/what-is-an-ai-tutor-plain-guide/#webpage"
       },
@@ -121,9 +184,40 @@
       },
       "articleSection": "Education Technology",
       "keywords": "ai tutor, study methods, edtech, teacher tools",
+      "about": [
+        {
+          "@type": "Thing",
+          "name": "Education Technology"
+        },
+        {
+          "@type": "Thing",
+          "name": "ai tutor"
+        },
+        {
+          "@type": "Thing",
+          "name": "study methods"
+        },
+        {
+          "@type": "Thing",
+          "name": "edtech"
+        },
+        {
+          "@type": "Thing",
+          "name": "teacher tools"
+        }
+      ],
       "wordCount": 1943,
       "timeRequired": "PT9M",
       "inLanguage": "en",
+      "speakable": {
+        "@type": "SpeakableSpecification",
+        "cssSelector": [
+          "h1",
+          ".blog-answer p",
+          ".blog-takeaways li"
+        ]
+      },
+      "alternativeHeadline": "What Is an AI Tutor? A Plain Guide for Students and Teachers",
       "citation": [
         {
           "@type": "CreativeWork",
@@ -166,6 +260,9 @@
     {
       "@type": "FAQPage",
       "@id": "{{SITE_BASE}}/blog/what-is-an-ai-tutor-plain-guide/#faq",
+      "mainEntityOfPage": {
+        "@id": "{{SITE_BASE}}/blog/what-is-an-ai-tutor-plain-guide/#webpage"
+      },
       "mainEntity": [
         {
           "@type": "Question",
@@ -208,6 +305,48 @@
           }
         }
       ]
+    },
+    {
+      "@type": "HowTo",
+      "@id": "{{SITE_BASE}}/blog/what-is-an-ai-tutor-plain-guide/#howto",
+      "name": "Five steps to use an AI tutor well",
+      "description": "An AI tutor is more than a chat window: it keeps a record of what you know, makes you try first and checks you later. Here is how to tell one from a chatbot and use it well.",
+      "url": "{{SITE_BASE}}/blog/what-is-an-ai-tutor-plain-guide/",
+      "mainEntityOfPage": {
+        "@id": "{{SITE_BASE}}/blog/what-is-an-ai-tutor-plain-guide/#webpage"
+      },
+      "step": [
+        {
+          "@type": "HowToStep",
+          "position": 1,
+          "name": "Show where you are, not just what you want",
+          "text": "Paste the exact problem and add one sentence about your attempt, such as: I set up the integral and then stalled. A tutor can then skip material you have already shown you know."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 2,
+          "name": "Try first, ask for the smallest hint",
+          "text": "When you are stuck, ask for a hint rather than a solution. In the Turkish maths trial, the hint-only group improved practice scores and stayed level with classmates on the later exam, while the group that received answers lost ground on the exam. Reading a correct solution feels like solving it; producing the step yourself is what moves it into memory."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 3,
+          "name": "Explain it back in your own words",
+          "text": "Close your notes and explain the idea aloud as if to a classmate. Ask the tutor to check your explanation for gaps, not to confirm that your final answer is right."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 4,
+          "name": "Turn what you missed into a check",
+          "text": "Write down the one step you could not do. That is the item worth reviewing, not the whole chapter. In Zivo, quick-check questions and flashcard decks become review items in the Learning Ledger, scheduled with a deterministic rule where Again returns in 10 minutes and easier ratings stretch the interval, and a Learning Map shows mastery by topic. If you upload a chapter PDF or a photo of handwritten notes, Zivo reads those first and works from them, and you can talk through an explanation instead of typing it."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 5,
+          "name": "Come back without the notes",
+          "text": "Set the return visit for a later day and start with the check rather than the reading. Research on retrieval practice has found that testing yourself beats restudying after a delay, which is why a short quiz is a better return visit than a reread."
+        }
+      ]
     }
   ]
 }
@@ -240,11 +379,11 @@
 <main id="main">
   <section class="page-hero blog-post-hero">
     <div class="wrap">
-      <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span>/</span><a href="../">Blog</a><span>/</span><span aria-current="page">What Is an AI Tutor? A Plain-Language Guide for Students and Teachers</span></nav>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span>/</span><a href="../">Blog</a><span>/</span><a href="../category/edtech/">Education Technology</a><span>/</span><span aria-current="page">What Is an AI Tutor? A Plain-Language Guide for Students and Teachers</span></nav>
       <p class="kicker">Education Technology</p>
       <h1>What Is an AI Tutor? A Plain-Language Guide for Students and Teachers</h1>
       <p class="lead">An AI tutor is more than a chat window: it keeps a record of what you know, makes you try first and checks you later. Here is how to tell one from a chatbot and use it well.</p>
-      <p class="blog-meta"><span class="blog-chip">Education Technology</span> <span>By Zivo Learning Team</span> <span aria-hidden="true">·</span> <time datetime="2026-12-26">26 December 2026</time> <span aria-hidden="true">·</span> <span>9 min read</span></p>
+      <p class="blog-meta"><a class="blog-chip" href="../category/edtech/">Education Technology</a> <span>By <a href="../../about/">Zivo Learning Team</a></span> <span aria-hidden="true">·</span> <span>Published <time datetime="2026-12-26">26 December 2026</time></span> <span aria-hidden="true">·</span> <span>Updated <time datetime="2026-12-26">26 December 2026</time></span> <span aria-hidden="true">·</span> <span>9 min read</span></p>
     </div>
   </section>
 
@@ -299,13 +438,13 @@
 <h2 id="where-ai-tutoring-still-falls-short">Where AI tutoring still falls short</h2>
 <p>Honesty about limits keeps you in charge of the tool. Students who want answers can often get them or type minimal input, and the Turkish trial is the clearest warning: practice scores rose, later exam scores fell, and the students did not notice. AI tutoring makes help arrive faster; it does not make learning faster, which still depends on effort, prior knowledge and time on task. Tools can be wrong, so verify important facts against your course material. Writing-heavy work such as essays needs human judgement, where a questioning tutor can feel generic.</p>
 <p>The useful mental model is simple. The model supplies patience and range. The design around it supplies sequence, checks and review. You supply the effort that turns any of it into memory. Choose the tool that respects how those three pieces fit together.</p>
-<h2 id="common-questions-about-ai-tutors">Common questions about AI tutors</h2>
-<section class="blog-faq" aria-labelledby="frequently-asked-questions"><h2 id="frequently-asked-questions">Frequently asked questions</h2><div class="faq-grid"><article class="faq-item"><h3>Is ChatGPT an AI tutor?</h3><p>Not by default. It is a model behind a chat window, and it only becomes a tutor when structure is supplied, either by a study mode or by you. That structure means asking it to quiz you first, give hints instead of solutions, and check you again on a later visit.</p></article><article class="faq-item"><h3>Does AI tutoring actually work?</h3><p>The evidence says the structure around the model decides it. A tutor built around good teaching practice produced large learning gains in a university physics trial, while an unrestricted chat window in a high-school maths experiment lowered later exam scores. The tool&#x27;s design and the routine around it matter more than the model name.</p></article><article class="faq-item"><h3>How do I use an AI tutor without letting it do the thinking?</h3><p>Try the problem before you prompt, ask for hints rather than full solutions, explain ideas back in your own words, and revisit the checks a day or more later without your notes. If the tool offers a solution straight away, say no and ask for the first step only.</p></article><article class="faq-item"><h3>How should teachers introduce an AI tutor?</h3><p>Start with structured class time rather than optional homework, explain how to ask for hints instead of answers, review a few conversation logs regularly and talk to students and parents about privacy and over-reliance early. Teacher involvement matters more than the model name.</p></article><article class="faq-item"><h3>Can an AI tutor replace a human tutor or teacher?</h3><p>No. A tutor can multiply good teaching when teachers build routines around it, and do little where students only paste questions. Use it for patient, immediate help and keep human judgement, especially for essay feedback and for students who avoid asking questions.</p></article></div></section>
+<section class="blog-faq" aria-labelledby="common-questions-about-ai-tutors"><h2 id="common-questions-about-ai-tutors">Common questions about AI tutors</h2><div class="faq-grid"><article class="faq-item"><h3>Is ChatGPT an AI tutor?</h3><p>Not by default. It is a model behind a chat window, and it only becomes a tutor when structure is supplied, either by a study mode or by you. That structure means asking it to quiz you first, give hints instead of solutions, and check you again on a later visit.</p></article><article class="faq-item"><h3>Does AI tutoring actually work?</h3><p>The evidence says the structure around the model decides it. A tutor built around good teaching practice produced large learning gains in a university physics trial, while an unrestricted chat window in a high-school maths experiment lowered later exam scores. The tool&#x27;s design and the routine around it matter more than the model name.</p></article><article class="faq-item"><h3>How do I use an AI tutor without letting it do the thinking?</h3><p>Try the problem before you prompt, ask for hints rather than full solutions, explain ideas back in your own words, and revisit the checks a day or more later without your notes. If the tool offers a solution straight away, say no and ask for the first step only.</p></article><article class="faq-item"><h3>How should teachers introduce an AI tutor?</h3><p>Start with structured class time rather than optional homework, explain how to ask for hints instead of answers, review a few conversation logs regularly and talk to students and parents about privacy and over-reliance early. Teacher involvement matters more than the model name.</p></article><article class="faq-item"><h3>Can an AI tutor replace a human tutor or teacher?</h3><p>No. A tutor can multiply good teaching when teachers build routines around it, and do little where students only paste questions. Use it for patient, immediate help and keep human judgement, especially for essay feedback and for students who avoid asking questions.</p></article></div></section>
         </div>
         <section class="blog-sources" aria-labelledby="blog-sources-title">
           <h2 id="blog-sources-title">Sources and further reading</h2>
           <ol><li><a href="https://pubmed.ncbi.nlm.nih.gov/40537565/" rel="noopener" target="_blank">AI tutoring outperforms in-class active learning: an RCT introducing a novel research-based design in an authentic educational setting</a> <span class="blog-source-site">PubMed</span></li><li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12232635/" rel="noopener" target="_blank">Generative AI without guardrails can harm learning: Evidence from high school mathematics</a> <span class="blog-source-site">PubMed Central</span></li><li><a href="https://pubmed.ncbi.nlm.nih.gov/16507066/" rel="noopener" target="_blank">Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention</a> <span class="blog-source-site">PubMed</span></li><li><a href="https://zivo.fyi/site/how-it-works/" rel="noopener" target="_blank">How Zivo teaches - the tutoring loop and Learning Ledger</a> <span class="blog-source-site">Zivo</span></li></ol>
         </section>
+        <p class="blog-cite"><b>Cite this guide:</b> Zivo Learning Team, <a href="{{SITE_BASE}}/blog/what-is-an-ai-tutor-plain-guide/">What Is an AI Tutor? A Plain-Language Guide for Students and Teachers</a> (Zivo Blog, updated <time datetime="2026-12-26">26 December 2026</time>).</p>
         <section class="blog-cta" aria-label="Try this in Zivo">
       <div class="cta-band blog-cta-band">
         <div>
@@ -324,7 +463,7 @@
       <aside class="blog-side" aria-label="Article sidebar">
         <nav class="card blog-toc" aria-label="On this page">
           <b>On this page</b>
-          <ol><li><a href="#what-an-ai-tutor-actually-is">What an AI tutor actually is</a></li><li><a href="#ai-tutor-vs-chatbot-the-difference-in-practice">AI tutor vs chatbot: the difference in practice</a></li><li><a href="#what-the-evidence-says-and-what-it-does-not">What the evidence says, and what it does not</a></li><li><a href="#a-study-workflow-that-keeps-you-doing-the-thinking">A study workflow that keeps you doing the thinking</a></li><li><a href="#for-teachers-and-tutors-routines-beat-assignments">For teachers and tutors: routines beat assignments</a></li><li><a href="#where-ai-tutoring-still-falls-short">Where AI tutoring still falls short</a></li><li><a href="#common-questions-about-ai-tutors">Common questions about AI tutors</a></li><li><a href="#frequently-asked-questions">Frequently asked questions</a></li></ol>
+          <ol><li><a href="#what-an-ai-tutor-actually-is">What an AI tutor actually is</a></li><li><a href="#ai-tutor-vs-chatbot-the-difference-in-practice">AI tutor vs chatbot: the difference in practice</a></li><li><a href="#what-the-evidence-says-and-what-it-does-not">What the evidence says, and what it does not</a></li><li><a href="#a-study-workflow-that-keeps-you-doing-the-thinking">A study workflow that keeps you doing the thinking</a></li><li><a href="#for-teachers-and-tutors-routines-beat-assignments">For teachers and tutors: routines beat assignments</a></li><li><a href="#where-ai-tutoring-still-falls-short">Where AI tutoring still falls short</a></li><li><a href="#common-questions-about-ai-tutors">Common questions about AI tutors</a></li></ol>
         </nav>
         <div class="card blog-side-card">
           <b>Study this with Zivo</b>
@@ -333,7 +472,7 @@
         </div>
         <div class="card blog-side-card blog-side-note">
           <b>Editorial note</b>
-          <p>Drafted with the Zivo content agent using public research sources and checked before publishing. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.</p>
+          <p>Drafted with the Zivo content agent using public research sources, then checked and edited by the <a href="../../about/">Zivo Learning Team</a>. Learning advice here is general study guidance, not medical or exam-outcome advice.</p>
         </div>
       </aside>
     </div>
@@ -368,13 +507,13 @@
             </span>
           </a>
         </article>
-        <article class="blog-card" data-category="zivo-guides">
-          <a class="blog-card-link" href="../how-to-study-with-audiobooks/">
-            <span class="blog-card-cover"><img src="../how-to-study-with-audiobooks/hero-student-writing-note-b3695576.jpg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+        <article class="blog-card" data-category="ai-learning">
+          <a class="blog-card-link" href="../ai-tutor-vs-chatbot-for-studying/">
+            <span class="blog-card-cover"><img src="../ai-tutor-vs-chatbot-for-studying/hero-hand-typing-laptop-desk-811bd391.jpg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
             <span class="blog-card-body">
-              <span class="blog-card-meta"><span class="blog-chip">Zivo Guides</span><span><time datetime="2026-12-26">26 December 2026</time> · 8 min read</span></span>
-              <h3>How to Study With Audiobooks: Active Listening That Actually Sticks</h3>
-              <p>Audio learning works when listening stops being background noise: pick the right chapters, follow along with small cues, and finish each chapter with a short recall check.</p>
+              <span class="blog-card-meta"><span class="blog-chip">AI &amp; Learning</span><span><time datetime="2026-12-14">14 December 2026</time> · 6 min read</span></span>
+              <h3>AI Tutor vs Chatbot: How to Use AI So You Actually Learn</h3>
+              <p>An AI chatbot hands you an answer. A good AI tutor makes you explain, check and retrieve. Here is how to tell the difference and use AI without skipping the learning.</p>
               <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
             </span>
           </a>

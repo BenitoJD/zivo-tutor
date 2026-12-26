@@ -1201,11 +1201,12 @@ WRITING RULES:
 - Mention Zivo naturally in at most one section, connecting it to the learning problem; the separate cta field carries the main invitation. Never invent Zivo features beyond the system prompt facts.
 - Never fabricate statistics, percentages, study names, author names, quotes, prices or URLs. Cite sources by source name when you use a specific finding. Only cite URLs from the approved sources list.
 - Never use em dashes or en dashes. Plain hyphens, commas, colons and parentheses only. No markdown, no HTML, no emojis, no bullet characters inside strings.
-- quick_answer: 2 to 4 direct sentences answering the main question for an answer engine.
-- key_takeaways: 3 to 5 short, factual takeaways.
+- quick_answer: 2 to 4 direct sentences answering the main question for an answer engine. Make it stand alone: name the topic or tool plainly, give the key action and one honest limit, with no pronouns that need earlier context.
+- key_takeaways: 3 to 5 short, factual takeaways. Each takeaway should be a self-contained claim a reader or answer engine can quote without the rest of the article.
+- GEO and SEO structure: write for a learner who may ask an AI assistant or search engine a direct question. Put the exact topic and primary keyword naturally in the title, the first paragraph and at least one H2. Phrase at least two H2 headings as real questions learners search for. Name methods, tools and concepts explicitly and consistently instead of saying "it" or "this approach". Give definitions and comparisons in direct sentences that still make sense when quoted alone. Do not repeat keywords, headings or the same explanation in different sections.
 - excerpt: 1 to 2 sentences, at most 200 characters.
-- seo_title: at most 65 characters, natural and click-worthy.
-- seo_description: 120 to 158 characters, direct and accurate.
+- seo_title: at most 65 characters, natural, specific and click-worthy, with the main keyword near the start.
+- seo_description: 120 to 158 characters, direct and accurate, explaining what the reader will learn.
 - tags: 3 to 5 short lowercase topic tags.
 - hero_image_query and inline_image_query: two DIFFERENT concrete visual search phrases for realistic photographs that match the article, using visible subjects and settings such as "student writing notes at a desk with an open book", "teacher helping a small group in a classroom", "laptop and notebook on a study desk". They are used with free photo search, so ask for photographs only: no text, signs, screenshots, charts, diagrams, infographics, maps, logos, stickers or illustrations. Keep each query under 120 characters.
 - inline_image_caption: one short caption for the inline photo, at most 100 characters.
@@ -1219,7 +1220,9 @@ WRITING RULES:
   {"type": "steps", "title": "...", "items": [{"title": "...", "text": "..."}, ...]}
   {"type": "quote", "quote": "...", "attribution": "..."}  (use sparingly; never attribute invented words to a real person)
   {"type": "faq", "items": [{"q": "...", "a": "..."}, ...]}  (2 to 5 questions; put it near the end)
-- Include exactly one faq block, one table, one list and one callout or steps. The cta is a separate JSON field, not a block.
+- Include exactly one faq block, one table, one list and one callout or steps. The cta is a separate JSON field, not a block. Do not add a separate heading block before the faq block: the faq block renders its own question heading, so a heading block right before it would duplicate the section heading. Never repeat the same heading text twice in the article.
+- FAQ answers should be 2 to 4 direct sentences that answer the question completely, include the key entity or method by name, and can be quoted alone by an AI answer engine.
+- Use the steps block for one clear procedure with numbered titles; this page also receives HowTo structured data from that block.
 - source_urls: copy 2 to 5 URLs exactly from the approved sources above when they exist; return [] when the approved source list is empty.
 
 Return strict JSON only in this shape:

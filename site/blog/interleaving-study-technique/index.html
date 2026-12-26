@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Interleaving Study Technique: Why Mixing Topics Works</title>
 <meta name="description" content="Interleaving mixes related topics and problem types to build discrimination and recall. See when mixing helps, when blocking helps and how to start.">
-<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
 <meta name="application-name" content="Zivo">
+<meta name="author" content="Zivo Learning Team">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f4f2ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14181f" media="(prefers-color-scheme: dark)">
@@ -34,6 +35,7 @@
 <meta name="twitter:image" content="{{SITE_BASE}}/blog/interleaving-study-technique/hero-person-reading-book-library-52c8414a.jpg">
 <meta property="article:published_time" content="2026-12-16T09:00:00+05:30">
 <meta property="article:modified_time" content="2026-12-16T09:00:00+05:30">
+<meta property="article:author" content="{{SITE_BASE}}/about/">
 <meta property="article:section" content="Learning Science">
 <meta property="article:tag" content="interleaving">
 <meta property="article:tag" content="mixed practice">
@@ -46,6 +48,48 @@
   "@context": "https://schema.org",
   "@graph": [
     {
+      "@type": "Organization",
+      "@id": "{{SITE_BASE}}/#organization",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "url": "{{SITE_BASE}}/",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "{{SITE_BASE}}/assets/apple-touch-icon.png",
+        "width": 180,
+        "height": 180
+      },
+      "sameAs": [
+        "https://github.com/BenitoJD/zivo-tutor"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "{{SITE_BASE}}/#website",
+      "url": "{{SITE_BASE}}/",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "description": "A calm tutor you can type to or talk with at zivo.fyi.",
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "{{SITE_BASE}}/#organization"
+      }
+    },
+    {
+      "@type": "Blog",
+      "@id": "{{SITE_BASE}}/blog/#blog",
+      "url": "{{SITE_BASE}}/blog/",
+      "name": "Zivo Blog",
+      "description": "Zivo Blog features plain-language study guides on active recall, spaced repetition, exam prep, AI tutors, education technology and learning with AI.",
+      "publisher": {
+        "@id": "{{SITE_BASE}}/#organization"
+      },
+      "isPartOf": {
+        "@id": "{{SITE_BASE}}/#website"
+      },
+      "inLanguage": "en"
+    },
+    {
       "@type": "WebPage",
       "@id": "{{SITE_BASE}}/blog/interleaving-study-technique/#webpage",
       "url": "{{SITE_BASE}}/blog/interleaving-study-technique/",
@@ -54,10 +98,12 @@
       "isPartOf": {
         "@id": "{{SITE_BASE}}/#website"
       },
-      "about": {
-        "@id": "{{SITE_BASE}}/#software"
+      "mainEntity": {
+        "@id": "{{SITE_BASE}}/blog/interleaving-study-technique/#article"
       },
       "inLanguage": "en",
+      "datePublished": "2026-12-16T09:00:00+05:30",
+      "dateModified": "2026-12-16T09:00:00+05:30",
       "breadcrumb": {
         "@id": "{{SITE_BASE}}/blog/interleaving-study-technique/#breadcrumb"
       },
@@ -65,7 +111,8 @@
         "@type": "ImageObject",
         "url": "{{SITE_BASE}}/blog/interleaving-study-technique/hero-person-reading-book-library-52c8414a.jpg",
         "width": 1600,
-        "height": 1143
+        "height": 1143,
+        "caption": "Interleaving: Why Mixing Topics Makes Learning Stick"
       }
     },
     {
@@ -87,6 +134,12 @@
         {
           "@type": "ListItem",
           "position": 3,
+          "name": "Learning Science",
+          "item": "{{SITE_BASE}}/blog/category/learning-science/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
           "name": "Interleaving: Why Mixing Topics Makes Learning Stick",
           "item": "{{SITE_BASE}}/blog/interleaving-study-technique/"
         }
@@ -95,6 +148,7 @@
     {
       "@type": "BlogPosting",
       "@id": "{{SITE_BASE}}/blog/interleaving-study-technique/#article",
+      "url": "{{SITE_BASE}}/blog/interleaving-study-technique/",
       "headline": "Interleaving: Why Mixing Topics Makes Learning Stick",
       "description": "Interleaving means mixing related topics or problem types in one practice session. Learn when it helps, when it does not and how to try it without frustration.",
       "abstract": "Interleaving is practice that mixes related topics or problem types instead of doing one type in a solid block. It feels harder and can lower confidence during practice, yet it helps learners choose the right method and remember ideas when questions are mixed on a test.",
@@ -102,18 +156,27 @@
         "@type": "ImageObject",
         "url": "{{SITE_BASE}}/blog/interleaving-study-technique/hero-person-reading-book-library-52c8414a.jpg",
         "width": 1600,
-        "height": 1143
+        "height": 1143,
+        "caption": "Interleaving: Why Mixing Topics Makes Learning Stick"
       },
       "datePublished": "2026-12-16T09:00:00+05:30",
       "dateModified": "2026-12-16T09:00:00+05:30",
       "author": {
         "@type": "Organization",
         "name": "Zivo Learning Team",
-        "url": "{{SITE_BASE}}/about/"
+        "url": "{{SITE_BASE}}/about/",
+        "parentOrganization": {
+          "@id": "{{SITE_BASE}}/#organization"
+        }
       },
       "publisher": {
-        "@id": "{{SITE_BASE}}/#author"
+        "@id": "{{SITE_BASE}}/#organization"
       },
+      "copyrightHolder": {
+        "@id": "{{SITE_BASE}}/#organization"
+      },
+      "copyrightYear": 2026,
+      "isAccessibleForFree": true,
       "mainEntityOfPage": {
         "@id": "{{SITE_BASE}}/blog/interleaving-study-technique/#webpage"
       },
@@ -122,9 +185,44 @@
       },
       "articleSection": "Learning Science",
       "keywords": "interleaving, mixed practice, study techniques, problem solving, memory",
+      "about": [
+        {
+          "@type": "Thing",
+          "name": "Learning Science"
+        },
+        {
+          "@type": "Thing",
+          "name": "interleaving"
+        },
+        {
+          "@type": "Thing",
+          "name": "mixed practice"
+        },
+        {
+          "@type": "Thing",
+          "name": "study techniques"
+        },
+        {
+          "@type": "Thing",
+          "name": "problem solving"
+        },
+        {
+          "@type": "Thing",
+          "name": "memory"
+        }
+      ],
       "wordCount": 1282,
       "timeRequired": "PT6M",
       "inLanguage": "en",
+      "speakable": {
+        "@type": "SpeakableSpecification",
+        "cssSelector": [
+          "h1",
+          ".blog-answer p",
+          ".blog-takeaways li"
+        ]
+      },
+      "alternativeHeadline": "Interleaving Study Technique: Why Mixing Topics Works",
       "citation": [
         {
           "@type": "CreativeWork",
@@ -158,6 +256,9 @@
     {
       "@type": "FAQPage",
       "@id": "{{SITE_BASE}}/blog/interleaving-study-technique/#faq",
+      "mainEntityOfPage": {
+        "@id": "{{SITE_BASE}}/blog/interleaving-study-technique/#webpage"
+      },
       "mainEntity": [
         {
           "@type": "Question",
@@ -192,6 +293,48 @@
           }
         }
       ]
+    },
+    {
+      "@type": "HowTo",
+      "@id": "{{SITE_BASE}}/blog/interleaving-study-technique/#howto",
+      "name": "Your first mixed set",
+      "description": "Interleaving means mixing related topics or problem types in one practice session. Learn when it helps, when it does not and how to try it without frustration.",
+      "url": "{{SITE_BASE}}/blog/interleaving-study-technique/",
+      "mainEntityOfPage": {
+        "@id": "{{SITE_BASE}}/blog/interleaving-study-technique/#webpage"
+      },
+      "step": [
+        {
+          "@type": "HowToStep",
+          "position": 1,
+          "name": "Choose two or three related topics",
+          "text": "Pick topics from the same chapter or family where the question formats look alike. Two is enough to start."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 2,
+          "name": "Write or collect a small question bank",
+          "text": "Prepare three to five questions per topic before you mix them. Use fresh questions where you can, not only examples already solved."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 3,
+          "name": "Shuffle in advance",
+          "text": "Mix the questions but keep each one labelled only with its wording, not the method name. The question itself should tell you which tool applies."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 4,
+          "name": "Explain the choice after each answer",
+          "text": "Before checking the solution, say which method you chose and why. That sentence is the skill interleaving builds."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 5,
+          "name": "Review the misses",
+          "text": "Write a short rule for each mix-up, such as the term or condition that tells the two cases apart."
+        }
+      ]
     }
   ]
 }
@@ -224,11 +367,11 @@
 <main id="main">
   <section class="page-hero blog-post-hero">
     <div class="wrap">
-      <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span>/</span><a href="../">Blog</a><span>/</span><span aria-current="page">Interleaving: Why Mixing Topics Makes Learning Stick</span></nav>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span>/</span><a href="../">Blog</a><span>/</span><a href="../category/learning-science/">Learning Science</a><span>/</span><span aria-current="page">Interleaving: Why Mixing Topics Makes Learning Stick</span></nav>
       <p class="kicker">Learning Science</p>
       <h1>Interleaving: Why Mixing Topics Makes Learning Stick</h1>
       <p class="lead">Interleaving means mixing related topics or problem types in one practice session. Learn when it helps, when it does not and how to try it without frustration.</p>
-      <p class="blog-meta"><span class="blog-chip">Learning Science</span> <span>By Zivo Learning Team</span> <span aria-hidden="true">·</span> <time datetime="2026-12-16">16 December 2026</time> <span aria-hidden="true">·</span> <span>6 min read</span></p>
+      <p class="blog-meta"><a class="blog-chip" href="../category/learning-science/">Learning Science</a> <span>By <a href="../../about/">Zivo Learning Team</a></span> <span aria-hidden="true">·</span> <span>Published <time datetime="2026-12-16">16 December 2026</time></span> <span aria-hidden="true">·</span> <span>Updated <time datetime="2026-12-16">16 December 2026</time></span> <span aria-hidden="true">·</span> <span>6 min read</span></p>
     </div>
   </section>
 
@@ -284,6 +427,7 @@
           <h2 id="blog-sources-title">Sources and further reading</h2>
           <ol><li><a href="https://link.springer.com/article/10.1007/s11251-007-9015-8" rel="noopener" target="_blank">The shuffling of mathematics problems improves learning</a> <span class="blog-source-site">Springer</span></li><li><a href="https://pubmed.ncbi.nlm.nih.gov/26173288/" rel="noopener" target="_blank">Improving Students&#x27; Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology</a> <span class="blog-source-site">PubMed</span></li><li><a href="https://www.learningscientists.org/" rel="noopener" target="_blank">The Learning Scientists - Six Strategies for Effective Learning</a> <span class="blog-source-site">The Learning Scientists</span></li></ol>
         </section>
+        <p class="blog-cite"><b>Cite this guide:</b> Zivo Learning Team, <a href="{{SITE_BASE}}/blog/interleaving-study-technique/">Interleaving: Why Mixing Topics Makes Learning Stick</a> (Zivo Blog, updated <time datetime="2026-12-16">16 December 2026</time>).</p>
         <section class="blog-cta" aria-label="Try this in Zivo">
       <div class="cta-band blog-cta-band">
         <div>
@@ -311,7 +455,7 @@
         </div>
         <div class="card blog-side-card blog-side-note">
           <b>Editorial note</b>
-          <p>Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.</p>
+          <p>Written and edited by the <a href="../../about/">Zivo Learning Team</a>. Learning advice here is general study guidance, not medical or exam-outcome advice.</p>
         </div>
       </aside>
     </div>
@@ -347,12 +491,12 @@
           </a>
         </article>
         <article class="blog-card" data-category="learning-science">
-          <a class="blog-card-link" href="../feynman-technique/">
-            <span class="blog-card-cover"><img src="../feynman-technique/hero-person-reading-book-library-6a3e6fbe.jpg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+          <a class="blog-card-link" href="../how-to-remember-what-you-read/">
+            <span class="blog-card-cover"><img src="../how-to-remember-what-you-read/hero-person-reading-book-library-b51cf1e1.jpg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
             <span class="blog-card-body">
-              <span class="blog-card-meta"><span class="blog-chip">Learning Science</span><span><time datetime="2026-12-20">20 December 2026</time> · 6 min read</span></span>
-              <h3>The Feynman Technique, Step by Step (With a Simple Example)</h3>
-              <p>How to use the Feynman Technique to find gaps in your understanding, with a simple worked example and four steps you can finish in ten minutes.</p>
+              <span class="blog-card-meta"><span class="blog-chip">Learning Science</span><span><time datetime="2026-12-08">8 December 2026</time> · 6 min read</span></span>
+              <h3>How to Remember What You Read: 7 Habits for Deeper Recall</h3>
+              <p>Seven practical reading habits that turn a familiar page into knowledge you can retrieve later, from asking questions to spaced review.</p>
               <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
             </span>
           </a>

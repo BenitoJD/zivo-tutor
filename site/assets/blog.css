@@ -35,6 +35,17 @@
   font-size: 12px;
   line-height: 1.5;
 }
+.blog-meta a {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--rule-strong);
+  text-underline-offset: 2px;
+}
+.blog-meta a.blog-chip {
+  color: var(--summit-text);
+  text-decoration: none;
+}
+.blog-meta a.blog-chip:hover { border-color: var(--summit); }
 .blog-chip {
   display: inline-flex;
   align-items: center;
@@ -53,6 +64,10 @@
   white-space: nowrap;
 }
 .blog-cat-nav { margin-top: 18px; }
+.blog-cat-nav a[aria-current="page"] {
+  border-color: var(--summit);
+  color: var(--summit-text);
+}
 .blog-post-hero .crumbs,
 .blog-index-hero .crumbs { margin-bottom: 18px; }
 
@@ -370,6 +385,23 @@
   font-family: var(--mono);
   font-size: 10.5px;
 }
+.blog-cite {
+  margin: 16px 0 0;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.6;
+}
+.blog-cite b { color: var(--ink-strong); font-weight: 600; }
+.blog-cite a { color: var(--ink-strong); overflow-wrap: anywhere; }
+.blog-cat-all {
+  margin-left: 6px;
+  color: var(--summit-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
 
 /* ---------- CTA band inside an article ---------- */
 .blog-cta {
@@ -436,6 +468,7 @@
 .blog-side-card p { margin: 0 0 12px; color: var(--text); font-size: .9rem; line-height: 1.55; }
 .blog-side-card .btn { width: 100%; min-height: 38px; padding: 0 12px; font-size: 13px; }
 .blog-side-note p { margin: 0; color: var(--muted); font-size: .82rem; line-height: 1.55; }
+.blog-side-note a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 
 /* ---------- Blog index ---------- */
 .blog-featured,

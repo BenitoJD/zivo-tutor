@@ -433,8 +433,11 @@ class PublicSiteSourceTests(unittest.TestCase):
         sitemap = (SITE / 'sitemap.xml').read_text(encoding='utf-8')
         locs = re.findall(r'<loc>([^<]+)</loc>', sitemap)
         manifest = json.loads((SITE / 'blog' / 'posts.json').read_text(encoding='utf-8'))
-        blog_locs = ['{{SITE_BASE}}/blog/'] + ['{{SITE_BASE}}' + post['path'] for post in manifest['posts']]
+        category_locs = ['{{SITE_BASE}}' + cat['path'] for cat in manifest['categories'] if cat.get('post_count')]
+        blog_locs = ['{{SITE_BASE}}/blog/'] + category_locs + ['{{SITE_BASE}}' + post['path'] for post in manifest['posts']]
         self.assertEqual(locs, ['{{SITE_BASE}}' + route for route in PAGES.values()] + blog_locs)
+        self.assertIn('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"', sitemap)
+        self.assertIn('<image:loc>{{SITE_BASE}}/blog/', sitemap)
         self.assertGreaterEqual(len(re.findall(r'<lastmod>2026-12-21</lastmod>', sitemap)), 9)
         self.assertNotIn('self-hosting', sitemap)
         llms = (SITE / 'llms.txt').read_text(encoding='utf-8')
@@ -443,14 +446,21 @@ class PublicSiteSourceTests(unittest.TestCase):
         for route in PAGES.values():
             self.assertIn('{{SITE_BASE}}' + route, llms)
         self.assertIn('## Blog', llms)
+        for cat in manifest['categories']:
+            if cat.get('post_count'):
+                self.assertIn('{{SITE_BASE}}' + cat['path'], llms)
         for post in manifest['posts'][:5]:
             self.assertIn('{{SITE_BASE}}' + post['path'], llms)
+        self.assertIn('Quick answer:', llms)
         self.assertIn('llms-full.txt', llms)
         self.assertNotIn('self-host', llms.lower())
         full = (SITE / 'llms-full.txt').read_text(encoding='utf-8')
         self.assertIn('# Zivo - full plain-text guide', full)
         for heading in ('# Learn anything. Ask out loud, or type.', '## Eight study-block formats', '## What is Zivo?', '## What runs where'):
             self.assertIn(heading, full)
+        self.assertIn('Canonical URL: {{SITE_BASE}}/blog/how-to-learn-faster/', full)
+        self.assertNotIn('On this page', full)
+        self.assertNotIn('Try it in Zivo', full)
         self.assertNotIn('<script', full)
         self.assertNotIn('<style', full)
         self.assertNotIn('self-host', full.lower())

@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How to Study With an AI Tutor Without Letting It Think for You</title>
 <meta name="description" content="Learn how to study with an AI tutor: prompt patterns for hints and reasoning, ways to catch confident errors, and a self-test after each exchange.">
-<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
 <meta name="application-name" content="Zivo">
+<meta name="author" content="Zivo Learning Team">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f4f2ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14181f" media="(prefers-color-scheme: dark)">
@@ -34,6 +35,7 @@
 <meta name="twitter:image" content="{{SITE_BASE}}/blog/how-to-study-with-ai-tutor-without-letting-it-think/hero-hand-typing-laptop-desk-1d25a5ae.jpg">
 <meta property="article:published_time" content="2026-12-26T22:02:17+05:30">
 <meta property="article:modified_time" content="2026-12-26T22:02:17+05:30">
+<meta property="article:author" content="{{SITE_BASE}}/about/">
 <meta property="article:section" content="AI &amp; Learning">
 <meta property="article:tag" content="ai-tutor">
 <meta property="article:tag" content="study-prompts">
@@ -45,6 +47,48 @@
   "@context": "https://schema.org",
   "@graph": [
     {
+      "@type": "Organization",
+      "@id": "{{SITE_BASE}}/#organization",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "url": "{{SITE_BASE}}/",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "{{SITE_BASE}}/assets/apple-touch-icon.png",
+        "width": 180,
+        "height": 180
+      },
+      "sameAs": [
+        "https://github.com/BenitoJD/zivo-tutor"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "{{SITE_BASE}}/#website",
+      "url": "{{SITE_BASE}}/",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "description": "A calm tutor you can type to or talk with at zivo.fyi.",
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "{{SITE_BASE}}/#organization"
+      }
+    },
+    {
+      "@type": "Blog",
+      "@id": "{{SITE_BASE}}/blog/#blog",
+      "url": "{{SITE_BASE}}/blog/",
+      "name": "Zivo Blog",
+      "description": "Zivo Blog features plain-language study guides on active recall, spaced repetition, exam prep, AI tutors, education technology and learning with AI.",
+      "publisher": {
+        "@id": "{{SITE_BASE}}/#organization"
+      },
+      "isPartOf": {
+        "@id": "{{SITE_BASE}}/#website"
+      },
+      "inLanguage": "en"
+    },
+    {
       "@type": "WebPage",
       "@id": "{{SITE_BASE}}/blog/how-to-study-with-ai-tutor-without-letting-it-think/#webpage",
       "url": "{{SITE_BASE}}/blog/how-to-study-with-ai-tutor-without-letting-it-think/",
@@ -53,10 +97,12 @@
       "isPartOf": {
         "@id": "{{SITE_BASE}}/#website"
       },
-      "about": {
-        "@id": "{{SITE_BASE}}/#software"
+      "mainEntity": {
+        "@id": "{{SITE_BASE}}/blog/how-to-study-with-ai-tutor-without-letting-it-think/#article"
       },
       "inLanguage": "en",
+      "datePublished": "2026-12-26T22:02:17+05:30",
+      "dateModified": "2026-12-26T22:02:17+05:30",
       "breadcrumb": {
         "@id": "{{SITE_BASE}}/blog/how-to-study-with-ai-tutor-without-letting-it-think/#breadcrumb"
       },
@@ -64,7 +110,8 @@
         "@type": "ImageObject",
         "url": "{{SITE_BASE}}/blog/how-to-study-with-ai-tutor-without-letting-it-think/hero-hand-typing-laptop-desk-1d25a5ae.jpg",
         "width": 5760,
-        "height": 3840
+        "height": 3840,
+        "caption": "How to Study With an AI Tutor Without Letting It Do the Thinking"
       }
     },
     {
@@ -86,6 +133,12 @@
         {
           "@type": "ListItem",
           "position": 3,
+          "name": "AI & Learning",
+          "item": "{{SITE_BASE}}/blog/category/ai-learning/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
           "name": "How to Study With an AI Tutor Without Letting It Do the Thinking",
           "item": "{{SITE_BASE}}/blog/how-to-study-with-ai-tutor-without-letting-it-think/"
         }
@@ -94,6 +147,7 @@
     {
       "@type": "BlogPosting",
       "@id": "{{SITE_BASE}}/blog/how-to-study-with-ai-tutor-without-letting-it-think/#article",
+      "url": "{{SITE_BASE}}/blog/how-to-study-with-ai-tutor-without-letting-it-think/",
       "headline": "How to Study With an AI Tutor Without Letting It Do the Thinking",
       "description": "AI tutors can make studying feel effortless while you learn very little. Here are prompt patterns, checks and a short routine that keep the thinking on your side.",
       "abstract": "Use an AI tutor as a thinking partner by asking for hints, reasoning checks and explanations before answers. Type your own attempt first, request one hint at a time, and have the tutor quiz you on the idea afterwards. Then verify anything factual against your course material, because a confident explanation can still be wrong.",
@@ -101,18 +155,27 @@
         "@type": "ImageObject",
         "url": "{{SITE_BASE}}/blog/how-to-study-with-ai-tutor-without-letting-it-think/hero-hand-typing-laptop-desk-1d25a5ae.jpg",
         "width": 5760,
-        "height": 3840
+        "height": 3840,
+        "caption": "How to Study With an AI Tutor Without Letting It Do the Thinking"
       },
       "datePublished": "2026-12-26T22:02:17+05:30",
       "dateModified": "2026-12-26T22:02:17+05:30",
       "author": {
         "@type": "Organization",
         "name": "Zivo Learning Team",
-        "url": "{{SITE_BASE}}/about/"
+        "url": "{{SITE_BASE}}/about/",
+        "parentOrganization": {
+          "@id": "{{SITE_BASE}}/#organization"
+        }
       },
       "publisher": {
-        "@id": "{{SITE_BASE}}/#author"
+        "@id": "{{SITE_BASE}}/#organization"
       },
+      "copyrightHolder": {
+        "@id": "{{SITE_BASE}}/#organization"
+      },
+      "copyrightYear": 2026,
+      "isAccessibleForFree": true,
       "mainEntityOfPage": {
         "@id": "{{SITE_BASE}}/blog/how-to-study-with-ai-tutor-without-letting-it-think/#webpage"
       },
@@ -121,9 +184,40 @@
       },
       "articleSection": "AI & Learning",
       "keywords": "ai-tutor, study-prompts, active-learning, ai-learning",
+      "about": [
+        {
+          "@type": "Thing",
+          "name": "AI & Learning"
+        },
+        {
+          "@type": "Thing",
+          "name": "ai-tutor"
+        },
+        {
+          "@type": "Thing",
+          "name": "study-prompts"
+        },
+        {
+          "@type": "Thing",
+          "name": "active-learning"
+        },
+        {
+          "@type": "Thing",
+          "name": "ai-learning"
+        }
+      ],
       "wordCount": 1645,
       "timeRequired": "PT7M",
       "inLanguage": "en",
+      "speakable": {
+        "@type": "SpeakableSpecification",
+        "cssSelector": [
+          "h1",
+          ".blog-answer p",
+          ".blog-takeaways li"
+        ]
+      },
+      "alternativeHeadline": "How to Study With an AI Tutor Without Letting It Think for You",
       "citation": [
         {
           "@type": "CreativeWork",
@@ -148,6 +242,9 @@
     {
       "@type": "FAQPage",
       "@id": "{{SITE_BASE}}/blog/how-to-study-with-ai-tutor-without-letting-it-think/#faq",
+      "mainEntityOfPage": {
+        "@id": "{{SITE_BASE}}/blog/how-to-study-with-ai-tutor-without-letting-it-think/#webpage"
+      },
       "mainEntity": [
         {
           "@type": "Question",
@@ -190,6 +287,42 @@
           }
         }
       ]
+    },
+    {
+      "@type": "HowTo",
+      "@id": "{{SITE_BASE}}/blog/how-to-study-with-ai-tutor-without-letting-it-think/#howto",
+      "name": "A hint ladder to use instead of asking for the answer",
+      "description": "AI tutors can make studying feel effortless while you learn very little. Here are prompt patterns, checks and a short routine that keep the thinking on your side.",
+      "url": "{{SITE_BASE}}/blog/how-to-study-with-ai-tutor-without-letting-it-think/",
+      "mainEntityOfPage": {
+        "@id": "{{SITE_BASE}}/blog/how-to-study-with-ai-tutor-without-letting-it-think/#webpage"
+      },
+      "step": [
+        {
+          "@type": "HowToStep",
+          "position": 1,
+          "name": "Ask for the first move only",
+          "text": "Send your attempt and write: I am stuck at this step. Tell me the one thing to try next and stop there. Then go and try it before you type anything else."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 2,
+          "name": "Ask for the reason, not the method",
+          "text": "When you do not know why a step is allowed, ask: why is this step valid, and what would break if I skipped it? You want the logic behind the rule, not a recipe."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 3,
+          "name": "Watch one worked example, then do a new one",
+          "text": "Ask for a similar problem solved end to end, read it closely, then ask for a fresh one that you solve alone. A worked example helps most when a different problem follows it."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 4,
+          "name": "Ask for a marking of your reasoning",
+          "text": "Type your full chain of reasoning and ask: find the first step that goes wrong and explain why, but do not rewrite the rest. The first wrong step is usually where the real gap sits."
+        }
+      ]
     }
   ]
 }
@@ -222,11 +355,11 @@
 <main id="main">
   <section class="page-hero blog-post-hero">
     <div class="wrap">
-      <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span>/</span><a href="../">Blog</a><span>/</span><span aria-current="page">How to Study With an AI Tutor Without Letting It Do the Thinking</span></nav>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span>/</span><a href="../">Blog</a><span>/</span><a href="../category/ai-learning/">AI &amp; Learning</a><span>/</span><span aria-current="page">How to Study With an AI Tutor Without Letting It Do the Thinking</span></nav>
       <p class="kicker">AI &amp; Learning</p>
       <h1>How to Study With an AI Tutor Without Letting It Do the Thinking</h1>
       <p class="lead">AI tutors can make studying feel effortless while you learn very little. Here are prompt patterns, checks and a short routine that keep the thinking on your side.</p>
-      <p class="blog-meta"><span class="blog-chip">AI &amp; Learning</span> <span>By Zivo Learning Team</span> <span aria-hidden="true">·</span> <time datetime="2026-12-26">26 December 2026</time> <span aria-hidden="true">·</span> <span>7 min read</span></p>
+      <p class="blog-meta"><a class="blog-chip" href="../category/ai-learning/">AI &amp; Learning</a> <span>By <a href="../../about/">Zivo Learning Team</a></span> <span aria-hidden="true">·</span> <span>Published <time datetime="2026-12-26">26 December 2026</time></span> <span aria-hidden="true">·</span> <span>Updated <time datetime="2026-12-26">26 December 2026</time></span> <span aria-hidden="true">·</span> <span>7 min read</span></p>
     </div>
   </section>
 
@@ -284,6 +417,7 @@
           <h2 id="blog-sources-title">Sources and further reading</h2>
           <ol><li><a href="https://en.wikipedia.org/wiki/Artificial_intelligence_in_education" rel="noopener" target="_blank">Artificial intelligence in education</a> <span class="blog-source-site">en.wikipedia.org</span></li><li><a href="https://pubmed.ncbi.nlm.nih.gov/21252317/" rel="noopener" target="_blank">Retrieval Practice Produces More Learning than Elaborative Studying with Concept Mapping</a> <span class="blog-source-site">PubMed</span></li></ol>
         </section>
+        <p class="blog-cite"><b>Cite this guide:</b> Zivo Learning Team, <a href="{{SITE_BASE}}/blog/how-to-study-with-ai-tutor-without-letting-it-think/">How to Study With an AI Tutor Without Letting It Do the Thinking</a> (Zivo Blog, updated <time datetime="2026-12-26">26 December 2026</time>).</p>
         <section class="blog-cta" aria-label="Try this in Zivo">
       <div class="cta-band blog-cta-band">
         <div>
@@ -311,7 +445,7 @@
         </div>
         <div class="card blog-side-card blog-side-note">
           <b>Editorial note</b>
-          <p>Drafted with the Zivo content agent using public research sources and checked before publishing. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.</p>
+          <p>Drafted with the Zivo content agent using public research sources, then checked and edited by the <a href="../../about/">Zivo Learning Team</a>. Learning advice here is general study guidance, not medical or exam-outcome advice.</p>
         </div>
       </aside>
     </div>

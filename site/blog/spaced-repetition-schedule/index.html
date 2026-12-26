@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Spaced Repetition Schedule: A Simple Review Plan That Sticks</title>
 <meta name="description" content="A simple spaced repetition schedule that sticks: day 1, 3, 7, 14 and 30 reviews, with tips for shaky topics and a Zivo review queue.">
-<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
 <meta name="application-name" content="Zivo">
+<meta name="author" content="Zivo Learning Team">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f4f2ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14181f" media="(prefers-color-scheme: dark)">
@@ -34,6 +35,7 @@
 <meta name="twitter:image" content="{{SITE_BASE}}/blog/spaced-repetition-schedule/hero-study-desk-notebook-pen-44f59e91.jpg">
 <meta property="article:published_time" content="2026-12-22T09:00:00+05:30">
 <meta property="article:modified_time" content="2026-12-22T09:00:00+05:30">
+<meta property="article:author" content="{{SITE_BASE}}/about/">
 <meta property="article:section" content="Study Systems">
 <meta property="article:tag" content="spaced repetition">
 <meta property="article:tag" content="review schedule">
@@ -46,6 +48,48 @@
   "@context": "https://schema.org",
   "@graph": [
     {
+      "@type": "Organization",
+      "@id": "{{SITE_BASE}}/#organization",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "url": "{{SITE_BASE}}/",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "{{SITE_BASE}}/assets/apple-touch-icon.png",
+        "width": 180,
+        "height": 180
+      },
+      "sameAs": [
+        "https://github.com/BenitoJD/zivo-tutor"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "{{SITE_BASE}}/#website",
+      "url": "{{SITE_BASE}}/",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "description": "A calm tutor you can type to or talk with at zivo.fyi.",
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "{{SITE_BASE}}/#organization"
+      }
+    },
+    {
+      "@type": "Blog",
+      "@id": "{{SITE_BASE}}/blog/#blog",
+      "url": "{{SITE_BASE}}/blog/",
+      "name": "Zivo Blog",
+      "description": "Zivo Blog features plain-language study guides on active recall, spaced repetition, exam prep, AI tutors, education technology and learning with AI.",
+      "publisher": {
+        "@id": "{{SITE_BASE}}/#organization"
+      },
+      "isPartOf": {
+        "@id": "{{SITE_BASE}}/#website"
+      },
+      "inLanguage": "en"
+    },
+    {
       "@type": "WebPage",
       "@id": "{{SITE_BASE}}/blog/spaced-repetition-schedule/#webpage",
       "url": "{{SITE_BASE}}/blog/spaced-repetition-schedule/",
@@ -54,10 +98,12 @@
       "isPartOf": {
         "@id": "{{SITE_BASE}}/#website"
       },
-      "about": {
-        "@id": "{{SITE_BASE}}/#software"
+      "mainEntity": {
+        "@id": "{{SITE_BASE}}/blog/spaced-repetition-schedule/#article"
       },
       "inLanguage": "en",
+      "datePublished": "2026-12-22T09:00:00+05:30",
+      "dateModified": "2026-12-22T09:00:00+05:30",
       "breadcrumb": {
         "@id": "{{SITE_BASE}}/blog/spaced-repetition-schedule/#breadcrumb"
       },
@@ -65,7 +111,8 @@
         "@type": "ImageObject",
         "url": "{{SITE_BASE}}/blog/spaced-repetition-schedule/hero-study-desk-notebook-pen-44f59e91.jpg",
         "width": 4608,
-        "height": 3456
+        "height": 3456,
+        "caption": "Spaced Repetition: A Simple Review Schedule That Sticks"
       }
     },
     {
@@ -87,6 +134,12 @@
         {
           "@type": "ListItem",
           "position": 3,
+          "name": "Study Systems",
+          "item": "{{SITE_BASE}}/blog/category/study-systems/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
           "name": "Spaced Repetition: A Simple Review Schedule That Sticks",
           "item": "{{SITE_BASE}}/blog/spaced-repetition-schedule/"
         }
@@ -95,6 +148,7 @@
     {
       "@type": "BlogPosting",
       "@id": "{{SITE_BASE}}/blog/spaced-repetition-schedule/#article",
+      "url": "{{SITE_BASE}}/blog/spaced-repetition-schedule/",
       "headline": "Spaced Repetition: A Simple Review Schedule That Sticks",
       "description": "A practical spaced repetition schedule for students, why expanding intervals work and how to adjust the plan when a topic feels shaky.",
       "abstract": "Spaced repetition means reviewing an idea at growing intervals instead of once. A simple schedule is to check it the same day, again in two to three days, then after a week, two weeks and a month. Each short recall session makes the next one easier and keeps the idea available for exams.",
@@ -102,18 +156,27 @@
         "@type": "ImageObject",
         "url": "{{SITE_BASE}}/blog/spaced-repetition-schedule/hero-study-desk-notebook-pen-44f59e91.jpg",
         "width": 4608,
-        "height": 3456
+        "height": 3456,
+        "caption": "Spaced Repetition: A Simple Review Schedule That Sticks"
       },
       "datePublished": "2026-12-22T09:00:00+05:30",
       "dateModified": "2026-12-22T09:00:00+05:30",
       "author": {
         "@type": "Organization",
         "name": "Zivo Learning Team",
-        "url": "{{SITE_BASE}}/about/"
+        "url": "{{SITE_BASE}}/about/",
+        "parentOrganization": {
+          "@id": "{{SITE_BASE}}/#organization"
+        }
       },
       "publisher": {
-        "@id": "{{SITE_BASE}}/#author"
+        "@id": "{{SITE_BASE}}/#organization"
       },
+      "copyrightHolder": {
+        "@id": "{{SITE_BASE}}/#organization"
+      },
+      "copyrightYear": 2026,
+      "isAccessibleForFree": true,
       "mainEntityOfPage": {
         "@id": "{{SITE_BASE}}/blog/spaced-repetition-schedule/#webpage"
       },
@@ -122,9 +185,44 @@
       },
       "articleSection": "Study Systems",
       "keywords": "spaced repetition, review schedule, spaced practice, study plan, memory",
+      "about": [
+        {
+          "@type": "Thing",
+          "name": "Study Systems"
+        },
+        {
+          "@type": "Thing",
+          "name": "spaced repetition"
+        },
+        {
+          "@type": "Thing",
+          "name": "review schedule"
+        },
+        {
+          "@type": "Thing",
+          "name": "spaced practice"
+        },
+        {
+          "@type": "Thing",
+          "name": "study plan"
+        },
+        {
+          "@type": "Thing",
+          "name": "memory"
+        }
+      ],
       "wordCount": 1213,
       "timeRequired": "PT6M",
       "inLanguage": "en",
+      "speakable": {
+        "@type": "SpeakableSpecification",
+        "cssSelector": [
+          "h1",
+          ".blog-answer p",
+          ".blog-takeaways li"
+        ]
+      },
+      "alternativeHeadline": "Spaced Repetition Schedule: A Simple Review Plan That Sticks",
       "citation": [
         {
           "@type": "CreativeWork",
@@ -158,6 +256,9 @@
     {
       "@type": "FAQPage",
       "@id": "{{SITE_BASE}}/blog/spaced-repetition-schedule/#faq",
+      "mainEntityOfPage": {
+        "@id": "{{SITE_BASE}}/blog/spaced-repetition-schedule/#webpage"
+      },
       "mainEntity": [
         {
           "@type": "Question",
@@ -192,6 +293,42 @@
           }
         }
       ]
+    },
+    {
+      "@type": "HowTo",
+      "@id": "{{SITE_BASE}}/blog/spaced-repetition-schedule/#howto",
+      "name": "Set up one topic in five minutes",
+      "description": "A practical spaced repetition schedule for students, why expanding intervals work and how to adjust the plan when a topic feels shaky.",
+      "url": "{{SITE_BASE}}/blog/spaced-repetition-schedule/",
+      "mainEntityOfPage": {
+        "@id": "{{SITE_BASE}}/blog/spaced-repetition-schedule/#webpage"
+      },
+      "step": [
+        {
+          "@type": "HowToStep",
+          "position": 1,
+          "name": "Write one clear question per idea",
+          "text": "Use small prompts such as 'What does this enzyme do?' or 'How do I choose this method?' instead of copying whole paragraphs."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 2,
+          "name": "Answer without looking",
+          "text": "Say or write your answer, then check the source and mark one part you missed."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 3,
+          "name": "Choose the next date",
+          "text": "If the answer was correct and reasonably quick, move to the next longer gap. If it was shaky, repeat sooner."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 4,
+          "name": "Put the date where you will see it",
+          "text": "Use a calendar reminder, a paper box or a review queue. If it is not visible on the day, it will quietly disappear."
+        }
+      ]
     }
   ]
 }
@@ -224,11 +361,11 @@
 <main id="main">
   <section class="page-hero blog-post-hero">
     <div class="wrap">
-      <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span>/</span><a href="../">Blog</a><span>/</span><span aria-current="page">Spaced Repetition: A Simple Review Schedule That Sticks</span></nav>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span>/</span><a href="../">Blog</a><span>/</span><a href="../category/study-systems/">Study Systems</a><span>/</span><span aria-current="page">Spaced Repetition: A Simple Review Schedule That Sticks</span></nav>
       <p class="kicker">Study Systems</p>
       <h1>Spaced Repetition: A Simple Review Schedule That Sticks</h1>
       <p class="lead">A practical spaced repetition schedule for students, why expanding intervals work and how to adjust the plan when a topic feels shaky.</p>
-      <p class="blog-meta"><span class="blog-chip">Study Systems</span> <span>By Zivo Learning Team</span> <span aria-hidden="true">·</span> <time datetime="2026-12-22">22 December 2026</time> <span aria-hidden="true">·</span> <span>6 min read</span></p>
+      <p class="blog-meta"><a class="blog-chip" href="../category/study-systems/">Study Systems</a> <span>By <a href="../../about/">Zivo Learning Team</a></span> <span aria-hidden="true">·</span> <span>Published <time datetime="2026-12-22">22 December 2026</time></span> <span aria-hidden="true">·</span> <span>Updated <time datetime="2026-12-22">22 December 2026</time></span> <span aria-hidden="true">·</span> <span>6 min read</span></p>
     </div>
   </section>
 
@@ -283,6 +420,7 @@
           <h2 id="blog-sources-title">Sources and further reading</h2>
           <ol><li><a href="https://pubmed.ncbi.nlm.nih.gov/16719566/" rel="noopener" target="_blank">Distributed practice in verbal recall tasks: A review and quantitative synthesis</a> <span class="blog-source-site">PubMed</span></li><li><a href="https://pubmed.ncbi.nlm.nih.gov/26173288/" rel="noopener" target="_blank">Improving Students&#x27; Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology</a> <span class="blog-source-site">PubMed</span></li><li><a href="https://zivo.fyi/site/how-it-works/" rel="noopener" target="_blank">How Zivo teaches - spaced review and the Learning Ledger</a> <span class="blog-source-site">Zivo</span></li></ol>
         </section>
+        <p class="blog-cite"><b>Cite this guide:</b> Zivo Learning Team, <a href="{{SITE_BASE}}/blog/spaced-repetition-schedule/">Spaced Repetition: A Simple Review Schedule That Sticks</a> (Zivo Blog, updated <time datetime="2026-12-22">22 December 2026</time>).</p>
         <section class="blog-cta" aria-label="Try this in Zivo">
       <div class="cta-band blog-cta-band">
         <div>
@@ -310,7 +448,7 @@
         </div>
         <div class="card blog-side-card blog-side-note">
           <b>Editorial note</b>
-          <p>Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.</p>
+          <p>Written and edited by the <a href="../../about/">Zivo Learning Team</a>. Learning advice here is general study guidance, not medical or exam-outcome advice.</p>
         </div>
       </aside>
     </div>
@@ -324,17 +462,6 @@
       </div>
       <div class="blog-grid blog-grid-3">
         <article class="blog-card" data-category="study-systems">
-          <a class="blog-card-link" href="../language-learning-routine-fit-your-day/">
-            <span class="blog-card-cover"><img src="../language-learning-routine-fit-your-day/hero-student-writing-note-ac5b4d87.jpg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
-            <span class="blog-card-body">
-              <span class="blog-card-meta"><span class="blog-chip">Study Systems</span><span><time datetime="2026-12-26">26 December 2026</time> · 7 min read</span></span>
-              <h3>How to Learn a Language Faster: A Routine That Fits Your Day</h3>
-              <p>Build a weekly language routine around short daily input, a small spaced repetition deck and a quick speaking slot, starting with ten minutes.</p>
-              <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
-            </span>
-          </a>
-        </article>
-        <article class="blog-card" data-category="study-systems">
           <a class="blog-card-link" href="../how-to-make-flashcards-that-work/">
             <span class="blog-card-cover"><img src="../how-to-make-flashcards-that-work/hero-study-desk-notebook-pen-c7fdbee7.jpg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
             <span class="blog-card-body">
@@ -345,13 +472,24 @@
             </span>
           </a>
         </article>
-        <article class="blog-card" data-category="study-systems">
-          <a class="blog-card-link" href="../how-to-take-study-notes/">
-            <span class="blog-card-cover"><img src="../how-to-take-study-notes/hero-study-desk-notebook-pen-3df9fa99.jpg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+        <article class="blog-card" data-category="learning-science">
+          <a class="blog-card-link" href="../how-to-learn-faster/">
+            <span class="blog-card-cover"><img src="../how-to-learn-faster/hero-person-reading-book-library-a92758f9.jpg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
             <span class="blog-card-body">
-              <span class="blog-card-meta"><span class="blog-chip">Study Systems</span><span><time datetime="2026-12-10">10 December 2026</time> · 6 min read</span></span>
-              <h3>How to Take Study Notes That Actually Help You Remember</h3>
-              <p>Most study notes are transcripts. Better notes turn ideas into questions, summaries and examples you can retrieve later. Here is a practical note system.</p>
+              <span class="blog-card-meta"><span class="blog-chip">Learning Science</span><span><time datetime="2026-12-26">26 December 2026</time> · 7 min read</span></span>
+              <h3>How to Learn Faster: 9 Evidence-Based Techniques That Actually Work</h3>
+              <p>Nine practical, research-backed study techniques that help you learn faster and remember longer, with a first move for each one.</p>
+              <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
+            </span>
+          </a>
+        </article>
+        <article class="blog-card" data-category="learning-science">
+          <a class="blog-card-link" href="../forgetting-curve/">
+            <span class="blog-card-cover"><img src="../forgetting-curve/cover.svg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+            <span class="blog-card-body">
+              <span class="blog-card-meta"><span class="blog-chip">Learning Science</span><span><time datetime="2026-12-04">4 December 2026</time> · 6 min read</span></span>
+              <h3>The Forgetting Curve (and How to Beat It)</h3>
+              <p>Why memories fade soon after learning, what Ebbinghaus showed and three practical ways to keep important ideas available for longer.</p>
               <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
             </span>
           </a>

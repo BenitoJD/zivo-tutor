@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Zivo vs Anki: Where Spaced Review Fits Best</title>
 <meta name="description" content="An honest look at Anki and tutor-based review: which is better for long-running decks, which turns explanations into questions, and how to use both.">
-<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
 <meta name="application-name" content="Zivo">
+<meta name="author" content="Zivo Learning Team">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f4f2ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14181f" media="(prefers-color-scheme: dark)">
@@ -34,6 +35,7 @@
 <meta name="twitter:image" content="{{SITE_BASE}}/blog/zivo-vs-anki-where-spaced-review-fits/hero-open-book-laptop-desk-0dbcc8e5.jpg">
 <meta property="article:published_time" content="2026-12-26T22:47:24+05:30">
 <meta property="article:modified_time" content="2026-12-26T22:47:24+05:30">
+<meta property="article:author" content="{{SITE_BASE}}/about/">
 <meta property="article:section" content="Zivo Guides">
 <meta property="article:tag" content="spaced repetition">
 <meta property="article:tag" content="anki">
@@ -46,6 +48,48 @@
   "@context": "https://schema.org",
   "@graph": [
     {
+      "@type": "Organization",
+      "@id": "{{SITE_BASE}}/#organization",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "url": "{{SITE_BASE}}/",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "{{SITE_BASE}}/assets/apple-touch-icon.png",
+        "width": 180,
+        "height": 180
+      },
+      "sameAs": [
+        "https://github.com/BenitoJD/zivo-tutor"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "{{SITE_BASE}}/#website",
+      "url": "{{SITE_BASE}}/",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "description": "A calm tutor you can type to or talk with at zivo.fyi.",
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "{{SITE_BASE}}/#organization"
+      }
+    },
+    {
+      "@type": "Blog",
+      "@id": "{{SITE_BASE}}/blog/#blog",
+      "url": "{{SITE_BASE}}/blog/",
+      "name": "Zivo Blog",
+      "description": "Zivo Blog features plain-language study guides on active recall, spaced repetition, exam prep, AI tutors, education technology and learning with AI.",
+      "publisher": {
+        "@id": "{{SITE_BASE}}/#organization"
+      },
+      "isPartOf": {
+        "@id": "{{SITE_BASE}}/#website"
+      },
+      "inLanguage": "en"
+    },
+    {
       "@type": "WebPage",
       "@id": "{{SITE_BASE}}/blog/zivo-vs-anki-where-spaced-review-fits/#webpage",
       "url": "{{SITE_BASE}}/blog/zivo-vs-anki-where-spaced-review-fits/",
@@ -54,10 +98,12 @@
       "isPartOf": {
         "@id": "{{SITE_BASE}}/#website"
       },
-      "about": {
-        "@id": "{{SITE_BASE}}/#software"
+      "mainEntity": {
+        "@id": "{{SITE_BASE}}/blog/zivo-vs-anki-where-spaced-review-fits/#article"
       },
       "inLanguage": "en",
+      "datePublished": "2026-12-26T22:47:24+05:30",
+      "dateModified": "2026-12-26T22:47:24+05:30",
       "breadcrumb": {
         "@id": "{{SITE_BASE}}/blog/zivo-vs-anki-where-spaced-review-fits/#breadcrumb"
       },
@@ -65,7 +111,8 @@
         "@type": "ImageObject",
         "url": "{{SITE_BASE}}/blog/zivo-vs-anki-where-spaced-review-fits/hero-open-book-laptop-desk-0dbcc8e5.jpg",
         "width": 1600,
-        "height": 1066
+        "height": 1066,
+        "caption": "Zivo vs Anki: Where Spaced Review Fits Best"
       }
     },
     {
@@ -87,6 +134,12 @@
         {
           "@type": "ListItem",
           "position": 3,
+          "name": "Zivo Guides",
+          "item": "{{SITE_BASE}}/blog/category/zivo-guides/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
           "name": "Zivo vs Anki: Where Spaced Review Fits Best",
           "item": "{{SITE_BASE}}/blog/zivo-vs-anki-where-spaced-review-fits/"
         }
@@ -95,6 +148,7 @@
     {
       "@type": "BlogPosting",
       "@id": "{{SITE_BASE}}/blog/zivo-vs-anki-where-spaced-review-fits/#article",
+      "url": "{{SITE_BASE}}/blog/zivo-vs-anki-where-spaced-review-fits/",
       "headline": "Zivo vs Anki: Where Spaced Review Fits Best",
       "description": "Anki schedules better, a tutor explains better. A plain guide to which review items belong in a long-running deck and which should come from your own uploads.",
       "abstract": "Anki is at its best once you already understand a topic and want a long-running deck with fine control over scheduling. A tutor-style tool such as Zivo is at its best before that: it explains the material, questions you on it, and turns those checks into review items. Keep long-life items you write yourself in Anki, keep unit-specific questions with the explanation that produced them, and run one daily review pass over both.",
@@ -102,18 +156,27 @@
         "@type": "ImageObject",
         "url": "{{SITE_BASE}}/blog/zivo-vs-anki-where-spaced-review-fits/hero-open-book-laptop-desk-0dbcc8e5.jpg",
         "width": 1600,
-        "height": 1066
+        "height": 1066,
+        "caption": "Zivo vs Anki: Where Spaced Review Fits Best"
       },
       "datePublished": "2026-12-26T22:47:24+05:30",
       "dateModified": "2026-12-26T22:47:24+05:30",
       "author": {
         "@type": "Organization",
         "name": "Zivo Learning Team",
-        "url": "{{SITE_BASE}}/about/"
+        "url": "{{SITE_BASE}}/about/",
+        "parentOrganization": {
+          "@id": "{{SITE_BASE}}/#organization"
+        }
       },
       "publisher": {
-        "@id": "{{SITE_BASE}}/#author"
+        "@id": "{{SITE_BASE}}/#organization"
       },
+      "copyrightHolder": {
+        "@id": "{{SITE_BASE}}/#organization"
+      },
+      "copyrightYear": 2026,
+      "isAccessibleForFree": true,
       "mainEntityOfPage": {
         "@id": "{{SITE_BASE}}/blog/zivo-vs-anki-where-spaced-review-fits/#webpage"
       },
@@ -122,9 +185,43 @@
       },
       "articleSection": "Zivo Guides",
       "keywords": "spaced repetition, anki, ai tutor, flashcards, study workflow",
+      "about": [
+        {
+          "@type": "Thing",
+          "name": "Zivo Guides"
+        },
+        {
+          "@type": "Thing",
+          "name": "spaced repetition"
+        },
+        {
+          "@type": "Thing",
+          "name": "anki"
+        },
+        {
+          "@type": "Thing",
+          "name": "ai tutor"
+        },
+        {
+          "@type": "Thing",
+          "name": "flashcards"
+        },
+        {
+          "@type": "Thing",
+          "name": "study workflow"
+        }
+      ],
       "wordCount": 1625,
       "timeRequired": "PT7M",
       "inLanguage": "en",
+      "speakable": {
+        "@type": "SpeakableSpecification",
+        "cssSelector": [
+          "h1",
+          ".blog-answer p",
+          ".blog-takeaways li"
+        ]
+      },
       "citation": [
         {
           "@type": "CreativeWork",
@@ -158,6 +255,9 @@
     {
       "@type": "FAQPage",
       "@id": "{{SITE_BASE}}/blog/zivo-vs-anki-where-spaced-review-fits/#faq",
+      "mainEntityOfPage": {
+        "@id": "{{SITE_BASE}}/blog/zivo-vs-anki-where-spaced-review-fits/#webpage"
+      },
       "mainEntity": [
         {
           "@type": "Question",
@@ -224,11 +324,11 @@
 <main id="main">
   <section class="page-hero blog-post-hero">
     <div class="wrap">
-      <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span>/</span><a href="../">Blog</a><span>/</span><span aria-current="page">Zivo vs Anki: Where Spaced Review Fits Best</span></nav>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span>/</span><a href="../">Blog</a><span>/</span><a href="../category/zivo-guides/">Zivo Guides</a><span>/</span><span aria-current="page">Zivo vs Anki: Where Spaced Review Fits Best</span></nav>
       <p class="kicker">Zivo Guides</p>
       <h1>Zivo vs Anki: Where Spaced Review Fits Best</h1>
       <p class="lead">Anki schedules better, a tutor explains better. A plain guide to which review items belong in a long-running deck and which should come from your own uploads.</p>
-      <p class="blog-meta"><span class="blog-chip">Zivo Guides</span> <span>By Zivo Learning Team</span> <span aria-hidden="true">·</span> <time datetime="2026-12-26">26 December 2026</time> <span aria-hidden="true">·</span> <span>7 min read</span></p>
+      <p class="blog-meta"><a class="blog-chip" href="../category/zivo-guides/">Zivo Guides</a> <span>By <a href="../../about/">Zivo Learning Team</a></span> <span aria-hidden="true">·</span> <span>Published <time datetime="2026-12-26">26 December 2026</time></span> <span aria-hidden="true">·</span> <span>Updated <time datetime="2026-12-26">26 December 2026</time></span> <span aria-hidden="true">·</span> <span>7 min read</span></p>
     </div>
   </section>
 
@@ -281,13 +381,13 @@
 <p>At the end of a week, close your notes and write down the five to ten things you got wrong or could not say out loud. For each one, apply the rule: long-life item, write it in your own words for your long deck. Unit item, leave it with the explanation and let the review items come back on their own. That is the entire sorting step, and it takes a few minutes.</p>
 <p>Daily review then has one rule: clear what is due, once, in one place. If your long deck is due, do it. If your tutor review items are due, do them. Do not open a fresh explanation unless a due item genuinely fails, in which case read the explanation again and rewrite the item in your own words.</p>
 <p>Teachers and tutors can use the same split when planning a week of lessons. The explanation and the fast checks belong with the material you are teaching this week. The items you want the class to still know in the spring belong in a separate written deck or question set that is short and reused.</p>
-<h2 id="frequently-asked-questions">Frequently asked questions</h2>
-<section class="blog-faq" aria-labelledby="frequently-asked-questions-2"><h2 id="frequently-asked-questions-2">Frequently asked questions</h2><div class="faq-grid"><article class="faq-item"><h3>Is Zivo trying to replace Anki?</h3><p>No, and it would do a worse job at Anki&#x27;s job. Zivo is built to explain material and turn that explanation and your uploads into questions and review items. Anki is built for long-running decks you author and schedule in detail. Use each for the part it is good at.</p></article><article class="faq-item"><h3>Do I still need to write my own cards?</h3><p>For anything you will still need in six months, yes. Writing a card in your own words forces you to decide what the idea actually is. Generated questions are best for fast coverage and for finding gaps, then you rewrite the ones that keep coming back wrong.</p></article><article class="faq-item"><h3>Should I make flashcards before I understand the topic?</h3><p>Usually not. Cards made from material you have not understood turn into word matching. Get the explanation, say it out loud in your own words, and then write the card.</p></article><article class="faq-item"><h3>How do I know a generated question is worth reviewing?</h3><p>Check it against your notes or textbook, and ask whether it tests a concept or a stray detail from one paragraph. Drop the trivia. Keep the questions you would need in an exam or a real problem, and rewrite them plainly.</p></article></div></section>
+<section class="blog-faq" aria-labelledby="frequently-asked-questions"><h2 id="frequently-asked-questions">Frequently asked questions</h2><div class="faq-grid"><article class="faq-item"><h3>Is Zivo trying to replace Anki?</h3><p>No, and it would do a worse job at Anki&#x27;s job. Zivo is built to explain material and turn that explanation and your uploads into questions and review items. Anki is built for long-running decks you author and schedule in detail. Use each for the part it is good at.</p></article><article class="faq-item"><h3>Do I still need to write my own cards?</h3><p>For anything you will still need in six months, yes. Writing a card in your own words forces you to decide what the idea actually is. Generated questions are best for fast coverage and for finding gaps, then you rewrite the ones that keep coming back wrong.</p></article><article class="faq-item"><h3>Should I make flashcards before I understand the topic?</h3><p>Usually not. Cards made from material you have not understood turn into word matching. Get the explanation, say it out loud in your own words, and then write the card.</p></article><article class="faq-item"><h3>How do I know a generated question is worth reviewing?</h3><p>Check it against your notes or textbook, and ask whether it tests a concept or a stray detail from one paragraph. Drop the trivia. Keep the questions you would need in an exam or a real problem, and rewrite them plainly.</p></article></div></section>
         </div>
         <section class="blog-sources" aria-labelledby="blog-sources-title">
           <h2 id="blog-sources-title">Sources and further reading</h2>
           <ol><li><a href="https://zivo.fyi/site/how-it-works/" rel="noopener" target="_blank">How Zivo teaches - the tutoring loop and Learning Ledger</a> <span class="blog-source-site">Zivo</span></li><li><a href="https://zivo.fyi/site/faq/" rel="noopener" target="_blank">Zivo FAQ - study blocks, flashcards and review</a> <span class="blog-source-site">Zivo</span></li><li><a href="https://zivo.fyi/site/compare/" rel="noopener" target="_blank">Compare - Zivo vs a chatbot or flashcard app</a> <span class="blog-source-site">Zivo</span></li></ol>
         </section>
+        <p class="blog-cite"><b>Cite this guide:</b> Zivo Learning Team, <a href="{{SITE_BASE}}/blog/zivo-vs-anki-where-spaced-review-fits/">Zivo vs Anki: Where Spaced Review Fits Best</a> (Zivo Blog, updated <time datetime="2026-12-26">26 December 2026</time>).</p>
         <section class="blog-cta" aria-label="Try this in Zivo">
       <div class="cta-band blog-cta-band">
         <div>
@@ -306,7 +406,7 @@
       <aside class="blog-side" aria-label="Article sidebar">
         <nav class="card blog-toc" aria-label="On this page">
           <b>On this page</b>
-          <ol><li><a href="#what-anki-does-well-and-what-it-quietly-assumes">What Anki does well (and what it quietly assumes)</a></li><li><a href="#what-a-tutor-first-workflow-does-well">What a tutor-first workflow does well</a></li><li><a href="#a-side-by-side-look-at-the-two-jobs">A side-by-side look at the two jobs</a></li><li><a href="#how-to-decide-where-each-review-item-lives">How to decide where each review item lives</a></li><li><a href="#how-zivo-fits-if-you-want-explanation-first">How Zivo fits if you want explanation first</a></li><li><a href="#a-weekly-routine-that-uses-both-without-doubling-your-work">A weekly routine that uses both without doubling your work</a></li><li><a href="#frequently-asked-questions">Frequently asked questions</a></li><li><a href="#frequently-asked-questions-2">Frequently asked questions</a></li></ol>
+          <ol><li><a href="#what-anki-does-well-and-what-it-quietly-assumes">What Anki does well (and what it quietly assumes)</a></li><li><a href="#what-a-tutor-first-workflow-does-well">What a tutor-first workflow does well</a></li><li><a href="#a-side-by-side-look-at-the-two-jobs">A side-by-side look at the two jobs</a></li><li><a href="#how-to-decide-where-each-review-item-lives">How to decide where each review item lives</a></li><li><a href="#how-zivo-fits-if-you-want-explanation-first">How Zivo fits if you want explanation first</a></li><li><a href="#a-weekly-routine-that-uses-both-without-doubling-your-work">A weekly routine that uses both without doubling your work</a></li><li><a href="#frequently-asked-questions">Frequently asked questions</a></li></ol>
         </nav>
         <div class="card blog-side-card">
           <b>Study this with Zivo</b>
@@ -315,7 +415,7 @@
         </div>
         <div class="card blog-side-card blog-side-note">
           <b>Editorial note</b>
-          <p>Drafted with the Zivo content agent using public research sources and checked before publishing. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.</p>
+          <p>Drafted with the Zivo content agent using public research sources, then checked and edited by the <a href="../../about/">Zivo Learning Team</a>. Learning advice here is general study guidance, not medical or exam-outcome advice.</p>
         </div>
       </aside>
     </div>
@@ -328,13 +428,13 @@
         <h2 id="blog-related-title">Related guides</h2>
       </div>
       <div class="blog-grid blog-grid-3">
-        <article class="blog-card" data-category="zivo-guides">
-          <a class="blog-card-link" href="../how-to-study-with-audiobooks/">
-            <span class="blog-card-cover"><img src="../how-to-study-with-audiobooks/hero-student-writing-note-b3695576.jpg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+        <article class="blog-card" data-category="study-systems">
+          <a class="blog-card-link" href="../how-to-make-flashcards-that-work/">
+            <span class="blog-card-cover"><img src="../how-to-make-flashcards-that-work/hero-study-desk-notebook-pen-c7fdbee7.jpg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
             <span class="blog-card-body">
-              <span class="blog-card-meta"><span class="blog-chip">Zivo Guides</span><span><time datetime="2026-12-26">26 December 2026</time> · 8 min read</span></span>
-              <h3>How to Study With Audiobooks: Active Listening That Actually Sticks</h3>
-              <p>Audio learning works when listening stops being background noise: pick the right chapters, follow along with small cues, and finish each chapter with a short recall check.</p>
+              <span class="blog-card-meta"><span class="blog-chip">Study Systems</span><span><time datetime="2026-12-12">12 December 2026</time> · 6 min read</span></span>
+              <h3>How to Make Flashcards That Work (Rules, Examples and Mistakes)</h3>
+              <p>Good flashcards ask one precise question and make you retrieve the answer. Bad cards feel familiar. Learn rules, examples and fixes for cards that keep failing.</p>
               <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
             </span>
           </a>
@@ -350,13 +450,13 @@
             </span>
           </a>
         </article>
-        <article class="blog-card" data-category="zivo-guides">
-          <a class="blog-card-link" href="../how-to-remember-numbers-peg-system/">
-            <span class="blog-card-cover"><img src="../how-to-remember-numbers-peg-system/cover.svg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+        <article class="blog-card" data-category="edtech">
+          <a class="blog-card-link" href="../what-is-an-ai-tutor-plain-guide/">
+            <span class="blog-card-cover"><img src="../what-is-an-ai-tutor-plain-guide/hero-teacher-helping-student-classroo-1f2d4360.jpg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
             <span class="blog-card-body">
-              <span class="blog-card-meta"><span class="blog-chip">Zivo Guides</span><span><time datetime="2026-11-26">26 November 2026</time> · 8 min read</span></span>
-              <h3>How to Remember Numbers: The 00 to 99 Peg System</h3>
-              <p>Turn digits into characters, pairs into scenes and scenes into a story. A step-by-step explanation of the 00 to 99 number peg method and how to practise it.</p>
+              <span class="blog-card-meta"><span class="blog-chip">Education Technology</span><span><time datetime="2026-12-26">26 December 2026</time> · 9 min read</span></span>
+              <h3>What Is an AI Tutor? A Plain-Language Guide for Students and Teachers</h3>
+              <p>An AI tutor is more than a chat window: it keeps a record of what you know, makes you try first and checks you later. Here is how to tell one from a chatbot and use it well.</p>
               <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
             </span>
           </a>
