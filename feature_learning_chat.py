@@ -4,6 +4,7 @@
 Routes:
     GET  /api/learning/state?session_id=
     GET  /api/learning/prefs
+    GET  /api/learning/code_languages
     GET  /api/learning/spine?session_id=
     GET  /api/learning/proofs
     GET  /api/learning/lesson?question=&mode=&topic=
@@ -27,6 +28,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, urlparse
 
 import chat_learning
+import code_languages
 import history_db
 import tutor_harness
 
@@ -4614,6 +4616,16 @@ def handle_get(handler: Any, path: str) -> bool:
         if path == "/api/learning/prefs":
             prefs = _load_prefs()
             handler._send(200, {"ok": True, "prefs": prefs})
+            return True
+        if path == "/api/learning/code_languages":
+            info = code_languages.info()
+            handler._send(200, {
+                "ok": True,
+                "languages": info["languages"],
+                "source": info["source"],
+                "fetched_at": info["fetched_at"],
+                "count": info["count"],
+            })
             return True
         if path == "/api/learning/spine":
             q = _query(handler)

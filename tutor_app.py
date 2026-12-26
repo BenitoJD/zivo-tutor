@@ -1834,6 +1834,16 @@ def _join_live_text(*parts):
     return re.sub(r'\s+', ' ', ' '.join(str(p or '').strip() for p in parts if str(p or '').strip())).strip()
 
 
+def _live_tokens_match(a, b):
+    """Compare two transcript tokens, tolerating case/punctuation and equal bare punctuation."""
+    na = _norm_live_tok(a)
+    nb = _norm_live_tok(b)
+    if na or nb:
+        return bool(na) and na == nb
+    sa = str(a or '').strip().lower()
+    return bool(sa) and sa == str(b or '').strip().lower()
+
+
 def _merge_overlap_words(base_text, new_words, max_overlap=4):
     """Append new_words onto base_text, dropping a verbatim boundary overlap after a mid-speech cut."""
     base_words = str(base_text or '').split()
@@ -1854,29 +1864,44 @@ def _merge_overlap_words(base_text, new_words, max_overlap=4):
 
 
 def _align_after_locked(locked_words, new_words):
-    """Return the slice of new_words strictly after the already-locked prefix (never rewriting locked)."""
-    m = len(locked_words)
+    """Return the slice of new_words strictly after the already-locked prefix.
+
+    Align the locked token sequence to the best-matching prefix of new_words
+    (LCS edit distance; ties prefer more matched tokens then the shorter prefix).
+    This tolerates ASR substitutions, insertions before/inside the locked prefix
+    and deletions of locked tokens without rewriting locked words, duplicating
+    them in the tail, or dropping genuinely new words after the boundary.
+    """
+    m = len(locked_words or [])
+    new = list(new_words or [])
     if m == 0:
-        return list(new_words)
-    if not new_words:
+        return new
+    if not new:
         return []
-    locked_n = [_norm_live_tok(w) for w in locked_words]
-    new_n = [_norm_live_tok(w) for w in new_words]
-    if len(new_n) >= m and new_n[:m] == locked_n:
-        return list(new_words[m:])
-    # Handle minor 1-2 word drift inside an already-locked prefix by anchoring on the last 1-2 locked tokens.
-    for anchor_len in (2, 1):
-        if m < anchor_len:
-            continue
-        anchor = locked_n[-anchor_len:]
-        if not any(anchor):
-            continue
-        lo = max(anchor_len, m - 2)
-        hi = min(len(new_n), m + 2)
-        for end in range(lo, hi + 1):
-            if new_n[end - anchor_len:end] == anchor:
-                return list(new_words[end:])
-    return list(new_words[m:]) if len(new_words) > m else []
+    n = len(new)
+    prev = [0] * (n + 1)
+    for lw in locked_words:
+        cur = [0] * (n + 1)
+        for j in range(1, n + 1):
+            if _live_tokens_match(lw, new[j - 1]):
+                cur[j] = prev[j - 1] + 1
+            else:
+                cur[j] = prev[j] if prev[j] >= cur[j - 1] else cur[j - 1]
+        prev = cur
+    best_j = 0
+    best_cost = None
+    best_matches = -1
+    for j in range(n + 1):
+        # Equivalent to insert/delete cost 1, substitution cost 2 (maximize LCS,
+        # then prefer the shortest consumed prefix so drifted tail words stay).
+        cost = m + j - 2 * prev[j]
+        matches = prev[j]
+        if (best_cost is None or cost < best_cost
+                or (cost == best_cost and matches > best_matches)):
+            best_cost = cost
+            best_matches = matches
+            best_j = j
+    return new[best_j:]
 
 
 def _tail_is_silent(pcm, sr=16000):
@@ -1914,13 +1939,18 @@ def _slice_pcm(pcm_parts, start_sample, end_sample):
     return np.concatenate(out) if len(out) > 1 else out[0].copy()
 
 
-def _find_segment_split(seg_pcm, window_max, available):
+def _find_segment_split(seg_pcm, window_max, available, min_cut=0):
     """Pick a clean phrase split inside seg_pcm (len <= window_max).
+
+    ``min_cut`` is the minimum sample offset that may be cut; the caller sets it
+    to the end of the audio already covered by committed/locked words so a
+    rollover never restarts before locked text and re-commits it.
 
     Returns (cut_samples, next_offset_samples, had_overlap) or None when the
     active segment still has room and no clean pause boundary is needed yet.
     """
     n = int(seg_pcm.size)
+    min_cut_samples = min(n, max(0, int(min_cut or 0)))
     if n <= 0 or available < int(0.70 * window_max):
         return None
     frame = LISTEN_SILENCE_FRAME_SAMPLES
@@ -1951,15 +1981,25 @@ def _find_segment_split(seg_pcm, window_max, available):
                     p_start -= 1
                 cut = min(n, ((p_start + p_end) // 2) * frame)
                 if cut > 0:
-                    return cut, cut, False
+                    if cut >= min_cut_samples:
+                        return cut, cut, False
+                    if min_cut_samples < p_end * frame:
+                        # The floor is inside this silent run: cut at the floor instead of
+                        # discarding the clean pause and forcing an overlapping fallback.
+                        return min_cut_samples, min_cut_samples, False
+                    # Earlier pauses all cut before the locked audio, so skip straight to the overlap fallback.
+                    break
         else:
             run = 0
     if available < window_max:
         return None
     # Continuous speech hit the window cap with no clear pause: cut at the quietest 100 ms dip
     # with a small overlap so boundary words are not sliced in half, then deduplicate on commit.
-    lo_f = max(0, int(0.55 * window_max) // frame)
-    hi_f = min(n_frames - 2, max(lo_f + 1, int(0.88 * window_max) // frame))
+    # Never cut before the audio whose words are already locked.
+    max_idx = max(0, n_frames - 2)
+    lo_f = max(0, int(0.55 * window_max) // frame, (min_cut_samples + frame - 1) // frame)
+    lo_f = min(lo_f, max_idx)
+    hi_f = max(lo_f, min(max_idx, max(0, int(0.88 * window_max) // frame)))
     best_f = hi_f
     best_e = float('inf')
     if n_frames >= 2:
@@ -1969,6 +2009,8 @@ def _find_segment_split(seg_pcm, window_max, available):
                 best_e = e
                 best_f = idx
         cut = min(n, max(frame * 2, (best_f + 1) * frame))
+        if cut < min_cut_samples:
+            cut = n
     else:
         cut = n
     min_next = max(1, int(0.35 * window_max))
@@ -2109,8 +2151,7 @@ def _apply_live_interim(item, text, snap_start, pcm_snapshot, is_closing=False,
     prev_tail = _align_after_locked(locked, prev_words)
     lcp = 0
     for a, b in zip(prev_tail, tail_words):
-        na, nb = _norm_live_tok(a), _norm_live_tok(b)
-        if na and na == nb:
+        if _live_tokens_match(a, b):
             lcp += 1
         else:
             break
@@ -2190,7 +2231,11 @@ def _feed_cloud_live_listen(item, pcm, skip_interim=False):
             window_max = int(LISTEN_CLOUD_INTERIM_WINDOW_SEC * 16000)
             seg_end = min(samples, seg_start + window_max)
             seg_pcm = _slice_pcm(item['pcm_parts'], seg_start, seg_end)
-            split = _find_segment_split(seg_pcm, window_max, available)
+            # Locked words came from the snapshot ending at last_submit_samples;
+            # never roll the segment start to before that audio or those words
+            # would be transcribed and committed a second time.
+            min_cut = max(0, last_sub - seg_start)
+            split = _find_segment_split(seg_pcm, window_max, available, min_cut=min_cut)
             is_closing = False
             next_seg_start = None
             had_overlap = False
@@ -2203,7 +2248,10 @@ def _feed_cloud_live_listen(item, pcm, skip_interim=False):
                 pcm_snapshot = seg_pcm
             if pcm_snapshot.size > 0:
                 item['submitting'] = True
-                item['last_submit_samples'] = samples
+                # Track the absolute end of the submitted snapshot (not total
+                # received samples: after an early pause cut, later buffered
+                # audio has not been transcribed/locked yet).
+                item['last_submit_samples'] = seg_start + int(pcm_snapshot.size)
                 item['last_submit_time'] = now
                 item['interim_audio_samples'] = int(item.get('interim_audio_samples', 0) or 0) + int(pcm_snapshot.size)
                 item['interim_calls'] = int(item.get('interim_calls', 0) or 0) + 1
@@ -2802,6 +2850,17 @@ def _handle_verify_fast_turn(handler, data, sid, turn_id_key, trace_id=''):
         public_blocks = []
         ask_lang = False
         picked = None
+
+        def _verify_phase(stage):
+            if not bool(data.get('stream')):
+                return
+            try:
+                emit = getattr(handler, '_sse_emit', None)
+                if callable(emit):
+                    emit('phase', {'phase': str(stage or 'code_gen')})
+            except Exception:
+                pass
+
         if spec.get('ask_language'):
             ask_lang = True
             if spec.get('unsupported'):
@@ -2817,11 +2876,27 @@ def _handle_verify_fast_turn(handler, data, sid, turn_id_key, trace_id=''):
                     prefs = chat_learning.save_prefs(_upd_demand)
                 except Exception:
                     pass
-                reply = '%s is not supported for code checks yet. I can check Python, JavaScript or SQL - which would you like?' % label
+                reply = '%s is not supported for code checks yet. Pick any language from the LeetCode list.' % label
             else:
-                reply = 'Which language should the snippet be in? Python, JavaScript, SQL, or Surprise me.'
+                reply = 'Which language should the snippet be in? Pick any LeetCode language, or Surprise me.'
         else:
-            picked = code_verify.supply_card(dict(spec, session_id=sid), state, prefs)
+            _verify_phase('code_gen')
+            _cancel_key = trace_id or turn_id_key or ''
+            _verify_cancel = threading.Event()
+            if _cancel_key:
+                with CHAT_CANCEL_LOCK:
+                    active_chat_cancels[_tkey(_cancel_key)] = _verify_cancel
+            try:
+                picked = code_verify.supply_card(dict(spec, session_id=sid), state, prefs,
+                                                 on_progress=_verify_phase, cancel_event=_verify_cancel)
+            finally:
+                if _cancel_key:
+                    with CHAT_CANCEL_LOCK:
+                        active_chat_cancels.pop(_tkey(_cancel_key), None)
+            if _verify_cancel.is_set():
+                print('[code_verify] generation cancelled by learner session=%s' % sid, flush=True)
+                handler._send(200, {'ok': True, 'cancelled': True, 'session_id': sid, 'transcript': text})
+                return True
             if picked and picked.get('block'):
                 block = picked['block']
                 task = block.get('task') or 'check'
@@ -2832,7 +2907,7 @@ def _handle_verify_fast_turn(handler, data, sid, turn_id_key, trace_id=''):
                 blocks_save = [block]
                 public_blocks = [code_verify.project_block(block, None)]
             else:
-                reply = 'I could not build a code check just now. Let us try a quick explanation instead.'
+                reply = 'I could not generate a fresh code check just now. Try again, or pick another language.'
         saved = history_db.save_turn(
             sid, text, reply, blocks=blocks_save, followups=[], reasoning_effort='max',
             llm_runner='pi', sources=[], turn_id=turn_id_key or None,
@@ -2874,6 +2949,10 @@ def _handle_verify_fast_turn(handler, data, sid, turn_id_key, trace_id=''):
                     emit('answer', {'text': reply, 'chars': len(reply)})
             except Exception:
                 pass
+        try:
+            _code_langs = code_verify.available_languages() if ask_lang else []
+        except Exception:
+            _code_langs = []
         body = {
             'ok': True, 'session_id': sid, 'transcript': text, 'reply': reply,
             'quiz': None, 'diagram': None, 'diagram_engine': None, 'diagram_job': None,
@@ -2892,10 +2971,12 @@ def _handle_verify_fast_turn(handler, data, sid, turn_id_key, trace_id=''):
             'document_ids': [], 'inherited_document_ids': [], 'citations': [], 'context_refs': [],
             'assistant_message_id': aid, 'user_message_id': uid, 'session_title': title,
             'verify_language_ask': ask_lang,
-            'verify_language_ask_languages': ['Python', 'JavaScript', 'SQL'] if ask_lang else [],
+            'verify_language_ask_languages': _code_langs if ask_lang else [],
             'verify': {'language': spec.get('language') or '', 'task': spec.get('task') or 'check',
                        'level': spec.get('level') or 'core', 'source': (picked or {}).get('source') or '',
-                       'unsupported': spec.get('unsupported') or ''},
+                       'unsupported': spec.get('unsupported') or '',
+                       'failed': (not ask_lang) and not (picked and picked.get('block')),
+                       'languages': _code_langs if ask_lang else []},
             'timings': {'asr_sec': 0.0, 'llm_sec': 0.0, 'llm_first_sec': 0.0, 'diagram_sec': 0.0, 'tts_sec': 0.0, 'total_sec': 0.0},
             'usage': {},
         }
@@ -3933,7 +4014,7 @@ class H(BaseHTTPRequestHandler):
         raw_seg = (q.get('seg') or [''])[0].strip().lower()
         seg_index = None
         text_to_speak = content
-        if raw_seg and raw_seg not in ('full', 'all', '0'):
+        if raw_seg and raw_seg not in ('full', 'all'):
             try:
                 seg_index = int(raw_seg)
             except ValueError:

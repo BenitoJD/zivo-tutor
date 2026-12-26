@@ -351,6 +351,258 @@ class CloudLiveListeningTests(unittest.TestCase):
             self.assertEqual(item['partial_text'], 'ticket booking website and I want')
         tutor_app.cancel_live_listen(lid)
 
+    def test_locked_alignment_tolerates_asr_insertions_and_deletions(self):
+        # Prefix insertions should not re-emit locked words; deleted locked words should not drop new words.
+        self.assertEqual(
+            tutor_app._align_after_locked(['a', 'b', 'c'], ['x', 'y', 'z', 'a', 'b', 'c', 'd']),
+            ['d'],
+        )
+        self.assertEqual(
+            tutor_app._align_after_locked(['a', 'b', 'c', 'd', 'e'], ['a', 'b', 'c', 'f', 'g', 'h']),
+            ['f', 'g', 'h'],
+        )
+        self.assertEqual(tutor_app._align_after_locked(['a', 'b', 'c'], ['a', 'b', 'd']), ['d'])
+        self.assertEqual(tutor_app._align_after_locked(['a', 'b', 'c'], ['a', 'c', 'd']), ['d'])
+        self.assertEqual(tutor_app._align_after_locked(['a', 'b', 'c'], ['a', 'x', 'c', 'd']), ['d'])
+        self.assertEqual(tutor_app._align_after_locked(['a', 'b', 'c'], ['a', 'b']), [])
+        self.assertEqual(tutor_app._align_after_locked(['a', 'b', 'c'], ['a', 'b', 'c', 'd']), ['d'])
+        self.assertEqual(
+            tutor_app._align_after_locked(['very', 'very', 'good'], ['very', 'very', 'very', 'good', 'job']),
+            ['job'],
+        )
+
+        sr = 16000
+        t = np.linspace(0, 1.0, sr, endpoint=False, dtype='float32')
+        active_pcm = (0.15 * np.sin(2 * np.pi * 220 * t)).astype('float32')
+        item = tutor_app.start_live_listen(language='en')
+        lid = item['id']
+        with item['lock']:
+            tutor_app._apply_live_interim(item, 'I am a final year computer', 0, active_pcm)
+            tutor_app._apply_live_interim(item, 'I am a final year computer science web', 0, active_pcm)
+            # ASR copies three pockets of the already-locked prefix on the next pass.
+            tutor_app._apply_live_interim(
+                item, 'I am a I am a final year computer science website', 0, active_pcm,
+            )
+            self.assertEqual(item['partial_text'], 'I am a final year computer science website')
+            self.assertNotIn('final year computer final year computer', item['partial_text'])
+            self.assertEqual(item['last_committed'] + item['last_tentative'], item['partial_text'])
+        tutor_app.cancel_live_listen(lid)
+
+        item = tutor_app.start_live_listen(language='en')
+        lid = item['id']
+        with item['lock']:
+            tutor_app._apply_live_interim(item, 'I am a final year computer', 0, active_pcm)
+            tutor_app._apply_live_interim(item, 'I am a final year computer science', 0, active_pcm)
+            tutor_app._apply_live_interim(item, 'I am a final year computer science project', 0, active_pcm)
+            self.assertEqual(item['last_committed'], 'I am a final year computer science')
+            # ASR drops the trailing locked word "science" and adds two new words;
+            # neither new word may be dropped from the live transcript.
+            tutor_app._apply_live_interim(
+                item, 'I am a final year computer website please', 0, active_pcm,
+            )
+            self.assertEqual(item['last_committed'], 'I am a final year computer science')
+            self.assertEqual(item['partial_text'], 'I am a final year computer science website please')
+            # Same deletion inside a closing rollover snapshot: locked prefix stays and
+            # the genuinely new tail is preserved.
+            tutor_app._apply_live_interim(
+                item, 'I am a final year building things today', 0, active_pcm,
+                is_closing=True, next_seg_start=16000, had_overlap=False,
+            )
+            self.assertEqual(
+                item['base_committed'],
+                'I am a final year computer science building things today',
+            )
+            self.assertEqual(item['last_tentative'], '')
+            self.assertEqual(item['last_committed'] + item['last_tentative'], item['partial_text'])
+        tutor_app.cancel_live_listen(lid)
+
+    def test_stale_and_closed_interim_results_are_ignored(self):
+        sr = 16000
+        t = np.linspace(0, 1.0, sr, endpoint=False, dtype='float32')
+        active_pcm = (0.15 * np.sin(2 * np.pi * 220 * t)).astype('float32')
+        item = tutor_app.start_live_listen(language='en')
+        lid = item['id']
+        with item['lock']:
+            tutor_app._apply_live_interim(
+                item, 'first segment words', 0, active_pcm,
+                is_closing=True, next_seg_start=16000, had_overlap=False,
+            )
+            expected = 'first segment words'
+            self.assertEqual(item['partial_text'], expected)
+            self.assertEqual(item['seg_start'], 16000)
+            # An out-of-order interim from the old segment is discarded.
+            tutor_app._apply_live_interim(item, 'stale old interim words', 0, active_pcm)
+            self.assertEqual(item['partial_text'], expected)
+            self.assertEqual(item['last_committed'], expected)
+            # A stale closing reply must not advance seg_start or rewrite base text.
+            tutor_app._apply_live_interim(
+                item, 'stale closing words', 0, active_pcm,
+                is_closing=True, next_seg_start=32000, had_overlap=False,
+            )
+            self.assertEqual(item['seg_start'], 16000)
+            self.assertEqual(item['partial_text'], expected)
+            # The current segment's result is accepted and keeps the API sum invariant.
+            tutor_app._apply_live_interim(item, 'second segment', 16000, active_pcm)
+            self.assertEqual(item['partial_text'], 'first segment words second segment')
+            self.assertEqual(item['last_committed'] + item['last_tentative'], item['partial_text'])
+            before_close = item['partial_text']
+        tutor_app.cancel_live_listen(lid)
+        with item['lock']:
+            tutor_app._apply_live_interim(item, 'late result after cancel', 16000, active_pcm)
+            self.assertEqual(item['partial_text'], before_close)
+
+    def test_continuous_speech_multiple_rollovers_is_monotonic_and_consistent(self):
+        sr = 16000
+        duration = 12.0
+        t = np.linspace(0, duration, int(sr * duration), endpoint=False, dtype='float32')
+        audio = (0.15 * np.sin(2 * np.pi * 220 * t)).astype('float32')
+        clock = [1000.0]
+        word_step = 4000
+
+        def fake_time():
+            return clock[0]
+
+        def fake_worker(item, lid, pcm_snapshot, snap_start=0, is_closing=False,
+                        next_seg_start=None, had_overlap=False):
+            try:
+                start_idx = (int(snap_start) + word_step - 1) // word_step
+                end_idx = (int(snap_start) + int(len(pcm_snapshot)) + word_step - 1) // word_step
+                text = ' '.join('w%d' % i for i in range(start_idx, end_idx))
+                with item['lock']:
+                    tutor_app._apply_live_interim(
+                        item, text, snap_start, pcm_snapshot,
+                        is_closing=is_closing, next_seg_start=next_seg_start, had_overlap=had_overlap,
+                    )
+            finally:
+                with item['lock']:
+                    item['submitting'] = False
+
+        with mock.patch.object(tutor_app.time, 'time', fake_time), \
+             mock.patch.object(tutor_app, 'LISTEN_CLOUD_INTERIM_WINDOW_SEC', 4.0), \
+             mock.patch.object(tutor_app, '_cloud_interim_worker', side_effect=fake_worker):
+            item = tutor_app.start_live_listen()
+            lid = item['id']
+            last_committed = ''
+            for i in range(0, len(audio), word_step):
+                clock[0] += 0.25
+                out = tutor_app.feed_live_listen(lid, audio[i:i + word_step])
+                self.assertIsNotNone(out)
+                self.assertEqual(out['committed'] + out['tentative'], out['text'])
+                self.assertTrue(out['committed'].startswith(last_committed))
+                last_committed = out['committed']
+                for _ in range(500):
+                    if not item.get('submitting'):
+                        break
+                    time.sleep(0.001)
+                self.assertFalse(item.get('submitting'))
+            words = item['partial_text'].split()
+            indices = [int(w[1:]) for w in words if w.startswith('w') and w[1:].isdigit()]
+            self.assertGreaterEqual(len(indices), int(duration / 0.25) - 4)
+            self.assertEqual(len(indices), len(set(indices)), item['partial_text'][:500])
+            self.assertEqual(indices, list(range(indices[0], indices[0] + len(indices))))
+            tutor_app.cancel_live_listen(lid)
+
+    def test_segment_split_uses_pause_after_locked_audio(self):
+        sr = 16000
+        t3 = np.linspace(0, 3.0, sr * 3, endpoint=False, dtype='float32')
+        speech3 = (0.16 * np.sin(2 * np.pi * 240 * t3)).astype('float32')
+        pause = np.zeros(int(sr * 0.4), dtype='float32')
+        t1 = np.linspace(0, 1.0, sr, endpoint=False, dtype='float32')
+        speech1 = (0.16 * np.sin(2 * np.pi * 260 * t1)).astype('float32')
+        audio = np.concatenate([speech3, pause, speech1])
+        seg_pcm = audio[:4 * sr]
+        with mock.patch.object(tutor_app, 'LISTEN_CLOUD_INTERIM_WINDOW_SEC', 4.0):
+            # Locked audio ends before the pause: split cleanly at the pause with no overlap.
+            split = tutor_app._find_segment_split(
+                seg_pcm, 4 * sr, len(audio), min_cut=int(2.5 * sr),
+            )
+            self.assertIsNotNone(split)
+            cut, next_off, had_overlap = split
+            self.assertFalse(had_overlap)
+            self.assertEqual(cut, next_off)
+            self.assertGreaterEqual(cut, int(3.0 * sr))
+            self.assertLessEqual(cut, int(3.4 * sr))
+            # The floor falls inside the silent run: use the floor instead of forcing an overlap cut.
+            inside_pause = tutor_app._find_segment_split(
+                seg_pcm, 4 * sr, len(audio), min_cut=int(3.3 * sr),
+            )
+            self.assertIsNotNone(inside_pause)
+            cut2, next_off2, had_overlap2 = inside_pause
+            self.assertFalse(had_overlap2)
+            self.assertEqual(cut2, int(3.3 * sr))
+            self.assertEqual(next_off2, cut2)
+
+    def test_segment_split_respects_locked_audio_floor(self):
+        sr = 16000
+        t3 = np.linspace(0, 3.0, sr * 3, endpoint=False, dtype='float32')
+        speech3 = (0.16 * np.sin(2 * np.pi * 240 * t3)).astype('float32')
+        pause = np.zeros(int(sr * 0.4), dtype='float32')
+        t1 = np.linspace(0, 1.0, sr, endpoint=False, dtype='float32')
+        speech1 = (0.16 * np.sin(2 * np.pi * 260 * t1)).astype('float32')
+        audio = np.concatenate([speech3, pause, speech1])  # pause midpoint ~3.2 s in a 4 s window
+        seg_pcm = audio[:4 * sr]
+        with mock.patch.object(tutor_app, 'LISTEN_CLOUD_INTERIM_WINDOW_SEC', 4.0):
+            # Without a floor the clean pause at ~3.2 s is used.
+            split = tutor_app._find_segment_split(seg_pcm, 4 * sr, len(audio))
+            self.assertIsNotNone(split)
+            self.assertLess(split[0], int(3.4 * sr))
+            # When locked words already cover audio through 3.6 s, the pause cut is
+            # rejected and the overlap fallback cuts at or after that floor.
+            safe = tutor_app._find_segment_split(seg_pcm, 4 * sr, len(audio), min_cut=int(3.6 * sr))
+            self.assertIsNotNone(safe)
+            cut, next_off, had_overlap = safe
+            self.assertGreaterEqual(cut, int(3.6 * sr))
+            self.assertTrue(had_overlap)
+            self.assertLess(next_off, cut)
+
+    def test_rollover_never_recommits_locked_audio(self):
+        sr = 16000
+        duration = 9.0
+        t = np.linspace(0, duration, int(sr * duration), endpoint=False, dtype='float32')
+        audio = (0.15 * np.sin(2 * np.pi * 220 * t)).astype('float32')
+        audio[int(3.0 * sr):int(3.4 * sr)] = 0.0  # pause early in the stream, well before the 8 s cap
+        clock = [1000.0]
+        word_step = 4000  # one synthetic word per 250 ms of absolute stream audio
+
+        def fake_time():
+            return clock[0]
+
+        def fake_worker(item, lid, pcm_snapshot, snap_start=0, is_closing=False,
+                        next_seg_start=None, had_overlap=False):
+            try:
+                start_idx = (int(snap_start) + word_step - 1) // word_step
+                end_idx = (int(snap_start) + int(len(pcm_snapshot)) + word_step - 1) // word_step
+                text = ' '.join('w%d' % i for i in range(start_idx, end_idx))
+                with item['lock']:
+                    tutor_app._apply_live_interim(
+                        item, text, snap_start, pcm_snapshot,
+                        is_closing=is_closing, next_seg_start=next_seg_start, had_overlap=had_overlap,
+                    )
+            finally:
+                with item['lock']:
+                    item['submitting'] = False
+
+        with mock.patch.object(tutor_app.time, 'time', fake_time), \
+             mock.patch.object(tutor_app, '_cloud_interim_worker', side_effect=fake_worker):
+            item = tutor_app.start_live_listen()
+            lid = item['id']
+            for i in range(0, len(audio), 4000):
+                clock[0] += 0.25
+                tutor_app.feed_live_listen(lid, audio[i:i + 4000])
+                for _ in range(500):
+                    if not item.get('submitting'):
+                        break
+                    time.sleep(0.001)
+                self.assertFalse(item.get('submitting'))
+            words = item['partial_text'].split()
+            indices = [int(w[1:]) for w in words if w.startswith('w') and w[1:].isdigit()]
+            self.assertTrue(indices)
+            # Rollover must keep every spoken word once, in order: no repeating chunks.
+            self.assertEqual(len(indices), len(set(indices)), item['partial_text'][:500])
+            self.assertEqual(indices, sorted(indices))
+            self.assertEqual(indices, list(range(indices[0], indices[0] + len(indices))))
+            tutor_app.cancel_live_listen(lid)
+
     def test_final_query_flag_skips_spawning_interim_worker(self):
         item = tutor_app.start_live_listen()
         lid = item['id']

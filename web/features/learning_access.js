@@ -228,6 +228,17 @@
     try { if (z && typeof z.stopSpeak === 'function') z.stopSpeak(); } catch (e) {}
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
   }
+  function cancelCallAudio() {
+    stopSpeak();
+    try { if (window.ZivoVoice && typeof window.ZivoVoice.stop === 'function') window.ZivoVoice.stop(); } catch (e) {}
+    try { if (typeof window.stopAck === 'function') window.stopAck(); } catch (e) {}
+    try { if (window.ZivoListen && typeof window.ZivoListen.pause === 'function') window.ZivoListen.pause(); } catch (e) {}
+    try { if (typeof window.stopSpokenPlayback === 'function') window.stopSpokenPlayback(); } catch (e) {}
+    try {
+      var a = getAudioEl();
+      if (a && !a.paused) a.pause();
+    } catch (e) {}
+  }
   function askZivo(text) {
     var t = String(text == null ? '' : text).trim();
     if (!t) return;
@@ -3635,10 +3646,11 @@
     setTimeout(updateCallLive, 1600);
   }
   function callRepeat() {
-    if (callRepeatOn) { stopSpeak(); resetCallRepeat(); callStatus('Repeat stopped.'); return; }
+    if (callRepeatOn) { cancelCallAudio(); resetCallRepeat(); callStatus('Repeat stopped.'); return; }
     var d = callLiveText();
     if (!d.ai) { callStatus('No answer to repeat yet. Start the call and ask a question.'); return; }
-    stopSpeak();
+    resetCallRepeat();
+    cancelCallAudio();
     var ok = doSpeak(d.ai, callSpeakOpts());
     if (!ok) { callStatus('Read aloud is not available right now.'); return; }
     callRepeatOn = true;

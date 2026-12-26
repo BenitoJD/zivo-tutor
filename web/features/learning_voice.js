@@ -12,6 +12,10 @@
   var DIAGRAM_SELECTOR = '.diagram-card, .zl-diagram, .zl-diagram-card, .zl-visual, [data-zl-diagram]';
   var FILLER_PHRASES = ['you know', 'i mean', 'kind of', 'sort of', 'basically', 'literally', 'actually', 'honestly', 'um', 'uh', 'erm', 'ah', 'hmm', 'mmm', 'like', 'well'];
   var BACKCHANNEL_RE = /^((mm+|mhm+|umm+|uh-huh|uh huh|uh-?hum|mm-hm+|mm hmm+|mm hm|okay|ok|right|yeah|yes|yep|yup|sure|alright|got it|hmm+|mm-hmm)[\s.,!?]*)+$/i;
+  var BARGE_MAX_RESTARTS = 6;
+  var BARGE_RETRY_BASE_MS = 350;
+  var BARGE_RETRY_MAX_MS = 4000;
+  var BARGE_COMMAND_ONLY_RE = /^(?:(?:please|hey zivo|zivo|ok|okay)\s+)*(?:stop|enough|be quiet|cancel that|slower|slow down|more slowly|too fast|(?:go )?back(?: one)?(?: idea| sentence| step)?|example|(?:give (?:me )?)?(?:a |an? )?(?:(?:quick|concrete)\s+)*example|wait(?: a (?:second|sec|secs|minute|moment))?|hold on|pause|hang on)(?:\s+(?:please|now|zivo))?$/i;
   var CHAPTER_NAMES = ['Where we started', 'The big idea', 'Step by step', 'A common trap', 'Your turn'];
 
   var V = {
@@ -1245,6 +1249,11 @@
     rec: null,
     recWanted: false,
     recBlocked: false,
+    recExhausted: false,
+    recFailures: 0,
+    recTimer: 0,
+    directPlaying: false,
+    directSeq: 0,
     lastHeard: '',
     lastActedAt: 0,
     lastAction: ''
@@ -1439,6 +1448,7 @@
       starts: deriveFixedStarts(meta, sentences),
       row: findRowForMeta(meta),
       manualPaused: false,
+      replayText: '',
       onAudio: null
     };
     Strip.active = item;
@@ -1446,6 +1456,9 @@
     Strip.lastActedAt = 0;
     Strip.lastAction = '';
     Strip.recBlocked = false;
+    Strip.recExhausted = false;
+    Strip.recFailures = 0;
+    Strip.directPlaying = false;
     var dom = V.el.strip;
     dom.wrap.hidden = false;
     dom.wrap.classList.add('is-live');
@@ -1453,8 +1466,17 @@
     updateStripButtons();
     syncStripPauseLabel();
     updateStripNow();
-    item.onAudio = function () {
+    item.onAudio = function (ev) {
       if (Strip.active !== item) return;
+      var audio = appAudio();
+      var type = ev && ev.type;
+      if (type === 'pause' && audio && audio.paused && !audio.ended && !Strip.directPlaying) {
+        item.manualPaused = true;
+        stopBargeIn();
+      } else if (type === 'play' && audio && !audio.paused && !Strip.directPlaying && item.manualPaused) {
+        item.manualPaused = false;
+        resumeBargeIn(item);
+      }
       syncStripPauseLabel();
       updateStripNow();
     };
@@ -1473,13 +1495,14 @@
     }, 350);
     Strip.keyHandler = function (e) { onStripKey(e, token); };
     document.addEventListener('keydown', Strip.keyHandler, false);
-    startBargeIn(item);
+    startBargeIn(item, { resetBlocked: true, resetFailures: true });
     return token;
   }
 
   function stripCleanup() {
     var item = Strip.active;
     Strip.active = null;
+    cancelStripDirect();
     if (Strip.timer) { clearInterval(Strip.timer); Strip.timer = 0; }
     if (Strip.keyHandler) {
       try { document.removeEventListener('keydown', Strip.keyHandler, false); } catch (e) {}
@@ -1537,6 +1560,65 @@
     if (Strip.active) stripFinish(Strip.active.token);
   }
 
+  function clearBargeTimer() {
+    if (Strip.recTimer) {
+      try { clearTimeout(Strip.recTimer); } catch (e) {}
+      Strip.recTimer = 0;
+    }
+  }
+
+  function bargeRestartDelay(failures) {
+    var n = Math.max(0, Number(failures) || 0);
+    return Math.min(BARGE_RETRY_MAX_MS, BARGE_RETRY_BASE_MS * Math.pow(2, n));
+  }
+
+  function bargeCanRun(item) {
+    return !!(item && Strip.active === item && Strip.recWanted && !Strip.recBlocked &&
+      !Strip.recExhausted && !Strip.directPlaying && !item.manualPaused && canRecognize());
+  }
+
+  function scheduleBargeRestart(item) {
+    if (!bargeCanRun(item)) return;
+    if (Strip.recFailures >= BARGE_MAX_RESTARTS) {
+      Strip.recExhausted = true;
+      clearBargeTimer();
+      return;
+    }
+    var delay = bargeRestartDelay(Strip.recFailures);
+    Strip.recFailures += 1;
+    clearBargeTimer();
+    Strip.recTimer = setTimeout(function () {
+      Strip.recTimer = 0;
+      if (bargeCanRun(item) && !Strip.rec) stripStartRec();
+    }, delay);
+  }
+
+  function beginStripDirect() {
+    Strip.directSeq = (Number(Strip.directSeq) || 0) + 1;
+    Strip.directPlaying = true;
+    stopBargeIn();
+    return Strip.directSeq;
+  }
+
+  function endStripDirect(seq) {
+    if (seq === Strip.directSeq) Strip.directPlaying = false;
+  }
+
+  function cancelStripDirect() {
+    Strip.directSeq = (Number(Strip.directSeq) || 0) + 1;
+    Strip.directPlaying = false;
+  }
+
+  function resumeBargeIn(item) {
+    if (!item || Strip.active !== item) return;
+    if (!canRecognize() || Strip.recBlocked || Strip.directPlaying || item.manualPaused) return;
+    Strip.recExhausted = false;
+    Strip.recFailures = 0;
+    Strip.recWanted = true;
+    clearBargeTimer();
+    if (!Strip.rec) stripStartRec();
+  }
+
   function stripPauseToggle(force) {
     var item = Strip.active;
     if (!item) return;
@@ -1544,17 +1626,23 @@
     if (!audio) return;
     var wantPause = (force === true) ? true : ((force === false) ? false : !audio.paused);
     if (wantPause) {
+      cancelStripDirect();
       stopTtsAudio();
       try { audio.pause(); } catch (e) {}
       item.manualPaused = true;
+      stopBargeIn();
       setStripStatus('Paused. Press Resume to continue.');
     } else {
+      cancelStripDirect();
       stopTtsAudio();
+      item.manualPaused = false;
+      var started = false;
       try {
         var p = audio.play();
+        started = true;
         if (p && typeof p.catch === 'function') p.catch(function () {});
       } catch (e) {}
-      item.manualPaused = false;
+      if (started) resumeBargeIn(item);
       setStripStatus('');
     }
     syncStripPauseLabel();
@@ -1571,11 +1659,20 @@
       try { audio.currentTime = starts[target]; } catch (e) {}
     }
     stopTtsAudio();
+    item.replayText = sentence;
+    item.manualPaused = true;
+    var directSeq = beginStripDirect();
     setStripStatus(label);
     var meta = item.meta || {};
     playDirectTts(sentence, { speed: speed, voice: meta.voice, language: meta.voice_language }).then(function (ok) {
-      if (Strip.active !== item) return;
+      if (Strip.active !== item || directSeq !== Strip.directSeq) return;
+      endStripDirect(directSeq);
       setStripStatus(ok ? okStatus : failStatus);
+      syncStripPauseLabel();
+    }, function () {
+      if (Strip.active !== item || directSeq !== Strip.directSeq) return;
+      endStripDirect(directSeq);
+      setStripStatus(failStatus);
       syncStripPauseLabel();
     });
     syncStripPauseLabel();
@@ -1607,6 +1704,7 @@
     var idx = currentSentenceIndex(item);
     var target = Math.min(n - 1, idx + 1);
     var starts = stripStarts(item, audio);
+    cancelStripDirect();
     stopTtsAudio();
     if (audio && starts[target] !== undefined && isFinite(starts[target])) {
       try { audio.pause(); } catch (e) {}
@@ -1615,16 +1713,28 @@
         var p = audio.play();
         if (p && typeof p.catch === 'function') p.catch(function () {});
       } catch (e) {}
+      item.manualPaused = false;
+      item.replayText = '';
+      resumeBargeIn(item);
       setStripStatus('Jumped to the next idea.');
       syncStripPauseLabel();
       return;
     }
     try { if (audio) audio.pause(); } catch (e) {}
+    item.manualPaused = true;
+    item.replayText = item.sentences[target] || '';
+    var directSeq = beginStripDirect();
     setStripStatus('Playing the next idea...');
     var meta = item.meta || {};
     playDirectTts(item.sentences[target], { speed: 0.95, voice: meta.voice, language: meta.voice_language }).then(function (ok) {
-      if (Strip.active !== item) return;
+      if (Strip.active !== item || directSeq !== Strip.directSeq) return;
+      endStripDirect(directSeq);
       setStripStatus(ok ? 'Paused. Press Resume to continue.' : 'Could not reach the next idea.');
+      syncStripPauseLabel();
+    }, function () {
+      if (Strip.active !== item || directSeq !== Strip.directSeq) return;
+      endStripDirect(directSeq);
+      setStripStatus('Could not reach the next idea.');
       syncStripPauseLabel();
     });
     syncStripPauseLabel();
@@ -1646,9 +1756,76 @@
     return String(raw === undefined || raw === null ? '' : raw).toLowerCase().replace(/[.,!?;:"()]/g, ' ').replace(/\s+/g, ' ').trim();
   }
 
+  function echoTokens(text) {
+    var arr = [];
+    try { arr = wordsOf(text) || []; } catch (e) { arr = []; }
+    return arr.map(function (w) { return wordKey(w); }).filter(function (w) { return !!w; });
+  }
+
+  function echoSourceTokens(item) {
+    var parts = [];
+    if (item) {
+      if (Array.isArray(item.sentences)) {
+        for (var i = 0; i < item.sentences.length; i++) {
+          if (item.sentences[i]) parts.push(String(item.sentences[i]));
+        }
+      }
+      if (item.replayText) parts.push(String(item.replayText));
+      try {
+        var meta = item.meta || {};
+        if (typeof meta.reply === 'string' && meta.reply) parts.push(meta.reply);
+        if (Array.isArray(meta.speech_segments)) {
+          for (var j = 0; j < meta.speech_segments.length; j++) {
+            var segSeg = meta.speech_segments[j];
+            if (segSeg && typeof segSeg.text === 'string') parts.push(segSeg.text);
+          }
+        }
+      } catch (e) {}
+      try {
+        var rowText = replyTextOf(item.row);
+        if (rowText) parts.push(String(rowText));
+      } catch (e) {}
+    }
+    return echoTokens(parts.join(' '));
+  }
+
+  function sequenceInTokens(source, words) {
+    if (!source || !words || !words.length || words.length > source.length) return false;
+    for (var i = 0; i <= source.length - words.length; i++) {
+      var ok = true;
+      for (var j = 0; j < words.length; j++) {
+        if (source[i + j] !== words[j]) { ok = false; break; }
+      }
+      if (ok) return true;
+    }
+    return false;
+  }
+
+  function isEchoOfCurrentReply(raw, item) {
+    var text = normalizeHeardSpoken(raw);
+    if (!text) return false;
+    if (BARGE_COMMAND_ONLY_RE.test(text)) return false;
+    var words = echoTokens(text);
+    if (words.length < 2) return false;
+    var source = echoSourceTokens(item);
+    if (!source.length) return false;
+    if (sequenceInTokens(source, words)) return true;
+    if (words.length >= 3) {
+      var counts = {};
+      for (var i = 0; i < source.length; i++) counts[source[i]] = (counts[source[i]] || 0) + 1;
+      var hit = 0;
+      for (var j = 0; j < words.length; j++) {
+        if (counts[words[j]] > 0) { hit += 1; counts[words[j]] -= 1; }
+      }
+      if (hit / words.length >= 0.7) return true;
+    }
+    return false;
+  }
+
   function handleBargeUtterance(raw) {
     var item = Strip.active;
     if (!item) return;
+    if (Strip.directPlaying || item.manualPaused) return;
     var text = normalizeHeardSpoken(raw);
     if (!text) return;
     var now = Date.now();
@@ -1661,6 +1838,7 @@
     else if (/\b(give (me )?an? )?example\b/.test(text)) action = 'example';
     else if (/\b(wait a (second|sec|secs|minute|moment)|wait|hold on|pause|hang on)\b/.test(text)) action = 'wait';
     if (!action) { Strip.lastHeard = text; return; }
+    if (isEchoOfCurrentReply(text, item)) return;
     if (action === Strip.lastAction && now - Strip.lastActedAt < 1400) return;
     Strip.lastHeard = text;
     Strip.lastActedAt = now;
@@ -1672,13 +1850,18 @@
     else if (action === 'wait') {
       var audio = appAudio();
       if (audio && !audio.paused) stripPauseToggle(true);
-      else setStripStatus('Paused.');
+      else {
+        item.manualPaused = true;
+        stopBargeIn();
+        setStripStatus('Paused.');
+      }
     }
   }
 
   function stripStartRec() {
     var item = Strip.active;
-    if (!item || !Strip.recWanted || Strip.recBlocked) return;
+    if (!item || !bargeCanRun(item)) return;
+    if (Strip.rec) return;
     var Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!Rec) return;
     var rec = null;
@@ -1695,40 +1878,60 @@
     Strip.rec = rec;
     rec.onresult = function (ev) {
       if (Strip.active !== item || Strip.rec !== rec) return;
+      if (Strip.directPlaying || item.manualPaused || !Strip.recWanted || Strip.recExhausted) return;
       var text = '';
       try {
         for (var i = ev.resultIndex; i < ev.results.length; i++) {
           if (ev.results[i] && ev.results[i][0]) text += ' ' + ev.results[i][0].transcript;
         }
       } catch (e) { return; }
+      if (!text.trim()) return;
+      if (!isEchoOfCurrentReply(text, item)) {
+        Strip.recFailures = 0;
+        Strip.recExhausted = false;
+      }
       handleBargeUtterance(text);
     };
     rec.onerror = function (ev) {
+      if (Strip.rec !== rec) return;
       var code = (ev && ev.error) ? String(ev.error) : '';
       if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture' || code === 'network') {
         Strip.recBlocked = true;
+        clearBargeTimer();
       }
     };
     rec.onend = function () {
       if (Strip.rec === rec) Strip.rec = null;
-      if (Strip.recWanted && Strip.active === item && !Strip.recBlocked) {
-        setTimeout(function () {
-          if (Strip.recWanted && Strip.active === item && !Strip.recBlocked && !Strip.rec) stripStartRec();
-        }, 280);
-      }
+      if (Strip.active !== item) return;
+      if (!bargeCanRun(item)) return;
+      scheduleBargeRestart(item);
     };
-    try { rec.start(); } catch (e) { Strip.rec = null; }
+    clearBargeTimer();
+    try {
+      rec.start();
+    } catch (e) {
+      if (Strip.rec === rec) Strip.rec = null;
+      scheduleBargeRestart(item);
+    }
   }
 
-  function startBargeIn(item) {
+  function startBargeIn(item, opts) {
     if (!canRecognize()) return;
+    if (!item || Strip.active !== item) return;
+    opts = opts || {};
+    if (opts.resetBlocked) Strip.recBlocked = false;
+    if (opts.resetBlocked || opts.resetFailures) {
+      Strip.recExhausted = false;
+      Strip.recFailures = 0;
+    }
+    if (Strip.recBlocked || Strip.recExhausted || Strip.directPlaying || item.manualPaused) return;
     Strip.recWanted = true;
-    Strip.recBlocked = false;
-    stripStartRec();
+    if (!Strip.rec && !Strip.recTimer) stripStartRec();
   }
 
   function stopBargeIn() {
     Strip.recWanted = false;
+    clearBargeTimer();
     var rec = Strip.rec;
     Strip.rec = null;
     if (!rec) return;

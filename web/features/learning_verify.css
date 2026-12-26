@@ -76,14 +76,23 @@ html[data-theme="dark"] .cr2-card .cr-line.is-wrong-mark .cr-line-no{color:#f08a
 .cr2-lang-switch{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:8px;padding:8px 9px;border:1px solid #dfe5ef;border-radius:10px;background:#f7f9fc}
 .cr2-lang-switch[hidden]{display:none!important}
 .cr2-lang-ask{display:flex;flex-direction:column;gap:6px;margin-top:10px;padding:10px 11px;border:1px solid #dfe5ef;border-radius:12px;background:#f7f9fc}
-.cr2-lang-ask-row{display:flex;flex-wrap:wrap;gap:6px}
+.cr2-lang-ask-row{display:flex;flex-wrap:wrap;gap:6px;max-height:160px;overflow-y:auto;padding-right:2px}
+.cr2-lang-switch-list{display:flex;flex-wrap:wrap;gap:6px;max-height:140px;overflow-y:auto;padding-right:2px}
 .cr2-report-row{margin-top:7px}
 .cr2-report-row[hidden]{display:none!important}
 .cr2-report-link{border:0;background:transparent;padding:0;color:#8791a4;font:inherit;font-size:11px;line-height:1.3;cursor:pointer;text-decoration:underline}
 .cr2-report-link:disabled{text-decoration:none;cursor:default}
-.cr2-chooser{position:relative;z-index:30;flex:0 0 100%;order:-1;margin:0 0 8px;padding:10px 12px;border:1px solid var(--line,#dfe5ef);border-radius:14px;background:var(--surface,#ffffff);box-sizing:border-box;width:100%}
-.cr2-chooser-head{font-size:13px;font-weight:700;color:#1c2536;margin-bottom:7px}
+.cr2-chooser{position:relative;z-index:30;flex:0 0 100%;order:-1;margin:0 0 8px;padding:10px 12px;border:1px solid var(--line,#dfe5ef);border-radius:14px;background:var(--surface,#ffffff);box-sizing:border-box;width:100%;max-height:min(72vh,540px);overflow-y:auto}
+.cr2-provenance{margin:-2px 0 7px;font-size:10.5px;font-weight:650;letter-spacing:.02em;line-height:1.3;color:#7b8497}
+.cr2-verdict:focus-visible,.cr2-not-sure:focus-visible,.cr2-conf-chip:focus-visible,.cr2-lang-chip:focus-visible,.cr2-mini-btn:focus-visible,.cr2-footer-btn:focus-visible,.cr2-mic-btn:focus-visible,.cr2-fix-option:focus-visible,.cr2-chooser-chip:focus-visible,.cr2-chooser-go:focus-visible,.cr2-chooser-link:focus-visible,.cr2-report-link:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.cr2-chooser-head{font-size:13px;font-weight:700;color:#1c2536;margin-bottom:4px}
+.cr2-chooser-note{margin:0 0 7px;font-size:11px;line-height:1.35;color:#7b8497}
 .cr2-chooser-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:7px}
+.cr2-chooser-langs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:7px;max-height:156px;overflow-y:auto;padding-right:2px}
+.cr2-lang-filter{display:block;width:100%;box-sizing:border-box;margin:0 0 7px;padding:6px 10px;border:1px solid #d9e0eb;border-radius:999px;background:#ffffff;color:#1b2332;font:inherit;font-size:12px;outline:none}
+.cr2-lang-filter:focus{border-color:var(--blue);outline:2px solid rgba(44,101,233,.18);outline-offset:1px}
+.cr2-lang-filter[hidden]{display:none!important}
+.cr2-chooser-loading,.cr2-chooser-empty{font-size:11.5px;line-height:1.4;color:#7b8497}
 .cr2-chooser-chip{border:1px solid #d7e0ee;border-radius:999px;background:#ffffff;color:#33405a;padding:6px 11px;font:inherit;font-size:12px;font-weight:650;line-height:1.2;cursor:pointer}
 .cr2-chooser-chip.is-chosen{border-color:var(--blue);background:var(--blue-soft);color:#1d4ed8}
 .cr2-chooser-link{border:0;background:transparent;padding:6px 4px;color:#5b6b86;font:inherit;font-size:12px;font-weight:600;cursor:pointer;text-decoration:underline}
@@ -115,6 +124,8 @@ html[data-theme="dark"] .cr2-error{background:#2b1414;border-color:#7b3131;color
 html[data-theme="dark"] .cr2-hint-text{background:#2a2116;border-color:#6b5327;color:#f0c98a}
 html[data-theme="dark"] .cr2-chooser{background:#141925;border-color:rgba(255,255,255,.14)}
 html[data-theme="dark"] .cr2-chooser-head{color:#e5ebf5}
+html[data-theme="dark"] .cr2-chooser-note,html[data-theme="dark"] .cr2-chooser-loading,html[data-theme="dark"] .cr2-chooser-empty,html[data-theme="dark"] .cr2-provenance{color:#8f9bb2}
+html[data-theme="dark"] .cr2-lang-filter{background:#11141b;border-color:rgba(255,255,255,.14);color:#e5ebf5}
 html[data-theme="dark"] .cr2-chooser-chip,html[data-theme="dark"] .cr2-chooser-go{background:#11141b;border-color:rgba(255,255,255,.14);color:#c7d1e3}
 html[data-theme="dark"] .cr2-chooser-chip.is-chosen{background:#1d3354;border-color:#4a78d6;color:#bcd0ff}
 html[data-theme="dark"] .cr2-chooser-go.is-primary{background:#3d76f2;border-color:#3d76f2;color:#ffffff}

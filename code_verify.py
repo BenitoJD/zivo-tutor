@@ -10,99 +10,83 @@ from __future__ import annotations
 
 import copy
 import json
+import random
 import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import chat_learning
+import code_languages
 import flags
 import learning_blocks as lb
 
-LANGUAGES = ('Python', 'JavaScript', 'SQL')
 LEVELS = ('intro', 'core', 'stretch')
 TASKS = ('check', 'fix')
-SUPPORTED_DEMAND_REJECT = ('java', 'c++', 'cpp', 'c#', 'csharp', 'typescript', 'ts', 'go',
-                           'golang', 'rust', 'ruby', 'php', 'swift', 'kotlin', 'html', 'css',
-                           'c')
 
 _DECK_PATH = Path(__file__).resolve().parent / 'qa_fixtures' / 'codereview_deck.json'
 _DECK_CACHE: Dict[str, Any] = {'mtime': -1.0, 'cards': []}
 _LIVE_ATTEMPTS: Dict[str, int] = {}
-MAX_LIVE_PER_SESSION = 6
 
 _INTENT_RE = re.compile(
     r'(?is)(?:'
-    r'\b(?:check|verify|review)\s+(?:this\s+|the\s+|a\s+|my\s+)?(?:(?:python|javascript|js|sql)\s+)?(?:code|snippet|function|query|program)\b'
-    r'|\b(?:check|fix)\s+(?:this\s+|the\s+|a\s+|my\s+)?(?:python|javascript|js|sql)\b'
-    r'|\b(?:python|javascript|js|sql)\s+(?:code\s+)?(?:check|review|fix|practice|exercise|problem|snippet)\b'
-    r'|\b(?:check|verify|review|fix)\s+(?:this\s+|the\s+|a\s+|my\s+)?(?:java|c\+\+|cpp|c#|csharp|typescript|golang|rust|ruby|php|swift|kotlin|html|css)\s+(?:code|snippet|function|query|program)\b'
+    r'\b(?:check|verify|review|fix|repair)\s+(?:this\s+|the\s+|a\s+|my\s+)?(?:[A-Za-z][A-Za-z0-9+#.]*\s+){0,3}(?:code|snippet|function|query|program)\b'
+    r'|\b(?:check|fix|repair|review|verify)\s+(?:this\s+|the\s+|a\s+|my\s+)?[A-Za-z][A-Za-z0-9+#.]*\s+(?:code\s+)?(?:check|review|fix|practice|exercise|problem|snippet)\b'
     r'|\b(?:is\s+this|is\s+it)\s+(?:code\s+)?(?:right|correct|wrong|buggy)\b'
     r'|\b(?:code|snippet)\s+(?:check|review|fix|to\s+fix)\b'
-    r'|\b(?:fix|fix)\s+(?:this|the)\s+code\b'
-    r'|\b(?:give\s+me|show\s+me|generate|create|make)\b[^.?!]{0,80}\b(?:code|snippet|python|javascript|js|sql)\b[^.?!]{0,80}\b(?:check|fix|bug|right|wrong|practice|exercise|another)\b'
-    r'|\b(?:give\s+me|show\s+me|generate|create|make)\b[^.?!]{0,50}\b(?:python|javascript|js|sql)\b[^.?!]{0,30}\b(?:snippet|check|fix|problem|exercise)\b'
-    r'|\b(?:another|next|new)\s+(?:code\s+)?(?:check|snippet|problem|exercise)\b'
-    r'|\b(?:another|next|new)\s+(?:python|javascript|js|sql)\s+(?:code\s+)?(?:check|fix|problem|exercise|one)\b'
+    r'|\bfix\s+(?:this|the)\s+code\b'
     r'|\bcode\s+review\b'
     r'|\bcheck\s+the\s+ai\b'
     r'|\bcode\s+verification\b'
+    r'|\b(?:give\s+me|show\s+me|generate|create|make)\b[^.?!]{0,80}\b(?:code|snippet)\b[^.?!]{0,80}\b(?:check|fix|bug|right|wrong|practice|exercise|another)\b'
+    r'|\b(?:another|next|new)\s+(?:[A-Za-z][A-Za-z0-9+#.]*\s+)?(?:code\s+)?(?:check|snippet|problem|exercise)\b'
     r')'
 )
 
-_UNSUPPORTED_RE = re.compile(
-    r'\b(java|c\+\+|cpp|c#|csharp|typescript|golang|rust|ruby|php|swift|kotlin|html|css)\b',
+_CODE_WORDS_RE = re.compile(
+    r'\b(?:code|snippet|function|query|program|check|review|fix|repair|practice|exercise|problem|bug|another|next|harder|easier)\b',
     re.I,
 )
 
 
+def available_languages() -> List[str]:
+    return code_languages.languages()
+
+
 def canonical_language(value: Any) -> str:
     lang = chat_learning.canonical_code_lang(value)
-    return lang if lang in ('Python', 'JavaScript', 'SQL') else ''
+    if not lang or lang == 'mix':
+        return ''
+    return lang if code_languages.is_language(lang) else ''
 
 
 def detect_language(text: str) -> Tuple[str, str]:
     """Return (canonical_language, unsupported_label) from a learner message."""
-    raw = str(text or '')
-    low = raw.lower()
-    if re.search(r'\bjavascript\b|\bjs\b|\bnode(?:\.?js)?\b', low):
-        return 'JavaScript', ''
-    if re.search(r'\bpython3?\b|\bpy3?\b', low):
-        return 'Python', ''
-    if re.search(r'\bsql\b|\bsqlite\b|\bsequel\b', low):
-        return 'SQL', ''
-    m = _UNSUPPORTED_RE.search(raw)
-    if m:
-        label = m.group(1)
-        if label.lower() in ('c++', 'cpp'):
-            label = 'C++'
-        elif label.lower() in ('c#', 'csharp'):
-            label = 'C#'
-        elif label.lower() in ('typescript', 'ts'):
-            label = 'TypeScript'
-        elif label.lower() == 'golang':
-            label = 'Go'
-        return '', label
-    return '', ''
+    lang = code_languages.detect_language(text)
+    return (lang, '') if lang else ('', '')
 
 
 def _next_mix_language(last_language: str) -> str:
-    prev = last_language if last_language in LANGUAGES else SQL
-    idx = (LANGUAGES.index(prev) + 1) % len(LANGUAGES)
-    return LANGUAGES[idx]
+    langs = available_languages()
+    if not langs:
+        return 'Python'
+    choices = [x for x in langs if x != last_language] or list(langs)
+    return random.choice(choices)
 
 
 def classify_request(text: Any, verify_payload: Any, prefs: Any, state: Any = None) -> Optional[Dict[str, Any]]:
     """Return a normalized code-verification request spec, or None for normal chat."""
     raw_text = str(text or '').strip()
     vp = verify_payload if isinstance(verify_payload, dict) else None
-    if vp is None and not _INTENT_RE.search(raw_text):
-        return None
+    explicit_lang, unsupported = detect_language(raw_text)
+    if vp is None:
+        intent = bool(_INTENT_RE.search(raw_text)) or (bool(explicit_lang) and bool(_CODE_WORDS_RE.search(raw_text)))
+        if not intent:
+            return None
     prefs_n = chat_learning.normalize_prefs(prefs)
     code_prefs = prefs_n.get('code') or {}
     state_n = chat_learning.normalize_state(state)
     vstate = state_n.get('verify') or {}
     vs_payload = vp or {}
-    explicit_lang, unsupported = detect_language(raw_text)
     if vp is not None:
         vp_lang = canonical_language(vp.get('language'))
         if vp_lang:
@@ -128,7 +112,7 @@ def classify_request(text: Any, verify_payload: Any, prefs: Any, state: Any = No
     if not task:
         if re.search(r'\b(fix|repair)\b', low_text) and not re.search(r'\bfix\s+it\b', low_text):
             task = 'fix'
-        elif re.search(r'\b(another|next|new|harder|easier)\b', low_text) and not re.search(r'\b(check|fix|code|snippet|python|javascript|js|sql)\b', low_text):
+        elif re.search(r'\b(another|next|new|harder|easier)\b', low_text) and not re.search(r'\b(check|fix|code|snippet|bug|practice|exercise)\b', low_text):
             task = str(vstate.get('last_task') or 'check')
         else:
             task = 'check'
@@ -145,7 +129,7 @@ def classify_request(text: Any, verify_payload: Any, prefs: Any, state: Any = No
             language = override_lang
         elif pref_lang == 'mix':
             language = _next_mix_language(str(vstate.get('last_language') or ''))
-        elif pref_lang in LANGUAGES:
+        elif pref_lang and pref_lang != 'mix' and code_languages.is_language(pref_lang):
             language = pref_lang
         else:
             language = ''
@@ -278,7 +262,8 @@ def _parse_json_object(raw: Any) -> Optional[Dict[str, Any]]:
     return None
 
 
-def _coach_json(kind: str, payload: Dict[str, Any], timeout: float = 20.0) -> Optional[Dict[str, Any]]:
+def _coach_json(kind: str, payload: Dict[str, Any], timeout: float = 20.0,
+                cancel_event: Any = None) -> Optional[Dict[str, Any]]:
     try:
         import tutor_harness
         setter = getattr(tutor_harness, 'set_learning_coach_system_prompt', None)
@@ -291,7 +276,10 @@ def _coach_json(kind: str, payload: Dict[str, Any], timeout: float = 20.0) -> Op
         if not callable(runner):
             return None
         prompt = chat_learning.coach_prompt(kind, payload)
-        res = runner(prompt, thinking='low', timeout=timeout)
+        kwargs: Dict[str, Any] = {'thinking': 'low', 'timeout': timeout}
+        if cancel_event is not None:
+            kwargs['cancel_event'] = cancel_event
+        res = runner(prompt, **kwargs)
         raw = None
         if isinstance(res, str):
             raw = res
@@ -317,7 +305,8 @@ def apply_author_payload(data: Any, spec: Dict[str, Any]) -> Tuple[Optional[Dict
     if not isinstance(data, dict):
         return None, 'author payload is not an object'
     lang = canonical_language(data.get('language')) or canonical_language(spec.get('language'))
-    if lang != canonical_language(spec.get('language')) or lang not in LANGUAGES:
+    spec_lang = canonical_language(spec.get('language'))
+    if not spec_lang or lang != spec_lang:
         return None, 'author returned wrong language'
     task = str(data.get('task') or spec.get('task') or 'check').strip().lower()
     if task not in TASKS or task != (spec.get('task') or 'check'):
@@ -489,7 +478,7 @@ def apply_author_payload(data: Any, spec: Dict[str, Any]) -> Tuple[Optional[Dict
     return block, ''
 
 
-def _verify_candidate(block: Dict[str, Any], spec: Dict[str, Any]) -> Tuple[bool, str, Dict[str, Any]]:
+def _verify_candidate(block: Dict[str, Any], spec: Dict[str, Any], cancel_event: Any = None) -> Tuple[bool, str, Dict[str, Any]]:
     payload: Dict[str, Any] = {
         'language': block.get('language'),
         'task': block.get('task') or 'check',
@@ -503,7 +492,7 @@ def _verify_candidate(block: Dict[str, Any], spec: Dict[str, Any]) -> Tuple[bool
             for o in (block.get('fix_options') or []) if isinstance(o, dict)
         ]
         payload['fix_points'] = block.get('fix_points') or []
-    parsed = _coach_json('code_verify', payload, timeout=15.0)
+    parsed = _coach_json('code_verify', payload, timeout=15.0, cancel_event=cancel_event)
     if not isinstance(parsed, dict):
         return False, 'verifier returned no JSON', {}
     verdict = str(parsed.get('verdict') or '').strip().lower()
@@ -544,43 +533,102 @@ def _verify_candidate(block: Dict[str, Any], spec: Dict[str, Any]) -> Tuple[bool
     return True, '', parsed
 
 
-def generate_live_card(spec: Dict[str, Any], vstate: Dict[str, Any], allow_repair: bool = True) -> Optional[Dict[str, Any]]:
+def _max_live_per_session() -> int:
+    try:
+        return flags.number('ZIVO_VERIFY_LIVE_MAX', 12, minimum=1, maximum=100)
+    except Exception:
+        return 12
+
+
+def _recent_card_summaries(vstate: Dict[str, Any]) -> List[Dict[str, str]]:
+    out: List[Dict[str, str]] = []
+    for entry in (vstate.get('pool') or [])[-4:]:
+        if not isinstance(entry, dict):
+            continue
+        block = entry.get('block') if isinstance(entry.get('block'), dict) else None
+        if not block:
+            continue
+        summary = {
+            'title': str(block.get('title') or '')[:90],
+            'prompt': str(block.get('prompt') or '')[:220],
+            'verdict': str(block.get('verdict') or ''),
+        }
+        if summary['prompt'] or summary['title']:
+            out.append(summary)
+    return out
+
+
+def _norm_recent_text(value: Any) -> str:
+    return re.sub(r'\s+', ' ', str(value or '')).strip().lower()
+
+
+def _progress_safe(on_progress: Any, stage: str) -> None:
+    if not callable(on_progress):
+        return
+    try:
+        on_progress(stage)
+    except Exception:
+        pass
+
+
+def generate_live_card(spec: Dict[str, Any], vstate: Dict[str, Any], allow_repair: bool = True,
+                       on_progress: Any = None, cancel_event: Any = None) -> Optional[Dict[str, Any]]:
     if not flags.flag('ZIVO_VERIFY_LIVE', True):
         return None
+    if cancel_event is not None and cancel_event.is_set():
+        return None
     sid_key = str(spec.get('session_id') or 'global')
-    if _LIVE_ATTEMPTS.get(sid_key, 0) >= MAX_LIVE_PER_SESSION:
+    if _LIVE_ATTEMPTS.get(sid_key, 0) >= _max_live_per_session():
         return None
     lang = canonical_language(spec.get('language'))
     task = spec.get('task') if spec.get('task') in TASKS else 'check'
-    if lang not in LANGUAGES:
+    if not lang:
         return None
     level = spec.get('level') if spec.get('level') in LEVELS else 'core'
     target_verdict = _target_verdict(vstate, task)
+    recent_cards = _recent_card_summaries(vstate)
+    recent_prompts = {_norm_recent_text(c.get('prompt')) for c in recent_cards if c.get('prompt')}
     payload: Dict[str, Any] = {
         'language': lang, 'task': task, 'level': level,
         'required_verdict': target_verdict,
         'exclude_fps': list(vstate.get('last_fps') or [])[-10:],
-        'banned_scenarios': ['last_item', 'fizzbuzz', 'find_max', 'reverse_string'],
+        'banned_scenarios': ['last_item', 'fizzbuzz', 'find_max', 'reverse_string',
+                             'two_sum', 'binary_search', 'palindrome', 'factorial',
+                             'fibonacci', 'count_vowels'],
         'max_lines': {'intro': 8, 'core': 12, 'stretch': 16}[level] if task == 'fix' else 20,
         'bug_family_hint': spec.get('family') or '',
+        'recent_cards': recent_cards,
     }
     attempt = 0
     last_reason = ''
     while attempt < (2 if allow_repair else 1):
+        if cancel_event is not None and cancel_event.is_set():
+            return None
         attempt += 1
         request = copy.deepcopy(payload)
         if last_reason:
             request['repair_note'] = 'Previous attempt rejected: ' + last_reason[:200] + '. Fix it and return a fresh valid payload.'
-        data = _coach_json('code_generate', request, timeout=20.0)
+        _progress_safe(on_progress, 'code_gen')
+        data = _coach_json('code_generate', request, timeout=20.0, cancel_event=cancel_event)
         if not isinstance(data, dict):
             last_reason = 'author unavailable or malformed'
             continue
+        if cancel_event is not None and cancel_event.is_set():
+            return None
         block, err = apply_author_payload(data, {'language': lang, 'task': task, 'level': level,
                                                  'required_verdict': target_verdict, 'family': spec.get('family') or ''})
         if err or block is None:
             last_reason = err or 'invalid payload'
             continue
-        ok, reason, _parsed = _verify_candidate(block, spec)
+        fp_try = lb.code_review_fingerprint(block)
+        if fp_try in set(vstate.get('last_fps') or []):
+            last_reason = 'duplicate of a recent card'
+            continue
+        if _norm_recent_text(block.get('prompt')) in recent_prompts:
+            last_reason = 'repeats a recent prompt'
+            continue
+        _progress_safe(on_progress, 'code_verify')
+        ok, reason, _parsed = _verify_candidate(block, spec, cancel_event=cancel_event)
         if not ok:
             last_reason = reason or 'verifier rejected'
             continue
@@ -590,14 +638,15 @@ def generate_live_card(spec: Dict[str, Any], vstate: Dict[str, Any], allow_repai
                      'fix_checked': task == 'fix'})
         block['check_meta'] = meta
         _LIVE_ATTEMPTS[sid_key] = _LIVE_ATTEMPTS.get(sid_key, 0) + 1
-        return {'block': block, 'fp': lb.code_review_fingerprint(block), 'source': 'generated'}
+        return {'block': block, 'fp': fp_try, 'source': 'generated'}
     print('[code_verify] live generation rejected session=%s lang=%s task=%s reason=%s' % (
         sid_key, lang, task, last_reason[:160]), flush=True)
     return None
 
 
-def supply_card(spec: Dict[str, Any], state: Any = None, prefs: Any = None) -> Optional[Dict[str, Any]]:
-    """Curated first, live second, curated repeat last. Returns {block, fp, source}."""
+def supply_card(spec: Dict[str, Any], state: Any = None, prefs: Any = None,
+                on_progress: Any = None, cancel_event: Any = None) -> Optional[Dict[str, Any]]:
+    """Generate a fresh card in real time first; curated deck is the fallback only."""
     state_n = chat_learning.normalize_state(state)
     vstate = state_n.get('verify') or {}
     lang = canonical_language(spec.get('language'))
@@ -605,18 +654,15 @@ def supply_card(spec: Dict[str, Any], state: Any = None, prefs: Any = None) -> O
     if not lang:
         return None
     spec = dict(spec, language=lang, task=task)
-    target = _target_verdict(vstate, task)
-    if not spec.get('fresh'):
-        picked = pick_curated(spec, vstate, target, ignore_exclude=False)
-        if picked:
-            return picked
-    live = generate_live_card(spec, vstate)
+    live = generate_live_card(spec, vstate, on_progress=on_progress, cancel_event=cancel_event)
     if live:
         return live
-    if spec.get('fresh'):
-        picked = pick_curated(spec, vstate, target, ignore_exclude=False)
-        if picked:
-            return picked
+    if cancel_event is not None and cancel_event.is_set():
+        return None
+    target = _target_verdict(vstate, task)
+    picked = pick_curated(spec, vstate, target, ignore_exclude=False)
+    if picked:
+        return picked
     # Deterministic fallback: reuse an eligible curated card even if seen before.
     picked = pick_curated(spec, vstate, target, ignore_exclude=True)
     if picked:

@@ -43,6 +43,7 @@ import re
 import xml.etree.ElementTree as ET
 from typing import Any, Dict, List, Optional, Tuple
 
+import code_languages
 import keep_learning
 import chat_learning
 import number_memory
@@ -74,12 +75,6 @@ MAX_LESSON_JSON_CHARS = getattr(chat_learning, 'MAX_LESSON_JSON_CHARS', 9000)
 MAX_CODE_LINES = 20
 MAX_CODE_CHARS = 2400
 MAX_FIX_LINES = 12
-CODE_LANGS = ('Python', 'JavaScript', 'SQL')
-CODE_LANG_ALIASES = {
-    'python': 'Python', 'py': 'Python', 'py3': 'Python', 'python3': 'Python',
-    'javascript': 'JavaScript', 'js': 'JavaScript', 'node': 'JavaScript', 'nodejs': 'JavaScript',
-    'sql': 'SQL', 'sqlite': 'SQL', 'sequel': 'SQL',
-}
 CODE_FAMILIES = ('boundary', 'null_type', 'control_logic', 'data_state', 'runtime_env',
                  'numeric_text', 'api_contract', 'security', 'review_only', 'none', 'legacy_unknown')
 CODE_DIFFICULTIES = ('intro', 'core', 'stretch')
@@ -99,7 +94,23 @@ CODE_KEYWORDS = frozenset((
     'undefined', 'select', 'where', 'order', 'by', 'limit', 'join', 'inner', 'left', 'right',
     'outer', 'on', 'group', 'having', 'as', 'insert', 'into', 'values', 'update', 'delete',
     'create', 'table', 'alter', 'drop', 'distinct', 'set', 'returning', 'union', 'all', 'asc',
-    'desc', 'like', 'between', 'exists', 'primary', 'key', 'foreign', 'references', 'not',
+    'desc', 'like', 'between', 'exists', 'primary', 'key', 'foreign', 'references',
+    'public', 'private', 'protected', 'static', 'final', 'interface', 'extends', 'implements',
+    'enum', 'package', 'abstract', 'synchronized', 'throws', 'int', 'float', 'double', 'char',
+    'long', 'short', 'boolean', 'byte', 'struct', 'typedef', 'sizeof', 'unsigned', 'signed',
+    'goto', 'defer', 'chan', 'map', 'range', 'go', 'func', 'type', 'fn', 'impl', 'trait',
+    'match', 'mod', 'mut', 'ref', 'crate', 'unsafe', 'extern', 'loop', 'move', 'dyn', 'pub',
+    'use', 'end', 'elsif', 'unless', 'until', 'begin', 'rescue', 'ensure', 'nil', 'self',
+    'super', 'require', 'include', 'puts', 'echo', 'fi', 'then', 'done', 'esac', 'local',
+    'declare', 'export', 'source', 'read', 'printf', 'exit', 'fun', 'val', 'when', 'object',
+    'companion', 'init', 'deinit', 'extension', 'protocol', 'guard', 'repeat', 'inout',
+    'switch', 'fallthrough', 'throws', 'rethrows', 'associatedtype', 'open', 'internal',
+    'override', 'sealed', 'suspend', 'data', 'lateinit', 'by', 'receive', 'send', 'spawn',
+    'after', 'atom', 'case', 'cond', 'define', 'display', 'let*', 'letrec', 'set!', 'begin',
+    'car', 'cdr', 'cons', 'list', 'null?', 'pair?', 'lambda', 'module', 'defmodule', 'do',
+    'end', 'else', 'elseif', 'case', 'cond', 'receive', 'try', 'catch', 'rescue', 'after',
+    'throw', 'raise', 'import', 'alias', 'require', 'use', 'defp', 'defmodule', 'defmacro',
+    'with', 'for', 'fn', 'true', 'false', 'nil',
 ))
 STUDY_TYPES = ('flowchart', 'mindmap', 'timeline', 'compare', 'terms', 'steps', 'flashcards', 'codereview', 'cloze', 'shortanswer', 'worked', 'graph', 'sql', 'mnemonic')
 BLOCK_TYPES = STUDY_TYPES
@@ -780,10 +791,8 @@ def _clean_code(value: Any, max_lines: int, max_chars: int) -> Optional[str]:
 
 
 def canonical_code_language(value: Any) -> Optional[str]:
-    raw = str(value or '').strip()
-    if not raw:
-        return None
-    return CODE_LANG_ALIASES.get(raw.lower())
+    lang = code_languages.canonical_language(value)
+    return lang or None
 
 
 def _is_v2_codereview(data: Dict[str, Any]) -> bool:
@@ -943,7 +952,7 @@ def _normalize_codereview_v2(data: Dict[str, Any]) -> Tuple[Optional[Dict[str, A
         return None, "codereview difficulty must be intro, core or stretch"
     language = canonical_code_language(data.get('language'))
     if language is None:
-        return None, "codereview language must be Python, JavaScript or SQL"
+        return None, "codereview language must be a supported LeetCode language"
     prompt = _clean_str(data.get('prompt'), 320)
     if not prompt:
         return None, "codereview is missing a prompt"
@@ -1380,6 +1389,23 @@ def _append_v2_trail(state: Dict[str, Any], now: str) -> None:
     state['trail'] = trails[-8:]
 
 
+def _comment_markers(language: str) -> Tuple[str, ...]:
+    lang = str(language or '').strip().lower()
+    if lang in ('python', 'python3', 'py', 'py3', 'pandas', 'ruby', 'rb', 'elixir', 'bash', 'sh',
+                'shell', 'zsh', 'perl', 'r'):
+        return ('#',)
+    if lang in ('sql', 'sqlite', 'mysql', 'mssql', 'ms sql server', 'postgresql', 'postgres',
+                'oracle', 'oraclesql', 'plsql', 'lua', 'haskell'):
+        return ('--',)
+    if lang in ('erlang', 'erl'):
+        return ('%',)
+    if lang in ('racket', 'rkt', 'lisp', 'clojure'):
+        return (';',)
+    if lang in ('php',):
+        return ('//', '#')
+    return ('//',)
+
+
 def _clean_fix_edit_line(text: Any, language: str) -> str:
     raw = str(text or '').replace('\u2018', "'").replace('\u2019', "'").replace('\u201c', '"').replace('\u201d', '"')
     raw = strip_long_dashes(raw)
@@ -1388,11 +1414,11 @@ def _clean_fix_edit_line(text: Any, language: str) -> str:
     raw = raw.strip()
     if len(raw) > 240:
         raise ValueError('fix edit is too long')
-    # Strip a trailing comment outside simple quote handling; best effort only.
+    # Strip a trailing line comment outside simple quote handling; best effort only.
     out_chars: List[str] = []
     quote = ''
     i = 0
-    marker = '#' if language == 'Python' else ('--' if language == 'SQL' else '//')
+    markers = _comment_markers(language)
     while i < len(raw):
         ch = raw[i]
         if quote:
@@ -1402,9 +1428,9 @@ def _clean_fix_edit_line(text: Any, language: str) -> str:
             if ch == quote:
                 quote = ''
             i += 1; continue
-        if ch in ("'", '"') or (language == 'JavaScript' and ch == '`'):
+        if ch in ("'", '"', '`'):
             quote = ch; out_chars.append(ch); i += 1; continue
-        if raw.startswith(marker, i):
+        if any(raw.startswith(marker, i) for marker in markers):
             break
         out_chars.append(ch); i += 1
     s = ''.join(out_chars).strip().rstrip(';').strip()
@@ -2793,7 +2819,7 @@ STUDY BLOCKS (up to 3 per reply, all inside one [[STUDY]] block, ordered the way
 - steps: an ordered method or procedure. {"type":"steps","title":"...","steps":[{"title":"...","detail":"...","tip":"..."}]} Use 1-8 steps; "detail" and "tip" are optional.
 - flashcards: facts the learner must recall from memory. {"type":"flashcards","title":"...","cards":[{"front":"Question or cue","back":"Short answer"}]} Use 2-8 cards, one fact per card, with fronts that ask for one specific answer.
 - mnemonic: remembering any number (phone number, PIN, date, constant digits, exam value) with the learner's 00-99 peg table. {"type":"mnemonic","title":"...","number":"480129","chunk_size":4,"chunks":[{"digits":"4801","scene":"david gutta (Disk jockey) with Orphan Annie (playing with doll)","pairs":[{"slot":"48","initials":"DG","character":"david gutta","action":"Disk jockey"},{"slot":"01","initials":"OA","character":"Orphan Annie","action":"playing with doll"}]}],"story":"Picture david gutta (Disk jockey) with Orphan Annie (playing with doll)."} Call the encode_number tool first to get the learner's exact pegs and chunks, then copy its chunks verbatim; never invent peg characters or actions. Keep "number" as a digit string so leading zeros survive. "chunk_size" is 2, 4, 6 or 8. Each chunk has its digit span, its ordered pairs (slot, initials, character, action) and a short scene; "story" links the chunk scenes in order into one memorable story. Never reveal hidden peg answers in the caption or read the full story aloud unless the learner asks.
-- codereview (v2): verify AI-written code. Use one when the learner asks whether a snippet is right or wrong, asks to check/fix code, wants code practice in Python, JavaScript or SQL, or asks for another code check. Prefer check for right/wrong verification and task "fix" when the learner wants a repair exercise. Do not assume every snippet has exactly one real bug: sound cards are first-class and a buggy card has one primary root-cause bug. Use neutral prompts and titles that state what the code should do; never write "find the bug", "spot the bug", "buggy line" or hint the verdict in the prompt, title, comments or spoken reply. Shape: {"type":"codereview","v":2,"task":"check|fix","language":"Python|JavaScript|SQL","difficulty":"intro|core|stretch","prompt":"Does this function return the last item? If not, mark the line that must change and explain why.","code":"def last_item(items):\n    return items[len(items)]","verdict":"buggy|sound","line":2,"line_end":2,"explanation":"Why it breaks or why it is sound.","key_points":["2 to 4 short ideas the learner reason must mention"],"hint":"Nudge without revealing the line or fix.","fix":"return items[len(items) - 1]","bug_family":"boundary","checks":[{"input":"[1, 2, 3]","expected":"3"}]}. Sound cards use "verdict":"sound" and omit line, line_end, fix, fix_options and accepted_fixes. Buggy cards use "verdict":"buggy" with line/line_end, explanation, optional hint, and optional fix. For task "fix" the card is always buggy, code is at most 8/12/16 lines for intro/core/stretch, and it also includes "fix_options" (3-4 options with unique ids A-D, each {"id","line","replacement","say","correct","why"} with exactly one correct), "accepted_fixes" (1-3 valid one-line repairs including the canonical minimal fix), "fix_points" (1-3 reasons the fix works) and optional "fix_hints" (up to 3 nudges). Keep code 1-20 lines and 2400 chars maximum, no imports or boilerplate, no answer in comments, no dashes. "language" must be Python, JavaScript or SQL. "bug_family" is one of boundary, null_type, control_logic, data_state, runtime_env, numeric_text, api_contract, security, review_only, none. Never reveal the buggy line, line numbers, explanation, key points, checks, fix or answers in the spoken caption or other blocks; never read code aloud unless the learner explicitly asks. For task fix the options may show the buggy line only after the verdict step, and the server hides answers until attempts.
+- codereview (v2): verify AI-written code. Use one when the learner asks whether a snippet is right or wrong, asks to check/fix code, wants code practice in any supported language, or asks for another code check. Prefer check for right/wrong verification and task "fix" when the learner wants a repair exercise. Do not assume every snippet has exactly one real bug: sound cards are first-class and a buggy card has one primary root-cause bug. Use neutral prompts and titles that state what the code should do; never write "find the bug", "spot the bug", "buggy line" or hint the verdict in the prompt, title, comments or spoken reply. Shape: {"type":"codereview","v":2,"task":"check|fix","language":"Python","difficulty":"intro|core|stretch","prompt":"Does this function return the last item? If not, mark the line that must change and explain why.","code":"def last_item(items):\n    return items[len(items)]","verdict":"buggy|sound","line":2,"line_end":2,"explanation":"Why it breaks or why it is sound.","key_points":["2 to 4 short ideas the learner reason must mention"],"hint":"Nudge without revealing the line or fix.","fix":"return items[len(items) - 1]","bug_family":"boundary","checks":[{"input":"[1, 2, 3]","expected":"3"}]}. Sound cards use "verdict":"sound" and omit line, line_end, fix, fix_options and accepted_fixes. Buggy cards use "verdict":"buggy" with line/line_end, explanation, optional hint, and optional fix. For task "fix" the card is always buggy, code is at most 8/12/16 lines for intro/core/stretch, and it also includes "fix_options" (3-4 options with unique ids A-D, each {"id","line","replacement","say","correct","why"} with exactly one correct), "accepted_fixes" (1-3 valid one-line repairs including the canonical minimal fix), "fix_points" (1-3 reasons the fix works) and optional "fix_hints" (up to 3 nudges). Keep code 1-20 lines and 2400 chars maximum, no package or import boilerplate unless required for that language, no answer in comments, no dashes. "language" must be the requested supported language name using LeetCode labels (for example Python, Python3, JavaScript, C++, Java, Go, Rust, TypeScript, C#, Bash, MySQL, PostgreSQL, Pandas or SQL); write real idiomatic syntax for that exact language. "bug_family" is one of boundary, null_type, control_logic, data_state, runtime_env, numeric_text, api_contract, security, review_only, none. Never reveal the buggy line, line numbers, explanation, key points, checks, fix or answers in the spoken caption or other blocks; never read code aloud unless the learner explicitly asks. For task fix the options may show the buggy line only after the verdict step, and the server hides answers until attempts.
 
 - cloze: fill-in-the-blank recall for definitions, formulas, dates or code keywords. {"type":"cloze","title":"...","items":[{"text":"The capital of France is {{Paris}} and the river is the {{Seine}}.","answers":[["Paris"],["Seine"]]}]} Use 1-6 items and 1-4 blanks per item written as {{answer}} or {{answer|alternative}} inside the text; keep each item short and unambiguous.
 - shortanswer: typed recall for one exact word, number or short phrase. {"type":"shortanswer","title":"...","prompt":"How many states are in India?","accepted":["28","twenty-eight"],"numeric":{"value":28,"tolerance":0.01,"unit":"states"},"explanation":"India has 28 states."} Use 1-12 accepted spellings; include a numeric object with value, optional tolerance and unit for number answers, or leave it out for word answers; case_sensitive is optional and defaults to false; explanation is required; optional hint.

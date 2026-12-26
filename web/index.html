@@ -9600,6 +9600,8 @@ let live = null, liveRow = null;
 let activeUserEdit = null;
 let voiceMode = false, micMuted = false, recCancel = false, activeChatAbort = null, activeTurnId = '';
 let audioEl = new Audio();
+let activeAnswerPlay = null;
+let answerPlaySeq = 0;
 let activeReveal = null;
 /* Orb-only audio: typed text stays silent. Audio turns on only inside an orb voice
    session and never persists across reloads. Clear the old opt-in key on load. */
@@ -9802,8 +9804,19 @@ function setVoiceAudioActive(on) {
   if ($('hint') && state === 'idle') $('hint').innerHTML = hintForState('idle');
   if (typeof syncSettingsPage === 'function') syncSettingsPage();
 }
+function cancelActiveAnswerPlayback() {
+  answerPlaySeq++;
+  const active = activeAnswerPlay;
+  activeAnswerPlay = null;
+  try { if (audioEl && !audioEl.paused) audioEl.pause(); } catch (e) {}
+  try { if (audioEl) { audioEl.onended = null; audioEl.onerror = null; } } catch (e) {}
+  if (active && typeof active.cancel === 'function') { try { active.cancel(); } catch (e) {} return true; }
+  return false;
+}
 function stopSpokenPlayback() {
   if (!audioEl) return;
+  if (activeAnswerPlay) { cancelActiveAnswerPlayback(); return; }
+  answerPlaySeq++;
   try { if (!audioEl.paused) audioEl.pause(); } catch (e) {}
   const f = audioEl.onended;
   audioEl.onended = null; audioEl.onerror = null;
@@ -9812,7 +9825,9 @@ function stopSpokenPlayback() {
 function skipOngoingVoice() {
   let did = false;
   const wasSpeaking = state === 'speaking';
-  if (wasSpeaking) {
+  let answerBusy = wasSpeaking || !!activeAnswerPlay;
+  try { answerBusy = answerBusy || !!(audioEl && !audioEl.paused); } catch (e) {}
+  if (answerBusy) {
     try { stopSpokenPlayback(); } catch (e) {}
     did = true;
   }
@@ -9841,7 +9856,7 @@ function syncVoiceSkipUI() {
   try { listenBusy = !!(listenState && (listenState.playing || listenState.loading)); } catch (e) {}
   let ackBusy = false;
   try { ackBusy = !!(ackAudio && !ackAudio.paused); } catch (e) {}
-  const speaking = (typeof state !== 'undefined' && state === 'speaking');
+  const speaking = (typeof state !== 'undefined' && state === 'speaking') || !!activeAnswerPlay;
   try { document.body.classList.toggle('voice-playing', !!(speaking || listenBusy || ackBusy)); } catch (e) {}
 }
 function setVoiceEnabled(next, opts) {
@@ -10137,10 +10152,8 @@ function performExitVoiceMode(opts) {
   document.body.classList.remove('voice-open');
   $('voiceOrbSlot').hidden = true;
   $('sendBtn').after(waveBtn);
-  if (s === 'speaking') {
-    try { audioEl.pause(); } catch (e) {}
-    const f = audioEl.onended;
-    if (f) { try { f(); } catch (e) {} }
+  if (s === 'speaking' || activeAnswerPlay) {
+    try { stopSpokenPlayback(); } catch (e) {}
   }
   if (keepChat) {
     // Leaving voice mid-turn: the in-flight answer finishes silently in the text chat.
@@ -10187,7 +10200,9 @@ function setState(s) {
       else if (s === 'speaking') uiAnnounce('Zivo is speaking.');
     } catch (e) {}
   }
-  try { onVoiceStateChanged(prev, s); } catch (e) {}
+  if (s !== prev) {
+    try { onVoiceStateChanged(prev, s); } catch (e) {}
+  }
   try { if (typeof startOrbLoop === 'function') startOrbLoop(); } catch (e) {}
   try { syncVoiceSkipUI(); } catch (e) {}
 }
@@ -11375,16 +11390,20 @@ const CR_KEYWORDS = new Set(('if else elif for while return def class import fro
   'function var let const new this typeof instanceof switch case default do throw catch void null undefined ' +
   'public private protected static final interface extends implements enum package abstract synchronized throws ' +
   'int float double char long short boolean byte struct typedef sizeof union unsigned signed fn impl trait match mod mut ref crate where unsafe extern loop move dyn pub use func range defer chan map go select ' +
-  'select where order by limit join inner left right outer on group having as insert into values update delete create table alter drop distinct set returning union all asc desc like between exists primary key foreign references').split(/\s+/));
+  'nil fun val when object companion init deinit extension protocol guard repeat fallthrough rethrows associatedtype open internal override sealed suspend lateinit data dynamic ' +
+  'select where order by limit join inner left right outer on group having as insert into values update delete create table alter drop distinct set returning union all asc desc like between exists primary key foreign references ' +
+  'elsif unless until begin rescue ensure require include puts module defmodule defp defmacro receive spawn after atom cond define display lambda car cdr cons display').split(/\s+/));
 const CR_BUILTINS = new Set(('print len range sum min max abs round str int float bool list dict set tuple enumerate zip map filter sorted reversed open input isinstance issubclass type super self cls object repr hash id any all next iter bytes bytearray format chr ord divmod pow ' +
   'console Math JSON Object Array String Number Boolean Promise Date RegExp Error Map Set WeakMap WeakSet Symbol parseInt parseFloat isNaN isFinite document window NaN Infinity').split(/\s+/));
 function crLangMode(language) {
   const l = String(language || '').toLowerCase().replace(/[^a-z0-9+#]/g, '');
-  if (/^(py|python|py3)$/.test(l)) return { hash: true, slash: false, dash: false };
-  if (/^(sql|postgres|postgresql|mysql|sqlite)$/.test(l)) return { hash: false, slash: false, dash: true };
-  if (/^(bash|sh|zsh|shell|ruby|rb|yaml|yml|toml|r)$/.test(l)) return { hash: true, slash: false, dash: false };
-  if (/^(html|htm|xml|css|scss|sass|less)$/.test(l)) return { hash: false, slash: false, dash: false };
-  return { hash: false, slash: true, dash: false };
+  if (/^(py|python|python3|py3|pandas|pythondata|ruby|rb|elixir|bash|sh|zsh|shell|perl|r)$/.test(l)) return { hash: true, slash: false, dash: false, percent: false, semi: false };
+  if (/^(sql|sqlite|mysql|mssql|mssqlserver|postgresql|postgres|oraclesql|oracle|sqlserver)$/.test(l)) return { hash: false, slash: false, dash: true, percent: false, semi: false };
+  if (/^(php)$/.test(l)) return { hash: true, slash: true, dash: false, percent: false, semi: false };
+  if (/^(erlang|erl)$/.test(l)) return { hash: false, slash: false, dash: false, percent: true, semi: false };
+  if (/^(racket|rkt|lisp|clojure)$/.test(l)) return { hash: false, slash: false, dash: false, percent: false, semi: true };
+  if (/^(html|htm|xml|css|scss|sass|less)$/.test(l)) return { hash: false, slash: false, dash: false, percent: false, semi: false };
+  return { hash: false, slash: true, dash: false, percent: false, semi: false };
 }
 function crAppendToken(parent, text, cls) {
   if (!text) return;
@@ -11400,7 +11419,7 @@ function crHighlightLine(line, language) {
     const rest = text.slice(i);
     let m;
     if ((m = /^\s+/.exec(rest))) { crAppendToken(frag, m[0], ''); i += m[0].length; continue; }
-    if ((mode.hash && rest.charAt(0) === '#') || (mode.slash && rest.indexOf('//') === 0) || (mode.dash && rest.indexOf('--') === 0) || rest.indexOf('/*') === 0 || rest.indexOf('<!--') === 0) {
+    if ((mode.hash && rest.charAt(0) === '#') || (mode.slash && rest.indexOf('//') === 0) || (mode.dash && rest.indexOf('--') === 0) || (mode.percent && rest.charAt(0) === '%') || (mode.semi && rest.charAt(0) === ';') || rest.indexOf('/*') === 0 || rest.indexOf('<!--') === 0) {
       let end = rest.length;
       if (rest.indexOf('/*') === 0) { const k = rest.indexOf('*/', 2); end = k >= 0 ? k + 2 : rest.length; }
       else if (rest.indexOf('<!--') === 0) { const k = rest.indexOf('-->', 4); end = k >= 0 ? k + 4 : rest.length; }
@@ -12970,6 +12989,8 @@ function addThinking(turnId, opts) {
     thinking: ['Thinking it through', 'Live thinking'],
     searching: ['Searching the web', 'Live research'],
     compacting: ['Compacting chat history', 'Compacting memory'],
+    code_gen: ['Writing a live code check', 'Designing a fresh snippet'],
+    code_verify: ['Checking the snippet is fair', 'Blind static verification'],
     writing: ['Writing the answer', 'Drafting the answer'],
     finishing: ['Finishing up', 'Finishing up'],
     done: ['Done', 'Done'],
@@ -12982,6 +13003,8 @@ function addThinking(turnId, opts) {
     thinking: 'Working through the reasoning step by step...',
     searching: 'Searching the web and reading the best pages...',
     compacting: 'Summarizing earlier turns so the conversation fits the model context...',
+    code_gen: 'Writing a fresh code snippet in real time for the language you chose...',
+    code_verify: 'Blind-checking the snippet for one clear root cause, a fair contract and unambiguous answers...',
     writing: 'Writing the answer...',
     finishing: 'Finishing up...',
     done: 'Done.',
@@ -13256,6 +13279,8 @@ function addError(msg) { const el = document.createElement('div'); el.className 
 function playAnswer(b64, reveal, baseSpeed, meta) {
   return new Promise(resolve => {
     try { if (window.ZivoListen && ZivoListen.state().playing) ZivoListen.pause(); } catch (e) {}
+    cancelActiveAnswerPlayback();
+    const playToken = ++answerPlaySeq;
     if (!b64 || !voiceEnabled || !voiceMode) { jumpToAnswerStart(); setState('idle'); if (reveal) reveal.complete(); resolve(); return; }
     audioBaseSpeed = normalizeVoiceSpeed(baseSpeed == null ? VOICE_SPEED_DEFAULT : baseSpeed);
     const segments = meta && meta.speech_more && Array.isArray(meta.speech_segments) && meta.speech_segments.length > 1
@@ -13263,35 +13288,40 @@ function playAnswer(b64, reveal, baseSpeed, meta) {
       ? meta.speech_segments.filter(function (s) { return s && typeof s.text === 'string' && s.text.trim(); }) : null;
     if (segments && segments.length > 1) {
       setState('speaking');
-      let settled = false, stopped = false, wordOffset = 0;
+      let settled = false, stopped = false, wordOffset = 0, paused = false, held = null, handle = null;
       const segWordCounts = segments.map(function (s) { return Math.max(1, String(s.text || '').trim().split(/\s+/).filter(Boolean).length); });
+      const isCurrent = () => playToken === answerPlaySeq && !settled && !stopped;
       const finish = reading => {
-        if (settled) return; settled = true; stopped = true;
+        if (settled) return; settled = true; stopped = true; held = null;
+        if (handle && activeAnswerPlay === handle) activeAnswerPlay = null;
         audioEl.onended = null; audioEl.onerror = null;
         if (reveal) { if (reading) reveal.startReading(); else reveal.complete(); }
         setState('idle'); resolve();
       };
       const playSegment = (idx, audioB64, timing) => {
-        if (settled || stopped) return;
+        if (!isCurrent()) return;
         const count = segWordCounts[idx] || 0;
         audioEl.onended = () => {
-          if (settled) return;
+          if (!isCurrent()) return;
           const natural = audioEl.ended || (Number(audioEl.duration) > 0 && Number(audioEl.currentTime) >= Number(audioEl.duration) - 0.08);
           if (!natural) { finish(false); return; }  // skip/stop paused the audio mid-segment
           wordOffset += count;
           if (idx + 1 < segments.length) fetchSegment(idx + 1);
           else finish(false);
         };
-        audioEl.onerror = () => finish(true);
+        audioEl.onerror = () => { if (!isCurrent()) return; finish(true); };
         audioEl.src = 'data:audio/wav;base64,' + audioB64; audioEl.currentTime = 0;
         applyVoiceSpeedToPlayback();
         if (idx === 0) reveal.startRegion(audioEl, timing, 0, count);
         else reveal.startRegion(audioEl, timing, wordOffset, count);
         let playing; try { playing = audioEl.play(); } catch (e) { playing = Promise.reject(e); }
-        Promise.resolve(playing).catch(() => { toast('Audio was blocked. Click “Play answer” on the reply.'); finish(true); });
+        Promise.resolve(playing).catch(() => {
+          if (!isCurrent()) return;
+          toast('Audio was blocked. Click “Play answer” on the reply.'); finish(true);
+        });
       };
       const fetchSegment = idx => {
-        if (settled || stopped) return;
+        if (!isCurrent()) return;
         const mid = Number(meta.assistant_message_id) || 0;
         if (!mid) { finish(true); return; }
         const qs = ['message_id=' + encodeURIComponent(String(mid)), 'seg=' + encodeURIComponent(String(idx)), 'speed=' + encodeURIComponent(String(audioBaseSpeed))];
@@ -13300,30 +13330,62 @@ function playAnswer(b64, reveal, baseSpeed, meta) {
         fetch('/api/tts?' + qs.join('&'), { cache: 'no-store' })
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (d) {
-            if (settled || stopped) return;
+            if (!isCurrent()) return;
             if (!d || !d.ok || !d.audio_b64) { finish(true); return; }
+            if (paused) { held = { idx: idx, audioB64: d.audio_b64, timing: d.timing || null }; return; }
             playSegment(idx, d.audio_b64, d.timing || null);
           })
-          .catch(function () { if (!settled) finish(true); });
+          .catch(function () { if (isCurrent()) finish(true); });
       };
+      handle = {
+        cancel: function () { finish(false); },
+        pause: function () { paused = true; try { audioEl.pause(); } catch (e) {} },
+        resume: function () {
+          paused = false;
+          if (held) { const h = held; held = null; playSegment(h.idx, h.audioB64, h.timing); return; }
+          try {
+            if (audioEl.src && !audioEl.ended) {
+              const p = audioEl.play();
+              if (p && p.catch) p.catch(function () {});
+            }
+          } catch (e) {}
+        }
+      };
+      activeAnswerPlay = handle;
       playSegment(0, b64, meta.speech_timing || null);
       return;
     }
     setState('speaking');
-    let settled = false;
+    let settled = false, handle = null;
+    const isCurrent = () => playToken === answerPlaySeq;
     const settle = reading => {
       if (settled) return; settled = true;
+      if (handle && activeAnswerPlay === handle) activeAnswerPlay = null;
       audioEl.onended = null; audioEl.onerror = null;
       if (reveal) { if (reading) reveal.startReading(); else reveal.complete(); }
       setState('idle'); resolve();
     };
-    audioEl.onended = () => settle(false);
-    audioEl.onerror = () => settle(true);
+    handle = {
+      cancel: function () { settle(false); },
+      pause: function () { try { audioEl.pause(); } catch (e) {} },
+      resume: function () {
+        try {
+          const p = audioEl.play();
+          if (p && p.catch) p.catch(function () {});
+        } catch (e) {}
+      }
+    };
+    activeAnswerPlay = handle;
+    audioEl.onended = () => { if (!isCurrent() || settled) return; settle(false); };
+    audioEl.onerror = () => { if (!isCurrent() || settled) return; settle(true); };
     audioEl.src = 'data:audio/wav;base64,' + b64; audioEl.currentTime = 0;
     applyVoiceSpeedToPlayback();
     if (reveal) reveal.startWithAudio(audioEl);
     let playing; try { playing = audioEl.play(); } catch (e) { playing = Promise.reject(e); }
-    Promise.resolve(playing).catch(() => { toast('Audio was blocked. Click “Play answer” on the reply.'); settle(true); });
+    Promise.resolve(playing).catch(() => {
+      if (!isCurrent() || settled) return;
+      toast('Audio was blocked. Click “Play answer” on the reply.'); settle(true);
+    });
   });
 }
 const USER_EDIT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 19.4l4.2-.9L19.3 8a1.7 1.7 0 0 0 0-2.4l-.9-.9a1.7 1.7 0 0 0-2.4 0L5.5 15.2l-.9 4.2Z"/><path d="M13.8 6.5l4 4"/></svg>';
@@ -13712,7 +13774,7 @@ async function doChat(payload, opts) {
       activeLearningPath = normalizeLearningPath(j.learning_path);
       activeLearningPathsArchive = Array.isArray(j.learning_paths_archive) ? j.learning_paths_archive.map(normalizeLearningPath).filter(Boolean) : [];
     }
-    const reveal = addAssistant(j.reply, j.audio_b64, j.reasoning_effort, j.quiz, j.diagram, j.diagram_job, { thought: thought, messageId: j.assistant_message_id, sessionId: j.session_id || sessionId, question: payload.text || j.transcript || '', sources: j.sources || [], blocks: j.blocks || [], followups: j.followups, followupItems: j.followup_items || [], learningPath: j.learning_path || null, learningPathsArchive: j.learning_paths_archive || [], practiceStates: j.practice_states || {}, reviewItems: j.review_items || [], quizAnswer: j.quiz_answer, reasoningWhy: j.reasoning_why || '', reasoningMode: j.reasoning_mode || '', voiceSpeed: replyBaseSpeed, speechTiming: j.speech_timing || null, speechMeta: playMeta, canRegenerate: true, answerCacheHit: !!(j.answer_cache && j.answer_cache.hit), lesson: j.lesson || null, learning: j.learning || null, verifyLanguageAsk: j.verify_language_ask === true, verifyInfo: j.verify || null });
+    const reveal = addAssistant(j.reply, j.audio_b64, j.reasoning_effort, j.quiz, j.diagram, j.diagram_job, { thought: thought, messageId: j.assistant_message_id, sessionId: j.session_id || sessionId, question: payload.text || j.transcript || '', sources: j.sources || [], blocks: j.blocks || [], followups: j.followups, followupItems: j.followup_items || [], learningPath: j.learning_path || null, learningPathsArchive: j.learning_paths_archive || [], practiceStates: j.practice_states || {}, reviewItems: j.review_items || [], quizAnswer: j.quiz_answer, reasoningWhy: j.reasoning_why || '', reasoningMode: j.reasoning_mode || '', voiceSpeed: replyBaseSpeed, speechTiming: j.speech_timing || null, speechMeta: playMeta, canRegenerate: true, answerCacheHit: !!(j.answer_cache && j.answer_cache.hit), lesson: j.lesson || null, learning: j.learning || null, verifyLanguageAsk: j.verify_language_ask === true, verifyFailed: !!(j.verify && j.verify.failed === true), verifyInfo: j.verify || null });
     if (regenRow && regenRow.parentNode) {
       const newRow = $('thread') ? $('thread').lastElementChild : null;
       if (newRow && newRow !== regenRow) { regenRow.parentNode.insertBefore(newRow, regenRow); }
@@ -14288,10 +14350,8 @@ function stopActiveWork() {
   if (voiceMode) {
     try { performExitVoiceMode(); } catch (e) {}
   } else {
-    if (state === 'speaking' || (audioEl && !audioEl.paused)) {
-      const f = audioEl.onended;
-      if (f) { try { f(); } catch (e) {} }
-      try { audioEl.pause(); } catch (e) {}
+    if (state === 'speaking' || activeAnswerPlay || (audioEl && !audioEl.paused)) {
+      try { stopSpokenPlayback(); } catch (e) {}
     }
     setState('idle');
   }
@@ -15660,18 +15720,30 @@ async function startRecording(opts) {
     startSmoothTransition(() => { enterVoiceMode(); hideWelcome(); setState('listening'); }, 'voice');
   } catch (e) {
     recStarting = false;
+    handsFreeHold = true;
     if (!voiceMode) setVoiceAudioActive(false);
     toast('Microphone unavailable: ' + (e.message || e)); setState('idle');
   }
 }
 async function sendBlobTurn(blob, thinkingRow) {
-  if (state !== 'thinking') { dismissThinking(thinkingRow); return; }
-  if (!blob || blob.size < 1200) { dismissThinking(thinkingRow); toast('That was too short. Try again.'); setState('idle'); updateVoiceControls(); restoreWelcomeIfEmpty(); return; }
+  if (state !== 'thinking') { dismissThinking(thinkingRow); return { ok: false, stale: true }; }
+  if (!blob || blob.size < 1200) { dismissThinking(thinkingRow); toast('That was too short. Try again.'); setState('idle'); updateVoiceControls(); restoreWelcomeIfEmpty(); return { ok: false, empty: true }; }
   const qref = takePendingSelectionQuote();
   const b64 = await blobB64(blob);
   const payload = { audio_b64: b64, mime: blob.type };
   if (qref) payload.selection = selectionPayloadForChat(qref);
-  await doChat(payload, { selectionRef: qref || null, thinking: thinkingRow });
+  return await doChat(payload, { selectionRef: qref || null, thinking: thinkingRow });
+}
+function rearmHandsFreeAfterReply(outcome) {
+  if (!outcome || !outcome.ok || outcome.aborted || outcome.voice_command) return false;
+  if (!voiceMode || !handsFree || state !== 'idle') return false;
+  maybeHandsFreeListen(750);
+  return true;
+}
+function rearmHandsFreeAfterLocalCommand(action) {
+  if (!voiceMode || !handsFree || state !== 'idle') return false;
+  if (action === 'handsfree_on' || action === 'voice_on') { maybeHandsFreeListen(700); return true; }
+  return false;
 }
 function stopRecording() {
   if (state !== 'listening' || !rec) return;
@@ -15693,7 +15765,11 @@ function stopRecording() {
         if (handled) {
           dismissThinking(pendingThinking);
           removeLiveBubble(rowAtStop);
-          if (voiceMode) { setState('idle'); updateVoiceControls(); if (handsFree) maybeHandsFreeListen(700); }
+          if (voiceMode) {
+            setState('idle');
+            updateVoiceControls();
+            rearmHandsFreeAfterLocalCommand(lastVoiceCommandAction);
+          }
           return;
         }
         const stats = normalizeDictation(res.raw);
@@ -15702,16 +15778,17 @@ function stopRecording() {
         const payload = { text: res.text, voice: true };
         if (stats) payload.dictation = stats;
         if (qref) payload.selection = selectionPayloadForChat(qref);
-        await doChat(payload, { thinking: pendingThinking });
-        if (voiceMode && handsFree && state === 'idle') maybeHandsFreeListen(750);
+        const outcome = await doChat(payload, { thinking: pendingThinking });
+        rearmHandsFreeAfterReply(outcome);
         return;
       }
       removeLiveBubble(rowAtStop);
-      await sendBlobTurn(await blobPromise, pendingThinking);
+      const outcome = await sendBlobTurn(await blobPromise, pendingThinking);
+      rearmHandsFreeAfterReply(outcome);
     })().catch(e => { dismissThinking(pendingThinking); if (state === 'thinking') { toast('Something went wrong'); setState('idle'); restoreWelcomeIfEmpty(); } });
   } else {
     cancelLiveListening();
-    blobPromise.then(blob => sendBlobTurn(blob, pendingThinking)).catch(e => { dismissThinking(pendingThinking); if (state === 'thinking') { toast('Something went wrong'); setState('idle'); restoreWelcomeIfEmpty(); } });
+    blobPromise.then(blob => sendBlobTurn(blob, pendingThinking)).then(outcome => { rearmHandsFreeAfterReply(outcome); }).catch(e => { dismissThinking(pendingThinking); if (state === 'thinking') { toast('Something went wrong'); setState('idle'); restoreWelcomeIfEmpty(); } });
   }
 }
 waveBtn.addEventListener('click', () => {
@@ -17516,7 +17593,7 @@ function _renderProgressPageInner() {
   const practice = [];
   if (!writing.reviews) practice.push({ title: 'Review your writing', text: 'See grammar fixes, clearer versions and tips from messages you sent Zivo.', label: 'Open Writing coach', go: function() { navigatePage('writing'); } });
   if (!dict.count) practice.push({ title: 'Try a spoken turn', text: 'Tap the orb and say a sentence. Speaking lab shows your pace.', label: 'Open Speaking lab', go: function() { navigatePage('speaking'); } });
-  if (!cr.total) practice.push({ title: 'Spot a bug in code', text: 'Ask Zivo for a short code review and mark the buggy line.', label: 'Set up a code review', go: function() { startTutorPrompt('Give me a short Python code review to spot a bug.'); } });
+  if (!cr.total) practice.push({ title: 'Spot a bug in code', text: 'Ask Zivo for a short code review and mark the buggy line.', label: 'Set up a code review', go: function() { startTutorPrompt('Check this code and mark the line that has a bug.'); } });
   if ((quizzes.total || 0) > (quizzes.answered || 0)) practice.push({ title: 'Finish a quick check', text: 'You have unanswered quick checks saved with your chats.', label: 'Open Study library', go: function() { navigatePage('library'); } });
   if (practice.length < 2) practice.push({ title: 'Open your study library', text: 'Revisit saved flashcards, diagrams, timelines and code reviews.', label: 'Open Study library', go: function() { navigatePage('library'); } });
   if (practice.length < 3) practice.push({ title: 'Start a new chat', text: 'Explore a fresh question and Zivo will explain it step by step.', label: 'New chat', go: function() { newChat(); } });
@@ -21698,7 +21775,7 @@ async function listenPlayIndex(i) {
   listenAudio.currentTime = 0;
   try {
     await listenAudio.play();
-    if (token !== listenState.token) return;
+    if (token !== listenState.token || listenAudio.ended) return;
     listenState.loading = false; listenState.playing = true; listenState.paused = false;
     listenSetCaption(listenCaptionAt(0));
     listenRender();
@@ -21711,10 +21788,10 @@ async function listenPlayIndex(i) {
 }
 function listenOnEnded(token) {
   if (token !== listenState.token) return;
-  listenState.playing = false; listenState.paused = false;
-  if (listenQueue.length > 1) { listenPlayIndex((listenIndex + 1) % listenQueue.length); return; }
-  listenRender();
-  listenSetCaption('');
+  listenState.playing = false; listenState.paused = false; listenState.loading = false;
+  if (listenIndex + 1 < listenQueue.length) { listenPlayIndex(listenIndex + 1); return; }
+  try { listenRender(); listenSetCaption(''); } catch (e) {}
+  try { if (typeof maybeHandsFreeListen === 'function') maybeHandsFreeListen(750); } catch (e) {}
 }
 function listenEnqueue(item, opts) {
   opts = opts || {};
@@ -21747,10 +21824,12 @@ function listenToggle() {
   if (listenState.loading) return;
   if (listenState.playing) { try { listenAudio.pause(); } catch (e) {} listenState.playing = false; listenState.paused = true; listenRender(); return; }
   if (listenState.paused) {
+    if (!listenAudio.getAttribute('src')) { listenState.paused = false; listenPlayIndex(listenIndex); return; }
+    const token = listenState.token;
     try {
       const p = listenAudio.play();
-      if (p && p.then) p.then(function () { listenState.playing = true; listenState.paused = false; listenRender(); }).catch(function () { toast('Could not resume audio. Try Prev to restart.'); });
-      else { listenState.playing = true; listenState.paused = false; listenRender(); }
+      if (p && p.then) p.then(function () { if (token !== listenState.token) return; listenState.loading = false; listenState.playing = true; listenState.paused = false; listenRender(); }).catch(function () { if (token !== listenState.token) return; toast('Could not resume audio. Try Prev to restart.'); });
+      else { listenState.loading = false; listenState.playing = true; listenState.paused = false; listenRender(); }
     } catch (e) { toast('Could not resume audio. Try Prev to restart.'); }
     return;
   }
@@ -21758,19 +21837,31 @@ function listenToggle() {
 }
 function listenPause() {
   if (!listenQueue.length) return;
+  if (listenState.loading) {
+    listenState.token++;
+    listenStopAudio();
+    listenState.loading = false;
+    listenState.playing = false;
+    listenState.paused = true;
+    listenRender();
+    return;
+  }
   if (listenState.playing) { try { listenAudio.pause(); } catch (e) {} listenState.playing = false; listenState.paused = true; listenRender(); }
 }
 function listenResume() {
   if (!listenQueue.length || !listenState.paused) return;
+  if (!listenAudio.getAttribute('src')) { listenState.paused = false; listenPlayIndex(listenIndex); return; }
+  const token = listenState.token;
   try {
     const p = listenAudio.play();
-    if (p && p.then) p.then(function () { listenState.playing = true; listenState.paused = false; listenRender(); }).catch(function () {});
+    if (p && p.then) p.then(function () { if (token !== listenState.token) return; listenState.playing = true; listenState.paused = false; listenRender(); }).catch(function () {});
   } catch (e) {}
 }
 function listenRestartCurrent() { if (listenQueue.length) listenPlayIndex(listenIndex); }
 function listenSkip() {
   if (!listenQueue.length && !listenState.playing && !listenState.loading) return false;
   listenClose();
+  try { if (typeof maybeHandsFreeListen === 'function') maybeHandsFreeListen(750); } catch (e) {}
   return true;
 }
 function listenClose() {
@@ -22146,7 +22237,7 @@ function setHandsFree(next, opts) {
   document.body.classList.toggle('hands-free', handsFree);
   if (!handsFree) clearHandsFreeTimer();
   if (handsFree) handsFreeHold = false;
-  if (handsFree && voiceMode && state === 'idle') maybeHandsFreeListen(450);
+  if (handsFree && voiceMode && state === 'idle' && !opts.fromCommand) maybeHandsFreeListen(450);
   if (typeof syncSettingsPage === 'function') syncSettingsPage();
   if (!opts.silent) toast(handsFree ? 'Hands-free on: Zivo listens again after each reply.' : 'Hands-free off: tap the orb to start each turn.');
 }
@@ -22160,28 +22251,43 @@ function overlayBlocksVoice() {
   const d = $('docOverlay'), x = $('examOverlay'), fi = $('filesOverlay');
   return !!((d && !d.hidden) || (x && !x.hidden) || (fi && !fi.hidden));
 }
+let ackAudio = null, ackToken = 0, ackPending = 0, ackFinish = null;
+function listenPlaybackBusy() {
+  try { return !!(typeof listenState !== 'undefined' && listenState && (listenState.playing || listenState.loading || listenState.paused)); } catch (e) { return false; }
+}
+function ackPlaybackBusy() {
+  if (ackPending > 0) return true;
+  try { return !!(ackAudio && !ackAudio.paused && !ackAudio.ended); } catch (e) { return false; }
+}
 function maybeHandsFreeListen(delay) {
   clearHandsFreeTimer();
   if (handsFreeHold) return;
   if (!handsFree || !voiceMode || !voiceEnabled || state !== 'idle' || inflight || recStarting) return;
+  if (listenPlaybackBusy()) return;
   if (document.hidden || overlayBlocksVoice()) return;
   handsFreeTimer = setTimeout(function () {
     handsFreeTimer = 0;
     if (handsFreeHold || !handsFree || !voiceMode || !voiceEnabled || state !== 'idle' || inflight || recStarting) return;
+    if (listenPlaybackBusy()) return;
     if (document.hidden || overlayBlocksVoice()) return;
+    if (ackPlaybackBusy()) { maybeHandsFreeListen(350); return; }
     try { startRecording(); } catch (e) {}
   }, Math.max(250, Number(delay) || 800));
 }
 function onVoiceStateChanged(prev, next) {
+  if (prev === next) return;
   if (next === 'listening' || next === 'thinking' || next === 'speaking') clearHandsFreeTimer();
-  if (next === 'idle' && voiceMode && handsFree) maybeHandsFreeListen(850);
+  if (next === 'idle' && prev === 'speaking' && voiceMode && handsFree) maybeHandsFreeListen(850);
 }
 
 /* ── Spoken acks + local voice commands ──────────────────────────────── */
-let ackAudio = null, ackToken = 0;
 let lastQuizRuntime = null;
+let lastVoiceCommandAction = '';
 function stopAck() {
   ackToken++;
+  const finish = ackFinish;
+  ackFinish = null;
+  if (typeof finish === 'function') { try { finish(false); } catch (e) {} }
   if (ackAudio) { try { ackAudio.onended = null; ackAudio.onerror = null; ackAudio.pause(); } catch (e) {} }
   try { syncVoiceSkipUI(); } catch (e) {}
 }
@@ -22190,15 +22296,20 @@ function speakAck(text, opts) {
   return new Promise(function (resolve) {
     const clean = String(text == null ? '' : text).replace(/\s+/g, ' ').trim().slice(0, opts.maxChars || 1200);
     if (!clean || !voiceEnabled) { resolve(false); return; }
+    if (typeof ackFinish === 'function') { const prev = ackFinish; ackFinish = null; try { prev(false); } catch (e) {} }
     const myToken = ++ackToken;
+    ackPending++;
     const speed = normalizeVoiceSpeed(typeof voiceSpeed === 'number' ? voiceSpeed : VOICE_SPEED_DEFAULT);
     let settled = false;
     const done = function (ok) {
       if (settled) return; settled = true;
+      if (ackFinish === done) ackFinish = null;
+      ackPending = Math.max(0, ackPending - 1);
       try { if (ackAudio) { ackAudio.onended = null; ackAudio.onerror = null; } } catch (e) {}
       try { syncVoiceSkipUI(); } catch (e) {}
       resolve(ok);
     };
+    ackFinish = done;
     apiJson('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: clean, speed: speed }) }).then(function (res) {
       if (myToken !== ackToken) { done(false); return; }
       if (!res.ok || !res.data || !res.data.audio_b64) { done(false); return; }
@@ -22243,13 +22354,22 @@ const VOICE_ACTIONS = {
   },
   pause: function () {
     handsFreeHold = true;
-    if (state === 'speaking') { try { audioEl.pause(); } catch (e) {} }
-    if (window.ZivoListen) { if (listenState.playing) listenPause(); }
+    if (state === 'speaking') {
+      if (activeAnswerPlay && typeof activeAnswerPlay.pause === 'function') { try { activeAnswerPlay.pause(); } catch (e) {} }
+      else { try { audioEl.pause(); } catch (e) {} }
+    }
+    if (window.ZivoListen) { if (listenState && (listenState.playing || listenState.loading)) listenPause(); }
     toast('Paused'); return false;
   },
   resume: function () {
     handsFreeHold = false;
-    if (state === 'speaking' && audioEl && audioEl.paused) { try { const p = audioEl.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+    if (state === 'speaking') {
+      if (activeAnswerPlay && typeof activeAnswerPlay.resume === 'function') {
+        if (audioEl && audioEl.paused) { try { activeAnswerPlay.resume(); } catch (e) {} }
+      } else if (audioEl && audioEl.paused) {
+        try { const p = audioEl.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+      }
+    }
     if (window.ZivoListen) listenResume();
     toast('Resumed'); return false;
   },
@@ -22264,8 +22384,8 @@ const VOICE_ACTIONS = {
   theme_auto: function (args, cmd) { setThemeChoice('auto'); return cmd.say || 'Auto appearance.'; },
   voice_on: function (args, cmd) { setVoiceEnabled(true, { silent: true }); return cmd.say || 'Voice on.'; },
   voice_off: function (args, cmd) { setVoiceEnabled(false, { silent: true }); return false; },
-  handsfree_on: function (args, cmd) { setHandsFree(true, { silent: true }); return cmd.say || 'Hands-free on.'; },
-  handsfree_off: function (args, cmd) { setHandsFree(false, { silent: true }); return cmd.say || 'Hands-free off.'; },
+  handsfree_on: function (args, cmd) { setHandsFree(true, { silent: true, fromCommand: true }); return cmd.say || 'Hands-free on.'; },
+  handsfree_off: function (args, cmd) { setHandsFree(false, { silent: true, fromCommand: true }); return cmd.say || 'Hands-free off.'; },
   new_chat: function (args, cmd) { newChat(); return cmd.say || 'New chat.'; },
   read_quiz: function () {
     const q = lastQuizRuntime;
@@ -22315,6 +22435,7 @@ const VOICE_ACTIONS = {
 const VOICE_NO_ACK = { stop: 1, pause: 1, resume: 1, voice_off: 1, mute: 1, unmute: 1 };
 async function runVoiceCommand(cmd) {
   if (!cmd || !cmd.action) return false;
+  lastVoiceCommandAction = String(cmd.action || '');
   const handler = VOICE_ACTIONS[cmd.action];
   let ack = cmd.say || '';
   let suppress = false;
@@ -25899,7 +26020,7 @@ const EXPLORE_TEMPLATES = [
   { id: 'timeline', cat: 'Create', title: 'Build a timeline', desc: 'Organise events, causes and turning points into a memorable sequence.', prompt: 'Create a clear timeline for this topic. Include the key events, why each one mattered and a short memory hook for the order: ', time: '3 min' },
   { id: 'teach-back', cat: 'Create', title: 'Teach it back to me', desc: 'Explain the idea yourself and let Zivo spot gaps in your reasoning.', prompt: 'Let me teach this topic back to you. Ask me to explain it, then point out anything missing, muddled or worth tightening: ', time: '5 min' },
   { id: 'explain-code', cat: 'Code', title: 'Explain this code', desc: 'Paste a snippet and get a line-by-line walkthrough at your level.', prompt: 'Explain this code clearly, line by line, then summarise its purpose, complexity and one thing I should watch for:\n\n' },
-  { id: 'spot-bug', cat: 'Code', title: 'Spot the bug', desc: 'Practice reading code critically with a guided Spot-the-bug review.', prompt: 'Give me a short Python code review exercise that has one realistic bug for me to mark and explain.' },
+  { id: 'spot-bug', cat: 'Code', title: 'Spot the bug', desc: 'Practice reading code critically with a guided Spot-the-bug review.', prompt: 'Check this code and mark the line that has a bug, then explain why.' },
   { id: 'debug', cat: 'Code', title: 'Debug together', desc: 'Work through an error or failing test without giving away the answer too soon.', prompt: 'Help me debug this code or error using hints and questions first. Ask what I have tried and guide me toward the fix:\n\n' },
   { id: 'pronounce', cat: 'Speak', title: 'Practice pronunciation', desc: 'Read a short passage aloud and get accuracy, pace and missed-word feedback.', prompt: 'Give me a short passage to read aloud for pronunciation practice, then I will use the Speaking lab to score it.' },
   { id: 'recap', cat: 'Speak', title: 'Turn a memo into notes', desc: 'Record a quick end-of-session reflection and turn it into structured notes.', prompt: 'Help me wrap up this session. Ask me to record or type a quick reflection, then turn it into concise notes with next steps.' }

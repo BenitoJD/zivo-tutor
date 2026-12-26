@@ -66,9 +66,13 @@ readable `CloudSpeechError` messages (HTTP status + truncated body).
   `ZIVO_LIVE_INTERIM_WINDOW_SEC`, default 8 s; cumulative interim audio capped
   by `ZIVO_LIVE_INTERIM_MAX_AUDIO_SEC`, default 600 s). Agreed prefix words
   lock into `committed` so displayed text never rewrites earlier words, and
-  long speech rolls forward at quiet pause boundaries (or a quiet dip with a
-  300 ms overlap and verbatim deduplication) so the beginning of a sentence is
-  never dropped. The final chunk flush sends `?final=1` so stopping skips
+  long speech rolls forward at quiet pause boundaries (never cutting before
+  already-locked audio; otherwise a quiet dip with a 300 ms overlap and verbatim
+  deduplication) so the beginning of a sentence is never dropped and committed
+  words are never re-transcribed into repeated chunks. Locked-prefix alignment
+  tolerates ASR insertions/deletions inside the agreed prefix without re-emitting
+  locked words or dropping new tail words, and rollover floors track the end of
+  the last submitted snapshot (not later buffered audio). The final chunk flush sends `?final=1` so stopping skips
   launching another interim call, and `end` sends the full utterance for the
   final transcript without waiting on an in-flight interim pass (falling back
   to the full committed+tentative text if the final API call fails). Cancel

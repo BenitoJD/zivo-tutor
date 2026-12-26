@@ -87,12 +87,13 @@ dbFixture({ sessions: [{ id: RUN, turns: [{ user: 'Check this Python code.', rep
         checkDisabled: c0.querySelector('.cr-check').disabled,
         revealText: c0.querySelector('.cr-reveal').textContent,
         lang: c0.querySelector('.cr-lang').textContent,
+        provenance: (c0.querySelector('.cr2-provenance') || {}).textContent || '',
         footerHidden: c0.querySelector('.cr2-footer').hidden
       };
     })()`);
-    check('v2 cards show verdict-first controls, code lines and hide answer keys before an attempt',
+    check('v2 cards show verdict-first controls, provenance, code lines and hide answer keys before an attempt',
       init.count === 3 && init.verdicts.join('|') === 'Looks right|Has a bug|Not sure' && init.lines.length === 4 &&
-      !init.leakExplanation && init.leakAnswerLineClass === 0 && init.checkDisabled === true && init.revealText === 'Show answer' && init.lang === 'Python' && init.footerHidden === true,
+      !init.leakExplanation && init.leakAnswerLineClass === 0 && init.checkDisabled === true && init.revealText === 'Show answer' && init.lang === 'Python' && init.provenance === 'From the vetted set' && init.footerHidden === true,
       JSON.stringify(init));
 
     // Card 0: sound card.
@@ -206,8 +207,10 @@ dbFixture({ sessions: [{ id: RUN, turns: [{ user: 'Check this Python code.', rep
     })()`);
     await sleep(150);
     const chooserInfo = await ev(`(() => { const p=document.getElementById('zl-verify-chooser'); if (!p) return null; return { text: p.textContent, chips: [...p.querySelectorAll('.cr2-chooser-chip')].map(b=>b.textContent), actions: [...p.querySelectorAll('.cr2-chooser-go')].map(b=>b.textContent) }; })()`);
-    check('Check code composer button opens the language/level chooser with check and fix actions',
-      live.via === 'button' && chooserInfo && /Python/.test(chooserInfo.text) && /JavaScript/.test(chooserInfo.text) && /SQL/.test(chooserInfo.text) && /Starter/.test(chooserInfo.text) &&
+    check('Check code composer button opens the language/level chooser with all LeetCode languages, check and fix actions',
+      live.via === 'button' && chooserInfo && /Python/.test(chooserInfo.text) && /JavaScript/.test(chooserInfo.text) && /SQL/.test(chooserInfo.text) &&
+      /C\+\+/.test(chooserInfo.text) && /Java/.test(chooserInfo.text) && /Rust/.test(chooserInfo.text) && /TypeScript/.test(chooserInfo.text) &&
+      /Surprise me/.test(chooserInfo.text) && !/Other language/.test(chooserInfo.text) && /Starter/.test(chooserInfo.text) &&
       chooserInfo.actions.join('|') === 'Check code|Fix the code',
       JSON.stringify({ live, chooserInfo }));
     // Trigger live card by choosing Python and Check code.

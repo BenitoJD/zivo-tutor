@@ -6,11 +6,33 @@
   if (window.ZivoVerify && window.ZivoVerify.__installed) return;
 
   var ZL = window.ZivoLearning || null;
-  var VERIFY_INTENT_RE = /\b(check|verify|review)\s+(this\s+|the\s+|a\s+|my\s+)?((python|javascript|js|sql)\s+)?(code|snippet|function|query|program)\b|\b(check|fix)\s+(this\s+|the\s+|a\s+|my\s+)?(python|javascript|js|sql)\b|\b(python|javascript|js|sql)\s+(code\s+)?(check|review|fix|practice|exercise|problem|snippet)\b|\b(is\s+this|is\s+it)\s+(code\s+)?(right|correct|wrong|buggy)\b|\b(code|snippet)\s+(check|fix|to\s+fix)\b|\bfix\s+(this|the)\s+code\b|\bcheck\s+the\s+ai\b/i;
-  var LANGS = ['Python', 'JavaScript', 'SQL'];
+  var VERIFY_INTENT_RE = /\b(check|verify|review|fix|repair)\b[\s\S]{0,40}\b(code|snippet|function|query|program|bug)\b|\b(code|snippet)\s+(check|review|fix|to\s+fix)\b|\bfix\s+(the|this)\s+code\b|\bcheck\s+the\s+ai\b|\b(is\s+this|is\s+it)\s+(code\s+)?(right|correct|wrong|buggy)\b|\b(practice|exercise|another|next|new)\b[\s\S]{0,40}\b(code|snippet|function|query|program)\b/i;
   var LEVELS = ['intro', 'core', 'stretch'];
   var LEVEL_LABELS = { intro: 'Starter', core: 'Standard', stretch: 'Challenge' };
   var VERIFY = { __installed: true };
+  var langCache = [];
+  var langLoading = null;
+
+  function absorbLanguages(list) {
+    if (!Array.isArray(list)) return langCache.slice();
+    var out = langCache.slice();
+    list.forEach(function (x) {
+      var s = typeof x === 'string' ? x.trim() : '';
+      if (s && out.indexOf(s) < 0) out.push(s);
+    });
+    if (out.length) langCache = out;
+    return langCache.slice();
+  }
+  function loadLanguages() {
+    if (langCache.length) return Promise.resolve(langCache.slice());
+    if (langLoading) return langLoading;
+    langLoading = fetch('/api/learning/code_languages', { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) { return r.json().catch(function () { return {}; }); })
+      .then(function (d) { if (d && d.ok && Array.isArray(d.languages)) absorbLanguages(d.languages); return langCache.slice(); })
+      .catch(function () { return langCache.slice(); })
+      .then(function (list) { langLoading = null; return list; });
+    return langLoading;
+  }
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -179,13 +201,17 @@
       return { cls: 'is-good', title: 'Bug found on ' + where + '.', text: st.attempts > 1 ? 'Found on try ' + st.attempts + '.' : 'Nice read. Compare your reason with the full one below.' };
     }
     if (st.reason === 'wrong_verdict') {
-      return { cls: '', title: 'Wrong call.', text: block.verdict === 'sound' || st.verdict_ok === false && st.verdict_choice === 'sound' ? 'This code actually has a bug.' : 'This code is sound. Look for the invariant that holds.' };
+      var soundNow = block.verdict === 'sound';
+      return { cls: '', title: 'Wrong call.', text: soundNow ? 'This code is sound. Look for the invariant that holds.' : 'This code actually has a bug. Check which line breaks the contract.' };
     }
     if (st.reason === 'false_alarm') {
       return { cls: '', title: 'False alarm.', text: 'This code is sound, so no line is a bug. Clear the mark and explain why it holds.' };
     }
     if (st.reason === 'missing_reason') {
-      return { cls: '', title: 'Right call - now explain why.', text: 'Name the failing input, the wrong behavior and why it happens (or the invariant that keeps it sound).' };
+      if (block.verdict === 'sound') {
+        return { cls: '', title: 'Right call - now explain why it holds.', text: 'Name the invariant or key case that keeps the code sound.' };
+      }
+      return { cls: '', title: 'Right call - now explain why.', text: 'Name the failing input, the wrong behavior and why it happens.' };
     }
     if (st.reason === 'missing') return { cls: '', title: 'Almost there.', text: 'Part of the bug is marked, but another root-cause line is missing.' };
     if (st.reason === 'extra') return { cls: '', title: 'Too many lines.', text: 'Keep only the line or range that is the root cause, then check again.' };
@@ -246,6 +272,11 @@
       head.appendChild(langBadge);
       card.appendChild(head);
     }
+    var provText = '';
+    if (state.source === 'generated') provText = 'Live generated for this check';
+    else if (state.source === 'fallback') provText = 'Live generation was busy - from the vetted set';
+    else if (state.source === 'curated') provText = 'From the vetted set';
+    if (provText) card.appendChild(el('p', 'cr2-provenance', provText));
     var promptEl = el('p', 'cr-prompt', block.prompt);
     card.appendChild(promptEl);
 
@@ -528,6 +559,9 @@
     fixEditInput.setAttribute('aria-label', 'Corrected line');
     fixEditInput.value = fixEditValue;
     fixEditInput.addEventListener('input', function () { fixEditValue = fixEditInput.value; if (state.fix_reason) dirtyFix = true; paint(); });
+    fixEditInput.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); submitFix(); }
+    });
     fixEditWrap.appendChild(fixEditInput);
     fixSection.appendChild(fixEditWrap);
     var fixSayWrap = el('div', 'cr2-edit-wrap');
@@ -539,6 +573,9 @@
     fixSayInput.setAttribute('aria-label', 'Say the fix');
     fixSayInput.value = fixSayValue;
     fixSayInput.addEventListener('input', function () { fixSayValue = fixSayInput.value; if (state.fix_reason) dirtyFix = true; paint(); });
+    fixSayInput.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey)) { ev.preventDefault(); submitFix(); }
+    });
     fixSayWrap.appendChild(fixSayInput);
     fixSection.appendChild(fixSayWrap);
     var fixHintText = el('p', 'cr2-hint-text');
@@ -622,20 +659,32 @@
       langSwitchWrap.hidden = !showLanguageSwitch;
       if (!showLanguageSwitch) return;
       langSwitchWrap.appendChild(el('span', 'cr2-mini-label', 'Check another language:'));
-      LANGS.forEach(function (lg) {
-        langSwitchWrap.appendChild(button(lg, 'cr2-lang-chip', function () {
-          verifySet({ lang: lg, level: block.difficulty || 'core', persist: true }).then(function () {
+      var holder = el('div', 'cr2-lang-switch-list');
+      langSwitchWrap.appendChild(holder);
+      function fill(list) {
+        holder.textContent = '';
+        list.forEach(function (lg) {
+          holder.appendChild(button(lg, 'cr2-lang-chip', function () {
+            verifySet({ lang: lg, level: block.difficulty || 'core', persist: true }).then(function () {
+              showLanguageSwitch = false;
+              ask('Check this ' + lg + ' code.');
+            });
+          }));
+        });
+        holder.appendChild(button('Surprise me', 'cr2-lang-chip', function () {
+          verifySet({ lang: 'mix', level: block.difficulty || 'core', persist: true }).then(function () {
             showLanguageSwitch = false;
-            ask('Check this ' + lg + ' code.');
+            ask('Check this code, surprise me.');
           });
         }));
-      });
-      langSwitchWrap.appendChild(button('Surprise me', 'cr2-lang-chip', function () {
-        verifySet({ lang: 'mix', level: block.difficulty || 'core', persist: true }).then(function () {
-          showLanguageSwitch = false;
-          ask('Check this code, surprise me.');
+      }
+      if (langCache.length) fill(langCache);
+      else {
+        holder.appendChild(el('span', 'cr2-mini-label', 'Loading languages...'));
+        loadLanguages().then(function (list) {
+          if (showLanguageSwitch && langSwitchWrap.isConnected !== false) fill(list);
         });
-      }));
+      }
     }
     function markRange(a, b) {
       var s = Math.min(a, b), e = Math.max(a, b);
@@ -1027,6 +1076,9 @@
         onDone: function (text) { if (text) { fixSayValue = String(text || '').trim(); fixSayInput.value = fixSayValue; } paint(); }
       });
     }
+    ta.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey)) { ev.preventDefault(); submitJudge(); }
+    });
     ta.addEventListener('input', function () {
       explanationValue = ta.value;
       if (state.status === 'wrong') dirty = true;
@@ -1034,6 +1086,9 @@
       updateCheckEnabled();
     });
     fixWhyInput.addEventListener('input', function () {});
+    fixWhyInput.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); submitFix(); }
+    });
     card._cr2State = state;
     paint();
     return card;
@@ -1064,29 +1119,29 @@
     var head = el('div', 'cr2-chooser-head');
     head.appendChild(el('strong', '', opts.pendingText ? 'Which language should the snippet be in?' : 'Check code'));
     panel.appendChild(head);
-    var state = { lang: 'Python', level: (opts.level || 'core') };
+    panel.appendChild(el('p', 'cr2-chooser-note', 'All LeetCode languages. Each snippet is generated live in real time.'));
+    var state = { lang: '', level: (opts.level || 'core') };
     var prefs = currentPrefs();
     var cp = prefs && prefs.code && typeof prefs.code === 'object' ? prefs.code : {};
     if (cp.lang === 'mix') state.lang = 'mix';
-    else if (LANGS.indexOf(cp.lang) >= 0) state.lang = cp.lang;
+    else if (typeof cp.lang === 'string' && cp.lang) state.lang = cp.lang;
     if (LEVELS.indexOf(cp.level) >= 0) state.level = cp.level;
-    var langRow = el('div', 'cr2-chooser-row');
-    var langBtns = [];
-    LANGS.concat(['mix']).forEach(function (lg) {
-      var label = lg === 'mix' ? 'Surprise me' : lg;
-      var b = button(label, 'cr2-chooser-chip', function () {
-        state.lang = lg;
-        syncChips();
-      }, { 'aria-pressed': 'false' });
-      langBtns.push({ key: lg, el: b });
-      langRow.appendChild(b);
-    });
-    var otherLink = button('Other language', 'cr2-chooser-link', function () {
-      toast('Java, C/C++, HTML/CSS and others are not supported for live code checks yet. Python, JavaScript or SQL work now.');
-    });
-    langRow.appendChild(otherLink);
+    var allLangs = [];
+    var filterValue = '';
+    var filterInput = el('input', 'cr2-lang-filter');
+    filterInput.type = 'search';
+    filterInput.placeholder = 'Filter languages';
+    filterInput.setAttribute('aria-label', 'Filter languages');
+    filterInput.autocomplete = 'off';
+    filterInput.spellcheck = false;
+    filterInput.hidden = true;
+    var langRow = el('div', 'cr2-chooser-langs');
+    langRow.setAttribute('role', 'group');
+    langRow.setAttribute('aria-label', 'Language');
+    panel.appendChild(filterInput);
     panel.appendChild(langRow);
     var levelRow = el('div', 'cr2-chooser-row');
+    var langBtns = [];
     var levelBtns = [];
     LEVELS.forEach(function (lv) {
       var b = button(LEVEL_LABELS[lv], 'cr2-chooser-chip', function () {
@@ -1097,12 +1152,58 @@
       levelRow.appendChild(b);
     });
     panel.appendChild(levelRow);
+    function ensureValidLang() {
+      if (!allLangs.length) return;
+      if (state.lang !== 'mix' && allLangs.indexOf(state.lang) < 0) {
+        state.lang = allLangs.indexOf('Python') >= 0 ? 'Python' : allLangs[0];
+      }
+    }
+    function buildLangChips() {
+      langRow.textContent = '';
+      langBtns = [];
+      var q = filterValue.trim().toLowerCase();
+      var shown = allLangs.filter(function (lg) { return !q || lg.toLowerCase().indexOf(q) >= 0; });
+      shown.forEach(function (lg) {
+        var b = button(lg, 'cr2-chooser-chip', function () {
+          state.lang = lg;
+          syncChips();
+        }, { 'aria-pressed': 'false', 'data-lang': lg });
+        langBtns.push({ key: lg, el: b });
+        langRow.appendChild(b);
+      });
+      var mixBtn = button('Surprise me', 'cr2-chooser-chip', function () {
+        state.lang = 'mix';
+        syncChips();
+      }, { 'aria-pressed': 'false', 'data-lang': 'mix' });
+      langBtns.push({ key: 'mix', el: mixBtn });
+      langRow.appendChild(mixBtn);
+      if (!shown.length) langRow.insertBefore(el('span', 'cr2-chooser-empty', 'No language matches that filter.'), mixBtn);
+      syncChips();
+    }
+    function applyLanguages(list) {
+      allLangs = Array.isArray(list) ? list.slice() : [];
+      ensureValidLang();
+      filterInput.hidden = allLangs.length <= 8;
+      buildLangChips();
+    }
     function syncChips() {
       langBtns.forEach(function (x) { x.el.classList.toggle('is-chosen', x.key === state.lang); x.el.setAttribute('aria-pressed', x.key === state.lang ? 'true' : 'false'); });
       levelBtns.forEach(function (x) { x.el.classList.toggle('is-chosen', x.key === state.level); x.el.setAttribute('aria-pressed', x.key === state.level ? 'true' : 'false'); });
     }
+    filterInput.addEventListener('input', function () { filterValue = filterInput.value || ''; buildLangChips(); });
+    if (langCache.length) applyLanguages(langCache);
+    else {
+      langRow.appendChild(el('span', 'cr2-chooser-loading', 'Loading languages...'));
+      loadLanguages().then(function (list) {
+        if (!document.getElementById('zl-verify-chooser')) return;
+        if (list.length) applyLanguages(list);
+        else langRow.textContent = 'Could not load languages. Check your connection and reopen this panel.';
+      });
+    }
     var choose = function (task) {
-      var lang = state.lang;
+      ensureValidLang();
+      if (state.lang !== 'mix' && !state.lang && allLangs.length) state.lang = allLangs[0];
+      var lang = state.lang || 'Python';
       return verifySet({ lang: lang, level: state.level, persist: true }).then(function () {
         closeChooser();
         if (opts.pendingText) {
@@ -1131,8 +1232,8 @@
     }
     panel.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { ev.stopPropagation(); closeChooser(); } });
     wrap.appendChild(panel);
-    try { var first = panel.querySelector('button'); if (first) first.focus(); } catch (e) {}
     syncChips();
+    try { var first = panel.querySelector('button'); if (first) first.focus(); } catch (e) {}
   }
   function closeChooser() {
     var old = document.getElementById('zl-verify-chooser');
@@ -1149,11 +1250,25 @@
       var comp = document.querySelector('.composer');
       var tools = document.getElementById('zl-tools-btn');
       if (!comp || !tools) return;
-      var vb = button('Check code', 'zl-tools-btn zl-verify-btn', function (ev) {
+      var vb = button('', 'zl-tools-btn zl-verify-btn', function (ev) {
         ev.stopPropagation();
         openChooser({});
       }, { 'aria-label': 'Check code', title: 'Generate a code check or fix task', id: 'zl-verify-btn', 'aria-haspopup': 'dialog' });
       vb.type = 'button';
+      var ico = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      ico.setAttribute('class', 'zl-comp-ico');
+      ico.setAttribute('viewBox', '0 0 24 24');
+      ico.setAttribute('fill', 'none');
+      ico.setAttribute('stroke', 'currentColor');
+      ico.setAttribute('stroke-width', '1.85');
+      ico.setAttribute('stroke-linecap', 'round');
+      ico.setAttribute('stroke-linejoin', 'round');
+      ico.setAttribute('aria-hidden', 'true');
+      var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', 'M8.5 8 4.5 12l4 4M15.5 8l4 4-4 4M13.2 6l-2.4 12');
+      ico.appendChild(path);
+      vb.appendChild(ico);
+      vb.appendChild(el('span', 'zl-comp-label', 'Check code'));
       tools.parentNode.insertBefore(vb, tools);
     } catch (e) {}
   }
@@ -1191,31 +1306,63 @@
   }
   function mountLanguageAsk(row, opts) {
     try {
-      if (!row || !opts || !opts.verifyLanguageAsk) return;
+      if (!row || !opts) return;
+      if (opts.verifyFailed) {
+        if (row.querySelector('.cr2-lang-retry')) return;
+        var fbody = row.querySelector('.ai-body') || row;
+        var fwrap = el('div', 'cr2-lang-ask cr2-lang-retry');
+        fwrap.appendChild(el('p', 'cr2-mini-label', 'Live generation did not finish'));
+        fwrap.appendChild(el('p', 'cr2-chooser-note', 'Try the same check again, or choose another language from the full LeetCode list.'));
+        var fbtns = el('div', 'cr2-lang-ask-row');
+        var retryText = opts.question || 'Check this code.';
+        fbtns.appendChild(button('Retry live check', 'cr2-lang-chip', function () { ask(retryText); }));
+        fbtns.appendChild(button('Choose language', 'cr2-lang-chip', function () {
+          openChooser({ pendingText: retryText, level: (opts.verifyInfo && opts.verifyInfo.level) || 'core' });
+        }));
+        fwrap.appendChild(fbtns);
+        var facts = fbody.querySelector('.reply-actions');
+        if (facts && facts.parentNode === fbody) fbody.insertBefore(fwrap, facts); else fbody.appendChild(fwrap);
+        return;
+      }
+      if (!opts.verifyLanguageAsk) return;
       if (row.querySelector('.cr2-lang-ask')) return;
       var body = row.querySelector('.ai-body') || row;
       var wrap = el('div', 'cr2-lang-ask');
       wrap.appendChild(el('p', 'cr2-mini-label', 'Choose a code language:'));
       var rowBtns = el('div', 'cr2-lang-ask-row');
+      wrap.appendChild(rowBtns);
+      var infoLangs = opts.verifyInfo && Array.isArray(opts.verifyInfo.languages) ? opts.verifyInfo.languages : [];
+      if (infoLangs.length) absorbLanguages(infoLangs);
       var choose = function (lg) {
         verifySet({ lang: lg, level: 'core', persist: true }).then(function () {
           wrap.textContent = '';
-          wrap.appendChild(el('span', 'cr2-mini-label', 'Locked in. Loading your first check...'));
+          wrap.appendChild(el('span', 'cr2-mini-label', 'Locked in. Loading your first live check...'));
           var task = (opts.verifyInfo && opts.verifyInfo.task === 'fix') ? 'fix' : 'check';
           ask((task === 'fix' ? 'Fix this ' : 'Check this ') + (lg === 'mix' ? '' : lg + ' ') + 'code.');
         });
       };
-      LANGS.forEach(function (lg) {
-        rowBtns.appendChild(button(lg, 'cr2-lang-chip', function () { choose(lg); }));
-      });
-      rowBtns.appendChild(button('Surprise me', 'cr2-lang-chip', function () { choose('mix'); }));
-      wrap.appendChild(rowBtns);
+      var fill = function (list) {
+        rowBtns.textContent = '';
+        list.forEach(function (lg) {
+          rowBtns.appendChild(button(lg, 'cr2-lang-chip', function () { choose(lg); }));
+        });
+        rowBtns.appendChild(button('Surprise me', 'cr2-lang-chip', function () { choose('mix'); }));
+      };
+      if (langCache.length) fill(langCache);
+      else {
+        rowBtns.appendChild(el('span', 'cr2-mini-label', 'Loading languages...'));
+        loadLanguages().then(function (list) {
+          if (list.length) fill(list);
+          else rowBtns.textContent = 'Could not load languages.';
+        });
+      }
       var acts = body.querySelector('.reply-actions');
       if (acts && acts.parentNode === body) body.insertBefore(wrap, acts); else body.appendChild(wrap);
     } catch (e) {}
   }
 
   function boot() {
+    try { loadLanguages(); } catch (e) {}
     try { if (ZL && typeof ZL.onReply === 'function') ZL.onReply(mountLanguageAsk); } catch (e) {}
     try { ensureComposerButton(); interceptSend(); } catch (e) {}
     try { setInterval(function () { ensureComposerButton(); interceptSend(); }, 1200); } catch (e) {}
@@ -1234,6 +1381,7 @@
 
   VERIFY.buildCard = buildCard;
   VERIFY.openChooser = openChooser;
+  VERIFY.loadLanguages = loadLanguages;
   VERIFY.normalizeBlock = normalizeBlock;
   VERIFY.normalizeState = normalizeState;
   window.ZivoVerify = VERIFY;

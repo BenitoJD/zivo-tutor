@@ -124,59 +124,176 @@ body:has(#welcome:not([hidden])) #zlVoiceMount { display: none !important; }
   body:has(.zivo-upload-chip) .welcome h1 { display: none !important; }
 }
 
-/* ── Voice room: compact composer on phones ───────────────────────────
+/* ── Voice room: compact composer ────────────────────────────────────
    Hide secondary text-only controls while listening so the transcript
    input, microphone and end button always have room. */
+body.voice-open #zl-tools-btn,
+body.voice-open #zl-verify-btn,
+body.voice-open #zl-composer-mode { display: none !important; }
+body.voice-open .composer {
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  border-radius: 28px !important;
+  padding: 8px 10px 8px 12px !important;
+}
+body.voice-open .composer > .zivo-upload-btn { order: 1; }
+body.voice-open .composer > #input { order: 2; flex: 1 1 0 !important; width: 0 !important; min-width: 0 !important; }
+body.voice-open .composer > #reasonBtn { order: 3; margin-left: 0 !important; }
+body.voice-open .composer > #voiceSkipBtn { order: 3; }
+body.voice-open .composer > #voiceMicBtn { order: 4; }
+body.voice-open .composer > #voiceEndBtn { order: 5; }
+body.voice-open .composer > #waveBtn { order: 6; }
 @media (max-width: 640px) {
   body.voice-open .composer .zivo-upload-btn,
-  body.voice-open #zl-tools-btn,
-  body.voice-open #zl-verify-btn,
-  body.voice-open #zl-composer-mode,
   body.voice-open #reasonBtn { display: none !important; }
+  body.voice-open .composer { padding: 7px 8px 7px 12px !important; border-radius: 26px !important; }
 }
 @media (max-width: 360px) {
   body.voice-open .composer .wave { width: 36px !important; height: 36px !important; flex-basis: 36px !important; }
 }
-/* ── Phone composer: two compact rows instead of one cramped line ─────
-   Row 1 keeps upload, the text field, send and the voice orb.
-   Row 2 keeps the learning actions: Tools, mode, code check and Auto. */
+
+/* ── Calm two-row composer ───────────────────────────────────────────
+   Row 1 gives the prompt full width with no competing buttons beside
+   the cursor. Row 2 holds quiet borderless actions (+, Tools, mode,
+   Check code on the left; Auto, send and orb on the right). */
+body:not(.voice-open) .composer {
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  row-gap: 4px !important;
+  column-gap: 4px !important;
+  min-height: 0 !important;
+  padding: 10px 10px 8px 12px !important;
+  border-radius: 24px !important;
+}
+body:not(.voice-open) .composer > #input {
+  order: 0 !important;
+  flex: 1 1 100% !important;
+  width: 100% !important;
+  min-height: 36px !important;
+  padding: 4px 8px !important;
+}
+body:not(.voice-open) .composer.has-quote {
+  padding-top: 0 !important;
+  padding-left: 12px !important;
+  padding-right: 10px !important;
+  row-gap: 4px !important;
+}
+body:not(.voice-open) .composer > #composerQuote.composer-quote {
+  order: -1 !important;
+  border-radius: 23px 23px 0 0 !important;
+}
+body:not(.voice-open) #composerQuote .composer-quote-inner {
+  border-radius: 23px 23px 0 0 !important;
+}
+body:not(.voice-open) .composer > .zivo-upload-btn {
+  order: 1;
+  width: 32px !important; height: 32px !important; flex: 0 0 32px !important;
+}
+body:not(.voice-open) .composer > #zl-tools-btn { order: 2; }
+body:not(.voice-open) .composer > #zl-composer-mode { order: 3; }
+body:not(.voice-open) .composer > #zl-verify-btn { order: 4; }
+body:not(.voice-open) .composer > #reasonBtn {
+  order: 6;
+  margin-left: auto !important;
+  height: 32px !important;
+  border-radius: 8px !important;
+}
+body:not(.voice-open) .composer > #sendBtn,
+body:not(.voice-open) .composer > #chatStopBtn,
+body:not(.voice-open) .composer > #voiceSkipBtn { order: 7; }
+body:not(.voice-open) .composer > #waveBtn { order: 8; }
+body:not(.voice-open) .composer > #reasonMenu { order: 10; }
+body:not(.voice-open) .composer > #zl-tools-btn,
+body:not(.voice-open) .composer > #zl-composer-mode,
+body:not(.voice-open) .composer > #zl-verify-btn {
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 8px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+}
+
+/* ── Phone composer: keep +, text, send and orb on row 1 so even a
+   280 px folded screen fits Tools, mode, code check and Auto cleanly. */
 @media (max-width: 640px) {
-  .composer { flex-wrap: wrap !important; align-items: center !important; row-gap: 4px !important; }
-  .composer > .zivo-upload-btn { order: 1; }
-  .composer > #input { order: 2; flex: 1 1 0 !important; min-width: 0 !important; }
-  .composer > #sendBtn, .composer > #chatStopBtn { order: 3; }
-  .composer > #waveBtn { order: 4; }
-  .composer::after {
+  body:not(.voice-open) .composer {
+    padding: 8px 8px 7px 10px !important;
+    border-radius: 22px !important;
+    row-gap: 3px !important;
+    column-gap: 2px !important;
+  }
+  body:not(.voice-open) .composer.has-quote {
+    padding-top: 0 !important;
+    padding-left: 10px !important;
+    padding-right: 8px !important;
+  }
+  body:not(.voice-open) .composer > #composerQuote.composer-quote {
+    flex-basis: calc(100% + 18px) !important;
+    width: calc(100% + 18px) !important;
+    margin: 0 -8px 0 -10px !important;
+    border-radius: 21px 21px 0 0 !important;
+  }
+  body:not(.voice-open) #composerQuote .composer-quote-inner {
+    border-radius: 21px 21px 0 0 !important;
+  }
+  body:not(.voice-open) .composer > .zivo-upload-btn { order: 1; width: 32px !important; height: 32px !important; flex-basis: 32px !important; }
+  body:not(.voice-open) .composer > #input {
+    order: 2 !important;
+    flex: 1 1 0 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 32px !important;
+    padding: 4px 2px !important;
+  }
+  body:not(.voice-open) .composer > #sendBtn,
+  body:not(.voice-open) .composer > #chatStopBtn,
+  body:not(.voice-open) .composer > #voiceSkipBtn { order: 3; }
+  body:not(.voice-open) .composer > #waveBtn { order: 4; }
+  body:not(.voice-open) .composer::after {
     content: ''; order: 5; flex: 0 0 100%; width: 100%; height: 0; margin: 0; padding: 0;
   }
-  .composer > #zl-tools-btn { order: 6; }
-  .composer > #zl-composer-mode { order: 7; }
-  .composer > #zl-verify-btn { order: 8; }
-  .composer > #reasonBtn { order: 9; }
-  .composer > #reasonMenu { order: 10; }
-  .composer > #voiceMicBtn { order: 3; }
-  .composer > #voiceEndBtn { order: 4; }
-  .composer > #voiceSkipBtn { order: 3; }
-  .composer > #chatStopBtn { order: 3; }
-  .composer > #zl-tools-btn,
-  .composer > #zl-composer-mode,
-  .composer > #zl-verify-btn,
-  .composer > #reasonBtn {
+  body:not(.voice-open) .composer > #zl-tools-btn { order: 6; }
+  body:not(.voice-open) .composer > #zl-composer-mode { order: 7; }
+  body:not(.voice-open) .composer > #zl-verify-btn { order: 8; }
+  body:not(.voice-open) .composer > #reasonBtn { order: 9; margin-left: auto !important; }
+  body:not(.voice-open) .composer > #zl-tools-btn,
+  body:not(.voice-open) .composer > #zl-composer-mode,
+  body:not(.voice-open) .composer > #zl-verify-btn,
+  body:not(.voice-open) .composer > #reasonBtn {
     height: 30px !important; min-height: 30px !important;
-    padding: 0 8px !important; font-size: 11.5px !important; border-radius: 999px !important;
+    padding: 0 7px !important; font-size: 12px !important; border-radius: 8px !important;
+    gap: 4px !important;
   }
-  .composer > #zl-verify-btn { padding: 0 9px !important; }
-  body.voice-open .composer { flex-wrap: nowrap !important; }
   body.voice-open .composer::after { display: none !important; }
 }
+@media (max-width: 359px) {
+  body:not(.voice-open) .composer .zl-comp-ico { display: none !important; }
+}
 @media (max-width: 340px) {
-  .composer > #zl-tools-btn,
-  .composer > #zl-composer-mode,
-  .composer > #zl-verify-btn,
-  .composer > #reasonBtn {
-    padding: 0 6px !important; font-size: 10.5px !important; gap: 3px !important;
+  body:not(.voice-open) .composer { padding: 6px 6px 6px 8px !important; border-radius: 20px !important; }
+  body:not(.voice-open) .composer > #zl-tools-btn,
+  body:not(.voice-open) .composer > #zl-composer-mode,
+  body:not(.voice-open) .composer > #zl-verify-btn,
+  body:not(.voice-open) .composer > #reasonBtn {
+    padding: 0 6px !important; font-size: 11px !important; gap: 3px !important;
+    height: 28px !important; min-height: 28px !important;
   }
-  .composer > #reasonBtn .reason-caret { display: none !important; }
+  body:not(.voice-open) .composer > #reasonBtn { width: 28px !important; padding: 0 !important; }
+  body:not(.voice-open) .composer > #reasonBtn .reason-caret,
+  body:not(.voice-open) .composer > #zl-composer-mode .zl-comp-caret { display: none !important; }
+}
+@media (max-height: 560px) {
+  body:not(.voice-open) .composer { padding: 6px 8px 6px 10px !important; row-gap: 2px !important; }
+  body:not(.voice-open) .composer > #input { min-height: 28px !important; padding: 2px 4px !important; }
+  body:not(.voice-open) .composer > #zl-tools-btn,
+  body:not(.voice-open) .composer > #zl-composer-mode,
+  body:not(.voice-open) .composer > #zl-verify-btn,
+  body:not(.voice-open) .composer > #reasonBtn { height: 28px !important; min-height: 28px !important; }
+  body:not(.voice-open) .composer > .zivo-upload-btn,
+  body:not(.voice-open) .composer > .send,
+  body:not(.voice-open) .composer > .wave { width: 32px !important; height: 32px !important; flex-basis: 32px !important; }
 }
 @media (max-height: 340px) {
   .voice-orb-slot { width: 58px !important; height: 58px !important; }

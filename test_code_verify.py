@@ -64,8 +64,14 @@ class CodeVerifyPureTests(unittest.TestCase):
         bad['prompt'] = 'Find the bug in this function.'
         self.assertIsNone(lb.normalize_study_block(bad)[0])
         bad = json.loads(json.dumps(raw))
-        bad['language'] = 'Java'
+        bad['language'] = 'CobolScript'
         self.assertIsNone(lb.normalize_study_block(bad)[0])
+        for extra_lang in ('Java', 'C++', 'TypeScript', 'C#', 'Go', 'Rust', 'Swift', 'Kotlin', 'Ruby', 'PHP', 'Bash', 'MySQL', 'PostgreSQL', 'Oracle', 'Pandas'):
+            acc = json.loads(json.dumps(raw))
+            acc['language'] = extra_lang
+            ok_lang, err_lang = lb.normalize_study_block(acc)
+            self.assertIsNone(err_lang, extra_lang)
+            self.assertEqual(ok_lang['language'], extra_lang)
         bad = json.loads(json.dumps(raw))
         bad['key_points'] = ['one point only']
         self.assertIsNone(lb.normalize_study_block(bad)[0])
@@ -187,10 +193,20 @@ class CodeVerifyPureTests(unittest.TestCase):
         payload = code_verify.classify_request('Check this code.', {'language': 'JavaScript', 'task': 'fix', 'level': 'intro'}, {'code': {'lang': 'Python'}}, None)
         self.assertEqual((payload['language'], payload['task'], payload['level']), ('JavaScript', 'fix', 'intro'))
         java = code_verify.classify_request('Check my Java code.', None, {}, None)
-        self.assertTrue(java['ask_language'])
-        self.assertEqual(java['unsupported'], 'Java')
+        self.assertFalse(java['ask_language'])
+        self.assertEqual((java['language'], java['unsupported']), ('Java', ''))
+        cpp = code_verify.classify_request('Check this C++ code.', None, {}, None)
+        self.assertEqual((cpp['language'], cpp['ask_language']), ('C++', False))
+        rust = code_verify.classify_request('Fix this Rust code.', None, {}, None)
+        self.assertEqual((rust['language'], rust['task']), ('Rust', 'fix'))
+        rust_pref = code_verify.classify_request('Check this code.', None, {'code': {'lang': 'TypeScript'}}, None)
+        self.assertEqual(rust_pref['language'], 'TypeScript')
         mix = code_verify.classify_request('Check this code.', None, {'code': {'lang': 'mix'}}, {'verify': {'last_language': 'Python'}})
-        self.assertEqual(mix['language'], 'JavaScript')
+        self.assertIn(mix['language'], code_verify.available_languages())
+        self.assertNotEqual(mix['language'], 'Python')
+        for _ in range(8):
+            again = code_verify.classify_request('Check this code.', None, {'code': {'lang': 'mix'}}, {'verify': {'last_language': 'Python'}})
+            self.assertNotEqual(again['language'], 'Python')
 
     def test_author_payload_mutation_roundtrip_and_gate(self):
         author = {
@@ -223,6 +239,79 @@ class CodeVerifyPureTests(unittest.TestCase):
         self.assertEqual(live['source'], 'generated')
         self.assertEqual((live['block'].get('check_meta') or {}).get('source'), 'generated')
         self.assertEqual((live['block'].get('check_meta') or {}).get('method'), 'static')
+
+    def test_live_generation_accepts_java_and_non_python_languages(self):
+        author = {
+            'language': 'Java', 'task': 'check', 'verdict': 'buggy', 'difficulty': 'core',
+            'title': 'Check this loop',
+            'prompt': 'This method should add all values in the array. Does it meet the contract?',
+            'reference_code': 'int sum(int[] a) {\n    int total = 0;\n    for (int n : a) total += n;\n    return total;\n}',
+            'checks': [{'input': '[1,2,3]', 'expected': '6'}, {'input': '[]', 'expected': '0'}],
+            'mutation': {'family': 'data_state', 'line': 2, 'from': 'int total = 0', 'to': 'int total = 1'},
+            'explanation': 'total starts at 1 so every sum is one too high.',
+            'key_points': ['total starts at 1 instead of 0', 'every sum is off by one'],
+            'hint': 'Which line sets the starting total?', 'bug_family': 'data_state',
+            'fix': '    int total = 0;',
+        }
+        spec = {'language': 'Java', 'task': 'check', 'level': 'core', 'required_verdict': 'buggy',
+                'session_id': 'mock-java-1'}
+        seq = [author, {'verdict': 'buggy', 'line': 2, 'line_end': 2, 'confidence': 'high',
+                        'ambiguity_reason': ''}]
+        with mock.patch.object(code_verify, '_coach_json', side_effect=seq):
+            live = code_verify.generate_live_card(spec, {})
+        self.assertIsNotNone(live)
+        self.assertEqual(live['block']['language'], 'Java')
+        self.assertEqual(live['block']['code'].split('\n')[1].strip(), 'int total = 1;')
+
+    def test_live_generation_avoids_recent_duplicates_and_reports_progress(self):
+        author = {
+            'language': 'Python', 'task': 'check', 'verdict': 'buggy', 'difficulty': 'intro',
+            'title': 'Check this sum function',
+            'prompt': 'This should return the sum of a non-empty list. Does it meet that contract?',
+            'reference_code': 'def total(nums):\n    return sum(nums)',
+            'checks': [{'input': '[1, 2]', 'expected': '3'}, {'input': '[4]', 'expected': '4'}],
+            'mutation': {'family': 'numeric_text', 'line': 2, 'from': 'sum(nums)', 'to': 'sum(nums) + 1'},
+            'explanation': 'Adding 1 makes every total one too high.',
+            'key_points': ['the total adds an extra 1', 'the contract asks for the plain sum'],
+            'hint': 'Compare the returned value with sum.', 'bug_family': 'numeric_text',
+            'fix': '    return sum(nums)',
+        }
+        fresh = dict(author, title='Check this product function',
+                     prompt='This should return the product of a non-empty list. Does it meet that contract?',
+                     reference_code='def product(nums):\n    out = 1\n    for n in nums:\n        out *= n\n    return out',
+                     mutation={'family': 'data_state', 'line': 2, 'from': 'out = 1', 'to': 'out = 0'},
+                     explanation='Starting at 0 keeps every product at 0.',
+                     key_points=['out starts at 0 instead of 1', 'every product becomes 0'],
+                     fix='    out = 1', checks=[{'input': '[2, 3]', 'expected': '6'}, {'input': '[5]', 'expected': '5'}])
+        vstate = {'pool': [{'block': {'title': 'Old', 'prompt': author['prompt'], 'verdict': 'buggy'}}]}
+        spec = {'language': 'Python', 'task': 'check', 'level': 'intro', 'required_verdict': 'buggy',
+                'session_id': 'mock-dedupe-1'}
+        seq = [author, fresh, {'verdict': 'buggy', 'line': 2, 'line_end': 2, 'confidence': 'high',
+                               'ambiguity_reason': ''}]
+        progress = []
+        with mock.patch.object(code_verify, '_coach_json', side_effect=seq) as coach:
+            live = code_verify.generate_live_card(spec, vstate, on_progress=progress.append)
+        self.assertIsNotNone(live)
+        self.assertEqual(live['block']['prompt'], fresh['prompt'])
+        first_req = coach.call_args_list[0][0][1]
+        self.assertEqual(first_req['recent_cards'][0]['prompt'], author['prompt'])
+        second_req = coach.call_args_list[1][0][1]
+        self.assertIn('repeats a recent prompt', second_req.get('repair_note', ''))
+        self.assertEqual(progress, ['code_gen', 'code_gen', 'code_verify'])
+
+    def test_live_generation_honours_cancel_before_calls(self):
+        import threading
+        ev = threading.Event()
+        ev.set()
+        spec = {'language': 'Rust', 'task': 'check', 'level': 'core', 'session_id': 'mock-cancel-1'}
+        with mock.patch.object(code_verify, '_coach_json') as coach:
+            live = code_verify.generate_live_card(spec, {}, cancel_event=ev)
+        self.assertIsNone(live)
+        coach.assert_not_called()
+        with mock.patch.object(code_verify, 'pick_curated') as picker:
+            fallback = code_verify.supply_card(spec, {}, {}, cancel_event=ev)
+        self.assertIsNone(fallback)
+        picker.assert_not_called()
 
     def test_flaw_sound_branch_is_accepted_and_graded(self):
         lesson, err = chat_learning.normalize_lesson_block({
@@ -330,25 +419,77 @@ class CodeVerifyHistoryTests(HistoryDbBase):
         self.assertTrue(h.sent[1].get('verify_language_ask'))
         self.assertEqual(h.sent[1]['blocks'], [])
         rt.assert_not_called()
-        h2 = _FakeHandler()
-        with mock.patch.object(tutor_app, 'run_tutor_turn', side_effect=AssertionError('Pi should not run')):
-            tutor_app.H.api_chat(h2, {'session_id': sid, 'text': 'Check this Python code.'})
-        body = h2.sent[1]
-        self.assertEqual(h2.sent[0], 200, body)
-        self.assertEqual(body['verify']['language'], 'Python')
-        self.assertEqual(len(body['blocks']), 1)
-        block = body['blocks'][0]
-        self.assertEqual(block['v'], 2)
-        self.assertNotIn('explanation', block)
-        self.assertNotIn('line', block)
-        saved = history_db.get_session_with_messages(sid)['messages'][-1]
-        self.assertEqual(saved['blocks'][0]['type'], 'codereview')
-        # Second check in the same session consumes the next curated card.
-        h3 = _FakeHandler()
-        with mock.patch.object(tutor_app, 'run_tutor_turn', side_effect=AssertionError('Pi should not run')):
-            tutor_app.H.api_chat(h3, {'session_id': sid, 'text': 'Another Python code check.'})
-        self.assertEqual(h3.sent[0], 200)
-        self.assertEqual(len(h3.sent[1]['blocks']), 1)
+        with mock.patch.object(code_verify, 'generate_live_card', return_value=None):
+            h2 = _FakeHandler()
+            with mock.patch.object(tutor_app, 'run_tutor_turn', side_effect=AssertionError('Pi should not run')):
+                tutor_app.H.api_chat(h2, {'session_id': sid, 'text': 'Check this Python code.'})
+            body = h2.sent[1]
+            self.assertEqual(h2.sent[0], 200, body)
+            self.assertEqual(body['verify']['language'], 'Python')
+            self.assertEqual(len(body['blocks']), 1)
+            block = body['blocks'][0]
+            self.assertEqual(block['v'], 2)
+            self.assertNotIn('explanation', block)
+            self.assertNotIn('line', block)
+            saved = history_db.get_session_with_messages(sid)['messages'][-1]
+            self.assertEqual(saved['blocks'][0]['type'], 'codereview')
+            # Second check in the same session falls back to the next curated card.
+            h3 = _FakeHandler()
+            with mock.patch.object(tutor_app, 'run_tutor_turn', side_effect=AssertionError('Pi should not run')):
+                tutor_app.H.api_chat(h3, {'session_id': sid, 'text': 'Another Python code check.'})
+            self.assertEqual(h3.sent[0], 200)
+            self.assertEqual(len(h3.sent[1]['blocks']), 1)
+
+    def test_supply_prefers_live_generation_over_curated_deck(self):
+        live = {'block': {'type': 'codereview', 'v': 2, 'language': 'Rust', 'code': 'fn f() {}',
+                          'check_meta': {'source': 'generated'}}, 'fp': 'fpx', 'source': 'generated'}
+        spec = {'language': 'Rust', 'task': 'check', 'level': 'core', 'session_id': 'live-pref-1'}
+        with mock.patch.object(code_verify, 'generate_live_card', return_value=live) as gen:
+            picked = code_verify.supply_card(spec, {}, {})
+        self.assertEqual(picked['source'], 'generated')
+        self.assertEqual(picked['block']['language'], 'Rust')
+        gen.assert_called_once()
+
+    def test_language_registry_is_dynamic_and_covers_leetcode_languages(self):
+        import code_languages
+        old_live = os.environ.get('ZIVO_CODE_LANGS_LIVE')
+        os.environ['ZIVO_CODE_LANGS_LIVE'] = '0'
+        code_languages.reset_cache()
+        try:
+            langs = code_verify.available_languages()
+            for name in ('C++', 'Java', 'Python3', 'Python', 'JavaScript', 'TypeScript', 'C#', 'C',
+                         'Go', 'Kotlin', 'Swift', 'Rust', 'Ruby', 'PHP', 'Dart', 'Scala',
+                         'Elixir', 'Erlang', 'Racket', 'Bash', 'MySQL', 'MS SQL Server',
+                         'PostgreSQL', 'Oracle', 'Pandas', 'SQL'):
+                self.assertIn(name, langs)
+            self.assertEqual(code_languages.canonical_language('golang'), 'Go')
+            self.assertEqual(code_languages.canonical_language('csharp'), 'C#')
+            self.assertEqual(code_languages.canonical_language('postgres'), 'PostgreSQL')
+            self.assertEqual(code_languages.detect_language('Check this code in Go.'), 'Go')
+            self.assertEqual(code_languages.detect_language('Check this code, go easy on me.'), '')
+            h = _FakeHandler('/api/learning/code_languages')
+            feature_learning_chat.handle_get(h, '/api/learning/code_languages')
+            self.assertEqual(h.sent[0], 200, h.sent)
+            self.assertIn('Rust', h.sent[1]['languages'])
+            self.assertEqual(h.sent[1]['source'], 'fallback')
+        finally:
+            if old_live is None:
+                os.environ.pop('ZIVO_CODE_LANGS_LIVE', None)
+            else:
+                os.environ['ZIVO_CODE_LANGS_LIVE'] = old_live
+            code_languages.reset_cache()
+
+    def test_live_failure_returns_retryable_verify_failure(self):
+        sid = 'cv-fail-1'
+        h = _FakeHandler()
+        with mock.patch.object(code_verify, 'generate_live_card', return_value=None):
+            tutor_app.H.api_chat(h, {'session_id': sid, 'text': 'Check this Rust code.'})
+        self.assertEqual(h.sent[0], 200, h.sent)
+        body = h.sent[1]
+        self.assertTrue(body['verify']['failed'])
+        self.assertEqual(body['verify']['language'], 'Rust')
+        self.assertEqual(body['blocks'], [])
+        self.assertIn('could not generate', body['reply'])
 
     def test_verify_set_pref_action_persists_language_and_level(self):
         h = _FakeHandler('/api/learning/action')

@@ -833,23 +833,51 @@
     box.hidden = true;
     th.parentNode.insertBefore(box, th);
   }
+  function svgIcon(cls, paths, strokeW) {
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', cls);
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', String(strokeW || 1.75));
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    for (var i = 0; i < paths.length; i++) {
+      var spec = paths[i];
+      var node = document.createElementNS('http://www.w3.org/2000/svg', spec.tag || 'path');
+      var keys = Object.keys(spec);
+      for (var k = 0; k < keys.length; k++) {
+        if (keys[k] !== 'tag') node.setAttribute(keys[k], spec[keys[k]]);
+      }
+      svg.appendChild(node);
+    }
+    return svg;
+  }
   function ensureComposerButtons() {
     var comp = composerEl();
     if (!comp) return;
     var input = composerInput();
     var tools = document.getElementById('zl-tools-btn');
     if (!tools) {
-      tools = btn('Tools', 'zl-tools-btn', function (ev) {
+      tools = btn('', 'zl-tools-btn', function (ev) {
         ev.stopPropagation();
         openToolsMenu(tools);
       }, { ariaLabel: 'Study tools', title: 'Study tools', id: 'zl-tools-btn' });
       tools.setAttribute('aria-haspopup', 'menu');
       tools.setAttribute('aria-expanded', 'false');
+      tools.appendChild(svgIcon('zl-comp-ico', [
+        { tag: 'rect', x: '4', y: '4', width: '6.5', height: '6.5', rx: '1.6' },
+        { tag: 'rect', x: '13.5', y: '4', width: '6.5', height: '6.5', rx: '1.6' },
+        { tag: 'rect', x: '4', y: '13.5', width: '6.5', height: '6.5', rx: '1.6' },
+        { tag: 'rect', x: '13.5', y: '13.5', width: '6.5', height: '6.5', rx: '1.6' }
+      ], 1.75));
+      tools.appendChild(el('span', 'zl-comp-label', 'Tools'));
       if (input && input.parentNode === comp) comp.insertBefore(tools, input); else comp.appendChild(tools);
     }
     var pill = document.getElementById('zl-composer-mode');
     if (!pill) {
-      pill = btn('Explain', 'zl-mode-pill', function (ev) {
+      pill = btn('', 'zl-mode-pill', function (ev) {
         ev.stopPropagation();
         currentModeLabelEl = pill;
         openModeMenu(pill, currentMode());
@@ -857,6 +885,8 @@
       }, { ariaLabel: 'Learning mode', id: 'zl-composer-mode' });
       pill.setAttribute('aria-haspopup', 'menu');
       pill.setAttribute('aria-expanded', 'false');
+      pill.appendChild(el('span', 'zl-comp-label', 'Explain'));
+      pill.appendChild(svgIcon('zl-comp-caret', [{ d: 'M6.5 9.5 12 15l5.5-5.5' }], 2.1));
       if (input && input.parentNode === comp) comp.insertBefore(pill, input); else comp.appendChild(pill);
     }
     updateComposerPill();
@@ -870,9 +900,17 @@
     var pill = document.getElementById('zl-composer-mode');
     if (!pill) return;
     var m = currentMode();
-    pill.textContent = MODE_SHORT[m] || MODE_LABELS[m];
+    var lbl = pill.querySelector('.zl-comp-label');
+    if (!lbl) {
+      pill.textContent = '';
+      lbl = el('span', 'zl-comp-label', '');
+      pill.appendChild(lbl);
+      pill.appendChild(svgIcon('zl-comp-caret', [{ d: 'M6.5 9.5 12 15l5.5-5.5' }], 2.1));
+    }
+    lbl.textContent = MODE_SHORT[m] || MODE_LABELS[m];
     pill.setAttribute('aria-label', 'Learning mode: ' + MODE_LABELS[m] + '. Change mode');
     pill.classList.toggle('is-coach', m === 'coach');
+    pill.classList.toggle('is-active-mode', m !== 'explain');
   }
   function titleCase(s) {
     return String(s || '').replace(/[_-]+/g, ' ').replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); });

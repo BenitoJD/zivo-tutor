@@ -192,6 +192,40 @@ class VoicePureTests(unittest.TestCase):
         self.assertIn('body.voice-playing .voice-skip{display:inline-flex}', html)
         self.assertIn('body.voice-playing .reason-btn{display:none!important}', html)
         self.assertIn('skip: function () { return skipOngoingVoice(); }', html)
+        self.assertIn('if (listenIndex + 1 < listenQueue.length) { listenPlayIndex(listenIndex + 1); return; }', html)
+        self.assertNotIn("if (listenQueue.length > 1) { listenPlayIndex((listenIndex + 1) % listenQueue.length); return; }", html)
+        # Audio/Listen hardening: cancelable answer playback, stale async callbacks ignored,
+        # paused inter-segment fetches held until resume, and hands-free blocked while Listen plays.
+        for needle in ('function cancelActiveAnswerPlayback()',
+                       'if (activeAnswerPlay) { cancelActiveAnswerPlayback(); return; }',
+                       'const isCurrent = () => playToken === answerPlaySeq && !settled && !stopped;',
+                       'if (paused) { held = { idx: idx, audioB64: d.audio_b64, timing: d.timing || null }; return; }',
+                       'if (s === \'speaking\' || activeAnswerPlay) {',
+                       'if (token !== listenState.token || listenAudio.ended) return;',
+                       'function listenPlaybackBusy()',
+                       'if (listenPlaybackBusy()) return;'):
+            self.assertIn(needle, html, needle)
+        # Hands-free/Listen hardening: outcomes gate re-arm, same-state never triggers
+        # voice-state scheduling, mic failures hold off retries, loading Listen pauses
+        # cancel the pending request, and spoken acks block mic auto-listen.
+        for needle in ('if (prev === next) return;',
+                       "if (next === 'idle' && prev === 'speaking' && voiceMode && handsFree) maybeHandsFreeListen(850);",
+                       'function rearmHandsFreeAfterReply(outcome)',
+                       'if (!outcome || !outcome.ok || outcome.aborted || outcome.voice_command) return false;',
+                       'function rearmHandsFreeAfterLocalCommand(action)',
+                       "if (action === 'handsfree_on' || action === 'voice_on') { maybeHandsFreeListen(700); return true; }",
+                       'rearmHandsFreeAfterReply(outcome);',
+                       'rearmHandsFreeAfterLocalCommand(lastVoiceCommandAction);',
+                       'handsFreeHold = true;\n    if (!voiceMode) setVoiceAudioActive(false);',
+                       "if (listenState.loading) {\n    listenState.token++;\n    listenStopAudio();\n    listenState.loading = false;",
+                       "if (!listenAudio.getAttribute('src')) { listenState.paused = false; listenPlayIndex(listenIndex); return; }",
+                       'if (listenState && (listenState.playing || listenState.loading)) listenPause();',
+                       'function ackPlaybackBusy()',
+                       'ackPending++;',
+                       'if (ackPlaybackBusy()) { maybeHandsFreeListen(350); return; }',
+                       "if (handsFree && voiceMode && state === 'idle' && !opts.fromCommand) maybeHandsFreeListen(450);",
+                       'fromCommand: true'):
+            self.assertIn(needle, html, needle)
 
 
 class VoiceIntegrationTests(unittest.TestCase):

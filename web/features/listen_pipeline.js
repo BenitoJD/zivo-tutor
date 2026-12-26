@@ -362,11 +362,11 @@
   }
 
   function chatPartUrl(plan, part, baseSpeed) {
-    var qs = 'part=' + encodeURIComponent(String(part)) +
+    var qs = 'seg=' + encodeURIComponent(String(part)) +
       '&message_id=' + encodeURIComponent(String(plan.messageId)) +
       '&speed=' + encodeURIComponent(String(normalizeSpeedSafe(baseSpeed || 1)));
     if (plan.voice) qs += '&voice=' + encodeURIComponent(String(plan.voice));
-    if (plan.language) qs += '&lang=' + encodeURIComponent(String(plan.language));
+    if (plan.language) qs += '&language=' + encodeURIComponent(String(plan.language));
     return '/api/tts?' + qs;
   }
 
@@ -415,11 +415,15 @@
         .map(function (s, idx) { return { i: Number(s.i != null ? s.i : idx), text: String(s.text || '') }; })
         .sort(function (a, b) { return a.i - b.i; });
       if (!sorted.length) { resolve(origPlayAnswer(plan.audio_b64, reveal, baseSpeed)); return; }
+      try { if (typeof cancelActiveAnswerPlayback === 'function') cancelActiveAnswerPlayback(); } catch (e) {}
       var startPart = Number(plan.part || 0);
       if (sorted[0].i > startPart) startPart = sorted[0].i;
       var maxPart = sorted[sorted.length - 1].i;
       var token = ++chatSpeechToken;
       var settled = false;
+      var paused = false;
+      var held = null;
+      var handle = null;
       var prefetch = {};
       var baseSpd = normalizeSpeedSafe(baseSpeed == null ? speedDefault() : baseSpeed);
       var textByPart = {};
@@ -427,6 +431,7 @@
       sorted.forEach(function (s) { textByPart[s.i] = s.text; });
       var regions = segmentWordRegions(sorted, totalRevealWords);
       setAudioBaseSpeed(baseSpd);
+      try { au.onended = null; au.onerror = null; } catch (e) {}
       try { if (typeof setState === 'function') setState('speaking'); } catch (e) {}
 
       function currentRate(sp) {
@@ -441,7 +446,12 @@
         if (settled) return;
         settled = true;
         chatSpeechToken++;
+        held = null;
         try { au.onended = null; au.onerror = null; } catch (e) {}
+        try { au.pause(); } catch (e) {}
+        try {
+          if (handle && typeof activeAnswerPlay !== 'undefined' && activeAnswerPlay === handle) activeAnswerPlay = null;
+        } catch (e) {}
         try {
           if (reveal) {
             if (reading && typeof reveal.startReading === 'function') reveal.startReading();
@@ -477,10 +487,15 @@
       function playData(data, idx, isFinalFallback) {
         if (token !== chatSpeechToken || settled) return;
         if (!data || !data.audio_b64) { handleFailure(idx); return; }
+        if (paused) { held = { data: data, idx: idx, final: !!isFinalFallback }; return; }
+        held = null;
         var sp = normalizeSpeedSafe(data.speed == null ? baseSpd : data.speed);
         try { au.onended = null; au.onerror = null; } catch (e) {}
         au.onended = function () {
           if (token !== chatSpeechToken || settled) return;
+          if (paused) { settle(false); return; }
+          var natural = !!au.ended || (Number(au.duration) > 0 && Number(au.currentTime) >= Number(au.duration) - 0.08);
+          if (!natural && au.paused) { settle(false); return; }
           if (isFinalFallback) { settle(false); return; }
           if (idx + 1 <= maxPart) { playPart(idx + 1); return; }
           settle(false);
@@ -538,6 +553,35 @@
           }
         }).catch(function () { if (token === chatSpeechToken && !settled) settle(true); });
       }
+      handle = {
+        cancel: function () { settle(false); },
+        pause: function () {
+          if (settled) return;
+          paused = true;
+          try { au.pause(); } catch (e) {}
+        },
+        resume: function () {
+          if (settled) return;
+          paused = false;
+          if (held) {
+            var h = held;
+            held = null;
+            playData(h.data, h.idx, h.final);
+            return;
+          }
+          try {
+            if (au.src && !au.ended) {
+              var rp = au.play();
+              if (rp && typeof rp.catch === 'function') rp.catch(function () {
+                if (token !== chatSpeechToken || settled) return;
+                toastMsg('Audio was blocked. Click "Play answer" on the reply.');
+                settle(true);
+              });
+            }
+          } catch (e) {}
+        }
+      };
+      try { if (typeof activeAnswerPlay !== 'undefined') activeAnswerPlay = handle; } catch (e) {}
       try { au.pause(); } catch (e) {}
       playPart(startPart);
     });
@@ -822,7 +866,13 @@
   async function fetchListenPart(pipe, idx, speed) {
     if (!pipe || !pipe.msgId) return null;
     try {
-      var res = await apiJsonSafe('/api/tts?part=' + encodeURIComponent(String(idx)) + '&message_id=' + encodeURIComponent(String(pipe.msgId)) + '&speed=' + encodeURIComponent(String(speed)));
+      var qs = 'seg=' + encodeURIComponent(String(idx)) +
+        '&message_id=' + encodeURIComponent(String(pipe.msgId)) +
+        '&speed=' + encodeURIComponent(String(speed));
+      var lang = pipe.language || pipe.lang ||
+        (pipe.item && (pipe.item.voice_language || pipe.item.language)) || '';
+      if (lang) qs += '&language=' + encodeURIComponent(String(lang));
+      var res = await apiJsonSafe('/api/tts?' + qs);
       if (res && res.ok && res.data && res.data.audio_b64) {
         if (res.data.text && pipe.segments[idx] && !pipe.segments[idx].text) pipe.segments[idx].text = res.data.text;
         return { audio_b64: res.data.audio_b64, adur: res.data.adur || res.data.audio_sec || 0, speed: res.data.speed || speed, timing: res.data.timing || null, text: res.data.text || '' };
@@ -929,14 +979,14 @@
   function finishListenChain(token) {
     var st = getListenState();
     if (!st || token !== st.token) return;
-    st.playing = false; st.paused = false;
+    st.playing = false; st.paused = false; st.loading = false;
     try {
       if (typeof listenOnEnded === 'function') { listenOnEnded(token); return; }
     } catch (e) {}
     var q = getListenQueue();
-    if (q && q.length > 1 && typeof window.listenPlayIndex === 'function') {
-      var next = (getListenIndex() + 1) % q.length;
-      window.listenPlayIndex(next);
+    var idx = Number(getListenIndex()) || 0;
+    if (q && idx + 1 < q.length && typeof window.listenPlayIndex === 'function') {
+      window.listenPlayIndex(idx + 1);
       return;
     }
     listenRenderSafe();
@@ -1994,14 +2044,23 @@
   var srState = {
     reviewId: null, phase: 'front', index: 0, count: 0, total: 0, item: null, source: 'flashcards',
     busy: false, pendingGrade: null, pendingConfirm: null, lastFocus: null, audio: null,
-    recognition: null, listening: false, message: 'Press Start review to begin.', done: false
+    recognition: null, listening: false, message: 'Press Start review to begin.', done: false,
+    speechSeq: 0
   };
   function srPanelOpen() {
     var ov = byId('spokenReviewOverlay');
     return !!(ov && !ov.hidden);
   }
   function stopSrSpeech() {
-    try { if (srState.audio) { srState.audio.onended = null; srState.audio.pause(); srState.audio.removeAttribute('src'); } } catch (e) {}
+    srState.speechSeq = (Number(srState.speechSeq) || 0) + 1;
+    try {
+      if (srState.audio) {
+        srState.audio.onended = null;
+        srState.audio.onerror = null;
+        srState.audio.pause();
+        srState.audio.removeAttribute('src');
+      }
+    } catch (e) {}
     srState.audio = null;
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
   }
@@ -2014,20 +2073,30 @@
     var clean = String(text || '').trim();
     if (!clean) return;
     stopSrSpeech();
+    var seq = Number(srState.speechSeq) || 0;
     apiJsonSafe('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: clean.slice(0, 6000), speed: 1 }) })
       .then(function (res) {
-        if (!srPanelOpen()) return;
+        if (seq !== srState.speechSeq || !srPanelOpen()) return;
         if (res && res.ok && res.data && res.data.audio_b64) {
           try {
-            srState.audio = new Audio('data:audio/wav;base64,' + res.data.audio_b64);
-            applyPitchSafe(srState.audio);
-            var p = srState.audio.play();
-            if (p && p.catch) p.catch(function () { speakWithBrowser(clean, 'en'); });
-          } catch (e) { speakWithBrowser(clean, 'en'); }
+            var audio = new Audio('data:audio/wav;base64,' + res.data.audio_b64);
+            srState.audio = audio;
+            applyPitchSafe(audio);
+            var p = audio.play();
+            if (p && p.catch) p.catch(function () {
+              if (seq !== srState.speechSeq) return;
+              if (srState.audio === audio) srState.audio = null;
+              if (srPanelOpen()) speakWithBrowser(clean, 'en');
+            });
+          } catch (e) {
+            if (seq === srState.speechSeq) speakWithBrowser(clean, 'en');
+          }
         } else {
           speakWithBrowser(clean, 'en');
         }
-      }).catch(function () { if (srPanelOpen()) speakWithBrowser(clean, 'en'); });
+      }).catch(function () {
+        if (seq === srState.speechSeq && srPanelOpen()) speakWithBrowser(clean, 'en');
+      });
   }
   function srEnsureOverlay() {
     if (byId('spokenReviewOverlay')) return;
