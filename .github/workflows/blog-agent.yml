@@ -32,6 +32,16 @@ on:
         required: false
         default: false
         type: boolean
+      topic:
+        description: 'Optional specific topic about learning, education technology or study methods (overrides the backlog)'
+        required: false
+        default: ''
+        type: string
+      open_discovery:
+        description: 'Pick a timely learning or education technology topic from live research instead of the backlog'
+        required: false
+        default: false
+        type: boolean
 
 concurrency:
   group: zivo-blog-agent
@@ -94,6 +104,8 @@ jobs:
           INPUT_COUNT: ${{ github.event.inputs.count }}
           INPUT_FORCE: ${{ github.event.inputs.force }}
           INPUT_MOCK: ${{ github.event.inputs.mock }}
+          INPUT_TOPIC: ${{ github.event.inputs.topic }}
+          INPUT_OPEN: ${{ github.event.inputs.open_discovery }}
         run: |
           set -euo pipefail
           slot=""
@@ -102,17 +114,27 @@ jobs:
             count="${INPUT_COUNT:-1}"
             force="${INPUT_FORCE:-false}"
             mock="${INPUT_MOCK:-false}"
+            topic="${INPUT_TOPIC:-}"
+            open_discovery="${INPUT_OPEN:-false}"
           else
             if [ "$SCHEDULE" = "47 0 * * *" ]; then slot="morning"; fi
             if [ "$SCHEDULE" = "47 12 * * *" ]; then slot="evening"; fi
             count="1"
             force="false"
             mock="false"
+            topic=""
+            open_discovery="false"
           fi
           echo "BLOG_SLOT=$slot" >> "$GITHUB_ENV"
           echo "BLOG_COUNT=$count" >> "$GITHUB_ENV"
           echo "BLOG_FORCE=$force" >> "$GITHUB_ENV"
           echo "BLOG_MOCK=$mock" >> "$GITHUB_ENV"
+          echo "BLOG_TOPIC=$topic" >> "$GITHUB_ENV"
+          echo "BLOG_OPEN=$open_discovery" >> "$GITHUB_ENV"
+          if [ -n "$topic" ] && [ "$open_discovery" = "true" ]; then
+            echo "::error::Choose either topic or open_discovery for a manual run, not both."
+            exit 1
+          fi
           if [ "$mock" != "true" ] && [ -z "${CMD_API_KEY:-}" ] && [ -z "${OPENCODE_API_KEY:-}" ]; then
             echo "::error::Add OPENCODE_API_KEY (OpenCode Go plan) or CMD_API_KEY (Command Code plan) as a repository secret, or run the workflow with mock checked for a draft dry run."
             exit 1
@@ -129,6 +151,8 @@ jobs:
           if [ -n "${BLOG_SLOT:-}" ] && [ "${BLOG_SLOT}" != "auto" ]; then args+=(--slot "${BLOG_SLOT}"); fi
           if [ "${BLOG_FORCE}" = "true" ]; then args+=(--force); fi
           if [ -n "${BLOG_COUNT:-}" ] && [ "${BLOG_COUNT}" != "1" ]; then args+=(--count "${BLOG_COUNT}"); fi
+          if [ -n "${BLOG_TOPIC:-}" ]; then args+=(--topic "${BLOG_TOPIC}"); fi
+          if [ "${BLOG_TOPIC:-}" = "" ] && [ "${BLOG_OPEN:-false}" = "true" ]; then args+=(--open); fi
           if [ "${BLOG_MOCK}" = "true" ]; then args+=(--mock); fi
           python blog_agent.py "${args[@]}"
 

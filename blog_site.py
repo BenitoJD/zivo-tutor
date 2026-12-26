@@ -78,6 +78,13 @@ CATEGORIES: Tuple[Dict[str, str], ...] = (
         "accent": "#6aa6f2",
     },
     {
+        "slug": "edtech",
+        "name": "Education Technology",
+        "blurb": "AI tutors, classroom tools, online learning and the evidence behind education technology.",
+        "cta_prompt": "Explain one topic I am studying clearly, then quiz me on it",
+        "accent": "#6b9af5",
+    },
+    {
         "slug": "zivo-guides",
         "name": "Zivo Guides",
         "blurb": "Practical ways to study with Zivo's workspace, from uploads to review reminders.",
@@ -375,6 +382,54 @@ def _validate_block(errors: List[str], block: Any, index: int) -> Optional[Dict[
     return None
 
 
+def _validate_image_meta(errors: List[str], raw: Any, label: str) -> Optional[Dict[str, Any]]:
+    if raw is None:
+        return None
+    if not isinstance(raw, dict):
+        errors.append("%s must be an object" % label)
+        return None
+    filename = clean_text(raw.get("file"))
+    if (not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,120}", filename) or ".." in filename
+            or not re.search(r"\.(?:jpg|jpeg|png|webp)$", filename, re.I)):
+        errors.append("%s.file must be a simple jpg, png or webp filename" % label)
+        return None
+    out: Dict[str, Any] = {"file": filename}
+    alt = _require_text(errors, raw.get("alt"), label + ".alt", 2, 240)
+    out["alt"] = alt
+    for key, max_len in (("caption", 240), ("credit", 160), ("license", 80), ("provider", 40)):
+        val = clean_text(raw.get(key))
+        if val:
+            if len(val) > max_len:
+                errors.append("%s.%s must be at most %d characters" % (label, key, max_len))
+            else:
+                out[key] = val
+    source_url = clean_text(raw.get("source_url"))
+    if source_url:
+        if not _validate_http_url(source_url):
+            errors.append("%s.source_url must be a public http(s) URL" % label)
+        elif len(source_url) > 500:
+            errors.append("%s.source_url is too long" % label)
+        else:
+            out["source_url"] = source_url
+    digest = clean_text(raw.get("content_hash"))
+    if digest:
+        if not re.fullmatch(r"[a-f0-9]{64}", digest.lower()):
+            errors.append("%s.content_hash must be a sha256 hex digest" % label)
+        else:
+            out["content_hash"] = digest.lower()
+    for key in ("width", "height"):
+        if raw.get(key) is not None:
+            try:
+                val_i = int(raw.get(key))
+            except Exception:
+                val_i = -1
+            if val_i <= 0 or val_i > 20000:
+                errors.append("%s.%s must be a positive integer up to 20000" % (label, key))
+            else:
+                out[key] = val_i
+    return out
+
+
 def _normalize_cta(raw: Any, category: str) -> Tuple[Dict[str, str], List[str]]:
     errors: List[str] = []
     default = dict(DEFAULT_CTA)
@@ -583,6 +638,24 @@ def validate_post(data: Any, *, source_urls: Optional[Iterable[str]] = None,
         "blocks": blocks,
         "sources": sources,
     }
+    for key in ("hero_image_query", "inline_image_query"):
+        val = clean_text(data.get(key))
+        if val:
+            if len(val) > 200:
+                errors.append("%s must be at most 200 characters" % key)
+            else:
+                post[key] = val
+    inline_caption = clean_text(data.get("inline_image_caption"))
+    if inline_caption:
+        if len(inline_caption) > 240:
+            errors.append("inline_image_caption must be at most 240 characters")
+        else:
+            post["inline_image_caption"] = inline_caption
+    for key in ("hero_image", "inline_image"):
+        if data.get(key) is not None:
+            meta = _validate_image_meta(errors, data.get(key), key)
+            if meta is not None:
+                post[key] = meta
     if isinstance(data.get("published"), bool):
         post["published"] = data["published"]
     else:
@@ -979,7 +1052,10 @@ def render_blocks(blocks: List[Dict[str, Any]]) -> Tuple[str, List[Tuple[str, st
 
 def _jsonld_post(post: Dict[str, Any], url_path: str) -> Dict[str, Any]:
     canonical = "{{SITE_BASE}}" + url_path
-    cover_url = "{{SITE_BASE}}" + url_path + "cover.svg"
+    hero = post.get("hero_image") if isinstance(post.get("hero_image"), dict) else None
+    cover_url = "{{SITE_BASE}}" + url_path + (hero["file"] if hero and hero.get("file") else "cover.svg")
+    cover_width = int(hero.get("width") or 1200) if hero else 1200
+    cover_height = int(hero.get("height") or 630) if hero else 630
     category = category_for(post["category"])
     date_published = _iso_to_datetime(post["published_at"]).isoformat()
     date_modified = _iso_to_datetime(post["updated_at"]).isoformat()
@@ -994,7 +1070,7 @@ def _jsonld_post(post: Dict[str, Any], url_path: str) -> Dict[str, Any]:
             "about": {"@id": "{{SITE_BASE}}/#software"},
             "inLanguage": "en",
             "breadcrumb": {"@id": canonical + "#breadcrumb"},
-            "primaryImageOfPage": {"@type": "ImageObject", "url": cover_url},
+            "primaryImageOfPage": {"@type": "ImageObject", "url": cover_url, "width": cover_width, "height": cover_height},
         },
         {
             "@type": "BreadcrumbList",
@@ -1014,8 +1090,8 @@ def _jsonld_post(post: Dict[str, Any], url_path: str) -> Dict[str, Any]:
             "image": {
                 "@type": "ImageObject",
                 "url": cover_url,
-                "width": 1200,
-                "height": 630,
+                "width": cover_width,
+                "height": cover_height,
             },
             "datePublished": date_published,
             "dateModified": date_modified,
@@ -1084,6 +1160,7 @@ def _render_cta_band(post: Dict[str, Any], heading_tag: str = "h2") -> str:
           <a class="btn btn-primary" href="%s">%s</a>
           <a class="btn btn-light" href="{{APP_BASE}}/?q=Quiz%%20me%%20on%%20one%%20topic%%20I%%20am%%20studying">Quiz me instead</a>
         </div>
+        <p class="blog-cta-site">Open Zivo free at <a href="https://zivo.fyi" rel="noopener">zivo.fyi</a>. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.</p>
       </div>""" % (
         heading_tag, esc(cta.get("heading")), heading_tag, esc(cta.get("body")),
         _cta_href(cta), esc(cta.get("button_label") or "Open Zivo free"),
@@ -1093,7 +1170,8 @@ def _render_cta_band(post: Dict[str, Any], heading_tag: str = "h2") -> str:
 def _card_html(post: Dict[str, Any], *, featured: bool = False, prefix: str = "") -> str:
     category = category_for(post.get("category") or "")
     href = "%s%s/" % (prefix, post["slug"])
-    cover = "%s%s/cover.svg" % (prefix, post["slug"])
+    hero = post.get("hero_image") if isinstance(post.get("hero_image"), dict) else None
+    cover = "%s%s/%s" % (prefix, post["slug"], hero["file"] if hero and hero.get("file") else "cover.svg")
     cls = "blog-card blog-card-featured" if featured else "blog-card"
     return """<article class="%s" data-category="%s">
           <a class="blog-card-link" href="%s">
@@ -1112,12 +1190,32 @@ def _card_html(post: Dict[str, Any], *, featured: bool = False, prefix: str = ""
     )
 
 
+def _render_inline_figure(image: Dict[str, Any]) -> str:
+    width = int(image.get("width") or 0)
+    height = int(image.get("height") or 0)
+    dims = ' width="%d" height="%d"' % (width, height) if width and height else ""
+    caption = clean_text(image.get("caption"))
+    cap = "<figcaption>%s</figcaption>" % esc(caption) if caption else ""
+    return """<figure class="blog-figure">
+            <img src="%s" alt="%s"%s loading="lazy" decoding="async">
+            %s
+          </figure>""" % (esc(image.get("file")), esc(image.get("alt") or ""), dims, cap)
+
+
 def render_post_page(post: Dict[str, Any], all_posts: List[Dict[str, Any]]) -> Tuple[str, List[Tuple[str, str]]]:
     url_path = "/blog/%s/" % post["slug"]
     canonical = "{{SITE_BASE}}" + url_path
-    cover_url = "{{SITE_BASE}}" + url_path + "cover.svg"
+    hero = post.get("hero_image") if isinstance(post.get("hero_image"), dict) else None
+    inline = post.get("inline_image") if isinstance(post.get("inline_image"), dict) else None
+    cover_file = hero["file"] if hero and hero.get("file") else "cover.svg"
+    cover_url = "{{SITE_BASE}}" + url_path + cover_file
     category = category_for(post["category"])
     blocks_html, toc = render_blocks(post.get("blocks") or [])
+    if inline and inline.get("file"):
+        inline_html = _render_inline_figure(inline)
+        h2_positions = [m.start() for m in re.finditer(r"<h2\b", blocks_html)]
+        insert_at = h2_positions[1] if len(h2_positions) >= 2 else len(blocks_html)
+        blocks_html = blocks_html[:insert_at] + inline_html + blocks_html[insert_at:]
     takeaway_items = "".join("<li>%s</li>" % esc(t) for t in post.get("key_takeaways") or [])
     toc_html = "".join(
         '<li><a href="#%s">%s</a></li>' % (esc(anchor), esc(label)) for anchor, label in toc
@@ -1164,7 +1262,10 @@ def render_post_page(post: Dict[str, Any], all_posts: List[Dict[str, Any]]) -> T
     jsonld = _jsonld_post(post, url_path)
     head = _head(
         title=post["seo_title"], description=post["seo_description"], canonical_path=url_path,
-        og_type="article", og_image=cover_url, og_image_alt="Cover illustration for %s" % post["title"],
+        og_type="article", og_image=cover_url,
+        og_image_alt=(hero.get("alt") if hero else "Cover illustration for %s" % post["title"]) or post["title"],
+        og_image_width=int(hero.get("width") or 1200) if hero else 1200,
+        og_image_height=int(hero.get("height") or 630) if hero else 630,
         rss_href="../feed.xml", jsonld=jsonld, extra_meta=article_meta, prefix="../../",
     )
     header = _site_header("../../", active="blog")
@@ -1187,8 +1288,8 @@ def render_post_page(post: Dict[str, Any], all_posts: List[Dict[str, Any]]) -> T
 
   <section class="blog-cover-section">
     <div class="wrap">
-      <figure class="blog-cover">
-        <img src="cover.svg" alt="Cover illustration for %s" width="1200" height="630" decoding="async">
+      <figure class="blog-cover%s">
+        <img src="%s" alt="%s"%s decoding="async">
         <figcaption>%s</figcaption>
       </figure>
     </div>
@@ -1243,7 +1344,11 @@ def render_post_page(post: Dict[str, Any], all_posts: List[Dict[str, Any]]) -> T
         esc(category["name"]), esc(AUTHOR_NAME),
         esc(_date_only(post["updated_at"])), esc(format_date(post["updated_at"])),
         int(post.get("read_time_min") or read_time_minutes(post)),
-        esc(post["title"]), esc(post.get("cover_caption") or "Zivo Blog guide."),
+        " blog-cover-photo" if (hero and hero.get("file")) else "",
+        esc(cover_file),
+        esc((hero.get("alt") if hero else "Cover illustration for %s" % post["title"]) or post["title"]),
+        (' width="%d" height="%d"' % (int(hero.get("width") or 1200), int(hero.get("height") or 630))) if hero else ' width="1200" height="630"',
+        esc((hero.get("caption") if hero else post.get("cover_caption")) or post.get("cover_caption") or "Zivo Blog guide."),
         esc(post["quick_answer"]), takeaway_items, blocks_html, sources_html,
         _render_cta_band(post), toc_html,
         _cta_href(post.get("cta") or DEFAULT_CTA), esc((post.get("cta") or DEFAULT_CTA).get("button_label") or "Open Zivo free"),
@@ -1258,18 +1363,12 @@ def render_blog_index(posts: List[Dict[str, Any]]) -> str:
     posts = sort_posts(posts)
     featured = posts[0] if posts else None
     category_sections: List[str] = []
-    section_categories: List[Dict[str, str]] = []
     present_categories = [cat for cat in CATEGORIES if any(p["category"] == cat["slug"] for p in posts)]
     for cat in present_categories:
         cat_posts = [p for p in posts if p["category"] == cat["slug"]]
         if not cat_posts:
             continue
-        section_posts = [p for p in cat_posts if not (featured is not None and p["slug"] == featured["slug"])]
-        if not section_posts:
-            # Only the featured article exists in this category; it is already shown above.
-            continue
-        section_categories.append(cat)
-        cards = "\n        ".join(_card_html(p) for p in section_posts)
+        cards = "\n        ".join(_card_html(p) for p in cat_posts)
         category_sections.append("""  <section class="blog-category-section" id="%s" aria-labelledby="%s-title">
     <div class="wrap">
       <div class="section-head">
@@ -1286,7 +1385,7 @@ def render_blog_index(posts: List[Dict[str, Any]]) -> str:
             esc(cat["name"]), esc(cat["blurb"]), cards,
         ))
     category_nav = "".join(
-        '<a href="#%s">%s</a>' % (esc(cat["slug"]), esc(cat["name"])) for cat in section_categories
+        '<a href="#%s">%s</a>' % (esc(cat["slug"]), esc(cat["name"])) for cat in present_categories
     )
     featured_html = ""
     if featured is not None:
@@ -1395,6 +1494,7 @@ def render_blog_index(posts: List[Dict[str, Any]]) -> str:
           <a class="btn btn-primary" href="%s">Open Zivo free</a>
           <a class="btn btn-light" href="../how-it-works/">See how Zivo teaches</a>
         </div>
+        <p class="blog-cta-site">Open Zivo free at <a href="https://zivo.fyi" rel="noopener">zivo.fyi</a>. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.</p>
       </div>
     </div>
   </section>
@@ -1422,7 +1522,7 @@ def sort_posts(posts: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
 
 def post_summary(post: Dict[str, Any]) -> Dict[str, Any]:
-    return {
+    summary = {
         "slug": post["slug"],
         "title": post["title"],
         "excerpt": post["excerpt"],
@@ -1441,6 +1541,10 @@ def post_summary(post: Dict[str, Any]) -> Dict[str, Any]:
         "sources": post.get("sources") or [],
         "agent": post.get("agent") or {},
     }
+    for key in ("hero_image", "inline_image"):
+        if isinstance(post.get(key), dict):
+            summary[key] = {k: v for k, v in post[key].items() if k != "buffer"}
+    return summary
 
 
 def render_manifest(posts: List[Dict[str, Any]]) -> str:

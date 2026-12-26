@@ -10,12 +10,17 @@
     "Make forgetting useful: a small gap before recall makes it effortful."
   ],
   "category": "learning-science",
-  "tags": ["forgetting curve", "Ebbinghaus", "spaced repetition", "memory", "review"],
+  "tags": [
+    "forgetting curve",
+    "ebbinghaus",
+    "spaced repetition",
+    "memory",
+    "review"
+  ],
   "seo_title": "The Forgetting Curve: What It Is and How to Beat It",
   "seo_description": "The forgetting curve explained: what Ebbinghaus found, why forgetting is normal and how recall plus spaced review keeps memory available.",
   "published_at": "2026-12-04T09:00:00+05:30",
   "updated_at": "2026-12-04T09:00:00+05:30",
-  "cover_caption": "Each spaced recall flattens the next slide down the curve.",
   "cta": {
     "heading": "Keep an idea from fading.",
     "body": "Ask Zivo for a quick check, save it to the review queue and let the next check arrive after a gap.",
@@ -47,8 +52,8 @@
     {
       "type": "callout",
       "tone": "note",
-      "heading": "Forgetting is not always an enemy",
-      "body": "If you review before an idea can fade at all, recall feels effortless and builds little. A short delay makes the next recall a real retrieval. The aim is not to prevent every gap. It is to retrieve before the idea becomes too hard to recover without a full relearn."
+      "body": "If you review before an idea can fade at all, recall feels effortless and builds little. A short delay makes the next recall a real retrieval. The aim is not to prevent every gap. It is to retrieve before the idea becomes too hard to recover without a full relearn.",
+      "heading": "Forgetting is not always an enemy"
     },
     {
       "type": "heading",
@@ -57,12 +62,21 @@
     },
     {
       "type": "steps",
-      "title": "Flatten the curve",
       "items": [
-        {"title": "Recall soon after learning", "text": "Within the same day, close the book and answer a few questions from memory. Check what you missed and fix one gap."},
-        {"title": "Space your next reviews", "text": "Return after a day or two, then a week, then two weeks. The exact gaps can expand when recall feels easy and shrink when it feels shaky."},
-        {"title": "Retrieve actively each time", "text": "Answer before you check. Rereading feels smooth but does not ask your memory to find the idea after a gap."}
-      ]
+        {
+          "title": "Recall soon after learning",
+          "text": "Within the same day, close the book and answer a few questions from memory. Check what you missed and fix one gap."
+        },
+        {
+          "title": "Space your next reviews",
+          "text": "Return after a day or two, then a week, then two weeks. The exact gaps can expand when recall feels easy and shrink when it feels shaky."
+        },
+        {
+          "title": "Retrieve actively each time",
+          "text": "Answer before you check. Rereading feels smooth but does not ask your memory to find the idea after a gap."
+        }
+      ],
+      "title": "Flatten the curve"
     },
     {
       "type": "paragraph",
@@ -128,28 +142,88 @@
     },
     {
       "type": "table",
-      "caption": "A simple review rhythm that works with the forgetting curve",
-      "headers": ["When", "Action", "Time"],
+      "headers": [
+        "When",
+        "Action",
+        "Time"
+      ],
       "rows": [
-        ["Same day", "Two-minute recall from memory, check gaps", "5 minutes"],
-        ["Next day", "Answer two questions without notes", "5 minutes"],
-        ["In 3 to 7 days", "Mixed check with an earlier topic", "8 minutes"],
-        ["Later in the month", "Application question or teach-back", "10 minutes"]
-      ]
+        [
+          "Same day",
+          "Two-minute recall from memory, check gaps",
+          "5 minutes"
+        ],
+        [
+          "Next day",
+          "Answer two questions without notes",
+          "5 minutes"
+        ],
+        [
+          "In 3 to 7 days",
+          "Mixed check with an earlier topic",
+          "8 minutes"
+        ],
+        [
+          "Later in the month",
+          "Application question or teach-back",
+          "10 minutes"
+        ]
+      ],
+      "caption": "A simple review rhythm that works with the forgetting curve"
     },
     {
       "type": "faq",
       "items": [
-        {"q": "Is the forgetting curve the same for everyone?", "a": "No. The shape changes with prior knowledge, how meaningful the material is, how it was studied and the cues at test time. The practical timing pattern still helps: early recall plus spaced reviews works for most learners."},
-        {"q": "Does forgetting mean I learned nothing?", "a": "No. It usually means access is weaker, not that the memory has vanished. A small cue or another attempt often restores the idea. Regular retrieval keeps the route easier to use."},
-        {"q": "Should I review the same topic every day?", "a": "Daily checks can help at first, then you can widen the gap as recall becomes reliable. If you keep missing an idea, shorten the gap and fix the specific gap before lengthening it again."},
-        {"q": "What is the fastest way to fight forgetting?", "a": "Active retrieval soon after learning and short spaced reviews. Rereading and highlighting may feel productive but do less to keep the idea accessible."}
+        {
+          "q": "Is the forgetting curve the same for everyone?",
+          "a": "No. The shape changes with prior knowledge, how meaningful the material is, how it was studied and the cues at test time. The practical timing pattern still helps: early recall plus spaced reviews works for most learners."
+        },
+        {
+          "q": "Does forgetting mean I learned nothing?",
+          "a": "No. It usually means access is weaker, not that the memory has vanished. A small cue or another attempt often restores the idea. Regular retrieval keeps the route easier to use."
+        },
+        {
+          "q": "Should I review the same topic every day?",
+          "a": "Daily checks can help at first, then you can widen the gap as recall becomes reliable. If you keep missing an idea, shorten the gap and fix the specific gap before lengthening it again."
+        },
+        {
+          "q": "What is the fastest way to fight forgetting?",
+          "a": "Active retrieval soon after learning and short spaced reviews. Rereading and highlighting may feel productive but do less to keep the idea accessible."
+        }
       ]
     }
   ],
   "sources": [
-    {"title": "Forgetting curve - Wikipedia", "url": "https://en.wikipedia.org/wiki/Forgetting_curve", "publisher": "Wikipedia"},
-    {"title": "Distributed practice in verbal recall tasks: A review and quantitative synthesis", "url": "https://pubmed.ncbi.nlm.nih.gov/16719566/", "publisher": "PubMed"},
-    {"title": "Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention", "url": "https://pubmed.ncbi.nlm.nih.gov/16507066/", "publisher": "PubMed"}
-  ]
+    {
+      "title": "Forgetting curve - Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Forgetting_curve",
+      "publisher": "Wikipedia"
+    },
+    {
+      "title": "Distributed practice in verbal recall tasks: A review and quantitative synthesis",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/16719566/",
+      "publisher": "PubMed"
+    },
+    {
+      "title": "Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/16507066/",
+      "publisher": "PubMed"
+    }
+  ],
+  "inline_image": {
+    "file": "inline-person-reading-a-book-in-a-libra-821e028d.jpg",
+    "alt": "The Forgetting Curve (and How to Beat It)",
+    "caption": "Each spaced recall flattens the next slide down the curve.",
+    "credit": "U.S. Navy photo by Mass Communication Specialist 3rd Class Scott Dagendesh / Wikimedia Commons",
+    "license": "Public domain",
+    "provider": "wikimedia",
+    "source_url": "https://commons.wikimedia.org/wiki/File:US_Navy_070703-N-4386D-003_T%27onna_Peters,_resource_center_library_technician_on_board_Naval_Base_Kitsap-Bangor,_spends_time_reading_a_book_to_children.jpg",
+    "content_hash": "5ed287b9363f32008f32fc060d26d848141e1b718ef3264a3eb3e44622b86b16",
+    "width": 1600,
+    "height": 1143
+  },
+  "published": true,
+  "cover_caption": "Each spaced recall flattens the next slide down the curve.",
+  "word_count": 1344,
+  "read_time_min": 6
 }

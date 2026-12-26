@@ -1,0 +1,125 @@
+{
+  "slots": {
+    "2026-12-26:evening:batch:1": {
+      "status": "success",
+      "slug": "language-learning-routine-fit-your-day",
+      "title": "How to Learn a Language Faster: A Routine That Fits Your Day",
+      "at": "2026-12-26T22:02:27+05:30",
+      "published": true
+    },
+    "2026-12-26:evening:batch:2": {
+      "status": "success",
+      "slug": "ai-tutor-exam-prep-without-over-reliance",
+      "title": "How to Use an AI Tutor for Exam Prep Without Over-Reliance",
+      "at": "2026-12-26T22:02:27+05:30",
+      "published": true
+    },
+    "2026-12-26:evening:batch:3": {
+      "status": "success",
+      "slug": "how-to-study-with-audiobooks",
+      "title": "How to Study With Audiobooks: Active Listening That Actually Sticks",
+      "at": "2026-12-26T22:02:27+05:30",
+      "published": true
+    },
+    "2026-12-26:evening:topic:what-is-an-ai-tutor-a-plain-language-gui": {
+      "status": "success",
+      "slug": "what-is-an-ai-tutor-plain-guide",
+      "title": "What Is an AI Tutor? A Plain-Language Guide for Students and Teachers",
+      "at": "2026-12-26T22:23:43+05:30",
+      "published": true
+    },
+    "2026-12-26:evening": {
+      "status": "success",
+      "slug": "zivo-vs-anki-where-spaced-review-fits",
+      "title": "Zivo vs Anki: Where Spaced Review Fits Best",
+      "at": "2026-12-26T22:47:24+05:30",
+      "published": true
+    }
+  },
+  "runs": [
+    {
+      "status": "success",
+      "slug": "language-learning-routine-fit-your-day",
+      "title": "How to Learn a Language Faster: A Routine That Fits Your Day",
+      "url_path": "/blog/language-learning-routine-fit-your-day/",
+      "category": "study-systems",
+      "sources": 4,
+      "word_count": 1485,
+      "slot": "evening",
+      "slot_key": "2026-12-26:evening:batch:1",
+      "published": true,
+      "mode": "pi",
+      "seconds": 187.08,
+      "idea": "how-to-learn-a-language-faster",
+      "at": "2026-12-26T22:02:27+05:30"
+    },
+    {
+      "status": "success",
+      "slug": "ai-tutor-exam-prep-without-over-reliance",
+      "title": "How to Use an AI Tutor for Exam Prep Without Over-Reliance",
+      "url_path": "/blog/ai-tutor-exam-prep-without-over-reliance/",
+      "category": "exam-prep",
+      "sources": 5,
+      "word_count": 1895,
+      "slot": "evening",
+      "slot_key": "2026-12-26:evening:batch:2",
+      "published": true,
+      "mode": "pi",
+      "seconds": 189.84,
+      "idea": "how-to-use-ai-tutor-for-exam-prep",
+      "at": "2026-12-26T22:02:27+05:30"
+    },
+    {
+      "status": "success",
+      "slug": "how-to-study-with-audiobooks",
+      "title": "How to Study With Audiobooks: Active Listening That Actually Sticks",
+      "url_path": "/blog/how-to-study-with-audiobooks/",
+      "category": "zivo-guides",
+      "sources": 4,
+      "word_count": 1680,
+      "slot": "evening",
+      "slot_key": "2026-12-26:evening:batch:3",
+      "published": true,
+      "mode": "pi",
+      "seconds": 125.43,
+      "idea": "how-to-study-with-audiobooks",
+      "at": "2026-12-26T22:02:27+05:30"
+    },
+    {
+      "status": "success",
+      "slug": "what-is-an-ai-tutor-plain-guide",
+      "title": "What Is an AI Tutor? A Plain-Language Guide for Students and Teachers",
+      "url_path": "/blog/what-is-an-ai-tutor-plain-guide/",
+      "category": "edtech",
+      "sources": 2,
+      "word_count": 2028,
+      "slot": "evening",
+      "slot_key": "2026-12-26:evening:topic:what-is-an-ai-tutor-a-plain-language-gui",
+      "published": true,
+      "mode": "pi",
+      "seconds": 148.21,
+      "idea": "topic:what-is-an-ai-tutor-a-plain-language-guide-for-stu",
+      "manual": true,
+      "at": "2026-12-26T22:23:43+05:30"
+    },
+    {
+      "status": "success",
+      "slug": "zivo-vs-anki-where-spaced-review-fits",
+      "title": "Zivo vs Anki: Where Spaced Review Fits Best",
+      "url_path": "/blog/zivo-vs-anki-where-spaced-review-fits/",
+      "category": "zivo-guides",
+      "sources": 3,
+      "word_count": 1625,
+      "slot": "evening",
+      "slot_key": "2026-12-26:evening",
+      "published": true,
+      "mode": "pi",
+      "seconds": 147.5,
+      "idea": "zivo-vs-anki-for-spaced-review",
+      "manual": false,
+      "images": 2,
+      "at": "2026-12-26T22:47:24+05:30"
+    }
+  ],
+  "updated_at": "2026-12-26T22:49:51+05:30"
+}

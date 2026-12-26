@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Zivo Blog editorial agent: research the web, plan, write and publish guides.
+"""Zivo Blog editorial agent: research the web, plan, write and publish guides on learning, education technology and study methods.
 
 Pipeline (same shape as the Gracewood Industry content agent):
   1. Pick the next unused idea from the curated editorial backlog (or let the
@@ -24,6 +24,8 @@ posts (for seeding or editorial catch-up).
 
 CLI examples:
   python3 blog_agent.py --slot morning
+  python3 blog_agent.py --topic "How AI tutors support exam preparation"
+  python3 blog_agent.py --open
   python3 blog_agent.py --mock --slot morning --draft
   python3 blog_agent.py --count 4
   python3 blog_agent.py --render-only
@@ -35,9 +37,11 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 import datetime as _dt
+import hashlib
 import json
 import os
 import re
+import shutil
 import sys
 import time
 import urllib.parse
@@ -45,6 +49,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 from zoneinfo import ZoneInfo
 
+import blog_images
 import blog_site
 import web_research
 
@@ -66,6 +71,29 @@ BLOCKED_DOMAINS = (
     "facebook.com", "instagram.com", "pinterest.", "tiktok.com", "x.com", "twitter.com",
     "amazon.", "youtube.com", "linkedin.com", "reddit.com", "play.google.com", "apps.apple.com",
 )
+# Only these source families are treated as citable research. Search results from
+# unknown blogs, content farms, app landing pages and affiliate URLs are treated
+# as leads, never as approved sources; if none pass, the writer produces a
+# source-free guide from well-established general study advice.
+TRUSTED_SOURCE_DOMAINS = (
+    "wikipedia.org", "wikimedia.org", "wikidata.org", "pubmed.ncbi.nlm.nih.gov", "ncbi.nlm.nih.gov",
+    "nih.gov", "cdc.gov", "who.int", "apa.org", "psychologicalscience.org", "sagepub.com",
+    "springer.com", "springerlink.com", "sciencedirect.com", "nature.com", "science.org",
+    "cell.com", "tandfonline.com", "wiley.com", "frontiersin.org", "openstax.org",
+    "khanacademy.org", "edutopia.org", "learningscientists.org", "retrievalpractice.org",
+    "fs.blog", "nesslabs.com", "zivo.fyi", "fluentin3months.com", "duolingo.com",
+    "bookriot.com", "sive.rs", "scotthyoung.com", "collegeinfogeek.com", "effectiviology.com",
+    "ted.com", "npr.org", "bbc.com", "bbc.co.uk", "theguardian.com", "nytimes.com",
+    "economist.com", "scientificamerican.com", "newscientist.com", "edsurge.com",
+    "insidehighered.com", "edscoop.com", "the74million.org", "chronicle.com",
+    "timeshighereducation.com", "technologyreview.com", "hbr.org", "coursera.org",
+    "edx.org", "educationendowmentfoundation.org.uk", "edweek.org", "hechingerreport.org",
+    "unesco.org", "oecd.org", "code.org", "commonsensemedia.org", "arxiv.org", "ssrn.com",
+    "worldbank.org", "unicef.org", "iste.org", "joanganzcooneycenter.org", "naeyc.org",
+    "chalkbeat.org",
+)
+TRUSTED_SOURCE_SUFFIXES = (".edu", ".gov", ".mil", ".ac.uk", ".org.uk", ".gov.uk", ".ac.nz", ".edu.au",
+                           ".edu.in", ".ac.in", ".int")
 RELEVANCE_TERMS = (
     "learn", "study", "studying", "memory", "remember", "recall", "retrieval", "spaced",
     "repetition", "flashcard", "flashcards", "exam", "revise", "revision", "note", "notes",
@@ -507,9 +535,157 @@ EDITORIAL_BACKLOG: List[Dict[str, Any]] = [
     _idea("how-to-use-zivo-for-skill-learning", "How to Learn a Practical Skill With Zivo", "zivo-guides",
           "Plan a small learning loop: explain, try, get feedback and schedule recall.",
           ["learn practical skills with AI", "self directed skill learning"]),
+    # Education Technology and AI in education.
+    _idea("what-is-an-ai-tutor", "What Is an AI Tutor? A Plain-Language Guide for Students and Teachers", "edtech",
+          "Explain what an AI tutor is, how it differs from a chatbot and search, and where it fits in a learning routine.",
+          ["what is an AI tutor", "AI tutor for students and teachers"]),
+    _idea("how-ai-feedback-works-in-writing-classes", "How AI Feedback Works in Writing Classrooms", "edtech",
+          "Explain useful feedback loops for drafts, teacher oversight, rubric limits and honest use.",
+          ["AI feedback writing classroom", "AI writing feedback students teachers"]),
+    _idea("adaptive-learning-explained", "Adaptive Learning Explained: What It Does and What It Does Not", "edtech",
+          "Separate adaptive practice, diagnostics and hype, with practical signs of a useful adaptive tool.",
+          ["adaptive learning explained", "adaptive learning edtech evidence"]),
+    _idea("how-to-evaluate-an-edtech-tool", "How to Evaluate an Education Technology Tool in Ten Minutes", "edtech",
+          "A practical checklist for evidence, privacy, teacher workload, accessibility and real learning value.",
+          ["how to evaluate edtech tools", "edtech evaluation checklist teachers"]),
+    _idea("learning-analytics-for-teachers", "What Teachers Should Know About Learning Analytics", "edtech",
+          "Explain dashboards, early warning signals, data limits and questions to ask before buying.",
+          ["learning analytics for teachers", "education data dashboards student learning"]),
+    _idea("ai-lesson-planning-tools-responsibly", "How Teachers Can Use AI Lesson Planning Tools Responsibly", "edtech",
+          "Workflow for using AI to draft plans, adapt examples and check accuracy without outsourcing teacher judgement.",
+          ["AI lesson planning tools teachers", "how teachers use AI lesson plans"]),
+    _idea("google-classroom-vs-ai-tutor", "Google Classroom vs an AI Tutor: What Each Is Good For", "edtech",
+          "Compare a learning management system with a tutoring workspace on assignments, feedback and practice.",
+          ["Google Classroom vs AI tutor", "LMS vs AI tutoring tools"]),
+    _idea("how-to-choose-a-study-app-for-exam-prep", "How to Choose a Study App for Exam Prep", "edtech",
+          "A short decision guide covering active recall, scheduling, privacy, export and distraction control.",
+          ["how to choose a study app", "best study app for exam prep checklist"]),
+    _idea("chatbot-vs-socratic-tutor", "Chatbot vs Socratic Tutor: Which One Helps You Learn?", "edtech",
+          "Explain the difference between answer-first assistants and question-led tutors with classroom examples.",
+          ["chatbot vs Socratic tutor", "Socratic questioning AI tutor"]),
+    _idea("personalized-learning-promise-and-limits", "The Promise and Limits of Personalized Learning", "edtech",
+          "Explain what personalization can adapt, what it misses and how to keep learner agency.",
+          ["personalized learning promise limits", "adaptive personalized learning students"]),
+    _idea("what-is-learning-engineering", "What Is Learning Engineering?", "edtech",
+          "Introduce the field that combines learning science, design, data and iteration to improve courses and tools.",
+          ["what is learning engineering", "learning engineering education technology"]),
+    _idea("spaced-repetition-in-learning-apps", "How Spaced Repetition Works in Learning Apps", "edtech",
+          "Explain scheduling algorithms at a beginner level and what to look for in a review tool.",
+          ["spaced repetition algorithms learning apps", "how spaced repetition software works"]),
+    _idea("ai-grading-tools-help-and-limits", "AI Grading Tools: Where They Help and Where They Fail", "edtech",
+          "Explain rubric support, feedback quality, bias and oversight risks without alarmism or hype.",
+          ["AI grading tools teachers", "automated essay grading strengths limits"]),
+    _idea("what-makes-a-good-online-quiz", "What Makes a Good Online Quiz?", "edtech",
+          "Explain misconception-based distractors, immediate feedback and why quizzes should support learning.",
+          ["what makes a good online quiz", "formative assessment quiz design"]),
+    _idea("video-learning-with-active-checks", "How Video Learning Works Better With Active Checks", "edtech",
+          "Explain pause-and-recall, embedded questions and how to study from video without passive watching.",
+          ["active learning with video lessons", "video learning comprehension questions"]),
+    _idea("ai-for-lesson-differentiation", "How to Use AI for Lesson Differentiation", "edtech",
+          "Show how teachers can adapt one core task for different reading levels and support needs while checking quality.",
+          ["AI lesson differentiation examples", "differentiated instruction AI tools"]),
+    _idea("digital-notes-vs-paper-memory", "Digital Notes vs Paper Notes: What Matters for Memory", "edtech",
+          "A calm comparison focused on note quality, retrieval cues and when the format matters less than the method.",
+          ["digital notes vs paper notes memory", "handwriting vs typing study notes"]),
+    _idea("edtech-accessibility-support", "How Education Technology Can Support Accessibility", "edtech",
+          "Cover captions, read aloud, keyboard access, text size and universal design questions to ask.",
+          ["edtech accessibility tools students", "accessible learning technology universal design"]),
+    _idea("ai-question-generators-for-teachers", "How Teachers Can Use AI Question Generators Well", "edtech",
+          "A checklist for generating practice questions, checking them, aligning to rubrics and avoiding trivial recall.",
+          ["AI question generator for teachers", "AI quiz generator classroom best practices"]),
+    _idea("student-data-privacy-ai-study-tools", "Student Data Privacy and AI Study Tools", "edtech",
+          "Plain-language questions about what tools collect, where work is processed and how schools can check.",
+          ["student data privacy AI tools", "AI study app privacy school"]),
+    _idea("homework-help-hints-before-answers", "Homework Help That Gives Hints Before Answers", "edtech",
+          "Explain how hint ladders, worked examples and attempt-first prompts support learning and honest help.",
+          ["homework help hints before answers", "AI homework hints instead of answers"]),
+    _idea("blended-learning-classroom-routine", "How to Run a Blended Learning Classroom Routine", "edtech",
+          "A practical weekly rhythm mixing teacher explanation, independent practice and online recall checks.",
+          ["blended learning classroom routine", "blended learning lesson structure"]),
+    _idea("online-course-completion-retention", "Why Online Courses Lose Learners and How to Fix Retention", "edtech",
+          "Cover small milestones, active practice, reminders and community without blaming learner motivation.",
+          ["online course completion retention", "improve online course engagement"]),
+    _idea("ai-tutoring-evidence-what-we-know", "AI Tutoring: What the Evidence Says So Far", "edtech",
+          "A careful overview of promises and limits in AI tutoring, without hype or invented statistics.",
+          ["AI tutoring evidence research", "AI tutor learning outcomes study"]),
+    _idea("how-teachers-use-ai-without-over-reliance", "How Teachers Can Use AI Without Over-Reliance", "edtech",
+          "Practical guardrails for planning, feedback and communication that keep professional judgement in charge.",
+          ["teachers using AI without over-reliance", "responsible AI use in teaching"]),
 ]
 
 BACKLOG_BY_SLUG = {i["slug"]: i for i in EDITORIAL_BACKLOG}
+
+# Broad discovery queries for --open runs: the planner can pick any timely story
+# across learning science, study methods, AI tutors, classroom tools and edtech.
+OPEN_DISCOVERY_QUERIES = [
+    "education technology research learning outcomes",
+    "AI in education classroom evidence teachers students",
+    "edtech tools learning science retrieval practice",
+    "online learning engagement retention course design",
+    "learning technology trends 2026 schools universities",
+]
+
+# Photo search fallbacks per category. Hero and inline queries are concrete
+# visual scenes (not abstract topic names) so free photo search returns usable results.
+CATEGORY_IMAGE_QUERIES = {
+    "learning-science": [
+        "student writing notes at a desk with open book",
+        "open notebook and pencil on a desk",
+        "person reading a book in a library",
+        "colorful study notes and pens on a table",
+        "university library bookshelves and reading table",
+    ],
+    "study-systems": [
+        "study desk with notebook and pen",
+        "flashcards and colored sticky notes on a desk",
+        "planner calendar and coffee on a study desk",
+        "hand writing a study schedule in a notebook",
+        "stack of notebooks and pens on a desk",
+    ],
+    "exam-prep": [
+        "student writing exam notes at a desk",
+        "student revising with books and notebook",
+        "quiet library study table with papers",
+        "student with backpack in a library",
+        "notes and textbooks open on a desk",
+    ],
+    "ai-learning": [
+        "laptop and notebook on a study desk",
+        "student using a laptop at a library table",
+        "person typing on a laptop with books nearby",
+        "online class study setup with laptop and pen",
+        "hands typing on a laptop at a desk",
+    ],
+    "edtech": [
+        "teacher helping students in a classroom",
+        "students using laptops in a classroom",
+        "teacher and small group at a classroom table",
+        "modern classroom with desks and board",
+        "student raising hand in a classroom",
+    ],
+    "zivo-guides": [
+        "student studying with laptop and notes at a desk",
+        "headphones and notebook on a study desk",
+        "hand writing notes in a notebook with coffee",
+        "open books and laptop on a desk",
+        "student working at a clean desk",
+    ],
+}
+GENERIC_IMAGE_QUERIES = [
+    "study desk with open notebook and coffee",
+    "open book and pen on a table",
+    "library books and reading table",
+    "student writing notes at a desk",
+    "laptop notebook and headphones on a desk",
+    "bright classroom with desks",
+    "students writing notes",
+    "student writing in notebook",
+    "notebook and pen on desk",
+    "open book on a desk",
+    "books and notebook on a desk",
+    "laptop on a study desk",
+    "student studying in a library",
+]
 
 
 # ---------------------------------------------------------------------------
@@ -687,6 +863,24 @@ def unused_backlog(posts: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     return [dict(i) for i in EDITORIAL_BACKLOG if not _idea_used(i, posts)]
 
 
+def guess_topic_category(topic: str) -> str:
+    """Best-effort category hint for an explicit --topic; the planner still chooses the final category."""
+    text = " " + re.sub(r"[^a-z0-9]+", " ", str(topic or "").lower()).strip() + " "
+    def has(*words):
+        return any(w in text for w in words)
+    if has(" edtech ", " education technology ", " classroom ", " teacher ", " teachers ", " school ", " schools ",
+           " curriculum ", " online course ", " online learning ", " learning management ", " lms ", " blended ",
+           " lesson ", " lessons ", " student data ", " accessibility "):
+        return "edtech"
+    if has(" exam ", " exams ", " test ", " tests ", " revision ", " viva ", " past paper "):
+        return "exam-prep"
+    if has(" ai ", " a i ", " chatbot ", " chatgpt ", " llm ", " prompt ", " prompts "):
+        return "ai-learning"
+    if has(" zivo ", " review queue ", " study library ", " audiobook "):
+        return "zivo-guides"
+    return "learning-science"
+
+
 def unique_slug(desired: str, existing_slugs: Iterable[str]) -> str:
     base = blog_site.slugify(desired)[:60].rstrip("-") or "post"
     existing = {str(s) for s in existing_slugs}
@@ -737,6 +931,21 @@ def _is_blocked_domain(url: str) -> bool:
     return any(host == d or host.endswith("." + d) or (d.endswith(".") and host.startswith(d)) for d in BLOCKED_DOMAINS)
 
 
+def _is_trusted_source(url: str) -> bool:
+    """True when a URL belongs to an educational, academic, encyclopedic or established publication domain."""
+    try:
+        host = (urllib.parse.urlsplit(str(url or "").strip()).hostname or "").lower().strip(".")
+    except Exception:
+        return False
+    if not host or host in ("localhost",):
+        return False
+    if host.startswith("www."):
+        host = host[4:]
+    if host.endswith(TRUSTED_SOURCE_SUFFIXES):
+        return True
+    return any(host == d or host.endswith("." + d) for d in TRUSTED_SOURCE_DOMAINS)
+
+
 def _signal_relevance(signal: Dict[str, Any]) -> float:
     text = (str(signal.get("title") or "") + " " + str(signal.get("snippet") or "")).lower()
     hits = sum(1 for term in RELEVANCE_TERMS if term in text)
@@ -781,10 +990,15 @@ def collect_research(queries: List[str], *, max_signals: int = 18, max_pages: in
     signals: List[Dict[str, Any]] = []
     seen = set()
     scored: List[Tuple[float, Dict[str, Any]]] = []
+    had_search_hit = False
     for item in raw:
         url = _clean_url(item.get("url") or "")
         title = str(item.get("title") or "").strip()
         if not url or not title or _is_blocked_domain(url):
+            continue
+        had_search_hit = True
+        if not _is_trusted_source(url):
+            # Unknown blogs, content farms, app landing pages and affiliate URLs stay leads only.
             continue
         key = _url_key(url)
         if key in seen:
@@ -804,13 +1018,21 @@ def collect_research(queries: List[str], *, max_signals: int = 18, max_pages: in
         except Exception:
             engine_score = 0.0
         scored.append((relevance * 2.0 + min(engine_score, 5.0), signal))
+    if not had_search_hit:
+        raise ResearchUnavailable("Web search returned no usable education signals for: " + ", ".join(qlist))
     scored.sort(key=lambda pair: -pair[0])
     for _score, signal in scored:
         if len(signals) >= max_signals:
             break
         signals.append(signal)
+    query_text = " ".join(qlist[:2])[:300]
     if not signals:
-        raise ResearchUnavailable("Web search returned no usable education signals for: " + ", ".join(qlist))
+        # Search worked, but nothing from a trusted source family came back. Rather than
+        # citing a content farm or affiliate page, let the writer produce a source-free guide.
+        return {
+            "ok": True, "query": query_text, "signals": [], "sources": [], "context": "",
+            "pages_read": 0, "notice": "no-approved-sources",
+        }
 
     candidate_urls: List[str] = []
     for signal in signals:
@@ -818,10 +1040,11 @@ def collect_research(queries: List[str], *, max_signals: int = 18, max_pages: in
             break
         if signal["url"] not in candidate_urls:
             candidate_urls.append(signal["url"])
-    query_text = " ".join(qlist[:2])[:300]
     brief: Dict[str, Any] = {"ok": False, "query": query_text, "signals": signals, "sources": [], "context": ""}
     try:
-        res = web_research.research(query=query_text, urls=candidate_urls, max_pages=max_pages,
+        # query="" keeps the fetch to the approved direct URLs only, with no extra search
+        # results from untrusted domains slipping into the evidence brief.
+        res = web_research.research(query="", urls=candidate_urls, max_pages=max_pages,
                                     total_chars=context_chars)
         if isinstance(res, dict) and res.get("ok"):
             sources = []
@@ -829,7 +1052,7 @@ def collect_research(queries: List[str], *, max_signals: int = 18, max_pages: in
                 if not isinstance(src, dict) or not src.get("url"):
                     continue
                 url = _clean_url(src.get("url") or "")
-                if not url:
+                if not url or not _is_trusted_source(url):
                     continue
                 sources.append({
                     "title": str(src.get("title") or urllib.parse.urlsplit(url).netloc)[:220],
@@ -838,14 +1061,14 @@ def collect_research(queries: List[str], *, max_signals: int = 18, max_pages: in
                     "published": str(src.get("published") or "")[:40],
                     "fetched": bool(src.get("fetched")),
                 })
-            context = str(res.get("context") or "")[:context_chars]
+            context = str(res.get("context") or "")[:context_chars] if sources else ""
             brief.update({"ok": bool(sources and context), "sources": sources, "context": context,
                           "pages_read": int(res.get("pages_read") or 0)})
     except Exception as exc:
         brief["research_error"] = str(exc)[:200]
 
     if not brief["sources"] or not brief["context"]:
-        # Fall back to search snippets as an evidence brief rather than failing the run.
+        # Trusted pages could not be read: fall back to snippets from trusted signals only.
         lines = []
         sources = []
         for i, signal in enumerate(signals[:6], 1):
@@ -889,7 +1112,9 @@ def build_plan_prompt(idea: Dict[str, Any], research: Dict[str, Any], existing_t
     for cand in remaining_ideas[:24]:
         idea_lines.append("- [%s] %s: %s" % (cand["category"], cand["title"], cand["angle"]))
     cats = "\n".join("- %s: %s" % (c["slug"], c["name"]) for c in blog_site.CATEGORIES)
-    return """Today is %s. Plan ONE new Zivo Blog guide for learners who want to learn faster, study more efficiently or remember more.
+    return """Today is %s. Plan ONE new Zivo Blog guide for learners, teachers, tutors and self-directed students who want to learn faster, study more efficiently, remember more or understand education technology.
+
+The guide can be about learning science, study methods, exam preparation, AI tutors, classroom and education technology, online learning, learning apps or Zivo workflows. Keep it practical, useful and grounded in the signals or the idea below.
 
 RESEARCH SIGNALS COLLECTED FROM THE LIVE WEB:
 %s
@@ -934,12 +1159,18 @@ def build_article_prompt(plan: Dict[str, Any], research: Dict[str, Any], existin
             i, s.get("title") or "Source", s.get("url") or "",
             " (%s)" % s["publisher"] if s.get("publisher") else "")
         for i, s in enumerate(sources[:10], 1)
-    ) or "(no source pages; rely on the signal snippets and general study advice)"
+    ) or "(no approved source pages; return an empty source_urls list)"
     evidence = str(research.get("context") or "").strip()[:DEFAULT_CONTEXT_CHARS]
+    if not sources or not evidence:
+        evidence = ("No approved source pages were found for this run. Write from well-established general study advice, "
+                    "do not name studies, reports, websites or authors, do not include statistics or dates, and return "
+                    "an empty source_urls list.")
     existing = "\n".join("- " + t for t in existing_titles[:60]) or "- (none)"
     slug_lines = "\n".join("- " + s for s in existing_slugs[:60]) or "- (none)"
     cats = "\n".join("- %s: %s" % (c["slug"], c["name"]) for c in blog_site.CATEGORIES)
     return """Today is %s. Write the complete Zivo Blog guide now.
+
+The guide is for Zivo Blog and can cover learning science, study methods, exam preparation, AI tutors, classroom and education technology, online learning, learning apps or Zivo workflows. Write for students, teachers, tutors and self-directed learners who want practical help, not hype.
 
 SELECTED TOPIC PLAN:
 Topic: %s
@@ -966,7 +1197,7 @@ BLOG CATEGORIES (pick one slug from this list; prefer the plan category):
 WRITING RULES:
 - Plain, warm, specific writing for a motivated learner. Start with a concrete study scene or problem, not a dictionary definition and not "in today's world".
 - Length: 1100 to 1600 words of body content, 4 to 7 H2 sections. Mix short paragraphs with lists, a table, a callout, steps and an FAQ where useful. Do not write one giant block.
-- Give specific actions a learner can use today. Explain why a method works in plain words. Use concrete examples (a biology chapter, a calculus problem, a vocabulary deck, a coding interview).
+- Give specific actions a learner, teacher or tutor can use today. Explain why a method works in plain words. Use concrete examples (a biology chapter, a calculus problem, a vocabulary deck, a coding interview, a teacher planning a lesson or a student choosing a study app).
 - Mention Zivo naturally in at most one section, connecting it to the learning problem; the separate cta field carries the main invitation. Never invent Zivo features beyond the system prompt facts.
 - Never fabricate statistics, percentages, study names, author names, quotes, prices or URLs. Cite sources by source name when you use a specific finding. Only cite URLs from the approved sources list.
 - Never use em dashes or en dashes. Plain hyphens, commas, colons and parentheses only. No markdown, no HTML, no emojis, no bullet characters inside strings.
@@ -976,6 +1207,8 @@ WRITING RULES:
 - seo_title: at most 65 characters, natural and click-worthy.
 - seo_description: 120 to 158 characters, direct and accurate.
 - tags: 3 to 5 short lowercase topic tags.
+- hero_image_query and inline_image_query: two DIFFERENT concrete visual search phrases for realistic photographs that match the article, using visible subjects and settings such as "student writing notes at a desk with an open book", "teacher helping a small group in a classroom", "laptop and notebook on a study desk". They are used with free photo search, so ask for photographs only: no text, signs, screenshots, charts, diagrams, infographics, maps, logos, stickers or illustrations. Keep each query under 120 characters.
+- inline_image_caption: one short caption for the inline photo, at most 100 characters.
 - cta: heading (short), body (1 to 2 sentences), button_label (short), prompt (one natural study request for Zivo, no URL).
 - blocks: an ordered array of content blocks using ONLY these shapes:
   {"type": "paragraph", "text": "..."}
@@ -987,7 +1220,7 @@ WRITING RULES:
   {"type": "quote", "quote": "...", "attribution": "..."}  (use sparingly; never attribute invented words to a real person)
   {"type": "faq", "items": [{"q": "...", "a": "..."}, ...]}  (2 to 5 questions; put it near the end)
 - Include exactly one faq block, one table, one list and one callout or steps. The cta is a separate JSON field, not a block.
-- source_urls: copy 2 to 5 URLs exactly from the approved sources above that you actually used; return [] if the brief does not support a source.
+- source_urls: copy 2 to 5 URLs exactly from the approved sources above when they exist; return [] when the approved source list is empty.
 
 Return strict JSON only in this shape:
 {
@@ -1000,6 +1233,9 @@ Return strict JSON only in this shape:
   "tags": ["...", "...", "..."],
   "seo_title": "meta title",
   "seo_description": "meta description",
+  "hero_image_query": "concrete photograph search phrase, under 120 characters",
+  "inline_image_query": "different concrete photograph search phrase, under 120 characters",
+  "inline_image_caption": "short caption for the inline photo",
   "cta": {"heading": "...", "body": "...", "button_label": "...", "prompt": "..."},
   "blocks": [ ... ordered blocks ... ],
   "source_urls": ["..."]
@@ -1163,6 +1399,9 @@ def article_to_post(article: Dict[str, Any], *, plan: Dict[str, Any], idea: Dict
         "cta": article.get("cta"),
         "blocks": article.get("blocks") or [],
         "sources": sources,
+        "hero_image_query": article.get("hero_image_query") or article.get("heroImageQuery") or "",
+        "inline_image_query": article.get("inline_image_query") or article.get("inlineImageQuery") or "",
+        "inline_image_caption": article.get("inline_image_caption") or article.get("inlineImageCaption") or "",
         "published": True,
         "agent": {
             "generated": True,
@@ -1313,9 +1552,12 @@ def mock_article(idea: Dict[str, Any], research: Dict[str, Any]) -> Dict[str, An
             "Keep examples concrete and explain the idea in your own words.",
         ],
         "category": idea["category"],
-        "tags": (idea.get("keywords") or ["study", "learning", "memory"])[:4],
+        "tags": [str(t).strip().lower()[:40] for t in (idea.get("keywords") or ["study", "learning", "memory"])[:4] if str(t).strip()] or ["study"],
         "seo_title": (title if len(title) <= 65 else title[:62].rstrip() + "...")[:65],
         "seo_description": ("A clear, practical guide to %s with steps, examples and a simple weekly routine." % idea["title"].lower())[:155],
+        "hero_image_query": "study desk with open notebook and coffee",
+        "inline_image_query": "student writing notes at a desk with a laptop",
+        "inline_image_caption": "A quiet study desk with notes, a pen and a laptop.",
         "cta": {
             "heading": "Try this with your own notes.",
             "body": "Open Zivo, bring one topic you are studying and get an explanation, a quick check and review reminders.",
@@ -1357,6 +1599,159 @@ def _write_draft(post: Dict[str, Any], content_dir: Path) -> Path:
     return path
 
 
+def _used_image_refs(content_dir: Path) -> Tuple[set, set]:
+    """Collect source URLs and SHA-256 hashes already used by published posts and drafts."""
+    urls: set = set()
+    hashes: set = set()
+    for folder in (Path(content_dir) / "posts", Path(content_dir) / "drafts"):
+        if not folder.is_dir():
+            continue
+        for path in sorted(folder.glob("*.json")):
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            if not isinstance(data, dict):
+                continue
+            for key in ("hero_image", "inline_image"):
+                meta = data.get(key)
+                if not isinstance(meta, dict):
+                    continue
+                src = str(meta.get("source_url") or "").strip()
+                if src:
+                    blog_images._add_excluded(urls, src)
+                digest = str(meta.get("content_hash") or "").strip().lower()
+                if digest:
+                    hashes.add(digest)
+    return urls, hashes
+
+
+def _image_meta_from_candidate(candidate: Any, *, prefix: str, title: str, alt: str,
+                               caption: str) -> Tuple[Optional[Dict[str, Any]], Optional[bytes], Optional[str]]:
+    if not isinstance(candidate, dict):
+        return None, None, "image service returned no candidate"
+    buffer = candidate.get("buffer")
+    if not isinstance(buffer, (bytes, bytearray)) or len(buffer) < blog_images.MIN_BYTES:
+        return None, None, "image candidate has no usable bytes"
+    buffer = bytes(buffer)
+    mime = str(candidate.get("mime") or "").strip().lower()
+    ext = ""
+    filename = ""
+    raw_name = str(candidate.get("filename") or "").strip()
+    if raw_name:
+        raw_name = Path(raw_name).name
+        if (re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,120}", raw_name) and ".." not in raw_name
+                and re.search(r"\.(?:jpg|jpeg|png|webp)$", raw_name, re.I)):
+            filename = raw_name
+    if not mime:
+        lower = filename.lower()
+        if lower.endswith((".jpg", ".jpeg")):
+            mime = "image/jpeg"
+        elif lower.endswith(".png"):
+            mime = "image/png"
+        elif lower.endswith(".webp"):
+            mime = "image/webp"
+    if mime not in blog_images.ACCEPTED_MIME_TYPES:
+        return None, None, "unsupported image type: %s" % (mime or "unknown")
+    if not filename:
+        filename = blog_images.filename_for(title, mime, prefix)
+    if not re.search(r"\.(?:jpg|jpeg|png|webp)$", filename, re.I):
+        filename = filename + "." + blog_images.ACCEPTED_MIME_TYPES[mime]
+    source_url = str(candidate.get("source_url") or "").strip()
+    if not re.match(r"^https?://", source_url, re.I) or len(source_url) > 500:
+        return None, None, "image candidate has no valid source URL"
+    digest = str(candidate.get("content_hash") or "").strip().lower()
+    if not re.fullmatch(r"[a-f0-9]{64}", digest):
+        digest = hashlib.sha256(buffer).hexdigest()
+    meta: Dict[str, Any] = {
+        "file": filename,
+        "alt": (str(alt or title).strip()[:240] or title[:240]),
+        "caption": str(caption or title).strip()[:240],
+        "content_hash": digest,
+    }
+    for key, limit in (("credit", 160), ("license", 80), ("provider", 40)):
+        val = re.sub(r"\s+", " ", str(candidate.get(key) or "")).strip()[:limit]
+        if val:
+            meta[key] = val
+    meta["source_url"] = source_url
+    for key in ("width", "height"):
+        try:
+            val_i = int(candidate.get(key) or 0)
+        except Exception:
+            val_i = 0
+        if 0 < val_i <= 20000:
+            meta[key] = val_i
+    return meta, buffer, None
+
+
+def _write_image_file(directory: Path, filename: str, buffer: bytes) -> Path:
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    target = directory / filename
+    tmp = target.with_name(target.name + ".tmp")
+    tmp.write_bytes(buffer)
+    tmp.replace(target)
+    return target
+
+
+def source_post_images(post: Dict[str, Any], *, publish: bool, content_dir: Path, site_dir: Path,
+                       env: Optional[Dict[str, str]] = None,
+                       image_fetcher: Optional[Callable[..., Optional[Dict[str, Any]]]] = None
+                       ) -> Tuple[Dict[str, Any], List[str]]:
+    """Find and save a unique hero photo and inline photo for one post; never fail the post on image errors."""
+    env_map = dict(os.environ if env is None else env)
+    if str(env_map.get("ZIVO_BLOG_IMAGES", "1")).strip().lower() in ("0", "false", "no", "off", "disabled"):
+        return post, []
+    category = post.get("category") or "learning-science"
+    category_queries = list(CATEGORY_IMAGE_QUERIES.get(category) or [])
+    fallback = category_queries + [q for q in GENERIC_IMAGE_QUERIES if q not in category_queries]
+    inline_fallback = category_queries[2:] + category_queries[:2] + list(GENERIC_IMAGE_QUERIES)
+    title = post.get("title") or "Zivo Blog guide"
+    slug = post.get("slug") or blog_site.slugify(title)
+    hero_alt = title[:240]
+    hero_caption = (post.get("cover_caption") or title)[:240]
+    inline_caption = (post.get("inline_image_caption") or post.get("cover_caption") or title)[:240]
+    inline_alt = (post.get("inline_image_caption") or title)[:240]
+    update, used_hashes = _used_image_refs(content_dir)
+    fetcher = image_fetcher or blog_images.find_unique_image
+    warnings: List[str] = []
+    updated = dict(post)
+    specs = [
+        ("hero_image", "hero", [post.get("hero_image_query")] + fallback, hero_alt, hero_caption),
+        ("inline_image", "inline", [post.get("inline_image_query")] + inline_fallback, inline_alt, inline_caption),
+    ]
+    for key, prefix, queries, alt, caption in specs:
+        if isinstance(updated.get(key), dict) and updated[key].get("file"):
+            continue
+        qs = [str(q) for q in queries if q]
+        try:
+            candidate = fetcher(queries=qs, prefix=prefix, alt=alt, caption=caption,
+                                used_urls=set(update), used_hashes=set(used_hashes), env=env_map)
+        except Exception as exc:
+            warnings.append("%s image search failed: %s" % (prefix, str(exc)[:160]))
+            continue
+        if not candidate:
+            continue
+        meta, buffer, problem = _image_meta_from_candidate(
+            candidate, prefix=prefix, title=title, alt=alt, caption=caption)
+        if problem or meta is None or buffer is None:
+            warnings.append("%s image rejected: %s" % (prefix, problem or "unknown"))
+            continue
+        if meta["content_hash"] in used_hashes or blog_images._is_excluded(meta["source_url"], update):
+            warnings.append("%s image duplicated an existing image" % prefix)
+            continue
+        dest_dir = (Path(site_dir) / "blog" / slug) if publish else (Path(content_dir) / "drafts" / slug)
+        try:
+            _write_image_file(dest_dir, meta["file"], buffer)
+        except Exception as exc:
+            warnings.append("%s image could not be saved: %s" % (prefix, str(exc)[:160]))
+            continue
+        updated[key] = meta
+        used_hashes.add(meta["content_hash"])
+        blog_images._add_excluded(update, meta["source_url"])
+    return updated, warnings
+
+
 def publish_draft(slug: str, content_dir: Path = CONTENT_DIR, site_dir: Path = SITE_DIR,
                   *, render: bool = True) -> Dict[str, Any]:
     """Move one draft from blog_content/drafts/ into published posts and render the site."""
@@ -1374,6 +1769,22 @@ def publish_draft(slug: str, content_dir: Path = CONTENT_DIR, site_dir: Path = S
     post = blog_site.validate_post(data)
     existing = [p["slug"] for p in _existing_posts(content_dir) if p["slug"] != post["slug"]]
     post["slug"] = unique_slug(post["slug"], existing) if post["slug"] in existing else post["slug"]
+    # Move any draft image binaries next to the published post; drop metadata when a binary is absent.
+    draft_dir = Path(content_dir) / "drafts" / slug
+    target_dir = Path(site_dir) / "blog" / post["slug"]
+    for key in ("hero_image", "inline_image"):
+        meta = post.get(key)
+        if not isinstance(meta, dict):
+            continue
+        filename = Path(str(meta.get("file") or "")).name
+        src = draft_dir / filename
+        if filename and src.is_file():
+            target_dir.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, target_dir / filename)
+        else:
+            post.pop(key, None)
+    if draft_dir.is_dir():
+        shutil.rmtree(draft_dir, ignore_errors=True)
     blog_site.save_post_json(post, Path(content_dir) / "posts")
     draft_path.unlink()
     if render:
@@ -1381,20 +1792,51 @@ def publish_draft(slug: str, content_dir: Path = CONTENT_DIR, site_dir: Path = S
     return post
 
 
+def backfill_images(*, content_dir: Path = CONTENT_DIR, site_dir: Path = SITE_DIR,
+                    slugs: Optional[Iterable[str]] = None, limit: int = 0,
+                    env: Optional[Dict[str, str]] = None,
+                    image_fetcher: Optional[Callable[..., Optional[Dict[str, Any]]]] = None,
+                    render: bool = True) -> Dict[str, Any]:
+    """Find free unique photos for existing published posts that have no hero or inline image yet."""
+    content_dir = Path(content_dir)
+    site_dir = Path(site_dir)
+    wanted = {blog_site.slugify(s) for s in slugs or [] if str(s or "").strip()}
+    posts = _existing_posts(content_dir)
+    targets = [p for p in posts if (not wanted or p["slug"] in wanted)
+               and not (isinstance(p.get("hero_image"), dict) and p["hero_image"].get("file")
+                        and isinstance(p.get("inline_image"), dict) and p["inline_image"].get("file"))]
+    if limit and limit > 0:
+        targets = targets[:limit]
+    updated: List[str] = []
+    warnings: Dict[str, List[str]] = {}
+    for original in targets:
+        post, warns = source_post_images(original, publish=True, content_dir=content_dir, site_dir=site_dir,
+                                         env=env, image_fetcher=image_fetcher)
+        if post.get("hero_image") != original.get("hero_image") or post.get("inline_image") != original.get("inline_image"):
+            blog_site.save_post_json(post, content_dir / "posts")
+            updated.append(original["slug"])
+        if warns:
+            warnings[original["slug"]] = warns
+    if render and updated:
+        blog_site.render_all(site_dir, content_dir / "posts")
+    return {"checked": len(targets), "updated": updated, "warnings": warnings}
+
+
 def run_blog_agent(*, now: Any = None, slot: Optional[str] = None, force: bool = False,
                    mock: bool = False, publish: Optional[bool] = None, count: int = 1,
+                   topic: Optional[str] = None, open_discovery: bool = False,
                    content_dir: Optional[Path] = None, site_dir: Optional[Path] = None,
                    llm: Optional[Callable[[str], Any]] = None,
                    research_fn: Optional[Callable[[List[str]], Dict[str, Any]]] = None,
+                   image_fetcher: Optional[Callable[..., Optional[Dict[str, Any]]]] = None,
+                   fetch_images: Optional[bool] = None,
                    render: bool = True, env: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
-    """Run the blog agent pipeline for one slot (or a batch when count > 1)."""
+    """Run the blog agent pipeline for one slot, a batch (count > 1), an explicit topic or open discovery."""
     env_map = dict(os.environ if env is None else env)
     tz_name = env_map.get("ZIVO_BLOG_TIMEZONE") or DEFAULT_TIMEZONE
-    tz = ZoneInfo(tz_name)
     now_local = _now_local(now, tz_name)
     content_dir = Path(content_dir) if content_dir is not None else CONTENT_DIR
     posts_dir = content_dir / "posts"
-    drafts_dir = content_dir / "drafts"
     site_dir = Path(site_dir) if site_dir is not None else SITE_DIR
     do_publish = _resolve_publish(publish, env_map)
     count = max(1, min(int(count or 1), 25))
@@ -1407,11 +1849,28 @@ def run_blog_agent(*, now: Any = None, slot: Optional[str] = None, force: bool =
         lambda qs: collect_research(qs, max_pages=DEFAULT_RESEARCH_PAGES, context_chars=DEFAULT_CONTEXT_CHARS)
     )
     model_name = "mock" if was_mock else model_label()
+    images_env_off = str(env_map.get("ZIVO_BLOG_IMAGES", "1")).strip().lower() in ("0", "false", "no", "off", "disabled")
+    if fetch_images is None:
+        do_images = (not was_mock) and (not images_env_off) and (
+            image_fetcher is not None or (llm is None and research_fn is None))
+    else:
+        do_images = bool(fetch_images) and not images_env_off
+    topic_text = blog_site.clean_text(topic)[:240] if topic else ""
+    open_override = bool(open_discovery and not topic_text)
+    manual_mode = bool(topic_text or open_override)
 
     for index in range(count):
-        item_slot_key = slot_info["key"] if count == 1 else "%s:batch:%d" % (slot_info["key"], index + 1)
+        if count > 1:
+            item_slot_key = "%s:batch:%d" % (slot_info["key"], index + 1)
+        elif topic_text:
+            item_slot_key = "%s:topic:%s" % (slot_info["key"], blog_site.slugify(topic_text)[:40])
+        elif open_override:
+            item_slot_key = "%s:open:%d" % (slot_info["key"], index + 1)
+        else:
+            item_slot_key = slot_info["key"]
         batch_slot = count > 1
-        if not force and not batch_slot and state.get("slots", {}).get(slot_info["key"], {}).get("status") == "success":
+        bypass_slot = batch_slot or manual_mode
+        if not force and not bypass_slot and state.get("slots", {}).get(slot_info["key"], {}).get("status") == "success":
             existing = state["slots"][slot_info["key"]]
             run = {
                 "status": "skipped", "slot_key": slot_info["key"], "slot": slot_info["slot"],
@@ -1429,15 +1888,48 @@ def run_blog_agent(*, now: Any = None, slot: Optional[str] = None, force: bool =
         posts = _existing_posts(content_dir)
         existing_titles = [p["title"] for p in posts]
         existing_slugs = [p["slug"] for p in posts]
-        idea = next_backlog_idea(posts)
-        if idea is None:
-            # Backlog exhausted: ask the planner to propose an open evergreen topic for the last idea slot.
+        if topic_text:
+            topic_words = []
+            for word in re.findall(r"[a-z0-9]+", topic_text.lower()):
+                if len(word) > 2 and word not in ("the", "and", "for", "with", "how", "what", "does", "are", "you", "your", "from", "that", "this", "into", "about", "when", "why"):
+                    if word not in topic_words:
+                        topic_words.append(word)
+                if len(topic_words) >= 4:
+                    break
             idea = {
-                "slug": "", "title": "A practical study guide for this week", "category": "learning-science",
-                "angle": "Pick a fresh, evergreen study question learners are asking this week.",
-                "queries": ["study techniques students", "how to learn faster evidence"],
-                "keywords": ["study", "learning"],
+                "slug": "",
+                "title": topic_text[:120],
+                "category": guess_topic_category(topic_text),
+                "angle": ("Write a practical, evidence-aware guide answering: " + topic_text)[:400],
+                "queries": [
+                    topic_text[:160],
+                    ("%s research" % topic_text)[:160],
+                    ("%s examples" % topic_text)[:160],
+                ],
+                "keywords": topic_words or ["learning", "study"],
             }
+            idea_label = "topic:" + blog_site.slugify(topic_text)[:50]
+        elif open_override:
+            idea = {
+                "slug": "",
+                "title": "A timely learning or education technology guide",
+                "category": "edtech",
+                "angle": "Pick a fresh, timely topic about learning, education technology, AI in education, study methods or a Zivo workflow that the research signals support.",
+                "queries": list(OPEN_DISCOVERY_QUERIES),
+                "keywords": ["learning", "education technology"],
+            }
+            idea_label = "open-discovery"
+        else:
+            idea = next_backlog_idea(posts)
+            if idea is None:
+                # Backlog exhausted: ask the planner to propose an open evergreen topic.
+                idea = {
+                    "slug": "", "title": "A practical learning and education technology guide", "category": "learning-science",
+                    "angle": "Pick a fresh, evergreen learning or education technology question people are asking this week.",
+                    "queries": list(OPEN_DISCOVERY_QUERIES),
+                    "keywords": ["study", "learning", "education technology"],
+                }
+            idea_label = idea.get("slug") or ""
         started_at = time.time()
         try:
             today = now_local.date().isoformat()
@@ -1446,7 +1938,7 @@ def run_blog_agent(*, now: Any = None, slot: Optional[str] = None, force: bool =
                 research = mock_research(idea)
                 plan = mock_plan(idea)
             else:
-                queries = _search_queries(idea.get("queries") or [], 3) or [idea["title"]]
+                queries = _search_queries(idea.get("queries") or [], 4 if open_override else 3) or [idea["title"]]
                 research = research_call(queries)
                 remaining = unused_backlog(posts) or [idea]
                 plan = plan_topic(llm_fn, idea, research, existing_titles, remaining, today)
@@ -1471,6 +1963,27 @@ def run_blog_agent(*, now: Any = None, slot: Optional[str] = None, force: bool =
                     llm_fn, plan, idea, research, existing_titles, existing_slugs, today,
                     now_local=now_local, slot_key=item_slot_key, model=model_name,
                 )
+            if post.get("agent"):
+                post["agent"]["idea"] = str(idea_label)[:80]
+            image_warnings: List[str] = []
+            images_count = 0
+            if do_images:
+                try:
+                    post, image_warnings = source_post_images(
+                        post, publish=do_publish, content_dir=content_dir, site_dir=site_dir,
+                        env=env_map, image_fetcher=image_fetcher)
+                    images_count = sum(1 for key in ("hero_image", "inline_image")
+                                       if isinstance(post.get(key), dict))
+                    try:
+                        post = blog_site.validate_post(post)
+                    except Exception as meta_exc:
+                        for key in ("hero_image", "inline_image"):
+                            post.pop(key, None)
+                        post = blog_site.validate_post(post)
+                        images_count = 0
+                        image_warnings.append("image metadata rejected: %s" % str(meta_exc)[:160])
+                except Exception as img_exc:
+                    image_warnings.append("image sourcing failed: %s" % str(img_exc)[:160])
 
             if do_publish:
                 blog_site.save_post_json(post, posts_dir)
@@ -1482,10 +1995,7 @@ def run_blog_agent(*, now: Any = None, slot: Optional[str] = None, force: bool =
                 "status": "success", "slug": post["slug"], "title": post["title"],
                 "at": now_local.isoformat(timespec="seconds"), "published": bool(do_publish),
             }
-            if count == 1:
-                state.setdefault("slots", {})[slot_info["key"]] = slot_record
-            else:
-                state.setdefault("slots", {})[item_slot_key] = slot_record
+            state.setdefault("slots", {})[item_slot_key] = slot_record
             result = {
                 "status": "created",
                 "slug": post["slug"],
@@ -1499,7 +2009,10 @@ def run_blog_agent(*, now: Any = None, slot: Optional[str] = None, force: bool =
                 "published": bool(do_publish),
                 "mode": "mock" if was_mock else "pi",
                 "seconds": round(time.time() - started_at, 2),
-                "idea": idea.get("slug") or "",
+                "idea": idea_label,
+                "manual": manual_mode,
+                "images": images_count,
+                "image_warnings": image_warnings,
             }
             run = dict(result)
             run["status"] = "success"
@@ -1513,18 +2026,18 @@ def run_blog_agent(*, now: Any = None, slot: Optional[str] = None, force: bool =
             error_text = str(exc)[:600] or exc.__class__.__name__
             _log_run(state, {
                 "status": "failed", "slot_key": item_slot_key, "slot": slot_info["slot"],
-                "idea": idea.get("slug") or "", "error": error_text,
+                "idea": idea_label, "error": error_text,
                 "at": now_local.isoformat(timespec="seconds"),
             })
-            if count == 1:
-                state.setdefault("slots", {})[slot_info["key"]] = {
-                    "status": "failed", "error": error_text, "at": now_local.isoformat(timespec="seconds"),
-                }
+            state.setdefault("slots", {})[item_slot_key] = {
+                "status": "failed", "error": error_text, "at": now_local.isoformat(timespec="seconds"),
+            }
             save_state(state, content_dir)
             raise AgentError(error_text) from exc
 
     return {"status": "created", "count": len(outputs), "posts": outputs, "slot": slot_info["slot"],
-            "slot_key": slot_info["key"], "published": bool(do_publish), "mode": "mock" if was_mock else "pi"}
+            "slot_key": slot_info["key"], "published": bool(do_publish), "mode": "mock" if was_mock else "pi",
+            "manual": manual_mode}
 
 
 # ---------------------------------------------------------------------------
@@ -1543,11 +2056,19 @@ def _print_backlog(content_dir: Path) -> None:
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description="Zivo Blog research and writing agent.")
     ap.add_argument("--slot", choices=["morning", "evening"], help="Scheduled slot to target (default: latest due slot).")
+    mode_group = ap.add_mutually_exclusive_group()
+    mode_group.add_argument("--topic", help="Write about this specific learning, education technology or study topic now.")
+    mode_group.add_argument("--open", dest="open_discovery", action="store_true",
+                            help="Pick a timely learning or education technology topic from live research instead of the backlog.")
     ap.add_argument("--force", action="store_true", help="Create another post even if this slot already succeeded.")
     ap.add_argument("--mock", action="store_true", help="Hermetic mock run with no network or LLM calls (saves a draft by default).")
     ap.add_argument("--draft", action="store_true", help="Save as a draft in blog_content/drafts instead of publishing.")
     ap.add_argument("--count", type=int, default=1, help="Create a batch of N fresh posts (editorial catch-up).")
     ap.add_argument("--render-only", action="store_true", help="Render existing blog_content/posts into site/blog.")
+    ap.add_argument("--backfill-images", action="store_true",
+                    help="Search free photos for published posts that have no hero and inline images yet.")
+    ap.add_argument("--backfill-limit", type=int, default=0, help="With --backfill-images, process at most N posts.")
+    ap.add_argument("--no-images", action="store_true", help="Skip free image search for this run (SVG covers stay).")
     ap.add_argument("--publish-draft", metavar="SLUG", help="Publish one saved draft by slug and re-render.")
     ap.add_argument("--list-backlog", action="store_true", help="Show unused editorial backlog ideas.")
     ap.add_argument("--date", help="Override the current time with an ISO datetime (testing/local).")
@@ -1574,8 +2095,22 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(json.dumps({"status": "published", "slug": post["slug"], "title": post["title"],
                           "url_path": "/blog/%s/" % post["slug"]}, indent=2))
         return 0
+    if args.backfill_images:
+        env = dict(os.environ)
+        if args.no_images:
+            env["ZIVO_BLOG_IMAGES"] = "0"
+        try:
+            result = backfill_images(content_dir=content_dir, site_dir=site_dir, limit=args.backfill_limit,
+                                     env=env, render=not args.no_render)
+        except Exception as exc:
+            print("blog agent error: %s" % str(exc)[:600], file=sys.stderr)
+            return 1
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
 
     env = dict(os.environ)
+    if args.no_images:
+        env["ZIVO_BLOG_IMAGES"] = "0"
     publish = True
     if args.draft or args.mock:
         publish = False
@@ -1584,8 +2119,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     try:
         result = run_blog_agent(
             now=args.date, slot=args.slot, force=args.force, mock=args.mock, publish=publish,
-            count=args.count, content_dir=content_dir, site_dir=site_dir,
-            render=not args.no_render, env=env,
+            count=args.count, topic=args.topic, open_discovery=args.open_discovery,
+            content_dir=content_dir, site_dir=site_dir, render=not args.no_render, env=env,
+            fetch_images=(False if args.no_images else None),
         )
     except Exception as exc:
         print("blog agent error: %s" % str(exc)[:600], file=sys.stderr)

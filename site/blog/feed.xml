@@ -6,7 +6,55 @@
     <atom:link href="{{SITE_BASE}}/blog/feed.xml" rel="self" type="application/rss+xml"/>
     <description>Practical guides on learning faster, remembering more and studying with Zivo.</description>
     <language>en-us</language>
-    <lastBuildDate>Sat, 26 Dec 2026 09:00:00 +0530</lastBuildDate>
+    <lastBuildDate>Sat, 26 Dec 2026 22:47:24 +0530</lastBuildDate>
+    <item>
+      <title>Zivo vs Anki: Where Spaced Review Fits Best</title>
+      <link>{{SITE_BASE}}/blog/zivo-vs-anki-where-spaced-review-fits/</link>
+      <guid isPermaLink="true">{{SITE_BASE}}/blog/zivo-vs-anki-where-spaced-review-fits/</guid>
+      <pubDate>Sat, 26 Dec 2026 22:47:24 +0530</pubDate>
+      <category>Zivo Guides</category>
+      <description>Anki is at its best once you already understand a topic and want a long-running deck with fine control over scheduling. A tutor-style tool such as Zivo is at its best before that: it explains the material, questions you on it, and turns those checks into review items. Keep long-life items you write yourself in Anki, keep unit-specific questions with the explanation that produced them, and run one daily review pass over both. Read the full guide at {{SITE_BASE}}/blog/zivo-vs-anki-where-spaced-review-fits/.</description>
+    </item>
+    <item>
+      <title>What Is an AI Tutor? A Plain-Language Guide for Students and Teachers</title>
+      <link>{{SITE_BASE}}/blog/what-is-an-ai-tutor-plain-guide/</link>
+      <guid isPermaLink="true">{{SITE_BASE}}/blog/what-is-an-ai-tutor-plain-guide/</guid>
+      <pubDate>Sat, 26 Dec 2026 22:23:43 +0530</pubDate>
+      <category>Education Technology</category>
+      <description>An AI tutor is software that keeps a record of what you already know and checks what you learned, rather than answering whatever you ask. Good ones ask questions before teaching, work in prerequisite order, give hints instead of solutions and revisit your gaps on later visits. Evidence from university and school trials shows the structure around the model matters more than the model itself. Read the full guide at {{SITE_BASE}}/blog/what-is-an-ai-tutor-plain-guide/.</description>
+    </item>
+    <item>
+      <title>How to Use an AI Tutor for Exam Prep Without Over-Reliance</title>
+      <link>{{SITE_BASE}}/blog/ai-tutor-exam-prep-without-over-reliance/</link>
+      <guid isPermaLink="true">{{SITE_BASE}}/blog/ai-tutor-exam-prep-without-over-reliance/</guid>
+      <pubDate>Sat, 26 Dec 2026 22:02:27 +0530</pubDate>
+      <category>Exam Prep</category>
+      <description>Use an AI tutor for the parts it does well, which are generating practice questions, checking your reasoning and keeping a revision plan, and keep the answering, marking and closed-book recall for yourself. Start with a short diagnostic, write your own answer and mark it before asking for feedback, and close the chat before every timed attempt. Read the full guide at {{SITE_BASE}}/blog/ai-tutor-exam-prep-without-over-reliance/.</description>
+    </item>
+    <item>
+      <title>How to Study With Audiobooks: Active Listening That Actually Sticks</title>
+      <link>{{SITE_BASE}}/blog/how-to-study-with-audiobooks/</link>
+      <guid isPermaLink="true">{{SITE_BASE}}/blog/how-to-study-with-audiobooks/</guid>
+      <pubDate>Sat, 26 Dec 2026 22:02:27 +0530</pubDate>
+      <category>Zivo Guides</category>
+      <description>Audiobooks work as a study tool when you treat listening as a session with a goal, a follow-along and a recall check. Audio is best for narrative subjects, second passes and review, and weakest for diagrams, formulas and brand-new dense material. Pause at chapter ends, write a few cues, then test yourself before you move on. Read the full guide at {{SITE_BASE}}/blog/how-to-study-with-audiobooks/.</description>
+    </item>
+    <item>
+      <title>How to Learn a Language Faster: A Routine That Fits Your Day</title>
+      <link>{{SITE_BASE}}/blog/language-learning-routine-fit-your-day/</link>
+      <guid isPermaLink="true">{{SITE_BASE}}/blog/language-learning-routine-fit-your-day/</guid>
+      <pubDate>Sat, 26 Dec 2026 22:02:27 +0530</pubDate>
+      <category>Study Systems</category>
+      <description>You learn a language faster by combining daily comprehensible input, daily spaced repetition vocabulary and frequent speaking practice rather than searching for one magic method. Start with a 10-minute session, then grow the mix across the week. Keep the routine small enough to repeat on busy days. Read the full guide at {{SITE_BASE}}/blog/language-learning-routine-fit-your-day/.</description>
+    </item>
+    <item>
+      <title>How to Study With an AI Tutor Without Letting It Do the Thinking</title>
+      <link>{{SITE_BASE}}/blog/how-to-study-with-ai-tutor-without-letting-it-think/</link>
+      <guid isPermaLink="true">{{SITE_BASE}}/blog/how-to-study-with-ai-tutor-without-letting-it-think/</guid>
+      <pubDate>Sat, 26 Dec 2026 22:02:17 +0530</pubDate>
+      <category>AI &amp; Learning</category>
+      <description>Use an AI tutor as a thinking partner by asking for hints, reasoning checks and explanations before answers. Type your own attempt first, request one hint at a time, and have the tutor quiz you on the idea afterwards. Then verify anything factual against your course material, because a confident explanation can still be wrong. Read the full guide at {{SITE_BASE}}/blog/how-to-study-with-ai-tutor-without-letting-it-think/.</description>
+    </item>
     <item>
       <title>How to Learn Faster: 9 Evidence-Based Techniques That Actually Work</title>
       <link>{{SITE_BASE}}/blog/how-to-learn-faster/</link>

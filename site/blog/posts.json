@@ -3,8 +3,8 @@
   "blog": "Zivo Blog",
   "base": "{{SITE_BASE}}/blog/",
   "feed": "{{SITE_BASE}}/blog/feed.xml",
-  "updated": "2026-12-26T09:00:00+05:30",
-  "count": 16,
+  "updated": "2026-12-26T22:47:24+05:30",
+  "count": 22,
   "categories": [
     {
       "slug": "learning-science",
@@ -27,12 +27,477 @@
       "blurb": "Using AI tutors and study tools with clear eyes, honest limits and good habits."
     },
     {
+      "slug": "edtech",
+      "name": "Education Technology",
+      "blurb": "AI tutors, classroom tools, online learning and the evidence behind education technology."
+    },
+    {
       "slug": "zivo-guides",
       "name": "Zivo Guides",
       "blurb": "Practical ways to study with Zivo's workspace, from uploads to review reminders."
     }
   ],
   "posts": [
+    {
+      "slug": "zivo-vs-anki-where-spaced-review-fits",
+      "title": "Zivo vs Anki: Where Spaced Review Fits Best",
+      "excerpt": "Anki schedules better, a tutor explains better. A plain guide to which review items belong in a long-running deck and which should come from your own uploads.",
+      "quick_answer": "Anki is at its best once you already understand a topic and want a long-running deck with fine control over scheduling. A tutor-style tool such as Zivo is at its best before that: it explains the material, questions you on it, and turns those checks into review items. Keep long-life items you write yourself in Anki, keep unit-specific questions with the explanation that produced them, and run one daily review pass over both.",
+      "key_takeaways": [
+        "Anki is a scheduling engine for cards you author; it does not teach you the material first.",
+        "A tutor-style workflow handles the step before the card: understanding a topic, then getting questions on it.",
+        "Items you will still need in six months belong in a deck you write in your own words; items tied to one unit can stay with the explanation.",
+        "Generated questions should be checked against your notes and rewritten or dropped before they earn a place in your review.",
+        "One weekly sort and one daily review pass keep both tools from doubling your workload."
+      ],
+      "category": "zivo-guides",
+      "category_name": "Zivo Guides",
+      "tags": [
+        "spaced repetition",
+        "anki",
+        "ai tutor",
+        "flashcards",
+        "study workflow"
+      ],
+      "path": "/blog/zivo-vs-anki-where-spaced-review-fits/",
+      "url": "{{SITE_BASE}}/blog/zivo-vs-anki-where-spaced-review-fits/",
+      "published_at": "2026-12-26T22:47:24+05:30",
+      "updated_at": "2026-12-26T22:47:24+05:30",
+      "read_time_min": 7,
+      "word_count": 1625,
+      "author": "Zivo Learning Team",
+      "sources": [
+        {
+          "title": "How Zivo teaches - the tutoring loop and Learning Ledger",
+          "url": "https://zivo.fyi/site/how-it-works/",
+          "publisher": "Zivo"
+        },
+        {
+          "title": "Zivo FAQ - study blocks, flashcards and review",
+          "url": "https://zivo.fyi/site/faq/",
+          "publisher": "Zivo"
+        },
+        {
+          "title": "Compare - Zivo vs a chatbot or flashcard app",
+          "url": "https://zivo.fyi/site/compare/",
+          "publisher": "Zivo"
+        }
+      ],
+      "agent": {
+        "generated": true,
+        "slot_key": "2026-12-26:evening",
+        "model": "pi:command-code/deepseek/deepseek-v4.1-flash",
+        "researched_at": "2026-12-26T22:47:24+05:30",
+        "idea": "zivo-vs-anki-for-spaced-review"
+      },
+      "hero_image": {
+        "file": "hero-open-book-laptop-desk-0dbcc8e5.jpg",
+        "alt": "Zivo vs Anki: Where Spaced Review Fits Best",
+        "caption": "Zivo vs Anki: Where Spaced Review Fits Best",
+        "credit": "Luca Bravo lucabravo / Wikimedia Commons",
+        "license": "CC0",
+        "provider": "wikimedia",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Half-closed_laptop_(Unsplash).jpg",
+        "content_hash": "07f20d59de5bfa04a71b2d2a2bd57106f02cad0da8a89a39e102a9053ebf1573",
+        "width": 1600,
+        "height": 1066
+      },
+      "inline_image": {
+        "file": "inline-open-book-laptop-desk-2211a44d.jpg",
+        "alt": "Deciding where a review item lives takes a minute, not an evening.",
+        "caption": "Deciding where a review item lives takes a minute, not an evening.",
+        "credit": "Kari Shea karishea / Wikimedia Commons",
+        "license": "CC0",
+        "provider": "wikimedia",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Laptop_and_books_(Unsplash).jpg",
+        "content_hash": "e86b630bac5581d47c149a6984553b3fa50d1e9e5aa0aff87894a23610db045d",
+        "width": 1600,
+        "height": 1067
+      }
+    },
+    {
+      "slug": "what-is-an-ai-tutor-plain-guide",
+      "title": "What Is an AI Tutor? A Plain-Language Guide for Students and Teachers",
+      "excerpt": "An AI tutor is more than a chat window: it keeps a record of what you know, makes you try first and checks you later. Here is how to tell one from a chatbot and use it well.",
+      "quick_answer": "An AI tutor is software that keeps a record of what you already know and checks what you learned, rather than answering whatever you ask. Good ones ask questions before teaching, work in prerequisite order, give hints instead of solutions and revisit your gaps on later visits. Evidence from university and school trials shows the structure around the model matters more than the model itself.",
+      "key_takeaways": [
+        "An AI tutor is defined by two habits: it remembers what you can do and it checks what you learned.",
+        "In trials using similar models, a chat window raised practice scores but lowered later exam scores, while a hints-only version removed that harm.",
+        "Classroom results depend far more on how teachers build routines around an AI tutor than on the model name.",
+        "Students should try first, ask for hints, explain ideas back in their own words and revisit gaps without notes.",
+        "AI tutoring makes help arrive faster, not learning faster; effort, prior knowledge and time on task still decide."
+      ],
+      "category": "edtech",
+      "category_name": "Education Technology",
+      "tags": [
+        "ai tutor",
+        "study methods",
+        "edtech",
+        "teacher tools"
+      ],
+      "path": "/blog/what-is-an-ai-tutor-plain-guide/",
+      "url": "{{SITE_BASE}}/blog/what-is-an-ai-tutor-plain-guide/",
+      "published_at": "2026-12-26T22:23:43+05:30",
+      "updated_at": "2026-12-26T22:23:43+05:30",
+      "read_time_min": 9,
+      "word_count": 1943,
+      "author": "Zivo Learning Team",
+      "sources": [
+        {
+          "title": "AI tutoring outperforms in-class active learning: an RCT introducing a novel research-based design in an authentic educational setting",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/40537565/",
+          "publisher": "PubMed"
+        },
+        {
+          "title": "Generative AI without guardrails can harm learning: Evidence from high school mathematics",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12232635/",
+          "publisher": "PubMed Central"
+        },
+        {
+          "title": "Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/16507066/",
+          "publisher": "PubMed"
+        },
+        {
+          "title": "How Zivo teaches - the tutoring loop and Learning Ledger",
+          "url": "https://zivo.fyi/site/how-it-works/",
+          "publisher": "Zivo"
+        }
+      ],
+      "agent": {
+        "generated": true,
+        "slot_key": "2026-12-26:evening:topic:what-is-an-ai-tutor-a-plain-language-gui",
+        "model": "pi:command-code/deepseek/deepseek-v4.1-flash",
+        "researched_at": "2026-12-26T22:23:43+05:30",
+        "idea": "topic:what-is-an-ai-tutor-a-plain-language-guide-for-stu"
+      },
+      "hero_image": {
+        "file": "hero-teacher-helping-student-classroo-1f2d4360.jpg",
+        "alt": "What Is an AI Tutor? A Plain-Language Guide for Students and Teachers",
+        "caption": "What Is an AI Tutor? A Plain-Language Guide for Students and Teachers",
+        "credit": "Peace Corps / Wikimedia Commons",
+        "license": "Public domain",
+        "provider": "wikimedia",
+        "source_url": "https://commons.wikimedia.org/wiki/File:An_Education_Volunteer_with_his_high_school_students_in_the_Philippines.jpg",
+        "content_hash": "bbad9cd28a9858ea6414a3394851b685fd3abf11a8415b98aa4d466813374a0c",
+        "width": 1600,
+        "height": 1063
+      },
+      "inline_image": {
+        "file": "inline-student-raising-hand-classroom-d087df75.jpg",
+        "alt": "What Is an AI Tutor? A Plain-Language Guide for Students and Teachers",
+        "caption": "What Is an AI Tutor? A Plain-Language Guide for Students and Teachers",
+        "credit": "U.S. Department of Agriculture / Wikimedia Commons",
+        "license": "Public domain",
+        "provider": "wikimedia",
+        "source_url": "https://commons.wikimedia.org/wiki/File:20220526-FNS-LSC-1455_(52318488605).jpg",
+        "content_hash": "f88e81c45cd62e4aec4b7c47718a9750125ba6ad30c44bcf7b360f30e81a6563",
+        "width": 1600,
+        "height": 1067
+      }
+    },
+    {
+      "slug": "ai-tutor-exam-prep-without-over-reliance",
+      "title": "How to Use an AI Tutor for Exam Prep Without Over-Reliance",
+      "excerpt": "An AI tutor can write practice questions, check your reasoning and plan revision, but the recall has to be yours. Here is a simple exam prep loop that keeps the thinking on your side of the desk.",
+      "quick_answer": "Use an AI tutor for the parts it does well, which are generating practice questions, checking your reasoning and keeping a revision plan, and keep the answering, marking and closed-book recall for yourself. Start with a short diagnostic, write your own answer and mark it before asking for feedback, and close the chat before every timed attempt.",
+      "key_takeaways": [
+        "Open with a ten-minute diagnostic so the first session finds weak topics instead of re-explaining what you already know.",
+        "Ask for questions that force recall: one fact per question, no yes or no items, plus why and what-happens-if questions built only from your notes.",
+        "Answer in full and mark yourself before asking for feedback, then ask only about the gap.",
+        "Log every miss in one line and let the log choose the next practice questions.",
+        "Close the chat and test under timed conditions. If you cannot answer without help, the topic is not finished."
+      ],
+      "category": "exam-prep",
+      "category_name": "Exam Prep",
+      "tags": [
+        "exam prep",
+        "ai tutor",
+        "active recall",
+        "self marking",
+        "revision"
+      ],
+      "path": "/blog/ai-tutor-exam-prep-without-over-reliance/",
+      "url": "{{SITE_BASE}}/blog/ai-tutor-exam-prep-without-over-reliance/",
+      "published_at": "2026-12-26T22:02:27+05:30",
+      "updated_at": "2026-12-26T22:02:27+05:30",
+      "read_time_min": 9,
+      "word_count": 1872,
+      "author": "Zivo Learning Team",
+      "sources": [
+        {
+          "title": "How Zivo teaches - the tutoring loop and Learning Ledger",
+          "url": "https://zivo.fyi/site/how-it-works/",
+          "publisher": "Zivo"
+        },
+        {
+          "title": "Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/16507066/",
+          "publisher": "PubMed"
+        },
+        {
+          "title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/",
+          "publisher": "PubMed"
+        }
+      ],
+      "agent": {
+        "generated": true,
+        "slot_key": "2026-12-26:evening:batch:2",
+        "model": "pi:command-code/deepseek/deepseek-v4.1-flash",
+        "researched_at": "2026-12-26T22:02:27+05:30",
+        "idea": "how-to-use-ai-tutor-for-exam-prep"
+      },
+      "hero_image": {
+        "file": "hero-library-books-and-reading-table-56baa317.jpg",
+        "alt": "How to Use an AI Tutor for Exam Prep Without Over-Reliance",
+        "caption": "How to Use an AI Tutor for Exam Prep Without Over-Reliance",
+        "credit": "Snyder, Frank R. Flickr: Miami U. Libraries - Digital Collections / Wikimedia Commons",
+        "license": "No restrictions",
+        "provider": "wikimedia",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Two_boys_and_a_girl_seated_at_table_with_books_n.d._(3194688889).jpg",
+        "content_hash": "66daba3a1db985ab8cc94544671d02e18c07cf5ea0e7386962fa7a7b3cc1e24f",
+        "width": 1600,
+        "height": 1274
+      },
+      "inline_image": {
+        "file": "inline-library-books-and-reading-table-8ea6a574.jpg",
+        "alt": "How to Use an AI Tutor for Exam Prep Without Over-Reliance",
+        "caption": "How to Use an AI Tutor for Exam Prep Without Over-Reliance",
+        "credit": "Snyder, Frank R. Flickr: Miami U. Libraries - Digital Collections / Wikimedia Commons",
+        "license": "No restrictions",
+        "provider": "wikimedia",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Children_around_a_table_with_books_n.d._(3191498979).jpg",
+        "content_hash": "d1de549f4bb65715cd4943a45e39af405e32f360e10bd6b4c793cc14f054c7d1",
+        "width": 1600,
+        "height": 2001
+      }
+    },
+    {
+      "slug": "how-to-study-with-audiobooks",
+      "title": "How to Study With Audiobooks: Active Listening That Actually Sticks",
+      "excerpt": "Audio learning works when listening stops being background noise: pick the right chapters, follow along with small cues, and finish each chapter with a short recall check.",
+      "quick_answer": "Audiobooks work as a study tool when you treat listening as a session with a goal, a follow-along and a recall check. Audio is best for narrative subjects, second passes and review, and weakest for diagrams, formulas and brand-new dense material. Pause at chapter ends, write a few cues, then test yourself before you move on.",
+      "key_takeaways": [
+        "Listening is mostly passive when it runs behind a commute or a chore, and that is where retention gets lost.",
+        "Audio fits narrative subjects, vocabulary work and second passes through material you have already read once.",
+        "Keeping your hands free makes short note cues easy while listening, but it is not a reason to add a second task.",
+        "A five-minute recall check right after a chapter separates recognizing an idea from being able to produce it.",
+        "Review items scheduled over time turn one listened chapter into a small, repeatable study loop."
+      ],
+      "category": "zivo-guides",
+      "category_name": "Zivo Guides",
+      "tags": [
+        "audiobooks",
+        "active listening",
+        "study techniques",
+        "note taking",
+        "exam revision"
+      ],
+      "path": "/blog/how-to-study-with-audiobooks/",
+      "url": "{{SITE_BASE}}/blog/how-to-study-with-audiobooks/",
+      "published_at": "2026-12-26T22:02:27+05:30",
+      "updated_at": "2026-12-26T22:02:27+05:30",
+      "read_time_min": 8,
+      "word_count": 1663,
+      "author": "Zivo Learning Team",
+      "sources": [
+        {
+          "title": "How to take notes while reading a book - Ness Labs",
+          "url": "https://nesslabs.com/how-to-take-notes-while-reading-a-book",
+          "publisher": "nesslabs.com"
+        },
+        {
+          "title": "How Zivo teaches - audiobooks, quick checks and the Learning Ledger",
+          "url": "https://zivo.fyi/site/how-it-works/",
+          "publisher": "Zivo"
+        },
+        {
+          "title": "Zivo FAQ - study blocks, review and supported files",
+          "url": "https://zivo.fyi/site/faq/",
+          "publisher": "Zivo"
+        }
+      ],
+      "agent": {
+        "generated": true,
+        "slot_key": "2026-12-26:evening:batch:3",
+        "model": "pi:command-code/deepseek/deepseek-v4.1-flash",
+        "researched_at": "2026-12-26T22:02:27+05:30",
+        "idea": "how-to-study-with-audiobooks"
+      },
+      "hero_image": {
+        "file": "hero-student-writing-note-b3695576.jpg",
+        "alt": "How to Study With Audiobooks: Active Listening That Actually Sticks",
+        "caption": "How to Study With Audiobooks: Active Listening That Actually Sticks",
+        "credit": "Onwuka Glory / Wikimedia Commons",
+        "license": "CC0",
+        "provider": "wikimedia",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Students_writing_notes.jpg",
+        "content_hash": "dd0fa7e27e5c2db3f6db9559e81aa5125d4c72c7c915d85cea4841f4e3c6e1b0",
+        "width": 1080,
+        "height": 607
+      },
+      "inline_image": {
+        "file": "inline-student-writing-note-58df571e.jpg",
+        "alt": "How to Study With Audiobooks: Active Listening That Actually Sticks",
+        "caption": "How to Study With Audiobooks: Active Listening That Actually Sticks",
+        "credit": "Ulrich Wechselberger / Wikimedia Commons",
+        "license": "CC0",
+        "provider": "wikimedia",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Student_taking_notes.jpg",
+        "content_hash": "45c9981bf5489527d92841d96f7903fc4c06e9a73388448f4f99faca3f6e7d06",
+        "width": 1000,
+        "height": 667
+      }
+    },
+    {
+      "slug": "language-learning-routine-fit-your-day",
+      "title": "How to Learn a Language Faster: A Routine That Fits Your Day",
+      "excerpt": "Build a weekly language routine around short daily input, a small spaced repetition deck and a quick speaking slot, starting with ten minutes.",
+      "quick_answer": "You learn a language faster by combining daily comprehensible input, daily spaced repetition vocabulary and frequent speaking practice rather than searching for one magic method. Start with a 10-minute session, then grow the mix across the week. Keep the routine small enough to repeat on busy days.",
+      "key_takeaways": [
+        "The fastest path combines daily comprehensible input, spaced repetition vocabulary and frequent speaking practice.",
+        "Choose input you can mostly follow that sits slightly above your current level.",
+        "Keep spaced repetition for vocabulary and irregular forms, and review a few minutes every day.",
+        "Speak from day one, even briefly, and learn whole phrases rather than isolated words.",
+        "Track focused hours rather than streaks, and shrink the routine on busy days instead of skipping."
+      ],
+      "category": "study-systems",
+      "category_name": "Study Systems",
+      "tags": [
+        "language-learning",
+        "study-routine",
+        "spaced-repetition",
+        "comprehensible-input",
+        "speaking-practice"
+      ],
+      "path": "/blog/language-learning-routine-fit-your-day/",
+      "url": "{{SITE_BASE}}/blog/language-learning-routine-fit-your-day/",
+      "published_at": "2026-12-26T22:02:27+05:30",
+      "updated_at": "2026-12-26T22:02:27+05:30",
+      "read_time_min": 7,
+      "word_count": 1453,
+      "author": "Zivo Learning Team",
+      "sources": [
+        {
+          "title": "Spaced Repetition System: Learn Vocabulary and Remember It",
+          "url": "https://www.fluentin3months.com/spaced-repetition/",
+          "publisher": "fluentin3months.com"
+        },
+        {
+          "title": "Spaced repetition",
+          "url": "https://en.wikipedia.org/wiki/Spaced_repetition",
+          "publisher": "en.wikipedia.org"
+        },
+        {
+          "title": "Memorizing a programming language using spaced repetition software",
+          "url": "https://sive.rs/srs",
+          "publisher": "sive.rs"
+        }
+      ],
+      "agent": {
+        "generated": true,
+        "slot_key": "2026-12-26:evening:batch:1",
+        "model": "pi:command-code/deepseek/deepseek-v4.1-flash",
+        "researched_at": "2026-12-26T22:02:27+05:30",
+        "idea": "how-to-learn-a-language-faster"
+      },
+      "hero_image": {
+        "file": "hero-student-writing-note-ac5b4d87.jpg",
+        "alt": "How to Learn a Language Faster: A Routine That Fits Your Day",
+        "caption": "How to Learn a Language Faster: A Routine That Fits Your Day",
+        "credit": "Staff Sgt. Marcus J. Quarterman / Wikimedia Commons",
+        "license": "Public domain",
+        "provider": "wikimedia",
+        "source_url": "https://commons.wikimedia.org/wiki/File:An_Afghan_student_takes_copious_notes.jpg",
+        "content_hash": "e90ca6a39d0bf1efc4159fafbf138b4d3b16521cc0956e1f0edad58791e3d33d",
+        "width": 1080,
+        "height": 717
+      },
+      "inline_image": {
+        "file": "inline-student-writing-note-e0cef4cd.jpg",
+        "alt": "How to Learn a Language Faster: A Routine That Fits Your Day",
+        "caption": "How to Learn a Language Faster: A Routine That Fits Your Day",
+        "credit": "Tim1965 / Wikimedia Commons",
+        "license": "Public domain",
+        "provider": "wikimedia",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Vet_Student_Wisc_2005.jpg",
+        "content_hash": "7a5b8c0c41ca0f25f4f612971ee9a7eb8a74602e3f532ecac05ac5bacd345b1d",
+        "width": 328,
+        "height": 500
+      }
+    },
+    {
+      "slug": "how-to-study-with-ai-tutor-without-letting-it-think",
+      "title": "How to Study With an AI Tutor Without Letting It Do the Thinking",
+      "excerpt": "AI tutors can make studying feel effortless while you learn very little. Here are prompt patterns, checks and a short routine that keep the thinking on your side.",
+      "quick_answer": "Use an AI tutor as a thinking partner by asking for hints, reasoning checks and explanations before answers. Type your own attempt first, request one hint at a time, and have the tutor quiz you on the idea afterwards. Then verify anything factual against your course material, because a confident explanation can still be wrong.",
+      "key_takeaways": [
+        "A clear explanation can feel like understanding, so test recall before you accept more help.",
+        "Ask for one hint or a first step before you ask for the answer.",
+        "Verify names, dates, formulas and references against your own course material.",
+        "End every exchange with a closed-book self-test you did not write the answer to.",
+        "Show the tutor your attempts and mistakes, because that is where useful feedback lives."
+      ],
+      "category": "ai-learning",
+      "category_name": "AI & Learning",
+      "tags": [
+        "ai-tutor",
+        "study-prompts",
+        "active-learning",
+        "ai-learning"
+      ],
+      "path": "/blog/how-to-study-with-ai-tutor-without-letting-it-think/",
+      "url": "{{SITE_BASE}}/blog/how-to-study-with-ai-tutor-without-letting-it-think/",
+      "published_at": "2026-12-26T22:02:17+05:30",
+      "updated_at": "2026-12-26T22:02:17+05:30",
+      "read_time_min": 7,
+      "word_count": 1645,
+      "author": "Zivo Learning Team",
+      "sources": [
+        {
+          "title": "Artificial intelligence in education",
+          "url": "https://en.wikipedia.org/wiki/Artificial_intelligence_in_education",
+          "publisher": "en.wikipedia.org"
+        },
+        {
+          "title": "Retrieval Practice Produces More Learning than Elaborative Studying with Concept Mapping",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/21252317/",
+          "publisher": "PubMed"
+        }
+      ],
+      "agent": {
+        "generated": true,
+        "slot_key": "2026-12-26:morning",
+        "model": "pi:command-code/deepseek/deepseek-v4.1-flash",
+        "researched_at": "2026-12-26T21:58:17+05:30",
+        "idea": "how-to-study-with-ai-tutor"
+      },
+      "hero_image": {
+        "file": "hero-hand-typing-laptop-desk-1d25a5ae.jpg",
+        "alt": "How to Study With an AI Tutor Without Letting It Do the Thinking",
+        "caption": "How to Study With an AI Tutor Without Letting It Do the Thinking",
+        "credit": "Kristin Hardwick / stocksnap",
+        "license": "CC0 1.0",
+        "provider": "openverse",
+        "source_url": "https://stocksnap.io/photo/laptop-typing-VVHE6VHMAW",
+        "content_hash": "d5b4c704a62a91f341d441a094af929a8832211d797e185cb21a4f83061da283",
+        "width": 5760,
+        "height": 3840
+      },
+      "inline_image": {
+        "file": "inline-hand-typing-laptop-desk-af5dc15a.jpg",
+        "alt": "How to Study With an AI Tutor Without Letting It Do the Thinking",
+        "caption": "How to Study With an AI Tutor Without Letting It Do the Thinking",
+        "credit": "Kristin Hardwick / stocksnap",
+        "license": "CC0 1.0",
+        "provider": "openverse",
+        "source_url": "https://stocksnap.io/photo/laptop-typing-IWOLXWLG5Q",
+        "content_hash": "6da014d410ed0cddc71a0b174f9dca1af845e7ab8ed20a139ff91f4e23525f4d",
+        "width": 5760,
+        "height": 3840
+      }
+    },
     {
       "slug": "how-to-learn-faster",
       "title": "How to Learn Faster: 9 Evidence-Based Techniques That Actually Work",
@@ -82,7 +547,31 @@
           "publisher": "Springer"
         }
       ],
-      "agent": {}
+      "agent": {},
+      "hero_image": {
+        "file": "hero-person-reading-book-library-a92758f9.jpg",
+        "alt": "How to Learn Faster: 9 Evidence-Based Techniques That Actually Work",
+        "caption": "Nine study moves that turn passive review into durable memory.",
+        "credit": "U.S. Air Force photo by Senior Airman Thomas Karol / Wikimedia Commons",
+        "license": "Public domain",
+        "provider": "wikimedia",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Ramstein_Library_hosts_Juneteenth_book_reading_(8489596).jpg",
+        "content_hash": "f91179031f16d95de8a58a3226e45046721f1be2b6936bbe3c02eef2949cee65",
+        "width": 1600,
+        "height": 1065
+      },
+      "inline_image": {
+        "file": "inline-person-reading-book-library-67b48d7c.jpg",
+        "alt": "How to Learn Faster: 9 Evidence-Based Techniques That Actually Work",
+        "caption": "Nine study moves that turn passive review into durable memory.",
+        "credit": "U.S. Army USAGW by Emily Jennings / Wikimedia Commons",
+        "license": "Public domain",
+        "provider": "wikimedia",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Library_hosts_virtual_summer_reading_program_(6276796).jpg",
+        "content_hash": "760d2af8f89023104f1358c317358721bc597461568eb9c75eaa80d355349130",
+        "width": 1600,
+        "height": 1067
+      }
     },
     {
       "slug": "active-recall-vs-rereading",
@@ -128,7 +617,31 @@
           "publisher": "PubMed"
         }
       ],
-      "agent": {}
+      "agent": {},
+      "hero_image": {
+        "file": "hero-person-reading-book-library-81c170e5.jpg",
+        "alt": "Active Recall vs Rereading: Why Testing Yourself Beats Highlighting",
+        "caption": "One page, two methods: one feels easy, one makes the knowledge available later.",
+        "credit": "U.S. Air Force photo by Senior Airman Thomas Karol / Wikimedia Commons",
+        "license": "Public domain",
+        "provider": "wikimedia",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Ramstein_Library_hosts_Juneteenth_book_reading_(8489593).jpg",
+        "content_hash": "af46a2aee8ea03ebf1ff2a0a590290f8e58f8d64f1a47d3c6d6a3bc39926c7fc",
+        "width": 1600,
+        "height": 1016
+      },
+      "inline_image": {
+        "file": "inline-person-reading-book-library-8d6835ec.jpg",
+        "alt": "Active Recall vs Rereading: Why Testing Yourself Beats Highlighting",
+        "caption": "One page, two methods: one feels easy, one makes the knowledge available later.",
+        "credit": "U.S. Air Force photo by Senior Airman Thomas Karol / Wikimedia Commons",
+        "license": "Public domain",
+        "provider": "wikimedia",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Ramstein_Library_hosts_Juneteenth_book_reading_(8489594).jpg",
+        "content_hash": "5115cf9ef6402549bd6e71d38d4c7318d2175f999a2fe45a5b0f6ecc912fdb18",
+        "width": 1600,
+        "height": 954
+      }
     },
     {
       "slug": "spaced-repetition-schedule",
@@ -174,7 +687,31 @@
           "publisher": "Zivo"
         }
       ],
-      "agent": {}
+      "agent": {},
+      "hero_image": {
+        "file": "hero-study-desk-notebook-pen-44f59e91.jpg",
+        "alt": "Spaced Repetition: A Simple Review Schedule That Sticks",
+        "caption": "Small reviews at growing gaps keep memory easier to reach.",
+        "credit": "Jeffrey Betts / stocksnap",
+        "license": "CC0 1.0",
+        "provider": "openverse",
+        "source_url": "https://stocksnap.io/photo/keyboard-office-WUS8HLVL56",
+        "content_hash": "a8c25e41b2fd3e21551f9624507d39780e50b36fe77b2efc64c20d38d54c191e",
+        "width": 4608,
+        "height": 3456
+      },
+      "inline_image": {
+        "file": "inline-stack-of-notebooks-and-pens-on-a-cd836657.jpg",
+        "alt": "Spaced Repetition: A Simple Review Schedule That Sticks",
+        "caption": "Small reviews at growing gaps keep memory easier to reach.",
+        "credit": "Candace McDaniel / stocksnap",
+        "license": "CC0 1.0",
+        "provider": "openverse",
+        "source_url": "https://stocksnap.io/photo/book-interior-KLXLJSBKJI",
+        "content_hash": "b8e39cdec7506819e70b1b5001c27f654a8378f51fe59ce442068d8a42c6f651",
+        "width": 4608,
+        "height": 3072
+      }
     },
     {
       "slug": "feynman-technique",
@@ -220,7 +757,31 @@
           "publisher": "PubMed"
         }
       ],
-      "agent": {}
+      "agent": {},
+      "hero_image": {
+        "file": "hero-person-reading-book-library-6a3e6fbe.jpg",
+        "alt": "The Feynman Technique, Step by Step (With a Simple Example)",
+        "caption": "Four passes: explain, notice a gap, revisit the source, simplify.",
+        "credit": "U.S. Air Force photo by Senior Airman Thomas Karol / Wikimedia Commons",
+        "license": "Public domain",
+        "provider": "wikimedia",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Ramstein_Library_hosts_Juneteenth_book_reading_(8489595).jpg",
+        "content_hash": "042991ff894d68490952452c75e45621912d05f29188cd0f4fcc9278f91e83f2",
+        "width": 1600,
+        "height": 936
+      },
+      "inline_image": {
+        "file": "inline-person-reading-book-library-00426411.jpg",
+        "alt": "The Feynman Technique, Step by Step (With a Simple Example)",
+        "caption": "Four passes: explain, notice a gap, revisit the source, simplify.",
+        "credit": "doe-oakridge / Wikimedia Commons",
+        "license": "Public domain",
+        "provider": "wikimedia",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Travel_Library_Book_Reading_Oak_Ridge_(7746654206).jpg",
+        "content_hash": "ed54a7205bbda6576c5c0604aabd8951df8681268aaea1c15ffbdb9b045c44e7",
+        "width": 1600,
+        "height": 1257
+      }
     },
     {
       "slug": "how-to-study-for-exams-without-cramming",
@@ -312,7 +873,31 @@
           "publisher": "The Learning Scientists"
         }
       ],
-      "agent": {}
+      "agent": {},
+      "hero_image": {
+        "file": "hero-person-reading-book-library-52c8414a.jpg",
+        "alt": "Interleaving: Why Mixing Topics Makes Learning Stick",
+        "caption": "Mixed practice asks your brain to choose the right method.",
+        "credit": "U.S. Navy photo by Photographer's Mate 2nd Class H. Dwain Willis. / Wikimedia Commons",
+        "license": "Public domain",
+        "provider": "wikimedia",
+        "source_url": "https://commons.wikimedia.org/wiki/File:US_Navy_021213-N-1058W-003_reading_a_book_in_the_Truman%27s_library.jpg",
+        "content_hash": "1d050119c4f58db351b7915c119a13640e6ff39fd7c298d0e59d187f8181811a",
+        "width": 1600,
+        "height": 1143
+      },
+      "inline_image": {
+        "file": "inline-person-reading-book-library-d305c28a.jpg",
+        "alt": "Interleaving: Why Mixing Topics Makes Learning Stick",
+        "caption": "Mixed practice asks your brain to choose the right method.",
+        "credit": "NPS Photo / Wikimedia Commons",
+        "license": "Public domain",
+        "provider": "wikimedia",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Park_Ranger_reading_a_book_to_children_at_a_library_reading_program_(d831107c-a121-4c00-a7ea-6714d13bc17b).jpg",
+        "content_hash": "637a7482f696e4b948bf03c4c961bf91691a7ceea7f1401424af75778db2213c",
+        "width": 1600,
+        "height": 2133
+      }
     },
     {
       "slug": "ai-tutor-vs-chatbot-for-studying",
@@ -358,7 +943,31 @@
           "publisher": "PubMed"
         }
       ],
-      "agent": {}
+      "agent": {},
+      "hero_image": {
+        "file": "hero-hand-typing-laptop-desk-811bd391.jpg",
+        "alt": "AI Tutor vs Chatbot: How to Use AI So You Actually Learn",
+        "caption": "An answer ends the conversation. A tutoring loop starts your thinking.",
+        "credit": "Direct Media / stocksnap",
+        "license": "CC0 1.0",
+        "provider": "openverse",
+        "source_url": "https://stocksnap.io/photo/business-working-V8SXASKPBO",
+        "content_hash": "c6fce7b0293bc268df3a65374ae7906f26d523f15d2d023e5627ff7da59fc411",
+        "width": 6720,
+        "height": 4480
+      },
+      "inline_image": {
+        "file": "inline-hand-typing-laptop-desk-79e23ddf.jpg",
+        "alt": "AI Tutor vs Chatbot: How to Use AI So You Actually Learn",
+        "caption": "An answer ends the conversation. A tutoring loop starts your thinking.",
+        "credit": "Design by Matt / stocksnap",
+        "license": "CC0 1.0",
+        "provider": "openverse",
+        "source_url": "https://stocksnap.io/photo/keyboard-typing-UATQGKPFOH",
+        "content_hash": "d38b038f182e262940fdf3cf2cbdfa092d494818cdeb73807f0277d50e37d96f",
+        "width": 6000,
+        "height": 4000
+      }
     },
     {
       "slug": "how-to-make-flashcards-that-work",
@@ -404,7 +1013,31 @@
           "publisher": "Zivo"
         }
       ],
-      "agent": {}
+      "agent": {},
+      "hero_image": {
+        "file": "hero-study-desk-notebook-pen-c7fdbee7.jpg",
+        "alt": "How to Make Flashcards That Work (Rules, Examples and Mistakes)",
+        "caption": "A flashcard is a question that makes memory work, not a mini summary.",
+        "credit": "Nguyen Nguyen / stocksnap",
+        "license": "CC0 1.0",
+        "provider": "openverse",
+        "source_url": "https://stocksnap.io/photo/notebook-pen-0AXTVI7JB2",
+        "content_hash": "b7f98e5f1609666ee14261f271b9cfe26544fa2bcee29a8480bbdf2a1fe1d81d",
+        "width": 5184,
+        "height": 3456
+      },
+      "inline_image": {
+        "file": "inline-study-desk-notebook-pen-8bbb5bfa.jpg",
+        "alt": "How to Make Flashcards That Work (Rules, Examples and Mistakes)",
+        "caption": "A flashcard is a question that makes memory work, not a mini summary.",
+        "credit": "Nguyen Nguyen / stocksnap",
+        "license": "CC0 1.0",
+        "provider": "openverse",
+        "source_url": "https://stocksnap.io/photo/laptop-apple-NJRGIZAC8M",
+        "content_hash": "ecfb1b66caf51844f7d901c4f4b15eaa801b6a62613b869b51ed044ed2ac0a39",
+        "width": 5184,
+        "height": 3456
+      }
     },
     {
       "slug": "how-to-take-study-notes",
@@ -450,7 +1083,31 @@
           "publisher": "Zivo"
         }
       ],
-      "agent": {}
+      "agent": {},
+      "hero_image": {
+        "file": "hero-study-desk-notebook-pen-3df9fa99.jpg",
+        "alt": "How to Take Study Notes That Actually Help You Remember",
+        "caption": "Good notes become questions, not transcripts.",
+        "credit": "Suzy Hazelwood / stocksnap",
+        "license": "CC0 1.0",
+        "provider": "openverse",
+        "source_url": "https://stocksnap.io/photo/notebook-books-7LW16BU9FT",
+        "content_hash": "9d59bc21554f74f4f3bb9afe1dd869561acab5219d38f2d4bd90bc493af2bea0",
+        "width": 5061,
+        "height": 3376
+      },
+      "inline_image": {
+        "file": "inline-study-desk-notebook-pen-0d7354f5.jpg",
+        "alt": "How to Take Study Notes That Actually Help You Remember",
+        "caption": "Good notes become questions, not transcripts.",
+        "credit": "Freestocks.org / stocksnap",
+        "license": "CC0 1.0",
+        "provider": "openverse",
+        "source_url": "https://stocksnap.io/photo/iphone-apple-4PB4KSMS44",
+        "content_hash": "45cfe199d1ac48b79cd126078a73635aabf7f19f245968d1b9c5b0bd956875cc",
+        "width": 5002,
+        "height": 3335
+      }
     },
     {
       "slug": "how-to-remember-what-you-read",
@@ -496,7 +1153,31 @@
           "publisher": "Zivo"
         }
       ],
-      "agent": {}
+      "agent": {},
+      "hero_image": {
+        "file": "hero-person-reading-book-library-b51cf1e1.jpg",
+        "alt": "How to Remember What You Read: 7 Habits for Deeper Recall",
+        "caption": "A chapter becomes memory when you stop and retrieve it.",
+        "credit": "U.S. Air Force photo by Senior Airman Thomas Karol / Wikimedia Commons",
+        "license": "Public domain",
+        "provider": "wikimedia",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Ramstein_Library_hosts_Juneteenth_book_reading_(8489592).jpg",
+        "content_hash": "fba91862334e4f53e7cb3a98a836e0035a0e90915a221b5a28ff4c24884b3c6f",
+        "width": 1600,
+        "height": 1607
+      },
+      "inline_image": {
+        "file": "inline-person-reading-book-library-965bd244.jpg",
+        "alt": "How to Remember What You Read: 7 Habits for Deeper Recall",
+        "caption": "A chapter becomes memory when you stop and retrieve it.",
+        "credit": "U.S. National Archives / Wikimedia Commons",
+        "license": "Public domain",
+        "provider": "wikimedia",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Reading-mastery-ii-bush-library-33371-1.jpg",
+        "content_hash": "7a2fb04233ffa5b14705a43cc53d1f348ebd73c37a096ff1756c52b75a80f2b9",
+        "width": 1600,
+        "height": 2306
+      }
     },
     {
       "slug": "how-to-make-a-study-plan",
@@ -588,7 +1269,19 @@
           "publisher": "PubMed"
         }
       ],
-      "agent": {}
+      "agent": {},
+      "inline_image": {
+        "file": "inline-person-reading-a-book-in-a-libra-821e028d.jpg",
+        "alt": "The Forgetting Curve (and How to Beat It)",
+        "caption": "Each spaced recall flattens the next slide down the curve.",
+        "credit": "U.S. Navy photo by Mass Communication Specialist 3rd Class Scott Dagendesh / Wikimedia Commons",
+        "license": "Public domain",
+        "provider": "wikimedia",
+        "source_url": "https://commons.wikimedia.org/wiki/File:US_Navy_070703-N-4386D-003_T%27onna_Peters,_resource_center_library_technician_on_board_Naval_Base_Kitsap-Bangor,_spends_time_reading_a_book_to_children.jpg",
+        "content_hash": "5ed287b9363f32008f32fc060d26d848141e1b718ef3264a3eb3e44622b86b16",
+        "width": 1600,
+        "height": 1143
+      }
     },
     {
       "slug": "how-to-study-out-loud",
@@ -634,7 +1327,31 @@
           "publisher": "Zivo"
         }
       ],
-      "agent": {}
+      "agent": {},
+      "hero_image": {
+        "file": "hero-university-library-bookshelves-a-d4213042.jpg",
+        "alt": "How to Study Out Loud: Why Talking Through Ideas Works",
+        "caption": "Saying an idea aloud turns recognition into production.",
+        "credit": "Sona canacona / Wikimedia Commons",
+        "license": "CC0",
+        "provider": "wikimedia",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Goa_university_inside_library_pic.jpg",
+        "content_hash": "df860f2cf9988c7609ab19fdb29230a758c4deabb9f458c672deb83530cbefec",
+        "width": 1600,
+        "height": 2843
+      },
+      "inline_image": {
+        "file": "inline-person-reading-a-book-in-a-libra-9cb8af1e.jpg",
+        "alt": "How to Study Out Loud: Why Talking Through Ideas Works",
+        "caption": "Saying an idea aloud turns recognition into production.",
+        "credit": "Percy Benzie Abery / Wikimedia Commons",
+        "license": "CC0",
+        "provider": "wikimedia",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Portrait_of_boy_reading_a_book_(1293749).jpg",
+        "content_hash": "90073b288cafaa5a05da11b1ecb13e0e3d15ce1896caefb62f012c27f918c8dc",
+        "width": 1000,
+        "height": 1401
+      }
     },
     {
       "slug": "how-to-focus-while-studying",

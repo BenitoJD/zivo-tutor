@@ -1,6 +1,6 @@
 # Zivo Blog and editorial content agent
 
-Zivo Blog is a static study-and-learning blog inside the public site at `/blog/` and `/site/blog/`. It ships with **16 researched seed guides** across five categories and a **135-idea editorial backlog**, plus an automated content agent that mirrors the Gracewood Industry blog agent: search the live web, plan a topic, write a human-toned guide grounded in the sources, validate it, render the static pages and update the crawler files. The agent runs on **Pi**, Zivo's only LLM runtime, twice a day through GitHub Actions.
+Zivo Blog is a static study-and-learning blog inside the public site at `/blog/` and `/site/blog/`. It ships with **22 published guides** (16 researched seed guides plus 6 live agent-written guides) across six categories and a **160-idea editorial backlog** (138 unused), plus an automated content agent that mirrors the Gracewood Industry blog agent: search the live web, source free licensed photos, plan a topic, write a human-toned guide grounded in the sources, validate it, render the static pages and update the crawler files. The editorial scope covers learning science, study methods, exam prep, AI tutors, classrooms and education technology, online learning and Zivo workflows. The agent runs on **Pi**, Zivo's only LLM runtime, twice a day through GitHub Actions.
 
 Live pages:
 
@@ -16,13 +16,16 @@ Live pages:
 
 ## What ships
 
-Sixteen published seed guides in `blog_content/posts/`:
+Twenty-two published guides in `blog_content/posts/`: **16 researched seed guides** below plus **6 live agent-written guides** added on Command Code DeepSeek V4.1 Flash (`pi:command-code/deepseek/deepseek-v4.1-flash`): How to Study With an AI Tutor Without Letting It Do the Thinking; How to Learn a Language Faster: A Routine That Fits Your Day; How to Use an AI Tutor for Exam Prep Without Over-Reliance; How to Study With Audiobooks: Active Listening That Actually Sticks; What Is an AI Tutor? A Plain-Language Guide for Students and Teachers; and Zivo vs Anki: Where Spaced Review Fits Best. The live runs left 138 backlog ideas unused.
+
+Seed guides:
 
 - **Learning Science**: how to learn faster; active recall vs rereading; the Feynman technique; interleaving; remembering what you read; the forgetting curve; studying out loud.
 - **Study Systems**: a spaced repetition schedule; making flashcards that work; study notes that help memory; how to focus while studying.
 - **Exam Prep**: how to study for exams without cramming; how to make a study plan you will follow.
 - **AI & Learning**: AI tutor vs chatbot and how to use AI so you actually learn.
 - **Zivo Guides**: turning notes into a study system with Zivo; the 00 to 99 number peg system.
+- **Education Technology**: the live guide What Is an AI Tutor?, plus 25 Education Technology backlog ideas covering AI tutors, adaptive learning, classroom tools, learning analytics, privacy, accessibility, online courses and edtech evaluation.
 
 Every guide has its own deterministic 1200x630 SVG cover (`site/blog/<slug>/cover.svg`), a direct-answer box, key takeaways, structured content blocks (paragraphs, headings, lists, callouts, tables, steps, quotes and FAQ), sources, `BlogPosting` + `BreadcrumbList` + `FAQPage` JSON-LD when applicable, Open Graph and Twitter cards, the AdSense script used by the rest of the public site, and relative navigation shared with the wider site.
 
@@ -36,17 +39,19 @@ The blog is linked from the primary header and footer of every public page (`Blo
 | `blog_content/state.json` | Created on the first real agent run: slot records (`YYYY-MM-DD:morning`) and a trimmed run log (success, skipped, failed) used for dedupe and audit. |
 | `blog_content/drafts/<slug>.json` | Drafts from `--draft` or `--mock`; not rendered into `site/blog/` until published. |
 | `blog_site.py` | Schema validation and normalisation, block renderer, post/index HTML, SVG cover art, RSS, manifest, sitemap and `llms.txt` updaters, and `render_all()`. Also runnable as a small renderer CLI. |
-| `blog_agent.py` | Editorial agent: backlog, slot resolution, keyless web research via `web_research.py`, planner/writer prompts, strict JSON parsing and repair retries, source approval, drafts, CLI and state. Calls Pi through `tutor_harness.run_blog_writer`. |
+| `blog_agent.py` | Editorial agent: backlog, slot resolution, keyless web research via `web_research.py`, planner/writer prompts, strict JSON parsing and repair retries, source approval, free image sourcing orchestration, drafts, backfill, CLI and state. Calls Pi through `tutor_harness.run_blog_writer`. |
+| `blog_images.py` | Free keyless image search: Openverse (CC0/PDM) then Wikimedia Commons (CC0/public domain), safe download validation, license/MIME/size filtering, SHA-256 and URL uniqueness, dimensions and credit metadata, query expansion. Fully offline/mockable for tests. |
 | `harness/prompts/blog_system.md` | Static editorial system prompt passed to Pi (rules, Zivo facts, voice and accuracy constraints). |
 | `tutor_harness.py` | Adds `BLOG_SYSTEM_FILE`, `set_blog_system_prompt()`, `pi_blog_available()` and `run_blog_writer()`, an isolated Pi turn with no built-in tools, skills, MCP or tutor session. |
 | `site/assets/blog.css` | Blog-only styles loaded after `site.css` and `clarity.css`; uses the existing Clarity tokens, dark-mode variables and responsive breakpoints. |
 | `.github/workflows/blog-agent.yml` | Twice-daily and manual workflow: installs dependencies, runs the agent, refreshes `llms-full.txt`, runs the text policy check and commits the published content to `main`. |
-| `test_blog_agent.py` | Unit, pipeline, renderer, seed-library, build and HTTP route tests. |
+| `test_blog_agent.py` | Unit, pipeline, renderer, image integration, seed-library, build and HTTP route tests. |
+| `test_blog_images.py` | Mocked Openverse/Wikimedia API and download tests for license filtering, duplicate exclusion, redirect/size/MIME safety, rate-limit fallback and provider selection. |
 
 ## How the agent pipeline works
 
-1. **Pick the next idea.** The backlog has 135 unique ideas with a slug, category, angle, search-style queries and keywords. `next_backlog_idea()` skips ideas already written (matched by backlog slug, title similarity or agent metadata) so posts are not duplicated. `--list-backlog` shows the remaining queue.
-2. **Research the live web.** `collect_research()` calls Zivo's existing keyless `web_research.search_web()` across the idea's queries in parallel, filters social/video/app domains, scores education relevance, dedupes URLs and reads up to four pages through `web_research.research()` (safe public URL checks, timeouts, BM25 excerpts into a 24,000 character evidence brief). If pages cannot be read, search snippets become a clearly labelled fallback brief. If nothing usable returns, the run fails and is logged for retry.
+1. **Pick the next idea.** The backlog has 160 unique ideas with a slug, category, angle, search-style queries and keywords across Learning Science, Study Systems, Exam Prep, AI & Learning, Education Technology and Zivo Guides. `next_backlog_idea()` skips ideas already written (matched by backlog slug, title similarity or agent metadata) so posts are not duplicated. `--topic "..."` writes about any explicit learning or education technology topic now, and `--open` lets the planner choose a timely topic from live learning and edtech research instead of the backlog. `--list-backlog` shows the remaining queue.
+2. **Research the live web.** `collect_research()` calls Zivo's existing keyless `web_research.search_web()` across the idea's queries in parallel, filters social/video/app and blocked domains, keeps only trusted source families (`TRUSTED_SOURCE_DOMAINS`: `.edu`, `.gov`, `.int` and academic suffixes; PubMed/NCBI/NIH, Wikipedia/Wikimedia, SAGE/Springer/Nature/Science, established learning publications such as The Learning Scientists, Retrieval Practice, Farnam Street, Ness Labs, Fluent in 3 Months, Derek Sivers, plus education publications such as EdSurge, Inside Higher Ed, EdWeek, The Hechinger Report, Chalkbeat, UNESCO, OECD, ISTE, arXiv and Zivo's own pages), scores education relevance and dedupes URLs. It then fetches approved direct URLs only through `web_research.research(query="", urls=...)` (safe public URL checks, timeouts and a 24,000 character evidence brief), so extra search results from unknown domains cannot slip in. If trusted pages cannot be read, their search snippets become a clearly labelled fallback brief. If search returns no trusted source at all, `collect_research()` returns an empty approved brief and the writer produces a source-free guide from well-established general study advice. Unknown blogs, content farms, AI tool landing pages and affiliate URLs are never approved as sources. If the web search itself returns nothing, the run fails and is logged for retry.
 3. **Plan.** Pi receives the research signals, the current idea, up to 24 unused backlog ideas, existing titles, category slugs and today's date, and returns a strict JSON plan: topic, angle, why now, category, keywords, follow-up queries and source URLs.
 4. **Follow up if needed.** Any fresh follow-up queries from the plan trigger up to two more searches and merge new sources into the brief (capped at ten sources and the context budget).
 5. **Write.** Pi receives the plan, approved source list, evidence brief, existing titles and slugs, the category list and the exact article schema. The prompt asks for 1,100 to 1,600 words of body content, four to seven H2 sections, one FAQ block, a table, a list and a callout or steps, plus SEO fields, an app CTA prompt and two to five approved source URLs.
@@ -54,6 +59,27 @@ The blog is linked from the primary header and footer of every public page (`Blo
 7. **Store and render.** A published post is written to `blog_content/posts/<slug>.json`, then `blog_site.render_all()` writes every post page and cover, the index, RSS, manifest and managed sitemap and `llms.txt` blocks. `scripts/build_site.py --refresh-llms-full` regenerates `site/llms-full.txt`.
 
 Slot resolution uses the local `ZIVO_BLOG_TIMEZONE` (default `Asia/Kolkata`): morning at 06:00, evening at 18:00. A morning run before 06:00 resolves to the previous day's evening occurrence; an explicit `--slot` resolves to the most recent occurrence at or before now. One successful run per `YYYY-MM-DD:slot` is enforced by `state.json`; a deleted post's slot remains a tombstone (it is not regenerated automatically). `--force` writes another post for the slot, and `--count N` writes a batch using distinct `:batch:<n>` keys.
+
+## Free image search (keyless, like Gracewood)
+
+Every new post automatically searches for two free, attribution-free photos through `blog_images.py`:
+
+1. **Openverse** (`https://api.openverse.org/v1/images/`, no API key): requests CC0 and Public Domain Mark (`cc0,pdm`) wide images, ranks results by query-term overlap and landscape/area preference, rejects stickers, illustrations, clipart, charts, maps, screenshots, prints and other non-photo results, strips excluded/used URLs and downloads validated candidates.
+2. **Wikimedia Commons** (`https://commons.wikimedia.org/w/api.php`, no API key): searches `filetype:bitmap`, accepts only CC0, Public Domain, PD, no-restrictions and copyrighted-free-use licences, rejects CC BY/SA/NC/ND and artwork/print/caricature categories, skips archive scans dated before 1970, prefers modern photos by date and landscape size, and downloads the 1600 px thumbnail first.
+3. **Fallback**: if both services fail or return nothing unique, the post keeps its deterministic 1200x630 `cover.svg` instead of failing. A partial result (hero only or inline only) is allowed.
+
+Safeguards:
+
+- URLs are checked with `web_research.validate_public_url` (SSRF guard: public http/https only, private/local hosts rejected), redirects are re-validated on every hop up to 4 hops, responses must be `image/jpeg`, `image/png` or `image/webp`, content length and streamed bytes are capped (default 8 MB), and tiny/empty payloads are rejected.
+- Every download gets a SHA-256 `content_hash`; each candidate's source URL and hash are checked against every existing post and draft, and must be unique across all posts. `blog_content` stores the source URL, credit, licence, provider, dimensions and hash in the post JSON (and in `site/blog/posts.json`), while public pages show the photo and caption without credit lines, matching Gracewood's attribution-free policy. Only CC0/PDM/public-domain images are accepted, so no visible attribution is required.
+- The article prompt asks the writer for two distinct concrete photograph queries (`hero_image_query`, `inline_image_query`) and `inline_image_caption`, with explicit rules to avoid text, signage, screenshots, charts, diagrams, infographics, maps, logos, stickers or illustrations. If the model omits them, category-specific fallback queries and generic study-desk/classroom queries are used.
+- Rendered posts use the hero photo in `.blog-cover.blog-cover-photo`, the inline photo as a `.blog-figure` inserted before the second `<h2>` in the prose, the photo URL for `og:image`/Twitter image and `BlogPosting.image`/`primaryImageOfPage` JSON-LD (with dimensions), and hero photos on blog index cards. Posts without photos keep the SVG cover and card image. The SVG cover is always generated as a fallback.
+- Existing posts without images can be backfilled with `python3 blog_agent.py --backfill-images` (optional `--backfill-limit N`), which searches, downloads, validates uniqueness, updates post JSON and re-renders the site. `--no-images` or `ZIVO_BLOG_IMAGES=0` skips photos for one run; `ZIVO_BLOG_IMAGE_PROVIDER` can force `openverse`, `wikimedia` or `none`; `ZIVO_BLOG_IMAGE_LICENSES` defaults to `cc0,pdm`; `ZIVO_BLOG_IMAGE_MAX_BYTES` defaults to 8,000,000.
+
+The first live test run on this environment verified:
+- `blog_images.search_wikimedia` downloaded modern CC0 photos (for example `File:Half-closed laptop (Unsplash).jpg` by Luca Bravo and `File:Laptop_and_books_(Unsplash).jpg` by Kari Shea) and wrote them as hero and inline files for `zivo-vs-anki-where-spaced-review-fits`, with credits, licences, dimensions and verified hashes.
+- Openverse was temporarily rate-limited on the local IP after early probes (HTTP 429), so the automatic Wikimedia fallback and modern-photo filtering carried the first image runs; later backfill calls reached Openverse too and added stock-snap CC0 photos alongside Wikimedia public-domain and CC0 photos. On a fresh GitHub Actions runner the Openverse path is tried first as designed.
+- `--backfill-images` searched all 21 older posts across repeated passes and added attribution-free hero and/or inline photos to 17 of the 22 published posts (16 with both hero and inline; 33 unique photos in total, 23 from Wikimedia and 10 from Openverse stock photos); the remaining posts keep the deterministic SVG covers where no suitable unused photo could be found. All stored image source URLs and SHA-256 hashes are unique and every downloaded file passed MIME, size and public-URL validation.
 
 ## Article JSON schema
 
@@ -70,6 +96,11 @@ Posts are plain JSON objects. `blog_site.validate_post()` accepts these fields a
   "tags": ["1 to 6 lowercase tags"],
   "seo_title": "20 to 70 characters",
   "seo_description": "60 to 170 characters",
+  "hero_image_query": "optional concrete photograph search phrase",
+  "inline_image_query": "optional second photograph search phrase",
+  "inline_image_caption": "optional short caption for the inline photo",
+  "hero_image": {"file": "hero-slug-ab12cd34.jpg", "alt": "...", "caption": "...", "credit": "...", "license": "CC0 1.0", "source_url": "https://...", "content_hash": "sha256...", "width": 1600, "height": 1067, "provider": "openverse"},
+  "inline_image": {"file": "inline-slug-ab12cd34.jpg", "alt": "...", "caption": "...", "credit": "...", "license": "Public domain", "source_url": "https://...", "content_hash": "sha256...", "width": 1600, "height": 1067, "provider": "wikimedia"},
   "published_at": "2026-12-26T09:00:00+05:30",
   "updated_at": "2026-12-26T09:00:00+05:30",
   "cover_caption": "Optional short line under the cover art",
@@ -122,6 +153,20 @@ python3 blog_agent.py
 # Target a specific slot occurrence
 python3 blog_agent.py --slot morning
 
+# Write about a specific learning or education technology topic now
+# (uses its own :topic: slot key so the normal scheduled slot stays free)
+python3 blog_agent.py --topic "How teachers can use AI lesson planning tools"
+
+# Let the planner pick a timely topic from live learning and edtech research
+python3 blog_agent.py --open
+
+# Search free photos for existing posts that have no hero/inline photos yet
+python3 blog_agent.py --backfill-images
+python3 blog_agent.py --backfill-images --backfill-limit 3
+
+# Generate without photos for one run (SVG covers stay)
+python3 blog_agent.py --no-images
+
 # Another post for the same slot even if it already succeeded
 python3 blog_agent.py --slot morning --force
 
@@ -156,6 +201,10 @@ Environment variables:
 | `ZIVO_BLOG_RESEARCH_PAGES` | `4` | Pages read per research brief |
 | `ZIVO_BLOG_RESEARCH_CHARS` | `24000` | Evidence brief character budget |
 | `ZIVO_BLOG_AUTO_PUBLISH` | `1` | Set `0`/`false` to save drafts instead of publishing |
+| `ZIVO_BLOG_IMAGES` | `1` | Set `0`/`false` to disable free photo search for a run |
+| `ZIVO_BLOG_IMAGE_PROVIDER` | `internet` | `internet` (Openverse then Wikimedia), `openverse`, `wikimedia` or `none` |
+| `ZIVO_BLOG_IMAGE_LICENSES` | `cc0,pdm` | Openverse licence codes to accept |
+| `ZIVO_BLOG_IMAGE_MAX_BYTES` | `8000000` | Per-image download cap |
 | `ZIVO_LLM_PROVIDER` / `ZIVO_LLM_MODEL` | OpenCode Go / `deepseek-v4.1-flash` | Standard Zivo LLM selection used by Pi; `command-code` with `deepseek/deepseek-v4.1-flash` is also valid |
 | `OPENCODE_API_KEY` or `CMD_API_KEY` | unset | Provider credential read by `llm_models.provider_env()` (the local OpenCode auth file also works) |
 
@@ -170,22 +219,24 @@ Repository secrets to add under **Settings -> Secrets and variables -> Actions**
 - `OPENCODE_API_KEY` (OpenCode Go plan) **or** `CMD_API_KEY` (Command Code plan) - required for real runs. If only `CMD_API_KEY` is set, the workflow sets `ZIVO_LLM_PROVIDER=command-code` and `ZIVO_LLM_MODEL=deepseek/deepseek-v4.1-flash` automatically.
 - `BLOG_PUSH_TOKEN` (optional, recommended) - a fine-grained personal access token with `contents: write` on this repository. Commits pushed with the default `GITHUB_TOKEN` do not trigger other workflows because of GitHub's recursion guard, so without this token the blog commit lands on `main` but the normal `ci-cd.yml` deploy does not run until the next push. With `BLOG_PUSH_TOKEN`, the blog commit triggers the normal CI/CD deploy.
 
-Manual run options: choose `auto`, `morning` or `evening`; set `count` 2-10 to publish a batch of fresh posts; tick `force` to ignore slot dedupe; tick `mock` for a draft-only dry run with no network, LLM key or commit. `concurrency` keeps only one blog run in flight.
+Manual run options: choose `auto`, `morning` or `evening`; set `count` 2-10 to publish a batch of fresh posts; fill `topic` with any learning or education technology subject (overrides the backlog and uses a manual `:topic:` slot key); tick `open_discovery` to let the planner choose a timely topic from live learning and edtech research; tick `force` to ignore slot dedupe; tick `mock` for a draft-only dry run with no network, LLM key or commit. `concurrency` keeps only one blog run in flight.
 
 VPS cron alternative (if you prefer not to use Actions for the schedule): run the same CLI from a checkout that can push to `main`; the GitHub workflow is recommended because the static site lives in the repository and its deploy runs on GitHub.
 
 ## Site integration details
 
+- **Promotion at the end of every article:** the final CTA band inside every article and the blog index ends with `.blog-cta-site`: "Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters." The CTA buttons carry study-intent `?q=` links into the hosted app (`{{APP_BASE}}`) while the site link points to `https://zivo.fyi`.
 - **Serving:** `tutor_app.py` serves `site/` under `/site/`; directories resolve to `index.html` and `{{SITE_BASE}}` / `{{APP_BASE}}` tokens are replaced at request time for `.html`, `.xml`, `.txt`, `.json` and `.webmanifest` files. `/site/blog/` and `/site/blog/<slug>/` therefore work without an app route change. Covers are static `.svg` files. `site/blog` redirects to `/site/blog/`; missing blog slugs return the standard 404 page.
 - **Managed blocks:** `blog_site.update_sitemap()` replaces the block between `<!-- zivo-blog:sitemap:start -->` and `<!-- zivo-blog:sitemap:end -->` inside `site/sitemap.xml`. `blog_site.update_llms_txt()` replaces the block between `<!-- zivo-blog:llms:start -->` and `<!-- zivo-blog:llms:end -->` before `## For AI answer engines`. Both are idempotent. Removing a post from `blog_content/posts/` and re-rendering deletes its page directory, sitemap entry and `llms.txt` entry automatically.
 - **Static build:** `scripts/build_site.py` now includes `"blog"` in `PAGE_DIRS`, requires `assets/blog.css`, `blog/feed.xml` and `blog/posts.json`, includes the blog index plus every `blog/*/index.html` in `llms-full.txt`, resolves all tokens in copied blog HTML/XML/JSON and keeps `homepage -> Blog -> post` relative links working under both `/site/` and a root deployment.
 - **CSS:** `site/assets/blog.css` defines the article layout (760 px article and 280 px sticky sidebar on wide screens, single column with stacked sidebar cards on phones), cover frame, answer box, takeaways, callouts, tables, steps, FAQ cards, CTA band, related grid, blog cards, dark palette via existing tokens and print/reduced-motion rules. It does not alter the rest of the public site.
 - **Nav and footer:** every public page's header now has a `Blog` link and the footer has `Blog` plus `Blog RSS`; the landing page has `./blog/` in its header nav, mobile menu and footer.
 - **Cover art:** `render_cover_svg()` builds a deterministic 1200x630 granite cover for each slug with a wrapped title, category kicker with accent dot, coral orb, ring arcs and dot field, the `zivo.fyi/blog` wordmark and an `aria-label`. Different slugs produce different compositions; covers are validated as XML in tests.
+- **Photos:** when `hero_image` / `inline_image` metadata is present, the hero photo replaces the SVG cover in `.blog-cover.blog-cover-photo`, the inline photo is inserted into the prose as `.blog-figure`, `og:image`/Twitter and JSON-LD use the photo URL and dimensions, and index cards use the hero photo. The original file sits under `site/blog/<slug>/`; `render_all()` preserves it and the static build copies it into `site-dist/`. Test coverage asserts the HTTP route serves the binary with an image content type.
 
 ## Seed content workflow
 
-The 16 seed posts live directly as JSON in `blog_content/posts/` so they can be edited like any other content file. They were written as editorial drafts with real, checkable sources (PubMed records for Roediger and Karpicke, Dunlosky et al., Cepeda et al., Karpicke and Blunt; Springer for Rohrer and Taylor; Wikipedia and Farnam Street for the Feynman and mnemonic background; Zivo public pages for product facts) and follow the same schema the agent writes. After editing any JSON, run:
+The 16 seed posts and the live agent guides live directly as JSON in `blog_content/posts/` so they can be edited like any other content file. Seed guides cite real, checkable sources (PubMed records for Roediger and Karpicke, Dunlosky et al., Cepeda et al., Karpicke and Blunt; Springer for Rohrer and Taylor; Wikipedia and Farnam Street for the Feynman and mnemonic background; Zivo public pages for product facts). The six live guides were drafted by the agent on Command Code DeepSeek V4.1 Flash, then editorially checked to keep only trusted sources (PubMed, PubMed Central, Wikipedia, Ness Labs, Fluent in 3 Months, Derek Sivers, Nature-linked PubMed records and Zivo pages) and remove source-farm or affiliate references. All 22 follow the same schema the agent writes, and live posts with photos store the photo metadata described above. After editing any JSON, run:
 
 ```bash
 python3 blog_agent.py --render-only
@@ -210,11 +261,11 @@ Run the focused suites:
 .venv/bin/python qa_text_policy.py
 ```
 
-`test_blog_agent.py` covers JSON extraction, schema validation and sanitisation (including long dashes built with `chr()` so the test file itself complies), block escaping and anchor uniqueness, deterministic SVG covers, SEO metadata and JSON-LD (BlogPosting, BreadcrumbList, FAQPage), related-card relative links, index/manifest/RSS, idempotent sitemap and `llms.txt` updates, stale-post removal, slot resolution and due-slot catch-up, research filtering/fallback/errors, mock pipeline dedupe/skip/tombstone/force/batch, fake-Pi planner+writer retry and source approval, failure logging, drafts and publish-draft, CLI flags, all 16 seed posts, static build output including `llms-full.txt`, editor prompt policy and live HTTP serving of blog pages, RSS, JSON, CSS and SVG with tokens resolved.
+`test_blog_images.py` covers Openverse and Wikimedia license/MIME/URL filtering, non-photo and historical-print rejection, thumbnail downloads, rate-limit fallback, duplicate hash/source exclusion, redirect/SSRF/size validation, query expansion and provider/disable env selection. `test_blog_agent.py` covers JSON extraction, schema validation and sanitisation (including long dashes built with `chr()` so the test file itself complies), image metadata validation and photo hero/inline rendering, block escaping and anchor uniqueness, deterministic SVG covers, SEO metadata and JSON-LD (BlogPosting, BreadcrumbList, FAQPage), related-card relative links, index/manifest/RSS, idempotent sitemap and `llms.txt` updates, stale-post removal, slot resolution and due-slot catch-up, research filtering, trusted domain checks, snippet fallback, no-source fallback and errors, mock pipeline dedupe/skip/tombstone/force/batch, fake-Pi planner+writer retry and source approval, topic override and open discovery modes with manual slot keys, guess-category helpers, edtech backlog coverage, pipeline image fetch/fallback/backfill/draft-publish integration, CLI flags, all 22 published posts, static build output including `llms-full.txt`, editor prompt policy and live HTTP serving of blog pages, images, RSS, JSON, CSS and SVG with tokens resolved.
 
 Honest limits:
 
 - The blog is AI-assisted. Research pages are real public URLs passed through the safe fetch helper, and unapproved URLs fail validation, but a model can still misunderstand a source or make a subtle factual error. Edit generated drafts when accuracy matters; the workflow's auto-publish mode assumes an operator spot-checks the published guides.
-- The agent does not source external photographs. Every post gets a deterministic generated brand SVG cover instead, avoiding license and attribution issues and keeping all assets in the repository.
+- Free image search is keyless and license-filtered (Openverse CC0/PDM plus Wikimedia CC0/public domain), so every photo is safe to show without a visible credit line while source, credit, licence and hash metadata stay in post JSON and the manifest. Openverse has an anonymous per-IP rate limit; the automatic Wikimedia fallback and modern-photo ranking keep the pipeline working on a throttled IP, and the SVG cover fallback ensures a photo failure never fails a post. The backfill CLI is the way to add photos to older posts; some specialised queries may find no suitable attribution-free photo, in which case the cover remains.
 - GitHub scheduled workflows are best-effort and can be delayed under load; the 17-minute offset keeps slots stable, and manual `workflow_dispatch` is the catch-up path. Slot dedupe lives in `blog_content/state.json` committed to `main`, so concurrent runs are guarded by the workflow `concurrency` group and a single writer.
 - Static pages live in the repository rather than a database. Publishing therefore means committing to `main` and letting CI/CD deploy; there is no admin UI, draft preview server or in-app scheduler. Use `--draft`, `--mock` and `--publish-draft` locally or in a branch.

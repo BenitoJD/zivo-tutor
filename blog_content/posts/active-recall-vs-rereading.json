@@ -10,12 +10,17 @@
     "Do not open your notes until you have written or said your first answer."
   ],
   "category": "learning-science",
-  "tags": ["active recall", "rereading", "testing effect", "study techniques", "memory"],
+  "tags": [
+    "active recall",
+    "rereading",
+    "testing effect",
+    "study techniques",
+    "memory"
+  ],
   "seo_title": "Active Recall vs Rereading: Why Testing Beats Highlighting",
   "seo_description": "Why active recall beats rereading for memory: the testing effect, the fluency illusion and a five-minute routine to start testing yourself.",
   "published_at": "2026-12-24T09:00:00+05:30",
   "updated_at": "2026-12-24T09:00:00+05:30",
-  "cover_caption": "One page, two methods: one feels easy, one makes the knowledge available later.",
   "cta": {
     "heading": "Try a quick recall check on your notes.",
     "body": "Open Zivo, paste or upload a topic and ask for a quick check. If you miss a question, review the explanation and try again.",
@@ -47,8 +52,8 @@
     {
       "type": "callout",
       "tone": "note",
-      "heading": "A useful test",
-      "body": "If you close the book and cannot say the main idea in two sentences, your review is not finished yet. That is not a failure; it is the exact moment worth spending your next five minutes."
+      "body": "If you close the book and cannot say the main idea in two sentences, your review is not finished yet. That is not a failure; it is the exact moment worth spending your next five minutes.",
+      "heading": "A useful test"
     },
     {
       "type": "heading",
@@ -70,24 +75,56 @@
     },
     {
       "type": "table",
-      "caption": "How to swap recognition tasks for retrieval tasks",
-      "headers": ["Rereading habit", "Active recall swap", "What it trains"],
+      "headers": [
+        "Rereading habit",
+        "Active recall swap",
+        "What it trains"
+      ],
       "rows": [
-        ["Highlighting a heading", "Turn the heading into a question and answer it", "Cued recall"],
-        ["Reading your summary", "Close it and write the summary from memory", "Blank-page retrieval"],
-        ["Reviewing a worked example", "Cover the steps and rebuild the solution", "Problem recall"],
-        ["Watching a video twice", "Pause and explain the idea out loud", "Self-explanation"]
-      ]
+        [
+          "Highlighting a heading",
+          "Turn the heading into a question and answer it",
+          "Cued recall"
+        ],
+        [
+          "Reading your summary",
+          "Close it and write the summary from memory",
+          "Blank-page retrieval"
+        ],
+        [
+          "Reviewing a worked example",
+          "Cover the steps and rebuild the solution",
+          "Problem recall"
+        ],
+        [
+          "Watching a video twice",
+          "Pause and explain the idea out loud",
+          "Self-explanation"
+        ]
+      ],
+      "caption": "How to swap recognition tasks for retrieval tasks"
     },
     {
       "type": "steps",
-      "title": "A five-minute active recall routine",
       "items": [
-        {"title": "Pick one small topic", "text": "Choose a single section, formula set or chapter section so the task is concrete."},
-        {"title": "Brain dump from memory", "text": "Close everything. On a blank page or out loud, write or say everything you can remember for two minutes."},
-        {"title": "Check and mark gaps", "text": "Open your notes and compare. Highlight only the pieces you missed or explained wrongly."},
-        {"title": "Retry the missed pieces", "text": "Close the notes again and retry each gap once. Write one question to review tomorrow."}
-      ]
+        {
+          "title": "Pick one small topic",
+          "text": "Choose a single section, formula set or chapter section so the task is concrete."
+        },
+        {
+          "title": "Brain dump from memory",
+          "text": "Close everything. On a blank page or out loud, write or say everything you can remember for two minutes."
+        },
+        {
+          "title": "Check and mark gaps",
+          "text": "Open your notes and compare. Highlight only the pieces you missed or explained wrongly."
+        },
+        {
+          "title": "Retry the missed pieces",
+          "text": "Close the notes again and retry each gap once. Write one question to review tomorrow."
+        }
+      ],
+      "title": "A five-minute active recall routine"
     },
     {
       "type": "heading",
@@ -133,10 +170,22 @@
     {
       "type": "faq",
       "items": [
-        {"q": "Should I stop rereading completely?", "a": "No. Read to encounter and understand new material. Then close the source and recall. Rereading is a starting step, not the main review method."},
-        {"q": "Is active recall the same as flashcards?", "a": "Flashcards can be one format for active recall, but so are brain dumps, practice questions, teach-back and solving problems without notes. The key is retrieving from memory."},
-        {"q": "How soon should I test myself?", "a": "Test right after learning to catch gaps, then again after a short gap such as a day and again later in the week. The first check does not need to be perfect."},
-        {"q": "What if remembering feels too hard?", "a": "Shrink the material. Recall one definition, one diagram or one process step first, then build up once the small pieces feel available."}
+        {
+          "q": "Should I stop rereading completely?",
+          "a": "No. Read to encounter and understand new material. Then close the source and recall. Rereading is a starting step, not the main review method."
+        },
+        {
+          "q": "Is active recall the same as flashcards?",
+          "a": "Flashcards can be one format for active recall, but so are brain dumps, practice questions, teach-back and solving problems without notes. The key is retrieving from memory."
+        },
+        {
+          "q": "How soon should I test myself?",
+          "a": "Test right after learning to catch gaps, then again after a short gap such as a day and again later in the week. The first check does not need to be perfect."
+        },
+        {
+          "q": "What if remembering feels too hard?",
+          "a": "Shrink the material. Recall one definition, one diagram or one process step first, then build up once the small pieces feel available."
+        }
       ]
     },
     {
@@ -150,8 +199,48 @@
     }
   ],
   "sources": [
-    {"title": "Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention", "url": "https://pubmed.ncbi.nlm.nih.gov/16507066/", "publisher": "PubMed"},
-    {"title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology", "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/", "publisher": "PubMed"},
-    {"title": "Retrieval Practice Produces More Learning than Elaborative Studying with Concept Mapping", "url": "https://pubmed.ncbi.nlm.nih.gov/21252317/", "publisher": "PubMed"}
-  ]
+    {
+      "title": "Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/16507066/",
+      "publisher": "PubMed"
+    },
+    {
+      "title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/",
+      "publisher": "PubMed"
+    },
+    {
+      "title": "Retrieval Practice Produces More Learning than Elaborative Studying with Concept Mapping",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/21252317/",
+      "publisher": "PubMed"
+    }
+  ],
+  "hero_image": {
+    "file": "hero-person-reading-book-library-81c170e5.jpg",
+    "alt": "Active Recall vs Rereading: Why Testing Yourself Beats Highlighting",
+    "caption": "One page, two methods: one feels easy, one makes the knowledge available later.",
+    "credit": "U.S. Air Force photo by Senior Airman Thomas Karol / Wikimedia Commons",
+    "license": "Public domain",
+    "provider": "wikimedia",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Ramstein_Library_hosts_Juneteenth_book_reading_(8489593).jpg",
+    "content_hash": "af46a2aee8ea03ebf1ff2a0a590290f8e58f8d64f1a47d3c6d6a3bc39926c7fc",
+    "width": 1600,
+    "height": 1016
+  },
+  "inline_image": {
+    "file": "inline-person-reading-book-library-8d6835ec.jpg",
+    "alt": "Active Recall vs Rereading: Why Testing Yourself Beats Highlighting",
+    "caption": "One page, two methods: one feels easy, one makes the knowledge available later.",
+    "credit": "U.S. Air Force photo by Senior Airman Thomas Karol / Wikimedia Commons",
+    "license": "Public domain",
+    "provider": "wikimedia",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Ramstein_Library_hosts_Juneteenth_book_reading_(8489594).jpg",
+    "content_hash": "5115cf9ef6402549bd6e71d38d4c7318d2175f999a2fe45a5b0f6ecc912fdb18",
+    "width": 1600,
+    "height": 954
+  },
+  "published": true,
+  "cover_caption": "One page, two methods: one feels easy, one makes the knowledge available later.",
+  "word_count": 1105,
+  "read_time_min": 5
 }

@@ -10,12 +10,17 @@
     "Mix selectively; brand-new topics may need a short block first."
   ],
   "category": "learning-science",
-  "tags": ["interleaving", "mixed practice", "study techniques", "problem solving", "memory"],
+  "tags": [
+    "interleaving",
+    "mixed practice",
+    "study techniques",
+    "problem solving",
+    "memory"
+  ],
   "seo_title": "Interleaving Study Technique: Why Mixing Topics Works",
   "seo_description": "Interleaving mixes related topics and problem types to build discrimination and recall. See when mixing helps, when blocking helps and how to start.",
   "published_at": "2026-12-16T09:00:00+05:30",
   "updated_at": "2026-12-16T09:00:00+05:30",
-  "cover_caption": "Mixed practice asks your brain to choose the right method.",
   "cta": {
     "heading": "Mix two topics in a quick Zivo quiz.",
     "body": "Ask for a short mixed quiz on two topics you already studied, then explain each answer you miss and retry after a gap.",
@@ -65,8 +70,8 @@
     {
       "type": "callout",
       "tone": "note",
-      "heading": "Expect a confidence dip",
-      "body": "The first mixed practice session often has more errors than a blocked set. That is normal. Doing a block first to learn a procedure, then mixing it in later sessions gives you both accuracy and flexible recall."
+      "body": "The first mixed practice session often has more errors than a blocked set. That is normal. Doing a block first to learn a procedure, then mixing it in later sessions gives you both accuracy and flexible recall.",
+      "heading": "Expect a confidence dip"
     },
     {
       "type": "heading",
@@ -88,14 +93,29 @@
     },
     {
       "type": "steps",
-      "title": "Your first mixed set",
       "items": [
-        {"title": "Choose two or three related topics", "text": "Pick topics from the same chapter or family where the question formats look alike. Two is enough to start."},
-        {"title": "Write or collect a small question bank", "text": "Prepare three to five questions per topic before you mix them. Use fresh questions where you can, not only examples already solved."},
-        {"title": "Shuffle in advance", "text": "Mix the questions but keep each one labelled only with its wording, not the method name. The question itself should tell you which tool applies."},
-        {"title": "Explain the choice after each answer", "text": "Before checking the solution, say which method you chose and why. That sentence is the skill interleaving builds."},
-        {"title": "Review the misses", "text": "Write a short rule for each mix-up, such as the term or condition that tells the two cases apart."}
-      ]
+        {
+          "title": "Choose two or three related topics",
+          "text": "Pick topics from the same chapter or family where the question formats look alike. Two is enough to start."
+        },
+        {
+          "title": "Write or collect a small question bank",
+          "text": "Prepare three to five questions per topic before you mix them. Use fresh questions where you can, not only examples already solved."
+        },
+        {
+          "title": "Shuffle in advance",
+          "text": "Mix the questions but keep each one labelled only with its wording, not the method name. The question itself should tell you which tool applies."
+        },
+        {
+          "title": "Explain the choice after each answer",
+          "text": "Before checking the solution, say which method you chose and why. That sentence is the skill interleaving builds."
+        },
+        {
+          "title": "Review the misses",
+          "text": "Write a short rule for each mix-up, such as the term or condition that tells the two cases apart."
+        }
+      ],
+      "title": "Your first mixed set"
     },
     {
       "type": "heading",
@@ -104,15 +124,39 @@
     },
     {
       "type": "table",
-      "caption": "What to mix in common subjects",
-      "headers": ["Subject", "Mix these together", "Skill it builds"],
+      "headers": [
+        "Subject",
+        "Mix these together",
+        "Skill it builds"
+      ],
       "rows": [
-        ["Maths", "Two or three problem types from one unit", "Choosing the right method from the wording"],
-        ["Physics", "Similar-looking force or energy scenarios", "Selecting the correct model and assumptions"],
-        ["Chemistry", "Related reaction types or calculations", "Matching conditions to the correct approach"],
-        ["Language", "Vocabulary recall, sentence translation and verb forms", "Flexible use of words in context"],
-        ["Biology", "Two similar processes such as diffusion and osmosis", "Separating definitions and examples"]
-      ]
+        [
+          "Maths",
+          "Two or three problem types from one unit",
+          "Choosing the right method from the wording"
+        ],
+        [
+          "Physics",
+          "Similar-looking force or energy scenarios",
+          "Selecting the correct model and assumptions"
+        ],
+        [
+          "Chemistry",
+          "Related reaction types or calculations",
+          "Matching conditions to the correct approach"
+        ],
+        [
+          "Language",
+          "Vocabulary recall, sentence translation and verb forms",
+          "Flexible use of words in context"
+        ],
+        [
+          "Biology",
+          "Two similar processes such as diffusion and osmosis",
+          "Separating definitions and examples"
+        ]
+      ],
+      "caption": "What to mix in common subjects"
     },
     {
       "type": "heading",
@@ -135,10 +179,22 @@
     {
       "type": "faq",
       "items": [
-        {"q": "Does interleaving work for every subject?", "a": "It helps most when two or more ideas or procedures look similar and must be told apart. For brand-new skills, start with a short block, then interleave once the basics are usable."},
-        {"q": "Why do I do worse when I mix topics?", "a": "Mixed practice requires you to choose a method, not simply repeat the last one. More errors during practice are expected, as long as you review them and give yourself time to improve."},
-        {"q": "How many topics should I mix?", "a": "Begin with two related topics and three to five questions each. Add a third only when the distinctions between the first two feel clear."},
-        {"q": "Is interleaving better than spaced repetition?", "a": "They solve different parts of the problem. Spacing decides when you review; interleaving decides which related ideas share a session. They work well together."}
+        {
+          "q": "Does interleaving work for every subject?",
+          "a": "It helps most when two or more ideas or procedures look similar and must be told apart. For brand-new skills, start with a short block, then interleave once the basics are usable."
+        },
+        {
+          "q": "Why do I do worse when I mix topics?",
+          "a": "Mixed practice requires you to choose a method, not simply repeat the last one. More errors during practice are expected, as long as you review them and give yourself time to improve."
+        },
+        {
+          "q": "How many topics should I mix?",
+          "a": "Begin with two related topics and three to five questions each. Add a third only when the distinctions between the first two feel clear."
+        },
+        {
+          "q": "Is interleaving better than spaced repetition?",
+          "a": "They solve different parts of the problem. Spacing decides when you review; interleaving decides which related ideas share a session. They work well together."
+        }
       ]
     },
     {
@@ -152,8 +208,48 @@
     }
   ],
   "sources": [
-    {"title": "The shuffling of mathematics problems improves learning", "url": "https://link.springer.com/article/10.1007/s11251-007-9015-8", "publisher": "Springer"},
-    {"title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology", "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/", "publisher": "PubMed"},
-    {"title": "The Learning Scientists - Six Strategies for Effective Learning", "url": "https://www.learningscientists.org/", "publisher": "The Learning Scientists"}
-  ]
+    {
+      "title": "The shuffling of mathematics problems improves learning",
+      "url": "https://link.springer.com/article/10.1007/s11251-007-9015-8",
+      "publisher": "Springer"
+    },
+    {
+      "title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/",
+      "publisher": "PubMed"
+    },
+    {
+      "title": "The Learning Scientists - Six Strategies for Effective Learning",
+      "url": "https://www.learningscientists.org/",
+      "publisher": "The Learning Scientists"
+    }
+  ],
+  "hero_image": {
+    "file": "hero-person-reading-book-library-52c8414a.jpg",
+    "alt": "Interleaving: Why Mixing Topics Makes Learning Stick",
+    "caption": "Mixed practice asks your brain to choose the right method.",
+    "credit": "U.S. Navy photo by Photographer's Mate 2nd Class H. Dwain Willis. / Wikimedia Commons",
+    "license": "Public domain",
+    "provider": "wikimedia",
+    "source_url": "https://commons.wikimedia.org/wiki/File:US_Navy_021213-N-1058W-003_reading_a_book_in_the_Truman%27s_library.jpg",
+    "content_hash": "1d050119c4f58db351b7915c119a13640e6ff39fd7c298d0e59d187f8181811a",
+    "width": 1600,
+    "height": 1143
+  },
+  "inline_image": {
+    "file": "inline-person-reading-book-library-d305c28a.jpg",
+    "alt": "Interleaving: Why Mixing Topics Makes Learning Stick",
+    "caption": "Mixed practice asks your brain to choose the right method.",
+    "credit": "NPS Photo / Wikimedia Commons",
+    "license": "Public domain",
+    "provider": "wikimedia",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Park_Ranger_reading_a_book_to_children_at_a_library_reading_program_(d831107c-a121-4c00-a7ea-6714d13bc17b).jpg",
+    "content_hash": "637a7482f696e4b948bf03c4c961bf91691a7ceea7f1401424af75778db2213c",
+    "width": 1600,
+    "height": 2133
+  },
+  "published": true,
+  "cover_caption": "Mixed practice asks your brain to choose the right method.",
+  "word_count": 1282,
+  "read_time_min": 6
 }

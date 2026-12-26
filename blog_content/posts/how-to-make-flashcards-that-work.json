@@ -10,12 +10,17 @@
     "Split or rewrite cards you miss repeatedly instead of forcing them."
   ],
   "category": "study-systems",
-  "tags": ["flashcards", "active recall", "spaced repetition", "study notes", "memory"],
+  "tags": [
+    "flashcards",
+    "active recall",
+    "spaced repetition",
+    "study notes",
+    "memory"
+  ],
   "seo_title": "How to Make Flashcards That Work: Rules and Examples",
   "seo_description": "How to make flashcards that work: one-idea cards, active recall prompts, good and bad examples, cloze rules and spaced review habits.",
   "published_at": "2026-12-12T09:00:00+05:30",
   "updated_at": "2026-12-12T09:00:00+05:30",
-  "cover_caption": "A flashcard is a question that makes memory work, not a mini summary.",
   "cta": {
     "heading": "Turn your notes into review cards.",
     "body": "Bring a chapter or pasted notes to Zivo, generate a flashcard set and let the review queue schedule the checks.",
@@ -60,15 +65,39 @@
     },
     {
       "type": "table",
-      "caption": "Rewrite vague cards into specific retrieval prompts",
-      "headers": ["Weak card", "Strong card", "Why"],
+      "headers": [
+        "Weak card",
+        "Strong card",
+        "Why"
+      ],
       "rows": [
-        ["Cell division", "What role do spindle fibres play in moving chromosomes?", "One specific process"],
-        ["Photosynthesis notes", "Which two stages of photosynthesis happen in the chloroplast?", "Cue for two named stages"],
-        ["Formula for speed", "A car travels 120 km in 2 hours. What speed does that show?", "Applies the formula"],
-        ["Chapter 4 summary", "Why does an enzyme stop working at very high heat?", "One causal explanation"],
-        ["French Revolution causes", "Which tax or privilege issue fuelled the 1789 crisis?", "Specific recall target"]
-      ]
+        [
+          "Cell division",
+          "What role do spindle fibres play in moving chromosomes?",
+          "One specific process"
+        ],
+        [
+          "Photosynthesis notes",
+          "Which two stages of photosynthesis happen in the chloroplast?",
+          "Cue for two named stages"
+        ],
+        [
+          "Formula for speed",
+          "A car travels 120 km in 2 hours. What speed does that show?",
+          "Applies the formula"
+        ],
+        [
+          "Chapter 4 summary",
+          "Why does an enzyme stop working at very high heat?",
+          "One causal explanation"
+        ],
+        [
+          "French Revolution causes",
+          "Which tax or privilege issue fuelled the 1789 crisis?",
+          "Specific recall target"
+        ]
+      ],
+      "caption": "Rewrite vague cards into specific retrieval prompts"
     },
     {
       "type": "paragraph",
@@ -77,8 +106,8 @@
     {
       "type": "callout",
       "tone": "note",
-      "heading": "Short, not cryptic",
-      "body": "A good card is short but unambiguous. If the front can be read in two ways, add one clarifying word. If the answer needs a diagram, use a diagram card rather than a dense text card."
+      "body": "A good card is short but unambiguous. If the front can be read in two ways, add one clarifying word. If the answer needs a diagram, use a diagram card rather than a dense text card.",
+      "heading": "Short, not cryptic"
     },
     {
       "type": "heading",
@@ -91,13 +120,25 @@
     },
     {
       "type": "steps",
-      "title": "Write a card from a page of notes",
       "items": [
-        {"title": "Find one testable idea", "text": "Look for a definition, cause, comparison, formula condition or key example."},
-        {"title": "Ask a question about it", "text": "Write the question without copying the heading. Make sure there is one best answer."},
-        {"title": "Answer in your own words", "text": "Keep the answer short. Add a small example only if it helps you judge your recall."},
-        {"title": "Check the card after a day", "text": "Answer from memory before flipping. If you miss it twice, split or clarify the card."}
-      ]
+        {
+          "title": "Find one testable idea",
+          "text": "Look for a definition, cause, comparison, formula condition or key example."
+        },
+        {
+          "title": "Ask a question about it",
+          "text": "Write the question without copying the heading. Make sure there is one best answer."
+        },
+        {
+          "title": "Answer in your own words",
+          "text": "Keep the answer short. Add a small example only if it helps you judge your recall."
+        },
+        {
+          "title": "Check the card after a day",
+          "text": "Answer from memory before flipping. If you miss it twice, split or clarify the card."
+        }
+      ],
+      "title": "Write a card from a page of notes"
     },
     {
       "type": "heading",
@@ -149,10 +190,22 @@
     {
       "type": "faq",
       "items": [
-        {"q": "How many flashcards should I make?", "a": "Start with five to ten for one small topic. Add more only after you have reviewed the first set once or twice. A smaller set that gets used beats a giant deck that is never opened."},
-        {"q": "Are image flashcards useful?", "a": "Yes for diagrams, maps, processes and structures. Ask yourself to label parts, redraw a path or explain an arrow. Keep text minimal so the picture is not hiding the answer."},
-        {"q": "Can I make flashcards from my PDF notes?", "a": "Zivo can turn uploaded notes or a lesson into a flashcard deck through Notes studio. Review and edit the cards before studying them so each card matches your exam wording and one clear idea."},
-        {"q": "What if I keep failing one card?", "a": "Rewrite it. Make the cue more specific, split the answer into two cards or add a small example. A stubborn card usually signals that the material is too large or unclear, not that you are bad at memorising."}
+        {
+          "q": "How many flashcards should I make?",
+          "a": "Start with five to ten for one small topic. Add more only after you have reviewed the first set once or twice. A smaller set that gets used beats a giant deck that is never opened."
+        },
+        {
+          "q": "Are image flashcards useful?",
+          "a": "Yes for diagrams, maps, processes and structures. Ask yourself to label parts, redraw a path or explain an arrow. Keep text minimal so the picture is not hiding the answer."
+        },
+        {
+          "q": "Can I make flashcards from my PDF notes?",
+          "a": "Zivo can turn uploaded notes or a lesson into a flashcard deck through Notes studio. Review and edit the cards before studying them so each card matches your exam wording and one clear idea."
+        },
+        {
+          "q": "What if I keep failing one card?",
+          "a": "Rewrite it. Make the cue more specific, split the answer into two cards or add a small example. A stubborn card usually signals that the material is too large or unclear, not that you are bad at memorising."
+        }
       ]
     },
     {
@@ -166,8 +219,48 @@
     }
   ],
   "sources": [
-    {"title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology", "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/", "publisher": "PubMed"},
-    {"title": "The Learning Scientists - Six Strategies for Effective Learning", "url": "https://www.learningscientists.org/", "publisher": "The Learning Scientists"},
-    {"title": "Zivo FAQ - study blocks, flashcards and review", "url": "https://zivo.fyi/site/faq/", "publisher": "Zivo"}
-  ]
+    {
+      "title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/",
+      "publisher": "PubMed"
+    },
+    {
+      "title": "The Learning Scientists - Six Strategies for Effective Learning",
+      "url": "https://www.learningscientists.org/",
+      "publisher": "The Learning Scientists"
+    },
+    {
+      "title": "Zivo FAQ - study blocks, flashcards and review",
+      "url": "https://zivo.fyi/site/faq/",
+      "publisher": "Zivo"
+    }
+  ],
+  "hero_image": {
+    "file": "hero-study-desk-notebook-pen-c7fdbee7.jpg",
+    "alt": "How to Make Flashcards That Work (Rules, Examples and Mistakes)",
+    "caption": "A flashcard is a question that makes memory work, not a mini summary.",
+    "credit": "Nguyen Nguyen / stocksnap",
+    "license": "CC0 1.0",
+    "provider": "openverse",
+    "source_url": "https://stocksnap.io/photo/notebook-pen-0AXTVI7JB2",
+    "content_hash": "b7f98e5f1609666ee14261f271b9cfe26544fa2bcee29a8480bbdf2a1fe1d81d",
+    "width": 5184,
+    "height": 3456
+  },
+  "inline_image": {
+    "file": "inline-study-desk-notebook-pen-8bbb5bfa.jpg",
+    "alt": "How to Make Flashcards That Work (Rules, Examples and Mistakes)",
+    "caption": "A flashcard is a question that makes memory work, not a mini summary.",
+    "credit": "Nguyen Nguyen / stocksnap",
+    "license": "CC0 1.0",
+    "provider": "openverse",
+    "source_url": "https://stocksnap.io/photo/laptop-apple-NJRGIZAC8M",
+    "content_hash": "ecfb1b66caf51844f7d901c4f4b15eaa801b6a62613b869b51ed044ed2ac0a39",
+    "width": 5184,
+    "height": 3456
+  },
+  "published": true,
+  "cover_caption": "A flashcard is a question that makes memory work, not a mini summary.",
+  "word_count": 1345,
+  "read_time_min": 6
 }

@@ -10,12 +10,17 @@
     "A review queue removes the guesswork about what to study today."
   ],
   "category": "study-systems",
-  "tags": ["spaced repetition", "review schedule", "spaced practice", "study plan", "memory"],
+  "tags": [
+    "spaced repetition",
+    "review schedule",
+    "spaced practice",
+    "study plan",
+    "memory"
+  ],
   "seo_title": "Spaced Repetition Schedule: A Simple Review Plan That Sticks",
   "seo_description": "A simple spaced repetition schedule that sticks: day 1, 3, 7, 14 and 30 reviews, with tips for shaky topics and a Zivo review queue.",
   "published_at": "2026-12-22T09:00:00+05:30",
   "updated_at": "2026-12-22T09:00:00+05:30",
-  "cover_caption": "Small reviews at growing gaps keep memory easier to reach.",
   "cta": {
     "heading": "Let Zivo schedule the next review.",
     "body": "Ask Zivo for a quick check or flashcard set, then answer the due items in the review queue at the moment they start to fade.",
@@ -47,8 +52,8 @@
     {
       "type": "callout",
       "tone": "note",
-      "heading": "A small gap is useful",
-      "body": "If you have to pause for a few seconds before answering a review question, that is a good sign. Use the pause, give your best answer, then check. The effort of searching for the idea is what makes the next recall more likely."
+      "body": "If you have to pause for a few seconds before answering a review question, that is a good sign. Use the pause, give your best answer, then check. The effort of searching for the idea is what makes the next recall more likely.",
+      "heading": "A small gap is useful"
     },
     {
       "type": "heading",
@@ -57,15 +62,45 @@
     },
     {
       "type": "table",
-      "caption": "Starter schedule for one topic; adjust the later gaps after you see how each review feels",
-      "headers": ["Review", "When", "Task", "Time"],
+      "headers": [
+        "Review",
+        "When",
+        "Task",
+        "Time"
+      ],
       "rows": [
-        ["First check", "Later the same day", "Close notes and explain the main idea aloud", "3 minutes"],
-        ["Second check", "2 or 3 days later", "Answer three questions from memory", "5 minutes"],
-        ["Third check", "7 days later", "Blank-page brain dump, then correct it", "8 minutes"],
-        ["Fourth check", "14 days later", "Mix this topic with two older topics", "10 minutes"],
-        ["Fifth check", "30 days later", "One application problem and a teach-back", "10 minutes"]
-      ]
+        [
+          "First check",
+          "Later the same day",
+          "Close notes and explain the main idea aloud",
+          "3 minutes"
+        ],
+        [
+          "Second check",
+          "2 or 3 days later",
+          "Answer three questions from memory",
+          "5 minutes"
+        ],
+        [
+          "Third check",
+          "7 days later",
+          "Blank-page brain dump, then correct it",
+          "8 minutes"
+        ],
+        [
+          "Fourth check",
+          "14 days later",
+          "Mix this topic with two older topics",
+          "10 minutes"
+        ],
+        [
+          "Fifth check",
+          "30 days later",
+          "One application problem and a teach-back",
+          "10 minutes"
+        ]
+      ],
+      "caption": "Starter schedule for one topic; adjust the later gaps after you see how each review feels"
     },
     {
       "type": "paragraph",
@@ -73,13 +108,25 @@
     },
     {
       "type": "steps",
-      "title": "Set up one topic in five minutes",
       "items": [
-        {"title": "Write one clear question per idea", "text": "Use small prompts such as 'What does this enzyme do?' or 'How do I choose this method?' instead of copying whole paragraphs."},
-        {"title": "Answer without looking", "text": "Say or write your answer, then check the source and mark one part you missed."},
-        {"title": "Choose the next date", "text": "If the answer was correct and reasonably quick, move to the next longer gap. If it was shaky, repeat sooner."},
-        {"title": "Put the date where you will see it", "text": "Use a calendar reminder, a paper box or a review queue. If it is not visible on the day, it will quietly disappear."}
-      ]
+        {
+          "title": "Write one clear question per idea",
+          "text": "Use small prompts such as 'What does this enzyme do?' or 'How do I choose this method?' instead of copying whole paragraphs."
+        },
+        {
+          "title": "Answer without looking",
+          "text": "Say or write your answer, then check the source and mark one part you missed."
+        },
+        {
+          "title": "Choose the next date",
+          "text": "If the answer was correct and reasonably quick, move to the next longer gap. If it was shaky, repeat sooner."
+        },
+        {
+          "title": "Put the date where you will see it",
+          "text": "Use a calendar reminder, a paper box or a review queue. If it is not visible on the day, it will quietly disappear."
+        }
+      ],
+      "title": "Set up one topic in five minutes"
     },
     {
       "type": "heading",
@@ -129,10 +176,22 @@
     {
       "type": "faq",
       "items": [
-        {"q": "How many times should I review a topic?", "a": "Plan several short reviews at growing gaps, for example later the same day, in a few days, after a week, after two weeks and after a month. Adjust the later gaps based on how easily you recall the idea."},
-        {"q": "What if I review too late and forget everything?", "a": "Shorten the next gap and check the source briefly. Then try a fresh recall from memory. A missed review is a prompt to adjust the schedule, not a reason to restart the whole subject."},
-        {"q": "Can I use spaced repetition for maths and science?", "a": "Yes. Review definitions, formula conditions, diagram labels and the first step of common problem types. Pair those cards with fresh worked problems so recall connects to solving."},
-        {"q": "Do I need software for spaced repetition?", "a": "No. A notebook with dated boxes or a calendar can run the same idea. A review queue is convenient because it handles the dates and mixes due topics for you."}
+        {
+          "q": "How many times should I review a topic?",
+          "a": "Plan several short reviews at growing gaps, for example later the same day, in a few days, after a week, after two weeks and after a month. Adjust the later gaps based on how easily you recall the idea."
+        },
+        {
+          "q": "What if I review too late and forget everything?",
+          "a": "Shorten the next gap and check the source briefly. Then try a fresh recall from memory. A missed review is a prompt to adjust the schedule, not a reason to restart the whole subject."
+        },
+        {
+          "q": "Can I use spaced repetition for maths and science?",
+          "a": "Yes. Review definitions, formula conditions, diagram labels and the first step of common problem types. Pair those cards with fresh worked problems so recall connects to solving."
+        },
+        {
+          "q": "Do I need software for spaced repetition?",
+          "a": "No. A notebook with dated boxes or a calendar can run the same idea. A review queue is convenient because it handles the dates and mixes due topics for you."
+        }
       ]
     },
     {
@@ -146,8 +205,48 @@
     }
   ],
   "sources": [
-    {"title": "Distributed practice in verbal recall tasks: A review and quantitative synthesis", "url": "https://pubmed.ncbi.nlm.nih.gov/16719566/", "publisher": "PubMed"},
-    {"title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology", "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/", "publisher": "PubMed"},
-    {"title": "How Zivo teaches - spaced review and the Learning Ledger", "url": "https://zivo.fyi/site/how-it-works/", "publisher": "Zivo"}
-  ]
+    {
+      "title": "Distributed practice in verbal recall tasks: A review and quantitative synthesis",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/16719566/",
+      "publisher": "PubMed"
+    },
+    {
+      "title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/",
+      "publisher": "PubMed"
+    },
+    {
+      "title": "How Zivo teaches - spaced review and the Learning Ledger",
+      "url": "https://zivo.fyi/site/how-it-works/",
+      "publisher": "Zivo"
+    }
+  ],
+  "hero_image": {
+    "file": "hero-study-desk-notebook-pen-44f59e91.jpg",
+    "alt": "Spaced Repetition: A Simple Review Schedule That Sticks",
+    "caption": "Small reviews at growing gaps keep memory easier to reach.",
+    "credit": "Jeffrey Betts / stocksnap",
+    "license": "CC0 1.0",
+    "provider": "openverse",
+    "source_url": "https://stocksnap.io/photo/keyboard-office-WUS8HLVL56",
+    "content_hash": "a8c25e41b2fd3e21551f9624507d39780e50b36fe77b2efc64c20d38d54c191e",
+    "width": 4608,
+    "height": 3456
+  },
+  "inline_image": {
+    "file": "inline-stack-of-notebooks-and-pens-on-a-cd836657.jpg",
+    "alt": "Spaced Repetition: A Simple Review Schedule That Sticks",
+    "caption": "Small reviews at growing gaps keep memory easier to reach.",
+    "credit": "Candace McDaniel / stocksnap",
+    "license": "CC0 1.0",
+    "provider": "openverse",
+    "source_url": "https://stocksnap.io/photo/book-interior-KLXLJSBKJI",
+    "content_hash": "b8e39cdec7506819e70b1b5001c27f654a8378f51fe59ce442068d8a42c6f651",
+    "width": 4608,
+    "height": 3072
+  },
+  "published": true,
+  "cover_caption": "Small reviews at growing gaps keep memory easier to reach.",
+  "word_count": 1213,
+  "read_time_min": 6
 }

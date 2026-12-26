@@ -10,12 +10,17 @@
     "Use short spoken recaps and let a tutor or friend ask follow-up questions."
   ],
   "category": "learning-science",
-  "tags": ["study out loud", "self explanation", "oral recall", "teach back", "voice study"],
+  "tags": [
+    "study out loud",
+    "self explanation",
+    "oral recall",
+    "teach back",
+    "voice study"
+  ],
   "seo_title": "How to Study Out Loud: Why Talking Through Ideas Works",
   "seo_description": "How to study out loud: spoken recall, self-explanation, teach-back, oral quizzes and walk-and-recall routines that improve memory and understanding.",
   "published_at": "2026-12-02T09:00:00+05:30",
   "updated_at": "2026-12-02T09:00:00+05:30",
-  "cover_caption": "Saying an idea aloud turns recognition into production.",
   "cta": {
     "heading": "Say it out loud with Zivo.",
     "body": "Tap the orb, explain a topic in your own words and get a follow-up question or a quick check based on what you said.",
@@ -43,8 +48,8 @@
     {
       "type": "callout",
       "tone": "tip",
-      "heading": "One idea, one breath",
-      "body": "Explain one concept in a couple of short sentences before adding detail. If you run out of breath before reaching the point, the explanation is probably too tangled to recall under pressure."
+      "body": "Explain one concept in a couple of short sentences before adding detail. If you run out of breath before reaching the point, the explanation is probably too tangled to recall under pressure.",
+      "heading": "One idea, one breath"
     },
     {
       "type": "heading",
@@ -53,15 +58,33 @@
     },
     {
       "type": "steps",
-      "title": "Pick one for today",
       "items": [
-        {"title": "Spoken recall", "text": "Look away from the page and state what you remember about a heading. Then open the book and mark the missing pieces."},
-        {"title": "Teach a pretend student", "text": "Explain a topic to an empty chair as if the listener is twelve years old. Notice any jargon you use without defining it."},
-        {"title": "Say the answer before checking", "text": "For each quiz or flashcard prompt, answer out loud, then check the feedback and correct one detail."},
-        {"title": "Walk and recall", "text": "During a short walk, explain three ideas from today's lesson without notes. On returning, write the one that felt weakest."},
-        {"title": "Two-minute recap", "text": "At the end of a study block, record or speak a summary of what you learned, what is still unclear and what to review next."},
-        {"title": "Ask for a follow-up", "text": "Explain a concept to a tutor or study partner and invite one probing question. Answer it before asking whether you were right."}
-      ]
+        {
+          "title": "Spoken recall",
+          "text": "Look away from the page and state what you remember about a heading. Then open the book and mark the missing pieces."
+        },
+        {
+          "title": "Teach a pretend student",
+          "text": "Explain a topic to an empty chair as if the listener is twelve years old. Notice any jargon you use without defining it."
+        },
+        {
+          "title": "Say the answer before checking",
+          "text": "For each quiz or flashcard prompt, answer out loud, then check the feedback and correct one detail."
+        },
+        {
+          "title": "Walk and recall",
+          "text": "During a short walk, explain three ideas from today's lesson without notes. On returning, write the one that felt weakest."
+        },
+        {
+          "title": "Two-minute recap",
+          "text": "At the end of a study block, record or speak a summary of what you learned, what is still unclear and what to review next."
+        },
+        {
+          "title": "Ask for a follow-up",
+          "text": "Explain a concept to a tutor or study partner and invite one probing question. Answer it before asking whether you were right."
+        }
+      ],
+      "title": "Pick one for today"
     },
     {
       "type": "heading",
@@ -83,15 +106,39 @@
     },
     {
       "type": "table",
-      "caption": "Turn silent habits into spoken recall",
-      "headers": ["Silent habit", "Spoken version", "What it trains"],
+      "headers": [
+        "Silent habit",
+        "Spoken version",
+        "What it trains"
+      ],
       "rows": [
-        ["Rereading a summary", "Close it and say the summary from memory", "Retrieval and organisation"],
-        ["Highlighting a diagram", "Describe the diagram with your eyes shut or turned away", "Recall of parts and order"],
-        ["Reading a definition", "Define the term aloud, then give an example", "Definition plus application"],
-        ["Thinking through a quiz", "Answer the question aloud before checking", "Committed recall and correction"],
-        ["Passively finishing a chapter", "Say the main claim and one limitation", "Understanding and critique"]
-      ]
+        [
+          "Rereading a summary",
+          "Close it and say the summary from memory",
+          "Retrieval and organisation"
+        ],
+        [
+          "Highlighting a diagram",
+          "Describe the diagram with your eyes shut or turned away",
+          "Recall of parts and order"
+        ],
+        [
+          "Reading a definition",
+          "Define the term aloud, then give an example",
+          "Definition plus application"
+        ],
+        [
+          "Thinking through a quiz",
+          "Answer the question aloud before checking",
+          "Committed recall and correction"
+        ],
+        [
+          "Passively finishing a chapter",
+          "Say the main claim and one limitation",
+          "Understanding and critique"
+        ]
+      ],
+      "caption": "Turn silent habits into spoken recall"
     },
     {
       "type": "heading",
@@ -133,10 +180,22 @@
     {
       "type": "faq",
       "items": [
-        {"q": "Is studying out loud better than studying silently?", "a": "It can be, because speaking adds a clear retrieval attempt and makes gaps audible. Silent recall also works. The key feature is answering from memory, not the volume of your voice."},
-        {"q": "What if I feel embarrassed to speak while studying?", "a": "Whisper, use a voice note or practise in a private space. A pretend listener or a tutor that asks one follow-up question can help you keep going. A two-minute spoken explanation is enough to start."},
-        {"q": "Does reading notes aloud count as active recall?", "a": "Usually not. Reading aloud with the page visible is a reading task. Close the notes and explain from memory, then reopen them only to check."},
-        {"q": "How does Zivo handle spoken explanations?", "a": "Zivo transcribes your speech through DeepInfra Nemotron, sends your turn to the tutor and can reply with text and synthesized speech. You can type instead if you prefer a text-only session."}
+        {
+          "q": "Is studying out loud better than studying silently?",
+          "a": "It can be, because speaking adds a clear retrieval attempt and makes gaps audible. Silent recall also works. The key feature is answering from memory, not the volume of your voice."
+        },
+        {
+          "q": "What if I feel embarrassed to speak while studying?",
+          "a": "Whisper, use a voice note or practise in a private space. A pretend listener or a tutor that asks one follow-up question can help you keep going. A two-minute spoken explanation is enough to start."
+        },
+        {
+          "q": "Does reading notes aloud count as active recall?",
+          "a": "Usually not. Reading aloud with the page visible is a reading task. Close the notes and explain from memory, then reopen them only to check."
+        },
+        {
+          "q": "How does Zivo handle spoken explanations?",
+          "a": "Zivo transcribes your speech through DeepInfra Nemotron, sends your turn to the tutor and can reply with text and synthesized speech. You can type instead if you prefer a text-only session."
+        }
       ]
     },
     {
@@ -150,8 +209,48 @@
     }
   ],
   "sources": [
-    {"title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology", "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/", "publisher": "PubMed"},
-    {"title": "Retrieval Practice Produces More Learning than Elaborative Studying with Concept Mapping", "url": "https://pubmed.ncbi.nlm.nih.gov/21252317/", "publisher": "PubMed"},
-    {"title": "How Zivo teaches - voice-first tutoring and oral recall", "url": "https://zivo.fyi/site/how-it-works/", "publisher": "Zivo"}
-  ]
+    {
+      "title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/",
+      "publisher": "PubMed"
+    },
+    {
+      "title": "Retrieval Practice Produces More Learning than Elaborative Studying with Concept Mapping",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/21252317/",
+      "publisher": "PubMed"
+    },
+    {
+      "title": "How Zivo teaches - voice-first tutoring and oral recall",
+      "url": "https://zivo.fyi/site/how-it-works/",
+      "publisher": "Zivo"
+    }
+  ],
+  "hero_image": {
+    "file": "hero-university-library-bookshelves-a-d4213042.jpg",
+    "alt": "How to Study Out Loud: Why Talking Through Ideas Works",
+    "caption": "Saying an idea aloud turns recognition into production.",
+    "credit": "Sona canacona / Wikimedia Commons",
+    "license": "CC0",
+    "provider": "wikimedia",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Goa_university_inside_library_pic.jpg",
+    "content_hash": "df860f2cf9988c7609ab19fdb29230a758c4deabb9f458c672deb83530cbefec",
+    "width": 1600,
+    "height": 2843
+  },
+  "inline_image": {
+    "file": "inline-person-reading-a-book-in-a-libra-9cb8af1e.jpg",
+    "alt": "How to Study Out Loud: Why Talking Through Ideas Works",
+    "caption": "Saying an idea aloud turns recognition into production.",
+    "credit": "Percy Benzie Abery / Wikimedia Commons",
+    "license": "CC0",
+    "provider": "wikimedia",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Portrait_of_boy_reading_a_book_(1293749).jpg",
+    "content_hash": "90073b288cafaa5a05da11b1ecb13e0e3d15ce1896caefb62f012c27f918c8dc",
+    "width": 1000,
+    "height": 1401
+  },
+  "published": true,
+  "cover_caption": "Saying an idea aloud turns recognition into production.",
+  "word_count": 1304,
+  "read_time_min": 6
 }

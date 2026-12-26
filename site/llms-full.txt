@@ -1306,11 +1306,11 @@ Latest guide
 
 ## Start here
 
-Learning Science 26 December 2026 · 7 min read
+Zivo Guides 26 December 2026 · 7 min read
 
-### How to Learn Faster: 9 Evidence-Based Techniques That Actually Work
+### Zivo vs Anki: Where Spaced Review Fits Best
 
-Nine practical, research-backed study techniques that help you learn faster and remember longer, with a first move for each one.
+Anki schedules better, a tutor explains better. A plain guide to which review items belong in a long-running deck and which should come from your own uploads.
 Read article ↗
 
 Learning Science
@@ -1318,6 +1318,13 @@ Learning Science
 ## Learning Science
 
 How memory, attention and retrieval actually work, translated into study moves you can use today.
+
+Learning Science 26 December 2026 · 7 min read
+
+### How to Learn Faster: 9 Evidence-Based Techniques That Actually Work
+
+Nine practical, research-backed study techniques that help you learn faster and remember longer, with a first move for each one.
+Read article ↗
 
 Learning Science 24 December 2026 · 5 min read
 
@@ -1367,6 +1374,13 @@ Study Systems
 
 Notes, flashcards, schedules and routines that survive a busy week.
 
+Study Systems 26 December 2026 · 7 min read
+
+### How to Learn a Language Faster: A Routine That Fits Your Day
+
+Build a weekly language routine around short daily input, a small spaced repetition deck and a quick speaking slot, starting with ten minutes.
+Read article ↗
+
 Study Systems 22 December 2026 · 6 min read
 
 ### Spaced Repetition: A Simple Review Schedule That Sticks
@@ -1401,6 +1415,13 @@ Exam Prep
 
 Plans and practice habits for tests, revision weeks and the night before.
 
+Exam Prep 26 December 2026 · 9 min read
+
+### How to Use an AI Tutor for Exam Prep Without Over-Reliance
+
+An AI tutor can write practice questions, check your reasoning and plan revision, but the recall has to be yours. Here is a simple exam prep loop that keeps the thinking on your side of the desk.
+Read article ↗
+
 Exam Prep 18 December 2026 · 6 min read
 
 ### How to Study for Exams Without Cramming: A 7-Day Plan
@@ -1421,6 +1442,13 @@ AI & Learning
 
 Using AI tutors and study tools with clear eyes, honest limits and good habits.
 
+AI & Learning 26 December 2026 · 7 min read
+
+### How to Study With an AI Tutor Without Letting It Do the Thinking
+
+AI tutors can make studying feel effortless while you learn very little. Here are prompt patterns, checks and a short routine that keep the thinking on your side.
+Read article ↗
+
 AI & Learning 14 December 2026 · 6 min read
 
 ### AI Tutor vs Chatbot: How to Use AI So You Actually Learn
@@ -1428,11 +1456,38 @@ AI & Learning 14 December 2026 · 6 min read
 An AI chatbot hands you an answer. A good AI tutor makes you explain, check and retrieve. Here is how to tell the difference and use AI without skipping the learning.
 Read article ↗
 
+Education Technology
+
+## Education Technology
+
+AI tutors, classroom tools, online learning and the evidence behind education technology.
+
+Education Technology 26 December 2026 · 9 min read
+
+### What Is an AI Tutor? A Plain-Language Guide for Students and Teachers
+
+An AI tutor is more than a chat window: it keeps a record of what you know, makes you try first and checks you later. Here is how to tell one from a chatbot and use it well.
+Read article ↗
+
 Zivo Guides
 
 ## Zivo Guides
 
 Practical ways to study with Zivo's workspace, from uploads to review reminders.
+
+Zivo Guides 26 December 2026 · 7 min read
+
+### Zivo vs Anki: Where Spaced Review Fits Best
+
+Anki schedules better, a tutor explains better. A plain guide to which review items belong in a long-running deck and which should come from your own uploads.
+Read article ↗
+
+Zivo Guides 26 December 2026 · 8 min read
+
+### How to Study With Audiobooks: Active Listening That Actually Sticks
+
+Audio learning works when listening stops being background noise: pick the right chapters, follow along with small cues, and finish each chapter with a short recall check.
+Read article ↗
 
 Zivo Guides 28 November 2026 · 6 min read
 
@@ -1455,6 +1510,8 @@ Learn anything, out loud
 Open Zivo, bring your notes or ask a question, and get an explanation, a quick check and a review plan.
 
 Open Zivo free See how Zivo teaches
+
+Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
 
 
 ---
@@ -1496,6 +1553,7 @@ None of this means a textbook is useless. Reading is how you encounter new ideas
 A useful test
 
 If you close the book and cannot say the main idea in two sentences, your review is not finished yet. That is not a failure; it is the exact moment worth spending your next five minutes.
+One page, two methods: one feels easy, one makes the knowledge available later.
 
 ## The testing effect: why pulling beats pushing
 
@@ -1594,6 +1652,8 @@ Open Zivo, paste or upload a topic and ask for a quick check. If you miss a ques
 
 Quiz me in Zivo Quiz me instead
 
+Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
+
 Study this with Zivo
 Bring your notes, get a clear explanation, a quick check and review reminders.
 Quiz me in Zivo
@@ -1624,6 +1684,201 @@ Learning Science 16 December 2026 · 6 min read
 ### Interleaving: Why Mixing Topics Makes Learning Stick
 
 Interleaving means mixing related topics or problem types in one practice session. Learn when it helps, when it does not and how to try it without frustration.
+Read article ↗
+
+
+---
+
+Exam Prep
+
+# How to Use an AI Tutor for Exam Prep Without Over-Reliance
+
+An AI tutor can write practice questions, check your reasoning and plan revision, but the recall has to be yours. Here is a simple exam prep loop that keeps the thinking on your side of the desk.
+
+Exam Prep By Zivo Learning Team · 26 December 2026 · 9 min read
+
+How to Use an AI Tutor for Exam Prep Without Over-Reliance
+
+The short answer
+
+Use an AI tutor for the parts it does well, which are generating practice questions, checking your reasoning and keeping a revision plan, and keep the answering, marking and closed-book recall for yourself. Start with a short diagnostic, write your own answer and mark it before asking for feedback, and close the chat before every timed attempt.
+
+## Key takeaways
+
+- Open with a ten-minute diagnostic so the first session finds weak topics instead of re-explaining what you already know.
+
+- Ask for questions that force recall: one fact per question, no yes or no items, plus why and what-happens-if questions built only from your notes.
+
+- Answer in full and mark yourself before asking for feedback, then ask only about the gap.
+
+- Log every miss in one line and let the log choose the next practice questions.
+
+- Close the chat and test under timed conditions. If you cannot answer without help, the topic is not finished.
+
+Two weeks before a biology exam, you open an AI tutor and type: explain cellular respiration. The explanation comes back clean, ordered and easy to follow. You read it, nod, and move to the next chapter. A week later a practice paper asks what happens to pyruvate when oxygen is low, and your mind goes blank.
+
+That gap is not a knowledge problem. It is a rehearsal problem. An AI tutor is genuinely good at explaining a topic, generating questions on demand and organising a revision plan. It cannot build the memory you need on exam day, because pulling an answer out of your own head is what does that. Study Harder AI puts the same point plainly: rereading notes and watching summaries creates familiarity, not mastery.
+
+## Start With a Short Diagnostic, Not a Long Chat
+
+The first session should be short and mildly uncomfortable. You are finding out what you cannot do yet, not what you can read comfortably. So open with the topic list from your syllabus or revision guide rather than the explanation you were hoping for.
+
+- Paste the topic list or syllabus section, not your own notes, so the check is not anchored to what you already know.
+
+- Ask for a short set of questions across the topic, starting easy and getting harder, with no answers shown until you reply.
+
+- Answer every question in writing, even when the answer is a guess or a blank.
+
+- Ask for each answer to be marked and for the specific topic behind each miss to be named.
+
+- Write the three weakest topics on one line at the top of a page. That line is your revision plan for the next few days.
+
+Keep it to ten or fifteen minutes. A good study flow uses the same shape: a short diagnostic first, then a plan built from strengths and weaknesses rather than a fixed chapter order. The output of a diagnostic is not a score. It is a target list.
+How to Use an AI Tutor for Exam Prep Without Over-Reliance
+
+## Write Practice Questions That Force Recall, Not Recognition
+
+Recognition feels like knowledge. A term looks familiar on the page, so you assume you could produce it under pressure. Yes or no questions and long multi-fact cards can turn reviews into recognition rather than recall. Generated practice questions have the same weakness by default: they are broad, open and easy to answer vaguely unless you specify their shape.
+
+Study Harder AI's pre-exam prompt is a good template. "Act as an exam evaluator. Ask me questions from this topic, increase difficulty step by step, and identify the areas where my understanding is weak. Do not explain answers immediately. First test me." That last instruction does the work. An explanation delivered before your answer turns a test question into a reading passage.
+
+For factual topics, add clear rules for the questions: one fact per question, no yes or no items, split any list-all-seven question into separate questions, and include why and what-happens-if questions rather than definitions only. Always name the material the exam covers and say whether you want questions that test understanding rather than plain recall.
+
+Then say where the content must come from. Ask for questions built only from the notes or syllabus you paste, and for anything incomplete or contradictory in your notes to be listed separately so you can check it against your textbook. A question built on a shaky line quietly teaches a wrong answer.
+
+## Mark Your Own Answer Before You Ask for Feedback
+
+The easiest way to lose the benefit of practice is to ask for feedback before you commit. If you write half an answer, ask whether it is right, and read the model answer, you train yourself to recognise a good answer rather than produce one.
+
+So answer in full, in your own words, even when you are unsure. Then mark it yourself against a mark scheme, the textbook section or your course learning outcomes. Give yourself a mark and one line on where you lost points. Only then ask the tutor what a strong answer would include and which gap caused the miss.
+
+Keep the order: your answer, your mark, the feedback, your rewrite.
+Stage | You do this first | The tutor does this after |
+
+Answer | Draft a complete answer in your own words with a timer running | Nothing until you have finished writing |
+
+Mark | Give yourself a mark and name one reason for the gap | Name the missing points and the topic behind each one |
+
+Unstick | Write what you do not understand and one guess at the step | Explain only the step you missed, then ask a follow-up question |
+
+Rewrite | Redo the answer from scratch, book closed | Turn the corrected point into a question for later review |
+
+The order protects you from the most common exam-prep illusion. StudyCards AI notes that confidence is often misaligned with actual knowledge, because a vague sense of knowing is built on familiarity. A written answer and a self-mark are evidence. A nod after reading an explanation is not.
+
+## Keep an Error Log and Let It Plan Your Sessions
+
+Every missed question gets one line. Not a paragraph, one line: the topic, the type of mistake and the corrected point in your own words. Four examples: transcription and translation swapped in a cell biology answer, a sign error when changing limits in an integration problem, two similar past participles confused in a language deck, and coding before stating the complexity in an interview question.
+
+Group the lines by cause: missing fact, confused pair, skipped step, misread question, ran out of time. Each cause needs a different fix. Missing facts need spaced review items. Confused pairs need a comparison question that makes you tell them apart. Skipped steps need another timed attempt while you narrate your process.
+
+Then ask for questions aimed only at the lines in your log, at the difficulty you got wrong. That beats another general quiz on a unit you have already half-passed. Use the same approach for memory work: cards built from your notes, the source line quoted under each card, and a section that asks you to separate the pairs you are likely to mix up.
+
+## Close the Chat Before You Test Yourself
+
+Here is the boundary to hold. The chat stops and the paper starts when you can work through a topic with the tutor closed. Set a timer, write from memory, and open the tutor only after the time is up, and only to check your work. If you cannot produce anything without help, that topic is not finished, and the honest next step is another retrieval attempt rather than another explanation.
+
+### The exam prep loop
+
+- 01
+Diagnose in ten minutes
+Ask for harder questions across the topic, answer badly, and note the three weakest areas.
+
+- 02
+Write recall questions for those areas
+One fact per question, no yes or no items, plus why and what-happens-if questions built only from your notes.
+
+- 03
+Answer first, then mark yourself
+Full written answer, then a mark and one reason against your mark scheme or textbook.
+
+- 04
+Ask about the gap, not the whole answer
+Request the missing points and one follow-up question on the weakest step.
+
+- 05
+Log the miss and schedule the review
+One line in the error log, then a review item so the corrected point comes back later.
+
+- 06
+Test with the chat closed
+Timed, no notes, then reopen the tutor to check. The topic is done only when you can produce the answer alone.
+
+Pressure is worth adding on purpose. StudyCards AI recommends starting with untimed, low-stakes review and then introducing timed sessions that simulate exam conditions, on the logic that gradually increasing exam-like pressure builds resilience. It also suggests a small deck of ten to fifteen cards on material you already know well as a warm-up before an exam. Use that to settle your nerves, not as your revision.
+
+The same idea explains why the loop helps with nerves. Test anxiety feeds on uncertainty about whether you actually know the material. Reassurance from a tutor does not settle that question. A page of timed answers you marked yourself does.
+
+## Where Zivo Fits in This Loop
+
+Zivo is a voice-first AI tutor at zivo.fyi, in free early access with daily quotas and Google sign-in for the hosted workspace. You can talk or type, and upload PDF, DOCX, TXT, Markdown, CSV, JSON, HTML or image files up to 1 GB each, with attached documents prioritised ahead of general knowledge. For this loop, practice questions can come from your own lecture notes or syllabus instead of generic material.
+
+Two parts of the workspace carry the back end. Quick checks and flashcard decks become review items in the Learning Ledger, scheduled with a deterministic SM-2-lite rule (Again returns in ten minutes, Hard and Good grow intervals gradually, Easy grows faster), the Review Room mixes due items, and the Learning Map shows mastery by topic. Study blocks can produce comparison tables, key terms, flashcards and Spot-the-bug challenges, which cover the confused-pair and skipped-step lines in your error log. Zivo is a study aid and can be wrong, so keep checking important facts against your course material.
+
+## Frequently asked questions
+
+### How do I use an AI tutor for exam prep without becoming dependent on it?
+
+Keep the order fixed: you answer, you mark, the tutor gives feedback on the gap, then you rewrite from memory. If you notice you can only explain a topic while the chat is open, schedule a closed-book attempt before you open it again.
+
+### Do AI tutors actually improve exam results?
+
+Results depend far more on how you use the tool than on the tool itself. An AI tutor can generate questions, give fast feedback and keep a revision plan on track. Vendor pages make strong score claims, so judge by your own practice marks over two weeks rather than by marketing.
+
+### What if I run out of practice questions?
+
+Ask for the same topic at different levels of demand: define, explain, compare, apply, evaluate. Use official past papers wherever you have them, because generated questions can differ in style from the real paper.
+
+### Is it safe to upload my notes to an AI tutor?
+
+Remove personal, medical or confidential information first whenever you paste notes into any AI tool. If you are using AI for assessed coursework rather than revision, check your school or exam board rules before you start.
+
+## Sources and further reading
+
+- How Zivo teaches - the tutoring loop and Learning Ledger Zivo
+
+- Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention PubMed
+
+- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology PubMed
+
+Try it in Zivo
+
+## Test yourself with Zivo first
+
+Upload your syllabus or lecture notes, run a short diagnostic, and let Zivo quiz you, check your reasoning and schedule the misses for review.
+
+Open Zivo Quiz me instead
+
+Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
+
+Study this with Zivo
+Bring your notes, get a clear explanation, a quick check and review reminders.
+Open Zivo
+
+Editorial note
+Drafted with the Zivo content agent using public research sources and checked before publishing. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
+
+Keep learning
+
+## Related guides
+
+Exam Prep 18 December 2026 · 6 min read
+
+### How to Study for Exams Without Cramming: A 7-Day Plan
+
+A realistic seven-day study plan that replaces all-night cramming with short recall sessions, practice questions, sleep and a focused final review.
+Read article ↗
+
+Exam Prep 6 December 2026 · 6 min read
+
+### How to Make a Study Plan You Will Actually Follow
+
+A realistic weekly study plan method built around outcomes, short active blocks and a five-minute review instead of an overcrowded timetable.
+Read article ↗
+
+Zivo Guides 26 December 2026 · 7 min read
+
+### Zivo vs Anki: Where Spaced Review Fits Best
+
+Anki schedules better, a tutor explains better. A plain guide to which review items belong in a long-running deck and which should come from your own uploads.
 Read article ↗
 
 
@@ -1660,6 +1915,7 @@ That is the difference between using an AI as a faster answer machine and using 
 ## What an ordinary chatbot does well
 
 A plain chatbot is an excellent general assistant. It can rewrite a confusing paragraph, suggest an outline, give a quick overview or help you brainstorm a project. When you need a first look at unfamiliar material, a clear summary is useful. The trouble starts when the whole study session happens inside that loop: copy question, read answer, move on. Familiar, well-written text can create the same fluency illusion as rereading a textbook. It feels as if you understand the topic because the answer makes sense on the screen.
+An answer ends the conversation. A tutoring loop starts your thinking.
 
 ## What makes an AI tutor different
 
@@ -1760,6 +2016,8 @@ Ask Zivo to explain a topic one step at a time, quiz you and bring back what you
 
 Explain, then quiz me Quiz me instead
 
+Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
+
 Study this with Zivo
 Bring your notes, get a clear explanation, a quick check and review reminders.
 Explain, then quiz me
@@ -1771,25 +2029,25 @@ Keep learning
 
 ## Related guides
 
-Learning Science 26 December 2026 · 7 min read
+AI & Learning 26 December 2026 · 7 min read
 
-### How to Learn Faster: 9 Evidence-Based Techniques That Actually Work
+### How to Study With an AI Tutor Without Letting It Do the Thinking
 
-Nine practical, research-backed study techniques that help you learn faster and remember longer, with a first move for each one.
+AI tutors can make studying feel effortless while you learn very little. Here are prompt patterns, checks and a short routine that keep the thinking on your side.
 Read article ↗
 
-Learning Science 24 December 2026 · 5 min read
+Zivo Guides 26 December 2026 · 7 min read
 
-### Active Recall vs Rereading: Why Testing Yourself Beats Highlighting
+### Zivo vs Anki: Where Spaced Review Fits Best
 
-Rereading feels easy and familiar. Active recall makes your brain retrieve ideas from scratch. Here is why testing yourself wins and how to start in five minutes.
+Anki schedules better, a tutor explains better. A plain guide to which review items belong in a long-running deck and which should come from your own uploads.
 Read article ↗
 
-Study Systems 22 December 2026 · 6 min read
+Education Technology 26 December 2026 · 9 min read
 
-### Spaced Repetition: A Simple Review Schedule That Sticks
+### What Is an AI Tutor? A Plain-Language Guide for Students and Teachers
 
-A practical spaced repetition schedule for students, why expanding intervals work and how to adjust the plan when a topic feels shaky.
+An AI tutor is more than a chat window: it keeps a record of what you know, makes you try first and checks you later. Here is how to tell one from a chatbot and use it well.
 Read article ↗
 
 
@@ -1846,6 +2104,7 @@ Open your notes only for the marked gaps. Then rewrite the whole explanation in 
 Keep the first pass short
 
 Set a three-minute limit for your first explanation. A quick, imperfect draft gives you gaps to inspect. Polishing the wording before you know what is missing wastes the method's best feedback.
+Four passes: explain, notice a gap, revisit the source, simplify.
 
 ## A worked example: how vaccines train the immune system
 
@@ -1937,6 +2196,8 @@ Explain a topic in your own words, get specific feedback on what is missing, the
 
 Explain it to Zivo Quiz me instead
 
+Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
+
 Study this with Zivo
 Bring your notes, get a clear explanation, a quick check and review reminders.
 Explain it to Zivo
@@ -2009,6 +2270,7 @@ Nonsense syllables are an unusual task, so do not treat the first sharp drop on 
 Forgetting is not always an enemy
 
 If you review before an idea can fade at all, recall feels effortless and builds little. A short delay makes the next recall a real retrieval. The aim is not to prevent every gap. It is to retrieve before the idea becomes too hard to recover without a full relearn.
+Each spaced recall flattens the next slide down the curve.
 
 ## What can help: three practical moves
 
@@ -2100,6 +2362,8 @@ Try it in Zivo
 Ask Zivo for a quick check, save it to the review queue and let the next check arrive after a gap.
 
 Start reviewing in Zivo Quiz me instead
+
+Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
 
 Study this with Zivo
 Bring your notes, get a clear explanation, a quick check and review reminders.
@@ -2279,6 +2543,8 @@ Pick a single task, open a quick focus session and use the next ten minutes for 
 
 Start a focus session Quiz me instead
 
+Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
+
 Study this with Zivo
 Bring your notes, get a clear explanation, a quick check and review reminders.
 Start a focus session
@@ -2289,6 +2555,13 @@ Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Te
 Keep learning
 
 ## Related guides
+
+Study Systems 26 December 2026 · 7 min read
+
+### How to Learn a Language Faster: A Routine That Fits Your Day
+
+Build a weekly language routine around short daily input, a small spaced repetition deck and a quick speaking slot, starting with ten minutes.
+Read article ↗
 
 Study Systems 22 December 2026 · 6 min read
 
@@ -2302,13 +2575,6 @@ Study Systems 12 December 2026 · 6 min read
 ### How to Make Flashcards That Work (Rules, Examples and Mistakes)
 
 Good flashcards ask one precise question and make you retrieve the answer. Bad cards feel familiar. Learn rules, examples and fixes for cards that keep failing.
-Read article ↗
-
-Study Systems 10 December 2026 · 6 min read
-
-### How to Take Study Notes That Actually Help You Remember
-
-Most study notes are transcripts. Better notes turn ideas into questions, summaries and examples you can retrieve later. Here is a practical note system.
 Read article ↗
 
 
@@ -2349,6 +2615,7 @@ When you reread a page, the words feel familiar. That feeling of fluency is easy
 One rule for every session
 
 End every study block by closing your notes and answering one question from memory. If you cannot, open the notes for a moment, close them again and retry. That check takes two minutes and tells you far more than another round of highlighting.
+Nine study moves that turn passive review into durable memory.
 
 ## 1. Retrieval practice: test yourself before you feel ready
 
@@ -2480,6 +2747,8 @@ Try it in Zivo
 Bring a topic you are studying, ask for a clear explanation and a quick check, then let the review queue bring it back later.
 
 Open Zivo free Quiz me instead
+
+Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
 
 Study this with Zivo
 Bring your notes, get a clear explanation, a quick check and review reminders.
@@ -2659,6 +2928,8 @@ Ask for a small study plan, short tasks and quick checks, then use Today to pick
 
 Make a plan in Zivo Quiz me instead
 
+Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
+
 Study this with Zivo
 Bring your notes, get a clear explanation, a quick check and review reminders.
 Make a plan in Zivo
@@ -2670,6 +2941,13 @@ Keep learning
 
 ## Related guides
 
+Exam Prep 26 December 2026 · 9 min read
+
+### How to Use an AI Tutor for Exam Prep Without Over-Reliance
+
+An AI tutor can write practice questions, check your reasoning and plan revision, but the recall has to be yours. Here is a simple exam prep loop that keeps the thinking on your side of the desk.
+Read article ↗
+
 Exam Prep 18 December 2026 · 6 min read
 
 ### How to Study for Exams Without Cramming: A 7-Day Plan
@@ -2677,18 +2955,11 @@ Exam Prep 18 December 2026 · 6 min read
 A realistic seven-day study plan that replaces all-night cramming with short recall sessions, practice questions, sleep and a focused final review.
 Read article ↗
 
-Learning Science 26 December 2026 · 7 min read
+Zivo Guides 26 December 2026 · 7 min read
 
-### How to Learn Faster: 9 Evidence-Based Techniques That Actually Work
+### Zivo vs Anki: Where Spaced Review Fits Best
 
-Nine practical, research-backed study techniques that help you learn faster and remember longer, with a first move for each one.
-Read article ↗
-
-Learning Science 24 December 2026 · 5 min read
-
-### Active Recall vs Rereading: Why Testing Yourself Beats Highlighting
-
-Rereading feels easy and familiar. Active recall makes your brain retrieve ideas from scratch. Here is why testing yourself wins and how to start in five minutes.
+Anki schedules better, a tutor explains better. A plain guide to which review items belong in a long-running deck and which should come from your own uploads.
 Read article ↗
 
 
@@ -2739,6 +3010,7 @@ Flashcards are not supposed to summarise a subject. They are prompts for retriev
 - Retire cards that keep failing by rewriting or splitting them.
 
 The first rule solves most card problems. A card asking 'List five causes of the French Revolution' invites a long recital that is hard to grade from memory. A card asking 'What economic grievance helped trigger the French Revolution?' asks one causal link you can retrieve and connect to other cards. Short prompts also make it easier to notice exactly which part you got wrong.
+A flashcard is a question that makes memory work, not a mini summary.
 
 ## Good and bad flashcards side by side
 
@@ -2847,6 +3119,8 @@ Bring a chapter or pasted notes to Zivo, generate a flashcard set and let the re
 
 Make cards in Zivo Quiz me instead
 
+Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
+
 Study this with Zivo
 Bring your notes, get a clear explanation, a quick check and review reminders.
 Make cards in Zivo
@@ -2857,6 +3131,13 @@ Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Te
 Keep learning
 
 ## Related guides
+
+Study Systems 26 December 2026 · 7 min read
+
+### How to Learn a Language Faster: A Routine That Fits Your Day
+
+Build a weekly language routine around short daily input, a small spaced repetition deck and a quick speaking slot, starting with ten minutes.
+Read article ↗
 
 Study Systems 22 December 2026 · 6 min read
 
@@ -2870,13 +3151,6 @@ Study Systems 10 December 2026 · 6 min read
 ### How to Take Study Notes That Actually Help You Remember
 
 Most study notes are transcripts. Better notes turn ideas into questions, summaries and examples you can retrieve later. Here is a practical note system.
-Read article ↗
-
-Study Systems 30 November 2026 · 7 min read
-
-### How to Focus While Studying: 8 Practical Ways to Start Deep Work
-
-Eight grounded ways to make focus easier: remove friction, define a small task, use short focus blocks, protect breaks and plan your return.
 Read article ↗
 
 
@@ -3056,6 +3330,8 @@ Open Number memory, type any number, get its peg story and practise the 00 to 99
 
 Encode a number Quiz me instead
 
+Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
+
 Study this with Zivo
 Bring your notes, get a clear explanation, a quick check and review reminders.
 Encode a number
@@ -3067,25 +3343,25 @@ Keep learning
 
 ## Related guides
 
+Zivo Guides 26 December 2026 · 7 min read
+
+### Zivo vs Anki: Where Spaced Review Fits Best
+
+Anki schedules better, a tutor explains better. A plain guide to which review items belong in a long-running deck and which should come from your own uploads.
+Read article ↗
+
+Zivo Guides 26 December 2026 · 8 min read
+
+### How to Study With Audiobooks: Active Listening That Actually Sticks
+
+Audio learning works when listening stops being background noise: pick the right chapters, follow along with small cues, and finish each chapter with a short recall check.
+Read article ↗
+
 Zivo Guides 28 November 2026 · 6 min read
 
 ### Turn Your Notes Into a Study System With Zivo
 
 A step-by-step walkthrough for turning lecture notes or a PDF chapter into explanations, quick checks, flashcards, diagrams and spaced review in Zivo.
-Read article ↗
-
-Learning Science 26 December 2026 · 7 min read
-
-### How to Learn Faster: 9 Evidence-Based Techniques That Actually Work
-
-Nine practical, research-backed study techniques that help you learn faster and remember longer, with a first move for each one.
-Read article ↗
-
-Learning Science 24 December 2026 · 5 min read
-
-### Active Recall vs Rereading: Why Testing Yourself Beats Highlighting
-
-Rereading feels easy and familiar. Active recall makes your brain retrieve ideas from scratch. Here is why testing yourself wins and how to start in five minutes.
 Read article ↗
 
 
@@ -3122,6 +3398,7 @@ Reading is decoding text; remembering is retrieving ideas later. Most students s
 ## 1. Preview before you read closely
 
 Spend two minutes reading only the chapter title, section headings, bold terms, diagrams and summary. Then write one question you expect the chapter to answer. This gives your attention a target. When a paragraph connects to your question, it stands out instead of blending into the page. You also notice earlier which sections look unfamiliar and may need a slower second pass.
+A chapter becomes memory when you stop and retrieve it.
 
 ## 2. Turn headings into questions
 
@@ -3204,6 +3481,8 @@ Try it in Zivo
 Upload a chapter or paste a passage, ask for the main idea and a quick check, then revisit what you miss.
 
 Read and recall in Zivo Quiz me instead
+
+Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
 
 Study this with Zivo
 Bring your notes, get a clear explanation, a quick check and review reminders.
@@ -3371,6 +3650,8 @@ Bring your syllabus or notes, generate quick checks and a mock exercise, and kee
 
 Plan in Zivo Quiz me instead
 
+Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
+
 Study this with Zivo
 Bring your notes, get a clear explanation, a quick check and review reminders.
 Plan in Zivo
@@ -3382,6 +3663,13 @@ Keep learning
 
 ## Related guides
 
+Exam Prep 26 December 2026 · 9 min read
+
+### How to Use an AI Tutor for Exam Prep Without Over-Reliance
+
+An AI tutor can write practice questions, check your reasoning and plan revision, but the recall has to be yours. Here is a simple exam prep loop that keeps the thinking on your side of the desk.
+Read article ↗
+
 Exam Prep 6 December 2026 · 6 min read
 
 ### How to Make a Study Plan You Will Actually Follow
@@ -3389,18 +3677,11 @@ Exam Prep 6 December 2026 · 6 min read
 A realistic weekly study plan method built around outcomes, short active blocks and a five-minute review instead of an overcrowded timetable.
 Read article ↗
 
-Learning Science 26 December 2026 · 7 min read
+Zivo Guides 26 December 2026 · 7 min read
 
-### How to Learn Faster: 9 Evidence-Based Techniques That Actually Work
+### Zivo vs Anki: Where Spaced Review Fits Best
 
-Nine practical, research-backed study techniques that help you learn faster and remember longer, with a first move for each one.
-Read article ↗
-
-Learning Science 24 December 2026 · 5 min read
-
-### Active Recall vs Rereading: Why Testing Yourself Beats Highlighting
-
-Rereading feels easy and familiar. Active recall makes your brain retrieve ideas from scratch. Here is why testing yourself wins and how to start in five minutes.
+Anki schedules better, a tutor explains better. A plain guide to which review items belong in a long-running deck and which should come from your own uploads.
 Read article ↗
 
 
@@ -3441,6 +3722,7 @@ Active study asks your brain to produce something. When you explain aloud, you p
 One idea, one breath
 
 Explain one concept in a couple of short sentences before adding detail. If you run out of breath before reaching the point, the explanation is probably too tangled to recall under pressure.
+Saying an idea aloud turns recognition into production.
 
 ## Six spoken study routines
 
@@ -3549,6 +3831,8 @@ Tap the orb, explain a topic in your own words and get a follow-up question or a
 
 Talk it through Quiz me instead
 
+Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
+
 Study this with Zivo
 Bring your notes, get a clear explanation, a quick check and review reminders.
 Talk it through
@@ -3579,6 +3863,375 @@ Learning Science 20 December 2026 · 6 min read
 ### The Feynman Technique, Step by Step (With a Simple Example)
 
 How to use the Feynman Technique to find gaps in your understanding, with a simple worked example and four steps you can finish in ten minutes.
+Read article ↗
+
+
+---
+
+AI & Learning
+
+# How to Study With an AI Tutor Without Letting It Do the Thinking
+
+AI tutors can make studying feel effortless while you learn very little. Here are prompt patterns, checks and a short routine that keep the thinking on your side.
+
+AI & Learning By Zivo Learning Team · 26 December 2026 · 7 min read
+
+How to Study With an AI Tutor Without Letting It Do the Thinking
+
+The short answer
+
+Use an AI tutor as a thinking partner by asking for hints, reasoning checks and explanations before answers. Type your own attempt first, request one hint at a time, and have the tutor quiz you on the idea afterwards. Then verify anything factual against your course material, because a confident explanation can still be wrong.
+
+## Key takeaways
+
+- A clear explanation can feel like understanding, so test recall before you accept more help.
+
+- Ask for one hint or a first step before you ask for the answer.
+
+- Verify names, dates, formulas and references against your own course material.
+
+- End every exchange with a closed-book self-test you did not write the answer to.
+
+- Show the tutor your attempts and mistakes, because that is where useful feedback lives.
+
+It is late, a calculus problem has been on your screen for twenty minutes, and you paste it into an AI tutor. A clean explanation appears, you nod along, and you close the tab. The next morning the same problem looks impossible again. The explanation was probably accurate. The learning did not happen.
+
+That gap is the real risk with AI tutoring. A clear explanation creates the feeling of understanding, and that feeling is not the same as being able to produce the idea. Reading someone else's reasoning is easy. Reconstructing it yourself is what makes it stick.
+
+## Why the answer often arrives before the thinking
+
+The Wikipedia overview of artificial intelligence in education describes both sides of this. It notes a 2025 Harvard University study in which students working with a specially designed AI chatbot learned more in less time than students in an active learning class. It also notes that structured uses have worked well when university students use AI for exploration and critique while they verify claims against scholarly sources. The tool was never the deciding factor. What students did with it was.
+
+The same overview records a warning sign. When researchers compared AI-generated responses with student essays, the similarity suggested that many students were relying on AI to complete the assignment rather than engaging with the material. That is what over-reliance looks like from the outside. From the inside, it feels like a productive evening.
+How to Study With an AI Tutor Without Letting It Do the Thinking
+
+## Make your attempt before you make the request
+
+The most useful habit is a sequencing rule. Write your attempt, even a wrong one, before you ask for help. A tutor can only give useful feedback on thinking that exists. If you send the question alone, the best it can do is guess what you already know and hand you a general explanation.
+
+One instruction is worth copying into your first message: ask the tool to act as a tutor, explain the problem step by step, and not give the final answer until you have tried it yourself. That single instruction turns a lookup into a rehearsal.
+
+### A hint ladder to use instead of asking for the answer
+
+- 01
+Ask for the first move only
+Send your attempt and write: I am stuck at this step. Tell me the one thing to try next and stop there. Then go and try it before you type anything else.
+
+- 02
+Ask for the reason, not the method
+When you do not know why a step is allowed, ask: why is this step valid, and what would break if I skipped it? You want the logic behind the rule, not a recipe.
+
+- 03
+Watch one worked example, then do a new one
+Ask for a similar problem solved end to end, read it closely, then ask for a fresh one that you solve alone. A worked example helps most when a different problem follows it.
+
+- 04
+Ask for a marking of your reasoning
+Type your full chain of reasoning and ask: find the first step that goes wrong and explain why, but do not rewrite the rest. The first wrong step is usually where the real gap sits.
+
+## Answer machine requests and thinking-partner requests
+
+Small changes in wording move the work back to your side. Here are rewrites that keep the effort where it belongs.
+
+Rewrite a request so the thinking stays with you
+Instead of this | Ask this | What changes |
+
+Give me the answer to question 7 | Here is my attempt at question 7. Point out where my reasoning first goes wrong and give me one hint, not the solution. | You try first, and the tutor diagnoses instead of solving |
+
+Explain photosynthesis | Ask me three questions about photosynthesis to find where my explanation breaks, then explain only that part. | You recall first, and the tutor fills a specific gap |
+
+Summarise this chapter for me | List the main ideas this chapter builds and quiz me on which one is missing from my notes. | You compare your notes against a checklist |
+
+Write an essay plan on this question | Here is my plan. Challenge two of my claims and ask me a question I cannot answer from what I wrote. | You defend the argument and the tutor pushes back |
+
+## How to catch an answer that sounds right and is not
+
+AI tutors write in the same confident tone whether they are right or wrong, so tone tells you nothing. Your course material does. Keep the PDF, the lecture slides or your notes open beside the chat and check details as you go, not at the end when you have already memorised them.
+
+Verify before you memorise
+
+The Wikipedia overview of AI in education records that geography professor Terence Day checked citations generated by ChatGPT in 2023 and found them to be fake. Names, dates, formulas, statistics and references are the easiest details to get wrong and the most expensive to remember wrongly. If a claim cannot be traced to your slides, your textbook or a source your course accepts, mark it as unconfirmed.
+
+- Check the claim against your own material, not against another AI reply. Two tools agreeing is not evidence.
+
+- Ask which parts of the answer came from the file you uploaded and which came from general knowledge, then check the second group harder.
+
+- Re-derive a number or formula by hand once. If you cannot reproduce it, do not review it as fact.
+
+- When a claim carries a whole exam topic, ask your teacher or look it up in a source your course accepts.
+
+## Test yourself before you close the tab
+
+An exchange only becomes learning when you can produce the idea without the tutor. Finish every session with a closed-book test, and ask for the quiz before the explanation rather than after. A useful pattern is to explain a topic in simple language and then quiz yourself with a few questions plus an explanation of your mistakes. Flip that order: get quizzed first, answer from memory, and only then read the explanation of what you missed.
+
+This is the same retrieval practice that makes flashcards work, and it matters because a test exposes gaps that rereading hides. If the tool you use can schedule those questions, the loop continues after you close the laptop. In Zivo, quick checks and flashcard decks from a session become review items with a simple interval rule, where a missed item comes back in 10 minutes and easier ones stretch out, and the Review Room mixes what is due. You can also upload the chapter PDF and ask for a diagram or a spot-the-bug challenge before asking for a summary, then check the Learning Map to see which topics are still thin.
+
+## A fifteen-minute exchange, start to finish
+
+Put the habits together on one topic, say the sympathetic nervous system or a coding interview question about hash maps. Start with two minutes of writing what you already know on a blank page, with no notes allowed.
+
+Send that page to the tutor and ask it to mark the first gap or error. Spend the next few minutes taking one hint at a time and fixing the gap yourself. Then ask for a question you have not seen, answer it in writing, and only then ask for feedback on your reasoning.
+
+Close with a few questions that test the same idea from different angles, write your answers before revealing anything, and ask for the explanation afterwards. Fifteen minutes of that leaves you with a list of gaps you found yourself and a small set of questions worth reviewing tomorrow. It does not leave you with the pleasant feeling of having read a good explanation, and that is the point.
+
+The rule of thumb is simple. If you cannot point to something you produced during the exchange, you were probably watching rather than studying.
+
+## Frequently asked questions
+
+### Can I still use an AI tutor to check my work?
+
+Yes, and it is one of the best uses. Give it your full reasoning and ask for the first wrong step plus one hint. You keep both the correction and the thinking.
+
+### What is the quickest way to stop a tutor giving me the answer?
+
+Say the rule in your first message, for example: do not give the final answer until I ask, and give hints only. Most tools follow an explicit instruction of that kind.
+
+### Are AI explanations usually wrong?
+
+No. They are often accurate and useful. But they can be confidently wrong on details, and the Wikipedia overview of AI in education notes a case where ChatGPT-generated citations were fake, so check anything you plan to remember.
+
+### Does using an AI tutor count as cheating?
+
+That depends on your school's policy rather than on the tool. The Wikipedia overview records that some schools and districts blocked ChatGPT after late 2022 and warned that use would be treated as cheating, so read your course rules first.
+
+### How do I know whether a session actually worked?
+
+Close the chat and write or say the idea from memory. If you can produce the steps and explain why they work, it worked. If you can only recognise the explanation, you have more retrieval to do.
+
+## Sources and further reading
+
+- Artificial intelligence in education en.wikipedia.org
+
+- Retrieval Practice Produces More Learning than Elaborative Studying with Concept Mapping PubMed
+
+Try it in Zivo
+
+## Bring one chapter and one question
+
+Upload your notes to Zivo and ask for a hint instead of an answer. Then let the quick checks move into your review queue so the idea comes back to you later.
+
+Start a study session Quiz me instead
+
+Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
+
+Study this with Zivo
+Bring your notes, get a clear explanation, a quick check and review reminders.
+Start a study session
+
+Editorial note
+Drafted with the Zivo content agent using public research sources and checked before publishing. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
+
+Keep learning
+
+## Related guides
+
+AI & Learning 14 December 2026 · 6 min read
+
+### AI Tutor vs Chatbot: How to Use AI So You Actually Learn
+
+An AI chatbot hands you an answer. A good AI tutor makes you explain, check and retrieve. Here is how to tell the difference and use AI without skipping the learning.
+Read article ↗
+
+Zivo Guides 26 December 2026 · 7 min read
+
+### Zivo vs Anki: Where Spaced Review Fits Best
+
+Anki schedules better, a tutor explains better. A plain guide to which review items belong in a long-running deck and which should come from your own uploads.
+Read article ↗
+
+Education Technology 26 December 2026 · 9 min read
+
+### What Is an AI Tutor? A Plain-Language Guide for Students and Teachers
+
+An AI tutor is more than a chat window: it keeps a record of what you know, makes you try first and checks you later. Here is how to tell one from a chatbot and use it well.
+Read article ↗
+
+
+---
+
+Zivo Guides
+
+# How to Study With Audiobooks: Active Listening That Actually Sticks
+
+Audio learning works when listening stops being background noise: pick the right chapters, follow along with small cues, and finish each chapter with a short recall check.
+
+Zivo Guides By Zivo Learning Team · 26 December 2026 · 8 min read
+
+How to Study With Audiobooks: Active Listening That Actually Sticks
+
+The short answer
+
+Audiobooks work as a study tool when you treat listening as a session with a goal, a follow-along and a recall check. Audio is best for narrative subjects, second passes and review, and weakest for diagrams, formulas and brand-new dense material. Pause at chapter ends, write a few cues, then test yourself before you move on.
+
+## Key takeaways
+
+- Listening is mostly passive when it runs behind a commute or a chore, and that is where retention gets lost.
+
+- Audio fits narrative subjects, vocabulary work and second passes through material you have already read once.
+
+- Keeping your hands free makes short note cues easy while listening, but it is not a reason to add a second task.
+
+- A five-minute recall check right after a chapter separates recognizing an idea from being able to produce it.
+
+- Review items scheduled over time turn one listened chapter into a small, repeatable study loop.
+
+You are twenty minutes into an audiobook chapter on cell respiration, headphones in, and you realize you could not say what the last five minutes covered. The narration kept playing. Nothing landed. That gap is not proof that audio fails as a study method. It is a sign that listening was set up as a background task instead of a study session.
+
+Audio deserves a place in your study routine, but only with the parts that make it active. Audiobooks can easily become a passive activity done during a walk, commute, workout or chore, and retaining knowledge from them is hard. That is the honest starting point. Add a goal before you press play, a small follow-along while it runs, and a recall check when the chapter ends, and listening starts behaving like learning.
+
+## When audio earns its place, and when it does not
+
+Plenty of people now listen to books, including people who do not read much in print. That shift is worth using. Audio fits narrative material best: history, psychology, literature, and science topics that move in a sequence, such as how a cell respires or how a court case unfolded. Your brain can hold a chain of events while your eyes are on the road or the sink.
+
+Audio struggles with anything that lives in layout. A diagram of a metabolic pathway, a worked calculus solution, a statistics table or a page of code does not survive being read aloud, and neither does brand-new technical material packed with unfamiliar terms. Format matters too: for dense material, a first pass in print often supports comprehension and memory better than a screen or a speaker. If you can, do the hard first read on paper, then let audio carry the second pass.
+
+A simple test decides the format for you. Press pause at any point and try to say what the last segment covered. If you can, keep going. If you cannot, the setup needs to change: slower narration, text to follow along, or a proper read.
+
+Matching material to the format
+Audio is a good fit | Audio is a weak fit |
+
+Narrative subjects such as history, psychology and literature | Anything that depends on a diagram, graph or page layout |
+
+A second pass through a chapter you have already read | First contact with dense formulas, tables or code |
+
+Vocabulary, pronunciation and dialogue practice | Long lists of citations, dates or case references |
+
+Reviewing notes or a summary before an exam | Material with many unfamiliar technical terms |
+
+How to Study With Audiobooks: Active Listening That Actually Sticks
+
+## Follow along without splitting your attention
+
+Taking notes while listening can be easier than taking notes while reading, because your hands are free and you can write down what matters without interrupting the flow. Free hands are an opportunity, not a licence to multitask. Add a second job like cooking or driving and the notes stop and the attention splits.
+
+The note habit that works for audio is deliberately small. Keep a notebook or a blank document open and write cues, not sentences: three to six words per idea, enough for your future self to reconstruct the thought. The same balance applies to paper notes: capture too little and your future self lacks cues, capture too much and you are just transcribing. Capture only ideas that genuinely matter, because the alternative is drowning in transcription.
+
+Treat the player controls as study tools. Most audiobook players let you slow the narration down or pick up the pace, and many include a timer that pauses the story for you. Slow it slightly for a paragraph full of new terms, then return to normal speed for the parts you already know. A timer is useful for a second reason: it gives you a finish line, which keeps attention on the chapter in front of you instead of the one after it.
+
+At the end of each chapter, stop and collate. Pause at chapter boundaries to pull the main ideas together separately from the text itself, on an index card or inside your note-taking system, with a timestamp or page reference. Audio has no page numbers, so use timestamps instead. Five minutes of collating turns scattered cues into something you can actually retrieve later.
+
+## Getting through a long chapter without drifting
+
+Attention drifts for boring reasons: the narration is flat, the topic is dense, and nothing in your surroundings is asking you to stay. These moves help.
+
+- Write one question before you press play, such as how mitochondria produce ATP, and listen for its answer.
+
+- Break the chapter into 20 to 25 minute listening blocks. When the timer rings, pause and summarize out loud before starting the next one.
+
+- Pause after each claim that sounds important and say it back in your own words. If the sentence falls apart in your mouth, replay that segment.
+
+- Slow the narration for unfamiliar terms, then speed it back up for material you already understand.
+
+- Choose the second task on purpose. Chores are fine for review. New or dense material wants a session where listening is the only thing happening.
+
+- Note the timestamp and the last idea whenever you stop, so returning later takes seconds instead of a scramble.
+
+## Run a recall check before you move on
+
+Listening feels like learning because the material is familiar while it plays. Familiarity fades fast once the narration stops. A short retrieval check right after the chapter is what separates recognizing an idea from being able to produce it, and it takes about five minutes.
+
+### A five-minute post-chapter check
+
+- 01
+Close the audio and cover your notes
+No replaying and no skimming. The point is to force your memory to work without support.
+
+- 02
+Brain dump for 60 to 90 seconds
+Write everything the chapter covered, in any order. Fragments and half-sentences count.
+
+- 03
+Compare your dump with your chapter cues
+Mark what you remembered and what you missed. The misses are your study list, and they are more useful than the hits.
+
+- 04
+Explain the chapter in three sentences out loud
+Pretend a classmate missed the reading. If you stumble at a transition, that is the exact place your model is thin.
+
+- 05
+Turn each gap into a question
+Phrase it the way an exam would ask it, then keep those questions for a review session later in the week.
+
+## Turn the listened chapter into review items
+
+A recall check is only the first pass. The same ideas need to come back later, and that is where a listening session can become a small study system. Zivo's workspace includes an Audiobooks page, and you can also upload a chapter as a PDF, DOCX, TXT or image and have it turned into audio study material with a short quick-check quiz attached.
+
+The quiz is the useful part. Finishing a chapter and then answering a handful of questions while the material is fresh gives you an honest reading of what stuck. Zivo's Learning Ledger turns quick checks and flashcard decks into review items, scheduled with a deterministic SM-2-lite rule: Again comes back in 10 minutes, Hard and Good grow the interval gradually, and Easy grows faster. The Review Room then mixes due items across your topics, so a chapter on cell respiration lands in the same session as your vocabulary and calculus reviews, and the Learning Map shows mastery by topic.
+
+Listening still needs the follow-along. Keep the cues and the chapter-end card. Zivo supplies the quiz and the schedule, not a replacement for your attention.
+
+## Frequently asked questions
+
+## Frequently asked questions
+
+### Is listening to an audiobook as good as reading the book?
+
+Not as a first pass through dense material, and not without a recall step. Audiobooks are easy to treat as passive background listening, yet they can help you cover more ground and decide which books deserve a careful read in print with notes and summaries. Treat listening as a way to cover more ground and revise, not as a substitute for the careful read.
+
+### Should I take notes while listening?
+
+Yes, but keep them small. Write short cues of three to six words for ideas that matter, then collate the main points at each chapter end using timestamps instead of page numbers. Full sentences while listening pull your attention off the narration.
+
+### What playback speed should I use?
+
+The one where you can still summarize what you heard. Slow the narration for new terms and dense arguments, and pick up the pace for material you already studied. Most players let you adjust speed, and a sleep timer guards against letting a whole chapter run while you drift.
+
+### Can I study while driving, cooking or folding laundry?
+
+For review and narrative subjects, yes, and that is often the only way the time exists. For new, dense or technical material, plan a session where listening is the only task. Otherwise the second task wins, which is a common trap with commuter listening.
+
+### How soon should I re-check what I listened to?
+
+Right after the chapter, then again over the following days and weeks. Zivo's review items come back by interval, and the same pattern works on paper: recall soon, then recall again when it is slightly harder to remember.
+
+## Sources and further reading
+
+- How to take notes while reading a book - Ness Labs nesslabs.com
+
+- How Zivo teaches - audiobooks, quick checks and the Learning Ledger Zivo
+
+- Zivo FAQ - study blocks, review and supported files Zivo
+
+Try it in Zivo
+
+## Turn your next chapter into a quick check
+
+Upload a chapter, listen through the audio study material, then answer a short quiz while the ideas are still fresh. Zivo schedules what you miss so it comes back when it matters.
+
+Open Zivo Quiz me instead
+
+Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
+
+Study this with Zivo
+Bring your notes, get a clear explanation, a quick check and review reminders.
+Open Zivo
+
+Editorial note
+Drafted with the Zivo content agent using public research sources and checked before publishing. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
+
+Keep learning
+
+## Related guides
+
+Zivo Guides 26 December 2026 · 7 min read
+
+### Zivo vs Anki: Where Spaced Review Fits Best
+
+Anki schedules better, a tutor explains better. A plain guide to which review items belong in a long-running deck and which should come from your own uploads.
+Read article ↗
+
+Zivo Guides 28 November 2026 · 6 min read
+
+### Turn Your Notes Into a Study System With Zivo
+
+A step-by-step walkthrough for turning lecture notes or a PDF chapter into explanations, quick checks, flashcards, diagrams and spaced review in Zivo.
+Read article ↗
+
+Zivo Guides 26 November 2026 · 8 min read
+
+### How to Remember Numbers: The 00 to 99 Peg System
+
+Turn digits into characters, pairs into scenes and scenes into a story. A step-by-step explanation of the 00 to 99 number peg method and how to practise it.
 Read article ↗
 
 
@@ -3623,6 +4276,8 @@ Think of each note page as three kinds of information. The first is the skeleton
 - A small mark for anything the teacher stressed or repeated.
 
 - A question in the margin where the explanation is unclear.
+
+Good notes become questions, not transcripts.
 
 ## Use a simple three-zone layout
 
@@ -3723,6 +4378,8 @@ Bring a page or PDF to Zivo and turn it into notes, flashcards, a revision sheet
 
 Build notes in Zivo Quiz me instead
 
+Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
+
 Study this with Zivo
 Bring your notes, get a clear explanation, a quick check and review reminders.
 Build notes in Zivo
@@ -3733,6 +4390,13 @@ Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Te
 Keep learning
 
 ## Related guides
+
+Study Systems 26 December 2026 · 7 min read
+
+### How to Learn a Language Faster: A Routine That Fits Your Day
+
+Build a weekly language routine around short daily input, a small spaced repetition deck and a quick speaking slot, starting with ten minutes.
+Read article ↗
 
 Study Systems 22 December 2026 · 6 min read
 
@@ -3746,13 +4410,6 @@ Study Systems 12 December 2026 · 6 min read
 ### How to Make Flashcards That Work (Rules, Examples and Mistakes)
 
 Good flashcards ask one precise question and make you retrieve the answer. Bad cards feel familiar. Learn rules, examples and fixes for cards that keep failing.
-Read article ↗
-
-Study Systems 30 November 2026 · 7 min read
-
-### How to Focus While Studying: 8 Practical Ways to Start Deep Work
-
-Eight grounded ways to make focus easier: remove friction, define a small task, use short focus blocks, protect breaks and plan your return.
 Read article ↗
 
 
@@ -3795,6 +4452,8 @@ Suppose you are learning three related statistical tests. Blocked practice gives
 - Interleaved practice builds the ability to select and apply the right procedure.
 
 - A mixed set makes you notice the features that separate two similar ideas.
+
+Mixed practice asks your brain to choose the right method.
 
 ## Why mixing helps memory and discrimination
 
@@ -3897,6 +4556,8 @@ Ask for a short mixed quiz on two topics you already studied, then explain each 
 
 Try a mixed quiz Quiz me instead
 
+Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
+
 Study this with Zivo
 Bring your notes, get a clear explanation, a quick check and review reminders.
 Try a mixed quiz
@@ -3927,6 +4588,191 @@ Learning Science 20 December 2026 · 6 min read
 ### The Feynman Technique, Step by Step (With a Simple Example)
 
 How to use the Feynman Technique to find gaps in your understanding, with a simple worked example and four steps you can finish in ten minutes.
+Read article ↗
+
+
+---
+
+Study Systems
+
+# How to Learn a Language Faster: A Routine That Fits Your Day
+
+Build a weekly language routine around short daily input, a small spaced repetition deck and a quick speaking slot, starting with ten minutes.
+
+Study Systems By Zivo Learning Team · 26 December 2026 · 7 min read
+
+How to Learn a Language Faster: A Routine That Fits Your Day
+
+The short answer
+
+You learn a language faster by combining daily comprehensible input, daily spaced repetition vocabulary and frequent speaking practice rather than searching for one magic method. Start with a 10-minute session, then grow the mix across the week. Keep the routine small enough to repeat on busy days.
+
+## Key takeaways
+
+- The fastest path combines daily comprehensible input, spaced repetition vocabulary and frequent speaking practice.
+
+- Choose input you can mostly follow that sits slightly above your current level.
+
+- Keep spaced repetition for vocabulary and irregular forms, and review a few minutes every day.
+
+- Speak from day one, even briefly, and learn whole phrases rather than isolated words.
+
+- Track focused hours rather than streaks, and shrink the routine on busy days instead of skipping.
+
+## Start with ten minutes, not a perfect plan
+
+You sit down to learn a language, open three apps, a grammar book and a saved playlist, and then close them all. The plan was too big to start. A faster route is smaller: ten focused minutes today, repeated tomorrow.
+
+A useful first week touches three things: input you can mostly understand, a handful of new words, and a few sentences spoken out loud. The fastest path combines daily comprehensible input, daily spaced repetition vocabulary and frequent speaking practice. Remove any one and progress slows.
+
+### Your first 10-minute language session
+
+- 01
+Minutes 1 to 3: Choose input
+Pick one short piece you can mostly follow. Read or listen once for the gist.
+
+- 02
+Minutes 4 to 6: Pick three items
+Choose three words or phrases from that piece. Say each one aloud and note a simple example sentence.
+
+- 03
+Minutes 7 to 9: Speak a few sentences
+Describe your day in four or five short sentences and use at least one of the new phrases. Do not worry about perfect grammar.
+
+- 04
+Minute 10: Set up review
+Add the three items to a review deck and stop. Tomorrow, review them first.
+
+The goal of the first session is not to finish a lesson. It is to prove the routine fits your day, so you open it again tomorrow.
+How to Learn a Language Faster: A Routine That Fits Your Day
+
+## Pick input you can mostly understand
+
+Reading and listening build the raw material your speaking will later use, so the level matters. A widely used principle in language learning says you acquire language by understanding messages slightly above your current level. If a podcast leaves you lost, it is too hard. If you follow every word without effort, it is too easy.
+
+A quick test: read or play a short passage and ask whether you can retell the gist in one sentence. If you can, the level is probably usable. If you catch only isolated words, drop down a level. Graded readers, learner podcasts, subtitled videos and an AI tutor that adapts to what you know all work here. Aim for 20 to 40 minutes of input on a normal day, but let a ten-minute clip count on a crowded one.
+
+- You can follow the main idea even when some words are new.
+
+- You catch a few known phrases without translating every sentence.
+
+- Replaying the same passage lets you hear more than the first time.
+
+- You finish curious about the next line, not discouraged.
+
+## Keep vocabulary small and review it on schedule
+
+Vocabulary gives you something to speak with, and a frequency list helps you choose. The most common words appear again and again in everyday speech, so learning the first thousand high-frequency words gives you a practical early target instead of learning random words.
+
+Spaced repetition is an evidence-based technique especially suited to vocabulary, where you need to retain many items over time. As Fluent in 3 Months explains, difficult words return sooner and easy words wait longer, so the schedule adapts to your answers. A few minutes of focused review each day keeps older vocabulary in circulation while you add new words. Keep the deck small: ten words or phrases from today's input is plenty to start, and review them tomorrow.
+
+Review should be active. Fluent in 3 Months notes that just looking at a word is not enough. Form an image, think of an example sentence and say it. Include both directions, target language to your own and back again, so you practice producing words instead of only recognizing them. Spaced repetition works best for vocabulary and irregular forms, not for grammar, listening or speaking.
+
+If you want the schedule handled for you, Zivo's Learning Ledger turns quick checks and flashcard decks into review items. Again returns in 10 minutes, while Hard, Good and Easy push the next review further out. The Review Room mixes due items, and the Learning Map shows mastery by topic.
+
+## Use a short speaking slot every day
+
+Speaking is where the pieces meet. Speaking from day one is one of the biggest accelerators: output forces your brain to retrieve and assemble words, while reading and listening alone build a passive vocabulary that never activates. You do not need a long conversation. You need a few sentences said aloud, under a little pressure.
+
+Reuse phrases from your input. Learn greetings, transitions and common reactions as whole chunks rather than separate words, because frequent collocations are stored as units. If you heard someone ask for directions, say the whole phrase.
+
+Shadowing adds pronunciation and listening practice at the same time. Listen to a short clip and repeat it in real time, copying rhythm and intonation. A short daily clip is enough: ten minutes a day for a few weeks builds the habit, and a single 60-second clip repeated twice is a valid day one.
+
+## Build a weekly routine that flexes
+
+A weekly plan turns three habits into a rhythm. The table gives one arrangement with a busy-day version and a normal-day version. Adjust it to your schedule.
+
+A weekly language routine with three effort levels
+Routine part | Busy day (10 minutes) | Normal day (30 to 45 minutes) | Longer day (60 to 90 minutes) |
+
+Comprehensible input | 5 minutes of an easy podcast | 20 minutes of learner podcast or subtitled video | 30 to 40 minutes of listening plus reading |
+
+Vocabulary review | 3 minutes of due cards | 8 to 10 minutes plus 5 new words | 15 minutes plus 10 new words |
+
+Speaking | 3 sentences about your day | 5 minutes of shadowing or voice practice | 10 minutes shadowing plus a short conversation |
+
+Weekly check | Pick one phrase to reuse | Count focused minutes | Review hours and adjust the mix |
+
+Track focused hours, not streaks. Thirty days of two-minute sessions is one hour in total, while an hour a day for thirty days is thirty hours. Hours show whether the routine is moving; a streak only shows that you opened an app.
+
+Protect sleep too. The same guide notes that memory consolidation happens during sleep and that studying late and sleeping seven to eight hours is better than cramming on no sleep. An evening review followed by decent sleep does more than a midnight grind.
+
+## Keep the routine alive when time is tight
+
+Busy days are where routines die, so plan the small version in advance. Shrink the session instead of skipping: five minutes of input, three minutes of review and three sentences spoken. Keep review daily if you can, because the schedule depends on regular contact. As sive.rs puts it, run through your spaced repetition software once a day; going too long without it disrupts timings and forces re-learning.
+
+Do not make up for a missed day by cramming. Clear the due items, let the rest wait and return to your normal schedule. A short session you repeat is more useful than a weekend marathon that leaves you behind.
+
+Every week or two, test whether the routine is producing usable language. Describe your morning out loud, try a short conversation or run a voice practice session. If words come back more easily, the mix is working. If not, lower the input level or trim the deck.
+
+## Questions learners ask when starting
+
+## Frequently asked questions
+
+### How many new words should I learn a day?
+
+Start small enough that you can review every word the next day. A handful of new items per session is easier to keep than a long list.
+
+### Should I learn grammar before I start speaking?
+
+No. Vocabulary comes first by a wide margin, and speaking from day one matters, even badly. Grammar becomes easier once you have phrases to attach it to.
+
+### Morning or evening for vocabulary review?
+
+Pick the slot you will actually repeat. Fluent in 3 Months notes that a few minutes of focused review keeps old vocabulary in circulation; consistency matters more than the hour.
+
+### What if I miss a day?
+
+Shrink the session instead of skipping. Review due items, do one short piece of input and say a few sentences, then return to your normal schedule.
+
+## Sources and further reading
+
+- Spaced Repetition System: Learn Vocabulary and Remember It fluentin3months.com
+
+- Spaced repetition en.wikipedia.org
+
+- Memorizing a programming language using spaced repetition software sive.rs
+
+Try it in Zivo
+
+## Start with ten focused minutes
+
+Zivo is a voice-first AI tutor that can quiz your new phrases, let you speak your answers and keep review items on schedule. Bring a short passage or a small word list and leave with a routine you can repeat.
+
+Try Zivo Quiz me instead
+
+Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
+
+Study this with Zivo
+Bring your notes, get a clear explanation, a quick check and review reminders.
+Try Zivo
+
+Editorial note
+Drafted with the Zivo content agent using public research sources and checked before publishing. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
+
+Keep learning
+
+## Related guides
+
+Study Systems 22 December 2026 · 6 min read
+
+### Spaced Repetition: A Simple Review Schedule That Sticks
+
+A practical spaced repetition schedule for students, why expanding intervals work and how to adjust the plan when a topic feels shaky.
+Read article ↗
+
+Study Systems 12 December 2026 · 6 min read
+
+### How to Make Flashcards That Work (Rules, Examples and Mistakes)
+
+Good flashcards ask one precise question and make you retrieve the answer. Bad cards feel familiar. Learn rules, examples and fixes for cards that keep failing.
+Read article ↗
+
+Study Systems 10 December 2026 · 6 min read
+
+### How to Take Study Notes That Actually Help You Remember
+
+Most study notes are transcripts. Better notes turn ideas into questions, summaries and examples you can retrieve later. Here is a practical note system.
 Read article ↗
 
 
@@ -3969,6 +4815,7 @@ This is why cramming can feel effective in the moment yet fade quickly. You get 
 A small gap is useful
 
 If you have to pause for a few seconds before answering a review question, that is a good sign. Use the pause, give your best answer, then check. The effort of searching for the idea is what makes the next recall more likely.
+Small reviews at growing gaps keep memory easier to reach.
 
 ## A simple spaced repetition schedule
 
@@ -4065,6 +4912,8 @@ Ask Zivo for a quick check or flashcard set, then answer the due items in the re
 
 Start a review loop Quiz me instead
 
+Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
+
 Study this with Zivo
 Bring your notes, get a clear explanation, a quick check and review reminders.
 Start a review loop
@@ -4075,6 +4924,13 @@ Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Te
 Keep learning
 
 ## Related guides
+
+Study Systems 26 December 2026 · 7 min read
+
+### How to Learn a Language Faster: A Routine That Fits Your Day
+
+Build a weekly language routine around short daily input, a small spaced repetition deck and a quick speaking slot, starting with ten minutes.
+Read article ↗
 
 Study Systems 12 December 2026 · 6 min read
 
@@ -4088,13 +4944,6 @@ Study Systems 10 December 2026 · 6 min read
 ### How to Take Study Notes That Actually Help You Remember
 
 Most study notes are transcripts. Better notes turn ideas into questions, summaries and examples you can retrieve later. Here is a practical note system.
-Read article ↗
-
-Study Systems 30 November 2026 · 7 min read
-
-### How to Focus While Studying: 8 Practical Ways to Start Deep Work
-
-Eight grounded ways to make focus easier: remove friction, define a small task, use short focus blocks, protect breaks and plan your return.
 Read article ↗
 
 
@@ -4241,6 +5090,8 @@ Upload your notes or paste a section, ask for a clear explanation and a quick ch
 
 Open Zivo free Quiz me instead
 
+Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
+
 Study this with Zivo
 Bring your notes, get a clear explanation, a quick check and review reminders.
 Open Zivo free
@@ -4252,6 +5103,20 @@ Keep learning
 
 ## Related guides
 
+Zivo Guides 26 December 2026 · 7 min read
+
+### Zivo vs Anki: Where Spaced Review Fits Best
+
+Anki schedules better, a tutor explains better. A plain guide to which review items belong in a long-running deck and which should come from your own uploads.
+Read article ↗
+
+Zivo Guides 26 December 2026 · 8 min read
+
+### How to Study With Audiobooks: Active Listening That Actually Sticks
+
+Audio learning works when listening stops being background noise: pick the right chapters, follow along with small cues, and finish each chapter with a short recall check.
+Read article ↗
+
 Zivo Guides 26 November 2026 · 8 min read
 
 ### How to Remember Numbers: The 00 to 99 Peg System
@@ -4259,16 +5124,378 @@ Zivo Guides 26 November 2026 · 8 min read
 Turn digits into characters, pairs into scenes and scenes into a story. A step-by-step explanation of the 00 to 99 number peg method and how to practise it.
 Read article ↗
 
-Learning Science 26 December 2026 · 7 min read
 
-### How to Learn Faster: 9 Evidence-Based Techniques That Actually Work
+---
 
-Nine practical, research-backed study techniques that help you learn faster and remember longer, with a first move for each one.
+Education Technology
+
+# What Is an AI Tutor? A Plain-Language Guide for Students and Teachers
+
+An AI tutor is more than a chat window: it keeps a record of what you know, makes you try first and checks you later. Here is how to tell one from a chatbot and use it well.
+
+Education Technology By Zivo Learning Team · 26 December 2026 · 9 min read
+
+What Is an AI Tutor? A Plain-Language Guide for Students and Teachers
+
+The short answer
+
+An AI tutor is software that keeps a record of what you already know and checks what you learned, rather than answering whatever you ask. Good ones ask questions before teaching, work in prerequisite order, give hints instead of solutions and revisit your gaps on later visits. Evidence from university and school trials shows the structure around the model matters more than the model itself.
+
+## Key takeaways
+
+- An AI tutor is defined by two habits: it remembers what you can do and it checks what you learned.
+
+- In trials using similar models, a chat window raised practice scores but lowered later exam scores, while a hints-only version removed that harm.
+
+- Classroom results depend far more on how teachers build routines around an AI tutor than on the model name.
+
+- Students should try first, ask for hints, explain ideas back in their own words and revisit gaps without notes.
+
+- AI tutoring makes help arrive faster, not learning faster; effort, prior knowledge and time on task still decide.
+
+A student pastes a physics problem into a chat window, reads the worked solution, nods, and closes the tab. Two days later the same problem appears on a quiz and the student cannot start it. The solution was correct. The feeling of understanding was real. The learning did not happen.
+
+That gap explains why the phrase AI tutor needs a definition. A chat window answers the question you typed, at the level your words suggested. An AI tutor is software that keeps a record of what you know and checks what you learned.
+
+Here is what that means in practice, how to tell a tutor from a chatbot, what the research so far suggests, and how students and teachers can use one without handing over the thinking.
+
+## What an AI tutor actually is
+
+Two ideas carry most of the weight: the tool remembers what you can do, and it checks. From those come six requirements that separate a tutoring system from a general chat window:
+
+- It asks what you already know before it teaches anything.
+
+- It works out what is missing and teaches that in prerequisite order.
+
+- It starts from what you have already shown it, not from a generic lesson.
+
+- It checks you on a later visit, in your own words.
+
+- It schedules reviews of what you got wrong or nearly forgot.
+
+- It makes you try first, and gives hints when you are stuck.
+
+A chat window meets few of these by default. It answers whatever you ask, nothing inside it is keeping score, and it has no path through a subject. Ask about consensus in a distributed systems course and it will explain consensus, whether or not you understand failure models underneath. The answer is correct and you cannot use it.
+What Is an AI Tutor? A Plain-Language Guide for Students and Teachers
+
+## AI tutor vs chatbot: the difference in practice
+
+The contrast is easiest to see side by side.
+
+Chat window versus an AI tutor built on teaching practice
+Moment in the session | Chat window | AI tutor |
+
+First move | Answers your question | Asks what you already know |
+
+Order of topics | Whatever you type next | Missing prerequisites first |
+
+Getting the answer | On request, in full | After you try, as a hint |
+
+Next visit | Starts blank | Checks you in your own words |
+
+Record keeping | Nothing saved | Saved checks and spaced reviews |
+
+None of that depends on the model name. Put the same kind of model behind different structure and you get different results, which is where the research becomes useful.
+
+To judge a tool before you trust it, whether you are a student comparing apps or a school leader sitting through a demo, ask four questions. Does it ask what I know before it explains anything? Does it make me try before it shows a solution? Does it check me again in my own words a day or more later? Does it tell me which topics I am actually weak on? You can also test this in two minutes: give the tool a topic and watch whether it questions, quizzes and revisits, or simply delivers a tidy explanation and waits for your next prompt.
+
+One prompt that reveals the design inside
+
+Type: Before you explain this topic, ask me three questions to check what I already know, then teach only what is missing. A chat window will ask the questions and forget your answers. A tutor will use them to choose where to start and bring the gaps back on a later visit.
+
+## What the evidence says, and what it does not
+
+Two randomized trials published in 2025 used similar models and landed in different places. Kestin and colleagues split 194 Harvard introductory physics students between an AI tutor built around good teaching practice and an in-class active-learning session on the same material. Median learning gains in the AI group were more than double, and those students spent less time while reporting more engagement and motivation.
+
+Bastani and colleagues ran a field experiment with nearly 1,000 high-school maths students in Turkey. One group practised with a ChatGPT-like interface. Practice scores rose 48 percent, but on a later exam without AI they scored 17 percent below classmates who had used no AI at all. A second group used the same model, prompted to give teacher-designed hints instead of solutions. Their practice scores rose 127 percent, and their exam scores were statistically indistinguishable from the control group. Students in the first group copied answers and did not notice the harm.
+
+Classroom experience points the same way: the routine around a tool matters as much as the tool itself. A tutor introduced inside a structured lesson, with clear checkpoints and teacher review, is more likely to be used for practice than a chat link assigned as optional homework. Without that structure, some students use the tool like a study partner while others type minimal input, look for answers or stop.
+
+The design also has limits. A questioning style can work poorly for essay feedback, where nuance matters and suggestions often feel generic. Tool use can also drop after the first novelty period unless a teacher builds routines around it.
+
+## A study workflow that keeps you doing the thinking
+
+### Five steps to use an AI tutor well
+
+- 01
+Show where you are, not just what you want
+Paste the exact problem and add one sentence about your attempt, such as: I set up the integral and then stalled. A tutor can then skip material you have already shown you know.
+
+- 02
+Try first, ask for the smallest hint
+When you are stuck, ask for a hint rather than a solution. In the Turkish maths trial, the hint-only group improved practice scores and stayed level with classmates on the later exam, while the group that received answers lost ground on the exam. Reading a correct solution feels like solving it; producing the step yourself is what moves it into memory.
+
+- 03
+Explain it back in your own words
+Close your notes and explain the idea aloud as if to a classmate. Ask the tutor to check your explanation for gaps, not to confirm that your final answer is right.
+
+- 04
+Turn what you missed into a check
+Write down the one step you could not do. That is the item worth reviewing, not the whole chapter. In Zivo, quick-check questions and flashcard decks become review items in the Learning Ledger, scheduled with a deterministic rule where Again returns in 10 minutes and easier ratings stretch the interval, and a Learning Map shows mastery by topic. If you upload a chapter PDF or a photo of handwritten notes, Zivo reads those first and works from them, and you can talk through an explanation instead of typing it.
+
+- 05
+Come back without the notes
+Set the return visit for a later day and start with the check rather than the reading. Research on retrieval practice has found that testing yourself beats restudying after a delay, which is why a short quiz is a better return visit than a reread.
+
+## For teachers and tutors: routines beat assignments
+
+A classroom example makes the same point. When a teacher assigns a tutor as optional homework with no structure, usage is spotty and some students paste problems into the chat demanding answers. When the same teacher builds 10 to 15 minute checkpoints into class time, reviews a small sample of conversation logs and asks each student to write one sentence about what the tutor helped them understand, usage and the quality of the conversations improve. The difference was not a new model; it was a routine around the tool.
+
+Patterns worth copying: introduce the tutor inside class time rather than as an optional link, show students how to ask for hints instead of answers, review a small sample of conversations regularly and raise privacy, screen time and over-reliance expectations early. Reading conversation logs is especially useful because seeing where a class is stuck is formative assessment you would not get otherwise.
+
+Ask what the tool will do for the students who need the most help, and whether the school has a plan for training, privacy and cost before expanding. A clear answer is more useful than a flashy demo.
+
+## Where AI tutoring still falls short
+
+Honesty about limits keeps you in charge of the tool. Students who want answers can often get them or type minimal input, and the Turkish trial is the clearest warning: practice scores rose, later exam scores fell, and the students did not notice. AI tutoring makes help arrive faster; it does not make learning faster, which still depends on effort, prior knowledge and time on task. Tools can be wrong, so verify important facts against your course material. Writing-heavy work such as essays needs human judgement, where a questioning tutor can feel generic.
+
+The useful mental model is simple. The model supplies patience and range. The design around it supplies sequence, checks and review. You supply the effort that turns any of it into memory. Choose the tool that respects how those three pieces fit together.
+
+## Common questions about AI tutors
+
+## Frequently asked questions
+
+### Is ChatGPT an AI tutor?
+
+Not by default. It is a model behind a chat window, and it only becomes a tutor when structure is supplied, either by a study mode or by you. That structure means asking it to quiz you first, give hints instead of solutions, and check you again on a later visit.
+
+### Does AI tutoring actually work?
+
+The evidence says the structure around the model decides it. A tutor built around good teaching practice produced large learning gains in a university physics trial, while an unrestricted chat window in a high-school maths experiment lowered later exam scores. The tool's design and the routine around it matter more than the model name.
+
+### How do I use an AI tutor without letting it do the thinking?
+
+Try the problem before you prompt, ask for hints rather than full solutions, explain ideas back in your own words, and revisit the checks a day or more later without your notes. If the tool offers a solution straight away, say no and ask for the first step only.
+
+### How should teachers introduce an AI tutor?
+
+Start with structured class time rather than optional homework, explain how to ask for hints instead of answers, review a few conversation logs regularly and talk to students and parents about privacy and over-reliance early. Teacher involvement matters more than the model name.
+
+### Can an AI tutor replace a human tutor or teacher?
+
+No. A tutor can multiply good teaching when teachers build routines around it, and do little where students only paste questions. Use it for patient, immediate help and keep human judgement, especially for essay feedback and for students who avoid asking questions.
+
+## Sources and further reading
+
+- AI tutoring outperforms in-class active learning: an RCT introducing a novel research-based design in an authentic educational setting PubMed
+
+- Generative AI without guardrails can harm learning: Evidence from high school mathematics PubMed Central
+
+- Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention PubMed
+
+- How Zivo teaches - the tutoring loop and Learning Ledger Zivo
+
+Try it in Zivo
+
+## Try a tutor that checks what you learned
+
+Bring a chapter, a problem set or your notes. Zivo asks what you already know, works through the gaps step by step, and turns your checks into review items.
+
+Study with Zivo Quiz me instead
+
+Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
+
+Study this with Zivo
+Bring your notes, get a clear explanation, a quick check and review reminders.
+Study with Zivo
+
+Editorial note
+Drafted with the Zivo content agent using public research sources and checked before publishing. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
+
+Keep learning
+
+## Related guides
+
+Zivo Guides 26 December 2026 · 7 min read
+
+### Zivo vs Anki: Where Spaced Review Fits Best
+
+Anki schedules better, a tutor explains better. A plain guide to which review items belong in a long-running deck and which should come from your own uploads.
 Read article ↗
 
-Learning Science 24 December 2026 · 5 min read
+Exam Prep 26 December 2026 · 9 min read
 
-### Active Recall vs Rereading: Why Testing Yourself Beats Highlighting
+### How to Use an AI Tutor for Exam Prep Without Over-Reliance
 
-Rereading feels easy and familiar. Active recall makes your brain retrieve ideas from scratch. Here is why testing yourself wins and how to start in five minutes.
+An AI tutor can write practice questions, check your reasoning and plan revision, but the recall has to be yours. Here is a simple exam prep loop that keeps the thinking on your side of the desk.
+Read article ↗
+
+Zivo Guides 26 December 2026 · 8 min read
+
+### How to Study With Audiobooks: Active Listening That Actually Sticks
+
+Audio learning works when listening stops being background noise: pick the right chapters, follow along with small cues, and finish each chapter with a short recall check.
+Read article ↗
+
+
+---
+
+Zivo Guides
+
+# Zivo vs Anki: Where Spaced Review Fits Best
+
+Anki schedules better, a tutor explains better. A plain guide to which review items belong in a long-running deck and which should come from your own uploads.
+
+Zivo Guides By Zivo Learning Team · 26 December 2026 · 7 min read
+
+Zivo vs Anki: Where Spaced Review Fits Best
+
+The short answer
+
+Anki is at its best once you already understand a topic and want a long-running deck with fine control over scheduling. A tutor-style tool such as Zivo is at its best before that: it explains the material, questions you on it, and turns those checks into review items. Keep long-life items you write yourself in Anki, keep unit-specific questions with the explanation that produced them, and run one daily review pass over both.
+
+## Key takeaways
+
+- Anki is a scheduling engine for cards you author; it does not teach you the material first.
+
+- A tutor-style workflow handles the step before the card: understanding a topic, then getting questions on it.
+
+- Items you will still need in six months belong in a deck you write in your own words; items tied to one unit can stay with the explanation.
+
+- Generated questions should be checked against your notes and rewritten or dropped before they earn a place in your review.
+
+- One weekly sort and one daily review pass keep both tools from doubling your workload.
+
+You have just spent twenty minutes with an AI tutor on the light-dependent reactions of photosynthesis, and for once it made sense. You followed the diagram, you answered two quick questions correctly, and then you closed the tab. Three days later, in a test, the words come back as a vague blur. Nothing about the explanation was wrong. The review loop was simply missing.
+
+Most learners now face a version of this choice: keep a dedicated flashcard app like Anki open for the long haul, or let a tutor-style tool handle the questions that follow an explanation. The honest answer is that the two tools are good at different jobs, and the decision about what goes where matters more than the app you pick.
+
+## What Anki does well (and what it quietly assumes)
+
+Anki is a dedicated spaced repetition system. You write cards, it shows them to you on a schedule built around how you rate each recall, and it keeps an item coming back until the spacing has grown long. Its strengths are control and endurance: card templates, card types, deck options and a scheduler you can tune in detail.
+
+That design quietly assumes two things. First, that you already understand the material well enough to write a good card. Second, that the deck is worth maintaining for months or years. For a language vocabulary deck, anatomy terms, physics formulas or professional licensing content, those assumptions hold nicely. A single chapter you will finish next week rarely earns that overhead.
+
+The practical cost is authoring. On the review side, Anki is fast and forgiving. On the creation side, it is a blank page. The first card for a topic you do not yet understand is the hardest card you will ever write, and many new decks are abandoned right there.
+Deciding where a review item lives takes a minute, not an evening.
+
+## What a tutor-first workflow does well
+
+A tutor-style tool starts earlier. It explains, gives examples, answers follow-up questions and checks your understanding with quick questions. If it is well built, it can work from your own lecture slides, chapter PDFs or notes, so the questions it asks use the vocabulary your course uses.
+
+That solves the step where flashcards usually stall. You reach understanding first, and the questions come out of the same conversation instead of a blank page. The trade-off is control: generated questions are only as good as the material and the explanation behind them, and you should check anything that surprises you against your notes before you trust it.
+
+## A side-by-side look at the two jobs
+
+Which tool is a better fit for which job
+Job | Dedicated flashcard app (Anki) | Tutor-style review |
+
+Understanding a topic you have not learned yet | No help here; it assumes the card is already correct | The core job: explanation, examples, follow-up questions |
+
+Getting questions from your own material | You write every card yourself | Questions generated while you study your uploads |
+
+Control over scheduling | Detailed deck options and long-term tuning | A fixed, predictable rule with simple ratings |
+
+Typical life of the material | Terms and years: language decks, formulas, exams | One unit, one course, one exam cycle |
+
+Fine-tuning what is tested | Full control over wording and card format | Lighter control; you rewrite or discard items |
+
+Where the work happens | A separate app, focused on review | Inside the study workspace, next to your sources and notes |
+
+The table makes the split clear enough. Anki wins on the shape of the review system. A tutor-style tool wins on the step that turns confusion into something worth reviewing. Very few learners need to pick one for everything.
+
+## How to decide where each review item lives
+
+Take the list of things you got wrong this week and sort it by how long you will still need them. Do not sort by which app happens to be open. Sort by the useful life of the item.
+
+- If you cannot explain it out loud yet, it is not a card. Get the explanation first, then review it.
+
+- Anything you will still need in six months, such as vocabulary, formulas, terminology or key dates, belongs in a long deck you write yourself in your own words.
+
+- Anything tied to one unit or one exam and disposable after that stays next to the explanation that produced it.
+
+- If a generated question surprises you or feels off, check it against your notes and then rewrite it. The rewrite is part of the review.
+
+- One idea per item. If a question needs a paragraph of context to make sense, split it.
+
+The closed-notes test
+
+After a study session, close everything and write down three questions you could not answer cold. If you cannot produce three, you have finished reading but not studying. The questions you write become your review items, wherever they end up living.
+
+## How Zivo fits if you want explanation first
+
+Zivo is a voice-first AI tutor at zivo.fyi, in early access, and it is built around exactly this pipeline: understand first, then get questioned. You can type or talk, upload a chapter PDF, lecture notes or a slide export (PDF, DOCX, TXT, Markdown, CSV, JSON, HTML and images read with OCR, up to 1 GB per file), and the attached material is treated as the priority ahead of general knowledge.
+
+Replies can carry quick-check quizzes and study blocks such as flowcharts, timelines, comparison tables, key terms and flashcard sets. Those quick checks and flashcard decks become review items, scheduled with a deterministic SM-2-lite rule: Again returns in 10 minutes, Hard and Good grow intervals gradually, Easy grows faster. The Review Room mixes whatever is due, and a Learning Map shows mastery by topic, so you can see which part of the chapter is still thin.
+
+Where it differs from Anki is on purpose. You get far less control over scheduling and card design than a dedicated deck gives you, and Zivo runs online in a browser rather than as a long-lived local deck. It is also a study aid and can be wrong, so verify facts that matter. Treat it as the place where explanations become questions, and keep a long-running deck for the material that has to last.
+
+## A weekly routine that uses both without doubling your work
+
+The usual failure when people use both tools is doing everything twice: generating questions, copying them into a deck, then reviewing both. Avoid that by making one list per week and sorting it once.
+
+At the end of a week, close your notes and write down the five to ten things you got wrong or could not say out loud. For each one, apply the rule: long-life item, write it in your own words for your long deck. Unit item, leave it with the explanation and let the review items come back on their own. That is the entire sorting step, and it takes a few minutes.
+
+Daily review then has one rule: clear what is due, once, in one place. If your long deck is due, do it. If your tutor review items are due, do them. Do not open a fresh explanation unless a due item genuinely fails, in which case read the explanation again and rewrite the item in your own words.
+
+Teachers and tutors can use the same split when planning a week of lessons. The explanation and the fast checks belong with the material you are teaching this week. The items you want the class to still know in the spring belong in a separate written deck or question set that is short and reused.
+
+## Frequently asked questions
+
+## Frequently asked questions
+
+### Is Zivo trying to replace Anki?
+
+No, and it would do a worse job at Anki's job. Zivo is built to explain material and turn that explanation and your uploads into questions and review items. Anki is built for long-running decks you author and schedule in detail. Use each for the part it is good at.
+
+### Do I still need to write my own cards?
+
+For anything you will still need in six months, yes. Writing a card in your own words forces you to decide what the idea actually is. Generated questions are best for fast coverage and for finding gaps, then you rewrite the ones that keep coming back wrong.
+
+### Should I make flashcards before I understand the topic?
+
+Usually not. Cards made from material you have not understood turn into word matching. Get the explanation, say it out loud in your own words, and then write the card.
+
+### How do I know a generated question is worth reviewing?
+
+Check it against your notes or textbook, and ask whether it tests a concept or a stray detail from one paragraph. Drop the trivia. Keep the questions you would need in an exam or a real problem, and rewrite them plainly.
+
+## Sources and further reading
+
+- How Zivo teaches - the tutoring loop and Learning Ledger Zivo
+
+- Zivo FAQ - study blocks, flashcards and review Zivo
+
+- Compare - Zivo vs a chatbot or flashcard app Zivo
+
+Try it in Zivo
+
+## Turn today's explanation into tomorrow's review
+
+Upload a chapter or your lecture notes, talk through the confusing parts, and let the quick checks come back to you as review items.
+
+Start a study session Quiz me instead
+
+Open Zivo free at zivo.fyi. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.
+
+Study this with Zivo
+Bring your notes, get a clear explanation, a quick check and review reminders.
+Start a study session
+
+Editorial note
+Drafted with the Zivo content agent using public research sources and checked before publishing. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
+
+Keep learning
+
+## Related guides
+
+Zivo Guides 26 December 2026 · 8 min read
+
+### How to Study With Audiobooks: Active Listening That Actually Sticks
+
+Audio learning works when listening stops being background noise: pick the right chapters, follow along with small cues, and finish each chapter with a short recall check.
+Read article ↗
+
+Zivo Guides 28 November 2026 · 6 min read
+
+### Turn Your Notes Into a Study System With Zivo
+
+A step-by-step walkthrough for turning lecture notes or a PDF chapter into explanations, quick checks, flashcards, diagrams and spaced review in Zivo.
+Read article ↗
+
+Zivo Guides 26 November 2026 · 8 min read
+
+### How to Remember Numbers: The 00 to 99 Peg System
+
+Turn digits into characters, pairs into scenes and scenes into a story. A step-by-step explanation of the 00 to 99 number peg method and how to practise it.
 Read article ↗

@@ -621,3 +621,54 @@
   .blog-layout { display: block; }
   .blog-card { break-inside: avoid; }
 }
+
+/* Site promotion line at the bottom of every article CTA */
+.blog-cta-site {
+  grid-column: 1 / -1;
+  margin: 14px 0 0 !important;
+  padding-top: 12px;
+  border-top: 1px solid rgba(20, 24, 31, .18);
+  color: var(--summit-ink);
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.55;
+  opacity: .82;
+}
+.blog-cta-site a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 720px) {
+  .blog-cta-site { font-size: 10.5px; margin-top: 12px !important; }
+}
+
+/* Free photo search output: hero photo and inline figure */
+.blog-cover-photo img {
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: center;
+}
+.blog-figure {
+  margin: 1.8em 0;
+  overflow: hidden;
+  border: 1px solid var(--rule-strong);
+  border-radius: 10px;
+  background: var(--card);
+}
+.blog-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--surface-soft);
+}
+.blog-figure figcaption {
+  padding: 10px 14px;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.5;
+}
+@media (max-width: 720px) {
+  .blog-figure { margin: 1.4em 0; }
+  .blog-figure figcaption { padding: 8px 12px; font-size: 10.5px; }
+}

@@ -10,12 +10,17 @@
     "Keep sessions active: every method should make you produce an answer or example."
   ],
   "category": "learning-science",
-  "tags": ["how to learn faster", "active recall", "spaced repetition", "study techniques", "memory"],
+  "tags": [
+    "how to learn faster",
+    "active recall",
+    "spaced repetition",
+    "study techniques",
+    "memory"
+  ],
   "seo_title": "How to Learn Faster: 9 Evidence-Based Study Techniques",
   "seo_description": "Learn faster with nine research-backed study techniques: retrieval practice, spacing, interleaving, elaboration and more. Try one today.",
   "published_at": "2026-12-26T09:00:00+05:30",
   "updated_at": "2026-12-26T09:00:00+05:30",
-  "cover_caption": "Nine study moves that turn passive review into durable memory.",
   "cta": {
     "heading": "Pick one technique and try it in Zivo.",
     "body": "Bring a topic you are studying, ask for a clear explanation and a quick check, then let the review queue bring it back later.",
@@ -43,8 +48,8 @@
     {
       "type": "callout",
       "tone": "tip",
-      "heading": "One rule for every session",
-      "body": "End every study block by closing your notes and answering one question from memory. If you cannot, open the notes for a moment, close them again and retry. That check takes two minutes and tells you far more than another round of highlighting."
+      "body": "End every study block by closing your notes and answering one question from memory. If you cannot, open the notes for a moment, close them again and retry. That check takes two minutes and tells you far more than another round of highlighting.",
+      "heading": "One rule for every session"
     },
     {
       "type": "heading",
@@ -138,29 +143,81 @@
     },
     {
       "type": "table",
-      "caption": "Nine techniques and a first move for each",
-      "headers": ["Technique", "Why it helps", "First move today"],
+      "headers": [
+        "Technique",
+        "Why it helps",
+        "First move today"
+      ],
       "rows": [
-        ["Retrieval practice", "Pulls ideas out and strengthens the memory path", "Write a two-minute brain dump, then check it"],
-        ["Spaced practice", "Uses small gaps to make recall effortful", "Schedule a three-question review for tomorrow"],
-        ["Interleaving", "Trains you to choose the right method", "Mix five questions from two related topics"],
-        ["Elaboration", "Adds meaning and connections", "Ask why and how for three key facts"],
-        ["Dual coding", "Stores ideas in words and pictures", "Draw one process from memory and label it"],
-        ["Feynman technique", "Exposes shallow explanations", "Explain one concept to a pretend student"],
-        ["Worked examples", "Builds a correct model for new problems", "Cover a solution and rebuild each step"],
-        ["Sleep and breaks", "Supports consolidation and attention", "Plan a 10-minute screen-free break"],
-        ["Metacognition", "Shows what to review next", "Rate your answer to three questions honestly"]
-      ]
+        [
+          "Retrieval practice",
+          "Pulls ideas out and strengthens the memory path",
+          "Write a two-minute brain dump, then check it"
+        ],
+        [
+          "Spaced practice",
+          "Uses small gaps to make recall effortful",
+          "Schedule a three-question review for tomorrow"
+        ],
+        [
+          "Interleaving",
+          "Trains you to choose the right method",
+          "Mix five questions from two related topics"
+        ],
+        [
+          "Elaboration",
+          "Adds meaning and connections",
+          "Ask why and how for three key facts"
+        ],
+        [
+          "Dual coding",
+          "Stores ideas in words and pictures",
+          "Draw one process from memory and label it"
+        ],
+        [
+          "Feynman technique",
+          "Exposes shallow explanations",
+          "Explain one concept to a pretend student"
+        ],
+        [
+          "Worked examples",
+          "Builds a correct model for new problems",
+          "Cover a solution and rebuild each step"
+        ],
+        [
+          "Sleep and breaks",
+          "Supports consolidation and attention",
+          "Plan a 10-minute screen-free break"
+        ],
+        [
+          "Metacognition",
+          "Shows what to review next",
+          "Rate your answer to three questions honestly"
+        ]
+      ],
+      "caption": "Nine techniques and a first move for each"
     },
     {
       "type": "steps",
-      "title": "A 25-minute session that uses three techniques",
       "items": [
-        {"title": "Recall first (5 minutes)", "text": "Close the book and write what you remember from the last session. Mark what is missing."},
-        {"title": "Study one gap (10 minutes)", "text": "Read only the part that explains your missing piece. Turn it into two questions."},
-        {"title": "Mix a check (8 minutes)", "text": "Answer one new question and one older question without notes, then correct your reasoning."},
-        {"title": "Plan the return (2 minutes)", "text": "Write one review question for tomorrow and one for next week."}
-      ]
+        {
+          "title": "Recall first (5 minutes)",
+          "text": "Close the book and write what you remember from the last session. Mark what is missing."
+        },
+        {
+          "title": "Study one gap (10 minutes)",
+          "text": "Read only the part that explains your missing piece. Turn it into two questions."
+        },
+        {
+          "title": "Mix a check (8 minutes)",
+          "text": "Answer one new question and one older question without notes, then correct your reasoning."
+        },
+        {
+          "title": "Plan the return (2 minutes)",
+          "text": "Write one review question for tomorrow and one for next week."
+        }
+      ],
+      "title": "A 25-minute session that uses three techniques"
     },
     {
       "type": "list",
@@ -183,10 +240,22 @@
     {
       "type": "faq",
       "items": [
-        {"q": "What is the fastest way to learn a new topic?", "a": "Start with one clear explanation and example, then immediately test yourself from memory. Spread short retrieval sessions across the next days, mix related questions and explain the idea in your own words."},
-        {"q": "Are flashcards good for learning faster?", "a": "Yes when they are short and require recall, not recognition. Write one fact or idea per card, answer from memory and retire cards that keep failing by splitting the idea into smaller pieces."},
-        {"q": "Does highlighting help at all?", "a": "Highlighting can mark something worth revisiting, but it should not be the main study method. Treat highlighted text as a cue to make a question, draw a diagram or schedule a recall check."},
-        {"q": "How many hours a day should I study?", "a": "There is no single number that fits everyone. Short, active sessions with planned reviews are usually more useful than long passive sessions, and sleep is part of the study process."}
+        {
+          "q": "What is the fastest way to learn a new topic?",
+          "a": "Start with one clear explanation and example, then immediately test yourself from memory. Spread short retrieval sessions across the next days, mix related questions and explain the idea in your own words."
+        },
+        {
+          "q": "Are flashcards good for learning faster?",
+          "a": "Yes when they are short and require recall, not recognition. Write one fact or idea per card, answer from memory and retire cards that keep failing by splitting the idea into smaller pieces."
+        },
+        {
+          "q": "Does highlighting help at all?",
+          "a": "Highlighting can mark something worth revisiting, but it should not be the main study method. Treat highlighted text as a cue to make a question, draw a diagram or schedule a recall check."
+        },
+        {
+          "q": "How many hours a day should I study?",
+          "a": "There is no single number that fits everyone. Short, active sessions with planned reviews are usually more useful than long passive sessions, and sleep is part of the study process."
+        }
       ]
     },
     {
@@ -200,9 +269,53 @@
     }
   ],
   "sources": [
-    {"title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology", "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/", "publisher": "PubMed"},
-    {"title": "Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention", "url": "https://pubmed.ncbi.nlm.nih.gov/16507066/", "publisher": "PubMed"},
-    {"title": "Distributed practice in verbal recall tasks: A review and quantitative synthesis", "url": "https://pubmed.ncbi.nlm.nih.gov/16719566/", "publisher": "PubMed"},
-    {"title": "The shuffling of mathematics problems improves learning", "url": "https://link.springer.com/article/10.1007/s11251-007-9015-8", "publisher": "Springer"}
-  ]
+    {
+      "title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/",
+      "publisher": "PubMed"
+    },
+    {
+      "title": "Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/16507066/",
+      "publisher": "PubMed"
+    },
+    {
+      "title": "Distributed practice in verbal recall tasks: A review and quantitative synthesis",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/16719566/",
+      "publisher": "PubMed"
+    },
+    {
+      "title": "The shuffling of mathematics problems improves learning",
+      "url": "https://link.springer.com/article/10.1007/s11251-007-9015-8",
+      "publisher": "Springer"
+    }
+  ],
+  "hero_image": {
+    "file": "hero-person-reading-book-library-a92758f9.jpg",
+    "alt": "How to Learn Faster: 9 Evidence-Based Techniques That Actually Work",
+    "caption": "Nine study moves that turn passive review into durable memory.",
+    "credit": "U.S. Air Force photo by Senior Airman Thomas Karol / Wikimedia Commons",
+    "license": "Public domain",
+    "provider": "wikimedia",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Ramstein_Library_hosts_Juneteenth_book_reading_(8489596).jpg",
+    "content_hash": "f91179031f16d95de8a58a3226e45046721f1be2b6936bbe3c02eef2949cee65",
+    "width": 1600,
+    "height": 1065
+  },
+  "inline_image": {
+    "file": "inline-person-reading-book-library-67b48d7c.jpg",
+    "alt": "How to Learn Faster: 9 Evidence-Based Techniques That Actually Work",
+    "caption": "Nine study moves that turn passive review into durable memory.",
+    "credit": "U.S. Army USAGW by Emily Jennings / Wikimedia Commons",
+    "license": "Public domain",
+    "provider": "wikimedia",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Library_hosts_virtual_summer_reading_program_(6276796).jpg",
+    "content_hash": "760d2af8f89023104f1358c317358721bc597461568eb9c75eaa80d355349130",
+    "width": 1600,
+    "height": 1067
+  },
+  "published": true,
+  "cover_caption": "Nine study moves that turn passive review into durable memory.",
+  "word_count": 1597,
+  "read_time_min": 7
 }

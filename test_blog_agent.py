@@ -2,6 +2,7 @@
 """Tests for the Zivo Blog schema/renderer, content agent and static blog routes."""
 from __future__ import annotations
 
+import hashlib
 import http.client
 import json
 import re
@@ -266,6 +267,9 @@ class BlogSchemaTests(unittest.TestCase):
         self.assertIn('class="answer blog-answer"', page)
         self.assertIn('class="blog-takeaways"', page)
         self.assertIn('blog-toc', page)
+        self.assertIn('class="blog-cta-site"', page)
+        self.assertIn('Open Zivo free at', page)
+        self.assertIn('https://zivo.fyi', page)
         self.assertIn('aria-current="page">Blog</a>', page)
         blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)
         self.assertEqual(len(blocks), 1)
@@ -313,7 +317,8 @@ class BlogSchemaTests(unittest.TestCase):
         self.assertIn('src="new-study-guide/cover.svg"', index)
         self.assertIn('href="#learning-science"', index)
         self.assertIn('href="feed.xml"', index)
-        self.assertEqual(index.count('<article class="blog-card'), 2)
+        # 1 featured card plus 1 card in each category section (2 posts, two categories).
+        self.assertEqual(index.count('<article class="blog-card'), 3)
         ld = json.loads(re.findall(r'<script type="application/ld\+json">(.*?)</script>', index, re.S)[0])
         types = [n['@type'] for n in ld['@graph']]
         self.assertIn('Blog', types)
@@ -366,6 +371,58 @@ class BlogSchemaTests(unittest.TestCase):
             self.assertNotIn('/blog/second-guide/', (site / 'sitemap.xml').read_text(encoding='utf-8'))
             manifest = json.loads((site / 'blog' / 'posts.json').read_text(encoding='utf-8'))
             self.assertEqual(manifest['count'], 1)
+
+    def test_image_metadata_validation_and_rendering(self):
+        hero = {
+            'file': 'hero-photo.jpg', 'alt': 'Student writing notes at a desk', 'caption': 'A quiet study desk.',
+            'credit': 'Tester / Openverse', 'license': 'CC0 1.0', 'source_url': 'https://images.example.org/hero',
+            'content_hash': 'a' * 64, 'provider': 'openverse', 'width': 1600, 'height': 1000,
+        }
+        inline = {
+            'file': 'inline-photo.jpg', 'alt': 'Open notebook and pen', 'caption': 'Notes on a study desk.',
+            'credit': 'Tester / Wikimedia Commons', 'license': 'Public domain',
+            'source_url': 'https://commons.example.org/inline', 'content_hash': 'b' * 64,
+            'provider': 'wikimedia', 'width': 1200, 'height': 800,
+        }
+        post = fake_post(hero_image=hero, inline_image=inline)
+        page, _toc = blog_site.render_post_page(post, [post])
+        self.assertIn('<figure class="blog-cover blog-cover-photo">', page)
+        self.assertIn('<img src="hero-photo.jpg" alt="Student writing notes at a desk" width="1600" height="1000" decoding="async">', page)
+        self.assertIn('<figure class="blog-figure">', page)
+        self.assertIn('src="inline-photo.jpg"', page)
+        self.assertIn('<figcaption>Notes on a study desk.</figcaption>', page)
+        self.assertIn('<meta property="og:image" content="{{SITE_BASE}}/blog/new-study-guide/hero-photo.jpg">', page)
+        self.assertIn('<meta property="og:image:width" content="1600">', page)
+        self.assertIn('<meta property="og:image:height" content="1000">', page)
+        data = json.loads(re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)[0])
+        posting = [n for n in data['@graph'] if n['@type'] == 'BlogPosting'][0]
+        self.assertEqual(posting['image']['url'], '{{SITE_BASE}}/blog/new-study-guide/hero-photo.jpg')
+        self.assertEqual((posting['image']['width'], posting['image']['height']), (1600, 1000))
+        # Inline figure sits inside the prose before a later H2 heading.
+        prose_start = page.index('class="blog-prose"')
+        inline_pos = page.index('class="blog-figure"')
+        h2_positions = [m.start() for m in re.finditer('</h2>', page) if m.start() > inline_pos]
+        self.assertGreater(inline_pos, prose_start)
+        self.assertTrue(h2_positions)
+        # Blog index cards use the hero photo rather than the generated SVG cover.
+        index = blog_site.render_blog_index([post])
+        self.assertIn('src="new-study-guide/hero-photo.jpg"', index)
+        self.assertNotIn('src="new-study-guide/cover.svg"', index)
+        summary = blog_site.post_summary(post)
+        self.assertEqual(summary['hero_image']['file'], 'hero-photo.jpg')
+        self.assertEqual(summary['inline_image']['license'], 'Public domain')
+        # Invalid image metadata fails validation.
+        bad_cases = [
+            {'file': '../secret.jpg', 'alt': 'x', 'source_url': 'https://images.example.org/x'},
+            {'file': 'hero.jpg', 'alt': 'x', 'source_url': 'javascript:alert(1)'},
+            {'file': 'hero.jpg', 'alt': 'x', 'content_hash': 'short'},
+            {'file': 'hero.jpg', 'alt': 'x', 'width': -1},
+            {'file': 'hero.svg', 'alt': 'x'},
+        ]
+        for bad in bad_cases:
+            with self.subTest(bad=bad):
+                with self.assertRaises(blog_site.PostValidationError):
+                    fake_post(hero_image=bad)
 
     def test_anchor_slug_and_date_helpers(self):
         self.assertEqual(blog_site.slugify('  How to Learn: Faster & Better!  '), 'how-to-learn-faster-better')
@@ -420,7 +477,7 @@ class BlogResearchTests(unittest.TestCase):
             {'title': 'Same page duplicate', 'url': 'https://www.good.edu/recall/', 'snippet': 'duplicate', 'score': 1.0},
             {'title': 'YouTube video about study', 'url': 'https://youtube.com/watch?v=1', 'snippet': 'video', 'score': 5.0},
             {'title': 'Facebook post study', 'url': 'https://facebook.com/x', 'snippet': 'social', 'score': 5.0},
-            {'title': 'Second study memory article', 'url': 'https://notes.org/space', 'snippet': 'spacing memory', 'score': 1.5},
+            {'title': 'Second study memory article', 'url': 'https://notes.edu/space', 'snippet': 'spacing memory', 'score': 1.5},
         ]
         with mock.patch.object(blog_agent.web_research, 'search_web', return_value=(hits, 'test', ['q'])):
             with mock.patch.object(blog_agent.web_research, 'research', return_value={
@@ -431,10 +488,44 @@ class BlogResearchTests(unittest.TestCase):
                 res = blog_agent.collect_research(['active recall study'], max_pages=2)
         self.assertTrue(res['ok'])
         urls = [s['url'] for s in res['signals']]
-        self.assertEqual(urls, ['https://good.edu/recall', 'https://notes.org/space'])
+        self.assertEqual(urls, ['https://good.edu/recall', 'https://notes.edu/space'])
         self.assertEqual(res['sources'][0]['url'], 'https://good.edu/recall')
         self.assertEqual(res['sources'][0]['publisher'], 'good.edu')
         self.assertIn('retrieval practice', res['context'])
+        # The direct-fetch call passes no search query, so untrusted search results cannot enter the brief.
+        self.assertTrue(blog_agent._is_trusted_source('https://pubmed.ncbi.nlm.nih.gov/16507066/'))
+        self.assertTrue(blog_agent._is_trusted_source('https://en.wikipedia.org/wiki/Forgetting_curve'))
+        self.assertTrue(blog_agent._is_trusted_source('https://zivo.fyi/site/how-it-works/'))
+        self.assertFalse(blog_agent._is_trusted_source('https://studyharderai.com/post'))
+        self.assertFalse(blog_agent._is_trusted_source('https://aiverse.live/prompts'))
+        self.assertFalse(blog_agent._is_trusted_source('https://learningharness.org/ai-tutor'))
+        self.assertFalse(blog_agent._is_trusted_source('https://learnsimple.org/topic/example'))
+        for trusted in ('https://www.edsurge.com/news/story', 'https://www.insidehighered.com/news/story',
+                        'https://www.edweek.org/teaching-learning/story', 'https://hechingerreport.org/story',
+                        'https://www.educationendowmentfoundation.org.uk/projects', 'https://eric.ed.gov/?id=1',
+                        'https://www.unesco.org/en/education', 'https://arxiv.org/abs/1234.5678'):
+            self.assertTrue(blog_agent._is_trusted_source(trusted), trusted)
+
+    def test_collect_research_without_trusted_sources_returns_empty_brief(self):
+        hits = [
+            {'title': 'Study faster with our AI app', 'url': 'https://studyharderai.com/blog/post', 'snippet': 'study memory'},
+            {'title': 'Best prompts for students', 'url': 'https://aiverse.live/gemini-prompts-for-students/', 'snippet': 'exam prep'},
+        ]
+        with mock.patch.object(blog_agent.web_research, 'search_web', return_value=(hits, 'test', ['q'])):
+            with mock.patch.object(blog_agent.web_research, 'research') as research_mock:
+                res = blog_agent.collect_research(['memory study prompts'])
+        self.assertTrue(res['ok'])
+        self.assertEqual(res['signals'], [])
+        self.assertEqual(res['sources'], [])
+        self.assertEqual(res['context'], '')
+        self.assertEqual(res['notice'], 'no-approved-sources')
+        research_mock.assert_not_called()
+        prompt = blog_agent.build_article_prompt(
+            {'topic': 'A study guide', 'angle': 'A useful study angle.', 'why_now': '', 'category': 'study-systems',
+             'keywords': ['study'], 'queries': [], 'source_urls': []},
+            res, [], [], '2026-12-26')
+        self.assertIn('No approved source pages were found', prompt)
+        self.assertIn('return [] when the approved source list is empty', prompt)
 
     def test_collect_research_falls_back_to_snippets_when_pages_fail(self):
         hits = [{'title': 'Memory and study notes', 'url': 'https://good.edu/a', 'snippet': 'A useful snippet.'}]
@@ -463,8 +554,12 @@ class BlogResearchTests(unittest.TestCase):
         unused = blog_agent.unused_backlog(posts)
         used = {i['slug'] for i in blog_agent.EDITORIAL_BACKLOG} - {i['slug'] for i in unused}
         self.assertEqual(len(posts), len(used))
+        backlog_slugs = {i['slug'] for i in blog_agent.EDITORIAL_BACKLOG}
         for post in posts:
-            self.assertIn(post['slug'], {i['slug'] for i in blog_agent.EDITORIAL_BACKLOG})
+            idea_slug = (post.get('agent') or {}).get('idea') or ''
+            manual_label = idea_slug.startswith('topic:') or idea_slug == 'open-discovery'
+            self.assertTrue(manual_label or post['slug'] in backlog_slugs or idea_slug in backlog_slugs,
+                            (post['slug'], idea_slug))
         idea = blog_agent.next_backlog_idea(posts)
         self.assertIsNotNone(idea)
         self.assertNotIn(idea['slug'], {p['slug'] for p in posts})
@@ -725,6 +820,280 @@ class BlogPipelineTests(unittest.TestCase):
             self.assertTrue((site / 'blog' / 'new-study-guide' / 'index.html').is_file())
 
 
+    def test_topic_override_and_open_discovery_use_manual_slots(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            content = tmp / 'content'
+            site = temp_site(tmp)
+            calls = []
+            research_calls = []
+
+            def llm(prompt: str) -> str:
+                calls.append(prompt)
+                if 'Plan ONE new Zivo Blog guide' in prompt:
+                    cat = 'edtech' if ('ai tutor' in prompt.lower() or 'education technology' in prompt.lower()) else 'study-systems'
+                    return json.dumps({'topic': 'What Is an AI Tutor for Students and Teachers',
+                                       'angle': 'A plain guide to AI tutoring.', 'why_now': 'Useful now.',
+                                       'category': cat, 'keywords': ['ai tutor'], 'queries': [],
+                                       'source_urls': ['https://example.edu/study-guide']})
+                return json.dumps(fake_article(slug='what-is-ai-tutor-guide',
+                                               title='What Is an AI Tutor for Students and Teachers',
+                                               category='edtech'))
+
+            def research_fn(queries):
+                research_calls.append(list(queries))
+                return fake_research(' '.join(queries))
+
+            topic = 'What Is an AI Tutor? A Plain-Language Guide for Students and Teachers'
+            topic_result = blog_agent.run_blog_agent(
+                now='2026-12-26T09:00:00+05:30', topic=topic, publish=True, content_dir=content, site_dir=site,
+                llm=llm, research_fn=research_fn)
+            self.assertEqual(topic_result['status'], 'created')
+            self.assertTrue(topic_result['manual'])
+            self.assertIn(':topic:', topic_result['slot_key'])
+            self.assertEqual(topic_result['category'], 'edtech')
+            self.assertEqual(topic_result['slug'], 'what-is-ai-tutor-guide')
+            self.assertEqual(research_calls[0][0], topic)
+            self.assertTrue(any(topic in c for c in calls if 'Plan ONE' in c))
+            post = json.loads((content / 'posts' / 'what-is-ai-tutor-guide.json').read_text(encoding='utf-8'))
+            self.assertTrue(post['agent']['idea'].startswith('topic:'))
+            self.assertEqual(post['category'], 'edtech')
+            # The manual topic key must not block the normal scheduled slot for the same day.
+            scheduled = blog_agent.run_blog_agent(now='2026-12-26T09:05:00+05:30', mock=True, publish=True,
+                                                  content_dir=content, site_dir=site)
+            self.assertEqual(scheduled['status'], 'created')
+            self.assertFalse(scheduled['manual'])
+            self.assertEqual(scheduled['slot_key'], '2026-12-26:morning')
+            self.assertEqual(scheduled['slug'], 'how-to-learn-faster')
+
+        with tempfile.TemporaryDirectory() as td2:
+            tmp2 = Path(td2)
+            content2 = tmp2 / 'content'
+            site2 = temp_site(tmp2)
+            open_calls = []
+            open_research = []
+
+            def open_llm(prompt: str) -> str:
+                open_calls.append(prompt)
+                if 'Plan ONE new Zivo Blog guide' in prompt:
+                    self.assertIn('education technology', prompt.lower())
+                    return json.dumps({'topic': 'How Edtech Tools Support Retrieval Practice',
+                                       'angle': 'A practical edtech evidence guide.', 'why_now': 'Timely.',
+                                       'category': 'edtech', 'keywords': ['edtech', 'retrieval practice'],
+                                       'queries': [], 'source_urls': ['https://example.edu/study-guide']})
+                return json.dumps(fake_article(slug='how-edtech-tools-support-retrieval-practice',
+                                               title='How Edtech Tools Support Retrieval Practice',
+                                               category='edtech'))
+
+            def open_research_fn(queries):
+                open_research.append(list(queries))
+                return fake_research(' '.join(queries))
+
+            opened = blog_agent.run_blog_agent(
+                now='2026-12-26T09:00:00+05:30', open_discovery=True, publish=True, content_dir=content2,
+                site_dir=site2, llm=open_llm, research_fn=open_research_fn)
+            self.assertEqual(opened['status'], 'created')
+            self.assertTrue(opened['manual'])
+            self.assertEqual(opened['idea'], 'open-discovery')
+            self.assertIn(':open:', opened['slot_key'])
+            self.assertEqual(opened['category'], 'edtech')
+            self.assertEqual(open_research[0], blog_agent.OPEN_DISCOVERY_QUERIES[:4])
+            opened_post = json.loads((content2 / 'posts' / 'how-edtech-tools-support-retrieval-practice.json').read_text(encoding='utf-8'))
+            self.assertEqual(opened_post['agent']['idea'], 'open-discovery')
+            self.assertEqual(opened_post['category'], 'edtech')
+
+    def test_guess_topic_category_helpers_and_edtech_backlog(self):
+        self.assertEqual(blog_agent.guess_topic_category('How teachers use AI lesson planning'), 'edtech')
+        self.assertEqual(blog_agent.guess_topic_category('Best revision plan for final exams'), 'exam-prep')
+        self.assertEqual(blog_agent.guess_topic_category('ChatGPT prompts for difficult topics'), 'ai-learning')
+        self.assertEqual(blog_agent.guess_topic_category('How to use the Zivo review queue'), 'zivo-guides')
+        self.assertEqual(blog_agent.guess_topic_category('A plain guide to active recall'), 'learning-science')
+        edtech = [i for i in blog_agent.EDITORIAL_BACKLOG if i['category'] == 'edtech']
+        self.assertGreaterEqual(len(edtech), 20)
+        self.assertIn('what-is-an-ai-tutor', {i['slug'] for i in edtech})
+
+    def test_cli_topic_mock_draft(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            content = tmp / 'content'
+            site = temp_site(tmp)
+            proc = subprocess.run(
+                [sys.executable, str(ROOT / 'blog_agent.py'), '--topic',
+                 'How teachers can use AI lesson planning tools', '--mock', '--draft',
+                 '--content-dir', str(content), '--site-dir', str(site)],
+                capture_output=True, text=True, timeout=30)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            drafts = list((content / 'drafts').glob('*.json'))
+            self.assertEqual(len(drafts), 1)
+            draft = json.loads(drafts[0].read_text(encoding='utf-8'))
+            self.assertEqual(draft['title'], 'How teachers can use AI lesson planning tools')
+            self.assertEqual(draft['category'], 'edtech')
+            self.assertTrue(draft['agent']['idea'].startswith('topic:'))
+
+
+    def _fake_image_fetcher(self):
+        calls = []
+        used_hashes = set()
+
+        def fetcher(**kwargs):
+            calls.append(dict(kwargs))
+            prefix = str(kwargs.get('prefix') or 'hero')
+            data = b'\xff\xd8\xff\xe0' + (b'h' if prefix == 'hero' else b'i') * 2400
+            digest = hashlib.sha256(data).hexdigest()
+            if digest in (kwargs.get('used_hashes') or set()):
+                return None
+            return {
+                'buffer': data, 'filename': '%s-free.jpg' % prefix, 'mime': 'image/jpeg',
+                'alt': kwargs.get('alt') or '', 'caption': kwargs.get('caption') or '',
+                'credit': 'Tester / Openverse', 'source_url': 'https://images.example.org/%s-free' % prefix,
+                'license': 'CC0 1.0', 'content_hash': digest, 'provider': 'openverse',
+                'width': 1600, 'height': 1000,
+            }
+
+        return fetcher, calls
+
+    def test_pipeline_image_fetch_saves_files_and_renders(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            content = tmp / 'content'
+            site = temp_site(tmp)
+            fetcher, calls = self._fake_image_fetcher()
+
+            def llm(prompt: str) -> str:
+                if 'Plan ONE new Zivo Blog guide' in prompt:
+                    return json.dumps({'topic': 'A photo guide for learners', 'angle': 'A useful study angle.',
+                                       'why_now': 'Useful now.', 'category': 'study-systems', 'keywords': ['study'],
+                                       'queries': [], 'source_urls': ['https://example.edu/study-guide']})
+                return json.dumps(fake_article(
+                    slug='photo-guide', title='Photo Guide for Learners',
+                    hero_image_query='student writing notes at a desk',
+                    inline_image_query='open book and notebook on a desk',
+                    inline_image_caption='A desk with an open book and notebook.'))
+
+            result = blog_agent.run_blog_agent(
+                now='2026-12-26T09:00:00+05:30', publish=True, content_dir=content, site_dir=site,
+                llm=llm, research_fn=lambda qs: fake_research(' '.join(qs)), image_fetcher=fetcher)
+            self.assertEqual(result['images'], 2)
+            self.assertEqual(result['image_warnings'], [])
+            self.assertEqual([c['prefix'] for c in calls], ['hero', 'inline'])
+            self.assertIn('student writing notes at a desk', calls[0]['queries'][0])
+            self.assertIn('open book and notebook on a desk', calls[1]['queries'][0])
+            post = json.loads((content / 'posts' / 'photo-guide.json').read_text(encoding='utf-8'))
+            self.assertEqual(post['hero_image']['file'], 'hero-free.jpg')
+            self.assertEqual(post['inline_image']['file'], 'inline-free.jpg')
+            self.assertEqual(post['hero_image']['source_url'], 'https://images.example.org/hero-free')
+            self.assertEqual(post['inline_image']['license'], 'CC0 1.0')
+            self.assertTrue((site / 'blog' / 'photo-guide' / 'hero-free.jpg').is_file())
+            self.assertTrue((site / 'blog' / 'photo-guide' / 'inline-free.jpg').is_file())
+            self.assertTrue((site / 'blog' / 'photo-guide' / 'cover.svg').is_file())
+            page = (site / 'blog' / 'photo-guide' / 'index.html').read_text(encoding='utf-8')
+            self.assertIn('<figure class="blog-cover blog-cover-photo">', page)
+            self.assertIn('src="hero-free.jpg"', page)
+            self.assertIn('src="inline-free.jpg"', page)
+            self.assertIn('class="blog-figure"', page)
+            self.assertIn('<figcaption>A desk with an open book and notebook.</figcaption>', page)
+            index = (site / 'blog' / 'index.html').read_text(encoding='utf-8')
+            self.assertIn('src="photo-guide/hero-free.jpg"', index)
+            manifest = json.loads((site / 'blog' / 'posts.json').read_text(encoding='utf-8'))
+            self.assertEqual(manifest['posts'][0]['hero_image']['file'], 'hero-free.jpg')
+
+    def test_image_fetch_fallback_env_disable_and_backfill(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            content = tmp / 'content'
+            site = temp_site(tmp)
+            fetcher, calls = self._fake_image_fetcher()
+
+            def llm(prompt: str) -> str:
+                if 'Plan ONE new Zivo Blog guide' in prompt:
+                    return json.dumps({'topic': 'Fallback image guide', 'angle': 'Useful study angle here.',
+                                       'why_now': 'Useful now.', 'category': 'study-systems', 'keywords': ['study'],
+                                       'queries': [], 'source_urls': ['https://example.edu/study-guide']})
+                return json.dumps(fake_article(slug='fallback-guide', title='Fallback Image Guide for Learners'))
+
+            def none_fetcher(**kwargs):
+                return None
+
+            result = blog_agent.run_blog_agent(
+                now='2026-12-26T09:00:00+05:30', publish=True, content_dir=content, site_dir=site,
+                llm=llm, research_fn=lambda qs: fake_research(' '.join(qs)), image_fetcher=none_fetcher)
+            self.assertEqual(result['images'], 0)
+            page = (site / 'blog' / 'fallback-guide' / 'index.html').read_text(encoding='utf-8')
+            self.assertIn('src="cover.svg"', page)
+            self.assertIn('class="blog-cover"', page)
+            self.assertNotIn('blog-cover-photo', page)
+            # Disabled by env even when a fetcher is supplied.
+            disabled = blog_agent.run_blog_agent(
+                now='2026-12-26T19:00:00+05:30', publish=True, content_dir=content, site_dir=site,
+                llm=llm, research_fn=lambda qs: fake_research(' '.join(qs)), image_fetcher=fetcher,
+                env={'ZIVO_BLOG_IMAGES': '0'})
+            self.assertEqual(disabled['images'], 0)
+            self.assertEqual(calls, [])
+
+        with tempfile.TemporaryDirectory() as td2:
+            tmp2 = Path(td2)
+            content2 = tmp2 / 'content'
+            site2 = temp_site(tmp2)
+            blog_site.save_post_json(fake_post(slug='backfill-guide', title='Backfill Image Guide for Learners'),
+                                     content2 / 'posts')
+            fetcher2, calls2 = self._fake_image_fetcher()
+            summary = blog_agent.backfill_images(content_dir=content2, site_dir=site2, image_fetcher=fetcher2)
+            self.assertEqual(summary['checked'], 1)
+            self.assertEqual(summary['updated'], ['backfill-guide'])
+            self.assertEqual(summary['warnings'], {})
+            self.assertEqual([c['prefix'] for c in calls2], ['hero', 'inline'])
+            saved = json.loads((content2 / 'posts' / 'backfill-guide.json').read_text(encoding='utf-8'))
+            self.assertEqual(saved['hero_image']['file'], 'hero-free.jpg')
+            self.assertTrue((site2 / 'blog' / 'backfill-guide' / 'hero-free.jpg').is_file())
+            page = (site2 / 'blog' / 'backfill-guide' / 'index.html').read_text(encoding='utf-8')
+            self.assertIn('src="hero-free.jpg"', page)
+            # Nothing left to backfill after both images exist.
+            again = blog_agent.backfill_images(content_dir=content2, site_dir=site2, image_fetcher=fetcher2)
+            self.assertEqual(again['checked'], 0)
+            self.assertEqual(again['updated'], [])
+
+    def test_draft_images_move_on_publish(self):
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            content = tmp / 'content'
+            site = temp_site(tmp)
+            fetcher, calls = self._fake_image_fetcher()
+
+            def llm(prompt: str) -> str:
+                if 'Plan ONE new Zivo Blog guide' in prompt:
+                    return json.dumps({'topic': 'Draft image guide', 'angle': 'A useful study angle.',
+                                       'why_now': 'Useful now.', 'category': 'study-systems', 'keywords': ['study'],
+                                       'queries': [], 'source_urls': ['https://example.edu/study-guide']})
+                return json.dumps(fake_article(slug='draft-photo-guide', title='Draft Photo Guide for Learners'))
+
+            result = blog_agent.run_blog_agent(
+                now='2026-12-26T09:00:00+05:30', publish=False, content_dir=content, site_dir=site,
+                llm=llm, research_fn=lambda qs: fake_research(' '.join(qs)), image_fetcher=fetcher)
+            self.assertEqual(result['images'], 2)
+            self.assertTrue((content / 'drafts' / 'draft-photo-guide' / 'hero-free.jpg').is_file())
+            self.assertTrue((content / 'drafts' / 'draft-photo-guide' / 'inline-free.jpg').is_file())
+            self.assertFalse((site / 'blog' / 'draft-photo-guide').exists())
+            published = blog_agent.publish_draft('draft-photo-guide', content, site)
+            self.assertEqual(published['hero_image']['file'], 'hero-free.jpg')
+            self.assertTrue((site / 'blog' / 'draft-photo-guide' / 'hero-free.jpg').is_file())
+            self.assertTrue((site / 'blog' / 'draft-photo-guide' / 'inline-free.jpg').is_file())
+            self.assertFalse((content / 'drafts' / 'draft-photo-guide').exists())
+            page = (site / 'blog' / 'draft-photo-guide' / 'index.html').read_text(encoding='utf-8')
+            self.assertIn('src="hero-free.jpg"', page)
+            self.assertIn('src="inline-free.jpg"', page)
+
+    def test_used_image_refs_reads_metadata(self):
+        with tempfile.TemporaryDirectory() as td:
+            content = Path(td) / 'content'
+            post = fake_post(slug='refs-guide', title='Refs Guide for Learners',
+                             hero_image={'file': 'hero.jpg', 'alt': 'alt', 'source_url': 'https://images.example.org/a',
+                                         'content_hash': 'a' * 64})
+            blog_site.save_post_json(post, content / 'posts')
+            urls, hashes = blog_agent._used_image_refs(content)
+            self.assertIn('https://images.example.org/a', urls)
+            self.assertIn('a' * 64, hashes)
+
+
 class BlogSeedContentTests(unittest.TestCase):
     def test_seed_library_is_valid_unique_and_complete(self):
         posts = blog_site.load_posts(POSTS)
@@ -756,9 +1125,12 @@ class BlogSeedContentTests(unittest.TestCase):
             self.assertGreaterEqual(post['word_count'], 1000, post['slug'])
             self.assertGreaterEqual(len(post['blocks']), 10)
             self.assertTrue(any(b['type'] == 'faq' for b in post['blocks']), post['slug'])
-            self.assertTrue(post['sources'], post['slug'])
+            generated = bool((post.get('agent') or {}).get('generated'))
+            if not generated:
+                self.assertTrue(post['sources'], post['slug'])
             for src in post['sources']:
                 self.assertTrue(src['url'].startswith('https://'), (post['slug'], src['url']))
+                self.assertTrue(blog_agent._is_trusted_source(src['url']), (post['slug'], src['url']))
 
     def test_rendered_site_matches_content_manifest_and_links_resolve(self):
         posts = blog_site.load_posts(POSTS)
@@ -789,7 +1161,11 @@ class BlogSeedContentTests(unittest.TestCase):
         index = (SITE / 'blog' / 'index.html').read_text(encoding='utf-8')
         for post in posts:
             self.assertIn('href="%s/"' % post['slug'], index)
-            self.assertIn('src="%s/cover.svg"' % post['slug'], index)
+            hero = post.get('hero_image') if isinstance(post.get('hero_image'), dict) else None
+            expected_card_img = hero['file'] if hero and hero.get('file') else 'cover.svg'
+            self.assertIn('src="%s/%s"' % (post['slug'], expected_card_img), index)
+            if hero and hero.get('file'):
+                self.assertTrue((SITE / 'blog' / post['slug'] / hero['file']).is_file(), (post['slug'], hero['file']))
         # internal links from the index resolve too
         for ref in re.findall(r'(?:href|src)="([^"]+)"', index):
             if ref.startswith(('http://', 'https://', '#', 'mailto:', '{{')):
@@ -888,10 +1264,17 @@ class BlogHttpTests(unittest.TestCase):
         self.assertEqual(status, 200)
         text = body.decode('utf-8')
         self.assertIn('<link rel="canonical" href="%s/blog/%s/">' % (site_base, first), text)
-        self.assertIn('<meta property="og:image" content="%s/blog/%s/cover.svg">' % (site_base, first), text)
+        hero = manifest['posts'][0].get('hero_image') or {}
+        og_file = hero.get('file') if hero.get('file') else 'cover.svg'
+        self.assertIn('<meta property="og:image" content="%s/blog/%s/%s">' % (site_base, first, og_file), text)
         self.assertIn('application/ld+json', text)
         self.assertNotIn('{{SITE_BASE}}', text)
         self.assertNotIn('{{APP_BASE}}', text)
+        if hero.get('file'):
+            status, hdrs, body = self._get('/site/blog/%s/%s' % (first, hero['file']))
+            self.assertEqual(status, 200)
+            self.assertIn('image/', hdrs.get('Content-Type', ''))
+            self.assertGreater(len(body), 1000)
         for path, ctype in (
             ('/site/blog/feed.xml', 'xml'),
             ('/site/blog/posts.json', 'json'),

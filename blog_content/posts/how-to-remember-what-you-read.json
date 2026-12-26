@@ -10,12 +10,17 @@
     "Return to your recall questions after a gap instead of rereading everything."
   ],
   "category": "learning-science",
-  "tags": ["reading comprehension", "memory", "active reading", "study habits", "recall"],
+  "tags": [
+    "reading comprehension",
+    "memory",
+    "active reading",
+    "study habits",
+    "recall"
+  ],
   "seo_title": "How to Remember What You Read: 7 Habits for Better Recall",
   "seo_description": "How to remember what you read: preview questions, pause-and-recall, closed-book summaries, examples and spaced review for deeper memory.",
   "published_at": "2026-12-08T09:00:00+05:30",
   "updated_at": "2026-12-08T09:00:00+05:30",
-  "cover_caption": "A chapter becomes memory when you stop and retrieve it.",
   "cta": {
     "heading": "Read a section, then let Zivo quiz you.",
     "body": "Upload a chapter or paste a passage, ask for the main idea and a quick check, then revisit what you miss.",
@@ -61,8 +66,8 @@
     {
       "type": "callout",
       "tone": "tip",
-      "heading": "One sentence per section",
-      "body": "At the end of every section, write one sentence from memory that states its main claim. If the sentence needs three clauses, split the section into two ideas and try again."
+      "body": "At the end of every section, write one sentence from memory that states its main claim. If the sentence needs three clauses, split the section into two ideas and try again.",
+      "heading": "One sentence per section"
     },
     {
       "type": "heading",
@@ -131,10 +136,22 @@
     {
       "type": "faq",
       "items": [
-        {"q": "Why do I forget what I read even when it makes sense?", "a": "Understanding during reading and remembering later are different processes. A smooth passage feels familiar, but familiarity is not retrieval. Pausing to recall, explaining in your own words and returning after a gap help move the idea into accessible memory."},
-        {"q": "How fast should I read?", "a": "Slow enough to pause at the end of sections and answer a question. A shorter session with recall usually leaves more than a long fast read of the same chapter."},
-        {"q": "Should I make notes from every paragraph?", "a": "No. Capture questions for the main claims and relationships. Supporting detail can be looked up later, while the core idea and its explanation should be answerable without the book."},
-        {"q": "Can Zivo quiz me on a PDF I upload?", "a": "Yes. Upload a readable PDF, DOCX, text, image or other supported file, ask a question about it and request a quick check. Zivo prioritises attached documents in the conversation."}
+        {
+          "q": "Why do I forget what I read even when it makes sense?",
+          "a": "Understanding during reading and remembering later are different processes. A smooth passage feels familiar, but familiarity is not retrieval. Pausing to recall, explaining in your own words and returning after a gap help move the idea into accessible memory."
+        },
+        {
+          "q": "How fast should I read?",
+          "a": "Slow enough to pause at the end of sections and answer a question. A shorter session with recall usually leaves more than a long fast read of the same chapter."
+        },
+        {
+          "q": "Should I make notes from every paragraph?",
+          "a": "No. Capture questions for the main claims and relationships. Supporting detail can be looked up later, while the core idea and its explanation should be answerable without the book."
+        },
+        {
+          "q": "Can Zivo quiz me on a PDF I upload?",
+          "a": "Yes. Upload a readable PDF, DOCX, text, image or other supported file, ask a question about it and request a quick check. Zivo prioritises attached documents in the conversation."
+        }
       ]
     },
     {
@@ -148,8 +165,48 @@
     }
   ],
   "sources": [
-    {"title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology", "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/", "publisher": "PubMed"},
-    {"title": "Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention", "url": "https://pubmed.ncbi.nlm.nih.gov/16507066/", "publisher": "PubMed"},
-    {"title": "How Zivo teaches - documents-first explanations and quick checks", "url": "https://zivo.fyi/site/how-it-works/", "publisher": "Zivo"}
-  ]
+    {
+      "title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/",
+      "publisher": "PubMed"
+    },
+    {
+      "title": "Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/16507066/",
+      "publisher": "PubMed"
+    },
+    {
+      "title": "How Zivo teaches - documents-first explanations and quick checks",
+      "url": "https://zivo.fyi/site/how-it-works/",
+      "publisher": "Zivo"
+    }
+  ],
+  "hero_image": {
+    "file": "hero-person-reading-book-library-b51cf1e1.jpg",
+    "alt": "How to Remember What You Read: 7 Habits for Deeper Recall",
+    "caption": "A chapter becomes memory when you stop and retrieve it.",
+    "credit": "U.S. Air Force photo by Senior Airman Thomas Karol / Wikimedia Commons",
+    "license": "Public domain",
+    "provider": "wikimedia",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Ramstein_Library_hosts_Juneteenth_book_reading_(8489592).jpg",
+    "content_hash": "fba91862334e4f53e7cb3a98a836e0035a0e90915a221b5a28ff4c24884b3c6f",
+    "width": 1600,
+    "height": 1607
+  },
+  "inline_image": {
+    "file": "inline-person-reading-book-library-965bd244.jpg",
+    "alt": "How to Remember What You Read: 7 Habits for Deeper Recall",
+    "caption": "A chapter becomes memory when you stop and retrieve it.",
+    "credit": "U.S. National Archives / Wikimedia Commons",
+    "license": "Public domain",
+    "provider": "wikimedia",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Reading-mastery-ii-bush-library-33371-1.jpg",
+    "content_hash": "7a2fb04233ffa5b14705a43cc53d1f348ebd73c37a096ff1756c52b75a80f2b9",
+    "width": 1600,
+    "height": 2306
+  },
+  "published": true,
+  "cover_caption": "A chapter becomes memory when you stop and retrieve it.",
+  "word_count": 1256,
+  "read_time_min": 6
 }

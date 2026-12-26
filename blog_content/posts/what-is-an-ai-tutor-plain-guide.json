@@ -1,0 +1,296 @@
+{
+  "slug": "what-is-an-ai-tutor-plain-guide",
+  "title": "What Is an AI Tutor? A Plain-Language Guide for Students and Teachers",
+  "excerpt": "An AI tutor is more than a chat window: it keeps a record of what you know, makes you try first and checks you later. Here is how to tell one from a chatbot and use it well.",
+  "quick_answer": "An AI tutor is software that keeps a record of what you already know and checks what you learned, rather than answering whatever you ask. Good ones ask questions before teaching, work in prerequisite order, give hints instead of solutions and revisit your gaps on later visits. Evidence from university and school trials shows the structure around the model matters more than the model itself.",
+  "key_takeaways": [
+    "An AI tutor is defined by two habits: it remembers what you can do and it checks what you learned.",
+    "In trials using similar models, a chat window raised practice scores but lowered later exam scores, while a hints-only version removed that harm.",
+    "Classroom results depend far more on how teachers build routines around an AI tutor than on the model name.",
+    "Students should try first, ask for hints, explain ideas back in their own words and revisit gaps without notes.",
+    "AI tutoring makes help arrive faster, not learning faster; effort, prior knowledge and time on task still decide."
+  ],
+  "category": "edtech",
+  "tags": [
+    "ai tutor",
+    "study methods",
+    "edtech",
+    "teacher tools"
+  ],
+  "seo_title": "What Is an AI Tutor? A Plain Guide for Students and Teachers",
+  "seo_description": "An AI tutor is more than a chat window. See what good AI tutoring looks like, what to check before you trust one, and how students and teachers can use it.",
+  "published_at": "2026-12-26T22:23:43+05:30",
+  "updated_at": "2026-12-26T22:23:43+05:30",
+  "cta": {
+    "heading": "Try a tutor that checks what you learned",
+    "body": "Bring a chapter, a problem set or your notes. Zivo asks what you already know, works through the gaps step by step, and turns your checks into review items.",
+    "button_label": "Study with Zivo",
+    "prompt": "I have a biology chapter on cellular respiration. Ask me three questions to check what I already know, then teach only the gaps with hints instead of full answers."
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "A student pastes a physics problem into a chat window, reads the worked solution, nods, and closes the tab. Two days later the same problem appears on a quiz and the student cannot start it. The solution was correct. The feeling of understanding was real. The learning did not happen."
+    },
+    {
+      "type": "paragraph",
+      "text": "That gap explains why the phrase AI tutor needs a definition. A chat window answers the question you typed, at the level your words suggested. An AI tutor is software that keeps a record of what you know and checks what you learned."
+    },
+    {
+      "type": "paragraph",
+      "text": "Here is what that means in practice, how to tell a tutor from a chatbot, what the research so far suggests, and how students and teachers can use one without handing over the thinking."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "What an AI tutor actually is"
+    },
+    {
+      "type": "paragraph",
+      "text": "Two ideas carry most of the weight: the tool remembers what you can do, and it checks. From those come six requirements that separate a tutoring system from a general chat window:"
+    },
+    {
+      "type": "list",
+      "style": "bullet",
+      "items": [
+        "It asks what you already know before it teaches anything.",
+        "It works out what is missing and teaches that in prerequisite order.",
+        "It starts from what you have already shown it, not from a generic lesson.",
+        "It checks you on a later visit, in your own words.",
+        "It schedules reviews of what you got wrong or nearly forgot.",
+        "It makes you try first, and gives hints when you are stuck."
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": "A chat window meets few of these by default. It answers whatever you ask, nothing inside it is keeping score, and it has no path through a subject. Ask about consensus in a distributed systems course and it will explain consensus, whether or not you understand failure models underneath. The answer is correct and you cannot use it."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "AI tutor vs chatbot: the difference in practice"
+    },
+    {
+      "type": "paragraph",
+      "text": "The contrast is easiest to see side by side."
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Moment in the session",
+        "Chat window",
+        "AI tutor"
+      ],
+      "rows": [
+        [
+          "First move",
+          "Answers your question",
+          "Asks what you already know"
+        ],
+        [
+          "Order of topics",
+          "Whatever you type next",
+          "Missing prerequisites first"
+        ],
+        [
+          "Getting the answer",
+          "On request, in full",
+          "After you try, as a hint"
+        ],
+        [
+          "Next visit",
+          "Starts blank",
+          "Checks you in your own words"
+        ],
+        [
+          "Record keeping",
+          "Nothing saved",
+          "Saved checks and spaced reviews"
+        ]
+      ],
+      "caption": "Chat window versus an AI tutor built on teaching practice"
+    },
+    {
+      "type": "paragraph",
+      "text": "None of that depends on the model name. Put the same kind of model behind different structure and you get different results, which is where the research becomes useful."
+    },
+    {
+      "type": "paragraph",
+      "text": "To judge a tool before you trust it, whether you are a student comparing apps or a school leader sitting through a demo, ask four questions. Does it ask what I know before it explains anything? Does it make me try before it shows a solution? Does it check me again in my own words a day or more later? Does it tell me which topics I am actually weak on? You can also test this in two minutes: give the tool a topic and watch whether it questions, quizzes and revisits, or simply delivers a tidy explanation and waits for your next prompt."
+    },
+    {
+      "type": "callout",
+      "tone": "tip",
+      "body": "Type: Before you explain this topic, ask me three questions to check what I already know, then teach only what is missing. A chat window will ask the questions and forget your answers. A tutor will use them to choose where to start and bring the gaps back on a later visit.",
+      "heading": "One prompt that reveals the design inside"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "What the evidence says, and what it does not"
+    },
+    {
+      "type": "paragraph",
+      "text": "Two randomized trials published in 2025 used similar models and landed in different places. Kestin and colleagues split 194 Harvard introductory physics students between an AI tutor built around good teaching practice and an in-class active-learning session on the same material. Median learning gains in the AI group were more than double, and those students spent less time while reporting more engagement and motivation."
+    },
+    {
+      "type": "paragraph",
+      "text": "Bastani and colleagues ran a field experiment with nearly 1,000 high-school maths students in Turkey. One group practised with a ChatGPT-like interface. Practice scores rose 48 percent, but on a later exam without AI they scored 17 percent below classmates who had used no AI at all. A second group used the same model, prompted to give teacher-designed hints instead of solutions. Their practice scores rose 127 percent, and their exam scores were statistically indistinguishable from the control group. Students in the first group copied answers and did not notice the harm."
+    },
+    {
+      "type": "paragraph",
+      "text": "Classroom experience points the same way: the routine around a tool matters as much as the tool itself. A tutor introduced inside a structured lesson, with clear checkpoints and teacher review, is more likely to be used for practice than a chat link assigned as optional homework. Without that structure, some students use the tool like a study partner while others type minimal input, look for answers or stop."
+    },
+    {
+      "type": "paragraph",
+      "text": "The design also has limits. A questioning style can work poorly for essay feedback, where nuance matters and suggestions often feel generic. Tool use can also drop after the first novelty period unless a teacher builds routines around it."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "A study workflow that keeps you doing the thinking"
+    },
+    {
+      "type": "steps",
+      "items": [
+        {
+          "title": "Show where you are, not just what you want",
+          "text": "Paste the exact problem and add one sentence about your attempt, such as: I set up the integral and then stalled. A tutor can then skip material you have already shown you know."
+        },
+        {
+          "title": "Try first, ask for the smallest hint",
+          "text": "When you are stuck, ask for a hint rather than a solution. In the Turkish maths trial, the hint-only group improved practice scores and stayed level with classmates on the later exam, while the group that received answers lost ground on the exam. Reading a correct solution feels like solving it; producing the step yourself is what moves it into memory."
+        },
+        {
+          "title": "Explain it back in your own words",
+          "text": "Close your notes and explain the idea aloud as if to a classmate. Ask the tutor to check your explanation for gaps, not to confirm that your final answer is right."
+        },
+        {
+          "title": "Turn what you missed into a check",
+          "text": "Write down the one step you could not do. That is the item worth reviewing, not the whole chapter. In Zivo, quick-check questions and flashcard decks become review items in the Learning Ledger, scheduled with a deterministic rule where Again returns in 10 minutes and easier ratings stretch the interval, and a Learning Map shows mastery by topic. If you upload a chapter PDF or a photo of handwritten notes, Zivo reads those first and works from them, and you can talk through an explanation instead of typing it."
+        },
+        {
+          "title": "Come back without the notes",
+          "text": "Set the return visit for a later day and start with the check rather than the reading. Research on retrieval practice has found that testing yourself beats restudying after a delay, which is why a short quiz is a better return visit than a reread."
+        }
+      ],
+      "title": "Five steps to use an AI tutor well"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "For teachers and tutors: routines beat assignments"
+    },
+    {
+      "type": "paragraph",
+      "text": "A classroom example makes the same point. When a teacher assigns a tutor as optional homework with no structure, usage is spotty and some students paste problems into the chat demanding answers. When the same teacher builds 10 to 15 minute checkpoints into class time, reviews a small sample of conversation logs and asks each student to write one sentence about what the tutor helped them understand, usage and the quality of the conversations improve. The difference was not a new model; it was a routine around the tool."
+    },
+    {
+      "type": "paragraph",
+      "text": "Patterns worth copying: introduce the tutor inside class time rather than as an optional link, show students how to ask for hints instead of answers, review a small sample of conversations regularly and raise privacy, screen time and over-reliance expectations early. Reading conversation logs is especially useful because seeing where a class is stuck is formative assessment you would not get otherwise."
+    },
+    {
+      "type": "paragraph",
+      "text": "Ask what the tool will do for the students who need the most help, and whether the school has a plan for training, privacy and cost before expanding. A clear answer is more useful than a flashy demo."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Where AI tutoring still falls short"
+    },
+    {
+      "type": "paragraph",
+      "text": "Honesty about limits keeps you in charge of the tool. Students who want answers can often get them or type minimal input, and the Turkish trial is the clearest warning: practice scores rose, later exam scores fell, and the students did not notice. AI tutoring makes help arrive faster; it does not make learning faster, which still depends on effort, prior knowledge and time on task. Tools can be wrong, so verify important facts against your course material. Writing-heavy work such as essays needs human judgement, where a questioning tutor can feel generic."
+    },
+    {
+      "type": "paragraph",
+      "text": "The useful mental model is simple. The model supplies patience and range. The design around it supplies sequence, checks and review. You supply the effort that turns any of it into memory. Choose the tool that respects how those three pieces fit together."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Common questions about AI tutors"
+    },
+    {
+      "type": "faq",
+      "items": [
+        {
+          "q": "Is ChatGPT an AI tutor?",
+          "a": "Not by default. It is a model behind a chat window, and it only becomes a tutor when structure is supplied, either by a study mode or by you. That structure means asking it to quiz you first, give hints instead of solutions, and check you again on a later visit."
+        },
+        {
+          "q": "Does AI tutoring actually work?",
+          "a": "The evidence says the structure around the model decides it. A tutor built around good teaching practice produced large learning gains in a university physics trial, while an unrestricted chat window in a high-school maths experiment lowered later exam scores. The tool's design and the routine around it matter more than the model name."
+        },
+        {
+          "q": "How do I use an AI tutor without letting it do the thinking?",
+          "a": "Try the problem before you prompt, ask for hints rather than full solutions, explain ideas back in your own words, and revisit the checks a day or more later without your notes. If the tool offers a solution straight away, say no and ask for the first step only."
+        },
+        {
+          "q": "How should teachers introduce an AI tutor?",
+          "a": "Start with structured class time rather than optional homework, explain how to ask for hints instead of answers, review a few conversation logs regularly and talk to students and parents about privacy and over-reliance early. Teacher involvement matters more than the model name."
+        },
+        {
+          "q": "Can an AI tutor replace a human tutor or teacher?",
+          "a": "No. A tutor can multiply good teaching when teachers build routines around it, and do little where students only paste questions. Use it for patient, immediate help and keep human judgement, especially for essay feedback and for students who avoid asking questions."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "AI tutoring outperforms in-class active learning: an RCT introducing a novel research-based design in an authentic educational setting",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/40537565/",
+      "publisher": "PubMed"
+    },
+    {
+      "title": "Generative AI without guardrails can harm learning: Evidence from high school mathematics",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12232635/",
+      "publisher": "PubMed Central"
+    },
+    {
+      "title": "Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/16507066/",
+      "publisher": "PubMed"
+    },
+    {
+      "title": "How Zivo teaches - the tutoring loop and Learning Ledger",
+      "url": "https://zivo.fyi/site/how-it-works/",
+      "publisher": "Zivo"
+    }
+  ],
+  "hero_image": {
+    "file": "hero-teacher-helping-student-classroo-1f2d4360.jpg",
+    "alt": "What Is an AI Tutor? A Plain-Language Guide for Students and Teachers",
+    "caption": "What Is an AI Tutor? A Plain-Language Guide for Students and Teachers",
+    "credit": "Peace Corps / Wikimedia Commons",
+    "license": "Public domain",
+    "provider": "wikimedia",
+    "source_url": "https://commons.wikimedia.org/wiki/File:An_Education_Volunteer_with_his_high_school_students_in_the_Philippines.jpg",
+    "content_hash": "bbad9cd28a9858ea6414a3394851b685fd3abf11a8415b98aa4d466813374a0c",
+    "width": 1600,
+    "height": 1063
+  },
+  "inline_image": {
+    "file": "inline-student-raising-hand-classroom-d087df75.jpg",
+    "alt": "What Is an AI Tutor? A Plain-Language Guide for Students and Teachers",
+    "caption": "What Is an AI Tutor? A Plain-Language Guide for Students and Teachers",
+    "credit": "U.S. Department of Agriculture / Wikimedia Commons",
+    "license": "Public domain",
+    "provider": "wikimedia",
+    "source_url": "https://commons.wikimedia.org/wiki/File:20220526-FNS-LSC-1455_(52318488605).jpg",
+    "content_hash": "f88e81c45cd62e4aec4b7c47718a9750125ba6ad30c44bcf7b360f30e81a6563",
+    "width": 1600,
+    "height": 1067
+  },
+  "published": true,
+  "agent": {
+    "generated": true,
+    "slot_key": "2026-12-26:evening:topic:what-is-an-ai-tutor-a-plain-language-gui",
+    "model": "pi:command-code/deepseek/deepseek-v4.1-flash",
+    "researched_at": "2026-12-26T22:23:43+05:30",
+    "idea": "topic:what-is-an-ai-tutor-a-plain-language-guide-for-stu"
+  },
+  "word_count": 1943,
+  "read_time_min": 9
+}

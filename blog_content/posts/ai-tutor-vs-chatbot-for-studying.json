@@ -10,12 +10,17 @@
     "Check sources and follow your school's rules on AI use."
   ],
   "category": "ai-learning",
-  "tags": ["AI tutor", "chatbot", "study with AI", "active learning", "ChatGPT"],
+  "tags": [
+    "ai tutor",
+    "chatbot",
+    "study with ai",
+    "active learning",
+    "chatgpt"
+  ],
   "seo_title": "AI Tutor vs Chatbot: How to Use AI to Actually Learn",
   "seo_description": "AI tutor vs chatbot for studying: the tutoring loop, honest limits, prompts that protect your thinking and how Zivo approaches studying.",
   "published_at": "2026-12-14T09:00:00+05:30",
   "updated_at": "2026-12-14T09:00:00+05:30",
-  "cover_caption": "An answer ends the conversation. A tutoring loop starts your thinking.",
   "cta": {
     "heading": "Try a tutoring loop instead of a one-shot answer.",
     "body": "Ask Zivo to explain a topic one step at a time, quiz you and bring back what you miss.",
@@ -51,14 +56,29 @@
     },
     {
       "type": "steps",
-      "title": "The five moves in a tutoring turn",
       "items": [
-        {"title": "Explain", "text": "Get a clear, concrete explanation of one idea at a time, with an example."},
-        {"title": "Check", "text": "Answer a quick check or explain the idea in your own words before seeing the model answer."},
-        {"title": "Respond", "text": "Use the feedback to correct one specific gap instead of rereading everything."},
-        {"title": "Apply", "text": "Try a fresh problem, comparison or example that was not shown in the explanation."},
-        {"title": "Remember", "text": "Save the missed idea for spaced review so it returns after a gap."}
-      ]
+        {
+          "title": "Explain",
+          "text": "Get a clear, concrete explanation of one idea at a time, with an example."
+        },
+        {
+          "title": "Check",
+          "text": "Answer a quick check or explain the idea in your own words before seeing the model answer."
+        },
+        {
+          "title": "Respond",
+          "text": "Use the feedback to correct one specific gap instead of rereading everything."
+        },
+        {
+          "title": "Apply",
+          "text": "Try a fresh problem, comparison or example that was not shown in the explanation."
+        },
+        {
+          "title": "Remember",
+          "text": "Save the missed idea for spaced review so it returns after a gap."
+        }
+      ],
+      "title": "The five moves in a tutoring turn"
     },
     {
       "type": "heading",
@@ -72,8 +92,8 @@
     {
       "type": "callout",
       "tone": "tip",
-      "heading": "Useful ways to start a Zivo turn",
-      "body": "Ask for one step at a time, request a hint before a solution, say your answer aloud before asking for feedback, or ask for a quick check from your uploaded notes. The prompt sets the kind of learning you get."
+      "body": "Ask for one step at a time, request a hint before a solution, say your answer aloud before asking for feedback, or ask for a quick check from your uploaded notes. The prompt sets the kind of learning you get.",
+      "heading": "Useful ways to start a Zivo turn"
     },
     {
       "type": "heading",
@@ -82,15 +102,39 @@
     },
     {
       "type": "table",
-      "caption": "Swap answer-seeking prompts for thinking prompts",
-      "headers": ["Instead of", "Try", "Why it helps"],
+      "headers": [
+        "Instead of",
+        "Try",
+        "Why it helps"
+      ],
       "rows": [
-        ["Explain this whole chapter", "Explain the first idea in two steps, then ask me one question", "Keeps one manageable idea in focus"],
-        ["Solve this question", "Give me one hint, not the solution", "Keeps the reasoning with you"],
-        ["Is my answer right?", "Ask me to explain my answer first, then show the gap", "Reveals what you understand"],
-        ["Make a summary", "Quiz me from these notes and explain what I miss", "Turns reading into retrieval"],
-        ["I do not know this", "Show a simpler example, then try me again", "Rebuilds the missing model"]
-      ]
+        [
+          "Explain this whole chapter",
+          "Explain the first idea in two steps, then ask me one question",
+          "Keeps one manageable idea in focus"
+        ],
+        [
+          "Solve this question",
+          "Give me one hint, not the solution",
+          "Keeps the reasoning with you"
+        ],
+        [
+          "Is my answer right?",
+          "Ask me to explain my answer first, then show the gap",
+          "Reveals what you understand"
+        ],
+        [
+          "Make a summary",
+          "Quiz me from these notes and explain what I miss",
+          "Turns reading into retrieval"
+        ],
+        [
+          "I do not know this",
+          "Show a simpler example, then try me again",
+          "Rebuilds the missing model"
+        ]
+      ],
+      "caption": "Swap answer-seeking prompts for thinking prompts"
     },
     {
       "type": "heading",
@@ -122,10 +166,22 @@
     {
       "type": "faq",
       "items": [
-        {"q": "Is an AI tutor better than a chatbot?", "a": "For learning, a tutor built around a learning loop is usually more useful than a general chat answer alone. A chatbot can still be a strong assistant for summaries and brainstorming. The method matters: attempt, check and return."},
-        {"q": "Can AI help me study faster?", "a": "Yes when you use it to generate clear explanations, examples and feedback on your attempts. It can save search time, but hours of reading fluent AI answers without recall practice will not build durable memory."},
-        {"q": "What does Zivo use to think and speak?", "a": "Zivo runs explanations and diagrams through Pi with a selected Command Code or OpenCode Go plan. Speech recognition and spoken replies use DeepInfra cloud APIs. Your uploaded documents come first before general knowledge, and you choose whether to use voice."},
-        {"q": "Can I use Zivo offline?", "a": "No. Zivo is online-only. The workspace, document parsing, speech and model calls require a connection to the Zivo server in a modern browser."}
+        {
+          "q": "Is an AI tutor better than a chatbot?",
+          "a": "For learning, a tutor built around a learning loop is usually more useful than a general chat answer alone. A chatbot can still be a strong assistant for summaries and brainstorming. The method matters: attempt, check and return."
+        },
+        {
+          "q": "Can AI help me study faster?",
+          "a": "Yes when you use it to generate clear explanations, examples and feedback on your attempts. It can save search time, but hours of reading fluent AI answers without recall practice will not build durable memory."
+        },
+        {
+          "q": "What does Zivo use to think and speak?",
+          "a": "Zivo runs explanations and diagrams through Pi with a selected Command Code or OpenCode Go plan. Speech recognition and spoken replies use DeepInfra cloud APIs. Your uploaded documents come first before general knowledge, and you choose whether to use voice."
+        },
+        {
+          "q": "Can I use Zivo offline?",
+          "a": "No. Zivo is online-only. The workspace, document parsing, speech and model calls require a connection to the Zivo server in a modern browser."
+        }
       ]
     },
     {
@@ -139,8 +195,48 @@
     }
   ],
   "sources": [
-    {"title": "How Zivo teaches - documents-first tutoring and spaced review", "url": "https://zivo.fyi/site/how-it-works/", "publisher": "Zivo"},
-    {"title": "Zivo FAQ - setup, privacy, cloud speech and review", "url": "https://zivo.fyi/site/faq/", "publisher": "Zivo"},
-    {"title": "Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention", "url": "https://pubmed.ncbi.nlm.nih.gov/16507066/", "publisher": "PubMed"}
-  ]
+    {
+      "title": "How Zivo teaches - documents-first tutoring and spaced review",
+      "url": "https://zivo.fyi/site/how-it-works/",
+      "publisher": "Zivo"
+    },
+    {
+      "title": "Zivo FAQ - setup, privacy, cloud speech and review",
+      "url": "https://zivo.fyi/site/faq/",
+      "publisher": "Zivo"
+    },
+    {
+      "title": "Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/16507066/",
+      "publisher": "PubMed"
+    }
+  ],
+  "hero_image": {
+    "file": "hero-hand-typing-laptop-desk-811bd391.jpg",
+    "alt": "AI Tutor vs Chatbot: How to Use AI So You Actually Learn",
+    "caption": "An answer ends the conversation. A tutoring loop starts your thinking.",
+    "credit": "Direct Media / stocksnap",
+    "license": "CC0 1.0",
+    "provider": "openverse",
+    "source_url": "https://stocksnap.io/photo/business-working-V8SXASKPBO",
+    "content_hash": "c6fce7b0293bc268df3a65374ae7906f26d523f15d2d023e5627ff7da59fc411",
+    "width": 6720,
+    "height": 4480
+  },
+  "inline_image": {
+    "file": "inline-hand-typing-laptop-desk-79e23ddf.jpg",
+    "alt": "AI Tutor vs Chatbot: How to Use AI So You Actually Learn",
+    "caption": "An answer ends the conversation. A tutoring loop starts your thinking.",
+    "credit": "Design by Matt / stocksnap",
+    "license": "CC0 1.0",
+    "provider": "openverse",
+    "source_url": "https://stocksnap.io/photo/keyboard-typing-UATQGKPFOH",
+    "content_hash": "d38b038f182e262940fdf3cf2cbdfa092d494818cdeb73807f0277d50e37d96f",
+    "width": 6000,
+    "height": 4000
+  },
+  "published": true,
+  "cover_caption": "An answer ends the conversation. A tutoring loop starts your thinking.",
+  "word_count": 1215,
+  "read_time_min": 6
 }

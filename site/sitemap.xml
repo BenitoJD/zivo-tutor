@@ -62,6 +62,42 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>{{SITE_BASE}}/blog/zivo-vs-anki-where-spaced-review-fits/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/blog/what-is-an-ai-tutor-plain-guide/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/blog/ai-tutor-exam-prep-without-over-reliance/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/blog/how-to-study-with-audiobooks/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/blog/language-learning-routine-fit-your-day/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/blog/how-to-study-with-ai-tutor-without-letting-it-think/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>{{SITE_BASE}}/blog/how-to-learn-faster/</loc>
     <lastmod>2026-12-26</lastmod>
     <changefreq>monthly</changefreq>

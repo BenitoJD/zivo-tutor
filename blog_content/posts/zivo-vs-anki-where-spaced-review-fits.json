@@ -1,0 +1,265 @@
+{
+  "slug": "zivo-vs-anki-where-spaced-review-fits",
+  "title": "Zivo vs Anki: Where Spaced Review Fits Best",
+  "excerpt": "Anki schedules better, a tutor explains better. A plain guide to which review items belong in a long-running deck and which should come from your own uploads.",
+  "quick_answer": "Anki is at its best once you already understand a topic and want a long-running deck with fine control over scheduling. A tutor-style tool such as Zivo is at its best before that: it explains the material, questions you on it, and turns those checks into review items. Keep long-life items you write yourself in Anki, keep unit-specific questions with the explanation that produced them, and run one daily review pass over both.",
+  "key_takeaways": [
+    "Anki is a scheduling engine for cards you author; it does not teach you the material first.",
+    "A tutor-style workflow handles the step before the card: understanding a topic, then getting questions on it.",
+    "Items you will still need in six months belong in a deck you write in your own words; items tied to one unit can stay with the explanation.",
+    "Generated questions should be checked against your notes and rewritten or dropped before they earn a place in your review.",
+    "One weekly sort and one daily review pass keep both tools from doubling your workload."
+  ],
+  "category": "zivo-guides",
+  "tags": [
+    "spaced repetition",
+    "anki",
+    "ai tutor",
+    "flashcards",
+    "study workflow"
+  ],
+  "seo_title": "Zivo vs Anki: Where Spaced Review Fits Best",
+  "seo_description": "An honest look at Anki and tutor-based review: which is better for long-running decks, which turns explanations into questions, and how to use both.",
+  "published_at": "2026-12-26T22:47:24+05:30",
+  "updated_at": "2026-12-26T22:47:24+05:30",
+  "cta": {
+    "heading": "Turn today's explanation into tomorrow's review",
+    "body": "Upload a chapter or your lecture notes, talk through the confusing parts, and let the quick checks come back to you as review items.",
+    "button_label": "Start a study session",
+    "prompt": "Explain the light-dependent reactions using my uploaded notes, then quiz me with five quick-check questions."
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "You have just spent twenty minutes with an AI tutor on the light-dependent reactions of photosynthesis, and for once it made sense. You followed the diagram, you answered two quick questions correctly, and then you closed the tab. Three days later, in a test, the words come back as a vague blur. Nothing about the explanation was wrong. The review loop was simply missing."
+    },
+    {
+      "type": "paragraph",
+      "text": "Most learners now face a version of this choice: keep a dedicated flashcard app like Anki open for the long haul, or let a tutor-style tool handle the questions that follow an explanation. The honest answer is that the two tools are good at different jobs, and the decision about what goes where matters more than the app you pick."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "What Anki does well (and what it quietly assumes)"
+    },
+    {
+      "type": "paragraph",
+      "text": "Anki is a dedicated spaced repetition system. You write cards, it shows them to you on a schedule built around how you rate each recall, and it keeps an item coming back until the spacing has grown long. Its strengths are control and endurance: card templates, card types, deck options and a scheduler you can tune in detail."
+    },
+    {
+      "type": "paragraph",
+      "text": "That design quietly assumes two things. First, that you already understand the material well enough to write a good card. Second, that the deck is worth maintaining for months or years. For a language vocabulary deck, anatomy terms, physics formulas or professional licensing content, those assumptions hold nicely. A single chapter you will finish next week rarely earns that overhead."
+    },
+    {
+      "type": "paragraph",
+      "text": "The practical cost is authoring. On the review side, Anki is fast and forgiving. On the creation side, it is a blank page. The first card for a topic you do not yet understand is the hardest card you will ever write, and many new decks are abandoned right there."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "What a tutor-first workflow does well"
+    },
+    {
+      "type": "paragraph",
+      "text": "A tutor-style tool starts earlier. It explains, gives examples, answers follow-up questions and checks your understanding with quick questions. If it is well built, it can work from your own lecture slides, chapter PDFs or notes, so the questions it asks use the vocabulary your course uses."
+    },
+    {
+      "type": "paragraph",
+      "text": "That solves the step where flashcards usually stall. You reach understanding first, and the questions come out of the same conversation instead of a blank page. The trade-off is control: generated questions are only as good as the material and the explanation behind them, and you should check anything that surprises you against your notes before you trust it."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "A side-by-side look at the two jobs"
+    },
+    {
+      "type": "table",
+      "headers": [
+        "Job",
+        "Dedicated flashcard app (Anki)",
+        "Tutor-style review"
+      ],
+      "rows": [
+        [
+          "Understanding a topic you have not learned yet",
+          "No help here; it assumes the card is already correct",
+          "The core job: explanation, examples, follow-up questions"
+        ],
+        [
+          "Getting questions from your own material",
+          "You write every card yourself",
+          "Questions generated while you study your uploads"
+        ],
+        [
+          "Control over scheduling",
+          "Detailed deck options and long-term tuning",
+          "A fixed, predictable rule with simple ratings"
+        ],
+        [
+          "Typical life of the material",
+          "Terms and years: language decks, formulas, exams",
+          "One unit, one course, one exam cycle"
+        ],
+        [
+          "Fine-tuning what is tested",
+          "Full control over wording and card format",
+          "Lighter control; you rewrite or discard items"
+        ],
+        [
+          "Where the work happens",
+          "A separate app, focused on review",
+          "Inside the study workspace, next to your sources and notes"
+        ]
+      ],
+      "caption": "Which tool is a better fit for which job"
+    },
+    {
+      "type": "paragraph",
+      "text": "The table makes the split clear enough. Anki wins on the shape of the review system. A tutor-style tool wins on the step that turns confusion into something worth reviewing. Very few learners need to pick one for everything."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "How to decide where each review item lives"
+    },
+    {
+      "type": "paragraph",
+      "text": "Take the list of things you got wrong this week and sort it by how long you will still need them. Do not sort by which app happens to be open. Sort by the useful life of the item."
+    },
+    {
+      "type": "list",
+      "style": "bullet",
+      "items": [
+        "If you cannot explain it out loud yet, it is not a card. Get the explanation first, then review it.",
+        "Anything you will still need in six months, such as vocabulary, formulas, terminology or key dates, belongs in a long deck you write yourself in your own words.",
+        "Anything tied to one unit or one exam and disposable after that stays next to the explanation that produced it.",
+        "If a generated question surprises you or feels off, check it against your notes and then rewrite it. The rewrite is part of the review.",
+        "One idea per item. If a question needs a paragraph of context to make sense, split it."
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "tip",
+      "body": "After a study session, close everything and write down three questions you could not answer cold. If you cannot produce three, you have finished reading but not studying. The questions you write become your review items, wherever they end up living.",
+      "heading": "The closed-notes test"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "How Zivo fits if you want explanation first"
+    },
+    {
+      "type": "paragraph",
+      "text": "Zivo is a voice-first AI tutor at zivo.fyi, in early access, and it is built around exactly this pipeline: understand first, then get questioned. You can type or talk, upload a chapter PDF, lecture notes or a slide export (PDF, DOCX, TXT, Markdown, CSV, JSON, HTML and images read with OCR, up to 1 GB per file), and the attached material is treated as the priority ahead of general knowledge."
+    },
+    {
+      "type": "paragraph",
+      "text": "Replies can carry quick-check quizzes and study blocks such as flowcharts, timelines, comparison tables, key terms and flashcard sets. Those quick checks and flashcard decks become review items, scheduled with a deterministic SM-2-lite rule: Again returns in 10 minutes, Hard and Good grow intervals gradually, Easy grows faster. The Review Room mixes whatever is due, and a Learning Map shows mastery by topic, so you can see which part of the chapter is still thin."
+    },
+    {
+      "type": "paragraph",
+      "text": "Where it differs from Anki is on purpose. You get far less control over scheduling and card design than a dedicated deck gives you, and Zivo runs online in a browser rather than as a long-lived local deck. It is also a study aid and can be wrong, so verify facts that matter. Treat it as the place where explanations become questions, and keep a long-running deck for the material that has to last."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "A weekly routine that uses both without doubling your work"
+    },
+    {
+      "type": "paragraph",
+      "text": "The usual failure when people use both tools is doing everything twice: generating questions, copying them into a deck, then reviewing both. Avoid that by making one list per week and sorting it once."
+    },
+    {
+      "type": "paragraph",
+      "text": "At the end of a week, close your notes and write down the five to ten things you got wrong or could not say out loud. For each one, apply the rule: long-life item, write it in your own words for your long deck. Unit item, leave it with the explanation and let the review items come back on their own. That is the entire sorting step, and it takes a few minutes."
+    },
+    {
+      "type": "paragraph",
+      "text": "Daily review then has one rule: clear what is due, once, in one place. If your long deck is due, do it. If your tutor review items are due, do them. Do not open a fresh explanation unless a due item genuinely fails, in which case read the explanation again and rewrite the item in your own words."
+    },
+    {
+      "type": "paragraph",
+      "text": "Teachers and tutors can use the same split when planning a week of lessons. The explanation and the fast checks belong with the material you are teaching this week. The items you want the class to still know in the spring belong in a separate written deck or question set that is short and reused."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Frequently asked questions"
+    },
+    {
+      "type": "faq",
+      "items": [
+        {
+          "q": "Is Zivo trying to replace Anki?",
+          "a": "No, and it would do a worse job at Anki's job. Zivo is built to explain material and turn that explanation and your uploads into questions and review items. Anki is built for long-running decks you author and schedule in detail. Use each for the part it is good at."
+        },
+        {
+          "q": "Do I still need to write my own cards?",
+          "a": "For anything you will still need in six months, yes. Writing a card in your own words forces you to decide what the idea actually is. Generated questions are best for fast coverage and for finding gaps, then you rewrite the ones that keep coming back wrong."
+        },
+        {
+          "q": "Should I make flashcards before I understand the topic?",
+          "a": "Usually not. Cards made from material you have not understood turn into word matching. Get the explanation, say it out loud in your own words, and then write the card."
+        },
+        {
+          "q": "How do I know a generated question is worth reviewing?",
+          "a": "Check it against your notes or textbook, and ask whether it tests a concept or a stray detail from one paragraph. Drop the trivia. Keep the questions you would need in an exam or a real problem, and rewrite them plainly."
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "title": "How Zivo teaches - the tutoring loop and Learning Ledger",
+      "url": "https://zivo.fyi/site/how-it-works/",
+      "publisher": "Zivo"
+    },
+    {
+      "title": "Zivo FAQ - study blocks, flashcards and review",
+      "url": "https://zivo.fyi/site/faq/",
+      "publisher": "Zivo"
+    },
+    {
+      "title": "Compare - Zivo vs a chatbot or flashcard app",
+      "url": "https://zivo.fyi/site/compare/",
+      "publisher": "Zivo"
+    }
+  ],
+  "hero_image_query": "student at a desk with flashcards and an open laptop",
+  "inline_image_query": "college students studying together at a library table with notebooks",
+  "inline_image_caption": "Deciding where a review item lives takes a minute, not an evening.",
+  "hero_image": {
+    "file": "hero-open-book-laptop-desk-0dbcc8e5.jpg",
+    "alt": "Zivo vs Anki: Where Spaced Review Fits Best",
+    "caption": "Zivo vs Anki: Where Spaced Review Fits Best",
+    "credit": "Luca Bravo lucabravo / Wikimedia Commons",
+    "license": "CC0",
+    "provider": "wikimedia",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Half-closed_laptop_(Unsplash).jpg",
+    "content_hash": "07f20d59de5bfa04a71b2d2a2bd57106f02cad0da8a89a39e102a9053ebf1573",
+    "width": 1600,
+    "height": 1066
+  },
+  "inline_image": {
+    "file": "inline-open-book-laptop-desk-2211a44d.jpg",
+    "alt": "Deciding where a review item lives takes a minute, not an evening.",
+    "caption": "Deciding where a review item lives takes a minute, not an evening.",
+    "credit": "Kari Shea karishea / Wikimedia Commons",
+    "license": "CC0",
+    "provider": "wikimedia",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Laptop_and_books_(Unsplash).jpg",
+    "content_hash": "e86b630bac5581d47c149a6984553b3fa50d1e9e5aa0aff87894a23610db045d",
+    "width": 1600,
+    "height": 1067
+  },
+  "published": true,
+  "agent": {
+    "generated": true,
+    "slot_key": "2026-12-26:evening",
+    "model": "pi:command-code/deepseek/deepseek-v4.1-flash",
+    "researched_at": "2026-12-26T22:47:24+05:30",
+    "idea": "zivo-vs-anki-for-spaced-review"
+  },
+  "word_count": 1625,
+  "read_time_min": 7
+}

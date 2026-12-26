@@ -10,12 +10,17 @@
     "Leave white space for examples, diagrams and later corrections."
   ],
   "category": "study-systems",
-  "tags": ["study notes", "note taking", "Cornell notes", "active recall", "revision"],
+  "tags": [
+    "study notes",
+    "note taking",
+    "cornell notes",
+    "active recall",
+    "revision"
+  ],
   "seo_title": "How to Take Study Notes That Help You Remember",
   "seo_description": "How to take study notes that help memory: selective notes, plain summaries, recall questions, Cornell layout and a short review routine.",
   "published_at": "2026-12-10T09:00:00+05:30",
   "updated_at": "2026-12-10T09:00:00+05:30",
-  "cover_caption": "Good notes become questions, not transcripts.",
   "cta": {
     "heading": "Turn rough notes into study materials.",
     "body": "Bring a page or PDF to Zivo and turn it into notes, flashcards, a revision sheet or a quiz.",
@@ -61,19 +66,31 @@
     },
     {
       "type": "steps",
-      "title": "The three-zone page in practice",
       "items": [
-        {"title": "Before class: add one question", "text": "Write a single question at the top of the page about what you expect the session to answer."},
-        {"title": "During class: take sparse notes", "text": "Use short phrases and arrows. Leave a blank line when something is confusing and keep writing."},
-        {"title": "After class: write questions and a summary", "text": "Within a day, put a recall question beside each main heading and write a two-sentence summary at the bottom from memory."},
-        {"title": "Review: cover the notes and answer", "text": "Answer from the left cues on paper or aloud, then check the right column and correct your gaps."}
-      ]
+        {
+          "title": "Before class: add one question",
+          "text": "Write a single question at the top of the page about what you expect the session to answer."
+        },
+        {
+          "title": "During class: take sparse notes",
+          "text": "Use short phrases and arrows. Leave a blank line when something is confusing and keep writing."
+        },
+        {
+          "title": "After class: write questions and a summary",
+          "text": "Within a day, put a recall question beside each main heading and write a two-sentence summary at the bottom from memory."
+        },
+        {
+          "title": "Review: cover the notes and answer",
+          "text": "Answer from the left cues on paper or aloud, then check the right column and correct your gaps."
+        }
+      ],
+      "title": "The three-zone page in practice"
     },
     {
       "type": "callout",
       "tone": "tip",
-      "heading": "The ten-minute clean-up",
-      "body": "Soon after a class, spend ten minutes turning headings into questions and writing a short summary without checking your notes first. Then check and fill only the gaps. This single step converts a raw transcript into a study tool."
+      "body": "Soon after a class, spend ten minutes turning headings into questions and writing a short summary without checking your notes first. Then check and fill only the gaps. This single step converts a raw transcript into a study tool.",
+      "heading": "The ten-minute clean-up"
     },
     {
       "type": "heading",
@@ -100,15 +117,39 @@
     },
     {
       "type": "table",
-      "caption": "Convert note fragments into recall prompts",
-      "headers": ["What you wrote", "Better note cue", "What it asks later"],
+      "headers": [
+        "What you wrote",
+        "Better note cue",
+        "What it asks later"
+      ],
       "rows": [
-        ["Enzymes denature at high heat", "Why do enzymes stop working at very high temperature?", "Cause and consequence"],
-        ["Cell membrane", "Which parts of the membrane let substances pass, and how?", "Structure and function"],
-        ["Three stages of a process", "Write the order of the three stages from memory", "Order recall"],
-        ["Formula: F = ma", "When does F = ma apply, and what does each letter stand for?", "Condition and meaning"],
-        ["History: 1789", "Which two causes started the 1789 crisis in France?", "Link event to cause"]
-      ]
+        [
+          "Enzymes denature at high heat",
+          "Why do enzymes stop working at very high temperature?",
+          "Cause and consequence"
+        ],
+        [
+          "Cell membrane",
+          "Which parts of the membrane let substances pass, and how?",
+          "Structure and function"
+        ],
+        [
+          "Three stages of a process",
+          "Write the order of the three stages from memory",
+          "Order recall"
+        ],
+        [
+          "Formula: F = ma",
+          "When does F = ma apply, and what does each letter stand for?",
+          "Condition and meaning"
+        ],
+        [
+          "History: 1789",
+          "Which two causes started the 1789 crisis in France?",
+          "Link event to cause"
+        ]
+      ],
+      "caption": "Convert note fragments into recall prompts"
     },
     {
       "type": "heading",
@@ -140,10 +181,22 @@
     {
       "type": "faq",
       "items": [
-        {"q": "Should I copy the textbook into my notes?", "a": "No. Use the textbook as a reference and keep notes selective. Write the main idea, one example and a question you can answer later. Copying long passages usually takes too much time and gives a false sense of understanding."},
-        {"q": "Are Cornell notes better than normal notes?", "a": "The Cornell layout is one useful structure, not a magic format. Its real benefit is separating cues from details and adding a summary. Any layout that puts questions beside notes works."},
-        {"q": "How long after class should I review my notes?", "a": "A short clean-up within a day is ideal: write the summary from memory, add questions and fix gaps. Then plan a brief recall review a few days later."},
-        {"q": "Can I use voice notes instead of writing?", "a": "Yes for a quick spoken recap or explanation. Record a short summary without reading, then check the details. Spoken recall is useful when writing is slow, provided you still compare your answer with the source."}
+        {
+          "q": "Should I copy the textbook into my notes?",
+          "a": "No. Use the textbook as a reference and keep notes selective. Write the main idea, one example and a question you can answer later. Copying long passages usually takes too much time and gives a false sense of understanding."
+        },
+        {
+          "q": "Are Cornell notes better than normal notes?",
+          "a": "The Cornell layout is one useful structure, not a magic format. Its real benefit is separating cues from details and adding a summary. Any layout that puts questions beside notes works."
+        },
+        {
+          "q": "How long after class should I review my notes?",
+          "a": "A short clean-up within a day is ideal: write the summary from memory, add questions and fix gaps. Then plan a brief recall review a few days later."
+        },
+        {
+          "q": "Can I use voice notes instead of writing?",
+          "a": "Yes for a quick spoken recap or explanation. Record a short summary without reading, then check the details. Spoken recall is useful when writing is slow, provided you still compare your answer with the source."
+        }
       ]
     },
     {
@@ -157,8 +210,48 @@
     }
   ],
   "sources": [
-    {"title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology", "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/", "publisher": "PubMed"},
-    {"title": "Retrieval Practice Produces More Learning than Elaborative Studying with Concept Mapping", "url": "https://pubmed.ncbi.nlm.nih.gov/21252317/", "publisher": "PubMed"},
-    {"title": "Zivo FAQ - study blocks and review", "url": "https://zivo.fyi/site/faq/", "publisher": "Zivo"}
-  ]
+    {
+      "title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/",
+      "publisher": "PubMed"
+    },
+    {
+      "title": "Retrieval Practice Produces More Learning than Elaborative Studying with Concept Mapping",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/21252317/",
+      "publisher": "PubMed"
+    },
+    {
+      "title": "Zivo FAQ - study blocks and review",
+      "url": "https://zivo.fyi/site/faq/",
+      "publisher": "Zivo"
+    }
+  ],
+  "hero_image": {
+    "file": "hero-study-desk-notebook-pen-3df9fa99.jpg",
+    "alt": "How to Take Study Notes That Actually Help You Remember",
+    "caption": "Good notes become questions, not transcripts.",
+    "credit": "Suzy Hazelwood / stocksnap",
+    "license": "CC0 1.0",
+    "provider": "openverse",
+    "source_url": "https://stocksnap.io/photo/notebook-books-7LW16BU9FT",
+    "content_hash": "9d59bc21554f74f4f3bb9afe1dd869561acab5219d38f2d4bd90bc493af2bea0",
+    "width": 5061,
+    "height": 3376
+  },
+  "inline_image": {
+    "file": "inline-study-desk-notebook-pen-0d7354f5.jpg",
+    "alt": "How to Take Study Notes That Actually Help You Remember",
+    "caption": "Good notes become questions, not transcripts.",
+    "credit": "Freestocks.org / stocksnap",
+    "license": "CC0 1.0",
+    "provider": "openverse",
+    "source_url": "https://stocksnap.io/photo/iphone-apple-4PB4KSMS44",
+    "content_hash": "45cfe199d1ac48b79cd126078a73635aabf7f19f245968d1b9c5b0bd956875cc",
+    "width": 5002,
+    "height": 3335
+  },
+  "published": true,
+  "cover_caption": "Good notes become questions, not transcripts.",
+  "word_count": 1370,
+  "read_time_min": 6
 }
