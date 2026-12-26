@@ -111,7 +111,7 @@ class ChatStreamHTTPTests(unittest.TestCase):
             chunks.append(raw[i:i + 7])
 
         def fake_run(sid, pi_input, *, thinking, on_progress=None, attachments_file=None,
-                     rebuild_context=None, cancel_event=None):
+                     context_file=None, rebuild_context=None, cancel_event=None, **_kwargs):
             if on_progress:
                 on_progress({'type': 'phase', 'phase': 'thinking'})
                 on_progress({'type': 'thinking', 'delta': 'Checking how air scatters light.'})
