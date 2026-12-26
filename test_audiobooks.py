@@ -12,6 +12,7 @@ import time
 import unittest
 import uuid
 import wave
+import zipfile
 from unittest import mock
 
 os.environ.setdefault("ZIVO_DATABASE_URL", "postgresql:///zivo_tutor_test")
@@ -277,6 +278,71 @@ class AudiobookPureTests(unittest.TestCase):
         with mock.patch.object(tutor_app, "pi_audiobook_available", return_value=False):
             with self.assertRaises(RuntimeError):
                 audiobooks._default_study_architect("prompt")
+
+    def test_build_chapters_preserves_authored_parts_and_strips_boilerplate(self):
+        raw = (
+            "*** START OF THE PROJECT GUTENBERG EBOOK GREAT BOOK ***\n\n"
+            "# Great Book\n\n"
+            "Chapter 5 explains why the mind is everything in this world and how it moves.\n\n"
+            "PART 5\n\n"
+            "Chapter 22 The Great Work\n\n"
+            + ("The great work teaches how attention shapes every habit and choice in daily life. " * 5) + "\n\n"
+            "Chapter 23 The Next Step\n\n"
+            + ("The next step shows how reflection turns experience into steady progress over time. " * 5) + "\n\n"
+            "# Index\n\n"
+            + ("index term alpha beta gamma delta epsilon zeta eta theta " * 8) + "\n\n"
+            "*** END OF THE PROJECT GUTENBERG EBOOK GREAT BOOK ***\n\n"
+            "Project Gutenberg license boilerplate should never be narrated at all."
+        )
+        built = audiobooks.build_chapters(raw)
+        titles = [c["title"] for c in built["chapters"]]
+        self.assertEqual(built["title"], "Great Book")
+        self.assertIn("PART 5 - Chapter 22 The Great Work", titles)
+        self.assertIn("Chapter 23 The Next Step", titles)
+        self.assertFalse(any(t.strip().lower() == "index" for t in titles))
+        self.assertFalse(any(t.startswith("Chapter 5 explains") for t in titles))
+        joined = " ".join(c["text"] for c in built["chapters"]).lower()
+        self.assertNotIn("project gutenberg", joined)
+        self.assertNotIn("index term alpha", joined)
+        # Bodyless stacked headings do not lose the parent part title.
+        stacked = audiobooks.build_chapters(
+            "# Book\n\nPART 6\n\nCHAPTER 24\n\n" + ("Chapter twenty four has enough words to form a real chapter body here. " * 5)
+        )
+        self.assertEqual(stacked["chapters"][0]["title"], "PART 6 - CHAPTER 24")
+
+    def test_ai_cleanup_helpers_and_prompt_contract(self):
+        self.assertEqual(audiobooks.normalize_cleanup(None), "off")
+        self.assertEqual(audiobooks.normalize_cleanup(True), "ai")
+        self.assertEqual(audiobooks.normalize_cleanup("smart"), "ai")
+        self.assertEqual(audiobooks.normalize_cleanup("off"), "off")
+        with self.assertRaises(ValueError):
+            audiobooks.normalize_cleanup("maybe")
+        prompt = audiobooks.build_cleanup_prompt("Index", "alpha beta gamma. " * 20, "en")
+        self.assertIn("<LESSON_SOURCE>", prompt)
+        self.assertIn("</LESSON_SOURCE>", prompt)
+        self.assertIn("Language code: en", prompt)
+        dropped = audiobooks.parse_cleanup_reply(json.dumps({
+            "title": "Index", "narration": "", "dropped": True, "removed": "book index"
+        }))
+        self.assertTrue(dropped["dropped"])
+        self.assertEqual(dropped["removed"], "book index")
+        good = audiobooks.parse_cleanup_reply(json.dumps({
+            "title": "Cells", "narration": "Cells store energy and move water across the membrane. " * 3,
+            "dropped": False, "removed": "page numbers and URLs"
+        }), source_text="Cells store energy and move water across the membrane. " * 12)
+        self.assertFalse(good["dropped"])
+        self.assertIn("Cells store energy", good["narration"])
+        with self.assertRaises(ValueError):
+            audiobooks.parse_cleanup_reply(json.dumps({"dropped": False, "narration": "tiny"}))
+        self.assertIn("index", audiobooks.CLEANUP_SYSTEM.lower())
+        for dash in DASHES:
+            self.assertNotIn(dash, audiobooks.CLEANUP_SYSTEM)
+        self.assertTrue(tutor_harness.AUDIOBOOK_CLEANUP_SYSTEM_FILE.exists())
+        with mock.patch.object(tutor_app, "pi_audiobook_cleanup_available", return_value=True), \
+             mock.patch.object(tutor_app, "run_audiobook_cleaner", return_value={"text": "ok"}) as runner:
+            out = audiobooks._default_cleanup_architect("prompt", thinking="low")
+            self.assertEqual(out["text"], "ok")
+            runner.assert_called_once()
 
     def test_source_helpers_and_extract_upload(self):
         with self.assertRaises(ValueError):
@@ -698,6 +764,183 @@ class AudiobookLibraryTests(unittest.TestCase):
         self.assertEqual(audiobooks.clear_tenant_storage(self.schema), 1)
         self.assertFalse(audiobooks.book_dir(self.schema, ready["id"]).exists())
         self.assertEqual(audiobooks.clear_tenant_storage(self.schema), 0)
+
+    def test_ai_cleanup_removes_print_only_sections_and_falls_back(self):
+        body = _book_text("Cells")
+        text = ("## Chapter 1: Cells\n\n" + body + "\n\n"
+                "## Chapter 2: Copyright\n\n" + "Copyright 1908 by the author. All rights reserved. " * 8)
+        prompts = []
+
+        def fake_clean(prompt, **kwargs):
+            prompts.append(prompt)
+            if "Copyright" in prompt:
+                return {"text": json.dumps({"title": "Copyright", "narration": "", "dropped": True,
+                                            "removed": "copyright page"})}
+            cleaned = "AI cleaned narration about cells and water moving through the body. " * 5
+            return {"text": json.dumps({"title": "Cells", "narration": cleaned, "dropped": False,
+                                        "removed": "page numbers"})}
+
+        with mock.patch.object(audiobooks, "cleanup_architect", side_effect=fake_clean):
+            h = self._json_post("/api/audiobooks", {
+                "source_kind": "text", "text": text, "title": "Clean book",
+                "mode": "verbatim", "cleanup": "ai", "language": "en",
+            })
+            self.assertEqual(h.sent[0], 202, h.sent)
+            book = h.sent[1]["book"]
+            self.assertEqual(book["cleanup"], "ai")
+            ready = _wait_book(book["id"])
+        self.assertEqual(ready["status"], "ready", ready.get("error"))
+        self.assertEqual(len(prompts), 2)
+        self.assertEqual(ready["total_chapters"], 1)
+        self.assertEqual(ready["ready_chapters"], 1)
+        self.assertEqual(ready["cleanup"], "ai")
+        by_idx = {c["idx"]: c for c in ready["chapters"]}
+        self.assertEqual(by_idx[0]["status"], "ready")
+        self.assertEqual(by_idx[0]["title"], "Cells")
+        self.assertTrue(by_idx[0]["cleanup"].get("done"))
+        skipped = by_idx[1]
+        self.assertEqual(skipped["title"], "Copyright")
+        self.assertEqual(skipped["status"], "skipped")
+        self.assertTrue(skipped["skipped"])
+        self.assertEqual(skipped["audio_url"], "")
+        hcd = self._get("/api/audiobooks/%d/chapters/0" % book["id"])
+        self.assertIn("AI cleaned narration", hcd.sent[1]["chapter"]["narration_text"])
+        # Whole-book ZIP excludes the skipped print-only section.
+        hz = self._get("/api/audiobooks/%d/download" % book["id"], "?format=zip")
+        self.assertEqual(hz.status, 200, hz.sent)
+        with zipfile.ZipFile(io.BytesIO(hz.wfile.getvalue())) as zf:
+            names = zf.namelist()
+        self.assertEqual(sum(1 for n in names if n.endswith(".mp3") or n.endswith(".wav")), 1)
+        self.assertIn("README.txt", names)
+        # When Pi clean-up is unavailable the standard deterministic text is narrated and flagged.
+        with mock.patch.object(audiobooks, "cleanup_architect", side_effect=RuntimeError("editor offline")):
+            h2 = self._json_post("/api/audiobooks", {
+                "source_kind": "text", "text": "## One\n\n" + _book_text("Standard") + "\n\n## Two\n\n" + _book_text("Second"),
+                "title": "Fallback clean book", "mode": "verbatim", "cleanup": "ai", "language": "en",
+            })
+            self.assertEqual(h2.sent[0], 202, h2.sent)
+            ready2 = _wait_book(h2.sent[1]["book"]["id"])
+        self.assertEqual(ready2["status"], "ready", ready2.get("error"))
+        self.assertTrue(all(c["cleanup"].get("fallback") for c in ready2["chapters"]))
+        hcd2 = self._get("/api/audiobooks/%d/chapters/0" % ready2["id"])
+        self.assertIn("Standard", hcd2.sent[1]["chapter"]["narration_text"])
+
+    def test_chapter_failure_isolation_and_chapter_retry(self):
+        text = ("## One\n\n" + _book_text("ONE") + "\n\n## Two\n\n" + _book_text("TWO") + "\n\n"
+                "## Three\n\n" + _book_text("THREE") + "\n\n## Four\n\n" + _book_text("FOUR"))
+        fail = {"on": True}
+        calls = []
+
+        def synth(text_, *, voice, lang, speed=1.0):
+            calls.append(text_)
+            if fail["on"] and "THREE" in text_:
+                raise RuntimeError("TTS engine 503")
+            return self._fake_synth(text_, voice=voice, lang=lang, speed=speed)
+
+        with mock.patch.object(audiobooks, "synthesize_text", side_effect=synth), \
+             mock.patch.object(audiobooks, "_CHAPTER_RETRY_SLEEP", lambda *_: None):
+            h = self._json_post("/api/audiobooks", {
+                "source_kind": "text", "text": text, "title": "Isolation book",
+                "mode": "verbatim", "language": "en",
+            })
+            self.assertEqual(h.sent[0], 202, h.sent)
+            bid = h.sent[1]["book"]["id"]
+            failed = _wait_book(bid)
+            self.assertEqual(failed["status"], "failed")
+            self.assertEqual(failed["total_chapters"], 4)
+            self.assertEqual(failed["ready_chapters"], 3)
+            statuses = [c["status"] for c in failed["chapters"]]
+            self.assertEqual(statuses, ["ready", "ready", "failed", "ready"])
+            self.assertIn("Chapter 3", failed["error"])
+            for idx in (0, 1, 3):
+                self.assertTrue(audiobooks.get_chapter_audio(bid, idx))
+            self.assertFalse(audiobooks.get_chapter_audio(bid, 2))
+            counts_before = {tag: sum(1 for c in calls if tag in c) for tag in ("ONE", "TWO", "THREE", "FOUR")}
+            fail["on"] = False
+            with mock.patch.object(feature_audiobooks, "tts_available", return_value=True):
+                hr = self._json_post("/api/audiobooks/%d/chapters/2/retry" % bid, {})
+            self.assertEqual(hr.sent[0], 202, hr.sent)
+            ready = _wait_book(bid)
+        self.assertEqual(ready["status"], "ready", ready.get("error"))
+        self.assertEqual(ready["ready_chapters"], 4)
+        self.assertTrue(audiobooks.get_chapter_audio(bid, 2))
+        counts_after = {tag: sum(1 for c in calls if tag in c) for tag in ("ONE", "TWO", "THREE", "FOUR")}
+        self.assertEqual(counts_after["ONE"], counts_before["ONE"])
+        self.assertEqual(counts_after["TWO"], counts_before["TWO"])
+        self.assertEqual(counts_after["FOUR"], counts_before["FOUR"])
+        self.assertGreater(counts_after["THREE"], counts_before["THREE"])
+
+    def test_partial_segment_checkpoint_resumes_after_failure(self):
+        long_text = " ".join(
+            "Segment %d explains how cells store energy and move water across the membrane in a steady cycle." % i
+            for i in range(24)
+        )
+        book = audiobooks.create_book(title="Checkpoint book", source_kind="text",
+                                      chapters=[{"title": "Long chapter", "text": long_text}])
+        bid = int(book["id"])
+        segs = audiobooks.split_segments(long_text)
+        self.assertGreaterEqual(len(segs), 2)
+        seen = []
+        fail_state = {"allow_second": False}
+
+        def synth(text_, *, voice, lang, speed=1.0):
+            seen.append(text_)
+            if len(seen) >= 2 and not fail_state["allow_second"]:
+                raise RuntimeError("TTS 503 temporary")
+            return self._fake_synth(text_, voice=voice, lang=lang, speed=speed)
+
+        with mock.patch.object(audiobooks, "synthesize_text", side_effect=synth), \
+             mock.patch.object(audiobooks, "_CHAPTER_RETRY_SLEEP", lambda *_: None):
+            with self.assertRaises(job_runner.JobFailed):
+                audiobooks.run_build(bid, None)
+            failed = audiobooks.get_book(bid)
+            self.assertEqual(failed["status"], "failed")
+            self.assertEqual(failed["chapters"][0]["status"], "failed")
+            bdir = audiobooks.book_dir(self.schema, bid)
+            partials = [p for p in bdir.iterdir() if p.name.endswith(".partial.pcm")]
+            self.assertEqual(len(partials), 1)
+            self.assertEqual(sum(1 for s in seen if s == segs[0]), 1)
+            fail_state["allow_second"] = True
+            audiobooks.reset_chapter_for_retry(bid, 0)
+            seen.clear()
+            out = audiobooks.run_build(bid, None)
+        self.assertEqual(out.get("status"), "ready", out)
+        self.assertTrue(all(s != segs[0] for s in seen), "completed segment must be resumed, not re-synthesized")
+        ready = audiobooks.get_book(bid)
+        self.assertEqual(ready["status"], "ready", ready.get("error"))
+        self.assertTrue(audiobooks.get_chapter_audio(bid, 0))
+        leftover = [p.name for p in bdir.iterdir() if ".partial." in p.name or ".checkpoint." in p.name]
+        self.assertEqual(leftover, [])
+
+    def test_preview_route_and_cleanup_capability(self):
+        text = ("## First chapter\n\n" + _book_text("First") + "\n\n"
+                "## Second chapter\n\n" + _book_text("Second"))
+        h = self._json_post("/api/audiobooks/preview", {
+            "source_kind": "text", "text": text, "title": "Preview book", "cleanup": "ai",
+        })
+        self.assertEqual(h.sent[0], 200, h.sent)
+        data = h.sent[1]
+        self.assertEqual(data["title"], "Preview book")
+        self.assertEqual(len(data["chapters"]), 2)
+        self.assertEqual(data["chapters"][0]["title"], "First chapter")
+        self.assertTrue(data["chapters"][0]["preview"])
+        self.assertEqual(data["cleanup"], "ai")
+        self.assertGreater(data["estimated_duration_sec"], 0)
+        with mock.patch.object(tutor_app, "pi_audiobook_cleanup_available", return_value=True):
+            hc = self._get("/api/audiobooks/capabilities")
+        self.assertEqual(hc.sent[0], 200)
+        self.assertTrue(hc.sent[1]["ai_cleanup_available"])
+        self.assertEqual([m["id"] for m in hc.sent[1]["cleanup_modes"]], ["off", "ai"])
+
+    def test_start_job_for_book_is_idempotent_while_active(self):
+        book = audiobooks.create_book(title="Active book", source_kind="text",
+                                      chapters=[{"title": "Chapter 1", "text": _book_text("Active")}])
+        bid = int(book["id"])
+        audiobooks.update_book(bid, job_id="active-job-id")
+        with mock.patch.object(job_runner, "get", return_value={"id": "active-job-id", "status": "running"}), \
+             mock.patch.object(audiobooks, "submit_build_job", side_effect=AssertionError("must not submit duplicate")):
+            job = audiobooks.start_job_for_book(bid)
+        self.assertEqual(job["id"], "active-job-id")
 
     def test_backup_export_includes_audiobooks_and_merge_is_idempotent(self):
         book = self._create_text_book(title="Backup book")

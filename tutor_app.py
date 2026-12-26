@@ -23,6 +23,8 @@ from tutor_harness import (run_tutor_turn, set_system_prompt, pi_tutor_available
                            set_notes_system_prompt, pi_notes_available, run_notes_architect,
                            set_diagrams_system_prompt, pi_diagrams_available, run_diagram_architect,
                            set_audiobook_system_prompt, pi_audiobook_available, run_audiobook_architect,
+                           set_audiobook_cleanup_system_prompt, pi_audiobook_cleanup_available,
+                           run_audiobook_cleaner,
                            set_mcq_studio_system_prompt)
 from doc_retrieval import build_document_context as build_doc_context, DEFAULT_CONTEXT_BUDGET as DOC_CONTEXT_BUDGET
 import history_db
@@ -377,6 +379,7 @@ set_selection_system_prompt(selection_actions.SYSTEM)
 set_notes_system_prompt(notes_studio.SYSTEM)
 set_diagrams_system_prompt(diagrams_studio.SYSTEM)
 set_audiobook_system_prompt(audiobooks.SYSTEM)
+set_audiobook_cleanup_system_prompt(audiobooks.CLEANUP_SYSTEM)
 set_mcq_studio_system_prompt(mcq_studio.MCQ_STUDIO_SYSTEM)
 sessions = {}
 SESS_LOCK = threading.Lock()

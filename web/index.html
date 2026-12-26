@@ -13268,7 +13268,13 @@ function applyChatToolActions(actions) {
     if (act.ok && act.page && typeof navigatePage === 'function' && !(ua && ua.type === 'navigate')) {
       const goBtn = document.createElement('button'); goBtn.type = 'button'; goBtn.className = 'tool-action-btn';
       goBtn.textContent = String(act.action_label || 'Open');
-      goBtn.addEventListener('click', function () { navigatePage(act.page); });
+      goBtn.addEventListener('click', function () {
+        navigatePage(act.page);
+        if (act.page === 'audiobooks' && (act.book_id || act.id) && window.ZivoAudiobooks && typeof window.ZivoAudiobooks.open === 'function') {
+          var openId = act.book_id || act.id;
+          setTimeout(function () { try { window.ZivoAudiobooks.open(openId); } catch (e) {} }, 80);
+        }
+      });
       card.appendChild(goBtn);
     }
     listEl.appendChild(card);

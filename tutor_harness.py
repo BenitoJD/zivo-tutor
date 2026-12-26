@@ -59,6 +59,7 @@ SELECTION_SYSTEM_FILE = TUTOR_WORK / "selection_system.md"
 NOTES_SYSTEM_FILE = TUTOR_WORK / "notes_system.md"
 DIAGRAMS_SYSTEM_FILE = TUTOR_WORK / "diagrams_system.md"
 AUDIOBOOK_SYSTEM_FILE = TUTOR_WORK / "audiobook_system.md"
+AUDIOBOOK_CLEANUP_SYSTEM_FILE = TUTOR_WORK / "audiobook_cleanup_system.md"
 RECALL_SYSTEM_FILE = HARNESS / "work" / "recall" / "system.md"
 RECALL_SYSTEM = (
     "You are Zivo's oral recall grader. You receive one study item prompt, a hidden rubric with "
@@ -173,6 +174,7 @@ _SELECTION_LOCK = threading.Lock()
 _NOTES_LOCK = threading.Lock()
 _DIAGRAMS_LOCK = threading.Lock()
 _AUDIOBOOK_LOCK = threading.Lock()
+_AUDIOBOOK_CLEAN_LOCK = threading.Lock()
 DEFAULT_COMPACT_RESERVE = 450000
 DEFAULT_COMPACT_KEEP_RECENT = 30000
 THINKING_LEVELS = ("off", "minimal", "low", "medium", "high", "xhigh", "max")
@@ -614,6 +616,11 @@ def set_audiobook_system_prompt(text: str) -> None:
     _write_static_prompt(AUDIOBOOK_SYSTEM_FILE, text, "audiobook system prompt")
 
 
+def set_audiobook_cleanup_system_prompt(text: str) -> None:
+    """Write the static AI audiobook clean-up policy for isolated Pi runs."""
+    _write_static_prompt(AUDIOBOOK_CLEANUP_SYSTEM_FILE, text, "audiobook cleanup system prompt")
+
+
 def _api_key(provider: Optional[str] = None) -> str:
     """Credentials for the active/selected Pi provider (never logged)."""
     prov = str(provider or llm_models.active_selection().get("provider") or DEFAULT_PROVIDER)
@@ -719,6 +726,13 @@ def pi_diagrams_available() -> bool:
 def pi_audiobook_available() -> bool:
     try:
         return bool(PI_BIN.exists() and AUDIOBOOK_SYSTEM_FILE.exists() and _api_key())
+    except Exception:
+        return False
+
+
+def pi_audiobook_cleanup_available() -> bool:
+    try:
+        return bool(PI_BIN.exists() and AUDIOBOOK_CLEANUP_SYSTEM_FILE.exists() and _api_key())
     except Exception:
         return False
 
@@ -1369,6 +1383,20 @@ def run_audiobook_architect(prompt: str, thinking: Optional[str] = None, *,
             AUDIOBOOK_SYSTEM_FILE, prompt, thinking, prefix="audiobook", session_prefix="audiobook",
             role="audiobook", label="audiobook editor", default_thinking="low",
             require_available=pi_audiobook_available, timeout=timeout, cancel_event=cancel_event,
+        )
+
+
+def run_audiobook_cleaner(prompt: str, thinking: Optional[str] = None, *,
+                          timeout: Optional[float] = None, timeout_sec: Optional[float] = None,
+                          cancel_event: Optional[threading.Event] = None) -> Dict[str, Any]:
+    """Run one isolated Pi audiobook clean-up turn (serialized, no tools or tutor session)."""
+    timeout, cancel_event = _turn_limits(timeout, timeout_sec, cancel_event)
+    with _AUDIOBOOK_CLEAN_LOCK:
+        return _run_isolated_pi_turn(
+            AUDIOBOOK_CLEANUP_SYSTEM_FILE, prompt, thinking, prefix="audiobook-clean",
+            session_prefix="audiobook-cleanup", role="audiobook_cleanup",
+            label="audiobook cleanup editor", default_thinking="low",
+            require_available=pi_audiobook_cleanup_available, timeout=timeout, cancel_event=cancel_event,
         )
 
 

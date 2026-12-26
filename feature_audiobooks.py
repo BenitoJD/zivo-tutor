@@ -10,8 +10,10 @@ Routes (all tenant-scoped and authenticated by tutor_app before dispatch):
     GET    /api/audiobooks/<id>/chapters/<idx>/audio   Range-capable chapter audio (?download=1)
     GET    /api/audiobooks/<id>/download?format=m4b|zip  whole-book download
     POST   /api/audiobooks                         create from a shelf document or pasted text
+    POST   /api/audiobooks/preview                 preview cleaned chapters and listening estimate
     POST   /api/audiobooks/upload?filename=...     create from a raw uploaded file (PDF, DOCX, ...)
-    POST   /api/audiobooks/<id>/retry              resume failed/pending chapters
+    POST   /api/audiobooks/<id>/retry              resume failed/pending chapters (idempotent while active)
+    POST   /api/audiobooks/<id>/chapters/<idx>/retry  retry one failed chapter only
     PATCH  /api/audiobooks/<id>                    rename, edit chapter titles or save position
     DELETE /api/audiobooks/<id>                    delete book, files and cached downloads
 
@@ -27,6 +29,8 @@ from urllib.parse import parse_qs, urlparse
 
 import audiobooks
 import cloud_speech
+import job_runner
+import tenant
 
 PRIORITY = 25
 
@@ -36,6 +40,7 @@ _CHAPTER_RE = re.compile(r"^/api/audiobooks/([0-9]{1,12})/chapters/([0-9]{1,4})$
 _AUDIO_RE = re.compile(r"^/api/audiobooks/([0-9]{1,12})/chapters/([0-9]{1,4})/audio$")
 _DOWNLOAD_RE = re.compile(r"^/api/audiobooks/([0-9]{1,12})/download$")
 _RETRY_RE = re.compile(r"^/api/audiobooks/([0-9]{1,12})/retry$")
+_CHAPTER_RETRY_RE = re.compile(r"^/api/audiobooks/([0-9]{1,12})/chapters/([0-9]{1,4})/retry$")
 DEFAULT_UPLOAD_MAX_BYTES = 300 * 1024 * 1024
 
 
@@ -93,11 +98,21 @@ def tts_available() -> bool:
         return False
 
 
-def _capabilities() -> Dict[str, Any]:
+def _resolve_capabilities() -> Dict[str, Any]:
     caps = audiobooks.capabilities()
     caps["available"] = tts_available()
     caps["upload_max_bytes"] = _upload_max_bytes()
+    try:
+        import tutor_app
+        fn = getattr(tutor_app, "pi_audiobook_cleanup_available", None)
+        caps["ai_cleanup_available"] = bool(fn()) if callable(fn) else False
+    except Exception:
+        caps["ai_cleanup_available"] = False
     return caps
+
+
+def _capabilities() -> Dict[str, Any]:
+    return _resolve_capabilities()
 
 
 def _create_from_source(handler: Any, data: Dict[str, Any], source: Dict[str, Any], *, source_kind: str,
@@ -105,6 +120,7 @@ def _create_from_source(handler: Any, data: Dict[str, Any], source: Dict[str, An
     """Validate mode/voice, build chapters, persist and enqueue the build job."""
     try:
         mode = audiobooks.normalize_mode(data.get("mode"))
+        cleanup = audiobooks.normalize_cleanup(data.get("cleanup"), default="off")
     except ValueError as exc:
         return _err(handler, 400, str(exc))
     language = str(data.get("language") or "en")
@@ -121,6 +137,7 @@ def _create_from_source(handler: Any, data: Dict[str, Any], source: Dict[str, An
         "source_chars": len(str(source.get("text") or "")),
         "chapter_count": len(built.get("chapters") or []),
         "truncated": bool(source.get("truncated")),
+        "cleanup": cleanup,
     }
     try:
         book = audiobooks.create_book(
@@ -238,7 +255,8 @@ def _handle_upload_raw(handler: Any, path: str) -> bool:
         return _err(handler, 400, str(exc))
     src["label"] = filename
     title = audiobooks.clean_inline(_q1(q, "title", ""), 120) or audiobooks.title_from_filename(filename)
-    data = {"mode": _q1(q, "mode", "verbatim"), "language": _q1(q, "language", "en"), "voice": _q1(q, "voice", "")}
+    data = {"mode": _q1(q, "mode", "verbatim"), "language": _q1(q, "language", "en"),
+            "voice": _q1(q, "voice", ""), "cleanup": _q1(q, "cleanup", "off")}
     return _create_from_source(handler, data, src, source_kind="upload", title_hint=title)
 
 
@@ -246,17 +264,7 @@ def handle_post_raw(handler: Any, path: str) -> bool:
     return _handle_upload_raw(handler, path)
 
 
-def _handle_retry(handler: Any, book_id: str) -> bool:
-    try:
-        book = audiobooks.reset_for_retry(book_id)
-    except Exception as exc:
-        print("[audiobooks] retry failed: %r" % (exc,), flush=True)
-        return _err(handler, 503, "Could not retry that audiobook right now.")
-    if not book:
-        return _err(handler, 404, "Audiobook not found.")
-    if book.get("status") == "ready":
-        _send(handler, 200, {"ok": True, "book": book, "status": "ready"})
-        return True
+def _start_retry_job(handler: Any, book: Dict[str, Any]) -> bool:
     if not tts_available():
         return _err(handler, 503, "Audiobook narration is unavailable right now because speech synthesis is not configured on this server.",
                     error_code="tts_unavailable")
@@ -271,13 +279,126 @@ def _handle_retry(handler: Any, book_id: str) -> bool:
         _send(handler, 503, {"ok": False, "error": fresh.get("error") or "Audiobook queue is busy. Try again in a moment.",
                              "error_code": "queue_full", "book": fresh})
         return True
-    _send(handler, 202, {"ok": True, "book": fresh, "job_id": str(job.get("id") or ""), "status": fresh.get("status") or "queued"})
+    _send(handler, 202, {"ok": True, "book": fresh, "job_id": str(job.get("id") or ""),
+                         "status": fresh.get("status") or "queued"})
+    return True
+
+
+def _handle_retry(handler: Any, book_id: str) -> bool:
+    try:
+        existing = audiobooks.get_book(int(book_id), include_chapters=True)
+    except Exception as exc:
+        print("[audiobooks] retry lookup failed: %r" % (exc,), flush=True)
+        return _err(handler, 503, "Could not retry that audiobook right now.")
+    if not existing:
+        return _err(handler, 404, "Audiobook not found.")
+    if existing.get("status") == "ready":
+        _send(handler, 200, {"ok": True, "book": existing, "status": "ready"})
+        return True
+    # Idempotent retry: an active build keeps running instead of spawning a duplicate.
+    if existing.get("status") in ("queued", "preparing", "synthesizing") and existing.get("job_id"):
+        try:
+            current = job_runner.get(tenant.current_schema(), str(existing["job_id"]))
+        except Exception:
+            current = None
+        if current and str(current.get("status") or "") in ("pending", "running"):
+            _send(handler, 202, {"ok": True, "book": existing, "job_id": str(existing.get("job_id") or ""),
+                                 "status": existing.get("status") or "queued"})
+            return True
+    try:
+        book = audiobooks.reset_for_retry(book_id)
+    except Exception as exc:
+        print("[audiobooks] retry failed: %r" % (exc,), flush=True)
+        return _err(handler, 503, "Could not retry that audiobook right now.")
+    if not book:
+        return _err(handler, 404, "Audiobook not found.")
+    if book.get("status") == "ready":
+        _send(handler, 200, {"ok": True, "book": book, "status": "ready"})
+        return True
+    return _start_retry_job(handler, book)
+
+
+def _handle_chapter_retry(handler: Any, book_id: str, idx: str) -> bool:
+    try:
+        existing = audiobooks.get_book(int(book_id), include_chapters=True)
+    except Exception as exc:
+        print("[audiobooks] chapter retry lookup failed: %r" % (exc,), flush=True)
+        return _err(handler, 503, "Could not retry that chapter right now.")
+    if not existing:
+        return _err(handler, 404, "Audiobook not found.")
+    chapter = None
+    for ch in existing.get("chapters") or []:
+        if int(ch.get("idx", -1)) == int(idx):
+            chapter = ch
+            break
+    if not chapter:
+        return _err(handler, 404, "Chapter not found.")
+    if chapter.get("skipped"):
+        return _err(handler, 400, "That section was skipped by AI clean-up and is not narrated.")
+    if chapter.get("status") == "ready":
+        _send(handler, 200, {"ok": True, "book": existing, "status": "ready"})
+        return True
+    if existing.get("status") in ("queued", "preparing", "synthesizing"):
+        return _err(handler, 409, "Wait for the current narration to finish, then retry that chapter.",
+                    error_code="busy")
+    try:
+        book = audiobooks.reset_chapter_for_retry(int(book_id), int(idx))
+    except LookupError:
+        return _err(handler, 404, "Chapter not found.")
+    except Exception as exc:
+        print("[audiobooks] chapter retry failed: %r" % (exc,), flush=True)
+        return _err(handler, 503, "Could not retry that chapter right now.")
+    if not book:
+        return _err(handler, 404, "Audiobook not found.")
+    return _start_retry_job(handler, book)
+
+
+def _handle_preview_json(handler: Any, data: Any) -> bool:
+    if not isinstance(data, dict):
+        return _err(handler, 400, "Audiobook payload must be an object.")
+    kind = str(data.get("source_kind") or "").strip().lower()
+    if not kind:
+        kind = "document" if data.get("document_id") else "text"
+    title = audiobooks.clean_inline(data.get("title") or "", 120)
+    try:
+        cleanup = audiobooks.normalize_cleanup(data.get("cleanup"), default="off")
+        if kind == "document":
+            src = audiobooks.source_from_document(data.get("document_id"))
+            hint = title or audiobooks.title_from_filename(src.get("label") or "")
+        elif kind == "text":
+            src = audiobooks.source_from_text(data.get("text"), label=data.get("label") or title)
+            hint = title
+        else:
+            return _err(handler, 400, "Choose a document or paste text to preview chapters.")
+    except LookupError as exc:
+        return _err(handler, 404, str(exc))
+    except ValueError as exc:
+        return _err(handler, 400, str(exc))
+    try:
+        built = audiobooks.build_chapters(src["text"], title_hint=hint)
+    except ValueError as exc:
+        return _err(handler, 400, str(exc))
+    chapters = [{
+        "idx": c.get("idx"), "title": c.get("title"), "chars": c.get("chars"),
+        "preview": (str(c.get("text") or "")[:180]).strip(),
+    } for c in built.get("chapters") or []]
+    _send(handler, 200, {
+        "ok": True, "title": built.get("title") or hint or "Audiobook",
+        "chapters": chapters, "chars": int(built.get("chars") or 0),
+        "estimated_duration_sec": audiobooks.estimate_duration_sec(built.get("chars") or 0),
+        "cleanup": cleanup, "truncated": bool(src.get("truncated")),
+    })
     return True
 
 
 def handle_post_json(handler: Any, path: str, data: Any) -> bool:
     if path == "/api/audiobooks":
         return _handle_create_json(handler, data)
+    if path == "/api/audiobooks/preview":
+        return _handle_preview_json(handler, data)
+    m = _CHAPTER_RETRY_RE.match(path or "")
+    if m:
+        return _handle_chapter_retry(handler, m.group(1), m.group(2))
     m = _RETRY_RE.match(path or "")
     if m:
         return _handle_retry(handler, m.group(1))

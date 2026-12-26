@@ -125,14 +125,15 @@ async function main() {
     cards: document.querySelectorAll('#abBookList .ab-book').length,
     titles: [...document.querySelectorAll('#abBookList .ab-book-title')].map(n => n.textContent),
     createBtn: !!document.getElementById('abCreateBtn'),
+    cleanupToggle: !!document.getElementById('abCleanupToggle'),
     lang: !!document.getElementById('abLangSelect'), voice: !!document.getElementById('abVoiceSelect'),
     voiceOptions: (document.getElementById('abVoiceSelect')||{options:[]}).options.length,
     docScroll: document.documentElement.scrollWidth, vw: innerWidth
   }; })()`);
-  check('shell has 3 source tabs, 2 narration modes, voice pickers and the seeded library without overflow',
+  check('shell has 3 source tabs, 2 narration modes, voice pickers, AI clean-up toggle and seeded library without overflow',
     shell.navActive && shell.title === 'Audiobooks' && shell.tabs === 3 && shell.modes === 2 && shell.cards === 3 &&
     shell.titles.includes('How Weather Works') && shell.titles.includes('The Water Cycle') && shell.titles.includes('Clouds in Progress') &&
-    shell.createBtn && shell.lang && shell.voice && shell.voiceOptions >= 1 && shell.docScroll <= shell.vw + 1, JSON.stringify(shell));
+    shell.createBtn && shell.cleanupToggle && shell.lang && shell.voice && shell.voiceOptions >= 1 && shell.docScroll <= shell.vw + 1, JSON.stringify(shell));
   await c.shot('audiobooks_library_light');
 
   const cards = await ev(`(() => {
@@ -186,6 +187,7 @@ async function main() {
   await ev("window.fetch = window.__abOrigFetch");
   check('pasted text creates an audiobook, opens its player and shows live chapter progress',
     playerOpened && createPayload.payload && createPayload.payload.source_kind === 'text' && createPayload.payload.mode === 'verbatim' &&
+    (createPayload.payload.cleanup === 'ai' || createPayload.payload.cleanup === 'off') &&
     createPayload.payload.title === 'Clouds in Progress' && /Clouds form/.test(createPayload.payload.text || '') &&
     createPayload.book.status === 'synthesizing' && createPayload.chapters.length === 2 && !createPayload.chapters[0].waiting && createPayload.chapters[1].waiting &&
     /Narrating chapter 2 of 2/.test(createPayload.note || '') && /1 of 2 chapters ready/.test(createPayload.progress || ''), JSON.stringify(createPayload).slice(0, 900));
@@ -239,8 +241,10 @@ async function main() {
   // Select the second chapter, confirm detail transcript and real download endpoints.
   await ev("document.querySelectorAll('#abChapters .ab-chapter-row')[1].click()");
   const second = await c.waitFor(`ZivoAudiobooks.state().audioChapter === 1 && ZivoAudiobooks.state().chapterDetailIdx === 1 && ZivoAudiobooks.state().chapterDetail && ZivoAudiobooks.state().chapterDetail.has_text && !!document.querySelector('#abChapterDetailHost .ab-transcript')`, 8000);
-  const secondInfo = await ev("({ playing: ZivoAudiobooks.state().playing, prepared: ZivoAudiobooks.state().preparedIndex, transcript: (document.querySelector('#abChapterDetailHost .ab-transcript-body')||{}).textContent.slice(0, 80), title: (document.getElementById('abNowTitle')||{}).textContent, current: [...document.querySelectorAll('#abChapters .ab-chapter-row')].findIndex(r => r.classList.contains('is-current')) })");
-  check('selecting chapter 2 plays it and loads its transcript detail', second && secondInfo.playing && secondInfo.prepared === 1 && secondInfo.current === 1 && /Snow|second/i.test(secondInfo.title + ' ' + secondInfo.transcript), JSON.stringify(secondInfo));
+  const secondInfo = await ev("({ playing: ZivoAudiobooks.state().playing, prepared: ZivoAudiobooks.state().preparedIndex, transcript: (document.querySelector('#abChapterDetailHost .ab-transcript-body')||{}).textContent.slice(0, 80), segs: document.querySelectorAll('#abChapterDetailHost .ab-seg').length, title: (document.getElementById('abNowTitle')||{}).textContent, current: [...document.querySelectorAll('#abChapters .ab-chapter-row')].findIndex(r => r.classList.contains('is-current')) })");
+  check('selecting chapter 2 plays it and loads its synced transcript detail',
+    second && secondInfo.playing && secondInfo.prepared === 1 && secondInfo.current === 1 && secondInfo.segs >= 1 &&
+    /Snow|second/i.test(secondInfo.title + ' ' + secondInfo.transcript), JSON.stringify(secondInfo));
   await ev("document.getElementById('abPlayBtn').click()");
   await sleep(250);
   const downloads = await ev(`(async () => {

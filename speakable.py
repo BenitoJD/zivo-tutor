@@ -178,8 +178,13 @@ def _speak_bare_math(m: re.Match) -> str:
     return _speak_math(expr)
 
 
-def to_spoken_text(text: Any) -> str:
-    """Convert math/LaTeX/symbols/units/acronyms into speakable words (plain prose unchanged)."""
+def to_spoken_text(text: Any, *, prose_friendly: bool = False, lang: str = "") -> str:
+    """Convert math/LaTeX/symbols/units/acronyms into speakable words (plain prose unchanged).
+
+    ``prose_friendly=True`` is used for long-form audiobook narration: it keeps
+    ordinary all-caps words and book titles intact, leaves acronyms for the TTS
+    voice to read naturally, and turns numeric ranges such as 3-5 into "3 to 5".
+    """
     raw = str(text if text is not None else "")
     if not raw:
         return ""
@@ -214,21 +219,42 @@ def to_spoken_text(text: Any) -> str:
     for pat, repl in _CURRENCY_PATTERNS:
         s = pat.sub(repl, s)
     s = s.replace("%", " percent ")
+    if prose_friendly:
+        # Numeric ranges and hyphenated names read better as words than as subtraction.
+        s = re.sub(r"(?<=\d)\s*[-]\s*(?=\d)", " to ", s)
+        s = re.sub(r"(?<=[A-Za-z])-(?=\d)", " ", s)
     # Bare inline formulas with numbers/operators.
     s = _BARE_MATH_RE.sub(_speak_bare_math, s)
     # snake_case then camelCase identifiers.
     s = re.sub(r"\b([A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+)\b", lambda m: m.group(1).replace("_", " "), s)
     s = _CAMEL_RE.sub(" ", s)
     # Acronyms.
+    en_lang = (not lang) or str(lang).lower().startswith("en")
+    _COMMON_CAPS = {
+        "THE", "ALL", "AND", "OF", "IN", "TO", "IS", "IT", "ON", "OR", "AS", "AT", "BY", "BE", "WE",
+        "HE", "NO", "SO", "UP", "DO", "IF", "MY", "ME", "US", "AN", "GO", "YOU", "ARE", "FOR", "NOT",
+        "BUT", "HIS", "HER", "HAS", "HAD", "WAS", "ONE", "OUT", "NOW", "HOW", "WHO", "WHY", "DAY", "NEW",
+    }
+
     def _acronym(m: re.Match) -> str:
         tok = m.group(0)
-        if tok in _ACRONYMS:
-            return _ACRONYMS[tok]
         if tok in ("I", "A"):
             return tok
         if tok in ("AM", "PM"):
             return " ".join(tok)
+        if prose_friendly:
+            if tok in _COMMON_CAPS:
+                return tok
+            if not en_lang:
+                return tok
+            # Keep normal all-caps words, titles and known acronyms for the voice.
+            if tok in _ACRONYMS or (len(tok) >= 4 and re.search(r"[AEIOU]", tok)):
+                return tok
+            return " ".join(tok)
+        if tok in _ACRONYMS:
+            return _ACRONYMS[tok]
         return " ".join(tok)
+
     s = _ACRONYM_RE.sub(_acronym, s)
     s = s.replace("$", " ")
     s = re.sub(r"\s+", " ", s).strip()

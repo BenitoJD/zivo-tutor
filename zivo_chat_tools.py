@@ -200,7 +200,11 @@ def build_workspace_snapshot(
                 "title": _clean_line(b.get("title") or "Audiobook", 100),
                 "status": str(b.get("status") or ""),
                 "mode": str(b.get("mode") or ""),
-                "chapters": int(b.get("chapter_count") or len(b.get("chapters") or [])),
+                "chapters": int(b.get("total_chapters") or b.get("chapter_count") or len(b.get("chapters") or []) or 0),
+                "ready_chapters": int(b.get("ready_chapters") or 0),
+                "progress": int(b.get("progress") or 0),
+                "chapter_index": int(b.get("chapter_index") or 0),
+                "position_sec": round(float(b.get("position_sec") or 0.0), 1),
             }
             for b in (books or [])[:10]
             if isinstance(b, dict)
@@ -422,9 +426,15 @@ def _exec_create_audiobook(item: Dict[str, Any], atts: List[Dict[str, Any]], doc
     mode_raw = item.get("mode") or "read"
     try:
         mode = audiobooks.normalize_mode(mode_raw)
+        cleanup = audiobooks.normalize_cleanup(item.get("cleanup"), default="off")
     except ValueError as exc:
         return _fail("create_audiobook", str(exc), title="Audiobook", page="audiobooks")
-    language = str(item.get("language") or "en").strip()[:16] or "en"
+    language = "en"
+    try:
+        import speech_packs
+        language = speech_packs.normalize_language(item.get("language") or "en")
+    except Exception:
+        language = str(item.get("language") or "en").strip()[:16] or "en"
     voice = str(item.get("voice") or "").strip()[:80]
     title_in = audiobooks.clean_inline(item.get("title") or "", 120)
     raw_text = str(item.get("text") or "").strip()
@@ -457,6 +467,7 @@ def _exec_create_audiobook(item: Dict[str, Any], atts: List[Dict[str, Any]], doc
         "chapter_count": len(built.get("chapters") or []),
         "truncated": False,
         "from_chat": True,
+        "cleanup": cleanup,
     }
     book = audiobooks.create_book(
         title=final_title, source_kind=source_kind, source_ref=source_ref,

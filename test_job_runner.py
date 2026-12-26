@@ -556,6 +556,25 @@ class JobRunnerTests(unittest.TestCase):
         self.assertEqual(f3["result"], {"error_code": "timeout"})
         self.assertEqual(f3["attempts"], 0)
 
+    def test_progress_extends_audiobook_deadline_while_work_continues(self):
+        self._set_env(ZIVO_PI_MAX_CONCURRENT="1", ZIVO_PI_MAX_PER_TENANT="1",
+                      ZIVO_JOB_POLL_INTERVAL="0.02", ZIVO_JOB_TIMEOUT_GRACE="0.12")
+        a = self.schemas[0]
+
+        def handler(schema, payload, ctx):
+            for pct in (10, 40, 70, 95):
+                ctx.update_progress(pct)
+                time.sleep(0.12)
+            return {"finished": True}
+
+        job_runner.register_handler("diagram", handler)
+        job = job_runner.submit(a, "diagram", {}, deadline_sec=0.25)
+        final = self._wait_status(a, job["id"], "ready", timeout=4.0)
+        self.assertEqual(final["result"], {"finished": True})
+        row = _row(a, job["id"])
+        self.assertIsNotNone(row["deadline_at"])
+        self.assertGreater(row["deadline_at"], row["created_at"])
+
     def test_result_cap_domain_errors_and_no_handler(self):
         self._set_env(ZIVO_JOB_POLL_INTERVAL="0.02")
         job_runner.pause_for_tests()

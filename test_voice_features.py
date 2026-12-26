@@ -65,7 +65,16 @@ class VoicePureTests(unittest.TestCase):
         self.assertIn('plus', chem)
         prices = speakable.to_spoken_text('It costs $5 and $10 today.')
         self.assertIn('5 dollars and 10 dollars', prices)
+        self.assertEqual(speakable.to_spoken_text('It costs $5 and $10 today.'), 'It costs 5 dollars and 10 dollars today.')
         listed = speakable.to_spoken_text('Tickets cost $5, $10, and $15.')
+        # Audiobook prose mode keeps titles and acronyms intact and reads ranges naturally.
+        caps = 'THE KYBALION AND THE ALL IS IN THE ONE'
+        self.assertEqual(speakable.to_spoken_text(caps, prose_friendly=True, lang='en'), caps)
+        self.assertIn('3 to 5', speakable.to_spoken_text('Read pages 3-5.', prose_friendly=True, lang='en'))
+        self.assertIn('2020 to 2021', speakable.to_spoken_text('Years 2020-2021 were busy.', prose_friendly=True, lang='en'))
+        self.assertIn('SQL', speakable.to_spoken_text('Use SQL.', prose_friendly=True, lang='en'))
+        self.assertNotIn('COVID minus', speakable.to_spoken_text('COVID-19 spread quickly.', prose_friendly=True, lang='en'))
+        self.assertIn('2020 to 2021', speakable.to_spoken_text('Years 2020-2021 were busy.', prose_friendly=True, lang='hi'))
         self.assertIn('5 dollars, 10 dollars, and 15 dollars', listed)
         self.assertIn('x squared 2', speakable.to_spoken_text(r'Compute $x^2$2 now.'))
         for raw in (r'$\ce{6CO2 + 6H2O}$', r'$\xrightarrow{heat}$', r'$\begin{aligned} x &= 2 \\ y &= 3 \end{aligned}$'):

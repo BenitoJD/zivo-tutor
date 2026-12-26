@@ -103,6 +103,7 @@ export default function zivoTools(pi: ExtensionAPI) {
 			"create_audiobook: turn an attached PDF/file ('latest'), shelf source, or pasted text into a narrated audiobook or short two-voice audio lesson",
 		promptGuidelines: [
 			"When the learner uploads/drops a PDF or asks to turn a document or text into an audiobook, audio, or podcast/lesson, call create_audiobook right away in this turn.",
+			"For printed books, PDFs or anything likely to contain an index, table of contents, copyright page or footnotes, pass cleanup: 'ai' so Pi removes print-only clutter before narration.",
 			"Check get_workspace_state if unsure whether speech synthesis (tts_available) is configured or which document_id to use. Never pretend audio succeeded if tts_available is false.",
 		],
 		parameters: Type.Object({
@@ -117,6 +118,9 @@ export default function zivoTools(pi: ExtensionAPI) {
 			mode: Type.Optional(Type.Union([Type.Literal("read"), Type.Literal("study")], {
 				description: "read (default) narrates the document faithfully; study adds guided spoken explanations.",
 			})),
+			cleanup: Type.Optional(Type.Union([Type.Literal("off"), Type.Literal("ai")], {
+				description: "ai runs Pi clean-up to remove indexes, contents, copyright pages, footnotes and print-only clutter and smooths text for listening; off uses standard cleanup.",
+			})),
 			language: Type.Optional(Type.String({ description: "Language code, e.g. en, es, hi, mr." })),
 		}),
 		async execute(_id: string, params: any) {
@@ -129,6 +133,7 @@ export default function zivoTools(pi: ExtensionAPI) {
 				text: typeof params?.text === "string" ? params.text.slice(0, 80000) : undefined,
 				title: cleanStr(params?.title, 120) || undefined,
 				mode: params?.mode === "study" ? "study" : "read",
+				cleanup: params?.cleanup === "ai" ? "ai" : "off",
 				language: cleanStr(params?.language || "en", 16) || "en",
 			};
 			const wrote = appendAction(entry);

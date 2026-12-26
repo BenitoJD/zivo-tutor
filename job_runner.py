@@ -66,7 +66,7 @@ import socket
 import threading
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import history_db
@@ -776,6 +776,7 @@ class JobContext:
         self.max_attempts = max_attempts
         self.dedupe_key = str(dedupe_key or "")
         self.progress = 0
+        self.timed_out = False
 
     @property
     def cancelled(self) -> bool:
@@ -816,6 +817,7 @@ class JobContext:
                 raise ValueError("detail must be JSON serializable")
             if detail_text is None or len(detail_text.encode("utf-8")) > 16384:
                 raise ValueError("detail too large")
+        timeout_sec = _default_timeout(self.kind)
         tokens = tenant.activate(self.schema, None)
         try:
             with history_db._raw_connect(self.schema) as conn:
@@ -824,11 +826,15 @@ class JobContext:
                         "UPDATE jobs SET progress = %s, "
                         "stage = COALESCE(%s, stage), "
                         "detail = COALESCE(%s::jsonb, detail), "
+                        "deadline_at = CASE WHEN deadline_at IS NOT NULL THEN "
+                        "GREATEST(deadline_at, now() + make_interval(secs => %s)) ELSE deadline_at END, "
                         "updated_at = now() "
                         "WHERE id = %s AND status = 'running' AND owner_boot = %s",
-                        (value, stage_s, detail_text, self.job_id, BOOT_ID),
+                        (value, stage_s, detail_text, timeout_sec, self.job_id, BOOT_ID),
                     )
             self.progress = value
+            if self.deadline_at is not None:
+                self.deadline_at = datetime.now(timezone.utc) + timedelta(seconds=timeout_sec)
             _invalidate(self.schema, self.job_id)
         finally:
             tenant.reset(tokens)
@@ -2118,9 +2124,11 @@ def _run_claimed(schema: str, row: Dict[str, Any], stop_event: threading.Event) 
         # If immediate cancel or deadline already passed, set the cancel signal
         # before the first wait iteration.
         if deadline_epoch is not None and time.time() >= deadline_epoch:
+            ctx.timed_out = True
             event.set()
         while hthread.is_alive():
             now = time.time()
+            deadline_epoch = ctx.deadline_epoch
             if now >= next_lease_check:
                 next_lease_check = now + max(1.0, _lease_seconds() / 3.0)
                 _refresh_lease(schema, job_id)
@@ -2146,6 +2154,8 @@ def _run_claimed(schema: str, row: Dict[str, Any], stop_event: threading.Event) 
                     sig["cancel"] = True
                     event.set()
             if deadline_epoch is not None and now >= deadline_epoch:
+                if not sig["cancel"] and not sig["shutdown"]:
+                    ctx.timed_out = True
                 if not event.is_set():
                     event.set()
                 if not sig["cancel"] and not sig["shutdown"] and now >= deadline_epoch + grace:
@@ -2153,6 +2163,7 @@ def _run_claimed(schema: str, row: Dict[str, Any], stop_event: threading.Event) 
                     break
             hthread.join(timeout=0.025)
 
+        deadline_epoch = ctx.deadline_epoch
         now = time.time()
         db_cancel = False
         if not sig["cancel"] and abandoned is None:
