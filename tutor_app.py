@@ -1809,8 +1809,11 @@ LISTEN_LOCK = threading.Lock()
 LISTEN_IDLE_TTL_SEC = 90.0
 LISTEN_MAX_SAMPLES_PER_CHUNK = 16000 * 10  # 10 s ceiling per request; client sends ~250 ms
 LISTEN_CLOUD_INTERIM_FIRST_SAMPLES = 16000 * 1  # first cloud interim after 1 s of speech
-LISTEN_CLOUD_INTERIM_STEP_SAMPLES = 16000 * 2   # then one interim per 2 s of new speech
+LISTEN_CLOUD_INTERIM_STEP_SAMPLES = 16000 * 1   # then refresh at most every 1 s of new speech
 LISTEN_CLOUD_MAX_SAMPLES = 16000 * 600          # 10 min safety cap per live stream (38 MB float32)
+LISTEN_SILENCE_FRAME_SAMPLES = 800              # 50 ms RMS frames at 16 kHz
+LISTEN_OVERLAP_SAMPLES = 4800                   # 300 ms overlap only when splitting mid-speech
+_LIVE_EDGE_PUNCT_RE = re.compile(r'^[.,!?;:"\'()\[\]{}\-\u2014\u2013]+|[.,!?;:"\'()\[\]{}\-\u2014\u2013]+$')
 try:
     LISTEN_CLOUD_INTERIM_WINDOW_SEC = max(2.0, float(os.environ.get('ZIVO_LIVE_INTERIM_WINDOW_SEC') or 8))
 except (TypeError, ValueError):
@@ -1820,6 +1823,159 @@ try:
 except (TypeError, ValueError):
     LISTEN_CLOUD_INTERIM_MAX_AUDIO_SEC = 600.0
 _SPOKEN_ALNUM_RE = re.compile(r'[A-Za-z0-9]')
+
+
+def _norm_live_tok(tok):
+    """Case-insensitive, punctuation-trimmed comparison key that preserves Unicode letters/marks."""
+    return _LIVE_EDGE_PUNCT_RE.sub('', str(tok or '').strip().lower())
+
+
+def _join_live_text(*parts):
+    return re.sub(r'\s+', ' ', ' '.join(str(p or '').strip() for p in parts if str(p or '').strip())).strip()
+
+
+def _merge_overlap_words(base_text, new_words, max_overlap=4):
+    """Append new_words onto base_text, dropping a verbatim boundary overlap after a mid-speech cut."""
+    base_words = str(base_text or '').split()
+    add = list(new_words or [])
+    if not base_words:
+        return ' '.join(add).strip()
+    if not add:
+        return ' '.join(base_words).strip()
+    max_k = min(int(max_overlap or 0), len(base_words), len(add))
+    base_norm = [_norm_live_tok(w) for w in base_words]
+    add_norm = [_norm_live_tok(w) for w in add]
+    drop = 0
+    for k in range(max_k, 0, -1):
+        if any(base_norm[-k:]) and base_norm[-k:] == add_norm[:k]:
+            drop = k
+            break
+    return ' '.join(base_words + add[drop:]).strip()
+
+
+def _align_after_locked(locked_words, new_words):
+    """Return the slice of new_words strictly after the already-locked prefix (never rewriting locked)."""
+    m = len(locked_words)
+    if m == 0:
+        return list(new_words)
+    if not new_words:
+        return []
+    locked_n = [_norm_live_tok(w) for w in locked_words]
+    new_n = [_norm_live_tok(w) for w in new_words]
+    if len(new_n) >= m and new_n[:m] == locked_n:
+        return list(new_words[m:])
+    # Handle minor 1-2 word drift inside an already-locked prefix by anchoring on the last 1-2 locked tokens.
+    for anchor_len in (2, 1):
+        if m < anchor_len:
+            continue
+        anchor = locked_n[-anchor_len:]
+        if not any(anchor):
+            continue
+        lo = max(anchor_len, m - 2)
+        hi = min(len(new_n), m + 2)
+        for end in range(lo, hi + 1):
+            if new_n[end - anchor_len:end] == anchor:
+                return list(new_words[end:])
+    return list(new_words[m:]) if len(new_words) > m else []
+
+
+def _tail_is_silent(pcm, sr=16000):
+    arr = np.asarray(pcm, dtype='float32').reshape(-1)
+    if arr.size == 0:
+        return True
+    tail = arr[-min(arr.size, int(sr * 0.20)):]
+    rms = float(np.sqrt(np.mean(tail * tail)))
+    return rms <= 0.012
+
+
+def _slice_pcm(pcm_parts, start_sample, end_sample):
+    """Extract pcm[start_sample:end_sample] across chunk buffers without concatenating the full stream."""
+    lo = max(0, int(start_sample or 0))
+    hi = max(lo, int(end_sample or 0))
+    if hi <= lo:
+        return np.zeros(0, dtype='float32')
+    out = []
+    pos = 0
+    for part in list(pcm_parts or []):
+        arr = np.asarray(part, dtype='float32').reshape(-1)
+        nxt = pos + int(arr.size)
+        if nxt <= lo:
+            pos = nxt
+            continue
+        if pos >= hi:
+            break
+        s0 = max(0, lo - pos)
+        s1 = min(int(arr.size), hi - pos)
+        if s1 > s0:
+            out.append(arr[s0:s1])
+        pos = nxt
+    if not out:
+        return np.zeros(0, dtype='float32')
+    return np.concatenate(out) if len(out) > 1 else out[0].copy()
+
+
+def _find_segment_split(seg_pcm, window_max, available):
+    """Pick a clean phrase split inside seg_pcm (len <= window_max).
+
+    Returns (cut_samples, next_offset_samples, had_overlap) or None when the
+    active segment still has room and no clean pause boundary is needed yet.
+    """
+    n = int(seg_pcm.size)
+    if n <= 0 or available < int(0.70 * window_max):
+        return None
+    frame = LISTEN_SILENCE_FRAME_SAMPLES
+    n_frames = n // frame
+    if n_frames >= 8:
+        trimmed = seg_pcm[:n_frames * frame].reshape(n_frames, frame)
+        rms = np.sqrt(np.mean(trimmed * trimmed, axis=1))
+        peak = float(np.percentile(rms, 90))
+    else:
+        rms = np.zeros(0, dtype='float32')
+        peak = 0.0
+    if peak < 0.005:
+        if available >= window_max:
+            return n, n, False
+        return None
+    thresh = max(0.006, min(0.020, peak * 0.12))
+    min_frame = max(0, int(0.40 * window_max) // frame)
+    # Prefer the rightmost quiet pause (>= 150 ms) so each phrase commits cleanly at a sentence/clause break.
+    run = 0
+    for idx in range(n_frames - 1, min_frame - 1, -1):
+        if float(rms[idx]) <= thresh:
+            run += 1
+            if run >= 3:
+                p_start = idx
+                p_end = idx + run
+                # Keep scanning left while still silent so we land near the middle of the full pause.
+                while p_start > min_frame and float(rms[p_start - 1]) <= thresh:
+                    p_start -= 1
+                cut = min(n, ((p_start + p_end) // 2) * frame)
+                if cut > 0:
+                    return cut, cut, False
+        else:
+            run = 0
+    if available < window_max:
+        return None
+    # Continuous speech hit the window cap with no clear pause: cut at the quietest 100 ms dip
+    # with a small overlap so boundary words are not sliced in half, then deduplicate on commit.
+    lo_f = max(0, int(0.55 * window_max) // frame)
+    hi_f = min(n_frames - 2, max(lo_f + 1, int(0.88 * window_max) // frame))
+    best_f = hi_f
+    best_e = float('inf')
+    if n_frames >= 2:
+        for idx in range(lo_f, max(lo_f, hi_f) + 1):
+            e = float(rms[idx]) + (float(rms[idx + 1]) if idx + 1 < n_frames else float(rms[idx]))
+            if e < best_e:
+                best_e = e
+                best_f = idx
+        cut = min(n, max(frame * 2, (best_f + 1) * frame))
+    else:
+        cut = n
+    min_next = max(1, int(0.35 * window_max))
+    next_off = max(min_next, cut - LISTEN_OVERLAP_SAMPLES)
+    if next_off >= cut:
+        return cut, cut, False
+    return cut, next_off, True
 
 
 def count_spoken_words(text):
@@ -1911,15 +2067,90 @@ def start_live_listen(language=None):
             'last_committed': '', 'last_tentative': '', 'language': lang_hint,
             'closed': False, 'final_text': '', 'pcm_parts': [],
             'partial_text': '', 'submitting': False,
+            'base_committed': '', 'seg_start': 0, 'seg_committed': [],
+            'prev_words': [], 'prev_seg_had_overlap': False,
             'interim_audio_samples': 0, 'interim_calls': 0,
             'last_submit_samples': 0, 'last_submit_time': 0.0}
     with LISTEN_LOCK:
         listen_streams[_tkey(lid)] = item
-    print('[listen] start id=%s provider=deepinfra model=%s' % (lid, cloud_speech.asr_model()), flush=True)
+    print('[listen] start id=%s provider=deepinfra model=%s lang=%s' % (
+        lid, cloud_speech.asr_model(), lang_hint or 'auto'), flush=True)
     return item
 
-def _cloud_interim_worker(item, lid, pcm_snapshot):
-    """Transcribe an in-progress cloud live buffer in the background for live captions."""
+def _apply_live_interim(item, text, snap_start, pcm_snapshot, is_closing=False,
+                        next_seg_start=None, had_overlap=False):
+    """Merge one interim transcript monotonically into committed + tentative state."""
+    if item.get('closed') or snap_start != int(item.get('seg_start', 0) or 0):
+        return
+    clean = re.sub(r'\s+', ' ', str(text or '')).strip()
+    words = clean.split() if clean else []
+    base = str(item.get('base_committed') or '')
+    locked = list(item.get('seg_committed') or [])
+    prev_words = list(item.get('prev_words') or [])
+    if is_closing:
+        tail_words = _align_after_locked(locked, words)
+        seg_all = locked + tail_words
+        if item.get('prev_seg_had_overlap'):
+            base = _merge_overlap_words(base, seg_all)
+        else:
+            base = _join_live_text(base, ' '.join(seg_all))
+        item['base_committed'] = base
+        item['seg_start'] = int(next_seg_start) if next_seg_start is not None else snap_start
+        item['seg_committed'] = []
+        item['prev_words'] = []
+        item['prev_seg_had_overlap'] = bool(had_overlap)
+        item['last_committed'] = base
+        item['last_tentative'] = ''
+        item['partial_text'] = base
+        item['last_text'] = base
+        item['updated'] = time.time()
+        return
+    tail_words = _align_after_locked(locked, words)
+    prev_tail = _align_after_locked(locked, prev_words)
+    lcp = 0
+    for a, b in zip(prev_tail, tail_words):
+        na, nb = _norm_live_tok(a), _norm_live_tok(b)
+        if na and na == nb:
+            lcp += 1
+        else:
+            break
+    # Hold back the final active token while speech is still ongoing so mid-word cuts stay tentative.
+    max_commit = len(tail_words) if _tail_is_silent(pcm_snapshot) else max(0, len(tail_words) - 1)
+    commit_n = min(lcp, max_commit)
+    if commit_n > 0:
+        locked.extend(tail_words[:commit_n])
+    tent_words = tail_words[commit_n:]
+    item['seg_committed'] = locked
+    item['prev_words'] = locked + tent_words
+    if item.get('prev_seg_had_overlap'):
+        committed = _merge_overlap_words(base, locked)
+        if not locked and tent_words:
+            # Strip verbatim boundary overlap from tentative so an overlapping word never flashes twice.
+            base_w = base.split()
+            max_k = min(4, len(base_w), len(tent_words))
+            base_n = [_norm_live_tok(w) for w in base_w]
+            tent_n = [_norm_live_tok(w) for w in tent_words]
+            for k in range(max_k, 0, -1):
+                if any(base_n[-k:]) and base_n[-k:] == tent_n[:k]:
+                    tent_words = tent_words[k:]
+                    break
+    else:
+        committed = _join_live_text(base, ' '.join(locked))
+    tentative = ' '.join(tent_words).strip()
+    if committed and tentative:
+        tentative_out = ' ' + tentative
+    else:
+        tentative_out = tentative
+    combined = committed + tentative_out
+    item['last_committed'] = committed
+    item['last_tentative'] = tentative_out
+    item['partial_text'] = combined
+    item['last_text'] = combined
+    item['updated'] = time.time()
+
+def _cloud_interim_worker(item, lid, pcm_snapshot, snap_start=0, is_closing=False,
+                          next_seg_start=None, had_overlap=False):
+    """Transcribe an in-progress cloud live segment in the background for stable live captions."""
     try:
         lang_hint = item.get('language')
         if lang_hint:
@@ -1928,17 +2159,15 @@ def _cloud_interim_worker(item, lid, pcm_snapshot):
             res = cloud_speech.transcribe_pcm(pcm_snapshot, fast=True)
         text = re.sub(r'\s+', ' ', str(res.get('text') or '')).strip()
         with item['lock']:
-            if not item.get('closed'):
-                item['partial_text'] = text
-                item['last_text'] = text
-                item['updated'] = time.time()
+            _apply_live_interim(item, text, snap_start, pcm_snapshot, is_closing=is_closing,
+                                next_seg_start=next_seg_start, had_overlap=had_overlap)
     except Exception as e:
         print('[listen] cloud interim failed id=%s: %r' % (lid, e), flush=True)
     finally:
         with item['lock']:
             item['submitting'] = False
 
-def _feed_cloud_live_listen(item, pcm):
+def _feed_cloud_live_listen(item, pcm, skip_interim=False):
     with item['lock']:
         if item.get('closed'):
             return None
@@ -1950,13 +2179,28 @@ def _feed_cloud_live_listen(item, pcm):
         item['updated'] = time.time()
         now = time.time()
         last_sub = int(item.get('last_submit_samples', 0) or 0)
+        seg_start = int(item.get('seg_start', 0) or 0)
+        available = max(0, samples - seg_start)
         step = LISTEN_CLOUD_INTERIM_FIRST_SAMPLES if last_sub == 0 else LISTEN_CLOUD_INTERIM_STEP_SAMPLES
         budget_samples = int(LISTEN_CLOUD_INTERIM_MAX_AUDIO_SEC * 16000)
-        if (not item.get('submitting') and samples > 0
+        if (not skip_interim and not item.get('submitting') and available > 0
                 and (samples - last_sub) >= step
                 and (now - float(item.get('last_submit_time', 0.0) or 0.0)) >= 0.4
                 and int(item.get('interim_audio_samples', 0) or 0) < budget_samples):
-            pcm_snapshot = _tail_pcm(item['pcm_parts'], int(LISTEN_CLOUD_INTERIM_WINDOW_SEC * 16000))
+            window_max = int(LISTEN_CLOUD_INTERIM_WINDOW_SEC * 16000)
+            seg_end = min(samples, seg_start + window_max)
+            seg_pcm = _slice_pcm(item['pcm_parts'], seg_start, seg_end)
+            split = _find_segment_split(seg_pcm, window_max, available)
+            is_closing = False
+            next_seg_start = None
+            had_overlap = False
+            if split is not None:
+                cut, next_off, had_overlap = split
+                pcm_snapshot = seg_pcm[:cut].copy()
+                is_closing = True
+                next_seg_start = seg_start + next_off
+            else:
+                pcm_snapshot = seg_pcm
             if pcm_snapshot.size > 0:
                 item['submitting'] = True
                 item['last_submit_samples'] = samples
@@ -1964,23 +2208,32 @@ def _feed_cloud_live_listen(item, pcm):
                 item['interim_audio_samples'] = int(item.get('interim_audio_samples', 0) or 0) + int(pcm_snapshot.size)
                 item['interim_calls'] = int(item.get('interim_calls', 0) or 0) + 1
                 lid = item.get('id')
-                threading.Thread(target=_cloud_interim_worker, args=(item, lid, pcm_snapshot),
-                                 name='zivo-listen-interim', daemon=True).start()
-        text = str(item.get('partial_text') or '')
+                threading.Thread(
+                    target=_cloud_interim_worker,
+                    args=(item, lid, pcm_snapshot, seg_start, is_closing, next_seg_start, had_overlap),
+                    name='zivo-listen-interim', daemon=True,
+                ).start()
+        committed = str(item.get('last_committed') or '')
+        tentative = str(item.get('last_tentative') or '')
+        text = committed + tentative
+        if not text:
+            fallback = str(item.get('partial_text') or '')
+            tentative = fallback
+            text = fallback
         item['last_text'] = text
         audio_sec = round(samples / 16000.0, 2)
         words = count_spoken_words(text)
-        return {'committed': '', 'tentative': text, 'text': text,
+        return {'committed': committed, 'tentative': tentative, 'text': text,
                 'samples': samples, 'audio_sec': audio_sec,
                 'words': words, 'wpm': speech_wpm(words, audio_sec)}
 
-def feed_live_listen(lid, pcm):
-    """Feed one float32 PCM chunk; return the growing provisional text."""
+def feed_live_listen(lid, pcm, skip_interim=False):
+    """Feed one float32 PCM chunk; return the growing stabilized transcript."""
     with LISTEN_LOCK:
         item = listen_streams.get(_tkey(lid))
     if item is None:
         return None
-    return _feed_cloud_live_listen(item, pcm)
+    return _feed_cloud_live_listen(item, pcm, skip_interim=bool(skip_interim))
 
 def end_live_listen(lid):
     """Finalize a cloud live stream with DeepInfra Nemotron (None if unknown)."""
@@ -7752,7 +8005,9 @@ class H(BaseHTTPRequestHandler):
         pcm = np.frombuffer(raw, dtype='<f4').astype('float32', copy=True)
         if pcm.size == 0: raise ValueError('empty PCM chunk')
         if not np.all(np.isfinite(pcm)): raise ValueError('PCM chunk contains non-finite samples')
-        out = feed_live_listen(lid, pcm)
+        q = parse_qs(urlparse(self.path).query)
+        skip_interim = (q.get('final') or [''])[0].strip().lower() in ('1', 'true', 'yes')
+        out = feed_live_listen(lid, pcm, skip_interim=skip_interim)
         if out is None:
             self._send(404, {'ok': False, 'error': 'listening stream not found or closed'}); return
         self._send(200, {'ok': True, 'id': lid, **out})

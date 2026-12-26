@@ -15179,6 +15179,17 @@ function resampleTo16k(f32, inRate) {
   const ratio = inRate / 16000;
   const outLen = Math.floor(f32.length / ratio);
   const out = new Float32Array(outLen);
+  if (ratio > 1.0) {
+    // Average each source bucket when downsampling to avoid high-frequency aliasing on 44.1/48 kHz mics.
+    for (let i = 0; i < outLen; i++) {
+      const start = Math.floor(i * ratio);
+      const end = Math.min(f32.length, Math.max(start + 1, Math.floor((i + 1) * ratio)));
+      let sum = 0;
+      for (let j = start; j < end; j++) sum += f32[j];
+      out[i] = sum / (end - start);
+    }
+    return out;
+  }
   for (let i = 0; i < outLen; i++) {
     const pos = i * ratio, i0 = Math.floor(pos), frac = pos - i0;
     const a = f32[i0], b = i0 + 1 < f32.length ? f32[i0 + 1] : a;
@@ -15431,8 +15442,9 @@ function pumpLiveChunks(S) {
         if (!pcm.length) continue;
         const body = pcm.buffer.slice(pcm.byteOffset, pcm.byteOffset + pcm.byteLength);
         const id = S.id;
+        const closingNow = !!S.closing;
         try {
-          const r = await fetch('/api/listening/chunk?id=' + encodeURIComponent(id), { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body });
+          const r = await fetch('/api/listening/chunk?id=' + encodeURIComponent(id) + (closingNow ? '&final=1' : ''), { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body });
           const j = await r.json().catch(() => ({}));
           if (!r.ok || !j.ok) throw new Error((j && j.error) || ('HTTP ' + r.status));
           if (S.cancelled) break;
@@ -15548,9 +15560,14 @@ async function startRecording(opts) {
         const src = ac.createMediaStreamSource(media);
         analyser = ac.createAnalyser(); analyser.fftSize = 512; src.connect(analyser); micBuf = new Float32Array(analyser.fftSize);
         if (typeof ac.createScriptProcessor === 'function') {
-          const L = { id: null, rate, blocks: [], pumpPromise: null, timer: 0, failed: false, cancelled: false, closing: false, lastCommitted: '', lastTentative: '', audioSec: 0, words: 0, liveWpm: 0, rateSamples: [], lastWordAudio: null };
+          const L = { id: null, rate, blocks: [], pumpPromise: null, timer: 0, active: false, failed: false, cancelled: false, closing: false, lastCommitted: '', lastTentative: '', audioSec: 0, words: 0, liveWpm: 0, rateSamples: [], lastWordAudio: null };
           try {
-            const r = await fetch('/api/listening/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+            const _lp = (typeof learnerProfile === 'object' && learnerProfile) ? learnerProfile : null;
+            const _prefs = (_lp && _lp.prefs && typeof _lp.prefs === 'object') ? _lp.prefs : {};
+            const _sel = $('settingVoiceLanguage');
+            const _vlang = String((_sel && _sel.value) || (_lp && (_lp.voice_language || _prefs.voice_language)) || '').trim().toLowerCase();
+            const _startUrl = '/api/listening/start' + (['en', 'hi', 'mr', 'es'].indexOf(_vlang) >= 0 ? ('?language=' + encodeURIComponent(_vlang)) : '');
+            const r = await fetch(_startUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
             const j = await r.json().catch(() => ({}));
             if (r.ok && j.ok && j.id) L.id = j.id; else throw new Error('start ' + r.status);
           } catch (e) { L.failed = true; }
@@ -15559,7 +15576,7 @@ async function startRecording(opts) {
             try {
               pcmNode = ac.createScriptProcessor(2048, 1, 1);
               pcmNode.onaudioprocess = e => {
-                if (state !== 'listening' || micMuted || !live || live !== L || L.closing || L.failed) return;
+                if (!L.active || micMuted || !live || live !== L || L.closing || L.cancelled || L.failed) return;
                 const ch = e.inputBuffer.getChannelData(0);
                 L.blocks.push(new Float32Array(ch));
               };
@@ -15602,6 +15619,7 @@ async function startRecording(opts) {
       return;
     }
     rec.start(250);
+    if (live && !live.failed && !live.cancelled) live.active = true;
     recStarting = false;
     startSmoothTransition(() => { enterVoiceMode(); hideWelcome(); setState('listening'); }, 'voice');
   } catch (e) {

@@ -59,18 +59,26 @@ readable `CloudSpeechError` messages (HTTP status + truncated body).
   ffmpeg converts browser-recorded audio to 16 kHz mono WAV, then uploads it to
   DeepInfra Nemotron. Text-only chat still works if the provider is down.
 - **Live voice bubble (`/api/listening/start|chunk|end|cancel`)**: the server
-  buffers the browser's float32 PCM chunks (10 min / 38 MB safety cap). Every
-  1 s / 2 s of new speech it runs a background Nemotron interim transcription of
-  only the most recent window (`ZIVO_LIVE_INTERIM_WINDOW_SEC`, default 8 s;
-  cumulative interim audio capped by `ZIVO_LIVE_INTERIM_MAX_AUDIO_SEC`, default
-  600 s) so cost stays bounded, and `end` sends the full utterance for the final
-  transcript without waiting on an in-flight interim pass. Cancel discards the
-  buffer without calling the final API. `ZIVO_LIVE_LISTEN=0` disables live
-  listening server-side (health/readiness reports `live_listening: false` and
-  start returns 503). Interim and final latency depend on the cloud provider;
-  on DeepInfra the streaming multilingual checkpoint is served through the file
-  transcription endpoint, so a 12 s clip took 2.95-11.9 s per pass in local
-  live tests depending on cold or warm provider capacity. DeepInfra's realtime WebSocket path currently targets
+  buffers the browser's float32 PCM chunks (10 min / 38 MB safety cap) and
+  passes the configured `voice_language` hint when available. After 1 s of
+  speech, then every 1 s of new speech, it runs a background Nemotron interim
+  transcription of only the current active segment (capped at
+  `ZIVO_LIVE_INTERIM_WINDOW_SEC`, default 8 s; cumulative interim audio capped
+  by `ZIVO_LIVE_INTERIM_MAX_AUDIO_SEC`, default 600 s). Agreed prefix words
+  lock into `committed` so displayed text never rewrites earlier words, and
+  long speech rolls forward at quiet pause boundaries (or a quiet dip with a
+  300 ms overlap and verbatim deduplication) so the beginning of a sentence is
+  never dropped. The final chunk flush sends `?final=1` so stopping skips
+  launching another interim call, and `end` sends the full utterance for the
+  final transcript without waiting on an in-flight interim pass (falling back
+  to the full committed+tentative text if the final API call fails). Cancel
+  discards the buffer without calling the final API. `ZIVO_LIVE_LISTEN=0`
+  disables live listening server-side (health/readiness reports
+  `live_listening: false` and start returns 503). Interim and final latency
+  depend on the cloud provider; on DeepInfra the streaming multilingual
+  checkpoint is served through the file transcription endpoint, so a 12 s clip
+  took 2.95-11.9 s per pass in local live tests depending on cold or warm
+  provider capacity. DeepInfra's realtime WebSocket path currently targets
   `nvidia/Nemo3-ASR-Streaming`, not this multilingual checkpoint.
 - **TTS (`tts_b64`, `/api/tts`, chat replies)**: cloud MiMo synthesizes the whole
   reply in one request, stores the WAV in the existing 500 MB LRU TTS cache per

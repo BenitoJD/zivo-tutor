@@ -267,6 +267,102 @@ class CloudLiveListeningTests(unittest.TestCase):
         self.assertGreaterEqual(removed, 1)
         self.assertNotIn(lid, tutor_app.listen_streams)
 
+    def test_local_agreement_locks_committed_prefix_and_holds_active_word(self):
+        # Active speech (non-silent tail) must keep the last word tentative until confirmed cleanly.
+        t = np.linspace(0, 1.0, 16000, endpoint=False, dtype='float32')
+        active_pcm = (0.15 * np.sin(2 * np.pi * 220 * t)).astype('float32')
+        item = tutor_app.start_live_listen(language='en')
+        lid = item['id']
+        self.assertEqual(item['language'], 'en')
+        with item['lock']:
+            # Pass 1: spurious period on mid-sentence "year." stays tentative.
+            tutor_app._apply_live_interim(item, 'I am a final year.', 0, active_pcm)
+            self.assertEqual(item['last_committed'], '')
+            self.assertEqual(item['last_tentative'], 'I am a final year.')
+            # Pass 2: agrees on "I am a final year" (without period) and extends with "computer science web".
+            tutor_app._apply_live_interim(item, 'I am a final year computer science web', 0, active_pcm)
+            self.assertEqual(item['last_committed'], 'I am a final year')
+            self.assertEqual(item['last_tentative'], ' computer science web')
+            self.assertEqual(item['last_committed'] + item['last_tentative'], item['partial_text'])
+            # Pass 3: even if ASR drifts inside the already-locked prefix ("I'm") and finishes "website",
+            # locked words stay unchanged and are neither rewritten nor duplicated.
+            tutor_app._apply_live_interim(item, "I'm a final year computer science website", 0, active_pcm)
+            self.assertTrue(item['last_committed'].startswith('I am a final year computer science'))
+            self.assertNotIn("I'm", item['last_committed'])
+            self.assertNotIn('final year final year', item['partial_text'])
+            self.assertEqual(item['last_tentative'], ' website')
+            self.assertEqual(item['last_committed'] + item['last_tentative'], item['partial_text'])
+        tutor_app.cancel_live_listen(lid)
+
+    def test_long_speech_rolls_at_pause_without_dropping_prefix(self):
+        sr = 16000
+        t3 = np.linspace(0, 3.0, sr * 3, endpoint=False, dtype='float32')
+        speech3 = (0.16 * np.sin(2 * np.pi * 240 * t3)).astype('float32')
+        pause = np.zeros(int(sr * 0.4), dtype='float32')
+        t3b = np.linspace(0, 3.0, sr * 3, endpoint=False, dtype='float32')
+        speech3b = (0.16 * np.sin(2 * np.pi * 260 * t3b)).astype('float32')
+        audio = np.concatenate([speech3, pause, speech3b])  # 6.4 s with pause at 3.0-3.4 s
+        # With window=4 s, crossing 2.8 s sees the 3.0-3.4 s pause and commits phrase 1 cleanly.
+        with mock.patch.object(tutor_app, 'LISTEN_CLOUD_INTERIM_WINDOW_SEC', 4.0):
+            seg_pcm = audio[:4 * sr]
+            split = tutor_app._find_segment_split(seg_pcm, 4 * sr, len(audio))
+            self.assertIsNotNone(split)
+            cut, next_off, had_overlap = split
+            self.assertFalse(had_overlap)
+            self.assertGreaterEqual(cut, int(2.9 * sr))
+            self.assertLessEqual(cut, int(3.5 * sr))
+            self.assertEqual(cut, next_off)
+            item = tutor_app.start_live_listen()
+            lid = item['id']
+            with item['lock']:
+                tutor_app._apply_live_interim(
+                    item, 'I am a final year student.', 0, seg_pcm[:cut],
+                    is_closing=True, next_seg_start=next_off, had_overlap=False,
+                )
+                self.assertEqual(item['base_committed'], 'I am a final year student.')
+                self.assertEqual(item['seg_start'], next_off)
+                tutor_app._apply_live_interim(
+                    item, 'I have built three projects.', next_off, audio[next_off:],
+                )
+                self.assertTrue(item['partial_text'].startswith('I am a final year student.'))
+                self.assertIn('I have built three projects.', item['partial_text'])
+            # If the final cloud ASR call fails, end_live_listen preserves the FULL committed+tentative text.
+            with mock.patch.object(cloud_speech, 'transcribe_pcm', side_effect=cloud_speech.CloudSpeechError('timeout')):
+                item['pcm_parts'] = [audio]
+                item['samples'] = len(audio)
+                res = tutor_app.end_live_listen(lid)
+            self.assertEqual(res['text'], 'I am a final year student. I have built three projects.')
+
+    def test_overlap_split_deduplicates_tentative_and_committed_words(self):
+        t = np.linspace(0, 1.0, 16000, endpoint=False, dtype='float32')
+        active_pcm = (0.15 * np.sin(2 * np.pi * 220 * t)).astype('float32')
+        item = tutor_app.start_live_listen()
+        lid = item['id']
+        with item['lock']:
+            tutor_app._apply_live_interim(
+                item, 'ticket booking website', 0, active_pcm,
+                is_closing=True, next_seg_start=11200, had_overlap=True,
+            )
+            tutor_app._apply_live_interim(
+                item, 'booking website and I want', 11200, active_pcm,
+            )
+            self.assertEqual(item['last_committed'], 'ticket booking website')
+            self.assertEqual(item['last_tentative'], ' and I want')
+            self.assertEqual(item['partial_text'], 'ticket booking website and I want')
+        tutor_app.cancel_live_listen(lid)
+
+    def test_final_query_flag_skips_spawning_interim_worker(self):
+        item = tutor_app.start_live_listen()
+        lid = item['id']
+        pcm = np.zeros(20000, dtype='float32')
+        with mock.patch.object(cloud_speech, 'transcribe_pcm', side_effect=AssertionError('must skip interim on final=1')):
+            h = _FakeHandler('/api/listening/chunk?id=' + lid + '&final=1')
+            tutor_app.H.api_listen_chunk(h, _pcm_bytes(pcm))
+        self.assertEqual(h.sent[0], 200)
+        self.assertEqual(h.sent[1]['samples'], 20000)
+        self.assertEqual(item['interim_calls'], 0)
+        tutor_app.cancel_live_listen(lid)
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)
