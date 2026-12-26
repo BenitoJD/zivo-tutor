@@ -5,28 +5,290 @@ _Generated from the Zivo public site pages. Canonical URLs use {{SITE_BASE}}._
 
 ---
 
-Free early access · Talk or type
+Any subject · Talk or type · Private workspace
 
-# Learn anything, out loud.
+# Learn anything. Ask out loud, or type.
 
-Zivo is a calm tutor you can type to or talk with. Bring your notes, ask a question, and get clear explanations with quick checks and cards that make it stick.
+Bring your notes or start from curiosity. Learn science, coding, languages, history or exam prep with clear explanations, diagrams, quick checks and spaced review.
 
 Try Zivo free → See a sample lesson
 
-Guest preview available · Sign in with Google for longer use · No card needed
+Guest preview available · Google sign-in for daily limits · No card needed
 
-zivo.fyi
+Ask Voice Upload Interactive studio
+
+01 · Ask anything
+
+### One question turns into a complete lesson.
+
+Clear explanations, visual diagrams and spaced recall saved together.
+
+You ask Copy prompt
+
+"Explain photosynthesis with one analogy, then quiz me with 3 short questions."
+
+Plain explanation Clear analogy & tidy diagram
+Ready
+
+Quick check 3 short questions to test recall
+Step 2
+
+Flashcard deck Scheduled in spaced review
+Saved
+
+Plain words No fluff Grounded In your notes Saved Private space
+
+02 · Voice tutoring
+
+### Talk out loud like a real study partner.
+
+Natural listening, gentle coaching hints and calm spoken replies.
+
+You say Copy prompt
+
+"Run a mock oral exam on cell respiration. Ask one question at a time."
+
+Live listening Natural pauses & clean transcript
+Listening
+
+Gentle coaching Hints first, full answer after
+Spoken
+
+Read aloud & log Replay anytime from history
+Saved
+
+Input Tap & talk Feedback Spoken back History Full transcript
+
+PDF lecture-4.pdf PPT slides.pptx IMG notes.jpg
+
+03 · Drop & generate
+
+### Throw in a PDF. Ask for everything.
+
+Runs safely in the background, even if you close the tab.
+
+Your files & request Copy prompt
+
+"Turn Lecture 4 PDF into tidy revision notes, a quiz pack and an audiobook."
+
+Notes studio Editable revision summary & cards
+Ready
+
+Quiz pack Exam questions from your pages
+Queued
+
+Audiobook Narrated chapters for your commute
+Background
+
+Formats PDF / PPTX / img Limit Up to 1 GB each Storage Private shelf
+
+Works in any modern browser. Control every tool right from chat. Try live lesson below →
+
+One workspace from first question to exam week
+
+- 01 Talk or type
+
+- 02 Your notes and PDFs
+
+- 03 Quick checks
+
+- 04 Flashcards and tidy notes
+
+- 05 Review that sticks
+
+Three quiet worlds
+
+## A sanctuary built for deep, calm study.
+
+Switch effortlessly between spoken tutoring, your own source documents, and spaced review that brings ideas back on schedule.
+
+01 · Voice
+
+### Ask out loud.
+
+Speak naturally and hear calm, clear explanations read back while you follow along.
+
+02 · Notes
+
+### Your notes, alive.
+
+Turn PDFs, slides and photos into revision sheets, diagrams, flashcards and quiz packs.
+
+03 · Memory
+
+### Keep what matters.
+
+Timed spaced review surfaces key ideas right before they fade, without the cramming.
+
+How it works
+
+## One calm place to learn it, check it and remember it.
+
+Most tools stop at an answer. Zivo stays with you for the whole study session, from the first question to the review that makes it stick.
+
+-
+Voice and chat
+↗
+
+### Ask out loud, or type it.
+
+Tap the orb and say what you are stuck on, or type it. Zivo explains in plain words and reads replies aloud when you want.
+
+-
+Sources
+↗
+
+### Bring your own notes.
+
+Upload PDFs, slides, Word files or photos of handwritten notes. Zivo grounds its explanations around your material.
+
+-
+Study studio
+↗
+
+### Notes and flashcards.
+
+One tap turns an explanation into editable revision notes, flashcards or a quiz pack saved to your study library.
+
+-
+Diagnostics
+↗
+
+### Check what stuck.
+
+Short questions with friendly feedback show what you know and where to look again before exam day.
+
+-
+Visuals
+↗
+
+### Diagrams and audio.
+
+Turn dense chapters into clean visual diagrams, spoken audio lessons or narrated audiobooks processed in the background.
+
+-
+Retention
+↗
+
+### Come back and remember.
+
+Spaced review brings ideas back right on time and tracks steady progress, so last week sticks next month.
+
+Inside the workspace
+
+## Twenty-one illustrated tools, one calm desk.
+
+Everything lives behind one clean launcher: notes, diagrams, audiobooks, spaced review, coaches and your source shelf, ready whenever you need it.
+
+-
+
+Tutor Voice & chat
+
+-
+
+Today Daily focus
+
+-
+
+Review Spaced recall
+
+-
+
+Library Saved outputs
+
+-
+
+Notes studio Handwritten sheets
+
+-
+
+Audiobooks Narrated chapters
+
+-
+
+Diagrams Visual explainers
+
+-
+
+Practice Quizzes & drills
+
+-
+
+Progress Pace & streaks
+
+-
+
+Jobs Background runs
+
+-
+
+Explore Starter paths
+
+-
+
+Sources PDFs & URLs
+
+-
+
+Plan Weekly schedule
+
+-
+
+Vocabulary Words & glosses
+
+-
+
+Writing coach Draft polish
+
+-
+
+Speaking lab Oral practice
+
+-
+
+Profile Memory & goals
+
+-
+
+Account Limits & sign-in
+
+-
+
+Settings Theme & voice
+
+-
+
+Help Guides & status
+
+-
+
+Shortcuts Quick keys
+
+Interactive preview
+
+## One question, unpacked into a full study session.
+
+Switch how the explanation is framed, answer the quick check, or flip the flashcard right here.
+
+zivo.fyi/lesson
+Sample lesson
 
 You
 Why do ice cubes float?
 
-Sample lesson
+- explanation plain words
+
+- diagram 14 parts
+
+- quiz 3 options
+
+- flashcard spaced
 
 Z Zivo The big idea
 
 Ice is less dense than water. When water freezes, its tiny parts line up with extra space between them. The same amount of water takes up more room, so ice floats.
 
-Keep it simple Give me an example Quiz me Make flashcards
+Keep it simpleGive me an exampleQuiz meMake flashcards
 
 Quick check Pick one
 
@@ -37,121 +299,44 @@ Flashcard Tap to flip What happens to water when it freezes?
 
 Ask anything. Zivo explains, checks and helps you remember. Try it yourself →
 
-Everything you need to actually learn it
+Why it sticks
 
-- Talk or type
+## The same chapter, with and without Zivo.
 
-- Your notes and PDFs
+Passive rereading feels productive until next week. A guided study loop turns each question into recall you keep.
 
-- Quick checks
+Confidence retained across one study week Illustrative
+With Zivo (explain, check, review) Rereading notes only
 
-- Flashcards and tidy notes
+Study step | Alone | With Zivo |
 
-- Review that sticks
+Explanation | Scattered tabs | Grounded in your files |
 
-How it works
+Active recall | Manual cards | One-tap checks |
 
-## One calm place to learn it, check it and remember it.
+Visual aids | Draw yourself | Generated diagrams |
 
-Most tools stop at an answer. Zivo stays with you for the whole study session, from the first question to the review that makes it stick.
+Review timing | Easy to forget | Scheduled queue |
 
-Can you explain photosynthesis like I am 12?
-
-Z Zivo
-
-Tap to talk
-
-Talk or type
-
-### Ask out loud, or type it.
-
-Tap the orb and say what you are stuck on, or type it. Zivo explains in plain words and can read the answer aloud when you want.
-
-PDF Lecture 4
-
-Photosynthesis
-
-Slides Week 3
-
-Energy and light
-
-Z Your study shelf
-
-Photosynthesis notes
-
-Key terms cards
-
-Quick check set
-
-Uploads and notes
-
-### Bring your own notes.
-
-Upload PDFs, slides, Word files or photos of handwritten notes. Zivo reads them and builds its explanations around your material, then turns them into tidy notes you can edit.
-
-Flashcard
-What happens to water when it freezes?
-Tap to flip
-
-Note
-Water lines up with extra space, so ice takes up more room.
-Saved to notes
-
-Notes and flashcards
-
-### Turn any lesson into cards and tidy notes.
-
-One tap turns an explanation into flashcards, revision notes or a diagram you can keep in your study library.
-
-Quick check Pick one
-
-Why does ice float on water?
-
-A It is colder
-
-B It is less dense
-
-C It is heavier
-
-Quick checks
-
-### Check what stuck.
-
-Short questions with friendly feedback show what you know and where to look again, before an exam does it for you.
-
-This week 3 reviews done
-
-M T W T F S S
-
-Ice floats: ready for a review
-
-Review and progress
-
-### Come back and remember.
-
-Zivo brings ideas back at the right moment and shows simple progress, so what you learned last week is still there next month.
+Illustrative diagram showing how spaced retrieval differs from passive rereading, not a clinical study result.
 
 Learn
 
 ## What is Zivo?
 
-Zivo is a calm study tutor you can type to or talk with. Ask a question by typing or tap the orb to speak, and Zivo explains it in plain words, using your own notes and files when you share them.
+Explore how Zivo teaches, how it compares to plain chat tools, and what stays private in your workspace.
 
-Then it checks what stuck with a quick question, turns the idea into flashcards or tidy notes, draws it when a picture helps, and reminds you to look again later.
+- 01 ↗ How Zivo teachesAsk, understand, practise and remember, step by step.
 
-See how Zivo teaches →
+- 02 ↗ Zivo vs other study toolsWhere a tutor that stays with you makes the difference.
 
-- 01 → How Zivo teachesAsk, understand, practise and remember, step by step.
+- 03 ↗ Pricing and daily limitsFree during early access, with fair limits in plain words.
 
-- 02 → Zivo vs other study toolsWhere a tutor that stays with you makes the difference.
+- 04 ↗ Questions and answersUploads, voice, privacy, phones and everything else.
 
-- 03 → Pricing and daily limitsFree during early access, with fair limits in plain words.
+- 05 ↗ Privacy and your notesWhat stays yours, what Zivo needs, and the choices you have.
 
-- 04 → Questions and answersUploads, voice, privacy, phones and everything else.
-
-- 05 → Privacy and your notesWhat stays yours, what Zivo needs, and the choices you have.
-
-- 06 → About ZivoWhy we built a calmer way to study, and where we are headed.
+- 06 ↗ About ZivoWhy we built a calmer way to study, and where we are headed.
 
 Pricing
 
@@ -161,20 +346,21 @@ No card, no subscription, no surprises. Fair daily limits keep Zivo free for eve
 
 Everything included
 
+### One workspace, full tools
+
 For everyday study, exam week, or just curious questions.
 
 Free during early access
+Start free →
+Guest preview · Google sign-in · See limits & details
 
 - Talk or type lessons with spoken answers
 
-- Upload notes, PDFs, slides and photos
+- Upload notes, PDFs, slides and photos up to 1 GB
 
-- Quick checks, flashcards, notes and diagrams
+- Quick checks, flashcards, notes, diagrams and audio
 
-- Review reminders and simple progress
-
-Start free →
-Guest preview available · Google sign-in for daily limits · See limits and details
+- Review reminders and simple progress reports
 
 FAQs
 
@@ -1104,3 +1290,2985 @@ Keep exploring
 Most questions about cost, data, speech and sign-in are answered in the FAQ.
 
 Read the FAQ Privacy & data flow
+
+
+---
+
+The Zivo Blog
+
+# Learn faster. Remember longer.
+
+Practical guides on active recall, spaced repetition, exam planning, AI learning tools and studying with Zivo. Every guide is written to give you one clear action you can try today.
+
+Zivo Blog explains how learning works and how to study with less effort and more retention. Browse evidence-based study techniques, exam routines, ways to use AI tutors honestly, and step-by-step guides to Zivo features. New articles are researched against public sources and published regularly. Subscribe by RSS or open Zivo to start studying.
+
+Latest guide
+
+## Start here
+
+Learning Science 26 December 2026 · 7 min read
+
+### How to Learn Faster: 9 Evidence-Based Techniques That Actually Work
+
+Nine practical, research-backed study techniques that help you learn faster and remember longer, with a first move for each one.
+Read article ↗
+
+Learning Science
+
+## Learning Science
+
+How memory, attention and retrieval actually work, translated into study moves you can use today.
+
+Learning Science 24 December 2026 · 5 min read
+
+### Active Recall vs Rereading: Why Testing Yourself Beats Highlighting
+
+Rereading feels easy and familiar. Active recall makes your brain retrieve ideas from scratch. Here is why testing yourself wins and how to start in five minutes.
+Read article ↗
+
+Learning Science 20 December 2026 · 6 min read
+
+### The Feynman Technique, Step by Step (With a Simple Example)
+
+How to use the Feynman Technique to find gaps in your understanding, with a simple worked example and four steps you can finish in ten minutes.
+Read article ↗
+
+Learning Science 16 December 2026 · 6 min read
+
+### Interleaving: Why Mixing Topics Makes Learning Stick
+
+Interleaving means mixing related topics or problem types in one practice session. Learn when it helps, when it does not and how to try it without frustration.
+Read article ↗
+
+Learning Science 8 December 2026 · 6 min read
+
+### How to Remember What You Read: 7 Habits for Deeper Recall
+
+Seven practical reading habits that turn a familiar page into knowledge you can retrieve later, from asking questions to spaced review.
+Read article ↗
+
+Learning Science 4 December 2026 · 6 min read
+
+### The Forgetting Curve (and How to Beat It)
+
+Why memories fade soon after learning, what Ebbinghaus showed and three practical ways to keep important ideas available for longer.
+Read article ↗
+
+Learning Science 2 December 2026 · 6 min read
+
+### How to Study Out Loud: Why Talking Through Ideas Works
+
+Speaking your explanations, questions and recall aloud is one of the simplest ways to study actively. Here are six spoken routines you can try today.
+Read article ↗
+
+Study Systems
+
+## Study Systems
+
+Notes, flashcards, schedules and routines that survive a busy week.
+
+Study Systems 22 December 2026 · 6 min read
+
+### Spaced Repetition: A Simple Review Schedule That Sticks
+
+A practical spaced repetition schedule for students, why expanding intervals work and how to adjust the plan when a topic feels shaky.
+Read article ↗
+
+Study Systems 12 December 2026 · 6 min read
+
+### How to Make Flashcards That Work (Rules, Examples and Mistakes)
+
+Good flashcards ask one precise question and make you retrieve the answer. Bad cards feel familiar. Learn rules, examples and fixes for cards that keep failing.
+Read article ↗
+
+Study Systems 10 December 2026 · 6 min read
+
+### How to Take Study Notes That Actually Help You Remember
+
+Most study notes are transcripts. Better notes turn ideas into questions, summaries and examples you can retrieve later. Here is a practical note system.
+Read article ↗
+
+Study Systems 30 November 2026 · 7 min read
+
+### How to Focus While Studying: 8 Practical Ways to Start Deep Work
+
+Eight grounded ways to make focus easier: remove friction, define a small task, use short focus blocks, protect breaks and plan your return.
+Read article ↗
+
+Exam Prep
+
+## Exam Prep
+
+Plans and practice habits for tests, revision weeks and the night before.
+
+Exam Prep 18 December 2026 · 6 min read
+
+### How to Study for Exams Without Cramming: A 7-Day Plan
+
+A realistic seven-day study plan that replaces all-night cramming with short recall sessions, practice questions, sleep and a focused final review.
+Read article ↗
+
+Exam Prep 6 December 2026 · 6 min read
+
+### How to Make a Study Plan You Will Actually Follow
+
+A realistic weekly study plan method built around outcomes, short active blocks and a five-minute review instead of an overcrowded timetable.
+Read article ↗
+
+AI & Learning
+
+## AI & Learning
+
+Using AI tutors and study tools with clear eyes, honest limits and good habits.
+
+AI & Learning 14 December 2026 · 6 min read
+
+### AI Tutor vs Chatbot: How to Use AI So You Actually Learn
+
+An AI chatbot hands you an answer. A good AI tutor makes you explain, check and retrieve. Here is how to tell the difference and use AI without skipping the learning.
+Read article ↗
+
+Zivo Guides
+
+## Zivo Guides
+
+Practical ways to study with Zivo's workspace, from uploads to review reminders.
+
+Zivo Guides 28 November 2026 · 6 min read
+
+### Turn Your Notes Into a Study System With Zivo
+
+A step-by-step walkthrough for turning lecture notes or a PDF chapter into explanations, quick checks, flashcards, diagrams and spaced review in Zivo.
+Read article ↗
+
+Zivo Guides 26 November 2026 · 8 min read
+
+### How to Remember Numbers: The 00 to 99 Peg System
+
+Turn digits into characters, pairs into scenes and scenes into a story. A step-by-step explanation of the 00 to 99 number peg method and how to practise it.
+Read article ↗
+
+Learn anything, out loud
+
+## Turn a guide into a study session.
+
+Open Zivo, bring your notes or ask a question, and get an explanation, a quick check and a review plan.
+
+Open Zivo free See how Zivo teaches
+
+
+---
+
+Learning Science
+
+# Active Recall vs Rereading: Why Testing Yourself Beats Highlighting
+
+Rereading feels easy and familiar. Active recall makes your brain retrieve ideas from scratch. Here is why testing yourself wins and how to start in five minutes.
+
+Learning Science By Zivo Learning Team · 24 December 2026 · 5 min read
+
+One page, two methods: one feels easy, one makes the knowledge available later.
+
+The short answer
+
+Active recall beats rereading because pulling an idea out of memory strengthens it far more than seeing it again. Rereading creates a feeling of familiarity that disappears in an exam; testing yourself shows what you truly know and gives your memory a stronger path to return to.
+
+## Key takeaways
+
+- Rereading builds familiarity; active recall builds retrieval.
+
+- The testing effect shows that retrieving an idea improves later recall.
+
+- Closed-book brain dumps, flashcards and teach-back are easy ways to start.
+
+- Do not open your notes until you have written or said your first answer.
+
+Open a chapter you studied last week. If the words look familiar, you might assume you remember them. Now close the book and try to write three sentences explaining the main idea. Most learners discover the gap right there: the page was easy to recognise, but the idea is difficult to produce.
+
+That gap is the difference between rereading and active recall. One builds recognition. The other builds retrieval. For learning that survives past tomorrow, retrieval is the work that matters.
+
+## What rereading and highlighting actually do
+
+Rereading is a passive review method. You move your eyes over familiar material and your brain gives you a smooth sense of knowing. Familiarity can feel good, but it is a poor test of memory. You can recognise an answer on a page and still fail to produce it on an exam where the page is gone. Highlighting mostly adds colour to that same loop. It tells you where a phrase sits, not whether you can explain it.
+
+None of this means a textbook is useless. Reading is how you encounter new ideas. The mistake is making rereading the centre of your review routine instead of the first step before recall. In the 2013 review by Dunlosky and colleagues, rereading and highlighting received low utility ratings, while practice testing and distributed practice came out near the top.
+
+A useful test
+
+If you close the book and cannot say the main idea in two sentences, your review is not finished yet. That is not a failure; it is the exact moment worth spending your next five minutes.
+
+## The testing effect: why pulling beats pushing
+
+In a well-known experiment by Roediger and Karpicke, students learned passages and then either restudied the text or took repeated recall tests. A week later, the students who had tested themselves remembered more, even though the restudying group felt more confident in the moment. This finding is called the testing effect, or retrieval practice.
+
+The explanation is straightforward. When you retrieve an idea, you have to rebuild the path from the cue to the answer. That reconstruction makes the path stronger and reveals missing connections. Simply looking at the answer again does not ask your memory to do that work.
+
+## Active recall vs rereading in four everyday formats
+
+How to swap recognition tasks for retrieval tasks
+Rereading habit | Active recall swap | What it trains |
+
+Highlighting a heading | Turn the heading into a question and answer it | Cued recall |
+
+Reading your summary | Close it and write the summary from memory | Blank-page retrieval |
+
+Reviewing a worked example | Cover the steps and rebuild the solution | Problem recall |
+
+Watching a video twice | Pause and explain the idea out loud | Self-explanation |
+
+### A five-minute active recall routine
+
+- 01
+Pick one small topic
+Choose a single section, formula set or chapter section so the task is concrete.
+
+- 02
+Brain dump from memory
+Close everything. On a blank page or out loud, write or say everything you can remember for two minutes.
+
+- 03
+Check and mark gaps
+Open your notes and compare. Highlight only the pieces you missed or explained wrongly.
+
+- 04
+Retry the missed pieces
+Close the notes again and retry each gap once. Write one question to review tomorrow.
+
+## Why active recall can feel worse at first
+
+Rereading feels smooth because every line is right in front of you. Recalling feels choppy because you may only produce half of the idea before getting stuck. That struggle is called a desirable difficulty when it is followed by feedback. Your brain learns that the route is not yet automatic, then repairs it when you check. Give yourself a short window to struggle before looking. A thirty-second pause is often enough; looking immediately turns recall back into rereading.
+
+## Where Zivo makes active recall easier
+
+You can use Zivo as a recall partner. Upload or explain a topic, ask for a clear explanation and then a quick-check question with a short explanation for the answer you miss. Every stored quick check and flashcard can become a review item, so the same idea returns after a gap. That turns one tutoring conversation into a small retrieval routine: explain, check, correct and revisit.
+
+- Ask for one misconception-based question instead of a long quiz.
+
+- Say your answer out loud before reading the options or explanation.
+
+- Save the missed question for review tomorrow, not in the same minute.
+
+## Common mistakes when starting active recall
+
+The first mistake is glancing at the answer before you attempt a full response. The second is choosing too large a topic, such as a whole subject instead of one chapter section. The third is forgetting to come back later. Retrieval practice works best when it is spaced across days. Keep sessions short, pick one small target and schedule a return visit when you are most likely to forget it.
+
+If you cannot explain the idea without the page, you have found something worth testing again, not a reason to feel discouraged.
+
+Zivo Learning Team
+
+## Frequently asked questions
+
+### Should I stop rereading completely?
+
+No. Read to encounter and understand new material. Then close the source and recall. Rereading is a starting step, not the main review method.
+
+### Is active recall the same as flashcards?
+
+Flashcards can be one format for active recall, but so are brain dumps, practice questions, teach-back and solving problems without notes. The key is retrieving from memory.
+
+### How soon should I test myself?
+
+Test right after learning to catch gaps, then again after a short gap such as a day and again later in the week. The first check does not need to be perfect.
+
+### What if remembering feels too hard?
+
+Shrink the material. Recall one definition, one diagram or one process step first, then build up once the small pieces feel available.
+
+## Try it on your next topic
+
+Before your next review session, put the highlighter aside for five minutes. Write what you remember, check it once and retry the gap. If you want a structured partner, bring the topic to Zivo and ask for a short explanation plus a quick check. The chapter will feel less comfortable than rereading, and that is usually a good sign.
+
+## Sources and further reading
+
+- Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention PubMed
+
+- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology PubMed
+
+- Retrieval Practice Produces More Learning than Elaborative Studying with Concept Mapping PubMed
+
+Try it in Zivo
+
+## Try a quick recall check on your notes.
+
+Open Zivo, paste or upload a topic and ask for a quick check. If you miss a question, review the explanation and try again.
+
+Quiz me in Zivo Quiz me instead
+
+Study this with Zivo
+Bring your notes, get a clear explanation, a quick check and review reminders.
+Quiz me in Zivo
+
+Editorial note
+Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
+
+Keep learning
+
+## Related guides
+
+Learning Science 26 December 2026 · 7 min read
+
+### How to Learn Faster: 9 Evidence-Based Techniques That Actually Work
+
+Nine practical, research-backed study techniques that help you learn faster and remember longer, with a first move for each one.
+Read article ↗
+
+Learning Science 20 December 2026 · 6 min read
+
+### The Feynman Technique, Step by Step (With a Simple Example)
+
+How to use the Feynman Technique to find gaps in your understanding, with a simple worked example and four steps you can finish in ten minutes.
+Read article ↗
+
+Learning Science 16 December 2026 · 6 min read
+
+### Interleaving: Why Mixing Topics Makes Learning Stick
+
+Interleaving means mixing related topics or problem types in one practice session. Learn when it helps, when it does not and how to try it without frustration.
+Read article ↗
+
+
+---
+
+AI & Learning
+
+# AI Tutor vs Chatbot: How to Use AI So You Actually Learn
+
+An AI chatbot hands you an answer. A good AI tutor makes you explain, check and retrieve. Here is how to tell the difference and use AI without skipping the learning.
+
+AI & Learning By Zivo Learning Team · 14 December 2026 · 6 min read
+
+An answer ends the conversation. A tutoring loop starts your thinking.
+
+The short answer
+
+A general chatbot is built to answer your question quickly. An AI tutor is built around a learning loop: it explains at your level, asks you to retrieve or apply the idea, gives feedback and brings it back later. You learn more from AI when you attempt answers, ask for hints and verify important facts.
+
+## Key takeaways
+
+- Use AI to generate explanations and checks, not to replace your own thinking.
+
+- Ask for one hint at a time before asking for a full solution.
+
+- Say or write your answer before reading the model's explanation.
+
+- Check sources and follow your school's rules on AI use.
+
+It is late, a chapter is dense and you paste a paragraph into an AI chat box. A clean answer appears in seconds. You read it, nod and move on. The next morning, when someone asks about the chapter, the clear answer has mostly vanished. The conversation solved the immediate problem of reading a difficult page, but it did not make the idea yours.
+
+That is the difference between using an AI as a faster answer machine and using it as a tutor. Both can help. Only one is designed around the work your memory needs. Choosing the second kind changes the prompts you write and the way you read the response.
+
+## What an ordinary chatbot does well
+
+A plain chatbot is an excellent general assistant. It can rewrite a confusing paragraph, suggest an outline, give a quick overview or help you brainstorm a project. When you need a first look at unfamiliar material, a clear summary is useful. The trouble starts when the whole study session happens inside that loop: copy question, read answer, move on. Familiar, well-written text can create the same fluency illusion as rereading a textbook. It feels as if you understand the topic because the answer makes sense on the screen.
+
+## What makes an AI tutor different
+
+An AI tutor adds a learning loop around the conversation. First it explains the idea in plain language and at the right level. Then it asks you to do something with the idea: answer a question, explain it back, choose between two close options or predict what happens next. When you answer, it responds to your reasoning, not just the final words. Finally it helps you revisit the idea later so the knowledge does not fade.
+
+### The five moves in a tutoring turn
+
+- 01
+Explain
+Get a clear, concrete explanation of one idea at a time, with an example.
+
+- 02
+Check
+Answer a quick check or explain the idea in your own words before seeing the model answer.
+
+- 03
+Respond
+Use the feedback to correct one specific gap instead of rereading everything.
+
+- 04
+Apply
+Try a fresh problem, comparison or example that was not shown in the explanation.
+
+- 05
+Remember
+Save the missed idea for spaced review so it returns after a gap.
+
+## How Zivo is built around the loop
+
+Zivo is a voice-first AI tutor at zivo.fyi. You can speak or type, bring your own notes and documents, and learn in a conversation that keeps asking you back. Its replies can include quick checks, study blocks and diagrams. Quick checks and flashcards you save become review items in a spaced-review ledger, so a topic you missed on Tuesday can return on Friday. The goal is not to make every answer longer. It is to make the next attempt more accurate than the first.
+
+Useful ways to start a Zivo turn
+
+Ask for one step at a time, request a hint before a solution, say your answer aloud before asking for feedback, or ask for a quick check from your uploaded notes. The prompt sets the kind of learning you get.
+
+## Prompts that make AI help you think
+
+Swap answer-seeking prompts for thinking prompts
+Instead of | Try | Why it helps |
+
+Explain this whole chapter | Explain the first idea in two steps, then ask me one question | Keeps one manageable idea in focus |
+
+Solve this question | Give me one hint, not the solution | Keeps the reasoning with you |
+
+Is my answer right? | Ask me to explain my answer first, then show the gap | Reveals what you understand |
+
+Make a summary | Quiz me from these notes and explain what I miss | Turns reading into retrieval |
+
+I do not know this | Show a simpler example, then try me again | Rebuilds the missing model |
+
+## Use AI honestly in school and college
+
+AI can be a study aid and still be the wrong tool for an assessed task. Always follow your school, college or exam board rules about AI use. If an assignment forbids generated text, use AI only as a tutor for background concepts or for checking your own explanation after drafting. Do not submit output you cannot defend or explain. Cite sources when your course requires it, and keep your own notes and drafts so you can see how your understanding developed.
+
+## Verify what matters
+
+Any AI tutor can be wrong. It may simplify a condition away, confuse two terms or follow a confident but faulty path. The risk is lower when you bring reliable documents and ask the tutor to stay inside them, but you should still check important facts against your textbook, a primary source or a teacher. When a source is shown, open it. When a calculation matters, redo it. Treat Zivo as a study partner that helps you notice gaps, not as an authority that replaces verification.
+
+## A practical way to combine AI with paper
+
+You do not have to study entirely inside a chat window. Use paper or a blank document for your first answer, then ask for feedback on that concrete attempt. Or flip the order: ask for one explanation, close the screen and write a three-sentence recall. When you return, ask for a quick check from that explanation. This keeps the screen as a feedback tool and keeps the retrieval with you. It also stops a session from turning into a pile of open tabs.
+
+## Frequently asked questions
+
+### Is an AI tutor better than a chatbot?
+
+For learning, a tutor built around a learning loop is usually more useful than a general chat answer alone. A chatbot can still be a strong assistant for summaries and brainstorming. The method matters: attempt, check and return.
+
+### Can AI help me study faster?
+
+Yes when you use it to generate clear explanations, examples and feedback on your attempts. It can save search time, but hours of reading fluent AI answers without recall practice will not build durable memory.
+
+### What does Zivo use to think and speak?
+
+Zivo runs explanations and diagrams through Pi with a selected Command Code or OpenCode Go plan. Speech recognition and spoken replies use DeepInfra cloud APIs. Your uploaded documents come first before general knowledge, and you choose whether to use voice.
+
+### Can I use Zivo offline?
+
+No. Zivo is online-only. The workspace, document parsing, speech and model calls require a connection to the Zivo server in a modern browser.
+
+## One next step
+
+Before your next AI study session, add one condition to the prompt: ask for a question or a hint before the finished answer. Then write your response before reading on. If you want a structured version, open Zivo with one topic, ask for a short explanation and a quick check, and let the review queue carry the idea into next week.
+
+## Sources and further reading
+
+- How Zivo teaches - documents-first tutoring and spaced review Zivo
+
+- Zivo FAQ - setup, privacy, cloud speech and review Zivo
+
+- Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention PubMed
+
+Try it in Zivo
+
+## Try a tutoring loop instead of a one-shot answer.
+
+Ask Zivo to explain a topic one step at a time, quiz you and bring back what you miss.
+
+Explain, then quiz me Quiz me instead
+
+Study this with Zivo
+Bring your notes, get a clear explanation, a quick check and review reminders.
+Explain, then quiz me
+
+Editorial note
+Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
+
+Keep learning
+
+## Related guides
+
+Learning Science 26 December 2026 · 7 min read
+
+### How to Learn Faster: 9 Evidence-Based Techniques That Actually Work
+
+Nine practical, research-backed study techniques that help you learn faster and remember longer, with a first move for each one.
+Read article ↗
+
+Learning Science 24 December 2026 · 5 min read
+
+### Active Recall vs Rereading: Why Testing Yourself Beats Highlighting
+
+Rereading feels easy and familiar. Active recall makes your brain retrieve ideas from scratch. Here is why testing yourself wins and how to start in five minutes.
+Read article ↗
+
+Study Systems 22 December 2026 · 6 min read
+
+### Spaced Repetition: A Simple Review Schedule That Sticks
+
+A practical spaced repetition schedule for students, why expanding intervals work and how to adjust the plan when a topic feels shaky.
+Read article ↗
+
+
+---
+
+Learning Science
+
+# The Feynman Technique, Step by Step (With a Simple Example)
+
+How to use the Feynman Technique to find gaps in your understanding, with a simple worked example and four steps you can finish in ten minutes.
+
+Learning Science By Zivo Learning Team · 20 December 2026 · 6 min read
+
+Four passes: explain, notice a gap, revisit the source, simplify.
+
+The short answer
+
+The Feynman Technique is a four-step study method: choose one concept, explain it in plain language as if teaching a beginner, find the point where your explanation breaks and return to the source only for that gap. Repeat until the idea is short, accurate and easy to say aloud.
+
+## Key takeaways
+
+- Explain a concept in plain language without looking at the source.
+
+- Wherever the explanation gets vague or jargon-heavy, mark a gap.
+
+- Re-study only that gap, then explain the whole idea again.
+
+- Finish with a simple example or analogy and check where it breaks.
+
+You have just read a page that felt clear. Now try explaining it to a friend who has not studied the topic. Halfway through, the explanation slows down, jargon takes over and the sentence becomes a copy of the textbook. That moment is not a dead end. It is the Feynman Technique showing you exactly where understanding is still thin.
+
+Named after physicist Richard Feynman, the method is simple because it targets one habit: check whether you can explain an idea plainly. It works for school subjects, technical concepts, formulas and even arguments in an essay. You do not need special software, and one round can take fewer than ten minutes.
+
+## The four steps of the Feynman Technique
+
+### A complete round
+
+- 01
+Choose one concept
+Write the name of a single idea at the top of a blank page: one process, one theorem, one event or one mechanism. Narrow beats broad for this exercise.
+
+- 02
+Explain it in plain language
+Write or say the explanation as if your reader is a curious twelve-year-old. Use short sentences and an everyday example. Keep the source closed for this pass.
+
+- 03
+Mark the gaps
+Underline every place where you stalled, reached for jargon, wrote a list without a reason or repeated the book's words. These are your study targets.
+
+- 04
+Re-study and simplify
+Open your notes only for the marked gaps. Then rewrite the whole explanation in shorter, clearer form and add one analogy where it helps.
+
+Keep the first pass short
+
+Set a three-minute limit for your first explanation. A quick, imperfect draft gives you gaps to inspect. Polishing the wording before you know what is missing wastes the method's best feedback.
+
+## A worked example: how vaccines train the immune system
+
+Suppose your biology notes describe how a vaccine prepares the immune system. Your first plain-language attempt might say: 'A vaccine shows the immune system a harmless version of a germ, so it makes antibodies and memory cells, and if the real germ appears later the immune system remembers it.' That is a reasonable start. Now inspect where the explanation is doing hidden work.
+
+What is a harmless version? How does an antibody recognise the right target? What are memory cells actually doing differently? If you cannot answer those questions in your own words, list them as gaps. Read only the relevant definitions in your notes, then try again.
+
+A vaccine is like showing a security team a photo of a wanted intruder before the real person arrives. Seeing the photo lets the team plan its response and keep a few officers on alert, without needing the intruder to be there at that first briefing.
+
+A simple teaching analogy
+Now say where the analogy breaks. The immune system is not a team of conscious officers; it uses molecular markers and repeated rounds of recognition. Writing down that limit keeps the analogy from becoming a misconception. It also proves you understand the difference between the picture and the science.
+
+## Why explanation exposes understanding gaps
+
+It is easy to recognise a term and hard to generate a causal explanation from scratch. The generation effect is the finding that material you produce yourself is remembered better than material you only read. When you explain, you must select the main idea, arrange the steps and move from cause to effect. Those operations reveal the missing link between two ideas that felt connected only because they sat next to each other on the page.
+
+The method is related to self-explanation, a learning strategy where students explain material to themselves as they study. Research reviews place self-explanation among useful techniques, although it depends on checking the explanation against accurate material. That last part matters: a confident explanation can still be wrong. Always compare your final version with your notes or a trusted source.
+
+## What good explanations look like
+
+- A clear cause and effect: 'The because part connects two ideas in order.'
+
+- One small example: concrete numbers, a short story or a familiar object.
+
+- A sentence about the boundary: where the example stops being accurate.
+
+- Short sentences with terms defined the first time they appear.
+
+- A hint of the main test: what question could someone ask to check this idea?
+
+## Common mistakes and quick fixes
+
+The most common mistake is copying the textbook sentence and calling it simple. If a phrase has three technical words and no example, it is probably still the book talking. Another mistake is trying to explain an entire subject in one round. Choose a single concept, such as how a cellular process works or why a rule applies. A third mistake is stopping at the first clear-sounding version instead of checking it. Read your final explanation back and ask whether a younger reader could follow the first two sentences without extra context.
+
+## Turn the explanation into a review question
+
+Once the explanation feels clear, write two prompts from it: one asking for the idea in plain language and one asking for the example or boundary case. Those prompts make good short recall cards for later reviews. Instead of accepting a memorised definition, the review asks you to regenerate the explanation, which keeps the idea useful.
+
+Zivo can act as the listener in that exercise. State your explanation, ask for specific feedback on what is missing and compare the model answer with your own. The useful part is not a polished speech. It is the short gap list you carry back to the source and the smaller gap you close on the next attempt.
+
+## A ten-minute routine to try today
+
+One Feynman round
+Minutes | Action | Output |
+
+0 to 1 | Pick one concept and start a blank page | A clearly named target |
+
+1 to 4 | Explain in plain words with an example | First draft and gap marks |
+
+4 to 8 | Study only the marked gaps | Corrected notes or a fresh explanation |
+
+8 to 10 | Rewrite simply and write two review prompts | A short teachable summary |
+
+## Frequently asked questions
+
+### Is the Feynman Technique the same as teaching someone else?
+
+It shares the same core: explain in plain words. The written version gives you a visible gap list and can be done alone. Teaching a real person adds questions you can answer as feedback.
+
+### What if I need jargon to be accurate?
+
+Keep the term after you define it in ordinary words. Precision matters, but a definition should come before the label takes over.
+
+### How do I know my simple explanation is correct?
+
+Compare it with your notes or a reliable source. Check the cause and effect and test it on a new example. Simplicity should not remove a needed condition or step.
+
+### How often should I repeat the exercise?
+
+Use it once when a topic feels slippery, then write short recall prompts from the explanation and revisit them after a gap. It is a check, not a daily chore.
+
+## Close one gap, then stop
+
+A good Feynman round ends with a clearer model and a short list of what to review, not a perfect performance. Pick one concept you feel half sure about and explain it on a blank page. Wherever the words slow down, mark the spot. Then open only the source that fixes that gap. A single closed gap is a better outcome than a neat summary that hides three.
+
+## Sources and further reading
+
+- Feynman Technique - Wikipedia Wikipedia
+
+- The Feynman Technique - Farnam Street Farnam Street
+
+- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology PubMed
+
+Try it in Zivo
+
+## Try a teach-back in Zivo.
+
+Explain a topic in your own words, get specific feedback on what is missing, then patch one gap before you move on.
+
+Explain it to Zivo Quiz me instead
+
+Study this with Zivo
+Bring your notes, get a clear explanation, a quick check and review reminders.
+Explain it to Zivo
+
+Editorial note
+Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
+
+Keep learning
+
+## Related guides
+
+Learning Science 26 December 2026 · 7 min read
+
+### How to Learn Faster: 9 Evidence-Based Techniques That Actually Work
+
+Nine practical, research-backed study techniques that help you learn faster and remember longer, with a first move for each one.
+Read article ↗
+
+Learning Science 24 December 2026 · 5 min read
+
+### Active Recall vs Rereading: Why Testing Yourself Beats Highlighting
+
+Rereading feels easy and familiar. Active recall makes your brain retrieve ideas from scratch. Here is why testing yourself wins and how to start in five minutes.
+Read article ↗
+
+Learning Science 16 December 2026 · 6 min read
+
+### Interleaving: Why Mixing Topics Makes Learning Stick
+
+Interleaving means mixing related topics or problem types in one practice session. Learn when it helps, when it does not and how to try it without frustration.
+Read article ↗
+
+
+---
+
+Learning Science
+
+# The Forgetting Curve (and How to Beat It)
+
+Why memories fade soon after learning, what Ebbinghaus showed and three practical ways to keep important ideas available for longer.
+
+Learning Science By Zivo Learning Team · 4 December 2026 · 6 min read
+
+Each spaced recall flattens the next slide down the curve.
+
+The short answer
+
+The forgetting curve is the pattern Ebbinghaus described in 1885: newly learned material is forgotten quickly at first and then fades more slowly. You can counter it by recalling material soon after learning, spacing short reviews across days and connecting new ideas to existing knowledge. Each successful retrieval makes the next one easier.
+
+## Key takeaways
+
+- Forgetting is ordinary; a lot happens soon after first learning.
+
+- Try to recall material soon after learning rather than waiting.
+
+- Space short reviews across days and keep checking after misses.
+
+- Make forgetting useful: a small gap before recall makes it effortful.
+
+You learn ten vocabulary words in the morning. By the afternoon, four of them have vanished. A few days later, maybe only the two easiest remain. That ordinary slide is what learners often call forgetting, and it can feel like a personal failure. It is not. Memory researchers have studied the pattern for more than a century, and the pattern itself is useful information.
+
+The forgetting curve describes how quickly memory becomes less accessible after learning. Knowing its shape helps you plan reviews: short, early checks catch the steep part of the slide, and spaced recalls at growing intervals keep the idea available for longer.
+
+## What Ebbinghaus studied
+
+Hermann Ebbinghaus, working in the 1880s, tested his own memory by learning lists of nonsense syllables and trying to recall them after delays. He plotted the results as a curve: recall dropped steeply soon after learning and then levelled out. Later replication and review work has qualified the details. The exact shape depends on what is learned, how it was studied, prior knowledge and the clues available at test time. The broad idea remains: newly formed memories are fragile at first.
+
+Nonsense syllables are an unusual task, so do not treat the first sharp drop on a graph as a fixed percentage for every subject. Meaningful lessons, stories and familiar examples are retained differently. For a student, the practical lesson is the timing: the first day matters more than the fifth, and what happens in that early window affects what is left later.
+
+Forgetting is not always an enemy
+
+If you review before an idea can fade at all, recall feels effortless and builds little. A short delay makes the next recall a real retrieval. The aim is not to prevent every gap. It is to retrieve before the idea becomes too hard to recover without a full relearn.
+
+## What can help: three practical moves
+
+### Flatten the curve
+
+- 01
+Recall soon after learning
+Within the same day, close the book and answer a few questions from memory. Check what you missed and fix one gap.
+
+- 02
+Space your next reviews
+Return after a day or two, then a week, then two weeks. The exact gaps can expand when recall feels easy and shrink when it feels shaky.
+
+- 03
+Retrieve actively each time
+Answer before you check. Rereading feels smooth but does not ask your memory to find the idea after a gap.
+
+A study by Cepeda and colleagues reviewed distributed practice and found that spacing practice across time improved verbal recall compared with massing it together. In another experiment by Roediger and Karpicke, students who tested themselves on passages recalled more a week later than students who reread them. If you combine a short check soon after learning with a later review, you give an idea two useful retrieval attempts at different levels of difficulty.
+
+## Why the first review is not enough
+
+Imagine an idea as a path in tall grass. The first time you recall it, the path is fresh and easy to follow because you walked it minutes ago. Leave for a day and the grass has relaxed. Walking it again takes a little work and visibly clears the path further. This is why one early review does not finish the job. If the next recall only happens when the exam arrives, the path may have grown over completely.
+
+A second reason has to do with the way memories change. Retrieving an idea is not simply playing back a recording. Each time you bring a memory to mind, you reconstruct it and add it back in a slightly altered state. The act can strengthen it, especially when you get feedback and correct any error. A wrong recall followed by a clear correction is often more valuable than a passive reread, because it shows exactly which part of the path was broken.
+
+## What to review and what to ignore
+
+You do not need to fight the forgetting curve for every word in your notes. Prize ideas that unlock other knowledge: core definitions, formulas and their conditions, diagram structures, major causes in history, key vocabulary and examples that can be applied. Let small illustrative details fade if they are easy to look up. When you plan a review, ask: if this one idea disappeared tomorrow, how much of my understanding would go with it? Those high-leverage ideas earn the early checks.
+
+- High priority: definitions used in many questions, key formulas, processes and links between chapters.
+
+- Medium priority: examples and supporting details that make explanations clearer.
+
+- Low priority: decorative facts or page numbers you can retrieve in seconds when needed.
+
+## Avoid overloading review with passive reading
+
+A long review session that turns into rereading often feels effective because the page looks familiar. To test whether an idea is actually available, close the source and write a short answer. If you need a hint, use the smallest hint and try again. A useful review box or flashcard set contains questions and cues, not copied pages. Keep each item short so a ten-minute review session can cover several days' worth of ideas without turning into a second lesson.
+
+## How Zivo helps you return at the right time
+
+Zivo is a voice-first AI tutor with a spaced review ledger. When a quick check or flashcard deck is saved, it becomes review items. After you answer, a deterministic rule updates the next due date: Again brings the item back in about ten minutes, Hard and Good grow the interval gradually and Easy grows it more quickly. You do not have to calculate the curve or keep a spreadsheet. The Review Room presents due items across topics, so each short visit is a retrieval session rather than a reread.
+
+## A five-minute way to start today
+
+Choose one concept you learned yesterday. Close your notes and write everything you can remember for two minutes. Open the source, mark what was missing and rewrite one question that targets a gap. Put that question on your calendar for tomorrow. If you use Zivo, ask for a quick check on the topic and let the review queue carry the card forward. You cannot stop forgetting altogether, and you do not need to. You only need to make a few well-timed visits before the path disappears.
+
+A simple review rhythm that works with the forgetting curve
+When | Action | Time |
+
+Same day | Two-minute recall from memory, check gaps | 5 minutes |
+
+Next day | Answer two questions without notes | 5 minutes |
+
+In 3 to 7 days | Mixed check with an earlier topic | 8 minutes |
+
+Later in the month | Application question or teach-back | 10 minutes |
+
+## Frequently asked questions
+
+### Is the forgetting curve the same for everyone?
+
+No. The shape changes with prior knowledge, how meaningful the material is, how it was studied and the cues at test time. The practical timing pattern still helps: early recall plus spaced reviews works for most learners.
+
+### Does forgetting mean I learned nothing?
+
+No. It usually means access is weaker, not that the memory has vanished. A small cue or another attempt often restores the idea. Regular retrieval keeps the route easier to use.
+
+### Should I review the same topic every day?
+
+Daily checks can help at first, then you can widen the gap as recall becomes reliable. If you keep missing an idea, shorten the gap and fix the specific gap before lengthening it again.
+
+### What is the fastest way to fight forgetting?
+
+Active retrieval soon after learning and short spaced reviews. Rereading and highlighting may feel productive but do less to keep the idea accessible.
+
+## Sources and further reading
+
+- Forgetting curve - Wikipedia Wikipedia
+
+- Distributed practice in verbal recall tasks: A review and quantitative synthesis PubMed
+
+- Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention PubMed
+
+Try it in Zivo
+
+## Keep an idea from fading.
+
+Ask Zivo for a quick check, save it to the review queue and let the next check arrive after a gap.
+
+Start reviewing in Zivo Quiz me instead
+
+Study this with Zivo
+Bring your notes, get a clear explanation, a quick check and review reminders.
+Start reviewing in Zivo
+
+Editorial note
+Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
+
+Keep learning
+
+## Related guides
+
+Learning Science 26 December 2026 · 7 min read
+
+### How to Learn Faster: 9 Evidence-Based Techniques That Actually Work
+
+Nine practical, research-backed study techniques that help you learn faster and remember longer, with a first move for each one.
+Read article ↗
+
+Learning Science 24 December 2026 · 5 min read
+
+### Active Recall vs Rereading: Why Testing Yourself Beats Highlighting
+
+Rereading feels easy and familiar. Active recall makes your brain retrieve ideas from scratch. Here is why testing yourself wins and how to start in five minutes.
+Read article ↗
+
+Learning Science 20 December 2026 · 6 min read
+
+### The Feynman Technique, Step by Step (With a Simple Example)
+
+How to use the Feynman Technique to find gaps in your understanding, with a simple worked example and four steps you can finish in ten minutes.
+Read article ↗
+
+
+---
+
+Study Systems
+
+# How to Focus While Studying: 8 Practical Ways to Start Deep Work
+
+Eight grounded ways to make focus easier: remove friction, define a small task, use short focus blocks, protect breaks and plan your return.
+
+Study Systems By Zivo Learning Team · 30 November 2026 · 7 min read
+
+Focus starts with fewer choices, not more willpower.
+
+The short answer
+
+You do not need to wait for motivation to focus. Remove the most obvious distractions, choose one small task with a clear finish line, set a short time limit and keep a place to capture stray thoughts. When attention drifts, notice it, write the distraction down and return to the next step without judging yourself.
+
+## Key takeaways
+
+- Make starting easier by choosing one specific next action.
+
+- Put your phone and other habitual interruptions out of reach.
+
+- Use short focus blocks with a real break between them.
+
+- Capture distracting thoughts on paper instead of chasing them.
+
+You sit down to study. Within two minutes the phone lights up, a browser tab calls from the top of the screen and you decide to reorganise your desk instead. Ten minutes later you are still preparing to start. Focus does not usually fail because of a weak character. It fails because starting was left vague and the other options cost almost nothing.
+
+The good news is that focus is something you can set up in advance. These eight practical moves make the first step easy, reduce the number of distractions and give your attention a clear job.
+
+## 1. Name one specific next action
+
+The phrase 'study biology' gives your brain no instructions. 'Answer questions one to five on cell transport' does. Write the next action on a sticky note before you begin: start with an object and a verb. If the task feels too big, cut it down until it sounds almost easy to begin. You can always plan the next task after five minutes of work. A clear finish line removes the low-level decisions that invite scrolling.
+
+## 2. Put the biggest interruption out of reach
+
+For most learners that is a phone with notifications on. Place it in another room, in a bag or in a drawer that is not beside your hand. If you need the phone for a timer, turn on a focus mode and keep it face down. The same principle applies to chat apps on a laptop: close what you do not need and sign out of anything that sends alerts. One physical change often does more than a promise to resist.
+
+## 3. Prepare the materials before the clock starts
+
+Open the page, notes, question set or video before you begin the timer. Fill a glass of water and clear one small area for your book and pen. When the materials are ready, there is nothing left to arrange, so the only available action is the task. This is the environmental version of lowering friction. Keep a spare sheet for stray thoughts and keep everything else away.
+
+The two-minute setup
+
+Before each study block, write the exact task, set the timer and put your phone away. The setup takes less than two minutes and removes most of the reasons to get up after starting.
+
+## 4. Use short focus blocks with clear breaks
+
+Try a 25-minute block, a 15-minute block on a low-energy day or a 40-minute block for longer problems. Choose a length that fits your task and set a timer you can hear without checking it every few minutes. During the block, stay with the task even when a sentence is difficult. When the timer rings, stop at a natural break. Stand up, move water across the room, look out a window. A short break with no feeds lets attention settle before the next block.
+
+### A simple 25-minute focus block
+
+- 01
+Set a task
+Write one verb and one object: solve three questions, explain a process or finish a worked example.
+
+- 02
+Start the timer
+Put the phone or chat tab out of reach and open only what the task needs.
+
+- 03
+Capture distractions
+When an unrelated thought pops up, write it on a scrap sheet and return to the next step. Park the thought instead of chasing it.
+
+- 04
+End with a note
+Write what you finished, one remaining question and the first action for the next block.
+
+- 05
+Take a real break
+Step away for five minutes. Do not fill the break with a fast feed that pulls attention into a new loop.
+
+## 5. Capture distracting thoughts instead of fighting them
+
+If your mind offers a sudden reminder, do not argue with it. Put a scrap sheet beside your book and write a two-word note: 'reply Sam' or 'check bus time'. Then go back to the sentence you were reading. By writing it down, you satisfy the reminder's urge to be stored without jumping to act on it. Keep a small list of these thoughts and deal with them during the next break or after study.
+
+## 6. Make the task active so it holds attention
+
+Passive reading makes it easy for attention to drift because nothing is required of you. Active tasks hold attention better: covering a page to recall three points, working through a practice question, drawing a diagram from memory or explaining a paragraph aloud. If you notice yourself sliding over lines without taking anything in, stop and turn the next section into a question. The work should feel slightly hard but concrete.
+
+## 7. Plan for the dip, not for perfect focus
+
+Attention will wander at some point. The goal is not a spotless session. It is to notice the drift sooner. A useful phrase is 'return to the text'. Say it calmly, find the last line you actually read and continue there. Treating every distraction as a failure makes the session feel fragile; treating a return as normal makes it easier to stay for longer. If you lose twenty minutes to a feed, write the time on your session note and end the block. Starting another short block after a break is better than amplifying the guilt.
+
+## 8. Review what worked and build a small routine
+
+At the end of the day, spend thirty seconds noting what made the session easier or harder. Was the first task clear? Did the phone stay in the drawer? Was the block too long? You do not need a perfect study routine. A short repeatable one works: a fixed place or cue, one clear task, a timer, phone away and a two-line note at the end. The routine becomes the prompt that lets you start without waiting for the right mood.
+
+Match the block to the task
+Task | Suggested block | Break |
+
+Flashcard or quick review | 10 to 15 minutes | 3 minutes |
+
+Practice questions | 25 to 40 minutes | 5 to 8 minutes |
+
+Reading a hard chapter | 20 minutes plus a recall pause | 5 minutes |
+
+Timed mock question | Exam length | A real reset after marking |
+
+## Focus tools in Zivo
+
+Zivo includes Today and a focus session flow to help you choose one task, work for a set block and close with a small reflection. You can ask Zivo for a quick check on a topic after the block, or set a timer for an explanation and a quiz. If a study session starts in the chat, the thread keeps the topic in one place so returning after a break is easier. The app also supports keyboard shortcuts and a command palette for moving between pages without digging through menus.
+
+Focus is less about forcing attention and more about removing the next easy distraction while giving attention one clear job.
+
+Zivo Learning Team
+
+## Frequently asked questions
+
+### How long should a focus block be when I am out of practice?
+
+Start with ten to fifteen minutes. A short completed block builds more trust than a long session you abandon halfway. Extend the time when starting feels easy.
+
+### What if I need my phone for a timer?
+
+Use a separate clock, a computer timer or a kitchen timer and keep the phone out of reach. If you must use your phone, turn on focus mode, silence alerts and place it face down away from your reading area.
+
+### Is background music helpful for studying?
+
+It depends on the task and the person. Quiet or steady instrumental sound can help some learners, while lyrics or unfamiliar songs pull attention. Test it on a short block and check whether you actually recall more.
+
+### Can Zivo help me focus or stay on track?
+
+Zivo can help by turning one topic into a clear task, giving a focus session structure and checking your understanding afterwards. It will not block other apps on your device, so you still need to remove the main distraction.
+
+## Start a ten-minute block now
+
+Write one task on a note, put your phone in another room and set a ten-minute timer. Open only the material for that task and work until the timer rings. When it ends, write what you finished and one question to answer next. If you use Zivo, pick the topic, start a focus session and finish with a quick check. One clear block today is more useful than a perfect routine that starts tomorrow.
+
+## Sources and further reading
+
+- How Zivo teaches - the study loop and Learning Ledger Zivo
+
+- The Learning Scientists - Six Strategies for Effective Learning The Learning Scientists
+
+- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology PubMed
+
+Try it in Zivo
+
+## Start one focused block in Zivo.
+
+Pick a single task, open a quick focus session and use the next ten minutes for a recall check or an explanation.
+
+Start a focus session Quiz me instead
+
+Study this with Zivo
+Bring your notes, get a clear explanation, a quick check and review reminders.
+Start a focus session
+
+Editorial note
+Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
+
+Keep learning
+
+## Related guides
+
+Study Systems 22 December 2026 · 6 min read
+
+### Spaced Repetition: A Simple Review Schedule That Sticks
+
+A practical spaced repetition schedule for students, why expanding intervals work and how to adjust the plan when a topic feels shaky.
+Read article ↗
+
+Study Systems 12 December 2026 · 6 min read
+
+### How to Make Flashcards That Work (Rules, Examples and Mistakes)
+
+Good flashcards ask one precise question and make you retrieve the answer. Bad cards feel familiar. Learn rules, examples and fixes for cards that keep failing.
+Read article ↗
+
+Study Systems 10 December 2026 · 6 min read
+
+### How to Take Study Notes That Actually Help You Remember
+
+Most study notes are transcripts. Better notes turn ideas into questions, summaries and examples you can retrieve later. Here is a practical note system.
+Read article ↗
+
+
+---
+
+Learning Science
+
+# How to Learn Faster: 9 Evidence-Based Techniques That Actually Work
+
+Nine practical, research-backed study techniques that help you learn faster and remember longer, with a first move for each one.
+
+Learning Science By Zivo Learning Team · 26 December 2026 · 7 min read
+
+Nine study moves that turn passive review into durable memory.
+
+The short answer
+
+You learn faster by studying in ways that make your brain work: retrieving ideas from memory, spacing reviews over time, mixing related topics and explaining concepts in your own words. Rereading and highlighting feel smooth, but they rarely build durable memory on their own.
+
+## Key takeaways
+
+- Test yourself from memory before you look back at your notes.
+
+- Spread short reviews across days instead of studying a topic once.
+
+- Mix related problem types and explain ideas in plain language.
+
+- Keep sessions active: every method should make you produce an answer or example.
+
+A student sits down with a yellow highlighter, a clean textbook and two free hours. By the end of the evening the chapter is bright yellow, the desk is tidy and the student feels prepared. Two days later, in front of a blank quiz page, most of the chapter is gone. The problem was not effort. The problem was the type of effort.
+
+Learning faster does not come from reading more pages per minute. It comes from studying in ways that force your brain to pull information out, connect it and use it again later. In a major review of study techniques, Dunlosky and colleagues rated practice testing and distributed practice as high utility methods, while rereading and highlighting sat near the bottom. Here are nine techniques worth building into your week, with a simple first move for each.
+
+## Why most study time feels productive but is not
+
+When you reread a page, the words feel familiar. That feeling of fluency is easy to mistake for understanding. Recognition is cheap: choosing a familiar answer is far simpler than producing the idea from nothing. Retrieval practice is harder, and that difficulty is the point. Each time you reconstruct an answer, you strengthen the route back to it and expose the gaps you would otherwise carry into the exam.
+
+One rule for every session
+
+End every study block by closing your notes and answering one question from memory. If you cannot, open the notes for a moment, close them again and retry. That check takes two minutes and tells you far more than another round of highlighting.
+
+## 1. Retrieval practice: test yourself before you feel ready
+
+Retrieval practice means pulling an idea out of memory instead of putting it back in. In a classic experiment by Roediger and Karpicke, students who took repeated recall tests remembered more a week later than students who restudied the same material. You can do it with a blank page, flashcards, quiz questions or a friend asking you to explain a chapter.
+
+- Close the book and write everything you remember about the topic for two minutes.
+
+- Turn each heading into a question and answer it without looking.
+
+- Use quick checks after a study block and retry the questions you miss.
+
+## 2. Spaced practice: spread reviews over days
+
+Spacing means studying a topic across several shorter sessions instead of one long sitting. A meta-analysis by Cepeda and colleagues found that distributed practice consistently beat massed practice for verbal recall. The reason is practical: a little forgetting happens between sessions, and retrieving an idea after that gap takes effort that strengthens memory. Reviewing the same idea tomorrow, next week and next month beats reviewing it five times tonight.
+
+## 3. Interleaving: mix problem types
+
+Blocked practice means finishing ten problems of one type before moving to the next set. Interleaving mixes related types in the same session. Rohrer and Taylor showed that shuffled mathematics practice improved later test performance compared with blocked practice, even when students felt less confident during practice. Mixing forces you to decide which method a problem needs, which is exactly what an exam asks you to do.
+
+## 4. Elaboration: ask why and how
+
+Elaboration turns a bare fact into a small web of meaning. Instead of memorising that a cell membrane is selectively permeable, ask why that property matters, how it compares with a sieve and what would happen if it lost the ability. Explain causes, contrasts and consequences in your own words. The extra connections give your memory more handles to grab.
+
+## 5. Dual coding: pair words with simple drawings
+
+Dual coding means combining a verbal explanation with a simple visual you create yourself. Draw a process as arrows, a comparison as two columns or a structure as quick labels. The picture does not need to be beautiful. It needs to carry meaning: if you can redraw it from memory and narrate it out loud, it is doing real work.
+
+## 6. The Feynman technique: explain it like a beginner
+
+Pick a concept, write the explanation in plain language as if teaching a curious twelve-year-old, notice where you get stuck and return to the source only for those gaps. That stuck moment is useful feedback. If you can explain the idea without jargon and give one everyday example, you are much closer to understanding it than a student who can only repeat the textbook sentence.
+
+## 7. Use worked examples, then fade the help
+
+Worked examples are powerful when a topic is new, especially in mathematics and science. Study one example, then cover the solution and reproduce the steps. Next, solve a similar problem with fewer hints, and finally try a fresh problem without looking. This fade from guidance to independence prevents the common trap of reading a solution and mistaking it for ability.
+
+## 8. Protect sleep and take real breaks
+
+Memory consolidation happens during sleep, so an all-nighter trades tomorrow's recall for a few extra hours of diminishing returns. Keep a consistent sleep window around exam periods. During the day, take short breaks between focused blocks: stand up, look away from the screen and let your attention reset before the next recall task.
+
+## 9. Check your own understanding
+
+Metacognition is knowing what you know. Before a session, predict which topics will be hardest. After a session, answer three questions without notes and mark them honestly. If you can explain a topic from a blank page and solve a new problem with it, move on. If not, that is your next review target, not a reason to reread the whole chapter.
+
+Nine techniques and a first move for each
+Technique | Why it helps | First move today |
+
+Retrieval practice | Pulls ideas out and strengthens the memory path | Write a two-minute brain dump, then check it |
+
+Spaced practice | Uses small gaps to make recall effortful | Schedule a three-question review for tomorrow |
+
+Interleaving | Trains you to choose the right method | Mix five questions from two related topics |
+
+Elaboration | Adds meaning and connections | Ask why and how for three key facts |
+
+Dual coding | Stores ideas in words and pictures | Draw one process from memory and label it |
+
+Feynman technique | Exposes shallow explanations | Explain one concept to a pretend student |
+
+Worked examples | Builds a correct model for new problems | Cover a solution and rebuild each step |
+
+Sleep and breaks | Supports consolidation and attention | Plan a 10-minute screen-free break |
+
+Metacognition | Shows what to review next | Rate your answer to three questions honestly |
+
+### A 25-minute session that uses three techniques
+
+- 01
+Recall first (5 minutes)
+Close the book and write what you remember from the last session. Mark what is missing.
+
+- 02
+Study one gap (10 minutes)
+Read only the part that explains your missing piece. Turn it into two questions.
+
+- 03
+Mix a check (8 minutes)
+Answer one new question and one older question without notes, then correct your reasoning.
+
+- 04
+Plan the return (2 minutes)
+Write one review question for tomorrow and one for next week.
+
+- Passive habits include highlighting whole paragraphs, copying notes word for word and rereading a chapter without a question in mind.
+
+- Active habits include answering from memory, solving a fresh problem and explaining an idea out loud.
+
+- If a study task leaves you with no error to examine, you probably have not tested yourself yet.
+
+## How Zivo fits into a faster study loop
+
+Zivo is a voice-first AI tutor that can turn these techniques into a routine. Bring a chapter or your own notes, ask for a clear explanation and a misconception-based quick check, then save what you miss for spaced review. Diagrams help when a process is easier to see, and notes or flashcards keep the active part of studying inside one workspace. Use Zivo as the check and explanation partner, not as a substitute for solving problems yourself.
+
+## Frequently asked questions
+
+### What is the fastest way to learn a new topic?
+
+Start with one clear explanation and example, then immediately test yourself from memory. Spread short retrieval sessions across the next days, mix related questions and explain the idea in your own words.
+
+### Are flashcards good for learning faster?
+
+Yes when they are short and require recall, not recognition. Write one fact or idea per card, answer from memory and retire cards that keep failing by splitting the idea into smaller pieces.
+
+### Does highlighting help at all?
+
+Highlighting can mark something worth revisiting, but it should not be the main study method. Treat highlighted text as a cue to make a question, draw a diagram or schedule a recall check.
+
+### How many hours a day should I study?
+
+There is no single number that fits everyone. Short, active sessions with planned reviews are usually more useful than long passive sessions, and sleep is part of the study process.
+
+## Start with one, not nine
+
+Do not rebuild your entire routine tonight. Choose one technique from the table, try it for a single topic this week and notice whether you can recall more at the end of the week. Once it feels natural, add a second. Faster learning is less about heroic hours and more about making every twenty minutes actively count.
+
+## Sources and further reading
+
+- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology PubMed
+
+- Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention PubMed
+
+- Distributed practice in verbal recall tasks: A review and quantitative synthesis PubMed
+
+- The shuffling of mathematics problems improves learning Springer
+
+Try it in Zivo
+
+## Pick one technique and try it in Zivo.
+
+Bring a topic you are studying, ask for a clear explanation and a quick check, then let the review queue bring it back later.
+
+Open Zivo free Quiz me instead
+
+Study this with Zivo
+Bring your notes, get a clear explanation, a quick check and review reminders.
+Open Zivo free
+
+Editorial note
+Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
+
+Keep learning
+
+## Related guides
+
+Learning Science 24 December 2026 · 5 min read
+
+### Active Recall vs Rereading: Why Testing Yourself Beats Highlighting
+
+Rereading feels easy and familiar. Active recall makes your brain retrieve ideas from scratch. Here is why testing yourself wins and how to start in five minutes.
+Read article ↗
+
+Learning Science 20 December 2026 · 6 min read
+
+### The Feynman Technique, Step by Step (With a Simple Example)
+
+How to use the Feynman Technique to find gaps in your understanding, with a simple worked example and four steps you can finish in ten minutes.
+Read article ↗
+
+Learning Science 16 December 2026 · 6 min read
+
+### Interleaving: Why Mixing Topics Makes Learning Stick
+
+Interleaving means mixing related topics or problem types in one practice session. Learn when it helps, when it does not and how to try it without frustration.
+Read article ↗
+
+
+---
+
+Exam Prep
+
+# How to Make a Study Plan You Will Actually Follow
+
+A realistic weekly study plan method built around outcomes, short active blocks and a five-minute review instead of an overcrowded timetable.
+
+Exam Prep By Zivo Learning Team · 6 December 2026 · 6 min read
+
+A plan is a set of small promises with a finish point.
+
+The short answer
+
+Make a study plan by choosing one or two outcomes for the week, turning them into short active study blocks and leaving space for review and buffer time. Write the task for each block, not just the subject name, then check at the end of the week what worked. A plan you follow at seventy percent is better than a perfect timetable you abandon on day two.
+
+## Key takeaways
+
+- Start from outcomes, not from a list of chapters to cover.
+
+- Give every block a concrete task and a finish point.
+
+- Leave buffer time and one weekly review slot.
+
+- Adjust the next week from what actually happened.
+
+Many study plans fail before they begin because they are actually wish lists. A timetable fills every free hour from Monday to Sunday with chapter names in neat blocks. On Tuesday a class runs late, an assignment takes longer than expected and the plan already looks broken. By Thursday the page is abandoned and the guilt is left to do the planning.
+
+A usable study plan is smaller and duller than that. It starts from a few outcomes, breaks each one into sessions with a specific task and leaves room for life. You check it once a week and adjust. The goal is not to account for every minute. It is to know what to do when you sit down and whether you have done enough to stop.
+
+## Start with outcomes, not chapter counts
+
+Instead of planning to 'read chapter six', decide what you want to be able to do by the end of the week. For example: explain how a named process works with a diagram, solve ten problems of two types without notes or write a short answer to two essay questions. An outcome gives you a clear finish line and naturally suggests an active task. If every item on your plan is only a chapter to read, the plan cannot tell whether the study was useful.
+
+The finish line test
+
+For each plan item, write how you will know it is done: 'I can answer three mixed questions', 'I can draw the pathway from memory' or 'I finished one timed section'. If you cannot name the finish line, the item is not ready to schedule yet.
+
+## Build a weekly plan in four steps
+
+### Sunday or first-day setup
+
+- 01
+List two or three outcomes
+Look at deadlines and pick the few results that matter most this week. Write each one as something you can demonstrate.
+
+- 02
+Turn each outcome into blocks
+Give each block a clear task, a method and a finish point, such as a 40-minute practice set or a 30-minute blank-page recall.
+
+- 03
+Place blocks around commitments
+Schedule around classes and work, keep blocks short and leave at least one empty buffer slot for catch-up.
+
+- 04
+Add a review point
+Book ten minutes on the final day to check what happened and turn the unfinished or shaky topics into next week's first tasks.
+
+## What a realistic week looks like
+
+An example week for one subject with two outcomes
+Day | Block task | Method | Time |
+
+Monday | Diagnose two chapters with a short quiz | Recall first, mark gaps | 30 min |
+
+Tuesday | Learn one weak concept with an example | Faded worked example | 40 min |
+
+Wednesday | Practice five mixed questions | Closed book, then mark errors | 40 min |
+
+Thursday | Buffer or catch-up | Finish one missed task only | 25 min |
+
+Friday | Blank-page recall and teach-back | Write everything from memory | 30 min |
+
+Saturday | Timed practice set plus error log | Past paper or mixed quiz | 50 min |
+
+Sunday | Review the week and plan the next | Check list, choose two outcomes | 10 min |
+
+Notice the week is not full. Thursday is intentionally open and Sunday is short. A plan with white space survives a bad day because a missed block has somewhere to go. If you never need the buffer, keep it for rest. The daily tasks are also specific enough to start without negotiation. 'Practice five mixed questions' tells you what to open; 'Study maths' does not.
+
+## Use short sessions with a clear ending
+
+Most productive study blocks last 25 to 50 minutes depending on the task and your attention. A learning block might be longer because you need time to read an explanation and attempt an example. A review block should be short. Stop while you still know where to pick up next time. Write the first action for the next session at the bottom of the page. That makes the next start almost automatic.
+
+## Plan around energy, not only time
+
+The same hour can feel different after lunch than after dinner. Put your hardest retrieval or problem-solving task in a slot when you usually concentrate best. Keep evening blocks lighter for vocabulary review, reading or reviewing an error log. If your week has shift work or unpredictable travel, use minimum versions: ten minutes of recall cards, one worked example or a three-question check. A small task still belongs to the plan and keeps the chain going.
+
+## How Zivo supports the plan
+
+Zivo includes Today, Plan and a spaced review queue. You can ask Zivo to turn a topic into a short study plan, or upload your syllabus for a broader outline. Today lets you choose three tasks and start a focus session around one of them. Quick checks you miss and flashcards you save return to Review when they are due. The plan stays small: Zivo handles the next recall timing so each block can focus on active work instead of deciding where to start.
+
+## Fix the plan after it fails, not before
+
+Every plan will drift. When a week goes badly, resist the urge to copy the timetable with even more blocks. Inspect three questions instead: Which tasks actually got done? Which blocks were too large or vague? What came up unexpectedly? Shrink the blocks, make the task more concrete and give back lost time as buffer. If one task has moved forward three weeks in a row, it may belong to a different season or need a shorter first step.
+
+- Keep two or three weekly outcomes visible, not a wall of chapters.
+
+- Write each task as a verb plus an object, such as 'explain' or 'solve'.
+
+- Keep one buffer slot and a ten-minute review at the end of the week.
+
+- Carry forward only the most important unfinished item, not the entire backlog.
+
+A study plan is not a prediction of every hour. It is a small agreement about the next exact task.
+
+Zivo Learning Team
+
+## Frequently asked questions
+
+### How many subjects should I plan at once?
+
+Keep one or two priority outcomes per week and rotate the rest through shorter review slots. Trying to advance five heavy subjects in the same week usually leads to shallow touching of all five.
+
+### Should I plan every hour of my day?
+
+No. Plan blocks around fixed commitments and leave blank space for rest and catch-up. Overfilled calendars break on the first delay.
+
+### How long should a study block be?
+
+Use 25 to 50 minutes for most tasks and shorten review to 10 to 20 minutes. Give a block a concrete finish line and take a real break before the next one.
+
+### What if I miss a scheduled block?
+
+Use the buffer slot if it is available, or do the smallest useful version of the task. Then adjust next week. One missed block is information about the plan, not a reason to abandon it.
+
+## Write next week's plan now
+
+Take ten minutes today. Write two outcomes you care about, turn each into two or three concrete tasks and place them around your commitments. Add one buffer and one short review. Then start the first block by opening only the material for that task. A plan is useful when it makes the next twenty minutes obvious.
+
+## Sources and further reading
+
+- How Zivo teaches - study loop, Today and the Learning Ledger Zivo
+
+- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology PubMed
+
+- The Learning Scientists - Six Strategies for Effective Learning The Learning Scientists
+
+Try it in Zivo
+
+## Turn one topic into a plan in Zivo.
+
+Ask for a small study plan, short tasks and quick checks, then use Today to pick the next three tasks.
+
+Make a plan in Zivo Quiz me instead
+
+Study this with Zivo
+Bring your notes, get a clear explanation, a quick check and review reminders.
+Make a plan in Zivo
+
+Editorial note
+Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
+
+Keep learning
+
+## Related guides
+
+Exam Prep 18 December 2026 · 6 min read
+
+### How to Study for Exams Without Cramming: A 7-Day Plan
+
+A realistic seven-day study plan that replaces all-night cramming with short recall sessions, practice questions, sleep and a focused final review.
+Read article ↗
+
+Learning Science 26 December 2026 · 7 min read
+
+### How to Learn Faster: 9 Evidence-Based Techniques That Actually Work
+
+Nine practical, research-backed study techniques that help you learn faster and remember longer, with a first move for each one.
+Read article ↗
+
+Learning Science 24 December 2026 · 5 min read
+
+### Active Recall vs Rereading: Why Testing Yourself Beats Highlighting
+
+Rereading feels easy and familiar. Active recall makes your brain retrieve ideas from scratch. Here is why testing yourself wins and how to start in five minutes.
+Read article ↗
+
+
+---
+
+Study Systems
+
+# How to Make Flashcards That Work (Rules, Examples and Mistakes)
+
+Good flashcards ask one precise question and make you retrieve the answer. Bad cards feel familiar. Learn rules, examples and fixes for cards that keep failing.
+
+Study Systems By Zivo Learning Team · 12 December 2026 · 6 min read
+
+A flashcard is a question that makes memory work, not a mini summary.
+
+The short answer
+
+A good flashcard asks one small, precise question and makes you produce the answer from memory. Write one idea per card, use your own words, prefer short questions or cloze sentences and review cards at spaced intervals. Retire cards that keep failing by splitting the idea into smaller pieces.
+
+## Key takeaways
+
+- One card, one idea: each card should test a single fact or connection.
+
+- Write prompts that require recall, not just recognition.
+
+- Use your own words and add a small example or context cue.
+
+- Split or rewrite cards you miss repeatedly instead of forcing them.
+
+You open a deck you made a week ago. The first card has a paragraph on the front and a longer paragraph on the back. You read the front, recognise the topic and flip the card. It feels like a review. A proper test asks you to answer before you flip, and the card should make that possible.
+
+Flashcards are not supposed to summarise a subject. They are prompts for retrieval. The best cards are short, specific and slightly uncomfortable because they require you to produce something from memory. Here are the rules that make that happen, with examples you can reuse.
+
+## Seven rules for effective flashcards
+
+- One idea per card. If the answer has three unrelated parts, make three cards.
+
+- Ask a specific question that has one clear answer.
+
+- Write in your own words, not copied textbook sentences.
+
+- Add a small context cue when a term is ambiguous.
+
+- Keep the front short enough to answer without a long prompt.
+
+- Use cloze sentences for definitions and relationships when they fit.
+
+- Retire cards that keep failing by rewriting or splitting them.
+
+The first rule solves most card problems. A card asking 'List five causes of the French Revolution' invites a long recital that is hard to grade from memory. A card asking 'What economic grievance helped trigger the French Revolution?' asks one causal link you can retrieve and connect to other cards. Short prompts also make it easier to notice exactly which part you got wrong.
+
+## Good and bad flashcards side by side
+
+Rewrite vague cards into specific retrieval prompts
+Weak card | Strong card | Why |
+
+Cell division | What role do spindle fibres play in moving chromosomes? | One specific process |
+
+Photosynthesis notes | Which two stages of photosynthesis happen in the chloroplast? | Cue for two named stages |
+
+Formula for speed | A car travels 120 km in 2 hours. What speed does that show? | Applies the formula |
+
+Chapter 4 summary | Why does an enzyme stop working at very high heat? | One causal explanation |
+
+French Revolution causes | Which tax or privilege issue fuelled the 1789 crisis? | Specific recall target |
+
+The first row shows the main repair: replace a vague heading such as 'Cell division' with a prompt that names one process and asks for one answer. The same edit works for definitions, formulas and history topics. A weak card often looks like a label from your notes; a strong card turns that label into a question you can answer in a sentence.
+
+Short, not cryptic
+
+A good card is short but unambiguous. If the front can be read in two ways, add one clarifying word. If the answer needs a diagram, use a diagram card rather than a dense text card.
+
+## Question cards versus cloze cards
+
+A question-and-answer card asks something like 'What is the name of the process where a liquid becomes a gas below its boiling point?' and answers 'evaporation'. A cloze card removes a word from a sentence: 'The process where water changes from liquid to gas is called _____.' Both work. Question cards are usually better when you want to define the cue yourself. Cloze cards are quick to make from notes and useful for fixed phrases, dates, formulas and paired terms. Avoid cloze cards with multiple blanks and cards that give away the answer in the sentence.
+
+### Write a card from a page of notes
+
+- 01
+Find one testable idea
+Look for a definition, cause, comparison, formula condition or key example.
+
+- 02
+Ask a question about it
+Write the question without copying the heading. Make sure there is one best answer.
+
+- 03
+Answer in your own words
+Keep the answer short. Add a small example only if it helps you judge your recall.
+
+- 04
+Check the card after a day
+Answer from memory before flipping. If you miss it twice, split or clarify the card.
+
+## Why flashcards fail for some learners
+
+The most common failure is making too many at once from a whole chapter. The deck becomes a second copy of the notes and reviewing it feels like homework. Make a small first set of five to ten cards for the ideas you most need to retrieve, test them for a few days and add more later. Another failure is only recognising the front of a card. If you can read a prompt and feel familiar, do not flip yet. Say the answer, write it or explain it aloud first.
+
+A third failure is keeping a card that you miss every time. A card that fails eight times is telling you the idea is not yet manageable in that shape. Rewrite it with a clearer cue, split it into two simpler cards or attach a brief explanation. Then test the new card after a short gap. Reviewing a confusing card again and again is not the same as learning.
+
+## Schedule the cards instead of cramming
+
+Using flashcards for one long burst and then forgetting them is no better than rereading. Spread the cards across days. Answer each card from memory, rate honestly how it felt and let the next review date move further away when the answer comes easily. In Zivo, flashcards generated from notes or a lesson can be saved to the review queue. The scheduler does the date bookkeeping, mixes due cards across topics and keeps weak cards closer together.
+
+## How to turn a Zivo explanation into cards
+
+After a Zivo explanation, ask for a set of flashcards that tests the main idea, one example and one common misconception. Edit the generated cards so each front asks one clear question in your own words. Choose cards that require recall rather than cards that look nice in a list. Then review them in the Review Room in short daily sessions. If a card misses twice, ask Zivo for a simpler explanation or a second example and rewrite the card.
+
+## A quick quality check before you save
+
+- Can someone else answer the front without extra context?
+
+- Is there one answer, not a list of six?
+
+- Does the card ask for recall rather than recognition?
+
+- Will this card still make sense in two weeks?
+
+- Did you write it in your own words?
+
+## Frequently asked questions
+
+### How many flashcards should I make?
+
+Start with five to ten for one small topic. Add more only after you have reviewed the first set once or twice. A smaller set that gets used beats a giant deck that is never opened.
+
+### Are image flashcards useful?
+
+Yes for diagrams, maps, processes and structures. Ask yourself to label parts, redraw a path or explain an arrow. Keep text minimal so the picture is not hiding the answer.
+
+### Can I make flashcards from my PDF notes?
+
+Zivo can turn uploaded notes or a lesson into a flashcard deck through Notes studio. Review and edit the cards before studying them so each card matches your exam wording and one clear idea.
+
+### What if I keep failing one card?
+
+Rewrite it. Make the cue more specific, split the answer into two cards or add a small example. A stubborn card usually signals that the material is too large or unclear, not that you are bad at memorising.
+
+## Make five cards tonight
+
+Choose one small topic from today's notes and write five cards. Keep each front short, answer in your own words and test the cards tomorrow without looking. If you use Zivo, generate a starter deck from the notes, edit it into your own questions and let the review queue pick the next date. A tiny deck that gets answered beats a perfect one that waits in a folder.
+
+## Sources and further reading
+
+- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology PubMed
+
+- The Learning Scientists - Six Strategies for Effective Learning The Learning Scientists
+
+- Zivo FAQ - study blocks, flashcards and review Zivo
+
+Try it in Zivo
+
+## Turn your notes into review cards.
+
+Bring a chapter or pasted notes to Zivo, generate a flashcard set and let the review queue schedule the checks.
+
+Make cards in Zivo Quiz me instead
+
+Study this with Zivo
+Bring your notes, get a clear explanation, a quick check and review reminders.
+Make cards in Zivo
+
+Editorial note
+Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
+
+Keep learning
+
+## Related guides
+
+Study Systems 22 December 2026 · 6 min read
+
+### Spaced Repetition: A Simple Review Schedule That Sticks
+
+A practical spaced repetition schedule for students, why expanding intervals work and how to adjust the plan when a topic feels shaky.
+Read article ↗
+
+Study Systems 10 December 2026 · 6 min read
+
+### How to Take Study Notes That Actually Help You Remember
+
+Most study notes are transcripts. Better notes turn ideas into questions, summaries and examples you can retrieve later. Here is a practical note system.
+Read article ↗
+
+Study Systems 30 November 2026 · 7 min read
+
+### How to Focus While Studying: 8 Practical Ways to Start Deep Work
+
+Eight grounded ways to make focus easier: remove friction, define a small task, use short focus blocks, protect breaks and plan your return.
+Read article ↗
+
+
+---
+
+Zivo Guides
+
+# How to Remember Numbers: The 00 to 99 Peg System
+
+Turn digits into characters, pairs into scenes and scenes into a story. A step-by-step explanation of the 00 to 99 number peg method and how to practise it.
+
+Zivo Guides By Zivo Learning Team · 26 November 2026 · 8 min read
+
+Digits become characters, characters become a story you can replay.
+
+The short answer
+
+A 00 to 99 peg system gives every two-digit number a vivid character and action. To remember a long number, split it into pairs, turn each pair into a peg scene and link the scenes into a short story. Recall the story and decode the characters back into digits using a fixed digit-to-letter code.
+
+## Key takeaways
+
+- A digit-to-letter code turns each number pair into two initials.
+
+- Each peg has one clear character and one action that fit the initials.
+
+- Group pairs into a story scene to hold a longer sequence in order.
+
+- Practise in both directions: number to peg and peg back to number.
+
+Phone numbers, dates, PINs, constants and IDs are awkward to remember because digits are abstract. You can repeat a ten-digit string enough times to hold it for a minute and still lose it by the next morning. A peg system gives those bare digits something vivid to hang on: characters, actions and a story.
+
+The version below uses a 00 to 99 table where every two-digit pair maps to a character and an action. It is a practical cousin of classic mnemonic systems such as the major system and method of loci: a fixed list of images that lets you attach new material to something concrete. You can buy a pre-made table, build your own or start from the default set in Zivo's Number memory page.
+
+## Step 1: learn the digit-to-letter code
+
+Each digit has one consonant-like letter. The code is fixed so a pair of digits becomes a two-letter initials clue: 0 is O, 1 is A, 2 is B, 3 is C, 4 is D, 5 is E, 6 is S, 7 is H, 8 is G and 9 is N. The letters are deliberately simple rather than built around sound. For example, 48 becomes DG and 01 becomes OA.
+
+The digit-to-letter map
+Digit | Letter | Example pair | Initials |
+
+0 | O | 01 | OA |
+
+1 | A | 48 | DG |
+
+2 | B | 23 | BC |
+
+3 | C | 72 | HB |
+
+4 | D | 15 | AE |
+
+5 | E | 96 | SN |
+
+6 | S | 30 | CO |
+
+7 | H | 64 | SD |
+
+8 | G | 87 | GH |
+
+9 | N | 59 | EN |
+
+## Step 2: give every pair a peg
+
+A peg is one character plus one action whose initials match the pair. In the default Zivo set, 48 has initials DG, the character David Gutta and the action spinning as a disk jockey. 01 has initials OA, the character Orphan Annie and the action playing with a doll. What matters is not a perfect celebrity match but that the image is distinct, active and easy for you to picture. A character doing something is easier to link into a scene than a passive portrait.
+
+Build personal pegs for the slots you use most
+
+If one default character does not stick, replace it with someone or something you know. Keep the initials matching the digit pair, give the peg one clear action and use it consistently. The peg table is yours to edit, import or export.
+
+## Step 3: encode a number into pairs and chunks
+
+Split the number from left to right into pairs: 4801 becomes 48 and 01. For a short number you can link those two peg scenes directly. For longer numbers, group two or more pairs into a chunk. With a chunk size of four digits, 48 and 01 become one scene: David Gutta is spinning as a disk jockey while Orphan Annie plays with her doll. The next four digits make another scene, and the scenes join in order into a story. Keeping a fixed order is important because the story is your memory for the sequence.
+
+### The encoding routine
+
+- 01
+Write the digits
+Copy the number exactly, including any leading zeros and separators. A leading 07 must stay 07.
+
+- 02
+Split into pairs
+Go left to right in two-digit steps. If one digit is left over, treat it as a pair with a leading zero.
+
+- 03
+Look up each pair
+Find the peg character and action for each pair. Say the initials first if that helps you remember the link.
+
+- 04
+Group into scenes
+Combine two or more pairs into one short scene with their characters interacting. Keep the order clear.
+
+- 05
+Link the scenes into a story
+Move through the scenes in sequence, adding a simple connection such as 'then', 'while' or a place where the next scene happens.
+
+## Step 4: decode back to digits
+
+Recall walks in the other direction. Replay the story scene by scene, name the character or initials you remember and turn each letter back into its digit. David Gutta gives DG, which maps to 48; Orphan Annie gives OA, which maps to 01. Put the pairs together in story order and you have 4801. If a scene feels weak, do not guess wildly. Rebuild the missing link with a clearer action and try the route again later.
+
+## Why stories make numbers easier to hold
+
+A string like 48019372 has no natural meaning. A story with characters, actions and a clear order gives your memory several kinds of cue at once: a visual scene, a sequence and a rule that converts letters back into digits. This is the same principle behind many mnemonic devices: convert arbitrary material into structured, meaningful images and then practise retrieving them. The stories are a temporary scaffold, not a claim that numbers change their mathematical properties.
+
+Keep scenes short and specific. A ten-character story with no clear order is just a second puzzle. Four-digit chunks are a useful starting size for a phone number or date; six- and eight-digit chunks can work once the smaller sets feel automatic. If a scene becomes cluttered, reduce its size rather than adding more detail.
+
+## Practice in both directions
+
+- Number to peg: see 48 and say the character and action.
+
+- Peg to number: see the character and initials and give the slot.
+
+- Digit to letter: see 7 and say H without counting through the whole table.
+
+- Scene to digits: read a chunk scene and write the four digits in order.
+
+- New number: encode a fresh phone number or constant and say the story once without looking.
+
+Speed matters less than accuracy at first. Review a few slots at a time and add new ones once they are reliable. In Zivo's Number memory page you can open the peg table, search or edit any slot and run number-to-peg, peg-to-number and digit-to-letter drills. A saved story can also be fetched and practised later.
+
+## Using Zivo's Number memory workspace
+
+Number memory is a workspace page in Zivo. It starts with a searchable 00 to 99 peg grid seeded from a default set. You can create additional peg sets for another language, a different cast of characters or a personal theme, then import or export a set as CSV, XLSX or JSON. The Encode a number tab splits your number into pair cards and chunk scenes, builds a story skeleton and lets you copy, save or play it aloud. Saving and practising a number story can also send its chunks to the spaced review queue.
+
+If you want a smoother sentence, the Polish with Zivo action can weave the fixed peg skeleton into a cleaner story. The encoder stays deterministic so the exact digits never drift. You can edit any story manually, save it to your library and return for practice. For a number you will need under pressure, such as an ID or a bank code, practice recall in both directions until the story arrives quickly.
+
+A four-digit example
+Step | Output |
+
+Number | 4801 |
+
+Pairs | 48 and 01 |
+
+Peg lookups | DG = David Gutta, spinning as a disk jockey; OA = Orphan Annie, playing with a doll |
+
+Scene | David Gutta spins as a disk jockey while Orphan Annie plays with her doll |
+
+Decode | DG gives 48 and OA gives 01, so 4801 |
+
+## Common mistakes to avoid
+
+The first mistake is changing a peg every time you use it. Consistency lets the lookup become automatic. The second is making scenes passive: two characters standing near each other are harder to recall than one character doing something to or with the other. The third is skipping the digit-to-letter map. If you have to work out every letter from the start, practise the map separately with short drills. Finally, do not confuse a story with meaning. The method helps you store and retrieve digits; it does not replace understanding the thing those digits measure.
+
+## Frequently asked questions
+
+### What is a peg system for memory?
+
+A peg system is a fixed list of vivid images attached to numbers or positions. You link new material to those images in order, making it easier to retrieve later. For numbers, each two-digit pair usually gets its own character and action.
+
+### Can I remember a 10-digit phone number with this method?
+
+Yes. Split it into five pairs or a few four-digit chunks. Turn each pair into its peg scene, link the scenes in order and decode the characters back through the letter map. Practise the story once or twice after a short gap.
+
+### Do leading zeros matter in the peg system?
+
+Yes. A phone number or PIN with a leading zero is a different string without it. Keep leading zeros as pairs such as 07 and decode them in the same position.
+
+### Does Zivo Number memory work for any number?
+
+The encoder accepts any number string, including leading zeros and separators. It splits digits into pairs and groups them into chunks, then saves stories for practice. Keep strings within the page's stated limits and use the peg table or import option for your own set.
+
+## Try one number today
+
+Pick a number you genuinely want to remember, such as a friend's phone number or a constant. Encode it into pairs, picture one chunk scene and say the story aloud once. Close the page and decode it back. If you get stuck on one peg, change its action to something clearer and try again. In Zivo, open Number memory, encode the number and save the story so you can practise it on another day.
+
+## Sources and further reading
+
+- Mnemonic major system - Wikipedia Wikipedia
+
+- Method of loci - Wikipedia Wikipedia
+
+- Zivo FAQ - workspace pages and study blocks Zivo
+
+Try it in Zivo
+
+## Encode a number in Zivo Number memory.
+
+Open Number memory, type any number, get its peg story and practise the 00 to 99 table with short drills.
+
+Encode a number Quiz me instead
+
+Study this with Zivo
+Bring your notes, get a clear explanation, a quick check and review reminders.
+Encode a number
+
+Editorial note
+Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
+
+Keep learning
+
+## Related guides
+
+Zivo Guides 28 November 2026 · 6 min read
+
+### Turn Your Notes Into a Study System With Zivo
+
+A step-by-step walkthrough for turning lecture notes or a PDF chapter into explanations, quick checks, flashcards, diagrams and spaced review in Zivo.
+Read article ↗
+
+Learning Science 26 December 2026 · 7 min read
+
+### How to Learn Faster: 9 Evidence-Based Techniques That Actually Work
+
+Nine practical, research-backed study techniques that help you learn faster and remember longer, with a first move for each one.
+Read article ↗
+
+Learning Science 24 December 2026 · 5 min read
+
+### Active Recall vs Rereading: Why Testing Yourself Beats Highlighting
+
+Rereading feels easy and familiar. Active recall makes your brain retrieve ideas from scratch. Here is why testing yourself wins and how to start in five minutes.
+Read article ↗
+
+
+---
+
+Learning Science
+
+# How to Remember What You Read: 7 Habits for Deeper Recall
+
+Seven practical reading habits that turn a familiar page into knowledge you can retrieve later, from asking questions to spaced review.
+
+Learning Science By Zivo Learning Team · 8 December 2026 · 6 min read
+
+A chapter becomes memory when you stop and retrieve it.
+
+The short answer
+
+To remember what you read, read with a question in mind, pause after each section to recall the main idea without looking and explain it in your own words. Then review the key points after a gap. Rereading feels comfortable, but recall and explanation make the ideas stick.
+
+## Key takeaways
+
+- Preview headings and write one question before you read closely.
+
+- Pause at the end of each section to recall the main claim from memory.
+
+- Close the text and summarise key ideas in your own words.
+
+- Return to your recall questions after a gap instead of rereading everything.
+
+You finish a chapter and close the book with a satisfying sense that it made sense. A day later, someone asks what the chapter argued and you can only remember the title and one example. The pages were readable, so why did so little remain?
+
+Reading is decoding text; remembering is retrieving ideas later. Most students spend nearly all their reading time on the first activity and almost none on the second. These seven habits add small retrieval moments to the reading process so the ideas have a better chance of staying available.
+
+## 1. Preview before you read closely
+
+Spend two minutes reading only the chapter title, section headings, bold terms, diagrams and summary. Then write one question you expect the chapter to answer. This gives your attention a target. When a paragraph connects to your question, it stands out instead of blending into the page. You also notice earlier which sections look unfamiliar and may need a slower second pass.
+
+## 2. Turn headings into questions
+
+A heading such as 'How enzymes work' becomes a question: 'What does an enzyme do, and what changes its activity?' Now read to answer it. At the end of the section, close the book and answer out loud before moving on. This tiny pause turns a passive section into a retrieval attempt. If you cannot answer, you have found the paragraph worth rereading, not the whole chapter.
+
+## 3. Read in short chunks with a pause
+
+Long reading sessions make it easy to drift across pages without checking whether anything landed. Read one section or a few pages, then pause. Say the main idea in one sentence to yourself. Add one detail or example that supports it. The pause does not need to be long; a minute is enough to make the section a separate unit. After a hard paragraph, write a short margin question instead of highlighting it so you have a concrete check for later.
+
+One sentence per section
+
+At the end of every section, write one sentence from memory that states its main claim. If the sentence needs three clauses, split the section into two ideas and try again.
+
+## 4. Close the book and explain it back
+
+Retrieval practice is not limited to flashcards. After reading a section, close the book and explain what it means as if teaching a classmate. Notice where your sentence becomes vague or returns to the exact words on the page. Those places mark gaps in your model. Look back only at the gap, then try the explanation once more. If you want to check yourself thoroughly, use a quick written quiz or ask an AI tutor for feedback on the explanation you wrote before it shows a model answer.
+
+## 5. Connect it to something you already know
+
+New ideas are easier to hold when they attach to prior knowledge. As you read, ask how the idea is similar to something from an earlier chapter or a familiar situation, and where the comparison breaks down. This is elaboration: adding relationships that give memory more hooks. A short analogy can be powerful, but add its limit as well. Comparing a cell membrane to a security gate is useful only if you also note how the gate is not like a living, selectively changing membrane.
+
+## 6. Capture questions, not a full transcription
+
+Do not copy long passages into your notes. Write one clear question per important idea, with a short answer in your own words. Add an example and the page number if you need to look it up. A page of ten questions is a study tool; a page of transcribed paragraphs is a second book with less information. If you are reading a PDF or a digital text, keep a separate short note for each main claim so the notes are searchable and easy to test.
+
+## 7. Return to the questions after a gap
+
+Reading once and never revisiting it is the quietest way to lose what you learned. The next day, answer your section questions from memory and mark any that felt slow or wrong. A few days later, return to the missed ones. Spacing the questions over days makes recall a little effortful and much more durable than rereading the chapter in one sitting. A short review session with five or six questions is enough.
+
+## What about highlighting and rereading?
+
+They are not forbidden, but they should not be your main review method. Highlight one phrase only when it marks a question to return to. Reread a paragraph only when a recall attempt showed you did not understand it. The rest of your reading time belongs to previewing, pausing, explaining and retrieving. The same principle appears in a review of study techniques by Dunlosky and colleagues, where practice testing and distributed practice came out well ahead of rereading and highlighting.
+
+## Using Zivo while you read
+
+Zivo is a voice-first AI tutor that can sit beside a reading session. Upload a chapter or paste a passage, ask for a plain explanation of one section and check it against what you wrote from memory. Ask for a quick check based on the text, then save what you missed to review. If a process is hard to hold in prose, ask for a simple diagram and try to redraw it later. This keeps the book as the main source and uses the tutor to test and clarify your recall.
+
+- Preview the chapter and write one expectation question.
+
+- Read one section, close the text and say the main idea aloud.
+
+- Write one question and one example in your own words.
+
+- Return to your questions the next day and mark the tricky ones.
+
+## Frequently asked questions
+
+### Why do I forget what I read even when it makes sense?
+
+Understanding during reading and remembering later are different processes. A smooth passage feels familiar, but familiarity is not retrieval. Pausing to recall, explaining in your own words and returning after a gap help move the idea into accessible memory.
+
+### How fast should I read?
+
+Slow enough to pause at the end of sections and answer a question. A shorter session with recall usually leaves more than a long fast read of the same chapter.
+
+### Should I make notes from every paragraph?
+
+No. Capture questions for the main claims and relationships. Supporting detail can be looked up later, while the core idea and its explanation should be answerable without the book.
+
+### Can Zivo quiz me on a PDF I upload?
+
+Yes. Upload a readable PDF, DOCX, text, image or other supported file, ask a question about it and request a quick check. Zivo prioritises attached documents in the conversation.
+
+## The five-minute version
+
+After your next reading session, do not close the book straight away. Take one page of notes, cover the text and explain the main idea out loud. Write the question that gave you most trouble and plan to answer it tomorrow. That five-minute routine turns the feeling of having read into evidence that you remember.
+
+## Sources and further reading
+
+- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology PubMed
+
+- Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention PubMed
+
+- How Zivo teaches - documents-first explanations and quick checks Zivo
+
+Try it in Zivo
+
+## Read a section, then let Zivo quiz you.
+
+Upload a chapter or paste a passage, ask for the main idea and a quick check, then revisit what you miss.
+
+Read and recall in Zivo Quiz me instead
+
+Study this with Zivo
+Bring your notes, get a clear explanation, a quick check and review reminders.
+Read and recall in Zivo
+
+Editorial note
+Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
+
+Keep learning
+
+## Related guides
+
+Learning Science 26 December 2026 · 7 min read
+
+### How to Learn Faster: 9 Evidence-Based Techniques That Actually Work
+
+Nine practical, research-backed study techniques that help you learn faster and remember longer, with a first move for each one.
+Read article ↗
+
+Learning Science 24 December 2026 · 5 min read
+
+### Active Recall vs Rereading: Why Testing Yourself Beats Highlighting
+
+Rereading feels easy and familiar. Active recall makes your brain retrieve ideas from scratch. Here is why testing yourself wins and how to start in five minutes.
+Read article ↗
+
+Learning Science 20 December 2026 · 6 min read
+
+### The Feynman Technique, Step by Step (With a Simple Example)
+
+How to use the Feynman Technique to find gaps in your understanding, with a simple worked example and four steps you can finish in ten minutes.
+Read article ↗
+
+
+---
+
+Exam Prep
+
+# How to Study for Exams Without Cramming: A 7-Day Plan
+
+A realistic seven-day study plan that replaces all-night cramming with short recall sessions, practice questions, sleep and a focused final review.
+
+Exam Prep By Zivo Learning Team · 18 December 2026 · 6 min read
+
+Seven small days of retrieval beat one long night of cramming.
+
+The short answer
+
+To study for an exam without cramming, plan a week of short active sessions instead of one long night. Each day, spend most of the time answering from memory or solving questions, check your errors, and review earlier topics again. Keep the final day for light recall and sleep rather than new material.
+
+## Key takeaways
+
+- Start with a short diagnostic quiz to find strong and weak topics.
+
+- Put most of each session into recall and practice, not rereading.
+
+- Review earlier topics at expanding intervals across the week.
+
+- Protect sleep the night before; do not save new topics for the final hours.
+
+The night before an exam, the desk fills with opened tabs, a cold cup of tea and a notebook full of pages you meant to revise last week. Cramming feels like the only option left because the exam is close and the syllabus is large. It is a stressful way to study, and much of what you read in those final hours is hard to retrieve the next morning.
+
+A seven-day plan cannot perform magic. It can, however, move your study from passive page-turning to a set of short sessions that make ideas easier to remember on test day. Start a week before the exam if you can. If you only have three days, compress the same rhythm rather than skipping the recall steps.
+
+## Before day one: list topics and take a quick diagnostic
+
+Make a simple list of every exam topic and mark each one red, amber or green based on a quick self-test. Do not base the colours on how recently you read the chapter. Open the list of headings, cover your notes and answer one question for each topic. Red means you cannot explain it; amber means you can recall part of it; green means you can answer a fresh question correctly. This diagnostic gives you a map of where the week should spend its energy.
+
+## The 7-day study plan
+
+A balanced week that keeps returning to earlier topics
+Day | Main task | Review task | Time |
+
+Day 1 | Diagnostic quiz and fix the two weakest topics | Write three recall questions per weak topic | 45 to 60 min |
+
+Day 2 | Practice questions on two amber or red topics | Answer yesterday's questions from memory | 50 min |
+
+Day 3 | Worked examples or problems for a new topic | Mixed three-question check from days 1 and 2 | 60 min |
+
+Day 4 | Half-length timed practice set or mixed drill | Error log review and correct two mistakes | 60 min |
+
+Day 5 | Second weak topic and a fresh explanation back | Spaced check of remaining topics | 60 min |
+
+Day 6 | Full or near-full practice test under exam conditions | Mark carefully and list error types | 60 to 90 min |
+
+Day 7 | Light review of the error log and key facts | Short blank-page recall, early finish, sleep | 25 to 35 min |
+
+The main task changes each day so you are not repeating the same kind of session. The review task is shorter and brings older material back after a gap. That return is where much of the memory benefit sits. If a topic breaks during a review, spend five minutes fixing the specific gap and try it again rather than rereading a whole chapter.
+
+## How each study session should run
+
+### A reusable 50-minute lesson
+
+- 01
+Warm up with recall (5 minutes)
+Answer two questions from yesterday's topic without opening your notes.
+
+- 02
+Work on one goal (20 to 25 minutes)
+Choose a single topic and a concrete task: five practice questions, a worked example set or a blank-page explanation. Practise producing answers, not reading them.
+
+- 03
+Check and correct (10 minutes)
+Compare your answers with the source or mark scheme. Write the cause of each mistake in one line and make a fresh question from it.
+
+- 04
+Review and plan (5 minutes)
+Answer one question from an older topic, then write the first task for your next session.
+
+Do not trade sleep for an extra hour
+
+A late-night session feels like progress because the page count rises. Sleep supports memory consolidation and attention, so cutting it short makes the next morning's recall and practice harder. End study at a planned time and leave the final lines for tomorrow.
+
+## Keep an error log instead of a worry list
+
+Keep one page titled with the exam name. Whenever a practice question goes wrong, write three short fields: what went wrong, the missing idea and a new question to test it. The cause might be a missed condition, a swapped definition, a calculation slip or a guess that happened to work. Review this page before every session. By day six it will point to the exact five or ten ideas that need one more check, which is far more useful than rereading chapters you already know.
+
+## What to do on the final day
+
+The final day is for stabilising what you know, not for discovering new subjects. Read your error log and the short summary of each weak point. Do one or two small recall sets, then stop. If a practice test is scheduled, keep it short and finish early. Pack your materials, check the exam time and write a simple morning cue list with the three formulas or definitions you most want available in your mind. Then go to bed at a normal hour.
+
+## If you only have three days
+
+Shrink the plan, keep the sequence. On the first day, diagnose quickly and pick two highest-value topics. On day two, alternate practice questions and recall across those topics, checking errors immediately. On day three, do a short mixed practice run, review only your error log and finish early. You will not cover everything, but the topics you do study will be more available than a sleep-deprived scan of every page.
+
+## Where Zivo fits in the week
+
+Zivo can run parts of the loop for you. Upload notes or your syllabus, ask for clear explanations of red topics, generate quick checks to expose gaps and create a practice set for day four or six. Missed questions become review items in the Learning Ledger, so they come back during the week. Treat a missed mock or quiz question as a signal for an error-log entry. Keep the final answer attempts yourself, because the cognitive work is what makes the plan work.
+
+## Frequently asked questions
+
+### Is it bad to study the night before an exam?
+
+A short light review can help you feel organised, but a late-night cramming marathon usually replaces sleep and adds pressure. Keep the final evening brief, review your error log and sleep at a normal time.
+
+### How long should I study each day?
+
+Aim for focused blocks that suit your schedule, often 40 to 70 minutes with breaks. What matters more is how active the block is and whether you return to earlier topics across the week.
+
+### Should I study one subject at a time?
+
+Use longer blocks for learning a new topic, then mix short practice questions from related topics in review sessions. Mixing helps you choose the right method when the exam does not label each question.
+
+### What if I panic during the exam?
+
+Start with a question you can answer, write down a short cue or plan, and move forward. Practising under timed conditions during the week makes the format more familiar; speak to a teacher or counsellor if exam anxiety is severe.
+
+## Begin with the first hour
+
+You do not need to fill all seven days perfectly. Spend the first hour making your topic list and a quick diagnostic, then pick the first two red topics. Schedule the first 45-minute session for today. A week built from small, active returns will leave you calmer and better prepared than one long night of rereading.
+
+## Sources and further reading
+
+- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology PubMed
+
+- Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention PubMed
+
+- Distributed practice in verbal recall tasks: A review and quantitative synthesis PubMed
+
+Try it in Zivo
+
+## Turn this week's topics into a Zivo plan.
+
+Bring your syllabus or notes, generate quick checks and a mock exercise, and keep missed questions in the review queue.
+
+Plan in Zivo Quiz me instead
+
+Study this with Zivo
+Bring your notes, get a clear explanation, a quick check and review reminders.
+Plan in Zivo
+
+Editorial note
+Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
+
+Keep learning
+
+## Related guides
+
+Exam Prep 6 December 2026 · 6 min read
+
+### How to Make a Study Plan You Will Actually Follow
+
+A realistic weekly study plan method built around outcomes, short active blocks and a five-minute review instead of an overcrowded timetable.
+Read article ↗
+
+Learning Science 26 December 2026 · 7 min read
+
+### How to Learn Faster: 9 Evidence-Based Techniques That Actually Work
+
+Nine practical, research-backed study techniques that help you learn faster and remember longer, with a first move for each one.
+Read article ↗
+
+Learning Science 24 December 2026 · 5 min read
+
+### Active Recall vs Rereading: Why Testing Yourself Beats Highlighting
+
+Rereading feels easy and familiar. Active recall makes your brain retrieve ideas from scratch. Here is why testing yourself wins and how to start in five minutes.
+Read article ↗
+
+
+---
+
+Learning Science
+
+# How to Study Out Loud: Why Talking Through Ideas Works
+
+Speaking your explanations, questions and recall aloud is one of the simplest ways to study actively. Here are six spoken routines you can try today.
+
+Learning Science By Zivo Learning Team · 2 December 2026 · 6 min read
+
+Saying an idea aloud turns recognition into production.
+
+The short answer
+
+Studying out loud works because speaking forces you to generate an explanation instead of recognising one. Use spoken recall, self-explanation, teach-back, oral quizzes and short walk-and-recall sessions. Say your answer before checking the source, then correct one gap and try again.
+
+## Key takeaways
+
+- Talking forces generation, which exposes gaps that rereading hides.
+
+- Explain a small idea aloud as if teaching a beginner.
+
+- Answer quiz questions by voice before looking at the answer.
+
+- Use short spoken recaps and let a tutor or friend ask follow-up questions.
+
+You close the textbook and try to explain a concept to yourself. At first the words come easily, then halfway through a sentence you pause. The explanation is vague, a term slipped in without a definition, or the steps are in the wrong order. That pause is not a sign to give up. It is exactly the kind of feedback that makes speaking aloud a useful study method.
+
+Written notes can hide gaps because the page is right there to prompt you. Speaking from memory removes that support. You have to choose the main idea, order the parts and phrase them in your own words. That process, often called self-explanation and the generation effect, makes the idea more available later.
+
+## Why spoken study works
+
+Active study asks your brain to produce something. When you explain aloud, you produce a model of the topic from memory, then hear where the model breaks. The act of forming the words is a retrieval attempt. Adding an example makes it more concrete, and hearing yourself say an error can be clearer than silently skipping it. Speaking is also easy to combine with other techniques: spaced review, teach-back and quick questions all fit naturally into a short voice session.
+
+One idea, one breath
+
+Explain one concept in a couple of short sentences before adding detail. If you run out of breath before reaching the point, the explanation is probably too tangled to recall under pressure.
+
+## Six spoken study routines
+
+### Pick one for today
+
+- 01
+Spoken recall
+Look away from the page and state what you remember about a heading. Then open the book and mark the missing pieces.
+
+- 02
+Teach a pretend student
+Explain a topic to an empty chair as if the listener is twelve years old. Notice any jargon you use without defining it.
+
+- 03
+Say the answer before checking
+For each quiz or flashcard prompt, answer out loud, then check the feedback and correct one detail.
+
+- 04
+Walk and recall
+During a short walk, explain three ideas from today's lesson without notes. On returning, write the one that felt weakest.
+
+- 05
+Two-minute recap
+At the end of a study block, record or speak a summary of what you learned, what is still unclear and what to review next.
+
+- 06
+Ask for a follow-up
+Explain a concept to a tutor or study partner and invite one probing question. Answer it before asking whether you were right.
+
+## How to do a five-minute spoken recall
+
+Take one section of material you studied earlier today. Close everything and set a three-minute timer. Without notes, explain the main idea and one example out loud. Keep going until you have said as much as you can. Then open the source and compare. Mark two things: something you got right that you might have missed on paper, and one gap or wrong statement. Close the source again and retry only that part for one minute. Write a single recall question on a card or in your notes for tomorrow.
+
+## What spoken study is not
+
+Reading your notes aloud is still reading. If your eyes are on the page and you simply pronounce the sentences, you are practising recognition and pronunciation, not recall. The useful version hides the source and asks you to generate the content. That can feel awkward at first, especially if you are in a shared room. Whisper, use a voice recorder or find a quiet corner. The difficulty is part of the method; a fluent recitation from an open page is not the goal.
+
+Turn silent habits into spoken recall
+Silent habit | Spoken version | What it trains |
+
+Rereading a summary | Close it and say the summary from memory | Retrieval and organisation |
+
+Highlighting a diagram | Describe the diagram with your eyes shut or turned away | Recall of parts and order |
+
+Reading a definition | Define the term aloud, then give an example | Definition plus application |
+
+Thinking through a quiz | Answer the question aloud before checking | Committed recall and correction |
+
+Passively finishing a chapter | Say the main claim and one limitation | Understanding and critique |
+
+## Make it easier with oral recall rubrics
+
+A spoken answer is harder to mark than a multiple-choice choice. That is why oral recall works best with a short rubric. For a topic, write three points a strong answer should include, such as a definition, a mechanism and an example. After explaining aloud, check whether you covered each point in meaning. You do not need the exact words. This kind of checking makes spoken practice useful for essay subjects as well as science and languages.
+
+## Voice study in Zivo
+
+Zivo is a voice-first AI tutor, so spoken study is part of the main workspace rather than an add-on. Tap the orb and speak; your words appear in the thread while you talk and Zivo answers with a clear explanation or follow-up question. You can use the tutor for spoken recall checks, ask for a quick quiz and explain your answer by voice before seeing feedback. For longer study sessions, a two-host recap or a short spoken explanation can serve as a warm-up, while the Review Room collects the ideas that need another visit. Speech is processed by DeepInfra cloud APIs, so your audio is sent to DeepInfra when voice is used.
+
+## Common mistakes when studying out loud
+
+The first mistake is reading from notes and calling it recall. Hide the source. The second is trying to explain a whole unit in one go. Choose one concept and aim for two short paragraphs. The third is moving on immediately after a gap. Stop, look at only the missing piece and retry aloud once. Finally, do not skip the written follow-up. A question on paper or a card in your review queue makes sure the spoken session connects to a later review.
+
+- Explain without looking, then check the source.
+
+- Use a three-point rubric to judge your own answer.
+
+- Retry only the gap before moving to another idea.
+
+- Schedule a short written or spoken check for a later day.
+
+## Frequently asked questions
+
+### Is studying out loud better than studying silently?
+
+It can be, because speaking adds a clear retrieval attempt and makes gaps audible. Silent recall also works. The key feature is answering from memory, not the volume of your voice.
+
+### What if I feel embarrassed to speak while studying?
+
+Whisper, use a voice note or practise in a private space. A pretend listener or a tutor that asks one follow-up question can help you keep going. A two-minute spoken explanation is enough to start.
+
+### Does reading notes aloud count as active recall?
+
+Usually not. Reading aloud with the page visible is a reading task. Close the notes and explain from memory, then reopen them only to check.
+
+### How does Zivo handle spoken explanations?
+
+Zivo transcribes your speech through DeepInfra Nemotron, sends your turn to the tutor and can reply with text and synthesized speech. You can type instead if you prefer a text-only session.
+
+## Try one minute right now
+
+Pick a topic you studied within the last day. Turn away from your notes and explain it aloud for sixty seconds. When you stop, write one sentence about what was clear and one question about what was not. That question becomes your next review prompt. If you want a listener, tap the orb in Zivo and explain it there; a follow-up question will show you what to check next.
+
+## Sources and further reading
+
+- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology PubMed
+
+- Retrieval Practice Produces More Learning than Elaborative Studying with Concept Mapping PubMed
+
+- How Zivo teaches - voice-first tutoring and oral recall Zivo
+
+Try it in Zivo
+
+## Say it out loud with Zivo.
+
+Tap the orb, explain a topic in your own words and get a follow-up question or a quick check based on what you said.
+
+Talk it through Quiz me instead
+
+Study this with Zivo
+Bring your notes, get a clear explanation, a quick check and review reminders.
+Talk it through
+
+Editorial note
+Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
+
+Keep learning
+
+## Related guides
+
+Learning Science 26 December 2026 · 7 min read
+
+### How to Learn Faster: 9 Evidence-Based Techniques That Actually Work
+
+Nine practical, research-backed study techniques that help you learn faster and remember longer, with a first move for each one.
+Read article ↗
+
+Learning Science 24 December 2026 · 5 min read
+
+### Active Recall vs Rereading: Why Testing Yourself Beats Highlighting
+
+Rereading feels easy and familiar. Active recall makes your brain retrieve ideas from scratch. Here is why testing yourself wins and how to start in five minutes.
+Read article ↗
+
+Learning Science 20 December 2026 · 6 min read
+
+### The Feynman Technique, Step by Step (With a Simple Example)
+
+How to use the Feynman Technique to find gaps in your understanding, with a simple worked example and four steps you can finish in ten minutes.
+Read article ↗
+
+
+---
+
+Study Systems
+
+# How to Take Study Notes That Actually Help You Remember
+
+Most study notes are transcripts. Better notes turn ideas into questions, summaries and examples you can retrieve later. Here is a practical note system.
+
+Study Systems By Zivo Learning Team · 10 December 2026 · 6 min read
+
+Good notes become questions, not transcripts.
+
+The short answer
+
+Effective study notes are short cues for recall, not a copy of the lecture. Capture only the main idea and a few key details, write a summary in your own words, turn each heading into a question and review the questions from memory later. The note page is a prompt for your future self, not a replacement for thinking.
+
+## Key takeaways
+
+- Notes should be selective; capture headings, causes and examples, not every sentence.
+
+- Write a one-line summary in your own words after each section.
+
+- Turn headings and summaries into recall questions.
+
+- Leave white space for examples, diagrams and later corrections.
+
+A lecture moves quickly, so the hand writes down what the voice says. By the end of class you have six full pages and very little idea about what the six pages are for. Two weeks later, the notes are clear evidence that you attended, but they are not a tool you can study from without rereading every line.
+
+Study notes are useful when they do two jobs: they store a compact version of the ideas and they make your future self retrieve those ideas. That means the page should leave room for your brain. You do not need pretty handwriting or a new app. You need a simple pattern that works in a lecture hall, a train or a quiet desk.
+
+## What should go into a study note
+
+Think of each note page as three kinds of information. The first is the skeleton: headings, definitions and the order of a process. The second is relationship: cause and effect, comparisons and conditions. The third is a cue you can use later: an example, a diagram, a question or a short summary. Everything else is optional. A direct quote from a slide is usually a sign that the idea has not yet been put into your own words.
+
+- Main idea first, then a few supporting details.
+
+- One concrete example for each abstract rule.
+
+- A small mark for anything the teacher stressed or repeated.
+
+- A question in the margin where the explanation is unclear.
+
+## Use a simple three-zone layout
+
+The Cornell note layout is popular because it makes room for retrieval. Draw a vertical line about one quarter of the way across the page. Use the narrow left column for questions and keywords, the wide right column for notes, and a strip at the bottom for a two-sentence summary written after the lecture. When you review, cover the right column and answer from the left column cues. You can use the same idea in a plain notebook, a notes app or a split tablet page.
+
+### The three-zone page in practice
+
+- 01
+Before class: add one question
+Write a single question at the top of the page about what you expect the session to answer.
+
+- 02
+During class: take sparse notes
+Use short phrases and arrows. Leave a blank line when something is confusing and keep writing.
+
+- 03
+After class: write questions and a summary
+Within a day, put a recall question beside each main heading and write a two-sentence summary at the bottom from memory.
+
+- 04
+Review: cover the notes and answer
+Answer from the left cues on paper or aloud, then check the right column and correct your gaps.
+
+The ten-minute clean-up
+
+Soon after a class, spend ten minutes turning headings into questions and writing a short summary without checking your notes first. Then check and fill only the gaps. This single step converts a raw transcript into a study tool.
+
+## Write summaries from memory first
+
+A summary is not a shorter transcription. Close the page and explain the main idea in two or three sentences from memory. Then open your notes to check what you missed. This small act of retrieval is far more useful than copying a heading into a new document. If your summary has the steps in the wrong order or misses a condition, you have found the exact thing to review.
+
+## What about digital notes and handwritten notes?
+
+Both can work. Paper slows you down and makes turning a page into a question feel natural. Digital notes are easy to search, reorganise and export. The format matters less than the structure. If you type, turn off autopilot transcription. Use headings, bullets and questions, and keep each topic to one screen. If you write on paper, do not spend the lesson decorating. Capture relationships, leave white space for examples and mark gaps in the margin so you can fill them later.
+
+## Turn hashtags and highlights into prompts
+
+Convert note fragments into recall prompts
+What you wrote | Better note cue | What it asks later |
+
+Enzymes denature at high heat | Why do enzymes stop working at very high temperature? | Cause and consequence |
+
+Cell membrane | Which parts of the membrane let substances pass, and how? | Structure and function |
+
+Three stages of a process | Write the order of the three stages from memory | Order recall |
+
+Formula: F = ma | When does F = ma apply, and what does each letter stand for? | Condition and meaning |
+
+History: 1789 | Which two causes started the 1789 crisis in France? | Link event to cause |
+
+## Notes should change when you learn more
+
+A note page is not finished after class. When a lesson or quick check reveals a gap, add a small correction in the margin rather than rewriting everything. If a diagram helps, draw it beside the relevant paragraph. If an idea connects to an earlier chapter, write the connection on both pages. The goal is to make your notes easier to use, not more decorative. Your future self should be able to cover the detailed column and answer from the cues within a few weeks.
+
+## How Zivo can help between class and exam
+
+Zivo can take your uploaded notes or a pasted lecture transcript and turn it into four study formats in Notes studio: study notes, a one-page revision sheet, flashcards and a short quiz. The output is editable, so you can change wording to match what your teacher said and add your own examples. You can also ask Zivo to explain one note bullet aloud, draw a process as a diagram or save a tricky definition for spaced review. Treat the generated notes as a first draft; the edits you make in your own words are part of the learning.
+
+## Common note-taking mistakes
+
+The biggest mistake is writing too much. If you spend the whole class copying every slide, you have little attention left to notice when an idea is confusing. A second mistake is saving notes without ever turning them into questions. A third is keeping separate systems: rough pages in one notebook, summaries in another folder and no clear place to look before a test. Pick one place for each subject and use the same question-and-summary pattern in every lesson so your review takes minutes to set up.
+
+## Frequently asked questions
+
+### Should I copy the textbook into my notes?
+
+No. Use the textbook as a reference and keep notes selective. Write the main idea, one example and a question you can answer later. Copying long passages usually takes too much time and gives a false sense of understanding.
+
+### Are Cornell notes better than normal notes?
+
+The Cornell layout is one useful structure, not a magic format. Its real benefit is separating cues from details and adding a summary. Any layout that puts questions beside notes works.
+
+### How long after class should I review my notes?
+
+A short clean-up within a day is ideal: write the summary from memory, add questions and fix gaps. Then plan a brief recall review a few days later.
+
+### Can I use voice notes instead of writing?
+
+Yes for a quick spoken recap or explanation. Record a short summary without reading, then check the details. Spoken recall is useful when writing is slow, provided you still compare your answer with the source.
+
+## Try it with your next page of notes
+
+Choose one existing page of notes. Cover the detail side, answer two headings from the margin and write a two-sentence summary at the bottom without looking. If you find gaps, mark them and return to the source. Then set a reminder to answer those same questions in a few days. A single page rebuilt into questions is usually more valuable than ten pages tidied into a nicer font.
+
+## Sources and further reading
+
+- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology PubMed
+
+- Retrieval Practice Produces More Learning than Elaborative Studying with Concept Mapping PubMed
+
+- Zivo FAQ - study blocks and review Zivo
+
+Try it in Zivo
+
+## Turn rough notes into study materials.
+
+Bring a page or PDF to Zivo and turn it into notes, flashcards, a revision sheet or a quiz.
+
+Build notes in Zivo Quiz me instead
+
+Study this with Zivo
+Bring your notes, get a clear explanation, a quick check and review reminders.
+Build notes in Zivo
+
+Editorial note
+Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
+
+Keep learning
+
+## Related guides
+
+Study Systems 22 December 2026 · 6 min read
+
+### Spaced Repetition: A Simple Review Schedule That Sticks
+
+A practical spaced repetition schedule for students, why expanding intervals work and how to adjust the plan when a topic feels shaky.
+Read article ↗
+
+Study Systems 12 December 2026 · 6 min read
+
+### How to Make Flashcards That Work (Rules, Examples and Mistakes)
+
+Good flashcards ask one precise question and make you retrieve the answer. Bad cards feel familiar. Learn rules, examples and fixes for cards that keep failing.
+Read article ↗
+
+Study Systems 30 November 2026 · 7 min read
+
+### How to Focus While Studying: 8 Practical Ways to Start Deep Work
+
+Eight grounded ways to make focus easier: remove friction, define a small task, use short focus blocks, protect breaks and plan your return.
+Read article ↗
+
+
+---
+
+Learning Science
+
+# Interleaving: Why Mixing Topics Makes Learning Stick
+
+Interleaving means mixing related topics or problem types in one practice session. Learn when it helps, when it does not and how to try it without frustration.
+
+Learning Science By Zivo Learning Team · 16 December 2026 · 6 min read
+
+Mixed practice asks your brain to choose the right method.
+
+The short answer
+
+Interleaving is practice that mixes related topics or problem types instead of doing one type in a solid block. It feels harder and can lower confidence during practice, yet it helps learners choose the right method and remember ideas when questions are mixed on a test.
+
+## Key takeaways
+
+- Interleaving mixes related problem types in one session.
+
+- It trains discrimination: deciding which idea or method a question needs.
+
+- Start with topics you already understand at least a little.
+
+- Mix selectively; brand-new topics may need a short block first.
+
+A student practises ten questions on one kind of problem, then ten on the next kind. The pages look orderly and the answers come smoothly. On the test, the questions arrive in no clear order. The student has to stop first and ask: which method does this one need? That extra decision is where many marks are won or lost, and blocked practice barely practises it.
+
+Interleaving is the simple change of mixing related topics or question types inside one practice session. Instead of doing all of topic A, then all of topic B, you alternate A and B in a planned sequence. The session may feel rougher at first. That roughness is often a sign that useful discrimination is taking place.
+
+## What interleaving looks like in practice
+
+Suppose you are learning three related statistical tests. Blocked practice gives you six questions from test one, then six from test two, then six from test three. Interleaved practice gives you a shuffled set where each question looks similar at first and the correct choice depends on the details. In mathematics, it might mean mixing volume problems, ratio problems and substitution problems. In a language, it might mean rotating vocabulary recall, sentence translation and verb-form choice. In biology, it might mean comparing two processes that are easy to confuse.
+
+- Blocked practice builds familiarity with one procedure.
+
+- Interleaved practice builds the ability to select and apply the right procedure.
+
+- A mixed set makes you notice the features that separate two similar ideas.
+
+## Why mixing helps memory and discrimination
+
+In a study of mathematics practice, Rohrer and Taylor found that mixing problem types in a practice set led to better test performance than blocked practice, even though students felt less confident during the mixed work. This pattern appears in other learning studies too. There are two main explanations. First, each question requires you to retrieve the relevant method instead of repeating the most recent one. Second, comparing near-neighbours helps you notice the small differences that tell them apart.
+
+Interleaving also adds spacing. Returning to topic A after working on topic B creates a short gap and a fresh retrieval. That makes mixed practice a useful combination of two study principles rather than a separate trick. It is not about random switching every minute. Questions stay connected to one another so your brain has something meaningful to compare.
+
+Expect a confidence dip
+
+The first mixed practice session often has more errors than a blocked set. That is normal. Doing a block first to learn a procedure, then mixing it in later sessions gives you both accuracy and flexible recall.
+
+## When blocking is the better choice
+
+Interleaving is a poor fit for the very first minutes with a brand-new skill. If you have never used a formula or followed a proof pattern, doing a short block of three or four clean examples helps you build a correct model. Once you can reproduce the steps with modest help, switch to mixed practice. The pattern is: learn a method in a small block, then interleave it with an old one. This is also how many teachers use faded worked examples before independent problems.
+
+The other case for blocking is pure vocabulary drilling or simple fact recall where there is nothing to discriminate. Even then, mixing topics in a review session has benefits for spacing and cue variety, but you do not need to force unrelated subjects together. Choose related topics where a learner could genuinely confuse the two methods or ideas.
+
+## A simple way to start interleaving
+
+### Your first mixed set
+
+- 01
+Choose two or three related topics
+Pick topics from the same chapter or family where the question formats look alike. Two is enough to start.
+
+- 02
+Write or collect a small question bank
+Prepare three to five questions per topic before you mix them. Use fresh questions where you can, not only examples already solved.
+
+- 03
+Shuffle in advance
+Mix the questions but keep each one labelled only with its wording, not the method name. The question itself should tell you which tool applies.
+
+- 04
+Explain the choice after each answer
+Before checking the solution, say which method you chose and why. That sentence is the skill interleaving builds.
+
+- 05
+Review the misses
+Write a short rule for each mix-up, such as the term or condition that tells the two cases apart.
+
+## Examples across subjects
+
+What to mix in common subjects
+Subject | Mix these together | Skill it builds |
+
+Maths | Two or three problem types from one unit | Choosing the right method from the wording |
+
+Physics | Similar-looking force or energy scenarios | Selecting the correct model and assumptions |
+
+Chemistry | Related reaction types or calculations | Matching conditions to the correct approach |
+
+Language | Vocabulary recall, sentence translation and verb forms | Flexible use of words in context |
+
+Biology | Two similar processes such as diffusion and osmosis | Separating definitions and examples |
+
+## Use Zivo to make mixed practice easier
+
+Zivo can generate a short mixed check from two topics you bring in a session, and its explanations can name the tempting trap behind a wrong option. After a mixed quiz, save the questions you missed to review rather than testing the same set again right away. The review queue will bring them back later, while a new mixed check can test whether you can still tell the ideas apart.
+
+## Common mistakes with interleaving
+
+The first mistake is mixing too much at once. Three related topics with similar formats is enough; ten unrelated ones turns practice into noise. The second is mixing before you can do each type at all, which creates errors without useful clues. The third is skipping the explanation step. A wrong answer in a mixed set is only helpful if you say why you chose the wrong method and what feature should have pointed you elsewhere. Keep the sets short, write the distinction rule down and space the next mixed practice for a later day.
+
+## Frequently asked questions
+
+### Does interleaving work for every subject?
+
+It helps most when two or more ideas or procedures look similar and must be told apart. For brand-new skills, start with a short block, then interleave once the basics are usable.
+
+### Why do I do worse when I mix topics?
+
+Mixed practice requires you to choose a method, not simply repeat the last one. More errors during practice are expected, as long as you review them and give yourself time to improve.
+
+### How many topics should I mix?
+
+Begin with two related topics and three to five questions each. Add a third only when the distinctions between the first two feel clear.
+
+### Is interleaving better than spaced repetition?
+
+They solve different parts of the problem. Spacing decides when you review; interleaving decides which related ideas share a session. They work well together.
+
+## Mix two topics this week
+
+Pick two related topics from a subject you are studying. Prepare a short shuffled set and answer each question by first naming the method you will use. Check your answers, write one distinction rule for each mistake and bring the missed items back after a day. The mixed set may feel less smooth than a neat block. That extra decision work is the part that makes the idea stick when the test arrives.
+
+## Sources and further reading
+
+- The shuffling of mathematics problems improves learning Springer
+
+- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology PubMed
+
+- The Learning Scientists - Six Strategies for Effective Learning The Learning Scientists
+
+Try it in Zivo
+
+## Mix two topics in a quick Zivo quiz.
+
+Ask for a short mixed quiz on two topics you already studied, then explain each answer you miss and retry after a gap.
+
+Try a mixed quiz Quiz me instead
+
+Study this with Zivo
+Bring your notes, get a clear explanation, a quick check and review reminders.
+Try a mixed quiz
+
+Editorial note
+Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
+
+Keep learning
+
+## Related guides
+
+Learning Science 26 December 2026 · 7 min read
+
+### How to Learn Faster: 9 Evidence-Based Techniques That Actually Work
+
+Nine practical, research-backed study techniques that help you learn faster and remember longer, with a first move for each one.
+Read article ↗
+
+Learning Science 24 December 2026 · 5 min read
+
+### Active Recall vs Rereading: Why Testing Yourself Beats Highlighting
+
+Rereading feels easy and familiar. Active recall makes your brain retrieve ideas from scratch. Here is why testing yourself wins and how to start in five minutes.
+Read article ↗
+
+Learning Science 20 December 2026 · 6 min read
+
+### The Feynman Technique, Step by Step (With a Simple Example)
+
+How to use the Feynman Technique to find gaps in your understanding, with a simple worked example and four steps you can finish in ten minutes.
+Read article ↗
+
+
+---
+
+Study Systems
+
+# Spaced Repetition: A Simple Review Schedule That Sticks
+
+A practical spaced repetition schedule for students, why expanding intervals work and how to adjust the plan when a topic feels shaky.
+
+Study Systems By Zivo Learning Team · 22 December 2026 · 6 min read
+
+Small reviews at growing gaps keep memory easier to reach.
+
+The short answer
+
+Spaced repetition means reviewing an idea at growing intervals instead of once. A simple schedule is to check it the same day, again in two to three days, then after a week, two weeks and a month. Each short recall session makes the next one easier and keeps the idea available for exams.
+
+## Key takeaways
+
+- Review soon after learning, then at expanding intervals.
+
+- Keep each review short and retrieval-first: answer before checking.
+
+- If a topic feels shaky, shorten the next gap instead of cramming.
+
+- A review queue removes the guesswork about what to study today.
+
+You learn a formula on Monday, answer it correctly in class and then miss it on a test three weeks later. Nothing dramatic happened in between. The idea simply became harder to reach. Spaced repetition solves that ordinary forgetting problem by planning a few short return visits at the moments when your memory needs a nudge.
+
+It is not a trick for memorising random facts only. It works for definitions, diagrams, worked steps, vocabulary, formulas and the main claims of a course. The schedule below is simple enough to use with a notebook and strong enough to power a flashcard app.
+
+## Why spacing beats one long review
+
+When you review an idea immediately after learning it, it is already fresh. Pulling it out again costs little effort, so it does not build much resistance. Leave a small gap and the route becomes a little quieter. Retrieving after that gap takes more work, and that effort strengthens the memory. In a review of distributed practice research, Cepeda and colleagues found that spreading study across spaced sessions produced better recall than massing it together.
+
+This is why cramming can feel effective in the moment yet fade quickly. You get many smooth reviews while the material is still in front of you, but never ask your memory to find it after a gap. Short reviews on several days create more durable access than one long evening.
+
+A small gap is useful
+
+If you have to pause for a few seconds before answering a review question, that is a good sign. Use the pause, give your best answer, then check. The effort of searching for the idea is what makes the next recall more likely.
+
+## A simple spaced repetition schedule
+
+Starter schedule for one topic; adjust the later gaps after you see how each review feels
+Review | When | Task | Time |
+
+First check | Later the same day | Close notes and explain the main idea aloud | 3 minutes |
+
+Second check | 2 or 3 days later | Answer three questions from memory | 5 minutes |
+
+Third check | 7 days later | Blank-page brain dump, then correct it | 8 minutes |
+
+Fourth check | 14 days later | Mix this topic with two older topics | 10 minutes |
+
+Fifth check | 30 days later | One application problem and a teach-back | 10 minutes |
+
+Treat the gaps as a starting point, not a law. An easy topic can drift out to three weeks or longer. A shaky formula may need a return tomorrow before the usual schedule resumes. The direction always matters more than the exact dates: successful recall should push the next review further away, while a miss should bring it back sooner.
+
+### Set up one topic in five minutes
+
+- 01
+Write one clear question per idea
+Use small prompts such as 'What does this enzyme do?' or 'How do I choose this method?' instead of copying whole paragraphs.
+
+- 02
+Answer without looking
+Say or write your answer, then check the source and mark one part you missed.
+
+- 03
+Choose the next date
+If the answer was correct and reasonably quick, move to the next longer gap. If it was shaky, repeat sooner.
+
+- 04
+Put the date where you will see it
+Use a calendar reminder, a paper box or a review queue. If it is not visible on the day, it will quietly disappear.
+
+## What to do after a missed review
+
+Missing a question is information, not a verdict. First check how you answered: did you miss a fact, mix two terms or understand the process wrongly? Fix only that piece. Then write a fresh question for the same idea and try it again tomorrow before returning to the normal schedule. Do not dump the whole chapter back into tonight's pile. Small corrections keep the routine light enough to continue.
+
+## How to mix topics without confusing yourself
+
+Spaced repetition tells you when to review. Interleaving tells you what to mix inside a session. Once an idea is no longer new, let a review set include questions from two or three related topics. Mixing forces you to decide which method or concept applies. That decision is often the exact skill an exam tests. Keep separate topics close together in the same review session and label each question clearly.
+
+## How Zivo runs the schedule for you
+
+In Zivo, every stored quick check and flashcard deck becomes a review item in the Learning Ledger. After you answer, a deterministic scheduler updates the next due date. Again brings the item back in about 10 minutes. Hard and Good increase the interval gradually, and Easy moves it further out. The Review Room mixes due items across topics, so you do not have to remember which chapter is waiting today.
+
+- Ask Zivo for a quick check after an explanation or upload.
+
+- Answer the review item honestly before checking the explanation.
+
+- Use a short daily review session instead of waiting for a giant weekend backlog.
+
+## Why consistency matters more than a perfect app
+
+A review schedule only works if the reviews happen. Keep the bar low: five questions on a busy day is better than skipping the whole queue because you cannot do thirty. A paper card box, a calendar tick list or Zivo's due queue all work for the same reason. When tomorrow arrives, the next items are already chosen, so you spend your energy answering rather than deciding what to study.
+
+## Frequently asked questions
+
+### How many times should I review a topic?
+
+Plan several short reviews at growing gaps, for example later the same day, in a few days, after a week, after two weeks and after a month. Adjust the later gaps based on how easily you recall the idea.
+
+### What if I review too late and forget everything?
+
+Shorten the next gap and check the source briefly. Then try a fresh recall from memory. A missed review is a prompt to adjust the schedule, not a reason to restart the whole subject.
+
+### Can I use spaced repetition for maths and science?
+
+Yes. Review definitions, formula conditions, diagram labels and the first step of common problem types. Pair those cards with fresh worked problems so recall connects to solving.
+
+### Do I need software for spaced repetition?
+
+No. A notebook with dated boxes or a calendar can run the same idea. A review queue is convenient because it handles the dates and mixes due topics for you.
+
+## Start one small loop today
+
+Choose one topic you learned this week. Write three recall questions, answer them from memory and plan the next check for two days from now. If you use Zivo, ask for a quick check and let the Review Room keep the dates. Repeat the loop for one new topic each day and the schedule quickly becomes a quiet part of your week, not an extra project.
+
+## Sources and further reading
+
+- Distributed practice in verbal recall tasks: A review and quantitative synthesis PubMed
+
+- Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology PubMed
+
+- How Zivo teaches - spaced review and the Learning Ledger Zivo
+
+Try it in Zivo
+
+## Let Zivo schedule the next review.
+
+Ask Zivo for a quick check or flashcard set, then answer the due items in the review queue at the moment they start to fade.
+
+Start a review loop Quiz me instead
+
+Study this with Zivo
+Bring your notes, get a clear explanation, a quick check and review reminders.
+Start a review loop
+
+Editorial note
+Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
+
+Keep learning
+
+## Related guides
+
+Study Systems 12 December 2026 · 6 min read
+
+### How to Make Flashcards That Work (Rules, Examples and Mistakes)
+
+Good flashcards ask one precise question and make you retrieve the answer. Bad cards feel familiar. Learn rules, examples and fixes for cards that keep failing.
+Read article ↗
+
+Study Systems 10 December 2026 · 6 min read
+
+### How to Take Study Notes That Actually Help You Remember
+
+Most study notes are transcripts. Better notes turn ideas into questions, summaries and examples you can retrieve later. Here is a practical note system.
+Read article ↗
+
+Study Systems 30 November 2026 · 7 min read
+
+### How to Focus While Studying: 8 Practical Ways to Start Deep Work
+
+Eight grounded ways to make focus easier: remove friction, define a small task, use short focus blocks, protect breaks and plan your return.
+Read article ↗
+
+
+---
+
+Zivo Guides
+
+# Turn Your Notes Into a Study System With Zivo
+
+A step-by-step walkthrough for turning lecture notes or a PDF chapter into explanations, quick checks, flashcards, diagrams and spaced review in Zivo.
+
+Zivo Guides By Zivo Learning Team · 28 November 2026 · 6 min read
+
+From a PDF or notebook page to a repeatable study loop.
+
+The short answer
+
+To turn notes into a study system in Zivo, upload or paste the material, ask for a clear explanation of one section, request a quick check and save missed items to the review queue. Use Notes studio for editable notes, a revision sheet, flashcards or a quiz, and ask for a simple diagram when a process is easier to see.
+
+## Key takeaways
+
+- Start with one section or chapter, not a whole semester of files.
+
+- Ask for a plain explanation plus one quick check before moving on.
+
+- Turn the material into editable notes, flashcards or a quiz.
+
+- Let the review queue schedule short return visits for missed ideas.
+
+A notebook page or a PDF chapter is raw material. To make it useful for memory, you need a short loop: understand the idea, answer a question about it, repair what you missed and revisit the idea later. Doing that with separate folders, apps and paper notes gets messy fast. This guide shows a simple version of the whole loop inside Zivo, using one chapter as the example.
+
+Zivo is a voice-first AI tutor hosted at zivo.fyi. You can type or talk, upload your own files and ask questions in a thread. It is free during early access with daily quotas and uses a verified Google sign-in. You do not need to change your whole study routine at once; pick one real topic and run the steps below.
+
+## Step 1: upload one focused source
+
+Open Zivo and attach the notes, PDF, DOCX, text file, Markdown file or image for the chapter you are working on. Supported uploads include PDF, DOCX, TXT, Markdown, CSV, JSON, HTML and images, with a one gigabyte per file limit. Ask one specific question about a section rather than 'teach me everything'. For example: 'Explain how the three stages of this process work, using the example from section two.' Zivo prioritises the attached document, so the answer stays close to your course material.
+
+Start small on purpose
+
+One chapter with five clear questions is easier to review than ten PDFs with no destination. Add the next chapter after you have finished one check and one review visit for the first.
+
+## Step 2: understand before you test
+
+Ask for an explanation in plain language with one example and, if useful, one diagram. If a sentence in the reply feels dense, ask a follow-up: 'Explain that with a simpler analogy' or 'Show me where the formula comes from'. Keep the explanation short enough that you could teach it back in two sentences. The goal is a usable model, not the longest answer in the thread.
+
+When a process has parts in a particular order, a diagram can help more than another paragraph. Ask Zivo to draw it, then look at the labels and explain each step in your own words. Later you can use the diagram in a hide-label check or redraw it from memory to test recall.
+
+## Step 3: take a quick check and repair one gap
+
+After the explanation, ask for a single quick-check question. Answer it before you ask to see the explanation; if you are in a voice session, say your answer aloud. Zivo can respond with feedback and explain the common misconception behind a tempting wrong option. If you miss it, ask for one more example of the same idea rather than moving immediately to a new topic. Do not worry about a low score; the missed item is the most useful part of the session.
+
+### The core loop in four moves
+
+- 01
+Explain
+Ask for a plain-language explanation of one section, with an example from your source.
+
+- 02
+Check
+Request a quick check and answer it from memory before reading the feedback.
+
+- 03
+Repair
+For a missed question, ask for a simpler example or a short explanation of the exact gap.
+
+- 04
+Save
+Keep the missed idea as a review item so it returns after a gap.
+
+## Step 4: turn the chapter into editable study material
+
+Use Notes studio when you want the chapter in a format you will reuse. It can turn a source into four outputs: study notes, a one-page revision sheet, flashcard decks and a multiple-choice quiz. You can choose a handwriting style and paper layout for notes, or open the flashcard and quiz outputs as editable study blocks. Edit generated wording to match your teacher's definitions and add one local example of your own.
+
+Which Zivo output to choose for a task
+You need to | Use in Zivo | Then |
+
+Understand a tricky section | Tutor explanation plus a diagram | Ask one quick check |
+
+Make a one-page summary | Notes studio revision sheet | Turn headings into recall questions |
+
+Memorise key facts | Flashcard deck or quick checks | Answer from memory, schedule review |
+
+Test exam-style recall | Quiz or practice question pack | Review misses and retry after a gap |
+
+Listen while commuting | Audiobook or audio lesson | Take one quick check afterwards |
+
+A good habit is to keep the generated study material as a draft and then make three edits: fix any definition that is not how your course uses it, cut a detail you do not need to recall and add a question you would expect on a test. Those edits make the material yours and give you a reason to read it closely.
+
+## Step 5: put missed ideas into spaced review
+
+Saving a quiz or flashcard is the step that turns a good explanation into a study system. In Zivo, every stored quick check and flashcard deck becomes a review item in the Learning Ledger. A scheduler sets when it comes back: Again brings an item back in about ten minutes, Hard and Good gradually widen the gap and Easy moves it further out. The Review Room mixes due items across topics, so a short daily visit produces useful retrieval instead of rereading one chapter again.
+
+- Answer the item from memory before opening the explanation.
+
+- Rate your recall honestly; a difficult item should come back sooner.
+
+- When you miss twice, split the item or ask Zivo for a clearer explanation.
+
+- Keep review sessions short and return on the next due day.
+
+## Step 6: review the week, not just the chapter
+
+At the end of the week, open Progress and the Learning Map to see which topics are due and which have held up over several reviews. Use one quick conversation to explain the weakest topic from memory. If a diagram or formula is still hard to produce, ask for a fresh example and rewrite the review question. The point of the system is not to collect files. It is to make the next study session obvious: open the due items, answer, check and move on.
+
+## A note on privacy and accuracy
+
+Your chats, uploaded sources and review state live in your Zivo workspace. Speech uses DeepInfra cloud APIs when you use voice, and model explanations run through Pi with your selected Command Code or OpenCode Go plan. Zivo can be wrong, like any study aid. Check important facts against your original notes or a trusted source, especially before an exam or submission. The best results come when you stay in charge of the answer.
+
+## Frequently asked questions
+
+### Can Zivo quiz me from my own notes?
+
+Yes. Attach your notes or a PDF in a conversation, ask a specific question and request a quick check. Notes studio can also turn a source into editable flashcards and a multiple-choice quiz.
+
+### How do I turn notes into flashcards?
+
+Use Notes studio and choose flashcards, or ask Zivo to create a set from the material. Edit the cards so each one tests one idea, then save the deck so it can enter the review queue.
+
+### Does Zivo work offline?
+
+No. Zivo is online-only and needs a connection for the workspace, file processing, speech and model calls. It works in modern browsers and can be installed as a PWA.
+
+### What happens to the files I upload?
+
+Uploaded documents are extracted and stored in your PostgreSQL workspace, which is separate for each hosted account. Text used to answer a question is sent through Pi to your selected model provider; audio and reply text go to DeepInfra when voice is used.
+
+## Try the loop with one chapter today
+
+Choose one chapter you need to know for an upcoming test. Upload it, ask for a plain explanation of one section, answer one quick check and save what you miss. Turn the section into a small editable revision sheet or flashcard set. Then close the laptop and come back when the review item is due. One focused loop is a better place to start than a perfect folder structure.
+
+## Sources and further reading
+
+- How Zivo teaches - the tutoring loop and Learning Ledger Zivo
+
+- Zivo FAQ - documents, speech and review Zivo
+
+- Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention PubMed
+
+Try it in Zivo
+
+## Bring one chapter to Zivo.
+
+Upload your notes or paste a section, ask for a clear explanation and a quick check, then save what you miss for review.
+
+Open Zivo free Quiz me instead
+
+Study this with Zivo
+Bring your notes, get a clear explanation, a quick check and review reminders.
+Open Zivo free
+
+Editorial note
+Written by the Zivo Learning Team. Researched and edited by the Zivo Learning Team. Learning advice here is general study guidance, not medical or exam-outcome advice.
+
+Keep learning
+
+## Related guides
+
+Zivo Guides 26 November 2026 · 8 min read
+
+### How to Remember Numbers: The 00 to 99 Peg System
+
+Turn digits into characters, pairs into scenes and scenes into a story. A step-by-step explanation of the 00 to 99 number peg method and how to practise it.
+Read article ↗
+
+Learning Science 26 December 2026 · 7 min read
+
+### How to Learn Faster: 9 Evidence-Based Techniques That Actually Work
+
+Nine practical, research-backed study techniques that help you learn faster and remember longer, with a first move for each one.
+Read article ↗
+
+Learning Science 24 December 2026 · 5 min read
+
+### Active Recall vs Rereading: Why Testing Yourself Beats Highlighting
+
+Rereading feels easy and familiar. Active recall makes your brain retrieve ideas from scratch. Here is why testing yourself wins and how to start in five minutes.
+Read article ↗

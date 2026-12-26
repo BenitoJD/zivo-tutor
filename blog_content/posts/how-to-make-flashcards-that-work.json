@@ -1,0 +1,173 @@
+{
+  "slug": "how-to-make-flashcards-that-work",
+  "title": "How to Make Flashcards That Work (Rules, Examples and Mistakes)",
+  "excerpt": "Good flashcards ask one precise question and make you retrieve the answer. Bad cards feel familiar. Learn rules, examples and fixes for cards that keep failing.",
+  "quick_answer": "A good flashcard asks one small, precise question and makes you produce the answer from memory. Write one idea per card, use your own words, prefer short questions or cloze sentences and review cards at spaced intervals. Retire cards that keep failing by splitting the idea into smaller pieces.",
+  "key_takeaways": [
+    "One card, one idea: each card should test a single fact or connection.",
+    "Write prompts that require recall, not just recognition.",
+    "Use your own words and add a small example or context cue.",
+    "Split or rewrite cards you miss repeatedly instead of forcing them."
+  ],
+  "category": "study-systems",
+  "tags": ["flashcards", "active recall", "spaced repetition", "study notes", "memory"],
+  "seo_title": "How to Make Flashcards That Work: Rules and Examples",
+  "seo_description": "How to make flashcards that work: one-idea cards, active recall prompts, good and bad examples, cloze rules and spaced review habits.",
+  "published_at": "2026-12-12T09:00:00+05:30",
+  "updated_at": "2026-12-12T09:00:00+05:30",
+  "cover_caption": "A flashcard is a question that makes memory work, not a mini summary.",
+  "cta": {
+    "heading": "Turn your notes into review cards.",
+    "body": "Bring a chapter or pasted notes to Zivo, generate a flashcard set and let the review queue schedule the checks.",
+    "button_label": "Make cards in Zivo",
+    "prompt": "Turn one topic I am studying into flashcards and schedule them for review"
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "You open a deck you made a week ago. The first card has a paragraph on the front and a longer paragraph on the back. You read the front, recognise the topic and flip the card. It feels like a review. A proper test asks you to answer before you flip, and the card should make that possible."
+    },
+    {
+      "type": "paragraph",
+      "text": "Flashcards are not supposed to summarise a subject. They are prompts for retrieval. The best cards are short, specific and slightly uncomfortable because they require you to produce something from memory. Here are the rules that make that happen, with examples you can reuse."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Seven rules for effective flashcards"
+    },
+    {
+      "type": "list",
+      "style": "number",
+      "items": [
+        "One idea per card. If the answer has three unrelated parts, make three cards.",
+        "Ask a specific question that has one clear answer.",
+        "Write in your own words, not copied textbook sentences.",
+        "Add a small context cue when a term is ambiguous.",
+        "Keep the front short enough to answer without a long prompt.",
+        "Use cloze sentences for definitions and relationships when they fit.",
+        "Retire cards that keep failing by rewriting or splitting them."
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": "The first rule solves most card problems. A card asking 'List five causes of the French Revolution' invites a long recital that is hard to grade from memory. A card asking 'What economic grievance helped trigger the French Revolution?' asks one causal link you can retrieve and connect to other cards. Short prompts also make it easier to notice exactly which part you got wrong."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Good and bad flashcards side by side"
+    },
+    {
+      "type": "table",
+      "caption": "Rewrite vague cards into specific retrieval prompts",
+      "headers": ["Weak card", "Strong card", "Why"],
+      "rows": [
+        ["Cell division", "What role do spindle fibres play in moving chromosomes?", "One specific process"],
+        ["Photosynthesis notes", "Which two stages of photosynthesis happen in the chloroplast?", "Cue for two named stages"],
+        ["Formula for speed", "A car travels 120 km in 2 hours. What speed does that show?", "Applies the formula"],
+        ["Chapter 4 summary", "Why does an enzyme stop working at very high heat?", "One causal explanation"],
+        ["French Revolution causes", "Which tax or privilege issue fuelled the 1789 crisis?", "Specific recall target"]
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": "The first row shows the main repair: replace a vague heading such as 'Cell division' with a prompt that names one process and asks for one answer. The same edit works for definitions, formulas and history topics. A weak card often looks like a label from your notes; a strong card turns that label into a question you can answer in a sentence."
+    },
+    {
+      "type": "callout",
+      "tone": "note",
+      "heading": "Short, not cryptic",
+      "body": "A good card is short but unambiguous. If the front can be read in two ways, add one clarifying word. If the answer needs a diagram, use a diagram card rather than a dense text card."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Question cards versus cloze cards"
+    },
+    {
+      "type": "paragraph",
+      "text": "A question-and-answer card asks something like 'What is the name of the process where a liquid becomes a gas below its boiling point?' and answers 'evaporation'. A cloze card removes a word from a sentence: 'The process where water changes from liquid to gas is called _____.' Both work. Question cards are usually better when you want to define the cue yourself. Cloze cards are quick to make from notes and useful for fixed phrases, dates, formulas and paired terms. Avoid cloze cards with multiple blanks and cards that give away the answer in the sentence."
+    },
+    {
+      "type": "steps",
+      "title": "Write a card from a page of notes",
+      "items": [
+        {"title": "Find one testable idea", "text": "Look for a definition, cause, comparison, formula condition or key example."},
+        {"title": "Ask a question about it", "text": "Write the question without copying the heading. Make sure there is one best answer."},
+        {"title": "Answer in your own words", "text": "Keep the answer short. Add a small example only if it helps you judge your recall."},
+        {"title": "Check the card after a day", "text": "Answer from memory before flipping. If you miss it twice, split or clarify the card."}
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Why flashcards fail for some learners"
+    },
+    {
+      "type": "paragraph",
+      "text": "The most common failure is making too many at once from a whole chapter. The deck becomes a second copy of the notes and reviewing it feels like homework. Make a small first set of five to ten cards for the ideas you most need to retrieve, test them for a few days and add more later. Another failure is only recognising the front of a card. If you can read a prompt and feel familiar, do not flip yet. Say the answer, write it or explain it aloud first."
+    },
+    {
+      "type": "paragraph",
+      "text": "A third failure is keeping a card that you miss every time. A card that fails eight times is telling you the idea is not yet manageable in that shape. Rewrite it with a clearer cue, split it into two simpler cards or attach a brief explanation. Then test the new card after a short gap. Reviewing a confusing card again and again is not the same as learning."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Schedule the cards instead of cramming"
+    },
+    {
+      "type": "paragraph",
+      "text": "Using flashcards for one long burst and then forgetting them is no better than rereading. Spread the cards across days. Answer each card from memory, rate honestly how it felt and let the next review date move further away when the answer comes easily. In Zivo, flashcards generated from notes or a lesson can be saved to the review queue. The scheduler does the date bookkeeping, mixes due cards across topics and keeps weak cards closer together."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "How to turn a Zivo explanation into cards"
+    },
+    {
+      "type": "paragraph",
+      "text": "After a Zivo explanation, ask for a set of flashcards that tests the main idea, one example and one common misconception. Edit the generated cards so each front asks one clear question in your own words. Choose cards that require recall rather than cards that look nice in a list. Then review them in the Review Room in short daily sessions. If a card misses twice, ask Zivo for a simpler explanation or a second example and rewrite the card."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "A quick quality check before you save"
+    },
+    {
+      "type": "list",
+      "style": "bullet",
+      "items": [
+        "Can someone else answer the front without extra context?",
+        "Is there one answer, not a list of six?",
+        "Does the card ask for recall rather than recognition?",
+        "Will this card still make sense in two weeks?",
+        "Did you write it in your own words?"
+      ]
+    },
+    {
+      "type": "faq",
+      "items": [
+        {"q": "How many flashcards should I make?", "a": "Start with five to ten for one small topic. Add more only after you have reviewed the first set once or twice. A smaller set that gets used beats a giant deck that is never opened."},
+        {"q": "Are image flashcards useful?", "a": "Yes for diagrams, maps, processes and structures. Ask yourself to label parts, redraw a path or explain an arrow. Keep text minimal so the picture is not hiding the answer."},
+        {"q": "Can I make flashcards from my PDF notes?", "a": "Zivo can turn uploaded notes or a lesson into a flashcard deck through Notes studio. Review and edit the cards before studying them so each card matches your exam wording and one clear idea."},
+        {"q": "What if I keep failing one card?", "a": "Rewrite it. Make the cue more specific, split the answer into two cards or add a small example. A stubborn card usually signals that the material is too large or unclear, not that you are bad at memorising."}
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Make five cards tonight"
+    },
+    {
+      "type": "paragraph",
+      "text": "Choose one small topic from today's notes and write five cards. Keep each front short, answer in your own words and test the cards tomorrow without looking. If you use Zivo, generate a starter deck from the notes, edit it into your own questions and let the review queue pick the next date. A tiny deck that gets answered beats a perfect one that waits in a folder."
+    }
+  ],
+  "sources": [
+    {"title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology", "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/", "publisher": "PubMed"},
+    {"title": "The Learning Scientists - Six Strategies for Effective Learning", "url": "https://www.learningscientists.org/", "publisher": "The Learning Scientists"},
+    {"title": "Zivo FAQ - study blocks, flashcards and review", "url": "https://zivo.fyi/site/faq/", "publisher": "Zivo"}
+  ]
+}

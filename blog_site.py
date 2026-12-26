@@ -510,8 +510,10 @@ def validate_post(data: Any, *, source_urls: Optional[Iterable[str]] = None,
     sources: List[Dict[str, str]] = []
     raw_sources = data.get("sources")
     if raw_sources is None and data.get("source_urls") is not None:
-        raw_sources = [{"title": urllib.parse.urlsplit(str(u)).netloc or str(u), "url": u}
-                       for u in _as_list(data.get("source_urls"))]
+        raw_sources = []
+        for u in _as_list(data.get("source_urls")):
+            host = urllib.parse.urlsplit(str(u)).netloc or str(u)
+            raw_sources.append({"title": host, "url": u, "publisher": host})
     if raw_sources is not None:
         if not isinstance(raw_sources, list):
             errors.append("sources must be a list")
@@ -694,7 +696,7 @@ def _site_footer(prefix: str) -> str:
       </div>
       <div class="foot-col">
         <b>For builders &amp; crawlers</b>
-        <a href="https://github.com/BenitoJD/zivo-tutor">Source on GitHub</a>
+        <a href="https://github.com/BenitoJD/zivo-tutor">Source on GitHub ↗</a>
         <a href="%sllms.txt">llms.txt</a>
         <a href="%sllms-full.txt">llms-full.txt</a>
         <a href="%ssitemap.xml">Sitemap</a>
@@ -892,20 +894,20 @@ def render_cover_svg(post: Dict[str, Any]) -> str:
     .cv-foot {{ font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 15px; fill: #9ea7b4; letter-spacing: 0.6px; }}
   </style>
 </svg>
-""" % {
-        "aria": escaped_title,
-        "accent": accent,
-        "cx": cx,
-        "cy": cy,
-        "r": r,
-        "ring2": ring2,
-        "rot": arc_start,
-        "rot2": arc_start + 38,
-        "dots": "".join(dots),
-        "kicker": _html.escape(kicker, quote=False),
-        "title_spans": title_spans,
-        "font_size": font_size,
-    }
+""".format(
+        aria=escaped_title,
+        accent=accent,
+        cx=cx,
+        cy=cy,
+        r=r,
+        ring2=ring2,
+        rot=arc_start,
+        rot2=arc_start + 38,
+        dots="".join(dots),
+        kicker=_html.escape(kicker, quote=False),
+        title_spans=title_spans,
+        font_size=font_size,
+    )
     return svg
 
 
@@ -1088,13 +1090,14 @@ def _render_cta_band(post: Dict[str, Any], heading_tag: str = "h2") -> str:
     )
 
 
-def _card_html(post: Dict[str, Any], *, featured: bool = False) -> str:
+def _card_html(post: Dict[str, Any], *, featured: bool = False, prefix: str = "") -> str:
     category = category_for(post.get("category") or "")
-    href = "%s/" % post["slug"]
+    href = "%s%s/" % (prefix, post["slug"])
+    cover = "%s%s/cover.svg" % (prefix, post["slug"])
     cls = "blog-card blog-card-featured" if featured else "blog-card"
     return """<article class="%s" data-category="%s">
           <a class="blog-card-link" href="%s">
-            <span class="blog-card-cover"><img src="%scover.svg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+            <span class="blog-card-cover"><img src="%s" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
             <span class="blog-card-body">
               <span class="blog-card-meta"><span class="blog-chip">%s</span><span><time datetime="%s">%s</time> · %d min read</span></span>
               <h3>%s</h3>
@@ -1103,7 +1106,7 @@ def _card_html(post: Dict[str, Any], *, featured: bool = False) -> str:
             </span>
           </a>
         </article>""" % (
-        cls, esc(post["category"]), href, href, esc(category["name"]),
+        cls, esc(post["category"]), href, cover, esc(category["name"]),
         esc(_date_only(post["published_at"])), esc(format_date(post["published_at"])),
         int(post.get("read_time_min") or read_time_minutes(post)), esc(post["title"]), esc(post["excerpt"]),
     )
@@ -1147,7 +1150,7 @@ def render_post_page(post: Dict[str, Any], all_posts: List[Dict[str, Any]]) -> T
         %s
       </div>
     </div>
-  </section>""" % "\n        ".join(_card_html(p) for p in related)
+  </section>""" % "\n        ".join(_card_html(p, prefix="../") for p in related)
     article_meta = (
         '<meta property="article:published_time" content="%s">\n'
         '<meta property="article:modified_time" content="%s">\n'
@@ -1255,14 +1258,18 @@ def render_blog_index(posts: List[Dict[str, Any]]) -> str:
     posts = sort_posts(posts)
     featured = posts[0] if posts else None
     category_sections: List[str] = []
-    for cat in CATEGORIES:
+    section_categories: List[Dict[str, str]] = []
+    present_categories = [cat for cat in CATEGORIES if any(p["category"] == cat["slug"] for p in posts)]
+    for cat in present_categories:
         cat_posts = [p for p in posts if p["category"] == cat["slug"]]
         if not cat_posts:
             continue
-        cards = "\n        ".join(
-            _card_html(p) for p in cat_posts if not (featured is not None and p["slug"] == featured["slug"]))
-        if not cards:
-            cards = "\n        ".join(_card_html(p) for p in cat_posts)
+        section_posts = [p for p in cat_posts if not (featured is not None and p["slug"] == featured["slug"])]
+        if not section_posts:
+            # Only the featured article exists in this category; it is already shown above.
+            continue
+        section_categories.append(cat)
+        cards = "\n        ".join(_card_html(p) for p in section_posts)
         category_sections.append("""  <section class="blog-category-section" id="%s" aria-labelledby="%s-title">
     <div class="wrap">
       <div class="section-head">
@@ -1279,7 +1286,7 @@ def render_blog_index(posts: List[Dict[str, Any]]) -> str:
             esc(cat["name"]), esc(cat["blurb"]), cards,
         ))
     category_nav = "".join(
-        '<a href="#%s">%s</a>' % (esc(cat["slug"]), esc(cat["name"])) for cat in CATEGORIES
+        '<a href="#%s">%s</a>' % (esc(cat["slug"]), esc(cat["name"])) for cat in section_categories
     )
     featured_html = ""
     if featured is not None:
@@ -1294,10 +1301,10 @@ def render_blog_index(posts: List[Dict[str, Any]]) -> str:
       </div>
     </div>
   </section>""" % _card_html(featured, featured=True)
-    descriptions = "%s features plain-language guides on studying smarter, active recall, spaced repetition, exam planning, AI learning tools and getting more from Zivo. %d articles, updated regularly." % (
-        BLOG_NAME, len(posts))
-    # Keep meta description within the usual bounds.
-    meta_desc = descriptions[:170].rstrip()
+    meta_desc = ("%s features plain-language study guides on active recall, spaced repetition, exam planning and learning with AI. %d articles." % (
+        BLOG_NAME, len(posts)))
+    if len(meta_desc) > 170:
+        meta_desc = meta_desc[:167].rstrip(" ,.") + "..."
     item_list = [
         {
             "@type": "ListItem",
@@ -1542,7 +1549,7 @@ def update_llms_txt(site_dir: Path, posts: List[Dict[str, Any]]) -> bool:
     marker = "## For AI answer engines"
     idx = text.find(marker)
     if idx >= 0:
-        text = text[:idx] + block + text[idx:]
+        text = text[:idx].rstrip() + "\n\n" + block + text[idx:]
     else:
         text = text.rstrip() + "\n\n" + block
     path.write_text(text, encoding="utf-8")

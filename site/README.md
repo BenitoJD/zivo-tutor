@@ -15,8 +15,12 @@ This folder is a crawlable, server-rendered public site for Zivo - separate from
 | `terms/index.html` | Plain-language terms for hosted early access: as-is study aid, acceptable use, content, quotas and providers | WebPage, BreadcrumbList |
 | `about/index.html` | Why Zivo exists, design principles, 17 workspace pages, architecture and honest early-access status | WebPage, BreadcrumbList |
 | `contact/index.html` | GitHub issue support route, usage guides and how to report sensitive privacy or security concerns safely | WebPage, BreadcrumbList |
+| `blog/index.html` | Zivo Blog index: latest guide, category sections for learning science, study systems, exam prep, AI learning and Zivo guides | Blog, WebPage, BreadcrumbList, ItemList |
+| `blog/<slug>/index.html` | Individual guide: direct answer, key takeaways, structured blocks, FAQ, sources, related guides, cover art and Zivo CTA | WebPage, BreadcrumbList, BlogPosting, FAQPage |
 
-Supporting files: `robots.txt` (explicitly allows search + AI crawlers), `sitemap.xml`, `llms.txt`, `llms-full.txt` (generated plain-text guide), `404.html`, and `assets/` (`site.css`, `landing.css`, `clarity.css` loaded last on every page for the shared Zivo Clarity design system, `landing.js`, `landing-*.webp`, `favicon.svg`, `og-image.png`, `apple-touch-icon.png`).
+Supporting files: `robots.txt` (explicitly allows search + AI crawlers), `sitemap.xml`, `llms.txt`, `llms-full.txt` (generated plain-text guide, now including the blog index and every guide), `404.html`, `blog/feed.xml`, `blog/posts.json`, `blog/<slug>/cover.svg`, and `assets/` (`site.css`, `landing.css`, `clarity.css` loaded last on every page for the shared Zivo Clarity design system, `blog.css`, `landing.js`, `landing-*.webp`, `favicon.svg`, `og-image.png`, `apple-touch-icon.png`).
+
+The blog is generated and maintained by the editorial agent in `blog_agent.py` + `blog_site.py` from structured JSON in `blog_content/posts/`; see `docs/blog.md` for the pipeline, schema, CLI, GitHub Actions workflow and editorial rules. `sitemap.xml` and `llms.txt` carry managed blog blocks (`zivo-blog:sitemap` and `zivo-blog:llms` markers) updated by `blog_site.render_all()`. Header and footer navigation on every page links to `blog/`, and the landing page header, mobile menu and footer link to `./blog/`.
 
 ## Routes and static build
 
@@ -62,7 +66,7 @@ The hosted zivo.fyi site is served under `/site/` with `ZIVO_PUBLIC_URL=https://
 
 ## Validation
 
-- `test_public_site.py` checks titles, descriptions, canonicals, H1s, JSON-LD, internal links, assets, sitemap/robots/llms files, hosted-app CTA intent URLs (`?q=` prompts and `?page=help`), token resolution with `--app-base`, the static build output, and live HTTP routes (token replacement, redirects, traversal rejection, 404s, env-driven canonical URLs).
+- `test_public_site.py` checks titles, descriptions, canonicals, H1s, JSON-LD, internal links, assets, sitemap/robots/llms files (including the managed blog entries and blog manifest), hosted-app CTA intent URLs (`?q=` prompts and `?page=help`), token resolution with `--app-base`, the static build output (including `blog/index.html`, `blog.css`, `blog/feed.xml`, `blog/posts.json`), and live HTTP routes (token replacement, redirects, traversal rejection, 404s, env-driven canonical URLs). `test_blog_agent.py` covers the blog schema, renderer, agent pipeline, seed library, build output and `/site/blog/` routes.
 - `python3 scripts/build_site.py --base-url https://your-domain.example --out /tmp/zivo-site-check` should exit 0 with no unresolved `{{SITE_BASE}}` or `{{APP_BASE}}` tokens.
 
 ## Notes

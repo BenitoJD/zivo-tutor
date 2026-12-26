@@ -1,0 +1,778 @@
+{
+  "site": "Zivo",
+  "blog": "Zivo Blog",
+  "base": "{{SITE_BASE}}/blog/",
+  "feed": "{{SITE_BASE}}/blog/feed.xml",
+  "updated": "2026-12-26T09:00:00+05:30",
+  "count": 16,
+  "categories": [
+    {
+      "slug": "learning-science",
+      "name": "Learning Science",
+      "blurb": "How memory, attention and retrieval actually work, translated into study moves you can use today."
+    },
+    {
+      "slug": "study-systems",
+      "name": "Study Systems",
+      "blurb": "Notes, flashcards, schedules and routines that survive a busy week."
+    },
+    {
+      "slug": "exam-prep",
+      "name": "Exam Prep",
+      "blurb": "Plans and practice habits for tests, revision weeks and the night before."
+    },
+    {
+      "slug": "ai-learning",
+      "name": "AI & Learning",
+      "blurb": "Using AI tutors and study tools with clear eyes, honest limits and good habits."
+    },
+    {
+      "slug": "zivo-guides",
+      "name": "Zivo Guides",
+      "blurb": "Practical ways to study with Zivo's workspace, from uploads to review reminders."
+    }
+  ],
+  "posts": [
+    {
+      "slug": "how-to-learn-faster",
+      "title": "How to Learn Faster: 9 Evidence-Based Techniques That Actually Work",
+      "excerpt": "Nine practical, research-backed study techniques that help you learn faster and remember longer, with a first move for each one.",
+      "quick_answer": "You learn faster by studying in ways that make your brain work: retrieving ideas from memory, spacing reviews over time, mixing related topics and explaining concepts in your own words. Rereading and highlighting feel smooth, but they rarely build durable memory on their own.",
+      "key_takeaways": [
+        "Test yourself from memory before you look back at your notes.",
+        "Spread short reviews across days instead of studying a topic once.",
+        "Mix related problem types and explain ideas in plain language.",
+        "Keep sessions active: every method should make you produce an answer or example."
+      ],
+      "category": "learning-science",
+      "category_name": "Learning Science",
+      "tags": [
+        "how to learn faster",
+        "active recall",
+        "spaced repetition",
+        "study techniques",
+        "memory"
+      ],
+      "path": "/blog/how-to-learn-faster/",
+      "url": "{{SITE_BASE}}/blog/how-to-learn-faster/",
+      "published_at": "2026-12-26T09:00:00+05:30",
+      "updated_at": "2026-12-26T09:00:00+05:30",
+      "read_time_min": 7,
+      "word_count": 1597,
+      "author": "Zivo Learning Team",
+      "sources": [
+        {
+          "title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/",
+          "publisher": "PubMed"
+        },
+        {
+          "title": "Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/16507066/",
+          "publisher": "PubMed"
+        },
+        {
+          "title": "Distributed practice in verbal recall tasks: A review and quantitative synthesis",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/16719566/",
+          "publisher": "PubMed"
+        },
+        {
+          "title": "The shuffling of mathematics problems improves learning",
+          "url": "https://link.springer.com/article/10.1007/s11251-007-9015-8",
+          "publisher": "Springer"
+        }
+      ],
+      "agent": {}
+    },
+    {
+      "slug": "active-recall-vs-rereading",
+      "title": "Active Recall vs Rereading: Why Testing Yourself Beats Highlighting",
+      "excerpt": "Rereading feels easy and familiar. Active recall makes your brain retrieve ideas from scratch. Here is why testing yourself wins and how to start in five minutes.",
+      "quick_answer": "Active recall beats rereading because pulling an idea out of memory strengthens it far more than seeing it again. Rereading creates a feeling of familiarity that disappears in an exam; testing yourself shows what you truly know and gives your memory a stronger path to return to.",
+      "key_takeaways": [
+        "Rereading builds familiarity; active recall builds retrieval.",
+        "The testing effect shows that retrieving an idea improves later recall.",
+        "Closed-book brain dumps, flashcards and teach-back are easy ways to start.",
+        "Do not open your notes until you have written or said your first answer."
+      ],
+      "category": "learning-science",
+      "category_name": "Learning Science",
+      "tags": [
+        "active recall",
+        "rereading",
+        "testing effect",
+        "study techniques",
+        "memory"
+      ],
+      "path": "/blog/active-recall-vs-rereading/",
+      "url": "{{SITE_BASE}}/blog/active-recall-vs-rereading/",
+      "published_at": "2026-12-24T09:00:00+05:30",
+      "updated_at": "2026-12-24T09:00:00+05:30",
+      "read_time_min": 5,
+      "word_count": 1105,
+      "author": "Zivo Learning Team",
+      "sources": [
+        {
+          "title": "Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/16507066/",
+          "publisher": "PubMed"
+        },
+        {
+          "title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/",
+          "publisher": "PubMed"
+        },
+        {
+          "title": "Retrieval Practice Produces More Learning than Elaborative Studying with Concept Mapping",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/21252317/",
+          "publisher": "PubMed"
+        }
+      ],
+      "agent": {}
+    },
+    {
+      "slug": "spaced-repetition-schedule",
+      "title": "Spaced Repetition: A Simple Review Schedule That Sticks",
+      "excerpt": "A practical spaced repetition schedule for students, why expanding intervals work and how to adjust the plan when a topic feels shaky.",
+      "quick_answer": "Spaced repetition means reviewing an idea at growing intervals instead of once. A simple schedule is to check it the same day, again in two to three days, then after a week, two weeks and a month. Each short recall session makes the next one easier and keeps the idea available for exams.",
+      "key_takeaways": [
+        "Review soon after learning, then at expanding intervals.",
+        "Keep each review short and retrieval-first: answer before checking.",
+        "If a topic feels shaky, shorten the next gap instead of cramming.",
+        "A review queue removes the guesswork about what to study today."
+      ],
+      "category": "study-systems",
+      "category_name": "Study Systems",
+      "tags": [
+        "spaced repetition",
+        "review schedule",
+        "spaced practice",
+        "study plan",
+        "memory"
+      ],
+      "path": "/blog/spaced-repetition-schedule/",
+      "url": "{{SITE_BASE}}/blog/spaced-repetition-schedule/",
+      "published_at": "2026-12-22T09:00:00+05:30",
+      "updated_at": "2026-12-22T09:00:00+05:30",
+      "read_time_min": 6,
+      "word_count": 1213,
+      "author": "Zivo Learning Team",
+      "sources": [
+        {
+          "title": "Distributed practice in verbal recall tasks: A review and quantitative synthesis",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/16719566/",
+          "publisher": "PubMed"
+        },
+        {
+          "title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/",
+          "publisher": "PubMed"
+        },
+        {
+          "title": "How Zivo teaches - spaced review and the Learning Ledger",
+          "url": "https://zivo.fyi/site/how-it-works/",
+          "publisher": "Zivo"
+        }
+      ],
+      "agent": {}
+    },
+    {
+      "slug": "feynman-technique",
+      "title": "The Feynman Technique, Step by Step (With a Simple Example)",
+      "excerpt": "How to use the Feynman Technique to find gaps in your understanding, with a simple worked example and four steps you can finish in ten minutes.",
+      "quick_answer": "The Feynman Technique is a four-step study method: choose one concept, explain it in plain language as if teaching a beginner, find the point where your explanation breaks and return to the source only for that gap. Repeat until the idea is short, accurate and easy to say aloud.",
+      "key_takeaways": [
+        "Explain a concept in plain language without looking at the source.",
+        "Wherever the explanation gets vague or jargon-heavy, mark a gap.",
+        "Re-study only that gap, then explain the whole idea again.",
+        "Finish with a simple example or analogy and check where it breaks."
+      ],
+      "category": "learning-science",
+      "category_name": "Learning Science",
+      "tags": [
+        "feynman technique",
+        "self explanation",
+        "study method",
+        "understanding",
+        "learning"
+      ],
+      "path": "/blog/feynman-technique/",
+      "url": "{{SITE_BASE}}/blog/feynman-technique/",
+      "published_at": "2026-12-20T09:00:00+05:30",
+      "updated_at": "2026-12-20T09:00:00+05:30",
+      "read_time_min": 6,
+      "word_count": 1300,
+      "author": "Zivo Learning Team",
+      "sources": [
+        {
+          "title": "Feynman Technique - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Feynman_Technique",
+          "publisher": "Wikipedia"
+        },
+        {
+          "title": "The Feynman Technique - Farnam Street",
+          "url": "https://fs.blog/feynman-technique/",
+          "publisher": "Farnam Street"
+        },
+        {
+          "title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/",
+          "publisher": "PubMed"
+        }
+      ],
+      "agent": {}
+    },
+    {
+      "slug": "how-to-study-for-exams-without-cramming",
+      "title": "How to Study for Exams Without Cramming: A 7-Day Plan",
+      "excerpt": "A realistic seven-day study plan that replaces all-night cramming with short recall sessions, practice questions, sleep and a focused final review.",
+      "quick_answer": "To study for an exam without cramming, plan a week of short active sessions instead of one long night. Each day, spend most of the time answering from memory or solving questions, check your errors, and review earlier topics again. Keep the final day for light recall and sleep rather than new material.",
+      "key_takeaways": [
+        "Start with a short diagnostic quiz to find strong and weak topics.",
+        "Put most of each session into recall and practice, not rereading.",
+        "Review earlier topics at expanding intervals across the week.",
+        "Protect sleep the night before; do not save new topics for the final hours."
+      ],
+      "category": "exam-prep",
+      "category_name": "Exam Prep",
+      "tags": [
+        "exam preparation",
+        "study plan",
+        "avoid cramming",
+        "revision",
+        "active recall"
+      ],
+      "path": "/blog/how-to-study-for-exams-without-cramming/",
+      "url": "{{SITE_BASE}}/blog/how-to-study-for-exams-without-cramming/",
+      "published_at": "2026-12-18T09:00:00+05:30",
+      "updated_at": "2026-12-18T09:00:00+05:30",
+      "read_time_min": 6,
+      "word_count": 1279,
+      "author": "Zivo Learning Team",
+      "sources": [
+        {
+          "title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/",
+          "publisher": "PubMed"
+        },
+        {
+          "title": "Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/16507066/",
+          "publisher": "PubMed"
+        },
+        {
+          "title": "Distributed practice in verbal recall tasks: A review and quantitative synthesis",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/16719566/",
+          "publisher": "PubMed"
+        }
+      ],
+      "agent": {}
+    },
+    {
+      "slug": "interleaving-study-technique",
+      "title": "Interleaving: Why Mixing Topics Makes Learning Stick",
+      "excerpt": "Interleaving means mixing related topics or problem types in one practice session. Learn when it helps, when it does not and how to try it without frustration.",
+      "quick_answer": "Interleaving is practice that mixes related topics or problem types instead of doing one type in a solid block. It feels harder and can lower confidence during practice, yet it helps learners choose the right method and remember ideas when questions are mixed on a test.",
+      "key_takeaways": [
+        "Interleaving mixes related problem types in one session.",
+        "It trains discrimination: deciding which idea or method a question needs.",
+        "Start with topics you already understand at least a little.",
+        "Mix selectively; brand-new topics may need a short block first."
+      ],
+      "category": "learning-science",
+      "category_name": "Learning Science",
+      "tags": [
+        "interleaving",
+        "mixed practice",
+        "study techniques",
+        "problem solving",
+        "memory"
+      ],
+      "path": "/blog/interleaving-study-technique/",
+      "url": "{{SITE_BASE}}/blog/interleaving-study-technique/",
+      "published_at": "2026-12-16T09:00:00+05:30",
+      "updated_at": "2026-12-16T09:00:00+05:30",
+      "read_time_min": 6,
+      "word_count": 1282,
+      "author": "Zivo Learning Team",
+      "sources": [
+        {
+          "title": "The shuffling of mathematics problems improves learning",
+          "url": "https://link.springer.com/article/10.1007/s11251-007-9015-8",
+          "publisher": "Springer"
+        },
+        {
+          "title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/",
+          "publisher": "PubMed"
+        },
+        {
+          "title": "The Learning Scientists - Six Strategies for Effective Learning",
+          "url": "https://www.learningscientists.org/",
+          "publisher": "The Learning Scientists"
+        }
+      ],
+      "agent": {}
+    },
+    {
+      "slug": "ai-tutor-vs-chatbot-for-studying",
+      "title": "AI Tutor vs Chatbot: How to Use AI So You Actually Learn",
+      "excerpt": "An AI chatbot hands you an answer. A good AI tutor makes you explain, check and retrieve. Here is how to tell the difference and use AI without skipping the learning.",
+      "quick_answer": "A general chatbot is built to answer your question quickly. An AI tutor is built around a learning loop: it explains at your level, asks you to retrieve or apply the idea, gives feedback and brings it back later. You learn more from AI when you attempt answers, ask for hints and verify important facts.",
+      "key_takeaways": [
+        "Use AI to generate explanations and checks, not to replace your own thinking.",
+        "Ask for one hint at a time before asking for a full solution.",
+        "Say or write your answer before reading the model's explanation.",
+        "Check sources and follow your school's rules on AI use."
+      ],
+      "category": "ai-learning",
+      "category_name": "AI & Learning",
+      "tags": [
+        "ai tutor",
+        "chatbot",
+        "study with ai",
+        "active learning",
+        "chatgpt"
+      ],
+      "path": "/blog/ai-tutor-vs-chatbot-for-studying/",
+      "url": "{{SITE_BASE}}/blog/ai-tutor-vs-chatbot-for-studying/",
+      "published_at": "2026-12-14T09:00:00+05:30",
+      "updated_at": "2026-12-14T09:00:00+05:30",
+      "read_time_min": 6,
+      "word_count": 1215,
+      "author": "Zivo Learning Team",
+      "sources": [
+        {
+          "title": "How Zivo teaches - documents-first tutoring and spaced review",
+          "url": "https://zivo.fyi/site/how-it-works/",
+          "publisher": "Zivo"
+        },
+        {
+          "title": "Zivo FAQ - setup, privacy, cloud speech and review",
+          "url": "https://zivo.fyi/site/faq/",
+          "publisher": "Zivo"
+        },
+        {
+          "title": "Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/16507066/",
+          "publisher": "PubMed"
+        }
+      ],
+      "agent": {}
+    },
+    {
+      "slug": "how-to-make-flashcards-that-work",
+      "title": "How to Make Flashcards That Work (Rules, Examples and Mistakes)",
+      "excerpt": "Good flashcards ask one precise question and make you retrieve the answer. Bad cards feel familiar. Learn rules, examples and fixes for cards that keep failing.",
+      "quick_answer": "A good flashcard asks one small, precise question and makes you produce the answer from memory. Write one idea per card, use your own words, prefer short questions or cloze sentences and review cards at spaced intervals. Retire cards that keep failing by splitting the idea into smaller pieces.",
+      "key_takeaways": [
+        "One card, one idea: each card should test a single fact or connection.",
+        "Write prompts that require recall, not just recognition.",
+        "Use your own words and add a small example or context cue.",
+        "Split or rewrite cards you miss repeatedly instead of forcing them."
+      ],
+      "category": "study-systems",
+      "category_name": "Study Systems",
+      "tags": [
+        "flashcards",
+        "active recall",
+        "spaced repetition",
+        "study notes",
+        "memory"
+      ],
+      "path": "/blog/how-to-make-flashcards-that-work/",
+      "url": "{{SITE_BASE}}/blog/how-to-make-flashcards-that-work/",
+      "published_at": "2026-12-12T09:00:00+05:30",
+      "updated_at": "2026-12-12T09:00:00+05:30",
+      "read_time_min": 6,
+      "word_count": 1345,
+      "author": "Zivo Learning Team",
+      "sources": [
+        {
+          "title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/",
+          "publisher": "PubMed"
+        },
+        {
+          "title": "The Learning Scientists - Six Strategies for Effective Learning",
+          "url": "https://www.learningscientists.org/",
+          "publisher": "The Learning Scientists"
+        },
+        {
+          "title": "Zivo FAQ - study blocks, flashcards and review",
+          "url": "https://zivo.fyi/site/faq/",
+          "publisher": "Zivo"
+        }
+      ],
+      "agent": {}
+    },
+    {
+      "slug": "how-to-take-study-notes",
+      "title": "How to Take Study Notes That Actually Help You Remember",
+      "excerpt": "Most study notes are transcripts. Better notes turn ideas into questions, summaries and examples you can retrieve later. Here is a practical note system.",
+      "quick_answer": "Effective study notes are short cues for recall, not a copy of the lecture. Capture only the main idea and a few key details, write a summary in your own words, turn each heading into a question and review the questions from memory later. The note page is a prompt for your future self, not a replacement for thinking.",
+      "key_takeaways": [
+        "Notes should be selective; capture headings, causes and examples, not every sentence.",
+        "Write a one-line summary in your own words after each section.",
+        "Turn headings and summaries into recall questions.",
+        "Leave white space for examples, diagrams and later corrections."
+      ],
+      "category": "study-systems",
+      "category_name": "Study Systems",
+      "tags": [
+        "study notes",
+        "note taking",
+        "cornell notes",
+        "active recall",
+        "revision"
+      ],
+      "path": "/blog/how-to-take-study-notes/",
+      "url": "{{SITE_BASE}}/blog/how-to-take-study-notes/",
+      "published_at": "2026-12-10T09:00:00+05:30",
+      "updated_at": "2026-12-10T09:00:00+05:30",
+      "read_time_min": 6,
+      "word_count": 1370,
+      "author": "Zivo Learning Team",
+      "sources": [
+        {
+          "title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/",
+          "publisher": "PubMed"
+        },
+        {
+          "title": "Retrieval Practice Produces More Learning than Elaborative Studying with Concept Mapping",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/21252317/",
+          "publisher": "PubMed"
+        },
+        {
+          "title": "Zivo FAQ - study blocks and review",
+          "url": "https://zivo.fyi/site/faq/",
+          "publisher": "Zivo"
+        }
+      ],
+      "agent": {}
+    },
+    {
+      "slug": "how-to-remember-what-you-read",
+      "title": "How to Remember What You Read: 7 Habits for Deeper Recall",
+      "excerpt": "Seven practical reading habits that turn a familiar page into knowledge you can retrieve later, from asking questions to spaced review.",
+      "quick_answer": "To remember what you read, read with a question in mind, pause after each section to recall the main idea without looking and explain it in your own words. Then review the key points after a gap. Rereading feels comfortable, but recall and explanation make the ideas stick.",
+      "key_takeaways": [
+        "Preview headings and write one question before you read closely.",
+        "Pause at the end of each section to recall the main claim from memory.",
+        "Close the text and summarise key ideas in your own words.",
+        "Return to your recall questions after a gap instead of rereading everything."
+      ],
+      "category": "learning-science",
+      "category_name": "Learning Science",
+      "tags": [
+        "reading comprehension",
+        "memory",
+        "active reading",
+        "study habits",
+        "recall"
+      ],
+      "path": "/blog/how-to-remember-what-you-read/",
+      "url": "{{SITE_BASE}}/blog/how-to-remember-what-you-read/",
+      "published_at": "2026-12-08T09:00:00+05:30",
+      "updated_at": "2026-12-08T09:00:00+05:30",
+      "read_time_min": 6,
+      "word_count": 1256,
+      "author": "Zivo Learning Team",
+      "sources": [
+        {
+          "title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/",
+          "publisher": "PubMed"
+        },
+        {
+          "title": "Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/16507066/",
+          "publisher": "PubMed"
+        },
+        {
+          "title": "How Zivo teaches - documents-first explanations and quick checks",
+          "url": "https://zivo.fyi/site/how-it-works/",
+          "publisher": "Zivo"
+        }
+      ],
+      "agent": {}
+    },
+    {
+      "slug": "how-to-make-a-study-plan",
+      "title": "How to Make a Study Plan You Will Actually Follow",
+      "excerpt": "A realistic weekly study plan method built around outcomes, short active blocks and a five-minute review instead of an overcrowded timetable.",
+      "quick_answer": "Make a study plan by choosing one or two outcomes for the week, turning them into short active study blocks and leaving space for review and buffer time. Write the task for each block, not just the subject name, then check at the end of the week what worked. A plan you follow at seventy percent is better than a perfect timetable you abandon on day two.",
+      "key_takeaways": [
+        "Start from outcomes, not from a list of chapters to cover.",
+        "Give every block a concrete task and a finish point.",
+        "Leave buffer time and one weekly review slot.",
+        "Adjust the next week from what actually happened."
+      ],
+      "category": "exam-prep",
+      "category_name": "Exam Prep",
+      "tags": [
+        "study plan",
+        "study schedule",
+        "time management",
+        "revision",
+        "habits"
+      ],
+      "path": "/blog/how-to-make-a-study-plan/",
+      "url": "{{SITE_BASE}}/blog/how-to-make-a-study-plan/",
+      "published_at": "2026-12-06T09:00:00+05:30",
+      "updated_at": "2026-12-06T09:00:00+05:30",
+      "read_time_min": 6,
+      "word_count": 1287,
+      "author": "Zivo Learning Team",
+      "sources": [
+        {
+          "title": "How Zivo teaches - study loop, Today and the Learning Ledger",
+          "url": "https://zivo.fyi/site/how-it-works/",
+          "publisher": "Zivo"
+        },
+        {
+          "title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/",
+          "publisher": "PubMed"
+        },
+        {
+          "title": "The Learning Scientists - Six Strategies for Effective Learning",
+          "url": "https://www.learningscientists.org/",
+          "publisher": "The Learning Scientists"
+        }
+      ],
+      "agent": {}
+    },
+    {
+      "slug": "forgetting-curve",
+      "title": "The Forgetting Curve (and How to Beat It)",
+      "excerpt": "Why memories fade soon after learning, what Ebbinghaus showed and three practical ways to keep important ideas available for longer.",
+      "quick_answer": "The forgetting curve is the pattern Ebbinghaus described in 1885: newly learned material is forgotten quickly at first and then fades more slowly. You can counter it by recalling material soon after learning, spacing short reviews across days and connecting new ideas to existing knowledge. Each successful retrieval makes the next one easier.",
+      "key_takeaways": [
+        "Forgetting is ordinary; a lot happens soon after first learning.",
+        "Try to recall material soon after learning rather than waiting.",
+        "Space short reviews across days and keep checking after misses.",
+        "Make forgetting useful: a small gap before recall makes it effortful."
+      ],
+      "category": "learning-science",
+      "category_name": "Learning Science",
+      "tags": [
+        "forgetting curve",
+        "ebbinghaus",
+        "spaced repetition",
+        "memory",
+        "review"
+      ],
+      "path": "/blog/forgetting-curve/",
+      "url": "{{SITE_BASE}}/blog/forgetting-curve/",
+      "published_at": "2026-12-04T09:00:00+05:30",
+      "updated_at": "2026-12-04T09:00:00+05:30",
+      "read_time_min": 6,
+      "word_count": 1344,
+      "author": "Zivo Learning Team",
+      "sources": [
+        {
+          "title": "Forgetting curve - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Forgetting_curve",
+          "publisher": "Wikipedia"
+        },
+        {
+          "title": "Distributed practice in verbal recall tasks: A review and quantitative synthesis",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/16719566/",
+          "publisher": "PubMed"
+        },
+        {
+          "title": "Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/16507066/",
+          "publisher": "PubMed"
+        }
+      ],
+      "agent": {}
+    },
+    {
+      "slug": "how-to-study-out-loud",
+      "title": "How to Study Out Loud: Why Talking Through Ideas Works",
+      "excerpt": "Speaking your explanations, questions and recall aloud is one of the simplest ways to study actively. Here are six spoken routines you can try today.",
+      "quick_answer": "Studying out loud works because speaking forces you to generate an explanation instead of recognising one. Use spoken recall, self-explanation, teach-back, oral quizzes and short walk-and-recall sessions. Say your answer before checking the source, then correct one gap and try again.",
+      "key_takeaways": [
+        "Talking forces generation, which exposes gaps that rereading hides.",
+        "Explain a small idea aloud as if teaching a beginner.",
+        "Answer quiz questions by voice before looking at the answer.",
+        "Use short spoken recaps and let a tutor or friend ask follow-up questions."
+      ],
+      "category": "learning-science",
+      "category_name": "Learning Science",
+      "tags": [
+        "study out loud",
+        "self explanation",
+        "oral recall",
+        "teach back",
+        "voice study"
+      ],
+      "path": "/blog/how-to-study-out-loud/",
+      "url": "{{SITE_BASE}}/blog/how-to-study-out-loud/",
+      "published_at": "2026-12-02T09:00:00+05:30",
+      "updated_at": "2026-12-02T09:00:00+05:30",
+      "read_time_min": 6,
+      "word_count": 1304,
+      "author": "Zivo Learning Team",
+      "sources": [
+        {
+          "title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/",
+          "publisher": "PubMed"
+        },
+        {
+          "title": "Retrieval Practice Produces More Learning than Elaborative Studying with Concept Mapping",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/21252317/",
+          "publisher": "PubMed"
+        },
+        {
+          "title": "How Zivo teaches - voice-first tutoring and oral recall",
+          "url": "https://zivo.fyi/site/how-it-works/",
+          "publisher": "Zivo"
+        }
+      ],
+      "agent": {}
+    },
+    {
+      "slug": "how-to-focus-while-studying",
+      "title": "How to Focus While Studying: 8 Practical Ways to Start Deep Work",
+      "excerpt": "Eight grounded ways to make focus easier: remove friction, define a small task, use short focus blocks, protect breaks and plan your return.",
+      "quick_answer": "You do not need to wait for motivation to focus. Remove the most obvious distractions, choose one small task with a clear finish line, set a short time limit and keep a place to capture stray thoughts. When attention drifts, notice it, write the distraction down and return to the next step without judging yourself.",
+      "key_takeaways": [
+        "Make starting easier by choosing one specific next action.",
+        "Put your phone and other habitual interruptions out of reach.",
+        "Use short focus blocks with a real break between them.",
+        "Capture distracting thoughts on paper instead of chasing them."
+      ],
+      "category": "study-systems",
+      "category_name": "Study Systems",
+      "tags": [
+        "study focus",
+        "concentration",
+        "deep work",
+        "study habits",
+        "distraction"
+      ],
+      "path": "/blog/how-to-focus-while-studying/",
+      "url": "{{SITE_BASE}}/blog/how-to-focus-while-studying/",
+      "published_at": "2026-11-30T09:00:00+05:30",
+      "updated_at": "2026-11-30T09:00:00+05:30",
+      "read_time_min": 7,
+      "word_count": 1465,
+      "author": "Zivo Learning Team",
+      "sources": [
+        {
+          "title": "How Zivo teaches - the study loop and Learning Ledger",
+          "url": "https://zivo.fyi/site/how-it-works/",
+          "publisher": "Zivo"
+        },
+        {
+          "title": "The Learning Scientists - Six Strategies for Effective Learning",
+          "url": "https://www.learningscientists.org/",
+          "publisher": "The Learning Scientists"
+        },
+        {
+          "title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/",
+          "publisher": "PubMed"
+        }
+      ],
+      "agent": {}
+    },
+    {
+      "slug": "turn-notes-into-study-system-zivo",
+      "title": "Turn Your Notes Into a Study System With Zivo",
+      "excerpt": "A step-by-step walkthrough for turning lecture notes or a PDF chapter into explanations, quick checks, flashcards, diagrams and spaced review in Zivo.",
+      "quick_answer": "To turn notes into a study system in Zivo, upload or paste the material, ask for a clear explanation of one section, request a quick check and save missed items to the review queue. Use Notes studio for editable notes, a revision sheet, flashcards or a quiz, and ask for a simple diagram when a process is easier to see.",
+      "key_takeaways": [
+        "Start with one section or chapter, not a whole semester of files.",
+        "Ask for a plain explanation plus one quick check before moving on.",
+        "Turn the material into editable notes, flashcards or a quiz.",
+        "Let the review queue schedule short return visits for missed ideas."
+      ],
+      "category": "zivo-guides",
+      "category_name": "Zivo Guides",
+      "tags": [
+        "zivo",
+        "study workflow",
+        "notes to flashcards",
+        "quick check",
+        "spaced review"
+      ],
+      "path": "/blog/turn-notes-into-study-system-zivo/",
+      "url": "{{SITE_BASE}}/blog/turn-notes-into-study-system-zivo/",
+      "published_at": "2026-11-28T09:00:00+05:30",
+      "updated_at": "2026-11-28T09:00:00+05:30",
+      "read_time_min": 6,
+      "word_count": 1426,
+      "author": "Zivo Learning Team",
+      "sources": [
+        {
+          "title": "How Zivo teaches - the tutoring loop and Learning Ledger",
+          "url": "https://zivo.fyi/site/how-it-works/",
+          "publisher": "Zivo"
+        },
+        {
+          "title": "Zivo FAQ - documents, speech and review",
+          "url": "https://zivo.fyi/site/faq/",
+          "publisher": "Zivo"
+        },
+        {
+          "title": "Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/16507066/",
+          "publisher": "PubMed"
+        }
+      ],
+      "agent": {}
+    },
+    {
+      "slug": "how-to-remember-numbers-peg-system",
+      "title": "How to Remember Numbers: The 00 to 99 Peg System",
+      "excerpt": "Turn digits into characters, pairs into scenes and scenes into a story. A step-by-step explanation of the 00 to 99 number peg method and how to practise it.",
+      "quick_answer": "A 00 to 99 peg system gives every two-digit number a vivid character and action. To remember a long number, split it into pairs, turn each pair into a peg scene and link the scenes into a short story. Recall the story and decode the characters back into digits using a fixed digit-to-letter code.",
+      "key_takeaways": [
+        "A digit-to-letter code turns each number pair into two initials.",
+        "Each peg has one clear character and one action that fit the initials.",
+        "Group pairs into a story scene to hold a longer sequence in order.",
+        "Practise in both directions: number to peg and peg back to number."
+      ],
+      "category": "zivo-guides",
+      "category_name": "Zivo Guides",
+      "tags": [
+        "number memory",
+        "peg system",
+        "mnemonics",
+        "00-99 pegs",
+        "memory"
+      ],
+      "path": "/blog/how-to-remember-numbers-peg-system/",
+      "url": "{{SITE_BASE}}/blog/how-to-remember-numbers-peg-system/",
+      "published_at": "2026-11-26T09:00:00+05:30",
+      "updated_at": "2026-11-26T09:00:00+05:30",
+      "read_time_min": 8,
+      "word_count": 1661,
+      "author": "Zivo Learning Team",
+      "sources": [
+        {
+          "title": "Mnemonic major system - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Mnemonic_major_system",
+          "publisher": "Wikipedia"
+        },
+        {
+          "title": "Method of loci - Wikipedia",
+          "url": "https://en.wikipedia.org/wiki/Method_of_loci",
+          "publisher": "Wikipedia"
+        },
+        {
+          "title": "Zivo FAQ - workspace pages and study blocks",
+          "url": "https://zivo.fyi/site/faq/",
+          "publisher": "Zivo"
+        }
+      ],
+      "agent": {}
+    }
+  ]
+}

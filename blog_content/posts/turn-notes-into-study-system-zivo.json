@@ -1,0 +1,167 @@
+{
+  "slug": "turn-notes-into-study-system-zivo",
+  "title": "Turn Your Notes Into a Study System With Zivo",
+  "excerpt": "A step-by-step walkthrough for turning lecture notes or a PDF chapter into explanations, quick checks, flashcards, diagrams and spaced review in Zivo.",
+  "quick_answer": "To turn notes into a study system in Zivo, upload or paste the material, ask for a clear explanation of one section, request a quick check and save missed items to the review queue. Use Notes studio for editable notes, a revision sheet, flashcards or a quiz, and ask for a simple diagram when a process is easier to see.",
+  "key_takeaways": [
+    "Start with one section or chapter, not a whole semester of files.",
+    "Ask for a plain explanation plus one quick check before moving on.",
+    "Turn the material into editable notes, flashcards or a quiz.",
+    "Let the review queue schedule short return visits for missed ideas."
+  ],
+  "category": "zivo-guides",
+  "tags": ["Zivo", "study workflow", "notes to flashcards", "quick check", "spaced review"],
+  "seo_title": "Turn Your Notes Into a Study System With Zivo",
+  "seo_description": "Turn notes or PDFs into a Zivo study system: upload, explain, quick check, editable notes, flashcards and spaced review in one workspace.",
+  "published_at": "2026-11-28T09:00:00+05:30",
+  "updated_at": "2026-11-28T09:00:00+05:30",
+  "cover_caption": "From a PDF or notebook page to a repeatable study loop.",
+  "cta": {
+    "heading": "Bring one chapter to Zivo.",
+    "body": "Upload your notes or paste a section, ask for a clear explanation and a quick check, then save what you miss for review.",
+    "button_label": "Open Zivo free",
+    "prompt": "Explain one topic from my notes clearly and quiz me on it"
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "A notebook page or a PDF chapter is raw material. To make it useful for memory, you need a short loop: understand the idea, answer a question about it, repair what you missed and revisit the idea later. Doing that with separate folders, apps and paper notes gets messy fast. This guide shows a simple version of the whole loop inside Zivo, using one chapter as the example."
+    },
+    {
+      "type": "paragraph",
+      "text": "Zivo is a voice-first AI tutor hosted at zivo.fyi. You can type or talk, upload your own files and ask questions in a thread. It is free during early access with daily quotas and uses a verified Google sign-in. You do not need to change your whole study routine at once; pick one real topic and run the steps below."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Step 1: upload one focused source"
+    },
+    {
+      "type": "paragraph",
+      "text": "Open Zivo and attach the notes, PDF, DOCX, text file, Markdown file or image for the chapter you are working on. Supported uploads include PDF, DOCX, TXT, Markdown, CSV, JSON, HTML and images, with a one gigabyte per file limit. Ask one specific question about a section rather than 'teach me everything'. For example: 'Explain how the three stages of this process work, using the example from section two.' Zivo prioritises the attached document, so the answer stays close to your course material."
+    },
+    {
+      "type": "callout",
+      "tone": "tip",
+      "heading": "Start small on purpose",
+      "body": "One chapter with five clear questions is easier to review than ten PDFs with no destination. Add the next chapter after you have finished one check and one review visit for the first."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Step 2: understand before you test"
+    },
+    {
+      "type": "paragraph",
+      "text": "Ask for an explanation in plain language with one example and, if useful, one diagram. If a sentence in the reply feels dense, ask a follow-up: 'Explain that with a simpler analogy' or 'Show me where the formula comes from'. Keep the explanation short enough that you could teach it back in two sentences. The goal is a usable model, not the longest answer in the thread."
+    },
+    {
+      "type": "paragraph",
+      "text": "When a process has parts in a particular order, a diagram can help more than another paragraph. Ask Zivo to draw it, then look at the labels and explain each step in your own words. Later you can use the diagram in a hide-label check or redraw it from memory to test recall."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Step 3: take a quick check and repair one gap"
+    },
+    {
+      "type": "paragraph",
+      "text": "After the explanation, ask for a single quick-check question. Answer it before you ask to see the explanation; if you are in a voice session, say your answer aloud. Zivo can respond with feedback and explain the common misconception behind a tempting wrong option. If you miss it, ask for one more example of the same idea rather than moving immediately to a new topic. Do not worry about a low score; the missed item is the most useful part of the session."
+    },
+    {
+      "type": "steps",
+      "title": "The core loop in four moves",
+      "items": [
+        {"title": "Explain", "text": "Ask for a plain-language explanation of one section, with an example from your source."},
+        {"title": "Check", "text": "Request a quick check and answer it from memory before reading the feedback."},
+        {"title": "Repair", "text": "For a missed question, ask for a simpler example or a short explanation of the exact gap."},
+        {"title": "Save", "text": "Keep the missed idea as a review item so it returns after a gap."}
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Step 4: turn the chapter into editable study material"
+    },
+    {
+      "type": "paragraph",
+      "text": "Use Notes studio when you want the chapter in a format you will reuse. It can turn a source into four outputs: study notes, a one-page revision sheet, flashcard decks and a multiple-choice quiz. You can choose a handwriting style and paper layout for notes, or open the flashcard and quiz outputs as editable study blocks. Edit generated wording to match your teacher's definitions and add one local example of your own."
+    },
+    {
+      "type": "table",
+      "caption": "Which Zivo output to choose for a task",
+      "headers": ["You need to", "Use in Zivo", "Then"],
+      "rows": [
+        ["Understand a tricky section", "Tutor explanation plus a diagram", "Ask one quick check"],
+        ["Make a one-page summary", "Notes studio revision sheet", "Turn headings into recall questions"],
+        ["Memorise key facts", "Flashcard deck or quick checks", "Answer from memory, schedule review"],
+        ["Test exam-style recall", "Quiz or practice question pack", "Review misses and retry after a gap"],
+        ["Listen while commuting", "Audiobook or audio lesson", "Take one quick check afterwards"]
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": "A good habit is to keep the generated study material as a draft and then make three edits: fix any definition that is not how your course uses it, cut a detail you do not need to recall and add a question you would expect on a test. Those edits make the material yours and give you a reason to read it closely."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Step 5: put missed ideas into spaced review"
+    },
+    {
+      "type": "paragraph",
+      "text": "Saving a quiz or flashcard is the step that turns a good explanation into a study system. In Zivo, every stored quick check and flashcard deck becomes a review item in the Learning Ledger. A scheduler sets when it comes back: Again brings an item back in about ten minutes, Hard and Good gradually widen the gap and Easy moves it further out. The Review Room mixes due items across topics, so a short daily visit produces useful retrieval instead of rereading one chapter again."
+    },
+    {
+      "type": "list",
+      "style": "bullet",
+      "items": [
+        "Answer the item from memory before opening the explanation.",
+        "Rate your recall honestly; a difficult item should come back sooner.",
+        "When you miss twice, split the item or ask Zivo for a clearer explanation.",
+        "Keep review sessions short and return on the next due day."
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Step 6: review the week, not just the chapter"
+    },
+    {
+      "type": "paragraph",
+      "text": "At the end of the week, open Progress and the Learning Map to see which topics are due and which have held up over several reviews. Use one quick conversation to explain the weakest topic from memory. If a diagram or formula is still hard to produce, ask for a fresh example and rewrite the review question. The point of the system is not to collect files. It is to make the next study session obvious: open the due items, answer, check and move on."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "A note on privacy and accuracy"
+    },
+    {
+      "type": "paragraph",
+      "text": "Your chats, uploaded sources and review state live in your Zivo workspace. Speech uses DeepInfra cloud APIs when you use voice, and model explanations run through Pi with your selected Command Code or OpenCode Go plan. Zivo can be wrong, like any study aid. Check important facts against your original notes or a trusted source, especially before an exam or submission. The best results come when you stay in charge of the answer."
+    },
+    {
+      "type": "faq",
+      "items": [
+        {"q": "Can Zivo quiz me from my own notes?", "a": "Yes. Attach your notes or a PDF in a conversation, ask a specific question and request a quick check. Notes studio can also turn a source into editable flashcards and a multiple-choice quiz."},
+        {"q": "How do I turn notes into flashcards?", "a": "Use Notes studio and choose flashcards, or ask Zivo to create a set from the material. Edit the cards so each one tests one idea, then save the deck so it can enter the review queue."},
+        {"q": "Does Zivo work offline?", "a": "No. Zivo is online-only and needs a connection for the workspace, file processing, speech and model calls. It works in modern browsers and can be installed as a PWA."},
+        {"q": "What happens to the files I upload?", "a": "Uploaded documents are extracted and stored in your PostgreSQL workspace, which is separate for each hosted account. Text used to answer a question is sent through Pi to your selected model provider; audio and reply text go to DeepInfra when voice is used."}
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Try the loop with one chapter today"
+    },
+    {
+      "type": "paragraph",
+      "text": "Choose one chapter you need to know for an upcoming test. Upload it, ask for a plain explanation of one section, answer one quick check and save what you miss. Turn the section into a small editable revision sheet or flashcard set. Then close the laptop and come back when the review item is due. One focused loop is a better place to start than a perfect folder structure."
+    }
+  ],
+  "sources": [
+    {"title": "How Zivo teaches - the tutoring loop and Learning Ledger", "url": "https://zivo.fyi/site/how-it-works/", "publisher": "Zivo"},
+    {"title": "Zivo FAQ - documents, speech and review", "url": "https://zivo.fyi/site/faq/", "publisher": "Zivo"},
+    {"title": "Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention", "url": "https://pubmed.ncbi.nlm.nih.gov/16507066/", "publisher": "PubMed"}
+  ]
+}

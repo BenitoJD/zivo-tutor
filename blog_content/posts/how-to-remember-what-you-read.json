@@ -1,0 +1,155 @@
+{
+  "slug": "how-to-remember-what-you-read",
+  "title": "How to Remember What You Read: 7 Habits for Deeper Recall",
+  "excerpt": "Seven practical reading habits that turn a familiar page into knowledge you can retrieve later, from asking questions to spaced review.",
+  "quick_answer": "To remember what you read, read with a question in mind, pause after each section to recall the main idea without looking and explain it in your own words. Then review the key points after a gap. Rereading feels comfortable, but recall and explanation make the ideas stick.",
+  "key_takeaways": [
+    "Preview headings and write one question before you read closely.",
+    "Pause at the end of each section to recall the main claim from memory.",
+    "Close the text and summarise key ideas in your own words.",
+    "Return to your recall questions after a gap instead of rereading everything."
+  ],
+  "category": "learning-science",
+  "tags": ["reading comprehension", "memory", "active reading", "study habits", "recall"],
+  "seo_title": "How to Remember What You Read: 7 Habits for Better Recall",
+  "seo_description": "How to remember what you read: preview questions, pause-and-recall, closed-book summaries, examples and spaced review for deeper memory.",
+  "published_at": "2026-12-08T09:00:00+05:30",
+  "updated_at": "2026-12-08T09:00:00+05:30",
+  "cover_caption": "A chapter becomes memory when you stop and retrieve it.",
+  "cta": {
+    "heading": "Read a section, then let Zivo quiz you.",
+    "body": "Upload a chapter or paste a passage, ask for the main idea and a quick check, then revisit what you miss.",
+    "button_label": "Read and recall in Zivo",
+    "prompt": "Explain one topic I am studying clearly and quiz me on the main idea"
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "You finish a chapter and close the book with a satisfying sense that it made sense. A day later, someone asks what the chapter argued and you can only remember the title and one example. The pages were readable, so why did so little remain?"
+    },
+    {
+      "type": "paragraph",
+      "text": "Reading is decoding text; remembering is retrieving ideas later. Most students spend nearly all their reading time on the first activity and almost none on the second. These seven habits add small retrieval moments to the reading process so the ideas have a better chance of staying available."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. Preview before you read closely"
+    },
+    {
+      "type": "paragraph",
+      "text": "Spend two minutes reading only the chapter title, section headings, bold terms, diagrams and summary. Then write one question you expect the chapter to answer. This gives your attention a target. When a paragraph connects to your question, it stands out instead of blending into the page. You also notice earlier which sections look unfamiliar and may need a slower second pass."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. Turn headings into questions"
+    },
+    {
+      "type": "paragraph",
+      "text": "A heading such as 'How enzymes work' becomes a question: 'What does an enzyme do, and what changes its activity?' Now read to answer it. At the end of the section, close the book and answer out loud before moving on. This tiny pause turns a passive section into a retrieval attempt. If you cannot answer, you have found the paragraph worth rereading, not the whole chapter."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "3. Read in short chunks with a pause"
+    },
+    {
+      "type": "paragraph",
+      "text": "Long reading sessions make it easy to drift across pages without checking whether anything landed. Read one section or a few pages, then pause. Say the main idea in one sentence to yourself. Add one detail or example that supports it. The pause does not need to be long; a minute is enough to make the section a separate unit. After a hard paragraph, write a short margin question instead of highlighting it so you have a concrete check for later."
+    },
+    {
+      "type": "callout",
+      "tone": "tip",
+      "heading": "One sentence per section",
+      "body": "At the end of every section, write one sentence from memory that states its main claim. If the sentence needs three clauses, split the section into two ideas and try again."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "4. Close the book and explain it back"
+    },
+    {
+      "type": "paragraph",
+      "text": "Retrieval practice is not limited to flashcards. After reading a section, close the book and explain what it means as if teaching a classmate. Notice where your sentence becomes vague or returns to the exact words on the page. Those places mark gaps in your model. Look back only at the gap, then try the explanation once more. If you want to check yourself thoroughly, use a quick written quiz or ask an AI tutor for feedback on the explanation you wrote before it shows a model answer."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "5. Connect it to something you already know"
+    },
+    {
+      "type": "paragraph",
+      "text": "New ideas are easier to hold when they attach to prior knowledge. As you read, ask how the idea is similar to something from an earlier chapter or a familiar situation, and where the comparison breaks down. This is elaboration: adding relationships that give memory more hooks. A short analogy can be powerful, but add its limit as well. Comparing a cell membrane to a security gate is useful only if you also note how the gate is not like a living, selectively changing membrane."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "6. Capture questions, not a full transcription"
+    },
+    {
+      "type": "paragraph",
+      "text": "Do not copy long passages into your notes. Write one clear question per important idea, with a short answer in your own words. Add an example and the page number if you need to look it up. A page of ten questions is a study tool; a page of transcribed paragraphs is a second book with less information. If you are reading a PDF or a digital text, keep a separate short note for each main claim so the notes are searchable and easy to test."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "7. Return to the questions after a gap"
+    },
+    {
+      "type": "paragraph",
+      "text": "Reading once and never revisiting it is the quietest way to lose what you learned. The next day, answer your section questions from memory and mark any that felt slow or wrong. A few days later, return to the missed ones. Spacing the questions over days makes recall a little effortful and much more durable than rereading the chapter in one sitting. A short review session with five or six questions is enough."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "What about highlighting and rereading?"
+    },
+    {
+      "type": "paragraph",
+      "text": "They are not forbidden, but they should not be your main review method. Highlight one phrase only when it marks a question to return to. Reread a paragraph only when a recall attempt showed you did not understand it. The rest of your reading time belongs to previewing, pausing, explaining and retrieving. The same principle appears in a review of study techniques by Dunlosky and colleagues, where practice testing and distributed practice came out well ahead of rereading and highlighting."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Using Zivo while you read"
+    },
+    {
+      "type": "paragraph",
+      "text": "Zivo is a voice-first AI tutor that can sit beside a reading session. Upload a chapter or paste a passage, ask for a plain explanation of one section and check it against what you wrote from memory. Ask for a quick check based on the text, then save what you missed to review. If a process is hard to hold in prose, ask for a simple diagram and try to redraw it later. This keeps the book as the main source and uses the tutor to test and clarify your recall."
+    },
+    {
+      "type": "list",
+      "style": "bullet",
+      "items": [
+        "Preview the chapter and write one expectation question.",
+        "Read one section, close the text and say the main idea aloud.",
+        "Write one question and one example in your own words.",
+        "Return to your questions the next day and mark the tricky ones."
+      ]
+    },
+    {
+      "type": "faq",
+      "items": [
+        {"q": "Why do I forget what I read even when it makes sense?", "a": "Understanding during reading and remembering later are different processes. A smooth passage feels familiar, but familiarity is not retrieval. Pausing to recall, explaining in your own words and returning after a gap help move the idea into accessible memory."},
+        {"q": "How fast should I read?", "a": "Slow enough to pause at the end of sections and answer a question. A shorter session with recall usually leaves more than a long fast read of the same chapter."},
+        {"q": "Should I make notes from every paragraph?", "a": "No. Capture questions for the main claims and relationships. Supporting detail can be looked up later, while the core idea and its explanation should be answerable without the book."},
+        {"q": "Can Zivo quiz me on a PDF I upload?", "a": "Yes. Upload a readable PDF, DOCX, text, image or other supported file, ask a question about it and request a quick check. Zivo prioritises attached documents in the conversation."}
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "The five-minute version"
+    },
+    {
+      "type": "paragraph",
+      "text": "After your next reading session, do not close the book straight away. Take one page of notes, cover the text and explain the main idea out loud. Write the question that gave you most trouble and plan to answer it tomorrow. That five-minute routine turns the feeling of having read into evidence that you remember."
+    }
+  ],
+  "sources": [
+    {"title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology", "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/", "publisher": "PubMed"},
+    {"title": "Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention", "url": "https://pubmed.ncbi.nlm.nih.gov/16507066/", "publisher": "PubMed"},
+    {"title": "How Zivo teaches - documents-first explanations and quick checks", "url": "https://zivo.fyi/site/how-it-works/", "publisher": "Zivo"}
+  ]
+}

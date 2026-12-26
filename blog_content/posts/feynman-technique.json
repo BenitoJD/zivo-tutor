@@ -1,0 +1,168 @@
+{
+  "slug": "feynman-technique",
+  "title": "The Feynman Technique, Step by Step (With a Simple Example)",
+  "excerpt": "How to use the Feynman Technique to find gaps in your understanding, with a simple worked example and four steps you can finish in ten minutes.",
+  "quick_answer": "The Feynman Technique is a four-step study method: choose one concept, explain it in plain language as if teaching a beginner, find the point where your explanation breaks and return to the source only for that gap. Repeat until the idea is short, accurate and easy to say aloud.",
+  "key_takeaways": [
+    "Explain a concept in plain language without looking at the source.",
+    "Wherever the explanation gets vague or jargon-heavy, mark a gap.",
+    "Re-study only that gap, then explain the whole idea again.",
+    "Finish with a simple example or analogy and check where it breaks."
+  ],
+  "category": "learning-science",
+  "tags": ["feynman technique", "self explanation", "study method", "understanding", "learning"],
+  "seo_title": "Feynman Technique Steps and a Worked Study Example",
+  "seo_description": "Use the Feynman Technique in four steps: explain simply, spot gaps, re-study and simplify. Includes a worked example and common mistakes.",
+  "published_at": "2026-12-20T09:00:00+05:30",
+  "updated_at": "2026-12-20T09:00:00+05:30",
+  "cover_caption": "Four passes: explain, notice a gap, revisit the source, simplify.",
+  "cta": {
+    "heading": "Try a teach-back in Zivo.",
+    "body": "Explain a topic in your own words, get specific feedback on what is missing, then patch one gap before you move on.",
+    "button_label": "Explain it to Zivo",
+    "prompt": "Let me explain one topic I am studying and tell me what is missing from my explanation"
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "You have just read a page that felt clear. Now try explaining it to a friend who has not studied the topic. Halfway through, the explanation slows down, jargon takes over and the sentence becomes a copy of the textbook. That moment is not a dead end. It is the Feynman Technique showing you exactly where understanding is still thin."
+    },
+    {
+      "type": "paragraph",
+      "text": "Named after physicist Richard Feynman, the method is simple because it targets one habit: check whether you can explain an idea plainly. It works for school subjects, technical concepts, formulas and even arguments in an essay. You do not need special software, and one round can take fewer than ten minutes."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "The four steps of the Feynman Technique"
+    },
+    {
+      "type": "steps",
+      "title": "A complete round",
+      "items": [
+        {"title": "Choose one concept", "text": "Write the name of a single idea at the top of a blank page: one process, one theorem, one event or one mechanism. Narrow beats broad for this exercise."},
+        {"title": "Explain it in plain language", "text": "Write or say the explanation as if your reader is a curious twelve-year-old. Use short sentences and an everyday example. Keep the source closed for this pass."},
+        {"title": "Mark the gaps", "text": "Underline every place where you stalled, reached for jargon, wrote a list without a reason or repeated the book's words. These are your study targets."},
+        {"title": "Re-study and simplify", "text": "Open your notes only for the marked gaps. Then rewrite the whole explanation in shorter, clearer form and add one analogy where it helps."}
+      ]
+    },
+    {
+      "type": "callout",
+      "tone": "tip",
+      "heading": "Keep the first pass short",
+      "body": "Set a three-minute limit for your first explanation. A quick, imperfect draft gives you gaps to inspect. Polishing the wording before you know what is missing wastes the method's best feedback."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "A worked example: how vaccines train the immune system"
+    },
+    {
+      "type": "paragraph",
+      "text": "Suppose your biology notes describe how a vaccine prepares the immune system. Your first plain-language attempt might say: 'A vaccine shows the immune system a harmless version of a germ, so it makes antibodies and memory cells, and if the real germ appears later the immune system remembers it.' That is a reasonable start. Now inspect where the explanation is doing hidden work."
+    },
+    {
+      "type": "paragraph",
+      "text": "What is a harmless version? How does an antibody recognise the right target? What are memory cells actually doing differently? If you cannot answer those questions in your own words, list them as gaps. Read only the relevant definitions in your notes, then try again."
+    },
+    {
+      "type": "quote",
+      "quote": "A vaccine is like showing a security team a photo of a wanted intruder before the real person arrives. Seeing the photo lets the team plan its response and keep a few officers on alert, without needing the intruder to be there at that first briefing.",
+      "attribution": "A simple teaching analogy"
+    },
+    {
+      "type": "paragraph",
+      "text": "Now say where the analogy breaks. The immune system is not a team of conscious officers; it uses molecular markers and repeated rounds of recognition. Writing down that limit keeps the analogy from becoming a misconception. It also proves you understand the difference between the picture and the science."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Why explanation exposes understanding gaps"
+    },
+    {
+      "type": "paragraph",
+      "text": "It is easy to recognise a term and hard to generate a causal explanation from scratch. The generation effect is the finding that material you produce yourself is remembered better than material you only read. When you explain, you must select the main idea, arrange the steps and move from cause to effect. Those operations reveal the missing link between two ideas that felt connected only because they sat next to each other on the page."
+    },
+    {
+      "type": "paragraph",
+      "text": "The method is related to self-explanation, a learning strategy where students explain material to themselves as they study. Research reviews place self-explanation among useful techniques, although it depends on checking the explanation against accurate material. That last part matters: a confident explanation can still be wrong. Always compare your final version with your notes or a trusted source."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "What good explanations look like"
+    },
+    {
+      "type": "list",
+      "style": "bullet",
+      "items": [
+        "A clear cause and effect: 'The because part connects two ideas in order.'",
+        "One small example: concrete numbers, a short story or a familiar object.",
+        "A sentence about the boundary: where the example stops being accurate.",
+        "Short sentences with terms defined the first time they appear.",
+        "A hint of the main test: what question could someone ask to check this idea?"
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Common mistakes and quick fixes"
+    },
+    {
+      "type": "paragraph",
+      "text": "The most common mistake is copying the textbook sentence and calling it simple. If a phrase has three technical words and no example, it is probably still the book talking. Another mistake is trying to explain an entire subject in one round. Choose a single concept, such as how a cellular process works or why a rule applies. A third mistake is stopping at the first clear-sounding version instead of checking it. Read your final explanation back and ask whether a younger reader could follow the first two sentences without extra context."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Turn the explanation into a review question"
+    },
+    {
+      "type": "paragraph",
+      "text": "Once the explanation feels clear, write two prompts from it: one asking for the idea in plain language and one asking for the example or boundary case. Those prompts make good short recall cards for later reviews. Instead of accepting a memorised definition, the review asks you to regenerate the explanation, which keeps the idea useful."
+    },
+    {
+      "type": "paragraph",
+      "text": "Zivo can act as the listener in that exercise. State your explanation, ask for specific feedback on what is missing and compare the model answer with your own. The useful part is not a polished speech. It is the short gap list you carry back to the source and the smaller gap you close on the next attempt."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "A ten-minute routine to try today"
+    },
+    {
+      "type": "table",
+      "caption": "One Feynman round",
+      "headers": ["Minutes", "Action", "Output"],
+      "rows": [
+        ["0 to 1", "Pick one concept and start a blank page", "A clearly named target"],
+        ["1 to 4", "Explain in plain words with an example", "First draft and gap marks"],
+        ["4 to 8", "Study only the marked gaps", "Corrected notes or a fresh explanation"],
+        ["8 to 10", "Rewrite simply and write two review prompts", "A short teachable summary"]
+      ]
+    },
+    {
+      "type": "faq",
+      "items": [
+        {"q": "Is the Feynman Technique the same as teaching someone else?", "a": "It shares the same core: explain in plain words. The written version gives you a visible gap list and can be done alone. Teaching a real person adds questions you can answer as feedback."},
+        {"q": "What if I need jargon to be accurate?", "a": "Keep the term after you define it in ordinary words. Precision matters, but a definition should come before the label takes over."},
+        {"q": "How do I know my simple explanation is correct?", "a": "Compare it with your notes or a reliable source. Check the cause and effect and test it on a new example. Simplicity should not remove a needed condition or step."},
+        {"q": "How often should I repeat the exercise?", "a": "Use it once when a topic feels slippery, then write short recall prompts from the explanation and revisit them after a gap. It is a check, not a daily chore."}
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Close one gap, then stop"
+    },
+    {
+      "type": "paragraph",
+      "text": "A good Feynman round ends with a clearer model and a short list of what to review, not a perfect performance. Pick one concept you feel half sure about and explain it on a blank page. Wherever the words slow down, mark the spot. Then open only the source that fixes that gap. A single closed gap is a better outcome than a neat summary that hides three."
+    }
+  ],
+  "sources": [
+    {"title": "Feynman Technique - Wikipedia", "url": "https://en.wikipedia.org/wiki/Feynman_Technique", "publisher": "Wikipedia"},
+    {"title": "The Feynman Technique - Farnam Street", "url": "https://fs.blog/feynman-technique/", "publisher": "Farnam Street"},
+    {"title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology", "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/", "publisher": "PubMed"}
+  ]
+}

@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Zivo Blog</title>
+    <link>{{SITE_BASE}}/blog/</link>
+    <atom:link href="{{SITE_BASE}}/blog/feed.xml" rel="self" type="application/rss+xml"/>
+    <description>Practical guides on learning faster, remembering more and studying with Zivo.</description>
+    <language>en-us</language>
+    <lastBuildDate>Sat, 26 Dec 2026 09:00:00 +0530</lastBuildDate>
+    <item>
+      <title>How to Learn Faster: 9 Evidence-Based Techniques That Actually Work</title>
+      <link>{{SITE_BASE}}/blog/how-to-learn-faster/</link>
+      <guid isPermaLink="true">{{SITE_BASE}}/blog/how-to-learn-faster/</guid>
+      <pubDate>Sat, 26 Dec 2026 09:00:00 +0530</pubDate>
+      <category>Learning Science</category>
+      <description>You learn faster by studying in ways that make your brain work: retrieving ideas from memory, spacing reviews over time, mixing related topics and explaining concepts in your own words. Rereading and highlighting feel smooth, but they rarely build durable memory on their own. Read the full guide at {{SITE_BASE}}/blog/how-to-learn-faster/.</description>
+    </item>
+    <item>
+      <title>Active Recall vs Rereading: Why Testing Yourself Beats Highlighting</title>
+      <link>{{SITE_BASE}}/blog/active-recall-vs-rereading/</link>
+      <guid isPermaLink="true">{{SITE_BASE}}/blog/active-recall-vs-rereading/</guid>
+      <pubDate>Thu, 24 Dec 2026 09:00:00 +0530</pubDate>
+      <category>Learning Science</category>
+      <description>Active recall beats rereading because pulling an idea out of memory strengthens it far more than seeing it again. Rereading creates a feeling of familiarity that disappears in an exam; testing yourself shows what you truly know and gives your memory a stronger path to return to. Read the full guide at {{SITE_BASE}}/blog/active-recall-vs-rereading/.</description>
+    </item>
+    <item>
+      <title>Spaced Repetition: A Simple Review Schedule That Sticks</title>
+      <link>{{SITE_BASE}}/blog/spaced-repetition-schedule/</link>
+      <guid isPermaLink="true">{{SITE_BASE}}/blog/spaced-repetition-schedule/</guid>
+      <pubDate>Tue, 22 Dec 2026 09:00:00 +0530</pubDate>
+      <category>Study Systems</category>
+      <description>Spaced repetition means reviewing an idea at growing intervals instead of once. A simple schedule is to check it the same day, again in two to three days, then after a week, two weeks and a month. Each short recall session makes the next one easier and keeps the idea available for exams. Read the full guide at {{SITE_BASE}}/blog/spaced-repetition-schedule/.</description>
+    </item>
+    <item>
+      <title>The Feynman Technique, Step by Step (With a Simple Example)</title>
+      <link>{{SITE_BASE}}/blog/feynman-technique/</link>
+      <guid isPermaLink="true">{{SITE_BASE}}/blog/feynman-technique/</guid>
+      <pubDate>Sun, 20 Dec 2026 09:00:00 +0530</pubDate>
+      <category>Learning Science</category>
+      <description>The Feynman Technique is a four-step study method: choose one concept, explain it in plain language as if teaching a beginner, find the point where your explanation breaks and return to the source only for that gap. Repeat until the idea is short, accurate and easy to say aloud. Read the full guide at {{SITE_BASE}}/blog/feynman-technique/.</description>
+    </item>
+    <item>
+      <title>How to Study for Exams Without Cramming: A 7-Day Plan</title>
+      <link>{{SITE_BASE}}/blog/how-to-study-for-exams-without-cramming/</link>
+      <guid isPermaLink="true">{{SITE_BASE}}/blog/how-to-study-for-exams-without-cramming/</guid>
+      <pubDate>Fri, 18 Dec 2026 09:00:00 +0530</pubDate>
+      <category>Exam Prep</category>
+      <description>To study for an exam without cramming, plan a week of short active sessions instead of one long night. Each day, spend most of the time answering from memory or solving questions, check your errors, and review earlier topics again. Keep the final day for light recall and sleep rather than new material. Read the full guide at {{SITE_BASE}}/blog/how-to-study-for-exams-without-cramming/.</description>
+    </item>
+    <item>
+      <title>Interleaving: Why Mixing Topics Makes Learning Stick</title>
+      <link>{{SITE_BASE}}/blog/interleaving-study-technique/</link>
+      <guid isPermaLink="true">{{SITE_BASE}}/blog/interleaving-study-technique/</guid>
+      <pubDate>Wed, 16 Dec 2026 09:00:00 +0530</pubDate>
+      <category>Learning Science</category>
+      <description>Interleaving is practice that mixes related topics or problem types instead of doing one type in a solid block. It feels harder and can lower confidence during practice, yet it helps learners choose the right method and remember ideas when questions are mixed on a test. Read the full guide at {{SITE_BASE}}/blog/interleaving-study-technique/.</description>
+    </item>
+    <item>
+      <title>AI Tutor vs Chatbot: How to Use AI So You Actually Learn</title>
+      <link>{{SITE_BASE}}/blog/ai-tutor-vs-chatbot-for-studying/</link>
+      <guid isPermaLink="true">{{SITE_BASE}}/blog/ai-tutor-vs-chatbot-for-studying/</guid>
+      <pubDate>Mon, 14 Dec 2026 09:00:00 +0530</pubDate>
+      <category>AI &amp; Learning</category>
+      <description>A general chatbot is built to answer your question quickly. An AI tutor is built around a learning loop: it explains at your level, asks you to retrieve or apply the idea, gives feedback and brings it back later. You learn more from AI when you attempt answers, ask for hints and verify important facts. Read the full guide at {{SITE_BASE}}/blog/ai-tutor-vs-chatbot-for-studying/.</description>
+    </item>
+    <item>
+      <title>How to Make Flashcards That Work (Rules, Examples and Mistakes)</title>
+      <link>{{SITE_BASE}}/blog/how-to-make-flashcards-that-work/</link>
+      <guid isPermaLink="true">{{SITE_BASE}}/blog/how-to-make-flashcards-that-work/</guid>
+      <pubDate>Sat, 12 Dec 2026 09:00:00 +0530</pubDate>
+      <category>Study Systems</category>
+      <description>A good flashcard asks one small, precise question and makes you produce the answer from memory. Write one idea per card, use your own words, prefer short questions or cloze sentences and review cards at spaced intervals. Retire cards that keep failing by splitting the idea into smaller pieces. Read the full guide at {{SITE_BASE}}/blog/how-to-make-flashcards-that-work/.</description>
+    </item>
+    <item>
+      <title>How to Take Study Notes That Actually Help You Remember</title>
+      <link>{{SITE_BASE}}/blog/how-to-take-study-notes/</link>
+      <guid isPermaLink="true">{{SITE_BASE}}/blog/how-to-take-study-notes/</guid>
+      <pubDate>Thu, 10 Dec 2026 09:00:00 +0530</pubDate>
+      <category>Study Systems</category>
+      <description>Effective study notes are short cues for recall, not a copy of the lecture. Capture only the main idea and a few key details, write a summary in your own words, turn each heading into a question and review the questions from memory later. The note page is a prompt for your future self, not a replacement for thinking. Read the full guide at {{SITE_BASE}}/blog/how-to-take-study-notes/.</description>
+    </item>
+    <item>
+      <title>How to Remember What You Read: 7 Habits for Deeper Recall</title>
+      <link>{{SITE_BASE}}/blog/how-to-remember-what-you-read/</link>
+      <guid isPermaLink="true">{{SITE_BASE}}/blog/how-to-remember-what-you-read/</guid>
+      <pubDate>Tue, 08 Dec 2026 09:00:00 +0530</pubDate>
+      <category>Learning Science</category>
+      <description>To remember what you read, read with a question in mind, pause after each section to recall the main idea without looking and explain it in your own words. Then review the key points after a gap. Rereading feels comfortable, but recall and explanation make the ideas stick. Read the full guide at {{SITE_BASE}}/blog/how-to-remember-what-you-read/.</description>
+    </item>
+    <item>
+      <title>How to Make a Study Plan You Will Actually Follow</title>
+      <link>{{SITE_BASE}}/blog/how-to-make-a-study-plan/</link>
+      <guid isPermaLink="true">{{SITE_BASE}}/blog/how-to-make-a-study-plan/</guid>
+      <pubDate>Sun, 06 Dec 2026 09:00:00 +0530</pubDate>
+      <category>Exam Prep</category>
+      <description>Make a study plan by choosing one or two outcomes for the week, turning them into short active study blocks and leaving space for review and buffer time. Write the task for each block, not just the subject name, then check at the end of the week what worked. A plan you follow at seventy percent is better than a perfect timetable you abandon on day two. Read the full guide at {{SITE_BASE}}/blog/how-to-make-a-study-plan/.</description>
+    </item>
+    <item>
+      <title>The Forgetting Curve (and How to Beat It)</title>
+      <link>{{SITE_BASE}}/blog/forgetting-curve/</link>
+      <guid isPermaLink="true">{{SITE_BASE}}/blog/forgetting-curve/</guid>
+      <pubDate>Fri, 04 Dec 2026 09:00:00 +0530</pubDate>
+      <category>Learning Science</category>
+      <description>The forgetting curve is the pattern Ebbinghaus described in 1885: newly learned material is forgotten quickly at first and then fades more slowly. You can counter it by recalling material soon after learning, spacing short reviews across days and connecting new ideas to existing knowledge. Each successful retrieval makes the next one easier. Read the full guide at {{SITE_BASE}}/blog/forgetting-curve/.</description>
+    </item>
+    <item>
+      <title>How to Study Out Loud: Why Talking Through Ideas Works</title>
+      <link>{{SITE_BASE}}/blog/how-to-study-out-loud/</link>
+      <guid isPermaLink="true">{{SITE_BASE}}/blog/how-to-study-out-loud/</guid>
+      <pubDate>Wed, 02 Dec 2026 09:00:00 +0530</pubDate>
+      <category>Learning Science</category>
+      <description>Studying out loud works because speaking forces you to generate an explanation instead of recognising one. Use spoken recall, self-explanation, teach-back, oral quizzes and short walk-and-recall sessions. Say your answer before checking the source, then correct one gap and try again. Read the full guide at {{SITE_BASE}}/blog/how-to-study-out-loud/.</description>
+    </item>
+    <item>
+      <title>How to Focus While Studying: 8 Practical Ways to Start Deep Work</title>
+      <link>{{SITE_BASE}}/blog/how-to-focus-while-studying/</link>
+      <guid isPermaLink="true">{{SITE_BASE}}/blog/how-to-focus-while-studying/</guid>
+      <pubDate>Mon, 30 Nov 2026 09:00:00 +0530</pubDate>
+      <category>Study Systems</category>
+      <description>You do not need to wait for motivation to focus. Remove the most obvious distractions, choose one small task with a clear finish line, set a short time limit and keep a place to capture stray thoughts. When attention drifts, notice it, write the distraction down and return to the next step without judging yourself. Read the full guide at {{SITE_BASE}}/blog/how-to-focus-while-studying/.</description>
+    </item>
+    <item>
+      <title>Turn Your Notes Into a Study System With Zivo</title>
+      <link>{{SITE_BASE}}/blog/turn-notes-into-study-system-zivo/</link>
+      <guid isPermaLink="true">{{SITE_BASE}}/blog/turn-notes-into-study-system-zivo/</guid>
+      <pubDate>Sat, 28 Nov 2026 09:00:00 +0530</pubDate>
+      <category>Zivo Guides</category>
+      <description>To turn notes into a study system in Zivo, upload or paste the material, ask for a clear explanation of one section, request a quick check and save missed items to the review queue. Use Notes studio for editable notes, a revision sheet, flashcards or a quiz, and ask for a simple diagram when a process is easier to see. Read the full guide at {{SITE_BASE}}/blog/turn-notes-into-study-system-zivo/.</description>
+    </item>
+    <item>
+      <title>How to Remember Numbers: The 00 to 99 Peg System</title>
+      <link>{{SITE_BASE}}/blog/how-to-remember-numbers-peg-system/</link>
+      <guid isPermaLink="true">{{SITE_BASE}}/blog/how-to-remember-numbers-peg-system/</guid>
+      <pubDate>Thu, 26 Nov 2026 09:00:00 +0530</pubDate>
+      <category>Zivo Guides</category>
+      <description>A 00 to 99 peg system gives every two-digit number a vivid character and action. To remember a long number, split it into pairs, turn each pair into a peg scene and link the scenes into a short story. Recall the story and decode the characters back into digits using a fixed digit-to-letter code. Read the full guide at {{SITE_BASE}}/blog/how-to-remember-numbers-peg-system/.</description>
+    </item>
+  </channel>
+</rss>

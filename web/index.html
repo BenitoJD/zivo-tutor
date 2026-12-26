@@ -7659,16 +7659,17 @@ html[data-theme="dark"] .diagram-card:not(.diagram-pending){border-color:rgba(25
 .diagram-card:not(.diagram-pending)>svg{background:#ffffff!important}
 
 /* In an orb voice session the floating orb sits just above the composer, so the
-   Listen queue sits cleanly above the orb rather than covering it or floating far above. */
-body.voice-open.has-listen-bar .listen-bar{bottom:calc(230px + env(safe-area-inset-bottom))!important}
-body.voice-open.has-listen-bar .thread{padding-bottom:calc(362px + env(safe-area-inset-bottom))!important}
+   Listen queue tracks the live composer height and stays cleanly above the orb
+   even when extra composer strips are shown. */
+body.voice-open.has-listen-bar .listen-bar{bottom:calc(var(--composer-wrap-h, calc(118px + env(safe-area-inset-bottom))) + 114px)!important}
+body.voice-open.has-listen-bar .thread{padding-bottom:calc(var(--composer-wrap-h, calc(118px + env(safe-area-inset-bottom))) + 244px)!important}
 @media(max-width:640px){
-  body.voice-open.has-listen-bar .listen-bar{bottom:calc(206px + env(safe-area-inset-bottom))!important}
-  body.voice-open.has-listen-bar .thread{padding-bottom:calc(338px + env(safe-area-inset-bottom))!important}
+  body.voice-open.has-listen-bar .listen-bar{bottom:calc(var(--composer-wrap-h, calc(104px + env(safe-area-inset-bottom))) + 104px)!important}
+  body.voice-open.has-listen-bar .thread{padding-bottom:calc(var(--composer-wrap-h, calc(104px + env(safe-area-inset-bottom))) + 234px)!important}
 }
 @media(max-height:560px){
-  body.voice-open.has-listen-bar .listen-bar{bottom:calc(170px + env(safe-area-inset-bottom))!important}
-  body.voice-open.has-listen-bar .thread{padding-bottom:calc(300px + env(safe-area-inset-bottom))!important}
+  body.voice-open.has-listen-bar .listen-bar{bottom:calc(var(--composer-wrap-h, calc(92px + env(safe-area-inset-bottom))) + 82px)!important}
+  body.voice-open.has-listen-bar .thread{padding-bottom:calc(var(--composer-wrap-h, calc(92px + env(safe-area-inset-bottom))) + 212px)!important}
 }
 
 /* Sidebar account and profile prompt stay pinned to the bottom of the sidebar.
@@ -7934,29 +7935,29 @@ body.voice-open .composer .send.chat-stop{display:none!important}
 body.voice-open .thread,
 body.voice-open[data-state="listening"] .thread,
 body.voice-open[data-state="listening"] .thread:has(.live-msg:not([hidden])){
-  padding-bottom:calc(252px + env(safe-area-inset-bottom))!important;
+  padding-bottom:calc(var(--composer-wrap-h, calc(118px + env(safe-area-inset-bottom))) + 136px)!important;
 }
 body.voice-open.has-listen-bar[data-state="listening"] .thread:has(.live-msg:not([hidden])){
-  padding-bottom:calc(362px + env(safe-area-inset-bottom))!important;
+  padding-bottom:calc(var(--composer-wrap-h, calc(118px + env(safe-area-inset-bottom))) + 244px)!important;
 }
 @media(max-width:640px){
   body.voice-open .thread,
   body.voice-open[data-state="listening"] .thread,
   body.voice-open[data-state="listening"] .thread:has(.live-msg:not([hidden])){
-    padding-bottom:calc(224px + env(safe-area-inset-bottom))!important;
+    padding-bottom:calc(var(--composer-wrap-h, calc(104px + env(safe-area-inset-bottom))) + 124px)!important;
   }
   body.voice-open.has-listen-bar[data-state="listening"] .thread:has(.live-msg:not([hidden])){
-    padding-bottom:calc(338px + env(safe-area-inset-bottom))!important;
+    padding-bottom:calc(var(--composer-wrap-h, calc(104px + env(safe-area-inset-bottom))) + 234px)!important;
   }
 }
 @media(max-height:560px){
   body.voice-open .thread,
   body.voice-open[data-state="listening"] .thread,
   body.voice-open[data-state="listening"] .thread:has(.live-msg:not([hidden])){
-    padding-bottom:calc(186px + env(safe-area-inset-bottom))!important;
+    padding-bottom:calc(var(--composer-wrap-h, calc(92px + env(safe-area-inset-bottom))) + 102px)!important;
   }
   body.voice-open.has-listen-bar[data-state="listening"] .thread:has(.live-msg:not([hidden])){
-    padding-bottom:calc(300px + env(safe-area-inset-bottom))!important;
+    padding-bottom:calc(var(--composer-wrap-h, calc(92px + env(safe-area-inset-bottom))) + 212px)!important;
   }
 }
 /* ── Background jobs: topbar pill, popover & world-class Jobs page ── */
@@ -12577,7 +12578,7 @@ function buildLearningPathTracker(path, opts) {
   if (lp.items.length < 12) {
     const addForm = document.createElement('form'); addForm.className = 'lp-add-form';
     const addInp = document.createElement('input'); addInp.type = 'text'; addInp.className = 'lp-add-input';
-    addInp.placeholder = 'Add a subtopic to make sure we cover...'; addInp.maxLength = 68;
+    addInp.placeholder = 'Add a subtopic...'; addInp.maxLength = 68;
     addInp.setAttribute('aria-label', 'Add a subtopic to the learning roadmap');
     const addBtn = document.createElement('button'); addBtn.type = 'submit'; addBtn.className = 'lp-add-btn'; addBtn.textContent = 'Add';
     const resetBtn = document.createElement('button'); resetBtn.type = 'button'; resetBtn.className = 'lp-reset-btn'; resetBtn.textContent = 'Reset';
@@ -15790,31 +15791,11 @@ const ORB_FRAG_SRC = [
   'uniform float uMuted;',
   '',
   'float gauss(float x, float c, float w) { float d = (x - c) / w; return exp(-d * d); }',
+  'float lobe(vec2 p, vec2 center, vec2 rad) { vec2 d = (p - center) / rad; return exp(-dot(d, d)); }',
   'float hash21(vec2 p) {',
   '  p = fract(p * vec2(123.34, 456.21));',
   '  p += dot(p, p + 45.32);',
   '  return fract(p.x * p.y);',
-  '}',
-  'float vnoise(vec2 p) {',
-  '  vec2 i = floor(p);',
-  '  vec2 f = fract(p);',
-  '  f = f * f * (3.0 - 2.0 * f);',
-  '  float a = hash21(i);',
-  '  float b = hash21(i + vec2(1.0, 0.0));',
-  '  float c = hash21(i + vec2(0.0, 1.0));',
-  '  float d = hash21(i + vec2(1.0, 1.0));',
-  '  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);',
-  '}',
-  'float fbm(vec2 p) {',
-  '  float s = 0.0;',
-  '  float a = 0.5;',
-  '  mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);',
-  '  for (int i = 0; i < 3; i++) {',
-  '    s += a * vnoise(p);',
-  '    p = rot * p * 2.03 + vec2(13.1, 7.7);',
-  '    a *= 0.5;',
-  '  }',
-  '  return s;',
   '}',
   '',
   'void main() {',
@@ -15824,7 +15805,7 @@ const ORB_FRAG_SRC = [
   '  float en = clamp(uEnergy, 0.0, 1.0);',
   '  float t = uTime;',
   '  float big = smoothstep(56.0, 128.0, uSize);',
-  '  float tiny = 1.0 - smoothstep(32.0, 62.0, uSize);',
+  '  float tiny = 1.0 - smoothstep(30.0, 58.0, uSize);',
   '  float wL = clamp(uListen, 0.0, 1.0);',
   '  float wT = clamp(uThink, 0.0, 1.0);',
   '  float wS = clamp(uSpeak, 0.0, 1.0);',
@@ -15832,186 +15813,188 @@ const ORB_FRAG_SRC = [
   '  float isDark = clamp(uLight, 0.0, 1.0);',
   '  vec2 ptr = clamp(uPointer, vec2(-1.0), vec2(1.0));',
   '',
-  '  // Subtle organic surface tension while actively listening or speaking; pure circle at idle.',
-  '  float breathAmp = (wS * (0.45 + 0.55 * en) + wL * (0.20 + 0.80 * en) * 0.45) * (1.0 - wM);',
-  '  float edgeWave = breathAmp * (0.013 * sin(theta * 2.0 + t * 2.4) + 0.009 * sin(theta * 3.0 - t * 3.1) + 0.005 * sin(theta * 5.0 + t * 4.3));',
-  '  float edgeR = 0.962 + 0.010 * en * (wS + wL * 0.6) * (1.0 - wM) + edgeWave;',
+  '  // Pure machined circle at idle; gentle organic surface tension while speaking or listening.',
+  '  float breathAmp = (wS * (0.48 + 0.52 * en) + wL * (0.18 + 0.82 * en) * 0.42) * (1.0 - wM);',
+  '  float edgeWave = breathAmp * (0.014 * sin(theta * 2.0 + t * 2.15) + 0.009 * sin(theta * 3.0 - t * 2.85) + 0.004 * sin(theta * 5.0 + t * 3.7));',
+  '  float edgeR = 0.962 + 0.011 * en * (wS + wL * 0.55) * (1.0 - wM) + edgeWave;',
   '  float r = pr / edgeR;',
   '  float aa = 1.7 / max(uSize, 24.0);',
   '  float alpha = 1.0 - smoothstep(1.0 - aa, 1.0, r);',
   '  if (alpha <= 0.0) discard;',
   '',
-  '  // Optical sphere normal & refracted inner ray (BK7 / sapphire crystal IOR ~ 1.46).',
+  '  // Optical sphere normal, studio lighting, and BK7/sapphire crystal refraction (IOR ~ 1.46).',
   '  vec2 q = p / edgeR;',
   '  float rr = min(1.0, dot(q, q));',
   '  float nz = sqrt(max(0.0, 1.0 - rr));',
   '  vec3 n = vec3(q, nz);',
   '  vec3 V = vec3(0.0, 0.0, 1.0);',
-  '  vec3 L = normalize(vec3(-0.46, 0.56, 0.68));',
-  '  vec3 L2 = normalize(vec3(0.58, -0.44, 0.68));',
+  '  vec3 L = normalize(vec3(-0.44, 0.56, 0.70));',
+  '  vec3 L2 = normalize(vec3(0.56, -0.46, 0.69));',
   '  float diff = clamp(dot(n, L), 0.0, 1.0);',
   '  float ndh = clamp(dot(n, normalize(L + V)), 0.0, 1.0);',
-  '  float fres = pow(max(0.0, 1.0 - nz), 3.1);',
-  '  float fresSoft = pow(max(0.0, 1.0 - nz), 1.85);',
+  '  float fres = pow(max(0.0, 1.0 - nz), 3.0);',
+  '  float fresWide = pow(max(0.0, 1.0 - nz), 1.65);',
   '  vec3 rd = refract(vec3(0.0, 0.0, -1.0), n, 1.0 / 1.46);',
-  '  vec2 refr = rd.xy * (0.44 + 0.22 * nz);',
+  '  vec2 u = q - rd.xy * (0.28 + 0.16 * nz) - ptr * 0.16;',
   '',
-  '  // Crisp optical tap wave (replaces muddy concentric halo).',
+  '  // Subtle, feather-soft optical tap ripple sweeping outward to the rim.',
   '  float pAge = clamp(1.0 - uPulse, 0.0, 1.0);',
   '  float pOn = step(0.002, uPulse);',
-  '  float pR = mix(0.05, 0.99, 1.0 - pow(max(0.0, 1.0 - pAge), 2.3));',
-  '  float pEnv = sin(pAge * 3.14159265) * (1.0 - pAge * 0.28);',
-  '  float pRing = pOn * gauss(r, pR, 0.026 + 0.014 * pAge) * pEnv;',
-  '  vec2 pShift = q * pRing * 0.035;',
+  '  float pR = mix(0.06, 0.99, 1.0 - pow(max(0.0, 1.0 - pAge), 2.1));',
+  '  float pEnv = sin(pAge * 3.14159265) * (1.0 - pAge * 0.42);',
+  '  float pRing = pOn * gauss(r, pR, 0.062 + 0.030 * pAge) * pEnv;',
+  '  u += q * pRing * 0.025;',
   '',
-  '  // Two parallax interior planes rotated gently during Thinking focus.',
-  '  float swirl = wT * (1.15 * (1.0 - smoothstep(0.0, 1.0, r)) + 0.42 * sin(t * 0.7)) + 0.05 * sin(t * 0.21);',
-  '  float sc = cos(swirl), ss = sin(swirl);',
-  '  mat2 swirlM = mat2(sc, -ss, ss, sc);',
-  '  vec2 uvFar = swirlM * (q * 1.18 - refr * 1.08 - ptr * 0.14 + pShift);',
-  '  vec2 uvMid = swirlM * (q * 1.38 - refr * 0.62 - ptr * 0.09 + pShift * 0.65);',
+  '  // Slow coherent rotation during Thinking focus.',
+  '  float rotA = wT * t * 0.48 + 0.07 * sin(t * 0.19);',
+  '  float rc = cos(rotA), rs = sin(rotA);',
+  '  mat2 rotM = mat2(rc, -rs, rs, rc);',
+  '  vec2 uv = rotM * u;',
   '',
-  '  // Domain-warped fluid field: serene laminar silk, never noisy or pixelated.',
-  '  vec2 w1 = vec2(',
-  '    fbm(uvFar + vec2(t * 0.17, -t * 0.12)),',
-  '    fbm(uvFar + vec2(4.7 - t * 0.11, 1.9 + t * 0.15))',
-  '  );',
-  '  vec2 w2 = vec2(',
-  '    fbm(uvMid + 1.35 * w1 + vec2(1.4 + t * 0.14, 8.6)),',
-  '    fbm(uvMid + 1.35 * w1 + vec2(7.8, 2.5 - t * 0.13))',
-  '  );',
-  '  float fFar = fbm(uvFar + 1.48 * w1);',
-  '  float fMid = fbm(uvMid + 1.06 * w2);',
+  '  // C-infinity smooth silk light bodies inside the sphere (zero noise, zero lightning, zero kinks).',
+  '  vec2 cMain = vec2(-0.24 + 0.22 * sin(t * 0.44) + 0.08 * ptr.x, 0.20 + 0.19 * cos(t * 0.36) - 0.07 * ptr.y);',
+  '  vec2 cFlow = vec2(0.26 + 0.24 * cos(t * 0.38 + 1.1), -0.18 + 0.21 * sin(t * 0.46 + 0.5));',
+  '  vec2 cIris = vec2(0.20 + 0.25 * sin(t * 0.34 + 2.4), 0.28 + 0.19 * cos(t * 0.41 + 1.8));',
+  '  vec2 cDeep = vec2(-0.22 + 0.17 * cos(t * 0.29), -0.32 + 0.15 * sin(t * 0.35));',
   '',
-  '  // Three delicate volumetric light ribbons floating in 3D inside the crystal.',
-  '  float rFade = smoothstep(0.02, 0.36, nz);',
-  '  float rib1 = pow(max(0.0, 1.0 - abs(sin((uvMid.y * 2.05 + uvMid.x * 0.85 + fMid * 2.55 + t * 0.26) * 1.10))), 4.2) * rFade;',
-  '  float rib2 = pow(max(0.0, 1.0 - abs(sin((uvFar.y * 1.65 - uvFar.x * 1.35 + fFar * 2.85 - t * 0.22) * 1.02))), 3.5) * rFade;',
-  '  float rib3 = pow(max(0.0, 1.0 - abs(sin((uvMid.x * 2.15 + uvMid.y * 0.65 - fMid * 2.05 + t * 0.18) * 1.06))), 4.6) * rFade;',
-  '  float silk = clamp(rib1 * 0.56 + rib2 * 0.44 + rib3 * 0.34, 0.0, 1.35);',
-  '  float depthShade = smoothstep(0.18, 0.86, fFar * 0.65 + fMid * 0.35);',
+  '  float gMain = lobe(uv, cMain, vec2(0.76, 0.68));',
+  '  float gFlow = lobe(uv, cFlow, vec2(0.66, 0.58));',
+  '  float gIris = lobe(uv, cIris, vec2(0.62, 0.58));',
+  '  float gDeep = lobe(uv, cDeep, vec2(0.72, 0.66));',
   '',
-  '  // State optical signatures.',
-  '  float dSpk = (r - 0.10) / 0.82;',
-  '  float spkWave = wS * (0.5 + 0.5 * sin(r * 13.5 - t * 6.4 + fMid * 2.1)) * exp(-dSpk * dSpk) * (0.45 + 0.55 * en);',
-  '  float listenAp = gauss(r, 0.81 + 0.04 * en, 0.095) * wL * (1.0 - wM) * (0.38 + 0.62 * en);',
-  '  float thinkArc = gauss(r, 0.60, 0.16) * (0.5 + 0.5 * cos(theta - t * 2.1)) * wT;',
-  '  float thinkCore = exp(-r * r * 5.2) * wT * (0.65 + 0.35 * sin(t * 1.9));',
-  '  float causticBack = pow(max(0.0, dot(n, L2)), 3.6);',
-  '  float causticCore = pow(max(0.0, dot(n, L2)), 9.0);',
-  '  float coreGlow = exp(-rr * 2.6);',
+  '  // Broad, creamy satin light veil gliding smoothly through the interior glass.',
+  '  float sa = -0.42 + 0.28 * sin(t * 0.28) + 0.18 * ptr.x;',
+  '  vec2 sv = vec2(uv.x * cos(sa) - uv.y * sin(sa), uv.x * sin(sa) + uv.y * cos(sa));',
+  '  float bend = 0.27 * sin(sv.x * 1.9 + t * 0.50) + 0.11 * cos(sv.x * 3.1 - t * 0.40);',
+  '  float veil = gauss(sv.y + bend, 0.09 * sin(t * 0.44), 0.34 + 0.06 * big) * smoothstep(0.0, 0.38, nz);',
+  '  float veil2 = gauss(sv.y - bend * 0.85, -0.20 + 0.11 * cos(t * 0.36), 0.28 + 0.05 * big) * smoothstep(0.0, 0.42, nz);',
+  '',
+  '  // Subtle antipodal internal caustic (real light focused through a curved glass sphere).',
+  '  float causticBack = pow(max(0.0, dot(n, L2)), 3.2);',
+  '  float causticSpot = pow(max(0.0, dot(n, L2)), 7.5);',
+  '  float coreGlow = exp(-rr * 2.15);',
+  '',
+  '  // Distinct, calm state signatures.',
+  '  float listenRing = gauss(r, 0.79 + 0.045 * en, 0.070) * wL * (1.0 - wM) * (0.45 + 0.55 * en);',
+  '  float listenLift = coreGlow * wL * (1.0 - wM) * (0.14 + 0.22 * en);',
+  '  float thinkPhase = 0.5 + 0.5 * cos(theta - t * 2.35);',
+  '  float thinkArc = gauss(r, 0.68, 0.072) * pow(max(0.0, thinkPhase), 2.8) * wT;',
+  '  float thinkArcSoft = gauss(r, 0.68, 0.19) * pow(max(0.0, thinkPhase), 1.6) * wT;',
+  '  float thinkCore = exp(-r * r * 3.8) * wT * (0.58 + 0.42 * sin(t * 1.8));',
+  '  float spkA = 0.5 + 0.5 * sin(r * 7.6 - t * 5.0);',
+  '  float spkB = 0.5 + 0.5 * sin(r * 4.4 - t * 3.1 + 1.2);',
+  '  float spkFade = smoothstep(0.98, 0.22, r) * (0.45 + 0.55 * en);',
+  '  float spkSwell = wS * (spkA * 0.62 + spkB * 0.38) * spkFade;',
   '',
   '  vec3 col;',
   '  if (isDark > 0.5) {',
-  '    // DARK THEME - "Liquid Pearl / Obsidian Glass"',
-  '    // Deep velvety indigo-obsidian interior so luminous silk filaments float in 3D glass (never blown-out white).',
-  '    vec3 cVoid = vec3(0.032, 0.052, 0.145);',
-  '    vec3 cDeep = vec3(0.082, 0.135, 0.365);',
-  '    vec3 cCobalt = vec3(0.185, 0.315, 0.780);',
-  '    vec3 cIris = vec3(0.390, 0.390, 0.880);',
-  '    vec3 cIce = vec3(0.710, 0.825, 1.000);',
-  '    vec3 cPearl = vec3(0.965, 0.980, 1.000);',
+  '    // DARK THEME - Midnight Sapphire & Liquid Pearl.',
+  '    // Deep velvety indigo-obsidian interior so luminous satin silk floats richly inside glass.',
+  '    vec3 cVoid   = vec3(0.032, 0.048, 0.145);',
+  '    vec3 cNavy   = vec3(0.078, 0.128, 0.365);',
+  '    vec3 cRoyal  = vec3(0.165, 0.290, 0.785);',
+  '    vec3 cSky    = vec3(0.390, 0.610, 1.000);',
+  '    vec3 cIris   = vec3(0.450, 0.410, 0.895);',
+  '    vec3 cIce    = vec3(0.760, 0.860, 1.000);',
+  '    vec3 cPearl  = vec3(0.975, 0.985, 1.000);',
   '',
-  '    float lit = smoothstep(0.08, 0.95, diff * 0.72 + coreGlow * 0.38 + depthShade * 0.18);',
-  '    col = mix(cVoid, cDeep, smoothstep(0.0, 0.48, lit));',
-  '    col = mix(col, cCobalt, smoothstep(0.36, 0.92, lit) * 0.78);',
-  '    col = mix(col, mix(cDeep, cIris, 0.52), smoothstep(0.35, 0.90, fFar) * 0.42 * rFade);',
-  '    col += cCobalt * depthShade * (0.14 + 0.10 * big) * rFade;',
-  '    // Keep small beads richly legible rather than vanishing into obsidian.',
-  '    col = mix(col, cCobalt * 0.78, tiny * 0.22 * coreGlow);',
-  '    // Suspended moonlight silk currents.',
-  '    col += mix(cIris, cIce, 0.58) * rib2 * (0.28 + 0.10 * big + 0.14 * en);',
-  '    col += cIce * rib1 * (0.34 + 0.12 * big + 0.18 * en);',
-  '    col += cPearl * rib3 * (0.14 + 0.10 * big + 0.08 * en) * smoothstep(0.25, 0.90, rib1 + rib2);',
-  '    // Internal refracted caustic opposite the key.',
-  '    col += mix(cCobalt, cIce, 0.42) * causticBack * (0.24 + 0.10 * en);',
-  '    col += cIce * causticCore * (0.22 + 0.08 * en);',
-  '    // State-specific internal luminescence.',
-  '    col += mix(cIce, cPearl, 0.35) * spkWave * 0.30;',
-  '    col += mix(cIris, cIce, 0.62) * listenAp * 0.48;',
-  '    col += mix(cIce, cPearl, 0.40) * thinkArc * 0.34;',
-  '    col += cPearl * thinkCore * 0.30;',
-  '    // Grazing Fresnel moonlight + whisper of Leica prism dispersion.',
-  '    vec3 prism = mix(vec3(0.42, 0.60, 1.00), vec3(0.76, 0.80, 1.00), smoothstep(-0.6, 0.8, cos(theta + 0.9)));',
-  '    float lr = smoothstep(-0.25, 0.95, cos(theta + 0.72));',
-  '    col += prism * fres * (0.34 + 0.22 * lr + 0.16 * en);',
-  '    col += cIce * fresSoft * (0.07 + 0.05 * en);',
-  '    // Subtle warm-blue tap ripple.',
-  '    col += mix(cIce, cPearl, 0.55) * pRing * 0.52;',
+  '    col = mix(cVoid, cNavy, smoothstep(0.0, 0.95, diff * 0.68 + coreGlow * 0.34));',
+  '    col = mix(col, cVoid * 0.88, gDeep * 0.45);',
+  '    col = mix(col, cRoyal, gMain * 0.66);',
+  '    col = mix(col, mix(cRoyal, cIris, 0.60), gIris * 0.44);',
+  '    col += mix(cSky, cIce, 0.36) * gFlow * (0.28 + 0.12 * en);',
+  '    col += mix(cRoyal, cSky, 0.55) * veil * (0.34 + 0.10 * big + 0.10 * en);',
+  '    col += mix(cIris, cIce, 0.45) * veil2 * (0.20 + 0.08 * big);',
+  '    // Subtle clarity boost on small 36px beads so they remain jewel-bright.',
+  '    col = mix(col, cRoyal, tiny * 0.18 * coreGlow);',
+  '    // Physical lower-right caustic glow.',
+  '    col += mix(cRoyal, cSky, 0.55) * causticBack * (0.28 + 0.10 * en);',
+  '    col += cIce * causticSpot * (0.22 + 0.08 * en);',
+  '    // State signatures.',
+  '    col += mix(cSky, cIce, 0.42) * listenLift * 0.72;',
+  '    col += mix(cIris, cIce, 0.68) * listenRing * 0.56;',
+  '    col += mix(cSky, cIce, 0.55) * thinkArcSoft * 0.24;',
+  '    col += cPearl * thinkArc * 0.56;',
+  '    col += mix(cSky, cPearl, 0.42) * thinkCore * 0.26;',
+  '    col += mix(cSky, cPearl, 0.38) * spkSwell * 0.28;',
+  '    // Grazing moonlight Fresnel rim + subtle dichroic sapphire sheen.',
+  '    float lr = smoothstep(-0.28, 0.94, cos(theta + 0.72));',
+  '    vec3 rimTint = mix(vec3(0.42, 0.58, 1.00), vec3(0.76, 0.80, 1.00), smoothstep(-0.5, 0.85, cos(theta + 0.95)));',
+  '    col += rimTint * fres * (0.36 + 0.26 * lr + 0.14 * en);',
+  '    col += cIce * fresWide * 0.08;',
+  '    // Gentle optical tap ripple.',
+  '    col += mix(cIce, cPearl, 0.55) * pRing * 0.32;',
   '  } else {',
-  '    // LIGHT THEME - "Sapphire Crystal"',
-  '    // Clear translucent royal sapphire glass with silky inner currents & zero muddy black bottom.',
-  '    vec3 cAbyss = vec3(0.048, 0.145, 0.540);',
-  '    vec3 cRoyal = vec3(0.088, 0.265, 0.790);',
-  '    vec3 cCobalt = vec3(0.165, 0.425, 0.960);',
-  '    vec3 cSky = vec3(0.420, 0.680, 1.000);',
-  '    vec3 cIris = vec3(0.435, 0.460, 0.960);',
-  '    vec3 cIce = vec3(0.805, 0.905, 1.000);',
-  '    vec3 cPearl = vec3(0.985, 0.992, 1.000);',
+  '    // LIGHT THEME - Sapphire Crystal.',
+  '    // Deep jewel-clear royal sapphire optical glass with silky cerulean light bodies (never washed-out white).',
+  '    vec3 cAbyss  = vec3(0.038, 0.125, 0.490);',
+  '    vec3 cRoyal  = vec3(0.072, 0.235, 0.785);',
+  '    vec3 cCobalt = vec3(0.140, 0.395, 0.950);',
+  '    vec3 cSky    = vec3(0.365, 0.635, 0.995);',
+  '    vec3 cIris   = vec3(0.385, 0.405, 0.935);',
+  '    vec3 cIce    = vec3(0.745, 0.860, 1.000);',
+  '    vec3 cPearl  = vec3(0.975, 0.988, 1.000);',
   '',
-  '    float lit = smoothstep(0.04, 0.96, diff * 0.64 + coreGlow * 0.34 + depthShade * 0.22);',
-  '    col = mix(cAbyss, cRoyal, smoothstep(0.0, 0.40, lit));',
-  '    col = mix(col, cCobalt, smoothstep(0.28, 0.74, lit));',
-  '    col = mix(col, cSky, smoothstep(0.64, 1.0, lit) * 0.85);',
-  '    // Translucent upper-left brightness pool tracks pointer gently.',
-  '    vec2 pg = q - vec2(-0.26 + 0.07 * ptr.x, 0.26 - 0.06 * ptr.y);',
-  '    float pool = exp(-dot(pg, pg) / 0.46);',
-  '    col = mix(col, cSky, pool * 0.34);',
-  '    col = mix(col, mix(cRoyal, cIris, 0.42), smoothstep(0.30, 0.92, 1.0 - fFar) * 0.30 * rFade);',
-  '    // Silky luminous currents inside optical glass.',
-  '    col += mix(cSky, cIce, 0.55) * rib2 * (0.28 + 0.10 * big + 0.12 * en);',
-  '    col += cIce * rib1 * (0.34 + 0.12 * big + 0.16 * en);',
-  '    col += cPearl * rib3 * (0.14 + 0.08 * big) * smoothstep(0.25, 0.90, rib1 + rib2);',
-  '    // Bright antipodal internal caustic (light focused through glass).',
-  '    col += mix(cSky, cIce, 0.45) * causticBack * (0.30 + 0.10 * en);',
-  '    col += cIce * causticCore * (0.26 + 0.08 * en);',
-  '    // Subtle warm-pearl core lift while speaking.',
-  '    col += mix(cIce, vec3(1.0, 0.98, 0.96), 0.35) * spkWave * 0.26;',
-  '    col += cIce * listenAp * 0.42;',
-  '    col += cIce * thinkArc * 0.30;',
-  '    col += cPearl * thinkCore * 0.28;',
-  '    // Subtle chromatic edge dispersion & Fresnel glass lift.',
-  '    vec3 disp = mix(vec3(0.32, 0.56, 1.00), vec3(0.62, 0.72, 1.00), smoothstep(-0.6, 0.9, cos(theta + 0.85)));',
-  '    float lr = smoothstep(-0.20, 0.95, cos(theta + 0.72));',
-  '    col += disp * fres * (0.26 + 0.18 * lr + 0.12 * en);',
-  '    col += cSky * fresSoft * 0.08;',
-  '    // Crisp optical tap wave.',
-  '    col += mix(cIce, cPearl, 0.65) * pRing * 0.48;',
+  '    col = mix(cAbyss, cRoyal, smoothstep(0.0, 0.52, diff * 0.68 + coreGlow * 0.32));',
+  '    col = mix(col, cCobalt, smoothstep(0.30, 0.96, diff * 0.64 + coreGlow * 0.36));',
+  '    col = mix(col, mix(cAbyss, cRoyal, 0.42), gDeep * 0.44);',
+  '    col = mix(col, cSky, gMain * 0.42);',
+  '    col = mix(col, mix(cCobalt, cIris, 0.58), gIris * 0.32);',
+  '    col = mix(col, cIce, gFlow * (0.20 + 0.06 * en));',
+  '    col += mix(cSky, cIce, 0.46) * veil * (0.22 + 0.07 * big + 0.06 * en);',
+  '    col += mix(cIris, cIce, 0.42) * veil2 * (0.12 + 0.05 * big);',
+  '    // Crisp antipodal caustic inside crystal.',
+  '    col += mix(cSky, cIce, 0.42) * causticBack * (0.22 + 0.06 * en);',
+  '    col += cPearl * causticSpot * (0.16 + 0.04 * en);',
+  '    // State signatures calibrated to keep rich royal-sapphire depth without clipping white.',
+  '    col += mix(cSky, cIce, 0.38) * listenLift * 0.46;',
+  '    col += cPearl * listenRing * 0.46;',
+  '    col += mix(cSky, cIce, 0.48) * thinkArcSoft * 0.20;',
+  '    col += cPearl * thinkArc * 0.54;',
+  '    col += mix(cSky, cPearl, 0.48) * thinkCore * 0.18;',
+  '    col += mix(cSky, vec3(0.96, 0.97, 1.00), 0.38) * spkSwell * 0.20;',
+  '    // Delicate Fresnel lift & subtle dichroic rim.',
+  '    float lr = smoothstep(-0.22, 0.94, cos(theta + 0.72));',
+  '    vec3 disp = mix(vec3(0.32, 0.56, 1.00), vec3(0.66, 0.74, 1.00), smoothstep(-0.55, 0.90, cos(theta + 0.90)));',
+  '    col += disp * fres * (0.26 + 0.20 * lr + 0.12 * en);',
+  '    col += cSky * fresWide * 0.06;',
+  '    // Gentle optical tap ripple.',
+  '    col += mix(cIce, cPearl, 0.60) * pRing * 0.28;',
   '  }',
   '',
-  '  // Curved studio softbox reflection (physical glass sheen, never a harsh sticker swoosh).',
-  '  vec2 hp = q - vec2(-0.34 + 0.065 * ptr.x, 0.40 - 0.055 * ptr.y);',
-  '  float ha = -0.56 + 0.14 * ptr.x;',
+  '  // Curved watch-crystal studio softbox reflection (clean, soft, never a hard sticker swoosh).',
+  '  vec2 hp = q - vec2(-0.33 + 0.065 * ptr.x, 0.39 - 0.055 * ptr.y);',
+  '  float ha = -0.58 + 0.13 * ptr.x;',
   '  vec2 hr = vec2(hp.x * cos(ha) - hp.y * sin(ha), hp.x * sin(ha) + hp.y * cos(ha));',
-  '  hr.y += 0.52 * hr.x * hr.x;',
-  '  float sx = hr.x / (0.165 + 0.015 * big);',
-  '  float sy = hr.y / (0.042 + 0.010 * big);',
-  '  float sx2 = hr.x / 0.29;',
-  '  float sy2 = hr.y / 0.14;',
+  '  hr.y += 0.46 * hr.x * hr.x;',
+  '  float sx = hr.x / (0.16 + 0.015 * big);',
+  '  float sy = hr.y / (0.048 + 0.010 * big);',
+  '  float sx2 = hr.x / 0.32;',
+  '  float sy2 = hr.y / 0.16;',
   '  float specSoft = exp(-(sx2 * sx2 + sy2 * sy2));',
   '  float specCore = exp(-(sx * sx + sy * sy));',
   '  float specMask = 1.0 - 0.48 * wM;',
-  '  col += vec3(0.86, 0.93, 1.00) * specSoft * (isDark > 0.5 ? 0.18 : 0.22) * specMask;',
-  '  col += vec3(1.00, 1.00, 1.00) * specCore * (isDark > 0.5 ? 0.56 : 0.62) * specMask;',
-  '  col += vec3(0.85, 0.92, 1.00) * pow(max(0.0, ndh), 28.0) * 0.16 * specMask;',
+  '  col += vec3(0.88, 0.94, 1.00) * specSoft * (isDark > 0.5 ? 0.16 : 0.20) * specMask;',
+  '  col += vec3(1.00, 1.00, 1.00) * specCore * (isDark > 0.5 ? 0.50 : 0.56) * specMask;',
+  '  col += vec3(0.88, 0.94, 1.00) * pow(max(0.0, ndh), 32.0) * 0.12 * specMask;',
   '',
-  '  // Muted state: calm smoked-quartz silence.',
+  '  // Muted state: hushed smoked-quartz stillness.',
   '  float lum = dot(col, vec3(0.299, 0.587, 0.114));',
   '  vec3 smoked = vec3(lum) * (isDark > 0.5 ? vec3(0.76, 0.80, 0.88) : vec3(0.88, 0.91, 0.96));',
-  '  col = mix(col, smoked, 0.80 * wM);',
+  '  col = mix(col, smoked, 0.82 * wM);',
   '',
-  '  // Microscopic chromatic rim kiss + crisp hairline sapphire/silver edge.',
-  '  float rimKiss = smoothstep(0.86, 0.99, r) * (1.0 - smoothstep(0.99, 1.0, r));',
-  '  vec3 edgeDark = mix(vec3(0.22, 0.34, 0.72), vec3(0.82, 0.90, 1.00), smoothstep(-0.35, 0.95, cos(theta + 0.72)));',
-  '  vec3 edgeLight = mix(vec3(0.07, 0.20, 0.62), vec3(0.78, 0.89, 1.00), smoothstep(-0.30, 0.95, cos(theta + 0.72)));',
+  '  // Crisp hairline optical edge + whisper of chromatic rim kiss.',
+  '  float rimKiss = smoothstep(0.88, 0.99, r) * (1.0 - smoothstep(0.99, 1.0, r));',
+  '  vec3 edgeDark = mix(vec3(0.24, 0.36, 0.76), vec3(0.84, 0.91, 1.00), smoothstep(-0.35, 0.95, cos(theta + 0.72)));',
+  '  vec3 edgeLight = mix(vec3(0.08, 0.22, 0.66), vec3(0.80, 0.90, 1.00), smoothstep(-0.30, 0.95, cos(theta + 0.72)));',
   '  vec3 edgeCol = mix(edgeLight, edgeDark, isDark);',
-  '  edgeCol = mix(edgeCol, vec3(lum * 0.95), 0.65 * wM);',
-  '  float edgeLine = smoothstep(1.0 - 2.0 * aa, 1.0 - 0.15 * aa, r);',
-  '  col = mix(col, edgeCol, edgeLine * (isDark > 0.5 ? 0.68 : 0.52));',
-  '  col += mix(vec3(0.32, 0.52, 1.00), vec3(0.84, 0.76, 1.00), 0.5 + 0.5 * sin(theta * 2.0 - 0.6)) * rimKiss * 0.14 * (1.0 - 0.65 * wM);',
+  '  edgeCol = mix(edgeCol, vec3(lum * 0.95), 0.68 * wM);',
+  '  float edgeLine = smoothstep(1.0 - 1.9 * aa, 1.0 - 0.15 * aa, r);',
+  '  col = mix(col, edgeCol, edgeLine * (isDark > 0.5 ? 0.64 : 0.48));',
+  '  col += mix(vec3(0.35, 0.58, 1.00), vec3(0.84, 0.78, 1.00), 0.5 + 0.5 * sin(theta * 2.0 - 0.6)) * rimKiss * 0.11 * (1.0 - 0.65 * wM);',
   '',
-  '  // Subtle filmic highlight roll-off + anti-banding dither.',
-  '  col = col / (1.0 + 0.12 * col);',
+  '  // Gentle filmic highlight roll-off + anti-banding dither.',
+  '  col = col / (1.0 + 0.10 * col);',
   '  col += (hash21(gl_FragCoord.xy) - 0.5) * (1.2 / 255.0);',
   '  col = clamp(col, 0.0, 1.0);',
   '  gl_FragColor = vec4(col * alpha, alpha);',
@@ -19844,18 +19827,30 @@ function syncSysBannerHeight() {
   document.documentElement.style.setProperty('--sys-banner-h', h + 'px');
   document.body.classList.toggle('has-sys-banner', h > 0);
 }
+function syncComposerWrapHeight() {
+  const wrap = document.querySelector('.composer-wrap');
+  if (!wrap) return;
+  const cs = getComputedStyle(wrap);
+  if (cs.display === 'none') return;
+  const h = Math.round(wrap.getBoundingClientRect().height);
+  if (h > 0) document.documentElement.style.setProperty('--composer-wrap-h', h + 'px');
+}
 function renderSysBanners() {
   try { renderDegradedBanner(); } catch (e) {}
   try {
     if (!window.__zivoSysBannerWatch) {
       window.__zivoSysBannerWatch = true;
-      window.addEventListener('resize', syncSysBannerHeight);
+      window.addEventListener('resize', function () { syncSysBannerHeight(); syncComposerWrapHeight(); });
       if (typeof ResizeObserver !== 'undefined') {
         const ro = new ResizeObserver(function () { try { syncSysBannerHeight(); } catch (e) {} });
         ['degradedBanner'].forEach(function (id) { const el = $(id); if (el) ro.observe(el); });
+        const cro = new ResizeObserver(function () { try { syncComposerWrapHeight(); } catch (e) {} });
+        const wrap = document.querySelector('.composer-wrap');
+        if (wrap) cro.observe(wrap);
       }
     }
     syncSysBannerHeight();
+    syncComposerWrapHeight();
   } catch (e) {}
 }
 async function refreshReadiness() {

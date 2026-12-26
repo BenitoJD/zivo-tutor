@@ -1,0 +1,157 @@
+name: Daily blog agent
+
+# Researches the web, writes one Zivo Blog guide on the Pi runtime, renders
+# site/blog/ and commits the new post to main. Runs twice a day at 06:00 and
+# 18:00 Asia/Kolkata with a 17-minute buffer for GitHub schedule delays, and
+# can be run by hand with count > 1 for a batch or mock for a draft dry run.
+on:
+  schedule:
+    # 00:47 UTC = 06:17 IST (morning slot)
+    - cron: '47 0 * * *'
+    # 12:47 UTC = 18:17 IST (evening slot)
+    - cron: '47 12 * * *'
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: 'Slot to target'
+        required: false
+        default: 'auto'
+        type: choice
+        options: ['auto', 'morning', 'evening']
+      count:
+        description: 'How many fresh posts to write (1 to 10; count > 1 bypasses slot dedupe)'
+        required: false
+        default: '1'
+      force:
+        description: 'Write another post even if this slot already succeeded'
+        required: false
+        default: false
+        type: boolean
+      mock:
+        description: 'Hermetic mock draft with no network or LLM key (dry run, no commit)'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: zivo-blog-agent
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    name: Research, write and publish a blog guide
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ZIVO_BLOG_TIMEZONE: Asia/Kolkata
+      ZIVO_BLOG_THINKING: medium
+      ZIVO_BLOG_TURN_TIMEOUT: '300'
+      PYTHONUNBUFFERED: '1'
+      OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+      CMD_API_KEY: ${{ secrets.CMD_API_KEY }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          # Set BLOG_PUSH_TOKEN to a fine-grained PAT with contents:write if pushes from
+          # this workflow should trigger the normal CI/CD deploy workflow. GITHUB_TOKEN
+          # commits do not trigger other workflows (GitHub recursion guard).
+          token: ${{ secrets.BLOG_PUSH_TOKEN || github.token }}
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Set up Node.js 22 for the Pi harness
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: harness/package-lock.json
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip wheel
+          pip install -r requirements.txt
+
+      - name: Install Pi harness dependencies
+        working-directory: harness
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Resolve slot and provider environment
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+          INPUT_SLOT: ${{ github.event.inputs.slot }}
+          INPUT_COUNT: ${{ github.event.inputs.count }}
+          INPUT_FORCE: ${{ github.event.inputs.force }}
+          INPUT_MOCK: ${{ github.event.inputs.mock }}
+        run: |
+          set -euo pipefail
+          slot=""
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ "$INPUT_SLOT" != "auto" ] && [ -n "$INPUT_SLOT" ]; then slot="$INPUT_SLOT"; fi
+            count="${INPUT_COUNT:-1}"
+            force="${INPUT_FORCE:-false}"
+            mock="${INPUT_MOCK:-false}"
+          else
+            if [ "$SCHEDULE" = "47 0 * * *" ]; then slot="morning"; fi
+            if [ "$SCHEDULE" = "47 12 * * *" ]; then slot="evening"; fi
+            count="1"
+            force="false"
+            mock="false"
+          fi
+          echo "BLOG_SLOT=$slot" >> "$GITHUB_ENV"
+          echo "BLOG_COUNT=$count" >> "$GITHUB_ENV"
+          echo "BLOG_FORCE=$force" >> "$GITHUB_ENV"
+          echo "BLOG_MOCK=$mock" >> "$GITHUB_ENV"
+          if [ "$mock" != "true" ] && [ -z "${CMD_API_KEY:-}" ] && [ -z "${OPENCODE_API_KEY:-}" ]; then
+            echo "::error::Add OPENCODE_API_KEY (OpenCode Go plan) or CMD_API_KEY (Command Code plan) as a repository secret, or run the workflow with mock checked for a draft dry run."
+            exit 1
+          fi
+          if [ -n "${CMD_API_KEY:-}" ] && [ -z "${OPENCODE_API_KEY:-}" ]; then
+            echo "ZIVO_LLM_PROVIDER=command-code" >> "$GITHUB_ENV"
+            echo "ZIVO_LLM_MODEL=deepseek/deepseek-v4.1-flash" >> "$GITHUB_ENV"
+          fi
+
+      - name: Run the blog agent
+        run: |
+          set -euo pipefail
+          args=()
+          if [ -n "${BLOG_SLOT:-}" ] && [ "${BLOG_SLOT}" != "auto" ]; then args+=(--slot "${BLOG_SLOT}"); fi
+          if [ "${BLOG_FORCE}" = "true" ]; then args+=(--force); fi
+          if [ -n "${BLOG_COUNT:-}" ] && [ "${BLOG_COUNT}" != "1" ]; then args+=(--count "${BLOG_COUNT}"); fi
+          if [ "${BLOG_MOCK}" = "true" ]; then args+=(--mock); fi
+          python blog_agent.py "${args[@]}"
+
+      - name: Refresh llms-full.txt and validate the static build
+        if: env.BLOG_MOCK != 'true'
+        run: |
+          set -euo pipefail
+          python scripts/build_site.py --base-url https://zivo.fyi/site --app-base https://zivo.fyi \
+            --refresh-llms-full --out site-dist
+
+      - name: Check text policy
+        run: python qa_text_policy.py
+
+      - name: Commit and push published changes
+        if: env.BLOG_MOCK != 'true'
+        run: |
+          set -euo pipefail
+          git config user.name "zivo-blog-agent"
+          git config user.email "actions@users.noreply.github.com"
+          git add blog_content site/blog site/sitemap.xml site/llms.txt site/llms-full.txt
+          if git diff --cached --quiet; then
+            echo "No blog changes to commit."
+            exit 0
+          fi
+          git commit -m "content(blog): publish the latest Zivo Blog guide"
+          git push origin HEAD:main

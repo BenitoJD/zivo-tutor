@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="The Feynman Technique, Step by Step (With a Simple Example)">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#10141b"/>
+      <stop offset="1" stop-color="#1b2029"/>
+    </linearGradient>
+    <radialGradient id="orb" cx="0.34" cy="0.28" r="0.78">
+      <stop offset="0" stop-color="#fff4ec"/>
+      <stop offset="0.28" stop-color="#ffb38f"/>
+      <stop offset="0.72" stop-color="#fb5b34"/>
+      <stop offset="1" stop-color="#b53518"/>
+    </radialGradient>
+    <linearGradient id="linefade" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f4f2ee" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#f4f2ee" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <g opacity="0.5">
+    <path d="M0 0 L1200 0 L1200 630 L0 630 Z" fill="none" stroke="#2b313c" stroke-width="1"/>
+    <path d="M88 0 V630" stroke="#2b313c" stroke-width="1"/>
+    <path d="M0 88 H1200" stroke="#2b313c" stroke-width="1"/>
+  </g>
+  <g opacity="0.55">
+    <circle cx="925" cy="319" r="214" fill="none" stroke="url(#linefade)" stroke-width="1.5"/>
+    <circle cx="925" cy="319" r="135" fill="url(#orb)"/>
+    <ellipse cx="925" cy="319" rx="214" ry="54" fill="none" stroke="#fb5b34" stroke-width="1.4" opacity="0.7" transform="rotate(-50 925 319)"/>
+    <ellipse cx="925" cy="319" rx="214" ry="110" fill="none" stroke="#f4f2ee" stroke-width="1" opacity="0.16" transform="rotate(-12 925 319)"/>
+    <circle cx="1173" cy="350" r="5" fill="#f4f2ee" opacity="0.32"/><circle cx="1027" cy="468" r="4" fill="#f4f2ee" opacity="0.32"/><circle cx="851" cy="503" r="5" fill="#f4f2ee" opacity="0.42"/><circle cx="723" cy="464" r="5" fill="#f4f2ee" opacity="0.16"/><circle cx="750" cy="405" r="3" fill="#f4f2ee" opacity="0.16"/><circle cx="663" cy="228" r="4" fill="#f4f2ee" opacity="0.32"/><circle cx="836" cy="129" r="3" fill="#f4f2ee" opacity="0.32"/><circle cx="893" cy="152" r="4" fill="#f4f2ee" opacity="0.32"/><circle cx="985" cy="132" r="2" fill="#f4f2ee" opacity="0.32"/><circle cx="1042" cy="172" r="3" fill="#f4f2ee" opacity="0.32"/><circle cx="1132" cy="444" r="4" fill="#f4f2ee" opacity="0.42"/>
+  </g>
+  <text x="88" y="148" class="cv-kicker">LEARNING SCIENCE</text>
+  <circle cx="72" cy="141" r="4" fill="#fb5b34"/>
+  <g>
+    <text x="88" y="327" class="cv-title">The Feynman Technique,</text><text x="88" y="390" class="cv-title">Step by Step (With a</text><text x="88" y="453" class="cv-title">Simple Example)</text>
+  </g>
+  <path d="M88 555 H1112" stroke="#2f3742" stroke-width="1"/>
+  <text x="88" y="592" class="cv-foot">zivo.fyi/blog</text>
+  <text x="1112" y="592" class="cv-foot" text-anchor="end">Learn anything, out loud.</text>
+  <style>
+    .cv-kicker { font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 17px; font-weight: 600; letter-spacing: 3px; fill: #c9cfd8; }
+    .cv-title { font-family: Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 56px; font-weight: 600; letter-spacing: -1.4px; fill: #f4f2ee; }
+    .cv-foot { font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 15px; fill: #9ea7b4; letter-spacing: 0.6px; }
+  </style>
+</svg>

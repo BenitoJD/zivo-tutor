@@ -1,0 +1,172 @@
+{
+  "slug": "how-to-focus-while-studying",
+  "title": "How to Focus While Studying: 8 Practical Ways to Start Deep Work",
+  "excerpt": "Eight grounded ways to make focus easier: remove friction, define a small task, use short focus blocks, protect breaks and plan your return.",
+  "quick_answer": "You do not need to wait for motivation to focus. Remove the most obvious distractions, choose one small task with a clear finish line, set a short time limit and keep a place to capture stray thoughts. When attention drifts, notice it, write the distraction down and return to the next step without judging yourself.",
+  "key_takeaways": [
+    "Make starting easier by choosing one specific next action.",
+    "Put your phone and other habitual interruptions out of reach.",
+    "Use short focus blocks with a real break between them.",
+    "Capture distracting thoughts on paper instead of chasing them."
+  ],
+  "category": "study-systems",
+  "tags": ["study focus", "concentration", "deep work", "study habits", "distraction"],
+  "seo_title": "How to Focus While Studying: 8 Practical Ways to Start",
+  "seo_description": "How to focus while studying: remove friction, define a clear task, use focus blocks, capture distractions and build a short daily routine.",
+  "published_at": "2026-11-30T09:00:00+05:30",
+  "updated_at": "2026-11-30T09:00:00+05:30",
+  "cover_caption": "Focus starts with fewer choices, not more willpower.",
+  "cta": {
+    "heading": "Start one focused block in Zivo.",
+    "body": "Pick a single task, open a quick focus session and use the next ten minutes for a recall check or an explanation.",
+    "button_label": "Start a focus session",
+    "prompt": "Help me pick one thing to study right now and quiz me on it in ten minutes"
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "You sit down to study. Within two minutes the phone lights up, a browser tab calls from the top of the screen and you decide to reorganise your desk instead. Ten minutes later you are still preparing to start. Focus does not usually fail because of a weak character. It fails because starting was left vague and the other options cost almost nothing."
+    },
+    {
+      "type": "paragraph",
+      "text": "The good news is that focus is something you can set up in advance. These eight practical moves make the first step easy, reduce the number of distractions and give your attention a clear job."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "1. Name one specific next action"
+    },
+    {
+      "type": "paragraph",
+      "text": "The phrase 'study biology' gives your brain no instructions. 'Answer questions one to five on cell transport' does. Write the next action on a sticky note before you begin: start with an object and a verb. If the task feels too big, cut it down until it sounds almost easy to begin. You can always plan the next task after five minutes of work. A clear finish line removes the low-level decisions that invite scrolling."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "2. Put the biggest interruption out of reach"
+    },
+    {
+      "type": "paragraph",
+      "text": "For most learners that is a phone with notifications on. Place it in another room, in a bag or in a drawer that is not beside your hand. If you need the phone for a timer, turn on a focus mode and keep it face down. The same principle applies to chat apps on a laptop: close what you do not need and sign out of anything that sends alerts. One physical change often does more than a promise to resist."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "3. Prepare the materials before the clock starts"
+    },
+    {
+      "type": "paragraph",
+      "text": "Open the page, notes, question set or video before you begin the timer. Fill a glass of water and clear one small area for your book and pen. When the materials are ready, there is nothing left to arrange, so the only available action is the task. This is the environmental version of lowering friction. Keep a spare sheet for stray thoughts and keep everything else away."
+    },
+    {
+      "type": "callout",
+      "tone": "tip",
+      "heading": "The two-minute setup",
+      "body": "Before each study block, write the exact task, set the timer and put your phone away. The setup takes less than two minutes and removes most of the reasons to get up after starting."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "4. Use short focus blocks with clear breaks"
+    },
+    {
+      "type": "paragraph",
+      "text": "Try a 25-minute block, a 15-minute block on a low-energy day or a 40-minute block for longer problems. Choose a length that fits your task and set a timer you can hear without checking it every few minutes. During the block, stay with the task even when a sentence is difficult. When the timer rings, stop at a natural break. Stand up, move water across the room, look out a window. A short break with no feeds lets attention settle before the next block."
+    },
+    {
+      "type": "steps",
+      "title": "A simple 25-minute focus block",
+      "items": [
+        {"title": "Set a task", "text": "Write one verb and one object: solve three questions, explain a process or finish a worked example."},
+        {"title": "Start the timer", "text": "Put the phone or chat tab out of reach and open only what the task needs."},
+        {"title": "Capture distractions", "text": "When an unrelated thought pops up, write it on a scrap sheet and return to the next step. Park the thought instead of chasing it."},
+        {"title": "End with a note", "text": "Write what you finished, one remaining question and the first action for the next block."},
+        {"title": "Take a real break", "text": "Step away for five minutes. Do not fill the break with a fast feed that pulls attention into a new loop."}
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "5. Capture distracting thoughts instead of fighting them"
+    },
+    {
+      "type": "paragraph",
+      "text": "If your mind offers a sudden reminder, do not argue with it. Put a scrap sheet beside your book and write a two-word note: 'reply Sam' or 'check bus time'. Then go back to the sentence you were reading. By writing it down, you satisfy the reminder's urge to be stored without jumping to act on it. Keep a small list of these thoughts and deal with them during the next break or after study."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "6. Make the task active so it holds attention"
+    },
+    {
+      "type": "paragraph",
+      "text": "Passive reading makes it easy for attention to drift because nothing is required of you. Active tasks hold attention better: covering a page to recall three points, working through a practice question, drawing a diagram from memory or explaining a paragraph aloud. If you notice yourself sliding over lines without taking anything in, stop and turn the next section into a question. The work should feel slightly hard but concrete."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "7. Plan for the dip, not for perfect focus"
+    },
+    {
+      "type": "paragraph",
+      "text": "Attention will wander at some point. The goal is not a spotless session. It is to notice the drift sooner. A useful phrase is 'return to the text'. Say it calmly, find the last line you actually read and continue there. Treating every distraction as a failure makes the session feel fragile; treating a return as normal makes it easier to stay for longer. If you lose twenty minutes to a feed, write the time on your session note and end the block. Starting another short block after a break is better than amplifying the guilt."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "8. Review what worked and build a small routine"
+    },
+    {
+      "type": "paragraph",
+      "text": "At the end of the day, spend thirty seconds noting what made the session easier or harder. Was the first task clear? Did the phone stay in the drawer? Was the block too long? You do not need a perfect study routine. A short repeatable one works: a fixed place or cue, one clear task, a timer, phone away and a two-line note at the end. The routine becomes the prompt that lets you start without waiting for the right mood."
+    },
+    {
+      "type": "table",
+      "caption": "Match the block to the task",
+      "headers": ["Task", "Suggested block", "Break"],
+      "rows": [
+        ["Flashcard or quick review", "10 to 15 minutes", "3 minutes"],
+        ["Practice questions", "25 to 40 minutes", "5 to 8 minutes"],
+        ["Reading a hard chapter", "20 minutes plus a recall pause", "5 minutes"],
+        ["Timed mock question", "Exam length", "A real reset after marking"]
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Focus tools in Zivo"
+    },
+    {
+      "type": "paragraph",
+      "text": "Zivo includes Today and a focus session flow to help you choose one task, work for a set block and close with a small reflection. You can ask Zivo for a quick check on a topic after the block, or set a timer for an explanation and a quiz. If a study session starts in the chat, the thread keeps the topic in one place so returning after a break is easier. The app also supports keyboard shortcuts and a command palette for moving between pages without digging through menus."
+    },
+    {
+      "type": "quote",
+      "quote": "Focus is less about forcing attention and more about removing the next easy distraction while giving attention one clear job.",
+      "attribution": "Zivo Learning Team"
+    },
+    {
+      "type": "faq",
+      "items": [
+        {"q": "How long should a focus block be when I am out of practice?", "a": "Start with ten to fifteen minutes. A short completed block builds more trust than a long session you abandon halfway. Extend the time when starting feels easy."},
+        {"q": "What if I need my phone for a timer?", "a": "Use a separate clock, a computer timer or a kitchen timer and keep the phone out of reach. If you must use your phone, turn on focus mode, silence alerts and place it face down away from your reading area."},
+        {"q": "Is background music helpful for studying?", "a": "It depends on the task and the person. Quiet or steady instrumental sound can help some learners, while lyrics or unfamiliar songs pull attention. Test it on a short block and check whether you actually recall more."},
+        {"q": "Can Zivo help me focus or stay on track?", "a": "Zivo can help by turning one topic into a clear task, giving a focus session structure and checking your understanding afterwards. It will not block other apps on your device, so you still need to remove the main distraction."}
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Start a ten-minute block now"
+    },
+    {
+      "type": "paragraph",
+      "text": "Write one task on a note, put your phone in another room and set a ten-minute timer. Open only the material for that task and work until the timer rings. When it ends, write what you finished and one question to answer next. If you use Zivo, pick the topic, start a focus session and finish with a quick check. One clear block today is more useful than a perfect routine that starts tomorrow."
+    }
+  ],
+  "sources": [
+    {"title": "How Zivo teaches - the study loop and Learning Ledger", "url": "https://zivo.fyi/site/how-it-works/", "publisher": "Zivo"},
+    {"title": "The Learning Scientists - Six Strategies for Effective Learning", "url": "https://www.learningscientists.org/", "publisher": "The Learning Scientists"},
+    {"title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology", "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/", "publisher": "PubMed"}
+  ]
+}

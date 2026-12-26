@@ -1501,7 +1501,9 @@ def run_blog_agent(*, now: Any = None, slot: Optional[str] = None, force: bool =
                 "seconds": round(time.time() - started_at, 2),
                 "idea": idea.get("slug") or "",
             }
-            run = dict(result, at=now_local.isoformat(timespec="seconds"))
+            run = dict(result)
+            run["status"] = "success"
+            run["at"] = now_local.isoformat(timespec="seconds")
             _log_run(state, run)
             save_state(state, content_dir)
             outputs.append(result)
@@ -1590,8 +1592,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 1
     print(json.dumps(result, ensure_ascii=False, indent=2))
     if args.mock and result.get("status") == "created" and not result.get("published"):
-        print("Mock draft saved under %s/drafts/%s.json; publish it with --publish-draft %s" % (
-            content_dir, result.get("slug"), result.get("slug")))
+        for created in (result.get("posts") or [result]):
+            print("Mock draft saved under %s/drafts/%s.json; publish it with --publish-draft %s" % (
+                content_dir, created.get("slug"), created.get("slug")))
     return 0
 
 

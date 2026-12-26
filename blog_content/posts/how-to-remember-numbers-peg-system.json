@@ -1,0 +1,195 @@
+{
+  "slug": "how-to-remember-numbers-peg-system",
+  "title": "How to Remember Numbers: The 00 to 99 Peg System",
+  "excerpt": "Turn digits into characters, pairs into scenes and scenes into a story. A step-by-step explanation of the 00 to 99 number peg method and how to practise it.",
+  "quick_answer": "A 00 to 99 peg system gives every two-digit number a vivid character and action. To remember a long number, split it into pairs, turn each pair into a peg scene and link the scenes into a short story. Recall the story and decode the characters back into digits using a fixed digit-to-letter code.",
+  "key_takeaways": [
+    "A digit-to-letter code turns each number pair into two initials.",
+    "Each peg has one clear character and one action that fit the initials.",
+    "Group pairs into a story scene to hold a longer sequence in order.",
+    "Practise in both directions: number to peg and peg back to number."
+  ],
+  "category": "zivo-guides",
+  "tags": ["number memory", "peg system", "mnemonics", "00-99 pegs", "memory"],
+  "seo_title": "How to Remember Numbers: The 00 to 99 Peg System",
+  "seo_description": "Remember any number with a 00 to 99 peg system: digit-letter code, peg characters, story scenes and practice drills in Zivo Number memory.",
+  "published_at": "2026-11-26T09:00:00+05:30",
+  "updated_at": "2026-11-26T09:00:00+05:30",
+  "cover_caption": "Digits become characters, characters become a story you can replay.",
+  "cta": {
+    "heading": "Encode a number in Zivo Number memory.",
+    "body": "Open Number memory, type any number, get its peg story and practise the 00 to 99 table with short drills.",
+    "button_label": "Encode a number",
+    "prompt": "Turn a phone number or constant I need to remember into a 00 to 99 peg story and give me a drill"
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "Phone numbers, dates, PINs, constants and IDs are awkward to remember because digits are abstract. You can repeat a ten-digit string enough times to hold it for a minute and still lose it by the next morning. A peg system gives those bare digits something vivid to hang on: characters, actions and a story."
+    },
+    {
+      "type": "paragraph",
+      "text": "The version below uses a 00 to 99 table where every two-digit pair maps to a character and an action. It is a practical cousin of classic mnemonic systems such as the major system and method of loci: a fixed list of images that lets you attach new material to something concrete. You can buy a pre-made table, build your own or start from the default set in Zivo's Number memory page."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Step 1: learn the digit-to-letter code"
+    },
+    {
+      "type": "paragraph",
+      "text": "Each digit has one consonant-like letter. The code is fixed so a pair of digits becomes a two-letter initials clue: 0 is O, 1 is A, 2 is B, 3 is C, 4 is D, 5 is E, 6 is S, 7 is H, 8 is G and 9 is N. The letters are deliberately simple rather than built around sound. For example, 48 becomes DG and 01 becomes OA."
+    },
+    {
+      "type": "table",
+      "caption": "The digit-to-letter map",
+      "headers": ["Digit", "Letter", "Example pair", "Initials"],
+      "rows": [
+        ["0", "O", "01", "OA"],
+        ["1", "A", "48", "DG"],
+        ["2", "B", "23", "BC"],
+        ["3", "C", "72", "HB"],
+        ["4", "D", "15", "AE"],
+        ["5", "E", "96", "SN"],
+        ["6", "S", "30", "CO"],
+        ["7", "H", "64", "SD"],
+        ["8", "G", "87", "GH"],
+        ["9", "N", "59", "EN"]
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Step 2: give every pair a peg"
+    },
+    {
+      "type": "paragraph",
+      "text": "A peg is one character plus one action whose initials match the pair. In the default Zivo set, 48 has initials DG, the character David Gutta and the action spinning as a disk jockey. 01 has initials OA, the character Orphan Annie and the action playing with a doll. What matters is not a perfect celebrity match but that the image is distinct, active and easy for you to picture. A character doing something is easier to link into a scene than a passive portrait."
+    },
+    {
+      "type": "callout",
+      "tone": "tip",
+      "heading": "Build personal pegs for the slots you use most",
+      "body": "If one default character does not stick, replace it with someone or something you know. Keep the initials matching the digit pair, give the peg one clear action and use it consistently. The peg table is yours to edit, import or export."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Step 3: encode a number into pairs and chunks"
+    },
+    {
+      "type": "paragraph",
+      "text": "Split the number from left to right into pairs: 4801 becomes 48 and 01. For a short number you can link those two peg scenes directly. For longer numbers, group two or more pairs into a chunk. With a chunk size of four digits, 48 and 01 become one scene: David Gutta is spinning as a disk jockey while Orphan Annie plays with her doll. The next four digits make another scene, and the scenes join in order into a story. Keeping a fixed order is important because the story is your memory for the sequence."
+    },
+    {
+      "type": "steps",
+      "title": "The encoding routine",
+      "items": [
+        {"title": "Write the digits", "text": "Copy the number exactly, including any leading zeros and separators. A leading 07 must stay 07."},
+        {"title": "Split into pairs", "text": "Go left to right in two-digit steps. If one digit is left over, treat it as a pair with a leading zero."},
+        {"title": "Look up each pair", "text": "Find the peg character and action for each pair. Say the initials first if that helps you remember the link."},
+        {"title": "Group into scenes", "text": "Combine two or more pairs into one short scene with their characters interacting. Keep the order clear."},
+        {"title": "Link the scenes into a story", "text": "Move through the scenes in sequence, adding a simple connection such as 'then', 'while' or a place where the next scene happens."}
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Step 4: decode back to digits"
+    },
+    {
+      "type": "paragraph",
+      "text": "Recall walks in the other direction. Replay the story scene by scene, name the character or initials you remember and turn each letter back into its digit. David Gutta gives DG, which maps to 48; Orphan Annie gives OA, which maps to 01. Put the pairs together in story order and you have 4801. If a scene feels weak, do not guess wildly. Rebuild the missing link with a clearer action and try the route again later."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Why stories make numbers easier to hold"
+    },
+    {
+      "type": "paragraph",
+      "text": "A string like 48019372 has no natural meaning. A story with characters, actions and a clear order gives your memory several kinds of cue at once: a visual scene, a sequence and a rule that converts letters back into digits. This is the same principle behind many mnemonic devices: convert arbitrary material into structured, meaningful images and then practise retrieving them. The stories are a temporary scaffold, not a claim that numbers change their mathematical properties."
+    },
+    {
+      "type": "paragraph",
+      "text": "Keep scenes short and specific. A ten-character story with no clear order is just a second puzzle. Four-digit chunks are a useful starting size for a phone number or date; six- and eight-digit chunks can work once the smaller sets feel automatic. If a scene becomes cluttered, reduce its size rather than adding more detail."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Practice in both directions"
+    },
+    {
+      "type": "list",
+      "style": "bullet",
+      "items": [
+        "Number to peg: see 48 and say the character and action.",
+        "Peg to number: see the character and initials and give the slot.",
+        "Digit to letter: see 7 and say H without counting through the whole table.",
+        "Scene to digits: read a chunk scene and write the four digits in order.",
+        "New number: encode a fresh phone number or constant and say the story once without looking."
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": "Speed matters less than accuracy at first. Review a few slots at a time and add new ones once they are reliable. In Zivo's Number memory page you can open the peg table, search or edit any slot and run number-to-peg, peg-to-number and digit-to-letter drills. A saved story can also be fetched and practised later."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Using Zivo's Number memory workspace"
+    },
+    {
+      "type": "paragraph",
+      "text": "Number memory is a workspace page in Zivo. It starts with a searchable 00 to 99 peg grid seeded from a default set. You can create additional peg sets for another language, a different cast of characters or a personal theme, then import or export a set as CSV, XLSX or JSON. The Encode a number tab splits your number into pair cards and chunk scenes, builds a story skeleton and lets you copy, save or play it aloud. Saving and practising a number story can also send its chunks to the spaced review queue."
+    },
+    {
+      "type": "paragraph",
+      "text": "If you want a smoother sentence, the Polish with Zivo action can weave the fixed peg skeleton into a cleaner story. The encoder stays deterministic so the exact digits never drift. You can edit any story manually, save it to your library and return for practice. For a number you will need under pressure, such as an ID or a bank code, practice recall in both directions until the story arrives quickly."
+    },
+    {
+      "type": "table",
+      "caption": "A four-digit example",
+      "headers": ["Step", "Output"],
+      "rows": [
+        ["Number", "4801"],
+        ["Pairs", "48 and 01"],
+        ["Peg lookups", "DG = David Gutta, spinning as a disk jockey; OA = Orphan Annie, playing with a doll"],
+        ["Scene", "David Gutta spins as a disk jockey while Orphan Annie plays with her doll"],
+        ["Decode", "DG gives 48 and OA gives 01, so 4801"]
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Common mistakes to avoid"
+    },
+    {
+      "type": "paragraph",
+      "text": "The first mistake is changing a peg every time you use it. Consistency lets the lookup become automatic. The second is making scenes passive: two characters standing near each other are harder to recall than one character doing something to or with the other. The third is skipping the digit-to-letter map. If you have to work out every letter from the start, practise the map separately with short drills. Finally, do not confuse a story with meaning. The method helps you store and retrieve digits; it does not replace understanding the thing those digits measure."
+    },
+    {
+      "type": "faq",
+      "items": [
+        {"q": "What is a peg system for memory?", "a": "A peg system is a fixed list of vivid images attached to numbers or positions. You link new material to those images in order, making it easier to retrieve later. For numbers, each two-digit pair usually gets its own character and action."},
+        {"q": "Can I remember a 10-digit phone number with this method?", "a": "Yes. Split it into five pairs or a few four-digit chunks. Turn each pair into its peg scene, link the scenes in order and decode the characters back through the letter map. Practise the story once or twice after a short gap."},
+        {"q": "Do leading zeros matter in the peg system?", "a": "Yes. A phone number or PIN with a leading zero is a different string without it. Keep leading zeros as pairs such as 07 and decode them in the same position."},
+        {"q": "Does Zivo Number memory work for any number?", "a": "The encoder accepts any number string, including leading zeros and separators. It splits digits into pairs and groups them into chunks, then saves stories for practice. Keep strings within the page's stated limits and use the peg table or import option for your own set."}
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Try one number today"
+    },
+    {
+      "type": "paragraph",
+      "text": "Pick a number you genuinely want to remember, such as a friend's phone number or a constant. Encode it into pairs, picture one chunk scene and say the story aloud once. Close the page and decode it back. If you get stuck on one peg, change its action to something clearer and try again. In Zivo, open Number memory, encode the number and save the story so you can practise it on another day."
+    }
+  ],
+  "sources": [
+    {"title": "Mnemonic major system - Wikipedia", "url": "https://en.wikipedia.org/wiki/Mnemonic_major_system", "publisher": "Wikipedia"},
+    {"title": "Method of loci - Wikipedia", "url": "https://en.wikipedia.org/wiki/Method_of_loci", "publisher": "Wikipedia"},
+    {"title": "Zivo FAQ - workspace pages and study blocks", "url": "https://zivo.fyi/site/faq/", "publisher": "Zivo"}
+  ]
+}

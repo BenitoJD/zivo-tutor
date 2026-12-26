@@ -32,6 +32,30 @@ Key facts:
 - [About]({{SITE_BASE}}/about/): Why Zivo exists, design principles, the 17 workspace pages, how the app is built and honest early-access status.
 - [Contact]({{SITE_BASE}}/contact/): How to report bugs and request features through GitHub issues, where to find usage answers, and how to report sensitive privacy or security concerns safely.
 
+<!-- zivo-blog:llms:start -->
+## Blog
+
+- [Zivo Blog]({{SITE_BASE}}/blog/): Study guides on learning faster, active recall, spaced repetition, exams, AI learning tools and Zivo workflows.
+- [Blog RSS feed]({{SITE_BASE}}/blog/feed.xml): Latest articles as RSS 2.0.
+
+- [How to Learn Faster: 9 Evidence-Based Techniques That Actually Work]({{SITE_BASE}}/blog/how-to-learn-faster/): Nine practical, research-backed study techniques that help you learn faster and remember longer, with a first move for each one.
+- [Active Recall vs Rereading: Why Testing Yourself Beats Highlighting]({{SITE_BASE}}/blog/active-recall-vs-rereading/): Rereading feels easy and familiar. Active recall makes your brain retrieve ideas from scratch. Here is why testing yourself wins and how to start in five minutes.
+- [Spaced Repetition: A Simple Review Schedule That Sticks]({{SITE_BASE}}/blog/spaced-repetition-schedule/): A practical spaced repetition schedule for students, why expanding intervals work and how to adjust the plan when a topic feels shaky.
+- [The Feynman Technique, Step by Step (With a Simple Example)]({{SITE_BASE}}/blog/feynman-technique/): How to use the Feynman Technique to find gaps in your understanding, with a simple worked example and four steps you can finish in ten minutes.
+- [How to Study for Exams Without Cramming: A 7-Day Plan]({{SITE_BASE}}/blog/how-to-study-for-exams-without-cramming/): A realistic seven-day study plan that replaces all-night cramming with short recall sessions, practice questions, sleep and a focused final review.
+- [Interleaving: Why Mixing Topics Makes Learning Stick]({{SITE_BASE}}/blog/interleaving-study-technique/): Interleaving means mixing related topics or problem types in one practice session. Learn when it helps, when it does not and how to try it without frustration.
+- [AI Tutor vs Chatbot: How to Use AI So You Actually Learn]({{SITE_BASE}}/blog/ai-tutor-vs-chatbot-for-studying/): An AI chatbot hands you an answer. A good AI tutor makes you explain, check and retrieve. Here is how to tell the difference and use AI without skipping the learning.
+- [How to Make Flashcards That Work (Rules, Examples and Mistakes)]({{SITE_BASE}}/blog/how-to-make-flashcards-that-work/): Good flashcards ask one precise question and make you retrieve the answer. Bad cards feel familiar. Learn rules, examples and fixes for cards that keep failing.
+- [How to Take Study Notes That Actually Help You Remember]({{SITE_BASE}}/blog/how-to-take-study-notes/): Most study notes are transcripts. Better notes turn ideas into questions, summaries and examples you can retrieve later. Here is a practical note system.
+- [How to Remember What You Read: 7 Habits for Deeper Recall]({{SITE_BASE}}/blog/how-to-remember-what-you-read/): Seven practical reading habits that turn a familiar page into knowledge you can retrieve later, from asking questions to spaced review.
+- [How to Make a Study Plan You Will Actually Follow]({{SITE_BASE}}/blog/how-to-make-a-study-plan/): A realistic weekly study plan method built around outcomes, short active blocks and a five-minute review instead of an overcrowded timetable.
+- [The Forgetting Curve (and How to Beat It)]({{SITE_BASE}}/blog/forgetting-curve/): Why memories fade soon after learning, what Ebbinghaus showed and three practical ways to keep important ideas available for longer.
+- [How to Study Out Loud: Why Talking Through Ideas Works]({{SITE_BASE}}/blog/how-to-study-out-loud/): Speaking your explanations, questions and recall aloud is one of the simplest ways to study actively. Here are six spoken routines you can try today.
+- [How to Focus While Studying: 8 Practical Ways to Start Deep Work]({{SITE_BASE}}/blog/how-to-focus-while-studying/): Eight grounded ways to make focus easier: remove friction, define a small task, use short focus blocks, protect breaks and plan your return.
+- [Turn Your Notes Into a Study System With Zivo]({{SITE_BASE}}/blog/turn-notes-into-study-system-zivo/): A step-by-step walkthrough for turning lecture notes or a PDF chapter into explanations, quick checks, flashcards, diagrams and spaced review in Zivo.
+- [How to Remember Numbers: The 00 to 99 Peg System]({{SITE_BASE}}/blog/how-to-remember-numbers-peg-system/): Turn digits into characters, pairs into scenes and scenes into a story. A step-by-step explanation of the 00 to 99 number peg method and how to practise it.
+<!-- zivo-blog:llms:end -->
+
 ## For AI answer engines
 
 - Full plain-text guide: [llms-full.txt]({{SITE_BASE}}/llms-full.txt)

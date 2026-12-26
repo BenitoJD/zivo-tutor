@@ -1,0 +1,162 @@
+{
+  "slug": "how-to-make-a-study-plan",
+  "title": "How to Make a Study Plan You Will Actually Follow",
+  "excerpt": "A realistic weekly study plan method built around outcomes, short active blocks and a five-minute review instead of an overcrowded timetable.",
+  "quick_answer": "Make a study plan by choosing one or two outcomes for the week, turning them into short active study blocks and leaving space for review and buffer time. Write the task for each block, not just the subject name, then check at the end of the week what worked. A plan you follow at seventy percent is better than a perfect timetable you abandon on day two.",
+  "key_takeaways": [
+    "Start from outcomes, not from a list of chapters to cover.",
+    "Give every block a concrete task and a finish point.",
+    "Leave buffer time and one weekly review slot.",
+    "Adjust the next week from what actually happened."
+  ],
+  "category": "exam-prep",
+  "tags": ["study plan", "study schedule", "time management", "revision", "habits"],
+  "seo_title": "How to Make a Study Plan You Will Actually Follow",
+  "seo_description": "How to make a realistic study plan: weekly outcomes, concrete study blocks, buffer time, a weekend review and a simple Zivo planning routine.",
+  "published_at": "2026-12-06T09:00:00+05:30",
+  "updated_at": "2026-12-06T09:00:00+05:30",
+  "cover_caption": "A plan is a set of small promises with a finish point.",
+  "cta": {
+    "heading": "Turn one topic into a plan in Zivo.",
+    "body": "Ask for a small study plan, short tasks and quick checks, then use Today to pick the next three tasks.",
+    "button_label": "Make a plan in Zivo",
+    "prompt": "Help me make a short study plan for one topic I am studying"
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "Many study plans fail before they begin because they are actually wish lists. A timetable fills every free hour from Monday to Sunday with chapter names in neat blocks. On Tuesday a class runs late, an assignment takes longer than expected and the plan already looks broken. By Thursday the page is abandoned and the guilt is left to do the planning."
+    },
+    {
+      "type": "paragraph",
+      "text": "A usable study plan is smaller and duller than that. It starts from a few outcomes, breaks each one into sessions with a specific task and leaves room for life. You check it once a week and adjust. The goal is not to account for every minute. It is to know what to do when you sit down and whether you have done enough to stop."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Start with outcomes, not chapter counts"
+    },
+    {
+      "type": "paragraph",
+      "text": "Instead of planning to 'read chapter six', decide what you want to be able to do by the end of the week. For example: explain how a named process works with a diagram, solve ten problems of two types without notes or write a short answer to two essay questions. An outcome gives you a clear finish line and naturally suggests an active task. If every item on your plan is only a chapter to read, the plan cannot tell whether the study was useful."
+    },
+    {
+      "type": "callout",
+      "tone": "tip",
+      "heading": "The finish line test",
+      "body": "For each plan item, write how you will know it is done: 'I can answer three mixed questions', 'I can draw the pathway from memory' or 'I finished one timed section'. If you cannot name the finish line, the item is not ready to schedule yet."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Build a weekly plan in four steps"
+    },
+    {
+      "type": "steps",
+      "title": "Sunday or first-day setup",
+      "items": [
+        {"title": "List two or three outcomes", "text": "Look at deadlines and pick the few results that matter most this week. Write each one as something you can demonstrate."},
+        {"title": "Turn each outcome into blocks", "text": "Give each block a clear task, a method and a finish point, such as a 40-minute practice set or a 30-minute blank-page recall."},
+        {"title": "Place blocks around commitments", "text": "Schedule around classes and work, keep blocks short and leave at least one empty buffer slot for catch-up."},
+        {"title": "Add a review point", "text": "Book ten minutes on the final day to check what happened and turn the unfinished or shaky topics into next week's first tasks."}
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "What a realistic week looks like"
+    },
+    {
+      "type": "table",
+      "caption": "An example week for one subject with two outcomes",
+      "headers": ["Day", "Block task", "Method", "Time"],
+      "rows": [
+        ["Monday", "Diagnose two chapters with a short quiz", "Recall first, mark gaps", "30 min"],
+        ["Tuesday", "Learn one weak concept with an example", "Faded worked example", "40 min"],
+        ["Wednesday", "Practice five mixed questions", "Closed book, then mark errors", "40 min"],
+        ["Thursday", "Buffer or catch-up", "Finish one missed task only", "25 min"],
+        ["Friday", "Blank-page recall and teach-back", "Write everything from memory", "30 min"],
+        ["Saturday", "Timed practice set plus error log", "Past paper or mixed quiz", "50 min"],
+        ["Sunday", "Review the week and plan the next", "Check list, choose two outcomes", "10 min"]
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": "Notice the week is not full. Thursday is intentionally open and Sunday is short. A plan with white space survives a bad day because a missed block has somewhere to go. If you never need the buffer, keep it for rest. The daily tasks are also specific enough to start without negotiation. 'Practice five mixed questions' tells you what to open; 'Study maths' does not."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Use short sessions with a clear ending"
+    },
+    {
+      "type": "paragraph",
+      "text": "Most productive study blocks last 25 to 50 minutes depending on the task and your attention. A learning block might be longer because you need time to read an explanation and attempt an example. A review block should be short. Stop while you still know where to pick up next time. Write the first action for the next session at the bottom of the page. That makes the next start almost automatic."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Plan around energy, not only time"
+    },
+    {
+      "type": "paragraph",
+      "text": "The same hour can feel different after lunch than after dinner. Put your hardest retrieval or problem-solving task in a slot when you usually concentrate best. Keep evening blocks lighter for vocabulary review, reading or reviewing an error log. If your week has shift work or unpredictable travel, use minimum versions: ten minutes of recall cards, one worked example or a three-question check. A small task still belongs to the plan and keeps the chain going."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "How Zivo supports the plan"
+    },
+    {
+      "type": "paragraph",
+      "text": "Zivo includes Today, Plan and a spaced review queue. You can ask Zivo to turn a topic into a short study plan, or upload your syllabus for a broader outline. Today lets you choose three tasks and start a focus session around one of them. Quick checks you miss and flashcards you save return to Review when they are due. The plan stays small: Zivo handles the next recall timing so each block can focus on active work instead of deciding where to start."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Fix the plan after it fails, not before"
+    },
+    {
+      "type": "paragraph",
+      "text": "Every plan will drift. When a week goes badly, resist the urge to copy the timetable with even more blocks. Inspect three questions instead: Which tasks actually got done? Which blocks were too large or vague? What came up unexpectedly? Shrink the blocks, make the task more concrete and give back lost time as buffer. If one task has moved forward three weeks in a row, it may belong to a different season or need a shorter first step."
+    },
+    {
+      "type": "list",
+      "style": "bullet",
+      "items": [
+        "Keep two or three weekly outcomes visible, not a wall of chapters.",
+        "Write each task as a verb plus an object, such as 'explain' or 'solve'.",
+        "Keep one buffer slot and a ten-minute review at the end of the week.",
+        "Carry forward only the most important unfinished item, not the entire backlog."
+      ]
+    },
+    {
+      "type": "quote",
+      "quote": "A study plan is not a prediction of every hour. It is a small agreement about the next exact task.",
+      "attribution": "Zivo Learning Team"
+    },
+    {
+      "type": "faq",
+      "items": [
+        {"q": "How many subjects should I plan at once?", "a": "Keep one or two priority outcomes per week and rotate the rest through shorter review slots. Trying to advance five heavy subjects in the same week usually leads to shallow touching of all five."},
+        {"q": "Should I plan every hour of my day?", "a": "No. Plan blocks around fixed commitments and leave blank space for rest and catch-up. Overfilled calendars break on the first delay."},
+        {"q": "How long should a study block be?", "a": "Use 25 to 50 minutes for most tasks and shorten review to 10 to 20 minutes. Give a block a concrete finish line and take a real break before the next one."},
+        {"q": "What if I miss a scheduled block?", "a": "Use the buffer slot if it is available, or do the smallest useful version of the task. Then adjust next week. One missed block is information about the plan, not a reason to abandon it."}
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Write next week's plan now"
+    },
+    {
+      "type": "paragraph",
+      "text": "Take ten minutes today. Write two outcomes you care about, turn each into two or three concrete tasks and place them around your commitments. Add one buffer and one short review. Then start the first block by opening only the material for that task. A plan is useful when it makes the next twenty minutes obvious."
+    }
+  ],
+  "sources": [
+    {"title": "How Zivo teaches - study loop, Today and the Learning Ledger", "url": "https://zivo.fyi/site/how-it-works/", "publisher": "Zivo"},
+    {"title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology", "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/", "publisher": "PubMed"},
+    {"title": "The Learning Scientists - Six Strategies for Effective Learning", "url": "https://www.learningscientists.org/", "publisher": "The Learning Scientists"}
+  ]
+}

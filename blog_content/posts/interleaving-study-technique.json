@@ -1,0 +1,159 @@
+{
+  "slug": "interleaving-study-technique",
+  "title": "Interleaving: Why Mixing Topics Makes Learning Stick",
+  "excerpt": "Interleaving means mixing related topics or problem types in one practice session. Learn when it helps, when it does not and how to try it without frustration.",
+  "quick_answer": "Interleaving is practice that mixes related topics or problem types instead of doing one type in a solid block. It feels harder and can lower confidence during practice, yet it helps learners choose the right method and remember ideas when questions are mixed on a test.",
+  "key_takeaways": [
+    "Interleaving mixes related problem types in one session.",
+    "It trains discrimination: deciding which idea or method a question needs.",
+    "Start with topics you already understand at least a little.",
+    "Mix selectively; brand-new topics may need a short block first."
+  ],
+  "category": "learning-science",
+  "tags": ["interleaving", "mixed practice", "study techniques", "problem solving", "memory"],
+  "seo_title": "Interleaving Study Technique: Why Mixing Topics Works",
+  "seo_description": "Interleaving mixes related topics and problem types to build discrimination and recall. See when mixing helps, when blocking helps and how to start.",
+  "published_at": "2026-12-16T09:00:00+05:30",
+  "updated_at": "2026-12-16T09:00:00+05:30",
+  "cover_caption": "Mixed practice asks your brain to choose the right method.",
+  "cta": {
+    "heading": "Mix two topics in a quick Zivo quiz.",
+    "body": "Ask for a short mixed quiz on two topics you already studied, then explain each answer you miss and retry after a gap.",
+    "button_label": "Try a mixed quiz",
+    "prompt": "Quiz me on two related topics I am studying and mix the questions"
+  },
+  "blocks": [
+    {
+      "type": "paragraph",
+      "text": "A student practises ten questions on one kind of problem, then ten on the next kind. The pages look orderly and the answers come smoothly. On the test, the questions arrive in no clear order. The student has to stop first and ask: which method does this one need? That extra decision is where many marks are won or lost, and blocked practice barely practises it."
+    },
+    {
+      "type": "paragraph",
+      "text": "Interleaving is the simple change of mixing related topics or question types inside one practice session. Instead of doing all of topic A, then all of topic B, you alternate A and B in a planned sequence. The session may feel rougher at first. That roughness is often a sign that useful discrimination is taking place."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "What interleaving looks like in practice"
+    },
+    {
+      "type": "paragraph",
+      "text": "Suppose you are learning three related statistical tests. Blocked practice gives you six questions from test one, then six from test two, then six from test three. Interleaved practice gives you a shuffled set where each question looks similar at first and the correct choice depends on the details. In mathematics, it might mean mixing volume problems, ratio problems and substitution problems. In a language, it might mean rotating vocabulary recall, sentence translation and verb-form choice. In biology, it might mean comparing two processes that are easy to confuse."
+    },
+    {
+      "type": "list",
+      "style": "bullet",
+      "items": [
+        "Blocked practice builds familiarity with one procedure.",
+        "Interleaved practice builds the ability to select and apply the right procedure.",
+        "A mixed set makes you notice the features that separate two similar ideas."
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Why mixing helps memory and discrimination"
+    },
+    {
+      "type": "paragraph",
+      "text": "In a study of mathematics practice, Rohrer and Taylor found that mixing problem types in a practice set led to better test performance than blocked practice, even though students felt less confident during the mixed work. This pattern appears in other learning studies too. There are two main explanations. First, each question requires you to retrieve the relevant method instead of repeating the most recent one. Second, comparing near-neighbours helps you notice the small differences that tell them apart."
+    },
+    {
+      "type": "paragraph",
+      "text": "Interleaving also adds spacing. Returning to topic A after working on topic B creates a short gap and a fresh retrieval. That makes mixed practice a useful combination of two study principles rather than a separate trick. It is not about random switching every minute. Questions stay connected to one another so your brain has something meaningful to compare."
+    },
+    {
+      "type": "callout",
+      "tone": "note",
+      "heading": "Expect a confidence dip",
+      "body": "The first mixed practice session often has more errors than a blocked set. That is normal. Doing a block first to learn a procedure, then mixing it in later sessions gives you both accuracy and flexible recall."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "When blocking is the better choice"
+    },
+    {
+      "type": "paragraph",
+      "text": "Interleaving is a poor fit for the very first minutes with a brand-new skill. If you have never used a formula or followed a proof pattern, doing a short block of three or four clean examples helps you build a correct model. Once you can reproduce the steps with modest help, switch to mixed practice. The pattern is: learn a method in a small block, then interleave it with an old one. This is also how many teachers use faded worked examples before independent problems."
+    },
+    {
+      "type": "paragraph",
+      "text": "The other case for blocking is pure vocabulary drilling or simple fact recall where there is nothing to discriminate. Even then, mixing topics in a review session has benefits for spacing and cue variety, but you do not need to force unrelated subjects together. Choose related topics where a learner could genuinely confuse the two methods or ideas."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "A simple way to start interleaving"
+    },
+    {
+      "type": "steps",
+      "title": "Your first mixed set",
+      "items": [
+        {"title": "Choose two or three related topics", "text": "Pick topics from the same chapter or family where the question formats look alike. Two is enough to start."},
+        {"title": "Write or collect a small question bank", "text": "Prepare three to five questions per topic before you mix them. Use fresh questions where you can, not only examples already solved."},
+        {"title": "Shuffle in advance", "text": "Mix the questions but keep each one labelled only with its wording, not the method name. The question itself should tell you which tool applies."},
+        {"title": "Explain the choice after each answer", "text": "Before checking the solution, say which method you chose and why. That sentence is the skill interleaving builds."},
+        {"title": "Review the misses", "text": "Write a short rule for each mix-up, such as the term or condition that tells the two cases apart."}
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Examples across subjects"
+    },
+    {
+      "type": "table",
+      "caption": "What to mix in common subjects",
+      "headers": ["Subject", "Mix these together", "Skill it builds"],
+      "rows": [
+        ["Maths", "Two or three problem types from one unit", "Choosing the right method from the wording"],
+        ["Physics", "Similar-looking force or energy scenarios", "Selecting the correct model and assumptions"],
+        ["Chemistry", "Related reaction types or calculations", "Matching conditions to the correct approach"],
+        ["Language", "Vocabulary recall, sentence translation and verb forms", "Flexible use of words in context"],
+        ["Biology", "Two similar processes such as diffusion and osmosis", "Separating definitions and examples"]
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Use Zivo to make mixed practice easier"
+    },
+    {
+      "type": "paragraph",
+      "text": "Zivo can generate a short mixed check from two topics you bring in a session, and its explanations can name the tempting trap behind a wrong option. After a mixed quiz, save the questions you missed to review rather than testing the same set again right away. The review queue will bring them back later, while a new mixed check can test whether you can still tell the ideas apart."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Common mistakes with interleaving"
+    },
+    {
+      "type": "paragraph",
+      "text": "The first mistake is mixing too much at once. Three related topics with similar formats is enough; ten unrelated ones turns practice into noise. The second is mixing before you can do each type at all, which creates errors without useful clues. The third is skipping the explanation step. A wrong answer in a mixed set is only helpful if you say why you chose the wrong method and what feature should have pointed you elsewhere. Keep the sets short, write the distinction rule down and space the next mixed practice for a later day."
+    },
+    {
+      "type": "faq",
+      "items": [
+        {"q": "Does interleaving work for every subject?", "a": "It helps most when two or more ideas or procedures look similar and must be told apart. For brand-new skills, start with a short block, then interleave once the basics are usable."},
+        {"q": "Why do I do worse when I mix topics?", "a": "Mixed practice requires you to choose a method, not simply repeat the last one. More errors during practice are expected, as long as you review them and give yourself time to improve."},
+        {"q": "How many topics should I mix?", "a": "Begin with two related topics and three to five questions each. Add a third only when the distinctions between the first two feel clear."},
+        {"q": "Is interleaving better than spaced repetition?", "a": "They solve different parts of the problem. Spacing decides when you review; interleaving decides which related ideas share a session. They work well together."}
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "text": "Mix two topics this week"
+    },
+    {
+      "type": "paragraph",
+      "text": "Pick two related topics from a subject you are studying. Prepare a short shuffled set and answer each question by first naming the method you will use. Check your answers, write one distinction rule for each mistake and bring the missed items back after a day. The mixed set may feel less smooth than a neat block. That extra decision work is the part that makes the idea stick when the test arrives."
+    }
+  ],
+  "sources": [
+    {"title": "The shuffling of mathematics problems improves learning", "url": "https://link.springer.com/article/10.1007/s11251-007-9015-8", "publisher": "Springer"},
+    {"title": "Improving Students' Learning With Effective Learning Techniques: Promising Directions From Cognitive and Educational Psychology", "url": "https://pubmed.ncbi.nlm.nih.gov/26173288/", "publisher": "PubMed"},
+    {"title": "The Learning Scientists - Six Strategies for Effective Learning", "url": "https://www.learningscientists.org/", "publisher": "The Learning Scientists"}
+  ]
+}

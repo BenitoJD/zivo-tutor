@@ -432,19 +432,24 @@ class PublicSiteSourceTests(unittest.TestCase):
         self.assertIn('Sitemap: {{SITE_BASE}}/sitemap.xml', robots)
         sitemap = (SITE / 'sitemap.xml').read_text(encoding='utf-8')
         locs = re.findall(r'<loc>([^<]+)</loc>', sitemap)
-        self.assertEqual(locs, ['{{SITE_BASE}}' + route for route in PAGES.values()])
-        self.assertEqual(len(re.findall(r'<lastmod>2026-12-21</lastmod>', sitemap)), 9)
+        manifest = json.loads((SITE / 'blog' / 'posts.json').read_text(encoding='utf-8'))
+        blog_locs = ['{{SITE_BASE}}/blog/'] + ['{{SITE_BASE}}' + post['path'] for post in manifest['posts']]
+        self.assertEqual(locs, ['{{SITE_BASE}}' + route for route in PAGES.values()] + blog_locs)
+        self.assertGreaterEqual(len(re.findall(r'<lastmod>2026-12-21</lastmod>', sitemap)), 9)
         self.assertNotIn('self-hosting', sitemap)
         llms = (SITE / 'llms.txt').read_text(encoding='utf-8')
         self.assertTrue(llms.startswith('# Zivo\n'))
         self.assertIn('> Zivo is a voice-first AI tutor hosted at zivo.fyi', llms)
         for route in PAGES.values():
             self.assertIn('{{SITE_BASE}}' + route, llms)
+        self.assertIn('## Blog', llms)
+        for post in manifest['posts'][:5]:
+            self.assertIn('{{SITE_BASE}}' + post['path'], llms)
         self.assertIn('llms-full.txt', llms)
         self.assertNotIn('self-host', llms.lower())
         full = (SITE / 'llms-full.txt').read_text(encoding='utf-8')
         self.assertIn('# Zivo - full plain-text guide', full)
-        for heading in ('# Learn anything, out loud.', '## Eight study-block formats', '## What is Zivo?', '## What runs where'):
+        for heading in ('# Learn anything. Ask out loud, or type.', '## Eight study-block formats', '## What is Zivo?', '## What runs where'):
             self.assertIn(heading, full)
         self.assertNotIn('<script', full)
         self.assertNotIn('<style', full)
@@ -474,7 +479,9 @@ class PublicSiteSourceTests(unittest.TestCase):
             self.assertIn('App base URL: https://zivo.test', proc.stdout)
             for rel in ('index.html', 'how-it-works/index.html', 'compare/index.html', 'pricing/index.html',
                         'faq/index.html', 'privacy/index.html', 'terms/index.html',
-                        'about/index.html', 'contact/index.html', 'robots.txt', 'sitemap.xml', 'llms.txt',
+                        'about/index.html', 'contact/index.html', 'blog/index.html',
+                        'assets/blog.css', 'blog/posts.json', 'blog/feed.xml',
+                        'robots.txt', 'sitemap.xml', 'llms.txt',
                         'llms-full.txt', 'assets/site.css', 'assets/og-image.png', '404.html'):
                 self.assertTrue((out / rel).is_file(), rel)
             for path in out.rglob('*'):

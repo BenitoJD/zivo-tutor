@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zivo Blog - study smarter, learn faster, remember more</title>
+<meta name="description" content="Zivo Blog features plain-language study guides on active recall, spaced repetition, exam planning and learning with AI. 16 articles.">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<meta name="application-name" content="Zivo">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f2ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14181f" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="{{SITE_BASE}}/blog/">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/clarity.css">
+<link rel="stylesheet" href="../assets/blog.css">
+<link rel="alternate" type="application/rss+xml" title="Zivo Blog RSS" href="feed.xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Zivo">
+<meta property="og:title" content="Zivo Blog - study smarter, learn faster, remember more">
+<meta property="og:description" content="Zivo Blog features plain-language study guides on active recall, spaced repetition, exam planning and learning with AI. 16 articles.">
+<meta property="og:url" content="{{SITE_BASE}}/blog/">
+<meta property="og:image" content="{{SITE_BASE}}/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Zivo - learn anything, out loud.">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Zivo Blog - study smarter, learn faster, remember more">
+<meta name="twitter:description" content="Zivo Blog features plain-language study guides on active recall, spaced repetition, exam planning and learning with AI. 16 articles.">
+<meta name="twitter:image" content="{{SITE_BASE}}/assets/og-image.png">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Blog",
+      "@id": "{{SITE_BASE}}/blog/#blog",
+      "url": "{{SITE_BASE}}/blog/",
+      "name": "Zivo Blog",
+      "description": "Zivo Blog features plain-language study guides on active recall, spaced repetition, exam planning and learning with AI. 16 articles.",
+      "publisher": {
+        "@id": "{{SITE_BASE}}/#author"
+      },
+      "isPartOf": {
+        "@id": "{{SITE_BASE}}/#website"
+      },
+      "inLanguage": "en"
+    },
+    {
+      "@type": "WebPage",
+      "@id": "{{SITE_BASE}}/blog/#webpage",
+      "url": "{{SITE_BASE}}/blog/",
+      "name": "Zivo Blog - study smarter, learn faster and remember more",
+      "description": "Zivo Blog features plain-language study guides on active recall, spaced repetition, exam planning and learning with AI. 16 articles.",
+      "isPartOf": {
+        "@id": "{{SITE_BASE}}/#website"
+      },
+      "about": {
+        "@id": "{{SITE_BASE}}/#software"
+      },
+      "inLanguage": "en",
+      "breadcrumb": {
+        "@id": "{{SITE_BASE}}/blog/#breadcrumb"
+      },
+      "mainEntity": {
+        "@id": "{{SITE_BASE}}/blog/#blog"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "{{SITE_BASE}}/blog/#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Zivo",
+          "item": "{{SITE_BASE}}/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Blog",
+          "item": "{{SITE_BASE}}/blog/"
+        }
+      ]
+    },
+    {
+      "@type": "ItemList",
+      "@id": "{{SITE_BASE}}/blog/#articles",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "url": "{{SITE_BASE}}/blog/how-to-learn-faster/",
+          "name": "How to Learn Faster: 9 Evidence-Based Techniques That Actually Work"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "url": "{{SITE_BASE}}/blog/active-recall-vs-rereading/",
+          "name": "Active Recall vs Rereading: Why Testing Yourself Beats Highlighting"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "url": "{{SITE_BASE}}/blog/spaced-repetition-schedule/",
+          "name": "Spaced Repetition: A Simple Review Schedule That Sticks"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "url": "{{SITE_BASE}}/blog/feynman-technique/",
+          "name": "The Feynman Technique, Step by Step (With a Simple Example)"
+        },
+        {
+          "@type": "ListItem",
+          "position": 5,
+          "url": "{{SITE_BASE}}/blog/how-to-study-for-exams-without-cramming/",
+          "name": "How to Study for Exams Without Cramming: A 7-Day Plan"
+        },
+        {
+          "@type": "ListItem",
+          "position": 6,
+          "url": "{{SITE_BASE}}/blog/interleaving-study-technique/",
+          "name": "Interleaving: Why Mixing Topics Makes Learning Stick"
+        },
+        {
+          "@type": "ListItem",
+          "position": 7,
+          "url": "{{SITE_BASE}}/blog/ai-tutor-vs-chatbot-for-studying/",
+          "name": "AI Tutor vs Chatbot: How to Use AI So You Actually Learn"
+        },
+        {
+          "@type": "ListItem",
+          "position": 8,
+          "url": "{{SITE_BASE}}/blog/how-to-make-flashcards-that-work/",
+          "name": "How to Make Flashcards That Work (Rules, Examples and Mistakes)"
+        },
+        {
+          "@type": "ListItem",
+          "position": 9,
+          "url": "{{SITE_BASE}}/blog/how-to-take-study-notes/",
+          "name": "How to Take Study Notes That Actually Help You Remember"
+        },
+        {
+          "@type": "ListItem",
+          "position": 10,
+          "url": "{{SITE_BASE}}/blog/how-to-remember-what-you-read/",
+          "name": "How to Remember What You Read: 7 Habits for Deeper Recall"
+        },
+        {
+          "@type": "ListItem",
+          "position": 11,
+          "url": "{{SITE_BASE}}/blog/how-to-make-a-study-plan/",
+          "name": "How to Make a Study Plan You Will Actually Follow"
+        },
+        {
+          "@type": "ListItem",
+          "position": 12,
+          "url": "{{SITE_BASE}}/blog/forgetting-curve/",
+          "name": "The Forgetting Curve (and How to Beat It)"
+        },
+        {
+          "@type": "ListItem",
+          "position": 13,
+          "url": "{{SITE_BASE}}/blog/how-to-study-out-loud/",
+          "name": "How to Study Out Loud: Why Talking Through Ideas Works"
+        },
+        {
+          "@type": "ListItem",
+          "position": 14,
+          "url": "{{SITE_BASE}}/blog/how-to-focus-while-studying/",
+          "name": "How to Focus While Studying: 8 Practical Ways to Start Deep Work"
+        },
+        {
+          "@type": "ListItem",
+          "position": 15,
+          "url": "{{SITE_BASE}}/blog/turn-notes-into-study-system-zivo/",
+          "name": "Turn Your Notes Into a Study System With Zivo"
+        },
+        {
+          "@type": "ListItem",
+          "position": 16,
+          "url": "{{SITE_BASE}}/blog/how-to-remember-numbers-peg-system/",
+          "name": "How to Remember Numbers: The 00 to 99 Peg System"
+        }
+      ]
+    }
+  ]
+}
+</script>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3919552493314049"
+     crossorigin="anonymous"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <div class="wrap">
+    <div class="brand-group">
+      <a class="brand" href="../" aria-label="Zivo home">zivo<span>.</span></a>
+      <span class="brand-tag"><span class="brand-tag-full">Learn anything, out loud.</span><span class="brand-tag-short">Learn anything</span></span>
+    </div>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="../how-it-works/">How it works</a>
+      <a href="../compare/">Compare</a>
+      <a href="../blog/" aria-current="page">Blog</a>
+      <a href="../pricing/">Pricing</a>
+      <a href="../faq/">FAQ</a>
+      <a href="../about/">About</a>
+      <a class="nav-cta" href="{{APP_BASE}}/?q=Explain%20one%20topic%20I%20am%20studying%20clearly">Open Zivo
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8h8M8.2 4.3 11.9 8l-3.7 3.7"/></svg>
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="page-hero blog-index-hero">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a><span>/</span><span aria-current="page">Blog</span></nav>
+      <p class="kicker">The Zivo Blog</p>
+      <h1>Learn faster. <em>Remember longer.</em></h1>
+      <p class="lead">Practical guides on active recall, spaced repetition, exam planning, AI learning tools and studying with Zivo. Every guide is written to give you one clear action you can try today.</p>
+      <div class="answer">
+        <p><strong>Zivo Blog explains how learning works and how to study with less effort and more retention.</strong> Browse evidence-based study techniques, exam routines, ways to use AI tutors honestly, and step-by-step guides to Zivo features. New articles are researched against public sources and published regularly. <a href="feed.xml">Subscribe by RSS</a> or <a href="{{APP_BASE}}/?q=Explain%20one%20topic%20I%20am%20studying%20clearly">open Zivo</a> to start studying.</p>
+      </div>
+      <nav class="faq-toc blog-cat-nav" aria-label="Blog categories"><a href="#learning-science">Learning Science</a><a href="#study-systems">Study Systems</a><a href="#exam-prep">Exam Prep</a><a href="#ai-learning">AI &amp; Learning</a><a href="#zivo-guides">Zivo Guides</a></nav>
+    </div>
+  </section>
+
+<section class="blog-featured" aria-labelledby="featured-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Latest guide</p>
+        <h2 id="featured-title">Start here</h2>
+      </div>
+      <div class="blog-featured-wrap">
+        <article class="blog-card blog-card-featured" data-category="learning-science">
+          <a class="blog-card-link" href="how-to-learn-faster/">
+            <span class="blog-card-cover"><img src="how-to-learn-faster/cover.svg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+            <span class="blog-card-body">
+              <span class="blog-card-meta"><span class="blog-chip">Learning Science</span><span><time datetime="2026-12-26">26 December 2026</time> · 7 min read</span></span>
+              <h3>How to Learn Faster: 9 Evidence-Based Techniques That Actually Work</h3>
+              <p>Nine practical, research-backed study techniques that help you learn faster and remember longer, with a first move for each one.</p>
+              <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
+            </span>
+          </a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+    <section class="blog-category-section" id="learning-science" aria-labelledby="learning-science-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Learning Science</p>
+        <h2 id="learning-science-title">Learning Science</h2>
+        <p>How memory, attention and retrieval actually work, translated into study moves you can use today.</p>
+      </div>
+      <div class="blog-grid blog-grid-3">
+        <article class="blog-card" data-category="learning-science">
+          <a class="blog-card-link" href="active-recall-vs-rereading/">
+            <span class="blog-card-cover"><img src="active-recall-vs-rereading/cover.svg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+            <span class="blog-card-body">
+              <span class="blog-card-meta"><span class="blog-chip">Learning Science</span><span><time datetime="2026-12-24">24 December 2026</time> · 5 min read</span></span>
+              <h3>Active Recall vs Rereading: Why Testing Yourself Beats Highlighting</h3>
+              <p>Rereading feels easy and familiar. Active recall makes your brain retrieve ideas from scratch. Here is why testing yourself wins and how to start in five minutes.</p>
+              <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
+            </span>
+          </a>
+        </article>
+        <article class="blog-card" data-category="learning-science">
+          <a class="blog-card-link" href="feynman-technique/">
+            <span class="blog-card-cover"><img src="feynman-technique/cover.svg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+            <span class="blog-card-body">
+              <span class="blog-card-meta"><span class="blog-chip">Learning Science</span><span><time datetime="2026-12-20">20 December 2026</time> · 6 min read</span></span>
+              <h3>The Feynman Technique, Step by Step (With a Simple Example)</h3>
+              <p>How to use the Feynman Technique to find gaps in your understanding, with a simple worked example and four steps you can finish in ten minutes.</p>
+              <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
+            </span>
+          </a>
+        </article>
+        <article class="blog-card" data-category="learning-science">
+          <a class="blog-card-link" href="interleaving-study-technique/">
+            <span class="blog-card-cover"><img src="interleaving-study-technique/cover.svg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+            <span class="blog-card-body">
+              <span class="blog-card-meta"><span class="blog-chip">Learning Science</span><span><time datetime="2026-12-16">16 December 2026</time> · 6 min read</span></span>
+              <h3>Interleaving: Why Mixing Topics Makes Learning Stick</h3>
+              <p>Interleaving means mixing related topics or problem types in one practice session. Learn when it helps, when it does not and how to try it without frustration.</p>
+              <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
+            </span>
+          </a>
+        </article>
+        <article class="blog-card" data-category="learning-science">
+          <a class="blog-card-link" href="how-to-remember-what-you-read/">
+            <span class="blog-card-cover"><img src="how-to-remember-what-you-read/cover.svg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+            <span class="blog-card-body">
+              <span class="blog-card-meta"><span class="blog-chip">Learning Science</span><span><time datetime="2026-12-08">8 December 2026</time> · 6 min read</span></span>
+              <h3>How to Remember What You Read: 7 Habits for Deeper Recall</h3>
+              <p>Seven practical reading habits that turn a familiar page into knowledge you can retrieve later, from asking questions to spaced review.</p>
+              <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
+            </span>
+          </a>
+        </article>
+        <article class="blog-card" data-category="learning-science">
+          <a class="blog-card-link" href="forgetting-curve/">
+            <span class="blog-card-cover"><img src="forgetting-curve/cover.svg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+            <span class="blog-card-body">
+              <span class="blog-card-meta"><span class="blog-chip">Learning Science</span><span><time datetime="2026-12-04">4 December 2026</time> · 6 min read</span></span>
+              <h3>The Forgetting Curve (and How to Beat It)</h3>
+              <p>Why memories fade soon after learning, what Ebbinghaus showed and three practical ways to keep important ideas available for longer.</p>
+              <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
+            </span>
+          </a>
+        </article>
+        <article class="blog-card" data-category="learning-science">
+          <a class="blog-card-link" href="how-to-study-out-loud/">
+            <span class="blog-card-cover"><img src="how-to-study-out-loud/cover.svg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+            <span class="blog-card-body">
+              <span class="blog-card-meta"><span class="blog-chip">Learning Science</span><span><time datetime="2026-12-02">2 December 2026</time> · 6 min read</span></span>
+              <h3>How to Study Out Loud: Why Talking Through Ideas Works</h3>
+              <p>Speaking your explanations, questions and recall aloud is one of the simplest ways to study actively. Here are six spoken routines you can try today.</p>
+              <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
+            </span>
+          </a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+    <section class="blog-category-section" id="study-systems" aria-labelledby="study-systems-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Study Systems</p>
+        <h2 id="study-systems-title">Study Systems</h2>
+        <p>Notes, flashcards, schedules and routines that survive a busy week.</p>
+      </div>
+      <div class="blog-grid blog-grid-3">
+        <article class="blog-card" data-category="study-systems">
+          <a class="blog-card-link" href="spaced-repetition-schedule/">
+            <span class="blog-card-cover"><img src="spaced-repetition-schedule/cover.svg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+            <span class="blog-card-body">
+              <span class="blog-card-meta"><span class="blog-chip">Study Systems</span><span><time datetime="2026-12-22">22 December 2026</time> · 6 min read</span></span>
+              <h3>Spaced Repetition: A Simple Review Schedule That Sticks</h3>
+              <p>A practical spaced repetition schedule for students, why expanding intervals work and how to adjust the plan when a topic feels shaky.</p>
+              <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
+            </span>
+          </a>
+        </article>
+        <article class="blog-card" data-category="study-systems">
+          <a class="blog-card-link" href="how-to-make-flashcards-that-work/">
+            <span class="blog-card-cover"><img src="how-to-make-flashcards-that-work/cover.svg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+            <span class="blog-card-body">
+              <span class="blog-card-meta"><span class="blog-chip">Study Systems</span><span><time datetime="2026-12-12">12 December 2026</time> · 6 min read</span></span>
+              <h3>How to Make Flashcards That Work (Rules, Examples and Mistakes)</h3>
+              <p>Good flashcards ask one precise question and make you retrieve the answer. Bad cards feel familiar. Learn rules, examples and fixes for cards that keep failing.</p>
+              <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
+            </span>
+          </a>
+        </article>
+        <article class="blog-card" data-category="study-systems">
+          <a class="blog-card-link" href="how-to-take-study-notes/">
+            <span class="blog-card-cover"><img src="how-to-take-study-notes/cover.svg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+            <span class="blog-card-body">
+              <span class="blog-card-meta"><span class="blog-chip">Study Systems</span><span><time datetime="2026-12-10">10 December 2026</time> · 6 min read</span></span>
+              <h3>How to Take Study Notes That Actually Help You Remember</h3>
+              <p>Most study notes are transcripts. Better notes turn ideas into questions, summaries and examples you can retrieve later. Here is a practical note system.</p>
+              <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
+            </span>
+          </a>
+        </article>
+        <article class="blog-card" data-category="study-systems">
+          <a class="blog-card-link" href="how-to-focus-while-studying/">
+            <span class="blog-card-cover"><img src="how-to-focus-while-studying/cover.svg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+            <span class="blog-card-body">
+              <span class="blog-card-meta"><span class="blog-chip">Study Systems</span><span><time datetime="2026-11-30">30 November 2026</time> · 7 min read</span></span>
+              <h3>How to Focus While Studying: 8 Practical Ways to Start Deep Work</h3>
+              <p>Eight grounded ways to make focus easier: remove friction, define a small task, use short focus blocks, protect breaks and plan your return.</p>
+              <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
+            </span>
+          </a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+    <section class="blog-category-section" id="exam-prep" aria-labelledby="exam-prep-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Exam Prep</p>
+        <h2 id="exam-prep-title">Exam Prep</h2>
+        <p>Plans and practice habits for tests, revision weeks and the night before.</p>
+      </div>
+      <div class="blog-grid blog-grid-3">
+        <article class="blog-card" data-category="exam-prep">
+          <a class="blog-card-link" href="how-to-study-for-exams-without-cramming/">
+            <span class="blog-card-cover"><img src="how-to-study-for-exams-without-cramming/cover.svg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+            <span class="blog-card-body">
+              <span class="blog-card-meta"><span class="blog-chip">Exam Prep</span><span><time datetime="2026-12-18">18 December 2026</time> · 6 min read</span></span>
+              <h3>How to Study for Exams Without Cramming: A 7-Day Plan</h3>
+              <p>A realistic seven-day study plan that replaces all-night cramming with short recall sessions, practice questions, sleep and a focused final review.</p>
+              <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
+            </span>
+          </a>
+        </article>
+        <article class="blog-card" data-category="exam-prep">
+          <a class="blog-card-link" href="how-to-make-a-study-plan/">
+            <span class="blog-card-cover"><img src="how-to-make-a-study-plan/cover.svg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+            <span class="blog-card-body">
+              <span class="blog-card-meta"><span class="blog-chip">Exam Prep</span><span><time datetime="2026-12-06">6 December 2026</time> · 6 min read</span></span>
+              <h3>How to Make a Study Plan You Will Actually Follow</h3>
+              <p>A realistic weekly study plan method built around outcomes, short active blocks and a five-minute review instead of an overcrowded timetable.</p>
+              <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
+            </span>
+          </a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+    <section class="blog-category-section" id="ai-learning" aria-labelledby="ai-learning-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">AI &amp; Learning</p>
+        <h2 id="ai-learning-title">AI &amp; Learning</h2>
+        <p>Using AI tutors and study tools with clear eyes, honest limits and good habits.</p>
+      </div>
+      <div class="blog-grid blog-grid-3">
+        <article class="blog-card" data-category="ai-learning">
+          <a class="blog-card-link" href="ai-tutor-vs-chatbot-for-studying/">
+            <span class="blog-card-cover"><img src="ai-tutor-vs-chatbot-for-studying/cover.svg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+            <span class="blog-card-body">
+              <span class="blog-card-meta"><span class="blog-chip">AI &amp; Learning</span><span><time datetime="2026-12-14">14 December 2026</time> · 6 min read</span></span>
+              <h3>AI Tutor vs Chatbot: How to Use AI So You Actually Learn</h3>
+              <p>An AI chatbot hands you an answer. A good AI tutor makes you explain, check and retrieve. Here is how to tell the difference and use AI without skipping the learning.</p>
+              <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
+            </span>
+          </a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+    <section class="blog-category-section" id="zivo-guides" aria-labelledby="zivo-guides-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Zivo Guides</p>
+        <h2 id="zivo-guides-title">Zivo Guides</h2>
+        <p>Practical ways to study with Zivo&#x27;s workspace, from uploads to review reminders.</p>
+      </div>
+      <div class="blog-grid blog-grid-3">
+        <article class="blog-card" data-category="zivo-guides">
+          <a class="blog-card-link" href="turn-notes-into-study-system-zivo/">
+            <span class="blog-card-cover"><img src="turn-notes-into-study-system-zivo/cover.svg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+            <span class="blog-card-body">
+              <span class="blog-card-meta"><span class="blog-chip">Zivo Guides</span><span><time datetime="2026-11-28">28 November 2026</time> · 6 min read</span></span>
+              <h3>Turn Your Notes Into a Study System With Zivo</h3>
+              <p>A step-by-step walkthrough for turning lecture notes or a PDF chapter into explanations, quick checks, flashcards, diagrams and spaced review in Zivo.</p>
+              <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
+            </span>
+          </a>
+        </article>
+        <article class="blog-card" data-category="zivo-guides">
+          <a class="blog-card-link" href="how-to-remember-numbers-peg-system/">
+            <span class="blog-card-cover"><img src="how-to-remember-numbers-peg-system/cover.svg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+            <span class="blog-card-body">
+              <span class="blog-card-meta"><span class="blog-chip">Zivo Guides</span><span><time datetime="2026-11-26">26 November 2026</time> · 8 min read</span></span>
+              <h3>How to Remember Numbers: The 00 to 99 Peg System</h3>
+              <p>Turn digits into characters, pairs into scenes and scenes into a story. A step-by-step explanation of the 00 to 99 number peg method and how to practise it.</p>
+              <span class="blog-card-more">Read article <span aria-hidden="true">↗</span></span>
+            </span>
+          </a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="blog-cta-section" aria-label="Try Zivo">
+    <div class="wrap">
+      <div class="cta-band">
+        <div>
+          <p class="kicker">Learn anything, out loud</p>
+          <h2>Turn a guide into a study session.</h2>
+          <p>Open Zivo, bring your notes or ask a question, and get an explanation, a quick check and a review plan.</p>
+        </div>
+        <div class="cta-actions">
+          <a class="btn btn-primary" href="{{APP_BASE}}/?q=Explain%20one%20topic%20I%20am%20studying%20clearly">Open Zivo free</a>
+          <a class="btn btn-light" href="../how-it-works/">See how Zivo teaches</a>
+        </div>
+      </div>
+    </div>
+  </section>
+<!-- blog-latest: 2026-12-26; posts: 16 -->
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="brand" href="../" aria-label="Zivo home">zivo<span>.</span></a>
+        <p>Learn anything, out loud. Explains clearly, checks understanding, and helps you remember.</p>
+      </div>
+      <div class="foot-col">
+        <b>Explore</b>
+        <a href="../">Home</a>
+        <a href="../how-it-works/">How it works</a>
+        <a href="../compare/">Compare</a>
+        <a href="../blog/">Blog</a>
+        <a href="../pricing/">Pricing</a>
+        <a href="../faq/">FAQ</a>
+      </div>
+      <div class="foot-col">
+        <b>Zivo</b>
+        <a href="../privacy/">Privacy</a>
+        <a href="../about/">About</a>
+        <a href="../contact/">Contact</a>
+        <a href="../terms/">Terms</a>
+      </div>
+      <div class="foot-col">
+        <b>For builders &amp; crawlers</b>
+        <a href="https://github.com/BenitoJD/zivo-tutor">Source on GitHub ↗</a>
+        <a href="../llms.txt">llms.txt</a>
+        <a href="../llms-full.txt">llms-full.txt</a>
+        <a href="../sitemap.xml">Sitemap</a>
+        <a href="../blog/feed.xml">Blog RSS</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 Zivo · Early access at zivo.fyi · No app telemetry.</span>
+      <span>Zivo can be wrong. Verify what matters.</span>
+    </div>
+  </div>
+</footer>
+<a class="corner-orb" href="{{APP_BASE}}/?q=Explain%20one%20topic%20I%20am%20studying%20clearly" aria-label="Open Zivo"><i aria-hidden="true"></i><span>Ask Zivo</span></a>
+</body>
+</html>
