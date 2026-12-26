@@ -24,7 +24,7 @@ EXPECTED_ACTIONS = {
     "rung_answer", "lost_triage", "microscope_answer", "hotspot_explain", "visual_answer",
     "mnemonic_save", "mnemonic_check", "label_quiz_result", "margin_add", "margin_delete",
     "margin_list", "tricky_add", "tricky_list", "tricky_clear", "swap_create", "swap_grade",
-    "postcard", "prefs_set", "spec_set", "why_this", "lookback", "rewrite",
+    "postcard", "prefs_set", "verify_set", "spec_set", "why_this", "lookback", "rewrite",
     "autopilot_reset", "block_get", "block_step", "proof_list", "proof_award",
     "course_forge", "monday_schedule", "monday_start", "monday_answer", "monday_status",
     "class_create", "class_assign", "class_record", "class_results", "class_digest",

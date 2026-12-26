@@ -2778,6 +2778,134 @@ class _ZivoHTTPServer(ThreadingHTTPServer):
     request_queue_size = 128
 
 
+def _handle_verify_fast_turn(handler, data, sid, turn_id_key, trace_id=''):
+    """Serve a live code-check/fix card turn without sending the prompt to the tutor Pi."""
+    try:
+        import code_verify
+        if not flags.flag('ZIVO_VERIFY_V2', True):
+            return False
+        if not isinstance(data, dict):
+            return False
+        for blocked in ('edit_message_id', 'regenerate_message_id', 'selection', 'attachments', 'document_ids', 'audio_b64'):
+            if data.get(blocked):
+                return False
+        text = str(data.get('text') or '').strip()
+        if not text:
+            return False
+        prefs = chat_learning.load_prefs()
+        state = chat_learning.get_state(sid)
+        spec = code_verify.classify_request(text, data.get('verify'), prefs, state)
+        if not spec or not spec.get('intent'):
+            return False
+        reply = ''
+        blocks_save = []
+        public_blocks = []
+        ask_lang = False
+        picked = None
+        if spec.get('ask_language'):
+            ask_lang = True
+            if spec.get('unsupported'):
+                label = str(spec.get('unsupported') or '')[:24]
+                try:
+                    def _upd_demand(cur):
+                        code = dict(cur.get('code') or {}) if isinstance(cur.get('code'), dict) else {}
+                        demand = dict(code.get('demand') or {}) if isinstance(code.get('demand'), dict) else {}
+                        demand[label] = max(0, int(demand.get(label) or 0)) + 1
+                        code['demand'] = demand
+                        cur['code'] = code
+                        return cur
+                    prefs = chat_learning.save_prefs(_upd_demand)
+                except Exception:
+                    pass
+                reply = '%s is not supported for code checks yet. I can check Python, JavaScript or SQL - which would you like?' % label
+            else:
+                reply = 'Which language should the snippet be in? Python, JavaScript, SQL, or Surprise me.'
+        else:
+            picked = code_verify.supply_card(dict(spec, session_id=sid), state, prefs)
+            if picked and picked.get('block'):
+                block = picked['block']
+                task = block.get('task') or 'check'
+                if task == 'fix':
+                    reply = 'Check this code, then make the smallest fix. Is it right, or does it need a repair?'
+                else:
+                    reply = 'Check this code. Is it right, or does it have a bug?'
+                blocks_save = [block]
+                public_blocks = [code_verify.project_block(block, None)]
+            else:
+                reply = 'I could not build a code check just now. Let us try a quick explanation instead.'
+        saved = history_db.save_turn(
+            sid, text, reply, blocks=blocks_save, followups=[], reasoning_effort='max',
+            llm_runner='pi', sources=[], turn_id=turn_id_key or None,
+        )
+        aid = saved.get('assistant_message_id')
+        uid = saved.get('user_message_id')
+        title = saved.get('title')
+        if picked and picked.get('block'):
+            try:
+                upd = dict(state)
+                upd['verify'] = code_verify.update_verify_state_after_card(
+                    state.get('verify'), picked['block'], source=picked.get('source') or '')
+                chat_learning.save_state(sid, upd)
+            except Exception as _vs_err:
+                print('[code_verify] state update failed session=%s: %r' % (sid, _vs_err), flush=True)
+        try:
+            with SESS_LOCK:
+                live_s = sessions.get(_tkey(sid))
+                if live_s is not None:
+                    live_s['turn'] = max(int(live_s.get('turn') or 0), int(saved.get('turn_index') or 0))
+                    live_s['last_used'] = time.time()
+        except Exception:
+            pass
+        review_items = []
+        try:
+            if aid is not None:
+                review_items = history_db.review_items_for_message(aid, session_id=sid) or []
+        except Exception:
+            review_items = []
+        if trace_id:
+            try:
+                _finish_progress(trace_id)
+            except Exception:
+                pass
+        if bool(data.get('stream')):
+            try:
+                emit = getattr(handler, '_sse_emit', None)
+                if callable(emit):
+                    emit('answer', {'text': reply, 'chars': len(reply)})
+            except Exception:
+                pass
+        body = {
+            'ok': True, 'session_id': sid, 'transcript': text, 'reply': reply,
+            'quiz': None, 'diagram': None, 'diagram_engine': None, 'diagram_job': None,
+            'visual_guard': [], 'diagram_recovery': False, 'audio_b64': None, 'tts_error': None,
+            'voice_speed': 1.0, 'reasoning_effort': 'max', 'reasoning_why': 'code verification',
+            'reasoning_mode': 'auto', 'cache': {}, 'llm_runner': 'pi', 'sources': [],
+            'blocks': public_blocks, 'followups': [], 'followup_items': [],
+            'learning_path': None, 'learning_paths_archive': None, 'tools_used': [],
+            'lesson': None, 'learning': {'rough_patch': None, 'recurring_misconception': '', 'lesson': None, 'context_used': []},
+            'review_items': review_items, 'compactions': [], 'dictation': None, 'memory': {},
+            'tool_actions': [], 'speech_timing': None, 'speech_segments': None, 'speech_part': None,
+            'speech_more': False, 'answer_cache': {}, 'tts_streamed': False, 'tts_chunks': 0,
+            'voice': '', 'voice_language': 'en', 'voice_fallback': False, 'overflow_retry': False,
+            'edited': False, 'edited_message_id': None, 'regenerated': False, 'regenerated_message_id': None,
+            'preset': None, 'persona': 'default', 'goal_space_id': None, 'attachments': [],
+            'document_ids': [], 'inherited_document_ids': [], 'citations': [], 'context_refs': [],
+            'assistant_message_id': aid, 'user_message_id': uid, 'session_title': title,
+            'verify_language_ask': ask_lang,
+            'verify_language_ask_languages': ['Python', 'JavaScript', 'SQL'] if ask_lang else [],
+            'verify': {'language': spec.get('language') or '', 'task': spec.get('task') or 'check',
+                       'level': spec.get('level') or 'core', 'source': (picked or {}).get('source') or '',
+                       'unsupported': spec.get('unsupported') or ''},
+            'timings': {'asr_sec': 0.0, 'llm_sec': 0.0, 'llm_first_sec': 0.0, 'diagram_sec': 0.0, 'tts_sec': 0.0, 'total_sec': 0.0},
+            'usage': {},
+        }
+        handler._send(200, body)
+        return True
+    except Exception as exc:
+        print('[code_verify] fast turn failed: %r' % (exc,), flush=True)
+        return False
+
+
 class H(BaseHTTPRequestHandler):
     server_version = 'ZivoTutor/1.0'
     timeout = 30
@@ -6112,7 +6240,7 @@ class H(BaseHTTPRequestHandler):
             except Exception as _doc_err:
                 _doc_health = {'ok': False, 'error': str(_doc_err)[:120]}
             _live_ready = bool(cloud_speech.asr_available() and flags.flag('ZIVO_LIVE_LISTEN', True))
-            self._send(200, {'ok':True,'mode':'tutor','llm':llm_models.active_selection()['model'],'llm_provider':llm_models.active_selection()['provider'],'llm_plan':llm_models.active_selection()['plan'],'llm_options':llm_models.options(),'llm_runner':'pi','reasoning':'smart-auto','reasoning_levels':list(EFFORT_LEVELS),'reasoning_modes':['auto'] + list(EFFORT_LEVELS),'asr':cloud_speech.asr_label(),'live_listening':_live_ready,'live_asr':'deepinfra-nemotron-interim','tts':cloud_speech.tts_label(),'speech_providers':{'asr':ASR_PROVIDER,'tts':TTS_PROVIDER},'uploads':True,'code_review':True,'review_queue':True,'voice_speed':{'default':VOICE_SPEED_DEFAULT,'min':VOICE_SPEED_MIN,'max':VOICE_SPEED_MAX,'key':'zivo-voice-speed'},'writing_coach':{'available':pi_writing_available(),'max_messages':writing_coach.MAX_MESSAGES,'max_chars':writing_coach.MAX_TOTAL_CHARS,'prompt_version':writing_coach.PROMPT_VERSION},'pi_diagram':pi_available(),'pi_tutor':pi_tutor_available(),'pi_hint':pi_hint_available(),'pi_quiz_pack':pi_quiz_pack_available(),'pi_selection':pi_selection_available(),'pi_notes':pi_notes_available(),'pi_diagrams':pi_diagrams_available(),'saved_selections':True,'web_research': flags.flag('ZIVO_WEB_RESEARCH', True),'document_search':'bm25-on-demand','compaction': compaction_settings(),'warm_pool': warm_pool_status(),'speech_packs': speech_packs.capabilities(),'locales': list(learner_style.UI_LANGUAGES),'translit': True,'vocab_notebook': True,'history': True, 'database': history_db.health(), 'documents': _doc_health, 'tts_cache': tts_cache.cache_stats(), 'personas': list(learner_style.PERSONA_KEYS), 'cache':_pi_cache_view(),'pi_cache': pi_cache_snapshot()})
+            self._send(200, {'ok':True,'mode':'tutor','llm':llm_models.active_selection()['model'],'llm_provider':llm_models.active_selection()['provider'],'llm_plan':llm_models.active_selection()['plan'],'llm_options':llm_models.options(),'llm_runner':'pi','reasoning':'smart-auto','reasoning_levels':list(EFFORT_LEVELS),'reasoning_modes':['auto'] + list(EFFORT_LEVELS),'asr':cloud_speech.asr_label(),'live_listening':_live_ready,'live_asr':'deepinfra-nemotron-interim','tts':cloud_speech.tts_label(),'speech_providers':{'asr':ASR_PROVIDER,'tts':TTS_PROVIDER},'uploads':True,'code_review':True,'code_verify':{'v2':flags.flag('ZIVO_VERIFY_V2', True),'gate':flags.flag('ZIVO_VERIFY_GATE', True),'fix':flags.flag('ZIVO_VERIFY_FIX', True),'live':flags.flag('ZIVO_VERIFY_LIVE', True),'static_only':True},'review_queue':True,'voice_speed':{'default':VOICE_SPEED_DEFAULT,'min':VOICE_SPEED_MIN,'max':VOICE_SPEED_MAX,'key':'zivo-voice-speed'},'writing_coach':{'available':pi_writing_available(),'max_messages':writing_coach.MAX_MESSAGES,'max_chars':writing_coach.MAX_TOTAL_CHARS,'prompt_version':writing_coach.PROMPT_VERSION},'pi_diagram':pi_available(),'pi_tutor':pi_tutor_available(),'pi_hint':pi_hint_available(),'pi_quiz_pack':pi_quiz_pack_available(),'pi_selection':pi_selection_available(),'pi_notes':pi_notes_available(),'pi_diagrams':pi_diagrams_available(),'saved_selections':True,'web_research': flags.flag('ZIVO_WEB_RESEARCH', True),'document_search':'bm25-on-demand','compaction': compaction_settings(),'warm_pool': warm_pool_status(),'speech_packs': speech_packs.capabilities(),'locales': list(learner_style.UI_LANGUAGES),'translit': True,'vocab_notebook': True,'history': True, 'database': history_db.health(), 'documents': _doc_health, 'tts_cache': tts_cache.cache_stats(), 'personas': list(learner_style.PERSONA_KEYS), 'cache':_pi_cache_view(),'pi_cache': pi_cache_snapshot()})
         elif path == '/api/tts':
             self.api_tts_get()
         elif path == '/api/sessions':
@@ -7895,35 +8023,100 @@ class H(BaseHTTPRequestHandler):
         self._send(200, body)
     def api_code_review(self, data):
         try:
-            sid = str((data or {}).get('session_id') or '').strip()
+            body = data if isinstance(data, dict) else {}
+            sid = str(body.get('session_id') or '').strip()
             if not sid or not re.fullmatch(r'[A-Za-z0-9_-]{1,80}', sid):
                 raise ValueError('invalid session_id')
-            if isinstance((data or {}).get('message_id'), bool) or isinstance((data or {}).get('block_index'), bool):
+            if isinstance(body.get('message_id'), bool) or isinstance(body.get('block_index'), bool):
                 raise ValueError('message_id and block_index must be integers')
             try:
-                mid = int((data or {}).get('message_id'))
-                bidx = int((data or {}).get('block_index', 0))
+                mid = int(body.get('message_id'))
+                bidx = int(body.get('block_index', 0))
             except (TypeError, ValueError):
                 raise ValueError('message_id and block_index must be integers')
             if bidx < 0:
                 raise ValueError('block_index must be 0 or greater')
-            action = str((data or {}).get('action') or 'check').strip().lower()
-            if action not in ('check', 'reveal'):
-                raise ValueError('action must be check or reveal')
-            marked = (data or {}).get('marked', [])
+            action = str(body.get('action') or 'check').strip().lower()
+            if action not in ('check', 'fix', 'reveal', 'report'):
+                raise ValueError('action must be check, fix, reveal or report')
+            marked = body.get('marked', [])
             if marked is None:
                 marked = []
             if not isinstance(marked, list):
                 raise ValueError('marked must be an array of line numbers')
-            explanation = (data or {}).get('explanation', '')
+            explanation = body.get('explanation', '')
             if explanation is None:
                 explanation = ''
             if not isinstance(explanation, str):
                 raise ValueError('explanation must be text')
+            if len(explanation) > 4000:
+                raise ValueError('explanation is too long')
+            verdict_choice = body.get('verdict_choice')
+            if verdict_choice is not None and not isinstance(verdict_choice, str):
+                raise ValueError('verdict_choice must be text')
+            if isinstance(verdict_choice, str) and len(verdict_choice) > 30:
+                raise ValueError('verdict_choice is too long')
+            vc_norm = str(verdict_choice or '').strip().lower()
+            if action == 'check' and vc_norm:
+                if vc_norm in ('unsure', 'not_sure', 'not sure'):
+                    raise ValueError('choose Looks right or Has a bug before checking')
+                if vc_norm not in ('sound', 'right', 'looks_right', 'looks right', 'buggy', 'bug', 'has_a_bug', 'has a bug'):
+                    raise ValueError('verdict_choice must be sound or buggy')
+            confidence = body.get('confidence', '')
+            if confidence is None:
+                confidence = ''
+            if not isinstance(confidence, str) or len(confidence) > 20:
+                raise ValueError('confidence must be text')
+            help_raw = body.get('help')
+            help_clean = None
+            if help_raw is not None:
+                if not isinstance(help_raw, dict):
+                    raise ValueError('help must be an object')
+                help_clean = {'hint_used': help_raw.get('hint_used') is True}
+                if help_raw.get('fix_hint_rung') is not None:
+                    if isinstance(help_raw.get('fix_hint_rung'), bool):
+                        raise ValueError('fix_hint_rung must be an integer')
+                    try:
+                        help_clean['fix_hint_rung'] = max(0, min(3, int(help_raw.get('fix_hint_rung'))))
+                    except (TypeError, ValueError):
+                        raise ValueError('fix_hint_rung must be an integer')
+            fix_mode = body.get('fix_mode', '')
+            if fix_mode is None:
+                fix_mode = ''
+            if not isinstance(fix_mode, str) or len(fix_mode) > 12:
+                raise ValueError('fix_mode must be text')
+            fix_choice = body.get('fix_choice')
+            if fix_choice is not None and (not isinstance(fix_choice, str) or len(fix_choice) > 4):
+                raise ValueError('fix_choice must be an option id')
+            fix_input = body.get('fix_input', '')
+            if fix_input is None:
+                fix_input = ''
+            if not isinstance(fix_input, str) or len(fix_input) > 4000:
+                raise ValueError('fix_input must be text under 4000 characters')
+            fix_explanation = body.get('fix_explanation', '')
+            if fix_explanation is None:
+                fix_explanation = ''
+            if not isinstance(fix_explanation, str) or len(fix_explanation) > 2000:
+                raise ValueError('fix_explanation must be text under 2000 characters')
+            report_kind = body.get('report_kind', '')
+            if report_kind is None:
+                report_kind = ''
+            if not isinstance(report_kind, str) or len(report_kind) > 24:
+                raise ValueError('report_kind must be text')
+            report_note = body.get('report_note', '')
+            if report_note is None:
+                report_note = ''
+            if not isinstance(report_note, str) or len(report_note) > 600:
+                raise ValueError('report_note must be text')
         except ValueError as e:
             self._send(400, {'ok': False, 'error': str(e)}); return
         try:
-            saved = history_db.save_code_review(sid, mid, bidx, marked=marked, explanation=explanation, action=action)
+            saved = history_db.save_code_review(
+                sid, mid, bidx, marked=marked, explanation=explanation, action=action,
+                verdict_choice=verdict_choice, confidence=confidence, help=help_clean,
+                fix_mode=fix_mode, fix_choice=fix_choice, fix_input=fix_input,
+                fix_explanation=fix_explanation, report_kind=report_kind, report_note=report_note,
+            )
         except ValueError as e:
             self._send(400, {'ok': False, 'error': str(e)}); return
         except Exception as e:
@@ -8246,6 +8439,12 @@ class H(BaseHTTPRequestHandler):
         _replay_fu_items = []
         if _replay_lp is not None:
             _replay_fu, _replay_fu_items = keep_learning.ensure_path_followups(_replay_fu, _replay_lp)
+        _replay_blocks = replay.get('blocks') or []
+        try:
+            import code_verify as _cv_replay
+            _replay_blocks = _cv_replay.project_blocks(_replay_blocks, replay.get('code_reviews') or {})
+        except Exception:
+            _replay_blocks = replay.get('blocks') or []
         self._send(200, {
             'ok': True, 'replay': True, 'session_id': sid, 'transcript': replay.get('transcript') or '',
             'reply': replay.get('reply') or '', 'quiz': quiz, 'diagram': replay.get('diagram'),
@@ -8254,7 +8453,7 @@ class H(BaseHTTPRequestHandler):
             'voice_speed': clean_voice_speed(data.get('voice_speed', VOICE_SPEED_DEFAULT)),
             'reasoning_effort': replay.get('reasoning_effort') or 'auto', 'reasoning_why': '', 'reasoning_mode': 'auto',
             'cache': {'hit': False, 'stored': False}, 'llm_runner': replay.get('llm_runner') or 'pi',
-            'sources': replay.get('sources') or [], 'blocks': replay.get('blocks') or [],
+            'sources': replay.get('sources') or [], 'blocks': _replay_blocks,
             'followups': _replay_fu, 'followup_items': _replay_fu_items,
             'learning_path': _replay_lp, 'learning_paths_archive': _replay_arch, 'tools_used': [],
             'review_items': items or [], 'compactions': [], 'dictation': replay.get('dictation'), 'memory': None,
@@ -8372,6 +8571,8 @@ class H(BaseHTTPRequestHandler):
             _emit_early = getattr(self, '_sse_emit', None)
             if callable(_emit_early):
                 _emit_early('phase', {'phase': 'preparing'})
+        if _handle_verify_fast_turn(self, data, sid, turn_id_key, trace_id):
+            return
         now = time.time()
         with SESS_LOCK:
             for k in [k for k, v in sessions.items() if now - v.get('last_used', v.get('created', now)) > TUTOR_SESSION_TTL]:
@@ -9423,9 +9624,15 @@ class H(BaseHTTPRequestHandler):
             _finish_answer_flight(flight_key, flight, None)
             flight_leader = False
         print('[blocks] session=%s quiz=%s diagram=%s spoken_chars=%d%s' % (sid, int(quiz is not None), int(diagram is not None), len(reply), (' visual_guard=%d' % len(visual_refs)) if visual_refs else ''), flush=True)
+        _public_blocks = blocks
+        try:
+            import code_verify as _cv
+            _public_blocks = _cv.project_blocks(blocks, {})
+        except Exception:
+            _public_blocks = blocks
         self._send(200, {'ok':True,'session_id':sid,'transcript':text,'reply':reply,'quiz':quiz,'diagram':diagram,'diagram_engine':diagram_engine,'diagram_job':diagram_job,'visual_guard':visual_refs,'diagram_recovery':bool(recovery and diagram_job),'audio_b64':audio,'tts_error':tts_error,'voice_speed':voice_speed,
                          'reasoning_effort':effort,'reasoning_why':effort_why,'reasoning_mode':reasoning_mode,'cache':cache_info,'llm_runner':'pi',
-                         'sources':sources,'blocks':blocks,'followups':followups,
+                         'sources':sources,'blocks':_public_blocks,'followups':followups,
                          'followup_items':followup_items,'learning_path':active_path,
                          'learning_paths_archive':path_archive,'tools_used':r.get('tools_used') or [],
                          'lesson': lesson, 'learning': learning_result,

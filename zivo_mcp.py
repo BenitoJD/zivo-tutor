@@ -906,7 +906,7 @@ async def zivo_quiz_answer(
     name="zivo_code_review",
     title="Check or reveal a Spot-the-bug code review",
     description=(
-        "Evaluate a learner's attempt on a Zivo code-review block: they mark buggy line numbers and explain the bug. "
+        "Evaluate a learner's attempt on a Zivo code-review block: for v2 cards they choose Looks right or Has a bug, mark root-cause lines when buggy, explain why, and can complete a repair task. "
         "action='check' grades the attempt (solved/wrong with hint and attempts); action='reveal' shows the reference answer and locks it. "
         "Use check for learner attempts; only use reveal when the learner asks to see the answer."
     ),
@@ -917,16 +917,23 @@ async def zivo_code_review(
     message_id: Annotated[int, Field(description="Assistant message id containing the code review block.", strict=True)],
     block_index: Annotated[int, Field(description="Zero-based study block index in that message.", strict=True)] = 0,
     marked: Annotated[Optional[list[int]], Field(description="Buggy line numbers marked by the learner (1-based).")] = None,
-    explanation: Annotated[str, Field(description="Learner's explanation of what goes wrong.")] = "",
-    action: Annotated[str, Field(description="'check' to grade the attempt or 'reveal' to show and lock the reference answer.")] = "check",
+    explanation: Annotated[str, Field(description="Learner's explanation of what goes wrong or why the code is sound.")] = "",
+    action: Annotated[str, Field(description="'check' to grade the verdict, 'fix' to grade a repair, 'reveal' to show and lock the answer, or 'report' to flag a wrong snippet.")] = "check",
+    verdict_choice: Annotated[Optional[str], Field(description="For v2 checks: 'sound' (Looks right) or 'buggy' (Has a bug).")] = None,
+    confidence: Annotated[str, Field(description="Optional confidence: sure, mostly or guess.")] = "",
+    fix_mode: Annotated[str, Field(description="For fix tasks: 'choice', 'edit' or 'say'.")] = "",
+    fix_choice: Annotated[Optional[str], Field(description="For fix choice mode: option id A-D.")] = None,
+    fix_input: Annotated[str, Field(description="For fix edit or say mode: the corrected line or spoken reason.")] = "",
+    fix_explanation: Annotated[str, Field(description="Optional one-line why the fix works.")] = "",
+    report_kind: Annotated[str, Field(description="For report action: wrong_snippet, fix_dispute or other.")] = "wrong_snippet",
 ) -> str:
-    """Grade or reveal a code-review study block."""
+    """Grade, fix, reveal or report a code-review study block."""
     sid = _session_id(session_id)
     mid = _strict_int(message_id, "message_id", minimum=1)
     bidx = _strict_int(block_index, "block_index", minimum=0, maximum=100)
     act = str(action or "check").strip().lower()
-    if act not in ("check", "reveal"):
-        raise ToolError("action must be check or reveal")
+    if act not in ("check", "fix", "reveal", "report"):
+        raise ToolError("action must be check, fix, reveal or report")
     lines = []
     if marked is not None:
         if not isinstance(marked, list):
@@ -938,9 +945,24 @@ async def zivo_code_review(
         raise ToolError("explanation is too long (max 4000 characters)")
     payload = {"session_id": sid, "message_id": mid, "block_index": bidx, "marked": lines,
                "explanation": expl, "action": act}
+    if verdict_choice is not None:
+        payload["verdict_choice"] = str(verdict_choice)
+    if confidence:
+        payload["confidence"] = str(confidence)
+    if fix_mode:
+        payload["fix_mode"] = str(fix_mode)
+    if fix_choice is not None:
+        payload["fix_choice"] = str(fix_choice)
+    if fix_input:
+        if len(str(fix_input)) > 4000:
+            raise ToolError("fix_input is too long")
+        payload["fix_input"] = str(fix_input)
+    if fix_explanation:
+        payload["fix_explanation"] = str(fix_explanation)[:2000]
+    if act == "report":
+        payload["report_kind"] = str(report_kind or "wrong_snippet")[:24]
     data = await _tool_api("POST", "/api/code_review", payload)
     return _json(data if isinstance(data, dict) else {"ok": True})
-
 
 @mcp.tool(
     name="zivo_review_queue",

@@ -1,0 +1,1243 @@
+/* Zivo code verification v2 UI: verdict-first check card, fix stage,
+   language chooser and live card loop controls. Additive module; v1 cards
+   stay rendered by lbBuildCodeReview. ASCII only. */
+(function () {
+  'use strict';
+  if (window.ZivoVerify && window.ZivoVerify.__installed) return;
+
+  var ZL = window.ZivoLearning || null;
+  var VERIFY_INTENT_RE = /\b(check|verify|review)\s+(this\s+|the\s+|a\s+|my\s+)?((python|javascript|js|sql)\s+)?(code|snippet|function|query|program)\b|\b(check|fix)\s+(this\s+|the\s+|a\s+|my\s+)?(python|javascript|js|sql)\b|\b(python|javascript|js|sql)\s+(code\s+)?(check|review|fix|practice|exercise|problem|snippet)\b|\b(is\s+this|is\s+it)\s+(code\s+)?(right|correct|wrong|buggy)\b|\b(code|snippet)\s+(check|fix|to\s+fix)\b|\bfix\s+(this|the)\s+code\b|\bcheck\s+the\s+ai\b/i;
+  var LANGS = ['Python', 'JavaScript', 'SQL'];
+  var LEVELS = ['intro', 'core', 'stretch'];
+  var LEVEL_LABELS = { intro: 'Starter', core: 'Standard', stretch: 'Challenge' };
+  var VERIFY = { __installed: true };
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
+  function button(label, cls, onClick, attrs) {
+    var b = el('button', cls || 'zl-btn', label);
+    b.type = 'button';
+    if (attrs) Object.keys(attrs).forEach(function (k) { if (attrs[k] !== undefined && attrs[k] !== null) b.setAttribute(k, String(attrs[k])); });
+    if (typeof onClick === 'function') b.addEventListener('click', onClick);
+    return b;
+  }
+  function toast(msg) {
+    try { if (ZL && ZL.toast) { ZL.toast(msg); return; } } catch (e) {}
+    try { if (typeof window.toast === 'function') { window.toast(msg); return; } } catch (e) {}
+  }
+  function api(action, payload) {
+    if (ZL && ZL.api) return ZL.api(action, payload);
+    var p = Object.assign({ action: action }, payload || {});
+    return fetch('/api/learning/action', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p) }).then(function (r) { return r.json().catch(function () { return {}; }); });
+  }
+  function currentSid() {
+    try { if (ZL && ZL.sid) return ZL.sid(); } catch (e) {}
+    try { if (typeof sessionId === 'string') return sessionId; } catch (e) {}
+    return '';
+  }
+  function currentPrefs() {
+    try { if (ZL && ZL.prefs && typeof ZL.prefs === 'object') return ZL.prefs; } catch (e) {}
+    return {};
+  }
+  function ask(text) {
+    var s = String(text || '').trim();
+    if (!s) return;
+    try { if (ZL && ZL.ask) { ZL.ask(s); return; } } catch (e) {}
+    try { if (typeof window.askFollowUp === 'function') { window.askFollowUp(s); return; } } catch (e) {}
+    try {
+      var inp = document.getElementById('input');
+      if (inp) { inp.value = s; inp.dispatchEvent(new Event('input', { bubbles: true })); if (typeof window.submitFromInput === 'function') window.submitFromInput(); }
+    } catch (e) {}
+  }
+  function words(text) {
+    var m = String(text || '').toLowerCase().match(/[a-z0-9]+/g);
+    return m ? m.filter(function (w) { return w.length > 1 && ['the', 'and', 'for', 'with', 'that', 'this', 'its', 'is', 'it', 'to', 'of', 'in', 'on', 'a', 'an', 'or', 'as', 'be', 'by'].indexOf(w) < 0; }) : [];
+  }
+  function lineIndent(text) {
+    var m = /^(\s*)/.exec(String(text || ''));
+    return m ? m[1].length : 0;
+  }
+  function linesLabel(nums) {
+    var arr = Array.from(nums).sort(function (a, b) { return a - b; });
+    if (!arr.length) return '';
+    if (arr.length === 1) return 'line ' + arr[0];
+    return 'lines ' + arr.slice(0, -1).join(', ') + ' and ' + arr[arr.length - 1];
+  }
+  function highlight(codeEl, line, lang) {
+    try {
+      if (typeof window.crHighlightLine === 'function') {
+        codeEl.appendChild(window.crHighlightLine(line, lang));
+        return;
+      }
+    } catch (e) {}
+    codeEl.textContent = String(line == null ? '' : line);
+  }
+  function mergeSolution(block, solution) {
+    if (!solution || typeof solution !== 'object') return block;
+    ['explanation', 'key_points', 'fix', 'fix_points', 'fix_hints', 'checks', 'accepted_fixes', 'verdict', 'line', 'line_end'].forEach(function (k) {
+      if (solution[k] !== undefined && solution[k] !== null) block[k] = solution[k];
+    });
+    if (Array.isArray(solution.fix_options)) block.fix_options = solution.fix_options;
+    return block;
+  }
+  function normalizeBlock(raw) {
+    var b = Object.assign({}, raw || {});
+    b.task = b.task === 'fix' ? 'fix' : 'check';
+    b.language = b.language || 'Python';
+    b.lines = String(b.code || '').replace(/\r\n?/g, '\n').split('\n');
+    while (b.lines.length && !b.lines[0].trim()) b.lines.shift();
+    while (b.lines.length && !b.lines[b.lines.length - 1].trim()) b.lines.pop();
+    b.code = b.lines.join('\n');
+    b.fix_options = (Array.isArray(b.fix_options) ? b.fix_options : []).map(function (o, i) {
+      return { id: String(o && o.id || String.fromCharCode(65 + i)).slice(0, 1), line: Number(o && o.line) || 1, replacement: String(o && o.replacement || ''), say: String(o && o.say || '') };
+    });
+    b.key_points = Array.isArray(b.key_points) ? b.key_points.map(String) : [];
+    b.fix_points = Array.isArray(b.fix_points) ? b.fix_points.map(String) : [];
+    b.fix_hints = Array.isArray(b.fix_hints) ? b.fix_hints.map(String) : [];
+    b.fix_feedback = '';
+    return b;
+  }
+  function normalizeState(raw, block) {
+    var r = (raw && typeof raw === 'object') ? raw : {};
+    var status = ['solved', 'wrong', 'revealed'].indexOf(r.status) >= 0 ? r.status : '';
+    var stage = ['judge', 'fix', 'done'].indexOf(r.stage) >= 0 ? r.stage : '';
+    if (!stage) stage = status === 'solved' ? (block.task === 'fix' && !r.fix_ok ? 'fix' : 'done') : (status === 'revealed' ? 'done' : 'judge');
+    var marked = [];
+    (Array.isArray(r.marked) ? r.marked : []).forEach(function (v) {
+      var n = Number(v);
+      if (Number.isInteger(n) && n >= 1 && n <= block.lines.length && marked.indexOf(n) < 0) marked.push(n);
+    });
+    marked.sort(function (a, b) { return a - b; });
+    return {
+      v: 2, task: r.task || block.task || 'check', stage: stage,
+      language: r.language || block.language || '',
+      source: r.source || (block.check_meta && block.check_meta.source) || 'curated',
+      verdict_choice: ['buggy', 'sound'].indexOf(r.verdict_choice) >= 0 ? r.verdict_choice : '',
+      verdict_ok: typeof r.verdict_ok === 'boolean' ? r.verdict_ok : null,
+      marked: marked,
+      explanation: typeof r.explanation === 'string' ? r.explanation.slice(0, 600) : '',
+      explain_score: Math.max(0, Math.min(100, Number(r.explain_score) || 0)),
+      explain_pass: !!r.explain_pass,
+      status: status,
+      reason: typeof r.reason === 'string' ? r.reason : '',
+      attempts: Math.max(0, Math.floor(Number(r.attempts) || 0)),
+      confidence: ['sure', 'mostly', 'guess'].indexOf(r.confidence) >= 0 ? r.confidence : '',
+      fix_mode: typeof r.fix_mode === 'string' ? r.fix_mode : '',
+      fix_choice: typeof r.fix_choice === 'string' ? r.fix_choice : '',
+      fix_input: typeof r.fix_input === 'string' ? r.fix_input.slice(0, 1200) : '',
+      fix_pass: typeof r.fix_pass === 'boolean' ? r.fix_pass : null,
+      fix_reason: typeof r.fix_reason === 'string' ? r.fix_reason : '',
+      fix_score: Math.max(0, Math.min(100, Number(r.fix_score) || 0)),
+      fix_ok: !!r.fix_ok,
+      fix_attempts: Math.max(0, Math.floor(Number(r.fix_attempts) || 0)),
+      fix_why_ok: !!r.fix_why_ok,
+      fix_why_score: Math.max(0, Math.min(100, Number(r.fix_why_score) || Number(r.fix_why_score) || 0)),
+      fix_hint_rung: Math.max(0, Math.min(3, Number(r.fix_hint_rung) || 0)),
+      fix_conf: ['sure', 'mostly', 'guess'].indexOf(r.fix_conf) >= 0 ? r.fix_conf : '',
+      fix_seen: !!r.fix_seen,
+      alt_ok: !!r.alt_ok,
+      hinted: !!r.hinted,
+      reported: !!r.reported,
+      report_kind: typeof r.report_kind === 'string' ? r.report_kind : '',
+      stage_reason: typeof r.stage_reason === 'string' ? r.stage_reason : '',
+    };
+  }
+  function isLocked(st) {
+    return st.stage === 'done' && (st.status === 'solved' || st.status === 'revealed');
+  }
+  function expectedLineSet(block) {
+    var out = [];
+    if (block.verdict === 'buggy') {
+      var s = Number(block.line) || 0, e = Number(block.line_end) || s;
+      for (var n = s; n <= e; n++) if (n >= 1 && n <= block.lines.length) out.push(n);
+    }
+    return out;
+  }
+  function resultCopy(block, st) {
+    if (!st.status) return null;
+    if (st.task === 'fix' && st.fix_seen && st.stage === 'done') {
+      return { cls: 'is-revealed', title: 'Fix revealed.', text: 'Compare one reference fix with what you would change.' };
+    }
+    if (st.status === 'revealed') {
+      return { cls: 'is-revealed', title: 'Answer revealed.', text: 'Compare the reason with what you noticed.' };
+    }
+    if (st.status === 'solved') {
+      if (st.task === 'fix' && st.stage === 'fix') {
+        return { cls: 'is-good', title: 'Right call - now fix it.', text: 'Pick the smallest repair, then check it.' };
+      }
+      if (st.task === 'fix' && st.stage === 'done' && st.fix_ok) {
+        return { cls: 'is-good', title: 'Fix accepted.', text: st.fix_why_ok ? 'Your reason also explains why it works.' : 'One line on why this fix works will make it stick.' };
+      }
+      if (block.verdict === 'sound' || st.verdict_choice === 'sound') {
+        return { cls: 'is-good', title: 'Correct - the code is sound.', text: st.attempts > 1 ? 'Found on try ' + st.attempts + '.' : 'Nice read. Compare your reason with the full one below.' };
+      }
+      var where = block.line ? (block.line === (block.line_end || block.line) ? 'line ' + block.line : 'lines ' + block.line + '-' + (block.line_end || block.line)) : 'the buggy line';
+      return { cls: 'is-good', title: 'Bug found on ' + where + '.', text: st.attempts > 1 ? 'Found on try ' + st.attempts + '.' : 'Nice read. Compare your reason with the full one below.' };
+    }
+    if (st.reason === 'wrong_verdict') {
+      return { cls: '', title: 'Wrong call.', text: block.verdict === 'sound' || st.verdict_ok === false && st.verdict_choice === 'sound' ? 'This code actually has a bug.' : 'This code is sound. Look for the invariant that holds.' };
+    }
+    if (st.reason === 'false_alarm') {
+      return { cls: '', title: 'False alarm.', text: 'This code is sound, so no line is a bug. Clear the mark and explain why it holds.' };
+    }
+    if (st.reason === 'missing_reason') {
+      return { cls: '', title: 'Right call - now explain why.', text: 'Name the failing input, the wrong behavior and why it happens (or the invariant that keeps it sound).' };
+    }
+    if (st.reason === 'missing') return { cls: '', title: 'Almost there.', text: 'Part of the bug is marked, but another root-cause line is missing.' };
+    if (st.reason === 'extra') return { cls: '', title: 'Too many lines.', text: 'Keep only the line or range that is the root cause, then check again.' };
+    if (st.reason === 'partial') return { cls: '', title: 'Partly right.', text: 'One marked line is part of the bug, but the selection also includes a line that is not the cause.' };
+    return { cls: '', title: 'Not quite.', text: 'Those lines are not the root cause. Trace the values and try another line.' };
+  }
+  function fixCopy(block, st, feedback) {
+    if (st.task !== 'fix') return null;
+    if (st.fix_seen) return { cls: 'is-revealed', title: 'Fix revealed.', text: 'Compare the reference fix with the change you would make.' };
+    if (st.fix_ok) {
+      return { cls: 'is-good', title: 'Fix accepted.', text: st.fix_why_ok ? 'Your reason also explains why it works.' : 'One line on why this fix works will make it stick.' };
+    }
+    if (st.fix_reason) {
+      var msg = feedback || (st.fix_reason === 'wrong_fix' ? 'That repair does not meet the contract. Try another.' : st.fix_reason === 'unmatched' ? 'Not matched to a known fix. Compare with the reference or send it for review.' : st.fix_reason === 'partial' ? 'Close, but this repair is not one of the accepted minimal fixes.' : st.fix_reason === 'missing' ? 'Say the fix so it names what changes and why it works.' : 'Try a different repair.');
+      return { cls: '', title: st.fix_reason === 'unmatched' ? 'Not matched yet.' : 'Not quite.', text: msg };
+    }
+    return null;
+  }
+
+  function buildCard(rawBlock, opts) {
+    opts = opts || {};
+    var block = normalizeBlock(rawBlock);
+    var state = normalizeState(opts.savedState, block);
+    var card = el('div', 'lb-card lb-codereview-card cr-card cr2-card');
+    var sessionId = opts.sessionId || currentSid();
+    var messageId = (opts.messageId !== undefined && opts.messageId !== null) ? opts.messageId : null;
+    var blockIndex = (opts.blockIndex !== undefined && opts.blockIndex !== null) ? Number(opts.blockIndex) : 0;
+    var hintUsed = state.hinted;
+    var dirty = false;
+    var busy = false;
+    var lastFeedback = '';
+    var activeMode = state.fix_mode === 'edit' || state.fix_mode === 'say' ? state.fix_mode : 'choice';
+    var selectedFix = state.fix_choice || '';
+    var fixEditValue = state.fix_mode === 'edit' ? state.fix_input : '';
+    var fixSayValue = state.fix_mode === 'say' ? state.fix_input : '';
+    var fixWhyValue = '';
+    var fixHintRung = state.fix_hint_rung || 0;
+    var choice = state.verdict_choice || '';
+    var confidence = state.confidence || '';
+    var markedSet = new Set(state.marked || []);
+    var explanationValue = state.explanation || '';
+    var anchor = null;
+    var showHint = false;
+    var showTrace = false;
+    var showFixHint = false;
+    var showLanguageSwitch = false;
+    var stopped = false;
+
+    // Header
+    var langBadge = el('span', 'cr-lang', block.language === 'SQL' ? 'SQL' : block.language);
+    var kickerLabel = block.task === 'fix' ? 'Fix the code' : 'Code check';
+    if (typeof window.lbHead === 'function') {
+      card.appendChild(window.lbHead(kickerLabel, block.title || (block.task === 'fix' ? 'Check, then fix' : 'Right or Wrong?'), langBadge));
+    } else {
+      var head = el('div', 'lb-head');
+      head.appendChild(el('span', 'lb-kicker', kickerLabel));
+      if (block.title) head.appendChild(el('span', 'lb-title', block.title));
+      head.appendChild(langBadge);
+      card.appendChild(head);
+    }
+    var promptEl = el('p', 'cr-prompt', block.prompt);
+    card.appendChild(promptEl);
+
+    // Code panel
+    var panel = el('div', 'cr-code-panel');
+    var scroller = el('div', 'cr-code-scroll');
+    scroller.tabIndex = 0;
+    scroller.setAttribute('role', 'group');
+    scroller.setAttribute('aria-label', 'Scrollable code snippet');
+    var linesEl = el('div', 'cr-lines');
+    var lineBtns = [];
+    block.lines.forEach(function (ln, i) {
+      var n = i + 1;
+      var b = button('', 'cr-line', null, { 'data-line': String(n), 'aria-pressed': 'false' });
+      b.type = 'button';
+      b.tabIndex = i === 0 ? 0 : -1;
+      var no = el('span', 'cr-line-no', String(n));
+      no.setAttribute('aria-hidden', 'true');
+      var cell = el('span', 'cr-code-cell');
+      var code = el('code', 'cr-code');
+      highlight(code, ln, block.language);
+      cell.appendChild(code);
+      var flag = el('span', 'cr-line-flag');
+      flag.setAttribute('aria-hidden', 'true');
+      flag.innerHTML = '<span class="cr2-mark-glyph">!</span>';
+      b.append(no, cell, flag);
+      b.addEventListener('click', function () {
+        if (!judgeActive() || choice !== 'buggy' || busy) return;
+        toggleLine(n);
+      });
+      b.addEventListener('keydown', function (ev) {
+        if (['ArrowDown', 'ArrowUp', 'Home', 'End'].indexOf(ev.key) < 0 && !(ev.shiftKey && (ev.key === 'ArrowDown' || ev.key === 'ArrowUp'))) return;
+        ev.preventDefault();
+        var idx = n - 1;
+        if (ev.key === 'ArrowDown') idx = Math.min(block.lines.length - 1, idx + 1);
+        else if (ev.key === 'ArrowUp') idx = Math.max(0, idx - 1);
+        else if (ev.key === 'Home') idx = 0;
+        else if (ev.key === 'End') idx = block.lines.length - 1;
+        if (ev.shiftKey && (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') && judgeActive() && choice === 'buggy' && !busy) {
+          if (anchor === null) anchor = n;
+          markRange(anchor, idx + 1);
+          if (lineBtns[idx]) lineBtns[idx].focus();
+          return;
+        }
+        if (lineBtns[idx]) lineBtns[idx].focus();
+        anchor = null;
+      });
+      lineBtns.push(b);
+      linesEl.appendChild(b);
+    });
+    scroller.appendChild(linesEl);
+    panel.appendChild(scroller);
+    card.appendChild(panel);
+
+    // Mark status row
+    var markRow = el('div', 'cr-mark-row');
+    var markStatus = el('p', 'cr-mark-status');
+    markStatus.setAttribute('aria-live', 'polite');
+    var clearBtn = button('Clear mark', 'cr-clear', function () {
+      if (!judgeActive() || busy) return;
+      markedSet = new Set();
+      anchor = null;
+      if (state.status === 'wrong') dirty = true;
+      paint();
+      try { if (lineBtns[0]) lineBtns[0].focus(); } catch (e) {}
+    });
+    markRow.append(markStatus, clearBtn);
+    card.appendChild(markRow);
+
+    // Verdict row
+    var verdictRow = el('div', 'cr2-verdict-row');
+    verdictRow.setAttribute('role', 'group');
+    verdictRow.setAttribute('aria-label', 'Is this code right or wrong?');
+    var vRight = button('Looks right', 'cr2-verdict', function () { setChoice('sound'); }, { 'aria-pressed': 'false' });
+    var vBug = button('Has a bug', 'cr2-verdict', function () { setChoice('buggy'); }, { 'aria-pressed': 'false' });
+    var vNot = button('Not sure', 'cr2-not-sure', function () {
+      if (!judgeActive() || busy) return;
+      choice = 'unsure';
+      dirty = true;
+      paint();
+    });
+    verdictRow.append(vRight, vBug, vNot);
+    card.appendChild(verdictRow);
+
+    // Confidence row
+    var confRow = el('div', 'cr2-conf-row');
+    var confLabel = el('span', 'cr2-mini-label', 'Confidence (optional)');
+    confRow.appendChild(confLabel);
+    var confBtns = [];
+    [['sure', 'Sure'], ['mostly', 'Mostly'], ['guess', 'Guessing']].forEach(function (pair) {
+      var cb = button(pair[1], 'cr2-conf-chip', function () {
+        if (!judgeActive() || busy) return;
+        confidence = confidence === pair[0] ? '' : pair[0];
+        dirty = state.status === 'wrong';
+        paint();
+      }, { 'aria-pressed': 'false' });
+      confBtns.push({ key: pair[0], el: cb });
+      confRow.appendChild(cb);
+    });
+    card.appendChild(confRow);
+
+    // Not sure panel
+    var notSurePanel = el('div', 'cr2-notes cr2-notsure');
+    notSurePanel.hidden = true;
+    var notSureText = el('p', 'cr2-note-text', 'It is fine to be unsure. Ask for one hint, read a plain description of the code, or come back later.');
+    var notSureRow = el('div', 'cr2-inline-btns');
+    var notSureHintBtn = button('Give me a hint', 'cr2-mini-btn', function () {
+      showHint = true;
+      hintUsed = true;
+      dirty = state.status === 'wrong';
+      paint();
+    });
+    var notSureTraceBtn = button('Trace it', 'cr2-mini-btn', function () {
+      showTrace = !showTrace;
+      paint();
+    });
+    var notSureParkBtn = button('Park it', 'cr2-mini-btn', function () {
+      try { api('park_add', { question: 'Code check: ' + String(block.prompt || '').slice(0, 160), why: 'Deferred code check' }); } catch (e) {}
+      toast('Parked for later');
+    });
+    var notSurePickBtn = button('Pick a verdict first', 'cr2-mini-btn', function () {
+      choice = '';
+      paint();
+      try { vRight.focus(); } catch (e) {}
+    });
+    notSureRow.append(notSureHintBtn, notSureTraceBtn, notSureParkBtn, notSurePickBtn);
+    notSurePanel.append(notSureText, notSureRow);
+    card.appendChild(notSurePanel);
+
+    // Reason input
+    var reasonId = 'cr2-reason-' + (window.__cr2Seq = (window.__cr2Seq || 0) + 1);
+    var reasonLabel = el('label', 'cr-label');
+    reasonLabel.htmlFor = reasonId;
+    var reasonWrap = el('div', 'cr2-reason-wrap');
+    var ta = el('textarea', 'cr-explain');
+    ta.id = reasonId;
+    ta.rows = 2;
+    ta.maxLength = 600;
+    ta.placeholder = 'In your own words: why is this a bug, or why is the code sound?';
+    ta.setAttribute('aria-label', 'Explain your verdict');
+    ta.value = explanationValue;
+    var micBtn = button('Speak', 'cr2-mic-btn', function () {
+      if (!judgeActive() || busy) return;
+      if (!(ZL && typeof ZL.recordSpeech === 'function')) { toast('Voice input is not available here. Type your reason.'); return; }
+      toast('Listening...');
+      ZL.recordSpeech({
+        onFinal: function (text) {
+          ta.value = String(text || '').trim();
+          explanationValue = ta.value;
+          dirty = state.status === 'wrong';
+          syncReasonHeight();
+          updateCheckEnabled();
+          try { ta.focus(); } catch (e) {}
+        },
+        onDone: function (text) {
+          if (text) { ta.value = String(text || '').trim(); explanationValue = ta.value; updateCheckEnabled(); }
+        }
+      });
+    }, { 'aria-label': 'Speak your reason', title: 'Speak your reason (editable before check)' });
+    micBtn.type = 'button';
+    reasonWrap.append(ta, micBtn);
+    card.appendChild(reasonLabel);
+    card.appendChild(reasonWrap);
+
+    function syncReasonHeight() {
+      if (!ta || ta.disabled) return;
+      ta.style.height = 'auto';
+      ta.style.height = Math.max(68, Math.min(190, ta.scrollHeight || 68)) + 'px';
+    }
+
+    // Actions
+    var actions = el('div', 'cr-actions');
+    var checkBtn = button('Check my review', 'cr-check', function () { submitJudge(); });
+    var revealBtn = button('Show answer', 'cr-reveal', function () { submitReveal(); });
+    actions.append(checkBtn, revealBtn);
+    card.appendChild(actions);
+    var errorEl = el('p', 'cr2-error');
+    errorEl.setAttribute('role', 'alert');
+    errorEl.hidden = true;
+    card.appendChild(errorEl);
+
+    // Judge result
+    var result = el('div', 'cr-result');
+    result.hidden = true;
+    result.setAttribute('role', 'status');
+    result.setAttribute('aria-live', 'polite');
+    result.tabIndex = -1;
+    var verdictEl = el('strong', 'cr-verdict');
+    var feedbackEl = el('p', 'cr-feedback-text');
+    var resultHint = el('p', 'cr-hint');
+    result.append(verdictEl, feedbackEl, resultHint);
+    card.appendChild(result);
+
+    // Solution
+    var solution = el('div', 'cr-solution');
+    solution.hidden = true;
+    function solBlock(cls, labelText, tag) {
+      var box = el('div', 'cr-sol-block ' + cls);
+      var lab = el('div', 'cr-sol-label', labelText);
+      var bodyEl = el(tag || 'p', cls === 'cr2-sol-fix' ? 'cr-fix-code' : 'cr-sol-text');
+      if (cls === 'cr2-sol-fix') bodyEl.setAttribute('tabindex', '0');
+      box.append(lab, bodyEl);
+      return { box: box, body: bodyEl };
+    }
+    var solWhy = solBlock('cr2-sol-why', 'Why it breaks or holds');
+    var solPoints = solBlock('cr2-sol-points', 'Key ideas');
+    var solFix = solBlock('cr2-sol-fix', 'One fix', 'pre');
+    var solFixPoints = solBlock('cr2-sol-fixpoints', 'Why the fix works');
+    var solChecks = solBlock('cr2-sol-checks', 'Check it with');
+    solution.append(solWhy.box, solPoints.box, solFix.box, solFixPoints.box, solChecks.box);
+    card.appendChild(solution);
+
+    // Fix stage
+    var fixSection = el('div', 'cr2-fix-section');
+    fixSection.hidden = true;
+    var fixHeading = el('p', 'cr2-fix-heading', 'Now fix it - pick the smallest repair.');
+    fixSection.appendChild(fixHeading);
+    var fixOptionsList = el('div', 'cr2-fix-options');
+    var fixOptionBtns = [];
+    function rebuildFixOptions() {
+      fixOptionsList.textContent = '';
+      fixOptionBtns = [];
+      (block.fix_options || []).forEach(function (opt) {
+        var optBtn = button('', 'cr2-fix-option', function () {
+          if (!fixStageActive() || busy) return;
+          activeMode = 'choice';
+          selectedFix = opt.id;
+          if (state.fix_reason) dirtyFix = true;
+          paint();
+        }, { 'data-fix-id': opt.id, 'aria-pressed': 'false' });
+        var headRow = el('div', 'cr2-fix-opt-head');
+        var badge = el('span', 'cr2-fix-id', opt.id);
+        var say = el('span', 'cr2-fix-say', opt.say || ('Option ' + opt.id));
+        headRow.append(badge, say);
+        optBtn.appendChild(headRow);
+        var diff = el('div', 'cr2-diff');
+        var oldLine = block.lines[Math.max(0, Math.min(block.lines.length - 1, opt.line - 1))] || '';
+        var minus = el('div', 'cr2-diff-row is-del');
+        minus.append(el('span', 'cr2-diff-sign', '-'), el('code', '', oldLine));
+        var plus = el('div', 'cr2-diff-row is-add');
+        plus.append(el('span', 'cr2-diff-sign', '+'), el('code', '', opt.replacement));
+        diff.append(minus, plus);
+        optBtn.appendChild(diff);
+        fixOptionBtns.push({ opt: opt, el: optBtn });
+        fixOptionsList.appendChild(optBtn);
+      });
+    }
+    rebuildFixOptions();
+    fixSection.appendChild(fixOptionsList);
+    var fixAltRow = el('div', 'cr2-fix-alt-row');
+    var editToggleBtn = button('Change one line', 'cr2-mini-btn', function () {
+      if (!fixStageActive() || busy) return;
+      activeMode = activeMode === 'edit' ? 'choice' : 'edit';
+      paint();
+      try { if (activeMode === 'edit' && fixEditInput) fixEditInput.focus(); } catch (e) {}
+    }, { 'aria-pressed': 'false' });
+    var sayToggleBtn = button('Say the fix', 'cr2-mini-btn', function () {
+      if (!fixStageActive() || busy) return;
+      activeMode = activeMode === 'say' ? 'choice' : 'say';
+      paint();
+      if (activeMode === 'say') speakFix();
+    }, { 'aria-pressed': 'false' });
+    var fixHintBtn = button('Hint', 'cr2-mini-btn', function () {
+      if (!fixStageActive() || busy) return;
+      if (block.fix_hints.length) {
+        fixHintRung = Math.min(block.fix_hints.length, Math.max(fixHintRung + 1, 1));
+        if (fixHintRung > (state.fix_hint_rung || 0)) hintUsed = true;
+      }
+      showFixHint = true;
+      paint();
+    });
+    fixAltRow.append(editToggleBtn, sayToggleBtn, fixHintBtn);
+    fixSection.appendChild(fixAltRow);
+    var fixEditWrap = el('div', 'cr2-edit-wrap');
+    fixEditWrap.hidden = true;
+    var fixEditInput = el('input', 'cr2-line-input');
+    fixEditInput.type = 'text';
+    fixEditInput.maxLength = 240;
+    fixEditInput.placeholder = 'Type the corrected line';
+    fixEditInput.setAttribute('aria-label', 'Corrected line');
+    fixEditInput.value = fixEditValue;
+    fixEditInput.addEventListener('input', function () { fixEditValue = fixEditInput.value; if (state.fix_reason) dirtyFix = true; paint(); });
+    fixEditWrap.appendChild(fixEditInput);
+    fixSection.appendChild(fixEditWrap);
+    var fixSayWrap = el('div', 'cr2-edit-wrap');
+    fixSayWrap.hidden = true;
+    var fixSayInput = el('textarea', 'cr-explain cr2-say-input');
+    fixSayInput.rows = 2;
+    fixSayInput.maxLength = 1200;
+    fixSayInput.placeholder = 'Say the fix in your own words (editable before check)';
+    fixSayInput.setAttribute('aria-label', 'Say the fix');
+    fixSayInput.value = fixSayValue;
+    fixSayInput.addEventListener('input', function () { fixSayValue = fixSayInput.value; if (state.fix_reason) dirtyFix = true; paint(); });
+    fixSayWrap.appendChild(fixSayInput);
+    fixSection.appendChild(fixSayWrap);
+    var fixHintText = el('p', 'cr2-hint-text');
+    fixHintText.hidden = true;
+    fixSection.appendChild(fixHintText);
+    var fixWhyWrap = el('div', 'cr2-why-wrap');
+    var fixWhyInput = el('input', 'cr2-line-input');
+    fixWhyInput.type = 'text';
+    fixWhyInput.maxLength = 240;
+    fixWhyInput.placeholder = 'Optional: one line on why this fix works';
+    fixWhyInput.setAttribute('aria-label', 'Why this fix works');
+    fixWhyWrap.appendChild(fixWhyInput);
+    fixSection.appendChild(fixWhyWrap);
+    var fixActions = el('div', 'cr-actions');
+    var fixCheckBtn = button('Check fix', 'cr-check', function () { submitFix(); });
+    var fixRevealBtn = button('Show the fix', 'cr-reveal', function () { submitFixReveal(); });
+    fixActions.append(fixCheckBtn, fixRevealBtn);
+    fixSection.appendChild(fixActions);
+    var fixResult = el('div', 'cr-result');
+    fixResult.hidden = true;
+    fixResult.setAttribute('role', 'status');
+    fixResult.setAttribute('aria-live', 'polite');
+    var fixVerdict = el('strong', 'cr-verdict');
+    var fixFeedback = el('p', 'cr-feedback-text');
+    fixResult.append(fixVerdict, fixFeedback);
+    fixSection.appendChild(fixResult);
+    card.appendChild(fixSection);
+    var dirtyFix = false;
+
+    // Footer loop controls
+    var footer = el('div', 'cr2-footer');
+    footer.hidden = true;
+    var anotherBtn = button('Another one', 'cr2-footer-btn', function () { loopAsk('another'); });
+    var harderBtn = button('Harder', 'cr2-footer-btn', function () { loopAsk('harder'); });
+    var easierBtn = button('Easier', 'cr2-footer-btn', function () { loopAsk('easier'); });
+    var switchBtn = button('Switch language', 'cr2-footer-btn', function () { showLanguageSwitch = !showLanguageSwitch; paint(); });
+    var stopBtn = button('Stop', 'cr2-footer-btn', function () { stopped = true; renderLanguageSwitch(); paint(); });
+    footer.append(anotherBtn, harderBtn, easierBtn, switchBtn, stopBtn);
+    card.appendChild(footer);
+    var langSwitchWrap = el('div', 'cr2-lang-switch');
+    langSwitchWrap.hidden = true;
+    card.appendChild(langSwitchWrap);
+    var reportRow = el('div', 'cr2-report-row');
+    var reportBtn = button('Report a wrong snippet', 'cr2-report-link', function () {
+      if (state.reported || busy) return;
+      if (!state.status) { toast('Try the check before reporting it.'); return; }
+      postReview({ action: 'report', report_kind: state.fix_reason === 'unmatched' ? 'fix_dispute' : 'wrong_snippet', report_note: '' }, function (d) {
+        if (d && d.ok) { toast('Reported. Thanks for flagging it.'); }
+      });
+    });
+    reportRow.appendChild(reportBtn);
+    card.appendChild(reportRow);
+
+    // ---- Local helpers ----
+    function judgeActive() {
+      return state.stage === 'judge' && !isLocked(state);
+    }
+    function fixStageActive() {
+      return block.task === 'fix' && state.stage === 'fix' && !isLocked(state);
+    }
+    function loopLanguage() {
+      return block.language || 'Python';
+    }
+    function loopTaskLabel() {
+      return block.task === 'fix' ? 'fix' : 'check';
+    }
+    function loopAsk(kind) {
+      var lang = loopLanguage();
+      var task = loopTaskLabel();
+      var level = block.difficulty || 'core';
+      if (kind === 'another') {
+        ask('Another ' + lang + ' code ' + task + ', ' + level + ' level.');
+      } else if (kind === 'harder') {
+        ask('Another ' + lang + ' code ' + task + ', harder.');
+      } else if (kind === 'easier') {
+        ask('Another ' + lang + ' code ' + task + ', easier.');
+      }
+    }
+    function renderLanguageSwitch() {
+      langSwitchWrap.textContent = '';
+      langSwitchWrap.hidden = !showLanguageSwitch;
+      if (!showLanguageSwitch) return;
+      langSwitchWrap.appendChild(el('span', 'cr2-mini-label', 'Check another language:'));
+      LANGS.forEach(function (lg) {
+        langSwitchWrap.appendChild(button(lg, 'cr2-lang-chip', function () {
+          verifySet({ lang: lg, level: block.difficulty || 'core', persist: true }).then(function () {
+            showLanguageSwitch = false;
+            ask('Check this ' + lg + ' code.');
+          });
+        }));
+      });
+      langSwitchWrap.appendChild(button('Surprise me', 'cr2-lang-chip', function () {
+        verifySet({ lang: 'mix', level: block.difficulty || 'core', persist: true }).then(function () {
+          showLanguageSwitch = false;
+          ask('Check this code, surprise me.');
+        });
+      }));
+    }
+    function markRange(a, b) {
+      var s = Math.min(a, b), e = Math.max(a, b);
+      markedSet = new Set();
+      for (var i = s; i <= e; i++) markedSet.add(i);
+      anchor = s;
+      if (state.status === 'wrong') dirty = true;
+      paint();
+    }
+    function toggleLine(n) {
+      if (choice !== 'buggy') return;
+      if (markedSet.size === 0) {
+        markedSet = new Set([n]);
+        anchor = n;
+      } else if (markedSet.size === 1 && markedSet.has(n) && anchor === n) {
+        markedSet = new Set();
+        anchor = null;
+      } else if (anchor !== null && anchor !== n) {
+        var s = Math.min(anchor, n), e = Math.max(anchor, n);
+        markedSet = new Set();
+        for (var i = s; i <= e; i++) markedSet.add(i);
+        anchor = null;
+      } else if (markedSet.has(n)) {
+        markedSet.delete(n);
+        anchor = n;
+      } else {
+        markedSet = new Set([n]);
+        anchor = n;
+      }
+      if (state.status === 'wrong') dirty = true;
+      paint();
+    }
+    function setChoice(c) {
+      if (!judgeActive() || busy) return;
+      choice = c;
+      dirty = state.status === 'wrong';
+      if (c !== 'buggy') {
+        // keep current marks visible only if returning to buggy; sound clears marks
+        markedSet = new Set();
+        anchor = null;
+      }
+      paint();
+    }
+    var helpId = 'cr2-check-help-' + (window.__cr2Seq = (window.__cr2Seq || 0) + 1);
+    function updateCheckEnabled() {
+      var can = judgeActive() && !busy && (choice === 'buggy' || choice === 'sound') && words(explanationValue).length >= 3;
+      if (choice === 'buggy') can = can && markedSet.size >= 1 && markedSet.size <= block.lines.length;
+      checkBtn.disabled = !can;
+      checkBtn.textContent = state.attempts > 0 && state.status === 'wrong' ? 'Check again' : 'Check my review';
+      var why = '';
+      if (choice === 'unsure') why = 'Pick Looks right or Has a bug first, or use a hint or Park it.';
+      else if (choice !== 'buggy' && choice !== 'sound') why = 'Choose Looks right or Has a bug first.';
+      else if (choice === 'buggy' && !markedSet.size) why = 'Select the line or range that must change.';
+      else if (words(explanationValue).length < 3) why = 'Add a reason of at least three words.';
+      checkBtn.setAttribute('aria-describedby', helpId);
+      var helpEl = document.getElementById(helpId);
+      if (!helpEl) { helpEl = el('p', 'cr2-check-help'); helpEl.id = helpId; markRow.appendChild(helpEl); }
+      helpEl.textContent = why;
+      helpEl.hidden = !why;
+      return can;
+    }
+    function updateFixEnabled() {
+      var can = fixStageActive() && !busy;
+      if (activeMode === 'choice') can = can && !!selectedFix;
+      else if (activeMode === 'edit') can = can && fixEditValue.trim().length >= 1;
+      else if (activeMode === 'say') can = can && fixSayValue.trim().length >= 2;
+      fixCheckBtn.disabled = !can;
+      fixCheckBtn.textContent = state.fix_attempts > 0 && state.fix_pass === false ? 'Check again' : 'Check fix';
+      fixRevealBtn.disabled = !fixStageActive() || busy;
+      fixCheckBtn.hidden = !fixStageActive();
+      fixRevealBtn.hidden = !fixStageActive();
+      fixActions.hidden = !fixStageActive();
+    }
+    function paintLines() {
+      var expected = expectedLineSet(block);
+      var expectedSet = new Set(expected);
+      var locked = isLocked(state);
+      var active = judgeActive();
+      lineBtns.forEach(function (b, i) {
+        var n = i + 1;
+        var marked = markedSet.has(n);
+        var isExpected = locked && expectedSet.has(n);
+        var isWrongMark = locked && marked && !expectedSet.has(n);
+        var disabled = !active || choice !== 'buggy' || busy;
+        b.disabled = disabled;
+        b.tabIndex = ((i === 0) || (n === 1)) ? 0 : -1;
+        b.classList.toggle('is-marked', marked && !locked);
+        b.classList.toggle('is-correct', isExpected);
+        b.classList.toggle('is-wrong-mark', isWrongMark);
+        b.setAttribute('aria-pressed', (locked ? (isExpected || marked) : marked) ? 'true' : 'false');
+        var ind = lineIndent(block.lines[i]);
+        var label = 'Line ' + n + ' of ' + block.lines.length + ', indent ' + ind + ': ' + String(block.lines[i] || '').trim();
+        if (locked && isExpected) label += ', bug line';
+        else if (marked) label += ', marked';
+        if (active && choice === 'buggy') label += ', toggle mark';
+        b.setAttribute('aria-label', label);
+      });
+      // Ensure one line keeps tabbable if not disabled? Disabled buttons are skipped; scroller remains.
+    }
+    function paintJudgeSolution() {
+      var showSol = (state.stage === 'done' && (state.status === 'solved' || state.status === 'revealed')) ||
+        (state.task === 'fix' && state.stage === 'fix' && state.status === 'solved');
+      solution.hidden = !showSol;
+      if (!showSol) return;
+      var hasExplain = !!block.explanation;
+      solWhy.box.hidden = !hasExplain;
+      if (hasExplain) richText(solWhy.body, block.explanation);
+      var points = block.key_points || [];
+      solPoints.box.hidden = !points.length;
+      if (points.length) {
+        solPoints.body.textContent = '';
+        points.forEach(function (p) {
+          var row = el('div', 'cr2-key-row');
+          row.append(el('span', 'cr2-key-dot', ''), el('span', '', p));
+          solPoints.body.appendChild(row);
+        });
+      }
+      var showFix = followFixVisible();
+      solFix.box.hidden = !(showFix && block.fix);
+      if (showFix && block.fix) solFix.body.textContent = String(block.fix);
+      var fpts = block.fix_points || [];
+      solFixPoints.box.hidden = !(showFix && fpts.length);
+      if (showFix && fpts.length) {
+        solFixPoints.body.textContent = '';
+        fpts.forEach(function (p) {
+          var row = el('div', 'cr2-key-row');
+          row.append(el('span', 'cr2-key-dot', ''), el('span', '', p));
+          solFixPoints.body.appendChild(row);
+        });
+      }
+      var checks = block.checks || [];
+      solChecks.box.hidden = !checks.length || !(state.stage === 'done' || state.stage === 'fix');
+      if (checks.length && (state.stage === 'done' || state.stage === 'fix')) {
+        solChecks.body.textContent = '';
+        checks.slice(0, 4).forEach(function (c) {
+          if (!c) return;
+          var row = el('div', 'cr2-key-row');
+          row.append(el('span', 'cr2-key-dot', ''), el('code', '', String(c.input || '') + ' -> ' + String(c.expected || '')));
+          solChecks.body.appendChild(row);
+        });
+      }
+    }
+    function followFixVisible() {
+      if (block.verdict === 'sound') return false;
+      if (state.stage === 'done' && (state.status === 'solved' || state.status === 'revealed')) return true;
+      if (block.task !== 'fix' && state.stage === 'judge' && state.status === 'solved') return true;
+      return false;
+    }
+    function richText(node, text) {
+      node.textContent = '';
+      try { if (window.ZivoRich && typeof window.ZivoRich.renderInto === 'function') { window.ZivoRich.renderInto(node, String(text || ''), { autolink: false }); return; } } catch (e) {}
+      node.textContent = String(text || '');
+    }
+    function paintFix() {
+      var isFix = block.task === 'fix';
+      fixSection.hidden = !isFix || state.stage === 'judge';
+      if (!isFix || state.stage === 'judge') return;
+      var active = fixStageActive();
+      var locked = isLocked(state);
+      var done = state.stage === 'done';
+      var revealSeen = state.fix_seen || st_revealed_fix();
+      if (fixOptionBtns.length !== (block.fix_options || []).length) rebuildFixOptions();
+      fixHeading.textContent = done ? (state.fix_ok ? 'Fix accepted.' : (revealSeen ? 'Fix revealed.' : 'Fix complete.')) : 'Now fix it - pick the smallest repair.';
+      fixHeading.hidden = false;
+      fixOptionsList.hidden = !!revealSeen || (done && state.fix_ok && activeMode === 'choice' ? false : false);
+      fixOptionBtns.forEach(function (entry) {
+        var opt = entry.opt;
+        var sel = selectedFix === opt.id || (state.fix_choice || '') === opt.id;
+        entry.el.disabled = !active || busy;
+        entry.el.classList.toggle('is-selected', sel && activeMode === 'choice');
+        entry.el.classList.toggle('is-wrong', sel && state.fix_pass === false && state.fix_choice === opt.id && activeMode === 'choice');
+        entry.el.classList.toggle('is-correct', sel && state.fix_ok && state.fix_choice === opt.id);
+        entry.el.setAttribute('aria-pressed', sel ? 'true' : 'false');
+      });
+      editToggleBtn.disabled = !active || busy;
+      sayToggleBtn.disabled = !active || busy;
+      fixHintBtn.disabled = !active || busy || !(block.fix_hints && block.fix_hints.length);
+      editToggleBtn.setAttribute('aria-pressed', activeMode === 'edit' ? 'true' : 'false');
+      sayToggleBtn.setAttribute('aria-pressed', activeMode === 'say' ? 'true' : 'false');
+      fixEditWrap.hidden = activeMode !== 'edit' || !active;
+      fixSayWrap.hidden = activeMode !== 'say' || !active;
+      fixWhyWrap.hidden = !active || revealSeen;
+      fixHintText.hidden = !(showFixHint && active && block.fix_hints && block.fix_hints.length);
+      var hint = block.fix_hints && block.fix_hints.length ? block.fix_hints[Math.max(0, Math.min(block.fix_hints.length - 1, fixHintRung - 1))] : '';
+      if (hint) fixHintText.textContent = 'Hint ' + fixHintRung + ': ' + hint;
+      updateFixEnabled();
+      var fc = fixCopy(block, state, lastFeedback);
+      fixResult.hidden = !fc || dirtyFix;
+      if (fc && !dirtyFix) {
+        fixResult.className = 'cr-result ' + (fc.cls || '');
+        fixVerdict.textContent = fc.title;
+        fixFeedback.textContent = fc.text;
+      }
+    }
+    function st_revealed_fix() {
+      return state.status === 'revealed' && state.stage === 'done' && block.task === 'fix';
+    }
+    function paint() {
+      var locked = isLocked(state);
+      var active = judgeActive();
+      var resultInfo = dirty ? null : resultCopy(block, state);
+      var showResult = !!resultInfo;
+      // verdict controls
+      vRight.disabled = !active || busy;
+      vBug.disabled = !active || busy;
+      vNot.disabled = !active || busy;
+      vRight.classList.toggle('is-chosen', choice === 'sound');
+      vBug.classList.toggle('is-chosen', choice === 'buggy');
+      vNot.classList.toggle('is-chosen', choice === 'unsure');
+      vRight.setAttribute('aria-pressed', choice === 'sound' ? 'true' : 'false');
+      vBug.setAttribute('aria-pressed', choice === 'buggy' ? 'true' : 'false');
+      vNot.setAttribute('aria-pressed', choice === 'unsure' ? 'true' : 'false');
+      confBtns.forEach(function (b) {
+        b.el.disabled = !active || busy;
+        b.el.classList.toggle('is-chosen', confidence === b.key);
+        b.el.setAttribute('aria-pressed', confidence === b.key ? 'true' : 'false');
+      });
+      verdictRow.hidden = !active && !state.status;
+      confRow.hidden = !active && !state.status;
+      notSurePanel.hidden = choice !== 'unsure' || !active;
+      if (choice === 'unsure') {
+        if (showHint && block.hint) notSureText.textContent = 'Hint: ' + block.hint;
+        else if (showHint) notSureText.textContent = 'Read the contract again and check which line breaks it.';
+        else if (showTrace) notSureText.textContent = 'Trace the values line by line: what does each variable hold after each step?';
+        else notSureText.textContent = 'It is fine to be unsure. Ask for one hint, read a plain description of the code, or come back later.';
+      }
+      // code lines
+      paintLines();
+      // mark status
+      if (locked) {
+        if (block.verdict === 'sound') markStatus.textContent = 'No bug - this code is sound.';
+        else if (block.verdict === 'buggy') markStatus.textContent = 'Bug: ' + (block.line ? (block.line === (block.line_end || block.line) ? 'line ' + block.line : 'lines ' + block.line + '-' + (block.line_end || block.line)) : 'marked line') + '.';
+        else markStatus.textContent = 'Review complete.';
+        markStatus.className = 'cr-mark-status is-good';
+      } else if (state.stage === 'fix') {
+        markStatus.textContent = 'Verdict correct - finish the fix below.';
+        markStatus.className = 'cr-mark-status is-good';
+      } else if (choice === 'buggy') {
+        if (markedSet.size) { markStatus.textContent = 'Marked: ' + linesLabel(markedSet) + '.'; markStatus.className = 'cr-mark-status is-set'; }
+        else { markStatus.textContent = 'Select the line or range that must change.'; markStatus.className = 'cr-mark-status'; }
+      } else if (choice === 'sound') {
+        markStatus.textContent = 'No lines needed - explain why the code is sound.'; markStatus.className = 'cr-mark-status';
+      } else if (choice === 'unsure') {
+        markStatus.textContent = 'Pick a verdict, ask for a hint, or park this check.'; markStatus.className = 'cr-mark-status';
+      } else {
+        markStatus.textContent = 'Choose Looks right or Has a bug, then explain why.'; markStatus.className = 'cr-mark-status';
+      }
+      clearBtn.hidden = locked || !markedSet.size || choice !== 'buggy' || busy;
+      // reasoning
+      reasonLabel.textContent = choice === 'sound' ? 'Why is the code sound?' : (choice === 'buggy' ? 'What goes wrong, and what should happen instead?' : 'Explain your verdict');
+      ta.disabled = locked || busy || !(active || state.status === 'wrong');
+      if (ta.value !== explanationValue) ta.value = explanationValue;
+      micBtn.disabled = locked || busy;
+      micBtn.hidden = !active;
+      // actions
+      actions.hidden = locked || state.stage === 'fix';
+      revealBtn.disabled = busy || locked;
+      revealBtn.textContent = state.stage === 'fix' ? 'Show the fix' : 'Show answer';
+      updateCheckEnabled();
+      // result
+      result.hidden = !showResult;
+      if (showResult) {
+        result.className = 'cr-result' + (resultInfo.cls ? ' ' + resultInfo.cls : '');
+        verdictEl.textContent = resultInfo.title;
+        feedbackEl.textContent = resultInfo.text;
+        var hintText = state.status === 'wrong' && state.reason ? (block.hint || 'Read the contract again and check which line or reason is missing.') : '';
+        resultHint.textContent = hintText ? 'Hint: ' + hintText : '';
+        resultHint.hidden = !hintText;
+      }
+      paintJudgeSolution();
+      paintFix();
+      renderLanguageSwitch();
+      var canLoop = !!(state.status || state.stage !== 'judge' || stopped);
+      footer.hidden = !(canLoop && !stopped);
+      reportRow.hidden = !state.status || state.reported;
+      if (state.reported) {
+        reportBtn.textContent = 'Reported - thank you';
+        reportBtn.disabled = true;
+      }
+      errorEl.hidden = !errorEl.textContent;
+      requestAnimationFrame(syncReasonHeight);
+    }
+
+    // ---- Network actions ----
+    function postReview(payload, onOk) {
+      if (busy) return;
+      if (messageId === null || messageId === undefined || !sessionId) {
+        errorEl.textContent = 'Save this turn in a chat before checking the code.';
+        paint();
+        return;
+      }
+      busy = true;
+      errorEl.textContent = '';
+      errorEl.hidden = true;
+      paint();
+      var body = Object.assign({
+        session_id: sessionId, message_id: Number(messageId), block_index: blockIndex
+      }, payload);
+      fetch('/api/code_review', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, status: r.status, data: d || {} }; });
+      }).then(function (res) {
+        busy = false;
+        if (!res.ok || !res.data.ok) {
+          errorEl.textContent = (res.data && res.data.error) ? String(res.data.error) : 'Could not save that check right now. Try again.';
+          errorEl.hidden = false;
+          paint();
+          return;
+        }
+        var d = res.data;
+        if (d.solution) mergeSolution(block, d.solution);
+        if (d.fix_feedback) lastFeedback = String(d.fix_feedback);
+        state = normalizeState(d.state, block);
+        if (d.state && d.state.task) state.task = d.state.task;
+        if (typeof d.state.fix_pass === 'boolean') state.fix_pass = d.state.fix_pass;
+        if (typeof d.state.fix_ok === 'boolean') state.fix_ok = d.state.fix_ok;
+        if (d.state.fix_seen) state.fix_seen = true;
+        if (d.state.stage) state.stage = d.state.stage;
+        if (d.state.status) state.status = d.state.status;
+        if (d.state.reason) state.reason = d.state.reason;
+        if (d.state.stage_reason) state.stage_reason = d.state.stage_reason;
+        if (typeof d.state.fix_reason === 'string') state.fix_reason = d.state.fix_reason;
+        if (typeof d.state.fix_score === 'number') state.fix_score = d.state.fix_score;
+        if (typeof d.state.fix_choice === 'string') state.fix_choice = d.state.fix_choice;
+        if (typeof d.state.fix_hint_rung === 'number') state.fix_hint_rung = d.state.fix_hint_rung;
+        if (d.state.trail) state.trail = d.state.trail;
+        if (d.state.reported) state.reported = true;
+        choice = state.verdict_choice || choice;
+        confidence = state.confidence || '';
+        markedSet = new Set(state.marked || []);
+        explanationValue = state.explanation || '';
+        selectedFix = state.fix_choice || selectedFix;
+        if (state.fix_mode === 'edit') { activeMode = 'edit'; fixEditValue = state.fix_input || fixEditValue; }
+        else if (state.fix_mode === 'say') { activeMode = 'say'; fixSayValue = state.fix_input || fixSayValue; }
+        if (body.action === 'check') dirty = false;
+        if (body.action === 'fix') dirtyFix = false;
+        if (state.status === 'revealed') dirty = false;
+        paint();
+        if (typeof onOk === 'function') { try { onOk(d); } catch (e) {} }
+        if (body.action === 'check' || body.action === 'fix' || body.action === 'reveal') {
+          try { result.focus({ preventScroll: true }); } catch (e) {}
+        }
+      }).catch(function () {
+        busy = false;
+        errorEl.textContent = 'Could not reach the server. Your draft is still here; try again.';
+        errorEl.hidden = false;
+        paint();
+      });
+    }
+    function submitJudge() {
+      if (busy || !updateCheckEnabled()) return;
+      postReview({
+        action: 'check', verdict_choice: choice, marked: Array.from(markedSet), explanation: explanationValue,
+        confidence: confidence, help: { hint_used: hintUsed }
+      });
+    }
+    function submitReveal() {
+      if (busy) return;
+      if (state.stage === 'fix') { submitFixReveal(); return; }
+      postReview({
+        action: 'reveal', verdict_choice: choice === 'sound' || choice === 'buggy' ? choice : undefined,
+        marked: Array.from(markedSet), explanation: explanationValue, confidence: confidence,
+        help: { hint_used: hintUsed }
+      });
+    }
+    function submitFix() {
+      if (!fixStageActive() || busy) return;
+      updateFixEnabled();
+      if (fixCheckBtn.disabled) return;
+      var payload = { action: 'fix', fix_mode: activeMode, confidence: '', help: { fix_hint_rung: fixHintRung, hint_used: hintUsed } };
+      if (activeMode === 'choice') payload.fix_choice = selectedFix;
+      else if (activeMode === 'edit') payload.fix_input = fixEditValue.trim();
+      else payload.fix_input = fixSayValue.trim();
+      if (fixWhyInput.value.trim()) payload.fix_explanation = fixWhyInput.value.trim();
+      postReview(payload);
+    }
+    function submitFixReveal() {
+      if (busy || !fixStageActive()) return;
+      postReview({ action: 'reveal', help: { fix_hint_rung: fixHintRung, hint_used: hintUsed } });
+    }
+    function speakFix() {
+      if (!(ZL && typeof ZL.recordSpeech === 'function')) { toast('Voice input is not available here. Type the fix.'); return; }
+      toast('Say the fix in your own words, then edit before checking.');
+      ZL.recordSpeech({
+        onFinal: function (text) { fixSayValue = String(text || '').trim(); fixSayInput.value = fixSayValue; if (state.fix_reason) dirtyFix = true; paint(); },
+        onDone: function (text) { if (text) { fixSayValue = String(text || '').trim(); fixSayInput.value = fixSayValue; } paint(); }
+      });
+    }
+    ta.addEventListener('input', function () {
+      explanationValue = ta.value;
+      if (state.status === 'wrong') dirty = true;
+      syncReasonHeight();
+      updateCheckEnabled();
+    });
+    fixWhyInput.addEventListener('input', function () {});
+    card._cr2State = state;
+    paint();
+    return card;
+  }
+
+  // -----------------------------------------------------------------------
+  // Composer language chooser + starter button + send interception
+  // -----------------------------------------------------------------------
+  function verifySet(payload) {
+    return api('verify_set', payload || {}).then(function (d) {
+      if (d && d.state && ZL) {
+        try { if (ZL.__setState) ZL.__setState(d.state); } catch (e) {}
+      }
+      if (d && d.prefs && ZL) {
+        try { ZL.prefs = Object.assign({}, ZL.prefs || {}, d.prefs); } catch (e) {}
+      }
+      return d || {};
+    });
+  }
+  function openChooser(opts) {
+    opts = opts || {};
+    closeChooser();
+    var wrap = document.querySelector('.composer-wrap') || document.querySelector('.composer') || document.body;
+    var panel = el('div', 'cr2-chooser');
+    panel.id = 'zl-verify-chooser';
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-label', 'Code check options');
+    var head = el('div', 'cr2-chooser-head');
+    head.appendChild(el('strong', '', opts.pendingText ? 'Which language should the snippet be in?' : 'Check code'));
+    panel.appendChild(head);
+    var state = { lang: 'Python', level: (opts.level || 'core') };
+    var prefs = currentPrefs();
+    var cp = prefs && prefs.code && typeof prefs.code === 'object' ? prefs.code : {};
+    if (cp.lang === 'mix') state.lang = 'mix';
+    else if (LANGS.indexOf(cp.lang) >= 0) state.lang = cp.lang;
+    if (LEVELS.indexOf(cp.level) >= 0) state.level = cp.level;
+    var langRow = el('div', 'cr2-chooser-row');
+    var langBtns = [];
+    LANGS.concat(['mix']).forEach(function (lg) {
+      var label = lg === 'mix' ? 'Surprise me' : lg;
+      var b = button(label, 'cr2-chooser-chip', function () {
+        state.lang = lg;
+        syncChips();
+      }, { 'aria-pressed': 'false' });
+      langBtns.push({ key: lg, el: b });
+      langRow.appendChild(b);
+    });
+    var otherLink = button('Other language', 'cr2-chooser-link', function () {
+      toast('Java, C/C++, HTML/CSS and others are not supported for live code checks yet. Python, JavaScript or SQL work now.');
+    });
+    langRow.appendChild(otherLink);
+    panel.appendChild(langRow);
+    var levelRow = el('div', 'cr2-chooser-row');
+    var levelBtns = [];
+    LEVELS.forEach(function (lv) {
+      var b = button(LEVEL_LABELS[lv], 'cr2-chooser-chip', function () {
+        state.level = lv;
+        syncChips();
+      }, { 'aria-pressed': 'false' });
+      levelBtns.push({ key: lv, el: b });
+      levelRow.appendChild(b);
+    });
+    panel.appendChild(levelRow);
+    function syncChips() {
+      langBtns.forEach(function (x) { x.el.classList.toggle('is-chosen', x.key === state.lang); x.el.setAttribute('aria-pressed', x.key === state.lang ? 'true' : 'false'); });
+      levelBtns.forEach(function (x) { x.el.classList.toggle('is-chosen', x.key === state.level); x.el.setAttribute('aria-pressed', x.key === state.level ? 'true' : 'false'); });
+    }
+    var choose = function (task) {
+      var lang = state.lang;
+      return verifySet({ lang: lang, level: state.level, persist: true }).then(function () {
+        closeChooser();
+        if (opts.pendingText) {
+          pendingBypass = true;
+          var inp = document.getElementById('input');
+          if (inp && !inp.value.trim()) inp.value = opts.pendingText;
+          try { if (typeof window.submitFromInput === 'function') window.submitFromInput(); } catch (e) {}
+          setTimeout(function () { pendingBypass = false; }, 40);
+        } else if (task === 'fix') {
+          ask('Fix this ' + (lang === 'mix' ? '' : lang + ' ') + 'code.');
+        } else {
+          ask('Check this ' + (lang === 'mix' ? '' : lang + ' ') + 'code.');
+        }
+      });
+    };
+    if (!opts.pendingText) {
+      var actionRow = el('div', 'cr2-chooser-actions');
+      actionRow.appendChild(button('Check code', 'cr2-chooser-go is-primary', function () { choose('check'); }));
+      actionRow.appendChild(button('Fix the code', 'cr2-chooser-go', function () { choose('fix'); }));
+      panel.appendChild(actionRow);
+    } else {
+      var actionRow2 = el('div', 'cr2-chooser-actions');
+      actionRow2.appendChild(button('Use this language', 'cr2-chooser-go is-primary', function () { choose('check'); }));
+      actionRow2.appendChild(button('Cancel', 'cr2-chooser-link', function () { closeChooser(); }));
+      panel.appendChild(actionRow2);
+    }
+    panel.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { ev.stopPropagation(); closeChooser(); } });
+    wrap.appendChild(panel);
+    try { var first = panel.querySelector('button'); if (first) first.focus(); } catch (e) {}
+    syncChips();
+  }
+  function closeChooser() {
+    var old = document.getElementById('zl-verify-chooser');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+  }
+  var pendingBypass = false;
+  function codeIntent(text) {
+    return !!String(text || '').trim() && VERIFY_INTENT_RE.test(String(text || ''));
+  }
+  function ensureComposerButton() {
+    try {
+      if (!document.body || (document.body.dataset.page && document.body.dataset.page !== 'tutor')) return;
+      if (document.getElementById('zl-verify-btn')) return;
+      var comp = document.querySelector('.composer');
+      var tools = document.getElementById('zl-tools-btn');
+      if (!comp || !tools) return;
+      var vb = button('Check code', 'zl-tools-btn zl-verify-btn', function (ev) {
+        ev.stopPropagation();
+        openChooser({});
+      }, { 'aria-label': 'Check code', title: 'Generate a code check or fix task', id: 'zl-verify-btn', 'aria-haspopup': 'dialog' });
+      vb.type = 'button';
+      tools.parentNode.insertBefore(vb, tools);
+    } catch (e) {}
+  }
+  function interceptSend() {
+    try {
+      var send = document.getElementById('sendBtn');
+      if (send && !send.__zlVerifyHooked) {
+        send.__zlVerifyHooked = true;
+        send.addEventListener('click', function (ev) {
+          if (pendingBypass) return;
+          if (shouldAskLanguage()) {
+            ev.preventDefault(); ev.stopImmediatePropagation();
+          }
+        }, true);
+      }
+      var inp = document.getElementById('input');
+      if (inp && !inp.__zlVerifyHooked) {
+        inp.__zlVerifyHooked = true;
+        inp.addEventListener('keydown', function (ev) {
+          if (ev.key !== 'Enter' || ev.shiftKey || pendingBypass) return;
+          if (shouldAskLanguage()) { ev.preventDefault(); ev.stopImmediatePropagation(); }
+        }, true);
+      }
+    } catch (e) {}
+  }
+  function shouldAskLanguage() {
+    var inp = document.getElementById('input');
+    var text = inp ? String(inp.value || '').trim() : '';
+    if (!text || !codeIntent(text)) return false;
+    var prefs = currentPrefs();
+    var code = prefs && prefs.code && typeof prefs.code === 'object' ? prefs.code : {};
+    if (code.lang) return false;
+    openChooser({ pendingText: text, level: code.level || 'core' });
+    return true;
+  }
+  function mountLanguageAsk(row, opts) {
+    try {
+      if (!row || !opts || !opts.verifyLanguageAsk) return;
+      if (row.querySelector('.cr2-lang-ask')) return;
+      var body = row.querySelector('.ai-body') || row;
+      var wrap = el('div', 'cr2-lang-ask');
+      wrap.appendChild(el('p', 'cr2-mini-label', 'Choose a code language:'));
+      var rowBtns = el('div', 'cr2-lang-ask-row');
+      var choose = function (lg) {
+        verifySet({ lang: lg, level: 'core', persist: true }).then(function () {
+          wrap.textContent = '';
+          wrap.appendChild(el('span', 'cr2-mini-label', 'Locked in. Loading your first check...'));
+          var task = (opts.verifyInfo && opts.verifyInfo.task === 'fix') ? 'fix' : 'check';
+          ask((task === 'fix' ? 'Fix this ' : 'Check this ') + (lg === 'mix' ? '' : lg + ' ') + 'code.');
+        });
+      };
+      LANGS.forEach(function (lg) {
+        rowBtns.appendChild(button(lg, 'cr2-lang-chip', function () { choose(lg); }));
+      });
+      rowBtns.appendChild(button('Surprise me', 'cr2-lang-chip', function () { choose('mix'); }));
+      wrap.appendChild(rowBtns);
+      var acts = body.querySelector('.reply-actions');
+      if (acts && acts.parentNode === body) body.insertBefore(wrap, acts); else body.appendChild(wrap);
+    } catch (e) {}
+  }
+
+  function boot() {
+    try { if (ZL && typeof ZL.onReply === 'function') ZL.onReply(mountLanguageAsk); } catch (e) {}
+    try { ensureComposerButton(); interceptSend(); } catch (e) {}
+    try { setInterval(function () { ensureComposerButton(); interceptSend(); }, 1200); } catch (e) {}
+    try {
+      document.addEventListener('pointerdown', function (ev) {
+        var panel = document.getElementById('zl-verify-chooser');
+        if (!panel) return;
+        var t = ev && ev.target;
+        if (t && panel.contains(t)) return;
+        if (t && t.closest && t.closest('#zl-verify-btn, #sendBtn, #input')) return;
+        closeChooser();
+      }, true);
+    } catch (e) {}
+    try { document.addEventListener('zivo-learning-state', function () { ensureComposerButton(); }); } catch (e) {}
+  }
+
+  VERIFY.buildCard = buildCard;
+  VERIFY.openChooser = openChooser;
+  VERIFY.normalizeBlock = normalizeBlock;
+  VERIFY.normalizeState = normalizeState;
+  window.ZivoVerify = VERIFY;
+  try { if (window.ZL && ZL.api) ZL.__setState = function (st) { try { if (window.ZivoLearning) { ZL.state = st; } } catch (e) {} }; } catch (e) {}
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();

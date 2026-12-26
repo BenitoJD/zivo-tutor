@@ -41,14 +41,14 @@ _CAPTURE_KINDS = ("snap", "figure", "page", "ink", "syllabus", "past_paper", "le
 _ALLOWED_PREFS = (
     "code_switch_lang", "two_lane_lang", "straight_talk", "focus_lane", "thread_torch",
     "fair_check", "switch_path", "kids_mode", "call_mode", "whisper_mode",
-    "heard_confirm", "think_aloud", "autopilot", "spec", "monday", "tts_lang",
+    "heard_confirm", "think_aloud", "autopilot", "spec", "monday", "tts_lang", "code",
 )
 _BOOL_PREFS = (
     "straight_talk", "focus_lane", "thread_torch", "fair_check", "switch_path",
     "kids_mode", "call_mode", "whisper_mode", "heard_confirm", "think_aloud",
 )
 _STR_PREFS = ("code_switch_lang", "two_lane_lang", "tts_lang")
-_DICT_PREFS = ("autopilot", "spec", "monday")
+_DICT_PREFS = ("autopilot", "spec", "monday", "code")
 _SID_RE = re.compile(r"^[A-Za-z0-9_-]{4,80}$")
 _MID_RE = re.compile(r"^[A-Za-z0-9_:.\-]{1,80}$")
 
@@ -78,6 +78,7 @@ _DEFAULT_PREFS = {
     "swap_invites": [],
     "recent_postcards": [],
     "postcards": [],
+    "code": {"v": 1, "lang": "", "level": "core", "asked_at": "", "demand": {}},
 }
 
 
@@ -792,19 +793,38 @@ def _flaw_local(lesson: Dict[str, Any], payload: Dict[str, Any]) -> Tuple[Dict[s
     title = _clean_text(flaw.get("title") or "Flaw check", 160)
     rows = []
     if buggy is not None and isinstance(choice, int):
-        for idx, line in enumerate(lines[:8]):
-            ok = idx == buggy
-            note = why if ok else "This line is consistent."
-            rows.append({"label": "Line %d: %s" % (idx + 1, _clean_text(line, 120)), "ok": ok, "note": note})
-        correct = choice == buggy
-        score = 100 if correct else 0
-        verdict = "correct" if correct else "not yet"
-        gap = "" if correct else ("Look again at line %d." % (buggy + 1) if buggy is not None else "Find the step that breaks the rule.")
-        question = "Why does line %d fail?" % (buggy + 1) if buggy is not None else "Which step breaks the rule?"
-        strengths = ["You found the faulty line."] if correct else []
-        next_text = "Explain the flaw in your own words." if correct else "Check each line against the rule."
-        covered = ["faulty line"] if correct else []
-        missed = [] if correct else ["faulty line"]
+        sound = buggy < 0
+        text = _clean_text(payload.get("text") or "", 4000)
+        if sound:
+            g = _local_coverage(text, [why]) if why else {"score": 100, "covered": [], "missed": []}
+            sig_w = set(t for t in _token_set(why) if len(t) > 2)
+            sig_t = _token_set(text)
+            reason_ok = bool((not why) or (g.get("score") or 0) >= 40 or (sig_w & sig_t))
+            correct = choice == -1 and reason_ok
+            score = 100 if correct else (60 if choice == -1 else 0)
+            verdict = "correct" if correct else "not yet"
+            rows = [{"label": "No flaw - the code is sound", "ok": correct,
+                     "note": why if correct else "It is sound; explain what makes it hold."}]
+            gap = "" if correct else ("Say why the code is sound." if choice == -1 else "Look again: this code has no flaw.")
+            question = "What invariant or check makes this code sound?"
+            strengths = ["You judged the code sound."] if choice == -1 else []
+            next_text = "Explain why the code is sound." if correct else "Check each line against the contract; not every snippet has a bug."
+            covered = ["sound code"] if correct else []
+            missed = [] if correct else ["sound reason"]
+        else:
+            for idx, line in enumerate(lines[:8]):
+                ok = idx == buggy
+                note = why if ok else "This line is consistent."
+                rows.append({"label": "Line %d: %s" % (idx + 1, _clean_text(line, 120)), "ok": ok, "note": note})
+            correct = choice == buggy
+            score = 100 if correct else 0
+            verdict = "correct" if correct else "not yet"
+            gap = "" if correct else ("Look again at line %d." % (buggy + 1) if buggy is not None else "Find the step that breaks the rule.")
+            question = "Why does line %d fail?" % (buggy + 1) if buggy is not None else "Which step breaks the rule?"
+            strengths = ["You found the faulty line."] if correct else []
+            next_text = "Explain the flaw in your own words." if correct else "Check each line against the rule."
+            covered = ["faulty line"] if correct else []
+            missed = [] if correct else ["faulty line"]
     else:
         text = _clean_text(payload.get("text") or "", 4000)
         target = why or title
@@ -3080,6 +3100,86 @@ def _act_postcard(handler: Any, data: Dict[str, Any], sid: Optional[str]) -> Non
 # ---------------------------------------------------------------------------
 # Action handlers: memory, prefs and spec
 # ---------------------------------------------------------------------------
+def _act_verify_set(handler: Any, data: Dict[str, Any], sid: Optional[str]) -> None:
+    raw_lang = data.get("lang") if data.get("lang") is not None else data.get("language")
+    raw_level = data.get("level")
+    persist = data.get("persist") is not False
+    reset = data.get("reset") is True
+    demand = _opt_text(data, "demand", 24)
+    lang = ""
+    if raw_lang is not None and not isinstance(raw_lang, str):
+        raise ValueError("lang must be text")
+    if isinstance(raw_lang, str):
+        raw_clean = raw_lang.strip()
+        if raw_clean.lower() in ("", "ask", "ask me", "ask me each time"):
+            lang = ""
+        elif raw_clean.lower() == "mix" or raw_clean.lower().startswith("surprise"):
+            lang = "mix"
+        else:
+            lang = chat_learning.canonical_code_lang(raw_clean)
+            if not lang:
+                if raw_clean:
+                    demand = raw_clean[:24]
+                lang = ""
+    level = ""
+    if raw_level is not None:
+        if not isinstance(raw_level, str):
+            raise ValueError("level must be text")
+        level = raw_level.strip().lower()
+        if level not in chat_learning._CODE_LEVELS:
+            raise ValueError("level must be intro, core or stretch")
+    state = _load_state(sid)
+    vstate = state.get("verify") if isinstance(state.get("verify"), dict) else {}
+    prefs = _load_prefs()
+    if not persist:
+        if lang:
+            vstate["lang_override"] = lang
+        elif raw_lang is not None and not reset:
+            vstate["lang_override"] = ""
+        if level:
+            vstate["level_override"] = level
+        if reset:
+            vstate["lang_override"] = ""
+            vstate["level_override"] = ""
+        state["verify"] = vstate
+        _finish(handler, sid, state, prefs, {"code": prefs.get("code") or {}, "verify": vstate}, include_state=True, save=True)
+        return
+
+    def mutate(cur: Dict[str, Any]) -> Dict[str, Any]:
+        code = cur.get("code") if isinstance(cur.get("code"), dict) else {}
+        code = dict(code)
+        if reset:
+            code["lang"] = ""
+            code["level"] = "core"
+            code["asked_at"] = ""
+        else:
+            if raw_lang is not None:
+                code["lang"] = lang
+                code["asked_at"] = _now_iso()
+            if level:
+                code["level"] = level
+            if demand:
+                demand_map = dict(code.get("demand") or {}) if isinstance(code.get("demand"), dict) else {}
+                try:
+                    demand_map[demand] = max(0, int(demand_map.get(demand) or 0)) + 1
+                except Exception:
+                    demand_map[demand] = 1
+                code["demand"] = demand_map
+        cur["code"] = code
+        return cur
+
+    prefs = _mutate_prefs(mutate)
+    if raw_lang is not None:
+        vstate["lang_override"] = ""
+    if level:
+        vstate["level_override"] = ""
+    if reset:
+        vstate["lang_override"] = ""
+        vstate["level_override"] = ""
+    state["verify"] = vstate
+    _finish(handler, sid, state, prefs, {"code": prefs.get("code") or {}, "verify": vstate}, include_state=True, save=True)
+
+
 def _act_prefs_set(handler: Any, data: Dict[str, Any], sid: Optional[str]) -> None:
     raw = data.get("prefs")
     if not isinstance(raw, dict):
@@ -4459,6 +4559,7 @@ _ACTIONS = {
     "swap_grade": _act_swap_grade,
     "postcard": _act_postcard,
     "prefs_set": _act_prefs_set,
+    "verify_set": _act_verify_set,
     "spec_set": _act_spec_set,
     "why_this": _act_why_this,
     "lookback": _act_lookback,

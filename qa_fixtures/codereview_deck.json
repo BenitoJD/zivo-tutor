@@ -1,0 +1,401 @@
+{
+  "cards": [
+    {
+      "type": "codereview",
+      "v": 2,
+      "task": "check",
+      "language": "Python",
+      "difficulty": "intro",
+      "title": "Check this Python function",
+      "prompt": "This should return the last item in a non-empty list. Does it meet that contract? If not, mark the line that must change and explain why.",
+      "code": "def last_item(items):\n    return items[len(items)]",
+      "verdict": "buggy",
+      "line": 2,
+      "line_end": 2,
+      "explanation": "A list of length n has valid indexes 0 through n-1, so items[len(items)] reads one slot past the end and raises IndexError.",
+      "key_points": [
+        "len(items) is one past the last valid index",
+        "valid indexes are 0 through len(items) - 1",
+        "it raises IndexError instead of returning the last item"
+      ],
+      "hint": "Which indexes exist for a list of length n?",
+      "fix": "return items[len(items) - 1]",
+      "bug_family": "boundary",
+      "checks": [
+        {"input": "[1, 2, 3]", "expected": "3"}
+      ],
+      "check_meta": {"method": "curated", "source": "curated", "agreed": true, "confidence": "high", "verifier": "curated", "v": 1, "fix_checked": false}
+    },
+    {
+      "type": "codereview",
+      "v": 2,
+      "task": "check",
+      "language": "Python",
+      "difficulty": "intro",
+      "title": "Check this Python function",
+      "prompt": "This should return the last item in a non-empty list and return None for an empty list. Does it meet that contract?",
+      "code": "def last_item(items):\n    if not items:\n        return None\n    return items[len(items) - 1]",
+      "verdict": "sound",
+      "explanation": "The guard handles the empty list, and len(items) - 1 is the last valid index, so a non-empty list returns its final element.",
+      "key_points": [
+        "the empty list is handled by the early return",
+        "len(items) - 1 is the last valid index",
+        "a non-empty list returns its final element"
+      ],
+      "hint": "Check the empty case first, then the index.",
+      "bug_family": "none",
+      "checks": [
+        {"input": "[1, 2, 3]", "expected": "3"},
+        {"input": "[]", "expected": "None"}
+      ],
+      "check_meta": {"method": "curated", "source": "curated", "agreed": true, "confidence": "high", "verifier": "curated", "v": 1, "fix_checked": false}
+    },
+    {
+      "type": "codereview",
+      "v": 2,
+      "task": "check",
+      "language": "Python",
+      "difficulty": "core",
+      "title": "Check this Python function",
+      "prompt": "This should add item to items and return the list. Each call without items should start with a fresh list. Does it meet that contract?",
+      "code": "def add_item(item, items=[]):\n    items.append(item)\n    return items",
+      "verdict": "buggy",
+      "line": 1,
+      "line_end": 1,
+      "explanation": "The default list is created once and shared by every call, so later calls keep old items. Default to None and create a fresh list inside the function.",
+      "key_points": [
+        "the default list is created once and shared",
+        "later calls keep items from earlier calls",
+        "default should be None and a fresh list made inside"
+      ],
+      "hint": "When is the default argument evaluated?",
+      "fix": "def add_item(item, items=None):\n    if items is None:\n        items = []",
+      "bug_family": "data_state",
+      "checks": [
+        {"input": "add_item(1) then add_item(2)", "expected": "[2]"}
+      ],
+      "check_meta": {"method": "curated", "source": "curated", "agreed": true, "confidence": "high", "verifier": "curated", "v": 1, "fix_checked": false}
+    },
+    {
+      "type": "codereview",
+      "v": 2,
+      "task": "fix",
+      "language": "Python",
+      "difficulty": "intro",
+      "title": "Fix this Python function",
+      "prompt": "This should add every number in nums and return the total. Which repair makes it meet that contract?",
+      "code": "def total(nums):\n    total = 0\n    for n in nums:\n        total = n\n    return total",
+      "verdict": "buggy",
+      "line": 4,
+      "line_end": 4,
+      "explanation": "The loop overwrites total with the current value instead of adding to it, so it returns only the last number. Use += to accumulate the sum.",
+      "key_points": [
+        "total is overwritten on each loop",
+        "it returns only the last number",
+        "use += to accumulate the sum"
+      ],
+      "hint": "Does total remember the earlier numbers after each pass?",
+      "fix": "total += n",
+      "fix_options": [
+        {"id": "A", "line": 4, "replacement": "total = total + n", "say": "add n to the running total", "correct": true, "why": ""},
+        {"id": "B", "line": 4, "replacement": "total = n + 1", "say": "set total to n plus one", "correct": false, "why": "This still ignores the earlier sum and adds one extra."},
+        {"id": "C", "line": 3, "replacement": "for n in nums[1:]:", "say": "skip the first number", "correct": false, "why": "Skipping the first number loses part of the sum."},
+        {"id": "D", "line": 4, "replacement": "total -= n", "say": "subtract n from total", "correct": false, "why": "Subtracting gives a negative running total, not the sum."}
+      ],
+      "accepted_fixes": [
+        {"line": 4, "replacement": "total = total + n", "kind": "equivalent", "say": "add n to the running total"}
+      ],
+      "fix_points": [
+        "each pass must add n to the running total",
+        "the final total must equal the sum of all numbers"
+      ],
+      "fix_hints": [
+        "total should accumulate across loop passes",
+        "replace the overwrite with an addition",
+        "use += so total keeps the earlier value"
+      ],
+      "bug_family": "data_state",
+      "difficulty_note": "one overwritten accumulator",
+      "checks": [
+        {"input": "[1, 2, 3]", "expected": "6"},
+        {"input": "[5]", "expected": "5"}
+      ],
+      "check_meta": {"method": "curated", "source": "curated", "agreed": true, "confidence": "high", "verifier": "curated", "v": 1, "fix_checked": true}
+    },
+    {
+      "type": "codereview",
+      "v": 2,
+      "task": "fix",
+      "language": "Python",
+      "difficulty": "intro",
+      "title": "Fix this Python function",
+      "prompt": "This should return True for even numbers and False for odd numbers. Which repair makes it meet that contract?",
+      "code": "def is_even(n):\n    return n % 2 == 1",
+      "verdict": "buggy",
+      "line": 2,
+      "line_end": 2,
+      "explanation": "A number is even when its remainder after division by 2 is 0, not 1. The comparison is reversed.",
+      "key_points": [
+        "even numbers have remainder 0 after dividing by 2",
+        "the check compares with 1 instead of 0",
+        "even numbers return False and odd numbers return True"
+      ],
+      "hint": "What remainder does 4 leave when divided by 2?",
+      "fix": "return n % 2 == 0",
+      "fix_options": [
+        {"id": "A", "line": 2, "replacement": "return n % 2 == 0", "say": "check the remainder equals zero", "correct": true, "why": ""},
+        {"id": "B", "line": 2, "replacement": "return n % 2 != 0", "say": "check the remainder is not zero", "correct": false, "why": "This returns True for odd numbers."},
+        {"id": "C", "line": 2, "replacement": "return n / 2 == 1", "say": "check n divided by two equals one", "correct": false, "why": "Only n = 2 satisfies this."},
+        {"id": "D", "line": 2, "replacement": "return n % 2 == 1", "say": "leave the line unchanged", "correct": false, "why": "That is the current line, so the bug remains."}
+      ],
+      "accepted_fixes": [
+        {"line": 2, "replacement": "return n % 2 == 0", "kind": "minimal", "say": "check the remainder equals zero"},
+        {"line": 2, "replacement": "return not (n % 2)", "kind": "equivalent", "say": "return whether the remainder is falsy"}
+      ],
+      "fix_points": [
+        "even numbers have remainder 0 modulo 2",
+        "the comparison must check for a zero remainder"
+      ],
+      "fix_hints": [
+        "think about the remainder for 2, 4 and 6",
+        "compare the remainder with 0"
+      ],
+      "bug_family": "control_logic",
+      "checks": [
+        {"input": "4", "expected": "True"},
+        {"input": "3", "expected": "False"}
+      ],
+      "check_meta": {"method": "curated", "source": "curated", "agreed": true, "confidence": "high", "verifier": "curated", "v": 1, "fix_checked": true}
+    },
+    {
+      "type": "codereview",
+      "v": 2,
+      "task": "check",
+      "language": "JavaScript",
+      "difficulty": "intro",
+      "title": "Check this JavaScript function",
+      "prompt": "This should return the last item in a non-empty array. Does it meet that contract?",
+      "code": "function lastItem(items) {\n  const i = items.length;\n  return items[i];\n}",
+      "verdict": "buggy",
+      "line": 2,
+      "line_end": 2,
+      "explanation": "Arrays are zero-indexed, so items.length is one past the last valid index. The last index is items.length - 1; reading items[i] returns undefined.",
+      "key_points": [
+        "items.length is one past the last valid index",
+        "the last valid index is items.length - 1",
+        "reading items[i] returns undefined"
+      ],
+      "hint": "For a two-element array, which index holds the second element?",
+      "fix": "const i = items.length - 1;",
+      "bug_family": "boundary",
+      "checks": [
+        {"input": "[1, 2]", "expected": "2"}
+      ],
+      "check_meta": {"method": "curated", "source": "curated", "agreed": true, "confidence": "high", "verifier": "curated", "v": 1, "fix_checked": false}
+    },
+    {
+      "type": "codereview",
+      "v": 2,
+      "task": "check",
+      "language": "JavaScript",
+      "difficulty": "intro",
+      "title": "Check this JavaScript function",
+      "prompt": "This should return the last item in a non-empty array. Does it meet that contract?",
+      "code": "function lastItem(items) {\n  return items[items.length - 1];\n}",
+      "verdict": "sound",
+      "explanation": "The last valid index of an array is its length minus one, so the function returns the final item for a non-empty array.",
+      "key_points": [
+        "the last valid index is items.length - 1",
+        "items[items.length - 1] returns the final item"
+      ],
+      "hint": "Check which index holds the final element.",
+      "bug_family": "none",
+      "checks": [
+        {"input": "[1, 2]", "expected": "2"},
+        {"input": "[\"a\"]", "expected": "a"}
+      ],
+      "check_meta": {"method": "curated", "source": "curated", "agreed": true, "confidence": "high", "verifier": "curated", "v": 1, "fix_checked": false}
+    },
+    {
+      "type": "codereview",
+      "v": 2,
+      "task": "fix",
+      "language": "JavaScript",
+      "difficulty": "intro",
+      "title": "Fix this JavaScript function",
+      "prompt": "This should return true when age is 18 or older and false otherwise. Which repair makes it meet that contract?",
+      "code": "function isAdult(age) {\n  return age > 18;\n}",
+      "verdict": "buggy",
+      "line": 2,
+      "line_end": 2,
+      "explanation": "The strict comparison excludes age 18, but 18-year-olds are adults. Use >= 18 so the boundary is included.",
+      "key_points": [
+        "age 18 should return true",
+        "the strict > comparison excludes 18",
+        "use >= 18 to include the boundary"
+      ],
+      "hint": "What does isAdult(18) return right now?",
+      "fix": "return age >= 18;",
+      "fix_options": [
+        {"id": "A", "line": 2, "replacement": "return age >= 18;", "say": "include age eighteen", "correct": true, "why": ""},
+        {"id": "B", "line": 2, "replacement": "return age === 18;", "say": "only allow eighteen", "correct": false, "why": "This returns false for ages above 18."},
+        {"id": "C", "line": 2, "replacement": "return age > 18;", "say": "leave the current line", "correct": false, "why": "That is the current line and still excludes 18."},
+        {"id": "D", "line": 2, "replacement": "return age <= 18;", "say": "allow ages up to eighteen", "correct": false, "why": "This returns true for children."}
+      ],
+      "accepted_fixes": [
+        {"line": 2, "replacement": "return age >= 18;", "kind": "minimal", "say": "include age eighteen"},
+        {"line": 2, "replacement": "return 18 <= age;", "kind": "equivalent", "say": "check eighteen is at most age"}
+      ],
+      "fix_points": [
+        "age 18 must count as an adult",
+        "the comparison must include the boundary with >="
+      ],
+      "fix_hints": [
+        "test the boundary value 18",
+        "the comparison must be inclusive"
+      ],
+      "bug_family": "boundary",
+      "checks": [
+        {"input": "18", "expected": "true"},
+        {"input": "17", "expected": "false"}
+      ],
+      "check_meta": {"method": "curated", "source": "curated", "agreed": true, "confidence": "high", "verifier": "curated", "v": 1, "fix_checked": true}
+    },
+    {
+      "type": "codereview",
+      "v": 2,
+      "task": "fix",
+      "language": "JavaScript",
+      "difficulty": "intro",
+      "title": "Fix this JavaScript function",
+      "prompt": "This should return the first item in a non-empty array. Which repair makes it meet that contract?",
+      "code": "function firstItem(items) {\n  return items[items.length - 1];\n}",
+      "verdict": "buggy",
+      "line": 2,
+      "line_end": 2,
+      "explanation": "items[items.length - 1] returns the last item, not the first. The first item is at index 0.",
+      "key_points": [
+        "items.length - 1 is the last index",
+        "the first item is at index 0",
+        "the function currently returns the last item"
+      ],
+      "hint": "Which index stores the first element?",
+      "fix": "return items[0];",
+      "fix_options": [
+        {"id": "A", "line": 2, "replacement": "return items[0];", "say": "return the item at index zero", "correct": true, "why": ""},
+        {"id": "B", "line": 2, "replacement": "return items[1];", "say": "return the item at index one", "correct": false, "why": "That returns the second item."},
+        {"id": "C", "line": 2, "replacement": "return items[items.length];", "say": "return the item at the array length", "correct": false, "why": "That index is out of bounds and returns undefined."},
+        {"id": "D", "line": 2, "replacement": "return items[items.length - 2];", "say": "return the second-to-last item", "correct": false, "why": "That skips the first and last items in longer arrays."}
+      ],
+      "accepted_fixes": [
+        {"line": 2, "replacement": "return items[0];", "kind": "minimal", "say": "return the item at index zero"}
+      ],
+      "fix_points": [
+        "the first item lives at index 0",
+        "index 0 works for every non-empty array"
+      ],
+      "fix_hints": [
+        "arrays start counting at 0",
+        "replace the length-based index with 0"
+      ],
+      "bug_family": "boundary",
+      "checks": [
+        {"input": "[1, 2, 3]", "expected": "1"}
+      ],
+      "check_meta": {"method": "curated", "source": "curated", "agreed": true, "confidence": "high", "verifier": "curated", "v": 1, "fix_checked": true}
+    },
+    {
+      "type": "codereview",
+      "v": 2,
+      "task": "check",
+      "language": "SQL",
+      "difficulty": "core",
+      "title": "Check this SQL query",
+      "prompt": "This should return active users older than 18 or active admins. Does it meet that contract?",
+      "code": "SELECT name\nFROM users\nWHERE active = TRUE\nAND age > 18 OR role = 'admin';",
+      "verdict": "buggy",
+      "line": 4,
+      "line_end": 4,
+      "explanation": "AND binds tighter than OR, so the role = admin branch also returns inactive or underage admins. Wrap the OR in parentheses after active = TRUE.",
+      "key_points": [
+        "AND binds tighter than OR",
+        "the admin branch is not limited by active or age",
+        "wrap the OR in parentheses after active = TRUE"
+      ],
+      "hint": "Which operator runs first in the WHERE clause?",
+      "fix": "WHERE active = TRUE\n  AND (age > 18 OR role = 'admin');",
+      "bug_family": "control_logic",
+      "checks": [
+        {"input": "inactive admin", "expected": "not returned"}
+      ],
+      "check_meta": {"method": "curated", "source": "curated", "agreed": true, "confidence": "high", "verifier": "curated", "v": 1, "fix_checked": false}
+    },
+    {
+      "type": "codereview",
+      "v": 2,
+      "task": "check",
+      "language": "SQL",
+      "difficulty": "core",
+      "title": "Check this SQL query",
+      "prompt": "This should return active users older than 18 or active admins. Does it meet that contract?",
+      "code": "SELECT name\nFROM users\nWHERE active = TRUE\nAND (age > 18 OR role = 'admin');",
+      "verdict": "sound",
+      "explanation": "The parentheses group the age and role alternatives first, and active = TRUE applies to both branches. It returns active adults and active admins only.",
+      "key_points": [
+        "parentheses group the OR before AND",
+        "active = TRUE applies to both branches",
+        "inactive or underage non-admins are excluded"
+      ],
+      "hint": "Trace which rows satisfy both sides of the AND.",
+      "bug_family": "none",
+      "checks": [
+        {"input": "active admin age 16", "expected": "returned"},
+        {"input": "inactive admin age 30", "expected": "not returned"}
+      ],
+      "check_meta": {"method": "curated", "source": "curated", "agreed": true, "confidence": "high", "verifier": "curated", "v": 1, "fix_checked": false}
+    },
+    {
+      "type": "codereview",
+      "v": 2,
+      "task": "fix",
+      "language": "SQL",
+      "difficulty": "intro",
+      "title": "Fix this SQL query",
+      "prompt": "This should return products with no price set. Which repair makes it meet that contract?",
+      "code": "SELECT name\nFROM products\nWHERE price = NULL;",
+      "verdict": "buggy",
+      "line": 3,
+      "line_end": 3,
+      "explanation": "Comparing a value with NULL using = never matches because NULL is unknown. Use IS NULL to find missing prices.",
+      "key_points": [
+        "price = NULL never matches any row",
+        "NULL comparisons are unknown, not true",
+        "use IS NULL to test for missing values"
+      ],
+      "hint": "What does price = NULL evaluate to?",
+      "fix": "WHERE price IS NULL;",
+      "fix_options": [
+        {"id": "A", "line": 3, "replacement": "WHERE price IS NULL;", "say": "check whether price is missing", "correct": true, "why": ""},
+        {"id": "B", "line": 3, "replacement": "WHERE price = 0;", "say": "find rows where price is zero", "correct": false, "why": "Zero is a real price, not a missing price."},
+        {"id": "C", "line": 3, "replacement": "WHERE price = NULL;", "say": "leave the current line", "correct": false, "why": "That is the current line and matches nothing."},
+        {"id": "D", "line": 3, "replacement": "WHERE price != NULL;", "say": "find rows where price differs from missing", "correct": false, "why": "This also evaluates to unknown and returns no rows."}
+      ],
+      "accepted_fixes": [
+        {"line": 3, "replacement": "WHERE price IS NULL;", "kind": "minimal", "say": "check whether price is missing"}
+      ],
+      "fix_points": [
+        "NULL needs IS NULL instead of equality",
+        "IS NULL returns rows whose price is missing"
+      ],
+      "fix_hints": [
+        "equality with NULL never returns rows",
+        "use the IS NULL test"
+      ],
+      "bug_family": "null_type",
+      "checks": [
+        {"input": "row with missing price", "expected": "returned"}
+      ],
+      "check_meta": {"method": "curated", "source": "curated", "agreed": true, "confidence": "high", "verifier": "curated", "v": 1, "fix_checked": true}
+    }
+  ]
+}

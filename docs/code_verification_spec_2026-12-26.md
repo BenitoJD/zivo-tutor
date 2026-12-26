@@ -1,6 +1,6 @@
 # Code verification ("Check the AI") product and implementation spec - 2026-12-26
 
-_Status: proposed build contract, derived separately from `docs/code_verification_brainstorm_2026-12-26.md`. The brainstorm ranks ideas; this spec locks the product decisions, data contracts, grading rules, UX, generation pipeline, safety rules and acceptance gates for Zivo. Nothing here is implemented yet._
+_Status: proposed build contract, derived separately from `docs/code_verification_brainstorm_2026-12-26.md`. The brainstorm ranks ideas; this spec locks the product decisions, data contracts, grading rules, UX, generation pipeline, safety rules and acceptance gates for Zivo. Nothing here is implemented yet. Amended and extended by `docs/code_verification_live_fix_spec_2026-12-26.md` for live snippet generation, language choice and fix-it tasks._
 
 ## 0. One line
 

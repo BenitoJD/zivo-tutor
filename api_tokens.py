@@ -468,6 +468,8 @@ _ROUTE_RULES: List[Tuple[Tuple[str, ...], re.Pattern, Tuple[str, ...]]] = [
     (("POST",), re.compile(r"/api/quiz_hint"), ("review", "chat")),
     (("POST",), re.compile(r"/api/quiz_followup"), ("review", "chat")),
     (("POST",), re.compile(r"/api/code_review"), ("review",)),
+    (("GET",), re.compile(r"/api/learning/(?:state|prefs|spine|proofs|lesson)"), ("read",)),
+    (("POST",), re.compile(r"/api/learning/(?:action|lesson)"), ("read", "write", "review")),
     (("POST",), re.compile(r"/api/voice_quiz/(?:start|answer|repeat|stop)"), ("review",)),
     (("POST",), re.compile(r"/api/practice_block"), ("review", "chat")),
     (("POST",), re.compile(r"/api/quiz_packs"), ("write", "chat")),

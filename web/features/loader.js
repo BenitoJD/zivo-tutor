@@ -4,6 +4,7 @@
 (function () {
   var files = [
     "learning_chat.js",
+    "learning_verify.js",
     "learning_visuals.js",
     "learning_voice.js",
     "learning_access.js",
@@ -23,10 +24,12 @@
   ];
   var sheets = [
     "learning_chat.css",
+    "learning_verify.css",
     "learning_visuals.css",
     "learning_voice.css",
     "learning_access.css",
-    "learning_practice.css"
+    "learning_practice.css",
+    "responsive.css"
   ];
   var target = document.head || document.body || document.documentElement;
   for (var j = 0; j < sheets.length; j++) {

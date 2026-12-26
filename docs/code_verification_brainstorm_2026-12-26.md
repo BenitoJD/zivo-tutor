@@ -1,6 +1,6 @@
 # Code verification brainstorm - 2026-12-26
 
-_Twenty read-only scouts reviewed the codebase and brainstormed features for one founder brief: "Show a piece of code and the learner checks whether it is right or wrong. No one is expected to write code anymore - AI writes code, people verify it." No code was changed and no tests were run. Ideas are merged, deduped and ranked below. The separate build contract lives in `docs/code_verification_spec_2026-12-26.md`._
+_Twenty read-only scouts reviewed the codebase and brainstormed features for one founder brief: "Show a piece of code and the learner checks whether it is right or wrong. No one is expected to write code anymore - AI writes code, people verify it." No code was changed and no tests were run. Ideas are merged, deduped and ranked below. The separate build contract lives in `docs/code_verification_spec_2026-12-26.md`. A follow-up expansion for live snippet generation, language choice and "fix it" tasks is in `docs/code_verification_live_fix_brainstorm_2026-12-26.md` and `docs/code_verification_live_fix_spec_2026-12-26.md`._
 
 ## The core gap found
 

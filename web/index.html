@@ -11825,7 +11825,12 @@ function buildStudyBlocks(blocks, opts) {
         try { if (stage.scrollWidth > stage.clientWidth + 2) stage.scrollLeft = Math.round((stage.scrollWidth - stage.clientWidth) / 2); } catch (e) {}
       });
     } else if (type === 'codereview') {
-      el = lbBuildCodeReview(block, { messageId: opts.messageId, blockIndex: idx, savedState: opts.codeReviews ? opts.codeReviews[String(idx)] : null });
+      const isV2 = !!(block.v === 2 || block.task === 'fix' || block.task === 'check' || block.verdict === 'sound' || Array.isArray(block.key_points));
+      if (isV2 && window.ZivoVerify && typeof window.ZivoVerify.buildCard === 'function') {
+        el = window.ZivoVerify.buildCard(block, { messageId: opts.messageId, blockIndex: idx, savedState: opts.codeReviews ? opts.codeReviews[String(idx)] : null, sessionId: opts.sessionId || '' });
+      } else {
+        el = lbBuildCodeReview(block, { messageId: opts.messageId, blockIndex: idx, savedState: opts.codeReviews ? opts.codeReviews[String(idx)] : null });
+      }
     } else if (LB_BUILDERS[type]) {
       el = LB_BUILDERS[type](block, { messageId: opts.messageId, blockIndex: idx, reviewItems: Array.isArray(opts.reviewItems) ? opts.reviewItems : [], practiceStates: opts.practiceStates || {}, sessionId: opts.sessionId || '' });
     }
@@ -11966,15 +11971,30 @@ function studyBlocksCopyText(blocks) {
       (Array.isArray(b.cards) ? b.cards : []).forEach(c => lines.push('  ' + rp(c.front) + ' -> ' + rp(c.back)));
       out.push(lines.join('\n'));
     } else if (b.type === 'codereview') {
-      const lines = ['Code review' + title + (b.language ? ' (' + rp(b.language) + ')' : '')];
-      if (b.prompt) lines.push('  ' + rp(b.prompt));
-      String(b.code || '').replace(/\r\n?/g, '\n').split('\n').forEach((ln, i) => lines.push('  ' + String(i + 1).padStart(2, ' ') + ' | ' + ln));
-      const start = Number(b.line), end = Number(b.line_end || b.line);
-      const where = start === end ? 'Line ' + start : 'Lines ' + start + '-' + end;
-      lines.push('  Bug: ' + where + ' - ' + rp(b.explanation || ''));
-      if (b.hint) lines.push('  Hint: ' + rp(b.hint));
-      if (b.fix) lines.push('  Fix: ' + String(b.fix).replace(/\r\n?/g, '\n').replace(/\n/g, '\n       '));
-      out.push(lines.join('\n'));
+      const isV2 = !!(b.v === 2 || b.task === 'fix' || b.task === 'check' || b.verdict === 'sound' || Array.isArray(b.key_points));
+      if (isV2) {
+        const isFix = b.task === 'fix';
+        const lines = [(isFix ? 'Fix the code' : 'Code check') + title + (b.language ? ' (' + rp(b.language) + ')' : '')];
+        if (b.prompt) lines.push('  ' + rp(b.prompt));
+        String(b.code || '').replace(/\r\n?/g, '\n').split('\n').forEach((ln, i) => lines.push('  ' + String(i + 1).padStart(2, ' ') + ' | ' + ln));
+        if (b.verdict) lines.push('  Verdict: ' + rp(b.verdict));
+        if (b.explanation) lines.push('  Why: ' + rp(b.explanation));
+        if (Array.isArray(b.key_points) && b.key_points.length) b.key_points.forEach(k => lines.push('  Key idea: ' + rp(k)));
+        if (b.fix) lines.push('  One fix: ' + String(b.fix).replace(/\r\n?/g, '\n').replace(/\n/g, '\n       '));
+        if (Array.isArray(b.fix_points) && b.fix_points.length) b.fix_points.forEach(k => lines.push('  Why the fix works: ' + rp(k)));
+        if (!b.explanation && !b.verdict) lines.push('  Not attempted yet.');
+        out.push(lines.join('\n'));
+      } else {
+        const lines = ['Code review' + title + (b.language ? ' (' + rp(b.language) + ')' : '')];
+        if (b.prompt) lines.push('  ' + rp(b.prompt));
+        String(b.code || '').replace(/\r\n?/g, '\n').split('\n').forEach((ln, i) => lines.push('  ' + String(i + 1).padStart(2, ' ') + ' | ' + ln));
+        const start = Number(b.line), end = Number(b.line_end || b.line);
+        const where = start === end ? 'Line ' + start : 'Lines ' + start + '-' + end;
+        lines.push('  Bug: ' + where + ' - ' + rp(b.explanation || ''));
+        if (b.hint) lines.push('  Hint: ' + rp(b.hint));
+        if (b.fix) lines.push('  Fix: ' + String(b.fix).replace(/\r\n?/g, '\n').replace(/\n/g, '\n       '));
+        out.push(lines.join('\n'));
+      }
     } else if (b.type === 'cloze') {
       const lines = ['Fill in the blanks' + title];
       (Array.isArray(b.items) ? b.items : []).forEach(it => lines.push('  ' + clozeVisibleText(it && it.text)));
@@ -12059,16 +12079,32 @@ function buildExportBlocksHtml(blocks) {
       const cards = (Array.isArray(b.cards) ? b.cards : []).map(c => '<div class="fc"><div class="fc-q">' + txt(c.front) + '</div><div class="fc-a">' + txt(c.back) + '</div></div>').join('');
       if (cards) html += '<section class="blk">' + head('Flashcards') + '<div class="flashcards">' + cards + '</div></section>';
     } else if (b.type === 'codereview') {
-      const lines = String(b.code || '').replace(/\r\n?/g, '\n').split('\n');
-      const bugStart = Number(b.line), bugEnd = Number(b.line_end === undefined || b.line_end === null || b.line_end === '' ? b.line : b.line_end);
-      if (!b.prompt || !b.explanation || !lines.length || !Number.isInteger(bugStart) || !Number.isInteger(bugEnd) || bugStart < 1 || bugEnd < bugStart || bugEnd > lines.length) return;
-      const rows = lines.map((ln, i) => { const n = i + 1, isBug = n >= bugStart && n <= bugEnd; return '<div class="cr-x-line' + (isBug ? ' is-bug' : '') + '"><span class="cr-x-no">' + n + '</span><code>' + esc(ln) + '</code></div>'; }).join('');
-      const where = bugStart === bugEnd ? 'Line ' + bugStart : 'Lines ' + bugStart + '-' + bugEnd;
-      const lang = b.language ? ' <span class="cr-x-lang">' + txt(b.language) + '</span>' : '';
-      html += '<section class="blk cr-blk">' + head('Code review') + '<p class="cr-x-prompt">' + txt(b.prompt) + lang + '</p><div class="cr-x-code">' + rows + '</div>' +
-        '<div class="cr-x-answer"><b>Bug: ' + esc(where) + '.</b> ' + txt(b.explanation) + '</div>' +
-        (b.hint ? '<p class="cr-x-hint">Hint: ' + txt(b.hint) + '</p>' : '') +
-        (b.fix ? '<div class="cr-x-fix"><span class="cr-x-label">One fix</span><pre>' + esc(String(b.fix).replace(/\r\n?/g, '\n')) + '</pre></div>' : '') + '</section>';
+      const isV2 = !!(b.v === 2 || b.task === 'fix' || b.task === 'check' || b.verdict === 'sound' || Array.isArray(b.key_points));
+      if (isV2) {
+        const lines = String(b.code || '').replace(/\r\n?/g, '\n').split('\n');
+        if (!b.prompt || !lines.length) return;
+        const rows = lines.map((ln, i) => '<div class="cr-x-line"><span class="cr-x-no">' + (i + 1) + '</span><code>' + esc(ln) + '</code></div>').join('');
+        const lang = b.language ? ' <span class="cr-x-lang">' + txt(b.language) + '</span>' : '';
+        const isFix = b.task === 'fix';
+        let extra = '';
+        if (b.explanation) extra += '<div class="cr-x-answer"><b>Why:</b> ' + txt(b.explanation) + '</div>';
+        if (Array.isArray(b.key_points) && b.key_points.length) extra += '<div class="cr-x-answer">' + b.key_points.map(k => '<div>' + txt(k) + '</div>').join('') + '</div>';
+        if (b.fix) extra += '<div class="cr-x-fix"><span class="cr-x-label">One fix</span><pre>' + esc(String(b.fix).replace(/\r\n?/g, '\n')) + '</pre></div>';
+        if (Array.isArray(b.fix_points) && b.fix_points.length) extra += '<p class="cr-x-hint">' + b.fix_points.map(k => txt(k)).join(' &nbsp; ') + '</p>';
+        if (!b.explanation && !b.verdict) extra += '<div class="cr-x-answer">Not attempted yet.</div>';
+        html += '<section class="blk cr-blk">' + head(isFix ? 'Fix the code' : 'Code check') + '<p class="cr-x-prompt">' + txt(b.prompt) + lang + '</p><div class="cr-x-code">' + rows + '</div>' + extra + '</section>';
+      } else {
+        const lines = String(b.code || '').replace(/\r\n?/g, '\n').split('\n');
+        const bugStart = Number(b.line), bugEnd = Number(b.line_end === undefined || b.line_end === null || b.line_end === '' ? b.line : b.line_end);
+        if (!b.prompt || !b.explanation || !lines.length || !Number.isInteger(bugStart) || !Number.isInteger(bugEnd) || bugStart < 1 || bugEnd < bugStart || bugEnd > lines.length) return;
+        const rows = lines.map((ln, i) => { const n = i + 1, isBug = n >= bugStart && n <= bugEnd; return '<div class="cr-x-line' + (isBug ? ' is-bug' : '') + '"><span class="cr-x-no">' + n + '</span><code>' + esc(ln) + '</code></div>'; }).join('');
+        const where = bugStart === bugEnd ? 'Line ' + bugStart : 'Lines ' + bugStart + '-' + bugEnd;
+        const lang = b.language ? ' <span class="cr-x-lang">' + txt(b.language) + '</span>' : '';
+        html += '<section class="blk cr-blk">' + head('Code review') + '<p class="cr-x-prompt">' + txt(b.prompt) + lang + '</p><div class="cr-x-code">' + rows + '</div>' +
+          '<div class="cr-x-answer"><b>Bug: ' + esc(where) + '.</b> ' + txt(b.explanation) + '</div>' +
+          (b.hint ? '<p class="cr-x-hint">Hint: ' + txt(b.hint) + '</p>' : '') +
+          (b.fix ? '<div class="cr-x-fix"><span class="cr-x-label">One fix</span><pre>' + esc(String(b.fix).replace(/\r\n?/g, '\n')) + '</pre></div>' : '') + '</section>';
+      }
     } else if (b.type === 'cloze') {
       const items = Array.isArray(b.items) ? b.items : [];
       if (!items.length) return;
@@ -13676,7 +13712,7 @@ async function doChat(payload, opts) {
       activeLearningPath = normalizeLearningPath(j.learning_path);
       activeLearningPathsArchive = Array.isArray(j.learning_paths_archive) ? j.learning_paths_archive.map(normalizeLearningPath).filter(Boolean) : [];
     }
-    const reveal = addAssistant(j.reply, j.audio_b64, j.reasoning_effort, j.quiz, j.diagram, j.diagram_job, { thought: thought, messageId: j.assistant_message_id, sessionId: j.session_id || sessionId, question: payload.text || j.transcript || '', sources: j.sources || [], blocks: j.blocks || [], followups: j.followups, followupItems: j.followup_items || [], learningPath: j.learning_path || null, learningPathsArchive: j.learning_paths_archive || [], practiceStates: j.practice_states || {}, reviewItems: j.review_items || [], quizAnswer: j.quiz_answer, reasoningWhy: j.reasoning_why || '', reasoningMode: j.reasoning_mode || '', voiceSpeed: replyBaseSpeed, speechTiming: j.speech_timing || null, speechMeta: playMeta, canRegenerate: true, answerCacheHit: !!(j.answer_cache && j.answer_cache.hit), lesson: j.lesson || null, learning: j.learning || null });
+    const reveal = addAssistant(j.reply, j.audio_b64, j.reasoning_effort, j.quiz, j.diagram, j.diagram_job, { thought: thought, messageId: j.assistant_message_id, sessionId: j.session_id || sessionId, question: payload.text || j.transcript || '', sources: j.sources || [], blocks: j.blocks || [], followups: j.followups, followupItems: j.followup_items || [], learningPath: j.learning_path || null, learningPathsArchive: j.learning_paths_archive || [], practiceStates: j.practice_states || {}, reviewItems: j.review_items || [], quizAnswer: j.quiz_answer, reasoningWhy: j.reasoning_why || '', reasoningMode: j.reasoning_mode || '', voiceSpeed: replyBaseSpeed, speechTiming: j.speech_timing || null, speechMeta: playMeta, canRegenerate: true, answerCacheHit: !!(j.answer_cache && j.answer_cache.hit), lesson: j.lesson || null, learning: j.learning || null, verifyLanguageAsk: j.verify_language_ask === true, verifyInfo: j.verify || null });
     if (regenRow && regenRow.parentNode) {
       const newRow = $('thread') ? $('thread').lastElementChild : null;
       if (newRow && newRow !== regenRow) { regenRow.parentNode.insertBefore(newRow, regenRow); }

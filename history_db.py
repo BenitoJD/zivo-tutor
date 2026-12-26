@@ -1962,8 +1962,79 @@ def clean_blocks(raw: Any) -> List[Dict[str, Any]]:
 
 
 
+_CR_EXTRA_KEYS = (
+    'v', 'task', 'stage', 'language', 'source', 'verdict_choice', 'verdict_ok',
+    'explain_score', 'explain_pass', 'confidence', 'fix_mode', 'fix_choice',
+    'fix_input', 'fix_pass', 'fix_reason', 'fix_score', 'fix_ok', 'fix_attempts',
+    'fix_why_ok', 'fix_why_score', 'fix_hint_rung', 'fix_conf', 'fix_seen', 'alt_ok',
+    'first_at', 'last_at', 'first_try', 'hinted', 'reported', 'report_kind',
+    'report_note', 'stage_reason', 'fp', 'trail',
+)
+_CR_REASONS = ('exact', 'missing', 'extra', 'partial', 'wrong', 'revealed',
+               'wrong_verdict', 'false_alarm', 'missing_reason', 'unmatched',
+               'wrong_fix', 'unrelated', 'wrong_line')
+_CR_FIX_REASONS = ('exact', 'equivalent', 'partial', 'wrong_line', 'wrong_fix',
+                   'unrelated', 'missing', 'unmatched', 'revealed', '')
+
+
+def _cr_bool(value: Any, default: bool = False) -> bool:
+    return value if isinstance(value, bool) else default
+
+
+def _cr_int(value: Any, default: int, lo: int, hi: int) -> int:
+    if isinstance(value, bool):
+        return default
+    try:
+        n = int(value)
+    except (TypeError, ValueError):
+        return default
+    return max(lo, min(hi, n))
+
+
+def _clean_cr_trail(raw: Any) -> List[Dict[str, Any]]:
+    out: List[Dict[str, Any]] = []
+    if not isinstance(raw, list):
+        return out
+    for item in raw[-8:]:
+        if not isinstance(item, dict):
+            continue
+        marked = []
+        if isinstance(item.get('marked'), list):
+            for x in item['marked'][:20]:
+                if isinstance(x, bool):
+                    continue
+                try:
+                    n = int(x)
+                except (TypeError, ValueError):
+                    continue
+                if 0 < n <= 500 and n not in marked:
+                    marked.append(n)
+        marked.sort()
+        entry: Dict[str, Any] = {
+            'verdict_choice': str(item.get('verdict_choice') or '')[:12],
+            'marked': marked,
+            'status': str(item.get('status') or '')[:12],
+            'reason': str(item.get('reason') or '')[:24],
+            'explain_score': _cr_int(item.get('explain_score'), 0, 0, 100),
+            'confidence': str(item.get('confidence') or '')[:10],
+            'fix_mode': str(item.get('fix_mode') or '')[:10],
+            'fix_choice': str(item.get('fix_choice') or '')[:4],
+            'fix_pass': item.get('fix_pass') if isinstance(item.get('fix_pass'), bool) else None,
+            'fix_reason': str(item.get('fix_reason') or '')[:20],
+            'fix_score': _cr_int(item.get('fix_score'), 0, 0, 100),
+            'at': str(item.get('at') or '')[:40],
+        }
+        out.append(entry)
+    return out
+
+
 def clean_code_reviews(raw: Any) -> Dict[str, Dict[str, Any]]:
-    """Normalise stored per-block code review state; malformed entries are dropped."""
+    """Normalise stored per-block code review state; malformed entries are dropped.
+
+    Legacy states (containing only the original five keys) keep their exact
+    original shape so old readers and tests remain compatible. Any state with
+    new verification keys is cleaned into the extended v2 shape.
+    """
     if not isinstance(raw, dict):
         return {}
     out: Dict[str, Dict[str, Any]] = {}
@@ -1974,7 +2045,7 @@ def clean_code_reviews(raw: Any) -> Dict[str, Dict[str, Any]]:
         if status not in ("solved", "wrong", "revealed"):
             continue
         reason = str(val.get("reason") or "").strip().lower()
-        if reason not in ("exact", "missing", "extra", "partial", "wrong", "revealed"):
+        if reason not in _CR_REASONS:
             reason = "exact" if status == "solved" else ("revealed" if status == "revealed" else "wrong")
         marked = []
         if isinstance(val.get("marked"), (list, tuple)):
@@ -1993,7 +2064,84 @@ def clean_code_reviews(raw: Any) -> Dict[str, Dict[str, Any]]:
             attempts = max(0, min(1000, int(val.get("attempts") or 0)))
         except (TypeError, ValueError):
             attempts = 0
-        out[str(key)] = {"marked": marked, "explanation": expl, "status": status, "reason": reason, "attempts": attempts}
+        is_extended = any(k in val for k in _CR_EXTRA_KEYS)
+        if not is_extended:
+            out[str(key)] = {"marked": marked, "explanation": expl, "status": status,
+                             "reason": reason, "attempts": attempts}
+            continue
+        task = str(val.get("task") or "check").strip().lower()
+        if task not in ("check", "fix"):
+            task = "check"
+        stage = str(val.get("stage") or "").strip().lower()
+        if stage not in ("judge", "fix", "done"):
+            if status in ("solved", "revealed"):
+                stage = "done" if (task != "fix" or status == "revealed" or not val.get("fix_options")) else "fix"
+            else:
+                stage = "judge"
+        vc = str(val.get("verdict_choice") or "").strip().lower()
+        if vc not in ("buggy", "sound"):
+            vc = ""
+        confidence = str(val.get("confidence") or "").strip().lower()
+        if confidence not in ("sure", "mostly", "guess"):
+            confidence = ""
+        fix_conf = str(val.get("fix_conf") or "").strip().lower()
+        if fix_conf not in ("sure", "mostly", "guess"):
+            fix_conf = ""
+        fix_mode = str(val.get("fix_mode") or "").strip().lower()
+        if fix_mode not in ("choice", "edit", "say", "swap", "cloze", ""):
+            fix_mode = ""
+        fix_reason = str(val.get("fix_reason") or "").strip().lower()
+        if fix_reason not in _CR_FIX_REASONS:
+            fix_reason = ""
+        fix_pass = val.get("fix_pass") if isinstance(val.get("fix_pass"), bool) else None
+        source = str(val.get("source") or "").strip().lower()
+        if source not in ("curated", "generated", "fallback"):
+            source = ""
+        report_kind = str(val.get("report_kind") or "").strip().lower()
+        if report_kind not in ("wrong_snippet", "fix_dispute", "other", ""):
+            report_kind = ""
+        state: Dict[str, Any] = {
+            "v": 2,
+            "task": task,
+            "stage": stage,
+            "language": str(val.get("language") or "")[:24],
+            "source": source,
+            "verdict_choice": vc,
+            "verdict_ok": val.get("verdict_ok") if isinstance(val.get("verdict_ok"), bool) else None,
+            "marked": marked,
+            "explanation": expl,
+            "explain_score": _cr_int(val.get("explain_score"), 0, 0, 100),
+            "explain_pass": _cr_bool(val.get("explain_pass")),
+            "status": status,
+            "reason": reason,
+            "attempts": attempts,
+            "confidence": confidence,
+            "fix_mode": fix_mode,
+            "fix_choice": str(val.get("fix_choice") or "").strip().upper()[:4],
+            "fix_input": _LONG_DASH_RE.sub("-", str(val.get("fix_input") or ""))[:1200],
+            "fix_pass": fix_pass,
+            "fix_reason": fix_reason,
+            "fix_score": _cr_int(val.get("fix_score"), 0, 0, 100),
+            "fix_ok": _cr_bool(val.get("fix_ok")),
+            "fix_attempts": _cr_int(val.get("fix_attempts"), 0, 0, 1000),
+            "fix_why_ok": _cr_bool(val.get("fix_why_ok")),
+            "fix_why_score": _cr_int(val.get("fix_why_score"), 0, 0, 100),
+            "fix_hint_rung": _cr_int(val.get("fix_hint_rung"), 0, 0, 3),
+            "fix_conf": fix_conf,
+            "fix_seen": _cr_bool(val.get("fix_seen")),
+            "alt_ok": _cr_bool(val.get("alt_ok")),
+            "first_at": str(val.get("first_at") or "")[:40],
+            "last_at": str(val.get("last_at") or "")[:40],
+            "first_try": _cr_bool(val.get("first_try")),
+            "hinted": _cr_bool(val.get("hinted")),
+            "reported": _cr_bool(val.get("reported")),
+            "report_kind": report_kind,
+            "report_note": _LONG_DASH_RE.sub("-", str(val.get("report_note") or ""))[:300],
+            "stage_reason": str(val.get("stage_reason") or "")[:40],
+            "fp": str(val.get("fp") or "")[:64],
+            "trail": _clean_cr_trail(val.get("trail")),
+        }
+        out[str(key)] = state
     return out
 
 def clean_dictation(raw: Any) -> Optional[Dict[str, Any]]:
@@ -2066,6 +2214,11 @@ def _message_public(row: Dict[str, Any]) -> Dict[str, Any]:
     if not isinstance(dic, dict):
         dic = None
     cr = clean_code_reviews(row.get("code_reviews"))
+    try:
+        import code_verify as _cv
+        blk = _cv.project_blocks(blk, cr)
+    except Exception:
+        pass
     ps = row.get("practice_states")
     if not isinstance(ps, dict):
         ps = {}
@@ -4039,13 +4192,23 @@ def save_code_review(
     marked: Any = None,
     explanation: Any = "",
     action: str = "check",
+    *,
+    verdict_choice: Any = None,
+    confidence: Any = "",
+    help: Any = None,
+    fix_mode: Any = "",
+    fix_choice: Any = None,
+    fix_input: Any = "",
+    fix_explanation: Any = "",
+    report_kind: Any = "",
+    report_note: Any = "",
+    now: Any = None,
 ) -> Optional[Dict[str, Any]]:
     """Evaluate and persist one learner submission for an assistant codereview block.
 
-    Returns {message_id, block_index, state, locked} or None when the session, assistant
-    message, block index or block type does not resolve to a stored codereview block.
-    Raises ValueError for malformed input.  Once solved or revealed, the state is locked
-    and returned unchanged so a later request cannot regress it.
+    Legacy v1 blocks keep the original mark-line grading and lock rule. V2 blocks use
+    verdict-first checking plus the staged fix task; a fix card is not locked after a
+    correct verdict until the fix stage is solved or revealed/skipped.
     """
     _ensure_schema()
     sid = str(session_id or "").strip()
@@ -4060,7 +4223,10 @@ def save_code_review(
         raise ValueError("message_id and block_index must be integers")
     if bidx < 0:
         raise ValueError("block_index must be 0 or greater")
-    from learning_blocks import evaluate_code_review, normalize_study_block
+    from learning_blocks import (
+        _is_v2_codereview, _now_iso, code_review_fingerprint, evaluate_code_review,
+        evaluate_code_review_v2, normalize_study_block,
+    )
     with _connect() as conn:
         with conn.transaction():
             row = conn.execute(
@@ -4080,15 +4246,72 @@ def save_code_review(
             states = clean_code_reviews(row.get("code_reviews"))
             key = str(bidx)
             existing = states.get(key)
-            if existing and existing.get("status") in ("solved", "revealed"):
+            act = str(action or "check").strip().lower()
+            if not _is_v2_codereview(block):
+                if act not in ("check", "reveal"):
+                    raise ValueError("action must be check or reveal")
+                if existing and existing.get("status") in ("solved", "revealed"):
+                    return {"message_id": mid, "block_index": bidx, "state": existing, "locked": True}
+                state = evaluate_code_review(
+                    block,
+                    marked if marked is not None else [],
+                    explanation,
+                    action=act,
+                    prev_attempts=(existing or {}).get("attempts", 0),
+                )
+                states[key] = state
+                conn.execute("UPDATE messages SET code_reviews = %s WHERE id = %s", (_jsonb(states), mid))
+                try:
+                    import ledger_db as _ledger_db
+                    _ledger_db.seed_for_message_conn(conn, mid)
+                except Exception as _ledger_err:
+                    print('[ledger] code review seed failed message=%s: %r' % (mid, _ledger_err), flush=True)
+                return {"message_id": mid, "block_index": bidx, "state": state, "locked": False}
+
+            if act not in ("check", "fix", "reveal", "report"):
+                raise ValueError("action must be check, fix, reveal or report")
+            locked = bool(existing and existing.get("stage") == "done"
+                          and existing.get("status") in ("solved", "revealed"))
+            if act == "report":
+                if not existing or not isinstance(existing, dict):
+                    raise ValueError("attempt or reveal the code check before reporting it")
+                rk = str(report_kind or "other").strip().lower()
+                if rk not in ("wrong_snippet", "fix_dispute", "other"):
+                    rk = "other"
+                note = re.sub(r"\s+", " ", _LONG_DASH_RE.sub("-", str(report_note or ""))).strip()[:300]
+                updated = dict(existing)
+                updated["reported"] = True
+                updated["report_kind"] = rk
+                updated["report_note"] = note
+                updated["last_at"] = _now_iso(now)
+                clean_state = clean_code_reviews({key: updated}).get(key, updated)
+                states[key] = clean_state
+                conn.execute("UPDATE messages SET code_reviews = %s WHERE id = %s", (_jsonb(states), mid))
+                _sol = None
+                try:
+                    import code_verify as _cv
+                    _sol = _cv.solution_payload(block, clean_state)
+                except Exception:
+                    _sol = None
+                return {"message_id": mid, "block_index": bidx, "state": clean_state, "locked": locked, "solution": _sol}
+            if locked:
                 return {"message_id": mid, "block_index": bidx, "state": existing, "locked": True}
-            state = evaluate_code_review(
+            state = evaluate_code_review_v2(
                 block,
-                marked if marked is not None else [],
-                explanation,
-                action=action,
-                prev_attempts=(existing or {}).get("attempts", 0),
+                prev=existing,
+                action=act,
+                verdict_choice=verdict_choice,
+                marked=marked if marked is not None else [],
+                explanation=explanation if explanation is not None else "",
+                confidence=confidence,
+                help=help,
+                fix_mode=fix_mode,
+                fix_choice=fix_choice,
+                fix_input=fix_input,
+                fix_explanation=fix_explanation,
+                now=now,
             )
+            state = clean_code_reviews({key: state}).get(key, state)
             states[key] = state
             conn.execute("UPDATE messages SET code_reviews = %s WHERE id = %s", (_jsonb(states), mid))
             try:
@@ -4096,8 +4319,22 @@ def save_code_review(
                 _ledger_db.seed_for_message_conn(conn, mid)
             except Exception as _ledger_err:
                 print('[ledger] code review seed failed message=%s: %r' % (mid, _ledger_err), flush=True)
-    return {"message_id": mid, "block_index": bidx, "state": state, "locked": False}
-
+            locked_new = bool(state.get("stage") == "done" and state.get("status") in ("solved", "revealed"))
+            _sol = None
+            _feed = ""
+            try:
+                import code_verify as _cv
+                _sol = _cv.solution_payload(block, state)
+                if act == "fix":
+                    _feed = _cv.fix_feedback(block, state)
+            except Exception:
+                _sol, _feed = None, ""
+    out = {"message_id": mid, "block_index": bidx, "state": state, "locked": locked_new}
+    if _sol is not None:
+        out["solution"] = _sol
+    if _feed:
+        out["fix_feedback"] = _feed
+    return out
 
 def dictation_entries(limit: int = DICTATION_LOG_LIMIT) -> List[Dict[str, Any]]:
     """Recent spoken turns with speech speed stats, newest first (flight log rows)."""
