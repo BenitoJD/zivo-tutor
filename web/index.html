@@ -8402,6 +8402,35 @@ html[dir="rtl"] .history-new-wrap .review-due-badge{right:auto!important;left:-5
 .side-nav-launcher-thumb img{display:block;width:100%;height:100%;object-fit:cover}
 html[data-theme="dark"] .side-nav-launcher-thumb{border-color:rgba(255,255,255,.1)}
 
+/* Illustrated bottom-left sidebar profile card */
+#profilePrompt .profile-prompt-btn{
+  padding:6px 10px 6px 6px!important;gap:10px!important;border-radius:12px!important;
+  border:1px solid var(--line)!important;background:var(--surface)!important;color:var(--ink)!important;
+  box-shadow:0 1px 2px rgba(16,24,40,.04)!important;
+  transition:border-color .16s ease,transform .14s ease,box-shadow .16s ease,background-color .16s ease!important;
+}
+#profilePrompt .profile-prompt-btn:hover{
+  border-color:var(--line-strong)!important;background:var(--surface)!important;
+  transform:translateY(-1px)!important;box-shadow:0 8px 16px -12px rgba(16,24,40,.28)!important;
+}
+html[data-theme="dark"] #profilePrompt .profile-prompt-btn{
+  background:rgba(255,255,255,.045)!important;border-color:var(--line)!important;box-shadow:none!important;
+}
+html[data-theme="dark"] #profilePrompt .profile-prompt-btn:hover{
+  background:rgba(255,255,255,.08)!important;border-color:var(--line-strong)!important;
+}
+.profile-prompt-art{
+  width:44px;height:33px;flex:0 0 44px;overflow:hidden;border-radius:8px;
+  background:#f6f4ef;border:1px solid rgba(20,23,29,.08);display:block;
+}
+.profile-prompt-art img{
+  display:block;width:100%;height:100%;object-fit:cover;object-position:center;
+  transition:transform .3s cubic-bezier(.22,.72,.2,1);
+}
+#profilePrompt .profile-prompt-btn:hover .profile-prompt-art img{transform:scale(1.07)}
+html[data-theme="dark"] .profile-prompt-art{border-color:rgba(255,255,255,.12)}
+.profile-prompt-arrow{color:var(--faint);font-size:16px;line-height:1;margin-left:auto}
+
 /* Illustrated New chat card, empty states, welcome chips & overlay plaques */
 .history-new-wrap .history-new{
   height:48px!important;padding:5px 10px 5px 5px!important;gap:10px!important;
@@ -17948,7 +17977,13 @@ function renderProfilePrompt() {
   btn.type = 'button'; btn.id = 'profilePromptBtn'; btn.className = 'profile-prompt-btn';
   btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-controls', 'profileModal');
   btn.setAttribute('aria-label', title + ': ' + sub + '. Open profile and memory.');
-  btn.appendChild(wsIcon('profile', 'profile-prompt-ico'));
+  const profArt = document.createElement('span');
+  profArt.className = 'profile-prompt-art';
+  profArt.setAttribute('aria-hidden', 'true');
+  const profImg = document.createElement('img');
+  profImg.src = '/site/assets/tools/profile.svg'; profImg.alt = ''; profImg.width = 560; profImg.height = 420; profImg.decoding = 'async';
+  profArt.appendChild(profImg);
+  btn.appendChild(profArt);
   const txt = wsNode('span', 'profile-prompt-text');
   txt.appendChild(wsNode('span', 'profile-prompt-title', title));
   txt.appendChild(wsNode('span', 'profile-prompt-sub', sub));
