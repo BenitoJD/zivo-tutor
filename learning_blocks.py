@@ -43,6 +43,7 @@ import re
 import xml.etree.ElementTree as ET
 from typing import Any, Dict, List, Optional, Tuple
 
+import number_memory
 import sql_playground
 import stem_calc
 
@@ -65,7 +66,7 @@ MAX_FOLLOWUP_JSON_CHARS = 2400
 MAX_CODE_LINES = 20
 MAX_CODE_CHARS = 2400
 MAX_FIX_LINES = 12
-STUDY_TYPES = ('flowchart', 'mindmap', 'timeline', 'compare', 'terms', 'steps', 'flashcards', 'codereview', 'cloze', 'shortanswer', 'worked', 'graph', 'sql')
+STUDY_TYPES = ('flowchart', 'mindmap', 'timeline', 'compare', 'terms', 'steps', 'flashcards', 'codereview', 'cloze', 'shortanswer', 'worked', 'graph', 'sql', 'mnemonic')
 BLOCK_TYPES = STUDY_TYPES
 
 _OPEN_RE = re.compile(r'\[\[\s*(QUIZ|DIAGRAM|STUDY|FOLLOWUP)\s*\]\]', re.IGNORECASE)
@@ -633,6 +634,78 @@ def _normalize_flashcards(data: Dict[str, Any]) -> Tuple[Optional[Dict[str, Any]
     if len(cards) < 2:
         return None, 'flashcards needs at least 2 cards with front and back'
     block: Dict[str, Any] = {'type': 'flashcards', 'cards': cards}
+    title = _clean_str(data.get('title'), 90, required=False)
+    if title:
+        block['title'] = title
+    return block, None
+
+
+def _normalize_mnemonic(data: Dict[str, Any]) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+    """Number memory peg story: number -> chunks of character+action pegs -> story."""
+    try:
+        digits = number_memory.normalize_digits(data.get('number'))
+    except ValueError:
+        return None, 'mnemonic needs a number with at least one digit'
+    try:
+        chunk_size = number_memory.normalize_chunk_size(data.get('chunk_size'))
+    except ValueError:
+        return None, 'mnemonic chunk_size must be 2, 4, 6 or 8'
+    overrides: Dict[str, Dict[str, Any]] = {}
+    chunks: List[Dict[str, Any]] = []
+    raw_chunks = data.get('chunks')
+    if isinstance(raw_chunks, (list, tuple)):
+        for raw in raw_chunks[:20]:
+            if not isinstance(raw, dict):
+                continue
+            chunk_digits = str(raw.get('digits') or '').strip()
+            if not chunk_digits.isdigit() or len(chunk_digits) > 8:
+                continue
+            if len(chunk_digits) > chunk_size:
+                chunk_digits = chunk_digits[:chunk_size]
+            raw_pairs = raw.get('pairs') if isinstance(raw.get('pairs'), list) else []
+            pairs: List[Dict[str, str]] = []
+            for item in raw_pairs[:4]:
+                if not isinstance(item, dict):
+                    continue
+                try:
+                    slot = number_memory.normalize_slot(item.get('slot'))
+                except ValueError:
+                    continue
+                character = _clean_str(item.get('character'), 80, required=False) or ''
+                action = _clean_str(item.get('action'), 160, required=False) or ''
+                initials = (_clean_str(item.get('initials'), 12, required=False) or '').upper()
+                if not re.fullmatch(r'[A-Z]{1,6}', initials):
+                    initials = number_memory.initials_for_slot(slot)
+                entry = {'slot': slot, 'initials': initials, 'character': character, 'action': action}
+                pairs.append(entry)
+                if slot not in overrides:
+                    overrides[slot] = dict(entry)
+            if not pairs:
+                continue
+            scene = _clean_str(raw.get('scene'), 400, required=False) or number_memory.scene_text(pairs)
+            chunks.append({'digits': chunk_digits, 'scene': scene, 'pairs': pairs})
+    if not chunks or ''.join(c['digits'] for c in chunks) != digits:
+        try:
+            encoded = number_memory.encode_number(digits, overrides or None, chunk_size)
+        except ValueError:
+            return None, 'mnemonic number could not be encoded'
+        chunks = [{
+            'digits': c['digits'],
+            'scene': c['scene'],
+            'pairs': [{'slot': p['slot'], 'initials': p['initials'], 'character': p['character'],
+                       'action': p['action']} for p in c['pairs']],
+        } for c in encoded['chunks']]
+    story = _clean_str(data.get('story'), 2000, required=False) or ''
+    if len(story) < number_memory.MIN_STORY_CHARS:
+        story = number_memory.story_from_chunks(chunks)
+    block: Dict[str, Any] = {
+        'type': 'mnemonic',
+        'number': digits,
+        'chunk_size': chunk_size,
+        'chunks': chunks,
+        'story': story,
+        'digit_letters': dict(number_memory.DIGIT_LETTERS),
+    }
     title = _clean_str(data.get('title'), 90, required=False)
     if title:
         block['title'] = title
@@ -1340,6 +1413,7 @@ _STUDY_NORMALIZERS = {
     'worked': _normalize_worked,
     'graph': _normalize_graph,
     'sql': _normalize_sql,
+    'mnemonic': _normalize_mnemonic,
 }
 
 
@@ -1769,6 +1843,7 @@ STUDY BLOCKS (up to 3 per reply, all inside one [[STUDY]] block, ordered the way
 - terms: key vocabulary. {"type":"terms","title":"...","items":[{"term":"...","meaning":"...","example":"..."}]} Use 1-8 items; "example" is optional.
 - steps: an ordered method or procedure. {"type":"steps","title":"...","steps":[{"title":"...","detail":"...","tip":"..."}]} Use 1-8 steps; "detail" and "tip" are optional.
 - flashcards: facts the learner must recall from memory. {"type":"flashcards","title":"...","cards":[{"front":"Question or cue","back":"Short answer"}]} Use 2-8 cards, one fact per card, with fronts that ask for one specific answer.
+- mnemonic: remembering any number (phone number, PIN, date, constant digits, exam value) with the learner's 00-99 peg table. {"type":"mnemonic","title":"...","number":"480129","chunk_size":4,"chunks":[{"digits":"4801","scene":"david gutta (Disk jockey) with Orphan Annie (playing with doll)","pairs":[{"slot":"48","initials":"DG","character":"david gutta","action":"Disk jockey"},{"slot":"01","initials":"OA","character":"Orphan Annie","action":"playing with doll"}]}],"story":"Picture david gutta (Disk jockey) with Orphan Annie (playing with doll)."} Call the encode_number tool first to get the learner's exact pegs and chunks, then copy its chunks verbatim; never invent peg characters or actions. Keep "number" as a digit string so leading zeros survive. "chunk_size" is 2, 4, 6 or 8. Each chunk has its digit span, its ordered pairs (slot, initials, character, action) and a short scene; "story" links the chunk scenes in order into one memorable story. Never reveal hidden peg answers in the caption or read the full story aloud unless the learner asks.
 - codereview: reading and verifying code, debugging practice or checking that the learner can spot a logic error. {"type":"codereview","title":"Find the off-by-one bug","language":"Python","prompt":"This function should return the last item in the list. It crashes on every call. Find the buggy line.","code":"def last_item(items):\n    return items[len(items)]","line":2,"explanation":"A list of length n has valid indexes 0 through n-1, so items[len(items)] reads one slot past the end and raises IndexError.","hint":"Which indexes exist for a list of length n?","fix":"return items[len(items) - 1]"} Use a short, realistic, self-contained snippet of 4-16 lines (1-20 lines max, 2400 chars max) with exactly one real bug the learner can find by reading. "code" is raw code with \n newlines and no markdown fences; preserve indentation; never include the answer in code comments. "line" is the 1-based line number containing the bug; use "line_end" too only when the bug truly spans consecutive lines. "language" is a short name such as Python, JavaScript, Java, C or SQL. "prompt" says what the code should do and asks the learner to mark the buggy line(s) and explain what goes wrong. "explanation" is 1-3 sentences saying why it breaks and what should happen instead. "hint" is optional and nudges toward the concept without revealing the line or the fix. "fix" is optional: a corrected line or short fixed snippet. Never reveal the buggy line, line number, hint, explanation or fix in the prompt, spoken text or other blocks.
 - cloze: fill-in-the-blank recall for definitions, formulas, dates or code keywords. {"type":"cloze","title":"...","items":[{"text":"The capital of France is {{Paris}} and the river is the {{Seine}}.","answers":[["Paris"],["Seine"]]}]} Use 1-6 items and 1-4 blanks per item written as {{answer}} or {{answer|alternative}} inside the text; keep each item short and unambiguous.
 - shortanswer: typed recall for one exact word, number or short phrase. {"type":"shortanswer","title":"...","prompt":"How many states are in India?","accepted":["28","twenty-eight"],"numeric":{"value":28,"tolerance":0.01,"unit":"states"},"explanation":"India has 28 states."} Use 1-12 accepted spellings; include a numeric object with value, optional tolerance and unit for number answers, or leave it out for word answers; case_sensitive is optional and defaults to false; explanation is required; optional hint.
@@ -1777,7 +1852,7 @@ STUDY BLOCKS (up to 3 per reply, all inside one [[STUDY]] block, ordered the way
 - sql: a read-only SQL practice query on a bundled dataset. {"type":"sql","title":"...","dataset":"school","prompt":"...","starter":"SELECT ...","hint":"...","order_matters":false,"float_tol":0.000001,"check_columns":false,"explanation":"...","reference_sql":"SELECT ..."} dataset is one of school, shop or library; prompt and explanation are required; reference_sql is the hidden correct query and must be a single read-only SELECT returning at most 200 rows. Never reveal reference_sql or the expected result in the prompt, hint, explanation or spoken text. Use starter only for a small starting snippet and hint only for a nudge.
 Math may be written in inline LaTeX with $...$ in quiz questions, options, explanations, worked steps, flashcards and other study block text, except flowcharts, mindmaps, diagram SVG text and cloze blanks, which stay plain words or plain expressions; keep formulas short and readable. Do not use Markdown, bold markers, code fences or backticks inside block strings (plain text only).
 
-Choosing: include at least one visual learning block as the main explanation for every substantive answer, then keep the prose caption to 1-2 short sentences. Treat a DIAGRAM as a normal first choice, not a last resort: whenever a picture would make the idea easier to understand, include a DIAGRAM block in this same reply on your own judgment without waiting for the learner to ask for one. Diagrams fit how something works, parts and structures, cycles, cause and effect, spatial layouts, comparisons, graphs and before/after states. Use a study block when its structured format fits the idea even better: flowchart for a process or branching logic (steps for a simple linear procedure), timeline for dates and history, mindmap for a topic with parts and relationships, compare for comparisons and differences, terms for definitions, flashcards when the learner must remember facts or asks to memorize, revise or be quizzed, and codereview for programming, code reading or algorithm tracing so the learner verifies code by marking the exact buggy line(s) and explaining the bug. You may include one DIAGRAM alongside one STUDY block when both genuinely help, for example a picture of the process plus a comparison table or flashcards. Prefer one or two strong visual or recall aids over many, and do not repeat what the diagram or visual already shows or what the quiz covers. Never include both a codereview and a quiz about the same bug in one reply. Only skip visual blocks for greetings, acknowledgements, quiz reactions, one-line facts, clarifying questions or when no visual or recall aid genuinely helps. Keep the short spoken caption brief; it should still stand on its own enough for a listener to grasp the key takeaway, but do not duplicate the visual detail. Never mention blocks, markers or JSON, and never say "look at the flowchart, mind map, table, timeline or flashcards" in speech. Never read block content aloud. For codereview, a brief natural lead-in such as "Try this code review" or "See if you can spot the bug in this snippet" is allowed, but never read the code, line numbers, hint, explanation or fix aloud and never reveal the bug in speech. Never speak the words codereview, JSON or the block type.
+Choosing: include at least one visual learning block as the main explanation for every substantive answer, then keep the prose caption to 1-2 short sentences. Treat a DIAGRAM as a normal first choice, not a last resort: whenever a picture would make the idea easier to understand, include a DIAGRAM block in this same reply on your own judgment without waiting for the learner to ask for one. Diagrams fit how something works, parts and structures, cycles, cause and effect, spatial layouts, comparisons, graphs and before/after states. Use a study block when its structured format fits the idea even better: flowchart for a process or branching logic (steps for a simple linear procedure), timeline for dates and history, mindmap for a topic with parts and relationships, compare for comparisons and differences, terms for definitions, flashcards when the learner must remember facts or asks to memorize, revise or be quizzed, mnemonic when the learner wants to remember a number, and codereview for programming, code reading or algorithm tracing so the learner verifies code by marking the exact buggy line(s) and explaining the bug. You may include one DIAGRAM alongside one STUDY block when both genuinely help, for example a picture of the process plus a comparison table or flashcards. Prefer one or two strong visual or recall aids over many, and do not repeat what the diagram or visual already shows or what the quiz covers. Never include both a codereview and a quiz about the same bug in one reply. Only skip visual blocks for greetings, acknowledgements, quiz reactions, one-line facts, clarifying questions or when no visual or recall aid genuinely helps. Keep the short spoken caption brief; it should still stand on its own enough for a listener to grasp the key takeaway, but do not duplicate the visual detail. Never mention blocks, markers or JSON, and never say "look at the flowchart, mind map, table, timeline or flashcards" in speech. Never read block content aloud. For codereview, a brief natural lead-in such as "Try this code review" or "See if you can spot the bug in this snippet" is allowed, but never read the code, line numbers, hint, explanation or fix aloud and never reveal the bug in speech. Never speak the words codereview, JSON or the block type.
 
 QUIZ: After the visual explanation, add a quick-check multiple-choice question (MCQ) only when it genuinely checks the main explanation AND you have strong misconception-based distractors to build it from. Many explanations need no quiz; never add trivia just to have one. It should test the main idea. Give exactly four short, plausible options; build the three distractors from real, tempting misconceptions (never jokes or obviously absurd choices). "answer" is the zero-based index of the correct option, 0 to 3 (a letter A-D is also accepted). Vary the correct answer position across 0, 1, 2 and 3 from one quiz to the next instead of always placing it second, and refer to options by their content rather than by letter or position in the explanation because the app shuffles option order. "explanation" should be 1-3 sentences: say why the correct answer is right AND why the most tempting wrong option is wrong. Do not repeat the quiz question or its options in the spoken text: the spoken explanation must stand on its own, and a brief lead-in such as "Let us check that." is enough. Do not also ask a separate quiz or check question in the spoken text (the one open brainstorm question of a zoom-out bridge is not a check and may stay), and never describe the quiz as matching a picture or diagram unless that DIAGRAM block is included in the same reply. Skip the quiz for greetings, acknowledgements, short factual answers, clarifying questions, or when you are asking the learner for information.
 

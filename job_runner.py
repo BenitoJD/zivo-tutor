@@ -90,6 +90,7 @@ ALLOWED_KINDS = (
     "mcq_generate",
     "audiobook_build",
     "quiz_pack_generate",
+    "mnemonic_weave",
 )
 ALLOWED_STATUSES = ("pending", "running", "ready", "failed", "cancelled")
 TERMINAL_STATUSES = ("ready", "failed", "cancelled")
@@ -103,6 +104,7 @@ KIND_LANE = {
     "notes_generate": "fast",
     "pregen_hint": "fast",
     "quiz_pack_generate": "fast",
+    "mnemonic_weave": "fast",
     "audio_ingest": "media",
     "audio_lesson": "media",
     "audiobook_build": "media",
@@ -118,6 +120,7 @@ DEFAULT_PRIORITY = {
     "diagram": 10,
     "notes_generate": 10,
     "quiz_pack_generate": 10,
+    "mnemonic_weave": 10,
     "audio_ingest": 5,
     "audio_lesson": 5,
     "audiobook_build": 5,

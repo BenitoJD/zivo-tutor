@@ -32,7 +32,9 @@ import history_db
 import job_runner
 import lecture_ingest
 import mcq_jobs
+import mnemonic_db
 import notes_studio
+import number_memory
 import recap
 import source_ingest
 import speech_packs
@@ -45,7 +47,7 @@ DOC_ID_RE = re.compile(r"^[A-Za-z0-9_-]{4,80}$")
 JOB_ID_RE = re.compile(r"^[A-Za-z0-9_.:-]{4,120}$")
 VALID_PAGES = (
     "tutor", "tools", "today", "explore", "review", "notes", "audiobooks",
-    "diagrams", "library", "sources", "practice", "plan", "progress", "jobs",
+    "diagrams", "numbers", "library", "sources", "practice", "plan", "progress", "jobs",
     "vocabulary", "writing", "speaking", "profile", "account", "settings",
     "help", "shortcuts",
 )
@@ -62,6 +64,7 @@ ACTION_TYPES = (
     "create_diagram",
     "create_quiz_pack",
     "create_recap",
+    "create_mnemonic",
     "save_vocabulary",
     "manage_plan",
     "manage_item",
@@ -181,6 +184,10 @@ def build_workspace_snapshot(
         "account": {},
         "vocab": {"count": 0, "recent": []},
         "plan": [],
+        "number_memory": {
+            "digit_letters": dict(number_memory.DIGIT_LETTERS),
+            "sets": [], "active_set_id": None, "pegs": {},
+        },
     }
     if is_guest:
         return snap
@@ -496,6 +503,10 @@ def build_workspace_snapshot(
     try:
         snaps = history_db.list_backups()
         snap["account"] = {"backups": len(snaps or []), "latest_backup": (snaps or [{}])[0].get("name") if snaps else None}
+    except Exception:
+        pass
+    try:
+        snap["number_memory"] = mnemonic_db.workspace_snapshot()
     except Exception:
         pass
     return snap
@@ -1376,6 +1387,44 @@ def _exec_create_recap(item: Dict[str, Any], sid: str, *, is_guest: bool) -> Dic
             "summary": "Saved recap with %d note%s and %d suggested card%s." % (
                 len(notes), "" if len(notes) == 1 else "s", len(cards), "" if len(cards) == 1 else "s"),
             "id": saved.get("id"), "page": "speaking", "action_label": "Open Speaking lab", "status": "saved"}
+
+
+def _exec_create_mnemonic(item: Dict[str, Any], *, is_guest: bool) -> Dict[str, Any]:
+    if is_guest:
+        return _fail("create_mnemonic", "Sign in with Google to save number stories and review cards.", title="Number memory", page="numbers")
+    raw_number = item.get("number")
+    try:
+        chunk_size = item.get("chunk_size")
+        title = _clean_line(item.get("title") or "", 100)
+        story_text = item.get("story")
+        if story_text is not None:
+            story_text = str(story_text).strip() or None
+        out = mnemonic_db.create_story(
+            raw_number, chunk_size=chunk_size, set_id=item.get("set_id"),
+            title=title, story=story_text, source="chat",
+        )
+        study_out = None
+        if item.get("study", True):
+            study_out = mnemonic_db.seed_story_items(out["story"]["id"])
+    except ValueError as exc:
+        return _fail("create_mnemonic", str(exc)[:240], title="Number memory", page="numbers")
+    except Exception as exc:
+        return _fail("create_mnemonic", "Could not save that number story: " + str(exc)[:180],
+                     title="Number memory", page="numbers")
+    story = out["story"]
+    summary = "Saved story for %s (%d scene%s)." % (
+        story.get("number") or "", int(story.get("chunk_count") or 0),
+        "" if int(story.get("chunk_count") or 0) == 1 else "s",
+    )
+    if study_out:
+        summary += " Added %d review card%s." % (
+            int(study_out.get("added") or 0), "" if int(study_out.get("added") or 0) == 1 else "s")
+    return {
+        "ok": True, "tool": "create_mnemonic", "title": story.get("title") or "Number story",
+        "summary": summary, "id": story.get("id"), "story_id": story.get("id"),
+        "page": "numbers", "action_label": "Open Number memory", "status": "saved",
+        "refresh_review": bool(study_out and study_out.get("added")),
+    }
 
 
 def _exec_manage_review(item: Dict[str, Any], *, is_guest: bool) -> Dict[str, Any]:
@@ -2356,6 +2405,8 @@ def execute_actions(
                 res = _exec_create_quiz_pack(item, atts_l, save_ids_l, is_guest=is_guest)
             elif t == "create_recap":
                 res = _exec_create_recap(item, sid, is_guest=is_guest)
+            elif t == "create_mnemonic":
+                res = _exec_create_mnemonic(item, is_guest=is_guest)
             elif t == "save_vocabulary":
                 res = _exec_save_vocab(item, sid, assistant_message_id, is_guest=is_guest)
             elif t == "manage_plan":

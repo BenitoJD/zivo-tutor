@@ -221,6 +221,7 @@ class ExecuteActionsTests(unittest.TestCase):
         import tutor_app
         for tool_name in (
             "get_workspace_state", "create_audiobook", "create_study_material",
+            "encode_number", "save_mnemonic",
             "manage_study_items", "manage_review", "manage_sources", "manage_profile",
             "manage_today", "manage_practice", "manage_account",
             "control_workspace", "update_ui_settings",
@@ -363,6 +364,7 @@ class PiExtensionRoundTripTests(unittest.TestCase):
             names = json.loads(proc.stdout.strip())["names"]
             self.assertEqual(names, sorted([
                 "get_workspace_state", "create_audiobook", "create_study_material",
+                "encode_number", "save_mnemonic",
                 "manage_study_items", "manage_review", "manage_sources", "manage_profile",
                 "manage_today", "manage_practice", "manage_account", "control_workspace",
                 "update_ui_settings",
@@ -374,6 +376,72 @@ class PiExtensionRoundTripTests(unittest.TestCase):
             ])
             self.assertEqual(actions[0]["selected"], 1)
             self.assertEqual(actions[7]["overlay"], "writing_panel")
+
+    def test_number_memory_tools_encode_and_save_mnemonic(self):
+        with tempfile.TemporaryDirectory() as td:
+            ctx_path = os.path.join(td, "ctx.json")
+            spool_path = os.path.join(td, "actions.jsonl")
+            digits = ["O", "A", "B", "C", "D", "E", "S", "H", "G", "N"]
+            with open(ctx_path, "w", encoding="utf-8") as fh:
+                json.dump({
+                    "number_memory": {
+                        "digit_letters": {str(i): ch for i, ch in enumerate(digits)},
+                        "active_set_id": 7,
+                        "pegs": {
+                            "48": {"initials": "DG", "character": "david gutta", "action": "Disk jockey"},
+                            "01": {"initials": "OA", "character": "Orphan Annie", "action": "playing with doll"},
+                        },
+                    }
+                }, fh)
+            script = r"""
+(async () => {
+  const { createJiti } = await import('@earendil-works/pi-coding-agent/node_modules/jiti/lib/jiti.mjs').catch(async () => import('jiti'));
+  const jiti = createJiti(import.meta.url);
+  const mod = await jiti.import('./extensions/zivo-tools.ts');
+  const tools = new Map();
+  mod.default({ registerTool: (t) => tools.set(t.name, t) });
+  const enc = await tools.get('encode_number').execute('1', { number: '4801', chunk_size: 4 });
+  const sv = await tools.get('save_mnemonic').execute('2', { number: '4801', chunk_size: 4, title: 'Jockey story' });
+  console.log(JSON.stringify({ enc: JSON.parse(enc.content[0].text), sv: sv.details }));
+})().catch((e) => { console.error(e); process.exit(1); });
+"""
+            env = dict(os.environ, ZIVO_CONTEXT_FILE=ctx_path, ZIVO_ACTION_SPOOL=spool_path)
+            proc = subprocess.run(
+                ["node", "-e", script],
+                cwd=os.path.join(os.path.dirname(os.path.abspath(__file__)), "harness"),
+                env=env, capture_output=True, text=True, check=True,
+            )
+            out = json.loads(proc.stdout.strip())
+            enc = out["enc"]
+            self.assertTrue(enc["ok"])
+            self.assertEqual(enc["number"], "4801")
+            self.assertEqual(enc["chunk_size"], 4)
+            self.assertEqual(enc["chunks"][0]["digits"], "4801")
+            self.assertEqual([p["slot"] for p in enc["chunks"][0]["pairs"]], ["48", "01"])
+            self.assertIn("david gutta", enc["story"])
+            self.assertIn("Orphan Annie", enc["story"])
+            self.assertTrue(out["sv"]["ok"])
+            actions = zivo_chat_tools.read_action_spool(spool_path)
+            self.assertEqual(actions[0]["type"], "create_mnemonic")
+            self.assertEqual(actions[0]["number"], "4801")
+            self.assertEqual(actions[0]["chunk_size"], 4)
+            self.assertEqual(actions[0]["title"], "Jockey story")
+            self.assertTrue(actions[0]["study"])
+
+    def test_create_mnemonic_action_saves_story_and_seeds_review(self):
+        with mock.patch.object(zivo_chat_tools.mnemonic_db, "create_story", return_value={"story": {"id": 5, "number": "4801", "chunk_count": 1, "title": "Jockey story"}}), \
+             mock.patch.object(zivo_chat_tools.mnemonic_db, "seed_story_items", return_value={"added": 1, "existing": 0, "total": 1}):
+            res = zivo_chat_tools.execute_actions([
+                {"type": "create_mnemonic", "number": "4801", "chunk_size": 4, "title": "Jockey story", "study": True},
+            ], sid="s1", is_guest=False)
+        self.assertTrue(res[0]["ok"])
+        self.assertEqual(res[0]["page"], "numbers")
+        self.assertEqual(res[0]["story_id"], 5)
+        self.assertTrue(res[0]["refresh_review"])
+        self.assertIn("1 review card", res[0]["summary"])
+        guest = zivo_chat_tools.execute_actions([{"type": "create_mnemonic", "number": "4801"}], sid="s1", is_guest=True)
+        self.assertFalse(guest[0]["ok"])
+        self.assertIn("Sign in", guest[0]["error"])
 
 
 if __name__ == "__main__":

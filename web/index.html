@@ -5131,6 +5131,7 @@ html[data-theme="dark"] .voice-skip:hover{background:#203a63!important;border-co
 <link rel="stylesheet" href="/notes.css">
 <link rel="stylesheet" href="/audiobooks.css">
 <link rel="stylesheet" href="/diagrams.css">
+<link rel="stylesheet" href="/numbers.css">
 <link rel="stylesheet" href="/features/mcq_studio.css">
 <style id="zivoClarity">
 /* ═══════════════════════════════════════════════════════════════════════
@@ -8904,6 +8905,11 @@ html[data-theme="dark"] .tool-action-btn{background:#252a34;border-color:#3a4252
       <span class="side-nav-label" data-i18n="nav.diagrams">Diagrams</span>
       <span class="side-nav-key" aria-hidden="true">G</span>
     </button>
+    <button type="button" class="side-nav-item" data-page-link="numbers" title="Number memory (G then N)">
+      <span class="side-nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4.5" width="7" height="6.5" rx="1.8"/><rect x="13" y="4.5" width="7" height="6.5" rx="1.8"/><rect x="4" y="13" width="7" height="6.5" rx="1.8"/><path d="M13.6 15.1l2 2.2 4.2-4.6"/></svg></span>
+      <span class="side-nav-label" data-i18n="nav.numbers">Number memory</span>
+      <span class="side-nav-key" aria-hidden="true">N</span>
+    </button>
     <button type="button" class="side-nav-item" data-page-link="library" title="Study library (G then L)">
       <span class="side-nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15.5H7.5A2.5 2.5 0 0 0 5 21V5.5Z"/><path d="M5 18.5A2.5 2.5 0 0 1 7.5 16H19"/><path d="M9 7.5h6"/></svg></span>
       <span class="side-nav-label" data-i18n="nav.library">Study library</span>
@@ -9165,6 +9171,7 @@ html[data-theme="dark"] .tool-action-btn{background:#252a34;border-color:#3a4252
   <section id="pageNotes" class="app-page" data-page="notes" tabindex="-1" hidden></section>
   <section id="pageAudiobooks" class="app-page" data-page="audiobooks" tabindex="-1" hidden></section>
   <section id="pageDiagrams" class="app-page" data-page="diagrams" tabindex="-1" hidden></section>
+  <section id="pageNumbers" class="app-page" data-page="numbers" tabindex="-1" hidden></section>
   <section id="pageLibrary" class="app-page" data-page="library" tabindex="-1" hidden></section>
   <section id="pageSources" class="app-page" data-page="sources" tabindex="-1" hidden></section>
   <section id="pagePractice" class="app-page" data-page="practice" tabindex="-1" hidden></section>
@@ -9498,6 +9505,7 @@ html[data-theme="dark"] .tool-action-btn{background:#252a34;border-color:#3a4252
 <script defer src="/notes.js"></script>
 <script defer src="/audiobooks.js"></script>
 <script defer src="/diagrams.js"></script>
+<script defer src="/numbers.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const input = $('input'), sendBtn = $('sendBtn'), chatStopBtn = $('chatStopBtn'), waveBtn = $('waveBtn');
@@ -11591,7 +11599,119 @@ function lbBuildCodeReview(block, opts) {
   else if (typeof requestAnimationFrame === 'function') requestAnimationFrame(syncExplainHeight);
   return card;
 }
-const LB_BUILDERS = { timeline: lbBuildTimeline, compare: lbBuildCompare, terms: lbBuildTerms, steps: lbBuildSteps, flashcards: lbBuildFlashcards };
+function nmSpeakText(text, statusEl) {
+  const s = String(text || '').trim();
+  if (!s) return;
+  if (statusEl) { statusEl.className = 'nm-status'; statusEl.textContent = 'Preparing audio...'; }
+  fetch('/api/tts', {
+    method: 'POST', credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text: s.slice(0, 6000), speed: 1 })
+  }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d || {} }; }); })
+    .then(function (res) {
+      if (!res.ok || !res.data.audio_b64) throw new Error('Read aloud is unavailable right now.');
+      try {
+        const audio = new Audio('data:audio/wav;base64,' + res.data.audio_b64);
+        if (window.__nmAudio) { try { window.__nmAudio.pause(); } catch (e) {} }
+        window.__nmAudio = audio;
+        if (statusEl) { statusEl.className = 'nm-status'; statusEl.textContent = 'Playing the story aloud.'; }
+        audio.addEventListener('ended', function () { if (statusEl) { statusEl.textContent = ''; } });
+        audio.play().catch(function () { if (statusEl) { statusEl.className = 'nm-status is-error'; statusEl.textContent = 'Tap Play aloud again to hear the story.'; } });
+      } catch (e) {
+        if (statusEl) { statusEl.className = 'nm-status is-error'; statusEl.textContent = 'Read aloud is unavailable right now.'; }
+      }
+    }).catch(function (e) {
+      if (statusEl) { statusEl.className = 'nm-status is-error'; statusEl.textContent = (e && e.message) ? String(e.message) : 'Read aloud is unavailable right now.'; }
+    });
+}
+function lbBuildMnemonic(block, opts) {
+  opts = opts || {};
+  const number = String(block.number || '').trim();
+  const chunks = Array.isArray(block.chunks) ? block.chunks.slice(0, 20) : [];
+  if (!number || !chunks.length) return null;
+  const card = document.createElement('div');
+  card.className = 'lb-card lb-mnemonic-card';
+  card.appendChild(lbHead('Number memory', typeof block.title === 'string' ? block.title : ''));
+  const lead = document.createElement('div');
+  lead.className = 'nm-block-head';
+  const num = document.createElement('span'); num.className = 'nm-big-number'; num.textContent = number; lead.appendChild(num);
+  const meta = document.createElement('span'); meta.className = 'nm-meta-line';
+  meta.textContent = chunks.length + ' scene' + (chunks.length === 1 ? '' : 's') + ' - ' + number.length + ' digits';
+  lead.appendChild(meta);
+  card.appendChild(lead);
+  const list = document.createElement('div'); list.className = 'nm-chunks nm-block-chunks';
+  chunks.forEach(function (chunk, idx) {
+    const box = document.createElement('div'); box.className = 'nm-chunk-card';
+    const head = document.createElement('div'); head.className = 'nm-chunk-head';
+    const sceneLabel = document.createElement('span'); sceneLabel.className = 'nm-chunk-index'; sceneLabel.textContent = 'Scene ' + (idx + 1);
+    const digits = document.createElement('span'); digits.className = 'nm-chunk-digits'; digits.textContent = String(chunk.digits || '');
+    head.append(sceneLabel, digits); box.appendChild(head);
+    const scene = document.createElement('p'); scene.className = 'nm-chunk-scene'; scene.textContent = String(chunk.scene || ''); box.appendChild(scene);
+    const pegs = document.createElement('div'); pegs.className = 'nm-chunk-pegs';
+    (Array.isArray(chunk.pairs) ? chunk.pairs : []).forEach(function (p) {
+      if (!p) return;
+      const item = document.createElement('div'); item.className = 'nm-peg-mini';
+      const slot = document.createElement('span'); slot.className = 'nm-peg-slot'; slot.textContent = String(p.slot || '');
+      const code = document.createElement('span'); code.className = 'nm-peg-code'; code.textContent = String(p.initials || '');
+      const main = document.createElement('div'); main.className = 'nm-peg-mini-main';
+      const ch = document.createElement('b'); ch.textContent = String(p.character || 'Empty peg'); main.appendChild(ch);
+      if (p.action) { const act = document.createElement('span'); act.textContent = String(p.action); main.appendChild(act); }
+      item.append(slot, code, main); pegs.appendChild(item);
+    });
+    box.appendChild(pegs); list.appendChild(box);
+  });
+  card.appendChild(list);
+  if (block.story) {
+    const story = document.createElement('p'); story.className = 'nm-story-text nm-block-story';
+    story.textContent = String(block.story); card.appendChild(story);
+  }
+  const actions = document.createElement('div'); actions.className = 'nm-story-actions nm-block-actions';
+  const status = document.createElement('div'); status.className = 'nm-status'; status.setAttribute('role', 'status');
+  const copyBtn = document.createElement('button'); copyBtn.type = 'button'; copyBtn.className = 'pg-btn is-sm'; copyBtn.textContent = 'Copy story';
+  copyBtn.addEventListener('click', function () {
+    const text = String(block.story || '');
+    if (!text || typeof navigator === 'undefined' || !navigator.clipboard || !navigator.clipboard.writeText) return;
+    navigator.clipboard.writeText(text).then(function () { status.className = 'nm-status'; status.textContent = 'Story copied.'; }).catch(function () {});
+  });
+  const playBtn = document.createElement('button'); playBtn.type = 'button'; playBtn.className = 'pg-btn is-sm'; playBtn.textContent = 'Play aloud';
+  playBtn.addEventListener('click', function () { nmSpeakText(block.story || '', status); });
+  const openBtn = document.createElement('button'); openBtn.type = 'button'; openBtn.className = 'pg-btn is-sm'; openBtn.textContent = 'Open Number memory';
+  openBtn.addEventListener('click', function () { if (typeof navigatePage === 'function') navigatePage('numbers'); });
+  const saveBtn = document.createElement('button'); saveBtn.type = 'button'; saveBtn.className = 'pg-btn is-sm is-primary'; saveBtn.textContent = 'Save and practice';
+  let saved = false;
+  saveBtn.addEventListener('click', function () {
+    if (saved || saveBtn.disabled) return;
+    saveBtn.disabled = true; saveBtn.textContent = 'Saving...';
+    status.className = 'nm-status'; status.textContent = 'Saving the story and review cards...';
+    fetch('/api/mnemonics/stories', {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        number: number, chunk_size: Number(block.chunk_size) || 4,
+        title: typeof block.title === 'string' ? block.title : '',
+        story: block.story || '', source: 'chat', study: true
+      })
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d || {} }; }); })
+      .then(function (res) {
+        if (!res.ok || !res.data.ok) throw new Error((res.data && res.data.error) || 'Could not save that story.');
+        saved = true; saveBtn.textContent = 'Saved to Number memory';
+        const added = res.data.study && Number(res.data.study.added) || 0;
+        const existing = res.data.study && Number(res.data.study.existing) || 0;
+        status.className = 'nm-status';
+        status.textContent = 'Story saved. Added ' + added + ' review card' + (added === 1 ? '' : 's') + (existing ? ' (' + existing + ' already there)' : '') + '.';
+        try { if (typeof refreshReviewBadge === 'function') refreshReviewBadge(); } catch (e) {}
+      }).catch(function (e) {
+        saveBtn.disabled = false; saveBtn.textContent = 'Save and practice';
+        status.className = 'nm-status is-error';
+        status.textContent = (e && e.message) ? String(e.message) : 'Could not save that story right now.';
+      });
+  });
+  actions.append(copyBtn, playBtn, saveBtn, openBtn);
+  card.appendChild(actions);
+  card.appendChild(status);
+  return card;
+}
+const LB_BUILDERS = { timeline: lbBuildTimeline, compare: lbBuildCompare, terms: lbBuildTerms, steps: lbBuildSteps, flashcards: lbBuildFlashcards, mnemonic: lbBuildMnemonic };
 function buildStudyBlocks(blocks, opts) {
   opts = opts || {};
   if (!Array.isArray(blocks) || !blocks.length) return null;
@@ -11802,6 +11922,14 @@ function studyBlocksCopyText(blocks) {
       if (Array.isArray(b.hints) && b.hints.length) b.hints.forEach((h, i) => lines.push('  Hint ' + (i + 1) + ': ' + rp(h)));
       if (b.explanation) lines.push('  ' + rp(b.explanation));
       out.push(lines.join('\n'));
+    } else if (b.type === 'mnemonic') {
+      const lines = ['Number memory' + title + ': ' + rp(b.number || '')];
+      (Array.isArray(b.chunks) ? b.chunks : []).forEach((c, i) => {
+        const pairs = (Array.isArray(c.pairs) ? c.pairs : []).map(p => rp((p.slot || '') + ' ' + (p.character || '') + (p.action ? ' (' + p.action + ')' : ''))).join(' + ');
+        lines.push('  ' + (i + 1) + '. ' + rp(c.digits || '') + ': ' + pairs + (c.scene ? ' - ' + rp(c.scene) : ''));
+      });
+      if (b.story) lines.push('  Story: ' + rp(b.story));
+      out.push(lines.join('\n'));
     }
   });
   return out.join('\n\n');
@@ -11899,6 +12027,15 @@ function buildExportBlocksHtml(blocks) {
         (answers.length ? '<p class="ex"><b>Answer:</b> ' + answers.join(' <i>or</i> ') + '</p>' : '') +
         (Array.isArray(b.hints) && b.hints.length ? '<p class="ex"><b>Hints:</b> ' + b.hints.map((h, i) => (i + 1) + '. ' + txt(h)).join(' &nbsp; ') + '</p>' : '') +
         (b.explanation ? '<p class="ex">' + txt(b.explanation) + '</p>' : '') + '</section>';
+    } else if (b.type === 'mnemonic') {
+      if (!b.number) return;
+      const chunkRows = (Array.isArray(b.chunks) ? b.chunks : []).map(c => {
+        const pairs = (Array.isArray(c.pairs) ? c.pairs : []).map(p => '<span class="nm-chip">' + esc(String(p.slot || '')) + ' ' + txt(p.character || '') + (p.action ? ' - ' + txt(p.action) : '') + '</span>').join(' ');
+        return '<div class="nm-chunk-card"><div class="nm-chunk-head"><span class="nm-chunk-index">' + esc(String(c.digits || '')) + '</span><span class="nm-chunk-digits">' + txt(c.scene || '') + '</span></div><div class="nm-chunk-pegs">' + pairs + '</div></div>';
+      }).join('');
+      html += '<section class="blk">' + head('Number memory') + '<p class="pr-x"><b>' + txt(b.number) + '</b></p>' +
+        (chunkRows ? '<div class="nm-chunks">' + chunkRows + '</div>' : '') +
+        (b.story ? '<p class="ex">' + txt(b.story) + '</p>' : '') + '</section>';
     }
   });
   return html;
@@ -13199,6 +13336,7 @@ function applyChatToolActions(actions) {
   const artMap = {
     create_audiobook: 'audiobooks', create_audio_lesson: 'audiobooks',
     create_notes: 'notes', create_diagram: 'diagrams', create_quiz_pack: 'practice',
+    create_mnemonic: 'numbers',
     save_vocabulary: 'vocabulary', manage_plan: 'plan', cancel_job: 'jobs',
     set_preference: 'settings', rename_chat: 'tutor', navigate_ui: 'tutor', manage_item: 'library'
   };
@@ -13306,6 +13444,9 @@ function applyChatToolActions(actions) {
         if (act.page === 'audiobooks' && (act.book_id || act.id) && window.ZivoAudiobooks && typeof window.ZivoAudiobooks.open === 'function') {
           var openId = act.book_id || act.id;
           setTimeout(function () { try { window.ZivoAudiobooks.open(openId); } catch (e) {} }, 80);
+        }
+        if (act.page === 'numbers' && act.story_id && window.ZivoNumbers && typeof window.ZivoNumbers.openStory === 'function') {
+          setTimeout(function () { try { window.ZivoNumbers.openStory(act.story_id); } catch (e) {} }, 80);
         }
       });
       card.appendChild(goBtn);
@@ -15405,6 +15546,7 @@ const PAGE_META = {
   notes: { label: 'Notes studio', topbar: 'Notes studio', key: 'J' },
   audiobooks: { label: 'Audiobooks', topbar: 'Audiobooks', key: 'B' },
   diagrams: { label: 'Diagrams', topbar: 'Diagrams', key: 'G' },
+  numbers: { label: 'Number memory', topbar: 'Number memory', key: 'N' },
   library: { label: 'Study library', topbar: 'Study library', key: 'L' },
   sources: { label: 'Sources', topbar: 'Sources', key: 'F' },
   practice: { label: 'Practice hub', topbar: 'Practice', key: 'R' },
@@ -15429,6 +15571,7 @@ const PAGE_ICONS = {
   notes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.8h10.2l3.8 3.8v10.6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5.8a1 1 0 0 1 1-1Z"/><path d="M15.2 4.8v3.8H19"/><path d="M8.2 12h6.4M8.2 15.4h4.2"/><path d="M17.4 14.6l1.8 1.8-2.9 2.9-2.2.5.5-2.2 2.8-3Z"/></svg>',
   audiobooks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5.4A1.6 1.6 0 0 1 6.6 3.8h4.1v14.9H6.6A1.6 1.6 0 0 0 5 20.3V5.4Z"/><path d="M13.3 3.8h4.1A1.6 1.6 0 0 1 19 5.4v14.9a1.6 1.6 0 0 0-1.6-1.6h-4.1V3.8Z"/><path d="M8.6 7.4h.9M15.6 7.4h.9M8.6 10.4h.9M15.6 10.4h.9"/></svg>',
   diagrams: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.4" y="8" width="6" height="8" rx="1.6"/><rect x="14.6" y="4.6" width="6" height="6.4" rx="1.6"/><rect x="14.6" y="13" width="6" height="6.4" rx="1.6"/><path d="M9.4 10.4h2.6l2.6-2.9M11.4 13.2l3.2 2.8"/></svg>',
+  numbers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4.5" width="7" height="6.5" rx="1.8"/><rect x="13" y="4.5" width="7" height="6.5" rx="1.8"/><rect x="4" y="13" width="7" height="6.5" rx="1.8"/><path d="M13.6 15.1l2 2.2 4.2-4.6"/></svg>',
   library: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15.5H7.5A2.5 2.5 0 0 0 5 21V5.5Z"/><path d="M5 18.5A2.5 2.5 0 0 1 7.5 16H19"/><path d="M9 7.5h6"/></svg>',
   progress: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17.5l5-6 4 3 6.5-8"/><path d="M15.5 6.5h4v4"/><path d="M4 20.5h16"/></svg>',
   jobs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v4.8l3.2 1.8"/></svg>',
@@ -15442,8 +15585,8 @@ const PAGE_ICONS = {
   moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 14.3A8.4 8.4 0 0 1 9.7 3.8 8.4 8.4 0 1 0 20.2 14.3Z"/></svg>',
   auto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="7.5"/><path d="M12 4.5a7.5 7.5 0 0 1 0 15Z" fill="currentColor" stroke="none"/></svg>'
 };
-const LIBRARY_TYPE_ORDER = ['flowchart', 'mindmap', 'timeline', 'compare', 'terms', 'steps', 'flashcards', 'codereview', 'cloze', 'shortanswer', 'worked', 'quiz', 'diagram'];
-const LIBRARY_TYPE_LABELS = {flowchart:'Flowcharts', mindmap:'Mind maps', timeline:'Timelines', compare:'Compare tables', terms:'Key terms', steps:'Steps', flashcards:'Flashcards', codereview:'Code review', cloze:'Cloze', shortanswer:'Short answer', worked:'Worked solutions', quiz:'Quick checks', diagram:'Diagrams'};
+const LIBRARY_TYPE_ORDER = ['flowchart', 'mindmap', 'timeline', 'compare', 'terms', 'steps', 'flashcards', 'codereview', 'cloze', 'shortanswer', 'worked', 'mnemonic', 'quiz', 'diagram'];
+const LIBRARY_TYPE_LABELS = {flowchart:'Flowcharts', mindmap:'Mind maps', timeline:'Timelines', compare:'Compare tables', terms:'Key terms', steps:'Steps', flashcards:'Flashcards', codereview:'Code review', cloze:'Cloze', shortanswer:'Short answer', worked:'Worked solutions', mnemonic:'Number memory', quiz:'Quick checks', diagram:'Diagrams'};
 
 function wsNode(tag, cls, text) {
   const node = document.createElement(tag);
@@ -15479,6 +15622,7 @@ window.ZIVO_TOOL_ART = {
   notes: '/site/assets/tools/notes.svg',
   audiobooks: '/site/assets/tools/audiobooks.svg',
   diagrams: '/site/assets/tools/diagrams.webp',
+  numbers: '/site/assets/tools/numbers.svg',
   practice: '/site/assets/tools/practice.webp',
   progress: '/site/assets/tools/progress.webp',
   jobs: '/site/assets/tools/jobs.webp',
@@ -15636,6 +15780,8 @@ function navigatePage(page, opts) {
     if (window.ZivoAudiobooks && typeof window.ZivoAudiobooks.load === 'function') window.ZivoAudiobooks.load();
   } else if (page === 'diagrams') {
     if (window.ZivoDiagrams && typeof window.ZivoDiagrams.load === 'function') window.ZivoDiagrams.load();
+  } else if (page === 'numbers') {
+    if (window.ZivoNumbers && typeof window.ZivoNumbers.load === 'function') window.ZivoNumbers.load();
   } else if (page === 'library') {
     loadLibraryPage();
   } else if (page === 'sources') {
@@ -17155,6 +17301,7 @@ const SHORTCUT_GROUPS = [
     { title: 'Review', hint: 'Due queue, mastery and recent attempts', keys: ['G', 'then', 'V'] },
     { title: 'Notes studio', hint: 'YouTube, PDF or text into handwritten notes, revision sheets, flashcards and quizzes', keys: ['G', 'then', 'J'] },
     { title: 'Diagrams', hint: 'Clear diagrams and cartoon explainers from prompts, notes or sources', keys: ['G', 'then', 'G'] },
+    { title: 'Number memory', hint: 'Remember any number with 00-99 character and action pegs', keys: ['G', 'then', 'N'] },
     { title: 'Study library', hint: 'Saved study aids, quizzes and diagrams', keys: ['G', 'then', 'L'] },
     { title: 'Sources', hint: 'Persistent document shelf and previews', keys: ['G', 'then', 'F'] },
     { title: 'Practice hub', hint: 'Question bank, quiz packs, plan and mock exams', keys: ['G', 'then', 'R'] },
@@ -17825,6 +17972,7 @@ function getCmdkItems() {
     { id: 'page-notes', group: 'Pages', title: 'Notes studio', hint: 'Turn YouTube lectures, PDFs or text into handwritten notes, revision sheets, flashcards and quizzes', keys: ['G', 'J'], icon: 'notes', run: function() { navigatePage('notes'); } },
     { id: 'page-audiobooks', group: 'Pages', title: 'Audiobooks', hint: 'Turn a PDF, Word file or any text into a narrated audiobook and download it', keys: ['G', 'B'], icon: 'audiobooks', run: function() { navigatePage('audiobooks'); } },
     { id: 'page-diagrams', group: 'Pages', title: 'Diagrams', hint: 'Clear diagrams and cartoon explainers from prompts, notes or sources', keys: ['G', 'G'], icon: 'diagrams', run: function() { navigatePage('diagrams'); } },
+    { id: 'page-numbers', group: 'Pages', title: 'Number memory', hint: '00-99 peg table, number story encoder and drills', keys: ['G', 'N'], icon: 'numbers', run: function() { navigatePage('numbers'); } },
     { id: 'page-library', group: 'Pages', title: 'Study library', hint: 'Saved flashcards, diagrams, quizzes and code reviews', keys: ['G', 'L'], icon: 'library', run: function() { navigatePage('library'); } },
     { id: 'page-sources', group: 'Pages', title: 'Sources', hint: 'Source shelf: persistent documents, collections and previews', keys: ['G', 'F'], icon: 'sources', run: function() { navigatePage('sources'); } },
     { id: 'page-practice', group: 'Pages', title: 'Practice hub', hint: 'Question bank, quiz packs, study plan, mock exams and Anki export', keys: ['G', 'R'], icon: 'practice', run: function() { navigatePage('practice'); } },
@@ -18304,7 +18452,7 @@ function closeCmdk(refocus) {
 
 /* ── G-prefix chord shortcuts and global shortcut listener ──────────── */
 let chordPending = false, chordTimer = 0;
-const CHORD_ROUTES = { h: 'tutor', t: 'today', e: 'explore', v: 'review', w: 'writing', d: 'speaking', j: 'notes', b: 'audiobooks', g: 'diagrams', l: 'library', f: 'sources', r: 'practice', c: 'plan', p: 'progress', q: 'jobs', u: 'vocabulary', m: 'profile', a: 'account', s: 'settings', i: 'help', k: 'shortcuts' };
+const CHORD_ROUTES = { h: 'tutor', t: 'today', e: 'explore', v: 'review', w: 'writing', d: 'speaking', j: 'notes', b: 'audiobooks', g: 'diagrams', n: 'numbers', l: 'library', f: 'sources', r: 'practice', c: 'plan', p: 'progress', q: 'jobs', u: 'vocabulary', m: 'profile', a: 'account', s: 'settings', i: 'help', k: 'shortcuts' };
 function clearChord() {
   chordPending = false;
   if (chordTimer) { try { clearTimeout(chordTimer); } catch (e) {} chordTimer = 0; }
@@ -23953,7 +24101,7 @@ function uiSafeFocus(target, fallback) {
    Account and Help. Each page keeps the flat solid-surface system and
    uses the existing authenticated workspace APIs.
    ═══════════════════════════════════════════════════════════════════════ */
-const MOBILE_STRIP_PAGES = ['tutor', 'today', 'review', 'library', 'notes', 'diagrams', 'practice', 'progress'];
+const MOBILE_STRIP_PAGES = ['tutor', 'today', 'review', 'library', 'notes', 'diagrams', 'numbers', 'practice', 'progress'];
 function renderMobilePageStrip() {
   const strip = $('mobilePageStrip'); if (!strip) return;
   strip.hidden = false;
@@ -27581,7 +27729,7 @@ if (initHistoryHash) {
     if (b.dataset && b.dataset.pageLink) all[b.dataset.pageLink] = b;
   });
   var sections = [
-    { id: 'workspace', label: 'Workspace', pages: ['tutor', 'today', 'review', 'library', 'notes', 'audiobooks', 'diagrams', 'practice', 'progress', 'jobs'] },
+    { id: 'workspace', label: 'Workspace', pages: ['tutor', 'today', 'review', 'library', 'notes', 'audiobooks', 'diagrams', 'numbers', 'practice', 'progress', 'jobs'] },
     { id: 'study', label: 'Study tools', pages: ['explore', 'sources', 'plan', 'vocabulary'] },
     { id: 'coaches', label: 'Coaches', pages: ['writing', 'speaking'] },
     { id: 'account', label: 'Account', pages: ['profile', 'account', 'settings', 'help', 'shortcuts'] }
@@ -27595,6 +27743,7 @@ if (initHistoryHash) {
     notes: 'Handwritten notes and sheets',
     audiobooks: 'Narrated books and chapters',
     diagrams: 'Visual and cartoon explainers',
+    numbers: 'Number pegs, stories and drills',
     practice: 'Quizzes, drills and exams',
     progress: 'Streaks, pace and charts',
     jobs: 'Background tasks and runs',

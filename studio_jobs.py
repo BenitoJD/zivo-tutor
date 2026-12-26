@@ -17,7 +17,9 @@ import diagrams_studio
 import history_db
 import job_runner
 import learning_blocks
+import mnemonic_db
 import notes_studio
+import number_memory
 import remediation
 import tenant
 
@@ -28,6 +30,7 @@ HANDLER_KINDS = (
     "diagram_studio_refine",
     "pregen_hint",
     "quiz_pack_generate",
+    "mnemonic_weave",
 )
 
 _HANDLER_LOCK = threading.Lock()
@@ -511,6 +514,46 @@ def _handle_quiz_pack_generate(schema: str, payload: Any, ctx: Any) -> Dict[str,
     }
 
 
+def _handle_mnemonic_weave(schema: str, payload: Any, ctx: Any) -> Dict[str, Any]:
+    app = _app()
+    data = payload if isinstance(payload, dict) else {}
+    try:
+        story_id = int(data.get("story_id") or 0)
+    except (TypeError, ValueError):
+        story_id = 0
+    if story_id <= 0:
+        raise RuntimeError("Story id is missing")
+    number = str(data.get("number") or "")
+    title = str(data.get("title") or "")
+    chunks = data.get("chunks") if isinstance(data.get("chunks"), list) else []
+    try:
+        prompt = number_memory.build_weave_prompt(number, chunks, title)
+    except ValueError as exc:
+        raise RuntimeError(str(exc)[:280])
+    try:
+        r = call_runner(
+            app.run_mnemonic_weaver, prompt, thinking="low",
+            cancel_event=getattr(ctx, "cancel_event", None),
+            deadline_at=getattr(ctx, "deadline_at", None),
+        )
+    except Exception as e:
+        raise RuntimeError("Story weaving failed: " + str(e)[:280])
+    try:
+        parsed = number_memory.parse_weave_reply((r or {}).get("text") or "")
+    except ValueError:
+        raise RuntimeError("Story weaver returned unusable text. Please try again.")
+    try:
+        out = mnemonic_db.update_story(story_id, {"title": parsed["title"], "story": parsed["story"]}, source="ai")
+    except Exception as e:
+        raise RuntimeError("History database unavailable: " + str(e)[:220])
+    return {
+        "ok": True,
+        "story": out["story"],
+        "story_id": story_id,
+        "seconds": round(float((r or {}).get("seconds") or 0.0), 2),
+    }
+
+
 def ensure_handlers() -> bool:
     """Register handler callbacks once per process (idempotent)."""
     global _REGISTERED
@@ -522,6 +565,7 @@ def ensure_handlers() -> bool:
             "diagram_studio_refine": _handle_diagram_studio_refine,
             "pregen_hint": _handle_pregen_hint,
             "quiz_pack_generate": _handle_quiz_pack_generate,
+            "mnemonic_weave": _handle_mnemonic_weave,
         }
         for kind, fn in handlers.items():
             if not job_runner.has_handler(kind):
@@ -595,6 +639,11 @@ def submit_diagram_refine_job(payload: Dict[str, Any]) -> Dict[str, Any]:
 def submit_quiz_pack_job(payload: Dict[str, Any]) -> Dict[str, Any]:
     ensure_handlers()
     return job_runner.submit(_schema(), "quiz_pack_generate", _clean_json(payload), max_attempts=2)
+
+
+def submit_mnemonic_weave_job(payload: Dict[str, Any]) -> Dict[str, Any]:
+    ensure_handlers()
+    return job_runner.submit(_schema(), "mnemonic_weave", _clean_json(payload), max_attempts=2)
 
 
 def pregen_job_status(item_id: Any) -> Optional[Dict[str, Any]]:

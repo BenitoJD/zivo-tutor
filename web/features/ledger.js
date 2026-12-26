@@ -5,7 +5,7 @@
   if (window.__zflLedgerLoaded) return;
   window.__zflLedgerLoaded = true;
 
-  var TYPED_KINDS = { cloze: 1, shortanswer: 1, worked: 1, codereview: 1, oral: 1 };
+  var TYPED_KINDS = { cloze: 1, shortanswer: 1, worked: 1, codereview: 1, oral: 1, mnemonic: 1 };
   var insightsCache = { data: null, at: 0, pending: null, waiters: [] };
   var examMissState = {};
   var observerScheduled = false;
@@ -364,7 +364,7 @@
   // Typed review cards
   // ---------------------------------------------------------------------
   function kindLabel(kind) {
-    return { cloze: 'Cloze', shortanswer: 'Short answer', worked: 'Worked solution', codereview: 'Code review', oral: 'Say it back' }[kind] || 'Review card';
+    return { cloze: 'Cloze', shortanswer: 'Short answer', worked: 'Worked solution', codereview: 'Code review', oral: 'Say it back', mnemonic: 'Number memory' }[kind] || 'Review card';
   }
 
   function getReviewStateSafe() {
@@ -675,6 +675,66 @@
         card.appendChild(oActs);
       }
       if (st.submitting) card.appendChild(el('p', 'review-progress-label', 'Checking your explanation...'));
+      addError(); feedbackBlock();
+    } else if (item.kind === 'mnemonic') {
+      var mode = String(payload.mode || '').toLowerCase();
+      var headingText = '';
+      if (mode === 'digit_to_peg') headingText = 'Which peg is ' + String(item.prompt || '') + '?';
+      else if (mode === 'peg_to_digit') headingText = String(payload.character || item.prompt || 'Number peg');
+      else if (mode === 'scene_to_digits') headingText = 'Which number does this scene stand for?';
+      else headingText = item.prompt || 'Number memory';
+      card.appendChild(el('h3', 'review-question zfl-typed-prompt', headingText));
+      if (mode === 'digit_to_peg') {
+        card.appendChild(el('p', 'zfl-typed-text', 'Type the character name or its two initials.'));
+      } else if (mode === 'peg_to_digit') {
+        if (payload.character) {
+          var pegLine = String(payload.character) + (payload.initials ? ' (' + String(payload.initials) + ')' : '') +
+            (payload.action ? ' - ' + String(payload.action) : '');
+          card.appendChild(el('p', 'zfl-typed-text', pegLine));
+        }
+        card.appendChild(el('p', 'zfl-typed-text', 'Type the two digits that make this peg.'));
+      } else if (mode === 'scene_to_digits') {
+        card.appendChild(el('p', 'zfl-typed-text', String(item.prompt || '')));
+        var scenePegs = Array.isArray(payload.pegs) ? payload.pegs : [];
+        if (scenePegs.length) {
+          var scenePegText = scenePegs.map(function (p) {
+            return String((p && p.character) || '') + (p && p.action ? ' (' + String(p.action) + ')' : '');
+          }).join(' + ');
+          if (scenePegText) card.appendChild(el('p', 'zfl-label', scenePegText));
+        }
+        card.appendChild(el('p', 'zfl-typed-text', 'Type the digits for this scene in order. Leading zeros count.'));
+      }
+      var mWrap = el('div', 'zfl-field');
+      mWrap.appendChild(el('label', 'zfl-label', mode === 'peg_to_digit' || mode === 'scene_to_digits' ? 'Digits' : 'Character or initials'));
+      var mInput = el('input', 'zfl-input');
+      mInput.type = 'text';
+      mInput.autocomplete = 'off';
+      mInput.value = draft.text || '';
+      mInput.disabled = disabled;
+      mInput.addEventListener('input', function () { draft.text = mInput.value; });
+      mInput.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') {
+          ev.preventDefault();
+          if (!st.submitting && !st.result) {
+            if (!String(draft.text || '').trim()) { st.submitError = 'Type an answer first.'; doRenderOverlay(); return; }
+            submit('/api/review/attempt', { response: draft.text }, item.kind);
+          }
+        }
+      });
+      mWrap.appendChild(mInput);
+      card.appendChild(mWrap);
+      if (!res && !st.submitting) {
+        var mActs = el('div', 'zfl-typed-actions');
+        var mBtn = el('button', 'pg-btn is-primary', 'Check');
+        mBtn.type = 'button';
+        mBtn.addEventListener('click', function () {
+          if (!String(draft.text || '').trim()) { st.submitError = 'Type an answer first.'; doRenderOverlay(); return; }
+          submit('/api/review/attempt', { response: draft.text }, item.kind);
+        });
+        mActs.appendChild(mBtn);
+        card.appendChild(mActs);
+      }
+      if (st.submitting) card.appendChild(el('p', 'review-progress-label', 'Checking your answer...'));
       addError(); feedbackBlock();
     } else {
       card.appendChild(el('h3', 'review-question zfl-typed-prompt', item.prompt || 'Review card'));

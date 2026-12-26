@@ -13,19 +13,21 @@ from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 import history_db
 import learning_blocks
+import number_memory
 import oral_recall
 import practice_blocks
 import remediation
 import retention
 import review_scheduler
 
-ALLOWED_KINDS = ("quiz", "flashcard", "cloze", "shortanswer", "worked", "codereview", "oral")
+ALLOWED_KINDS = ("quiz", "flashcard", "cloze", "shortanswer", "worked", "codereview", "oral", "mnemonic")
 OP_ID_RE = re.compile(r"^[A-Za-z0-9_-]{8,96}$")
 _LONG_DASH_RE = re.compile(r"[\u2012\u2013\u2014\u2015]")
 _BLANK_RE = re.compile(r"\{\{([^{}]+)\}\}")
 _PRIVATE_PAYLOAD_KEYS = frozenset({
     "accepted", "answers", "answer", "numeric", "line", "line_end", "fix",
     "explanation", "hint", "keywords", "bug_line", "correct_answer",
+    "expected", "slot", "slot_digits", "chunk_digits",
 })
 
 
@@ -104,6 +106,7 @@ def _default_card_type(kind: Any) -> str:
         "worked": "worked",
         "codereview": "bug",
         "oral": "say_back",
+        "mnemonic": "mnemonic",
     }.get(kind, "choice")
 
 
@@ -219,6 +222,27 @@ def public_payload(row_or_kind: Any, payload: Any = None) -> Dict[str, Any]:
             "prompt": _clean_text(raw.get("prompt") or prompt, 1000),
             "rubric": labels,
         }
+    if kind == "mnemonic":
+        mode = str(raw.get("mode") or "").strip().lower()
+        out: Dict[str, Any] = {"mode": mode}
+        if raw.get("set_id") is not None:
+            out["set_id"] = raw.get("set_id")
+        if raw.get("story_id") is not None:
+            out["story_id"] = raw.get("story_id")
+        if mode == "peg_to_digit":
+            out["character"] = _clean_text(raw.get("character"), 80)
+            out["action"] = _clean_text(raw.get("action"), 160)
+            out["initials"] = _clean_text(raw.get("initials"), 12)
+        elif mode == "scene_to_digits":
+            pegs = []
+            for p in (raw.get("pairs") if isinstance(raw.get("pairs"), list) else [])[:4]:
+                if isinstance(p, Mapping):
+                    pegs.append({
+                        "character": _clean_text(p.get("character"), 80),
+                        "action": _clean_text(p.get("action"), 160),
+                    })
+            out["pegs"] = pegs
+        return out
     out = _strip_private_payload(raw)
     return out if isinstance(out, dict) else {}
 
@@ -588,6 +612,27 @@ def _prepare_attempt(conn, item: Mapping[str, Any], response: Any) -> Dict[str, 
         return out
     if kind == "flashcard":
         raise ValueError("use the review grade endpoint for flashcards")
+    if kind == "mnemonic":
+        if isinstance(response, bool) or not isinstance(response, str):
+            raise ValueError("response must be a non-empty string")
+        raw_payload = item.get("payload") if isinstance(item.get("payload"), dict) else {}
+        grade_res = number_memory.grade_mnemonic_response(raw_payload, response)
+        correct = bool(grade_res.get("correct"))
+        grade = "good" if correct else "again"
+        explanation = str(item.get("explanation") or item.get("prompt") or explanation)
+        detail = {
+            "kind": "mnemonic", "mode": grade_res.get("mode"),
+            "grade": _json_safe(grade_res), "reason": str(grade_res.get("reason") or ""),
+            "expected": grade_res.get("expected"), "correct": correct,
+            "score": 1.0 if correct else 0.0,
+        }
+        out.update({
+            "correct": correct, "grade": grade, "score": 1.0 if correct else 0.0,
+            "detail": detail, "explanation": explanation, "selected": None,
+            "response_clean": response, "answer_idx": None,
+            "extra": {"expected": grade_res.get("expected")},
+        })
+        return out
     if kind in ("cloze", "shortanswer", "worked"):
         block, _msg = _load_source_block(conn, item)
         if block is None:

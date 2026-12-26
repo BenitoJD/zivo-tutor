@@ -76,19 +76,25 @@ class SchemaWaveTests(unittest.TestCase):
                 for table in ('doc_citations', 'reading_attempts', 'jobs', 'client_ops',
                               'audio_lessons', 'language_drill_attempts', 'goal_space_collections',
                               'share_links', 'report_shares', 'api_tokens', 'webhook_deliveries',
-                              'event_marks', 'busy_blocks', 'safety_reports'):
+                              'event_marks', 'busy_blocks', 'safety_reports',
+                              'mnemonic_sets', 'mnemonic_pegs', 'mnemonic_stories'):
                     self.assertIn(table, tables, table)
                 constraint = conn.execute(
                     "SELECT pg_get_constraintdef(oid) AS d FROM pg_constraint "
-                    "WHERE conrelid = 'review_items'::regclass AND conname = 'review_items_kind_v19'"
+                    "WHERE conrelid = 'review_items'::regclass AND conname = 'review_items_kind_v28'"
                 ).fetchone()
                 self.assertIsNotNone(constraint)
                 self.assertIn('cloze', constraint['d'])
                 self.assertIn('oral', constraint['d'])
+                self.assertIn('mnemonic', constraint['d'])
                 # The widened CHECK accepts new kinds and rejects unknown ones.
                 conn.execute(
                     "INSERT INTO review_items (item_key, kind, prompt) VALUES (%s, 'cloze', 'x')",
                     ('wave-check-ok-' + uuid.uuid4().hex,),
+                )
+                conn.execute(
+                    "INSERT INTO review_items (item_key, kind, prompt) VALUES (%s, 'mnemonic', '48')",
+                    ('wave-check-mnemonic-' + uuid.uuid4().hex,),
                 )
                 with self.assertRaises(Exception):
                     conn.execute(
@@ -116,7 +122,8 @@ class SchemaWaveTests(unittest.TestCase):
                 self.assertIn(table, exported, 'tenant table missing from _EXPORT_TABLES: ' + table)
             for table in ('safety_reports', 'doc_citations', 'reading_attempts', 'audio_lessons',
                           'language_drill_attempts', 'share_links', 'report_shares', 'webhook_deliveries',
-                          'busy_blocks', 'goal_space_collections', 'client_ops', 'jobs', 'event_marks'):
+                          'busy_blocks', 'goal_space_collections', 'client_ops', 'jobs', 'event_marks',
+                          'mnemonic_sets', 'mnemonic_pegs', 'mnemonic_stories'):
                 self.assertIn(table, exported, table)
             serial = set(history_db._SERIAL_TABLES)
             for table in ('safety_reports', 'doc_citations', 'reading_attempts', 'audio_lessons',

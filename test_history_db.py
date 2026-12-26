@@ -1836,7 +1836,7 @@ class WorkspacePagesDbAndApiTests(HistoryDbBase):
         self.assertEqual(lib['items'], [])
         self.assertEqual(lib['total_items'], 0)
         self.assertEqual(set(lib['counts'].keys()),
-                         {'flowchart', 'mindmap', 'timeline', 'compare', 'terms', 'steps', 'flashcards', 'codereview', 'cloze', 'shortanswer', 'worked', 'graph', 'sql', 'quiz', 'diagram'})
+                         {'flowchart', 'mindmap', 'timeline', 'compare', 'terms', 'steps', 'flashcards', 'codereview', 'cloze', 'shortanswer', 'worked', 'graph', 'sql', 'mnemonic', 'quiz', 'diagram'})
         data = history_db.insights()
         self.assertEqual(data['totals']['sessions'], 0)
         self.assertEqual(data['totals']['messages'], 0)
@@ -2079,7 +2079,7 @@ class LearnerMemoryDbAndApiTests(HistoryDbBase):
         h = _FakeHandler()
         with mock.patch.object(tutor_app.history_db, 'get_learner_profile', return_value=profile), \
              mock.patch.object(tutor_app.history_db, 'list_learner_memories', side_effect=[
-                 [mem], [mem, {'id': 8, 'text': 'Builds a Python project.', 'kind': 'goal', 'source': 'chat', 'created_at': 'y', 'updated_at': 'y'}]]), \
+                 [mem], [mem], [mem, {'id': 8, 'text': 'Builds a Python project.', 'kind': 'goal', 'source': 'chat', 'created_at': 'y', 'updated_at': 'y'}]]), \
              mock.patch.object(tutor_app, 'run_tutor_turn', return_value=turn) as rt, \
              mock.patch.object(tutor_app, 'pi_session_exists', return_value=True), \
              mock.patch.object(tutor_app, 'tts_b64', return_value=('', 0.0, 0.0)), \

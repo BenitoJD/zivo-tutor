@@ -249,6 +249,7 @@ jobs:
           node qa_thinking_ui.js
           node qa_explanation_prominence.js
           node qa_orb_voice_gate.js
+          node qa_numbers.js
 
   deploy:
     name: Deploy to production

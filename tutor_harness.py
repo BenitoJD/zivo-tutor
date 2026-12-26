@@ -57,6 +57,7 @@ MCQ_STUDIO_SYSTEM_FILE = TUTOR_WORK / "mcq_studio_system.md"
 READING_SYSTEM_FILE = TUTOR_WORK / "reading_system.md"
 SELECTION_SYSTEM_FILE = TUTOR_WORK / "selection_system.md"
 NOTES_SYSTEM_FILE = TUTOR_WORK / "notes_system.md"
+MNEMONIC_SYSTEM_FILE = TUTOR_WORK / "mnemonic_system.md"
 DIAGRAMS_SYSTEM_FILE = TUTOR_WORK / "diagrams_system.md"
 AUDIOBOOK_SYSTEM_FILE = TUTOR_WORK / "audiobook_system.md"
 AUDIOBOOK_CLEANUP_SYSTEM_FILE = TUTOR_WORK / "audiobook_cleanup_system.md"
@@ -172,6 +173,7 @@ def _acquire_quiz_slot(cancel_event=None, timeout: Optional[float] = None):
 
 _SELECTION_LOCK = threading.Lock()
 _NOTES_LOCK = threading.Lock()
+_MNEMONIC_LOCK = threading.Lock()
 _DIAGRAMS_LOCK = threading.Lock()
 _AUDIOBOOK_LOCK = threading.Lock()
 _AUDIOBOOK_CLEAN_LOCK = threading.Lock()
@@ -606,6 +608,11 @@ def set_notes_system_prompt(text: str) -> None:
     _write_static_prompt(NOTES_SYSTEM_FILE, text, "notes system prompt")
 
 
+def set_mnemonic_system_prompt(text: str) -> None:
+    """Write the static Number memory story-weaver policy for isolated Pi runs."""
+    _write_static_prompt(MNEMONIC_SYSTEM_FILE, text, "mnemonic system prompt")
+
+
 def set_diagrams_system_prompt(text: str) -> None:
     """Write the static Diagrams studio policy for isolated Pi diagram generation."""
     _write_static_prompt(DIAGRAMS_SYSTEM_FILE, text, "diagrams system prompt")
@@ -712,6 +719,13 @@ def pi_selection_available() -> bool:
 def pi_notes_available() -> bool:
     try:
         return bool(PI_BIN.exists() and NOTES_SYSTEM_FILE.exists() and _api_key())
+    except Exception:
+        return False
+
+
+def pi_mnemonic_available() -> bool:
+    try:
+        return bool(PI_BIN.exists() and MNEMONIC_SYSTEM_FILE.exists() and _api_key())
     except Exception:
         return False
 
@@ -1357,6 +1371,19 @@ def run_notes_architect(prompt: str, thinking: Optional[str] = None, *,
             NOTES_SYSTEM_FILE, prompt, thinking, prefix="notes", session_prefix="notes",
             role="notes", label="notes architect", default_thinking="medium",
             require_available=pi_notes_available, timeout=timeout, cancel_event=cancel_event,
+        )
+
+
+def run_mnemonic_weaver(prompt: str, thinking: Optional[str] = None, *,
+                        timeout: Optional[float] = None, timeout_sec: Optional[float] = None,
+                        cancel_event: Optional[threading.Event] = None) -> Dict[str, Any]:
+    """Run one isolated Pi Number memory story-weaver turn (serialized, no tools)."""
+    timeout, cancel_event = _turn_limits(timeout, timeout_sec, cancel_event)
+    with _MNEMONIC_LOCK:
+        return _run_isolated_pi_turn(
+            MNEMONIC_SYSTEM_FILE, prompt, thinking, prefix="mnemonic", session_prefix="mnemonic",
+            role="mnemonic", label="mnemonic weaver", default_thinking="low",
+            require_available=pi_mnemonic_available, timeout=timeout, cancel_event=cancel_event,
         )
 
 

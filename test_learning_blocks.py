@@ -963,7 +963,7 @@ class StudyBlockNormalizationTests(unittest.TestCase):
         self.assertIn('Speed - how fast - changes.', block['items'][0]['meaning'])
 
     def test_every_study_type_has_a_normalizer(self):
-        self.assertEqual(set(STUDY_TYPES), {'flowchart', 'mindmap', 'timeline', 'compare', 'terms', 'steps', 'flashcards', 'codereview', 'cloze', 'shortanswer', 'worked', 'graph', 'sql'})
+        self.assertEqual(set(STUDY_TYPES), {'flowchart', 'mindmap', 'timeline', 'compare', 'terms', 'steps', 'flashcards', 'codereview', 'cloze', 'shortanswer', 'worked', 'graph', 'sql', 'mnemonic'})
         for sample in (FLOWCHART, MINDMAP, TIMELINE, COMPARE, TERMS, STEPS, FLASHCARDS, CODEREVIEW, CLOZE, SHORTANSWER, WORKED):
             block, err = normalize_study_block(sample)
             self.assertIsNone(err, sample['type'])

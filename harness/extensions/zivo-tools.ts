@@ -24,7 +24,7 @@ const CONTEXT_FILE = (process.env.ZIVO_CONTEXT_FILE || "").trim();
 
 const VALID_PAGES = [
 	"tutor", "tools", "today", "explore", "review", "notes", "audiobooks",
-	"diagrams", "library", "sources", "practice", "plan", "progress", "jobs",
+	"diagrams", "numbers", "library", "sources", "practice", "plan", "progress", "jobs",
 	"vocabulary", "writing", "speaking", "profile", "account", "settings",
 	"help", "shortcuts",
 ] as const;
@@ -254,6 +254,126 @@ export default function zivoTools(pi: ExtensionAPI) {
 						: "Action queue unavailable this turn.",
 				}],
 				details: { ok: wrote, kind },
+			};
+		},
+	});
+
+	pi.registerTool({
+		name: "encode_number",
+		label: "Encode a number with the learner's peg table",
+		description:
+			"Turn any number (phone number, PIN, date, constant digits, long digit string) into chunks of the learner's " +
+			"00-99 character + action pegs with a ready scene and order-preserving story skeleton. Call this before answering " +
+			"any request to remember, memorize or encode a number, then copy its chunks into a mnemonic study block.",
+		promptSnippet:
+			"encode_number: encode any number into the learner's exact 00-99 peg characters, actions, chunks and story before answering with a mnemonic study block",
+		promptGuidelines: [
+			"Call encode_number first whenever the learner wants to remember a number, a phone number, a PIN, a date or digit constant.",
+			"Copy the returned chunks verbatim into the mnemonic study block: never invent or rename peg characters or actions.",
+			"Use the returned story as the mnemonic story unless the learner asks for a fresh wording.",
+		],
+		parameters: Type.Object({
+			number: Type.String({ description: "The number to encode. Digits with spaces, commas, dots or hyphens are accepted; leading zeros are kept." }),
+			chunk_size: Type.Optional(Type.Integer({ description: "Chunk size in digits: 2, 4, 6 or 8. Defaults to 4." })),
+		}),
+		async execute(_id: string, params: any) {
+			const snap = readSnapshot();
+			const nm = snap && typeof snap === "object" ? snap.number_memory : null;
+			if (!nm || typeof nm !== "object") {
+				return { content: [{ type: "text", text: "The number peg table is unavailable this turn." }], details: { ok: false } };
+			}
+			const raw = String(params?.number ?? "").trim();
+			const digits = raw.replace(/[\s,._\-'"]+/g, "");
+			if (!/^\d{1,200}$/.test(digits)) {
+				return { content: [{ type: "text", text: "number must contain 1 to 200 digits (spaces, commas, dots and hyphens are ok)." }], details: { ok: false } };
+			}
+			const requested = Number(params?.chunk_size ?? 4);
+			const chunkSize = [2, 4, 6, 8].includes(requested) ? requested : 4;
+			const pegs = (nm.pegs && typeof nm.pegs === "object") ? nm.pegs : {};
+			const letters = (nm.digit_letters && typeof nm.digit_letters === "object")
+				? nm.digit_letters
+				: { "0": "O", "1": "A", "2": "B", "3": "C", "4": "D", "5": "E", "6": "S", "7": "H", "8": "G", "9": "N" };
+			const pairs: any[] = [];
+			for (let i = 0; i < digits.length; i += 2) {
+				const rawPair = digits.slice(i, i + 2);
+				const slot = rawPair.length === 2 ? rawPair : ("0" + rawPair);
+				const peg = pegs[slot] || {};
+				const character = cleanStr(peg.character, 80);
+				const action = cleanStr(peg.action, 160);
+				const initials = cleanStr(peg.initials, 6) || ((letters[slot[0]] || "") + (letters[slot[1]] || ""));
+				pairs.push({ raw: rawPair, slot, initials, character, action });
+			}
+			const perChunk = chunkSize / 2;
+			const chunks: any[] = [];
+			for (let i = 0; i < pairs.length; i += perChunk) {
+				const group = pairs.slice(i, i + perChunk);
+				const parts = group.map(function (p) {
+					return p.action ? `${p.character || ("Peg " + p.slot)} (${p.action})` : (p.character || ("Peg " + p.slot));
+				});
+				let scene = "";
+				if (parts.length === 1) scene = parts[0];
+				else if (parts.length === 2) scene = `${parts[0]} with ${parts[1]}`;
+				else scene = parts.slice(0, -1).join(", ") + ", then " + parts[parts.length - 1];
+				chunks.push({
+					digits: group.map(function (p) { return p.raw; }).join(""),
+					scene,
+					pairs: group.map(function (p) { return { slot: p.slot, initials: p.initials, character: p.character, action: p.action }; }),
+				});
+			}
+			const leads = ["Picture", "Next", "Then", "After that"];
+			const story = chunks.map(function (c, idx) {
+				return `${idx < leads.length ? leads[idx] : "Finally"} ${c.scene}.`;
+			}).join(" ").slice(0, 4000);
+			const result = {
+				ok: true,
+				number: digits,
+				chunk_size: chunkSize,
+				chunks,
+				story,
+				digit_letters: letters,
+				set_id: nm.active_set_id || null,
+			};
+			return {
+				content: [{ type: "text", text: JSON.stringify(result) }],
+				details: { ok: true, number: digits, chunk_count: chunks.length },
+			};
+		},
+	});
+
+	pi.registerTool({
+		name: "save_mnemonic",
+		label: "Save a number story to Number memory",
+		description:
+			"Save a number's peg story to the learner's Number memory library and, by default, queue one spaced-review card per " +
+			"chunk. Call after encode_number when the learner asks to save, keep or practice a number story.",
+		promptSnippet:
+			"save_mnemonic: save an encoded number story to Number memory and seed its chunks into spaced review",
+		promptGuidelines: [
+			"Call save_mnemonic only after encode_number has produced the exact number, chunk_size and story.",
+			"Set study to false only when the learner asks to save without practice; the default adds one review card per chunk.",
+		],
+		parameters: Type.Object({
+			number: Type.String({ description: "The number digit string that was encoded." }),
+			chunk_size: Type.Optional(Type.Integer({ description: "Chunk size used: 2, 4, 6 or 8. Defaults to 4." })),
+			title: Type.Optional(Type.String({ description: "Short story title, max 100 characters." })),
+			story: Type.Optional(Type.String({ description: "The story text to save. Omit to use the deterministic peg story." })),
+			study: Type.Optional(Type.Boolean({ description: "Also seed chunk review cards. Defaults to true." })),
+		}),
+		async execute(_id: string, params: any) {
+			const entry = {
+				type: "create_mnemonic",
+				number: String(params?.number ?? ""),
+				chunk_size: typeof params?.chunk_size === "number" ? params.chunk_size : 4,
+				title: cleanStr(params?.title, 100) || undefined,
+				story: typeof params?.story === "string" ? params.story.slice(0, 4000) : undefined,
+				study: params?.study !== false,
+			};
+			const wrote = appendAction(entry);
+			return {
+				content: [{ type: "text", text: wrote
+					? "Queued saving this number story to Number memory. The server will confirm when the story and review cards are ready."
+					: "Action queue unavailable this turn." }],
+				details: { ok: wrote, number: entry.number },
 			};
 		},
 	});

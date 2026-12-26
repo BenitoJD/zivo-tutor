@@ -60,10 +60,10 @@ import tenant
 import selection_actions
 
 DEFAULT_DATABASE_URL = "postgresql:///zivo_tutor"
-SCHEMA_VERSION = 26
+SCHEMA_VERSION = 28
 DOC_MAX_ITEMS_DEFAULT = 200
 DOC_MAX_CHARS_DEFAULT = 20_000_000
-BLOCK_TYPES = ("flowchart", "mindmap", "timeline", "compare", "terms", "steps", "flashcards", "codereview", "cloze", "shortanswer", "worked", "graph", "sql")
+BLOCK_TYPES = ("flowchart", "mindmap", "timeline", "compare", "terms", "steps", "flashcards", "codereview", "cloze", "shortanswer", "worked", "graph", "sql", "mnemonic")
 MAX_STORED_BLOCKS = 3
 DICTATION_LOG_LIMIT = 60
 LEARNER_MESSAGES_LIMIT = 80
@@ -1111,6 +1111,84 @@ _SCHEMA_WAVES = (
                     ('diagram','notes_generate','diagram_studio_generate','diagram_studio_refine',
                      'pregen_hint','audio_ingest','audio_lesson','mcq_generate','audiobook_build',
                      'quiz_pack_generate'));
+            END IF;
+        END $$""",
+    )),
+    (27, (
+        "ALTER TABLE answer_cache ADD COLUMN IF NOT EXISTS learning_path JSONB",
+    )),
+    (28, (
+        # Number memory: 00-99 peg sets, stories and mnemonic review cards
+        """
+        CREATE TABLE IF NOT EXISTS mnemonic_sets (
+            id BIGSERIAL PRIMARY KEY,
+            name TEXT NOT NULL,
+            is_default BOOLEAN NOT NULL DEFAULT FALSE,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+        """,
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_mnemonic_sets_default ON mnemonic_sets (is_default) WHERE is_default = TRUE",
+        """
+        CREATE TABLE IF NOT EXISTS mnemonic_pegs (
+            set_id BIGINT NOT NULL REFERENCES mnemonic_sets(id) ON DELETE CASCADE,
+            slot TEXT NOT NULL CHECK (slot ~ '^[0-9]{2}$'),
+            initials TEXT NOT NULL DEFAULT '',
+            character TEXT NOT NULL DEFAULT '',
+            action TEXT NOT NULL DEFAULT '',
+            note TEXT NOT NULL DEFAULT '',
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+            PRIMARY KEY (set_id, slot)
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS mnemonic_stories (
+            id BIGSERIAL PRIMARY KEY,
+            set_id BIGINT REFERENCES mnemonic_sets(id) ON DELETE SET NULL,
+            number TEXT NOT NULL,
+            title TEXT NOT NULL DEFAULT '',
+            chunk_size SMALLINT NOT NULL DEFAULT 4,
+            story TEXT NOT NULL DEFAULT '',
+            chunks JSONB NOT NULL DEFAULT '[]'::jsonb,
+            source TEXT NOT NULL DEFAULT 'manual',
+            created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+        """,
+        "CREATE INDEX IF NOT EXISTS idx_mnemonic_stories_updated ON mnemonic_stories (updated_at DESC, id DESC)",
+        """DO $$
+        DECLARE c record;
+        BEGIN
+            IF NOT EXISTS (
+                SELECT 1 FROM pg_constraint
+                WHERE conrelid = 'review_items'::regclass AND conname = 'review_items_kind_v28'
+            ) THEN
+                FOR c IN
+                    SELECT conname FROM pg_constraint
+                    WHERE conrelid = 'review_items'::regclass AND contype = 'c'
+                      AND pg_get_constraintdef(oid) LIKE '%kind%'
+                LOOP
+                    EXECUTE format('ALTER TABLE review_items DROP CONSTRAINT %I', c.conname);
+                END LOOP;
+                ALTER TABLE review_items ADD CONSTRAINT review_items_kind_v28
+                    CHECK (kind IN ('quiz','flashcard','cloze','shortanswer','worked','codereview','oral','mnemonic'));
+            END IF;
+            IF NOT EXISTS (
+                SELECT 1 FROM pg_constraint
+                WHERE conrelid = 'jobs'::regclass AND conname = 'jobs_kind_v28'
+            ) THEN
+                FOR c IN
+                    SELECT conname FROM pg_constraint
+                    WHERE conrelid = 'jobs'::regclass AND contype = 'c'
+                      AND pg_get_constraintdef(oid) LIKE '%kind%'
+                      AND pg_get_constraintdef(oid) NOT LIKE '%status%'
+                LOOP
+                    EXECUTE format('ALTER TABLE jobs DROP CONSTRAINT %I', c.conname);
+                END LOOP;
+                ALTER TABLE jobs ADD CONSTRAINT jobs_kind_v28 CHECK (kind IN
+                    ('diagram','notes_generate','diagram_studio_generate','diagram_studio_refine',
+                     'pregen_hint','audio_ingest','audio_lesson','mcq_generate','audiobook_build',
+                     'quiz_pack_generate','mnemonic_weave'));
             END IF;
         END $$""",
     )),
@@ -4164,6 +4242,7 @@ LIBRARY_LABELS = {
     "worked": "Worked solution",
     "graph": "Graph",
     "sql": "SQL query",
+    "mnemonic": "Number memory",
     "quiz": "Quick check",
     "diagram": "Diagram",
 }
@@ -4219,6 +4298,12 @@ def _block_library_item(block: Dict[str, Any], idx: int, mid: int, base: Dict[st
         title = title or "Flashcards"
         meta = "%d card%s" % (len(cards), "" if len(cards) == 1 else "s")
         preview = _lib_text(cards[0].get("front"), 180) if cards else ""
+    elif btype == "mnemonic":
+        chunks = [c for c in (block.get("chunks") or []) if isinstance(c, dict)]
+        number = _lib_text(block.get("number"), 80)
+        title = title or ("Number " + number if number else "Number memory")
+        meta = "%s - %d scene%s" % (number or "Digits", len(chunks), "" if len(chunks) == 1 else "s")
+        preview = _lib_text(block.get("story"), 180) or ", ".join(_lib_text(c.get("scene"), 60) for c in chunks[:2] if c.get("scene"))
     elif btype == "codereview":
         lines = len(str(block.get("code") or "").splitlines())
         lang = _lib_text(block.get("language"), 30) or "Code"
@@ -8039,6 +8124,7 @@ _EXPORT_TABLES = (
     "webhook_deliveries", "event_marks", "busy_blocks",
     "dictation_vocab", "session_recaps", "weekly_reviews", "share_links", "report_shares",
     "notes_sheets", "diagrams",
+    "mnemonic_sets", "mnemonic_pegs", "mnemonic_stories",
 )
 _EXPORT_PRUNE_TABLES = _EXPORT_TABLES
 _SERIAL_TABLES = (
@@ -8048,6 +8134,7 @@ _SERIAL_TABLES = (
     "vocabulary_entries", "webhook_endpoints", "dictation_vocab", "session_recaps", "weekly_reviews", "notes_sheets", "diagrams",
     "safety_reports", "doc_citations", "reading_attempts", "audio_lessons", "language_drill_attempts",
     "audiobooks", "audiobook_chapters",
+    "mnemonic_sets", "mnemonic_stories",
     "webhook_deliveries", "busy_blocks", "share_links", "report_shares",
 )
 _RETENTION_CHOICES = (0, 30, 90, 180, 365)
