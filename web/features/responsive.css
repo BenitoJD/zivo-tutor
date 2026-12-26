@@ -1,0 +1,237 @@
+/* Zivo responsive layout pass: keeps the workspace, welcome showcase,
+   voice room, chat controls and mobile drawer usable from 280 px folds
+   and short landscape phones up to 3440 px ultrawides. */
+
+/* ── Empty-home learning controls ─────────────────────────────────────
+   The learning contract strip, Today session and accessibility bar are
+   conversation tools. Keep them out of the welcome screen and the empty
+   voice room so the home screen fits the viewport on every device. */
+/* Thread with no messages yet (only the hidden live bubble): reserve no
+   scroll height, which keeps the empty voice room and home at 100dvh. */
+#thread:has(> #liveMsg[hidden]:only-child) {
+  height: 0 !important; min-height: 0 !important;
+  padding: 0 !important; margin: 0 !important; overflow: hidden !important;
+}
+#welcome:not([hidden]) ~ #zl-strip,
+#welcome:not([hidden]) ~ #zl-session,
+body.voice-open #zl-strip,
+body.voice-open #zl-session,
+body.voice-open #zl-access-bar,
+body.voice-open:not([data-state="speaking"]) #zlVoiceMount { display: none !important; }
+body:has(#welcome:not([hidden])) #zl-access-bar,
+body:has(#welcome:not([hidden])) #zlVoiceMount { display: none !important; }
+
+/* Phones hide the three secondary topbar art buttons so the brand, theme,
+   voice and New chat always fit without overlapping at 280-640 px. */
+@media (max-width: 640px) {
+  #dictationBtn.top-art-btn,
+  #writingBtn.top-art-btn,
+  #jobsBtn.top-art-btn { display: none !important; }
+}
+@media (max-width: 340px) {
+  .topbar-left { flex: 1 1 auto; min-width: 0; }
+  .top-right { flex: 0 0 auto; }
+  #voiceToggleBtn { width: 30px !important; height: 30px !important; flex-basis: 30px !important; }
+}
+
+/* ── Welcome showcase: artwork cards ──────────────────────────────────
+   Portrait phones and tablets keep the art cards, with artwork height
+   bounded by the viewport so two rows always clear the composer. */
+@media (max-width: 760px) and (min-height: 701px) {
+  .welcome-suggestions { margin-top: 16px !important; gap: 8px !important; }
+  .welcome-suggestions .sug-art {
+    height: clamp(56px, 11dvh, 108px) !important;
+    aspect-ratio: auto !important;
+  }
+  .welcome-suggestions .suggestion { padding: 5px 5px 9px !important; gap: 6px !important; }
+}
+
+/* Short portrait phones: same artwork, laid out as compact horizontal
+   cards so two rows fit above the composer. */
+@media (max-width: 760px) and (max-height: 700px) and (min-height: 481px) {
+  .welcome { padding-top: 12px !important; }
+  .welcome .hero-orb-wrap { width: 56px !important; height: 56px !important; margin-bottom: 12px !important; }
+  .welcome h1 { font-size: clamp(22px, 6.2vw, 30px) !important; line-height: 1.1 !important; }
+  .welcome-sub { display: none !important; }
+  .welcome-suggestions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important; max-width: 420px !important; margin-top: 10px !important;
+  }
+  .welcome-suggestions .suggestion {
+    flex-direction: row !important; align-items: center !important;
+    justify-content: flex-start !important; text-align: left !important;
+    gap: 7px !important; padding: 5px 7px !important; min-height: 42px !important;
+    font-size: 11.5px !important; line-height: 1.25 !important; border-radius: 11px !important;
+  }
+  .welcome-suggestions .sug-art {
+    width: 38px !important; height: 32px !important; flex: 0 0 38px !important;
+    aspect-ratio: auto !important; border-radius: 7px !important;
+  }
+  .welcome-suggestions .suggestion > span:last-child { padding: 0 !important; overflow-wrap: anywhere; }
+}
+
+/* Short tablets and small-height laptops: one compact row of four
+   artwork cards with no subtitle, so nothing crosses the composer. */
+@media (min-width: 761px) and (max-height: 700px) {
+  .welcome { padding-top: 14px !important; }
+  .welcome .hero-orb-wrap { width: 56px !important; height: 56px !important; margin-bottom: 12px !important; }
+  .welcome h1 { font-size: clamp(24px, min(4vw, 5.4vh), 34px) !important; line-height: 1.08 !important; }
+  .welcome-sub { display: none !important; }
+  .welcome-suggestions {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    max-width: 720px !important; gap: 8px !important; margin-top: 12px !important;
+  }
+  .welcome-suggestions .suggestion {
+    flex-direction: row !important; align-items: center !important;
+    justify-content: flex-start !important; text-align: left !important;
+    gap: 8px !important; padding: 6px 8px !important; min-height: 48px !important;
+    font-size: 12px !important; line-height: 1.25 !important; border-radius: 12px !important;
+  }
+  .welcome-suggestions .sug-art {
+    width: 46px !important; height: 37px !important; flex: 0 0 46px !important;
+    aspect-ratio: auto !important; border-radius: 8px !important;
+  }
+  .welcome-suggestions .suggestion > span:last-child { padding: 0 !important; overflow-wrap: anywhere; }
+}
+
+/* Landscape phones and very short windows: orb + headline only. */
+@media (max-height: 480px) {
+  .welcome { justify-content: flex-start !important; padding-top: 4px !important; padding-bottom: 0 !important; }
+  .welcome-sub, .welcome-suggestions { display: none !important; }
+  .welcome .hero-orb-wrap { width: 34px !important; height: 34px !important; margin-bottom: 4px !important; }
+  .welcome h1 { font-size: clamp(18px, 6vh, 24px) !important; line-height: 1.08 !important; }
+}
+@media (max-height: 340px) {
+  .welcome .hero-orb-wrap { width: 30px !important; height: 30px !important; margin-bottom: 3px !important; }
+  .welcome h1 { font-size: clamp(17px, 5.6vh, 21px) !important; }
+}
+@media (max-height: 300px) {
+  .welcome .hero-orb-wrap { display: none !important; }
+  .welcome h1 { font-size: 18px !important; }
+  .welcome { padding-top: 2px !important; }
+}
+@media (max-height: 260px) {
+  .welcome .hero-orb-wrap, .welcome h1, .welcome-sub, .welcome-suggestions { display: none !important; }
+}
+
+/* Hide the welcome copy behind a grown composer or upload tray on short
+   landscape screens instead of letting the two overlap. */
+@media (max-height: 560px) {
+  body:has(#input:not(:placeholder-shown)) .welcome h1,
+  body:has(.zivo-upload-tray:not([hidden])) .welcome h1,
+  body:has(.composer-docs:not([hidden])) .welcome h1,
+  body:has(.zivo-upload-chip) .welcome h1 { display: none !important; }
+}
+
+/* ── Voice room: compact composer on phones ───────────────────────────
+   Hide secondary text-only controls while listening so the transcript
+   input, microphone and end button always have room. */
+@media (max-width: 640px) {
+  body.voice-open .composer .zivo-upload-btn,
+  body.voice-open #zl-tools-btn,
+  body.voice-open #zl-verify-btn,
+  body.voice-open #zl-composer-mode,
+  body.voice-open #reasonBtn { display: none !important; }
+}
+@media (max-width: 360px) {
+  body.voice-open .composer .wave { width: 36px !important; height: 36px !important; flex-basis: 36px !important; }
+}
+/* ── Phone composer: two compact rows instead of one cramped line ─────
+   Row 1 keeps upload, the text field, send and the voice orb.
+   Row 2 keeps the learning actions: Tools, mode, code check and Auto. */
+@media (max-width: 640px) {
+  .composer { flex-wrap: wrap !important; align-items: center !important; row-gap: 4px !important; }
+  .composer > .zivo-upload-btn { order: 1; }
+  .composer > #input { order: 2; flex: 1 1 0 !important; min-width: 0 !important; }
+  .composer > #sendBtn, .composer > #chatStopBtn { order: 3; }
+  .composer > #waveBtn { order: 4; }
+  .composer::after {
+    content: ''; order: 5; flex: 0 0 100%; width: 100%; height: 0; margin: 0; padding: 0;
+  }
+  .composer > #zl-tools-btn { order: 6; }
+  .composer > #zl-composer-mode { order: 7; }
+  .composer > #zl-verify-btn { order: 8; }
+  .composer > #reasonBtn { order: 9; }
+  .composer > #reasonMenu { order: 10; }
+  .composer > #voiceMicBtn { order: 3; }
+  .composer > #voiceEndBtn { order: 4; }
+  .composer > #voiceSkipBtn { order: 3; }
+  .composer > #chatStopBtn { order: 3; }
+  .composer > #zl-tools-btn,
+  .composer > #zl-composer-mode,
+  .composer > #zl-verify-btn,
+  .composer > #reasonBtn {
+    height: 30px !important; min-height: 30px !important;
+    padding: 0 8px !important; font-size: 11.5px !important; border-radius: 999px !important;
+  }
+  .composer > #zl-verify-btn { padding: 0 9px !important; }
+  body.voice-open .composer { flex-wrap: nowrap !important; }
+  body.voice-open .composer::after { display: none !important; }
+}
+@media (max-width: 340px) {
+  .composer > #zl-tools-btn,
+  .composer > #zl-composer-mode,
+  .composer > #zl-verify-btn,
+  .composer > #reasonBtn {
+    padding: 0 6px !important; font-size: 10.5px !important; gap: 3px !important;
+  }
+  .composer > #reasonBtn .reason-caret { display: none !important; }
+}
+@media (max-height: 340px) {
+  .voice-orb-slot { width: 58px !important; height: 58px !important; }
+  .voice-orb-slot .wave { width: 58px !important; height: 58px !important; flex-basis: 58px !important; }
+  body.voice-open .composer-wrap { padding-top: 6px !important; }
+}
+@media (max-height: 560px) {
+  body.voice-open #zlVoiceMount { display: none !important; }
+}
+
+/* ── Studio pages: narrow-phone controls ───────────────────────────── */
+@media (max-width: 480px) {
+  .ab-tabs { gap: 2px !important; }
+  .ab-tab { padding: 0 4px !important; font-size: 11px !important; }
+}
+@media (max-width: 340px) {
+  #pageTools .side-nav-label {
+    font-size: 11.5px !important; white-space: normal !important;
+    overflow: visible !important; text-overflow: clip !important; line-height: 1.25 !important;
+  }
+  .ab-tab {
+    font-size: 10px !important; letter-spacing: -.01em !important;
+    white-space: normal !important; height: auto !important; min-height: 34px !important;
+    padding: 3px 3px !important; line-height: 1.15 !important;
+  }
+}
+@media (max-width: 420px) {
+  .jobs-toolbar { align-items: stretch !important; }
+  .jobs-filters { width: 100%; }
+  .jobs-search-group {
+    flex: 1 1 100% !important; flex-wrap: wrap !important;
+    width: 100% !important; min-width: 0 !important; justify-content: stretch !important;
+  }
+  .jobs-search-wrap { flex: 1 1 100% !important; min-width: 0 !important; max-width: none !important; }
+  .jobs-select { width: 100% !important; min-width: 0 !important; max-width: 100% !important; }
+  .jobs-row-top { gap: 9px !important; }
+  .jobs-row-side { flex-wrap: wrap; justify-content: flex-end; }
+}
+
+/* ── Mobile drawer: short landscape and folded screens ────────────────
+   Compact the quick actions and let the drawer scroll as one surface so
+   the chat list keeps usable height instead of collapsing to a sliver. */
+@media (max-width: 1199px) and (max-height: 440px) {
+  .history-sidebar { overflow-y: auto !important; overscroll-behavior: contain; }
+  .history-sidebar .history-head { height: 44px !important; flex: 0 0 44px !important; padding-top: 4px !important; }
+  .history-new-wrap {
+    display: flex !important; flex-wrap: wrap !important; align-items: center !important;
+    gap: 4px !important; padding: 2px 8px 4px !important;
+  }
+  .history-new-wrap .history-new { flex: 1 1 100% !important; height: 34px !important; }
+  .history-new-wrap .review-open-btn { height: 28px !important; min-height: 28px !important; }
+  .history-search { margin: 0 8px 4px !important; }
+  .history-search-input { height: 32px !important; min-height: 32px !important; }
+  .history-sidebar .side-nav { padding: 0 8px 4px !important; }
+  .history-sidebar .side-nav-launcher { min-height: 38px !important; height: 38px !important; }
+  .history-sidebar .history-scroll { min-height: 64px !important; flex: 1 1 auto !important; }
+  .profile-prompt { display: none !important; }
+}

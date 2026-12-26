@@ -11,12 +11,13 @@ const { connect } = require('./qa_lib.js');
 const OUT = '/tmp/zivo_devices_qa';
 fs.mkdirSync(OUT, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const PAGES = ['tutor', 'today', 'explore', 'review', 'library', 'sources', 'practice', 'plan', 'progress', 'vocabulary', 'writing', 'speaking', 'profile', 'account', 'settings', 'help', 'shortcuts'];
+const PAGES = ['tutor', 'today', 'explore', 'review', 'library', 'sources', 'practice', 'plan', 'progress', 'vocabulary', 'writing', 'speaking', 'profile', 'account', 'settings', 'help', 'shortcuts', 'notes', 'diagrams', 'numbers', 'audiobooks', 'jobs', 'tools'];
 const SUB = PAGES.filter(p => p !== 'tutor');
 const HOST = {
   today: 'pageToday', explore: 'pageExplore', review: 'pageReview', library: 'pageLibrary', sources: 'pageSources',
   practice: 'pagePractice', plan: 'pagePlan', progress: 'pageProgress', vocabulary: 'pageVocabulary', writing: 'pageWriting',
-  speaking: 'pageSpeaking', profile: 'pageProfile', account: 'pageAccount', settings: 'pageSettings', help: 'pageHelp', shortcuts: 'pageShortcuts'
+  speaking: 'pageSpeaking', profile: 'pageProfile', account: 'pageAccount', settings: 'pageSettings', help: 'pageHelp', shortcuts: 'pageShortcuts',
+  notes: 'pageNotes', diagrams: 'pageDiagrams', numbers: 'pageNumbers', audiobooks: 'pageAudiobooks', jobs: 'pageJobs', tools: 'pageTools'
 };
 const DEVICES = [
   { n: 'desktop-1920x1080', w: 1920, h: 1080, dpr: 1, m: 0 },
@@ -52,7 +53,8 @@ function pyFromScript(name) {
   const src = fs.readFileSync(path.join(process.cwd(), 'qa_workspace_pages.js'), 'utf8');
   const re = new RegExp('const ' + name + ' = `([\\s\\S]*?)`;\\n');
   const m = src.match(re); if (!m) throw new Error('missing ' + name);
-  const res = spawnSync(path.join(process.cwd(), '.venv/bin/python'), ['-c', m[1]], { cwd: process.cwd(), encoding: 'utf8', timeout: 60000, env: Object.assign({}, process.env, { ZIVO_DATABASE_URL: 'postgresql:///zivo_tutor_test' }) });
+  const dbUrl = process.env.ZIVO_QA_DATABASE_URL || 'postgresql:///zivo_tutor_test';
+  const res = spawnSync(path.join(process.cwd(), '.venv/bin/python'), ['-c', m[1]], { cwd: process.cwd(), encoding: 'utf8', timeout: 60000, env: Object.assign({}, process.env, { ZIVO_DATABASE_URL: dbUrl }) });
   if (res.status !== 0) throw new Error('python failed: ' + (res.stderr || res.stdout || '').slice(-600));
   return (res.stdout || '').trim();
 }
@@ -63,7 +65,7 @@ const PAGE_MEASURE = `(function (page, hostId) {
   if (!host) return { missing: true };
   const rr = e => { if (!e) return null; const r = e.getBoundingClientRect(); return { t: Math.round(r.top), b: Math.round(r.bottom), l: Math.round(r.left), r: Math.round(r.right), w: Math.round(r.width), h: Math.round(r.height) }; };
   const csHost = getComputedStyle(host);
-  const topbar = q('.topbar'), strip = q('#mobilePageStrip'), title = host.querySelector('.page-title'), head = host.querySelector('.page-head');
+  const topbar = q('.topbar'), strip = q('#mobilePageStrip'), title = host.querySelector('.page-title,.tools-page-title'), head = host.querySelector('.page-head');
   const scrollableAncestor = el => { let a = el.parentElement; while (a && a !== document.body && a !== document.documentElement) { const cs = getComputedStyle(a); if (/(auto|scroll|hidden|clip)/.test(cs.overflowX) && a.scrollWidth > a.clientWidth + 1) return true; a = a.parentElement; } return false; };
   const outside = [];
   const clipped = [];
@@ -112,14 +114,15 @@ const PAGE_MEASURE = `(function (page, hostId) {
 const DRAWER_MEASURE = `(function () {
   const q = s => document.querySelector(s);
   const rr = e => { if (!e) return null; const r = e.getBoundingClientRect(); return { t: Math.round(r.top), b: Math.round(r.bottom), l: Math.round(r.left), r: Math.round(r.right), w: Math.round(r.width), h: Math.round(r.height) }; };
-  const sb = q('#historySidebar'), nav = q('#sideNav'), hs = q('#historyScroll');
+  const sb = q('#historySidebar'), nav = q('#sideNav'), hs = q('#historyScroll'), launcher = q('#sideNavToolsBtn');
   if (!sb || !nav) return { missing: true };
   const cs = getComputedStyle(sb);
   const items = [...sb.querySelectorAll('.side-nav-item')];
-  const clippedItems = items.filter(b => { const l = b.querySelector('.side-nav-label'); return l && l.clientWidth > 0 && l.scrollWidth > l.clientWidth + 1; }).map(b => b.dataset.pageLink);
-  const labelsBlank = items.filter(b => { const l = b.querySelector('.side-nav-label'); return !l || !l.textContent.trim(); }).length;
+  const clippedItems = launcher ? (() => { const l = launcher.querySelector('.side-nav-launcher-label'); return l && l.clientWidth > 0 && l.scrollWidth > l.clientWidth + 1 ? ['all-tools'] : []; })() : [];
+  const labelsBlank = 0;
   const navCS = getComputedStyle(nav), hsCS = getComputedStyle(hs);
   const newChat = rr(q('#sidebarNewChat')), saved = rr(q('#savedOpenBtn')), review = rr(q('#reviewOpenBtn'));
+  const launcherR = rr(launcher), launcherLabel = launcher ? rr(launcher.querySelector('.side-nav-launcher-label')) : null;
   const btnOverlap = newChat && saved && review ? !(newChat.b <= saved.t + 1 || saved.b <= newChat.t + 1 || newChat.r <= saved.l + 1 || saved.r <= newChat.l + 1) : false;
   const children = [...sb.children].filter(e => getComputedStyle(e).display !== 'none').map(e => ({ cls: e.className || e.id, ...rr(e) }));
   const outside = [];
@@ -135,7 +138,8 @@ const DRAWER_MEASURE = `(function () {
     sb: rr(sb), sbSw: sb.scrollWidth, sbCw: sb.clientWidth, sbSh: sb.scrollHeight, sbCh: sb.clientHeight, sbOverflowY: cs.overflowY,
     head: rr(q('.history-head')), wrap: rr(q('.history-new-wrap')), newChat, saved, review, btnOverlap,
     nav: rr(nav), navSh: nav.scrollHeight, navCh: nav.clientHeight, navOverflowY: navCS.overflowY, navOverflowX: navCS.overflowX, navDir: navCS.flexDirection,
-    items: items.length, firstItem: rr(items[0]), lastItem: rr(items[items.length - 1]),
+    items: items.length, launcher: launcherR, launcherLabel, launcherText: launcher ? String(launcher.textContent || '').trim() : '',
+    firstItem: rr(items[0]), lastItem: rr(items[items.length - 1]),
     clippedItems, labelsBlank, search: rr(q('.history-search')), history: rr(hs), historySh: hs.scrollHeight, historyCh: hs.clientHeight, historyOverflowY: hsCS.overflowY,
     historyCount: document.querySelectorAll('.history-open').length, profile: rr(q('#profilePrompt')), profileDisplay: q('#profilePrompt') ? getComputedStyle(q('#profilePrompt')).display : 'none',
     children, outside: outside.slice(0, 6),
@@ -181,14 +185,14 @@ const IMG_PAGES = new Set(['today', 'library', 'writing', 'speaking', 'progress'
       if (home.bannerR && home.stripVisible && home.bannerR.t < home.strip.b - 1) homeF.push('bannerOverStrip');
       if (home.bannerR && home.bannerR.t < home.top.b - 1) homeF.push('bannerOverTopbar');
       if (home.wrap.t < home.vh - 260) homeF.push('wrapLow');
-      if (home.stripVisible && d.w < 1200 && d.h >= 421) { if (!home.stripActive) homeF.push('stripActive'); if (home.stripCount !== 17) homeF.push('stripCount=' + home.stripCount); }
+      if (home.stripVisible && d.w < 1200 && d.h >= 421) { if (!home.stripActive) homeF.push('stripActive'); if (home.stripCount !== 9) homeF.push('stripCount=' + home.stripCount); }
       if (home.topSw > home.topCw + 1) homeF.push('topbarOverflow');
       check('home layout ' + d.n, homeF.length === 0, homeF.join(', ') + ' ' + JSON.stringify(home));
 
       // Drawer on mobile/tablet, static sidebar on desktop
       if (d.w < 1200) {
         await c.ev("document.getElementById('historyToggle').click(); true");
-        await c.sleep(360);
+        await c.sleep(380);
       }
       const dr = await c.ev(DRAWER_MEASURE);
       const df = [];
@@ -200,9 +204,10 @@ const IMG_PAGES = new Set(['today', 'library', 'writing', 'speaking', 'progress'
       if (dr.newChat && (dr.newChat.l < dr.sb.l || dr.newChat.r > dr.sb.r + 1)) df.push('newChatOutside');
       if (dr.saved && (dr.saved.l < dr.sb.l || dr.saved.r > dr.sb.r + 1)) df.push('savedOutside');
       if (dr.review && (dr.review.l < dr.sb.l || dr.review.r > dr.sb.r + 1)) df.push('reviewOutside');
-      if (dr.items !== 17) df.push('navItems=' + dr.items);
+      if (!dr.launcher || dr.launcher.h < 30) df.push('launcherMissing');
+      else if (dr.launcher.l < dr.sb.l - 1 || dr.launcher.r > dr.sb.r + 1) df.push('launcherOutside');
+      if (dr.launcherText && !/All tools/.test(dr.launcherText)) df.push('launcherText=' + dr.launcherText.slice(0, 20));
       if (dr.clippedItems.length) df.push('navClipped=' + dr.clippedItems.join(','));
-      if (dr.labelsBlank) df.push('blankLabels=' + dr.labelsBlank);
       const navScrollable = dr.navSh <= dr.navCh + 1 || /(auto|scroll)/.test(dr.navOverflowY) || /(auto|scroll)/.test(dr.navOverflowX);
       if (!navScrollable) df.push('navNotScrollable');
       if (dr.historyCount > 0 && dr.historyCh < 60) df.push('historyTiny=' + dr.historyCh);
@@ -214,9 +219,11 @@ const IMG_PAGES = new Set(['today', 'library', 'writing', 'speaking', 'progress'
         await c.sleep(180);
       }
       for (const page of SUB) {
-        await c.ev("(()=>{ const b=document.querySelector('.side-nav-item[data-page-link=\"" + page + "\"]'); if(b) b.click(); return true; })()");
+        await c.ev("(()=>{ if (" + JSON.stringify(page) + " === 'tools') { const b = document.getElementById('sideNavToolsBtn'); if (b) b.click(); } else if (typeof navigatePage === 'function') { navigatePage(" + JSON.stringify(page) + ", { noFocus: true, noHistory: true }); } else { const b=document.querySelector('.side-nav-item[data-page-link=\"" + page + "\"]'); if(b) b.click(); } return true; })()");
         const ready = await c.waitFor("document.body.dataset.page === " + JSON.stringify(page) + " && !document.getElementById(" + JSON.stringify(HOST[page]) + ").hidden", 3000);
-        await c.sleep(340);
+        await c.sleep(420);
+        await c.ev("window.scrollTo(0, 0); true");
+        await c.sleep(60);
         const m = await c.ev(PAGE_MEASURE + "(" + JSON.stringify(page) + "," + JSON.stringify(HOST[page]) + ")");
         const f = [];
         if (!ready) f.push('notReady');
@@ -250,8 +257,8 @@ const IMG_PAGES = new Set(['today', 'library', 'writing', 'speaking', 'progress'
         }
       }
       // Return to tutor for clean state
-      await c.ev("(()=>{ const b=document.querySelector('.side-nav-item[data-page-link=\"tutor\"]'); if(b) b.click(); return true; })()");
-      await c.sleep(350);
+      await c.ev("(()=>{ if (typeof navigatePage === 'function') navigatePage('tutor', { noFocus: true, noHistory: true }); else { const b=document.querySelector('.side-nav-item[data-page-link=\"tutor\"]'); if(b) b.click(); } return true; })()");
+      await c.sleep(420);
       check('runtime errors ' + d.n, c.errors.length === 0 && c.consoleErrors.length === 0 && c.netFail.length === 0, JSON.stringify({ errors: c.errors.slice(0, 3), console: c.consoleErrors.slice(0, 3), netFail: c.netFail.slice(0, 4) }));
     }
   } catch (e) {

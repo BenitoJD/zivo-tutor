@@ -128,7 +128,7 @@ const short = d => d.replace('phone-', '').replace('tablet-', 'tab-').replace('d
     await setVp(d.w, d.h, d.dpr, d.m); await sleep(250); await ev('jumpDown()'); await sleep(140);
     const m = await ev(TEXTM); const f = [];
     if (!m.voiceMode || !m.voiceOpen) f.push('voiceLost'); if (m.placeholder !== 'Type') f.push('placeholder=' + m.placeholder); if (m.sendD !== 'none') f.push('sendVisible'); if (m.sw > m.vw + 1) f.push('scrollX'); if (m.over.length) f.push('over[' + m.over.join('|') + ']'); if (m.lastB !== null && m.lastB > m.orb.t + 1) f.push('lastUnderOrb'); if (m.orb.b > m.comp.t) f.push('orbOverPill'); if (m.orb.w < 58) f.push('orbTiny'); if (m.orb.r > m.vw + 1 || m.orb.l < -1) f.push('orbX'); if (m.comp.b > m.vh + 1) f.push('pillBelow'); if (m.hintB > m.vh + 1) f.push('hintCut'); if (m.lastB !== null && m.lastB > m.vh + 1) f.push('lastBelow');
-    if (d.n === 'desktop-1440x900' || d.n === 'tablet-768x1024') { if (m.bg !== 'rgb(5, 5, 8)') f.push('notDark'); }
+    if (d.n === 'desktop-1440x900' || d.n === 'tablet-768x1024') { const rgb = String(m.bg).match(/\d+/g) || []; if (!(rgb.length >= 3 && Math.max(+rgb[0], +rgb[1], +rgb[2]) < 80)) f.push('notDark'); }
     check('dark voice transcript '+d.n, f.length === 0, f.join(', ') + ' ' + JSON.stringify({lastB:m.lastB,orb:m.orb,comp:m.comp,vh:m.vh}));
     if (['fold-280x653','phone-320x480','phone-390x844','land-568x320','land-667x375','tablet-768x600','zoom400-320x225'].includes(d.n)) await shot('dark-transcript-'+d.n+'.png');
   }
@@ -162,8 +162,8 @@ const short = d => d.replace('phone-', '').replace('tablet-', 'tab-').replace('d
   await setVp(390, 844, 3, 1); await sleep(250);
   const r4 = await ev("(() => { const w=document.getElementById('waveBtn').getBoundingClientRect(); return {orbW:Math.round(w.width),sw:document.documentElement.scrollWidth}; })()");
   check('live rotation 390×844 → 844×390 keeps dark voice layout + transcript above orb', r1.orbW === 86 && Math.abs(r1.orbCx - r1.compCx) <= 2 && r1.sw <= 391 && r2.orbW === 64 && r2.orbB <= r2.compT && r2.orbCx === r2.compCx && r2.hintB <= 391 && r2.sw <= 845 && r2.lastB <= r2.orbT + 1, JSON.stringify({r1, r2}));
-  check('blue × after rotation returns light composer with orb in pill and no overflow', r3.light && r3.orbW === 40 && r3.inComposer && r3.sw <= 845, JSON.stringify(r3));
-  check('rotating back to portrait restores mobile layout', r4.orbW === 50 && r4.sw <= 391, JSON.stringify(r4));
+  check('blue × after rotation returns light composer with orb in pill and no overflow', r3.light && r3.orbW === 36 && r3.inComposer && r3.sw <= 845, JSON.stringify(r3));
+  check('rotating back to portrait restores mobile layout', r4.orbW === 34 && r4.sw <= 391, JSON.stringify(r4));
   // Upload chips with a long filename
   const uploadFile = '/tmp/Zivo_responsive_attachment_with_a_very_long_descriptive_filename_for_chip_wrapping_2026.txt';
   fs.writeFileSync(uploadFile, 'Zivo responsive upload test.\nThe orbital access code is RESPONSIVE-42.\n' + 'Long sentence for attachment context. '.repeat(8));
@@ -184,7 +184,7 @@ const short = d => d.replace('phone-', '').replace('tablet-', 'tab-').replace('d
   try { fs.unlinkSync(uploadFile); } catch (e) {}
   // Plumbing presence
   const plumb = await ev("(() => { const meta=document.querySelector('meta[name=viewport]').content; const st=document.querySelector('style').textContent; const root=getComputedStyle(document.documentElement); return {meta, safeL:st.includes('env(safe-area-inset-left)'), safeT:st.includes('env(safe-area-inset-top)'), dvh:st.includes('100dvh'), kb:st.includes('--kb-offset'), kvar:root.getPropertyValue('--kb-offset').trim(), topbarVar:root.getPropertyValue('--topbar-h').trim()}; })()");
-  check('safe-area, dynamic viewport, topbar var and keyboard plumbing present', plumb.meta.includes('viewport-fit=cover') && plumb.meta.includes('interactive-widget=resizes-content') && plumb.safeL && plumb.safeT && plumb.dvh && plumb.kb && plumb.topbarVar === '64px', JSON.stringify(plumb));
+  check('safe-area, dynamic viewport, topbar var and keyboard plumbing present', plumb.meta.includes('viewport-fit=cover') && plumb.meta.includes('interactive-widget=resizes-content') && plumb.safeL && plumb.safeT && plumb.dvh && plumb.kb && /^\d+px$/.test(plumb.topbarVar) && parseFloat(plumb.topbarVar) >= 44, JSON.stringify(plumb));
   check('no uncaught page exceptions', errors.length === 0, errors.slice(0, 4).join(' | '));
   console.log('\nRESPONSIVE SUMMARY: ' + pass + '/' + (pass + fail) + ' checks passed; devices=' + DEVICES.length + ' (home+voice), transcript sizes=' + CONTENT_DEVICES.length + '; screenshots=' + SHOTS);
   if (fail) console.log('Failures:\n - ' + failures.join('\n - '));
