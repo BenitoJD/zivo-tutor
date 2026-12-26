@@ -1129,6 +1129,14 @@
     if (has) stage.appendChild(buildPaperEl(state.current));
     else {
       var empty = elm('div', 'ns-empty-paper');
+      var artFrame = elm('div', 'zivo-empty-art-frame');
+      artFrame.setAttribute('aria-hidden', 'true');
+      var artImg = document.createElement('img');
+      artImg.src = '/site/assets/tools/notes.webp';
+      artImg.alt = '';
+      artImg.decoding = 'async';
+      artFrame.appendChild(artImg);
+      empty.appendChild(artFrame);
       var info = kindInfo(activeKind);
       empty.appendChild(elm('b', '', 'Your ' + info.label.toLowerCase() + ' will appear here'));
       var emptyCopy = {

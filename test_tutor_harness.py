@@ -166,9 +166,10 @@ class CommandAndEnvTests(HarnessTestBase):
         cmd = cap['cmd']
         self.assertIn('--no-builtin-tools', cmd)
         self.assertNotIn('--no-tools', cmd)
-        self.assertEqual(cmd.count('-e'), 2)
+        self.assertEqual(cmd.count('-e'), 3)
         self.assertEqual(cmd[cmd.index('-e') + 1], str(th.EXTENSION_FILE))
         self.assertEqual(cmd[cmd.index('-e', cmd.index('-e') + 1) + 1], str(th.MEMORY_EXTENSION_FILE))
+        self.assertEqual(cmd[cmd.index('-e', cmd.index('-e', cmd.index('-e') + 1) + 1) + 1], str(th.TOOLS_EXTENSION_FILE))
         spool = cap['env'].get('ZIVO_MEMORY_SPOOL', '')
         self.assertTrue(spool.endswith('.jsonl'))
         self.assertFalse(th.os.path.exists(spool))

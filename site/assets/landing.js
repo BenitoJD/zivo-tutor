@@ -11,6 +11,33 @@
     onScroll();
   }
 
+  // Dual-theme toggle (Light white default + Dark obsidian), synced with /login and the app.
+  var themeBtn = document.getElementById("zvThemeToggle");
+  var themeLabel = themeBtn ? themeBtn.querySelector("[data-zv-theme-label]") : null;
+  function syncThemeBtn(theme) {
+    if (!themeBtn) return;
+    var isDark = theme === "dark";
+    themeBtn.setAttribute("aria-pressed", isDark ? "true" : "false");
+    themeBtn.setAttribute("aria-label", isDark ? "Switch to white light theme" : "Switch to dark theme");
+    if (themeLabel) themeLabel.textContent = isDark ? "Light" : "Dark";
+  }
+  var curTheme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+  syncThemeBtn(curTheme);
+  if (themeBtn) {
+    themeBtn.addEventListener("click", function () {
+      var next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      document.documentElement.dataset.theme = next;
+      syncThemeBtn(next);
+      try { localStorage.setItem("zivo-theme", next); } catch (e) {}
+    });
+  }
+  window.addEventListener("storage", function (e) {
+    if (e.key === "zivo-theme" && (e.newValue === "light" || e.newValue === "dark")) {
+      document.documentElement.dataset.theme = e.newValue;
+      syncThemeBtn(e.newValue);
+    }
+  });
+
   var reduceMotion = function () {
     return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   };
@@ -208,4 +235,38 @@
       });
     });
   });
+
+  // Mobile menu: close on link tap, outside click, or Escape.
+  var mobMenu = document.querySelector(".zv-mob-menu");
+  if (mobMenu) {
+    Array.prototype.slice.call(mobMenu.querySelectorAll("a")).forEach(function (a) {
+      a.addEventListener("click", function () { mobMenu.open = false; });
+    });
+    document.addEventListener("click", function (e) {
+      if (mobMenu.open && !mobMenu.contains(e.target)) mobMenu.open = false;
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && mobMenu.open) mobMenu.open = false;
+    });
+  }
+
+  // Gentle scroll reveal for below-the-fold sections (graceful fallback if unsupported).
+  if (!reduceMotion() && "IntersectionObserver" in window) {
+    var revealTargets = Array.prototype.slice.call(document.querySelectorAll(".zv-reveal"));
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.remove("is-waiting");
+          io.unobserve(entry.target);
+        }
+      });
+    }, { rootMargin: "0px 0px -40px 0px", threshold: 0.01 });
+    revealTargets.forEach(function (el) {
+      var rect = el.getBoundingClientRect();
+      if (rect.top > window.innerHeight * 0.95) {
+        el.classList.add("is-waiting");
+        io.observe(el);
+      }
+    });
+  }
 })();

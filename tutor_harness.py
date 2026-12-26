@@ -46,6 +46,7 @@ TUTOR_REPO_ROOT = Path(__file__).resolve().parent
 TUTOR_PYTHON = TUTOR_REPO_ROOT / ".venv" / "bin" / "python"
 EXTENSION_FILE = HARNESS / "extensions" / "zivo-research.ts"
 MEMORY_EXTENSION_FILE = HARNESS / "extensions" / "zivo-memory.ts"
+TOOLS_EXTENSION_FILE = HARNESS / "extensions" / "zivo-tools.ts"
 TUTOR_WORK = HARNESS / "work" / "tutor"
 TUTOR_SESSIONS = TUTOR_WORK / "sessions"
 SYSTEM_FILE = TUTOR_WORK / "system.md"
@@ -290,6 +291,7 @@ def prewarm_tutor_session(sid: str) -> bool:
             "--system-prompt", str(SYSTEM_FILE),
             "-e", str(EXTENSION_FILE),
             "-e", str(MEMORY_EXTENSION_FILE),
+            "-e", str(TOOLS_EXTENSION_FILE),
             "--no-mcp", "--no-extensions",
             "--no-context-files", "--no-prompt-templates", "--no-themes",
             "--offline",
@@ -297,6 +299,8 @@ def prewarm_tutor_session(sid: str) -> bool:
         TUTOR_WORK.mkdir(parents=True, exist_ok=True)
         TUTOR_SESSIONS.mkdir(parents=True, exist_ok=True)
         memory_spool = None
+        action_spool = None
+        context_file = None
         try:
             fd_spool, memory_spool = tempfile.mkstemp(prefix=tenant.temp_prefix("memory") + "-", suffix=".jsonl", dir=str(TUTOR_WORK))
             os.close(fd_spool)
@@ -304,6 +308,20 @@ def prewarm_tutor_session(sid: str) -> bool:
         except Exception:
             memory_spool = None
             env.pop("ZIVO_MEMORY_SPOOL", None)
+        try:
+            fd_act, action_spool = tempfile.mkstemp(prefix=tenant.temp_prefix("actions") + "-", suffix=".jsonl", dir=str(TUTOR_WORK))
+            os.close(fd_act)
+            env["ZIVO_ACTION_SPOOL"] = action_spool
+        except Exception:
+            action_spool = None
+            env.pop("ZIVO_ACTION_SPOOL", None)
+        try:
+            fd_ctx, context_file = tempfile.mkstemp(prefix=tenant.temp_prefix("context") + "-", suffix=".json", dir=str(TUTOR_WORK))
+            os.close(fd_ctx)
+            env["ZIVO_CONTEXT_FILE"] = context_file
+        except Exception:
+            context_file = None
+            env.pop("ZIVO_CONTEXT_FILE", None)
         _ensure_warm_atexit()
         proc = subprocess.Popen(cmd, cwd=str(TUTOR_WORK), env=env, stdin=subprocess.PIPE,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -312,7 +330,8 @@ def prewarm_tutor_session(sid: str) -> bool:
         err_thread = threading.Thread(target=_drain_stderr, args=(proc, err_lines), daemon=True)
         err_thread.start()
         worker = {"proc": proc, "err_lines": err_lines, "err_thread": err_thread,
-                  "memory_spool": memory_spool, "created": time.time(),
+                  "memory_spool": memory_spool, "action_spool": action_spool,
+                  "context_file": context_file, "created": time.time(),
                   "last_used": time.time(), "busy": False,
                   "provider": provider, "model": model,
                   "schema": tenant.current_schema()}
@@ -390,12 +409,13 @@ def _cleanup_worker(w: Dict[str, Any]) -> None:
         _close_proc(w.get("proc"))
     except Exception:
         pass
-    spool = w.get("memory_spool")
-    if spool:
-        try:
-            os.remove(spool)
-        except OSError:
-            pass
+    for key in ("memory_spool", "action_spool", "context_file"):
+        path_val = w.get(key)
+        if path_val:
+            try:
+                os.remove(path_val)
+            except OSError:
+                pass
 
 
 def _evict_warm(pi_sid: str) -> None:
@@ -877,6 +897,7 @@ def _clean_text(value: Any) -> str:
 def run_tutor_turn(sid: str, message: str, thinking: str = "max", on_progress=None,
                    attachments_file: Optional[str] = None,
                    web_research: Optional[bool] = None,
+                   context_file: Optional[str] = None,
                    cancel_event: Optional[threading.Event] = None) -> Dict[str, Any]:
     """Run one learner turn entirely inside Pi; return reply + usage + timings + tools.
 
@@ -907,6 +928,7 @@ def run_tutor_turn(sid: str, message: str, thinking: str = "max", on_progress=No
         try:
             return _run_tutor_turn_locked(sid, pi_sid, message, thinking, on_progress=on_progress,
                                           attachments_file=attachments_file, web_research=web_research,
+                                          context_file=context_file,
                                           warm_mode=use_warm, cancel_event=cancel_event)
         except Exception:
             if use_warm:
@@ -1467,9 +1489,39 @@ def _read_memory_spool(path: Optional[str], start_offset: int = 0) -> Dict[str, 
     return {"profile": profile, "memories": memories}
 
 
+def _read_action_spool(path: Optional[str], start_offset: int = 0) -> List[Dict[str, Any]]:
+    """Read queued workspace tool actions from ZIVO_ACTION_SPOOL (fail-soft)."""
+    if not path:
+        return []
+    out: List[Dict[str, Any]] = []
+    try:
+        with open(path, "rb") as fh:
+            try:
+                fh.seek(max(0, int(start_offset or 0)))
+            except Exception:
+                pass
+            text = fh.read().decode("utf-8", "replace")
+        for line in text.splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                item = json.loads(line)
+            except Exception:
+                continue
+            if isinstance(item, dict) and item.get("type"):
+                out.append(item)
+                if len(out) >= 8:
+                    break
+    except Exception:
+        pass
+    return out
+
+
 def _run_tutor_turn_locked(sid: str, pi_sid: str, message: str, thinking: str, on_progress=None,
                            attachments_file: Optional[str] = None,
                            web_research: Optional[bool] = None,
+                           context_file: Optional[str] = None,
                            warm_mode: bool = False,
                            cancel_event: Optional[threading.Event] = None) -> Dict[str, Any]:
     sel = llm_models.active_selection()
@@ -1501,16 +1553,25 @@ def _run_tutor_turn_locked(sid: str, pi_sid: str, message: str, thinking: str, o
         "--system-prompt", str(SYSTEM_FILE),
         "-e", str(EXTENSION_FILE),
         "-e", str(MEMORY_EXTENSION_FILE),
+        "-e", str(TOOLS_EXTENSION_FILE),
         "--no-mcp", "--no-extensions",
         "--no-context-files", "--no-prompt-templates", "--no-themes",
         "--offline",
     ]
     memory_spool = None
+    action_spool = None
+    worker_ctx_file = None
     warm_worker: Optional[Dict[str, Any]] = None
     reused_warm = False
     loop_failed = False
     cancelled = False
     spool_offset = 0
+    action_offset = 0
+    ctx_in = str(context_file or "").strip()
+    if ctx_in and Path(ctx_in).is_file():
+        env["ZIVO_CONTEXT_FILE"] = ctx_in
+    else:
+        env.pop("ZIVO_CONTEXT_FILE", None)
     if warm_mode:
         _ensure_warm_atexit()
         with _WARM_GUARD:
@@ -1529,6 +1590,16 @@ def _run_tutor_turn_locked(sid: str, pi_sid: str, message: str, thinking: str, o
                 err_lines = warm_worker["err_lines"]
                 err_thread = warm_worker["err_thread"]
                 memory_spool = warm_worker.get("memory_spool")
+                action_spool = warm_worker.get("action_spool")
+                worker_ctx_file = warm_worker.get("context_file")
+                if worker_ctx_file:
+                    try:
+                        if ctx_in and Path(ctx_in).is_file():
+                            shutil.copyfile(ctx_in, worker_ctx_file)
+                        else:
+                            Path(worker_ctx_file).write_text("{}", encoding="utf-8")
+                    except Exception:
+                        pass
                 with _WARM_GUARD:
                     warm_worker["busy"] = True
             else:
@@ -1543,6 +1614,21 @@ def _run_tutor_turn_locked(sid: str, pi_sid: str, message: str, thinking: str, o
             except Exception:
                 memory_spool = None
                 env.pop("ZIVO_MEMORY_SPOOL", None)
+            try:
+                fd_act, action_spool = tempfile.mkstemp(prefix=tenant.temp_prefix("actions") + "-", suffix=".jsonl", dir=str(TUTOR_WORK))
+                os.close(fd_act)
+                env["ZIVO_ACTION_SPOOL"] = action_spool
+            except Exception:
+                action_spool = None
+                env.pop("ZIVO_ACTION_SPOOL", None)
+            try:
+                fd_ctx, worker_ctx_file = tempfile.mkstemp(prefix=tenant.temp_prefix("context") + "-", suffix=".json", dir=str(TUTOR_WORK))
+                os.close(fd_ctx)
+                if ctx_in and Path(ctx_in).is_file():
+                    shutil.copyfile(ctx_in, worker_ctx_file)
+                env["ZIVO_CONTEXT_FILE"] = worker_ctx_file
+            except Exception:
+                worker_ctx_file = None
             proc = subprocess.Popen(cmd, cwd=str(TUTOR_WORK), env=env, stdin=subprocess.PIPE,
                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                     text=False, bufsize=0, start_new_session=True)
@@ -1550,7 +1636,8 @@ def _run_tutor_turn_locked(sid: str, pi_sid: str, message: str, thinking: str, o
             err_thread = threading.Thread(target=_drain_stderr, args=(proc, err_lines), daemon=True)
             err_thread.start()
             warm_worker = {"proc": proc, "err_lines": err_lines, "err_thread": err_thread,
-                           "memory_spool": memory_spool, "created": time.time(),
+                           "memory_spool": memory_spool, "action_spool": action_spool,
+                           "context_file": worker_ctx_file, "created": time.time(),
                            "last_used": time.time(), "busy": True,
                            "provider": provider, "model": model,
                            "schema": tenant.current_schema()}
@@ -1565,6 +1652,13 @@ def _run_tutor_turn_locked(sid: str, pi_sid: str, message: str, thinking: str, o
         except Exception:
             memory_spool = None
             env.pop("ZIVO_MEMORY_SPOOL", None)
+        try:
+            fd_act, action_spool = tempfile.mkstemp(prefix=tenant.temp_prefix("actions") + "-", suffix=".jsonl", dir=str(TUTOR_WORK))
+            os.close(fd_act)
+            env["ZIVO_ACTION_SPOOL"] = action_spool
+        except Exception:
+            action_spool = None
+            env.pop("ZIVO_ACTION_SPOOL", None)
         proc = subprocess.Popen(cmd, cwd=str(TUTOR_WORK), env=env, stdin=subprocess.PIPE,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                 text=False, bufsize=0, start_new_session=True)
@@ -1576,6 +1670,11 @@ def _run_tutor_turn_locked(sid: str, pi_sid: str, message: str, thinking: str, o
             spool_offset = os.path.getsize(memory_spool)
         except OSError:
             spool_offset = 0
+    if warm_worker is not None and action_spool:
+        try:
+            action_offset = os.path.getsize(action_spool)
+        except OSError:
+            action_offset = 0
     t0 = time.time()
     usage = None
     texts = []
@@ -1946,9 +2045,15 @@ def _run_tutor_turn_locked(sid: str, pi_sid: str, message: str, thinking: str, o
             stderr_tail = " \n".join(list(err_lines)[-6:])[:700]
 
     memory_updates = _read_memory_spool(memory_spool, start_offset=spool_offset)
+    queued_actions = _read_action_spool(action_spool, start_offset=action_offset)
     if memory_spool and warm_worker is None:
         try:
             os.remove(memory_spool)
+        except OSError:
+            pass
+    if action_spool and warm_worker is None:
+        try:
+            os.remove(action_spool)
         except OSError:
             pass
     if timed_out_reason:
@@ -2012,4 +2117,5 @@ def _run_tutor_turn_locked(sid: str, pi_sid: str, message: str, thinking: str, o
         "compactions": compactions,
         "auto_compaction": auto_compact,
         "memory_updates": memory_updates,
+        "actions": queued_actions,
     }

@@ -1000,12 +1000,13 @@ def answer_cache_key(question, source_hashes, *, effort, persona, goal_space_id,
 
 
 def run_tutor_turn_resilient(sid, pi_input, *, thinking, on_progress=None, attachments_file=None,
-                             rebuild_context=None, cancel_event=None):
+                             context_file=None, rebuild_context=None, cancel_event=None):
     """Run one Pi tutor turn; on a context/token overflow error retry once with a
     smaller rebuilt context and surface local compaction events to the live trace."""
     try:
         return run_tutor_turn(sid, pi_input, thinking=thinking, on_progress=on_progress,
-                              attachments_file=attachments_file, cancel_event=cancel_event)
+                              attachments_file=attachments_file, context_file=context_file,
+                              cancel_event=cancel_event)
     except Exception as e:
         if not callable(rebuild_context) or not is_context_overflow_error(str(e)):
             raise
@@ -1031,7 +1032,8 @@ def run_tutor_turn_resilient(sid, pi_input, *, thinking, on_progress=None, attac
             if cancel_event is not None and cancel_event.is_set():
                 raise RuntimeError('Pi tutor turn cancelled by the learner')
             res = run_tutor_turn(sid, new_input, thinking=thinking, on_progress=on_progress,
-                                 attachments_file=attachments_file, cancel_event=cancel_event)
+                                 attachments_file=attachments_file, context_file=context_file,
+                                 cancel_event=cancel_event)
         except Exception as e2:
             if on_progress:
                 try:
@@ -8308,6 +8310,23 @@ class H(BaseHTTPRequestHandler):
                     try: os.remove(att_tool_file)
                     except OSError: pass
                 att_tool_file = None
+        # Compact, secret-free workspace snapshot for the universal zivo-tools extension.
+        ctx_tool_file = None
+        _chat_is_guest = bool(getattr(self, '_request_guest', None) and self._request_guest() is not None)
+        try:
+            import zivo_chat_tools
+            TUTOR_WORK.mkdir(parents=True, exist_ok=True)
+            _snap = zivo_chat_tools.build_workspace_snapshot(atts, doc_save_ids, sid, is_guest=_chat_is_guest)
+            fd_ctx, ctx_tool_file = tempfile.mkstemp(prefix=tenant.temp_prefix('context') + '-', suffix='.json', dir=str(TUTOR_WORK))
+            os.close(fd_ctx)
+            with open(ctx_tool_file, 'w', encoding='utf-8') as f_ctx:
+                json.dump(_snap, f_ctx, ensure_ascii=False)
+        except Exception as e:
+            print('[chat_tools] snapshot unavailable: %r' % (e,), flush=True)
+            if ctx_tool_file:
+                try: os.remove(ctx_tool_file)
+                except OSError: pass
+            ctx_tool_file = None
         # Pi is the only LLM path: a real Pi RPC tutor session owns the transcript and
         # runs the zivo-research tools through Pi's own tool loop when needed.
         with SESS_LOCK:
@@ -8427,6 +8446,10 @@ class H(BaseHTTPRequestHandler):
                 try: os.remove(att_tool_file)
                 except OSError: pass
                 att_tool_file = None
+            if ctx_tool_file:
+                try: os.remove(ctx_tool_file)
+                except OSError: pass
+                ctx_tool_file = None
             r = {'text': str(cached_answer.get('reply') or ''), 'usage': {}, 'cache': None,
                  'seconds': 0.0, 'first_sec': 0.0, 'events': 0, 'stop_reason': 'cached',
                  'sources': [], 'tool_calls': [], 'tools_used': [], 'compactions': [],
@@ -8451,7 +8474,8 @@ class H(BaseHTTPRequestHandler):
                                        'reasoning_effort': effort, 'reasoning_why': effort_why,
                                        'reasoning_mode': reasoning_mode})
                 r = run_tutor_turn_resilient(sid, pi_input, thinking=effort, on_progress=_progress_cb,
-                                             attachments_file=att_tool_file, rebuild_context=_rebuild_compacted_context,
+                                             attachments_file=att_tool_file, context_file=ctx_tool_file,
+                                             rebuild_context=_rebuild_compacted_context,
                                              cancel_event=_chat_cancel_event)
             except Exception as e:
                 if flight_leader and flight is not None:
@@ -8491,6 +8515,9 @@ class H(BaseHTTPRequestHandler):
                         active_chat_cancels.pop(_tkey(trace_id), None)
                 if att_tool_file:
                     try: os.remove(att_tool_file)
+                    except OSError: pass
+                if ctx_tool_file:
+                    try: os.remove(ctx_tool_file)
                     except OSError: pass
         memory_result = {'profile_updated': [], 'memories_added': [], 'profile': None, 'memories': None}
         try:
@@ -8806,9 +8833,22 @@ class H(BaseHTTPRequestHandler):
                 _sess = sessions.get(_tkey(sid))
                 if _sess is not None:
                     _sess.setdefault('pending_notes', []).append(_note)
+        tool_actions = []
+        try:
+            _raw_actions = r.get('actions') if isinstance(r.get('actions'), list) else []
+            if _raw_actions:
+                import zivo_chat_tools
+                tool_actions = zivo_chat_tools.execute_actions(
+                    _raw_actions, sid=sid, atts=atts, doc_save_ids=doc_save_ids,
+                    assistant_message_id=assistant_message_id, is_guest=_chat_is_guest,
+                )
+                print('[chat_tools] session=%s executed=%s' % (
+                    sid, ','.join('%s:%s' % (a.get('tool'), 'ok' if a.get('ok') else 'fail') for a in tool_actions)), flush=True)
+        except Exception as _ta_err:
+            print('[chat_tools] execute failed session=%s: %r' % (sid, _ta_err), flush=True)
         if (cached_answer is None and answer_cache_key_val and cache_eligible and not want_pi and not diagram_job
                 and not sources and not visual_refs and not recovery and reply and not turn_citations
-                and not tool_calls and not memory_result.get('profile_updated') and not memory_result.get('memories_added')):
+                and not tool_calls and not tool_actions and not memory_result.get('profile_updated') and not memory_result.get('memories_added')):
             try:
                 if history_db.put_answer_cache(answer_cache_key_val, session_id=sid, question=text, reply=reply,
                                                quiz=quiz, diagram=diagram, diagram_engine=diagram_engine, blocks=blocks,
@@ -8879,6 +8919,7 @@ class H(BaseHTTPRequestHandler):
                          'sources':sources,'blocks':blocks,'followups':followups,'tools_used':r.get('tools_used') or [],
                          'review_items':new_review_items,
                          'compactions':compactions,'dictation':dictation,'memory':memory_result,
+                         'tool_actions':tool_actions,
                          'speech_timing': speech_timing,
                          'speech_segments': speech_segments,
                          'speech_part': speech_part,

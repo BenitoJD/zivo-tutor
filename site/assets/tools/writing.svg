@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 420" width="560" height="420">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f8f6f2"/><stop offset="100%" stop-color="#f3f0ea"/></linearGradient>
+  <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#c39d79"/><stop offset="100%" stop-color="#966f4e"/></linearGradient>
+  <linearGradient id="woodDark" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#9b7554"/><stop offset="100%" stop-color="#765539"/></linearGradient>
+  <linearGradient id="slate" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#9fb3c8"/><stop offset="100%" stop-color="#6c849d"/></linearGradient>
+  <linearGradient id="slateSoft" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#cbd7e2"/><stop offset="100%" stop-color="#9ab0c4"/></linearGradient>
+  <linearGradient id="sage" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#a8b89f"/><stop offset="100%" stop-color="#788c70"/></linearGradient>
+  <linearGradient id="cream" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fcfaf4"/><stop offset="100%" stop-color="#e9e0ce"/></linearGradient>
+  <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e6c889"/><stop offset="100%" stop-color="#b58d4f"/></linearGradient>
+  <radialGradient id="coral" cx="35%" cy="32%" r="72%"><stop offset="0%" stop-color="#ff8561"/><stop offset="58%" stop-color="#fb5b34"/><stop offset="100%" stop-color="#d8421f"/></radialGradient>
+  <radialGradient id="coralHalo" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fb5b34" stop-opacity="0.22"/><stop offset="100%" stop-color="#fb5b34" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="560" height="420" fill="url(#bg)"/>
+
+<ellipse cx="280" cy="316" rx="158" ry="18" fill="#dcd6ca" opacity="0.58"/>
+<!-- Flowing cream parchment sheet -->
+<path d="M126 276 C158 234 252 214 396 226 C418 242 426 266 410 288 C326 298 206 306 126 276 Z" fill="url(#cream)" stroke="#262c36" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M168 272 C228 248 286 278 358 258" fill="none" stroke="#fb5b34" stroke-width="2.4" stroke-linecap="round" opacity="0.88"/>
+<!-- Subtle abstract lines -->
+<g stroke="#b8b0a1" stroke-width="1.6" stroke-linecap="round" opacity="0.62">
+  <path d="M174 252 C216 238 254 242 296 238" fill="none"/>
+  <path d="M210 282 C254 274 294 278 342 272" fill="none"/>
+</g>
+<!-- Inkwell -->
+<rect x="132" y="182" width="54" height="58" rx="12" fill="url(#slate)" stroke="#262c36" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="142" y="168" width="34" height="16" rx="4" fill="url(#brass)" stroke="#262c36" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="159" cy="168" rx="14" ry="5" fill="url(#coral)" stroke="#262c36" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M144 202 L174 202 L174 226 L144 226 Z" fill="url(#cream)" stroke="#262c36" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+<!-- Sculpted walnut fountain pen poised over scroll -->
+<g transform="rotate(-38 308 176)">
+  <path d="M286 86 C286 68 330 68 330 86 L330 198 C330 212 318 220 308 220 C298 220 286 212 286 198 Z" fill="url(#woodDark)" stroke="#262c36" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="285" y="190" width="46" height="12" rx="3" fill="url(#brass)" stroke="#262c36" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Nib -->
+  <path d="M294 220 L322 220 L308 274 Z" fill="url(#brass)" stroke="#262c36" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="308" y1="226" x2="308" y2="270" stroke="#262c36" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="308" cy="236" r="4" fill="url(#coral)" stroke="#262c36" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Vermilion top jewel -->
+  <circle cx="308" cy="78" r="8" fill="url(#coral)" stroke="#262c36" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+
+</svg>

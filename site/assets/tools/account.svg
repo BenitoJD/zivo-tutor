@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 420" width="560" height="420">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f8f6f2"/><stop offset="100%" stop-color="#f3f0ea"/></linearGradient>
+  <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#c39d79"/><stop offset="100%" stop-color="#966f4e"/></linearGradient>
+  <linearGradient id="woodDark" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#9b7554"/><stop offset="100%" stop-color="#765539"/></linearGradient>
+  <linearGradient id="slate" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#9fb3c8"/><stop offset="100%" stop-color="#6c849d"/></linearGradient>
+  <linearGradient id="slateSoft" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#cbd7e2"/><stop offset="100%" stop-color="#9ab0c4"/></linearGradient>
+  <linearGradient id="sage" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#a8b89f"/><stop offset="100%" stop-color="#788c70"/></linearGradient>
+  <linearGradient id="cream" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fcfaf4"/><stop offset="100%" stop-color="#e9e0ce"/></linearGradient>
+  <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e6c889"/><stop offset="100%" stop-color="#b58d4f"/></linearGradient>
+  <radialGradient id="coral" cx="35%" cy="32%" r="72%"><stop offset="0%" stop-color="#ff8561"/><stop offset="58%" stop-color="#fb5b34"/><stop offset="100%" stop-color="#d8421f"/></radialGradient>
+  <radialGradient id="coralHalo" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fb5b34" stop-opacity="0.22"/><stop offset="100%" stop-color="#fb5b34" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="560" height="420" fill="url(#bg)"/>
+
+<ellipse cx="280" cy="316" rx="162" ry="18" fill="#dcd6ca" opacity="0.58"/>
+<!-- Cream linen envelope -->
+<rect x="136" y="156" width="288" height="148" rx="14" fill="url(#cream)" stroke="#262c36" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M138 164 L280 248 L422 164" fill="url(#slateSoft)" opacity="0.55"/>
+<path d="M138 164 L280 248 L422 164" fill="none" stroke="#262c36" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M142 298 L234 224 M418 298 L326 224" fill="none" stroke="#262c36" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" opacity="0.38"/>
+<!-- Sculpted vermilion wax seal -->
+<circle cx="280" cy="242" r="34" fill="url(#coralHalo)"/>
+<path d="M280 214 C290 213 298 220 304 226 C310 232 310 242 306 250 C302 258 295 266 286 268 C277 270 266 266 258 260 C252 254 250 244 254 235 C258 226 266 215 280 214 Z" fill="url(#coral)" stroke="#262c36" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="280" cy="242" r="14" fill="none" stroke="#ffd1bc" stroke-width="1.6" opacity="0.8"/>
+<!-- Vintage brass passkey resting diagonally -->
+<g transform="rotate(-24 316 146)">
+  <circle cx="236" cy="146" r="28" fill="none" stroke="#262c36" stroke-width="11"/>
+  <circle cx="236" cy="146" r="28" fill="none" stroke="url(#brass)" stroke-width="7"/>
+  <circle cx="236" cy="146" r="11" fill="none" stroke="#262c36" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="262" y="139" width="126" height="14" rx="5" fill="url(#brass)" stroke="#262c36" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="348" y="153" width="12" height="22" rx="2" fill="url(#brass)" stroke="#262c36" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="368" y="153" width="12" height="15" rx="2" fill="url(#brass)" stroke="#262c36" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+
+</svg>

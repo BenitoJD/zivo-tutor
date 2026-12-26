@@ -871,22 +871,13 @@
     var empty = elm('div', 'dg-empty-canvas');
     empty.id = 'dgEmptyState';
     var cartoonPick = state.options.preset === 'cartoon';
-    var art = elm('div', 'dg-empty-art');
-    art.innerHTML = '<svg class="dg-empty-art" viewBox="0 0 360 140" role="img" aria-label="Diagram and cartoon preview">'
-      + '<rect class="ea-soft" x="18" y="24" width="134" height="94" rx="20"/>'
-      + '<rect class="ea-box" x="30" y="36" width="110" height="70" rx="14"/>'
-      + '<rect class="ea-accent" x="42" y="54" width="36" height="20" rx="6"/>'
-      + '<rect class="ea-accent" x="92" y="54" width="36" height="20" rx="6"/>'
-      + '<rect class="ea-accent" x="67" y="82" width="36" height="20" rx="6"/>'
-      + '<path class="ea-line" d="M78 64h14M60 74l12 8M111 74l-12 8"/>'
-      + '<rect class="ea-box" x="186" y="16" width="156" height="106" rx="20"/>'
-      + '<circle class="ea-sun" cx="216" cy="46" r="11"/>'
-      + '<path class="ea-line" d="M216 27v-5M197 46h-5M235 46h5M202 32l-4-4M230 32l4-4"/>'
-      + '<path class="ea-cloud" d="M236 64c1-7 7-12 14-12 4-7 12-10 20-8 6-7 17-6 21 1 8 0 14 6 15 13 5 1 8 5 8 10v5h-77c-1-4-1-7-1-9z"/>'
-      + '<path class="ea-drop" d="M308 86c0 0-11 15-11 21 0 7 5 12 11 12s11-5 11-12c0-6-11-21-11-21z"/>'
-      + '<circle class="ea-dot" cx="304" cy="105" r="1.8"/><circle class="ea-dot" cx="312" cy="105" r="1.8"/>'
-      + '<path class="ea-line" d="M305 112q3 3 6 0"/>'
-      + '</svg>';
+    var art = elm('div', 'dg-empty-art is-illustrated zivo-empty-art-frame');
+    art.setAttribute('aria-hidden', 'true');
+    var artImg = document.createElement('img');
+    artImg.src = '/site/assets/tools/diagrams.webp';
+    artImg.alt = '';
+    artImg.decoding = 'async';
+    art.appendChild(artImg);
     empty.appendChild(art);
     empty.appendChild(elm('b', '', cartoonPick ? 'Your cartoon explainer will appear here' : 'Your diagram will appear here'));
     empty.appendChild(elm('p', '', cartoonPick

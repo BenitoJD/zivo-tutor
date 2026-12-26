@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 420" width="560" height="420">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f8f6f2"/><stop offset="100%" stop-color="#f3f0ea"/></linearGradient>
+  <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#c39d79"/><stop offset="100%" stop-color="#966f4e"/></linearGradient>
+  <linearGradient id="woodDark" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#9b7554"/><stop offset="100%" stop-color="#765539"/></linearGradient>
+  <linearGradient id="slate" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#9fb3c8"/><stop offset="100%" stop-color="#6c849d"/></linearGradient>
+  <linearGradient id="slateSoft" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#cbd7e2"/><stop offset="100%" stop-color="#9ab0c4"/></linearGradient>
+  <linearGradient id="sage" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#a8b89f"/><stop offset="100%" stop-color="#788c70"/></linearGradient>
+  <linearGradient id="cream" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fcfaf4"/><stop offset="100%" stop-color="#e9e0ce"/></linearGradient>
+  <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e6c889"/><stop offset="100%" stop-color="#b58d4f"/></linearGradient>
+  <radialGradient id="coral" cx="35%" cy="32%" r="72%"><stop offset="0%" stop-color="#ff8561"/><stop offset="58%" stop-color="#fb5b34"/><stop offset="100%" stop-color="#d8421f"/></radialGradient>
+  <radialGradient id="coralHalo" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fb5b34" stop-opacity="0.22"/><stop offset="100%" stop-color="#fb5b34" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="560" height="420" fill="url(#bg)"/>
+
+<ellipse cx="280" cy="316" rx="152" ry="18" fill="#dcd6ca" opacity="0.58"/>
+<!-- Floating origami leaves -->
+<path d="M368 106 L402 90 L388 122 Z" fill="url(#cream)" stroke="#262c36" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M368 106 L388 122 L386 106 Z" fill="#dcd3c1" stroke="#262c36" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M168 124 L196 108 L188 138 Z" fill="url(#sage)" stroke="#262c36" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- Cedar box back -->
+<path d="M162 192 L398 192 L398 292 L162 292 Z" fill="url(#woodDark)" stroke="#262c36" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- Layered tabbed slips inside -->
+<path d="M180 182 L226 182 L232 192 L374 192 L374 260 L180 260 Z" fill="url(#slateSoft)" stroke="#262c36" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M188 170 L282 170 L290 182 L370 182 L370 256 L188 256 Z" fill="url(#sage)" stroke="#262c36" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- Lifted vermilion-tabbed hero card -->
+<g transform="rotate(-4 282 178)">
+  <path d="M204 128 L294 128 L302 140 L358 140 L358 232 L204 232 Z" fill="url(#cream)" stroke="#262c36" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M204 128 L294 128 L302 140 L204 140 Z" fill="url(#coral)" stroke="#262c36" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="281" cy="180" r="14" fill="url(#coralHalo)"/>
+  <line x1="230" y1="164" x2="328" y2="164" stroke="#b9b0a1" stroke-width="2" stroke-linecap="round"/>
+  <line x1="230" y1="180" x2="310" y2="180" stroke="#c8c0b1" stroke-width="2" stroke-linecap="round"/>
+  <line x1="230" y1="196" x2="292" y2="196" stroke="#d4cdc0" stroke-width="2" stroke-linecap="round"/>
+</g>
+<!-- Cedar box front -->
+<path d="M150 220 L410 220 L410 302 C410 308 405 312 399 312 L161 312 C155 312 150 308 150 302 Z" fill="url(#wood)" stroke="#262c36" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="242" y="254" width="76" height="22" rx="5" fill="url(#brass)" stroke="#262c36" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="280" cy="265" r="4" fill="#262c36"/>
+
+</svg>

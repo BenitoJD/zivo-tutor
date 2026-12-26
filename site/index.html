@@ -8,13 +8,22 @@
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
 <meta name="application-name" content="Zivo">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f4f2ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111419" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="{{SITE_BASE}}/">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preload" as="image" href="assets/landing-hero-white.webp" type="image/webp">
 <link rel="stylesheet" href="assets/landing.css">
+<script>
+try {
+  var zt = localStorage.getItem('zivo-theme');
+  document.documentElement.dataset.theme = (zt === 'dark' || zt === 'light') ? zt : 'light';
+} catch (e) {
+  document.documentElement.dataset.theme = 'light';
+}
+</script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Zivo">
 <meta property="og:title" content="Zivo | Learn anything, out loud.">
@@ -109,38 +118,50 @@
       <span class="zv-brand-tag">Learn anything, out loud.</span>
     </div>
     <div class="zv-nav-links">
+      <a href="#worlds">Worlds</a>
       <a href="#how-it-works">How it works</a>
       <a href="#sample">Sample lesson</a>
       <a href="#compare-preview">Compare</a>
-      <a href="#learn">Learn</a>
       <a href="#pricing">Pricing</a>
       <a href="#faqs">FAQs</a>
     </div>
-    <details class="zv-mob-menu">
-      <summary aria-label="Open navigation menu">Menu</summary>
-      <div class="zv-mob-panel" aria-label="Mobile navigation">
-        <p class="zv-mob-tagline">Learn anything, out loud.</p>
-        <a href="#how-it-works">How it works</a>
-        <a href="#sample">Sample lesson</a>
-        <a href="#compare-preview">Compare</a>
-        <a href="#learn">Learn</a>
-        <a href="#pricing">Pricing</a>
-        <a href="#faqs">FAQs</a>
-      </div>
-    </details>
-    <a class="nav-cta" href="{{APP_BASE}}/?q=Explain%20one%20topic%20I%20am%20studying%20clearly">Try Zivo free</a>
+    <div class="zv-nav-actions">
+      <button type="button" id="zvThemeToggle" class="zv-theme-toggle" aria-label="Switch to dark theme" aria-pressed="false" title="Switch theme">
+        <svg class="zv-ico-moon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 14.3A8.4 8.4 0 0 1 9.7 3.8 8.4 8.4 0 1 0 20.2 14.3Z"/></svg>
+        <svg class="zv-ico-sun" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.35 5.35l1.55 1.55M17.1 17.1l1.55 1.55M18.65 5.35L17.1 6.9M6.9 17.1l-1.55 1.55"/></svg>
+        <span class="zv-theme-label" data-zv-theme-label>Dark</span>
+      </button>
+      <details class="zv-mob-menu">
+        <summary aria-label="Open navigation menu">Menu</summary>
+        <div class="zv-mob-panel" aria-label="Mobile navigation">
+          <p class="zv-mob-tagline">Learn anything, out loud.</p>
+          <a href="#worlds">Worlds</a>
+          <a href="#how-it-works">How it works</a>
+          <a href="#sample">Sample lesson</a>
+          <a href="#compare-preview">Compare</a>
+          <a href="#learn">Learn</a>
+          <a href="#pricing">Pricing</a>
+          <a href="#faqs">FAQs</a>
+        </div>
+      </details>
+      <a class="nav-cta" href="{{APP_BASE}}/?q=Explain%20one%20topic%20I%20am%20studying%20clearly">Try Zivo free</a>
+    </div>
   </nav>
 </header>
 
 <main id="main">
   <section class="zv-hero" aria-labelledby="hero-title">
     <div class="zv-wrap">
-      <div class="zv-hero-grid">
+      <div class="zv-hero-center">
+        <figure class="zv-hero-art" aria-hidden="true">
+          <img class="zv-hero-art-light" src="assets/landing-hero-white.webp" alt="" width="704" height="638" decoding="async" fetchpriority="high">
+          <img class="zv-hero-art-dark" src="assets/login-voice.webp" alt="" width="864" height="1152" decoding="async">
+        </figure>
+        <div class="zv-eyebrow-row">
+          <div class="zv-hero-orb" aria-hidden="true"></div>
+          <p class="zv-eyebrow">Any subject · Talk or type · Private workspace</p>
+        </div>
         <div class="zv-hero-copy">
-          <div class="zv-eyebrow-row">
-            <div class="zv-hero-orb" aria-hidden="true"></div>
-            <p class="zv-eyebrow"><span class="zv-eyebrow-dot" aria-hidden="true"></span> Any subject · Talk or type · Private workspace</p>
-          </div>
           <h1 id="hero-title">Learn anything.<em>Ask out loud, or type.</em></h1>
           <p class="zv-hero-sub">Bring your notes or start from curiosity. Learn science, coding, languages, history or exam prep with clear explanations, diagrams, quick checks and spaced review.</p>
           <div class="zv-hero-actions">
@@ -149,8 +170,9 @@
           </div>
           <p class="zv-hero-note">Guest preview available · Google sign-in for daily limits · No card needed</p>
         </div>
+      </div>
 
-        <div class="zv-hero-console" aria-label="Example Zivo workflows">
+      <div class="zv-hero-console" aria-label="Example Zivo workflows">
           <div class="zv-console-tabs" role="tablist" aria-label="Study mode preview">
             <button type="button" class="zv-console-tab" role="tab" id="zvTabAsk" aria-selected="true" aria-controls="zvPanelAsk" data-zv-tab="ask">Ask</button>
             <button type="button" class="zv-console-tab" role="tab" id="zvTabVoice" aria-selected="false" aria-controls="zvPanelVoice" data-zv-tab="voice">Voice</button>
@@ -161,13 +183,20 @@
             <div class="zv-console-panel" id="zvPanelAsk" role="tabpanel" aria-labelledby="zvTabAsk">
               <div class="zv-console-pre-wrap">
                 <button type="button" class="zv-copy-btn" data-zv-copy="Explain photosynthesis in plain language with one everyday analogy, then quiz me with 3 short questions.">Copy</button>
-                <pre class="zv-console-pre"><span class="zv-tok-key">You ask</span>
-<span class="zv-tok-val">"Explain photosynthesis with one analogy, then quiz me with 3 short questions."</span>
-
-<span class="zv-tok-key">In your lesson</span>
-<span class="zv-tok-ok">Explanation</span>  <span class="zv-tok-cmt">Plain words and a clean diagram</span>
-<span class="zv-tok-ok">Quick check</span>  <span class="zv-tok-cmt">3 short questions to test recall</span>
-<span class="zv-tok-ok">Flashcards</span>   <span class="zv-tok-cmt">Saved to your review queue</span></pre>
+                <div class="zv-console-pre">
+                  <div class="zv-console-block">
+                    <span class="zv-tok-key">You ask</span>
+                    <span class="zv-tok-val">"Explain photosynthesis with one analogy, then quiz me with 3 short questions."</span>
+                  </div>
+                  <div class="zv-console-block">
+                    <span class="zv-tok-key">In your lesson</span>
+                    <div class="zv-console-list">
+                      <div><span class="zv-tok-ok">Explanation</span><span class="zv-tok-cmt">Plain words and a clean diagram</span></div>
+                      <div><span class="zv-tok-ok">Quick check</span><span class="zv-tok-cmt">3 short questions to test recall</span></div>
+                      <div><span class="zv-tok-ok">Flashcards</span><span class="zv-tok-cmt">Saved to your review queue</span></div>
+                    </div>
+                  </div>
+                </div>
               </div>
               <div class="zv-console-steps">
                 <div class="zv-console-step"><span>Step 01</span><b>Ask clearly</b></div>
@@ -179,13 +208,20 @@
             <div class="zv-console-panel" id="zvPanelVoice" role="tabpanel" aria-labelledby="zvTabVoice" hidden>
               <div class="zv-console-pre-wrap">
                 <button type="button" class="zv-copy-btn" data-zv-copy="Run a short mock oral exam on cell respiration. Ask one question at a time and coach me gently.">Copy</button>
-                <pre class="zv-console-pre"><span class="zv-tok-key">You say</span>
-<span class="zv-tok-val">"Run a mock oral exam on cell respiration. Ask one question at a time."</span>
-
-<span class="zv-tok-key">How it flows</span>
-<span class="zv-tok-ok">Listen</span>       <span class="zv-tok-cmt">Speaks and transcribes cleanly</span>
-<span class="zv-tok-ok">Coach</span>        <span class="zv-tok-cmt">Hints first, full answer after</span>
-<span class="zv-tok-ok">Read aloud</span>   <span class="zv-tok-cmt">Calm spoken reply whenever needed</span></pre>
+                <div class="zv-console-pre">
+                  <div class="zv-console-block">
+                    <span class="zv-tok-key">You say</span>
+                    <span class="zv-tok-val">"Run a mock oral exam on cell respiration. Ask one question at a time."</span>
+                  </div>
+                  <div class="zv-console-block">
+                    <span class="zv-tok-key">How it flows</span>
+                    <div class="zv-console-list">
+                      <div><span class="zv-tok-ok">Listen</span><span class="zv-tok-cmt">Speaks and transcribes cleanly</span></div>
+                      <div><span class="zv-tok-ok">Coach</span><span class="zv-tok-cmt">Hints first, full answer after</span></div>
+                      <div><span class="zv-tok-ok">Read aloud</span><span class="zv-tok-cmt">Calm spoken reply whenever needed</span></div>
+                    </div>
+                  </div>
+                </div>
               </div>
               <div class="zv-console-steps">
                 <div class="zv-console-step"><span>Input</span><b>Tap &amp; talk</b></div>
@@ -197,13 +233,20 @@
             <div class="zv-console-panel" id="zvPanelUpload" role="tabpanel" aria-labelledby="zvTabUpload" hidden>
               <div class="zv-console-pre-wrap">
                 <button type="button" class="zv-copy-btn" data-zv-copy="Turn Lecture 4 PDF into tidy revision notes, 8 flashcards, and a diagram of the key steps.">Copy</button>
-                <pre class="zv-console-pre"><span class="zv-tok-key">Your files</span>
-<span class="zv-tok-val">lecture-4.pdf, slides.pptx, notes.jpg</span>  <span class="zv-tok-cmt">(up to 1 GB each)</span>
-
-<span class="zv-tok-key">Finishes while you close the tab</span>
-<span class="zv-tok-ok">Notes</span>        <span class="zv-tok-cmt">Editable revision summary</span>
-<span class="zv-tok-ok">Quiz pack</span>    <span class="zv-tok-cmt">Practice questions from your pages</span>
-<span class="zv-tok-ok">Audiobook</span>    <span class="zv-tok-cmt">Listen on your commute</span></pre>
+                <div class="zv-console-pre">
+                  <div class="zv-console-block">
+                    <span class="zv-tok-key">Your files</span>
+                    <span class="zv-tok-val">lecture-4.pdf, slides.pptx, notes.jpg <span class="zv-tok-cmt">(up to 1 GB each)</span></span>
+                  </div>
+                  <div class="zv-console-block">
+                    <span class="zv-tok-key">Finishes while you close the tab</span>
+                    <div class="zv-console-list">
+                      <div><span class="zv-tok-ok">Notes</span><span class="zv-tok-cmt">Editable revision summary</span></div>
+                      <div><span class="zv-tok-ok">Quiz pack</span><span class="zv-tok-cmt">Practice questions from your pages</span></div>
+                      <div><span class="zv-tok-ok">Audiobook</span><span class="zv-tok-cmt">Listen on your commute</span></div>
+                    </div>
+                  </div>
+                </div>
               </div>
               <div class="zv-console-steps">
                 <div class="zv-console-step"><span>Formats</span><b>PDF / img</b></div>
@@ -217,21 +260,61 @@
             <a href="#sample">Try live lesson below</a>
           </div>
         </div>
-      </div>
     </div>
 
     <section class="zv-trust" aria-label="What you can do with Zivo">
       <div class="zv-wrap zv-trust-in">
         <span class="zv-trust-label">One workspace from first question to exam week</span>
         <ul class="zv-trust-list">
-          <li><span>01</span>Talk or type</li>
-          <li><span>02</span>Your notes and PDFs</li>
-          <li><span>03</span>Quick checks</li>
-          <li><span>04</span>Flashcards and tidy notes</li>
-          <li><span>05</span>Review that sticks</li>
+          <li><img src="assets/tools/speaking.svg" alt="" width="560" height="420" loading="lazy" decoding="async"><span>01</span>Talk or type</li>
+          <li><img src="assets/tools/sources.webp" alt="" width="560" height="420" loading="lazy" decoding="async"><span>02</span>Your notes and PDFs</li>
+          <li><img src="assets/tools/practice.webp" alt="" width="560" height="420" loading="lazy" decoding="async"><span>03</span>Quick checks</li>
+          <li><img src="assets/tools/notes.webp" alt="" width="560" height="420" loading="lazy" decoding="async"><span>04</span>Flashcards and tidy notes</li>
+          <li><img src="assets/tools/review.webp" alt="" width="560" height="420" loading="lazy" decoding="async"><span>05</span>Review that sticks</li>
         </ul>
       </div>
     </section>
+  </section>
+
+  <section class="zv-section zv-worlds-sec zv-reveal" id="worlds" aria-labelledby="worlds-title">
+    <div class="zv-wrap">
+      <header class="zv-sec-head">
+        <div>
+          <p class="zv-sec-kicker">Three quiet worlds</p>
+          <h2 id="worlds-title">A sanctuary built for <em>deep, calm study.</em></h2>
+        </div>
+        <p class="zv-sec-sub">Switch effortlessly between spoken tutoring, your own source documents, and spaced review that brings ideas back on schedule.</p>
+      </header>
+      <div class="zv-worlds-grid">
+        <a class="zv-world-card" href="#sample">
+          <img src="assets/login-voice.webp" alt="Ink-and-gouache illustration of a glowing vermilion voice orb radiating acoustic rings above a tranquil mountain study pavilion." width="864" height="1152" loading="lazy" decoding="async">
+          <div class="zv-world-scrim" aria-hidden="true"></div>
+          <div class="zv-world-meta">
+            <span class="zv-world-kicker">01 · Voice</span>
+            <h3>Ask out loud.</h3>
+            <p>Speak naturally and hear calm, clear explanations read back while you follow along.</p>
+          </div>
+        </a>
+        <a class="zv-world-card" href="./how-it-works/">
+          <img src="assets/login-notes.webp" alt="Ink-and-gouache illustration of a warm lamp-lit hillside study desk with luminous diagrams and origami rising from an open notebook." width="864" height="1152" loading="lazy" decoding="async">
+          <div class="zv-world-scrim" aria-hidden="true"></div>
+          <div class="zv-world-meta">
+            <span class="zv-world-kicker">02 · Notes</span>
+            <h3>Your notes, alive.</h3>
+            <p>Turn PDFs, slides and photos into revision sheets, diagrams, flashcards and quiz packs.</p>
+          </div>
+        </a>
+        <a class="zv-world-card" href="#compare-preview">
+          <img src="assets/login-memory.webp" alt="Ink-and-gouache illustration of a cliffside stone library amphitheater with a spiral of warm paper lanterns rising into the twilight sky." width="864" height="1152" loading="lazy" decoding="async">
+          <div class="zv-world-scrim" aria-hidden="true"></div>
+          <div class="zv-world-meta">
+            <span class="zv-world-kicker">03 · Memory</span>
+            <h3>Keep what matters.</h3>
+            <p>Timed spaced review surfaces key ideas right before they fade, without the cramming.</p>
+          </div>
+        </a>
+      </div>
+    </div>
   </section>
 
   <section class="zv-section" id="how-it-works" aria-labelledby="how-title">
@@ -247,7 +330,10 @@
         <ul class="zv-tiles">
           <li>
             <a class="zv-tile" href="#sample">
-              <span class="zv-tile-label">Voice and chat</span>
+              <div class="zv-tile-top">
+                <span class="zv-tile-art" aria-hidden="true"><img src="assets/tools/speaking.svg" alt="" width="560" height="420" loading="lazy" decoding="async"></span>
+                <span class="zv-tile-label">Voice and chat</span>
+              </div>
               <span class="zv-tile-arrow" aria-hidden="true">↗</span>
               <h3>Ask out loud, or type it.</h3>
               <p>Tap the orb and say what you are stuck on, or type it. Zivo explains in plain words and reads replies aloud when you want.</p>
@@ -255,7 +341,10 @@
           </li>
           <li>
             <a class="zv-tile" href="./how-it-works/">
-              <span class="zv-tile-label">Sources</span>
+              <div class="zv-tile-top">
+                <span class="zv-tile-art" aria-hidden="true"><img src="assets/tools/sources.webp" alt="" width="560" height="420" loading="lazy" decoding="async"></span>
+                <span class="zv-tile-label">Sources</span>
+              </div>
               <span class="zv-tile-arrow" aria-hidden="true">↗</span>
               <h3>Bring your own notes.</h3>
               <p>Upload PDFs, slides, Word files or photos of handwritten notes. Zivo grounds its explanations around your material.</p>
@@ -263,7 +352,10 @@
           </li>
           <li>
             <a class="zv-tile" href="#sample">
-              <span class="zv-tile-label">Study studio</span>
+              <div class="zv-tile-top">
+                <span class="zv-tile-art" aria-hidden="true"><img src="assets/tools/notes.webp" alt="" width="560" height="420" loading="lazy" decoding="async"></span>
+                <span class="zv-tile-label">Study studio</span>
+              </div>
               <span class="zv-tile-arrow" aria-hidden="true">↗</span>
               <h3>Notes and flashcards.</h3>
               <p>One tap turns an explanation into editable revision notes, flashcards or a quiz pack saved to your study library.</p>
@@ -271,7 +363,10 @@
           </li>
           <li>
             <a class="zv-tile" href="#sample">
-              <span class="zv-tile-label">Diagnostics</span>
+              <div class="zv-tile-top">
+                <span class="zv-tile-art" aria-hidden="true"><img src="assets/tools/practice.webp" alt="" width="560" height="420" loading="lazy" decoding="async"></span>
+                <span class="zv-tile-label">Diagnostics</span>
+              </div>
               <span class="zv-tile-arrow" aria-hidden="true">↗</span>
               <h3>Check what stuck.</h3>
               <p>Short questions with friendly feedback show what you know and where to look again before exam day.</p>
@@ -279,7 +374,10 @@
           </li>
           <li>
             <a class="zv-tile" href="#sample">
-              <span class="zv-tile-label">Visuals</span>
+              <div class="zv-tile-top">
+                <span class="zv-tile-art" aria-hidden="true"><img src="assets/tools/diagrams.webp" alt="" width="560" height="420" loading="lazy" decoding="async"></span>
+                <span class="zv-tile-label">Visuals</span>
+              </div>
               <span class="zv-tile-arrow" aria-hidden="true">↗</span>
               <h3>Diagrams and audio.</h3>
               <p>Turn dense chapters into clean visual diagrams, spoken audio lessons or narrated audiobooks processed in the background.</p>
@@ -287,7 +385,10 @@
           </li>
           <li>
             <a class="zv-tile" href="./how-it-works/">
-              <span class="zv-tile-label">Retention</span>
+              <div class="zv-tile-top">
+                <span class="zv-tile-art" aria-hidden="true"><img src="assets/tools/review.webp" alt="" width="560" height="420" loading="lazy" decoding="async"></span>
+                <span class="zv-tile-label">Retention</span>
+              </div>
               <span class="zv-tile-arrow" aria-hidden="true">↗</span>
               <h3>Come back and remember.</h3>
               <p>Spaced review brings ideas back right on time and tracks steady progress, so last week sticks next month.</p>
@@ -295,6 +396,41 @@
           </li>
         </ul>
       </div>
+    </div>
+  </section>
+
+  <section class="zv-section zv-reveal" id="toolbox" aria-labelledby="toolbox-title">
+    <div class="zv-wrap">
+      <header class="zv-sec-head">
+        <div>
+          <p class="zv-sec-kicker">Inside the workspace</p>
+          <h2 id="toolbox-title">Twenty-one illustrated tools, <em>one calm desk.</em></h2>
+        </div>
+        <p class="zv-sec-sub">Everything lives behind one clean launcher — notes, diagrams, audiobooks, spaced review, coaches and your source shelf — ready whenever you need it.</p>
+      </header>
+      <ul class="zv-toolbox-grid" aria-label="Zivo workspace tools gallery">
+        <li><figure class="zv-tool-card"><div class="zv-tool-img"><img src="assets/tools/tutor.webp" alt="Watercolor pavilion for Tutor" width="560" height="420" loading="lazy" decoding="async"></div><figcaption><b>Tutor</b><span>Voice &amp; chat</span></figcaption></figure></li>
+        <li><figure class="zv-tool-card"><div class="zv-tool-img"><img src="assets/tools/today.svg" alt="Editorial art for Today" width="560" height="420" loading="lazy" decoding="async"></div><figcaption><b>Today</b><span>Daily focus</span></figcaption></figure></li>
+        <li><figure class="zv-tool-card"><div class="zv-tool-img"><img src="assets/tools/review.webp" alt="Editorial art for Review" width="560" height="420" loading="lazy" decoding="async"></div><figcaption><b>Review</b><span>Spaced recall</span></figcaption></figure></li>
+        <li><figure class="zv-tool-card"><div class="zv-tool-img"><img src="assets/tools/library.webp" alt="Editorial art for Library" width="560" height="420" loading="lazy" decoding="async"></div><figcaption><b>Library</b><span>Saved outputs</span></figcaption></figure></li>
+        <li><figure class="zv-tool-card"><div class="zv-tool-img"><img src="assets/tools/notes.webp" alt="Editorial art for Notes studio" width="560" height="420" loading="lazy" decoding="async"></div><figcaption><b>Notes studio</b><span>Handwritten sheets</span></figcaption></figure></li>
+        <li><figure class="zv-tool-card"><div class="zv-tool-img"><img src="assets/tools/audiobooks.svg" alt="Editorial art for Audiobooks" width="560" height="420" loading="lazy" decoding="async"></div><figcaption><b>Audiobooks</b><span>Narrated chapters</span></figcaption></figure></li>
+        <li><figure class="zv-tool-card"><div class="zv-tool-img"><img src="assets/tools/diagrams.webp" alt="Editorial art for Diagrams" width="560" height="420" loading="lazy" decoding="async"></div><figcaption><b>Diagrams</b><span>Visual explainers</span></figcaption></figure></li>
+        <li><figure class="zv-tool-card"><div class="zv-tool-img"><img src="assets/tools/practice.webp" alt="Editorial art for Practice" width="560" height="420" loading="lazy" decoding="async"></div><figcaption><b>Practice</b><span>Quizzes &amp; drills</span></figcaption></figure></li>
+        <li><figure class="zv-tool-card"><div class="zv-tool-img"><img src="assets/tools/progress.webp" alt="Editorial art for Progress" width="560" height="420" loading="lazy" decoding="async"></div><figcaption><b>Progress</b><span>Pace &amp; streaks</span></figcaption></figure></li>
+        <li><figure class="zv-tool-card"><div class="zv-tool-img"><img src="assets/tools/jobs.webp" alt="Editorial art for Jobs" width="560" height="420" loading="lazy" decoding="async"></div><figcaption><b>Jobs</b><span>Background runs</span></figcaption></figure></li>
+        <li><figure class="zv-tool-card"><div class="zv-tool-img"><img src="assets/tools/explore.webp" alt="Editorial art for Explore" width="560" height="420" loading="lazy" decoding="async"></div><figcaption><b>Explore</b><span>Starter paths</span></figcaption></figure></li>
+        <li><figure class="zv-tool-card"><div class="zv-tool-img"><img src="assets/tools/sources.webp" alt="Editorial art for Sources" width="560" height="420" loading="lazy" decoding="async"></div><figcaption><b>Sources</b><span>PDFs &amp; URLs</span></figcaption></figure></li>
+        <li><figure class="zv-tool-card"><div class="zv-tool-img"><img src="assets/tools/plan.webp" alt="Editorial art for Plan" width="560" height="420" loading="lazy" decoding="async"></div><figcaption><b>Plan</b><span>Weekly schedule</span></figcaption></figure></li>
+        <li><figure class="zv-tool-card"><div class="zv-tool-img"><img src="assets/tools/vocabulary.svg" alt="Editorial art for Vocabulary" width="560" height="420" loading="lazy" decoding="async"></div><figcaption><b>Vocabulary</b><span>Words &amp; glosses</span></figcaption></figure></li>
+        <li><figure class="zv-tool-card"><div class="zv-tool-img"><img src="assets/tools/writing.svg" alt="Editorial art for Writing coach" width="560" height="420" loading="lazy" decoding="async"></div><figcaption><b>Writing coach</b><span>Draft polish</span></figcaption></figure></li>
+        <li><figure class="zv-tool-card"><div class="zv-tool-img"><img src="assets/tools/speaking.svg" alt="Editorial art for Speaking lab" width="560" height="420" loading="lazy" decoding="async"></div><figcaption><b>Speaking lab</b><span>Oral practice</span></figcaption></figure></li>
+        <li><figure class="zv-tool-card"><div class="zv-tool-img"><img src="assets/tools/profile.svg" alt="Editorial art for Profile" width="560" height="420" loading="lazy" decoding="async"></div><figcaption><b>Profile</b><span>Memory &amp; goals</span></figcaption></figure></li>
+        <li><figure class="zv-tool-card"><div class="zv-tool-img"><img src="assets/tools/account.svg" alt="Editorial art for Account" width="560" height="420" loading="lazy" decoding="async"></div><figcaption><b>Account</b><span>Limits &amp; sign-in</span></figcaption></figure></li>
+        <li><figure class="zv-tool-card"><div class="zv-tool-img"><img src="assets/tools/settings.svg" alt="Editorial art for Settings" width="560" height="420" loading="lazy" decoding="async"></div><figcaption><b>Settings</b><span>Theme &amp; voice</span></figcaption></figure></li>
+        <li><figure class="zv-tool-card"><div class="zv-tool-img"><img src="assets/tools/help.svg" alt="Editorial art for Help" width="560" height="420" loading="lazy" decoding="async"></div><figcaption><b>Help</b><span>Guides &amp; status</span></figcaption></figure></li>
+        <li><figure class="zv-tool-card"><div class="zv-tool-img"><img src="assets/tools/shortcuts.svg" alt="Editorial art for Shortcuts" width="560" height="420" loading="lazy" decoding="async"></div><figcaption><b>Shortcuts</b><span>Quick keys</span></figcaption></figure></li>
+      </ul>
     </div>
   </section>
 
@@ -336,6 +472,7 @@
               <div class="zv-answer-head">
                 <span class="zv-avatar zv-avatar-z" aria-hidden="true">Z</span>
                 <b>Zivo</b>
+                <span class="zv-mini-plaque" aria-hidden="true"><img src="assets/tools/diagrams.webp" alt="" width="560" height="420" loading="lazy" decoding="async"></span>
                 <span class="zv-badge" id="zvAnswerBadge">The big idea</span>
               </div>
               <p class="zv-answer-copy" id="zvAnswerCopy" aria-live="polite">Ice is <strong>less dense than water</strong>. When water freezes, its tiny parts line up with extra space between them. The same amount of water takes up more room, so ice floats.</p>
@@ -376,7 +513,7 @@
 
             <aside class="zv-side" aria-label="Practice cards">
               <div class="zv-quiz">
-                <div class="zv-card-top"><span class="zv-tag">Quick check</span><span class="zv-small">Pick one</span></div>
+                <div class="zv-card-top"><span class="zv-tag-row"><span class="zv-mini-plaque" aria-hidden="true"><img src="assets/tools/practice.webp" alt="" width="560" height="420" loading="lazy" decoding="async"></span><span class="zv-tag">Quick check</span></span><span class="zv-small">Pick one</span></div>
                 <p class="zv-quiz-q">Why does ice float on water?</p>
                 <button type="button" class="zv-opt" data-correct="yes"><span class="zv-opt-key">A</span> It is less dense than water</button>
                 <button type="button" class="zv-opt" data-correct="no"><span class="zv-opt-key">B</span> It is colder than water</button>
@@ -384,7 +521,7 @@
                 <p class="zv-quiz-feedback" id="zvQuizFeedback" role="status" aria-live="polite" hidden></p>
               </div>
               <button type="button" class="zv-flip" id="zvFlip" aria-expanded="false">
-                <span class="zv-card-top"><span class="zv-tag">Flashcard</span><span class="zv-small" id="zvFlipHint">Tap to flip</span></span>
+                <span class="zv-card-top"><span class="zv-tag-row"><span class="zv-mini-plaque" aria-hidden="true"><img src="assets/tools/review.webp" alt="" width="560" height="420" loading="lazy" decoding="async"></span><span class="zv-tag">Flashcard</span></span><span class="zv-small" id="zvFlipHint">Tap to flip</span></span>
                 <span class="zv-flip-text" id="zvFlipText">What happens to water when it freezes?</span>
               </button>
             </aside>
@@ -413,6 +550,7 @@
       <div class="zv-bt">
         <figure class="zv-bt-figure">
           <figcaption class="zv-bt-cap">
+            <span class="zv-cap-art" aria-hidden="true"><img src="assets/tools/progress.webp" alt="" width="560" height="420" loading="lazy" decoding="async"></span>
             <span>Confidence retained across one study week</span>
             <span class="zv-bt-tag">Illustrative</span>
           </figcaption>
@@ -430,6 +568,13 @@
             <text class="zv-bt-ax" x="428" y="236" text-anchor="middle">Day 4</text>
             <text class="zv-bt-ax" x="616" y="236" text-anchor="end">Day 7</text>
             <path class="zv-bt-raw-line" d="M56 98 C140 116, 210 150, 310 172 C410 190, 510 196, 616 200"/>
+            <defs>
+              <linearGradient id="zvAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fb5b34" stop-opacity="0.22"/>
+                <stop offset="100%" stop-color="#fb5b34" stop-opacity="0.01"/>
+              </linearGradient>
+            </defs>
+            <path d="M56 98 L156 76 L196 90 L280 70 L360 84 L440 66 L530 74 L616 60 L616 210 L56 210 Z" fill="url(#zvAreaGrad)"/>
             <path d="M56 98 L156 76 L196 90 L280 70 L360 84 L440 66 L530 74 L616 60" fill="none" stroke="#fb5b34" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
             <circle cx="156" cy="76" r="4" fill="#fb5b34"/>
             <circle cx="280" cy="70" r="4" fill="#fb5b34"/>
@@ -448,7 +593,7 @@
           </div>
         </figure>
 
-        <div>
+        <div class="zv-table-wrap">
           <table class="zv-bt-table">
             <thead>
               <tr>
@@ -498,42 +643,42 @@
       <ul class="zv-learn-list" aria-label="Explore more about Zivo">
         <li>
           <a href="./how-it-works/">
-            <span class="zv-learn-top"><span class="zv-learn-num" aria-hidden="true">01</span><span class="zv-arrow" aria-hidden="true">↗</span></span>
+            <span class="zv-learn-top"><span class="zv-learn-art" aria-hidden="true"><img src="assets/tools/tutor.webp" alt="" width="560" height="420" loading="lazy" decoding="async"></span><span class="zv-learn-num" aria-hidden="true">01</span><span class="zv-arrow" aria-hidden="true">↗</span></span>
             <b>How Zivo teaches</b>
             <small>Ask, understand, practise and remember, step by step.</small>
           </a>
         </li>
         <li>
           <a href="./compare/">
-            <span class="zv-learn-top"><span class="zv-learn-num" aria-hidden="true">02</span><span class="zv-arrow" aria-hidden="true">↗</span></span>
+            <span class="zv-learn-top"><span class="zv-learn-art" aria-hidden="true"><img src="assets/tools/explore.webp" alt="" width="560" height="420" loading="lazy" decoding="async"></span><span class="zv-learn-num" aria-hidden="true">02</span><span class="zv-arrow" aria-hidden="true">↗</span></span>
             <b>Zivo vs other study tools</b>
             <small>Where a tutor that stays with you makes the difference.</small>
           </a>
         </li>
         <li>
           <a href="./pricing/">
-            <span class="zv-learn-top"><span class="zv-learn-num" aria-hidden="true">03</span><span class="zv-arrow" aria-hidden="true">↗</span></span>
+            <span class="zv-learn-top"><span class="zv-learn-art" aria-hidden="true"><img src="assets/tools/plan.webp" alt="" width="560" height="420" loading="lazy" decoding="async"></span><span class="zv-learn-num" aria-hidden="true">03</span><span class="zv-arrow" aria-hidden="true">↗</span></span>
             <b>Pricing and daily limits</b>
             <small>Free during early access, with fair limits in plain words.</small>
           </a>
         </li>
         <li>
           <a href="./faq/">
-            <span class="zv-learn-top"><span class="zv-learn-num" aria-hidden="true">04</span><span class="zv-arrow" aria-hidden="true">↗</span></span>
+            <span class="zv-learn-top"><span class="zv-learn-art" aria-hidden="true"><img src="assets/tools/help.svg" alt="" width="560" height="420" loading="lazy" decoding="async"></span><span class="zv-learn-num" aria-hidden="true">04</span><span class="zv-arrow" aria-hidden="true">↗</span></span>
             <b>Questions and answers</b>
             <small>Uploads, voice, privacy, phones and everything else.</small>
           </a>
         </li>
         <li>
           <a href="./privacy/">
-            <span class="zv-learn-top"><span class="zv-learn-num" aria-hidden="true">05</span><span class="zv-arrow" aria-hidden="true">↗</span></span>
+            <span class="zv-learn-top"><span class="zv-learn-art" aria-hidden="true"><img src="assets/tools/account.svg" alt="" width="560" height="420" loading="lazy" decoding="async"></span><span class="zv-learn-num" aria-hidden="true">05</span><span class="zv-arrow" aria-hidden="true">↗</span></span>
             <b>Privacy and your notes</b>
             <small>What stays yours, what Zivo needs, and the choices you have.</small>
           </a>
         </li>
         <li>
           <a href="./about/">
-            <span class="zv-learn-top"><span class="zv-learn-num" aria-hidden="true">06</span><span class="zv-arrow" aria-hidden="true">↗</span></span>
+            <span class="zv-learn-top"><span class="zv-learn-art" aria-hidden="true"><img src="assets/tools/library.webp" alt="" width="560" height="420" loading="lazy" decoding="async"></span><span class="zv-learn-num" aria-hidden="true">06</span><span class="zv-arrow" aria-hidden="true">↗</span></span>
             <b>About Zivo</b>
             <small>Why we built a calmer way to study, and where we are headed.</small>
           </a>
@@ -553,12 +698,17 @@
       </header>
       <div class="zv-plan">
         <div>
-          <p class="zv-plan-tag">Everything included</p>
-          <h3 class="zv-plan-name">One workspace, full tools</h3>
+          <div class="zv-plan-head-row">
+            <span class="zv-plan-art" aria-hidden="true"><img src="assets/tools/today.svg" alt="" width="560" height="420" loading="lazy" decoding="async"></span>
+            <div>
+              <p class="zv-plan-tag">Everything included</p>
+              <h3 class="zv-plan-name">One workspace, full tools</h3>
+            </div>
+          </div>
           <p class="zv-plan-desc">For everyday study, exam week, or just curious questions.</p>
           <p class="zv-price"><span class="zv-price-amount">Free</span><span class="zv-price-note">during early access</span></p>
           <a class="zv-btn zv-btn-primary" href="{{APP_BASE}}/?q=Explain%20one%20topic%20I%20am%20studying%20clearly">Start free <span aria-hidden="true">→</span></a>
-          <p class="zv-plan-foot">Guest preview · Google sign-in for daily limits · <a href="./pricing/">See limits and details</a></p>
+          <p class="zv-plan-foot">Guest preview · Google sign-in · <a href="./pricing/">See limits &amp; details</a></p>
         </div>
         <ul class="zv-plan-list">
           <li>Talk or type lessons with spoken answers</li>
@@ -573,6 +723,7 @@
   <section class="zv-section" id="faqs" aria-labelledby="faq-title">
     <div class="zv-wrap zv-faq-grid">
       <div class="zv-faq-intro">
+        <span class="zv-faq-art" aria-hidden="true"><img src="assets/tools/help.svg" alt="" width="560" height="420" loading="lazy" decoding="async"></span>
         <p class="zv-sec-kicker">FAQs</p>
         <h2 id="faq-title">Good to know.</h2>
         <p class="zv-sec-sub">Short answers to the questions people ask before their first lesson.</p>

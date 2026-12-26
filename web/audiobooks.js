@@ -680,6 +680,14 @@
     list.className = state.books.length ? 'ab-books' : '';
     if (!state.books.length) {
       var empty = elm('div', 'ab-empty');
+      var artFrame = elm('div', 'zivo-empty-art-frame');
+      artFrame.setAttribute('aria-hidden', 'true');
+      var artImg = document.createElement('img');
+      artImg.src = '/site/assets/tools/audiobooks.svg';
+      artImg.alt = '';
+      artImg.decoding = 'async';
+      artFrame.appendChild(artImg);
+      empty.appendChild(artFrame);
       empty.appendChild(elm('b', '', 'No audiobooks yet'));
       empty.appendChild(elm('p', '', 'Upload a PDF or Word file, paste any text or pick a source, then press Create audiobook. Your chapters appear here as they are narrated.'));
       list.appendChild(empty);
