@@ -12,6 +12,7 @@ import copy
 import json
 import random
 import re
+import threading
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -27,6 +28,66 @@ TASKS = ('check', 'fix')
 _DECK_PATH = Path(__file__).resolve().parent / 'qa_fixtures' / 'codereview_deck.json'
 _DECK_CACHE: Dict[str, Any] = {'mtime': -1.0, 'cards': []}
 _LIVE_ATTEMPTS: Dict[str, int] = {}
+VERIFY_THINKING = 'high'
+BEST_OF_LEVEL = 'stretch'
+
+_LIVE_METRICS_LOCK = threading.Lock()
+_LIVE_METRICS: Dict[str, Any] = {
+    'live_cards_ok': 0,
+    'live_cards_failed': 0,
+    'live_seconds_total': 0.0,
+    'author_calls': 0,
+    'author_rejects': 0,
+    'core_checks': 0,
+    'core_rejects': 0,
+    'meta_checks': 0,
+    'meta_rejects': 0,
+    'best_of_runs': 0,
+    'best_of_candidates': 0,
+    'critic_calls': 0,
+    'critic_picks': 0,
+    'critic_fallbacks': 0,
+    'reject_reasons': {},
+    'by_level': {},
+    'last': {},
+}
+
+
+def _quality_event(name: str, delta: int = 1) -> None:
+    with _LIVE_METRICS_LOCK:
+        _LIVE_METRICS[name] = int(_LIVE_METRICS.get(name) or 0) + int(delta)
+
+
+def _quality_reason(reason: Any) -> None:
+    text = re.sub(r'\s+', ' ', str(reason or 'unknown')).strip()[:120] or 'unknown'
+    with _LIVE_METRICS_LOCK:
+        reasons = _LIVE_METRICS.setdefault('reject_reasons', {})
+        if text not in reasons and len(reasons) >= 80:
+            text = 'other'
+        reasons[text] = int(reasons.get(text) or 0) + 1
+
+
+def _quality_finish(ok: bool, level: str, secs: float, extra: Optional[Dict[str, Any]] = None) -> None:
+    sec = round(max(0.0, float(secs or 0.0)), 3)
+    with _LIVE_METRICS_LOCK:
+        m = _LIVE_METRICS
+        key = 'live_cards_ok' if ok else 'live_cards_failed'
+        m[key] = int(m.get(key) or 0) + 1
+        m['live_seconds_total'] = round(float(m.get('live_seconds_total') or 0.0) + sec, 3)
+        levels = m.setdefault('by_level', {})
+        lvl = str(level or 'core')
+        row = levels.setdefault(lvl, {'ok': 0, 'failed': 0, 'seconds_total': 0.0})
+        row['ok' if ok else 'failed'] = int(row.get('ok' if ok else 'failed') or 0) + 1
+        row['seconds_total'] = round(float(row.get('seconds_total') or 0.0) + sec, 3)
+        last = dict(extra or {})
+        last.update({'ok': bool(ok), 'level': lvl, 'secs': sec})
+        m['last'] = last
+
+
+def live_quality_metrics() -> Dict[str, Any]:
+    """Return a copy of the in-memory live generation quality metrics."""
+    with _LIVE_METRICS_LOCK:
+        return copy.deepcopy(_LIVE_METRICS)
 
 _INTENT_RE = re.compile(
     r'(?is)(?:'
@@ -528,7 +589,7 @@ def _parse_json_object(raw: Any) -> Optional[Dict[str, Any]]:
 
 
 def _coach_json(kind: str, payload: Dict[str, Any],
-                cancel_event: Any = None, thinking: str = 'low') -> Optional[Dict[str, Any]]:
+                cancel_event: Any = None, thinking: str = VERIFY_THINKING) -> Optional[Dict[str, Any]]:
     try:
         import tutor_harness
         setter = getattr(tutor_harness, 'set_learning_coach_system_prompt', None)
@@ -556,11 +617,13 @@ def _coach_json(kind: str, payload: Dict[str, Any],
         return None
 
 
-def _single_line_fragment(value: Any, limit: int = 240) -> Optional[str]:
+def _single_line_fragment(value: Any, limit: int = 240, allow_empty: bool = False) -> Optional[str]:
     if not isinstance(value, str):
         return None
     s = value.replace('\r', '').replace('\n', ' ').strip()
-    if not s or len(s) > limit:
+    if not s and not allow_empty:
+        return None
+    if len(s) > limit:
         return None
     return s
 
@@ -597,7 +660,13 @@ def apply_author_payload(data: Any, spec: Dict[str, Any]) -> Tuple[Optional[Dict
     checks = data.get('checks') if isinstance(data.get('checks'), list) else []
     if len(checks) < 1:
         return None, 'author needs at least one witness check'
-    trace_cases = data.get('trace_cases') if isinstance(data.get('trace_cases'), list) else []
+    trace_raw = data.get('trace_cases')
+    if isinstance(trace_raw, dict):
+        trace_cases = [trace_raw]
+    elif isinstance(trace_raw, list):
+        trace_cases = trace_raw
+    else:
+        trace_cases = []
     hint = str(data.get('hint') or '').strip()
     bug_family = str(data.get('bug_family') or '').strip().lower()
     if verdict == 'sound' and not bug_family:
@@ -628,8 +697,8 @@ def apply_author_payload(data: Any, spec: Dict[str, Any]) -> Tuple[Optional[Dict
         if not (1 <= mline <= len(ref_lines)):
             return None, 'mutation line out of range'
         src = _single_line_fragment(mutation.get('from'))
-        dst = str(mutation.get('to') if mutation.get('to') is not None else '').replace('\r', '').replace('\n', '')
-        if src is None or not src or len(dst) > 240 or src == dst:
+        dst = _single_line_fragment(mutation.get('to'), allow_empty=True)
+        if src is None or not src or dst is None or src == dst:
             return None, 'mutation from/to invalid'
         if ref_lines[mline - 1].count(src) != 1:
             return None, 'mutation from must appear once on the reference line'
@@ -764,43 +833,79 @@ def apply_author_payload(data: Any, spec: Dict[str, Any]) -> Tuple[Optional[Dict
     return block, ''
 
 
+def _verifier_text(value: Any) -> str:
+    if isinstance(value, (list, tuple)):
+        return '; '.join(_verifier_text(x) for x in value if _verifier_text(x))
+    if isinstance(value, dict):
+        return ' '.join('%s=%s' % (k, _verifier_text(v)) for k, v in value.items() if _verifier_text(v))
+    return re.sub(r'\s+', ' ', str(value if value is not None else '')).strip()[:320]
+
+
+def _verifier_cases(value: Any) -> List[str]:
+    if isinstance(value, (list, tuple)):
+        items: List[Any] = list(value)
+    elif isinstance(value, str):
+        items = [part for part in re.split(r'[;\n|]+', value) if part.strip()]
+    else:
+        items = []
+    out: List[str] = []
+    for item in items:
+        text = _verifier_text(item)
+        if text:
+            out.append(text)
+    return out
+
+
+def _verify_fail(kind: str, reason: str, parsed: Dict[str, Any]) -> Tuple[bool, str, Dict[str, Any]]:
+    _quality_event(kind + '_rejects')
+    _quality_reason(reason)
+    return False, reason, parsed
+
+
+def _has_meaningful_checks(block: Dict[str, Any]) -> bool:
+    checks = block.get('checks') if isinstance(block.get('checks'), list) else []
+    for item in checks:
+        if not isinstance(item, dict):
+            continue
+        inp = str(item.get('input') or '').strip().lower()
+        exp = str(item.get('expected') or '').strip().lower()
+        if inp == 'sample input' and exp == 'matches the stated contract':
+            continue
+        if inp or exp:
+            return True
+    return False
+
+
 def _verify_candidate(block: Dict[str, Any], spec: Dict[str, Any],
                       cancel_event: Any = None) -> Tuple[bool, str, Dict[str, Any]]:
+    """Stage 1: blind correctness check using only the contract and code."""
     payload: Dict[str, Any] = {
         'language': block.get('language'),
         'task': block.get('task') or 'check',
         'prompt': block.get('prompt'),
         'code': block.get('code'),
-        'checks': block.get('checks') or [],
     }
-    if block.get('trace_cases'):
-        payload['trace_cases'] = copy.deepcopy(block.get('trace_cases') or [])
-    if (block.get('task') or 'check') == 'fix':
-        payload['fix_options'] = [
-            {'id': o.get('id'), 'line': o.get('line'), 'replacement': o.get('replacement'), 'say': o.get('say')}
-            for o in (block.get('fix_options') or []) if isinstance(o, dict)
-        ]
-        payload['fix_points'] = block.get('fix_points') or []
-    parsed = _coach_json('code_verify', payload, cancel_event=cancel_event, thinking='minimal')
+    _quality_event('core_checks')
+    parsed = _coach_json('code_verify', payload, cancel_event=cancel_event, thinking=VERIFY_THINKING)
     if not isinstance(parsed, dict):
-        return False, 'verifier returned no JSON', {}
+        return _verify_fail('core', 'verifier returned no JSON', {})
     verdict = str(parsed.get('verdict') or '').strip().lower()
     confidence = str(parsed.get('confidence') or '').strip().lower()
     ambiguity = str(parsed.get('ambiguity_reason') or '').strip()
     if confidence not in ('medium', 'high'):
-        return False, 'low verifier confidence', parsed
+        return _verify_fail('core', 'low verifier confidence', parsed)
     if ambiguity:
-        return False, 'ambiguous: ' + ambiguity[:120], parsed
+        return _verify_fail('core', 'ambiguous: ' + ambiguity[:120], parsed)
     if verdict not in ('sound', 'buggy'):
-        return False, 'verifier uncertain', parsed
+        return _verify_fail('core', 'verifier uncertain', parsed)
     expected = block.get('verdict')
     if verdict != expected:
-        return False, 'verifier disagrees on verdict (%s vs %s)' % (verdict, expected), parsed
+        return _verify_fail('core', 'verifier disagrees on verdict (%s vs %s)' % (verdict, expected), parsed)
     if expected == 'buggy':
         try:
             vline = int(parsed.get('line'))
         except (TypeError, ValueError):
-            return False, 'verifier missing line', parsed
+            return _verify_fail('core', 'verifier missing line', parsed)
         try:
             vend = int(parsed.get('line_end')) if parsed.get('line_end') not in (None, '') else vline
         except (TypeError, ValueError):
@@ -808,20 +913,189 @@ def _verify_candidate(block: Dict[str, Any], spec: Dict[str, Any],
         if vend == 0:
             vend = vline
         if vline != int(block.get('line')) or vend != int(block.get('line_end') or block.get('line')):
-            return False, 'verifier line disagrees', parsed
+            return _verify_fail('core', 'verifier line disagrees', parsed)
+        failing = _verifier_text(parsed.get('failing_input'))
+        expected_out = _verifier_text(parsed.get('expected'))
+        actual_out = _verifier_text(parsed.get('actual'))
+        if not failing:
+            return _verify_fail('core', 'verifier missing a failing input', parsed)
+        if not expected_out or not actual_out:
+            return _verify_fail('core', 'verifier missing expected or actual outcome', parsed)
     else:
         try:
             vline = int(parsed.get('line') or 0)
         except (TypeError, ValueError):
             vline = 0
-        if vline:
-            return False, 'verifier marked a line on sound code', parsed
-    if block.get('trace_cases') and parsed.get('trace_ok') is not True:
-        return False, 'verifier rejected the trace steps', parsed
-    if (block.get('task') or 'check') == 'fix':
-        if parsed.get('fixes_ok') is not True or parsed.get('distractors_ok') is not True or parsed.get('why_points_ok') is not True:
-            return False, 'verifier rejected a fix option or why point', parsed
+        try:
+            vend = int(parsed.get('line_end') or 0)
+        except (TypeError, ValueError):
+            vend = 0
+        if vline or vend:
+            return _verify_fail('core', 'verifier marked a line on sound code', parsed)
+        edges = _verifier_cases(parsed.get('edge_cases'))
+        if len(edges) < 1:
+            return _verify_fail('core', 'verifier missing sound edge cases', parsed)
     return True, '', parsed
+
+
+def _verify_metadata(block: Dict[str, Any], cancel_event: Any = None) -> Tuple[bool, str, Dict[str, Any]]:
+    """Stage 2: verify authored checks, traces, fixes and explanations."""
+    task = block.get('task') or 'check'
+    payload: Dict[str, Any] = {
+        'language': block.get('language'),
+        'task': task,
+        'prompt': block.get('prompt'),
+        'code': block.get('code'),
+        'verdict': block.get('verdict'),
+        'difficulty': block.get('difficulty') or 'core',
+        'title': block.get('title') or '',
+        'checks': copy.deepcopy(block.get('checks') or []),
+        'check_placeholder': not _has_meaningful_checks(block),
+        'explanation': block.get('explanation') or '',
+        'key_points': list(block.get('key_points') or []),
+        'hint': block.get('hint') or '',
+        'bug_family': block.get('bug_family') or '',
+    }
+    if block.get('reference_code'):
+        payload['reference_code'] = block.get('reference_code')
+    if block.get('line') is not None:
+        payload['line'] = block.get('line')
+        payload['line_end'] = block.get('line_end') or block.get('line')
+    if block.get('fix'):
+        payload['fix'] = block.get('fix')
+    if block.get('trace_cases'):
+        payload['trace_cases'] = copy.deepcopy(block.get('trace_cases') or [])
+    if task == 'fix':
+        payload['fix_options'] = [
+            {'id': o.get('id'), 'line': o.get('line'), 'replacement': o.get('replacement'),
+             'say': o.get('say') or '', 'correct': o.get('correct') is True}
+            for o in (block.get('fix_options') or []) if isinstance(o, dict)
+        ]
+        payload['accepted_fixes'] = copy.deepcopy(block.get('accepted_fixes') or [])
+        payload['fix_points'] = list(block.get('fix_points') or [])
+        if block.get('fix_hints'):
+            payload['fix_hints'] = list(block.get('fix_hints') or [])
+    _quality_event('meta_checks')
+    parsed = _coach_json('code_verify_meta', payload, cancel_event=cancel_event, thinking=VERIFY_THINKING)
+    if not isinstance(parsed, dict):
+        return _verify_fail('meta', 'metadata verifier returned no JSON', {})
+    issue = _verifier_text(parsed.get('issue'))
+
+    def rejected(label: str) -> Tuple[bool, str, Dict[str, Any]]:
+        detail = label + (': ' + issue[:120] if issue else '')
+        return _verify_fail('meta', detail, parsed)
+
+    if payload.get('check_placeholder') is False and parsed.get('checks_ok') is not True:
+        return rejected('verifier rejected witness checks')
+    if block.get('explanation') and parsed.get('explanation_ok') is not True:
+        return rejected('verifier rejected the explanation')
+    if block.get('key_points') and parsed.get('key_points_ok') is not True:
+        return rejected('verifier rejected the key points')
+    if block.get('trace_cases') and parsed.get('trace_ok') is not True:
+        return rejected('verifier rejected the trace steps')
+    if (block.get('fix') or block.get('accepted_fixes')) and parsed.get('fixes_ok') is not True:
+        return rejected('verifier rejected a canonical or accepted fix')
+    if task == 'fix':
+        if parsed.get('distractors_ok') is not True:
+            return rejected('verifier rejected a distractor option')
+        if parsed.get('why_points_ok') is not True:
+            return rejected('verifier rejected a why point')
+    return True, '', parsed
+
+
+def _candidate_summary(block: Dict[str, Any], index: int) -> Dict[str, Any]:
+    out: Dict[str, Any] = {
+        'candidate': index,
+        'language': block.get('language') or '',
+        'task': block.get('task') or 'check',
+        'verdict': block.get('verdict') or '',
+        'difficulty': block.get('difficulty') or 'core',
+        'title': block.get('title') or '',
+        'prompt': block.get('prompt') or '',
+        'code': block.get('code') or '',
+        'checks': copy.deepcopy(block.get('checks') or []),
+        'explanation': block.get('explanation') or '',
+        'key_points': list(block.get('key_points') or []),
+        'hint': block.get('hint') or '',
+        'bug_family': block.get('bug_family') or '',
+    }
+    if block.get('line') is not None:
+        out['line'] = block.get('line')
+        out['line_end'] = block.get('line_end') or block.get('line')
+    if block.get('trace_cases'):
+        out['trace_cases'] = copy.deepcopy(block.get('trace_cases') or [])
+    if block.get('fix'):
+        out['fix'] = block.get('fix')
+    if block.get('fix_options'):
+        out['fix_options'] = [
+            {'id': o.get('id'), 'line': o.get('line'), 'replacement': o.get('replacement'),
+             'say': o.get('say') or '', 'correct': o.get('correct') is True}
+            for o in (block.get('fix_options') or []) if isinstance(o, dict)
+        ]
+    if block.get('accepted_fixes'):
+        out['accepted_fixes'] = copy.deepcopy(block.get('accepted_fixes') or [])
+    if block.get('fix_points'):
+        out['fix_points'] = list(block.get('fix_points') or [])
+    return out
+
+
+def _pick_best_candidate(candidates: List[Dict[str, Any]], spec: Dict[str, Any],
+                         cancel_event: Any = None) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    if not candidates:
+        return {}, {'critic_ok': False, 'winner': 0, 'reason': 'no candidates'}
+    if len(candidates) == 1:
+        return candidates[0], {'critic_ok': False, 'winner': 1, 'reason': 'only one candidate'}
+    payload = {
+        'language': spec.get('language') or candidates[0]['block'].get('language') or '',
+        'task': spec.get('task') or candidates[0]['block'].get('task') or 'check',
+        'level': spec.get('level') or 'stretch',
+        'required_verdict': spec.get('required_verdict') or '',
+        'candidates': [_candidate_summary(c['block'], idx + 1) for idx, c in enumerate(candidates)],
+    }
+    _quality_event('critic_calls')
+    parsed = _coach_json('code_pick', payload, cancel_event=cancel_event, thinking=VERIFY_THINKING)
+    winner: Optional[int] = None
+    if isinstance(parsed, dict):
+        raw = parsed.get('winner')
+        if isinstance(raw, str) and raw.strip().isdigit():
+            raw = int(raw.strip())
+        if isinstance(raw, int) and not isinstance(raw, bool) and 1 <= raw <= len(candidates):
+            winner = raw
+        elif isinstance(parsed.get('scores'), list):
+            totals: List[Tuple[int, int]] = []
+            for item in parsed.get('scores') or []:
+                if not isinstance(item, dict):
+                    continue
+                try:
+                    idx_num = int(item.get('candidate'))
+                except (TypeError, ValueError):
+                    continue
+                if not (1 <= idx_num <= len(candidates)):
+                    continue
+                total = 0
+                for key in ('clarity', 'unambiguity', 'bug_quality', 'freshness'):
+                    try:
+                        total += max(0, int(item.get(key) or 0))
+                    except (TypeError, ValueError):
+                        pass
+                totals.append((total, idx_num))
+            if totals:
+                totals.sort(key=lambda pair: (pair[0], -pair[1]), reverse=True)
+                winner = totals[0][1]
+    if winner is not None:
+        _quality_event('critic_picks')
+        reason = _verifier_text(parsed.get('reason')) if isinstance(parsed, dict) else ''
+        return candidates[winner - 1], {'critic_ok': True, 'winner': winner, 'reason': reason}
+    _quality_event('critic_fallbacks')
+    best_i = 0
+    best_score = -1
+    for idx, cand in enumerate(candidates):
+        b = cand['block']
+        score = (2 if b.get('trace_cases') else 0) + min(3, len(b.get('checks') or [])) + (1 if b.get('hint') else 0)
+        if score > best_score:
+            best_score = score
+            best_i = idx
+    return candidates[best_i], {'critic_ok': False, 'winner': best_i + 1, 'reason': 'critic unavailable'}
 
 
 def _max_live_per_session() -> int:
@@ -894,20 +1168,38 @@ def generate_live_card(spec: Dict[str, Any], vstate: Dict[str, Any], allow_repai
         'bug_family_hint': spec.get('family') or '',
         'recent_cards': recent_cards,
     }
+    best_of = bool(level == BEST_OF_LEVEL and allow_repair and flags.flag('ZIVO_VERIFY_BEST_OF', True))
+    wanted = 2 if best_of else 1
+    max_attempts = 4 if best_of else (2 if allow_repair else 1)
     attempt = 0
     last_reason = ''
+    candidates: List[Dict[str, Any]] = []
+    seen_fps = set(vstate.get('last_fps') or [])
+    seen_prompts = {p for p in recent_prompts if p}
+    if best_of:
+        _quality_event('best_of_runs')
     started = time.time()
-    while attempt < (2 if allow_repair else 1):
+    while attempt < max_attempts and len(candidates) < wanted:
         if cancel_event is not None and cancel_event.is_set():
             return None
         attempt += 1
         request = copy.deepcopy(payload)
+        if candidates:
+            request['exclude_fps'] = list(payload.get('exclude_fps') or []) + [c['fp'] for c in candidates if c.get('fp')]
+            extra_cards = [{'title': str(c['block'].get('title') or '')[:90],
+                            'prompt': str(c['block'].get('prompt') or '')[:220]} for c in candidates]
+            request['recent_cards'] = (list(payload.get('recent_cards') or []) + extra_cards)[-4:]
         if last_reason:
             request['repair_note'] = 'Previous attempt rejected: ' + last_reason[:200] + '. Fix it and return a fresh valid payload.'
         _progress_safe(on_progress, 'code_gen')
-        data = _coach_json('code_generate', request, cancel_event=cancel_event, thinking='minimal')
+        _quality_event('author_calls')
+        data = _coach_json('code_generate', request, cancel_event=cancel_event, thinking=VERIFY_THINKING)
         if not isinstance(data, dict):
             last_reason = 'author unavailable or malformed'
+            _quality_event('author_rejects')
+            _quality_reason(last_reason)
+            print('[code_verify] live attempt %d rejected session=%s lang=%s reason=%s' % (
+                attempt, sid_key, lang, last_reason[:160]), flush=True)
             continue
         if cancel_event is not None and cancel_event.is_set():
             return None
@@ -915,39 +1207,86 @@ def generate_live_card(spec: Dict[str, Any], vstate: Dict[str, Any], allow_repai
                                                  'required_verdict': target_verdict, 'family': spec.get('family') or ''})
         if err or block is None:
             last_reason = err or 'invalid payload'
+            _quality_event('author_rejects')
+            _quality_reason(last_reason)
             print('[code_verify] live attempt %d rejected session=%s lang=%s reason=%s' % (
                 attempt, sid_key, lang, last_reason[:160]), flush=True)
             continue
         fp_try = lb.code_review_fingerprint(block)
-        if fp_try in set(vstate.get('last_fps') or []):
+        if fp_try in seen_fps:
             last_reason = 'duplicate of a recent card'
+            _quality_event('author_rejects')
+            _quality_reason(last_reason)
             print('[code_verify] live attempt %d rejected session=%s lang=%s reason=%s' % (
                 attempt, sid_key, lang, last_reason), flush=True)
             continue
-        if _norm_recent_text(block.get('prompt')) in recent_prompts:
+        prompt_key = _norm_recent_text(block.get('prompt'))
+        if prompt_key in seen_prompts:
             last_reason = 'repeats a recent prompt'
+            _quality_event('author_rejects')
+            _quality_reason(last_reason)
             print('[code_verify] live attempt %d rejected session=%s lang=%s reason=%s' % (
                 attempt, sid_key, lang, last_reason), flush=True)
             continue
         _progress_safe(on_progress, 'code_verify')
-        ok, reason, _parsed = _verify_candidate(block, spec, cancel_event=cancel_event)
+        ok, reason, parsed_core = _verify_candidate(block, spec, cancel_event=cancel_event)
         if not ok:
             last_reason = reason or 'verifier rejected'
             print('[code_verify] live attempt %d rejected session=%s lang=%s reason=%s' % (
                 attempt, sid_key, lang, last_reason[:160]), flush=True)
             continue
-        meta = block.get('check_meta') if isinstance(block.get('check_meta'), dict) else {}
-        meta.update({'source': 'generated', 'method': 'static', 'agreed': True,
-                     'confidence': 'high', 'verifier': 'pi', 'v': 1,
-                     'fix_checked': task == 'fix'})
-        block['check_meta'] = meta
-        _LIVE_ATTEMPTS[sid_key] = _LIVE_ATTEMPTS.get(sid_key, 0) + 1
-        print('[code_verify] live generation ok session=%s lang=%s task=%s attempt=%d secs=%.1f' % (
-            sid_key, lang, task, attempt, time.time() - started), flush=True)
-        return {'block': block, 'fp': fp_try, 'source': 'generated'}
-    print('[code_verify] live generation rejected session=%s lang=%s task=%s reason=%s' % (
-        sid_key, lang, task, last_reason[:160]), flush=True)
-    return None
+        if cancel_event is not None and cancel_event.is_set():
+            return None
+        _progress_safe(on_progress, 'code_verify_meta')
+        ok_meta, reason_meta, parsed_meta = _verify_metadata(block, cancel_event=cancel_event)
+        if not ok_meta:
+            last_reason = reason_meta or 'metadata verifier rejected'
+            print('[code_verify] live attempt %d rejected session=%s lang=%s reason=%s' % (
+                attempt, sid_key, lang, last_reason[:160]), flush=True)
+            continue
+        if cancel_event is not None and cancel_event.is_set():
+            return None
+        candidates.append({'block': block, 'fp': fp_try, 'core': parsed_core, 'meta': parsed_meta})
+        seen_fps.add(fp_try)
+        if prompt_key:
+            seen_prompts.add(prompt_key)
+        if best_of:
+            _quality_event('best_of_candidates')
+        last_reason = ''
+    elapsed = time.time() - started
+    if not candidates:
+        print('[code_verify] live generation rejected session=%s lang=%s task=%s reason=%s' % (
+            sid_key, lang, task, last_reason[:160]), flush=True)
+        _quality_finish(False, level, elapsed, {'language': lang, 'task': task, 'attempts': attempt,
+                                                'reason': last_reason[:160], 'best_of': best_of})
+        return None
+    if cancel_event is not None and cancel_event.is_set():
+        return None
+    if best_of and len(candidates) > 1:
+        _progress_safe(on_progress, 'code_pick')
+        selected, pick_meta = _pick_best_candidate(candidates, spec, cancel_event=cancel_event)
+    else:
+        selected = candidates[0]
+        pick_meta = {'critic_ok': False, 'winner': 1,
+                     'reason': 'single candidate' if not best_of else 'only one verified candidate'}
+    if cancel_event is not None and cancel_event.is_set():
+        return None
+    block = selected['block']
+    fp = selected['fp']
+    task = block.get('task') or task
+    meta = block.get('check_meta') if isinstance(block.get('check_meta'), dict) else {}
+    meta.update({'source': 'generated', 'method': 'static', 'agreed': True,
+                 'confidence': 'high', 'verifier': 'pi', 'v': 1,
+                 'fix_checked': task == 'fix'})
+    block['check_meta'] = meta
+    _LIVE_ATTEMPTS[sid_key] = _LIVE_ATTEMPTS.get(sid_key, 0) + 1
+    print('[code_verify] live generation ok session=%s lang=%s task=%s level=%s attempt=%d candidates=%d best_of=%s critic=%s secs=%.1f' % (
+        sid_key, lang, task, level, attempt, len(candidates), best_of, bool(pick_meta.get('critic_ok')), elapsed), flush=True)
+    _quality_finish(True, level, elapsed, {'language': lang, 'task': task, 'attempts': attempt,
+                                           'candidates': len(candidates), 'best_of': best_of,
+                                           'critic_ok': bool(pick_meta.get('critic_ok')),
+                                           'winner': pick_meta.get('winner') or 1})
+    return {'block': block, 'fp': fp, 'source': 'generated'}
 
 
 def supply_card(spec: Dict[str, Any], state: Any = None, prefs: Any = None,
@@ -1209,7 +1548,7 @@ def review_pasted_code(text: Any, code: Any, language: Any, spec: Dict[str, Any]
         'request': str(text or '')[:400],
         'level': spec.get('level') if spec.get('level') in LEVELS else 'core',
     }
-    data = _coach_json('code_review_paste', payload, cancel_event=cancel_event, thinking='minimal')
+    data = _coach_json('code_review_paste', payload, cancel_event=cancel_event, thinking=VERIFY_THINKING)
     if not isinstance(data, dict):
         return None, 'I could not review that snippet safely right now. Try again, or pick a practice check.'
     verdict = str(data.get('verdict') or '').strip().lower()
@@ -1239,6 +1578,8 @@ def review_pasted_code(text: Any, code: Any, language: Any, spec: Dict[str, Any]
     if not checks:
         checks = [{'input': 'sample input', 'expected': 'matches the stated contract'}]
     trace_raw = data.get('trace_cases') if isinstance(data.get('trace_cases'), list) else []
+    if isinstance(data.get('trace_cases'), dict):
+        trace_raw = [data.get('trace_cases')]
     raw: Dict[str, Any] = {
         'type': 'codereview', 'v': 2, 'task': 'check', 'language': lang,
         'difficulty': spec.get('level') if spec.get('level') in LEVELS else 'core',
@@ -1275,6 +1616,9 @@ def review_pasted_code(text: Any, code: Any, language: Any, spec: Dict[str, Any]
     ok, _reason, _parsed = _verify_candidate(block, spec_v, cancel_event=cancel_event)
     if not ok:
         return None, 'I could not confirm a single clear defect in that snippet, so I will not grade it as a check.'
+    ok_meta, _reason_meta, _parsed_meta = _verify_metadata(block, cancel_event=cancel_event)
+    if not ok_meta:
+        return None, 'I could not confirm the explanation and trace for that snippet, so I will not grade it as a check.'
     block['check_meta'] = {
         'method': 'static', 'source': 'pasted', 'agreed': True,
         'confidence': 'high', 'verifier': 'pi', 'v': 1, 'fix_checked': False,

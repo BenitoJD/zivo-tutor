@@ -353,6 +353,30 @@ class CoachTests(unittest.TestCase):
         self.assertIn('fix_options is 3 or 4 objects', fix)
         self.assertIn('"id":"A"', fix)
         self.assertIn('replacement, not code or label', fix)
+        self.assertIn('think carefully', prompt.lower())
+        self.assertNotIn('Do not deliberate', prompt)
+
+    def test_code_verify_quality_prompts(self):
+        core = cl.coach_prompt('code_verify', {'language': 'Python', 'prompt': 'Return the last item.',
+                                               'code': 'def last_item(items):\n    return items[len(items)]'})
+        self.assertIn('failing_input', core)
+        self.assertIn('edge_cases', core)
+        self.assertIn('reason carefully', core)
+        meta = cl.coach_prompt('code_verify_meta', {'checks': [], 'trace_cases': []})
+        self.assertIn('checks_ok', meta)
+        self.assertIn('trace_ok', meta)
+        self.assertIn('distractors_ok', meta)
+        pick = cl.coach_prompt('code_pick', {'candidates': [{'candidate': 1}, {'candidate': 2}]})
+        self.assertIn('winner', pick)
+        self.assertIn('freshness', pick)
+        for prompt in (core, meta, pick):
+            self.assertIn('strict json', prompt.lower())
+            self.assertIn('double quotes', prompt.lower())
+            self.assertIn('no markdown fences', prompt.lower())
+            self.assertIn('em dashes or en dashes', prompt)
+            self.assertNotIn(EM, prompt)
+            self.assertNotIn(EN, prompt)
+            self.assertTrue(all(ord(c) < 128 for c in prompt))
 
     def test_parse_coach_json_robust(self):
         raw = 'prose ```json\n{"score":"82","verdict":"Good ' + EM + ' work","rows":[{"label":"A","ok":"true","note":"' + ('n' * 900) + '"}],"flag":false}\n``` trailing'

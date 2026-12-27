@@ -42,10 +42,12 @@ OpenCode Go / `deepseek-v4.1-flash`.
   `thinkingLevelMap` maps `max`/`xhigh` to `high` and `minimal` to `off`
   (Command Code/OpenAI-style `reasoning_effort`). The provider accepts
   `off|low|medium|high|xhigh|max` and rejects `minimal`; mapping `minimal` to
-  `off` keeps fast isolated JSON tasks (live code-card authoring and checking)
-  from spending thousands of reasoning tokens. Isolated code-verification calls
-  use `minimal` and have no wall-clock timeout; generation waits for Pi to
-  finish and still stops promptly when the learner cancels the turn.
+  `off` keeps fast isolated JSON tasks (writing review and quick factual turns)
+  from spending thousands of reasoning tokens. Live code-check generation uses
+  `high` thinking for authoring, blind verification, metadata verification and
+  Challenge candidate comparison, with no wall-clock timeout; generation waits
+  for Pi to finish and still stops promptly when the learner cancels the turn.
+  See [code_verification_quality.md](code_verification_quality.md).
 
 `tutor_harness.py` and `diagram_harness.py` now resolve the active selection on
 every call and inject `--provider`, `--model`, the provider env key, and the

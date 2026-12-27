@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Tests for v2 code verification: live/fix deck, grading, projection and API."""
+import importlib.util
 import json
 import os
 import unittest
+from pathlib import Path
 from unittest import mock
 
 os.environ.setdefault('ZIVO_DATABASE_URL', 'postgresql:///zivo_tutor_test')
@@ -30,6 +32,27 @@ def _reason(block):
 
 def _fix_reason(block):
     return ' '.join(str(x) for x in (block.get('fix_points') or []))
+
+
+def _core_verifier(verdict='buggy', line=2, line_end=None, confidence='high', **extra):
+    if verdict == 'buggy':
+        out = {'verdict': 'buggy', 'line': line, 'line_end': line if line_end is None else line_end,
+               'confidence': confidence, 'ambiguity_reason': '',
+               'failing_input': 'sample input', 'expected': 'expected output', 'actual': 'wrong output'}
+    elif verdict == 'sound':
+        out = {'verdict': 'sound', 'line': 0, 'line_end': 0, 'confidence': confidence,
+               'ambiguity_reason': '', 'edge_cases': ['empty input', 'single item']}
+    else:
+        out = {'verdict': verdict, 'line': 0, 'line_end': 0, 'confidence': confidence, 'ambiguity_reason': ''}
+    out.update(extra)
+    return out
+
+
+def _meta_verifier(**extra):
+    out = {'checks_ok': True, 'explanation_ok': True, 'key_points_ok': True, 'trace_ok': True,
+           'fixes_ok': True, 'distractors_ok': True, 'why_points_ok': True, 'issue': ''}
+    out.update(extra)
+    return out
 
 
 class CodeVerifyPureTests(unittest.TestCase):
@@ -244,13 +267,21 @@ class CodeVerifyPureTests(unittest.TestCase):
         self.assertEqual(block['code'], 'def last_item(items):\n    return items[len(items)]')
         self.assertEqual(block['line'], 2)
         self.assertEqual(block['fix'], 'return items[len(items) - 1]')
+        indented = dict(author, mutation={'family': 'boundary', 'line': 2,
+                                          'from': '    len(items) - 1', 'to': '    len(items)'})
+        block_indented, err_indented = code_verify.apply_author_payload(indented, spec)
+        self.assertFalse(err_indented)
+        self.assertIsNotNone(block_indented)
+        self.assertEqual(block_indented['code'], 'def last_item(items):\n    return items[len(items)]')
+        single_trace = dict(author, trace_cases=author['trace_cases'][0])
+        block_trace, err_trace = code_verify.apply_author_payload(single_trace, spec)
+        self.assertFalse(err_trace)
+        self.assertIsNotNone(block_trace)
+        self.assertEqual(block_trace['trace_cases'][0]['input'], '[1, 2]')
         bad = dict(author, mutation={'family': 'boundary', 'line': 2, 'from': 'not-there', 'to': 'x'})
         self.assertIsNone(code_verify.apply_author_payload(bad, spec)[0])
-        seq = [
-            author,
-            {'verdict': 'buggy', 'line': 2, 'line_end': 2, 'confidence': 'high', 'ambiguity_reason': '', 'trace_ok': True},
-        ]
-        with mock.patch.object(code_verify, '_coach_json', side_effect=seq):
+        seq = [author, _core_verifier('buggy', 2), _meta_verifier()]
+        with mock.patch.object(code_verify, '_coach_json', side_effect=seq) as coach:
             live = code_verify.generate_live_card(dict(spec, session_id='live-1'), {})
         self.assertIsNotNone(live)
         self.assertEqual(live['source'], 'generated')
@@ -275,15 +306,17 @@ class CodeVerifyPureTests(unittest.TestCase):
             'key_points': ['len(items) is one past the last valid index', 'valid indexes stop at len(items) - 1'],
             'hint': 'Which index is last?', 'bug_family': 'boundary', 'fix': 'return items[len(items) - 1]',
         }
-        verifier = {'verdict': 'buggy', 'line': 2, 'line_end': 2, 'confidence': 'high', 'ambiguity_reason': '', 'trace_ok': True}
         spec = {'language': 'Python', 'task': 'check', 'level': 'intro', 'required_verdict': 'buggy',
                 'session_id': 'no-timeout-1'}
-        with mock.patch.object(code_verify, '_coach_json', side_effect=[author, verifier]) as coach:
+        with mock.patch.object(code_verify, '_coach_json', side_effect=[author, _core_verifier('buggy', 2), _meta_verifier()]) as coach:
             live = code_verify.generate_live_card(spec, {})
         self.assertIsNotNone(live)
-        self.assertEqual(len(coach.call_args_list), 2)
+        self.assertEqual(len(coach.call_args_list), 3)
+        self.assertEqual([call[0][0] for call in coach.call_args_list],
+                         ['code_generate', 'code_verify', 'code_verify_meta'])
         for call in coach.call_args_list:
             self.assertNotIn('timeout', call.kwargs)
+            self.assertEqual(call.kwargs.get('thinking'), 'high')
 
     def test_live_author_tolerates_missing_trace_and_fix_option_aliases(self):
         # Live authors may omit or slightly mis-shape optional trace/option fields.
@@ -328,10 +361,8 @@ class CodeVerifyPureTests(unittest.TestCase):
             'fix_points': ['the right operand is a bare string', 'every non-empty day returns true'],
             'fix_hints': ['Inspect both operands of OR.'],
         }
-        verifier = {'verdict': 'buggy', 'line': 2, 'line_end': 2, 'confidence': 'high', 'ambiguity_reason': '',
-                    'trace_ok': True, 'fixes_ok': True, 'distractors_ok': True, 'why_points_ok': True}
         fix_spec = {'language': 'JavaScript', 'task': 'fix', 'level': 'intro', 'session_id': 'mock-js-fix'}
-        with mock.patch.object(code_verify, '_coach_json', side_effect=[fix_author, verifier]):
+        with mock.patch.object(code_verify, '_coach_json', side_effect=[fix_author, _core_verifier('buggy', 2), _meta_verifier()]):
             live = code_verify.generate_live_card(fix_spec, {})
         self.assertIsNotNone(live)
         block = live['block']
@@ -359,8 +390,7 @@ class CodeVerifyPureTests(unittest.TestCase):
         }
         spec = {'language': 'Java', 'task': 'check', 'level': 'core', 'required_verdict': 'buggy',
                 'session_id': 'mock-java-1'}
-        seq = [author, {'verdict': 'buggy', 'line': 2, 'line_end': 2, 'confidence': 'high',
-                        'ambiguity_reason': '', 'trace_ok': True}]
+        seq = [author, _core_verifier('buggy', 2), _meta_verifier()]
         with mock.patch.object(code_verify, '_coach_json', side_effect=seq):
             live = code_verify.generate_live_card(spec, {})
         self.assertIsNotNone(live)
@@ -472,8 +502,7 @@ class CodeVerifyPureTests(unittest.TestCase):
             'checks': [{'input': '[1, 2]', 'expected': '3'}],
             'trace_cases': [{'input': '[1, 2]', 'steps': [{'line': 2, 'vars': [{'name': 'result', 'value': '4'}], 'note': 'Adds an extra 1.'}]}],
         }
-        verifier = {'verdict': 'buggy', 'line': 2, 'line_end': 2, 'confidence': 'high', 'ambiguity_reason': '', 'trace_ok': True}
-        with mock.patch.object(code_verify, '_coach_json', side_effect=[paste, verifier]) as coach:
+        with mock.patch.object(code_verify, '_coach_json', side_effect=[paste, _core_verifier('buggy', 2), _meta_verifier()]) as coach:
             picked, err = code_verify.review_pasted_code(
                 message, spec['pasted_code'], spec['language'], spec)
         self.assertFalse(err)
@@ -481,9 +510,11 @@ class CodeVerifyPureTests(unittest.TestCase):
         self.assertEqual(picked['source'], 'pasted')
         self.assertEqual(picked['block']['check_meta']['source'], 'pasted')
         self.assertEqual(picked['block']['line'], 2)
-        self.assertEqual(coach.call_args_list[0][0][0], 'code_review_paste')
+        self.assertEqual([call[0][0] for call in coach.call_args_list],
+                         ['code_review_paste', 'code_verify', 'code_verify_meta'])
         for call in coach.call_args_list:
             self.assertNotIn('timeout', call.kwargs)
+            self.assertEqual(call.kwargs.get('thinking'), 'high')
 
     def test_live_generation_avoids_recent_duplicates_and_reports_progress(self):
         author = {
@@ -510,8 +541,7 @@ class CodeVerifyPureTests(unittest.TestCase):
         vstate = {'pool': [{'block': {'title': 'Old', 'prompt': author['prompt'], 'verdict': 'buggy'}}]}
         spec = {'language': 'Python', 'task': 'check', 'level': 'intro', 'required_verdict': 'buggy',
                 'session_id': 'mock-dedupe-1'}
-        seq = [author, fresh, {'verdict': 'buggy', 'line': 2, 'line_end': 2, 'confidence': 'high',
-                               'ambiguity_reason': '', 'trace_ok': True}]
+        seq = [author, fresh, _core_verifier('buggy', 2), _meta_verifier()]
         progress = []
         with mock.patch.object(code_verify, '_coach_json', side_effect=seq) as coach:
             live = code_verify.generate_live_card(spec, vstate, on_progress=progress.append)
@@ -521,7 +551,166 @@ class CodeVerifyPureTests(unittest.TestCase):
         self.assertEqual(first_req['recent_cards'][0]['prompt'], author['prompt'])
         second_req = coach.call_args_list[1][0][1]
         self.assertIn('repeats a recent prompt', second_req.get('repair_note', ''))
-        self.assertEqual(progress, ['code_gen', 'code_gen', 'code_verify'])
+        self.assertEqual(progress, ['code_gen', 'code_gen', 'code_verify', 'code_verify_meta'])
+
+    def test_split_verifier_isolates_blind_payload_and_checks_metadata(self):
+        author = {
+            'language': 'Python', 'task': 'check', 'verdict': 'buggy', 'difficulty': 'intro',
+            'title': 'Check this list helper',
+            'prompt': 'This should return the last item of a non-empty list. Does it meet that contract?',
+            'reference_code': 'def last_item(items):\n    return items[len(items) - 1]',
+            'checks': [{'input': '[1, 2]', 'expected': '2'}],
+            'trace_cases': [{'input': '[1, 2]', 'steps': [{'line': 2, 'vars': [{'name': 'result', 'value': '2'}], 'note': 'Returns the last item.'}]}],
+            'mutation': {'family': 'boundary', 'line': 2, 'from': 'len(items) - 1', 'to': 'len(items)'},
+            'explanation': 'len(items) is one past the last valid index, so it raises IndexError.',
+            'key_points': ['len(items) is one past the last valid index', 'valid indexes stop at len(items) - 1'],
+            'hint': 'Which index is last?', 'bug_family': 'boundary', 'fix': 'return items[len(items) - 1]',
+        }
+        spec = {'language': 'Python', 'task': 'check', 'level': 'intro', 'required_verdict': 'buggy',
+                'session_id': 'split-verifier-1'}
+        progress = []
+        seq = [author, _core_verifier('buggy', 2), _meta_verifier()]
+        with mock.patch.object(code_verify, '_coach_json', side_effect=seq) as coach:
+            live = code_verify.generate_live_card(spec, {}, on_progress=progress.append)
+        self.assertIsNotNone(live)
+        self.assertEqual(progress, ['code_gen', 'code_verify', 'code_verify_meta'])
+        core_call = coach.call_args_list[1]
+        self.assertEqual(core_call[0][0], 'code_verify')
+        self.assertEqual(core_call[0][1], {'language': 'Python', 'task': 'check',
+                                           'prompt': author['prompt'],
+                                           'code': 'def last_item(items):\n    return items[len(items)]'})
+        meta_call = coach.call_args_list[2]
+        self.assertEqual(meta_call[0][0], 'code_verify_meta')
+        meta_payload = meta_call[0][1]
+        self.assertIn('checks', meta_payload)
+        self.assertIn('trace_cases', meta_payload)
+        self.assertIn('reference_code', meta_payload)
+        self.assertEqual(meta_payload.get('fix'), 'return items[len(items) - 1]')
+        self.assertEqual(meta_payload.get('verdict'), 'buggy')
+
+    def test_verifier_requires_quality_evidence_and_metadata_flags(self):
+        buggy = _deck_card('Python', 'check', 'buggy')
+        sound = _deck_card('Python', 'check', 'sound')
+        buggy_line = int(buggy.get('line') or 1)
+        with mock.patch.object(code_verify, '_coach_json', return_value=_core_verifier('buggy', buggy_line, failing_input='', expected='x', actual='y')):
+            ok, reason, _parsed = code_verify._verify_candidate(buggy, {})
+        self.assertFalse(ok)
+        self.assertIn('failing input', reason)
+        with mock.patch.object(code_verify, '_coach_json', return_value=_core_verifier('sound', edge_cases=[])):
+            ok, reason, _parsed = code_verify._verify_candidate(sound, {})
+        self.assertFalse(ok)
+        self.assertIn('edge cases', reason)
+        with mock.patch.object(code_verify, '_coach_json', return_value=_meta_verifier(trace_ok=False, issue='trace line 2 is wrong')):
+            ok, reason, _parsed = code_verify._verify_metadata(buggy)
+        self.assertFalse(ok)
+        self.assertIn('trace steps', reason)
+        self.assertIn('trace line 2 is wrong', reason)
+
+    def test_challenge_best_of_two_uses_critic_and_records_metrics(self):
+        author1 = {
+            'language': 'Python', 'task': 'check', 'verdict': 'buggy', 'difficulty': 'stretch',
+            'title': 'Check this list helper',
+            'prompt': 'This should return the last item of a non-empty list. Does it meet that contract?',
+            'reference_code': 'def last_item(items):\n    return items[len(items) - 1]',
+            'checks': [{'input': '[1, 2]', 'expected': '2'}],
+            'mutation': {'family': 'boundary', 'line': 2, 'from': 'len(items) - 1', 'to': 'len(items)'},
+            'explanation': 'len(items) is one past the last valid index, so it raises IndexError.',
+            'key_points': ['len(items) is one past the last valid index', 'valid indexes stop at len(items) - 1'],
+            'hint': 'Which index is last?', 'bug_family': 'boundary', 'fix': 'return items[len(items) - 1]',
+        }
+        author2 = {
+            'language': 'Python', 'task': 'check', 'verdict': 'buggy', 'difficulty': 'stretch',
+            'title': 'Check this positive counter',
+            'prompt': 'This function should count strictly positive numbers. Does it meet that contract?',
+            'reference_code': 'def count_positive(nums):\n    count = 0\n    for n in nums:\n        if n > 0:\n            count += 1\n    return count',
+            'checks': [{'input': '[1, 0, -2]', 'expected': '1'}],
+            'mutation': {'family': 'boundary', 'line': 4, 'from': 'if n > 0:', 'to': 'if n >= 0:'},
+            'explanation': 'Counting zero makes the result one too high when zero appears.',
+            'key_points': ['zero is not strictly positive', 'the test includes zero'],
+            'hint': 'Check what happens for zero.', 'bug_family': 'boundary',
+            'fix': '        if n > 0:',
+        }
+        spec = {'language': 'Python', 'task': 'check', 'level': 'stretch', 'required_verdict': 'buggy',
+                'session_id': 'best-of-1'}
+        critic = {'winner': 2, 'reason': 'Candidate 2 is clearer and more precise.',
+                  'scores': [
+                      {'candidate': 1, 'clarity': 4, 'unambiguity': 4, 'bug_quality': 4, 'freshness': 3},
+                      {'candidate': 2, 'clarity': 5, 'unambiguity': 5, 'bug_quality': 5, 'freshness': 5},
+                  ]}
+        seq = [author1, _core_verifier('buggy', 2), _meta_verifier(),
+               author2, _core_verifier('buggy', 4), _meta_verifier(), critic]
+        progress = []
+        before = code_verify.live_quality_metrics()
+        with mock.patch.object(code_verify, '_coach_json', side_effect=seq) as coach:
+            live = code_verify.generate_live_card(spec, {}, on_progress=progress.append)
+        after = code_verify.live_quality_metrics()
+        self.assertIsNotNone(live)
+        self.assertEqual(live['block']['title'], author2['title'])
+        self.assertEqual([call[0][0] for call in coach.call_args_list],
+                         ['code_generate', 'code_verify', 'code_verify_meta',
+                          'code_generate', 'code_verify', 'code_verify_meta', 'code_pick'])
+        self.assertEqual(progress, ['code_gen', 'code_verify', 'code_verify_meta',
+                                    'code_gen', 'code_verify', 'code_verify_meta', 'code_pick'])
+        second_author_req = coach.call_args_list[3][0][1]
+        self.assertTrue(second_author_req.get('exclude_fps'))
+        self.assertEqual(second_author_req['recent_cards'][-1]['prompt'], author1['prompt'])
+        self.assertEqual(after['author_calls'] - before['author_calls'], 2)
+        self.assertEqual(after['core_checks'] - before['core_checks'], 2)
+        self.assertEqual(after['meta_checks'] - before['meta_checks'], 2)
+        self.assertEqual(after['critic_calls'] - before['critic_calls'], 1)
+        self.assertEqual(after['critic_picks'] - before['critic_picks'], 1)
+        self.assertEqual(after['best_of_runs'] - before['best_of_runs'], 1)
+        self.assertEqual(after['best_of_candidates'] - before['best_of_candidates'], 2)
+        self.assertEqual(after['live_cards_ok'] - before['live_cards_ok'], 1)
+        self.assertTrue(after['last']['ok'])
+        self.assertTrue(after['last']['critic_ok'])
+
+    def test_best_of_critic_failure_falls_back_deterministically(self):
+        b1 = _deck_card('Python', 'check', 'buggy')
+        b2 = json.loads(json.dumps(b1))
+        b2.pop('trace_cases', None)
+        b2['prompt'] = 'A different contract sentence.'
+        spec = {'language': 'Python', 'task': 'check', 'level': 'stretch', 'required_verdict': 'buggy'}
+        before = code_verify.live_quality_metrics()
+        with mock.patch.object(code_verify, '_coach_json', return_value=None):
+            picked, meta = code_verify._pick_best_candidate(
+                [{'block': b1, 'fp': 'fp1'}, {'block': b2, 'fp': 'fp2'}], spec)
+        after = code_verify.live_quality_metrics()
+        self.assertFalse(meta['critic_ok'])
+        self.assertEqual(picked['fp'], 'fp1')
+        self.assertEqual(after['critic_calls'] - before['critic_calls'], 1)
+        self.assertEqual(after['critic_fallbacks'] - before['critic_fallbacks'], 1)
+
+    def test_quality_eval_fixture_and_script(self):
+        script = Path(__file__).resolve().parent / 'scripts' / 'eval_codereview_quality.py'
+        spec = importlib.util.spec_from_file_location('eval_codereview_quality', script)
+        mod = importlib.util.module_from_spec(spec)
+        assert spec.loader is not None
+        spec.loader.exec_module(mod)
+        fixture = mod.load_fixture()
+        self.assertEqual(mod.validate_fixture(fixture), [])
+        self.assertGreaterEqual(len(fixture['specs']), 6)
+        languages = {item['language'] for item in fixture['specs']}
+        self.assertGreaterEqual(len(languages), 4)
+        self.assertTrue(any(item['level'] == 'stretch' for item in fixture['specs']))
+        self.assertTrue(any(item['task'] == 'fix' for item in fixture['specs']))
+
+        def fake_runner(spec_n, _vstate):
+            block = {
+                'language': spec_n['language'],
+                'task': spec_n['task'],
+                'verdict': spec_n.get('required_verdict') or 'buggy',
+                'trace_cases': [{'input': 'x', 'steps': []}],
+                'checks': [{'input': 'x', 'expected': 'y'}],
+            }
+            return {'block': block, 'fp': spec_n['id']}
+
+        summary = mod.evaluate(fake_runner, fixture, runs=1)
+        self.assertEqual(summary['total'], len(fixture['specs']))
+        self.assertEqual(summary['acceptance_rate'], 1.0)
+        self.assertEqual(summary['verdict_match_rate'], 1.0)
+        self.assertEqual(summary['task_match_rate'], 1.0)
+        self.assertEqual(summary['duplicate_rate'], 0.0)
 
     def test_live_generation_honours_cancel_before_calls(self):
         import threading

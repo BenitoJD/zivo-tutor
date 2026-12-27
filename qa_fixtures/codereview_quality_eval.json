@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "description": "Small live code-check quality evaluation set. Run scripts/eval_codereview_quality.py --live before rollout.",
+  "thresholds": {
+    "min_accept_rate": 0.8,
+    "min_verdict_match_rate": 1.0,
+    "max_duplicate_rate": 0.0
+  },
+  "specs": [
+    {
+      "id": "python-intro-buggy-check",
+      "language": "Python",
+      "task": "check",
+      "level": "intro",
+      "required_verdict": "buggy"
+    },
+    {
+      "id": "python-core-sound-check",
+      "language": "Python",
+      "task": "check",
+      "level": "core",
+      "required_verdict": "sound"
+    },
+    {
+      "id": "javascript-core-buggy-fix",
+      "language": "JavaScript",
+      "task": "fix",
+      "level": "core",
+      "required_verdict": "buggy"
+    },
+    {
+      "id": "java-core-buggy-check",
+      "language": "Java",
+      "task": "check",
+      "level": "core",
+      "required_verdict": "buggy"
+    },
+    {
+      "id": "sql-core-sound-check",
+      "language": "SQL",
+      "task": "check",
+      "level": "core",
+      "required_verdict": "sound"
+    },
+    {
+      "id": "python-stretch-buggy-check",
+      "language": "Python",
+      "task": "check",
+      "level": "stretch",
+      "required_verdict": "buggy"
+    }
+  ]
+}
