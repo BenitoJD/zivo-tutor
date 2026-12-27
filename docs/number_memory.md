@@ -32,7 +32,7 @@ The default table in `number_memory.py` contains all 100 rows transcribed from t
 2. **Encode a number** - number input, chunk size selector, deterministic chunk cards with pegs and scenes, story card with Copy story, Play aloud (`POST /api/tts`), Save story, Save and practice, Practice this, Polish with Zivo (AI story weave job), Edit story, and a decode panel. Saved stories appear below with Open, Practice and two-step Delete.
 3. **Practice** - fast local drills (number -> peg, peg -> number, digit -> letter) plus spaced-review seeding (forward, reverse or both peg cards), due/total counts from `/api/review?kind=mnemonic` and a shortcut to the Review room.
 
-The page is registered as `numbers` in `PAGE_META` (key `N`), side navigation, command palette, shortcut list, mobile strip and the All tools gallery. Art lives in `site/assets/tools/numbers.svg`; `PAGE_ICONS` and `ZIVO_TOOL_ART` include it.
+The page is registered as `numbers` in `PAGE_META` (key `N`), side navigation, command palette, shortcut list, mobile strip and the All tools gallery. Art lives in `site/assets/tools/numbers.webp`; `PAGE_ICONS` and `ZIVO_TOOL_ART` include it.
 
 ## Persistence and schema v28
 
