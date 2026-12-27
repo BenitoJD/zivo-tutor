@@ -4,7 +4,7 @@ namespace: zivo
 
 image:
   repository: ghcr.io/benitojd/zivo-tutor
-  tag: "CHANGE_ME_SHA"
+  tag: "sha-a5508148e28d"
   pullPolicy: IfNotPresent
 
 imagePullSecrets:
