@@ -1,0 +1,37 @@
+# Shared production image & non-secret endpoints for all Zivo Deployments.
+# CI (.github/workflows/k3s-release.yml) updates image.tag to an immutable git SHA.
+namespace: zivo
+
+image:
+  repository: ghcr.io/benitojd/zivo-tutor
+  tag: "CHANGE_ME_SHA"
+  pullPolicy: IfNotPresent
+
+imagePullSecrets:
+  - name: ghcr-pull-secret
+
+envFromSecrets:
+  - zivo-app-secrets
+
+env:
+  HOME: /data
+  XDG_CACHE_HOME: /data/.cache
+  ZIVO_BACKUP_DIR: /data/backups
+  ZIVO_AUDIO_UPLOAD_DIR: /data/audio_uploads
+  ZIVO_DIAGRAM_WORK_ROOT: /tmp/zivo-diagram-work
+  ZIVO_CHROME: /usr/bin/chromium
+  ZIVO_PYTHON: /app/.venv/bin/python
+  # Shared Postgres/NOTIFY cross-pod state (ETA engine is always enabled)
+  ZIVO_SHARED_STATE: "1"
+  ETA_LISTEN: "1"
+  # Scheduled blog publishing (zivo.blog.publish on eta-io; enabled in scheduler-values.yaml)
+  ZIVO_BLOG_GIT_REPO: "https://github.com/BenitoJD/zivo-tutor.git"
+  ZIVO_BLOG_GIT_BRANCH: "main"
+  ZIVO_BLOG_TIMEZONE: "Asia/Kolkata"
+  ZIVO_BLOG_THINKING: "medium"
+  ZIVO_BLOG_TURN_TIMEOUT: "300"
+  # S3-compatible object store (SeaweedFS in-cluster, Apache 2.0)
+  ZIVO_S3_ENDPOINT_URL: "http://seaweedfs-s3.zivo.svc.cluster.local:8333"
+  ZIVO_S3_BUCKET: "zivo-app"
+  ZIVO_S3_REGION: "us-east-1"
+  ZIVO_S3_FORCE_PATH_STYLE: "1"

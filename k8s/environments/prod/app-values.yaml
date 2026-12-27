@@ -1,0 +1,97 @@
+nameOverride: zivo-app
+fullnameOverride: zivo-app
+
+replicaCount: 2
+terminationGracePeriodSeconds: 65
+
+strategy:
+  type: RollingUpdate
+  maxSurge: 1
+  maxUnavailable: 0
+
+command: ["/app/.venv/bin/python"]
+args: ["/app/tutor_app.py"]
+
+ports:
+  - name: http
+    containerPort: 8787
+    protocol: TCP
+
+service:
+  enabled: true
+  type: ClusterIP
+  port: 8787
+  portName: http
+
+env:
+  PORT: "8787"
+  ZIVO_HOST: "0.0.0.0"
+  ZIVO_ROLE: "web"
+  ZIVO_DB_POOL_MAX_ACTIVE: "20"
+  ZIVO_SHUTDOWN_GRACE_SEC: "50"
+  ZIVO_PI_WARM: "1"
+
+lifecycle:
+  preStopSleepSeconds: 5
+
+# DB-free startup & liveness probes prevent transient DB blips from restart-looping pods.
+startupProbe:
+  httpGet:
+    path: /api/live
+    port: http
+  periodSeconds: 5
+  timeoutSeconds: 3
+  failureThreshold: 24
+
+livenessProbe:
+  httpGet:
+    path: /api/live
+    port: http
+  periodSeconds: 20
+  timeoutSeconds: 4
+  failureThreshold: 3
+
+# Readiness returns 503 immediately on SIGTERM drain or when Postgres is unreachable.
+readinessProbe:
+  httpGet:
+    path: /api/ready
+    port: http
+  periodSeconds: 5
+  timeoutSeconds: 4
+  failureThreshold: 2
+
+resources:
+  requests:
+    cpu: 200m
+    memory: 512Mi
+  limits:
+    memory: 2Gi
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+ingress:
+  enabled: true
+  className: traefik
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    traefik.ingress.kubernetes.io/router.middlewares: zivo-security-headers@kubernetescrd,zivo-body-limit@kubernetescrd
+    traefik.ingress.kubernetes.io/service.serversscheme: http
+    traefik.ingress.kubernetes.io/service.serverstransport: zivo-long-sse@kubernetescrd
+  hosts:
+    - host: zivo.fyi
+      paths:
+        - path: /
+          pathType: Prefix
+    - host: www.zivo.fyi
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: zivo-tls-cert
+      hosts:
+        - zivo.fyi
+        - www.zivo.fyi

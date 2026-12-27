@@ -1536,6 +1536,16 @@ def synthesize_chapter(book_id: int, idx: int, ctx: Any = None) -> Dict[str, Any
             _safe_unlink(final_path)
             raise BookGoneError("Audiobook was deleted while it was being narrated.")
         size = int(final_path.stat().st_size)
+        try:
+            import object_store
+            if object_store.s3_enabled():
+                object_store.put_file(
+                    f"audiobooks/{schema}/{int(book_id)}/{final_path.name}",
+                    final_path,
+                    content_type=mime,
+                )
+        except Exception as _s3_err:
+            print("[audiobooks] S3 upload failed book=%s ch=%s: %r" % (book_id, idx, _s3_err), flush=True)
         with history_db._connect() as conn:
             conn.execute(
                 "UPDATE audiobook_chapters SET status = 'ready', error = '', narration_text = %s, chars = %s, "
@@ -1821,9 +1831,21 @@ def get_chapter_audio(book_id: Any, idx: Any) -> Optional[Dict[str, Any]]:
     if not name or name != str(row.get("audio_file") or ""):
         return None
     try:
-        path = book_dir(tenant.current_schema(), bid) / name
+        sc = tenant.current_schema()
+        bdir = book_dir(sc, bid).resolve()
+        path = bdir / name
         resolved = path.resolve()
-        if book_dir(tenant.current_schema(), bid).resolve() not in resolved.parents or not resolved.is_file():
+        if bdir not in resolved.parents:
+            return None
+        if not resolved.is_file():
+            try:
+                import object_store
+                if object_store.s3_enabled():
+                    bdir.mkdir(parents=True, exist_ok=True)
+                    object_store.download_file(f"audiobooks/{sc}/{bid}/{name}", resolved)
+            except Exception:
+                return None
+        if not resolved.is_file():
             return None
     except Exception:
         return None
@@ -2050,6 +2072,14 @@ def delete_book(book_id: Any) -> bool:
             pass
     try:
         shutil.rmtree(str(book_dir(schema, bid)), ignore_errors=True)
+    except Exception:
+        pass
+    try:
+        import object_store
+        if object_store.s3_enabled():
+            prefix = f"audiobooks/{schema}/{bid}/"
+            for obj_key in object_store.list_keys(prefix):
+                object_store.delete(obj_key)
     except Exception:
         pass
     return True

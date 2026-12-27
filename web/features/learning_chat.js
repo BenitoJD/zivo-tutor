@@ -490,11 +490,8 @@
         resolve(!!v);
       }
       currentSpeakResolve = done;
-      fetch('/api/tts', {
-        method: 'POST', credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
-      })
-        .then(function (r) { return r.json().catch(function () { return {}; }); })
+      window.ZivoEta.ttsAsync(payload)
+        .then(function (res) { return (res && res.data) || {}; })
         .then(function (d) {
           if (mySeq !== speakCounter) return false;
           var b64 = d && (d.audio_b64 || d.audio);

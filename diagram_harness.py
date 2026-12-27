@@ -322,6 +322,10 @@ def diagram_cache_key(question: str, explanation: str, quiz: Optional[Dict[str, 
     return hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
 
 
+def _diagram_cache_s3_key(key: str) -> str:
+    return f"diagram-cache/{tenant.current_schema()}/{key}.svg"
+
+
 def _diagram_cache_get(key: str) -> Optional[str]:
     if not diagram_cache_enabled() or not key:
         return None
@@ -329,27 +333,41 @@ def _diagram_cache_get(key: str) -> Optional[str]:
         fp = diagram_cache_dir() / (key + ".svg")
         if fp.is_file():
             return fp.read_text(encoding="utf-8", errors="replace")
+        import object_store
+        if object_store.s3_enabled():
+            raw = object_store.get_bytes(_diagram_cache_s3_key(key))
+            if raw:
+                svg = raw.decode("utf-8", errors="replace")
+                _diagram_cache_put_local(key, svg)
+                return svg
     except Exception:
         pass
     return None
+
+
+def _diagram_cache_put_local(key: str, svg: str) -> None:
+    base = diagram_cache_dir()
+    base.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=".diag-", suffix=".svg", dir=str(base))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(svg)
+        os.replace(tmp, str(base / (key + ".svg")))
+    except Exception:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
 
 
 def _diagram_cache_put(key: str, svg: str) -> None:
     if not diagram_cache_enabled() or not key or not svg:
         return
     try:
-        base = diagram_cache_dir()
-        base.mkdir(parents=True, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(prefix=".diag-", suffix=".svg", dir=str(base))
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8") as fh:
-                fh.write(svg)
-            os.replace(tmp, str(base / (key + ".svg")))
-        except Exception:
-            try:
-                os.unlink(tmp)
-            except OSError:
-                pass
+        _diagram_cache_put_local(key, svg)
+        import object_store
+        if object_store.s3_enabled():
+            object_store.put_bytes(_diagram_cache_s3_key(key), svg.encode("utf-8"), content_type="image/svg+xml")
     except Exception:
         pass
 

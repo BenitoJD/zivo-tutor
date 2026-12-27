@@ -1,0 +1,75 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: zivo-prod-rollout
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  generators:
+    - list:
+        elements:
+          - app_name: zivo-app
+            value_file: ../../environments/prod/app-values.yaml
+            rollout_stage: app
+          - app_name: zivo-worker-io
+            value_file: ../../environments/prod/worker-io-values.yaml
+            rollout_stage: workers
+          - app_name: zivo-worker-cpu
+            value_file: ../../environments/prod/worker-cpu-values.yaml
+            rollout_stage: workers
+          - app_name: zivo-scheduler
+            value_file: ../../environments/prod/scheduler-values.yaml
+            rollout_stage: workers
+  goTemplate: true
+  goTemplateOptions:
+    - missingkey=error
+  strategy:
+    type: RollingSync
+    rollingSync:
+      steps:
+        - matchExpressions:
+            - key: rollout-stage
+              operator: In
+              values:
+                - app
+        - matchExpressions:
+            - key: rollout-stage
+              operator: In
+              values:
+                - workers
+  template:
+    metadata:
+      name: "{{ .app_name }}"
+      labels:
+        environment: production
+        managed-by: zivo-prod-rollout
+        rollout-stage: "{{ .rollout_stage }}"
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io
+    spec:
+      project: default
+      source:
+        repoURL: git@github.com:BenitoJD/zivo-tutor.git
+        targetRevision: main
+        path: k8s/charts/zivo
+        helm:
+          releaseName: "{{ .app_name }}"
+          valueFiles:
+            - ../../environments/prod/common-values.yaml
+            - "{{ .value_file }}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: zivo
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        retry:
+          limit: 3
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 2m
+        syncOptions:
+          - CreateNamespace=true

@@ -1,0 +1,73 @@
+nameOverride: zivo-worker-io
+fullnameOverride: zivo-worker-io
+
+replicaCount: 1
+terminationGracePeriodSeconds: 60
+
+strategy:
+  type: RollingUpdate
+  maxSurge: 1
+  maxUnavailable: 0
+
+command: ["/app/.venv/bin/python"]
+args: ["/app/run_eta_worker_io.py"]
+
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/port: "9101"
+  prometheus.io/path: "/metrics"
+
+ports:
+  - name: metrics
+    containerPort: 9101
+    protocol: TCP
+
+service:
+  enabled: true
+  type: ClusterIP
+  port: 0
+  metricsPort: 9101
+  metricsPortName: metrics
+
+env:
+  ZIVO_ROLE: "worker-io"
+  ZIVO_DB_POOL_MAX_ACTIVE: "24"
+  ETA_IO_CONCURRENCY: "16"
+  ETA_METRICS_PORT: "9101"
+  ETA_LOOP_STALE_SEC: "60"
+  ETA_LEASE_SECONDS: "120"
+  ETA_HEARTBEAT_SECONDS: "20"
+  ETA_SHUTDOWN_GRACE_SECONDS: "45"
+  ZIVO_PI_MAX_CONCURRENT: "8"
+  ZIVO_PI_MAX_PER_TENANT: "4"
+
+lifecycle:
+  preStopSleepSeconds: 3
+
+livenessProbe:
+  httpGet:
+    path: /livez
+    port: metrics
+  initialDelaySeconds: 20
+  periodSeconds: 20
+  timeoutSeconds: 4
+  failureThreshold: 3
+
+readinessProbe:
+  httpGet:
+    path: /readyz
+    port: metrics
+  initialDelaySeconds: 10
+  periodSeconds: 10
+  timeoutSeconds: 3
+  failureThreshold: 2
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 1Gi
+
+podDisruptionBudget:
+  enabled: false

@@ -3,6 +3,7 @@
    work cleanly without inline script injection. */
 (function () {
   var files = [
+    "eta_client.js",
     "learning_chat.js",
     "learning_verify.js",
     "learning_visuals.js",

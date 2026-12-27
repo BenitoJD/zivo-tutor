@@ -34,7 +34,7 @@ Environment knobs (read lazily so tests and operators can override):
     ZIVO_JOB_LEASE_SEC            worker lease heartbeat window (120)
     ZIVO_JOB_TIMEOUT_GRACE        extra seconds before an uncooperative handler
                                   is abandoned and marked failed/cancelled (2.0)
-    ZIVO_ROLE=web                 disable local job workers (run job_worker.py)
+    ZIVO_ROLE=web                 disable local job workers (run ETA workers)
     ZIVO_RUN_JOB_WORKERS=0        same as web role for the local process
 
 Design notes:
@@ -305,13 +305,18 @@ def _max_resumes() -> int:
 
 
 def workers_enabled() -> bool:
-    """False for web-only processes in a split web/worker deployment."""
+    """False for web-only / ETA-worker processes in a split deployment."""
     role = str(os.environ.get("ZIVO_ROLE") or "").strip().lower()
-    if role in ("web", "api"):
+    if role in ("web", "api", "worker-cpu", "worker-io", "scheduler"):
         return False
     raw = str(os.environ.get("ZIVO_RUN_JOB_WORKERS") or "").strip().lower()
     if raw in ("0", "false", "no", "off"):
         return False
+    return True
+
+
+def eta_dispatch_enabled() -> bool:
+    """ETA CPU/IO pools are the single dispatch target."""
     return True
 
 
@@ -1010,6 +1015,20 @@ def submit(schema: str, kind: str, payload: Any, *, session_id: Optional[str] = 
                                     _notify_queue(conn, lane)
                             except Exception as _q_err:
                                 print("[jobs] queue index insert failed: %r" % (_q_err,), flush=True)
+                        if row is not None and eta_dispatch_enabled():
+                            try:
+                                from eta.handlers.zivo_bridge import dispatch_to_eta
+
+                                dispatch_to_eta(
+                                    schema,
+                                    kind,
+                                    dict(row),
+                                    payload if isinstance(payload, dict) else {},
+                                    dedupe_key=str(dedupe_key or ""),
+                                    conn=conn,
+                                )
+                            except Exception as _eta_err:
+                                print("[jobs] ETA dispatch failed: %r" % (_eta_err,), flush=True)
         finally:
             tenant.reset(tokens)
     if row is None:
@@ -1559,6 +1578,95 @@ def _worker_loop(stop_event: threading.Event, lane: Optional[str] = None) -> Non
                 if (not stop_event.is_set() and not _is_paused()
                         and _wake_seq == seq):
                     _cond.wait(timeout=wait_sec)
+
+
+def running_count(schema: str) -> int:
+    """Count currently running jobs for ``schema``."""
+    return _running_count(_valid_schema(schema))
+
+
+def claim_by_id(schema: str, job_id: str, *, enforce_tenant_cap: bool = True) -> Optional[Dict[str, Any]]:
+    """Atomically claim one specific pending tenant job row (used by ETA bridge)."""
+    schema = _valid_schema(schema)
+    jid = str(job_id or "").strip()
+    if not jid:
+        return None
+    lease_sec = _lease_seconds()
+    cap = _max_per_tenant()
+    tokens = tenant.activate(schema, None)
+    try:
+        with history_db._connect() as conn:
+            with conn.transaction():
+                if enforce_tenant_cap:
+                    # Serialize per-tenant running-count check inside this transaction.
+                    conn.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (f"zivo-eta-cap:{schema}",))
+                    cnt_row = conn.execute("SELECT count(*) AS n FROM jobs WHERE status = 'running'").fetchone()
+                    if int((cnt_row or {}).get("n") or 0) >= cap:
+                        return None
+                row = conn.execute(
+                    "UPDATE jobs SET status = 'running', started_at = now(), attempts = attempts + 1, "
+                    "owner_boot = %s, lease_owner = %s, "
+                    "lease_expires_at = now() + make_interval(secs => %s), "
+                    "lease_heartbeat_at = now(), updated_at = now() "
+                    "WHERE id = %s AND status = 'pending' AND cancel_requested = FALSE "
+                    "AND (deadline_at IS NULL OR deadline_at > now()) RETURNING *",
+                    (BOOT_ID, BOOT_ID, lease_sec, jid),
+                ).fetchone()
+                if row is not None:
+                    try:
+                        conn.execute(
+                            "UPDATE public.job_queue SET status = 'running', updated_at = now() WHERE job_id = %s",
+                            (jid,),
+                        )
+                    except Exception:
+                        pass
+                return dict(row) if row is not None else None
+    finally:
+        tenant.reset(tokens)
+
+
+def finish_external_job(
+    schema: str,
+    job_id: str,
+    *,
+    status: str,
+    result: Optional[Dict[str, Any]] = None,
+    error: str = "",
+) -> None:
+    """Finalize a tenant ``jobs`` row driven by a native multi-step ETA DAG."""
+    schema = _valid_schema(schema)
+    jid = str(job_id or "").strip()
+    if not jid:
+        return
+    st = "ready" if status == "ready" else ("cancelled" if status == "cancelled" else "failed")
+    res_text = json.dumps(result if isinstance(result, dict) else {}, ensure_ascii=False)
+    err_text = str(error or "")[:500]
+    tokens = tenant.activate(schema, None)
+    try:
+        with history_db._connect() as conn:
+            with conn.transaction():
+                conn.execute(
+                    "UPDATE jobs SET status = %s, result = %s::jsonb, error = %s, "
+                    "progress = 100, lease_owner = '', lease_expires_at = NULL, "
+                    "finished_at = now(), updated_at = now() WHERE id = %s",
+                    (st, res_text, err_text, jid),
+                )
+                try:
+                    conn.execute(
+                        "UPDATE public.job_queue SET status = %s, lease_owner = '', "
+                        "lease_expires_at = NULL, updated_at = now() WHERE job_id = %s",
+                        (st, jid),
+                    )
+                except Exception:
+                    pass
+    finally:
+        tenant.reset(tokens)
+    _invalidate(schema, jid)
+
+
+def run_claimed_job(schema: str, row: Dict[str, Any], stop_event: threading.Event) -> None:
+    """Public wrapper executing an already-claimed tenant job row."""
+    _run_claimed(schema, row, stop_event)
 
 
 def _claim_and_run_one(stop_event: threading.Event, *, lane: Optional[str] = None) -> bool:

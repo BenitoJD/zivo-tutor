@@ -1,0 +1,28 @@
+# App-of-Apps bootstrap manifest for Zivo prod on k3s.
+# Brings up platform layers in sync-wave order:
+#   wave -2: CloudNativePG (PG 18 + Pooler + Barman Cloud) + SeaweedFS (S3)
+#   wave -1: Traefik middlewares + cert-manager ClusterIssuer + NetworkPolicies
+#   wave  0: ArgoCD ApplicationSet RollingSync (zivo-app -> worker-io/worker-cpu/scheduler)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: zivo-prod-root
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: git@github.com:BenitoJD/zivo-tutor.git
+    targetRevision: main
+    path: k8s/argocd/prod
+    directory:
+      include: "*.yaml"
+      exclude: "{root-app.yaml,argocd-cmd-params-cm-patch.yaml}"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

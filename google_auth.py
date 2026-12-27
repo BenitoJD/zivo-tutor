@@ -308,6 +308,14 @@ def verify_session(token: Optional[str]) -> Optional[Dict[str, Any]]:
                 revoked_until = _REVOKED_SESSIONS.get(jti)
             if revoked_until is not None and int(revoked_until) > int(time.time()):
                 return None
+            try:
+                import runtime_state
+                if runtime_state.enabled() and runtime_state.is_session_revoked(jti):
+                    with _REVOKED_LOCK:
+                        _REVOKED_SESSIONS[jti] = int(payload.get("exp") or (int(time.time()) + 3600))
+                    return None
+            except Exception:
+                pass
         try:
             payload_epoch = int(payload.get("epoch") or 0)
         except (TypeError, ValueError):
@@ -390,9 +398,25 @@ def revoke_session(token: Optional[str]) -> bool:
             if len(_REVOKED_SESSIONS) > 5000:
                 _REVOKED_SESSIONS.clear()
             _REVOKED_SESSIONS[jti] = exp
+        try:
+            import runtime_state
+            if runtime_state.enabled():
+                runtime_state.revoke_session_jti(jti, exp)
+        except Exception:
+            pass
         return True
     except Exception:
         return False
+
+
+def mark_revoked_local(jti: str, ttl_sec: int = _SESSION_TTL_SEC) -> None:
+    """Cache a cross-pod revocation notification received via LISTEN/NOTIFY."""
+    clean = str(jti or "").strip()
+    if not clean:
+        return
+    exp = int(time.time()) + max(60, int(ttl_sec))
+    with _REVOKED_LOCK:
+        _REVOKED_SESSIONS[clean] = exp
 
 
 def state_matches(cookie_value: Optional[str], query_state: Optional[str]) -> bool:

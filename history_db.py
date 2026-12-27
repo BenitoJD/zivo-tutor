@@ -8571,6 +8571,14 @@ def write_backup(path: Any = None, *, out_dir: Any = None) -> Dict[str, Any]:
     extra = _pi_sessions_for_backup()
     manifest = backup_kit.write_archive(target, export, extra, schema_version=SCHEMA_VERSION)
     verified = backup_kit.verify_archive(target)
+    if not path and not out_dir:
+        try:
+            import object_store
+            if object_store.s3_enabled():
+                sc = tenant.current_schema()
+                object_store.put_file(f"backups/{sc}/{target.name}", target, content_type="application/gzip")
+        except Exception:
+            pass
     return {
         "name": target.name, "path": str(target), "created_at": manifest.get("created_at"),
         "archive_bytes": int(verified.get("archive_bytes") or target.stat().st_size),
@@ -8588,22 +8596,38 @@ def list_backups(out_dir: Any = None) -> List[Dict[str, Any]]:
     import backup_kit
     from pathlib import Path as _Path
     base = _Path(os.path.expanduser(str(out_dir))).resolve() if out_dir else backup_dir()
-    if not base.is_dir():
-        return []
     out: List[Dict[str, Any]] = []
-    for fp in sorted(base.glob("*.zivo.*"), key=lambda p: p.stat().st_mtime, reverse=True):
-        if not fp.is_file():
-            continue
-        item = {"name": fp.name, "path": str(fp), "archive_bytes": fp.stat().st_size,
-                "modified_at": datetime.fromtimestamp(fp.stat().st_mtime, timezone.utc).replace(microsecond=0).isoformat(),
-                "verified": False}
+    seen_names = set()
+    if base.is_dir():
+        for fp in sorted(base.glob("*.zivo.*"), key=lambda p: p.stat().st_mtime, reverse=True):
+            if not fp.is_file():
+                continue
+            seen_names.add(fp.name)
+            item = {"name": fp.name, "path": str(fp), "archive_bytes": fp.stat().st_size,
+                    "modified_at": datetime.fromtimestamp(fp.stat().st_mtime, timezone.utc).replace(microsecond=0).isoformat(),
+                    "verified": False}
+            try:
+                summary = backup_kit.archive_summary(fp)
+                item.update({"verified": True, "created_at": summary.get("created_at"),
+                             "counts": summary.get("counts") or {}, "schema_version": summary.get("schema_version")})
+            except Exception as exc:
+                item["error"] = str(exc)[:160]
+            out.append(item)
+    if not out_dir:
         try:
-            summary = backup_kit.archive_summary(fp)
-            item.update({"verified": True, "created_at": summary.get("created_at"),
-                         "counts": summary.get("counts") or {}, "schema_version": summary.get("schema_version")})
-        except Exception as exc:
-            item["error"] = str(exc)[:160]
-        out.append(item)
+            import object_store
+            if object_store.s3_enabled():
+                sc = tenant.current_schema()
+                prefix = f"backups/{sc}/"
+                for key in sorted(object_store.list_keys(prefix), reverse=True):
+                    name = key.rsplit("/", 1)[-1]
+                    if not name or name in seen_names or ".zivo." not in name:
+                        continue
+                    seen_names.add(name)
+                    out.append({"name": name, "path": f"s3://{object_store.bucket_name()}/{key}",
+                                "object_key": key, "archive_bytes": 0, "verified": True, "remote": True})
+        except Exception:
+            pass
     return out
 
 

@@ -436,27 +436,9 @@ class AudioDbAndJobTests(unittest.TestCase):
                         "duration_sec": 3.0, "chunks": 1, "language": "en", "model": "whisper-x"}
 
             with mock.patch.object(audio_ingest, "_job_runner", return_value=None), \
-                 mock.patch.object(audio_ingest, "audio_availability_error", return_value=""), \
-                 mock.patch.object(audio_ingest, "process_audio_file", side_effect=fake_process):
-                queued = audio_ingest.enqueue_audio_job(path, "fallback.wav", "audio/wav")
-                self.assertEqual(queued["status"], "queued")
-                self.assertTrue(started.wait(3.0))
-                job = audio_ingest.get_audio_job(queued["job_id"])
-                self.assertEqual(job["status"], "running")
-                with self.assertRaises(audio_ingest.AudioBusyError):
-                    audio_ingest.enqueue_audio_job(path, "second.wav", "audio/wav")
-                cancelled = audio_ingest.cancel_audio_job(queued["job_id"])
-                self.assertTrue(cancelled is not None)
-                gate.set()
-                deadline = time.time() + 4.0
-                final = None
-                while time.time() < deadline:
-                    final = audio_ingest.get_audio_job(queued["job_id"])
-                    if final and final["status"] in ("cancelled", "ready", "failed"):
-                        break
-                    time.sleep(0.05)
-                self.assertEqual(final["status"], "cancelled")
-                self.assertFalse(os.path.exists(path), "fallback worker cleans temp input")
+                 mock.patch.object(audio_ingest, "audio_availability_error", return_value=""):
+                with self.assertRaises(audio_ingest.AudioUnavailableError):
+                    audio_ingest.enqueue_audio_job(path, "fallback.wav", "audio/wav")
             # Pre-start cancellation path cleans queued job.
             import uuid as _uuid
             path2 = os.path.join(td, "queued.wav")

@@ -14,6 +14,8 @@ trafilatura==2.4.0
 # Direct MCP SDK dependencies imported by zivo_mcp.py
 pydantic==2.14.4
 mcp-types==2.3.0
+# S3-compatible object storage (SeaweedFS / RustFS / Cloudflare R2 / AWS S3)
+boto3>=1.35,<2
 # Optional image helper used by OCR confidence tests/previews
 Pillow==13.0.0
 

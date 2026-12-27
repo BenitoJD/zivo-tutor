@@ -10,6 +10,7 @@ records progress, chapters, transcript and exit questions.
 from __future__ import annotations
 
 import contextvars
+import os
 import re
 import threading
 from typing import Any, Dict, List, Optional, Tuple
@@ -731,19 +732,10 @@ def register_job_handlers() -> bool:
 
 
 def start_background_synthesis(lesson_id: Any) -> Any:
-    """Queue durable audio_lesson synthesis via job_runner (daemon thread fallback if unavailable)."""
-    try:
-        import job_runner
-        import tenant
-        register_job_handlers()
-        schema = tenant.current_schema()
-        return job_runner.submit(schema, "audio_lesson", {"lesson_id": int(lesson_id)}, start=True)
-    except Exception as exc:
-        print("[audio_lessons] job_runner submit failed, falling back to thread: %r" % (exc,), flush=True)
-        ctx = contextvars.copy_context()
-        thread = threading.Thread(
-            target=ctx.run, args=(synthesize_lesson, lesson_id), daemon=True,
-            name="zivo-audio-lesson-%s" % str(lesson_id),
-        )
-        thread.start()
-        return thread
+    """Queue durable audio_lesson synthesis onto ETA (fails closed; no thread fallback)."""
+    import job_runner
+    import tenant
+
+    register_job_handlers()
+    schema = tenant.current_schema()
+    return job_runner.submit(schema, "audio_lesson", {"lesson_id": int(lesson_id)}, start=True)

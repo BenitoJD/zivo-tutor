@@ -1,0 +1,115 @@
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: zivo-pg-backup-store
+  namespace: zivo
+spec:
+  configuration:
+    # Point at an OFF-VPS S3-compatible bucket (e.g. Cloudflare R2 / Backblaze B2 / AWS S3)
+    # so a single dead VPS disk can never wipe both live PostgreSQL and backups.
+    destinationPath: s3://zivo-pg-backups/prod/
+    endpointURL: https://ACCOUNT_ID.r2.cloudflarestorage.com
+    s3Credentials:
+      accessKeyId:
+        name: zivo-pg-backup-s3-creds
+        key: ACCESS_KEY_ID
+      secretAccessKey:
+        name: zivo-pg-backup-s3-creds
+        key: ACCESS_SECRET_KEY
+    wal:
+      compression: gzip
+      maxParallel: 2
+    data:
+      compression: gzip
+  retentionPolicy: "30d"
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: zivo-pg
+  namespace: zivo
+spec:
+  # Set instances: 1 on a single VPS; bump to 3 for multi-node HA with zero re-architecture.
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.0-system-trixie
+
+  bootstrap:
+    initdb:
+      database: zivo_tutor
+      owner: zivo
+      secret:
+        name: zivo-pg-app-creds
+
+  storage:
+    size: 20Gi
+    storageClass: local-path
+
+  postgresql:
+    parameters:
+      max_connections: "200"
+      shared_buffers: "256MB"
+      work_mem: "8MB"
+      wal_level: "logical"
+      checkpoint_completion_target: "0.9"
+      log_min_duration_statement: "1000"
+
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: zivo-pg-backup-store
+
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      memory: 2Gi
+
+  monitoring:
+    enablePodMonitor: false
+---
+# Built-in PgBouncer pooler managed by CloudNativePG.
+# App pods use zivo-pg-pooler-rw:5432 (ZIVO_DATABASE_URL).
+# LISTEN/NOTIFY uses direct primary zivo-pg-rw:5432 (ZIVO_LISTEN_DATABASE_URL).
+apiVersion: postgresql.cnpg.io/v1
+kind: Pooler
+metadata:
+  name: zivo-pg-pooler-rw
+  namespace: zivo
+spec:
+  cluster:
+    name: zivo-pg
+  instances: 1
+  type: rw
+  pgbouncer:
+    poolMode: session
+    parameters:
+      max_client_conn: "500"
+      default_pool_size: "40"
+      min_pool_size: "5"
+      reserve_pool_size: "10"
+  template:
+    spec:
+      containers:
+        - name: pgbouncer
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: zivo-pg-daily
+  namespace: zivo
+spec:
+  schedule: "0 30 2 * * *"
+  backupOwnerReference: self
+  cluster:
+    name: zivo-pg
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io

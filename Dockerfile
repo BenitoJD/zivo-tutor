@@ -15,7 +15,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
       python3 python3-venv python3-pip \
-      ca-certificates curl tzdata util-linux passwd \
+      ca-certificates curl git tzdata util-linux passwd \
       ffmpeg tesseract-ocr tesseract-ocr-eng poppler-utils \
       libsndfile1 chromium fonts-dejavu-core fonts-liberation \
     && rm -rf /var/lib/apt/lists/*
@@ -32,8 +32,8 @@ RUN cd harness && npm ci --ignore-scripts --no-audit --no-fund
 
 COPY . .
 RUN chmod -R a+rX /app \
-    && groupadd --system zivo \
-    && useradd --system --gid zivo --home-dir /data --shell /usr/sbin/nologin zivo \
+    && groupadd --system --gid 10001 zivo \
+    && useradd --system --uid 10001 --gid zivo --home-dir /data --shell /usr/sbin/nologin zivo \
     && mkdir -p /app/harness/work /data/backups /data/.cache \
     && chown -R zivo:zivo /app/harness/work /app/harness/agent /data \
     && chmod +x /app/deploy/docker-entrypoint.sh

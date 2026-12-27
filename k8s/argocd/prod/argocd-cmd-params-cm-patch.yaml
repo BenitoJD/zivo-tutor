@@ -1,0 +1,14 @@
+# Required by ArgoCD to enable ApplicationSet strategy.type: RollingSync
+# (progressive syncs: zivo-app rolls out first, then worker-io/worker-cpu/scheduler).
+# Apply with: kubectl apply -f k8s/argocd/prod/argocd-cmd-params-cm-patch.yaml
+# and restart argocd-applicationset-controller.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-cmd-params-cm
+  namespace: argocd
+  labels:
+    app.kubernetes.io/name: argocd-cmd-params-cm
+    app.kubernetes.io/part-of: argocd
+data:
+  applicationsetcontroller.enable.progressive.syncs: "true"

@@ -1271,12 +1271,12 @@
       var body = Object.assign({
         session_id: sessionId, message_id: Number(messageId), block_index: blockIndex
       }, payload);
-      fetch('/api/code_review', {
-        method: 'POST', credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      }).then(function (r) {
-        return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, status: r.status, data: d || {} }; });
+      window.ZivoEta.llmTaskAsync('code_review', body).then(function (job) {
+        return {
+          ok: !!(job && job.result && job.result.ok),
+          status: (job && job.result && Number(job.result.status)) || 500,
+          data: (job && job.result && job.result.response) || { ok: false, error: (job && job.error) || 'Could not save that check right now. Try again.' }
+        };
       }).then(function (res) {
         busy = false;
         if (!res.ok || !res.data.ok) {

@@ -256,11 +256,7 @@
     state.linkBusy = true;
     updateLinkControls();
     setStatus('Reading that link...', false);
-    window.fetch('/api/documents/from_url', {
-      method: 'POST', credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    }).then(readJsonResponse).then(function (res) {
+    window.ZivoEta.documentsFromUrlAsync(payload).then(function (res) {
       var d = res.data || {};
       if (!res.ok || !d.ok) {
         var msg = String(d.error || '');

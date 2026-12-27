@@ -215,18 +215,31 @@ def _delete_backup(handler: Any, path: str) -> bool:
     # Only direct regular files inside the current tenant backup folder. Symlinks,
     # directories (including pre-restore safety folders) and anything resolving
     # outside the folder are treated as not found and never unlinked.
-    if (target.parent != root or candidate.is_symlink() or target.is_symlink()
-            or not target.is_file()):
+    if target.parent != root or candidate.is_symlink() or target.is_symlink():
         handler._send(404, {"ok": False, "error": "backup not found"})
         return True
+    deleted_any = False
+    if target.is_file():
+        try:
+            target.unlink()
+            deleted_any = True
+        except FileNotFoundError:
+            pass
+        except OSError as exc:
+            print("[trust] backup delete failed: %r" % (exc,), flush=True)
+            _send(handler, 503, {"ok": False, "error": "Could not delete that backup right now."})
+            return True
     try:
-        target.unlink()
-    except FileNotFoundError:
+        import object_store
+        if object_store.s3_enabled():
+            key = f"backups/{tenant.current_schema()}/{name}"
+            if object_store.exists(key):
+                object_store.delete(key)
+                deleted_any = True
+    except Exception:
+        pass
+    if not deleted_any:
         handler._send(404, {"ok": False, "error": "backup not found"})
-        return True
-    except OSError as exc:
-        print("[trust] backup delete failed: %r" % (exc,), flush=True)
-        _send(handler, 503, {"ok": False, "error": "Could not delete that backup right now."})
         return True
     _send(handler, 200, {"ok": True, "deleted": name})
     return True

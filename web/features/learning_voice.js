@@ -485,12 +485,8 @@
     var payload = { text: clean.slice(0, 6000), speed: normSpeed(opts.speed) };
     if (opts.voice) payload.voice = opts.voice;
     if (opts.language) payload.language = opts.language;
-    return fetch('/api/tts', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    }).then(function (r) {
-      return r.ok ? r.json() : null;
+    return window.ZivoEta.ttsAsync(payload).then(function (res) {
+      return res && res.ok ? res.data : null;
     }).then(function (d) {
       if (token !== directToken) return false;
       if (d && d.ok && d.audio_b64) {

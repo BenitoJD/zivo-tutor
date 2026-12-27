@@ -544,14 +544,11 @@ def process_audio_file(input_path: str, filename: str, mime: str = "", *,
 
 
 # ---------------------------------------------------------------------------
-# In-memory fallback job registry + bounded worker pool
+# In-memory job registry for status/pre-start cancel helpers
 # ---------------------------------------------------------------------------
 
 _JOBS_LOCK = threading.Lock()
 _JOBS: Dict[str, Dict[str, Any]] = {}
-_QUEUE: "queue.Queue[str]" = queue.Queue()
-_WORKERS: List[threading.Thread] = []
-_WORKERS_LOCK = threading.Lock()
 _JOB_TTL_SEC = 3600.0
 _TERMINAL = ("ready", "failed", "cancelled")
 
@@ -684,133 +681,6 @@ def _update_progress(job_id: str, pct: int) -> None:
     _set_job(job_id, progress=max(0, min(100, int(pct))))
 
 
-def _worker_loop() -> None:
-    while True:
-        job_id = _QUEUE.get()
-        try:
-            _run_queued_job(job_id)
-        except Exception as exc:  # pragma: no cover - defensive
-            print("[audio] worker error job=%s: %r" % (job_id, exc), flush=True)
-            _set_job(job_id, status="failed", error="Audio transcription failed unexpectedly.", finished_at=_now_iso(), finished_ts=time.time())
-        finally:
-            try:
-                _QUEUE.task_done()
-            except Exception:
-                pass
-
-
-def _ensure_workers() -> None:
-    with _WORKERS_LOCK:
-        alive = [t for t in _WORKERS if t.is_alive()]
-        if alive:
-            _WORKERS[:] = alive
-            return
-        try:
-            count = int(os.environ.get("ZIVO_AUDIO_WORKERS") or DEFAULT_AUDIO_WORKERS)
-        except (TypeError, ValueError):
-            count = DEFAULT_AUDIO_WORKERS
-        count = max(1, min(count, 8))
-        _WORKERS.clear()
-        for i in range(count):
-            t = threading.Thread(target=_worker_loop, name="zivo-audio-%d" % i, daemon=True)
-            t.start()
-            _WORKERS.append(t)
-
-
-def _run_queued_job(job_id: str) -> None:
-    with _JOBS_LOCK:
-        job = _JOBS.get(job_id)
-        if not job:
-            return
-        if job.get("status") == "cancelled" or job.get("cancel_event").is_set():
-            job["status"] = "cancelled"
-            job["error"] = job.get("error") or "Cancelled"
-            job["updated_at"] = _now_iso()
-            job["finished_at"] = job["updated_at"]
-            job["finished_ts"] = time.time()
-            _cleanup_job_temp(job)
-            return
-        job["status"] = "running"
-        job["started_at"] = _now_iso()
-        job["updated_at"] = job["started_at"]
-        tenant_key = str(job.get("tenant") or "public")
-        input_path = str(job.get("input_path") or "")
-        filename = str(job.get("filename") or "audio")
-        mime = str(job.get("mime") or "")
-        raw_sha256 = str(job.get("raw_sha256") or "")
-        cancel_event = job.get("cancel_event")
-        bytes_len = int(job.get("bytes") or 0)
-    tokens = tenant.activate(tenant_key, None)
-    try:
-        def progress_cb(pct: int) -> None:
-            _set_job(job_id, progress=max(0, min(100, int(pct))))
-
-        res = process_audio_file(
-            input_path, filename, mime, raw_sha256=raw_sha256, progress=progress_cb,
-            cancel_event=cancel_event, save=True,
-        )
-        doc = res.get("document") or {}
-        result = {
-            "document_id": doc.get("id") or "",
-            "document": _job_result_document(doc),
-            "deduped": bool(res.get("deduped")),
-            "duration_sec": res.get("duration_sec"),
-            "chunks": res.get("chunks"),
-            "language": res.get("language"),
-            "model": res.get("model"),
-        }
-        with _JOBS_LOCK:
-            cur = _JOBS.get(job_id)
-            if cur and cancel_event is not None and cancel_event.is_set():
-                cur["status"] = "cancelled"
-                cur["error"] = "Cancelled"
-            else:
-                if cur:
-                    cur["status"] = "ready"
-                    cur["progress"] = 100
-                    cur["error"] = ""
-                    cur["result"] = result
-            if cur:
-                cur["finished_at"] = _now_iso()
-                cur["finished_ts"] = time.time()
-                cur["updated_at"] = cur["finished_at"]
-    except AudioCancelled:
-        with _JOBS_LOCK:
-            cur = _JOBS.get(job_id)
-            if cur:
-                cur["status"] = "cancelled"
-                cur["error"] = "Cancelled"
-                cur["finished_at"] = _now_iso()
-                cur["finished_ts"] = time.time()
-                cur["updated_at"] = cur["finished_at"]
-    except AudioError as exc:
-        with _JOBS_LOCK:
-            cur = _JOBS.get(job_id)
-            if cur:
-                cur["status"] = "failed"
-                cur["error"] = str(exc)[:400]
-                cur["error_code"] = exc.code
-                cur["finished_at"] = _now_iso()
-                cur["finished_ts"] = time.time()
-                cur["updated_at"] = cur["finished_at"]
-    except Exception as exc:
-        with _JOBS_LOCK:
-            cur = _JOBS.get(job_id)
-            if cur:
-                cur["status"] = "failed"
-                cur["error"] = "Audio transcription failed: " + str(exc)[:240]
-                cur["finished_at"] = _now_iso()
-                cur["finished_ts"] = time.time()
-                cur["updated_at"] = cur["finished_at"]
-    finally:
-        tenant.reset(tokens)
-        with _JOBS_LOCK:
-            cur = _JOBS.get(job_id)
-            if cur:
-                _cleanup_job_temp(cur)
-                cur.pop("input_path", None)
-
-
 def _cleanup_job_temp(job: Dict[str, Any]) -> None:
     path = job.pop("input_path", None)
     if path:
@@ -851,8 +721,18 @@ def enqueue_audio_job(input_path: str, filename: str, mime: str = "", *,
             if not register_job_handlers():
                 jr = None
             if jr is not None:
+                object_key = ""
+                try:
+                    import object_store
+                    if object_store.s3_enabled():
+                        safe_obj = re.sub(r"[^A-Za-z0-9._-]", "_", clean_name)[:80] or "audio"
+                        object_key = f"audio-uploads/{key}/{uuid.uuid4().hex}-{safe_obj}"
+                        object_store.put_file(object_key, input_path, content_type=clean_mime or "application/octet-stream")
+                except Exception as _s3_err:
+                    raise AudioUnavailableError(f"Could not upload audio to object storage: {str(_s3_err)[:180]}")
                 payload = {
-                    "input_path": input_path,
+                    "input_path": "" if object_key else input_path,
+                    "object_key": object_key,
                     "filename": clean_name,
                     "mime": clean_mime,
                     "raw_sha256": digest,
@@ -862,46 +742,24 @@ def enqueue_audio_job(input_path: str, filename: str, mime: str = "", *,
                     deadline_sec = max(900.0, min(6.0 * 86400.0, max_audio_minutes() * 75.0 + 300.0))
                     job = jr.submit(key, "audio_ingest", payload, deadline_sec=deadline_sec)
                 except RuntimeError as exc:
+                    if object_key:
+                        try:
+                            import object_store
+                            object_store.delete(object_key)
+                        except Exception:
+                            pass
                     if "queue_full" in str(exc):
                         raise AudioBusyError("The job queue is full. Wait for a running job to finish and try again.")
                     raise
+                if object_key:
+                    try:
+                        os.remove(input_path)
+                    except OSError:
+                        pass
                 return {"ok": True, "id": job.get("id"), "job_id": job.get("id"),
                         "status": "queued", "job": job}
-    # Fallback: bounded in-process background workers + in-memory registry.
-    job_id = uuid.uuid4().hex
-    with _JOBS_LOCK:
-        _prune_jobs_locked(now)
-        active = _active_job_for_tenant_locked(key)
-        if active:
-            raise AudioBusyError("An audio transcription is already running for %s. Wait for it to finish or cancel it." % (active.get("filename") or "this workspace"))
-        job = {
-            "id": job_id,
-            "tenant": key,
-            "kind": "audio_ingest",
-            "status": "queued",
-            "progress": 0,
-            "error": "",
-            "filename": clean_name,
-            "mime": clean_mime,
-            "bytes": size_val,
-            "raw_sha256": digest,
-            "input_path": input_path,
-            "cancel_event": threading.Event(),
-            "result": None,
-            "created_at": _now_iso(),
-            "updated_at": _now_iso(),
-            "created_ts": now,
-        }
-        _JOBS[job_id] = job
-        pub = _job_public(job)
-    if _db_active_audio_job(key):
-        # Another job runner has an active audio job for this tenant; roll back.
-        with _JOBS_LOCK:
-            _JOBS.pop(job_id, None)
-        raise AudioBusyError("An audio transcription is already running in this workspace. Wait for it to finish or cancel it.")
-    _ensure_workers()
-    _QUEUE.put(job_id)
-    return {"ok": True, "id": job_id, "job_id": job_id, "status": "queued", "job": pub}
+    # No in-process fallback: uploads must always enter the durable ETA queue.
+    raise AudioUnavailableError("Durable audio job queue is unavailable right now; please retry shortly.")
 
 
 def get_audio_job(job_id: Any, tenant_key: Optional[str] = None) -> Optional[Dict[str, Any]]:
@@ -1000,15 +858,26 @@ def _job_result_document(doc: Any) -> Dict[str, Any]:
 
 
 def _job_runner_handler(schema: str, payload: Any, ctx: Any) -> Dict[str, Any]:
-    """job_runner handler: payload carries input_path/filename/mime/raw_sha256."""
+    """job_runner handler: payload carries input_path or S3 object_key."""
     data = payload if isinstance(payload, dict) else {}
     input_path = str(data.get("input_path") or "")
+    object_key = str(data.get("object_key") or "").strip()
     filename = str(data.get("filename") or "audio")
     mime = str(data.get("mime") or "")
     raw_sha256 = str(data.get("raw_sha256") or "")
     cancel_event = getattr(ctx, "cancel_event", None)
     progress_fn = getattr(ctx, "update_progress", None)
+    downloaded_tmp = ""
     try:
+        if object_key and (not input_path or not os.path.isfile(input_path)):
+            import object_store
+            suffix = os.path.splitext(os.path.basename(filename))[1][:12] or ".bin"
+            fd, downloaded_tmp = tempfile.mkstemp(prefix="zivo_audio_s3_", suffix=suffix)
+            os.close(fd)
+            if not object_store.download_file(object_key, downloaded_tmp):
+                raise AudioError("Audio upload object was missing from storage.", code="audio_missing", http_status=404)
+            input_path = downloaded_tmp
+
         def progress(pct: int) -> None:
             if callable(progress_fn):
                 try:
@@ -1036,10 +905,21 @@ def _job_runner_handler(schema: str, payload: Any, ctx: Any) -> Dict[str, Any]:
     except Exception as exc:
         raise RuntimeError("Audio transcription failed: " + str(exc)[:240]) from exc
     finally:
-        if input_path:
+        if downloaded_tmp:
+            try:
+                os.remove(downloaded_tmp)
+            except OSError:
+                pass
+        if input_path and input_path != downloaded_tmp:
             try:
                 os.remove(input_path)
             except OSError:
+                pass
+        if object_key:
+            try:
+                import object_store
+                object_store.delete(object_key)
+            except Exception:
                 pass
 
 

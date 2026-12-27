@@ -1267,7 +1267,6 @@ def _voice_quiz_next_payload(qid, state, *, prefix_say=''):
 # ── Local events, webhooks and review-due watcher ──────────────────────────
 _review_due_lock = threading.Lock()
 _review_due_last_sig = {}
-_review_due_thread_started = False
 _tenant_hubs = {}
 _TENANT_HUBS_LOCK = threading.Lock()
 
@@ -1328,31 +1327,14 @@ def _clear_tenant_caches():
 
 
 def _dispatch_webhooks(event):
-    """Fan one event out to matching registered webhook endpoints (background threads)."""
+    """Enqueue one event durably to ``public.webhook_outbox`` for ``eta-io`` delivery."""
     try:
-        hooks = history_db.list_webhooks_with_secrets()
+        import webhook_queue as _wq
+        with history_db._connect() as _wq_conn:
+            return int(_wq.enqueue_event(_wq_conn, str((event or {}).get('name') or ''), (event or {}).get('payload') or {}) or 0)
     except Exception as e:
-        print('[events] webhook lookup skipped: %r' % (e,), flush=True)
+        print('[events] ETA webhook enqueue failed: %r' % (e,), flush=True)
         return 0
-    name = str((event or {}).get('name') or '')
-    count = 0
-    for hook in hooks:
-        if not hook.get('enabled', True):
-            continue
-        evs = hook.get('events') or []
-        if '*' not in evs and name not in evs:
-            continue
-        url = hook.get('url') or ''
-        secret = hook.get('secret') or ''
-        hook_id = hook.get('id')
-
-        def _send(u=url, s=secret, hid=hook_id):
-            res = event_hub.deliver_webhook(u, event, s)
-            if not res.get('ok'):
-                print('[events] webhook %s delivery failed: %s' % (hid, res.get('error') or res.get('status')), flush=True)
-        threading.Thread(target=_send, name='zivo-webhook-%s' % hook_id, daemon=True).start()
-        count += 1
-    return count
 
 
 def emit_event(name, payload=None, dedupe_key=None):
@@ -1365,15 +1347,7 @@ def emit_event(name, payload=None, dedupe_key=None):
     try:
         import webhook_queue as _wq
         with history_db._connect() as _wq_conn:
-            _queued = _wq.enqueue_event(_wq_conn, name, payload or {}, dedupe_key=dedupe_key)
-        if _queued:
-            _schema = tenant.current_schema()
-            def _deliver_queued(_sc=_schema, _n=_queued):
-                try:
-                    _wq.deliver_pending(limit=max(1, min(int(_n), 10)), schema=_sc)
-                except Exception as _we:
-                    print('[events] webhook delivery failed: %r' % (_we,), flush=True)
-            threading.Thread(target=_deliver_queued, name='zivo-webhook-deliver', daemon=True).start()
+            _wq.enqueue_event(_wq_conn, name, payload or {}, dedupe_key=dedupe_key)
     except Exception as e:
         print('[events] dispatch failed: %r' % (e,), flush=True)
     return ev
@@ -1405,150 +1379,6 @@ def check_review_due_event(force=False):
                'new': int(summary.get('new') or 0), 'next_due_at': summary.get('next_due_at'),
                'summary': {k: summary.get(k) for k in ('due_now', 'due_reviews', 'new', 'total_items', 'mastered') if k in summary}}
     return emit_event('review_due', payload)
-
-
-def _review_due_watcher_loop():
-    import time as _time
-    try:
-        interval = max(10, int(os.environ.get('ZIVO_EVENT_INTERVAL', '60')))
-    except (TypeError, ValueError):
-        interval = 60
-    while True:
-        try:
-            schemas = history_db.list_user_schemas()
-        except Exception:
-            schemas = ['public']
-        for _schema in schemas:
-            _tokens = tenant.activate(_schema, None)
-            try:
-                try:
-                    check_review_due_event()
-                except Exception:
-                    pass
-                try:
-                    prune_tutor_sessions()
-                except Exception:
-                    pass
-                try:
-                    import webhook_queue as _wq
-                    _wq.deliver_pending(limit=20, schema=_schema)
-                except Exception:
-                    pass
-                try:
-                    res = history_db.apply_retention()
-                    for sid in (res.get('removed') or []):
-                        with SESS_LOCK:
-                            sessions.pop(_tkey(sid), None)
-                        try:
-                            delete_pi_session(sid)
-                        except Exception:
-                            pass
-                except Exception:
-                    pass
-            finally:
-                tenant.reset(_tokens)
-        _time.sleep(interval)
-
-
-_session_pruner_started = False
-
-
-def _session_pruner_loop():
-    """In-memory tutor session cleanup when durable loops run in job_worker.py."""
-    import time as _time
-    while True:
-        try:
-            interval = max(15, int(os.environ.get('ZIVO_EVENT_INTERVAL', '60')))
-        except (TypeError, ValueError):
-            interval = 60
-        try:
-            schemas = history_db.list_user_schemas()
-        except Exception:
-            schemas = ['public']
-        for _schema in schemas:
-            _tokens = tenant.activate(_schema, None)
-            try:
-                prune_tutor_sessions()
-            except Exception:
-                pass
-            finally:
-                tenant.reset(_tokens)
-        _time.sleep(interval)
-
-
-def _start_session_pruner():
-    global _session_pruner_started
-    if _session_pruner_started:
-        return
-    _session_pruner_started = True
-    threading.Thread(target=_session_pruner_loop, name='zivo-session-pruner', daemon=True).start()
-
-
-_lms_sync_last_tick = 0.0
-_lms_sync_thread_started = False
-
-
-def _lms_sync_watcher_loop():
-    import time as _time
-    _time.sleep(min(15, max(2, int(os.environ.get('ZIVO_EVENT_INTERVAL', '60') or 60))))
-    while True:
-        try:
-            interval = max(60, int(os.environ.get('ZIVO_LMS_SYNC_INTERVAL', '10800') or 10800))
-        except (TypeError, ValueError):
-            interval = 10800
-        try:
-            max_feeds = max(1, min(int(os.environ.get('ZIVO_LMS_SYNC_MAX_FEEDS', '10') or 10), 50))
-        except (TypeError, ValueError):
-            max_feeds = 10
-        try:
-            import lms_sync
-            for schema in history_db.list_user_schemas():
-                tokens = tenant.activate(schema, None)
-                try:
-                    with history_db._connect() as conn:
-                        feeds = conn.execute(
-                            "SELECT id FROM lms_feeds WHERE enabled = TRUE AND source = 'ics' "
-                            "AND (next_fetch_at IS NULL OR next_fetch_at <= now()) ORDER BY id ASC LIMIT %s",
-                            (max_feeds,)).fetchall()
-                        for f in feeds:
-                            try:
-                                with conn.transaction():
-                                    res = lms_sync.sync_feed(conn, int(f['id']))
-                                if res and (res.get('added') or res.get('moved') or res.get('removed')):
-                                    emit_event('deadline_changed', {
-                                        'feed_id': int(f['id']), 'added': len(res.get('added') or []),
-                                        'moved': len(res.get('moved') or []), 'removed': len(res.get('removed') or [])})
-                            except Exception as _fe:
-                                print('[lms] feed %s sync failed: %r' % (f.get('id'), _fe), flush=True)
-                        try:
-                            with conn.transaction():
-                                lms_sync.fire_due_deadlines(conn, emit=lambda n, p, k: emit_event(n, p, dedupe_key=k))
-                        except Exception as _de:
-                            print('[lms] deadline check failed: %r' % (_de,), flush=True)
-                except Exception:
-                    continue
-                finally:
-                    tenant.reset(tokens)
-            _lms_sync_last_tick = _time.time()
-        except Exception as e:
-            print('[lms] watcher error: %r' % (e,), flush=True)
-        _time.sleep(interval)
-
-
-def _start_lms_sync_watcher():
-    global _lms_sync_thread_started
-    if _lms_sync_thread_started:
-        return
-    _lms_sync_thread_started = True
-    threading.Thread(target=_lms_sync_watcher_loop, name='zivo-lms-sync', daemon=True).start()
-
-
-def _start_review_due_watcher():
-    global _review_due_thread_started
-    if _review_due_thread_started:
-        return
-    _review_due_thread_started = True
-    threading.Thread(target=_review_due_watcher_loop, name='zivo-review-due-events', daemon=True).start()
 
 
 def is_turn_cancelled(error):
@@ -2432,13 +2262,16 @@ def _start_progress(tid, effort=None, reasoning_why=None, reasoning_mode=None):
     if not tid:
         return
     now = time.time()
+    tk = _tkey(tid)
+    snap = {'id': tid, 'phase': 'starting', 'thinking': '', 'thinking_chars': 0,
+            'answer_chars': 0, 'events': 0, 'started': now, 'updated': now,
+            'done': False, 'error': None,
+            'effort': effort, 'reasoning_why': reasoning_why,
+            'reasoning_mode': reasoning_mode}
     with PROGRESS_LOCK:
         _prune_progress(now)
-        progress_jobs[_tkey(tid)] = {'id': tid, 'phase': 'starting', 'thinking': '', 'thinking_chars': 0,
-                              'answer_chars': 0, 'events': 0, 'started': now, 'updated': now,
-                              'done': False, 'error': None,
-                              'effort': effort, 'reasoning_why': reasoning_why,
-                              'reasoning_mode': reasoning_mode}
+        progress_jobs[tk] = snap
+    _sync_progress_remote(tk, snap, force=True)
 
 def _trace_line(p, line):
     """Append one short research/tool progress line to the live trace buffer."""
@@ -2576,6 +2409,7 @@ def _trace_event(tid, ev):
                         _trace_line(p, 'No passages matched those keywords; trying another angle.')
                 else:
                     _trace_line(p, 'Document search failed%s.' % ((': ' + err) if err else ''))
+        _sync_progress_remote(_tkey(tid), p, force=False)
 
 SITE_ROOT = ROOT / 'site'
 SITE_MIME = {
@@ -2691,14 +2525,18 @@ def _render_public_bytes(path, bases=None):
 def _finish_progress(tid, error=None):
     if not tid:
         return
+    tk = _tkey(tid)
+    snap = None
     with PROGRESS_LOCK:
-        p = progress_jobs.get(_tkey(tid))
+        p = progress_jobs.get(tk)
         if p is None:
             return
         p['done'] = True
         p['phase'] = 'error' if error else 'done'
         p['error'] = (str(error)[:300] if error else None)
         p['updated'] = time.time()
+        snap = p
+    _sync_progress_remote(tk, snap, force=True)
 
 def _auth_session_epoch(sub):
     """Current revocation epoch for a Google account (0 when no auth row exists)."""
@@ -2820,10 +2658,153 @@ def _static_cache_entry(key, raw, compressible):
     return entry
 
 
+_DRAINING = False
+_ACTIVE_LOCK = threading.Lock()
+_ACTIVE_COND = threading.Condition(_ACTIVE_LOCK)
+_ACTIVE_REQUESTS = 0
+
+
+def is_draining() -> bool:
+    return _DRAINING
+
+
+def set_draining(draining: bool = True) -> None:
+    global _DRAINING
+    _DRAINING = bool(draining)
+
+
+def active_request_count() -> int:
+    with _ACTIVE_LOCK:
+        return _ACTIVE_REQUESTS
+
+
+def wait_for_active_requests(timeout_sec: float = 45.0) -> bool:
+    deadline = time.monotonic() + max(0.0, float(timeout_sec))
+    with _ACTIVE_COND:
+        while _ACTIVE_REQUESTS > 0:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return False
+            _ACTIVE_COND.wait(timeout=min(0.25, remaining))
+        return True
+
+
+def _evict_warm_all_pods(schema=None, include_busy=False):
+    sc = str(schema or tenant.current_schema() or 'public')
+    try:
+        evict_warm_for_schema(sc, include_busy=include_busy)
+    except Exception:
+        pass
+    try:
+        import runtime_state
+        if runtime_state.enabled():
+            runtime_state.broadcast_warm_evict(sc)
+    except Exception:
+        pass
+
+
+def _sync_progress_remote(tkey, snap, force=False):
+    try:
+        import runtime_state
+        if not runtime_state.enabled() or not isinstance(snap, dict):
+            return
+        now = time.monotonic()
+        if not force and (now - float(snap.get('_last_remote_sync') or 0.0)) < 0.5:
+            return
+        snap['_last_remote_sync'] = now
+        pub = {k: v for k, v in snap.items() if not str(k).startswith('_')}
+        runtime_state.put_progress(tkey, pub)
+    except Exception:
+        pass
+
+
+def _handle_remote_chat_cancel(tkey):
+    with CHAT_CANCEL_LOCK:
+        ev = active_chat_cancels.get(str(tkey))
+    if ev is not None:
+        ev.set()
+        print('[chat] cross-pod cancel triggered key=%s' % tkey, flush=True)
+
+
+def _handle_remote_warm_evict(schema_name):
+    try:
+        evict_warm_for_schema(str(schema_name or 'public'), include_busy=True)
+    except Exception:
+        pass
+
+
 class _ZivoHTTPServer(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
     request_queue_size = 128
+
+    def process_request_thread(self, request, client_address):
+        global _ACTIVE_REQUESTS
+        with _ACTIVE_LOCK:
+            _ACTIVE_REQUESTS += 1
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            with _ACTIVE_COND:
+                _ACTIVE_REQUESTS = max(0, _ACTIVE_REQUESTS - 1)
+                if _ACTIVE_REQUESTS == 0:
+                    _ACTIVE_COND.notify_all()
+
+
+def _serve_gracefully(server, *, grace_sec=None, register_signals=True):
+    """Serve HTTP until SIGTERM/SIGINT, flip /api/ready->503, and drain active requests."""
+    import signal as _signal
+
+    if grace_sec is None:
+        try:
+            grace_sec = max(1.0, float(os.environ.get('ZIVO_SHUTDOWN_GRACE_SEC', '45')))
+        except (TypeError, ValueError):
+            grace_sec = 45.0
+
+    set_draining(False)
+    stopping = threading.Event()
+    listener = None
+    try:
+        import runtime_state
+        if runtime_state.enabled():
+            listener = runtime_state.CrossPodListener(
+                on_session_revoked=google_auth.mark_revoked_local,
+                on_chat_cancel=_handle_remote_chat_cancel,
+                on_warm_evict=_handle_remote_warm_evict,
+            )
+            listener.start()
+    except Exception as _rl_err:
+        print('[state] cross-pod listener unavailable: %r' % (_rl_err,), flush=True)
+
+    def _begin_shutdown(*_args):
+        if stopping.is_set():
+            return
+        stopping.set()
+        set_draining(True)
+        print('[server] SIGTERM received; marking /api/ready 503 and draining active requests (grace=%.1fs)' % grace_sec, flush=True)
+        threading.Thread(target=server.shutdown, name='zivo-http-shutdown', daemon=True).start()
+
+    if register_signals:
+        for _sig in (_signal.SIGTERM, _signal.SIGINT):
+            try:
+                _signal.signal(_sig, _begin_shutdown)
+            except Exception:
+                pass
+
+    try:
+        server.serve_forever()
+    finally:
+        set_draining(True)
+        drained = wait_for_active_requests(grace_sec)
+        if not drained:
+            print('[server] drain grace elapsed with %d active request(s)' % active_request_count(), flush=True)
+        if listener is not None:
+            listener.stop()
+        try:
+            server.server_close()
+        except Exception:
+            pass
+        print('[server] stopped cleanly (drained=%s)' % drained, flush=True)
 
 
 def _handle_verify_fast_turn(handler, data, sid, turn_id_key, trace_id=''):
@@ -5456,7 +5437,7 @@ class H(BaseHTTPRequestHandler):
         except Exception:
             pass
         try:
-            evict_warm_for_schema(tenant.current_schema(), include_busy=True)
+            _evict_warm_all_pods(tenant.current_schema(), include_busy=True)
         except Exception:
             pass
         removed_pi = 0
@@ -5567,7 +5548,17 @@ class H(BaseHTTPRequestHandler):
         path = (history_db.backup_dir() / safe).resolve()
         try:
             root = history_db.backup_dir().resolve()
-            if root not in path.parents or not path.is_file():
+            if root not in path.parents:
+                self._send(404, {'ok': False, 'error': 'backup not found'}); return
+            if not path.is_file():
+                try:
+                    import object_store
+                    if object_store.s3_enabled():
+                        root.mkdir(parents=True, exist_ok=True)
+                        object_store.download_file(f"backups/{tenant.current_schema()}/{safe}", path)
+                except Exception:
+                    pass
+            if not path.is_file():
                 self._send(404, {'ok': False, 'error': 'backup not found'}); return
             self._send_file_download(200, path, 'application/gzip', safe)
         except Exception as e:
@@ -5914,7 +5905,8 @@ class H(BaseHTTPRequestHandler):
 
     def _auth_exempt(self, path):
         if path in ('/login', '/login/', '/login.html', '/auth/google', '/auth/guest',
-                    '/api/auth/google/callback', '/api/auth/logout', '/api/auth/me', '/api/health', '/api/ready',
+                    '/api/auth/google/callback', '/api/auth/logout', '/api/auth/me',
+                    '/api/health', '/api/ready', '/api/live',
                     '/calendar.ics'):
             return True
         if path == '/site' or path.startswith('/site/') or path in PUBLIC_ROOT_FILES or path in PUBLIC_APP_ASSETS:
@@ -6370,6 +6362,8 @@ class H(BaseHTTPRequestHandler):
             self.api_account_usage()
         elif path == '/api/cache_stats':
             self._send(200, {'ok':True, **_pi_cache_view()})
+        elif path == '/api/live':
+            self._send(200, {'ok': True, 'live': True, 'draining': is_draining(), 'active_requests': active_request_count()})
         elif path == '/api/ready':
             self.api_ready()
         elif path == '/api/events':
@@ -6397,7 +6391,7 @@ class H(BaseHTTPRequestHandler):
             except Exception as _doc_err:
                 _doc_health = {'ok': False, 'error': str(_doc_err)[:120]}
             _live_ready = bool(cloud_speech.asr_available() and flags.flag('ZIVO_LIVE_LISTEN', True))
-            self._send(200, {'ok':True,'mode':'tutor','llm':llm_models.active_selection()['model'],'llm_provider':llm_models.active_selection()['provider'],'llm_plan':llm_models.active_selection()['plan'],'llm_options':llm_models.options(),'llm_runner':'pi','reasoning':'smart-auto','reasoning_levels':list(EFFORT_LEVELS),'reasoning_modes':['auto'] + list(EFFORT_LEVELS),'asr':cloud_speech.asr_label(),'live_listening':_live_ready,'live_asr':'deepinfra-nemotron-interim','tts':cloud_speech.tts_label(),'speech_providers':{'asr':ASR_PROVIDER,'tts':TTS_PROVIDER},'uploads':True,'code_review':True,'code_verify':{'v2':flags.flag('ZIVO_VERIFY_V2', True),'gate':flags.flag('ZIVO_VERIFY_GATE', True),'fix':flags.flag('ZIVO_VERIFY_FIX', True),'live':flags.flag('ZIVO_VERIFY_LIVE', True),'static_only':True},'review_queue':True,'voice_speed':{'default':VOICE_SPEED_DEFAULT,'min':VOICE_SPEED_MIN,'max':VOICE_SPEED_MAX,'key':'zivo-voice-speed'},'writing_coach':{'available':pi_writing_available(),'max_messages':writing_coach.MAX_MESSAGES,'max_chars':writing_coach.MAX_TOTAL_CHARS,'prompt_version':writing_coach.PROMPT_VERSION},'pi_diagram':pi_available(),'pi_tutor':pi_tutor_available(),'pi_hint':pi_hint_available(),'pi_quiz_pack':pi_quiz_pack_available(),'pi_selection':pi_selection_available(),'pi_notes':pi_notes_available(),'pi_diagrams':pi_diagrams_available(),'saved_selections':True,'web_research': flags.flag('ZIVO_WEB_RESEARCH', True),'document_search':'bm25-on-demand','compaction': compaction_settings(),'warm_pool': warm_pool_status(),'speech_packs': speech_packs.capabilities(),'locales': list(learner_style.UI_LANGUAGES),'translit': True,'vocab_notebook': True,'history': True, 'database': history_db.health(), 'documents': _doc_health, 'tts_cache': tts_cache.cache_stats(), 'personas': list(learner_style.PERSONA_KEYS), 'cache':_pi_cache_view(),'pi_cache': pi_cache_snapshot()})
+            self._send(200, {'ok':True,'mode':'tutor','eta_async':True,'llm':llm_models.active_selection()['model'],'llm_provider':llm_models.active_selection()['provider'],'llm_plan':llm_models.active_selection()['plan'],'llm_options':llm_models.options(),'llm_runner':'pi','reasoning':'smart-auto','reasoning_levels':list(EFFORT_LEVELS),'reasoning_modes':['auto'] + list(EFFORT_LEVELS),'asr':cloud_speech.asr_label(),'live_listening':_live_ready,'live_asr':'deepinfra-nemotron-interim','tts':cloud_speech.tts_label(),'speech_providers':{'asr':ASR_PROVIDER,'tts':TTS_PROVIDER},'uploads':True,'code_review':True,'code_verify':{'v2':flags.flag('ZIVO_VERIFY_V2', True),'gate':flags.flag('ZIVO_VERIFY_GATE', True),'fix':flags.flag('ZIVO_VERIFY_FIX', True),'live':flags.flag('ZIVO_VERIFY_LIVE', True),'static_only':True},'review_queue':True,'voice_speed':{'default':VOICE_SPEED_DEFAULT,'min':VOICE_SPEED_MIN,'max':VOICE_SPEED_MAX,'key':'zivo-voice-speed'},'writing_coach':{'available':pi_writing_available(),'max_messages':writing_coach.MAX_MESSAGES,'max_chars':writing_coach.MAX_TOTAL_CHARS,'prompt_version':writing_coach.PROMPT_VERSION},'pi_diagram':pi_available(),'pi_tutor':pi_tutor_available(),'pi_hint':pi_hint_available(),'pi_quiz_pack':pi_quiz_pack_available(),'pi_selection':pi_selection_available(),'pi_notes':pi_notes_available(),'pi_diagrams':pi_diagrams_available(),'saved_selections':True,'web_research': flags.flag('ZIVO_WEB_RESEARCH', True),'document_search':'bm25-on-demand','compaction': compaction_settings(),'warm_pool': warm_pool_status(),'speech_packs': speech_packs.capabilities(),'locales': list(learner_style.UI_LANGUAGES),'translit': True,'vocab_notebook': True,'history': True, 'database': history_db.health(), 'documents': _doc_health, 'tts_cache': tts_cache.cache_stats(), 'personas': list(learner_style.PERSONA_KEYS), 'cache':_pi_cache_view(),'pi_cache': pi_cache_snapshot()})
         elif path == '/api/tts':
             self.api_tts_get()
         elif path == '/api/sessions':
@@ -7559,10 +7553,7 @@ class H(BaseHTTPRequestHandler):
             llm_models.set_active(prev['provider'], prev['model'])
             self._send(503, {'ok': False, 'error': 'History database unavailable: ' + str(e)[:220]}); return
         llm_models.load_from_prefs((profile or {}).get('prefs') or {})
-        try:
-            evict_warm_for_schema()
-        except Exception:
-            pass
+        _evict_warm_all_pods()
         print('[llm] provider=%s model=%s' % (llm_models.active_selection()['provider'], llm_models.active_selection()['model']), flush=True)
         self._send(200, {'ok': True, 'active': llm_models.active_selection(), 'options': llm_models.options(), 'profile': profile})
 
@@ -7609,7 +7600,7 @@ class H(BaseHTTPRequestHandler):
             self._send(503, {'ok':False,'error':'History database unavailable: ' + str(e)[:220]}); return
         try:
             llm_models.load_from_prefs((profile or {}).get('prefs') or {})
-            evict_warm_for_schema()
+            _evict_warm_all_pods()
         except Exception as e:
             print('[llm] prefs selection update failed: %r' % (e,), flush=True)
         self._send(200, {'ok':True,'profile':profile,'memories':memories})
@@ -8401,9 +8392,18 @@ class H(BaseHTTPRequestHandler):
         if not isinstance(turn_id, str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,96}', turn_id.strip()):
             self._send(400, {'ok': False, 'error': 'turn_id is required'}); return
         key = turn_id.strip()
+        tk = _tkey(key)
         with CHAT_CANCEL_LOCK:
-            ev = active_chat_cancels.get(_tkey(key))
+            ev = active_chat_cancels.get(tk)
         if ev is None:
+            try:
+                import runtime_state
+                if runtime_state.enabled():
+                    runtime_state.broadcast_chat_cancel(tk)
+                    print('[chat] cross-pod cancel broadcast turn=%s' % key, flush=True)
+                    self._send(200, {'ok': True, 'cancelled': True, 'turn_id': key, 'broadcast': True}); return
+            except Exception:
+                pass
             self._send(200, {'ok': True, 'cancelled': False, 'turn_id': key}); return
         ev.set()
         print('[chat] cancel requested turn=%s' % key, flush=True)
@@ -8428,6 +8428,9 @@ class H(BaseHTTPRequestHandler):
         self._send(200, {'ok': True, 'cancelled': False, 'status': res.get('status') or 'failed'})
 
     def api_ready(self):
+        if is_draining():
+            self._send(503, {'ok': False, 'ready': False, 'draining': True})
+            return
         try:
             _prune_listen_streams()
         except Exception:
@@ -8441,15 +8444,23 @@ class H(BaseHTTPRequestHandler):
     def api_progress(self):
         q = parse_qs(urlparse(self.path).query)
         tid = (q.get('id') or [''])[0].strip()
+        tk = _tkey(tid)
         now = time.time()
         with PROGRESS_LOCK:
             _prune_progress(now)
-            p = progress_jobs.get(_tkey(tid))
+            p = progress_jobs.get(tk)
             if p is not None and not p.get('done'):
                 # An actively polled turn stays visible for its whole duration, even
                 # while the model is quiet before its first streamed token.
                 p['updated'] = now
             snap = dict(p) if p else None
+        if snap is None:
+            try:
+                import runtime_state
+                if runtime_state.enabled():
+                    snap = runtime_state.get_progress(tk)
+            except Exception:
+                snap = None
         if snap is None:
             self._send(404, {'ok': False, 'error': 'turn trace not found or expired'}); return
         out = {'ok': True, 'id': snap['id'], 'phase': snap.get('phase') or 'starting',
@@ -9545,24 +9556,7 @@ class H(BaseHTTPRequestHandler):
             if _tts_target and not _tts_quota.get('ok'):
                 tts_error = _tts_quota.get('error') or 'Daily voice limit reached'
             elif _tts_target:
-                import contextvars as _contextvars
-                _tts_ctx = _contextvars.copy_context()
-                _tts_result = {}
-                _tts_voice = _voice_cfg['voice']
-                _tts_lang = _voice_cfg['lang']
-                _tts_text = _tts_target
-
-                def _tts_runner():
-                    try:
-                        _tts_result['out'] = _tts_ctx.run(
-                            synthesize_streamed_reply, _tts_text, voice_speed,
-                            voice=_tts_voice, lang=_tts_lang)
-                    except Exception as _tts_exc:
-                        _tts_result['err'] = _tts_exc
-
-                _tts_thread = threading.Thread(target=_tts_runner, daemon=True)
-                _tts_thread.start()
-                _tts_job = {'thread': _tts_thread, 'result': _tts_result, 'sentence_mode': sentence_mode}
+                _tts_job = {'text': _tts_target, 'voice': _voice_cfg['voice'], 'lang': _voice_cfg['lang'], 'sentence_mode': sentence_mode}
         # Persist the turn in Postgres before queueing the async illustrator, so the
         # assistant message id is available for the final SVG update and history.
         assistant_message_id = None; user_message_id = None; session_title = None; new_review_items = []
@@ -9756,19 +9750,16 @@ class H(BaseHTTPRequestHandler):
                 print('[db] session meta failed session=%s: %r' % (sid, e), flush=True)
         if _tts_job is not None:
             try:
-                _tts_job['thread'].join()
-            except Exception:
-                pass
-            if 'out' in _tts_job['result']:
-                _tts_out = _tts_job['result'].get('out') or {}
+                _tts_out = synthesize_streamed_reply(
+                    _tts_job['text'], voice_speed,
+                    voice=_tts_job['voice'], lang=_tts_job['lang']) or {}
                 audio = _tts_out.get('audio_b64')
                 tts_sec = float(_tts_out.get('secs') or 0.0)
                 adur = float(_tts_out.get('adur') or 0.0)
                 speech_timing = _tts_out.get('timing')
                 tts_streamed = bool(_tts_out.get('streamed'))
                 tts_chunks = int(_tts_out.get('chunks') or 1)
-            else:
-                _tts_exc = _tts_job['result'].get('err')
+            except Exception as _tts_exc:
                 print('[tts] %s failed session=%s: %r' % (
                     'sentence 0' if _tts_job.get('sentence_mode') else 'synthesis', sid, _tts_exc), flush=True)
                 audio, tts_sec, adur, speech_timing = None, 0.0, 0.0, None
@@ -9846,27 +9837,7 @@ if __name__ == '__main__':
             print('[db] PostgreSQL history unavailable: %s' % (_dbinfo.get('error') or 'unknown error'), flush=True)
     except Exception as e:
         print('[db] PostgreSQL history unavailable: %r' % (e,), flush=True)
-    try:
-        studio_jobs.ensure_handlers()
-        mcq_jobs.ensure_handlers()
-        set_mcq_studio_system_prompt(mcq_studio.MCQ_STUDIO_SYSTEM)
-        job_runner.wake()
-    except Exception as _jobs_err:
-        print('[jobs] startup registration failed: %r' % (_jobs_err,), flush=True)
-    if job_runner.workers_enabled():
-        try:
-            _start_review_due_watcher()
-        except Exception:
-            pass
-        try:
-            _start_lms_sync_watcher()
-        except Exception:
-            pass
-    else:
-        try:
-            _start_session_pruner()
-        except Exception:
-            pass
+    # All background jobs, watchers, webhooks, and pruning run strictly on ETA workers & scheduler.
     try:
         _prof = history_db.get_learner_profile()
         llm_models.load_from_prefs((_prof or {}).get('prefs') or {})
@@ -9877,4 +9848,4 @@ if __name__ == '__main__':
         _sel['provider'], _sel['model'],
         'set' if llm_models.provider_available(_sel['provider']) else 'missing'), flush=True)
     print('serving Zivo tutor on http://%s:%d' % (HOST, PORT), flush=True)
-    _ZivoHTTPServer((HOST, PORT), H).serve_forever()
+    _serve_gracefully(_ZivoHTTPServer((HOST, PORT), H))

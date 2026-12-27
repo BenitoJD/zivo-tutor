@@ -1,0 +1,6 @@
+apiVersion: v2
+name: zivo
+description: Shared Helm chart for Zivo web app, ETA IO worker, ETA CPU worker, and ETA scheduler
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

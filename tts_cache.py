@@ -153,12 +153,32 @@ def _prune() -> int:
     return removed
 
 
+def _s3_prefix(key: str) -> str:
+    schema = tenant.current_schema()
+    if schema != "public":
+        return f"tts-cache/tenants/{schema}/{key}"
+    return f"tts-cache/{key}"
+
+
 def get_cached(key: str) -> Optional[Dict[str, Any]]:
     if not cache_enabled():
         return None
     base = cache_dir()
     wav = base / (key + ".wav")
     side = base / (key + ".json")
+    if not wav.is_file() or not side.is_file():
+        try:
+            import object_store
+            if object_store.s3_enabled():
+                raw_s3 = object_store.get_bytes(_s3_prefix(key + ".wav"))
+                meta_s3 = object_store.get_bytes(_s3_prefix(key + ".json"))
+                if raw_s3 and meta_s3:
+                    base.mkdir(parents=True, exist_ok=True)
+                    with _LOCK:
+                        _atomic_write(wav, raw_s3)
+                        _atomic_write(side, meta_s3)
+        except Exception:
+            pass
     if not wav.is_file() or not side.is_file():
         return None
     try:
@@ -210,8 +230,16 @@ def put_cached(key: str, audio_b64: Any, *, text: str = "", speed: float = 1.0, 
                 "created_at": time.time(), "text_chars": len(text or ""),
                 "speech_timing": speech_timing if isinstance(speech_timing, dict) else None,
             }
-            _atomic_write(base / (key + ".json"), json.dumps(meta, ensure_ascii=False).encode("utf-8"))
+            meta_bytes = json.dumps(meta, ensure_ascii=False).encode("utf-8")
+            _atomic_write(base / (key + ".json"), meta_bytes)
             _prune()
+        try:
+            import object_store
+            if object_store.s3_enabled():
+                object_store.put_bytes(_s3_prefix(key + ".wav"), raw, content_type="audio/wav")
+                object_store.put_bytes(_s3_prefix(key + ".json"), meta_bytes, content_type="application/json")
+        except Exception:
+            pass
         return True
     except Exception:
         return False

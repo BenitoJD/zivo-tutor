@@ -1,0 +1,73 @@
+nameOverride: zivo-scheduler
+fullnameOverride: zivo-scheduler
+
+replicaCount: 1
+terminationGracePeriodSeconds: 45
+
+strategy:
+  type: RollingUpdate
+  maxSurge: 1
+  maxUnavailable: 0
+
+command: ["/app/.venv/bin/python"]
+args: ["/app/run_eta_scheduler.py"]
+
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/port: "9101"
+  prometheus.io/path: "/metrics"
+
+ports:
+  - name: metrics
+    containerPort: 9101
+    protocol: TCP
+
+service:
+  enabled: true
+  type: ClusterIP
+  port: 0
+  metricsPort: 9101
+  metricsPortName: metrics
+
+env:
+  ZIVO_ROLE: "scheduler"
+  ZIVO_DB_POOL_MAX_ACTIVE: "8"
+  ETA_SCHEDULER_POLL_INTERVAL_SECONDS: "5"
+  ETA_METRICS_PORT: "9101"
+  ETA_LOOP_STALE_SEC: "60"
+  ZIVO_WORKER_BACKFILL: "1"
+  ZIVO_BLOG_ETA_ENABLED: "1"
+  ZIVO_JOB_LISTEN: "1"
+  ZIVO_JOB_QUEUE_RETENTION_DAYS: "14"
+  ZIVO_AUDIO_UPLOAD_TTL_SEC: "86400"
+
+lifecycle:
+  preStopSleepSeconds: 3
+
+livenessProbe:
+  httpGet:
+    path: /livez
+    port: metrics
+  initialDelaySeconds: 20
+  periodSeconds: 20
+  timeoutSeconds: 4
+  failureThreshold: 3
+
+readinessProbe:
+  httpGet:
+    path: /readyz
+    port: metrics
+  initialDelaySeconds: 10
+  periodSeconds: 10
+  timeoutSeconds: 3
+  failureThreshold: 2
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 512Mi
+
+podDisruptionBudget:
+  enabled: false

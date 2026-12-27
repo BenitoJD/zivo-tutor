@@ -1,0 +1,101 @@
+nameOverride: ""
+fullnameOverride: ""
+namespace: zivo
+
+replicaCount: 1
+revisionHistoryLimit: 3
+progressDeadlineSeconds: 600
+terminationGracePeriodSeconds: 60
+
+strategy:
+  type: RollingUpdate
+  maxSurge: 1
+  maxUnavailable: 0
+
+image:
+  repository: ghcr.io/benitojd/zivo-tutor
+  tag: latest
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+command: ["/app/.venv/bin/python"]
+args: ["/app/tutor_app.py"]
+
+podAnnotations: {}
+podLabels: {}
+
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  fsGroupChangePolicy: OnRootMismatch
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: false
+  capabilities:
+    drop:
+      - ALL
+
+serviceAccountName: ""
+
+service:
+  enabled: true
+  type: ClusterIP
+  port: 8787
+  portName: http
+  metricsPort: 0
+  metricsPortName: metrics
+
+ports:
+  - name: http
+    containerPort: 8787
+    protocol: TCP
+
+env: {}
+envFromSecrets: []
+envFromConfigMaps: []
+extraEnv: []
+
+configMap:
+  enabled: false
+  data: {}
+
+shm:
+  enabled: false
+  sizeLimit: 256Mi
+
+tmpSizeLimit: 2Gi
+dataEmptyDir:
+  enabled: true
+  sizeLimit: 2Gi
+
+lifecycle:
+  preStopSleepSeconds: 5
+
+startupProbe: {}
+livenessProbe: {}
+readinessProbe: {}
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits: {}
+
+podDisruptionBudget:
+  enabled: false
+  minAvailable: 1
+
+ingress:
+  enabled: false
+  className: traefik
+  annotations: {}
+  hosts: []
+  tls: []
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

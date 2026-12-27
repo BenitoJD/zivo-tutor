@@ -1,0 +1,91 @@
+name: Zivo k3s Image Release
+
+# Builds an immutable git-SHA image, pushes it to GHCR, and bumps
+# k8s/environments/prod/common-values.yaml so ArgoCD executes a zero-downtime
+# RollingSync (zivo-app first, then worker-io / worker-cpu / scheduler).
+on:
+  push:
+    tags:
+      - 'k3s-v*'
+  workflow_dispatch:
+    inputs:
+      bump_gitops:
+        description: 'Update k8s/environments/prod/common-values.yaml with the pushed image SHA tag'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: zivo-k3s-release
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  build-and-release:
+    name: Build GHCR image and update k3s tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Compute image tags
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo_lc="$(echo "${IMAGE_NAME}" | tr '[:upper:]' '[:lower:]')"
+          short_sha="$(git rev-parse --short=12 HEAD)"
+          echo "repo=${REGISTRY}/${repo_lc}" >> "$GITHUB_OUTPUT"
+          echo "sha_tag=sha-${short_sha}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          push: true
+          platforms: linux/amd64
+          tags: |
+            ${{ steps.meta.outputs.repo }}:${{ steps.meta.outputs.sha_tag }}
+            ${{ steps.meta.outputs.repo }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Bump k3s image tag for ArgoCD RollingSync
+        if: github.event_name == 'push' || inputs.bump_gitops == true
+        shell: bash
+        run: |
+          set -euo pipefail
+          values="k8s/environments/prod/common-values.yaml"
+          new_tag="${{ steps.meta.outputs.sha_tag }}"
+          sed -i "s/^  tag: .*/  tag: \"${new_tag}\"/" "$values"
+          if git diff --quiet "$values"; then
+            echo "Image tag already set to ${new_tag}."
+            exit 0
+          fi
+          git config user.name "zivo-release-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add "$values"
+          git commit -m "chore(k3s): roll prod image to ${new_tag}"
+          git push origin HEAD:main

@@ -1,0 +1,214 @@
+"""Batched lease heartbeats (CAS on lease_id) and stale-lease reaper for ETA."""
+from __future__ import annotations
+
+import logging
+import os
+import threading
+import uuid
+from typing import Dict, List, Set, Tuple
+
+from eta.db import eta_connect, notify_workload
+from eta.execution_state import cancel_descendants, update_execution_state
+from eta.schema import ensure_tables
+
+logger = logging.getLogger(__name__)
+
+
+def _env_float(name: str, default: float, minimum: float, maximum: float) -> float:
+    raw = os.environ.get(name)
+    if raw is None or not str(raw).strip():
+        return float(default)
+    try:
+        val = float(raw)
+    except (TypeError, ValueError):
+        return float(default)
+    return max(minimum, min(maximum, val))
+
+
+def default_lease_seconds() -> float:
+    return _env_float("ETA_LEASE_SECONDS", 120.0, 10.0, 3600.0)
+
+
+def heartbeat_interval_seconds() -> float:
+    return _env_float("ETA_HEARTBEAT_SECONDS", 20.0, 0.2, 300.0)
+
+
+class LeaseLostError(RuntimeError):
+    """Raised when the DB no longer honors this worker's lease for a job."""
+
+
+class LeaseHeartbeat:
+    """Beats all in-flight leases for this worker in a single batched UPDATE."""
+
+    def __init__(self, *, interval_sec: float | None = None, lease_sec: float | None = None):
+        self._lock = threading.Lock()
+        self._leases: Dict[uuid.UUID, Tuple[uuid.UUID, float, threading.Event]] = {}
+        self._interval = interval_sec
+        self._lease_sec = lease_sec
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+
+    def start(self) -> None:
+        if self._thread is not None and self._thread.is_alive():
+            return
+        self._stop.clear()
+        self._thread = threading.Thread(
+            target=self._run,
+            name="eta-lease-heartbeat",
+            daemon=True,
+        )
+        self._thread.start()
+
+    def stop(self, timeout: float = 3.0) -> None:
+        self._stop.set()
+        t = self._thread
+        if t is not None:
+            t.join(timeout=timeout)
+            self._thread = None
+
+    def register(
+        self,
+        job_id: uuid.UUID,
+        lease_id: uuid.UUID,
+        cancel_event: threading.Event,
+        lease_sec: float | None = None,
+    ) -> None:
+        ttl = float(lease_sec if lease_sec is not None else (self._lease_sec or default_lease_seconds()))
+        with self._lock:
+            self._leases[job_id] = (lease_id, ttl, cancel_event)
+
+    def unregister(self, job_id: uuid.UUID) -> None:
+        with self._lock:
+            self._leases.pop(job_id, None)
+
+    def beat_once(self) -> Set[uuid.UUID]:
+        """Extend all registered leases in one UPDATE; signal cancel_event on lost leases."""
+        with self._lock:
+            items = list(self._leases.items())
+        if not items:
+            return set()
+        job_ids = [jid for jid, _ in items]
+        lease_ids = [meta[0] for _, meta in items]
+        ttls = [meta[1] for _, meta in items]
+        accepted: Set[uuid.UUID] = set()
+        with eta_connect() as conn:
+            with conn.transaction():
+                rows = conn.execute(
+                    """
+                    UPDATE public.eta_jobs j
+                    SET lease_expires_at = now() + make_interval(secs => v.ttl),
+                        updated_at = now()
+                    FROM unnest(%s::uuid[], %s::uuid[], %s::double precision[])
+                         AS v(job_id, lease_id, ttl)
+                    WHERE j.id = v.job_id
+                      AND j.lease_id = v.lease_id
+                      AND j.status = 'running'
+                    RETURNING j.id
+                    """,
+                    (job_ids, lease_ids, ttls),
+                ).fetchall()
+                accepted = {uuid.UUID(str(r["id"])) for r in rows}
+
+        lost: Set[uuid.UUID] = set()
+        with self._lock:
+            for jid, (lid, _ttl, ev) in items:
+                if jid not in accepted:
+                    current = self._leases.get(jid)
+                    # Only flag if the job is still registered under the same lease.
+                    if current is not None and current[0] == lid:
+                        lost.add(jid)
+                        ev.set()
+                        self._leases.pop(jid, None)
+        if lost:
+            logger.warning("ETA lease lost for %d job(s): %s", len(lost), [str(x) for x in lost])
+        return lost
+
+    def _run(self) -> None:
+        while not self._stop.is_set():
+            interval = self._interval if self._interval is not None else heartbeat_interval_seconds()
+            if self._stop.wait(timeout=interval):
+                return
+            try:
+                self.beat_once()
+            except Exception as exc:
+                logger.warning("ETA lease heartbeat tick failed: %r", exc)
+
+
+def reap_expired_leases(*, limit: int = 100, retry_delay_sec: float = 5.0) -> Dict[str, int]:
+    """Recover running jobs whose worker died or OOM'd past ``lease_expires_at``."""
+    ensure_tables()
+    lim = max(1, min(int(limit), 500))
+    delay = max(0.0, float(retry_delay_sec))
+    requeued = 0
+    failed = 0
+    workloads_to_wake: Set[str] = set()
+    executions_to_update: List[uuid.UUID] = []
+
+    with eta_connect() as conn:
+        with conn.transaction():
+            stale = conn.execute(
+                """
+                SELECT id, workload, execution_id, attempts, max_attempts
+                FROM public.eta_jobs
+                WHERE status = 'running'
+                  AND lease_expires_at IS NOT NULL
+                  AND lease_expires_at < now()
+                ORDER BY lease_expires_at ASC
+                FOR UPDATE SKIP LOCKED
+                LIMIT %s
+                """,
+                (lim,),
+            ).fetchall()
+            for row in stale:
+                jid = row["id"]
+                eid = row.get("execution_id")
+                attempts = int(row.get("attempts") or 0)
+                max_attempts = int(row.get("max_attempts") or 3)
+                if attempts < max_attempts:
+                    conn.execute(
+                        """
+                        UPDATE public.eta_jobs
+                        SET status = 'queued',
+                            locked_by = NULL,
+                            locked_at = NULL,
+                            lease_id = NULL,
+                            lease_expires_at = NULL,
+                            run_after = now() + make_interval(secs => %s),
+                            error = 'Worker lease expired; requeued for retry',
+                            updated_at = now()
+                        WHERE id = %s
+                        """,
+                        (delay, jid),
+                    )
+                    requeued += 1
+                    workloads_to_wake.add(str(row["workload"]))
+                else:
+                    conn.execute(
+                        """
+                        UPDATE public.eta_jobs
+                        SET status = 'failed',
+                            locked_by = NULL,
+                            locked_at = NULL,
+                            lease_id = NULL,
+                            lease_expires_at = NULL,
+                            error = COALESCE(error, 'Worker lease expired after max attempts'),
+                            updated_at = now()
+                        WHERE id = %s
+                        """,
+                        (jid,),
+                    )
+                    cancel_descendants(
+                        conn,
+                        job_id=jid,
+                        error_message=f"Upstream dependency failed: {jid}",
+                    )
+                    failed += 1
+                if eid is not None:
+                    executions_to_update.append(eid)
+
+            for eid in dict.fromkeys(executions_to_update):
+                update_execution_state(conn, eid)
+            for wl in workloads_to_wake:
+                notify_workload(conn, wl)
+
+    return {"requeued": requeued, "failed": failed}

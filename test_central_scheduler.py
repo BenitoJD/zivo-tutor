@@ -8,11 +8,47 @@ from unittest import mock
 os.environ["ZIVO_DATABASE_URL"] = "postgresql:///zivo_ws_i"
 
 import central_scheduler
+import eta
 import event_hub
 import history_db
-import job_worker
 import tenant
 import webhook_queue
+from eta.db import eta_connect
+from eta.schedules.maintenance import enqueue_due_webhooks_once
+from eta.worker_io import run_eta_worker_io
+
+
+def _drain_via_eta(limit=10):
+    import importlib
+    import threading
+    import time
+    import eta.handlers.io
+
+    importlib.reload(eta.handlers.io)
+    count = enqueue_due_webhooks_once(limit=limit)
+    if count <= 0:
+        return 0
+    stop = threading.Event()
+    t = threading.Thread(
+        target=run_eta_worker_io,
+        kwargs={"stop_event": stop, "register_signals": False, "poll_interval": 0.05, "max_workers": 2},
+        daemon=True,
+    )
+    t.start()
+    deadline = time.monotonic() + 5.0
+    try:
+        while time.monotonic() < deadline:
+            with eta_connect() as conn:
+                pending = conn.execute(
+                    "SELECT count(*) AS n FROM public.eta_jobs WHERE name = 'zivo.webhook.deliver' AND status IN ('queued', 'running')"
+                ).fetchone()["n"]
+            if pending == 0:
+                break
+            time.sleep(0.03)
+    finally:
+        stop.set()
+        t.join(timeout=3.0)
+    return count
 
 
 def _as(schema, fn):
@@ -29,6 +65,7 @@ class CentralSchedulerTests(unittest.TestCase):
         cls.schemas = ["u_cs_" + uuid.uuid4().hex[:8], "u_cs_" + uuid.uuid4().hex[:8]]
         central_scheduler.reset_cache()
         central_scheduler.ensure_tables()
+        eta.ensure_tables()
         for sc in cls.schemas:
             _as(sc, lambda sc=sc: history_db.ensure_user_schema(sc))
 
@@ -46,6 +83,7 @@ class CentralSchedulerTests(unittest.TestCase):
     def setUp(self):
         with history_db._raw_connect("public") as conn:
             conn.execute("DELETE FROM public.webhook_outbox")
+            conn.execute("DELETE FROM public.eta_jobs WHERE name = 'zivo.webhook.deliver'")
             conn.execute("DELETE FROM public.tenant_schedules WHERE schema_name = ANY(%s)", (self.schemas,))
             conn.commit()
         for sc in self.schemas:
@@ -81,7 +119,7 @@ class CentralSchedulerTests(unittest.TestCase):
         ]):
             # Drain without calling list_user_schemas at all.
             with mock.patch.object(history_db, "list_user_schemas", side_effect=AssertionError("must not scan all schemas")):
-                drained = job_worker.drain_webhooks_once(limit=10)
+                drained = _drain_via_eta(limit=10)
         self.assertEqual(drained, 2)
 
         with history_db._raw_connect("public") as conn:
@@ -98,7 +136,7 @@ class CentralSchedulerTests(unittest.TestCase):
         failed_did = remaining[0]["delivery_id"]
         _as(failed_sc, lambda: webhook_queue.retry_delivery(failed_did))
         with mock.patch.object(event_hub, "deliver_webhook", return_value={"ok": True, "status": 200, "error": None}):
-            self.assertEqual(job_worker.drain_webhooks_once(limit=10), 1)
+            self.assertEqual(_drain_via_eta(limit=10), 1)
         with history_db._raw_connect("public") as conn:
             left = conn.execute(
                 "SELECT count(*) AS n FROM public.webhook_outbox WHERE schema_name = ANY(%s)",

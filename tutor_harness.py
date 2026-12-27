@@ -524,6 +524,47 @@ def pi_session_exists(sid: str) -> bool:
     return bool(pi_session_files(sid))
 
 
+def _pi_session_object_key(filename: str) -> str:
+    return f"pi-sessions/{tenant.current_schema()}/{filename}"
+
+
+def sync_pi_session_from_store(sid: str) -> bool:
+    """Pull a persisted Pi JSONL transcript from S3 object storage when absent locally."""
+    try:
+        import object_store
+        if not object_store.s3_enabled():
+            return False
+        if pi_session_files(sid):
+            return True
+        psid = pi_session_id(sid)
+        prefix = f"pi-sessions/{tenant.current_schema()}/"
+        keys = [k for k in object_store.list_keys(prefix) if k.endswith("_" + psid + ".jsonl")]
+        if not keys:
+            return False
+        TUTOR_SESSIONS.mkdir(parents=True, exist_ok=True)
+        latest = sorted(keys)[-1]
+        filename = latest.rsplit("/", 1)[-1]
+        return object_store.download_file(latest, TUTOR_SESSIONS / filename)
+    except Exception:
+        return False
+
+
+def sync_pi_session_to_store(sid: str) -> bool:
+    """Upload the latest local Pi JSONL transcript to S3 object storage for multi-pod resume."""
+    try:
+        import object_store
+        if not object_store.s3_enabled():
+            return False
+        files = pi_session_files(sid)
+        if not files:
+            return False
+        latest = files[-1]
+        object_store.put_file(_pi_session_object_key(latest.name), latest, content_type="application/x-ndjson")
+        return True
+    except Exception:
+        return False
+
+
 def delete_pi_session(sid: str) -> int:
     """Delete all Pi session files for one conversation (used when history is deleted)."""
     try:
@@ -537,35 +578,17 @@ def delete_pi_session(sid: str) -> int:
             removed += 1
         except OSError:
             pass
+    try:
+        import object_store
+        if object_store.s3_enabled():
+            psid = pi_session_id(sid)
+            prefix = f"pi-sessions/{tenant.current_schema()}/"
+            for key in object_store.list_keys(prefix):
+                if key.endswith("_" + psid + ".jsonl"):
+                    object_store.delete(key)
+    except Exception:
+        pass
     return removed
-
-
-def set_system_prompt(text: str) -> None:
-    """Write Zivo's static tutor policy; Pi receives this as --system-prompt."""
-    if not isinstance(text, str) or len(text.strip()) < 40:
-        raise ValueError("tutor system prompt is empty")
-    with _SYSTEM_LOCK:
-        TUTOR_WORK.mkdir(parents=True, exist_ok=True)
-        TUTOR_SESSIONS.mkdir(parents=True, exist_ok=True)
-        try:
-            if SYSTEM_FILE.exists() and SYSTEM_FILE.read_text(encoding="utf-8") == text:
-                return
-        except Exception:
-            pass
-        tmp = SYSTEM_FILE.with_suffix(".md.tmp")
-        tmp.write_text(text, encoding="utf-8")
-        tmp.replace(SYSTEM_FILE)
-
-
-def set_writing_system_prompt(text: str) -> None:
-    """Write the static writing-coach policy; Pi receives it as --system-prompt."""
-    if not isinstance(text, str) or len(text.strip()) < 40:
-        raise ValueError("writing system prompt is empty")
-    with _SYSTEM_LOCK:
-        TUTOR_WORK.mkdir(parents=True, exist_ok=True)
-        tmp = WRITING_SYSTEM_FILE.with_suffix(".md.tmp")
-        tmp.write_text(text, encoding="utf-8")
-        tmp.replace(WRITING_SYSTEM_FILE)
 
 
 def _write_static_prompt(path: Path, text: str, label: str) -> None:
@@ -573,9 +596,35 @@ def _write_static_prompt(path: Path, text: str, label: str) -> None:
         raise ValueError("%s is empty" % label)
     with _SYSTEM_LOCK:
         TUTOR_WORK.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(path.suffix + ".tmp")
-        tmp.write_text(text, encoding="utf-8")
-        tmp.replace(path)
+        try:
+            if path.exists() and path.read_text(encoding="utf-8") == text:
+                return
+        except Exception:
+            pass
+        fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=str(path.parent))
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write(text)
+            os.replace(tmp_name, path)
+        except Exception:
+            try:
+                os.unlink(tmp_name)
+            except OSError:
+                pass
+            raise
+
+
+def set_system_prompt(text: str) -> None:
+    """Write Zivo's static tutor policy; Pi receives this as --system-prompt."""
+    with _SYSTEM_LOCK:
+        TUTOR_WORK.mkdir(parents=True, exist_ok=True)
+        TUTOR_SESSIONS.mkdir(parents=True, exist_ok=True)
+    _write_static_prompt(SYSTEM_FILE, text, "tutor system prompt")
+
+
+def set_writing_system_prompt(text: str) -> None:
+    """Write the static writing-coach policy; Pi receives it as --system-prompt."""
+    _write_static_prompt(WRITING_SYSTEM_FILE, text, "writing system prompt")
 
 
 def set_hint_system_prompt(text: str) -> None:
@@ -978,6 +1027,7 @@ def run_tutor_turn(sid: str, message: str, thinking: str = "max", on_progress=No
     # Serialize turns per conversation so two Pi processes never write one session file.
     with lock:
         _prune_warm_pool()
+        sync_pi_session_from_store(sid)
         use_warm = warm_eligible(attachments_file, web_research)
         if not use_warm:
             _evict_warm(pi_sid)
@@ -990,6 +1040,8 @@ def run_tutor_turn(sid: str, message: str, thinking: str = "max", on_progress=No
             if use_warm:
                 _evict_warm(pi_sid)
             raise
+        finally:
+            sync_pi_session_to_store(sid)
 
 def _run_isolated_pi_turn(system_file: Path, prompt: str, thinking: Optional[str], *,
                            prefix: str, session_prefix: str, role: str, label: str,

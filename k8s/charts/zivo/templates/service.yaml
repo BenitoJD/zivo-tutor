@@ -1,0 +1,26 @@
+{{- if .Values.service.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "zivo.fullname" . }}
+  namespace: {{ .Values.namespace }}
+  labels:
+    {{- include "zivo.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.service.type }}
+  selector:
+    {{- include "zivo.selectorLabels" . | nindent 4 }}
+  ports:
+    {{- if gt (int .Values.service.port) 0 }}
+    - name: {{ .Values.service.portName }}
+      port: {{ .Values.service.port }}
+      targetPort: {{ .Values.service.portName }}
+      protocol: TCP
+    {{- end }}
+    {{- if gt (int .Values.service.metricsPort) 0 }}
+    - name: {{ .Values.service.metricsPortName }}
+      port: {{ .Values.service.metricsPort }}
+      targetPort: {{ .Values.service.metricsPortName }}
+      protocol: TCP
+    {{- end }}
+{{- end }}
