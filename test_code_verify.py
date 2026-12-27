@@ -307,6 +307,34 @@ class CodeVerifyPureTests(unittest.TestCase):
         self.assertTrue(secret.get('pasted_secret'))
         self.assertFalse(secret.get('pasted'))
 
+    def test_pending_language_answer_is_classified_conversationally(self):
+        vstate = {'verify': {'pending': {'kind': 'language', 'task': 'check', 'level': 'core',
+                                         'required_verdict': 'sound'}}}
+        spec = code_verify.classify_request('Python Standard', None, {}, vstate)
+        self.assertIsNotNone(spec)
+        self.assertEqual((spec['language'], spec['task'], spec['level'], spec['required_verdict'], spec['ask_language']),
+                         ('Python', 'check', 'core', 'sound', False))
+        self.assertTrue(spec['from_pending'])
+        fix_spec = code_verify.classify_request('Java Challenge fix', None, {}, vstate)
+        self.assertEqual((fix_spec['language'], fix_spec['task'], fix_spec['level'], fix_spec['required_verdict']),
+                         ('Java', 'fix', 'stretch', 'buggy'))
+        unclear = code_verify.classify_request('hmm', None, {}, vstate)
+        self.assertTrue(unclear.get('clarify_language'))
+        self.assertTrue(unclear.get('ask_language'))
+        vpaste = {'verify': {'pending': {'kind': 'language', 'task': 'check', 'level': 'core',
+                                         'pasted_code': 'public int add(int a, int b) {\n  return a - b;\n}'}}}
+        pasted = code_verify.classify_request('Java', None, {}, vpaste)
+        self.assertTrue(pasted['pasted'])
+        self.assertEqual(pasted['language'], 'Java')
+        self.assertFalse(pasted['ask_language'])
+        vneed = {'verify': {'pending': {'kind': 'paste', 'task': 'check', 'level': 'core', 'language': 'Java'}}}
+        pasted2 = code_verify.classify_request('public int add(int a, int b) {\n  return a - b;\n}', None, {}, vneed)
+        self.assertTrue(pasted2['pasted'])
+        self.assertEqual(pasted2['language'], 'Java')
+        canceled = code_verify.classify_request('cancel', None, {}, vstate)
+        self.assertTrue(canceled.get('cancel_pending'))
+        self.assertTrue(code_verify.update_verify_state_after_card(vstate, _deck_card('Python', 'check', 'sound'))['pending'] == {})
+
     def test_pool_feedback_flags_and_family_helpers(self):
         block = _deck_card('Python', 'fix', 'buggy')
         state = code_verify.update_verify_state_after_card({}, block, source='generated')
@@ -612,6 +640,28 @@ class CodeVerifyHistoryTests(HistoryDbBase):
         self.assertTrue(fixed['locked'])
         reloaded = history_db.get_session_with_messages('cv-feedback-1')['messages'][1]['blocks'][0]
         self.assertEqual(reloaded.get('fix'), block.get('fix'))
+
+    def test_conversational_language_ask_persists_pending_and_answers(self):
+        sid = 'cv-conv-1'
+        h = _FakeHandler()
+        with mock.patch.object(tutor_app, 'run_tutor_turn', side_effect=AssertionError('Pi should not run')):
+            tutor_app.H.api_chat(h, {'session_id': sid, 'text': 'Check code'})
+        self.assertEqual(h.sent[0], 200, h.sent)
+        self.assertIn('Which language', h.sent[1]['reply'])
+        self.assertTrue(h.sent[1].get('verify_language_ask'))
+        self.assertEqual(h.sent[1]['blocks'], [])
+        pending = chat_learning.get_state(sid)['verify']['pending']
+        self.assertEqual((pending['kind'], pending['task'], pending['level']), ('language', 'check', 'core'))
+        h2 = _FakeHandler()
+        with mock.patch.object(tutor_app, 'run_tutor_turn', side_effect=AssertionError('Pi should not run')), \
+             mock.patch.object(code_verify, 'generate_live_card', return_value=None):
+            tutor_app.H.api_chat(h2, {'session_id': sid, 'text': 'Python Standard'})
+        self.assertEqual(h2.sent[0], 200, h2.sent)
+        body = h2.sent[1]
+        self.assertEqual(body['verify']['language'], 'Python')
+        self.assertEqual(len(body['blocks']), 1)
+        self.assertEqual(body['blocks'][0]['language'], 'Python')
+        self.assertEqual(chat_learning.get_state(sid)['verify']['pending'], {})
 
     def test_needs_code_fast_turn_asks_for_paste(self):
         sid = 'cv-needs-code-1'

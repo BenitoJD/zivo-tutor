@@ -2850,6 +2850,7 @@ def _handle_verify_fast_turn(handler, data, sid, turn_id_key, trace_id=''):
         public_blocks = []
         ask_lang = False
         picked = None
+        pending_save = None
 
         def _verify_phase(stage):
             if not bool(data.get('stream')):
@@ -2861,32 +2862,48 @@ def _handle_verify_fast_turn(handler, data, sid, turn_id_key, trace_id=''):
             except Exception:
                 pass
 
-        if spec.get('unsupported'):
-            ask_lang = True
-            label = str(spec.get('unsupported') or '')[:24]
-            try:
-                def _upd_demand(cur):
-                    code = dict(cur.get('code') or {}) if isinstance(cur.get('code'), dict) else {}
-                    demand = dict(code.get('demand') or {}) if isinstance(code.get('demand'), dict) else {}
-                    demand[label] = max(0, int(demand.get(label) or 0)) + 1
-                    code['demand'] = demand
-                    cur['code'] = code
-                    return cur
-                prefs = chat_learning.save_prefs(_upd_demand)
-            except Exception:
-                pass
-            reply = '%s is not supported for code checks yet. Pick any language from the LeetCode list.' % label
+        if spec.get('clarify_language'):
+            reply = 'Tell me a language, such as Python, Java, SQL, C++ or JavaScript. You can also add Starter, Standard or Challenge and say fix if you want a fix task.'
+        elif spec.get('cancel_pending'):
+            pending_save = {}
+            reply = 'Okay, I cancelled that code check prompt.'
         elif spec.get('pasted_secret'):
+            pending_save = {}
             reply = 'Remove API keys, tokens, passwords or private keys before sharing code. Paste a cleaned version and I will review it.'
         elif spec.get('needs_code'):
             lang_label = (' ' + str(spec.get('language'))) if spec.get('language') else ''
-            reply = ('Paste the%s code you want checked and I will review it. Or ask for a practice snippet if you want one.' % lang_label)
+            pending_save = {
+                'kind': 'paste', 'task': spec.get('task') or 'check',
+                'level': spec.get('level') or 'core', 'language': spec.get('language') or '',
+                'required_verdict': spec.get('required_verdict') or '',
+            }
+            reply = ('Paste the%s code you want checked in your next message. Or reply practice if you want a practice snippet instead.' % lang_label)
         elif spec.get('ask_language'):
             ask_lang = True
-            if spec.get('pasted_code'):
-                reply = 'Which language is this snippet in? Pick any LeetCode language.'
+            pending_save = {
+                'kind': 'language', 'task': spec.get('task') or 'check',
+                'level': spec.get('level') or 'core',
+                'required_verdict': spec.get('required_verdict') or '',
+                'pasted_code': spec.get('pasted_code') or '',
+            }
+            if spec.get('unsupported'):
+                label = str(spec.get('unsupported') or '')[:24]
+                try:
+                    def _upd_demand(cur):
+                        code = dict(cur.get('code') or {}) if isinstance(cur.get('code'), dict) else {}
+                        demand = dict(code.get('demand') or {}) if isinstance(code.get('demand'), dict) else {}
+                        demand[label] = max(0, int(demand.get(label) or 0)) + 1
+                        code['demand'] = demand
+                        cur['code'] = code
+                        return cur
+                    prefs = chat_learning.save_prefs(_upd_demand)
+                except Exception:
+                    pass
+                reply = '%s is not supported for code checks yet. Pick any language from the LeetCode list.' % label
+            elif spec.get('pasted_code'):
+                reply = 'Which language is this snippet in? Reply with a language such as Python, Java, C++ or JavaScript.'
             else:
-                reply = 'Which language should the snippet be in? Pick any LeetCode language, or Surprise me.'
+                reply = 'Which language should the snippet be in? Reply with a language such as Python, Java, SQL or C++. You can also add Starter, Standard or Challenge, and say fix for a fix task.'
         elif spec.get('pasted'):
             _verify_phase('code_gen')
             _cancel_key = trace_id or turn_id_key or ''
@@ -2950,12 +2967,34 @@ def _handle_verify_fast_turn(handler, data, sid, turn_id_key, trace_id=''):
         title = saved.get('title')
         if picked and picked.get('block'):
             try:
+                if spec.get('from_pending') and spec.get('language'):
+                    def _persist_code_prefs(cur):
+                        code = dict(cur.get('code') or {}) if isinstance(cur.get('code'), dict) else {}
+                        code['lang'] = spec.get('language')
+                        if spec.get('level'):
+                            code['level'] = spec.get('level')
+                        code['asked_at'] = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+                        cur['code'] = code
+                        return cur
+                    chat_learning.save_prefs(_persist_code_prefs)
+            except Exception:
+                pass
+            try:
                 upd = dict(state)
                 upd['verify'] = code_verify.update_verify_state_after_card(
                     state.get('verify'), picked['block'], source=picked.get('source') or '')
                 chat_learning.save_state(sid, upd)
             except Exception as _vs_err:
                 print('[code_verify] state update failed session=%s: %r' % (sid, _vs_err), flush=True)
+        elif pending_save is not None:
+            try:
+                upd = dict(state)
+                vstate_upd = dict(state.get('verify') or {}) if isinstance(state.get('verify'), dict) else {}
+                vstate_upd['pending'] = pending_save or {}
+                upd['verify'] = vstate_upd
+                chat_learning.save_state(sid, upd)
+            except Exception as _vs_err:
+                print('[code_verify] pending save failed session=%s: %r' % (sid, _vs_err), flush=True)
         try:
             with SESS_LOCK:
                 live_s = sessions.get(_tkey(sid))
@@ -3011,7 +3050,8 @@ def _handle_verify_fast_turn(handler, data, sid, turn_id_key, trace_id=''):
                        'needs_code': spec.get('needs_code') is True,
                        'pasted': spec.get('pasted') is True,
                        'pasted_secret': spec.get('pasted_secret') is True,
-                       'failed': (not ask_lang) and not spec.get('needs_code') and not spec.get('pasted_secret') and not (picked and picked.get('block')),
+                       'clarify_language': spec.get('clarify_language') is True,
+                       'failed': (not ask_lang) and not spec.get('needs_code') and not spec.get('pasted_secret') and not spec.get('clarify_language') and not spec.get('cancel_pending') and not (picked and picked.get('block')),
                        'languages': _code_langs if ask_lang else []},
             'timings': {'asr_sec': 0.0, 'llm_sec': 0.0, 'llm_first_sec': 0.0, 'diagram_sec': 0.0, 'tts_sec': 0.0, 'total_sec': 0.0},
             'usage': {},

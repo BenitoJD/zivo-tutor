@@ -231,22 +231,19 @@ dbFixture({ sessions: [{ id: RUN, turns: [{ user: 'Check this Python code.', rep
     // Live fast-path card from the composer.
     await setTheme('light');
     await send('Page.navigate', { url: APP + '/?qa=verifylive' + Date.now() }); await waitReady();
-    const live = await ev(`(() => {
+    // Check code button asks in chat; user answers language/level/task conversationally.
+    const liveAsk = await ev(`(() => {
       const btn = document.getElementById('zl-verify-btn');
-      if (btn) { btn.click(); return { via: 'button', chooser: !!document.getElementById('zl-verify-chooser') }; }
+      if (btn) { btn.click(); return { via: 'button' }; }
       return { via: 'none' };
     })()`);
-    await sleep(150);
-    const chooserInfo = await ev(`(() => { const p=document.getElementById('zl-verify-chooser'); if (!p) return null; return { text: p.textContent, chips: [...p.querySelectorAll('.cr2-chooser-chip')].map(b=>b.textContent), actions: [...p.querySelectorAll('.cr2-chooser-go')].map(b=>b.textContent) }; })()`);
-    check('Check code composer button opens the language/level chooser with all LeetCode languages, check and fix actions',
-      live.via === 'button' && chooserInfo && /Python/.test(chooserInfo.text) && /JavaScript/.test(chooserInfo.text) && /SQL/.test(chooserInfo.text) &&
-      /C\+\+/.test(chooserInfo.text) && /Java/.test(chooserInfo.text) && /Rust/.test(chooserInfo.text) && /TypeScript/.test(chooserInfo.text) &&
-      /Surprise me/.test(chooserInfo.text) && !/Other language/.test(chooserInfo.text) && /Starter/.test(chooserInfo.text) &&
-      chooserInfo.actions.join('|') === 'Check code|Fix the code',
-      JSON.stringify({ live, chooserInfo }));
-    // Trigger live card by choosing Python and Check code.
-    await ev("(() => { const p=document.getElementById('zl-verify-chooser'); if (p) [...p.querySelectorAll('.cr2-chooser-chip')].find(b=>b.textContent==='Python').click(); return true; })()");
-    await ev("(() => { const p=document.getElementById('zl-verify-chooser'); if (p) [...p.querySelectorAll('.cr2-chooser-go')].find(b=>/Check code/.test(b.textContent)).click(); return true; })()");
+    const askedInChat = await waitFor("(() => { const th=document.getElementById('thread'); return state === 'idle' && !inflight && !document.getElementById('zl-verify-chooser') && !document.querySelector('.cr2-lang-ask') && /Which language should the snippet be in/.test(th.textContent); })()", 8000);
+    const askReply = await ev("(() => { const ai=[...document.querySelectorAll('#thread .msg.ai .ai-text')].pop(); return ai ? ai.textContent : ''; })()");
+    check('Check code button asks the language in chat with no inline chooser',
+      liveAsk.via === 'button' && askedInChat && /Starter/.test(askReply) && /fix/.test(askReply),
+      JSON.stringify({ liveAsk, askedInChat, askReply }));
+    // Answer conversationally; server builds the card and remembers the language.
+    await ev("(() => { const i=document.getElementById('input'); i.value='Python Standard check'; i.dispatchEvent(new Event('input',{bubbles:true})); document.getElementById('sendBtn').click(); return true; })()");
     const liveCard = await waitFor("document.querySelectorAll('.cr2-card').length === 1 && document.querySelector('.msg.ai[data-message-id]')", 9000);
     const liveInfo = await ev(`(() => { const c=document.querySelector('.cr2-card'); if (!c) return null; const txt=document.getElementById('thread').textContent; return {
       verdicts: [...c.querySelectorAll('.cr2-verdict, .cr2-not-sure')].map(b=>b.textContent),
@@ -255,36 +252,36 @@ dbFixture({ sessions: [{ id: RUN, turns: [{ user: 'Check this Python code.', rep
       lines: c.querySelectorAll('.cr-line').length,
       msgId: (c.closest('.msg.ai') || {}).dataset ? c.closest('.msg.ai').dataset.messageId : ''
     }; })()`);
-    check('composer flow creates a real live fast-path Python card with hidden answers and message id',
+    check('answering the language question creates a real fast-path Python card with hidden answers and message id',
       liveCard && liveInfo && liveInfo.verdicts.length === 3 && liveInfo.lang === 'Python' && !liveInfo.leak && liveInfo.lines >= 2 && !!liveInfo.msgId,
       JSON.stringify({ liveCard, liveInfo }));
     await shot('live-card-light');
 
-    // Typed code intent without a language pref opens the client chooser, then flows to a live card.
+    // Typed code intent without a language pref asks in chat, then stores the answer as the pref.
     await ev("fetch('/api/learning/action', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({action:'verify_set', reset:true, persist:true})})");
     await send('Page.navigate', { url: APP + '/?qa=verifyask' + Date.now() }); await waitReady();
     await ev("(() => { const i=document.getElementById('input'); i.value='Give me a practice code check.'; i.dispatchEvent(new Event('input',{bubbles:true})); document.getElementById('sendBtn').click(); return true; })()");
-    const askChooser = await waitFor("!!document.getElementById('zl-verify-chooser')", 4000);
-    const askText = await ev("(() => { const p=document.getElementById('zl-verify-chooser'); return p ? p.textContent : ''; })()");
-    const beforeSend = await ev("document.querySelectorAll('.msg.ai').length");
-    check('typed code intent with no saved language opens the inline chooser instead of sending',
-      askChooser && /Which language should the snippet be in/.test(askText) && beforeSend === 0, JSON.stringify({ askChooser, askText, beforeSend }));
-    await ev("(() => { const p=document.getElementById('zl-verify-chooser'); [...p.querySelectorAll('.cr2-chooser-chip')].find(b=>b.textContent==='JavaScript').click(); [...p.querySelectorAll('.cr2-chooser-go')].find(b=>/Use this language/.test(b.textContent)).click(); return true; })()");
+    const askInChat = await waitFor("state === 'idle' && !inflight && /Which language should the snippet be in/.test(document.getElementById('thread').textContent) && !document.getElementById('zl-verify-chooser') && !document.querySelector('.cr2-lang-ask')", 5000);
+    const beforeCard = await ev("document.querySelectorAll('.cr2-card').length");
+    check('typed code intent with no saved language asks the language in chat instead of sending a card',
+      askInChat && beforeCard === 0, JSON.stringify({ askInChat, beforeCard }));
+    await ev("(() => { const i=document.getElementById('input'); i.value='JavaScript Standard'; i.dispatchEvent(new Event('input',{bubbles:true})); document.getElementById('sendBtn').click(); return true; })()");
     const jsCard = await waitFor("document.querySelectorAll('.cr2-card').length === 1", 9000);
     const jsInfo = await ev("(() => { const c=document.querySelector('.cr2-card'); if (!c) return null; return { lang: c.querySelector('.cr-lang').textContent, chooser: !!document.getElementById('zl-verify-chooser') }; })()");
+    await sleep(300);
     const prefsAfter = await (await fetch(APP + '/api/learning/prefs')).json();
-    check('choosing JavaScript in the typed chooser persists prefs and creates a JavaScript card',
+    check('answering the language question creates a JavaScript card and persists the language pref',
       jsCard && jsInfo && jsInfo.lang === 'JavaScript' && !jsInfo.chooser && prefsAfter.prefs && prefsAfter.prefs.code && prefsAfter.prefs.code.lang === 'JavaScript',
       JSON.stringify({ jsCard, jsInfo, code: prefsAfter.prefs && prefsAfter.prefs.code }));
-    await shot('typed-chooser-js');
+    await shot('typed-answer-js');
 
     // Needs-code flow: "Fix this Java code." asks for the pasted code instead of inventing one.
     const cardsBefore = await ev("document.querySelectorAll('.cr2-card').length");
     await ev("document.getElementById('input').value='Fix this Java code.'; document.getElementById('input').dispatchEvent(new Event('input',{bubbles:true})); document.getElementById('sendBtn').click(); true");
-    const needsCode = await waitFor("!!document.querySelector('.cr2-needs-code') && /Paste the Java code/.test(document.getElementById('thread').textContent)", 5000);
-    const needsInfo = await ev("(() => { const n=document.querySelector('.cr2-needs-code'); return { text: n ? n.textContent : '', blocks: document.querySelectorAll('.cr2-needs-code').length, card: document.querySelectorAll('.cr2-card').length }; })()");
-    check('Fix this Java code. with no code asks for a paste and does not generate a random card',
-      needsCode && /Paste code/.test(needsInfo.text) && /Try a practice snippet/.test(needsInfo.text) && needsInfo.card === cardsBefore,
+    const needsCode = await waitFor("state === 'idle' && !inflight && /Paste the Java code/.test(document.getElementById('thread').textContent) && !document.querySelector('.cr2-needs-code') && !document.querySelector('.cr2-lang-ask')", 5000);
+    const needsInfo = await ev("(() => { const ai=[...document.querySelectorAll('#thread .msg.ai .ai-text')].pop(); return { text: ai ? ai.textContent : '', panels: document.querySelectorAll('.cr2-needs-code, .cr2-lang-ask, .cr2-chooser').length, card: document.querySelectorAll('.cr2-card').length }; })()");
+    check('Fix this Java code. with no code asks for a paste conversationally and does not generate a random card',
+      needsCode && /Paste the Java code/.test(needsInfo.text) && /practice/.test(needsInfo.text) && needsInfo.panels === 0 && needsInfo.card === cardsBefore,
       JSON.stringify({ needsInfo, cardsBefore }));
 
     // Code Sense daily session starts from the Tools menu/API and offers the next card.

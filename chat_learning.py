@@ -158,6 +158,30 @@ def _normalize_verify_state(raw: Any) -> Dict[str, Any]:
             except (TypeError, ValueError):
                 fam_entry[stat] = 0
         families[fk] = fam_entry
+    pending_raw = d.get('pending') if isinstance(d.get('pending'), dict) else {}
+    pending: Dict[str, Any] = {}
+    if pending_raw:
+        pkind = str(pending_raw.get('kind') or '').strip().lower()
+        if pkind in ('language', 'paste'):
+            ptask = 'fix' if str(pending_raw.get('task') or '').lower() == 'fix' else 'check'
+            plevel = str(pending_raw.get('level') or '').strip().lower()
+            if plevel not in _CODE_LEVELS:
+                plevel = 'core'
+            plang = canonical_code_lang(pending_raw.get('language'))
+            if plang != 'mix' and not code_languages.is_language(plang):
+                plang = ''
+            preq = str(pending_raw.get('required_verdict') or '').strip().lower()
+            if preq not in ('sound', 'buggy'):
+                preq = ''
+            pending = {
+                'kind': pkind,
+                'task': ptask,
+                'level': plevel,
+                'language': plang,
+                'required_verdict': preq,
+                'pasted_code': _clean_multiline(pending_raw.get('pasted_code') or '', 2400),
+                'source_text': _clean_text(pending_raw.get('source_text') or '', 400),
+            }
     return {
         'lang_override': lang_override,
         'level_override': level_override,
@@ -168,6 +192,7 @@ def _normalize_verify_state(raw: Any) -> Dict[str, Any]:
         'last_fps': last_fps,
         'pool': pool,
         'families': families,
+        'pending': pending,
         'pending_twins': _safe_value(d.get('pending_twins'), 0, 500, 12, 12, 40) if isinstance(d.get('pending_twins'), list) else [],
     }
 _MAX_LESSONS = 40

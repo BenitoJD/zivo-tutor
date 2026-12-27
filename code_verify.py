@@ -153,6 +153,45 @@ _FAMILY_ALIASES = {
 }
 
 
+def _language_from_answer(text: Any) -> str:
+    raw = str(text or '').strip()
+    if not raw:
+        return ''
+    if re.search(r'\b(?:surprise|surprise\s+me|mix|random)\b', raw, re.I):
+        return 'mix'
+    lang = canonical_language(raw)
+    if lang:
+        return lang
+    got = code_languages.detect_language(raw)
+    if got:
+        return canonical_language(got)
+    for part in re.split(r'[,;/|]+|\s+', raw):
+        cand = canonical_language(part)
+        if cand:
+            return cand
+    return ''
+
+
+def _level_from_answer(text: Any) -> str:
+    low = str(text or '').lower()
+    if re.search(r'\b(?:starter|intro|beginner|easy)\b', low):
+        return 'intro'
+    if re.search(r'\b(?:challenge|stretch|hard|advanced)\b', low):
+        return 'stretch'
+    if re.search(r'\b(?:standard|core|normal|medium)\b', low):
+        return 'core'
+    return ''
+
+
+def _task_from_answer(text: Any) -> str:
+    low = str(text or '').lower()
+    if re.search(r'\b(?:fix|repair)\b', low):
+        return 'fix'
+    if re.search(r'\b(?:check|review|verify)\b', low):
+        return 'check'
+    return ''
+
+
 def _family_from_text(text: Any) -> str:
     low = str(text or '').lower()
     for token, family in _FAMILY_ALIASES.items():
@@ -192,8 +231,83 @@ def classify_request(text: Any, verify_payload: Any, prefs: Any, state: Any = No
     """Return a normalized code-verification request spec, or None for normal chat."""
     raw_text = str(text or '').strip()
     vp = verify_payload if isinstance(verify_payload, dict) else None
+    prefs_n = chat_learning.normalize_prefs(prefs)
+    code_prefs = prefs_n.get('code') or {}
+    state_n = chat_learning.normalize_state(state)
+    vstate = state_n.get('verify') or {}
+    pending = vstate.get('pending') if isinstance(vstate.get('pending'), dict) else {}
+    low_text = raw_text.lower()
     explicit_lang, unsupported = detect_language(raw_text)
     pasted_code, fence_hint = extract_pasted_code(raw_text)
+    if pending and vp is None:
+        if re.match(r'^(?:cancel|never\s+mind|forget\s+it|stop)\b', raw_text, re.I):
+            return {'intent': True, 'cancel_pending': True, 'language': '', 'task': 'check',
+                    'level': 'core', 'family': '', 'fresh': False, 'again': False,
+                    'required_verdict': '', 'unsupported': '', 'ask_language': False,
+                    'needs_code': False, 'pasted': False, 'pasted_code': ''}
+        if pending.get('kind') == 'paste':
+            if _INTENT_RE.search(raw_text) and _PRACTICE_RE.search(raw_text) and not pasted_code:
+                # The learner changed their mind and asked for a practice snippet.
+                pending = {}
+            else:
+                code_text = pasted_code or raw_text.strip()
+                code_lines = [ln for ln in code_text.splitlines() if ln.strip()]
+                if len(code_lines) > 20 or len(code_text) > 2400:
+                    code_text = ''
+                ans_lang = _language_from_answer(pending.get('language') or '') or infer_language_from_code(code_text, '')
+                if not ans_lang:
+                    ans_lang = explicit_lang or infer_language_from_code(code_text, fence_hint)
+                if not ans_lang:
+                    return {'intent': True, 'clarify_language': True, 'language': '',
+                            'task': pending.get('task') or 'check', 'level': pending.get('level') or 'core',
+                            'family': '', 'fresh': False, 'again': False,
+                            'required_verdict': pending.get('required_verdict') or '',
+                            'unsupported': '', 'ask_language': True, 'needs_code': False,
+                            'pasted': False, 'pasted_code': code_text[:2400], 'from_pending': True}
+                task = pending.get('task') or 'check'
+                if task == 'fix' and not flags.flag('ZIVO_VERIFY_FIX', True):
+                    task = 'check'
+                return {'intent': True, 'language': ans_lang, 'task': task,
+                        'level': pending.get('level') or 'core', 'family': '', 'fresh': False,
+                        'again': False, 'required_verdict': '',
+                        'unsupported': '', 'ask_language': False, 'needs_code': False,
+                        'pasted': True, 'pasted_code': code_text[:2400], 'pasted_hint': '',
+                        'from_pending': True}
+        elif pending.get('kind') == 'language':
+            ans_lang = _language_from_answer(raw_text)
+            if not ans_lang:
+                return {'intent': True, 'clarify_language': True, 'language': '',
+                        'task': pending.get('task') or 'check', 'level': pending.get('level') or 'core',
+                        'family': '', 'fresh': False, 'again': False,
+                        'required_verdict': pending.get('required_verdict') or '',
+                        'unsupported': '', 'ask_language': True, 'needs_code': False,
+                        'pasted': False, 'pasted_code': pending.get('pasted_code') or '',
+                        'pasted_hint': '', 'from_pending': True}
+            if ans_lang == 'mix':
+                ans_lang = _next_mix_language(str(vstate.get('last_language') or ''))
+            task = _task_from_answer(raw_text) or pending.get('task') or 'check'
+            if task == 'fix' and not flags.flag('ZIVO_VERIFY_FIX', True):
+                task = 'check'
+            level = _level_from_answer(raw_text) or pending.get('level') or 'core'
+            req = pending.get('required_verdict') or ''
+            if re.search(r'\bsound\b|\bclean\b', low_text):
+                req = 'sound'
+            elif re.search(r'\bbuggy\b|\bwith a bug\b', low_text):
+                req = 'buggy'
+            if task == 'fix':
+                req = 'buggy'
+            pasted_code_pending = str(pending.get('pasted_code') or '')
+            if pasted_code_pending:
+                return {'intent': True, 'language': ans_lang, 'task': 'check', 'level': level,
+                        'family': '', 'fresh': False, 'again': False, 'required_verdict': '',
+                        'unsupported': '', 'ask_language': False, 'needs_code': False,
+                        'pasted': True, 'pasted_code': pasted_code_pending, 'pasted_hint': '',
+                        'from_pending': True}
+            return {'intent': True, 'language': ans_lang, 'task': task, 'level': level,
+                    'family': _family_from_text(raw_text), 'fresh': False,
+                    'again': False, 'required_verdict': req,
+                    'unsupported': '', 'ask_language': False, 'needs_code': False,
+                    'pasted': False, 'pasted_code': '', 'pasted_hint': '', 'from_pending': True}
     if pasted_code and not explicit_lang:
         # Ignore prose lines that happen to name a language; prefer the fence or syntax probe.
         code_lang = infer_language_from_code(pasted_code, fence_hint)
@@ -206,10 +320,6 @@ def classify_request(text: Any, verify_payload: Any, prefs: Any, state: Any = No
         return None
     if vp is not None:
         intent = True
-    prefs_n = chat_learning.normalize_prefs(prefs)
-    code_prefs = prefs_n.get('code') or {}
-    state_n = chat_learning.normalize_state(state)
-    vstate = state_n.get('verify') or {}
     vs_payload = vp or {}
     if vp is not None:
         vp_lang = canonical_language(vp.get('language'))
@@ -871,6 +981,7 @@ def record_family_outcome(vstate: Any, meta: Any) -> Dict[str, Any]:
 
 def update_verify_state_after_card(vstate: Any, block: Dict[str, Any], source: str = '') -> Dict[str, Any]:
     state = chat_learning._normalize_verify_state(vstate)
+    state['pending'] = {}
     task = block.get('task') or 'check'
     verdict = block.get('verdict') or ''
     counters = dict(state.get('counters') or {})
@@ -1175,7 +1286,7 @@ def verify_state_public(state: Any) -> Dict[str, Any]:
         return chat_learning._normalize_verify_state((state or {}).get('verify') if isinstance(state, dict) else {})
     except Exception:
         return {'lang_override': '', 'level_override': '', 'last_task': 'check', 'last_language': '',
-                'last_verdicts': [], 'counters': {}, 'last_fps': [], 'pool': [], 'pending_twins': []}
+                'last_verdicts': [], 'counters': {}, 'last_fps': [], 'pool': [], 'pending': {}, 'pending_twins': []}
 
 
 def validate_deck() -> List[str]:

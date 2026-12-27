@@ -71,7 +71,10 @@
     var prefs = currentPrefs();
     var code = prefs && prefs.code && typeof prefs.code === 'object' ? prefs.code : {};
     if (!code.lang || code.lang === 'mix') {
-      openChooser({ sense: true, level: code.level || 'core' });
+      clearSenseButtons();
+      senseSave({ step: 0, lang: '' });
+      senseAwaiting = true;
+      ask('Code Sense 1 of 4: Give me a sound practice code check.');
       return;
     }
     codeSenseLaunch(code.lang);
@@ -1552,8 +1555,8 @@
       if (!comp || !tools) return;
       var vb = button('', 'zl-tools-btn zl-verify-btn', function (ev) {
         ev.stopPropagation();
-        openChooser({});
-      }, { 'aria-label': 'Check code', title: 'Generate a code check or fix task', id: 'zl-verify-btn', 'aria-haspopup': 'dialog' });
+        ask('Check code');
+      }, { 'aria-label': 'Check code', title: 'Ask Zivo for a code check or fix task', id: 'zl-verify-btn' });
       vb.type = 'button';
       var ico = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       ico.setAttribute('class', 'zl-comp-ico');
@@ -1595,123 +1598,27 @@
     } catch (e) {}
   }
   function shouldAskLanguage() {
-    var inp = document.getElementById('input');
-    var text = inp ? String(inp.value || '').trim() : '';
-    if (!text || !codeIntent(text)) return false;
-    // Explicit language or pasted code should reach the server directly. The server
-    // can infer language, ask for missing code, or review a pasted snippet.
-    if (hasPastedCode(text) || textNamesLanguage(text)) return false;
-    // Deictic "check this code" with no snippet: let the server ask for the code
-    // instead of opening a practice-language chooser.
-    if (!PRACTICE_RE.test(text)) return false;
-    var prefs = currentPrefs();
-    var code = prefs && prefs.code && typeof prefs.code === 'object' ? prefs.code : {};
-    if (code.lang) return false;
-    openChooser({ pendingText: text, level: code.level || 'core' });
-    return true;
+    // Language, level and task are asked conversationally in chat; no composer chooser.
+    return false;
   }
   function mountLanguageAsk(row, opts) {
     try {
       if (!row || !opts) return;
       if (!opts.history && senseAwaiting && senseGet()) {
         senseAwaiting = false;
+        var sstate = senseGet();
+        var langEl = row.querySelector('.cr-lang');
+        if (sstate && !sstate.lang && langEl) {
+          sstate.lang = String(langEl.textContent || '').trim() || 'Python';
+          senseSave(sstate);
+        }
         var sfooter = row.querySelector('.cr2-footer');
         if (sfooter && !sfooter.querySelector('.cr2-sense-next')) {
           sfooter.appendChild(button('Next Code Sense', 'cr2-footer-btn cr2-sense-next', function () { codeSenseNext(); }));
         }
       }
-      if (opts.verifyNeedsCode) {
-        if (row.querySelector('.cr2-needs-code')) return;
-        var nbody = row.querySelector('.ai-body') || row;
-        var ninfo = opts.verifyInfo || {};
-        var nwrap = el('div', 'cr2-lang-ask cr2-needs-code');
-        nwrap.appendChild(el('p', 'cr2-mini-label', 'Add the code you want checked'));
-        nwrap.appendChild(el('p', 'cr2-chooser-note', 'Paste it in the message box below with your question. Or try a practice snippet instead.'));
-        var nrow = el('div', 'cr2-lang-ask-row');
-        nrow.appendChild(button('Paste code', 'cr2-lang-chip', function () {
-          var inp = document.getElementById('input');
-          if (navigator.clipboard && navigator.clipboard.readText) {
-            navigator.clipboard.readText().then(function (txt) {
-              if (!inp || !txt) return;
-              inp.value = (inp.value ? inp.value + '\n' : '') + txt;
-              inp.dispatchEvent(new Event('input', { bubbles: true }));
-              try { inp.focus(); } catch (e) {}
-              toast('Code pasted - add what you want checked and send.');
-            }).catch(function () { if (inp) { try { inp.focus(); } catch (e) {} } });
-          } else if (inp) { try { inp.focus(); } catch (e) {} }
-        }));
-        nrow.appendChild(button('Try a practice snippet', 'cr2-lang-chip', function () {
-          var lg = ninfo.language || '';
-          if (lg) {
-            ask('Give me a ' + lg + ' practice code ' + (ninfo.task === 'fix' ? 'fix.' : 'check.'));
-          } else {
-            openChooser({ level: ninfo.level || 'core' });
-          }
-        }));
-        nwrap.appendChild(nrow);
-        var nacts = nbody.querySelector('.reply-actions');
-        if (nacts && nacts.parentNode === nbody) nbody.insertBefore(nwrap, nacts); else nbody.appendChild(nwrap);
-        return;
-      }
-      if (opts.verifyFailed) {
-        if (row.querySelector('.cr2-lang-retry')) return;
-        var fbody = row.querySelector('.ai-body') || row;
-        var fwrap = el('div', 'cr2-lang-ask cr2-lang-retry');
-        fwrap.appendChild(el('p', 'cr2-mini-label', 'Live generation did not finish'));
-        fwrap.appendChild(el('p', 'cr2-chooser-note', 'Try the same check again, or choose another language from the full LeetCode list.'));
-        var fbtns = el('div', 'cr2-lang-ask-row');
-        var retryText = opts.question || 'Give me a practice code check.';
-        if (!hasPastedCode(retryText) && /^(check|fix)\s+(this\s+)?(?:[A-Za-z0-9+#.]+\s+)?code\.?$/i.test(String(retryText).trim())) {
-          retryText = 'Give me a practice code check.';
-        }
-        fbtns.appendChild(button('Retry live check', 'cr2-lang-chip', function () { ask(retryText); }));
-        fbtns.appendChild(button('Choose language', 'cr2-lang-chip', function () {
-          openChooser({ pendingText: retryText, level: (opts.verifyInfo && opts.verifyInfo.level) || 'core' });
-        }));
-        fwrap.appendChild(fbtns);
-        var facts = fbody.querySelector('.reply-actions');
-        if (facts && facts.parentNode === fbody) fbody.insertBefore(fwrap, facts); else fbody.appendChild(fwrap);
-        return;
-      }
-      if (!opts.verifyLanguageAsk) return;
-      if (row.querySelector('.cr2-lang-ask')) return;
-      var body = row.querySelector('.ai-body') || row;
-      var wrap = el('div', 'cr2-lang-ask');
-      wrap.appendChild(el('p', 'cr2-mini-label', 'Choose a code language:'));
-      var rowBtns = el('div', 'cr2-lang-ask-row');
-      wrap.appendChild(rowBtns);
-      var infoLangs = opts.verifyInfo && Array.isArray(opts.verifyInfo.languages) ? opts.verifyInfo.languages : [];
-      if (infoLangs.length) absorbLanguages(infoLangs);
-      var choose = function (lg) {
-        verifySet({ lang: lg, level: 'core', persist: true }).then(function () {
-          wrap.textContent = '';
-          wrap.appendChild(el('span', 'cr2-mini-label', 'Locked in. Loading your code check...'));
-          var task = (opts.verifyInfo && opts.verifyInfo.task === 'fix') ? 'fix' : 'check';
-          var q = String(opts.question || '');
-          if (q && (hasPastedCode(q) || q.length > 80)) {
-            ask(q);
-          } else {
-            ask('Give me a ' + (lg === 'mix' ? '' : lg + ' ') + 'practice code ' + (task === 'fix' ? 'fix.' : 'check.'));
-          }
-        });
-      };
-      var fill = function (list) {
-        rowBtns.textContent = '';
-        list.forEach(function (lg) {
-          rowBtns.appendChild(button(lg, 'cr2-lang-chip', function () { choose(lg); }));
-        });
-        rowBtns.appendChild(button('Surprise me', 'cr2-lang-chip', function () { choose('mix'); }));
-      };
-      if (langCache.length) fill(langCache);
-      else {
-        rowBtns.appendChild(el('span', 'cr2-mini-label', 'Loading languages...'));
-        loadLanguages().then(function (list) {
-          if (list.length) fill(list);
-          else rowBtns.textContent = 'Could not load languages.';
-        });
-      }
-      var acts = body.querySelector('.reply-actions');
-      if (acts && acts.parentNode === body) body.insertBefore(wrap, acts); else body.appendChild(wrap);
+      // Language, level, task and paste prompts are answered conversationally in chat.
+      // No inline chip panels are mounted here.
     } catch (e) {}
   }
 
