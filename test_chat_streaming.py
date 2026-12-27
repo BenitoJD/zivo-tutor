@@ -10,6 +10,7 @@ from http.server import ThreadingHTTPServer
 from unittest import mock
 
 os.environ.setdefault('ZIVO_DATABASE_URL', 'postgresql:///zivo_tutor_test')
+import eta_test_support
 import history_db
 import tutor_app
 from learning_blocks import FALLBACK_FOLLOWUPS
@@ -62,14 +63,17 @@ class ChatStreamHTTPTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         os.environ['ZIVO_DATABASE_URL'] = 'postgresql:///zivo_tutor_test'
+        os.environ['ZIVO_LISTEN_DATABASE_URL'] = 'postgresql:///zivo_tutor_test'
         history_db.init_db()
         cls.server = ThreadingHTTPServer(('127.0.0.1', 0), tutor_app.H)
         cls.port = cls.server.server_address[1]
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
         cls.thread.start()
+        cls.eta_stop, cls.eta_thread = eta_test_support.start_io_worker(clear_pending=True)
 
     @classmethod
     def tearDownClass(cls):
+        eta_test_support.stop_io_worker(cls.eta_stop, cls.eta_thread)
         cls.server.shutdown()
         cls.server.server_close()
         cls.thread.join(timeout=3)
@@ -80,6 +84,8 @@ class ChatStreamHTTPTests(unittest.TestCase):
             tutor_app.sessions.pop(self.sid, None)
         with history_db._connect() as conn:
             conn.execute('TRUNCATE TABLE chat_sessions RESTART IDENTITY CASCADE')
+        with history_db._raw_connect('public') as conn:
+            conn.execute('DELETE FROM public.chat_turn_events')
         self.cleanup_ids = [self.sid]
 
     def tearDown(self):
@@ -95,14 +101,40 @@ class ChatStreamHTTPTests(unittest.TestCase):
             except Exception:
                 pass
 
-    def _request(self, body):
+    def _submit(self, body):
         conn = http.client.HTTPConnection('127.0.0.1', self.port, timeout=10)
         payload = json.dumps(body).encode('utf-8')
-        conn.request('POST', '/api/chat', body=payload, headers={
+        conn.request('POST', '/api/chat/async', body=payload, headers={
             'Content-Type': 'application/json', 'Content-Length': str(len(payload)),
             'Connection': 'close',
         })
-        return conn, conn.getresponse()
+        resp = conn.getresponse()
+        raw = resp.read()
+        status = resp.status
+        conn.close()
+        return status, raw
+
+    def _open_stream(self, body):
+        status, raw = self._submit(body)
+        if status != 202:
+            raise AssertionError('expected 202, got %s: %r' % (status, raw[:300]))
+        submitted = json.loads(raw.decode('utf-8'))
+        conn = http.client.HTTPConnection('127.0.0.1', self.port, timeout=15)
+        conn.request('GET', submitted.get('stream_url') or ('/api/chat/events?turn_id=' + submitted['turn_id']),
+                     headers={'Connection': 'close'})
+        return conn, conn.getresponse(), submitted
+
+    def _chat_json(self, body):
+        status, raw = self._submit(body)
+        if status != 202:
+            return status, raw
+        submitted = json.loads(raw.decode('utf-8'))
+        job = eta_test_support.wait_job(submitted['job_id'])
+        if job.status.value != 'succeeded':
+            return 502, json.dumps({'ok': False, 'error': str(job.error or 'chat job failed')}).encode('utf-8')
+        result = job.result or {}
+        response = result.get('response') or {}
+        return int(result.get('status') or 200), json.dumps(response).encode('utf-8')
 
     def _fake_turn_factory(self, timing):
         chunks = []
@@ -142,7 +174,7 @@ class ChatStreamHTTPTests(unittest.TestCase):
              mock.patch.object(tutor_app, 'run_tutor_turn_resilient', side_effect=spy_run), \
              mock.patch.object(tutor_app, 'pi_session_exists', return_value=True), \
              mock.patch.object(tutor_app, 'pi_available', return_value=False):
-            conn, resp = self._request({
+            conn, resp, _submitted = self._open_stream({
                 'session_id': self.sid, 'text': 'Why is the sky blue?', 'speak': False,
                 'stream': True, 'turn_id': 'stream-turn-1',
             })
@@ -173,7 +205,8 @@ class ChatStreamHTTPTests(unittest.TestCase):
 
         self.assertEqual(seen.get('sid'), self.sid)
         names = [name for _at, name, _payload in events]
-        self.assertEqual(names[0], 'meta')
+        self.assertIn('queued', names)
+        self.assertIn('meta', names)
         self.assertIn('phase', names)
         self.assertIn('answer', names)
         self.assertEqual(names[-1], 'done')
@@ -217,7 +250,7 @@ class ChatStreamHTTPTests(unittest.TestCase):
              mock.patch.object(tutor_app, 'run_tutor_turn_resilient', side_effect=stalled), \
              mock.patch.object(tutor_app, 'pi_session_exists', return_value=True), \
              mock.patch.object(tutor_app, 'pi_available', return_value=False):
-            conn, resp = self._request({
+            conn, resp, _submitted = self._open_stream({
                 'session_id': self.sid, 'text': 'Explain gravity.', 'speak': False,
                 'stream': True, 'turn_id': 'stream-stall-1',
             })
@@ -240,7 +273,8 @@ class ChatStreamHTTPTests(unittest.TestCase):
                 event_name = ''
                 data_lines = []
         names = [name for name, _payload in parsed]
-        self.assertEqual(names[0], 'meta')
+        self.assertIn('queued', names)
+        self.assertIn('meta', names)
         self.assertEqual(names[-1], 'error')
         error = parsed[-1][1]
         self.assertEqual(error['status'], 504)
@@ -253,16 +287,11 @@ class ChatStreamHTTPTests(unittest.TestCase):
              mock.patch.object(tutor_app, 'run_tutor_turn_resilient', side_effect=fake_run), \
              mock.patch.object(tutor_app, 'pi_session_exists', return_value=True), \
              mock.patch.object(tutor_app, 'pi_available', return_value=False):
-            conn, resp = self._request({
+            status, raw = self._chat_json({
                 'session_id': self.sid, 'text': 'Why is the sky blue?', 'speak': False,
             })
-            try:
-                raw = resp.read()
-                self.assertEqual(resp.status, 200)
-                self.assertIn('application/json', resp.getheader('Content-Type', ''))
-                payload = json.loads(raw.decode('utf-8'))
-            finally:
-                conn.close()
+            self.assertEqual(status, 200)
+            payload = json.loads(raw.decode('utf-8'))
         self.assertTrue(payload['ok'])
         self.assertEqual(payload['reply'], CAPTION)
         self.assertEqual(payload['quiz']['question'], QUIZ['question'])
@@ -282,15 +311,12 @@ class ChatStreamHTTPTests(unittest.TestCase):
              mock.patch.object(tutor_app, 'run_tutor_turn_resilient', side_effect=fake_run) as run, \
              mock.patch.object(tutor_app, 'pi_session_exists', return_value=True), \
              mock.patch.object(tutor_app, 'pi_available', return_value=False):
-            conn, resp = self._request({
+            status, raw = self._chat_json({
                 'session_id': self.sid, 'text': 'How does photosynthesis work?', 'speak': False,
                 'turn_id': 'stream-follow-turn-1',
             })
-            try:
-                payload = json.loads(resp.read().decode('utf-8'))
-                self.assertEqual(resp.status, 200)
-            finally:
-                conn.close()
+            payload = json.loads(raw.decode('utf-8'))
+            self.assertEqual(status, 200)
         self.assertTrue(payload['ok'])
         self.assertEqual(payload['reply'], CAPTION)
         self.assertEqual(payload['followups'], questions)
@@ -306,15 +332,12 @@ class ChatStreamHTTPTests(unittest.TestCase):
              mock.patch.object(tutor_app, 'run_tutor_turn_resilient', side_effect=AssertionError('replay should not run Pi')), \
              mock.patch.object(tutor_app, 'pi_session_exists', return_value=True), \
              mock.patch.object(tutor_app, 'pi_available', return_value=False):
-            conn, resp = self._request({
+            status, raw = self._chat_json({
                 'session_id': self.sid, 'text': 'How does photosynthesis work?', 'speak': False,
                 'turn_id': 'stream-follow-turn-1',
             })
-            try:
-                replay_payload = json.loads(resp.read().decode('utf-8'))
-                self.assertEqual(resp.status, 200)
-            finally:
-                conn.close()
+            replay_payload = json.loads(raw.decode('utf-8'))
+            self.assertEqual(status, 200)
         self.assertTrue(replay_payload.get('replay'))
         self.assertEqual(replay_payload['followups'], questions)
         self.assertEqual(replay_payload['reply'], CAPTION)

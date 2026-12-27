@@ -1,14 +1,16 @@
 """Opt-in async ETA API routes and SSE turn-event relay.
 
 Auto-discovered by ``feature_routes.py`` after auth, bearer-scope checks, and
-tenant schema activation. Existing synchronous endpoints (/api/tts, /api/chat)
-remain unchanged for backwards compatibility.
+tenant schema activation. All heavy work is executed by ETA workers.
 
 Routes:
     GET  /api/tts?key=<sha256>
     GET  /api/eta/jobs/<uuid>
     GET  /api/eta/executions/<uuid>
     GET  /api/chat/events?turn_id=<id>&after=<seq>
+    POST /api/prewarm
+    POST /api/upload
+    POST /api/learning/action/async
     POST /api/tts/async
     POST /api/oral_recall/grade/async
     POST /api/research/deep
@@ -16,8 +18,11 @@ Routes:
 """
 from __future__ import annotations
 
+import base64
 import json
+import os
 import re
+import tempfile
 import uuid
 from typing import Any, Dict, Optional
 from urllib.parse import parse_qs, urlparse
@@ -29,31 +34,35 @@ from eta.models import EtaExecution, EtaJob
 from eta.workflows.async_ops import normalize_tts_request, submit_oral_recall_grade_job, submit_tts_job
 from eta.workflows.blog_publish import submit_blog_publish_job
 from eta.workflows.chat_turn import stream_turn_events, submit_chat_turn_job, turn_exists
+from eta.workflows.learning_action import submit_learning_action_job
 from eta.workflows.llm_tasks import quota_kind_for_task, submit_llm_task_job
 from eta.workflows.ops_and_ingest import (
     submit_asr_dag,
     submit_file_extract_job,
     submit_ops_task_job,
+    submit_upload_doc_job,
     submit_url_ingest_job,
 )
+from eta.workflows.prewarm import submit_prewarm_job
 from eta.workflows.research_dag import submit_deep_research_dag
 
 PRIORITY = 40
 
+_UPLOAD_CHUNK_BYTES = 1024 * 1024
 _LMS_REFRESH_ASYNC_RE = re.compile(r"^/api/lms/feeds/(\d{1,12})/refresh/async$")
 _ASYNC_OPS_ROUTES = {
     "/api/hooks/test/async": "hook_test",
     "/api/data/backup/async": "data_backup",
     "/api/data/restore/async": "data_restore",
+    "/api/data/delete/async": "data_delete",
     "/api/data/prune/async": "data_prune",
-    "/api/reading/coach/voice/async": "voice_reading_coach",
+    "/api/reading/coach/async": "voice_reading_coach",
 }
 
 _ASYNC_LLM_ROUTES = {
     "/api/selection_action/async": "selection_action",
     "/api/writing/analyze/async": "writing_analyze",
     "/api/code_review/async": "code_review",
-    "/api/reading/coach/async": "reading_coach",
     "/api/quiz_hint/async": "quiz_hint",
     "/api/quiz_followup/async": "quiz_followup",
     "/api/practice_block/async": "practice_block",
@@ -205,6 +214,220 @@ def _stream_chat_events(handler: Any, turn_id: str, schema: str, after_seq: int)
             pass
 
 
+def _clean_upload_name(value: Any, fallback: str = "file") -> str:
+    import os
+
+    name = os.path.basename(str(value or "").replace("\\", "/")).strip()
+    name = "".join(ch for ch in name if ord(ch) >= 32 and ord(ch) != 127)
+    return name[:200] or fallback
+
+
+def _upload_mime(path_query: Dict[str, list], headers: Any = None) -> str:
+    q_mime = str((path_query.get("mime") or [""])[0] or "")
+    header_mime = ""
+    if headers is not None:
+        try:
+            header_mime = str(headers.get("Content-Type") or "")
+        except Exception:
+            header_mime = ""
+    if q_mime:
+        return q_mime
+    if header_mime.lower().startswith("application/octet-stream"):
+        return ""
+    return header_mime
+
+
+def _submit_document_upload(
+    handler: Any,
+    *,
+    filename: str,
+    mime: str,
+    object_key: str,
+    bytes_len: int,
+    schema: str,
+) -> None:
+    try:
+        from eta.models import JobPriority
+
+        job = submit_upload_doc_job(
+            filename=filename,
+            mime=mime,
+            object_key=object_key,
+            schema_name=schema,
+            user_id=_user_id(handler),
+            priority=JobPriority.HIGH,
+        )
+    except Exception as exc:
+        try:
+            import object_store
+
+            object_store.delete(object_key)
+        except Exception:
+            pass
+        raise ValueError("Could not queue that upload: " + str(exc)[:200])
+    handler._send(202, {
+        "ok": True,
+        "kind": "document",
+        "job_id": job.id,
+        "status": job.status.value,
+        "filename": filename,
+        "bytes": int(bytes_len),
+    })
+
+
+def _handle_restore_upload_raw(handler: Any, path: str) -> bool:
+    if path != "/api/data/restore/async":
+        return False
+    ctype = str(getattr(handler, "headers", {}).get("Content-Type", "") or "")
+    if "json" in ctype.lower():
+        return False
+    q = parse_qs(urlparse(getattr(handler, "path", "") or "").query)
+    mode = ((q.get("mode") or ["replace"])[0] or "replace").strip().lower()
+    confirm = (q.get("confirm") or [""])[0].strip()
+    if mode not in ("replace", "merge"):
+        handler._send(400, {"ok": False, "error": "mode must be replace or merge"})
+        return True
+    if mode == "replace" and confirm != "replace-all":
+        try:
+            handler.close_connection = True
+        except Exception:
+            pass
+        handler._send(400, {"ok": False, "error": "confirm=replace-all is required to replace all data"})
+        return True
+    try:
+        n = int(str(getattr(handler, "headers", {}).get("Content-Length", "0") or "0"))
+    except (TypeError, ValueError):
+        n = 0
+    if n <= 0 or n > 512 * 1024 * 1024:
+        try:
+            handler.close_connection = True
+        except Exception:
+            pass
+        handler._send(413, {"ok": False, "error": "backup archive is empty or too large"})
+        return True
+    import object_store
+
+    schema = tenant.current_schema()
+    fd, tmp_path = tempfile.mkstemp(prefix=tenant.temp_prefix("zivo-restore") + "-", suffix=".zivo.tar.gz")
+    total = 0
+    object_key = ""
+    try:
+        remaining = n
+        with os.fdopen(fd, "wb") as fh:
+            while remaining > 0:
+                chunk = handler.rfile.read(min(_UPLOAD_CHUNK_BYTES, remaining))
+                if not chunk:
+                    break
+                fh.write(chunk)
+                total += len(chunk)
+                remaining -= len(chunk)
+        if total != n:
+            handler._send(400, {"ok": False, "error": "upload was interrupted before the whole backup arrived"})
+            return True
+        object_key = f"restore-tmp/{schema}/{uuid.uuid4().hex}.zivo.tar.gz"
+        try:
+            object_store.put_file(object_key, tmp_path, content_type="application/gzip")
+        except Exception as exc:
+            object_key = ""
+            handler._send(503, {"ok": False, "error": "Could not store that backup: " + str(exc)[:200]})
+            return True
+        job = submit_ops_task_job(
+            task="data_restore",
+            params={"object_key": object_key, "mode": mode, "confirm": confirm},
+            schema_name=schema,
+            user_id=_user_id(handler),
+            user=_user_obj(handler),
+        )
+        handler._send(202, {
+            "ok": True,
+            "task": "data_restore",
+            "job_id": job.id,
+            "status": job.status.value,
+        })
+        return True
+    except Exception:
+        if object_key:
+            try:
+                object_store.delete(object_key)
+            except Exception:
+                pass
+        raise
+    finally:
+        try:
+            os.remove(tmp_path)
+        except OSError:
+            pass
+
+
+def handle_post_raw(handler: Any, path: str) -> bool:
+    if path == "/api/data/restore/async":
+        return _handle_restore_upload_raw(handler, path)
+    if path != "/api/upload":
+        return False
+    q = parse_qs(urlparse(getattr(handler, "path", "") or "").query)
+    if "filename" not in q and "mime" not in q:
+        return False
+    raw_name = (q.get("filename") or [""])[0]
+    filename = _clean_upload_name(raw_name, "file")
+    mime = _upload_mime(q, getattr(handler, "headers", None))
+    try:
+        import audio_ingest
+
+        if audio_ingest.detect_audio(filename if raw_name else "", mime):
+            return False
+    except Exception:
+        pass
+    try:
+        n = int(str(getattr(handler, "headers", {}).get("Content-Length", "0") or "0"))
+    except (TypeError, ValueError):
+        n = 0
+    if n <= 0:
+        handler._send(400, {"ok": False, "error": "That upload was empty.", "error_code": "empty_file"})
+        return True
+    import file_ingest
+
+    limit = int(file_ingest.MAX_UPLOAD_BYTES)
+    if n > limit:
+        try:
+            handler.close_connection = True
+        except Exception:
+            pass
+        handler._send(413, {"ok": False, "error": "That file is too large (%.2f GB). The upload limit is %.2f GB." % (n / 1073741824.0, limit / 1073741824.0), "error_code": "too_large"})
+        return True
+    import object_store
+
+    schema = tenant.current_schema()
+    fd, tmp_path = tempfile.mkstemp(prefix=tenant.temp_prefix("zivo-upload") + "-", suffix=".bin")
+    total = 0
+    try:
+        remaining = n
+        with os.fdopen(fd, "wb") as fh:
+            while remaining > 0:
+                chunk = handler.rfile.read(min(_UPLOAD_CHUNK_BYTES, remaining))
+                if not chunk:
+                    break
+                fh.write(chunk)
+                total += len(chunk)
+                remaining -= len(chunk)
+        if total != n:
+            handler._send(400, {"ok": False, "error": "Upload was interrupted before the whole file arrived."})
+            return True
+        safe_obj = re.sub(r"[^A-Za-z0-9._-]", "_", filename)[:80] or "file"
+        object_key = f"upload-tmp/{schema}/{uuid.uuid4().hex}-{safe_obj}"
+        try:
+            object_store.put_file(object_key, tmp_path, content_type=mime or "application/octet-stream")
+        except Exception as exc:
+            handler._send(503, {"ok": False, "error": "Could not store that file: " + str(exc)[:200]})
+            return True
+        _submit_document_upload(handler, filename=filename, mime=mime, object_key=object_key, bytes_len=total, schema=schema)
+        return True
+    finally:
+        try:
+            os.remove(tmp_path)
+        except OSError:
+            pass
+
+
 def handle_get(handler: Any, path: str) -> bool:
     schema = tenant.current_schema()
 
@@ -212,7 +435,8 @@ def handle_get(handler: Any, path: str) -> bool:
         q = parse_qs(urlparse(getattr(handler, "path", "") or "").query)
         raw_key = (q.get("key") or [""])[0].strip().lower()
         if not raw_key:
-            return False
+            handler._send(400, {"ok": False, "error": "key is required"})
+            return True
         if not _HEX64_RE.fullmatch(raw_key):
             handler._send(400, {"ok": False, "error": "key must be a 64-character hex digest"})
             return True
@@ -278,6 +502,76 @@ def handle_post_json(handler: Any, path: str, data: Any) -> bool:
     schema = tenant.current_schema()
     uid = _user_id(handler)
 
+    if path == "/api/upload":
+        if not isinstance(data, dict):
+            raise ValueError("upload payload must be an object")
+        filename = _clean_upload_name(data.get("filename") or "file", "file")
+        mime = str(data.get("mime") or "")
+        try:
+            import audio_ingest
+
+            if audio_ingest.detect_audio(filename, mime):
+                return False
+        except Exception:
+            pass
+        raw_b64 = data.get("b64")
+        if not isinstance(raw_b64, str) or not raw_b64.strip():
+            raise ValueError("missing file data")
+        if raw_b64.startswith("data:"):
+            raw_b64 = raw_b64.split(",", 1)[-1]
+        try:
+            raw = base64.b64decode(raw_b64, validate=False)
+        except Exception:
+            raise ValueError("invalid base64 file data")
+        if not raw:
+            raise ValueError("That upload was empty.")
+        import file_ingest
+
+        if len(raw) > int(file_ingest.MAX_UPLOAD_BYTES):
+            handler._send(413, {"ok": False, "error": "That file is too large. The upload limit is 1 GB.", "error_code": "too_large"})
+            return True
+        import object_store
+
+        object_key = f"upload-tmp/{schema}/{uuid.uuid4().hex}"
+        try:
+            object_store.put_bytes(object_key, raw, content_type=mime or "application/octet-stream")
+        except Exception as exc:
+            handler._send(503, {"ok": False, "error": "Could not store that file: " + str(exc)[:200]})
+            return True
+        _submit_document_upload(handler, filename=filename, mime=mime, object_key=object_key, bytes_len=len(raw), schema=schema)
+        return True
+
+    if path == "/api/learning/action/async":
+        if not isinstance(data, dict):
+            raise ValueError("learning action payload must be an object")
+        job = submit_learning_action_job(
+            params=data,
+            schema_name=schema,
+            user_id=uid,
+            user=_user_obj(handler),
+        )
+        handler._send(202, {
+            "ok": True,
+            "job_id": job.id,
+            "status": job.status.value,
+        })
+        return True
+
+    if path == "/api/prewarm":
+        if not isinstance(data, dict):
+            raise ValueError("prewarm payload must be an object")
+        job = submit_prewarm_job(
+            session_id=data.get("session_id"),
+            schema_name=schema,
+            user_id=uid,
+        )
+        handler._send(202, {
+            "ok": True,
+            "job_id": job.id,
+            "status": job.status.value,
+        })
+        return True
+
     if path == "/api/tts/async":
         if not isinstance(data, dict):
             raise ValueError("tts payload must be an object")
@@ -298,11 +592,24 @@ def handle_post_json(handler: Any, path: str, data: Any) -> bool:
             tts_text = str(msg.get("content") or "").strip()
             if not tts_text:
                 raise ValueError("message has no text to speak")
+        voice_in = data.get("voice")
+        lang_in = data.get("language") or data.get("lang")
+        if voice_in is None or lang_in is None:
+            try:
+                import tutor_app
+
+                p_lang, p_voice = tutor_app._profile_voice_prefs()
+            except Exception:
+                p_lang, p_voice = None, None
+            if lang_in is None:
+                lang_in = p_lang
+            if voice_in is None:
+                voice_in = p_voice
         probe_req = normalize_tts_request(
             tts_text,
             speed=data.get("speed", 1.0),
-            voice=data.get("voice"),
-            lang=data.get("language") or data.get("lang"),
+            voice=voice_in,
+            lang=lang_in,
         )
         probe_cached = tts_cache.get_cached(probe_req["key"])
         if probe_cached is not None:
@@ -314,6 +621,11 @@ def handle_post_json(handler: Any, path: str, data: Any) -> bool:
                 "audio_url": f"/api/tts?key={probe_req['key']}",
                 "audio_b64": probe_cached["audio_b64"],
                 "audio_sec": round(float(probe_cached.get("duration") or 0.0), 3),
+                "speed": probe_req["speed"],
+                "voice": probe_req["voice"],
+                "language": probe_req["language"],
+                "voice_fallback": bool(probe_req.get("voice_fallback")),
+                "note": probe_req.get("note") or "",
                 "timing": probe_cached.get("speech_timing"),
             })
             return True
@@ -322,8 +634,8 @@ def handle_post_json(handler: Any, path: str, data: Any) -> bool:
         cached, job, req = submit_tts_job(
             text=probe_req["text"],
             speed=probe_req["speed"],
-            voice=probe_req["voice"],
-            lang=probe_req["lang"],
+            voice=voice_in,
+            lang=lang_in,
             schema_name=schema,
             user_id=uid,
         )
@@ -336,6 +648,11 @@ def handle_post_json(handler: Any, path: str, data: Any) -> bool:
                 "audio_url": f"/api/tts?key={req['key']}",
                 "audio_b64": cached["audio_b64"],
                 "audio_sec": round(float(cached.get("duration") or 0.0), 3),
+                "speed": req["speed"],
+                "voice": req["voice"],
+                "language": req["language"],
+                "voice_fallback": bool(req.get("voice_fallback")),
+                "note": req.get("note") or "",
                 "timing": cached.get("speech_timing"),
             })
             return True
@@ -345,6 +662,10 @@ def handle_post_json(handler: Any, path: str, data: Any) -> bool:
             "key": req["key"],
             "status": job.status.value,
             "cached": False,
+            "voice": req["voice"],
+            "language": req["language"],
+            "voice_fallback": bool(req.get("voice_fallback")),
+            "note": req.get("note") or "",
             "audio_url": f"/api/tts?key={req['key']}",
         })
         return True

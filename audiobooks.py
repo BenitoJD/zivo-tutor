@@ -1565,34 +1565,6 @@ def synthesize_chapter(book_id: int, idx: int, ctx: Any = None) -> Dict[str, Any
         raise
 
 
-def _write_partial_wav_legacy(segments_audio: List[Tuple[bytes, str, Optional[str]]], out_wav: Path) -> Tuple[float, List[Dict[str, Any]]]:
-    """Retained helper for tests and legacy callers: concatenate WAV bytes into one WAV."""
-    params = None
-    total_frames = 0
-    meta: List[Dict[str, Any]] = []
-    with wave.open(str(out_wav), "wb") as out:
-        for i, (raw, text, key) in enumerate(segments_audio):
-            channels, width, rate, frames = _wav_params_from_bytes(raw, "segment")
-            cur = (channels, width, rate)
-            if params is None:
-                params = cur
-                out.setnchannels(channels); out.setsampwidth(width); out.setframerate(rate)
-            elif cur != params:
-                raise RuntimeError("Voice synthesis returned mismatched audio formats.")
-            out.writeframes(frames)
-            frame_size = max(1, channels * width)
-            seg_frames = len(frames) // frame_size
-            total_frames += seg_frames
-            meta.append({"i": i, "text": text, "chars": len(text),
-                         "duration_sec": round(seg_frames / float(rate), 3), "key": key})
-    rate0 = params[2] if params else 24000
-    return round(total_frames / float(rate0), 3), meta
-
-
-# Kept for backwards compatibility with callers that concatenate WAV bytes directly.
-_write_chapter_wav = _write_partial_wav_legacy
-
-
 def _ctx_progress(ctx: Any):
     fn = getattr(ctx, "update_progress", None)
     return fn if callable(fn) else None

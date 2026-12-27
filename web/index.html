@@ -3895,12 +3895,7 @@ html[data-theme="dark"] .pg-btn.is-danger{border-color:#7d463f;color:#ffd4cc}
 html[data-theme="dark"] .pg-btn.is-danger:hover:not(:disabled){background:#361d1d;border-color:#a86258;color:#ffd4cc}
 
 
-/* Reading size + sources in a saved chat + history row action room */
-html[data-reading="sm"] .ai-text{font-size:15px}
-html[data-reading="sm"] .msg.user:not(.live-msg) .bubble{font-size:14.5px}
-html[data-reading="lg"] .ai-text{font-size:19px;line-height:1.72}
-html[data-reading="lg"] .quiz-question{font-size:17px}
-html[data-reading="lg"] .review-question{font-size:clamp(20px,2.6vw,25px)}
+/* Sources in a saved chat + history row action room */
 .session-docs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 16px}
 .session-docs-label{font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#7d8799}
 .session-doc-chip{cursor:pointer;font-family:inherit}
@@ -11384,8 +11379,6 @@ function lbBuildFlashcards(block, opts) {
 }
 /* ── Code review: spot the bug, mark exact line(s), explain and compare ── */
 let crSeq = 0;
-const CR_FLAG_SVG = '<svg class="cr-flag-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4"/><path d="M6 5h10.5l-1.8 3.8L16.5 12H6"/></svg>';
-const CR_CHECK_SVG = '<svg class="cr-check-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"/></svg>';
 const CR_KEYWORDS = new Set(('if else elif for while return def class import from try except finally raise with lambda true false none and or not in is pass break continue yield global nonlocal assert del async await ' +
   'function var let const new this typeof instanceof switch case default do throw catch void null undefined ' +
   'public private protected static final interface extends implements enum package abstract synchronized throws ' +
@@ -11449,265 +11442,7 @@ function crHighlightLine(line, language) {
   }
   return frag;
 }
-function crNormalizeBlock(block) {
-  if (!block || typeof block !== 'object') return null;
-  const prompt = typeof block.prompt === 'string' ? block.prompt.trim() : '';
-  const explanation = typeof block.explanation === 'string' ? block.explanation.trim() : '';
-  let lines = typeof block.code === 'string' ? block.code.replace(/\r\n?/g, '\n').split('\n').map(l => l.replace(/\s+$/, '')) : [];
-  while (lines.length && !lines[0].trim()) lines.shift();
-  while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
-  const code = lines.join('\n');
-  const line = Number(block.line);
-  const rawEnd = block.line_end === undefined || block.line_end === null || block.line_end === '' ? line : Number(block.line_end);
-  if (!prompt || !code || !explanation || lines.length > 20 || code.length > 2400) return null;
-  if (!Number.isInteger(line) || !Number.isInteger(rawEnd) || line < 1 || rawEnd < line || rawEnd > lines.length) return null;
-  return {
-    type: 'codereview',
-    title: typeof block.title === 'string' ? block.title.trim() : '',
-    language: typeof block.language === 'string' && block.language.trim() ? block.language.trim().slice(0, 24) : 'code',
-    prompt: prompt, code: code, lines: lines, line: line, line_end: rawEnd, explanation: explanation,
-    hint: typeof block.hint === 'string' ? block.hint.trim() : '',
-    fix: typeof block.fix === 'string' ? block.fix.trim() : ''
-  };
-}
-function crNormalizeState(block, raw) {
-  if (!raw || typeof raw !== 'object') return { status: '', reason: '', marked: [], explanation: '', attempts: 0 };
-  const status = ['solved', 'wrong', 'revealed'].indexOf(raw.status) >= 0 ? raw.status : '';
-  if (!status) return { status: '', reason: '', marked: [], explanation: '', attempts: 0 };
-  const max = block.lines.length;
-  const seen = new Set();
-  const marked = [];
-  (Array.isArray(raw.marked) ? raw.marked : []).forEach(v => {
-    const n = Number(v);
-    if (Number.isInteger(n) && n >= 1 && n <= max && !seen.has(n)) { seen.add(n); marked.push(n); }
-  });
-  marked.sort((a, b) => a - b);
-  let reason = typeof raw.reason === 'string' ? raw.reason : '';
-  if (status === 'solved') reason = 'exact';
-  else if (status === 'revealed') reason = 'revealed';
-  else if (['missing', 'extra', 'partial', 'wrong'].indexOf(reason) < 0) reason = 'wrong';
-  const attempts = Math.max(0, Math.floor(Number(raw.attempts) || 0));
-  const explanation = typeof raw.explanation === 'string' ? raw.explanation.slice(0, 600) : '';
-  return { status: status, reason: reason, marked: marked, explanation: explanation, attempts: attempts };
-}
-function crCorrectLabel(block) {
-  return block.line === block.line_end ? 'line ' + block.line : 'lines ' + block.line + '-' + block.line_end;
-}
-function crEvaluateLocal(block, marked, explanation, action, prevAttempts) {
-  const sorted = Array.from(marked).sort((a, b) => a - b);
-  const text = String(explanation || '').replace(/\s+/g, ' ').trim().slice(0, 600);
-  const prev = Math.max(0, Math.floor(Number(prevAttempts) || 0));
-  if (action === 'reveal') return { status: 'revealed', reason: 'revealed', marked: sorted, explanation: text, attempts: prev };
-  const correct = [];
-  for (let n = block.line; n <= block.line_end; n++) correct.push(n);
-  const same = sorted.length === correct.length && sorted.every((v, i) => v === correct[i]);
-  const subset = sorted.every(n => n >= block.line && n <= block.line_end);
-  const superset = correct.every(n => sorted.indexOf(n) >= 0);
-  const overlap = sorted.some(n => n >= block.line && n <= block.line_end);
-  let status = 'wrong', reason = 'wrong';
-  if (same) { status = 'solved'; reason = 'exact'; }
-  else if (subset) reason = 'missing';
-  else if (superset) reason = 'extra';
-  else if (overlap) reason = 'partial';
-  return { status: status, reason: reason, marked: sorted, explanation: text, attempts: prev + 1 };
-}
-function crLinesLabel(lines) {
-  const sorted = lines.slice().sort((a, b) => a - b);
-  if (!sorted.length) return '';
-  if (sorted.length === 1) return 'line ' + sorted[0];
-  return 'lines ' + sorted.slice(0, -1).join(', ') + ' and ' + sorted[sorted.length - 1];
-}
-function crLineAria(n, code, suffix) {
-  const t = String(code || '').replace(/\s+/g, ' ').trim();
-  return 'Line ' + n + ': ' + (t.length > 140 ? t.slice(0, 137) + '...' : (t || 'blank')) + (suffix || '');
-}
-function lbBuildCodeReview(block, opts) {
-  opts = opts || {};
-  const spec = crNormalizeBlock(block);
-  if (!spec) return null;
-  const saved = crNormalizeState(spec, opts.savedState);
-  let status = saved.status, reason = saved.reason, attempts = saved.attempts;
-  let markedSet = new Set(saved.marked);
-  let explanation = saved.explanation;
-  const correctLines = [];
-  for (let n = spec.line; n <= spec.line_end; n++) correctLines.push(n);
-  const lockedNow = () => status === 'solved' || status === 'revealed';
-  const card = document.createElement('div'); card.className = 'lb-card lb-codereview-card cr-card';
-  const langBadge = document.createElement('span'); langBadge.className = 'cr-lang'; langBadge.textContent = spec.language;
-  card.appendChild(lbHead('Code review', spec.title || 'Spot the bug', langBadge));
-  const prompt = document.createElement('p'); prompt.className = 'cr-prompt'; prompt.textContent = spec.prompt; card.appendChild(prompt);
-  const panel = document.createElement('div'); panel.className = 'cr-code-panel';
-  const scroller = document.createElement('div'); scroller.className = 'cr-code-scroll'; scroller.tabIndex = 0; scroller.setAttribute('role', 'group'); scroller.setAttribute('aria-label', 'Scrollable code snippet');
-  const linesEl = document.createElement('div'); linesEl.className = 'cr-lines';
-  const lineBtns = [];
-  spec.lines.forEach((codeLine, i) => {
-    const n = i + 1;
-    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'cr-line'; btn.dataset.line = String(n); btn.setAttribute('aria-pressed', 'false');
-    const no = document.createElement('span'); no.className = 'cr-line-no'; no.setAttribute('aria-hidden', 'true'); no.textContent = String(n);
-    const cell = document.createElement('span'); cell.className = 'cr-code-cell';
-    const codeEl = document.createElement('code'); codeEl.className = 'cr-code'; codeEl.appendChild(crHighlightLine(codeLine, spec.language)); cell.appendChild(codeEl);
-    const flag = document.createElement('span'); flag.className = 'cr-line-flag'; flag.setAttribute('aria-hidden', 'true'); flag.innerHTML = CR_FLAG_SVG + CR_CHECK_SVG;
-    btn.append(no, cell, flag);
-    btn.addEventListener('click', function () {
-      if (lockedNow()) return;
-      if (markedSet.has(n)) markedSet.delete(n); else markedSet.add(n);
-      if (status === 'wrong') { status = ''; reason = ''; }
-      paint();
-    });
-    btn.addEventListener('keydown', function (e) {
-      if (['ArrowDown', 'ArrowUp', 'Home', 'End'].indexOf(e.key) < 0) return;
-      e.preventDefault();
-      let idx = n - 1;
-      if (e.key === 'ArrowDown') idx = Math.min(spec.lines.length - 1, idx + 1);
-      else if (e.key === 'ArrowUp') idx = Math.max(0, idx - 1);
-      else if (e.key === 'Home') idx = 0;
-      else idx = spec.lines.length - 1;
-      const target = lineBtns[idx]; if (target) { try { target.focus(); } catch (err) {} }
-    });
-    lineBtns.push(btn); linesEl.appendChild(btn);
-  });
-  scroller.appendChild(linesEl); panel.appendChild(scroller); card.appendChild(panel);
-  const markRow = document.createElement('div'); markRow.className = 'cr-mark-row';
-  const markStatus = document.createElement('p'); markStatus.className = 'cr-mark-status'; markStatus.setAttribute('aria-live', 'polite');
-  const clearBtn = document.createElement('button'); clearBtn.type = 'button'; clearBtn.className = 'cr-clear'; clearBtn.textContent = 'Clear mark'; clearBtn.setAttribute('aria-label', 'Clear marked lines'); clearBtn.hidden = true;
-  markRow.append(markStatus, clearBtn); card.appendChild(markRow);
-  const explainId = 'cr-explain-' + (++crSeq);
-  const label = document.createElement('label'); label.className = 'cr-label'; label.htmlFor = explainId; label.textContent = 'Explain what goes wrong';
-  const ta = document.createElement('textarea'); ta.id = explainId; ta.className = 'cr-explain'; ta.rows = 2; ta.maxLength = 600; ta.spellcheck = true;
-  ta.placeholder = 'In your own words: why is this a bug, and what should happen instead?';
-  ta.value = explanation;
-  card.append(label, ta);
-  const actions = document.createElement('div'); actions.className = 'cr-actions';
-  const checkBtn = document.createElement('button'); checkBtn.type = 'button'; checkBtn.className = 'cr-check'; checkBtn.textContent = 'Check my review';
-  const revealBtn = document.createElement('button'); revealBtn.type = 'button'; revealBtn.className = 'cr-reveal'; revealBtn.textContent = 'Show answer'; revealBtn.title = 'Reveal the buggy line and explanation';
-  actions.append(checkBtn, revealBtn); card.appendChild(actions);
-  const result = document.createElement('div'); result.className = 'cr-result'; result.hidden = true; result.setAttribute('role', 'status'); result.setAttribute('aria-live', 'polite'); result.setAttribute('aria-atomic', 'true');
-  const verdict = document.createElement('strong'); verdict.className = 'cr-verdict';
-  const feedback = document.createElement('p'); feedback.className = 'cr-feedback-text';
-  const hintEl = document.createElement('p'); hintEl.className = 'cr-hint';
-  result.append(verdict, feedback, hintEl); card.appendChild(result);
-  const solution = document.createElement('div'); solution.className = 'cr-solution'; solution.hidden = true;
-  function solBlock(cls, labelText, tag) {
-    const box = document.createElement('div'); box.className = 'cr-sol-block ' + cls;
-    const lab = document.createElement('div'); lab.className = 'cr-sol-label'; lab.textContent = labelText;
-    const el = document.createElement(tag); el.className = cls === 'cr-sol-fix' ? 'cr-fix-code' : 'cr-sol-text';
-    if (cls === 'cr-sol-fix') el.setAttribute('tabindex', '0'); // allow keyboard scrolling of wide fixes
-    box.append(lab, el); return { box: box, el: el };
-  }
-  const yourBlock = solBlock('cr-sol-you', 'Your explanation', 'p');
-  const whyBlock = solBlock('cr-sol-why', 'Why it breaks', 'p');
-  const fixBlock = solBlock('cr-sol-fix', 'One fix', 'pre');
-  solution.append(yourBlock.box, whyBlock.box, fixBlock.box); card.appendChild(solution);
-  whyBlock.el.textContent = spec.explanation;
-  if (spec.fix) {
-    const fixLines = spec.fix.replace(/\r\n?/g, '\n').split('\n');
-    fixLines.forEach((ln, i) => {
-      if (i) fixBlock.el.appendChild(document.createTextNode('\n'));
-      fixBlock.el.appendChild(crHighlightLine(ln, spec.language));
-    });
-  }
-  function syncExplainHeight() {
-    if (!ta || ta.disabled) return;
-    ta.style.height = 'auto';
-    const next = Math.max(68, Math.min(190, ta.scrollHeight || 68));
-    ta.style.height = next + 'px';
-  }
-  function feedbackCopy() {
-    const where = crCorrectLabel(spec);
-    const hint = spec.hint || 'Read the marked lines again and trace what each value holds at that point.';
-    if (status === 'solved') return { cls: 'is-good', title: 'Bug found on ' + where + '.', text: attempts > 1 ? 'Found on try ' + attempts + '. Compare your explanation with the full reason below.' : 'Nice read. Compare your explanation with the full reason below.', hint: '' };
-    if (status === 'revealed') return { cls: 'is-revealed', title: 'Answer revealed: ' + where + '.', text: 'Compare the explanation below with what you noticed.', hint: '' };
-    if (reason === 'missing') return { cls: '', title: 'Almost there.', text: 'Part of the bug is marked, but another buggy line is missing.', hint: 'Hint: ' + hint };
-    if (reason === 'partial') return { cls: '', title: 'Partly right.', text: 'One marked line is part of the bug, but the selection also includes a non-buggy line or misses a buggy line.', hint: 'Hint: ' + hint };
-    if (reason === 'extra') return { cls: '', title: 'Too many lines marked.', text: 'Keep only the line(s) that contain the bug, then check again.', hint: 'Hint: ' + hint };
-    return { cls: '', title: 'Not quite.', text: 'Those lines are not where the bug lives. Trace the values and try another line.', hint: 'Hint: ' + hint };
-  }
-  function paint() {
-    const locked = lockedNow();
-    lineBtns.forEach((btn, i) => {
-      const n = i + 1;
-      const isCorrect = correctLines.indexOf(n) >= 0;
-      const showAnswer = locked && (status === 'solved' ? markedSet.has(n) : status === 'revealed' && isCorrect);
-      btn.disabled = locked;
-      btn.classList.toggle('is-marked', !locked && markedSet.has(n));
-      btn.classList.toggle('is-correct', locked && status === 'solved' && markedSet.has(n));
-      btn.classList.toggle('is-answer', locked && status === 'revealed' && isCorrect);
-      btn.setAttribute('aria-pressed', (!locked ? markedSet.has(n) : showAnswer) ? 'true' : 'false');
-      btn.setAttribute('aria-label', crLineAria(n, spec.lines[i], showAnswer ? ', bug line' : (locked ? '' : ', toggle mark')));
-    });
-    ta.disabled = locked;
-    if (ta.value !== explanation) ta.value = explanation;
-    clearBtn.hidden = locked || !markedSet.size;
-    const markedLines = Array.from(markedSet).sort((a, b) => a - b);
-    if (status === 'solved') { markStatus.textContent = 'Review complete.'; markStatus.className = 'cr-mark-status is-good'; }
-    else if (status === 'revealed') { markStatus.textContent = 'Answer shown.'; markStatus.className = 'cr-mark-status is-good'; }
-    else if (markedLines.length) { markStatus.textContent = 'Marked: ' + crLinesLabel(markedLines) + '.'; markStatus.className = 'cr-mark-status is-set'; }
-    else { markStatus.textContent = 'Tap a line to mark the bug.'; markStatus.className = 'cr-mark-status'; }
-    actions.hidden = locked;
-    checkBtn.disabled = locked || !markedLines.length || explanation.trim().length < 2;
-    checkBtn.textContent = attempts > 0 && status !== 'solved' ? 'Check again' : 'Check my review';
-    revealBtn.disabled = locked;
-    if (status) {
-      const copy = feedbackCopy();
-      result.hidden = false; result.className = 'cr-result' + (copy.cls ? ' ' + copy.cls : '');
-      verdict.textContent = copy.title; feedback.textContent = copy.text;
-      hintEl.textContent = copy.hint || ''; hintEl.hidden = !copy.hint;
-      richApply(feedback); richApply(hintEl);
-    } else { result.hidden = true; result.className = 'cr-result'; verdict.textContent = ''; feedback.textContent = ''; hintEl.textContent = ''; hintEl.hidden = true; }
-    const showSol = locked;
-    solution.hidden = !showSol;
-    if (showSol) {
-      const words = explanation.trim();
-      yourBlock.box.hidden = !words; yourBlock.el.textContent = words;
-      richApply(yourBlock.el);
-      fixBlock.box.hidden = !spec.fix;
-    }
-  }
-  function persist(action, marked, text) {
-    if (opts.messageId === undefined || opts.messageId === null || opts.blockIndex === undefined || opts.blockIndex === null) return;
-    if (typeof sessionId === 'undefined' || !sessionId) return;
-    try {
-      window.ZivoEta.llmTaskAsync('code_review', { session_id: sessionId, message_id: Number(opts.messageId), block_index: opts.blockIndex, marked: marked, explanation: text, action: action }).catch(function () {});
-    } catch (e) {}
-  }
-  clearBtn.addEventListener('click', function () {
-    if (lockedNow()) return;
-    markedSet = new Set();
-    if (status === 'wrong') { status = ''; reason = ''; }
-    paint();
-    if (lineBtns[0]) { try { lineBtns[0].focus(); } catch (e) {} }
-  });
-  ta.addEventListener('input', function () {
-    if (lockedNow()) return;
-    explanation = ta.value;
-    syncExplainHeight();
-    if (status === 'wrong') { status = ''; reason = ''; }
-    paint();
-  });
-  checkBtn.addEventListener('click', function () {
-    if (lockedNow() || checkBtn.disabled) return;
-    const next = crEvaluateLocal(spec, markedSet, explanation, 'check', attempts);
-    status = next.status; reason = next.reason; attempts = next.attempts; explanation = next.explanation;
-    markedSet = new Set(next.marked);
-    paint();
-    persist('check', next.marked, next.explanation);
-    if (next.status === 'solved' && typeof requestAnimationFrame === 'function') {
-      requestAnimationFrame(function () { try { result.scrollIntoView({ block: 'nearest' }); } catch (e) {} });
-    }
-  });
-  revealBtn.addEventListener('click', function () {
-    if (lockedNow()) return;
-    const next = crEvaluateLocal(spec, new Set(), explanation, 'reveal', attempts);
-    status = next.status; reason = next.reason; attempts = next.attempts; explanation = next.explanation;
-    markedSet = new Set();
-    paint();
-    persist('reveal', next.marked, next.explanation);
-  });
-  paint();
-  if (explanation.trim() && typeof requestAnimationFrame === 'function') requestAnimationFrame(syncExplainHeight);
-  else if (typeof requestAnimationFrame === 'function') requestAnimationFrame(syncExplainHeight);
-  return card;
-}
+window.crHighlightLine = crHighlightLine;
 function nmSpeakText(text, statusEl) {
   const s = String(text || '').trim();
   if (!s) return;
@@ -11840,11 +11575,8 @@ function buildStudyBlocks(blocks, opts) {
         try { if (stage.scrollWidth > stage.clientWidth + 2) stage.scrollLeft = Math.round((stage.scrollWidth - stage.clientWidth) / 2); } catch (e) {}
       });
     } else if (type === 'codereview') {
-      const isV2 = !!(block.v === 2 || block.task === 'fix' || block.task === 'check' || block.verdict === 'sound' || Array.isArray(block.key_points));
-      if (isV2 && window.ZivoVerify && typeof window.ZivoVerify.buildCard === 'function') {
+      if (window.ZivoVerify && typeof window.ZivoVerify.buildCard === 'function') {
         el = window.ZivoVerify.buildCard(block, { messageId: opts.messageId, blockIndex: idx, savedState: opts.codeReviews ? opts.codeReviews[String(idx)] : null, sessionId: opts.sessionId || '' });
-      } else {
-        el = lbBuildCodeReview(block, { messageId: opts.messageId, blockIndex: idx, savedState: opts.codeReviews ? opts.codeReviews[String(idx)] : null });
       }
     } else if (LB_BUILDERS[type]) {
       el = LB_BUILDERS[type](block, { messageId: opts.messageId, blockIndex: idx, reviewItems: Array.isArray(opts.reviewItems) ? opts.reviewItems : [], practiceStates: opts.practiceStates || {}, sessionId: opts.sessionId || '' });
@@ -11986,30 +11718,17 @@ function studyBlocksCopyText(blocks) {
       (Array.isArray(b.cards) ? b.cards : []).forEach(c => lines.push('  ' + rp(c.front) + ' -> ' + rp(c.back)));
       out.push(lines.join('\n'));
     } else if (b.type === 'codereview') {
-      const isV2 = !!(b.v === 2 || b.task === 'fix' || b.task === 'check' || b.verdict === 'sound' || Array.isArray(b.key_points));
-      if (isV2) {
-        const isFix = b.task === 'fix';
-        const lines = [(isFix ? 'Fix the code' : 'Code check') + title + (b.language ? ' (' + rp(b.language) + ')' : '')];
-        if (b.prompt) lines.push('  ' + rp(b.prompt));
-        String(b.code || '').replace(/\r\n?/g, '\n').split('\n').forEach((ln, i) => lines.push('  ' + String(i + 1).padStart(2, ' ') + ' | ' + ln));
-        if (b.verdict) lines.push('  Verdict: ' + rp(b.verdict));
-        if (b.explanation) lines.push('  Why: ' + rp(b.explanation));
-        if (Array.isArray(b.key_points) && b.key_points.length) b.key_points.forEach(k => lines.push('  Key idea: ' + rp(k)));
-        if (b.fix) lines.push('  One fix: ' + String(b.fix).replace(/\r\n?/g, '\n').replace(/\n/g, '\n       '));
-        if (Array.isArray(b.fix_points) && b.fix_points.length) b.fix_points.forEach(k => lines.push('  Why the fix works: ' + rp(k)));
-        if (!b.explanation && !b.verdict) lines.push('  Not attempted yet.');
-        out.push(lines.join('\n'));
-      } else {
-        const lines = ['Code review' + title + (b.language ? ' (' + rp(b.language) + ')' : '')];
-        if (b.prompt) lines.push('  ' + rp(b.prompt));
-        String(b.code || '').replace(/\r\n?/g, '\n').split('\n').forEach((ln, i) => lines.push('  ' + String(i + 1).padStart(2, ' ') + ' | ' + ln));
-        const start = Number(b.line), end = Number(b.line_end || b.line);
-        const where = start === end ? 'Line ' + start : 'Lines ' + start + '-' + end;
-        lines.push('  Bug: ' + where + ' - ' + rp(b.explanation || ''));
-        if (b.hint) lines.push('  Hint: ' + rp(b.hint));
-        if (b.fix) lines.push('  Fix: ' + String(b.fix).replace(/\r\n?/g, '\n').replace(/\n/g, '\n       '));
-        out.push(lines.join('\n'));
-      }
+      const isFix = b.task === 'fix';
+      const lines = [(isFix ? 'Fix the code' : 'Code check') + title + (b.language ? ' (' + rp(b.language) + ')' : '')];
+      if (b.prompt) lines.push('  ' + rp(b.prompt));
+      String(b.code || '').replace(/\r\n?/g, '\n').split('\n').forEach((ln, i) => lines.push('  ' + String(i + 1).padStart(2, ' ') + ' | ' + ln));
+      if (b.verdict) lines.push('  Verdict: ' + rp(b.verdict));
+      if (b.explanation) lines.push('  Why: ' + rp(b.explanation));
+      if (Array.isArray(b.key_points) && b.key_points.length) b.key_points.forEach(k => lines.push('  Key idea: ' + rp(k)));
+      if (b.fix) lines.push('  One fix: ' + String(b.fix).replace(/\r\n?/g, '\n').replace(/\n/g, '\n       '));
+      if (Array.isArray(b.fix_points) && b.fix_points.length) b.fix_points.forEach(k => lines.push('  Why the fix works: ' + rp(k)));
+      if (!b.explanation && !b.verdict) lines.push('  Not attempted yet.');
+      out.push(lines.join('\n'));
     } else if (b.type === 'cloze') {
       const lines = ['Fill in the blanks' + title];
       (Array.isArray(b.items) ? b.items : []).forEach(it => lines.push('  ' + clozeVisibleText(it && it.text)));
@@ -12094,32 +11813,18 @@ function buildExportBlocksHtml(blocks) {
       const cards = (Array.isArray(b.cards) ? b.cards : []).map(c => '<div class="fc"><div class="fc-q">' + txt(c.front) + '</div><div class="fc-a">' + txt(c.back) + '</div></div>').join('');
       if (cards) html += '<section class="blk">' + head('Flashcards') + '<div class="flashcards">' + cards + '</div></section>';
     } else if (b.type === 'codereview') {
-      const isV2 = !!(b.v === 2 || b.task === 'fix' || b.task === 'check' || b.verdict === 'sound' || Array.isArray(b.key_points));
-      if (isV2) {
-        const lines = String(b.code || '').replace(/\r\n?/g, '\n').split('\n');
-        if (!b.prompt || !lines.length) return;
-        const rows = lines.map((ln, i) => '<div class="cr-x-line"><span class="cr-x-no">' + (i + 1) + '</span><code>' + esc(ln) + '</code></div>').join('');
-        const lang = b.language ? ' <span class="cr-x-lang">' + txt(b.language) + '</span>' : '';
-        const isFix = b.task === 'fix';
-        let extra = '';
-        if (b.explanation) extra += '<div class="cr-x-answer"><b>Why:</b> ' + txt(b.explanation) + '</div>';
-        if (Array.isArray(b.key_points) && b.key_points.length) extra += '<div class="cr-x-answer">' + b.key_points.map(k => '<div>' + txt(k) + '</div>').join('') + '</div>';
-        if (b.fix) extra += '<div class="cr-x-fix"><span class="cr-x-label">One fix</span><pre>' + esc(String(b.fix).replace(/\r\n?/g, '\n')) + '</pre></div>';
-        if (Array.isArray(b.fix_points) && b.fix_points.length) extra += '<p class="cr-x-hint">' + b.fix_points.map(k => txt(k)).join(' &nbsp; ') + '</p>';
-        if (!b.explanation && !b.verdict) extra += '<div class="cr-x-answer">Not attempted yet.</div>';
-        html += '<section class="blk cr-blk">' + head(isFix ? 'Fix the code' : 'Code check') + '<p class="cr-x-prompt">' + txt(b.prompt) + lang + '</p><div class="cr-x-code">' + rows + '</div>' + extra + '</section>';
-      } else {
-        const lines = String(b.code || '').replace(/\r\n?/g, '\n').split('\n');
-        const bugStart = Number(b.line), bugEnd = Number(b.line_end === undefined || b.line_end === null || b.line_end === '' ? b.line : b.line_end);
-        if (!b.prompt || !b.explanation || !lines.length || !Number.isInteger(bugStart) || !Number.isInteger(bugEnd) || bugStart < 1 || bugEnd < bugStart || bugEnd > lines.length) return;
-        const rows = lines.map((ln, i) => { const n = i + 1, isBug = n >= bugStart && n <= bugEnd; return '<div class="cr-x-line' + (isBug ? ' is-bug' : '') + '"><span class="cr-x-no">' + n + '</span><code>' + esc(ln) + '</code></div>'; }).join('');
-        const where = bugStart === bugEnd ? 'Line ' + bugStart : 'Lines ' + bugStart + '-' + bugEnd;
-        const lang = b.language ? ' <span class="cr-x-lang">' + txt(b.language) + '</span>' : '';
-        html += '<section class="blk cr-blk">' + head('Code review') + '<p class="cr-x-prompt">' + txt(b.prompt) + lang + '</p><div class="cr-x-code">' + rows + '</div>' +
-          '<div class="cr-x-answer"><b>Bug: ' + esc(where) + '.</b> ' + txt(b.explanation) + '</div>' +
-          (b.hint ? '<p class="cr-x-hint">Hint: ' + txt(b.hint) + '</p>' : '') +
-          (b.fix ? '<div class="cr-x-fix"><span class="cr-x-label">One fix</span><pre>' + esc(String(b.fix).replace(/\r\n?/g, '\n')) + '</pre></div>' : '') + '</section>';
-      }
+      const lines = String(b.code || '').replace(/\r\n?/g, '\n').split('\n');
+      if (!b.prompt || !lines.length) return;
+      const rows = lines.map((ln, i) => '<div class="cr-x-line"><span class="cr-x-no">' + (i + 1) + '</span><code>' + esc(ln) + '</code></div>').join('');
+      const lang = b.language ? ' <span class="cr-x-lang">' + txt(b.language) + '</span>' : '';
+      const isFix = b.task === 'fix';
+      let extra = '';
+      if (b.explanation) extra += '<div class="cr-x-answer"><b>Why:</b> ' + txt(b.explanation) + '</div>';
+      if (Array.isArray(b.key_points) && b.key_points.length) extra += '<div class="cr-x-answer">' + b.key_points.map(k => '<div>' + txt(k) + '</div>').join('') + '</div>';
+      if (b.fix) extra += '<div class="cr-x-fix"><span class="cr-x-label">One fix</span><pre>' + esc(String(b.fix).replace(/\r\n?/g, '\n')) + '</pre></div>';
+      if (Array.isArray(b.fix_points) && b.fix_points.length) extra += '<p class="cr-x-hint">' + b.fix_points.map(k => txt(k)).join(' &nbsp; ') + '</p>';
+      if (!b.explanation && !b.verdict) extra += '<div class="cr-x-answer">Not attempted yet.</div>';
+      html += '<section class="blk cr-blk">' + head(isFix ? 'Fix the code' : 'Code check') + '<p class="cr-x-prompt">' + txt(b.prompt) + lang + '</p><div class="cr-x-code">' + rows + '</div>' + extra + '</section>';
     } else if (b.type === 'cloze') {
       const items = Array.isArray(b.items) ? b.items : [];
       if (!items.length) return;
@@ -14765,7 +14470,7 @@ function closeDictationPanel(refocus) {
 
 /* ── Writing coach: learner message review ──────────────────────────────
    A topbar popover lists the learner's own messages across chats, then asks
-   Pi (through /api/writing/analyze) for grammar fixes, corrected and clearer
+   Pi (through /api/writing/analyze/async) for grammar fixes, corrected and clearer
    versions plus short practice tips. GET /api/writing is instant; reviews
    are cached in Postgres by a fingerprint of the selected messages and only
    refresh when messages change or the learner presses Review again. All
@@ -16789,6 +16494,7 @@ function startSpeakingFromPage() {
 const voiceLabState = { loaded: false, loading: false, vocab: [], recaps: [], passages: [], readingExpected: '', readingTargetWpm: 150, readingExplain: false, readingResult: null, recapTranscript: '', recapResult: null, busy: '', quiz: null };
 let vcState = null;
 let vqAudio = null;
+let vqAudioToken = 0;
 function blobToBase64(blob) {
   return new Promise(function (resolve, reject) {
     try {
@@ -16898,15 +16604,20 @@ function deleteDictationVocab(entry) {
 }
 function playVoiceQuizAudio(data) {
   try { if (vqAudio) { vqAudio.pause(); vqAudio = null; } } catch (e) {}
-  if (!data || !data.audio_b64) return;
-  try {
-    vqAudio = new Audio('data:audio/wav;base64,' + data.audio_b64);
-    applyPitchPreservation(vqAudio);
-    const vqBase = normalizeVoiceSpeed(data.speed == null ? VOICE_SPEED_DEFAULT : data.speed);
-    vqAudio.defaultPlaybackRate = voicePlaybackRate(voiceSpeed, vqBase);
-    vqAudio.playbackRate = voicePlaybackRate(voiceSpeed, vqBase);
-    vqAudio.play().catch(function () {});
-  } catch (e) {}
+  const text = data && (data.say || data.result_say || data.question_say);
+  if (!text || !window.ZivoEta || typeof window.ZivoEta.ttsAsync !== 'function') return;
+  const token = ++vqAudioToken;
+  window.ZivoEta.ttsAsync({ text: String(text), speed: 1 }).then(function (res) {
+    if (token !== vqAudioToken || !res || !res.ok || !res.data || !res.data.audio_b64) return;
+    try {
+      vqAudio = new Audio('data:audio/wav;base64,' + res.data.audio_b64);
+      applyPitchPreservation(vqAudio);
+      const vqBase = normalizeVoiceSpeed(res.data.speed == null ? VOICE_SPEED_DEFAULT : res.data.speed);
+      vqAudio.defaultPlaybackRate = voicePlaybackRate(voiceSpeed, vqBase);
+      vqAudio.playbackRate = voicePlaybackRate(voiceSpeed, vqBase);
+      vqAudio.play().catch(function () {});
+    } catch (e) {}
+  }).catch(function () {});
 }
 function renderVoiceQuizOverlay() {
   const body = $('vqBody'), foot = $('vqFoot'), title = $('vqTitle'), sub = $('vqSub');
@@ -16963,6 +16674,7 @@ function closeVoiceQuizOverlay(refocus) {
   const q = voiceLabState.quiz;
   if (vcState && vcState.kind === 'vq') stopVoiceCapture();
   if (q && q.id && !q.done) { try { fetch('/api/voice_quiz/stop', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ quiz_id: q.id }) }).catch(function () {}); } catch (e) {} }
+  vqAudioToken++;
   try { if (vqAudio) { vqAudio.pause(); vqAudio.removeAttribute('src'); vqAudio.load(); } } catch (e) {}
   const ov = $('voiceQuizOverlay'); if (ov) ov.hidden = true;
   document.body.classList.remove('modal-open');
@@ -16986,11 +16698,28 @@ function startVoiceQuiz(mode) {
     if (d.empty) { renderVoiceQuizOverlay(); }
   }).catch(function () { voiceQuizBusy = false; toast('Could not start the voice quiz.'); });
 }
-function submitVoiceQuizAnswer(payload) {
+async function submitVoiceQuizAnswer(payload) {
   const q = voiceLabState.quiz; if (!q || !q.id || q.busy) return;
   q.busy = true; renderVoiceQuizOverlay();
   const body = Object.assign({ quiz_id: q.id }, payload || {});
-  apiJson('/api/voice_quiz/answer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (res) {
+  try {
+    if (body.audio_b64) {
+      const tr = await window.ZivoEta.asrTextAsync({ audio_b64: body.audio_b64, mime: body.mime || 'audio/webm' });
+      const heard = (tr && tr.ok) ? String(tr.text || '').trim() : '';
+      delete body.audio_b64; delete body.mime; delete body.option; delete body.selected;
+      if (!heard) {
+        const cur = voiceLabState.quiz;
+        if (cur === q) {
+          cur.busy = false;
+          cur.resultSay = 'I did not catch which option. Please try again.';
+          cur.explanation = '';
+          renderVoiceQuizOverlay(); playVoiceQuizAudio({ say: cur.resultSay });
+        }
+        return;
+      }
+      body.transcript = heard;
+    }
+    const res = await apiJson('/api/voice_quiz/answer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const cur = voiceLabState.quiz; if (cur !== q) return;
     cur.busy = false;
     if (!res.ok) { toast(apiErr(res, 'Could not grade that answer.')); renderVoiceQuizOverlay(); return; }
@@ -17011,7 +16740,10 @@ function submitVoiceQuizAnswer(payload) {
       renderVoiceQuizOverlay(); playVoiceQuizAudio(d);
       if (d.done) { loadVoiceLabExtras(); try { refreshReviewBadge(); } catch (e) {} }
     }
-  }).catch(function () { const cur = voiceLabState.quiz; if (cur === q) { cur.busy = false; toast('Could not grade that answer.'); renderVoiceQuizOverlay(); } });
+  } catch (e) {
+    const cur = voiceLabState.quiz;
+    if (cur === q) { cur.busy = false; toast('Could not grade that answer.'); renderVoiceQuizOverlay(); }
+  }
 }
 function repeatVoiceQuiz() {
   const q = voiceLabState.quiz; if (!q || !q.id || q.busy) return;
@@ -17913,7 +17645,7 @@ function renderSettingsPage() {
   // Appearance
   const appear = wsNode('section', 'pg-card');
   appear.appendChild(wsNode('h2', 'pg-card-title', 'Appearance'));
-  appear.appendChild(wsNode('p', 'pg-card-sub', 'Theme and reading size.'));
+  appear.appendChild(wsNode('p', 'pg-card-sub', 'Theme and color mode.'));
   const appearRow = wsNode('div', 'set-row');
   [['auto', 'Auto', 'Match system', 'theme-swatch-auto'], ['light', 'Light', 'Light paper', 'theme-swatch-light'], ['dark', 'Dark', 'Dark workspace', 'theme-swatch-dark']].forEach(function(item) {
     const b = wsNode('button', 'set-choice set-choice-wide');
@@ -17923,16 +17655,6 @@ function renderSettingsPage() {
     appearRow.appendChild(b);
   });
   appear.appendChild(appearRow);
-  appear.appendChild(wsNode('h3', 'set-subhead', 'Reading size'));
-  const readRow = wsNode('div', 'set-row');
-  READING_OPTIONS.forEach(function (item) {
-    const b = wsNode('button', 'set-choice');
-    b.type = 'button'; b.dataset.readingChoice = item[0]; b.setAttribute('aria-pressed', 'false');
-    const txt = wsNode('span', ''); txt.append(wsNode('b', '', item[1]), wsNode('small', '', item[2])); b.appendChild(txt);
-    b.addEventListener('click', function () { setReadingSize(item[0]); });
-    readRow.appendChild(b);
-  });
-  appear.appendChild(readRow);
   grid.appendChild(appear);
   try { grid.appendChild(renderSettingsLanguageCard()); } catch (e) {}
 
@@ -19417,23 +19139,6 @@ function apiErr(res, fallback) {
   return String((res && res.data && res.data.error) || fallback || 'Something went wrong.').slice(0, 240);
 }
 
-/* ── Reading size preference ─────────────────────────────────────────── */
-const READING_KEY = 'zivo-reading-size';
-const READING_OPTIONS = [['sm', 'Small', 'Compact text'], ['md', 'Medium', 'Default size'], ['lg', 'Large', 'Larger text']];
-function readReadingSize() { try { const v = localStorage.getItem(READING_KEY); return (v === 'sm' || v === 'lg') ? v : 'md'; } catch (e) { return 'md'; } }
-let readingSize = readReadingSize();
-function applyReadingSize() {
-  try { document.documentElement.dataset.reading = readingSize; } catch (e) {}
-}
-function setReadingSize(v) {
-  readingSize = (v === 'sm' || v === 'lg') ? v : 'md';
-  try { localStorage.setItem(READING_KEY, readingSize); } catch (e) {}
-  applyReadingSize();
-  if (typeof syncSettingsPage === 'function') syncSettingsPage();
-  toast('Reading size: ' + (readingSize === 'sm' ? 'Small' : readingSize === 'lg' ? 'Large' : 'Medium'));
-}
-applyReadingSize();
-
 /* ── UI language + vocabulary notebook + transliteration helper ──────── */
 let uiLanguage = (function () { try { return localStorage.getItem('zivo-ui-language') || 'en'; } catch (e) { return 'en'; } })();
 function applyUILanguage(code, opts) {
@@ -20454,10 +20159,9 @@ async function uploadFilesToShelf(files, fileInput) {
     try {
       docState.addStatus = 'Reading ' + f.name + ' (' + (i + 1) + ' of ' + list.length + ')…';
       const st = $('srcAddStatus'); if (st) { st.textContent = docState.addStatus; st.className = 'pr-status'; }
-      const mime = f.type || 'application/octet-stream';
-      let res = await fetch('/api/upload?filename=' + encodeURIComponent(f.name) + '&mime=' + encodeURIComponent(mime), { method: 'POST', headers: { 'Content-Type': mime }, body: f });
-      let data = await res.json().catch(function () { return {}; });
-      if (!res.ok || !data.ok) throw new Error(String((data && data.error) || ('Upload failed (HTTP ' + res.status + ')')));
+      const uploaded = await window.ZivoEta.uploadFileAsync(f, { timeoutMs: 600000 });
+      if (!uploaded.ok || !uploaded.data || !uploaded.data.ok) throw new Error(String((uploaded.data && uploaded.data.error) || ('Upload failed (HTTP ' + (uploaded.status || 0) + ')')));
+      const data = uploaded.data;
       okCount++;
       if (data.deduped) deduped++;
       lastUpload = data;
@@ -23353,10 +23057,8 @@ window.ZivoExam = {
    8b. Practice hub page: question bank, quiz packs, study plan + LMS radar,
        opt-in exam builder, Anki export
    ═══════════════════════════════════════════════════════════════════════ */
-let prPackStarting = false;
 const prDraft = {
   bankMinutes: '10',
-  packTitle: '', packTopic: '', packCount: '5', packDifficulty: 'standard', packDoc: '', packText: '',
   planMinutes: '30', planDays: '7', planStart: '', planItemTitle: '', planItemDue: '', planItemMinutes: '30',
   lmsName: '', lmsUrl: '',
   examTitle: 'Mock exam', examCount: '10', examMinutes: '10', examSource: 'bank', examOptIn: false,
@@ -23365,7 +23067,6 @@ const prDraft = {
 const practiceState = {
   tab: 'bank', loaded: false, tabSeq: 0, restoreFocusId: '',
   bank: { loading: false, error: '', items: [], total: 0, kind: 'all', q: '', selected: {}, starting: false, status: '', statusError: false, packFilter: null },
-  packs: { loading: false, error: '', documents: [], items: [], lastPack: null, generating: false, status: '', statusError: false },
   plan: { loading: false, error: '', items: [], lms_feeds: [], lms_events: [], feed: null, generating: false, addingItem: false, addingFeed: false, refreshingFeed: 0,
           planStatus: '', planStatusError: false, itemStatus: '', itemStatusError: false, lmsStatus: '', lmsStatusError: false },
   exams: { loading: false, error: '', exams: [], starting: false, status: '', statusError: false },
@@ -23415,20 +23116,7 @@ function prLoadTab(tab) {
     return;
   }
   if (tab === 'packs') {
-    S.packs.loading = true; S.packs.error = '';
     renderPracticePage();
-    Promise.all([apiJson('/api/documents?limit=200'), apiJson('/api/banks?limit=200')]).then(function (pair) {
-      if (seq !== S.tabSeq) return;
-      const dr = pair[0], br = pair[1];
-      if (!dr.ok) throw new Error(apiErr(dr, 'Could not load your source shelf.'));
-      S.packs.documents = Array.isArray(dr.data.documents) ? dr.data.documents : [];
-      if (br.ok) S.packs.items = Array.isArray(br.data.items) ? br.data.items : [];
-      if (prDraft.packDoc && !S.packs.documents.some(function (d) { return d.id === prDraft.packDoc; })) prDraft.packDoc = '';
-      S.packs.loading = false; S.packs.error = '';
-    }).catch(function (e) {
-      if (seq !== S.tabSeq) return;
-      S.packs.loading = false; S.packs.error = (e && e.message) ? String(e.message) : 'Could not load quiz pack data.';
-    }).then(function () { if (seq === S.tabSeq) renderPracticePage(); });
     return;
   }
   if (tab === 'plan') {
@@ -23697,145 +23385,6 @@ function prBuildBank(body) {
   prUpdateBankStartUi();
 }
 
-/* ── Quiz packs tab ──────────────────────────────────────────────────── */
-async function prGenerateQuizPack() {
-  const pk = practiceState.packs;
-  if (pk.generating) return;
-  const docId = prDraft.packDoc;
-  const text = String(prDraft.packText || '').trim();
-  if (!docId && text.length < 20) { pk.status = 'Pick a shelf document or paste at least a couple of sentences of study notes.'; pk.statusError = true; renderPracticePage(); return; }
-  pk.generating = true; pk.status = 'Queued in background. You can close this page and come back anytime.'; pk.statusError = false;
-  renderPracticePage();
-  const res = await apiJson('/api/quiz_packs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
-    document_ids: docId ? [docId] : [], text: text, count: Number(prDraft.packCount) || 5, topic: prDraft.packTopic.trim(), title: prDraft.packTitle.trim(), difficulty: prDraft.packDifficulty, async: true
-  }) });
-  if (!res.ok || !res.data || !res.data.ok) { pk.generating = false; pk.status = apiErr(res, 'Could not generate a quiz pack. Try again.'); pk.statusError = true; renderPracticePage(); return; }
-  let d = res.data || {};
-  if (d.job_id && d.status !== 'ready') {
-    try {
-      d = await pollStudioJob(d.job_id, {
-        onProgress: function (job) {
-          const msg = (job.detail && job.detail.message) ? String(job.detail.message) : 'Working in the background...';
-          pk.status = msg + (job.progress ? ' (' + Number(job.progress) + '%)' : '');
-          if (practiceState.tab === 'packs') renderPracticePage();
-        }
-      });
-    } catch (e) {
-      pk.generating = false; pk.status = (e && e.message) ? String(e.message) : 'Could not generate a quiz pack. Try again.'; pk.statusError = true; renderPracticePage(); return;
-    }
-  }
-  pk.generating = false;
-  pk.lastPack = d || null;
-  pk.status = 'Quiz pack ready: ' + (Number(d.total_items) || 0) + ' questions (' + (Number(d.added) || 0) + ' new, ' + (Number(d.duplicates) || 0) + ' already in your bank).';
-  pk.statusError = false; prDraft.packTitle = ''; prDraft.packText = '';
-  toast('Quiz pack ready: ' + (Number(d.total_items) || 0) + ' questions');
-  // Refresh without stealing the learner's current tab if they moved on while Pi was writing.
-  if (practiceState.tab === 'packs') prLoadTab('packs');
-  else if (practiceState.tab === 'bank') prLoadTab('bank');
-  else renderPracticePage();
-}
-async function prPracticePack(ids, title) {
-  if (prPackStarting) return;
-  const clean = (ids || []).map(function (x) { return Number(x); }).filter(function (n) { return isFinite(n) && n > 0; });
-  if (!clean.length) { toast('This pack has no quiz questions to practice.'); return; }
-  prPackStarting = true;
-  try {
-    const out = await examStartRequest({ title: (title || 'Quiz pack practice').slice(0, 100), time_limit_sec: 15 * 60, count: clean.length, source: 'bank', bank_ids: clean });
-    if (!out.ok) { toast(out.error || 'Could not start practice.'); return; }
-    openExam(out.exam.id);
-  } finally { prPackStarting = false; }
-}
-function prBuildPackLastCard(pk) {
-  const d = pk.lastPack;
-  if (!d) return null;
-  const c = prCard(d.title || 'New quiz pack', 'practice', (d.topic || 'General') + ' · ' + (Number(d.total_items) || 0) + ' questions · ' + (d.source_name || 'your notes') + ' · ' + (Number(d.added) || 0) + ' new in your bank');
-  c.card.classList.add('pr-last-pack-card');
-  const ul = wsNode('ul', 'pr-list');
-  (Array.isArray(d.items) ? d.items : []).forEach(function (it, idx) {
-    const li = wsNode('li', 'pr-row');
-    const main = wsNode('div', 'pr-row-main');
-    main.appendChild(wsNode('p', 'pr-bank-q', (idx + 1) + '. ' + String(it.prompt || it.question || '')));
-    const det = document.createElement('details'); det.className = 'pr-bank-details';
-    const sm = document.createElement('summary'); sm.textContent = 'Show answer & explanation'; det.appendChild(sm);
-    const opts = wsNode('div', 'pr-bank-opts'); const letters = ['A', 'B', 'C', 'D'];
-    (Array.isArray(it.options) ? it.options : []).forEach(function (o, i) { opts.appendChild(wsNode('span', 'pr-bank-opt' + (i === Number(it.answer) ? ' is-correct' : ''), letters[i] + '. ' + String(o) + (i === Number(it.answer) ? ' ✓' : ''))); });
-    det.appendChild(opts);
-    if (it.explanation) det.appendChild(wsNode('p', 'pr-bank-expl', 'Why: ' + String(it.explanation)));
-    main.appendChild(det); li.appendChild(main); ul.appendChild(li);
-    richApply(li);
-  });
-  c.card.appendChild(ul);
-  const acts = wsNode('div', 'pr-actions');
-  const ids = (Array.isArray(d.items) ? d.items : []).map(function (x) { return Number(x.id); }).filter(function (n) { return isFinite(n) && n > 0; });
-  acts.appendChild(wsButton('Practice this pack (timed exam)', 'pg-btn is-sm is-primary', function () { prPracticePack(ids, (d.title || 'Quiz pack') + ' practice'); }, { id: 'prLastPackPractice' }));
-  acts.appendChild(wsButton('View in question bank', 'pg-btn is-sm', function () { practiceState.bank.kind = 'all'; practiceState.bank.q = ''; prSetTab('bank'); }, { id: 'prLastPackBank' }));
-  acts.appendChild(wsButton('Dismiss', 'pg-btn is-sm', function () { pk.lastPack = null; renderPracticePage(); }, { id: 'prLastPackDismiss' }));
-  c.card.appendChild(acts);
-  return c.card;
-}
-function prBuildPackGroupsCard(pk) {
-  const c = prCard('Saved packs', 'backup', 'Packs already saved in your question bank, grouped by origin. Practice one as a timed set or open the bank to pick individual questions.');
-  const groups = {};
-  (pk.items || []).forEach(function (it) {
-    if (!it.pack_id || it.kind !== 'quiz') return;
-    const g = groups[it.pack_id] || (groups[it.pack_id] = { id: it.pack_id, topic: it.topic || 'General', ids: [], created_at: it.created_at, prompts: [] });
-    g.ids.push(it.id); if (g.prompts.length < 2) g.prompts.push(String(it.prompt || '').slice(0, 90));
-  });
-  const list = Object.keys(groups).map(function (k) { return groups[k]; }).sort(function (a, b) { return String(b.created_at || '').localeCompare(String(a.created_at || '')); });
-  if (!list.length) { c.card.appendChild(wsNode('p', 'today-empty', pk.loading ? 'Loading saved packs…' : 'No saved packs yet. Generate one on the left and it will appear here and in your question bank.')); return c.card; }
-  const ul = wsNode('ul', 'pr-list');
-  list.forEach(function (g) {
-    const li = wsNode('li', 'pr-row');
-    const main = wsNode('div', 'pr-row-main');
-    main.appendChild(wsNode('p', 'pr-row-title', 'Quiz pack #' + g.id + ' · ' + g.topic));
-    main.appendChild(wsNode('p', 'pr-row-meta', g.ids.length + ' questions in your bank' + (g.created_at ? ' · ' + fmtDayShort(g.created_at) : '') + (g.prompts.length ? ' · e.g. ' + g.prompts[0] : '')));
-    const side = wsNode('div', 'pr-row-side');
-    side.appendChild(wsButton('Practice pack', 'pg-btn is-sm is-primary', function () { prPracticePack(g.ids, 'Quiz pack #' + g.id + ' practice'); }, { ariaLabel: 'Practice quiz pack ' + g.id }));
-    side.appendChild(wsButton('Open bank', 'pg-btn is-sm', function () { practiceState.bank.kind = 'all'; practiceState.bank.q = ''; prSetTab('bank'); }));
-    li.append(main, side); ul.appendChild(li);
-  });
-  c.card.appendChild(ul);
-  return c.card;
-}
-function prBuildLegacyPacks(body) {
-  const pk = practiceState.packs;
-  const layout = wsNode('div', 'pr-layout');
-  const left = wsNode('div', 'pr-stack'); const right = wsNode('div', 'pr-stack');
-  const c1 = prCard('Generate a quiz pack', 'practice', 'Turn one shelf document or pasted notes into fresh multiple choice checks. Pi drafts them, duplicates are skipped, and new questions land in your question bank and saved packs.');
-  const form = wsNode('div', 'pr-form');
-  form.appendChild(prField('Pack title (optional)', prInput('prPackTitle', prDraft.packTitle, 'e.g. Cell division warm-up', function (v) { prDraft.packTitle = v; }, { maxLength: 100 })));
-  form.appendChild(prField('Topic (optional)', prInput('prPackTopic', prDraft.packTopic, 'e.g. Mitosis', function (v) { prDraft.packTopic = v; }, { maxLength: 80 })));
-  const inline = wsNode('div', 'pr-field-inline');
-  inline.append(
-    prField('Questions', prSelect('prPackCount', [[5, '5'], [8, '8'], [10, '10']], prDraft.packCount, function (v) { prDraft.packCount = v; })),
-    prField('Difficulty', prSelect('prPackDifficulty', [['standard', 'Standard'], ['easier', 'Easier'], ['harder', 'Harder'], ['exam', 'Exam-style']], prDraft.packDifficulty, function (v) { prDraft.packDifficulty = v; }))
-  );
-  form.appendChild(inline);
-  const docOpts = [['', 'No document (use text below)']].concat(pk.documents.map(function (d) { return [d.id, (d.filename || 'Document') + (d.format ? ' · ' + docFormatLabel(d.format) : '')]; }));
-  form.appendChild(prField('Shelf document', prSelect('prPackDoc', docOpts, prDraft.packDoc, function (v) { prDraft.packDoc = v; }, 'Shelf document')));
-  const ta = document.createElement('textarea'); ta.className = 'pr-textarea'; ta.id = 'prPackText'; ta.placeholder = 'Or paste study notes here (a few sentences or bullet points).'; ta.value = prDraft.packText;
-  ta.setAttribute('aria-label', 'Study text for the quiz pack');
-  ta.addEventListener('input', function () { prDraft.packText = ta.value; });
-  form.appendChild(prField('Or study notes', ta));
-  const genBtn = wsButton(pk.generating ? 'Writing quiz pack…' : 'Generate quiz pack', 'pg-btn is-sm is-primary', function () { prGenerateQuizPack(); }, { id: 'prPackGenerate', disabled: pk.generating });
-  const st = prStatusEl('prPackStatus', pk.status, pk.statusError);
-  form.append(genBtn, st, wsNode('p', 'pr-note', 'Use one shelf document, pasted notes, or both. If Pi is unavailable, Zivo tells you here and nothing is sent elsewhere.'));
-  c1.card.appendChild(form);
-  if (pk.error) c1.card.appendChild(pgError(pk.error, 'Try again', function () { prLoadTab('packs'); }));
-  left.appendChild(c1.card);
-  const lastCard = prBuildPackLastCard(pk);
-  if (lastCard) left.appendChild(lastCard);
-  right.appendChild(prBuildPackGroupsCard(pk));
-  layout.append(left, right); body.appendChild(layout);
-}
-function prBuildPacks(body) {
-  if (window.ZivoMcqStudio && typeof window.ZivoMcqStudio.mount === 'function') {
-    window.ZivoMcqStudio.mount(body, function (legacyHost) { prBuildLegacyPacks(legacyHost); });
-    return;
-  }
-  prBuildLegacyPacks(body);
-}
-
 /* ── Study plan + LMS deadline radar tab ─────────────────────────────── */
 async function prGeneratePlan() {
   const pl = practiceState.plan;
@@ -23885,7 +23434,7 @@ async function prRefreshLmsFeed(feed) {
   const pl = practiceState.plan;
   if (pl.refreshingFeed) return;
   pl.refreshingFeed = feed.id; pl.lmsStatus = 'Fetching ' + (feed.name || 'feed') + '…'; pl.lmsStatusError = false; renderPracticePage();
-  const res = await apiJson('/api/lms/feeds/' + feed.id + '/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  const res = await window.ZivoEta.opsTaskAsync('lms_refresh', { feed_id: feed.id });
   pl.refreshingFeed = 0;
   if (!res.ok) { pl.lmsStatus = apiErr(res, 'Could not refresh that feed.'); pl.lmsStatusError = true; }
   else if (res.data && res.data.not_modified) { pl.lmsStatus = 'Feed is already up to date.'; pl.lmsStatusError = false; toast('Feed is up to date'); }
@@ -24273,7 +23822,6 @@ window.ZivoPractice = {
   reload: function () { prLoadTab(practiceState.tab); },
   state: function () {
     return { tab: practiceState.tab, bank: { loading: practiceState.bank.loading, error: practiceState.bank.error, total: practiceState.bank.total, count: practiceState.bank.items.length, kind: practiceState.bank.kind, q: practiceState.bank.q, selected: Object.keys(practiceState.bank.selected).length, status: practiceState.bank.status },
-      packs: { loading: practiceState.packs.loading, generating: practiceState.packs.generating, documents: practiceState.packs.documents.length, lastPack: practiceState.packs.lastPack ? { id: practiceState.packs.lastPack.pack_id, total: practiceState.packs.lastPack.total_items, added: practiceState.packs.lastPack.added, duplicates: practiceState.packs.lastPack.duplicates } : null, status: practiceState.packs.status },
       plan: { loading: practiceState.plan.loading, items: practiceState.plan.items.length, feeds: practiceState.plan.lms_feeds.length, events: practiceState.plan.lms_events.length, feed: practiceState.plan.feed ? practiceState.plan.feed.path : '', status: practiceState.plan.planStatus || practiceState.plan.lmsStatus || practiceState.plan.itemStatus },
       exams: { loading: practiceState.exams.loading, count: practiceState.exams.exams.length, starting: practiceState.exams.starting, status: practiceState.exams.status },
       export: { scope: prDraft.exportScope, format: prDraft.exportFormat, topic: prDraft.exportTopic }, draft: Object.assign({}, prDraft),
@@ -24576,10 +24124,9 @@ async function runRestoreFromFile() {
   dataPanel.busy = 'restore-file'; showDataStatus('Restoring from ' + file.name + '…', false);
   if (btn) { btn.disabled = true; const sp = btn.querySelector('span'); if (sp) sp.textContent = 'Restoring…'; }
   try {
-    const url = '/api/data/restore?mode=' + mode + (mode === 'replace' ? '&confirm=replace-all' : '');
-    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/gzip' }, body: file });
-    const d = await res.json().catch(function () { return {}; });
-    if (!res.ok || !d.ok) throw new Error((d && d.error) || ('Restore failed (HTTP ' + res.status + ')'));
+    const res = await window.ZivoEta.restoreArchiveAsync(file, mode, mode === 'replace' ? 'replace-all' : '', { timeoutMs: 600000 });
+    const d = (res && res.data) || {};
+    if (!res || !res.ok || d.ok === false) throw new Error(d.error || ('Restore failed (HTTP ' + ((res && res.status) || 0) + ')'));
     dataPanel.busy = ''; showDataStatus('Backup restored from ' + file.name + '. Local data reloaded.', false);
     toast('Backup restored');
     afterRestoreSuccess();
@@ -24590,7 +24137,7 @@ async function runRestoreFromFile() {
 async function runCleanResidue() {
   if (dataPanel.busy) return;
   dataPanel.busy = 'residue'; renderDataCard();
-  const res = await apiJson('/api/data/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'residue' }) });
+  const res = await window.ZivoEta.opsTaskAsync('data_delete', { action: 'residue' });
   dataPanel.busy = '';
   if (!res.ok) { showDataStatus(apiErr(res, 'Could not clean temporary files.'), true); renderDataCard(); return; }
   const r = (res.data && res.data.removed) || {};
@@ -24632,7 +24179,7 @@ async function runDeleteChats() {
   if (dataPanel.busy) return;
   if (dataPanel.deleteChatsInput.trim() !== 'DELETE ALL CHATS') return;
   dataPanel.busy = 'delete-chats'; renderDataCard();
-  const res = await apiJson('/api/data/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'chats', confirm: 'DELETE ALL CHATS' }) });
+  const res = await window.ZivoEta.opsTaskAsync('data_delete', { action: 'chats', confirm: 'DELETE ALL CHATS' });
   dataPanel.busy = '';
   if (!res.ok) { showDataStatus(apiErr(res, 'Could not delete chats.'), true); renderDataCard(); return; }
   dataPanel.deleteChatsInput = ''; dataPanel.deleteEverythingInput = '';
@@ -24645,7 +24192,7 @@ async function runDeleteEverything() {
   if (dataPanel.busy) return;
   if (dataPanel.deleteEverythingInput.trim() !== 'DELETE EVERYTHING') return;
   dataPanel.busy = 'delete-everything'; renderDataCard();
-  const res = await apiJson('/api/data/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'everything', confirm: 'DELETE EVERYTHING' }) });
+  const res = await window.ZivoEta.opsTaskAsync('data_delete', { action: 'everything', confirm: 'DELETE EVERYTHING' });
   dataPanel.busy = '';
   if (!res.ok) { showDataStatus(apiErr(res, 'Could not delete everything.'), true); renderDataCard(); return; }
   dataPanel.deleteChatsInput = ''; dataPanel.deleteEverythingInput = '';
@@ -24712,11 +24259,6 @@ function syncNewSettingsControls() {
     const sp = hb.querySelector('span'); if (sp) sp.textContent = handsFree ? 'Turn hands-free off' : 'Turn hands-free on';
     hb.setAttribute('aria-label', handsFree ? 'Turn hands-free off' : 'Turn hands-free on');
   }
-  document.querySelectorAll('[data-reading-choice]').forEach(function (b) {
-    const on = b.dataset.readingChoice === readingSize;
-    b.classList.toggle('is-selected', on);
-    b.setAttribute('aria-pressed', on ? 'true' : 'false');
-  });
   try {
     const lp = learnerProfile || {};
     const lprefs = (lp && lp.prefs && typeof lp.prefs === 'object') ? lp.prefs : {};
@@ -27428,8 +26970,8 @@ window.ZivoShortcuts = {
 /* ═══════════════════════════════════════════════════════════════════════
    SELECTION ACTIONS + SAVED EXCERPTS NOTEBOOK
    Select text in replies, diagrams, study blocks, source previews or the
-   writing coach to open a flat action toolbar. Chat actions reuse /api/chat
-   with quote provenance; fast inline actions use /api/selection_action.
+   writing coach to open a flat action toolbar. Chat actions reuse /api/chat/async
+   with quote provenance; fast inline actions use /api/selection_action/async.
    ═══════════════════════════════════════════════════════════════════════ */
 var selPendingQuote = null;
 var selActive = null;

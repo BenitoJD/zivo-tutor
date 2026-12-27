@@ -316,8 +316,7 @@ class LearningFeaturesTest(unittest.TestCase):
         if payload:
             data.update(payload)
         handler = FakeHandler("/api/learning/action")
-        handled = flc.handle_post_json(handler, "/api/learning/action", data)
-        self.assertTrue(handled)
+        flc.execute_action(handler, data)
         code, body = handler.sent
         self.assertEqual(code, expect, "%s -> %s" % (action, body))
         if expect == 200:
@@ -417,17 +416,17 @@ class LearningFeaturesTest(unittest.TestCase):
 
     def test_action_dispatcher_validation_errors(self):
         h = FakeHandler("/api/learning/action")
-        self.assertTrue(flc.handle_post_json(h, "/api/learning/action", "nope"))
+        flc.execute_action(h, "nope")
         self.assertEqual(h.sent[0], 400)
         safe = self.bad("set_mode", {"mode": "nope"})
         self.assertIn("error", safe)
         missing = self.bad("set_mode", {"mode": "coach"}, sid="bad id!")
         self.assertIn("error", missing)
         h = FakeHandler("/api/learning/action")
-        flc.handle_post_json(h, "/api/learning/action", {"session_id": SID})
+        flc.execute_action(h, {"session_id": SID})
         self.assertEqual(h.sent[0], 400)
         h = FakeHandler("/api/learning/action")
-        flc.handle_post_json(h, "/api/learning/action", {"action": "not_real", "session_id": SID})
+        flc.execute_action(h, {"action": "not_real", "session_id": SID})
         self.assertEqual(h.sent[0], 400)
         self.assertFalse(h.sent[1]["ok"])
         self.assertIn("error", h.sent[1])

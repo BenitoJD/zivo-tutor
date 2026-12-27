@@ -71,5 +71,9 @@ def _register_cpu_bridge_handlers() -> None:
     def _file_extract(payload: dict) -> dict:
         return ops_and_ingest.handle_file_extract_cpu(payload)
 
+    @eta(name=ops_and_ingest.NODE_UPLOAD_DOC, workload=JobWorkload.cpu, max_attempts=2, lease_sec=300.0)
+    def _upload_doc(payload: dict) -> dict:
+        return ops_and_ingest.handle_upload_doc_cpu(payload)
+
 
 _register_cpu_bridge_handlers()

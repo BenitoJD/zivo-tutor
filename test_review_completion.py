@@ -67,22 +67,29 @@ WORKED = {
 }
 CR = {
     "type": "codereview",
-    "title": "Find the off-by-one bug",
+    "title": "Check this Python function",
     "language": "Python",
-    "prompt": "This function should return the last item in the list.",
+    "prompt": "This function should return the last item in a non-empty list. Does it meet that contract?",
     "code": "def last_item(items):\n    return items[len(items)]",
-    "line": 2,
-    "explanation": "A list of length n has valid indexes 0 through n-1.",
+    "task": "check", "verdict": "buggy", "difficulty": "core", "bug_family": "boundary",
+    "line": 2, "line_end": 2,
+    "explanation": "A list of length n has valid indexes 0 through n-1, so items[len(items)] reads one slot past the end.",
+    "key_points": ["len(items) is one past the last valid index", "valid indexes are 0 through len(items) - 1"],
     "fix": "return items[len(items) - 1]",
+    "checks": [{"input": "[1, 2, 3]", "expected": "3"}],
 }
 CR2 = {
     "type": "codereview",
-    "title": "Find the syntax bug",
+    "title": "Check this Python function",
     "language": "Python",
-    "prompt": "This function is missing a colon.",
-    "code": "def greet(name)\n    return name",
-    "line": 1,
-    "explanation": "Python function headers end with a colon.",
+    "prompt": "This function should greet a name. Does it meet that contract?",
+    "code": "def greet(name):\n    return name",
+    "task": "check", "verdict": "buggy", "difficulty": "core", "bug_family": "control_logic",
+    "line": 1, "line_end": 1,
+    "explanation": "The function returns the name instead of greeting it.",
+    "key_points": ["the function should return a greeting", "returning name alone does not greet"],
+    "fix": "return 'Hello ' + name",
+    "checks": [{"input": "Ada", "expected": "Hello Ada"}],
 }
 
 
@@ -400,17 +407,17 @@ class AttemptTests(LedgerBase):
         ledger_db.seed_for_message(mid)
         cr = self._item_by_key("cr:%d:0" % mid)
         self.assertIsNotNone(cr)
-        wrong = ledger_db.attempt(cr["id"], {"marked": [1], "explanation": "It reads one past the end.", "action": "check"})
+        wrong = ledger_db.attempt(cr["id"], {"marked": [1], "explanation": "It reads one past the end.", "action": "check", "verdict_choice": "buggy"})
         self.assertFalse(wrong["correct"])
         self.assertEqual(wrong["grade"], "again")
         self.assertEqual(wrong["detail"]["status"], "wrong")
-        solved = ledger_db.attempt(cr["id"], {"marked": [2], "explanation": "len(items) is one past the last index.", "action": "check"})
+        solved = ledger_db.attempt(cr["id"], {"marked": [2], "explanation": "len(items) is one past the last valid index; valid indexes are 0 through len(items) - 1.", "action": "check", "verdict_choice": "buggy"})
         self.assertTrue(solved["correct"])
         self.assertEqual(solved["grade"], "good")
         self.assertEqual(solved["detail"]["status"], "solved")
         msg = self._one("SELECT code_reviews FROM messages WHERE id = %s", (mid,))
         self.assertEqual(msg["code_reviews"]["0"]["status"], "solved")
-        for bad in ("line 2", [], {"marked": [2]}, {"marked": [99], "explanation": "bad"}):
+        for bad in ("line 2", [], {"marked": [2]}, {"marked": [99], "explanation": "bad", "verdict_choice": "buggy"}, {"marked": [2], "explanation": "len(items) is one past the last valid index.", "verdict_choice": "unsure"}):
             with self.assertRaises(ValueError):
                 ledger_db.attempt(cr["id"], bad)
 

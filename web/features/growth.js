@@ -3,8 +3,8 @@
    recap loose ends on Today, review snooze controls and a calm pacing chip. */
 (function () {
   'use strict';
-  if (window.__zivoGrowthLoadedV1) return;
-  window.__zivoGrowthLoadedV1 = true;
+  if (window.__zivoGrowthLoaded) return;
+  window.__zivoGrowthLoaded = true;
 
   var $id = function (id) { return document.getElementById(id); };
   function el(tag, cls, text) {

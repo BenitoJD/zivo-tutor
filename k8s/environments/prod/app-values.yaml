@@ -29,7 +29,7 @@ env:
   ZIVO_ROLE: "web"
   ZIVO_DB_POOL_MAX_ACTIVE: "20"
   ZIVO_SHUTDOWN_GRACE_SEC: "50"
-  ZIVO_PI_WARM: "1"
+  # Chat turns execute on zivo-worker-io, where the Pi warm pool now runs.
 
 lifecycle:
   preStopSleepSeconds: 5

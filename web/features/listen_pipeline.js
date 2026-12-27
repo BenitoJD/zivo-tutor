@@ -62,6 +62,23 @@
     return String((res && res.data && res.data.error) || fallback || 'Something went wrong.').slice(0, 240);
   }
 
+  function ttsAsyncSafe(payload, opts) {
+    try {
+      if (window.ZivoEta && typeof window.ZivoEta.ttsAsync === 'function') {
+        return window.ZivoEta.ttsAsync(payload || {}, opts || {}).catch(function (e) {
+          return { ok: false, status: 0, data: { ok: false, error: (e && e.message) ? String(e.message) : 'Could not reach Zivo.' } };
+        });
+      }
+    } catch (e) {}
+    return Promise.resolve({ ok: false, status: 0, data: { ok: false, error: 'Voice is unavailable right now.' } });
+  }
+
+  function pipeLanguage(pipe) {
+    if (!pipe) return '';
+    return pipe.language || pipe.lang ||
+      (pipe.item && (pipe.item.voice_language || pipe.item.language)) || '';
+  }
+
   // Safe accessors for top-level lexical state from index.html.
   function getListenState() { try { return listenState; } catch (e) { return null; } }
   function getListenQueue() { try { return listenQueue; } catch (e) { return null; } }
@@ -263,7 +280,7 @@
     var payload = { text: clean.slice(0, 6000), speed: Number(opts.speed || 1) };
     if (opts.voice) payload.voice = opts.voice;
     if (opts.language) payload.language = opts.language;
-    return apiJsonSafe('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+    return ttsAsyncSafe(payload)
       .then(function (res) {
         if (res && res.ok && res.data && res.data.audio_b64) {
           return playAudioB64(res.data.audio_b64, { speed: Number(res.data.speed || opts.speed || 1) });
@@ -272,103 +289,8 @@
       }).catch(function () { return speakWithBrowser(clean, opts.language || 'en'); });
   }
 
-  // ── Chat sentence pipeline: fetch wrapper + playAnswer enhancement ───────
-  var pendingChatSpeech = null;
+  // ── Chat sentence pipeline ───────────────────────────────────────────────
   var chatSpeechToken = 0;
-
-  function installFetchWrapper() {
-    if (!window.fetch || window.__zivoFetchWrapped) return;
-    window.__zivoFetchWrapped = true;
-    var origFetch = window.fetch.bind(window);
-    window.fetch = function (input, init) {
-      var url = typeof input === 'string' ? input : (input && input.url) ? String(input.url) : '';
-      var pathOnly = url.split('?')[0];
-      var isChat = false;
-      try {
-        isChat = pathOnly === '/api/chat' || /^https?:\/\/[^/]+\/api\/chat$/.test(pathOnly);
-      } catch (e) { isChat = false; }
-      // Cloud MiMo TTS is single-shot with significant per-request latency, so chat
-      // replies keep the whole-reply audio path (continuous speech, one synthesis)
-      // instead of forcing sentence-by-sentence re-synthesis with silent gaps. If a
-      // caller explicitly requests speak:'sentences', the server contract and the
-      // per-part synced reveal path below still handle it.
-      var p = origFetch(input, init);
-      if (!isChat || !p || !p.then) return p;
-      return p.then(function (res) {
-        if (!res || !res.ok) return res;
-        try {
-          if (typeof Proxy !== 'undefined') {
-            return new Proxy(res, {
-              get: function (target, prop) {
-                if (prop === 'json') {
-                  return function () {
-                    return target.json().then(function (j) {
-                      stashChatSpeech(j);
-                      return j;
-                    });
-                  };
-                }
-                var v = target[prop];
-                return typeof v === 'function' ? v.bind(target) : v;
-              }
-            });
-          }
-        } catch (e) {}
-        return res;
-      });
-    };
-  }
-  function stashChatSpeech(j) {
-    try {
-      if (!j || typeof j !== 'object') return;
-      if (Array.isArray(j.speech_segments) && j.speech_segments.length && j.audio_b64 &&
-          (j.speech_more || j.speech_part !== undefined || j.speech_segments.length > 1)) {
-        pendingChatSpeech = {
-          at: Date.now(),
-          messageId: j.assistant_message_id !== undefined ? j.assistant_message_id : null,
-          segments: j.speech_segments.slice(),
-          part: Number(j.speech_part || 0),
-          more: !!j.speech_more,
-          audio_b64: j.audio_b64,
-          timing: j.speech_timing || null,
-          speed: j.voice_speed,
-          voice: j.voice || j.tts_voice || null,
-          language: j.language || j.voice_language || null,
-          reply: j.reply || ''
-        };
-      } else {
-        pendingChatSpeech = null;
-      }
-    } catch (e) {}
-  }
-
-  function installPlayAnswerWrapper() {
-    if (typeof window.playAnswer !== 'function' || window.__zivoPlayAnswerWrapped) return;
-    window.__zivoPlayAnswerWrapped = true;
-    var origPlayAnswer = window.playAnswer;
-    window.playAnswer = function (b64, reveal, baseSpeed) {
-      var plan = pendingChatSpeech;
-      pendingChatSpeech = null;
-      if (!plan || !plan.segments || plan.segments.length <= 1 || !plan.audio_b64 || plan.audio_b64 !== b64 || !getVoiceEnabled()) {
-        chatSpeechToken++;
-        return origPlayAnswer.apply(this, arguments);
-      }
-      try {
-        return playChatSentencePlan(plan, reveal, baseSpeed, origPlayAnswer);
-      } catch (e) {
-        return origPlayAnswer.apply(this, arguments);
-      }
-    };
-  }
-
-  function chatPartUrl(plan, part, baseSpeed) {
-    var qs = 'seg=' + encodeURIComponent(String(part)) +
-      '&message_id=' + encodeURIComponent(String(plan.messageId)) +
-      '&speed=' + encodeURIComponent(String(normalizeSpeedSafe(baseSpeed || 1)));
-    if (plan.voice) qs += '&voice=' + encodeURIComponent(String(plan.voice));
-    if (plan.language) qs += '&language=' + encodeURIComponent(String(plan.language));
-    return '/api/tts?' + qs;
-  }
 
   function segmentWordRegions(sorted, totalWords) {
     var regions = {};
@@ -470,8 +392,12 @@
       function fetchPart(idx) {
         if (idx === startPart) return Promise.resolve({ audio_b64: plan.audio_b64, audio_sec: 0, speed: plan.speed, timing: plan.timing || null });
         if (prefetch[idx]) return prefetch[idx];
-        if (!plan.messageId) return Promise.resolve(null);
-        var pr = apiJsonSafe(chatPartUrl(plan, idx, baseSpeed)).then(function (res) {
+        var segText = textByPart[idx] ? String(textByPart[idx]).slice(0, 6000) : '';
+        if (!segText) return Promise.resolve(null);
+        var payload = { text: segText, speed: baseSpd };
+        if (plan.voice) payload.voice = String(plan.voice);
+        if (plan.language) payload.language = String(plan.language);
+        var pr = ttsAsyncSafe(payload).then(function (res) {
           if (res && res.ok && res.data && res.data.audio_b64) return res.data;
           return null;
         }).catch(function () { return null; });
@@ -536,15 +462,14 @@
       }
       function handleFailure(idx) {
         if (token !== chatSpeechToken || settled) return;
-        // Fallback: synthesize the remaining reply text as one legacy TTS item.
+        // Fallback: synthesize the remaining reply text as one TTS item.
         var remParts = [];
         for (var k = idx; k <= maxPart; k++) {
           if (textByPart[k]) remParts.push(textByPart[k]);
         }
         var remaining = remParts.join(' ').trim();
         if (!remaining) { settle(true); return; }
-        apiJsonSafe('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: remaining.slice(0, 6000), speed: baseSpd }) }).then(function (res) {
+        ttsAsyncSafe({ text: remaining.slice(0, 6000), speed: baseSpd }).then(function (res) {
           if (token !== chatSpeechToken || settled) return;
           if (res && res.ok && res.data && res.data.audio_b64) {
             playData({ audio_b64: res.data.audio_b64, speed: res.data.speed || baseSpd }, idx, true);
@@ -716,50 +641,21 @@
     if (!pipe || !st || !au) return;
     var segs = collectTranscriptSegments(pipe);
     if (idx < 0 || idx >= segs.length) return;
-    var speed = normalizeSpeedSafe(getVoiceSpeed());
-    if (pipe.legacySingle) {
-      // Legacy one-file audio: seek by timing start or estimated fraction.
-      var timed = (pipe.segments && pipe.segments[idx] && typeof pipe.segments[idx].start === 'number') ? pipe.segments[idx].start : null;
-      try {
-        if (isFinite(au.duration) && au.duration > 0) {
-          if (timed !== null) au.currentTime = Math.min(au.duration - 0.05, Math.max(0, timed));
-          else {
-            var frac = Number(segs[idx].fracStart);
-            if (!isFinite(frac)) frac = idx / Math.max(1, segs.length);
-            au.currentTime = Math.min(au.duration - 0.05, Math.max(0, frac * au.duration));
-          }
+    var timed = (pipe.segments && pipe.segments[idx] && typeof pipe.segments[idx].start === 'number') ? pipe.segments[idx].start : null;
+    try {
+      if (isFinite(au.duration) && au.duration > 0) {
+        if (timed !== null) au.currentTime = Math.min(au.duration - 0.05, Math.max(0, timed));
+        else {
+          var frac = Number(segs[idx].fracStart);
+          if (!isFinite(frac)) frac = idx / Math.max(1, segs.length);
+          au.currentTime = Math.min(au.duration - 0.05, Math.max(0, frac * au.duration));
         }
-      } catch (e) {}
-      pipe.index = idx;
-      listenCaptionSafe(segs[idx].text || '');
-      updateTranscriptActive();
-      try { var p = au.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
-      return;
-    }
-    if (idx === Number(pipe.index || 0)) {
-      try { au.currentTime = 0; var p2 = au.play(); if (p2 && p2.catch) p2.catch(function () {}); } catch (e) {}
-      return;
-    }
-    var newToken = ++st.token;
-    pipe.token = newToken;
-    pipe.index = idx;
-    pipe.combinedTail = false;
-    try { au.onended = null; au.onerror = null; au.ontimeupdate = null; au.pause(); } catch (e) {}
-    listenCaptionSafe(segs[idx].text || '');
-    renderListenTranscript(true);
-    var data = pipe.items && pipe.items[idx];
-    if (!data) {
-      if (pipe.prefetch && pipe.prefetch[idx]) data = await pipe.prefetch[idx];
-      else if (pipe.segments && pipe.segments[idx] && pipe.segments[idx].text) {
-        data = await fetchListenSentenceText(pipe.segments[idx].text, speed);
-      } else if (pipe.msgId) {
-        data = await fetchListenPart(pipe, idx, speed);
       }
-    }
-    if (newToken !== st.token || listenPipe !== pipe) return;
-    if (!data) { listenCaptionSafe('Could not load that part.'); return; }
-    pipe.items[idx] = data;
-    startListenSegment(pipe, idx, speed, newToken);
+    } catch (e) {}
+    pipe.index = idx;
+    listenCaptionSafe(segs[idx].text || '');
+    updateTranscriptActive();
+    try { var p = au.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
   }
   function buildExportData() {
     var st = getListenState();
@@ -843,63 +739,11 @@
   }
 
   function clearListenPipe() {
-    if (listenPipe) {
-      try { listenPipe.prefetch = {}; } catch (e) {}
-    }
     listenPipe = null;
     var list = byId('listenTranscriptList');
     if (list) { list.dataset.sig = ''; }
   }
 
-  async function fetchListenSentenceText(text, speed) {
-    try {
-      var res = await apiJsonSafe('/api/tts', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: String(text || ''), speed: speed })
-      });
-      if (res && res.ok && res.data && res.data.audio_b64) {
-        return { audio_b64: res.data.audio_b64, adur: res.data.audio_sec || 0, speed: res.data.speed || speed, timing: res.data.timing || null, text: text };
-      }
-      return null;
-    } catch (e) { return null; }
-  }
-  async function fetchListenPart(pipe, idx, speed) {
-    if (!pipe || !pipe.msgId) return null;
-    try {
-      var qs = 'seg=' + encodeURIComponent(String(idx)) +
-        '&message_id=' + encodeURIComponent(String(pipe.msgId)) +
-        '&speed=' + encodeURIComponent(String(speed));
-      var lang = pipe.language || pipe.lang ||
-        (pipe.item && (pipe.item.voice_language || pipe.item.language)) || '';
-      if (lang) qs += '&language=' + encodeURIComponent(String(lang));
-      var res = await apiJsonSafe('/api/tts?' + qs);
-      if (res && res.ok && res.data && res.data.audio_b64) {
-        if (res.data.text && pipe.segments[idx] && !pipe.segments[idx].text) pipe.segments[idx].text = res.data.text;
-        return { audio_b64: res.data.audio_b64, adur: res.data.adur || res.data.audio_sec || 0, speed: res.data.speed || speed, timing: res.data.timing || null, text: res.data.text || '' };
-      }
-      return null;
-    } catch (e) { return null; }
-  }
-  function prefetchListenSegment(pipe, idx, speed) {
-    if (!pipe || idx < 0) return null;
-    if (pipe.segments && idx >= pipe.segments.length && !pipe.msgId) return null;
-    if (pipe.items && pipe.items[idx]) return Promise.resolve(pipe.items[idx]);
-    if (pipe.prefetch && pipe.prefetch[idx]) return pipe.prefetch[idx];
-    if (pipe.msgId && (!pipe.segments || !pipe.segments[idx] || !pipe.segments[idx].text)) {
-      if (typeof pipe.partCount === 'number' && idx >= pipe.partCount) return null;
-      if (pipe.maxPart !== undefined && idx > pipe.maxPart) return null;
-    }
-    var seg = pipe.segments ? pipe.segments[idx] : null;
-    if (seg && !seg.text && pipe.msgId) {
-      var p = fetchListenPart(pipe, idx, speed);
-      pipe.prefetch[idx] = p;
-      return p;
-    }
-    if (!seg || !seg.text) return null;
-    var sp = fetchListenSentenceText(seg.text, speed);
-    pipe.prefetch[idx] = sp;
-    return sp;
-  }
   function updateListenTranscriptSegments(pipe) {
     var st = getListenState();
     if (!pipe || !st) return;
@@ -917,65 +761,7 @@
     st.segments = display;
     renderListenTranscript(true);
   }
-  function startListenSegment(pipe, idx, speed, token) {
-    var st = getListenState();
-    var au = getListenAudio();
-    if (!st || !au || !pipe) return;
-    if (token == null) token = pipe.token;
-    if (token !== st.token) return;
-    var data = pipe.items[idx];
-    if (!data || !data.audio_b64) {
-      st.loading = false; st.playing = false; st.paused = false;
-      st.error = 'Voice is unavailable right now.';
-      listenCaptionSafe('Could not read that aloud: ' + st.error);
-      listenRenderSafe();
-      return;
-    }
-    pipe.index = idx;
-    st.segments = st.segments || [];
-    var segText = (pipe.segments && pipe.segments[idx] && pipe.segments[idx].text) || data.text || '';
-    st.loading = false;
-    st.playing = true;
-    st.paused = false;
-    st.error = '';
-    listenCaptionSafe(segText);
-    updateTranscriptActive();
-    try { au.onended = null; au.onerror = null; au.ontimeupdate = null; } catch (e) {}
-    au.onended = function () {
-      if (token !== st.token || listenPipe !== pipe) return;
-      listenAdvance(pipe, token, speed);
-    };
-    au.onerror = function () {
-      if (token !== st.token || listenPipe !== pipe) return;
-      handleListenSegmentError(pipe, token, speed, idx);
-    };
-    au.ontimeupdate = function () {
-      if (token !== st.token || listenPipe !== pipe) return;
-      if (segText) listenCaptionSafe(segText);
-    };
-    au.src = 'data:audio/wav;base64,' + data.audio_b64;
-    var base = normalizeSpeedSafe(data.speed == null ? speed : data.speed);
-    try {
-      au.defaultPlaybackRate = playbackRateSafe(getVoiceSpeed(), base);
-      au.playbackRate = playbackRateSafe(getVoiceSpeed(), base);
-    } catch (e) {}
-    applyPitchSafe(au);
-    try { au.currentTime = 0; } catch (e) {}
-    listenRenderSafe();
-    var playing;
-    try { playing = au.play(); } catch (e) { playing = Promise.reject(e); }
-    Promise.resolve(playing).then(function () {
-      if (token !== st.token || listenPipe !== pipe) return;
-      st.loading = false; st.playing = true; st.paused = false;
-      listenRenderSafe();
-    }).catch(function () {
-      if (token !== st.token || listenPipe !== pipe) return;
-      st.loading = false; st.playing = false; st.paused = true;
-      listenRenderSafe();
-      toastMsg('Audio was blocked. Press Play on the Listen bar.');
-    });
-    prefetchListenSegment(pipe, idx + 1, speed);
-  }
+
   function finishListenChain(token) {
     var st = getListenState();
     if (!st || token !== st.token) return;
@@ -992,60 +778,24 @@
     listenRenderSafe();
     listenCaptionSafe('');
   }
-  async function listenAdvance(pipe, token, speed) {
-    var st = getListenState();
-    if (!st || token !== st.token || listenPipe !== pipe) return;
-    if (pipe.combinedTail) { finishListenChain(token); return; }
-    var next = Number(pipe.index || 0) + 1;
-    var segCount = pipe.segments ? pipe.segments.length : 0;
-    if (pipe.msgId && typeof pipe.partCount === 'number' && segCount < pipe.partCount) segCount = pipe.partCount;
-    if (next >= segCount) { finishListenChain(token); return; }
-    var data = pipe.items && pipe.items[next];
-    if (!data) data = prefetchListenSegment(pipe, next, speed) ? await prefetchListenSegment(pipe, next, speed) : null;
-    if (token !== st.token || listenPipe !== pipe) return;
-    if (data && data.audio_b64) {
-      pipe.items[next] = data;
-      startListenSegment(pipe, next, speed, token);
-      prefetchListenSegment(pipe, next + 1, speed);
-      return;
-    }
-    handleListenSegmentError(pipe, token, speed, next);
-  }
-  async function handleListenSegmentError(pipe, token, speed, idx) {
-    var st = getListenState();
-    if (!st || token !== st.token || listenPipe !== pipe) return;
-    var tailParts = [];
-    for (var k = idx; k < pipe.segments.length; k++) {
-      if (pipe.segments[k] && pipe.segments[k].text) tailParts.push(pipe.segments[k].text);
-    }
-    var tail = tailParts.join(' ').trim();
-    if (tail && !pipe.combinedTail) {
-      var data = await fetchListenSentenceText(tail, speed);
-      if (token !== st.token || listenPipe !== pipe) return;
-      if (data && data.audio_b64) {
-        pipe.combinedTail = true;
-        pipe.items[idx] = data;
-        startListenSegment(pipe, idx, speed, token);
-        return;
-      }
-    }
-    st.loading = false; st.playing = false; st.paused = false;
-    st.error = 'Audio playback failed.';
-    listenCaptionSafe('Audio playback failed.');
-    listenRenderSafe();
-  }
-  async function legacyListenPlay(pipe, item, speed, token) {
+
+  async function playListenItem(pipe, item, speed, token) {
     var st = getListenState();
     if (!st || token !== st.token) return;
     var res;
     try {
       var listenText = String(item.text || '').trim();
+      var itemLang = pipeLanguage(pipe);
       if (listenText) {
-        res = await apiJsonSafe('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: listenText, speed: speed }) });
+        var textPayload = { text: listenText, speed: speed };
+        if (itemLang) textPayload.language = String(itemLang);
+        res = await ttsAsyncSafe(textPayload);
       } else if (item.messageId !== null && item.messageId !== undefined) {
-        res = await apiJsonSafe('/api/tts?message_id=' + encodeURIComponent(String(item.messageId)) + '&speed=' + encodeURIComponent(String(speed)));
+        var msgPayload = { message_id: Number(item.messageId), speed: speed };
+        if (itemLang) msgPayload.language = String(itemLang);
+        res = await ttsAsyncSafe(msgPayload);
       } else {
-        res = await apiJsonSafe('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: '', speed: speed }) });
+        res = { ok: false, status: 400, data: { ok: false, error: 'There is no answer text to read yet.' } };
       }
     } catch (e) { res = { ok: false, data: { error: 'Voice is unavailable right now.' } }; }
     if (token !== st.token) return;
@@ -1059,23 +809,30 @@
     }
     var d = res.data;
     var text = String(d.text || item.text || '');
-    pipe.legacySingle = true;
-    pipe.segments = [{ i: 0, text: text, start: d.timing && Array.isArray(d.timing.segments) && d.timing.segments[0] ? d.timing.segments[0].start : null, end: null }];
+    var timingSegs = (d.timing && Array.isArray(d.timing.segments)) ? d.timing.segments : [];
+    var segments = [];
     if (Array.isArray(d.segments) && d.segments.length) {
-      pipe.segments = d.segments.map(function (s, i) { return { i: i, text: String(s.text || ''), start: s.start, end: s.end }; });
+      segments = d.segments.map(function (s, i) { return { i: i, text: String(s.text || ''), start: s.start, end: s.end }; });
     } else if (text) {
       var parts = splitSentences(text);
-      if (parts.length > 1) pipe.segments = parts.map(function (t, i) { return { i: i, text: t, start: null, end: null }; });
+      if (parts.length > 1) {
+        segments = parts.map(function (t, i) {
+          var ts = timingSegs[i] || null;
+          return { i: i, text: t, start: ts && typeof ts.start === 'number' ? ts.start : null, end: ts && typeof ts.end === 'number' ? ts.end : null };
+        });
+      } else {
+        segments = [{ i: 0, text: text, start: timingSegs[0] && typeof timingSegs[0].start === 'number' ? timingSegs[0].start : null, end: null }];
+      }
     }
+    pipe.segments = segments;
     st.duration = Number(d.audio_sec) || 0;
-    pipe.items = [{ audio_b64: d.audio_b64, adur: d.audio_sec || 0, speed: d.speed || speed, timing: d.timing || null, text: text }];
     updateListenTranscriptSegments(pipe);
     var au = getListenAudio();
     if (!au) return;
     st.loading = false; st.playing = true; st.paused = false; st.error = '';
     try { au.onended = null; au.onerror = null; au.ontimeupdate = null; } catch (e) {}
     var segs = pipe.segments || [];
-    function updateLegacyPos(t) {
+    function updateReplyPos(t) {
       var curIdx = 0;
       var dur = (isFinite(au.duration) && au.duration > 0) ? au.duration : (Number(st.duration) || 0);
       if (segs.length > 1) {
@@ -1100,7 +857,7 @@
       listenCaptionSafe('Audio playback failed.');
       listenRenderSafe();
     };
-    au.ontimeupdate = function () { if (token !== st.token || listenPipe !== pipe) return; updateLegacyPos(Number(au.currentTime) || 0); };
+    au.ontimeupdate = function () { if (token !== st.token || listenPipe !== pipe) return; updateReplyPos(Number(au.currentTime) || 0); };
     au.src = 'data:audio/wav;base64,' + d.audio_b64;
     var base = normalizeSpeedSafe(d.speed == null ? speed : d.speed);
     try { au.defaultPlaybackRate = playbackRateSafe(getVoiceSpeed(), base); au.playbackRate = playbackRateSafe(getVoiceSpeed(), base); } catch (e) {}
@@ -1138,23 +895,18 @@
     listenCaptionSafe('');
     listenRenderSafe();
     var speed = normalizeSpeedSafe(getVoiceSpeed());
-    var pipe = { token: token, item: item, segments: [], index: 0, items: {}, prefetch: {}, legacySingle: false, combinedTail: false, msgId: item.messageId, partCount: null };
+    var pipe = { token: token, item: item, segments: [], index: 0 };
     listenPipe = pipe;
     renderListenTranscript(true);
     var texts = item.text ? splitSentences(item.text) : [];
     if (texts.length) {
       pipe.segments = texts.map(function (t, idx) { return { i: idx, text: t, start: null, end: null }; });
       updateListenTranscriptSegments(pipe);
-      // One continuous synthesis for the whole reply (cloud MiMo latency makes
-      // sentence-by-sentence synthesis pause between sentences). Sentence
-      // segments stay in the transcript and seek/caption off the timing metadata.
-      await legacyListenPlay(pipe, item, speed, token);
-      return;
     }
     // Cloud MiMo latency makes sentence-by-sentence synthesis pause between every
     // sentence; listen to one continuous whole-reply WAV and keep sentence segments
     // only for captions, transcript seeking and TXT/SRT export.
-    await legacyListenPlay(pipe, item, speed, token);
+    await playListenItem(pipe, item, speed, token);
   }
 
   // ── Reading and speaking lab enhancements ───────────────────────────────
@@ -1462,6 +1214,27 @@
     var p = drillPayload();
     var payload = Object.assign({ language: p.language, level: p.level, scenario: p.scenario }, extra || {});
     if (p.drill_id) payload.drill_id = p.drill_id;
+    if (payload.audio_b64) {
+      var audioPayload = { audio_b64: payload.audio_b64, mime: payload.mime || 'audio/webm', language: p.language };
+      delete payload.audio_b64; delete payload.mime;
+      drillState.busy = true; drillState.status = 'Transcribing...';
+      renderDrillState();
+      if (!window.ZivoEta || typeof window.ZivoEta.asrTextAsync !== 'function') {
+        drillState.busy = false; drillState.status = 'Could not transcribe that recording.'; renderDrillState(); return;
+      }
+      window.ZivoEta.asrTextAsync(audioPayload).then(function (tr) {
+        drillState.busy = false;
+        if (!tr || !tr.ok || !String(tr.text || '').trim()) {
+          drillState.status = 'Could not hear that. Type your answer instead.';
+          renderDrillState(); return;
+        }
+        payload.learner_text = String(tr.text).trim();
+        submitDrill(payload);
+      }).catch(function () {
+        drillState.busy = false; drillState.status = 'Could not transcribe that recording.'; renderDrillState();
+      });
+      return;
+    }
     drillState.busy = true; drillState.status = 'Zivo is replying...';
     renderDrillState();
     apiJsonSafe('/api/language/drill/answer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
@@ -2074,7 +1847,7 @@
     if (!clean) return;
     stopSrSpeech();
     var seq = Number(srState.speechSeq) || 0;
-    apiJsonSafe('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: clean.slice(0, 6000), speed: 1 }) })
+    ttsAsyncSafe({ text: clean.slice(0, 6000), speed: 1 })
       .then(function (res) {
         if (seq !== srState.speechSeq || !srPanelOpen()) return;
         if (res && res.ok && res.data && res.data.audio_b64) {
@@ -2443,8 +2216,7 @@
     var text = SAMPLE_TEXT[language] || SAMPLE_TEXT.en;
     var voice = String(voiceId || '').trim();
     if (!voice) voice = currentSpokenVoiceSafe();
-    return apiJsonSafe('/api/tts', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: text, voice: voice, language: language, speed: 1 }) }).then(function (res) {
+    return ttsAsyncSafe({ text: text, voice: voice, language: language, speed: 1 }).then(function (res) {
       if (res && res.ok && res.data && res.data.audio_b64) {
         if (res.data.voice_fallback && language === 'es') toastMsg('Spanish uses the English fallback voice for now.');
         return playAudioB64(res.data.audio_b64, { speed: 1 });
@@ -2579,8 +2351,6 @@
   function install() {
     try { injectStyles(); } catch (e) {}
     try { readCaptionPrefs(); applyCaptionPrefs(); } catch (e) {}
-    try { installFetchWrapper(); } catch (e) {}
-    try { installPlayAnswerWrapper(); } catch (e) {}
     try {
       if (typeof window.listenPlayIndex === 'function' && !window.__zivoListenWrapped) {
         window.__zivoListenWrapped = true;
@@ -2609,7 +2379,7 @@
           return { transcriptOpen: !!(byId('listenTranscriptPanel') && !byId('listenTranscriptPanel').hidden),
             caption: { size: captionPrefs.size, contrast: captionPrefs.contrast },
             spokenReviewOpen: srPanelOpen(), spokenReviewPhase: srState.phase,
-            noteListenWrapped: !!window.__zivoListenWrapped, playAnswerWrapped: !!window.__zivoPlayAnswerWrapped };
+            noteListenWrapped: !!window.__zivoListenWrapped };
         }
       };
     } catch (e) {}

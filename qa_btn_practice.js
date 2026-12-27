@@ -89,48 +89,76 @@ const seed = JSON.parse(db("exec(open('qa_seed_buttons.py').read())").split('\n'
 
   // ── Packs tab ────────────────────────────────────────────────────────
   await ev("document.getElementById('prTab-packs').click()");
-  const packsOk = await waitFor("!!document.getElementById('prPackGenerate') && document.getElementById('prPackDoc').options.length >= 4 && /Quiz pack #/.test(document.getElementById('prBody').textContent)", 7000);
+  const packsOk = await waitFor("!!document.getElementById('prMcqRoot') && !!document.getElementById('prSavedPacksSection') && document.querySelectorAll('#mcqSourceDocs .mcq-doc-row').length >= 4 && /Seeded cells pack/.test(document.getElementById('prSavedPacksSection').textContent)", 7000);
   await sleep(250);
-  const pk0 = await ev("({ docs: [...document.querySelectorAll('#prPackDoc option')].map(o => o.textContent), groups: [...document.querySelectorAll('#prBody .pr-row')].filter(r => /Quiz pack #/.test(r.textContent)).map(r => r.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110)), status: (document.getElementById('prPackStatus')||{}).textContent })");
-  await ev("document.getElementById('prPackGenerate').click()"); await sleep(220);
-  const pkErr = await ev("({ text: document.getElementById('prPackStatus').textContent, err: /is-error/.test(document.getElementById('prPackStatus').className), calls: window.__calls.filter(c => c.u === '/api/quiz_packs').length })");
-  // mock generation with delay; while pending switch to plan tab -> must not steal tab back
+  const pk0 = await ev("({ docs: [...document.querySelectorAll('#mcqSourceDocs .mcq-doc-name')].map(o => o.textContent), groups: [...document.querySelectorAll('#prSavedPacksSection .mcq-pack-card')].map(r => r.textContent.replace(/\\s+/g, ' ').trim().slice(0, 110)), phase: document.getElementById('prMcqRoot').dataset.phase })");
+  await ev("document.getElementById('mcqAnalyzeBtn').click()"); await sleep(220);
+  const pkErr = await ev("({ text: (document.querySelector('#mcqStepHost .pr-status.is-error')||{}).textContent || '', calls: window.__calls.filter(c => c.u === '/api/mcq/analyze').length })");
+  // mock analyze + generation with delay; while pending switch to plan tab -> must not steal tab back
   const seedQuizIds = await ev("(async () => { const d = await (await window.__origF('/api/banks?kind=quiz&limit=50')).json(); return d.items.filter(x => x.pack_id).slice(0, 2).map(x => x.id); })()");
   await ev(`(() => {
-    window.__mocks['/api/quiz_packs'] = { method: 'POST', fn: null };
-    window.__mocks['/api/quiz_packs'] = function (u, m, body) {
-      window.__packBody = body;
-      return new Promise(function (res) { setTimeout(function () { res({ ok: true, pack_id: 99, title: 'QA generated pack', topic: 'Cells', source_name: 'typed notes', total_items: 2, added: 2, duplicates: 0, items: [{ id: ${seedQuizIds[0]}, kind: 'quiz', topic: 'Cells', prompt: 'Generated question one?', options: ['A1', 'B1', 'C1', 'D1'], answer: 1, explanation: 'Because B1.' }, { id: ${seedQuizIds[1]}, kind: 'quiz', topic: 'Cells', prompt: 'Generated question two?', options: ['A2', 'B2', 'C2', 'D2'], answer: 2, explanation: 'Because C2.' }] }); }, 600); });
+    window.__mcqReady = false;
+    window.__mcqJobBody = null;
+    window.__mocks['/api/mcq/analyze'] = function () {
+      return { ok: true, sources: [{ document_id: 'text', filename: 'Pasted notes', format: 'md', chars: 64, words: 140, warnings: [], sections: [{ id: 'sec-1', label: 'Pasted notes', words: 140, kind: 'section', ordinal: 1, empty: false }] }], profiles: [{ id: 'custom', label: 'Custom', options_count: 4, words_per_mcq: 140, notes: '' }], estimate: { words: 140, words_per_mcq: 140, estimated_capacity: 1 }, quota: {} };
+    };
+    window.__mocks['/api/quiz_packs'] = function (u, m) {
+      if (m === 'POST') return { ok: false, error: 'Unexpected POST' };
+      const packs = [{ id: 1, title: 'Seeded cells pack', topic: 'Cells', status: 'ready', item_count: 2, exam_profile: 'custom', created_at: '2026-12-20T00:00:00Z' }];
+      if (window.__mcqReady) packs.unshift({ id: 99, title: 'QA generated pack', topic: 'Cells', status: 'ready', item_count: 2, exam_profile: 'custom', created_at: '2026-12-21T00:00:00Z' });
+      return { ok: true, packs: packs, total: packs.length };
+    };
+    window.__mocks['/api/banks?kind=quiz&pack_id=99'] = function () {
+      return { ok: true, total: 2, items: [{ id: ${seedQuizIds[0]} }, { id: ${seedQuizIds[1]} }] };
+    };
+    window.__mocks['/api/mcq/jobs'] = function (u, m, body) {
+      if (m === 'GET' && u.indexOf('/api/mcq/jobs?active=1') === 0) return { ok: true, jobs: [] };
+      if (m === 'POST' && u === '/api/mcq/jobs') {
+        window.__mcqJobBody = body;
+        return new Promise(function (res) { setTimeout(function () { res({ ok: true, job: { id: 'qa' + Date.now().toString(36), status: 'pending', progress: 5, detail: { message: 'Queued for generation', saved: 0, target: 2 } } }); }, 500); });
+      }
+      if (m === 'GET' && u.indexOf('/api/mcq/jobs/') === 0) {
+        if (!window.__mcqReady) return { ok: true, job: { id: 'qa', status: 'running', progress: 40, detail: { message: 'Writing MCQs', saved: 0, target: 2 } }, pack: null };
+        return { ok: true, job: { id: 'qa', status: 'ready', progress: 100, result: { requested: 2, saved: 2, duplicates: 0, dropped: 0 }, detail: { message: 'Done', saved: 2, target: 2 } }, pack: { id: 99, title: 'QA generated pack', topic: 'Cells', status: 'ready', item_count: 2 } };
+      }
+      return { ok: false, error: 'Unexpected jobs call' };
     };
     return true;
   })()`);
-  await ev("(() => { const t = document.getElementById('prPackText'); t.value = 'Cells are the basic units of life and mitochondria make ATP.'; t.dispatchEvent(new Event('input', { bubbles: true })); })()");
-  await ev("document.getElementById('prPackGenerate').click()"); await sleep(160);
-  const pkBusy = await ev("({ btn: document.querySelector('#prPackGenerate span').textContent, dis: document.getElementById('prPackGenerate').disabled, status: document.getElementById('prPackStatus').textContent })");
+  await ev("(() => { const t = document.getElementById('mcqNotes'); t.value = 'Cells are the basic units of life and mitochondria make ATP.'; t.dispatchEvent(new Event('input', { bubbles: true })); document.getElementById('mcqAnalyzeBtn').click(); return true; })()");
+  const mapReady = await waitFor("!!document.getElementById('mcqMapNext') && !document.getElementById('mcqMapNext').disabled && /Pasted notes/.test(document.getElementById('mcqStepHost').textContent)", 5000);
+  await ev("document.getElementById('mcqMapNext').click()");
+  const profileReady = await waitFor("!!document.getElementById('mcqProfileNext') && !!document.getElementById('mcqTitle')", 5000);
+  await ev("(() => { const t = document.getElementById('mcqTitle'); t.value = 'QA generated pack'; t.dispatchEvent(new Event('input', { bubbles: true })); document.getElementById('mcqProfileNext').click(); return true; })()");
+  const countReady = await waitFor("!!document.getElementById('mcqStartJob')", 5000);
+  await ev("document.getElementById('mcqStartJob').click()"); await sleep(120);
+  const pkBusy = await ev("({ btn: (document.querySelector('#mcqStartJob span')||document.querySelector('#mcqStartJob')||{}).textContent || '', dis: (document.getElementById('mcqStartJob')||{}).disabled || false, submitting: !!document.querySelector('#mcqStepHost .pr-status') })");
+  await waitFor("!!document.getElementById('mcqJobCard')", 4000);
   await ev("document.getElementById('prTab-plan').click()");
   await waitFor("document.body.dataset.page === 'practice' && !!document.getElementById('prPlanGenerate')", 6000);
-  await waitFor("!!window.__packBody", 3000); await sleep(900);
-  const afterPack = await ev("({ tab: practiceState.tab, pageTab: (document.querySelector('.pr-tab.is-active')||{}).id, lastPack: practiceState.packs.lastPack && practiceState.packs.lastPack.title, planVisible: !!document.getElementById('prPlanGenerate'), packsVisible: !!document.getElementById('prPackGenerate'), status: practiceState.packs.status, toast: (document.querySelector('.toast')||{}).textContent || '' })");
-  // back to packs: last pack card appears, has Practice button; double click guard checked with real exam
+  await waitFor("!!window.__mcqJobBody", 3000); await sleep(1300);
+  const afterPack = await ev("({ tab: practiceState.tab, pageTab: (document.querySelector('.pr-tab.is-active')||{}).id, jobRunning: ZivoMcqStudio.state().phase === 'progress' && ZivoMcqStudio.state().job && ZivoMcqStudio.state().job.status === 'running', planVisible: !!document.getElementById('prPlanGenerate'), packsVisible: !!document.getElementById('mcqStartJob') || !!document.getElementById('mcqJobCard'), toast: (document.querySelector('.toast')||{}).textContent || '' })");
+  await ev("window.__mcqReady = true");
+  await sleep(1600);
   await ev("document.getElementById('prTab-packs').click()");
-  const lastPackOk = await waitFor("!!document.getElementById('prLastPackPractice') && /QA generated pack/.test(document.getElementById('prBody').textContent) && /Generated question one/.test(document.getElementById('prBody').textContent)", 7000);
+  const lastPackOk = await waitFor("!!document.getElementById('mcqResultCard') && /QA generated pack/.test(document.getElementById('prSavedPacksSection').textContent) && document.querySelectorAll('#prSavedPacksSection .mcq-pack-card').length >= 2", 7000);
   await sleep(250);
-  // double-click Practice this pack -> only one POST /api/exams
+  // double-click Practice on the generated saved pack -> only one POST /api/exams
   const examsBefore = await ev("(async () => (await (await window.__origF('/api/exams')).json()).exams.length)()");
   const callsBefore = await ev("window.__calls.filter(c => c.u === '/api/exams' && c.m === 'POST').length");
-  await ev("(() => { const b = document.getElementById('prLastPackPractice'); b.click(); b.click(); return true; })()");
+  await ev("(() => { const row = [...document.querySelectorAll('#prSavedPacksSection .mcq-pack-card')].find(r => /QA generated pack/.test(r.textContent)); const b = [...row.querySelectorAll('.pr-row-side .pg-btn')].find(x => /^Practice$/.test(x.textContent.trim())); b.click(); b.click(); return true; })()");
   const packExamOk = await waitFor("ZivoExam.state().open && ZivoExam.state().status === 'active' && !ZivoExam.state().loading && ZivoExam.state().itemCount === 2", 8000);
   await sleep(350);
-  const packExam = await ev("({ state: ZivoExam.state(), posts: window.__calls.filter(c => c.u === '/api/exams' && c.m === 'POST').length - " + callsBefore + ", body: window.__packBody })");
+  const packExam = await ev("({ state: ZivoExam.state(), posts: window.__calls.filter(c => c.u === '/api/exams' && c.m === 'POST').length - " + callsBefore + ", body: window.__mcqJobBody })");
   await ev("document.getElementById('examClose').click()"); await sleep(450);
   const examsAfter = await ev("(async () => (await (await window.__origF('/api/exams')).json()).exams.length)()");
-  check('Quiz packs: docs + saved pack groups load; empty input is rejected without a POST; generating shows busy state and does NOT steal the active tab if the learner switches away; returning to Packs shows the last pack, and double-clicking Practice this pack starts exactly one 2-question exam',
-    packsOk && pk0.docs.some(t => /btn-notes.png/.test(t)) && pk0.docs.some(t => /btn-scores.csv/.test(t)) && pk0.groups.length === 1 && /Quiz pack #/.test(pk0.groups[0]) &&
-    /Pick a shelf document|paste/.test(pkErr.text || '') && pkErr.err && pkErr.calls === 0 &&
-    pkBusy.dis === true && /Writing quiz pack/.test(pkBusy.btn || '') && /Pi is writing/.test(pkBusy.status || '') &&
-    pkBusy && afterPack.tab === 'plan' && afterPack.pageTab === 'prTab-plan' && afterPack.lastPack === 'QA generated pack' && afterPack.planVisible === true && afterPack.packsVisible === false && /Quiz pack ready: 2 questions/.test(afterPack.status || '') && /Quiz pack ready/.test(afterPack.toast || '') &&
-    lastPackOk && packExamOk && packExam.posts === 1 && packExam.state.itemCount === 2 && packExam.body && packExam.body.text && /cells are the basic units/i.test(packExam.body.text) && packExam.body.count === 5 && examAfterDiff(examsAfter, examsBefore) === 1,
-    JSON.stringify({ packsOk, pk0, pkErr, pkBusy, afterPack, lastPackOk, packExamOk, packExam: { posts: packExam.posts, itemCount: packExam.state.itemCount, body: packExam.body }, examsBefore, examsAfter }));
+  check('MCQ Studio: shelf docs + saved packs load; empty input is rejected without analyze; analyze -> scope -> profile -> count starts a generation job, does NOT steal the active tab when the learner switches away, returning shows the saved pack, and double-clicking Practice starts exactly one 2-question exam',
+    packsOk && pk0.docs.some(t => /btn-notes.png/.test(t)) && pk0.docs.some(t => /btn-scores.csv/.test(t)) && pk0.groups.length === 1 && /Seeded cells pack/.test(pk0.groups[0]) && pk0.phase === 'source' &&
+    /Choose a shelf document|paste/.test(pkErr.text || '') && pkErr.calls === 0 &&
+    mapReady && profileReady && countReady && pkBusy.dis === true && /Starting job/.test(pkBusy.btn || '') &&
+    afterPack.tab === 'plan' && afterPack.pageTab === 'prTab-plan' && afterPack.jobRunning && afterPack.planVisible === true && afterPack.packsVisible === false &&
+    lastPackOk && packExamOk && packExam.posts === 1 && packExam.state.itemCount === 2 && packExam.body && packExam.body.scope && packExam.body.scope.text && /cells are the basic units/i.test(packExam.body.scope.text) && packExam.body.title === 'QA generated pack' && packExam.body.profile_id === 'custom' && examAfterDiff(examsAfter, examsBefore) === 1,
+    JSON.stringify({ packsOk, pk0, pkErr, mapReady, profileReady, countReady, pkBusy, afterPack, lastPackOk, packExamOk, packExam: { posts: packExam.posts, itemCount: packExam.state.itemCount, body: packExam.body }, examsBefore, examsAfter }));
   function examAfterDiff(a, b) { return a - b; }
 
   // ── Study plan + LMS + calendar ──────────────────────────────────────

@@ -201,13 +201,13 @@ class FromUrlRouteTests(FeatureDbBase):
         for payload in ("bad", {}, {"url": ""}, {"url": 123}, {"url": "ftp://example.com/x"}, {"url": "http://127.0.0.1/x"}):
             h = FakeHandler("/api/documents/from_url")
             data = payload if isinstance(payload, dict) else payload
-            self.assertTrue(feature_sources.handle_post_json(h, "/api/documents/from_url", data))
+            feature_sources._handle_import_url(h, data)
             self.assertEqual(h.sent[0], 400, repr(payload))
             self.assertFalse(h.sent[1]["ok"])
         with mock.patch.object(web_research, "validate_public_url", side_effect=lambda u: u), \
              mock.patch.object(web_research, "fetch_url", side_effect=lambda url, max_chars=190000: ok_fetch(url)):
             h = FakeHandler("/api/documents/from_url")
-            self.assertTrue(feature_sources.handle_post_json(h, "/api/documents/from_url", {"url": "https://www.example.com/plant/?utm_source=x"}))
+            feature_sources._handle_import_url(h, {"url": "https://www.example.com/plant/?utm_source=x"})
             self.assertEqual(h.sent[0], 200)
             body = h.sent[1]
             self.assertTrue(body["ok"])
@@ -216,34 +216,34 @@ class FromUrlRouteTests(FeatureDbBase):
             self.assertEqual(body["document"]["source"], "web")
             self.assertEqual(body["document"]["filename"], "Plant energy.txt")
             h2 = FakeHandler("/api/documents/from_url")
-            self.assertTrue(feature_sources.handle_post_json(h2, "/api/documents/from_url", {"url": "https://example.com/plant"}))
+            feature_sources._handle_import_url(h2, {"url": "https://example.com/plant"})
             self.assertEqual(h2.sent[0], 200)
             self.assertTrue(h2.sent[1]["deduped"])
             self.assertFalse(h2.sent[1]["created"])
             self.assertEqual(h2.sent[1]["document"]["id"], body["document"]["id"])
         # Invalid collection id -> 400.
         h = FakeHandler("/api/documents/from_url")
-        self.assertTrue(feature_sources.handle_post_json(h, "/api/documents/from_url", {"url": "https://example.com/x", "collection_id": 99999}))
+        feature_sources._handle_import_url(h, {"url": "https://example.com/x", "collection_id": 99999})
         self.assertEqual(h.sent[0], 400)
         # 422 when the page has no readable text.
         with mock.patch.object(web_research, "validate_public_url", side_effect=lambda u: u), \
              mock.patch.object(web_research, "fetch_url", return_value={"ok": False, "error": "page had too little readable text (3 chars)"}):
             h = FakeHandler("/api/documents/from_url")
-            self.assertTrue(feature_sources.handle_post_json(h, "/api/documents/from_url", {"url": "https://example.com/empty"}))
+            feature_sources._handle_import_url(h, {"url": "https://example.com/empty"})
             self.assertEqual(h.sent[0], 422)
             self.assertEqual(h.sent[1]["error_code"], "no_text")
         # 502 for upstream failures.
         with mock.patch.object(web_research, "validate_public_url", side_effect=lambda u: u), \
              mock.patch.object(web_research, "fetch_url", return_value={"ok": False, "status": 503, "error": "HTTP 503"}):
             h = FakeHandler("/api/documents/from_url")
-            self.assertTrue(feature_sources.handle_post_json(h, "/api/documents/from_url", {"url": "https://example.com/down"}))
+            feature_sources._handle_import_url(h, {"url": "https://example.com/down"})
             self.assertEqual(h.sent[0], 502)
             self.assertEqual(h.sent[1]["error_code"], "upstream_error")
         # 400 for unsafe redirect target classification from fetch_url.
         with mock.patch.object(web_research, "validate_public_url", side_effect=lambda u: u), \
              mock.patch.object(web_research, "fetch_url", return_value={"ok": False, "error": "unsafe URL: private address"}):
             h = FakeHandler("/api/documents/from_url")
-            self.assertTrue(feature_sources.handle_post_json(h, "/api/documents/from_url", {"url": "https://example.com/redir"}))
+            feature_sources._handle_import_url(h, {"url": "https://example.com/redir"})
             self.assertEqual(h.sent[0], 400)
 
     def test_from_url_rate_limit_429_with_retry_after(self):
@@ -251,10 +251,10 @@ class FromUrlRouteTests(FeatureDbBase):
         with mock.patch.object(web_research, "validate_public_url", side_effect=lambda u: u), \
              mock.patch.object(web_research, "fetch_url", side_effect=lambda url, max_chars=190000: ok_fetch(url, text="Unique page text for %s about rivers and mountains." % url, title="Rate page")):
             h1 = FakeHandler("/api/documents/from_url")
-            self.assertTrue(feature_sources.handle_post_json(h1, "/api/documents/from_url", {"url": "https://example.com/r1"}))
+            feature_sources._handle_import_url(h1, {"url": "https://example.com/r1"})
             self.assertEqual(h1.sent[0], 200)
             h2 = FakeHandler("/api/documents/from_url")
-            self.assertTrue(feature_sources.handle_post_json(h2, "/api/documents/from_url", {"url": "https://example.com/r2"}))
+            feature_sources._handle_import_url(h2, {"url": "https://example.com/r2"})
             self.assertEqual(h2.sent[0], 429)
             self.assertTrue(h2.sent[1]["ok"] is False)
             self.assertGreater(h2.sent[1]["retry_after"], 0)
@@ -564,7 +564,7 @@ class FrontendSourcesFeatureTests(unittest.TestCase):
     def test_sources_js_contract_and_syntax(self):
         js = (ROOT / "web" / "features" / "sources.js").read_text(encoding="utf-8")
         for needle in (
-            "/api/documents/from_url", "/api/library/search", "/api/goal_spaces/", "/api/ingest/jobs/",
+            "documentsFromUrlAsync", "/api/library/search", "/api/goal_spaces/", "/api/ingest/jobs/",
             "/cancel", "zsAddLinkPanel", "zsAddLinkUrl", "zsAddLinkCollection", "zsLibPanel",
             "exclude_goal_document_ids", "inherit_goal_sources", "From goal", "zs-goal-chip",
             "Open original", "noopener noreferrer", "zs-source-badge", "zs-doc-search",

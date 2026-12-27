@@ -788,10 +788,6 @@ def handle_post_json(handler: Any, path: str, data: Any) -> bool:
     if path == "/api/upload":
         return _handle_audio_upload_json(handler, path, data)
 
-    if path == "/api/documents/from_url":
-        _handle_import_url(handler, data)
-        return True
-
     if _handle_focus_route(handler, path, data):
         return True
 

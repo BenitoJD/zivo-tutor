@@ -16,7 +16,7 @@
     pollTimer: 0, pollGen: 0, idempotencyKey: '', notice: ''
   };
   var mountedHost = null;
-  var renderLegacyCb = null;
+  var practiceBusy = false;
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -149,15 +149,12 @@
         return;
       }
       var f = arr[idx++];
-      var mime = f.type || 'application/octet-stream';
-      var url = '/api/upload?filename=' + encodeURIComponent(f.name || 'file') + '&mime=' + encodeURIComponent(mime);
       S.uploads.push({ name: f.name || 'file', state: 'Uploading…' });
       render();
-      fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': mime }, body: f })
-        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok && d.ok !== false, data: d, status: r.status }; }); })
+      window.ZivoEta.uploadFileAsync(f, { timeoutMs: 600000 })
         .then(function (res) {
           var u = S.uploads[S.uploads.length - 1];
-          if (res.ok) {
+          if (res.ok && res.data && res.data.ok !== false) {
             u.state = 'Ready';
             var did = (res.data && (res.data.document_id || res.data.id)) || '';
             if (did) { S.selectedDocs[String(did)] = true; markSourceChanged(); }
@@ -295,19 +292,21 @@
     }).catch(function () { S.submitting = false; S.actionError = 'Could not resume that pack.'; render(); });
   }
   function practicePack(pid, title) {
-    if (!pid) return;
+    if (!pid || practiceBusy) return;
+    practiceBusy = true;
     api('/api/banks?kind=quiz&pack_id=' + encodeURIComponent(String(pid)) + '&limit=50').then(function (res) {
-      if (!res.ok) { toastMsg(errText(res, 'Could not load pack questions.'), true); return; }
+      if (!res.ok) { practiceBusy = false; toastMsg(errText(res, 'Could not load pack questions.'), true); return; }
       var items = (res.data && Array.isArray(res.data.items)) ? res.data.items : [];
       var ids = items.map(function (x) { return Number(x.id); }).filter(function (n) { return isFinite(n) && n > 0; }).slice(0, 50);
-      if (!ids.length) { toastMsg('This pack has no quiz questions yet.'); return; }
+      if (!ids.length) { practiceBusy = false; toastMsg('This pack has no quiz questions yet.'); return; }
       var minutes = Math.max(5, Math.min(90, Math.ceil(ids.length * 45 / 60)));
-      if (typeof window.examStartRequest !== 'function') { toastMsg('Practice exam is unavailable right now.'); return; }
+      if (typeof window.examStartRequest !== 'function') { practiceBusy = false; toastMsg('Practice exam is unavailable right now.'); return; }
       window.examStartRequest({ title: String(title || 'MCQ pack practice').slice(0, 100), time_limit_sec: minutes * 60, count: ids.length, source: 'bank', bank_ids: ids }).then(function (out) {
+        practiceBusy = false;
         if (!out || !out.ok) { toastMsg((out && out.error) || 'Could not start practice.'); return; }
         if (typeof window.openExam === 'function') window.openExam(out.exam.id);
-      });
-    }).catch(function () { toastMsg('Could not load pack questions.'); });
+      }).catch(function () { practiceBusy = false; toastMsg('Could not start practice.'); });
+    }).catch(function () { practiceBusy = false; toastMsg('Could not load pack questions.'); });
   }
   function openBank(pack) {
     try {
@@ -648,17 +647,11 @@
     var live = el('div', 'sr-only'); live.id = 'mcqLive'; live.setAttribute('role', 'status'); live.setAttribute('aria-live', 'polite');
     live.textContent = S.phase === 'progress' && S.job ? (S.job.stage || 'Generating') : (titleMap[S.phase] || '');
     mountedHost.appendChild(live);
-    if (renderLegacyCb) {
-      var det = document.createElement('details'); det.id = 'prLegacyQuickPack'; det.className = 'mcq-legacy';
-      var sum = document.createElement('summary', '', 'Quick pack (max 12)'); det.appendChild(sum);
-      var inner = el('div', 'mcq-legacy-body'); det.appendChild(inner); mountedHost.appendChild(det);
-      renderLegacyCb(inner);
-    }
     // Restore focus target after step renders for keyboard users.
     try { var t = document.getElementById('mcqStepTitle'); if (t && document.activeElement && document.activeElement.id === 'mcqStepTitle') t.focus({ preventScroll: true }); } catch (e) {}
   }
-  function mount(host, legacyCb) {
-    mountedHost = host; renderLegacyCb = legacyCb || null;
+  function mount(host) {
+    mountedHost = host;
     if (!S.docs.length && !S.docsLoading) refreshDocList(); else render();
     refreshSavedPacks();
     adoptActiveJob();

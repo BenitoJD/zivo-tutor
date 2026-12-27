@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Workstream C feature routes: sentence TTS parts, voice review, recap cards,
-language drills, reading coach v2 persistence and audio lessons.
+"""Workstream C feature routes: voice review, recap cards, language drills,
+reading coach persistence and audio lessons.
 
 Routes are attached through feature_routes.py hooks. Every helper is defensive:
 feature code never imports tutor_app at module load time to avoid import cycles.
@@ -15,19 +15,16 @@ from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, urlparse
 
 import audio_lessons
-import cloud_speech
 import history_db
 import language_drills
 import reading_coach
 import speech_packs
-import tts_cache
 import voice_review
 
 PRIORITY = 50
 
 _LONG_DASH_RE = re.compile(r"[\u2012\u2013\u2014\u2015\u2212]")
 _DIGITS_RE = re.compile(r"^[0-9]{1,18}$")
-_SID_RE = re.compile(r"^[A-Za-z0-9_-]{4,80}$")
 
 
 def _send(handler: Any, code: int, body: Any) -> None:
@@ -76,31 +73,6 @@ def _quota_gate(handler: Any, kind: str, amount: int = 1) -> bool:
         return False
 
 
-def _voice_prefs() -> Tuple[Any, Any]:
-    try:
-        import tutor_app
-        fn = getattr(tutor_app, '_profile_voice_prefs', None)
-        if callable(fn):
-            return fn()
-    except Exception:
-        pass
-    return None, None
-
-
-def _clean_speed(raw: Any) -> float:
-    try:
-        import tutor_app
-        return float(tutor_app.clean_voice_speed(raw))
-    except Exception:
-        if raw is None or raw == '':
-            return 1.0
-        try:
-            val = float(raw)
-        except (TypeError, ValueError):
-            return 1.0
-        return round(max(0.5, min(2.0, val)), 2)
-
-
 def _transcribe_upload(audio_b64: str, mime: str, language: Optional[str] = None) -> Tuple[str, float, float]:
     import tutor_app
     fn = getattr(tutor_app, 'transcribe_upload', None)
@@ -124,148 +96,7 @@ def _transcribe_upload(audio_b64: str, mime: str, language: Optional[str] = None
     return str(res or ''), 0.0, 0.0
 
 
-# ── Sentence TTS part endpoint ──────────────────────────────────────────────
-def _resolve_tts_message(raw_mid: str) -> Tuple[Optional[int], Optional[Dict[str, Any]], str]:
-    """Return (code, message, error). code None means success."""
-    mid_s = raw_mid
-    sid = ''
-    if ':' in raw_mid:
-        sid_part, _, mid_part = raw_mid.partition(':')
-        if not _SID_RE.fullmatch(sid_part or ''):
-            return 400, None, 'message_id session prefix is invalid'
-        sid = sid_part
-        mid_s = mid_part
-    if not _DIGITS_RE.fullmatch(mid_s or ''):
-        return 400, None, 'message_id must be an integer'
-    mid = int(mid_s)
-    if mid <= 0:
-        return 400, None, 'message_id must be positive'
-    try:
-        msg = history_db.get_message_for_tts(mid)
-    except Exception as exc:
-        print('[voice] message lookup failed: %r' % (exc,), flush=True)
-        return 503, None, 'History database unavailable'
-    if not msg:
-        return 404, None, 'assistant message not found'
-    if sid and str(msg.get('session_id') or '') != sid:
-        return 404, None, 'assistant message not found'
-    return None, msg, ''
-
-
-def _tts_segments_for_message(content: str, speed: float, voice: str, lang: str) -> Tuple[List[Dict[str, Any]], str]:
-    effective_voice = cloud_speech.voice_for(voice, lang)
-    full_key = tts_cache.cache_key(content, speed, voice=effective_voice)
-    timing_hint = None
-    try:
-        cached_full = tts_cache.get_cached(full_key)
-        if cached_full:
-            timing_hint = cached_full.get('speech_timing')
-    except Exception:
-        timing_hint = None
-    segments = tts_cache.build_segment_list(content, timing_hint)
-    return segments, effective_voice
-
-
-def _synthesize_tts(handler: Any, text: str, speed: float, voice: str, lang: str) -> Tuple[Optional[Dict[str, Any]], bool]:
-    """Single-flight quota-aware synthesis: cache hits and coalesced waits charge zero."""
-    import tutor_app
-    effective_voice = cloud_speech.voice_for(voice, lang)
-    key = tts_cache.cache_key(text, speed, voice=effective_voice)
-    with tts_cache.key_flight(key):
-        cached = None
-        try:
-            cached = tts_cache.get_cached(key)
-        except Exception:
-            cached = None
-        if cached is None:
-            charge_text = text
-            try:
-                import speakable
-                charge_text = speakable.to_spoken_text(text) or text
-            except Exception:
-                charge_text = text
-            if not _quota_gate(handler, 'tts_chars', max(1, len(charge_text))):
-                return None, True
-        out = tutor_app.synthesize_cached(text, speed, voice=voice, lang=lang)
-        return out, False
-
-
-def _handle_tts_part(handler: Any, q: Dict[str, List[str]]) -> bool:
-    raw_part = _q1(q, 'part')
-    if raw_part == '':
-        _send(handler, 400, {'ok': False, 'error': 'part must be a non-negative integer'})
-        return True
-    if not _DIGITS_RE.fullmatch(raw_part):
-        # allow plain small integers only; reject negative and junk
-        if re.fullmatch(r'-?[0-9]+', raw_part):
-            _send(handler, 400, {'ok': False, 'error': 'part must be a non-negative integer'})
-        else:
-            _send(handler, 400, {'ok': False, 'error': 'part must be a non-negative integer'})
-        return True
-    part = int(raw_part)
-    raw_mid = _q1(q, 'message_id') or _q1(q, 'id')
-    if not raw_mid:
-        _send(handler, 400, {'ok': False, 'error': 'message_id is required'})
-        return True
-    code, msg, err = _resolve_tts_message(raw_mid)
-    if code:
-        _send(handler, code, {'ok': False, 'error': err})
-        return True
-    content = str((msg or {}).get('content') or '').strip()
-    if not content:
-        _send(handler, 400, {'ok': False, 'error': 'message has no text to speak'})
-        return True
-    mid = int((msg or {}).get('id') or 0)
-    speed = _clean_speed(_q1(q, 'speed') or None)
-    lang_q = _q1(q, 'lang') or _q1(q, 'language') or None
-    voice_q = _q1(q, 'voice') or None
-    if lang_q is None or voice_q is None:
-        p_lang, p_voice = _voice_prefs()
-        lang_q = lang_q if lang_q is not None else p_lang
-        voice_q = voice_q if voice_q is not None else p_voice
-    cfg = speech_packs.resolve_voice(lang_q, voice_q)
-    segments, _effective = _tts_segments_for_message(content, speed, cfg['voice'], cfg['lang'])
-    part_count = len(segments)
-    if part_count == 0:
-        _send(handler, 400, {'ok': False, 'error': 'no text to speak'})
-        return True
-    if part >= part_count:
-        _send(handler, 404, {'ok': False, 'error': 'part is out of range', 'part': part, 'part_count': part_count})
-        return True
-    seg = segments[part] if isinstance(segments[part], dict) else {}
-    text = str(seg.get('text') or '').strip()
-    if not text:
-        _send(handler, 400, {'ok': False, 'error': 'no text to speak'})
-        return True
-    try:
-        out, denied = _synthesize_tts(handler, text, speed, cfg['voice'], cfg['lang'])
-    except Exception as exc:
-        print('[voice] tts part synthesis failed: %r' % (exc,), flush=True)
-        _send(handler, 503, {'ok': False, 'error': 'Voice synthesis unavailable: ' + str(exc)[:200]})
-        return True
-    if denied or out is None:
-        return True
-    try:
-        adur = round(float(out.get('adur') or 0.0), 3)
-        secs = round(float(out.get('secs') or 0.0), 3)
-    except (TypeError, ValueError):
-        adur = 0.0
-        secs = 0.0
-    voices_disp = []
-    for s in segments:
-        if isinstance(s, dict):
-            voices_disp.append({'i': s.get('i'), 'text': s.get('text') or '', 'start': s.get('start'), 'end': s.get('end')})
-    _send(handler, 200, {
-        'ok': True, 'message_id': mid, 'part': part, 'part_count': part_count, 'text': text,
-        'audio_b64': out.get('audio_b64'), 'secs': secs, 'adur': adur, 'audio_sec': adur, 'tts_sec': secs,
-        'timing': out.get('timing'), 'key': out.get('key') or tts_cache.cache_key(text, speed, voice=cloud_speech.voice_for(cfg['voice'], cfg['lang'])),
-        'cached': bool(out.get('cached')), 'speed': speed, 'voice': cfg['voice'], 'language': cfg['language'],
-        'voice_fallback': bool(cfg.get('fallback')), 'note': cfg.get('note') or '', 'segments': voices_disp,
-    })
-    return True
-
-
-# ── Reading coach v2 ────────────────────────────────────────────────────────
+    # ── Reading coach ───────────────────────────────────────────────────────────
 def _save_reading_attempt(passage_id: str, language: str, expected: str, transcript: str,
                           result: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     try:
@@ -366,8 +197,6 @@ def _handle_reading_attempts(handler: Any, q: Dict[str, List[str]]) -> bool:
 def _handle_reading_coach(handler: Any, data: Any) -> bool:
     if not isinstance(data, dict):
         return False
-    if 'language' not in data and 'lang' not in data:
-        return False
     expected = data.get('expected') if isinstance(data.get('expected'), str) else ''
     passage_id = str(data.get('passage_id') or '').strip()[:120]
     passage = next((p for p in reading_coach.PASSAGES if p.get('id') == passage_id), None) if passage_id else None
@@ -403,7 +232,13 @@ def _handle_reading_coach(handler: Any, data: Any) -> bool:
         msg = str(exc) if isinstance(exc, ValueError) else 'duration_sec or target_wpm is out of range'
         _send(handler, 400, {'ok': False, 'error': msg[:220]})
         return True
-    language = speech_packs.normalize_language(data.get('language') if data.get('language') is not None else data.get('lang'))
+    raw_language = data.get('language') if data.get('language') is not None else data.get('lang')
+    if raw_language not in (None, ''):
+        language = speech_packs.normalize_language(raw_language)
+    elif passage and passage.get('language'):
+        language = speech_packs.normalize_language(passage.get('language'))
+    else:
+        language = 'en'
     if not passage_id and passage:
         passage_id = str(passage.get('id') or '')
     duration_f = float(duration or 0.0)
@@ -613,7 +448,6 @@ def _handle_voice_review_answer(handler: Any, data: Any) -> bool:
     if not review_id or len(review_id) > 80:
         _send(handler, 400, {'ok': False, 'error': 'review_id is required'})
         return True
-    audio_b64 = data.get('audio_b64')
     transcript = data.get('transcript')
     if transcript is not None and not isinstance(transcript, str):
         _send(handler, 400, {'ok': False, 'error': 'transcript must be a string'})
@@ -643,30 +477,11 @@ def _handle_voice_review_answer(handler: Any, data: Any) -> bool:
         elapsed_ms = max(0, int(data.get('elapsed_ms') or 0))
     except (TypeError, ValueError):
         elapsed_ms = 0
-    # Peek the session for the language hint before audio transcription (never persist audio).
     peek = voice_review.get_session(review_id, touch=False)
     if peek is None:
         _send(handler, 404, {'ok': False, 'error': 'review session not found or expired'})
         return True
-    if audio_b64:
-        if not isinstance(audio_b64, str) or len(audio_b64) > 12 * 1024 * 1024:
-            _send(handler, 400, {'ok': False, 'error': 'audio_b64 is invalid or too large'})
-            return True
-        if not _quota_gate(handler, 'asr_calls', 1):
-            return True
-        try:
-            tr, _dur, _asr = _transcribe_upload(audio_b64, str(data.get('mime') or 'audio/webm'),
-                                                language=speech_packs.normalize_language(peek.get('language') or 'en'))
-        except Exception as exc:
-            print('[voice_review] transcription failed: %r' % (exc,), flush=True)
-            _send(handler, 503, {'ok': False, 'error': 'Could not transcribe that recording: ' + str(exc)[:160]})
-            return True
-        transcript = (tr or '').strip()
-        if not transcript:
-            _send(handler, 400, {'ok': False, 'error': 'Could not understand that recording. Try again.'})
-            return True
-        transcript = transcript[:1000]
-    elif not transcript.strip() and not action and not grade_param and not (confirm_flag and peek.get('pending_grade')):
+    if not transcript.strip() and not action and not grade_param and not (confirm_flag and peek.get('pending_grade')):
         _send(handler, 400, {'ok': False, 'error': 'action, transcript or confirm is required'})
         return True
     with voice_review.locked_session(review_id, touch=True) as sess:
@@ -981,22 +796,8 @@ def _handle_language_drill_answer(handler: Any, data: Any) -> bool:
     level = language_drills.normalize_level(data.get('level'))
     scenario = language_drills.normalize_scenario(data.get('scenario'), language)
     learner_text = data.get('learner_text') if isinstance(data.get('learner_text'), str) else ''
-    if data.get('audio_b64'):
-        b64 = data.get('audio_b64')
-        if not isinstance(b64, str) or len(b64) > 12 * 1024 * 1024:
-            _send(handler, 400, {'ok': False, 'error': 'audio_b64 is invalid or too large'})
-            return True
-        if not _quota_gate(handler, 'asr_calls', 1):
-            return True
-        try:
-            tr, _dur, _asr = _transcribe_upload(b64, str(data.get('mime') or 'audio/webm'), language=language)
-            learner_text = tr or ''
-        except Exception as exc:
-            print('[drill] transcription failed: %r' % (exc,), flush=True)
-            _send(handler, 503, {'ok': False, 'error': 'Could not transcribe that recording: ' + str(exc)[:160]})
-            return True
     if not str(learner_text or '').strip():
-        _send(handler, 400, {'ok': False, 'error': 'learner_text or audio_b64 is required'})
+        _send(handler, 400, {'ok': False, 'error': 'learner_text is required'})
         return True
     try:
         built = language_drills.build_drill_reply(language, level, scenario, learner_text)
@@ -1243,10 +1044,6 @@ def _handle_audio_lessons_retry(handler: Any, lid_s: str) -> bool:
 # ── Hook entry points ───────────────────────────────────────────────────────
 def handle_get(handler: Any, path: str) -> bool:
     q = _query(handler)
-    if path == '/api/tts':
-        if 'part' not in q:
-            return False
-        return _handle_tts_part(handler, q)
     if path == '/api/reading/passages':
         if 'language' not in q and 'lang' not in q:
             return False
@@ -1270,8 +1067,6 @@ def handle_get(handler: Any, path: str) -> bool:
 
 
 def handle_post_json(handler: Any, path: str, data: Any) -> bool:
-    if path == '/api/reading/coach':
-        return _handle_reading_coach(handler, data)
     if path == '/api/voice_review/start':
         return _handle_voice_review_start(handler, data)
     if path == '/api/voice_review/answer':

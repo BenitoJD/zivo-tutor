@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for the learning-only chat v2 server brain (chat_learning.py)."""
+"""Unit tests for the learning-only chat server brain (chat_learning.py)."""
 
 import copy
 import json

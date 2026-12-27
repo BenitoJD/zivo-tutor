@@ -12,6 +12,7 @@ from unittest import mock
 os.environ.setdefault('ZIVO_DATABASE_URL', 'postgresql:///zivo_tutor_test')
 
 import google_auth
+import eta_test_support
 import history_db
 import tenant
 import tutor_app
@@ -148,10 +149,12 @@ class GuestAccessHttpTests(unittest.TestCase):
         cls.port = cls.server.server_address[1]
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
         cls.thread.start()
+        cls.eta_stop, cls.eta_thread = eta_test_support.start_io_worker(clear_pending=True)
         cls.guest_gids = set()
 
     @classmethod
     def tearDownClass(cls):
+        eta_test_support.stop_io_worker(cls.eta_stop, cls.eta_thread)
         cls.server.shutdown()
         cls.server.server_close()
         cls.thread.join(timeout=3)
@@ -232,6 +235,16 @@ class GuestAccessHttpTests(unittest.TestCase):
         self.assertTrue(cookie, target)
         self.assertTrue(gid)
         return cookie, gid
+
+    def _chat_request(self, cookie, body):
+        status, hdrs, raw, data = self._request('POST', '/api/chat/async', cookie=cookie, body=body)
+        if status == 202 and data.get('job_id'):
+            job = eta_test_support.wait_job(data['job_id'], schema_name=None)
+            if job.status.value != 'succeeded':
+                return 502, hdrs, raw, {'ok': False, 'error': str(job.error or 'chat failed')}
+            response = (job.result or {}).get('response') or {}
+            return 200, hdrs, json.dumps(response).encode('utf-8'), response
+        return status, hdrs, raw, data
 
     def test_app_intent_starts_guest_preview_and_login_offers_guest_link(self):
         env = self._base_env()
@@ -337,7 +350,7 @@ class GuestAccessHttpTests(unittest.TestCase):
             self.assertEqual(status, 200)
             self.assertFalse(me.get('guest', {}).get('active'))
             self.assertEqual(me.get('guest', {}).get('reason'), 'time')
-            status, _, _, chat = self._request('POST', '/api/chat', cookie=cookie, body={'text': 'hello'})
+            status, _, _, chat = self._chat_request(cookie, {'text': 'hello'})
             self.assertEqual(status, 401)
             self.assertTrue(chat.get('guest_limit'))
             self.assertIn('guest preview has ended', chat.get('error', '').lower())
@@ -351,9 +364,8 @@ class GuestAccessHttpTests(unittest.TestCase):
             with mock.patch.object(tutor_app, 'run_tutor_turn', return_value=turn) as run, \
                  mock.patch.object(tutor_app, 'start_diagram_job', return_value=None):
                 for i in range(2):
-                    status, _, _, data = self._request(
-                        'POST', '/api/chat', cookie=cookie,
-                        body={'text': 'Explain gravity ' + str(i), 'speak': False, 'session_id': 'guest-chat-1'})
+                    status, _, _, data = self._chat_request(
+                        cookie, {'text': 'Explain gravity ' + str(i), 'speak': False, 'session_id': 'guest-chat-1'})
                     self.assertEqual(status, 200, data)
                     self.assertTrue(data.get('ok'))
                     self.assertIn('Gravity pulls things toward each other.', data.get('reply', ''))
@@ -370,9 +382,8 @@ class GuestAccessHttpTests(unittest.TestCase):
                         self.assertFalse(ginfo.get('active'), me)
                         self.assertEqual(ginfo.get('reason'), 'messages')
                 self.assertEqual(run.call_count, 2)
-                status, _, _, data = self._request(
-                    'POST', '/api/chat', cookie=cookie,
-                    body={'text': 'One more question', 'speak': False, 'session_id': 'guest-chat-1'})
+                status, _, _, data = self._chat_request(
+                    cookie, {'text': 'One more question', 'speak': False, 'session_id': 'guest-chat-1'})
                 self.assertEqual(status, 401)
                 self.assertTrue(data.get('guest_limit'))
                 self.assertTrue(data.get('auth_required'))
@@ -406,7 +417,7 @@ class GuestAccessHttpTests(unittest.TestCase):
             self.assertEqual(me2.get('guest', {}).get('reason'), 'time')
             status, _, _, sess = self._request('GET', '/api/sessions', cookie=c2)
             self.assertEqual(status, 200)
-            status, _, _, chat = self._request('POST', '/api/chat', cookie=c2, body={'text': 'hello'})
+            status, _, _, chat = self._chat_request(c2, {'text': 'hello'})
             self.assertEqual(status, 401)
             self.assertTrue(chat.get('guest_limit'))
 

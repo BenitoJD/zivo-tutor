@@ -753,7 +753,7 @@ function cleanNetFail(s) {
 
     // Quiz packs export/import
     await rawEv("document.getElementById('prTab-packs').click(); true");
-    await rawWait("!!document.getElementById('prPackGenerate') && !!document.getElementById('zshPackToolsCard') && !!document.querySelector('[data-zsh-export-pack]')", 8000);
+    await rawWait("!!document.getElementById('prSavedPacksSection') && !!document.getElementById('zshPackToolsCard') && !!document.querySelector('[data-zsh-export-pack]')", 8000);
     await rawEv("(() => { window.__qaPackBlob=null; window.__qaPackName=''; URL.createObjectURL=function(b){window.__qaPackBlob=b; return 'blob:qa-pack';}; URL.revokeObjectURL=function(){}; const origClick=HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click=function(){ if(this.download){ window.__qaPackName=this.download; return; } return origClick.apply(this, arguments); }; return true; })()");
     await rawEv("document.querySelector('[data-zsh-export-pack]').click(); true");
     await rawWait("!!window.__qaPackBlob", 7000);
@@ -762,6 +762,7 @@ function cleanNetFail(s) {
     const importJson = JSON.stringify({ format: 'zivo.quizpack.v1', version: 1, title: 'QA imported pack', topic: 'Waves', items: [{ question: 'What unit measures force?', options: ['Newton', 'Joule', 'Watt', 'Pascal'], answer: 0, explanation: 'Force is measured in newtons.', topic: 'Waves' }] });
     await rawEv("(() => { const t=document.getElementById('zshPackPaste'); t.value=" + JSON.stringify(importJson) + "; t.dispatchEvent(new Event('input',{bubbles:true})); document.getElementById('zshPackImportBtn').click(); return true; })()");
     await rawWait("/Imported 1 new question/.test((document.getElementById('zshPackImportStatus')||{}).textContent||'')", 6000);
+    await rawWait("document.querySelectorAll('#prSavedPacksSection .mcq-pack-card').length >= 2", 6000);
     const packImport = await rawEv("({text:document.getElementById('zshPackImportStatus').textContent, cls:document.getElementById('zshPackImportStatus').className, role:document.getElementById('zshPackImportStatus').getAttribute('role'), live:document.getElementById('zshPackImportStatus').getAttribute('aria-live'), rows:document.querySelectorAll('#prBody .pr-row').length})");
     check('Quiz packs tab exports the seeded pack as zivo.quizpack.v1 JSON via a real download and imports pasted pack JSON back into a saved pack with an aria-live status',
       /zivo-quizpack-1\.json$/.test(exportedPack.name) && exportedPack.data.format === 'zivo.quizpack.v1' && exportedPack.data.title === 'Seeded cells pack' && exportedPack.data.items.length === 2 &&

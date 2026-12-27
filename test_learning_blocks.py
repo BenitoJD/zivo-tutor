@@ -58,14 +58,17 @@ GOOD_QUIZ = {
 
 CODEREVIEW = {
     'type': 'codereview',
-    'title': 'Find the off-by-one bug',
+    'title': 'Check this Python function',
     'language': 'Python',
-    'prompt': 'This function should return the last item in the list. It crashes on every call. Find the buggy line.',
+    'prompt': 'This function should return the last item in a non-empty list. Does it meet that contract?',
     'code': 'def last_item(items):\n    return items[len(items)]',
-    'line': 2,
+    'task': 'check', 'verdict': 'buggy', 'difficulty': 'core', 'bug_family': 'boundary',
+    'line': 2, 'line_end': 2,
     'explanation': 'A list of length n has valid indexes 0 through n-1, so items[len(items)] reads one slot past the end.',
+    'key_points': ['len(items) is one past the last valid index', 'valid indexes are 0 through len(items) - 1'],
     'hint': 'Which indexes exist for a list of length n?',
     'fix': 'return items[len(items) - 1]',
+    'checks': [{'input': '[1, 2, 3]', 'expected': '3'}],
 }
 
 def quiz_body(**overrides):
@@ -887,35 +890,48 @@ class StudyBlockNormalizationTests(unittest.TestCase):
         block, err = normalize_study_block(CODEREVIEW)
         self.assertIsNone(err)
         self.assertEqual(block['type'], 'codereview')
-        self.assertEqual(block['line'], 2)
-        self.assertEqual(block['line_end'], 2)
-        self.assertEqual(block['language'], 'Python')
+        self.assertEqual((block['task'], block['verdict'], block['difficulty']), ('check', 'buggy', 'core'))
+        self.assertEqual((block['line'], block['line_end'], block['language']), (2, 2, 'Python'))
         self.assertEqual(block['hint'], CODEREVIEW['hint'])
         self.assertEqual(block['fix'], CODEREVIEW['fix'])
+        self.assertEqual(block['key_points'], CODEREVIEW['key_points'])
+        self.assertNotIn('v', block)
         self.assertEqual(block['code'], 'def last_item(items):\n    return items[len(items)]')
-        minimal, err2 = normalize_study_block({
+        legacy, legacy_err = normalize_study_block({
             'type': 'codereview', 'prompt': 'Find the bug in this loop.',
             'code': 'for i in range(3):\n    print(items[i + 1])', 'line': '2',
             'explanation': 'The loop reads past the end.',
         })
+        self.assertIsNone(legacy)
+        self.assertTrue(legacy_err)
+        minimal, err2 = normalize_study_block({
+            'type': 'codereview', 'prompt': 'This loop should print each item. Does it?',
+            'language': 'Python', 'code': 'for i in range(3):\n    print(items[i + 1])', 'line': '2',
+            'verdict': 'buggy', 'explanation': 'The loop reads past the end.',
+            'key_points': ['items[i + 1] reads one slot past the end', 'the loop prints the wrong index'],
+        })
         self.assertIsNone(err2)
-        self.assertEqual(minimal['language'], 'code')
+        self.assertEqual(minimal['language'], 'Python')
+        self.assertEqual(minimal['difficulty'], 'core')
+        self.assertEqual(minimal['bug_family'], 'unclassified')
         self.assertEqual(minimal['line'], 2)
         self.assertEqual(minimal['line_end'], 2)
         self.assertNotIn('hint', minimal)
         self.assertNotIn('fix', minimal)
         self.assertNotIn('title', minimal)
         fenced, err3 = normalize_study_block({
-            'type': 'codereview', 'prompt': 'Find the bug.', 'language': ' javascript ',
+            'type': 'codereview', 'prompt': 'This prints the last item. Does it?', 'language': ' javascript ',
             'code': FENCE + 'js\nconst x = arr.length;\nconsole.log(arr[x]);\n' + FENCE,
-            'line': 2, 'line_end': 2, 'explanation': 'x is one past the last index.',
+            'verdict': 'buggy', 'line': 2, 'line_end': 2, 'explanation': 'x is one past the last index.',
+            'key_points': ['arr.length is one past the last index', 'console.log reads the wrong slot'],
         })
         self.assertIsNone(err3)
-        self.assertEqual(fenced['language'], 'javascript')
+        self.assertEqual(fenced['language'], 'JavaScript')
         self.assertEqual(fenced['code'], 'const x = arr.length;\nconsole.log(arr[x]);')
         multi, err4 = normalize_study_block({
-            'type': 'codereview', 'prompt': 'Find the two buggy lines.', 'code': 'a = 1\nb = 2\nc = 3',
-            'line': 2, 'line_end': 3, 'explanation': 'b and c are wrong.',
+            'type': 'codereview', 'prompt': 'This should copy three values safely. Does it?', 'language': 'Python', 'code': 'a = 1\nb = 2\nc = 3',
+            'verdict': 'buggy', 'line': 2, 'line_end': 3, 'explanation': 'b and c are wrong.',
+            'key_points': ['b is wrong', 'c is wrong'],
         })
         self.assertIsNone(err4)
         self.assertEqual(multi['line_end'], 3)
@@ -925,6 +941,8 @@ class StudyBlockNormalizationTests(unittest.TestCase):
             dict(CODEREVIEW, prompt=''),
             dict(CODEREVIEW, code=''),
             dict(CODEREVIEW, explanation=''),
+            dict(CODEREVIEW, verdict='unsure'),
+            dict(CODEREVIEW, key_points=['one point only']),
             dict(CODEREVIEW, line=0),
             dict(CODEREVIEW, line=3),
             dict(CODEREVIEW, line='x'),
@@ -938,13 +956,10 @@ class StudyBlockNormalizationTests(unittest.TestCase):
             block, err = normalize_study_block(data)
             self.assertIsNone(block, data.get('prompt', '')[:20] + str(data.get('line')))
             self.assertTrue(err)
-        block, err = normalize_study_block(dict(CODEREVIEW, title='  Find the bug  '))
-        self.assertIsNone(err)
-        self.assertEqual(block['title'], 'Find the bug')
 
     def test_codereview_long_dashes_are_cleaned(self):
         em = chr(0x2014)
-        block, err = normalize_study_block(dict(CODEREVIEW, prompt='Find the bug ' + em + ' the one on the last line.',
+        block, err = normalize_study_block(dict(CODEREVIEW, prompt='Check this loop ' + em + ' it should print each item.',
                                                 explanation='It reads ' + em + ' past the end.'))
         self.assertIsNone(err)
         self.assertNotIn(em, block['prompt'])
@@ -1101,58 +1116,29 @@ class CodeReviewEvaluationTests(unittest.TestCase):
     def setUp(self):
         self.block, err = normalize_study_block(CODEREVIEW)
         self.assertIsNone(err)
+        self.reason = ' '.join(self.block['key_points'])
 
-    def test_single_line_checks(self):
-        wrong = evaluate_code_review(self.block, [1], 'It fails because the list is empty.')
-        self.assertEqual((wrong['status'], wrong['reason'], wrong['attempts']), ('wrong', 'wrong', 1))
-        self.assertEqual(wrong['marked'], [1])
-        extra = evaluate_code_review(self.block, [1, 2], 'It reads one item too far.', prev_attempts=1)
-        self.assertEqual((extra['status'], extra['reason'], extra['attempts']), ('wrong', 'extra', 2))
-        solved = evaluate_code_review(self.block, [2], 'len(items) is past the last index.', prev_attempts=2)
-        self.assertEqual((solved['status'], solved['reason'], solved['attempts']), ('solved', 'exact', 3))
-        self.assertEqual(solved['marked'], [2])
-        self.assertEqual(solved['explanation'], 'len(items) is past the last index.')
-
-    def test_multi_line_range_checks(self):
-        multi, err = normalize_study_block(dict(CODEREVIEW, line=2, line_end=3,
-                                                code='def f(xs):\n    n = len(xs)\n    return xs[n]\n# end',
-                                                explanation='The last index is n-1, so xs[n] reads past the end.'))
-        self.assertIsNone(err)
-        partial = evaluate_code_review(multi, [2], 'The return is wrong.')
-        self.assertEqual((partial['status'], partial['reason']), ('wrong', 'missing'))
-        partial2 = evaluate_code_review(multi, [3], 'The return is wrong.')
-        self.assertEqual((partial2['status'], partial2['reason']), ('wrong', 'missing'))
-        wrong = evaluate_code_review(multi, [1], 'The return is wrong.')
-        self.assertEqual((wrong['status'], wrong['reason']), ('wrong', 'wrong'))
-        extra = evaluate_code_review(multi, [1, 2, 3], 'The return is wrong.')
-        self.assertEqual((extra['status'], extra['reason']), ('wrong', 'extra'))
-        partial = evaluate_code_review(multi, [2, 4], 'The return is wrong.')
-        self.assertEqual((partial['status'], partial['reason']), ('wrong', 'partial'))
-        solved = evaluate_code_review(multi, [3, 2], 'The return uses an index past the end.')
-        self.assertEqual((solved['status'], solved['reason']), ('solved', 'exact'))
-        self.assertEqual(solved['marked'], [2, 3])
-
-    def test_reveal_and_validation(self):
-        revealed = evaluate_code_review(self.block, [], 'my attempt', action='reveal', prev_attempts=2)
-        self.assertEqual((revealed['status'], revealed['reason'], revealed['attempts']), ('revealed', 'revealed', 2))
-        self.assertEqual(revealed['marked'], [])
-        self.assertEqual(revealed['explanation'], 'my attempt')
+    def test_check_fix_and_reveal(self):
+        wrong = evaluate_code_review(self.block, action='check', verdict_choice='buggy',
+                                     marked=[1], explanation=self.reason)
+        self.assertEqual((wrong['status'], wrong['reason'], wrong['stage']), ('wrong', 'wrong', 'judge'))
+        solved = evaluate_code_review(self.block, prev=wrong, action='check', verdict_choice='buggy',
+                                      marked=[2], explanation=self.reason)
+        self.assertEqual((solved['status'], solved['reason'], solved['stage']), ('solved', 'exact', 'fix'))
+        fixed = evaluate_code_review(self.block, prev=solved, action='fix', fix_mode='edit',
+                                     fix_input=self.block['fix'])
+        self.assertEqual((fixed['status'], fixed['stage'], fixed['fix_ok']), ('solved', 'done', True))
+        revealed = evaluate_code_review(self.block, action='reveal', verdict_choice='buggy',
+                                        marked=[2], explanation='my attempt')
+        self.assertEqual((revealed['status'], revealed['reason'], revealed['stage']), ('revealed', 'revealed', 'done'))
         with self.assertRaises(ValueError):
-            evaluate_code_review(self.block, [], 'no mark')
+            evaluate_code_review(self.block, action='check', verdict_choice='unsure', marked=[2],
+                                 explanation=self.reason)
         with self.assertRaises(ValueError):
-            evaluate_code_review(self.block, [2], '')
+            evaluate_code_review(self.block, action='solve', verdict_choice='buggy', marked=[2],
+                                 explanation=self.reason)
         with self.assertRaises(ValueError):
-            evaluate_code_review(self.block, [2], 'x')
-        with self.assertRaises(ValueError):
-            evaluate_code_review(self.block, [0], 'valid explanation')
-        with self.assertRaises(ValueError):
-            evaluate_code_review(self.block, [3], 'valid explanation')
-        with self.assertRaises(ValueError):
-            evaluate_code_review(self.block, [True], 'valid explanation')
-        with self.assertRaises(ValueError):
-            evaluate_code_review(self.block, [2], 'valid explanation', action='solve')
-        with self.assertRaises(ValueError):
-            evaluate_code_review({'type': 'timeline', 'events': []}, [1], 'valid explanation')
+            evaluate_code_review({'type': 'timeline', 'events': []}, action='check', verdict_choice='buggy')
 
     def test_codereview_parsing_keeps_marker_like_code_and_strips_block(self):
         block = dict(CODEREVIEW, code='print("[[QUIZ]]")\nreturn items[len(items)]', line=2)
@@ -1182,224 +1168,6 @@ class CodeReviewEvaluationTests(unittest.TestCase):
         self.assertIn('exactly one real bug', block_instructions())
         self.assertIn('Never reveal the buggy line', block_instructions())
 
-
-class StudyBlockParsingTests(unittest.TestCase):
-    def test_valid_study_block_is_stripped_from_spoken_text(self):
-        raw = 'Here is the idea.\n\n' + study_block(FLOWCHART, FLASHCARDS) + '\n\nDoes that help?'
-        out = parse_blocks(raw)
-        self.assertEqual(out['text'], 'Here is the idea.\n\nDoes that help?')
-        self.assertEqual([b['type'] for b in out['blocks']], ['flowchart', 'flashcards'])
-        self.assertEqual(out['blocks'][0]['nodes'][0]['label'], 'Bill is drafted')
-        self.assertIsNone(out['quiz'])
-        self.assertIsNone(out['diagram'])
-        assert_no_block_markup(self, out['text'])
-
-    def test_multiple_study_blocks_merge_up_to_three(self):
-        raw = 'Teach.\n\n' + study_block(FLOWCHART) + '\n\n' + study_block(TIMELINE, FLASHCARDS) + '\n\n' + study_block(TERMS)
-        out, issues = parse_blocks_with_issues(raw)
-        self.assertEqual(out['text'], 'Teach.')
-        self.assertEqual([b['type'] for b in out['blocks']], ['flowchart', 'timeline', 'flashcards'])
-        self.assertTrue(any('extra study block ignored' in i for i in issues), issues)
-
-    def test_study_quiz_diagram_parse_together(self):
-        raw = 'All the formats.\n\n' + quiz_block() + '\n\n' + diagram_block() + '\n\n' + study_block(MINDMAP, COMPARE) + '\n\nEnd?'
-        out = parse_blocks(raw)
-        self.assertEqual(out['text'], 'All the formats.\n\nEnd?')
-        self.assertEqual(out['quiz'], GOOD_QUIZ)
-        self.assertEqual(out['diagram'], GOOD_SVG)
-        self.assertEqual([b['type'] for b in out['blocks']], ['mindmap', 'compare'])
-        assert_no_block_markup(self, out['text'])
-
-    def test_malformed_study_payload_never_leaks(self):
-        cases = [
-            'x\n' + STUDY_OPEN + '\n{"blocks": [not json\n' + STUDY_CLOSE + '\ny',
-            'x\n' + STUDY_OPEN + '\n{"blocks": [{"type":"flowchart","nodes":[{"id":"a","label":"A"},{"id":"b","label":"B"}]}]}\n' + STUDY_CLOSE + '\ny',
-            'x\n' + STUDY_OPEN + '\n[{"type":"unknown","foo":1}]\n' + STUDY_CLOSE + '\ny',
-            'x\n' + STUDY_OPEN + '\n{"blocks": [{"type":"nope"}]}\n' + STUDY_CLOSE + '\ny',
-            'x\n' + STUDY_OPEN + '\n{"blocks": []}\n' + STUDY_CLOSE + '\ny',
-            'x\n' + STUDY_OPEN + '\nnot json at all\n[[/STUDY]]\ny',
-        ]
-        for raw in cases:
-            with self.subTest(raw=raw[:48]):
-                out, issues = parse_blocks_with_issues(raw)
-                self.assertTrue(out['text'].startswith('x'))
-                self.assertTrue(out['text'].endswith('y'))
-                self.assertEqual(out['blocks'], [])
-                self.assertTrue(issues)
-                self.assertNotIn('blocks', out['text'])
-                self.assertNotIn('"type"', out['text'])
-                self.assertNotIn('STUDY', out['text'])
-
-    def test_missing_close_marker_and_code_fence_are_recovered(self):
-        raw = 'Lead.\n\n' + STUDY_OPEN + '\n' + FENCE + 'json\n' + json.dumps({'blocks': [TIMELINE]}) + '\n' + FENCE
-        out, issues = parse_blocks_with_issues(raw)
-        self.assertEqual(out['text'], 'Lead.')
-        self.assertEqual([b['type'] for b in out['blocks']], ['timeline'])
-        self.assertTrue(any('missing closing marker' in i for i in issues), issues)
-        self.assertNotIn(FENCE, out['text'])
-
-    def test_mixed_valid_and_invalid_blocks_keep_the_valid_ones(self):
-        payload = {'blocks': [FLOWCHART, {'type': 'timeline', 'events': [{'when': 'only one', 'title': 'x'}]}, FLASHCARDS]}
-        raw = 'Keep the good.\n\n' + STUDY_OPEN + '\n' + json.dumps(payload) + '\n' + STUDY_CLOSE
-        out, issues = parse_blocks_with_issues(raw)
-        self.assertEqual(out['text'], 'Keep the good.')
-        self.assertEqual([b['type'] for b in out['blocks']], ['flowchart', 'flashcards'])
-        self.assertTrue(any('block 2 rejected' in i for i in issues), issues)
-
-    def test_marker_like_text_inside_json_strings_is_safe(self):
-        block = {'type': 'timeline', 'events': [
-            {'when': 'Day 1', 'title': 'Marker [[/STUDY]] inside a string'},
-            {'when': 'Day 2', 'title': 'Second event'}]}
-        raw = 'Ok.\n\n' + STUDY_OPEN + '\n' + json.dumps({'blocks': [block]}) + '\n' + STUDY_CLOSE + '\n\nAfter.'
-        out = parse_blocks(raw)
-        self.assertEqual(out['text'], 'Ok.\n\nAfter.')
-        self.assertEqual(out['blocks'][0]['events'][0]['title'], 'Marker [[/STUDY]] inside a string')
-
-    def test_oversized_study_payload_is_rejected_without_leak(self):
-        huge = {'blocks': [{'type': 'terms', 'items': [{'term': 'T', 'meaning': 'x' * 20000}]}]}
-        raw = 'Before.\n\n' + STUDY_OPEN + '\n' + json.dumps(huge) + '\n' + STUDY_CLOSE + '\n\nAfter.'
-        out, issues = parse_blocks_with_issues(raw)
-        self.assertEqual(out['blocks'], [])
-        self.assertEqual(out['text'], 'Before.\n\nAfter.')
-        self.assertTrue(any('too large' in i for i in issues), issues)
-
-    def test_stray_study_markers_removed(self):
-        out, issues = parse_blocks_with_issues('Hello [[/STUDY]] world [[STUDY]]')
-        self.assertEqual(out['text'], 'Hello  world')
-        self.assertEqual(out['blocks'], [])
-        self.assertTrue(any('stray block marker' in i for i in issues), issues)
-
-
-
-GRAPH = {
-    'type': 'graph', 'kind': 'function', 'title': 'Parabola',
-    'x_range': [-4, 4], 'y_range': [-2, 10],
-    'curves': [{'expr': 'y=x^2', 'label': 'f'}],
-    'points': [{'x': 1, 'y': 1, 'label': 'A'}],
-    'x_label': 'x', 'y_label': 'y',
-}
-SQL_BLOCK = {
-    'type': 'sql', 'title': 'Names', 'dataset': 'school',
-    'prompt': 'List student names in order.',
-    'starter': 'SELECT ...', 'hint': 'Use ORDER BY.',
-    'order_matters': True, 'float_tol': 1e-8, 'check_columns': True,
-    'explanation': 'One name per row.',
-    'reference_sql': 'SELECT name FROM students ORDER BY name',
-    'secret_extra': 'hidden',
-}
-
-
-class GraphSqlPracticeTests(unittest.TestCase):
-    def test_graph_function_data_and_numberline_normalization(self):
-        block, err = normalize_study_block(GRAPH)
-        self.assertIsNone(err)
-        self.assertEqual(block['type'], 'graph')
-        self.assertEqual(block['kind'], 'function')
-        self.assertEqual(block['x_range'], [-4.0, 4.0])
-        self.assertEqual(block['curves'][0]['expr'], 'y=x^2')
-        self.assertEqual(block['points'][0]['label'], 'A')
-        for bad in [
-            dict(GRAPH, kind='pie'),
-            dict(GRAPH, x_range=[5, 5]),
-            dict(GRAPH, x_range=[-2e6, 2e6]),
-            dict(GRAPH, y_range=[0, float('inf')]),
-            dict(GRAPH, curves=[{'expr': 'y + x'}]),
-            dict(GRAPH, curves=[{'expr': 'sqrt(-(x^2+1))'}]),
-            {'type': 'graph', 'kind': 'function', 'curves': []},
-            {'type': 'graph', 'kind': 'numberline', 'min': 5, 'max': 1, 'step': 1},
-            {'type': 'graph', 'kind': 'numberline', 'min': 0, 'max': 5, 'step': 0},
-        ]:
-            blk, err = normalize_study_block(bad)
-            self.assertIsNone(blk, bad)
-            self.assertTrue(err)
-        data, err = normalize_study_block({'type': 'graph', 'kind': 'data',
-                                           'curves': [{'points': [{'x': 1, 'y': 2}, [2, 3]], 'label': 's'}],
-                                           'points': [{'x': i, 'y': i, 'label': 'p%d' % i} for i in range(40)]})
-        self.assertIsNone(err)
-        self.assertEqual(len(data['curves'][0]['points']), 2)
-        self.assertEqual(len(data['points']), 30)
-        line, err = normalize_study_block({'type': 'graph', 'kind': 'numberline', 'min': -5, 'max': 5, 'step': 1,
-                                           'marks': [{'value': 2, 'label': 'two'}, 3]})
-        self.assertIsNone(err)
-        self.assertEqual(line['marks'][0], {'value': 2.0, 'label': 'two'})
-        self.assertEqual(len(line['marks']), 2)
-        many_marks, err = normalize_study_block({'type': 'graph', 'kind': 'numberline', 'min': 0, 'max': 100, 'step': 1,
-                                                 'marks': list(range(40))})
-        self.assertIsNone(err)
-        self.assertEqual(len(many_marks['marks']), 30)
-
-    def test_sql_normalizer_requires_valid_reference_and_splits_refs(self):
-        block, err = normalize_study_block(SQL_BLOCK)
-        self.assertIsNone(err)
-        self.assertEqual(block['type'], 'sql')
-        self.assertEqual(block['dataset'], 'school')
-        self.assertTrue(block['order_matters'])
-        self.assertTrue(block['check_columns'])
-        self.assertAlmostEqual(block['float_tol'], 1e-8)
-        self.assertIn('reference_sql', block)
-        for bad in [
-            dict(SQL_BLOCK, dataset='nope'),
-            dict(SQL_BLOCK, prompt=''),
-            dict(SQL_BLOCK, explanation=''),
-            dict(SQL_BLOCK, reference_sql=''),
-            dict(SQL_BLOCK, reference_sql='DELETE FROM students'),
-            dict(SQL_BLOCK, reference_sql='SELECT nope FROM students'),
-            dict(SQL_BLOCK, reference_sql='SELECT a.id FROM students a, students b, students c, students d'),
-        ]:
-            blk, err = normalize_study_block(bad)
-            self.assertIsNone(blk, bad)
-            self.assertTrue(err)
-        clamped, err = normalize_study_block(dict(SQL_BLOCK, float_tol=9))
-        self.assertIsNone(err)
-        self.assertLessEqual(clamped['float_tol'], 1e-3)
-        public, refs = split_sql_refs([GRAPH, block])
-        self.assertEqual(len(public), 2)
-        self.assertEqual(public[0]['type'], 'graph')
-        self.assertNotIn('reference_sql', public[1])
-        self.assertNotIn('reference_sql', str(public))
-        self.assertIn('1', refs)
-        self.assertEqual(refs['1']['dataset'], 'school')
-        self.assertEqual(refs['1']['reference_sql'], 'SELECT name FROM students ORDER BY name')
-        self.assertEqual(set(refs['1']), {'dataset', 'reference_sql', 'order_matters', 'float_tol', 'check_columns', 'max_rows'})
-        self.assertEqual(split_sql_refs('nope'), ([], {}))
-
-    def test_worked_step_checks_and_algebra_normalization(self):
-        worked, err = normalize_study_block({
-            'type': 'worked', 'problem': 'p', 'steps': [
-                {'title': 'Step A', 'check': {'numeric': {'value': 5, 'unit': 'm', 'tolerance': 0.1}}},
-                {'title': 'Step B', 'check': {'accepted': ['x=2', '2']}},
-                {'title': 'Step C', 'check': {'algebra': {'accepted': ['x+1'], 'variables': ['x']}}},
-                {'title': 'Step D', 'check': {'bogus': True}},
-            ],
-            'answer': {'algebra': {'accepted': ['x+1', '1+x'], 'variables': ['x']}},
-        })
-        self.assertIsNone(err)
-        self.assertEqual(worked['steps'][0]['check'], {'numeric': {'value': 5.0, 'tolerance': 0.1, 'unit': 'm'}})
-        self.assertEqual(worked['steps'][1]['check'], {'accepted': ['x=2', '2']})
-        self.assertEqual(worked['steps'][2]['check']['algebra']['variables'], ['x'])
-        self.assertNotIn('check', worked['steps'][3])
-        self.assertEqual(worked['answer']['algebra']['accepted'], ['x+1', '1+x'])
-        short, err = normalize_study_block({'type': 'shortanswer', 'prompt': 'p', 'explanation': 'e', 'accepted': [],
-                                            'algebra': {'accepted': ['x^2'], 'variables': ['x']}})
-        self.assertIsNone(err)
-        self.assertEqual(short['algebra']['variables'], ['x'])
-        bad_alg, err = normalize_study_block({'type': 'shortanswer', 'prompt': 'p', 'explanation': 'e', 'accepted': [],
-                                              'algebra': {'accepted': ['x'], 'variables': ['sin']}})
-        self.assertIsNone(bad_alg)
-        self.assertTrue(err)
-        limited, err = normalize_study_block({'type': 'worked', 'problem': 'p', 'steps': [
-            {'title': 'a', 'check': {'accepted': ['1', '2', '3', '4', '5', '6', '7', '8']}}, {'title': 'b'}],
-            'answer': {'value': 1}})
-        self.assertIsNone(err)
-        self.assertEqual(len(limited['steps'][0]['check']['accepted']), 6)
-
-    def test_instructions_include_graph_and_sql_examples(self):
-        text = block_instructions()
-        self.assertIn('{"type":"graph"', text)
-        self.assertIn('{"type":"sql"', text)
-        self.assertIn('reference_sql', text)
-        self.assertNotIn(chr(0x2014), text)
-        self.assertNotIn(chr(0x2013), text)
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

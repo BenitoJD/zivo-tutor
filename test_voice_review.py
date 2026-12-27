@@ -185,22 +185,17 @@ class VoiceReviewRouteTests(unittest.TestCase):
         hz = self._post('/api/voice_review/answer', {'review_id': rid, 'phase': 'front', 'action': 'show'})
         self.assertEqual(hz.sent[0], 409)
 
-    def test_audio_transcript_grade_and_quota(self):
+    def test_transcript_grade_and_audio_payload_rejected(self):
         h = self._post('/api/voice_review/start', {'source': 'flashcards', 'limit': 1})
         rid = h.sent[1]['review_id']
         self._post('/api/voice_review/answer', {'review_id': rid, 'phase': 'front', 'action': 'show'})
-        ha = FakeHandler('/api/voice_review/answer')
-        with mock.patch.object(feature_voice, '_transcribe_upload', return_value=('good', 0.8, 0.1)) as tr:
-            self.assertTrue(feature_voice.handle_post_json(ha, '/api/voice_review/answer',
-                                                           {'review_id': rid, 'phase': 'back', 'audio_b64': 'QUJD', 'mime': 'audio/webm'}))
+        ha = self._post('/api/voice_review/answer', {'review_id': rid, 'phase': 'back', 'transcript': 'good'})
         self.assertEqual(ha.sent[0], 200)
         self.assertTrue(ha.sent[1]['needs_confirmation'])
-        self.assertEqual(ha.quota_calls[0][0], 'asr_calls')
-        tr.assert_called_once()
-        hq = FakeHandler('/api/voice_review/answer', allow_quota=False)
-        self.assertTrue(feature_voice.handle_post_json(hq, '/api/voice_review/answer',
-                                                       {'review_id': rid, 'audio_b64': 'QUJD'}))
-        self.assertEqual(hq.sent[0], 429)
+        self.assertEqual(ha.sent[1]['pending_grade'], 'good')
+        # Audio is transcribed by the ETA ASR job before this route; raw audio is not handled here.
+        hq = self._post('/api/voice_review/answer', {'review_id': rid, 'audio_b64': 'QUJD'})
+        self.assertEqual(hq.sent[0], 400)
 
     def test_vocab_source_grades_vocabulary_and_expired_404(self):
         entry = history_db.save_vocabulary('hola', 'hello', language='es', source='manual', push_review=False)

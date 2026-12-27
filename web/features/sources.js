@@ -1232,14 +1232,14 @@
   function init() {
     injectStyles();
 
-    // Wrap fetch for /api/chat goal source injection; keep other requests untouched.
+    // Wrap fetch for /api/chat/async goal source injection; keep other requests untouched.
     if (typeof window.fetch === 'function' && !window.__zsFetchWrapped) {
       var nativeFetch = window.fetch.bind(window);
       window.fetch = function (input, init) {
         try {
           var url = (typeof input === 'string') ? input : ((input && typeof input.url === 'string') ? input.url : '');
           var path = url.split('?')[0];
-          if (path === '/api/chat' && init && typeof init.body === 'string' && String(init.method || 'GET').toUpperCase() === 'POST') {
+          if (path === '/api/chat/async' && init && typeof init.body === 'string' && String(init.method || 'GET').toUpperCase() === 'POST') {
             var body = JSON.parse(init.body);
             if (body && typeof body === 'object' && body.regenerate_message_id === undefined && body.edit_message_id === undefined && body.inherit_goal_sources !== false) {
               var gid = null;

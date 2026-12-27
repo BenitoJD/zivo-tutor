@@ -62,14 +62,17 @@ FC_2 = {
 }
 CODEREVIEW = {
     'type': 'codereview',
-    'title': 'Find the off-by-one bug',
+    'title': 'Check this Python function',
     'language': 'Python',
-    'prompt': 'This function should return the last item in the list. It crashes on every call. Find the buggy line.',
+    'prompt': 'This function should return the last item in a non-empty list. Does it meet that contract?',
     'code': 'def last_item(items):\n    return items[len(items)]',
-    'line': 2,
+    'task': 'check', 'verdict': 'buggy', 'difficulty': 'core', 'bug_family': 'boundary',
+    'line': 2, 'line_end': 2,
     'explanation': 'A list of length n has valid indexes 0 through n-1, so items[len(items)] reads one slot past the end.',
+    'key_points': ['len(items) is one past the last valid index', 'valid indexes are 0 through len(items) - 1'],
     'hint': 'Which indexes exist for a list of length n?',
     'fix': 'return items[len(items) - 1]',
+    'checks': [{'input': '[1, 2, 3]', 'expected': '3'}],
 }
 
 
@@ -487,7 +490,7 @@ class ReviewLedgerDbTests(ReviewLedgerBase):
         self.assertEqual(history_db.review_context(), '')
         saved = history_db.save_turn('rev-cr-1', 'Spot the bug', 'Try this.', blocks=[CODEREVIEW])
         mid = saved['assistant_message_id']
-        res = history_db.save_code_review('rev-cr-1', mid, 0, marked=[2], explanation='The index is one past the end of the list.', action='check')
+        res = history_db.save_code_review('rev-cr-1', mid, 0, marked=[2], explanation='len(items) is one past the last valid index; valid indexes are 0 through len(items) - 1.', action='check', verdict_choice='buggy')
         self.assertEqual(res['state']['status'], 'solved')
         ctx = history_db.review_context(now=T0)
         self.assertIn('Code reviews saved: 1 solved, 0 still to solve, 0 revealed.', ctx)

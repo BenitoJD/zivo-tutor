@@ -1,6 +1,5 @@
-/* Zivo code verification v2 UI: verdict-first check card, fix stage,
-   language chooser and live card loop controls. Additive module; v1 cards
-   stay rendered by lbBuildCodeReview. ASCII only. */
+/* Zivo code verification UI: verdict-first check card, fix stage,
+   language chooser and live card loop controls. ASCII only. */
 (function () {
   'use strict';
   if (window.ZivoVerify && window.ZivoVerify.__installed) return;
@@ -55,7 +54,7 @@
     return 'Code Sense 4 of 4: Give me a twin ' + l + ' practice code check.';
   }
   function clearSenseButtons() {
-    var bs = document.querySelectorAll('.cr2-sense-next');
+    var bs = document.querySelectorAll('.cv-sense-next');
     for (var i = 0; i < bs.length; i++) {
       try { if (bs[i].parentNode) bs[i].parentNode.removeChild(bs[i]); } catch (e) {}
     }
@@ -136,7 +135,10 @@
   function api(action, payload) {
     if (ZL && ZL.api) return ZL.api(action, payload);
     var p = Object.assign({ action: action }, payload || {});
-    return fetch('/api/learning/action', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p) }).then(function (r) { return r.json().catch(function () { return {}; }); });
+    if (window.ZivoEta && typeof window.ZivoEta.learningActionAsync === 'function') {
+      return window.ZivoEta.learningActionAsync(p).then(function (d) { return (d && typeof d === 'object') ? d : {}; }).catch(function () { return {}; });
+    }
+    return Promise.resolve({});
   }
   function currentSid() {
     try { if (ZL && ZL.sid) return ZL.sid(); } catch (e) {}
@@ -229,7 +231,7 @@
     });
     marked.sort(function (a, b) { return a - b; });
     return {
-      v: 2, task: r.task || block.task || 'check', stage: stage,
+      task: r.task || block.task || 'check', stage: stage,
       language: r.language || block.language || '',
       source: r.source || (block.check_meta && block.check_meta.source) || 'curated',
       verdict_choice: ['buggy', 'sound'].indexOf(r.verdict_choice) >= 0 ? r.verdict_choice : '',
@@ -328,7 +330,7 @@
     opts = opts || {};
     var block = normalizeBlock(rawBlock);
     var state = normalizeState(opts.savedState, block);
-    var card = el('div', 'lb-card lb-codereview-card cr-card cr2-card');
+    var card = el('div', 'lb-card lb-codereview-card cr-card cv-card');
     var sessionId = opts.sessionId || currentSid();
     var messageId = (opts.messageId !== undefined && opts.messageId !== null) ? opts.messageId : null;
     var blockIndex = (opts.blockIndex !== undefined && opts.blockIndex !== null) ? Number(opts.blockIndex) : 0;
@@ -376,14 +378,14 @@
     else if (state.source === 'generated') provText = 'Live generated for this check';
     else if (state.source === 'fallback') provText = 'Live generation was busy - from the vetted set';
     else if (state.source === 'curated') provText = 'From the vetted set';
-    if (provText) card.appendChild(el('p', 'cr2-provenance', provText));
+    if (provText) card.appendChild(el('p', 'cv-provenance', provText));
     var promptEl = el('p', 'cr-prompt', block.prompt);
     card.appendChild(promptEl);
 
     // Code panel
     var panel = el('div', 'cr-code-panel');
     var panelTools = el('div', 'cr-code-tools');
-    var copyCodeBtn = button('Copy code', 'cr2-mini-btn', function () {
+    var copyCodeBtn = button('Copy code', 'cv-mini-btn', function () {
       var txt = String(block.code || '');
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt);
@@ -391,7 +393,7 @@
         toast('Code copied');
       } catch (e) {}
     }, { 'aria-label': 'Copy code snippet' });
-    var wrapCodeBtn = button('Wrap lines', 'cr2-mini-btn', function () {
+    var wrapCodeBtn = button('Wrap lines', 'cv-mini-btn', function () {
       panel.classList.toggle('is-wrap');
       var on = panel.classList.contains('is-wrap');
       wrapCodeBtn.textContent = on ? 'No wrap' : 'Wrap lines';
@@ -418,7 +420,7 @@
       cell.appendChild(code);
       var flag = el('span', 'cr-line-flag');
       flag.setAttribute('aria-hidden', 'true');
-      flag.innerHTML = '<span class="cr2-mark-glyph">!</span>';
+      flag.innerHTML = '<span class="cv-mark-glyph">!</span>';
       b.append(no, cell, flag);
       b.addEventListener('click', function () {
         if (!judgeActive() || choice !== 'buggy' || busy) return;
@@ -466,12 +468,12 @@
     card.appendChild(markRow);
 
     // Verdict row
-    var verdictRow = el('div', 'cr2-verdict-row');
+    var verdictRow = el('div', 'cv-verdict-row');
     verdictRow.setAttribute('role', 'group');
     verdictRow.setAttribute('aria-label', 'Is this code right or wrong?');
-    var vRight = button('Looks right', 'cr2-verdict', function () { setChoice('sound'); }, { 'aria-pressed': 'false' });
-    var vBug = button('Has a bug', 'cr2-verdict', function () { setChoice('buggy'); }, { 'aria-pressed': 'false' });
-    var vNot = button('Not sure', 'cr2-not-sure', function () {
+    var vRight = button('Looks right', 'cv-verdict', function () { setChoice('sound'); }, { 'aria-pressed': 'false' });
+    var vBug = button('Has a bug', 'cv-verdict', function () { setChoice('buggy'); }, { 'aria-pressed': 'false' });
+    var vNot = button('Not sure', 'cv-not-sure', function () {
       if (!judgeActive() || busy) return;
       choice = 'unsure';
       dirty = true;
@@ -481,12 +483,12 @@
     card.appendChild(verdictRow);
 
     // Confidence row
-    var confRow = el('div', 'cr2-conf-row');
-    var confLabel = el('span', 'cr2-mini-label', 'Confidence (optional)');
+    var confRow = el('div', 'cv-conf-row');
+    var confLabel = el('span', 'cv-mini-label', 'Confidence (optional)');
     confRow.appendChild(confLabel);
     var confBtns = [];
     [['sure', 'Sure'], ['mostly', 'Mostly'], ['guess', 'Guessing']].forEach(function (pair) {
-      var cb = button(pair[1], 'cr2-conf-chip', function () {
+      var cb = button(pair[1], 'cv-conf-chip', function () {
         if (!judgeActive() || busy) return;
         confidence = confidence === pair[0] ? '' : pair[0];
         dirty = state.status === 'wrong';
@@ -498,17 +500,17 @@
     card.appendChild(confRow);
 
     // Not sure panel
-    var notSurePanel = el('div', 'cr2-notes cr2-notsure');
+    var notSurePanel = el('div', 'cv-notes cv-notsure');
     notSurePanel.hidden = true;
-    var notSureText = el('p', 'cr2-note-text', 'It is fine to be unsure. Ask for one hint, read a plain description of the code, or come back later.');
-    var notSureRow = el('div', 'cr2-inline-btns');
-    var notSureHintBtn = button('Give me a hint', 'cr2-mini-btn', function () {
+    var notSureText = el('p', 'cv-note-text', 'It is fine to be unsure. Ask for one hint, read a plain description of the code, or come back later.');
+    var notSureRow = el('div', 'cv-inline-btns');
+    var notSureHintBtn = button('Give me a hint', 'cv-mini-btn', function () {
       showHint = true;
       hintUsed = true;
       dirty = state.status === 'wrong';
       paint();
     });
-    var notSureTraceBtn = button('Trace it', 'cr2-mini-btn', function () {
+    var notSureTraceBtn = button('Trace it', 'cv-mini-btn', function () {
       showTrace = !showTrace;
       if (showTrace) {
         traceStepIdx = 0;
@@ -520,11 +522,11 @@
       }
       paint();
     });
-    var notSureParkBtn = button('Park it', 'cr2-mini-btn', function () {
+    var notSureParkBtn = button('Park it', 'cv-mini-btn', function () {
       try { api('park_add', { question: 'Code check: ' + String(block.prompt || '').slice(0, 160), why: 'Deferred code check' }); } catch (e) {}
       toast('Parked for later');
     });
-    var notSurePickBtn = button('Pick a verdict first', 'cr2-mini-btn', function () {
+    var notSurePickBtn = button('Pick a verdict first', 'cv-mini-btn', function () {
       choice = '';
       paint();
       try { vRight.focus(); } catch (e) {}
@@ -536,30 +538,30 @@
     card.appendChild(notSurePanel);
 
     // Trace It stepper (authored execution-free walkthrough)
-    var tracePanel = el('div', 'cr2-trace');
+    var tracePanel = el('div', 'cv-trace');
     tracePanel.hidden = true;
     tracePanel.setAttribute('role', 'group');
     tracePanel.setAttribute('aria-label', 'Trace a sample input step by step');
-    var traceCaseRow = el('div', 'cr2-trace-cases');
-    var traceHead = el('div', 'cr2-trace-head');
-    var traceStepLabel = el('span', 'cr2-mini-label cr2-trace-step');
-    var traceInputLabel = el('span', 'cr2-trace-input');
+    var traceCaseRow = el('div', 'cv-trace-cases');
+    var traceHead = el('div', 'cv-trace-head');
+    var traceStepLabel = el('span', 'cv-mini-label cv-trace-step');
+    var traceInputLabel = el('span', 'cv-trace-input');
     traceHead.append(traceStepLabel, traceInputLabel);
-    var traceNote = el('p', 'cr2-trace-note');
-    var traceVars = el('div', 'cr2-trace-vars');
-    var traceActions = el('div', 'cr2-trace-actions');
-    var tracePrevBtn = button('Back', 'cr2-mini-btn', function () {
+    var traceNote = el('p', 'cv-trace-note');
+    var traceVars = el('div', 'cv-trace-vars');
+    var traceActions = el('div', 'cv-trace-actions');
+    var tracePrevBtn = button('Back', 'cv-mini-btn', function () {
       if (traceStepIdx > 0) traceStepIdx--;
       paintTrace();
     });
-    var traceNextBtn = button('Next step', 'cr2-mini-btn is-primary', function () {
+    var traceNextBtn = button('Next step', 'cv-mini-btn is-primary', function () {
       var tc = block.trace_cases && block.trace_cases[traceCaseIdx];
       var max = tc && tc.steps ? tc.steps.length - 1 : 0;
       if (traceStepIdx < max) traceStepIdx++;
       else { showTrace = false; paint(); }
       paintTrace();
     });
-    var traceCloseBtn = button('Close trace', 'cr2-link-btn', function () { showTrace = false; paint(); });
+    var traceCloseBtn = button('Close trace', 'cv-link-btn', function () { showTrace = false; paint(); });
     traceActions.append(tracePrevBtn, traceNextBtn, traceCloseBtn);
     tracePanel.append(traceCaseRow, traceHead, traceNote, traceVars, traceActions);
     card.appendChild(tracePanel);
@@ -571,7 +573,7 @@
       else {
         traceCaseRow.textContent = '';
         cases.forEach(function (tc, idx) {
-          traceCaseRow.appendChild(button('Input: ' + (tc.input || (idx + 1)), 'cr2-trace-case' + (idx === traceCaseIdx ? ' is-chosen' : ''), function () {
+          traceCaseRow.appendChild(button('Input: ' + (tc.input || (idx + 1)), 'cv-trace-case' + (idx === traceCaseIdx ? ' is-chosen' : ''), function () {
             traceCaseIdx = idx;
             traceStepIdx = 0;
             paintTrace();
@@ -594,8 +596,8 @@
       traceNote.hidden = !step.note;
       traceVars.textContent = '';
       (step.vars || []).forEach(function (v) {
-        var row = el('div', 'cr2-trace-var');
-        row.append(el('span', 'cr2-trace-vname', v.name), el('span', 'cr2-trace-veq', '='), el('code', 'cr2-trace-vval', v.value || ''));
+        var row = el('div', 'cv-trace-var');
+        row.append(el('span', 'cv-trace-vname', v.name), el('span', 'cv-trace-veq', '='), el('code', 'cv-trace-vval', v.value || ''));
         traceVars.appendChild(row);
       });
       traceVars.hidden = !(step.vars && step.vars.length);
@@ -607,10 +609,10 @@
     }
 
     // Reason input
-    var reasonId = 'cr2-reason-' + (window.__cr2Seq = (window.__cr2Seq || 0) + 1);
+    var reasonId = 'cv-reason-' + (window.__cvSeq = (window.__cvSeq || 0) + 1);
     var reasonLabel = el('label', 'cr-label');
     reasonLabel.htmlFor = reasonId;
-    var reasonWrap = el('div', 'cr2-reason-wrap');
+    var reasonWrap = el('div', 'cv-reason-wrap');
     var ta = el('textarea', 'cr-explain');
     ta.id = reasonId;
     ta.rows = 2;
@@ -618,7 +620,7 @@
     ta.placeholder = 'In your own words: why is this a bug, or why is the code sound?';
     ta.setAttribute('aria-label', 'Explain your verdict');
     ta.value = explanationValue;
-    var micBtn = button('Speak', 'cr2-mic-btn', function () {
+    var micBtn = button('Speak', 'cv-mic-btn', function () {
       if (!judgeActive() || busy) return;
       if (!(ZL && typeof ZL.recordSpeech === 'function')) { toast('Voice input is not available here. Type your reason.'); return; }
       toast('Listening...');
@@ -640,9 +642,9 @@
     reasonWrap.append(ta, micBtn);
     card.appendChild(reasonLabel);
     card.appendChild(reasonWrap);
-    var reasonChips = el('div', 'cr2-reason-chips');
+    var reasonChips = el('div', 'cv-reason-chips');
     [['This fails because ', 'Failure'], ['It should instead ', 'Expected'], ['The edge case is ', 'Edge case'], ['It works because ', 'Why it holds']].forEach(function (pair) {
-      reasonChips.appendChild(button(pair[1], 'cr2-reason-chip', function () {
+      reasonChips.appendChild(button(pair[1], 'cv-reason-chip', function () {
         if (!judgeActive() || busy) return;
         var cur = String(ta.value || '');
         if (!cur.trim()) ta.value = pair[0];
@@ -669,7 +671,7 @@
     var revealBtn = button('Show answer', 'cr-reveal', function () { submitReveal(); });
     actions.append(checkBtn, revealBtn);
     card.appendChild(actions);
-    var errorEl = el('p', 'cr2-error');
+    var errorEl = el('p', 'cv-error');
     errorEl.setAttribute('role', 'alert');
     errorEl.hidden = true;
     card.appendChild(errorEl);
@@ -682,18 +684,18 @@
     result.tabIndex = -1;
     var verdictEl = el('strong', 'cr-verdict');
     var feedbackEl = el('p', 'cr-feedback-text');
-    var resultDetail = el('p', 'cr-feedback-text cr2-feedback-detail');
+    var resultDetail = el('p', 'cr-feedback-text cv-feedback-detail');
     resultDetail.hidden = true;
     var resultHint = el('p', 'cr-hint');
     result.append(verdictEl, feedbackEl, resultDetail, resultHint);
     card.appendChild(result);
-    var witnessWrap = el('div', 'cr2-witness');
+    var witnessWrap = el('div', 'cv-witness');
     witnessWrap.hidden = true;
-    var witnessBtn = button('Show one check input', 'cr2-mini-btn', function () {
+    var witnessBtn = button('Show one check input', 'cv-mini-btn', function () {
       showWitness = !showWitness;
       paintWitness();
     });
-    var witnessText = el('p', 'cr2-witness-text');
+    var witnessText = el('p', 'cv-witness-text');
     witnessText.hidden = true;
     witnessWrap.append(witnessBtn, witnessText);
     card.appendChild(witnessWrap);
@@ -704,50 +706,50 @@
     function solBlock(cls, labelText, tag) {
       var box = el('div', 'cr-sol-block ' + cls);
       var lab = el('div', 'cr-sol-label', labelText);
-      var bodyEl = el(tag || 'p', cls === 'cr2-sol-fix' ? 'cr-fix-code' : 'cr-sol-text');
-      if (cls === 'cr2-sol-fix') bodyEl.setAttribute('tabindex', '0');
+      var bodyEl = el(tag || 'p', cls === 'cv-sol-fix' ? 'cr-fix-code' : 'cr-sol-text');
+      if (cls === 'cv-sol-fix') bodyEl.setAttribute('tabindex', '0');
       box.append(lab, bodyEl);
       return { box: box, body: bodyEl };
     }
-    var solWhy = solBlock('cr2-sol-why', 'Why it breaks or holds');
-    var solFeedback = el('p', 'cr2-sol-feedback');
+    var solWhy = solBlock('cv-sol-why', 'Why it breaks or holds');
+    var solFeedback = el('p', 'cv-sol-feedback');
     solFeedback.hidden = true;
-    var solPoints = solBlock('cr2-sol-points', 'Key ideas');
-    var solFix = solBlock('cr2-sol-fix', 'One fix', 'pre');
-    var solFixPoints = solBlock('cr2-sol-fixpoints', 'Why the fix works');
-    var solChecks = solBlock('cr2-sol-checks', 'Check it with');
+    var solPoints = solBlock('cv-sol-points', 'Key ideas');
+    var solFix = solBlock('cv-sol-fix', 'One fix', 'pre');
+    var solFixPoints = solBlock('cv-sol-fixpoints', 'Why the fix works');
+    var solChecks = solBlock('cv-sol-checks', 'Check it with');
     solution.append(solWhy.box, solFeedback, solPoints.box, solFix.box, solFixPoints.box, solChecks.box);
     card.appendChild(solution);
 
     // Fix stage
-    var fixSection = el('div', 'cr2-fix-section');
+    var fixSection = el('div', 'cv-fix-section');
     fixSection.hidden = true;
-    var fixHeading = el('p', 'cr2-fix-heading', 'Now fix it - pick the smallest repair.');
+    var fixHeading = el('p', 'cv-fix-heading', 'Now fix it - pick the smallest repair.');
     fixSection.appendChild(fixHeading);
-    var fixOptionsList = el('div', 'cr2-fix-options');
+    var fixOptionsList = el('div', 'cv-fix-options');
     var fixOptionBtns = [];
     function rebuildFixOptions() {
       fixOptionsList.textContent = '';
       fixOptionBtns = [];
       (block.fix_options || []).forEach(function (opt) {
-        var optBtn = button('', 'cr2-fix-option', function () {
+        var optBtn = button('', 'cv-fix-option', function () {
           if (!fixStageActive() || busy) return;
           activeMode = 'choice';
           selectedFix = opt.id;
           if (state.fix_reason) dirtyFix = true;
           paint();
         }, { 'data-fix-id': opt.id, 'aria-pressed': 'false' });
-        var headRow = el('div', 'cr2-fix-opt-head');
-        var badge = el('span', 'cr2-fix-id', opt.id);
-        var say = el('span', 'cr2-fix-say', opt.say || ('Option ' + opt.id));
+        var headRow = el('div', 'cv-fix-opt-head');
+        var badge = el('span', 'cv-fix-id', opt.id);
+        var say = el('span', 'cv-fix-say', opt.say || ('Option ' + opt.id));
         headRow.append(badge, say);
         optBtn.appendChild(headRow);
-        var diff = el('div', 'cr2-diff');
+        var diff = el('div', 'cv-diff');
         var oldLine = block.lines[Math.max(0, Math.min(block.lines.length - 1, opt.line - 1))] || '';
-        var minus = el('div', 'cr2-diff-row is-del');
-        minus.append(el('span', 'cr2-diff-sign', '-'), el('code', '', oldLine));
-        var plus = el('div', 'cr2-diff-row is-add');
-        plus.append(el('span', 'cr2-diff-sign', '+'), el('code', '', opt.replacement));
+        var minus = el('div', 'cv-diff-row is-del');
+        minus.append(el('span', 'cv-diff-sign', '-'), el('code', '', oldLine));
+        var plus = el('div', 'cv-diff-row is-add');
+        plus.append(el('span', 'cv-diff-sign', '+'), el('code', '', opt.replacement));
         diff.append(minus, plus);
         optBtn.appendChild(diff);
         fixOptionBtns.push({ opt: opt, el: optBtn });
@@ -756,22 +758,22 @@
     }
     rebuildFixOptions();
     fixSection.appendChild(fixOptionsList);
-    var fixAltRow = el('div', 'cr2-fix-alt-row');
-    var editToggleBtn = button('Change one line', 'cr2-mini-btn', function () {
+    var fixAltRow = el('div', 'cv-fix-alt-row');
+    var editToggleBtn = button('Change one line', 'cv-mini-btn', function () {
       if (!fixStageActive() || busy) return;
       var hasOpts = !!(block.fix_options && block.fix_options.length);
       activeMode = activeMode === 'edit' ? (hasOpts ? 'choice' : 'edit') : 'edit';
       paint();
       try { if (activeMode === 'edit' && fixEditInput) fixEditInput.focus(); } catch (e) {}
     }, { 'aria-pressed': 'false' });
-    var sayToggleBtn = button('Say the fix', 'cr2-mini-btn', function () {
+    var sayToggleBtn = button('Say the fix', 'cv-mini-btn', function () {
       if (!fixStageActive() || busy) return;
       var hasOpts = !!(block.fix_options && block.fix_options.length);
       activeMode = activeMode === 'say' ? (hasOpts ? 'choice' : 'edit') : 'say';
       paint();
       if (activeMode === 'say') speakFix();
     }, { 'aria-pressed': 'false' });
-    var fixHintBtn = button('Hint', 'cr2-mini-btn', function () {
+    var fixHintBtn = button('Hint', 'cv-mini-btn', function () {
       if (!fixStageActive() || busy) return;
       if (block.fix_hints.length) {
         fixHintRung = Math.min(block.fix_hints.length, Math.max(fixHintRung + 1, 1));
@@ -782,9 +784,9 @@
     });
     fixAltRow.append(editToggleBtn, sayToggleBtn, fixHintBtn);
     fixSection.appendChild(fixAltRow);
-    var fixEditWrap = el('div', 'cr2-edit-wrap');
+    var fixEditWrap = el('div', 'cv-edit-wrap');
     fixEditWrap.hidden = true;
-    var fixEditInput = el('input', 'cr2-line-input');
+    var fixEditInput = el('input', 'cv-line-input');
     fixEditInput.type = 'text';
     fixEditInput.maxLength = 240;
     fixEditInput.placeholder = 'Type the corrected line';
@@ -796,9 +798,9 @@
     });
     fixEditWrap.appendChild(fixEditInput);
     fixSection.appendChild(fixEditWrap);
-    var fixSayWrap = el('div', 'cr2-edit-wrap');
+    var fixSayWrap = el('div', 'cv-edit-wrap');
     fixSayWrap.hidden = true;
-    var fixSayInput = el('textarea', 'cr-explain cr2-say-input');
+    var fixSayInput = el('textarea', 'cr-explain cv-say-input');
     fixSayInput.rows = 2;
     fixSayInput.maxLength = 1200;
     fixSayInput.placeholder = 'Say the fix in your own words (editable before check)';
@@ -810,11 +812,11 @@
     });
     fixSayWrap.appendChild(fixSayInput);
     fixSection.appendChild(fixSayWrap);
-    var fixHintText = el('p', 'cr2-hint-text');
+    var fixHintText = el('p', 'cv-hint-text');
     fixHintText.hidden = true;
     fixSection.appendChild(fixHintText);
-    var fixWhyWrap = el('div', 'cr2-why-wrap');
-    var fixWhyInput = el('input', 'cr2-line-input');
+    var fixWhyWrap = el('div', 'cv-why-wrap');
+    var fixWhyInput = el('input', 'cv-line-input');
     fixWhyInput.type = 'text';
     fixWhyInput.maxLength = 240;
     fixWhyInput.placeholder = 'Optional: one line on why this fix works';
@@ -838,21 +840,21 @@
     var dirtyFix = false;
 
     // Footer loop controls
-    var footer = el('div', 'cr2-footer');
+    var footer = el('div', 'cv-footer');
     footer.hidden = true;
-    var anotherBtn = button('Another one', 'cr2-footer-btn', function () { loopAsk('another'); });
-    var twinBtn = button('Try a twin', 'cr2-footer-btn', function () { loopAsk('twin'); });
-    var harderBtn = button('Harder', 'cr2-footer-btn', function () { loopAsk('harder'); });
-    var easierBtn = button('Easier', 'cr2-footer-btn', function () { loopAsk('easier'); });
-    var switchBtn = button('Switch language', 'cr2-footer-btn', function () { showLanguageSwitch = !showLanguageSwitch; paint(); });
-    var stopBtn = button('Stop', 'cr2-footer-btn', function () { stopped = true; renderLanguageSwitch(); paint(); });
+    var anotherBtn = button('Another one', 'cv-footer-btn', function () { loopAsk('another'); });
+    var twinBtn = button('Try a twin', 'cv-footer-btn', function () { loopAsk('twin'); });
+    var harderBtn = button('Harder', 'cv-footer-btn', function () { loopAsk('harder'); });
+    var easierBtn = button('Easier', 'cv-footer-btn', function () { loopAsk('easier'); });
+    var switchBtn = button('Switch language', 'cv-footer-btn', function () { showLanguageSwitch = !showLanguageSwitch; paint(); });
+    var stopBtn = button('Stop', 'cv-footer-btn', function () { stopped = true; renderLanguageSwitch(); paint(); });
     footer.append(anotherBtn, twinBtn, harderBtn, easierBtn, switchBtn, stopBtn);
     card.appendChild(footer);
-    var langSwitchWrap = el('div', 'cr2-lang-switch');
+    var langSwitchWrap = el('div', 'cv-lang-switch');
     langSwitchWrap.hidden = true;
     card.appendChild(langSwitchWrap);
-    var reportRow = el('div', 'cr2-report-row');
-    var reportBtn = button('Report a wrong snippet', 'cr2-report-link', function () {
+    var reportRow = el('div', 'cv-report-row');
+    var reportBtn = button('Report a wrong snippet', 'cv-report-link', function () {
       if (state.reported || busy) return;
       if (!state.status) { toast('Try the check before reporting it.'); return; }
       postReview({ action: 'report', report_kind: state.fix_reason === 'unmatched' ? 'fix_dispute' : 'wrong_snippet', report_note: '' }, function (d) {
@@ -885,7 +887,7 @@
       var lang = loopLanguage();
       var task = loopTaskLabel();
       var level = block.difficulty || 'core';
-      var family = block.bug_family && block.bug_family !== 'none' && block.bug_family !== 'legacy_unknown' ? block.bug_family : '';
+      var family = block.bug_family && block.bug_family !== 'none' && block.bug_family !== 'unclassified' ? block.bug_family : '';
       if (kind === 'twin') {
         ask('Give me a twin ' + lang + ' practice code ' + task + ', ' + level + ' level' + (family ? ', ' + family + ' bug family.' : '.'));
       } else if (kind === 'another') {
@@ -900,20 +902,20 @@
       langSwitchWrap.textContent = '';
       langSwitchWrap.hidden = !showLanguageSwitch;
       if (!showLanguageSwitch) return;
-      langSwitchWrap.appendChild(el('span', 'cr2-mini-label', 'Check another language:'));
-      var holder = el('div', 'cr2-lang-switch-list');
+      langSwitchWrap.appendChild(el('span', 'cv-mini-label', 'Check another language:'));
+      var holder = el('div', 'cv-lang-switch-list');
       langSwitchWrap.appendChild(holder);
       function fill(list) {
         holder.textContent = '';
         list.forEach(function (lg) {
-          holder.appendChild(button(lg, 'cr2-lang-chip', function () {
+          holder.appendChild(button(lg, 'cv-lang-chip', function () {
             verifySet({ lang: lg, level: block.difficulty || 'core', persist: true }).then(function () {
               showLanguageSwitch = false;
               ask('Give me a ' + lg + ' practice code check.');
             });
           }));
         });
-        holder.appendChild(button('Surprise me', 'cr2-lang-chip', function () {
+        holder.appendChild(button('Surprise me', 'cv-lang-chip', function () {
           verifySet({ lang: 'mix', level: block.difficulty || 'core', persist: true }).then(function () {
             showLanguageSwitch = false;
             ask('Give me a practice code check, surprise me.');
@@ -922,7 +924,7 @@
       }
       if (langCache.length) fill(langCache);
       else {
-        holder.appendChild(el('span', 'cr2-mini-label', 'Loading languages...'));
+        holder.appendChild(el('span', 'cv-mini-label', 'Loading languages...'));
         loadLanguages().then(function (list) {
           if (showLanguageSwitch && langSwitchWrap.isConnected !== false) fill(list);
         });
@@ -970,7 +972,7 @@
       }
       paint();
     }
-    var helpId = 'cr2-check-help-' + (window.__cr2Seq = (window.__cr2Seq || 0) + 1);
+    var helpId = 'cv-check-help-' + (window.__cvSeq = (window.__cvSeq || 0) + 1);
     function updateCheckEnabled() {
       var can = judgeActive() && !busy && (choice === 'buggy' || choice === 'sound') && words(explanationValue).length >= 3;
       if (choice === 'buggy') can = can && markedSet.size >= 1 && markedSet.size <= block.lines.length;
@@ -983,7 +985,7 @@
       else if (words(explanationValue).length < 3) why = 'Add a reason of at least three words.';
       checkBtn.setAttribute('aria-describedby', helpId);
       var helpEl = document.getElementById(helpId);
-      if (!helpEl) { helpEl = el('p', 'cr2-check-help'); helpEl.id = helpId; markRow.appendChild(helpEl); }
+      if (!helpEl) { helpEl = el('p', 'cv-check-help'); helpEl.id = helpId; markRow.appendChild(helpEl); }
       helpEl.textContent = why;
       helpEl.hidden = !why;
       return can;
@@ -1048,8 +1050,8 @@
         var missedList = (judgeFeedback && Array.isArray(judgeFeedback.missed)) ? judgeFeedback.missed : [];
         points.forEach(function (p) {
           var statusCls = coveredList.indexOf(p) >= 0 ? ' is-covered' : (missedList.indexOf(p) >= 0 ? ' is-missed' : '');
-          var row = el('div', 'cr2-key-row' + statusCls);
-          var dot = el('span', 'cr2-key-dot', coveredList.indexOf(p) >= 0 ? 'hit' : (missedList.indexOf(p) >= 0 ? 'gap' : ''));
+          var row = el('div', 'cv-key-row' + statusCls);
+          var dot = el('span', 'cv-key-dot', coveredList.indexOf(p) >= 0 ? 'hit' : (missedList.indexOf(p) >= 0 ? 'gap' : ''));
           row.append(dot, el('span', '', p));
           solPoints.body.appendChild(row);
         });
@@ -1071,8 +1073,8 @@
       if (showFix && fpts.length) {
         solFixPoints.body.textContent = '';
         fpts.forEach(function (p) {
-          var row = el('div', 'cr2-key-row');
-          row.append(el('span', 'cr2-key-dot', ''), el('span', '', p));
+          var row = el('div', 'cv-key-row');
+          row.append(el('span', 'cv-key-dot', ''), el('span', '', p));
           solFixPoints.body.appendChild(row);
         });
       }
@@ -1082,8 +1084,8 @@
         solChecks.body.textContent = '';
         checks.slice(0, 4).forEach(function (c) {
           if (!c) return;
-          var row = el('div', 'cr2-key-row');
-          row.append(el('span', 'cr2-key-dot', ''), el('code', '', String(c.input || '') + ' -> ' + String(c.expected || '')));
+          var row = el('div', 'cv-key-row');
+          row.append(el('span', 'cv-key-dot', ''), el('code', '', String(c.input || '') + ' -> ' + String(c.expected || '')));
           solChecks.body.appendChild(row);
         });
       }
@@ -1380,7 +1382,7 @@
     fixWhyInput.addEventListener('keydown', function (ev) {
       if (ev.key === 'Enter') { ev.preventDefault(); submitFix(); }
     });
-    card._cr2State = state;
+    card._cvState = state;
     paint();
     return card;
   }
@@ -1410,14 +1412,14 @@
     opts = opts || {};
     closeChooser();
     var wrap = document.querySelector('.composer-wrap') || document.querySelector('.composer') || document.body;
-    var panel = el('div', 'cr2-chooser');
+    var panel = el('div', 'cv-chooser');
     panel.id = 'zl-verify-chooser';
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-label', 'Code check options');
-    var head = el('div', 'cr2-chooser-head');
+    var head = el('div', 'cv-chooser-head');
     head.appendChild(el('strong', '', opts.sense ? 'Code Sense: pick a language' : (opts.pendingText ? 'Which language should the snippet be in?' : 'Check code')));
     panel.appendChild(head);
-    panel.appendChild(el('p', 'cr2-chooser-note', 'All LeetCode languages. Each card is checked before it reaches you.'));
+    panel.appendChild(el('p', 'cv-chooser-note', 'All LeetCode languages. Each card is checked before it reaches you.'));
     var state = { lang: '', level: (opts.level || 'core') };
     var prefs = currentPrefs();
     var cp = prefs && prefs.code && typeof prefs.code === 'object' ? prefs.code : {};
@@ -1426,23 +1428,23 @@
     if (LEVELS.indexOf(cp.level) >= 0) state.level = cp.level;
     var allLangs = [];
     var filterValue = '';
-    var filterInput = el('input', 'cr2-lang-filter');
+    var filterInput = el('input', 'cv-lang-filter');
     filterInput.type = 'search';
     filterInput.placeholder = 'Filter languages';
     filterInput.setAttribute('aria-label', 'Filter languages');
     filterInput.autocomplete = 'off';
     filterInput.spellcheck = false;
     filterInput.hidden = true;
-    var langRow = el('div', 'cr2-chooser-langs');
+    var langRow = el('div', 'cv-chooser-langs');
     langRow.setAttribute('role', 'group');
     langRow.setAttribute('aria-label', 'Language');
     panel.appendChild(filterInput);
     panel.appendChild(langRow);
-    var levelRow = el('div', 'cr2-chooser-row');
+    var levelRow = el('div', 'cv-chooser-row');
     var langBtns = [];
     var levelBtns = [];
     LEVELS.forEach(function (lv) {
-      var b = button(LEVEL_LABELS[lv], 'cr2-chooser-chip', function () {
+      var b = button(LEVEL_LABELS[lv], 'cv-chooser-chip', function () {
         state.level = lv;
         syncChips();
       }, { 'aria-pressed': 'false' });
@@ -1462,20 +1464,20 @@
       var q = filterValue.trim().toLowerCase();
       var shown = allLangs.filter(function (lg) { return !q || lg.toLowerCase().indexOf(q) >= 0; });
       shown.forEach(function (lg) {
-        var b = button(lg, 'cr2-chooser-chip', function () {
+        var b = button(lg, 'cv-chooser-chip', function () {
           state.lang = lg;
           syncChips();
         }, { 'aria-pressed': 'false', 'data-lang': lg });
         langBtns.push({ key: lg, el: b });
         langRow.appendChild(b);
       });
-      var mixBtn = button('Surprise me', 'cr2-chooser-chip', function () {
+      var mixBtn = button('Surprise me', 'cv-chooser-chip', function () {
         state.lang = 'mix';
         syncChips();
       }, { 'aria-pressed': 'false', 'data-lang': 'mix' });
       langBtns.push({ key: 'mix', el: mixBtn });
       langRow.appendChild(mixBtn);
-      if (!shown.length) langRow.insertBefore(el('span', 'cr2-chooser-empty', 'No language matches that filter.'), mixBtn);
+      if (!shown.length) langRow.insertBefore(el('span', 'cv-chooser-empty', 'No language matches that filter.'), mixBtn);
       syncChips();
     }
     function applyLanguages(list) {
@@ -1491,7 +1493,7 @@
     filterInput.addEventListener('input', function () { filterValue = filterInput.value || ''; buildLangChips(); });
     if (langCache.length) applyLanguages(langCache);
     else {
-      langRow.appendChild(el('span', 'cr2-chooser-loading', 'Loading languages...'));
+      langRow.appendChild(el('span', 'cv-chooser-loading', 'Loading languages...'));
       loadLanguages().then(function (list) {
         if (!document.getElementById('zl-verify-chooser')) return;
         if (list.length) applyLanguages(list);
@@ -1520,19 +1522,19 @@
       });
     };
     if (!opts.pendingText && !opts.sense) {
-      var actionRow = el('div', 'cr2-chooser-actions');
-      actionRow.appendChild(button('Check code', 'cr2-chooser-go is-primary', function () { choose('check'); }));
-      actionRow.appendChild(button('Fix the code', 'cr2-chooser-go', function () { choose('fix'); }));
+      var actionRow = el('div', 'cv-chooser-actions');
+      actionRow.appendChild(button('Check code', 'cv-chooser-go is-primary', function () { choose('check'); }));
+      actionRow.appendChild(button('Fix the code', 'cv-chooser-go', function () { choose('fix'); }));
       panel.appendChild(actionRow);
     } else if (opts.sense) {
-      var actionRowSense = el('div', 'cr2-chooser-actions');
-      actionRowSense.appendChild(button('Start Code Sense', 'cr2-chooser-go is-primary', function () { choose('check'); }));
-      actionRowSense.appendChild(button('Cancel', 'cr2-chooser-link', function () { closeChooser(); }));
+      var actionRowSense = el('div', 'cv-chooser-actions');
+      actionRowSense.appendChild(button('Start Code Sense', 'cv-chooser-go is-primary', function () { choose('check'); }));
+      actionRowSense.appendChild(button('Cancel', 'cv-chooser-link', function () { closeChooser(); }));
       panel.appendChild(actionRowSense);
     } else {
-      var actionRow2 = el('div', 'cr2-chooser-actions');
-      actionRow2.appendChild(button('Use this language', 'cr2-chooser-go is-primary', function () { choose('check'); }));
-      actionRow2.appendChild(button('Cancel', 'cr2-chooser-link', function () { closeChooser(); }));
+      var actionRow2 = el('div', 'cv-chooser-actions');
+      actionRow2.appendChild(button('Use this language', 'cv-chooser-go is-primary', function () { choose('check'); }));
+      actionRow2.appendChild(button('Cancel', 'cv-chooser-link', function () { closeChooser(); }));
       panel.appendChild(actionRow2);
     }
     panel.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { ev.stopPropagation(); closeChooser(); } });
@@ -1614,9 +1616,9 @@
           sstate.lang = String(langEl.textContent || '').trim() || 'Python';
           senseSave(sstate);
         }
-        var sfooter = row.querySelector('.cr2-footer');
-        if (sfooter && !sfooter.querySelector('.cr2-sense-next')) {
-          sfooter.appendChild(button('Next Code Sense', 'cr2-footer-btn cr2-sense-next', function () { codeSenseNext(); }));
+        var sfooter = row.querySelector('.cv-footer');
+        if (sfooter && !sfooter.querySelector('.cv-sense-next')) {
+          sfooter.appendChild(button('Next Code Sense', 'cv-footer-btn cv-sense-next', function () { codeSenseNext(); }));
         }
       }
       // Language, level, task and paste prompts are answered conversationally in chat.

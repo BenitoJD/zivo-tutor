@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Learning-only chat v2 server brain (pure Python, no network).
+"""Learning-only chat server brain (pure Python, no network).
 
 Owns Lesson Contract state, learner learning preferences, deterministic graders,
 coach prompt builders and compact provenance. Persistence is best effort: every
@@ -95,7 +95,6 @@ def normalize_code_prefs(raw: Any) -> Dict[str, Any]:
         if count:
             demand[label] = count
     return {
-        'v': 1,
         'lang': lang,
         'level': level,
         'asked_at': _clean_text(d.get('asked_at') or '', 40),
@@ -132,7 +131,6 @@ def _normalize_verify_state(raw: Any) -> Dict[str, Any]:
                     'prompt': prompt,
                     'language': language,
                     'task': task,
-                    'v': 1,
                 })
     lang_override = canonical_code_lang(d.get('lang_override'))
     if lang_override != 'mix' and not code_languages.is_language(lang_override):
@@ -149,7 +147,7 @@ def _normalize_verify_state(raw: Any) -> Dict[str, Any]:
         fk = str(fam_key or '').strip().lower()
         if fk not in ('boundary', 'null_type', 'control_logic', 'data_state', 'runtime_env',
                       'numeric_text', 'api_contract', 'security', 'review_only', 'none',
-                      'legacy_unknown') or not isinstance(fam_val, dict):
+                      'unclassified') or not isinstance(fam_val, dict):
             continue
         fam_entry: Dict[str, int] = {}
         for stat in ('seen', 'wrong', 'fixed'):
@@ -2796,7 +2794,7 @@ def build_turn_context(state: Any, prefs: Any, *, profile: Any = None, memories:
     if code_lang or _CODE_INTENT_RE.search(str(user_text or '')):
         if code_lang:
             lang_desc = 'mix any supported LeetCode language (rotate; favor a different language than the last check)' if code_lang == 'mix' else code_lang
-            instr = ('Code checks: snippets use ' + lang_desc + ' at ' + code_level + ' level. Use codereview v2 for check/fix/another code requests. Never switch language unless the learner asks. Keep line numbers, answers, fixes, key points and checks hidden until the learner attempts.')
+            instr = ('Code checks: snippets use ' + lang_desc + ' at ' + code_level + ' level. Use codereview for check/fix/another code requests. Never switch language unless the learner asks. Keep line numbers, answers, fixes, key points and checks hidden until the learner attempts.')
         else:
             instr = 'Code checks: no code language is chosen yet. Ask which language the learner wants (any LeetCode language, or Surprise me) before generating a code snippet.'
         add_line(instr, 'code_verify', 'Code checks: ' + (code_lang or 'ask language'), instr, 340)

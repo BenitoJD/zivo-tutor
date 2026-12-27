@@ -1,4 +1,4 @@
-/* Zivo Learning Chat v2 core module.
+/* Zivo Learning Chat core module.
    Owns window.ZivoLearning plus the core learning UI (composer mode pill,
    lesson card, inline lesson cards and learning modals). The top Learning
    controls strip and session cards are intentionally not mounted.
@@ -311,11 +311,8 @@
     p.action = outerAction;
     var body;
     try { body = JSON.stringify(p); } catch (e) { return Promise.resolve({}); }
-    return fetch('/api/learning/action', {
-      method: 'POST', credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' }, body: body
-    })
-      .then(function (r) { return r.json().catch(function () { return {}; }); })
+    if (!(window.ZivoEta && typeof window.ZivoEta.learningActionAsync === 'function')) return Promise.resolve({});
+    return window.ZivoEta.learningActionAsync(p)
       .then(function (d) {
         if (!d || typeof d !== 'object') return {};
         if (d.state && typeof d.state === 'object') {
@@ -1099,8 +1096,8 @@
     }
     if (tool.kind === 'label') {
       try {
-        var ev2 = new CustomEvent('zl-label-diagram-open', { detail: { kind: tool.kind, prompt: tool.prompt }, cancelable: true, bubbles: true });
-        document.dispatchEvent(ev2);
+        var ev = new CustomEvent('zl-label-diagram-open', { detail: { kind: tool.kind, prompt: tool.prompt }, cancelable: true, bubbles: true });
+        document.dispatchEvent(ev);
       } catch (e) {}
       return;
     }

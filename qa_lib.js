@@ -55,7 +55,7 @@ async function connect(opts) {
   if (opts.viewport !== false) await viewport(opts.w || 1440, opts.h || 900);
   const load = async (theme = 'light', hash = '', extra = {}) => {
     try { if ((await ev('location.origin')) !== APP) { await send('Page.navigate', { url: APP + '/' }); await waitReady(); } } catch (e) {}
-    const pre = Object.assign({ 'zivo-theme': theme, 'zivo-voice': 'on', 'zivo-hands-free': 'off', 'zivo-reading-size': 'md' }, extra);
+    const pre = Object.assign({ 'zivo-theme': theme, 'zivo-voice': 'on', 'zivo-hands-free': 'off', 'zivo-reading-prefs': JSON.stringify({ size: 'md', line_height: 'normal', letter_spacing: 'normal', word_spacing: 'normal', measure: 'standard', font: 'ui', contrast: false, reduce_motion: 'system' }) }, extra);
     for (const [k, v] of Object.entries(pre)) { if (v === null) await ev("localStorage.removeItem(" + JSON.stringify(k) + ")"); else await ev("localStorage.setItem(" + JSON.stringify(k) + "," + JSON.stringify(v) + ")"); }
     await ev("try{localStorage.removeItem('zivo-voice-speed')}catch(e){}");
     await send('Page.navigate', { url: APP + '/?qa=buttons' + hash });

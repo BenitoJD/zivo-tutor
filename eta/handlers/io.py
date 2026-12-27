@@ -91,7 +91,15 @@ def _register_io_bridge_handlers() -> None:
     def _mcq_finalize(payload: dict) -> dict:
         return mcq_group.handle_mcq_finalize_io(payload)
 
-    from eta.workflows import async_ops, chat_turn, research_dag
+    from eta.workflows import async_ops, chat_turn, learning_action, prewarm, research_dag
+
+    @eta(name=learning_action.NODE_LEARNING_ACTION, workload=JobWorkload.io, max_attempts=1, lease_sec=300.0)
+    def _learning_action(payload: dict) -> dict:
+        return learning_action.handle_learning_action_io(payload)
+
+    @eta(name=prewarm.NODE_PREWARM, workload=JobWorkload.io, max_attempts=1, lease_sec=30.0)
+    def _prewarm_tutor(payload: dict) -> dict:
+        return prewarm.handle_prewarm_io(payload)
 
     @eta(name=async_ops.NODE_TTS_SYNTH, workload=JobWorkload.io, max_attempts=2, lease_sec=120.0)
     def _tts_synthesize(payload: dict) -> dict:

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""End-to-end HTTP integration test for the learning-only chat v2 pipeline.
+"""End-to-end HTTP integration test for the learning-only chat pipeline.
 
 Verifies that a tutor reply carrying a [[LESSON]] block:
 - is stripped from the spoken/visible reply,
-- comes back on /api/chat as a validated lesson plus learning result,
+- comes back on /api/chat/async as a validated lesson plus learning result,
 - is persisted in chat_sessions.metadata.learning_chat keyed by assistant message id,
 - is served back by GET /api/learning/state and drives follow-up actions.
 """
@@ -16,6 +16,7 @@ from http.server import ThreadingHTTPServer
 from unittest import mock
 
 os.environ.setdefault('ZIVO_DATABASE_URL', 'postgresql:///zivo_tutor_test')
+import eta_test_support
 import history_db
 import tutor_app
 
@@ -65,9 +66,11 @@ class LearningChatPipelineTests(unittest.TestCase):
         cls.port = cls.server.server_address[1]
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
         cls.thread.start()
+        cls.eta_stop, cls.eta_thread = eta_test_support.start_io_worker(clear_pending=True)
 
     @classmethod
     def tearDownClass(cls):
+        eta_test_support.stop_io_worker(cls.eta_stop, cls.eta_thread)
         cls.server.shutdown()
         cls.server.server_close()
         cls.thread.join(timeout=3)
@@ -110,6 +113,29 @@ class LearningChatPipelineTests(unittest.TestCase):
         conn.close()
         return resp.status, raw
 
+    def _chat_async(self, body):
+        status, raw = self._post('/api/chat/async', body)
+        if status != 202:
+            return status, raw
+        submitted = json.loads(raw)
+        job = eta_test_support.wait_job(submitted['job_id'])
+        if job.status.value != 'succeeded':
+            return 502, json.dumps({'ok': False, 'error': str(job.error or 'chat job failed')})
+        response = (job.result or {}).get('response') or {}
+        return 200, json.dumps(response)
+
+    def _learning_action_async(self, body):
+        status, raw = self._post('/api/learning/action/async', body)
+        if status != 202:
+            return status, raw
+        submitted = json.loads(raw)
+        job = eta_test_support.wait_job(submitted['job_id'])
+        if job.status.value != 'succeeded':
+            return 502, json.dumps({'ok': False, 'error': str(job.error or 'learning action failed')})
+        wrapped = job.result or {}
+        response = wrapped.get('response') if isinstance(wrapped.get('response'), dict) else wrapped
+        return int(wrapped.get('status') or 200), json.dumps(response)
+
     def test_chat_lesson_block_is_returned_stored_and_served_in_state(self):
         seen = {}
 
@@ -125,7 +151,7 @@ class LearningChatPipelineTests(unittest.TestCase):
              mock.patch.object(tutor_app, 'run_tutor_turn_resilient', side_effect=fake_run), \
              mock.patch.object(tutor_app, 'pi_session_exists', return_value=True), \
              mock.patch.object(tutor_app, 'pi_available', return_value=False):
-            status, raw = self._post('/api/chat', {
+            status, raw = self._chat_async({
                 'session_id': self.sid, 'text': 'Why does ice float on water?', 'speak': False,
             })
         self.assertEqual(status, 200, raw[:400])
@@ -174,11 +200,11 @@ class LearningChatPipelineTests(unittest.TestCase):
         self.assertEqual(state.get('mode'), 'explain')
 
         # Actions operate on the same persisted session.
-        status, raw = self._post('/api/learning/action', {'action': 'set_mode', 'session_id': self.sid, 'mode': 'coach'})
+        status, raw = self._learning_action_async({'action': 'set_mode', 'session_id': self.sid, 'mode': 'coach'})
         self.assertEqual(status, 200, raw[:300])
         self.assertEqual((json.loads(raw).get('state') or {}).get('mode'), 'coach')
 
-        status, raw = self._post('/api/learning/action', {'action': 'hint_next', 'session_id': self.sid, 'message_id': mid})
+        status, raw = self._learning_action_async({'action': 'hint_next', 'session_id': self.sid, 'message_id': mid})
         self.assertEqual(status, 200, raw[:300])
         hint = json.loads(raw)
         self.assertTrue(hint.get('ok'))
@@ -187,23 +213,23 @@ class LearningChatPipelineTests(unittest.TestCase):
         self.assertEqual(hint.get('level'), 1)
         self.assertEqual(hint.get('total'), 4)
 
-        status, raw = self._post('/api/learning/action', {
+        status, raw = self._learning_action_async({
             'action': 'cloze_check', 'session_id': self.sid, 'message_id': mid,
             'answer': 'it is less dense than liquid water',
         })
         self.assertEqual(status, 200, raw[:300])
         self.assertTrue(json.loads(raw).get('correct'))
 
-        status, raw = self._post('/api/learning/action', {'action': 'three_things', 'session_id': self.sid, 'auto': True})
+        status, raw = self._learning_action_async({'action': 'three_things', 'session_id': self.sid, 'auto': True})
         self.assertEqual(status, 200, raw[:300])
         things_state = json.loads(raw).get('state') or {}
         self.assertIsInstance(things_state.get('three_things'), list)
 
     def test_learning_mode_and_prefs_show_up_in_next_turn_context(self):
         # Save a mode and prefs through the action route, then verify the next tutor prompt carries them.
-        status, raw = self._post('/api/learning/action', {'action': 'set_mode', 'session_id': self.sid, 'mode': 'coach'})
+        status, raw = self._learning_action_async({'action': 'set_mode', 'session_id': self.sid, 'mode': 'coach'})
         self.assertEqual(status, 200, raw[:300])
-        status, raw = self._post('/api/learning/action', {
+        status, raw = self._learning_action_async({
             'action': 'prefs_set', 'session_id': self.sid,
             'prefs': {'straight_talk': True, 'tts_lang': 'en-us'},
         })
@@ -220,7 +246,7 @@ class LearningChatPipelineTests(unittest.TestCase):
              mock.patch.object(tutor_app, 'run_tutor_turn_resilient', side_effect=fake_run), \
              mock.patch.object(tutor_app, 'pi_session_exists', return_value=True), \
              mock.patch.object(tutor_app, 'pi_available', return_value=False):
-            status, raw = self._post('/api/chat', {
+            status, raw = self._chat_async({
                 'session_id': self.sid, 'text': 'Explain density simply.', 'speak': False,
             })
         self.assertEqual(status, 200, raw[:300])
@@ -242,7 +268,7 @@ class LearningChatPipelineTests(unittest.TestCase):
              mock.patch.object(tutor_app, 'run_tutor_turn_resilient', side_effect=fake_run), \
              mock.patch.object(tutor_app, 'pi_session_exists', return_value=True), \
              mock.patch.object(tutor_app, 'pi_available', return_value=False):
-            status, raw = self._post('/api/chat', {
+            status, raw = self._chat_async({
                 'session_id': self.sid, 'text': 'I am dumb, I will never get this.', 'speak': False,
             })
         self.assertEqual(status, 200, raw[:300])

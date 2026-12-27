@@ -6,7 +6,6 @@
   if (window.ZivoReading && window.ZivoReading.__zrcInstalled) return;
 
   var STORAGE_KEY = 'zivo-reading-prefs';
-  var LEGACY_KEY = 'zivo-reading-size';
   var STYLE_ID = 'zrc-reading-style';
   var DEFAULTS = {
     size: 'md',
@@ -38,10 +37,10 @@
     reduce_motion: 'reduce_motion'
   };
   var SIZE_CSS = {
-    sm: { px: '15px', note: '0.9', legacy: 'sm', label: 'Small' },
-    md: { px: '16.5px', note: '1', legacy: 'md', label: 'Medium' },
-    lg: { px: '18.5px', note: '1.12', legacy: 'lg', label: 'Large' },
-    xl: { px: '21px', note: '1.24', legacy: 'lg', label: 'Extra large' }
+    sm: { px: '15px', note: '0.9', label: 'Small' },
+    md: { px: '16.5px', note: '1', label: 'Medium' },
+    lg: { px: '18.5px', note: '1.12', label: 'Large' },
+    xl: { px: '21px', note: '1.24', label: 'Extra large' }
   };
   var LINE_CSS = {
     compact: { value: '1.42', scale: '0.89', label: 'Compact' },
@@ -157,14 +156,6 @@
     return null;
   }
 
-  function readLegacySize() {
-    try {
-      var v = String(localStorage.getItem(LEGACY_KEY) || '').trim().toLowerCase();
-      return normalizeValue('size', v);
-    } catch (e) {}
-    return null;
-  }
-
   function writeStored(p) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(clonePrefs(p || prefs)));
@@ -173,12 +164,12 @@
 
   function readStored() {
     var out = cloneDefaults();
-    var obj = null, hadStored = false, changed = false;
+    var obj = null;
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         var parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') { obj = parsed; hadStored = true; }
+        if (parsed && typeof parsed === 'object') { obj = parsed; }
       }
     } catch (e) {}
     if (obj) {
@@ -188,14 +179,6 @@
         if (val !== null) out[key] = val;
       });
     }
-    var legacy = readLegacySize();
-    var missingSize = !obj || !has(obj, 'size') || normalizeValue('size', obj.size) === null;
-    if (legacy && missingSize) {
-      out.size = legacy;
-      changed = true;
-    }
-    if (changed && !hadStored) writeStored(out);
-    else if (changed) writeStored(out);
     return out;
   }
 
@@ -261,14 +244,6 @@
     } catch (e) {}
   }
 
-  function syncLegacySize(p) {
-    var size = p && SIZE_CSS[p.size] ? p.size : 'md';
-    var legacy = SIZE_CSS[size].legacy;
-    try { if (typeof readingSize !== 'undefined') readingSize = legacy; } catch (e) {}
-    try { document.documentElement.dataset.reading = legacy; } catch (e) {}
-    try { localStorage.setItem(LEGACY_KEY, legacy); } catch (e) {}
-  }
-
   function applyPrefs() {
     try {
       var root = document.documentElement;
@@ -292,7 +267,6 @@
       var calm = prefs.reduce_motion === 'on';
       if (calm) root.setAttribute('data-calm', '1');
       else root.removeAttribute('data-calm');
-      syncLegacySize(prefs);
       if (lastCalm !== calm) {
         var changedCalm = lastCalm !== null;
         lastCalm = calm;
@@ -704,21 +678,6 @@
         window.startSmoothTransition = smoothWrap;
       }
     } catch (e) {}
-    try {
-      if (typeof window.setReadingSize === 'function' && !window.setReadingSize.__zrcWrapped) {
-        var sizeWrap = function (v) {
-          var norm = normalizeValue('size', v);
-          if (!norm) norm = 'md';
-          var ok = setPref('size', norm, { persist: true, announce: true });
-          if (ok) {
-            try { if (typeof window.syncSettingsPage === 'function') window.syncSettingsPage(); } catch (e) {}
-          }
-          return ok;
-        };
-        sizeWrap.__zrcWrapped = true;
-        window.setReadingSize = sizeWrap;
-      }
-    } catch (e) {}
   }
 
   function fetchInitialProfile() {
@@ -748,7 +707,6 @@
   window.ZivoReading = {
     __zrcInstalled: true,
     storageKey: STORAGE_KEY,
-    legacyKey: LEGACY_KEY,
     defaults: function () { return cloneDefaults(); },
     prefs: function () { return clonePrefs(); },
     getPrefs: function () { return clonePrefs(); },

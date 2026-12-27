@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for v2 code verification: live/fix deck, grading, projection and API."""
+"""Tests for code verification: live/fix deck, grading, projection and API."""
 import importlib.util
 import json
 import os
@@ -67,7 +67,7 @@ class CodeVerifyPureTests(unittest.TestCase):
         self.assertGreaterEqual(len(fix), 3)
         for entry in deck:
             b = entry['block']
-            self.assertEqual(b.get('v'), 2)
+            self.assertNotIn('v', b)
             self.assertEqual((b.get('check_meta') or {}).get('source'), 'curated')
             if b.get('task') == 'fix':
                 self.assertEqual(b.get('verdict'), 'buggy')
@@ -75,7 +75,7 @@ class CodeVerifyPureTests(unittest.TestCase):
                 self.assertTrue(b.get('accepted_fixes'))
                 self.assertTrue(b.get('fix_points'))
 
-    def test_v2_normalization_rules_and_legacy_compat(self):
+    def test_normalization_rules(self):
         raw = _deck_card('Python', 'check', 'sound')
         bad = json.loads(json.dumps(raw))
         bad['line'] = 2
@@ -105,13 +105,12 @@ class CodeVerifyPureTests(unittest.TestCase):
         ok, err = lb.normalize_study_block(fix)
         self.assertIsNone(err)
         self.assertEqual(ok['task'], 'fix')
-        legacy, err = lb.normalize_study_block({
+        old_shape, old_err = lb.normalize_study_block({
             'type': 'codereview', 'prompt': 'Find the bug.', 'language': 'JavaScript',
             'code': 'const x = 1;\nreturn arr[x];', 'line': 2, 'explanation': 'Off by one.',
         })
-        self.assertIsNone(err)
-        self.assertNotIn('v', legacy)
-        self.assertEqual(legacy['line'], 2)
+        self.assertIsNone(old_shape)
+        self.assertTrue(old_err)
 
     def test_explain_coverage_is_lenient_but_rejects_filler(self):
         block = _deck_card('Python', 'check', 'buggy')
@@ -126,59 +125,59 @@ class CodeVerifyPureTests(unittest.TestCase):
 
     def test_check_evaluation_matrix_sound_and_buggy(self):
         sound = _deck_card('Python', 'check', 'sound')
-        solved = lb.evaluate_code_review_v2(sound, action='check', verdict_choice='sound', marked=[], explanation=_reason(sound))
+        solved = lb.evaluate_code_review(sound, action='check', verdict_choice='sound', marked=[], explanation=_reason(sound))
         self.assertEqual((solved['status'], solved['reason'], solved['stage'], solved['verdict_ok']), ('solved', 'exact', 'done', True))
         self.assertTrue(solved['first_try'])
         self.assertEqual(solved['source'], 'curated')
-        bad_reason = lb.evaluate_code_review_v2(sound, action='check', verdict_choice='sound', marked=[], explanation='xx')
+        bad_reason = lb.evaluate_code_review(sound, action='check', verdict_choice='sound', marked=[], explanation='xx')
         self.assertEqual((bad_reason['status'], bad_reason['reason']), ('wrong', 'missing_reason'))
-        false_alarm = lb.evaluate_code_review_v2(sound, action='check', verdict_choice='buggy', marked=[2], explanation=_reason(sound))
+        false_alarm = lb.evaluate_code_review(sound, action='check', verdict_choice='buggy', marked=[2], explanation=_reason(sound))
         self.assertEqual((false_alarm['status'], false_alarm['reason'], false_alarm['verdict_ok']), ('wrong', 'false_alarm', False))
-        lines_marked = lb.evaluate_code_review_v2(sound, action='check', verdict_choice='sound', marked=[2], explanation=_reason(sound))
+        lines_marked = lb.evaluate_code_review(sound, action='check', verdict_choice='sound', marked=[2], explanation=_reason(sound))
         self.assertEqual((lines_marked['status'], lines_marked['reason']), ('wrong', 'false_alarm'))
         buggy = _deck_card('Python', 'check', 'buggy')
-        wrong_verdict = lb.evaluate_code_review_v2(buggy, action='check', verdict_choice='sound', marked=[], explanation=_reason(buggy))
+        wrong_verdict = lb.evaluate_code_review(buggy, action='check', verdict_choice='sound', marked=[], explanation=_reason(buggy))
         self.assertEqual((wrong_verdict['status'], wrong_verdict['reason']), ('wrong', 'wrong_verdict'))
-        partial = lb.evaluate_code_review_v2(buggy, action='check', verdict_choice='buggy', marked=[1], explanation=_reason(buggy))
+        partial = lb.evaluate_code_review(buggy, action='check', verdict_choice='buggy', marked=[1], explanation=_reason(buggy))
         self.assertEqual((partial['status'], partial['reason']), ('wrong', 'wrong'))
-        missing_reason = lb.evaluate_code_review_v2(buggy, action='check', verdict_choice='buggy', marked=[2], explanation='it is wrong')
+        missing_reason = lb.evaluate_code_review(buggy, action='check', verdict_choice='buggy', marked=[2], explanation='it is wrong')
         self.assertEqual((missing_reason['status'], missing_reason['reason']), ('wrong', 'missing_reason'))
-        solved_bug = lb.evaluate_code_review_v2(buggy, action='check', verdict_choice='buggy', marked=[2], explanation=_reason(buggy), confidence='sure')
+        solved_bug = lb.evaluate_code_review(buggy, action='check', verdict_choice='buggy', marked=[2], explanation=_reason(buggy), confidence='sure')
         self.assertEqual((solved_bug['status'], solved_bug['reason'], solved_bug['stage']), ('solved', 'exact', 'fix'))
-        fixed_bug = lb.evaluate_code_review_v2(buggy, prev=solved_bug, action='fix', fix_mode='edit', fix_input=buggy['fix'])
+        fixed_bug = lb.evaluate_code_review(buggy, prev=solved_bug, action='fix', fix_mode='edit', fix_input=buggy['fix'])
         self.assertEqual((fixed_bug['status'], fixed_bug['stage'], fixed_bug['fix_ok']), ('solved', 'done', True))
-        revealed = lb.evaluate_code_review_v2(buggy, action='reveal', verdict_choice='buggy', marked=[2], explanation='unsure note')
+        revealed = lb.evaluate_code_review(buggy, action='reveal', verdict_choice='buggy', marked=[2], explanation='unsure note')
         self.assertEqual((revealed['status'], revealed['reason'], revealed['stage']), ('revealed', 'revealed', 'done'))
         self.assertEqual(revealed['marked'], [2])
         self.assertEqual(revealed['verdict_choice'], 'buggy')
         with self.assertRaises(ValueError):
-            lb.evaluate_code_review_v2(buggy, action='check', verdict_choice='unsure', marked=[2], explanation=_reason(buggy))
+            lb.evaluate_code_review(buggy, action='check', verdict_choice='unsure', marked=[2], explanation=_reason(buggy))
 
     def test_fix_stage_choice_edit_say_reveal(self):
         block = _deck_card('Python', 'fix', 'buggy')
-        st = lb.evaluate_code_review_v2(block, action='check', verdict_choice='buggy', marked=[block['line']], explanation=_reason(block))
+        st = lb.evaluate_code_review(block, action='check', verdict_choice='buggy', marked=[block['line']], explanation=_reason(block))
         self.assertEqual((st['status'], st['stage']), ('solved', 'fix'))
         wrong_id = next(o['id'] for o in block['fix_options'] if not o['correct'])
         correct_id = next(o['id'] for o in block['fix_options'] if o['correct'])
-        wrong = lb.evaluate_code_review_v2(block, prev=st, action='fix', fix_mode='choice', fix_choice=wrong_id)
+        wrong = lb.evaluate_code_review(block, prev=st, action='fix', fix_mode='choice', fix_choice=wrong_id)
         self.assertEqual((wrong['fix_pass'], wrong['fix_reason'], wrong['stage'], wrong['fix_attempts']), (False, 'wrong_fix', 'fix', 1))
-        right = lb.evaluate_code_review_v2(block, prev=wrong, action='fix', fix_mode='choice', fix_choice=correct_id, fix_explanation=_fix_reason(block))
+        right = lb.evaluate_code_review(block, prev=wrong, action='fix', fix_mode='choice', fix_choice=correct_id, fix_explanation=_fix_reason(block))
         self.assertEqual((right['fix_pass'], right['fix_ok'], right['stage'], right['fix_attempts']), (True, True, 'done', 2))
         self.assertTrue(right['fix_why_ok'])
         self.assertEqual(right['status'], 'solved')
-        edit_ok = lb.evaluate_code_review_v2(block, prev=st, action='fix', fix_mode='edit', fix_input='    total =    total + n   ')
+        edit_ok = lb.evaluate_code_review(block, prev=st, action='fix', fix_mode='edit', fix_input='    total =    total + n   ')
         self.assertEqual((edit_ok['fix_pass'], edit_ok['fix_reason'], edit_ok['stage']), (True, 'equivalent', 'done'))
         self.assertTrue(edit_ok['alt_ok'])
-        unmatched = lb.evaluate_code_review_v2(block, prev=st, action='fix', fix_mode='edit', fix_input='return 42')
+        unmatched = lb.evaluate_code_review(block, prev=st, action='fix', fix_mode='edit', fix_input='return 42')
         self.assertEqual((unmatched['fix_pass'], unmatched['fix_reason'], unmatched['stage']), (None, 'unmatched', 'fix'))
-        no_change = lb.evaluate_code_review_v2(block, prev=st, action='fix', fix_mode='edit', fix_input='        total = n')
+        no_change = lb.evaluate_code_review(block, prev=st, action='fix', fix_mode='edit', fix_input='        total = n')
         self.assertEqual((no_change['fix_pass'], no_change['fix_reason']), (False, 'wrong_fix'))
-        say = lb.evaluate_code_review_v2(block, prev=st, action='fix', fix_mode='say', fix_input=_fix_reason(block))
+        say = lb.evaluate_code_review(block, prev=st, action='fix', fix_mode='say', fix_input=_fix_reason(block))
         self.assertEqual((say['fix_pass'], say['fix_reason']), (True, 'equivalent'))
-        rev = lb.evaluate_code_review_v2(block, prev=st, action='reveal')
+        rev = lb.evaluate_code_review(block, prev=st, action='reveal')
         self.assertEqual((rev['fix_seen'], rev['stage'], rev['fix_ok']), (True, 'done', False))
         with self.assertRaises(ValueError):
-            lb.evaluate_code_review_v2(block, action='fix', fix_mode='choice', fix_choice=correct_id)
+            lb.evaluate_code_review(block, action='fix', fix_mode='choice', fix_choice=correct_id)
 
     def test_projection_hides_answers_and_preserves_public_fix_options(self):
         block = _deck_card('Python', 'fix', 'buggy')
@@ -189,7 +188,7 @@ class CodeVerifyPureTests(unittest.TestCase):
             self.assertNotIn(key, pre)
         self.assertEqual(pre['code'], block['code'])
         self.assertEqual(pre['task'], 'fix')
-        st = lb.evaluate_code_review_v2(block, action='check', verdict_choice='buggy', marked=[block['line']], explanation=_reason(block))
+        st = lb.evaluate_code_review(block, action='check', verdict_choice='buggy', marked=[block['line']], explanation=_reason(block))
         mid = code_verify.project_block(block, st)
         self.assertIn('explanation', mid)
         self.assertIn('fix_options', mid)
@@ -198,13 +197,11 @@ class CodeVerifyPureTests(unittest.TestCase):
         self.assertNotIn('fix', mid)
         self.assertNotIn('accepted_fixes', mid)
         self.assertNotIn('fix_points', mid)
-        done = lb.evaluate_code_review_v2(block, prev=st, action='fix', fix_mode='choice', fix_choice=next(o['id'] for o in block['fix_options'] if o['correct']))
+        done = lb.evaluate_code_review(block, prev=st, action='fix', fix_mode='choice', fix_choice=next(o['id'] for o in block['fix_options'] if o['correct']))
         full = code_verify.project_block(block, done)
         self.assertEqual(full.get('fix'), block.get('fix'))
         self.assertIn('fix_points', full)
         self.assertTrue(all('correct' not in o for o in full.get('fix_options', [])))
-        legacy = {'type': 'codereview', 'prompt': 'Find the bug.', 'code': 'a=1', 'line': 1, 'explanation': 'x', 'language': 'Python'}
-        self.assertEqual(code_verify.project_block(legacy, None), legacy)
 
     def test_classify_request_language_pref_precedence(self):
         self.assertIsNone(code_verify.classify_request('Why does ice float?', None, {}, None))
@@ -459,13 +456,13 @@ class CodeVerifyPureTests(unittest.TestCase):
         self.assertNotIn('block', entry)
         for key in ('verdict', 'line', 'explanation', 'fix', 'fix_options', 'accepted_fixes', 'checks'):
             self.assertNotIn(key, entry)
-        legacy = {'verify': {'pool': [{'fp': 'abc', 'block': block, 'v': 1}]}}
-        pub = code_verify.verify_state_public(legacy)
+        pooled = {'verify': {'pool': [{'fp': 'abc', 'block': block}]}}
+        pub = code_verify.verify_state_public(pooled)
         self.assertNotIn('block', pub['pool'][0])
         for key in ('verdict', 'line', 'explanation', 'fix', 'fix_options'):
             self.assertNotIn(key, pub['pool'][0])
         sound = _deck_card('Python', 'check', 'sound')
-        wrong = lb.evaluate_code_review_v2(sound, action='check', verdict_choice='sound', explanation='xx')
+        wrong = lb.evaluate_code_review(sound, action='check', verdict_choice='sound', explanation='xx')
         fb = code_verify.judge_feedback(sound, wrong)
         self.assertIn('covered', fb)
         self.assertIn('missed_count', fb)
@@ -741,13 +738,13 @@ class CodeVerifyPureTests(unittest.TestCase):
 
 
 class CodeVerifyHistoryTests(HistoryDbBase):
-    def test_v2_check_flow_persists_projects_and_locks(self):
+    def test_check_flow_persists_projects_and_locks(self):
         block = _deck_card('Python', 'check', 'sound')
         r = history_db.save_turn('cv-check-1', 'Check this Python code.', 'Check this code. Is it right?', blocks=[block])
         mid = r['assistant_message_id']
         got = history_db.get_session_with_messages('cv-check-1')['messages'][1]['blocks'][0]
         self.assertEqual(got['type'], 'codereview')
-        self.assertEqual(got['v'], 2)
+        self.assertNotIn('v', got)
         self.assertNotIn('explanation', got)
         self.assertNotIn('line', got)
         wrong = history_db.save_code_review('cv-check-1', mid, 0, [2], _reason(block),
@@ -769,7 +766,7 @@ class CodeVerifyHistoryTests(HistoryDbBase):
         self.assertTrue(rep['state']['reported'])
         self.assertEqual(rep['state']['report_kind'], 'wrong_snippet')
 
-    def test_v2_fix_stage_lock_flow_and_api(self):
+    def test_fix_stage_lock_flow_and_api(self):
         block = _deck_card('Python', 'fix', 'buggy')
         r = history_db.save_turn('cv-fix-1', 'Give me a Python code fix.', 'Check this code.', blocks=[block])
         mid = r['assistant_message_id']
@@ -841,7 +838,7 @@ class CodeVerifyHistoryTests(HistoryDbBase):
             self.assertEqual(body['verify']['language'], 'Python')
             self.assertEqual(len(body['blocks']), 1)
             block = body['blocks'][0]
-            self.assertEqual(block['v'], 2)
+            self.assertNotIn('v', block)
             self.assertNotIn('explanation', block)
             self.assertNotIn('line', block)
             saved = history_db.get_session_with_messages(sid)['messages'][-1]
@@ -854,7 +851,7 @@ class CodeVerifyHistoryTests(HistoryDbBase):
             self.assertEqual(len(h3.sent[1]['blocks']), 1)
 
     def test_supply_prefers_live_generation_over_curated_deck(self):
-        live = {'block': {'type': 'codereview', 'v': 2, 'language': 'Rust', 'code': 'fn f() {}',
+        live = {'block': {'type': 'codereview', 'language': 'Rust', 'code': 'fn f() {}',
                           'check_meta': {'source': 'generated'}}, 'fp': 'fpx', 'source': 'generated'}
         spec = {'language': 'Rust', 'task': 'check', 'level': 'core', 'session_id': 'live-pref-1'}
         with mock.patch.object(code_verify, 'generate_live_card', return_value=live) as gen:
@@ -892,7 +889,7 @@ class CodeVerifyHistoryTests(HistoryDbBase):
                 os.environ['ZIVO_CODE_LANGS_LIVE'] = old_live
             code_languages.reset_cache()
 
-    def test_v2_feedback_witness_and_unified_fix_stage(self):
+    def test_feedback_witness_and_unified_fix_stage(self):
         block = _deck_card('Python', 'check', 'buggy')
         r = history_db.save_turn('cv-feedback-1', 'Give me a Python practice code check.', 'Check this code.', blocks=[block])
         mid = r['assistant_message_id']
@@ -980,7 +977,7 @@ class CodeVerifyHistoryTests(HistoryDbBase):
 
     def test_verify_set_pref_action_persists_language_and_level(self):
         h = _FakeHandler('/api/learning/action')
-        feature_learning_chat.handle_post_json(h, '/api/learning/action', {
+        feature_learning_chat.execute_action(h, {
             'action': 'verify_set', 'session_id': 'cv-pref-1', 'lang': 'javascript', 'level': 'stretch',
         })
         self.assertEqual(h.sent[0], 200, h.sent)
@@ -989,7 +986,7 @@ class CodeVerifyHistoryTests(HistoryDbBase):
         self.assertEqual(prefs['code']['level'], 'stretch')
         self.assertTrue(prefs['code']['asked_at'])
         h2 = _FakeHandler('/api/learning/action')
-        feature_learning_chat.handle_post_json(h2, '/api/learning/action', {
+        feature_learning_chat.execute_action(h2, {
             'action': 'verify_set', 'session_id': 'cv-pref-1', 'lang': 'Python', 'level': 'intro', 'persist': False,
         })
         st = chat_learning.get_state('cv-pref-1')

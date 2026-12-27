@@ -700,7 +700,7 @@ def submit_pregen_job(item_id: Any) -> Optional[Dict[str, Any]]:
 
 
 # ---------------------------------------------------------------------------
-# Legacy diagram job views / cancel
+# Diagram job views / cancel
 # ---------------------------------------------------------------------------
 
 def _job_diagram_snapshot(job: Dict[str, Any]) -> Dict[str, Any]:

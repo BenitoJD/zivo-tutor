@@ -77,6 +77,8 @@ def _truncate_eta() -> None:
 @unittest.skipUnless(_pg_available(), "PostgreSQL test DB unavailable (create zivo_eta_test)")
 class EtaEngineTests(unittest.TestCase):
     def setUp(self) -> None:
+        os.environ["ZIVO_DATABASE_URL"] = TEST_DB_URL
+        os.environ["ZIVO_LISTEN_DATABASE_URL"] = TEST_DB_URL
         reset_schema_cache()
         clear_handlers_for_tests()
         clear_schedules_for_tests()
@@ -529,6 +531,7 @@ class EtaEngineTests(unittest.TestCase):
             "zivo.dag.inline_diagram.repair_verify_cpu",
             "zivo.dag.asr.convert_cpu",
             "zivo.ingest.extract_cpu",
+            "zivo.ingest.upload_cpu",
         })
         self.assertEqual(io_names, {
             "zivo.job.notes_generate",
@@ -559,6 +562,8 @@ class EtaEngineTests(unittest.TestCase):
             "zivo.dag.research.summarize_io",
             "zivo.dag.research.save_io",
             "zivo.chat.turn",
+            "zivo.learning.action",
+            "zivo.tutor.prewarm",
             "zivo.llm.task",
             "zivo.blog.publish",
             "zivo.dag.asr.transcribe_io",

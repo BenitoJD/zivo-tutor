@@ -1,4 +1,4 @@
-/* Zivo Learning Chat v2 - Voice and audio learning module (section E).
+/* Zivo Learning Chat - Voice and audio learning module (section E).
    Owns: Steerable Speech strip, Wait-Time / Think-Aloud, Echo Arm (Shadow Coach),
    Walk and Recall, Two-Host Recap, Say-It-Exam, Hum-Built mnemonic hooks,
    Whisper Class, Jot a Thought, Point-and-Speak walkthrough hook and the
@@ -418,7 +418,7 @@
   }
 
   // ---------------------------------------------------------------------------
-  // TTS helpers: prefer ZivoLearning.speak, fall back to direct /api/tts
+  // TTS helpers: prefer ZivoLearning.speak, fall back to ZivoEta.ttsAsync
   // ---------------------------------------------------------------------------
   var ttsAudio = null;
   var directToken = 0;

@@ -60,6 +60,8 @@ def normalize_tts_request(
         "voice": voice_id,
         "lang": lang_tag,
         "language": str(voice_req.get("language") or lang_tag),
+        "voice_fallback": bool(voice_req.get("fallback")),
+        "note": str(voice_req.get("note") or ""),
         "effective_voice": effective_voice,
         "key": key,
     }
@@ -100,6 +102,8 @@ def _synthesize_and_cache(req: Dict[str, Any]) -> Dict[str, Any]:
             "speed": spd,
             "voice": voice_id,
             "language": req["language"],
+            "voice_fallback": bool(cached.get("voice_fallback", req.get("voice_fallback"))),
+            "note": str(cached.get("note") or req.get("note") or ""),
             "audio_url": f"/api/tts?key={key}",
             "timing_ready": cached_timing is not None,
         }
@@ -133,6 +137,9 @@ def _synthesize_and_cache(req: Dict[str, Any]) -> Dict[str, Any]:
                     duration=adur,
                     speech_timing=timing,
                     voice=voice_id,
+                    language=req.get("language") or lang_tag,
+                    voice_fallback=bool(req.get("voice_fallback")),
+                    note=str(req.get("note") or ""),
                 )
             )
         return {
@@ -145,6 +152,8 @@ def _synthesize_and_cache(req: Dict[str, Any]) -> Dict[str, Any]:
             "speed": spd,
             "voice": voice_id,
             "language": req["language"],
+            "voice_fallback": bool(req.get("voice_fallback")),
+            "note": str(req.get("note") or ""),
             "audio_url": f"/api/tts?key={key}",
             "timing_ready": timing is not None,
         }
@@ -157,6 +166,12 @@ def handle_tts_synthesize_io(payload: Dict[str, Any]) -> Dict[str, Any]:
         voice=payload.get("voice"),
         lang=payload.get("lang"),
     )
+    if "voice_fallback" in payload:
+        req["voice_fallback"] = bool(payload.get("voice_fallback"))
+    if payload.get("note") is not None:
+        req["note"] = str(payload.get("note") or "")
+    if payload.get("language"):
+        req["language"] = str(payload.get("language"))
     return _synthesize_and_cache(req)
 
 
@@ -183,6 +198,9 @@ def submit_tts_job(
             "speed": req["speed"],
             "voice": req["voice"],
             "lang": req["lang"],
+            "language": req["language"],
+            "voice_fallback": bool(req.get("voice_fallback")),
+            "note": str(req.get("note") or ""),
         },
         schema_name=schema_name,
         user_id=user_id,

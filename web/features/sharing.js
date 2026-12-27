@@ -896,21 +896,19 @@
     if (!body) return;
     var tab = '';
     try { if (window.ZivoPractice && typeof window.ZivoPractice.state === 'function') tab = String(window.ZivoPractice.state().tab || ''); } catch (e) {}
-    if (tab !== 'packs' && !body.querySelector('#prPackGenerate')) return;
+    if (tab !== 'packs') return;
+    var saved = body.querySelector('#prSavedPacksSection');
+    if (!saved) return;
     if (!document.getElementById('zshPackToolsCard')) {
-      var layout = body.querySelector('.pr-layout');
-      var stacks = layout ? layout.querySelectorAll('.pr-stack') : [];
-      var host = stacks.length ? stacks[stacks.length - 1] : layout;
-      if (host) host.appendChild(buildPackToolsCard());
+      var tools = buildPackToolsCard();
+      if (saved.parentNode) saved.parentNode.insertBefore(tools, saved.nextSibling);
+      else body.appendChild(tools);
     }
-    var rows = body.querySelectorAll('.pr-row');
+    var rows = body.querySelectorAll('#prSavedPacksSection .pr-row[data-pack-id]');
     for (var i = 0; i < rows.length; i++) {
       (function (row) {
-        var titleEl = row.querySelector('.pr-row-title');
-        if (!titleEl) return;
-        var m = /Quiz pack #(\d{1,12})/.exec(String(titleEl.textContent || ''));
-        if (!m) return;
-        var packId = m[1];
+        var packId = String(row.dataset ? row.dataset.packId || '' : '');
+        if (!packId) return;
         var side = row.querySelector('.pr-row-side');
         if (!side) return;
         if (side.querySelector('[data-zsh-export-pack]')) return;

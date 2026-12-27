@@ -499,7 +499,7 @@ def load_deck() -> List[Dict[str, Any]]:
             meta = block.get('check_meta') if isinstance(block.get('check_meta'), dict) else {}
             meta = dict(meta)
             meta.update({'source': 'curated', 'method': 'curated', 'agreed': True,
-                         'confidence': 'high', 'verifier': 'curated', 'v': 1,
+                         'confidence': 'high', 'verifier': 'curated',
                          'fix_checked': block.get('task') == 'fix'})
             block['check_meta'] = meta
             out.append({'block': block, 'fp': lb.code_review_fingerprint(block)})
@@ -629,7 +629,7 @@ def _single_line_fragment(value: Any, limit: int = 240, allow_empty: bool = Fals
 
 
 def apply_author_payload(data: Any, spec: Dict[str, Any]) -> Tuple[Optional[Dict[str, Any]], str]:
-    """Turn one author coach payload into a normalized v2 codereview block."""
+    """Turn one author coach payload into a normalized codereview block."""
     if not isinstance(data, dict):
         return None, 'author payload is not an object'
     lang = canonical_language(data.get('language')) or canonical_language(spec.get('language'))
@@ -671,13 +671,13 @@ def apply_author_payload(data: Any, spec: Dict[str, Any]) -> Tuple[Optional[Dict
     bug_family = str(data.get('bug_family') or '').strip().lower()
     if verdict == 'sound' and not bug_family:
         bug_family = 'none'
-    if task == 'fix' and bug_family in ('review_only', 'none', 'legacy_unknown', ''):
+    if task == 'fix' and bug_family in ('review_only', 'none', 'unclassified', ''):
         return None, 'fix task needs a concrete bug family'
     raw: Dict[str, Any] = {
-        'type': 'codereview', 'v': 2, 'task': task, 'language': lang,
+        'type': 'codereview', 'task': task, 'language': lang,
         'difficulty': level, 'title': title, 'prompt': prompt, 'verdict': verdict,
         'explanation': explanation, 'key_points': key_points, 'hint': hint,
-        'bug_family': bug_family or 'legacy_unknown', 'checks': checks,
+        'bug_family': bug_family or 'unclassified', 'checks': checks,
     }
     if trace_cases:
         raw['trace_cases'] = trace_cases
@@ -1276,7 +1276,7 @@ def generate_live_card(spec: Dict[str, Any], vstate: Dict[str, Any], allow_repai
     task = block.get('task') or task
     meta = block.get('check_meta') if isinstance(block.get('check_meta'), dict) else {}
     meta.update({'source': 'generated', 'method': 'static', 'agreed': True,
-                 'confidence': 'high', 'verifier': 'pi', 'v': 1,
+                 'confidence': 'high', 'verifier': 'pi',
                  'fix_checked': task == 'fix'})
     block['check_meta'] = meta
     _LIVE_ATTEMPTS[sid_key] = _LIVE_ATTEMPTS.get(sid_key, 0) + 1
@@ -1333,7 +1333,7 @@ def record_family_outcome(vstate: Any, meta: Any) -> Dict[str, Any]:
     if not isinstance(meta, dict):
         return state
     family = str(meta.get('bug_family') or '').strip().lower()
-    if family not in lb.CODE_FAMILIES or family in ('none', 'legacy_unknown', 'review_only'):
+    if family not in lb.CODE_FAMILIES or family in ('none', 'unclassified', 'review_only'):
         return state
     fams = dict(state.get('families') or {})
     cur = dict(fams.get(family) or {'seen': 0, 'wrong': 0, 'fixed': 0})
@@ -1373,7 +1373,6 @@ def update_verify_state_after_card(vstate: Any, block: Dict[str, Any], source: s
             'task': task,
             'title': str(block.get('title') or '')[:90],
             'prompt': str(block.get('prompt') or '')[:220],
-            'v': 1,
         }]
         state['pool'] = pool[-4:]
     return state
@@ -1419,17 +1418,16 @@ def _full_public(block: Dict[str, Any]) -> Dict[str, Any]:
 def project_block(block: Any, state: Any = None) -> Any:
     """Return a learner-safe copy of a codereview block for the given saved state.
 
-    Legacy blocks are returned untouched. V2 blocks hide answer keys before the
-    judge attempt, keep the fix answer hidden during the fix stage, and only
-    expose the reference solution once the stage is done.
+    Answer keys stay hidden before the judge attempt, the fix answer stays hidden
+    during the fix stage, and the reference solution appears once the stage is done.
     """
-    if not isinstance(block, dict) or block.get('type') != 'codereview' or not lb._is_v2_codereview(block):
+    if not isinstance(block, dict) or block.get('type') != 'codereview':
         return block
     st = state if isinstance(state, dict) else {}
     stage = st.get('stage') or ''
     status = st.get('status') or ''
     base = {
-        'type': 'codereview', 'v': 2, 'task': block.get('task') or 'check',
+        'type': 'codereview', 'task': block.get('task') or 'check',
         'language': block.get('language') or '', 'title': block.get('title') or '',
         'prompt': block.get('prompt') or '', 'code': block.get('code') or '',
         'difficulty': block.get('difficulty') or 'core',
@@ -1463,7 +1461,7 @@ def project_blocks(blocks: Any, states: Any = None) -> Any:
     cr = states if isinstance(states, dict) else {}
     out = []
     for idx, block in enumerate(blocks):
-        if isinstance(block, dict) and block.get('type') == 'codereview' and lb._is_v2_codereview(block):
+        if isinstance(block, dict) and block.get('type') == 'codereview':
             out.append(project_block(block, cr.get(str(idx))))
         else:
             out.append(block)
@@ -1472,7 +1470,7 @@ def project_blocks(blocks: Any, states: Any = None) -> Any:
 
 def solution_payload(block: Any, state: Any) -> Optional[Dict[str, Any]]:
     """Return answer/solution fields for a /api/code_review response."""
-    if not isinstance(block, dict) or block.get('type') != 'codereview' or not lb._is_v2_codereview(block):
+    if not isinstance(block, dict) or block.get('type') != 'codereview':
         return None
     st = state if isinstance(state, dict) else {}
     stage = st.get('stage') or ''
@@ -1581,12 +1579,12 @@ def review_pasted_code(text: Any, code: Any, language: Any, spec: Dict[str, Any]
     if isinstance(data.get('trace_cases'), dict):
         trace_raw = [data.get('trace_cases')]
     raw: Dict[str, Any] = {
-        'type': 'codereview', 'v': 2, 'task': 'check', 'language': lang,
+        'type': 'codereview', 'task': 'check', 'language': lang,
         'difficulty': spec.get('level') if spec.get('level') in LEVELS else 'core',
         'title': title[:90], 'prompt': prompt[:320], 'code': cleaned, 'verdict': verdict,
         'explanation': explanation, 'key_points': key_points,
         'hint': str(data.get('hint') or '').strip()[:220],
-        'bug_family': str(data.get('bug_family') or ('none' if verdict == 'sound' else 'legacy_unknown')).strip().lower(),
+        'bug_family': str(data.get('bug_family') or ('none' if verdict == 'sound' else 'unclassified')).strip().lower(),
         'checks': checks,
     }
     if trace_raw:
@@ -1621,7 +1619,7 @@ def review_pasted_code(text: Any, code: Any, language: Any, spec: Dict[str, Any]
         return None, 'I could not confirm the explanation and trace for that snippet, so I will not grade it as a check.'
     block['check_meta'] = {
         'method': 'static', 'source': 'pasted', 'agreed': True,
-        'confidence': 'high', 'verifier': 'pi', 'v': 1, 'fix_checked': False,
+        'confidence': 'high', 'verifier': 'pi', 'fix_checked': False,
     }
     return {'block': block, 'fp': lb.code_review_fingerprint(block), 'source': 'pasted'}, ''
 
@@ -1687,8 +1685,8 @@ def validate_deck() -> List[str]:
         if err or block is None:
             errors.append(tag + ': normalize failed: ' + str(err))
             continue
-        if not lb._is_v2_codereview(block):
-            errors.append(tag + ': not a v2 codereview block')
+        if block.get('type') != 'codereview':
+            errors.append(tag + ': not a codereview block')
             continue
         lines = str(block.get('code') or '').split('\n')
         lang = block.get('language') or ''

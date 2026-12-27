@@ -1,4 +1,4 @@
-# Learning Chat v2 - implementation contract (2026-12-26)
+# Learning Chat - implementation contract (2026-12-26)
 
 This is the build contract for wiring the learning-only chat brainstorm (docs/chat_learning_brainstorm_2026-12-26.md) end to end. Every feature in that brainstorm must map to a real UI element, server action and/or prompt behavior below.
 

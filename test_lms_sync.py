@@ -301,22 +301,12 @@ class LmsDatabaseTests(unittest.TestCase):
                 (feed['id'],)).fetchone()['d'])
         self.assertTrue(1190 <= deltaok <= 1210, deltaok)
 
-    def test_sync_route(self):
+    def test_legacy_sync_route_removed(self):
         feed = history_db.add_lms_feed('Class', 'https://example.edu/cal.ics')
-        ics1 = _ics([{'uid': 'e1', 'start': '20270301T090000Z', 'summary': 'Essay'}])
-        ret = {'ok': True, 'status': 200, 'text': ics1, 'etag': 'W/"r"',
-               'final_url': 'https://example.edu/cal.ics', 'error': ''}
-        h = FakeHandler('/api/lms/feeds/%d/sync' % feed['id'])
-        with mock.patch.object(lms_sync.feed_fetch, 'fetch_feed_text', return_value=ret):
-            handled = feature_integrations.handle_post_json(h, '/api/lms/feeds/%d/sync' % feed['id'], {})
-        self.assertTrue(handled)
-        self.assertEqual(h.sent[0], 200)
-        self.assertTrue(h.sent[1]['ok'])
-        self.assertEqual(len(h.sent[1]['events']), 1)
-        self.assertEqual(len(h.sent[1]['added']), 1)
-        h404 = FakeHandler('/api/lms/feeds/999999/sync')
-        self.assertTrue(feature_integrations.handle_post_json(h404, '/api/lms/feeds/999999/sync', {}))
-        self.assertEqual(h404.sent[0], 404)
+        path = '/api/lms/feeds/%d/sync' % feed['id']
+        with mock.patch.object(lms_sync.feed_fetch, 'fetch_feed_text',
+                               side_effect=AssertionError('legacy sync route must not fetch inline')):
+            self.assertFalse(feature_integrations.handle_post_json(FakeHandler(path), path, {}))
         self.assertFalse(feature_integrations.handle_post_json(FakeHandler(), '/api/not-a-route', {}))
 
     def test_upcoming_deadlines(self):

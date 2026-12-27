@@ -1,4 +1,4 @@
-/* Zivo Learning Chat v2 - accessibility and inclusion styles (contract section F).
+/* Zivo Learning Chat - accessibility and inclusion styles (contract section F).
    Flat surfaces only: borders, outlines and flat fills. No gradients, shadows or glass.
    Light and Dark use the existing theme variables with safe fallbacks.
    All selectors and classes are zl- prefixed. 390px safe, reduced motion aware. */

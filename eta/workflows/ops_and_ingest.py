@@ -18,6 +18,7 @@ from eta.submit import submit_job
 NODE_ASR_CONVERT = "zivo.dag.asr.convert_cpu"
 NODE_ASR_TRANSCRIBE = "zivo.dag.asr.transcribe_io"
 NODE_FILE_EXTRACT = "zivo.ingest.extract_cpu"
+NODE_UPLOAD_DOC = "zivo.ingest.upload_cpu"
 NODE_URL_INGEST = "zivo.ingest.url"
 NODE_OPS_TASK = "zivo.ops.task"
 
@@ -27,6 +28,7 @@ OPS_TASKS = (
     "lms_refresh",
     "data_backup",
     "data_restore",
+    "data_delete",
     "data_prune",
     "voice_reading_coach",
 )
@@ -226,6 +228,60 @@ def submit_file_extract_job(
     )
 
 
+def handle_upload_doc_cpu(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Extract, dedupe and persist an uploaded document strictly on ``eta-cpu``."""
+    from upload_service import finish_upload_object
+
+    status, body = finish_upload_object(
+        payload.get("object_key"),
+        payload.get("filename") or "file",
+        payload.get("mime") or "",
+        cleanup=bool(payload.get("cleanup", True)),
+        max_chars=int(payload.get("max_chars") or 200000),
+    )
+    return {"ok": int(status) < 300, "status": int(status), "response": body}
+
+
+def submit_upload_doc_job(
+    *,
+    filename: str,
+    mime: str = "",
+    content_b64: Optional[str] = None,
+    object_key: Optional[str] = None,
+    max_chars: int = 200000,
+    schema_name: Optional[str] = None,
+    user_id: Optional[str] = None,
+    priority: JobPriority = JobPriority.MEDIUM,
+) -> EtaJob:
+    import eta.handlers  # noqa: F401
+    import object_store
+
+    key = str(object_key or "").strip()
+    cleanup = False
+    if not key:
+        if not content_b64:
+            raise ValueError("object_key or content_b64 is required")
+        raw = base64.b64decode(content_b64)
+        key = f"upload-tmp/{uuid.uuid4().hex}"
+        object_store.put_bytes(key, raw, content_type=mime or "application/octet-stream")
+        cleanup = True
+    return submit_job(
+        name=NODE_UPLOAD_DOC,
+        payload={
+            "object_key": key,
+            "filename": str(filename or "file"),
+            "mime": str(mime or ""),
+            "cleanup": cleanup,
+            "max_chars": int(max_chars or 200000),
+        },
+        schema_name=schema_name,
+        user_id=user_id,
+        workload=JobWorkload.cpu,
+        priority=priority,
+        max_attempts=2,
+    )
+
+
 def handle_url_ingest_io(payload: Dict[str, Any]) -> Dict[str, Any]:
     """Run remote URL / YouTube ingest strictly on ``eta-io`` via ``EtaHandlerProxy``."""
     import feature_sources
@@ -288,6 +344,8 @@ def handle_ops_task_io(payload: Dict[str, Any]) -> Dict[str, Any]:
         tutor_app.H.api_data_backup(proxy)
     elif task == "data_restore":
         tutor_app.H.api_data_restore_json(proxy, params)
+    elif task == "data_delete":
+        tutor_app.H.api_data_delete(proxy, params)
     elif task == "data_prune":
         tutor_app.H.api_data_prune(proxy)
     elif task == "voice_reading_coach":

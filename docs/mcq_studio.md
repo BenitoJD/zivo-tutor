@@ -18,7 +18,7 @@ Bulk, exam-aware MCQ generation from uploaded or pasted study material.
   chunks, checkpoints and usage live in `quiz_packs.meta` and `mcq_job_batches`.
 - `feature_mcq.py`: authenticated HTTP routes (priority 45, flag `ZIVO_MCQ_BULK`, default on).
 - `web/features/mcq_studio.js` + `.css`: Practice page wizard mounted through
-  `ZivoPractice` packs tab; legacy quick pack stays available inside a collapsed `<details>`.
+  `ZivoPractice` packs tab.
 
 ## API
 
@@ -63,8 +63,8 @@ All routes are tenant-scoped by the existing auth layer and covered by `api_toke
 
 Adds `document_structures`, `quiz_pack_items`, `mcq_job_batches`, quiz pack metadata columns,
 question bank provenance, job stage/detail/resume/lease columns, the `mcq_generate` job kind,
-`public.auth_usage.mcq_calls`, and `public.job_queue` / `public.rate_limits`. Legacy 12-item quiz
-pack endpoints, prompts and export format remain unchanged; bulk export/import uses at most 300
+`public.auth_usage.mcq_calls`, and `public.job_queue` / `public.rate_limits`. The 12-item quick-pack
+endpoints, prompts and export format remain unchanged; bulk export/import uses at most 300
 items with a 2 MB import cap when the `bulk` marker or `exam_profile` field is present.
 
 ## Defaults

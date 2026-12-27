@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reading coach v2 tests: Unicode tokenizer, passages, coach route persistence and attempts."""
+"""Reading coach tests: Unicode tokenizer, passages, coach persistence and attempts."""
 import os
 import unittest
 from unittest import mock
@@ -113,6 +113,10 @@ class ReadingRouteTests(unittest.TestCase):
 
     def _post(self, path, data, allow_quota=True):
         h = FakeHandler(path, allow_quota=allow_quota)
+        if path == '/api/reading/coach':
+            self.assertFalse(feature_voice.handle_post_json(h, path, data))
+            feature_voice._handle_reading_coach(h, data)
+            return h
         self.assertTrue(feature_voice.handle_post_json(h, path, data))
         return h
 
@@ -129,6 +133,7 @@ class ReadingRouteTests(unittest.TestCase):
     def test_coach_route_requires_language_and_persists_attempt(self):
         self.assertFalse(feature_voice.handle_post_json(FakeHandler(), '/api/reading/coach',
                                                         {'expected': 'Ice floats on water.', 'transcript': 'Ice floats on water.'}))
+        self.assertFalse(feature_voice.handle_post_json(FakeHandler('/api/reading/coach'), '/api/reading/coach', {}))
         h = self._post('/api/reading/coach', {
             'language': 'es', 'passage_id': 'es-1',
             'expected': 'El sol sale por el este y se pone por el oeste. Los girasoles siguen la luz durante el día.',
@@ -217,6 +222,13 @@ class ReadingRouteTests(unittest.TestCase):
             })
         self.assertEqual(hf.sent[0], 200)
         self.assertIsNone(hf.sent[1]['pi_coach'])
+
+    def test_coach_defaults_language_when_omitted(self):
+        h = self._post('/api/reading/coach', {
+            'expected': 'Ice floats on water.', 'transcript': 'Ice floats on water.', 'duration_sec': 2.0,
+        })
+        self.assertEqual(h.sent[0], 200)
+        self.assertEqual(h.sent[1]['language'], 'en')
 
     def test_validation_errors(self):
         cases = [

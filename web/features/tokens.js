@@ -472,11 +472,8 @@
     state.hookBusy[hook.id] = true;
     state.hookStatus[hook.id] = 'Sending test...';
     renderAutomationsCard();
-    ztkApi('/api/hooks/test', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ webhook_id: hook.id })
-    }).then(function (res) {
+    window.ZivoEta.opsTaskAsync('hook_test', { webhook_id: hook.id })
+    .then(function (res) {
       if (!res.ok) throw new Error(ztkErr(res, 'Test delivery failed.'));
       var delivered = !!(res.data && res.data.delivered);
       state.hookStatus[hook.id] = delivered ? 'Test delivered.' : 'Test failed: ' + String((res.data && res.data.result && res.data.result.error) || 'no response');

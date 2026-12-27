@@ -183,7 +183,7 @@ class VoicePureTests(unittest.TestCase):
     def test_frontend_contains_voice_feature_hooks(self):
         html = (Path(__file__).resolve().parent / 'web' / 'index.html').read_text(encoding='utf-8')
         for needle in ('voiceQuizOverlay', 'renderVoiceLabExtras', '/api/voice_quiz/start', '/api/voice_quiz/answer',
-                       '/api/voice_quiz/repeat', '/api/voice_quiz/stop', '/api/reading/coach', '/api/reading/passages',
+                       '/api/voice_quiz/repeat', '/api/voice_quiz/stop', 'voice_reading_coach', '/api/reading/passages',
                        '/api/recap', '/api/recaps', '/api/dictation/vocab', 'toggleVoiceCapture', 'vqMicBtn',
                        'readingRecBtn', 'recapRecBtn', 'recapTextBtn', 'rcPassageSelect',
                        'voiceSkipBtn', 'skipOngoingVoice', 'Skipped the rest of the spoken answer.',
@@ -252,124 +252,88 @@ class VoiceIntegrationTests(unittest.TestCase):
         with tutor_app.VOICE_QUIZ_LOCK:
             tutor_app.voice_quiz_sessions.clear()
 
-    def _speak_mock(self):
-        return {'audio_b64': 'QUJD', 'timing': None, 'secs': 0.05, 'adur': 0.3, 'cached': False, 'key': 'k'}
-
     def test_voice_quiz_mode_start_answer_grade_next_repeat_stop(self):
         saved = history_db.save_turn('vq-chat', 'Quiz question', 'Answer text', quiz=QUIZ)
         aid = saved['assistant_message_id']
-        with mock.patch.object(tutor_app, 'synthesize_cached', return_value=self._speak_mock()):
-            h = _FakeHandler()
-            tutor_app.H.api_voice_quiz_start(h, {'session_id': 'vq-chat', 'message_id': aid})
-            self.assertEqual(h.sent[0], 200)
-            body = h.sent[1]
-            self.assertTrue(body['ok'])
-            self.assertFalse(body['done'])
-            self.assertEqual(body['total'], 1)
-            self.assertEqual(body['item']['question'], QUIZ['question'])
-            self.assertEqual(body['item']['options'], QUIZ['options'])
-            self.assertNotIn('answer', body['item'])
-            self.assertIn('A. Ice is warmer', body['say'])
-            qid = body['quiz_id']
-            # Unrecognized speech keeps the question open.
-            hu = _FakeHandler()
-            tutor_app.H.api_voice_quiz_answer(hu, {'quiz_id': qid, 'transcript': 'banana'})
-            self.assertEqual(hu.sent[0], 200)
-            self.assertFalse(hu.sent[1]['recognized'])
-            self.assertIn('did not catch', hu.sent[1]['say'])
-            # Repeat sends the same question.
-            hr = _FakeHandler()
-            tutor_app.H.api_voice_quiz_repeat(hr, {'quiz_id': qid})
-            self.assertEqual(hr.sent[0], 200)
-            self.assertTrue(hr.sent[1]['repeated'])
-            self.assertEqual(hr.sent[1]['item']['question'], QUIZ['question'])
-            # Wrong option is graded, logged to the review ledger, and finishes the single-item quiz.
-            hw = _FakeHandler()
-            tutor_app.H.api_voice_quiz_answer(hw, {'quiz_id': qid, 'option': 0})
-            self.assertEqual(hw.sent[0], 200)
-            res = hw.sent[1]
-            self.assertTrue(res['recognized'])
-            self.assertFalse(res['correct'])
-            self.assertEqual((res['correct_index'], res['correct_letter']), (1, 'B'))
-            self.assertIn('Not quite. The answer is B.', res['say'])
-            self.assertTrue(res['done'])
-            self.assertEqual(res['score'], 0)
-            self.assertIn('You finished 0 out of 1', res['say'])
-            with history_db._connect() as conn:
-                item = conn.execute("SELECT id FROM review_items WHERE source_message_id = %s", (aid,)).fetchone()
-                atts = conn.execute("SELECT * FROM review_attempts WHERE item_id = %s", (int(item['id']),)).fetchall()
-            self.assertEqual(len(atts), 1)
-            self.assertFalse(atts[0]['is_correct'])
-            h2 = _FakeHandler()
-            tutor_app.H.api_voice_quiz_answer(h2, {'quiz_id': qid, 'option': 1})
-            self.assertEqual(h2.sent[0], 404)
-            # Start from review queue (mode all) and answer by full option text.
-            h3 = _FakeHandler()
-            tutor_app.H.api_voice_quiz_start(h3, {'mode': 'all', 'limit': 5})
-            self.assertEqual(h3.sent[0], 200)
-            b3 = h3.sent[1]
-            self.assertFalse(b3.get('empty'))
-            h4 = _FakeHandler()
-            tutor_app.H.api_voice_quiz_answer(h4, {'quiz_id': b3['quiz_id'], 'transcript': QUIZ['options'][1]})
-            self.assertEqual(h4.sent[0], 200)
-            self.assertTrue(h4.sent[1]['correct'])
-            self.assertTrue(h4.sent[1]['done'])
-            self.assertEqual(h4.sent[1]['score'], 1)
-            # Stop removes an active session; malformed asks fail cleanly.
-            h5 = _FakeHandler()
-            tutor_app.H.api_voice_quiz_start(h5, {'session_id': 'vq-chat', 'message_id': aid})
-            hs = _FakeHandler()
-            tutor_app.H.api_voice_quiz_stop(hs, {'quiz_id': h5.sent[1]['quiz_id']})
-            self.assertTrue(hs.sent[1]['stopped'])
-            h6 = _FakeHandler()
-            tutor_app.H.api_voice_quiz_start(h6, {'mode': 'bad-mode'})
-            self.assertEqual(h6.sent[0], 200)
-            hb = _FakeHandler()
-            tutor_app.H.api_voice_quiz_answer(hb, {'quiz_id': 'x'})
-            self.assertEqual(hb.sent[0], 400)
-            he = _FakeHandler()
-            with mock.patch.object(history_db, 'review_queue', return_value={'items': []}):
-                tutor_app.H.api_voice_quiz_start(he, {'mode': 'due'})
-            self.assertTrue(he.sent[1]['empty'])
-            self.assertIn('No quiz items', he.sent[1]['say'])
+        h = _FakeHandler()
+        tutor_app.H.api_voice_quiz_start(h, {'session_id': 'vq-chat', 'message_id': aid})
+        self.assertEqual(h.sent[0], 200)
+        body = h.sent[1]
+        self.assertTrue(body['ok'])
+        self.assertFalse(body['done'])
+        self.assertEqual(body['total'], 1)
+        self.assertEqual(body['item']['question'], QUIZ['question'])
+        self.assertEqual(body['item']['options'], QUIZ['options'])
+        self.assertNotIn('answer', body['item'])
+        self.assertIn('A. Ice is warmer', body['say'])
+        qid = body['quiz_id']
+        # Unrecognized speech keeps the question open.
+        hu = _FakeHandler()
+        tutor_app.H.api_voice_quiz_answer(hu, {'quiz_id': qid, 'transcript': 'banana'})
+        self.assertEqual(hu.sent[0], 200)
+        self.assertFalse(hu.sent[1]['recognized'])
+        self.assertIn('did not catch', hu.sent[1]['say'])
+        # Repeat sends the same question.
+        hr = _FakeHandler()
+        tutor_app.H.api_voice_quiz_repeat(hr, {'quiz_id': qid})
+        self.assertEqual(hr.sent[0], 200)
+        self.assertTrue(hr.sent[1]['repeated'])
+        self.assertEqual(hr.sent[1]['item']['question'], QUIZ['question'])
+        # Wrong option is graded, logged to the review ledger, and finishes the single-item quiz.
+        hw = _FakeHandler()
+        tutor_app.H.api_voice_quiz_answer(hw, {'quiz_id': qid, 'option': 0})
+        self.assertEqual(hw.sent[0], 200)
+        res = hw.sent[1]
+        self.assertTrue(res['recognized'])
+        self.assertFalse(res['correct'])
+        self.assertEqual((res['correct_index'], res['correct_letter']), (1, 'B'))
+        self.assertIn('Not quite. The answer is B.', res['say'])
+        self.assertTrue(res['done'])
+        self.assertEqual(res['score'], 0)
+        self.assertIn('You finished 0 out of 1', res['say'])
+        with history_db._connect() as conn:
+            item = conn.execute("SELECT id FROM review_items WHERE source_message_id = %s", (aid,)).fetchone()
+            atts = conn.execute("SELECT * FROM review_attempts WHERE item_id = %s", (int(item['id']),)).fetchall()
+        self.assertEqual(len(atts), 1)
+        self.assertFalse(atts[0]['is_correct'])
+        h2 = _FakeHandler()
+        tutor_app.H.api_voice_quiz_answer(h2, {'quiz_id': qid, 'option': 1})
+        self.assertEqual(h2.sent[0], 404)
+        # Start from review queue (mode all) and answer by full option text.
+        h3 = _FakeHandler()
+        tutor_app.H.api_voice_quiz_start(h3, {'mode': 'all', 'limit': 5})
+        self.assertEqual(h3.sent[0], 200)
+        b3 = h3.sent[1]
+        self.assertFalse(b3.get('empty'))
+        h4 = _FakeHandler()
+        tutor_app.H.api_voice_quiz_answer(h4, {'quiz_id': b3['quiz_id'], 'transcript': QUIZ['options'][1]})
+        self.assertEqual(h4.sent[0], 200)
+        self.assertTrue(h4.sent[1]['correct'])
+        self.assertTrue(h4.sent[1]['done'])
+        self.assertEqual(h4.sent[1]['score'], 1)
+        # Stop removes an active session; malformed asks fail cleanly.
+        h5 = _FakeHandler()
+        tutor_app.H.api_voice_quiz_start(h5, {'session_id': 'vq-chat', 'message_id': aid})
+        hs = _FakeHandler()
+        tutor_app.H.api_voice_quiz_stop(hs, {'quiz_id': h5.sent[1]['quiz_id']})
+        self.assertTrue(hs.sent[1]['stopped'])
+        h6 = _FakeHandler()
+        tutor_app.H.api_voice_quiz_start(h6, {'mode': 'bad-mode'})
+        self.assertEqual(h6.sent[0], 200)
+        hb = _FakeHandler()
+        tutor_app.H.api_voice_quiz_answer(hb, {'quiz_id': 'x'})
+        self.assertEqual(hb.sent[0], 400)
+        he = _FakeHandler()
+        with mock.patch.object(history_db, 'review_queue', return_value={'items': []}):
+            tutor_app.H.api_voice_quiz_start(he, {'mode': 'due'})
+        self.assertTrue(he.sent[1]['empty'])
+        self.assertIn('No quiz items', he.sent[1]['say'])
 
-    def test_reading_coach_api_and_recap_api(self):
+    def test_reading_passages_and_recap_api(self):
         hp = _FakeHandler()
         tutor_app.H.api_reading_passages(hp)
         self.assertEqual(hp.sent[0], 200)
         self.assertEqual(len(hp.sent[1]['passages']), 9)
-        h = _FakeHandler()
-        with mock.patch.object(tutor_app, 'pi_reading_available', return_value=True), \
-             mock.patch.object(tutor_app, 'run_reading_coach', return_value={'text': 'Nice reading. Watch floats.'}) as rc:
-            tutor_app.H.api_reading_coach(h, {'expected': 'Ice floats on water.', 'transcript': 'Ice float on water.',
-                                              'duration_sec': 2.4, 'explain': True, 'passage_id': 'science-1'})
-        self.assertEqual(h.sent[0], 200)
-        b = h.sent[1]
-        self.assertEqual(b['accuracy_percent'], 75.0)
-        self.assertEqual(b['wpm'], 100)
-        self.assertEqual(b['pi_coach'], 'Nice reading. Watch floats.')
-        rc.assert_called_once()
-        # Passage id can supply the expected text; Pi explanation failure is fail-soft.
-        h2 = _FakeHandler()
-        with mock.patch.object(tutor_app, 'pi_reading_available', return_value=True), \
-             mock.patch.object(tutor_app, 'run_reading_coach', side_effect=RuntimeError('pi down')):
-            tutor_app.H.api_reading_coach(h2, {'passage_id': 'science-1', 'transcript': reading_coach.PASSAGES[0]['text'], 'duration_sec': 5.6, 'explain': True})
-        self.assertEqual(h2.sent[0], 200)
-        self.assertEqual(h2.sent[1]['accuracy_percent'], 100.0)
-        self.assertIsNone(h2.sent[1]['pi_coach'])
-        hb = _FakeHandler()
-        tutor_app.H.api_reading_coach(hb, {'expected': '', 'transcript': 'x'})
-        self.assertEqual(hb.sent[0], 400)
-        hb2 = _FakeHandler()
-        tutor_app.H.api_reading_coach(hb2, {'expected': 'Hello there', 'transcript': ''})
-        self.assertEqual(hb2.sent[0], 400)
-        # Audio path uses transcribe_upload.
-        h3 = _FakeHandler()
-        with mock.patch.object(tutor_app, 'transcribe_upload', return_value=('Ice floats on water.', 2.4, 0.1)):
-            tutor_app.H.api_reading_coach(h3, {'expected': 'Ice floats on water.', 'audio_b64': 'QUJD', 'mime': 'audio/webm'})
-        self.assertEqual(h3.sent[0], 200)
-        self.assertEqual(h3.sent[1]['accuracy_percent'], 100.0)
-
         # Session recap API: text, audio, list, delete.
         hr = _FakeHandler()
         tutor_app.H.api_recap_create(hr, {'transcript': 'We decided to review cells. I am still unsure about mitosis. Remember ATP is energy.'})

@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-/* Browser QA for v2 Check-the-AI cards: verdict-first check, sound card, fix stage,
+/* Browser QA for Check-the-AI cards: verdict-first check, sound card, fix stage,
    real /api/code_review + Postgres hydration, live fast-path card, responsive. */
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const APP = process.env.ZIVO_URL || 'http://127.0.0.1:8792';
 const CDP = process.env.CDP_URL || 'http://127.0.0.1:9222';
-const OUT = '/tmp/zivo_verify_v2_qa';
+const OUT = '/tmp/zivo_verify_qa';
 fs.mkdirSync(OUT, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let pass = 0, fail = 0; const failures = [];
@@ -72,52 +72,52 @@ dbFixture({ sessions: [{ id: RUN, turns: [{ user: 'Check this Python code.', rep
     await send('Page.navigate', { url: APP + '/' }); await waitReady();
     await setTheme('dark');
     await load('#chat=' + encodeURIComponent(RUN));
-    const ready = await waitFor("document.querySelectorAll('.cr2-card').length === 3", 9000);
-    check('history loads three v2 cards', ready, await ev("document.querySelectorAll('.cr2-card').length"));
+    const ready = await waitFor("document.querySelectorAll('.cv-card').length === 3", 9000);
+    check('history loads three code-check cards', ready, await ev("document.querySelectorAll('.cv-card').length"));
     const init = await ev(`(() => {
-      const cards = [...document.querySelectorAll('.cr2-card')];
+      const cards = [...document.querySelectorAll('.cv-card')];
       const html = document.getElementById('thread').textContent;
       const c0 = cards[0];
       return {
         count: cards.length,
-        verdicts: [...c0.querySelectorAll('.cr2-verdict, .cr2-not-sure')].map(b => b.textContent),
+        verdicts: [...c0.querySelectorAll('.cv-verdict, .cv-not-sure')].map(b => b.textContent),
         lines: [...c0.querySelectorAll('.cr-line')].map(b => b.querySelector('.cr-code').textContent),
         leakExplanation: /A list of length n has valid indexes|reads one slot past the end/.test(html),
-        leakAnswerLineClass: document.querySelectorAll('.cr2-card .cr-line.is-correct').length,
+        leakAnswerLineClass: document.querySelectorAll('.cv-card .cr-line.is-correct').length,
         checkDisabled: c0.querySelector('.cr-check').disabled,
         revealText: c0.querySelector('.cr-reveal').textContent,
         lang: c0.querySelector('.cr-lang').textContent,
-        provenance: (c0.querySelector('.cr2-provenance') || {}).textContent || '',
-        footerHidden: c0.querySelector('.cr2-footer').hidden
+        provenance: (c0.querySelector('.cv-provenance') || {}).textContent || '',
+        footerHidden: c0.querySelector('.cv-footer').hidden
       };
     })()`);
-    check('v2 cards show verdict-first controls, provenance, code lines and hide answer keys before an attempt',
+    check('code-check cards show verdict-first controls, provenance, code lines and hide answer keys before an attempt',
       init.count === 3 && init.verdicts.join('|') === 'Looks right|Has a bug|Not sure' && init.lines.length === 4 &&
       !init.leakExplanation && init.leakAnswerLineClass === 0 && init.checkDisabled === true && init.revealText === 'Show answer' && init.lang === 'Python' && init.provenance === 'From the vetted set' && init.footerHidden === true,
       JSON.stringify(init));
 
     // Trace It stepper on the sound card before solving it.
     await ev(`(() => {
-      const c = document.querySelectorAll('.cr2-card')[0];
-      c.querySelector('.cr2-not-sure').click();
-      const tb = [...c.querySelectorAll('.cr2-mini-btn')].find(b => b.textContent === 'Trace it');
+      const c = document.querySelectorAll('.cv-card')[0];
+      c.querySelector('.cv-not-sure').click();
+      const tb = [...c.querySelectorAll('.cv-mini-btn')].find(b => b.textContent === 'Trace it');
       if (tb) tb.click();
       return true;
     })()`);
-    const traceReady = await waitFor("(() => { const c=document.querySelectorAll('.cr2-card')[0]; const t=c.querySelector('.cr2-trace'); return !!(t && !t.hidden && /Step 1 of/.test(t.textContent) && t.querySelectorAll('.cr2-trace-var').length >= 1); })()", 4000);
-    const traceStep1 = await ev("(() => { const t=document.querySelectorAll('.cr2-card')[0].querySelector('.cr2-trace'); return { text: t.textContent, highlighted: document.querySelectorAll('.cr2-card')[0].querySelectorAll('.cr-line.is-trace-line').length }; })()");
-    await ev("(() => { const t=document.querySelectorAll('.cr2-card')[0].querySelector('.cr2-trace'); const b=[...t.querySelectorAll('.cr2-mini-btn')].find(x => x.textContent === 'Next step'); if (b) b.click(); return true; })()");
+    const traceReady = await waitFor("(() => { const c=document.querySelectorAll('.cv-card')[0]; const t=c.querySelector('.cv-trace'); return !!(t && !t.hidden && /Step 1 of/.test(t.textContent) && t.querySelectorAll('.cv-trace-var').length >= 1); })()", 4000);
+    const traceStep1 = await ev("(() => { const t=document.querySelectorAll('.cv-card')[0].querySelector('.cv-trace'); return { text: t.textContent, highlighted: document.querySelectorAll('.cv-card')[0].querySelectorAll('.cr-line.is-trace-line').length }; })()");
+    await ev("(() => { const t=document.querySelectorAll('.cv-card')[0].querySelector('.cv-trace'); const b=[...t.querySelectorAll('.cv-mini-btn')].find(x => x.textContent === 'Next step'); if (b) b.click(); return true; })()");
     await sleep(150);
-    const traceStep2 = await ev("(() => { const c=document.querySelectorAll('.cr2-card')[0]; const t=c.querySelector('.cr2-trace'); return { text: t.textContent, highlighted: c.querySelectorAll('.cr-line.is-trace-line').length }; })()");
+    const traceStep2 = await ev("(() => { const c=document.querySelectorAll('.cv-card')[0]; const t=c.querySelector('.cv-trace'); return { text: t.textContent, highlighted: c.querySelectorAll('.cr-line.is-trace-line').length }; })()");
     check('Trace It opens an authored stepper, shows variable values and highlights lines across steps',
       traceReady && /line 1/.test(traceStep1.text) && traceStep1.highlighted >= 1 && traceStep2.text !== traceStep1.text && traceStep2.highlighted >= 1,
       JSON.stringify({ traceReady, traceStep1, traceStep2 }));
-    await ev("document.querySelectorAll('.cr2-card')[0].querySelector('.cr2-trace .cr2-link-btn').click(); true");
+    await ev("document.querySelectorAll('.cv-card')[0].querySelector('.cv-trace .cv-link-btn').click(); true");
 
     // Card 0: sound card.
     const sound1 = await ev(`(() => {
-      const c = document.querySelectorAll('.cr2-card')[0];
-      [...c.querySelectorAll('.cr2-verdict')].find(b => b.textContent === 'Looks right').click();
+      const c = document.querySelectorAll('.cv-card')[0];
+      [...c.querySelectorAll('.cv-verdict')].find(b => b.textContent === 'Looks right').click();
       const ta = c.querySelector('.cr-explain');
       ta.value = 'The empty list is handled by the early return and len(items) - 1 is the last valid index.';
       ta.dispatchEvent(new Event('input', { bubbles: true }));
@@ -125,16 +125,16 @@ dbFixture({ sessions: [{ id: RUN, turns: [{ user: 'Check this Python code.', rep
       c.querySelector('.cr-check').click();
       return { enabled };
     })()`);
-    const soundOk = await waitFor("(() => { const c=document.querySelectorAll('.cr2-card')[0]; return !c.querySelector('.cr-result').hidden && /Correct - the code is sound/.test(c.querySelector('.cr-verdict').textContent); })()", 5000);
+    const soundOk = await waitFor("(() => { const c=document.querySelectorAll('.cv-card')[0]; return !c.querySelector('.cr-result').hidden && /Correct - the code is sound/.test(c.querySelector('.cr-verdict').textContent); })()", 5000);
     const soundView = await ev(`(() => {
-      const c = document.querySelectorAll('.cr2-card')[0];
+      const c = document.querySelectorAll('.cv-card')[0];
       return {
         verdict: c.querySelector('.cr-verdict').textContent,
         solutionHidden: c.querySelector('.cr-solution').hidden,
-        why: c.querySelector('.cr2-sol-why .cr-sol-text').textContent,
-        locked: [...c.querySelectorAll('.cr2-verdict')].every(b => b.disabled),
-        footerHidden: c.querySelector('.cr2-footer').hidden,
-        reportVisible: !c.querySelector('.cr2-report-row').hidden
+        why: c.querySelector('.cv-sol-why .cr-sol-text').textContent,
+        locked: [...c.querySelectorAll('.cv-verdict')].every(b => b.disabled),
+        footerHidden: c.querySelector('.cv-footer').hidden,
+        reportVisible: !c.querySelector('.cv-report-row').hidden
       };
     })()`);
     check('sound card accepts Looks right with a reason, solves, shows why and locks with footer/report controls',
@@ -142,51 +142,51 @@ dbFixture({ sessions: [{ id: RUN, turns: [{ user: 'Check this Python code.', rep
       JSON.stringify({ sound1, soundOk, soundView }));
 
     // Report action on solved card.
-    await ev("document.querySelectorAll('.cr2-card')[0].querySelector('.cr2-report-link').click()");
+    await ev("document.querySelectorAll('.cv-card')[0].querySelector('.cv-report-link').click()");
     await sleep(400);
-    const reported = await ev("(() => { const c=document.querySelectorAll('.cr2-card')[0]; return { text: c.querySelector('.cr2-report-link').textContent, disabled: c.querySelector('.cr2-report-link').disabled }; })()");
+    const reported = await ev("(() => { const c=document.querySelectorAll('.cv-card')[0]; return { text: c.querySelector('.cv-report-link').textContent, disabled: c.querySelector('.cv-report-link').disabled }; })()");
     const st1 = await apiState();
-    check('report action on a solved v2 card persists and updates the link',
+    check('report action on a solved code-check card persists and updates the link',
       reported.disabled && /Reported/.test(reported.text) && st1['0'] && st1['0'].reported === true && st1['0'].report_kind === 'wrong_snippet',
       JSON.stringify({ reported, st: st1['0'] }));
 
     // Card 1: buggy card, wrong verdict first then exact.
-    await ev(`(() => { const c=document.querySelectorAll('.cr2-card')[1]; [...c.querySelectorAll('.cr2-verdict')].find(b => b.textContent === 'Has a bug').click(); c.querySelector('.cr-line[data-line="2"]').click(); const ta=c.querySelector('.cr-explain'); ta.value='wrong because bad code'; ta.dispatchEvent(new Event('input',{bubbles:true})); c.querySelector('.cr-check').click(); return true; })()`);
-    const weakReason = await waitFor("(() => { const c=document.querySelectorAll('.cr2-card')[1]; return !c.querySelector('.cr-result').hidden && /explain why/i.test(c.querySelector('.cr-verdict').textContent); })()", 5000);
+    await ev(`(() => { const c=document.querySelectorAll('.cv-card')[1]; [...c.querySelectorAll('.cv-verdict')].find(b => b.textContent === 'Has a bug').click(); c.querySelector('.cr-line[data-line="2"]').click(); const ta=c.querySelector('.cr-explain'); ta.value='wrong because bad code'; ta.dispatchEvent(new Event('input',{bubbles:true})); c.querySelector('.cr-check').click(); return true; })()`);
+    const weakReason = await waitFor("(() => { const c=document.querySelectorAll('.cv-card')[1]; return !c.querySelector('.cr-result').hidden && /explain why/i.test(c.querySelector('.cr-verdict').textContent); })()", 5000);
     const weakState = (await apiState())['1'];
     check('buggy card rejects a filler reason with missing_reason and stays retryable',
       weakReason && weakState && weakState.status === 'wrong' && weakState.reason === 'missing_reason' && weakState.stage === 'judge',
       JSON.stringify(weakState));
-    const witnessInfo = await ev("(() => { const c=document.querySelectorAll('.cr2-card')[1]; const w=c.querySelector('.cr2-witness'); const detail=c.querySelector('.cr2-feedback-detail'); return { visible: !!(w && !w.hidden), detail: detail ? detail.textContent : '' }; })()");
-    await ev("(() => { const c=document.querySelectorAll('.cr2-card')[1]; const b=c.querySelector('.cr2-witness .cr2-mini-btn'); if (b) b.click(); return true; })()");
-    const witnessShown = await waitFor("(() => { const c=document.querySelectorAll('.cr2-card')[1]; const t=c.querySelector('.cr2-witness-text'); return !!(t && !t.hidden && /expected/.test(t.textContent)); })()", 3000);
+    const witnessInfo = await ev("(() => { const c=document.querySelectorAll('.cv-card')[1]; const w=c.querySelector('.cv-witness'); const detail=c.querySelector('.cv-feedback-detail'); return { visible: !!(w && !w.hidden), detail: detail ? detail.textContent : '' }; })()");
+    await ev("(() => { const c=document.querySelectorAll('.cv-card')[1]; const b=c.querySelector('.cv-witness .cv-mini-btn'); if (b) b.click(); return true; })()");
+    const witnessShown = await waitFor("(() => { const c=document.querySelectorAll('.cv-card')[1]; const t=c.querySelector('.cv-witness-text'); return !!(t && !t.hidden && /expected/.test(t.textContent)); })()", 3000);
     check('wrong attempt shows missing-idea feedback and an opt-in witness input',
       witnessInfo.visible && /missing/.test(witnessInfo.detail) && witnessShown, JSON.stringify({ witnessInfo, witnessShown }));
-    await ev(`(() => { const c=document.querySelectorAll('.cr2-card')[1]; const ta=c.querySelector('.cr-explain'); ta.value='len(items) is one past the last valid index, so it raises IndexError instead of returning the item.'; ta.dispatchEvent(new Event('input',{bubbles:true})); c.querySelector('.cr-check').click(); return true; })()`);
-    const buggyOk = await waitFor("(() => { const c=document.querySelectorAll('.cr2-card')[1]; return !c.querySelector('.cr2-fix-section').hidden && /now fix it/i.test(c.querySelector('.cr-verdict').textContent); })()", 5000);
-    const buggyView = await ev("(() => { const c=document.querySelectorAll('.cr2-card')[1]; return { correct: [...c.querySelectorAll('.cr-line.is-correct')].map(b=>b.dataset.line), fixSectionHidden: c.querySelector('.cr2-fix-section').hidden, editVisible: !c.querySelector('.cr2-edit-wrap').hidden, solHidden: c.querySelector('.cr-solution').hidden, witnessAvailable: !c.querySelector('.cr2-witness').hidden }; })()");
+    await ev(`(() => { const c=document.querySelectorAll('.cv-card')[1]; const ta=c.querySelector('.cr-explain'); ta.value='len(items) is one past the last valid index, so it raises IndexError instead of returning the item.'; ta.dispatchEvent(new Event('input',{bubbles:true})); c.querySelector('.cr-check').click(); return true; })()`);
+    const buggyOk = await waitFor("(() => { const c=document.querySelectorAll('.cv-card')[1]; return !c.querySelector('.cv-fix-section').hidden && /now fix it/i.test(c.querySelector('.cr-verdict').textContent); })()", 5000);
+    const buggyView = await ev("(() => { const c=document.querySelectorAll('.cv-card')[1]; return { correct: [...c.querySelectorAll('.cr-line.is-correct')].map(b=>b.dataset.line), fixSectionHidden: c.querySelector('.cv-fix-section').hidden, editVisible: !c.querySelector('.cv-edit-wrap').hidden, solHidden: c.querySelector('.cr-solution').hidden, witnessAvailable: !c.querySelector('.cv-witness').hidden }; })()");
     check('buggy check enters the fix stage, shows the marked line, with edit input and no reference fix yet',
       buggyOk && buggyView.correct.join(',') === '2' && !buggyView.fixSectionHidden && buggyView.editVisible && buggyView.solHidden,
       JSON.stringify(buggyView));
-    await ev("(() => { const c=document.querySelectorAll('.cr2-card')[1]; const s=c.querySelector('.cr2-fix-section'); s.querySelector('.cr2-line-input').value='return items[len(items) - 1]'; s.querySelector('.cr2-line-input').dispatchEvent(new Event('input',{bubbles:true})); s.querySelector('.cr-check').click(); return true; })()");
-    const buggyFixed = await waitFor("(() => { const c=document.querySelectorAll('.cr2-card')[1]; return /Fix accepted/.test(c.querySelector('.cr-verdict').textContent); })()", 5000);
-    const buggyDoneView = await ev("(() => { const c=document.querySelectorAll('.cr2-card')[1]; return { solHidden: c.querySelector('.cr-solution').hidden, fix: c.querySelector('.cr2-sol-fix .cr-fix-code').textContent, locked: [...c.querySelectorAll('.cr2-verdict')].every(b=>b.disabled) }; })()");
+    await ev("(() => { const c=document.querySelectorAll('.cv-card')[1]; const s=c.querySelector('.cv-fix-section'); s.querySelector('.cv-line-input').value='return items[len(items) - 1]'; s.querySelector('.cv-line-input').dispatchEvent(new Event('input',{bubbles:true})); s.querySelector('.cr-check').click(); return true; })()");
+    const buggyFixed = await waitFor("(() => { const c=document.querySelectorAll('.cv-card')[1]; return /Fix accepted/.test(c.querySelector('.cr-verdict').textContent); })()", 5000);
+    const buggyDoneView = await ev("(() => { const c=document.querySelectorAll('.cv-card')[1]; return { solHidden: c.querySelector('.cr-solution').hidden, fix: c.querySelector('.cv-sol-fix .cr-fix-code').textContent, locked: [...c.querySelectorAll('.cv-verdict')].every(b=>b.disabled) }; })()");
     check('fixing the buggy check line locks the card and reveals the reference fix',
       buggyFixed && !buggyDoneView.solHidden && buggyDoneView.fix === 'return items[len(items) - 1]' && buggyDoneView.locked,
       JSON.stringify(buggyDoneView));
-    const twinVisible = await ev("(() => [...document.querySelectorAll('.cr2-card')[1].querySelectorAll('.cr2-footer-btn')].some(b => /Try a twin/.test(b.textContent)))()");
+    const twinVisible = await ev("(() => [...document.querySelectorAll('.cv-card')[1].querySelectorAll('.cv-footer-btn')].some(b => /Try a twin/.test(b.textContent)))()");
     check('solved card offers a twin action in the footer', twinVisible);
 
     // Card 2: fix task staged flow.
-    await ev(`(() => { const c=document.querySelectorAll('.cr2-card')[2]; [...c.querySelectorAll('.cr2-verdict')].find(b => b.textContent === 'Has a bug').click(); c.querySelector('.cr-line[data-line="4"]').click(); const ta=c.querySelector('.cr-explain'); ta.value='total is overwritten on each loop and returns only the last number; use += to accumulate the sum.'; ta.dispatchEvent(new Event('input',{bubbles:true})); c.querySelector('.cr-check').click(); return true; })()`);
-    const fixStage = await waitFor("(() => { const c=document.querySelectorAll('.cr2-card')[2]; return !c.querySelector('.cr2-fix-section').hidden; })()", 5000);
-    const fixStageView = await ev(`(() => { const c=document.querySelectorAll('.cr2-card')[2]; const s=c.querySelector('.cr2-fix-section'); return {
-      heading: s.querySelector('.cr2-fix-heading').textContent,
-      options: s.querySelectorAll('.cr2-fix-option').length,
-      optionTexts: [...s.querySelectorAll('.cr2-fix-option')].map(b => b.textContent),
+    await ev(`(() => { const c=document.querySelectorAll('.cv-card')[2]; [...c.querySelectorAll('.cv-verdict')].find(b => b.textContent === 'Has a bug').click(); c.querySelector('.cr-line[data-line="4"]').click(); const ta=c.querySelector('.cr-explain'); ta.value='total is overwritten on each loop and returns only the last number; use += to accumulate the sum.'; ta.dispatchEvent(new Event('input',{bubbles:true})); c.querySelector('.cr-check').click(); return true; })()`);
+    const fixStage = await waitFor("(() => { const c=document.querySelectorAll('.cv-card')[2]; return !c.querySelector('.cv-fix-section').hidden; })()", 5000);
+    const fixStageView = await ev(`(() => { const c=document.querySelectorAll('.cv-card')[2]; const s=c.querySelector('.cv-fix-section'); return {
+      heading: s.querySelector('.cv-fix-heading').textContent,
+      options: s.querySelectorAll('.cv-fix-option').length,
+      optionTexts: [...s.querySelectorAll('.cv-fix-option')].map(b => b.textContent),
       canonicalShown: /total \\+= n/.test(s.textContent),
-      judgeLocked: [...c.querySelectorAll('.cr2-verdict')].every(b => b.disabled),
-      fixDisabled: [...s.querySelectorAll('.cr2-fix-option')].every(b => b.disabled),
+      judgeLocked: [...c.querySelectorAll('.cv-verdict')].every(b => b.disabled),
+      fixDisabled: [...s.querySelectorAll('.cv-fix-option')].every(b => b.disabled),
       result: c.querySelector('.cr-result .cr-verdict').textContent
     }; })()`);
     const st2 = (await apiState())['2'];
@@ -194,17 +194,17 @@ dbFixture({ sessions: [{ id: RUN, turns: [{ user: 'Check this Python code.', rep
       fixStage && /Right call - now fix it/.test(fixStageView.result) && fixStageView.options === 4 && !fixStageView.canonicalShown && fixStageView.judgeLocked && !fixStageView.fixDisabled && st2 && st2.stage === 'fix' && st2.status === 'solved',
       JSON.stringify({ fixStageView, st2 }));
     // Wrong option B then correct option A.
-    await ev("(() => { const c=document.querySelectorAll('.cr2-card')[2]; const s=c.querySelector('.cr2-fix-section'); const b=[...s.querySelectorAll('.cr2-fix-option')].find(x => x.dataset.fixId === 'B'); b.click(); s.querySelector('.cr-check').click(); return true; })()");
-    await waitFor("(() => { const c=document.querySelectorAll('.cr2-card')[2]; const r=c.querySelector('.cr2-fix-section .cr-result'); return !r.hidden && /Not quite/.test(r.querySelector('.cr-verdict').textContent); })()", 5000);
+    await ev("(() => { const c=document.querySelectorAll('.cv-card')[2]; const s=c.querySelector('.cv-fix-section'); const b=[...s.querySelectorAll('.cv-fix-option')].find(x => x.dataset.fixId === 'B'); b.click(); s.querySelector('.cr-check').click(); return true; })()");
+    await waitFor("(() => { const c=document.querySelectorAll('.cv-card')[2]; const r=c.querySelector('.cv-fix-section .cr-result'); return !r.hidden && /Not quite/.test(r.querySelector('.cr-verdict').textContent); })()", 5000);
     const stWrong = (await apiState())['2'];
-    const wrongCopy = await ev("(() => { const c=document.querySelectorAll('.cr2-card')[2]; const r=c.querySelector('.cr2-fix-section .cr-result'); return r.querySelector('.cr-feedback-text').textContent; })()");
+    const wrongCopy = await ev("(() => { const c=document.querySelectorAll('.cv-card')[2]; const r=c.querySelector('.cv-fix-section .cr-result'); return r.querySelector('.cr-feedback-text').textContent; })()");
     check('wrong fix option stays retryable with misconception feedback and unlocks nothing else',
       stWrong && stWrong.fix_pass === false && stWrong.fix_reason === 'wrong_fix' && stWrong.stage === 'fix' && /ignores the earlier sum|negative running total/.test(wrongCopy) || /earlier|sum/.test(wrongCopy || ''),
       JSON.stringify({ stWrong, wrongCopy }));
-    await ev("(() => { const c=document.querySelectorAll('.cr2-card')[2]; const s=c.querySelector('.cr2-fix-section'); const a=[...s.querySelectorAll('.cr2-fix-option')].find(x => x.dataset.fixId === 'A'); a.click(); s.querySelector('.cr2-why-wrap input').value='each pass adds n to the running total and the final total sums all numbers'; s.querySelector('.cr-check').click(); return true; })()");
-    const fixDone = await waitFor("(() => { const c=document.querySelectorAll('.cr2-card')[2]; const r=c.querySelector('.cr2-fix-section .cr-result'); return !r.hidden && /Fix accepted/.test(r.querySelector('.cr-verdict').textContent); })()", 5000);
+    await ev("(() => { const c=document.querySelectorAll('.cv-card')[2]; const s=c.querySelector('.cv-fix-section'); const a=[...s.querySelectorAll('.cv-fix-option')].find(x => x.dataset.fixId === 'A'); a.click(); s.querySelector('.cv-why-wrap input').value='each pass adds n to the running total and the final total sums all numbers'; s.querySelector('.cr-check').click(); return true; })()");
+    const fixDone = await waitFor("(() => { const c=document.querySelectorAll('.cv-card')[2]; const r=c.querySelector('.cv-fix-section .cr-result'); return !r.hidden && /Fix accepted/.test(r.querySelector('.cr-verdict').textContent); })()", 5000);
     const stFix = (await apiState())['2'];
-    const fixDoneView = await ev("(() => { const c=document.querySelectorAll('.cr2-card')[2]; return { locked: [...c.querySelectorAll('.cr2-fix-option')].every(b=>b.disabled), fix: c.querySelector('.cr2-sol-fix .cr-fix-code').textContent, whyOk: /explains why it works/.test(c.querySelector('.cr2-fix-section .cr-feedback-text').textContent) }; })()");
+    const fixDoneView = await ev("(() => { const c=document.querySelectorAll('.cv-card')[2]; return { locked: [...c.querySelectorAll('.cv-fix-option')].every(b=>b.disabled), fix: c.querySelector('.cv-sol-fix .cr-fix-code').textContent, whyOk: /explains why it works/.test(c.querySelector('.cv-fix-section .cr-feedback-text').textContent) }; })()");
     check('correct fix option accepts, records why, locks and reveals the canonical fix',
       fixDone && stFix && stFix.fix_ok === true && stFix.stage === 'done' && stFix.fix_why_ok === true && fixDoneView.locked && fixDoneView.fix === 'total += n',
       JSON.stringify({ stFix, fixDoneView }));
@@ -212,15 +212,15 @@ dbFixture({ sessions: [{ id: RUN, turns: [{ user: 'Check this Python code.', rep
     // Edit mode: unmatched does not lock as wrong on a fresh card? Use reload test; test single-line edit on a fresh seeded fix card via new turn? We'll verify API later; UI edit available.
     // Reload and confirm persistence + projection.
     await load('#chat=' + encodeURIComponent(RUN));
-    await waitFor("document.querySelectorAll('.cr2-card').length === 3", 9000);
+    await waitFor("document.querySelectorAll('.cv-card').length === 3", 9000);
     const reloadView = await ev(`(() => {
-      const cards = [...document.querySelectorAll('.cr2-card')];
+      const cards = [...document.querySelectorAll('.cv-card')];
       const snap = c => ({
         verdict: c.querySelector('.cr-verdict').textContent,
         solHidden: c.querySelector('.cr-solution').hidden,
-        locked: [...c.querySelectorAll('.cr2-verdict')].every(b => b.disabled)
+        locked: [...c.querySelectorAll('.cv-verdict')].every(b => b.disabled)
       });
-      return { one: snap(cards[0]), two: snap(cards[1]), three: snap(cards[2]), fix: cards[2].querySelector('.cr2-sol-fix .cr-fix-code').textContent };
+      return { one: snap(cards[0]), two: snap(cards[1]), three: snap(cards[2]), fix: cards[2].querySelector('.cv-sol-fix .cr-fix-code').textContent };
     })()`);
     check('reload restores all three card states: sound solved, buggy fixed and fix completed with canonical fix',
       /Correct - the code is sound/.test(reloadView.one.verdict) && reloadView.one.locked && !reloadView.one.solHidden &&
@@ -237,16 +237,16 @@ dbFixture({ sessions: [{ id: RUN, turns: [{ user: 'Check this Python code.', rep
       if (btn) { btn.click(); return { via: 'button' }; }
       return { via: 'none' };
     })()`);
-    const askedInChat = await waitFor("(() => { const th=document.getElementById('thread'); return state === 'idle' && !inflight && !document.getElementById('zl-verify-chooser') && !document.querySelector('.cr2-lang-ask') && /Which language should the snippet be in/.test(th.textContent); })()", 8000);
+    const askedInChat = await waitFor("(() => { const th=document.getElementById('thread'); return state === 'idle' && !inflight && !document.getElementById('zl-verify-chooser') && !document.querySelector('.cv-lang-ask') && /Which language should the snippet be in/.test(th.textContent); })()", 8000);
     const askReply = await ev("(() => { const ai=[...document.querySelectorAll('#thread .msg.ai .ai-text')].pop(); return ai ? ai.textContent : ''; })()");
     check('Check code button asks the language in chat with no inline chooser',
       liveAsk.via === 'button' && askedInChat && /Starter/.test(askReply) && /fix/.test(askReply),
       JSON.stringify({ liveAsk, askedInChat, askReply }));
     // Answer conversationally; server builds the card and remembers the language.
     await ev("(() => { const i=document.getElementById('input'); i.value='Python Standard check'; i.dispatchEvent(new Event('input',{bubbles:true})); document.getElementById('sendBtn').click(); return true; })()");
-    const liveCard = await waitFor("document.querySelectorAll('.cr2-card').length === 1 && document.querySelector('.msg.ai[data-message-id]')", 9000);
-    const liveInfo = await ev(`(() => { const c=document.querySelector('.cr2-card'); if (!c) return null; const txt=document.getElementById('thread').textContent; return {
-      verdicts: [...c.querySelectorAll('.cr2-verdict, .cr2-not-sure')].map(b=>b.textContent),
+    const liveCard = await waitFor("document.querySelectorAll('.cv-card').length === 1 && document.querySelector('.msg.ai[data-message-id]')", 9000);
+    const liveInfo = await ev(`(() => { const c=document.querySelector('.cv-card'); if (!c) return null; const txt=document.getElementById('thread').textContent; return {
+      verdicts: [...c.querySelectorAll('.cv-verdict, .cv-not-sure')].map(b=>b.textContent),
       lang: c.querySelector('.cr-lang').textContent,
       leak: /reads one slot past the end|A list of length n has valid indexes/.test(txt),
       lines: c.querySelectorAll('.cr-line').length,
@@ -261,13 +261,13 @@ dbFixture({ sessions: [{ id: RUN, turns: [{ user: 'Check this Python code.', rep
     await ev("fetch('/api/learning/action', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({action:'verify_set', reset:true, persist:true})})");
     await send('Page.navigate', { url: APP + '/?qa=verifyask' + Date.now() }); await waitReady();
     await ev("(() => { const i=document.getElementById('input'); i.value='Give me a practice code check.'; i.dispatchEvent(new Event('input',{bubbles:true})); document.getElementById('sendBtn').click(); return true; })()");
-    const askInChat = await waitFor("state === 'idle' && !inflight && /Which language should the snippet be in/.test(document.getElementById('thread').textContent) && !document.getElementById('zl-verify-chooser') && !document.querySelector('.cr2-lang-ask')", 5000);
-    const beforeCard = await ev("document.querySelectorAll('.cr2-card').length");
+    const askInChat = await waitFor("state === 'idle' && !inflight && /Which language should the snippet be in/.test(document.getElementById('thread').textContent) && !document.getElementById('zl-verify-chooser') && !document.querySelector('.cv-lang-ask')", 5000);
+    const beforeCard = await ev("document.querySelectorAll('.cv-card').length");
     check('typed code intent with no saved language asks the language in chat instead of sending a card',
       askInChat && beforeCard === 0, JSON.stringify({ askInChat, beforeCard }));
     await ev("(() => { const i=document.getElementById('input'); i.value='JavaScript Standard'; i.dispatchEvent(new Event('input',{bubbles:true})); document.getElementById('sendBtn').click(); return true; })()");
-    const jsCard = await waitFor("document.querySelectorAll('.cr2-card').length === 1", 9000);
-    const jsInfo = await ev("(() => { const c=document.querySelector('.cr2-card'); if (!c) return null; return { lang: c.querySelector('.cr-lang').textContent, chooser: !!document.getElementById('zl-verify-chooser') }; })()");
+    const jsCard = await waitFor("document.querySelectorAll('.cv-card').length === 1", 9000);
+    const jsInfo = await ev("(() => { const c=document.querySelector('.cv-card'); if (!c) return null; return { lang: c.querySelector('.cr-lang').textContent, chooser: !!document.getElementById('zl-verify-chooser') }; })()");
     await sleep(300);
     const prefsAfter = await (await fetch(APP + '/api/learning/prefs')).json();
     check('answering the language question creates a JavaScript card and persists the language pref',
@@ -276,10 +276,10 @@ dbFixture({ sessions: [{ id: RUN, turns: [{ user: 'Check this Python code.', rep
     await shot('typed-answer-js');
 
     // Needs-code flow: "Fix this Java code." asks for the pasted code instead of inventing one.
-    const cardsBefore = await ev("document.querySelectorAll('.cr2-card').length");
+    const cardsBefore = await ev("document.querySelectorAll('.cv-card').length");
     await ev("document.getElementById('input').value='Fix this Java code.'; document.getElementById('input').dispatchEvent(new Event('input',{bubbles:true})); document.getElementById('sendBtn').click(); true");
-    const needsCode = await waitFor("state === 'idle' && !inflight && /Paste the Java code/.test(document.getElementById('thread').textContent) && !document.querySelector('.cr2-needs-code') && !document.querySelector('.cr2-lang-ask')", 5000);
-    const needsInfo = await ev("(() => { const ai=[...document.querySelectorAll('#thread .msg.ai .ai-text')].pop(); return { text: ai ? ai.textContent : '', panels: document.querySelectorAll('.cr2-needs-code, .cr2-lang-ask, .cr2-chooser').length, card: document.querySelectorAll('.cr2-card').length }; })()");
+    const needsCode = await waitFor("state === 'idle' && !inflight && /Paste the Java code/.test(document.getElementById('thread').textContent) && !document.querySelector('.cv-needs-code') && !document.querySelector('.cv-lang-ask')", 5000);
+    const needsInfo = await ev("(() => { const ai=[...document.querySelectorAll('#thread .msg.ai .ai-text')].pop(); return { text: ai ? ai.textContent : '', panels: document.querySelectorAll('.cv-needs-code, .cv-lang-ask, .cv-chooser').length, card: document.querySelectorAll('.cv-card').length }; })()");
     check('Fix this Java code. with no code asks for a paste conversationally and does not generate a random card',
       needsCode && /Paste the Java code/.test(needsInfo.text) && /practice/.test(needsInfo.text) && needsInfo.panels === 0 && needsInfo.card === cardsBefore,
       JSON.stringify({ needsInfo, cardsBefore }));
@@ -288,10 +288,10 @@ dbFixture({ sessions: [{ id: RUN, turns: [{ user: 'Check this Python code.', rep
     await ev("ZivoVerify.verifySet({lang:'Python', level:'core', persist:true}).then(() => true)");
     await sleep(250);
     await ev("ZivoVerify.startCodeSense(); true");
-    const senseOne = await waitFor("document.querySelectorAll('.cr2-card').length === 2 && document.querySelectorAll('.cr2-sense-next').length === 1 && /Code Sense 1 of 4/.test(document.getElementById('thread').textContent) && state === 'idle' && !inflight", 12000);
-    const senseInfo = await ev("(() => { const user=[...document.querySelectorAll('#thread .msg.user')].map(r => r.textContent.trim()); const btn=document.querySelector('.cr2-sense-next'); return { users: user, btn: btn ? btn.textContent : '', cardCount: document.querySelectorAll('.cr2-card').length }; })()");
-    await ev("(() => { const b=document.querySelector('.cr2-sense-next'); if (b) b.click(); return true; })()");
-    const senseTwo = await waitFor("document.querySelectorAll('.cr2-card').length === 3 && /Code Sense 2 of 4/.test(document.getElementById('thread').textContent) && document.querySelectorAll('.cr2-sense-next').length === 1", 12000);
+    const senseOne = await waitFor("document.querySelectorAll('.cv-card').length === 2 && document.querySelectorAll('.cv-sense-next').length === 1 && /Code Sense 1 of 4/.test(document.getElementById('thread').textContent) && state === 'idle' && !inflight", 12000);
+    const senseInfo = await ev("(() => { const user=[...document.querySelectorAll('#thread .msg.user')].map(r => r.textContent.trim()); const btn=document.querySelector('.cv-sense-next'); return { users: user, btn: btn ? btn.textContent : '', cardCount: document.querySelectorAll('.cv-card').length }; })()");
+    await ev("(() => { const b=document.querySelector('.cv-sense-next'); if (b) b.click(); return true; })()");
+    const senseTwo = await waitFor("document.querySelectorAll('.cv-card').length === 3 && /Code Sense 2 of 4/.test(document.getElementById('thread').textContent) && document.querySelectorAll('.cv-sense-next').length === 1", 12000);
     check('Code Sense starts a guided 4-step session and advances to the next card',
       senseOne && senseTwo && /Code Sense 1 of 4/.test(senseInfo.users[senseInfo.users.length - 1] || '') && senseInfo.cardCount === 2,
       JSON.stringify({ senseOne, senseTwo, senseInfo }));
@@ -299,24 +299,24 @@ dbFixture({ sessions: [{ id: RUN, turns: [{ user: 'Check this Python code.', rep
     // Responsive 390 light and 280 fold dark.
     await viewport(390, 844, true, 2);
     await load('#chat=' + encodeURIComponent(RUN));
-    await waitFor("document.querySelectorAll('.cr2-card').length === 3", 9000);
+    await waitFor("document.querySelectorAll('.cv-card').length === 3", 9000);
     await sleep(250);
-    const mobile = await ev("(() => { const c=document.querySelectorAll('.cr2-card')[2]; const r=c.getBoundingClientRect(); const btn=c.querySelector('.cr2-verdict'); return { sw: document.documentElement.scrollWidth, vw: innerWidth, l: Math.round(r.left), r: Math.round(r.right), btnH: Math.round(btn.getBoundingClientRect().height), chooser: !!document.getElementById('zl-verify-btn') }; })()");
-    check('390 px mobile light fits the v2 card without horizontal page overflow and keeps code button',
+    const mobile = await ev("(() => { const c=document.querySelectorAll('.cv-card')[2]; const r=c.getBoundingClientRect(); const btn=c.querySelector('.cv-verdict'); return { sw: document.documentElement.scrollWidth, vw: innerWidth, l: Math.round(r.left), r: Math.round(r.right), btnH: Math.round(btn.getBoundingClientRect().height), chooser: !!document.getElementById('zl-verify-btn') }; })()");
+    check('390 px mobile light fits the code-check card without horizontal page overflow and keeps code button',
       mobile.sw <= mobile.vw && mobile.l >= 0 && mobile.r <= 390 && mobile.btnH >= 36 && mobile.chooser, JSON.stringify(mobile));
     await shot('card-mobile-light');
     await viewport(280, 653, true, 2);
     await setTheme('dark');
     await load('#chat=' + encodeURIComponent(RUN));
-    await waitFor("document.querySelectorAll('.cr2-card').length === 3", 9000);
+    await waitFor("document.querySelectorAll('.cv-card').length === 3", 9000);
     await sleep(250);
-    const fold = await ev("(() => { const c=document.querySelectorAll('.cr2-card')[0]; const r=c.getBoundingClientRect(); return { sw: document.documentElement.scrollWidth, vw: innerWidth, l: Math.round(r.left), r: Math.round(r.right), bg: getComputedStyle(c).backgroundColor, shadow: getComputedStyle(c).boxShadow }; })()");
-    check('280 px fold dark fits flat v2 card with no overflow and no shadow',
+    const fold = await ev("(() => { const c=document.querySelectorAll('.cv-card')[0]; const r=c.getBoundingClientRect(); return { sw: document.documentElement.scrollWidth, vw: innerWidth, l: Math.round(r.left), r: Math.round(r.right), bg: getComputedStyle(c).backgroundColor, shadow: getComputedStyle(c).boxShadow }; })()");
+    check('280 px fold dark fits flat code-check card with no overflow and no shadow',
       fold.sw <= fold.vw && fold.l >= 0 && fold.r <= 280 && fold.shadow === 'none', JSON.stringify(fold));
     await shot('card-fold-dark');
     await viewport(1440, 900, false, 1);
 
-    check('zero console errors during v2 QA', errors.length === 0, JSON.stringify(errors.slice(0, 6)));
+    check('zero console errors during code-check QA', errors.length === 0, JSON.stringify(errors.slice(0, 6)));
   } catch (e) {
     console.log('FAIL  QA crashed: ' + (e && e.stack || e));
     fail++;

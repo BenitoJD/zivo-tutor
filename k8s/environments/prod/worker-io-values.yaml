@@ -40,6 +40,7 @@ env:
   ETA_SHUTDOWN_GRACE_SECONDS: "45"
   ZIVO_PI_MAX_CONCURRENT: "8"
   ZIVO_PI_MAX_PER_TENANT: "4"
+  ZIVO_PI_WARM: "1"
 
 lifecycle:
   preStopSleepSeconds: 3

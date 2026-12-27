@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Learning-only chat v2 HTTP routes (auto-discovered by feature_routes.py).
+"""Learning-only chat HTTP routes (auto-discovered by feature_routes.py).
 
 Routes:
     GET  /api/learning/state?session_id=
@@ -970,7 +970,7 @@ def _protocol_plan(question: str, mode: str, topic: str) -> Dict[str, Any]:
     focus = _clean_text(topic or question, 90)
     obj = "Explain and apply: " + focus
     return {
-        "contract_version": "zl-lesson-v1",
+        "contract_version": "zl-lesson",
         "question": question,
         "objective": obj,
         "lesson_steps": [
@@ -997,7 +997,7 @@ def _protocol_prompt(plan: Dict[str, Any]) -> str:
     check = plan.get("check")
     lines = [
         "Tutor Protocol lesson plan",
-        "Contract version: " + str(plan.get("contract_version") or "zl-lesson-v1"),
+        "Contract version: " + str(plan.get("contract_version") or "zl-lesson"),
         "Question: " + str(plan.get("question") or ""),
         "Objective: " + str(plan.get("objective") or ""),
         "Steps:",
@@ -4650,7 +4650,7 @@ def _handle_post_lesson(handler: Any, data: Any) -> None:
     body = {
         "ok": True,
         "plan": plan,
-        "contract_version": plan.get("contract_version") or "zl-lesson-v1",
+        "contract_version": plan.get("contract_version") or "zl-lesson",
         "prompt": prompt,
         "lesson_steps": plan.get("lesson_steps") or [],
         "check": plan.get("check"),
@@ -4660,18 +4660,8 @@ def _handle_post_lesson(handler: Any, data: Any) -> None:
     handler._send(200, body)
 
 
-def handle_post_json(handler: Any, path: str, data: Any) -> bool:
-    path = str(path or "")
-    if path == "/api/learning/lesson":
-        try:
-            _handle_post_lesson(handler, data)
-        except ValueError as exc:
-            handler._send(400, {"ok": False, "error": _clean_text(str(exc), 300) or "invalid request"})
-        except Exception:
-            handler._send(500, {"ok": False, "error": "lesson plan failed"})
-        return True
-    if path != "/api/learning/action":
-        return False
+def execute_action(handler: Any, data: Any) -> None:
+    """Execute one learning-chat action against ``handler`` and send its response."""
     try:
         if not isinstance(data, dict):
             raise ValueError("JSON body must be an object")
@@ -4692,4 +4682,16 @@ def handle_post_json(handler: Any, path: str, data: Any) -> bool:
         handler._send(404, {"ok": False, "error": msg})
     except Exception:
         handler._send(500, {"ok": False, "error": "learning action failed"})
-    return True
+
+
+def handle_post_json(handler: Any, path: str, data: Any) -> bool:
+    path = str(path or "")
+    if path == "/api/learning/lesson":
+        try:
+            _handle_post_lesson(handler, data)
+        except ValueError as exc:
+            handler._send(400, {"ok": False, "error": _clean_text(str(exc), 300) or "invalid request"})
+        except Exception:
+            handler._send(500, {"ok": False, "error": "lesson plan failed"})
+        return True
+    return False

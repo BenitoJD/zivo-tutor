@@ -308,6 +308,164 @@
     return pollExecution(d.execution_id, opts);
   }
 
+  async function asrTextAsync(payload, opts) {
+    var body = await asrAsync(payload || {}, opts);
+    var jobs = (body && body.jobs) || [];
+    var transcribe = null;
+    for (var i = 0; i < jobs.length; i++) {
+      if (jobs[i] && jobs[i].node_key === "transcribe") { transcribe = jobs[i]; break; }
+    }
+    if (!transcribe && jobs.length) transcribe = jobs[jobs.length - 1];
+    var result = (transcribe && transcribe.result) || {};
+    var ok = !!(body && body.execution && body.execution.status === "succeeded" && result.ok !== false);
+    return {
+      ok: ok,
+      status: ok ? 200 : 503,
+      text: String(result.text || ""),
+      duration_sec: Number(result.duration_sec || 0),
+      execution: body && body.execution,
+      job: transcribe
+    };
+  }
+
+  async function pollIngestJob(jobId, opts) {
+    opts = opts || {};
+    var intervalMs = Math.max(150, Number(opts.intervalMs) || 700);
+    var timeoutMs = Math.max(1000, Number(opts.timeoutMs) || 600000);
+    var deadline = Date.now() + timeoutMs;
+    var signal = opts.signal;
+    while (Date.now() < deadline) {
+      var res = await fetch("/api/ingest/jobs/" + encodeURIComponent(jobId), {
+        credentials: "same-origin",
+        cache: "no-store",
+        signal: signal
+      });
+      var body = await res.json().catch(function () { return {}; });
+      if (!res.ok || !body || body.ok === false) {
+        throw new Error((body && body.error) || ("Upload job lookup failed (" + res.status + ")"));
+      }
+      var job = body.job || body;
+      var status = String(job.status || "");
+      if (status === "ready" || status === "succeeded") {
+        var r = job.result || {};
+        var doc = job.document || r.document || {};
+        var docId = job.document_id || r.document_id || doc.id || null;
+        return {
+          ok: true, id: docId, document_id: docId, job_id: jobId, status: "ready",
+          filename: doc.filename || job.filename || "", format: doc.format || "txt",
+          chars: (typeof doc.chars === "number" ? doc.chars : null), pages: doc.pages,
+          ocr_confidence: null, preview: doc.preview || "", deduped: !!r.deduped, durable: true
+        };
+      }
+      if (status === "failed") throw new Error(String(job.error || "Upload failed."));
+      if (status === "cancelled") throw new Error("Upload was cancelled.");
+      await sleep(intervalMs, signal);
+    }
+    throw new Error("Timed out waiting for the upload");
+  }
+
+  async function learningActionAsync(payload, opts) {
+    opts = opts || {};
+    var res = await fetch("/api/learning/action/async", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload || {}),
+      signal: opts.signal
+    });
+    var d = await res.json().catch(function () { return {}; });
+    if (!res.ok || !d || !d.job_id) {
+      if (d && typeof d === "object" && d.ok === false) return d;
+      throw new Error((d && d.error) || ("Learning action submission failed (" + res.status + ")"));
+    }
+    var job = await pollJob(d.job_id, Object.assign({ timeoutMs: 300000 }, opts));
+    if (job.status !== "succeeded") {
+      return { ok: false, error: job.error || "Learning action failed." };
+    }
+    var result = job.result || {};
+    var body = result.response;
+    if (body && typeof body === "object") return body;
+    return { ok: result.ok !== false, error: job.error || (result.ok === false ? "Learning action failed." : "") };
+  }
+
+  async function uploadFileAsync(file, opts) {
+    opts = opts || {};
+    var name = (file && file.name) ? String(file.name) : "file";
+    var mime = (file && file.type) ? String(file.type) : "application/octet-stream";
+    var url = "/api/upload?filename=" + encodeURIComponent(name) + "&mime=" + encodeURIComponent(mime);
+    var res;
+    try {
+      res = await fetch(url, {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": mime }, body: file, signal: opts.signal
+      });
+    } catch (e) {
+      return { ok: false, status: 0, data: { ok: false, error: (e && e.message) ? String(e.message) : "Could not reach Zivo." } };
+    }
+    var d = await res.json().catch(function () { return {}; });
+    if (!res.ok || !d || d.ok !== true) {
+      return { ok: false, status: res.status, data: d || { ok: false, error: "Upload failed." } };
+    }
+    if (d.kind === "document" && d.job_id && d.status !== "ready") {
+      var job;
+      try {
+        job = await pollJob(d.job_id, {
+          signal: opts.signal, intervalMs: opts.intervalMs,
+          timeoutMs: opts.timeoutMs || 600000
+        });
+      } catch (e) {
+        return { ok: false, status: 503, data: { ok: false, error: (e && e.message) ? String(e.message) : "Upload failed." } };
+      }
+      if (job.status !== "succeeded") {
+        return { ok: false, status: 503, data: { ok: false, error: job.error || "Upload failed." } };
+      }
+      var result = job.result || {};
+      var response = (result.response && typeof result.response === "object") ? result.response : {};
+      var ok = result.ok !== false && response.ok !== false;
+      return {
+        ok: ok,
+        status: Number(result.status) || (ok ? 200 : 500),
+        data: response && Object.keys(response).length ? response : { ok: false, error: job.error || "Upload failed." }
+      };
+    }
+    if (d.kind === "audio" && d.job_id && d.status !== "ready") {
+      try {
+        var docOut = await pollIngestJob(d.job_id, {
+          signal: opts.signal, intervalMs: opts.intervalMs,
+          timeoutMs: opts.timeoutMs || 600000
+        });
+        return { ok: true, status: 200, data: docOut };
+      } catch (e) {
+        return { ok: false, status: 503, data: { ok: false, error: (e && e.message) ? String(e.message) : "Upload failed." } };
+      }
+    }
+    return { ok: true, status: res.status, data: d };
+  }
+
+  async function restoreArchiveAsync(file, mode, confirm, opts) {
+    opts = opts || {};
+    var m = mode === "replace" ? "replace" : "merge";
+    var url = "/api/data/restore/async?mode=" + encodeURIComponent(m);
+    if (m === "replace") url += "&confirm=" + encodeURIComponent(confirm || "replace-all");
+    var res = await fetch(url, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/gzip" },
+      body: file,
+      signal: opts.signal
+    });
+    var d = await res.json().catch(function () { return {}; });
+    if (!res.ok || !d || !d.job_id) {
+      return { ok: false, status: res.status, data: d || { ok: false, error: "Restore failed" } };
+    }
+    var job = await pollJob(d.job_id, Object.assign({ timeoutMs: 600000 }, opts));
+    return {
+      ok: !!(job.result && job.result.ok),
+      status: (job.result && Number(job.result.status)) || (job.status === "succeeded" ? 200 : 500),
+      data: (job.result && job.result.response) || { ok: false, error: job.error || "Restore failed" }
+    };
+  }
+
   async function llmCall(task, params, opts) {
     try {
       var job = await llmTaskAsync(task, params, opts);
@@ -333,6 +491,10 @@
     blogPublishAsync: blogPublishAsync,
     documentsFromUrlAsync: documentsFromUrlAsync,
     opsTaskAsync: opsTaskAsync,
-    asrAsync: asrAsync
+    asrAsync: asrAsync,
+    asrTextAsync: asrTextAsync,
+    uploadFileAsync: uploadFileAsync,
+    restoreArchiveAsync: restoreArchiveAsync,
+    learningActionAsync: learningActionAsync
   };
 })();

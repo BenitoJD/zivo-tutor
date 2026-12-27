@@ -133,35 +133,19 @@ class DrillRouteTests(unittest.TestCase):
         ghi = FakeHandler('/api/language/drill/attempts?language=hi')
         self.assertTrue(feature_voice.handle_get(ghi, '/api/language/drill/attempts'))
         self.assertEqual(ghi.sent[1]['attempts'], [])
-        # Audio input charges asr_calls, uses language hint and persists the attempt.
-        calls = []
-
-        def fake_transcribe(audio_b64, mime, language=None):
-            calls.append((audio_b64, mime, language))
-            return 'नमस्ते, मुझे पानी चाहिए।', 1.2, 0.1
-
-        import tutor_app
-        with mock.patch.object(tutor_app, 'transcribe_upload', side_effect=fake_transcribe):
-            hmic = self._post('/api/language/drill/answer', {
-                'language': 'hi', 'level': 'beginner', 'audio_b64': 'QUJD', 'mime': 'audio/webm',
-            })
-        self.assertEqual(hmic.sent[0], 200)
-        self.assertEqual(calls[-1][2], 'hi')
-        self.assertEqual(hmic.quota_calls[0][0], 'asr_calls')
-        self.assertEqual(hmic.sent[1]['language'], 'hi')
-        self.assertIn('reply', hmic.sent[1])
-        # Denied audio quota and empty input fail cleanly.
-        hq = self._post('/api/language/drill/answer', {
-            'language': 'hi', 'audio_b64': 'QUJD',
-        }, allow_quota=False)
-        self.assertEqual(hq.sent[0], 429)
+        # Audio is transcribed by the ETA ASR job before this route; raw audio is rejected here.
+        hmic = self._post('/api/language/drill/answer', {
+            'language': 'hi', 'level': 'beginner', 'audio_b64': 'QUJD', 'mime': 'audio/webm',
+        })
+        self.assertEqual(hmic.sent[0], 400)
+        self.assertIn('learner_text is required', hmic.sent[1]['error'])
         self.assertEqual(self._post('/api/language/drill/answer', {'language': 'en', 'learner_text': '  '}).sent[0], 400)
         self.assertEqual(self._post('/api/language/drill/answer', {'language': 'en'}).sent[0], 400)
         self.assertEqual(self._post('/api/language/drill/answer', {
             'language': 'en', 'learner_text': 'x' * 1001}).sent[0], 400)
         gl2 = FakeHandler('/api/language/drill/attempts?limit=10')
         self.assertTrue(feature_voice.handle_get(gl2, '/api/language/drill/attempts'))
-        self.assertEqual(len(gl2.sent[1]['attempts']), 2)
+        self.assertEqual(len(gl2.sent[1]['attempts']), 1)
 
 
 if __name__ == '__main__':

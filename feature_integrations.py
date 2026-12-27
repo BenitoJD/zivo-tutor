@@ -168,17 +168,6 @@ def handle_post_json(handler, path: str, data: Any) -> bool:
             _send(handler, 200, {"ok": True, "delivery": updated})
             return True
 
-        m = re.fullmatch(r"/api/lms/feeds/(\d{1,12})/sync", path)
-        if m:
-            fid = int(m.group(1))
-            with history_db._connect() as conn:
-                result = lms_sync.sync_feed(conn, fid)
-            if result is None:
-                _send(handler, 404, {"ok": False, "error": "feed not found"})
-                return True
-            _send(handler, 200, result)
-            return True
-
         if path == "/api/calendar/busy":
             if not isinstance(data, dict):
                 _send(handler, 400, {"ok": False, "error": "busy calendar payload must be an object"})

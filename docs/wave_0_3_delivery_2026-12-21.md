@@ -23,7 +23,7 @@ Implementation of Waves 0 through 3 from [fix_plan_2026-12-21.md](fix_plan_2026-
 
 - **Ledger:** typed block, code-review and quiz-pack seeding; `POST /api/review/attempt`; exam miss handling; question-bank stats; forecast endpoint; oral say-it-back keyword grading and rubric items; snooze-aware queue/summary.
 - **Practice tools:** expression equivalence, worked step checks, graph and SQL study blocks with hidden `sql_refs`, SQL lab panel, Anki/TSV import, library replay, printable worksheets, selection block support.
-- **Voice and reading:** quota-aware sentence TTS endpoint (`GET /api/tts?part=N` plus `speak:"sentences"` chat contract), Listen transcript/seek/export, spoken review room, Unicode reading coach v2 with Spanish/Hindi/Marathi passages and persisted attempts.
+- **Voice and reading:** quota-aware sentence TTS endpoint (`GET /api/tts?part=N` plus `speak:"sentences"` chat contract), Listen transcript/seek/export, spoken review room, Unicode reading coach with Spanish/Hindi/Marathi passages and persisted attempts.
 - **Sources:** citable attachment context with `[S#:P#]` tags validated into `doc_citations`, citation chips and hydrate endpoint, PPTX/XLSX/EPUB ingestion, focus-ranked studios, grouped library search, goal-space collection binding and source inheritance in `/api/chat`.
 - **Progress and wellbeing:** weekly follow-through and report extras endpoints plus UI chips; review snooze; plan `done_at`.
 - **Personalization:** vocabulary due context injected into the learner prompt and cache extras; preference cleaners for reading comfort, timezone/locale and reduce motion; curriculum pack loader, coverage API/selection and Progress/weekly coverage UI.

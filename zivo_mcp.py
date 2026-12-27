@@ -41,6 +41,7 @@ import mimetypes
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -329,6 +330,61 @@ async def _tool_api(method: str, path: str, payload: Any = None, *, raw: Optiona
         raise ToolError(str(exc))
 
 
+def _background_poll_path(job_id: Any, kind: str) -> str:
+    jid = urllib.parse.quote(str(job_id or ""), safe="")
+    if kind == "eta":
+        return "/api/eta/jobs/" + jid
+    if kind == "ingest":
+        return "/api/ingest/jobs/" + jid
+    return "/api/jobs/" + jid
+
+
+def _extract_background_result(job: dict[str, Any], kind: str) -> dict[str, Any]:
+    status = str(job.get("status") or "")
+    if kind == "eta":
+        if status != "succeeded":
+            raise ToolError(str(job.get("error") or "Zivo background task failed."))
+        wrapped = job.get("result") or {}
+        response = wrapped.get("response") if isinstance(wrapped, dict) and isinstance(wrapped.get("response"), dict) else {}
+        if isinstance(wrapped, dict) and (wrapped.get("ok") is False or response.get("ok") is False):
+            raise ToolError(str(response.get("error") or "Zivo background task failed."))
+        return response if response else (wrapped if isinstance(wrapped, dict) else {})
+    if status not in ("ready", "succeeded"):
+        raise ToolError(str(job.get("error") or "Zivo background task failed."))
+    result = job.get("result") or {}
+    if isinstance(result, dict) and result.get("ok") is False:
+        raise ToolError(str(result.get("error") or "Zivo background task failed."))
+    return result if isinstance(result, dict) else {}
+
+
+async def _tool_background(submit_path: str, payload: Any, *, timeout: Optional[float] = None,
+                           kind: str = "eta") -> dict[str, Any]:
+    wait_s = float(timeout or _api_timeout("chat"))
+    submitted = await _tool_api("POST", submit_path, payload, timeout=wait_s)
+    if not isinstance(submitted, dict):
+        raise ToolError("unexpected response from Zivo")
+    if not submitted.get("ok"):
+        raise ToolError(str(submitted.get("error") or "Zivo request failed."))
+    job_id = submitted.get("job_id")
+    if not job_id:
+        return submitted
+    deadline = time.monotonic() + wait_s
+    interval = 0.35
+    terminal = {"succeeded", "failed", "cancelled"} if kind == "eta" else {"ready", "failed", "cancelled"}
+    while True:
+        body = await _tool_api("GET", _background_poll_path(job_id, kind))
+        job = body.get("job") if isinstance(body, dict) and isinstance(body.get("job"), dict) else body
+        if not isinstance(job, dict):
+            raise ToolError("unexpected background job response from Zivo")
+        status = str(job.get("status") or "")
+        if status in terminal:
+            return _extract_background_result(job, kind)
+        if time.monotonic() >= deadline:
+            raise ToolError("Timed out waiting for Zivo to finish the background task.")
+        await asyncio.sleep(min(interval, 2.0))
+        interval = min(2.0, interval * 1.5)
+
+
 async def _resource_api(method: str, path: str, payload: Any = None) -> Any:
     try:
         return await asyncio.to_thread(_api_request, method, path, payload)
@@ -427,6 +483,27 @@ def _resolve_upload_path(path: Any) -> Path:
     return candidate
 
 
+def _wait_api_job(job_id: Any, *, timeout: Optional[float] = None, kind: str = "eta") -> dict[str, Any]:
+    """Poll an ETA or ingest job until it reaches a terminal state; returns its job dict."""
+    jid = urllib.parse.quote(str(job_id or ""), safe="")
+    path = ("/api/eta/jobs/" if kind == "eta" else "/api/ingest/jobs/") + jid
+    deadline = time.monotonic() + float(timeout or _api_timeout("upload"))
+    interval = 0.25
+    terminal = {"succeeded", "failed", "cancelled"} if kind == "eta" else {"ready", "failed", "cancelled"}
+    while True:
+        body = _api_request("GET", path)
+        job = body.get("job") if isinstance(body, dict) and isinstance(body.get("job"), dict) else body
+        if not isinstance(job, dict):
+            raise ZivoApiError("unexpected job status response from Zivo")
+        status = str(job.get("status") or "")
+        if status in terminal:
+            return job
+        if time.monotonic() >= deadline:
+            raise ZivoApiError("Timed out waiting for Zivo to finish the background job.")
+        time.sleep(min(interval, 2.0))
+        interval = min(2.0, interval * 1.5)
+
+
 def _upload_candidate(candidate: Path) -> tuple[dict[str, Any], dict[str, Any]]:
     """Read a validated file with a bounded read and upload its raw bytes to Zivo."""
     max_bytes = _max_upload_bytes()
@@ -444,6 +521,33 @@ def _upload_candidate(candidate: Path) -> tuple[dict[str, Any], dict[str, Any]]:
         result = _api_request("POST", "/api/upload?" + query, raw=data, headers={"Content-Type": mime}, timeout=_api_timeout("upload"))
     except ZivoApiError as exc:
         raise ToolError(str(exc))
+    if isinstance(result, dict) and result.get("ok") and result.get("job_id") and result.get("status") != "ready":
+        try:
+            if result.get("kind") == "audio":
+                job = _wait_api_job(result.get("job_id"), timeout=_api_timeout("upload"), kind="ingest")
+                if job.get("status") != "ready":
+                    raise ZivoApiError(str(job.get("error") or "Audio upload failed."))
+                r = job.get("result") or {}
+                doc = job.get("document") or r.get("document") or {}
+                doc_id = job.get("document_id") or r.get("document_id") or doc.get("id")
+                result = {
+                    "ok": bool(doc_id), "id": doc_id, "document_id": doc_id,
+                    "filename": doc.get("filename") or filename, "chars": doc.get("chars"),
+                    "truncated": bool(doc.get("truncated")), "format": doc.get("format") or "txt",
+                    "bytes": doc.get("bytes"), "preview": doc.get("preview") or "",
+                    "durable": True, "deduped": bool(r.get("deduped")),
+                }
+            else:
+                job = _wait_api_job(result.get("job_id"), timeout=_api_timeout("upload"), kind="eta")
+                if job.get("status") != "succeeded":
+                    raise ZivoApiError(str(job.get("error") or "Upload failed."))
+                wrapped = job.get("result") or {}
+                response = wrapped.get("response") if isinstance(wrapped.get("response"), dict) else {}
+                if wrapped.get("ok") is False or response.get("ok") is False:
+                    raise ZivoApiError(str(response.get("error") or job.get("error") or "Upload failed."))
+                result = response
+        except ZivoApiError as exc:
+            raise ToolError(str(exc))
     if not isinstance(result, dict) or not result.get("ok") or not result.get("id"):
         raise ToolError("Zivo upload failed: %s" % (result.get("error") if isinstance(result, dict) else "unexpected response"))
     info = {
@@ -617,7 +721,7 @@ async def zivo_chat(
         payload["attachments"] = ids
     if doc_ids:
         payload["document_ids"] = doc_ids
-    response = await _tool_api("POST", "/api/chat", payload, timeout=_api_timeout("chat"))
+    response = await _tool_background("/api/chat/async", dict(payload, full=True), timeout=_api_timeout("chat"))
     if not isinstance(response, dict):
         raise ToolError("unexpected response from Zivo /api/chat")
     if response.get("empty"):
@@ -906,7 +1010,7 @@ async def zivo_quiz_answer(
     name="zivo_code_review",
     title="Check or reveal a Spot-the-bug code review",
     description=(
-        "Evaluate a learner's attempt on a Zivo code-review block: for v2 cards they choose Looks right or Has a bug, mark root-cause lines when buggy, explain why, and can complete a repair task. "
+        "Evaluate a learner's attempt on a Zivo code-review block: for code-review cards they choose Looks right or Has a bug, mark root-cause lines when buggy, explain why, and can complete a repair task. "
         "action='check' grades the attempt (solved/wrong with hint and attempts); action='reveal' shows the reference answer and locks it. "
         "Use check for learner attempts; only use reveal when the learner asks to see the answer."
     ),
@@ -919,7 +1023,7 @@ async def zivo_code_review(
     marked: Annotated[Optional[list[int]], Field(description="Buggy line numbers marked by the learner (1-based).")] = None,
     explanation: Annotated[str, Field(description="Learner's explanation of what goes wrong or why the code is sound.")] = "",
     action: Annotated[str, Field(description="'check' to grade the verdict, 'fix' to grade a repair, 'reveal' to show and lock the answer, or 'report' to flag a wrong snippet.")] = "check",
-    verdict_choice: Annotated[Optional[str], Field(description="For v2 checks: 'sound' (Looks right) or 'buggy' (Has a bug).")] = None,
+    verdict_choice: Annotated[Optional[str], Field(description="For code-review checks: 'sound' (Looks right) or 'buggy' (Has a bug).")] = None,
     confidence: Annotated[str, Field(description="Optional confidence: sure, mostly or guess.")] = "",
     fix_mode: Annotated[str, Field(description="For fix tasks: 'choice', 'edit' or 'say'.")] = "",
     fix_choice: Annotated[Optional[str], Field(description="For fix choice mode: option id A-D.")] = None,
@@ -961,7 +1065,7 @@ async def zivo_code_review(
         payload["fix_explanation"] = str(fix_explanation)[:2000]
     if act == "report":
         payload["report_kind"] = str(report_kind or "wrong_snippet")[:24]
-    data = await _tool_api("POST", "/api/code_review", payload)
+    data = await _tool_background("/api/code_review/async", payload)
     return _json(data if isinstance(data, dict) else {"ok": True})
 
 @mcp.tool(
@@ -1162,7 +1266,7 @@ async def zivo_writing_coach(
 ) -> str:
     """Read or refresh the Zivo writing coach review."""
     if analyze or force:
-        data = await _tool_api("POST", "/api/writing/analyze", {"force": bool(force)}, timeout=_api_timeout("chat"))
+        data = await _tool_background("/api/writing/analyze/async", {"force": bool(force)}, timeout=_api_timeout("chat"))
     else:
         data = await _tool_api("GET", "/api/writing")
     return _json(data if isinstance(data, dict) else {"ok": True})
@@ -1238,7 +1342,7 @@ async def zivo_make_quiz_pack(
         payload["topic"] = topic_s
     if title_s:
         payload["title"] = title_s
-    data = await _tool_api("POST", "/api/quiz_packs", payload, timeout=_api_timeout("chat"))
+    data = await _tool_background("/api/quiz_packs", payload, timeout=_api_timeout("chat"), kind="jobs")
     return _json(data if isinstance(data, dict) else {"ok": True})
 
 
@@ -1316,7 +1420,7 @@ async def zivo_generate_plan(
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", sd):
             raise ToolError("start_date must be YYYY-MM-DD")
         payload["start_date"] = sd
-    data = await _tool_api("POST", "/api/plan/generate", payload)
+    data = await _tool_background("/api/plan/generate/async", payload)
     return _json(data if isinstance(data, dict) else {"ok": True})
 
 
@@ -1435,7 +1539,7 @@ async def zivo_delete_plan_item(
 )
 async def zivo_backup_create() -> str:
     """Create a local verified backup."""
-    data = await _tool_api("POST", "/api/data/backup", {}, timeout=_api_timeout("chat"))
+    data = await _tool_background("/api/ops/async", {"task": "data_backup", "params": {}}, timeout=_api_timeout("chat"))
     return _json(data if isinstance(data, dict) else {"ok": True})
 
 
@@ -1546,7 +1650,7 @@ async def zivo_batch_quiz_packs(
         if top:
             payload["topic"] = top
         try:
-            res = await _tool_api("POST", "/api/quiz_packs", payload, timeout=_api_timeout("chat"))
+            res = await _tool_background("/api/quiz_packs", payload, timeout=_api_timeout("chat"), kind="jobs")
             entry: dict[str, Any] = {"document_id": did, "ok": bool(res.get("ok", True)) if isinstance(res, dict) else False}
             if isinstance(res, dict) and entry["ok"]:
                 completed += 1

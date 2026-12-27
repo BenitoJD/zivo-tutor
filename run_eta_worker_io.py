@@ -6,6 +6,7 @@ import logging
 import os
 
 os.environ.setdefault("ZIVO_ROLE", "worker-io")
+os.environ.setdefault("ZIVO_PI_WARM", "1")
 
 logging.basicConfig(
     level=os.environ.get("LOG_LEVEL", "INFO").upper(),

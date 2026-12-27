@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""LESSON block parsing tests for the learning-only chat v2 protocol."""
+"""LESSON block parsing tests for the learning-only chat protocol."""
 
 import json
 import unittest

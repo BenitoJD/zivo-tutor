@@ -1,4 +1,4 @@
-# Learning Chat v2 - end-to-end wiring (2026-12-26)
+# Learning Chat - end-to-end wiring (2026-12-26)
 
 Zivo's chat is now a learning-only tutor surface: every substantive reply can carry a structured `[[LESSON]]` contract, interactive diagrams and inline learning cards, and the server keeps a persistent per-chat learning state plus per-learner learning preferences. This document maps every idea from the 10-scout brainstorm (`docs/chat_learning_brainstorm_2026-12-26.md`) to its implementation.
 

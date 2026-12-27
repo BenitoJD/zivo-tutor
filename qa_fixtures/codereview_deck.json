@@ -2,7 +2,6 @@
   "cards": [
     {
       "type": "codereview",
-      "v": 2,
       "task": "check",
       "language": "Python",
       "difficulty": "intro",
@@ -33,7 +32,6 @@
         "agreed": true,
         "confidence": "high",
         "verifier": "curated",
-        "v": 1,
         "fix_checked": false
       },
       "trace_cases": [
@@ -70,7 +68,6 @@
     },
     {
       "type": "codereview",
-      "v": 2,
       "task": "check",
       "language": "Python",
       "difficulty": "intro",
@@ -102,7 +99,6 @@
         "agreed": true,
         "confidence": "high",
         "verifier": "curated",
-        "v": 1,
         "fix_checked": false
       },
       "trace_cases": [
@@ -184,7 +180,6 @@
     },
     {
       "type": "codereview",
-      "v": 2,
       "task": "check",
       "language": "Python",
       "difficulty": "core",
@@ -215,7 +210,6 @@
         "agreed": true,
         "confidence": "high",
         "verifier": "curated",
-        "v": 1,
         "fix_checked": false
       },
       "trace_cases": [
@@ -296,7 +290,6 @@
     },
     {
       "type": "codereview",
-      "v": 2,
       "task": "fix",
       "language": "Python",
       "difficulty": "intro",
@@ -383,7 +376,6 @@
         "agreed": true,
         "confidence": "high",
         "verifier": "curated",
-        "v": 1,
         "fix_checked": true
       },
       "trace_cases": [
@@ -486,7 +478,6 @@
     },
     {
       "type": "codereview",
-      "v": 2,
       "task": "fix",
       "language": "Python",
       "difficulty": "intro",
@@ -577,7 +568,6 @@
         "agreed": true,
         "confidence": "high",
         "verifier": "curated",
-        "v": 1,
         "fix_checked": true
       },
       "trace_cases": [
@@ -614,7 +604,6 @@
     },
     {
       "type": "codereview",
-      "v": 2,
       "task": "check",
       "language": "JavaScript",
       "difficulty": "intro",
@@ -645,7 +634,6 @@
         "agreed": true,
         "confidence": "high",
         "verifier": "curated",
-        "v": 1,
         "fix_checked": false
       },
       "trace_cases": [
@@ -692,7 +680,6 @@
     },
     {
       "type": "codereview",
-      "v": 2,
       "task": "check",
       "language": "JavaScript",
       "difficulty": "intro",
@@ -723,7 +710,6 @@
         "agreed": true,
         "confidence": "high",
         "verifier": "curated",
-        "v": 1,
         "fix_checked": false
       },
       "trace_cases": [
@@ -760,7 +746,6 @@
     },
     {
       "type": "codereview",
-      "v": 2,
       "task": "fix",
       "language": "JavaScript",
       "difficulty": "intro",
@@ -851,7 +836,6 @@
         "agreed": true,
         "confidence": "high",
         "verifier": "curated",
-        "v": 1,
         "fix_checked": true
       },
       "trace_cases": [
@@ -884,7 +868,6 @@
     },
     {
       "type": "codereview",
-      "v": 2,
       "task": "fix",
       "language": "JavaScript",
       "difficulty": "intro",
@@ -965,7 +948,6 @@
         "agreed": true,
         "confidence": "high",
         "verifier": "curated",
-        "v": 1,
         "fix_checked": true
       },
       "trace_cases": [
@@ -1002,7 +984,6 @@
     },
     {
       "type": "codereview",
-      "v": 2,
       "task": "check",
       "language": "SQL",
       "difficulty": "core",
@@ -1033,7 +1014,6 @@
         "agreed": true,
         "confidence": "high",
         "verifier": "curated",
-        "v": 1,
         "fix_checked": false
       },
       "trace_cases": [
@@ -1074,7 +1054,6 @@
     },
     {
       "type": "codereview",
-      "v": 2,
       "task": "check",
       "language": "SQL",
       "difficulty": "core",
@@ -1106,7 +1085,6 @@
         "agreed": true,
         "confidence": "high",
         "verifier": "curated",
-        "v": 1,
         "fix_checked": false
       },
       "trace_cases": [
@@ -1143,7 +1121,6 @@
     },
     {
       "type": "codereview",
-      "v": 2,
       "task": "fix",
       "language": "SQL",
       "difficulty": "intro",
@@ -1224,7 +1201,6 @@
         "agreed": true,
         "confidence": "high",
         "verifier": "curated",
-        "v": 1,
         "fix_checked": true
       },
       "trace_cases": [
@@ -1267,7 +1243,6 @@
     },
     {
       "type": "codereview",
-      "v": 2,
       "task": "check",
       "language": "Python",
       "difficulty": "intro",
@@ -1329,13 +1304,11 @@
         "agreed": true,
         "confidence": "high",
         "verifier": "curated",
-        "v": 1,
         "fix_checked": false
       }
     },
     {
       "type": "codereview",
-      "v": 2,
       "task": "check",
       "language": "Python",
       "difficulty": "intro",
@@ -1422,13 +1395,11 @@
         "agreed": true,
         "confidence": "high",
         "verifier": "curated",
-        "v": 1,
         "fix_checked": false
       }
     },
     {
       "type": "codereview",
-      "v": 2,
       "task": "check",
       "language": "JavaScript",
       "difficulty": "intro",
@@ -1494,13 +1465,11 @@
         "agreed": true,
         "confidence": "high",
         "verifier": "curated",
-        "v": 1,
         "fix_checked": false
       }
     },
     {
       "type": "codereview",
-      "v": 2,
       "task": "fix",
       "language": "JavaScript",
       "difficulty": "intro",
@@ -1622,13 +1591,11 @@
         "agreed": true,
         "confidence": "high",
         "verifier": "curated",
-        "v": 1,
         "fix_checked": true
       }
     },
     {
       "type": "codereview",
-      "v": 2,
       "task": "fix",
       "language": "SQL",
       "difficulty": "intro",
@@ -1746,13 +1713,11 @@
         "agreed": true,
         "confidence": "high",
         "verifier": "curated",
-        "v": 1,
         "fix_checked": true
       }
     },
     {
       "type": "codereview",
-      "v": 2,
       "task": "check",
       "language": "SQL",
       "difficulty": "core",
@@ -1829,7 +1794,6 @@
         "agreed": true,
         "confidence": "high",
         "verifier": "curated",
-        "v": 1,
         "fix_checked": false
       }
     }

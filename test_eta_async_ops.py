@@ -200,9 +200,12 @@ class EtaAsyncOpsTests(unittest.TestCase):
         self.assertTrue(g_body["cached"])
         self.assertEqual(g_body["audio_b64"], wav_b64)
 
-        # Verify GET /api/tts without key falls through to legacy handler.
+        # GET /api/tts only serves cached audio now; legacy synthesis routes are gone.
         h_legacy = _FakeHandler(path="/api/tts?message_id=42")
-        self.assertFalse(feature_eta_async.handle_get(h_legacy, "/api/tts"))
+        self.assertTrue(feature_eta_async.handle_get(h_legacy, "/api/tts"))
+        legacy_code, legacy_body = h_legacy.responses[-1]
+        self.assertEqual(legacy_code, 400)
+        self.assertFalse(legacy_body["ok"])
 
         # Verify second POST /api/tts/async returns immediate 200 cache hit.
         h_hit = _FakeHandler(path="/api/tts/async")
@@ -694,6 +697,81 @@ class EtaAsyncOpsTests(unittest.TestCase):
             else:
                 os.environ["ZIVO_OBJECT_STORE_DIR"] = old_obj_dir
 
+    def test_data_restore_upload_and_delete_ops_routes(self) -> None:
+        import feature_eta_async
+        import object_store
+        import tutor_app
+
+        old_obj_dir = os.environ.get("ZIVO_OBJECT_STORE_DIR")
+        os.environ["ZIVO_OBJECT_STORE_DIR"] = os.path.join(self._tmpdir.name, "obj-restore")
+        try:
+            raw = b"fake restore archive bytes"
+            h = _FakeHandler(
+                path="/api/data/restore/async?mode=merge",
+                headers={"Content-Type": "application/gzip", "Content-Length": str(len(raw))},
+            )
+            h.rfile = io.BytesIO(raw)
+            self.assertTrue(feature_eta_async.handle_post_raw(h, "/api/data/restore/async"))
+            code, body = h.responses[-1]
+            self.assertEqual(code, 202)
+            restore_job_id = body["job_id"]
+            job = eta.get_job(restore_job_id)
+            params = job.payload["params"]
+            key = params["object_key"]
+            self.assertTrue(key.startswith("restore-tmp/"))
+            self.assertEqual(params["mode"], "merge")
+            self.assertTrue(object_store.exists(key))
+
+            h_bad = _FakeHandler(
+                path="/api/data/restore/async?mode=replace",
+                headers={"Content-Type": "application/gzip", "Content-Length": str(len(raw))},
+            )
+            h_bad.rfile = io.BytesIO(raw)
+            self.assertTrue(feature_eta_async.handle_post_raw(h_bad, "/api/data/restore/async"))
+            self.assertEqual(h_bad.responses[-1][0], 400)
+
+            h_del = _FakeHandler(path="/api/data/delete/async")
+            self.assertTrue(
+                feature_eta_async.handle_post_json(
+                    h_del,
+                    "/api/data/delete/async",
+                    {"action": "chats", "confirm": "DELETE ALL CHATS"},
+                )
+            )
+            code2, body2 = h_del.responses[-1]
+            self.assertEqual(code2, 202)
+            del_job_id = body2["job_id"]
+
+            seen = {}
+
+            def fake_restore(p, d):
+                seen.update(d)
+                p._send(200, {"ok": True})
+
+            def fake_delete(p, d):
+                p._send(200, {"ok": True, "action": d.get("action")})
+
+            with mock.patch.object(tutor_app.H, "api_data_restore_json", autospec=True, side_effect=fake_restore), \
+                 mock.patch.object(tutor_app.H, "api_data_delete", autospec=True, side_effect=fake_delete):
+                stop = threading.Event()
+                _run_io_until(
+                    stop,
+                    lambda: all(
+                        eta.get_job(i).status.value in ("succeeded", "failed")
+                        for i in (restore_job_id, del_job_id)
+                    ),
+                )
+            self.assertEqual(eta.get_job(restore_job_id).status.value, "succeeded")
+            self.assertEqual(eta.get_job(del_job_id).status.value, "succeeded")
+            self.assertEqual(seen.get("object_key"), key)
+            self.assertEqual(seen.get("mode"), "merge")
+            self.assertEqual(eta.get_job(del_job_id).result["response"]["action"], "chats")
+        finally:
+            if old_obj_dir is None:
+                os.environ.pop("ZIVO_OBJECT_STORE_DIR", None)
+            else:
+                os.environ["ZIVO_OBJECT_STORE_DIR"] = old_obj_dir
+
     def test_eta_handler_proxy_covers_all_delegated_methods(self) -> None:
         import pathlib
         import re
@@ -721,7 +799,6 @@ class EtaAsyncOpsTests(unittest.TestCase):
             ("tutor_app.py", "api_selection_action"),
             ("tutor_app.py", "api_writing_analyze"),
             ("tutor_app.py", "api_code_review"),
-            ("tutor_app.py", "api_reading_coach"),
             ("tutor_app.py", "api_quiz_hint"),
             ("tutor_app.py", "api_quiz_followup"),
             ("tutor_app.py", "api_practice_block"),
@@ -731,6 +808,7 @@ class EtaAsyncOpsTests(unittest.TestCase):
             ("tutor_app.py", "api_lms_feed_refresh"),
             ("tutor_app.py", "api_data_backup"),
             ("tutor_app.py", "api_data_restore_json"),
+            ("tutor_app.py", "api_data_delete"),
             ("tutor_app.py", "api_data_prune"),
             ("feature_sources.py", "_handle_import_url"),
             ("feature_voice.py", "_handle_reading_coach"),

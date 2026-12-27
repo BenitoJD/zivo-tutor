@@ -71,26 +71,43 @@ class LanguagePureTests(unittest.TestCase):
         self.assertEqual(h.sent[0], 200)
         self.assertTrue(h.sent[1]["ok"])
         self.assertEqual(len(h.sent[1]["packs"]), 4)
-        # TTS request resolves language and voice and reports the English fallback honestly.
-        h2 = _FakeHandler()
-        with mock.patch.object(tutor_app, 'synthesize_cached', return_value={'audio_b64': 'QUJD', 'secs': 0.1, 'adur': 0.2, 'cached': False, 'timing': None, 'key': 'k'}) as syn:
-            tutor_app.H.api_tts_post(h2, {'text': 'Hola', 'language': 'es'})
-        self.assertEqual(h2.sent[0], 200)
-        self.assertEqual(syn.call_args.kwargs.get('voice'), 'Mia')
-        self.assertTrue(h2.sent[1]['voice_fallback'])
-        h3 = _FakeHandler()
-        with mock.patch.object(tutor_app, 'synthesize_cached', return_value={'audio_b64': 'QUJD', 'secs': 0.1, 'adur': 0.2, 'cached': False, 'timing': None, 'key': 'k'}) as syn2:
-            tutor_app.H.api_tts_post(h3, {'text': 'नमस्ते', 'language': 'hi', 'voice': 'Milo'})
-        self.assertEqual(h3.sent[1]['voice'], 'Milo')
-        self.assertEqual(syn2.call_args.kwargs.get('lang'), 'hi')
-        # Saved profile voice pref from the Settings picker drives /api/tts when no override is sent.
-        h4 = _FakeHandler()
-        with mock.patch.object(tutor_app.history_db, 'get_learner_profile', return_value={'prefs': {'voice_language': 'en', 'tts_voice': 'Dean'}}), \
-             mock.patch.object(tutor_app, 'synthesize_cached', return_value={'audio_b64': 'QUJD', 'secs': 0.1, 'adur': 0.2, 'cached': False, 'timing': None, 'key': 'k'}) as syn3:
-            tutor_app.H.api_tts_post(h4, {'text': 'Hello'})
-        self.assertEqual(h4.sent[0], 200)
-        self.assertEqual(h4.sent[1]['voice'], 'Dean')
-        self.assertEqual(syn3.call_args.kwargs.get('voice'), 'Dean')
+        # Async TTS request resolves language and voice and reports the English fallback honestly.
+        def _tts_async(data, prefs=None):
+            import feature_eta_async
+            import eta.workflows.async_ops as async_ops
+            h = _FakeHandler('/api/tts/async')
+            captured = {}
+
+            class _Job:
+                id = 'tts-job-1'
+                status = type('_St', (), {'value': 'queued'})()
+
+            def _submit(**kw):
+                captured.update(kw)
+                req = async_ops.normalize_tts_request(
+                    kw['text'], speed=kw['speed'], voice=kw['voice'], lang=kw['lang'])
+                return None, _Job(), req
+
+            with mock.patch.object(feature_eta_async.tts_cache, 'get_cached', return_value=None), \
+                 mock.patch.object(feature_eta_async, 'submit_tts_job', side_effect=_submit), \
+                 mock.patch.object(tutor_app, '_profile_voice_prefs', return_value=prefs or (None, None)):
+                self.assertTrue(feature_eta_async.handle_post_json(h, '/api/tts/async', data))
+            return h.sent, captured
+
+        h2, cap2 = _tts_async({'text': 'Hola', 'language': 'es'})
+        self.assertEqual(h2[0], 202)
+        self.assertEqual(cap2['lang'], 'es')
+        self.assertEqual(h2[1]['voice'], 'Mia')
+        self.assertTrue(h2[1]['voice_fallback'])
+        h3, cap3 = _tts_async({'text': 'नमस्ते', 'language': 'hi', 'voice': 'Milo'})
+        self.assertEqual(h3[1]['voice'], 'Milo')
+        self.assertEqual(cap3['voice'], 'Milo')
+        self.assertEqual(cap3['lang'], 'hi')
+        # Saved profile voice pref from the Settings picker drives async TTS when no override is sent.
+        h4, cap4 = _tts_async({'text': 'Hello'}, prefs=('en', 'Dean'))
+        self.assertEqual(h4[0], 202)
+        self.assertEqual(h4[1]['voice'], 'Dean')
+        self.assertEqual(cap4['voice'], 'Dean')
 
     def test_language_learning_mode_notes_and_style_context(self):
         self.assertEqual(learner_style.language_mode_note({'target_language': ''}), '')

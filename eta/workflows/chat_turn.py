@@ -302,7 +302,7 @@ def _handle_full_chat_turn_io(
             sent_terminal["done"] = True
         append_turn_event(turn_id, schema_name, ev_type, ev_payload)
 
-    proxy = EtaHandlerProxy(path="/api/chat", user=user, on_sse_event=_emit)
+    proxy = EtaHandlerProxy(path="/api/chat", user=user, on_sse_event=_emit, quota_precharged=True)
     try:
         tutor_app.H.api_chat(proxy, chat_data)
     except Exception as exc:

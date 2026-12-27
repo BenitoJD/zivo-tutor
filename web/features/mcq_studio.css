@@ -34,8 +34,6 @@
 .mcq-count-box span { font-size: .78rem; opacity: .75; }
 .mcq-count-modes { display: flex; gap: 14px; flex-wrap: wrap; }
 .mcq-radio { display: flex; align-items: center; gap: 6px; cursor: pointer; }
-.mcq-legacy { margin-top: 14px; }
-.mcq-legacy > summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
 .mcq-job-card, .mcq-result-card { display: grid; gap: 10px; }
 .pg-btn.is-danger { color: var(--destructive, #c0392b); }
 @media (max-width: 640px) {

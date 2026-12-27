@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Question format registry for the MCQ Studio core.
 
-Formats are registered as data with a validator and capability flag. v1 enables
+Formats are registered as data with a validator and capability flag. The registry enables
 single-best-answer MCQs (4 options, or 5 for five-option exams) and fixed-order
 assertion-reason items. Other formats are schema-ready placeholders that can be
 enabled later together with bank/grader support without touching the engine.

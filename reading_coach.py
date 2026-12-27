@@ -2,9 +2,9 @@
 """Deterministic pronunciation and reading coach: diff an expected passage against
 a local speech transcript (missing/misread words, accuracy, WPM, gentle feedback).
 
-Version 2 tokenization is Unicode aware: NFC normalized, category based letters,
-numbers and combining marks plus internal apostrophes, so accented Latin and
-Devanagari Hindi/Marathi passages preserve their display spans and word boundaries.
+Tokenization is Unicode aware: NFC normalized, category based letters, numbers and
+combining marks plus internal apostrophes, so accented Latin and Devanagari
+Hindi/Marathi passages preserve their display spans and word boundaries.
 """
 from __future__ import annotations
 
@@ -92,7 +92,7 @@ def tokenize_spans(text: Any) -> List[Dict[str, Any]]:
 
 
 def tokenize(text: Any) -> List[str]:
-    """Lowercased token list compatible with v1 callers, now Unicode aware."""
+    """Lowercased Unicode-aware token list."""
     return [item["lower"] for item in tokenize_spans(text)]
 
 

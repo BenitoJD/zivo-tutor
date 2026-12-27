@@ -76,7 +76,7 @@ MAX_CODE_LINES = 20
 MAX_CODE_CHARS = 2400
 MAX_FIX_LINES = 12
 CODE_FAMILIES = ('boundary', 'null_type', 'control_logic', 'data_state', 'runtime_env',
-                 'numeric_text', 'api_contract', 'security', 'review_only', 'none', 'legacy_unknown')
+                 'numeric_text', 'api_contract', 'security', 'review_only', 'none', 'unclassified')
 CODE_DIFFICULTIES = ('intro', 'core', 'stretch')
 CODE_SOURCES = ('curated', 'generated', 'fallback', 'pasted')
 CODE_VERIFY_REASONS = ('exact', 'missing', 'extra', 'partial', 'wrong', 'revealed',
@@ -795,15 +795,6 @@ def canonical_code_language(value: Any) -> Optional[str]:
     return lang or None
 
 
-def _is_v2_codereview(data: Dict[str, Any]) -> bool:
-    new_keys = ('v', 'task', 'verdict', 'key_points', 'fix_options', 'accepted_fixes',
-                'fix_points', 'fix_hints', 'checks', 'bug_family', 'difficulty',
-                'reference_code', 'mutation', 'check_meta', 'source')
-    if any(k in data for k in new_keys):
-        return True
-    return False
-
-
 def _single_line_text(value: Any, max_len: int) -> Optional[str]:
     if not isinstance(value, str):
         return None
@@ -934,7 +925,6 @@ def _normalize_check_meta(raw: Any) -> Optional[Dict[str, Any]]:
         'agreed': bool(raw.get('agreed')),
         'confidence': confidence,
         'verifier': verifier,
-        'v': 1,
         'fix_checked': bool(raw.get('fix_checked')),
     }
     return out
@@ -983,10 +973,7 @@ def _normalize_trace_cases(raw: Any, line_count: int) -> Tuple[List[Dict[str, An
     return out, None
 
 
-def _normalize_codereview_v2(data: Dict[str, Any]) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
-    raw_v = data.get('v')
-    if raw_v is not None and (isinstance(raw_v, bool) or raw_v != 2):
-        return None, "codereview v must be 2"
+def _normalize_codereview(data: Dict[str, Any]) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
     task = _clean_str(data.get('task'), 12, required=False).lower() or 'check'
     if task not in ('check', 'fix'):
         return None, "codereview task must be check or fix"
@@ -1032,11 +1019,11 @@ def _normalize_codereview_v2(data: Dict[str, Any]) -> Tuple[Optional[Dict[str, A
     hint = _clean_str(data.get('hint'), 220, required=False) or ''
     bug_family = _clean_str(data.get('bug_family'), 24, required=False).lower() or ''
     if not bug_family:
-        bug_family = 'none' if verdict == 'sound' else 'legacy_unknown'
+        bug_family = 'none' if verdict == 'sound' else 'unclassified'
     if bug_family not in CODE_FAMILIES:
         return None, "codereview bug_family is not recognised"
     block: Dict[str, Any] = {
-        'type': 'codereview', 'v': 2, 'task': task, 'language': language,
+        'type': 'codereview', 'task': task, 'language': language,
         'prompt': prompt, 'code': code, 'verdict': verdict,
         'explanation': explanation, 'key_points': key_points,
         'bug_family': bug_family, 'difficulty': difficulty,
@@ -1133,116 +1120,7 @@ def _normalize_codereview_v2(data: Dict[str, Any]) -> Tuple[Optional[Dict[str, A
     return block, None
 
 
-def _normalize_codereview_legacy(data: Dict[str, Any]) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
-    prompt = _clean_str(data.get("prompt"), 320)
-    if not prompt:
-        return None, "codereview is missing a prompt"
-    code = _clean_code(data.get("code"), MAX_CODE_LINES, MAX_CODE_CHARS)
-    if code is None:
-        return None, "codereview code must be 1 to %d lines under %d chars" % (MAX_CODE_LINES, MAX_CODE_CHARS)
-    lines = code.split("\n")
-    line = _as_int(data.get("line"))
-    if line is None or not 1 <= line <= len(lines):
-        return None, "codereview line must be a 1-based line within the snippet"
-    raw_end = data.get("line_end")
-    line_end = line if raw_end is None or raw_end == "" else _as_int(raw_end)
-    if line_end is None or line_end < line or line_end > len(lines):
-        return None, "codereview line_end must be within the snippet and not before line"
-    explanation = _clean_str(data.get("explanation"), 600)
-    if not explanation:
-        return None, "codereview is missing an explanation"
-    language = _clean_str(data.get("language"), 24, required=False) or "code"
-    hint = _clean_str(data.get("hint"), 220, required=False) or ""
-    fix_raw = data.get("fix")
-    fix = _clean_code(fix_raw, MAX_FIX_LINES, 1200) if isinstance(fix_raw, str) and fix_raw.strip() else None
-    block: Dict[str, Any] = {
-        "type": "codereview",
-        "language": language,
-        "prompt": prompt,
-        "code": code,
-        "line": line,
-        "line_end": line_end,
-        "explanation": explanation,
-    }
-    title = _clean_str(data.get("title"), 90, required=False)
-    if title:
-        block["title"] = title
-    if hint:
-        block["hint"] = hint
-    if fix:
-        block["fix"] = fix
-    return block, None
-
-
-def _normalize_codereview(data: Dict[str, Any]) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
-    if _is_v2_codereview(data):
-        return _normalize_codereview_v2(data)
-    return _normalize_codereview_legacy(data)
-
-
-def evaluate_code_review(block: Any, marked: Any = None, explanation: Any = "",
-                         action: str = "check", prev_attempts: int = 0) -> Dict[str, Any]:
-    """Evaluate a legacy (v1) code review block; v2 blocks use evaluate_code_review_v2.
-
-    Returns the persisted state dict: {marked, explanation, status, reason, attempts}.
-    status is solved, wrong or revealed.  reason is exact, missing, extra, partial,
-    wrong or revealed.  check requires at least one marked line and a short explanation; reveal
-    never increments attempts and locks in the answer.
-    """
-    if not isinstance(block, dict) or block.get("type") != "codereview":
-        raise ValueError("invalid code review block")
-    code = block.get("code") if isinstance(block.get("code"), str) else ""
-    line_count = len(code.split("\n")) if code else 0
-    line = _as_int(block.get("line"))
-    raw_end = block.get("line_end")
-    line_end = line if raw_end is None or raw_end == "" else _as_int(raw_end)
-    if line_count < 1 or line is None or line_end is None or line < 1 or line_end < line or line_end > line_count:
-        raise ValueError("invalid code review block")
-    act = str(action or "check").strip().lower()
-    if act not in ("check", "reveal"):
-        raise ValueError("action must be check or reveal")
-    if marked is None:
-        marked = []
-    if not isinstance(marked, (list, tuple, set)):
-        raise ValueError("marked must be an array of line numbers")
-    norm_marked = set()
-    for value in marked:
-        if isinstance(value, bool):
-            raise ValueError("marked lines must be integers")
-        val = _as_int(value)
-        if val is None:
-            raise ValueError("marked lines must be integers")
-        if val < 1 or val > line_count:
-            raise ValueError("marked lines must be within the snippet")
-        norm_marked.add(val)
-    raw_expl = "" if explanation is None else str(explanation)
-    text = re.sub(r"\s+", " ", strip_long_dashes(raw_expl)).strip()[:600]
-    try:
-        prev = max(0, int(prev_attempts or 0))
-    except (TypeError, ValueError):
-        prev = 0
-    if act == "reveal":
-        return {"marked": sorted(norm_marked), "explanation": text, "status": "revealed", "reason": "revealed", "attempts": prev}
-    if not norm_marked:
-        raise ValueError("mark at least one line")
-    if len(text) < 2:
-        raise ValueError("add an explanation of what goes wrong")
-    correct = set(range(line, line_end + 1))
-    attempts = prev + 1
-    if norm_marked == correct:
-        status, reason = "solved", "exact"
-    elif norm_marked < correct:
-        status, reason = "wrong", "missing"
-    elif norm_marked > correct and correct.issubset(norm_marked):
-        status, reason = "wrong", "extra"
-    elif norm_marked & correct:
-        status, reason = "wrong", "partial"
-    else:
-        status, reason = "wrong", "wrong"
-    return {"marked": sorted(norm_marked), "explanation": text, "status": status, "reason": reason, "attempts": attempts}
-
-
-# -- Code verification v2 state machine: verdict-first check + fix stage --
+# -- Code verification state machine: verdict-first check + fix stage --
 _CODE_STOPWORDS = frozenset((
     'a', 'an', 'the', 'is', 'are', 'was', 'were', 'be', 'been', 'being', 'of', 'to', 'in',
     'on', 'at', 'for', 'from', 'with', 'by', 'as', 'it', 'its', 'this', 'that', 'these',
@@ -1319,7 +1197,7 @@ def explain_coverage(text: Any, points: Any) -> Dict[str, Any]:
             'missed': missed, 'words': len(ans_tokens)}
 
 
-def _clean_v2_explanation(value: Any, limit: int = 600) -> str:
+def _clean_explanation(value: Any, limit: int = 600) -> str:
     if value is None:
         return ''
     return re.sub(r'\s+', ' ', strip_long_dashes(str(value))).strip()[:limit]
@@ -1337,7 +1215,7 @@ def _norm_confidence(value: Any) -> str:
 def code_review_fingerprint(block: Dict[str, Any]) -> str:
     import hashlib
     parts: List[Any] = [
-        str(block.get('v') or ''), str(block.get('task') or 'check'), str(block.get('language') or ''),
+        str(block.get('task') or 'check'), str(block.get('language') or ''),
         str(block.get('code') or ''), str(block.get('verdict') or ''), block.get('line'),
         block.get('line_end'), [a.get('id') for a in (block.get('fix_options') or []) if isinstance(a, dict)],
         [a.get('replacement') for a in (block.get('accepted_fixes') or []) if isinstance(a, dict)],
@@ -1357,10 +1235,10 @@ def _now_iso(now: Any = None) -> str:
     return datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 
 
-def _blank_v2_state(block: Dict[str, Any], now: str) -> Dict[str, Any]:
+def _blank_code_state(block: Dict[str, Any], now: str) -> Dict[str, Any]:
     meta = block.get('check_meta') if isinstance(block.get('check_meta'), dict) else {}
     return {
-        'v': 2, 'task': block.get('task') or 'check', 'stage': 'judge',
+        'task': block.get('task') or 'check', 'stage': 'judge',
         'language': block.get('language') or '', 'source': meta.get('source') or 'generated',
         'verdict_choice': '', 'verdict_ok': None, 'marked': [], 'explanation': '',
         'explain_score': 0, 'explain_pass': False, 'status': '', 'reason': '',
@@ -1375,32 +1253,25 @@ def _blank_v2_state(block: Dict[str, Any], now: str) -> Dict[str, Any]:
     }
 
 
-def _upgrade_v2_prev(block: Dict[str, Any], prev: Any, now: str) -> Dict[str, Any]:
-    state = _blank_v2_state(block, now)
+def _upgrade_code_state(block: Dict[str, Any], prev: Any, now: str) -> Dict[str, Any]:
+    state = _blank_code_state(block, now)
     if not isinstance(prev, dict):
         return state
     for key in state.keys():
-        if key in ('v', 'task', 'stage', 'language', 'source', 'fp', 'trail'):
+        if key in ('task', 'stage', 'language', 'source', 'fp', 'trail'):
             continue
         if key in prev and prev.get(key) is not None:
             state[key] = copy.deepcopy(prev.get(key))
-    if prev.get('v') == 2:
-        for key in ('task', 'stage', 'language', 'source', 'fp', 'stage_reason'):
-            if prev.get(key):
-                state[key] = prev.get(key)
-        if isinstance(prev.get('trail'), list):
-            state['trail'] = copy.deepcopy(prev['trail'])[-8:]
-    else:
-        # Older state on an upgraded block: keep status/attempts so it cannot regress.
-        if prev.get('status') in ('solved', 'revealed'):
-            state['stage'] = 'done' if prev.get('status') == 'revealed' or state['task'] != 'fix' else 'fix'
-        if prev.get('marked') is not None:
-            state['marked'] = list(prev.get('marked') or [])
+    for key in ('task', 'stage', 'language', 'source', 'fp', 'stage_reason'):
+        if prev.get(key):
+            state[key] = prev.get(key)
+    if isinstance(prev.get('trail'), list):
+        state['trail'] = copy.deepcopy(prev['trail'])[-8:]
     state['fp'] = code_review_fingerprint(block)
     return state
 
 
-def _norm_marked_v2(marked: Any, line_count: int) -> List[int]:
+def _norm_marked(marked: Any, line_count: int) -> List[int]:
     if marked is None:
         marked = []
     if not isinstance(marked, (list, tuple, set)):
@@ -1418,7 +1289,7 @@ def _norm_marked_v2(marked: Any, line_count: int) -> List[int]:
     return sorted(out)
 
 
-def _append_v2_trail(state: Dict[str, Any], now: str) -> None:
+def _append_code_trail(state: Dict[str, Any], now: str) -> None:
     trails = state.get('trail') if isinstance(state.get('trail'), list) else []
     trails = list(trails) + [{
         'verdict_choice': state.get('verdict_choice') or '',
@@ -1545,24 +1416,24 @@ def _fix_edit_reason(block: Dict[str, Any], state: Dict[str, Any], text: str) ->
     return None, 'unmatched', 0, False
 
 
-def evaluate_code_review_v2(block: Any, prev: Any = None, action: str = 'check',
+def evaluate_code_review(block: Any, prev: Any = None, action: str = 'check',
                             verdict_choice: Any = None, marked: Any = None,
                             explanation: Any = '', confidence: Any = '',
                             help: Any = None, fix_mode: Any = '', fix_choice: Any = None,
                             fix_input: Any = '', fix_explanation: Any = '',
                             now: Any = None) -> Dict[str, Any]:
-    """Evaluate one v2 verification action and return the extended state dict.
+    """Evaluate one verification action and return the extended state dict.
 
     Actions: check (judge verdict + marked lines + reason), fix (choice/edit/say repair),
     reveal (judge or fix reveal). Locking is enforced by history_db from stage/status.
     """
-    if not isinstance(block, dict) or block.get('type') != 'codereview' or not _is_v2_codereview(block):
+    if not isinstance(block, dict) or block.get('type') != 'codereview':
         raise ValueError('invalid code review block')
     act = str(action or 'check').strip().lower()
     if act not in ('check', 'fix', 'reveal'):
         raise ValueError('action must be check, fix or reveal')
     now_s = _now_iso(now)
-    state = _upgrade_v2_prev(block, prev, now_s)
+    state = _upgrade_code_state(block, prev, now_s)
     if not state.get('first_at'):
         state['first_at'] = now_s
     state['last_at'] = now_s
@@ -1591,7 +1462,7 @@ def evaluate_code_review_v2(block: Any, prev: Any = None, action: str = 'check',
             state['fix_score'] = 0
             state['stage'] = 'done'
             state['stage_reason'] = 'fix_revealed'
-            _append_v2_trail(state, now_s)
+            _append_code_trail(state, now_s)
             return state
         if state.get('stage') == 'done':
             raise ValueError('this review is already complete')
@@ -1601,15 +1472,15 @@ def evaluate_code_review_v2(block: Any, prev: Any = None, action: str = 'check',
             state['verdict_choice'] = 'sound'
         elif vc in ('buggy', 'bug', 'has_a_bug', 'has a bug', 'wrong'):
             state['verdict_choice'] = 'buggy'
-        state['marked'] = _norm_marked_v2(marked, line_count)
-        state['explanation'] = _clean_v2_explanation(explanation, 600)
+        state['marked'] = _norm_marked(marked, line_count)
+        state['explanation'] = _clean_explanation(explanation, 600)
         state['confidence'] = conf or state.get('confidence') or ''
         state['verdict_ok'] = None
         state['status'] = 'revealed'
         state['reason'] = 'revealed'
         state['stage'] = 'done'
         state['stage_reason'] = 'judge_revealed'
-        _append_v2_trail(state, now_s)
+        _append_code_trail(state, now_s)
         return state
 
     if act == 'fix':
@@ -1653,7 +1524,7 @@ def evaluate_code_review_v2(block: Any, prev: Any = None, action: str = 'check',
             passed, reason, score, alt = _fix_edit_reason(block, state, text)
         else:  # say
             state['fix_choice'] = ''
-            text = _clean_v2_explanation(fix_input, 1200)
+            text = _clean_explanation(fix_input, 1200)
             if not text:
                 raise ValueError('say the fix in your own words')
             state['fix_input'] = text
@@ -1671,7 +1542,7 @@ def evaluate_code_review_v2(block: Any, prev: Any = None, action: str = 'check',
         state['alt_ok'] = bool(alt) if passed is True else False
         if passed is True:
             state['stage'] = 'done'
-            why_text = _clean_v2_explanation(fix_explanation, 600)
+            why_text = _clean_explanation(fix_explanation, 600)
             why_points = [str(p) for p in (block.get('fix_points') or []) if str(p).strip()]
             if why_text:
                 wg = explain_coverage(why_text, why_points)
@@ -1684,7 +1555,7 @@ def evaluate_code_review_v2(block: Any, prev: Any = None, action: str = 'check',
         else:
             state['stage'] = 'fix'
             state['stage_reason'] = 'fix_unmatched' if passed is None else ('fix_hint' if state.get('fix_hint_rung') else 'fix_retry')
-        _append_v2_trail(state, now_s)
+        _append_code_trail(state, now_s)
         return state
 
     # action == check (judge stage)
@@ -1699,8 +1570,8 @@ def evaluate_code_review_v2(block: Any, prev: Any = None, action: str = 'check',
         raise ValueError('choose Looks right or Has a bug before checking')
     else:
         raise ValueError('verdict_choice must be sound or buggy')
-    marks = _norm_marked_v2(marked, line_count)
-    text = _clean_v2_explanation(explanation, 600)
+    marks = _norm_marked(marked, line_count)
+    text = _clean_explanation(explanation, 600)
     gate = explain_coverage(text, block.get('key_points') or [])
     state['verdict_choice'] = choice
     state['marked'] = marks
@@ -1751,7 +1622,7 @@ def evaluate_code_review_v2(block: Any, prev: Any = None, action: str = 'check',
     else:
         state['stage'] = 'judge'
         state['stage_reason'] = 'missing_reason' if reason == 'missing_reason' else ''
-    _append_v2_trail(state, now_s)
+    _append_code_trail(state, now_s)
     return state
 
 
@@ -2869,7 +2740,7 @@ STUDY BLOCKS (up to 3 per reply, all inside one [[STUDY]] block, ordered the way
 - steps: an ordered method or procedure. {"type":"steps","title":"...","steps":[{"title":"...","detail":"...","tip":"..."}]} Use 1-8 steps; "detail" and "tip" are optional.
 - flashcards: facts the learner must recall from memory. {"type":"flashcards","title":"...","cards":[{"front":"Question or cue","back":"Short answer"}]} Use 2-8 cards, one fact per card, with fronts that ask for one specific answer.
 - mnemonic: remembering any number (phone number, PIN, date, constant digits, exam value) with the learner's 00-99 peg table. {"type":"mnemonic","title":"...","number":"480129","chunk_size":4,"chunks":[{"digits":"4801","scene":"david gutta (Disk jockey) with Orphan Annie (playing with doll)","pairs":[{"slot":"48","initials":"DG","character":"david gutta","action":"Disk jockey"},{"slot":"01","initials":"OA","character":"Orphan Annie","action":"playing with doll"}]}],"story":"Picture david gutta (Disk jockey) with Orphan Annie (playing with doll)."} Call the encode_number tool first to get the learner's exact pegs and chunks, then copy its chunks verbatim; never invent peg characters or actions. Keep "number" as a digit string so leading zeros survive. "chunk_size" is 2, 4, 6 or 8. Each chunk has its digit span, its ordered pairs (slot, initials, character, action) and a short scene; "story" links the chunk scenes in order into one memorable story. Never reveal hidden peg answers in the caption or read the full story aloud unless the learner asks.
-- codereview (v2): verify AI-written code. Use one when the learner asks whether a snippet is right or wrong, asks to check/fix code, wants code practice in any supported language, or asks for another code check. Prefer check for right/wrong verification and task "fix" when the learner wants a repair exercise. Do not assume every snippet has exactly one real bug: sound cards are first-class and a buggy card has one primary root-cause bug. Use neutral prompts and titles that state what the code should do; never write "find the bug", "spot the bug", "buggy line" or hint the verdict in the prompt, title, comments or spoken reply. Shape: {"type":"codereview","v":2,"task":"check|fix","language":"Python","difficulty":"intro|core|stretch","prompt":"Does this function return the last item? If not, mark the line that must change and explain why.","code":"def last_item(items):\n    return items[len(items)]","verdict":"buggy|sound","line":2,"line_end":2,"explanation":"Why it breaks or why it is sound.","key_points":["2 to 4 short ideas the learner reason must mention"],"hint":"Nudge without revealing the line or fix.","fix":"return items[len(items) - 1]","bug_family":"boundary","checks":[{"input":"[1, 2, 3]","expected":"3"}]}. Sound cards use "verdict":"sound" and omit line, line_end, fix, fix_options and accepted_fixes. Buggy cards use "verdict":"buggy" with line/line_end, explanation, optional hint, and optional fix. For task "fix" the card is always buggy, code is at most 8/12/16 lines for intro/core/stretch, and it also includes "fix_options" (3-4 options with unique ids A-D, each {"id","line","replacement","say","correct","why"} with exactly one correct), "accepted_fixes" (1-3 valid one-line repairs including the canonical minimal fix), "fix_points" (1-3 reasons the fix works) and optional "fix_hints" (up to 3 nudges). Keep code 1-20 lines and 2400 chars maximum, no package or import boilerplate unless required for that language, no answer in comments, no dashes. "language" must be the requested supported language name using LeetCode labels (for example Python, Python3, JavaScript, C++, Java, Go, Rust, TypeScript, C#, Bash, MySQL, PostgreSQL, Pandas or SQL); write real idiomatic syntax for that exact language. "bug_family" is one of boundary, null_type, control_logic, data_state, runtime_env, numeric_text, api_contract, security, review_only, none. Never reveal the buggy line, line numbers, explanation, key points, checks, fix or answers in the spoken caption or other blocks; never read code aloud unless the learner explicitly asks. For task fix the options may show the buggy line only after the verdict step, and the server hides answers until attempts.
+- codereview: verify AI-written code. Use one when the learner asks whether a snippet is right or wrong, asks to check/fix code, wants code practice in any supported language, or asks for another code check. Prefer check for right/wrong verification and task "fix" when the learner wants a repair exercise. Do not assume every snippet has exactly one real bug: sound cards are first-class and a buggy card has one primary root-cause bug. Use neutral prompts and titles that state what the code should do; never write "find the bug", "spot the bug", "buggy line" or hint the verdict in the prompt, title, comments or spoken reply. Shape: {"type":"codereview","task":"check|fix","language":"Python","difficulty":"intro|core|stretch","prompt":"Does this function return the last item? If not, mark the line that must change and explain why.","code":"def last_item(items):\n    return items[len(items)]","verdict":"buggy|sound","line":2,"line_end":2,"explanation":"Why it breaks or why it is sound.","key_points":["2 to 4 short ideas the learner reason must mention"],"hint":"Nudge without revealing the line or fix.","fix":"return items[len(items) - 1]","bug_family":"boundary","checks":[{"input":"[1, 2, 3]","expected":"3"}]}. Sound cards use "verdict":"sound" and omit line, line_end, fix, fix_options and accepted_fixes. Buggy cards use "verdict":"buggy" with line/line_end, explanation, optional hint, and optional fix. For task "fix" the card is always buggy, code is at most 8/12/16 lines for intro/core/stretch, and it also includes "fix_options" (3-4 options with unique ids A-D, each {"id","line","replacement","say","correct","why"} with exactly one correct), "accepted_fixes" (1-3 valid one-line repairs including the canonical minimal fix), "fix_points" (1-3 reasons the fix works) and optional "fix_hints" (up to 3 nudges). Keep code 1-20 lines and 2400 chars maximum, no package or import boilerplate unless required for that language, no answer in comments, no dashes. "language" must be the requested supported language name using LeetCode labels (for example Python, Python3, JavaScript, C++, Java, Go, Rust, TypeScript, C#, Bash, MySQL, PostgreSQL, Pandas or SQL); write real idiomatic syntax for that exact language. "bug_family" is one of boundary, null_type, control_logic, data_state, runtime_env, numeric_text, api_contract, security, review_only, none. Never reveal the buggy line, line numbers, explanation, key points, checks, fix or answers in the spoken caption or other blocks; never read code aloud unless the learner explicitly asks. For task fix the options may show the buggy line only after the verdict step, and the server hides answers until attempts.
 
 - cloze: fill-in-the-blank recall for definitions, formulas, dates or code keywords. {"type":"cloze","title":"...","items":[{"text":"The capital of France is {{Paris}} and the river is the {{Seine}}.","answers":[["Paris"],["Seine"]]}]} Use 1-6 items and 1-4 blanks per item written as {{answer}} or {{answer|alternative}} inside the text; keep each item short and unambiguous.
 - shortanswer: typed recall for one exact word, number or short phrase. {"type":"shortanswer","title":"...","prompt":"How many states are in India?","accepted":["28","twenty-eight"],"numeric":{"value":28,"tolerance":0.01,"unit":"states"},"explanation":"India has 28 states."} Use 1-12 accepted spellings; include a numeric object with value, optional tolerance and unit for number answers, or leave it out for word answers; case_sensitive is optional and defaults to false; explanation is required; optional hint.

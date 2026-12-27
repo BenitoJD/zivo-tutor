@@ -8,6 +8,7 @@ from eta.workflows.chat_turn import submit_chat_turn_job
 from eta.workflows.diagram_dag import submit_diagram_studio_dag
 from eta.workflows.diagram_refine_dag import submit_diagram_refine_dag
 from eta.workflows.inline_diagram_dag import submit_inline_diagram_dag
+from eta.workflows.learning_action import submit_learning_action_job
 from eta.workflows.llm_tasks import submit_llm_task_job
 from eta.workflows.mcq_group import submit_mcq_dag
 from eta.workflows.ops_and_ingest import (
@@ -17,6 +18,7 @@ from eta.workflows.ops_and_ingest import (
     submit_url_ingest_job,
 )
 from eta.workflows.research_dag import submit_deep_research_dag
+from eta.workflows.prewarm import submit_prewarm_job
 
 __all__ = [
     "submit_asr_dag",
@@ -30,6 +32,8 @@ __all__ = [
     "submit_diagram_studio_dag",
     "submit_file_extract_job",
     "submit_inline_diagram_dag",
+    "submit_learning_action_job",
+    "submit_prewarm_job",
     "submit_llm_task_job",
     "submit_mcq_dag",
     "submit_ops_task_job",

@@ -1319,10 +1319,10 @@
     try { if (state.audio) { state.audio.pause(); state.audio = null; } } catch (e) {}
     state.encode.status = 'Preparing audio...'; state.encode.statusError = false;
     renderPage();
-    requestJson('/api/tts', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: text, speed: 1 })
-    }).then(function (res) {
+    var ttsPromise = (window.ZivoEta && typeof window.ZivoEta.ttsAsync === 'function')
+      ? window.ZivoEta.ttsAsync({ text: text, speed: 1 })
+      : Promise.resolve({ ok: false, status: 0, data: { ok: false, error: 'Read aloud is unavailable right now.' } });
+    ttsPromise.then(function (res) {
       if (!res.ok || !res.data.audio_b64) {
         state.encode.status = 'Read aloud is unavailable right now.'; state.encode.statusError = true; renderPage(); return;
       }
@@ -1342,6 +1342,8 @@
       } catch (e) {
         state.encode.status = 'Read aloud is unavailable right now.'; state.encode.statusError = true; renderPage();
       }
+    }).catch(function () {
+      state.encode.status = 'Read aloud is unavailable right now.'; state.encode.statusError = true; renderPage();
     });
   }
   function seedPegs() {

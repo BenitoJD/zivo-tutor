@@ -1,4 +1,4 @@
-/* Zivo Learning Chat v2 - accessibility and inclusion module (contract section F).
+/* Zivo Learning Chat - accessibility and inclusion module (contract section F).
    Owns:
    - prefs-driven body classes and the slim Accessibility bar above the composer
    - Straight Talk plain-language reply rewrite with Show original
@@ -98,15 +98,11 @@
       }
     } catch (e) {}
     try {
-      if (typeof fetch !== 'function') return Promise.resolve({});
+      if (!(window.ZivoEta && typeof window.ZivoEta.learningActionAsync === 'function')) return Promise.resolve({});
       body.action = action;
       var sid = getSid();
       if (sid && body.session_id === undefined) body.session_id = sid;
-      return fetch('/api/learning/action', {
-        method: 'POST', credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify(body)
-      }).then(function (r) { return r.json().catch(function () { return {}; }); })
+      return window.ZivoEta.learningActionAsync(body)
         .then(function (d) { return (d && typeof d === 'object') ? d : {}; })
         .catch(function () { return {}; });
     } catch (e) { return Promise.resolve({}); }

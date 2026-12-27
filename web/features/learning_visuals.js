@@ -1,4 +1,4 @@
-/* Zivo visual learning interactions (learning chat v2, section D).
+/* Zivo visual learning interactions (learning chat, section D).
    Owns the interactive layer on top of diagrams and lessons:
    Tap-a-Part hotspots, hide-label self test, voice-synced narration (wraps playAnswer),
    Walk me through it, Scrub-the-mechanism, What-If sliders, Mnemonic scenes,

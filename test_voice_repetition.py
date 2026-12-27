@@ -2,8 +2,8 @@
 """Regression tests for voice-mode repetition bugs.
 
 Covers:
-- /api/tts GET seg=0 means the first sentence (not the whole reply).
-- Chat/listen sentence clients request seg= and language= (not part=/lang=).
+- Listen and chat TTS clients post async text plus language (no legacy GET params).
+- Listen plays one continuous whole-reply WAV with transcript segments for captions and seek.
 - Spoken review TTS ignores stale responses and stops the previous audio.
 - Listen queue fallback stops at the end instead of wrapping modulo.
 - Non-streaming chat sentence plans cancel stale/gap/stopped playback.
@@ -36,54 +36,6 @@ class FakeHandler:
 
     def _send(self, code, body, ctype='application/json', extra_headers=None):
         self.sent = (code, body)
-
-
-class TtsSegEndpointTests(unittest.TestCase):
-    def _request(self, path, content='First sentence. Second sentence. Third one?'):
-        calls = []
-
-        def fake_synth(text, speed=1.0, **kwargs):
-            calls.append({'text': text, 'speed': speed, 'voice': kwargs.get('voice'), 'lang': kwargs.get('lang')})
-            return {'audio_b64': 'QUJD', 'secs': 0.01, 'adur': 0.5, 'timing': None,
-                    'cached': False, 'key': 'k'}
-
-        h = FakeHandler(path)
-        with mock.patch.object(history_db, 'get_message_for_tts',
-                               return_value={'id': 41, 'content': content, 'session_id': 's1'}), \
-             mock.patch.object(tutor_app, '_profile_voice_prefs', return_value=('en-us', 'Mia')), \
-             mock.patch.object(tutor_app, '_quota_gate_for', return_value=True), \
-             mock.patch.object(tutor_app, 'synthesize_cached', side_effect=fake_synth), \
-             mock.patch.object(tts_cache, 'get_cached', return_value=None):
-            tutor_app.H.api_tts_get(h)
-        return h.sent, calls
-
-    def test_seg_zero_returns_first_sentence_not_whole_reply(self):
-        sent, calls = self._request('/api/tts?message_id=41&seg=0&speed=1&voice=Mia&language=en-us')
-        self.assertEqual(sent[0], 200)
-        body = sent[1]
-        self.assertTrue(body['ok'])
-        self.assertEqual(body['seg'], 0)
-        self.assertEqual(body['speech_seg'], 0)
-        self.assertEqual(body['text'], 'First sentence.')
-        self.assertEqual(calls[-1]['text'], 'First sentence.')
-
-    def test_seg_index_and_full_aliases(self):
-        sent, calls = self._request('/api/tts?message_id=41&seg=1&speed=1&voice=Mia&language=en-us')
-        self.assertEqual(sent[0], 200)
-        self.assertEqual(sent[1]['seg'], 1)
-        self.assertEqual(sent[1]['text'], 'Second sentence.')
-        self.assertEqual(calls[-1]['text'], 'Second sentence.')
-        full_text = 'First sentence. Second sentence. Third one?'
-        for query in ('', '&seg=full', '&seg=all'):
-            sent, calls = self._request('/api/tts?message_id=41%s&speed=1&voice=Mia&language=en-us' % query)
-            self.assertEqual(sent[0], 200)
-            self.assertIsNone(sent[1]['seg'])
-            self.assertEqual(sent[1]['text'], full_text)
-            self.assertEqual(calls[-1]['text'], full_text)
-        bad, _ = self._request('/api/tts?message_id=41&seg=9&speed=1&voice=Mia&language=en-us')
-        self.assertEqual(bad[0], 400)
-        bad2, _ = self._request('/api/tts?message_id=41&seg=abc&speed=1&voice=Mia&language=en-us')
-        self.assertEqual(bad2[0], 400)
 
 
 NODE_LOADER = r"""
@@ -148,40 +100,32 @@ class FrontendVoiceRepetitionTests(unittest.TestCase):
         lines = [ln for ln in (proc.stdout or '').splitlines() if ln.strip()]
         return json.loads(lines[-1]) if lines else {}
 
-    def test_tts_clients_use_seg_and_language(self):
+    def test_listen_tts_uses_async_text_and_language(self):
         out = self._node(r"""
-const ctx = loadModule('web/features/listen_pipeline.js', '{chatPartUrl: chatPartUrl, fetchListenPart: fetchListenPart}');
-const url = ctx.__testExports.chatPartUrl({ messageId: 5, voice: 'Mia', language: 'es' }, 2, 1.25);
-const q = new URLSearchParams(url.split('?')[1]);
-assert(url.indexOf('/api/tts?') === 0, 'tts path');
-assert(q.get('seg') === '2', 'seg index in chatPartUrl');
-assert(q.get('language') === 'es', 'language in chatPartUrl');
-assert(!q.has('part'), 'part must not be sent');
-assert(!q.has('lang'), 'lang must not be sent');
-assert(q.get('message_id') === '5' && q.get('voice') === 'Mia', 'ids preserved');
+const ctx = loadModule('web/features/listen_pipeline.js', '{playListenItem: playListenItem}');
 const calls = [];
-ctx.fetch = function (u) {
-  calls.push(String(u));
-  return Promise.resolve({
-    ok: true, status: 200,
-    json: function () { return Promise.resolve({ ok: true, audio_b64: 'QQ==', audio_sec: 1, speed: 1, text: '' }); }
-  });
+ctx.listenState = { token: 1, duration: 0, segments: [] };
+ctx.listenAudio = { play: function () { return Promise.resolve(); }, pause: function () {}, src: '' };
+ctx.window.ZivoEta = {
+  ttsAsync: function (payload) {
+    calls.push(payload);
+    return Promise.resolve({ ok: true, status: 200, data: { ok: true, audio_b64: 'QQ==', audio_sec: 1, speed: 1, text: 'Second part text.', timing: null } });
+  }
 };
-ctx.window.fetch = ctx.fetch;
 (async function () {
-  const res = await ctx.__testExports.fetchListenPart(
-    { msgId: 7, language: 'en', segments: [{ text: '' }, { text: '' }] }, 1, 1);
-  assert(res && res.audio_b64 === 'QQ==', 'listen part response');
-  const lq = new URLSearchParams(calls[0].split('?')[1]);
-  assert(lq.get('seg') === '1', 'seg index in fetchListenPart');
-  assert(lq.get('language') === 'en', 'language in fetchListenPart');
-  assert(!lq.has('part') && !lq.has('lang'), 'listen part params');
-  console.log(JSON.stringify({ ok: true, url: url, listenUrl: calls[0] }));
+  const pipe = { token: 1, item: { text: 'Second part text.', language: 'en' }, segments: [], index: 0 };
+  await ctx.__testExports.playListenItem(pipe, pipe.item, 1, 1);
+  assert(calls.length === 1, 'one tts call');
+  assert(calls[0].text === 'Second part text.', 'reply text sent');
+  assert(calls[0].language === 'en', 'language sent to async tts');
+  assert(!('part' in calls[0]) && !('seg' in calls[0]) && !('lang' in calls[0]), 'no legacy params');
+  assert(pipe.segments.length === 1 && pipe.segments[0].text === 'Second part text.', 'transcript segments built');
+  console.log(JSON.stringify({ ok: true, calls: calls }));
 })();
 """)
         self.assertTrue(out['ok'])
-        self.assertIn('seg=2', out['url'])
-        self.assertIn('seg=1', out['listenUrl'])
+        self.assertEqual(out['calls'][0]['text'], 'Second part text.')
+        self.assertEqual(out['calls'][0]['language'], 'en')
 
     def test_spoken_review_speech_sequence_cancels_stale(self):
         out = self._node(r"""
@@ -204,13 +148,13 @@ function FakeAudio(src) {
 ctx.Audio = FakeAudio;
 ctx.window.Audio = FakeAudio;
 const pending = [];
-ctx.fetch = function (url, opts) {
-  const body = JSON.parse(opts.body);
-  return new Promise(function (resolve) { pending.push({ text: body.text, resolve: resolve }); });
+ctx.window.ZivoEta = {
+  ttsAsync: function (payload) {
+    return new Promise(function (resolve) { pending.push({ text: payload.text, resolve: resolve }); });
+  }
 };
-ctx.window.fetch = ctx.fetch;
 function respond(item, b64) {
-  item.resolve({ ok: true, status: 200, json: function () { return Promise.resolve({ ok: true, audio_b64: b64 }); } });
+  item.resolve({ ok: true, status: 200, data: { ok: true, audio_b64: b64 } });
 }
 (async function () {
   ctx.__testExports.srSpeak('first sentence');
@@ -263,18 +207,14 @@ ctx.cancelActiveAnswerPlayback = function () {
   if (a && typeof a.cancel === 'function') { a.cancel(); return true; }
   return false;
 };
-const fetchCalls = [];
+const calls = [];
 const pending = [];
-ctx.fetch = function (url) {
-  const u = String(url);
-  if (u.indexOf('/api/tts?') === 0) {
-    fetchCalls.push(u);
-    const seg = Number((u.match(/seg=(\d+)/) || [])[1]);
-    return new Promise(function (resolve) { pending.push({ seg: seg, url: u, resolve: resolve }); });
+ctx.window.ZivoEta = {
+  ttsAsync: function (payload) {
+    calls.push(payload);
+    return new Promise(function (resolve) { pending.push({ text: payload.text, payload: payload, resolve: resolve }); });
   }
-  return Promise.resolve({ ok: true, status: 200, json: function () { return Promise.resolve({}); } });
 };
-ctx.window.fetch = ctx.fetch;
 const reveal = { wordCount: 9, startRegion() {}, startReading() {}, complete() {} };
 function plan(mid, firstText) {
   return {
@@ -288,31 +228,32 @@ function plan(mid, firstText) {
   await sleep(1);
   assert(plays.length === 1 && plays[0].indexOf('AAA') >= 0, 'first part plays');
   assert(ctx.activeAnswerPlay && typeof ctx.activeAnswerPlay.cancel === 'function', 'active handle registered');
-  assert(fetchCalls[0].indexOf('seg=1') >= 0 && fetchCalls[0].indexOf('language=en') >= 0, 'next part uses seg and language');
-  assert(fetchCalls[0].indexOf('part=') < 0 && fetchCalls[0].indexOf('&lang=') < 0, 'no legacy params');
+  assert(calls.length === 1 && calls[0].text === 'Two sentence here.', 'next part sends its segment text');
+  assert(calls[0].language === 'en' && calls[0].voice === 'Mia' && calls[0].speed === 1, 'voice and language preserved');
+  assert(!('part' in calls[0]) && !('seg' in calls[0]) && !('lang' in calls[0]), 'no legacy params');
   // Natural end requests part 1; a new reply before it resolves must cancel it.
   audio.ended = true; audio.currentTime = audio.duration; audio.onended();
   await sleep(1);
-  const p1Seg = pending.find(function (x) { return x.seg === 1; });
+  const p1Seg = pending.find(function (x) { return x.text === 'Two sentence here.'; });
   const p2 = ctx.__testExports.playChatSentencePlan(plan(43, 'PPP'), reveal, 1, function () { return Promise.resolve(); });
   await sleep(1);
-  p1Seg.resolve({ ok: true, status: 200, json: function () { return Promise.resolve({ ok: true, audio_b64: 'OLD1', speed: 1 }); } });
+  p1Seg.resolve({ ok: true, status: 200, data: { ok: true, audio_b64: 'OLD1', speed: 1 } });
   await sleep(10);
   assert(plays.indexOf('data:audio/wav;base64,OLD1') < 0, 'stale reply must not play after restart');
   assert(plays[plays.length - 1].indexOf('PPP') >= 0, 'new reply plays');
   // Manual stop during a pending gap must cancel without auto-playing the next part.
   audio.ended = true; audio.currentTime = audio.duration; audio.onended();
   await sleep(1);
-  const stoppedPending = pending.filter(function (x) { return x.seg === 1 && x !== p1Seg; });
+  const stoppedPending = pending.filter(function (x) { return x.text === 'Two sentence here.' && x !== p1Seg; });
   ctx.cancelActiveAnswerPlayback();
   stoppedPending.forEach(function (x) {
-    x.resolve({ ok: true, status: 200, json: function () { return Promise.resolve({ ok: true, audio_b64: 'STOPPED', speed: 1 }); } });
+    x.resolve({ ok: true, status: 200, data: { ok: true, audio_b64: 'STOPPED', speed: 1 } });
   });
   await sleep(10);
   assert(plays.indexOf('data:audio/wav;base64,STOPPED') < 0, 'stopped gap must not play');
   assert(ctx.activeAnswerPlay === null, 'stopped handle cleared');
   // Synthetic onended while paused must not advance to the next sentence.
-  plays.length = 0; fetchCalls.length = 0; pending.length = 0; states.length = 0;
+  plays.length = 0; calls.length = 0; pending.length = 0; states.length = 0;
   ctx.__testExports.playChatSentencePlan(plan(44, 'NM1'), reveal, 1, function () { return Promise.resolve(); });
   await sleep(1);
   audio.paused = true; audio.ended = false;
@@ -358,6 +299,7 @@ FakeRec.prototype.stop = function () {};
 ctx.window.SpeechRecognition = FakeRec;
 let asked = 0;
 ctx.window.ZivoLearning = { ask: function () { asked++; } };
+ctx.window.ZivoEta = { ttsAsync: function (payload) { return Promise.resolve({ ok: true, status: 200, data: { ok: true, audio_b64: 'QUJD', audio_sec: 1, speed: payload.speed || 1 } }); } };
 const audio = {
   paused: false, currentTime: 0, duration: 10,
   pause: function () { this.paused = true; },

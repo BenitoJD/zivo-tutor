@@ -201,6 +201,8 @@ class ObjectStoreTests(unittest.TestCase):
 @unittest.skipUnless(_pg_available(), "PostgreSQL test DB unavailable (create zivo_eta_test)")
 class RuntimeStateTests(unittest.TestCase):
     def setUp(self) -> None:
+        os.environ["ZIVO_DATABASE_URL"] = TEST_DB_URL
+        os.environ["ZIVO_LISTEN_DATABASE_URL"] = TEST_DB_URL
         self._old_shared = os.environ.get("ZIVO_SHARED_STATE")
         self._old_secret = os.environ.get("ZIVO_SESSION_SECRET")
         os.environ["ZIVO_SHARED_STATE"] = "1"
@@ -292,6 +294,7 @@ class GracefulDrainTests(unittest.TestCase):
             tutor_app.set_draining(False)
             srv.shutdown()
             t.join(timeout=3.0)
+            tutor_app.set_draining(False)
             if old_shared is None:
                 os.environ.pop("ZIVO_SHARED_STATE", None)
             else:

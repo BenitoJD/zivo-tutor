@@ -522,10 +522,7 @@
     state.fileErr = false;
     state.fileStatus = 'Reading ' + file.name + '...';
     renderPage();
-    var mime = file.type || 'application/octet-stream';
-    var url = '/api/upload?filename=' + encodeURIComponent(file.name) + '&mime=' + encodeURIComponent(mime);
-    return fetch(url, { method: 'POST', headers: { 'Content-Type': mime }, body: file })
-      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, data: d }; }); })
+    return window.ZivoEta.uploadFileAsync(file, { timeoutMs: 600000 })
       .then(function (res) {
         if (!res.ok || !res.data || !res.data.ok) throw new Error(apiError(res.data, 'Upload failed.'));
         if (!res.data.document_id) throw new Error('That upload finished without a saved source record.');

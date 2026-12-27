@@ -1,5 +1,5 @@
 /*!
- * ZivoUpload v1.0.0 - self-contained attachment UI for the Zivo tutor composer.
+ * ZivoUpload - self-contained attachment UI for the Zivo tutor composer.
  * No dependencies. Exposes window.ZivoUpload.
  *
  * ---------------------------------------------------------------------------
@@ -30,7 +30,7 @@
  *        !(input.value.trim() || window.ZivoUpload.hasReadyAttachments());
  *   document.querySelector('.composer').addEventListener('zivo-upload-change', updateSend);
  * In submitFromInput(), allow an empty textarea when there are ready attachments,
- * and pass text: v || '' to doChat. (Only do this if /api/chat accepts an empty text
+ * and pass text: v || '' to doChat. (Only do this if /api/chat/async accepts an empty text
  * when attachments are present.)
  *
  * ---------------------------------------------------------------------------
@@ -256,6 +256,7 @@
       jobId: null,
       jobStatus: '',
       jobProgress: 0,
+      kind: '',
       controller: null,
       timeoutId: 0,
       dom: null
@@ -562,7 +563,7 @@
 
     if (status === 'uploading') {
       if (item.jobId) {
-        d.meta.textContent = (item.jobStatus === 'running' ? 'Transcribing' : 'Queued') + (item.jobProgress ? (' ' + item.jobProgress + '%') : '') + '…';
+        d.meta.textContent = (item.jobStatus === 'running' ? (item.kind === 'audio' ? 'Transcribing' : 'Reading') : 'Queued') + (item.jobProgress ? (' ' + item.jobProgress + '%') : '') + '…';
       } else {
         d.meta.textContent = 'Uploading…';
       }
@@ -618,10 +619,58 @@
     });
   }
 
+  async function pollEtaUploadJob(item, initial, signal) {
+    var jobId = String(initial.job_id || '');
+    if (!jobId) throw new Error('The server did not return an upload job id.');
+    if (item.timeoutId) { clearTimeout(item.timeoutId); item.timeoutId = 0; }
+    item.kind = initial.kind || 'document';
+    item.jobId = jobId;
+    item.jobStatus = 'queued';
+    item.jobProgress = 5;
+    updateChip(item);
+    emitChange();
+    var delay = 700;
+    var deadline = Date.now() + Math.max(config.uploadTimeoutMs || 0, 30 * 60 * 1000);
+    try {
+      while (true) {
+        if (Date.now() > deadline) throw new Error('Upload is taking too long. Check Sources in a minute.');
+        await waitAbortable(delay, signal);
+        delay = Math.min(5000, Math.round(delay * 1.5));
+        var res = await fetch('/api/eta/jobs/' + encodeURIComponent(jobId), { method: 'GET', cache: 'no-store', signal: signal });
+        var d = await res.json().catch(function () { return {}; });
+        if (!res.ok || !d || d.ok === false) {
+          throw new Error(String((d && d.error) || ('Could not check the upload job (HTTP ' + res.status + ').')).slice(0, 400));
+        }
+        var job = d.job || {};
+        var st = String(job.status || '');
+        item.jobStatus = st;
+        item.jobProgress = st === 'running' ? 50 : 10;
+        updateChip(item);
+        if (st === 'succeeded') {
+          var result = job.result || {};
+          var response = (result && result.response && typeof result.response === 'object') ? result.response : result;
+          if (result.ok === false || response.ok === false) {
+            throw new Error(String(response.error || job.error || 'Upload failed.').slice(0, 400));
+          }
+          if (response.id === undefined || response.id === null || response.id === '') {
+            if (response.document_id) response.id = response.document_id;
+            else throw new Error('Upload finished without a saved source record.');
+          }
+          return response;
+        }
+        if (st === 'failed') throw new Error(String(job.error || 'Upload failed.').slice(0, 400));
+        if (st === 'cancelled') throw new Error('Upload was cancelled.');
+      }
+    } catch (err) {
+      throw err;
+    }
+  }
+
   async function pollAudioJob(item, initial, signal, controller) {
     var jobId = String(initial.job_id || initial.id || '');
     if (!jobId) throw new Error('The server did not return an audio job id.');
     if (item.timeoutId) { clearTimeout(item.timeoutId); item.timeoutId = 0; }
+    item.kind = initial.kind || 'audio';
     item.jobId = jobId;
     item.jobStatus = 'queued';
     updateChip(item);
@@ -729,12 +778,15 @@
           throw new Error(String(serverMessage || fallback).slice(0, 400));
         }
         if (json.ok !== true) throw new Error(String(json.error || json.message || 'Upload failed.').slice(0, 400));
-        if (json.id === undefined || json.id === null || json.id === '') throw new Error('The server did not return an attachment id.');
         if (items.indexOf(item) === -1) return;
-        if (json.job_id && json.status !== 'ready') {
+        if (json.kind === 'document' && json.job_id) {
+          json = await pollEtaUploadJob(item, json, controller ? controller.signal : null);
+          if (items.indexOf(item) === -1) return;
+        } else if (json.job_id && json.status !== 'ready') {
           json = await pollAudioJob(item, json, controller ? controller.signal : null, controller);
           if (items.indexOf(item) === -1) return;
         }
+        if (json.id === undefined || json.id === null || json.id === '') throw new Error('The server did not return an attachment id.');
         if (timedOut) throw new Error('Upload timed out. Try again.');
 
         item.id = json.id;

@@ -20,7 +20,6 @@ LLM_TASKS: Dict[str, Tuple[str, Optional[str]]] = {
     "selection_action": ("api_selection_action", "chat_turns"),
     "writing_analyze": ("api_writing_analyze", "chat_turns"),
     "code_review": ("api_code_review", None),
-    "reading_coach": ("api_reading_coach", "chat_turns"),
     "quiz_hint": ("api_quiz_hint", "chat_turns"),
     "quiz_followup": ("api_quiz_followup", "chat_turns"),
     "practice_block": ("api_practice_block", "chat_turns"),
@@ -39,7 +38,9 @@ class EtaHandlerProxy:
         headers: Optional[Dict[str, str]] = None,
         user: Optional[Dict[str, Any]] = None,
         on_sse_event: Optional[Callable[[str, Dict[str, Any]], None]] = None,
+        quota_precharged: bool = False,
     ) -> None:
+        self._quota_precharged = bool(quota_precharged)
         self.path = path
         self.headers = dict(headers or {})
         self._user = dict(user) if isinstance(user, dict) else None
@@ -82,6 +83,7 @@ class EtaHandlerProxy:
             self.extra_headers.update(extra_headers)
         if self._on_sse_event is not None:
             if 200 <= self.status < 300:
+                self._sse_flush_answer(force=True)
                 payload = body if isinstance(body, dict) else {"ok": True, "data": body}
                 self._on_sse_event("done", payload)
             else:
@@ -157,7 +159,7 @@ class EtaHandlerProxy:
         self._sse_flush_answer(force=False)
 
     def _send_chat_replay(self, rep: Dict[str, Any], sid: str, _data: Dict[str, Any]) -> bool:
-        self._send(200, {"ok": True, "session_id": sid, "replayed": True, **dict(rep or {})})
+        self._send(200, {"ok": True, "replay": True, "session_id": sid, "replayed": True, **dict(rep or {})})
         return True
 
     def _request_guest(self) -> Optional[Dict[str, Any]]:
@@ -184,6 +186,11 @@ class EtaHandlerProxy:
 
         return tutor_app.H.api_data_restore_path(self, path_or_name, mode=mode, confirm=confirm)
 
+    def _after_restore_cleanup(self, keep_pi: bool = False) -> Any:
+        import tutor_app
+
+        return tutor_app.H._after_restore_cleanup(self, keep_pi=keep_pi)
+
 
 def quota_kind_for_task(task: str) -> Optional[str]:
     entry = LLM_TASKS.get(str(task or "").strip())
@@ -199,7 +206,7 @@ def handle_llm_task_io(payload: Dict[str, Any]) -> Dict[str, Any]:
     method_name, _quota = LLM_TASKS[task]
     params = payload.get("params") if isinstance(payload.get("params"), dict) else {}
     user = payload.get("user") if isinstance(payload.get("user"), dict) else None
-    proxy = EtaHandlerProxy(path=f"/api/{task}", user=user)
+    proxy = EtaHandlerProxy(path=f"/api/{task}", user=user, quota_precharged=True)
     method = getattr(tutor_app.H, method_name)
     method(proxy, params)
     return {

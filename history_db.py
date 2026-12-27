@@ -2029,12 +2029,7 @@ def _clean_cr_trail(raw: Any) -> List[Dict[str, Any]]:
 
 
 def clean_code_reviews(raw: Any) -> Dict[str, Dict[str, Any]]:
-    """Normalise stored per-block code review state; malformed entries are dropped.
-
-    Legacy states (containing only the original five keys) keep their exact
-    original shape so old readers and tests remain compatible. Any state with
-    new verification keys is cleaned into the extended v2 shape.
-    """
+    """Normalise stored per-block code review state; malformed entries are dropped."""
     if not isinstance(raw, dict):
         return {}
     out: Dict[str, Dict[str, Any]] = {}
@@ -2064,11 +2059,6 @@ def clean_code_reviews(raw: Any) -> Dict[str, Dict[str, Any]]:
             attempts = max(0, min(1000, int(val.get("attempts") or 0)))
         except (TypeError, ValueError):
             attempts = 0
-        is_extended = any(k in val for k in _CR_EXTRA_KEYS)
-        if not is_extended:
-            out[str(key)] = {"marked": marked, "explanation": expl, "status": status,
-                             "reason": reason, "attempts": attempts}
-            continue
         task = str(val.get("task") or "check").strip().lower()
         if task not in ("check", "fix"):
             task = "check"
@@ -2101,7 +2091,6 @@ def clean_code_reviews(raw: Any) -> Dict[str, Dict[str, Any]]:
         if report_kind not in ("wrong_snippet", "fix_dispute", "other", ""):
             report_kind = ""
         state: Dict[str, Any] = {
-            "v": 2,
             "task": task,
             "stage": stage,
             "language": str(val.get("language") or "")[:24],
@@ -4206,9 +4195,8 @@ def save_code_review(
 ) -> Optional[Dict[str, Any]]:
     """Evaluate and persist one learner submission for an assistant codereview block.
 
-    Legacy v1 blocks keep the original mark-line grading and lock rule. V2 blocks use
-    verdict-first checking plus the staged fix task; a fix card is not locked after a
-    correct verdict until the fix stage is solved or revealed/skipped.
+    Uses verdict-first checking plus the staged fix task; a fix card is not locked
+    after a correct verdict until the fix stage is solved or revealed/skipped.
     """
     _ensure_schema()
     sid = str(session_id or "").strip()
@@ -4224,8 +4212,7 @@ def save_code_review(
     if bidx < 0:
         raise ValueError("block_index must be 0 or greater")
     from learning_blocks import (
-        _is_v2_codereview, _now_iso, code_review_fingerprint, evaluate_code_review,
-        evaluate_code_review_v2, normalize_study_block,
+        _now_iso, code_review_fingerprint, evaluate_code_review, normalize_study_block,
     )
     with _connect() as conn:
         with conn.transaction():
@@ -4247,27 +4234,6 @@ def save_code_review(
             key = str(bidx)
             existing = states.get(key)
             act = str(action or "check").strip().lower()
-            if not _is_v2_codereview(block):
-                if act not in ("check", "reveal"):
-                    raise ValueError("action must be check or reveal")
-                if existing and existing.get("status") in ("solved", "revealed"):
-                    return {"message_id": mid, "block_index": bidx, "state": existing, "locked": True}
-                state = evaluate_code_review(
-                    block,
-                    marked if marked is not None else [],
-                    explanation,
-                    action=act,
-                    prev_attempts=(existing or {}).get("attempts", 0),
-                )
-                states[key] = state
-                conn.execute("UPDATE messages SET code_reviews = %s WHERE id = %s", (_jsonb(states), mid))
-                try:
-                    import ledger_db as _ledger_db
-                    _ledger_db.seed_for_message_conn(conn, mid)
-                except Exception as _ledger_err:
-                    print('[ledger] code review seed failed message=%s: %r' % (mid, _ledger_err), flush=True)
-                return {"message_id": mid, "block_index": bidx, "state": state, "locked": False}
-
             if act not in ("check", "fix", "reveal", "report"):
                 raise ValueError("action must be check, fix, reveal or report")
             locked = bool(existing and existing.get("stage") == "done"
@@ -4296,7 +4262,7 @@ def save_code_review(
                 return {"message_id": mid, "block_index": bidx, "state": clean_state, "locked": locked, "solution": _sol}
             if locked:
                 return {"message_id": mid, "block_index": bidx, "state": existing, "locked": True}
-            state = evaluate_code_review_v2(
+            state = evaluate_code_review(
                 block,
                 prev=existing,
                 action=act,

@@ -206,13 +206,17 @@ def get_cached(key: str) -> Optional[Dict[str, Any]]:
         "speech_timing": meta.get("speech_timing") if isinstance(meta.get("speech_timing"), dict) else None,
         "speed": speed,
         "voice": str(meta.get("voice") or "af_heart"),
+        "language": str(meta.get("language") or ""),
+        "voice_fallback": bool(meta.get("voice_fallback")),
+        "note": str(meta.get("note") or ""),
         "created_at": meta.get("created_at"),
         "key": key,
     }
 
 
 def put_cached(key: str, audio_b64: Any, *, text: str = "", speed: float = 1.0, voice: str = "af_heart",
-               duration: float = 0.0, speech_timing: Optional[Dict[str, Any]] = None) -> bool:
+               duration: float = 0.0, speech_timing: Optional[Dict[str, Any]] = None,
+               language: str = "", voice_fallback: bool = False, note: str = "") -> bool:
     if not cache_enabled() or not is_wav_b64(audio_b64):
         return False
     try:
@@ -228,6 +232,8 @@ def put_cached(key: str, audio_b64: Any, *, text: str = "", speed: float = 1.0, 
                 "key": key, "voice": voice, "speed": round(float(speed or 1.0), 2),
                 "bytes": len(raw), "duration": round(float(duration or 0.0), 3),
                 "created_at": time.time(), "text_chars": len(text or ""),
+                "language": str(language or ""), "voice_fallback": bool(voice_fallback),
+                "note": str(note or ""),
                 "speech_timing": speech_timing if isinstance(speech_timing, dict) else None,
             }
             meta_bytes = json.dumps(meta, ensure_ascii=False).encode("utf-8")

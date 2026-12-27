@@ -146,14 +146,38 @@ class TenantSchemaIsolationTests(unittest.TestCase):
             self.assertFalse(h._quota_gate('api_calls', 1))
             self.assertEqual(h.sent[0], 429)
 
-    def test_voice_quiz_tts_quota_blocks_cloud_synthesis(self):
+    def test_async_tts_route_quota_blocks_cloud_synthesis(self):
+        import feature_eta_async
+        import tts_cache
+
+        class _Handler:
+            def __init__(self):
+                self.sent = None
+                self._user = None
+
+            def _send(self, code, body, extra_headers=None):
+                self.sent = (code, body)
+
+            def _quota_gate(self, kind, amount=1):
+                return tutor_app._quota_gate_for(self, kind, amount)
+
+            def _current_user(self):
+                return None
+
+            def _guest_error_payload(self):
+                return {}
+
+        h = _Handler()
         with mock.patch.object(tutor_app.google_auth, 'enabled', return_value=True), \
              mock.patch.object(tutor_app.history_db, 'bump_usage',
                                return_value={'ok': False, 'used': 10, 'limit': 5, 'error': 'Daily tts_chars limit reached'}), \
-             mock.patch.object(tutor_app, 'synthesize_cached', side_effect=AssertionError('should not synthesize')):
-            out = tutor_app._voice_quiz_speak('Hello learner')
-        self.assertIsNone(out['audio_b64'])
-        self.assertIn('tts_chars', out['tts_error'])
+             mock.patch.object(tutor_app.history_db, '_usage_reset_info', return_value={}), \
+             mock.patch.object(tts_cache, 'get_cached', return_value=None), \
+             mock.patch.object(feature_eta_async, 'submit_tts_job', side_effect=AssertionError('should not enqueue')):
+            _run_as(self.schemas[0], lambda: feature_eta_async.handle_post_json(
+                h, '/api/tts/async', {'text': 'Hello learner', 'speed': 1.0}))
+        self.assertEqual(h.sent[0], 429)
+        self.assertEqual(h.sent[1]['quota']['kind'], 'tts_chars')
 
     def test_get_usage_reports_limits_without_incrementing(self):
         sa = self.schemas[0]

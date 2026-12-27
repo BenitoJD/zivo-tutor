@@ -13,6 +13,7 @@ from unittest import mock
 
 os.environ['ZIVO_DATABASE_URL'] = 'postgresql:///zivo_tutor_test'
 
+import eta_test_support
 import event_hub
 import history_db
 import job_runner
@@ -189,6 +190,7 @@ class AutomationIntegrationTests(unittest.TestCase):
         port = server.server_address[1]
         th = threading.Thread(target=server.serve_forever, daemon=True)
         th.start()
+        eta_stop, eta_thread = eta_test_support.start_io_worker(clear_pending=True)
         url = 'http://127.0.0.1:%d/zivo-hook' % port
         try:
             # Validation before HTTP/DB.
@@ -211,12 +213,14 @@ class AutomationIntegrationTests(unittest.TestCase):
             self.assertEqual(hl.sent[0], 200)
             self.assertEqual(len(hl.sent[1]['hooks']), 1)
             self.assertIn('turn_finished', hl.sent[1]['events'])
-            # Emit event; webhook delivered asynchronously with HMAC signature.
+            # Emit event; scheduler drains the outbox and ETA IO delivers with HMAC signature.
             ev = tutor_app.emit_event('turn_finished', {'session_id': 'abc', 'reply_chars': 12})
             self.assertEqual(ev['name'], 'turn_finished')
+            from eta.schedules.maintenance import enqueue_due_webhooks_once
             deadline = time.time() + 5.0
             while time.time() < deadline and not _CaptureWebhook.RECEIVED:
-                time.sleep(0.02)
+                enqueue_due_webhooks_once(limit=10)
+                time.sleep(0.05)
             self.assertEqual(len(_CaptureWebhook.RECEIVED), 1)
             got = _CaptureWebhook.RECEIVED[0]
             self.assertEqual(got['path'], '/zivo-hook')
@@ -263,6 +267,7 @@ class AutomationIntegrationTests(unittest.TestCase):
             self.assertEqual(len(evs), 1)
             self.assertEqual(evs[0]['data']['backup'], 'zivo-b.tar.gz')
         finally:
+            eta_test_support.stop_io_worker(eta_stop, eta_thread)
             server.shutdown()
             server.server_close()
             th.join(timeout=2)

@@ -40,14 +40,17 @@ def assert_quiz_equivalent(tc, actual, expected):
     tc.assertEqual(actual['options'][actual['answer']], expected['options'][expected['answer']])
 CODEREVIEW = {
     'type': 'codereview',
-    'title': 'Find the off-by-one bug',
+    'title': 'Check this Python function',
     'language': 'Python',
-    'prompt': 'This function should return the last item in the list. It crashes on every call. Find the buggy line.',
+    'prompt': 'This function should return the last item in a non-empty list. Does it meet that contract?',
     'code': 'def last_item(items):\n    return items[len(items)]',
-    'line': 2,
+    'task': 'check', 'verdict': 'buggy', 'difficulty': 'core', 'bug_family': 'boundary',
+    'line': 2, 'line_end': 2,
     'explanation': 'A list of length n has valid indexes 0 through n-1, so items[len(items)] reads one slot past the end.',
+    'key_points': ['len(items) is one past the last valid index', 'valid indexes are 0 through len(items) - 1'],
     'hint': 'Which indexes exist for a list of length n?',
     'fix': 'return items[len(items) - 1]',
+    'checks': [{'input': '[1, 2, 3]', 'expected': '3'}],
 }
 GOOD_SVG = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" role="img" aria-label="Density">'
             '<title>Density</title><desc>Ice is less dense than water</desc>'
@@ -481,69 +484,76 @@ class HistoryDbLayerTests(HistoryDbBase):
 
 class CodeReviewHistoryTests(HistoryDbBase):
     def test_code_review_state_persists_validates_and_locks(self):
+        reason = ' '.join(CODEREVIEW['key_points'])
         r = history_db.save_turn('sess-cr', 'Can I practice reading code?', 'Try this code review.', blocks=[CODEREVIEW])
         mid, uid = r['assistant_message_id'], r['user_message_id']
         got = history_db.get_session_with_messages('sess-cr')['messages'][1]
         self.assertEqual(got['blocks'][0]['type'], 'codereview')
-        self.assertEqual(got['blocks'][0]['line'], 2)
+        self.assertNotIn('line', got['blocks'][0])
+        self.assertNotIn('explanation', got['blocks'][0])
         self.assertEqual(got['code_reviews'], {})
-        self.assertIsNone(history_db.save_code_review('other-sess', mid, 0, [2], 'valid reason', 'check'))
-        self.assertIsNone(history_db.save_code_review('sess-cr', uid, 0, [2], 'valid reason', 'check'))
-        self.assertIsNone(history_db.save_code_review('sess-cr', mid, 1, [2], 'valid reason', 'check'))
+        self.assertIsNone(history_db.save_code_review('other-sess', mid, 0, [2], reason, 'check', verdict_choice='buggy'))
+        self.assertIsNone(history_db.save_code_review('sess-cr', uid, 0, [2], reason, 'check', verdict_choice='buggy'))
+        self.assertIsNone(history_db.save_code_review('sess-cr', mid, 1, [2], reason, 'check', verdict_choice='buggy'))
         with self.assertRaises(ValueError):
-            history_db.save_code_review('sess-cr', mid, -1, [2], 'valid reason', 'check')
-        wrong = history_db.save_code_review('sess-cr', mid, 0, [1], 'The list is empty.', 'check')
+            history_db.save_code_review('sess-cr', mid, -1, [2], reason, 'check', verdict_choice='buggy')
+        wrong = history_db.save_code_review('sess-cr', mid, 0, [1], reason, 'check', verdict_choice='buggy')
         self.assertFalse(wrong['locked'])
         st = wrong['state']
         self.assertEqual((st['status'], st['reason'], st['attempts'], st['marked']), ('wrong', 'wrong', 1, [1]))
-        self.assertEqual(st['explanation'], 'The list is empty.')
+        self.assertEqual(st['explanation'], reason)
         self.assertEqual(history_db.get_session_with_messages('sess-cr')['messages'][1]['code_reviews']['0'], st)
-        extra = history_db.save_code_review('sess-cr', mid, 0, [1, 2], 'It goes too far.', 'check')['state']
+        extra = history_db.save_code_review('sess-cr', mid, 0, [1, 2], reason, 'check', verdict_choice='buggy')['state']
         self.assertEqual((extra['status'], extra['reason'], extra['attempts'], extra['marked']), ('wrong', 'extra', 2, [1, 2]))
-        solved = history_db.save_code_review('sess-cr', mid, 0, [2], 'len(items) is past the last index.', 'check')
+        solved = history_db.save_code_review('sess-cr', mid, 0, [2], reason, 'check', verdict_choice='buggy')
         self.assertFalse(solved['locked'])
         st3 = solved['state']
-        self.assertEqual((st3['status'], st3['reason'], st3['attempts'], st3['marked']), ('solved', 'exact', 3, [2]))
-        locked = history_db.save_code_review('sess-cr', mid, 0, [1], 'Trying to regress.', 'check')
+        self.assertEqual((st3['status'], st3['reason'], st3['stage']), ('solved', 'exact', 'fix'))
+        fixed = history_db.save_code_review('sess-cr', mid, 0, action='fix', fix_mode='edit', fix_input=CODEREVIEW['fix'])
+        self.assertTrue(fixed['locked'])
+        self.assertEqual((fixed['state']['status'], fixed['state']['stage']), ('solved', 'done'))
+        locked = history_db.save_code_review('sess-cr', mid, 0, [1], reason, 'check', verdict_choice='buggy')
         self.assertTrue(locked['locked'])
-        self.assertEqual(locked['state'], st3)
-        self.assertEqual(history_db.get_session_with_messages('sess-cr')['messages'][1]['code_reviews']['0'], st3)
+        self.assertEqual(locked['state'], fixed['state'])
+        self.assertEqual(history_db.get_session_with_messages('sess-cr')['messages'][1]['code_reviews']['0'], fixed['state'])
         rv = history_db.save_turn('sess-cr-v', 'Validate this', 'Try this.', blocks=[CODEREVIEW])
         vmid = rv['assistant_message_id']
-        for kwargs in ({'marked': [], 'explanation': 'valid reason'},
-                       {'marked': [2], 'explanation': ''},
-                       {'marked': [2], 'explanation': 'x'},
-                       {'marked': [2], 'explanation': 'valid reason', 'action': 'solve'},
-                       {'marked': [0], 'explanation': 'valid reason'},
-                       {'marked': [3], 'explanation': 'valid reason'},
-                       {'marked': ['x'], 'explanation': 'valid reason'},
-                       {'marked': [True], 'explanation': 'valid reason'}):
+        for kwargs in ({'marked': [2], 'explanation': reason, 'verdict_choice': 'unsure'},
+                       {'marked': [2], 'explanation': reason, 'verdict_choice': ''},
+                       {'marked': [2], 'explanation': reason, 'action': 'solve'},
+                       {'marked': [0], 'explanation': reason, 'verdict_choice': 'buggy'},
+                       {'marked': [3], 'explanation': reason, 'verdict_choice': 'buggy'},
+                       {'marked': ['x'], 'explanation': reason, 'verdict_choice': 'buggy'},
+                       {'marked': [True], 'explanation': reason, 'verdict_choice': 'buggy'}):
             with self.assertRaises(ValueError):
                 history_db.save_code_review('sess-cr-v', vmid, 0, **kwargs)
 
     def test_code_review_reveal_and_block_index_selection(self):
-        r = history_db.save_turn('sess-cr2', 'Show me two code reviews', 'Two snippets.', blocks=[
+        reason = ' '.join(CODEREVIEW['key_points'])
+        sound = dict(CODEREVIEW, verdict='sound', line=None, line_end=None, fix=None, bug_family='none', title='Check sound code')
+        sound.pop('line', None); sound.pop('line_end', None); sound.pop('fix', None)
+        r = history_db.save_turn('sess-cr', 'Show me two code reviews', 'Two snippets.', blocks=[
             {'type': 'timeline', 'events': [{'when': 'A', 'title': 'One'}, {'when': 'B', 'title': 'Two'}]},
             CODEREVIEW,
-            dict(CODEREVIEW, line=2, line_end=3, code='def f(xs):\n    n = len(xs)\n    return xs[n]',
-                 prompt='Find both buggy lines.', explanation='The last valid index is n-1.'),
+            sound,
         ])
         mid = r['assistant_message_id']
         with self.assertRaises(ValueError):
-            history_db.save_code_review('sess-cr2', mid, 1, [2], 'valid reason', 'nope')
-        self.assertIsNone(history_db.save_code_review('sess-cr2', mid, 0, [2], 'timeline is not a code review', 'check'))
-        wrong = history_db.save_code_review('sess-cr2', mid, 1, [1], 'It fails.', 'check')['state']
+            history_db.save_code_review('sess-cr', mid, 1, [2], reason, 'nope', verdict_choice='buggy')
+        self.assertIsNone(history_db.save_code_review('sess-cr', mid, 0, [2], reason, 'check', verdict_choice='buggy'))
+        wrong = history_db.save_code_review('sess-cr', mid, 1, [1], reason, 'check', verdict_choice='buggy')['state']
         self.assertEqual((wrong['status'], wrong['attempts']), ('wrong', 1))
-        rev = history_db.save_code_review('sess-cr2', mid, 1, [], 'I was not sure.', 'reveal')
-        self.assertFalse(rev['locked'])
+        rev = history_db.save_code_review('sess-cr', mid, 1, [], 'I was not sure.', 'reveal', verdict_choice='buggy')
+        self.assertTrue(rev['locked'])
         st = rev['state']
-        self.assertEqual((st['status'], st['reason'], st['attempts'], st['marked'], st['explanation']), ('revealed', 'revealed', 1, [], 'I was not sure.'))
-        locked = history_db.save_code_review('sess-cr2', mid, 1, [2], 'Now I know.', 'check')
+        self.assertEqual((st['status'], st['reason'], st['stage'], st['marked'], st['explanation']), ('revealed', 'revealed', 'done', [], 'I was not sure.'))
+        locked = history_db.save_code_review('sess-cr', mid, 1, [2], reason, 'check', verdict_choice='buggy')
         self.assertTrue(locked['locked'])
         self.assertEqual(locked['state'], st)
-        multi = history_db.save_code_review('sess-cr2', mid, 2, [2, 3], 'The index n is one past the end.', 'check')['state']
-        self.assertEqual((multi['status'], multi['reason'], multi['marked']), ('solved', 'exact', [2, 3]))
-        states = history_db.get_session_with_messages('sess-cr2')['messages'][1]['code_reviews']
+        solved2 = history_db.save_code_review('sess-cr', mid, 2, [], reason, 'check', verdict_choice='sound')
+        self.assertTrue(solved2['locked'])
+        self.assertEqual((solved2['state']['status'], solved2['state']['stage']), ('solved', 'done'))
+        states = history_db.get_session_with_messages('sess-cr')['messages'][1]['code_reviews']
         self.assertEqual(sorted(states.keys()), ['1', '2'])
         self.assertEqual(states['2']['status'], 'solved')
         cleaned = history_db.clean_code_reviews({
@@ -551,7 +561,9 @@ class CodeReviewHistoryTests(HistoryDbBase):
             '1': {'marked': [], 'explanation': 'x', 'status': 'nope'},
             'bad': {'status': 'solved'}, '3': 'x',
         })
-        self.assertEqual(cleaned, {'0': {'marked': [2, 99], 'explanation': 'ok', 'status': 'wrong', 'reason': 'wrong', 'attempts': 0}})
+        self.assertEqual(sorted(cleaned.keys()), ['0'])
+        self.assertEqual((cleaned['0']['marked'], cleaned['0']['status'], cleaned['0']['reason'], cleaned['0']['attempts']), ([2, 99], 'wrong', 'wrong', 0))
+        self.assertNotIn('v', cleaned['0'])
         self.assertEqual(history_db.clean_code_reviews(None), {})
 
 
@@ -635,47 +647,52 @@ class HistoryApiTests(HistoryDbBase):
 
 
     def test_code_review_api(self):
+        reason = ' '.join(CODEREVIEW['key_points'])
         r = history_db.save_turn('api-cr-1', 'Give me a code review', 'Try this snippet.', blocks=[CODEREVIEW])
         mid = r['assistant_message_id']
         h = _FakeHandler('/api/code_review')
         tutor_app.H.api_code_review(h, {'session_id': 'api-cr-1', 'message_id': mid, 'block_index': 0,
-                                        'marked': [1], 'explanation': 'The loop is wrong.', 'action': 'check'})
+                                        'marked': [1], 'explanation': reason, 'action': 'check', 'verdict_choice': 'buggy'})
         self.assertEqual(h.sent[0], 200)
         self.assertEqual(h.sent[1]['state']['status'], 'wrong')
         self.assertEqual(h.sent[1]['state']['attempts'], 1)
-        for bad in ({'session_id': 'api-cr-1', 'message_id': mid, 'block_index': 0, 'marked': [], 'explanation': 'x', 'action': 'check'},
-                    {'session_id': 'api-cr-1', 'message_id': mid, 'block_index': 0, 'marked': [1], 'explanation': '', 'action': 'check'},
-                    {'session_id': 'api-cr-1', 'message_id': mid, 'block_index': 0, 'marked': [1], 'explanation': 'x', 'action': 'check'},
-                    {'session_id': 'api-cr-1', 'message_id': mid, 'block_index': 0, 'marked': [1], 'explanation': 'ok', 'action': 'other'},
-                    {'session_id': 'api-cr-1', 'message_id': mid, 'block_index': 0, 'marked': '2', 'explanation': 'ok', 'action': 'check'},
-                    {'session_id': 'api-cr-1', 'message_id': mid, 'block_index': -1, 'marked': [2], 'explanation': 'ok', 'action': 'check'},
-                    {'session_id': 'bad id!', 'message_id': mid, 'block_index': 0, 'marked': [2], 'explanation': 'ok', 'action': 'check'},
-                    {'session_id': 'api-cr-1', 'message_id': True, 'block_index': 0, 'marked': [2], 'explanation': 'ok', 'action': 'check'}):
+        for bad in ({'session_id': 'api-cr-1', 'message_id': mid, 'block_index': 0, 'marked': [1], 'explanation': reason, 'action': 'check', 'verdict_choice': 'unsure'},
+                    {'session_id': 'api-cr-1', 'message_id': mid, 'block_index': 0, 'marked': [1], 'explanation': reason, 'action': 'other', 'verdict_choice': 'buggy'},
+                    {'session_id': 'api-cr-1', 'message_id': mid, 'block_index': 0, 'marked': '2', 'explanation': reason, 'action': 'check', 'verdict_choice': 'buggy'},
+                    {'session_id': 'api-cr-1', 'message_id': mid, 'block_index': -1, 'marked': [2], 'explanation': reason, 'action': 'check', 'verdict_choice': 'buggy'},
+                    {'session_id': 'bad id!', 'message_id': mid, 'block_index': 0, 'marked': [2], 'explanation': reason, 'action': 'check', 'verdict_choice': 'buggy'},
+                    {'session_id': 'api-cr-1', 'message_id': True, 'block_index': 0, 'marked': [2], 'explanation': reason, 'action': 'check', 'verdict_choice': 'buggy'}):
             hb = _FakeHandler('/api/code_review')
             tutor_app.H.api_code_review(hb, bad)
             self.assertEqual(hb.sent[0], 400, bad)
         h2 = _FakeHandler('/api/code_review')
         tutor_app.H.api_code_review(h2, {'session_id': 'api-cr-1', 'message_id': mid, 'block_index': 0,
-                                         'marked': [2], 'explanation': 'len(items) is one past the last index.', 'action': 'check'})
+                                         'marked': [2], 'explanation': reason, 'action': 'check', 'verdict_choice': 'buggy'})
         self.assertEqual(h2.sent[0], 200)
         st = h2.sent[1]['state']
-        self.assertEqual((st['status'], st['reason'], st['attempts'], st['marked']), ('solved', 'exact', 2, [2]))
+        self.assertEqual((st['status'], st['reason'], st['attempts'], st['marked'], st['stage']), ('solved', 'exact', 2, [2], 'fix'))
+        h2b = _FakeHandler('/api/code_review')
+        tutor_app.H.api_code_review(h2b, {'session_id': 'api-cr-1', 'message_id': mid, 'block_index': 0,
+                                          'action': 'fix', 'fix_mode': 'edit', 'fix_input': CODEREVIEW['fix']})
+        self.assertEqual(h2b.sent[0], 200)
+        self.assertTrue(h2b.sent[1]['locked'])
+        fixed_state = h2b.sent[1]['state']
         h3 = _FakeHandler('/api/code_review')
         tutor_app.H.api_code_review(h3, {'session_id': 'api-cr-1', 'message_id': mid, 'block_index': 0,
-                                         'marked': [1], 'explanation': 'regress', 'action': 'check'})
+                                         'marked': [1], 'explanation': 'regress', 'action': 'check', 'verdict_choice': 'buggy'})
         self.assertEqual(h3.sent[0], 200)
         self.assertTrue(h3.sent[1]['locked'])
-        self.assertEqual(h3.sent[1]['state'], st)
+        self.assertEqual(h3.sent[1]['state'], fixed_state)
         h404 = _FakeHandler('/api/code_review')
-        tutor_app.H.api_code_review(h404, {'session_id': 'api-cr-1', 'message_id': 999999, 'block_index': 0, 'marked': [2], 'explanation': 'ok', 'action': 'check'})
+        tutor_app.H.api_code_review(h404, {'session_id': 'api-cr-1', 'message_id': 999999, 'block_index': 0, 'marked': [2], 'explanation': reason, 'action': 'check', 'verdict_choice': 'buggy'})
         self.assertEqual(h404.sent[0], 404)
         h404b = _FakeHandler('/api/code_review')
-        tutor_app.H.api_code_review(h404b, {'session_id': 'api-cr-1', 'message_id': mid, 'block_index': 9, 'marked': [2], 'explanation': 'ok', 'action': 'check'})
+        tutor_app.H.api_code_review(h404b, {'session_id': 'api-cr-1', 'message_id': mid, 'block_index': 9, 'marked': [2], 'explanation': reason, 'action': 'check', 'verdict_choice': 'buggy'})
         self.assertEqual(h404b.sent[0], 404)
         with mock.patch.object(history_db, 'save_code_review', side_effect=RuntimeError('db down')):
             h503 = _FakeHandler('/api/code_review')
-            tutor_app.H.api_code_review(h503, {'session_id': 'api-cr-1', 'message_id': mid, 'block_index': 0, 'marked': [2], 'explanation': 'ok', 'action': 'check'})
-            self.assertEqual(h503.sent[0], 503)
+            tutor_app.H.api_code_review(h503, {'session_id': 'api-cr-1', 'message_id': mid, 'block_index': 0, 'marked': [2], 'explanation': reason, 'action': 'check', 'verdict_choice': 'buggy'})
+        self.assertEqual(h503.sent[0], 503)
 
     def test_chat_persists_turns_and_returns_message_ids(self):
         sid = 'api-chat-persist-1'
@@ -1402,14 +1419,19 @@ class HistoryApiTests(HistoryDbBase):
         self.assertEqual(code, 200)
         self.assertEqual(body['reply'], 'Try this code review.')
         self.assertEqual([b['type'] for b in body['blocks']], ['codereview'])
-        self.assertEqual(body['blocks'][0]['line'], 2)
-        self.assertEqual(body['blocks'][0]['line_end'], 2)
+        self.assertNotIn('line', body['blocks'][0])
+        self.assertNotIn('explanation', body['blocks'][0])
         data = history_db.get_session_with_messages(sid)
         stored = data['messages'][1]['blocks'][0]
         self.assertEqual(stored['type'], 'codereview')
-        self.assertEqual(stored['fix'], 'return items[len(items) - 1]')
+        self.assertEqual(stored['code'], CODEREVIEW['code'])
+        self.assertNotIn('line', stored)
+        self.assertNotIn('fix', stored)
         self.assertEqual(data['messages'][1]['code_reviews'], {})
-        saved = history_db.save_code_review(sid, body['assistant_message_id'], 0, [2], 'len(items) is out of range.', 'check')
+        saved = history_db.save_code_review(
+            sid, body['assistant_message_id'], 0, [2],
+            'len(items) is one past the last valid index; valid indexes are 0 through len(items) - 1.',
+            'check', verdict_choice='buggy')
         self.assertEqual(saved['state']['status'], 'solved')
         # Empty spoken reply with only a codereview block gets the natural fallback.
         sid2 = 'api-chat-cr-2'
@@ -1739,7 +1761,7 @@ class WorkspacePagesDbAndApiTests(HistoryDbBase):
         self.assertIn('Constitution', newest['preview'])
         self.assertTrue(newest['created_at'])
         cr = lib['items'][1]
-        self.assertEqual((cr['category'], cr['label'], cr['title']), ('study', 'Code review', 'Find the off-by-one bug'))
+        self.assertEqual((cr['category'], cr['label'], cr['title']), ('study', 'Code review', 'Check this Python function'))
         self.assertEqual(cr['meta'], 'Python - 2 lines')
         self.assertIn('last item', cr['preview'])
         self.assertNotIn('len(items) - 1', cr['preview'])
@@ -1781,8 +1803,10 @@ class WorkspacePagesDbAndApiTests(HistoryDbBase):
         history_db.save_quiz_answer('ins-1', r1['assistant_message_id'], 1)
         r2 = history_db.save_turn('ins-1', 'Give me a code review.', 'Try this review.',
                                   blocks=[CODEREVIEW, cards], dictation={'wpm': 100, 'words': 4, 'audio_sec': 2.4, 'finish_sec': 0.05})
-        saved = history_db.save_code_review('ins-1', r2['assistant_message_id'], 0, [2],
-                                            'items[len(items)] reads past the end.', 'check')
+        saved = history_db.save_code_review(
+            'ins-1', r2['assistant_message_id'], 0, [2],
+            'len(items) is one past the last valid index; valid indexes are 0 through len(items) - 1.',
+            'check', verdict_choice='buggy')
         self.assertEqual(saved['state']['status'], 'solved')
         history_db.save_turn('ins-2', 'Why is the sky blue?', 'Rayleigh scattering.')
         history_db.save_writing_review('writing-ins-fp', {'overall': 'Good.', 'items': []}, 3)

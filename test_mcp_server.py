@@ -29,6 +29,30 @@ ROOT = Path(__file__).resolve().parent
 SERVER_SCRIPT = ROOT / 'zivo_mcp.py'
 REQUESTS = []
 REQ_LOCK = threading.Lock()
+ASYNC_JOBS = {}
+_JOB_COUNTER = [0]
+
+
+def _queue_job(status, *, result=None, error=None, raw=None, ctype=None):
+    _JOB_COUNTER[0] += 1
+    jid = 'job-%d' % _JOB_COUNTER[0]
+    ASYNC_JOBS[jid] = {'status': status, 'result': result, 'error': error, 'raw': raw, 'ctype': ctype}
+    return jid
+
+
+def _chat_payload(body, text, sid):
+    return {
+        'ok': True, 'session_id': sid, 'transcript': text, 'reply': 'Ice floats because it is less dense than water.',
+        'quiz': {'question': 'Why?', 'options': ['a', 'b', 'c', 'd'], 'answer': 1, 'explanation': 'Open lattice.'},
+        'diagram': '<svg/>', 'diagram_engine': 'pi-pending', 'diagram_job': 'job-1', 'diagram_recovery': True, 'audio_b64': 'SHOULD_BE_STRIPPED',
+        'speech_timing': {'duration': 1.2}, 'reasoning_effort': body.get('reasoning_effort') or 'high',
+        'reasoning_why': 'because', 'reasoning_mode': 'auto', 'sources': [{'url': 'https://example.org', 'site': 'example.org', 'title': 'Example'}],
+        'blocks': [{'type': 'flashcards', 'cards': [{'front': 'F1', 'back': 'B1'}, {'front': 'F2', 'back': 'B2'}]}],
+        'review_items': [{'id': 11, 'kind': 'quiz', 'reps': 0}], 'tools_used': [], 'compactions': [],
+        'dictation': None, 'memory': {'profile_updated': [], 'memories_added': []},
+        'timings': {'llm_sec': 1.0}, 'usage': {'totalTokens': 12}, 'user_message_id': 43, 'assistant_message_id': 44,
+        'session_title': 'Why does ice float?', 'text_only': True, 'raw_secret': 'hidden',
+    }
 
 SESSIONS = [
     {'id': 'sess-alpha', 'title': 'Why does ice float?', 'preview': 'Ice floats because...', 'message_count': 3,
@@ -96,6 +120,25 @@ class _Upstream(BaseHTTPRequestHandler):
         rec = self._record()
         method, path, q = rec['method'], rec['path'], rec['query']
         body = rec['json'] if isinstance(rec['json'], dict) else {}
+        if method == 'GET' and (path.startswith('/api/eta/jobs/') or path.startswith('/api/jobs/')):
+            jid = path.rsplit('/', 1)[-1]
+            entry = ASYNC_JOBS.get(jid)
+            if entry is None:
+                return self._send(404, {'ok': False, 'error': 'job not found'})
+            if entry.get('raw') is not None:
+                raw = entry['raw']
+                self.send_response(200)
+                self.send_header('Content-Type', entry.get('ctype') or 'application/json')
+                self.send_header('Content-Length', str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+                return
+            job = {'id': jid, 'status': entry['status']}
+            if entry.get('result') is not None:
+                job['result'] = entry['result']
+            if entry.get('error'):
+                job['error'] = entry['error']
+            return self._send(200, {'ok': True, 'job': job})
         if method == 'GET' and path == '/api/health':
             return self._send(200, HEALTH)
         if method == 'GET' and path == '/api/sessions':
@@ -125,13 +168,60 @@ class _Upstream(BaseHTTPRequestHandler):
             return self._send(404, {'ok': False, 'error': 'document not found'})
         if method == 'DELETE' and path == '/api/documents/doc-alpha':
             return self._send(200, {'ok': True, 'id': 'doc-alpha', 'deleted': True})
-        if method == 'POST' and path == '/api/upload':
+        if method == 'POST' and path in ('/api/upload', '/api/upload/async'):
             if not rec['raw']:
                 return self._send(400, {'ok': False, 'error': 'missing file data'})
-            return self._send(200, {'ok': True, 'id': 'att-1', 'filename': (q.get('filename') or ['file.txt'])[0],
-                                    'chars': len(rec['raw'].decode('utf-8', 'replace')), 'preview': rec['raw'][:20].decode('utf-8', 'replace'),
-                                    'truncated': False, 'format': 'txt', 'bytes': len(rec['raw']),
-                                    'document_id': 'doc-alpha', 'durable': True, 'deduped': False, 'ocr_confidence': None})
+            final = {'ok': True, 'id': 'att-1', 'filename': (q.get('filename') or ['file.txt'])[0],
+                     'chars': len(rec['raw'].decode('utf-8', 'replace')), 'preview': rec['raw'][:20].decode('utf-8', 'replace'),
+                     'truncated': False, 'format': 'txt', 'bytes': len(rec['raw']),
+                     'document_id': 'doc-alpha', 'durable': True, 'deduped': False, 'ocr_confidence': None}
+            jid = _queue_job('succeeded', result={'ok': True, 'status': 200, 'response': final})
+            return self._send(202, {'ok': True, 'kind': 'document', 'job_id': jid, 'status': 'queued'})
+        if method == 'POST' and path == '/api/chat/async':
+            text = str(body.get('text') or '')
+            if 'force-fail' in text:
+                jid = _queue_job('failed', error='Pi tutor failed: test outage')
+                return self._send(202, {'ok': True, 'job_id': jid, 'status': 'queued'})
+            if 'force-html' in text:
+                jid = _queue_job('succeeded', raw=b'<html><body>not a zivo response</body></html>', ctype='text/html; charset=utf-8')
+                return self._send(202, {'ok': True, 'job_id': jid, 'status': 'queued'})
+            if 'force-empty' in text:
+                jid = _queue_job('succeeded', raw=b'', ctype='application/json')
+                return self._send(202, {'ok': True, 'job_id': jid, 'status': 'queued'})
+            if 'force-null' in text:
+                jid = _queue_job('succeeded', raw=b'null', ctype='application/json')
+                return self._send(202, {'ok': True, 'job_id': jid, 'status': 'queued'})
+            sid = body.get('session_id') or 'sess-new-1'
+            jid = _queue_job('succeeded', result={'ok': True, 'status': 200, 'response': _chat_payload(body, text, sid)})
+            return self._send(202, {'ok': True, 'job_id': jid, 'turn_id': 'turn-%s' % jid, 'status': 'queued'})
+        if method == 'POST' and path == '/api/code_review/async':
+            final = {'ok': True, 'session_id': body.get('session_id'), 'message_id': body.get('message_id'),
+                     'block_index': body.get('block_index'), 'state': {'status': 'solved', 'marked': body.get('marked')},
+                     'locked': False}
+            jid = _queue_job('succeeded', result={'ok': True, 'status': 200, 'response': final})
+            return self._send(202, {'ok': True, 'job_id': jid, 'status': 'queued'})
+        if method == 'POST' and path == '/api/writing/analyze/async':
+            final = {'ok': True, 'messages': [], 'total_messages': 2, 'has_more': False,
+                     'review': {'overall': 'Clear enough.', 'items': []}, 'cached': False}
+            jid = _queue_job('succeeded', result={'ok': True, 'status': 200, 'response': final})
+            return self._send(202, {'ok': True, 'job_id': jid, 'status': 'queued'})
+        if method == 'POST' and path == '/api/plan/generate/async':
+            final = {'ok': True, 'plan': {'days_count': body.get('days'), 'minutes_per_day': body.get('minutes_per_day')},
+                     'items': [{'id': 9, 'title': 'Generated', 'source': 'plan'}], 'feed': {'path': '/calendar.ics?token=t'}}
+            jid = _queue_job('succeeded', result={'ok': True, 'status': 200, 'response': final})
+            return self._send(202, {'ok': True, 'job_id': jid, 'status': 'queued'})
+        if method == 'POST' and path == '/api/ops/async':
+            if body.get('task') == 'data_backup':
+                final = {'ok': True, 'backup': {'name': 'zivo-backup-test.zivo.tar.gz', 'bytes': 1234, 'counts': {'sessions': 2}}}
+                jid = _queue_job('succeeded', result={'ok': True, 'status': 200, 'response': final})
+                return self._send(202, {'ok': True, 'job_id': jid, 'status': 'queued'})
+            return self._send(404, {'ok': False, 'error': 'fake upstream: unknown ops task'})
+        if method == 'POST' and path == '/api/quiz_packs':
+            final = {'ok': True, 'pack': {'id': 5, 'title': body.get('title') or 'Photosynthesis pack',
+                                          'topic': body.get('topic') or 'Biology', 'item_count': body.get('count', 5)},
+                     'dropped': 0, 'errors': []}
+            jid = _queue_job('ready', result=final)
+            return self._send(202, {'ok': True, 'status': 'pending', 'job_id': jid})
         if method == 'POST' and path == '/api/chat':
             text = str(body.get('text') or '')
             if 'force-fail' in text:
@@ -502,7 +592,7 @@ class McpServerStdioTests(unittest.TestCase):
             self.assertNotIn('SHOULD_BE_STRIPPED', raw)
             self.assertNotIn('speech_timing', raw)
             self.assertNotIn('raw_secret', raw)
-            req = _last_request('POST', '/api/chat')
+            req = _last_request('POST', '/api/chat/async')
             self.assertFalse(req['json']['speak'])
             self.assertEqual(req['json']['session_id'], 'sess-alpha')
             self.assertEqual(req['json']['text'], 'Why does ice float?')
@@ -512,7 +602,7 @@ class McpServerStdioTests(unittest.TestCase):
 
             # New chat (no session), explicit high effort.
             _ok_json(await session.call_tool('zivo_chat', {'text': 'Start new', 'reasoning_effort': 'high'}))
-            req_new = _last_request('POST', '/api/chat')['json']
+            req_new = _last_request('POST', '/api/chat/async')['json']
             self.assertNotIn('session_id', req_new)
             self.assertEqual(req_new['reasoning_effort'], 'high')
             self.assertFalse(req_new['speak'])
@@ -523,7 +613,7 @@ class McpServerStdioTests(unittest.TestCase):
             upload = _last_request('POST', '/api/upload')
             self.assertEqual(upload['query']['filename'], ['photosynthesis.txt'])
             self.assertEqual(upload['raw'], self.allowed_file.read_bytes())
-            self.assertEqual(_last_request('POST', '/api/chat')['json']['attachments'], ['att-1'])
+            self.assertEqual(_last_request('POST', '/api/chat/async')['json']['attachments'], ['att-1'])
             attached = _ok_json(await session.call_tool('zivo_attach_file', {'path': str(self.allowed_file)}))
             self.assertEqual(attached['attachment_id'], 'att-1')
             self.assertEqual(attached['document_id'], 'doc-alpha')
@@ -547,14 +637,14 @@ class McpServerStdioTests(unittest.TestCase):
             self.assertEqual(long_doc['document']['text_total_chars'], 45000)
             by_docs = _ok_json(await session.call_tool('zivo_chat', {'text': 'Explain this source', 'document_ids': ['doc-alpha', 'doc-beta'], 'session_id': 'sess-alpha'}))
             self.assertTrue(by_docs['ok'])
-            req_docs = _last_request('POST', '/api/chat')['json']
+            req_docs = _last_request('POST', '/api/chat/async')['json']
             self.assertEqual(req_docs['document_ids'], ['doc-alpha', 'doc-beta'])
             only_docs = _ok_json(await session.call_tool('zivo_chat', {'document_ids': ['doc-alpha']}))
             self.assertTrue(only_docs['ok'])
-            self.assertEqual(_last_request('POST', '/api/chat')['json']['document_ids'], ['doc-alpha'])
+            self.assertEqual(_last_request('POST', '/api/chat/async')['json']['document_ids'], ['doc-alpha'])
             both = _ok_json(await session.call_tool('zivo_chat', {'text': 'Read both', 'attachment_ids': ['att-9'], 'document_ids': ['doc-alpha']}))
-            self.assertEqual(_last_request('POST', '/api/chat')['json']['attachments'], ['att-9'])
-            self.assertEqual(_last_request('POST', '/api/chat')['json']['document_ids'], ['doc-alpha'])
+            self.assertEqual(_last_request('POST', '/api/chat/async')['json']['attachments'], ['att-9'])
+            self.assertEqual(_last_request('POST', '/api/chat/async')['json']['document_ids'], ['doc-alpha'])
             self.assertTrue(both['ok'])
             gone = _ok_json(await session.call_tool('zivo_delete_document', {'document_id': 'doc-alpha'}))
             self.assertTrue(gone['deleted'])
@@ -567,13 +657,13 @@ class McpServerStdioTests(unittest.TestCase):
             self.assertIn('cannot be combined', _err_text(await session.call_tool('zivo_chat', {'text': 'x', 'session_id': 'sess-alpha', 'edit_message_id': 40, 'document_ids': ['doc-alpha']})))
             self.assertIn('query', _err_text(await session.call_tool('zivo_list_documents', {'query': 5})))
             by_id = _ok_json(await session.call_tool('zivo_chat', {'text': 'Follow up', 'attachment_ids': ['att-9'], 'reasoning_effort': 'auto'}))
-            req_id = _last_request('POST', '/api/chat')['json']
+            req_id = _last_request('POST', '/api/chat/async')['json']
             self.assertEqual(req_id['attachments'], ['att-9'])
             self.assertNotIn('reasoning_effort', req_id)
             self.assertTrue(by_id['ok'])
             # Edit-and-reask parameter.
             _ok_json(await session.call_tool('zivo_chat', {'text': 'Corrected question?', 'session_id': 'sess-alpha', 'edit_message_id': 40}))
-            self.assertEqual(_last_request('POST', '/api/chat')['json']['edit_message_id'], 40)
+            self.assertEqual(_last_request('POST', '/api/chat/async')['json']['edit_message_id'], 40)
             # Validation before any upstream call.
             before = len(REQUESTS)
             self.assertIn('text is required', _err_text(await session.call_tool('zivo_chat', {})))
@@ -593,7 +683,6 @@ class McpServerStdioTests(unittest.TestCase):
             self.assertIn('missing file data', empty_err)
             # Upstream 503 becomes a readable MCP tool error.
             fail = _err_text(await session.call_tool('zivo_chat', {'text': 'please force-fail'}))
-            self.assertIn('HTTP 503', fail)
             self.assertIn('Pi tutor failed', fail)
             # Non-JSON and empty HTTP 200 responses are errors, not fake success.
             html_err = _err_text(await session.call_tool('zivo_chat', {'text': 'please force-html'}))
@@ -621,7 +710,7 @@ class McpServerStdioTests(unittest.TestCase):
             self.assertEqual(len(REQUESTS), before)
             cr = _ok_json(await session.call_tool('zivo_code_review', {'session_id': 'sess-alpha', 'message_id': 41, 'marked': [2], 'explanation': 'Index off by one.', 'action': 'check'}))
             self.assertEqual(cr['state']['status'], 'solved')
-            self.assertEqual(_last_request('POST', '/api/code_review')['json'],
+            self.assertEqual(_last_request('POST', '/api/code_review/async')['json'],
                              {'session_id': 'sess-alpha', 'message_id': 41, 'block_index': 0, 'marked': [2], 'explanation': 'Index off by one.', 'action': 'check'})
             before = len(REQUESTS)
             self.assertIn('action must be', _err_text(await session.call_tool('zivo_code_review', {'session_id': 'sess-alpha', 'message_id': 41, 'action': 'solve'})))
@@ -690,7 +779,7 @@ class McpServerStdioTests(unittest.TestCase):
             self.assertIsNotNone(_last_request('GET', '/api/writing'))
             analyzed = _ok_json(await session.call_tool('zivo_writing_coach', {'analyze': True, 'force': True}))
             self.assertEqual(analyzed['review']['overall'], 'Clear enough.')
-            self.assertEqual(_last_request('POST', '/api/writing/analyze')['json'], {'force': True})
+            self.assertEqual(_last_request('POST', '/api/writing/analyze/async')['json'], {'force': True})
 
         asyncio.run(self._with_session(scenario))
 
@@ -726,7 +815,7 @@ class McpServerStdioTests(unittest.TestCase):
             self.assertEqual(listed['items'][0]['id'], 1)
             gen = _ok_json(await session.call_tool('zivo_generate_plan', {'minutes_per_day': 45, 'days': 10, 'start_date': '2026-12-21'}))
             self.assertTrue(gen['ok'])
-            self.assertEqual(_last_request('POST', '/api/plan/generate')['json'], {'minutes_per_day': 45, 'days': 10, 'start_date': '2026-12-21'})
+            self.assertEqual(_last_request('POST', '/api/plan/generate/async')['json'], {'minutes_per_day': 45, 'days': 10, 'start_date': '2026-12-21'})
             self.assertIn('start_date must be', _err_text(await session.call_tool('zivo_generate_plan', {'start_date': '21-12-2026'})))
             added = _ok_json(await session.call_tool('zivo_add_plan_item', {'title': 'Read chapter 4', 'due_date': '2026-12-22', 'duration_min': 40, 'topic': 'Cells', 'notes': 'Focus on ATP'}))
             self.assertEqual(added['item']['title'], 'Read chapter 4')

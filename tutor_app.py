@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent
 import keep_learning
 import chat_learning
 from learning_blocks import block_instructions, ensure_followups, parse_blocks_with_issues, shuffle_quiz_options, strip_long_dashes, repair_dangling_visual_references, split_sql_refs as split_block_sql_refs
-from file_ingest import extract_text as ingest_extract_text, MAX_UPLOAD_BYTES as INGEST_MAX_UPLOAD_BYTES
+from file_ingest import MAX_UPLOAD_BYTES as INGEST_MAX_UPLOAD_BYTES
 from diagram_harness import generate_diagram, has_diagram_marker, pi_available, pi_cache_snapshot, clear_diagram_cache
 from tutor_harness import (run_tutor_turn, set_system_prompt, pi_tutor_available, prune_tutor_sessions,
                            pi_session_exists, delete_pi_session, TUTOR_SESSION_TTL, TUTOR_WORK,
@@ -470,6 +470,8 @@ def _quota_ok_for(handler, kind, amount=1):
     """
     if not google_auth.enabled():
         return {'ok': True, 'kind': kind, 'used': 0, 'limit': 0, 'error': None}
+    if getattr(handler, '_quota_precharged', False):
+        return {'ok': True, 'kind': kind, 'used': 0, 'limit': 0, 'error': None}
     guest_ctx = _guest_context_from(handler)
     if guest_ctx:
         now = int(time.time())
@@ -544,7 +546,6 @@ ATTACH_TEXT_PER_FILE = 200000
 ATTACH_TEXT_TOTAL = 1200000
 UPLOAD_EXTRACT_CHARS = 200000
 MAX_UPLOAD_BYTES = INGEST_MAX_UPLOAD_BYTES          # 1 GB raw file limit (shared with file_ingest)
-MAX_UPLOAD_JSON_BYTES = 1_450_000_000               # legacy base64 JSON upload body ceiling (~1 GB raw)
 MAX_JSON_BODY_BYTES = 50_000_000                    # every other JSON endpoint
 UPLOAD_CHUNK_BYTES = 1024 * 1024                    # streamed raw uploads are written in 1 MB chunks
 
@@ -1234,34 +1235,16 @@ def _profile_voice_prefs():
         return None, None
 
 
-def _voice_quiz_speak(text):
-    _q = _quota_ok_for(None, 'tts_chars', max(1, len(str(text or ''))))
-    if not _q.get('ok'):
-        return {'audio_b64': None, 'speech_timing': None, 'tts_sec': 0.0,
-                'tts_error': _q.get('error') or 'Daily voice limit reached', 'spoken': text}
-    try:
-        lang_pref, voice_pref = _profile_voice_prefs()
-        cfg = speech_packs.resolve_voice(lang_pref, voice_pref)
-        out = synthesize_cached(text, VOICE_SPEED_DEFAULT, voice=cfg['voice'], lang=cfg['lang'])
-        return {'audio_b64': out.get('audio_b64'), 'speech_timing': out.get('timing'),
-                'tts_sec': round(float(out.get('secs') or 0.0), 3), 'spoken': text}
-    except Exception as e:
-        print('[voice_quiz] TTS failed: %r' % (e,), flush=True)
-        return {'audio_b64': None, 'speech_timing': None, 'tts_sec': 0.0, 'tts_error': 'Voice unavailable', 'spoken': text}
-
-
 def _voice_quiz_next_payload(qid, state, *, prefix_say=''):
     items = state.get('items') or []
     idx = int(state.get('index') or 0)
     if idx >= len(items):
-        return {'quiz_id': qid, 'done': True, 'index': idx, 'total': len(items), 'say': prefix_say, **_voice_quiz_speak(prefix_say)}
+        return {'quiz_id': qid, 'done': True, 'index': idx, 'total': len(items), 'say': prefix_say}
     item = items[idx]
     spoken = voice_quiz.spoken_item(idx, len(items), item)
     say = ((prefix_say + ' ') if prefix_say else '') + spoken
-    spoken_out = _voice_quiz_speak(say)
     return {'quiz_id': qid, 'done': False, 'index': idx, 'total': len(items),
-            'item': voice_quiz.item_public(item), 'say': say,
-            'question_say': spoken, **spoken_out}
+            'item': voice_quiz.item_public(item), 'say': say, 'question_say': spoken}
 
 
 # ── Local events, webhooks and review-due watcher ──────────────────────────
@@ -2811,8 +2794,6 @@ def _handle_verify_fast_turn(handler, data, sid, turn_id_key, trace_id=''):
     """Serve a live code-check/fix card turn without sending the prompt to the tutor Pi."""
     try:
         import code_verify
-        if not flags.flag('ZIVO_VERIFY_V2', True):
-            return False
         if not isinstance(data, dict):
             return False
         for blocked in ('edit_message_id', 'regenerate_message_id', 'selection', 'attachments', 'document_ids', 'audio_b64'):
@@ -3699,7 +3680,7 @@ class H(BaseHTTPRequestHandler):
                 self._send(404, {'ok': False, 'error': 'quiz item not found'}); return
         if not items:
             empty_say = "No quiz items are ready right now. Switch to all quizzes or ask Zivo for a new quick check."
-            self._send(200, {'ok': True, 'empty': True, 'total': 0, 'done': True, 'say': empty_say, **_voice_quiz_speak(empty_say)})
+            self._send(200, {'ok': True, 'empty': True, 'total': 0, 'done': True, 'say': empty_say})
             return
         qid = uuid.uuid4().hex[:16]
         state = {'id': qid, 'items': items[:10], 'index': 0, 'correct': 0, 'created': time.time(),
@@ -3730,16 +3711,7 @@ class H(BaseHTTPRequestHandler):
         selected = None
         raw_option = data.get('option') if data.get('option') is not None else data.get('selected')
         try:
-            if data.get('audio_b64'):
-                b64 = data.get('audio_b64')
-                if not isinstance(b64, str) or len(b64) > 8 * 1024 * 1024:
-                    raise ValueError('audio_b64 is invalid or too large')
-                if not _quota_gate_for(self, 'asr_calls', 1):
-                    return
-                tr, dur, _asr = transcribe_upload(b64, str(data.get('mime') or 'audio/webm'))
-                transcript = str(tr or '')
-                selected = voice_quiz.match_option(transcript, item.get('options') or [])
-            elif data.get('transcript') is not None:
+            if data.get('transcript') is not None:
                 transcript = str(data.get('transcript') or '')
                 selected = voice_quiz.match_option(transcript, item.get('options') or [])
             elif raw_option is not None:
@@ -3758,16 +3730,13 @@ class H(BaseHTTPRequestHandler):
                         raise ValueError('option is out of range')
                     selected = val
             else:
-                raise ValueError('provide option, transcript or audio_b64')
+                raise ValueError('provide option or transcript')
         except ValueError as e:
             self._send(400, {'ok': False, 'error': str(e)[:220]}); return
-        except Exception as e:
-            print('[voice_quiz] transcription failed: %r' % (e,), flush=True)
-            self._send(503, {'ok': False, 'error': 'Could not transcribe that answer: ' + str(e)[:160]}); return
         if selected is None:
             retry = voice_quiz.spoken_retry()
             self._send(200, {'ok': True, 'recognized': False, 'quiz_id': qid, 'index': idx, 'total': len(items),
-                             'transcript': transcript, 'say': retry, **_voice_quiz_speak(retry)})
+                             'transcript': transcript, 'say': retry})
             return
         answer = item.get('answer')
         try:
@@ -3803,14 +3772,12 @@ class H(BaseHTTPRequestHandler):
         if done:
             with VOICE_QUIZ_LOCK:
                 voice_quiz_sessions.pop(_tkey(qid), None)
-            say = result_say
-            out.update({'say': say, **_voice_quiz_speak(say)})
+            out['say'] = result_say
         else:
             with VOICE_QUIZ_LOCK:
                 state = voice_quiz_sessions.get(_tkey(qid)) or state
             nxt = _voice_quiz_next_payload(qid, state, prefix_say=result_say)
-            out.update({'say': nxt.get('say'), 'audio_b64': nxt.get('audio_b64'), 'speech_timing': nxt.get('speech_timing'),
-                        'tts_sec': nxt.get('tts_sec'), 'item': nxt.get('item'), 'question_say': nxt.get('question_say'),
+            out.update({'say': nxt.get('say'), 'item': nxt.get('item'), 'question_say': nxt.get('question_say'),
                         'index': nxt.get('index'), 'total': nxt.get('total')})
         self._send(200, out)
 
@@ -3837,82 +3804,6 @@ class H(BaseHTTPRequestHandler):
 
     def api_reading_passages(self):
         self._send(200, {'ok': True, 'passages': list(reading_coach.PASSAGES)})
-
-    def api_reading_coach(self, data):
-        if not isinstance(data, dict):
-            self._send(400, {'ok': False, 'error': 'reading payload must be an object'}); return
-        expected = data.get('expected') if isinstance(data.get('expected'), str) else ''
-        if not expected.strip() and data.get('passage_id'):
-            pid = str(data.get('passage_id')).strip()
-            found = next((p for p in reading_coach.PASSAGES if p.get('id') == pid), None)
-            if found:
-                expected = found.get('text') or ''
-        expected = str(expected or '').strip()
-        if len(expected) < 3 or len(expected) > 2000:
-            self._send(400, {'ok': False, 'error': 'expected passage must be 3 to 2000 characters'}); return
-        transcript = data.get('transcript') if isinstance(data.get('transcript'), str) else ''
-        if len(transcript) > 20000:
-            self._send(400, {'ok': False, 'error': 'transcript is too long (max 20000 characters)'}); return
-        duration = data.get('duration_sec')
-        try:
-            if isinstance(duration, bool) or duration is None or duration == '':
-                duration = 0.0
-            else:
-                duration = float(duration)
-                if not math.isfinite(duration) or duration < 0:
-                    raise ValueError('duration_sec must be a non-negative finite number')
-            tgt_raw = data.get('target_wpm')
-            if isinstance(tgt_raw, bool):
-                raise ValueError('target_wpm must be a number from 60 to 260')
-            try:
-                target_wpm = int(tgt_raw if tgt_raw not in (None, '') else 150)
-            except (TypeError, ValueError, OverflowError):
-                raise ValueError('target_wpm must be a number from 60 to 260')
-            if target_wpm < 60 or target_wpm > 260:
-                raise ValueError('target_wpm must be from 60 to 260')
-        except (TypeError, ValueError) as e:
-            self._send(400, {'ok': False, 'error': str(e)[:220]}); return
-        except OverflowError:
-            self._send(400, {'ok': False, 'error': 'duration_sec or target_wpm is out of range'}); return
-        try:
-            if data.get('audio_b64'):
-                b64 = data.get('audio_b64')
-                if not isinstance(b64, str) or len(b64) > 12 * 1024 * 1024:
-                    raise ValueError('audio_b64 is invalid or too large')
-                if not _quota_gate_for(self, 'asr_calls', 1):
-                    return
-                tr, dur, _asr = transcribe_upload(b64, str(data.get('mime') or 'audio/webm'))
-                transcript = tr or ''
-                if not duration or duration <= 0:
-                    duration = dur
-            duration_f = float(duration or 0.0)
-            if not math.isfinite(duration_f):
-                raise ValueError('duration_sec must be finite')
-        except ValueError as e:
-            self._send(400, {'ok': False, 'error': str(e)[:220]}); return
-        except Exception as e:
-            print('[reading] transcription failed: %r' % (e,), flush=True)
-            self._send(503, {'ok': False, 'error': 'Could not transcribe that recording: ' + str(e)[:160]}); return
-        if not transcript.strip():
-            self._send(400, {'ok': False, 'error': 'transcript or audio_b64 is required'}); return
-        try:
-            result = reading_coach.score_reading(expected, transcript, duration_f, target_wpm=target_wpm)
-        except ValueError as e:
-            self._send(400, {'ok': False, 'error': str(e)[:220]}); return
-        pi_coach = None
-        if bool(data.get('explain')) and pi_reading_available():
-            if not _quota_gate_for(self, 'chat_turns', 1):
-                return
-            try:
-                prompt = reading_coach.reading_prompt(expected, transcript, result)
-                out = run_reading_coach(prompt, thinking=None)
-                raw = strip_long_dashes(str((out or {}).get('text') or '').strip())
-                if raw:
-                    pi_coach = raw[:400]
-            except Exception as e:
-                print('[reading] Pi coach skipped: %r' % (e,), flush=True)
-        body = {'ok': True, **result, 'transcript': transcript[:2000], 'pi_coach': pi_coach}
-        self._send(200, body)
 
     def api_recaps_list(self):
         try:
@@ -3998,113 +3889,6 @@ class H(BaseHTTPRequestHandler):
             self._send(200, {'ok': True, 'matched': False, 'command': None, 'ack': ''}); return
         self._send(200, {'ok': True, 'matched': True, 'ack': res.get('say') or '',
                          'command': {'action': res.get('action'), 'args': res.get('args') or {}, 'say': res.get('say') or '', 'echo': res.get('echo') or ''}})
-
-    def api_tts_post(self, data):
-        if not isinstance(data, dict):
-            self._send(400, {'ok': False, 'error': 'tts payload must be an object'}); return
-        text = data.get('text')
-        if not isinstance(text, str) or not text.strip():
-            self._send(400, {'ok': False, 'error': 'text is required'}); return
-        text = strip_long_dashes(text.strip())
-        if len(text) > 6000:
-            self._send(400, {'ok': False, 'error': 'text is too long (max 6000 characters)'}); return
-        speed = clean_voice_speed(data.get('speed', VOICE_SPEED_DEFAULT))
-        lang_pref, voice_pref = (data.get('language'), data.get('voice'))
-        if lang_pref is None or voice_pref is None:
-            p_lang, p_voice = _profile_voice_prefs()
-            lang_pref = lang_pref if lang_pref is not None else p_lang
-            voice_pref = voice_pref if voice_pref is not None else p_voice
-        _voice_req = speech_packs.resolve_voice(lang_pref, voice_pref)
-        try:
-            _probe_key = tts_cache.cache_key(text, speed, voice=cloud_speech.voice_for(_voice_req['voice'], _voice_req['lang']))
-            _cached_probe = tts_cache.get_cached(_probe_key)
-        except Exception:
-            _cached_probe = None
-        if not _cached_probe and not _quota_gate_for(self, 'tts_chars', max(1, len(text))):
-            return
-        try:
-            out = synthesize_cached(text, speed, voice=_voice_req['voice'], lang=_voice_req['lang'])
-        except Exception as e:
-            print('[tts] synthesis failed: %r' % (e,), flush=True)
-            self._send(503, {'ok': False, 'error': 'Voice synthesis unavailable: ' + str(e)[:200]}); return
-        self._send(200, {'ok': True, 'audio_b64': out['audio_b64'], 'audio_sec': round(float(out.get('adur') or 0.0), 3),
-                         'tts_sec': round(float(out.get('secs') or 0.0), 3), 'cached': bool(out.get('cached')),
-                         'speed': speed, 'voice': _voice_req['voice'], 'language': _voice_req['language'],
-                         'voice_fallback': bool(_voice_req.get('fallback')), 'note': _voice_req.get('note') or '',
-                         'timing': out.get('timing'), 'key': out.get('key'),
-                         'segments': tts_cache.build_segment_list(text, out.get('timing'))})
-
-    def api_tts_get(self):
-        q = parse_qs(urlparse(self.path).query)
-        raw_mid = (q.get('message_id') or [''])[0].strip()
-        if not raw_mid:
-            self._send(400, {'ok': False, 'error': 'message_id is required'}); return
-        try:
-            mid = int(raw_mid)
-        except (TypeError, ValueError):
-            self._send(400, {'ok': False, 'error': 'message_id must be an integer'}); return
-        if mid <= 0:
-            self._send(400, {'ok': False, 'error': 'message_id must be positive'}); return
-        try:
-            msg = history_db.get_message_for_tts(mid)
-        except Exception as e:
-            print('[tts] message lookup failed: %r' % (e,), flush=True)
-            self._send(503, {'ok': False, 'error': 'History database unavailable: ' + str(e)[:200]}); return
-        if not msg:
-            self._send(404, {'ok': False, 'error': 'assistant message not found'}); return
-        content = str(msg.get('content') or '').strip()
-        if not content:
-            self._send(400, {'ok': False, 'error': 'message has no text to speak'}); return
-        speed = clean_voice_speed((q.get('speed') or [VOICE_SPEED_DEFAULT])[0])
-        lang_q = (q.get('language') or [None])[0] or None
-        voice_q = (q.get('voice') or [None])[0] or None
-        if lang_q is None or voice_q is None:
-            p_lang, p_voice = _profile_voice_prefs()
-            lang_q = lang_q if lang_q is not None else p_lang
-            voice_q = voice_q if voice_q is not None else p_voice
-        _voice_req = speech_packs.resolve_voice(lang_q, voice_q)
-        _effective_voice = cloud_speech.voice_for(_voice_req['voice'], _voice_req['lang'])
-        full_key = tts_cache.cache_key(content, speed, voice=_effective_voice)
-        cached_full = tts_cache.get_cached(full_key)
-        timing_hint = cached_full.get('speech_timing') if cached_full else None
-        segments = tts_cache.build_segment_list(content, timing_hint)
-        raw_seg = (q.get('seg') or [''])[0].strip().lower()
-        seg_index = None
-        text_to_speak = content
-        if raw_seg and raw_seg not in ('full', 'all'):
-            try:
-                seg_index = int(raw_seg)
-            except ValueError:
-                self._send(400, {'ok': False, 'error': 'seg must be an integer sentence index or full'}); return
-            if seg_index < 0 or seg_index >= len(segments):
-                self._send(400, {'ok': False, 'error': 'seg is out of range'}); return
-            text_to_speak = str((segments[seg_index] or {}).get('text') or '').strip()
-        if not text_to_speak:
-            self._send(400, {'ok': False, 'error': 'no text to speak'}); return
-        try:
-            _probe_key = tts_cache.cache_key(text_to_speak, speed, voice=_effective_voice)
-            _cached_probe = tts_cache.get_cached(_probe_key)
-        except Exception:
-            _cached_probe = None
-        if not _cached_probe and not _quota_gate_for(self, 'tts_chars', max(1, len(text_to_speak))):
-            return
-        try:
-            out = synthesize_cached(text_to_speak, speed, voice=_voice_req['voice'], lang=_voice_req['lang'])
-        except Exception as e:
-            print('[tts] synthesis failed message=%s: %r' % (mid, e), flush=True)
-            self._send(503, {'ok': False, 'error': 'Voice synthesis unavailable: ' + str(e)[:200]}); return
-        if seg_index is None and isinstance(out.get('timing'), dict):
-            try:
-                timed_segments = tts_cache.build_segment_list(text_to_speak, out.get('timing'))
-                if timed_segments:
-                    segments = timed_segments
-            except Exception:
-                pass
-        self._send(200, {'ok': True, 'message_id': mid, 'seg': seg_index, 'speech_seg': seg_index if seg_index is not None else None,
-                         'text': text_to_speak, 'audio_b64': out['audio_b64'], 'audio_sec': round(float(out.get('adur') or 0.0), 3),
-                         'tts_sec': round(float(out.get('secs') or 0.0), 3), 'cached': bool(out.get('cached')),
-                         'speed': speed, 'voice': _voice_req['voice'], 'language': _voice_req['language'],
-                         'voice_fallback': bool(_voice_req.get('fallback')), 'timing': out.get('timing'), 'segments': segments})
 
     # ── Document Library / Source Shelf ────────────────────────────────────
     def _doc_id_from_path(self):
@@ -4749,51 +4533,23 @@ class H(BaseHTTPRequestHandler):
         if not _quota_gate_for(self, 'chat_turns', 1):
             return
         source_name = ', '.join(names)[:200] if names else 'typed notes'
-        q_async = ''
         try:
-            q_async = (parse_qs(urlparse(self.path).query).get('async') or [''])[0].strip().lower()
-        except Exception:
-            q_async = ''
-        wants_async = bool(data.get('async')) or q_async in ('1', 'true', 'yes')
-        if wants_async:
-            try:
-                job = studio_jobs.submit_quiz_pack_job({
-                    'source_text': source_text,
-                    'document_ids': ids,
-                    'count': count,
-                    'topic': topic,
-                    'title': title_req,
-                    'difficulty': difficulty,
-                    'source_name': source_name,
-                })
-            except RuntimeError as e:
-                if 'queue_full' in str(e).lower():
-                    self._send(429, {'ok': False, 'error': 'The background queue is full. Wait a moment and try again.'}); return
-                self._send(503, {'ok': False, 'error': 'Could not queue quiz pack: ' + str(e)[:220]}); return
-            except Exception as e:
-                self._send(503, {'ok': False, 'error': 'Could not queue quiz pack: ' + str(e)[:220]}); return
-            self._send(202, {'ok': True, 'status': job.get('status') or 'pending', 'job_id': job.get('id'), 'job': job}); return
-        prompt = quiz_packs_mod.build_pack_prompt(source_text, count=count, topic=topic, difficulty=difficulty)
-        try:
-            r = run_quiz_pack(prompt)
+            job = studio_jobs.submit_quiz_pack_job({
+                'source_text': source_text,
+                'document_ids': ids,
+                'count': count,
+                'topic': topic,
+                'title': title_req,
+                'difficulty': difficulty,
+                'source_name': source_name,
+            })
+        except RuntimeError as e:
+            if 'queue_full' in str(e).lower():
+                self._send(429, {'ok': False, 'error': 'The background queue is full. Wait a moment and try again.'}); return
+            self._send(503, {'ok': False, 'error': 'Could not queue quiz pack: ' + str(e)[:220]}); return
         except Exception as e:
-            print('[quizpack] Pi generation failed: %r' % (e,), flush=True)
-            self._send(502, {'ok': False, 'error': 'Pi quiz pack failed: ' + str(e)[:300]}); return
-        parsed = quiz_packs_mod.parse_pack((r or {}).get('text') or '', default_title=title_req or 'Quiz pack',
-                                          default_topic=topic or 'General', max_items=count, shuffle=True)
-        if not parsed.get('items'):
-            self._send(502, {'ok': False, 'error': 'Pi returned no valid quiz items', 'details': parsed.get('errors') or []}); return
-        title = title_req or parsed.get('title') or 'Quiz pack'
-        topic_final = topic or parsed.get('topic') or 'General'
-        try:
-            pack = history_db.create_quiz_pack(title, topic_final, source_name, parsed['items'],
-                                               scope={'document_ids': ids} if ids else {})
-        except ValueError as e:
-            self._send(400, {'ok': False, 'error': str(e)[:240]}); return
-        except Exception as e:
-            print('[db] quiz pack save failed: %r' % (e,), flush=True)
-            self._send(503, {'ok': False, 'error': 'History database unavailable: ' + str(e)[:220]}); return
-        self._send(200, {'ok': True, **pack, 'dropped': parsed.get('dropped') or 0, 'errors': parsed.get('errors') or []})
+            self._send(503, {'ok': False, 'error': 'Could not queue quiz pack: ' + str(e)[:220]}); return
+        self._send(202, {'ok': True, 'status': job.get('status') or 'pending', 'job_id': job.get('id'), 'job': job})
 
     def api_banks_list(self):
         q = parse_qs(urlparse(self.path).query)
@@ -5227,11 +4983,16 @@ class H(BaseHTTPRequestHandler):
             self._send(503, {'ok': False, 'error': 'History database unavailable: ' + str(e)[:220]}); return
         self._send(200, {'ok': True, 'feed': feed})
         try:
-            import lms_sync
-            with history_db._connect() as _lms_conn:
-                lms_sync.sync_feed(_lms_conn, feed.get('id'))
+            from eta.workflows.ops_and_ingest import submit_ops_task_job
+
+            submit_ops_task_job(
+                task="lms_refresh",
+                params={"feed_id": int(feed.get("id"))},
+                schema_name=tenant.current_schema(),
+                user_id=(self._current_user() or {}).get("sub"),
+            )
         except Exception as _lms_err:
-            print('[lms] initial sync skipped: %r' % (_lms_err,), flush=True)
+            print('[lms] initial refresh job skipped: %r' % (_lms_err,), flush=True)
 
     def api_lms_feed_refresh(self, fid):
         try:
@@ -5582,36 +5343,36 @@ class H(BaseHTTPRequestHandler):
             cleanup.update(_clear_tenant_caches())
         self._send(200, {'ok': True, **result, 'cleanup': cleanup})
 
-    def api_data_restore_raw(self, n):
-        q = parse_qs(urlparse(self.path).query)
-        mode = ((q.get('mode') or ['replace'])[0] or 'replace').strip().lower()
-        confirm = (q.get('confirm') or [''])[0].strip()
-        if mode not in ('replace', 'merge'):
-            self._send(400, {'ok': False, 'error': 'mode must be replace or merge'}); return
-        if mode == 'replace' and confirm != 'replace-all':
-            self._send(400, {'ok': False, 'error': 'confirm=replace-all is required to replace all data'}); self.close_connection = True; return
-        if n <= 0 or n > 512 * 1024 * 1024:
-            self._send(413, {'ok': False, 'error': 'backup archive is empty or too large'}); self.close_connection = True; return
-        fd, tmp_path = tempfile.mkstemp(prefix='zivo-restore-', suffix='.tar.gz')
-        try:
-            remaining = n
-            with os.fdopen(fd, 'wb') as fh:
-                while remaining > 0:
-                    chunk = self.rfile.read(min(UPLOAD_CHUNK_BYTES, remaining))
-                    if not chunk: break
-                    fh.write(chunk); remaining -= len(chunk)
-            if remaining > 0:
-                self._send(400, {'ok': False, 'error': 'upload was interrupted before the whole backup arrived'}); return
-            self.api_data_restore_path(tmp_path, mode=mode, confirm=confirm)
-        finally:
-            try:
-                os.remove(tmp_path)
-            except OSError:
-                pass
-
     def api_data_restore_json(self, data):
         if not isinstance(data, dict):
             self._send(400, {'ok': False, 'error': 'restore payload must be an object'}); return
+        mode = str(data.get('mode') or 'replace').strip().lower()
+        confirm = str(data.get('confirm') or '').strip()
+        object_key = str(data.get('object_key') or '').strip()
+        if object_key:
+            if not re.fullmatch(r'restore-tmp/[A-Za-z0-9_]+/[0-9a-f]{32}\.zivo\.tar\.gz', object_key):
+                self._send(400, {'ok': False, 'error': 'invalid backup archive reference'}); return
+            import object_store
+            fd, tmp_path = tempfile.mkstemp(prefix=tenant.temp_prefix('zivo-restore') + '-', suffix='.zivo.tar.gz')
+            os.close(fd)
+            try:
+                try:
+                    found = object_store.download_file(object_key, tmp_path)
+                except Exception:
+                    found = False
+                if not found or not os.path.isfile(tmp_path) or os.path.getsize(tmp_path) <= 0:
+                    self._send(404, {'ok': False, 'error': 'backup archive not found'}); return
+                self.api_data_restore_path(tmp_path, mode=mode, confirm=confirm)
+            finally:
+                try:
+                    os.remove(tmp_path)
+                except OSError:
+                    pass
+                try:
+                    object_store.delete(object_key)
+                except Exception:
+                    pass
+            return
         name = str(data.get('name') or '').strip()
         if not re.fullmatch(r'[A-Za-z0-9._-]+\.zivo\.tar\.gz', name):
             self._send(400, {'ok': False, 'error': 'name must be a backup filename from the backups list'}); return
@@ -5619,8 +5380,6 @@ class H(BaseHTTPRequestHandler):
         path = (root / name).resolve()
         if root not in path.parents or not path.is_file():
             self._send(404, {'ok': False, 'error': 'backup not found'}); return
-        mode = str(data.get('mode') or 'replace').strip().lower()
-        confirm = str(data.get('confirm') or '').strip()
         self.api_data_restore_path(path, mode=mode, confirm=confirm)
 
     def api_data_delete(self, data):
@@ -6391,9 +6150,7 @@ class H(BaseHTTPRequestHandler):
             except Exception as _doc_err:
                 _doc_health = {'ok': False, 'error': str(_doc_err)[:120]}
             _live_ready = bool(cloud_speech.asr_available() and flags.flag('ZIVO_LIVE_LISTEN', True))
-            self._send(200, {'ok':True,'mode':'tutor','eta_async':True,'llm':llm_models.active_selection()['model'],'llm_provider':llm_models.active_selection()['provider'],'llm_plan':llm_models.active_selection()['plan'],'llm_options':llm_models.options(),'llm_runner':'pi','reasoning':'smart-auto','reasoning_levels':list(EFFORT_LEVELS),'reasoning_modes':['auto'] + list(EFFORT_LEVELS),'asr':cloud_speech.asr_label(),'live_listening':_live_ready,'live_asr':'deepinfra-nemotron-interim','tts':cloud_speech.tts_label(),'speech_providers':{'asr':ASR_PROVIDER,'tts':TTS_PROVIDER},'uploads':True,'code_review':True,'code_verify':{'v2':flags.flag('ZIVO_VERIFY_V2', True),'gate':flags.flag('ZIVO_VERIFY_GATE', True),'fix':flags.flag('ZIVO_VERIFY_FIX', True),'live':flags.flag('ZIVO_VERIFY_LIVE', True),'static_only':True},'review_queue':True,'voice_speed':{'default':VOICE_SPEED_DEFAULT,'min':VOICE_SPEED_MIN,'max':VOICE_SPEED_MAX,'key':'zivo-voice-speed'},'writing_coach':{'available':pi_writing_available(),'max_messages':writing_coach.MAX_MESSAGES,'max_chars':writing_coach.MAX_TOTAL_CHARS,'prompt_version':writing_coach.PROMPT_VERSION},'pi_diagram':pi_available(),'pi_tutor':pi_tutor_available(),'pi_hint':pi_hint_available(),'pi_quiz_pack':pi_quiz_pack_available(),'pi_selection':pi_selection_available(),'pi_notes':pi_notes_available(),'pi_diagrams':pi_diagrams_available(),'saved_selections':True,'web_research': flags.flag('ZIVO_WEB_RESEARCH', True),'document_search':'bm25-on-demand','compaction': compaction_settings(),'warm_pool': warm_pool_status(),'speech_packs': speech_packs.capabilities(),'locales': list(learner_style.UI_LANGUAGES),'translit': True,'vocab_notebook': True,'history': True, 'database': history_db.health(), 'documents': _doc_health, 'tts_cache': tts_cache.cache_stats(), 'personas': list(learner_style.PERSONA_KEYS), 'cache':_pi_cache_view(),'pi_cache': pi_cache_snapshot()})
-        elif path == '/api/tts':
-            self.api_tts_get()
+            self._send(200, {'ok':True,'mode':'tutor','eta_async':True,'llm':llm_models.active_selection()['model'],'llm_provider':llm_models.active_selection()['provider'],'llm_plan':llm_models.active_selection()['plan'],'llm_options':llm_models.options(),'llm_runner':'pi','reasoning':'smart-auto','reasoning_levels':list(EFFORT_LEVELS),'reasoning_modes':['auto'] + list(EFFORT_LEVELS),'asr':cloud_speech.asr_label(),'live_listening':_live_ready,'live_asr':'deepinfra-nemotron-interim','tts':cloud_speech.tts_label(),'speech_providers':{'asr':ASR_PROVIDER,'tts':TTS_PROVIDER},'uploads':True,'code_review':True,'code_verify':{'gate':flags.flag('ZIVO_VERIFY_GATE', True),'fix':flags.flag('ZIVO_VERIFY_FIX', True),'live':flags.flag('ZIVO_VERIFY_LIVE', True),'static_only':True},'review_queue':True,'voice_speed':{'default':VOICE_SPEED_DEFAULT,'min':VOICE_SPEED_MIN,'max':VOICE_SPEED_MAX,'key':'zivo-voice-speed'},'writing_coach':{'available':pi_writing_available(),'max_messages':writing_coach.MAX_MESSAGES,'max_chars':writing_coach.MAX_TOTAL_CHARS,'prompt_version':writing_coach.PROMPT_VERSION},'pi_diagram':pi_available(),'pi_tutor':pi_tutor_available(),'pi_hint':pi_hint_available(),'pi_quiz_pack':pi_quiz_pack_available(),'pi_selection':pi_selection_available(),'pi_notes':pi_notes_available(),'pi_diagrams':pi_diagrams_available(),'saved_selections':True,'web_research': flags.flag('ZIVO_WEB_RESEARCH', True),'document_search':'bm25-on-demand','compaction': compaction_settings(),'warm_pool': warm_pool_status(),'speech_packs': speech_packs.capabilities(),'locales': list(learner_style.UI_LANGUAGES),'translit': True,'vocab_notebook': True,'history': True, 'database': history_db.health(), 'documents': _doc_health, 'tts_cache': tts_cache.cache_stats(), 'personas': list(learner_style.PERSONA_KEYS), 'cache':_pi_cache_view(),'pi_cache': pi_cache_snapshot()})
         elif path == '/api/sessions':
             self.api_sessions()
         elif path.startswith('/api/sessions/'):
@@ -6515,23 +6272,12 @@ class H(BaseHTTPRequestHandler):
                 if not self._quota_gate('api_calls', 1):
                     self.close_connection = True
                     return
-            ctype = str(self.headers.get('Content-Type') or '')
             n = int(self.headers.get('Content-Length', '0') or 0)
             if n < 0:
                 raise ValueError('invalid Content-Length')
             if feature_routes.dispatch_post_raw(self, path):
                 return
-            if path == '/api/upload':
-                q = parse_qs(urlparse(self.path).query)
-                if 'filename' in q:
-                    # Raw binary upload streamed from the browser (no base64 or JSON copies).
-                    self.api_upload_raw(n, q); return
-                if n > MAX_UPLOAD_JSON_BYTES:
-                    self.close_connection = True
-                    self._send(413, {'ok':False,'error':'That file is too large. The upload limit is 1 GB.','error_code':'too_large'}); return
-            elif path == '/api/data/restore' and 'json' not in ctype.lower():
-                self.api_data_restore_raw(n); return
-            elif n > MAX_JSON_BODY_BYTES:
+            if n > MAX_JSON_BODY_BYTES:
                 self.close_connection = True
                 raise ValueError('body too large')
             raw = self.rfile.read(n) if n > 0 else b''
@@ -6546,24 +6292,17 @@ class H(BaseHTTPRequestHandler):
             data = _json_loads_body(raw)
             if feature_routes.dispatch_post_json(self, path, data):
                 return
-            if path == '/api/chat': self.api_chat(data)
-            elif path == '/api/chat/cancel': self.api_chat_cancel(data)
-            elif path == '/api/prewarm': self.api_prewarm(data)
-            elif path == '/api/selection_action': self.api_selection_action(data)
+            if path == '/api/chat/cancel': self.api_chat_cancel(data)
             elif path == '/api/selections': self.api_selections_save(data)
             elif path == '/api/diagram_job/cancel': self.api_diagram_job_cancel(data)
             elif path == '/api/diagram_job': self.api_diagram_job_create(data)
             elif path == '/api/hooks': self.api_hook_create(data)
-            elif path == '/api/hooks/test': self.api_hook_test(data)
             elif path == '/api/sql/run': self.api_sql_run(data)
-            elif path == '/api/upload': self.api_upload(data)
             elif path == '/api/notes/generate': self.api_notes_generate(data)
             elif path == '/api/diagrams/generate': self.api_diagrams_generate(data)
             elif path == '/api/quiz_answer': self.api_quiz_answer(data)
             elif path == '/api/quiz_confidence': self.api_quiz_confidence(data)
-            elif path == '/api/code_review': self.api_code_review(data)
             elif path == '/api/message_edit': self.api_message_edit(data)
-            elif path == '/api/writing/analyze': self.api_writing_analyze(data)
             elif path == '/api/profile': self.api_profile_save(data)
             elif path == '/api/llm/select': self.api_llm_select(data)
             elif path == '/api/memories': self.api_memory_add(data)
@@ -6575,15 +6314,8 @@ class H(BaseHTTPRequestHandler):
             elif path == '/api/voice_quiz/answer': self.api_voice_quiz_answer(data)
             elif path == '/api/voice_quiz/repeat': self.api_voice_quiz_repeat(data)
             elif path == '/api/voice_quiz/stop': self.api_voice_quiz_stop(data)
-            elif path == '/api/reading/coach': self.api_reading_coach(data)
-            elif path == '/api/recap': self.api_recap_create(data)
-            elif path == '/api/tts': self.api_tts_post(data)
-            elif path == '/api/quiz_hint': self.api_quiz_hint(data)
-            elif path == '/api/quiz_followup': self.api_quiz_followup(data)
-            elif path == '/api/practice_block': self.api_practice_block(data)
             elif path == '/api/quiz_packs': self.api_quiz_packs(data)
             elif path == '/api/plan': self.api_plan_add(data)
-            elif path == '/api/plan/generate': self.api_plan_generate(data)
             elif path == '/api/today/task': self.api_today_task(data)
             elif path == '/api/translit': self.api_translit(data)
             elif path == '/api/vocab': self.api_vocab_save(data)
@@ -6597,14 +6329,9 @@ class H(BaseHTTPRequestHandler):
             elif path == '/api/exams': self.api_exam_create(data)
             elif path == '/api/goal_spaces': self.api_goal_space_create(data)
             elif path == '/api/document_collections': self.api_document_collection_create(data)
-            elif path == '/api/data/backup': self.api_data_backup()
-            elif path == '/api/data/restore': self.api_data_restore_json(data)
-            elif path == '/api/data/delete': self.api_data_delete(data)
-            elif path == '/api/data/prune': self.api_data_prune()
             else:
                 m = re.fullmatch(r'/api/sessions/([A-Za-z0-9_-]{4,80})/fork', path)
                 m_lp = re.fullmatch(r'/api/sessions/([A-Za-z0-9_-]{4,80})/learning_path', path)
-                m_lms = re.fullmatch(r'/api/lms/feeds/(\d{1,12})/refresh', path)
                 m_exam_ans = re.fullmatch(r'/api/exams/(\d{1,12})/(answer|submit)', path)
                 note_study_m = re.fullmatch(r'/api/notes/(\d{1,12})/study', path)
                 note_review_m = re.fullmatch(r'/api/notes/(\d{1,12})/review', path)
@@ -6622,8 +6349,6 @@ class H(BaseHTTPRequestHandler):
                     self.api_diagram_refine(int(diagram_refine_m.group(1)), data)
                 elif diagram_study_m:
                     self.api_diagram_study(int(diagram_study_m.group(1)))
-                elif m_lms:
-                    self.api_lms_feed_refresh(m_lms.group(1))
                 elif m_exam_ans:
                     if m_exam_ans.group(2) == 'answer':
                         self.api_exam_answer(m_exam_ans.group(1), data)
@@ -8372,19 +8097,6 @@ class H(BaseHTTPRequestHandler):
         lid = self._listen_id()
         did = cancel_live_listen(lid)
         self._send(200, {'ok': True, 'id': lid, 'cancelled': bool(did)})
-    def api_prewarm(self, data):
-        if not isinstance(data, dict):
-            self._send(400, {'ok': False, 'error': 'prewarm payload must be an object'}); return
-        sid = (data.get('session_id') or '').strip() or uuid.uuid4().hex
-        if not re.fullmatch(r'[A-Za-z0-9_-]{4,80}', sid):
-            self._send(400, {'ok': False, 'error': 'session_id must be 4 to 80 letters, digits, hyphens or underscores'}); return
-        try:
-            warm = bool(prewarm_tutor_session(sid))
-        except Exception as e:
-            print('[pi] prewarm endpoint failed session=%s: %r' % (sid, e), flush=True)
-            warm = False
-        self._send(200, {'ok': True, 'session_id': sid, 'warm': warm})
-
     def api_chat_cancel(self, data):
         if not isinstance(data, dict):
             self._send(400, {'ok': False, 'error': 'cancel payload must be an object'}); return
@@ -8491,104 +8203,6 @@ class H(BaseHTTPRequestHandler):
         self._send(200, {'ok': True, 'id': snap['id'], 'status': snap['status'], 'diagram': snap.get('diagram'),
                          'engine': snap.get('engine'), 'error': snap.get('error'), 'elapsed': snap.get('elapsed'),
                          'usage': snap.get('usage'), 'cache': snap.get('cache')})
-
-    def _finish_upload(self, filename, mime, raw, t0):
-        sha = hashlib.sha256(raw).hexdigest()
-        existing = None
-        try:
-            existing = history_db.find_document_by_sha256(sha, include_text=True)
-        except Exception as e:
-            print('[upload] document dedupe lookup unavailable: %r' % (e,), flush=True)
-        if existing:
-            try:
-                history_db.touch_documents([existing['id']])
-            except Exception:
-                pass
-            meta = existing.get('meta') if isinstance(existing.get('meta'), dict) else {}
-            rec = store_attachment(existing.get('filename') or filename, existing.get('text') or '', meta,
-                                   existing.get('format') or meta.get('format') or '',
-                                   doc_id=existing['id'], sha256=sha, bytes_len=existing.get('bytes') or len(raw),
-                                   truncated=existing.get('truncated'))
-            body_text = str(rec.get('text') or '')
-            preview = body_text[:280] + ('…' if len(body_text) > 280 else '')
-            print('[upload] deduped document %s id=%s chars=%d bytes=%d in %.2fs' % (filename, rec['id'], rec['chars'], len(raw), time.time()-t0), flush=True)
-            self._send(200, {'ok':True, 'id':rec['id'], 'document_id':existing['id'], 'filename':rec['filename'], 'chars':rec['chars'],
-                             'preview':preview, 'truncated':bool(existing.get('truncated')), 'format':rec['format'], 'bytes':int(existing.get('bytes') or len(raw)),
-                             'pages': meta.get('pages'), 'ocr_confidence': meta.get('ocr_confidence'), 'deduped':True, 'durable':True,
-                             'collection_id': existing.get('collection_id')}); return
-        r = ingest_extract_text(filename, mime, raw, max_chars=UPLOAD_EXTRACT_CHARS)
-        if not r.get('ok'):
-            print('[upload] rejected %s: %s' % (filename, r.get('error_code')), flush=True)
-            status = 413 if r.get('error_code') == 'too_large' else 400
-            self._send(status, {'ok':False,'error':r.get('error') or 'Could not read that file', 'error_code':r.get('error_code')}); return
-        meta = r.get('meta') if isinstance(r.get('meta'), dict) else {}
-        fmt = meta.get('format') or ''
-        doc_row = None; durable = False
-        try:
-            saved = history_db.save_document(filename, fmt, r.get('text') or '', sha256=sha, bytes_len=len(raw), mime=mime,
-                                             meta=meta, truncated=bool(r.get('truncated')))
-            doc_row = saved.get('document') if isinstance(saved, dict) else None
-            durable = bool(doc_row and doc_row.get('id'))
-        except Exception as e:
-            print('[upload] persistent document save failed: %r' % (e,), flush=True)
-            doc_row = None
-        rec = store_attachment(filename, r['text'], meta, fmt,
-                               doc_id=(doc_row or {}).get('id'), sha256=sha, bytes_len=len(raw),
-                               truncated=bool(r.get('truncated')))
-        preview = r['text'][:280] + ('…' if len(r['text']) > 280 else '')
-        doc_id = (doc_row or {}).get('id')
-        print('[upload] session-file %s id=%s chars=%d truncated=%s bytes=%d in %.2fs' % (filename, rec['id'], rec['chars'], rec['truncated'], len(raw), time.time()-t0), flush=True)
-        self._send(200, {'ok':True, 'id':rec['id'], 'document_id':doc_id, 'filename':filename, 'chars':rec['chars'], 'preview':preview,
-                         'truncated':rec['truncated'], 'format':rec['format'], 'bytes':len(raw),
-                         'pages': meta.get('pages'), 'ocr_confidence': meta.get('ocr_confidence'),
-                         'deduped':False, 'durable':durable, 'collection_id': (doc_row or {}).get('collection_id') if doc_row else None})
-
-    def api_upload_raw(self, n, q):
-        """Stream a raw binary upload body to a temp file, then extract text.
-
-        The browser posts the File directly with the filename/mime in the query string.
-        This avoids base64 inflation and JSON parsing for large files (up to 1 GB).
-        """
-        t0 = time.time()
-        filename = os.path.basename(str((q.get('filename') or ['file'])[0]).strip().replace('\\', '/'))[:200] or 'file'
-        q_mime = str((q.get('mime') or [''])[0] or '')
-        ctype = str(self.headers.get('Content-Type') or '')
-        mime = q_mime or ('' if ctype.lower().startswith('application/octet-stream') else ctype)
-        if n <= 0:
-            raise ValueError('missing file data')
-        if n > MAX_UPLOAD_BYTES:
-            self.close_connection = True
-            self._send(413, {'ok':False,'error':'That file is too large (%.2f GB). The upload limit is 1 GB.' % (n / 1073741824.0), 'error_code':'too_large'}); return
-        fd, tmp_path = tempfile.mkstemp(prefix=tenant.temp_prefix('zivo-upload') + '-', suffix='.bin')
-        try:
-            remaining = n; total = 0
-            with os.fdopen(fd, 'wb') as f:
-                while remaining > 0:
-                    chunk = self.rfile.read(min(UPLOAD_CHUNK_BYTES, remaining))
-                    if not chunk: break
-                    f.write(chunk); total += len(chunk); remaining -= len(chunk)
-            if total != n:
-                raise ValueError('upload was interrupted before the whole file arrived')
-            with open(tmp_path, 'rb') as f:
-                raw = f.read()
-        finally:
-            try: os.remove(tmp_path)
-            except OSError: pass
-        print('[upload] streamed %s (%d bytes) in %.2fs' % (filename, n, time.time() - t0), flush=True)
-        self._finish_upload(filename, mime, raw, t0)
-
-    def api_upload(self, data):
-        t0 = time.time()
-        filename = os.path.basename(str(data.get('filename') or 'file').strip().replace('\\', '/'))[:200] or 'file'
-        mime = str(data.get('mime') or '')
-        raw_b64 = data.get('b64') or ''
-        if not isinstance(raw_b64, str) or not raw_b64.strip(): raise ValueError('missing file data')
-        if raw_b64.startswith('data:'): raw_b64 = raw_b64.split(',', 1)[-1]
-        try: raw = base64.b64decode(raw_b64, validate=False)
-        except Exception: raise ValueError('invalid base64 file data')
-        if len(raw) > MAX_UPLOAD_BYTES:
-            self._send(413, {'ok':False,'error':'That file is too large (%.2f GB). The upload limit is 1 GB.' % (len(raw) / 1073741824.0), 'error_code':'too_large'}); return
-        self._finish_upload(filename, mime, raw, t0)
 
     def _send_chat_replay(self, replay, sid, data):
         if not isinstance(replay, dict):

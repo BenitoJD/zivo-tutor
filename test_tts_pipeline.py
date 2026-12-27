@@ -109,76 +109,9 @@ class TtsPipelineTests(unittest.TestCase):
         with tts_cache.key_flight('other-key'):
             pass
 
-    def test_part_endpoint_shapes_errors_and_cache_quota(self):
-        mid = self._saved_message()
-        calls = []
-        import tutor_app
-        with mock.patch.object(tutor_app, 'synthesize_cached', side_effect=self._fake_synth(calls)):
-            h = FakeHandler('/api/tts?part=0&message_id=%d&speed=1&voice=Mia&lang=en-us' % mid)
-            self.assertTrue(feature_voice.handle_get(h, '/api/tts'))
-            self.assertEqual(h.sent[0], 200)
-            body = h.sent[1]
-            self.assertTrue(body['ok'])
-            self.assertEqual(body['part'], 0)
-            self.assertEqual(body['part_count'], 3)
-            self.assertEqual(body['text'], 'Dr. Rao paid 3.50 dollars.')
-            self.assertTrue(body['audio_b64'])
-            self.assertIn('secs', body); self.assertIn('adur', body)
-            self.assertIn('timing', body); self.assertTrue(body['key'])
-            self.assertEqual(h.quota_calls, [('tts_chars', len('Dr. Rao paid 3.50 dollars.'))])
-            # Second request for the same part is a cache hit and charges zero.
-            h2 = FakeHandler('/api/tts?part=0&message_id=%d&speed=1&voice=Mia&lang=en-us' % mid)
-            self.assertTrue(feature_voice.handle_get(h2, '/api/tts'))
-            self.assertEqual(h2.sent[0], 200)
-            self.assertEqual(h2.quota_calls, [])
-            # Part 1 is a distinct sentence and charges once.
-            h3 = FakeHandler('/api/tts?part=1&message_id=%d&speed=1&voice=Mia&lang=en-us' % mid)
-            self.assertTrue(feature_voice.handle_get(h3, '/api/tts'))
-            self.assertEqual(h3.sent[0], 200)
-            self.assertEqual(h3.sent[1]['text'], 'Next one!')
-            self.assertEqual(h3.sent[1]['part_count'], 3)
-            self.assertEqual(len(h3.quota_calls), 1)
-            # Out of range part is 404 with bounds.
-            h4 = FakeHandler('/api/tts?part=9&message_id=%d' % mid)
-            self.assertTrue(feature_voice.handle_get(h4, '/api/tts'))
-            self.assertEqual(h4.sent[0], 404)
-            self.assertEqual(h4.sent[1]['part_count'], 3)
-            # Malformed part and message id are 400.
-            h5 = FakeHandler('/api/tts?part=-1&message_id=%d' % mid)
-            self.assertTrue(feature_voice.handle_get(h5, '/api/tts'))
-            self.assertEqual(h5.sent[0], 400)
-            h6 = FakeHandler('/api/tts?part=abc&message_id=%d' % mid)
-            self.assertTrue(feature_voice.handle_get(h6, '/api/tts'))
-            self.assertEqual(h6.sent[0], 400)
-            h7 = FakeHandler('/api/tts?part=0&message_id=999999')
-            self.assertTrue(feature_voice.handle_get(h7, '/api/tts'))
-            self.assertEqual(h7.sent[0], 404)
-            # session:message form validates the session prefix.
-            sid = history_db.get_message_for_tts(mid)['session_id']
-            h8 = FakeHandler('/api/tts?part=2&message_id=%s:%d' % (sid, mid))
-            self.assertTrue(feature_voice.handle_get(h8, '/api/tts'))
-            self.assertEqual(h8.sent[0], 200)
-            self.assertEqual(h8.sent[1]['text'], 'Third?')
-            h9 = FakeHandler('/api/tts?part=0&message_id=wrongsid:%d' % mid)
-            self.assertTrue(feature_voice.handle_get(h9, '/api/tts'))
-            self.assertEqual(h9.sent[0], 404)
-            # No part parameter means the legacy GET route handles it.
-            hn = FakeHandler('/api/tts?message_id=%d' % mid)
-            self.assertFalse(feature_voice.handle_get(hn, '/api/tts'))
-        # Quota denial sends the gate response and never synthesizes.
-        with mock.patch.object(tutor_app, 'synthesize_cached', side_effect=AssertionError('should not run')):
-            hq = FakeHandler('/api/tts?part=0&message_id=%d&speed=2' % mid, allow_quota=False)
-            self.assertTrue(feature_voice.handle_get(hq, '/api/tts'))
-            self.assertEqual(hq.sent[0], 429)
-
-    def test_part_synthesis_failure_is_503(self):
-        mid = self._saved_message()
-        import tutor_app
-        with mock.patch.object(tutor_app, 'synthesize_cached', side_effect=RuntimeError('tts offline')):
-            h = FakeHandler('/api/tts?part=0&message_id=%d&voice=Dean&lang=en-us' % mid)
-            self.assertTrue(feature_voice.handle_get(h, '/api/tts'))
-            self.assertEqual(h.sent[0], 503)
-            self.assertIn('Voice synthesis unavailable', h.sent[1]['error'])
+    def test_legacy_tts_synthesis_routes_are_removed(self):
+        self.assertFalse(feature_voice.handle_get(FakeHandler('/api/tts?part=0&message_id=1'), '/api/tts'))
+        self.assertFalse(feature_voice.handle_post_json(FakeHandler('/api/tts'), '/api/tts', {'text': 'Hello'}))
 
     def test_reading_passages_interception_requires_language(self):
         h = FakeHandler('/api/reading/passages')

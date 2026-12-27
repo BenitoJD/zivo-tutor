@@ -91,7 +91,7 @@ seeded.assistant; id.doc1 = seeded.doc1; id.doc2 = seeded.doc2; id.goal = seeded
   const viewport = async (w, h, mobile = false, dpr = 1) => send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: dpr, mobile });
   const waitReady = async () => { for (let k = 0; k < 100; k++) { await sleep(100); try { if ((await ev('document.readyState')) === 'complete' && (await ev('typeof state')) === 'string' && (await ev('typeof ZivoDocs')) === 'object') return true; } catch (e) {} } return false; };
   const load = async (theme = 'light', hash = '') => {
-    await ev("try{localStorage.setItem('zivo-theme'," + JSON.stringify(theme) + ");localStorage.setItem('zivo-voice','on');localStorage.removeItem('zivo-voice-speed');localStorage.setItem('zivo-hands-free','off');localStorage.setItem('zivo-reading-size','md');}catch(e){}");
+    await ev("try{localStorage.setItem('zivo-theme'," + JSON.stringify(theme) + ");localStorage.setItem('zivo-voice','on');localStorage.removeItem('zivo-voice-speed');localStorage.setItem('zivo-hands-free','off');localStorage.removeItem('zivo-reading-prefs');}catch(e){}");
     await send('Page.navigate', { url: APP + '/?qa=roadmap' + hash });
     await waitReady(); await sleep(450);
   };
@@ -200,16 +200,16 @@ seeded.assistant; id.doc1 = seeded.doc1; id.doc2 = seeded.doc2; id.goal = seeded
 
   // ── 4. Practice packs tab ───────────────────────────────────────────
   await ev("document.getElementById('prTab-packs').click()");
-  const packsReady = await waitFor("!!document.getElementById('prPackGenerate') && document.getElementById('prPackDoc') && document.getElementById('prPackDoc').options.length >= 3", 6000);
-  const packs0 = await ev("({ docOpts: [...document.querySelectorAll('#prPackDoc option')].map(o => o.textContent), groups: [...document.querySelectorAll('#prBody .pr-row')].filter(r => /Quiz pack #/.test(r.textContent)).map(r => r.textContent), startDisabled: false })");
-  // validation: empty source -> status error without calling Pi
-  await ev("document.getElementById('prPackGenerate').click()"); await sleep(200);
-  const packErr = await ev("({ text: (document.getElementById('prPackStatus')||{}).textContent, err: /is-error/.test((document.getElementById('prPackStatus')||{}).className || ''), btn: (document.querySelector('#prPackGenerate span')||{}).textContent })");
-  const packPractice = await ev("(async () => { const b = [...document.querySelectorAll('#prBody .pr-row-side .pg-btn')].find(x => /Practice pack/.test(x.textContent)); if (!b) return { ok: false }; b.click(); await new Promise(r => setTimeout(r, 1100)); const s = ZivoExam.state(); return { ok: s.open && s.status === 'active', state: s, title: document.getElementById('examTitle').textContent }; })()");
+  const packsReady = await waitFor("!!document.getElementById('mcqSourceDocs') && document.querySelectorAll('#mcqSourceDocs .mcq-doc-row').length >= 2 && /Seeded cells pack/.test((document.getElementById('prSavedPacksSection')||{}).textContent||'')", 6000);
+  const packs0 = await ev("({ docOpts: [...document.querySelectorAll('#mcqSourceDocs .mcq-doc-name')].map(o => o.textContent), groups: [...document.querySelectorAll('#prSavedPacksSection .mcq-pack-card')].map(r => r.textContent.replace(/\\s+/g, ' ').trim()), startDisabled: false })");
+  // validation: empty source -> status error without calling analyze
+  await ev("document.getElementById('mcqAnalyzeBtn').click()"); await sleep(200);
+  const packErr = await ev("({ text: (document.querySelector('#mcqStepHost .pr-status.is-error')||{}).textContent || '', calls: window.__calls ? 0 : 0 })");
+  const packPractice = await ev("(async () => { const row = [...document.querySelectorAll('#prSavedPacksSection .mcq-pack-card')].find(r => /Seeded cells pack/.test(r.textContent)); const b = row ? [...row.querySelectorAll('.pr-row-side .pg-btn')].find(x => /^Practice$/.test(x.textContent.trim())) : null; if (!b) return { ok: false }; b.click(); for (let i = 0; i < 30; i++) { await new Promise(r => setTimeout(r, 100)); const s = ZivoExam.state(); if (s.open && s.status === 'active' && !s.loading) return { ok: true, state: s, title: document.getElementById('examTitle').textContent }; } return { ok: false }; })()");
   await ev("document.getElementById('examClose').click()"); await sleep(500);
   check('Quiz packs tab loads shelf documents, validates empty input, lists saved packs and starts a practice exam from a pack',
-    packsReady && packs0.docOpts.some(t => /qa-road-notes.png/.test(t)) && packs0.docOpts.some(t => /qa-road-scores.csv/.test(t)) && packs0.groups.some(t => /Quiz pack #/.test(t)) &&
-    packErr.err && /Pick a shelf document|paste/.test(packErr.text) && packPractice.ok && /practice/i.test(packPractice.title || ''), JSON.stringify({ packs0: { docs: packs0.docOpts, groups: packs0.groups }, packErr, packPractice }));
+    packsReady && packs0.docOpts.some(t => /qa-road-notes.png/.test(t)) && packs0.docOpts.some(t => /qa-road-scores.csv/.test(t)) && packs0.groups.some(t => /Seeded cells pack/.test(t)) &&
+    /Choose a shelf document|paste/.test(packErr.text) && packPractice.ok && /practice/i.test(packPractice.title || ''), JSON.stringify({ packs0: { docs: packs0.docOpts, groups: packs0.groups }, packErr, packPractice }));
 
   // ── 5. Study plan + LMS radar + calendar tab ────────────────────────
   await ev("document.getElementById('prTab-plan').click()");
@@ -296,8 +296,8 @@ seeded.assistant; id.doc1 = seeded.doc1; id.doc2 = seeded.doc2; id.goal = seeded
 
   // ── 9. Settings: How I learn + Your data & backups ──────────────────
   await ev("document.querySelector('.side-nav-item[data-page-link=\"settings\"]').click()");
-  const setOk = await waitFor("!!document.getElementById('howILearnCard') && document.querySelectorAll('#dataCardBody .data-block').length >= 5 && document.querySelectorAll('#howILearnCard .style-chip').length >= 15", 8000);
-  const set0 = await ev("({ cards: [...document.querySelectorAll('#pageSettings .pg-card .pg-card-title')].map(t => t.textContent), chips: document.querySelectorAll('#howILearnCard .style-chip').length, goals: [...document.querySelectorAll('#goalList .goal-name')].map(g => g.textContent), note: document.getElementById('styleNote').textContent, dataBlocks: [...document.querySelectorAll('#dataCardBody .data-block h3')].map(h => h.textContent), summary: (document.getElementById('dataSummaryLine')||{}).textContent, backupRows: document.querySelectorAll('#dataBackupList .backup-row').length, retention: document.getElementById('dataRetentionSelect').value, handsfreeStatus: document.getElementById('setHandsFreeStatus').textContent, readingBtns: [...document.querySelectorAll('[data-reading-choice]')].map(b => b.textContent), profileCard: !!document.getElementById('profileCard') })");
+  const setOk = await waitFor("!!document.getElementById('howILearnCard') && !!document.getElementById('zrcReadingCard') && document.querySelectorAll('#dataCardBody .data-block').length >= 5 && document.querySelectorAll('#howILearnCard .style-chip').length >= 15", 8000);
+  const set0 = await ev("({ cards: [...document.querySelectorAll('#pageSettings .pg-card .pg-card-title')].map(t => t.textContent), chips: document.querySelectorAll('#howILearnCard .style-chip').length, goals: [...document.querySelectorAll('#goalList .goal-name')].map(g => g.textContent), note: document.getElementById('styleNote').textContent, dataBlocks: [...document.querySelectorAll('#dataCardBody .data-block h3')].map(h => h.textContent), summary: (document.getElementById('dataSummaryLine')||{}).textContent, backupRows: document.querySelectorAll('#dataBackupList .backup-row').length, retention: document.getElementById('dataRetentionSelect').value, handsfreeStatus: document.getElementById('setHandsFreeStatus').textContent, readingCard: !!document.getElementById('zrcReadingCard'), readChoices: document.querySelectorAll('#zrcReadingCard .zrc-opt').length, profileCard: !!document.getElementById('profileCard') })");
   // style chip click
   await ev("document.querySelector('.style-chip[data-style-field=reading_level][data-style-value=simple]').click()");
   const styleOk = await waitFor("document.querySelector('.style-chip[data-style-field=reading_level][data-style-value=simple]').classList.contains('is-on') && /simple/i.test(document.getElementById('styleNote').textContent)", 5000);
@@ -332,7 +332,7 @@ seeded.assistant; id.doc1 = seeded.doc1; id.doc2 = seeded.doc2; id.goal = seeded
   await waitFor("/every chat is kept/.test((document.getElementById('dataPanelStatus')||{}).textContent || '')", 5000);
   const expLinks = await ev("(async () => { const md = await fetch('/api/data/export?format=md'); const js = await fetch('/api/data/export?format=json'); const m = await md.text(); const j = await js.json(); return { mdStatus: md.status, mdHasTitle: /# Zivo data export/.test(m), mdHasNotes: /qa-road-notes/.test(m), jsonStatus: js.status, tables: Object.keys(j.tables || {}).length }; })()");
   check('How I learn card saves style chips to the profile and adds goal spaces; settings keeps 11 cards in order',
-    setOk && set0.cards.length === 11 && set0.chips >= 18 && set0.goals.includes('Biology final') && set0.handsfreeStatus.length > 10 && set0.readingBtns.length === 3 && set0.profileCard &&
+    setOk && set0.cards.length === 11 && set0.chips >= 18 && set0.goals.includes('Biology final') && set0.handsfreeStatus.length > 10 && set0.readingCard && set0.readChoices === 22 && set0.profileCard &&
     styleOk && styleDb.reading_level === 'simple' && goalAddOk, JSON.stringify({ set0, styleOk, styleDb, goalAddOk }));
   check('Your data & backups creates a verified backup listed with download/merge/replace actions, asks typed RESTORE for replace, cleans temporary files, saves retention and exports JSON/Markdown',
     set0.dataBlocks.length >= 6 && /Local PostgreSQL/.test(set0.summary || '') && bkOk && bkInfo.rows >= 1 && /Download|Merge|Replace all/.test(bkInfo.first || '') && bkInfo.links.some(h => /\/api\/data\/export\?format=json/.test(h || '')) && bkInfo.links.some(h => /format=md/.test(h || '')) &&

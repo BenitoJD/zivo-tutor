@@ -111,4 +111,4 @@ Run it alongside the existing suites:
 ZIVO_URL=http://127.0.0.1:8788 ZIVO_DATABASE_URL=postgresql:///zivo_tutor_test node qa_flat.js
 ```
 
-`qa_codereview.js` covers the flat code review block in every state (marked, wrong, solved, revealed, Light, Dark, 390 px and 280 px) alongside its full interaction and persistence checks.
+`qa_verify.js` covers the flat Check-the-AI card in every state (verdict-first check, sound, buggy explain, fix stage, revealed, Light, Dark, 390 px and 280 px) alongside its full interaction and persistence checks.

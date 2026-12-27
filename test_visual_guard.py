@@ -12,8 +12,10 @@ from unittest import mock
 from urllib.parse import parse_qs, urlparse
 
 os.environ.setdefault('ZIVO_DATABASE_URL', 'postgresql:///zivo_tutor_test')
+import feature_eta_async
 import learning_blocks as lb
 import tutor_app
+import upload_service
 import history_db
 from diagram_harness import _write_request
 
@@ -445,7 +447,6 @@ class UploadLimitTests(unittest.TestCase):
     def test_limits_are_one_gigabyte_in_client_ingest_and_server(self):
         self.assertEqual(tutor_app.MAX_UPLOAD_BYTES, 1024 * 1024 * 1024)
         self.assertEqual(tutor_app.MAX_UPLOAD_BYTES, lesson_ingest_max())
-        self.assertGreaterEqual(tutor_app.MAX_UPLOAD_JSON_BYTES, 1_400_000_000)
         self.assertEqual(tutor_app.MAX_JSON_BODY_BYTES, 50_000_000)
         js = (Path(__file__).resolve().parent / 'web' / 'upload.js').read_text(encoding='utf-8')
         self.assertIn('maxFileBytes: 1024 * 1024 * 1024', js)
@@ -453,60 +454,96 @@ class UploadLimitTests(unittest.TestCase):
         self.assertNotIn('maxFileBytes: 20 * 1024 * 1024', js)
         self.assertNotIn('readFileBase64', js)
 
-    def test_raw_binary_upload_streams_to_extraction(self):
-        body = b'Hello raw upload world.\nSecond line.'
-        h = _FakeHandler()
-        h.path = '/api/upload?filename=notes.txt&mime=text%2Fplain'
-        h.headers = {'Content-Length': str(len(body)), 'Content-Type': 'text/plain'}
-        h.rfile = io.BytesIO(body)
-        h.close_connection = False
-        h._finish_upload = lambda filename, mime, raw, t0: tutor_app.H._finish_upload(h, filename, mime, raw, t0)
-        q = parse_qs(urlparse(h.path).query)
-        tutor_app.H.api_upload_raw(h, len(body), q)
-        code, payload = h.sent
-        self.assertEqual(code, 200, payload)
-        self.assertEqual(payload['filename'], 'notes.txt')
-        self.assertEqual(payload['format'], 'txt')
-        self.assertEqual(payload['bytes'], len(body))
-        self.assertIn('Hello raw upload world.', payload['preview'])
-        rec = tutor_app.attachments.get(payload['id'])
-        self.assertIsNotNone(rec)
-        self.assertIn('Second line.', rec['text'])
-        tutor_app.attachments.pop(payload['id'], None)
+    def _upload_handler(self, path, body=b"", content_length=None, content_type="application/octet-stream"):
+        class _UploadHandler:
+            def __init__(self):
+                self.path = path
+                self.headers = {
+                    "Content-Length": str(len(body) if content_length is None else content_length),
+                    "Content-Type": content_type,
+                }
+                self.rfile = io.BytesIO(body)
+                self.close_connection = False
+                self.sent = None
+
+            def _send(self, code, payload, extra_headers=None):
+                self.sent = (code, payload)
+
+            def _current_user(self):
+                return None
+
+        return _UploadHandler()
+
+    def test_raw_binary_upload_queues_eta_document_job(self):
+        body = b"Hello raw upload world.\nSecond line."
+        h = self._upload_handler("/api/upload?filename=notes.txt&mime=text%2Fplain", body=body, content_type="text/plain")
+        stored = {}
+        import object_store
+
+        def fake_put_file(key, src, **_kwargs):
+            stored["key"] = key
+            stored["bytes"] = Path(src).read_bytes()
+            return "s3://bucket/" + key
+
+        job = type("J", (), {"id": "job-1", "status": type("S", (), {"value": "queued"})()})()
+        with mock.patch.object(object_store, "put_file", side_effect=fake_put_file), \
+             mock.patch.object(feature_eta_async, "submit_upload_doc_job", return_value=job) as submit:
+            self.assertTrue(feature_eta_async.handle_post_raw(h, "/api/upload"))
+        self.assertEqual(h.sent[0], 202)
+        payload = h.sent[1]
+        self.assertTrue(payload["ok"])
+        self.assertEqual(payload["kind"], "document")
+        self.assertEqual(payload["job_id"], "job-1")
+        self.assertEqual(payload["filename"], "notes.txt")
+        self.assertEqual(payload["bytes"], len(body))
+        self.assertEqual(stored["bytes"], body)
+        self.assertEqual(submit.call_args.kwargs["object_key"], stored["key"])
+        self.assertEqual(submit.call_args.kwargs["mime"], "text/plain")
 
     def test_raw_upload_over_limit_returns_413_without_reading(self):
-        h = _FakeHandler()
-        h.path = '/api/upload?filename=huge.pdf&mime=application%2Fpdf'
-        h.headers = {'Content-Length': str(tutor_app.MAX_UPLOAD_BYTES + 1)}
-        h.rfile = io.BytesIO(b'')
-        h.close_connection = False
-        q = parse_qs(urlparse(h.path).query)
-        tutor_app.H.api_upload_raw(h, tutor_app.MAX_UPLOAD_BYTES + 1, q)
+        h = self._upload_handler("/api/upload?filename=huge.pdf&mime=application%2Fpdf",
+                                 content_length=tutor_app.MAX_UPLOAD_BYTES + 1,
+                                 content_type="application/pdf")
+        self.assertTrue(feature_eta_async.handle_post_raw(h, "/api/upload"))
         code, payload = h.sent
         self.assertEqual(code, 413)
-        self.assertEqual(payload['error_code'], 'too_large')
-        self.assertIn('1 GB', payload['error'])
+        self.assertEqual(payload["error_code"], "too_large")
+        self.assertIn("GB", payload["error"])
         self.assertTrue(h.close_connection)
         self.assertEqual(h.rfile.tell(), 0)
 
-    def test_legacy_json_upload_too_large_and_text_upload_ok(self):
-        def upload_handler():
-            h = _FakeHandler()
-            h._finish_upload = lambda filename, mime, raw, t0: tutor_app.H._finish_upload(h, filename, mime, raw, t0)
-            return h
-        h = upload_handler()
-        tutor_app.H.api_upload(h, {'filename': 'j.txt', 'mime': 'text/plain', 'b64': base64.b64encode(b'JSON path works.').decode()})
-        self.assertEqual(h.sent[0], 200, h.sent[1])
-        self.assertEqual(h.sent[1]['bytes'], len(b'JSON path works.'))
-        tutor_app.attachments.pop(h.sent[1]['id'], None)
-        h2 = upload_handler()
-        with mock.patch.object(tutor_app, 'ingest_extract_text', return_value={'ok': False, 'error': 'That file is 1.2 GB; the upload limit is 1.0 GB.', 'error_code': 'too_large'}):
-            tutor_app.H.api_upload(h2, {'filename': 'huge.pdf', 'mime': 'application/pdf', 'b64': 'JVBERg=='})
-        self.assertEqual(h2.sent[0], 413)
-        self.assertEqual(h2.sent[1]['error_code'], 'too_large')
-        h3 = upload_handler()
-        with self.assertRaises(ValueError):
-            tutor_app.H.api_upload(h3, {'filename': 'x.pdf', 'mime': 'application/pdf', 'b64': ''})
+    def test_document_upload_json_queues_eta_job(self):
+        h = self._upload_handler("/api/upload")
+        import object_store
+
+        job = type("J", (), {"id": "job-json", "status": type("S", (), {"value": "queued"})()})()
+        with mock.patch.object(object_store, "put_bytes", return_value="s3://bucket/k") as put, \
+             mock.patch.object(feature_eta_async, "submit_upload_doc_job", return_value=job) as submit:
+            self.assertTrue(feature_eta_async.handle_post_json(
+                h, "/api/upload",
+                {"filename": "notes.txt", "mime": "text/plain", "b64": base64.b64encode(b"JSON path works.").decode()},
+            ))
+        self.assertEqual(h.sent[0], 202)
+        self.assertEqual(h.sent[1]["job_id"], "job-json")
+        self.assertEqual(h.sent[1]["kind"], "document")
+        put.assert_called_once()
+        submit.assert_called_once()
+
+    def test_upload_service_extracts_and_saves_on_cpu_worker(self):
+        extracted = {"ok": True, "text": "Hello extracted text.", "meta": {"format": "txt", "pages": 1}, "truncated": False}
+        rec = {"id": "doc-1", "filename": "notes.txt", "chars": 20, "truncated": False, "format": "txt"}
+        with mock.patch.object(upload_service.history_db, "find_document_by_sha256", return_value=None), \
+             mock.patch.object(upload_service.file_ingest, "extract_text", return_value=extracted), \
+             mock.patch.object(upload_service.history_db, "save_document", return_value={"document": {"id": "doc-1", "collection_id": None}}), \
+             mock.patch.object(upload_service, "_store_attachment", return_value=rec):
+            status, body = upload_service.finish_upload_record("notes.txt", "text/plain", b"Hello extracted text.")
+        self.assertEqual(status, 200)
+        self.assertTrue(body["ok"])
+        self.assertEqual(body["id"], "doc-1")
+        self.assertEqual(body["document_id"], "doc-1")
+        self.assertEqual(body["format"], "txt")
+        self.assertEqual(body["bytes"], len(b"Hello extracted text."))
+        self.assertIn("Hello extracted text.", body["preview"])
 
 
 def lesson_ingest_max():

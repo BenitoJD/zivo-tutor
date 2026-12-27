@@ -357,7 +357,7 @@ Request (backward compatible):
 ### 8.2 Client/server parity
 - Run the same evaluation matrix through Python `evaluate_code_review` and JS `crEvaluateLocal`; 100% agreement on status/reason/explain_pass/attempts. If local cannot match, stop local scoring and rely on the server response while keeping the optimistic UI only for selection.
 
-### 8.3 Browser QA (`qa_codereview.js` extended or `qa_verify_v2.js`)
+### 8.3 Browser QA (`qa_verify.js` extended or `qa_verify.js`)
 Part A mocked + Part B real Postgres fixture + Part C responsive, zero console errors, cleanup verified:
 - Sound card: Looks right + why solves; buggy choice is false_alarm with no line marking; marks on sound rejected.
 - Buggy card: correct verdict + line + why solves; correct verdict + filler reason returns missing_reason and stays retryable; wrong verdict; wrong/extra/partial/missing feedback; reveal locks and preserves learner marks/choice visibly.
@@ -390,7 +390,7 @@ Part A mocked + Part B real Postgres fixture + Part C responsive, zero console e
 2. `history_db.py` / `tutor_app.py` / `ledger_db.py`: state v2 fields (`verdict_choice`, `verdict_ok`, explained score/pass, confidence, timestamps, first_try, hinted, fix_seen, reported, trail, fp), `/api/code_review` action report/help/confidence/verdict, trail persistence, legacy cleaner, ledger parity, report windowing by `last_at`, edit/regenerate carry-forward.
 3. Client `web/index.html`: verdict-first card (Looks right / Has a bug / Not sure), optional confidence, reason gate incl. sound branch, range marking + keyboard grid, focus-safe result, preserved marks on reveal, non-color badges, wrap/mobile/sticky verdict, neutral TTS guard and "Hear code"; mirror `crEvaluateLocal`; history hydration; copy/download updates.
 4. Fix `LESSON.flaw`: allow `buggy: -1` / `verdict: sound|flawed`, normalize and grade sound with a reason, update `mountFlawCard` so "No flaw" can actually win.
-5. Curated Verify Deck (24-30 cards, 35-50% sound, Python/JS/SQL, bug families, key points) + golden corpus loader tests + extended `qa_codereview.js` acceptance matrix. Add sample cards to review/ledger seeding.
+5. Curated Verify Deck (24-30 cards, 35-50% sound, Python/JS/SQL, bug families, key points) + golden corpus loader tests + extended `qa_verify.js` acceptance matrix. Add sample cards to review/ledger seeding.
 6. Independent static Pi gate (new `code_verify` coach kind), neutral caption guard, prompt/route updates, one repair then downgrade, `check_meta` provenance, report action, feature flags/kill switch, `/api/health` capability.
 7. Spoiler-safe MCP filter for codereview answers and `/api/learning/lesson` route token rules. (Small, closes an active leak.)
 
