@@ -121,7 +121,9 @@ class CodeVerifyPureTests(unittest.TestCase):
         missing_reason = lb.evaluate_code_review_v2(buggy, action='check', verdict_choice='buggy', marked=[2], explanation='it is wrong')
         self.assertEqual((missing_reason['status'], missing_reason['reason']), ('wrong', 'missing_reason'))
         solved_bug = lb.evaluate_code_review_v2(buggy, action='check', verdict_choice='buggy', marked=[2], explanation=_reason(buggy), confidence='sure')
-        self.assertEqual((solved_bug['status'], solved_bug['reason'], solved_bug['stage']), ('solved', 'exact', 'done'))
+        self.assertEqual((solved_bug['status'], solved_bug['reason'], solved_bug['stage']), ('solved', 'exact', 'fix'))
+        fixed_bug = lb.evaluate_code_review_v2(buggy, prev=solved_bug, action='fix', fix_mode='edit', fix_input=buggy['fix'])
+        self.assertEqual((fixed_bug['status'], fixed_bug['stage'], fixed_bug['fix_ok']), ('solved', 'done', True))
         revealed = lb.evaluate_code_review_v2(buggy, action='reveal', verdict_choice='buggy', marked=[2], explanation='unsure note')
         self.assertEqual((revealed['status'], revealed['reason'], revealed['stage']), ('revealed', 'revealed', 'done'))
         self.assertEqual(revealed['marked'], [2])
@@ -184,29 +186,43 @@ class CodeVerifyPureTests(unittest.TestCase):
     def test_classify_request_language_pref_precedence(self):
         self.assertIsNone(code_verify.classify_request('Why does ice float?', None, {}, None))
         self.assertIsNone(code_verify.classify_request('Can I practice finding bugs in code?', None, {}, None))
-        ask = code_verify.classify_request('Check this code.', None, {}, None)
+        ask = code_verify.classify_request('Give me a practice code check.', None, {}, None)
         self.assertTrue(ask['ask_language'])
-        py = code_verify.classify_request('Check this Python code.', None, {}, None)
+        py = code_verify.classify_request('Give me a Python practice code check.', None, {}, None)
         self.assertEqual((py['language'], py['task'], py['ask_language']), ('Python', 'check', False))
+        self.assertFalse(py['needs_code'])
+        deictic = code_verify.classify_request('Fix this Java code.', None, {}, None)
+        self.assertEqual((deictic['language'], deictic['task']), ('Java', 'fix'))
+        self.assertTrue(deictic['needs_code'])
+        deictic_check = code_verify.classify_request('Check this Python code.', None, {}, None)
+        self.assertTrue(deictic_check['needs_code'])
         fix = code_verify.classify_request('Give me a code snippet to fix.', None, {'code': {'lang': 'SQL', 'level': 'stretch'}}, None)
         self.assertEqual((fix['language'], fix['task'], fix['level']), ('SQL', 'fix', 'stretch'))
-        payload = code_verify.classify_request('Check this code.', {'language': 'JavaScript', 'task': 'fix', 'level': 'intro'}, {'code': {'lang': 'Python'}}, None)
+        payload = code_verify.classify_request('Give me a practice code check.', {'language': 'JavaScript', 'task': 'fix', 'level': 'intro'}, {'code': {'lang': 'Python'}}, None)
         self.assertEqual((payload['language'], payload['task'], payload['level']), ('JavaScript', 'fix', 'intro'))
-        java = code_verify.classify_request('Check my Java code.', None, {}, None)
+        java = code_verify.classify_request('Give me a Java practice code check.', None, {}, None)
         self.assertFalse(java['ask_language'])
         self.assertEqual((java['language'], java['unsupported']), ('Java', ''))
-        cpp = code_verify.classify_request('Check this C++ code.', None, {}, None)
+        cpp = code_verify.classify_request('Give me a C++ practice code check.', None, {}, None)
         self.assertEqual((cpp['language'], cpp['ask_language']), ('C++', False))
-        rust = code_verify.classify_request('Fix this Rust code.', None, {}, None)
+        rust = code_verify.classify_request('Give me a Rust practice code fix.', None, {}, None)
         self.assertEqual((rust['language'], rust['task']), ('Rust', 'fix'))
-        rust_pref = code_verify.classify_request('Check this code.', None, {'code': {'lang': 'TypeScript'}}, None)
+        rust_pref = code_verify.classify_request('Give me a practice code check.', None, {'code': {'lang': 'TypeScript'}}, None)
         self.assertEqual(rust_pref['language'], 'TypeScript')
-        mix = code_verify.classify_request('Check this code.', None, {'code': {'lang': 'mix'}}, {'verify': {'last_language': 'Python'}})
+        mix = code_verify.classify_request('Give me a practice code check.', None, {'code': {'lang': 'mix'}}, {'verify': {'last_language': 'Python'}})
         self.assertIn(mix['language'], code_verify.available_languages())
         self.assertNotEqual(mix['language'], 'Python')
         for _ in range(8):
-            again = code_verify.classify_request('Check this code.', None, {'code': {'lang': 'mix'}}, {'verify': {'last_language': 'Python'}})
+            again = code_verify.classify_request('Give me a practice code check.', None, {'code': {'lang': 'mix'}}, {'verify': {'last_language': 'Python'}})
             self.assertNotEqual(again['language'], 'Python')
+        fenced = code_verify.classify_request('Check this code:\n```python\ndef f(x):\n    return x + 1\n```', None, {}, None)
+        self.assertTrue(fenced['pasted'])
+        self.assertEqual(fenced['language'], 'Python')
+        self.assertFalse(fenced['needs_code'])
+        unfenced = code_verify.classify_request('Fix this Java code:\npublic int add(int a, int b) {\n  return a - b;\n}', None, {}, None)
+        self.assertTrue(unfenced['pasted'])
+        self.assertEqual(unfenced['language'], 'Java')
+        self.assertIn('return a - b', unfenced['pasted_code'])
 
     def test_author_payload_mutation_roundtrip_and_gate(self):
         author = {
@@ -215,6 +231,7 @@ class CodeVerifyPureTests(unittest.TestCase):
             'prompt': 'This should return the last item of a non-empty list. Does it meet that contract?',
             'reference_code': 'def last_item(items):\n    return items[len(items) - 1]',
             'checks': [{'input': '[1, 2]', 'expected': '2'}, {'input': '[9]', 'expected': '9'}],
+            'trace_cases': [{'input': '[1, 2]', 'steps': [{'line': 2, 'vars': [{'name': 'len(items)', 'value': '2'}], 'note': 'Index 2 is past the end.'}]}],
             'mutation': {'family': 'boundary', 'line': 2, 'from': 'len(items) - 1', 'to': 'len(items)'},
             'explanation': 'len(items) is one past the last valid index, so it raises IndexError.',
             'key_points': ['len(items) is one past the last valid index', 'valid indexes stop at len(items) - 1'],
@@ -231,7 +248,7 @@ class CodeVerifyPureTests(unittest.TestCase):
         self.assertIsNone(code_verify.apply_author_payload(bad, spec)[0])
         seq = [
             author,
-            {'verdict': 'buggy', 'line': 2, 'line_end': 2, 'confidence': 'high', 'ambiguity_reason': ''},
+            {'verdict': 'buggy', 'line': 2, 'line_end': 2, 'confidence': 'high', 'ambiguity_reason': '', 'trace_ok': True},
         ]
         with mock.patch.object(code_verify, '_coach_json', side_effect=seq):
             live = code_verify.generate_live_card(dict(spec, session_id='live-1'), {})
@@ -247,6 +264,7 @@ class CodeVerifyPureTests(unittest.TestCase):
             'prompt': 'This method should add all values in the array. Does it meet the contract?',
             'reference_code': 'int sum(int[] a) {\n    int total = 0;\n    for (int n : a) total += n;\n    return total;\n}',
             'checks': [{'input': '[1,2,3]', 'expected': '6'}, {'input': '[]', 'expected': '0'}],
+            'trace_cases': [{'input': '[1,2,3]', 'steps': [{'line': 2, 'vars': [{'name': 'total', 'value': '1'}], 'note': 'Starts at 1.'}]}],
             'mutation': {'family': 'data_state', 'line': 2, 'from': 'int total = 0', 'to': 'int total = 1'},
             'explanation': 'total starts at 1 so every sum is one too high.',
             'key_points': ['total starts at 1 instead of 0', 'every sum is off by one'],
@@ -256,12 +274,100 @@ class CodeVerifyPureTests(unittest.TestCase):
         spec = {'language': 'Java', 'task': 'check', 'level': 'core', 'required_verdict': 'buggy',
                 'session_id': 'mock-java-1'}
         seq = [author, {'verdict': 'buggy', 'line': 2, 'line_end': 2, 'confidence': 'high',
-                        'ambiguity_reason': ''}]
+                        'ambiguity_reason': '', 'trace_ok': True}]
         with mock.patch.object(code_verify, '_coach_json', side_effect=seq):
             live = code_verify.generate_live_card(spec, {})
         self.assertIsNotNone(live)
         self.assertEqual(live['block']['language'], 'Java')
         self.assertEqual(live['block']['code'].split('\n')[1].strip(), 'int total = 1;')
+
+    def test_trace_cases_validation_projection_and_deck_validator(self):
+        self.assertEqual(code_verify.validate_deck(), [])
+        deck = code_verify.load_deck()
+        self.assertGreaterEqual(len(deck), 18)
+        self.assertTrue(all(entry['block'].get('trace_cases') for entry in deck))
+        block = _deck_card('Python', 'check', 'buggy')
+        self.assertTrue(block.get('trace_cases'))
+        pre = code_verify.project_block(block, None)
+        self.assertIn('trace_cases', pre)
+        self.assertEqual(pre['trace_cases'][0]['input'], block['trace_cases'][0]['input'])
+        bad = json.loads(json.dumps(block))
+        bad['trace_cases'] = [{'input': '[1]', 'steps': [{'line': 99, 'vars': [{'name': 'x', 'value': '1'}], 'note': 'bad'}]}]
+        self.assertIsNone(lb.normalize_study_block(bad)[0])
+        bad2 = json.loads(json.dumps(block))
+        bad2['trace_cases'] = [{'input': '[1]', 'steps': [{'line': 1, 'vars': [], 'note': ''}]}]
+        self.assertIsNone(lb.normalize_study_block(bad2)[0])
+
+    def test_classify_required_verdict_and_secret_screen(self):
+        sound = code_verify.classify_request('Code Sense 1 of 4: Give me a sound Python practice code check.', None, {}, None)
+        self.assertEqual((sound['language'], sound['required_verdict']), ('Python', 'sound'))
+        buggy = code_verify.classify_request('Code Sense 2 of 4: Give me a buggy Java practice code check.', None, {}, None)
+        self.assertEqual((buggy['language'], buggy['required_verdict']), ('Java', 'buggy'))
+        secret = code_verify.classify_request('Check this code:\n```python\nAPI_KEY = "sk-1234567890abcdefghijklmnop"\n```', None, {}, None)
+        self.assertTrue(secret.get('pasted_secret'))
+        self.assertFalse(secret.get('pasted'))
+
+    def test_pool_feedback_flags_and_family_helpers(self):
+        block = _deck_card('Python', 'fix', 'buggy')
+        state = code_verify.update_verify_state_after_card({}, block, source='generated')
+        self.assertTrue(state['pool'])
+        entry = state['pool'][0]
+        self.assertNotIn('block', entry)
+        for key in ('verdict', 'line', 'explanation', 'fix', 'fix_options', 'accepted_fixes', 'checks'):
+            self.assertNotIn(key, entry)
+        legacy = {'verify': {'pool': [{'fp': 'abc', 'block': block, 'v': 1}]}}
+        pub = code_verify.verify_state_public(legacy)
+        self.assertNotIn('block', pub['pool'][0])
+        for key in ('verdict', 'line', 'explanation', 'fix', 'fix_options'):
+            self.assertNotIn(key, pub['pool'][0])
+        sound = _deck_card('Python', 'check', 'sound')
+        wrong = lb.evaluate_code_review_v2(sound, action='check', verdict_choice='sound', explanation='xx')
+        fb = code_verify.judge_feedback(sound, wrong)
+        self.assertIn('covered', fb)
+        self.assertIn('missed_count', fb)
+        self.assertNotIn('missed', fb)
+        wit = code_verify.witness_payload(sound, wrong)
+        self.assertTrue(wit and wit['input'] and wit['expected'])
+        with mock.patch.dict(os.environ, {'ZIVO_VERIFY_GATE': '0'}):
+            self.assertIsNone(code_verify.generate_live_card(
+                {'language': 'Rust', 'task': 'check', 'level': 'core', 'session_id': 'flag-gate'},
+                {}))
+        with mock.patch.dict(os.environ, {'ZIVO_VERIFY_FIX': '0'}):
+            spec = code_verify.classify_request('Give me a Rust practice code fix.', None, {}, None)
+            self.assertEqual(spec['task'], 'check')
+        fam_state = code_verify.record_family_outcome(
+            {}, {'bug_family': 'boundary', 'status': 'wrong', 'first_attempt': True, 'fix_ok': False})
+        self.assertEqual(fam_state['families']['boundary']['wrong'], 1)
+        weak = code_verify.classify_request(
+            'Give me another practice code check.', None, {'code': {'lang': 'Python'}},
+            {'verify': fam_state})
+        self.assertEqual(weak['family'], 'boundary')
+
+    def test_review_pasted_code_uses_blind_gate(self):
+        message = 'Check this code:\n```python\ndef total(xs):\n    return sum(xs) + 1\n```'
+        spec = code_verify.classify_request(message, None, {}, None)
+        self.assertTrue(spec['pasted'])
+        self.assertEqual(spec['language'], 'Python')
+        paste = {
+            'verdict': 'buggy', 'line': 2, 'line_end': 2,
+            'title': 'Check your sum', 'prompt': 'This should return the sum of a list.',
+            'explanation': 'Adding 1 makes every total one too high.',
+            'key_points': ['the extra 1 makes the total too high', 'the contract asks for plain sum'],
+            'hint': 'Look at the return line.', 'fix': 'return sum(xs)',
+            'bug_family': 'numeric_text',
+            'checks': [{'input': '[1, 2]', 'expected': '3'}],
+            'trace_cases': [{'input': '[1, 2]', 'steps': [{'line': 2, 'vars': [{'name': 'result', 'value': '4'}], 'note': 'Adds an extra 1.'}]}],
+        }
+        verifier = {'verdict': 'buggy', 'line': 2, 'line_end': 2, 'confidence': 'high', 'ambiguity_reason': '', 'trace_ok': True}
+        with mock.patch.object(code_verify, '_coach_json', side_effect=[paste, verifier]) as coach:
+            picked, err = code_verify.review_pasted_code(
+                message, spec['pasted_code'], spec['language'], spec)
+        self.assertFalse(err)
+        self.assertIsNotNone(picked)
+        self.assertEqual(picked['source'], 'pasted')
+        self.assertEqual(picked['block']['check_meta']['source'], 'pasted')
+        self.assertEqual(picked['block']['line'], 2)
+        self.assertEqual(coach.call_args_list[0][0][0], 'code_review_paste')
 
     def test_live_generation_avoids_recent_duplicates_and_reports_progress(self):
         author = {
@@ -270,6 +376,7 @@ class CodeVerifyPureTests(unittest.TestCase):
             'prompt': 'This should return the sum of a non-empty list. Does it meet that contract?',
             'reference_code': 'def total(nums):\n    return sum(nums)',
             'checks': [{'input': '[1, 2]', 'expected': '3'}, {'input': '[4]', 'expected': '4'}],
+            'trace_cases': [{'input': '[1, 2]', 'steps': [{'line': 2, 'vars': [{'name': 'result', 'value': '4'}], 'note': 'Adds an extra 1.'}]}],
             'mutation': {'family': 'numeric_text', 'line': 2, 'from': 'sum(nums)', 'to': 'sum(nums) + 1'},
             'explanation': 'Adding 1 makes every total one too high.',
             'key_points': ['the total adds an extra 1', 'the contract asks for the plain sum'],
@@ -282,12 +389,13 @@ class CodeVerifyPureTests(unittest.TestCase):
                      mutation={'family': 'data_state', 'line': 2, 'from': 'out = 1', 'to': 'out = 0'},
                      explanation='Starting at 0 keeps every product at 0.',
                      key_points=['out starts at 0 instead of 1', 'every product becomes 0'],
-                     fix='    out = 1', checks=[{'input': '[2, 3]', 'expected': '6'}, {'input': '[5]', 'expected': '5'}])
+                     fix='    out = 1', checks=[{'input': '[2, 3]', 'expected': '6'}, {'input': '[5]', 'expected': '5'}],
+                     trace_cases=[{'input': '[2, 3]', 'steps': [{'line': 2, 'vars': [{'name': 'out', 'value': '0'}], 'note': 'Starts at 0.'}]}])
         vstate = {'pool': [{'block': {'title': 'Old', 'prompt': author['prompt'], 'verdict': 'buggy'}}]}
         spec = {'language': 'Python', 'task': 'check', 'level': 'intro', 'required_verdict': 'buggy',
                 'session_id': 'mock-dedupe-1'}
         seq = [author, fresh, {'verdict': 'buggy', 'line': 2, 'line_end': 2, 'confidence': 'high',
-                               'ambiguity_reason': ''}]
+                               'ambiguity_reason': '', 'trace_ok': True}]
         progress = []
         with mock.patch.object(code_verify, '_coach_json', side_effect=seq) as coach:
             live = code_verify.generate_live_card(spec, vstate, on_progress=progress.append)
@@ -414,7 +522,7 @@ class CodeVerifyHistoryTests(HistoryDbBase):
         h = _FakeHandler()
         # No language pref yet -> asks language and never calls Pi.
         with mock.patch.object(tutor_app, 'run_tutor_turn', side_effect=AssertionError('Pi should not run')) as rt:
-            tutor_app.H.api_chat(h, {'session_id': sid, 'text': 'Check this code.'})
+            tutor_app.H.api_chat(h, {'session_id': sid, 'text': 'Give me a practice code check.'})
         self.assertEqual(h.sent[0], 200, h.sent)
         self.assertTrue(h.sent[1].get('verify_language_ask'))
         self.assertEqual(h.sent[1]['blocks'], [])
@@ -422,7 +530,7 @@ class CodeVerifyHistoryTests(HistoryDbBase):
         with mock.patch.object(code_verify, 'generate_live_card', return_value=None):
             h2 = _FakeHandler()
             with mock.patch.object(tutor_app, 'run_tutor_turn', side_effect=AssertionError('Pi should not run')):
-                tutor_app.H.api_chat(h2, {'session_id': sid, 'text': 'Check this Python code.'})
+                tutor_app.H.api_chat(h2, {'session_id': sid, 'text': 'Give me a Python practice code check.'})
             body = h2.sent[1]
             self.assertEqual(h2.sent[0], 200, body)
             self.assertEqual(body['verify']['language'], 'Python')
@@ -436,7 +544,7 @@ class CodeVerifyHistoryTests(HistoryDbBase):
             # Second check in the same session falls back to the next curated card.
             h3 = _FakeHandler()
             with mock.patch.object(tutor_app, 'run_tutor_turn', side_effect=AssertionError('Pi should not run')):
-                tutor_app.H.api_chat(h3, {'session_id': sid, 'text': 'Another Python code check.'})
+                tutor_app.H.api_chat(h3, {'session_id': sid, 'text': 'Give me another Python practice code check.'})
             self.assertEqual(h3.sent[0], 200)
             self.assertEqual(len(h3.sent[1]['blocks']), 1)
 
@@ -479,11 +587,63 @@ class CodeVerifyHistoryTests(HistoryDbBase):
                 os.environ['ZIVO_CODE_LANGS_LIVE'] = old_live
             code_languages.reset_cache()
 
+    def test_v2_feedback_witness_and_unified_fix_stage(self):
+        block = _deck_card('Python', 'check', 'buggy')
+        r = history_db.save_turn('cv-feedback-1', 'Give me a Python practice code check.', 'Check this code.', blocks=[block])
+        mid = r['assistant_message_id']
+        wrong = history_db.save_code_review('cv-feedback-1', mid, 0, [block['line']], 'it is wrong',
+                                            'check', verdict_choice='buggy')
+        self.assertEqual(wrong['state']['reason'], 'missing_reason')
+        self.assertIn('judge_feedback', wrong)
+        self.assertNotIn('missed', wrong['judge_feedback'])
+        self.assertGreaterEqual(wrong['judge_feedback']['missed_count'], 1)
+        self.assertIn('witness', wrong)
+        self.assertTrue(wrong['witness']['input'])
+        self.assertFalse(wrong['locked'])
+        solved = history_db.save_code_review('cv-feedback-1', mid, 0, [block['line']], _reason(block),
+                                             'check', verdict_choice='buggy')
+        self.assertEqual((solved['state']['status'], solved['state']['stage']), ('solved', 'fix'))
+        self.assertFalse(solved['locked'])
+        self.assertIn('missed', solved['judge_feedback'])
+        fixed = history_db.save_code_review('cv-feedback-1', mid, 0, action='fix', fix_mode='edit',
+                                            fix_input=block['fix'])
+        self.assertEqual((fixed['state']['status'], fixed['state']['stage'], fixed['state']['fix_ok']),
+                         ('solved', 'done', True))
+        self.assertTrue(fixed['locked'])
+        reloaded = history_db.get_session_with_messages('cv-feedback-1')['messages'][1]['blocks'][0]
+        self.assertEqual(reloaded.get('fix'), block.get('fix'))
+
+    def test_needs_code_fast_turn_asks_for_paste(self):
+        sid = 'cv-needs-code-1'
+        h = _FakeHandler()
+        with mock.patch.object(tutor_app, 'run_tutor_turn', side_effect=AssertionError('Pi should not run')):
+            tutor_app.H.api_chat(h, {'session_id': sid, 'text': 'Fix this Java code.'})
+        self.assertEqual(h.sent[0], 200, h.sent)
+        body = h.sent[1]
+        self.assertTrue(body['verify']['needs_code'])
+        self.assertEqual(body['verify']['language'], 'Java')
+        self.assertEqual(body['blocks'], [])
+        self.assertIn('Paste', body['reply'])
+
+    def test_pasted_secret_fast_turn_refuses_without_block(self):
+        sid = 'cv-secret-1'
+        h = _FakeHandler()
+        with mock.patch.object(tutor_app, 'run_tutor_turn', side_effect=AssertionError('Pi should not run')):
+            tutor_app.H.api_chat(h, {
+                'session_id': sid,
+                'text': 'Check this code:\n```python\npassword = "supersecret123"\n```',
+            })
+        self.assertEqual(h.sent[0], 200, h.sent)
+        body = h.sent[1]
+        self.assertTrue(body['verify']['pasted_secret'])
+        self.assertEqual(body['blocks'], [])
+        self.assertIn('Remove API keys', body['reply'])
+
     def test_live_failure_returns_retryable_verify_failure(self):
         sid = 'cv-fail-1'
         h = _FakeHandler()
         with mock.patch.object(code_verify, 'generate_live_card', return_value=None):
-            tutor_app.H.api_chat(h, {'session_id': sid, 'text': 'Check this Rust code.'})
+            tutor_app.H.api_chat(h, {'session_id': sid, 'text': 'Give me a Rust practice code check.'})
         self.assertEqual(h.sent[0], 200, h.sent)
         body = h.sent[1]
         self.assertTrue(body['verify']['failed'])

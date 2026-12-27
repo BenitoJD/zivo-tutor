@@ -102,7 +102,7 @@ class ConstantsAndPromptTests(unittest.TestCase):
         self.assertIn('no markdown fences', prompt.lower())
         self.assertIn('em dashes or en dashes', prompt)
         for kind in ('teachback', 'feynman', 'defend', 'viva', 'viva_next', 'step', 'flaw',
-                     'mark', 'straight_talk', 'two_lane', 'hotspot', 'swap_grade', 'jot',
+                     'mark', 'straight_talk', 'hotspot', 'swap_grade', 'jot',
                      'wrap', 'recap', 'topic_watch'):
             self.assertIn(kind, prompt)
         self.assertTrue(all(ord(c) < 128 for c in prompt))
@@ -314,7 +314,7 @@ class GradingTests(unittest.TestCase):
 
 class CoachTests(unittest.TestCase):
     KINDS = ('teachback', 'feynman', 'defend', 'viva', 'viva_next', 'step', 'flaw', 'mark',
-             'straight_talk', 'two_lane', 'hotspot', 'swap_grade', 'jot', 'wrap', 'recap', 'topic_watch')
+             'straight_talk', 'hotspot', 'swap_grade', 'jot', 'wrap', 'recap', 'topic_watch')
 
     def test_coach_prompt_all_kinds(self):
         for kind in self.KINDS:
@@ -502,8 +502,8 @@ class StatePrefsTests(unittest.TestCase):
                     'kids_mode', 'call_mode', 'whisper_mode', 'heard_confirm', 'think_aloud'):
             self.assertFalse(p[key])
         self.assertFalse(p['heard_confirm'])
-        self.assertEqual(p['code_switch_lang'], '')
-        self.assertEqual(p['two_lane_lang'], '')
+        self.assertNotIn('code_switch_lang', p)
+        self.assertNotIn('two_lane_lang', p)
         self.assertEqual(p['tts_lang'], '')
         self.assertEqual(p['autopilot'], {'enabled': True, 'style': '', 'stats': {}})
         self.assertEqual(p['spec'], {'board': '', 'subject': '', 'tier': '', 'date': ''})
@@ -537,6 +537,8 @@ class StatePrefsTests(unittest.TestCase):
         self.assertTrue(norm['straight_talk'])
         self.assertTrue(norm['focus_lane'])
         self.assertFalse(norm['heard_confirm'])
+        self.assertNotIn('code_switch_lang', norm)
+        self.assertNotIn('two_lane_lang', norm)
         self.assertEqual(norm['spec']['date'], '2026-12-31')
         self.assertTrue(norm['monday']['enabled'])
         self.assertEqual(norm['monday']['weekday'], 0)
@@ -598,7 +600,7 @@ class StatePrefsTests(unittest.TestCase):
         with _fake_db_patch(conn):
             loaded = cl.load_prefs()
         self.assertTrue(loaded['straight_talk'])
-        self.assertEqual(loaded['code_switch_lang'], 'Hindi')
+        self.assertNotIn('code_switch_lang', loaded)
         self.assertIn('SELECT prefs FROM learner_profile', conn.executed[0][0])
 
         conn = FakeDBConn(row)
@@ -606,7 +608,7 @@ class StatePrefsTests(unittest.TestCase):
             saved = cl.save_prefs({'focus_lane': True})
         self.assertTrue(saved['straight_talk'])
         self.assertTrue(saved['focus_lane'])
-        self.assertEqual(saved['code_switch_lang'], 'Hindi')
+        self.assertNotIn('code_switch_lang', saved)
         update_sql, params = conn.executed[-1]
         self.assertIn("COALESCE(prefs, '{}'::jsonb) ||", update_sql)
         self.assertEqual(set(params[0].keys()), {'learning'})
@@ -901,18 +903,21 @@ class TurnTests(unittest.TestCase):
         for needle in ('Ana', 'Plays cricket', 'Mode: Coach me', 'Learner solves, you hint',
                        'Subject focus: Biology', 'I can explain ice floats', 'tiny chunks',
                        'Why is the sky blue?', 'Why does ice float?', 'heavier falls faster',
-                       'Autopilot style: visual', 'Exam radar: CBSE', 'Code-switch: explain in Hindi',
-                       'Two-lane answers', 'Straight Talk', 'Focus Lane', 'Kids Garden',
+                       'Autopilot style: visual', 'Exam radar: CBSE',
+                       'Straight Talk', 'Focus Lane', 'Kids Garden',
                        'Call Mode', 'Whisper Class', 'Thread Torch', 'Fair Check', 'Switch Path',
                        'Think-aloud', 'Rough patch', 'rung 2 of 4', 'Why ice floats', 'scrub',
                        'a catalyst is a matchmaker', 'What is ATP?', 'Still fuzzy', 'I am lost',
                        'Quiz request', 'Hint request', 'One Block', 'Example request'):
             self.assertIn(needle, ctx)
+        for banned in ('Code-switch', 'Two-lane', 'Hindi'):
+            self.assertNotIn(banned, ctx)
         kinds = {r['kind'] for r in rows}
         for kind in ('profile', 'memory', 'mode', 'subject', 'three_things', 'energy', 'parked',
-                     'recall', 'misconception', 'autopilot', 'spec', 'language', 'accessibility',
+                     'recall', 'misconception', 'autopilot', 'spec', 'accessibility',
                      'rough_patch', 'hint_level', 'lesson', 'phrase', 'review', 'request'):
             self.assertIn(kind, kinds)
+        self.assertNotIn('language', kinds)
         for row in rows:
             self.assertEqual(set(row.keys()), {'kind', 'label', 'detail'})
         self.assertLessEqual(len(rows), 30)

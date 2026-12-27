@@ -342,7 +342,7 @@ function plan(mid, firstText) {
 const timers = [];
 let timerId = 0;
 const ctx = loadModule('web/features/learning_voice.js',
-  '{Strip: Strip, V: V, handleBargeUtterance: handleBargeUtterance, stripStartRec: stripStartRec, startBargeIn: startBargeIn, stripPauseToggle: stripPauseToggle, stripReplayWithTts: stripReplayWithTts, stopBargeIn: stopBargeIn}',
+  '{Strip: Strip, V: V, handleBargeUtterance: handleBargeUtterance, stripStartRec: stripStartRec, startBargeIn: startBargeIn, stripPauseToggle: stripPauseToggle, stripReplayWithTts: stripReplayWithTts, stripNext: stripNext, stopBargeIn: stopBargeIn}',
   function (c) {
     c.setTimeout = function (fn, ms) { const id = ++timerId; timers.push({ id: id, fn: fn, ms: ms, cleared: false }); return id; };
     c.clearTimeout = function (id) { timers.forEach(function (t) { if (t.id === id) t.cleared = true; }); };
@@ -465,9 +465,91 @@ T.startBargeIn(item, { resetBlocked: true, resetFailures: true });
 T.handleBargeUtterance('stop');
 assert(Strip.active === null && Strip.rec === null, 'stop ends strip and barge-in');
 
+// 6. Pause/wait during the inter-sentence gap delegates to the active answer handle.
+let handlePaused = 0, handleResumed = 0;
+ctx.activeAnswerPlay = {
+  pause: function () { handlePaused++; },
+  resume: function () { handleResumed++; }
+};
+item = arm(['First sentence here.', 'Second sentence here.']);
+item.manualPaused = false;
+audio.paused = true; audio.ended = true;
+T.startBargeIn(item, { resetBlocked: true, resetFailures: true });
+T.handleBargeUtterance('wait');
+assert(handlePaused === 1, 'wait in gap pauses active answer handle');
+assert(item.manualPaused === true && Strip.rec === null, 'wait stops barge-in in gap');
+T.stripPauseToggle(false);
+assert(handleResumed === 1 && item.manualPaused === false, 'resume delegates to active answer handle and restarts barge-in');
+// 7. Direct replay and Next during a gap also pause/resume the active handle.
+item = arm(['First sentence here.', 'Second sentence here.']);
+audio.paused = true; audio.ended = true;
+T.stripReplayWithTts(item, 0, 0.75, 'Replaying...', 'ok', 'fail');
+assert(handlePaused === 2, 'direct replay pauses active answer handle so pending gap fetch stays held');
+assert(item.manualPaused === true && Strip.directPlaying === true, 'direct replay holds playback state');
+item = arm(['First sentence here.', 'Second sentence here.']);
+audio.paused = true; audio.ended = false; audio.currentTime = 1.5; audio.duration = 10;
+const resumedBefore = handleResumed;
+T.stripNext(item);
+assert(handleResumed === resumedBefore + 1, 'Next resumes through active answer handle');
+assert(item.manualPaused === false && Strip.directPlaying === false, 'Next clears pause state');
+ctx.activeAnswerPlay = null;
+
 console.log(JSON.stringify({ ok: true, delays: delays, restarts: delays.length }));
 """)
         self.assertTrue(out['ok'])
+
+    def test_call_repeat_holds_hands_free_until_audio_ends(self):
+        out = self._node(r"""
+const ctx = loadModule('web/features/learning_access.js',
+  '{callRepeat: callRepeat, setPanel: function (p) { callPanel = p; }, state: function () { return { on: callRepeatOn }; }}',
+  function (c) {
+    c.setTimeout = function () { return 1; };
+    c.clearTimeout = function () {};
+    c.document = makeDoc({
+      querySelectorAll: function (sel) {
+        if (sel.indexOf('#thread .msg.ai') === 0) {
+          return [{ hidden: false, classList: { contains: function () { return false; } }, dataset: {},
+            querySelector: function (s) { return s === '.ai-text' ? { textContent: 'Held answer.' } : null; } }];
+        }
+        return [];
+      }
+    });
+  });
+function el() {
+  return { textContent: '', attrs: {}, disabled: false, isConnected: true,
+    setAttribute: function (k, v) { this.attrs[k] = v; }, getAttribute: function (k) { return this.attrs[k]; },
+    querySelector: function (s) { return s === '.zl-read-label' ? (this.label || (this.label = { textContent: '' })) : el(); },
+    appendChild: function () {}, addEventListener: function () {},
+    classList: { add: function () {}, remove: function () {}, contains: function () { return false; } } };
+}
+const repeatBtn = el(); const statusEl = el();
+ctx.__testExports.setPanel({ isConnected: true, querySelector: function (s) {
+  if (s === '[data-zl-call="repeat"]') return repeatBtn;
+  if (s === '[data-zl-call="status"]') return statusEl;
+  return el();
+} });
+let clears = 0, listens = 0, resolveSpeak = null;
+ctx.handsFreeHold = false;
+ctx.clearHandsFreeTimer = function () { clears++; };
+ctx.maybeHandsFreeListen = function () { listens++; };
+ctx.ZivoLearning = {
+  stopSpeak: function () {},
+  speak: function () { return new Promise(function (r) { resolveSpeak = r; }); }
+};
+(async function () {
+  ctx.__testExports.callRepeat();
+  assert(clears >= 1, 'repeat clears pending hands-free timer');
+  assert(ctx.handsFreeHold === true, 'repeat holds hands-free while audio plays');
+  assert(listens === 0, 'no mic re-arm while repeat audio still plays');
+  resolveSpeak(true);
+  await sleep(10);
+  assert(ctx.handsFreeHold === false, 'hands-free hold released after audio ends');
+  assert(listens === 1, 'hands-free re-arms only after repeat audio ends');
+  console.log(JSON.stringify({ ok: true, clears: clears, listens: listens }));
+})();
+""")
+        self.assertTrue(out['ok'])
+        self.assertEqual(out['listens'], 1)
 
     def test_call_mode_repeat_cancels_main_audio_and_dedupes(self):
         out = self._node(r"""

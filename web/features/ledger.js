@@ -384,7 +384,8 @@
         values: new Array(blanks).fill(''),
         text: '',
         marked: [],
-        explanation: ''
+        explanation: '',
+        verdictChoice: ''
       };
     }
     return st._zflDraft;
@@ -588,6 +589,23 @@
       card.appendChild(el('h3', 'review-question zfl-typed-prompt', payload.title || item.prompt || 'Find the bug'));
       if (payload.prompt) card.appendChild(el('p', 'zfl-typed-text', payload.prompt));
       if (payload.language) card.appendChild(el('p', 'zfl-label', String(payload.language)));
+      var isV2 = Number(payload.v) === 2;
+      if (isV2) {
+        var vRow = el('div', 'zfl-typed-actions cr2-verdict-row');
+        [['sound', 'Looks right'], ['buggy', 'Has a bug']].forEach(function (pair) {
+          var vb = el('button', 'cr2-verdict' + (draft.verdictChoice === pair[0] ? ' is-chosen' : ''), pair[1]);
+          vb.type = 'button';
+          vb.disabled = disabled;
+          vb.setAttribute('aria-pressed', draft.verdictChoice === pair[0] ? 'true' : 'false');
+          vb.addEventListener('click', function () {
+            draft.verdictChoice = pair[0];
+            if (pair[0] === 'sound') draft.marked = [];
+            doRenderOverlay();
+          });
+          vRow.appendChild(vb);
+        });
+        card.appendChild(vRow);
+      }
       var code = String(payload.code || '');
       var lines = code.split('\n');
       var codeBox = el('div', 'zfl-code');
@@ -598,7 +616,7 @@
         mark.type = 'button';
         mark.setAttribute('aria-label', 'Mark line ' + lineNo);
         mark.setAttribute('aria-pressed', draft.marked.indexOf(lineNo) !== -1 ? 'true' : 'false');
-        mark.disabled = disabled;
+        mark.disabled = disabled || (isV2 && draft.verdictChoice !== 'buggy');
         mark.addEventListener('click', function () {
           var pos = draft.marked.indexOf(lineNo);
           if (pos === -1) draft.marked.push(lineNo); else draft.marked.splice(pos, 1);
@@ -625,16 +643,18 @@
         var checkBtn = el('button', 'pg-btn is-primary', 'Check');
         checkBtn.type = 'button';
         checkBtn.addEventListener('click', function () {
-          submit('/api/review/attempt', {
-            response: { marked: draft.marked.slice(), explanation: draft.explanation || '', action: 'check' }
-          }, item.kind);
+          if (isV2 && !draft.verdictChoice) { st.submitError = 'Choose Looks right or Has a bug first.'; doRenderOverlay(); return; }
+          if (isV2 && draft.verdictChoice === 'buggy' && !draft.marked.length) { st.submitError = 'Mark the root-cause line.'; doRenderOverlay(); return; }
+          var resp = { marked: draft.marked.slice(), explanation: draft.explanation || '', action: 'check' };
+          if (isV2) resp.verdict_choice = draft.verdictChoice;
+          submit('/api/review/attempt', { response: resp }, item.kind);
         });
         var revealBtn = el('button', 'pg-btn', 'Reveal answer');
         revealBtn.type = 'button';
         revealBtn.addEventListener('click', function () {
-          submit('/api/review/attempt', {
-            response: { marked: draft.marked.slice(), explanation: draft.explanation || '', action: 'reveal' }
-          }, item.kind);
+          var respR = { marked: draft.marked.slice(), explanation: draft.explanation || '', action: 'reveal' };
+          if (isV2) respR.verdict_choice = draft.verdictChoice || undefined;
+          submit('/api/review/attempt', { response: respR }, item.kind);
         });
         crActs.appendChild(checkBtn);
         crActs.appendChild(revealBtn);

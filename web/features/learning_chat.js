@@ -1,6 +1,7 @@
 /* Zivo Learning Chat v2 core module.
-   Owns window.ZivoLearning plus the core learning UI (mode strip, lesson card,
-   inline lesson cards, session cards and learning modals).
+   Owns window.ZivoLearning plus the core learning UI (composer mode pill,
+   lesson card, inline lesson cards and learning modals). The top Learning
+   controls strip and session cards are intentionally not mounted.
    Additive and defensive: missing globals or endpoints degrade silently.
    ASCII only. Flat surfaces, Light and Dark through app CSS variables. */
 (function () {
@@ -811,28 +812,7 @@
     b.textContent = busy ? (busyLabel || 'Working...') : b.dataset.zlLabel;
   }
 
-  /* -- UI mount: strip, composer pill, study tools --------------------- */
-  function ensureStrip() {
-    if (document.getElementById('zl-strip')) return;
-    var th = thread();
-    if (!th || !th.parentNode) return;
-    var strip = el('div', 'zl-strip');
-    strip.id = 'zl-strip';
-    strip.setAttribute('role', 'region');
-    strip.setAttribute('aria-label', 'Learning controls');
-    th.parentNode.insertBefore(strip, th);
-  }
-  function ensureSession() {
-    if (document.getElementById('zl-session')) return;
-    var th = thread();
-    if (!th || !th.parentNode) return;
-    var box = el('div', 'zl-session');
-    box.id = 'zl-session';
-    box.setAttribute('role', 'region');
-    box.setAttribute('aria-label', 'Today session');
-    box.hidden = true;
-    th.parentNode.insertBefore(box, th);
-  }
+  /* -- UI mount: composer pill, study tools --------------------------- */
   function svgIcon(cls, paths, strokeW) {
     var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('class', cls);
@@ -1063,6 +1043,35 @@
       STUDY_TOOLS.forEach(function (tool) {
         pop.appendChild(menuItem(tool.label, function () { runStudyTool(tool); }));
       });
+      pop.appendChild(el('div', 'zl-menu-sep'));
+      if (window.ZivoVerify && typeof window.ZivoVerify.startCodeSense === 'function') {
+        pop.appendChild(menuItem('Code Sense (5 min)', function () { window.ZivoVerify.startCodeSense(); }));
+      }
+      pop.appendChild(menuItem('Wrap up', function () { openWrapUp(); }));
+      pop.appendChild(menuItem('Exam radar', function () { openSpecModal(); }));
+      pop.appendChild(menuItem('Mindscape map', function () { openMindscape(); }));
+      pop.appendChild(menuItem('Proofs and passport', function () { openProofs(); }));
+      pop.appendChild(menuItem('Course Forge', function () { openCourseForge(); }));
+      pop.appendChild(menuItem('Question Swap', function () { openSwapModal(''); }));
+      pop.appendChild(menuItem('Monday Call', function () { openMondayModal(); }));
+      pop.appendChild(menuItem('Start Monday Call now', function () { openMondayCall(); }));
+      pop.appendChild(menuItem('Class Mode', function () { openClassModal(); }));
+      pop.appendChild(menuItem('Topic Watch', function () { openWatchModal(); }));
+      pop.appendChild(menuItem('Margin notes', function () { openMarginsModal(); }));
+      pop.appendChild(menuItem('Look how far', function () { openLookback(''); }));
+      pop.appendChild(menuItem('Learning settings', function () { openSettingsModal(); }));
+      try {
+        var zv = window.ZivoVoice;
+        if (zv && typeof zv.toggleWhisper === 'function') {
+          pop.appendChild(el('div', 'zl-menu-sep'));
+          pop.appendChild(menuItem('Whisper Class', function () { zv.toggleWhisper(); }));
+          if (typeof zv.openShadowCoach === 'function') pop.appendChild(menuItem('Shadow Coach', function () { zv.openShadowCoach(); }));
+          if (typeof zv.openWalkRecall === 'function') pop.appendChild(menuItem('Walk and Recall', function () { zv.openWalkRecall(); }));
+          if (typeof zv.openRecap === 'function') pop.appendChild(menuItem('Two-Host Recap', function () { zv.openRecap(); }));
+          if (typeof zv.openSayExam === 'function') pop.appendChild(menuItem('Say-It Exam', function () { zv.openSayExam(); }));
+          if (typeof zv.openJot === 'function') pop.appendChild(menuItem('Jot a thought', function () { zv.openJot(); }));
+        }
+      } catch (e) {}
     }, { label: 'Study tools', cls: 'zl-menu' });
   }
   function openFilePick(accept, onFile) {
@@ -1700,22 +1709,6 @@
       listWrap.appendChild(lw);
     });
     wrap.appendChild(listWrap);
-    var langs = ['', 'en', 'hi', 'mr', 'es', 'ar', 'fr', 'de', 'ja', 'zh', 'pt', 'ru', 'ta', 'te', 'bn', 'gu', 'kn', 'ml', 'pa', 'ur'];
-    [['code_switch_lang', 'Explain in my comfortable language', 'Keeps exam terms in English and defines each term both ways.'], ['two_lane_lang', 'Two-lane answers language', 'Shows English and this language side by side.']].forEach(function (f) {
-      var lw = el('label', 'zl-field');
-      lw.appendChild(el('span', 'zl-label', f[1]));
-      var sel = el('select', 'zl-select');
-      langs.forEach(function (code) {
-        var o = el('option', '', code ? code : 'Off');
-        o.value = code;
-        if ((prefs[f[0]] || '') === code) o.selected = true;
-        sel.appendChild(o);
-      });
-      sel.addEventListener('change', function () { savePref(f[0], sel.value); });
-      lw.appendChild(sel);
-      lw.appendChild(el('small', 'zl-hintline', f[2]));
-      wrap.appendChild(lw);
-    });
     var apWrap = el('label', 'zl-toggle');
     var apCb = document.createElement('input');
     apCb.type = 'checkbox';
@@ -4540,14 +4533,11 @@
     var cc = document.getElementById('zl-call-card'); if (cc && cc.parentNode) cc.parentNode.removeChild(cc);
   }
   function renderAll() {
-    try { ensureStrip(); ensureSession(); ensureComposerButtons(); } catch (e) {}
-    try { renderStrip(); } catch (e) {}
+    try { ensureComposerButtons(); } catch (e) {}
     try { updateComposerPill(); } catch (e) {}
-    try { renderSession(); } catch (e) {}
     try { renderCallCard(); } catch (e) {}
     try { refreshMountedLessons(); } catch (e) {}
     try { applyMarginHighlights(); } catch (e) {}
-    try { var st = document.getElementById('zl-strip'); if (st) st.hidden = !isTutorPage(); } catch (e) {}
   }
   function onPointerDown(ev) {
     if (!popoverEl) return;
@@ -4584,16 +4574,13 @@
   var lastVisible = null;
   function tick() {
     try {
-      var strip = document.getElementById('zl-strip');
-      var sess = document.getElementById('zl-session');
       var visible = isTutorPage();
-      if (!strip || !sess || !document.getElementById('zl-composer-mode') || !document.getElementById('zl-tools-btn')) {
-        ensureStrip(); ensureSession(); ensureComposerButtons();
-        renderStrip(); renderSession();
+      if (!document.getElementById('zl-composer-mode') || !document.getElementById('zl-tools-btn')) {
+        ensureComposerButtons();
+        updateComposerPill();
       } else if (lastVisible !== visible) {
         lastVisible = visible;
-        strip.hidden = !visible;
-        if (visible) { renderSession(); renderCallCard(); } else { sess.hidden = true; renderCallCard(); }
+        renderCallCard();
       }
       var cur = sid();
       if (cur && cur !== lastSid) {
@@ -4609,7 +4596,7 @@
   function boot() {
     try { styleCss(); } catch (e) {}
     try { installReplyWrap(); } catch (e) {}
-    try { ensureStrip(); ensureSession(); ensureComposerButtons(); renderStrip(); renderSession(); renderAll(); } catch (e) {}
+    try { ensureComposerButtons(); updateComposerPill(); renderAll(); } catch (e) {}
     try { installObservers(); } catch (e) {}
     try {
       document.addEventListener('pointerdown', onPointerDown, true);

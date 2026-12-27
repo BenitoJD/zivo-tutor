@@ -386,7 +386,7 @@
   function evidenceLang() {
     var zl = getZL();
     var prefs = (zl && (zl.prefs || (zl.state && zl.state.prefs))) || {};
-    var lang = prefs.tts_lang || prefs.two_lane_lang || '';
+    var lang = prefs.tts_lang || '';
     if (!lang) return 'en-US';
     lang = String(lang).toLowerCase();
     if (lang.indexOf('hi') === 0) return 'hi-IN';
@@ -844,7 +844,9 @@
 
     mount.appendChild(waitSlot);
     mount.appendChild(stripWrap);
-    mount.appendChild(bar);
+    // The compact Whisper / Voice tools bar is intentionally not mounted above
+    // the composer; the same actions stay available from the Tools menu/APIs.
+    bar.hidden = true;
     var composer = wrap.querySelector('.composer');
     if (composer) wrap.insertBefore(mount, composer);
     else wrap.appendChild(mount);
@@ -1619,16 +1621,28 @@
     if (!Strip.rec) stripStartRec();
   }
 
+  function activeAnswerHandle() {
+    try {
+      if (typeof activeAnswerPlay !== 'undefined' && activeAnswerPlay &&
+          typeof activeAnswerPlay.pause === 'function' && typeof activeAnswerPlay.resume === 'function') {
+        return activeAnswerPlay;
+      }
+    } catch (e) {}
+    return null;
+  }
+
   function stripPauseToggle(force) {
     var item = Strip.active;
     if (!item) return;
     var audio = appAudio();
     if (!audio) return;
     var wantPause = (force === true) ? true : ((force === false) ? false : !audio.paused);
+    var active = activeAnswerHandle();
     if (wantPause) {
       cancelStripDirect();
       stopTtsAudio();
-      try { audio.pause(); } catch (e) {}
+      if (active) { try { active.pause(); } catch (e) {} }
+      else { try { audio.pause(); } catch (e) {} }
       item.manualPaused = true;
       stopBargeIn();
       setStripStatus('Paused. Press Resume to continue.');
@@ -1637,11 +1651,15 @@
       stopTtsAudio();
       item.manualPaused = false;
       var started = false;
-      try {
-        var p = audio.play();
-        started = true;
-        if (p && typeof p.catch === 'function') p.catch(function () {});
-      } catch (e) {}
+      if (active) {
+        try { active.resume(); started = true; } catch (e) {}
+      } else {
+        try {
+          var p = audio.play();
+          started = true;
+          if (p && typeof p.catch === 'function') p.catch(function () {});
+        } catch (e) {}
+      }
       if (started) resumeBargeIn(item);
       setStripStatus('');
     }
@@ -1653,7 +1671,9 @@
     var n = item.sentences.length;
     var target = Math.max(0, Math.min(n - 1, idx));
     var sentence = item.sentences[target] || '';
-    try { if (audio) audio.pause(); } catch (e) {}
+    var active = activeAnswerHandle();
+    if (active) { try { active.pause(); } catch (e) {} }
+    else { try { if (audio) audio.pause(); } catch (e) {} }
     var starts = stripStarts(item, audio);
     if (audio && starts[target] !== undefined && isFinite(starts[target])) {
       try { audio.currentTime = starts[target]; } catch (e) {}
@@ -1706,13 +1726,18 @@
     var starts = stripStarts(item, audio);
     cancelStripDirect();
     stopTtsAudio();
+    var active = activeAnswerHandle();
     if (audio && starts[target] !== undefined && isFinite(starts[target])) {
       try { audio.pause(); } catch (e) {}
       try { audio.currentTime = starts[target]; } catch (e) {}
-      try {
-        var p = audio.play();
-        if (p && typeof p.catch === 'function') p.catch(function () {});
-      } catch (e) {}
+      if (active) {
+        try { active.resume(); } catch (e) {}
+      } else {
+        try {
+          var p = audio.play();
+          if (p && typeof p.catch === 'function') p.catch(function () {});
+        } catch (e) {}
+      }
       item.manualPaused = false;
       item.replayText = '';
       resumeBargeIn(item);
@@ -1720,7 +1745,8 @@
       syncStripPauseLabel();
       return;
     }
-    try { if (audio) audio.pause(); } catch (e) {}
+    if (active) { try { active.pause(); } catch (e) {} }
+    else { try { if (audio) audio.pause(); } catch (e) {} }
     item.manualPaused = true;
     item.replayText = item.sentences[target] || '';
     var directSeq = beginStripDirect();
@@ -1742,7 +1768,9 @@
 
   function stripExample() {
     var audio = appAudio();
-    if (audio) { try { audio.pause(); } catch (e) {} }
+    var active = activeAnswerHandle();
+    if (active) { try { active.pause(); } catch (e) {} }
+    else if (audio) { try { audio.pause(); } catch (e) {} }
     if (Strip.keyHandler) {
       try { document.removeEventListener('keydown', Strip.keyHandler, false); } catch (e) {}
       Strip.keyHandler = null;
@@ -1849,7 +1877,7 @@
     else if (action === 'example') stripExample();
     else if (action === 'wait') {
       var audio = appAudio();
-      if (audio && !audio.paused) stripPauseToggle(true);
+      if (audio) stripPauseToggle(true);
       else {
         item.manualPaused = true;
         stopBargeIn();

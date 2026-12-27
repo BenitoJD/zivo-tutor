@@ -2861,24 +2861,57 @@ def _handle_verify_fast_turn(handler, data, sid, turn_id_key, trace_id=''):
             except Exception:
                 pass
 
-        if spec.get('ask_language'):
+        if spec.get('unsupported'):
             ask_lang = True
-            if spec.get('unsupported'):
-                label = str(spec.get('unsupported') or '')[:24]
-                try:
-                    def _upd_demand(cur):
-                        code = dict(cur.get('code') or {}) if isinstance(cur.get('code'), dict) else {}
-                        demand = dict(code.get('demand') or {}) if isinstance(code.get('demand'), dict) else {}
-                        demand[label] = max(0, int(demand.get(label) or 0)) + 1
-                        code['demand'] = demand
-                        cur['code'] = code
-                        return cur
-                    prefs = chat_learning.save_prefs(_upd_demand)
-                except Exception:
-                    pass
-                reply = '%s is not supported for code checks yet. Pick any language from the LeetCode list.' % label
+            label = str(spec.get('unsupported') or '')[:24]
+            try:
+                def _upd_demand(cur):
+                    code = dict(cur.get('code') or {}) if isinstance(cur.get('code'), dict) else {}
+                    demand = dict(code.get('demand') or {}) if isinstance(code.get('demand'), dict) else {}
+                    demand[label] = max(0, int(demand.get(label) or 0)) + 1
+                    code['demand'] = demand
+                    cur['code'] = code
+                    return cur
+                prefs = chat_learning.save_prefs(_upd_demand)
+            except Exception:
+                pass
+            reply = '%s is not supported for code checks yet. Pick any language from the LeetCode list.' % label
+        elif spec.get('pasted_secret'):
+            reply = 'Remove API keys, tokens, passwords or private keys before sharing code. Paste a cleaned version and I will review it.'
+        elif spec.get('needs_code'):
+            lang_label = (' ' + str(spec.get('language'))) if spec.get('language') else ''
+            reply = ('Paste the%s code you want checked and I will review it. Or ask for a practice snippet if you want one.' % lang_label)
+        elif spec.get('ask_language'):
+            ask_lang = True
+            if spec.get('pasted_code'):
+                reply = 'Which language is this snippet in? Pick any LeetCode language.'
             else:
                 reply = 'Which language should the snippet be in? Pick any LeetCode language, or Surprise me.'
+        elif spec.get('pasted'):
+            _verify_phase('code_gen')
+            _cancel_key = trace_id or turn_id_key or ''
+            _verify_cancel = threading.Event()
+            if _cancel_key:
+                with CHAT_CANCEL_LOCK:
+                    active_chat_cancels[_tkey(_cancel_key)] = _verify_cancel
+            _perr = ''
+            try:
+                picked, _perr = code_verify.review_pasted_code(
+                    text, spec.get('pasted_code'), spec.get('language'), spec, cancel_event=_verify_cancel)
+            finally:
+                if _cancel_key:
+                    with CHAT_CANCEL_LOCK:
+                        active_chat_cancels.pop(_tkey(_cancel_key), None)
+            if _verify_cancel.is_set():
+                print('[code_verify] pasted review cancelled by learner session=%s' % sid, flush=True)
+                handler._send(200, {'ok': True, 'cancelled': True, 'session_id': sid, 'transcript': text})
+                return True
+            if picked and picked.get('block'):
+                reply = 'Check your pasted code. Is it right, or does it have a bug?'
+                blocks_save = [picked['block']]
+                public_blocks = [code_verify.project_block(picked['block'], None)]
+            else:
+                reply = _perr or 'I could not review that snippet safely right now. Try again, or pick a practice check.'
         else:
             _verify_phase('code_gen')
             _cancel_key = trace_id or turn_id_key or ''
@@ -2975,7 +3008,10 @@ def _handle_verify_fast_turn(handler, data, sid, turn_id_key, trace_id=''):
             'verify': {'language': spec.get('language') or '', 'task': spec.get('task') or 'check',
                        'level': spec.get('level') or 'core', 'source': (picked or {}).get('source') or '',
                        'unsupported': spec.get('unsupported') or '',
-                       'failed': (not ask_lang) and not (picked and picked.get('block')),
+                       'needs_code': spec.get('needs_code') is True,
+                       'pasted': spec.get('pasted') is True,
+                       'pasted_secret': spec.get('pasted_secret') is True,
+                       'failed': (not ask_lang) and not spec.get('needs_code') and not spec.get('pasted_secret') and not (picked and picked.get('block')),
                        'languages': _code_langs if ask_lang else []},
             'timings': {'asr_sec': 0.0, 'llm_sec': 0.0, 'llm_first_sec': 0.0, 'diagram_sec': 0.0, 'tts_sec': 0.0, 'total_sec': 0.0},
             'usage': {},
@@ -8205,6 +8241,16 @@ class H(BaseHTTPRequestHandler):
             self._send(503, {'ok': False, 'error': 'History database unavailable: ' + str(e)[:220]}); return
         if saved is None:
             self._send(404, {'ok': False, 'error': 'code review not found'}); return
+        meta = saved.pop('result_meta', None) if isinstance(saved, dict) else None
+        if meta and sid:
+            try:
+                import chat_learning as _cl
+                import code_verify as _cv
+                _st = _cl.get_state(sid)
+                _st['verify'] = _cv.record_family_outcome(_st.get('verify'), meta)
+                _cl.save_state(sid, _st)
+            except Exception:
+                pass
         self._send(200, {'ok': True, 'session_id': sid, **saved})
     def api_message_edit(self, data):
         try:

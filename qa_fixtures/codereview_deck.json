@@ -22,9 +22,51 @@
       "fix": "return items[len(items) - 1]",
       "bug_family": "boundary",
       "checks": [
-        {"input": "[1, 2, 3]", "expected": "3"}
+        {
+          "input": "[1, 2, 3]",
+          "expected": "3"
+        }
       ],
-      "check_meta": {"method": "curated", "source": "curated", "agreed": true, "confidence": "high", "verifier": "curated", "v": 1, "fix_checked": false}
+      "check_meta": {
+        "method": "curated",
+        "source": "curated",
+        "agreed": true,
+        "confidence": "high",
+        "verifier": "curated",
+        "v": 1,
+        "fix_checked": false
+      },
+      "trace_cases": [
+        {
+          "input": "[1, 2, 3]",
+          "steps": [
+            {
+              "line": 1,
+              "vars": [
+                {
+                  "name": "items",
+                  "value": "[1, 2, 3]"
+                }
+              ],
+              "note": "The list has length 3."
+            },
+            {
+              "line": 2,
+              "vars": [
+                {
+                  "name": "len(items)",
+                  "value": "3"
+                },
+                {
+                  "name": "items[3]",
+                  "value": "IndexError"
+                }
+              ],
+              "note": "Index 3 is one past the last valid index 2."
+            }
+          ]
+        }
+      ]
     },
     {
       "type": "codereview",
@@ -45,10 +87,100 @@
       "hint": "Check the empty case first, then the index.",
       "bug_family": "none",
       "checks": [
-        {"input": "[1, 2, 3]", "expected": "3"},
-        {"input": "[]", "expected": "None"}
+        {
+          "input": "[1, 2, 3]",
+          "expected": "3"
+        },
+        {
+          "input": "[]",
+          "expected": "None"
+        }
       ],
-      "check_meta": {"method": "curated", "source": "curated", "agreed": true, "confidence": "high", "verifier": "curated", "v": 1, "fix_checked": false}
+      "check_meta": {
+        "method": "curated",
+        "source": "curated",
+        "agreed": true,
+        "confidence": "high",
+        "verifier": "curated",
+        "v": 1,
+        "fix_checked": false
+      },
+      "trace_cases": [
+        {
+          "input": "[1, 2, 3]",
+          "steps": [
+            {
+              "line": 1,
+              "vars": [
+                {
+                  "name": "items",
+                  "value": "[1, 2, 3]"
+                }
+              ],
+              "note": "A non-empty list arrives."
+            },
+            {
+              "line": 2,
+              "vars": [
+                {
+                  "name": "not items",
+                  "value": "False"
+                }
+              ],
+              "note": "The empty-list guard is skipped."
+            },
+            {
+              "line": 4,
+              "vars": [
+                {
+                  "name": "len(items) - 1",
+                  "value": "2"
+                },
+                {
+                  "name": "result",
+                  "value": "3"
+                }
+              ],
+              "note": "The last valid index 2 returns 3."
+            }
+          ]
+        },
+        {
+          "input": "[]",
+          "steps": [
+            {
+              "line": 1,
+              "vars": [
+                {
+                  "name": "items",
+                  "value": "[]"
+                }
+              ],
+              "note": "An empty list arrives."
+            },
+            {
+              "line": 2,
+              "vars": [
+                {
+                  "name": "not items",
+                  "value": "True"
+                }
+              ],
+              "note": "The guard is true."
+            },
+            {
+              "line": 3,
+              "vars": [
+                {
+                  "name": "result",
+                  "value": "None"
+                }
+              ],
+              "note": "Returns None as promised."
+            }
+          ]
+        }
+      ]
     },
     {
       "type": "codereview",
@@ -72,9 +204,95 @@
       "fix": "def add_item(item, items=None):\n    if items is None:\n        items = []",
       "bug_family": "data_state",
       "checks": [
-        {"input": "add_item(1) then add_item(2)", "expected": "[2]"}
+        {
+          "input": "add_item(1) then add_item(2)",
+          "expected": "[2]"
+        }
       ],
-      "check_meta": {"method": "curated", "source": "curated", "agreed": true, "confidence": "high", "verifier": "curated", "v": 1, "fix_checked": false}
+      "check_meta": {
+        "method": "curated",
+        "source": "curated",
+        "agreed": true,
+        "confidence": "high",
+        "verifier": "curated",
+        "v": 1,
+        "fix_checked": false
+      },
+      "trace_cases": [
+        {
+          "input": "add_item(1) then add_item(2)",
+          "steps": [
+            {
+              "line": 1,
+              "vars": [
+                {
+                  "name": "item",
+                  "value": "1"
+                },
+                {
+                  "name": "items",
+                  "value": "[] (shared default)"
+                }
+              ],
+              "note": "First call uses the shared default list."
+            },
+            {
+              "line": 2,
+              "vars": [
+                {
+                  "name": "items",
+                  "value": "[1]"
+                }
+              ],
+              "note": "Appends 1 to the shared list."
+            },
+            {
+              "line": 3,
+              "vars": [
+                {
+                  "name": "result",
+                  "value": "[1]"
+                }
+              ],
+              "note": "First call returns [1]."
+            },
+            {
+              "line": 1,
+              "vars": [
+                {
+                  "name": "item",
+                  "value": "2"
+                },
+                {
+                  "name": "items",
+                  "value": "[1] (same list)"
+                }
+              ],
+              "note": "Second call reuses the already mutated default."
+            },
+            {
+              "line": 2,
+              "vars": [
+                {
+                  "name": "items",
+                  "value": "[1, 2]"
+                }
+              ],
+              "note": "Appends 2 to the same list."
+            },
+            {
+              "line": 3,
+              "vars": [
+                {
+                  "name": "result",
+                  "value": "[1, 2]"
+                }
+              ],
+              "note": "Contract expects a fresh list holding [2]."
+            }
+          ]
+        }
+      ]
     },
     {
       "type": "codereview",
@@ -97,13 +315,46 @@
       "hint": "Does total remember the earlier numbers after each pass?",
       "fix": "total += n",
       "fix_options": [
-        {"id": "A", "line": 4, "replacement": "total = total + n", "say": "add n to the running total", "correct": true, "why": ""},
-        {"id": "B", "line": 4, "replacement": "total = n + 1", "say": "set total to n plus one", "correct": false, "why": "This still ignores the earlier sum and adds one extra."},
-        {"id": "C", "line": 3, "replacement": "for n in nums[1:]:", "say": "skip the first number", "correct": false, "why": "Skipping the first number loses part of the sum."},
-        {"id": "D", "line": 4, "replacement": "total -= n", "say": "subtract n from total", "correct": false, "why": "Subtracting gives a negative running total, not the sum."}
+        {
+          "id": "A",
+          "line": 4,
+          "replacement": "total = total + n",
+          "say": "add n to the running total",
+          "correct": true,
+          "why": ""
+        },
+        {
+          "id": "B",
+          "line": 4,
+          "replacement": "total = n + 1",
+          "say": "set total to n plus one",
+          "correct": false,
+          "why": "This still ignores the earlier sum and adds one extra."
+        },
+        {
+          "id": "C",
+          "line": 3,
+          "replacement": "for n in nums[1:]:",
+          "say": "skip the first number",
+          "correct": false,
+          "why": "Skipping the first number loses part of the sum."
+        },
+        {
+          "id": "D",
+          "line": 4,
+          "replacement": "total -= n",
+          "say": "subtract n from total",
+          "correct": false,
+          "why": "Subtracting gives a negative running total, not the sum."
+        }
       ],
       "accepted_fixes": [
-        {"line": 4, "replacement": "total = total + n", "kind": "equivalent", "say": "add n to the running total"}
+        {
+          "line": 4,
+          "replacement": "total = total + n",
+          "kind": "equivalent",
+          "say": "add n to the running total"
+        }
       ],
       "fix_points": [
         "each pass must add n to the running total",
@@ -117,10 +368,121 @@
       "bug_family": "data_state",
       "difficulty_note": "one overwritten accumulator",
       "checks": [
-        {"input": "[1, 2, 3]", "expected": "6"},
-        {"input": "[5]", "expected": "5"}
+        {
+          "input": "[1, 2, 3]",
+          "expected": "6"
+        },
+        {
+          "input": "[5]",
+          "expected": "5"
+        }
       ],
-      "check_meta": {"method": "curated", "source": "curated", "agreed": true, "confidence": "high", "verifier": "curated", "v": 1, "fix_checked": true}
+      "check_meta": {
+        "method": "curated",
+        "source": "curated",
+        "agreed": true,
+        "confidence": "high",
+        "verifier": "curated",
+        "v": 1,
+        "fix_checked": true
+      },
+      "trace_cases": [
+        {
+          "input": "[1, 2, 3]",
+          "steps": [
+            {
+              "line": 1,
+              "vars": [
+                {
+                  "name": "nums",
+                  "value": "[1, 2, 3]"
+                }
+              ],
+              "note": "Input list arrives."
+            },
+            {
+              "line": 2,
+              "vars": [
+                {
+                  "name": "total",
+                  "value": "0"
+                }
+              ],
+              "note": "Accumulator starts at 0."
+            },
+            {
+              "line": 3,
+              "vars": [
+                {
+                  "name": "n",
+                  "value": "1"
+                }
+              ],
+              "note": "First loop value."
+            },
+            {
+              "line": 4,
+              "vars": [
+                {
+                  "name": "total",
+                  "value": "1"
+                }
+              ],
+              "note": "Overwrites 0 with 1 instead of adding."
+            },
+            {
+              "line": 3,
+              "vars": [
+                {
+                  "name": "n",
+                  "value": "2"
+                }
+              ],
+              "note": "Second loop value."
+            },
+            {
+              "line": 4,
+              "vars": [
+                {
+                  "name": "total",
+                  "value": "2"
+                }
+              ],
+              "note": "Overwrites 1 with 2."
+            },
+            {
+              "line": 3,
+              "vars": [
+                {
+                  "name": "n",
+                  "value": "3"
+                }
+              ],
+              "note": "Third loop value."
+            },
+            {
+              "line": 4,
+              "vars": [
+                {
+                  "name": "total",
+                  "value": "3"
+                }
+              ],
+              "note": "Overwrites 2 with 3."
+            },
+            {
+              "line": 5,
+              "vars": [
+                {
+                  "name": "result",
+                  "value": "3"
+                }
+              ],
+              "note": "Returns 3, but the sum should be 6."
+            }
+          ]
+        }
+      ]
     },
     {
       "type": "codereview",
@@ -143,14 +505,52 @@
       "hint": "What remainder does 4 leave when divided by 2?",
       "fix": "return n % 2 == 0",
       "fix_options": [
-        {"id": "A", "line": 2, "replacement": "return n % 2 == 0", "say": "check the remainder equals zero", "correct": true, "why": ""},
-        {"id": "B", "line": 2, "replacement": "return n % 2 != 0", "say": "check the remainder is not zero", "correct": false, "why": "This returns True for odd numbers."},
-        {"id": "C", "line": 2, "replacement": "return n / 2 == 1", "say": "check n divided by two equals one", "correct": false, "why": "Only n = 2 satisfies this."},
-        {"id": "D", "line": 2, "replacement": "return n % 2 == 1", "say": "leave the line unchanged", "correct": false, "why": "That is the current line, so the bug remains."}
+        {
+          "id": "A",
+          "line": 2,
+          "replacement": "return n % 2 == 0",
+          "say": "check the remainder equals zero",
+          "correct": true,
+          "why": ""
+        },
+        {
+          "id": "B",
+          "line": 2,
+          "replacement": "return n % 2 != 0",
+          "say": "check the remainder is not zero",
+          "correct": false,
+          "why": "This returns True for odd numbers."
+        },
+        {
+          "id": "C",
+          "line": 2,
+          "replacement": "return n / 2 == 1",
+          "say": "check n divided by two equals one",
+          "correct": false,
+          "why": "Only n = 2 satisfies this."
+        },
+        {
+          "id": "D",
+          "line": 2,
+          "replacement": "return n % 2 == 1",
+          "say": "leave the line unchanged",
+          "correct": false,
+          "why": "That is the current line, so the bug remains."
+        }
       ],
       "accepted_fixes": [
-        {"line": 2, "replacement": "return n % 2 == 0", "kind": "minimal", "say": "check the remainder equals zero"},
-        {"line": 2, "replacement": "return not (n % 2)", "kind": "equivalent", "say": "return whether the remainder is falsy"}
+        {
+          "line": 2,
+          "replacement": "return n % 2 == 0",
+          "kind": "minimal",
+          "say": "check the remainder equals zero"
+        },
+        {
+          "line": 2,
+          "replacement": "return not (n % 2)",
+          "kind": "equivalent",
+          "say": "return whether the remainder is falsy"
+        }
       ],
       "fix_points": [
         "even numbers have remainder 0 modulo 2",
@@ -162,10 +562,55 @@
       ],
       "bug_family": "control_logic",
       "checks": [
-        {"input": "4", "expected": "True"},
-        {"input": "3", "expected": "False"}
+        {
+          "input": "4",
+          "expected": "True"
+        },
+        {
+          "input": "3",
+          "expected": "False"
+        }
       ],
-      "check_meta": {"method": "curated", "source": "curated", "agreed": true, "confidence": "high", "verifier": "curated", "v": 1, "fix_checked": true}
+      "check_meta": {
+        "method": "curated",
+        "source": "curated",
+        "agreed": true,
+        "confidence": "high",
+        "verifier": "curated",
+        "v": 1,
+        "fix_checked": true
+      },
+      "trace_cases": [
+        {
+          "input": "4",
+          "steps": [
+            {
+              "line": 1,
+              "vars": [
+                {
+                  "name": "n",
+                  "value": "4"
+                }
+              ],
+              "note": "Even input 4 arrives."
+            },
+            {
+              "line": 2,
+              "vars": [
+                {
+                  "name": "n % 2",
+                  "value": "0"
+                },
+                {
+                  "name": "n % 2 == 1",
+                  "value": "False"
+                }
+              ],
+              "note": "Remainder is 0, so comparing with 1 gives False instead of True."
+            }
+          ]
+        }
+      ]
     },
     {
       "type": "codereview",
@@ -189,9 +634,61 @@
       "fix": "const i = items.length - 1;",
       "bug_family": "boundary",
       "checks": [
-        {"input": "[1, 2]", "expected": "2"}
+        {
+          "input": "[1, 2]",
+          "expected": "2"
+        }
       ],
-      "check_meta": {"method": "curated", "source": "curated", "agreed": true, "confidence": "high", "verifier": "curated", "v": 1, "fix_checked": false}
+      "check_meta": {
+        "method": "curated",
+        "source": "curated",
+        "agreed": true,
+        "confidence": "high",
+        "verifier": "curated",
+        "v": 1,
+        "fix_checked": false
+      },
+      "trace_cases": [
+        {
+          "input": "[1, 2]",
+          "steps": [
+            {
+              "line": 1,
+              "vars": [
+                {
+                  "name": "items",
+                  "value": "[1, 2]"
+                }
+              ],
+              "note": "Two-item array arrives."
+            },
+            {
+              "line": 2,
+              "vars": [
+                {
+                  "name": "items.length",
+                  "value": "2"
+                },
+                {
+                  "name": "i",
+                  "value": "2"
+                }
+              ],
+              "note": "i is set to length, one past the last index."
+            },
+            {
+              "line": 3,
+              "vars": [
+                {
+                  "name": "items[i]",
+                  "value": "undefined"
+                }
+              ],
+              "note": "items[2] is undefined instead of 2."
+            }
+          ]
+        }
+      ]
     },
     {
       "type": "codereview",
@@ -211,10 +708,55 @@
       "hint": "Check which index holds the final element.",
       "bug_family": "none",
       "checks": [
-        {"input": "[1, 2]", "expected": "2"},
-        {"input": "[\"a\"]", "expected": "a"}
+        {
+          "input": "[1, 2]",
+          "expected": "2"
+        },
+        {
+          "input": "[\"a\"]",
+          "expected": "a"
+        }
       ],
-      "check_meta": {"method": "curated", "source": "curated", "agreed": true, "confidence": "high", "verifier": "curated", "v": 1, "fix_checked": false}
+      "check_meta": {
+        "method": "curated",
+        "source": "curated",
+        "agreed": true,
+        "confidence": "high",
+        "verifier": "curated",
+        "v": 1,
+        "fix_checked": false
+      },
+      "trace_cases": [
+        {
+          "input": "[1, 2]",
+          "steps": [
+            {
+              "line": 1,
+              "vars": [
+                {
+                  "name": "items",
+                  "value": "[1, 2]"
+                }
+              ],
+              "note": "Two-item array arrives."
+            },
+            {
+              "line": 2,
+              "vars": [
+                {
+                  "name": "items.length - 1",
+                  "value": "1"
+                },
+                {
+                  "name": "result",
+                  "value": "2"
+                }
+              ],
+              "note": "Index 1 returns the last item 2."
+            }
+          ]
+        }
+      ]
     },
     {
       "type": "codereview",
@@ -237,14 +779,52 @@
       "hint": "What does isAdult(18) return right now?",
       "fix": "return age >= 18;",
       "fix_options": [
-        {"id": "A", "line": 2, "replacement": "return age >= 18;", "say": "include age eighteen", "correct": true, "why": ""},
-        {"id": "B", "line": 2, "replacement": "return age === 18;", "say": "only allow eighteen", "correct": false, "why": "This returns false for ages above 18."},
-        {"id": "C", "line": 2, "replacement": "return age > 18;", "say": "leave the current line", "correct": false, "why": "That is the current line and still excludes 18."},
-        {"id": "D", "line": 2, "replacement": "return age <= 18;", "say": "allow ages up to eighteen", "correct": false, "why": "This returns true for children."}
+        {
+          "id": "A",
+          "line": 2,
+          "replacement": "return age >= 18;",
+          "say": "include age eighteen",
+          "correct": true,
+          "why": ""
+        },
+        {
+          "id": "B",
+          "line": 2,
+          "replacement": "return age === 18;",
+          "say": "only allow eighteen",
+          "correct": false,
+          "why": "This returns false for ages above 18."
+        },
+        {
+          "id": "C",
+          "line": 2,
+          "replacement": "return age > 18;",
+          "say": "leave the current line",
+          "correct": false,
+          "why": "That is the current line and still excludes 18."
+        },
+        {
+          "id": "D",
+          "line": 2,
+          "replacement": "return age <= 18;",
+          "say": "allow ages up to eighteen",
+          "correct": false,
+          "why": "This returns true for children."
+        }
       ],
       "accepted_fixes": [
-        {"line": 2, "replacement": "return age >= 18;", "kind": "minimal", "say": "include age eighteen"},
-        {"line": 2, "replacement": "return 18 <= age;", "kind": "equivalent", "say": "check eighteen is at most age"}
+        {
+          "line": 2,
+          "replacement": "return age >= 18;",
+          "kind": "minimal",
+          "say": "include age eighteen"
+        },
+        {
+          "line": 2,
+          "replacement": "return 18 <= age;",
+          "kind": "equivalent",
+          "say": "check eighteen is at most age"
+        }
       ],
       "fix_points": [
         "age 18 must count as an adult",
@@ -256,10 +836,51 @@
       ],
       "bug_family": "boundary",
       "checks": [
-        {"input": "18", "expected": "true"},
-        {"input": "17", "expected": "false"}
+        {
+          "input": "18",
+          "expected": "true"
+        },
+        {
+          "input": "17",
+          "expected": "false"
+        }
       ],
-      "check_meta": {"method": "curated", "source": "curated", "agreed": true, "confidence": "high", "verifier": "curated", "v": 1, "fix_checked": true}
+      "check_meta": {
+        "method": "curated",
+        "source": "curated",
+        "agreed": true,
+        "confidence": "high",
+        "verifier": "curated",
+        "v": 1,
+        "fix_checked": true
+      },
+      "trace_cases": [
+        {
+          "input": "18",
+          "steps": [
+            {
+              "line": 1,
+              "vars": [
+                {
+                  "name": "age",
+                  "value": "18"
+                }
+              ],
+              "note": "Boundary input 18 arrives."
+            },
+            {
+              "line": 2,
+              "vars": [
+                {
+                  "name": "age > 18",
+                  "value": "false"
+                }
+              ],
+              "note": "Strict > excludes 18, but 18 should be true."
+            }
+          ]
+        }
+      ]
     },
     {
       "type": "codereview",
@@ -282,13 +903,46 @@
       "hint": "Which index stores the first element?",
       "fix": "return items[0];",
       "fix_options": [
-        {"id": "A", "line": 2, "replacement": "return items[0];", "say": "return the item at index zero", "correct": true, "why": ""},
-        {"id": "B", "line": 2, "replacement": "return items[1];", "say": "return the item at index one", "correct": false, "why": "That returns the second item."},
-        {"id": "C", "line": 2, "replacement": "return items[items.length];", "say": "return the item at the array length", "correct": false, "why": "That index is out of bounds and returns undefined."},
-        {"id": "D", "line": 2, "replacement": "return items[items.length - 2];", "say": "return the second-to-last item", "correct": false, "why": "That skips the first and last items in longer arrays."}
+        {
+          "id": "A",
+          "line": 2,
+          "replacement": "return items[0];",
+          "say": "return the item at index zero",
+          "correct": true,
+          "why": ""
+        },
+        {
+          "id": "B",
+          "line": 2,
+          "replacement": "return items[1];",
+          "say": "return the item at index one",
+          "correct": false,
+          "why": "That returns the second item."
+        },
+        {
+          "id": "C",
+          "line": 2,
+          "replacement": "return items[items.length];",
+          "say": "return the item at the array length",
+          "correct": false,
+          "why": "That index is out of bounds and returns undefined."
+        },
+        {
+          "id": "D",
+          "line": 2,
+          "replacement": "return items[items.length - 2];",
+          "say": "return the second-to-last item",
+          "correct": false,
+          "why": "That skips the first and last items in longer arrays."
+        }
       ],
       "accepted_fixes": [
-        {"line": 2, "replacement": "return items[0];", "kind": "minimal", "say": "return the item at index zero"}
+        {
+          "line": 2,
+          "replacement": "return items[0];",
+          "kind": "minimal",
+          "say": "return the item at index zero"
+        }
       ],
       "fix_points": [
         "the first item lives at index 0",
@@ -300,9 +954,51 @@
       ],
       "bug_family": "boundary",
       "checks": [
-        {"input": "[1, 2, 3]", "expected": "1"}
+        {
+          "input": "[1, 2, 3]",
+          "expected": "1"
+        }
       ],
-      "check_meta": {"method": "curated", "source": "curated", "agreed": true, "confidence": "high", "verifier": "curated", "v": 1, "fix_checked": true}
+      "check_meta": {
+        "method": "curated",
+        "source": "curated",
+        "agreed": true,
+        "confidence": "high",
+        "verifier": "curated",
+        "v": 1,
+        "fix_checked": true
+      },
+      "trace_cases": [
+        {
+          "input": "[1, 2, 3]",
+          "steps": [
+            {
+              "line": 1,
+              "vars": [
+                {
+                  "name": "items",
+                  "value": "[1, 2, 3]"
+                }
+              ],
+              "note": "Three-item array arrives."
+            },
+            {
+              "line": 2,
+              "vars": [
+                {
+                  "name": "items.length - 1",
+                  "value": "2"
+                },
+                {
+                  "name": "result",
+                  "value": "3"
+                }
+              ],
+              "note": "Returns the last item 3 instead of the first item 1."
+            }
+          ]
+        }
+      ]
     },
     {
       "type": "codereview",
@@ -326,9 +1022,55 @@
       "fix": "WHERE active = TRUE\n  AND (age > 18 OR role = 'admin');",
       "bug_family": "control_logic",
       "checks": [
-        {"input": "inactive admin", "expected": "not returned"}
+        {
+          "input": "inactive admin",
+          "expected": "not returned"
+        }
       ],
-      "check_meta": {"method": "curated", "source": "curated", "agreed": true, "confidence": "high", "verifier": "curated", "v": 1, "fix_checked": false}
+      "check_meta": {
+        "method": "curated",
+        "source": "curated",
+        "agreed": true,
+        "confidence": "high",
+        "verifier": "curated",
+        "v": 1,
+        "fix_checked": false
+      },
+      "trace_cases": [
+        {
+          "input": "inactive admin, age 30",
+          "steps": [
+            {
+              "line": 3,
+              "vars": [
+                {
+                  "name": "active = TRUE",
+                  "value": "FALSE"
+                }
+              ],
+              "note": "The row is inactive."
+            },
+            {
+              "line": 4,
+              "vars": [
+                {
+                  "name": "active = TRUE AND age > 18",
+                  "value": "FALSE"
+                },
+                {
+                  "name": "role = 'admin'",
+                  "value": "TRUE"
+                },
+                {
+                  "name": "WHERE result",
+                  "value": "TRUE"
+                }
+              ],
+              "note": "AND runs first, then OR lets the admin branch through."
+            }
+          ]
+        }
+      ]
     },
     {
       "type": "codereview",
@@ -349,10 +1091,55 @@
       "hint": "Trace which rows satisfy both sides of the AND.",
       "bug_family": "none",
       "checks": [
-        {"input": "active admin age 16", "expected": "returned"},
-        {"input": "inactive admin age 30", "expected": "not returned"}
+        {
+          "input": "active admin age 16",
+          "expected": "returned"
+        },
+        {
+          "input": "inactive admin age 30",
+          "expected": "not returned"
+        }
       ],
-      "check_meta": {"method": "curated", "source": "curated", "agreed": true, "confidence": "high", "verifier": "curated", "v": 1, "fix_checked": false}
+      "check_meta": {
+        "method": "curated",
+        "source": "curated",
+        "agreed": true,
+        "confidence": "high",
+        "verifier": "curated",
+        "v": 1,
+        "fix_checked": false
+      },
+      "trace_cases": [
+        {
+          "input": "inactive admin, age 30",
+          "steps": [
+            {
+              "line": 3,
+              "vars": [
+                {
+                  "name": "active = TRUE",
+                  "value": "FALSE"
+                }
+              ],
+              "note": "The row is inactive."
+            },
+            {
+              "line": 4,
+              "vars": [
+                {
+                  "name": "(age > 18 OR role = 'admin')",
+                  "value": "TRUE"
+                },
+                {
+                  "name": "WHERE result",
+                  "value": "FALSE"
+                }
+              ],
+              "note": "Parentheses let OR finish first, then AND excludes the inactive admin."
+            }
+          ]
+        }
+      ]
     },
     {
       "type": "codereview",
@@ -375,13 +1162,46 @@
       "hint": "What does price = NULL evaluate to?",
       "fix": "WHERE price IS NULL;",
       "fix_options": [
-        {"id": "A", "line": 3, "replacement": "WHERE price IS NULL;", "say": "check whether price is missing", "correct": true, "why": ""},
-        {"id": "B", "line": 3, "replacement": "WHERE price = 0;", "say": "find rows where price is zero", "correct": false, "why": "Zero is a real price, not a missing price."},
-        {"id": "C", "line": 3, "replacement": "WHERE price = NULL;", "say": "leave the current line", "correct": false, "why": "That is the current line and matches nothing."},
-        {"id": "D", "line": 3, "replacement": "WHERE price != NULL;", "say": "find rows where price differs from missing", "correct": false, "why": "This also evaluates to unknown and returns no rows."}
+        {
+          "id": "A",
+          "line": 3,
+          "replacement": "WHERE price IS NULL;",
+          "say": "check whether price is missing",
+          "correct": true,
+          "why": ""
+        },
+        {
+          "id": "B",
+          "line": 3,
+          "replacement": "WHERE price = 0;",
+          "say": "find rows where price is zero",
+          "correct": false,
+          "why": "Zero is a real price, not a missing price."
+        },
+        {
+          "id": "C",
+          "line": 3,
+          "replacement": "WHERE price = NULL;",
+          "say": "leave the current line",
+          "correct": false,
+          "why": "That is the current line and matches nothing."
+        },
+        {
+          "id": "D",
+          "line": 3,
+          "replacement": "WHERE price != NULL;",
+          "say": "find rows where price differs from missing",
+          "correct": false,
+          "why": "This also evaluates to unknown and returns no rows."
+        }
       ],
       "accepted_fixes": [
-        {"line": 3, "replacement": "WHERE price IS NULL;", "kind": "minimal", "say": "check whether price is missing"}
+        {
+          "line": 3,
+          "replacement": "WHERE price IS NULL;",
+          "kind": "minimal",
+          "say": "check whether price is missing"
+        }
       ],
       "fix_points": [
         "NULL needs IS NULL instead of equality",
@@ -393,9 +1213,625 @@
       ],
       "bug_family": "null_type",
       "checks": [
-        {"input": "row with missing price", "expected": "returned"}
+        {
+          "input": "row with missing price",
+          "expected": "returned"
+        }
       ],
-      "check_meta": {"method": "curated", "source": "curated", "agreed": true, "confidence": "high", "verifier": "curated", "v": 1, "fix_checked": true}
+      "check_meta": {
+        "method": "curated",
+        "source": "curated",
+        "agreed": true,
+        "confidence": "high",
+        "verifier": "curated",
+        "v": 1,
+        "fix_checked": true
+      },
+      "trace_cases": [
+        {
+          "input": "row with missing price",
+          "steps": [
+            {
+              "line": 1,
+              "vars": [
+                {
+                  "name": "output column",
+                  "value": "name"
+                }
+              ],
+              "note": "Query selects product name."
+            },
+            {
+              "line": 2,
+              "vars": [
+                {
+                  "name": "table",
+                  "value": "products"
+                }
+              ],
+              "note": "Rows come from products."
+            },
+            {
+              "line": 3,
+              "vars": [
+                {
+                  "name": "price = NULL",
+                  "value": "UNKNOWN"
+                }
+              ],
+              "note": "Comparing with NULL is unknown, so the row is not returned."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "codereview",
+      "v": 2,
+      "task": "check",
+      "language": "Python",
+      "difficulty": "intro",
+      "title": "Check this Python helper",
+      "prompt": "This should return a trimmed name, or Unknown when name is None. Does it meet that contract?",
+      "code": "def label(name):\n    return name.strip()",
+      "verdict": "buggy",
+      "line": 2,
+      "line_end": 2,
+      "explanation": "Calling strip on None raises AttributeError. Check for None before calling strip, or return Unknown immediately.",
+      "key_points": [
+        "None has no strip method",
+        "calling name.strip on None raises AttributeError",
+        "return Unknown when name is None"
+      ],
+      "hint": "What happens when name is None?",
+      "fix": "return 'Unknown' if name is None else name.strip()",
+      "bug_family": "null_type",
+      "checks": [
+        {
+          "input": "None",
+          "expected": "Unknown"
+        },
+        {
+          "input": "  Ada  ",
+          "expected": "Ada"
+        }
+      ],
+      "trace_cases": [
+        {
+          "input": "None",
+          "steps": [
+            {
+              "line": 1,
+              "vars": [
+                {
+                  "name": "name",
+                  "value": "None"
+                }
+              ],
+              "note": "Missing name arrives as None."
+            },
+            {
+              "line": 2,
+              "vars": [
+                {
+                  "name": "name.strip()",
+                  "value": "AttributeError"
+                }
+              ],
+              "note": "None has no strip method; contract expects Unknown."
+            }
+          ]
+        }
+      ],
+      "check_meta": {
+        "method": "curated",
+        "source": "curated",
+        "agreed": true,
+        "confidence": "high",
+        "verifier": "curated",
+        "v": 1,
+        "fix_checked": false
+      }
+    },
+    {
+      "type": "codereview",
+      "v": 2,
+      "task": "check",
+      "language": "Python",
+      "difficulty": "intro",
+      "title": "Check this Python clamp",
+      "prompt": "This should keep value inside low and high, including both endpoints. Does it meet that contract?",
+      "code": "def clamp(value, low, high):\n    if value < low:\n        return low\n    if value > high:\n        return high\n    return value",
+      "verdict": "sound",
+      "explanation": "Values below low return low, values above high return high, and every other value stays unchanged. Both endpoints therefore pass through.",
+      "key_points": [
+        "values below low return low",
+        "values above high return high",
+        "values within the range return unchanged"
+      ],
+      "hint": "Check what happens at low and high themselves.",
+      "bug_family": "none",
+      "checks": [
+        {
+          "input": "12 with 0 and 10",
+          "expected": "10"
+        },
+        {
+          "input": "-3 with 0 and 10",
+          "expected": "0"
+        }
+      ],
+      "trace_cases": [
+        {
+          "input": "value 12, low 0, high 10",
+          "steps": [
+            {
+              "line": 1,
+              "vars": [
+                {
+                  "name": "value",
+                  "value": "12"
+                },
+                {
+                  "name": "low",
+                  "value": "0"
+                },
+                {
+                  "name": "high",
+                  "value": "10"
+                }
+              ],
+              "note": "Input values arrive."
+            },
+            {
+              "line": 2,
+              "vars": [
+                {
+                  "name": "value < low",
+                  "value": "False"
+                }
+              ],
+              "note": "12 is not below low."
+            },
+            {
+              "line": 4,
+              "vars": [
+                {
+                  "name": "value > high",
+                  "value": "True"
+                }
+              ],
+              "note": "12 is above high."
+            },
+            {
+              "line": 5,
+              "vars": [
+                {
+                  "name": "result",
+                  "value": "10"
+                }
+              ],
+              "note": "Returns the upper bound 10."
+            }
+          ]
+        }
+      ],
+      "check_meta": {
+        "method": "curated",
+        "source": "curated",
+        "agreed": true,
+        "confidence": "high",
+        "verifier": "curated",
+        "v": 1,
+        "fix_checked": false
+      }
+    },
+    {
+      "type": "codereview",
+      "v": 2,
+      "task": "check",
+      "language": "JavaScript",
+      "difficulty": "intro",
+      "title": "Check this JavaScript helper",
+      "prompt": "This should return the domain after @, or an empty string when email is missing. Does it meet that contract?",
+      "code": "function domain(email) {\n  return email.split('@')[1];\n}",
+      "verdict": "buggy",
+      "line": 2,
+      "line_end": 2,
+      "explanation": "When email is empty or null, split is called on a missing string and throws. Guard missing email and return an empty string.",
+      "key_points": [
+        "missing email has no split method",
+        "calling split on null throws a TypeError",
+        "return an empty string when email is missing"
+      ],
+      "hint": "What happens if email is empty?",
+      "fix": "return email ? email.split('@')[1] : '';",
+      "bug_family": "null_type",
+      "checks": [
+        {
+          "input": "''",
+          "expected": "''"
+        },
+        {
+          "input": "'a@b.com'",
+          "expected": "'b.com'"
+        }
+      ],
+      "trace_cases": [
+        {
+          "input": "''",
+          "steps": [
+            {
+              "line": 1,
+              "vars": [
+                {
+                  "name": "email",
+                  "value": "''"
+                }
+              ],
+              "note": "Empty email arrives."
+            },
+            {
+              "line": 2,
+              "vars": [
+                {
+                  "name": "email.split('@')",
+                  "value": "Array ['']"
+                },
+                {
+                  "name": "result",
+                  "value": "undefined"
+                }
+              ],
+              "note": "Returns undefined instead of an empty string."
+            }
+          ]
+        }
+      ],
+      "check_meta": {
+        "method": "curated",
+        "source": "curated",
+        "agreed": true,
+        "confidence": "high",
+        "verifier": "curated",
+        "v": 1,
+        "fix_checked": false
+      }
+    },
+    {
+      "type": "codereview",
+      "v": 2,
+      "task": "fix",
+      "language": "JavaScript",
+      "difficulty": "intro",
+      "title": "Fix this JavaScript function",
+      "prompt": "This should return true for even numbers and false for odd numbers. Which repair makes it meet that contract?",
+      "code": "function isEven(n) {\n  return n % 2 === 1;\n}",
+      "verdict": "buggy",
+      "line": 2,
+      "line_end": 2,
+      "explanation": "An even number leaves remainder 0 modulo 2, not 1. The comparison is reversed, so even inputs return false.",
+      "key_points": [
+        "even numbers have remainder 0",
+        "the check tests for 1 instead of 0",
+        "even inputs return false and odd inputs return true"
+      ],
+      "hint": "What remainder does 4 leave when divided by 2?",
+      "fix": "return n % 2 === 0;",
+      "fix_options": [
+        {
+          "id": "A",
+          "line": 2,
+          "replacement": "return n % 2 === 0;",
+          "say": "check the remainder equals zero",
+          "correct": true,
+          "why": ""
+        },
+        {
+          "id": "B",
+          "line": 2,
+          "replacement": "return n % 2 !== 0;",
+          "say": "check the remainder is not zero",
+          "correct": false,
+          "why": "This returns true for odd numbers."
+        },
+        {
+          "id": "C",
+          "line": 2,
+          "replacement": "return n / 2 === 1;",
+          "say": "check n divided by two equals one",
+          "correct": false,
+          "why": "Only n = 2 satisfies this."
+        },
+        {
+          "id": "D",
+          "line": 2,
+          "replacement": "return n % 2 === 1;",
+          "say": "leave the current line",
+          "correct": false,
+          "why": "That is the current line, so the bug remains."
+        }
+      ],
+      "accepted_fixes": [
+        {
+          "line": 2,
+          "replacement": "return n % 2 === 0;",
+          "kind": "minimal",
+          "say": "check the remainder equals zero"
+        },
+        {
+          "line": 2,
+          "replacement": "return !(n % 2);",
+          "kind": "equivalent",
+          "say": "return whether the remainder is falsy"
+        }
+      ],
+      "fix_points": [
+        "even numbers have remainder 0 modulo 2",
+        "the comparison must check for a zero remainder"
+      ],
+      "fix_hints": [
+        "check the remainder for 2, 4 and 6",
+        "compare the remainder with 0"
+      ],
+      "bug_family": "control_logic",
+      "checks": [
+        {
+          "input": "4",
+          "expected": "true"
+        },
+        {
+          "input": "3",
+          "expected": "false"
+        }
+      ],
+      "trace_cases": [
+        {
+          "input": "4",
+          "steps": [
+            {
+              "line": 1,
+              "vars": [
+                {
+                  "name": "n",
+                  "value": "4"
+                }
+              ],
+              "note": "Even input 4 arrives."
+            },
+            {
+              "line": 2,
+              "vars": [
+                {
+                  "name": "n % 2",
+                  "value": "0"
+                },
+                {
+                  "name": "n % 2 === 1",
+                  "value": "false"
+                }
+              ],
+              "note": "Remainder 0 compared with 1 gives false instead of true."
+            }
+          ]
+        }
+      ],
+      "check_meta": {
+        "method": "curated",
+        "source": "curated",
+        "agreed": true,
+        "confidence": "high",
+        "verifier": "curated",
+        "v": 1,
+        "fix_checked": true
+      }
+    },
+    {
+      "type": "codereview",
+      "v": 2,
+      "task": "fix",
+      "language": "SQL",
+      "difficulty": "intro",
+      "title": "Fix this SQL query",
+      "prompt": "This should return the 3 newest orders, one row per order. Which repair makes it meet that contract?",
+      "code": "SELECT id, created_at\nFROM orders\nORDER BY created_at DESC\nLIMIT 5;",
+      "verdict": "buggy",
+      "line": 4,
+      "line_end": 4,
+      "explanation": "LIMIT 5 returns five rows, but the contract asks for the 3 newest. Change LIMIT 5 to LIMIT 3.",
+      "key_points": [
+        "the query asks for 3 newest orders",
+        "LIMIT 5 returns five rows",
+        "use LIMIT 3"
+      ],
+      "hint": "How many rows should come back?",
+      "fix": "LIMIT 3;",
+      "fix_options": [
+        {
+          "id": "A",
+          "line": 4,
+          "replacement": "LIMIT 3;",
+          "say": "keep only three rows",
+          "correct": true,
+          "why": ""
+        },
+        {
+          "id": "B",
+          "line": 4,
+          "replacement": "LIMIT 0;",
+          "say": "return no rows",
+          "correct": false,
+          "why": "LIMIT 0 returns nothing."
+        },
+        {
+          "id": "C",
+          "line": 4,
+          "replacement": "LIMIT 10;",
+          "say": "keep ten rows",
+          "correct": false,
+          "why": "That still returns too many rows."
+        },
+        {
+          "id": "D",
+          "line": 3,
+          "replacement": "ORDER BY created_at ASC",
+          "say": "return oldest first",
+          "correct": false,
+          "why": "Ascending order returns the oldest orders, not newest."
+        }
+      ],
+      "accepted_fixes": [
+        {
+          "line": 4,
+          "replacement": "LIMIT 3;",
+          "kind": "minimal",
+          "say": "keep only three rows"
+        },
+        {
+          "line": 4,
+          "replacement": "LIMIT 3",
+          "kind": "equivalent",
+          "say": "keep only three rows"
+        }
+      ],
+      "fix_points": [
+        "LIMIT controls how many rows come back",
+        "the contract asks for exactly three rows"
+      ],
+      "fix_hints": [
+        "count the required rows",
+        "change only the limit number"
+      ],
+      "bug_family": "boundary",
+      "checks": [
+        {
+          "input": "7 orders, distinct created_at",
+          "expected": "3 newest rows"
+        }
+      ],
+      "trace_cases": [
+        {
+          "input": "7 orders, newest first",
+          "steps": [
+            {
+              "line": 3,
+              "vars": [
+                {
+                  "name": "ordering",
+                  "value": "created_at DESC"
+                }
+              ],
+              "note": "Rows are sorted newest first."
+            },
+            {
+              "line": 4,
+              "vars": [
+                {
+                  "name": "LIMIT",
+                  "value": "5"
+                },
+                {
+                  "name": "rows returned",
+                  "value": "5"
+                }
+              ],
+              "note": "Returns five rows instead of the requested three."
+            }
+          ]
+        }
+      ],
+      "check_meta": {
+        "method": "curated",
+        "source": "curated",
+        "agreed": true,
+        "confidence": "high",
+        "verifier": "curated",
+        "v": 1,
+        "fix_checked": true
+      }
+    },
+    {
+      "type": "codereview",
+      "v": 2,
+      "task": "check",
+      "language": "SQL",
+      "difficulty": "core",
+      "title": "Check this SQL query",
+      "prompt": "This should return one row per paid order, newest first, limited to 10 rows. Does it meet that contract?",
+      "code": "SELECT id, created_at\nFROM orders\nWHERE status = 'paid'\nORDER BY created_at DESC\nLIMIT 10;",
+      "verdict": "sound",
+      "explanation": "The WHERE clause keeps paid orders only, ORDER BY created_at DESC sorts newest first, and LIMIT 10 matches the cap. No grouping is expected, so rows are not duplicated.",
+      "key_points": [
+        "status = 'paid' keeps only paid orders",
+        "ORDER BY created_at DESC sorts newest first",
+        "LIMIT 10 caps the result at ten rows"
+      ],
+      "hint": "Check the filter, sort order and row limit one at a time.",
+      "bug_family": "none",
+      "checks": [
+        {
+          "input": "12 rows, 11 paid",
+          "expected": "10 newest paid rows"
+        },
+        {
+          "input": "3 paid, 4 unpaid",
+          "expected": "3 rows"
+        }
+      ],
+      "trace_cases": [
+        {
+          "input": "12 rows, 11 paid",
+          "steps": [
+            {
+              "line": 3,
+              "vars": [
+                {
+                  "name": "status filter",
+                  "value": "status = 'paid'"
+                },
+                {
+                  "name": "rows left",
+                  "value": "11"
+                }
+              ],
+              "note": "Only paid rows pass the filter."
+            },
+            {
+              "line": 4,
+              "vars": [
+                {
+                  "name": "sort",
+                  "value": "created_at DESC"
+                }
+              ],
+              "note": "Rows are ordered newest first."
+            },
+            {
+              "line": 5,
+              "vars": [
+                {
+                  "name": "limit",
+                  "value": "10"
+                },
+                {
+                  "name": "rows returned",
+                  "value": "10"
+                }
+              ],
+              "note": "Returns the 10 newest paid rows."
+            }
+          ]
+        }
+      ],
+      "check_meta": {
+        "method": "curated",
+        "source": "curated",
+        "agreed": true,
+        "confidence": "high",
+        "verifier": "curated",
+        "v": 1,
+        "fix_checked": false
+      }
     }
   ]
 }

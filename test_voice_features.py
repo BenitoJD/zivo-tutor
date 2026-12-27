@@ -205,6 +205,8 @@ class VoicePureTests(unittest.TestCase):
                        'function listenPlaybackBusy()',
                        'if (listenPlaybackBusy()) return;'):
             self.assertIn(needle, html, needle)
+        self.assertIn("return !!(typeof listenState !== 'undefined' && listenState && (listenState.playing || listenState.loading));", html)
+        self.assertNotIn('(listenState.playing || listenState.loading || listenState.paused)', html)
         # Hands-free/Listen hardening: outcomes gate re-arm, same-state never triggers
         # voice-state scheduling, mic failures hold off retries, loading Listen pauses
         # cancel the pending request, and spoken acks block mic auto-listen.

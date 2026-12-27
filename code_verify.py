@@ -65,6 +65,121 @@ def detect_language(text: str) -> Tuple[str, str]:
     return (lang, '') if lang else ('', '')
 
 
+_FENCE_RE = re.compile(r'```([A-Za-z0-9+#._-]*)[ \t]*\r?\n(.*?)```', re.S)
+_CODE_SIGNAL_RE = re.compile(
+    r'(?m)^\s*(?:def |class |import |from |function |const |let |var |public |private |protected |'
+    r'static |int |void |return |if |for |while |#include|using |namespace |package |func |'
+    r'SELECT |INSERT |UPDATE |DELETE |CREATE |echo |print\(|console\.|System\.out|std::)'
+)
+_PRACTICE_RE = re.compile(
+    r'\b(?:practice|exercise|quiz|another|next|new|harder|easier|surprise|example|'
+    r'give\s+me|show\s+me|generate|create|make)\b',
+    re.I,
+)
+_DEICTIC_RE = re.compile(
+    r'\b(?:this|my|the|above|following|attached)\s+(?:[A-Za-z0-9+#.]+\s+){0,3}'
+    r'(?:code|snippet|function|query|program)\b|\b(?:fix|check|review|verify|repair)\s+(?:this|it)\b',
+    re.I,
+)
+_SECRET_RE = re.compile(
+    r'(?i)-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|\bAKIA[0-9A-Z]{16}\b|'
+    r'\bsk-[A-Za-z0-9_-]{20,}\b|\bghp_[A-Za-z0-9]{20,}\b|'
+    r'\b(?:api[_-]?key|secret[_-]?key|password|passwd|access[_-]?token)\b\s*[:=]\s*["\'][^"\']{8,}["\']'
+)
+
+
+def extract_pasted_code(text: Any) -> Tuple[str, str]:
+    """Pull a pasted snippet and any fence language hint out of a message."""
+    raw = str(text or '')
+    m = _FENCE_RE.search(raw)
+    if m:
+        return str(m.group(2) or '').strip(), str(m.group(1) or '').strip()
+    lines = [ln.rstrip() for ln in raw.replace('\r\n', '\n').split('\n')]
+    # Drop a short leading instruction line such as "Fix this Java code:".
+    if len(lines) >= 3 and lines[0].strip() and not _CODE_SIGNAL_RE.search(lines[0] + '\n'):
+        candidate = lines[1:]
+    else:
+        candidate = lines
+    candidate = [ln for ln in candidate if ln.strip()]
+    if len(candidate) < 2:
+        return '', ''
+    signals = sum(1 for ln in candidate if _CODE_SIGNAL_RE.search(ln + '\n') or re.search(r'[{};=$<>]', ln))
+    if signals < max(2, len(candidate) // 2):
+        return '', ''
+    return '\n'.join(candidate).strip(), ''
+
+
+def infer_language_from_code(code: Any, hint: str = '') -> str:
+    """Best-effort language guess from a fence tag or simple syntax signals."""
+    if hint:
+        lang = canonical_language(hint)
+        if lang:
+            return lang
+    raw = str(code or '')
+    probes = (
+        ('C++', r'#include\s*<(?:iostream|vector|string|algorithm|map|unordered_map|set|queue|stack|bits/|cmath|cstdio|cstdlib|cstring|utility|list|deque)>|std::|using\s+namespace\s+std|cout\s*<<'),
+        ('C#', r'using\s+System\b|Console\.Write|namespace\s+\w+\s*\{'),
+        ('Java', r'\bpublic\s+(?:class|static|void|int)\b|\bprivate\s+\w+|\bSystem\.out\b'),
+        ('TypeScript', r'\binterface\s+\w+|\btype\s+\w+\s*=|:\s*(?:string|number|boolean)\b'),
+        ('JavaScript', r'\b(?:const|let|var)\s+\w+\s*=|=>|\bfunction\s+\w+\s*\(|console\.log\b'),
+        ('Python', r'(?m)^\s*def\s+\w+\s*\(|\bimport\s+\w+|from\s+\w+\s+import|print\(|\belif\b'),
+        ('Go', r'(?m)^\s*package\s+\w+|\bfunc\s+\w+\s*\(|:=|\bfmt\.'),
+        ('Rust', r'(?m)^\s*fn\s+\w+|\blet\s+mut\b|use\s+std::'),
+        ('Kotlin', r'(?m)^\s*fun\s+\w+\s*\(|\bval\s+\w+\s*[:=]|\bvar\s+\w+\s*[:=]'),
+        ('PHP', r'<\?php|\$\w+\s*='),
+        ('Ruby', r'(?m)^\s*def\s+\w+|\bend\s*$|\bputs\s+'),
+        ('Bash', r'(?m)^#!\s*/bin/(?:ba)?sh|\becho\s+\S|\bchmod\b'),
+        ('SQL', r'(?is)\bselect\b[\s\S]+\bfrom\b|\binsert\s+into\b|\bupdate\s+\w+\s+set\b|\bcreate\s+table\b'),
+    )
+    for name, pat in probes:
+        if re.search(pat, raw):
+            if name == 'TypeScript' and not re.search(r'interface|type\s+\w+\s*=|:\s*(string|number|boolean)', raw):
+                continue
+            return canonical_language(name)
+    if re.search(r'#include\s*<', raw):
+        return canonical_language('C')
+    return ''
+
+
+_FAMILY_ALIASES = {
+    'boundary': 'boundary', 'off-by-one': 'boundary', 'off by one': 'boundary', 'index': 'boundary',
+    'null_type': 'null_type', 'null': 'null_type', 'type': 'null_type',
+    'control_logic': 'control_logic', 'loop': 'control_logic', 'condition': 'control_logic',
+    'data_state': 'data_state', 'state': 'data_state',
+    'runtime_env': 'runtime_env', 'runtime': 'runtime_env',
+    'numeric_text': 'numeric_text', 'numeric': 'numeric_text', 'string': 'numeric_text',
+    'api_contract': 'api_contract', 'contract': 'api_contract',
+    'security': 'security',
+}
+
+
+def _family_from_text(text: Any) -> str:
+    low = str(text or '').lower()
+    for token, family in _FAMILY_ALIASES.items():
+        if re.search(r'\b' + re.escape(token) + r'\b', low):
+            return family
+    return ''
+
+
+def _weakest_family(vstate: Dict[str, Any]) -> str:
+    raw = vstate.get('families') if isinstance(vstate.get('families'), dict) else {}
+    best = ''
+    best_score = 0.0
+    for fam, counts in raw.items():
+        if not isinstance(counts, dict):
+            continue
+        seen = int(counts.get('seen') or 0)
+        wrong = int(counts.get('wrong') or 0)
+        fixed = int(counts.get('fixed') or 0)
+        if seen < 1 or wrong < 1:
+            continue
+        score = (wrong + 0.5 * max(0, seen - fixed)) / max(1, seen)
+        if score > best_score:
+            best_score = score
+            best = str(fam)
+    return best
+
+
 def _next_mix_language(last_language: str) -> str:
     langs = available_languages()
     if not langs:
@@ -78,10 +193,19 @@ def classify_request(text: Any, verify_payload: Any, prefs: Any, state: Any = No
     raw_text = str(text or '').strip()
     vp = verify_payload if isinstance(verify_payload, dict) else None
     explicit_lang, unsupported = detect_language(raw_text)
-    if vp is None:
-        intent = bool(_INTENT_RE.search(raw_text)) or (bool(explicit_lang) and bool(_CODE_WORDS_RE.search(raw_text)))
-        if not intent:
-            return None
+    pasted_code, fence_hint = extract_pasted_code(raw_text)
+    if pasted_code and not explicit_lang:
+        # Ignore prose lines that happen to name a language; prefer the fence or syntax probe.
+        code_lang = infer_language_from_code(pasted_code, fence_hint)
+        if code_lang:
+            explicit_lang = code_lang
+    intent = bool(_INTENT_RE.search(raw_text)) or (bool(explicit_lang) and bool(_CODE_WORDS_RE.search(raw_text)))
+    if not intent and pasted_code and explicit_lang and re.search(r'\b(?:fix|check|review|verify|repair|bug|wrong|right|correct|help)\b', raw_text, re.I):
+        intent = True
+    if vp is None and not intent:
+        return None
+    if vp is not None:
+        intent = True
     prefs_n = chat_learning.normalize_prefs(prefs)
     code_prefs = prefs_n.get('code') or {}
     state_n = chat_learning.normalize_state(state)
@@ -116,10 +240,29 @@ def classify_request(text: Any, verify_payload: Any, prefs: Any, state: Any = No
             task = str(vstate.get('last_task') or 'check')
         else:
             task = 'check'
+    if task == 'fix' and not flags.flag('ZIVO_VERIFY_FIX', True):
+        task = 'check'
+    required_verdict = ''
+    if re.search(r'\bsound\b|\bclean\b', low_text):
+        required_verdict = 'sound'
+    elif re.search(r'\bbuggy\b|\bwith a bug\b|\bbroken\b', low_text):
+        required_verdict = 'buggy'
+    if task == 'fix' or required_verdict == 'sound' and task == 'fix':
+        required_verdict = 'buggy'
+    practice = bool(_PRACTICE_RE.search(raw_text)) or bool(vp and (vp.get('again') or vp.get('practice')))
+    needs_code = bool(intent) and not pasted_code and not practice and bool(_DEICTIC_RE.search(raw_text))
+    pasted_secret = bool(pasted_code and _SECRET_RE.search(pasted_code))
+    if pasted_secret:
+        return {'intent': True, 'language': explicit_lang or '', 'task': task, 'level': level,
+                'family': '', 'fresh': False, 'again': False, 'required_verdict': '',
+                'unsupported': '', 'ask_language': False, 'needs_code': False,
+                'pasted_secret': True, 'pasted': False, 'pasted_code': ''}
     if unsupported and not explicit_lang:
         return {'intent': True, 'language': '', 'task': task, 'level': level,
                 'family': '', 'fresh': False, 'again': False,
-                'unsupported': unsupported, 'ask_language': True}
+                'unsupported': unsupported, 'ask_language': True,
+                'required_verdict': required_verdict,
+                'needs_code': needs_code, 'pasted': False, 'pasted_code': ''}
     if explicit_lang:
         language = explicit_lang
     else:
@@ -135,7 +278,11 @@ def classify_request(text: Any, verify_payload: Any, prefs: Any, state: Any = No
             language = ''
     family = str(vs_payload.get('family') or '').strip().lower()
     if family not in lb.CODE_FAMILIES:
+        family = _family_from_text(raw_text)
+    if family not in lb.CODE_FAMILIES:
         family = ''
+    if not family and re.search(r'\b(another|next|again|twin|similar)\b', low_text):
+        family = _weakest_family(vstate)
     return {
         'intent': True,
         'language': language,
@@ -143,9 +290,14 @@ def classify_request(text: Any, verify_payload: Any, prefs: Any, state: Any = No
         'level': level,
         'family': family,
         'fresh': bool(vs_payload.get('fresh')),
-        'again': bool(vs_payload.get('again') or re.search(r'\b(another|next|again)\b', low_text)),
+        'again': bool(vs_payload.get('again') or re.search(r'\b(another|next|again|twin)\b', low_text)),
+        'required_verdict': required_verdict,
         'unsupported': '',
         'ask_language': not bool(language),
+        'needs_code': needs_code,
+        'pasted': bool(pasted_code and language and not needs_code),
+        'pasted_code': pasted_code if pasted_code and not needs_code else '',
+        'pasted_hint': fence_hint,
     }
 
 
@@ -221,6 +373,8 @@ def pick_curated(spec: Dict[str, Any], vstate: Dict[str, Any], target_verdict: s
         verdict_ok = 0 if (task == 'fix' or not target_verdict or b.get('verdict') == target_verdict) else 1
         level_diff = abs(LEVELS.index(b.get('difficulty') or 'core') - LEVELS.index(level))
         fam_ok = 0 if (family and b.get('bug_family') == family) else 1
+        if family:
+            return (fam_ok, verdict_ok, level_diff)
         return (verdict_ok, level_diff, fam_ok)
     candidates.sort(key=rank)
     chosen = candidates[0]
@@ -332,6 +486,9 @@ def apply_author_payload(data: Any, spec: Dict[str, Any]) -> Tuple[Optional[Dict
     checks = data.get('checks') if isinstance(data.get('checks'), list) else []
     if len(checks) < 2:
         return None, 'author needs at least two witness checks'
+    trace_cases = data.get('trace_cases') if isinstance(data.get('trace_cases'), list) else []
+    if not trace_cases:
+        return None, 'author needs at least one trace case'
     hint = str(data.get('hint') or '').strip()
     bug_family = str(data.get('bug_family') or '').strip().lower()
     if verdict == 'sound' and not bug_family:
@@ -343,6 +500,7 @@ def apply_author_payload(data: Any, spec: Dict[str, Any]) -> Tuple[Optional[Dict
         'difficulty': level, 'title': title, 'prompt': prompt, 'verdict': verdict,
         'explanation': explanation, 'key_points': key_points, 'hint': hint,
         'bug_family': bug_family or 'legacy_unknown', 'checks': checks,
+        'trace_cases': trace_cases,
     }
     mutation = data.get('mutation') if isinstance(data.get('mutation'), dict) else None
     if mutation and verdict == 'sound':
@@ -486,6 +644,8 @@ def _verify_candidate(block: Dict[str, Any], spec: Dict[str, Any], cancel_event:
         'code': block.get('code'),
         'checks': block.get('checks') or [],
     }
+    if block.get('trace_cases'):
+        payload['trace_cases'] = copy.deepcopy(block.get('trace_cases') or [])
     if (block.get('task') or 'check') == 'fix':
         payload['fix_options'] = [
             {'id': o.get('id'), 'line': o.get('line'), 'replacement': o.get('replacement'), 'say': o.get('say')}
@@ -527,6 +687,8 @@ def _verify_candidate(block: Dict[str, Any], spec: Dict[str, Any], cancel_event:
             vline = 0
         if vline:
             return False, 'verifier marked a line on sound code', parsed
+    if block.get('trace_cases') and parsed.get('trace_ok') is not True:
+        return False, 'verifier rejected the trace steps', parsed
     if (block.get('task') or 'check') == 'fix':
         if parsed.get('fixes_ok') is not True or parsed.get('distractors_ok') is not True or parsed.get('why_points_ok') is not True:
             return False, 'verifier rejected a fix option or why point', parsed
@@ -546,12 +708,11 @@ def _recent_card_summaries(vstate: Dict[str, Any]) -> List[Dict[str, str]]:
         if not isinstance(entry, dict):
             continue
         block = entry.get('block') if isinstance(entry.get('block'), dict) else None
-        if not block:
-            continue
+        title = entry.get('title') or (block.get('title') if block else '') or ''
+        prompt = entry.get('prompt') or (block.get('prompt') if block else '') or ''
         summary = {
-            'title': str(block.get('title') or '')[:90],
-            'prompt': str(block.get('prompt') or '')[:220],
-            'verdict': str(block.get('verdict') or ''),
+            'title': str(title)[:90],
+            'prompt': str(prompt)[:220],
         }
         if summary['prompt'] or summary['title']:
             out.append(summary)
@@ -575,6 +736,10 @@ def generate_live_card(spec: Dict[str, Any], vstate: Dict[str, Any], allow_repai
                        on_progress: Any = None, cancel_event: Any = None) -> Optional[Dict[str, Any]]:
     if not flags.flag('ZIVO_VERIFY_LIVE', True):
         return None
+    # The independent blind verifier is mandatory for live cards. Turning the
+    # gate off falls back to the curated deck instead of shipping unverified code.
+    if not flags.flag('ZIVO_VERIFY_GATE', True):
+        return None
     if cancel_event is not None and cancel_event.is_set():
         return None
     sid_key = str(spec.get('session_id') or 'global')
@@ -585,7 +750,8 @@ def generate_live_card(spec: Dict[str, Any], vstate: Dict[str, Any], allow_repai
     if not lang:
         return None
     level = spec.get('level') if spec.get('level') in LEVELS else 'core'
-    target_verdict = _target_verdict(vstate, task)
+    required = str(spec.get('required_verdict') or '').strip().lower()
+    target_verdict = required if required in ('sound', 'buggy') and task != 'fix' else _target_verdict(vstate, task)
     recent_cards = _recent_card_summaries(vstate)
     recent_prompts = {_norm_recent_text(c.get('prompt')) for c in recent_cards if c.get('prompt')}
     payload: Dict[str, Any] = {
@@ -646,7 +812,7 @@ def generate_live_card(spec: Dict[str, Any], vstate: Dict[str, Any], allow_repai
 
 def supply_card(spec: Dict[str, Any], state: Any = None, prefs: Any = None,
                 on_progress: Any = None, cancel_event: Any = None) -> Optional[Dict[str, Any]]:
-    """Generate a fresh card in real time first; curated deck is the fallback only."""
+    """Pick an unseen curated card first, then live generation, then a seen curated card."""
     state_n = chat_learning.normalize_state(state)
     vstate = state_n.get('verify') or {}
     lang = canonical_language(spec.get('language'))
@@ -654,12 +820,20 @@ def supply_card(spec: Dict[str, Any], state: Any = None, prefs: Any = None,
     if not lang:
         return None
     spec = dict(spec, language=lang, task=task)
+    if cancel_event is not None and cancel_event.is_set():
+        return None
+    target = str(spec.get('required_verdict') or '').strip().lower()
+    if target not in ('sound', 'buggy') or task == 'fix':
+        target = _target_verdict(vstate, task)
+    if not spec.get('fresh'):
+        picked = pick_curated(spec, vstate, target, ignore_exclude=False)
+        if picked:
+            return picked
     live = generate_live_card(spec, vstate, on_progress=on_progress, cancel_event=cancel_event)
     if live:
         return live
     if cancel_event is not None and cancel_event.is_set():
         return None
-    target = _target_verdict(vstate, task)
     picked = pick_curated(spec, vstate, target, ignore_exclude=False)
     if picked:
         return picked
@@ -672,6 +846,27 @@ def supply_card(spec: Dict[str, Any], state: Any = None, prefs: Any = None,
         picked['source'] = 'fallback'
         return picked
     return None
+
+
+def record_family_outcome(vstate: Any, meta: Any) -> Dict[str, Any]:
+    """Update lightweight family stats from one saved check/fix outcome."""
+    state = chat_learning._normalize_verify_state(vstate)
+    if not isinstance(meta, dict):
+        return state
+    family = str(meta.get('bug_family') or '').strip().lower()
+    if family not in lb.CODE_FAMILIES or family in ('none', 'legacy_unknown', 'review_only'):
+        return state
+    fams = dict(state.get('families') or {})
+    cur = dict(fams.get(family) or {'seen': 0, 'wrong': 0, 'fixed': 0})
+    if meta.get('first_attempt'):
+        cur['seen'] = min(9999, int(cur.get('seen') or 0) + 1)
+        if meta.get('status') == 'wrong':
+            cur['wrong'] = min(9999, int(cur.get('wrong') or 0) + 1)
+    if meta.get('fix_ok'):
+        cur['fixed'] = min(9999, int(cur.get('fixed') or 0) + 1)
+    fams[family] = cur
+    state['families'] = fams
+    return state
 
 
 def update_verify_state_after_card(vstate: Any, block: Dict[str, Any], source: str = '') -> Dict[str, Any]:
@@ -691,7 +886,15 @@ def update_verify_state_after_card(vstate: Any, block: Dict[str, Any], source: s
     last_v = list(state.get('last_verdicts') or []) + [verdict]
     state['last_verdicts'] = last_v[-4:]
     if source == 'generated':
-        pool = list(state.get('pool') or []) + [{'fp': fp, 'block': copy.deepcopy(block), 'v': 1}]
+        # Store only a safe summary in client-visible state, never the full block.
+        pool = list(state.get('pool') or []) + [{
+            'fp': fp,
+            'language': block.get('language') or '',
+            'task': task,
+            'title': str(block.get('title') or '')[:90],
+            'prompt': str(block.get('prompt') or '')[:220],
+            'v': 1,
+        }]
         state['pool'] = pool[-4:]
     return state
 
@@ -755,6 +958,8 @@ def project_block(block: Any, state: Any = None) -> Any:
     }
     if block.get('checks'):
         base['checks_count'] = len(block.get('checks') or [])
+    if block.get('trace_cases'):
+        base['trace_cases'] = copy.deepcopy(block.get('trace_cases') or [])
     if not stage:
         return base
     if stage == 'done' and status in ('solved', 'revealed'):
@@ -803,6 +1008,7 @@ def solution_payload(block: Any, state: Any) -> Optional[Dict[str, Any]]:
             'accepted_fixes': copy.deepcopy(block.get('accepted_fixes') or []),
             'checks': copy.deepcopy(block.get('checks') or []),
             'fix_options': _public_fix_options(block),
+            'bug_family': block.get('bug_family') or '',
         }
         if block.get('line') is not None:
             out['line'] = block.get('line')
@@ -818,6 +1024,7 @@ def solution_payload(block: Any, state: Any) -> Optional[Dict[str, Any]]:
             'checks': copy.deepcopy(block.get('checks') or []),
             'line': block.get('line'),
             'line_end': block.get('line_end') or block.get('line'),
+            'bug_family': block.get('bug_family') or '',
         }
     return None
 
@@ -845,9 +1052,233 @@ def fix_feedback(block: Any, state: Any) -> str:
     return ''
 
 
+def review_pasted_code(text: Any, code: Any, language: Any, spec: Dict[str, Any],
+                       cancel_event: Any = None) -> Tuple[Optional[Dict[str, Any]], str]:
+    """Statically review learner-pasted code with the isolated coach and blind gate."""
+    lang = canonical_language(language)
+    if not lang:
+        return None, 'language'
+    raw_code = str(code or '').strip()
+    cleaned = lb._clean_code(raw_code, lb.MAX_CODE_LINES, lb.MAX_CODE_CHARS)
+    if cleaned is None:
+        return None, 'Snippet is too long for one check. Share up to 20 lines and under 2400 characters.'
+    payload = {
+        'language': lang,
+        'code': cleaned,
+        'request': str(text or '')[:400],
+        'level': spec.get('level') if spec.get('level') in LEVELS else 'core',
+    }
+    data = _coach_json('code_review_paste', payload, timeout=20.0, cancel_event=cancel_event)
+    if not isinstance(data, dict):
+        return None, 'I could not review that snippet safely right now. Try again, or pick a practice check.'
+    verdict = str(data.get('verdict') or '').strip().lower()
+    if verdict not in ('buggy', 'sound'):
+        return None, 'This snippet looks ambiguous to grade. Try a shorter, self-contained function.'
+    explanation = str(data.get('explanation') or '').strip()
+    key_points = data.get('key_points') if isinstance(data.get('key_points'), list) else []
+    key_points = [str(p).strip() for p in key_points if str(p or '').strip()][:4]
+    if len(key_points) < 2 and explanation:
+        for sentence in re.split(r'(?<=[.!?])\s+', explanation):
+            s = sentence.strip()
+            if s and s not in key_points:
+                key_points.append(s[:160])
+            if len(key_points) >= 2:
+                break
+    if len(key_points) < 2:
+        return None, 'I could not find enough clear evidence to review this snippet. Try a shorter function.'
+    prompt = str(data.get('prompt') or '').strip() or (
+        'This should do what the code clearly intends. Does it meet that contract?'
+    )
+    title = str(data.get('title') or '').strip() or ('Your pasted %s snippet' % lang)
+    checks_raw = data.get('checks') if isinstance(data.get('checks'), list) else []
+    checks = []
+    for c in checks_raw[:4]:
+        if isinstance(c, dict) and str(c.get('input') or '').strip() and str(c.get('expected') or '').strip():
+            checks.append({'input': str(c.get('input')).strip()[:120], 'expected': str(c.get('expected')).strip()[:120]})
+    if not checks:
+        checks = [{'input': 'sample input', 'expected': 'matches the stated contract'}]
+    trace_raw = data.get('trace_cases') if isinstance(data.get('trace_cases'), list) else []
+    if not trace_raw:
+        return None, 'I could not build a safe trace for that snippet.'
+    raw: Dict[str, Any] = {
+        'type': 'codereview', 'v': 2, 'task': 'check', 'language': lang,
+        'difficulty': spec.get('level') if spec.get('level') in LEVELS else 'core',
+        'title': title[:90], 'prompt': prompt[:320], 'code': cleaned, 'verdict': verdict,
+        'explanation': explanation, 'key_points': key_points,
+        'hint': str(data.get('hint') or '').strip()[:220],
+        'bug_family': str(data.get('bug_family') or ('none' if verdict == 'sound' else 'legacy_unknown')).strip().lower(),
+        'checks': checks,
+        'trace_cases': trace_raw[:2],
+    }
+    if verdict == 'buggy':
+        try:
+            line = int(data.get('line'))
+            end = int(data.get('line_end')) if data.get('line_end') not in (None, '') else line
+        except (TypeError, ValueError):
+            return None, 'This snippet looks ambiguous to grade. Try a shorter, self-contained function.'
+        if line <= 0:
+            return None, 'This snippet looks ambiguous to grade. Try a shorter, self-contained function.'
+        raw['line'] = line
+        raw['line_end'] = max(line, end)
+        fix = str(data.get('fix') or '').strip()
+        if not fix:
+            return None, 'This snippet looks ambiguous to grade. Try a shorter, self-contained function.'
+        raw['fix'] = fix
+    block, err = lb.normalize_study_block(raw)
+    if err or block is None:
+        return None, 'I could not build a fair check for that snippet. Try a smaller function.'
+    spec_v = {'language': lang, 'task': 'check', 'level': raw['difficulty']}
+    ok, _reason, _parsed = _verify_candidate(block, spec_v, cancel_event=cancel_event)
+    if not ok:
+        return None, 'I could not confirm a single clear defect in that snippet, so I will not grade it as a check.'
+    block['check_meta'] = {
+        'method': 'static', 'source': 'pasted', 'agreed': True,
+        'confidence': 'high', 'verifier': 'pi', 'v': 1, 'fix_checked': False,
+    }
+    return {'block': block, 'fp': lb.code_review_fingerprint(block), 'source': 'pasted'}, ''
+
+
+def judge_feedback(block: Any, state: Any) -> Dict[str, Any]:
+    """Return learner-safe explanation coverage feedback for one saved state."""
+    if not isinstance(block, dict) or not isinstance(state, dict):
+        return {}
+    points = block.get('key_points') if isinstance(block.get('key_points'), list) else []
+    gate = lb.explain_coverage(state.get('explanation') or '', points)
+    out: Dict[str, Any] = {
+        'score': int(gate.get('score') or 0),
+        'pass': bool(gate.get('pass')),
+        'covered': list(gate.get('covered') or []),
+    }
+    revealed = state.get('status') in ('solved', 'revealed') or state.get('stage') in ('fix', 'done')
+    if revealed:
+        out['missed'] = list(gate.get('missed') or [])
+    else:
+        out['missed_count'] = len(gate.get('missed') or [])
+    return out
+
+
+def witness_payload(block: Any, state: Any) -> Optional[Dict[str, str]]:
+    """Offer one authored check after a wrong judge attempt, never before one."""
+    if not isinstance(block, dict) or not isinstance(state, dict):
+        return None
+    if int(state.get('attempts') or 0) < 1 or state.get('status') != 'wrong':
+        return None
+    checks = block.get('checks') if isinstance(block.get('checks'), list) else []
+    for check in checks[:1]:
+        if isinstance(check, dict) and check.get('input') and check.get('expected'):
+            return {'input': str(check.get('input'))[:120], 'expected': str(check.get('expected'))[:120]}
+    return None
+
+
 def verify_state_public(state: Any) -> Dict[str, Any]:
     try:
         return chat_learning._normalize_verify_state((state or {}).get('verify') if isinstance(state, dict) else {})
     except Exception:
         return {'lang_override': '', 'level_override': '', 'last_task': 'check', 'last_language': '',
                 'last_verdicts': [], 'counters': {}, 'last_fps': [], 'pool': [], 'pending_twins': []}
+
+
+def validate_deck() -> List[str]:
+    """Pure offline validation for the curated code verification deck (no execution)."""
+    errors: List[str] = []
+    try:
+        raw = json.loads(_DECK_PATH.read_text(encoding='utf-8'))
+    except Exception as exc:
+        return ['deck unreadable: %r' % (exc,)]
+    items = raw.get('cards') if isinstance(raw, dict) else raw
+    if not isinstance(items, list):
+        return ['deck has no cards list']
+    seen_fps = set()
+    langs: Dict[str, int] = {}
+    for idx, item in enumerate(items):
+        tag = 'card %d' % (idx + 1)
+        if not isinstance(item, dict):
+            errors.append(tag + ': not an object')
+            continue
+        block, err = lb.normalize_study_block(item)
+        if err or block is None:
+            errors.append(tag + ': normalize failed: ' + str(err))
+            continue
+        if not lb._is_v2_codereview(block):
+            errors.append(tag + ': not a v2 codereview block')
+            continue
+        lines = str(block.get('code') or '').split('\n')
+        lang = block.get('language') or ''
+        langs[lang] = langs.get(lang, 0) + 1
+        fp = lb.code_review_fingerprint(block)
+        if fp in seen_fps:
+            errors.append(tag + ': duplicate fingerprint')
+        seen_fps.add(fp)
+        if not block.get('checks'):
+            errors.append(tag + ': missing witness checks')
+        traces = block.get('trace_cases') or []
+        if not traces:
+            errors.append(tag + ': missing trace_cases')
+        else:
+            for ti, trace in enumerate(traces):
+                steps = trace.get('steps') or []
+                if not steps:
+                    errors.append(tag + ': trace %d has no steps' % ti)
+                step_lines = set()
+                for step in steps:
+                    ln = int(step.get('line') or 0)
+                    step_lines.add(ln)
+                    if ln < 1 or ln > len(lines):
+                        errors.append(tag + ': trace %d references line %d outside code' % (ti, ln))
+                    if not (step.get('vars') or step.get('note')):
+                        errors.append(tag + ': trace %d step has no vars or note' % ti)
+                if block.get('verdict') == 'buggy' and int(block.get('line') or 0) not in step_lines:
+                    errors.append(tag + ': buggy trace never visits the buggy line')
+        if block.get('verdict') == 'sound':
+            if block.get('line') or block.get('line_end') or block.get('fix'):
+                errors.append(tag + ': sound card has bug/fix fields')
+            if block.get('task') == 'fix':
+                errors.append(tag + ': sound card cannot be task fix')
+        else:
+            line = int(block.get('line') or 0)
+            if not (1 <= line <= len(lines)):
+                errors.append(tag + ': buggy line out of range')
+            if not block.get('fix'):
+                errors.append(tag + ': buggy card missing canonical fix')
+            if block.get('task') == 'fix':
+                opts = block.get('fix_options') or []
+                if not (3 <= len(opts) <= 4):
+                    errors.append(tag + ': fix task needs 3-4 options')
+                correct = [o for o in opts if isinstance(o, dict) and o.get('correct') is True]
+                if len(correct) != 1:
+                    errors.append(tag + ': fix task needs exactly one correct option')
+                accepted = block.get('accepted_fixes') or []
+                if not accepted:
+                    errors.append(tag + ': fix task missing accepted_fixes')
+                if not block.get('fix_points'):
+                    errors.append(tag + ': fix task missing fix_points')
+        mutation = item.get('mutation')
+        ref = item.get('reference_code')
+        if isinstance(mutation, dict) and isinstance(ref, str) and ref.strip():
+            ref_lines = ref.split('\n')
+            try:
+                mline = int(mutation.get('line'))
+            except (TypeError, ValueError):
+                mline = 0
+            src = str(mutation.get('from') or '')
+            dst = str(mutation.get('to') or '')
+            if not (1 <= mline <= len(ref_lines)):
+                errors.append(tag + ': mutation line out of range')
+            elif src and ref_lines[mline - 1].count(src) == 1:
+                mutant = list(ref_lines)
+                mutant[mline - 1] = ref_lines[mline - 1].replace(src, dst, 1)
+                if '\n'.join(mutant) != block.get('code'):
+                    errors.append(tag + ': mutation replay does not match card code')
+                if str(block.get('fix') or '').strip() != ref_lines[mline - 1].strip():
+                    errors.append(tag + ': canonical fix is not the reference line')
+            else:
+                errors.append(tag + ': mutation from text must appear once on reference line')
+        meta = block.get('check_meta') or {}
+        if meta.get('source') != 'curated':
+            errors.append(tag + ': check_meta source must be curated')
+    if len(items) < 15:
+        errors.append('deck too small: %d cards' % len(items))
+    for lang in ('Python', 'JavaScript', 'SQL'):
+        if langs.get(lang, 0) < 4:
+            errors.append('deck needs at least 4 %s cards' % lang)
+    return errors

@@ -7,11 +7,90 @@
 
   var ZL = window.ZivoLearning || null;
   var VERIFY_INTENT_RE = /\b(check|verify|review|fix|repair)\b[\s\S]{0,40}\b(code|snippet|function|query|program|bug)\b|\b(code|snippet)\s+(check|review|fix|to\s+fix)\b|\bfix\s+(the|this)\s+code\b|\bcheck\s+the\s+ai\b|\b(is\s+this|is\s+it)\s+(code\s+)?(right|correct|wrong|buggy)\b|\b(practice|exercise|another|next|new)\b[\s\S]{0,40}\b(code|snippet|function|query|program)\b/i;
+  var PRACTICE_RE = /\b(practice|exercise|quiz|another|next|new|harder|easier|surprise|give\s+me|show\s+me|generate|create|make|example)\b/i;
+  var LANG_HINT_RE = /\b(python3?|py|javascript|js|node|typescript|ts|java|kotlin|c\+\+|cpp|csharp|c#|c|go|golang|rust|ruby|php|swift|dart|scala|elixir|erlang|racket|bash|shell|mysql|postgresql|postgres|mssql|oracle|pandas|sql|sqlite)\b/i;
+  var PASTED_CODE_RE = /```[\s\S]*?```|(?:^|\n)(?:[ \t]{2,}|\t)(?:def|class|function|const|let|var|public|private|static|int|void|return|if|for|while|SELECT|INSERT|UPDATE|DELETE|#include|using|package|func)\b/;
+  function hasPastedCode(text) {
+    var s = String(text || '');
+    if (!s) return false;
+    if (/```[\s\S]*?```/.test(s)) return true;
+    if (PASTED_CODE_RE.test(s)) return true;
+    var lines = s.split(/\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+    if (lines.length < 2) return false;
+    var signals = lines.filter(function (l) { return /[{};=<>]|->|:=|\breturn\b|\bdef\b|\bclass\b|\bfunction\b/.test(l); }).length;
+    return signals >= Math.max(2, Math.floor(lines.length / 2));
+  }
+  function textNamesLanguage(text) {
+    return LANG_HINT_RE.test(String(text || ''));
+  }
   var LEVELS = ['intro', 'core', 'stretch'];
   var LEVEL_LABELS = { intro: 'Starter', core: 'Standard', stretch: 'Challenge' };
   var VERIFY = { __installed: true };
   var langCache = [];
   var langLoading = null;
+  var SENSE_TOTAL = 4;
+  var senseAwaiting = false;
+  function senseKey() {
+    var d = new Date();
+    return 'zivo-code-sense-' + d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+  function senseGet() {
+    try {
+      var raw = window.sessionStorage.getItem(senseKey());
+      var s = raw ? JSON.parse(raw) : null;
+      return (s && typeof s === 'object') ? s : null;
+    } catch (e) { return null; }
+  }
+  function senseSave(s) {
+    try { window.sessionStorage.setItem(senseKey(), JSON.stringify(s)); } catch (e) {}
+  }
+  function senseClear() {
+    try { window.sessionStorage.removeItem(senseKey()); } catch (e) {}
+  }
+  function sensePrompt(step, lang) {
+    var l = lang || 'Python';
+    if (step === 0) return 'Code Sense 1 of 4: Give me a sound ' + l + ' practice code check.';
+    if (step === 1) return 'Code Sense 2 of 4: Give me a buggy ' + l + ' practice code check.';
+    if (step === 2) return 'Code Sense 3 of 4: Give me a ' + l + ' practice code fix.';
+    return 'Code Sense 4 of 4: Give me a twin ' + l + ' practice code check.';
+  }
+  function clearSenseButtons() {
+    var bs = document.querySelectorAll('.cr2-sense-next');
+    for (var i = 0; i < bs.length; i++) {
+      try { if (bs[i].parentNode) bs[i].parentNode.removeChild(bs[i]); } catch (e) {}
+    }
+  }
+  function codeSenseLaunch(lang) {
+    var l = lang === 'mix' ? 'Python' : (lang || 'Python');
+    clearSenseButtons();
+    senseSave({ step: 0, lang: l });
+    senseAwaiting = true;
+    ask(sensePrompt(0, l));
+  }
+  function codeSenseStart() {
+    var prefs = currentPrefs();
+    var code = prefs && prefs.code && typeof prefs.code === 'object' ? prefs.code : {};
+    if (!code.lang || code.lang === 'mix') {
+      openChooser({ sense: true, level: code.level || 'core' });
+      return;
+    }
+    codeSenseLaunch(code.lang);
+  }
+  function codeSenseNext() {
+    var s = senseGet();
+    if (!s) { toast('Start Code Sense from the Tools menu.'); return; }
+    var step = Math.max(0, Number(s.step) || 0) + 1;
+    clearSenseButtons();
+    if (step >= SENSE_TOTAL) {
+      senseClear();
+      toast('Code Sense complete. Nice work.');
+      return;
+    }
+    s.step = step;
+    senseSave(s);
+    senseAwaiting = true;
+    ask(sensePrompt(step, s.lang));
+  }
 
   function absorbLanguages(list) {
     if (!Array.isArray(list)) return langCache.slice();
@@ -100,7 +179,7 @@
   }
   function mergeSolution(block, solution) {
     if (!solution || typeof solution !== 'object') return block;
-    ['explanation', 'key_points', 'fix', 'fix_points', 'fix_hints', 'checks', 'accepted_fixes', 'verdict', 'line', 'line_end'].forEach(function (k) {
+    ['explanation', 'key_points', 'fix', 'fix_points', 'fix_hints', 'checks', 'accepted_fixes', 'verdict', 'line', 'line_end', 'bug_family'].forEach(function (k) {
       if (solution[k] !== undefined && solution[k] !== null) block[k] = solution[k];
     });
     if (Array.isArray(solution.fix_options)) block.fix_options = solution.fix_options;
@@ -120,6 +199,18 @@
     b.key_points = Array.isArray(b.key_points) ? b.key_points.map(String) : [];
     b.fix_points = Array.isArray(b.fix_points) ? b.fix_points.map(String) : [];
     b.fix_hints = Array.isArray(b.fix_hints) ? b.fix_hints.map(String) : [];
+    b.trace_cases = (Array.isArray(b.trace_cases) ? b.trace_cases : []).map(function (tc) {
+      var steps = (tc && Array.isArray(tc.steps) ? tc.steps : []).map(function (st) {
+        return {
+          line: Math.max(1, Number(st && st.line) || 1),
+          note: String(st && st.note || '').slice(0, 160),
+          vars: (Array.isArray(st && st.vars) ? st.vars : []).map(function (v) {
+            return { name: String(v && v.name || '').slice(0, 24), value: String(v && v.value || '').slice(0, 40) };
+          }).filter(function (v) { return !!v.name; })
+        };
+      });
+      return { input: String(tc && tc.input || '').slice(0, 80), steps: steps };
+    }).filter(function (tc) { return tc.steps.length; });
     b.fix_feedback = '';
     return b;
   }
@@ -188,11 +279,11 @@
       return { cls: 'is-revealed', title: 'Answer revealed.', text: 'Compare the reason with what you noticed.' };
     }
     if (st.status === 'solved') {
-      if (st.task === 'fix' && st.stage === 'fix') {
-        return { cls: 'is-good', title: 'Right call - now fix it.', text: 'Pick the smallest repair, then check it.' };
+      if (st.stage === 'fix') {
+        return { cls: 'is-good', title: 'Right call - now fix it.', text: (block.fix_options && block.fix_options.length) ? 'Pick the smallest repair, then check it.' : 'Correct the buggy line, then check your fix.' };
       }
-      if (st.task === 'fix' && st.stage === 'done' && st.fix_ok) {
-        return { cls: 'is-good', title: 'Fix accepted.', text: st.fix_why_ok ? 'Your reason also explains why it works.' : 'One line on why this fix works will make it stick.' };
+      if (st.stage === 'done' && st.fix_ok) {
+        return { cls: 'is-good', title: 'Fix accepted.', text: st.fix_why_ok ? 'Your reason also explains why it works.' : 'Compare your fix with the reference below.' };
       }
       if (block.verdict === 'sound' || st.verdict_choice === 'sound') {
         return { cls: 'is-good', title: 'Correct - the code is sound.', text: st.attempts > 1 ? 'Found on try ' + st.attempts + '.' : 'Nice read. Compare your reason with the full one below.' };
@@ -219,10 +310,9 @@
     return { cls: '', title: 'Not quite.', text: 'Those lines are not the root cause. Trace the values and try another line.' };
   }
   function fixCopy(block, st, feedback) {
-    if (st.task !== 'fix') return null;
     if (st.fix_seen) return { cls: 'is-revealed', title: 'Fix revealed.', text: 'Compare the reference fix with the change you would make.' };
     if (st.fix_ok) {
-      return { cls: 'is-good', title: 'Fix accepted.', text: st.fix_why_ok ? 'Your reason also explains why it works.' : 'One line on why this fix works will make it stick.' };
+      return { cls: 'is-good', title: 'Fix accepted.', text: st.fix_why_ok ? 'Your reason also explains why it works.' : 'Compare your fix with the reference below.' };
     }
     if (st.fix_reason) {
       var msg = feedback || (st.fix_reason === 'wrong_fix' ? 'That repair does not meet the contract. Try another.' : st.fix_reason === 'unmatched' ? 'Not matched to a known fix. Compare with the reference or send it for review.' : st.fix_reason === 'partial' ? 'Close, but this repair is not one of the accepted minimal fixes.' : st.fix_reason === 'missing' ? 'Say the fix so it names what changes and why it works.' : 'Try a different repair.');
@@ -243,7 +333,11 @@
     var dirty = false;
     var busy = false;
     var lastFeedback = '';
-    var activeMode = state.fix_mode === 'edit' || state.fix_mode === 'say' ? state.fix_mode : 'choice';
+    var judgeFeedback = null;
+    var lastWitness = null;
+    var showWitness = false;
+    var focusIdx = 0;
+    var activeMode = state.fix_mode === 'edit' || state.fix_mode === 'say' ? state.fix_mode : ((block.fix_options && block.fix_options.length) ? 'choice' : 'edit');
     var selectedFix = state.fix_choice || '';
     var fixEditValue = state.fix_mode === 'edit' ? state.fix_input : '';
     var fixSayValue = state.fix_mode === 'say' ? state.fix_input : '';
@@ -256,6 +350,8 @@
     var anchor = null;
     var showHint = false;
     var showTrace = false;
+    var traceCaseIdx = 0;
+    var traceStepIdx = 0;
     var showFixHint = false;
     var showLanguageSwitch = false;
     var stopped = false;
@@ -273,7 +369,8 @@
       card.appendChild(head);
     }
     var provText = '';
-    if (state.source === 'generated') provText = 'Live generated for this check';
+    if (state.source === 'pasted') provText = 'Your pasted snippet - reviewed against its contract';
+    else if (state.source === 'generated') provText = 'Live generated for this check';
     else if (state.source === 'fallback') provText = 'Live generation was busy - from the vetted set';
     else if (state.source === 'curated') provText = 'From the vetted set';
     if (provText) card.appendChild(el('p', 'cr2-provenance', provText));
@@ -282,6 +379,23 @@
 
     // Code panel
     var panel = el('div', 'cr-code-panel');
+    var panelTools = el('div', 'cr-code-tools');
+    var copyCodeBtn = button('Copy code', 'cr2-mini-btn', function () {
+      var txt = String(block.code || '');
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt);
+        else { var taCopy = el('textarea', 'zl-sr'); taCopy.value = txt; document.body.appendChild(taCopy); taCopy.select(); document.execCommand('copy'); taCopy.remove(); }
+        toast('Code copied');
+      } catch (e) {}
+    }, { 'aria-label': 'Copy code snippet' });
+    var wrapCodeBtn = button('Wrap lines', 'cr2-mini-btn', function () {
+      panel.classList.toggle('is-wrap');
+      var on = panel.classList.contains('is-wrap');
+      wrapCodeBtn.textContent = on ? 'No wrap' : 'Wrap lines';
+      wrapCodeBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }, { 'aria-pressed': 'false', 'aria-label': 'Toggle code line wrapping' });
+    panelTools.append(copyCodeBtn, wrapCodeBtn);
+    panel.appendChild(panelTools);
     var scroller = el('div', 'cr-code-scroll');
     scroller.tabIndex = 0;
     scroller.setAttribute('role', 'group');
@@ -305,8 +419,10 @@
       b.append(no, cell, flag);
       b.addEventListener('click', function () {
         if (!judgeActive() || choice !== 'buggy' || busy) return;
+        focusIdx = i;
         toggleLine(n);
       });
+      b.addEventListener('focus', function () { focusIdx = i; });
       b.addEventListener('keydown', function (ev) {
         if (['ArrowDown', 'ArrowUp', 'Home', 'End'].indexOf(ev.key) < 0 && !(ev.shiftKey && (ev.key === 'ArrowDown' || ev.key === 'ArrowUp'))) return;
         ev.preventDefault();
@@ -391,6 +507,14 @@
     });
     var notSureTraceBtn = button('Trace it', 'cr2-mini-btn', function () {
       showTrace = !showTrace;
+      if (showTrace) {
+        traceStepIdx = 0;
+        hintUsed = true;
+        if (state.status === 'wrong') dirty = true;
+        if (!block.trace_cases || !block.trace_cases.length) {
+          showTrace = false;
+        }
+      }
       paint();
     });
     var notSureParkBtn = button('Park it', 'cr2-mini-btn', function () {
@@ -405,6 +529,77 @@
     notSureRow.append(notSureHintBtn, notSureTraceBtn, notSureParkBtn, notSurePickBtn);
     notSurePanel.append(notSureText, notSureRow);
     card.appendChild(notSurePanel);
+
+    // Trace It stepper (authored execution-free walkthrough)
+    var tracePanel = el('div', 'cr2-trace');
+    tracePanel.hidden = true;
+    tracePanel.setAttribute('role', 'group');
+    tracePanel.setAttribute('aria-label', 'Trace a sample input step by step');
+    var traceCaseRow = el('div', 'cr2-trace-cases');
+    var traceHead = el('div', 'cr2-trace-head');
+    var traceStepLabel = el('span', 'cr2-mini-label cr2-trace-step');
+    var traceInputLabel = el('span', 'cr2-trace-input');
+    traceHead.append(traceStepLabel, traceInputLabel);
+    var traceNote = el('p', 'cr2-trace-note');
+    var traceVars = el('div', 'cr2-trace-vars');
+    var traceActions = el('div', 'cr2-trace-actions');
+    var tracePrevBtn = button('Back', 'cr2-mini-btn', function () {
+      if (traceStepIdx > 0) traceStepIdx--;
+      paintTrace();
+    });
+    var traceNextBtn = button('Next step', 'cr2-mini-btn is-primary', function () {
+      var tc = block.trace_cases && block.trace_cases[traceCaseIdx];
+      var max = tc && tc.steps ? tc.steps.length - 1 : 0;
+      if (traceStepIdx < max) traceStepIdx++;
+      else { showTrace = false; paint(); }
+      paintTrace();
+    });
+    var traceCloseBtn = button('Close trace', 'cr2-link-btn', function () { showTrace = false; paint(); });
+    traceActions.append(tracePrevBtn, traceNextBtn, traceCloseBtn);
+    tracePanel.append(traceCaseRow, traceHead, traceNote, traceVars, traceActions);
+    card.appendChild(tracePanel);
+
+    function paintTrace() {
+      var cases = block.trace_cases || [];
+      traceCaseRow.hidden = cases.length < 2;
+      if (cases.length < 2) traceCaseRow.textContent = '';
+      else {
+        traceCaseRow.textContent = '';
+        cases.forEach(function (tc, idx) {
+          traceCaseRow.appendChild(button('Input: ' + (tc.input || (idx + 1)), 'cr2-trace-case' + (idx === traceCaseIdx ? ' is-chosen' : ''), function () {
+            traceCaseIdx = idx;
+            traceStepIdx = 0;
+            paintTrace();
+          }, { 'aria-pressed': idx === traceCaseIdx ? 'true' : 'false' }));
+        });
+      }
+      var activeCase = cases[traceCaseIdx] || null;
+      tracePanel.hidden = !(showTrace && activeCase && !isLocked(state));
+      if (!activeCase || tracePanel.hidden) {
+        lineBtns.forEach(function (b) { b.classList.remove('is-trace-line'); });
+        return;
+      }
+      var steps = activeCase.steps || [];
+      traceStepIdx = Math.max(0, Math.min(traceStepIdx, Math.max(0, steps.length - 1)));
+      var step = steps[traceStepIdx] || null;
+      if (!step) return;
+      traceStepLabel.textContent = 'Step ' + (traceStepIdx + 1) + ' of ' + steps.length + ' - line ' + step.line;
+      traceInputLabel.textContent = 'Input ' + (activeCase.input || '');
+      traceNote.textContent = step.note || '';
+      traceNote.hidden = !step.note;
+      traceVars.textContent = '';
+      (step.vars || []).forEach(function (v) {
+        var row = el('div', 'cr2-trace-var');
+        row.append(el('span', 'cr2-trace-vname', v.name), el('span', 'cr2-trace-veq', '='), el('code', 'cr2-trace-vval', v.value || ''));
+        traceVars.appendChild(row);
+      });
+      traceVars.hidden = !(step.vars && step.vars.length);
+      tracePrevBtn.disabled = traceStepIdx === 0;
+      traceNextBtn.textContent = traceStepIdx >= steps.length - 1 ? 'Finish trace' : 'Next step';
+      lineBtns.forEach(function (b, i) {
+        b.classList.toggle('is-trace-line', !!(showTrace && (i + 1) === step.line));
+      });
+    }
 
     // Reason input
     var reasonId = 'cr2-reason-' + (window.__cr2Seq = (window.__cr2Seq || 0) + 1);
@@ -440,6 +635,22 @@
     reasonWrap.append(ta, micBtn);
     card.appendChild(reasonLabel);
     card.appendChild(reasonWrap);
+    var reasonChips = el('div', 'cr2-reason-chips');
+    [['This fails because ', 'Failure'], ['It should instead ', 'Expected'], ['The edge case is ', 'Edge case'], ['It works because ', 'Why it holds']].forEach(function (pair) {
+      reasonChips.appendChild(button(pair[1], 'cr2-reason-chip', function () {
+        if (!judgeActive() || busy) return;
+        var cur = String(ta.value || '');
+        if (!cur.trim()) ta.value = pair[0];
+        else if (cur.slice(-2) !== '  ') ta.value = cur.replace(/\s+$/, '') + ' ' + pair[0].replace(/^\s+/, '').toLowerCase();
+        explanationValue = ta.value;
+        if (state.status === 'wrong') dirty = true;
+        syncReasonHeight();
+        updateCheckEnabled();
+        try { ta.focus(); } catch (e) {}
+      }, { 'aria-label': 'Start reason with ' + pair[1] }));
+    });
+    reasonChips.hidden = !judgeActive();
+    card.appendChild(reasonChips);
 
     function syncReasonHeight() {
       if (!ta || ta.disabled) return;
@@ -466,9 +677,21 @@
     result.tabIndex = -1;
     var verdictEl = el('strong', 'cr-verdict');
     var feedbackEl = el('p', 'cr-feedback-text');
+    var resultDetail = el('p', 'cr-feedback-text cr2-feedback-detail');
+    resultDetail.hidden = true;
     var resultHint = el('p', 'cr-hint');
-    result.append(verdictEl, feedbackEl, resultHint);
+    result.append(verdictEl, feedbackEl, resultDetail, resultHint);
     card.appendChild(result);
+    var witnessWrap = el('div', 'cr2-witness');
+    witnessWrap.hidden = true;
+    var witnessBtn = button('Show one check input', 'cr2-mini-btn', function () {
+      showWitness = !showWitness;
+      paintWitness();
+    });
+    var witnessText = el('p', 'cr2-witness-text');
+    witnessText.hidden = true;
+    witnessWrap.append(witnessBtn, witnessText);
+    card.appendChild(witnessWrap);
 
     // Solution
     var solution = el('div', 'cr-solution');
@@ -482,11 +705,13 @@
       return { box: box, body: bodyEl };
     }
     var solWhy = solBlock('cr2-sol-why', 'Why it breaks or holds');
+    var solFeedback = el('p', 'cr2-sol-feedback');
+    solFeedback.hidden = true;
     var solPoints = solBlock('cr2-sol-points', 'Key ideas');
     var solFix = solBlock('cr2-sol-fix', 'One fix', 'pre');
     var solFixPoints = solBlock('cr2-sol-fixpoints', 'Why the fix works');
     var solChecks = solBlock('cr2-sol-checks', 'Check it with');
-    solution.append(solWhy.box, solPoints.box, solFix.box, solFixPoints.box, solChecks.box);
+    solution.append(solWhy.box, solFeedback, solPoints.box, solFix.box, solFixPoints.box, solChecks.box);
     card.appendChild(solution);
 
     // Fix stage
@@ -529,13 +754,15 @@
     var fixAltRow = el('div', 'cr2-fix-alt-row');
     var editToggleBtn = button('Change one line', 'cr2-mini-btn', function () {
       if (!fixStageActive() || busy) return;
-      activeMode = activeMode === 'edit' ? 'choice' : 'edit';
+      var hasOpts = !!(block.fix_options && block.fix_options.length);
+      activeMode = activeMode === 'edit' ? (hasOpts ? 'choice' : 'edit') : 'edit';
       paint();
       try { if (activeMode === 'edit' && fixEditInput) fixEditInput.focus(); } catch (e) {}
     }, { 'aria-pressed': 'false' });
     var sayToggleBtn = button('Say the fix', 'cr2-mini-btn', function () {
       if (!fixStageActive() || busy) return;
-      activeMode = activeMode === 'say' ? 'choice' : 'say';
+      var hasOpts = !!(block.fix_options && block.fix_options.length);
+      activeMode = activeMode === 'say' ? (hasOpts ? 'choice' : 'edit') : 'say';
       paint();
       if (activeMode === 'say') speakFix();
     }, { 'aria-pressed': 'false' });
@@ -609,11 +836,12 @@
     var footer = el('div', 'cr2-footer');
     footer.hidden = true;
     var anotherBtn = button('Another one', 'cr2-footer-btn', function () { loopAsk('another'); });
+    var twinBtn = button('Try a twin', 'cr2-footer-btn', function () { loopAsk('twin'); });
     var harderBtn = button('Harder', 'cr2-footer-btn', function () { loopAsk('harder'); });
     var easierBtn = button('Easier', 'cr2-footer-btn', function () { loopAsk('easier'); });
     var switchBtn = button('Switch language', 'cr2-footer-btn', function () { showLanguageSwitch = !showLanguageSwitch; paint(); });
     var stopBtn = button('Stop', 'cr2-footer-btn', function () { stopped = true; renderLanguageSwitch(); paint(); });
-    footer.append(anotherBtn, harderBtn, easierBtn, switchBtn, stopBtn);
+    footer.append(anotherBtn, twinBtn, harderBtn, easierBtn, switchBtn, stopBtn);
     card.appendChild(footer);
     var langSwitchWrap = el('div', 'cr2-lang-switch');
     langSwitchWrap.hidden = true;
@@ -633,8 +861,14 @@
     function judgeActive() {
       return state.stage === 'judge' && !isLocked(state);
     }
+    function isFixBlock() {
+      if (block.task === 'fix') return true;
+      if (state.stage === 'fix' && state.status === 'solved') return true;
+      if (state.stage === 'done' && (state.fix_ok || state.fix_seen)) return true;
+      return block.verdict === 'buggy' && !!(block.fix || (block.fix_options && block.fix_options.length));
+    }
     function fixStageActive() {
-      return block.task === 'fix' && state.stage === 'fix' && !isLocked(state);
+      return state.stage === 'fix' && !isLocked(state) && isFixBlock();
     }
     function loopLanguage() {
       return block.language || 'Python';
@@ -646,12 +880,15 @@
       var lang = loopLanguage();
       var task = loopTaskLabel();
       var level = block.difficulty || 'core';
-      if (kind === 'another') {
-        ask('Another ' + lang + ' code ' + task + ', ' + level + ' level.');
+      var family = block.bug_family && block.bug_family !== 'none' && block.bug_family !== 'legacy_unknown' ? block.bug_family : '';
+      if (kind === 'twin') {
+        ask('Give me a twin ' + lang + ' practice code ' + task + ', ' + level + ' level' + (family ? ', ' + family + ' bug family.' : '.'));
+      } else if (kind === 'another') {
+        ask('Give me another ' + lang + ' practice code ' + task + ', ' + level + ' level.');
       } else if (kind === 'harder') {
-        ask('Another ' + lang + ' code ' + task + ', harder.');
+        ask('Give me a harder ' + lang + ' practice code ' + task + '.');
       } else if (kind === 'easier') {
-        ask('Another ' + lang + ' code ' + task + ', easier.');
+        ask('Give me an easier ' + lang + ' practice code ' + task + '.');
       }
     }
     function renderLanguageSwitch() {
@@ -667,14 +904,14 @@
           holder.appendChild(button(lg, 'cr2-lang-chip', function () {
             verifySet({ lang: lg, level: block.difficulty || 'core', persist: true }).then(function () {
               showLanguageSwitch = false;
-              ask('Check this ' + lg + ' code.');
+              ask('Give me a ' + lg + ' practice code check.');
             });
           }));
         });
         holder.appendChild(button('Surprise me', 'cr2-lang-chip', function () {
           verifySet({ lang: 'mix', level: block.difficulty || 'core', persist: true }).then(function () {
             showLanguageSwitch = false;
-            ask('Check this code, surprise me.');
+            ask('Give me a practice code check, surprise me.');
           });
         }));
       }
@@ -762,26 +999,32 @@
       var expected = expectedLineSet(block);
       var expectedSet = new Set(expected);
       var locked = isLocked(state);
+      var judgeSolved = locked || state.status === 'solved' || state.status === 'revealed';
       var active = judgeActive();
       lineBtns.forEach(function (b, i) {
         var n = i + 1;
         var marked = markedSet.has(n);
-        var isExpected = locked && expectedSet.has(n);
-        var isWrongMark = locked && marked && !expectedSet.has(n);
+        var isExpected = judgeSolved && expectedSet.has(n);
+        var isWrongMark = judgeSolved && marked && !expectedSet.has(n);
         var disabled = !active || choice !== 'buggy' || busy;
         b.disabled = disabled;
-        b.tabIndex = ((i === 0) || (n === 1)) ? 0 : -1;
-        b.classList.toggle('is-marked', marked && !locked);
+        b.tabIndex = (!disabled && i === focusIdx) ? 0 : -1;
+        b.classList.toggle('is-marked', marked && !judgeSolved);
         b.classList.toggle('is-correct', isExpected);
         b.classList.toggle('is-wrong-mark', isWrongMark);
-        b.setAttribute('aria-pressed', (locked ? (isExpected || marked) : marked) ? 'true' : 'false');
+        b.setAttribute('aria-pressed', (judgeSolved ? (isExpected || marked) : marked) ? 'true' : 'false');
         var ind = lineIndent(block.lines[i]);
         var label = 'Line ' + n + ' of ' + block.lines.length + ', indent ' + ind + ': ' + String(block.lines[i] || '').trim();
-        if (locked && isExpected) label += ', bug line';
+        if (judgeSolved && isExpected) label += ', bug line';
         else if (marked) label += ', marked';
         if (active && choice === 'buggy') label += ', toggle mark';
         b.setAttribute('aria-label', label);
       });
+      if (!lineBtns.some(function (b) { return b.tabIndex === 0; })) {
+        for (var li = 0; li < lineBtns.length; li++) {
+          if (!lineBtns[li].disabled) { lineBtns[li].tabIndex = 0; focusIdx = li; break; }
+        }
+      }
       // Ensure one line keeps tabbable if not disabled? Disabled buttons are skipped; scroller remains.
     }
     function paintJudgeSolution() {
@@ -796,12 +1039,25 @@
       solPoints.box.hidden = !points.length;
       if (points.length) {
         solPoints.body.textContent = '';
+        var coveredList = (judgeFeedback && Array.isArray(judgeFeedback.covered)) ? judgeFeedback.covered : [];
+        var missedList = (judgeFeedback && Array.isArray(judgeFeedback.missed)) ? judgeFeedback.missed : [];
         points.forEach(function (p) {
-          var row = el('div', 'cr2-key-row');
-          row.append(el('span', 'cr2-key-dot', ''), el('span', '', p));
+          var statusCls = coveredList.indexOf(p) >= 0 ? ' is-covered' : (missedList.indexOf(p) >= 0 ? ' is-missed' : '');
+          var row = el('div', 'cr2-key-row' + statusCls);
+          var dot = el('span', 'cr2-key-dot', coveredList.indexOf(p) >= 0 ? 'hit' : (missedList.indexOf(p) >= 0 ? 'gap' : ''));
+          row.append(dot, el('span', '', p));
           solPoints.body.appendChild(row);
         });
       }
+      var solFbText = '';
+      if (judgeFeedback && typeof judgeFeedback.score === 'number') {
+        solFbText = 'Your reason matched ' + judgeFeedback.score + '% of the key ideas.';
+        if (judgeFeedback.missed && judgeFeedback.missed.length) solFbText += ' Marked gaps below show what to add.';
+      } else if (typeof state.explain_score === 'number' && state.explain_score > 0) {
+        solFbText = 'Your reason matched ' + state.explain_score + '% of the key ideas.';
+      }
+      solFeedback.hidden = !solFbText;
+      solFeedback.textContent = solFbText;
       var showFix = followFixVisible();
       solFix.box.hidden = !(showFix && block.fix);
       if (showFix && block.fix) solFix.body.textContent = String(block.fix);
@@ -839,7 +1095,7 @@
       node.textContent = String(text || '');
     }
     function paintFix() {
-      var isFix = block.task === 'fix';
+      var isFix = isFixBlock();
       fixSection.hidden = !isFix || state.stage === 'judge';
       if (!isFix || state.stage === 'judge') return;
       var active = fixStageActive();
@@ -847,9 +1103,10 @@
       var done = state.stage === 'done';
       var revealSeen = state.fix_seen || st_revealed_fix();
       if (fixOptionBtns.length !== (block.fix_options || []).length) rebuildFixOptions();
-      fixHeading.textContent = done ? (state.fix_ok ? 'Fix accepted.' : (revealSeen ? 'Fix revealed.' : 'Fix complete.')) : 'Now fix it - pick the smallest repair.';
+      var hasOptions = !!(block.fix_options && block.fix_options.length);
+      fixHeading.textContent = done ? (state.fix_ok ? 'Fix accepted.' : (revealSeen ? 'Fix revealed.' : 'Fix complete.')) : (hasOptions ? 'Now fix it - pick the smallest repair.' : 'Now fix the buggy line.');
       fixHeading.hidden = false;
-      fixOptionsList.hidden = !!revealSeen || (done && state.fix_ok && activeMode === 'choice' ? false : false);
+      fixOptionsList.hidden = !hasOptions || !!revealSeen;
       fixOptionBtns.forEach(function (entry) {
         var opt = entry.opt;
         var sel = selectedFix === opt.id || (state.fix_choice || '') === opt.id;
@@ -860,6 +1117,7 @@
         entry.el.setAttribute('aria-pressed', sel ? 'true' : 'false');
       });
       editToggleBtn.disabled = !active || busy;
+      editToggleBtn.hidden = !hasOptions;
       sayToggleBtn.disabled = !active || busy;
       fixHintBtn.disabled = !active || busy || !(block.fix_hints && block.fix_hints.length);
       editToggleBtn.setAttribute('aria-pressed', activeMode === 'edit' ? 'true' : 'false');
@@ -881,6 +1139,15 @@
     }
     function st_revealed_fix() {
       return state.status === 'revealed' && state.stage === 'done' && block.task === 'fix';
+    }
+    function paintWitness() {
+      var show = !!lastWitness && state.status === 'wrong' && state.stage === 'judge' && !dirty;
+      witnessWrap.hidden = !show;
+      if (!show) return;
+      witnessBtn.textContent = showWitness ? 'Hide check input' : 'Show one check input';
+      witnessBtn.setAttribute('aria-expanded', showWitness ? 'true' : 'false');
+      witnessText.hidden = !showWitness;
+      witnessText.textContent = showWitness ? ('Try input ' + String(lastWitness.input || '') + ' -> expected ' + String(lastWitness.expected || '') + '.') : '';
     }
     function paint() {
       var locked = isLocked(state);
@@ -908,7 +1175,8 @@
       if (choice === 'unsure') {
         if (showHint && block.hint) notSureText.textContent = 'Hint: ' + block.hint;
         else if (showHint) notSureText.textContent = 'Read the contract again and check which line breaks it.';
-        else if (showTrace) notSureText.textContent = 'Trace the values line by line: what does each variable hold after each step?';
+        else if (showTrace && block.trace_cases && block.trace_cases.length) notSureText.textContent = 'Trace the sample input below one line at a time.';
+        else if (showTrace) notSureText.textContent = (block.hint ? 'Hint: ' + block.hint + ' ' : '') + 'Trace one small input line by line: after each line write the variable values, then compare the final value with the contract.';
         else notSureText.textContent = 'It is fine to be unsure. Ask for one hint, read a plain description of the code, or come back later.';
       }
       // code lines
@@ -953,7 +1221,22 @@
         var hintText = state.status === 'wrong' && state.reason ? (block.hint || 'Read the contract again and check which line or reason is missing.') : '';
         resultHint.textContent = hintText ? 'Hint: ' + hintText : '';
         resultHint.hidden = !hintText;
+        var detailBits = [];
+        if (judgeFeedback) {
+          if (state.reason === 'missing_reason' && judgeFeedback.covered && judgeFeedback.covered.length) {
+            detailBits.push('You already named: ' + judgeFeedback.covered.slice(0, 2).join('; ') + '.');
+          }
+          if (judgeFeedback.missed_count) {
+            detailBits.push(judgeFeedback.missed_count + ' key idea' + (judgeFeedback.missed_count === 1 ? '' : 's') + ' still missing.');
+          } else if (state.status === 'solved' && !state.fix_ok && typeof judgeFeedback.score === 'number') {
+            detailBits.push('Reason match: ' + judgeFeedback.score + '%.');
+          }
+        }
+        resultDetail.textContent = detailBits.join(' ');
+        resultDetail.hidden = !detailBits.length;
       }
+      paintWitness();
+      paintTrace();
       paintJudgeSolution();
       paintFix();
       renderLanguageSwitch();
@@ -1000,6 +1283,9 @@
         var d = res.data;
         if (d.solution) mergeSolution(block, d.solution);
         if (d.fix_feedback) lastFeedback = String(d.fix_feedback);
+        if (d.judge_feedback && typeof d.judge_feedback === 'object') judgeFeedback = d.judge_feedback;
+        lastWitness = (d.witness && d.witness.input) ? d.witness : null;
+        showWitness = false;
         state = normalizeState(d.state, block);
         if (d.state && d.state.task) state.task = d.state.task;
         if (typeof d.state.fix_pass === 'boolean') state.fix_pass = d.state.fix_pass;
@@ -1105,6 +1391,13 @@
       if (d && d.prefs && ZL) {
         try { ZL.prefs = Object.assign({}, ZL.prefs || {}, d.prefs); } catch (e) {}
       }
+      if (d && d.code && ZL) {
+        try {
+          var p = Object.assign({}, ZL.prefs || {});
+          p.code = d.code;
+          ZL.prefs = p;
+        } catch (e) {}
+      }
       return d || {};
     });
   }
@@ -1117,9 +1410,9 @@
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-label', 'Code check options');
     var head = el('div', 'cr2-chooser-head');
-    head.appendChild(el('strong', '', opts.pendingText ? 'Which language should the snippet be in?' : 'Check code'));
+    head.appendChild(el('strong', '', opts.sense ? 'Code Sense: pick a language' : (opts.pendingText ? 'Which language should the snippet be in?' : 'Check code')));
     panel.appendChild(head);
-    panel.appendChild(el('p', 'cr2-chooser-note', 'All LeetCode languages. Each snippet is generated live in real time.'));
+    panel.appendChild(el('p', 'cr2-chooser-note', 'All LeetCode languages. Each card is checked before it reaches you.'));
     var state = { lang: '', level: (opts.level || 'core') };
     var prefs = currentPrefs();
     var cp = prefs && prefs.code && typeof prefs.code === 'object' ? prefs.code : {};
@@ -1206,24 +1499,31 @@
       var lang = state.lang || 'Python';
       return verifySet({ lang: lang, level: state.level, persist: true }).then(function () {
         closeChooser();
-        if (opts.pendingText) {
+        if (opts.sense) {
+          codeSenseLaunch(lang);
+        } else if (opts.pendingText) {
           pendingBypass = true;
           var inp = document.getElementById('input');
           if (inp && !inp.value.trim()) inp.value = opts.pendingText;
           try { if (typeof window.submitFromInput === 'function') window.submitFromInput(); } catch (e) {}
           setTimeout(function () { pendingBypass = false; }, 40);
         } else if (task === 'fix') {
-          ask('Fix this ' + (lang === 'mix' ? '' : lang + ' ') + 'code.');
+          ask('Give me a ' + (lang === 'mix' ? '' : lang + ' ') + 'practice code fix.');
         } else {
-          ask('Check this ' + (lang === 'mix' ? '' : lang + ' ') + 'code.');
+          ask('Give me a ' + (lang === 'mix' ? '' : lang + ' ') + 'practice code check.');
         }
       });
     };
-    if (!opts.pendingText) {
+    if (!opts.pendingText && !opts.sense) {
       var actionRow = el('div', 'cr2-chooser-actions');
       actionRow.appendChild(button('Check code', 'cr2-chooser-go is-primary', function () { choose('check'); }));
       actionRow.appendChild(button('Fix the code', 'cr2-chooser-go', function () { choose('fix'); }));
       panel.appendChild(actionRow);
+    } else if (opts.sense) {
+      var actionRowSense = el('div', 'cr2-chooser-actions');
+      actionRowSense.appendChild(button('Start Code Sense', 'cr2-chooser-go is-primary', function () { choose('check'); }));
+      actionRowSense.appendChild(button('Cancel', 'cr2-chooser-link', function () { closeChooser(); }));
+      panel.appendChild(actionRowSense);
     } else {
       var actionRow2 = el('div', 'cr2-chooser-actions');
       actionRow2.appendChild(button('Use this language', 'cr2-chooser-go is-primary', function () { choose('check'); }));
@@ -1298,6 +1598,12 @@
     var inp = document.getElementById('input');
     var text = inp ? String(inp.value || '').trim() : '';
     if (!text || !codeIntent(text)) return false;
+    // Explicit language or pasted code should reach the server directly. The server
+    // can infer language, ask for missing code, or review a pasted snippet.
+    if (hasPastedCode(text) || textNamesLanguage(text)) return false;
+    // Deictic "check this code" with no snippet: let the server ask for the code
+    // instead of opening a practice-language chooser.
+    if (!PRACTICE_RE.test(text)) return false;
     var prefs = currentPrefs();
     var code = prefs && prefs.code && typeof prefs.code === 'object' ? prefs.code : {};
     if (code.lang) return false;
@@ -1307,6 +1613,46 @@
   function mountLanguageAsk(row, opts) {
     try {
       if (!row || !opts) return;
+      if (!opts.history && senseAwaiting && senseGet()) {
+        senseAwaiting = false;
+        var sfooter = row.querySelector('.cr2-footer');
+        if (sfooter && !sfooter.querySelector('.cr2-sense-next')) {
+          sfooter.appendChild(button('Next Code Sense', 'cr2-footer-btn cr2-sense-next', function () { codeSenseNext(); }));
+        }
+      }
+      if (opts.verifyNeedsCode) {
+        if (row.querySelector('.cr2-needs-code')) return;
+        var nbody = row.querySelector('.ai-body') || row;
+        var ninfo = opts.verifyInfo || {};
+        var nwrap = el('div', 'cr2-lang-ask cr2-needs-code');
+        nwrap.appendChild(el('p', 'cr2-mini-label', 'Add the code you want checked'));
+        nwrap.appendChild(el('p', 'cr2-chooser-note', 'Paste it in the message box below with your question. Or try a practice snippet instead.'));
+        var nrow = el('div', 'cr2-lang-ask-row');
+        nrow.appendChild(button('Paste code', 'cr2-lang-chip', function () {
+          var inp = document.getElementById('input');
+          if (navigator.clipboard && navigator.clipboard.readText) {
+            navigator.clipboard.readText().then(function (txt) {
+              if (!inp || !txt) return;
+              inp.value = (inp.value ? inp.value + '\n' : '') + txt;
+              inp.dispatchEvent(new Event('input', { bubbles: true }));
+              try { inp.focus(); } catch (e) {}
+              toast('Code pasted - add what you want checked and send.');
+            }).catch(function () { if (inp) { try { inp.focus(); } catch (e) {} } });
+          } else if (inp) { try { inp.focus(); } catch (e) {} }
+        }));
+        nrow.appendChild(button('Try a practice snippet', 'cr2-lang-chip', function () {
+          var lg = ninfo.language || '';
+          if (lg) {
+            ask('Give me a ' + lg + ' practice code ' + (ninfo.task === 'fix' ? 'fix.' : 'check.'));
+          } else {
+            openChooser({ level: ninfo.level || 'core' });
+          }
+        }));
+        nwrap.appendChild(nrow);
+        var nacts = nbody.querySelector('.reply-actions');
+        if (nacts && nacts.parentNode === nbody) nbody.insertBefore(nwrap, nacts); else nbody.appendChild(nwrap);
+        return;
+      }
       if (opts.verifyFailed) {
         if (row.querySelector('.cr2-lang-retry')) return;
         var fbody = row.querySelector('.ai-body') || row;
@@ -1314,7 +1660,10 @@
         fwrap.appendChild(el('p', 'cr2-mini-label', 'Live generation did not finish'));
         fwrap.appendChild(el('p', 'cr2-chooser-note', 'Try the same check again, or choose another language from the full LeetCode list.'));
         var fbtns = el('div', 'cr2-lang-ask-row');
-        var retryText = opts.question || 'Check this code.';
+        var retryText = opts.question || 'Give me a practice code check.';
+        if (!hasPastedCode(retryText) && /^(check|fix)\s+(this\s+)?(?:[A-Za-z0-9+#.]+\s+)?code\.?$/i.test(String(retryText).trim())) {
+          retryText = 'Give me a practice code check.';
+        }
         fbtns.appendChild(button('Retry live check', 'cr2-lang-chip', function () { ask(retryText); }));
         fbtns.appendChild(button('Choose language', 'cr2-lang-chip', function () {
           openChooser({ pendingText: retryText, level: (opts.verifyInfo && opts.verifyInfo.level) || 'core' });
@@ -1336,9 +1685,14 @@
       var choose = function (lg) {
         verifySet({ lang: lg, level: 'core', persist: true }).then(function () {
           wrap.textContent = '';
-          wrap.appendChild(el('span', 'cr2-mini-label', 'Locked in. Loading your first live check...'));
+          wrap.appendChild(el('span', 'cr2-mini-label', 'Locked in. Loading your code check...'));
           var task = (opts.verifyInfo && opts.verifyInfo.task === 'fix') ? 'fix' : 'check';
-          ask((task === 'fix' ? 'Fix this ' : 'Check this ') + (lg === 'mix' ? '' : lg + ' ') + 'code.');
+          var q = String(opts.question || '');
+          if (q && (hasPastedCode(q) || q.length > 80)) {
+            ask(q);
+          } else {
+            ask('Give me a ' + (lg === 'mix' ? '' : lg + ' ') + 'practice code ' + (task === 'fix' ? 'fix.' : 'check.'));
+          }
         });
       };
       var fill = function (list) {
@@ -1381,6 +1735,9 @@
 
   VERIFY.buildCard = buildCard;
   VERIFY.openChooser = openChooser;
+  VERIFY.startCodeSense = codeSenseStart;
+  VERIFY.codeSenseNext = codeSenseNext;
+  VERIFY.verifySet = verifySet;
   VERIFY.loadLanguages = loadLanguages;
   VERIFY.normalizeBlock = normalizeBlock;
   VERIFY.normalizeState = normalizeState;

@@ -137,30 +137,28 @@ const submit = text => `(() => {
     const loaded = await c.load('light', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed-v1': '1' });
     await c.ev(INSTALL);
     await c.ev(`sessionId = ${JSON.stringify(SID)}; if (typeof ZivoLearning !== 'undefined') { try { ZivoLearning.state = {}; } catch (e) {} } true`);
-    const booted = await c.waitFor("!!(window.ZivoLearning && window.ZivoLearning.api && document.getElementById('zl-strip') && document.getElementById('zl-tools-btn') && document.getElementById('zl-composer-mode'))", 9000);
+    const booted = await c.waitFor("!!(window.ZivoLearning && window.ZivoLearning.api && document.getElementById('zl-tools-btn') && document.getElementById('zl-composer-mode'))", 9000);
     await c.ev("ZivoLearning.refreshState(); true");
     await sleep(700);
     const base = await c.ev(`(() => {
-      const strip = document.getElementById('zl-strip');
       const pill = document.getElementById('zl-composer-mode');
-      const vis = strip ? getComputedStyle(strip) : null;
       return { zl: !!window.ZivoLearning, zlApi: typeof ZivoLearning.api, zlOnReply: typeof ZivoLearning.onReply,
-        strip: !!strip, stripHidden: strip ? strip.hidden : null, stripText: strip ? strip.textContent.trim().slice(0, 200) : '',
+        noTop: !document.getElementById('zl-strip') && !document.getElementById('zl-session'),
         pill: pill ? pill.textContent.trim() : '', tools: !!document.getElementById('zl-tools-btn'),
         visIdx: !!window.ZivoLearningVisuals, vis: !!document.getElementById('zl-visual-layer'),
         mode: ZivoLearning.state && ZivoLearning.state.mode, prefs: !!(ZivoLearning.state && ZivoLearning.state.prefs),
         sw: document.documentElement.scrollWidth, vw: innerWidth };
     })()`);
-    check('Page boots the learning layer with mode pill, strip, Study tools button and ZL API',
+    check('Page boots the learning layer with mode pill and Study tools button and no top strip or session cards',
       loaded && booted && base.zl && base.zlApi === 'function' && base.zlOnReply === 'function' &&
-      base.strip && base.stripHidden === false && base.tools && base.pill.length > 0 && base.mode === 'explain' && base.prefs && base.sw <= base.vw, JSON.stringify(base));
+      base.noTop && base.tools && base.pill.length > 0 && base.mode === 'explain' && base.prefs && base.sw <= base.vw, JSON.stringify(base));
 
     // Mode switch through the REAL /api/learning/action endpoint.
     await c.ev("ZivoLearning.api('set_mode', { mode: 'coach' }).then(() => true)");
     await sleep(500);
-    const modeAfter = await c.ev("({ mode: ZivoLearning.state.mode, pill: (document.getElementById('zl-composer-mode') || {}).textContent || '', strip: (document.getElementById('zl-strip') || {}).textContent || '' })");
-    check('Mode change persists through the real action route and updates the pill and contract strip',
-      modeAfter.mode === 'coach' && /coach/i.test(modeAfter.pill) && /coach/i.test(modeAfter.strip), JSON.stringify(modeAfter));
+    const modeAfter = await c.ev("({ mode: ZivoLearning.state.mode, pill: (document.getElementById('zl-composer-mode') || {}).textContent || '', top: !!document.getElementById('zl-strip') })");
+    check('Mode change persists through the real action route and updates the composer pill',
+      modeAfter.mode === 'coach' && /coach/i.test(modeAfter.pill) && !modeAfter.top, JSON.stringify(modeAfter));
     await c.ev("ZivoLearning.api('set_mode', { mode: 'explain' }).then(() => true)");
     await sleep(300);
 
@@ -257,17 +255,19 @@ const submit = text => `(() => {
     await c.ev("ZivoLearning.api('prefs_set', { prefs: { straight_talk: false, focus_lane: false } }).then(() => true)");
     await sleep(500);
 
-    // Three Things session card via real route.
+    // Three Things state works through the real route without mounting cards above the thread.
     await c.ev("ZivoLearning.api('three_things', { auto: true }).then(() => true)");
-    const three = await c.waitFor("!!document.querySelector('#zl-session .zl-3things, #zl-session .zl-check-item, .zl-3things')", 6000);
-    const threeInfo = await c.ev("({ text: (document.getElementById('zl-session') || {}).textContent || '', checks: document.querySelectorAll('#zl-session .zl-check-item, .zl-3things .zl-check-item').length, stateLen: ((ZivoLearning.state || {}).three_things || []).length })");
-    check('Three Things checklist renders and syncs with session state', three && threeInfo.stateLen >= 1 && threeInfo.checks >= 1, JSON.stringify(threeInfo).slice(0, 500));
+    const three = await c.waitFor("((ZivoLearning.state || {}).three_things || []).length >= 1", 6000);
+    const threeInfo = await c.ev("({ stateLen: ((ZivoLearning.state || {}).three_things || []).length, cards: document.querySelectorAll('#zl-session, .zl-session-card, #zl-strip').length })");
+    check('Three Things state persists without mounting session cards or top strip', three && threeInfo.stateLen >= 1 && threeInfo.cards === 0, JSON.stringify(threeInfo).slice(0, 500));
 
-    // Mindscape map modal opens with spine data.
+    // Mindscape map modal opens from the composer Study tools menu.
     await c.ev("ZivoLearning.api('set_mode', { mode: 'coach' }); true");
-    const mapBtn = await c.ev("(() => { const bs = Array.from(document.querySelectorAll('#zl-strip button, #zl-session button')); const b = bs.find(x => /map/i.test(x.textContent)); if (!b) return ''; b.click(); return b.textContent.trim(); })()");
+    await c.ev("document.getElementById('zl-tools-btn').click(); true");
+    await c.waitFor("!!document.querySelector('.zl-pop .zl-menu-item')", 4000);
+    const mapBtn = await c.ev("(() => { const bs = Array.from(document.querySelectorAll('.zl-pop .zl-menu-item')); const b = bs.find(x => /mindscape/i.test(x.textContent)); if (!b) return ''; b.click(); return b.textContent.trim(); })()");
     const mapReady = await c.waitFor("!!document.querySelector('.zl-map-grid, .zl-map-topic, .zl-modal .zl-map-chip') || /Mindscape|Learning map/i.test((document.querySelector('.zl-modal') || {}).textContent || '')", 5000);
-    check('Mindscape map opens from the mode strip', !!mapBtn && mapReady, mapBtn);
+    check('Mindscape map opens from the composer Study tools menu', !!mapBtn && mapReady, mapBtn);
     await c.ev("if (window.ZivoLearning && ZivoLearning.closeModal) ZivoLearning.closeModal(); true");
 
     // Teach-back modal opens (recordSpeech / typed fallback available).

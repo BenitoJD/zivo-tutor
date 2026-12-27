@@ -874,18 +874,20 @@ class LearningFeaturesTest(unittest.TestCase):
     def test_prefs_set(self):
         body = self.action("prefs_set", {
             "prefs": {
-                "straight_talk": True, "two_lane_lang": "hi", "heard_confirm": True,
-                "code_switch_lang": "en", "kids_mode": False,
+                "straight_talk": True, "heard_confirm": True,
+                "kids_mode": False,
                 "autopilot": {"enabled": False},
             }
         })
         prefs = body.get("prefs") or {}
         self.assertTrue(prefs.get("straight_talk"))
-        self.assertEqual(prefs.get("two_lane_lang"), "hi")
         self.assertEqual(prefs.get("heard_confirm"), True)
         self.assertIn("heard_confirm", prefs)
+        self.assertNotIn("two_lane_lang", prefs)
+        self.assertNotIn("code_switch_lang", prefs)
         self.bad("prefs_set", {"prefs": "nope"})
         self.bad("prefs_set", {"prefs": {"unknown_key": True}})
+        self.bad("prefs_set", {"prefs": {"two_lane_lang": "hi"}})
         self.bad("prefs_set", {"prefs": {"straight_talk": "yes"}})
         self.bad("prefs_set", {"prefs": {"spec": "not-an-object"}})
 
@@ -927,7 +929,7 @@ class LearningFeaturesTest(unittest.TestCase):
         self.assertIn("message", empty)
         self.bad("lookback", {"topic": 123})
 
-    def test_rewrite_straight_talk_and_two_lane_fallback(self):
+    def test_rewrite_straight_talk_fallback(self):
         st = self.action("rewrite", {
             "kind": "straight_talk",
             "text": "Fractions are a piece of cake. Just add the tops and bottoms!",
@@ -937,18 +939,9 @@ class LearningFeaturesTest(unittest.TestCase):
         self.assertIsInstance(st.get("lines"), list)
         self.assertEqual(st.get("original"), "Fractions are a piece of cake. Just add the tops and bottoms!")
         self.assertTrue(st.get("fallback"))
-        tl = self.action("rewrite", {
-            "kind": "two_lane",
-            "text": "Fractions need a common denominator.",
-            "lang": "hi",
-        })
-        self.assertEqual(tl.get("kind"), "two_lane")
-        self.assertTrue(tl.get("fallback"))
-        self.assertIn("unavailable", (tl.get("note") or "").lower())
-        self.assertEqual(tl.get("lang"), "hi")
+        self.bad("rewrite", {"kind": "two_lane", "text": "Fractions need a common denominator.", "lang": "hi"})
         self.bad("rewrite", {"kind": "bogus", "text": "x"})
         self.bad("rewrite", {"kind": "straight_talk", "text": ""})
-        self.bad("rewrite", {"kind": "two_lane", "text": "x", "lang": 5})
 
     def test_rewrite_straight_talk_llm_success(self):
         raw = '{"result": "1. Fractions are not easy. 2. Add numerators only after a common denominator.", "lines": ["Fractions are not easy.", "Add numerators only after a common denominator."], "flagged": ["piece of cake"]}'

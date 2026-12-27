@@ -41,7 +41,7 @@ _VISUAL_KINDS = ("whatif", "predict", "scrub", "lab")
 _PRETEST_KINDS = ("pretest", "predict", "prereq")
 _CAPTURE_KINDS = ("snap", "figure", "page", "ink", "syllabus", "past_paper", "lecture", "label")
 _ALLOWED_PREFS = (
-    "code_switch_lang", "two_lane_lang", "straight_talk", "focus_lane", "thread_torch",
+    "straight_talk", "focus_lane", "thread_torch",
     "fair_check", "switch_path", "kids_mode", "call_mode", "whisper_mode",
     "heard_confirm", "think_aloud", "autopilot", "spec", "monday", "tts_lang", "code",
 )
@@ -49,14 +49,12 @@ _BOOL_PREFS = (
     "straight_talk", "focus_lane", "thread_torch", "fair_check", "switch_path",
     "kids_mode", "call_mode", "whisper_mode", "heard_confirm", "think_aloud",
 )
-_STR_PREFS = ("code_switch_lang", "two_lane_lang", "tts_lang")
+_STR_PREFS = ("tts_lang",)
 _DICT_PREFS = ("autopilot", "spec", "monday", "code")
 _SID_RE = re.compile(r"^[A-Za-z0-9_-]{4,80}$")
 _MID_RE = re.compile(r"^[A-Za-z0-9_:.\-]{1,80}$")
 
 _DEFAULT_PREFS = {
-    "code_switch_lang": "",
-    "two_lane_lang": "",
     "straight_talk": False,
     "focus_lane": False,
     "thread_torch": False,
@@ -3302,80 +3300,31 @@ def _sentence_split(text: str) -> List[str]:
 
 def _act_rewrite(handler: Any, data: Dict[str, Any], sid: Optional[str]) -> None:
     kind_raw = data.get("kind")
-    if not isinstance(kind_raw, str) or kind_raw.strip().lower() not in ("straight_talk", "two_lane"):
-        raise ValueError("kind must be straight_talk or two_lane")
+    if not isinstance(kind_raw, str) or kind_raw.strip().lower() != "straight_talk":
+        raise ValueError("kind must be straight_talk")
     kind = kind_raw.strip().lower()
     text = _need_text(data, "text", "text", 8000)
-    lang = _opt_text(data, "lang", 40)
+    lang = "en"
     prefs = _load_prefs()
-    if not lang:
-        if kind == "two_lane":
-            lang = _clean_text(prefs.get("two_lane_lang") or "hi", 40)
-        else:
-            lang = "en"
     payload = {"kind": kind, "text": text, "lang": lang, "session_id": sid}
-    if kind == "straight_talk":
-        parts = _sentence_split(text)
-        lines = [p[:220] for p in parts] or [text[:220]]
+    parts = _sentence_split(text)
+    lines = [p[:220] for p in parts] or [text[:220]]
+    result_text = "\n".join("%d. %s" % (i + 1, line) for i, line in enumerate(lines))
+    fallback = {"result": result_text, "lines": lines, "flagged": []}
+    parsed, used_fallback = _coach_llm("straight_talk", payload, fallback)
+    p_lines = parsed.get("lines") if isinstance(parsed.get("lines"), list) else None
+    if p_lines:
+        lines = [_clean_text(x, 220) for x in p_lines if isinstance(x, str) and x.strip()][:12]
+    result_val = parsed.get("result") or parsed.get("text")
+    if isinstance(result_val, str) and result_val.strip():
+        result_text = _clean_text(result_val, 4000)
+    elif p_lines:
         result_text = "\n".join("%d. %s" % (i + 1, line) for i, line in enumerate(lines))
-        fallback = {"result": result_text, "lines": lines, "flagged": []}
-        parsed, used_fallback = _coach_llm("straight_talk", payload, fallback)
-        p_lines = parsed.get("lines") if isinstance(parsed.get("lines"), list) else None
-        if p_lines:
-            lines = [_clean_text(x, 220) for x in p_lines if isinstance(x, str) and x.strip()][:12]
-        result_val = parsed.get("result") or parsed.get("text")
-        if isinstance(result_val, str) and result_val.strip():
-            result_text = _clean_text(result_val, 4000)
-        elif p_lines:
-            result_text = "\n".join("%d. %s" % (i + 1, line) for i, line in enumerate(lines))
-        flagged = parsed.get("flagged") if isinstance(parsed.get("flagged"), list) else []
-        _finish(handler, sid, _load_state(sid), prefs, {
-            "kind": kind, "original": text, "result": result_text, "lines": lines,
-            "flagged": flagged, "lang": lang, "fallback": used_fallback,
-        }, save=False)
-    else:
-        fallback = {"result": "", "lines": [], "terms": []}
-        parsed, used_fallback = _coach_llm("two_lane", payload, fallback)
-        if used_fallback:
-            note = "Two-lane translation is unavailable right now. Please try again in a moment."
-            _finish(handler, sid, _load_state(sid), prefs, {
-                "kind": kind, "original": text, "result": "", "lines": [], "terms": [],
-                "lang": lang, "fallback": True, "note": note,
-            }, save=False)
-            return
-        lines = parsed.get("lines") if isinstance(parsed.get("lines"), list) else []
-        if not lines and isinstance(parsed.get("lanes"), list):
-            lines = parsed.get("lanes")
-        if not lines and isinstance(parsed.get("paragraphs"), list):
-            lines = parsed.get("paragraphs")
-        result_val = parsed.get("result")
-        if result_val is None:
-            result_val = parsed.get("text") if isinstance(parsed.get("text"), str) else parsed.get("translation")
-        if result_val is None and isinstance(lines, list):
-            result_val = lines
-        terms = parsed.get("terms") if isinstance(parsed.get("terms"), list) else []
-        if isinstance(result_val, list):
-            clean_lines = []
-            for item in result_val[:12]:
-                if isinstance(item, dict):
-                    clean_lines.append({k: _clean_text(v, 1200) for k, v in item.items() if isinstance(v, str)})
-                elif isinstance(item, str):
-                    clean_lines.append(_clean_text(item, 1200))
-            result_val = clean_lines
-        elif isinstance(result_val, str):
-            result_val = _clean_text(result_val, 6000)
-        else:
-            result_val = ""
-        clean_terms = []
-        for term in terms[:20]:
-            if isinstance(term, dict):
-                clean_terms.append({k: _clean_text(v, 120) for k, v in term.items() if isinstance(v, str)})
-            elif isinstance(term, str) and term.strip():
-                clean_terms.append(_clean_text(term, 120))
-        _finish(handler, sid, _load_state(sid), prefs, {
-            "kind": kind, "original": text, "result": result_val, "lines": lines if isinstance(lines, list) else [],
-            "terms": clean_terms, "lang": lang, "fallback": False,
-        }, save=False)
+    flagged = parsed.get("flagged") if isinstance(parsed.get("flagged"), list) else []
+    _finish(handler, sid, _load_state(sid), prefs, {
+        "kind": kind, "original": text, "result": result_text, "lines": lines,
+        "flagged": flagged, "lang": lang, "fallback": used_fallback,
+    }, save=False)
 
 
 def _act_autopilot_reset(handler: Any, data: Dict[str, Any], sid: Optional[str]) -> None:

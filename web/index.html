@@ -13774,7 +13774,7 @@ async function doChat(payload, opts) {
       activeLearningPath = normalizeLearningPath(j.learning_path);
       activeLearningPathsArchive = Array.isArray(j.learning_paths_archive) ? j.learning_paths_archive.map(normalizeLearningPath).filter(Boolean) : [];
     }
-    const reveal = addAssistant(j.reply, j.audio_b64, j.reasoning_effort, j.quiz, j.diagram, j.diagram_job, { thought: thought, messageId: j.assistant_message_id, sessionId: j.session_id || sessionId, question: payload.text || j.transcript || '', sources: j.sources || [], blocks: j.blocks || [], followups: j.followups, followupItems: j.followup_items || [], learningPath: j.learning_path || null, learningPathsArchive: j.learning_paths_archive || [], practiceStates: j.practice_states || {}, reviewItems: j.review_items || [], quizAnswer: j.quiz_answer, reasoningWhy: j.reasoning_why || '', reasoningMode: j.reasoning_mode || '', voiceSpeed: replyBaseSpeed, speechTiming: j.speech_timing || null, speechMeta: playMeta, canRegenerate: true, answerCacheHit: !!(j.answer_cache && j.answer_cache.hit), lesson: j.lesson || null, learning: j.learning || null, verifyLanguageAsk: j.verify_language_ask === true, verifyFailed: !!(j.verify && j.verify.failed === true), verifyInfo: j.verify || null });
+    const reveal = addAssistant(j.reply, j.audio_b64, j.reasoning_effort, j.quiz, j.diagram, j.diagram_job, { thought: thought, messageId: j.assistant_message_id, sessionId: j.session_id || sessionId, question: payload.text || j.transcript || '', sources: j.sources || [], blocks: j.blocks || [], followups: j.followups, followupItems: j.followup_items || [], learningPath: j.learning_path || null, learningPathsArchive: j.learning_paths_archive || [], practiceStates: j.practice_states || {}, reviewItems: j.review_items || [], quizAnswer: j.quiz_answer, reasoningWhy: j.reasoning_why || '', reasoningMode: j.reasoning_mode || '', voiceSpeed: replyBaseSpeed, speechTiming: j.speech_timing || null, speechMeta: playMeta, canRegenerate: true, answerCacheHit: !!(j.answer_cache && j.answer_cache.hit), lesson: j.lesson || null, learning: j.learning || null, verifyLanguageAsk: j.verify_language_ask === true, verifyFailed: !!(j.verify && j.verify.failed === true), verifyNeedsCode: !!(j.verify && j.verify.needs_code === true), verifyInfo: j.verify || null });
     if (regenRow && regenRow.parentNode) {
       const newRow = $('thread') ? $('thread').lastElementChild : null;
       if (newRow && newRow !== regenRow) { regenRow.parentNode.insertBefore(newRow, regenRow); }
@@ -22253,7 +22253,7 @@ function overlayBlocksVoice() {
 }
 let ackAudio = null, ackToken = 0, ackPending = 0, ackFinish = null;
 function listenPlaybackBusy() {
-  try { return !!(typeof listenState !== 'undefined' && listenState && (listenState.playing || listenState.loading || listenState.paused)); } catch (e) { return false; }
+  try { return !!(typeof listenState !== 'undefined' && listenState && (listenState.playing || listenState.loading)); } catch (e) { return false; }
 }
 function ackPlaybackBusy() {
   if (ackPending > 0) return true;

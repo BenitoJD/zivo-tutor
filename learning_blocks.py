@@ -78,7 +78,7 @@ MAX_FIX_LINES = 12
 CODE_FAMILIES = ('boundary', 'null_type', 'control_logic', 'data_state', 'runtime_env',
                  'numeric_text', 'api_contract', 'security', 'review_only', 'none', 'legacy_unknown')
 CODE_DIFFICULTIES = ('intro', 'core', 'stretch')
-CODE_SOURCES = ('curated', 'generated', 'fallback')
+CODE_SOURCES = ('curated', 'generated', 'fallback', 'pasted')
 CODE_VERIFY_REASONS = ('exact', 'missing', 'extra', 'partial', 'wrong', 'revealed',
                        'wrong_verdict', 'false_alarm', 'missing_reason', 'unmatched',
                        'wrong_fix', 'unrelated', 'wrong_line')
@@ -940,6 +940,49 @@ def _normalize_check_meta(raw: Any) -> Optional[Dict[str, Any]]:
     return out
 
 
+def _normalize_trace_cases(raw: Any, line_count: int) -> Tuple[List[Dict[str, Any]], Optional[str]]:
+    if raw is None:
+        return [], None
+    if not isinstance(raw, (list, tuple)):
+        return [], "trace_cases must be an array"
+    out: List[Dict[str, Any]] = []
+    for item in list(raw)[:2]:
+        if not isinstance(item, dict):
+            return [], "trace case must be an object"
+        inp = _clean_str(item.get('input'), 80)
+        if not inp:
+            return [], "trace case needs an input label"
+        raw_steps = item.get('steps')
+        if not isinstance(raw_steps, (list, tuple)) or not raw_steps:
+            return [], "trace case needs at least one step"
+        steps: List[Dict[str, Any]] = []
+        for step in list(raw_steps)[:12]:
+            if not isinstance(step, dict):
+                continue
+            line = _as_int(step.get('line'))
+            if line is None or line < 1 or line > max(1, line_count):
+                return [], "trace step line must be inside the snippet"
+            note = _clean_str(step.get('note'), 160, required=False)
+            vars_out: List[Dict[str, str]] = []
+            raw_vars = step.get('vars') if isinstance(step.get('vars'), list) else []
+            for v in raw_vars[:6]:
+                if not isinstance(v, dict):
+                    continue
+                name = _clean_str(v.get('name'), 24, required=False)
+                val = _clean_str(v.get('value'), 40, required=False)
+                if name:
+                    vars_out.append({'name': name, 'value': val})
+            if not note and not vars_out:
+                continue
+            steps.append({'line': line, 'vars': vars_out, 'note': note or ''})
+        if not steps:
+            return [], "trace case needs at least one usable step"
+        out.append({'input': inp, 'steps': steps})
+    if not out:
+        return [], "trace case list is empty"
+    return out, None
+
+
 def _normalize_codereview_v2(data: Dict[str, Any]) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
     raw_v = data.get('v')
     if raw_v is not None and (isinstance(raw_v, bool) or raw_v != 2):
@@ -1005,6 +1048,11 @@ def _normalize_codereview_v2(data: Dict[str, Any]) -> Tuple[Optional[Dict[str, A
     checks = _normalize_checks(data.get('checks'))
     if checks:
         block['checks'] = checks
+    trace_cases, trace_err = _normalize_trace_cases(data.get('trace_cases'), line_count)
+    if trace_err:
+        return None, trace_err
+    if trace_cases:
+        block['trace_cases'] = trace_cases
     if verdict == 'buggy':
         line = _as_int(data.get('line'))
         if line is None or not (1 <= line <= line_count):
@@ -1466,6 +1514,8 @@ def _fix_edit_reason(block: Dict[str, Any], state: Dict[str, Any], text: str) ->
     if not text.strip() or skeleton == fix_line_skeleton('', lang):
         return False, 'wrong_fix', 0, False
     accepted = [a for a in (block.get('accepted_fixes') or []) if isinstance(a, dict)]
+    if not accepted and block.get('fix') and '\n' not in str(block.get('fix')):
+        accepted = [{'line': block.get('line') or 1, 'replacement': block.get('fix'), 'kind': 'minimal', 'say': ''}]
     for item in accepted:
         repl = str(item.get('replacement') or '')
         if not repl:
@@ -1563,7 +1613,7 @@ def evaluate_code_review_v2(block: Any, prev: Any = None, action: str = 'check',
         return state
 
     if act == 'fix':
-        if task != 'fix':
+        if task != 'fix' and not block.get('fix') and not block.get('fix_options'):
             raise ValueError('this review has no fix step')
         if state.get('stage') == 'judge':
             raise ValueError('judge the code before fixing it')
@@ -1692,7 +1742,7 @@ def evaluate_code_review_v2(block: Any, prev: Any = None, action: str = 'check',
     state['reason'] = reason
     if status == 'solved':
         state['first_try'] = bool(state['attempts'] == 1 and not state.get('hinted'))
-        if task == 'fix':
+        if task == 'fix' or (expected == 'buggy' and (block.get('fix') or block.get('fix_options'))):
             state['stage'] = 'fix'
             state['stage_reason'] = 'fix_pending'
         else:

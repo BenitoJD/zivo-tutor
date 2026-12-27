@@ -2095,7 +2095,7 @@ def clean_code_reviews(raw: Any) -> Dict[str, Dict[str, Any]]:
             fix_reason = ""
         fix_pass = val.get("fix_pass") if isinstance(val.get("fix_pass"), bool) else None
         source = str(val.get("source") or "").strip().lower()
-        if source not in ("curated", "generated", "fallback"):
+        if source not in ("curated", "generated", "fallback", "pasted"):
             source = ""
         report_kind = str(val.get("report_kind") or "").strip().lower()
         if report_kind not in ("wrong_snippet", "fix_dispute", "other", ""):
@@ -4329,11 +4329,28 @@ def save_code_review(
                     _feed = _cv.fix_feedback(block, state)
             except Exception:
                 _sol, _feed = None, ""
-    out = {"message_id": mid, "block_index": bidx, "state": state, "locked": locked_new}
+    out = {'message_id': mid, 'block_index': bidx, 'state': state, 'locked': locked_new}
     if _sol is not None:
         out["solution"] = _sol
     if _feed:
         out["fix_feedback"] = _feed
+    out["result_meta"] = {
+        'bug_family': block.get('bug_family') or '',
+        'status': state.get('status') or '',
+        'first_attempt': int(state.get('attempts') or 0) == 1,
+        'fix_ok': state.get('fix_ok') is True,
+        'action': act,
+    }
+    try:
+        import code_verify as _cv
+        judge_fb = _cv.judge_feedback(block, state)
+        if judge_fb:
+            out["judge_feedback"] = judge_fb
+        wit = _cv.witness_payload(block, state)
+        if wit:
+            out["witness"] = wit
+    except Exception:
+        pass
     return out
 
 def dictation_entries(limit: int = DICTATION_LOG_LIMIT) -> List[Dict[str, Any]]:

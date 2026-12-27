@@ -181,6 +181,9 @@ def _codereview_payload(block: Mapping[str, Any]) -> Dict[str, Any]:
     for key in ("title", "language"):
         if block.get(key):
             out[key] = _clean_text(block.get(key), 120 if key == "title" else 40)
+    if block.get("v") == 2:
+        out["v"] = 2
+        out["task"] = "fix" if block.get("task") == "fix" else "check"
     return out
 
 
@@ -693,6 +696,29 @@ def _prepare_attempt(conn, item: Mapping[str, Any], response: Any) -> Dict[str, 
         raise ValueError("action must be check or reveal")
     existing_states = history_db.clean_code_reviews(msg.get("code_reviews")) if msg else {}
     existing_state = existing_states.get(str(int(item.get("block_index") or 0))) or {}
+    if learning_blocks._is_v2_codereview(block):
+        vc = response.get("verdict_choice")
+        conf = response.get("confidence", "")
+        state = learning_blocks.evaluate_code_review_v2(
+            block, prev=existing_state, action=action, verdict_choice=vc,
+            marked=marked, explanation=explanation_in, confidence=conf if isinstance(conf, str) else "",
+        )
+        correct = state.get("status") == "solved"
+        grade = "good" if correct else "again"
+        detail = {"kind": "codereview", "state": _json_safe(state), "status": state.get("status"),
+                  "reason": state.get("reason"), "correct": correct, "score": 1.0 if correct else 0.0}
+        out.update({
+            "correct": correct, "grade": grade, "score": 1.0 if correct else 0.0,
+            "detail": detail, "explanation": str(block.get("explanation") or explanation),
+            "selected": None,
+            "response_clean": {"marked": state.get("marked") or [],
+                               "explanation": state.get("explanation") or "",
+                               "verdict_choice": state.get("verdict_choice") or "",
+                               "action": action},
+            "answer_idx": None,
+            "extra": {"code_state": state},
+        })
+        return out
     prev_attempts = int(existing_state.get("attempts") or 0)
     state = learning_blocks.evaluate_code_review(
         block, marked, explanation_in, action=action, prev_attempts=prev_attempts,

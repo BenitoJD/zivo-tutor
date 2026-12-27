@@ -205,7 +205,7 @@ class LearningChatPipelineTests(unittest.TestCase):
         self.assertEqual(status, 200, raw[:300])
         status, raw = self._post('/api/learning/action', {
             'action': 'prefs_set', 'session_id': self.sid,
-            'prefs': {'straight_talk': True, 'code_switch_lang': 'hi', 'two_lane_lang': 'hi'},
+            'prefs': {'straight_talk': True, 'tts_lang': 'en-us'},
         })
         self.assertEqual(status, 200, raw[:300])
         seen = {}
@@ -228,7 +228,9 @@ class LearningChatPipelineTests(unittest.TestCase):
         self.assertIn('[Learning chat - private context', prompt)
         self.assertIn('coach', prompt.lower())
         self.assertIn('straight talk', prompt.lower())
-        self.assertIn('hi', prompt.lower())
+        self.assertNotIn('code-switch', prompt.lower())
+        self.assertNotIn('two-lane', prompt.lower())
+        self.assertNotIn('hindi', prompt.lower())
 
     def test_rough_patch_phrase_marks_reply_learning_support(self):
         def fake_run(sid, pi_input, *, thinking, on_progress=None, **_kwargs):

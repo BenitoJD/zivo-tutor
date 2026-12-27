@@ -2,7 +2,6 @@
    Owns:
    - prefs-driven body classes and the slim Accessibility bar above the composer
    - Straight Talk plain-language reply rewrite with Show original
-   - Two-Lane Answers (English + home language, paragraph aligned, glossary, fallback)
    - Focus Lane micro-task card (Done / Back / Next, reading time, stuck, park, 60s break, parked tray)
    - Sound It Out word popover with syllables, speech and tricky words tray
    - Thread Torch screen-reader toolbar, landmarks, polite live region, shortcuts
@@ -21,7 +20,6 @@
   var VERSION = '1.0.0';
   var PIN_KEY = 'zivo-kids-pin-hash';
   var HEARD_KEY = 'zivo-heard-confirm';
-  var ACCEPT_LANG_KEY = 'zivo-two-lane-lang';
 
   /* ------------------------------------------------------------------ *
    * 0. Tiny helpers
@@ -201,13 +199,19 @@
     if (!t) return false;
     opts = opts || {};
     var z = ZL();
+    var onDone = (typeof opts.onDone === 'function') ? opts.onDone : null;
+    var finish = function () { if (onDone) { var cb = onDone; onDone = null; try { cb(); } catch (e) {} } };
     try {
       if (z && typeof z.speak === 'function') {
         var o = {};
         if (opts.speed !== undefined) o.speed = opts.speed;
         if (opts.lang) o.lang = opts.lang;
         if (opts.voice) o.voice = opts.voice;
-        z.speak(t, o);
+        var ret = z.speak(t, o);
+        if (ret && typeof ret.then === 'function') {
+          opts._hasDoneSignal = true;
+          ret.then(finish, finish);
+        }
         return true;
       }
     } catch (e) {}
@@ -217,6 +221,7 @@
         var u = new window.SpeechSynthesisUtterance(t);
         if (opts.speed !== undefined) { var sp = Number(opts.speed); if (sp >= 0.5 && sp <= 1.6) u.rate = sp; }
         if (opts.lang) u.lang = String(opts.lang);
+        if (onDone) { opts._hasDoneSignal = true; u.onend = finish; u.onerror = finish; }
         window.speechSynthesis.speak(u);
         return true;
       }
@@ -412,9 +417,7 @@
       call_mode: !!raw.call_mode,
       whisper_mode: !!raw.whisper_mode,
       heard_confirm: !!raw.heard_confirm,
-      two_lane_lang: typeof raw.two_lane_lang === 'string' ? raw.two_lane_lang.trim() : '',
-      tts_lang: (typeof raw.tts_lang === 'string' && raw.tts_lang.trim()) ? raw.tts_lang.trim() : 'en-us',
-      code_switch_lang: typeof raw.code_switch_lang === 'string' ? raw.code_switch_lang : ''
+      tts_lang: (typeof raw.tts_lang === 'string' && raw.tts_lang.trim()) ? raw.tts_lang.trim() : 'en-us'
     };
   }
   function heardConfirmEnabled() {
@@ -465,7 +468,6 @@
   function applyAll() {
     applyBodyClasses();
     ensureAccessBar(); updateAccessCounts();
-    updateTwoLaneLabels();
     syncFocusCards();
     defineSyncTorchSafe();
     syncSwitchPathPref();
@@ -562,24 +564,11 @@
   }
 
   /* ------------------------------------------------------------------ *
-   * 3. Slim Accessibility bar above the composer (tricky, parked, Switch Path)
+   * 3. Accessibility bar is intentionally not mounted (kept lightweight)
    * ------------------------------------------------------------------ */
   function ensureAccessBar() {
-    if (document.getElementById('zl-access-bar')) return;
-    var wrap = document.querySelector('.composer-wrap');
-    if (!wrap) return;
-    var bar = el('div', 'zl-access-bar');
-    bar.id = 'zl-access-bar';
-    bar.setAttribute('role', 'region');
-    bar.setAttribute('aria-label', 'Accessibility tools');
-    bar.appendChild(el('span', 'zl-access-label', 'Access'));
-    var tricky = btn('Tricky words (0)', 'zl-acc-btn zl-access-btn', openTrickyTray, { id: 'zl-access-tricky', 'aria-label': 'Open tricky words tray' });
-    var parked = btn('Parked (0)', 'zl-acc-btn zl-access-btn', openParkedTray, { id: 'zl-access-parked', 'aria-label': 'Open parked tray' });
-    var scan = btn('Switch Path', 'zl-acc-btn zl-access-btn', function () {
-      setPref('switch_path', !prefs.switch_path);
-    }, { id: 'zl-access-scan', 'aria-label': 'Toggle Switch Path scanning', pressed: !!prefs.switch_path });
-    bar.append(tricky, parked, scan);
-    wrap.insertBefore(bar, wrap.firstChild);
+    var old = document.getElementById('zl-access-bar');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
   }
 
   /* ------------------------------------------------------------------ *
@@ -641,39 +630,8 @@
   }
 
   /* ------------------------------------------------------------------ *
-   * 5. Straight Talk + Two-Lane Answers
+   * 5. Straight Talk
    * ------------------------------------------------------------------ */
-  var LANGS = {
-    hi: 'Hindi', bn: 'Bengali', ta: 'Tamil', te: 'Telugu', mr: 'Marathi', gu: 'Gujarati', kn: 'Kannada',
-    ml: 'Malayalam', pa: 'Punjabi', or: 'Odia', as: 'Assamese', ur: 'Urdu', ne: 'Nepali', si: 'Sinhala',
-    es: 'Spanish', fr: 'French', de: 'German', it: 'Italian', pt: 'Portuguese', nl: 'Dutch', ru: 'Russian',
-    pl: 'Polish', tr: 'Turkish', ar: 'Arabic', he: 'Hebrew', fa: 'Persian', sw: 'Swahili', ha: 'Hausa',
-    yo: 'Yoruba', ig: 'Igbo', am: 'Amharic', so: 'Somali', zh: 'Chinese', ja: 'Japanese', ko: 'Korean',
-    vi: 'Vietnamese', th: 'Thai', id: 'Indonesian', ms: 'Malay', tl: 'Filipino', uk: 'Ukrainian', ro: 'Romanian',
-    el: 'Greek', cs: 'Czech', sv: 'Swedish', no: 'Norwegian', da: 'Danish', fi: 'Finnish', hu: 'Hungarian'
-  };
-  function langLabel(code) {
-    var raw = collapse(String(code || ''));
-    if (!raw) return LANGS.hi;
-    var key = raw.toLowerCase();
-    if (LANGS[key]) return LANGS[key];
-    return raw.length <= 14 ? raw.charAt(0).toUpperCase() + raw.slice(1) : raw.slice(0, 14);
-  }
-  function langSpeak(code) {
-    var c = collapse(String(code || '')).toLowerCase();
-    var map = { hi: 'hi-IN', bn: 'bn-IN', ta: 'ta-IN', te: 'te-IN', mr: 'mr-IN', gu: 'gu-IN', kn: 'kn-IN', ml: 'ml-IN', pa: 'pa-IN', ur: 'ur-PK', es: 'es-ES', fr: 'fr-FR', de: 'de-DE', ar: 'ar-SA', zh: 'zh-CN', ja: 'ja-JP', ko: 'ko-KR', pt: 'pt-BR', ru: 'ru-RU', id: 'id-ID', tr: 'tr-TR', sw: 'sw-KE' };
-    if (map[c]) return map[c];
-    if (c && c.length <= 3) return c;
-    return 'en-US';
-  }
-  function effectiveTwoLaneLang() { return prefs.two_lane_lang || 'hi'; }
-  function updateTwoLaneLabels() {
-    var lang = effectiveTwoLaneLang();
-    Array.prototype.forEach.call(document.querySelectorAll('[data-zl-act="two-lane"]'), function (b) {
-      b.textContent = 'English + ' + langLabel(lang);
-      b.setAttribute('aria-label', 'Two-lane answer: show this reply in English and ' + langLabel(lang) + ' side by side');
-    });
-  }
   function ensureReplyButtons(row) {
     if (!row) return;
     var existing = row.querySelector('.zl-reply-tools .zl-reply-btn, .reply-actions .zl-reply-btn');
@@ -683,8 +641,7 @@
     var host = acts || el('div', 'zl-reply-tools');
     if (!acts) body.appendChild(host);
     var st = btn('Say it straight', 'zl-acc-btn zl-reply-btn', function () { runStraightTalk(row, st); }, { 'aria-label': 'Say it straight: rewrite this reply in plain, literal sentences', 'data-zl-act': 'straight' });
-    var tl = btn('English + ' + langLabel(effectiveTwoLaneLang()), 'zl-acc-btn zl-reply-btn', function () { runTwoLane(row, tl); }, { 'aria-label': 'Two-lane answer: show this reply in English and ' + langLabel(effectiveTwoLaneLang()) + ' side by side', 'data-zl-act': 'two-lane' });
-    host.append(st, tl);
+    host.append(st);
     row.dataset.zlAccessButtons = '1';
   }
   function lineText(v) {
@@ -811,315 +768,12 @@
       row.classList.remove('zl-st-on');
     }
   }
-  function asText(v) {
-    if (v == null) return '';
-    if (typeof v === 'string') return v.trim();
-    if (typeof v === 'number') return String(v);
-    if (Array.isArray(v)) return v.map(asText).filter(Boolean).join('\n');
-    if (typeof v === 'object') return asText(v.text || v.en || v.original || v.translation || v.other || v.content || v.paragraph || '');
-    return '';
-  }
   function splitParas(text) {
     var raw = String(text == null ? '' : text).replace(/\r\n?/g, '\n').trim();
     if (!raw) return [];
     var parts = raw.split(/\n\s*\n+/).map(function (s) { return s.trim(); }).filter(Boolean);
     if (parts.length <= 1) parts = raw.split(/\n+/).map(function (s) { return s.trim(); }).filter(Boolean);
     return parts;
-  }
-  function normalizePairList(arr, lang) {
-    var out = [];
-    if (!Array.isArray(arr) || !arr.length) return out;
-    var allStrings = arr.every(function (x) { return typeof x === 'string'; });
-    if (allStrings) {
-      if (arr.length >= 2 && arr.length % 2 === 0) {
-        for (var i = 0; i + 1 < arr.length; i += 2) out.push({ en: arr[i].trim(), other: arr[i + 1].trim() });
-      } else {
-        out.push({ en: arr[0].trim(), other: '' });
-        for (var j = 1; j < arr.length; j++) out.push({ en: '', other: arr[j].trim() });
-      }
-      return out;
-    }
-    arr.forEach(function (item) {
-      if (item == null) return;
-      if (typeof item === 'string') { out.push({ en: item.trim(), other: '' }); return; }
-      if (Array.isArray(item)) { out.push({ en: asText(item[0]), other: asText(item[1]) }); return; }
-      if (typeof item !== 'object') return;
-      var en = null, other = null;
-      if (item.en !== undefined) en = item.en;
-      else if (item.english !== undefined) en = item.english;
-      else if (item.original !== undefined) en = item.original;
-      else if (item.source !== undefined) en = item.source;
-      else if (item.left !== undefined) en = item.left;
-      if (lang && item[lang] !== undefined) other = item[lang];
-      else if (item.translated !== undefined) other = item.translated;
-      else if (item.translation !== undefined) other = item.translation;
-      else if (item.target !== undefined) other = item.target;
-      else if (item.other !== undefined) other = item.other;
-      else if (item.right !== undefined) other = item.right;
-      else if (item.local !== undefined) other = item.local;
-      else if (item.text2 !== undefined) other = item.text2;
-      if (en === null && item.text !== undefined) en = item.text;
-      if (other === null && item.text !== undefined && en !== null) other = item.text;
-      var enS = asText(en === null ? '' : en);
-      var otS = asText(other === null ? '' : other);
-      if (enS || otS) out.push({ en: enS, other: otS });
-    });
-    return out;
-  }
-  function collectTermsInto(terms, src, lang) {
-    if (!src) return;
-    if (Array.isArray(src)) {
-      src.forEach(function (t) {
-        if (!t) return;
-        if (typeof t === 'string') {
-          var parts = t.split(/\s*[:\-]\s+|\s+-\s+/);
-          if (parts.length > 1) terms.push({ term: parts[0].trim(), meaning: parts.slice(1).join(' - ').trim() });
-          return;
-        }
-        if (Array.isArray(t)) { var a = asText(t[0]); if (a) terms.push({ term: a, meaning: asText(t[1]) }); return; }
-        if (typeof t === 'object') {
-          var term = asText(t.term || t.word || t.en || t.english || t.source || t.phrase || '');
-          var meaning = asText(t.meaning || t.translation || t.gloss || t.definition || t.note || (lang && t[lang]) || t.target || t.other || '');
-          if (term) terms.push({ term: term, meaning: meaning });
-        }
-      });
-    } else if (typeof src === 'object') {
-      Object.keys(src).forEach(function (k) {
-        var v = src[k];
-        if (typeof v === 'string' || Array.isArray(v)) terms.push({ term: k, meaning: asText(v) });
-      });
-    }
-  }
-  function extractTwoLane(res, lang, origText) {
-    var r = res ? res.result : null;
-    var pairs = [], note = '', terms = [], fallback = !!(res && res.fallback);
-    var origParas = splitParas((res && res.original) || origText || '');
-    function collect(o) {
-      if (!o || typeof o !== 'object') return false;
-      if (o.terms) collectTermsInto(terms, o.terms, lang);
-      if (o.glossary) collectTermsInto(terms, o.glossary, lang);
-      var enKeys = ['en', 'english', 'original', 'source'];
-      var otherKeys = [lang, 'translated', 'translation', 'other', 'target', 'local'];
-      var ek = null, ok = null;
-      for (var i = 0; i < enKeys.length; i++) { if (o[enKeys[i]] !== undefined && o[enKeys[i]] !== null) { ek = enKeys[i]; break; } }
-      for (var j = 0; j < otherKeys.length; j++) { if (otherKeys[j] && o[otherKeys[j]] !== undefined && o[otherKeys[j]] !== null) { ok = otherKeys[j]; break; } }
-      if (ek && ok && typeof o[ek] === 'string' && typeof o[ok] === 'string' && (o[ek].trim() || o[ok].trim())) {
-        var ap = splitParas(o[ek]), bp = splitParas(o[ok]);
-        var n = Math.max(ap.length, bp.length);
-        for (var k = 0; k < n; k++) pairs.push({ en: ap[k] || '', other: bp[k] || '' });
-        return true;
-      }
-      var lists = [o.pairs, o.lanes, o.rows, o.paragraphs, o.lines, o.aligned, o.items];
-      for (var l = 0; l < lists.length; l++) {
-        if (Array.isArray(lists[l])) {
-          var ps = normalizePairList(lists[l], lang);
-          if (ps.length) { for (var p = 0; p < ps.length; p++) pairs.push(ps[p]); return true; }
-        } else if (lists[l] && typeof lists[l] === 'object' && lists[l] !== o) {
-          if (collect(lists[l])) return true;
-        }
-      }
-      var singles = [o.translated, o.translation, o.other, o.target, lang ? o[lang] : undefined, o.text, o.rewrite];
-      for (var s = 0; s < singles.length; s++) {
-        if (typeof singles[s] === 'string' && singles[s].trim()) {
-          var tp = splitParas(singles[s]);
-          if (origParas.length && tp.length === origParas.length) {
-            for (var x = 0; x < tp.length; x++) pairs.push({ en: origParas[x] || '', other: tp[x] });
-          } else {
-            pairs.push({ en: origParas.join('\n\n'), other: singles[s].trim() });
-          }
-          return true;
-        }
-      }
-      return false;
-    }
-    if (r !== null && r !== undefined) {
-      if (typeof r === 'string') {
-        var rs = r.trim();
-        if (rs && (rs.charAt(0) === '{' || rs.charAt(0) === '[')) {
-          try {
-            var parsed = JSON.parse(rs);
-            if (Array.isArray(parsed)) { var np = normalizePairList(parsed, lang); for (var a = 0; a < np.length; a++) pairs.push(np[a]); }
-            else if (parsed && typeof parsed === 'object') { collect(parsed); }
-          } catch (e) {}
-        }
-        if (!pairs.length && rs && !fallback && rs.toLowerCase() !== 'unavailable') {
-          var rp = splitParas(rs);
-          if (origParas.length && rp.length === origParas.length) {
-            for (var q = 0; q < rp.length; q++) pairs.push({ en: origParas[q], other: rp[q] });
-          } else if (origParas.length && rp.length) {
-            var maxN = Math.max(origParas.length, rp.length);
-            for (var m = 0; m < maxN; m++) pairs.push({ en: origParas[m] || '', other: rp[m] || '' });
-          } else {
-            pairs.push({ en: (res && res.original) || origText || '', other: rs });
-          }
-        } else if (!pairs.length && rs && fallback) {
-          note = (res && (res.note || res.message)) || (rs.length < 220 ? rs : '');
-        }
-      } else if (Array.isArray(r)) {
-        var ar = normalizePairList(r, lang);
-        for (var b = 0; b < ar.length; b++) pairs.push(ar[b]);
-      } else if (typeof r === 'object') {
-        if (!collect(r)) {
-          var single = asText(r.text || r.translated || r.translation || (lang && r[lang]) || r.rewrite || '');
-          if (single) {
-            var sp = splitParas(single);
-            if (origParas.length && sp.length === origParas.length) {
-              for (var z = 0; z < sp.length; z++) pairs.push({ en: origParas[z], other: sp[z] });
-            } else if (origParas.length) {
-              var maxZ = Math.max(origParas.length, sp.length);
-              for (var zz = 0; zz < maxZ; zz++) pairs.push({ en: origParas[zz] || '', other: sp[zz] || '' });
-            } else {
-              pairs.push({ en: '', other: single });
-            }
-          }
-        }
-      }
-    }
-    if (!pairs.length && res && Array.isArray(res.lines)) {
-      var rl = normalizePairList(res.lines, lang);
-      for (var c = 0; c < rl.length; c++) pairs.push(rl[c]);
-    }
-    if (!pairs.length && res && Array.isArray(res.pairs)) {
-      var rp2 = normalizePairList(res.pairs, lang);
-      for (var d = 0; d < rp2.length; d++) pairs.push(rp2[d]);
-    }
-    if (!terms.length) collectTermsInto(terms, (res && res.terms) || (res && res.glossary) || (r && r.terms) || (r && r.glossary), lang);
-    if (!note && res && res.note) note = String(res.note);
-    if (fallback && !note) note = (res && (res.message || res.text)) ? String(res.message || res.text) : '';
-    var seen = {};
-    terms = terms.filter(function (t) { var k = (t.term + '|' + t.meaning).toLowerCase(); if (seen[k]) return false; seen[k] = 1; return true; });
-    return { pairs: pairs, terms: terms, note: note, fallback: fallback };
-  }
-  function promptTwoLaneLang(cb) {
-    var modal = openDialog({ title: 'Two-Lane language', kicker: 'Two-Lane Answers' });
-    var body = modal.body;
-    body.textContent = '';
-    body.appendChild(el('p', 'zl-acc-p', 'Choose the language to pair with English. Use a short code or a language name, like hi, es, fr, ta or Hindi.'));
-    var inputId = uid('zl-lang-input');
-    var lab = el('label', 'zl-acc-field', 'Home language');
-    lab.setAttribute('for', inputId);
-    var input = el('input', 'zl-acc-input');
-    input.id = inputId; input.type = 'text'; input.maxLength = 30; input.autocomplete = 'off';
-    input.value = prefs.two_lane_lang || 'hi';
-    input.placeholder = 'hi';
-    var msg = el('p', 'zl-acc-note');
-    msg.setAttribute('role', 'status'); msg.setAttribute('aria-live', 'polite');
-    var row = el('div', 'zl-acc-actions');
-    var useBtn = btn('Use this language', 'zl-acc-btn is-primary', function () {
-      var v = collapse(input.value);
-      if (!v) { msg.textContent = 'Type a language first.'; input.focus(); return; }
-      prefs.two_lane_lang = v; prefsKnown = true;
-      applyAll();
-      zlApi('prefs_set', { prefs: { two_lane_lang: v } });
-      modal.close();
-      if (typeof cb === 'function') cb(v);
-    }, { 'aria-label': 'Use this language for Two-Lane Answers' });
-    var cancel = btn('Cancel', 'zl-acc-btn', function () { modal.close(); }, { 'aria-label': 'Cancel language choice' });
-    row.append(useBtn, cancel);
-    body.append(lab, input, msg, row);
-    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); useBtn.click(); } });
-    setTimeout(function () { try { input.focus(); input.select(); } catch (e) {} }, 30);
-  }
-  function runTwoLane(row, trigger) {
-    var existing = row.querySelector('.zl-tl-block');
-    if (existing) {
-      var show = existing.hidden;
-      existing.hidden = !show;
-      if (trigger) trigger.setAttribute('aria-expanded', show ? 'true' : 'false');
-      var st = existing.querySelector('.zl-tl-status');
-      if (st) st.textContent = show ? 'Two-Lane answer shown.' : 'Two-Lane answer hidden.';
-      return;
-    }
-    var text = rowRawText(row);
-    if (!text) { zlToast('Nothing to translate yet.'); return; }
-    var lang = prefs.two_lane_lang || '';
-    if (!lang) {
-      promptTwoLaneLang(function (chosen) {
-        updateTwoLaneLabels();
-        fetchTwoLane(row, trigger, chosen, text);
-      });
-      return;
-    }
-    fetchTwoLane(row, trigger, lang, text);
-  }
-  function fetchTwoLane(row, trigger, lang, text) {
-    if (trigger) { trigger.disabled = true; trigger.setAttribute('aria-busy', 'true'); }
-    zlApi('rewrite', { kind: 'two_lane', text: text, lang: lang }).then(function (res) {
-      if (trigger) { trigger.disabled = false; trigger.removeAttribute('aria-busy'); if (trigger.isConnected) trigger.setAttribute('aria-expanded', 'true'); }
-      if (!row.isConnected) return;
-      renderTwoLaneBlock(row, res || {}, lang, text);
-    });
-  }
-  function renderTwoLaneBlock(row, res, lang, origText) {
-    var body = row.querySelector('.ai-body'); if (!body) return;
-    var old = row.querySelector('.zl-tl-block'); if (old) old.remove();
-    var data = extractTwoLane(res, lang, origText);
-    var block = el('section', 'zl-tl-block');
-    block.setAttribute('aria-label', 'Two-Lane answer in English and ' + langLabel(lang));
-    var head = el('div', 'zl-tl-head');
-    head.appendChild(el('span', 'zl-tl-kicker', 'Two-Lane Answers'));
-    head.appendChild(el('span', 'zl-tl-title', 'English + ' + langLabel(lang)));
-    var hideBtn = btn('Hide', 'zl-acc-btn zl-tl-hide', function () {
-      block.hidden = true;
-      var t = row.querySelector('[data-zl-act="two-lane"]');
-      if (t) t.setAttribute('aria-expanded', 'false');
-      var s = block.querySelector('.zl-tl-status');
-      if (s) s.textContent = 'Two-Lane answer hidden.';
-    }, { 'aria-label': 'Hide the two-lane answer' });
-    head.appendChild(hideBtn);
-    block.appendChild(head);
-    if (data.pairs.length) {
-      var grid = el('div', 'zl-tl-grid');
-      data.pairs.forEach(function (pair, idx) {
-        var r = el('div', 'zl-tl-row');
-        var c1 = el('div', 'zl-tl-cell zl-tl-en');
-        c1.appendChild(el('span', 'zl-tl-tag', 'English'));
-        c1.appendChild(el('p', 'zl-tl-text' + (pair.en ? '' : ' is-empty'), pair.en || '(No English line returned for this paragraph.)'));
-        var c2 = el('div', 'zl-tl-cell zl-tl-other');
-        c2.appendChild(el('span', 'zl-tl-tag', langLabel(lang)));
-        c2.appendChild(el('p', 'zl-tl-text' + (pair.other ? '' : ' is-empty'), pair.other || '(No ' + langLabel(lang) + ' line returned for this paragraph.)'));
-        r.append(c1, c2);
-        grid.appendChild(r);
-      });
-      block.appendChild(grid);
-    }
-    if (data.terms.length) {
-      var tw = el('div', 'zl-tl-terms');
-      tw.appendChild(el('h3', 'zl-tl-terms-title', 'Key terms'));
-      var ul = el('ul', 'zl-tl-term-list');
-      data.terms.forEach(function (t) {
-        var li = el('li', 'zl-tl-term');
-        var tb = btn(t.term, 'zl-acc-btn zl-tl-term-btn', function () {
-          doSpeak(t.term + (t.meaning ? '. ' + t.meaning : ''), { speed: 0.9, lang: langSpeak(lang) });
-        }, { 'aria-label': 'Hear term: ' + t.term + (t.meaning ? '. ' + t.meaning : '') });
-        li.appendChild(tb);
-        if (t.meaning) li.appendChild(el('span', 'zl-tl-term-def', t.meaning));
-        ul.appendChild(li);
-      });
-      tw.appendChild(ul);
-      block.appendChild(tw);
-    }
-    var status = el('p', 'zl-tl-status');
-    status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
-    block.appendChild(status);
-    if (!data.pairs.length || data.fallback) {
-      var msg = data.note || (data.fallback ? 'Two-lane translation is not available right now.' : '') ||
-        'Two-lane translation is not available right now. The original reply stays in English below.';
-      block.appendChild(el('p', 'zl-tl-note', msg));
-      status.textContent = 'Two-Lane answer unavailable. ' + msg;
-    } else {
-      status.textContent = 'Two-Lane answer ready in English and ' + langLabel(lang) + '.';
-    }
-    if (res && res.ok === false) {
-      block.appendChild(el('p', 'zl-tl-note', 'Two-lane translation could not be loaded right now. Your original reply is unchanged.'));
-    }
-    var tx = row.querySelector('.ai-text');
-    var anchor = tx;
-    if (tx) {
-      var stb = row.querySelector('.zl-st-block');
-      if (stb && stb.parentNode === body) anchor = stb;
-    }
-    if (anchor && anchor.parentNode === body) body.insertBefore(block, anchor.nextSibling); else body.appendChild(block);
   }
 
   /* ------------------------------------------------------------------ *
@@ -2719,7 +2373,7 @@
     var chosen = nodes.filter(function (n) {
       if (n.dataset && n.dataset.zlMathDone === '1') return false;
       if (n.closest && n.closest('.zl-math-tools')) return false;
-      if (n.closest && n.closest('.zl-st-block, .zl-tl-block, .zl-focus-card, .zl-fair-panel, .zl-torch-bar, .zl-math-tools')) return false;
+      if (n.closest && n.closest('.zl-st-block, .zl-focus-card, .zl-fair-panel, .zl-torch-bar, .zl-math-tools')) return false;
       var par = n.parentElement;
       while (par && par !== row) {
         if (nodes.indexOf(par) >= 0) return false;
@@ -3528,10 +3182,40 @@
    * ------------------------------------------------------------------ */
   var callPanel = null;
   var callSlow = false;
+  /* Call speech can run through a separate ZivoLearning audio element, so hands-free
+     listening must stay held until the repeat/read actually finishes. */
   var callRepeatOn = false;
   var callRepeatTimer = 0;
   var callLastLive = '';
   var callStatusText = '';
+  var callSpeechHold = false;
+  var callSpeechHoldToken = 0;
+  var callPrevHandsFreeHold = false;
+  function enterCallSpeechHold() {
+    callSpeechHoldToken++;
+    if (!callSpeechHold) {
+      callSpeechHold = true;
+      try { if (typeof clearHandsFreeTimer === 'function') clearHandsFreeTimer(); } catch (e) {}
+      try {
+        if (typeof handsFreeHold !== 'undefined') {
+          callPrevHandsFreeHold = !!handsFreeHold;
+          handsFreeHold = true;
+        }
+      } catch (e) {}
+    }
+    return callSpeechHoldToken;
+  }
+  function leaveCallSpeechHold(token) {
+    if (token !== undefined && token !== callSpeechHoldToken) return;
+    if (!callSpeechHold) return;
+    callSpeechHold = false;
+    var prevHold = !!callPrevHandsFreeHold;
+    callPrevHandsFreeHold = false;
+    try {
+      if (typeof handsFreeHold !== 'undefined') handsFreeHold = prevHold;
+      if (!prevHold && typeof maybeHandsFreeListen === 'function') maybeHandsFreeListen(750);
+    } catch (e) {}
+  }
   function callSpeakOpts() { return { speed: callSlow ? 0.75 : 1 }; }
   function setCallSlow(on) {
     callSlow = !!on;
@@ -3642,17 +3326,32 @@
         if (eb) { try { eb.click(); } catch (e) {} }
       }
     }
+    leaveCallSpeechHold();
     callStatus('Call ended. Your answer will appear here.');
     setTimeout(updateCallLive, 1600);
   }
   function callRepeat() {
-    if (callRepeatOn) { cancelCallAudio(); resetCallRepeat(); callStatus('Repeat stopped.'); return; }
+    if (callRepeatOn) {
+      var stopToken = callSpeechHoldToken;
+      resetCallRepeat();
+      cancelCallAudio();
+      leaveCallSpeechHold(stopToken);
+      callStatus('Repeat stopped.');
+      return;
+    }
     var d = callLiveText();
     if (!d.ai) { callStatus('No answer to repeat yet. Start the call and ask a question.'); return; }
     resetCallRepeat();
+    var holdToken = enterCallSpeechHold();
     cancelCallAudio();
-    var ok = doSpeak(d.ai, callSpeakOpts());
-    if (!ok) { callStatus('Read aloud is not available right now.'); return; }
+    var speakOpts = callSpeakOpts();
+    speakOpts.onDone = function () { leaveCallSpeechHold(holdToken); };
+    var ok = doSpeak(d.ai, speakOpts);
+    if (!ok) {
+      leaveCallSpeechHold(holdToken);
+      callStatus('Read aloud is not available right now.');
+      return;
+    }
     callRepeatOn = true;
     var rb = callPanel && callPanel.querySelector('[data-zl-call="repeat"]');
     if (rb) {
@@ -3660,7 +3359,11 @@
       var lbl = rb.querySelector('.zl-read-label'); if (lbl) lbl.textContent = 'Stop repeat';
     }
     callStatus('Repeating the last answer.');
-    callRepeatTimer = setTimeout(function () { if (callRepeatOn) resetCallRepeat(); }, clamp(d.ai.split(/\s+/).length / 2.2 * 1000 + 1500, 2500, 240000));
+    var hasDoneSignal = speakOpts._hasDoneSignal === true;
+    callRepeatTimer = setTimeout(function () {
+      if (callRepeatOn) resetCallRepeat();
+      if (!hasDoneSignal) leaveCallSpeechHold(holdToken);
+    }, clamp(d.ai.split(/\s+/).length / 2.2 * 1000 + 1500, 2500, 240000));
   }
   function callRecapText() {
     var out = [];
@@ -3722,6 +3425,7 @@
   function leaveCallMode() {
     resetCallRepeat(); stopSpeak();
     if (bodyHas('voice-open')) { if (typeof window.exitVoiceMode === 'function') { try { window.exitVoiceMode(); } catch (e) {} } }
+    leaveCallSpeechHold();
     setPref('call_mode', false);
   }
   function buildCallPanel() {

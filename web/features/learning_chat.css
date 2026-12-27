@@ -324,6 +324,7 @@ html[data-theme="dark"] .zl-btn.is-primary { color: #071021; }
 }
 .zl-menu-item:hover { background: var(--zl-surface-2); }
 .zl-menu-item.is-active { font-weight: 700; background: var(--zl-surface-3); }
+.zl-menu-sep { height: 1px; margin: 5px 4px; background: var(--zl-line); }
 .zl-pop-text { margin: 3px 0 7px; font-size: 12px; color: var(--zl-muted); line-height: 1.4; }
 .zl-triage-beat {
   display: block; width: 100%; text-align: left;
