@@ -3413,9 +3413,71 @@ _COACH_KINDS: Dict[str, Dict[str, str]] = {
 }
 
 
+def _code_generate_prompt(payload: Any) -> str:
+    """Compact, task-specific prompt for live code-card authoring.
+
+    The generic coach shape was too open-ended for fast reasoning models: they
+    spent thousands of reasoning tokens reconciling check/fix fields and timed
+    out. Only ask for the fields needed by this exact language/task/verdict.
+    """
+    p = payload if isinstance(payload, dict) else {}
+    lang = _clean_text(p.get('language') or 'Python', 40) or 'Python'
+    task = 'fix' if str(p.get('task') or '').lower() == 'fix' else 'check'
+    level = str(p.get('level') or 'core').strip().lower()
+    if level not in ('intro', 'core', 'stretch'):
+        level = 'core'
+    verdict = 'buggy' if task == 'fix' else str(p.get('required_verdict') or 'buggy').strip().lower()
+    if verdict not in ('sound', 'buggy'):
+        verdict = 'buggy'
+    max_lines = p.get('max_lines') if isinstance(p.get('max_lines'), int) else 12
+    max_lines = max(4, min(20, max_lines))
+    family = _clean_text(p.get('family_hint') or p.get('bug_family_hint') or '', 24)
+    recent = p.get('recent_cards') if isinstance(p.get('recent_cards'), list) else []
+    recent_bits = []
+    for item in recent[-3:]:
+        if isinstance(item, dict):
+            bit = _clean_text(item.get('prompt') or item.get('title') or '', 120)
+            if bit:
+                recent_bits.append(bit)
+    lines = [
+        "You are Zivo's learning coach. TASK KIND: code_generate",
+        'Return ONE strict JSON object only with double quotes on every key and string, no markdown fences, no commentary, no em dashes or en dashes.',
+        'Author ONE tiny, fresh, unambiguous %s exercise as a JSON object. Language: %s. Task: %s. Difficulty: %s. Required verdict: %s.' % (lang, lang, task, level, verdict),
+        'Use real idiomatic %s syntax and standard library only. Keep code simple, 3 to %d lines, one clear function or one SQL statement. No imports or boilerplate unless essential.' % (lang, max_lines),
+    ]
+    if task == 'fix':
+        lines.append('Required keys: language, task, verdict, difficulty, title, prompt, reference_code, mutation, checks, trace_cases, explanation, key_points, hint, bug_family, fix, fix_options, accepted_fixes, fix_points, fix_hints.')
+        lines.append('mutation is {"family":"...","line":1,"from":"...","to":"..."}. Write CORRECT reference_code, then change exactly one fragment on one line (from must appear once on that line) to make the buggy code. fix is that original reference line.')
+        lines.append('fix_options is 3 or 4 objects {"id":"A","line":1,"replacement":"replacement line with original indentation","correct":false,"say":"short reason","why":"one sentence why"}. Exactly one has correct:true and its line equals mutation.line. Use replacement, not code or label.')
+        lines.append('accepted_fixes is objects {"line":1,"replacement":"...","kind":"minimal|equivalent","say":"..."}: include the minimal fix and optional equivalent one-line fixes. fix_points is 1 to 3 short reasons. fix_hints is up to 3 short hints.')
+    elif verdict == 'buggy':
+        lines.append('Required keys: language, task, verdict, difficulty, title, prompt, reference_code, mutation, checks, trace_cases, explanation, key_points, hint, bug_family, fix.')
+        lines.append('mutation is {"family":"...","line":1,"from":"...","to":"..."}. Write CORRECT reference_code, then change exactly one fragment on one line (from must appear once on that line) to make the buggy code. fix is that original reference line. Do NOT include fix_options, accepted_fixes, fix_points or fix_hints.')
+    else:
+        lines.append('Required keys: language, task, verdict, difficulty, title, prompt, reference_code, checks, trace_cases, explanation, key_points, hint, bug_family.')
+        lines.append('This is a SOUND card: omit mutation, fix, fix_options, accepted_fixes, fix_points and fix_hints. bug_family is none.')
+    lines.append('prompt states the intended contract and preconditions neutrally, in one sentence. title is short and neutral. Neither title, prompt nor code comments may say find the bug, reveal the bug, name the buggy line or hint at the answer.')
+    lines.append('checks is 1 to 3 objects {"input":"...","expected":"..."} describing concrete cases. trace_cases is 1 object {"input":"...","steps":[{"line":1,"vars":[{"name":"...","value":"..."}],"note":"..."}]} with 2 to 5 steps; for buggy cards include the buggy line.')
+    lines.append('explanation says why the code fails or holds. key_points is 2 to 4 short ideas a learner must mention. hint points at where to look without revealing the answer. bug_family is one of boundary, null_type, control_logic, data_state, runtime_env, numeric_text, api_contract, security (use none for sound), never review_only.')
+    if family:
+        lines.append('If possible use bug family: %s.' % family)
+    if recent_bits:
+        lines.append('Avoid repeating these recent scenarios: ' + '; '.join(recent_bits))
+    lines.append('Choose a simple fresh scenario immediately and output the JSON. Do not deliberate.')
+    try:
+        ctx = json.dumps({k: p.get(k) for k in ('exclude_fps', 'banned_scenarios', 'bug_family_hint', 'recent_cards') if p.get(k) is not None}, ensure_ascii=False, separators=(',', ':'), default=str)
+    except Exception:
+        ctx = ''
+    if ctx:
+        lines.append('Context JSON: ' + ctx[:1200])
+    return '\n'.join(lines)
+
+
 def coach_prompt(kind: Any, payload: Any) -> str:
     """Build a strict JSON learning-coach prompt for the isolated Pi coach."""
     k = _clean_text(str(kind or ''), 40).lower() or 'teachback'
+    if k == 'code_generate':
+        return _code_generate_prompt(payload)
     spec = _COACH_KINDS.get(k) or {
         'shape': _UNIFIED_SHAPE,
         'focus': 'Grade the learner response concisely and truthfully using the unified teaching result shape.',

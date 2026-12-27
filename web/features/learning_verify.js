@@ -529,7 +529,9 @@
       paint();
       try { vRight.focus(); } catch (e) {}
     });
-    notSureRow.append(notSureHintBtn, notSureTraceBtn, notSureParkBtn, notSurePickBtn);
+    notSureRow.append(notSureHintBtn);
+    if (block.trace_cases && block.trace_cases.length) notSureRow.append(notSureTraceBtn);
+    notSureRow.append(notSureParkBtn, notSurePickBtn);
     notSurePanel.append(notSureText, notSureRow);
     card.appendChild(notSurePanel);
 

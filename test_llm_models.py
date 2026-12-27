@@ -152,6 +152,8 @@ class LlmSelectionTests(unittest.TestCase):
         self.assertTrue(prov["compat"]["sendSessionAffinityHeaders"])
         models = prov["models"]
         self.assertTrue(any(m["id"] == "deepseek/deepseek-v4.1-flash" and m["reasoning"] for m in models))
+        flash = next(m for m in models if m["id"] == "deepseek/deepseek-v4.1-flash")
+        self.assertEqual((flash.get("thinkingLevelMap") or {}).get("minimal"), "off")
         self.assertIn("opencode-go", data["providers"])
 
 

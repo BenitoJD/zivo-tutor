@@ -332,6 +332,28 @@ class CoachTests(unittest.TestCase):
         unknown = cl.coach_prompt('mystery', {})
         self.assertIn('strict json', unknown.lower())
 
+    def test_code_generate_prompt_is_compact_and_task_specific(self):
+        base = {'language': 'JavaScript', 'task': 'check', 'level': 'intro',
+                'required_verdict': 'buggy', 'max_lines': 12}
+        prompt = cl.coach_prompt('code_generate', base)
+        self.assertLess(len(prompt), 3200)
+        self.assertIn('TASK KIND: code_generate', prompt)
+        self.assertIn('JavaScript', prompt)
+        self.assertIn('Required keys:', prompt)
+        self.assertIn('strict JSON', prompt)
+        self.assertIn('double quotes', prompt.lower())
+        self.assertIn('no markdown fences', prompt.lower())
+        self.assertIn('em dashes or en dashes', prompt)
+        self.assertNotIn(EM, prompt)
+        self.assertNotIn(EN, prompt)
+        self.assertTrue(all(ord(c) < 128 for c in prompt))
+        sound = cl.coach_prompt('code_generate', dict(base, required_verdict='sound'))
+        self.assertIn('SOUND card', sound)
+        fix = cl.coach_prompt('code_generate', dict(base, task='fix', required_verdict='buggy'))
+        self.assertIn('fix_options is 3 or 4 objects', fix)
+        self.assertIn('"id":"A"', fix)
+        self.assertIn('replacement, not code or label', fix)
+
     def test_parse_coach_json_robust(self):
         raw = 'prose ```json\n{"score":"82","verdict":"Good ' + EM + ' work","rows":[{"label":"A","ok":"true","note":"' + ('n' * 900) + '"}],"flag":false}\n``` trailing'
         parsed = cl.parse_coach_json(raw, {'score': 1})

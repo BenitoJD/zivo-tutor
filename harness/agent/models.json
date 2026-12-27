@@ -34,7 +34,7 @@
             "cacheWrite": 0
           },
           "thinkingLevelMap": {
-            "minimal": null,
+            "minimal": "off",
             "low": "low",
             "medium": "medium",
             "high": "high",

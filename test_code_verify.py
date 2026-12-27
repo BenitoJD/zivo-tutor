@@ -257,6 +257,64 @@ class CodeVerifyPureTests(unittest.TestCase):
         self.assertEqual((live['block'].get('check_meta') or {}).get('source'), 'generated')
         self.assertEqual((live['block'].get('check_meta') or {}).get('method'), 'static')
 
+    def test_live_author_tolerates_missing_trace_and_fix_option_aliases(self):
+        # Live authors may omit or slightly mis-shape optional trace/option fields.
+        # A malformed optional trace must not block an otherwise valid card.
+        author = {
+            'language': 'Python', 'task': 'check', 'verdict': 'buggy', 'difficulty': 'intro',
+            'title': 'Check this function',
+            'prompt': 'This should return the last item of a non-empty list. Does it meet that contract?',
+            'reference_code': 'def last_item(items):\n    return items[len(items) - 1]',
+            'checks': [{'input': '[1, 2]', 'expected': '2'}],
+            'trace_cases': [{'input': '[1, 2]', 'steps': [{'line': 99, 'vars': [], 'note': 'bad line'}]}],
+            'mutation': {'family': 'boundary', 'line': 2, 'from': 'len(items) - 1', 'to': 'len(items)'},
+            'explanation': 'len(items) is one past the last valid index, so it raises IndexError.',
+            'key_points': ['len(items) is one past the last valid index', 'valid indexes stop at len(items) - 1'],
+            'hint': 'Which index is last?', 'bug_family': 'boundary', 'fix': 'return items[len(items) - 1]',
+        }
+        spec = {'language': 'Python', 'task': 'check', 'level': 'intro', 'required_verdict': 'buggy'}
+        block, err = code_verify.apply_author_payload(author, spec)
+        self.assertFalse(err)
+        self.assertIsNotNone(block)
+        self.assertNotIn('trace_cases', block)
+        self.assertEqual(len(block.get('checks') or []), 1)
+
+        fix_author = {
+            'language': 'JavaScript', 'task': 'fix', 'verdict': 'buggy', 'difficulty': 'intro',
+            'title': 'Weekend check',
+            'prompt': 'This function should return true only for Saturday or Sunday.',
+            'reference_code': 'function isWeekend(day) {\n  return day === "Saturday" || day === "Sunday";\n}',
+            'checks': [{'input': '"Sunday"', 'expected': 'true'}],
+            'mutation': {'family': 'control_logic', 'line': 2, 'from': 'day === "Saturday" || day === "Sunday"', 'to': 'day === "Saturday" || "Sunday"'},
+            'explanation': 'The right side is a non-empty string, so the condition is always truthy.',
+            'key_points': ['the right side is a non-empty string', 'the OR condition is always truthy'],
+            'hint': 'Check both sides of the OR.', 'bug_family': 'control_logic',
+            'fix': '  return day === "Saturday" || day === "Sunday";',
+            'fix_options': [
+                {'label': 'A', 'code': '  return day === "Saturday" || day === "Sunday";', 'correct': True, 'say': 'Compares both', 'why': 'Both sides check day.'},
+                {'label': 'B', 'code': '  return day === "Saturday" || day;', 'correct': False, 'say': 'Still truthy', 'why': 'A non-empty day string is truthy.'},
+                {'label': 'C', 'code': '  return "Saturday" || day === "Sunday";', 'correct': False, 'say': 'First side always truthy', 'why': 'The first operand makes the check always true.'},
+                {'label': 'D', 'code': '  return day == "Saturday" || day === "Sunday";', 'correct': False, 'say': 'Loose equality', 'why': 'The bare string matches are still wrong.'},
+            ],
+            'accepted_fixes': [{'label': 'A', 'code': '  return day === "Saturday" || day === "Sunday";', 'kind': 'minimal', 'say': 'Compares both'}],
+            'fix_points': ['the right operand is a bare string', 'every non-empty day returns true'],
+            'fix_hints': ['Inspect both operands of OR.'],
+        }
+        verifier = {'verdict': 'buggy', 'line': 2, 'line_end': 2, 'confidence': 'high', 'ambiguity_reason': '',
+                    'trace_ok': True, 'fixes_ok': True, 'distractors_ok': True, 'why_points_ok': True}
+        fix_spec = {'language': 'JavaScript', 'task': 'fix', 'level': 'intro', 'session_id': 'mock-js-fix'}
+        with mock.patch.object(code_verify, '_coach_json', side_effect=[fix_author, verifier]):
+            live = code_verify.generate_live_card(fix_spec, {})
+        self.assertIsNotNone(live)
+        block = live['block']
+        self.assertEqual(block.get('task'), 'fix')
+        self.assertNotIn('trace_cases', block)
+        self.assertEqual(len(block.get('fix_options') or []), 4)
+        self.assertTrue(all(o.get('line') == 2 for o in block.get('fix_options') or []))
+        self.assertEqual([o['id'] for o in block['fix_options']], ['A', 'B', 'C', 'D'])
+        self.assertTrue(block['fix_options'][0]['correct'])
+        self.assertEqual(block['accepted_fixes'][0]['replacement'], 'return day === "Saturday" || day === "Sunday";')
+
     def test_live_generation_accepts_java_and_non_python_languages(self):
         author = {
             'language': 'Java', 'task': 'check', 'verdict': 'buggy', 'difficulty': 'core',

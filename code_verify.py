@@ -12,6 +12,7 @@ import copy
 import json
 import random
 import re
+import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -526,8 +527,16 @@ def _parse_json_object(raw: Any) -> Optional[Dict[str, Any]]:
     return None
 
 
+def _timeout_flag(name: str, default: float, minimum: float = 5.0, maximum: float = 180.0) -> float:
+    try:
+        val = flags.number(name, int(default), minimum=int(minimum), maximum=int(maximum))
+        return float(val)
+    except Exception:
+        return float(default)
+
+
 def _coach_json(kind: str, payload: Dict[str, Any], timeout: float = 20.0,
-                cancel_event: Any = None) -> Optional[Dict[str, Any]]:
+                cancel_event: Any = None, thinking: str = 'low') -> Optional[Dict[str, Any]]:
     try:
         import tutor_harness
         setter = getattr(tutor_harness, 'set_learning_coach_system_prompt', None)
@@ -540,7 +549,7 @@ def _coach_json(kind: str, payload: Dict[str, Any], timeout: float = 20.0,
         if not callable(runner):
             return None
         prompt = chat_learning.coach_prompt(kind, payload)
-        kwargs: Dict[str, Any] = {'thinking': 'low', 'timeout': timeout}
+        kwargs: Dict[str, Any] = {'thinking': thinking, 'timeout': timeout}
         if cancel_event is not None:
             kwargs['cancel_event'] = cancel_event
         res = runner(prompt, **kwargs)
@@ -594,11 +603,9 @@ def apply_author_payload(data: Any, spec: Dict[str, Any]) -> Tuple[Optional[Dict
     explanation = str(data.get('explanation') or '').strip()
     key_points = data.get('key_points') if isinstance(data.get('key_points'), list) else []
     checks = data.get('checks') if isinstance(data.get('checks'), list) else []
-    if len(checks) < 2:
-        return None, 'author needs at least two witness checks'
+    if len(checks) < 1:
+        return None, 'author needs at least one witness check'
     trace_cases = data.get('trace_cases') if isinstance(data.get('trace_cases'), list) else []
-    if not trace_cases:
-        return None, 'author needs at least one trace case'
     hint = str(data.get('hint') or '').strip()
     bug_family = str(data.get('bug_family') or '').strip().lower()
     if verdict == 'sound' and not bug_family:
@@ -610,8 +617,9 @@ def apply_author_payload(data: Any, spec: Dict[str, Any]) -> Tuple[Optional[Dict
         'difficulty': level, 'title': title, 'prompt': prompt, 'verdict': verdict,
         'explanation': explanation, 'key_points': key_points, 'hint': hint,
         'bug_family': bug_family or 'legacy_unknown', 'checks': checks,
-        'trace_cases': trace_cases,
     }
+    if trace_cases:
+        raw['trace_cases'] = trace_cases
     mutation = data.get('mutation') if isinstance(data.get('mutation'), dict) else None
     if mutation and verdict == 'sound':
         return None, 'sound author payload must not mutate code'
@@ -680,11 +688,17 @@ def apply_author_payload(data: Any, spec: Dict[str, Any]) -> Tuple[Optional[Dict
         for idx, item in enumerate(options_raw[:4]):
             if not isinstance(item, dict):
                 return None, 'fix option must be an object'
+            raw_oline = item.get('line')
+            if raw_oline in (None, ''):
+                raw_oline = raw.get('line')
             try:
-                oline = int(item.get('line'))
+                oline = int(raw_oline)
             except (TypeError, ValueError):
                 return None, 'fix option line invalid'
-            repl = _single_line_fragment(item.get('replacement'))
+            raw_repl = item.get('replacement')
+            if raw_repl is None:
+                raw_repl = item.get('code')
+            repl = _single_line_fragment(raw_repl)
             if repl is None:
                 return None, 'fix option replacement invalid'
             say = str(item.get('say') or '').strip()[:80]
@@ -708,11 +722,17 @@ def apply_author_payload(data: Any, spec: Dict[str, Any]) -> Tuple[Optional[Dict
         for item in accepted_raw[:3]:
             if not isinstance(item, dict):
                 continue
-            repl = _single_line_fragment(item.get('replacement'))
+            raw_repl = item.get('replacement')
+            if raw_repl is None:
+                raw_repl = item.get('code')
+            repl = _single_line_fragment(raw_repl)
             if repl is None:
                 continue
+            raw_aline = item.get('line')
+            if raw_aline in (None, ''):
+                raw_aline = raw['line']
             try:
-                aline = int(item.get('line'))
+                aline = int(raw_aline)
             except (TypeError, ValueError):
                 aline = int(raw['line'])
             if aline != int(raw['line']):
@@ -739,6 +759,12 @@ def apply_author_payload(data: Any, spec: Dict[str, Any]) -> Tuple[Optional[Dict
         if fix_hints:
             raw['fix_hints'] = fix_hints
     block, err = lb.normalize_study_block(raw)
+    if (err or block is None) and raw.get('trace_cases'):
+        # Trace It is an optional walkthrough. Never fail a verified card because
+        # an authored trace step was malformed; ship the card without the trace.
+        fallback = dict(raw)
+        fallback.pop('trace_cases', None)
+        block, err = lb.normalize_study_block(fallback)
     if err or block is None:
         return None, err or 'normalization failed'
     if block.get('language') != canonical_language(spec.get('language')) or (block.get('task') or 'check') != (spec.get('task') or 'check'):
@@ -746,7 +772,8 @@ def apply_author_payload(data: Any, spec: Dict[str, Any]) -> Tuple[Optional[Dict
     return block, ''
 
 
-def _verify_candidate(block: Dict[str, Any], spec: Dict[str, Any], cancel_event: Any = None) -> Tuple[bool, str, Dict[str, Any]]:
+def _verify_candidate(block: Dict[str, Any], spec: Dict[str, Any], cancel_event: Any = None,
+                      timeout: Optional[float] = None) -> Tuple[bool, str, Dict[str, Any]]:
     payload: Dict[str, Any] = {
         'language': block.get('language'),
         'task': block.get('task') or 'check',
@@ -762,7 +789,8 @@ def _verify_candidate(block: Dict[str, Any], spec: Dict[str, Any], cancel_event:
             for o in (block.get('fix_options') or []) if isinstance(o, dict)
         ]
         payload['fix_points'] = block.get('fix_points') or []
-    parsed = _coach_json('code_verify', payload, timeout=15.0, cancel_event=cancel_event)
+    verify_timeout = float(timeout) if timeout else _timeout_flag('ZIVO_VERIFY_CHECK_TIMEOUT', 30.0, 8.0, 90.0)
+    parsed = _coach_json('code_verify', payload, timeout=verify_timeout, cancel_event=cancel_event, thinking='minimal')
     if not isinstance(parsed, dict):
         return False, 'verifier returned no JSON', {}
     verdict = str(parsed.get('verdict') or '').strip().lower()
@@ -877,15 +905,27 @@ def generate_live_card(spec: Dict[str, Any], vstate: Dict[str, Any], allow_repai
     }
     attempt = 0
     last_reason = ''
+    author_timeout = _timeout_flag('ZIVO_VERIFY_AUTHOR_TIMEOUT', 40.0, 15.0, 120.0)
+    verify_timeout = _timeout_flag('ZIVO_VERIFY_CHECK_TIMEOUT', 30.0, 8.0, 90.0)
+    try:
+        budget = max(25.0, min(180.0, float(flags.number('ZIVO_VERIFY_GEN_BUDGET', 75, minimum=25, maximum=240))))
+    except Exception:
+        budget = 75.0
+    started = time.time()
     while attempt < (2 if allow_repair else 1):
         if cancel_event is not None and cancel_event.is_set():
             return None
+        remaining = budget - (time.time() - started)
+        if remaining <= 3.0:
+            last_reason = 'generation budget exhausted'
+            break
         attempt += 1
         request = copy.deepcopy(payload)
         if last_reason:
             request['repair_note'] = 'Previous attempt rejected: ' + last_reason[:200] + '. Fix it and return a fresh valid payload.'
         _progress_safe(on_progress, 'code_gen')
-        data = _coach_json('code_generate', request, timeout=20.0, cancel_event=cancel_event)
+        data = _coach_json('code_generate', request, timeout=min(author_timeout, max(5.0, remaining)),
+                           cancel_event=cancel_event, thinking='minimal')
         if not isinstance(data, dict):
             last_reason = 'author unavailable or malformed'
             continue
@@ -895,18 +935,31 @@ def generate_live_card(spec: Dict[str, Any], vstate: Dict[str, Any], allow_repai
                                                  'required_verdict': target_verdict, 'family': spec.get('family') or ''})
         if err or block is None:
             last_reason = err or 'invalid payload'
+            print('[code_verify] live attempt %d rejected session=%s lang=%s reason=%s' % (
+                attempt, sid_key, lang, last_reason[:160]), flush=True)
             continue
         fp_try = lb.code_review_fingerprint(block)
         if fp_try in set(vstate.get('last_fps') or []):
             last_reason = 'duplicate of a recent card'
+            print('[code_verify] live attempt %d rejected session=%s lang=%s reason=%s' % (
+                attempt, sid_key, lang, last_reason), flush=True)
             continue
         if _norm_recent_text(block.get('prompt')) in recent_prompts:
             last_reason = 'repeats a recent prompt'
+            print('[code_verify] live attempt %d rejected session=%s lang=%s reason=%s' % (
+                attempt, sid_key, lang, last_reason), flush=True)
             continue
         _progress_safe(on_progress, 'code_verify')
-        ok, reason, _parsed = _verify_candidate(block, spec, cancel_event=cancel_event)
+        remaining = budget - (time.time() - started)
+        if remaining <= 3.0:
+            last_reason = 'generation budget exhausted before verification'
+            break
+        ok, reason, _parsed = _verify_candidate(
+            block, spec, cancel_event=cancel_event, timeout=min(verify_timeout, max(5.0, remaining)))
         if not ok:
             last_reason = reason or 'verifier rejected'
+            print('[code_verify] live attempt %d rejected session=%s lang=%s reason=%s' % (
+                attempt, sid_key, lang, last_reason[:160]), flush=True)
             continue
         meta = block.get('check_meta') if isinstance(block.get('check_meta'), dict) else {}
         meta.update({'source': 'generated', 'method': 'static', 'agreed': True,
@@ -914,6 +967,8 @@ def generate_live_card(spec: Dict[str, Any], vstate: Dict[str, Any], allow_repai
                      'fix_checked': task == 'fix'})
         block['check_meta'] = meta
         _LIVE_ATTEMPTS[sid_key] = _LIVE_ATTEMPTS.get(sid_key, 0) + 1
+        print('[code_verify] live generation ok session=%s lang=%s task=%s attempt=%d secs=%.1f' % (
+            sid_key, lang, task, attempt, time.time() - started), flush=True)
         return {'block': block, 'fp': fp_try, 'source': 'generated'}
     print('[code_verify] live generation rejected session=%s lang=%s task=%s reason=%s' % (
         sid_key, lang, task, last_reason[:160]), flush=True)
@@ -1179,7 +1234,8 @@ def review_pasted_code(text: Any, code: Any, language: Any, spec: Dict[str, Any]
         'request': str(text or '')[:400],
         'level': spec.get('level') if spec.get('level') in LEVELS else 'core',
     }
-    data = _coach_json('code_review_paste', payload, timeout=20.0, cancel_event=cancel_event)
+    data = _coach_json('code_review_paste', payload, timeout=_timeout_flag('ZIVO_VERIFY_AUTHOR_TIMEOUT', 40.0, 15.0, 120.0),
+                       cancel_event=cancel_event, thinking='minimal')
     if not isinstance(data, dict):
         return None, 'I could not review that snippet safely right now. Try again, or pick a practice check.'
     verdict = str(data.get('verdict') or '').strip().lower()
@@ -1209,8 +1265,6 @@ def review_pasted_code(text: Any, code: Any, language: Any, spec: Dict[str, Any]
     if not checks:
         checks = [{'input': 'sample input', 'expected': 'matches the stated contract'}]
     trace_raw = data.get('trace_cases') if isinstance(data.get('trace_cases'), list) else []
-    if not trace_raw:
-        return None, 'I could not build a safe trace for that snippet.'
     raw: Dict[str, Any] = {
         'type': 'codereview', 'v': 2, 'task': 'check', 'language': lang,
         'difficulty': spec.get('level') if spec.get('level') in LEVELS else 'core',
@@ -1219,8 +1273,9 @@ def review_pasted_code(text: Any, code: Any, language: Any, spec: Dict[str, Any]
         'hint': str(data.get('hint') or '').strip()[:220],
         'bug_family': str(data.get('bug_family') or ('none' if verdict == 'sound' else 'legacy_unknown')).strip().lower(),
         'checks': checks,
-        'trace_cases': trace_raw[:2],
     }
+    if trace_raw:
+        raw['trace_cases'] = trace_raw[:2]
     if verdict == 'buggy':
         try:
             line = int(data.get('line'))
@@ -1236,6 +1291,10 @@ def review_pasted_code(text: Any, code: Any, language: Any, spec: Dict[str, Any]
             return None, 'This snippet looks ambiguous to grade. Try a shorter, self-contained function.'
         raw['fix'] = fix
     block, err = lb.normalize_study_block(raw)
+    if (err or block is None) and raw.get('trace_cases'):
+        fallback = dict(raw)
+        fallback.pop('trace_cases', None)
+        block, err = lb.normalize_study_block(fallback)
     if err or block is None:
         return None, 'I could not build a fair check for that snippet. Try a smaller function.'
     spec_v = {'language': lang, 'task': 'check', 'level': raw['difficulty']}
