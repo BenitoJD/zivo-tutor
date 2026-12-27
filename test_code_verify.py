@@ -257,6 +257,34 @@ class CodeVerifyPureTests(unittest.TestCase):
         self.assertEqual((live['block'].get('check_meta') or {}).get('source'), 'generated')
         self.assertEqual((live['block'].get('check_meta') or {}).get('method'), 'static')
 
+    def test_code_verify_coach_calls_have_no_timeout(self):
+        import tutor_harness
+        with mock.patch.object(tutor_harness, 'set_learning_coach_system_prompt'), \
+                mock.patch.object(tutor_harness, 'run_learning_coach', return_value={'text': '{"ok": true}'}) as runner:
+            self.assertEqual(code_verify._coach_json('code_verify', {}), {'ok': True})
+        self.assertNotIn('timeout', runner.call_args.kwargs)
+
+        author = {
+            'language': 'Python', 'task': 'check', 'verdict': 'buggy', 'difficulty': 'intro',
+            'title': 'Check this function',
+            'prompt': 'This should return the last item of a non-empty list. Does it meet that contract?',
+            'reference_code': 'def last_item(items):\n    return items[len(items) - 1]',
+            'checks': [{'input': '[1, 2]', 'expected': '2'}],
+            'mutation': {'family': 'boundary', 'line': 2, 'from': 'len(items) - 1', 'to': 'len(items)'},
+            'explanation': 'len(items) is one past the last valid index, so it raises IndexError.',
+            'key_points': ['len(items) is one past the last valid index', 'valid indexes stop at len(items) - 1'],
+            'hint': 'Which index is last?', 'bug_family': 'boundary', 'fix': 'return items[len(items) - 1]',
+        }
+        verifier = {'verdict': 'buggy', 'line': 2, 'line_end': 2, 'confidence': 'high', 'ambiguity_reason': '', 'trace_ok': True}
+        spec = {'language': 'Python', 'task': 'check', 'level': 'intro', 'required_verdict': 'buggy',
+                'session_id': 'no-timeout-1'}
+        with mock.patch.object(code_verify, '_coach_json', side_effect=[author, verifier]) as coach:
+            live = code_verify.generate_live_card(spec, {})
+        self.assertIsNotNone(live)
+        self.assertEqual(len(coach.call_args_list), 2)
+        for call in coach.call_args_list:
+            self.assertNotIn('timeout', call.kwargs)
+
     def test_live_author_tolerates_missing_trace_and_fix_option_aliases(self):
         # Live authors may omit or slightly mis-shape optional trace/option fields.
         # A malformed optional trace must not block an otherwise valid card.
@@ -454,6 +482,8 @@ class CodeVerifyPureTests(unittest.TestCase):
         self.assertEqual(picked['block']['check_meta']['source'], 'pasted')
         self.assertEqual(picked['block']['line'], 2)
         self.assertEqual(coach.call_args_list[0][0][0], 'code_review_paste')
+        for call in coach.call_args_list:
+            self.assertNotIn('timeout', call.kwargs)
 
     def test_live_generation_avoids_recent_duplicates_and_reports_progress(self):
         author = {

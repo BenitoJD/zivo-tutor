@@ -527,15 +527,7 @@ def _parse_json_object(raw: Any) -> Optional[Dict[str, Any]]:
     return None
 
 
-def _timeout_flag(name: str, default: float, minimum: float = 5.0, maximum: float = 180.0) -> float:
-    try:
-        val = flags.number(name, int(default), minimum=int(minimum), maximum=int(maximum))
-        return float(val)
-    except Exception:
-        return float(default)
-
-
-def _coach_json(kind: str, payload: Dict[str, Any], timeout: float = 20.0,
+def _coach_json(kind: str, payload: Dict[str, Any],
                 cancel_event: Any = None, thinking: str = 'low') -> Optional[Dict[str, Any]]:
     try:
         import tutor_harness
@@ -549,7 +541,7 @@ def _coach_json(kind: str, payload: Dict[str, Any], timeout: float = 20.0,
         if not callable(runner):
             return None
         prompt = chat_learning.coach_prompt(kind, payload)
-        kwargs: Dict[str, Any] = {'thinking': thinking, 'timeout': timeout}
+        kwargs: Dict[str, Any] = {'thinking': thinking}
         if cancel_event is not None:
             kwargs['cancel_event'] = cancel_event
         res = runner(prompt, **kwargs)
@@ -772,8 +764,8 @@ def apply_author_payload(data: Any, spec: Dict[str, Any]) -> Tuple[Optional[Dict
     return block, ''
 
 
-def _verify_candidate(block: Dict[str, Any], spec: Dict[str, Any], cancel_event: Any = None,
-                      timeout: Optional[float] = None) -> Tuple[bool, str, Dict[str, Any]]:
+def _verify_candidate(block: Dict[str, Any], spec: Dict[str, Any],
+                      cancel_event: Any = None) -> Tuple[bool, str, Dict[str, Any]]:
     payload: Dict[str, Any] = {
         'language': block.get('language'),
         'task': block.get('task') or 'check',
@@ -789,8 +781,7 @@ def _verify_candidate(block: Dict[str, Any], spec: Dict[str, Any], cancel_event:
             for o in (block.get('fix_options') or []) if isinstance(o, dict)
         ]
         payload['fix_points'] = block.get('fix_points') or []
-    verify_timeout = float(timeout) if timeout else _timeout_flag('ZIVO_VERIFY_CHECK_TIMEOUT', 30.0, 8.0, 90.0)
-    parsed = _coach_json('code_verify', payload, timeout=verify_timeout, cancel_event=cancel_event, thinking='minimal')
+    parsed = _coach_json('code_verify', payload, cancel_event=cancel_event, thinking='minimal')
     if not isinstance(parsed, dict):
         return False, 'verifier returned no JSON', {}
     verdict = str(parsed.get('verdict') or '').strip().lower()
@@ -905,27 +896,16 @@ def generate_live_card(spec: Dict[str, Any], vstate: Dict[str, Any], allow_repai
     }
     attempt = 0
     last_reason = ''
-    author_timeout = _timeout_flag('ZIVO_VERIFY_AUTHOR_TIMEOUT', 40.0, 15.0, 120.0)
-    verify_timeout = _timeout_flag('ZIVO_VERIFY_CHECK_TIMEOUT', 30.0, 8.0, 90.0)
-    try:
-        budget = max(25.0, min(180.0, float(flags.number('ZIVO_VERIFY_GEN_BUDGET', 75, minimum=25, maximum=240))))
-    except Exception:
-        budget = 75.0
     started = time.time()
     while attempt < (2 if allow_repair else 1):
         if cancel_event is not None and cancel_event.is_set():
             return None
-        remaining = budget - (time.time() - started)
-        if remaining <= 3.0:
-            last_reason = 'generation budget exhausted'
-            break
         attempt += 1
         request = copy.deepcopy(payload)
         if last_reason:
             request['repair_note'] = 'Previous attempt rejected: ' + last_reason[:200] + '. Fix it and return a fresh valid payload.'
         _progress_safe(on_progress, 'code_gen')
-        data = _coach_json('code_generate', request, timeout=min(author_timeout, max(5.0, remaining)),
-                           cancel_event=cancel_event, thinking='minimal')
+        data = _coach_json('code_generate', request, cancel_event=cancel_event, thinking='minimal')
         if not isinstance(data, dict):
             last_reason = 'author unavailable or malformed'
             continue
@@ -950,12 +930,7 @@ def generate_live_card(spec: Dict[str, Any], vstate: Dict[str, Any], allow_repai
                 attempt, sid_key, lang, last_reason), flush=True)
             continue
         _progress_safe(on_progress, 'code_verify')
-        remaining = budget - (time.time() - started)
-        if remaining <= 3.0:
-            last_reason = 'generation budget exhausted before verification'
-            break
-        ok, reason, _parsed = _verify_candidate(
-            block, spec, cancel_event=cancel_event, timeout=min(verify_timeout, max(5.0, remaining)))
+        ok, reason, _parsed = _verify_candidate(block, spec, cancel_event=cancel_event)
         if not ok:
             last_reason = reason or 'verifier rejected'
             print('[code_verify] live attempt %d rejected session=%s lang=%s reason=%s' % (
@@ -1234,8 +1209,7 @@ def review_pasted_code(text: Any, code: Any, language: Any, spec: Dict[str, Any]
         'request': str(text or '')[:400],
         'level': spec.get('level') if spec.get('level') in LEVELS else 'core',
     }
-    data = _coach_json('code_review_paste', payload, timeout=_timeout_flag('ZIVO_VERIFY_AUTHOR_TIMEOUT', 40.0, 15.0, 120.0),
-                       cancel_event=cancel_event, thinking='minimal')
+    data = _coach_json('code_review_paste', payload, cancel_event=cancel_event, thinking='minimal')
     if not isinstance(data, dict):
         return None, 'I could not review that snippet safely right now. Try again, or pick a practice check.'
     verdict = str(data.get('verdict') or '').strip().lower()

@@ -44,8 +44,8 @@ OpenCode Go / `deepseek-v4.1-flash`.
   `off|low|medium|high|xhigh|max` and rejects `minimal`; mapping `minimal` to
   `off` keeps fast isolated JSON tasks (live code-card authoring and checking)
   from spending thousands of reasoning tokens. Isolated code-verification calls
-  use `minimal` and bounded Pi timeouts (`ZIVO_VERIFY_AUTHOR_TIMEOUT`,
-  `ZIVO_VERIFY_CHECK_TIMEOUT`, `ZIVO_VERIFY_GEN_BUDGET`).
+  use `minimal` and have no wall-clock timeout; generation waits for Pi to
+  finish and still stops promptly when the learner cancels the turn.
 
 `tutor_harness.py` and `diagram_harness.py` now resolve the active selection on
 every call and inject `--provider`, `--model`, the provider env key, and the
