@@ -21,7 +21,8 @@
     "tokens.js",
     "safety_ui.js",
     "retry.js",
-    "personalization.js"
+    "personalization.js",
+    "agi_verify.js"
   ];
   var sheets = [
     "learning_chat.css",
@@ -30,7 +31,8 @@
     "learning_voice.css",
     "learning_access.css",
     "learning_practice.css",
-    "responsive.css"
+    "responsive.css",
+    "agi_verify.css"
   ];
   var target = document.head || document.body || document.documentElement;
   for (var j = 0; j < sheets.length; j++) {

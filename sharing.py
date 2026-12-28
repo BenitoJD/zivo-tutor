@@ -654,6 +654,10 @@ def create_report_share(days: Any = 30, expires_days: Any = 30, goal_space_id: A
     redact = _to_bool(redact_name, True)
     token = generate_token()
     th = token_hash(token)
+    snap_json = None
+    snap_sha = ""
+    jws_env = ""
+    signing_kid = ""
     with _public_conn() as conn:
         with conn.transaction():
             if gid is not None:
@@ -663,16 +667,52 @@ def create_report_share(days: Any = 30, expires_days: Any = 30, goal_space_id: A
                 ).fetchone()
                 if not g_row:
                     raise LookupError("goal space not found")
-            row = conn.execute(
-                psql.SQL(
-                    "INSERT INTO {}.report_shares "
-                    "(token_hash, days, goal_space_id, include_reflection, redact_name, expires_at) "
-                    "VALUES (%s, %s, %s, %s, %s, %s) "
-                    "RETURNING id, token_hash, days, goal_space_id, include_reflection, redact_name, "
-                    "expires_at, revoked_at, view_count, last_viewed_at, created_at"
-                ).format(psql.Identifier(schema)),
-                (th, day_count, gid, inc_ref, redact, exp),
-            ).fetchone()
+            try:
+                import json as _json
+                import proof_crypto as _pc
+                tconn = open_tenant_readonly(schema)
+                if tconn is not None:
+                    try:
+                        report_snap = build_report_projection(
+                            tconn, days=day_count, goal_space_id=gid,
+                            include_reflection=inc_ref, redact_name=redact,
+                        )
+                    finally:
+                        _close_quietly(tconn)
+                    safe_snap = _json.loads(_json.dumps(report_snap, default=str))
+                    snap_sha = _pc.sha256_hex(safe_snap)
+                    jws_env, signing_kid = _pc.sign_jws({
+                        "schema": "zivo.report_share.v1",
+                        "days": day_count,
+                        "snapshot_sha256": snap_sha,
+                        "expires_at": exp.isoformat(),
+                    })
+                    snap_json = _json.dumps(safe_snap, ensure_ascii=True)
+            except Exception:
+                snap_json, snap_sha, jws_env, signing_kid = None, "", "", ""
+            if snap_json is not None:
+                row = conn.execute(
+                    psql.SQL(
+                        "INSERT INTO {}.report_shares "
+                        "(token_hash, days, goal_space_id, include_reflection, redact_name, expires_at, "
+                        "snapshot_json, snapshot_sha256, jws_envelope, signing_kid, disclosure_level) "
+                        "VALUES (%s, %s, %s, %s, %s, %s, %s::jsonb, %s, %s, %s, 'summary') "
+                        "RETURNING id, token_hash, days, goal_space_id, include_reflection, redact_name, "
+                        "expires_at, revoked_at, view_count, last_viewed_at, created_at"
+                    ).format(psql.Identifier(schema)),
+                    (th, day_count, gid, inc_ref, redact, exp, snap_json, snap_sha, jws_env, signing_kid),
+                ).fetchone()
+            else:
+                row = conn.execute(
+                    psql.SQL(
+                        "INSERT INTO {}.report_shares "
+                        "(token_hash, days, goal_space_id, include_reflection, redact_name, expires_at) "
+                        "VALUES (%s, %s, %s, %s, %s, %s) "
+                        "RETURNING id, token_hash, days, goal_space_id, include_reflection, redact_name, "
+                        "expires_at, revoked_at, view_count, last_viewed_at, created_at"
+                    ).format(psql.Identifier(schema)),
+                    (th, day_count, gid, inc_ref, redact, exp),
+                ).fetchone()
             conn.execute(
                 "INSERT INTO public.share_registry (token_hash, user_schema, kind, link_id, expires_at) "
                 "VALUES (%s, %s, 'report', %s, %s)",
@@ -680,6 +720,10 @@ def create_report_share(days: Any = 30, expires_days: Any = 30, goal_space_id: A
             )
     out = _report_share_public(row, token=token)
     out["token_hash"] = th
+    if snap_sha:
+        out["snapshot_sha256"] = snap_sha
+        out["signing_kid"] = signing_kid
+        out["jws_envelope"] = jws_env
     return out
 
 
@@ -1573,7 +1617,8 @@ def load_public_report(token: Any, *, now: Optional[datetime] = None,
     try:
         row = conn.execute(
             "SELECT id, token_hash, days, goal_space_id, include_reflection, redact_name, expires_at, "
-            "revoked_at, view_count, last_viewed_at, created_at FROM report_shares "
+            "revoked_at, view_count, last_viewed_at, created_at, "
+            "snapshot_json, snapshot_sha256, jws_envelope, signing_kid FROM report_shares "
             "WHERE id = %s AND token_hash = %s AND revoked_at IS NULL AND expires_at > now()",
             (resolved["link_id"], resolved["token_hash"]),
         ).fetchone()
@@ -1585,14 +1630,26 @@ def load_public_report(token: Any, *, now: Optional[datetime] = None,
         )
         conn.commit()
         day_count = int(row.get("days") or 30)
-        report = build_report_projection(
-            conn, days=day_count, goal_space_id=row.get("goal_space_id"),
-            include_reflection=bool(row.get("include_reflection")),
-            redact_name=bool(row.get("redact_name")), now=now,
-        )
+        frozen = row.get("snapshot_json")
+        if isinstance(frozen, str) and frozen.strip():
+            try:
+                frozen = json.loads(frozen)
+            except Exception:
+                frozen = None
+        if isinstance(frozen, dict) and frozen:
+            report = frozen
+        else:
+            report = build_report_projection(
+                conn, days=day_count, goal_space_id=row.get("goal_space_id"),
+                include_reflection=bool(row.get("include_reflection")),
+                redact_name=bool(row.get("redact_name")), now=now,
+            )
         page_html = render_report_share_html(
             report, days=day_count, og_image=_og_asset_path(token, base_url))
         return {"kind": "report", "html": page_html, "report": report,
+                "snapshot_sha256": str(row.get("snapshot_sha256") or ""),
+                "signing_kid": str(row.get("signing_kid") or ""),
+                "jws_envelope": str(row.get("jws_envelope") or ""),
                 "link": _report_share_public(dict(row), token=None)}
     except Exception:
         try:

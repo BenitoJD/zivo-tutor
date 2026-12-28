@@ -54,6 +54,7 @@ class Wave2CompletionTests(unittest.TestCase):
     def tearDownClass(cls):
         try:
             with history_db._raw_connect("public") as conn:
+                conn.execute("DELETE FROM public.tenant_schedules WHERE schema_name = %s", (cls.schema,))
                 conn.execute('DROP SCHEMA IF EXISTS "%s" CASCADE' % cls.schema)
                 conn.commit()
         except Exception:

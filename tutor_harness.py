@@ -179,7 +179,11 @@ _MNEMONIC_LOCK = threading.Lock()
 _DIAGRAMS_LOCK = threading.Lock()
 _AUDIOBOOK_LOCK = threading.Lock()
 _AUDIOBOOK_CLEAN_LOCK = threading.Lock()
-_LEARNING_COACH_LOCK = threading.Lock()
+try:
+    _LEARNING_COACH_CONCURRENCY = max(1, min(8, int(os.environ.get("ZIVO_LEARNING_COACH_CONCURRENCY", "3") or "3")))
+except (TypeError, ValueError):
+    _LEARNING_COACH_CONCURRENCY = 3
+_LEARNING_COACH_LOCK = threading.BoundedSemaphore(_LEARNING_COACH_CONCURRENCY)
 _BLOG_LOCK = threading.Lock()
 DEFAULT_COMPACT_RESERVE = 450000
 DEFAULT_COMPACT_KEEP_RECENT = 30000
@@ -1444,14 +1448,25 @@ def run_selection_action(prompt: str, thinking: Optional[str] = None, *,
 def run_learning_coach(prompt: str, thinking: Optional[str] = None, *,
                        timeout: Optional[float] = None, timeout_sec: Optional[float] = None,
                        cancel_event: Optional[threading.Event] = None) -> Dict[str, Any]:
-    """Run one isolated Pi learning-coach turn (serialized, no tools or tutor session)."""
+    """Run one isolated Pi learning-coach turn (bounded concurrency, no tools or tutor session)."""
     timeout, cancel_event = _turn_limits(timeout, timeout_sec, cancel_event)
-    with _LEARNING_COACH_LOCK:
+    wait = 0.25
+    deadline = (time.time() + float(timeout)) if timeout else None
+    while True:
+        if cancel_event is not None and cancel_event.is_set():
+            raise RuntimeError("Pi learning coach cancelled")
+        if _LEARNING_COACH_LOCK.acquire(timeout=wait):
+            break
+        if deadline is not None and time.time() >= deadline:
+            raise RuntimeError("Pi learning coach timed out waiting for a slot")
+    try:
         return _run_isolated_pi_turn(
             LEARNING_COACH_SYSTEM_FILE, prompt, thinking, prefix="learning", session_prefix="learning",
             role="learning_coach", label="learning coach", default_thinking="low",
             require_available=pi_learning_coach_available, timeout=timeout, cancel_event=cancel_event,
         )
+    finally:
+        _LEARNING_COACH_LOCK.release()
 
 
 def run_blog_writer(prompt: str, thinking: Optional[str] = None, *,

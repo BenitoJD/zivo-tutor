@@ -7,6 +7,7 @@ and every learning action with a happy path, a validation error and LLM
 unavailability fallbacks.
 """
 import copy
+import os
 import unittest
 from unittest import mock
 
@@ -111,6 +112,9 @@ def _default_lesson():
             "kind": "whatif",
             "steps": [{"label": "Numerator", "detail": "Start"}],
             "hotspots": {"Numerator": "The top number of a fraction."},
+            "predict": {"question": "What happens to ice when you add heat?", "options": ["melts", "freezes", "stays"], "answer": 0, "why": "Heat melts ice."},
+            "whatif": {"question": "What happens as the value rises?", "variable": "temp", "unit": "C", "min": 0, "max": 100, "start": 50, "outcomes": ["cold", "warm", "hot"], "answer": 1},
+            "lab": {"kind": "order", "question": "Order the steps", "items": ["first", "second", "third"], "predict": ["A", "B", "C"], "answer": 0},
         },
         "phrase": "same denominator first",
     }
@@ -170,6 +174,9 @@ class LearningFeaturesTest(unittest.TestCase):
             p.start()
             self._patches.append(p)
 
+        env_patch = mock.patch.dict(os.environ, {"ZIVO_EXTENDED_LEARNING_ACTIONS": "1"})
+        env_patch.start()
+        self._patches.append(env_patch)
         start(history_db, "get_session_meta", self._get_session_meta)
         start(history_db, "update_session_meta", self._update_session_meta)
         start(history_db, "mastery", self._mastery)
@@ -410,9 +417,21 @@ class LearningFeaturesTest(unittest.TestCase):
 
     # --- action registry and dispatcher errors ---------------------------
     def test_all_actions_registered(self):
-        self.assertEqual(set(flc._ACTIONS.keys()), EXPECTED_ACTIONS)
-        for name, fn in flc._ACTIONS.items():
+        all_names = set(flc._ACTIONS.keys()) | set(flc._OPT_IN_ACTIONS.keys())
+        self.assertEqual(all_names, EXPECTED_ACTIONS)
+        self.assertEqual(set(flc._ACTIONS.keys()), set(flc.CORE_ACTIONS))
+        self.assertEqual(len(flc._ACTIONS), 20)
+        for name, fn in list(flc._ACTIONS.items()) + list(flc._OPT_IN_ACTIONS.items()):
             self.assertTrue(callable(fn), name)
+
+    def test_default_surface_exposes_only_core_daily_loop_actions(self):
+        with mock.patch.dict(os.environ, {"ZIVO_EXTENDED_LEARNING_ACTIONS": "0"}):
+            handler = FakeHandler("/api/learning/action")
+            flc.execute_action(handler, {"action": "visual_answer", "kind": "predict", "answer": 0, "session_id": SID})
+            self.assertEqual(handler.sent[0], 403)
+            self.assertFalse(handler.sent[1]["ok"])
+            body = self.action("set_mode", {"mode": "coach"})
+            self.assertEqual(body.get("mode"), "coach")
 
     def test_action_dispatcher_validation_errors(self):
         h = FakeHandler("/api/learning/action")
@@ -757,15 +776,34 @@ class LearningFeaturesTest(unittest.TestCase):
         self.bad("hotspot_explain", {"part": "Numerator", "context": 5})
 
     def test_visual_answer(self):
+        # Client-supplied correct flags are ignored; correctness comes from the stored lesson.
         body = self.action("visual_answer", {
-            "kind": "predict", "answer": "water", "correct": True,
-            "detail": "Density prediction",
+            "kind": "predict", "answer": 0, "correct": False,
+            "detail": "scrub",
         })
         self.assertTrue(body.get("correct"))
         self.assertTrue(body.get("recorded"))
         self.assertTrue(body.get("proof_awarded"))
+        self.assertTrue(any(p.get("trust_tier") == "server_graded" and p.get("verified") for p in self.prefs.get("proofs") or []))
+        spoof = self.action("visual_answer", {
+            "kind": "predict", "answer": 1, "correct": True,
+            "detail": "scrub",
+        })
+        self.assertFalse(spoof.get("correct"))
+        self.assertFalse(spoof.get("proof_awarded"))
+        whatif_ok = self.action("visual_answer", {"kind": "whatif", "answer": 1, "correct": False, "detail": "temp"})
+        self.assertTrue(whatif_ok.get("correct"))
+        scrub_ok = self.action("visual_answer", {"kind": "scrub", "answer": "completed", "correct": False})
+        self.assertTrue(scrub_ok.get("correct"))
+        order_ok = self.action("visual_answer", {"kind": "lab", "answer": "order: first > second > third", "detail": "order"})
+        self.assertTrue(order_ok.get("correct"))
+        order_ui = self.action("visual_answer", {
+            "kind": "lab", "answer": "order: FIRST > second > third",
+            "detail": "order: Order the steps | order", "correct": True,
+        })
+        self.assertTrue(order_ui.get("correct"))
         for kind in ("whatif", "scrub", "lab"):
-            r = self.action("visual_answer", {"kind": kind, "answer": "mid", "correct": False})
+            r = self.action("visual_answer", {"kind": kind, "answer": "mid", "correct": True})
             self.assertFalse(r.get("correct"))
             self.assertTrue(r.get("recorded"))
         self.bad("visual_answer", {"kind": "guess", "answer": 1})

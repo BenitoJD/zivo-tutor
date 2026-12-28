@@ -84,12 +84,27 @@ def _max_files() -> int:
         return DEFAULT_MAX_FILES
 
 
-def cache_key(text: Any, speed: float = 1.0, voice: str = "af_heart") -> str:
+def cache_key(text: Any, speed: float = 1.0, voice: str = "af_heart",
+              model: Optional[str] = None, instruct: Optional[str] = None) -> str:
     try:
         spd = round(float(speed or 1.0), 2)
     except (TypeError, ValueError):
         spd = 1.0
-    body = "%s|%.2f|%s" % (str(voice or "af_heart"), spd, str(text or ""))
+    if model is None:
+        try:
+            import cloud_speech
+            model = cloud_speech.tts_model()
+        except Exception:
+            model = ""
+    if instruct is None:
+        instruct = os.environ.get("ZIVO_TTS_INSTRUCT", "")
+    model_s = str(model or "").strip()
+    inst_s = str(instruct or "").strip()
+    extra = ""
+    if model_s or inst_s:
+        inst_h = hashlib.sha256(inst_s.encode("utf-8")).hexdigest()[:12] if inst_s else ""
+        extra = "|m:%s|i:%s" % (model_s, inst_h)
+    body = "%s|%.2f%s|%s" % (str(voice or "af_heart"), spd, extra, str(text or ""))
     return hashlib.sha256(body.encode("utf-8")).hexdigest()
 
 

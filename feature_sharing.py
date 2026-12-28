@@ -34,6 +34,8 @@ PRIORITY = 50
 _REPORT_PAGE_RE = re.compile(r"^/share/report/([^/]+)$")
 _ARTIFACT_PAGE_RE = re.compile(r"^/s/([^/]+)$")
 _DIAGRAM_IFRAME_RE = re.compile(r"^/s/([^/]+)/diagram$")
+_VERIFY_PAGE_RE = re.compile(r"^/verify/([^/]+)$")
+_PROOF_SHARE_RE = re.compile(r"^/api/proofs/(\d{1,12})/share$")
 _OG_CARD_RE = re.compile(r"^/share/og/([^/]+)\.svg$")
 _REPORT_SHARE_DELETE_RE = re.compile(r"^/api/report/shares/(\d{1,12})$")
 _ARTIFACT_SHARE_DELETE_RE = re.compile(r"^/api/share/(\d{1,12})$")
@@ -184,6 +186,36 @@ def handle_pre_auth_get(handler: Any, path: str) -> bool:
             return True
         _send_public_asset(handler, str(card.get("svg") or "").encode("utf-8"), "image/svg+xml; charset=utf-8")
         return True
+    if path == "/.well-known/jwks.json":
+        import proof_crypto
+        _json(handler, 200, proof_crypto.jwks())
+        return True
+    verify_m = _VERIFY_PAGE_RE.fullmatch(path)
+    if verify_m:
+        import proof_service
+        allowed, retry = proof_service.db_rate_allow("token_get", _client_ip(handler), 120, 60.0)
+        if not allowed:
+            _send_public_429(handler, retry or 1)
+            return True
+        token = verify_m.group(1)
+        if not sharing.validate_token_format(token):
+            _send_public_404(handler)
+            return True
+        res = proof_service.verify_public_token(token, client_ip=_client_ip(handler))
+        if not res:
+            _send_public_404(handler)
+            return True
+        q = _query(handler)
+        wants_json = ((q.get("format") or [""])[0].lower() == "json")
+        if not wants_json:
+            hdrs = getattr(handler, "headers", None)
+            accept = str(hdrs.get("Accept") or "") if hdrs is not None else ""
+            wants_json = "application/json" in accept and "text/html" not in accept
+        if wants_json:
+            _json(handler, 200 if res.get("valid") else 404, res)
+        else:
+            _send_public_html(handler, 200 if res.get("valid") else 404, proof_service.render_verify_html(res))
+        return True
     report_m = _REPORT_PAGE_RE.fullmatch(path)
     artifact_m = _ARTIFACT_PAGE_RE.fullmatch(path)
     diagram_m = _DIAGRAM_IFRAME_RE.fullmatch(path)
@@ -226,6 +258,20 @@ def handle_pre_auth_get(handler: Any, path: str) -> bool:
 def handle_get(handler: Any, path: str) -> bool:
     path = str(path or "")
     schema = tenant.current_schema()
+    if path == "/api/proofs":
+        import proof_service
+        try:
+            _json(handler, 200, {"ok": True, "proofs": proof_service.list_understanding_proofs()})
+        except Exception:
+            _json(handler, 503, {"ok": False, "error": "Could not load proofs."})
+        return True
+    if path == "/api/proofs/chain":
+        import proof_service
+        try:
+            _json(handler, 200, proof_service.check_attempt_chain())
+        except Exception:
+            _json(handler, 503, {"ok": False, "error": "Could not verify attempt chain."})
+        return True
     if path == "/api/report/shares":
         if not _api_rate_check(handler, "share_list", schema):
             return True
@@ -285,6 +331,47 @@ def handle_get(handler: Any, path: str) -> bool:
 def handle_post_json(handler: Any, path: str, data: Any) -> bool:
     path = str(path or "")
     schema = tenant.current_schema()
+    if path == "/api/proofs/challenge":
+        import proof_service
+        if not isinstance(data, dict):
+            data = {}
+        try:
+            item_id = _pos_int(data.get("item_id"), "item_id") if data.get("item_id") is not None else None
+            ch = proof_service.issue_challenge(
+                item_id=item_id,
+                mode=str(data.get("mode") or "closed_book"),
+                prompt_text=str(data.get("prompt") or ""),
+                ttl_sec=int(data.get("ttl_sec") or 600),
+            )
+            _json(handler, 200, {"ok": True, "challenge": ch})
+        except ValueError as exc:
+            _json(handler, 400, {"ok": False, "error": str(exc)[:300]})
+        except Exception:
+            _json(handler, 503, {"ok": False, "error": "Could not issue challenge."})
+        return True
+    pshare_m = _PROOF_SHARE_RE.fullmatch(path)
+    if pshare_m:
+        import proof_service
+        if not _api_rate_check(handler, "share_create", schema):
+            return True
+        if not isinstance(data, dict):
+            data = {}
+        try:
+            share = proof_service.create_proof_share(
+                int(pshare_m.group(1)),
+                expires_days=int(data.get("expires_days") or 90),
+                disclosure_level=str(data.get("disclosure_level") or "summary"),
+            )
+            _json(handler, 200, {"ok": True, "share": share})
+        except PermissionError as exc:
+            _json(handler, 403, {"ok": False, "error": str(exc)[:300]})
+        except LookupError:
+            _json(handler, 404, {"ok": False, "error": "Proof not found."})
+        except ValueError as exc:
+            _json(handler, 400, {"ok": False, "error": str(exc)[:300]})
+        except Exception:
+            _json(handler, 503, {"ok": False, "error": "Could not create verification link."})
+        return True
     if path == "/api/report/shares":
         if not _api_rate_check(handler, "share_create", schema):
             return True

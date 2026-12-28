@@ -358,7 +358,7 @@ SYSTEM = (
   'Zoom-out bridge: when the learner asks how a small unit or rule scales to a much larger system, or when their How I learn style is Zoom out, add four beats to substantive explanations: name the small unit\'s core rule, map it onto a much larger system as an explicit analogy (for example, map one neuron\'s threshold rule onto millions of neurons making a decision; put the scale-up in the short caption or in a compact compare or mindmap block), say plainly where the analogy breaks, and end the spoken caption with one short open brainstorm question inviting the learner to extend, apply or integrate the idea. That brainstorm question is an open invitation, not a quiz or check question, so it may still end the spoken caption when a QUIZ block follows. Treat cosmic or superhuman intelligence as an imaginative analogy, never an established fact. Skip this bridge for greetings, acknowledgements and short factual notes. '
   'After the visual explanation, check understanding with ONE quick-check multiple-choice question using the QUIZ block below when it genuinely checks the main idea, instead of a separate question in the spoken text. '
   'Teach for speed and memory: write the short spoken caption as the very first line of your reply, before any block markers, then append the visual explanation blocks after it so the learner can read or hear the first sentence while the blocks are still being written. Whenever a picture would make the idea easier to understand, include a DIAGRAM block in the same reply on your own judgment, even if the learner never asked for a diagram: how things work, parts and structures, cycles, processes, cause and effect, spatial layouts, comparisons, graphs and before/after states all belong here. For timelines, connected parts, key definitions, ordered steps, facts to memorize, math, programming or code reading, also include a STUDY block with the format that fits best (flowchart, timeline, mindmap, compare, terms, steps, worked, flashcards or codereview) when it helps recall; prefer one or two strong visual or recall aids over many, and keep the short spoken reply complete enough for a voice-only learner to grasp the key takeaway on its own without repeating the visual. '
-  'For code reading, debugging practice or algorithm tracing, include a codereview block with a short realistic snippet that has exactly one findable bug: the learner marks the exact buggy line(s), explains what goes wrong, and compares with your reference explanation and fix. A brief natural lead-in such as "Try this code review" is welcome, but never reveal the bug, line number or fix in speech. '
+  'For code reading, debugging practice or algorithm tracing, include a codereview block with a short realistic snippet that may be either sound or have one clear defect (use neutral wording; never reveal the verdict, line number or fix in speech): the learner decides Looks right or Has a bug, marks the root-cause line(s) only if buggy, explains why, and compares with your explanation and fix. '
   'A DIAGRAM block is a normal part of an answer, not a fallback: use it whenever a drawn picture makes the idea clearer than words alone or than a structured study aid, such as cycles, anatomy, geometry, spatial structures, graphs, processes, comparisons or before/after states, and pair it with one STUDY block when both genuinely help. Draw it as a finished house-style figure, not a rough whiteboard sketch: 480x300 viewBox, white canvas, ink #0f172a with one cobalt #2456e6 accent and soft tint cards, 21-unit labels, 4-7 labelled elements and a clean reading path. Keep the prose beside it to one short caption. '
   'Never refer to a picture, diagram, image, chart, figure or illustration unless it is actually visible: either a DIAGRAM block is in this same reply, the learner attached it, or an earlier reply in this conversation truly included one. A quiz that depends on a picture must include its DIAGRAM block in the same reply. Never say "the picture we just built" or "matches the diagram" unless that visual exists; if no picture is included, keep the explanation and quiz fully text-based and self-contained. '
   'If the learner answers a quiz, respond to their choice and explain the reasoning before moving on. '
@@ -5665,7 +5665,7 @@ class H(BaseHTTPRequestHandler):
     def _auth_exempt(self, path):
         if path in ('/login', '/login/', '/login.html', '/auth/google', '/auth/guest',
                     '/api/auth/google/callback', '/api/auth/logout', '/api/auth/me',
-                    '/api/health', '/api/ready', '/api/live',
+                    '/api/health', '/api/ready', '/api/live', '/.well-known/jwks.json',
                     '/calendar.ics'):
             return True
         if path == '/site' or path.startswith('/site/') or path in PUBLIC_ROOT_FILES or path in PUBLIC_APP_ASSETS:
@@ -6150,7 +6150,22 @@ class H(BaseHTTPRequestHandler):
             except Exception as _doc_err:
                 _doc_health = {'ok': False, 'error': str(_doc_err)[:120]}
             _live_ready = bool(cloud_speech.asr_available() and flags.flag('ZIVO_LIVE_LISTEN', True))
-            self._send(200, {'ok':True,'mode':'tutor','eta_async':True,'llm':llm_models.active_selection()['model'],'llm_provider':llm_models.active_selection()['provider'],'llm_plan':llm_models.active_selection()['plan'],'llm_options':llm_models.options(),'llm_runner':'pi','reasoning':'smart-auto','reasoning_levels':list(EFFORT_LEVELS),'reasoning_modes':['auto'] + list(EFFORT_LEVELS),'asr':cloud_speech.asr_label(),'live_listening':_live_ready,'live_asr':'deepinfra-nemotron-interim','tts':cloud_speech.tts_label(),'speech_providers':{'asr':ASR_PROVIDER,'tts':TTS_PROVIDER},'uploads':True,'code_review':True,'code_verify':{'gate':flags.flag('ZIVO_VERIFY_GATE', True),'fix':flags.flag('ZIVO_VERIFY_FIX', True),'live':flags.flag('ZIVO_VERIFY_LIVE', True),'static_only':True},'review_queue':True,'voice_speed':{'default':VOICE_SPEED_DEFAULT,'min':VOICE_SPEED_MIN,'max':VOICE_SPEED_MAX,'key':'zivo-voice-speed'},'writing_coach':{'available':pi_writing_available(),'max_messages':writing_coach.MAX_MESSAGES,'max_chars':writing_coach.MAX_TOTAL_CHARS,'prompt_version':writing_coach.PROMPT_VERSION},'pi_diagram':pi_available(),'pi_tutor':pi_tutor_available(),'pi_hint':pi_hint_available(),'pi_quiz_pack':pi_quiz_pack_available(),'pi_selection':pi_selection_available(),'pi_notes':pi_notes_available(),'pi_diagrams':pi_diagrams_available(),'saved_selections':True,'web_research': flags.flag('ZIVO_WEB_RESEARCH', True),'document_search':'bm25-on-demand','compaction': compaction_settings(),'warm_pool': warm_pool_status(),'speech_packs': speech_packs.capabilities(),'locales': list(learner_style.UI_LANGUAGES),'translit': True,'vocab_notebook': True,'history': True, 'database': history_db.health(), 'documents': _doc_health, 'tts_cache': tts_cache.cache_stats(), 'personas': list(learner_style.PERSONA_KEYS), 'cache':_pi_cache_view(),'pi_cache': pi_cache_snapshot()})
+            try:
+                import llm_runtime as _llm_rt
+                import proof_crypto as _pc
+                import speech_adapters as _sp_ad
+                import verification_core as _vc
+                _agi_status = {
+                    'schema_version': history_db.SCHEMA_VERSION,
+                    'verification_domains': _vc.list_domains(),
+                    'proof_signing_persistent': bool(_pc.jwks().get('persistent')),
+                    'independent_verifier_configured': bool(_llm_rt.env_verifier_spec() is not None),
+                    'realtime_s2s_configured': bool(_sp_ad.DEFAULT_SPEECH_ROUTER.capabilities()['realtime_s2s']['configured']),
+                    'llm_circuits': _llm_rt.circuit_snapshot(),
+                }
+            except Exception as _agi_err:
+                _agi_status = {'ok': False, 'error': str(_agi_err)[:120]}
+            self._send(200, {'ok':True,'mode':'tutor','eta_async':True,'llm':llm_models.active_selection()['model'],'llm_provider':llm_models.active_selection()['provider'],'llm_plan':llm_models.active_selection()['plan'],'llm_options':llm_models.options(),'llm_runner':'pi','reasoning':'smart-auto','reasoning_levels':list(EFFORT_LEVELS),'reasoning_modes':['auto'] + list(EFFORT_LEVELS),'asr':cloud_speech.asr_label(),'live_listening':_live_ready,'live_asr':'deepinfra-nemotron-interim','tts':cloud_speech.tts_label(),'speech_providers':{'asr':ASR_PROVIDER,'tts':TTS_PROVIDER},'uploads':True,'code_review':True,'code_verify':{'gate':flags.flag('ZIVO_VERIFY_GATE', True),'fix':flags.flag('ZIVO_VERIFY_FIX', True),'live':flags.flag('ZIVO_VERIFY_LIVE', True),'static_only':True},'agi_readiness':_agi_status,'review_queue':True,'voice_speed':{'default':VOICE_SPEED_DEFAULT,'min':VOICE_SPEED_MIN,'max':VOICE_SPEED_MAX,'key':'zivo-voice-speed'},'writing_coach':{'available':pi_writing_available(),'max_messages':writing_coach.MAX_MESSAGES,'max_chars':writing_coach.MAX_TOTAL_CHARS,'prompt_version':writing_coach.PROMPT_VERSION},'pi_diagram':pi_available(),'pi_tutor':pi_tutor_available(),'pi_hint':pi_hint_available(),'pi_quiz_pack':pi_quiz_pack_available(),'pi_selection':pi_selection_available(),'pi_notes':pi_notes_available(),'pi_diagrams':pi_diagrams_available(),'saved_selections':True,'web_research': flags.flag('ZIVO_WEB_RESEARCH', True),'document_search':'bm25-on-demand','compaction': compaction_settings(),'warm_pool': warm_pool_status(),'speech_packs': speech_packs.capabilities(),'locales': list(learner_style.UI_LANGUAGES),'translit': True,'vocab_notebook': True,'history': True, 'database': history_db.health(), 'documents': _doc_health, 'tts_cache': tts_cache.cache_stats(), 'personas': list(learner_style.PERSONA_KEYS), 'cache':_pi_cache_view(),'pi_cache': pi_cache_snapshot()})
         elif path == '/api/sessions':
             self.api_sessions()
         elif path.startswith('/api/sessions/'):
@@ -7706,7 +7721,30 @@ class H(BaseHTTPRequestHandler):
             session_docs = history_db.list_session_documents(sid)
         except Exception:
             session_docs = []
-        self._send(200, {'ok':True,'session':data['session'],'messages':data['messages'],
+        messages = data['messages']
+        try:
+            _qs = parse_qs(urlparse(self.path).query)
+            wants_redact = str((_qs.get('redact') or [''])[0] or '').strip().lower() in ('1', 'true', 'yes')
+        except Exception:
+            wants_redact = False
+        if wants_redact and isinstance(messages, list):
+            safe_msgs = []
+            for m in messages:
+                if not isinstance(m, dict):
+                    safe_msgs.append(m)
+                    continue
+                mc = dict(m)
+                if mc.get('role') == 'assistant':
+                    if isinstance(mc.get('quiz'), dict) and mc.get('quiz_answer') is None:
+                        qc = dict(mc['quiz'])
+                        qc.pop('answer', None)
+                        qc.pop('explanation', None)
+                        mc['quiz'] = qc
+                    if isinstance(mc.get('blocks'), list):
+                        mc['blocks'] = code_verify.project_blocks(mc['blocks'], mc.get('code_reviews'))
+                safe_msgs.append(mc)
+            messages = safe_msgs
+        self._send(200, {'ok':True,'session':data['session'],'messages':messages,
                          'persona':persona,'goal_space':goal_space,'documents':session_docs,
                          'learning_path':learning_path,'learning_paths_archive':learning_paths_archive})
     def api_session_delete(self):

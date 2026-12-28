@@ -508,6 +508,9 @@ def handle_get(handler: Any, path: str) -> bool:
     btype = str(block.get("type") or "").strip().lower()
     saved_state = ps.get(str(bidx)) if isinstance(ps, dict) else None
     saved_cr = cr.get(str(bidx)) if isinstance(cr, dict) else None
+    if btype == "codereview":
+        import code_verify
+        block = code_verify.project_block(block, saved_cr)
     handler._send(200, {
         "ok": True, "id": raw_id, "type": btype, "block_index": bidx,
         "message_id": mid, "session_id": sid, "block": block,

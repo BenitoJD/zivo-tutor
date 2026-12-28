@@ -1063,6 +1063,10 @@ def handle_get(handler: Any, path: str) -> bool:
     if path == '/api/voice/language_capabilities':
         _send(handler, 200, {'ok': True, **speech_packs.capabilities()})
         return True
+    if path == '/api/voice/capabilities':
+        import speech_adapters
+        _send(handler, 200, {'ok': True, 'speech': speech_adapters.DEFAULT_SPEECH_ROUTER.capabilities()})
+        return True
     return False
 
 

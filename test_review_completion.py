@@ -417,6 +417,11 @@ class AttemptTests(LedgerBase):
         self.assertEqual(solved["detail"]["status"], "solved")
         msg = self._one("SELECT code_reviews FROM messages WHERE id = %s", (mid,))
         self.assertEqual(msg["code_reviews"]["0"]["status"], "solved")
+        fixed = ledger_db.attempt(cr["id"], {"action": "fix", "fix_mode": "edit", "fix_input": "    return items[len(items) - 1]"})
+        self.assertTrue(fixed["correct"])
+        self.assertEqual(fixed["detail"]["state"]["stage"], "done")
+        msg2 = self._one("SELECT code_reviews FROM messages WHERE id = %s", (mid,))
+        self.assertEqual(msg2["code_reviews"]["0"]["stage"], "done")
         for bad in ("line 2", [], {"marked": [2]}, {"marked": [99], "explanation": "bad", "verdict_choice": "buggy"}, {"marked": [2], "explanation": "len(items) is one past the last valid index.", "verdict_choice": "unsure"}):
             with self.assertRaises(ValueError):
                 ledger_db.attempt(cr["id"], bad)

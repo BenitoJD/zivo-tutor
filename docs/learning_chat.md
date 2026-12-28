@@ -3,7 +3,7 @@
 Zivo's chat is now a learning-only tutor surface: every substantive reply can carry a structured `[[LESSON]]` contract, interactive diagrams and inline learning cards, and the server keeps a persistent per-chat learning state plus per-learner learning preferences. This document maps every idea from the 10-scout brainstorm (`docs/chat_learning_brainstorm_2026-12-26.md`) to its implementation.
 
 - **Server engine:** `chat_learning.py` (state, lesson validation, prompt context, graders, spine, spec, course, class, Monday, postcard, shadow, exam metrics).
-- **Action routes:** `feature_learning_chat.py` (GET routes + 71 `POST /api/learning/action` actions + Tutor Protocol lesson endpoints).
+- **Action routes:** `feature_learning_chat.py` (GET routes + 20 core `POST /api/learning/action` actions for the daily loop + Tutor Protocol lesson endpoints; 52 experimental actions are opt-in via `ZIVO_EXTENDED_LEARNING_ACTIONS=1`).
 - **Pi coach:** `harness/prompts/learning_coach_system.md` + `tutor_harness.run_learning_coach` (isolated, tool-free; every server action falls back deterministically when Pi is unavailable).
 - **Core client:** `web/features/learning_chat.js` + `learning_chat.css` (exposes `window.ZivoLearning`).
 - **Visuals:** `web/features/learning_visuals.js` + `learning_visuals.css`.
@@ -165,7 +165,15 @@ Optional `[[LESSON]]{...}[[/LESSON]]` JSON at the end of a tutor reply, validate
 
 ## API surface
 
-`GET /api/learning/state?session_id=`, `GET /api/learning/prefs`, `GET /api/learning/spine?session_id=`, `GET /api/learning/proofs`, `GET/POST /api/learning/lesson` (Tutor Protocol), and `POST /api/learning/action` with 71 actions: `set_mode`, `stuck`, `three_things`, `three_thing_toggle`, `checkin`/`energy`, `hint_next`, `hint_reset`, `cloze_check`, `pretest_guess`, `recall_answer`, `recall_snooze`, `exit_get`, `exit_save`, `rough_choice`, `park_add`, `park_action`, `teachback`, `viva_start`, `viva_answer`, `step_check`, `fading_check`, `rung_start`, `rung_answer`, `lost_triage`, `microscope_answer`, `hotspot_explain`, `visual_answer`, `mnemonic_save`, `mnemonic_check`, `label_quiz_result`, `margin_add`, `margin_delete`, `margin_list`, `tricky_add`, `tricky_list`, `tricky_clear`, `swap_create`, `swap_grade`, `postcard`, `prefs_set`, `spec_set`, `why_this`, `lookback`, `rewrite`, `autopilot_reset`, `block_get`, `block_step`, `proof_list`, `proof_award`, `course_forge`, `monday_schedule`, `monday_start`, `monday_answer`, `monday_status`, `class_create`, `class_assign`, `class_record`, `class_results`, `class_digest`, `class_delete`, `topic_watch_add`, `topic_watch_brief`, `topic_watch_delete`, `shadow`, `say_exam`, `recap`, `jot_clean`, `walk_queue`, `capture_action`, `transcribe`.
+`GET /api/learning/state?session_id=`, `GET /api/learning/prefs`, `GET /api/learning/spine?session_id=`, `GET /api/learning/proofs`, `GET/POST /api/learning/lesson` (Tutor Protocol), and `POST /api/learning/action` with 20 core daily-loop actions: `set_mode`, `stuck`, `three_things`, `three_thing_toggle`, `checkin`, `exit_save`, `hint_next`, `hint_reset`, `cloze_check`, `pretest_guess`, `teachback`, `viva_start`, `viva_answer`, `step_check`, `lost_triage`, `microscope_answer`, `recall_answer`, `proof_list`, `why_this`, `verify_set`. Experimental studio/classroom/planner actions are disabled by default (HTTP 403) and available only with `ZIVO_EXTENDED_LEARNING_ACTIONS=1`.
+
+## Daily-loop simplification
+
+- **One default action surface:** the 20 core actions above cover Learn, Check the AI, Defend out loud, and Review. Extended quiz, planner, classroom, postcard, swap, visual-bank, and capture handlers are opt-in tooling rather than the default product surface.
+- **One job runtime:** production work runs on the ETA workers (IO/CPU/scheduler). The tenant `jobs` table and `job_runner` handlers are the durable job ledger and ETA bridge execution facade; local in-process `job_runner` workers are for tests/local development only (`ZIVO_ROLE=web|worker-io|worker-cpu|scheduler` disables them).
+- **One voice seam:** ASR/TTS capabilities and adapters flow through `speech_adapters.DEFAULT_SPEECH_ROUTER` over `cloud_speech`, with a single cache key that includes model and instruct style.
+- **One daily loop UI:** the sidebar exposes Learn, Check the AI, Defend out loud, and Review before you forget; all other workspaces stay under All tools.
+- **Server-derived correctness:** `visual_answer` ignores client-supplied `correct` and derives correctness from the stored server lesson; verified proof minting is server-only.
 
 Every LLM-backed action calls the isolated learning coach with a strict JSON prompt and merges a deterministic local fallback; a missing Pi key or Pi error never breaks an action.
 

@@ -453,19 +453,18 @@ def _mastery() -> Optional[Dict[str, Any]]:
 
 def _lesson_for(state: Dict[str, Any], message_id: Optional[str] = None,
                 explicit: Any = None) -> Dict[str, Any]:
+    if explicit is not None and not isinstance(explicit, dict):
+        raise ValueError("lesson must be an object")
+    lessons = state.get("lessons") if isinstance(state.get("lessons"), dict) else {}
+    if message_id is not None:
+        item = lessons.get(str(message_id))
+        if isinstance(item, dict):
+            return item
     if isinstance(explicit, dict):
         return explicit
-    if explicit is not None:
-        raise ValueError("lesson must be an object")
-    lessons = state.get("lessons")
-    if isinstance(lessons, dict):
-        if message_id is not None:
-            item = lessons.get(str(message_id))
-            if isinstance(item, dict):
-                return item
-        for item in reversed(list(lessons.values())):
-            if isinstance(item, dict):
-                return item
+    for item in reversed(list(lessons.values())):
+        if isinstance(item, dict):
+            return item
     return {}
 
 
@@ -486,10 +485,15 @@ def _proofs_and_passport(prefs: Dict[str, Any]) -> Tuple[List[Dict[str, Any]], L
     return proofs, passport
 
 
-def _add_proof(topic: str, title: str, quote: str) -> Tuple[Dict[str, Any], bool, Dict[str, Any]]:
+def _add_proof(topic: str, title: str, quote: str, *,
+               verified: bool = False, trust_tier: str = "self_report",
+               origin: str = "legacy", rubric_source: str = "") -> Tuple[Dict[str, Any], bool, Dict[str, Any]]:
     topic_c = _clean_text(topic, 100) or "General"
     title_c = _clean_text(title, 140) or topic_c
     quote_c = _clean_text(quote, 300)
+    tier = str(trust_tier or "self_report").strip().lower()
+    if tier not in ("self_report", "client_reported", "heuristic_fallback", "server_graded", "signed"):
+        tier = "self_report"
     box: Dict[str, Any] = {"proof": None, "awarded": False}
 
     def mutate(cur: Dict[str, Any]) -> Dict[str, Any]:
@@ -512,7 +516,12 @@ def _add_proof(topic: str, title: str, quote: str) -> Tuple[Dict[str, Any], bool
             "quote": quote_c,
             "date": _today_iso(),
             "at": _now_iso(),
+            "verified": bool(verified),
+            "trust_tier": tier,
+            "origin": _clean_text(origin, 40) or "legacy",
         }
+        if rubric_source:
+            proof["rubric_source"] = _clean_text(rubric_source, 24)
         proofs = list(proofs) + [proof]
         cur["proofs"] = proofs[-100:]
         box["proof"] = proof
@@ -1695,10 +1704,16 @@ def _act_cloze_check(handler: Any, data: Dict[str, Any], sid: Optional[str]) -> 
     explicit = data.get("cloze")
     if explicit is not None and not isinstance(explicit, dict):
         raise ValueError("cloze must be an object")
+    lessons_map = state.get("lessons") if isinstance(state.get("lessons"), dict) else {}
+    stored_lesson = lessons_map.get(str(mid)) if mid is not None else None
     lesson = _lesson_for(state, mid)
-    cloze = explicit if isinstance(explicit, dict) else None
-    if cloze is None and isinstance(lesson.get("cloze"), dict):
-        cloze = lesson["cloze"]
+    if isinstance(stored_lesson, dict):
+        stored_cloze = stored_lesson.get("cloze") if isinstance(stored_lesson.get("cloze"), dict) else None
+        cloze = stored_cloze if stored_cloze is not None else (explicit if isinstance(explicit, dict) else None)
+    elif isinstance(explicit, dict):
+        cloze = explicit
+    else:
+        cloze = lesson.get("cloze") if isinstance(lesson.get("cloze"), dict) else None
     if not isinstance(cloze, dict) or not (cloze.get("answer") or cloze.get("accept")):
         raise ValueError("cloze is required")
     grade = _safe_grade_cloze(answer, cloze)
@@ -1763,17 +1778,11 @@ def _act_pretest_guess(handler: Any, data: Dict[str, Any], sid: Optional[str]) -
     explicit = data.get("lesson")
     if explicit is not None and not isinstance(explicit, dict):
         raise ValueError("lesson must be an object")
+    lessons_map = state.get("lessons") if isinstance(state.get("lessons"), dict) else {}
+    has_server_lesson = bool(mid is not None and isinstance(lessons_map.get(str(mid)), dict))
     lesson = _lesson_for(state, mid, explicit)
     q_obj: Optional[Dict[str, Any]] = None
-    if isinstance(data.get("question"), dict):
-        q_obj = data["question"]
-    elif isinstance(data.get("options"), list) and len(data.get("options") or []) >= 2 and "answer" in data:
-        q_obj = {
-            "options": data.get("options"),
-            "answer": data.get("answer"),
-            "why": data.get("why") or data.get("explanation") or "",
-        }
-    elif kind == "prereq":
+    if kind == "prereq":
         prereq = lesson.get("prereq") if isinstance(lesson.get("prereq"), dict) else {}
         checks = prereq.get("checks") if isinstance(prereq.get("checks"), list) else []
         if q_index < len(checks) and isinstance(checks[q_index], dict):
@@ -1782,6 +1791,16 @@ def _act_pretest_guess(handler: Any, data: Dict[str, Any], sid: Optional[str]) -
         item = lesson.get(kind)
         if isinstance(item, dict):
             q_obj = item
+    # Never let the caller override the answer key when the lesson is stored server-side.
+    if q_obj is None and not has_server_lesson:
+        if isinstance(data.get("question"), dict):
+            q_obj = data["question"]
+        elif isinstance(data.get("options"), list) and len(data.get("options") or []) >= 2 and "answer" in data:
+            q_obj = {
+                "options": data.get("options"),
+                "answer": data.get("answer"),
+                "why": data.get("why") or data.get("explanation") or "",
+            }
     saved = {"guess": guess if not isinstance(guess, str) else _clean_text(guess, 200), "kind": kind, "q_index": q_index}
     reveal: Dict[str, Any] = {}
     options = q_obj.get("options") if isinstance(q_obj, dict) and isinstance(q_obj.get("options"), list) else []
@@ -2067,7 +2086,12 @@ def _act_teachback(handler: Any, data: Dict[str, Any], sid: Optional[str]) -> No
     mid = _opt_mid(data)
     text = _need_text(data, "text", "text", 6000)
     state = _load_state(sid)
-    lesson = _lesson_for(state, mid, data.get("lesson"))
+    lessons_map = state.get("lessons") if isinstance(state.get("lessons"), dict) else {}
+    has_server_lesson = bool(mid is not None and isinstance(lessons_map.get(str(mid)), dict))
+    lesson = lessons_map.get(str(mid)) if has_server_lesson else _lesson_for(state, mid, data.get("lesson"))
+    if not isinstance(lesson, dict):
+        lesson = {}
+    rubric_source = "server" if has_server_lesson else "client"
     payload = {
         "kind": kind,
         "text": text,
@@ -2076,9 +2100,14 @@ def _act_teachback(handler: Any, data: Dict[str, Any], sid: Optional[str]) -> No
         "objective": _clean_text(lesson.get("objective") or "", 240),
         "topic": _lesson_topic(lesson, data),
     }
-    for key in ("choice", "criteria", "key_points", "prompt"):
+    for key in ("choice", "prompt"):
         if key in data:
             payload[key] = data.get(key)
+    # Only accept caller-supplied rubric lists when no server-stored lesson exists.
+    if not has_server_lesson:
+        for key in ("criteria", "key_points"):
+            if key in data:
+                payload[key] = data.get(key)
     if kind == "flaw":
         flaw = lesson.get("flaw") if isinstance(lesson.get("flaw"), dict) else {}
         payload["buggy"] = flaw.get("buggy")
@@ -2091,8 +2120,12 @@ def _act_teachback(handler: Any, data: Dict[str, Any], sid: Optional[str]) -> No
             payload["choice"] = choice
     if kind == "mark":
         mark = lesson.get("mark") if isinstance(lesson.get("mark"), dict) else {}
-        criteria = data.get("criteria") if isinstance(data.get("criteria"), list) else mark.get("criteria")
-        payload["criteria"] = criteria if isinstance(criteria, list) else []
+        server_criteria = mark.get("criteria") if isinstance(mark.get("criteria"), list) else []
+        if has_server_lesson and server_criteria:
+            payload["criteria"] = server_criteria
+        else:
+            criteria = data.get("criteria") if isinstance(data.get("criteria"), list) else server_criteria
+            payload["criteria"] = criteria if isinstance(criteria, list) else []
         payload["prompt"] = _clean_text(mark.get("prompt") or "", 400)
     local, _ = _fallback_teachback_result(kind, text, lesson, payload)
     parsed, used_fallback = _coach_llm(kind, payload, local)
@@ -2122,7 +2155,29 @@ def _act_teachback(handler: Any, data: Dict[str, Any], sid: Optional[str]) -> No
     proof = None
     prefs = _load_prefs()
     if score >= 70:
-        proof, proof_awarded, prefs = _add_proof(topic, "%s: %s" % (kind, topic), text[:240])
+        is_verified = bool(rubric_source == "server" and not used_fallback)
+        tier = "server_graded" if is_verified else ("heuristic_fallback" if rubric_source == "server" else "client_reported")
+        proof, proof_awarded, prefs = _add_proof(
+            topic, "%s: %s" % (kind, topic), text[:240],
+            verified=is_verified, trust_tier=tier, origin="teachback:" + kind,
+            rubric_source=rubric_source,
+        )
+        if is_verified:
+            try:
+                import proof_crypto
+                import proof_service
+                proof_service.mint_understanding_proof(
+                    topic=topic,
+                    title="%s: %s" % (kind, topic),
+                    claim_kind="teachback",
+                    rubric_hash=proof_crypto.sha256_hex(lesson)[:32],
+                    transcript_snapshot=text[:1200],
+                    score=float(score),
+                    grader_type="pi",
+                    stability_days=7.0,
+                )
+            except Exception:
+                pass
         phrase = ""
         if isinstance(lesson.get("phrase"), str):
             phrase = lesson.get("phrase")
@@ -2246,17 +2301,39 @@ def _act_viva_answer(handler: Any, data: Dict[str, Any], sid: Optional[str]) -> 
     viva["done"] = done
     state["viva"] = viva
     prefs = _load_prefs()
+    raw_score = merged.get("score", local_score)
+    try:
+        viva_score = max(0, min(100, int(round(float(raw_score)))))
+    except (TypeError, ValueError):
+        viva_score = local_score
     body: Dict[str, Any] = {
         "done": done,
         "turn": turn,
         "total": 3,
         "feedback": _clean_text(merged.get("feedback") or local["feedback"], 400),
         "verdict": _clean_text(merged.get("verdict") or local["verdict"], 200),
-        "score": local_score,
+        "score": viva_score,
         "next_question": question,
         "question": question,
         "fallback": used_fallback,
     }
+    if done and not used_fallback and viva_score >= 70:
+        try:
+            import proof_crypto
+            import proof_service
+            signed_viva = proof_service.mint_understanding_proof(
+                topic=topic,
+                title="Viva defense: " + topic,
+                claim_kind="viva",
+                rubric_hash=proof_crypto.sha256_hex(openers)[:32],
+                transcript_snapshot="\n".join(str(a)[:350] for a in answers[-3:]),
+                score=float(viva_score),
+                grader_type="pi",
+                stability_days=10.0,
+            )
+            body["signed_proof"] = signed_viva
+        except Exception:
+            pass
     if done:
         body["final_verdict"] = {
             "accuracy": accuracy,
@@ -2279,24 +2356,31 @@ def _act_step_check(handler: Any, data: Dict[str, Any], sid: Optional[str]) -> N
     if "lesson" in data and data.get("lesson") is not None and not isinstance(data.get("lesson"), dict):
         raise ValueError("lesson must be an object")
     state = _load_state(sid)
+    lessons_map = state.get("lessons") if isinstance(state.get("lessons"), dict) else {}
+    has_server_lesson = bool(mid is not None and isinstance(lessons_map.get(str(mid)), dict))
     lesson = _lesson_for(state, mid, data.get("lesson"))
     expected = ""
-    for key in ("expected", "answer"):
-        if isinstance(data.get(key), str) and data.get(key).strip():
-            expected = _clean_text(data.get(key), 300)
+    for key in ("expected", "answer", "step_answer"):
+        val = lesson.get(key)
+        if isinstance(val, str) and val.strip():
+            expected = _clean_text(val, 300)
             break
-    if not expected:
-        for key in ("expected", "answer", "step_answer"):
-            val = lesson.get(key)
-            if isinstance(val, str) and val.strip():
-                expected = _clean_text(val, 300)
-                break
     if not expected:
         cloze = lesson.get("cloze") if isinstance(lesson.get("cloze"), dict) else {}
         before = _clean_text(cloze.get("before") or "", 160).lower()
         if before and isinstance(cloze.get("answer"), str) and before in problem.lower():
             expected = _clean_text(cloze.get("answer"), 300)
+    if not expected and not has_server_lesson:
+        for key in ("expected", "answer"):
+            if isinstance(data.get(key), str) and data.get(key).strip():
+                expected = _clean_text(data.get(key), 300)
+                break
     accept = data.get("accept") if isinstance(data.get("accept"), list) else None
+    if has_server_lesson and accept:
+        # Stored rubrics may carry their own accepted alternatives; never widen
+        # the accepted set from the client when a server lesson exists.
+        server_accept = lesson.get("accept") if isinstance(lesson.get("accept"), list) else None
+        accept = server_accept
     if expected:
         g = _safe_grade_short(step, expected, accept)
         accepted = bool(g.get("correct"))
@@ -2727,6 +2811,83 @@ def _act_hotspot_explain(handler: Any, data: Dict[str, Any], sid: Optional[str])
     }, save=False)
 
 
+def _visual_answer_correct(lesson: Dict[str, Any], kind: str, answer: Any, detail: str) -> bool:
+    """Derive correctness from the stored server lesson, never from client flags."""
+    visual = lesson.get("visual") if isinstance(lesson, dict) else None
+    if not isinstance(visual, dict):
+        return False
+    detail_low = str(detail or "").strip().lower()
+    if kind == "predict":
+        if detail_low == "scrub":
+            gate = visual.get("predict") if isinstance(visual.get("predict"), dict) else None
+        elif detail_low.endswith("_lab") or detail_low == "lab":
+            gate = visual.get("lab") if isinstance(visual.get("lab"), dict) else None
+        else:
+            gate = visual.get("predict") if isinstance(visual.get("predict"), dict) else None
+            if gate is None and isinstance(visual.get("lab"), dict):
+                gate = visual.get("lab")
+        if not isinstance(gate, dict):
+            return False
+        expected = gate.get("answer")
+        options = gate.get("options") if isinstance(gate.get("options"), list) else gate.get("predict")
+        if isinstance(expected, bool) or not isinstance(expected, int):
+            return False
+        if isinstance(answer, bool):
+            return False
+        if isinstance(answer, int):
+            return answer == expected
+        if isinstance(answer, str) and isinstance(options, list):
+            try:
+                idx = int(answer.strip())
+                return idx == expected
+            except (TypeError, ValueError):
+                return bool(options) and 0 <= expected < len(options) and answer.strip() == str(options[expected])
+        return False
+    if kind == "whatif":
+        whatif = visual.get("whatif") if isinstance(visual.get("whatif"), dict) else None
+        if not isinstance(whatif, dict):
+            return False
+        expected = whatif.get("answer")
+        if isinstance(expected, bool) or not isinstance(expected, int):
+            return False
+        if isinstance(answer, bool):
+            return False
+        if isinstance(answer, int):
+            return answer == expected
+        if isinstance(answer, str):
+            try:
+                return int(answer.strip()) == expected
+            except (TypeError, ValueError):
+                outcomes = whatif.get("outcomes") if isinstance(whatif.get("outcomes"), list) else []
+                return bool(outcomes) and 0 <= expected < len(outcomes) and answer.strip().lower() == str(outcomes[expected]).strip().lower()
+        return False
+    if kind == "scrub":
+        steps = visual.get("steps") if isinstance(visual.get("steps"), list) else []
+        return bool(steps) and str(answer).strip().lower() in ("completed", "complete", "done")
+    if kind == "lab":
+        lab = visual.get("lab") if isinstance(visual.get("lab"), dict) else None
+        if not isinstance(lab, dict):
+            return False
+        is_order = (detail_low == "order" or detail_low.startswith("order:") or " | order" in detail_low)
+        if is_order or str(lab.get("kind") or "").strip().lower() == "order":
+            raw_items = lab.get("items") if isinstance(lab.get("items"), list) else []
+            items = []
+            for it in raw_items:
+                if isinstance(it, dict):
+                    it = it.get("label") or it.get("text") or it.get("name") or ""
+                txt = str(it).strip()
+                if txt:
+                    items.append(txt)
+            if not items:
+                return False
+            expected = "order: " + " > ".join(items)
+            norm = lambda v: re.sub(r"\s+", " ", str(v or "").strip()).lower()
+            return norm(answer) == norm(expected)
+        # Other lab readouts are exploratory state captures, not scored answers.
+        return False
+    return False
+
+
 def _act_visual_answer(handler: Any, data: Dict[str, Any], sid: Optional[str]) -> None:
     kind = data.get("kind")
     if not isinstance(kind, str) or kind.strip().lower() not in _VISUAL_KINDS:
@@ -2739,14 +2900,22 @@ def _act_visual_answer(handler: Any, data: Dict[str, Any], sid: Optional[str]) -
         raise ValueError("answer is required")
     if isinstance(answer, (dict,)) or (isinstance(answer, list) and not answer):
         raise ValueError("answer must be a value or non-empty list")
-    correct_val: Optional[bool] = False
     if "correct" in data and data.get("correct") is not None:
-        cb = _coerce_bool(data.get("correct"))
-        if cb is None:
+        if _coerce_bool(data.get("correct")) is None:
             raise ValueError("correct must be a boolean")
-        correct_val = cb
     detail = _opt_text(data, "detail", 300)
     state = _load_state(sid)
+    lessons = state.get("lessons") if isinstance(state.get("lessons"), dict) else {}
+    lesson: Dict[str, Any] = {}
+    mid = _opt_mid(data) if "message_id" in data else None
+    if mid is not None and isinstance(lessons.get(str(mid)), dict):
+        lesson = lessons.get(str(mid)) or {}
+    else:
+        for entry in reversed(list(lessons.values())):
+            if isinstance(entry, dict):
+                lesson = entry
+                break
+    correct_val = _visual_answer_correct(lesson, kind, answer, detail)
     stats = state.get("stats") if isinstance(state.get("stats"), dict) else {}
     stats = dict(stats)
     vis = stats.get("visual_answers") if isinstance(stats.get("visual_answers"), dict) else {}
@@ -2759,7 +2928,11 @@ def _act_visual_answer(handler: Any, data: Dict[str, Any], sid: Optional[str]) -
     if correct_val:
         topic = _opt_text(data, "topic", 100) or ("Visual: " + kind)
         title = detail or (kind + " check")
-        proof, proof_awarded, prefs = _add_proof(topic, title, detail or str(answer))
+        proof, proof_awarded, prefs = _add_proof(
+            topic, title, detail or str(answer),
+            verified=True, trust_tier="server_graded", origin="visual_answer:" + kind,
+            rubric_source="server",
+        )
     state = _save_state(sid, state)
     handler._send(200, {
         "ok": True, "correct": bool(correct_val), "recorded": True,
@@ -3416,7 +3589,11 @@ def _act_proof_award(handler: Any, data: Dict[str, Any], sid: Optional[str]) -> 
     topic = _need_text(data, "topic", "topic", 100)
     title = _need_text(data, "title", "title", 140)
     quote = _opt_text(data, "quote", 300)
-    proof, awarded, prefs = _add_proof(topic, title, quote)
+    # Self-awarded entries are explicitly untrusted and never count as verified proofs.
+    proof, awarded, prefs = _add_proof(
+        topic, title, quote,
+        verified=False, trust_tier="self_report", origin="proof_award",
+    )
     proofs, passport = _proofs_and_passport(prefs)
     _finish(handler, sid, _load_state(sid), prefs, {
         "proof": proof, "awarded": awarded, "proofs": proofs, "passport": passport,
@@ -4468,7 +4645,7 @@ def _act_transcribe(handler: Any, data: Dict[str, Any], sid: Optional[str]) -> N
 # ---------------------------------------------------------------------------
 # Dispatcher and route entry points
 # ---------------------------------------------------------------------------
-_ACTIONS = {
+_ACTION_HANDLERS = {
     "set_mode": _act_set_mode,
     "stuck": _act_stuck,
     "three_things": _act_three_things,
@@ -4543,6 +4720,18 @@ _ACTIONS = {
     "transcribe": _act_transcribe,
 }
 
+# The default daily loop exposes only these 20 core actions. Additional
+# experimental actions remain opt-in behind ZIVO_EXTENDED_LEARNING_ACTIONS=1.
+CORE_ACTIONS = (
+    "set_mode", "stuck", "three_things", "three_thing_toggle", "checkin",
+    "exit_save", "hint_next", "hint_reset", "cloze_check", "pretest_guess",
+    "teachback", "viva_start", "viva_answer", "step_check", "lost_triage",
+    "microscope_answer", "recall_answer", "proof_list", "why_this", "verify_set",
+)
+
+_ACTIONS = {name: _ACTION_HANDLERS[name] for name in CORE_ACTIONS}
+_OPT_IN_ACTIONS = {name: fn for name, fn in _ACTION_HANDLERS.items() if name not in _ACTIONS}
+
 
 def handle_get(handler: Any, path: str) -> bool:
     path = str(path or "")
@@ -4565,6 +4754,22 @@ def handle_get(handler: Any, path: str) -> bool:
         if path == "/api/learning/prefs":
             prefs = _load_prefs()
             handler._send(200, {"ok": True, "prefs": prefs})
+            return True
+        if path == "/api/learning/verify_schema":
+            import verification_core
+            handler._send(200, {"ok": True, "schema": verification_core.schema_snapshot()})
+            return True
+        if path == "/api/learning/verify_deck":
+            import verification_core
+            q = _query(handler)
+            domain = (_first(q, "domain") or "code").strip().lower()
+            plugin = verification_core.get_plugin(domain)
+            if plugin is None:
+                raise ValueError("unknown domain: " + domain)
+            diff = _first(q, "difficulty").strip().lower() or None
+            verdict = _first(q, "verdict").strip().lower() or None
+            cards = [verification_core.project_card(c, None) for c in plugin.list_curated(difficulty=diff, verdict=verdict)]
+            handler._send(200, {"ok": True, "domain": domain, "cards": cards, "count": len(cards)})
             return True
         if path == "/api/learning/code_languages":
             info = code_languages.info()
@@ -4660,6 +4865,12 @@ def _handle_post_lesson(handler: Any, data: Any) -> None:
     handler._send(200, body)
 
 
+def _extended_actions_enabled() -> bool:
+    import os
+    raw = str(os.environ.get("ZIVO_EXTENDED_LEARNING_ACTIONS", "0") or "0").strip().lower()
+    return raw not in ("0", "false", "no", "off", "")
+
+
 def execute_action(handler: Any, data: Any) -> None:
     """Execute one learning-chat action against ``handler`` and send its response."""
     try:
@@ -4670,6 +4881,11 @@ def execute_action(handler: Any, data: Any) -> None:
             raise ValueError("action is required")
         action = action_raw.strip().lower()
         fn = _ACTIONS.get(action)
+        if fn is None:
+            fn = _OPT_IN_ACTIONS.get(action)
+            if fn is not None and not _extended_actions_enabled():
+                handler._send(403, {"ok": False, "error": "this action is not part of the daily loop; enable ZIVO_EXTENDED_LEARNING_ACTIONS=1 for extended tooling"})
+                return
         if fn is None:
             raise ValueError("unknown action")
         sid = _validate_sid(data.get("session_id"), required=False)
@@ -4684,8 +4900,132 @@ def execute_action(handler: Any, data: Any) -> None:
         handler._send(500, {"ok": False, "error": "learning action failed"})
 
 
+def _handle_post_verify_check(handler: Any, data: Any) -> None:
+    """Grade any domain verification card (code, claim_citation, math_derivation,
+    chart_data, contract_policy, agent_output), run deterministic oracle, and
+    auto-mint an Ed25519-signed understanding_proof when solved.
+    """
+    import proof_crypto
+    import verification_core
+    if not isinstance(data, dict):
+        raise ValueError("JSON body must be an object")
+    domain = str(data.get("domain") or "").strip().lower()
+    plugin = verification_core.get_plugin(domain)
+    if plugin is None:
+        raise ValueError("unknown domain: " + domain)
+    card_index = data.get("card_index")
+    card_fp = str(data.get("fp") or "").strip()
+    deck = plugin.list_curated()
+    card: Optional[Dict[str, Any]] = None
+    if card_fp:
+        for cand in deck:
+            if verification_core.grading.card_fingerprint(cand) == card_fp:
+                card = cand
+                break
+    if card is None and card_index is not None:
+        if isinstance(card_index, bool):
+            raise ValueError("card_index must be an integer")
+        idx = int(card_index)
+        if idx < 0 or idx >= len(deck):
+            raise LookupError("verification card not found")
+        card = deck[idx]
+    if card is None:
+        raw_card = data.get("card")
+        if isinstance(raw_card, dict):
+            norm, err = plugin.normalize_card(raw_card)
+            if err or norm is None:
+                raise ValueError(err or "invalid verification card")
+            card = norm
+        else:
+            raise LookupError("verification card not found")
+    oracle = plugin.deterministic_verify(card)
+    prev = data.get("prev_state") if isinstance(data.get("prev_state"), dict) else None
+    action = str(data.get("action") or "check").strip().lower()
+    result_state = verification_core.evaluate_card(
+        card,
+        prev_state=prev,
+        action=action,
+        verdict_choice=data.get("verdict_choice") or "",
+        marked_units=data.get("marked_units") or [],
+        explanation=str(data.get("explanation") or ""),
+        confidence=str(data.get("confidence") or ""),
+        repair_input=str(data.get("repair_input") or ""),
+    )
+    signed_proof = None
+    if result_state.get("status") == "solved" and result_state.get("stage") == "done" and action == "check":
+        try:
+            import proof_service
+            gtype = oracle.method if oracle.method in proof_service.VERIFIED_GRADERS else "deterministic"
+            signed_proof = proof_service.mint_understanding_proof(
+                topic=plugin.label,
+                title=str(card.get("title") or plugin.label)[:140],
+                claim_kind="verify:" + domain,
+                rubric_hash=proof_crypto.sha256_hex(card.get("key_points") or card)[:32],
+                transcript_snapshot=str(data.get("explanation") or "")[:1200],
+                score=100.0,
+                grader_type=gtype,
+                stability_days=7.0,
+            )
+        except Exception:
+            signed_proof = None
+    handler._send(200, {
+        "ok": True,
+        "domain": domain,
+        "state": result_state,
+        "card": verification_core.project_card(card, result_state),
+        "oracle": {
+            "ok": oracle.ok,
+            "method": oracle.method,
+            "reason": oracle.reason,
+            "evidence": oracle.evidence,
+        },
+        "signed_proof": signed_proof,
+    })
+
+
 def handle_post_json(handler: Any, path: str, data: Any) -> bool:
     path = str(path or "")
+    if path == "/api/learning/verify_audit":
+        try:
+            import proof_service
+            import tenant
+            import verification_core
+            allowed, retry = proof_service.db_rate_allow("verify_audit", tenant.current_schema(), 60, 60.0)
+            if not allowed:
+                handler._send(429, {"ok": False, "error": "Too many audit requests. Try again shortly."},
+                              extra_headers={"Retry-After": str(max(1, int(retry)))})
+                return True
+            if not isinstance(data, dict):
+                raise ValueError("JSON body must be an object")
+            res = verification_core.audit_artifact(
+                domain=str(data.get("domain") or "").strip().lower(),
+                text=str(data.get("text") or ""),
+                source_text=str(data.get("source_text") or ""),
+                metadata=data.get("metadata") if isinstance(data.get("metadata"), dict) else None,
+            )
+            handler._send(200, res)
+        except ValueError as exc:
+            handler._send(400, {"ok": False, "error": _clean_text(str(exc), 300) or "invalid request"})
+        except Exception:
+            handler._send(500, {"ok": False, "error": "artifact audit failed"})
+        return True
+    if path == "/api/learning/verify_check":
+        try:
+            import proof_service
+            import tenant
+            allowed, retry = proof_service.db_rate_allow("verify_check", tenant.current_schema(), 60, 60.0)
+            if not allowed:
+                handler._send(429, {"ok": False, "error": "Too many verification requests. Try again shortly."},
+                              extra_headers={"Retry-After": str(max(1, int(retry)))})
+                return True
+            _handle_post_verify_check(handler, data)
+        except ValueError as exc:
+            handler._send(400, {"ok": False, "error": _clean_text(str(exc), 300) or "invalid request"})
+        except LookupError as exc:
+            handler._send(404, {"ok": False, "error": _clean_text(str(exc), 300) or "not found"})
+        except Exception:
+            handler._send(500, {"ok": False, "error": "verification check failed"})
+        return True
     if path == "/api/learning/lesson":
         try:
             _handle_post_lesson(handler, data)

@@ -1,0 +1,191 @@
+/* Zivo Multi-Domain Check-the-AI & Signed Proofs modal */
+.zav-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.zav-overlay[hidden] { display: none; }
+.zav-panel {
+  width: min(760px, 100%);
+  max-height: 90vh;
+  overflow: auto;
+  background: var(--surface, #ffffff);
+  color: var(--ink, #101828);
+  border: 1px solid var(--border, #e4e7ec);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+}
+.zav-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.zav-title { margin: 0; font-size: 18px; font-weight: 600; }
+.zav-tabs, .zav-domains, .zav-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+.zav-btn, .zav-chip {
+  font: inherit;
+  font-size: 13px;
+  border-radius: 10px;
+  border: 1px solid var(--border, #d0d5dd);
+  background: transparent;
+  color: inherit;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.zav-chip[aria-pressed="true"], .zav-btn-primary {
+  background: var(--accent, #2463eb);
+  border-color: var(--accent, #2463eb);
+  color: #ffffff;
+}
+.zav-context {
+  border: 1px solid var(--border, #e4e7ec);
+  border-radius: 12px;
+  padding: 12px;
+  margin: 10px 0;
+  font-size: 13px;
+  background: var(--canvas, #f6f7f9);
+}
+.zav-unit {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--border, #e4e7ec);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin: 6px 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 13.5px;
+}
+.zav-unit[aria-pressed="true"] {
+  border-color: var(--accent, #2463eb);
+  background: rgba(36, 99, 235, 0.08);
+}
+.zav-unit-num {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+  min-width: 22px;
+}
+.zav-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 76px;
+  border: 1px solid var(--border, #d0d5dd);
+  border-radius: 10px;
+  padding: 10px;
+  font: inherit;
+  font-size: 13.5px;
+  background: transparent;
+  color: inherit;
+}
+.zav-feedback {
+  border: 1px solid var(--border, #e4e7ec);
+  border-radius: 12px;
+  padding: 12px;
+  margin-top: 12px;
+  font-size: 13.5px;
+}
+.zav-badge {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border, #d0d5dd);
+}
+.zav-badge-fresh { border-color: #16a34a; color: #16a34a; }
+.zav-badge-stale { border-color: #dc2626; color: #dc2626; }
+.zav-badge-needs_refresh { border-color: #d97706; color: #d97706; }
+.zav-proof-card {
+  border: 1px solid var(--border, #e4e7ec);
+  border-radius: 12px;
+  padding: 12px;
+  margin: 8px 0;
+}
+.zav-muted { color: var(--muted, #566176); font-size: 12.5px; }
+.zav-code { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 12px; }
+.zav-side-row {
+  display: flex;
+  gap: 6px;
+  padding: 4px 10px 6px;
+}
+.zav-side-btn {
+  flex: 1 1 0;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--border, #e4e7ec);
+  background: transparent;
+  color: var(--ink, #101828);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.zav-side-btn:hover {
+  border-color: var(--accent, #2463eb);
+  color: var(--accent, #2463eb);
+}
+body.zivo-focus-loop #writingBtn,
+body.zivo-focus-loop #dictationBtn,
+body.zivo-focus-loop #jobsBtn,
+body.zivo-focus-loop .history-new-wrap #savedOpenBtn,
+body.zivo-focus-loop .history-new-wrap #reviewOpenBtn,
+body.zivo-focus-loop .history-new-wrap #filesOpenBtn {
+  display: none !important;
+}
+body.zivo-focus-loop .history-new-wrap {
+  grid-template-columns: 1fr !important;
+}
+body.zivo-focus-loop #sideNavToolsBtn {
+  display: none !important;
+}
+
+.zav-daily-loop {
+  display: grid;
+  gap: 5px;
+  padding: 6px 10px 8px;
+}
+.zav-daily-loop-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted, #566176);
+}
+.zav-loop-btn {
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 650;
+  text-align: left;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border, #d0d5dd);
+  background: transparent;
+  color: var(--ink, #101828);
+  cursor: pointer;
+}
+.zav-loop-btn:hover {
+  border-color: var(--accent, #2463eb);
+  color: var(--accent, #2463eb);
+}
+.zav-loop-btn[data-loop="learn"] {
+  background: var(--accent, #2463eb);
+  border-color: var(--accent, #2463eb);
+  color: #ffffff;
+}

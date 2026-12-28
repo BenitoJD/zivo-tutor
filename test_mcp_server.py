@@ -210,11 +210,11 @@ class _Upstream(BaseHTTPRequestHandler):
                      'items': [{'id': 9, 'title': 'Generated', 'source': 'plan'}], 'feed': {'path': '/calendar.ics?token=t'}}
             jid = _queue_job('succeeded', result={'ok': True, 'status': 200, 'response': final})
             return self._send(202, {'ok': True, 'job_id': jid, 'status': 'queued'})
+        if method == 'POST' and (path == '/api/ops/backup' or (path == '/api/ops/async' and body.get('task') == 'data_backup')):
+            final = {'ok': True, 'backup': {'name': 'zivo-backup-test.zivo.tar.gz', 'bytes': 1234, 'counts': {'sessions': 2}}}
+            jid = _queue_job('succeeded', result={'ok': True, 'status': 200, 'response': final})
+            return self._send(202, {'ok': True, 'job_id': jid, 'status': 'queued'})
         if method == 'POST' and path == '/api/ops/async':
-            if body.get('task') == 'data_backup':
-                final = {'ok': True, 'backup': {'name': 'zivo-backup-test.zivo.tar.gz', 'bytes': 1234, 'counts': {'sessions': 2}}}
-                jid = _queue_job('succeeded', result={'ok': True, 'status': 200, 'response': final})
-                return self._send(202, {'ok': True, 'job_id': jid, 'status': 'queued'})
             return self._send(404, {'ok': False, 'error': 'fake upstream: unknown ops task'})
         if method == 'POST' and path == '/api/quiz_packs':
             final = {'ok': True, 'pack': {'id': 5, 'title': body.get('title') or 'Photosynthesis pack',
@@ -481,7 +481,12 @@ class McpServerStdioTests(unittest.TestCase):
                         'zivo_make_quiz_pack', 'zivo_make_diagram', 'zivo_list_plan', 'zivo_generate_plan',
                         'zivo_add_plan_item', 'zivo_update_plan_item', 'zivo_delete_plan_item', 'zivo_backup_create',
                         'zivo_export_anki', 'zivo_batch_quiz_packs', 'zivo_events_since', 'zivo_job_status',
-                        'zivo_list_sql_datasets', 'zivo_sql_query', 'zivo_learning_lesson'}
+                        'zivo_list_sql_datasets', 'zivo_sql_query', 'zivo_learning_lesson',
+                        'zivo_learning_state', 'zivo_knowledge_spine', 'zivo_calibration_insights',
+                        'zivo_proofs_passport', 'zivo_verify_schema', 'zivo_verify_deck',
+                        'zivo_review_attempt', 'zivo_oral_recall_grade', 'zivo_learning_action',
+                        'zivo_say_back_attempt', 'zivo_exam_review_misses', 'zivo_issue_challenge',
+                        'zivo_verify_chain', 'zivo_verify_check', 'zivo_verify_audit'}
             self.assertEqual(set(tools), expected)
             for t in tools.values():
                 self.assertTrue((t.description or '').strip(), t.name)
@@ -883,7 +888,7 @@ class McpServerStdioTests(unittest.TestCase):
             uris = {str(r.uri) for r in res.resources}
             self.assertEqual(uris, {'zivo://guide', 'zivo://health', 'zivo://documents', 'zivo://review/summary', 'zivo://review/queue',
                                      'zivo://mastery', 'zivo://profile', 'zivo://sessions/recent', 'zivo://library', 'zivo://insights',
-                                     'zivo://events'})
+                                     'zivo://events', 'zivo://calibration', 'zivo://verify/schema'})
             templates = await session.list_resource_templates()
             self.assertEqual([t.uri_template for t in templates.resource_templates], ['zivo://sessions/{session_id}'])
 
@@ -1004,12 +1009,12 @@ class McpServerStdioTests(unittest.TestCase):
                         info = getattr(init, 'server_info', None) or getattr(init, 'serverInfo', None)
                         self.assertEqual(getattr(info, 'name', None), 'zivo')
                         tools = await session.list_tools()
-                        self.assertEqual(len(tools.tools), 39)
+                        self.assertEqual(len(tools.tools), 54)
                         health = _ok_json(await session.call_tool('zivo_health', {}))
                         self.assertTrue(health['zivo']['pi_tutor'])
                         self.assertEqual(health['server'], 'http://127.0.0.1:%d' % self.upstream_port)
                         resources = await session.list_resources()
-                        self.assertEqual(len(resources.resources), 11)
+                        self.assertEqual(len(resources.resources), 13)
 
             asyncio.run(scenario())
         finally:

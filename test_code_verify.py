@@ -285,12 +285,23 @@ class CodeVerifyPureTests(unittest.TestCase):
         self.assertEqual((live['block'].get('check_meta') or {}).get('source'), 'generated')
         self.assertEqual((live['block'].get('check_meta') or {}).get('method'), 'static')
 
-    def test_code_verify_coach_calls_have_no_timeout(self):
+    def test_code_verify_coach_calls_have_hard_timeout(self):
         import tutor_harness
         with mock.patch.object(tutor_harness, 'set_learning_coach_system_prompt'), \
                 mock.patch.object(tutor_harness, 'run_learning_coach', return_value={'text': '{"ok": true}'}) as runner:
             self.assertEqual(code_verify._coach_json('code_verify', {}), {'ok': True})
-        self.assertNotIn('timeout', runner.call_args.kwargs)
+        self.assertEqual(runner.call_args.kwargs.get('timeout'), 120.0)
+        with mock.patch.dict(os.environ, {'ZIVO_VERIFY_CALL_TIMEOUT': '7'}), \
+                mock.patch.object(tutor_harness, 'set_learning_coach_system_prompt'), \
+                mock.patch.object(tutor_harness, 'run_learning_coach', return_value={'text': '{"ok": true}'}) as runner2:
+            self.assertEqual(code_verify._coach_json('code_verify', {}), {'ok': True})
+        self.assertEqual(runner2.call_args.kwargs.get('timeout'), 7.0)
+        for bad in ("not-a-number", "", "-5"):
+            with mock.patch.dict(os.environ, {'ZIVO_VERIFY_CALL_TIMEOUT': bad}), \
+                    mock.patch.object(tutor_harness, 'set_learning_coach_system_prompt'), \
+                    mock.patch.object(tutor_harness, 'run_learning_coach', return_value={'text': '{"ok": true}'}) as runner3:
+                self.assertEqual(code_verify._coach_json('code_verify', {}), {'ok': True})
+            self.assertEqual(runner3.call_args.kwargs.get('timeout'), 120.0)
 
         author = {
             'language': 'Python', 'task': 'check', 'verdict': 'buggy', 'difficulty': 'intro',

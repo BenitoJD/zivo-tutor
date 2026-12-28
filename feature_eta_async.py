@@ -783,6 +783,18 @@ def handle_post_json(handler: Any, path: str, data: Any) -> bool:
         handler._send(202, {"ok": True, "job_id": job.id, "status": job.status.value})
         return True
 
+    if path == "/api/ops/backup":
+        # Scoped backup-only endpoint usable with automation API tokens.
+        job = submit_ops_task_job(
+            task="data_backup",
+            params={},
+            schema_name=schema,
+            user_id=uid,
+            user=_user_obj(handler),
+        )
+        handler._send(202, {"ok": True, "task": "data_backup", "job_id": job.id, "status": job.status.value})
+        return True
+
     if path == "/api/ops/async":
         if not isinstance(data, dict):
             raise ValueError("ops payload must be an object")

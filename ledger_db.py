@@ -368,11 +368,11 @@ def _seed_typed_and_code_conn(conn, message_id: int, session_id: str, blocks: An
             seeded_keys.append(key)
         else:  # codereview
             state = states.get(str(bidx))
-            if not state or state.get("status") != "wrong":
+            if not state or state.get("status") != "wrong" or state.get("reported"):
                 continue
             key = "cr:%d:%d" % (mid, bidx)
             fp = _content_fingerprint("codereview", block)
-            prompt = _clean_text(block.get("title") or block.get("prompt") or "Find the bug", 1000)
+            prompt = _clean_text(block.get("title") or block.get("prompt") or "Check this code", 1000)
             _typed_upsert(conn, item_key=key, kind="codereview", source_session_id=sid, source_message_id=mid,
                           block_index=bidx, card_index=None, topic=clean_topic, prompt=prompt,
                           explanation=_clean_text(block.get("explanation"), 2000), card_type="bug",
@@ -568,6 +568,50 @@ def _load_source_block(conn, item: Mapping[str, Any]) -> Tuple[Optional[Dict[str
     return block, dict(row)
 
 
+def _next_attempt_chain(
+    conn,
+    *,
+    item_id: int,
+    origin: str,
+    is_correct: bool,
+    grade: str,
+    confidence: Optional[str],
+    grader_type: str,
+    rubric_hash: str,
+    evidence_hash: str,
+    when: datetime,
+) -> Tuple[str, str]:
+    """Compute (prev_hash, attempt_hash) linked to the latest chained review_attempts row."""
+    import proof_crypto
+    prev_row = conn.execute(
+        "SELECT attempt_hash FROM review_attempts WHERE attempt_hash <> '' ORDER BY id DESC LIMIT 1"
+    ).fetchone()
+    prev_hash = str((prev_row or {}).get("attempt_hash") or "")
+    ah = proof_crypto.compute_attempt_hash(
+        prev_hash,
+        item_id=item_id,
+        origin=origin,
+        is_correct=is_correct,
+        grade=grade,
+        confidence=confidence,
+        grader_type=grader_type,
+        rubric_hash=rubric_hash,
+        evidence_hash=evidence_hash,
+        reviewed_at_iso=when.isoformat(),
+    )
+    return prev_hash, ah
+
+
+def _update_fsrs_stability(conn, item_id: int, prev_stability: Any, grade: str, interval_days: Any) -> float:
+    import proof_crypto
+    next_s = proof_crypto.fsrs_next_stability(prev_stability, grade, float(interval_days or 1.0))
+    conn.execute(
+        "UPDATE review_items SET fsrs_stability = %s, last_retrievability = 1.0 WHERE id = %s",
+        (next_s, int(item_id)),
+    )
+    return next_s
+
+
 def _prepare_attempt(conn, item: Mapping[str, Any], response: Any) -> Dict[str, Any]:
     kind = str(item.get("kind") or "").strip().lower()
     if kind not in ALLOWED_KINDS:
@@ -690,8 +734,8 @@ def _prepare_attempt(conn, item: Mapping[str, Any], response: Any) -> Dict[str, 
         explanation_in = ""
     if not isinstance(explanation_in, str):
         raise ValueError("explanation must be text")
-    if action not in ("check", "reveal"):
-        raise ValueError("action must be check or reveal")
+    if action not in ("check", "fix", "reveal"):
+        raise ValueError("action must be check, fix or reveal")
     existing_states = history_db.clean_code_reviews(msg.get("code_reviews")) if msg else {}
     existing_state = existing_states.get(str(int(item.get("block_index") or 0))) or {}
     vc = response.get("verdict_choice")
@@ -699,8 +743,15 @@ def _prepare_attempt(conn, item: Mapping[str, Any], response: Any) -> Dict[str, 
     state = learning_blocks.evaluate_code_review(
         block, prev=existing_state, action=action, verdict_choice=vc,
         marked=marked, explanation=explanation_in, confidence=conf if isinstance(conf, str) else "",
+        fix_mode=response.get("fix_mode") or "",
+        fix_choice=response.get("fix_choice"),
+        fix_input=response.get("fix_input") or response.get("fix_edit") or "",
+        fix_explanation=response.get("fix_explanation") or "",
     )
-    correct = state.get("status") == "solved"
+    if action == "fix":
+        correct = bool(state.get("fix_ok") or state.get("fix_pass"))
+    else:
+        correct = state.get("status") == "solved"
     grade = "good" if correct else "again"
     detail = {"kind": "codereview", "state": _json_safe(state), "status": state.get("status"),
               "reason": state.get("reason"), "correct": correct, "score": 1.0 if correct else 0.0}
@@ -825,6 +876,20 @@ def attempt(item_id: Any, response: Any, confidence: Any = None, hints_used: Any
                 dup = _get_client_op(conn, op)
                 if dup is not None:
                     return dup
+            pre = conn.execute(
+                "SELECT kind, source_message_id FROM review_items WHERE id = %s", (iid,)
+            ).fetchone()
+            # Attempts update messages (code_reviews or quiz_answer) after claiming the
+            # review item. Take the source message row first, matching the
+            # seed_for_message_conn order (messages -> review_items), to prevent
+            # messages<->review_items lock-inversion deadlocks.
+            if pre and pre.get("source_message_id") is not None:
+                try:
+                    cmid = int(pre.get("source_message_id"))
+                except (TypeError, ValueError):
+                    cmid = 0
+                if cmid > 0:
+                    conn.execute("SELECT id FROM messages WHERE id = %s FOR UPDATE", (cmid,))
             item = conn.execute("SELECT * FROM review_items WHERE id = %s FOR UPDATE", (iid,)).fetchone()
             if not item:
                 return None
@@ -858,13 +923,26 @@ def attempt(item_id: Any, response: Any, confidence: Any = None, hints_used: Any
             detail = dict(prepared["detail"])
             detail.setdefault("score", prepared["score"])
             detail.setdefault("grade", grade)
+            import proof_crypto as _pc
+            grader_type = "deterministic"
+            origin_tag = "ledger:" + str(kind)
+            rubric_h = _pc.sha256_hex(item.get("payload") or item.get("prompt") or "")[:32]
+            evidence_h = _pc.sha256_hex(_json_safe(prepared["response_clean"]))[:32]
+            prev_h, att_h = _next_attempt_chain(
+                conn, item_id=iid, origin=origin_tag, is_correct=bool(correct), grade=grade,
+                confidence=conf, grader_type=grader_type, rubric_hash=rubric_h,
+                evidence_hash=evidence_h, when=when,
+            )
+            _update_fsrs_stability(conn, iid, item.get("fsrs_stability"), grade, rescued.get("interval_days"))
             attempt_row = conn.execute(
                 "INSERT INTO review_attempts (item_id, item_kind, session_id, selected, is_correct, grade, "
-                "elapsed_ms, reviewed_at, confidence, hints_used, response, detail, op_id) "
-                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
+                "elapsed_ms, reviewed_at, confidence, hints_used, response, detail, op_id, "
+                "origin, grader_type, rubric_hash, evidence_hash, prev_hash, attempt_hash) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
                 (iid, kind, item.get("source_session_id"), prepared["selected"], bool(correct), grade,
                  ms, when, conf, hints_n, history_db._jsonb(_json_safe(prepared["response_clean"])),
-                 history_db._jsonb(_json_safe(detail)), op),
+                 history_db._jsonb(_json_safe(detail)), op,
+                 origin_tag, grader_type, rubric_h, evidence_h, prev_h, att_h),
             ).fetchone()
             if kind == "quiz":
                 item_key = str(item.get("item_key") or "")
@@ -944,30 +1022,48 @@ def forecast(days: Any = 14, now: Optional[datetime] = None) -> Dict[str, Any]:
     return retention.build_forecast(rows, days=days_i, now=when)
 
 
+_CONF_PROBS = {"sure": 0.90, "unsure": 0.55, "guess": 0.25}
+
+
 def _calibration_conn(conn) -> Dict[str, Any]:
     rows = conn.execute(
         "SELECT confidence, is_correct, count(*) AS n FROM review_attempts "
-        "WHERE confidence IN ('sure', 'unsure', 'guess') GROUP BY confidence, is_correct"
+        "WHERE confidence IN ('sure', 'unsure', 'guess') "
+        "AND COALESCE(detail->>'origin', '') <> 'known' "
+        "AND COALESCE(detail->>'grader_type', '') <> 'self_report' "
+        "GROUP BY confidence, is_correct"
     ).fetchall()
     buckets = {
         "sure": {"attempts": 0, "correct": 0, "accuracy": None},
         "unsure": {"attempts": 0, "correct": 0, "accuracy": None},
         "guess": {"attempts": 0, "correct": 0, "accuracy": None},
     }
+    brier_sum = 0.0
     for row in rows:
         key = str(row.get("confidence") or "")
         if key not in buckets:
             continue
         n = int(row.get("n") or 0)
+        is_ok = bool(row.get("is_correct"))
         buckets[key]["attempts"] += n
-        if row.get("is_correct"):
+        if is_ok:
             buckets[key]["correct"] += n
+        p = _CONF_PROBS[key]
+        y = 1.0 if is_ok else 0.0
+        brier_sum += n * ((p - y) ** 2)
     total = 0
+    ece_sum = 0.0
     for key, bucket in buckets.items():
         total += bucket["attempts"]
         bucket["accuracy"] = round(bucket["correct"] * 100.0 / bucket["attempts"], 1) if bucket["attempts"] else None
+        if bucket["attempts"]:
+            emp = bucket["correct"] / float(bucket["attempts"])
+            ece_sum += bucket["attempts"] * abs(emp - _CONF_PROBS[key])
     sbw = conn.execute(
-        "SELECT count(*) AS n FROM review_attempts WHERE confidence = 'sure' AND is_correct = FALSE"
+        "SELECT count(*) AS n FROM review_attempts "
+        "WHERE confidence = 'sure' AND is_correct = FALSE "
+        "AND COALESCE(detail->>'origin', '') <> 'known' "
+        "AND COALESCE(detail->>'grader_type', '') <> 'self_report'"
     ).fetchone()
     sbw_count = int(sbw.get("n") or 0) if sbw else 0
     return {
@@ -977,6 +1073,8 @@ def _calibration_conn(conn) -> Dict[str, Any]:
         "sure_but_wrong_count": sbw_count,
         "sure_but_wrong": sbw_count,
         "total_attempts": total,
+        "brier_score": round(brier_sum / total, 4) if total else None,
+        "ece": round(ece_sum / total, 4) if total else None,
     }
 
 
@@ -1518,17 +1616,49 @@ def attempt_say_back(item_id: Any, text: Any, confidence: Any = None, elapsed_ms
                 "origin": "say_back", "covered": covered_labels, "missed": missed_labels,
                 "score": grade_info.get("score", round(percent / 100.0, 4)),
                 "percent": percent, "grade": grade, "grader": grader,
+                "percent_mismatch": bool(grade_info.get("percent_mismatch")),
             }
+            import proof_crypto as _pc
+            gtype = "pi" if grader == "pi" else "keyword_fallback"
+            rubric_h = _pc.sha256_hex(rubric)[:32]
+            evidence_h = _pc.sha256_hex(clean[:4000].encode("utf-8"))[:32]
+            prev_h, att_h = _next_attempt_chain(
+                conn, item_id=int(item["id"]), origin="say_back", is_correct=bool(correct), grade=grade,
+                confidence=conf, grader_type=gtype, rubric_hash=rubric_h,
+                evidence_hash=evidence_h, when=when,
+            )
+            next_stab = _update_fsrs_stability(conn, int(item["id"]), item.get("fsrs_stability"), grade, rescued.get("interval_days"))
             attempt_row = conn.execute(
                 "INSERT INTO review_attempts (item_id, item_kind, session_id, selected, is_correct, grade, "
-                "elapsed_ms, reviewed_at, confidence, hints_used, response, detail, op_id) "
-                "VALUES (%s, 'oral', %s, NULL, %s, %s, %s, %s, %s, 0, %s, %s, %s) RETURNING id",
+                "elapsed_ms, reviewed_at, confidence, hints_used, response, detail, op_id, "
+                "origin, grader_type, rubric_hash, evidence_hash, prev_hash, attempt_hash) "
+                "VALUES (%s, 'oral', %s, NULL, %s, %s, %s, %s, %s, 0, %s, %s, %s, 'say_back', %s, %s, %s, %s, %s) RETURNING id",
                 (int(item["id"]), item.get("source_session_id"), bool(correct), grade, ms, when, conf,
-                 history_db._jsonb({"text": clean[:4000]}), history_db._jsonb(detail), op),
+                 history_db._jsonb({"text": clean[:4000]}), history_db._jsonb(detail), op,
+                 gtype, rubric_h, evidence_h, prev_h, att_h),
             ).fetchone()
+            signed_proof = None
+            if grader == "pi" and percent >= 75.0 and not grade_info.get("percent_mismatch") and attempt_row:
+                try:
+                    import proof_service
+                    signed_proof = proof_service.mint_understanding_proof(
+                        topic=str(item.get("topic") or "General"),
+                        title="Oral recall: " + str(item.get("prompt") or item.get("topic") or "")[:90],
+                        claim_kind="say_back",
+                        primary_attempt_id=int(attempt_row["id"]),
+                        rubric_hash=rubric_h,
+                        transcript_snapshot=clean[:1200],
+                        score=percent,
+                        grader_type="pi",
+                        stability_days=next_stab,
+                        now=when,
+                    )
+                except Exception:
+                    signed_proof = None
             summary = _summary_conn(conn, when)
             result: Dict[str, Any] = {
                 "ok": True,
+                "signed_proof": signed_proof,
                 "item_id": int(item["id"]),
                 "source_item_id": payload.get("source_item_id"),
                 "attempt_id": int(attempt_row["id"]) if attempt_row else None,

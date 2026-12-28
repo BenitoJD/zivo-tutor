@@ -42,10 +42,7 @@ BLOG_ID = "{{SITE_BASE}}/blog/#blog"
 ORGANIZATION_LOGO = "{{SITE_BASE}}/assets/apple-touch-icon.png"
 BLOG_DESCRIPTION = "Zivo Blog features plain-language study guides on active recall, spaced repetition, exam prep, AI tutors, education technology and learning with AI."
 OG_IMAGE_FALLBACK = "{{SITE_BASE}}/assets/og-image.png"
-ADSENSE_SNIPPET = (
-    '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3919552493314049"\n'
-    '     crossorigin="anonymous"></script>'
-)
+ADSENSE_SNIPPET = ""
 EXPLAIN_PROMPT = "Explain one topic I am studying clearly"
 EXPLAIN_HREF = "{{APP_BASE}}/?q=" + urllib.parse.quote(EXPLAIN_PROMPT, safe="")
 SITEMAP_START = "<!-- zivo-blog:sitemap:start -->"

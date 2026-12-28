@@ -262,7 +262,7 @@ class BlogSchemaTests(unittest.TestCase):
         self.assertIn('<meta property="og:type" content="article">', page)
         self.assertIn('<meta property="og:image" content="{{SITE_BASE}}/blog/new-study-guide/cover.svg">', page)
         self.assertIn('<meta name="twitter:card" content="summary_large_image">', page)
-        self.assertIn('googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3919552493314049', page)
+        self.assertNotIn('googlesyndication.com/pagead/js/adsbygoogle.js', page)
         self.assertIn('rel="alternate" type="application/rss+xml"', page)
         self.assertIn('class="answer blog-answer"', page)
         self.assertIn('class="blog-takeaways"', page)

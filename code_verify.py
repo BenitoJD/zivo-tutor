@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 import random
 import re
 import threading
@@ -313,6 +314,12 @@ def classify_request(text: Any, verify_payload: Any, prefs: Any, state: Any = No
                 pending = {}
             else:
                 code_text = pasted_code or raw_text.strip()
+                if code_text and _SECRET_RE.search(code_text):
+                    return {'intent': True, 'cancel_pending': False, 'language': '',
+                            'task': pending.get('task') or 'check', 'level': pending.get('level') or 'core',
+                            'family': '', 'fresh': False, 'again': False, 'required_verdict': '',
+                            'unsupported': '', 'ask_language': False, 'needs_code': False,
+                            'pasted': True, 'pasted_secret': True, 'pasted_code': '', 'from_pending': True}
                 code_lines = [ln for ln in code_text.splitlines() if ln.strip()]
                 if len(code_lines) > 20 or len(code_text) > 2400:
                     code_text = ''
@@ -588,21 +595,60 @@ def _parse_json_object(raw: Any) -> Optional[Dict[str, Any]]:
     return None
 
 
-def _coach_json(kind: str, payload: Dict[str, Any],
-                cancel_event: Any = None, thinking: str = VERIFY_THINKING) -> Optional[Dict[str, Any]]:
+_COACH_PROMPT_SET_FOR: Optional[str] = None
+
+
+def _verify_call_timeout() -> float:
+    # Hard default timeout: only an explicit positive/zero numeric value is honoured.
+    # Unset, blank or malformed config falls back to the 120s safety bound.
+    raw = os.environ.get('ZIVO_VERIFY_CALL_TIMEOUT', '120')
     try:
+        t = float(str(raw).strip())
+    except (TypeError, ValueError):
+        return 120.0
+    if t != t or t < 0:
+        return 120.0
+    return min(300.0, t)
+
+
+def _coach_json(kind: str, payload: Dict[str, Any],
+                cancel_event: Any = None, thinking: str = VERIFY_THINKING,
+                role_stage: str = 'author') -> Optional[Dict[str, Any]]:
+    global _COACH_PROMPT_SET_FOR
+    try:
+        prompt = chat_learning.coach_prompt(kind, payload)
+        # Optional direct-HTTP multi-provider router hook for verifier independence.
+        if role_stage in ('verify_core', 'verify_meta') and os.environ.get('ZIVO_VERIFY_VERIFIER_MODEL', '').strip():
+            try:
+                import llm_runtime
+                routed = llm_runtime.run_json_role(
+                    role='verify_verifier',
+                    system_prompt=getattr(chat_learning, 'LEARNING_COACH_SYSTEM', ''),
+                    prompt=prompt,
+                    thinking=thinking,
+                    timeout=_verify_call_timeout(),
+                    cancel_event=cancel_event,
+                )
+                if isinstance(routed, dict):
+                    return routed
+            except Exception as rexc:
+                print('[code_verify] verifier router fallback to Pi: %r' % (rexc,), flush=True)
         import tutor_harness
         setter = getattr(tutor_harness, 'set_learning_coach_system_prompt', None)
-        if callable(setter):
+        sys_text = getattr(chat_learning, 'LEARNING_COACH_SYSTEM', '')
+        if callable(setter) and _COACH_PROMPT_SET_FOR != sys_text:
             try:
-                setter(getattr(chat_learning, 'LEARNING_COACH_SYSTEM', ''))
+                setter(sys_text)
+                _COACH_PROMPT_SET_FOR = sys_text
             except Exception:
                 pass
         runner = getattr(tutor_harness, 'run_learning_coach', None)
         if not callable(runner):
             return None
-        prompt = chat_learning.coach_prompt(kind, payload)
         kwargs: Dict[str, Any] = {'thinking': thinking}
+        timeout_s = _verify_call_timeout()
+        if timeout_s > 0:
+            kwargs['timeout'] = timeout_s
         if cancel_event is not None:
             kwargs['cancel_event'] = cancel_event
         res = runner(prompt, **kwargs)
@@ -886,7 +932,7 @@ def _verify_candidate(block: Dict[str, Any], spec: Dict[str, Any],
         'code': block.get('code'),
     }
     _quality_event('core_checks')
-    parsed = _coach_json('code_verify', payload, cancel_event=cancel_event, thinking=VERIFY_THINKING)
+    parsed = _coach_json('code_verify', payload, cancel_event=cancel_event, thinking=VERIFY_THINKING, role_stage='verify_core')
     if not isinstance(parsed, dict):
         return _verify_fail('core', 'verifier returned no JSON', {})
     verdict = str(parsed.get('verdict') or '').strip().lower()
@@ -976,7 +1022,7 @@ def _verify_metadata(block: Dict[str, Any], cancel_event: Any = None) -> Tuple[b
         if block.get('fix_hints'):
             payload['fix_hints'] = list(block.get('fix_hints') or [])
     _quality_event('meta_checks')
-    parsed = _coach_json('code_verify_meta', payload, cancel_event=cancel_event, thinking=VERIFY_THINKING)
+    parsed = _coach_json('code_verify_meta', payload, cancel_event=cancel_event, thinking=VERIFY_THINKING, role_stage='verify_meta')
     if not isinstance(parsed, dict):
         return _verify_fail('meta', 'metadata verifier returned no JSON', {})
     issue = _verifier_text(parsed.get('issue'))
@@ -1275,8 +1321,11 @@ def generate_live_card(spec: Dict[str, Any], vstate: Dict[str, Any], allow_repai
     fp = selected['fp']
     task = block.get('task') or task
     meta = block.get('check_meta') if isinstance(block.get('check_meta'), dict) else {}
+    core_conf = str((selected.get('core') or {}).get('confidence') or 'high').strip().lower()
+    if core_conf not in ('low', 'medium', 'high'):
+        core_conf = 'high'
     meta.update({'source': 'generated', 'method': 'static', 'agreed': True,
-                 'confidence': 'high', 'verifier': 'pi',
+                 'confidence': core_conf, 'verifier': str((selected.get('core') or {}).get('_verifier') or 'pi'),
                  'fix_checked': task == 'fix'})
     block['check_meta'] = meta
     _LIVE_ATTEMPTS[sid_key] = _LIVE_ATTEMPTS.get(sid_key, 0) + 1
@@ -1415,11 +1464,33 @@ def _full_public(block: Dict[str, Any]) -> Dict[str, Any]:
     return out
 
 
-def project_block(block: Any, state: Any = None) -> Any:
+_TRACE_SPOILER_RE = re.compile(
+    r"\b(?:bug|buggy|defect|wrong|error|crash|raises|exception|off[\s\-]by[\s\-]one|past the end|should be|instead of|fix|overflow)\b",
+    re.I,
+)
+
+
+def _sanitize_prelock_traces(trace_cases: Any) -> List[Dict[str, Any]]:
+    """Keep inputs and variable states for Trace-It while withholding giveaway note text pre-lock."""
+    out: List[Dict[str, Any]] = []
+    for tc in (trace_cases or []):
+        if not isinstance(tc, dict):
+            continue
+        tc_c = copy.deepcopy(tc)
+        steps = tc_c.get('steps') if isinstance(tc_c.get('steps'), list) else []
+        for step in steps:
+            if isinstance(step, dict) and step.get('note') and _TRACE_SPOILER_RE.search(str(step['note'])):
+                step['note'] = 'Inspect the state at this line.'
+        out.append(tc_c)
+    return out
+
+
+def project_block(block: Any, state: Any = None, *, include_trace: bool = True) -> Any:
     """Return a learner-safe copy of a codereview block for the given saved state.
 
     Answer keys stay hidden before the judge attempt, the fix answer stays hidden
     during the fix stage, and the reference solution appears once the stage is done.
+    Pass include_trace=False for blind/headless surfaces that should withhold pre-lock traces.
     """
     if not isinstance(block, dict) or block.get('type') != 'codereview':
         return block
@@ -1436,8 +1507,11 @@ def project_block(block: Any, state: Any = None) -> Any:
     }
     if block.get('checks'):
         base['checks_count'] = len(block.get('checks') or [])
-    if block.get('trace_cases'):
-        base['trace_cases'] = copy.deepcopy(block.get('trace_cases') or [])
+    if include_trace and block.get('trace_cases'):
+        if stage == 'done' and status in ('solved', 'revealed'):
+            base['trace_cases'] = copy.deepcopy(block.get('trace_cases') or [])
+        else:
+            base['trace_cases'] = _sanitize_prelock_traces(block.get('trace_cases'))
     if not stage:
         return base
     if stage == 'done' and status in ('solved', 'revealed'):
@@ -1537,6 +1611,8 @@ def review_pasted_code(text: Any, code: Any, language: Any, spec: Dict[str, Any]
     if not lang:
         return None, 'language'
     raw_code = str(code or '').strip()
+    if raw_code and _SECRET_RE.search(raw_code):
+        return None, 'That snippet looks like it contains a secret or API key. Remove it before sending.'
     cleaned = lb._clean_code(raw_code, lb.MAX_CODE_LINES, lb.MAX_CODE_CHARS)
     if cleaned is None:
         return None, 'Snippet is too long for one check. Share up to 20 lines and under 2400 characters.'
@@ -1611,15 +1687,18 @@ def review_pasted_code(text: Any, code: Any, language: Any, spec: Dict[str, Any]
     if err or block is None:
         return None, 'I could not build a fair check for that snippet. Try a smaller function.'
     spec_v = {'language': lang, 'task': 'check', 'level': raw['difficulty']}
-    ok, _reason, _parsed = _verify_candidate(block, spec_v, cancel_event=cancel_event)
+    ok, _reason, parsed_core = _verify_candidate(block, spec_v, cancel_event=cancel_event)
     if not ok:
         return None, 'I could not confirm a single clear defect in that snippet, so I will not grade it as a check.'
     ok_meta, _reason_meta, _parsed_meta = _verify_metadata(block, cancel_event=cancel_event)
     if not ok_meta:
         return None, 'I could not confirm the explanation and trace for that snippet, so I will not grade it as a check.'
+    core_conf = str((parsed_core or {}).get('confidence') or 'high').strip().lower()
+    if core_conf not in ('low', 'medium', 'high'):
+        core_conf = 'high'
     block['check_meta'] = {
         'method': 'static', 'source': 'pasted', 'agreed': True,
-        'confidence': 'high', 'verifier': 'pi', 'fix_checked': False,
+        'confidence': core_conf, 'verifier': str((parsed_core or {}).get('_verifier') or 'pi'), 'fix_checked': False,
     }
     return {'block': block, 'fp': lb.code_review_fingerprint(block), 'source': 'pasted'}, ''
 

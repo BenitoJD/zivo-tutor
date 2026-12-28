@@ -46,8 +46,8 @@ Hosted Zivo requires the scoped API token from Account > API tokens and MCP. If 
 
 ## What it exposes
 
-- **38 tools** with explicit descriptions, JSON-schema argument docs and MCP annotations (`read_only_hint`, `destructive_hint`, `idempotent_hint`, `open_world_hint`). Tools return compact JSON strings for broad client compatibility.
-- **11 resources** (the Markdown operating guide `zivo://guide` plus 10 JSON resources) and one URI template, and **7 prompts**.
+- **54 tools** (v2 includes Learning Ledger insights/calibration/Brier/ECE, typed attempts, verification schema, decks, grading & zero-LLM artifact auditing across `code`, `claim_citation`, `math_derivation`, `chart_data`, `contract_policy`, and `agent_output`, Knowledge Spine, signed proofs/passport, core pedagogy actions, oral recall grading, say-back, exam misses, challenges, and attempt-chain verification) with explicit descriptions, JSON-schema argument docs and MCP annotations (`read_only_hint`, `destructive_hint`, `idempotent_hint`, `open_world_hint`). Tools return compact JSON strings for broad client compatibility.
+- **13 static resources** (the Markdown operating guide `zivo://guide` plus 12 JSON resources including `zivo://calibration` and `zivo://verify/schema`) and one URI template (`zivo://sessions/{session_id}`), and **7 prompts**.
 - **`zivo://guide`**: a Markdown operating guide for the LLM (workflows, spoiler rules, tool/resource map, environment notes). The server's `instructions` field also tells clients to read it first.
 
 ### Tools

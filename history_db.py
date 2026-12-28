@@ -60,7 +60,7 @@ import tenant
 import selection_actions
 
 DEFAULT_DATABASE_URL = "postgresql:///zivo_tutor"
-SCHEMA_VERSION = 28
+SCHEMA_VERSION = 29
 DOC_MAX_ITEMS_DEFAULT = 200
 DOC_MAX_CHARS_DEFAULT = 20_000_000
 BLOCK_TYPES = ("flowchart", "mindmap", "timeline", "compare", "terms", "steps", "flashcards", "codereview", "cloze", "shortanswer", "worked", "graph", "sql", "mnemonic")
@@ -1192,6 +1192,111 @@ _SCHEMA_WAVES = (
             END IF;
         END $$""",
     )),
+    (29, (
+        # Verifiable Proof of Human Understanding: provenance, challenges, proofs, FSRS, signed shares
+        "ALTER TABLE review_attempts ADD COLUMN IF NOT EXISTS origin TEXT NOT NULL DEFAULT 'legacy'",
+        "ALTER TABLE review_attempts ADD COLUMN IF NOT EXISTS challenge_id BIGINT",
+        "ALTER TABLE review_attempts ADD COLUMN IF NOT EXISTS grader_type TEXT NOT NULL DEFAULT 'legacy'",
+        "ALTER TABLE review_attempts ADD COLUMN IF NOT EXISTS grader_version TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE review_attempts ADD COLUMN IF NOT EXISTS rubric_hash TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE review_attempts ADD COLUMN IF NOT EXISTS evidence_hash TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE review_attempts ADD COLUMN IF NOT EXISTS server_latency_ms INTEGER",
+        "ALTER TABLE review_attempts ADD COLUMN IF NOT EXISTS prev_hash TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE review_attempts ADD COLUMN IF NOT EXISTS attempt_hash TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE review_items ADD COLUMN IF NOT EXISTS fsrs_stability DOUBLE PRECISION",
+        "ALTER TABLE review_items ADD COLUMN IF NOT EXISTS fsrs_difficulty DOUBLE PRECISION",
+        "ALTER TABLE review_items ADD COLUMN IF NOT EXISTS fsrs_state SMALLINT",
+        "ALTER TABLE review_items ADD COLUMN IF NOT EXISTS last_retrievability DOUBLE PRECISION",
+        "ALTER TABLE share_links ADD COLUMN IF NOT EXISTS snapshot_json JSONB",
+        "ALTER TABLE share_links ADD COLUMN IF NOT EXISTS snapshot_sha256 TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE share_links ADD COLUMN IF NOT EXISTS jws_envelope TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE share_links ADD COLUMN IF NOT EXISTS signing_kid TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE share_links ADD COLUMN IF NOT EXISTS disclosure_level TEXT NOT NULL DEFAULT 'summary'",
+        "ALTER TABLE report_shares ADD COLUMN IF NOT EXISTS snapshot_json JSONB",
+        "ALTER TABLE report_shares ADD COLUMN IF NOT EXISTS snapshot_sha256 TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE report_shares ADD COLUMN IF NOT EXISTS jws_envelope TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE report_shares ADD COLUMN IF NOT EXISTS signing_kid TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE report_shares ADD COLUMN IF NOT EXISTS disclosure_level TEXT NOT NULL DEFAULT 'summary'",
+        """
+        CREATE TABLE IF NOT EXISTS attempt_annotations (
+            id BIGSERIAL PRIMARY KEY,
+            attempt_id BIGINT REFERENCES review_attempts(id) ON DELETE CASCADE,
+            item_id BIGINT REFERENCES review_items(id) ON DELETE CASCADE,
+            note_kind TEXT NOT NULL DEFAULT 'confidence_reflection',
+            value_text TEXT NOT NULL DEFAULT '',
+            created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+        """,
+        "CREATE INDEX IF NOT EXISTS idx_attempt_annotations_item ON attempt_annotations (item_id, created_at DESC)",
+        """
+        CREATE TABLE IF NOT EXISTS review_challenges (
+            id BIGSERIAL PRIMARY KEY,
+            item_id BIGINT REFERENCES review_items(id) ON DELETE SET NULL,
+            mode TEXT NOT NULL DEFAULT 'closed_book',
+            nonce TEXT NOT NULL UNIQUE,
+            prompt_hash TEXT NOT NULL DEFAULT '',
+            issued_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+            expires_at TIMESTAMPTZ NOT NULL,
+            consumed_at TIMESTAMPTZ
+        )
+        """,
+        "CREATE INDEX IF NOT EXISTS idx_review_challenges_expires ON review_challenges (expires_at)",
+        """
+        CREATE TABLE IF NOT EXISTS understanding_proofs (
+            id BIGSERIAL PRIMARY KEY,
+            proof_uid TEXT NOT NULL UNIQUE,
+            topic TEXT NOT NULL,
+            title TEXT NOT NULL,
+            claim_kind TEXT NOT NULL DEFAULT 'teachback',
+            status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','superseded','revoked','legacy')),
+            primary_attempt_id BIGINT REFERENCES review_attempts(id) ON DELETE SET NULL,
+            supporting_attempt_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+            rubric_hash TEXT NOT NULL DEFAULT '',
+            transcript_snapshot TEXT NOT NULL DEFAULT '',
+            evidence_digest TEXT NOT NULL DEFAULT '',
+            score NUMERIC(5,2),
+            grader_type TEXT NOT NULL DEFAULT 'deterministic',
+            grader_version TEXT NOT NULL DEFAULT '1',
+            stability_days DOUBLE PRECISION NOT NULL DEFAULT 3.0,
+            issued_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+            last_reverified_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+            expires_at TIMESTAMPTZ,
+            snapshot_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+            jws_signature TEXT NOT NULL DEFAULT '',
+            signing_kid TEXT NOT NULL DEFAULT ''
+        )
+        """,
+        "CREATE INDEX IF NOT EXISTS idx_understanding_proofs_topic ON understanding_proofs (topic, status, issued_at DESC)",
+        """
+        CREATE OR REPLACE FUNCTION zivo_guard_review_attempt_update() RETURNS trigger AS $$
+        BEGIN
+            IF NEW.item_id IS DISTINCT FROM OLD.item_id
+               OR NEW.is_correct IS DISTINCT FROM OLD.is_correct
+               OR NEW.grade IS DISTINCT FROM OLD.grade
+               OR NEW.selected IS DISTINCT FROM OLD.selected
+               OR NEW.reviewed_at IS DISTINCT FROM OLD.reviewed_at
+               OR (OLD.attempt_hash <> '' AND NEW.attempt_hash IS DISTINCT FROM OLD.attempt_hash)
+               OR (OLD.prev_hash <> '' AND NEW.prev_hash IS DISTINCT FROM OLD.prev_hash)
+            THEN
+                RAISE EXCEPTION 'review_attempts verdict and hash fields are immutable';
+            END IF;
+            RETURN NEW;
+        END;
+        $$ LANGUAGE plpgsql
+        """,
+        """DO $$
+        BEGIN
+            IF NOT EXISTS (
+                SELECT 1 FROM pg_trigger
+                WHERE tgname = 'trg_review_attempts_immutable'
+                  AND tgrelid = 'review_attempts'::regclass
+            ) THEN
+                CREATE TRIGGER trg_review_attempts_immutable
+                BEFORE UPDATE ON review_attempts
+                FOR EACH ROW EXECUTE FUNCTION zivo_guard_review_attempt_update();
+            END IF;
+        END $$""",
+    )),
 )
 
 
@@ -1304,6 +1409,21 @@ _PUBLIC_SCHEMA_WAVES = (
         )
         """,
         "CREATE INDEX IF NOT EXISTS idx_tenant_schedules_due ON public.tenant_schedules (task_kind, next_run_at ASC, schema_name, target_id)",
+    )),
+    (29, (
+        "ALTER TABLE public.auth_users ADD COLUMN IF NOT EXISTS is_minor BOOLEAN NOT NULL DEFAULT FALSE",
+        "ALTER TABLE public.auth_users ADD COLUMN IF NOT EXISTS age_verified_at TIMESTAMPTZ",
+        "ALTER TABLE public.auth_users ADD COLUMN IF NOT EXISTS parental_consent_at TIMESTAMPTZ",
+        """
+        CREATE TABLE IF NOT EXISTS public.verification_audit (
+            id BIGSERIAL PRIMARY KEY,
+            token_hash TEXT NOT NULL,
+            result TEXT NOT NULL,
+            client_ip_hash TEXT NOT NULL DEFAULT '',
+            verified_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+        """,
+        "CREATE INDEX IF NOT EXISTS idx_verification_audit_token ON public.verification_audit (token_hash, verified_at DESC)",
     )),
 )
 
@@ -2611,6 +2731,76 @@ def update_user_message_text(session_id: str, message_id: int, text: str) -> Opt
     return {"message_id": mid, "turn_index": turn_index, "title": new_title}
 
 
+def _chain_and_fsrs_conn(
+    conn,
+    *,
+    item_id: int,
+    origin: str,
+    is_correct: bool,
+    grade: str,
+    confidence: Optional[str],
+    grader_type: str,
+    rubric_obj: Any,
+    evidence_obj: Any,
+    prev_stability: Any,
+    interval_days: Any,
+    when: datetime,
+) -> Tuple[str, str, str, str]:
+    """Compute SHA-256 chain hashes and update FSRS stability on review_items."""
+    import proof_crypto
+    prev_row = conn.execute(
+        "SELECT attempt_hash FROM review_attempts WHERE attempt_hash <> '' ORDER BY id DESC LIMIT 1"
+    ).fetchone()
+    prev_hash = str((prev_row or {}).get("attempt_hash") or "")
+    rubric_h = proof_crypto.sha256_hex(rubric_obj)[:32]
+    evidence_h = proof_crypto.sha256_hex(evidence_obj)[:32]
+    att_h = proof_crypto.compute_attempt_hash(
+        prev_hash,
+        item_id=item_id,
+        origin=origin,
+        is_correct=is_correct,
+        grade=grade,
+        confidence=confidence,
+        grader_type=grader_type,
+        rubric_hash=rubric_h,
+        evidence_hash=evidence_h,
+        reviewed_at_iso=when.isoformat(),
+    )
+    next_s = proof_crypto.fsrs_next_stability(prev_stability, grade, float(interval_days or 1.0))
+    conn.execute(
+        "UPDATE review_items SET fsrs_stability = %s, last_retrievability = 1.0 WHERE id = %s",
+        (next_s, int(item_id)),
+    )
+    return rubric_h, evidence_h, prev_hash, att_h
+
+
+def _carry_code_reviews(old_blocks: Any, old_reviews: Any, new_blocks: Any) -> Dict[str, Any]:
+    """Preserve code_reviews entries across edit/regenerate when a block fingerprint is unchanged."""
+    if not isinstance(old_blocks, list) or not isinstance(new_blocks, list):
+        return {}
+    cr = clean_code_reviews(old_reviews)
+    if not cr:
+        return {}
+    import learning_blocks
+    by_fp: Dict[str, Any] = {}
+    for idx, blk in enumerate(old_blocks):
+        if isinstance(blk, dict) and blk.get("type") == "codereview":
+            st = cr.get(str(idx))
+            if isinstance(st, dict):
+                fp = learning_blocks.code_review_fingerprint(blk)
+                if fp:
+                    by_fp[fp] = st
+    if not by_fp:
+        return {}
+    out: Dict[str, Any] = {}
+    for idx, blk in enumerate(new_blocks):
+        if isinstance(blk, dict) and blk.get("type") == "codereview":
+            fp = learning_blocks.code_review_fingerprint(blk)
+            if fp and fp in by_fp:
+                out[str(idx)] = by_fp[fp]
+    return out
+
+
 def replace_edited_turn(
     session_id: str,
     message_id: int,
@@ -2652,17 +2842,18 @@ def replace_edited_turn(
                 raise ValueError("message not found")
             conn.execute("UPDATE messages SET content = %s WHERE id = %s", (user_text, mid))
             old_arow = conn.execute(
-                "SELECT id FROM messages WHERE session_id = %s AND turn_index = %s AND role = 'assistant' ORDER BY id ASC LIMIT 1 FOR UPDATE",
+                "SELECT id, blocks, code_reviews FROM messages WHERE session_id = %s AND turn_index = %s AND role = 'assistant' ORDER BY id ASC LIMIT 1 FOR UPDATE",
                 (sid, turn_index),
             ).fetchone()
             if old_arow:
                 # Update the assistant row in place so the message id, quiz answer state and
                 # learning-ledger keys/attempt history stay attached to the same turn.
                 aid = int(old_arow["id"])
+                carried_cr = _carry_code_reviews(old_arow.get("blocks"), old_arow.get("code_reviews"), blk_list)
                 conn.execute(
                     "UPDATE messages SET content = %s, quiz = %s, diagram = %s, diagram_engine = %s, "
                     "reasoning_effort = %s, sources = %s, blocks = %s, sql_refs = %s, followups = %s, llm_runner = %s, usage = %s, "
-                    "quiz_answer = NULL, quiz_answered_at = NULL, code_reviews = '{}'::jsonb, "
+                    "quiz_answer = NULL, quiz_answered_at = NULL, code_reviews = %s, "
                     "practice_states = '{}'::jsonb, diagram_job = NULL WHERE id = %s",
                     (
                         assistant_text,
@@ -2671,6 +2862,7 @@ def replace_edited_turn(
                         _jsonb(src_list), _jsonb(blk_list), _jsonb(_sql_refs or {}), _jsonb(fu_list),
                         llm_runner,
                         _jsonb(usage) if usage is not None else None,
+                        _jsonb(carried_cr),
                         aid,
                     ),
                 )
@@ -3221,10 +3413,16 @@ def record_quiz_answer(session_id: str, message_id: int, answer: int, elapsed_ms
                  new_state["lapses"], new_state["streak"], new_state["last_grade"], 1 if correct else 0,
                  new_state["last_reviewed_at"], conf, int(item["id"])),
             ).fetchone()
+            rub_h, ev_h, prev_h, att_h = _chain_and_fsrs_conn(
+                conn, item_id=int(item["id"]), origin="quiz", is_correct=bool(correct), grade=grade,
+                confidence=conf, grader_type="deterministic", rubric_obj=options,
+                evidence_obj={"selected": int(answer)}, prev_stability=item.get("fsrs_stability"),
+                interval_days=new_state.get("interval_days"), when=when,
+            )
             conn.execute(
-                "INSERT INTO review_attempts (item_id, item_kind, session_id, selected, is_correct, grade, elapsed_ms, reviewed_at, confidence, hints_used) "
-                "VALUES (%s, 'quiz', %s, %s, %s, %s, %s, %s, %s, %s)",
-                (int(item["id"]), sid, int(answer), bool(correct), grade, ms, when, conf, hints_n),
+                "INSERT INTO review_attempts (item_id, item_kind, session_id, selected, is_correct, grade, elapsed_ms, reviewed_at, confidence, hints_used, origin, grader_type, rubric_hash, evidence_hash, prev_hash, attempt_hash) "
+                "VALUES (%s, 'quiz', %s, %s, %s, %s, %s, %s, %s, %s, 'quiz', 'deterministic', %s, %s, %s, %s)",
+                (int(item["id"]), sid, int(answer), bool(correct), grade, ms, when, conf, hints_n, rub_h, ev_h, prev_h, att_h),
             )
             try:
                 import ledger_db as _ledger_db
@@ -3297,11 +3495,23 @@ def set_quiz_confidence(session_id: str, message_id: int, confidence: Any) -> Op
                 "UPDATE review_items SET last_confidence = %s, updated_at = now() WHERE id = %s RETURNING *",
                 (conf, int(item["id"])),
             ).fetchone()
-            conn.execute(
-                "UPDATE review_attempts SET confidence = %s WHERE id = ("
-                "SELECT id FROM review_attempts WHERE item_id = %s ORDER BY id DESC LIMIT 1)",
-                (conf, int(item["id"])),
-            )
+            last_att = conn.execute(
+                "SELECT id FROM review_attempts WHERE item_id = %s ORDER BY id DESC LIMIT 1",
+                (int(item["id"]),),
+            ).fetchone()
+            if last_att:
+                conn.execute(
+                    "UPDATE review_attempts SET confidence = %s WHERE id = %s",
+                    (conf, int(last_att["id"])),
+                )
+                try:
+                    conn.execute(
+                        "INSERT INTO attempt_annotations (attempt_id, item_id, note_kind, value_text) "
+                        "VALUES (%s, %s, 'post_answer_confidence', %s)",
+                        (int(last_att["id"]), int(item["id"]), str(conf or "")),
+                    )
+                except Exception:
+                    pass
     return {
         "session_id": sid,
         "message_id": mid,
@@ -3809,10 +4019,16 @@ def record_flashcard_grade(*, item_id: Any = None, message_id: Any = None, block
                  new_state["lapses"], new_state["streak"], new_state["last_grade"], 1 if passed else 0,
                  new_state["last_reviewed_at"], int(row["id"])),
             ).fetchone()
+            rub_h, ev_h, prev_h, att_h = _chain_and_fsrs_conn(
+                conn, item_id=int(row["id"]), origin="flashcard", is_correct=bool(passed), grade=grade,
+                confidence=None, grader_type="self_report", rubric_obj=row.get("answer_text") or "",
+                evidence_obj={"grade": grade}, prev_stability=row.get("fsrs_stability"),
+                interval_days=new_state.get("interval_days"), when=when,
+            )
             conn.execute(
-                "INSERT INTO review_attempts (item_id, item_kind, session_id, selected, is_correct, grade, elapsed_ms, reviewed_at) "
-                "VALUES (%s, 'flashcard', %s, NULL, %s, %s, %s, %s)",
-                (int(row["id"]), row.get("source_session_id"), bool(passed), grade, ms, when),
+                "INSERT INTO review_attempts (item_id, item_kind, session_id, selected, is_correct, grade, elapsed_ms, reviewed_at, origin, grader_type, rubric_hash, evidence_hash, prev_hash, attempt_hash) "
+                "VALUES (%s, 'flashcard', %s, NULL, %s, %s, %s, %s, 'flashcard', 'self_report', %s, %s, %s, %s)",
+                (int(row["id"]), row.get("source_session_id"), bool(passed), grade, ms, when, rub_h, ev_h, prev_h, att_h),
             )
             item_key_value = str(row.get("item_key") or "")
             if item_key_value.startswith("v:"):
@@ -3928,10 +4144,16 @@ def review_quiz_answer(item_id: Any, selected: Any, elapsed_ms: Any = 0,
                  new_state["lapses"], new_state["streak"], new_state["last_grade"], 1 if correct else 0,
                  new_state["last_reviewed_at"], conf, iid),
             ).fetchone()
+            rub_h, ev_h, prev_h, att_h = _chain_and_fsrs_conn(
+                conn, item_id=iid, origin="review_room", is_correct=bool(correct), grade=grade,
+                confidence=conf, grader_type="deterministic", rubric_obj=row.get("options") or [],
+                evidence_obj={"selected": choice}, prev_stability=row.get("fsrs_stability"),
+                interval_days=new_state.get("interval_days"), when=when,
+            )
             conn.execute(
-                "INSERT INTO review_attempts (item_id, item_kind, session_id, selected, is_correct, grade, elapsed_ms, reviewed_at, confidence, hints_used) "
-                "VALUES (%s, 'quiz', %s, %s, %s, %s, %s, %s, %s, %s)",
-                (iid, row.get("source_session_id"), choice, bool(correct), grade, ms, when, conf, hints_n),
+                "INSERT INTO review_attempts (item_id, item_kind, session_id, selected, is_correct, grade, elapsed_ms, reviewed_at, confidence, hints_used, origin, grader_type, rubric_hash, evidence_hash, prev_hash, attempt_hash) "
+                "VALUES (%s, 'quiz', %s, %s, %s, %s, %s, %s, %s, %s, 'review_room', 'deterministic', %s, %s, %s, %s)",
+                (iid, row.get("source_session_id"), choice, bool(correct), grade, ms, when, conf, hints_n, rub_h, ev_h, prev_h, att_h),
             )
             # Keep the chat's own quick-check state in sync so the digest, history and
             # loose-ends scan do not treat a review-room answered quiz as unanswered.
@@ -4538,7 +4760,7 @@ def _block_library_item(block: Dict[str, Any], idx: int, mid: int, base: Dict[st
     elif btype == "codereview":
         lines = len(str(block.get("code") or "").splitlines())
         lang = _lib_text(block.get("language"), 30) or "Code"
-        title = title or "Spot the bug"
+        title = title or "Check this code"
         meta = "%s - %d line%s" % (lang, lines, "" if lines == 1 else "s")
         preview = _lib_text(block.get("prompt"), 200)
     elif btype == "cloze":
@@ -6536,11 +6758,12 @@ def regenerate_assistant_turn(session_id: str, assistant_message_id: int, reply:
     with _connect() as conn:
         with conn.transaction():
             arow = conn.execute(
-                "SELECT id, turn_index FROM messages WHERE id = %s AND session_id = %s AND role = 'assistant' FOR UPDATE",
+                "SELECT id, turn_index, blocks, code_reviews FROM messages WHERE id = %s AND session_id = %s AND role = 'assistant' FOR UPDATE",
                 (mid, sid),
             ).fetchone()
             if not arow:
                 raise ValueError("assistant message not found")
+            carried_cr = _carry_code_reviews(arow.get("blocks"), arow.get("code_reviews"), blk_list)
             t = int(arow["turn_index"])
             urow = conn.execute(
                 "SELECT id FROM messages WHERE session_id = %s AND turn_index = %s AND role = 'user' ORDER BY id ASC LIMIT 1",
@@ -6549,10 +6772,10 @@ def regenerate_assistant_turn(session_id: str, assistant_message_id: int, reply:
             updated_row = conn.execute(
                 "UPDATE messages SET content = %s, quiz = %s, diagram = %s, diagram_engine = %s, reasoning_effort = %s, "
                 "sources = %s, blocks = %s, sql_refs = %s, followups = %s, llm_runner = %s, usage = %s, quiz_answer = NULL, quiz_answered_at = NULL, "
-                "code_reviews = '{}'::jsonb, practice_states = '{}'::jsonb, diagram_job = NULL WHERE id = %s RETURNING id",
+                "code_reviews = %s, practice_states = '{}'::jsonb, diagram_job = NULL WHERE id = %s RETURNING id",
                 (assistant_text, _jsonb(quiz) if quiz is not None else None, diagram, diagram_engine, reasoning_effort,
                  _jsonb(src_list), _jsonb(blk_list), _jsonb(_sql_refs or {}), _jsonb(fu_list), llm_runner,
-                 _jsonb(usage) if usage is not None else None, mid),
+                 _jsonb(usage) if usage is not None else None, _jsonb(carried_cr), mid),
             ).fetchone()
             srow = conn.execute(
                 "UPDATE chat_sessions SET preview = %s, updated_at = now() WHERE id = %s RETURNING title",
@@ -8370,6 +8593,7 @@ _EXPORT_TABLES = (
     "dictation_vocab", "session_recaps", "weekly_reviews", "share_links", "report_shares",
     "notes_sheets", "diagrams",
     "mnemonic_sets", "mnemonic_pegs", "mnemonic_stories",
+    "review_challenges", "attempt_annotations", "understanding_proofs",
 )
 _EXPORT_PRUNE_TABLES = _EXPORT_TABLES
 _SERIAL_TABLES = (
@@ -8380,6 +8604,7 @@ _SERIAL_TABLES = (
     "safety_reports", "doc_citations", "reading_attempts", "audio_lessons", "language_drill_attempts",
     "audiobooks", "audiobook_chapters",
     "mnemonic_sets", "mnemonic_stories",
+    "review_challenges", "attempt_annotations", "understanding_proofs",
     "webhook_deliveries", "busy_blocks", "share_links", "report_shares",
 )
 _RETENTION_CHOICES = (0, 30, 90, 180, 365)

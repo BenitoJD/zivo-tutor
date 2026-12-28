@@ -598,6 +598,15 @@ def _redact_library_item(item: Any) -> Any:
     elif t in ("cloze", "shortanswer", "worked"):
         clean["preview"] = "Practice block (%s). Answer and explanation redacted from previews." % t
         clean["spoiler_redacted"] = True
+    elif t == "codereview":
+        clean["preview"] = "Verification check. Verdict, line numbers, explanation and fix redacted from previews."
+        clean["spoiler_redacted"] = True
+    elif t == "flashcards":
+        clean["preview"] = "Flashcard deck. Card backs redacted from previews."
+        clean["spoiler_redacted"] = True
+    elif t == "mnemonic":
+        clean["preview"] = "Mnemonic story. Peg details redacted from previews."
+        clean["spoiler_redacted"] = True
     return clean
 
 
@@ -887,7 +896,7 @@ async def zivo_get_session(
     """Read a saved Zivo chat and its messages."""
     sid = _session_id(session_id)
     tail = _strict_int(last_messages, "last_messages", minimum=0, maximum=500)
-    data = await _tool_api("GET", "/api/sessions/" + urllib.parse.quote(sid, safe=""))
+    data = await _tool_api("GET", "/api/sessions/" + urllib.parse.quote(sid, safe="") + "?redact=1")
     if not isinstance(data, dict):
         raise ToolError("unexpected response from Zivo session endpoint")
     messages = data.get("messages") if isinstance(data.get("messages"), list) else []
@@ -1538,8 +1547,8 @@ async def zivo_delete_plan_item(
     annotations=_ann(),
 )
 async def zivo_backup_create() -> str:
-    """Create a local verified backup."""
-    data = await _tool_background("/api/ops/async", {"task": "data_backup", "params": {}}, timeout=_api_timeout("chat"))
+    """Create a local verified backup via the scoped automation endpoint."""
+    data = await _tool_background("/api/ops/backup", {}, timeout=_api_timeout("chat"))
     return _json(data if isinstance(data, dict) else {"ok": True})
 
 
@@ -1774,6 +1783,322 @@ async def zivo_learning_lesson(
     return _json(data if isinstance(data, dict) else {"ok": True})
 
 
+_CORE_LEARNING_ACTIONS = (
+    "teachback", "viva_start", "viva_answer", "hint_next", "cloze_check",
+    "pretest_guess", "microscope_answer", "recall_answer", "lost_triage",
+)
+
+
+@mcp.tool(
+    name="zivo_learning_state",
+    title="Read learning state for a session",
+    description="Return the learner's current Lesson Contract state (mode, hints, recall, teachbacks, active viva) for one session.",
+    annotations=_ann(read_only=True),
+)
+async def zivo_learning_state(
+    session_id: Annotated[str, Field(description="Session id from zivo_list_sessions.")] = "",
+) -> str:
+    sid = _valid_session_id(session_id)
+    data = await _tool_api("GET", "/api/learning/state?session_id=" + urllib.parse.quote(sid, safe=""))
+    return _json(data if isinstance(data, dict) else {"ok": True})
+
+
+@mcp.tool(
+    name="zivo_knowledge_spine",
+    title="Read the Knowledge Spine and misconception graph",
+    description="Return the learner's Knowledge Spine graph (mastery nodes, shaky areas, proofs, and recurring misconceptions).",
+    annotations=_ann(read_only=True),
+)
+async def zivo_knowledge_spine(
+    session_id: Annotated[str, Field(description="Session id from zivo_list_sessions.")] = "",
+) -> str:
+    sid = _valid_session_id(session_id)
+    data = await _tool_api("GET", "/api/learning/spine?session_id=" + urllib.parse.quote(sid, safe=""))
+    return _json(data if isinstance(data, dict) else {"ok": True})
+
+
+@mcp.tool(
+    name="zivo_calibration_insights",
+    title="Read calibration metrics, leeches, and 14-day forecast",
+    description=(
+        "Return metacognitive calibration (Sure/Unsure/Guess accuracy, sure_but_wrong_count, Brier score, ECE, "
+        "excluding synthetic 'mark known' skips), leech counts, kind counts, and 14-day due forecast."
+    ),
+    annotations=_ann(read_only=True),
+)
+async def zivo_calibration_insights() -> str:
+    data = await _tool_api("GET", "/api/review/insights")
+    return _json(data if isinstance(data, dict) else {"ok": True})
+
+
+@mcp.tool(
+    name="zivo_proofs_passport",
+    title="List signed understanding proofs and learning passport",
+    description="Return cryptographically signed understanding_proofs (with live FSRS freshness decay) and legacy passport entries.",
+    annotations=_ann(read_only=True),
+)
+async def zivo_proofs_passport() -> str:
+    signed = await _tool_api("GET", "/api/proofs")
+    legacy = await _tool_api("GET", "/api/learning/proofs")
+    return _json({
+        "ok": True,
+        "signed_proofs": (signed or {}).get("proofs", []) if isinstance(signed, dict) else [],
+        "legacy_proofs": (legacy or {}).get("proofs", []) if isinstance(legacy, dict) else [],
+        "passport": (legacy or {}).get("passport", []) if isinstance(legacy, dict) else [],
+    })
+
+
+@mcp.tool(
+    name="zivo_verify_schema",
+    title="Describe Check-the-AI verification domains and defect families",
+    description="Return the unified zivo.verify.v2 schema covering code, claim_citation, and math_derivation domains.",
+    annotations=_ann(read_only=True, idempotent=True),
+)
+async def zivo_verify_schema() -> str:
+    data = await _tool_api("GET", "/api/learning/verify_schema")
+    return _json(data if isinstance(data, dict) else {"ok": True})
+
+
+@mcp.tool(
+    name="zivo_verify_deck",
+    title="Fetch spoiler-safe Check-the-AI cards by domain",
+    description="Return curated verification cards (verdict/targets/explanation withheld) for code, claim_citation, or math_derivation.",
+    annotations=_ann(read_only=True),
+)
+async def zivo_verify_deck(
+    domain: Annotated[str, Field(description="Verification domain: code, claim_citation, or math_derivation.")] = "code",
+    difficulty: Annotated[str, Field(description="Optional difficulty filter: intro, core, or stretch.")] = "",
+    verdict: Annotated[str, Field(description="Optional verdict filter: sound or flawed.")] = "",
+) -> str:
+    dom = str(domain or "code").strip().lower()
+    if dom not in ("code", "claim_citation", "math_derivation", "chart_data", "contract_policy", "agent_output"):
+        raise ToolError("domain must be code, claim_citation, math_derivation, chart_data, contract_policy, or agent_output")
+    params = {"domain": dom}
+    diff = str(difficulty or "").strip().lower()
+    if diff:
+        if diff not in ("intro", "core", "stretch"):
+            raise ToolError("difficulty must be intro, core, or stretch")
+        params["difficulty"] = diff
+    verd = str(verdict or "").strip().lower()
+    if verd:
+        if verd not in ("sound", "flawed", "buggy"):
+            raise ToolError("verdict must be sound or flawed")
+        params["verdict"] = verd
+    data = await _tool_api("GET", "/api/learning/verify_deck?" + urllib.parse.urlencode(params))
+    return _json(data if isinstance(data, dict) else {"ok": True})
+
+
+@mcp.tool(
+    name="zivo_review_attempt",
+    title="Submit a typed review attempt (cloze, shortanswer, worked, codereview)",
+    description="Grade and schedule any typed Learning Ledger item with optional confidence (sure/unsure/guess) and idempotent op_id.",
+    annotations=_ann(),
+)
+async def zivo_review_attempt(
+    item_id: Annotated[int, Field(description="Review item id.", strict=True)] = 0,
+    response: Annotated[dict[str, Any], Field(description="Response payload matching the item kind.")] = {},  # noqa: B006
+    confidence: Annotated[str, Field(description="Optional pre-reveal confidence: sure, unsure, or guess.")] = "",
+    elapsed_ms: Annotated[int, Field(description="Optional response time in milliseconds.", strict=True)] = 0,
+    op_id: Annotated[str, Field(description="Optional idempotency key.")] = "",
+) -> str:
+    iid = _strict_int(item_id, "item_id", minimum=1)
+    if not isinstance(response, dict):
+        raise ToolError("response must be a JSON object")
+    payload: dict[str, Any] = {"item_id": iid, "response": response, "elapsed_ms": _strict_int(elapsed_ms, "elapsed_ms", minimum=0)}
+    conf = str(confidence or "").strip().lower()
+    if conf:
+        if conf not in ("sure", "unsure", "guess"):
+            raise ToolError("confidence must be sure, unsure, or guess")
+        payload["confidence"] = conf
+    if op_id:
+        payload["op_id"] = str(op_id).strip()[:120]
+    data = await _tool_api("POST", "/api/review/attempt", payload)
+    return _json(data if isinstance(data, dict) else {"ok": True})
+
+
+@mcp.tool(
+    name="zivo_oral_recall_grade",
+    title="Grade a closed-book spoken or written explanation",
+    description="Grade a learner's say-it-back recall attempt against a rubric via /api/oral_recall/grade/async.",
+    annotations=_ann(open_world=True),
+)
+async def zivo_oral_recall_grade(
+    topic: Annotated[str, Field(description="Topic being recalled (max 140 characters).")] = "",
+    rubric: Annotated[list[str], Field(description="Key concepts the learner should cover (1-8 items).")] = [],  # noqa: B006
+    transcript: Annotated[str, Field(description="Learner's spoken or typed explanation (max 6000 characters).")] = "",
+) -> str:
+    t = _text(topic, "topic", max_len=140)
+    tr = _text(transcript, "transcript", max_len=6000)
+    if not isinstance(rubric, list) or not (1 <= len(rubric) <= 8):
+        raise ToolError("rubric must be a list of 1 to 8 items")
+    data = await _tool_background(
+        "/api/oral_recall/grade/async",
+        {"topic": t, "rubric": [str(r)[:160] for r in rubric], "transcript": tr},
+        timeout=_api_timeout("chat"),
+    )
+    return _json(data if isinstance(data, dict) else {"ok": True})
+
+
+@mcp.tool(
+    name="zivo_learning_action",
+    title="Run a core pedagogy move (teach-back, viva, hint, pretest, triage)",
+    description="Invoke a curated core learning action on /api/learning/action/async: " + ", ".join(_CORE_LEARNING_ACTIONS) + ".",
+    annotations=_ann(open_world=True),
+)
+async def zivo_learning_action(
+    action: Annotated[str, Field(description="One of: " + ", ".join(_CORE_LEARNING_ACTIONS))] = "",
+    session_id: Annotated[str, Field(description="Optional session id.")] = "",
+    payload: Annotated[dict[str, Any], Field(description="Action parameters.")] = {},  # noqa: B006
+) -> str:
+    act = str(action or "").strip().lower()
+    if act not in _CORE_LEARNING_ACTIONS:
+        raise ToolError("action must be one of: " + ", ".join(_CORE_LEARNING_ACTIONS))
+    if not isinstance(payload, dict):
+        raise ToolError("payload must be a JSON object")
+    body: dict[str, Any] = {"action": act, **payload}
+    if session_id:
+        body["session_id"] = _valid_session_id(session_id)
+    data = await _tool_background("/api/learning/action/async", body, timeout=_api_timeout("chat"))
+    return _json(data if isinstance(data, dict) else {"ok": True})
+
+
+@mcp.tool(
+    name="zivo_say_back_attempt",
+    title="Record a say-it-back review attempt",
+    description="Grade and schedule a spoken/typed explanation for an existing oral review item.",
+    annotations=_ann(),
+)
+async def zivo_say_back_attempt(
+    item_id: Annotated[int, Field(description="Oral review item id.", strict=True)] = 0,
+    text: Annotated[str, Field(description="Learner's explanation (max 6000 characters).")] = "",
+    confidence: Annotated[str, Field(description="Optional confidence: sure, unsure, or guess.")] = "",
+) -> str:
+    iid = _strict_int(item_id, "item_id", minimum=1)
+    txt = _text(text, "text", max_len=6000)
+    body: dict[str, Any] = {"item_id": iid, "text": txt}
+    conf = str(confidence or "").strip().lower()
+    if conf:
+        if conf not in ("sure", "unsure", "guess"):
+            raise ToolError("confidence must be sure, unsure, or guess")
+        body["confidence"] = conf
+    data = await _tool_api("POST", "/api/review/say_back/attempt", body)
+    return _json(data if isinstance(data, dict) else {"ok": True})
+
+
+@mcp.tool(
+    name="zivo_exam_review_misses",
+    title="Send submitted mock-exam misses into spaced review",
+    description="Idempotently add wrong and unanswered questions from a submitted exam into the Learning Ledger.",
+    annotations=_ann(),
+)
+async def zivo_exam_review_misses(
+    exam_id: Annotated[int, Field(description="Submitted exam session id.", strict=True)] = 0,
+) -> str:
+    eid = _strict_int(exam_id, "exam_id", minimum=1)
+    data = await _tool_api("POST", "/api/exams/%d/review-misses" % eid, {})
+    return _json(data if isinstance(data, dict) else {"ok": True})
+
+
+@mcp.tool(
+    name="zivo_issue_challenge",
+    title="Issue a server-stamped closed-book review challenge nonce",
+    description="Start a timed, server-stamped challenge nonce so response latency is measured server-side.",
+    annotations=_ann(),
+)
+async def zivo_issue_challenge(
+    item_id: Annotated[Optional[int], Field(description="Optional review item id.", strict=True)] = None,
+    mode: Annotated[str, Field(description="Challenge mode (default closed_book).")] = "closed_book",
+    prompt: Annotated[str, Field(description="Optional prompt text to hash.")] = "",
+) -> str:
+    body: dict[str, Any] = {"mode": str(mode or "closed_book").strip()[:32], "prompt": str(prompt or "")[:4000]}
+    if item_id is not None:
+        body["item_id"] = _strict_int(item_id, "item_id", minimum=1)
+    data = await _tool_api("POST", "/api/proofs/challenge", body)
+    return _json(data if isinstance(data, dict) else {"ok": True})
+
+
+@mcp.tool(
+    name="zivo_verify_chain",
+    title="Verify review attempt hash-chain integrity",
+    description="Verify SHA-256 prev_hash -> attempt_hash chain integrity across immutable review attempts.",
+    annotations=_ann(read_only=True),
+)
+async def zivo_verify_chain() -> str:
+    data = await _tool_api("GET", "/api/proofs/chain")
+    return _json(data if isinstance(data, dict) else {"ok": True})
+
+
+@mcp.tool(
+    name="zivo_verify_check",
+    title="Grade any multi-domain Check-the-AI card and mint signed proof",
+    description=(
+        "Submit a verdict (sound/flawed), marked unit ids, causal explanation, and confidence across "
+        "code, claim_citation, math_derivation, chart_data, contract_policy, or agent_output. "
+        "Runs the deterministic oracle and auto-mints an Ed25519-signed understanding proof when solved."
+    ),
+    annotations=_ann(),
+)
+async def zivo_verify_check(
+    domain: Annotated[str, Field(description="code, claim_citation, math_derivation, chart_data, contract_policy, or agent_output.")] = "claim_citation",
+    fp: Annotated[str, Field(description="Card fingerprint from zivo_verify_deck.")] = "",
+    card_index: Annotated[Optional[int], Field(description="Optional 0-based curated card index.", strict=True)] = None,
+    verdict_choice: Annotated[str, Field(description="sound or flawed.")] = "",
+    marked_units: Annotated[list[int], Field(description="1-based unit IDs (empty for sound).")] = [],  # noqa: B006
+    explanation: Annotated[str, Field(description="Causal explanation in learner's words (max 1000 chars).")] = "",
+    confidence: Annotated[str, Field(description="Optional pre-reveal confidence: sure, unsure, or guess.")] = "",
+    action: Annotated[str, Field(description="check, repair, or reveal.")] = "check",
+    repair_input: Annotated[str, Field(description="Optional repair submission.")] = "",
+) -> str:
+    dom = str(domain or "").strip().lower()
+    if dom not in ("code", "claim_citation", "math_derivation", "chart_data", "contract_policy", "agent_output"):
+        raise ToolError("invalid verification domain: " + dom)
+    act = str(action or "check").strip().lower()
+    if act not in ("check", "repair", "reveal"):
+        raise ToolError("action must be check, repair, or reveal")
+    body: dict[str, Any] = {
+        "domain": dom,
+        "action": act,
+        "verdict_choice": str(verdict_choice or "").strip().lower(),
+        "marked_units": [int(x) for x in (marked_units or []) if isinstance(x, int) and not isinstance(x, bool)],
+        "explanation": str(explanation or "")[:1000],
+        "confidence": str(confidence or "").strip().lower(),
+        "repair_input": str(repair_input or "")[:1000],
+    }
+    if fp:
+        body["fp"] = str(fp).strip()[:64]
+    if card_index is not None:
+        body["card_index"] = _strict_int(card_index, "card_index", minimum=0)
+    data = await _tool_api("POST", "/api/learning/verify_check", body)
+    return _json(data if isinstance(data, dict) else {"ok": True})
+
+
+@mcp.tool(
+    name="zivo_verify_audit",
+    title="Deterministically audit any pasted AI output (zero LLM cost)",
+    description=(
+        "Parse and deterministically audit pasted AI output across code (AST/SQL), claim_citation (quotes/numbers), "
+        "math_derivation (SymPy), chart_data (numeric recompute), contract_policy (conflict/indemnity lint), "
+        "or agent_output (allowlist/args/scopes/DAG order)."
+    ),
+    annotations=_ann(read_only=True, idempotent=True),
+)
+async def zivo_verify_audit(
+    domain: Annotated[str, Field(description="code, claim_citation, math_derivation, chart_data, contract_policy, or agent_output.")] = "math_derivation",
+    text: Annotated[str, Field(description="Raw AI output to audit (max 12000 chars).")] = "",
+    source_text: Annotated[str, Field(description="Optional source passage, CSV/JSON series, or tool allowlist JSON.")] = "",
+    metadata: Annotated[dict[str, Any], Field(description="Optional metadata (language, title, etc.).")] = {},  # noqa: B006
+) -> str:
+    dom = str(domain or "").strip().lower()
+    if dom not in ("code", "claim_citation", "math_derivation", "chart_data", "contract_policy", "agent_output"):
+        raise ToolError("invalid verification domain: " + dom)
+    txt = _text(text, "text", max_len=12000)
+    body: dict[str, Any] = {"domain": dom, "text": txt, "source_text": str(source_text or "")[:12000]}
+    if isinstance(metadata, dict) and metadata:
+        body["metadata"] = metadata
+    data = await _tool_api("POST", "/api/learning/verify_audit", body)
+    return _json(data if isinstance(data, dict) else {"ok": True})
+
+
 # ── Resources ──────────────────────────────────────────────────────────────
 @mcp.resource("zivo://guide", name="guide", title="Zivo MCP operating guide", description="How LLM clients should operate Zivo: workflows, spoiler rules, tool map and environment notes.", mime_type="text/markdown")
 def resource_guide() -> str:
@@ -1837,13 +2162,23 @@ async def resource_events() -> str:
     return _json(await _resource_api("GET", "/api/events?since=0&limit=100"))
 
 
+@mcp.resource("zivo://calibration", name="calibration", title="Metacognitive calibration and forecast", description="Calibration buckets, Brier score, ECE, sure-but-wrong count, leeches, and 14-day review forecast.", mime_type="application/json")
+async def resource_calibration() -> str:
+    return _json(await _resource_api("GET", "/api/review/insights"))
+
+
+@mcp.resource("zivo://verify/schema", name="verify-schema", title="Check-the-AI verification schema", description="Unified zivo.verify.v2 domains (code, claim_citation, math_derivation), defect families, and contracts.", mime_type="application/json")
+async def resource_verify_schema() -> str:
+    return _json(await _resource_api("GET", "/api/learning/verify_schema"))
+
+
 @mcp.resource("zivo://sessions/{session_id}", name="session", title="Zivo chat session", description="Read one Zivo conversation and its stored messages (may include stored answers; do not spoil them).", mime_type="application/json")
 async def resource_session(session_id: str) -> str:
     try:
         sid = _valid_session_id(session_id)
     except ValueError as exc:
         raise ResourceError(str(exc))
-    return _json(await _resource_api("GET", "/api/sessions/" + urllib.parse.quote(sid, safe="")))
+    return _json(await _resource_api("GET", "/api/sessions/" + urllib.parse.quote(sid, safe="") + "?redact=1"))
 
 
 # ── Prompts ────────────────────────────────────────────────────────────────

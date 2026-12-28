@@ -1,0 +1,74 @@
+# Zivo AGI-Readiness Architecture and Operating Guide
+
+Zivo separates durable human understanding from interchangeable AI generation across four layers:
+
+## 1. Multi-Domain "Check the AI" Verification (`verification_core/`)
+
+Unified verdict-first -> localize -> causal-reason -> repair contract (`zivo.verify.v2`) with deterministic non-LLM oracles and spoiler-safe projection:
+
+| Domain | Unit | Curated Deck | Deterministic Oracle |
+|---|---|---:|---|
+| `code` | line | 18 (Python/JS/SQL) | `python_ast` (`ast.parse`), `sqlite_explain` (`EXPLAIN`) |
+| `claim_citation` | claim | 4 (2 flawed / 2 sound) | `citation_match` (quote & numeric grounding) |
+| `math_derivation` | step | 4 (2 flawed / 2 sound) | `sympy` (step-to-step symbolic equivalence) |
+| `chart_data` | claim | 4 (2 flawed / 2 sound) | `numeric_recompute` (`sum`, `mean`, `delta`, `pct_change`, `pct_vs_pp`) |
+| `contract_policy` | clause | 4 (2 flawed / 2 sound) | `clause_lint` (deadline contradictions & uncapped indemnity) |
+| `agent_output` | step | 4 (2 flawed / 2 sound) | `dag_validator` (tool allowlist, required args, scopes, topological order) |
+
+Endpoints:
+- `GET /api/learning/verify_schema`
+- `GET /api/learning/verify_deck?domain=&difficulty=&verdict=` (spoiler-safe projection)
+- `POST /api/learning/verify_check` (grades card, runs deterministic oracle, auto-mints signed proof when solved)
+- `POST /api/learning/verify_audit` (zero-LLM deterministic parser + oracle audit for pasted AI outputs across all 6 domains)
+- `GET /api/voice/capabilities` (ASR, TTS, and realtime S2S readiness)
+- Web UI: `web/features/agi_verify.js` + `web/features/agi_verify.css` (sidebar **Check the AI** / **Proofs** launchers or `Alt+V`; 4 tabs: **Check the AI**, **Audit AI output**, **Daily loop**, **Signed Proofs**)
+
+Code verification security/concurrency fixes:
+- `feature_practice.py` projects `codereview` blocks through `code_verify.project_block()`.
+- `code_verify.py` scans for secrets in both `pending.kind == 'paste'` and `review_pasted_code()`, preserves real Stage 1 verifier confidence, and routes verification calls through `llm_runtime.py` when `ZIVO_VERIFY_VERIFIER_MODEL` is set.
+- `tutor_harness.py` bounds learning-coach concurrency via `ZIVO_LEARNING_COACH_CONCURRENCY` (default `3`, max `8`).
+- `ledger_db.py` supports `action='fix'` replay, skips `reported` blocks when seeding, excludes `origin='known'` and `self_report` from calibration, and reports `brier_score` and `ece`.
+
+## 2. Verifiable Proof of Human Understanding (Schema v29)
+
+- **Attempt provenance & hash chain:** `review_attempts` carries `origin`, `challenge_id`, `grader_type`, `grader_version`, `rubric_hash`, `evidence_hash`, `server_latency_ms`, `prev_hash`, `attempt_hash`. Live writes in `history_db.record_quiz_answer`, `history_db.record_flashcard_grade`, `history_db.review_quiz_answer`, `ledger_db.attempt`, and `ledger_db.say_back_attempt` chain hashes and update `review_items.fsrs_stability`.
+- **Post-answer confidence audit:** `history_db.set_quiz_confidence` records immutable rows in `attempt_annotations`.
+- **Ed25519 JWS signing (`proof_crypto.py`):** RFC 8037 `EdDSA` JWS envelopes, canonical SHA-256 digests, PII redaction, and FSRS-4.5 retrievability decay (`fresh` / `needs_refresh` / `stale`).
+- **Signed proofs (`proof_service.py`):** durable `understanding_proofs` rows auto-minted from solved `verify_check` cards, non-fallback server-rubric `teachback` (>=70), non-fallback completed `viva` (>=70), and `pi`-graded `say_back` (>=75 without `percent_mismatch`). Unverified self-awards in legacy `prefs.learning.proofs` are tagged `verified: false, trust_tier: "self_report"`.
+- **Public verification endpoints (`feature_sharing.py`):**
+  - `GET /.well-known/jwks.json` (auth-exempt)
+  - `GET /verify/<token>` (HTML or JSON via `?format=json` / `Accept: application/json`, live revocation check against `public.share_registry`, audit log in `public.verification_audit`, DB-backed limiter via `public.rate_limits`)
+  - `GET /api/proofs`, `GET /api/proofs/chain`, `POST /api/proofs/challenge`, `POST /api/proofs/<id>/share` (uses reserved `share_links.kind = 'explain_back'`, enforces minor parental-consent gate via `public.auth_users.is_minor` / `parental_consent_at`).
+
+## 3. Model-Agnostic Runtime & Speech Seams
+
+- **`llm_runtime.py`:** `ModelSpec`, `RuntimeRequest`, `RuntimeResult`, `CircuitBreaker`, `DirectHttpAdapter` (OpenAI-compatible HTTP/JSON), `PiCliAdapter`, and `ModelRouter` with per-role fallback chains.
+- **`speech_adapters.py`:** `AsrAdapter`, `TtsAdapter`, and bidirectional `RealtimeVoiceAdapter` contracts wrapping `cloud_speech.py` (`DEFAULT_SPEECH_ROUTER`).
+- **`tts_cache.py`:** `cache_key()` now includes TTS model and `ZIVO_TTS_INSTRUCT` hash.
+
+## 4. MCP v2 (`zivo_mcp.py` & `api_tokens.py`)
+
+54 tools, 13 static resources (+1 template `zivo://sessions/{session_id}`), and 7 prompts exposing Learning Ledger insights (Brier/ECE/leeches/forecast), typed attempts, all 6 verification domains (including `zivo_verify_check` and zero-LLM `zivo_verify_audit`), Knowledge Spine, signed proofs, core pedagogy moves, oral recall, say-back, exam misses, challenges, and attempt-chain verification. Third parties can verify proofs using `proof_crypto.verify_jws_with_jwks()` against `GET /.well-known/jwks.json`.
+
+## Production Environment Variables
+
+| Variable | Purpose | Default |
+|---|---|---|
+| `ZIVO_PROOF_ED25519_PEM` | Persistent PEM-encoded Ed25519 private key for signing proofs | ephemeral dev key |
+| `ZIVO_PROOF_KEY_FILE` | Alternative path to PEM-encoded Ed25519 private key | unset |
+| `ZIVO_VERIFY_VERIFIER_MODEL` | Independent verifier model to break author/verifier circularity | unset (uses Pi) |
+| `ZIVO_VERIFY_VERIFIER_PROVIDER` | Provider name (`openai`, `openrouter`, `deepinfra`, `gemini`, `ollama`) | `openai` |
+| `ZIVO_VERIFY_VERIFIER_BASE_URL` | Optional custom OpenAI-compatible base URL | provider default |
+| `ZIVO_VERIFY_VERIFIER_KEY_ENV` | Env var name holding the verifier API key | provider default |
+| `ZIVO_VERIFY_CALL_TIMEOUT` | Per-call verification timeout seconds (`0` disables) | `120` |
+| `ZIVO_LEARNING_COACH_CONCURRENCY` | Max concurrent isolated learning-coach subprocesses | `3` |
+
+## 5. Daily-Loop Simplification (Completed)
+
+- **Chat action surface trimmed to 20:** `feature_learning_chat._ACTIONS` exposes only `CORE_ACTIONS` by default; the other 52 experimental actions are opt-in behind `ZIVO_EXTENDED_LEARNING_ACTIONS=1` (HTTP 403 otherwise). Duplicate quiz/planner/classroom/visual clusters are off the default surface.
+- **Server-derived visual answers:** `_act_visual_answer` ignores the client `correct` flag and grades from the server-stored lesson visual (`predict`, `whatif`, `scrub`, `lab` order) before minting a server-graded proof.
+- **One production job runtime (ETA):** all Zivo jobs dispatch through ETA (`job_runner.eta_dispatch_enabled()` is always true); `job_runner` is the tenant durable job ledger/handler facade executed by the ETA bridge. Production roles (`web`, `worker-io`, `worker-cpu`, `scheduler`) never run background job_runner threads.
+- **Voice seam unified:** `speech_adapters.DEFAULT_SPEECH_ROUTER` exposes ASR/TTS/realtime capabilities over `cloud_speech`; `tts_cache.cache_key` includes model and instruct.
+- **One daily loop in the UI:** sidebar primary navigation shows **Learn -> Check the AI -> Defend out loud -> Review before you forget** (`ZivoAgiVerify.mountDailyLoopNav`), while all other workspaces live under **All tools**; daily-loop focus is on by default and hides secondary topbar/drawer chrome and the All tools launcher (toggle it off in the Daily loop tab); the Verification modal mirrors the same four-step loop.
+- **Hard verification timeout:** `ZIVO_VERIFY_CALL_TIMEOUT` defaults to **120 s** (0 disables) and is passed to Pi learning-coach verifier calls and direct-HTTP router calls.
+- **Deadlock-safe code-review attempts:** `ledger_db.attempt` locks the source message row before the review item for code-review attempts, matching `save_code_review -> seed` lock order and preventing messages/review_items inversion deadlocks.

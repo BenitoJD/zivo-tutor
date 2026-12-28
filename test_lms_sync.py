@@ -120,6 +120,12 @@ class LmsDatabaseTests(unittest.TestCase):
         tenant.activate('public', None)
         history_db.init_db()
 
+    @classmethod
+    def tearDownClass(cls):
+        with history_db._raw_connect('public') as conn:
+            conn.execute("DELETE FROM public.tenant_schedules WHERE schema_name = ANY(%s)", ([SCHEMA_L, SCHEMA_M],))
+            conn.commit()
+
     def setUp(self):
         self.env = mock.patch.dict(os.environ, {'ZIVO_LMS_SYNC_INTERVAL': '10800'}, clear=False)
         self.env.start()

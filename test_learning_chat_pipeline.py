@@ -77,6 +77,9 @@ class LearningChatPipelineTests(unittest.TestCase):
 
     def setUp(self):
         self.sid = 'learn-pipe-' + self._testMethodName[:24]
+        env_patch = mock.patch.dict(os.environ, {"ZIVO_EXTENDED_LEARNING_ACTIONS": "1"})
+        env_patch.start()
+        self.addCleanup(env_patch.stop)
         with tutor_app.SESS_LOCK:
             tutor_app.sessions.pop(self.sid, None)
         with history_db._connect() as conn:

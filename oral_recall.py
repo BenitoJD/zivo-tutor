@@ -450,11 +450,15 @@ def parse_pi_grade(raw: Any, rubric: Iterable[Any]) -> Optional[Dict[str, Any]]:
             missed.append(label)
             missed_points.append(entry)
     total = len(expected)
+    rubric_pct = round(len(covered) * 100.0 / total, 1) if total else 0.0
+    percent_mismatch = bool(total and abs(percent_f - rubric_pct) > 15.0)
     return {
         "covered": covered,
         "missed": missed,
         "score": round(percent_f / 100.0, 4),
         "percent": percent_f,
+        "rubric_percent": rubric_pct,
+        "percent_mismatch": percent_mismatch,
         "total": total,
         "covered_count": len(covered),
         "missed_count": len(missed),
@@ -494,6 +498,26 @@ def _resolve_pi_runner(runner: Optional[Callable[..., Any]], force_real: bool = 
         return (runner, True) if callable(runner) else (None, False)
     if callable(_PI_RUNNER):
         return (_PI_RUNNER, True)
+    # Optional direct-HTTP router path when ZIVO_RECALL_MODEL is configured.
+    if os.environ.get("ZIVO_RECALL_MODEL", "").strip():
+        def _http_recall_runner(prompt: str, thinking: Any = None, timeout: Any = 45.0, cancel_event: Any = None):
+            import llm_runtime
+            spec = llm_runtime.ModelSpec(
+                provider=os.environ.get("ZIVO_RECALL_PROVIDER", "openai").strip() or "openai",
+                model=os.environ.get("ZIVO_RECALL_MODEL", "").strip(),
+                api_style="openai_compat",
+                base_url=os.environ.get("ZIVO_RECALL_BASE_URL", "").strip(),
+            )
+            rt = llm_runtime.ModelRouter(chains={"oral_recall": [spec]})
+            res = llm_runtime.run_json_role(
+                "oral_recall", "", prompt, thinking=str(thinking or "low"),
+                timeout=float(timeout or 45.0), cancel_event=cancel_event, router=rt,
+            )
+            if isinstance(res, dict):
+                clean_obj = {k: v for k, v in res.items() if not k.startswith("_")}
+                return json.dumps(clean_obj)
+            return ""
+        return (_http_recall_runner, True)
     mod = sys.modules.get("tutor_harness")
     if mod is None:
         if not (force_real or pi_grading_enabled()):
