@@ -156,7 +156,7 @@ class CitationPersistenceTests(unittest.TestCase):
     def setUp(self):
         tenant.activate("public", None)
         with history_db._connect() as conn:
-            conn.execute("TRUNCATE TABLE documents, document_collections, goal_spaces, goal_space_collections, doc_citations, chat_sessions, messages, jobs, notes_sheets, diagrams RESTART IDENTITY CASCADE")
+            conn.execute("TRUNCATE TABLE documents, document_collections, goal_spaces, goal_space_collections, doc_citations, chat_sessions, messages, notes_sheets, diagrams RESTART IDENTITY CASCADE")
         self.doc = history_db.save_document(
             "bio.txt", "txt",
             "Cells are the basic unit of life and contain organelles.\n\nMitochondria produce ATP through cellular respiration.",
@@ -175,7 +175,7 @@ class CitationPersistenceTests(unittest.TestCase):
 
     def tearDown(self):
         with history_db._connect() as conn:
-            conn.execute("TRUNCATE TABLE documents, document_collections, goal_spaces, goal_space_collections, doc_citations, chat_sessions, messages, jobs, notes_sheets, diagrams RESTART IDENTITY CASCADE")
+            conn.execute("TRUNCATE TABLE documents, document_collections, goal_spaces, goal_space_collections, doc_citations, chat_sessions, messages, notes_sheets, diagrams RESTART IDENTITY CASCADE")
 
     def _citations(self):
         return [

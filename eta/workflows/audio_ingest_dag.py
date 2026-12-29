@@ -14,7 +14,7 @@ from eta.context import get_cancel_event, get_parent_results
 from eta.executions import submit_dag
 from eta.models import EtaExecution, JobPriority, JobWorkload
 from eta.spec import EtaDagEdge, EtaDagNode, EtaDagSpec
-from eta.workflows.common import finish_legacy_job, mark_legacy_running, update_legacy_progress
+from eta.workflows.common import coerce_execution_id, is_terminal_attempt
 
 NODE_NORMALIZE = "zivo.dag.audio.normalize_cpu"
 NODE_TRANSCRIBE = "zivo.dag.audio.transcribe_io"
@@ -32,16 +32,14 @@ def handle_audio_normalize_cpu(payload: Dict[str, Any]) -> Dict[str, Any]:
     mime = str(payload.get("mime") or "")
     raw_sha256 = str(payload.get("raw_sha256") or "")
 
-    mark_legacy_running(schema, job_id)
-    update_legacy_progress(schema, job_id, 5, stage="preparing_audio")
 
     err = audio_ingest.audio_availability_error()
     if err:
-        finish_legacy_job(schema, job_id, "failed", error=err)
         raise RuntimeError(err)
 
     workdir = tempfile.mkdtemp(prefix="zivo_dag_audio_")
     src_tmp = ""
+    completed = False
     try:
         if object_key and (not input_path or not os.path.isfile(input_path)):
             suffix = os.path.splitext(os.path.basename(filename))[1][:12] or ".bin"
@@ -68,7 +66,6 @@ def handle_audio_normalize_cpu(payload: Dict[str, Any]) -> Dict[str, Any]:
 
         norm_path = os.path.join(workdir, "normalized.wav")
         audio_ingest.normalize_to_pcm(input_path, norm_path, duration)
-        update_legacy_progress(schema, job_id, 20, stage="chunking")
         chunk_rows = audio_ingest.chunk_wav_file(
             norm_path, os.path.join(workdir, "chunks"), audio_ingest.CHUNK_SECONDS,
         )
@@ -87,6 +84,7 @@ def handle_audio_normalize_cpu(payload: Dict[str, Any]) -> Dict[str, Any]:
                 "duration": float(chunk_dur),
             })
 
+        completed = True
         return {
             "schema_name": schema,
             "job_id": job_id,
@@ -97,21 +95,19 @@ def handle_audio_normalize_cpu(payload: Dict[str, Any]) -> Dict[str, Any]:
             "duration_sec": round(float(duration), 2),
             "chunks": uploaded,
         }
-    except Exception as exc:
-        finish_legacy_job(schema, job_id, "failed", error=str(exc)[:300])
-        raise
     finally:
         shutil.rmtree(workdir, ignore_errors=True)
-        if input_path and input_path != src_tmp:
-            try:
-                os.remove(input_path)
-            except OSError:
-                pass
-        if object_key:
-            try:
-                object_store.delete(object_key)
-            except Exception:
-                pass
+        if completed or is_terminal_attempt():
+            if input_path and input_path != src_tmp:
+                try:
+                    os.remove(input_path)
+                except OSError:
+                    pass
+            if object_key:
+                try:
+                    object_store.delete(object_key)
+                except Exception:
+                    pass
 
 
 def handle_audio_transcribe_io(payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -131,6 +127,7 @@ def handle_audio_transcribe_io(payload: Dict[str, Any]) -> Dict[str, Any]:
     duration = float(norm.get("duration_sec") or 0.0)
     chunks = list(norm.get("chunks") or [])
     cancel_event = get_cancel_event()
+    completed = False
 
     try:
         # Check dedupe before spending Whisper quota.
@@ -149,7 +146,7 @@ def handle_audio_transcribe_io(payload: Dict[str, Any]) -> Dict[str, Any]:
                     "duration_sec": duration,
                     "chunks": len(chunks),
                 }
-                finish_legacy_job(schema, job_id, "ready", result=res)
+                completed = True
                 return res
 
         results: List[Dict[str, Any]] = []
@@ -169,7 +166,11 @@ def handle_audio_transcribe_io(payload: Dict[str, Any]) -> Dict[str, Any]:
                 "duration": float(ch.get("duration") or 0.0),
                 "result": asr_res if isinstance(asr_res, dict) else {},
             })
-            update_legacy_progress(schema, job_id, 25 + int(65.0 * (i + 1) / total), stage="transcribing")
+            try:
+                from eta.context import update_progress
+                update_progress(25 + int(65.0 * (i + 1) / total), stage="transcribing")
+            except Exception:
+                pass
 
         text, language, model = audio_ingest._stitch_chunks(results)
         if not text.strip():
@@ -208,30 +209,30 @@ def handle_audio_transcribe_io(payload: Dict[str, Any]) -> Dict[str, Any]:
             "language": language or "en",
             "model": model or cloud_speech.asr_model(),
         }
-        finish_legacy_job(schema, job_id, "ready", result=out)
+        completed = True
         return out
-    except Exception as exc:
-        finish_legacy_job(schema, job_id, "failed", error=str(exc)[:300])
-        raise
     finally:
-        for ch in chunks:
-            try:
-                object_store.delete(str(ch["object_key"]))
-            except Exception:
-                pass
+        if completed or is_terminal_attempt() or (cancel_event is not None and cancel_event.is_set()):
+            for ch in chunks:
+                try:
+                    object_store.delete(str(ch["object_key"]))
+                except Exception:
+                    pass
 
 
-def submit_audio_ingest_dag(schema: str, job_id: str, payload: Dict[str, Any], *, conn: Any = None) -> EtaExecution:
+def submit_audio_ingest_dag(schema: str, job_id: str, payload: Dict[str, Any], *, conn: Any = None,
+                            execution_id: Any = None, dedupe_key: str = "") -> EtaExecution:
     base = dict(payload or {})
     base["schema_name"] = schema
     base["job_id"] = job_id
     spec = EtaDagSpec(
-        name=f"audio_ingest:{job_id[:12]}",
+        name=f"zivo.audio_ingest:{job_id[:12]}",
         priority=JobPriority.MEDIUM,
         nodes=[
             EtaDagNode(key="normalize", name=NODE_NORMALIZE, payload=base, workload=JobWorkload.cpu, max_attempts=2),
-            EtaDagNode(key="transcribe", name=NODE_TRANSCRIBE, payload={"schema_name": schema, "job_id": job_id}, workload=JobWorkload.io, max_attempts=2),
+            EtaDagNode(key="transcribe", name=NODE_TRANSCRIBE, payload={"schema_name": schema, "job_id": job_id}, workload=JobWorkload.io, max_attempts=2, dedupe_key=dedupe_key or None),
         ],
         edges=[EtaDagEdge("normalize", "transcribe")],
     )
-    return submit_dag(spec=spec, conn=conn, schema_name=schema)
+    return submit_dag(spec=spec, conn=conn, schema_name=schema,
+                      execution_id=coerce_execution_id(job_id, execution_id))

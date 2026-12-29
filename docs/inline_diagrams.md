@@ -18,7 +18,7 @@ It only qualifies when all of these are true:
 - The request matches an explanation or visual request: explain, teach me, help me understand, walk me through, show me how, how something works or forms, why questions, what happens, process or cycle or structure of, differences between, compare with, similarities, `X vs Y`, or learn or understand about.
 - The reply is substantive (at least 12 words and 60 characters), does not end as a clarifying question, and is not a quiz-only or meta clarification request such as "Quiz me on..." or "Why did you say that?".
 - The reply has no valid diagram, no diagram marker, no pictorial study block (`flowchart`, `mindmap`, `timeline`, `compare`, `graph`, `worked`, `steps`), no attachments, and no diagram in the last two turns.
-- Pi illustration is enabled and allowed for the tenant, Pi is available, and the daily diagram quota allows one more job. The job is persisted and linked to the assistant message exactly like a model-emitted diagram, so history and the job runner stay consistent.
+- Pi illustration is enabled and allowed for the tenant, Pi is available, and the daily diagram quota allows one more job. The job is persisted and linked to the assistant message exactly like a model-emitted diagram, so history and the native ETA job service stay consistent.
 - `ZIVO_AUTO_DIAGRAM` is on (default `1`). Set `ZIVO_AUTO_DIAGRAM=0` to keep only model-emitted diagrams.
 
 When the model emits a `[[DIAGRAM]]` block or a diagram marker, the automatic fallback steps aside so one diagram is never queued twice.

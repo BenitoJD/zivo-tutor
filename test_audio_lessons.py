@@ -9,8 +9,10 @@ from unittest import mock
 os.environ['ZIVO_DATABASE_URL'] = 'postgresql:///zivo_ws_c'
 
 import audio_lessons
+import eta_test_support
 import feature_voice
 import history_db
+import job_service
 import tenant
 
 DASHES = ('\u2012', '\u2013', '\u2014', '\u2015', '\u2212')
@@ -270,17 +272,17 @@ class AudioLessonRouteTests(unittest.TestCase):
         self.assertEqual(self._post('/api/audio_lessons', {'source_kind': 'bad', 'text': 'x' * 100}).sent[0], 400)
         self.assertEqual(self._post('/api/audio_lessons/999999/retry', {}).sent[0], 404)
 
-    def test_audio_lesson_job_runner_and_resume_skips_completed_segments(self):
-        import job_runner
-        job_runner.reset_for_tests()
-        self.addCleanup(job_runner.reset_for_tests)
+    def test_audio_lesson_eta_and_resume_skips_completed_segments(self):
+        eta_test_support.clear_eta_tables()
+        stop, threads = eta_test_support.start_workers(clear_pending=False)
         synth_calls = []
 
         def fake_synth(text, *, voice, lang, speed=1.0):
             synth_calls.append(text)
             return {'audio_b64': wav_b64(), 'adur': 1.0, 'secs': 0.01, 'key': 'k%d' % len(synth_calls), 'timing': None}
 
-        # Create a lesson via API without mocking start_background_synthesis so it queues via job_runner.
+        self.addCleanup(eta_test_support.stop_workers, stop, threads)
+        # Create a lesson via API without mocking start_background_synthesis so it queues via native ETA.
         with mock.patch.object(audio_lessons, 'synthesize_text', side_effect=fake_synth):
             h = self._post('/api/audio_lessons', {
                 'source_kind': 'text',
@@ -299,7 +301,7 @@ class AudioLessonRouteTests(unittest.TestCase):
         self.assertIsNotNone(lesson)
         self.assertEqual(lesson['status'], 'ready', lesson)
         self.assertTrue(synth_calls)
-        jobs = job_runner.list_jobs('public', kind='audio_lesson', limit=5)
+        jobs = job_service.list_jobs('public', kind='audio_lesson', limit=5)
         self.assertTrue(any(j['status'] == 'ready' and (j.get('result') or {}).get('lesson_id') == lid for j in jobs), jobs)
 
         # Resume path: mark back to generating with first segment already populated, ensure no duplicate TTS call.

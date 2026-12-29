@@ -19,7 +19,9 @@ topology with 2026 upgrades:
   base backups to an **off-VPS** S3/R2 bucket.
 - **SeaweedFS** (`platform/seaweedfs/`): Apache 2.0 S3-compatible object store.
 - **Traefik + cert-manager** (`platform/edge/`): Let's Encrypt TLS, security
-  headers, `1 GB` upload ceiling, and `600s` SSE read/idle timeouts.
+  headers, `1 GB` upload ceiling, and `600s` SSE read/idle timeouts. The
+  `zivo-app` Service also sets Traefik sticky-cookie annotations so in-memory
+  realtime listening streams stay on one web pod.
 - **NetworkPolicies** (`platform/network-policies/`): default-deny ingress with
   explicit least-privilege allowances.
 - **ArgoCD `ApplicationSet`** (`argocd/prod/zivo-appset.yaml`): two-stage

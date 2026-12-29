@@ -18,9 +18,10 @@ from unittest import mock
 os.environ.setdefault("ZIVO_DATABASE_URL", "postgresql:///zivo_tutor_test")
 
 import audiobooks
+import eta_test_support
 import feature_audiobooks
 import history_db
-import job_runner
+import job_service
 import tenant
 import tutor_app
 import tutor_harness
@@ -378,8 +379,12 @@ class AudiobookLibraryTests(unittest.TestCase):
             tenant.reset(tokens)
         history_db._ensure_auth_tables(force=True)
         cls._old_dir = os.environ.get("ZIVO_AUDIOBOOK_DIR")
+        cls._old_obj_dir = os.environ.get("ZIVO_OBJECT_STORE_DIR")
+        cls._old_s3 = os.environ.get("ZIVO_S3_BUCKET")
         cls.tmp_dir = tempfile.mkdtemp(prefix="zivo-abk-test-")
         os.environ["ZIVO_AUDIOBOOK_DIR"] = cls.tmp_dir
+        os.environ.pop("ZIVO_S3_BUCKET", None)
+        os.environ["ZIVO_OBJECT_STORE_DIR"] = os.path.join(cls.tmp_dir, "objects")
 
     @classmethod
     def tearDownClass(cls):
@@ -387,6 +392,12 @@ class AudiobookLibraryTests(unittest.TestCase):
             os.environ.pop("ZIVO_AUDIOBOOK_DIR", None)
         else:
             os.environ["ZIVO_AUDIOBOOK_DIR"] = cls._old_dir
+        if cls._old_obj_dir is None:
+            os.environ.pop("ZIVO_OBJECT_STORE_DIR", None)
+        else:
+            os.environ["ZIVO_OBJECT_STORE_DIR"] = cls._old_obj_dir
+        if cls._old_s3 is not None:
+            os.environ["ZIVO_S3_BUCKET"] = cls._old_s3
         shutil.rmtree(cls.tmp_dir, ignore_errors=True)
         try:
             with history_db._raw_connect("public") as conn:
@@ -403,7 +414,8 @@ class AudiobookLibraryTests(unittest.TestCase):
 
     def setUp(self):
         self._tokens = tenant.activate(self.schema, None)
-        audiobooks.register_job_handlers()
+        eta_test_support.clear_eta_tables()
+        self._worker_stop, self._worker_threads = eta_test_support.start_workers(clear_pending=False)
         self._synth_patch = mock.patch.object(audiobooks, "synthesize_text", side_effect=self._fake_synth)
         self.synth_mock = self._synth_patch.start()
         self.addCleanup(self._synth_patch.stop)
@@ -415,6 +427,8 @@ class AudiobookLibraryTests(unittest.TestCase):
             base.commit()
 
     def tearDown(self):
+        eta_test_support.stop_workers(self._worker_stop, self._worker_threads)
+        eta_test_support.clear_eta_tables()
         tenant.reset(self._tokens)
 
     def _fake_synth(self, text, *, voice, lang, speed=1.0):
@@ -891,7 +905,7 @@ class AudiobookLibraryTests(unittest.TestCase):
 
         with mock.patch.object(audiobooks, "synthesize_text", side_effect=synth), \
              mock.patch.object(audiobooks, "_CHAPTER_RETRY_SLEEP", lambda *_: None):
-            with self.assertRaises(job_runner.JobFailed):
+            with self.assertRaises(job_service.JobFailed):
                 audiobooks.run_build(bid, None)
             failed = audiobooks.get_book(bid)
             self.assertEqual(failed["status"], "failed")
@@ -937,7 +951,7 @@ class AudiobookLibraryTests(unittest.TestCase):
                                       chapters=[{"title": "Chapter 1", "text": _book_text("Active")}])
         bid = int(book["id"])
         audiobooks.update_book(bid, job_id="active-job-id")
-        with mock.patch.object(job_runner, "get", return_value={"id": "active-job-id", "status": "running"}), \
+        with mock.patch.object(job_service, "get", return_value={"id": "active-job-id", "status": "running"}), \
              mock.patch.object(audiobooks, "submit_build_job", side_effect=AssertionError("must not submit duplicate")):
             job = audiobooks.start_job_for_book(bid)
         self.assertEqual(job["id"], "active-job-id")

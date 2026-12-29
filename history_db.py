@@ -60,7 +60,7 @@ import tenant
 import selection_actions
 
 DEFAULT_DATABASE_URL = "postgresql:///zivo_tutor"
-SCHEMA_VERSION = 29
+SCHEMA_VERSION = 30
 DOC_MAX_ITEMS_DEFAULT = 200
 DOC_MAX_CHARS_DEFAULT = 20_000_000
 BLOCK_TYPES = ("flowchart", "mindmap", "timeline", "compare", "terms", "steps", "flashcards", "codereview", "cloze", "shortanswer", "worked", "graph", "sql", "mnemonic")
@@ -732,35 +732,6 @@ _SCHEMA_WAVES = (
         "CREATE INDEX IF NOT EXISTS idx_weekly_reviews_goal_week ON weekly_reviews (goal_space_id, week_start DESC, id DESC)",
         "CREATE INDEX IF NOT EXISTS idx_session_recaps_created ON session_recaps (created_at DESC, id DESC)",
         """
-        CREATE TABLE IF NOT EXISTS jobs (
-            id TEXT PRIMARY KEY,
-            kind TEXT NOT NULL CHECK (kind IN ('diagram','notes_generate','diagram_studio_generate','diagram_studio_refine','pregen_hint','audio_ingest','audio_lesson')),
-            status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','running','ready','failed','cancelled')),
-            priority SMALLINT NOT NULL DEFAULT 0,
-            progress SMALLINT NOT NULL DEFAULT 0 CHECK (progress BETWEEN 0 AND 100),
-            payload JSONB NOT NULL DEFAULT '{}'::jsonb,
-            result JSONB,
-            error TEXT NOT NULL DEFAULT '',
-            cancel_requested BOOLEAN NOT NULL DEFAULT FALSE,
-            attempts INTEGER NOT NULL DEFAULT 0,
-            max_attempts INTEGER NOT NULL DEFAULT 1,
-            owner_boot TEXT NOT NULL DEFAULT '',
-            session_id TEXT,
-            message_id BIGINT,
-            dedupe_key TEXT,
-            deadline_at TIMESTAMPTZ,
-            created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-            started_at TIMESTAMPTZ,
-            finished_at TIMESTAMPTZ,
-            updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-        )
-        """,
-        "CREATE INDEX IF NOT EXISTS idx_jobs_pending ON jobs (priority DESC, created_at ASC, id ASC) WHERE status = 'pending'",
-        "CREATE INDEX IF NOT EXISTS idx_jobs_deadline ON jobs (status, deadline_at) WHERE status IN ('pending','running')",
-        "CREATE INDEX IF NOT EXISTS idx_jobs_kind_created ON jobs (kind, created_at DESC)",
-        "CREATE INDEX IF NOT EXISTS idx_jobs_updated ON jobs (updated_at)",
-        "CREATE UNIQUE INDEX IF NOT EXISTS idx_jobs_dedupe ON jobs (kind, dedupe_key) WHERE dedupe_key IS NOT NULL",
-        """
         CREATE TABLE IF NOT EXISTS client_ops (
             op_id TEXT PRIMARY KEY,
             kind TEXT NOT NULL DEFAULT '',
@@ -983,32 +954,6 @@ _SCHEMA_WAVES = (
         )
         """,
         "CREATE INDEX IF NOT EXISTS idx_mcq_job_batches_pack ON mcq_job_batches (pack_id, run_seq)",
-        "ALTER TABLE jobs ADD COLUMN IF NOT EXISTS stage TEXT NOT NULL DEFAULT ''",
-        "ALTER TABLE jobs ADD COLUMN IF NOT EXISTS detail JSONB NOT NULL DEFAULT '{}'::jsonb",
-        "ALTER TABLE jobs ADD COLUMN IF NOT EXISTS resume_count INTEGER NOT NULL DEFAULT 0",
-        "ALTER TABLE jobs ADD COLUMN IF NOT EXISTS lease_owner TEXT NOT NULL DEFAULT ''",
-        "ALTER TABLE jobs ADD COLUMN IF NOT EXISTS lease_expires_at TIMESTAMPTZ",
-        "ALTER TABLE jobs ADD COLUMN IF NOT EXISTS lease_heartbeat_at TIMESTAMPTZ",
-        """DO $$
-        DECLARE c record;
-        BEGIN
-            IF NOT EXISTS (
-                SELECT 1 FROM pg_constraint
-                WHERE conrelid = 'jobs'::regclass AND conname = 'jobs_kind_v22'
-            ) THEN
-                FOR c IN
-                    SELECT conname FROM pg_constraint
-                    WHERE conrelid = 'jobs'::regclass AND contype = 'c'
-                      AND pg_get_constraintdef(oid) LIKE '%kind%'
-                      AND pg_get_constraintdef(oid) NOT LIKE '%status%'
-                LOOP
-                    EXECUTE format('ALTER TABLE jobs DROP CONSTRAINT %I', c.conname);
-                END LOOP;
-                ALTER TABLE jobs ADD CONSTRAINT jobs_kind_v22 CHECK (kind IN
-                    ('diagram','notes_generate','diagram_studio_generate','diagram_studio_refine',
-                     'pregen_hint','audio_ingest','audio_lesson','mcq_generate'));
-            END IF;
-        END $$""",
     )),
     (23, (
         "ALTER TABLE messages ADD COLUMN IF NOT EXISTS followups JSONB NOT NULL DEFAULT '[]'::jsonb",
@@ -1070,49 +1015,6 @@ _SCHEMA_WAVES = (
         """,
         "CREATE INDEX IF NOT EXISTS idx_audiobook_chapters_book ON audiobook_chapters (audiobook_id, idx)",
         "CREATE INDEX IF NOT EXISTS idx_audiobook_chapters_status ON audiobook_chapters (status)",
-        """DO $$
-        DECLARE c record;
-        BEGIN
-            IF NOT EXISTS (
-                SELECT 1 FROM pg_constraint
-                WHERE conrelid = 'jobs'::regclass AND conname = 'jobs_kind_v24'
-            ) THEN
-                FOR c IN
-                    SELECT conname FROM pg_constraint
-                    WHERE conrelid = 'jobs'::regclass AND contype = 'c'
-                      AND pg_get_constraintdef(oid) LIKE '%kind%'
-                      AND pg_get_constraintdef(oid) NOT LIKE '%status%'
-                LOOP
-                    EXECUTE format('ALTER TABLE jobs DROP CONSTRAINT %I', c.conname);
-                END LOOP;
-                ALTER TABLE jobs ADD CONSTRAINT jobs_kind_v24 CHECK (kind IN
-                    ('diagram','notes_generate','diagram_studio_generate','diagram_studio_refine',
-                     'pregen_hint','audio_ingest','audio_lesson','mcq_generate','audiobook_build'));
-            END IF;
-        END $$""",
-    )),
-    (25, (
-        """DO $$
-        DECLARE c record;
-        BEGIN
-            IF NOT EXISTS (
-                SELECT 1 FROM pg_constraint
-                WHERE conrelid = 'jobs'::regclass AND conname = 'jobs_kind_v25'
-            ) THEN
-                FOR c IN
-                    SELECT conname FROM pg_constraint
-                    WHERE conrelid = 'jobs'::regclass AND contype = 'c'
-                      AND pg_get_constraintdef(oid) LIKE '%kind%'
-                      AND pg_get_constraintdef(oid) NOT LIKE '%status%'
-                LOOP
-                    EXECUTE format('ALTER TABLE jobs DROP CONSTRAINT %I', c.conname);
-                END LOOP;
-                ALTER TABLE jobs ADD CONSTRAINT jobs_kind_v25 CHECK (kind IN
-                    ('diagram','notes_generate','diagram_studio_generate','diagram_studio_refine',
-                     'pregen_hint','audio_ingest','audio_lesson','mcq_generate','audiobook_build',
-                     'quiz_pack_generate'));
-            END IF;
-        END $$""",
     )),
     (27, (
         "ALTER TABLE answer_cache ADD COLUMN IF NOT EXISTS learning_path JSONB",
@@ -1172,23 +1074,6 @@ _SCHEMA_WAVES = (
                 END LOOP;
                 ALTER TABLE review_items ADD CONSTRAINT review_items_kind_v28
                     CHECK (kind IN ('quiz','flashcard','cloze','shortanswer','worked','codereview','oral','mnemonic'));
-            END IF;
-            IF NOT EXISTS (
-                SELECT 1 FROM pg_constraint
-                WHERE conrelid = 'jobs'::regclass AND conname = 'jobs_kind_v28'
-            ) THEN
-                FOR c IN
-                    SELECT conname FROM pg_constraint
-                    WHERE conrelid = 'jobs'::regclass AND contype = 'c'
-                      AND pg_get_constraintdef(oid) LIKE '%kind%'
-                      AND pg_get_constraintdef(oid) NOT LIKE '%status%'
-                LOOP
-                    EXECUTE format('ALTER TABLE jobs DROP CONSTRAINT %I', c.conname);
-                END LOOP;
-                ALTER TABLE jobs ADD CONSTRAINT jobs_kind_v28 CHECK (kind IN
-                    ('diagram','notes_generate','diagram_studio_generate','diagram_studio_refine',
-                     'pregen_hint','audio_ingest','audio_lesson','mcq_generate','audiobook_build',
-                     'quiz_pack_generate','mnemonic_weave'));
             END IF;
         END $$""",
     )),
@@ -1297,6 +1182,11 @@ _SCHEMA_WAVES = (
             END IF;
         END $$""",
     )),
+    (30, (
+        # Remove legacy durable jobs table and keep ETA execution ids on audio lessons.
+        "DROP TABLE IF EXISTS jobs",
+        "ALTER TABLE audio_lessons ADD COLUMN IF NOT EXISTS job_id TEXT NOT NULL DEFAULT ''",
+    )),
 )
 
 
@@ -1338,23 +1228,6 @@ _PUBLIC_SCHEMA_WAVES = (
     (22, (
         "ALTER TABLE public.auth_usage ADD COLUMN IF NOT EXISTS mcq_calls INTEGER NOT NULL DEFAULT 0",
         """
-        CREATE TABLE IF NOT EXISTS public.job_queue (
-            job_id TEXT PRIMARY KEY,
-            schema_name TEXT NOT NULL,
-            kind TEXT NOT NULL,
-            status TEXT NOT NULL DEFAULT 'pending',
-            priority SMALLINT NOT NULL DEFAULT 0,
-            lease_owner TEXT NOT NULL DEFAULT '',
-            lease_expires_at TIMESTAMPTZ,
-            payload JSONB NOT NULL DEFAULT '{}'::jsonb,
-            created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-            updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-        )
-        """,
-        "CREATE INDEX IF NOT EXISTS idx_job_queue_pending ON public.job_queue (status, priority DESC, created_at ASC, job_id ASC)",
-        "CREATE INDEX IF NOT EXISTS idx_job_queue_lease ON public.job_queue (status, lease_expires_at)",
-        "CREATE INDEX IF NOT EXISTS idx_job_queue_schema_kind ON public.job_queue (schema_name, kind, status)",
-        """
         CREATE TABLE IF NOT EXISTS public.rate_limits (
             bucket TEXT NOT NULL,
             scope_key TEXT NOT NULL,
@@ -1364,25 +1237,6 @@ _PUBLIC_SCHEMA_WAVES = (
         )
         """,
         "CREATE INDEX IF NOT EXISTS idx_rate_limits_window ON public.rate_limits (window_start)",
-    )),
-    (25, (
-        "ALTER TABLE public.job_queue ADD COLUMN IF NOT EXISTS lane TEXT NOT NULL DEFAULT 'fast'",
-        "ALTER TABLE public.job_queue ADD COLUMN IF NOT EXISTS available_at TIMESTAMPTZ NOT NULL DEFAULT now()",
-        "CREATE INDEX IF NOT EXISTS idx_job_queue_pending_active ON public.job_queue (priority DESC, created_at ASC, job_id ASC) WHERE status = 'pending'",
-        "CREATE INDEX IF NOT EXISTS idx_job_queue_lane_claim ON public.job_queue (lane, priority DESC, available_at ASC, created_at ASC, job_id ASC) WHERE status = 'pending'",
-        "CREATE INDEX IF NOT EXISTS idx_job_queue_terminal_updated ON public.job_queue (updated_at) WHERE status IN ('ready', 'failed', 'cancelled')",
-        """
-        CREATE TABLE IF NOT EXISTS public.worker_heartbeats (
-            worker_id TEXT PRIMARY KEY,
-            hostname TEXT NOT NULL DEFAULT '',
-            pid INTEGER NOT NULL DEFAULT 0,
-            lanes TEXT NOT NULL DEFAULT 'all',
-            concurrency INTEGER NOT NULL DEFAULT 0,
-            active_jobs INTEGER NOT NULL DEFAULT 0,
-            updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-        )
-        """,
-        "CREATE INDEX IF NOT EXISTS idx_worker_heartbeats_updated ON public.worker_heartbeats (updated_at)",
     )),
     (26, (
         """
@@ -1424,6 +1278,10 @@ _PUBLIC_SCHEMA_WAVES = (
         )
         """,
         "CREATE INDEX IF NOT EXISTS idx_verification_audit_token ON public.verification_audit (token_hash, verified_at DESC)",
+    )),
+    (30, (
+        "DROP TABLE IF EXISTS public.job_queue",
+        "DROP TABLE IF EXISTS public.worker_heartbeats",
     )),
 )
 
@@ -8582,7 +8440,7 @@ _EXPORT_TABLES = (
     "quiz_packs",
     "chat_sessions", "messages", "saved_selections", "safety_reports", "doc_citations",
     "review_items", "review_attempts", "review_sync_state",
-    "writing_reviews", "reading_attempts", "jobs", "client_ops",
+    "writing_reviews", "reading_attempts", "client_ops",
     "audio_lessons", "language_drill_attempts",
     "audiobooks", "audiobook_chapters",
     "session_documents", "question_bank", "quiz_pack_items", "mcq_job_batches",

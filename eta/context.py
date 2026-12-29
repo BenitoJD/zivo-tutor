@@ -4,6 +4,7 @@ from __future__ import annotations
 import threading
 import uuid
 from contextvars import ContextVar, Token
+from datetime import datetime
 from typing import Any, Dict, Optional
 
 from eta.db import eta_session
@@ -12,6 +13,8 @@ _CurrentJobId: ContextVar[Optional[uuid.UUID]] = ContextVar("eta_current_job_id"
 _CurrentLeaseId: ContextVar[Optional[uuid.UUID]] = ContextVar("eta_current_lease_id", default=None)
 _CurrentSchema: ContextVar[str] = ContextVar("eta_current_schema", default="public")
 _CurrentCancelEvent: ContextVar[Optional[threading.Event]] = ContextVar("eta_current_cancel_event", default=None)
+_CurrentDeadlineAt: ContextVar[Optional[datetime]] = ContextVar("eta_current_deadline_at", default=None)
+_CurrentTimeoutEvent: ContextVar[Optional[threading.Event]] = ContextVar("eta_current_timeout_event", default=None)
 
 
 def coerce_uuid(value: str | uuid.UUID) -> uuid.UUID:
@@ -26,20 +29,26 @@ def set_job_context(
     lease_id: Optional[str | uuid.UUID] = None,
     schema_name: str = "public",
     cancel_event: Optional[threading.Event] = None,
-) -> tuple[Token, Token, Token, Token]:
+    deadline_at: Optional[datetime] = None,
+    timeout_event: Optional[threading.Event] = None,
+) -> tuple[Token, Token, Token, Token, Token, Token]:
     t_job = _CurrentJobId.set(coerce_uuid(job_id) if job_id is not None else None)
     t_lease = _CurrentLeaseId.set(coerce_uuid(lease_id) if lease_id is not None else None)
     t_schema = _CurrentSchema.set(str(schema_name or "public"))
     t_cancel = _CurrentCancelEvent.set(cancel_event)
-    return (t_job, t_lease, t_schema, t_cancel)
+    t_deadline = _CurrentDeadlineAt.set(deadline_at)
+    t_timeout = _CurrentTimeoutEvent.set(timeout_event)
+    return (t_job, t_lease, t_schema, t_cancel, t_deadline, t_timeout)
 
 
-def reset_job_context(tokens: tuple[Token, Token, Token, Token]) -> None:
-    t_job, t_lease, t_schema, t_cancel = tokens
+def reset_job_context(tokens: tuple[Token, Token, Token, Token, Token, Token]) -> None:
+    t_job, t_lease, t_schema, t_cancel, t_deadline, t_timeout = tokens
     _CurrentJobId.reset(t_job)
     _CurrentLeaseId.reset(t_lease)
     _CurrentSchema.reset(t_schema)
     _CurrentCancelEvent.reset(t_cancel)
+    _CurrentDeadlineAt.reset(t_deadline)
+    _CurrentTimeoutEvent.reset(t_timeout)
 
 
 def get_current_job_id() -> Optional[uuid.UUID]:
@@ -58,9 +67,46 @@ def get_cancel_event() -> Optional[threading.Event]:
     return _CurrentCancelEvent.get()
 
 
+def get_deadline_at() -> Optional[datetime]:
+    return _CurrentDeadlineAt.get()
+
+
+def get_timeout_event() -> Optional[threading.Event]:
+    return _CurrentTimeoutEvent.get()
+
+
+def is_timed_out() -> bool:
+    ev = _CurrentTimeoutEvent.get()
+    return bool(ev is not None and ev.is_set())
+
+
 def is_cancelled() -> bool:
     ev = _CurrentCancelEvent.get()
     return bool(ev is not None and ev.is_set())
+
+
+def update_progress(percent: int, *, stage: str = "", detail: Optional[Dict[str, Any]] = None) -> None:
+    """Persist lightweight progress metadata on the currently running ETA job."""
+    jid = get_current_job_id()
+    if jid is None:
+        return
+    try:
+        from psycopg.types.json import Jsonb
+        with eta_session() as active:
+            with active.transaction():
+                active.execute(
+                    "UPDATE public.eta_jobs SET progress = %s, stage = COALESCE(%s, stage), "
+                    "detail = COALESCE(%s, detail), updated_at = now() "
+                    "WHERE id = %s AND status = 'running'",
+                    (
+                        max(0, min(100, int(percent))),
+                        str(stage or "")[:80] or None,
+                        Jsonb(dict(detail)) if isinstance(detail, dict) else None,
+                        jid,
+                    ),
+                )
+    except Exception:
+        pass
 
 
 def get_parent_results(

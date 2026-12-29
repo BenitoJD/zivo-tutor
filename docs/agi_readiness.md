@@ -54,7 +54,7 @@ Code verification security/concurrency fixes:
 
 | Variable | Purpose | Default |
 |---|---|---|
-| `ZIVO_PROOF_ED25519_PEM` | Persistent PEM-encoded Ed25519 private key for signing proofs | ephemeral dev key |
+| `ZIVO_PROOF_ED25519_PEM` | Persistent PEM-encoded Ed25519 private key for signing proofs | shared Postgres key (`public.proof_signing_keys`) across web/worker pods; ephemeral only if DB unavailable |
 | `ZIVO_PROOF_KEY_FILE` | Alternative path to PEM-encoded Ed25519 private key | unset |
 | `ZIVO_VERIFY_VERIFIER_MODEL` | Independent verifier model to break author/verifier circularity | unset (uses Pi) |
 | `ZIVO_VERIFY_VERIFIER_PROVIDER` | Provider name (`openai`, `openrouter`, `deepinfra`, `gemini`, `ollama`) | `openai` |
@@ -67,7 +67,7 @@ Code verification security/concurrency fixes:
 
 - **Chat action surface trimmed to 20:** `feature_learning_chat._ACTIONS` exposes only `CORE_ACTIONS` by default; the other 52 experimental actions are opt-in behind `ZIVO_EXTENDED_LEARNING_ACTIONS=1` (HTTP 403 otherwise). Duplicate quiz/planner/classroom/visual clusters are off the default surface.
 - **Server-derived visual answers:** `_act_visual_answer` ignores the client `correct` flag and grades from the server-stored lesson visual (`predict`, `whatif`, `scrub`, `lab` order) before minting a server-graded proof.
-- **One production job runtime (ETA):** all Zivo jobs dispatch through ETA (`job_runner.eta_dispatch_enabled()` is always true); `job_runner` is the tenant durable job ledger/handler facade executed by the ETA bridge. Production roles (`web`, `worker-io`, `worker-cpu`, `scheduler`) never run background job_runner threads.
+- **One production job runtime (ETA):** all Zivo background work submits through `job_service` as native ETA executions/DAGs (`zivo.<kind>:<suffix>`) executed only by `worker-io`, `worker-cpu`, and `scheduler`. There is no legacy tenant `jobs`/`job_queue` ledger or in-process job runner.
 - **Voice seam unified:** `speech_adapters.DEFAULT_SPEECH_ROUTER` exposes ASR/TTS/realtime capabilities over `cloud_speech`; `tts_cache.cache_key` includes model and instruct.
 - **One daily loop in the UI:** sidebar primary navigation shows **Learn -> Check the AI -> Defend out loud -> Review before you forget** (`ZivoAgiVerify.mountDailyLoopNav`), while all other workspaces live under **All tools**; daily-loop focus is on by default and hides secondary topbar/drawer chrome and the All tools launcher (toggle it off in the Daily loop tab); the Verification modal mirrors the same four-step loop.
 - **Hard verification timeout:** `ZIVO_VERIFY_CALL_TIMEOUT` defaults to **120 s** (0 disables) and is passed to Pi learning-coach verifier calls and direct-HTTP router calls.

@@ -207,6 +207,10 @@ class VoicePureTests(unittest.TestCase):
             self.assertIn(needle, html, needle)
         self.assertIn("return !!(typeof listenState !== 'undefined' && listenState && (listenState.playing || listenState.loading));", html)
         self.assertNotIn('(listenState.playing || listenState.loading || listenState.paused)', html)
+        # Async TTS rejection paths must settle ack state and clear Listen loading instead of hanging.
+        self.assertIn("if (!window.ZivoEta || typeof window.ZivoEta.ttsAsync !== 'function') { done(false); return; }", html)
+        self.assertIn("}).catch(function () { done(false); });", html)
+        self.assertIn("} catch (e) {\n    res = { ok: false, status: 0, data: { ok: false, error: (e && e.message) ? String(e.message) : 'Voice is unavailable right now.' } };", html)
         # Hands-free/Listen hardening: outcomes gate re-arm, same-state never triggers
         # voice-state scheduling, mic failures hold off retries, loading Listen pauses
         # cancel the pending request, and spoken acks block mic auto-listen.

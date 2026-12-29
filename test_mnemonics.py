@@ -12,7 +12,6 @@ os.environ.setdefault("ZIVO_DATABASE_URL", "postgresql:///zivo_tutor_test")
 
 import feature_mnemonics
 import history_db
-import job_runner
 import learning_blocks
 import ledger_db
 import mnemonic_db

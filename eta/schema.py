@@ -28,6 +28,7 @@ _STATEMENTS = (
         succeeded_jobs INTEGER NOT NULL DEFAULT 0,
         failed_jobs INTEGER NOT NULL DEFAULT 0,
         cancelled_jobs INTEGER NOT NULL DEFAULT 0,
+        cancel_requested BOOLEAN NOT NULL DEFAULT FALSE,
         error TEXT,
         created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -36,6 +37,7 @@ _STATEMENTS = (
     """,
     "CREATE INDEX IF NOT EXISTS idx_eta_executions_schema_created ON public.eta_executions (schema_name, created_at DESC)",
     "CREATE INDEX IF NOT EXISTS idx_eta_executions_status ON public.eta_executions (status)",
+    "ALTER TABLE public.eta_executions ADD COLUMN IF NOT EXISTS cancel_requested BOOLEAN NOT NULL DEFAULT FALSE",
     """
     CREATE TABLE IF NOT EXISTS public.eta_jobs (
         id UUID PRIMARY KEY,
@@ -60,6 +62,12 @@ _STATEMENTS = (
         locked_at TIMESTAMPTZ,
         lease_id UUID,
         lease_expires_at TIMESTAMPTZ,
+        cancel_requested BOOLEAN NOT NULL DEFAULT FALSE,
+        progress SMALLINT NOT NULL DEFAULT 0,
+        stage TEXT NOT NULL DEFAULT '',
+        detail JSONB NOT NULL DEFAULT '{}'::jsonb,
+        started_at TIMESTAMPTZ,
+        finished_at TIMESTAMPTZ,
         created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
         updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
         CONSTRAINT uq_eta_jobs_execution_node_key UNIQUE (execution_id, node_key)
@@ -77,6 +85,12 @@ _STATEMENTS = (
     """,
     "CREATE INDEX IF NOT EXISTS idx_eta_jobs_execution ON public.eta_jobs (execution_id, created_at ASC)",
     "CREATE INDEX IF NOT EXISTS idx_eta_jobs_schema_status ON public.eta_jobs (schema_name, status, created_at DESC)",
+    "ALTER TABLE public.eta_jobs ADD COLUMN IF NOT EXISTS cancel_requested BOOLEAN NOT NULL DEFAULT FALSE",
+    "ALTER TABLE public.eta_jobs ADD COLUMN IF NOT EXISTS progress SMALLINT NOT NULL DEFAULT 0",
+    "ALTER TABLE public.eta_jobs ADD COLUMN IF NOT EXISTS stage TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE public.eta_jobs ADD COLUMN IF NOT EXISTS detail JSONB NOT NULL DEFAULT '{}'::jsonb",
+    "ALTER TABLE public.eta_jobs ADD COLUMN IF NOT EXISTS started_at TIMESTAMPTZ",
+    "ALTER TABLE public.eta_jobs ADD COLUMN IF NOT EXISTS finished_at TIMESTAMPTZ",
     """
     CREATE UNIQUE INDEX IF NOT EXISTS uq_eta_jobs_active_dedupe
     ON public.eta_jobs (schema_name, name, dedupe_key)

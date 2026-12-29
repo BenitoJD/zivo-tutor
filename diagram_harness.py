@@ -220,11 +220,14 @@ def _tail_local(text: str, limit: int = 220) -> str:
     return s[-limit:]
 
 
-def _append_quality_feedback(workdir: Path, quality: Dict[str, Any], round_no: int, max_rounds: int) -> None:
+def _append_quality_feedback(workdir: Path, quality: Dict[str, Any], round_no: int, max_rounds: int,
+                             *, allow_checker: bool = True) -> None:
     parts = [
         "",
         "## Checker feedback on your previous diagram (repair round %d of %d)" % (round_no, max_rounds),
-        "The harness ran check_diagram.py on the SVG you wrote and it failed. Your previous SVG is saved as previous.svg for reference. Fix every blocking issue below while keeping the same one idea, house palette and 480-wide canvas; do not shrink text or add clutter. Write the corrected SVG to diagram.svg, run the checker until it exits 0, view the new preview.png, then reply done.",
+        ("The harness ran check_diagram.py on the SVG you wrote and it failed. Your previous SVG is saved as previous.svg for reference. Fix every blocking issue below while keeping the same one idea, house palette and 480-wide canvas; do not shrink text or add clutter. Write the corrected SVG to diagram.svg, run the checker until it exits 0, view the new preview.png, then reply done."
+         if allow_checker else
+         "The server renderer rejected the SVG you wrote. Your previous SVG is saved as previous.svg for reference. Fix every blocking issue below while keeping the same one idea, house palette and 480-wide canvas; do not shrink text or add clutter. Write the corrected SVG to diagram.svg and reply done."),
         "",
     ]
     errs = quality.get("errors") or []
@@ -548,7 +551,8 @@ def _write_request(workdir: Path, question: str, explanation: str, quiz: Optiona
     (workdir / "request.md").write_text("\n".join(parts), encoding="utf-8")
 
 
-def _run_pi(workdir: Path, timeout: int = DEFAULT_TIMEOUT, cancel_event=None, style: str = "clean") -> Dict[str, Any]:
+def _run_pi(workdir: Path, timeout: int = DEFAULT_TIMEOUT, cancel_event=None, style: str = "clean",
+            *, allow_checker: bool = True) -> Dict[str, Any]:
     style = normalize_style(style)
     skill_dir, prompt_file = _style_paths(style)
     if not PI_BIN.exists():
@@ -563,16 +567,24 @@ def _run_pi(workdir: Path, timeout: int = DEFAULT_TIMEOUT, cancel_event=None, st
     sel = llm_models.active_selection()
     provider, model = sel["provider"], sel["model"]
     env = tenant.safe_child_env()
+    if not allow_checker:
+        env.pop("ZIVO_CHROME", None)
+        env.pop("CHROME_PATH", None)
     cache_sid = llm_models.cache_session_id(
         "zivo_diagram_" + style, provider=provider, model=model, system=prompt_file.name)
     _apply_provider_env(env, provider, cache_sid)
+    checker_clause = (
+        "Run the checker from the working directory and view your rendered preview; revise until it passes with exit 0 and feels warm, clear and genuinely illustrated. "
+        if allow_checker else
+        "Write one polished SVG that follows the skill and house rules; the server will verify it on the CPU worker. "
+    )
     if style == "cartoon":
         prompt = (
             "You are Zivo's cartoon diagram illustrator. Read request.md and follow the cartoon_diagram_artist instructions and the cartoon-diagram skill. "
             "Create one friendly, kid-friendly storybook SVG illustration with original smiling characters or objects that makes the key idea obvious at a glance. "
             "Draw a real little scene, not a plain box-and-arrow flowchart. If a previous illustration or refinement request is present, revise it as asked while keeping the correct idea. "
             "Write the final SVG to diagram.svg in the current working directory. "
-            "Run the checker from the working directory and view your rendered preview; revise until it passes with exit 0 and feels warm, clear and genuinely illustrated. "
+            + checker_clause +
             "When finished, reply with exactly: done"
         )
     else:
@@ -582,9 +594,10 @@ def _run_pi(workdir: Path, timeout: int = DEFAULT_TIMEOUT, cancel_event=None, st
             "The rough draft, if present, is only a content guide - redraw it from scratch for clarity, balance and polish. "
             "Write the final SVG to diagram.svg in the current working directory. "
             "You have no token, time or tool-call budget - take as many careful passes as the quality needs. "
-            "Run the checker and view your rendered preview; revise until it passes and truly looks gallery-worthy. "
+            + (checker_clause if allow_checker else "Write one gallery-worthy SVG that follows the skill and house rules; the server will verify it on the CPU worker. ") +
             "When finished, reply with exactly: done"
         )
+    tools = "read,write,edit,bash" if allow_checker else "read,write,edit"
     cmd = [
         str(PI_BIN),
         "--agent-dir", str(AGENT_DIR),
@@ -595,7 +608,7 @@ def _run_pi(workdir: Path, timeout: int = DEFAULT_TIMEOUT, cancel_event=None, st
         "--provider", provider,
         "--model", model,
         "--thinking", DEFAULT_THINKING,
-        "--tools", "read,write,edit,bash",
+        "--tools", tools,
         "--no-skills", "--skill", str(skill_dir),
         "--append-system-prompt", str(prompt_file),
         prompt,
@@ -687,8 +700,13 @@ def _empty_workdir(workdir: Optional[Path] = None):
 def generate_diagram(question: str, explanation: str, quiz: Optional[Dict[str, Any]] = None,
                      rough_svg: Optional[str] = None, raw_reply: Optional[str] = None,
                      timeout: Optional[int] = None, recovery: bool = False, cancel_event=None,
-                     style: str = "clean", instruction: Optional[str] = None) -> Dict[str, Any]:
-    """Run the Pi diagram harness in a bounded pool of stable workspaces; validate its SVG."""
+                     style: str = "clean", instruction: Optional[str] = None,
+                     check_quality: bool = True) -> Dict[str, Any]:
+    """Run the Pi diagram harness in a bounded pool of stable workspaces; validate its SVG.
+
+    ``check_quality=False`` skips all server-side headless-Chrome checking so the
+    draft can run on the IO pool; the DAG's CPU verify node performs the check.
+    """
     t0 = time.time()
     style = normalize_style(style)
     try:
@@ -719,7 +737,10 @@ def generate_diagram(question: str, explanation: str, quiz: Optional[Dict[str, A
             return {"ok": False, "cancelled": True, "error": "cancelled", "elapsed": round(time.time() - t0, 2)}
         _empty_workdir(workdir)
         _write_request(workdir, question, explanation, quiz, rough_svg, raw_reply, recovery=recovery, style=style, instruction=instruction)
-        run = _run_pi(workdir, timeout=run_timeout, cancel_event=cancel_event, style=style)
+        run_kwargs = {"timeout": run_timeout, "cancel_event": cancel_event, "style": style}
+        if not check_quality:
+            run_kwargs["allow_checker"] = False
+        run = _run_pi(workdir, **run_kwargs)
         if run.get("cancelled"):
             return {"ok": False, "cancelled": True, "error": "cancelled", "elapsed": round(time.time() - t0, 2),
                     "run": run}
@@ -735,7 +756,7 @@ def generate_diagram(question: str, explanation: str, quiz: Optional[Dict[str, A
             svg = strip_long_dashes(svg)
             valid, err = validate_diagram(svg)
         quality = None
-        if valid is not None and svg_path is not None:
+        if check_quality and valid is not None and svg_path is not None:
             quality = check_svg_quality(svg_path)
             while quality.get("status") == "fail" and repairs < max_repairs:
                 if cancel_event is not None and cancel_event.is_set():

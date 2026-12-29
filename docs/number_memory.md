@@ -42,7 +42,7 @@ The page is registered as `numbers` in `PAGE_META` (key `N`), side navigation, c
 - `mnemonic_pegs` (`set_id`, `slot` `00`-`99`, `initials`, `character`, `action`, `note`, `updated_at`, primary key `(set_id, slot)`)
 - `mnemonic_stories` (`id`, `set_id`, `number`, `title`, `chunk_size`, `story`, `chunks JSONB`, `source`, timestamps)
 
-The same wave widens the `review_items.kind` CHECK (constraint `review_items_kind_v28`) to include `mnemonic` and the `jobs.kind` CHECK (constraint `jobs_kind_v28`) to include `mnemonic_weave`. All three tables are registered in `_EXPORT_TABLES`; `mnemonic_sets` and `mnemonic_stories` are in `_SERIAL_TABLES`, so backup, export, merge restore, retention and delete-all cover them.
+The same wave widens the `review_items.kind` CHECK (constraint `review_items_kind_v28`) to include `mnemonic`; schema v30 adds native ETA `mnemonic_weave` support and removes the legacy tenant `jobs` table. All three tables are registered in `_EXPORT_TABLES`; `mnemonic_sets` and `mnemonic_stories` are in `_SERIAL_TABLES`, so backup, export, merge restore, retention and delete-all cover them.
 
 `mnemonic_db.py` provides tenant-scoped CRUD and seeding:
 
@@ -98,7 +98,7 @@ CSV/XLSX import accepts a header row (`Decimal, Initial, Character, Action, Note
 - `number_memory.SYSTEM`, `build_weave_prompt`, `parse_weave_reply` define the isolated tool-free Pi weaver turn (untrusted `PEG_PLAN` delimiter block, strict JSON `{title, story}`, 12-4000 characters, dash cleanup).
 - `tutor_harness.py` adds `MNEMONIC_SYSTEM_FILE`, `set_mnemonic_system_prompt`, `pi_mnemonic_available` and `run_mnemonic_weaver` (serialized with `_MNEMONIC_LOCK`, timeout/cancel support).
 - `tutor_app.py` writes `number_memory.SYSTEM` at startup and exposes `run_mnemonic_weaver` for job handlers.
-- `studio_jobs.py` adds `mnemonic_weave` job handler; `job_runner.py` allows the kind on the fast lane. The handler builds the prompt, calls Pi through `call_runner`, parses the reply and updates the saved story with `source='ai'`. The deterministic story remains if weaving is unavailable or fails.
+- `studio_jobs.py` adds the `mnemonic_weave` native ETA handler (`zivo.studio.mnemonic_weave`, registered by `eta.handlers.io`). The handler builds the prompt, calls Pi through `call_runner`, parses the reply and updates the saved story with `source='ai'`. The deterministic story remains if weaving is unavailable or fails.
 
 ## Chat integration
 

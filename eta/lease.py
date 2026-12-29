@@ -81,6 +81,40 @@ class LeaseHeartbeat:
         with self._lock:
             self._leases.pop(job_id, None)
 
+    def poll_cancellations(self) -> None:
+        """Signal in-flight handlers when their row was cancelled or lease was revoked."""
+        with self._lock:
+            items = list(self._leases.items())
+        if not items:
+            return
+        job_ids = [jid for jid, _ in items]
+        try:
+            with eta_connect() as conn:
+                rows = conn.execute(
+                    "SELECT id, lease_id, status, cancel_requested FROM public.eta_jobs "
+                    "WHERE id = ANY(%s::uuid[])",
+                    (job_ids,),
+                ).fetchall()
+        except Exception:
+            return
+        by_id = {uuid.UUID(str(r["id"])): r for r in rows}
+        with self._lock:
+            for jid, (lid, _ttl, ev) in items:
+                row = by_id.get(jid)
+                current = self._leases.get(jid)
+                if current is None or current[0] != lid:
+                    continue
+                if row is None:
+                    ev.set()
+                    self._leases.pop(jid, None)
+                    continue
+                lease_ok = row.get("lease_id") is not None and uuid.UUID(str(row["lease_id"])) == lid
+                if not lease_ok or str(row.get("status") or "") != "running":
+                    ev.set()
+                    self._leases.pop(jid, None)
+                elif bool(row.get("cancel_requested")):
+                    ev.set()
+
     def beat_once(self) -> Set[uuid.UUID]:
         """Extend all registered leases in one UPDATE; signal cancel_event on lost leases."""
         with self._lock:
@@ -192,6 +226,8 @@ def reap_expired_leases(*, limit: int = 100, retry_delay_sec: float = 5.0) -> Di
                             lease_id = NULL,
                             lease_expires_at = NULL,
                             error = COALESCE(error, 'Worker lease expired after max attempts'),
+                            progress = 100,
+                            finished_at = COALESCE(finished_at, now()),
                             updated_at = now()
                         WHERE id = %s
                         """,

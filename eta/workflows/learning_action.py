@@ -12,12 +12,17 @@ NODE_LEARNING_ACTION = "zivo.learning.action"
 def handle_learning_action_io(payload: Dict[str, Any]) -> Dict[str, Any]:
     """Run one learning-chat action inside eta-io via the in-memory HTTP proxy."""
     import feature_learning_chat
+    from eta.payload_store import cleanup_staged_audio, load_staged_audio
     from eta.workflows.llm_tasks import EtaHandlerProxy
 
-    params = payload.get("params") if isinstance(payload.get("params"), dict) else {}
+    raw_params = payload.get("params") if isinstance(payload.get("params"), dict) else {}
+    params, audio_key = load_staged_audio(raw_params)
     user = payload.get("user") if isinstance(payload.get("user"), dict) else None
     proxy = EtaHandlerProxy(path="/api/learning/action", user=user)
-    feature_learning_chat.execute_action(proxy, params)
+    try:
+        feature_learning_chat.execute_action(proxy, params)
+    finally:
+        cleanup_staged_audio(audio_key)
     return {
         "ok": 200 <= proxy.status < 300,
         "status": proxy.status,

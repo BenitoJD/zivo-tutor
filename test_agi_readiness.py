@@ -161,11 +161,13 @@ class DailyLoopSimplificationTests(unittest.TestCase):
             self.assertTrue(feature_learning_chat._extended_actions_enabled())
 
     def test_eta_is_the_single_production_job_runtime(self):
-        import job_runner
-        self.assertTrue(job_runner.eta_dispatch_enabled())
-        for role in ("web", "api", "worker-io", "worker-cpu", "scheduler"):
-            with mock.patch.dict(os.environ, {"ZIVO_ROLE": role}):
-                self.assertFalse(job_runner.workers_enabled())
+        from pathlib import Path
+        root = Path(__file__).resolve().parent
+        self.assertFalse((root / "job_runner.py").exists())
+        self.assertFalse((root / "eta" / "handlers" / "zivo_bridge.py").exists())
+        self.assertTrue((root / "job_service.py").exists())
+        import history_db
+        self.assertNotIn("jobs", history_db._EXPORT_TABLES)
 
     def test_daily_loop_frontend_navigation_and_focus_contract(self):
         from pathlib import Path

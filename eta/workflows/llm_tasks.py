@@ -204,11 +204,17 @@ def handle_llm_task_io(payload: Dict[str, Any]) -> Dict[str, Any]:
     if task not in LLM_TASKS:
         raise ValueError(f"Unsupported LLM task: {task}")
     method_name, _quota = LLM_TASKS[task]
-    params = payload.get("params") if isinstance(payload.get("params"), dict) else {}
+    from eta.payload_store import cleanup_staged_audio, load_staged_audio
+
+    raw_params = payload.get("params") if isinstance(payload.get("params"), dict) else {}
+    params, audio_key = load_staged_audio(raw_params)
     user = payload.get("user") if isinstance(payload.get("user"), dict) else None
     proxy = EtaHandlerProxy(path=f"/api/{task}", user=user, quota_precharged=True)
     method = getattr(tutor_app.H, method_name)
-    method(proxy, params)
+    try:
+        method(proxy, params)
+    finally:
+        cleanup_staged_audio(audio_key)
     return {
         "ok": 200 <= proxy.status < 300,
         "task": task,

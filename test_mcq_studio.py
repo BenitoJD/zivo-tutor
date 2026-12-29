@@ -12,10 +12,11 @@ from pathlib import Path
 os.environ.setdefault("ZIVO_DATABASE_URL", "postgresql:///zivo_ws_i")
 
 import content_map
+import eta_test_support
 import exam_profiles
 import feature_mcq
 import history_db
-import job_runner
+import job_service
 import mcq_formats
 import mcq_jobs
 import mcq_studio
@@ -192,8 +193,9 @@ class ContentMapTests(unittest.TestCase):
 
 class MCQIntegrationTests(unittest.TestCase):
     def setUp(self):
-        job_runner.reset_for_tests()
         self.schema = "u_mcq_" + uuid.uuid4().hex[:10]
+        self._worker_stop = None
+        eta_test_support.clear_eta_tables()
         with history_db._raw_connect("public") as conn:
             conn.execute('DROP SCHEMA IF EXISTS "%s" CASCADE' % self.schema)
             conn.commit()
@@ -231,7 +233,6 @@ class MCQIntegrationTests(unittest.TestCase):
 
         tutor_harness.run_mcq_chunk = fake_run
         tutor_harness.pi_mcq_available = lambda: True
-        job_runner.reset_for_tests()
         mcq_jobs.ensure_handlers()
         tokens = tenant.activate(self.schema, None)
         try:
@@ -240,9 +241,11 @@ class MCQIntegrationTests(unittest.TestCase):
             tenant.reset(tokens)
 
     def tearDown(self):
-        job_runner.reset_for_tests()
+        if self._worker_stop is not None:
+            eta_test_support.stop_workers(self._worker_stop, getattr(self, "_worker_threads", []))
         tutor_harness.run_mcq_chunk = self._orig_run
         tutor_harness.pi_mcq_available = self._orig_avail
+        eta_test_support.clear_eta_tables()
         with history_db._raw_connect("public") as conn:
             conn.execute('DROP SCHEMA IF EXISTS "%s" CASCADE' % self.schema)
             conn.commit()
@@ -251,6 +254,10 @@ class MCQIntegrationTests(unittest.TestCase):
             tenant.activate("public", None)
         except Exception:
             pass
+
+    def _start_workers(self):
+        if self._worker_stop is None:
+            self._worker_stop, self._worker_threads = eta_test_support.start_workers(clear_pending=False)
 
     def _as_scoped(self, fn):
         tokens = tenant.activate(self.schema, None)
@@ -277,6 +284,7 @@ class MCQIntegrationTests(unittest.TestCase):
         self.fail("job did not finish: %r" % (last,))
 
     def test_analyze_create_run_idempotency_and_pack(self):
+        self._start_workers()
         def analyze_call():
             h = FakeHandler("/api/mcq/analyze", {"document_ids": [self.doc_id]})
             self.assertTrue(feature_mcq.handle_post_raw(h, "/api/mcq/analyze"))
@@ -344,7 +352,6 @@ class MCQIntegrationTests(unittest.TestCase):
         self.assertEqual(cm_sent["body"]["content_map"]["primary_axis"], "pages")
 
     def test_cancel_pending_and_resume(self):
-        job_runner.pause_for_tests()
         body = {
             "scope": {"documents": [{"document_id": self.doc_id, "select": [{"kind": "page_ranges", "ranges": [[1, 1]]}]}]},
             "profile_id": "custom", "count": {"mode": "fixed", "n": 1},
@@ -369,15 +376,16 @@ class MCQIntegrationTests(unittest.TestCase):
             h = FakeHandler("/api/mcq/packs/%d/resume" % pack_id, {})
             self.assertTrue(feature_mcq.handle_post_raw(h, "/api/mcq/packs/%d/resume" % pack_id))
             return h.sent[0]
-        job_runner.resume_for_tests()
         resumed = self._as_scoped(resume_call)
         self.assertEqual(resumed["code"], 202, resumed)
         self.assertEqual(resumed["body"]["pack"]["mcq"]["run_seq"], 2)
+        self._start_workers()
         final = self._wait_job(resumed["body"]["job"]["id"])
         self.assertEqual(final["job"]["status"], "ready", final)
         self.assertEqual(final["pack"]["item_count"], 1)
 
     def test_pasted_text_and_banking_five_options(self):
+        self._start_workers()
         body = {
             "scope": {"documents": [{"document_id": "text", "select": [{"kind": "all"}]}],
                       "text": GOOD_TEXT},
@@ -399,43 +407,34 @@ class MCQIntegrationTests(unittest.TestCase):
         pack = self._as_scoped(load_pack)
         self.assertEqual(len(pack["items"][0]["options"]), 5)
 
-    def test_reconcile_requeues_mcq_and_skips_live_lease(self):
-        old_job = uuid.uuid4().hex
-        live_job = uuid.uuid4().hex
-        def seed():
-            with history_db._raw_connect(self.schema) as conn:
-                conn.execute(
-                    "INSERT INTO jobs (id, kind, status, priority, progress, payload, error, cancel_requested, "
-                    "attempts, max_attempts, owner_boot, stage, detail, created_at, updated_at, started_at) "
-                    "VALUES (%s, 'mcq_generate', 'running', -10, 40, '{\"pack_id\": 99}'::jsonb, '', FALSE, 1, 3, "
-                    "'oldboot', 'writing_batch', '{\"saved\": 2}'::jsonb, now(), now(), now())",
-                    (old_job,),
-                )
-                conn.execute(
-                    "INSERT INTO jobs (id, kind, status, priority, progress, payload, error, cancel_requested, "
-                    "attempts, max_attempts, owner_boot, lease_owner, lease_expires_at, created_at, updated_at, started_at) "
-                    "VALUES (%s, 'mcq_generate', 'running', -10, 40, '{\"pack_id\": 98}'::jsonb, '', FALSE, 1, 3, "
-                    "'liveboot', 'liveboot', now() + interval '5 minutes', now(), now(), now())",
-                    (live_job,),
-                )
-                conn.commit()
-        self._as_scoped(seed)
-        res = job_runner.reconcile_on_startup()
-        self.assertGreaterEqual(res.get("requeued", 0), 1)
-        def inspect():
-            with history_db._raw_connect(self.schema) as conn:
-                a = conn.execute("SELECT * FROM jobs WHERE id = %s", (old_job,)).fetchone()
-                b = conn.execute("SELECT * FROM jobs WHERE id = %s", (live_job,)).fetchone()
-            return a, b
-        a, b = self._as_scoped(inspect)
-        self.assertEqual(a["status"], "pending")
-        self.assertEqual(a["owner_boot"], "")
-        self.assertEqual(int(a["resume_count"]), 1)
-        self.assertEqual(a["payload"], {"pack_id": 99})
-        self.assertEqual(a["progress"], 40)
-        self.assertEqual(a["stage"], "writing_batch")
-        self.assertEqual(b["status"], "running")
-        self.assertEqual(b["owner_boot"], "liveboot")
+    def test_job_list_active_filter_and_cancel(self):
+        body = {
+            "scope": {"documents": [{"document_id": self.doc_id, "select": [{"kind": "page_ranges", "ranges": [[1, 1]]}]}]},
+            "profile_id": "custom", "count": {"mode": "fixed", "n": 1},
+            "client_request_id": "mcq-list-" + uuid.uuid4().hex[:10],
+        }
+        def create_call():
+            h = FakeHandler("/api/mcq/jobs", body, {"Idempotency-Key": body["client_request_id"]})
+            self.assertTrue(feature_mcq.handle_post_raw(h, "/api/mcq/jobs"))
+            return h.sent[0]
+        created = self._as_scoped(create_call)
+        self.assertEqual(created["code"], 202, created)
+        job_id = created["body"]["job"]["id"]
+        self.assertRegex(job_id, r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+        def list_call():
+            h = FakeHandler("/api/mcq/jobs?active=1&limit=5")
+            self.assertTrue(feature_mcq.handle_get(h, "/api/mcq/jobs"))
+            return h.sent[0]
+        listed = self._as_scoped(list_call)
+        self.assertEqual(listed["code"], 200)
+        self.assertTrue(any(item["job"]["id"] == job_id for item in listed["body"]["jobs"]))
+        def cancel_call():
+            h = FakeHandler("/api/mcq/jobs/%s/cancel" % job_id, {})
+            self.assertTrue(feature_mcq.handle_post_raw(h, "/api/mcq/jobs/%s/cancel" % job_id))
+            return h.sent[0]
+        cancelled = self._as_scoped(cancel_call)
+        self.assertEqual(cancelled["code"], 200)
+        self.assertTrue(cancelled["body"]["cancelled"])
 
     def test_token_scopes_and_worker_role(self):
         import api_tokens
@@ -451,7 +450,7 @@ class MCQIntegrationTests(unittest.TestCase):
         old_role = os.environ.get("ZIVO_ROLE")
         os.environ["ZIVO_ROLE"] = "web"
         try:
-            self.assertFalse(job_runner.workers_enabled())
+            self.assertTrue(feature_mcq._mcq_analyze_uses_eta())
         finally:
             if old_role is None:
                 os.environ.pop("ZIVO_ROLE", None)

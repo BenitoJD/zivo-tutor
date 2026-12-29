@@ -16,13 +16,11 @@ logging.basicConfig(
 def main() -> int:
     import history_db
     import eta.handlers.cpu  # noqa: F401  (register CPU handlers only)
-    from eta.handlers.zivo_bridge import ensure_zivo_handlers_registered
     from eta.schema import ensure_tables
     from eta.worker_cpu import run_eta_worker_cpu
 
     history_db.init_db()
     ensure_tables()
-    ensure_zivo_handlers_registered()
     return run_eta_worker_cpu(enable_metrics_server=True)
 
 

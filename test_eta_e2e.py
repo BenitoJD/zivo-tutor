@@ -1,4 +1,4 @@
-"""True end-to-end tests for ETA bridge, real subprocess SIGTERM, schedules, and S3 paths."""
+"""True end-to-end tests for native job service, real subprocess SIGTERM, schedules, and S3 paths."""
 from __future__ import annotations
 
 import importlib
@@ -24,7 +24,7 @@ os.environ["ZIVO_LISTEN_DATABASE_URL"] = TEST_DB_URL
 import central_scheduler  # noqa: E402
 import eta  # noqa: E402
 import history_db  # noqa: E402
-import job_runner  # noqa: E402
+import job_service  # noqa: E402
 import object_store  # noqa: E402
 import runtime_state  # noqa: E402
 import tenant  # noqa: E402
@@ -95,7 +95,6 @@ class EtaEndToEndTests(unittest.TestCase):
             k: os.environ.get(k)
             for k in (
                 "ZIVO_ROLE",
-                "ZIVO_PI_MAX_PER_TENANT",
                 "ZIVO_S3_BUCKET",
                 "ZIVO_AUDIOBOOK_DIR",
                 "ZIVO_BACKUP_DIR",
@@ -117,8 +116,6 @@ class EtaEndToEndTests(unittest.TestCase):
                     "public.tenant_schedules, public.revoked_sessions, "
                     "public.turn_progress, public.voice_quiz_sessions CASCADE"
                 )
-        job_runner.reset_for_tests(clear_handlers=False)
-        job_runner.unregister_handler("notes_generate")
         import eta.handlers.io
         import eta.schedules.maintenance
         importlib.reload(eta.handlers.io)
@@ -133,80 +130,99 @@ class EtaEndToEndTests(unittest.TestCase):
                 os.environ[k] = v
         self._tmp.cleanup()
 
-    def test_dispatch_bridge_success_failure_mirror_and_tenant_cap(self) -> None:
-        first_started = threading.Event()
-        release_first = threading.Event()
-        overlap = {"max_concurrent": 0, "cur": 0}
-        lock = threading.Lock()
+    def test_native_job_service_dispatch_success_failure_and_status_mapping(self) -> None:
+        from eta.models import JobWorkload, JobStatus
 
-        def notes_handler(_schema, payload, _ctx):
+        def notes_handler(payload):
             mode = payload.get("mode")
             if mode == "fail":
-                raise job_runner.JobFailed("upstream boom")
-            with lock:
-                overlap["cur"] += 1
-                overlap["max_concurrent"] = max(overlap["max_concurrent"], overlap["cur"])
-            if mode == "hold":
-                first_started.set()
-                release_first.wait(timeout=5.0)
-            time.sleep(0.05)
-            with lock:
-                overlap["cur"] -= 1
+                raise job_service.JobFailed("upstream boom", result={"error_code": "boom", "detail": 7})
             return {"ok": True, "tag": payload.get("tag")}
 
-        os.environ["ZIVO_PI_MAX_PER_TENANT"] = "1"
-        job_runner.register_handler("notes_generate", notes_handler)
+        eta.eta(name="zivo.studio.notes_generate", workload=JobWorkload.io, max_attempts=1)(notes_handler)
 
-        j1 = job_runner.submit("public", "notes_generate", {"mode": "hold", "tag": "first"})
-        j2 = job_runner.submit("public", "notes_generate", {"mode": "ok", "tag": "second"})
-        j_fail = job_runner.submit("public", "notes_generate", {"mode": "fail"})
+        j1 = job_service.submit("notes_generate", {"mode": "ok", "tag": "first"}, schema="public")
+        j2 = job_service.submit("notes_generate", {"mode": "ok", "tag": "second"}, schema="public")
+        j_fail = job_service.submit("notes_generate", {"mode": "fail"}, schema="public")
 
-        # Verify ETA bridge enqueued all 3 rows on workload='io'.
         with eta_connect() as conn:
-            eta_rows = conn.execute("SELECT id, name, dedupe_key, workload FROM public.eta_jobs").fetchall()
+            eta_rows = conn.execute(
+                "SELECT id, name, workload, execution_id FROM public.eta_jobs ORDER BY created_at ASC"
+            ).fetchall()
+            exec_rows = conn.execute("SELECT id, name FROM public.eta_executions ORDER BY created_at ASC").fetchall()
         self.assertEqual(len(eta_rows), 3)
-        self.assertTrue(all(r["name"] == "zivo.job.notes_generate" and r["workload"] == "io" for r in eta_rows))
+        self.assertTrue(all(r["name"] == "zivo.studio.notes_generate" and r["workload"] == "io" for r in eta_rows))
+        self.assertTrue(all(r["execution_id"] is not None for r in eta_rows))
+        self.assertEqual(len(exec_rows), 3)
+        self.assertTrue(all(str(r["name"]).startswith("zivo.notes_generate:") for r in exec_rows))
 
         stop = threading.Event()
-        # Mock ensure_zivo_handlers_registered so our test notes_handler stays installed.
-        with mock.patch("eta.handlers.zivo_bridge.ensure_zivo_handlers_registered"):
-            t = threading.Thread(
-                target=run_eta_worker_io,
-                kwargs={"stop_event": stop, "register_signals": False, "poll_interval": 0.1, "max_workers": 4},
-                daemon=True,
-            )
-            t.start()
-            try:
-                self.assertTrue(first_started.wait(timeout=5.0))
-                time.sleep(0.25)
-                release_first.set()
+        t = threading.Thread(
+            target=run_eta_worker_io,
+            kwargs={"stop_event": stop, "register_signals": False, "poll_interval": 0.1, "max_workers": 4},
+            daemon=True,
+        )
+        t.start()
+        try:
+            deadline = time.monotonic() + 10.0
+            while time.monotonic() < deadline:
+                s1 = (job_service.get("public", j1["id"]) or {}).get("status")
+                s2 = (job_service.get("public", j2["id"]) or {}).get("status")
+                sf = (job_service.get("public", j_fail["id"]) or {}).get("status")
+                if s1 == "ready" and s2 == "ready" and sf == "failed":
+                    break
+                time.sleep(0.05)
 
-                deadline = time.monotonic() + 10.0
-                while time.monotonic() < deadline:
-                    s1 = (job_runner.get("public", j1["id"]) or {}).get("status")
-                    s2 = (job_runner.get("public", j2["id"]) or {}).get("status")
-                    sf = (job_runner.get("public", j_fail["id"]) or {}).get("status")
-                    if s1 == "ready" and s2 == "ready" and sf == "failed":
-                        break
-                    time.sleep(0.05)
+            view1 = job_service.get("public", j1["id"]) or {}
+            view2 = job_service.get("public", j2["id"]) or {}
+            viewf = job_service.get("public", j_fail["id"]) or {}
+            self.assertEqual(view1.get("status"), "ready")
+            self.assertEqual(view2.get("status"), "ready")
+            self.assertEqual(viewf.get("status"), "failed")
+            self.assertEqual(view1.get("result"), {"ok": True, "tag": "first"})
+            self.assertEqual(view2.get("result"), {"ok": True, "tag": "second"})
+            self.assertIn("upstream boom", str(viewf.get("error") or ""))
+            self.assertEqual(viewf.get("result"), {"error_code": "boom", "detail": 7})
 
-                self.assertEqual((job_runner.get("public", j1["id"]) or {}).get("status"), "ready")
-                self.assertEqual((job_runner.get("public", j2["id"]) or {}).get("status"), "ready")
-                self.assertEqual((job_runner.get("public", j_fail["id"]) or {}).get("status"), "failed")
-                self.assertEqual(overlap["max_concurrent"], 1, "per-tenant concurrency cap was violated")
+            failed_jobs = job_service.list_jobs("public", status="failed")
+            self.assertEqual([j["id"] for j in failed_jobs], [j_fail["id"]])
+            ready_jobs = job_service.list_jobs("public", status="ready")
+            self.assertEqual({j["id"] for j in ready_jobs}, {j1["id"], j2["id"]})
 
-                # Failure on tenant jobs row MUST mirror as terminal failed on eta_jobs (1 attempt).
-                with eta_connect() as conn:
-                    fail_eta = conn.execute(
-                        "SELECT status, attempts, error FROM public.eta_jobs WHERE dedupe_key = %s",
-                        (f"legacy:{j_fail['id']}",),
-                    ).fetchone()
-                self.assertEqual(fail_eta["status"], JobStatus.failed.value)
-                self.assertEqual(int(fail_eta["attempts"]), 1)
-                self.assertIn("upstream boom", str(fail_eta["error"]))
-            finally:
-                stop.set()
-                t.join(timeout=4.0)
+            with eta_connect() as conn:
+                fail_eta = conn.execute(
+                    "SELECT status, attempts, error, result FROM public.eta_jobs WHERE execution_id = %s",
+                    (j_fail["id"],),
+                ).fetchone()
+            self.assertEqual(fail_eta["status"], JobStatus.failed.value)
+            self.assertEqual(int(fail_eta["attempts"]), 1)
+            self.assertIn("upstream boom", str(fail_eta["error"]))
+            self.assertEqual(fail_eta["result"], {"error_code": "boom", "detail": 7})
+        finally:
+            stop.set()
+            t.join(timeout=4.0)
+
+    def test_cancel_queued_chat_turn_marks_cancelled_and_emits_terminal_event(self) -> None:
+        from eta.workflows.chat_turn import cancel_chat_turn_job, list_turn_events, submit_chat_turn_job
+
+        turn_id, job = submit_chat_turn_job(
+            session_id="chat-cancel-sess", text="hi", schema_name="public",
+        )
+        cancelled = cancel_chat_turn_job(turn_id, schema_name="public")
+        self.assertIsNotNone(cancelled)
+        self.assertEqual(cancelled.status.value, "cancelled")
+        events = list_turn_events(turn_id, schema_name="public")
+        self.assertTrue(any(
+            ev.get("event_type") == "done" and bool((ev.get("payload") or {}).get("cancelled"))
+            for ev in events
+        ))
+        # Terminal events are written once even if cancel is retried.
+        self.assertIsNone(cancel_chat_turn_job(turn_id, schema_name="public"))
+        self.assertEqual(
+            sum(1 for ev in list_turn_events(turn_id, schema_name="public") if ev.get("event_type") == "done"),
+            1,
+        )
+
 
     def test_all_real_eta_scheduler_functions_run_cleanly(self) -> None:
         from eta.schedules import maintenance
@@ -219,7 +235,6 @@ class EtaEndToEndTests(unittest.TestCase):
                     "VALUES ('public', 4242, now() - interval '1 second')"
                 )
         maintenance.schedule_eta_reaper()
-        maintenance.schedule_legacy_reaper()
         maintenance.schedule_webhooks_drain()
         maintenance.schedule_maintenance()
         maintenance.schedule_lms_sync()
@@ -313,13 +328,16 @@ class EtaEndToEndTests(unittest.TestCase):
         # audio_ingest must fail closed instead of falling back to in-process threads.
         src = Path(self._tmp.name) / "a.wav"
         src.write_bytes(b"RIFF" + b"\x00" * 40)
-        with mock.patch.object(audio_ingest, "_job_runner", return_value=None), \
-             mock.patch.object(audio_ingest, "audio_availability_error", return_value=""):
+        with mock.patch.object(audio_ingest, "audio_availability_error", return_value="ASR unavailable"):
             with self.assertRaises(audio_ingest.AudioUnavailableError):
+                audio_ingest.enqueue_audio_job(str(src), "a.wav", "audio/wav")
+        with mock.patch.object(audio_ingest, "audio_availability_error", return_value=""), \
+             mock.patch("job_service.submit", side_effect=RuntimeError("db down")):
+            with self.assertRaises(RuntimeError):
                 audio_ingest.enqueue_audio_job(str(src), "a.wav", "audio/wav")
 
         # audio_lessons must fail closed instead of spawning zivo-audio-lesson-* thread.
-        with mock.patch("job_runner.submit", side_effect=RuntimeError("db down")):
+        with mock.patch("job_service.submit", side_effect=RuntimeError("db down")):
             with self.assertRaises(RuntimeError):
                 audio_lessons.start_background_synthesis(123)
 
@@ -339,23 +357,15 @@ class EtaEndToEndTests(unittest.TestCase):
         src.write_bytes(b"RIFF" + b"\x00" * 32)
         captured_payload = {}
 
-        class _FakeJR:
-            @staticmethod
-            def has_handler(_k):
-                return True
+        def fake_submit(kind, payload, **_kw):
+            self.assertEqual(kind, "audio_ingest")
+            captured_payload.update(payload)
+            return {"id": "j1", "status": "pending"}
 
-            @staticmethod
-            def register_handler(_k, _fn):
-                return None
-
-            @staticmethod
-            def submit(_schema, _kind, payload, **_kw):
-                captured_payload.update(payload)
-                return {"id": "j1"}
-
-        with mock.patch.object(audio_ingest, "_job_runner", return_value=_FakeJR()), \
-             mock.patch.object(audio_ingest, "_db_active_audio_job", return_value=None), \
+        with mock.patch.object(audio_ingest, "job_service") as fake_job_service, \
+             mock.patch.object(audio_ingest, "_active_audio_job", return_value=None), \
              mock.patch.object(audio_ingest, "audio_availability_error", return_value=""):
+            fake_job_service.submit.side_effect = fake_submit
             audio_ingest.enqueue_audio_job(str(src), "lecture.wav", "audio/wav")
         self.assertTrue(captured_payload["object_key"].startswith("audio-uploads/public/"))
         self.assertIn(("zivo-app", captured_payload["object_key"]), fake.objects)

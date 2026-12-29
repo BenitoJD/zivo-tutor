@@ -48,6 +48,7 @@ service:
   portName: http
   metricsPort: 0
   metricsPortName: metrics
+  annotations: {}
 
 ports:
   - name: http

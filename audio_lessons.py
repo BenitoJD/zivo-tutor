@@ -425,19 +425,37 @@ def _public_row(row: Optional[Dict[str, Any]], *, include_segments: bool = True)
         "created_at": created.isoformat() if hasattr(created, "isoformat") else created,
         "updated_at": updated.isoformat() if hasattr(updated, "isoformat") else updated,
         "completed_at": completed.isoformat() if hasattr(completed, "isoformat") else completed,
+        "job_id": str(row.get("job_id") or ""),
     }
     return out
 
 
 def _fail_stale() -> None:
     import history_db
+    import job_service
     try:
+        schema = job_service._resolve_schema(None)
         with history_db._connect() as conn:
-            conn.execute(
-                "UPDATE audio_lessons SET status = 'failed', error = %s, updated_at = now() "
-                "WHERE status = 'generating' AND updated_at < now() - (%s * interval '1 second')",
-                ("Audio lesson generation stalled. Try Retry.", int(STALE_AFTER_SEC)),
-            )
+            rows = conn.execute(
+                "SELECT id, job_id FROM audio_lessons WHERE status = 'generating' "
+                "AND updated_at < now() - (%s * interval '1 second')",
+                (int(STALE_AFTER_SEC),),
+            ).fetchall()
+        for row in rows:
+            jid = str((row or {}).get("job_id") or "")
+            if jid:
+                try:
+                    job = job_service.get(schema, jid)
+                    if job and job.get("status") in ("pending", "running"):
+                        continue
+                except Exception:
+                    pass
+            with history_db._connect() as conn:
+                conn.execute(
+                    "UPDATE audio_lessons SET status = 'failed', error = %s, updated_at = now() "
+                    "WHERE id = %s AND status = 'generating'",
+                    ("Audio lesson generation stalled. Try Retry.", int(row["id"])),
+                )
     except Exception:
         pass
 
@@ -493,7 +511,7 @@ def list_lessons(limit: Any = 20, *, include_segments: bool = False) -> List[Dic
         "*" if include_segments
         else "id, title, subtitle, source_kind, source_ref, source_label, language, status, error, "
              "script, chapters, transcript, exit_questions, duration_sec, progress, voice_a, voice_b, "
-             "created_at, updated_at, completed_at"
+             "created_at, updated_at, completed_at, job_id"
     )
     with history_db._connect() as conn:
         rows = conn.execute(
@@ -505,6 +523,7 @@ def list_lessons(limit: Any = 20, *, include_segments: bool = False) -> List[Dic
 
 def delete_lesson(lesson_id: Any) -> bool:
     import history_db
+    import job_service
     try:
         lid = int(lesson_id)
     except (TypeError, ValueError):
@@ -512,8 +531,19 @@ def delete_lesson(lesson_id: Any) -> bool:
     if isinstance(lesson_id, bool) or lid <= 0:
         return False
     with history_db._connect() as conn:
-        row = conn.execute("DELETE FROM audio_lessons WHERE id = %s RETURNING id", (lid,)).fetchone()
-    return bool(row)
+        row = conn.execute(
+            "SELECT id, job_id FROM audio_lessons WHERE id = %s", (lid,)
+        ).fetchone()
+        if not row:
+            return False
+        conn.execute("DELETE FROM audio_lessons WHERE id = %s", (lid,))
+    jid = str((row or {}).get("job_id") or "")
+    if jid:
+        try:
+            job_service.cancel(job_service._resolve_schema(None), jid)
+        except Exception:
+            pass
+    return True
 
 
 def reset_for_retry(lesson_id: Any) -> Optional[Dict[str, Any]]:
@@ -535,7 +565,7 @@ def reset_for_retry(lesson_id: Any) -> Optional[Dict[str, Any]]:
 
 def _update_row(lesson_id: int, **fields: Any) -> Optional[Dict[str, Any]]:
     import history_db
-    allowed = {"segments", "chapters", "progress", "duration_sec", "status", "error", "completed_at", "script", "transcript", "exit_questions"}
+    allowed = {"segments", "chapters", "progress", "duration_sec", "status", "error", "completed_at", "script", "transcript", "exit_questions", "job_id"}
     sets: List[str] = []
     params: List[Any] = []
     for key, value in fields.items():
@@ -684,58 +714,19 @@ def synthesize_lesson(lesson_id: Any, *, cancel_event: Any = None, progress_cb: 
         return get_lesson(row["id"])
 
 
-def handle_lesson_job(schema: str, payload: Any, ctx: Any) -> Dict[str, Any]:
-    """Durable job_runner handler for audio_lesson synthesis."""
-    data = payload if isinstance(payload, dict) else {}
-    try:
-        lesson_id = int(data.get("lesson_id") or 0)
-    except (TypeError, ValueError):
-        raise RuntimeError("invalid audio lesson job payload")
-    if lesson_id <= 0:
-        raise RuntimeError("invalid audio lesson job payload")
-    cancel_event = getattr(ctx, "cancel_event", None)
-    shutdown_event = getattr(ctx, "shutdown_event", None)
-    update_progress = getattr(ctx, "update_progress", None)
-
-    def _progress(pct: int, *, stage: Optional[str] = None, detail: Optional[Dict[str, Any]] = None) -> None:
-        if callable(update_progress):
-            update_progress(pct, stage=stage, detail=detail)
-
-    result = synthesize_lesson(
-        lesson_id,
-        cancel_event=cancel_event,
-        progress_cb=_progress,
-        shutdown_event=shutdown_event,
-    )
-    if shutdown_event is not None and shutdown_event.is_set():
-        return {"ok": False, "interrupted": True, "lesson_id": lesson_id}
-    if cancel_event is not None and cancel_event.is_set():
-        raise RuntimeError("Audio lesson cancelled")
-    if result is None:
-        return {"ok": True, "lesson_id": lesson_id, "deleted": True}
-    if result.get("status") != "ready":
-        raise RuntimeError(str(result.get("error") or "Audio synthesis failed")[:300])
-    return {
-        "ok": True,
-        "lesson_id": lesson_id,
-        "status": "ready",
-        "duration_sec": float(result.get("duration_sec") or 0.0),
-    }
-
-
-def register_job_handlers() -> bool:
-    """Register the audio_lesson handler with job_runner (idempotent)."""
-    import job_runner
-    if not job_runner.has_handler("audio_lesson"):
-        job_runner.register_handler("audio_lesson", handle_lesson_job)
-    return True
-
-
 def start_background_synthesis(lesson_id: Any) -> Any:
-    """Queue durable audio_lesson synthesis onto ETA (fails closed; no thread fallback)."""
-    import job_runner
+    """Queue durable audio_lesson synthesis onto native ETA as a fan-out DAG."""
+    import job_service
     import tenant
 
-    register_job_handlers()
     schema = tenant.current_schema()
-    return job_runner.submit(schema, "audio_lesson", {"lesson_id": int(lesson_id)}, start=True)
+    job = job_service.submit(
+        "audio_lesson", {"lesson_id": int(lesson_id)}, schema=schema,
+        dedupe_key=f"audio_lesson:{int(lesson_id)}",
+    )
+    if job and job.get("id"):
+        try:
+            _update_row(int(lesson_id), job_id=str(job["id"]))
+        except Exception:
+            pass
+    return job

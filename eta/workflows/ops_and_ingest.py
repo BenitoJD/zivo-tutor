@@ -21,6 +21,14 @@ NODE_FILE_EXTRACT = "zivo.ingest.extract_cpu"
 NODE_UPLOAD_DOC = "zivo.ingest.upload_cpu"
 NODE_URL_INGEST = "zivo.ingest.url"
 NODE_OPS_TASK = "zivo.ops.task"
+NODE_DATA_TASK_CPU = "zivo.ops.data_task_cpu"
+
+DATA_OPS_TASKS = (
+    "data_backup",
+    "data_restore",
+    "data_delete",
+    "data_prune",
+)
 
 # Maps ops task names to (loader, needs_params)
 OPS_TASKS = (
@@ -40,6 +48,12 @@ def handle_asr_convert_cpu(payload: Dict[str, Any]) -> Dict[str, Any]:
     import soundfile as sf
 
     audio_b64 = str(payload.get("audio_b64") or "").strip()
+    audio_object_key = str(payload.get("audio_object_key") or "").strip()
+    if not audio_b64 and audio_object_key:
+        stored = object_store.get_bytes(audio_object_key)
+        if stored is None:
+            raise RuntimeError("Staged audio payload was missing from object storage")
+        audio_b64 = stored.decode("utf-8", errors="replace").strip()
     if not audio_b64:
         raise ValueError("audio_b64 is required")
     mime = str(payload.get("mime") or "audio/webm")
@@ -71,13 +85,19 @@ def handle_asr_convert_cpu(payload: Dict[str, Any]) -> Dict[str, Any]:
             pcm = pcm.mean(axis=1).astype("float32")
         dur = float(len(pcm)) / 16000.0
         if dur < 0.4:
-            return {"ok": True, "skip": True, "text": "", "duration_sec": dur, "language": language}
+            out = {"ok": True, "skip": True, "text": "", "duration_sec": dur, "language": language}
+            if audio_object_key:
+                out["input_object_key"] = audio_object_key
+            return out
         with open(wavpath, "rb") as wf:
             wav_raw = wf.read()
 
     key = f"asr-tmp/{uuid.uuid4().hex}.wav"
     object_store.put_bytes(key, wav_raw, content_type="audio/wav")
-    return {"ok": True, "skip": False, "object_key": key, "duration_sec": dur, "language": language}
+    out = {"ok": True, "skip": False, "object_key": key, "duration_sec": dur, "language": language}
+    if audio_object_key:
+        out["input_object_key"] = audio_object_key
+    return out
 
 
 def handle_asr_transcribe_io(payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -89,7 +109,13 @@ def handle_asr_transcribe_io(payload: Dict[str, Any]) -> Dict[str, Any]:
     parents = get_parent_results()
     conv = next(iter(parents.values()), {}).get("result") or {}
     dur = float(conv.get("duration_sec") or 0.0)
+    input_object_key = str(conv.get("input_object_key") or "").strip()
     if conv.get("skip"):
+        if input_object_key:
+            try:
+                object_store.delete(input_object_key)
+            except Exception:
+                pass
         return {"ok": True, "text": "", "duration_sec": dur, "asr_sec": 0.0}
     key = str(conv.get("object_key") or "").strip()
     if not key:
@@ -101,6 +127,7 @@ def handle_asr_transcribe_io(payload: Dict[str, Any]) -> Dict[str, Any]:
             lang_hint = speech_packs.normalize_language(language)
         except Exception:
             lang_hint = str(language).strip().lower()[:8] or None
+    completed = False
     try:
         wav_raw = object_store.get_bytes(key)
         if not wav_raw:
@@ -111,6 +138,7 @@ def handle_asr_transcribe_io(payload: Dict[str, Any]) -> Dict[str, Any]:
         else:
             res = cloud_speech.transcribe_bytes(wav_raw, filename="audio.wav", mime="audio/wav")
         asr_sec = round(time.time() - t0, 3)
+        completed = True
         return {
             "ok": True,
             "text": str((res or {}).get("text") or "").strip(),
@@ -118,10 +146,16 @@ def handle_asr_transcribe_io(payload: Dict[str, Any]) -> Dict[str, Any]:
             "asr_sec": asr_sec,
         }
     finally:
-        try:
-            object_store.delete(key)
-        except Exception:
-            pass
+        if completed or is_terminal_attempt():
+            try:
+                object_store.delete(key)
+            except Exception:
+                pass
+            if input_object_key:
+                try:
+                    object_store.delete(input_object_key)
+                except Exception:
+                    pass
 
 
 def submit_asr_dag(
@@ -131,11 +165,13 @@ def submit_asr_dag(
     language: Optional[str] = None,
     schema_name: Optional[str] = None,
     user_id: Optional[str] = None,
+    audio_object_key: Optional[str] = None,
     priority: JobPriority = JobPriority.HIGH,
 ) -> EtaExecution:
     import eta.handlers  # noqa: F401
 
-    if not str(audio_b64 or "").strip():
+    obj_key = str(audio_object_key or "").strip()
+    if not obj_key and not str(audio_b64 or "").strip():
         raise ValueError("audio_b64 is required")
     spec = EtaDagSpec(
         name="zivo.asr.transcribe",
@@ -147,7 +183,12 @@ def submit_asr_dag(
                 workload=JobWorkload.cpu,
                 priority=priority,
                 max_attempts=2,
-                payload={"audio_b64": str(audio_b64), "mime": str(mime or "audio/webm"), "language": language},
+                payload={
+                    "audio_b64": "" if obj_key else str(audio_b64),
+                    "audio_object_key": obj_key,
+                    "mime": str(mime or "audio/webm"),
+                    "language": language,
+                },
             ),
             EtaDagNode(
                 key="transcribe",
@@ -175,13 +216,16 @@ def handle_file_extract_cpu(payload: Dict[str, Any]) -> Dict[str, Any]:
     cleanup = bool(payload.get("cleanup", True))
     if not key:
         raise ValueError("object_key is required")
+    completed = False
     try:
         raw = object_store.get_bytes(key)
         if raw is None:
             raise RuntimeError("Uploaded object missing in store")
-        return dict(file_ingest.extract_text(filename, mime, raw, max_chars=max_chars) or {})
+        out = dict(file_ingest.extract_text(filename, mime, raw, max_chars=max_chars) or {})
+        completed = True
+        return out
     finally:
-        if cleanup:
+        if cleanup and (completed or is_terminal_attempt()):
             try:
                 object_store.delete(key)
             except Exception:
@@ -232,14 +276,27 @@ def handle_upload_doc_cpu(payload: Dict[str, Any]) -> Dict[str, Any]:
     """Extract, dedupe and persist an uploaded document strictly on ``eta-cpu``."""
     from upload_service import finish_upload_object
 
-    status, body = finish_upload_object(
-        payload.get("object_key"),
-        payload.get("filename") or "file",
-        payload.get("mime") or "",
-        cleanup=bool(payload.get("cleanup", True)),
-        max_chars=int(payload.get("max_chars") or 200000),
-    )
-    return {"ok": int(status) < 300, "status": int(status), "response": body}
+    import object_store
+
+    key = str(payload.get("object_key") or "").strip()
+    cleanup = bool(payload.get("cleanup", True))
+    finished = False
+    try:
+        status, body = finish_upload_object(
+            key,
+            payload.get("filename") or "file",
+            payload.get("mime") or "",
+            cleanup=False,
+            max_chars=int(payload.get("max_chars") or 200000),
+        )
+        finished = True
+        return {"ok": int(status) < 300, "status": int(status), "response": body}
+    finally:
+        if cleanup and key and (finished or is_terminal_attempt()):
+            try:
+                object_store.delete(key)
+            except Exception:
+                pass
 
 
 def submit_upload_doc_job(
@@ -321,6 +378,14 @@ def submit_url_ingest_job(
     )
 
 
+def handle_data_task_cpu(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Run archive/backup/mass-delete ops on the memory-capped CPU pool."""
+    task = str((payload if isinstance(payload, dict) else {}).get("task") or "").strip()
+    if task not in DATA_OPS_TASKS:
+        raise ValueError(f"Unsupported CPU data task: {task}")
+    return handle_ops_task_io(payload)
+
+
 def handle_ops_task_io(payload: Dict[str, Any]) -> Dict[str, Any]:
     """Run outbound HTTP, backup/restore/prune, and voice reading coach ops on ``eta-io``."""
     import tutor_app
@@ -329,29 +394,35 @@ def handle_ops_task_io(payload: Dict[str, Any]) -> Dict[str, Any]:
     task = str(payload.get("task") or "").strip()
     if task not in OPS_TASKS:
         raise ValueError(f"Unsupported ops task: {task}")
-    params = payload.get("params") if isinstance(payload.get("params"), dict) else {}
+    from eta.payload_store import cleanup_staged_audio, load_staged_audio
+
+    raw_params = payload.get("params") if isinstance(payload.get("params"), dict) else {}
+    params, audio_key = load_staged_audio(raw_params)
     user = payload.get("user") if isinstance(payload.get("user"), dict) else None
     proxy = EtaHandlerProxy(path=f"/api/ops/{task}", user=user)
 
-    if task == "hook_test":
-        tutor_app.H.api_hook_test(proxy, params)
-    elif task == "lms_refresh":
-        fid = params.get("feed_id")
-        if fid is None:
-            raise ValueError("feed_id is required")
-        tutor_app.H.api_lms_feed_refresh(proxy, str(fid))
-    elif task == "data_backup":
-        tutor_app.H.api_data_backup(proxy)
-    elif task == "data_restore":
-        tutor_app.H.api_data_restore_json(proxy, params)
-    elif task == "data_delete":
-        tutor_app.H.api_data_delete(proxy, params)
-    elif task == "data_prune":
-        tutor_app.H.api_data_prune(proxy)
-    elif task == "voice_reading_coach":
-        import feature_voice
+    try:
+        if task == "hook_test":
+            tutor_app.H.api_hook_test(proxy, params)
+        elif task == "lms_refresh":
+            fid = params.get("feed_id")
+            if fid is None:
+                raise ValueError("feed_id is required")
+            tutor_app.H.api_lms_feed_refresh(proxy, str(fid))
+        elif task == "data_backup":
+            tutor_app.H.api_data_backup(proxy)
+        elif task == "data_restore":
+            tutor_app.H.api_data_restore_json(proxy, params)
+        elif task == "data_delete":
+            tutor_app.H.api_data_delete(proxy, params)
+        elif task == "data_prune":
+            tutor_app.H.api_data_prune(proxy)
+        elif task == "voice_reading_coach":
+            import feature_voice
 
-        feature_voice._handle_reading_coach(proxy, params)
+            feature_voice._handle_reading_coach(proxy, params)
+    finally:
+        cleanup_staged_audio(audio_key)
 
     return {
         "ok": 200 <= proxy.status < 300,
@@ -377,16 +448,18 @@ def submit_ops_task_job(
         raise ValueError(f"Unsupported ops task: {clean_task}")
     if params is not None and not isinstance(params, dict):
         raise ValueError("params must be an object")
+    payload = {
+        "task": clean_task,
+        "params": dict(params or {}),
+        "user": dict(user) if isinstance(user, dict) else None,
+    }
+    is_data_task = clean_task in DATA_OPS_TASKS
     return submit_job(
-        name=NODE_OPS_TASK,
-        payload={
-            "task": clean_task,
-            "params": dict(params or {}),
-            "user": dict(user) if isinstance(user, dict) else None,
-        },
+        name=NODE_DATA_TASK_CPU if is_data_task else NODE_OPS_TASK,
+        payload=payload,
         schema_name=schema_name,
         user_id=user_id,
-        workload=JobWorkload.io,
+        workload=JobWorkload.cpu if is_data_task else JobWorkload.io,
         priority=priority,
         max_attempts=1,
     )

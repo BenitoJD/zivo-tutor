@@ -22,6 +22,12 @@ service:
   type: ClusterIP
   port: 8787
   portName: http
+  annotations:
+    # In-memory realtime listening sessions require a browser to stay on one web pod.
+    traefik.ingress.kubernetes.io/service.sticky.cookie: "true"
+    traefik.ingress.kubernetes.io/service.sticky.cookie.name: "zivo_affinity"
+    traefik.ingress.kubernetes.io/service.sticky.cookie.secure: "true"
+    traefik.ingress.kubernetes.io/service.sticky.cookie.httponly: "true"
 
 env:
   PORT: "8787"

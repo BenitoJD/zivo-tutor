@@ -1,6 +1,7 @@
 """In-process ETA IO worker helpers for HTTP integration tests."""
 from __future__ import annotations
 
+import os
 import threading
 import time
 
@@ -9,6 +10,7 @@ from eta.schema import ensure_tables
 
 
 def start_io_worker(clear_pending: bool = False):
+    os.environ.setdefault("ETA_RETRY_DELAY_SECONDS", "0.2")
     ensure_tables()
     if clear_pending:
         from eta.db import eta_connect
@@ -21,12 +23,10 @@ def start_io_worker(clear_pending: bool = False):
 
     import eta.handlers.io as io_handlers
 
-    if eta.get_handler("zivo.chat.turn") is None:
+    if eta.get_handler("zivo.studio.notes_generate") is None:
         importlib.reload(io_handlers)
-    from eta.handlers.zivo_bridge import ensure_zivo_handlers_registered
     from eta.worker_io import run_eta_worker_io
 
-    ensure_zivo_handlers_registered()
     stop = threading.Event()
     thread = threading.Thread(
         target=run_eta_worker_io,
@@ -67,3 +67,110 @@ def wait_job(job_id, *, timeout: float = 20.0, schema_name: str | None = "public
             return last
         time.sleep(0.05)
     raise AssertionError("ETA job did not finish: %s (last=%r)" % (job_id, getattr(last, "status", None)))
+
+
+def start_cpu_worker(clear_pending: bool = False):
+    os.environ.setdefault("ETA_RETRY_DELAY_SECONDS", "0.2")
+    ensure_tables()
+    if clear_pending:
+        from eta.db import eta_connect
+
+        with eta_connect() as conn:
+            with conn.transaction():
+                conn.execute("DELETE FROM public.eta_jobs WHERE status IN ('queued', 'running')")
+                conn.execute("DELETE FROM public.eta_executions WHERE status IN ('queued', 'running')")
+    import importlib
+
+    import eta.handlers.cpu as cpu_handlers
+
+    if eta.get_handler("zivo.dag.audio.normalize_cpu") is None:
+        importlib.reload(cpu_handlers)
+    from eta.worker_cpu import run_eta_worker_cpu
+
+    stop = threading.Event()
+    thread = threading.Thread(
+        target=run_eta_worker_cpu,
+        kwargs={
+            "stop_event": stop,
+            "max_workers": 2,
+            "poll_interval": 0.05,
+            "register_signals": False,
+            "enable_metrics_server": False,
+            "lease_sec": 60.0,
+            "heartbeat_interval": 10.0,
+            "grace_sec": 5.0,
+        },
+        name="test-eta-cpu",
+        daemon=True,
+    )
+    thread.start()
+    return stop, thread
+
+
+def stop_worker(stop, thread) -> None:
+    stop.set()
+    thread.join(timeout=10.0)
+
+
+def start_workers(clear_pending: bool = True):
+    os.environ.setdefault("ETA_RETRY_DELAY_SECONDS", "0.2")
+    """Start lightweight in-process IO + CPU ETA workers for integration tests."""
+    ensure_tables()
+    if clear_pending:
+        from eta.db import eta_connect
+
+        with eta_connect() as conn:
+            with conn.transaction():
+                conn.execute("DELETE FROM public.eta_jobs WHERE status IN ('queued', 'running')")
+                conn.execute("DELETE FROM public.eta_executions WHERE status IN ('queued', 'running')")
+    import importlib
+
+    import eta.handlers.cpu as cpu_handlers
+    import eta.handlers.io as io_handlers
+
+    if eta.get_handler("zivo.studio.notes_generate") is None:
+        importlib.reload(io_handlers)
+    if eta.get_handler("zivo.dag.audio.normalize_cpu") is None:
+        importlib.reload(cpu_handlers)
+    from eta.worker_cpu import run_eta_worker_cpu
+    from eta.worker_io import run_eta_worker_io
+
+    stop = threading.Event()
+    threads = []
+    for role, fn, max_w in (("test-eta-io", run_eta_worker_io, 4), ("test-eta-cpu", run_eta_worker_cpu, 2)):
+        t = threading.Thread(
+            target=fn,
+            kwargs={
+                "stop_event": stop,
+                "max_workers": max_w,
+                "poll_interval": 0.03,
+                "register_signals": False,
+                "enable_metrics_server": False,
+                "lease_sec": 60.0,
+                "heartbeat_interval": 0.5,
+                "grace_sec": 5.0,
+            },
+            name=role,
+            daemon=True,
+        )
+        t.start()
+        threads.append(t)
+    return stop, threads
+
+
+def stop_workers(stop, threads=None) -> None:
+    stop.set()
+    for t in list(threads or []):
+        t.join(timeout=10.0)
+
+
+def clear_eta_tables() -> None:
+    ensure_tables()
+    from eta.db import eta_connect
+
+    with eta_connect() as conn:
+        with conn.transaction():
+            conn.execute(
+                "TRUNCATE public.eta_job_dependencies, public.eta_jobs, "
+                "public.eta_executions CASCADE"
+            )

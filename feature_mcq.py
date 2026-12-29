@@ -7,8 +7,8 @@ Authenticated routes (tenant-scoped by tutor_app before dispatch):
     GET  /api/documents/<id>/content-map
     POST /api/mcq/jobs
     GET  /api/mcq/jobs?active=1&limit=10
-    GET  /api/mcq/jobs/<32hex>
-    POST /api/mcq/jobs/<32hex>/cancel
+    GET  /api/mcq/jobs/<uuid>
+    POST /api/mcq/jobs/<uuid>/cancel
     POST /api/mcq/packs/<id>/resume
     GET  /api/quiz_packs?status=&limit=
     GET  /api/quiz_packs/<id>/items?limit=&offset=
@@ -26,7 +26,7 @@ import content_map
 import exam_profiles
 import flags
 import history_db
-import job_runner
+import job_service
 import mcq_jobs
 import mcq_studio
 import tenant
@@ -34,7 +34,7 @@ import tutor_harness
 
 PRIORITY = 45
 
-_JOB_ID_RE = re.compile(r"^[0-9a-f]{32}$")
+_JOB_ID_RE = re.compile(r"^[0-9a-fA-F\-]{32,36}$")
 _DOC_ID_RE = re.compile(r"^[A-Za-z0-9_-]{4,80}$")
 _REQUEST_KEY_RE = re.compile(r"^[A-Za-z0-9_-]{4,120}$")
 _MAX_BODY_BYTES = 2 * 1024 * 1024
@@ -514,7 +514,7 @@ def _replay_pack(handler: Any, schema: str, pack: Dict[str, Any], request_hash: 
     jid = str(pack.get("job_id") or "")
     if jid:
         try:
-            job = job_runner.get(schema, jid)
+            job = job_service.get(schema, jid)
         except Exception:
             job = None
     _send(handler, 202, {"ok": True, "replayed": True, "job": job,
@@ -551,8 +551,10 @@ def _create_job(schema: str, payload: Any, handler: Any) -> None:
         raise ApiError(503, "unavailable", "Could not create the MCQ pack.")
     try:
         mcq_jobs.ensure_handlers()
-        job = job_runner.submit(schema, "mcq_generate", {"pack_id": pid},
-                                dedupe_key="mcq:%d:r1" % pid)
+        job = job_service.submit(
+            "mcq_generate", {"pack_id": pid}, schema=schema,
+            dedupe_key="mcq:%d:r1" % pid, max_attempts=2,
+        )
     except Exception as exc:
         msg = str(exc)
         history_db.finalize_mcq_pack(pid, status="failed", error="Could not queue the job: " + msg[:200])
@@ -611,7 +613,7 @@ def _resume_pack(schema: str, pid: int) -> Dict[str, Any]:
     jid_old = str(pack.get("job_id") or "")
     if jid_old:
         try:
-            old_job = job_runner.get(schema, jid_old)
+            old_job = job_service.get(schema, jid_old)
         except Exception:
             old_job = None
         if old_job and old_job.get("status") in ("pending", "running"):
@@ -632,8 +634,10 @@ def _resume_pack(schema: str, pid: int) -> Dict[str, Any]:
     history_db.update_mcq_pack_checkpoint(pid, status="generating", meta_patch={"mcq": state})
     try:
         mcq_jobs.ensure_handlers()
-        job = job_runner.submit(schema, "mcq_generate", {"pack_id": pid},
-                                dedupe_key="mcq:%d:r%d" % (pid, run_seq))
+        job = job_service.submit(
+            "mcq_generate", {"pack_id": pid}, schema=schema,
+            dedupe_key="mcq:%d:r%d" % (pid, run_seq), max_attempts=2,
+        )
     except Exception as exc:
         history_db.finalize_mcq_pack(pid, status="partial", error="Could not resume: " + str(exc)[:200])
         if "queue_full" in str(exc):
@@ -701,10 +705,10 @@ def handle_get(handler: Any, path: str) -> bool:
             jobs: List[Dict[str, Any]] = []
             if active:
                 for st in ("pending", "running"):
-                    jobs.extend(job_runner.list_jobs(schema, kind="mcq_generate", status=st, limit=limit))
+                    jobs.extend(job_service.list_jobs(schema, kind="mcq_generate", status=st, limit=limit))
                 jobs.sort(key=lambda j: str(j.get("created_at") or ""), reverse=True)
             else:
-                jobs = job_runner.list_jobs(schema, kind="mcq_generate", limit=limit)
+                jobs = job_service.list_jobs(schema, kind="mcq_generate", limit=limit)
             out = []
             for job in jobs[:limit]:
                 pack = history_db.find_quiz_pack_by_job_id(job.get("id"))
@@ -716,14 +720,14 @@ def handle_get(handler: Any, path: str) -> bool:
             print("[mcq] jobs list failed: %r" % (exc,), flush=True)
             _send_error(handler, 503, "unavailable", "Jobs are unavailable right now.")
         return True
-    m = re.fullmatch(r"/api/mcq/jobs/([0-9a-f]{32})", path)
+    m = re.fullmatch(r"/api/mcq/jobs/([0-9a-fA-F\-]{32,36})", path)
     if m:
         if not _flag_on():
             _send_error(handler, 404, "feature_disabled", "MCQ Studio is disabled.")
             return True
         jid = m.group(1)
         try:
-            job = job_runner.get(schema, jid)
+            job = job_service.get(schema, jid)
             if not job or job.get("kind") != "mcq_generate":
                 raise ApiError(404, "job_not_found", "Job not found.")
             pack = history_db.find_quiz_pack_by_job_id(jid)
@@ -809,8 +813,57 @@ def handle_get(handler: Any, path: str) -> bool:
 
 _POST_ANALYZE = "/api/mcq/analyze"
 _POST_JOBS = "/api/mcq/jobs"
-_CANCEL_RE = re.compile(r"^/api/mcq/jobs/([0-9a-f]{32})/cancel$")
+_CANCEL_RE = re.compile(r"^/api/mcq/jobs/([0-9a-fA-F\-]{32,36})/cancel$")
 _RESUME_RE = re.compile(r"^/api/mcq/packs/(\d{1,12})/resume$")
+
+
+def _mcq_analyze_uses_eta() -> bool:
+    role = str(os.environ.get("ZIVO_ROLE") or "").strip().lower()
+    return role in ("web", "api")
+
+
+def _mcq_analyze_via_eta(handler: Any, schema: str, data: Any) -> None:
+    import eta
+    from eta.workflows.mcq_analyze import submit_mcq_analyze_job
+
+    if not isinstance(data, dict):
+        _send_error(handler, 400, "invalid_request", "analyze payload must be an object")
+        return
+    try:
+        job = submit_mcq_analyze_job(data=data, schema_name=schema)
+    except Exception as exc:
+        print("[mcq] analyze submit failed: %r" % (exc,), flush=True)
+        _send_error(handler, 503, "unavailable", "MCQ Studio is unavailable right now.")
+        return
+    try:
+        timeout_sec = max(5.0, float(os.environ.get("ZIVO_MCQ_ANALYZE_TIMEOUT_SEC", "180")))
+    except (TypeError, ValueError):
+        timeout_sec = 180.0
+    try:
+        done = eta.wait_for_job(job.id, schema_name=schema, timeout_sec=timeout_sec)
+    except Exception as exc:
+        print("[mcq] analyze wait failed: %r" % (exc,), flush=True)
+        _send_error(handler, 503, "unavailable", "MCQ Studio is unavailable right now.")
+        return
+    if done is None:
+        _send_error(handler, 503, "unavailable", "MCQ Studio is unavailable right now.")
+        return
+    if done.status.value == "succeeded":
+        res = done.result if isinstance(done.result, dict) else {}
+        if res.get("ok"):
+            _send(handler, int(res.get("status") or 200), res.get("result") or {})
+            return
+        _send_error(
+            handler,
+            int(res.get("status") or 503),
+            str(res.get("code") or "unavailable"),
+            str(res.get("error") or "MCQ Studio is unavailable right now."),
+            res.get("extra") if isinstance(res.get("extra"), dict) else None,
+            res.get("headers") if isinstance(res.get("headers"), dict) else None,
+        )
+        return
+    err = done.error if done is not None and done.error else "MCQ Studio is unavailable right now."
+    _send_error(handler, 503, "unavailable", str(err)[:300])
 
 
 def _matches_post(path: str) -> bool:
@@ -833,28 +886,31 @@ def handle_post_raw(handler: Any, path: str) -> bool:
     try:
         data = _read_json_body(handler)
         if path == _POST_ANALYZE:
-            _send(handler, 200, _analyze(data))
+            if _mcq_analyze_uses_eta():
+                _mcq_analyze_via_eta(handler, schema, data)
+            else:
+                _send(handler, 200, _analyze(data))
         elif path == _POST_JOBS:
             _create_job(schema, data, handler)
         else:
             cm = _CANCEL_RE.fullmatch(path)
             if cm:
                 jid = cm.group(1)
-                job = job_runner.get(schema, jid)
+                job = job_service.get(schema, jid)
                 if not job or job.get("kind") != "mcq_generate":
                     raise ApiError(404, "job_not_found", "Job not found.")
-                cancelled = job_runner.cancel(schema, jid)
+                cancelled = job_service.cancel(schema, jid)
                 if not cancelled:
                     raise ApiError(404, "job_not_found", "Job not found.")
                 pack = history_db.find_quiz_pack_by_job_id(jid)
-                if pack and cancelled.get("status") == "cancelled":
+                done = bool(cancelled.get("status") == "cancelled" or cancelled.get("cancel_requested"))
+                if pack and done:
                     pk = history_db.get_quiz_pack(pack["id"], include_items=False) or pack
                     if int(pk.get("item_count") or 0) > 0:
                         history_db.finalize_mcq_pack(pack["id"], status="partial", error="Cancelled by user")
                     else:
                         history_db.finalize_mcq_pack(pack["id"], status="cancelled", error="Cancelled by user")
                     pack = history_db.get_quiz_pack(pack["id"], include_items=False) or pack
-                done = bool(cancelled.get("status") == "cancelled" or cancelled.get("cancel_requested"))
                 _send(handler, 200, {"ok": True, "id": jid, "status": cancelled.get("status"),
                                      "cancelled": done, "job": cancelled, "pack": _pack_client(pack)})
                 return True

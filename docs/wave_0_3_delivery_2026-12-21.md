@@ -27,7 +27,7 @@ Implementation of Waves 0 through 3 from [fix_plan_2026-12-21.md](fix_plan_2026-
 - **Sources:** citable attachment context with `[S#:P#]` tags validated into `doc_citations`, citation chips and hydrate endpoint, PPTX/XLSX/EPUB ingestion, focus-ranked studios, grouped library search, goal-space collection binding and source inheritance in `/api/chat`.
 - **Progress and wellbeing:** weekly follow-through and report extras endpoints plus UI chips; review snooze; plan `done_at`.
 - **Personalization:** vocabulary due context injected into the learner prompt and cache extras; preference cleaners for reading comfort, timezone/locale and reduce motion; curriculum pack loader, coverage API/selection and Progress/weekly coverage UI.
-- **Reliability:** durable bounded job runner (`job_runner.py`, tenant `jobs` table, fair queue, deadlines, cancel, reconciliation, poll cache), `/api/jobs` routes, DB connection pooling.
+- **Reliability:** native ETA-backed job service (`job_service.py` over ETA executions/DAGs, cancel, lease recovery, polling), `/api/jobs` routes, DB connection pooling.
 
 ### Wave 3 sharing, integrations and audio study
 

@@ -31,11 +31,32 @@ function check(name, ok, detail) {
     window.__slowListenResolved = false;
     const ttsJson = (extra) => Object.assign({ ok: true, audio_b64: wav, audio_sec: 1, speed: 1, segments: [{ i: 0, text: 'Queued answer.', start: 0, end: 1 }] }, extra || {});
     const ttsResponse = (extra) => new Response(JSON.stringify(ttsJson(extra)), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    const isSegText = (body) => /First part\.|Second part\.|Third part\.|Alpha one\.|Beta two\.|Gamma three\.|One idea\.|Two ideas\.|Three ideas\./.test(body);
     const orig = window.fetch.bind(window);
     window.fetch = function (url, opts) {
       const u = String(url || '');
+      const reqBody = String((opts && opts.body) || '');
+      if (u.indexOf('/api/tts/async') === 0) {
+        if (isSegText(reqBody)) {
+          window.__segCalls.push(u + ' ' + reqBody);
+          return new Promise(function (resolve) {
+            setTimeout(function () {
+              resolve(ttsResponse({ timing: null }));
+            }, 550);
+          });
+        }
+        window.__listenCalls.push({ u: u, body: reqBody });
+        if (reqBody.indexOf('Slow pending answer.') >= 0) {
+          return new Promise(function (resolve) {
+            setTimeout(function () {
+              window.__slowListenResolved = true;
+              resolve(ttsResponse({ text: 'Slow pending answer.' }));
+            }, 650);
+          });
+        }
+        return Promise.resolve(ttsResponse({ text: 'Queued answer.' }));
+      }
       if (u.indexOf('/api/tts') === 0) {
-        const reqBody = String((opts && opts.body) || '');
         if (u.indexOf('seg=') >= 0) {
           window.__segCalls.push(u);
           const seg = Number((u.match(/seg=(\\d+)/) || [])[1] || 0);
@@ -236,6 +257,34 @@ function check(name, ok, detail) {
     ackStarted && duringAck.started === 0 && duringAck.ackPlaying === true && duringAck.pending > 0 && duringAck.cmdDone === false &&
     cmdFinished && afterAckStarted && afterAck.started >= 1 && afterAck.ackPlaying === false && afterAck.pending === 0 && afterAck.cmdDone === true,
     JSON.stringify({ ackStarted, duringAck, cmdFinished, afterAckStarted, afterAck }));
+
+  // ── 10. Async TTS rejection settles acks and clears Listen loading ─────
+  const rejectInfo = await ev(`(async () => {
+    const origTts = window.ZivoEta && window.ZivoEta.ttsAsync;
+    const origFetch = window.fetch;
+    window.ZivoEta = window.ZivoEta || {};
+    window.ZivoEta.ttsAsync = function () { return Promise.reject(new Error('qa async tts reject')); };
+    voiceEnabled = true; voiceMode = true; document.body.classList.remove('voice-off');
+    stopAck();
+    let resolved = null;
+    const ackPromise = ZivoVoiceCmd.speakAck('Reject ack check.');
+    ackPromise.then(function (v) { resolved = v; });
+    for (let i = 0; i < 60 && resolved === null; i++) await new Promise(function (r) { setTimeout(r, 25); });
+    const ackState = { resolved: resolved, pending: ackPending, finish: !!ackFinish };
+    ZivoListen.playReply({ messageId: 705, text: 'Reject listen check.', title: 'Reject listen' });
+    for (let i = 0; i < 80 && ZivoListen.state().loading; i++) await new Promise(function (r) { setTimeout(r, 25); });
+    const listenStateAfter = ZivoListen.state();
+    const listenPlayLabel = document.getElementById('listenPlay') ? document.getElementById('listenPlay').textContent : '';
+    ZivoListen.close();
+    window.ZivoEta.ttsAsync = origTts;
+    window.fetch = origFetch;
+    return { ackState: ackState, listenState: listenStateAfter, listenPlayLabel: listenPlayLabel };
+  })()`);
+  check('Rejected async TTS settles speakAck (pending cleared, promise resolves false) and clears Listen loading/error state',
+    rejectInfo.ackState.resolved === false && rejectInfo.ackState.pending === 0 && rejectInfo.ackState.finish === false &&
+    rejectInfo.listenState.loading === false && rejectInfo.listenState.playing === false && rejectInfo.listenState.visible === true &&
+    /Unavailable|reject|could not/i.test(rejectInfo.listenState.error || '') && rejectInfo.listenPlayLabel !== 'Loading…',
+    JSON.stringify(rejectInfo));
 
   console.log('\nAUDIO REPEAT SUMMARY: ' + pass + '/' + (pass + fail) + ' checks passed');
   c.close();

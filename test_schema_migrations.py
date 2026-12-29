@@ -73,12 +73,13 @@ class SchemaWaveTests(unittest.TestCase):
                 tables = {r['tablename'] for r in conn.execute(
                     "SELECT tablename FROM pg_tables WHERE schemaname = %s", (self.schema,)
                 ).fetchall()}
-                for table in ('doc_citations', 'reading_attempts', 'jobs', 'client_ops',
+                for table in ('doc_citations', 'reading_attempts', 'client_ops',
                               'audio_lessons', 'language_drill_attempts', 'goal_space_collections',
                               'share_links', 'report_shares', 'api_tokens', 'webhook_deliveries',
                               'event_marks', 'busy_blocks', 'safety_reports',
                               'mnemonic_sets', 'mnemonic_pegs', 'mnemonic_stories'):
                     self.assertIn(table, tables, table)
+                self.assertNotIn('jobs', tables)
                 constraint = conn.execute(
                     "SELECT pg_get_constraintdef(oid) AS d FROM pg_constraint "
                     "WHERE conrelid = 'review_items'::regclass AND conname = 'review_items_kind_v28'"
@@ -122,7 +123,7 @@ class SchemaWaveTests(unittest.TestCase):
                 self.assertIn(table, exported, 'tenant table missing from _EXPORT_TABLES: ' + table)
             for table in ('safety_reports', 'doc_citations', 'reading_attempts', 'audio_lessons',
                           'language_drill_attempts', 'share_links', 'report_shares', 'webhook_deliveries',
-                          'busy_blocks', 'goal_space_collections', 'client_ops', 'jobs', 'event_marks',
+                          'busy_blocks', 'goal_space_collections', 'client_ops', 'event_marks',
                           'mnemonic_sets', 'mnemonic_pegs', 'mnemonic_stories'):
                 self.assertIn(table, exported, table)
             serial = set(history_db._SERIAL_TABLES)
@@ -131,6 +132,7 @@ class SchemaWaveTests(unittest.TestCase):
                           'busy_blocks'):
                 self.assertIn(table, serial, table)
             self.assertNotIn('api_tokens', exported, 'api_tokens must stay out of export/backup')
+            self.assertNotIn('jobs', exported, 'legacy jobs table must stay removed')
         finally:
             tenant.reset(tokens)
 

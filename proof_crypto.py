@@ -58,6 +58,40 @@ def _key_id(pub: Ed25519PublicKey) -> str:
     return "ed25519-" + hashlib.sha256(raw_pub).hexdigest()[:16]
 
 
+def _load_or_create_db_signing_key() -> Optional[str]:
+    """Persist one shared signing key in Postgres so all web/worker pods sign alike."""
+    try:
+        import history_db
+
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                conn.execute("SELECT pg_advisory_xact_lock(%s)", (774298555,))
+                conn.execute(
+                    "CREATE TABLE IF NOT EXISTS public.proof_signing_keys ("
+                    "slot TEXT PRIMARY KEY, "
+                    "private_pem TEXT NOT NULL, "
+                    "created_at TIMESTAMPTZ NOT NULL DEFAULT now())"
+                )
+                row = conn.execute(
+                    "SELECT private_pem FROM public.proof_signing_keys WHERE slot = 'active'"
+                ).fetchone()
+                if row and row.get("private_pem"):
+                    return str(row.get("private_pem"))
+                key = Ed25519PrivateKey.generate()
+                pem = key.private_bytes(
+                    encoding=serialization.Encoding.PEM,
+                    format=serialization.PrivateFormat.PKCS8,
+                    encryption_algorithm=serialization.NoEncryption(),
+                ).decode("utf-8")
+                conn.execute(
+                    "INSERT INTO public.proof_signing_keys (slot, private_pem) VALUES ('active', %s)",
+                    (pem,),
+                )
+                return pem
+    except Exception:
+        return None
+
+
 def load_signing_key(*, force_reload: bool = False) -> Tuple[str, Ed25519PrivateKey, bool]:
     """Return (kid, private_key, is_persistent)."""
     global _CACHED_KEY
@@ -83,6 +117,13 @@ def load_signing_key(*, force_reload: bool = False) -> Tuple[str, Ed25519Private
                     raise ValueError("ZIVO_PROOF_KEY_FILE must contain an Ed25519 private key")
                 key = loaded
                 persistent = True
+        if key is None:
+            db_pem = _load_or_create_db_signing_key()
+            if db_pem:
+                loaded = serialization.load_pem_private_key(db_pem.encode("utf-8"), password=None)
+                if isinstance(loaded, Ed25519PrivateKey):
+                    key = loaded
+                    persistent = True
         if key is None:
             key = Ed25519PrivateKey.generate()
             persistent = False

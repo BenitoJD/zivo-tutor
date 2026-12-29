@@ -29,7 +29,7 @@ from urllib.parse import parse_qs, urlparse
 
 import audiobooks
 import cloud_speech
-import job_runner
+import job_service
 import tenant
 
 PRIORITY = 25
@@ -298,7 +298,7 @@ def _handle_retry(handler: Any, book_id: str) -> bool:
     # Idempotent retry: an active build keeps running instead of spawning a duplicate.
     if existing.get("status") in ("queued", "preparing", "synthesizing") and existing.get("job_id"):
         try:
-            current = job_runner.get(tenant.current_schema(), str(existing["job_id"]))
+            current = job_service.get(tenant.current_schema(), str(existing["job_id"]))
         except Exception:
             current = None
         if current and str(current.get("status") or "") in ("pending", "running"):

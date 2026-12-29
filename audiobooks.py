@@ -9,8 +9,8 @@ two-host Audio lessons podcast. Two narration modes are supported:
             short spoken intro, a lightly smoothed faithful narration, a spoken
             recap, key terms and one quick check, then narrates that edition.
 
-The build runs as a durable job_runner job (``audiobook_build``) that checkpoints
-each finished chapter and publishes chapters progressively so listening can start
+The build runs as a native ETA DAG (``audiobook_build``) that checkpoints each
+finished chapter and publishes chapters progressively so listening can start
 before the whole book is done. There is no audiobook usage quota or per-chapter
 character charge. Audio assets live under a persistent per-tenant directory; each
 chapter is stored as MP3 (or WAV fallback), and a whole-book M4B or chapter ZIP
@@ -40,7 +40,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import cloud_speech
 import history_db
-import job_runner
+import job_service
 import speakable
 import speech_packs
 import tenant
@@ -2039,7 +2039,7 @@ def delete_book(book_id: Any) -> bool:
         conn.execute("DELETE FROM audiobooks WHERE id = %s", (bid,))
     if job_id:
         try:
-            job_runner.cancel(schema, job_id)
+            job_service.cancel(schema, job_id)
         except Exception:
             pass
     try:
@@ -2280,7 +2280,7 @@ def run_build(book_id: int, ctx: Any = None) -> Dict[str, Any]:
     total = max(1, len([c for c in chapters if not c.get("skipped")]))
     if not chapters:
         _mark_failed(int(book_id), None, "This audiobook has no chapters to narrate.")
-        raise job_runner.JobFailed("Audiobook has no chapters.", result={"book_id": int(book_id)})
+        raise job_service.JobFailed("Audiobook has no chapters.", result={"book_id": int(book_id)})
     progress_fn = _ctx_progress(ctx)
     failed_chapters: List[Tuple[int, str]] = []
     active_idx: Optional[int] = None
@@ -2419,7 +2419,7 @@ def run_build(book_id: int, ctx: Any = None) -> Dict[str, Any]:
                     except Exception:
                         pass
                 active_idx = None
-            except (CancelledError, BookGoneError, job_runner.JobFailed):
+            except (CancelledError, BookGoneError, job_service.JobFailed):
                 raise
             except Exception as exc:
                 msg = clean_inline("Chapter %d failed: %s" % (idx + 1, str(exc)), 240)
@@ -2461,7 +2461,7 @@ def run_build(book_id: int, ctx: Any = None) -> Dict[str, Any]:
         msg = "Audiobook partly ready (%d of %d chapters).%s Press Retry to continue." % (
             total_ready, total_narratable, detail)
         _mark_failed(int(book_id), None, msg)
-        raise job_runner.JobFailed(msg, result={"book_id": int(book_id), "error_code": "audiobook_incomplete"})
+        raise job_service.JobFailed(msg, result={"book_id": int(book_id), "error_code": "audiobook_incomplete"})
     except CancelledError:
         if getattr(ctx, "shutting_down", False):
             print("[audiobooks] paused book=%s for worker shutdown" % book_id, flush=True)
@@ -2471,14 +2471,14 @@ def run_build(book_id: int, ctx: Any = None) -> Dict[str, Any]:
             _mark_active_chapters_failed(int(book_id), msg)
             _mark_failed(int(book_id), None, msg)
             print("[audiobooks] time limit reached book=%s" % book_id, flush=True)
-            raise job_runner.JobFailed(msg, result={"book_id": int(book_id), "error_code": "timeout"})
+            raise job_service.JobFailed(msg, result={"book_id": int(book_id), "error_code": "timeout"})
         _mark_cancelled(int(book_id))
         print("[audiobooks] job cancelled book=%s" % book_id, flush=True)
-        raise job_runner.JobFailed("Audiobook cancelled", result={"book_id": int(book_id), "error_code": "cancelled"})
+        raise job_service.JobFailed("Audiobook cancelled", result={"book_id": int(book_id), "error_code": "cancelled"})
     except BookGoneError:
         print("[audiobooks] book %s deleted during build" % book_id, flush=True)
         return {"ok": True, "book_id": int(book_id), "deleted": True}
-    except job_runner.JobFailed:
+    except job_service.JobFailed:
         raise
     except Exception as exc:
         if _deadline_expired(ctx):
@@ -2486,58 +2486,35 @@ def run_build(book_id: int, ctx: Any = None) -> Dict[str, Any]:
             _mark_active_chapters_failed(int(book_id), msg)
             _mark_failed(int(book_id), None, msg)
             print("[audiobooks] time limit reached book=%s" % book_id, flush=True)
-            raise job_runner.JobFailed(msg, result={"book_id": int(book_id), "error_code": "timeout"})
+            raise job_service.JobFailed(msg, result={"book_id": int(book_id), "error_code": "timeout"})
         msg = clean_inline("Audiobook creation failed: " + str(exc), 280)
         if active_idx is not None:
             update_chapter(int(book_id), active_idx, status="failed", error=msg)
         _mark_failed(int(book_id), active_idx, msg)
         print("[audiobooks] build failed book=%s: %r" % (book_id, exc), flush=True)
-        raise job_runner.JobFailed(msg[:280], result={"book_id": int(book_id), "error_code": "audiobook_failed"})
+        raise job_service.JobFailed(msg[:280], result={"book_id": int(book_id), "error_code": "audiobook_failed"})
 
 
-def handle_build_job(schema: str, payload: Any, ctx: Any) -> Dict[str, Any]:
-    data = payload if isinstance(payload, dict) else {}
-    try:
-        book_id = int(data.get("book_id") or 0)
-    except (TypeError, ValueError):
-        raise RuntimeError("invalid audiobook job payload")
-    if book_id <= 0:
-        raise RuntimeError("invalid audiobook job payload")
-    return run_build(book_id, ctx)
-
-
-_HANDLER_LOCK = threading.Lock()
 _BUILD_SUBMIT_LOCK = threading.Lock()
-_REGISTERED = False
-
-
-def register_job_handlers() -> bool:
-    """Register the audiobook_build handler with job_runner (idempotent)."""
-    global _REGISTERED
-    with _HANDLER_LOCK:
-        if not job_runner.has_handler("audiobook_build"):
-            job_runner.register_handler("audiobook_build", handle_build_job)
-        _REGISTERED = True
-    return True
 
 
 def submit_build_job(book_id: int, *, deadline_sec: Optional[float] = None) -> Dict[str, Any]:
-    register_job_handlers()
     schema = tenant.current_schema()
-    payload = {"book_id": int(book_id)}
-    return job_runner.submit(schema, "audiobook_build", payload, deadline_sec=deadline_sec, start=True)
+    return job_service.submit(
+        "audiobook_build", {"book_id": int(book_id)}, schema=schema, max_attempts=2,
+        dedupe_key=f"audiobook:{int(book_id)}",
+    )
 
 
 def start_job_for_book(book_id: int) -> Optional[Dict[str, Any]]:
-    """Submit the durable build job and store its id on the book row (idempotent)."""
-    register_job_handlers()
+    """Submit the durable ETA build DAG and store its id on the book row (idempotent)."""
     schema = tenant.current_schema()
     with _BUILD_SUBMIT_LOCK:
         try:
             existing = get_book(int(book_id), include_chapters=False)
             existing_id = str((existing or {}).get("job_id") or "")
             if existing_id:
-                current = job_runner.get(schema, existing_id)
+                current = job_service.get(schema, existing_id)
                 if current and str(current.get("status") or "") in ("pending", "running"):
                     return current
             job = submit_build_job(int(book_id))
@@ -2546,7 +2523,9 @@ def start_job_for_book(book_id: int) -> Optional[Dict[str, Any]]:
                 update_book(int(book_id), status="failed",
                             error="The audiobook queue is full. Wait a moment and try Retry.")
                 return None
-            raise
+            update_book(int(book_id), status="failed",
+                        error=clean_inline("Could not start audiobook narration: " + str(exc), 280))
+            return None
         if job and job.get("id"):
             try:
                 update_book(int(book_id), job_id=str(job["id"]))

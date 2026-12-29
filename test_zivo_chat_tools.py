@@ -39,7 +39,7 @@ class WorkspaceSnapshotTests(unittest.TestCase):
              mock.patch.object(zivo_chat_tools.history_db, "list_diagrams", return_value=[{"id": 4, "title": "Flow", "diagram_type": "flowchart"}]), \
              mock.patch.object(zivo_chat_tools.audiobooks, "list_books", return_value=[{"id": 5, "title": "Book", "status": "ready", "mode": "verbatim", "chapter_count": 2}]), \
              mock.patch.object(zivo_chat_tools.audio_lessons, "list_lessons", return_value=[{"id": 6, "title": "Lesson", "status": "ready"}]), \
-             mock.patch.object(zivo_chat_tools.job_runner, "list_jobs", return_value=[{"id": "job-1", "kind": "notes", "status": "queued", "title": "Note job"}]), \
+             mock.patch.object(zivo_chat_tools.job_service, "list_jobs", return_value=[{"id": "job-1", "kind": "notes", "status": "queued", "title": "Note job"}]), \
              mock.patch.object(zivo_chat_tools.history_db, "review_summary", return_value={"due_now": 4, "mastered": 9, "familiar": 3, "total_items": 16}), \
              mock.patch.object(zivo_chat_tools.history_db, "list_vocabulary", return_value={"entries": [{"id": 7, "term": "entropy"}], "total": 12, "due_now": 2}), \
              mock.patch.object(zivo_chat_tools.history_db, "list_plan_items", return_value=[{"id": 8, "title": "Read Ch 2", "due_date": "2026-12-27"}]):
@@ -120,6 +120,33 @@ class ExecuteActionsTests(unittest.TestCase):
         self.assertEqual(res_ui[1]["ui_action"], {"type": "overlay", "overlay": "files"})
         self.assertEqual(res_ui[2]["ui_action"]["changes"], {"theme": "dark", "voice_enabled": False, "reasoning_mode": "high"})
 
+    def test_create_quiz_pack_builds_eta_plan_and_queues_job(self):
+        text = " ".join(
+            "Cells store energy and move water across membranes in steady cycles." for _ in range(90)
+        )
+        atts = [{"document_id": "doc_cells1", "filename": "Cells.pdf", "format": "pdf", "text": text}]
+        with mock.patch.object(zivo_chat_tools.tutor_harness, "pi_mcq_available", return_value=True), \
+             mock.patch.object(zivo_chat_tools.tenant, "current_schema", return_value="public"), \
+             mock.patch.object(zivo_chat_tools.history_db, "create_mcq_pack", return_value={"pack": {"id": 42}}) as create_mock, \
+             mock.patch.object(zivo_chat_tools.history_db, "attach_mcq_job") as attach_mock, \
+             mock.patch.object(zivo_chat_tools.job_service, "submit", return_value={"id": "job-42"}) as submit_mock:
+            res = zivo_chat_tools._exec_create_quiz_pack(
+                {"topic": "Cells", "count": 3, "document_id": "doc_cells1"},
+                atts, [], is_guest=False,
+            )
+        self.assertTrue(res["ok"], res)
+        self.assertEqual(res["job_id"], "job-42")
+        self.assertEqual(submit_mock.call_args.args[0], "mcq_generate")
+        self.assertEqual(submit_mock.call_args.args[1], {"pack_id": 42})
+        self.assertEqual(submit_mock.call_args.kwargs.get("dedupe_key"), "mcq:42:r1")
+        meta = create_mock.call_args.kwargs["meta"]
+        self.assertIn("plan", meta)
+        self.assertTrue(meta["plan"]["batches"])
+        self.assertEqual(meta["plan"]["profile"]["id"], "custom")
+        self.assertEqual(meta["mcq"]["batches_total"], len(meta["plan"]["batches"]))
+        attach_mock.assert_called_once_with(42, "job-42")
+
+
     def test_audio_tools_fail_honestly_when_tts_unavailable(self):
         with mock.patch.object(zivo_chat_tools.cloud_speech, "tts_available", return_value=False):
             res = zivo_chat_tools.execute_actions([
@@ -143,7 +170,7 @@ class ExecuteActionsTests(unittest.TestCase):
              mock.patch.object(zivo_chat_tools.history_db, "add_plan_item", return_value={"id": 77}), \
              mock.patch.object(zivo_chat_tools.history_db, "update_plan_item", return_value={"id": 77, "title": "Review QT"}), \
              mock.patch.object(zivo_chat_tools.history_db, "rename_session", return_value={"id": "s1"}), \
-             mock.patch.object(zivo_chat_tools.job_runner, "cancel", return_value={"id": "job_notes_1", "status": "cancelled"}):
+             mock.patch.object(zivo_chat_tools.job_service, "cancel", return_value={"id": "job_notes_1", "status": "cancelled"}):
             res = zivo_chat_tools.execute_actions([
                 {"type": "navigate_ui", "page": "nonexistent"},
                 {"type": "create_notes", "kind": "flashcards", "document_id": "latest"},

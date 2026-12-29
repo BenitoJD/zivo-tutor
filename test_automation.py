@@ -13,10 +13,11 @@ from unittest import mock
 
 os.environ['ZIVO_DATABASE_URL'] = 'postgresql:///zivo_tutor_test'
 
+import diagram_harness
 import eta_test_support
 import event_hub
 import history_db
-import job_runner
+import job_service
 import sql_playground
 import tenant
 import tutor_app
@@ -298,18 +299,35 @@ class AutomationIntegrationTests(unittest.TestCase):
         hcb = _FakeHandler()
         tutor_app.H.api_diagram_job_create(hcb, {'question': '', 'explanation': 'x'})
         self.assertEqual(hcb.sent[0], 400)
-        # Real job thread with mocked illustrator emits diagram_finished.
-        with mock.patch.object(tutor_app, 'generate_diagram', return_value={'ok': True, 'svg': '<svg/>', 'usage': {}, 'cache': None}), \
-             mock.patch.object(history_db, 'list_webhooks_with_secrets', return_value=[]):
-            jid = tutor_app.start_diagram_job('Why?', 'Because.', None, None, 'raw', 'ev-diag-sess')
-            deadline = time.time() + 5.0
-            job = None
-            while time.time() < deadline:
-                job = job_runner.get(tenant.current_schema(), jid)
-                if job and job.get('status') in ('ready', 'failed', 'cancelled'):
-                    break
-                time.sleep(0.02)
-        self.assertEqual((job or {}).get('status'), 'ready')
+        # Real native ETA DAG with mocked illustrator emits diagram_finished.
+        good_svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
+                    '<title>Flow</title><desc>Simple flow</desc>'
+                    '<rect x="4" y="4" width="92" height="92"/></svg>')
+
+        def fake_run(workdir, **_kw):
+            (Path(workdir) / 'diagram.svg').write_text(good_svg, encoding='utf-8')
+            return {'cancelled': False, 'timed_out': False, 'returncode': 0, 'elapsed': 0.1, 'events': 1}
+
+        stop, threads = eta_test_support.start_workers(clear_pending=False)
+        try:
+            with mock.patch.object(diagram_harness, '_diagram_cache_get', return_value=None), \
+                 mock.patch.object(diagram_harness, '_diagram_cache_put'), \
+                 mock.patch.object(diagram_harness, 'pi_available', return_value=True), \
+                 mock.patch.object(diagram_harness, '_run_pi', side_effect=fake_run), \
+                 mock.patch.object(diagram_harness, 'check_svg_quality', return_value={'status': 'pass', 'errors': []}), \
+                 mock.patch('learning_blocks.validate_diagram', side_effect=lambda s: (s, None)), \
+                 mock.patch.object(history_db, 'list_webhooks_with_secrets', return_value=[]):
+                jid = tutor_app.start_diagram_job('Why?', 'Because.', None, None, 'raw', 'ev-diag-sess')
+                deadline = time.time() + 5.0
+                job = None
+                while time.time() < deadline:
+                    job = job_service.get(tenant.current_schema(), jid)
+                    if job and job.get('status') in ('ready', 'failed', 'cancelled'):
+                        break
+                    time.sleep(0.02)
+        finally:
+            eta_test_support.stop_workers(stop, threads)
+        self.assertEqual((job or {}).get('status'), 'ready', job)
         devs = event_hub.HUB.list(names=['diagram_finished'])
         self.assertTrue(any(e['data'].get('job_id') == jid and e['data'].get('status') == 'ready' for e in devs))
 

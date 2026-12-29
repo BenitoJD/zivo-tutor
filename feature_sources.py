@@ -38,8 +38,8 @@ _GOAL_COLS_RE = re.compile(r"^/api/goal_spaces/(\d{1,12})/collections$")
 _GOAL_COL_RE = re.compile(r"^/api/goal_spaces/(\d{1,12})/collections/(\d{1,12})$")
 _GOAL_SOURCES_RE = re.compile(r"^/api/goal_spaces/(\d{1,12})/sources$")
 _CITATIONS_RE = re.compile(r"^/api/messages/(\d{1,12})/citations$")
-_INGEST_JOB_RE = re.compile(r"^/api/ingest/jobs/([0-9a-f]{32})$")
-_INGEST_CANCEL_RE = re.compile(r"^/api/ingest/jobs/([0-9a-f]{32})/cancel$")
+_INGEST_JOB_RE = re.compile(r"^/api/ingest/jobs/([0-9a-fA-F\-]{32,36})$")
+_INGEST_CANCEL_RE = re.compile(r"^/api/ingest/jobs/([0-9a-fA-F\-]{32,36})/cancel$")
 
 
 def _send(handler: Any, code: int, body: Dict[str, Any], extra_headers: Optional[Dict[str, str]] = None) -> None:
@@ -330,14 +330,6 @@ def _bind_goal_collections(handler: Any, gid: int, data: Any) -> None:
 # Audio job helpers
 # ---------------------------------------------------------------------------
 
-def _job_runner():
-    try:
-        import job_runner  # type: ignore
-        return job_runner
-    except Exception:
-        return None
-
-
 def _ingest_job_view(job: Any) -> Optional[Dict[str, Any]]:
     if not isinstance(job, dict):
         return None
@@ -363,58 +355,19 @@ def _ingest_job_view(job: Any) -> Optional[Dict[str, Any]]:
 
 
 def _lookup_ingest_job(job_id: str) -> Optional[Dict[str, Any]]:
-    local = audio_ingest.get_audio_job(job_id)
-    if local:
-        return _ingest_job_view(local)
-    jr = _job_runner()
-    if jr is not None:
-        job = jr.get(tenant.current_schema(), job_id)
-        if not job or job.get("kind") != "audio_ingest":
-            return None
-        return _ingest_job_view(job)
-    with history_db._connect() as conn:
-        row = conn.execute("SELECT * FROM jobs WHERE id = %s", (job_id,)).fetchone()
-    if not row or row.get("kind") != "audio_ingest":
+    job = audio_ingest.get_audio_job(job_id)
+    if not job or job.get("kind") != "audio_ingest":
         return None
-    rowd = dict(row)
-    # Prefer job_runner public shape view; add id/kind if missing.
-    rowd.setdefault("id", job_id)
-    return _ingest_job_view(rowd)
+    return _ingest_job_view(job)
 
 
 def _cancel_ingest_job(job_id: str) -> Tuple[Optional[Dict[str, Any]], bool]:
-    local = audio_ingest.get_audio_job(job_id)
-    if local:
-        job = audio_ingest.cancel_audio_job(job_id)
-        view = _ingest_job_view(job or local)
-        return view, bool(view and view.get("status") in ("cancelled", "running", "queued"))
-    jr = _job_runner()
-    if jr is None:
+    prior = audio_ingest.get_audio_job(job_id)
+    if not prior or prior.get("kind") != "audio_ingest":
         return None, False
-    schema = tenant.current_schema()
-    before = jr.get(schema, job_id)
-    if not before or before.get("kind") != "audio_ingest":
-        return None, False
-    payload_path = ""
-    prior_status = before.get("status")
-    if prior_status in ("pending", "running"):
-        try:
-            with history_db._connect() as conn:
-                prow = conn.execute("SELECT payload FROM jobs WHERE id = %s", (job_id,)).fetchone()
-            if prow and isinstance(prow.get("payload"), dict):
-                payload_path = str(prow["payload"].get("input_path") or "")
-        except Exception:
-            payload_path = ""
-    job = jr.cancel(schema, job_id)
-    if not job:
-        return None, False
-    if prior_status == "pending" and payload_path and job.get("status") in ("cancelled", "failed"):
-        try:
-            os.remove(payload_path)
-        except OSError:
-            pass
+    job = audio_ingest.cancel_audio_job(job_id) or prior
     view = _ingest_job_view(job)
-    cancelled = bool(job.get("status") == "cancelled" or job.get("cancel_requested"))
+    cancelled = bool(view and (view.get("status") == "cancelled" or job.get("cancel_requested")))
     return view, cancelled
 
 

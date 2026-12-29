@@ -3,12 +3,15 @@ from __future__ import annotations
 
 import logging
 import os
+import uuid
+from typing import Any, Optional
 
 from eta.db import eta_connect
 from eta.lease import reap_expired_leases
 from eta.scheduler_registry import eta_scheduler
 
 logger = logging.getLogger(__name__)
+SCHEDULER_WORKER_ID = "eta-scheduler-" + uuid.uuid4().hex[:12]
 
 
 def _env_int(name: str, default: int, minimum: int, maximum: int) -> int:
@@ -53,16 +56,6 @@ def schedule_eta_reaper() -> None:
         logger.info("[eta-scheduler] reaped ETA leases: %s", res)
 
 
-@eta_scheduler(key="zivo.legacy_reap_expired_leases", every_seconds=30)
-def schedule_legacy_reaper() -> None:
-    import job_runner
-
-    res = job_runner.reap_expired_leases()
-    if res.get("requeued") or res.get("failed"):
-        logger.info("[eta-scheduler] reaped legacy leases: %s", res)
-    job_runner.prune_stale_workers(max_age_sec=120)
-
-
 def enqueue_due_webhooks_once(*, limit: Optional[int] = None) -> int:
     """Claim due rows from ``public.webhook_outbox`` and enqueue them onto ``eta-io``."""
     import central_scheduler
@@ -99,7 +92,10 @@ def eta_webhook_enqueue_loop(stop_event: Any) -> None:
     import central_scheduler
 
     listen_conn = None
-    listen_enabled = str(os.environ.get("ZIVO_JOB_LISTEN", "1")).strip().lower() not in ("0", "false", "no", "off")
+    listen_raw = os.environ.get("ZIVO_WEBHOOK_OUTBOX_LISTEN")
+    if listen_raw is None:
+        listen_raw = os.environ.get("ZIVO_JOB_LISTEN", "1")
+    listen_enabled = str(listen_raw).strip().lower() not in ("0", "false", "no", "off")
     backoff = 0.5
     try:
         import psycopg
@@ -157,7 +153,6 @@ def schedule_webhooks_drain() -> None:
 def schedule_maintenance() -> None:
     import central_scheduler
     import history_db
-    import job_runner
     import tenant
     import webhook_queue
 
@@ -166,7 +161,7 @@ def schedule_maintenance() -> None:
     batch = _env_int("ZIVO_SCHEDULE_BATCH", 25, 1, 200)
 
     due_reviews = central_scheduler.claim_due_schedules(
-        "review_due", limit=batch, lease_sec=120.0, worker_id=job_runner.BOOT_ID,
+        "review_due", limit=batch, lease_sec=120.0, worker_id=SCHEDULER_WORKER_ID,
     )
     for item in due_reviews:
         schema = item["schema_name"]
@@ -201,7 +196,7 @@ def schedule_maintenance() -> None:
         central_scheduler.finish_schedule(schema, "review_due", "", delay_sec=event_interval, last_sig=new_sig)
 
     due_ret = central_scheduler.claim_due_schedules(
-        "retention", limit=batch, lease_sec=300.0, worker_id=job_runner.BOOT_ID,
+        "retention", limit=batch, lease_sec=300.0, worker_id=SCHEDULER_WORKER_ID,
     )
     for item in due_ret:
         schema = item["schema_name"]
@@ -219,17 +214,17 @@ def schedule_maintenance() -> None:
 def schedule_lms_sync() -> None:
     import central_scheduler
     import history_db
-    import job_runner
     import lms_sync
     import tenant
     import webhook_queue
+    from eta.workflows.lms_sync_feed import submit_lms_feed_sync_job
 
     default_interval = _env_int("ZIVO_LMS_SYNC_INTERVAL", 10800, 60, 86400)
     deadline_interval = _env_int("ZIVO_LMS_DEADLINE_INTERVAL", 900, 60, 86400)
     batch = _env_int("ZIVO_LMS_SYNC_MAX_FEEDS", 10, 1, 50)
 
     due_feeds = central_scheduler.claim_due_schedules(
-        "lms_feed", limit=batch, lease_sec=300.0, worker_id=job_runner.BOOT_ID,
+        "lms_feed", limit=batch, lease_sec=300.0, worker_id=SCHEDULER_WORKER_ID,
     )
     for item in due_feeds:
         schema = item["schema_name"]
@@ -239,46 +234,20 @@ def schedule_lms_sync() -> None:
         except (TypeError, ValueError):
             central_scheduler.drop_schedule(schema, "lms_feed", target_id)
             continue
-        next_at = None
-        drop = False
-        tokens = tenant.activate(schema, None)
         try:
-            with history_db._connect() as conn:
-                row = conn.execute(
-                    "SELECT id, enabled, source FROM lms_feeds WHERE id = %s",
-                    (fid,),
-                ).fetchone()
-                if not row or not row.get("enabled") or row.get("source") != "ics":
-                    drop = True
-                else:
-                    res = lms_sync.sync_feed(conn, fid)
-                    if res and (res.get("added") or res.get("moved") or res.get("removed")):
-                        webhook_queue.enqueue_event(conn, "deadline_changed", {
-                            "feed_id": fid,
-                            "added": len(res.get("added") or []),
-                            "moved": len(res.get("moved") or []),
-                            "removed": len(res.get("removed") or []),
-                        })
-                    updated = conn.execute(
-                        "SELECT next_fetch_at FROM lms_feeds WHERE id = %s",
-                        (fid,),
-                    ).fetchone()
-                    next_at = (updated or {}).get("next_fetch_at")
-                    lms_sync.fire_due_deadlines(
-                        conn,
-                        emit=lambda n, p, k: webhook_queue.enqueue_event(conn, n, p, dedupe_key=k),
-                    )
+            # Network ICS fetching/parsing runs on eta-io (never inline on scheduler).
+            submit_lms_feed_sync_job(
+                feed_id=fid,
+                target_id=target_id,
+                schema_name=schema,
+                default_interval=default_interval,
+            )
         except Exception as exc:
-            logger.warning("[eta-scheduler] lms feed %s schema=%s failed: %r", fid, schema, exc)
-        finally:
-            tenant.reset(tokens)
-        if drop:
-            central_scheduler.drop_schedule(schema, "lms_feed", target_id)
-        else:
-            central_scheduler.finish_schedule(schema, "lms_feed", target_id, delay_sec=default_interval, next_run_at=next_at)
+            logger.warning("[eta-scheduler] lms feed submit %s schema=%s failed: %r", fid, schema, exc)
+            central_scheduler.finish_schedule(schema, "lms_feed", target_id, delay_sec=60.0)
 
     due_dl = central_scheduler.claim_due_schedules(
-        "lms_deadlines", limit=batch, lease_sec=180.0, worker_id=job_runner.BOOT_ID,
+        "lms_deadlines", limit=batch, lease_sec=180.0, worker_id=SCHEDULER_WORKER_ID,
     )
     for item in due_dl:
         schema = item["schema_name"]
@@ -299,11 +268,16 @@ def schedule_lms_sync() -> None:
 @eta_scheduler(key="zivo.prune_queues_and_state", every_minutes=60)
 def schedule_prune() -> None:
     import audio_ingest
-    import job_runner
 
-    keep_days = _env_int("ZIVO_JOB_QUEUE_RETENTION_DAYS", 14, 1, 365)
+    retention_raw = os.environ.get("ETA_RETENTION_DAYS")
+    if retention_raw is None or not str(retention_raw).strip():
+        retention_raw = os.environ.get("ZIVO_JOB_QUEUE_RETENTION_DAYS")
+    try:
+        keep_days = max(1, min(365, int(float(retention_raw)))) if retention_raw and str(retention_raw).strip() else 14
+    except (TypeError, ValueError):
+        keep_days = 14
     eta_pruned = prune_completed_eta_rows(days=keep_days)
-    q_pruned = job_runner.prune_completed_queue(days=keep_days)
+    q_pruned = 0
     u_pruned = audio_ingest.prune_stale_uploads()
     state_pruned = {}
     try:
@@ -320,10 +294,36 @@ def schedule_prune() -> None:
         chat_events_pruned = chat_turn.prune_turn_events(hours=keep_hours)
     except Exception:
         pass
-    if eta_pruned["jobs"] or eta_pruned["executions"] or q_pruned or u_pruned or state_pruned or chat_events_pruned:
+    webhooks_pruned = 0
+    try:
+        import history_db
+        import tenant
+        import webhook_queue
+
+        hook_days = _env_int("ZIVO_WEBHOOK_RETENTION_DAYS", 30, 1, 365)
+        per_hook = _env_int("ZIVO_WEBHOOK_PER_HOOK_KEEP", 200, 1, 2000)
+        mark_days = _env_int("ZIVO_EVENT_MARK_RETENTION_DAYS", 60, 1, 3650)
+        schemas = set(history_db.list_user_schemas())
+        schemas.add("public")
+        for schema in sorted(schemas):
+            if not tenant.valid_schema(schema):
+                continue
+            tokens = tenant.activate(schema, None)
+            try:
+                webhooks_pruned += int(
+                    webhook_queue.prune_deliveries(days=hook_days, per_hook=per_hook) or 0
+                )
+                webhook_queue.prune_event_marks(days=mark_days)
+            except Exception as exc:
+                logger.warning("[eta-scheduler] webhook prune schema=%s failed: %r", schema, exc)
+            finally:
+                tenant.reset(tokens)
+    except Exception as exc:
+        logger.warning("[eta-scheduler] webhook prune failed: %r", exc)
+    if eta_pruned["jobs"] or eta_pruned["executions"] or u_pruned or state_pruned or chat_events_pruned or webhooks_pruned:
         logger.info(
-            "[eta-scheduler] pruned eta=%s legacy_queue=%d stale_uploads=%d state=%s chat_events=%d",
-            eta_pruned, q_pruned, u_pruned, state_pruned, chat_events_pruned,
+            "[eta-scheduler] pruned eta=%s stale_uploads=%d state=%s chat_events=%d webhooks=%d",
+            eta_pruned, u_pruned, state_pruned, chat_events_pruned, webhooks_pruned,
         )
 
 

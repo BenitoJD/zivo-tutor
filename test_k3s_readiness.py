@@ -186,13 +186,30 @@ class ObjectStoreTests(unittest.TestCase):
             self.assertEqual(Path(path).read_bytes(), b"fake-audio-bytes")
             return {"document": {"id": "doc1", "preview": "hello"}, "duration_sec": 1.0, "chunks": 1}
 
-        with mock.patch.object(audio_ingest, "process_audio_file", side_effect=fake_process):
-            res = audio_ingest._job_runner_handler(
-                "public",
-                {"object_key": obj_key, "filename": "lecture.wav", "mime": "audio/wav"},
-                mock.Mock(cancel_event=None, update_progress=None),
+        import eta.workflows.audio_ingest_dag as audio_ingest_dag
+        from pathlib import Path as _Path
+
+        def fake_norm(src, dst, _dur=0.0):
+            seen_paths.append(src)
+            self.assertTrue(os.path.isfile(src))
+            _Path(dst).write_bytes(b"fake-audio-bytes")
+            return dst
+
+        def fake_chunks(_norm, out_dir, _sec):
+            _Path(out_dir).mkdir(parents=True, exist_ok=True)
+            cp = _Path(out_dir) / "c0.wav"
+            cp.write_bytes(b"RIFF" + b"\x00" * 40)
+            return [(str(cp), 0.0, 1.0)]
+
+        with mock.patch.object(audio_ingest, "audio_availability_error", return_value=""), \
+             mock.patch.object(audio_ingest, "probe_duration", return_value=1.0), \
+             mock.patch.object(audio_ingest, "normalize_to_pcm", side_effect=fake_norm), \
+             mock.patch.object(audio_ingest, "chunk_wav_file", side_effect=fake_chunks):
+            res = audio_ingest_dag.handle_audio_normalize_cpu(
+                {"object_key": obj_key, "filename": "lecture.wav", "mime": "audio/wav"}
             )
-        self.assertEqual(res["document_id"], "doc1")
+        self.assertEqual(res["filename"], "lecture.wav")
+        self.assertEqual(len(res["chunks"]), 1)
         self.assertEqual(len(seen_paths), 1)
         self.assertFalse(os.path.exists(seen_paths[0]))
         self.assertNotIn(("zivo-app", obj_key), fake.objects)
@@ -211,7 +228,10 @@ class RuntimeStateTests(unittest.TestCase):
         runtime_state.ensure_tables()
         with history_db._raw_connect("public") as conn:
             with conn.transaction():
-                conn.execute("TRUNCATE public.revoked_sessions, public.turn_progress, public.voice_quiz_sessions")
+                conn.execute(
+                    "TRUNCATE public.revoked_sessions, public.turn_progress, public.voice_quiz_sessions, "
+                    "public.voice_review_sessions, public.shared_events"
+                )
 
     def tearDown(self) -> None:
         if self._old_shared is None:
@@ -237,6 +257,59 @@ class RuntimeStateTests(unittest.TestCase):
         self.assertEqual(runtime_state.get_progress("t-1"), {"id": "t-1", "phase": "writing"})
         self.assertEqual(runtime_state.delete_progress_prefix(""), 1)
         self.assertIsNone(runtime_state.get_progress("t-1"))
+
+    def test_cross_pod_voice_quiz_voice_review_and_events(self) -> None:
+        import tutor_app
+        import voice_review
+
+        class _FakeHandler:
+            def __init__(self, path="/"):
+                self.path = path
+                self.sent = None
+
+            def _send(self, code, body, ctype="application/json", extra_headers=None):
+                self.sent = (code, body)
+
+        qid = "cross-pod-quiz"
+        state = {
+            "id": qid,
+            "items": [{"question": "Q?", "options": ["a", "b", "c", "d"], "answer": 1, "explanation": "e"}],
+            "index": 0,
+            "correct": 0,
+            "created": time.time(),
+            "source": "review",
+        }
+        runtime_state.put_voice_quiz(tutor_app._tkey(qid), state, ttl_sec=60)
+        with tutor_app.VOICE_QUIZ_LOCK:
+            tutor_app.voice_quiz_sessions.clear()
+        h = _FakeHandler()
+        tutor_app.H.api_voice_quiz_answer(h, {"quiz_id": qid, "option": 1})
+        self.assertEqual(h.sent[0], 200)
+        self.assertTrue(h.sent[1]["correct"])
+        self.assertTrue(h.sent[1]["done"])
+        self.assertIsNone(runtime_state.get_voice_quiz(tutor_app._tkey(qid)))
+
+        voice_review.clear_voice_review_sessions()
+        voice_review.create_session(
+            "r-cross", [{"front": "F", "back": "B", "kind": "flashcard"}], schema="public"
+        )
+        with voice_review.locked_session("r-cross", schema="public") as sess:
+            self.assertIsNotNone(sess)
+            sess["phase"] = "back"
+        self.assertEqual(
+            voice_review.get_session("r-cross", schema="public", touch=False)["phase"], "back"
+        )
+        self.assertTrue(voice_review.delete_session("r-cross", schema="public"))
+        self.assertIsNone(voice_review.get_session("r-cross", schema="public", touch=False))
+
+        ev = tutor_app.emit_event("turn_finished", {"session_id": "shared-evt"})
+        self.assertIsNotNone(ev)
+        rows = runtime_state.list_events("public", since=0, names=["turn_finished"])
+        self.assertTrue(any(r["data"].get("session_id") == "shared-evt" for r in rows))
+        he = _FakeHandler("/api/events?since=0&name=turn_finished")
+        tutor_app.H.api_events(he)
+        self.assertEqual(he.sent[0], 200)
+        self.assertTrue(any(r["data"].get("session_id") == "shared-evt" for r in he.sent[1]["events"]))
 
     def test_cross_pod_listener_receives_cancel_and_evict(self) -> None:
         got_revoked = threading.Event()

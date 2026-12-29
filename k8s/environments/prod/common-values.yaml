@@ -24,6 +24,9 @@ env:
   # Shared Postgres/NOTIFY cross-pod state (ETA engine is always enabled)
   ZIVO_SHARED_STATE: "1"
   ETA_LISTEN: "1"
+  # Chat turns execute on zivo-worker-io; keep hint pre-generation + answer cache on there.
+  ZIVO_PREGEN: "1"
+  ZIVO_ANSWER_CACHE: "1"
   # Scheduled blog publishing (zivo.blog.publish on eta-io; enabled in scheduler-values.yaml)
   ZIVO_BLOG_GIT_REPO: "https://github.com/BenitoJD/zivo-tutor.git"
   ZIVO_BLOG_GIT_BRANCH: "main"

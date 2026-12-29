@@ -17,6 +17,7 @@ class EtaDagNode:
     priority: Optional[JobPriority] = None
     run_after: Optional[datetime] = None
     max_attempts: Optional[int] = None
+    dedupe_key: Optional[str] = None
 
 
 @dataclass(frozen=True)

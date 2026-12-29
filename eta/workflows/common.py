@@ -1,58 +1,20 @@
-"""Shared helper for native multi-step ETA DAG workflows backing Zivo jobs."""
+"""Shared helpers for native multi-step ETA DAG workflows."""
 from __future__ import annotations
 
-from typing import Any, Dict, Optional
+import uuid
+from typing import Any, Optional
 
 
-def update_legacy_progress(schema: str, job_id: str, percent: int, *, stage: str = "") -> None:
-    if not job_id:
-        return
+def coerce_execution_id(job_id: Any = None, execution_id: Any = None) -> Optional[uuid.UUID]:
+    raw = execution_id if execution_id is not None else job_id
+    if raw is None:
+        return None
+    if isinstance(raw, uuid.UUID):
+        return raw
     try:
-        import history_db
-        import tenant
-
-        tokens = tenant.activate(schema, None)
-        try:
-            with history_db._connect() as conn:
-                with conn.transaction():
-                    conn.execute(
-                        "UPDATE jobs SET progress = %s, stage = %s, updated_at = now() "
-                        "WHERE id = %s AND status IN ('pending', 'running')",
-                        (max(0, min(99, int(percent))), str(stage or "")[:80], str(job_id)),
-                    )
-        finally:
-            tenant.reset(tokens)
-    except Exception:
-        pass
-
-
-def mark_legacy_running(schema: str, job_id: str) -> None:
-    if not job_id:
-        return
-    try:
-        import history_db
-        import tenant
-
-        tokens = tenant.activate(schema, None)
-        try:
-            with history_db._connect() as conn:
-                with conn.transaction():
-                    conn.execute(
-                        "UPDATE jobs SET status = 'running', started_at = COALESCE(started_at, now()), "
-                        "updated_at = now() WHERE id = %s AND status = 'pending'",
-                        (str(job_id),),
-                    )
-                    try:
-                        conn.execute(
-                            "UPDATE public.job_queue SET status = 'running', updated_at = now() WHERE job_id = %s",
-                            (str(job_id),),
-                        )
-                    except Exception:
-                        pass
-        finally:
-            tenant.reset(tokens)
-    except Exception:
-        pass
+        return uuid.UUID(str(raw).strip())
+    except (TypeError, ValueError, AttributeError):
+        return None
 
 
 def is_terminal_attempt() -> bool:
@@ -74,24 +36,3 @@ def is_terminal_attempt() -> bool:
         return int(row.get("attempts") or 0) >= int(row.get("max_attempts") or 1)
     except Exception:
         return True
-
-
-def finish_legacy_job(
-    schema: str,
-    job_id: str,
-    status: str,
-    *,
-    result: Optional[Dict[str, Any]] = None,
-    error: str = "",
-) -> None:
-    if not job_id:
-        return
-    import job_runner
-
-    job_runner.finish_external_job(
-        schema,
-        job_id,
-        status=status,
-        result=result,
-        error=error,
-    )

@@ -8,12 +8,15 @@ import json
 import os
 import time
 import unittest
+from pathlib import Path
 from unittest import mock
 
 os.environ['ZIVO_DATABASE_URL'] = 'postgresql:///zivo_tutor_test'
 
+import diagram_harness
+import eta_test_support
 import history_db
-import job_runner
+import job_service
 import tenant
 import tutor_app
 import tutor_harness
@@ -86,7 +89,7 @@ def _wait_job(job_id, timeout=5.0):
     deadline = time.time() + timeout
     last = None
     while time.time() < deadline:
-        last = job_runner.get(schema, job_id)
+        last = job_service.get(schema, job_id)
         if last and last.get('status') in ('ready', 'failed', 'cancelled'):
             return last
         time.sleep(0.02)
@@ -839,23 +842,42 @@ class HistoryApiTests(HistoryDbBase):
         with tutor_app.SESS_LOCK:
             tutor_app.sessions[sid] = {'created': time.time(), 'last_used': time.time(), 'last_effort': 'max',
                                        'pending_notes': [], 'turn': 1, 'last_diagram_turn': 1}
-        with mock.patch.object(tutor_app, 'generate_diagram', return_value={'ok': True, 'svg': GOOD_SVG, 'usage': {}, 'cache': None}):
-            jid = tutor_app.start_diagram_job('Draw density.', 'See the diagram.', None,
-                                              '<svg viewBox="0 0 10 10"><rect width="10" height="10"/></svg>',
-                                              'raw reply', sid, recovery=False, message_id=mid)
-            job = _wait_job(jid)
-        self.assertEqual(job.get('status'), 'ready')
-        msg = history_db.get_session_with_messages(sid)['messages'][1]
-        self.assertEqual(msg['diagram'], GOOD_SVG)
-        self.assertEqual(msg['diagram_engine'], 'pi')
-        self.assertEqual(msg['diagram_job'], 'job-placeholder')
-        self.assertTrue(any('redrawn by the illustrator' in n for n in tutor_app.sessions[sid]['pending_notes']))
-        # Failed illustration stores the rough fallback on the history message.
-        sid2 = 'api-chat-diag-2'
-        saved2 = history_db.save_turn(sid2, 'Draw again.', 'See diagram.', diagram=None, diagram_engine='pi-pending')
-        with mock.patch.object(tutor_app, 'generate_diagram', return_value={'ok': False, 'error': 'boom'}):
-            jid2 = tutor_app.start_diagram_job('Draw again.', 'See diagram.', None, None, 'raw', sid2, recovery=True, message_id=saved2['assistant_message_id'])
-            job2 = _wait_job(jid2)
+        def good_pi(workdir, **_kw):
+            (Path(workdir) / 'diagram.svg').write_text(GOOD_SVG, encoding='utf-8')
+            return {'cancelled': False, 'timed_out': False, 'returncode': 0, 'elapsed': 0.1, 'events': 1}
+
+        def fail_pi(_workdir, **_kw):
+            return {'cancelled': False, 'timed_out': False, 'returncode': 1, 'elapsed': 0.1, 'events': 0, 'error': 'boom'}
+
+        stop, threads = eta_test_support.start_workers()
+        try:
+            with mock.patch.object(diagram_harness, '_diagram_cache_get', return_value=None), \
+                 mock.patch.object(diagram_harness, '_diagram_cache_put'), \
+                 mock.patch.object(diagram_harness, 'pi_available', return_value=True), \
+                 mock.patch.object(diagram_harness, '_run_pi', side_effect=good_pi), \
+                 mock.patch.object(diagram_harness, 'check_svg_quality', return_value={'status': 'pass', 'errors': []}), \
+                 mock.patch('learning_blocks.validate_diagram', side_effect=lambda t_: (t_, None)):
+                jid = tutor_app.start_diagram_job('Draw density.', 'See the diagram.', None,
+                                                  '<svg viewBox="0 0 10 10"><rect width="10" height="10"/></svg>',
+                                                  'raw reply', sid, recovery=False, message_id=mid)
+                job = _wait_job(jid)
+            self.assertEqual(job.get('status'), 'ready')
+            msg = history_db.get_session_with_messages(sid)['messages'][1]
+            self.assertEqual(msg['diagram'], GOOD_SVG)
+            self.assertEqual(msg['diagram_engine'], 'pi')
+            self.assertEqual(msg['diagram_job'], 'job-placeholder')
+            self.assertTrue(any('redrawn by the illustrator' in n for n in tutor_app.sessions[sid]['pending_notes']))
+            # Failed illustration stores the rough fallback on the history message.
+            sid2 = 'api-chat-diag-2'
+            saved2 = history_db.save_turn(sid2, 'Draw again.', 'See diagram.', diagram=None, diagram_engine='pi-pending')
+            with mock.patch.object(diagram_harness, '_diagram_cache_get', return_value=None), \
+                 mock.patch.object(diagram_harness, '_diagram_cache_put'), \
+                 mock.patch.object(diagram_harness, 'pi_available', return_value=True), \
+                 mock.patch.object(diagram_harness, '_run_pi', side_effect=fail_pi):
+                jid2 = tutor_app.start_diagram_job('Draw again.', 'See diagram.', None, None, 'raw', sid2, recovery=True, message_id=saved2['assistant_message_id'])
+                job2 = _wait_job(jid2)
+        finally:
+            eta_test_support.stop_workers(stop, threads)
         self.assertEqual(job2.get('status'), 'failed')
         self.assertEqual((job2.get('result') or {}).get('diagram'), None)
         msg2 = history_db.get_session_with_messages(sid2)['messages'][1]
@@ -2405,18 +2427,23 @@ class AIRuntimeIntegrationTests(HistoryDbBase):
             calls.append(prompt)
             return {'text': _json.dumps({'hint': 'Think about what leaves need from sunshine.'})}
 
-        with mock.patch.dict(os.environ, {'ZIVO_PREGEN': '1'}), \
-             mock.patch.object(tutor_app, 'pi_hint_available', return_value=True), \
-             mock.patch.object(tutor_app, 'run_hint_coach', side_effect=fake_hint):
-            self.assertTrue(tutor_app.schedule_hint_pregeneration(aid))
-            t0 = time.time()
-            hints = history_db.get_quiz_hints(message_id=aid)
-            while time.time() - t0 < 5.0 and hints.get('count', 0) < 1:
-                time.sleep(0.02)
+        eta_test_support.clear_eta_tables()
+        stop, threads = eta_test_support.start_io_worker()
+        try:
+            with mock.patch.dict(os.environ, {'ZIVO_PREGEN': '1'}), \
+                 mock.patch.object(tutor_app, 'pi_hint_available', return_value=True), \
+                 mock.patch.object(tutor_app, 'run_hint_coach', side_effect=fake_hint):
+                self.assertTrue(tutor_app.schedule_hint_pregeneration(aid))
+                t0 = time.time()
                 hints = history_db.get_quiz_hints(message_id=aid)
-            self.assertEqual(hints['count'], 1)
-            self.assertEqual(hints['hints'][0], 'Think about what leaves need from sunshine.')
-            self.assertFalse(tutor_app.schedule_hint_pregeneration(aid))
+                while time.time() - t0 < 5.0 and hints.get('count', 0) < 1:
+                    time.sleep(0.02)
+                    hints = history_db.get_quiz_hints(message_id=aid)
+                self.assertEqual(hints['count'], 1)
+                self.assertEqual(hints['hints'][0], 'Think about what leaves need from sunshine.')
+                self.assertFalse(tutor_app.schedule_hint_pregeneration(aid))
+        finally:
+            eta_test_support.stop_io_worker(stop, threads)
         self.assertEqual(len(calls), 1)
 
 

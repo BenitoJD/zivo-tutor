@@ -2,10 +2,12 @@
 """Feature routes for Workstream A (Learning Ledger and assessment)."""
 from __future__ import annotations
 
+import os
 import re
 from urllib.parse import parse_qs, urlparse
 
 import ledger_db
+import tenant
 
 
 def _query(handler):
@@ -20,6 +22,51 @@ def _error(handler, code, message):
 def _unavailable(handler, exc):
     print("[ledger] request failed: %r" % (exc,), flush=True)
     return _error(handler, 503, "Review ledger unavailable right now")
+
+
+def _say_back_uses_eta():
+    role = str(os.environ.get("ZIVO_ROLE") or "").strip().lower()
+    return role in ("web", "api")
+
+
+def _say_back_via_eta(handler, data):
+    import eta
+    from eta.workflows.review_say_back import submit_say_back_job
+
+    schema = tenant.current_schema()
+    try:
+        job = submit_say_back_job(
+            item_id=data.get("item_id"),
+            text=data.get("text"),
+            confidence=data.get("confidence"),
+            elapsed_ms=data.get("elapsed_ms", 0),
+            op_id=data.get("op_id"),
+            schema_name=schema,
+        )
+    except ValueError as exc:
+        return _error(handler, 400, exc)
+    except Exception as exc:
+        return _unavailable(handler, exc)
+    try:
+        timeout_sec = max(5.0, float(os.environ.get("ZIVO_SAY_BACK_TIMEOUT_SEC", "240")))
+    except (TypeError, ValueError):
+        timeout_sec = 240.0
+    try:
+        done = eta.wait_for_job(job.id, schema_name=schema, timeout_sec=timeout_sec)
+    except Exception as exc:
+        return _unavailable(handler, exc)
+    if done is None:
+        return _error(handler, 503, "Review ledger unavailable right now")
+    if done.status.value == "succeeded":
+        res = done.result if isinstance(done.result, dict) else {}
+        if res.get("ok"):
+            handler._send(200, res.get("result") or {})
+            return True
+        status = int(res.get("status") or 503)
+        return _error(handler, status, res.get("error") or "Review ledger unavailable right now")
+    if done.status.value == "cancelled":
+        return _error(handler, 503, "Review ledger unavailable right now")
+    return _error(handler, 503, done.error or "Review ledger unavailable right now")
 
 
 def handle_get(handler, path):
@@ -146,6 +193,8 @@ def handle_post_json(handler, path, data):
     if path == "/api/review/say_back/attempt":
         if not isinstance(data, dict):
             return _error(handler, 400, "say back payload must be an object")
+        if _say_back_uses_eta():
+            return _say_back_via_eta(handler, data)
         try:
             out = ledger_db.attempt_say_back(
                 data.get("item_id"), data.get("text"),

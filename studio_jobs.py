@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Durable job_runner handlers for studio generation, diagrams and hint pre-generation.
+"""Studio generation handlers and submission helpers for native ETA jobs.
 
-All Pi work runs through the tenant ``jobs`` table (job_runner): diagram illustrator
-jobs, Notes studio generation, Diagrams studio generation/refine and first-rung hint
-pre-generation. Handlers resolve the product helpers from tutor_app at call time so
-test monkeypatches and runtime configuration stay authoritative.
+Notes, diagrams, quiz packs, mnemonic weaving and hint pre-generation run as
+native ETA DAGs/jobs. Handlers resolve product helpers from tutor_app at call
+time so test monkeypatches and runtime configuration stay authoritative.
 """
 from __future__ import annotations
 
@@ -15,7 +14,7 @@ from typing import Any, Dict, Optional
 
 import diagrams_studio
 import history_db
-import job_runner
+import job_service
 import learning_blocks
 import mnemonic_db
 import notes_studio
@@ -125,6 +124,14 @@ def _handle_diagram(schema: str, payload: Any, ctx: Any) -> Dict[str, Any]:
                 kwargs["cancel_event"] = cancel_event
             if style == "cartoon" and _supports_kwarg(app.generate_diagram, "style"):
                 kwargs["style"] = "cartoon"
+            deadline = getattr(ctx, "deadline_at", None)
+            if deadline is not None and _supports_kwarg(app.generate_diagram, "timeout"):
+                try:
+                    remaining = max(0.05, float(deadline.timestamp()) - time.time())
+                except Exception:
+                    remaining = None
+                if remaining is not None:
+                    kwargs["timeout"] = remaining
             res = app.generate_diagram(
                 question=question, explanation=explanation, quiz=quiz,
                 rough_svg=rough_svg, raw_reply=raw_reply, recovery=recovery, **kwargs,
@@ -223,7 +230,7 @@ def _handle_diagram(schema: str, payload: Any, ctx: Any) -> Dict[str, Any]:
         "cache": cache,
     }
     if not ok:
-        raise job_runner.JobFailed(err or "diagram failed", result=result)
+        raise job_service.JobFailed(err or "diagram failed", result=result)
     return result
 
 
@@ -282,11 +289,13 @@ def _handle_notes(schema: str, payload: Any, ctx: Any) -> Dict[str, Any]:
 
 
 def _diagram_pi_call(app: Any, prompt: str, *, diagram_type: str, preset: str, fallback_title: str,
-                     thinking: Optional[str], ctx: Any):
+                     thinking: Optional[str], ctx: Any, validate_render: bool = True):
     kwargs: Dict[str, Any] = {
         "diagram_type": diagram_type, "preset": preset,
         "fallback_title": fallback_title, "thinking": thinking,
     }
+    if not validate_render and _supports_kwarg(app._diagram_pi_checked, "validate_render"):
+        kwargs["validate_render"] = False
     cancel = getattr(ctx, "cancel_event", None)
     deadline = getattr(ctx, "deadline_at", None)
     if cancel is not None and _supports_kwarg(app._diagram_pi_checked, "cancel_event"):
@@ -303,7 +312,7 @@ def _diagram_pi_call(app: Any, prompt: str, *, diagram_type: str, preset: str, f
 
 def _diagram_cartoon_call(app: Any, *, question: str, explanation: str, fallback_title: str,
                           ctx: Any, stored_prompt: str = "", instruction: Optional[str] = None,
-                          rough_svg: Optional[str] = None):
+                          rough_svg: Optional[str] = None, check_quality: bool = True):
     """Run the cartoon Pi illustrator for one Diagrams studio generation or refinement."""
     kwargs: Dict[str, Any] = {
         "question": str(question or ""),
@@ -314,9 +323,19 @@ def _diagram_cartoon_call(app: Any, *, question: str, explanation: str, fallback
         kwargs["instruction"] = str(instruction)
     if rough_svg:
         kwargs["rough_svg"] = str(rough_svg)
+    if not check_quality and _supports_kwarg(app.generate_diagram, "check_quality"):
+        kwargs["check_quality"] = False
     cancel = getattr(ctx, "cancel_event", None)
     if cancel is not None and _supports_kwarg(app.generate_diagram, "cancel_event"):
         kwargs["cancel_event"] = cancel
+    deadline = getattr(ctx, "deadline_at", None)
+    if deadline is not None and _supports_kwarg(app.generate_diagram, "timeout"):
+        try:
+            remaining = max(0.05, float(deadline.timestamp()) - time.time())
+        except Exception:
+            remaining = None
+        if remaining is not None:
+            kwargs["timeout"] = remaining
     try:
         res = app.generate_diagram(**kwargs) or {}
     except Exception as e:
@@ -470,7 +489,7 @@ def _handle_quiz_pack_generate(schema: str, payload: Any, ctx: Any) -> Dict[str,
     data = payload if isinstance(payload, dict) else {}
     source_text = str(data.get("source_text") or "").strip()
     if not source_text:
-        raise job_runner.JobFailed("Attach a document or provide study text first.")
+        raise job_service.JobFailed("Attach a document or provide study text first.")
     count = max(1, min(int(data.get("count") or 5), quiz_packs_mod.MAX_PACK_ITEMS))
     topic = str(data.get("topic") or "").strip()[:100]
     title_req = str(data.get("title") or "").strip()[:120]
@@ -478,7 +497,7 @@ def _handle_quiz_pack_generate(schema: str, payload: Any, ctx: Any) -> Dict[str,
     ids = [str(x) for x in (data.get("document_ids") or []) if isinstance(x, str) and x.strip()]
     source_name = str(data.get("source_name") or "typed notes")[:200]
     if not app.pi_quiz_pack_available():
-        raise job_runner.JobFailed("Quiz pack generation unavailable: Pi binary, prompt, or provider key missing")
+        raise job_service.JobFailed("Quiz pack generation unavailable: Pi binary, prompt, or provider key missing")
     ctx.update_progress(15, stage="generating", detail={"message": "Writing quiz questions..."})
     prompt = quiz_packs_mod.build_pack_prompt(source_text, count=count, topic=topic, difficulty=difficulty)
     r = call_runner(
@@ -496,7 +515,7 @@ def _handle_quiz_pack_generate(schema: str, payload: Any, ctx: Any) -> Dict[str,
         shuffle=True,
     )
     if not parsed.get("items"):
-        raise job_runner.JobFailed("Pi returned no valid quiz items")
+        raise job_service.JobFailed("Pi returned no valid quiz items")
     title = title_req or parsed.get("title") or "Quiz pack"
     topic_final = topic or parsed.get("topic") or "General"
     pack = history_db.create_quiz_pack(
@@ -555,35 +574,9 @@ def _handle_mnemonic_weave(schema: str, payload: Any, ctx: Any) -> Dict[str, Any
 
 
 def ensure_handlers() -> bool:
-    """Register handler callbacks once per process (idempotent)."""
-    global _REGISTERED
-    with _HANDLER_LOCK:
-        handlers = {
-            "diagram": _handle_diagram,
-            "notes_generate": _handle_notes,
-            "diagram_studio_generate": _handle_diagram_studio_generate,
-            "diagram_studio_refine": _handle_diagram_studio_refine,
-            "pregen_hint": _handle_pregen_hint,
-            "quiz_pack_generate": _handle_quiz_pack_generate,
-            "mnemonic_weave": _handle_mnemonic_weave,
-        }
-        for kind, fn in handlers.items():
-            if not job_runner.has_handler(kind):
-                job_runner.register_handler(kind, fn)
-        _REGISTERED = True
+    """Ensure native ETA IO handlers are registered in this process."""
     try:
-        import audio_ingest
-        audio_ingest.register_job_handlers()
-    except Exception:
-        pass
-    try:
-        import audio_lessons
-        audio_lessons.register_job_handlers()
-    except Exception:
-        pass
-    try:
-        import audiobooks
-        audiobooks.register_job_handlers()
+        import eta.handlers.io  # noqa: F401
     except Exception:
         pass
     return True
@@ -613,8 +606,9 @@ def submit_diagram_job(question: str, explanation: str, quiz: Any, rough_svg: An
         "style": style_value,
         "message_id": int(message_id) if message_id is not None and not isinstance(message_id, bool) else None,
     }
-    job = job_runner.submit(
-        _schema(), "diagram", payload,
+    job = job_service.submit(
+        "diagram", payload,
+        schema=_schema(),
         session_id=str(sid or "")[:128] or None,
         message_id=payload["message_id"],
     )
@@ -623,43 +617,38 @@ def submit_diagram_job(question: str, explanation: str, quiz: Any, rough_svg: An
 
 def submit_notes_job(payload: Dict[str, Any]) -> Dict[str, Any]:
     ensure_handlers()
-    return job_runner.submit(_schema(), "notes_generate", _clean_json(payload))
+    return job_service.submit("notes_generate", _clean_json(payload), schema=_schema())
 
 
 def submit_diagram_generate_job(payload: Dict[str, Any]) -> Dict[str, Any]:
     ensure_handlers()
-    return job_runner.submit(_schema(), "diagram_studio_generate", _clean_json(payload))
+    return job_service.submit("diagram_studio_generate", _clean_json(payload), schema=_schema())
 
 
 def submit_diagram_refine_job(payload: Dict[str, Any]) -> Dict[str, Any]:
     ensure_handlers()
-    return job_runner.submit(_schema(), "diagram_studio_refine", _clean_json(payload))
+    return job_service.submit("diagram_studio_refine", _clean_json(payload), schema=_schema())
 
 
 def submit_quiz_pack_job(payload: Dict[str, Any]) -> Dict[str, Any]:
     ensure_handlers()
-    return job_runner.submit(_schema(), "quiz_pack_generate", _clean_json(payload), max_attempts=2)
+    return job_service.submit("quiz_pack_generate", _clean_json(payload), schema=_schema(), max_attempts=2)
 
 
 def submit_mnemonic_weave_job(payload: Dict[str, Any]) -> Dict[str, Any]:
     ensure_handlers()
-    return job_runner.submit(_schema(), "mnemonic_weave", _clean_json(payload), max_attempts=2)
+    return job_service.submit("mnemonic_weave", _clean_json(payload), schema=_schema(), max_attempts=2)
 
 
 def pregen_job_status(item_id: Any) -> Optional[Dict[str, Any]]:
-    """Existing pregen job row for one item (used for dedupe/reschedule decisions)."""
+    """Existing active pregen job for one item (used for dedupe decisions)."""
     try:
         iid = int(item_id)
     except (TypeError, ValueError):
         return None
-    key = "hint:%d" % iid
     try:
-        with history_db._connect() as conn:
-            row = conn.execute(
-                "SELECT id, status, cancel_requested FROM jobs WHERE kind = 'pregen_hint' AND dedupe_key = %s",
-                (key,),
-            ).fetchone()
-        return dict(row) if row else None
+        active_id = job_service.active_for_item(_schema(), "pregen_hint", iid)
+        return job_service.get(_schema(), active_id) if active_id else None
     except Exception:
         return None
 
@@ -672,28 +661,16 @@ def submit_pregen_job(item_id: Any) -> Optional[Dict[str, Any]]:
         return None
     key = "hint:%d" % iid
     existing = pregen_job_status(iid)
-    if existing:
-        st = str(existing.get("status") or "")
-        if st in ("pending", "running"):
-            return None
-        try:
-            with history_db._connect() as conn:
-                conn.execute(
-                    "DELETE FROM jobs WHERE id = %s AND status IN ('ready', 'failed', 'cancelled')",
-                    (str(existing.get("id") or ""),),
-                )
-        except Exception:
-            return None
+    if existing and str(existing.get("status") or "") in ("pending", "running"):
+        return None
     try:
-        job = job_runner.submit(_schema(), "pregen_hint", {"item_id": iid}, dedupe_key=key)
-    except RuntimeError as exc:
-        if "queue_full" in str(exc):
-            return None
-        raise
+        job = job_service.submit(
+            "pregen_hint", {"item_id": iid}, schema=_schema(), dedupe_key=key, max_attempts=1
+        )
+    except ValueError:
+        return None
     if not job:
         return None
-    # If a concurrent submit won the dedupe insert, job_runner returns that row;
-    # only report queued when it is still pending.
     if str(job.get("id") or "") and job.get("status") == "pending":
         return job
     return None
@@ -726,7 +703,7 @@ def _job_diagram_snapshot(job: Dict[str, Any]) -> Dict[str, Any]:
 
 def diagram_job_view(job_id: str) -> Optional[Dict[str, Any]]:
     try:
-        job = job_runner.get(_schema(), str(job_id or ""))
+        job = job_service.get(_schema(), str(job_id or ""))
     except Exception:
         return None
     if not job or job.get("kind") != "diagram":
@@ -738,16 +715,16 @@ def cancel_diagram_job(job_id: str) -> Optional[Dict[str, Any]]:
     schema = _schema()
     jid = str(job_id or "")
     try:
-        prior = job_runner.get(schema, jid)
+        prior = job_service.get(schema, jid)
     except Exception:
         return None
     if not prior or prior.get("kind") != "diagram":
         return None
-    if prior.get("status") in job_runner.TERMINAL_STATUSES:
+    if prior.get("status") in job_service.TERMINAL_STATUSES:
         return {"id": str(prior.get("id") or jid), "status": prior.get("status"),
                 "cancelled": False, "cancel_requested": bool(prior.get("cancel_requested"))}
     try:
-        job = job_runner.cancel(schema, jid)
+        job = job_service.cancel(schema, jid)
     except Exception:
         return None
     if not job or job.get("kind") != "diagram":

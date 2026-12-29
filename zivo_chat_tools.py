@@ -29,7 +29,7 @@ import cloud_speech
 import diagram_harness
 import diagrams_studio
 import history_db
-import job_runner
+import job_service
 import lecture_ingest
 import mcq_jobs
 import mnemonic_db
@@ -254,7 +254,7 @@ def build_workspace_snapshot(
         pass
     try:
         sc = tenant.current_schema()
-        jobs = job_runner.list_jobs(sc, limit=10)
+        jobs = job_service.list_jobs(sc, limit=10)
         snap["jobs"] = [
             {
                 "id": str(j.get("id") or ""),
@@ -943,31 +943,95 @@ def _exec_create_quiz_pack(item: Dict[str, Any], atts: List[Dict[str, Any]], doc
         count = 10
     doc_ref = item.get("document_id")
     src = None
-    source_name = topic
-    scope: Dict[str, Any] = {"topic": topic, "count": count}
     if doc_ref:
         src, _ = _resolve_document_source(doc_ref, atts, doc_save_ids)
-        if src:
-            source_name = src.get("filename") or topic
-            if src.get("id"):
-                scope["document_ids"] = [src["id"]]
-            scope["source_excerpt"] = (src.get("text") or "")[:24000]
+    else:
+        src, _ = _resolve_document_source("latest", atts, doc_save_ids)
+    if not src or not str(src.get("text") or "").strip():
+        return _fail("create_quiz_pack", "Attach or select a document with study material first.", title=title, page="practice")
+    source_text = str(src.get("text") or "").strip()
+    source_name = _clean_line(src.get("filename") or topic, 200) or topic
+    doc_id = str(src.get("id") or "").strip()
+    doc = {
+        "id": doc_id or "text",
+        "document_id": doc_id or "text",
+        "filename": source_name,
+        "format": _clean_line(src.get("format") or "txt", 24) or "txt",
+        "source": "chat",
+        "text": source_text,
+        "chars": len(source_text),
+        "meta": {},
+        "truncated": False,
+    }
+    try:
+        import content_map
+        import exam_profiles
+        import mcq_studio
+
+        profile = exam_profiles.resolve_profile("custom")
+        scope_req = {"document_ids": [doc_id]} if doc_id else {"text": source_text}
+        maps = {doc["id"]: content_map.build_content_map(doc)}
+        resolution = content_map.resolve_scope(
+            [doc], scope_req, words_per_item=int(profile.get("words_per_mcq") or 140), maps=maps,
+        )
+        plan = mcq_studio.build_plan(
+            resolution.get("chunks") or [], profile,
+            requested_n=count, max_items=mcq_studio.MAX_JOB_ITEMS,
+        )
+    except Exception as exc:
+        return _fail("create_quiz_pack", "Could not plan this quiz pack: " + str(exc)[:180], title=title, page="practice")
+    target = int(plan.get("target") or 0)
+    batches = list(plan.get("batches") or [])
+    if target < 1 or not batches:
+        return _fail("create_quiz_pack", "There is not enough study material for a quiz pack. Add more text or another document.", title=title, page="practice")
+    scope: Dict[str, Any] = {"document_ids": [doc_id]} if doc_id else {"text": source_text[:24000]}
+    scope["topic"] = topic
+    scope["count"] = count
     rk = "chat-mcq-" + hashlib.sha256((tenant.current_schema() + "|" + title + "|" + topic + "|" + str(count) + "|" + datetime.utcnow().strftime("%Y%m%d%H%M")).encode()).hexdigest()[:24]
+    meta = {
+        "version": 1,
+        "plan": plan,
+        "requested_count": count,
+        "from_chat": True,
+        "scope_summary": {
+            "documents": [{"document_id": doc_id or None, "filename": source_name,
+                           "selected_units": resolution.get("selected_words")}],
+            "focus": resolution.get("focus"),
+            "selected_words": resolution.get("selected_words"),
+            "issues": resolution.get("issues") or [],
+        },
+        "warnings": [w for w in (resolution.get("issues") or []) if isinstance(w, dict)],
+        "mcq": {
+            "version": 1, "run_seq": 1, "active_job_id": "", "status": "queued",
+            "batches_total": len(batches), "profile_id": profile.get("id"),
+            "profile_digest": profile.get("digest"),
+        },
+    }
     created = history_db.create_mcq_pack(
         title, topic, source_name,
         request_key=rk, difficulty=diff, scope=scope,
-        meta={"requested_count": count, "from_chat": True}, status="queued",
+        meta=meta, status="queued",
     )
     pack = created.get("pack") if isinstance(created, dict) else None
     if not pack:
         return _fail("create_quiz_pack", "Could not create quiz pack.", title=title, page="practice")
     pid = int(pack["id"])
     mcq_jobs.ensure_handlers()
-    job = job_runner.submit(tenant.current_schema(), "mcq_generate", {"pack_id": pid}, dedupe_key="mcq:%d:r1" % pid)
+    try:
+        job = job_service.submit(
+            "mcq_generate", {"pack_id": pid}, schema=tenant.current_schema(),
+            dedupe_key="mcq:%d:r1" % pid, max_attempts=2,
+        )
+    except Exception as exc:
+        try:
+            history_db.finalize_mcq_pack(pid, status="failed", error=("Could not queue: " + str(exc))[:200])
+        except Exception:
+            pass
+        return _fail("create_quiz_pack", "Could not queue quiz pack: " + str(exc)[:180], title=title, page="practice")
     history_db.attach_mcq_job(pid, job["id"])
     return {
         "ok": True, "tool": "create_quiz_pack", "title": title,
-        "summary": "Queued %d %s questions." % (count, diff),
+        "summary": "Queued %d %s questions." % (target, diff),
         "id": pid, "job_id": str(job.get("id") or ""),
         "page": "practice", "action_label": "Open Practice", "status": "queued", "refresh_jobs": True,
     }
@@ -1204,7 +1268,7 @@ def _exec_manage_item(item: Dict[str, Any], *, is_guest: bool) -> Dict[str, Any]
             existing_job_id = str(existing.get("job_id") or "")
             if existing_job_id and str(existing.get("status") or "") in ("queued", "preparing", "synthesizing"):
                 try:
-                    current = job_runner.get(tenant.current_schema(), existing_job_id)
+                    current = job_service.get(tenant.current_schema(), existing_job_id)
                 except Exception:
                     current = None
                 if current and str(current.get("status") or "") in ("pending", "running"):
@@ -1288,11 +1352,16 @@ def _exec_cancel_job(item: Dict[str, Any], *, is_guest: bool) -> Dict[str, Any]:
     jid = str(item.get("job_id") or "").strip()
     if not JOB_ID_RE.match(jid):
         return _fail("cancel_job", "Valid job_id is required.", title="Jobs", page="jobs")
-    res = job_runner.cancel(tenant.current_schema(), jid)
+    res = job_service.cancel(tenant.current_schema(), jid)
     if not res:
         return _fail("cancel_job", "Job '%s' was not found or already finished." % jid[:40], title="Jobs", page="jobs")
+    status = str(res.get("status") or "")
+    did_cancel = bool(status == "cancelled" or res.get("cancel_requested"))
+    if not did_cancel:
+        return _fail("cancel_job", "Job '%s' is already finishing (%s)." % (jid[:40], status or "unknown"),
+                     title="Jobs", page="jobs")
     return {"ok": True, "tool": "cancel_job", "title": "Cancelled job", "summary": jid[:40], "job_id": jid,
-            "page": "jobs", "action_label": "Open Jobs", "status": "cancelled", "refresh_jobs": True}
+            "page": "jobs", "action_label": "Open Jobs", "status": status or "cancelled", "refresh_jobs": True}
 
 
 def _exec_navigate_ui(item: Dict[str, Any]) -> Dict[str, Any]:

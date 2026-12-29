@@ -8,6 +8,7 @@ import tempfile
 import threading
 import time
 import unittest
+import uuid
 from pathlib import Path
 from unittest import mock
 
@@ -21,7 +22,6 @@ import cloud_speech  # noqa: E402
 import diagram_harness  # noqa: E402
 import diagrams_studio  # noqa: E402
 import history_db  # noqa: E402
-import job_runner  # noqa: E402
 import object_store  # noqa: E402
 import studio_jobs  # noqa: E402
 import tutor_harness  # noqa: E402
@@ -77,8 +77,6 @@ class NativeEtaDagTests(unittest.TestCase):
 
         history_db.init_db()
         ensure_tables()
-        if not job_runner.has_handler("notes_generate"):
-            job_runner.register_handler("notes_generate", lambda *_a: {"ok": True})
         with eta_connect() as conn:
             with conn.transaction():
                 conn.execute("TRUNCATE public.eta_job_dependencies, public.eta_jobs, public.eta_executions CASCADE")
@@ -127,7 +125,7 @@ class NativeEtaDagTests(unittest.TestCase):
         wav_bytes = _minimal_wav(6400)
         obj_key = "audio-uploads/public/test-lecture.wav"
         object_store.put_bytes(obj_key, wav_bytes)
-        fake_job = job_runner.submit("public", "notes_generate", {"noop": 1})
+        fake_job = {"id": str(uuid.uuid4())}
         # Override to test our explicit DAG submission helper directly.
         with eta_connect() as conn:
             with conn.transaction():
@@ -159,7 +157,6 @@ class NativeEtaDagTests(unittest.TestCase):
 
             done = self._run_until_done(ex.id)
             self.assertEqual(done.status, EtaExecutionStatus.succeeded)
-        self.assertEqual((job_runner.get("public", fake_job["id"]) or {}).get("status"), "ready")
         self.assertFalse(object_store.exists(obj_key))
 
     def test_audiobook_dag_parallel_chapters_io_io_cpu_io(self) -> None:
@@ -175,7 +172,7 @@ class NativeEtaDagTests(unittest.TestCase):
                 {"idx": 1, "title": "Ch 2", "status": "pending", "source_text": "Hello two."},
             ],
         }
-        fake_job = job_runner.submit("public", "notes_generate", {"noop": 1})
+        fake_job = {"id": str(uuid.uuid4())}
         with eta_connect() as conn:
             with conn.transaction():
                 conn.execute("TRUNCATE public.eta_job_dependencies, public.eta_jobs, public.eta_executions CASCADE")
@@ -230,10 +227,9 @@ class NativeEtaDagTests(unittest.TestCase):
 
             done = self._run_until_done(ex.id)
             self.assertEqual(done.status, EtaExecutionStatus.succeeded)
-        self.assertEqual((job_runner.get("public", fake_job["id"]) or {}).get("status"), "ready")
 
     def test_diagram_studio_dag_io_cpu_io(self) -> None:
-        fake_job = job_runner.submit("public", "notes_generate", {"noop": 1})
+        fake_job = {"id": str(uuid.uuid4())}
         with eta_connect() as conn:
             with conn.transaction():
                 conn.execute("TRUNCATE public.eta_job_dependencies, public.eta_jobs, public.eta_executions CASCADE")
@@ -252,12 +248,12 @@ class NativeEtaDagTests(unittest.TestCase):
 
             done = self._run_until_done(ex.id)
             self.assertEqual(done.status, EtaExecutionStatus.succeeded)
-            res = (job_runner.get("public", fake_job["id"]) or {})
-            self.assertEqual(res.get("status"), "ready")
-            self.assertEqual((res.get("result") or {}).get("diagram", {}).get("id"), 55)
+            final_jobs = {j.node_key: j for j in list_execution_jobs(ex.id)}
+            self.assertEqual(final_jobs["finalize"].status.value, "succeeded")
+            self.assertEqual((final_jobs["finalize"].result or {}).get("diagram", {}).get("id"), 55)
 
     def test_mcq_dag_fan_out_fan_in_partial_survival(self) -> None:
-        fake_job = job_runner.submit("public", "notes_generate", {"noop": 1})
+        fake_job = {"id": str(uuid.uuid4())}
         with eta_connect() as conn:
             with conn.transaction():
                 conn.execute("TRUNCATE public.eta_job_dependencies, public.eta_jobs, public.eta_executions CASCADE")
@@ -309,10 +305,9 @@ class NativeEtaDagTests(unittest.TestCase):
             # Finalize ran despite batch-1 failing and marked pack partial (not failed!).
             mock_finalize.assert_called_once()
             self.assertEqual(mock_finalize.call_args.kwargs["status"], "partial")
-            self.assertEqual((job_runner.get("public", fake_job["id"]) or {}).get("status"), "ready")
 
     def test_diagram_refine_dag_io_cpu_io(self) -> None:
-        fake_job = job_runner.submit("public", "notes_generate", {"noop": 1})
+        fake_job = {"id": str(uuid.uuid4())}
         with eta_connect() as conn:
             with conn.transaction():
                 conn.execute("TRUNCATE public.eta_job_dependencies, public.eta_jobs, public.eta_executions CASCADE")
@@ -338,14 +333,13 @@ class NativeEtaDagTests(unittest.TestCase):
 
             done = self._run_until_done(ex.id)
             self.assertEqual(done.status, EtaExecutionStatus.succeeded)
-            res = job_runner.get("public", fake_job["id"]) or {}
-            self.assertEqual(res.get("status"), "ready")
-            self.assertEqual((res.get("result") or {}).get("diagram", {}).get("title"), "Refined Flow")
+            final_jobs = {j.node_key: j for j in list_execution_jobs(ex.id)}
+            self.assertEqual((final_jobs["finalize"].result or {}).get("diagram", {}).get("title"), "Refined Flow")
 
     def test_audio_lesson_dag_parallel_io_fan_out_and_cached_reuse(self) -> None:
         import audio_lessons
 
-        fake_job = job_runner.submit("public", "notes_generate", {"noop": 1})
+        fake_job = {"id": str(uuid.uuid4())}
         with eta_connect() as conn:
             with conn.transaction():
                 conn.execute("TRUNCATE public.eta_job_dependencies, public.eta_jobs, public.eta_executions CASCADE")
@@ -398,7 +392,6 @@ class NativeEtaDagTests(unittest.TestCase):
         self.assertEqual(updated_payload["duration_sec"], 5.5)
         self.assertEqual([s["i"] for s in updated_payload["segments"]], [0, 1, 2])
         self.assertEqual(len(updated_payload["chapters"]), 2)
-        self.assertEqual((job_runner.get("public", fake_job["id"]) or {}).get("status"), "ready")
 
     def test_scheduler_webhook_enqueue_pushes_to_eta_io_only(self) -> None:
         import central_scheduler
@@ -438,7 +431,7 @@ class NativeEtaDagTests(unittest.TestCase):
             return _run
 
         # Case 1: first draft passes -> repair never runs Pi a second time.
-        j_pass = job_runner.submit("public", "notes_generate", {"noop": 1})
+        j_pass = {"id": str(uuid.uuid4())}
         with eta_connect() as conn:
             with conn.transaction():
                 conn.execute("TRUNCATE public.eta_job_dependencies, public.eta_jobs, public.eta_executions CASCADE")
@@ -462,10 +455,9 @@ class NativeEtaDagTests(unittest.TestCase):
             self.assertEqual(done.status, EtaExecutionStatus.succeeded)
             self.assertEqual(calls_pass["n"], 1)
             mock_upd.assert_called_once_with(12, svg_good, "pi")
-            self.assertEqual((job_runner.get("public", j_pass["id"]) or {}).get("status"), "ready")
 
         # Case 2: first check fails -> repair_draft runs Pi -> repair_verify passes.
-        j_rep = job_runner.submit("public", "notes_generate", {"noop": 1})
+        j_rep = {"id": str(uuid.uuid4())}
         with eta_connect() as conn:
             with conn.transaction():
                 conn.execute("TRUNCATE public.eta_job_dependencies, public.eta_jobs, public.eta_executions CASCADE")
@@ -491,9 +483,8 @@ class NativeEtaDagTests(unittest.TestCase):
             self.assertEqual(done2.status, EtaExecutionStatus.succeeded)
             self.assertEqual(calls_rep["n"], 2)
             mock_upd2.assert_called_once_with(13, svg_good, "pi")
-            res2 = job_runner.get("public", j_rep["id"]) or {}
-            self.assertEqual(res2.get("status"), "ready")
-            self.assertEqual((res2.get("result") or {}).get("repairs"), 1)
+            final_jobs2 = {j.node_key: j for j in list_execution_jobs(ex2.id)}
+            self.assertEqual((final_jobs2["finalize"].result or {}).get("repairs"), 1)
 
 
 if __name__ == "__main__":

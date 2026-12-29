@@ -22,6 +22,8 @@ def resolve_execution_status(counts: Dict[str, int], total: int) -> EtaExecution
         return EtaExecutionStatus.succeeded
     if cancelled == total:
         return EtaExecutionStatus.cancelled
+    if cancelled > 0 and failed == 0:
+        return EtaExecutionStatus.cancelled
     if failed > 0 and succeeded == 0 and cancelled == 0:
         return EtaExecutionStatus.failed
     return EtaExecutionStatus.partial_failed

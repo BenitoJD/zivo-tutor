@@ -21,6 +21,7 @@ from __future__ import annotations
 import base64
 import copy
 import json
+import os
 import re
 import uuid
 from datetime import date, datetime, timezone
@@ -4983,8 +4984,68 @@ def _handle_post_verify_check(handler: Any, data: Any) -> None:
     })
 
 
+def _verify_uses_eta_cpu() -> bool:
+    role = str(os.environ.get("ZIVO_ROLE") or "").strip().lower()
+    if role not in ("web", "api"):
+        return False
+    try:
+        from eta.context import get_current_job_id
+        if get_current_job_id() is not None:
+            return False
+    except Exception:
+        pass
+    return True
+
+
+def _verify_via_eta_cpu(handler: Any, path: str, data: Any) -> None:
+    import eta
+    import tenant
+    from eta.workflows.learning_verify import submit_learning_verify_job
+
+    schema = tenant.current_schema()
+    try:
+        job = submit_learning_verify_job(path=path, data=data, schema_name=schema)
+    except ValueError as exc:
+        try:
+            handler._send(400, {"ok": False, "error": _clean_text(str(exc), 300) or "invalid request"})
+        except TypeError:
+            handler._send(400, {"ok": False, "error": _clean_text(str(exc), 300) or "invalid request"})
+        return
+    except Exception:
+        handler._send(503, {"ok": False, "error": "verification service unavailable"})
+        return
+    try:
+        timeout_sec = max(5.0, float(os.environ.get("ZIVO_VERIFY_CPU_TIMEOUT_SEC", "120")))
+    except (TypeError, ValueError):
+        timeout_sec = 120.0
+    try:
+        done = eta.wait_for_job(job.id, schema_name=schema, timeout_sec=timeout_sec)
+    except Exception:
+        done = None
+    if done is None or done.status.value != "succeeded":
+        handler._send(503, {"ok": False, "error": "verification service unavailable"})
+        return
+    res = done.result if isinstance(done.result, dict) else {}
+    status = int(res.get("status") or (200 if res.get("ok") else 503))
+    body = res.get("response")
+    if not isinstance(body, dict):
+        body = {"ok": status < 300}
+    headers = res.get("headers") if isinstance(res.get("headers"), dict) else None
+    try:
+        handler._send(status, body, extra_headers=headers or None)
+    except TypeError:
+        handler._send(status, body)
+
+
 def handle_post_json(handler: Any, path: str, data: Any) -> bool:
     path = str(path or "")
+    if path in (
+        "/api/learning/verify_audit",
+        "/api/learning/verify_check",
+        "/api/learning/lesson",
+    ) and _verify_uses_eta_cpu():
+        _verify_via_eta_cpu(handler, path, data)
+        return True
     if path == "/api/learning/verify_audit":
         try:
             import proof_service

@@ -172,6 +172,22 @@ def _schema_key(schema: Optional[str] = None) -> str:
     return sc if tenant.valid_schema(sc) else "public"
 
 
+def _shared_enabled() -> bool:
+    try:
+        import runtime_state
+        return bool(runtime_state.enabled())
+    except Exception:
+        return False
+
+
+def _review_key(sc: str, rid: str) -> str:
+    return "vr:" + str(sc) + ":" + str(rid)
+
+
+def _review_prefix(sc: Optional[str] = None) -> str:
+    return ("vr:" + str(sc) + ":") if sc else "vr:"
+
+
 def _prune_locked(now: Optional[float] = None) -> int:
     ts = _now(now)
     removed = 0
@@ -189,22 +205,45 @@ def _prune_locked(now: Optional[float] = None) -> int:
 
 
 def prune_voice_review_sessions(now: Optional[float] = None) -> int:
+    removed = 0
     with _STORE_LOCK:
-        return _prune_locked(now)
+        removed += _prune_locked(now)
+    if _shared_enabled():
+        try:
+            import runtime_state
+            removed += int((runtime_state.prune_expired() or {}).get("voice_review_sessions") or 0)
+        except Exception:
+            pass
+    return removed
 
 
 def clear_voice_review_sessions(schema: Optional[str] = None) -> int:
     """Clear every voice review session (or just one tenant's) on restore/delete."""
+    removed = 0
     with _STORE_LOCK:
         if schema is None:
-            count = sum(len(b) for b in _SESSIONS.values())
+            removed = sum(len(b) for b in _SESSIONS.values())
             _SESSIONS.clear()
-            return count
-        bucket = _SESSIONS.pop(_schema_key(schema), {}) or {}
-        return len(bucket)
+        else:
+            bucket = _SESSIONS.pop(_schema_key(schema), {}) or {}
+            removed = len(bucket)
+    if _shared_enabled():
+        try:
+            import runtime_state
+            removed += int(runtime_state.clear_voice_review_prefix(_review_prefix(_schema_key(schema)) if schema is not None else _review_prefix()) or 0)
+        except Exception:
+            pass
+    return removed
 
 
 def session_count(schema: Optional[str] = None, now: Optional[float] = None) -> int:
+    if _shared_enabled():
+        try:
+            import runtime_state
+            prefix = _review_prefix(_schema_key(schema)) if schema is not None else _review_prefix()
+            return int(runtime_state.count_voice_review_prefix(prefix))
+        except Exception:
+            pass
     with _STORE_LOCK:
         _prune_locked(now)
         if schema is not None:
@@ -220,6 +259,33 @@ def create_session(review_id: str, items: List[Dict[str, Any]], *, source: str =
         raise ValueError("review_id is required")
     ts = _now(now)
     sc = _schema_key(schema)
+    sess = {
+        "review_id": rid,
+        "source": str(source or "flashcards"),
+        "mode": str(mode or "due"),
+        "language": str(language or ""),
+        "items": copy.deepcopy(list(items or [])),
+        "index": 0,
+        "phase": "front" if items else "done",
+        "pending_grade": None,
+        "committed": {},
+        "last_commit": None,
+        "created": ts,
+        "updated": ts,
+        "meta": copy.deepcopy(meta) if isinstance(meta, dict) else {},
+    }
+    if _shared_enabled():
+        import runtime_state
+        prefix = _review_prefix(sc)
+        key = _review_key(sc, rid)
+        existing = runtime_state.list_voice_review_keys(prefix, limit=MAX_SESSIONS_PER_TENANT + 16)
+        existing_keys = [k for k, _ in existing]
+        if key not in existing_keys and len(existing_keys) >= MAX_SESSIONS_PER_TENANT:
+            drop_n = len(existing_keys) - MAX_SESSIONS_PER_TENANT + 1
+            for old_key in existing_keys[:drop_n]:
+                runtime_state.delete_voice_review(old_key)
+        runtime_state.put_voice_review(key, sc, rid, sess, ttl_sec=SESSION_TTL_SECONDS)
+        return copy.deepcopy(sess)
     with _STORE_LOCK:
         _prune_locked(ts)
         bucket = _SESSIONS.setdefault(sc, {})
@@ -228,21 +294,6 @@ def create_session(review_id: str, items: List[Dict[str, Any]], *, source: str =
             while len(bucket) >= MAX_SESSIONS_PER_TENANT and oldest:
                 old_id, _ = oldest.pop(0)
                 bucket.pop(old_id, None)
-        sess = {
-            "review_id": rid,
-            "source": str(source or "flashcards"),
-            "mode": str(mode or "due"),
-            "language": str(language or ""),
-            "items": copy.deepcopy(list(items or [])),
-            "index": 0,
-            "phase": "front" if items else "done",
-            "pending_grade": None,
-            "committed": {},
-            "last_commit": None,
-            "created": ts,
-            "updated": ts,
-            "meta": copy.deepcopy(meta) if isinstance(meta, dict) else {},
-        }
         bucket[rid] = sess
         return copy.deepcopy(sess)
 
@@ -254,6 +305,21 @@ def get_session(review_id: str, *, schema: Optional[str] = None,
         return None
     ts = _now(now)
     sc = _schema_key(schema)
+    if _shared_enabled():
+        import runtime_state
+        key = _review_key(sc, rid)
+        payload = runtime_state.get_voice_review(key)
+        if not isinstance(payload, dict):
+            return None
+        stamp = float(payload.get("updated") or payload.get("created") or 0.0)
+        if ts - stamp > SESSION_TTL_SECONDS:
+            runtime_state.delete_voice_review(key)
+            return None
+        if touch:
+            payload = dict(payload)
+            payload["updated"] = ts
+            runtime_state.put_voice_review(key, sc, rid, payload, ttl_sec=SESSION_TTL_SECONDS)
+        return copy.deepcopy(payload)
     with _STORE_LOCK:
         _prune_locked(ts)
         sess = (_SESSIONS.get(sc) or {}).get(rid)
@@ -271,6 +337,30 @@ def locked_session(review_id: str, *, schema: Optional[str] = None,
     rid = str(review_id or "").strip()
     ts = _now(now)
     sc = _schema_key(schema)
+    if _shared_enabled():
+        import runtime_state
+        key = _review_key(sc, rid)
+        payload = runtime_state.get_voice_review(key)
+        if not isinstance(payload, dict):
+            yield None
+            return
+        stamp = float(payload.get("updated") or payload.get("created") or 0.0)
+        if ts - stamp > SESSION_TTL_SECONDS:
+            runtime_state.delete_voice_review(key)
+            yield None
+            return
+        sess = copy.deepcopy(payload)
+        if touch:
+            sess["updated"] = ts
+        try:
+            yield sess
+        finally:
+            # If the handler deleted the session (e.g. stop), do not resurrect it.
+            if runtime_state.get_voice_review(key) is not None:
+                runtime_state.put_voice_review(
+                    key, sc, rid, sess, ttl_sec=SESSION_TTL_SECONDS
+                )
+        return
     with _STORE_LOCK:
         _prune_locked(ts)
         sess = (_SESSIONS.get(sc) or {}).get(rid) if rid else None
@@ -284,6 +374,9 @@ def delete_session(review_id: str, *, schema: Optional[str] = None) -> bool:
     if not rid:
         return False
     sc = _schema_key(schema)
+    if _shared_enabled():
+        import runtime_state
+        return bool(runtime_state.delete_voice_review(_review_key(sc, rid)))
     with _STORE_LOCK:
         bucket = _SESSIONS.get(sc) or {}
         return bucket.pop(rid, None) is not None

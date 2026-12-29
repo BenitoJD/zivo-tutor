@@ -12,7 +12,7 @@ from eta.context import get_cancel_event, get_parent_results
 from eta.executions import submit_dag
 from eta.models import EtaExecution, JobPriority, JobWorkload
 from eta.spec import EtaDagEdge, EtaDagNode, EtaDagSpec
-from eta.workflows.common import finish_legacy_job, is_terminal_attempt, mark_legacy_running, update_legacy_progress
+from eta.workflows.common import coerce_execution_id
 from eta.workflows.diagram_dag import NODE_VERIFY, _simple_ctx
 
 NODE_DRAFT = "zivo.dag.diagram_refine.draft_io"
@@ -34,8 +34,6 @@ def handle_diagram_refine_draft_io(payload: Dict[str, Any]) -> Dict[str, Any]:
     fallback_title = str(payload.get("fallback_title") or "Untitled diagram")
     thinking = str(payload.get("thinking") or "") or None
 
-    mark_legacy_running(schema, job_id)
-    update_legacy_progress(schema, job_id, 20, stage="refining")
     try:
         existing = history_db.get_diagram(diagram_id)
         if not existing:
@@ -69,6 +67,7 @@ def handle_diagram_refine_draft_io(payload: Dict[str, Any]) -> Dict[str, Any]:
                 stored_prompt=original_prompt or instruction,
                 instruction=instruction,
                 rough_svg=prev_svg or None,
+                check_quality=False,
             )
             preset_out = "cartoon"
         else:
@@ -80,6 +79,7 @@ def handle_diagram_refine_draft_io(payload: Dict[str, Any]) -> Dict[str, Any]:
                 fallback_title=fallback_title,
                 thinking=thinking,
                 ctx=ctx,
+                validate_render=False,
             )
             preset_out = existing.get("preset") or "classic"
         return {
@@ -94,8 +94,6 @@ def handle_diagram_refine_draft_io(payload: Dict[str, Any]) -> Dict[str, Any]:
             "seconds": round(float(seconds or 0.0), 2),
         }
     except Exception as exc:
-        if is_terminal_attempt():
-            finish_legacy_job(schema, job_id, "failed", error=str(exc)[:300])
         raise
 
 
@@ -110,6 +108,16 @@ def handle_diagram_refine_finalize_io(payload: Dict[str, Any]) -> Dict[str, Any]
     spec = verified.get("spec") if isinstance(verified.get("spec"), dict) else {}
     preset_out = str(verified.get("preset") or "classic")
     instruction = str(verified.get("instruction") or "")
+    render_check = verified.get("render_check")
+    if isinstance(render_check, dict) and (
+        render_check.get("status") == "fail" or render_check.get("ok") is False
+    ):
+        first_issue = (render_check.get("errors") or ["diagram render check failed"])[0][:220]
+        err_msg = "diagram failed CPU render check: " + str(first_issue)
+        res = {"ok": False, "error": err_msg, "render_check": render_check}
+        import job_service
+
+        raise job_service.JobFailed(err_msg, result=res)
     try:
         updated = history_db.update_diagram(
             diagram_id,
@@ -126,23 +134,21 @@ def handle_diagram_refine_finalize_io(payload: Dict[str, Any]) -> Dict[str, Any]
             "seconds": verified.get("seconds", 0.0),
             "render_check": verified.get("render_check"),
         }
-        finish_legacy_job(schema, job_id, "ready", result=res)
         return res
     except Exception as exc:
-        if is_terminal_attempt():
-            finish_legacy_job(schema, job_id, "failed", error=str(exc)[:300])
-        raise
+        raise RuntimeError("History database unavailable: " + str(exc)[:220])
 
 
-def submit_diagram_refine_dag(schema: str, job_id: str, payload: Dict[str, Any], *, conn: Any = None) -> EtaExecution:
+def submit_diagram_refine_dag(schema: str, job_id: str, payload: Dict[str, Any], *, conn: Any = None,
+                             execution_id: Any = None, dedupe_key: str = "") -> EtaExecution:
     base = dict(payload or {})
     base["schema_name"] = schema
     base["job_id"] = job_id
     spec = EtaDagSpec(
-        name=f"diagram_refine:{job_id[:12]}",
+        name=f"zivo.diagram_studio_refine:{job_id[:12]}",
         priority=JobPriority.HIGH,
         nodes=[
-            EtaDagNode(key="draft", name=NODE_DRAFT, payload=base, workload=JobWorkload.io, max_attempts=2),
+            EtaDagNode(key="draft", name=NODE_DRAFT, payload=base, workload=JobWorkload.io, max_attempts=1),
             EtaDagNode(
                 key="verify",
                 name=NODE_VERIFY,
@@ -156,6 +162,7 @@ def submit_diagram_refine_dag(schema: str, job_id: str, payload: Dict[str, Any],
                 payload={"schema_name": schema, "job_id": job_id},
                 workload=JobWorkload.io,
                 max_attempts=2,
+                dedupe_key=dedupe_key or None,
             ),
         ],
         edges=[
@@ -163,4 +170,5 @@ def submit_diagram_refine_dag(schema: str, job_id: str, payload: Dict[str, Any],
             EtaDagEdge("verify", "finalize"),
         ],
     )
-    return submit_dag(spec=spec, conn=conn, schema_name=schema)
+    return submit_dag(spec=spec, conn=conn, schema_name=schema,
+                      execution_id=coerce_execution_id(job_id, execution_id))

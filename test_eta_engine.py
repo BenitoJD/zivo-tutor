@@ -84,27 +84,21 @@ class EtaEngineTests(unittest.TestCase):
         clear_schedules_for_tests()
         _truncate_eta()
 
-    def test_zivo_bridge_workload_split(self) -> None:
-        from eta.handlers.zivo_bridge import workload_for_zivo_kind
+    def test_native_zivo_handler_workload_split(self) -> None:
+        import importlib
 
-        for cpu_kind in (
-            "diagram",
-            "diagram_studio_generate",
-            "diagram_studio_refine",
-            "audio_ingest",
-            "audiobook_build",
-        ):
-            self.assertEqual(workload_for_zivo_kind(cpu_kind), JobWorkload.cpu, cpu_kind)
+        import eta.handlers.cpu as cpu_handlers
+        import eta.handlers.io as io_handlers
 
-        for io_kind in (
-            "notes_generate",
-            "pregen_hint",
-            "quiz_pack_generate",
-            "mnemonic_weave",
-            "mcq_generate",
-            "audio_lesson",
-        ):
-            self.assertEqual(workload_for_zivo_kind(io_kind), JobWorkload.io, io_kind)
+        importlib.reload(cpu_handlers)
+        importlib.reload(io_handlers)
+        handlers = eta.list_handlers()
+        self.assertEqual(handlers["zivo.dag.diagram.verify_cpu"].workload, JobWorkload.cpu)
+        self.assertEqual(handlers["zivo.dag.audiobook.encode_cpu"].workload, JobWorkload.cpu)
+        self.assertEqual(handlers["zivo.dag.audio.normalize_cpu"].workload, JobWorkload.cpu)
+        self.assertEqual(handlers["zivo.dag.audio_lesson.synth_io"].workload, JobWorkload.io)
+        self.assertEqual(handlers["zivo.dag.mcq.batch_io"].workload, JobWorkload.io)
+        self.assertEqual(handlers["zivo.studio.notes_generate"].workload, JobWorkload.io)
 
     def test_dag_validation_rejects_cycles_self_edges_and_bad_refs(self) -> None:
         from eta.executions import validate_dag
@@ -519,11 +513,6 @@ class EtaEngineTests(unittest.TestCase):
         cpu_names = {n for n, h in handlers.items() if h.workload == JobWorkload.cpu}
         io_names = {n for n, h in handlers.items() if h.workload == JobWorkload.io}
         self.assertEqual(cpu_names, {
-            "zivo.job.diagram",
-            "zivo.job.diagram_studio_generate",
-            "zivo.job.diagram_studio_refine",
-            "zivo.job.audio_ingest",
-            "zivo.job.audiobook_build",
             "zivo.dag.audio.normalize_cpu",
             "zivo.dag.audiobook.encode_cpu",
             "zivo.dag.diagram.verify_cpu",
@@ -532,20 +521,19 @@ class EtaEngineTests(unittest.TestCase):
             "zivo.dag.asr.convert_cpu",
             "zivo.ingest.extract_cpu",
             "zivo.ingest.upload_cpu",
+            "zivo.ops.data_task_cpu",
+            "zivo.blog.publish_cpu",
+            "zivo.mcq.analyze_cpu",
+            "zivo.learning.verify_cpu",
         })
         self.assertEqual(io_names, {
-            "zivo.job.notes_generate",
-            "zivo.job.pregen_hint",
-            "zivo.job.quiz_pack_generate",
-            "zivo.job.mnemonic_weave",
-            "zivo.job.mcq_generate",
-            "zivo.job.audio_lesson",
             "zivo.webhook.deliver",
             "zivo.dag.audio.transcribe_io",
             "zivo.dag.audiobook.prepare_io",
             "zivo.dag.audiobook.synth_io",
             "zivo.dag.audiobook.finalize_io",
             "zivo.dag.diagram.draft_io",
+            "zivo.dag.diagram.repair_io",
             "zivo.dag.diagram.finalize_io",
             "zivo.dag.diagram_refine.draft_io",
             "zivo.dag.diagram_refine.finalize_io",
@@ -554,6 +542,10 @@ class EtaEngineTests(unittest.TestCase):
             "zivo.dag.inline_diagram.draft_io",
             "zivo.dag.inline_diagram.repair_draft_io",
             "zivo.dag.inline_diagram.finalize_io",
+            "zivo.studio.notes_generate",
+            "zivo.studio.pregen_hint",
+            "zivo.studio.quiz_pack_generate",
+            "zivo.studio.mnemonic_weave",
             "zivo.dag.mcq.batch_io",
             "zivo.dag.mcq.finalize_io",
             "zivo.tts.synthesize",
@@ -569,11 +561,12 @@ class EtaEngineTests(unittest.TestCase):
             "zivo.dag.asr.transcribe_io",
             "zivo.ingest.url",
             "zivo.ops.task",
+            "zivo.review.say_back",
+            "zivo.lms.feed_sync",
         })
         schedules = set(eta.list_scheduler_definitions().keys())
         self.assertTrue({
             "eta.reap_expired_leases",
-            "zivo.legacy_reap_expired_leases",
             "zivo.webhooks_drain",
             "zivo.review_due_and_retention",
             "zivo.lms_sync",
@@ -614,6 +607,110 @@ class EtaEngineTests(unittest.TestCase):
         final_job = get_job(j.id)
         self.assertEqual(final_job.status, JobStatus.succeeded)
         self.assertEqual(final_job.result, {"drained": True})
+
+
+    def test_handler_timeout_enforced_and_deadline_context_exposed(self) -> None:
+        seen: dict = {}
+
+        @eta_decorator(name="timeout.slow", workload=JobWorkload.io, max_attempts=2, timeout_sec=0.15)
+        def slow(_payload: dict) -> dict:
+            from eta.context import get_cancel_event, get_deadline_at, is_timed_out
+
+            seen["deadline"] = get_deadline_at()
+            ev = get_cancel_event()
+            end = time.monotonic() + 2.0
+            while time.monotonic() < end:
+                if ev is not None and ev.is_set():
+                    seen["timed_out"] = is_timed_out()
+                    raise RuntimeError("stopped by timeout")
+                time.sleep(0.02)
+            return {"ok": True}
+
+        j = submit_job(name="timeout.slow", payload={})
+        stop = threading.Event()
+        t = threading.Thread(
+            target=run_eta_worker_io,
+            kwargs={"stop_event": stop, "register_signals": False, "poll_interval": 0.05, "max_workers": 1},
+            daemon=True,
+        )
+        old_grace = os.environ.get("ETA_TIMEOUT_GRACE_SECONDS")
+        os.environ["ETA_TIMEOUT_GRACE_SECONDS"] = "0.05"
+        t.start()
+        try:
+            deadline = time.monotonic() + 4.0
+            final = None
+            while time.monotonic() < deadline:
+                final = get_job(j.id)
+                if final and final.status.value in ("failed", "succeeded", "cancelled"):
+                    break
+                time.sleep(0.03)
+        finally:
+            stop.set()
+            t.join(timeout=3.0)
+            if old_grace is None:
+                os.environ.pop("ETA_TIMEOUT_GRACE_SECONDS", None)
+            else:
+                os.environ["ETA_TIMEOUT_GRACE_SECONDS"] = old_grace
+        self.assertIsNotNone(final)
+        self.assertEqual(final.status, JobStatus.failed)
+        self.assertIn("timed out", str(final.error or "").lower())
+        self.assertEqual(int(final.attempts), 1)
+        self.assertIsNotNone(seen.get("deadline"))
+        self.assertTrue(seen.get("timed_out"))
+
+    def test_cancel_execution_after_one_node_succeeded_maps_cancelled(self) -> None:
+        started = threading.Event()
+
+        @eta_decorator(name="cancel.first", workload=JobWorkload.io, max_attempts=1)
+        def first(_payload: dict) -> dict:
+            return {"ok": True}
+
+        @eta_decorator(name="cancel.slow", workload=JobWorkload.io, max_attempts=1)
+        def slow(_payload: dict) -> dict:
+            from eta.context import get_cancel_event
+
+            started.set()
+            ev = get_cancel_event()
+            end = time.monotonic() + 3.0
+            while time.monotonic() < end:
+                if ev is not None and ev.is_set():
+                    raise RuntimeError("cancelled")
+                time.sleep(0.02)
+            return {"ok": True}
+
+        ex = submit_dag(spec=EtaDagSpec(
+            name="cancel-mid-dag",
+            nodes=[
+                EtaDagNode(key="first", name="cancel.first", payload={}),
+                EtaDagNode(key="slow", name="cancel.slow", payload={}),
+            ],
+            edges=[EtaDagEdge("first", "slow")],
+        ))
+        stop = threading.Event()
+        t = threading.Thread(
+            target=run_eta_worker_io,
+            kwargs={"stop_event": stop, "register_signals": False, "poll_interval": 0.05, "max_workers": 2},
+            daemon=True,
+        )
+        t.start()
+        try:
+            self.assertTrue(started.wait(timeout=4.0))
+            cancel_execution(ex.id)
+            deadline = time.monotonic() + 4.0
+            final_ex = None
+            while time.monotonic() < deadline:
+                final_ex = get_execution(ex.id)
+                if final_ex and final_ex.status.value == "cancelled":
+                    break
+                time.sleep(0.03)
+        finally:
+            stop.set()
+            t.join(timeout=3.0)
+        self.assertIsNotNone(final_ex)
+        self.assertEqual(final_ex.status, EtaExecutionStatus.cancelled)
+        self.assertEqual(final_ex.succeeded_jobs, 1)
+        self.assertEqual(final_ex.cancelled_jobs, 1)
+        self.assertTrue(final_ex.cancel_requested)
 
 
 if __name__ == "__main__":

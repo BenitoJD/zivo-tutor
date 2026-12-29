@@ -4,8 +4,8 @@
 Routes (all tenant-scoped by tutor_app before dispatch):
 
     GET  /api/jobs?kind=&status=&limit=50   -> {"ok": true, "jobs": [...]}
-    GET  /api/jobs/<32hex id>               -> {"ok": true, "job": {...}} or 404
-    POST /api/jobs/<32hex id>/cancel        -> {"ok": true, "id", "status", "cancelled"}
+    GET  /api/jobs/<uuid>                   -> {"ok": true, "job": {...}} or 404
+    POST /api/jobs/<uuid>/cancel            -> {"ok": true, "id", "status", "cancelled"}
                                                idempotent; 404 for unknown/other tenant
 
 Existing /api/diagram_job routes are never intercepted. There is no public
@@ -17,12 +17,12 @@ import re
 from typing import Any, Dict
 from urllib.parse import parse_qs, urlparse
 
-import job_runner
+import job_service
 import tenant
 
 PRIORITY = 50
 
-_JOB_ID_RE = re.compile(r"^[0-9a-f]{32}$")
+_JOB_ID_RE = re.compile(r"^[0-9a-fA-F\-]{32,36}$")
 _SINGLE_RE = re.compile(r"^/api/jobs/([^/]+)$")
 _CANCEL_RE = re.compile(r"^/api/jobs/([^/]+)/cancel$")
 
@@ -55,12 +55,12 @@ def handle_get(handler: Any, path: str) -> bool:
                 limit = int(limit_raw)
             except (TypeError, ValueError):
                 raise ValueError("limit must be an integer")
-        if kind is not None and kind not in job_runner.ALLOWED_KINDS:
+        if kind is not None and kind not in job_service.ALLOWED_KINDS:
             raise ValueError("unknown job kind")
-        if status is not None and status not in job_runner.ALLOWED_STATUSES:
+        if status is not None and status not in job_service.ALLOWED_STATUSES:
             raise ValueError("unknown job status")
         try:
-            jobs = job_runner.list_jobs(schema, kind=kind, status=status, limit=limit)
+            jobs = job_service.list_jobs(schema, kind=kind, status=status, limit=limit)
         except ValueError:
             raise
         except Exception as exc:
@@ -79,7 +79,7 @@ def handle_get(handler: Any, path: str) -> bool:
         return True
     schema = tenant.current_schema()
     try:
-        job = job_runner.get(schema, job_id)
+        job = job_service.get(schema, job_id)
     except Exception as exc:
         print("[jobs] get failed schema=%s: %r" % (schema, exc), flush=True)
         handler._send(503, {"ok": False, "error": "Jobs are unavailable right now."})
@@ -101,7 +101,7 @@ def handle_post_json(handler: Any, path: str, data: Any) -> bool:
         return True
     schema = tenant.current_schema()
     try:
-        job = job_runner.cancel(schema, job_id)
+        job = job_service.cancel(schema, job_id)
     except Exception as exc:
         print("[jobs] cancel failed schema=%s: %r" % (schema, exc), flush=True)
         handler._send(503, {"ok": False, "error": "Jobs are unavailable right now."})

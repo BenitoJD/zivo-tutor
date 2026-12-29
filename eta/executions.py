@@ -73,12 +73,13 @@ def submit_dag(
     schema_name: Optional[str] = None,
     user_id: Optional[str] = None,
     mode: EtaExecutionMode = EtaExecutionMode.dag,
+    execution_id: Optional[str | uuid.UUID] = None,
 ) -> EtaExecution:
     validate_dag(spec)
     ensure_tables()
     sc = resolve_schema(schema_name)
     prio = JobPriority(spec.priority) if spec.priority is not None else JobPriority.MEDIUM
-    exec_id = uuid.uuid4()
+    exec_id = uuid.UUID(str(execution_id)) if execution_id is not None else uuid.uuid4()
 
     with eta_session(conn) as active:
         with active.transaction():
@@ -116,6 +117,7 @@ def submit_dag(
                     max_attempts=node.max_attempts,
                     execution_id=exec_id,
                     node_key=node.key.strip(),
+                    dedupe_key=node.dedupe_key,
                 )
                 insert_job(active, values)
                 jobs_by_key[node.key.strip()] = values
@@ -257,26 +259,93 @@ def cancel_execution(
             ex = get_execution(eid, conn=active, schema_name=schema_name, user_id=user_id)
             if ex is None:
                 return None
-            active.execute(
+            cur_queued = active.execute(
                 """
                 UPDATE public.eta_jobs
                 SET status = 'cancelled',
+                    cancel_requested = TRUE,
                     error = COALESCE(error, 'Execution cancelled'),
                     locked_by = NULL,
                     locked_at = NULL,
                     lease_id = NULL,
                     lease_expires_at = NULL,
+                    progress = 100,
+                    finished_at = COALESCE(finished_at, now()),
                     updated_at = now()
                 WHERE execution_id = %s AND status = 'queued'
                 """,
                 (eid,),
             )
+            # Running jobs are asked to stop cooperatively; their worker marks
+            # them cancelled once it observes the flag.
+            cur_running = active.execute(
+                """
+                UPDATE public.eta_jobs
+                SET cancel_requested = TRUE,
+                    error = COALESCE(error, 'Execution cancelled'),
+                    updated_at = now()
+                WHERE execution_id = %s AND status = 'running'
+                """,
+                (eid,),
+            )
+            if int(cur_queued.rowcount or 0) + int(cur_running.rowcount or 0) > 0:
+                active.execute(
+                    "UPDATE public.eta_executions SET cancel_requested = TRUE, updated_at = now() WHERE id = %s",
+                    (eid,),
+                )
             update_execution_state(active, eid)
             row = active.execute(
                 "SELECT * FROM public.eta_executions WHERE id = %s",
                 (eid,),
             ).fetchone()
     return EtaExecution.from_row(row) if row else None
+
+
+def cancel_job(
+    job_id: str | uuid.UUID,
+    *,
+    conn: Any = None,
+    schema_name: Optional[str] = None,
+) -> Optional[EtaJob]:
+    """Cancel one standalone ETA job (queued immediately, running cooperatively)."""
+    ensure_tables()
+    jid = uuid.UUID(str(job_id))
+    clauses = ["id = %s"]
+    params: List[Any] = [jid]
+    if schema_name is not None:
+        clauses.append("schema_name = %s")
+        params.append(schema_name)
+    with eta_session(conn) as active:
+        with active.transaction():
+            row = active.execute(
+                f"SELECT * FROM public.eta_jobs WHERE {' AND '.join(clauses)} FOR UPDATE",
+                tuple(params),
+            ).fetchone()
+            if row is None:
+                return None
+            if row.get("status") == "queued":
+                row = active.execute(
+                    """
+                    UPDATE public.eta_jobs
+                    SET status = 'cancelled', cancel_requested = TRUE,
+                        error = COALESCE(error, 'Cancelled'),
+                        locked_by = NULL, locked_at = NULL, lease_id = NULL,
+                        lease_expires_at = NULL, progress = 100,
+                        finished_at = COALESCE(finished_at, now()), updated_at = now()
+                    WHERE id = %s RETURNING *
+                    """,
+                    (jid,),
+                ).fetchone()
+                if row.get("execution_id") is not None:
+                    update_execution_state(active, row["execution_id"])
+            elif row.get("status") == "running":
+                row = active.execute(
+                    "UPDATE public.eta_jobs SET cancel_requested = TRUE, "
+                    "error = COALESCE(error, 'Cancelled'), updated_at = now() "
+                    "WHERE id = %s RETURNING *",
+                    (jid,),
+                ).fetchone()
+    return EtaJob.from_row(row) if row else None
 
 
 def retry_failed_jobs(

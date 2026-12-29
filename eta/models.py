@@ -81,6 +81,12 @@ class EtaJob:
     locked_at: Optional[datetime] = None
     lease_id: Optional[str] = None
     lease_expires_at: Optional[datetime] = None
+    cancel_requested: bool = False
+    progress: int = 0
+    stage: str = ""
+    detail: Dict[str, Any] = field(default_factory=dict)
+    started_at: Optional[datetime] = None
+    finished_at: Optional[datetime] = None
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 
@@ -107,6 +113,12 @@ class EtaJob:
             locked_at=row.get("locked_at"),
             lease_id=str(row["lease_id"]) if row.get("lease_id") is not None else None,
             lease_expires_at=row.get("lease_expires_at"),
+            cancel_requested=bool(row.get("cancel_requested")),
+            progress=int(row.get("progress") or 0),
+            stage=str(row.get("stage") or ""),
+            detail=dict(row.get("detail") or {}) if isinstance(row.get("detail"), dict) else {},
+            started_at=row.get("started_at"),
+            finished_at=row.get("finished_at"),
             created_at=row.get("created_at"),
             updated_at=row.get("updated_at"),
         )
@@ -127,6 +139,7 @@ class EtaExecution:
     succeeded_jobs: int = 0
     failed_jobs: int = 0
     cancelled_jobs: int = 0
+    cancel_requested: bool = False
     error: Optional[str] = None
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
@@ -148,6 +161,7 @@ class EtaExecution:
             succeeded_jobs=int(row.get("succeeded_jobs") or 0),
             failed_jobs=int(row.get("failed_jobs") or 0),
             cancelled_jobs=int(row.get("cancelled_jobs") or 0),
+            cancel_requested=bool(row.get("cancel_requested")),
             error=str(row["error"]) if row.get("error") is not None else None,
             created_at=row.get("created_at"),
             updated_at=row.get("updated_at"),

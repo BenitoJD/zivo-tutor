@@ -12,8 +12,9 @@ from unittest import mock
 os.environ['ZIVO_DATABASE_URL'] = 'postgresql:///zivo_tutor_test'
 
 import diagrams_studio
+import eta_test_support
 import history_db
-import job_runner
+import job_service
 import notes_studio
 import tenant
 import tutor_app
@@ -24,7 +25,7 @@ def _wait_job(job_id, timeout=5.0):
     deadline = time.time() + timeout
     last = None
     while time.time() < deadline:
-        last = job_runner.get(schema, job_id)
+        last = job_service.get(schema, job_id)
         if last and last.get('status') in ('ready', 'failed', 'cancelled'):
             return last
         time.sleep(0.02)
@@ -428,15 +429,32 @@ class DiagramsPureTests(unittest.TestCase):
 
 
 class DiagramsDbApiTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls._stop, cls._threads = eta_test_support.start_workers()
+
+    @classmethod
+    def tearDownClass(cls):
+        eta_test_support.stop_workers(cls._stop, cls._threads)
+        super().tearDownClass()
+
     def setUp(self):
         os.environ['ZIVO_DATABASE_URL'] = 'postgresql:///zivo_tutor_test'
+        self._old_check = os.environ.get('ZIVO_DIAGRAM_CHECK')
+        os.environ['ZIVO_DIAGRAM_CHECK'] = '0'
         tenant.activate('public', None)
         history_db.init_db()
+        eta_test_support.clear_eta_tables()
         with history_db._connect() as conn:
             conn.execute('TRUNCATE TABLE diagrams, notes_sheets, documents, document_collections RESTART IDENTITY CASCADE')
             conn.execute('DELETE FROM answer_cache')
 
     def tearDown(self):
+        if self._old_check is None:
+            os.environ.pop('ZIVO_DIAGRAM_CHECK', None)
+        else:
+            os.environ['ZIVO_DIAGRAM_CHECK'] = self._old_check
         with history_db._connect() as conn:
             conn.execute('TRUNCATE TABLE diagrams, notes_sheets, documents, document_collections RESTART IDENTITY CASCADE')
 

@@ -194,7 +194,7 @@ class UrlIngestDbTests(unittest.TestCase):
         si.reset_url_rate_limits()
         history_db.init_db()
         with history_db._connect() as conn:
-            conn.execute("TRUNCATE TABLE documents, document_collections, goal_spaces, goal_space_collections, doc_citations, chat_sessions, messages, jobs, notes_sheets, diagrams RESTART IDENTITY CASCADE")
+            conn.execute("TRUNCATE TABLE documents, document_collections, goal_spaces, goal_space_collections, doc_citations, chat_sessions, messages, notes_sheets, diagrams RESTART IDENTITY CASCADE")
 
     def tearDown(self):
         os.environ.pop("ZIVO_URL_IMPORT_PER_HOUR", None)

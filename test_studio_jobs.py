@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
-"""Durable job-runner migration tests for Notes/Diagrams studio, illustrator jobs and pregen hints."""
+"""Native ETA job tests for Notes/Diagrams studio, illustrator jobs and pregen hints."""
 import json
 import os
 import threading
 import time
 import unittest
 import uuid
+from pathlib import Path
 from unittest import mock
 
 os.environ.setdefault("ZIVO_DATABASE_URL", "postgresql:///zivo_tutor_test")
 
+import diagram_harness
+import eta_test_support
 import feature_jobs
 import history_db
-import job_runner
+import job_service
 import studio_jobs
 import tenant
 import tutor_app
@@ -34,7 +37,7 @@ def _wait_job(schema, job_id, timeout=6.0):
     deadline = time.time() + timeout
     last = None
     while time.time() < deadline:
-        last = job_runner.get(schema, job_id)
+        last = job_service.get(schema, job_id)
         if last and last.get("status") in ("ready", "failed", "cancelled"):
             return last
         time.sleep(0.02)
@@ -69,9 +72,14 @@ class StudioJobTests(unittest.TestCase):
             history_db.ensure_user_schema(cls.schema)
         finally:
             tenant.reset(tokens)
+        cls._stop, cls._threads = eta_test_support.start_workers()
 
     @classmethod
     def tearDownClass(cls):
+        try:
+            eta_test_support.stop_workers(cls._stop, cls._threads)
+        except Exception:
+            pass
         try:
             with history_db._raw_connect("public") as conn:
                 conn.execute('DROP SCHEMA IF EXISTS "%s" CASCADE' % cls.schema)
@@ -80,6 +88,10 @@ class StudioJobTests(unittest.TestCase):
             pass
 
     def setUp(self):
+        import os
+        os.environ.setdefault("ZIVO_DATABASE_URL", "postgresql:///zivo_tutor_test")
+        history_db.init_db()
+        eta_test_support.clear_eta_tables()
         self._tokens = tenant.activate(self.schema, None)
         studio_jobs.ensure_handlers()
 
@@ -99,7 +111,7 @@ class StudioJobTests(unittest.TestCase):
             self.assertEqual(h.sent[0], 202)
             self.assertEqual(h.sent[1]["status"], "pending")
             jid = h.sent[1]["job_id"]
-            self.assertRegex(jid, r"^[0-9a-f]{32}$")
+            self.assertRegex(jid, r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
             job = _wait_job(self.schema, jid)
         self.assertEqual(job["status"], "ready")
         self.assertEqual(job["result"]["note"]["title"], "Cell energy notes")
@@ -181,13 +193,23 @@ class StudioJobTests(unittest.TestCase):
         bridge = threading.Event()
         started = threading.Event()
 
-        def wait_diagram(question, explanation, **kwargs):
+        def wait_pi(workdir, timeout=None, cancel_event=None, **_kw):
             started.set()
-            bridge.wait(5.0)
-            return {"ok": True, "svg": '<svg viewBox="0 0 10 10"><rect width="10" height="10"/></svg>',
-                    "usage": {}, "cache": None}
+            while not bridge.is_set() and (cancel_event is None or not cancel_event.is_set()):
+                time.sleep(0.02)
+            if cancel_event is not None and cancel_event.is_set():
+                return {"cancelled": True, "timed_out": False, "returncode": -15, "elapsed": 0.1, "events": 0}
+            (Path(workdir) / "diagram.svg").write_text(
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><title>Flow</title><desc>Flow</desc>'
+                '<rect x="4" y="4" width="92" height="92"/></svg>', encoding="utf-8")
+            return {"cancelled": False, "timed_out": False, "returncode": 0, "elapsed": 0.1, "events": 1}
 
-        with mock.patch.object(tutor_app, "generate_diagram", side_effect=wait_diagram):
+        with mock.patch.object(diagram_harness, "_diagram_cache_get", return_value=None), \
+             mock.patch.object(diagram_harness, "_diagram_cache_put"), \
+             mock.patch.object(diagram_harness, "pi_available", return_value=True), \
+             mock.patch.object(diagram_harness, "_run_pi", side_effect=wait_pi), \
+             mock.patch.object(diagram_harness, "check_svg_quality", return_value={"status": "pass", "errors": []}), \
+             mock.patch("learning_blocks.validate_diagram", side_effect=lambda svg: (svg, None)):
             jid = tutor_app.start_diagram_job("Why?", "Because.", None, None, "raw", "studio-sess")
             self.assertTrue(started.wait(3.0))
             h = _FakeHandler("/api/diagram_job?id=" + jid)
@@ -200,11 +222,16 @@ class StudioJobTests(unittest.TestCase):
             # Release the blocked fake so the handler notices the cancel and exits.
             bridge.set()
             job = _wait_job(self.schema, jid)
-        # The job runner finalises running->cancelled once the cancel flag is seen.
-        if job["status"] not in ("cancelled", "ready"):
-            self.fail(job)
-        # Failed illustration keeps the rough fallback exposed through the legacy view.
-        with mock.patch.object(tutor_app, "generate_diagram", return_value={"ok": False, "error": "boom"}):
+        self.assertEqual(job["status"], "cancelled", job)
+        # Failed illustration falls back through the diagram job view.
+        def fail_pi(_workdir, **_kw):
+            return {"cancelled": False, "timed_out": False, "returncode": 1, "elapsed": 0.1,
+                    "events": 0, "error": "boom"}
+
+        with mock.patch.object(diagram_harness, "_diagram_cache_get", return_value=None), \
+             mock.patch.object(diagram_harness, "_diagram_cache_put"), \
+             mock.patch.object(diagram_harness, "pi_available", return_value=True), \
+             mock.patch.object(diagram_harness, "_run_pi", side_effect=fail_pi):
             jid2 = tutor_app.start_diagram_job("Why?", "Because.", None, None, "raw", "studio-sess")
             job2 = _wait_job(self.schema, jid2)
         self.assertEqual(job2["status"], "failed")
@@ -223,16 +250,27 @@ class StudioJobTests(unittest.TestCase):
         svg = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" role="img" aria-label="Smiling drop">'
                '<title>Smiling drop</title><desc>A friendly water drop smiles.</desc>'
                '<circle cx="60" cy="60" r="20" fill="#6fa8ff"/><text x="24" y="220" font-size="22" fill="#1f2937">Water drop</text></svg>')
-        with mock.patch.object(tutor_app, "generate_diagram", return_value={"ok": True, "svg": svg, "elapsed": 0.3}) as gen:
+        seen = {}
+
+        def cartoon_pi(workdir, **kwargs):
+            seen.update(kwargs)
+            (Path(workdir) / "diagram.svg").write_text(svg, encoding="utf-8")
+            return {"cancelled": False, "timed_out": False, "returncode": 0, "elapsed": 0.3, "events": 1}
+
+        with mock.patch.object(diagram_harness, "_diagram_cache_get", return_value=None), \
+             mock.patch.object(diagram_harness, "_diagram_cache_put"), \
+             mock.patch.object(diagram_harness, "pi_available", return_value=True), \
+             mock.patch.object(diagram_harness, "_run_pi", side_effect=cartoon_pi), \
+             mock.patch.object(diagram_harness, "check_svg_quality", return_value={"status": "pass", "errors": []}):
             jid = tutor_app.start_diagram_job(
                 "Why does water rise?", "Warm water rises and falls as rain.", None, None,
                 "raw", "studio-cartoon", style="cartoon",
             )
             job = _wait_job(self.schema, jid)
-        self.assertEqual(job["status"], "ready")
+        self.assertEqual(job["status"], "ready", job)
         self.assertIn("<svg", (job["result"] or {}).get("diagram") or "")
-        self.assertEqual(gen.call_args.kwargs.get("style"), "cartoon")
-        self.assertIsNotNone(gen.call_args.kwargs.get("cancel_event"))
+        self.assertEqual(seen.get("style"), "cartoon")
+        self.assertIsNotNone(seen.get("cancel_event"))
 
     def test_pregen_hint_job_and_retry_after_terminal(self):
         saved = history_db.save_turn(
@@ -255,7 +293,7 @@ class StudioJobTests(unittest.TestCase):
             self.assertEqual(hints["hints"][0], "Think about sunshine and leaves.")
             self.assertFalse(tutor_app.schedule_hint_pregeneration(mid))
             # A failed/terminal job without a cached hint can be scheduled again.
-            job = job_runner.list_jobs(self.schema, kind="pregen_hint", limit=10)[0]
+            job = job_service.list_jobs(self.schema, kind="pregen_hint", limit=10)[0]
             self.assertEqual(job["status"], "ready")
             self.assertTrue((job.get("result") or {}).get("saved"))
 

@@ -286,9 +286,10 @@ def _handle_full_chat_turn_io(
 ) -> Dict[str, Any]:
     """Run ``tutor_app.H.api_chat`` end-to-end inside ``eta-io`` with full persistence."""
     import tutor_app
+    from eta.payload_store import cleanup_staged_audio, load_staged_audio
     from eta.workflows.llm_tasks import EtaHandlerProxy
 
-    chat_data = dict(payload.get("chat_data") or {})
+    chat_data, audio_key = load_staged_audio(dict(payload.get("chat_data") or {}))
     if session_id and not chat_data.get("session_id"):
         chat_data["session_id"] = session_id
     if turn_id and not chat_data.get("turn_id"):
@@ -318,6 +319,8 @@ def _handle_full_chat_turn_io(
             except Exception:
                 pass
         raise
+    finally:
+        cleanup_staged_audio(audio_key)
 
     if not sent_terminal["done"]:
         body = proxy.body if isinstance(proxy.body, dict) else {"ok": 200 <= proxy.status < 300}
@@ -330,6 +333,45 @@ def _handle_full_chat_turn_io(
         "session_id": session_id,
         "response": proxy.body if isinstance(proxy.body, dict) else None,
     }
+
+
+def cancel_chat_turn_job(
+    turn_id: str,
+    *,
+    schema_name: Optional[str] = None,
+) -> Optional[EtaJob]:
+    """Cancel the active standalone ETA chat-turn job for ``turn_id`` if present."""
+    from eta.db import eta_connect
+    from eta.executions import cancel_job
+
+    tid = str(turn_id or "").strip()
+    if not tid:
+        return None
+    sc = str(schema_name or tenant.current_schema() or "public").strip() or "public"
+    if not tenant.valid_schema(sc):
+        sc = "public"
+    with eta_connect() as conn:
+        row = conn.execute(
+            "SELECT id FROM public.eta_jobs "
+            "WHERE schema_name = %s AND name = %s AND dedupe_key = %s "
+            "AND status IN ('queued', 'running') LIMIT 1",
+            (sc, NODE_CHAT_TURN, f"chat:{tid}"),
+        ).fetchone()
+    if not row or row.get("id") is None:
+        return None
+    job = cancel_job(uuid.UUID(str(row["id"])), schema_name=sc)
+    if job is not None and job.status.value == "cancelled":
+        try:
+            existing = list_turn_events(tid, schema_name=sc, after_seq=0, limit=1000)
+            if not any(ev.get("event_type") in TERMINAL_EVENT_TYPES for ev in existing):
+                append_turn_event(
+                    tid, sc, "done",
+                    {"ok": True, "cancelled": True, "turn_id": tid, "session_id": str(row.get("session_id") or "")},
+                )
+        except Exception:
+            pass
+    return job
+
 
 
 def submit_chat_turn_job(
@@ -352,7 +394,7 @@ def submit_chat_turn_job(
     msg = _fix_dashes(text or raw_data.get("text") or "").strip()
     if not sid:
         raise ValueError("session_id is required")
-    if not msg and not raw_data.get("audio_b64") and not raw_data.get("regenerate") and not raw_data.get("attachments"):
+    if not msg and not raw_data.get("audio_b64") and not raw_data.get("audio_object_key") and not raw_data.get("regenerate") and not raw_data.get("attachments"):
         raise ValueError("text or audio is required")
     if msg and len(msg) > 40000:
         raise ValueError("text is too long")

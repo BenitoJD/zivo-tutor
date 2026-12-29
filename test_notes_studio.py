@@ -9,8 +9,9 @@ from unittest import mock
 
 os.environ['ZIVO_DATABASE_URL'] = 'postgresql:///zivo_tutor_test'
 
+import eta_test_support
 import history_db
-import job_runner
+import job_service
 import lecture_ingest
 import notes_studio
 import tenant
@@ -22,7 +23,7 @@ def _wait_job(job_id, timeout=5.0):
     deadline = time.time() + timeout
     last = None
     while time.time() < deadline:
-        last = job_runner.get(schema, job_id)
+        last = job_service.get(schema, job_id)
         if last and last.get('status') in ('ready', 'failed', 'cancelled'):
             return last
         time.sleep(0.02)
@@ -399,9 +400,20 @@ class LectureIngestTests(unittest.TestCase):
 
 
 class NotesDbApiTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls._stop, cls._threads = eta_test_support.start_workers()
+
+    @classmethod
+    def tearDownClass(cls):
+        eta_test_support.stop_workers(cls._stop, cls._threads)
+        super().tearDownClass()
+
     def setUp(self):
         os.environ['ZIVO_DATABASE_URL'] = 'postgresql:///zivo_tutor_test'
         history_db.init_db()
+        eta_test_support.clear_eta_tables()
         with history_db._connect() as conn:
             conn.execute('TRUNCATE TABLE notes_sheets, documents, document_collections RESTART IDENTITY CASCADE')
             conn.execute('DELETE FROM answer_cache')

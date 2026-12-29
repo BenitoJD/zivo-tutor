@@ -43,13 +43,14 @@ from eta.scheduler_registry import (
 )
 from eta.schema import ensure_tables
 from eta.spec import EtaDagEdge, EtaDagNode, EtaDagSpec
-from eta.submit import get_job, submit_job
+from eta.submit import get_job, submit_job, wait_for_job
 
 __all__ = [
     "eta",
     "eta_scheduler",
     "submit_job",
     "get_job",
+    "wait_for_job",
     "submit_dag",
     "submit_group",
     "get_execution",

@@ -40,16 +40,12 @@ All routes are tenant-scoped by the existing auth layer and covered by `api_toke
 
 ## Scale wiring
 
-- **Web/worker split**: run the web server with `ZIVO_ROLE=web` (or `ZIVO_RUN_JOB_WORKERS=0`);
-  run one or more workers with `python3 job_worker.py`. Web submissions still enqueue jobs; workers
-  claim them from the shared queue.
-- **Lease-based claims**: jobs carry `lease_owner`, `lease_expires_at`, `lease_heartbeat_at`.
-  Workers renew leases during execution. Startup reconciliation only reclaims expired leases and
-  requeues `mcq_generate` checkpoints up to `ZIVO_JOB_MAX_RESUMES` (default 5) instead of failing
-  another live worker's job.
-- **Central MCQ queue**: `mcq_generate` jobs are indexed in `public.job_queue`, claimed with
-  `FOR UPDATE SKIP LOCKED` without scanning every tenant schema. Stale rows for dropped schemas
-  are failed and skipped safely.
+- **Web/worker split**: run the web server with `ZIVO_ROLE=web` and one or more `run_eta_worker_io.py`
+  pods. Web submissions enqueue native ETA DAGs; workers claim nodes from the shared ETA queue.
+- **Lease-based claims**: ETA jobs carry `locked_by`, `lease_id`, and `lease_expires_at`.
+  Workers renew leases during execution; the ETA reaper requeues expired nodes up to
+  `max_attempts` and resumes from MCQ batch checkpoints instead of failing another live worker's job.
+- **Central MCQ queue**: `mcq_generate` jobs are native ETA fan-out DAGs (`zivo.mcq_generate:<pack>:r<seq>`) claimed from `public.eta_jobs` with `FOR UPDATE SKIP LOCKED` by `zivo-worker-io`; stale leases are requeued or failed by the ETA reaper.
 - **Quota and rate limits**: each actual Pi chunk call atomically consumes one `mcq_calls` slot
   (`ZIVO_DAILY_MCQ_CALLS`, default 60). `public.rate_limits` provides a DB-backed fixed-window
   limiter shared across web processes (`ZIVO_MCQ_CREATE_PER_MIN` default 10,
@@ -62,14 +58,14 @@ All routes are tenant-scoped by the existing auth layer and covered by `api_toke
 ## Schema v22
 
 Adds `document_structures`, `quiz_pack_items`, `mcq_job_batches`, quiz pack metadata columns,
-question bank provenance, job stage/detail/resume/lease columns, the `mcq_generate` job kind,
-`public.auth_usage.mcq_calls`, and `public.job_queue` / `public.rate_limits`. The 12-item quick-pack
+question bank provenance, job stage/detail/lease columns (legacy `public.job_queue` was removed in v30),
+the `mcq_generate` job kind, `public.auth_usage.mcq_calls`, and `public.rate_limits`. The 12-item quick-pack
 endpoints, prompts and export format remain unchanged; bulk export/import uses at most 300
 items with a 2 MB import cap when the `bulk` marker or `exam_profile` field is present.
 
 ## Defaults
 
 - Max 300 questions per job, max 12 questions per Pi call, chunk target 6000 chars (max 8000).
-- `ZIVO_JOB_MCQ_TIMEOUT` 1800s, `ZIVO_MCQ_CHUNK_TIMEOUT` used by handler (180s per call),
+- `ZIVO_MCQ_CHUNK_TIMEOUT` used by handler (180s per call),
   `ZIVO_MCQ_THINKING` default medium.
 - Feature flag: `ZIVO_MCQ_BULK` (default on; set `0` to return 404 `feature_disabled`).

@@ -29,7 +29,7 @@ ALL_TABLES = [
     'vocabulary_entries', 'dictation_vocab', 'session_recaps', 'daily_tasks', 'daily_state',
     'focus_sessions', 'weekly_reviews', 'webhook_endpoints', 'answer_cache',
     'review_items', 'review_attempts', 'review_sync_state', 'notes_sheets', 'diagrams',
-    'safety_reports', 'doc_citations', 'reading_attempts', 'jobs', 'client_ops',
+    'safety_reports', 'doc_citations', 'reading_attempts', 'client_ops',
     'audio_lessons', 'language_drill_attempts', 'goal_space_collections',
     'share_links', 'report_shares', 'api_tokens', 'webhook_deliveries', 'event_marks', 'busy_blocks',
 ]

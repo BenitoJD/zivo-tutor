@@ -30,6 +30,7 @@ from urllib.parse import parse_qs, urlparse
 import eta
 import tenant
 import tts_cache
+from eta.payload_store import stage_audio_payload
 from eta.models import EtaExecution, EtaJob
 from eta.workflows.async_ops import normalize_tts_request, submit_oral_recall_grade_job, submit_tts_job
 from eta.workflows.blog_publish import submit_blog_publish_job
@@ -544,8 +545,9 @@ def handle_post_json(handler: Any, path: str, data: Any) -> bool:
     if path == "/api/learning/action/async":
         if not isinstance(data, dict):
             raise ValueError("learning action payload must be an object")
+        params = stage_audio_payload(data, prefix="learning", schema_name=schema)
         job = submit_learning_action_job(
-            params=data,
+            params=params,
             schema_name=schema,
             user_id=uid,
             user=_user_obj(handler),
@@ -718,6 +720,7 @@ def handle_post_json(handler: Any, path: str, data: Any) -> bool:
             raise ValueError("chat payload must be an object")
         if not _quota_gate(handler, "chat_turns", 1):
             return True
+        chat_data = stage_audio_payload(data, prefix="chat", schema_name=schema)
         turn_id, job = submit_chat_turn_job(
             session_id=str(data.get("session_id") or ""),
             text=str(data.get("text") or ""),
@@ -727,7 +730,7 @@ def handle_post_json(handler: Any, path: str, data: Any) -> bool:
             schema_name=schema,
             user_id=uid,
             user=_user_obj(handler),
-            chat_data=data,
+            chat_data=chat_data,
         )
         handler._send(202, {
             "ok": True,
@@ -741,12 +744,14 @@ def handle_post_json(handler: Any, path: str, data: Any) -> bool:
     if path == "/api/asr/async":
         if not isinstance(data, dict):
             raise ValueError("asr payload must be an object")
+        asr_payload = stage_audio_payload(data, prefix="asr", schema_name=schema)
         ex = submit_asr_dag(
-            audio_b64=str(data.get("audio_b64") or ""),
+            audio_b64=str(asr_payload.get("audio_b64") or ""),
             mime=str(data.get("mime") or "audio/webm"),
             language=data.get("language"),
             schema_name=schema,
             user_id=uid,
+            audio_object_key=asr_payload.get("audio_object_key"),
         )
         handler._send(202, {
             "ok": True,
@@ -800,6 +805,7 @@ def handle_post_json(handler: Any, path: str, data: Any) -> bool:
             raise ValueError("ops payload must be an object")
         task = str(data.get("task") or "").strip()
         params = data.get("params") if data.get("params") is not None else {}
+        params = stage_audio_payload(params, prefix="ops", schema_name=schema)
         job = submit_ops_task_job(
             task=task,
             params=params,
@@ -812,7 +818,7 @@ def handle_post_json(handler: Any, path: str, data: Any) -> bool:
 
     if path in _ASYNC_OPS_ROUTES:
         task = _ASYNC_OPS_ROUTES[path]
-        params = data if isinstance(data, dict) else {}
+        params = stage_audio_payload(data if isinstance(data, dict) else {}, prefix="ops", schema_name=schema)
         job = submit_ops_task_job(
             task=task,
             params=params,
@@ -860,6 +866,7 @@ def handle_post_json(handler: Any, path: str, data: Any) -> bool:
             raise ValueError("llm payload must be an object")
         task = str(data.get("task") or "").strip()
         params = data.get("params") if data.get("params") is not None else {}
+        params = stage_audio_payload(params, prefix="llm", schema_name=schema)
         quota_kind = quota_kind_for_task(task)
         if quota_kind and not _quota_gate(handler, quota_kind, 1):
             return True
@@ -882,12 +889,13 @@ def handle_post_json(handler: Any, path: str, data: Any) -> bool:
         if not isinstance(data, dict):
             raise ValueError("payload must be an object")
         task = _ASYNC_LLM_ROUTES[path]
+        params = stage_audio_payload(data, prefix="llm", schema_name=schema)
         quota_kind = quota_kind_for_task(task)
         if quota_kind and not _quota_gate(handler, quota_kind, 1):
             return True
         job = submit_llm_task_job(
             task=task,
-            params=data,
+            params=params,
             schema_name=schema,
             user_id=uid,
             user=_user_obj(handler),

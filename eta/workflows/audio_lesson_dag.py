@@ -13,12 +13,7 @@ from eta.context import get_parent_results
 from eta.executions import submit_dag
 from eta.models import EtaExecution, JobPriority, JobWorkload
 from eta.spec import EtaDagEdge, EtaDagNode, EtaDagSpec
-from eta.workflows.common import (
-    finish_legacy_job,
-    is_terminal_attempt,
-    mark_legacy_running,
-    update_legacy_progress,
-)
+from eta.workflows.common import coerce_execution_id, is_terminal_attempt
 
 NODE_SYNTH = "zivo.dag.audio_lesson.synth_io"
 NODE_FINALIZE = "zivo.dag.audio_lesson.finalize_io"
@@ -54,10 +49,10 @@ def handle_audio_lesson_synth_io(payload: Dict[str, Any]) -> Dict[str, Any]:
 
     schema = str(payload.get("schema_name") or "public")
     job_id = str(payload.get("job_id") or "")
+    lesson_id = int(payload.get("lesson_id") or 0)
     seg = dict(payload.get("segment") or {})
     language = str(payload.get("language") or speech_packs.DEFAULT_LANG)
 
-    mark_legacy_running(schema, job_id)
     try:
         out = _synthesize_segment_via_io(
             str(seg.get("text") or ""),
@@ -65,10 +60,14 @@ def handle_audio_lesson_synth_io(payload: Dict[str, Any]) -> Dict[str, Any]:
             lang=str(seg.get("lang") or speech_packs.tts_lang_for(language) or speech_packs.DEFAULT_LANG),
         )
         audio, duration, key, timing = audio_lessons._normalize_synth_result(out)
-        seg["audio_b64"] = audio
+        import object_store
+        seg_index = int(seg.get("i") or 0)
+        audio_key = f"dag-tmp/audio_lessons/{schema}/{lesson_id or job_id}/seg-{seg_index}.b64"
+        object_store.put_bytes(audio_key, str(audio or "").encode("utf-8"), content_type="text/plain")
         seg["duration_sec"] = round(duration, 3)
         seg["key"] = key
         seg["timing"] = timing
+        seg["audio_object_key"] = audio_key
         return {"ok": True, "segment": seg}
     except Exception as exc:
         if is_terminal_attempt():
@@ -82,7 +81,6 @@ def handle_audio_lesson_synth_io(payload: Dict[str, Any]) -> Dict[str, Any]:
                     )
                 except Exception:
                     pass
-            finish_legacy_job(schema, job_id, "failed", error=str(exc)[:300])
         raise
 
 
@@ -97,23 +95,50 @@ def handle_audio_lesson_finalize_io(payload: Dict[str, Any]) -> Dict[str, Any]:
     ]
     total_expected = int(payload.get("total_segments") or 0)
 
-    update_legacy_progress(schema, job_id, 95, stage="finalizing")
+    parent_results = list(get_parent_results().values())
+    object_keys = [
+        str((info.get("result") or {}).get("segment", {}).get("audio_object_key") or "")
+        for info in parent_results
+        if isinstance(info.get("result"), dict)
+    ]
+    completed = False
     try:
-        row = audio_lessons.get_lesson(lesson_id, include_segments=False)
+        import object_store
+
+        row = audio_lessons.get_lesson(lesson_id, include_segments=True)
         if not row:
             res = {"ok": True, "lesson_id": lesson_id, "deleted": True}
-            finish_legacy_job(schema, job_id, "ready", result=res)
             return res
 
         by_i: Dict[int, Dict[str, Any]] = {}
+        for existing_seg in (row.get("segments") or []):
+            if isinstance(existing_seg, dict) and existing_seg.get("i") is not None:
+                by_i[int(existing_seg["i"])] = dict(existing_seg)
         for seg in cached_segments:
-            if seg.get("i") is not None:
-                by_i[int(seg["i"])] = seg
-        for info in get_parent_results().values():
+            if seg.get("i") is None:
+                continue
+            idx = int(seg["i"])
+            base = dict(by_i.get(idx) or {})
+            for k, v in seg.items():
+                if k == "audio_object_key":
+                    continue
+                if k == "audio_b64" and not v and base.get("audio_b64"):
+                    continue
+                base[k] = v
+            by_i[idx] = base
+        for info in parent_results:
             parent_res = info.get("result") or {}
             seg = parent_res.get("segment")
-            if isinstance(seg, dict) and seg.get("i") is not None:
-                by_i[int(seg["i"])] = seg
+            if not isinstance(seg, dict) or seg.get("i") is None:
+                continue
+            seg = dict(seg)
+            audio_key = str(seg.pop("audio_object_key", "") or "")
+            if audio_key:
+                raw_audio = object_store.get_bytes(audio_key)
+                if raw_audio is None:
+                    raise RuntimeError("Missing synthesized audio segment in object storage")
+                seg["audio_b64"] = raw_audio.decode("utf-8", errors="replace")
+            by_i[int(seg["i"])] = seg
 
         segments = [by_i[k] for k in sorted(by_i.keys())]
         if not segments or (total_expected and len(segments) < total_expected):
@@ -163,7 +188,7 @@ def handle_audio_lesson_finalize_io(payload: Dict[str, Any]) -> Dict[str, Any]:
             "duration_sec": round(total_dur, 3),
             "segment_count": len(segments),
         }
-        finish_legacy_job(schema, job_id, "ready", result=res)
+        completed = True
         return res
     except Exception as exc:
         try:
@@ -174,8 +199,16 @@ def handle_audio_lesson_finalize_io(payload: Dict[str, Any]) -> Dict[str, Any]:
             )
         except Exception:
             pass
-        finish_legacy_job(schema, job_id, "failed", error=str(exc)[:300])
         raise
+    finally:
+        if completed or is_terminal_attempt():
+            for key in object_keys:
+                if not key:
+                    continue
+                try:
+                    object_store.delete(key)
+                except Exception:
+                    pass
 
 
 def submit_audio_lesson_dag(
@@ -184,6 +217,8 @@ def submit_audio_lesson_dag(
     payload: Dict[str, Any],
     *,
     conn: Any = None,
+    execution_id: Any = None,
+    dedupe_key: str = "",
 ) -> Optional[EtaExecution]:
     import audio_lessons
     import speech_packs
@@ -228,7 +263,7 @@ def submit_audio_lesson_dag(
         prev = existing_by_i.get(int(seg["i"])) if seg.get("i") is not None else None
         if prev and prev.get("text") == seg.get("text") and prev.get("voice") == seg.get("voice"):
             reused = dict(seg)
-            reused["audio_b64"] = prev["audio_b64"]
+            # Audio stays in the lesson row; ETA payloads only carry metadata.
             reused["duration_sec"] = round(float(prev.get("duration_sec") or 0.0), 3)
             reused["key"] = prev.get("key")
             reused["timing"] = prev.get("timing")
@@ -265,6 +300,7 @@ def submit_audio_lesson_dag(
             workload=JobWorkload.io,
             priority=JobPriority.MEDIUM,
             max_attempts=2,
+            dedupe_key=dedupe_key or None,
             payload={
                 "schema_name": schema,
                 "job_id": job_id,
@@ -275,9 +311,10 @@ def submit_audio_lesson_dag(
         )
     )
     spec = EtaDagSpec(
-        name=f"audio_lesson:{lesson_id}:{job_id[:8]}",
+        name=f"zivo.audio_lesson:{lesson_id}:{job_id[:8]}",
         priority=JobPriority.MEDIUM,
         nodes=nodes,
         edges=edges,
     )
-    return submit_dag(spec=spec, conn=conn, schema_name=schema)
+    return submit_dag(spec=spec, conn=conn, schema_name=schema,
+                      execution_id=coerce_execution_id(job_id, execution_id))

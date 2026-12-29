@@ -433,6 +433,48 @@ class EtaAsyncOpsTests(unittest.TestCase):
         finally:
             tenant.reset(tokens)
 
+    def test_say_back_attempt_routes_through_eta_io_worker(self) -> None:
+        import feature_ledger
+        import ledger_db
+
+        tenant.activate("public", None)
+        calls = []
+
+        def fake_attempt(*_args, **_kwargs):
+            calls.append(threading.current_thread().name)
+            return {"ok": True, "grade": "good", "item": {"id": 1}}
+
+        stop = threading.Event()
+        t = threading.Thread(
+            target=run_eta_worker_io,
+            kwargs={
+                "stop_event": stop,
+                "register_signals": False,
+                "poll_interval": 0.05,
+                "max_workers": 2,
+                "grace_sec": 3.0,
+            },
+            daemon=True,
+        )
+        t.start()
+        try:
+            with mock.patch.dict(os.environ, {"ZIVO_ROLE": "web"}), \
+                 mock.patch.object(ledger_db, "attempt_say_back", side_effect=fake_attempt):
+                h = _FakeHandler(path="/api/review/say_back/attempt")
+                self.assertTrue(
+                    feature_ledger.handle_post_json(
+                        h, "/api/review/say_back/attempt", {"item_id": 1, "text": "x" * 30}
+                    )
+                )
+            code, body = h.responses[-1]
+        finally:
+            stop.set()
+            t.join(timeout=4.0)
+        self.assertEqual(code, 200)
+        self.assertTrue(body["ok"])
+        self.assertEqual(body["grade"], "good")
+        self.assertTrue(calls and str(calls[0]).startswith("eta-io"))
+
     def test_llm_tasks_route_and_full_chat_turn_parity(self) -> None:
         import tutor_app
 
@@ -504,9 +546,14 @@ class EtaAsyncOpsTests(unittest.TestCase):
         self.assertEqual(evs[-1]["payload"]["reply"], "Full parity reply")
 
     def test_blog_publish_schedule_dedupe_and_git_push(self) -> None:
+        import importlib
         import subprocess
         from pathlib import Path
         from eta.workflows import blog_publish
+        import eta.handlers.cpu
+        from eta.worker_cpu import run_eta_worker_cpu
+
+        importlib.reload(eta.handlers.cpu)
 
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
@@ -547,7 +594,17 @@ class EtaAsyncOpsTests(unittest.TestCase):
 
                 with mock.patch("blog_agent.run_blog_agent", side_effect=fake_run_blog_agent):
                     stop = threading.Event()
-                    _run_io_until(stop, lambda: eta.get_job(j1.id).status.value in ("succeeded", "failed"))
+                    tcpu = threading.Thread(
+                        target=run_eta_worker_cpu,
+                        kwargs={"stop_event": stop, "register_signals": False, "poll_interval": 0.05},
+                        daemon=True,
+                    )
+                    tcpu.start()
+                    try:
+                        _run_io_until(stop, lambda: eta.get_job(j1.id).status.value in ("succeeded", "failed"))
+                    finally:
+                        stop.set()
+                        tcpu.join(timeout=4.0)
 
             done = eta.get_job(j1.id)
             self.assertEqual(done.status.value, "succeeded")
@@ -685,7 +742,17 @@ class EtaAsyncOpsTests(unittest.TestCase):
                 self.assertTrue(feature_eta_async.handle_post_json(h_bak, "/api/data/backup/async", {}))
                 ids = [h.responses[-1][1]["job_id"] for h in (h_url, h_hook, h_lms, h_bak)]
                 stop3 = threading.Event()
-                _run_io_until(stop3, lambda: all(eta.get_job(i).status.value in ("succeeded", "failed") for i in ids))
+                t_cpu3 = threading.Thread(
+                    target=run_eta_worker_cpu,
+                    kwargs={"stop_event": stop3, "register_signals": False, "poll_interval": 0.05},
+                    daemon=True,
+                )
+                t_cpu3.start()
+                try:
+                    _run_io_until(stop3, lambda: all(eta.get_job(i).status.value in ("succeeded", "failed") for i in ids))
+                finally:
+                    stop3.set()
+                    t_cpu3.join(timeout=4.0)
 
             self.assertEqual(eta.get_job(ids[0]).result["response"]["document"]["filename"], "url.txt")
             self.assertTrue(eta.get_job(ids[1]).result["response"]["delivered"])
@@ -698,9 +765,14 @@ class EtaAsyncOpsTests(unittest.TestCase):
                 os.environ["ZIVO_OBJECT_STORE_DIR"] = old_obj_dir
 
     def test_data_restore_upload_and_delete_ops_routes(self) -> None:
+        import importlib
         import feature_eta_async
         import object_store
         import tutor_app
+        import eta.handlers.cpu
+        from eta.worker_cpu import run_eta_worker_cpu
+
+        importlib.reload(eta.handlers.cpu)
 
         old_obj_dir = os.environ.get("ZIVO_OBJECT_STORE_DIR")
         os.environ["ZIVO_OBJECT_STORE_DIR"] = os.path.join(self._tmpdir.name, "obj-restore")
@@ -754,13 +826,24 @@ class EtaAsyncOpsTests(unittest.TestCase):
             with mock.patch.object(tutor_app.H, "api_data_restore_json", autospec=True, side_effect=fake_restore), \
                  mock.patch.object(tutor_app.H, "api_data_delete", autospec=True, side_effect=fake_delete):
                 stop = threading.Event()
-                _run_io_until(
-                    stop,
-                    lambda: all(
-                        eta.get_job(i).status.value in ("succeeded", "failed")
-                        for i in (restore_job_id, del_job_id)
-                    ),
+                tcpu = threading.Thread(
+                    target=run_eta_worker_cpu,
+                    kwargs={"stop_event": stop, "register_signals": False, "poll_interval": 0.05},
+                    daemon=True,
                 )
+                tcpu.start()
+                try:
+                    deadline = time.monotonic() + 8.0
+                    while time.monotonic() < deadline:
+                        if all(
+                            eta.get_job(i).status.value in ("succeeded", "failed")
+                            for i in (restore_job_id, del_job_id)
+                        ):
+                            break
+                        time.sleep(0.03)
+                finally:
+                    stop.set()
+                    tcpu.join(timeout=4.0)
             self.assertEqual(eta.get_job(restore_job_id).status.value, "succeeded")
             self.assertEqual(eta.get_job(del_job_id).status.value, "succeeded")
             self.assertEqual(seen.get("object_key"), key)

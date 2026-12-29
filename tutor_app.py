@@ -66,7 +66,7 @@ import speech_timing
 import llm_models
 import flags
 import google_auth
-import job_runner
+import job_service
 import studio_jobs
 import mcq_studio
 import mcq_jobs
@@ -136,9 +136,15 @@ class _DiagramReplyFailure(ValueError):
 
 
 def _diagram_pi_checked(prompt, *, diagram_type, preset, fallback_title, thinking=None,
-                        cancel_event=None, deadline_at=None):
+                        cancel_event=None, deadline_at=None, validate_render=True):
     """Run one isolated Pi diagram turn, validate it, and allow one repair turn."""
     level = thinking or diagrams_studio.thinking_for()
+
+    def _validate_spec(spec):
+        # The Node/Archify renderer belongs on the CPU verify node; IO drafts only
+        # normalize/validate the spec JSON.
+        if validate_render:
+            diagrams_studio.validate_and_render(spec)
 
     def call(text):
         try:
@@ -156,7 +162,7 @@ def _diagram_pi_checked(prompt, *, diagram_type, preset, fallback_title, thinkin
         spec = diagrams_studio.parse_diagram_reply(
             raw1, diagram_type=diagram_type, preset=preset, fallback_title=fallback_title
         )
-        diagrams_studio.validate_and_render(spec)
+        _validate_spec(spec)
         return spec, round(sec1, 2)
     except (ValueError, diagrams_studio.DiagramRenderError) as exc:
         first_error = exc
@@ -172,7 +178,7 @@ def _diagram_pi_checked(prompt, *, diagram_type, preset, fallback_title, thinkin
         spec = diagrams_studio.parse_diagram_reply(
             raw2, diagram_type=diagram_type, preset=preset, fallback_title=fallback_title
         )
-        diagrams_studio.validate_and_render(spec)
+        _validate_spec(spec)
         return spec, round(sec1 + sec2, 2)
     except (ValueError, diagrams_studio.DiagramRenderError) as exc:
         print('[diagrams] repair Pi reply failed: %s' % str(exc)[:400], flush=True)
@@ -1215,7 +1221,71 @@ voice_quiz_sessions = {}
 VOICE_QUIZ_LOCK = threading.Lock()
 
 
+def _voice_quiz_shared_enabled():
+    try:
+        import runtime_state
+        return bool(runtime_state.enabled())
+    except Exception:
+        return False
+
+
+def _voice_quiz_get(qid):
+    key = _tkey(qid)
+    if _voice_quiz_shared_enabled():
+        try:
+            import runtime_state
+            val = runtime_state.get_voice_quiz(key)
+            return dict(val) if isinstance(val, dict) else None
+        except Exception as e:
+            print('[voice_quiz] shared load failed: %r' % (e,), flush=True)
+            return None
+    with VOICE_QUIZ_LOCK:
+        val = voice_quiz_sessions.get(key)
+        return val if isinstance(val, dict) else None
+
+
+def _voice_quiz_put(qid, state):
+    key = _tkey(qid)
+    if _voice_quiz_shared_enabled():
+        try:
+            import runtime_state
+            runtime_state.put_voice_quiz(key, dict(state), ttl_sec=VOICE_QUIZ_TTL_SEC)
+            return
+        except Exception as e:
+            print('[voice_quiz] shared save failed: %r' % (e,), flush=True)
+            raise RuntimeError('Could not save voice quiz session') from e
+    with VOICE_QUIZ_LOCK:
+        voice_quiz_sessions[key] = state
+
+
+def _voice_quiz_delete(qid):
+    key = _tkey(qid)
+    if _voice_quiz_shared_enabled():
+        try:
+            import runtime_state
+            return bool(runtime_state.delete_voice_quiz(key))
+        except Exception as e:
+            print('[voice_quiz] shared delete failed: %r' % (e,), flush=True)
+            return False
+    with VOICE_QUIZ_LOCK:
+        return voice_quiz_sessions.pop(key, None) is not None
+
+
+def _voice_quiz_clear_tenant():
+    with VOICE_QUIZ_LOCK:
+        cleared = _tenant_clear(voice_quiz_sessions)
+    if _voice_quiz_shared_enabled():
+        try:
+            import runtime_state
+            cleared += int(runtime_state.clear_voice_quiz_schema(tenant.current_schema()) or 0)
+        except Exception as e:
+            print('[voice_quiz] shared clear failed: %r' % (e,), flush=True)
+    return cleared
+
+
 def _voice_quiz_prune(now=None):
+    if _voice_quiz_shared_enabled():
+        return
     now = now or time.time()
     with VOICE_QUIZ_LOCK:
         for qid in [k for k, v in voice_quiz_sessions.items() if now - v.get('created', now) > VOICE_QUIZ_TTL_SEC]:
@@ -1271,14 +1341,20 @@ def _clear_tenant_hub():
     sc = tenant.current_schema()
     if sc == 'public':
         event_hub.HUB.clear()
-        return
-    with _TENANT_HUBS_LOCK:
-        h = _tenant_hubs.pop(sc, None)
-    if h is not None:
-        try:
-            h.clear()
-        except Exception:
-            pass
+    else:
+        with _TENANT_HUBS_LOCK:
+            h = _tenant_hubs.pop(sc, None)
+        if h is not None:
+            try:
+                h.clear()
+            except Exception:
+                pass
+    try:
+        import runtime_state
+        if runtime_state.enabled():
+            runtime_state.clear_events_schema(sc)
+    except Exception as e:
+        print('[events] shared clear failed: %r' % (e,), flush=True)
 
 
 def _reset_review_due_sig():
@@ -1302,7 +1378,7 @@ def _clear_tenant_caches():
         pass
     try:
         import voice_review as _vr
-        _vr.clear_voice_review_sessions()
+        _vr.clear_voice_review_sessions(schema=tenant.current_schema())
         out['voice_review_sessions_cleared'] = True
     except Exception:
         pass
@@ -1321,12 +1397,21 @@ def _dispatch_webhooks(event):
 
 
 def emit_event(name, payload=None, dedupe_key=None):
-    """Record a local event in the ring buffer and queue matching webhook deliveries (never raises)."""
+    """Record an event (shared DB when enabled; local ring fallback) and queue webhooks (never raises)."""
+    ev = None
     try:
-        ev = _current_hub().emit(name, payload or {})
+        import runtime_state
+        if runtime_state.enabled():
+            ev = runtime_state.append_event(tenant.current_schema(), name, payload or {})
     except Exception as e:
-        print('[events] emit failed: %r' % (e,), flush=True)
-        return None
+        print('[events] shared emit failed: %r' % (e,), flush=True)
+        ev = None
+    if ev is None:
+        try:
+            ev = _current_hub().emit(name, payload or {})
+        except Exception as e:
+            print('[events] emit failed: %r' % (e,), flush=True)
+            return None
     try:
         import webhook_queue as _wq
         with history_db._connect() as _wq_conn:
@@ -1451,7 +1536,7 @@ def readiness_snapshot():
     if not tts_ok:
         messages.append('Voice playback is unavailable; replies stay text.')
     try:
-        jobs_stats = job_runner.fleet_stats()
+        jobs_stats = job_service.fleet_stats()
     except Exception:
         jobs_stats = None
     ready = bool(db_ok and pi_tutor_ok)
@@ -1574,18 +1659,23 @@ def sanitize_citations(text, source_count):
     return cleaned
 
 
-def transcribe_upload(audio_b64, mime, language=None):
-    raw = base64.b64decode(audio_b64)
-    ext = '.webm'
-    if 'mp4' in (mime or ''): ext = '.mp4'
-    elif 'wav' in (mime or ''): ext = '.wav'
-    elif 'ogg' in (mime or ''): ext = '.ogg'
+def _normalize_language_hint(language):
     lang_hint = None
     if language is not None and str(language).strip():
         try:
             lang_hint = speech_packs.normalize_language(language)
         except Exception:
             lang_hint = str(language).strip().lower()[:8] or None
+    return lang_hint
+
+
+def _transcribe_upload_local(audio_b64, mime, lang_hint):
+    """Local ffmpeg + cloud ASR path (tests/dev only; production IO jobs use CPU convert)."""
+    raw = base64.b64decode(audio_b64)
+    ext = '.webm'
+    if 'mp4' in (mime or ''): ext = '.mp4'
+    elif 'wav' in (mime or ''): ext = '.wav'
+    elif 'ogg' in (mime or ''): ext = '.ogg'
     fd1, inpath = tempfile.mkstemp(prefix='zivo-asr-', suffix=ext); os.close(fd1)
     fd2, wavpath = tempfile.mkstemp(prefix='zivo-asr-', suffix='.wav'); os.close(fd2)
     try:
@@ -1610,6 +1700,87 @@ def transcribe_upload(audio_b64, mime, language=None):
         for p in (inpath, wavpath):
             try: os.remove(p)
             except OSError: pass
+
+
+def _transcribe_via_cpu_convert(audio_b64, mime, lang_hint):
+    """Run ffmpeg strictly on eta-cpu, then transcribe the WAV on the current eta-io job."""
+    import eta
+    from eta.context import get_cancel_event, get_current_schema
+    from eta.models import JobPriority, JobWorkload
+    from eta.workflows.ops_and_ingest import NODE_ASR_CONVERT
+
+    sc = get_current_schema() or tenant.current_schema() or "public"
+    import object_store
+    import uuid
+    from eta.payload_store import cleanup_staged_audio
+
+    input_key = f"eta-tmp/asr-input/{sc}/{uuid.uuid4().hex}.b64"
+    object_store.put_bytes(input_key, str(audio_b64).encode("utf-8"), content_type="text/plain")
+    try:
+        job = eta.submit_job(
+            name=NODE_ASR_CONVERT,
+            payload={
+                "audio_object_key": input_key,
+                "mime": mime or "audio/webm",
+                "language": lang_hint,
+            },
+            schema_name=sc,
+            workload=JobWorkload.cpu,
+            priority=JobPriority.HIGH,
+            max_attempts=2,
+        )
+        try:
+            timeout_sec = max(5.0, float(os.environ.get("ZIVO_ASR_CONVERT_TIMEOUT_SEC", "120")))
+        except (TypeError, ValueError):
+            timeout_sec = 120.0
+        done = eta.wait_for_job(
+            job.id,
+            schema_name=sc,
+            timeout_sec=timeout_sec,
+            cancel_event=get_cancel_event(),
+        )
+    finally:
+        cleanup_staged_audio(input_key)
+    if done is None or done.status.value != "succeeded":
+        err = (done.error if done is not None else None) or "audio conversion timed out"
+        raise RuntimeError("Audio conversion failed: " + str(err)[:220])
+    conv = done.result if isinstance(done.result, dict) else {}
+    dur = float(conv.get("duration_sec") or 0.0)
+    if conv.get("skip"):
+        return "", dur, 0.0
+    key = str(conv.get("object_key") or "").strip()
+    if not key:
+        raise RuntimeError("Audio conversion returned no normalized audio")
+    try:
+        wav_raw = object_store.get_bytes(key)
+        if not wav_raw:
+            raise RuntimeError("Normalized audio missing from storage")
+        t = time.time()
+        if lang_hint:
+            res = cloud_speech.transcribe_bytes(wav_raw, filename="audio.wav", mime="audio/wav", language=lang_hint)
+        else:
+            res = cloud_speech.transcribe_bytes(wav_raw, filename="audio.wav", mime="audio/wav")
+        secs = time.time() - t
+        print('[asr] provider=deepinfra model=%s chars=%d secs=%.2f' % (
+            cloud_speech.asr_model(), len(res.get("text") or ""), secs), flush=True)
+        return (res.get("text") or "").strip(), dur, secs
+    finally:
+        try:
+            object_store.delete(key)
+        except Exception:
+            pass
+
+
+def transcribe_upload(audio_b64, mime, language=None):
+    lang_hint = _normalize_language_hint(language)
+    try:
+        from eta.context import get_current_job_id
+        in_eta_job = get_current_job_id() is not None
+    except Exception:
+        in_eta_job = False
+    if in_eta_job:
+        return _transcribe_via_cpu_convert(audio_b64, mime, lang_hint)
+    return _transcribe_upload_local(audio_b64, mime, lang_hint)
 
 
 # ── Live listening: cloud Nemotron captions while the learner speaks ─────────
@@ -2183,7 +2354,7 @@ def _resolve_diagram_style(profile=None, requested=None):
 
 
 def start_diagram_job(question, explanation, quiz, rough_svg, raw_reply, sid, recovery=False, message_id=None, style='clean'):
-    """Queue the slow Pi illustrator through the durable job runner; returns the job id."""
+    """Queue the slow Pi illustrator through the native ETA job service; returns the job id."""
     return studio_jobs.submit_diagram_job(
         question, explanation, quiz, rough_svg, raw_reply, sid,
         recovery=bool(recovery), message_id=message_id, style=style,
@@ -3499,10 +3670,24 @@ class H(BaseHTTPRequestHandler):
             self._send(400, {'ok': False, 'error': 'since must be >= 0 and limit >= 1'}); return
         raw_names = (q.get('name') or q.get('names') or [''])[0]
         names = [n.strip() for n in str(raw_names or '').split(',') if n.strip()] or None
-        events = _current_hub().list(since=since, names=names, limit=limit)
-        next_since = int(events[-1]['id']) if events else since
+        shared = False
+        try:
+            import runtime_state
+            shared = bool(runtime_state.enabled())
+        except Exception:
+            shared = False
+        if shared:
+            events = runtime_state.list_events(
+                tenant.current_schema(), since=since, names=names, limit=limit
+            )
+            next_since = int(events[-1]['id']) if events else since
+            stream_cursor = runtime_state.events_cursor(tenant.current_schema())
+        else:
+            events = _current_hub().list(since=since, names=names, limit=limit)
+            next_since = int(events[-1]['id']) if events else since
+            stream_cursor = _current_hub().cursor()
         self._send(200, {'ok': True, 'events': events, 'cursor': next_since, 'next_since': next_since,
-                         'stream_cursor': _current_hub().cursor(),
+                         'stream_cursor': stream_cursor,
                          'names': list(event_hub.EVENT_NAMES)})
 
     def api_hooks_list(self):
@@ -3685,8 +3870,7 @@ class H(BaseHTTPRequestHandler):
         qid = uuid.uuid4().hex[:16]
         state = {'id': qid, 'items': items[:10], 'index': 0, 'correct': 0, 'created': time.time(),
                  'source': str(data.get('source') or ('review' if not (direct_item_id or direct_message_id) else 'chat'))}
-        with VOICE_QUIZ_LOCK:
-            voice_quiz_sessions[_tkey(qid)] = state
+        _voice_quiz_put(qid, state)
         payload = _voice_quiz_next_payload(qid, state)
         payload.update({'ok': True, 'empty': False})
         self._send(200, payload)
@@ -3698,15 +3882,18 @@ class H(BaseHTTPRequestHandler):
         if not re.fullmatch(r'[A-Za-z0-9_-]{4,64}', qid):
             self._send(400, {'ok': False, 'error': 'quiz_id is required'}); return
         _voice_quiz_prune()
-        with VOICE_QUIZ_LOCK:
-            state = voice_quiz_sessions.get(_tkey(qid))
-            if state is None:
-                self._send(404, {'ok': False, 'error': 'voice quiz session not found or expired'}); return
-            items = state.get('items') or []
-            idx = int(state.get('index') or 0)
-            if idx >= len(items):
-                self._send(200, {'ok': True, 'done': True, 'quiz_id': qid, 'say': 'This voice quiz is finished.'}); return
-            item = items[idx]
+        try:
+            state = _voice_quiz_get(qid)
+        except Exception as e:
+            print('[voice_quiz] session load failed: %r' % (e,), flush=True)
+            self._send(503, {'ok': False, 'error': 'Voice quiz storage unavailable'}); return
+        if state is None:
+            self._send(404, {'ok': False, 'error': 'voice quiz session not found or expired'}); return
+        items = state.get('items') or []
+        idx = int(state.get('index') or 0)
+        if idx >= len(items):
+            self._send(200, {'ok': True, 'done': True, 'quiz_id': qid, 'say': 'This voice quiz is finished.'}); return
+        item = items[idx]
         transcript = ''
         selected = None
         raw_option = data.get('option') if data.get('option') is not None else data.get('selected')
@@ -3753,15 +3940,18 @@ class H(BaseHTTPRequestHandler):
             except Exception as e:
                 print('[voice_quiz] ledger update skipped: %r' % (e,), flush=True)
         explanation = str(item.get('explanation') or '')
-        with VOICE_QUIZ_LOCK:
-            state = voice_quiz_sessions.get(_tkey(qid))
-            if state is None:
-                self._send(404, {'ok': False, 'error': 'voice quiz session expired'}); return
-            if correct:
-                state['correct'] = int(state.get('correct') or 0) + 1
-            state['index'] = int(state.get('index') or 0) + 1
-            done = int(state['index']) >= len(items)
-            score = int(state.get('correct') or 0)
+        try:
+            state = _voice_quiz_get(qid)
+        except Exception as e:
+            print('[voice_quiz] session load failed: %r' % (e,), flush=True)
+            self._send(503, {'ok': False, 'error': 'Voice quiz storage unavailable'}); return
+        if state is None:
+            self._send(404, {'ok': False, 'error': 'voice quiz session expired'}); return
+        if correct:
+            state['correct'] = int(state.get('correct') or 0) + 1
+        state['index'] = int(state.get('index') or 0) + 1
+        done = int(state['index']) >= len(items)
+        score = int(state.get('correct') or 0)
         result_say = voice_quiz.spoken_result(correct, answer_idx, explanation, done=done, score=score, total=len(items))
         out = {'ok': True, 'recognized': True, 'quiz_id': qid, 'correct': correct, 'selected': selected,
                'correct_index': answer_idx, 'correct_letter': 'ABCD'[answer_idx] if 0 <= answer_idx <= 3 else '?',
@@ -3770,12 +3960,10 @@ class H(BaseHTTPRequestHandler):
         if ledger_result is not None:
             out['ledger'] = {k: ledger_result.get(k) for k in ('correct', 'correction', 'item', 'summary') if k in ledger_result}
         if done:
-            with VOICE_QUIZ_LOCK:
-                voice_quiz_sessions.pop(_tkey(qid), None)
+            _voice_quiz_delete(qid)
             out['say'] = result_say
         else:
-            with VOICE_QUIZ_LOCK:
-                state = voice_quiz_sessions.get(_tkey(qid)) or state
+            _voice_quiz_put(qid, state)
             nxt = _voice_quiz_next_payload(qid, state, prefix_say=result_say)
             out.update({'say': nxt.get('say'), 'item': nxt.get('item'), 'question_say': nxt.get('question_say'),
                         'index': nxt.get('index'), 'total': nxt.get('total')})
@@ -3787,10 +3975,13 @@ class H(BaseHTTPRequestHandler):
         if not re.fullmatch(r'[A-Za-z0-9_-]{4,64}', qid):
             self._send(400, {'ok': False, 'error': 'quiz_id is required'}); return
         _voice_quiz_prune()
-        with VOICE_QUIZ_LOCK:
-            state = voice_quiz_sessions.get(_tkey(qid))
-            if state is None:
-                self._send(404, {'ok': False, 'error': 'voice quiz session not found or expired'}); return
+        try:
+            state = _voice_quiz_get(qid)
+        except Exception as e:
+            print('[voice_quiz] session load failed: %r' % (e,), flush=True)
+            self._send(503, {'ok': False, 'error': 'Voice quiz storage unavailable'}); return
+        if state is None:
+            self._send(404, {'ok': False, 'error': 'voice quiz session not found or expired'}); return
         payload = _voice_quiz_next_payload(qid, state)
         payload.update({'ok': True, 'repeated': True})
         self._send(200, payload)
@@ -3798,8 +3989,7 @@ class H(BaseHTTPRequestHandler):
     def api_voice_quiz_stop(self, data):
         data = data if isinstance(data, dict) else {}
         qid = str(data.get('quiz_id') or '').strip()
-        with VOICE_QUIZ_LOCK:
-            removed = voice_quiz_sessions.pop(_tkey(qid), None) if qid else None
+        removed = _voice_quiz_delete(qid) if qid else False
         self._send(200, {'ok': True, 'stopped': bool(removed), 'quiz_id': qid})
 
     def api_reading_passages(self):
@@ -5124,8 +5314,8 @@ class H(BaseHTTPRequestHandler):
         with SESS_LOCK:
             live_sessions = len(_tenant_keys(sessions))
         try:
-            _active = job_runner.list_jobs(tenant.current_schema(), kind='diagram', status='pending', limit=200)
-            _active += job_runner.list_jobs(tenant.current_schema(), kind='diagram', status='running', limit=200)
+            _active = job_service.list_jobs(tenant.current_schema(), kind='diagram', status='pending', limit=200)
+            _active += job_service.list_jobs(tenant.current_schema(), kind='diagram', status='running', limit=200)
             d_jobs = len(_active)
         except Exception:
             d_jobs = 0
@@ -5163,8 +5353,7 @@ class H(BaseHTTPRequestHandler):
         with PROGRESS_LOCK:
             _tenant_clear(progress_jobs)
         try:
-            with VOICE_QUIZ_LOCK:
-                _tenant_clear(voice_quiz_sessions)
+            _voice_quiz_clear_tenant()
         except Exception:
             pass
         cancelled_chats = 0
@@ -5403,8 +5592,10 @@ class H(BaseHTTPRequestHandler):
                 pass
             with PROGRESS_LOCK:
                 _tenant_clear(progress_jobs)
-            with VOICE_QUIZ_LOCK:
-                _tenant_clear(voice_quiz_sessions)
+            try:
+                _voice_quiz_clear_tenant()
+            except Exception:
+                pass
             try:
                 _clear_tenant_hub()
             except Exception:
@@ -5439,8 +5630,8 @@ class H(BaseHTTPRequestHandler):
                     _sc = tenant.current_schema()
                     _cancelled = 0
                     for _st in ('pending', 'running'):
-                        for _job in job_runner.list_jobs(_sc, kind='diagram', status=_st, limit=200):
-                            if job_runner.cancel(_sc, _job['id']):
+                        for _job in job_service.list_jobs(_sc, kind='diagram', status=_st, limit=200):
+                            if job_service.cancel(_sc, _job['id']):
                                 _cancelled += 1
                     removed['diagram_jobs'] = _cancelled
                 except Exception:
@@ -8143,27 +8334,41 @@ class H(BaseHTTPRequestHandler):
             self._send(400, {'ok': False, 'error': 'turn_id is required'}); return
         key = turn_id.strip()
         tk = _tkey(key)
+        eta_cancelled = False
+        try:
+            from eta.workflows.chat_turn import cancel_chat_turn_job
+            _eta_job = cancel_chat_turn_job(key, schema_name=tenant.current_schema())
+            if _eta_job is not None:
+                eta_cancelled = bool(
+                    _eta_job.status.value == "cancelled" or bool(_eta_job.cancel_requested)
+                )
+        except Exception as _eta_cancel_err:
+            print('[chat] ETA cancel lookup failed turn=%s: %r' % (key, _eta_cancel_err), flush=True)
         with CHAT_CANCEL_LOCK:
             ev = active_chat_cancels.get(tk)
-        if ev is None:
-            try:
-                import runtime_state
-                if runtime_state.enabled():
-                    runtime_state.broadcast_chat_cancel(tk)
-                    print('[chat] cross-pod cancel broadcast turn=%s' % key, flush=True)
-                    self._send(200, {'ok': True, 'cancelled': True, 'turn_id': key, 'broadcast': True}); return
-            except Exception:
-                pass
-            self._send(200, {'ok': True, 'cancelled': False, 'turn_id': key}); return
-        ev.set()
-        print('[chat] cancel requested turn=%s' % key, flush=True)
-        self._send(200, {'ok': True, 'cancelled': True, 'turn_id': key})
+        if ev is not None:
+            ev.set()
+            print('[chat] cancel requested turn=%s' % key, flush=True)
+            self._send(200, {'ok': True, 'cancelled': True, 'turn_id': key, 'eta_cancelled': eta_cancelled})
+            return
+        try:
+            import runtime_state
+            if runtime_state.enabled():
+                runtime_state.broadcast_chat_cancel(tk)
+                print('[chat] cross-pod cancel broadcast turn=%s' % key, flush=True)
+                self._send(200, {'ok': True, 'cancelled': True, 'turn_id': key,
+                                 'broadcast': True, 'eta_cancelled': eta_cancelled}); return
+        except Exception:
+            pass
+        print('[chat] cancel requested turn=%s eta=%s' % (key, eta_cancelled), flush=True)
+        self._send(200, {'ok': True, 'cancelled': bool(eta_cancelled), 'turn_id': key,
+                         'eta_cancelled': eta_cancelled})
 
     def api_diagram_job_cancel(self, data):
         if not isinstance(data, dict):
             self._send(400, {'ok': False, 'error': 'cancel payload must be an object'}); return
         jid = str(data.get('id') or '').strip()
-        if not re.fullmatch(r'[a-f0-9]{4,64}', jid):
+        if not re.fullmatch(r'[a-fA-F0-9-]{4,64}', jid):
             self._send(400, {'ok': False, 'error': 'invalid diagram job id'}); return
         try:
             res = studio_jobs.cancel_diagram_job(jid)
@@ -8229,7 +8434,7 @@ class H(BaseHTTPRequestHandler):
     def api_diagram_job(self):
         q = parse_qs(urlparse(self.path).query)
         jid = (q.get('id') or [''])[0].strip()
-        if not re.fullmatch(r'[a-f0-9]{4,64}', jid):
+        if not re.fullmatch(r'[a-fA-F0-9-]{4,64}', jid):
             self._send(404, {'ok': False, 'error': 'diagram job not found or expired'}); return
         try:
             snap = studio_jobs.diagram_job_view(jid)
@@ -8945,7 +9150,14 @@ class H(BaseHTTPRequestHandler):
             print('[cache] answer cache hit session=%s key=%s hits=%d' % (
                 sid, answer_cache_meta['key'], answer_cache_meta['hits']), flush=True)
         else:
-            _chat_cancel_event = threading.Event()
+            _chat_cancel_event = None
+            try:
+                from eta.context import get_cancel_event as _eta_job_cancel_event
+                _chat_cancel_event = _eta_job_cancel_event()
+            except Exception:
+                _chat_cancel_event = None
+            if _chat_cancel_event is None:
+                _chat_cancel_event = threading.Event()
             if trace_id:
                 with CHAT_CANCEL_LOCK:
                     active_chat_cancels[_tkey(trace_id)] = _chat_cancel_event

@@ -16,7 +16,7 @@ import select
 import threading
 import time
 from datetime import datetime, timezone
-from typing import Any, Callable, Dict, Optional, Set
+from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple
 
 from psycopg.types.json import Jsonb
 
@@ -59,6 +59,31 @@ _STATEMENTS = (
     )
     """,
     "CREATE INDEX IF NOT EXISTS idx_voice_quiz_exp ON public.voice_quiz_sessions (expires_at)",
+    """
+    CREATE TABLE IF NOT EXISTS public.voice_review_sessions (
+        tenant_key TEXT PRIMARY KEY,
+        schema_name TEXT NOT NULL,
+        review_id TEXT NOT NULL,
+        payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+        expires_at TIMESTAMPTZ NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_voice_review_exp ON public.voice_review_sessions (expires_at)",
+    "CREATE INDEX IF NOT EXISTS idx_voice_review_schema ON public.voice_review_sessions (schema_name)",
+    """
+    CREATE TABLE IF NOT EXISTS public.shared_events (
+        id BIGSERIAL PRIMARY KEY,
+        schema_name TEXT NOT NULL,
+        name TEXT NOT NULL,
+        payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+        created_ts DOUBLE PRECISION NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_shared_events_schema_id ON public.shared_events (schema_name, id)",
+    "CREATE INDEX IF NOT EXISTS idx_shared_events_created ON public.shared_events (created_at)",
 )
 
 
@@ -205,11 +230,239 @@ def get_voice_quiz(tenant_key: str) -> Optional[Dict[str, Any]]:
     return dict(val) if isinstance(val, dict) else None
 
 
-def delete_voice_quiz(tenant_key: str) -> None:
+def delete_voice_quiz(tenant_key: str) -> bool:
     ensure_tables()
     with history_db._raw_connect("public") as conn:
         with conn.transaction():
-            conn.execute("DELETE FROM public.voice_quiz_sessions WHERE tenant_key = %s", (str(tenant_key),))
+            cur = conn.execute(
+                "DELETE FROM public.voice_quiz_sessions WHERE tenant_key = %s", (str(tenant_key),)
+            )
+    return int(cur.rowcount or 0) > 0
+
+
+def clear_voice_quiz_schema(schema: str) -> int:
+    """Delete voice quiz rows owned by ``schema`` (public stores raw keys)."""
+    ensure_tables()
+    sc = str(schema or "public")
+    with history_db._raw_connect("public") as conn:
+        with conn.transaction():
+            if sc == "public":
+                cur = conn.execute(
+                    "DELETE FROM public.voice_quiz_sessions WHERE strpos(tenant_key, '|') = 0"
+                )
+            else:
+                cur = conn.execute(
+                    "DELETE FROM public.voice_quiz_sessions WHERE starts_with(tenant_key, %s)",
+                    (sc + "|",),
+                )
+    return int(cur.rowcount or 0)
+
+
+# ---------------------------------------------------------------------------
+# Voice review sessions (cross-pod)
+# ---------------------------------------------------------------------------
+def put_voice_review(
+    tenant_key: str,
+    schema_name: str,
+    review_id: str,
+    payload: Dict[str, Any],
+    ttl_sec: float = 3600.0,
+    *,
+    updated_ts: Optional[float] = None,
+) -> None:
+    ensure_tables()
+    with history_db._raw_connect("public") as conn:
+        with conn.transaction():
+            conn.execute(
+                """
+                INSERT INTO public.voice_review_sessions (
+                    tenant_key, schema_name, review_id, payload, expires_at, updated_at
+                )
+                VALUES (%s, %s, %s, %s, now() + make_interval(secs => %s), now())
+                ON CONFLICT (tenant_key) DO UPDATE SET
+                    schema_name = EXCLUDED.schema_name,
+                    review_id = EXCLUDED.review_id,
+                    payload = EXCLUDED.payload,
+                    expires_at = EXCLUDED.expires_at,
+                    updated_at = now()
+                """,
+                (
+                    str(tenant_key),
+                    str(schema_name),
+                    str(review_id),
+                    Jsonb(payload),
+                    max(30.0, float(ttl_sec)),
+                ),
+            )
+
+
+def get_voice_review(tenant_key: str) -> Optional[Dict[str, Any]]:
+    ensure_tables()
+    with history_db._raw_connect("public") as conn:
+        row = conn.execute(
+            "SELECT payload FROM public.voice_review_sessions "
+            "WHERE tenant_key = %s AND expires_at > now()",
+            (str(tenant_key),),
+        ).fetchone()
+    if not row:
+        return None
+    val = row.get("payload")
+    return dict(val) if isinstance(val, dict) else None
+
+
+def delete_voice_review(tenant_key: str) -> bool:
+    ensure_tables()
+    with history_db._raw_connect("public") as conn:
+        with conn.transaction():
+            cur = conn.execute(
+                "DELETE FROM public.voice_review_sessions WHERE tenant_key = %s",
+                (str(tenant_key),),
+            )
+    return int(cur.rowcount or 0) > 0
+
+
+def list_voice_review_keys(prefix: str, limit: int = 256) -> List[tuple[str, float]]:
+    """Return (tenant_key, updated_epoch) rows for one schema prefix, oldest first."""
+    ensure_tables()
+    lim = max(1, min(int(limit or 256), 1000))
+    with history_db._raw_connect("public") as conn:
+        rows = conn.execute(
+            "SELECT tenant_key, EXTRACT(EPOCH FROM updated_at) AS updated_epoch "
+            "FROM public.voice_review_sessions "
+            "WHERE starts_with(tenant_key, %s) AND expires_at > now() "
+            "ORDER BY updated_at ASC, tenant_key ASC LIMIT %s",
+            (str(prefix), lim),
+        ).fetchall()
+    return [(str(r.get("tenant_key") or ""), float(r.get("updated_epoch") or 0.0)) for r in rows]
+
+
+def count_voice_review_prefix(prefix: str) -> int:
+    ensure_tables()
+    with history_db._raw_connect("public") as conn:
+        row = conn.execute(
+            "SELECT count(*) AS n FROM public.voice_review_sessions "
+            "WHERE starts_with(tenant_key, %s) AND expires_at > now()",
+            (str(prefix),),
+        ).fetchone()
+    return int((row or {}).get("n") or 0)
+
+
+def clear_voice_review_prefix(prefix: str) -> int:
+    """Delete all voice review rows matching ``prefix`` ('' clears every row)."""
+    ensure_tables()
+    with history_db._raw_connect("public") as conn:
+        with conn.transaction():
+            if prefix:
+                cur = conn.execute(
+                    "DELETE FROM public.voice_review_sessions WHERE starts_with(tenant_key, %s)",
+                    (str(prefix),),
+                )
+            else:
+                cur = conn.execute("DELETE FROM public.voice_review_sessions")
+    return int(cur.rowcount or 0)
+
+
+# ---------------------------------------------------------------------------
+# Shared event log (cross-pod /api/events)
+# ---------------------------------------------------------------------------
+def append_event(schema_name: str, name: str, payload: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    ensure_tables()
+    sc = str(schema_name or "public").strip() or "public"
+    ev_name = str(name or "").strip()[:64] or "event"
+    data = payload if isinstance(payload, dict) else {}
+    with history_db._raw_connect("public") as conn:
+        with conn.transaction():
+            row = conn.execute(
+                """
+                INSERT INTO public.shared_events (schema_name, name, payload, created_ts)
+                VALUES (%s, %s, %s, EXTRACT(EPOCH FROM clock_timestamp()))
+                RETURNING id, name, created_ts, payload, created_at
+                """,
+                (sc, ev_name, Jsonb(data)),
+            ).fetchone()
+    ts = float((row or {}).get("created_ts") or 0.0)
+    created_at = (row or {}).get("created_at")
+    return {
+        "id": int((row or {}).get("id") or 0),
+        "name": str((row or {}).get("name") or ev_name),
+        "created_at": created_at.isoformat() if hasattr(created_at, "isoformat") else str(created_at or ""),
+        "created_ts": round(ts, 3),
+        "data": dict((row or {}).get("payload") or data),
+    }
+
+
+def list_events(
+    schema_name: str,
+    *,
+    since: int = 0,
+    names: Optional[Sequence[str]] = None,
+    limit: int = 100,
+) -> List[Dict[str, Any]]:
+    ensure_tables()
+    sc = str(schema_name or "public").strip() or "public"
+    since_id = max(0, int(since or 0))
+    lim = max(1, min(int(limit or 100), 500))
+    wanted = [str(n).strip() for n in (names or []) if str(n).strip()]
+    clauses = ["schema_name = %s", "id > %s"]
+    params: List[Any] = [sc, since_id]
+    if wanted:
+        clauses.append("name = ANY(%s)")
+        params.append(wanted)
+    params.append(lim)
+    with history_db._raw_connect("public") as conn:
+        rows = conn.execute(
+            "SELECT id, name, created_ts, payload, created_at FROM public.shared_events "
+            "WHERE " + " AND ".join(clauses) + " ORDER BY id ASC LIMIT %s",
+            tuple(params),
+        ).fetchall()
+    out: List[Dict[str, Any]] = []
+    for row in rows:
+        created_at = row.get("created_at")
+        out.append({
+            "id": int(row.get("id") or 0),
+            "name": str(row.get("name") or "event"),
+            "created_at": created_at.isoformat() if hasattr(created_at, "isoformat") else str(created_at or ""),
+            "created_ts": round(float(row.get("created_ts") or 0.0), 3),
+            "data": dict(row.get("payload") or {}),
+        })
+    return out
+
+
+def events_cursor(schema_name: str) -> int:
+    ensure_tables()
+    sc = str(schema_name or "public").strip() or "public"
+    with history_db._raw_connect("public") as conn:
+        row = conn.execute(
+            "SELECT COALESCE(MAX(id), 0) AS cursor FROM public.shared_events WHERE schema_name = %s",
+            (sc,),
+        ).fetchone()
+    return int((row or {}).get("cursor") or 0)
+
+
+def clear_events_schema(schema: str) -> int:
+    ensure_tables()
+    sc = str(schema or "public")
+    with history_db._raw_connect("public") as conn:
+        with conn.transaction():
+            cur = conn.execute(
+                "DELETE FROM public.shared_events WHERE schema_name = %s",
+                (sc,),
+            )
+    return int(cur.rowcount or 0)
+
+
+def clear_events_prefix(prefix: str = "") -> int:
+    ensure_tables()
+    with history_db._raw_connect("public") as conn:
+        with conn.transaction():
+            if prefix:
+                cur = conn.execute(
+                    "DELETE FROM public.shared_events WHERE starts_with(schema_name, %s)",
+                    (str(prefix),),
+                )
+            else:
+                cur = conn.execute("DELETE FROM public.shared_events")
+    return int(cur.rowcount or 0)
 
 
 # ---------------------------------------------------------------------------
@@ -234,10 +487,17 @@ def prune_expired() -> Dict[str, int]:
             r1 = conn.execute("DELETE FROM public.revoked_sessions WHERE expires_at <= now()")
             r2 = conn.execute("DELETE FROM public.turn_progress WHERE expires_at <= now()")
             r3 = conn.execute("DELETE FROM public.voice_quiz_sessions WHERE expires_at <= now()")
+            r4 = conn.execute("DELETE FROM public.voice_review_sessions WHERE expires_at <= now()")
+            r5 = conn.execute(
+                "DELETE FROM public.shared_events WHERE created_at < now() - make_interval(days => %s)",
+                (7,),
+            )
     return {
         "revoked_sessions": int(r1.rowcount or 0),
         "turn_progress": int(r2.rowcount or 0),
         "voice_quiz_sessions": int(r3.rowcount or 0),
+        "voice_review_sessions": int(r4.rowcount or 0),
+        "shared_events": int(r5.rowcount or 0),
     }
 
 

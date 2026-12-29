@@ -566,7 +566,8 @@
     var result = job.result && typeof job.result === 'object' ? job.result : {};
     var pack = res.pack || S.lastPack || {};
     var pid = Number(pack.id || pack.pack_id || result.pack_id || 0);
-    var status = job.status || pack.status || 'ready';
+    var pstatus = String(pack.status || '');
+    var status = (pstatus === 'partial' || pstatus === 'cancelled' || pstatus === 'failed') ? pstatus : (job.status || pstatus || 'ready');
     var card = el('section', 'pg-card mcq-result-card'); card.id = 'mcqResultCard'; card.dataset.status = status;
     card.appendChild(el('h3', 'mcq-title', status === 'ready' ? 'MCQ pack ready' : (status === 'cancelled' ? 'Generation cancelled' : (status === 'failed' ? 'Generation failed' : 'Partial pack ready'))));
     var saved = Number(result.saved || pack.item_count || 0);

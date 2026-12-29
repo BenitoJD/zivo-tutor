@@ -159,31 +159,29 @@ class CancelHookTests(unittest.TestCase):
                     gen = dh.generate_diagram('Unique cancel question', 'explanation', cancel_event=ev)
                 self.assertFalse(gen['ok'])
                 self.assertTrue(gen.get('cancelled'))
-        import uuid as _uuid
-        import job_runner as _jr
-        import tenant as _tenant
+        import eta_test_support
         import history_db as _h
-        cancel_ev = threading.Event()
-        jid = _uuid.uuid4().hex
-        schema = _tenant.current_schema()
-        with _h._connect() as conn:
-            conn.execute(
-                "INSERT INTO jobs (id, kind, status, payload, priority, max_attempts, owner_boot, deadline_at) "
-                "VALUES (%s, 'diagram', 'pending', '{}'::jsonb, 10, 1, %s, now() + interval '1 hour')",
-                (jid, _jr.BOOT_ID),
-            )
-        h = _Handler()
-        tutor_app.H.api_diagram_job_cancel(h, {'id': jid})
-        self.assertEqual(h.sent[0], 200)
-        self.assertTrue(h.sent[1]['cancelled'])
-        row = _jr.get(schema, jid)
-        self.assertEqual((row or {}).get('status'), 'cancelled')
-        h2 = _Handler()
-        tutor_app.H.api_diagram_job_cancel(h2, {'id': 'ffffffffffffffff'})
-        self.assertEqual(h2.sent[0], 404)
-        # Remove the synthetic terminal row so it does not leak between tests.
-        with _h._connect() as conn:
-            conn.execute("DELETE FROM jobs WHERE id = %s", (jid,))
+        import job_service
+        import tenant as _tenant
+        os.environ.setdefault('ZIVO_DATABASE_URL', 'postgresql:///zivo_tutor_test')
+        _h.init_db()
+        eta_test_support.clear_eta_tables()
+        tokens = _tenant.activate('public', None)
+        try:
+            job = job_service.submit('diagram', {'question': 'Why?', 'explanation': 'Because.'}, schema='public')
+            jid = job['id']
+            h = _Handler()
+            tutor_app.H.api_diagram_job_cancel(h, {'id': jid})
+            self.assertEqual(h.sent[0], 200)
+            self.assertTrue(h.sent[1]['cancelled'])
+            row = job_service.get('public', jid)
+            self.assertEqual((row or {}).get('status'), 'cancelled')
+            h2 = _Handler()
+            tutor_app.H.api_diagram_job_cancel(h2, {'id': 'ffffffffffffffff'})
+            self.assertEqual(h2.sent[0], 404)
+        finally:
+            eta_test_support.clear_eta_tables()
+            _tenant.reset(tokens)
 
 
 class FrontendResilienceWiringTests(unittest.TestCase):

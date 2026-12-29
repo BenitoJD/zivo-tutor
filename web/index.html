@@ -10675,7 +10675,7 @@ function buildDiagramPending() {
 function pollDiagramJob(jobId, slot, fallbackSvg) {
   if (!jobId) return;
   // Quality-first: no practical illustration time budget. Poll until the job is ready,
-  // failed, or expired on the server (404, 24h TTL), then fall back to the rough SVG.
+  // failed, cancelled, or expired on the server (404), then fall back to the rough SVG.
   const swap = raw => {
     slot.removeAttribute('aria-busy');
     const card = raw ? buildDiagram(raw) : null;
@@ -10688,7 +10688,7 @@ function pollDiagramJob(jobId, slot, fallbackSvg) {
       const d = await r.json().catch(() => ({}));
       if (r.ok && d.ok) {
         if (d.status === 'ready' && d.diagram) { swap(d.diagram); return; }
-        if (d.status === 'failed') { swap(d.diagram || fallbackSvg || null); return; }
+        if (d.status === 'failed' || d.status === 'cancelled') { swap(d.diagram || fallbackSvg || null); return; }
       } else if (r.status === 404) { swap(fallbackSvg || null); return; }
     } catch (e) { /* transient; keep polling */ }
     setTimeout(tick, 1500);
@@ -21380,13 +21380,20 @@ async function listenPlayIndex(i) {
   listenRender();
   const speed = normalizeVoiceSpeed(typeof voiceSpeed === 'number' ? voiceSpeed : VOICE_SPEED_DEFAULT);
   let res;
-  if (item.text) {
-    res = await window.ZivoEta.ttsAsync({ text: item.text, speed: speed });
-  } else if (item.messageId !== null && item.messageId !== undefined) {
-    res = await window.ZivoEta.ttsAsync({ message_id: Number(item.messageId), speed: speed });
-  } else {
-    res = await window.ZivoEta.ttsAsync({ text: '', speed: speed });
+  try {
+    if (!window.ZivoEta || typeof window.ZivoEta.ttsAsync !== 'function') {
+      res = { ok: false, status: 0, data: { ok: false, error: 'Voice is unavailable right now.' } };
+    } else if (item.text) {
+      res = await window.ZivoEta.ttsAsync({ text: item.text, speed: speed });
+    } else if (item.messageId !== null && item.messageId !== undefined) {
+      res = await window.ZivoEta.ttsAsync({ message_id: Number(item.messageId), speed: speed });
+    } else {
+      res = { ok: false, status: 400, data: { ok: false, error: 'There is no answer text to read yet.' } };
+    }
+  } catch (e) {
+    res = { ok: false, status: 0, data: { ok: false, error: (e && e.message) ? String(e.message) : 'Voice is unavailable right now.' } };
   }
+  if (!res || typeof res !== 'object') res = { ok: false, status: 0, data: { ok: false, error: 'Voice is unavailable right now.' } };
   if (token !== listenState.token) return;
   if (!res.ok || !res.data || !res.data.audio_b64) {
     listenState.loading = false; listenState.playing = false; listenState.paused = false; listenState.error = apiErr(res, 'Voice is unavailable right now.');
@@ -21953,24 +21960,29 @@ function speakAck(text, opts) {
       resolve(ok);
     };
     ackFinish = done;
-    window.ZivoEta.ttsAsync({ text: clean, speed: speed }).then(function (res) {
-      if (myToken !== ackToken) { done(false); return; }
-      if (!res.ok || !res.data || !res.data.audio_b64) { done(false); return; }
-      try { if (ackAudio) { ackAudio.pause(); } } catch (e) {}
-      ackAudio = new Audio('data:audio/wav;base64,' + res.data.audio_b64);
-      applyPitchPreservation(ackAudio);
-      try {
-        const ackRate = voicePlaybackRate(speed, normalizeVoiceSpeed(res.data.speed == null ? speed : res.data.speed));
-        ackAudio.defaultPlaybackRate = ackRate; ackAudio.playbackRate = ackRate;
-      } catch (e) {}
-      ackAudio.onended = function () { done(true); };
-      ackAudio.onerror = function () { done(false); };
-      let p;
-      try { p = ackAudio.play(); } catch (e) { p = null; }
-      try { syncVoiceSkipUI(); } catch (e) {}
-      if (p && p.then) p.then(function () {}).catch(function () { done(false); });
-      setTimeout(function () { done(true); }, Math.min(16000, Math.max(3000, (Number(res.data.audio_sec) || 3) * 1000 + 2500)));
-    });
+    try {
+      if (!window.ZivoEta || typeof window.ZivoEta.ttsAsync !== 'function') { done(false); return; }
+      const ackReq = window.ZivoEta.ttsAsync({ text: clean, speed: speed });
+      if (!ackReq || typeof ackReq.then !== 'function') { done(false); return; }
+      ackReq.then(function (res) {
+        if (myToken !== ackToken) { done(false); return; }
+        if (!res || !res.ok || !res.data || !res.data.audio_b64) { done(false); return; }
+        try { if (ackAudio) { ackAudio.pause(); } } catch (e) {}
+        ackAudio = new Audio('data:audio/wav;base64,' + res.data.audio_b64);
+        applyPitchPreservation(ackAudio);
+        try {
+          const ackRate = voicePlaybackRate(speed, normalizeVoiceSpeed(res.data.speed == null ? speed : res.data.speed));
+          ackAudio.defaultPlaybackRate = ackRate; ackAudio.playbackRate = ackRate;
+        } catch (e) {}
+        ackAudio.onended = function () { done(true); };
+        ackAudio.onerror = function () { done(false); };
+        let p;
+        try { p = ackAudio.play(); } catch (e) { p = null; }
+        try { syncVoiceSkipUI(); } catch (e) {}
+        if (p && p.then) p.then(function () {}).catch(function () { done(false); });
+        setTimeout(function () { done(true); }, Math.min(16000, Math.max(3000, (Number(res.data.audio_sec) || 3) * 1000 + 2500)));
+      }).catch(function () { done(false); });
+    } catch (e) { done(false); }
   });
 }
 function stopAllSpeechForCommand() {

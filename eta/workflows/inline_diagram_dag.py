@@ -3,7 +3,8 @@
 Pipeline:
     draft (IO) -> verify (CPU) -> repair_draft (IO) -> repair_verify (CPU) -> finalize (IO)
 
-- Cloud Pi SVG generation and repair run strictly on ``zivo-worker-io``.
+- Cloud Pi SVG generation and repair run strictly on ``zivo-worker-io`` with
+  no browser/checker access; they only author the SVG/spec.
 - Headless Chromium ``check_svg_quality`` runs strictly on ``zivo-worker-cpu``.
 - When the first draft passes verification (or hits cache / is cancelled),
   ``repair_draft`` and ``repair_verify`` pass through immediately with zero work.
@@ -16,11 +17,11 @@ import time
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from eta.context import get_cancel_event, get_parent_results
+from eta.context import get_cancel_event, get_deadline_at, get_parent_results
 from eta.executions import submit_dag
 from eta.models import EtaExecution, JobPriority, JobWorkload
 from eta.spec import EtaDagEdge, EtaDagNode, EtaDagSpec
-from eta.workflows.common import finish_legacy_job, is_terminal_attempt, mark_legacy_running
+from eta.workflows.common import coerce_execution_id
 
 NODE_DRAFT = "zivo.dag.inline_diagram.draft_io"
 NODE_VERIFY = "zivo.dag.inline_diagram.verify_cpu"
@@ -56,6 +57,20 @@ def _run_draft_pass(
 ) -> Dict[str, Any]:
     import diagram_harness
 
+    remaining_timeout = diagram_harness.DEFAULT_TIMEOUT
+    deadline_at = get_deadline_at()
+    if deadline_at is not None:
+        try:
+            remaining = max(1.0, float(deadline_at.timestamp()) - time.time())
+        except Exception:
+            remaining = None
+        if remaining is not None:
+            remaining_timeout = (
+                min(remaining_timeout, remaining)
+                if remaining_timeout and remaining_timeout > 0
+                else remaining
+            )
+
     with tempfile.TemporaryDirectory(prefix="zivo_diag_io_") as td:
         workdir = Path(td)
         diagram_harness._write_request(
@@ -71,12 +86,15 @@ def _run_draft_pass(
         )
         if previous_svg and quality:
             (workdir / "previous.svg").write_text(previous_svg, encoding="utf-8")
-            diagram_harness._append_quality_feedback(workdir, quality, round_no, max_rounds)
+            diagram_harness._append_quality_feedback(
+                workdir, quality, round_no, max_rounds, allow_checker=False
+            )
         run = diagram_harness._run_pi(
             workdir,
-            timeout=diagram_harness.DEFAULT_TIMEOUT,
+            timeout=remaining_timeout,
             cancel_event=cancel_event,
             style=style,
+            allow_checker=False,
         )
         svg_path = diagram_harness._latest_svg_path(workdir)
         svg = svg_path.read_text(encoding="utf-8", errors="replace") if svg_path else ""
@@ -129,7 +147,6 @@ def handle_inline_diagram_draft_io(payload: Dict[str, Any]) -> Dict[str, Any]:
     instruction = payload.get("instruction") if isinstance(payload.get("instruction"), str) else None
     cancel_event = get_cancel_event()
 
-    mark_legacy_running(schema, job_id)
     cache_key = diagram_harness.diagram_cache_key(
         question, explanation, quiz, rough_svg, raw_reply,
         recovery=recovery, style=style, instruction=instruction,
@@ -137,6 +154,7 @@ def handle_inline_diagram_draft_io(payload: Dict[str, Any]) -> Dict[str, Any]:
     state: Dict[str, Any] = {
         "schema_name": schema,
         "job_id": job_id,
+        "sid": str(payload.get("sid") or ""),
         "message_id": payload.get("message_id"),
         "rough_svg": rough_svg,
         "raw_reply": raw_reply,
@@ -317,70 +335,126 @@ def handle_inline_diagram_finalize_io(payload: Dict[str, Any]) -> Dict[str, Any]
         except Exception:
             pass
 
-    try:
-        if cancelled:
-            if mid is not None:
-                history_db.update_message_diagram(mid, rough_svg, ("llm" if rough_svg else None))
-            _emit_finished("cancelled", ("llm" if rough_svg else None))
-            finish_legacy_job(schema, job_id, "failed", error="diagram job cancelled")
-            return {"ok": False, "cancelled": True, "elapsed": elapsed}
+    if cancelled:
+        if mid is not None:
+            history_db.update_message_diagram(mid, rough_svg, ("llm" if rough_svg else None))
+        _emit_finished("cancelled", ("llm" if rough_svg else None))
+        res = {
+            "ok": False, "cancelled": True, "diagram": rough_svg, "elapsed": elapsed,
+            "engine": ("llm" if rough_svg else None),
+            "usage": state.get("usage"), "cache": state.get("cache"),
+        }
+        import job_service
 
-        if valid_svg is not None and quality and quality.get("status") == "fail":
-            first_issue = (quality.get("errors") or ["geometry check failed"])[0][:220]
-            err_msg = f"diagram failed checker after {repairs} repair round(s): {first_issue}"
-            if mid is not None:
-                history_db.update_message_diagram(mid, rough_svg, ("llm" if rough_svg else None))
-            _emit_finished("fallback", ("llm" if rough_svg else None))
-            res = {"ok": False, "error": err_msg, "elapsed": elapsed, "quality": quality, "repairs": repairs}
-            finish_legacy_job(schema, job_id, "failed", error=err_msg)
-            return res
+        raise job_service.JobFailed("diagram job cancelled", result=res)
 
-        if valid_svg is not None:
-            if not state.get("cached"):
-                try:
-                    diagram_harness._diagram_cache_put(str(state.get("cache_key") or ""), valid_svg)
-                except Exception:
-                    pass
-            if mid is not None:
-                history_db.update_message_diagram(mid, valid_svg, "pi")
-            _emit_finished("ready", "pi")
-            res = {
-                "ok": True,
-                "svg": valid_svg,
-                "elapsed": elapsed,
-                "cached": bool(state.get("cached")),
-                "agent_sec": round(float(state.get("agent_sec") or 0.0), 2),
-                "repairs": repairs,
-                "quality": quality,
-            }
-            finish_legacy_job(schema, job_id, "ready", result=res)
-            return res
-
-        err_msg = str(state.get("err") or "no valid SVG produced")[:500]
+    if valid_svg is not None and quality and quality.get("status") == "fail":
+        first_issue = (quality.get("errors") or ["geometry check failed"])[0][:220]
+        err_msg = f"diagram failed checker after {repairs} repair round(s): {first_issue}"
         if mid is not None:
             history_db.update_message_diagram(mid, rough_svg, ("llm" if rough_svg else None))
         _emit_finished("fallback", ("llm" if rough_svg else None))
-        finish_legacy_job(schema, job_id, "failed", error=err_msg)
-        return {"ok": False, "error": err_msg, "elapsed": elapsed}
-    except Exception as exc:
-        if is_terminal_attempt():
-            finish_legacy_job(schema, job_id, "failed", error=str(exc)[:300])
-        raise
+        res = {
+            "ok": False, "error": err_msg, "diagram": rough_svg, "elapsed": elapsed,
+            "engine": ("llm" if rough_svg else None),
+            "usage": state.get("usage"), "cache": state.get("cache"),
+            "quality": quality, "repairs": repairs,
+        }
+        import job_service
+
+        raise job_service.JobFailed(err_msg, result=res)
+
+    if valid_svg is not None:
+        if not state.get("cached"):
+            try:
+                diagram_harness._diagram_cache_put(str(state.get("cache_key") or ""), valid_svg)
+            except Exception:
+                pass
+        if mid is not None:
+            history_db.update_message_diagram(mid, valid_svg, "pi")
+        sid = str(state.get("sid") or payload.get("sid") or "")
+        if sid:
+            try:
+                import studio_jobs
+
+                app = studio_jobs._app()
+                note = ("The diagram in your previous reply was redrawn by the illustrator for display. "
+                        "Here is the final SVG shown to the learner; keep follow-up explanations consistent with it:\n"
+                        + valid_svg)
+                persisted_meta = None
+                try:
+                    with app.SESS_LOCK:
+                        sess = app.sessions.get(app._tkey(sid))
+                        if sess is not None:
+                            notes = list(sess.get("pending_notes") or []) if isinstance(sess.get("pending_notes"), list) else []
+                            notes = (notes + [note])[-8:]
+                            sess["pending_notes"] = notes
+                            persisted_meta = {
+                                "last_effort": sess.get("last_effort"),
+                                "last_diagram_turn": sess.get("last_diagram_turn"),
+                                "last_compaction": sess.get("last_compaction"),
+                                "pending_notes": notes,
+                                "turn": sess.get("turn"),
+                                "persona": sess.get("persona") or "default",
+                            }
+                except Exception:
+                    pass
+                if persisted_meta is None:
+                    existing = history_db.get_session_meta(sid)
+                    if existing:
+                        base = existing.get("metadata") if isinstance(existing.get("metadata"), dict) else {}
+                        persisted_meta = dict(base)
+                        notes = list(persisted_meta.get("pending_notes") or []) if isinstance(persisted_meta.get("pending_notes"), list) else []
+                        persisted_meta["pending_notes"] = (notes + [note])[-8:]
+                        persisted_meta.setdefault("persona", "default")
+                if persisted_meta is not None:
+                    history_db.update_session_meta(sid, persisted_meta)
+            except Exception:
+                pass
+        _emit_finished("ready", "pi")
+        res = {
+            "ok": True,
+            "svg": valid_svg,
+            "diagram": valid_svg,
+            "elapsed": elapsed,
+            "cached": bool(state.get("cached")),
+            "agent_sec": round(float(state.get("agent_sec") or 0.0), 2),
+            "repairs": repairs,
+            "quality": quality,
+            "engine": "pi",
+            "usage": state.get("usage"),
+            "cache": state.get("cache"),
+        }
+        return res
+
+    err_msg = str(state.get("err") or "no valid SVG produced")[:500]
+    if mid is not None:
+        history_db.update_message_diagram(mid, rough_svg, ("llm" if rough_svg else None))
+    _emit_finished("fallback", ("llm" if rough_svg else None))
+    res = {
+        "ok": False, "error": err_msg, "diagram": rough_svg, "elapsed": elapsed,
+        "engine": ("llm" if rough_svg else None),
+        "usage": state.get("usage"), "cache": state.get("cache"),
+    }
+    import job_service
+
+    raise job_service.JobFailed(err_msg, result=res)
 
 
-def submit_inline_diagram_dag(schema: str, job_id: str, payload: Dict[str, Any], *, conn: Any = None) -> EtaExecution:
+def submit_inline_diagram_dag(schema: str, job_id: str, payload: Dict[str, Any], *, conn: Any = None,
+                              execution_id: Any = None, dedupe_key: str = "") -> EtaExecution:
     base = dict(payload or {})
     base["schema_name"] = schema
     base["job_id"] = job_id
     spec = EtaDagSpec(
-        name=f"inline_diagram:{job_id[:12]}",
+        name=f"zivo.diagram:{job_id[:12]}",
         priority=JobPriority.HIGH,
         nodes=[
-            EtaDagNode(key="draft", name=NODE_DRAFT, payload=base, workload=JobWorkload.io, max_attempts=2),
-            EtaDagNode(key="verify", name=NODE_VERIFY, payload={"schema_name": schema, "job_id": job_id}, workload=JobWorkload.cpu, max_attempts=2),
-            EtaDagNode(key="repair_draft", name=NODE_REPAIR_DRAFT, payload={"schema_name": schema, "job_id": job_id}, workload=JobWorkload.io, max_attempts=2),
-            EtaDagNode(key="repair_verify", name=NODE_REPAIR_VERIFY, payload={"schema_name": schema, "job_id": job_id}, workload=JobWorkload.cpu, max_attempts=2),
-            EtaDagNode(key="finalize", name=NODE_FINALIZE, payload={"schema_name": schema, "job_id": job_id}, workload=JobWorkload.io, max_attempts=2),
+            EtaDagNode(key="draft", name=NODE_DRAFT, payload=base, workload=JobWorkload.io, max_attempts=1),
+            EtaDagNode(key="verify", name=NODE_VERIFY, payload={"schema_name": schema, "job_id": job_id}, workload=JobWorkload.cpu, max_attempts=1),
+            EtaDagNode(key="repair_draft", name=NODE_REPAIR_DRAFT, payload={"schema_name": schema, "job_id": job_id}, workload=JobWorkload.io, max_attempts=1),
+            EtaDagNode(key="repair_verify", name=NODE_REPAIR_VERIFY, payload={"schema_name": schema, "job_id": job_id}, workload=JobWorkload.cpu, max_attempts=1),
+            EtaDagNode(key="finalize", name=NODE_FINALIZE, payload={"schema_name": schema, "job_id": job_id}, workload=JobWorkload.io, max_attempts=1, dedupe_key=dedupe_key or None),
         ],
         edges=[
             EtaDagEdge("draft", "verify"),
@@ -389,4 +463,5 @@ def submit_inline_diagram_dag(schema: str, job_id: str, payload: Dict[str, Any],
             EtaDagEdge("repair_verify", "finalize"),
         ],
     )
-    return submit_dag(spec=spec, conn=conn, schema_name=schema)
+    return submit_dag(spec=spec, conn=conn, schema_name=schema,
+                      execution_id=coerce_execution_id(job_id, execution_id))

@@ -15,7 +15,9 @@ os.environ["ZIVO_DATABASE_URL"] = "postgresql:///zivo_ws_d"
 
 import audio_ingest
 import cloud_speech
+import eta_test_support
 import history_db
+import job_service
 import tenant
 
 
@@ -276,25 +278,14 @@ class AudioDbAndJobTests(unittest.TestCase):
 
     def setUp(self):
         tenant.activate("public", None)
-        try:
-            import job_runner
-            job_runner.reset_for_tests()
-        except Exception:
-            pass
-        audio_ingest.reset_audio_jobs()
-        audio_ingest.reset_job_runner_cache()
+        eta_test_support.clear_eta_tables()
         with history_db._connect() as conn:
-            conn.execute("TRUNCATE TABLE documents, document_collections, goal_spaces, goal_space_collections, doc_citations, chat_sessions, messages, jobs, notes_sheets, diagrams RESTART IDENTITY CASCADE")
+            conn.execute("TRUNCATE TABLE documents, document_collections, goal_spaces, goal_space_collections, doc_citations, chat_sessions, messages, notes_sheets, diagrams RESTART IDENTITY CASCADE")
 
     def tearDown(self):
-        try:
-            import job_runner
-            job_runner.reset_for_tests()
-        except Exception:
-            pass
-        audio_ingest.reset_audio_jobs()
+        eta_test_support.clear_eta_tables()
         with history_db._connect() as conn:
-            conn.execute("TRUNCATE TABLE documents, jobs RESTART IDENTITY CASCADE")
+            conn.execute("TRUNCATE TABLE documents RESTART IDENTITY CASCADE")
 
     def test_process_audio_file_saves_document_and_dedupes(self):
         td = tempfile.mkdtemp(prefix="zivo_audio_doc_")
@@ -354,12 +345,12 @@ class AudioDbAndJobTests(unittest.TestCase):
         finally:
             shutil.rmtree(td, ignore_errors=True)
 
-    def test_job_runner_integration_busy_state_and_cleanup(self):
-        try:
-            import job_runner
-        except Exception:
-            self.skipTest("job_runner not available")
+    def test_eta_job_integration_busy_state_and_cleanup(self):
+        import feature_sources
+        from pathlib import Path
+
         td = tempfile.mkdtemp(prefix="zivo_audio_job_")
+        stop, threads = eta_test_support.start_workers(clear_pending=False)
         try:
             path = os.path.join(td, "talk.mp3")
             with open(path, "wb") as fh:
@@ -367,22 +358,43 @@ class AudioDbAndJobTests(unittest.TestCase):
             gate = threading.Event()
             started = threading.Event()
 
-            def fake_process(input_path, filename, mime="", **kwargs):
+            def fake_norm(src, dst, _dur=0.0):
+                Path(dst).write_bytes(b"0011223344")
+                return dst
+
+            def fake_chunks(_norm_path, out_dir, _sec):
+                Path(out_dir).mkdir(parents=True, exist_ok=True)
+                cp = Path(out_dir) / "c0.wav"
+                cp.write_bytes(b"RIFF" + b"\x00" * 40)
+                return [(str(cp), 0.0, 12.0)]
+
+            def fake_transcribe(*_a, **_kw):
                 started.set()
                 gate.wait(4)
-                return {"ok": True, "document": {"id": "doc-audio-1", "filename": "talk.txt", "chars": 42, "format": "txt"},
-                        "deduped": False, "duration_sec": 12.0, "chunks": 2, "language": "en", "model": "whisper-x"}
+                return {"text": "[00:00] hello learners and today we study cells.", "language": "en"}
 
+            saved_doc = {
+                "document": {"id": "doc-audio-1", "filename": "talk.txt", "chars": 42, "format": "txt",
+                             "preview": "hello learners", "source": "audio"},
+                "deduped": False,
+            }
             with mock.patch.object(audio_ingest, "audio_availability_error", return_value=""), \
-                 mock.patch.object(audio_ingest, "process_audio_file", side_effect=fake_process):
+                 mock.patch.object(audio_ingest, "probe_duration", return_value=12.0), \
+                 mock.patch.object(audio_ingest, "normalize_to_pcm", side_effect=fake_norm), \
+                 mock.patch.object(audio_ingest, "chunk_wav_file", side_effect=fake_chunks), \
+                 mock.patch.object(audio_ingest, "consume_asr_quota", return_value=(True, "")), \
+                 mock.patch.object(cloud_speech, "transcribe_bytes", side_effect=fake_transcribe), \
+                 mock.patch.object(history_db, "find_document_by_sha256", return_value=None), \
+                 mock.patch.object(history_db, "save_document", return_value=saved_doc):
                 queued = audio_ingest.enqueue_audio_job(path, "talk.mp3", "audio/mpeg", raw_sha256="d" * 64)
                 job_id = queued["job_id"]
                 self.assertEqual(queued["status"], "queued")
-                self.assertEqual(len(job_id), 32)
+                self.assertRegex(job_id, r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
                 self.assertEqual(queued["id"], job_id)
-                jr_job = job_runner.get("public", job_id)
-                self.assertIsNotNone(jr_job)
-                self.assertEqual(jr_job["kind"], "audio_ingest")
+                job = job_service.get("public", job_id)
+                self.assertIsNotNone(job)
+                self.assertEqual(job["kind"], "audio_ingest")
+                self.assertTrue(started.wait(4.0))
                 with self.assertRaises(audio_ingest.AudioBusyError):
                     path2 = os.path.join(td, "talk2.mp3")
                     with open(path2, "wb") as fh:
@@ -392,17 +404,16 @@ class AudioDbAndJobTests(unittest.TestCase):
                 deadline = time.time() + 6.0
                 final = None
                 while time.time() < deadline:
-                    final = job_runner.get("public", job_id)
+                    final = job_service.get("public", job_id)
                     if final and final.get("status") in ("ready", "failed", "cancelled"):
                         break
                     time.sleep(0.05)
                 self.assertIsNotNone(final)
                 self.assertEqual(final["status"], "ready", final)
                 self.assertEqual(final["result"]["document_id"], "doc-audio-1")
-                self.assertEqual(final["result"]["chunks"], 2)
+                self.assertEqual(final["result"]["chunks"], 1)
                 self.assertFalse(os.path.exists(path), "job handler must remove the upload temp file")
             # dispatch through feature_sources status/cancel wrapper contract
-            import feature_sources
             class _H:
                 def __init__(self, path):
                     self.path = path
@@ -418,44 +429,23 @@ class AudioDbAndJobTests(unittest.TestCase):
             self.assertTrue(feature_sources.handle_get(h404, "/api/ingest/jobs/" + "0" * 32))
             self.assertEqual(h404.sent[0], 404)
         finally:
+            eta_test_support.stop_workers(stop, threads)
             shutil.rmtree(td, ignore_errors=True)
 
-    def test_fallback_worker_and_cancel(self):
+    def test_queued_audio_job_cancel_cleans_upload(self):
         td = tempfile.mkdtemp(prefix="zivo_audio_fb_")
         try:
-            path = os.path.join(td, "fallback.wav")
-            with open(path, "wb") as fh:
-                fh.write(b"RIFF\x00\x00\x00\x00WAVEfmt ")
-            gate = threading.Event()
-            started = threading.Event()
-
-            def fake_process(input_path, filename, mime="", **kwargs):
-                started.set()
-                gate.wait(4)
-                return {"ok": True, "document": {"id": "doc-fb", "filename": "fallback.txt"}, "deduped": False,
-                        "duration_sec": 3.0, "chunks": 1, "language": "en", "model": "whisper-x"}
-
-            with mock.patch.object(audio_ingest, "_job_runner", return_value=None), \
-                 mock.patch.object(audio_ingest, "audio_availability_error", return_value=""):
-                with self.assertRaises(audio_ingest.AudioUnavailableError):
-                    audio_ingest.enqueue_audio_job(path, "fallback.wav", "audio/wav")
-            # Pre-start cancellation path cleans queued job.
-            import uuid as _uuid
             path2 = os.path.join(td, "queued.wav")
             with open(path2, "wb") as fh:
                 fh.write(b"RIFF\x00\x00\x00\x00WAVEfmt ")
-            qid = _uuid.uuid4().hex
-            with audio_ingest._JOBS_LOCK:
-                audio_ingest._JOBS[qid] = {
-                    "id": qid, "tenant": "public", "kind": "audio_ingest", "status": "queued",
-                    "progress": 0, "error": "", "filename": "queued.wav", "mime": "audio/wav",
-                    "bytes": 16, "input_path": path2, "cancel_event": threading.Event(),
-                    "result": None, "created_at": audio_ingest._now_iso(), "updated_at": audio_ingest._now_iso(),
-                }
+            with mock.patch.object(audio_ingest, "audio_availability_error", return_value=""):
+                queued = audio_ingest.enqueue_audio_job(path2, "queued.wav", "audio/wav")
+            qid = queued["job_id"]
+            self.assertEqual(queued["status"], "queued")
             c2 = audio_ingest.cancel_audio_job(qid)
             self.assertEqual(c2["status"], "cancelled")
             self.assertFalse(os.path.exists(path2))
-            audio_ingest.shutdown_audio_workers()
+            self.assertEqual(audio_ingest.get_audio_job(qid)["status"], "cancelled")
         finally:
             shutil.rmtree(td, ignore_errors=True)
 

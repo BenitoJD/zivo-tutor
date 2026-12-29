@@ -9,11 +9,11 @@ from __future__ import annotations
 import time
 from typing import Any, Dict, List, Optional
 
-from eta.context import get_cancel_event, get_parent_results
+from eta.context import get_cancel_event, get_deadline_at, get_parent_results
 from eta.executions import submit_dag
 from eta.models import EtaExecution, JobPriority, JobWorkload
 from eta.spec import EtaDagEdge, EtaDagNode, EtaDagSpec
-from eta.workflows.common import finish_legacy_job, mark_legacy_running
+from eta.workflows.common import coerce_execution_id
 
 NODE_BATCH = "zivo.dag.mcq.batch_io"
 NODE_FINALIZE = "zivo.dag.mcq.finalize_io"
@@ -30,7 +30,6 @@ def handle_mcq_batch_io(payload: Dict[str, Any]) -> Dict[str, Any]:
     pid = int(payload["pack_id"])
     run_seq = int(payload["run_seq"])
     bidx = int(payload["batch_index"])
-    mark_legacy_running(schema, job_id)
 
     pack = history_db.get_quiz_pack(pid, include_items=False)
     if not pack:
@@ -68,9 +67,18 @@ def handle_mcq_batch_io(payload: Dict[str, Any]) -> Dict[str, Any]:
     )
     cancel_event = get_cancel_event()
     seen_fps = set(history_db.question_bank_fingerprints())
+    chunk_timeout = mcq_jobs._chunk_timeout()
+    deadline = get_deadline_at()
+    if deadline is not None:
+        try:
+            remaining = max(1.0, float(deadline.timestamp()) - time.time())
+        except Exception:
+            remaining = None
+        if remaining is not None:
+            chunk_timeout = min(chunk_timeout, remaining)
     reply = None
     try:
-        reply = tutor_harness.run_mcq_chunk(prompt, timeout=mcq_jobs._chunk_timeout(), cancel_event=cancel_event)
+        reply = tutor_harness.run_mcq_chunk(prompt, timeout=chunk_timeout, cancel_event=cancel_event)
     except Exception as exc:
         try:
             history_db.mark_mcq_batch_failed(pid, run_seq, bidx, error_code="pi_failed", error=str(exc)[:200])
@@ -157,15 +165,18 @@ def handle_mcq_finalize_io(payload: Dict[str, Any]) -> Dict[str, Any]:
     })
     err = "" if status == "ready" else f"{len(failed_batches)} MCQ batch(es) failed"
     history_db.finalize_mcq_pack(pid, status=status, meta_patch={"mcq": state}, error=err)
-    out = {"pack_id": pid, "status": status, "saved": count, "batches_total": len(batch_results), "batches_failed": len(failed_batches)}
+    out = {"pack_id": pid, "status": status, "saved": count, "batches_total": len(batch_results),
+           "batches_failed": len(failed_batches)}
     if status == "failed":
-        finish_legacy_job(schema, job_id, "failed", result=out, error=err)
-    else:
-        finish_legacy_job(schema, job_id, "ready", result=out)
+        out.update({"ok": False, "error": err})
+        import job_service
+
+        raise job_service.JobFailed(err, result=out)
     return out
 
 
-def submit_mcq_dag(schema: str, job_id: str, payload: Dict[str, Any], *, dedupe_key: str = "", conn: Any = None) -> Optional[EtaExecution]:
+def submit_mcq_dag(schema: str, job_id: str, payload: Dict[str, Any], *, dedupe_key: str = "",
+                   conn: Any = None, execution_id: Any = None) -> Optional[EtaExecution]:
     import history_db
     import mcq_jobs
 
@@ -200,11 +211,13 @@ def submit_mcq_dag(schema: str, job_id: str, payload: Dict[str, Any], *, dedupe_
         payload={"schema_name": schema, "job_id": job_id, "pack_id": pid},
         workload=JobWorkload.io,
         max_attempts=2,
+        dedupe_key=dedupe_key or None,
     ))
     spec = EtaDagSpec(
-        name=f"mcq_pack:{pid}:r{run_seq}",
+        name=f"zivo.mcq_generate:{pid}:r{run_seq}",
         priority=JobPriority.LOW,
         nodes=nodes,
         edges=edges,
     )
-    return submit_dag(spec=spec, conn=conn, schema_name=schema)
+    return submit_dag(spec=spec, conn=conn, schema_name=schema,
+                      execution_id=coerce_execution_id(job_id, execution_id))

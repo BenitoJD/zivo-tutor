@@ -10,9 +10,11 @@ import signal
 import threading
 import time
 import uuid
+from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Optional, Tuple
 
 import tenant
+from psycopg.types.json import Jsonb
 from eta.context import reset_job_context, set_job_context
 from eta.db import NOTIFY_CHANNEL, eta_connect, listen_database_url, notify_workload
 from eta.execution_state import (
@@ -121,6 +123,7 @@ def claim_next_job(
                     lease_id = %s,
                     lease_expires_at = now() + make_interval(secs => %s),
                     attempts = target.attempts + 1,
+                    started_at = COALESCE(target.started_at, now()),
                     updated_at = now()
                 FROM candidate
                 WHERE target.id = candidate.id
@@ -149,6 +152,9 @@ def mark_job_succeeded(job: EtaJob, result: dict) -> bool:
                 SET status = 'succeeded',
                     result = %s,
                     error = NULL,
+                    cancel_requested = FALSE,
+                    progress = 100,
+                    finished_at = COALESCE(finished_at, now()),
                     locked_by = NULL,
                     locked_at = NULL,
                     lease_id = NULL,
@@ -197,12 +203,21 @@ def mark_job_deferred(job: EtaJob, reason: str, *, delay_sec: float = 2.0) -> bo
             return True
 
 
-def mark_job_failed(job: EtaJob, error: str, *, delay_sec: Optional[float] = None, force_terminal: bool = False) -> Tuple[bool, str]:
+def mark_job_failed(
+    job: EtaJob,
+    error: str,
+    *,
+    delay_sec: Optional[float] = None,
+    force_terminal: bool = False,
+    result: Optional[dict] = None,
+) -> Tuple[bool, str]:
     """CAS failure/retry on lease_id; cascades cancel on permanent failure."""
     delay = retry_delay_seconds() if delay_sec is None else max(0.0, float(delay_sec))
     terminal = bool(force_terminal) or (job.attempts >= job.max_attempts)
     new_status = "failed" if terminal else "queued"
     clean_err = str(error or "Job failed")[:2000]
+    store_result = result is not None and terminal
+    result_value = Jsonb(result) if store_result else None
 
     with eta_connect() as conn:
         with conn.transaction():
@@ -211,7 +226,10 @@ def mark_job_failed(job: EtaJob, error: str, *, delay_sec: Optional[float] = Non
                 UPDATE public.eta_jobs
                 SET status = %s,
                     error = %s,
+                    result = CASE WHEN %s THEN %s ELSE result END,
                     run_after = CASE WHEN %s THEN NULL ELSE now() + make_interval(secs => %s) END,
+                    progress = CASE WHEN %s THEN 100 ELSE progress END,
+                    finished_at = CASE WHEN %s THEN COALESCE(finished_at, now()) ELSE finished_at END,
                     locked_by = NULL,
                     locked_at = NULL,
                     lease_id = NULL,
@@ -220,7 +238,9 @@ def mark_job_failed(job: EtaJob, error: str, *, delay_sec: Optional[float] = Non
                 WHERE id = %s AND lease_id = %s AND status = 'running'
                 RETURNING execution_id
                 """,
-                (new_status, clean_err, terminal, delay, uuid.UUID(job.id), uuid.UUID(str(job.lease_id))),
+                (new_status, clean_err, store_result, result_value,
+                 terminal, delay, terminal, terminal,
+                 uuid.UUID(job.id), uuid.UUID(str(job.lease_id))),
             ).fetchone()
             if not row:
                 return False, "lease_lost"
@@ -237,6 +257,55 @@ def mark_job_failed(job: EtaJob, error: str, *, delay_sec: Optional[float] = Non
             return True, new_status
 
 
+def mark_job_cancelled(job: EtaJob, error: str = "Cancelled") -> bool:
+    """CAS-cancel a running job after its handler observed cancellation."""
+    clean_err = str(error or "Cancelled")[:2000]
+    with eta_connect() as conn:
+        with conn.transaction():
+            row = conn.execute(
+                """
+                UPDATE public.eta_jobs
+                SET status = 'cancelled',
+                    error = CASE WHEN cancel_requested THEN '' ELSE COALESCE(error, '') END,
+                    cancel_requested = TRUE,
+                    progress = 100,
+                    finished_at = COALESCE(finished_at, now()),
+                    locked_by = NULL,
+                    locked_at = NULL,
+                    lease_id = NULL,
+                    lease_expires_at = NULL,
+                    updated_at = now()
+                WHERE id = %s AND lease_id = %s AND status = 'running'
+                RETURNING execution_id
+                """,
+                (uuid.UUID(job.id), uuid.UUID(str(job.lease_id))),
+            ).fetchone()
+            if not row:
+                return False
+            cancel_descendants(
+                conn,
+                job_id=uuid.UUID(job.id),
+                error_message=f"Upstream dependency cancelled: {job.id}",
+            )
+            if row.get("execution_id") is not None:
+                update_execution_state(conn, row["execution_id"])
+            return True
+
+
+def _job_cancel_requested(job_id: uuid.UUID) -> bool:
+    try:
+        with eta_connect() as conn:
+            row = conn.execute(
+                "SELECT status, cancel_requested FROM public.eta_jobs WHERE id = %s",
+                (job_id,),
+            ).fetchone()
+        if not row:
+            return False
+        return bool(row.get("cancel_requested")) or str(row.get("status") or "") == "cancelled"
+    except Exception:
+        return False
+
+
 def sample_workload_depth(workload: JobWorkload) -> int:
     ensure_tables()
     with eta_connect() as conn:
@@ -245,6 +314,14 @@ def sample_workload_depth(workload: JobWorkload) -> int:
             (JobWorkload(workload).value,),
         ).fetchone()
     return int((row or {}).get("n") or 0)
+
+
+def timeout_grace_seconds() -> float:
+    raw = os.environ.get("ETA_TIMEOUT_GRACE_SECONDS", "2.0")
+    try:
+        return max(0.0, min(60.0, float(raw)))
+    except (TypeError, ValueError):
+        return 2.0
 
 
 def execute_claimed_job(
@@ -258,33 +335,141 @@ def execute_claimed_job(
     jid = uuid.UUID(job.id)
     lid = uuid.UUID(str(job.lease_id))
     cancel_event = threading.Event()
+    timeout_event = threading.Event()
     handler = get_handler(job.name)
     lease_ttl = handler.lease_sec if (handler and handler.lease_sec is not None) else None
     heartbeat.register(jid, lid, cancel_event, lease_sec=lease_ttl)
     metrics.record_job_start()
     started = time.monotonic()
     final_status = "failed"
-    tenant_tokens = tenant.activate(job.schema_name if tenant.valid_schema(job.schema_name) else "public", None)
-    ctx_tokens = set_job_context(
-        job_id=jid,
-        lease_id=lid,
-        schema_name=job.schema_name,
-        cancel_event=cancel_event,
+    timeout_sec = None
+    if handler is not None and handler.timeout_sec is not None:
+        try:
+            timeout_sec = float(handler.timeout_sec)
+        except (TypeError, ValueError):
+            timeout_sec = None
+    deadline_at = None
+    deadline_mono = None
+    if timeout_sec is not None and timeout_sec > 0:
+        deadline_at = datetime.now(timezone.utc) + timedelta(seconds=timeout_sec)
+        deadline_mono = started + timeout_sec
+
+    box: dict[str, Any] = {}
+
+    def _run_handler() -> None:
+        schema_name = job.schema_name if tenant.valid_schema(job.schema_name) else "public"
+        tenant_tokens = tenant.activate(schema_name, None)
+        ctx_tokens = set_job_context(
+            job_id=jid,
+            lease_id=lid,
+            schema_name=schema_name,
+            cancel_event=cancel_event,
+            deadline_at=deadline_at,
+            timeout_event=timeout_event,
+        )
+        try:
+            try:
+                if handler is None:
+                    raise RuntimeError(f"Unknown ETA job handler: {job.name}")
+                payload: Any = job.payload
+                if handler.input_model is not None:
+                    payload = handler.input_model.model_validate(payload)
+                if inspect.iscoroutinefunction(handler.fn):
+                    box["raw_result"] = asyncio.run(handler.fn(payload))
+                else:
+                    box["raw_result"] = handler.fn(payload)
+            except BaseException as exc:  # carried to the executor thread for CAS finalization
+                box["exc"] = exc
+        finally:
+            reset_job_context(ctx_tokens)
+            tenant.reset(tenant_tokens)
+
+    hthread = threading.Thread(
+        target=_run_handler,
+        name=f"{threading.current_thread().name}-handler-{job.id[:8]}",
+        daemon=True,
     )
+    hthread.start()
+    grace = timeout_grace_seconds()
+
     try:
+        timeout_started: Optional[float] = None
+        cancel_started: Optional[float] = None
+        abandoned_reason: Optional[str] = None
+        while hthread.is_alive():
+            now = time.monotonic()
+            if (
+                deadline_mono is not None
+                and timeout_started is None
+                and now >= deadline_mono
+                and not cancel_event.is_set()
+                and not _job_cancel_requested(jid)
+            ):
+                timeout_event.set()
+                timeout_started = now
+                cancel_event.set()
+            if timeout_started is not None and now >= timeout_started + grace:
+                abandoned_reason = "timeout"
+                break
+            if cancel_event.is_set() and timeout_started is None:
+                if cancel_started is None:
+                    cancel_started = now
+                elif now >= cancel_started + grace:
+                    abandoned_reason = "cancel"
+                    break
+            else:
+                cancel_started = None
+            hthread.join(timeout=0.05)
+
+        if abandoned_reason == "timeout":
+            heartbeat.unregister(jid)
+            ok, _ = mark_job_failed(job, "Job timed out", force_terminal=True)
+            if not ok:
+                metrics.record_lease_lost()
+                final_status = "lease_lost"
+            else:
+                final_status = "failed"
+            logger.warning("[%s] timed out job=%s name=%s after %.1fs", role, job.id, job.name, timeout_sec)
+            return
+        if abandoned_reason == "cancel":
+            heartbeat.unregister(jid)
+            raise LeaseLostError(f"ETA job abandoned after cancellation grace: {job.id}")
+
+        if _job_cancel_requested(jid) and cancel_event.is_set():
+            heartbeat.unregister(jid)
+            if mark_job_cancelled(job):
+                final_status = "cancelled"
+                logger.info("[%s] cancelled job=%s name=%s", role, job.id, job.name)
+                return
+            raise LeaseLostError(f"ETA lease lost or job cancelled: {job.id}")
+        if timeout_event.is_set():
+            heartbeat.unregister(jid)
+            ok, _ = mark_job_failed(job, "Job timed out", force_terminal=True)
+            if not ok:
+                metrics.record_lease_lost()
+                final_status = "lease_lost"
+            else:
+                final_status = "failed"
+            logger.warning("[%s] timed out job=%s name=%s after %.1fs", role, job.id, job.name, timeout_sec)
+            return
+        if cancel_event.is_set():
+            if _job_cancel_requested(jid):
+                heartbeat.unregister(jid)
+                if mark_job_cancelled(job):
+                    final_status = "cancelled"
+                    logger.info("[%s] cancelled job=%s name=%s", role, job.id, job.name)
+                    return
+            raise LeaseLostError(f"ETA lease lost or job cancelled: {job.id}")
+        if "exc" in box:
+            raise box["exc"]
         if handler is None:
             raise RuntimeError(f"Unknown ETA job handler: {job.name}")
-        payload: Any = job.payload
-        if handler.input_model is not None:
-            payload = handler.input_model.model_validate(payload)
-        if inspect.iscoroutinefunction(handler.fn):
-            raw_result = asyncio.run(handler.fn(payload))
-        else:
-            raw_result = handler.fn(payload)
-        if cancel_event.is_set():
-            raise LeaseLostError(f"ETA lease lost or job cancelled: {job.id}")
-        result = normalize_result(handler, raw_result)
+        result = normalize_result(handler, box.get("raw_result"))
         heartbeat.unregister(jid)
+        if _job_cancel_requested(jid) and mark_job_cancelled(job):
+            final_status = "cancelled"
+            logger.info("[%s] cancelled job=%s name=%s", role, job.id, job.name)
+            return
         ok = mark_job_succeeded(job, result)
         if not ok:
             metrics.record_lease_lost()
@@ -293,9 +478,13 @@ def execute_claimed_job(
             final_status = "succeeded"
     except LeaseLostError:
         heartbeat.unregister(jid)
-        metrics.record_lease_lost()
-        final_status = "lease_lost"
-        logger.warning("[%s] aborted after lease loss job=%s name=%s", role, job.id, job.name)
+        if cancel_event.is_set() and _job_cancel_requested(jid) and mark_job_cancelled(job):
+            final_status = "cancelled"
+            logger.info("[%s] cancelled job=%s name=%s", role, job.id, job.name)
+        else:
+            metrics.record_lease_lost()
+            final_status = "lease_lost"
+            logger.warning("[%s] aborted after lease loss job=%s name=%s", role, job.id, job.name)
     except EtaDeferredError as defer_exc:
         heartbeat.unregister(jid)
         ok = mark_job_deferred(job, str(defer_exc), delay_sec=defer_exc.delay_sec)
@@ -308,17 +497,33 @@ def execute_claimed_job(
         logger.warning("[%s] terminal failure job=%s name=%s: %s", role, job.id, job.name, str(term_exc)[:240])
     except Exception as exc:
         heartbeat.unregister(jid)
-        ok, new_status = mark_job_failed(job, str(exc))
-        if not ok:
-            metrics.record_lease_lost()
-            final_status = "lease_lost"
+        if cancel_event.is_set() and _job_cancel_requested(jid):
+            ok_c = mark_job_cancelled(job)
+            final_status = "cancelled" if ok_c else "lease_lost"
+            if not ok_c:
+                metrics.record_lease_lost()
+            logger.info("[%s] cancelled job=%s name=%s", role, job.id, job.name)
         else:
-            final_status = "retried" if new_status == "queued" else "failed"
-        logger.exception("[%s] job failed job=%s name=%s status=%s", role, job.id, job.name, final_status)
+            try:
+                from job_service import JobFailed
+            except Exception:
+                JobFailed = ()  # type: ignore[assignment]
+            failure_result = getattr(exc, "result", None) if isinstance(exc, JobFailed) else None
+            force_terminal = isinstance(failure_result, dict)
+            ok, new_status = mark_job_failed(
+                job,
+                str(exc),
+                force_terminal=force_terminal,
+                result=failure_result if force_terminal else None,
+            )
+            if not ok:
+                metrics.record_lease_lost()
+                final_status = "lease_lost"
+            else:
+                final_status = "retried" if new_status == "queued" else "failed"
+            logger.exception("[%s] job failed job=%s name=%s status=%s", role, job.id, job.name, final_status)
     finally:
         heartbeat.unregister(jid)
-        reset_job_context(ctx_tokens)
-        tenant.reset(tenant_tokens)
         metrics.record_job_end(job.name, final_status, time.monotonic() - started)
 
 
@@ -431,6 +636,7 @@ def run_pool_worker(
             drain_deadline: Optional[float] = None
             while True:
                 met.beat_loop()
+                heartbeat.poll_cancellations()
                 # Reap completed futures.
                 for fut in [f for f in list(running.keys()) if f.done()]:
                     jid = running.pop(fut, "?")

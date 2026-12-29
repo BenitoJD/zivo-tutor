@@ -19,6 +19,7 @@ from eta.workflows.ops_and_ingest import (
 )
 from eta.workflows.research_dag import submit_deep_research_dag
 from eta.workflows.prewarm import submit_prewarm_job
+from eta.workflows.review_say_back import submit_say_back_job
 
 __all__ = [
     "submit_asr_dag",
@@ -38,6 +39,7 @@ __all__ = [
     "submit_mcq_dag",
     "submit_ops_task_job",
     "submit_oral_recall_grade_job",
+    "submit_say_back_job",
     "submit_tts_job",
     "submit_url_ingest_job",
 ]

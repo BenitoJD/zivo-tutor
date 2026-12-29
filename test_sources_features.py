@@ -15,9 +15,9 @@ from unittest import mock
 os.environ["ZIVO_DATABASE_URL"] = "postgresql:///zivo_ws_d"
 
 import audio_ingest
+import eta_test_support
 import feature_sources
 import history_db
-import job_runner
 import lecture_ingest
 import source_ingest
 import tenant
@@ -65,25 +65,15 @@ class FeatureDbBase(unittest.TestCase):
         os.environ.pop("ZIVO_URL_IMPORT_CONCURRENT", None)
         tenant.activate("public", None)
         source_ingest.reset_url_rate_limits()
-        audio_ingest.reset_audio_jobs()
-        audio_ingest.reset_job_runner_cache()
-        try:
-            job_runner.reset_for_tests()
-        except Exception:
-            pass
+        eta_test_support.clear_eta_tables()
         with history_db._connect() as conn:
-            conn.execute("TRUNCATE TABLE documents, document_collections, goal_spaces, goal_space_collections, doc_citations, chat_sessions, messages, jobs, notes_sheets, diagrams RESTART IDENTITY CASCADE")
+            conn.execute("TRUNCATE TABLE documents, document_collections, goal_spaces, goal_space_collections, doc_citations, chat_sessions, messages, notes_sheets, diagrams RESTART IDENTITY CASCADE")
 
     def tearDown(self):
         os.environ.pop("ZIVO_URL_IMPORT_PER_HOUR", None)
         os.environ.pop("ZIVO_URL_IMPORT_CONCURRENT", None)
         source_ingest.reset_url_rate_limits()
-        audio_ingest.reset_audio_jobs()
-        audio_ingest.reset_job_runner_cache()
-        try:
-            job_runner.reset_for_tests()
-        except Exception:
-            pass
+        eta_test_support.clear_eta_tables()
 
 
 class LibrarySearchRouteTests(FeatureDbBase):
@@ -530,7 +520,6 @@ class AudioRouteTests(FeatureDbBase):
             path = os.path.join(td, "pending.wav")
             with open(path, "wb") as fh:
                 fh.write(b"RIFF pending audio")
-            job_runner.pause_for_tests()
             with mock.patch.object(audio_ingest, "audio_availability_error", return_value=""):
                 queued = audio_ingest.enqueue_audio_job(path, "pending.wav", "audio/wav", raw_sha256="e" * 64)
             jid = queued["job_id"]
@@ -556,7 +545,6 @@ class AudioRouteTests(FeatureDbBase):
             self.assertTrue(feature_sources.handle_post_json(h404, "/api/ingest/jobs/" + "f" * 32 + "/cancel", {}))
             self.assertEqual(h404.sent[0], 404)
         finally:
-            job_runner.resume_for_tests()
             shutil.rmtree(td, ignore_errors=True)
 
 

@@ -1,6 +1,7 @@
 """Single-job submission API for the ETA engine."""
 from __future__ import annotations
 
+import time
 import uuid
 from datetime import datetime
 from typing import Any, Dict, Optional, Sequence
@@ -175,3 +176,27 @@ def get_job(job_id: str | uuid.UUID, *, conn: Any = None, schema_name: Optional[
                 (jid,),
             ).fetchone()
     return EtaJob.from_row(row) if row else None
+
+
+def wait_for_job(
+    job_id: str | uuid.UUID,
+    *,
+    conn: Any = None,
+    schema_name: Optional[str] = None,
+    timeout_sec: float = 180.0,
+    poll_interval: float = 0.1,
+    cancel_event: Any = None,
+) -> Optional[EtaJob]:
+    """Poll one ETA job until it reaches a terminal status or the timeout expires."""
+    jid = uuid.UUID(str(job_id))
+    deadline = time.monotonic() + max(0.1, float(timeout_sec))
+    interval = max(0.02, min(2.0, float(poll_interval)))
+    while True:
+        job = get_job(jid, conn=conn, schema_name=schema_name)
+        if job is not None and job.status.value in ("succeeded", "failed", "cancelled"):
+            return job
+        if cancel_event is not None and cancel_event.is_set():
+            return job
+        if time.monotonic() >= deadline:
+            return job
+        time.sleep(min(interval, max(0.02, deadline - time.monotonic())))
