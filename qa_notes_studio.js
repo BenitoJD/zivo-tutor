@@ -112,9 +112,14 @@ async function main() {
         };
         return Promise.resolve(new Response(JSON.stringify({ ok: true, note: note, seconds: 1.4 }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
       }
-      if (u.indexOf('/api/chat') === 0 && opts && String(opts.method || '').toUpperCase() === 'POST') {
+      if (u === '/api/chat/async' && opts && String(opts.method || '').toUpperCase() === 'POST') {
         window.__nsChatPayloads.push(JSON.parse(opts.body || '{}'));
-        return Promise.resolve(new Response(JSON.stringify({ ok: true, reply: 'Here is one quick check on your handwritten notes.', audio_b64: null, reasoning_effort: 'quick', quiz: { question: 'Which planet has bright rings?', options: ['Mars', 'Saturn', 'Venus', 'Earth'], answer: 1, explanation: 'Saturn is famous for its bright rings.' }, diagram: null, diagram_job: null, blocks: [], sources: [], practice_states: {}, review_items: [], assistant_message_id: 777, user_message_id: 776, session_id: 'qa-notes-chat', session_title: 'Notes quiz', tts_error: null, timings: {} }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+        return Promise.resolve(new Response(JSON.stringify({ ok: true, turn_id: 'qa-ns-turn', stream_url: '/api/chat/events?turn_id=qa-ns-turn' }), { status: 202, headers: { 'Content-Type': 'application/json' } }));
+      }
+      if (u.indexOf('/api/chat/events') === 0) {
+        const chatReply = { ok: true, reply: 'Here is one quick check on your handwritten notes.', audio_b64: null, reasoning_effort: 'quick', quiz: { question: 'Which planet has bright rings?', options: ['Mars', 'Saturn', 'Venus', 'Earth'], answer: 1, explanation: 'Saturn is famous for its bright rings.' }, diagram: null, diagram_job: null, blocks: [], sources: [], practice_states: {}, review_items: [], assistant_message_id: 777, user_message_id: 776, session_id: 'qa-notes-chat', session_title: 'Notes quiz', tts_error: null, timings: {} };
+        const sse = 'id: 1\\nevent: answer\\ndata: ' + JSON.stringify({ text: chatReply.reply }) + '\\n\\nid: 2\\nevent: done\\ndata: ' + JSON.stringify(chatReply) + '\\n\\n';
+        return Promise.resolve(new Response(sse, { status: 200, headers: { 'Content-Type': 'text/event-stream' } }));
       }
       return window.__nsOrigFetch(url, opts);
     };

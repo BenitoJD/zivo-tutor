@@ -7,6 +7,7 @@
 <meta name="description" content="See how Zivo teaches: documents-first explanations, Socratic checks, eight study-block formats, Pi-redrawn diagrams, cloud speech via DeepInfra, and a spaced Review Queue.">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
 <meta name="application-name" content="Zivo">
+<meta name="author" content="Zivo Learning Team">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f4f2ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111419" media="(prefers-color-scheme: dark)">
@@ -14,8 +15,10 @@
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="../assets/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="alternate" type="application/rss+xml" title="Zivo Blog RSS" href="../blog/feed.xml">
+<link rel="alternate" type="text/plain" title="Zivo llms.txt" href="../llms.txt">
 <link rel="stylesheet" href="../assets/site.css">
-<meta property="og:type" content="article">
+<meta property="og:type" content="website">
 <meta property="og:site_name" content="Zivo">
 <meta property="og:title" content="How Zivo teaches - voice-first tutoring and spaced review">
 <meta property="og:description" content="The teaching loop, voice pipeline, documents-first retrieval, study blocks, and the Learning Ledger behind Zivo.">
@@ -23,32 +26,134 @@
 <meta property="og:image" content="{{SITE_BASE}}/assets/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:locale" content="en_US">
 <meta property="og:image:alt" content="Zivo - learn anything, out loud.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="How Zivo teaches - voice-first tutoring and spaced review">
 <meta name="twitter:description" content="The teaching loop, voice pipeline, documents-first retrieval, study blocks, and the Learning Ledger behind Zivo.">
 <meta name="twitter:image" content="{{SITE_BASE}}/assets/og-image.png">
+<meta name="twitter:image:alt" content="Zivo - learn anything, out loud.">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "{{SITE_BASE}}/#organization",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "url": "{{SITE_BASE}}/",
+      "description": "Zivo is a voice-first, documents-first AI tutor hosted at zivo.fyi.",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "{{SITE_BASE}}/assets/apple-touch-icon.png",
+        "width": 180,
+        "height": 180
+      },
+      "sameAs": [
+        "https://github.com/BenitoJD/zivo-tutor"
+      ],
+      "founder": {
+        "@type": "Person",
+        "@id": "{{SITE_BASE}}/#author",
+        "name": "BenitoJD",
+        "url": "https://github.com/BenitoJD"
+      }
+    },
+    {
+      "@type": "Person",
+      "@id": "{{SITE_BASE}}/#author",
+      "name": "BenitoJD",
+      "url": "https://github.com/BenitoJD"
+    },
+    {
+      "@type": "WebSite",
+      "@id": "{{SITE_BASE}}/#website",
+      "url": "{{SITE_BASE}}/",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "description": "A calm tutor you can type to or talk with at zivo.fyi.",
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "{{SITE_BASE}}/#organization"
+      }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "{{SITE_BASE}}/#software",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "applicationCategory": "EducationalApplication",
+      "applicationSubCategory": "Study help",
+      "operatingSystem": "Modern web browser",
+      "url": "{{SITE_BASE}}/",
+      "sameAs": [
+        "https://github.com/BenitoJD/zivo-tutor"
+      ],
+      "description": "Zivo is a calm tutor you can type to or talk with at zivo.fyi. Sign in with Google, bring your own notes and PDFs, get clear explanations, practise with quick checks, flashcards and notes, and come back to review what you learned.",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD",
+        "availability": "https://schema.org/InStock",
+        "description": "Free early access at zivo.fyi with daily per-account fair-use quotas; no card required."
+      },
+      "audience": {
+        "@type": "EducationalAudience",
+        "educationalRole": "student"
+      },
+      "inLanguage": "en",
+      "featureList": [
+        "Talk or type your questions and hear clear spoken answers",
+        "Upload notes, PDFs, slides and photos to study from your own material",
+        "Quick checks, flashcards, tidy notes and diagrams",
+        "A study library that keeps your cards, notes and diagrams",
+        "Friendly review reminders and simple progress reports",
+        "A private study space for every learner",
+        "Sign in with Google"
+      ],
+      "softwareRequirements": "Works in any modern web browser with an internet connection",
+      "author": {
+        "@id": "{{SITE_BASE}}/#organization"
+      },
+      "publisher": {
+        "@id": "{{SITE_BASE}}/#organization"
+      }
+    },
     {
       "@type": "WebPage",
       "@id": "{{SITE_BASE}}/how-it-works/#webpage",
       "url": "{{SITE_BASE}}/how-it-works/",
       "name": "How Zivo teaches - voice-first tutoring and spaced review",
       "description": "The teaching loop, voice pipeline, documents-first retrieval, study blocks, and the Learning Ledger behind Zivo.",
-      "isPartOf": {"@id": "{{SITE_BASE}}/#website"},
-      "about": {"@id": "{{SITE_BASE}}/#software"},
+      "isPartOf": {
+        "@id": "{{SITE_BASE}}/#website"
+      },
+      "about": {
+        "@id": "{{SITE_BASE}}/#software"
+      },
       "inLanguage": "en",
-      "breadcrumb": {"@id": "{{SITE_BASE}}/how-it-works/#breadcrumb"}
+      "breadcrumb": {
+        "@id": "{{SITE_BASE}}/how-it-works/#breadcrumb"
+      }
     },
     {
       "@type": "BreadcrumbList",
       "@id": "{{SITE_BASE}}/how-it-works/#breadcrumb",
       "itemListElement": [
-        {"@type": "ListItem", "position": 1, "name": "Zivo", "item": "{{SITE_BASE}}/"},
-        {"@type": "ListItem", "position": 2, "name": "How it works", "item": "{{SITE_BASE}}/how-it-works/"}
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Zivo",
+          "item": "{{SITE_BASE}}/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "How it works",
+          "item": "{{SITE_BASE}}/how-it-works/"
+        }
       ]
     },
     {
@@ -58,11 +163,36 @@
       "description": "Zivo's five-step learning loop: ask by voice or text, ground in documents, check understanding, visualize, and schedule spaced review.",
       "totalTime": "PT10M",
       "step": [
-        {"@type": "HowToStep", "position": 1, "name": "Ask by voice or text", "text": "Tap the orb and speak, or type a question. The browser streams audio chunks to Zivo, which transcribes them with DeepInfra Nemotron so the learner's words appear in the thread while they speak."},
-        {"@type": "HowToStep", "position": 2, "name": "Ground the answer in documents", "text": "Attach PDFs, notes, slides, spreadsheets or images. Zivo extracts them with local parsers and OCR, prioritizes the attached material, names the file or section, and only then uses its own knowledge or optional web research."},
-        {"@type": "HowToStep", "position": 3, "name": "Check understanding", "text": "A quick check, a Spot-the-bug code review, or a follow-up question asks the learner to retrieve or apply the idea instead of just recognizing it."},
-        {"@type": "HowToStep", "position": 4, "name": "Make the idea visible", "text": "When structure matters, Zivo adds a study block or a Pi-redrawn diagram: a flowchart, mind map, timeline, comparison table, key terms, steps or flashcards."},
-        {"@type": "HowToStep", "position": 5, "name": "Review at spaced intervals", "text": "Every quick check and flashcard becomes a review item in the Learning Ledger. The Review Room interleaves due items by topic and updates mastery after each attempt."}
+        {
+          "@type": "HowToStep",
+          "position": 1,
+          "name": "Ask by voice or text",
+          "text": "Tap the orb and speak, or type a question. The browser streams audio chunks to Zivo, which transcribes them with DeepInfra Nemotron so the learner's words appear in the thread while they speak."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 2,
+          "name": "Ground the answer in documents",
+          "text": "Attach PDFs, notes, slides, spreadsheets or images. Zivo extracts them with local parsers and OCR, prioritizes the attached material, names the file or section, and only then uses its own knowledge or optional web research."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 3,
+          "name": "Check understanding",
+          "text": "A quick check, a Spot-the-bug code review, or a follow-up question asks the learner to retrieve or apply the idea instead of just recognizing it."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 4,
+          "name": "Make the idea visible",
+          "text": "When structure matters, Zivo adds a study block or a Pi-redrawn diagram: a flowchart, mind map, timeline, comparison table, key terms, steps or flashcards."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 5,
+          "name": "Review at spaced intervals",
+          "text": "Every quick check and flashcard becomes a review item in the Learning Ledger. The Review Room interleaves due items by topic and updates mastery after each attempt."
+        }
       ]
     }
   ]

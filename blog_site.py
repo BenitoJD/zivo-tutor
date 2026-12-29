@@ -1091,6 +1091,13 @@ def _organization_nodes() -> List[Dict[str, Any]]:
                 "height": 180,
             },
             "sameAs": ["https://github.com/BenitoJD/zivo-tutor"],
+            "founder": {"@id": "{{SITE_BASE}}/#author"},
+        },
+        {
+            "@type": "Person",
+            "@id": "{{SITE_BASE}}/#author",
+            "name": "BenitoJD",
+            "url": "https://github.com/BenitoJD",
         },
         {
             "@type": "WebSite",

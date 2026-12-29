@@ -171,13 +171,19 @@ class PublicSiteSourceTests(unittest.TestCase):
             self.assertEqual(can, ['{{SITE_BASE}}' + route], rel)
             self.assertEqual((page.meta.get('og:url') or [''])[0], '{{SITE_BASE}}' + route, rel)
             self.assertEqual((page.meta.get('og:image') or [''])[0], '{{SITE_BASE}}/assets/og-image.png', rel)
-            self.assertEqual((page.meta.get('og:type') or [''])[0], 'website' if rel == 'index.html' else 'article', rel)
+            self.assertEqual((page.meta.get('og:type') or [''])[0], 'website', rel)
             self.assertTrue((page.meta.get('og:title') or [''])[0], rel)
             self.assertTrue((page.meta.get('og:description') or [''])[0], rel)
             self.assertEqual((page.meta.get('twitter:card') or [''])[0], 'summary_large_image', rel)
             self.assertTrue((page.meta.get('twitter:image') or [''])[0], rel)
-            # icons + stylesheet
+            self.assertTrue((page.meta.get('twitter:image:alt') or [''])[0], rel)
+            self.assertEqual((page.meta.get('og:locale') or [''])[0], 'en_US', rel)
+            self.assertTrue((page.meta.get('author') or [''])[0], rel)
+            # icons + stylesheet + machine-readable alternates
             hrefs = [l.get('href') for l in page.links]
+            alt_types = {(l.get('rel'), l.get('type')) for l in page.links}
+            self.assertIn(('alternate', 'application/rss+xml'), alt_types, rel)
+            self.assertIn(('alternate', 'text/plain'), alt_types, rel)
             expected_css = 'assets/landing.css' if rel == 'index.html' else 'assets/site.css'
             self.assertTrue(any(h and h.endswith(expected_css) for h in hrefs), rel)
             self.assertTrue(any(h and h.endswith('assets/favicon.svg') for h in hrefs), rel)
@@ -189,10 +195,18 @@ class PublicSiteSourceTests(unittest.TestCase):
                 self.assertEqual(b.get('@context'), 'https://schema.org', rel)
             types = _types(blocks)
             self.assertIn('WebPage', types, rel)
-            self.assertIn('WebSite' if rel == 'index.html' else 'BreadcrumbList', types, rel)
+            self.assertIn('Organization', types, rel)
+            self.assertIn('Person', types, rel)
+            self.assertIn('WebSite', types, rel)
+            self.assertIn('SoftwareApplication', types, rel)
+            if rel != 'index.html':
+                self.assertIn('BreadcrumbList', types, rel)
             graph_nodes = [n for b in blocks for n in b.get('@graph', [])]
+            if rel != 'index.html':
+                self.assertIn('{{SITE_BASE}}' + route + '#breadcrumb', {n.get('@id') for n in graph_nodes})
             allowed_urls = ('{{SITE_BASE}}/' + '#', '{{SITE_BASE}}' + route + '#', '{{SITE_BASE}}' + route,
-                            '{{SITE_BASE}}/', '{{SITE_BASE}}/#website', '{{SITE_BASE}}/#software', '{{SITE_BASE}}/#author')
+                            '{{SITE_BASE}}/', '{{SITE_BASE}}/#website', '{{SITE_BASE}}/#software',
+                            '{{SITE_BASE}}/#author', '{{SITE_BASE}}/#organization')
             for node in graph_nodes:
                 for key in ('url', 'item', '@id'):
                     val = node.get(key)
@@ -225,7 +239,11 @@ class PublicSiteSourceTests(unittest.TestCase):
                          'Modern web browser')
         self.assertTrue(by_type['SoftwareApplication']['isAccessibleForFree'])
         self.assertEqual(by_type['WebSite']['name'], 'Zivo')
-        self.assertEqual(by_type['WebSite']['publisher']['@id'], '{{SITE_BASE}}/#author')
+        self.assertEqual(by_type['WebSite']['publisher']['@id'], '{{SITE_BASE}}/#organization')
+        self.assertEqual(by_type['SoftwareApplication']['author']['@id'], '{{SITE_BASE}}/#organization')
+        self.assertIn('offers', by_type['SoftwareApplication'])
+        self.assertEqual(by_type['Organization']['name'], 'Zivo')
+        self.assertEqual(by_type['Organization']['sameAs'], ['https://github.com/BenitoJD/zivo-tutor'])
         how = _parse(SITE / 'how-it-works/index.html')
         how_types = _types(_graph(how))
         self.assertIn('HowTo', how_types)
@@ -355,7 +373,11 @@ class PublicSiteSourceTests(unittest.TestCase):
             self.assertNotIn('googlesyndication.com', raw, rel)
             self.assertNotIn('adsbygoogle', raw, rel)
         privacy = (SITE / 'privacy/index.html').read_text(encoding='utf-8')
-        self.assertIn('does not load ad scripts', privacy)
+        self.assertIn('do not load ad scripts or tracking scripts', privacy)
+        for rel in list(PAGES) + ['404.html', 'llms.txt', 'llms-full.txt']:
+            text = (SITE / rel).read_text(encoding='utf-8')
+            self.assertNotIn('Google AdSense', text, rel)
+            self.assertNotIn('AdSense script', text, rel)
         full = (SITE / 'llms-full.txt').read_text(encoding='utf-8')
         self.assertNotIn('adsbygoogle', full)
 
@@ -419,8 +441,11 @@ class PublicSiteSourceTests(unittest.TestCase):
         robots = (SITE / 'robots.txt').read_text(encoding='utf-8')
         self.assertIn('User-agent: *', robots)
         self.assertIn('Allow: /', robots)
-        for bot in ('Googlebot', 'Bingbot', 'GPTBot', 'OAI-SearchBot', 'ClaudeBot', 'PerplexityBot', 'Google-Extended', 'CCBot'):
+        for bot in ('Googlebot', 'Bingbot', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot',
+                    'Claude-SearchBot', 'PerplexityBot', 'Google-Extended', 'Applebot-Extended',
+                    'CCBot', 'Amazonbot', 'Meta-ExternalAgent', 'MistralAI-User', 'DuckDuckBot'):
             self.assertIn('User-agent: ' + bot, robots)
+        self.assertIn('Content-Signal: search=yes, ai-input=yes, ai-train=yes', robots)
         self.assertIn('Sitemap: {{SITE_BASE}}/sitemap.xml', robots)
         sitemap = (SITE / 'sitemap.xml').read_text(encoding='utf-8')
         locs = re.findall(r'<loc>([^<]+)</loc>', sitemap)
@@ -430,7 +455,7 @@ class PublicSiteSourceTests(unittest.TestCase):
         self.assertEqual(locs, ['{{SITE_BASE}}' + route for route in PAGES.values()] + blog_locs)
         self.assertIn('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"', sitemap)
         self.assertIn('<image:loc>{{SITE_BASE}}/blog/', sitemap)
-        self.assertGreaterEqual(len(re.findall(r'<lastmod>2026-12-21</lastmod>', sitemap)), 9)
+        self.assertGreaterEqual(len(re.findall(r'<lastmod>2026-12-30</lastmod>', sitemap)), 9)
         self.assertNotIn('self-hosting', sitemap)
         llms = (SITE / 'llms.txt').read_text(encoding='utf-8')
         self.assertTrue(llms.startswith('# Zivo\n'))
@@ -445,6 +470,8 @@ class PublicSiteSourceTests(unittest.TestCase):
             self.assertIn('{{SITE_BASE}}' + post['path'], llms)
         self.assertIn('Quick answer:', llms)
         self.assertIn('llms-full.txt', llms)
+        self.assertIn('## Crawl and citation policy', llms)
+        self.assertIn('AI answer engines', llms)
         self.assertNotIn('self-host', llms.lower())
         full = (SITE / 'llms-full.txt').read_text(encoding='utf-8')
         self.assertIn('# Zivo - full plain-text guide', full)
@@ -634,7 +661,10 @@ class PublicSiteHttpTests(unittest.TestCase):
         self.assertIn('<meta name="twitter:card" content="summary_large_image">', text)
         self.assertIn('"@type": "WebApplication"', text)
         self.assertIn('"@type": "WebSite"', text)
+        self.assertIn('"@type": "Organization"', text)
+        self.assertIn('"@type": "Offer"', text)
         self.assertIn('"url": "%s/"' % base, text)
+        self.assertIn('rel="alternate" type="application/rss+xml" href="/site/blog/feed.xml"', text)
         self.assertIn('<noscript>', text)
         self.assertIn('href="/site/"', text)
         self.assertIn('rel="icon" href="/favicon.svg"', text)
@@ -801,6 +831,50 @@ class PublicSiteHttpTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertTrue(json.loads(body)['review_queue'])
 
+    def test_site_crawler_simulation_for_search_and_ai_agents(self):
+        base = 'http://127.0.0.1:%d' % self.port
+        status, _, robots = self._text('/robots.txt', {'User-Agent': 'OAI-SearchBot'})
+        self.assertEqual(status, 200)
+        self.assertIn('Allow: /', robots)
+        status, _, sitemap = self._text('/sitemap.xml', {'User-Agent': 'Googlebot'})
+        self.assertEqual(status, 200)
+        locs = re.findall(r'<loc>([^<]+)</loc>', sitemap)
+        self.assertGreaterEqual(len(locs), 9 + 22)
+        self.assertTrue(all(loc.startswith(base + '/') for loc in locs), locs[:3])
+        # Every search / AI answer crawler receives the same indexable public pages.
+        for ua in ('Googlebot', 'Bingbot', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User',
+                   'ClaudeBot', 'PerplexityBot', 'DuckDuckBot'):
+            status, hdrs, page = self._text('/site/', {'User-Agent': ua})
+            self.assertEqual(status, 200, ua)
+            self.assertIn('text/html', hdrs.get('Content-Type', ''), ua)
+            self.assertIn('<h1', page, ua)
+            self.assertIn('<script type="application/ld+json">', page, ua)
+            self.assertIn('rel="canonical"', page, ua)
+        # Crawl every sitemap URL as an answer-engine crawler and verify canonical + machine-readable data.
+        for loc in locs:
+            path = urllib.parse.urlsplit(loc).path or '/'
+            status, hdrs, html = self._text(path, {'User-Agent': 'OAI-SearchBot'})
+            self.assertEqual(status, 200, loc)
+            self.assertIn('text/html', hdrs.get('Content-Type', ''), loc)
+            self.assertIn('<link rel="canonical" href="%s">' % loc, html, loc)
+            self.assertIn('<h1', html, loc)
+            scripts = re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)
+            self.assertTrue(scripts, loc)
+            for raw in scripts:
+                data = json.loads(raw)
+                self.assertEqual(data.get('@context'), 'https://schema.org', loc)
+        # Machine-readable endpoints resolve for crawlers without cookies or JS.
+        for path, needle in (
+            ('/llms.txt', '## For AI answer engines'),
+            ('/llms-full.txt', '# Zivo - full plain-text guide'),
+            ('/site/blog/feed.xml', 'Zivo Blog'),
+            ('/site/blog/posts.json', 'posts'),
+        ):
+            status, hdrs, body = self._text(path, {'User-Agent': 'GPTBot'})
+            self.assertEqual(status, 200, path)
+            self.assertNotIn('Sign in with Google required', body, path)
+            self.assertIn(needle, body, path)
+
     def test_env_driven_canonical_urls(self):
         env = {'ZIVO_PUBLIC_URL': 'https://zivo.example/', 'ZIVO_APP_URL': 'https://app.zivo.example/'}
         with mock.patch.dict(os.environ, env, clear=False):
@@ -844,7 +918,7 @@ class PublicSiteHttpTests(unittest.TestCase):
         block = re.search(r'<script type="application/ld\+json">(.*?)</script>', head, re.S).group(1)
         data = json.loads(block.replace('{{APP_BASE}}', 'https://app.example'))
         types = [n.get('@type') for n in data['@graph']]
-        self.assertEqual(types, ['WebSite', 'Person', 'WebApplication'])
+        self.assertEqual(types, ['Organization', 'Person', 'WebSite', 'WebApplication'])
 
 
 if __name__ == '__main__':

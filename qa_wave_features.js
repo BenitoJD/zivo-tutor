@@ -975,17 +975,22 @@ function cleanNetFail(s) {
       window.__qaChatCalls = [];
       window.fetch = function (input, init) {
         var url = (typeof input === 'string') ? input : ((input && input.url) || '');
-        var method = (init && init.method) || (input && input.method) || 'GET';
-        if (String(url).split('?')[0] === '/api/chat' && String(method).toUpperCase() === 'POST') {
+        var method = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+        var u = String(url);
+        if (u.split('?')[0] === '/api/chat/async' && method === 'POST') {
           var body = {};
           try { body = JSON.parse((init && init.body) || '{}'); } catch (e) {}
           window.__qaChatCalls.push(body);
           if (window.__qaChatFailOnce) { window.__qaChatFailOnce = false; return Promise.reject(new TypeError('Failed to fetch')); }
-          return Promise.resolve(new Response(JSON.stringify({
-            ok: true, reply: 'Retry worked. Density is mass over volume.', assistant_message_id: 9101, user_message_id: 9100,
-            session_id: body.session_id || 'qa-wave-retry', blocks: [], quiz: null, sources: [], reasoning_effort: 'auto',
-            practice_states: {}, review_items: [], quiz_answer: null, audio_b64: null, tts_error: null, memory: null
-          }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+          var tid = body.turn_id || 'qa-wave-retry-turn';
+          return Promise.resolve(new Response(JSON.stringify({ ok: true, turn_id: tid, stream_url: '/api/chat/events?turn_id=' + encodeURIComponent(tid) }), { status: 202, headers: { 'Content-Type': 'application/json' } }));
+        }
+        if (u.indexOf('/api/chat/events') === 0) {
+          var done = { ok: true, reply: 'Retry worked. Density is mass over volume.', assistant_message_id: 9101, user_message_id: 9100,
+            session_id: 'qa-wave-retry', blocks: [], quiz: null, sources: [], reasoning_effort: 'auto',
+            practice_states: {}, review_items: [], quiz_answer: null, audio_b64: null, tts_error: null, memory: null };
+          var sse = 'id: 1\\nevent: answer\\ndata: ' + JSON.stringify({ text: done.reply }) + '\\n\\nid: 2\\nevent: done\\ndata: ' + JSON.stringify(done) + '\\n\\n';
+          return Promise.resolve(new Response(sse, { status: 200, headers: { 'Content-Type': 'text/event-stream' } }));
         }
         return orig(input, init);
       };

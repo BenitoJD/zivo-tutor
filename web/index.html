@@ -8,6 +8,7 @@
 <meta name="description" content="Zivo is a voice-first AI tutor workspace. Talk or type, study your own notes, get clear explanations, quizzes, diagrams and spaced review, with Google sign-in, cloud voice and your own PostgreSQL learning history.">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
 <meta name="application-name" content="Zivo">
+<meta name="author" content="Zivo Learning Team">
 <meta name="color-scheme" content="light dark">
 <link rel="canonical" href="{{APP_BASE}}/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -16,6 +17,7 @@
 <link rel="stylesheet" href="/vendor/katex/katex.min.css" media="print" onload="this.media='all'">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="Zivo guide for AI answer engines">
+<link rel="alternate" type="application/rss+xml" href="/site/blog/feed.xml" title="Zivo Blog RSS">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Zivo">
 <meta property="og:title" content="Zivo - Learn anything, out loud.">
@@ -36,19 +38,45 @@
   "@context": "https://schema.org",
   "@graph": [
     {
-      "@type": "WebSite",
-      "@id": "{{APP_BASE}}/#website",
-      "url": "{{APP_BASE}}/",
+      "@type": "Organization",
+      "@id": "{{APP_BASE}}/#organization",
       "name": "Zivo",
       "alternateName": "Zivo Tutor",
-      "inLanguage": "en",
-      "publisher": {"@id": "{{APP_BASE}}/#author"}
+      "url": "{{APP_BASE}}/",
+      "description": "Zivo is a voice-first, documents-first AI tutor hosted at zivo.fyi.",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "{{APP_BASE}}/apple-touch-icon.png",
+        "width": 180,
+        "height": 180
+      },
+      "sameAs": [
+        "https://github.com/BenitoJD/zivo-tutor"
+      ],
+      "founder": {
+        "@type": "Person",
+        "@id": "{{APP_BASE}}/#author",
+        "name": "BenitoJD",
+        "url": "https://github.com/BenitoJD"
+      }
     },
     {
       "@type": "Person",
       "@id": "{{APP_BASE}}/#author",
       "name": "BenitoJD",
       "url": "https://github.com/BenitoJD"
+    },
+    {
+      "@type": "WebSite",
+      "@id": "{{APP_BASE}}/#website",
+      "url": "{{APP_BASE}}/",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "description": "A calm tutor you can type to or talk with at zivo.fyi.",
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "{{APP_BASE}}/#organization"
+      }
     },
     {
       "@type": "WebApplication",
@@ -58,19 +86,39 @@
       "url": "{{APP_BASE}}/",
       "description": "Voice-first AI tutor workspace with documents-first explanations, quizzes, code-review exercises, study blocks, diagrams, cloud voice and a spaced review queue.",
       "applicationCategory": "EducationalApplication",
+      "applicationSubCategory": "Study help",
       "operatingSystem": "Modern web browser",
       "browserRequirements": "Requires a modern browser such as Google Chrome",
+      "inLanguage": "en",
       "isAccessibleForFree": true,
-      "sameAs": ["https://github.com/BenitoJD/zivo-tutor"],
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD",
+        "availability": "https://schema.org/InStock",
+        "description": "Free early access at zivo.fyi with daily per-account fair-use quotas; no card required."
+      },
+      "audience": {
+        "@type": "EducationalAudience",
+        "educationalRole": "student"
+      },
+      "sameAs": [
+        "https://github.com/BenitoJD/zivo-tutor"
+      ],
       "featureList": [
         "Voice-first live transcription with cloud speech recognition and synthesis",
         "Documents-first explanations grounded in uploaded PDFs, notes and images",
         "Quick checks, code review exercises and eight study-block formats",
         "Diagrams redrawn by a Pi illustrator pass",
-        "Learning Ledger with a spaced review queue and mastery map"
+        "Learning Ledger with a spaced review queue and mastery map",
+        "Google sign-in with a private PostgreSQL workspace per account"
       ],
-      "author": {"@id": "{{APP_BASE}}/#author"},
-      "publisher": {"@id": "{{APP_BASE}}/#author"}
+      "author": {
+        "@id": "{{APP_BASE}}/#organization"
+      },
+      "publisher": {
+        "@id": "{{APP_BASE}}/#organization"
+      }
     }
   ]
 }
@@ -23340,6 +23388,13 @@ async function prStartBankPractice() {
   if (!out.ok) { b.status = out.error; b.statusError = true; prUpdateBankStartUi(); return; }
   b.status = ''; prUpdateBankStartUi();
   openExam(out.exam.id);
+}
+function prBuildPacks(body) {
+  if (window.ZivoMcqStudio && typeof window.ZivoMcqStudio.mount === 'function') {
+    window.ZivoMcqStudio.mount(body);
+    return;
+  }
+  body.appendChild(wsNode('p', 'today-empty', 'Quiz packs studio is unavailable. Reload the page and try again.'));
 }
 function prBuildBank(body) {
   const b = practiceState.bank;

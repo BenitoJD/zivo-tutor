@@ -7,6 +7,7 @@
 <meta name="description" content="Straight answers about Zivo at zivo.fyi: Google sign-in, cloud speech, Pi model plans, PostgreSQL workspaces, spaced review, file types and setup.">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
 <meta name="application-name" content="Zivo">
+<meta name="author" content="Zivo Learning Team">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f4f2ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111419" media="(prefers-color-scheme: dark)">
@@ -14,8 +15,10 @@
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="../assets/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="alternate" type="application/rss+xml" title="Zivo Blog RSS" href="../blog/feed.xml">
+<link rel="alternate" type="text/plain" title="Zivo llms.txt" href="../llms.txt">
 <link rel="stylesheet" href="../assets/site.css">
-<meta property="og:type" content="article">
+<meta property="og:type" content="website">
 <meta property="og:site_name" content="Zivo">
 <meta property="og:title" content="Zivo FAQ - setup, privacy, cloud speech and review">
 <meta property="og:description" content="Straight answers about Zivo: Google sign-in, cloud speech, Pi model plans, PostgreSQL workspaces, spaced review, file types and setup.">
@@ -23,59 +26,303 @@
 <meta property="og:image" content="{{SITE_BASE}}/assets/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:locale" content="en_US">
 <meta property="og:image:alt" content="Zivo - learn anything, out loud.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Zivo FAQ - setup, privacy, cloud speech and review">
 <meta name="twitter:description" content="Straight answers about Zivo: Google sign-in, cloud speech, Pi model plans, PostgreSQL workspaces, spaced review, file types and setup.">
 <meta name="twitter:image" content="{{SITE_BASE}}/assets/og-image.png">
+<meta name="twitter:image:alt" content="Zivo - learn anything, out loud.">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "{{SITE_BASE}}/#organization",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "url": "{{SITE_BASE}}/",
+      "description": "Zivo is a voice-first, documents-first AI tutor hosted at zivo.fyi.",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "{{SITE_BASE}}/assets/apple-touch-icon.png",
+        "width": 180,
+        "height": 180
+      },
+      "sameAs": [
+        "https://github.com/BenitoJD/zivo-tutor"
+      ],
+      "founder": {
+        "@type": "Person",
+        "@id": "{{SITE_BASE}}/#author",
+        "name": "BenitoJD",
+        "url": "https://github.com/BenitoJD"
+      }
+    },
+    {
+      "@type": "Person",
+      "@id": "{{SITE_BASE}}/#author",
+      "name": "BenitoJD",
+      "url": "https://github.com/BenitoJD"
+    },
+    {
+      "@type": "WebSite",
+      "@id": "{{SITE_BASE}}/#website",
+      "url": "{{SITE_BASE}}/",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "description": "A calm tutor you can type to or talk with at zivo.fyi.",
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "{{SITE_BASE}}/#organization"
+      }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "{{SITE_BASE}}/#software",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "applicationCategory": "EducationalApplication",
+      "applicationSubCategory": "Study help",
+      "operatingSystem": "Modern web browser",
+      "url": "{{SITE_BASE}}/",
+      "sameAs": [
+        "https://github.com/BenitoJD/zivo-tutor"
+      ],
+      "description": "Zivo is a calm tutor you can type to or talk with at zivo.fyi. Sign in with Google, bring your own notes and PDFs, get clear explanations, practise with quick checks, flashcards and notes, and come back to review what you learned.",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD",
+        "availability": "https://schema.org/InStock",
+        "description": "Free early access at zivo.fyi with daily per-account fair-use quotas; no card required."
+      },
+      "audience": {
+        "@type": "EducationalAudience",
+        "educationalRole": "student"
+      },
+      "inLanguage": "en",
+      "featureList": [
+        "Talk or type your questions and hear clear spoken answers",
+        "Upload notes, PDFs, slides and photos to study from your own material",
+        "Quick checks, flashcards, tidy notes and diagrams",
+        "A study library that keeps your cards, notes and diagrams",
+        "Friendly review reminders and simple progress reports",
+        "A private study space for every learner",
+        "Sign in with Google"
+      ],
+      "softwareRequirements": "Works in any modern web browser with an internet connection",
+      "author": {
+        "@id": "{{SITE_BASE}}/#organization"
+      },
+      "publisher": {
+        "@id": "{{SITE_BASE}}/#organization"
+      }
+    },
     {
       "@type": "WebPage",
       "@id": "{{SITE_BASE}}/faq/#webpage",
       "url": "{{SITE_BASE}}/faq/",
       "name": "Zivo FAQ - setup, privacy, cloud speech and review",
       "description": "Straight answers about Zivo at zivo.fyi: Google sign-in, cloud speech, Pi model plans, PostgreSQL workspaces, spaced review, file types and setup.",
-      "isPartOf": {"@id": "{{SITE_BASE}}/#website"},
-      "about": {"@id": "{{SITE_BASE}}/#software"},
+      "isPartOf": {
+        "@id": "{{SITE_BASE}}/#website"
+      },
+      "about": {
+        "@id": "{{SITE_BASE}}/#software"
+      },
       "inLanguage": "en",
-      "breadcrumb": {"@id": "{{SITE_BASE}}/faq/#breadcrumb"},
-      "mainEntity": {"@id": "{{SITE_BASE}}/faq/#faq"}
+      "breadcrumb": {
+        "@id": "{{SITE_BASE}}/faq/#breadcrumb"
+      },
+      "mainEntity": {
+        "@id": "{{SITE_BASE}}/faq/#faq"
+      }
     },
     {
       "@type": "BreadcrumbList",
       "@id": "{{SITE_BASE}}/faq/#breadcrumb",
       "itemListElement": [
-        {"@type": "ListItem", "position": 1, "name": "Zivo", "item": "{{SITE_BASE}}/"},
-        {"@type": "ListItem", "position": 2, "name": "FAQ", "item": "{{SITE_BASE}}/faq/"}
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Zivo",
+          "item": "{{SITE_BASE}}/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "FAQ",
+          "item": "{{SITE_BASE}}/faq/"
+        }
       ]
     },
     {
       "@type": "FAQPage",
       "@id": "{{SITE_BASE}}/faq/#faq",
       "mainEntity": [
-        {"@type": "Question", "name": "What is Zivo?", "acceptedAnswer": {"@type": "Answer", "text": "Zivo is a voice-first AI tutor hosted at zivo.fyi. You sign in with Google, talk or type a question, attach your own notes or files, and get clear explanations, quizzes and study aids. A durable Learning Ledger then schedules spaced review of what you have learned. Speech runs through DeepInfra cloud APIs (Nemotron and Xiaomi MiMo TTS), explanations and diagrams run through Pi with your selected Command Code or OpenCode Go plan, and history lives in your account's PostgreSQL workspace."}},
-        {"@type": "Question", "name": "Is Zivo an AI chatbot?", "acceptedAnswer": {"@type": "Answer", "text": "No. Zivo uses a chat thread as its interface, but it is built around a tutoring loop rather than open-ended conversation. It prioritizes your uploaded documents, asks you questions back, grades quick checks and code reviews, adds diagrams and study blocks, and tracks what you should review later."}},
-        {"@type": "Question", "name": "Who is Zivo for?", "acceptedAnswer": {"@type": "Answer", "text": "Zivo is for students, exam candidates, self-directed learners and technical learners who like thinking out loud and want their own notes quizzed back. It is designed for individual learners with Google accounts, where each account gets its own PostgreSQL workspace; it is not a classroom, LMS or team administration platform."}},
-        {"@type": "Question", "name": "How do I get Zivo, and does it cost anything?", "acceptedAnswer": {"@type": "Answer", "text": "Zivo is live in early access at https://zivo.fyi and its source code is on GitHub. There is no in-app purchase or subscription. The hosted service uses the operator's DeepInfra and Command Code or OpenCode Go credentials and is free during early access, with daily quotas. Access uses verified Google sign-in, with separate per-account workspaces; see the pricing page for current limits."}},
-        {"@type": "Question", "name": "How does Zivo teach a new topic?", "acceptedAnswer": {"@type": "Answer", "text": "Zivo follows a five-step loop: ask by voice or text, ground the answer in attached documents, check understanding with a quick check or code review, add a visual or study aid when it helps, and schedule the idea for spaced review. Each turn carries forward a compact profile and learning-ledger brief."}},
-        {"@type": "Question", "name": "How does spaced repetition work in Zivo?", "acceptedAnswer": {"@type": "Answer", "text": "Every stored quick check and flashcard deck becomes a review item in the Learning Ledger. A deterministic SM-2-lite scheduler updates its due date after each attempt: Again returns in 10 minutes, Hard and Good grow the interval gradually, and Easy grows it faster. The Review Room mixes due items across topics, and a Learning Map shows mastery by topic."}},
-        {"@type": "Question", "name": "What are study blocks?", "acceptedAnswer": {"@type": "Answer", "text": "Study blocks are structured learning aids Zivo can attach to a reply: flowcharts, mind maps, timelines, comparison tables, key terms, numbered steps, interactive flashcards and Spot-the-bug code reviews. They are validated on the server, stored with the conversation, restored from history and included in downloaded study notes."}},
-        {"@type": "Question", "name": "Does Zivo use RAG, embeddings or a vector database?", "acceptedAnswer": {"@type": "Answer", "text": "No. Zivo uses index-free document reading. Files are extracted with local tools on the Zivo server (Tesseract OCR and Python parsers), small batches are sent in full to the model, while larger batches get a document map and relevance-ranked passages from a deterministic BM25-style scorer. During a turn, Pi can also call a search_documents tool over the full stored text."}},
-        {"@type": "Question", "name": "Can Zivo quiz me from my own notes?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Attach your notes, a PDF or an image, then ask Zivo to quiz you. It can generate a four-option quick check, flashcards or other study blocks grounded in your file. Quick checks and flashcards become review items, and answers are graded on the server or rescheduled deterministically."}},
-        {"@type": "Question", "name": "Does Zivo help with programming?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Zivo can include a code-review study block: a short snippet with a findable bug. You mark the buggy line or lines, explain what goes wrong, and compare your reasoning with the reference explanation and fix. It also supports debugging explanations, algorithm tracing and code-related questions by voice or text."}},
-        {"@type": "Question", "name": "How does voice conversation work?", "acceptedAnswer": {"@type": "Answer", "text": "When you tap the orb, the browser streams short mono audio chunks to Zivo's server, which sends speech to DeepInfra Nemotron for transcription: interim words appear as tentative text while you speak, and stopping sends the full utterance for the final transcript. Replies can be read aloud with Xiaomi MiMo TTS through DeepInfra, with word-by-word highlights that follow playback and adjustable speed. Quiet mode turns voice off; audio and reply text are sent to DeepInfra when voice is used."}},
-        {"@type": "Question", "name": "What file types can I upload?", "acceptedAnswer": {"@type": "Answer", "text": "Zivo ingests PDF, DOCX, TXT, Markdown, CSV, JSON, HTML and images such as PNG or JPG. Image text is read with local Tesseract OCR on the Zivo server. Files up to 1 GB are supported through a raw binary upload path, and extracted documents are stored in your PostgreSQL workspace's Source shelf and ranked and searched without an embedding index."}},
-        {"@type": "Question", "name": "Does Zivo work offline?", "acceptedAnswer": {"@type": "Answer", "text": "No. Zivo is online-only: the app shell, tutoring, speech, OCR, file parsing, grading, review scheduling and PostgreSQL history all need a connection to the Zivo server. There is no offline mode or cached app shell. Web research is optional."}},
-        {"@type": "Question", "name": "What data leaves my workspace?", "acceptedAnswer": {"@type": "Answer", "text": "When you use voice, audio for recognition or reply text for synthesis goes to DeepInfra. The content needed for an explanation or diagram goes through Pi to your selected Command Code or OpenCode Go provider, including relevant document passages, your question and the per-turn learner context. Web research contacts public search endpoints and pages only when used. OCR, file parsing, grading and your PostgreSQL history stay on the Zivo server at zivo.fyi; Google handles sign-in and Zivo stores only your Google profile fields (sub, email, name, picture) for the session and account record."}},
-        {"@type": "Question", "name": "What platforms does Zivo support?", "acceptedAnswer": {"@type": "Answer", "text": "Zivo runs in any modern desktop or mobile browser at https://zivo.fyi and is installable as a PWA on supported browsers. Native iOS and Android apps are not offered."}},
-        {"@type": "Question", "name": "How do I start using Zivo?", "acceptedAnswer": {"@type": "Answer", "text": "Open https://zivo.fyi and sign in with a verified Google account. There is no install step; the app can be installed as a PWA from the browser if you want an app icon. No card is needed during early access."}},
-        {"@type": "Question", "name": "Can more than one learner use Zivo?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. On https://zivo.fyi, Google sign-in admits verified Google accounts (open sign-ups are enabled at the operator's discretion, with optional allowlists or domain rules). The owner account uses the public schema and each other account gets its own PostgreSQL schema, with optional account caps and daily quotas. Each account's chats, sources and review state stay isolated in its own schema."}},
-        {"@type": "Question", "name": "How accurate is Zivo, and can I trust its answers?", "acceptedAnswer": {"@type": "Answer", "text": "Zivo can be wrong, like any tutor or model-backed system. It is designed to show sources, cite your files and check understanding, which helps you catch mistakes, but you should verify anything important. It is a study aid, not a substitute for a qualified teacher, examiner or primary source."}},
-        {"@type": "Question", "name": "Is Zivo accessible?", "acceptedAnswer": {"@type": "Answer", "text": "Zivo includes keyboard shortcuts, a command palette, visible focus outlines, ARIA dialogs, a quiet voice-off mode and a live transcript. Accessibility is treated as ongoing work in an early hosted product, not a certified compliance claim; if you rely on a specific assistive technology, test the current build before depending on it."}},
-        {"@type": "Question", "name": "Where can I find the source and updates?", "acceptedAnswer": {"@type": "Answer", "text": "The source code, issue tracker and setup notes live at github.com/BenitoJD/zivo-tutor. The public site also publishes llms.txt and llms-full.txt for AI answer engines. Features and APIs may evolve while Zivo remains in early access."}}
+        {
+          "@type": "Question",
+          "name": "What is Zivo?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Zivo is a voice-first AI tutor hosted at zivo.fyi. You sign in with Google, talk or type a question, attach your own notes or files, and get clear explanations, quizzes and study aids. A durable Learning Ledger then schedules spaced review of what you have learned. Speech runs through DeepInfra cloud APIs (Nemotron and Xiaomi MiMo TTS), explanations and diagrams run through Pi with your selected Command Code or OpenCode Go plan, and history lives in your account's PostgreSQL workspace."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is Zivo an AI chatbot?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Zivo uses a chat thread as its interface, but it is built around a tutoring loop rather than open-ended conversation. It prioritizes your uploaded documents, asks you questions back, grades quick checks and code reviews, adds diagrams and study blocks, and tracks what you should review later."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Who is Zivo for?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Zivo is for students, exam candidates, self-directed learners and technical learners who like thinking out loud and want their own notes quizzed back. It is designed for individual learners with Google accounts, where each account gets its own PostgreSQL workspace; it is not a classroom, LMS or team administration platform."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I get Zivo, and does it cost anything?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Zivo is live in early access at https://zivo.fyi and its source code is on GitHub. There is no in-app purchase or subscription. The hosted service uses the operator's DeepInfra and Command Code or OpenCode Go credentials and is free during early access, with daily quotas. Access uses verified Google sign-in, with separate per-account workspaces; see the pricing page for current limits."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does Zivo teach a new topic?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Zivo follows a five-step loop: ask by voice or text, ground the answer in attached documents, check understanding with a quick check or code review, add a visual or study aid when it helps, and schedule the idea for spaced review. Each turn carries forward a compact profile and learning-ledger brief."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does spaced repetition work in Zivo?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Every stored quick check and flashcard deck becomes a review item in the Learning Ledger. A deterministic SM-2-lite scheduler updates its due date after each attempt: Again returns in 10 minutes, Hard and Good grow the interval gradually, and Easy grows it faster. The Review Room mixes due items across topics, and a Learning Map shows mastery by topic."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What are study blocks?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Study blocks are structured learning aids Zivo can attach to a reply: flowcharts, mind maps, timelines, comparison tables, key terms, numbered steps, interactive flashcards and Spot-the-bug code reviews. They are validated on the server, stored with the conversation, restored from history and included in downloaded study notes."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Zivo use RAG, embeddings or a vector database?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Zivo uses index-free document reading. Files are extracted with local tools on the Zivo server (Tesseract OCR and Python parsers), small batches are sent in full to the model, while larger batches get a document map and relevance-ranked passages from a deterministic BM25-style scorer. During a turn, Pi can also call a search_documents tool over the full stored text."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can Zivo quiz me from my own notes?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Attach your notes, a PDF or an image, then ask Zivo to quiz you. It can generate a four-option quick check, flashcards or other study blocks grounded in your file. Quick checks and flashcards become review items, and answers are graded on the server or rescheduled deterministically."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Zivo help with programming?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Zivo can include a code-review study block: a short snippet with a findable bug. You mark the buggy line or lines, explain what goes wrong, and compare your reasoning with the reference explanation and fix. It also supports debugging explanations, algorithm tracing and code-related questions by voice or text."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does voice conversation work?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "When you tap the orb, the browser streams short mono audio chunks to Zivo's server, which sends speech to DeepInfra Nemotron for transcription: interim words appear as tentative text while you speak, and stopping sends the full utterance for the final transcript. Replies can be read aloud with Xiaomi MiMo TTS through DeepInfra, with word-by-word highlights that follow playback and adjustable speed. Quiet mode turns voice off; audio and reply text are sent to DeepInfra when voice is used."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What file types can I upload?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Zivo ingests PDF, DOCX, TXT, Markdown, CSV, JSON, HTML and images such as PNG or JPG. Image text is read with local Tesseract OCR on the Zivo server. Files up to 1 GB are supported through a raw binary upload path, and extracted documents are stored in your PostgreSQL workspace's Source shelf and ranked and searched without an embedding index."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Zivo work offline?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Zivo is online-only: the app shell, tutoring, speech, OCR, file parsing, grading, review scheduling and PostgreSQL history all need a connection to the Zivo server. There is no offline mode or cached app shell. Web research is optional."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What data leaves my workspace?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "When you use voice, audio for recognition or reply text for synthesis goes to DeepInfra. The content needed for an explanation or diagram goes through Pi to your selected Command Code or OpenCode Go provider, including relevant document passages, your question and the per-turn learner context. Web research contacts public search endpoints and pages only when used. OCR, file parsing, grading and your PostgreSQL history stay on the Zivo server at zivo.fyi; Google handles sign-in and Zivo stores only your Google profile fields (sub, email, name, picture) for the session and account record."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What platforms does Zivo support?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Zivo runs in any modern desktop or mobile browser at https://zivo.fyi and is installable as a PWA on supported browsers. Native iOS and Android apps are not offered."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I start using Zivo?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Open https://zivo.fyi and sign in with a verified Google account. There is no install step; the app can be installed as a PWA from the browser if you want an app icon. No card is needed during early access."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can more than one learner use Zivo?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. On https://zivo.fyi, Google sign-in admits verified Google accounts (open sign-ups are enabled at the operator's discretion, with optional allowlists or domain rules). The owner account uses the public schema and each other account gets its own PostgreSQL schema, with optional account caps and daily quotas. Each account's chats, sources and review state stay isolated in its own schema."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How accurate is Zivo, and can I trust its answers?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Zivo can be wrong, like any tutor or model-backed system. It is designed to show sources, cite your files and check understanding, which helps you catch mistakes, but you should verify anything important. It is a study aid, not a substitute for a qualified teacher, examiner or primary source."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is Zivo accessible?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Zivo includes keyboard shortcuts, a command palette, visible focus outlines, ARIA dialogs, a quiet voice-off mode and a live transcript. Accessibility is treated as ongoing work in an early hosted product, not a certified compliance claim; if you rely on a specific assistive technology, test the current build before depending on it."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Where can I find the source and updates?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The source code, issue tracker and setup notes live at github.com/BenitoJD/zivo-tutor. The public site also publishes llms.txt and llms-full.txt for AI answer engines. Features and APIs may evolve while Zivo remains in early access."
+          }
+        }
       ]
     }
   ]

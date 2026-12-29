@@ -222,9 +222,14 @@ async function main() {
         }
         return Promise.resolve(new Response(JSON.stringify({ ok: true, diagram: window.__dgRefined, seconds: 0.8 }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
       }
-      if (u.indexOf('/api/chat') === 0 && opts && String(opts.method || '').toUpperCase() === 'POST') {
+      if (u === '/api/chat/async' && opts && String(opts.method || '').toUpperCase() === 'POST') {
         window.__dgPayloads.chat.push(JSON.parse(opts.body || '{}'));
-        return Promise.resolve(new Response(JSON.stringify({ ok: true, reply: 'This diagram shows how the login request moves from the browser through the API and auth service.', audio_b64: null, reasoning_effort: 'quick', quiz: null, diagram: null, diagram_job: null, blocks: [], sources: [], practice_states: {}, review_items: [], assistant_message_id: 901, user_message_id: 900, session_id: 'qa-diagrams-chat', session_title: 'Diagram walkthrough', tts_error: null, timings: {} }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+        return Promise.resolve(new Response(JSON.stringify({ ok: true, turn_id: 'qa-dg-turn', stream_url: '/api/chat/events?turn_id=qa-dg-turn' }), { status: 202, headers: { 'Content-Type': 'application/json' } }));
+      }
+      if (u.indexOf('/api/chat/events') === 0) {
+        const chatReply = { ok: true, reply: 'This diagram shows how the login request moves from the browser through the API and auth service.', audio_b64: null, reasoning_effort: 'quick', quiz: null, diagram: null, diagram_job: null, blocks: [], sources: [], practice_states: {}, review_items: [], assistant_message_id: 901, user_message_id: 900, session_id: 'qa-diagrams-chat', session_title: 'Diagram walkthrough', tts_error: null, timings: {} };
+        const sse = 'id: 1\\nevent: answer\\ndata: ' + JSON.stringify({ text: chatReply.reply }) + '\\n\\nid: 2\\nevent: done\\ndata: ' + JSON.stringify(chatReply) + '\\n\\n';
+        return Promise.resolve(new Response(sse, { status: 200, headers: { 'Content-Type': 'text/event-stream' } }));
       }
       return window.__dgOrigFetch(url, opts);
     };

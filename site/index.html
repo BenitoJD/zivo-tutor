@@ -7,6 +7,7 @@
 <meta name="description" content="Zivo is a calm tutor you can type to or talk with. Bring your notes, ask a question and get clear explanations, quick checks, flashcards and review reminders.">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
 <meta name="application-name" content="Zivo">
+<meta name="author" content="Zivo Learning Team">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111419" media="(prefers-color-scheme: dark)">
@@ -15,6 +16,8 @@
 <link rel="icon" href="assets/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preload" as="image" href="assets/landing-hero-white.webp" type="image/webp">
+<link rel="alternate" type="application/rss+xml" title="Zivo Blog RSS" href="blog/feed.xml">
+<link rel="alternate" type="text/plain" title="Zivo llms.txt" href="llms.txt">
 <link rel="stylesheet" href="assets/landing.css">
 <script>
 try {
@@ -44,6 +47,35 @@ try {
   "@context": "https://schema.org",
   "@graph": [
     {
+      "@type": "Organization",
+      "@id": "{{SITE_BASE}}/#organization",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "url": "{{SITE_BASE}}/",
+      "description": "Zivo is a voice-first, documents-first AI tutor hosted at zivo.fyi.",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "{{SITE_BASE}}/assets/apple-touch-icon.png",
+        "width": 180,
+        "height": 180
+      },
+      "sameAs": [
+        "https://github.com/BenitoJD/zivo-tutor"
+      ],
+      "founder": {
+        "@type": "Person",
+        "@id": "{{SITE_BASE}}/#author",
+        "name": "BenitoJD",
+        "url": "https://github.com/BenitoJD"
+      }
+    },
+    {
+      "@type": "Person",
+      "@id": "{{SITE_BASE}}/#author",
+      "name": "BenitoJD",
+      "url": "https://github.com/BenitoJD"
+    },
+    {
       "@type": "WebSite",
       "@id": "{{SITE_BASE}}/#website",
       "url": "{{SITE_BASE}}/",
@@ -51,13 +83,9 @@ try {
       "alternateName": "Zivo Tutor",
       "description": "A calm tutor you can type to or talk with at zivo.fyi.",
       "inLanguage": "en",
-      "publisher": {"@id": "{{SITE_BASE}}/#author"}
-    },
-    {
-      "@type": "Person",
-      "@id": "{{SITE_BASE}}/#author",
-      "name": "BenitoJD",
-      "url": "https://github.com/BenitoJD"
+      "publisher": {
+        "@id": "{{SITE_BASE}}/#organization"
+      }
     },
     {
       "@type": "SoftwareApplication",
@@ -68,9 +96,23 @@ try {
       "applicationSubCategory": "Study help",
       "operatingSystem": "Modern web browser",
       "url": "{{SITE_BASE}}/",
-      "sameAs": ["https://github.com/BenitoJD/zivo-tutor"],
+      "sameAs": [
+        "https://github.com/BenitoJD/zivo-tutor"
+      ],
       "description": "Zivo is a calm tutor you can type to or talk with at zivo.fyi. Sign in with Google, bring your own notes and PDFs, get clear explanations, practise with quick checks, flashcards and notes, and come back to review what you learned.",
       "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD",
+        "availability": "https://schema.org/InStock",
+        "description": "Free early access at zivo.fyi with daily per-account fair-use quotas; no card required."
+      },
+      "audience": {
+        "@type": "EducationalAudience",
+        "educationalRole": "student"
+      },
+      "inLanguage": "en",
       "featureList": [
         "Talk or type your questions and hear clear spoken answers",
         "Upload notes, PDFs, slides and photos to study from your own material",
@@ -81,8 +123,12 @@ try {
         "Sign in with Google"
       ],
       "softwareRequirements": "Works in any modern web browser with an internet connection",
-      "author": {"@id": "{{SITE_BASE}}/#author"},
-      "publisher": {"@id": "{{SITE_BASE}}/#author"}
+      "author": {
+        "@id": "{{SITE_BASE}}/#organization"
+      },
+      "publisher": {
+        "@id": "{{SITE_BASE}}/#organization"
+      }
     },
     {
       "@type": "WebPage",
@@ -90,8 +136,12 @@ try {
       "url": "{{SITE_BASE}}/",
       "name": "Zivo | Learn anything, out loud.",
       "description": "Zivo is a calm tutor you can type to or talk with. Bring your notes, ask a question and get clear explanations, quick checks, flashcards and review reminders.",
-      "isPartOf": {"@id": "{{SITE_BASE}}/#website"},
-      "about": {"@id": "{{SITE_BASE}}/#software"},
+      "isPartOf": {
+        "@id": "{{SITE_BASE}}/#website"
+      },
+      "about": {
+        "@id": "{{SITE_BASE}}/#software"
+      },
       "inLanguage": "en"
     }
   ]

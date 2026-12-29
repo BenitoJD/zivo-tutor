@@ -7,6 +7,7 @@
 <meta name="description" content="How Zivo handles your data: DeepInfra cloud speech, Pi model calls to Command Code or OpenCode Go, per-account PostgreSQL history, Google sign-in and honest limits.">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
 <meta name="application-name" content="Zivo">
+<meta name="author" content="Zivo Learning Team">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f4f2ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111419" media="(prefers-color-scheme: dark)">
@@ -14,8 +15,10 @@
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="../assets/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="alternate" type="application/rss+xml" title="Zivo Blog RSS" href="../blog/feed.xml">
+<link rel="alternate" type="text/plain" title="Zivo llms.txt" href="../llms.txt">
 <link rel="stylesheet" href="../assets/site.css">
-<meta property="og:type" content="article">
+<meta property="og:type" content="website">
 <meta property="og:site_name" content="Zivo">
 <meta property="og:title" content="Zivo privacy - what leaves your workspace and what stays">
 <meta property="og:description" content="DeepInfra cloud speech, Pi model calls to Command Code or OpenCode Go, PostgreSQL workspaces per account, Google sign-in, optional web research and honest limits.">
@@ -23,32 +26,134 @@
 <meta property="og:image" content="{{SITE_BASE}}/assets/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:locale" content="en_US">
 <meta property="og:image:alt" content="Zivo - learn anything, out loud.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Zivo privacy - what leaves your workspace and what stays">
 <meta name="twitter:description" content="DeepInfra cloud speech, Pi model calls to Command Code or OpenCode Go, PostgreSQL workspaces per account, Google sign-in, optional web research and honest limits.">
 <meta name="twitter:image" content="{{SITE_BASE}}/assets/og-image.png">
+<meta name="twitter:image:alt" content="Zivo - learn anything, out loud.">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "{{SITE_BASE}}/#organization",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "url": "{{SITE_BASE}}/",
+      "description": "Zivo is a voice-first, documents-first AI tutor hosted at zivo.fyi.",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "{{SITE_BASE}}/assets/apple-touch-icon.png",
+        "width": 180,
+        "height": 180
+      },
+      "sameAs": [
+        "https://github.com/BenitoJD/zivo-tutor"
+      ],
+      "founder": {
+        "@type": "Person",
+        "@id": "{{SITE_BASE}}/#author",
+        "name": "BenitoJD",
+        "url": "https://github.com/BenitoJD"
+      }
+    },
+    {
+      "@type": "Person",
+      "@id": "{{SITE_BASE}}/#author",
+      "name": "BenitoJD",
+      "url": "https://github.com/BenitoJD"
+    },
+    {
+      "@type": "WebSite",
+      "@id": "{{SITE_BASE}}/#website",
+      "url": "{{SITE_BASE}}/",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "description": "A calm tutor you can type to or talk with at zivo.fyi.",
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "{{SITE_BASE}}/#organization"
+      }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "{{SITE_BASE}}/#software",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "applicationCategory": "EducationalApplication",
+      "applicationSubCategory": "Study help",
+      "operatingSystem": "Modern web browser",
+      "url": "{{SITE_BASE}}/",
+      "sameAs": [
+        "https://github.com/BenitoJD/zivo-tutor"
+      ],
+      "description": "Zivo is a calm tutor you can type to or talk with at zivo.fyi. Sign in with Google, bring your own notes and PDFs, get clear explanations, practise with quick checks, flashcards and notes, and come back to review what you learned.",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD",
+        "availability": "https://schema.org/InStock",
+        "description": "Free early access at zivo.fyi with daily per-account fair-use quotas; no card required."
+      },
+      "audience": {
+        "@type": "EducationalAudience",
+        "educationalRole": "student"
+      },
+      "inLanguage": "en",
+      "featureList": [
+        "Talk or type your questions and hear clear spoken answers",
+        "Upload notes, PDFs, slides and photos to study from your own material",
+        "Quick checks, flashcards, tidy notes and diagrams",
+        "A study library that keeps your cards, notes and diagrams",
+        "Friendly review reminders and simple progress reports",
+        "A private study space for every learner",
+        "Sign in with Google"
+      ],
+      "softwareRequirements": "Works in any modern web browser with an internet connection",
+      "author": {
+        "@id": "{{SITE_BASE}}/#organization"
+      },
+      "publisher": {
+        "@id": "{{SITE_BASE}}/#organization"
+      }
+    },
     {
       "@type": "WebPage",
       "@id": "{{SITE_BASE}}/privacy/#webpage",
       "url": "{{SITE_BASE}}/privacy/",
       "name": "Zivo privacy - what leaves your workspace and what stays",
       "description": "How Zivo handles your data: DeepInfra cloud speech, Pi model calls to Command Code or OpenCode Go, per-account PostgreSQL history, Google sign-in and honest limits.",
-      "isPartOf": {"@id": "{{SITE_BASE}}/#website"},
-      "about": {"@id": "{{SITE_BASE}}/#software"},
+      "isPartOf": {
+        "@id": "{{SITE_BASE}}/#website"
+      },
+      "about": {
+        "@id": "{{SITE_BASE}}/#software"
+      },
       "inLanguage": "en",
-      "breadcrumb": {"@id": "{{SITE_BASE}}/privacy/#breadcrumb"}
+      "breadcrumb": {
+        "@id": "{{SITE_BASE}}/privacy/#breadcrumb"
+      }
     },
     {
       "@type": "BreadcrumbList",
       "@id": "{{SITE_BASE}}/privacy/#breadcrumb",
       "itemListElement": [
-        {"@type": "ListItem", "position": 1, "name": "Zivo", "item": "{{SITE_BASE}}/"},
-        {"@type": "ListItem", "position": 2, "name": "Privacy", "item": "{{SITE_BASE}}/privacy/"}
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Zivo",
+          "item": "{{SITE_BASE}}/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Privacy",
+          "item": "{{SITE_BASE}}/privacy/"
+        }
       ]
     }
   ]
@@ -86,7 +191,7 @@
       <h1>Private by architecture, not just by <em>promise.</em></h1>
       <p class="lead">Zivo keeps documents, OCR, history and your learning ledger in PostgreSQL on the Zivo server at zivo.fyi. This page explains exactly what stays in your workspace, what leaves it, and the honest limits of an early hosted product.</p>
       <div class="answer">
-        <p><strong>Zivo processes OCR, file extraction, grading, review scheduling and chat history on its server, stored in your account's PostgreSQL workspace.</strong> Voice uses DeepInfra cloud APIs (Nemotron ASR and Xiaomi MiMo TTS), so audio for transcription and reply text for synthesis are sent to DeepInfra. Tutor turns, quizzes and diagrams go through Pi to your selected Command Code or OpenCode Go plan, so that call content leaves the workspace. Google OAuth handles sign-in. Zivo itself adds no own telemetry or analytics. The public marketing site loads Google AdSense to display ads, which may set cookies and receive device data under Google's policies; the signed-in study workspace does not load AdSense.</p>
+        <p><strong>Zivo processes OCR, file extraction, grading, review scheduling and chat history on its server, stored in your account's PostgreSQL workspace.</strong> Voice uses DeepInfra cloud APIs (Nemotron ASR and Xiaomi MiMo TTS), so audio for transcription and reply text for synthesis are sent to DeepInfra. Tutor turns, quizzes and diagrams go through Pi to your selected Command Code or OpenCode Go plan, so that call content leaves the workspace. Google OAuth handles sign-in. Zivo itself adds no own telemetry or analytics, and the public site and the signed-in study workspace do not load ad scripts or tracking scripts.</p>
       </div>
     </div>
   </section>
@@ -109,7 +214,7 @@
             <tr><th scope="row">Tutor &amp; illustrator model calls</th><td>Explanations, quizzes, study blocks, diagram refinement, writing review</td><td>Pi runtime → Command Code or OpenCode Go plan</td><td class="partial">Yes - the call content</td></tr>
             <tr><th scope="row">Web research (optional)</th><td>Search queries and public pages requested by the research tool</td><td>Keyless helper → public sites</td><td class="partial">Only when used</td></tr>
             <tr><th scope="row">Browser preferences</th><td>Theme, voice on/off, reasoning level, sidebar state</td><td>Browser localStorage on this device</td><td class="yes">No</td></tr>
-            <tr><th scope="row">Public site ads</th><td>Google AdSense script, advertising cookies and device data on public marketing pages</td><td>Browser to Google</td><td class="partial">Yes - public site only; not in the study workspace</td></tr>
+            <tr><th scope="row">Public site scripts</th><td>Static HTML, CSS and local interactive JS only; no third-party ad, analytics or tracking scripts</td><td>Zivo server and your browser</td><td class="yes">No</td></tr>
           </tbody>
         </table>
       </div>
@@ -188,7 +293,7 @@
           <strong>Open Google sign-up with per-account workspaces.</strong> The hosted app admits verified Google accounts with an optional user cap and daily per-account quotas. Per-account PostgreSQL schemas separate workspaces, but Zivo is an early product, not an audited multi-tenant service, so do not use it for regulated, confidential or other people's sensitive data.
         </div>
         <div class="note">
-          <strong>Speech and model calls leave the workspace.</strong> Audio and reply text go to DeepInfra cloud APIs; explanations, quizzes, diagrams and writing reviews are generated by a remote model through Pi to your selected Command Code or OpenCode Go plan. Those providers' terms and retention practices apply. Zivo itself adds no own telemetry or analytics; the public marketing site uses Google AdSense for ads, while the study workspace does not load ad scripts.
+          <strong>Speech and model calls leave the workspace.</strong> Audio and reply text go to DeepInfra cloud APIs; explanations, quizzes, diagrams and writing reviews are generated by a remote model through Pi to your selected Command Code or OpenCode Go plan. Those providers' terms and retention practices apply. Zivo itself adds no own telemetry or analytics, and the public site and the study workspace do not load ad scripts or tracking scripts.
         </div>
         <div class="note">
           <strong>Assistant access is powerful.</strong> Zivo can read the files and chats in your workspace, use the configured model and speech accounts, and run diagram tooling on the server. Review what the assistant does before approving sensitive actions, and keep secrets out of chats and documents.
