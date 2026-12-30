@@ -55,6 +55,14 @@ Settings is now a calm single-column card workspace (`max-width 1080px`) with a 
 
 The existing Tools gallery remains the single place for every capability: Notes studio, Diagrams studio, Audiobooks, Number memory, Practice hub, Library, Sources, Plan, Vocabulary, Jobs, Writing coach, Speaking lab, Progress, Profile, Account, Settings, Help, Shortcuts, File share, and an added Quick access section for **Saved excerpts**, **Files & uploads**, **Check the AI**, **Signed proofs** and the **Dictation speed log**. Tool pages keep their own UI; they are not embedded in chat. The AI verification/proof backend is untouched and remains available through the Proofs API/MCP.
 
+## First paint and loading
+
+The legacy app paints its inline base styles and markup first, so the simple shell is bootstrapped from `<head>`:
+
+- `/features/simple_study.css` is a static render-blocking stylesheet placed after every inline `<style>` block in `web/index.html`, so the very first paint already has the calm shell, orb, illustrated cards and hidden legacy chrome instead of the old design.
+- `/features/simple_study.js` is a static deferred script in `<head>` and is removed from the ordered async feature-module queue in `loader.js`, so it no longer waits behind 20+ feature scripts. The loader re-appends the static stylesheet link at the end of the cascade once feature styles arrive, keeping the simple shell overrides last.
+- `web/index.html` sets `<body data-zs-simple="1">` statically and `simple_study.js` uses `data-zs-built` to guard init, so sibling features that execute earlier or later (notably `agi_verify.js`) see the simple shell immediately and never mount the retired Daily loop or move Review into it.
+
 ## Prompt
 
 The static tutor prompt in `tutor_app.py` is intentionally short: warm, patient study assistant; answer the question first; explain in plain natural language one idea at a time with an example or analogy; re-explain differently when confused; be honest and ground claims in documents; plain text is the default and quizzes/flashcards/lessons/diagrams are only added when the learner asks; non-explicit workspace tool use is limited to explicit requests and at most 8 actions per turn. Detailed block/lesson protocol strings remain in their modules for backward-compatible parsing but are no longer appended to the active tutor system prompt.

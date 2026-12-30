@@ -1562,8 +1562,11 @@
   }
 
   function init() {
-    if (document.body && document.body.dataset.zsSimple === '1') return;
-    if (document.body) document.body.dataset.zsSimple = '1';
+    if (document.body && document.body.dataset.zsBuilt === '1') return;
+    if (document.body) {
+      document.body.dataset.zsSimple = '1';
+      document.body.dataset.zsBuilt = '1';
+    }
     buildSidebar();
     buildTopbar();
     updateWelcomeCopy();

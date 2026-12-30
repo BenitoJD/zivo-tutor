@@ -25,8 +25,7 @@
     "retry.js",
     "personalization.js",
     "agi_verify.js",
-    "companion.js",
-    "simple_study.js"
+    "companion.js"
   ];
   var sheets = [
     "learning_chat.css",
@@ -38,7 +37,6 @@
     "responsive.css",
     "agi_verify.css",
     "companion.css",
-    "simple_study.css",
     "prep.css"
   ];
   var target = document.head || document.body || document.documentElement;
@@ -55,4 +53,14 @@
     s.defer = true;
     target.appendChild(s);
   }
+  // The static simple_study.css in <head> paints the new shell on first paint.
+  // Move it to the end of the cascade (and add it if a page omitted it) so it
+  // still wins over every feature stylesheet once the loader finishes.
+  var studyCss = document.querySelector('link[rel="stylesheet"][href="/features/simple_study.css"]');
+  if (!studyCss) {
+    studyCss = document.createElement('link');
+    studyCss.rel = 'stylesheet';
+    studyCss.href = '/features/simple_study.css';
+  }
+  target.appendChild(studyCss);
 })();

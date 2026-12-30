@@ -555,6 +555,8 @@
   }
 
   function mountDailyLoopNav() {
+    // The simple study shell owns the sidebar; never move Review into the retired daily loop.
+    if (document.body && document.body.getAttribute("data-zs-simple") === "1") return;
     var nav = document.getElementById("sideNav");
     if (!nav || document.getElementById("zavDailyLoop")) return;
     var icons = {

@@ -8972,8 +8972,11 @@ html[data-theme="dark"] body[data-state="thinking"] .voice-orb-slot .wave::befor
 html[data-theme="dark"] body[data-state="thinking"] .voice-orb-slot .wave .orb-canvas{filter:drop-shadow(0 14px 28px rgba(0,0,0,.55)) drop-shadow(0 0 22px rgba(120,184,216,.26))!important}
 html[data-theme="dark"] body[data-state="thinking"] .wave::before{background:radial-gradient(circle closest-side,rgba(130,190,222,.44) 0%,rgba(110,170,205,.22) 42%,rgba(110,170,205,.06) 68%,rgba(110,170,205,0) 100%)!important}
 </style>
+<!-- Simple study shell: loaded statically and render-blocking so the first paint is the new design, never the legacy chrome. -->
+<link rel="stylesheet" href="/features/simple_study.css">
+<script src="/features/simple_study.js" defer></script>
 </head>
-<body data-page="tutor" class="voice-off">
+<body data-page="tutor" class="voice-off" data-zs-simple="1">
 <a id="skipToContent" class="skip-link" href="#mainContent">Skip to content</a>
 <div id="srAnnouncer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 <noscript>

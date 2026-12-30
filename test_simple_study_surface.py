@@ -9,12 +9,26 @@ ROOT = Path(__file__).resolve().parent
 
 
 class SimpleStudySurfaceTests(unittest.TestCase):
-    def test_loader_loads_simple_study_last(self):
+    def test_simple_study_loads_statically_in_head_for_first_paint(self):
+        html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
         loader = (ROOT / "web" / "features" / "loader.js").read_text(encoding="utf-8")
-        self.assertIn('"simple_study.js"', loader)
-        self.assertIn('"simple_study.css"', loader)
-        self.assertLess(loader.index('"agi_verify.js"'), loader.index('"simple_study.js"'))
-        self.assertLess(loader.index('"companion.js"'), loader.index('"simple_study.js"'))
+        head = html.split("</head>", 1)[0]
+        css_link = '<link rel="stylesheet" href="/features/simple_study.css">'
+        js_tag = '<script src="/features/simple_study.js" defer></script>'
+        self.assertIn(css_link, head)
+        self.assertIn(js_tag, head)
+        # The static shell stylesheet must come after every inline <style> block
+        # so the first render-blocking paint already has the new design.
+        self.assertGreater(head.rfind(css_link), head.rfind("</style>"))
+        self.assertIn("simple_study", html[html.rfind(css_link):])
+        # The async feature loader must not delay or double-load the shell files;
+        # it re-appends the static stylesheet link to keep it last in the cascade.
+        files_block = loader.split("var files = [", 1)[1].split("];", 1)[0]
+        sheets_block = loader.split("var sheets = [", 1)[1].split("];", 1)[0]
+        self.assertNotIn('"simple_study.js"', files_block)
+        self.assertNotIn('"simple_study.css"', sheets_block)
+        self.assertIn('href="/features/simple_study.css"', loader)
+        self.assertIn("target.appendChild(studyCss)", loader)
 
     def test_simple_shell_and_bottom_rails_contract(self):
         js = (ROOT / "web" / "features" / "simple_study.js").read_text(encoding="utf-8")
@@ -52,6 +66,13 @@ class SimpleStudySurfaceTests(unittest.TestCase):
         self.assertIn("nextQuestions: Array.isArray(m.next_questions) ? m.next_questions : null", html)
         self.assertIn("const shouldCompact = false;", html)
         self.assertIn("label: 'Tools', topbar: 'Tools'", html)
+        # Static simple-shell marker lets first paint and sibling features agree
+        # on the shell before any deferred feature script runs.
+        self.assertIn('<body data-page="tutor" class="voice-off" data-zs-simple="1">', html)
+        agi = (ROOT / "web" / "features" / "agi_verify.js").read_text(encoding="utf-8")
+        self.assertIn('getAttribute("data-zs-simple") === "1"', agi)
+        simple_js = (ROOT / "web" / "features" / "simple_study.js").read_text(encoding="utf-8")
+        self.assertIn("document.body.dataset.zsBuilt === '1'", simple_js)
 
     def test_minimal_prompt_contract(self):
         import tutor_app
