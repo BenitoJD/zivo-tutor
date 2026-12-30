@@ -443,6 +443,23 @@
   color: var(--ink, #101828) !important;
 }
 #thread .msg.ai .ai-text.is-compact { max-height: none !important; overflow: visible !important; }
+#thread .msg.ai .ai-text.zs-reading .reveal-word {
+  opacity: 1 !important;
+  filter: none !important;
+  transform: none !important;
+  border-radius: 5px !important;
+  transition: background-color 0.1s ease, color 0.1s ease, box-shadow 0.12s ease !important;
+}
+#thread .msg.ai .ai-text.zs-reading .reveal-word.zs-read-active {
+  background: var(--blue-soft, #eaf2ff) !important;
+  color: var(--blue-ink, #0b4db7) !important;
+  box-shadow: 0 0 0 2px var(--blue-soft, #eaf2ff), 0 0 0 4px rgba(36, 99, 235, 0.12) !important;
+}
+html[data-theme="dark"] #thread .msg.ai .ai-text.zs-reading .reveal-word.zs-read-active {
+  background: rgba(126, 160, 255, 0.28) !important;
+  color: #f4f7ff !important;
+  box-shadow: 0 0 0 2px rgba(126, 160, 255, 0.28), 0 0 0 4px rgba(126, 160, 255, 0.08) !important;
+}
 #thread .msg.ai .ai-text-toggle,
 #thread .msg.ai .ai-name { display: none !important; }
 
@@ -532,6 +549,16 @@
 }
 .zs-action[disabled] { opacity: 0.5 !important; cursor: default !important; }
 .zs-action.is-done { border-color: var(--ink, #101828) !important; color: var(--ink, #101828) !important; }
+.zs-action.is-speaking {
+  border-color: var(--blue, #2c65e9) !important;
+  background: var(--blue-soft, #eaf2ff) !important;
+  color: var(--blue-ink, #0b4db7) !important;
+}
+html[data-theme="dark"] .zs-action.is-speaking {
+  border-color: #7ea3ff !important;
+  background: rgba(126, 163, 255, 0.18) !important;
+  color: #eaf1ff !important;
+}
 
 /* Inline diagram drawn inside the chat answer when the learner taps Diagram. */
 .zs-diagram-wrap {

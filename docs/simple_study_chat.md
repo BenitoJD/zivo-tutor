@@ -20,13 +20,19 @@ Zivo's learner surface is a calm study assistant, not a workspace of dashboards.
 - If `startLive` or the AudioContext is unavailable, the mic falls back to the browser `MediaRecorder` clip + `ZivoTinyASR.transcribeBlob` on-device transcription, still with no speech API call.
 - **Speak replies** (`#zsSpeakBtn`, topbar; also exposed as a switch in Settings > Voice) is a separate opt-in output toggle. Off by default. When on, new assistant replies are spoken through `ZivoEta.ttsAsync` (on-device client TTS with server fallback) with a single floating **Stop speaking** pill. Turning it off stops audio and keeps replies silent.
 
+## Listen read-aloud (fast chunks + synced highlight)
+
+- Tapping **Listen** (or auto Speak replies) reads the visible answer in **short sentence/clause chunks** instead of waiting for one full-reply TTS request. `speechChunksFromUnits` splits the rendered display words into a small first chunk (about a sentence, <=120 chars, split at sentence/clause boundaries) and later <=210-char chunks, with markdown removed from the spoken text. The first chunk synthesizes and plays as soon as it is ready; the next chunk is prefetched while the current audio is playing so consecutive sentences stay seamless.
+- While speaking, the answer stays in place as rich Markdown (`ZivoRich.renderInto(..., { reveal: true })` wraps word atoms with `.reveal-word`, kept fully visible by the `.zs-reading` CSS) and the current word gets `.zs-read-active` with a soft blue highlight (dark theme variant included). Word timing uses the server `zivo.speech.v1` per-word starts when present (`speechTimingForUnits`, scaled to the actual audio duration); otherwise a character-weighted, punctuation-aware audio-time schedule (`speechFractions`) advances the highlight against `audio.currentTime`, so it stays synced for on-device client TTS too. The active word auto-scrolls into view if it leaves the reading area.
+- Clicking the active **Listen** button again or the floating **Stop speaking** pill cancels playback, ignores stale async chunks, removes the reading wrappers/highlight and restores the original rich `.ai-text` DOM. Natural completion does the same and hides the pill. A failed TTS request restores the text, clears the speaking state and shows a quiet retry toast for a manual Listen; nothing is left stuck.
+
 ## Quick check and Flashcards (focused views)
 
 Both open in their own focused overlay (`#zsToolOverlay`), never injected into the chat transcript.
 
 - `POST /api/study/quick_check` generates one 4-option MCQ grounded in the reply, with the answer key stored server-side. `POST /api/study/quick_check_answer` grades the selected option, records the attempt against a review item and returns correctness plus explanation.
 - `POST /api/study/flashcards` generates 3–4 cards and seeds review items; the overlay flips cards and grades with **Again / Got it** through `POST /api/review/grade`.
-- `Listen` reads the answer once manually through the same TTS path; `Diagram` draws the diagram inline in the chat message; `Notes` opens its tool area; `More` opens the Tools area.
+- `Listen` reads the answer aloud in fast sentence chunks with synchronized word highlighting and toggles stop/restore; `Diagram` draws the diagram inline in the chat message; `Notes` opens its tool area; `More` opens the Tools area.
 
 ## Review room
 
@@ -73,5 +79,6 @@ The static tutor prompt in `tutor_app.py` is intentionally short: warm, patient 
 - `qa_simple_study.js` — 44-check browser QA for the shell, welcome orb, rails, real `/api/study/*` endpoints, focused Quick check/Flashcards overlays, real-time client-side mic streaming (including orb dictation and blob fallback), opt-in Speak replies switch, Tools area, centered Review modal interaction, redesigned Settings layout/section nav/switch sync, old sidebar thumbnails and illustrated suggestion artwork, and 390 px dark layout/pixel fit for chat, Review, Settings and welcome (screenshots in `/tmp/zivo_simple_study_qa`).
 - `qa_stream_send.js` — 13-check browser QA for live streaming Markdown (including unclosed `**bold` during partial events, multiple bold spans, final rich handoff), Send/Enter while dictating, orb+Send, a repeat spoken turn after sending, real submitFromInput integration and zero runtime errors.
 - `qa_inline_diagram.js` — 12-check browser QA for tapping Diagram: pending sketch inline, single `POST /api/diagram_job` with the turn question/reply, sanitized SVG in a visible `.zs-diagram-card` below the answer and above the rail, stays on the tutor page, no duplicate job on repeat click, inline failure + Try again recovery, and adoption of existing hidden diagrams / in-progress hidden jobs without a duplicate job.
-- `test_simple_study_surface.py` — static contract tests for first-paint loader order, shell/orb/mic/review/settings hooks, streaming rich render/voice-send hooks, inline diagram hooks/CSS selectors and minimal prompt.
+- `qa_listen_highlight.js` — 15-check browser QA for Listen: short first sentence chunk, next-chunk prefetch during playback, exact `zivo.speech.v1` timing sync, weighted audio-time fallback without timing, bold Markdown staying visible, Listen toggle/Stop pill restore with stale-chunk guard, TTS failure cleanup, auto Speak replies chunking/highlighting on plain text, and zero runtime errors.
+- `test_simple_study_surface.py` — static contract tests for first-paint loader order, shell/orb/mic/review/settings hooks, streaming rich render/voice-send hooks, inline diagram hooks, Listen chunk/highlight hooks/CSS selectors and minimal prompt.
 - `test_study_chat.py` — backend unit tests for next questions, quick checks, flashcards, fallback/Pi paths and review seeding.
