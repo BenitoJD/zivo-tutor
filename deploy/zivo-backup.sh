@@ -21,7 +21,9 @@ cleanup() { rm -f "$TMP_DB" "$TMP_WORK"; }
 trap cleanup EXIT
 docker exec zivo-postgres pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc > "$TMP_DB"
 # Pi session transcripts and work state live in the app's zivo_work volume.
-if docker inspect zivo-app >/dev/null 2>&1; then
+# A deploy can briefly leave zivo-app created but not running; skip the work tar
+# in that state instead of failing the database backup.
+if [ "$(docker inspect -f '{{.State.Running}}' zivo-app 2>/dev/null || true)" = "true" ]; then
   docker exec zivo-app tar -C /app/harness/work -czf - . > "$TMP_WORK"
 else
   : > "$TMP_WORK"
