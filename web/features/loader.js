@@ -24,7 +24,8 @@
     "retry.js",
     "personalization.js",
     "agi_verify.js",
-    "companion.js"
+    "companion.js",
+    "simple_study.js"
   ];
   var sheets = [
     "learning_chat.css",
@@ -35,7 +36,8 @@
     "learning_practice.css",
     "responsive.css",
     "agi_verify.css",
-    "companion.css"
+    "companion.css",
+    "simple_study.css"
   ];
   var target = document.head || document.body || document.documentElement;
   for (var j = 0; j < sheets.length; j++) {

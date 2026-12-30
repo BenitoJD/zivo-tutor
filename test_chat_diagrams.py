@@ -31,31 +31,22 @@ EXPLANATION_A = (
 
 
 class PromptGuidanceTests(unittest.TestCase):
-    def test_system_prompt_keeps_visuals_optional_until_truly_needed(self):
+    def test_system_prompt_is_minimal_and_keeps_widgets_opt_in(self):
         sys = tutor_app.SYSTEM.lower()
         self.assertIn('plain text is the default answer', sys)
-        self.assertIn('only when the learner explicitly asks', sys)
-        self.assertIn('when an inherently visual idea', sys)
-        self.assertIn('never add a diagram, flowchart', sys)
-        self.assertIn('most replies should contain no visual or study block', sys)
+        self.assertIn('do not add quizzes, flashcards, lesson cards, diagrams', sys)
+        self.assertIn('unless the learner asks for them', sys)
+        self.assertIn('answer the actual question in your first sentence', sys)
+        self.assertIn('explain in plain, natural language', sys)
+        self.assertIn('never use em dashes or en dashes', sys)
+        self.assertLess(len(tutor_app.SYSTEM), 3200)
         for old in ('visual-first', 'diagram is a normal part of your answer',
                     'even if the learner never asked for a diagram',
-                    'main part of every substantive answer', 'normal first choice',
-                    'not a last resort'):
+                    'main part of every substantive answer', 'zoom-out bridge',
+                    'lesson contract', 'most replies should contain no visual'):
             self.assertNotIn(old, sys)
-        # The visual-coherence contract still holds.
-        self.assertIn('never refer to a picture', sys)
-        self.assertIn('the picture we just built', sys)
-
-    def test_system_prompt_teaches_zoom_out_bridge_with_guardrail(self):
-        sys = tutor_app.SYSTEM.lower()
-        for phrase in ('zoom-out bridge', 'small unit', 'much larger system', 'explicit analogy',
-                       'compare or mindmap block', 'where the analogy breaks', 'brainstorm question',
-                       'open invitation, not a quiz or check question', 'when a quiz block follows',
-                       'cosmic or superhuman intelligence', 'imaginative analogy', 'never an established fact',
-                       'substantive explanations'):
-            self.assertIn(phrase, sys, phrase)
         self.assertNotIn(chr(0x2014), tutor_app.SYSTEM)
+        self.assertNotIn(chr(0x2013), tutor_app.SYSTEM)
 
     def test_block_instructions_keep_visuals_optional_and_keep_protocol(self):
         text = learning_blocks.block_instructions()

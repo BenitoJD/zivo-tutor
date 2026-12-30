@@ -97,9 +97,8 @@ class RepairTests(unittest.TestCase):
         self.assertIn('matches the picture', instr)
         self.assertIn('never mention or imply a picture', instr)
         sys = tutor_app.SYSTEM.lower()
-        self.assertIn('never refer to a picture', sys)
-        self.assertIn('same reply', sys)
-        self.assertIn('the picture we just built', sys)
+        self.assertIn('plain text is the default answer', sys)
+        self.assertNotIn('the picture we just built', sys)
 
     def test_recovery_request_identifies_missing_visual(self):
         with tempfile.TemporaryDirectory() as td:

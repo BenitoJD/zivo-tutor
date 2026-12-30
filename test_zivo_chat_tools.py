@@ -246,15 +246,15 @@ class ExecuteActionsTests(unittest.TestCase):
 
     def test_tutor_system_prompt_documents_workspace_chat_tools(self):
         import tutor_app
-        for tool_name in (
-            "get_workspace_state", "create_audiobook", "create_study_material",
-            "encode_number", "save_mnemonic",
-            "manage_study_items", "manage_review", "manage_sources", "manage_profile",
-            "manage_today", "manage_practice", "manage_account",
-            "control_workspace", "update_ui_settings",
-        ):
-            self.assertIn(tool_name, tutor_app.SYSTEM)
-        self.assertIn("at most 8 workspace actions", tutor_app.SYSTEM)
+        from pathlib import Path
+        sys = tutor_app.SYSTEM
+        self.assertIn("at most 8 workspace actions", sys)
+        self.assertIn("get_workspace_state", sys)
+        self.assertIn("create_study_material", sys)
+        self.assertLess(len(sys), 3200)
+        ext = (Path(__file__).resolve().parent / "harness" / "extensions" / "zivo-tools.ts").read_text(encoding="utf-8")
+        for tool_name in ("create_audiobook", "encode_number", "save_mnemonic", "manage_review", "manage_sources", "manage_profile", "manage_today", "manage_practice", "manage_account"):
+            self.assertIn(tool_name, ext)
 
     def test_guest_is_blocked_from_new_write_actions_and_can_open_new_panels(self):
         actions = [

@@ -1076,6 +1076,7 @@
     whiteboard: [{ d: 'M4 5h16v11H4zM8 20l4-4 4 4' }],
     back: [{ d: 'M19 12H5M11 6l-6 6 6 6' }],
     check: [{ d: 'M5 12.5l4.2 4.2L19 7' }],
+    cards: [{ tag: 'rect', x: '4.5', y: '6', width: '12.5', height: '13', rx: '2.2' }, { d: 'M8 10h5M8 13.5h3' }],
     chevron: [{ d: 'M9.5 6.5 15 12l-5.5 5.5' }]
   };
   var PLUS_TOOL_COPY = {
@@ -1100,8 +1101,8 @@
       b.setAttribute('data-zl-plus', '1');
       b.setAttribute('aria-haspopup', 'menu');
       b.setAttribute('aria-expanded', 'false');
-      b.setAttribute('aria-label', 'Add photos and files, tools, learning mode and code check');
-      b.title = 'Add photos and files, tools, learning mode and code check';
+      b.setAttribute('aria-label', 'Add photos and files, and study tools');
+      b.title = 'Add photos and files, and study tools';
     }
     return b;
   }
@@ -1199,21 +1200,39 @@
       onClick: function () { closePopover(); openUploadPicker(); }
     }));
     pop.appendChild(plusRow({
-      icon: 'tools', label: 'Tools', desc: 'Study tools: snap, diagrams, whiteboards and more',
+      icon: 'check', label: 'Quick check', desc: 'One question from the latest answer',
+      onClick: function () {
+        closePopover();
+        try { if (window.ZivoStudyChat && window.ZivoStudyChat.quickCheckFromLatest) window.ZivoStudyChat.quickCheckFromLatest(); } catch (e) {}
+      }
+    }));
+    pop.appendChild(plusRow({
+      icon: 'cards', label: 'Flashcards', desc: 'A few cards from the latest answer',
+      onClick: function () {
+        closePopover();
+        try { if (window.ZivoStudyChat && window.ZivoStudyChat.flashcardsFromLatest) window.ZivoStudyChat.flashcardsFromLatest(); } catch (e) {}
+      }
+    }));
+    pop.appendChild(plusRow({
+      icon: 'figure', label: 'Diagram', desc: 'Open the Diagrams tool',
+      onClick: function () {
+        closePopover();
+        try { if (window.ZivoStudyChat && window.ZivoStudyChat.openTool) window.ZivoStudyChat.openTool('diagrams'); else navigatePage('diagrams'); } catch (e) {}
+      }
+    }));
+    pop.appendChild(plusRow({
+      icon: 'page', label: 'Study notes', desc: 'Open the Notes tool',
+      onClick: function () {
+        closePopover();
+        try { if (window.ZivoStudyChat && window.ZivoStudyChat.openTool) window.ZivoStudyChat.openTool('notes'); else navigatePage('notes'); } catch (e) {}
+      }
+    }));
+    pop.appendChild(plusRow({
+      icon: 'tools', label: 'More tools', desc: 'Other study actions',
       chevron: true, onClick: function () { renderPlusTools(pop); }
     }));
-    var m = currentMode();
     pop.appendChild(plusRow({
-      icon: 'explain', label: MODE_LABELS[m] || 'Explain',
-      desc: 'Learning mode - tap to change how Zivo teaches',
-      chevron: true, onClick: function () { renderPlusModes(pop); }
-    }));
-    pop.appendChild(plusRow({
-      icon: 'code', label: 'Check code', desc: 'Check or fix a code snippet',
-      onClick: function () { closePopover(); openCheckCode(); }
-    }));
-    pop.appendChild(plusRow({
-      icon: 'gallery', label: 'All tools', desc: 'Open the full tools gallery',
+      icon: 'gallery', label: 'Tools', desc: 'All Zivo tools in their own space',
       onClick: function () { closePopover(); openAllToolsGallery(); }
     }));
     try { if (popoverEl === pop && popoverAnchor) positionPopover(pop, popoverAnchor); } catch (e) {}

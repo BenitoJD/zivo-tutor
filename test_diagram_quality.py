@@ -201,7 +201,6 @@ class PromptQualityContractTests(unittest.TestCase):
             'white canvas with no colored page background',
         ):
             self.assertIn(phrase, low, phrase)
-        self.assertIn('finished house-style figure', __import__('tutor_app').SYSTEM.lower())
         self.assertNotIn('\u2014', instructions)
         self.assertNotIn('\u2013', instructions)
 

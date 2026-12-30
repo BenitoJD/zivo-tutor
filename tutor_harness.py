@@ -63,6 +63,7 @@ AUDIOBOOK_SYSTEM_FILE = TUTOR_WORK / "audiobook_system.md"
 AUDIOBOOK_CLEANUP_SYSTEM_FILE = TUTOR_WORK / "audiobook_cleanup_system.md"
 LEARNING_COACH_SYSTEM_FILE = TUTOR_WORK / "learning_coach_system.md"
 BLOG_SYSTEM_FILE = TUTOR_WORK / "blog_system.md"
+STUDY_SYSTEM_FILE = TUTOR_WORK / "study_system.md"
 RECALL_SYSTEM_FILE = HARNESS / "work" / "recall" / "system.md"
 RECALL_SYSTEM = (
     "You are Zivo's oral recall grader. You receive one study item prompt, a hidden rubric with "
@@ -174,6 +175,7 @@ def _acquire_quiz_slot(cancel_event=None, timeout: Optional[float] = None):
 
 
 _SELECTION_LOCK = threading.Lock()
+_STUDY_LOCK = threading.Lock()
 _NOTES_LOCK = threading.Lock()
 _MNEMONIC_LOCK = threading.Lock()
 _DIAGRAMS_LOCK = threading.Lock()
@@ -203,6 +205,9 @@ WRITING_THINKING = os.environ.get("ZIVO_WRITING_THINKING", "minimal").strip().lo
 SELECTION_THINKING = (os.environ.get("ZIVO_SELECTION_THINKING", "low").strip().lower() or "low")
 if SELECTION_THINKING not in ("off", "minimal", "low", "medium", "high", "xhigh", "max"):
     SELECTION_THINKING = "low"
+STUDY_THINKING = (os.environ.get("ZIVO_STUDY_THINKING", "low").strip().lower() or "low")
+if STUDY_THINKING not in ("off", "minimal", "low", "medium", "high", "xhigh", "max"):
+    STUDY_THINKING = "low"
 if WRITING_THINKING not in THINKING_LEVELS:
     WRITING_THINKING = "low"
 
@@ -690,6 +695,11 @@ def set_learning_coach_system_prompt(text: str) -> None:
     _write_static_prompt(LEARNING_COACH_SYSTEM_FILE, text, "learning coach system prompt")
 
 
+def set_study_system_prompt(text: str) -> None:
+    """Write the static study helper policy for isolated Pi study turns."""
+    _write_static_prompt(STUDY_SYSTEM_FILE, text, "study system prompt")
+
+
 def set_blog_system_prompt(text: str) -> None:
     """Write the static blog editorial agent policy for isolated Pi blog turns."""
     _write_static_prompt(BLOG_SYSTEM_FILE, text, "blog system prompt")
@@ -786,6 +796,34 @@ def pi_selection_available() -> bool:
 def pi_learning_coach_available() -> bool:
     try:
         return bool(PI_BIN.exists() and LEARNING_COACH_SYSTEM_FILE.exists() and _api_key())
+    except Exception:
+        return False
+
+
+def _ensure_study_system_file() -> bool:
+    """Lazily write study_chat.SYSTEM to the runtime prompt file when it is missing."""
+    try:
+        if STUDY_SYSTEM_FILE.exists() and STUDY_SYSTEM_FILE.stat().st_size > 0:
+            return True
+        import study_chat as _study_chat
+        text = str(getattr(_study_chat, "SYSTEM", "") or "")
+        if len(text.strip()) < 40:
+            return False
+        with _SYSTEM_LOCK:
+            if STUDY_SYSTEM_FILE.exists() and STUDY_SYSTEM_FILE.stat().st_size > 0:
+                return True
+            STUDY_SYSTEM_FILE.parent.mkdir(parents=True, exist_ok=True)
+            tmp = STUDY_SYSTEM_FILE.with_suffix(".md.tmp")
+            tmp.write_text(text, encoding="utf-8")
+            tmp.replace(STUDY_SYSTEM_FILE)
+        return True
+    except Exception:
+        return False
+
+
+def pi_study_available() -> bool:
+    try:
+        return bool(PI_BIN.exists() and _ensure_study_system_file() and _api_key())
     except Exception:
         return False
 
@@ -1442,6 +1480,19 @@ def run_selection_action(prompt: str, thinking: Optional[str] = None, *,
             SELECTION_SYSTEM_FILE, prompt, thinking, prefix="selection", session_prefix="selection",
             role="selection", label="selection coach", default_thinking=SELECTION_THINKING,
             require_available=pi_selection_available, timeout=timeout, cancel_event=cancel_event,
+        )
+
+
+def run_study_helper(prompt: str, thinking: Optional[str] = None, *,
+                     timeout: Optional[float] = None, timeout_sec: Optional[float] = None,
+                     cancel_event: Optional[threading.Event] = None) -> Dict[str, Any]:
+    """Run one isolated Pi study-helper turn (serialized, no tools or tutor session)."""
+    timeout, cancel_event = _turn_limits(timeout, timeout_sec, cancel_event)
+    with _STUDY_LOCK:
+        return _run_isolated_pi_turn(
+            STUDY_SYSTEM_FILE, prompt, thinking, prefix="study", session_prefix="study",
+            role="study", label="study helper", default_thinking=STUDY_THINKING,
+            require_available=pi_study_available, timeout=timeout, cancel_event=cancel_event,
         )
 
 

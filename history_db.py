@@ -2217,12 +2217,53 @@ def get_session_meta(sid: str) -> Optional[Dict[str, Any]]:
     return out
 
 
+def _clean_study_questions(raw: Any) -> List[str]:
+    """Normalize stored study helper questions (plain bounded strings, no long dashes)."""
+    if not isinstance(raw, list):
+        return []
+    out: List[str] = []
+    seen = set()
+    for item in raw[:12]:
+        if not isinstance(item, str):
+            continue
+        text = re.sub(r"\s+", " ", _LONG_DASH_RE.sub("-", item)).strip()
+        if not text or len(text) > 400:
+            continue
+        key = text.casefold()
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(text)
+        if len(out) >= 8:
+            break
+    return out
+
+
+def _study_next_questions_map(meta: Any) -> Dict[int, List[str]]:
+    """Map message_id -> stored next questions from chat_sessions.metadata."""
+    if not isinstance(meta, dict):
+        return {}
+    prefix = "study_next_"
+    found: List[Tuple[int, List[str]]] = []
+    for key, value in meta.items():
+        if not isinstance(key, str) or not key.startswith(prefix):
+            continue
+        suffix = key[len(prefix):]
+        if not suffix.isdigit():
+            continue
+        questions = _clean_study_questions(value)
+        if questions:
+            found.append((int(suffix), questions))
+    found.sort(key=lambda item: item[0])
+    return {mid: qs for mid, qs in found}
+
+
 def get_session_with_messages(sid: str) -> Optional[Dict[str, Any]]:
     """Session metadata plus all messages in turn order (for history rendering)."""
     _ensure_schema()
     with _connect() as conn:
         srow = conn.execute(
-            "SELECT id, title, preview, message_count, created_at, updated_at, pinned_at, parent_session_id, fork_turn_index, goal_space_id "
+            "SELECT id, title, preview, message_count, created_at, updated_at, pinned_at, parent_session_id, fork_turn_index, goal_space_id, metadata "
             "FROM chat_sessions WHERE id = %s",
             (sid,),
         ).fetchone()
@@ -2251,10 +2292,15 @@ def get_session_with_messages(sid: str) -> Optional[Dict[str, Any]]:
             pub_rev["hints_revealed"] = revealed
             pub_rev["hints"] = [str(h)[:300] for h in hs[:revealed] if isinstance(h, str) and h.strip()]
         by_message.setdefault(int(r["source_message_id"]), []).append(pub_rev)
+    next_questions_by_message = _study_next_questions_map(srow.get("metadata"))
     messages = []
     for r in mrows:
         pub = _message_public(r)
         pub["review_items"] = by_message.get(pub["id"], [])
+        if pub.get("role") == "assistant":
+            stored_next = next_questions_by_message.get(pub["id"])
+            if stored_next:
+                pub["next_questions"] = list(stored_next)
         messages.append(pub)
     try:
         import source_ingest as _source_ingest
@@ -6102,6 +6148,195 @@ def seed_note_review_items(note_id: Any) -> Optional[Dict[str, Any]]:
             items = [{"id": int(r["id"]), "item_key": r["item_key"], "kind": r["kind"]} for r in rows]
             return {"note_id": nid, "added": len(entries) - len(existing_keys),
                     "existing": len(existing_keys), "total": len(entries), "items": items}
+
+
+def save_study_next_questions(session_id: Any, message_id: Any, questions: Any) -> bool:
+    """Store one assistant message's study next questions in chat_sessions.metadata.
+
+    Uses jsonb_set on a per-message key (study_next_<message_id>) so concurrent
+    metadata keys and earlier message batches are preserved.
+    """
+    _ensure_schema()
+    sid = str(session_id or "").strip()
+    if not sid or isinstance(message_id, bool):
+        return False
+    try:
+        mid = int(message_id)
+    except (TypeError, ValueError):
+        return False
+    if mid <= 0:
+        return False
+    clean = _clean_study_questions(questions)
+    if not clean:
+        return False
+    path = "{study_next_%d}" % mid
+    with _connect() as conn:
+        row = conn.execute(
+            "UPDATE chat_sessions SET metadata = jsonb_set(COALESCE(metadata, '{}'::jsonb), %s::text[], %s, true), "
+            "updated_at = now() WHERE id = %s RETURNING id",
+            (path, _jsonb(clean), sid),
+        ).fetchone()
+    return bool(row)
+
+
+def get_study_next_questions(session_id: Any, message_id: Any) -> List[str]:
+    """Read the study next questions stored for one message (empty list when absent)."""
+    _ensure_schema()
+    sid = str(session_id or "").strip()
+    if not sid or isinstance(message_id, bool):
+        return []
+    try:
+        mid = int(message_id)
+    except (TypeError, ValueError):
+        return []
+    if mid <= 0:
+        return []
+    with _connect() as conn:
+        row = conn.execute("SELECT metadata FROM chat_sessions WHERE id = %s", (sid,)).fetchone()
+    meta = row.get("metadata") if row and isinstance(row.get("metadata"), dict) else {}
+    return _clean_study_questions(meta.get("study_next_%d" % mid))
+
+
+def get_study_questions_history(session_id: Any) -> List[str]:
+    """All study next questions previously suggested in one session (oldest first)."""
+    _ensure_schema()
+    sid = str(session_id or "").strip()
+    if not sid:
+        return []
+    with _connect() as conn:
+        row = conn.execute("SELECT metadata FROM chat_sessions WHERE id = %s", (sid,)).fetchone()
+    meta = row.get("metadata") if row and isinstance(row.get("metadata"), dict) else {}
+    by_message = _study_next_questions_map(meta)
+    out: List[str] = []
+    seen = set()
+    for mid in sorted(by_message):
+        for q in by_message[mid]:
+            key = q.casefold()
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append(q)
+    return out
+
+
+def _study_source_fks(conn, session_id: Any, message_id: Any) -> Tuple[Optional[str], Optional[int]]:
+    """Resolve nullable study source ids to safe FK values (missing rows become NULL)."""
+    sid: Optional[str] = None
+    mid: Optional[int] = None
+    if session_id not in (None, ""):
+        raw_sid = str(session_id).strip()[:120]
+        if raw_sid and conn.execute("SELECT 1 FROM chat_sessions WHERE id = %s", (raw_sid,)).fetchone():
+            sid = raw_sid
+    if message_id not in (None, "") and not isinstance(message_id, bool):
+        try:
+            n = int(message_id)
+        except (TypeError, ValueError):
+            n = 0
+        if n > 0:
+            row = conn.execute("SELECT session_id FROM messages WHERE id = %s", (n,)).fetchone()
+            if row and (sid is None or str(row.get("session_id") or "") == sid):
+                mid = n
+    return sid, mid
+
+
+def seed_study_quick_check(session_id: Any, message_id: Any, check_id: Any, topic: Any,
+                           question: Any, options: Any, answer: Any, explanation: Any) -> Optional[int]:
+    """Upsert one study quick-check review item and return its review_items id."""
+    _ensure_schema()
+    from learning_blocks import normalize_quiz
+    clean_check_id = str(check_id or "").strip()[:80]
+    if not clean_check_id:
+        raise ValueError("check_id is required")
+    quiz, err = normalize_quiz({
+        "question": question,
+        "options": options,
+        "answer": answer,
+        "explanation": explanation,
+    })
+    if quiz is None:
+        raise ValueError(err or "invalid quick check")
+    sid_key = str(session_id).strip() if session_id not in (None, "") else "na"
+    mid_key = str(message_id) if message_id not in (None, "") and not isinstance(message_id, bool) else "na"
+    item_key = "studyqc:%s:%s:%s" % (sid_key[:80], mid_key[:32], clean_check_id)
+    topic_source = str(topic or "").strip() or str(quiz["question"]).splitlines()[0]
+    topic_text = _review_topic(topic_source)
+    with _connect() as conn:
+        with conn.transaction():
+            sid, mid = _study_source_fks(conn, session_id, message_id)
+            row = conn.execute(
+                "INSERT INTO review_items (item_key, kind, source_session_id, source_message_id, topic, prompt, "
+                "options, answer, explanation, card_type) "
+                "VALUES (%s, 'quiz', %s, %s, %s, %s, %s, %s, %s, 'choice') "
+                "ON CONFLICT (item_key) DO UPDATE SET topic = EXCLUDED.topic, prompt = EXCLUDED.prompt, "
+                "options = EXCLUDED.options, answer = EXCLUDED.answer, explanation = EXCLUDED.explanation, "
+                "source_session_id = COALESCE(EXCLUDED.source_session_id, review_items.source_session_id), "
+                "source_message_id = COALESCE(EXCLUDED.source_message_id, review_items.source_message_id), "
+                "updated_at = now() "
+                "WHERE review_items.topic IS DISTINCT FROM EXCLUDED.topic OR review_items.prompt IS DISTINCT FROM EXCLUDED.prompt "
+                "OR review_items.options IS DISTINCT FROM EXCLUDED.options OR review_items.answer IS DISTINCT FROM EXCLUDED.answer "
+                "OR review_items.explanation IS DISTINCT FROM EXCLUDED.explanation "
+                "OR review_items.source_session_id IS DISTINCT FROM EXCLUDED.source_session_id "
+                "OR review_items.source_message_id IS DISTINCT FROM EXCLUDED.source_message_id "
+                "RETURNING id",
+                (item_key, sid, mid, topic_text, str(quiz["question"])[:1000],
+                 _jsonb([str(o)[:500] for o in quiz["options"]]), int(quiz["answer"]),
+                 str(quiz["explanation"])[:2000]),
+            ).fetchone()
+            if row is None:
+                row = conn.execute("SELECT id FROM review_items WHERE item_key = %s", (item_key,)).fetchone()
+    return int(row["id"]) if row else None
+
+
+def seed_study_flashcards(session_id: Any = None, message_id: Any = None,
+                          topic: Any = None, cards: Any = None) -> List[int]:
+    """Upsert study flashcards into review_items and return ids aligned with cards."""
+    _ensure_schema()
+    if isinstance(topic, list) and not isinstance(cards, list):
+        topic, cards = (cards if isinstance(cards, str) else "Study"), topic
+    if not isinstance(cards, list):
+        return []
+    sid_key = str(session_id).strip() if session_id not in (None, "") else "na"
+    mid_key = str(message_id) if message_id not in (None, "") and not isinstance(message_id, bool) else "na"
+    clean_cards: List[Tuple[int, str, str]] = []
+    for idx, card in enumerate(cards[:8]):
+        if not isinstance(card, dict):
+            continue
+        front = re.sub(r"\s+", " ", _LONG_DASH_RE.sub("-", str(card.get("front") or ""))).strip()[:500]
+        back = re.sub(r"\s+", " ", _LONG_DASH_RE.sub("-", str(card.get("back") or ""))).strip()[:1000]
+        if not front or not back:
+            continue
+        clean_cards.append((idx, front, back))
+    if not clean_cards:
+        return []
+    topic_text = _review_topic(topic or "Study")
+    ids: List[int] = []
+    with _connect() as conn:
+        with conn.transaction():
+            sid, mid = _study_source_fks(conn, session_id, message_id)
+            for idx, front, back in clean_cards:
+                item_key = "studyfc:%s:%s:%d" % (sid_key[:80], mid_key[:32], idx)
+                row = conn.execute(
+                    "INSERT INTO review_items (item_key, kind, source_session_id, source_message_id, "
+                    "block_index, card_index, topic, prompt, answer_text, card_type) "
+                    "VALUES (%s, 'flashcard', %s, %s, NULL, %s, %s, %s, %s, 'basic') "
+                    "ON CONFLICT (item_key) DO UPDATE SET topic = EXCLUDED.topic, prompt = EXCLUDED.prompt, "
+                    "answer_text = EXCLUDED.answer_text, card_index = EXCLUDED.card_index, "
+                    "source_session_id = COALESCE(EXCLUDED.source_session_id, review_items.source_session_id), "
+                    "source_message_id = COALESCE(EXCLUDED.source_message_id, review_items.source_message_id), "
+                    "updated_at = now() "
+                    "WHERE review_items.topic IS DISTINCT FROM EXCLUDED.topic OR review_items.prompt IS DISTINCT FROM EXCLUDED.prompt "
+                    "OR review_items.answer_text IS DISTINCT FROM EXCLUDED.answer_text "
+                    "OR review_items.card_index IS DISTINCT FROM EXCLUDED.card_index "
+                    "OR review_items.source_session_id IS DISTINCT FROM EXCLUDED.source_session_id "
+                    "OR review_items.source_message_id IS DISTINCT FROM EXCLUDED.source_message_id "
+                    "RETURNING id",
+                    (item_key, sid, mid, idx, topic_text, front, back),
+                ).fetchone()
+                if row is None:
+                    row = conn.execute("SELECT id FROM review_items WHERE item_key = %s", (item_key,)).fetchone()
+                if row:
+                    ids.append(int(row["id"]))
+    return ids
 
 
 def delete_note(note_id: Any) -> bool:

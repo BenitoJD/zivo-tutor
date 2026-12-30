@@ -12583,6 +12583,10 @@ function addAssistant(text, b64, effort, quiz, diagram, diagramJob, opts) {
   const row = document.createElement('div'); row.className = 'msg ai';
   row._replyText = String(text == null ? '' : text);
   row._playMeta = Object.assign({ reply_text: row._replyText }, opts.speechMeta || {});
+  row.dataset.sessionId = sessionIdForRow || '';
+  row.dataset.question = opts.question || '';
+  row.dataset.history = history ? '1' : '0';
+  if (Array.isArray(opts.nextQuestions)) row._zsNextQuestions = opts.nextQuestions;
   if (opts.messageId !== undefined && opts.messageId !== null) row.dataset.messageId = String(opts.messageId);
   const av = makeAvatar();
   const body = document.createElement('div'); body.className = 'ai-body';
@@ -12725,7 +12729,7 @@ function addAssistant(text, b64, effort, quiz, diagram, diagramJob, opts) {
   // apply it immediately; live rows apply it when the reveal completes.
   const isVisualAnswer = !!(dg || dgSlot || blkEl);
   const plainLen = String(text == null ? '' : text).replace(/\s+/g, ' ').trim().length;
-  const shouldCompact = (isVisualAnswer || !!qz) ? plainLen > 420 : plainLen > 480;
+  const shouldCompact = false;
   let visualLayoutApplied = false, compactToggle = null;
   function applyVisualFirstLayout() {
     if (visualLayoutApplied) return;
@@ -14172,7 +14176,7 @@ async function openHistorySession(id, opts) {
       const quizConf = (quizRev && ['sure', 'unsure', 'guess'].indexOf(quizRev.last_confidence) >= 0) ? quizRev.last_confidence : null;
       const quizHints = (quizRev && Array.isArray(quizRev.hints)) ? quizRev.hints.filter(function (h) { return typeof h === 'string' && h.trim(); }).slice(0, 4) : [];
       const isLatest = m.id === latestAssistantId;
-      addAssistant(m.content || '', null, m.reasoning_effort || '', m.quiz || null, m.diagram || null, null, { history: true, messageId: m.id, quizAnswer: m.quiz_answer, quizConfidence: quizConf, quizHints: quizHints, sources: m.sources || [], blocks: m.blocks || [], followups: Array.isArray(m.followups) ? m.followups : [], learningPath: isLatest ? activeLearningPath : null, learningPathsArchive: isLatest ? activeLearningPathsArchive : [], practiceStates: m.practice_states || {}, codeReviews: m.code_reviews || {}, reviewItems: mItems, sessionId: d.session.id, canRegenerate: isLatest });
+      addAssistant(m.content || '', null, m.reasoning_effort || '', m.quiz || null, m.diagram || null, null, { history: true, messageId: m.id, quizAnswer: m.quiz_answer, quizConfidence: quizConf, quizHints: quizHints, sources: m.sources || [], blocks: m.blocks || [], nextQuestions: Array.isArray(m.next_questions) ? m.next_questions : null, followups: Array.isArray(m.followups) ? m.followups : [], learningPath: isLatest ? activeLearningPath : null, learningPathsArchive: isLatest ? activeLearningPathsArchive : [], practiceStates: m.practice_states || {}, codeReviews: m.code_reviews || {}, reviewItems: mItems, sessionId: d.session.id, canRegenerate: isLatest });
     }
   });
   if (!messages.length) {
@@ -16368,7 +16372,7 @@ const PAGE_META = {
   settings: { label: 'Settings', topbar: 'Settings', key: 'S' },
   help: { label: 'Help & status', topbar: 'Help', key: 'I' },
   shortcuts: { label: 'Keyboard shortcuts', topbar: 'Shortcuts', key: 'K' },
-  tools: { label: 'All tools', topbar: 'All tools', key: '' }
+  tools: { label: 'Tools', topbar: 'Tools', key: '' }
 };
 const PAGE_ICONS = {
   profile: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.2" r="3.4"/><path d="M5 19.4c.8-3.3 3.5-5.1 7-5.1s6.2 1.8 7 5.1"/></svg>',
@@ -28569,10 +28573,10 @@ if (initHistoryHash) {
   trigger.type = 'button';
   trigger.id = 'sideNavToolsBtn';
   trigger.className = 'side-nav-launcher';
-  trigger.setAttribute('aria-label', 'All tools');
+  trigger.setAttribute('aria-label', 'Tools');
   trigger.innerHTML =
     '<span class="side-nav-launcher-thumb" aria-hidden="true"><img src="/site/assets/tools/explore.webp" alt="" width="560" height="420" decoding="async"></span>' +
-    '<span class="side-nav-launcher-label">All tools</span>' +
+    '<span class="side-nav-launcher-label">Tools</span>' +
     '<span id="sideNavCurrentPage" class="side-nav-launcher-current" hidden></span>' +
     '<span class="side-nav-launcher-chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9.5 6.5 5.5 5.5-5.5 5.5"/></svg></span>';
 
@@ -28595,10 +28599,10 @@ if (initHistoryHash) {
   kicker.textContent = 'Zivo workspace';
   var title = document.createElement('h1');
   title.className = 'tools-page-title';
-  title.textContent = 'All tools';
+  title.textContent = 'Tools';
   var sub = document.createElement('p');
   sub.className = 'tools-page-sub';
-  sub.textContent = 'Every Zivo tool and workspace in one place.';
+  sub.textContent = 'Every Zivo tool in its own space. Chat stays a calm study assistant.';
   headMain.appendChild(kicker);
   headMain.appendChild(title);
   headMain.appendChild(sub);
@@ -28698,11 +28702,11 @@ if (initHistoryHash) {
     if (p && p !== 'tutor' && p !== 'tools' && typeof PAGE_META !== 'undefined' && PAGE_META[p]) {
       currentEl.textContent = PAGE_META[p].topbar || PAGE_META[p].label || p;
       currentEl.hidden = false;
-      trigger.setAttribute('aria-label', 'All tools (current: ' + currentEl.textContent + ')');
+      trigger.setAttribute('aria-label', 'Tools (current: ' + currentEl.textContent + ')');
     } else {
       currentEl.textContent = '';
       currentEl.hidden = true;
-      trigger.setAttribute('aria-label', 'All tools');
+      trigger.setAttribute('aria-label', 'Tools');
     }
   }
   function closeAllOverlays(exceptId) {
