@@ -9,17 +9,36 @@
       "words_per_mcq": 200,
       "options_count": 4,
       "grounding": "S",
-      "formats": {"single_best": 0.72, "assertion_reason": 0.10, "statement_based": 0.12, "match_list": 0.06},
-      "cognitive": {"recall": 0.15, "conceptual": 0.35, "application": 0.30, "analysis": 0.20},
-      "difficulty": {"easy": 0.15, "medium": 0.50, "hard": 0.35},
+      "formats": {
+        "single_best": 0.3,
+        "statement_based": 0.55,
+        "match_list": 0.1,
+        "sequence_order": 0.05
+      },
+      "cognitive": {
+        "recall": 0.15,
+        "conceptual": 0.35,
+        "application": 0.3,
+        "analysis": 0.2
+      },
+      "difficulty": {
+        "easy": 0.15,
+        "medium": 0.5,
+        "hard": 0.35
+      },
       "directives": [
-        "Prefer statement-based and assertion-reason style thinking using the single best answer format when a future format is unavailable.",
-        "Use near-miss terms, dates and partially true statements as distractors.",
-        "Keep explanation analytical: state the verdict on each claim and why alternatives fail."
+        "GS Paper I has 100 questions, 200 marks, 2 hours, 4 options and one-third negative marking; write objective single-best items.",
+        "Most items should be statement-based sets with 2 to 4 numbered statements or code-combination options; add match-list and order items where the source supports them.",
+        "Test precise distinctions: use near-miss terms, dates, names, articles and partially true statements as distractors.",
+        "Stems stay factual and tight; do not add outside facts, and make each statement clearly true or false from the source.",
+        "Explanations verdict the key statement or pair and explain why the tempting combinations fail."
       ],
       "min_quality": 50,
-      "explanation_words": {"min": 60, "max": 160},
-      "notes": "Prelims GS I pattern; grounded strictly in the uploaded source."
+      "explanation_words": {
+        "min": 60,
+        "max": 160
+      },
+      "notes": "UPSC CSE Prelims GS I pattern from official 2025 and 2026 papers: 100 questions, 200 marks, 4 options, one-third negative marking; statement, match and code-combination formats dominate."
     },
     {
       "id": "upsc-csat",
@@ -29,16 +48,35 @@
       "words_per_mcq": 140,
       "options_count": 4,
       "grounding": "S+",
-      "formats": {"single_best": 0.80, "case_passage": 0.10, "numerical_calculation": 0.10},
-      "cognitive": {"recall": 0.0, "conceptual": 0.15, "application": 0.45, "analysis": 0.40},
-      "difficulty": {"easy": 0.25, "medium": 0.50, "hard": 0.25},
+      "formats": {
+        "single_best": 0.45,
+        "case_passage": 0.25,
+        "numerical_calculation": 0.2,
+        "data_interpretation": 0.1
+      },
+      "cognitive": {
+        "recall": 0.05,
+        "conceptual": 0.25,
+        "application": 0.35,
+        "analysis": 0.35
+      },
+      "difficulty": {
+        "easy": 0.15,
+        "medium": 0.45,
+        "hard": 0.4
+      },
       "directives": [
-        "Focus on comprehension, logical reasoning, data interpretation and basic numeracy.",
-        "Use source-grounded data and standard arithmetic only."
+        "CSAT has 80 questions, 200 marks, 2 hours, 4 options and one-third negative marking; build comprehension, logic, data and numeracy items.",
+        "Comprehension and case items must be short source-grounded passages followed by one clear inference or application question.",
+        "Numerical and data items must state every quantity and unit; use calculation-slip and unit traps as distractors.",
+        "Keep language plain and precise; avoid outside facts, current affairs or undefined data."
       ],
       "min_quality": 50,
-      "explanation_words": {"min": 50, "max": 140},
-      "notes": "CSAT qualifying paper."
+      "explanation_words": {
+        "min": 45,
+        "max": 140
+      },
+      "notes": "UPSC CSAT Paper II pattern from official 2025 and 2026 papers: 80 questions, 200 marks, 2 hours, 4 options, one-third negative marking; comprehension, logic, data and numeracy."
     },
     {
       "id": "psc-general",
@@ -48,16 +86,36 @@
       "words_per_mcq": 170,
       "options_count": 4,
       "grounding": "S",
-      "formats": {"single_best": 0.75, "assertion_reason": 0.10, "statement_based": 0.15},
-      "cognitive": {"recall": 0.20, "conceptual": 0.35, "application": 0.30, "analysis": 0.15},
-      "difficulty": {"easy": 0.25, "medium": 0.50, "hard": 0.25},
+      "formats": {
+        "single_best": 0.42,
+        "statement_based": 0.26,
+        "assertion_reason": 0.12,
+        "match_list": 0.12,
+        "sequence_order": 0.08
+      },
+      "cognitive": {
+        "recall": 0.35,
+        "conceptual": 0.3,
+        "application": 0.2,
+        "analysis": 0.15
+      },
+      "difficulty": {
+        "easy": 0.25,
+        "medium": 0.5,
+        "hard": 0.25
+      },
       "directives": [
-        "Model a general studies preset; state-specific facts must come only from the source.",
-        "Use direct and statement-based framing with concise explanations."
+        "State PSC papers use 4 options and one-third negative marking; draw state-specific facts only from the supplied source.",
+        "Mix direct factual items with statement sets, assertion-reason, match lists and chronological order items.",
+        "Use near-miss names, dates, places and constitutional provisions as distractors.",
+        "Keep explanations concise: verdict on each claim and why alternatives fail."
       ],
-      "min_quality": 45,
-      "explanation_words": {"min": 35, "max": 100},
-      "notes": "Editable general studies preset."
+      "min_quality": 50,
+      "explanation_words": {
+        "min": 50,
+        "max": 140
+      },
+      "notes": "State PSC General Studies pattern from official UPPSC 2025 booklets: 120 questions, 4 options, one-third negative marking; direct, statement, assertion, match and order formats."
     },
     {
       "id": "ssc-cgl-chsl-tier1",
@@ -67,16 +125,35 @@
       "words_per_mcq": 110,
       "options_count": 4,
       "grounding": "S",
-      "formats": {"single_best": 0.85, "numerical_calculation": 0.10, "sequence_order": 0.05},
-      "cognitive": {"recall": 0.25, "conceptual": 0.25, "application": 0.35, "analysis": 0.15},
-      "difficulty": {"easy": 0.35, "medium": 0.50, "hard": 0.15},
+      "formats": {
+        "single_best": 0.75,
+        "numerical_calculation": 0.12,
+        "sequence_order": 0.08,
+        "statement_based": 0.05
+      },
+      "cognitive": {
+        "recall": 0.3,
+        "conceptual": 0.25,
+        "application": 0.3,
+        "analysis": 0.15
+      },
+      "difficulty": {
+        "easy": 0.3,
+        "medium": 0.5,
+        "hard": 0.2
+      },
       "directives": [
-        "Keep general awareness questions direct and factual where the source supports it.",
-        "Build quantitative distractors from common slip and unit errors."
+        "SSC CGL and CHSL Tier I use 4 options, 100 questions in 4 sections and 0.50 negative marking.",
+        "Reasoning and quantitative items should be crisp aptitude questions with clean shortcuts; general awareness items stay direct and factual.",
+        "Use plausible slip, unit, date and name traps; avoid long reading passages and out-of-scope trivia.",
+        "English items must test grammar, vocabulary or comprehension from the supplied source only."
       ],
-      "min_quality": 40,
-      "explanation_words": {"min": 25, "max": 80},
-      "notes": "Tier I objective pattern."
+      "min_quality": 48,
+      "explanation_words": {
+        "min": 35,
+        "max": 110
+      },
+      "notes": "SSC CGL and CHSL Tier I pattern from official scheme and syllabus: 100 questions, 4 sections, 4 options, 0.50 negative marking; reasoning, quantitative, English and general awareness."
     },
     {
       "id": "banking-po-prelims",
@@ -86,17 +163,35 @@
       "words_per_mcq": 110,
       "options_count": 5,
       "grounding": "S+",
-      "formats": {"single_best": 0.80, "data_interpretation": 0.15, "numerical_calculation": 0.05},
-      "cognitive": {"recall": 0.05, "conceptual": 0.15, "application": 0.45, "analysis": 0.35},
-      "difficulty": {"easy": 0.20, "medium": 0.50, "hard": 0.30},
+      "formats": {
+        "single_best": 0.6,
+        "case_passage": 0.12,
+        "data_interpretation": 0.16,
+        "numerical_calculation": 0.12
+      },
+      "cognitive": {
+        "recall": 0.15,
+        "conceptual": 0.2,
+        "application": 0.35,
+        "analysis": 0.3
+      },
+      "difficulty": {
+        "easy": 0.25,
+        "medium": 0.5,
+        "hard": 0.25
+      },
       "directives": [
-        "Banking Prelims uses five options A to E; only one option is correct.",
-        "Use percentage, ratio, unit and approximation traps drawn from source data.",
-        "Keep explanations like a shortcut plus step-by-step reasoning."
+        "Banking PO Prelims uses 5 options (A to E), sectional timing and 0.25 negative marking; write exactly 5 options for every item.",
+        "Quant and reasoning items should be speed-oriented: number series, simplification, ratio, percentage, data interpretation, puzzles and seating logic from source data only.",
+        "English items test grammar, vocabulary, error spotting or short comprehension; keep stems concise.",
+        "Use approximation, percentage, ratio and unit traps as distractors; explanations give a shortcut plus key steps."
       ],
-      "min_quality": 45,
-      "explanation_words": {"min": 40, "max": 110},
-      "notes": "IBPS / SBI PO Prelims pattern."
+      "min_quality": 48,
+      "explanation_words": {
+        "min": 35,
+        "max": 110
+      },
+      "notes": "Banking PO Prelims pattern from official IBPS 2026 handout: 100 questions, 3 timed sections, 5 options (1 to 5), 0.25 negative marking; English, quantitative aptitude and reasoning."
     },
     {
       "id": "banking-clerk-prelims",
@@ -106,16 +201,35 @@
       "words_per_mcq": 105,
       "options_count": 5,
       "grounding": "S+",
-      "formats": {"single_best": 0.85, "data_interpretation": 0.10, "numerical_calculation": 0.05},
-      "cognitive": {"recall": 0.10, "conceptual": 0.20, "application": 0.45, "analysis": 0.25},
-      "difficulty": {"easy": 0.35, "medium": 0.50, "hard": 0.15},
+      "formats": {
+        "single_best": 0.64,
+        "case_passage": 0.1,
+        "data_interpretation": 0.14,
+        "numerical_calculation": 0.12
+      },
+      "cognitive": {
+        "recall": 0.2,
+        "conceptual": 0.2,
+        "application": 0.35,
+        "analysis": 0.25
+      },
+      "difficulty": {
+        "easy": 0.3,
+        "medium": 0.5,
+        "hard": 0.2
+      },
       "directives": [
-        "Banking Clerk uses five options A to E; favor speed-oriented, concise items.",
+        "Banking Clerk Prelims uses 5 options (1 to 5), sectional timing and 0.25 negative marking; write exactly 5 options for every item.",
+        "Favor concise speed-oriented items across English, numerical ability and reasoning; keep the key idea easy to scan.",
+        "Quant and data items use approximation and unit traps; reasoning items use short puzzles, series and seating logic from the source.",
         "Keep explanations brief and direct."
       ],
-      "min_quality": 45,
-      "explanation_words": {"min": 30, "max": 90},
-      "notes": "IBPS / SBI Clerk Prelims pattern."
+      "min_quality": 46,
+      "explanation_words": {
+        "min": 30,
+        "max": 100
+      },
+      "notes": "Banking Clerk Prelims pattern from official IBPS CSA 2026 handout: 100 questions, 3 timed sections, 5 options (1 to 5), 0.25 negative marking; English, numerical ability and reasoning."
     },
     {
       "id": "rrb-ntpc",
@@ -125,16 +239,36 @@
       "words_per_mcq": 110,
       "options_count": 4,
       "grounding": "S",
-      "formats": {"single_best": 0.85, "numerical_calculation": 0.10, "sequence_order": 0.05},
-      "cognitive": {"recall": 0.30, "conceptual": 0.25, "application": 0.30, "analysis": 0.15},
-      "difficulty": {"easy": 0.35, "medium": 0.50, "hard": 0.15},
+      "formats": {
+        "single_best": 0.68,
+        "statement_based": 0.1,
+        "match_list": 0.05,
+        "sequence_order": 0.05,
+        "numerical_calculation": 0.12
+      },
+      "cognitive": {
+        "recall": 0.3,
+        "conceptual": 0.25,
+        "application": 0.3,
+        "analysis": 0.15
+      },
+      "difficulty": {
+        "easy": 0.3,
+        "medium": 0.5,
+        "hard": 0.2
+      },
       "directives": [
-        "General awareness items use near-miss dates, names and terms.",
-        "Arithmetic distractors use sign and unit slips."
+        "RRB NTPC CBT uses 4 options and one-third negative marking with Mathematics, General Intelligence and Reasoning, and General Awareness sections.",
+        "General awareness items are direct and factual with near-miss dates, names and terms; arithmetic items use clean slip and unit traps.",
+        "Keep reasoning items crisp: analogies, coding-decoding, series, relationships, syllogism and ordering from source facts only.",
+        "Avoid long passages and current affairs that are not in the supplied source."
       ],
-      "min_quality": 40,
-      "explanation_words": {"min": 25, "max": 80},
-      "notes": "CBT 1 and CBT 2 objective pattern."
+      "min_quality": 48,
+      "explanation_words": {
+        "min": 35,
+        "max": 110
+      },
+      "notes": "RRB NTPC pattern from official RRB syllabus and CEN scheme: CBT 1 100 questions and CBT 2 120 questions, 4 options, one-third negative marking; Mathematics, Reasoning and General Awareness."
     },
     {
       "id": "neet-ug",
@@ -144,17 +278,33 @@
       "words_per_mcq": 160,
       "options_count": 4,
       "grounding": "S+",
-      "formats": {"single_best": 0.85, "assertion_reason": 0.08, "numerical_calculation": 0.07},
-      "cognitive": {"recall": 0.20, "conceptual": 0.35, "application": 0.30, "analysis": 0.15},
-      "difficulty": {"easy": 0.25, "medium": 0.55, "hard": 0.20},
+      "formats": {
+        "single_best": 0.88,
+        "numerical_calculation": 0.12
+      },
+      "cognitive": {
+        "recall": 0.2,
+        "conceptual": 0.35,
+        "application": 0.3,
+        "analysis": 0.15
+      },
+      "difficulty": {
+        "easy": 0.2,
+        "medium": 0.5,
+        "hard": 0.3
+      },
       "directives": [
-        "Stay close to standard NCERT style terminology present in the source.",
-        "Use misconception-based distractors and unit or sign traps where data appears.",
-        "Explain the correct option, each distractor and the underlying concept."
+        "NEET UG uses 180 compulsory 4-option single-correct MCQs with +4 for correct and -1 for wrong answers.",
+        "Stay close to standard NCERT terminology present in the source; use misconception-based distractors and unit or sign traps where data appears.",
+        "Use numerical calculation items only when the source supplies every value and unit; do not write assertion-reason or multi-select items.",
+        "Explain the correct option and why each distractor fails using standard NCERT terms."
       ],
       "min_quality": 50,
-      "explanation_words": {"min": 50, "max": 130},
-      "notes": "Single correct, four options; Physics, Chemistry, Botany and Zoology."
+      "explanation_words": {
+        "min": 50,
+        "max": 150
+      },
+      "notes": "NEET UG pattern from official NTA scheme: 180 compulsory 4-option MCQs, +4 for correct and -1 for wrong; Physics, Chemistry and Biology with NCERT terminology."
     },
     {
       "id": "jee-main",
@@ -164,17 +314,34 @@
       "words_per_mcq": 170,
       "options_count": 4,
       "grounding": "S+",
-      "formats": {"single_best": 0.80, "numerical_calculation": 0.15, "numerical_entry": 0.05},
-      "cognitive": {"recall": 0.05, "conceptual": 0.20, "application": 0.45, "analysis": 0.30},
-      "difficulty": {"easy": 0.20, "medium": 0.50, "hard": 0.30},
+      "formats": {
+        "single_best": 0.8,
+        "numerical_calculation": 0.15,
+        "numerical_entry": 0.05
+      },
+      "cognitive": {
+        "recall": 0.1,
+        "conceptual": 0.3,
+        "application": 0.35,
+        "analysis": 0.25
+      },
+      "difficulty": {
+        "easy": 0.15,
+        "medium": 0.45,
+        "hard": 0.4
+      },
       "directives": [
-        "Use standard formulas and constants only as transformation tools; never introduce new facts.",
-        "Show worked steps and the formula used in explanations.",
-        "Numerical items must include every quantity and unit."
+        "JEE Main has 75 questions in 3 hours with 4-option MCQs and numeric-value questions; MCQs carry +4 and -1, numeric items carry +4 and 0.",
+        "Numerical entry is not enabled here, so render every calculation item as a 4-option single-best question with clean numerical distractors.",
+        "Use standard formulas and constants only as transformation tools; never introduce new facts beyond the source.",
+        "Show the formula and a compact worked step sequence in explanations; state every quantity and unit."
       ],
       "min_quality": 50,
-      "explanation_words": {"min": 60, "max": 160},
-      "notes": "Objective MCQs with compulsory numerical items modeled for later expansion."
+      "explanation_words": {
+        "min": 45,
+        "max": 140
+      },
+      "notes": "JEE Main pattern from official NTA paper metadata: 75 questions, 300 marks, 3 hours, 4-option MCQs plus numeric-value items, +4 and -1 marking for MCQs."
     },
     {
       "id": "jee-advanced",
@@ -184,16 +351,35 @@
       "words_per_mcq": 180,
       "options_count": 4,
       "grounding": "S+",
-      "formats": {"single_best": 0.65, "multi_select": 0.15, "numerical_calculation": 0.15, "match_list": 0.05},
-      "cognitive": {"recall": 0.0, "conceptual": 0.15, "application": 0.40, "analysis": 0.45},
-      "difficulty": {"easy": 0.05, "medium": 0.35, "hard": 0.60},
+      "formats": {
+        "single_best": 0.55,
+        "numerical_calculation": 0.25,
+        "match_list": 0.05,
+        "multi_select": 0.15
+      },
+      "cognitive": {
+        "recall": 0.05,
+        "conceptual": 0.3,
+        "application": 0.35,
+        "analysis": 0.3
+      },
+      "difficulty": {
+        "easy": 0.1,
+        "medium": 0.4,
+        "hard": 0.5
+      },
       "directives": [
-        "Favor multi-step problems with distractors that survive partial solving.",
-        "Give a full solution and distractor analysis in the explanation."
+        "JEE Advanced favors multi-step problems with distractors that survive partial solving; give a full solution and distractor analysis.",
+        "Multi-select is not enabled here; write only single-best 4-option items, numeric calculation items and match-list items.",
+        "Use standard formulas and constants only as transformation tools; never introduce new facts beyond the source.",
+        "State assumptions, formula and unit checks in every worked explanation."
       ],
       "min_quality": 55,
-      "explanation_words": {"min": 80, "max": 190},
-      "notes": "Blueprint varies yearly; future multi-select and entry formats are schema-ready."
+      "explanation_words": {
+        "min": 50,
+        "max": 160
+      },
+      "notes": "JEE Advanced pattern: multi-step physics, chemistry and mathematics items; single-best, numerical calculation and match-list formats; avoid unsupported multi-select items in this build."
     },
     {
       "id": "cuet-ug",
@@ -203,16 +389,35 @@
       "words_per_mcq": 130,
       "options_count": 4,
       "grounding": "S",
-      "formats": {"single_best": 0.85, "assertion_reason": 0.07, "match_list": 0.08},
-      "cognitive": {"recall": 0.30, "conceptual": 0.40, "application": 0.20, "analysis": 0.10},
-      "difficulty": {"easy": 0.30, "medium": 0.50, "hard": 0.20},
+      "formats": {
+        "single_best": 0.7,
+        "assertion_reason": 0.08,
+        "match_list": 0.08,
+        "case_passage": 0.14
+      },
+      "cognitive": {
+        "recall": 0.25,
+        "conceptual": 0.3,
+        "application": 0.25,
+        "analysis": 0.2
+      },
+      "difficulty": {
+        "easy": 0.25,
+        "medium": 0.5,
+        "hard": 0.25
+      },
       "directives": [
-        "Keep items straightforward and within the source, with no outside current affairs.",
-        "Explain in two to four sentences."
+        "CUET UG uses 4-option single-best questions and passage or comprehension sets; keep items direct and within the source.",
+        "Use assertion-reason, match-list and short case items only where the source supports them; avoid outside current affairs.",
+        "Keep stems crisp and explanations in two to four sentences.",
+        "Do not write multi-select or numerical-entry items."
       ],
-      "min_quality": 45,
-      "explanation_words": {"min": 30, "max": 90},
-      "notes": "Domain subject pattern."
+      "min_quality": 48,
+      "explanation_words": {
+        "min": 35,
+        "max": 110
+      },
+      "notes": "CUET UG pattern from official NTA 2025 paper metadata: 4-option MCQs with comprehension sets; objective domain questions with direct, assertion, match and case variants."
     },
     {
       "id": "cat",
@@ -222,16 +427,35 @@
       "words_per_mcq": 150,
       "options_count": 4,
       "grounding": "S*",
-      "formats": {"case_passage": 0.35, "data_interpretation": 0.25, "single_best": 0.25, "numerical_calculation": 0.15},
-      "cognitive": {"recall": 0.0, "conceptual": 0.15, "application": 0.45, "analysis": 0.40},
-      "difficulty": {"easy": 0.10, "medium": 0.45, "hard": 0.45},
+      "formats": {
+        "case_passage": 0.35,
+        "data_interpretation": 0.25,
+        "single_best": 0.25,
+        "numerical_calculation": 0.15
+      },
+      "cognitive": {
+        "recall": 0.05,
+        "conceptual": 0.25,
+        "application": 0.35,
+        "analysis": 0.35
+      },
+      "difficulty": {
+        "easy": 0.15,
+        "medium": 0.45,
+        "hard": 0.4
+      },
       "directives": [
-        "Favor reasoning-heavy items and short cut methods in explanations.",
-        "Avoid extreme or length-based option cues."
+        "CAT uses 4-option single-best questions with VARC passages, DILR sets and QA shortcuts; write all items as single-answer 4-option MCQs.",
+        "Favor reasoning-heavy items and short cut methods in explanations; keep passages and data sets compact and fully self-contained.",
+        "Avoid extreme or length-based option cues; every option must be plausible from the source.",
+        "Do not use outside facts; all data and assumptions must appear in the question."
       ],
-      "min_quality": 50,
-      "explanation_words": {"min": 50, "max": 150},
-      "notes": "VARC, DILR and QA style; TITA support modeled for later."
+      "min_quality": 52,
+      "explanation_words": {
+        "min": 45,
+        "max": 140
+      },
+      "notes": "CAT pattern: VARC passage sets, DILR case and data sets, and QA single-best items; 4-option MCQs with compact data and reasoning shortcuts."
     },
     {
       "id": "gate",
@@ -241,16 +465,35 @@
       "words_per_mcq": 170,
       "options_count": 4,
       "grounding": "S+",
-      "formats": {"single_best": 0.70, "numerical_calculation": 0.15, "multi_select": 0.10, "match_list": 0.05},
-      "cognitive": {"recall": 0.10, "conceptual": 0.25, "application": 0.40, "analysis": 0.25},
-      "difficulty": {"easy": 0.20, "medium": 0.50, "hard": 0.30},
+      "formats": {
+        "single_best": 0.7,
+        "numerical_calculation": 0.15,
+        "match_list": 0.05,
+        "multi_select": 0.1
+      },
+      "cognitive": {
+        "recall": 0.1,
+        "conceptual": 0.3,
+        "application": 0.35,
+        "analysis": 0.25
+      },
+      "difficulty": {
+        "easy": 0.15,
+        "medium": 0.45,
+        "hard": 0.4
+      },
       "directives": [
-        "State assumptions, formula and unit check in every worked explanation.",
-        "Use formula and unit traps as distractors."
+        "GATE uses 4-option MCQ and numerical items; write only single-best MCQs, numerical calculation items and match-list items in this build.",
+        "State assumptions, formula and unit checks in every worked explanation.",
+        "Use formula, boundary and unit traps as distractors; avoid multi-select items because that capability is disabled.",
+        "Stay strictly within the source; do not import outside constants."
       ],
-      "min_quality": 50,
-      "explanation_words": {"min": 60, "max": 170},
-      "notes": "MCQ, MSQ and NAT patterns; MSQ and NAT enabled later."
+      "min_quality": 52,
+      "explanation_words": {
+        "min": 45,
+        "max": 150
+      },
+      "notes": "GATE pattern: 4-option MCQ, numerical and match-list items; multi-select and numeric entry are disabled in this build so all items use the objective 4-option shape."
     },
     {
       "id": "school-6-8",
@@ -260,54 +503,111 @@
       "words_per_mcq": 90,
       "options_count": 4,
       "grounding": "S",
-      "formats": {"single_best": 0.85, "assertion_reason": 0.05, "case_passage": 0.10},
-      "cognitive": {"recall": 0.25, "conceptual": 0.40, "application": 0.25, "analysis": 0.10},
-      "difficulty": {"easy": 0.45, "medium": 0.40, "hard": 0.15},
+      "formats": {
+        "single_best": 0.8,
+        "assertion_reason": 0.05,
+        "case_passage": 0.15
+      },
+      "cognitive": {
+        "recall": 0.35,
+        "conceptual": 0.35,
+        "application": 0.2,
+        "analysis": 0.1
+      },
+      "difficulty": {
+        "easy": 0.45,
+        "medium": 0.4,
+        "hard": 0.15
+      },
       "directives": [
-        "Use age-appropriate language and avoid trick or negative wording.",
-        "Keep explanations simple and short."
+        "Use age-appropriate language and avoid trick or negative wording; keep every item answerable from the source.",
+        "Use simple direct questions, short case prompts and occasional assertion-reason items; no negative marking.",
+        "Keep explanations short and in two or three simple steps."
       ],
-      "min_quality": 40,
-      "explanation_words": {"min": 20, "max": 65},
-      "notes": "Foundational competency-based style."
+      "min_quality": 45,
+      "explanation_words": {
+        "min": 25,
+        "max": 80
+      },
+      "notes": "School Class 6-8 pattern: age-appropriate 4-option MCQs with simple competency and case prompts; no negative marking."
     },
     {
       "id": "school-9-10",
-      "label": "School Class 9-10",
+      "label": "School Board Class 9-10",
       "category": "school",
       "level": "high_school",
       "words_per_mcq": 105,
       "options_count": 4,
       "grounding": "S+",
-      "formats": {"single_best": 0.75, "assertion_reason": 0.08, "case_passage": 0.17},
-      "cognitive": {"recall": 0.20, "conceptual": 0.35, "application": 0.30, "analysis": 0.15},
-      "difficulty": {"easy": 0.35, "medium": 0.45, "hard": 0.20},
+      "formats": {
+        "single_best": 0.6,
+        "assertion_reason": 0.12,
+        "case_passage": 0.16,
+        "match_list": 0.06,
+        "statement_based": 0.06
+      },
+      "cognitive": {
+        "recall": 0.25,
+        "conceptual": 0.35,
+        "application": 0.25,
+        "analysis": 0.15
+      },
+      "difficulty": {
+        "easy": 0.3,
+        "medium": 0.45,
+        "hard": 0.25
+      },
       "directives": [
-        "Emphasize competency and case-based thinking.",
-        "Keep explanations stepwise."
+        "CBSE and State board Class 9-10 papers use 4 options (A to D) without negative marking; write one clear single-best answer.",
+        "Mix direct competency questions, assertion-reason items with the standard four options, match-list items and short case or source prompts.",
+        "Keep every case, table or passage short and self-contained inside the question; do not include internal choice OR options.",
+        "Use stepwise explanations with source terminology and avoid outside facts."
       ],
-      "min_quality": 45,
-      "explanation_words": {"min": 30, "max": 95},
-      "notes": "CBSE competency-focused style."
+      "min_quality": 48,
+      "explanation_words": {
+        "min": 35,
+        "max": 110
+      },
+      "notes": "CBSE and State board Class 9-10 pattern from official CBSE 2025-26 sample papers: 4-option MCQs, assertion-reason, match and competency or case prompts; no negative marking."
     },
     {
       "id": "school-11-12",
-      "label": "School Class 11-12",
+      "label": "School Board Class 11-12",
       "category": "school",
       "level": "senior_secondary",
       "words_per_mcq": 115,
       "options_count": 4,
       "grounding": "S+",
-      "formats": {"single_best": 0.75, "assertion_reason": 0.10, "case_passage": 0.15},
-      "cognitive": {"recall": 0.15, "conceptual": 0.35, "application": 0.35, "analysis": 0.15},
-      "difficulty": {"easy": 0.25, "medium": 0.45, "hard": 0.30},
+      "formats": {
+        "single_best": 0.6,
+        "assertion_reason": 0.15,
+        "case_passage": 0.13,
+        "match_list": 0.07,
+        "statement_based": 0.05
+      },
+      "cognitive": {
+        "recall": 0.2,
+        "conceptual": 0.3,
+        "application": 0.3,
+        "analysis": 0.2
+      },
+      "difficulty": {
+        "easy": 0.25,
+        "medium": 0.45,
+        "hard": 0.3
+      },
       "directives": [
-        "Favor higher-order application and analysis.",
-        "Keep explanations stepwise with source terminology."
+        "CBSE and State board Class 11-12 papers use 4 options (A to D) without negative marking; write one clearly best answer.",
+        "Use direct application MCQs, assertion-reason items with the standard four options, match lists and short case or source-based prompts.",
+        "Keep every case or source prompt compact and self-contained; do not include internal choice OR options.",
+        "Keep explanations stepwise with precise source terminology and no outside facts."
       ],
-      "min_quality": 45,
-      "explanation_words": {"min": 40, "max": 115},
-      "notes": "CBSE senior secondary competency style."
+      "min_quality": 50,
+      "explanation_words": {
+        "min": 40,
+        "max": 120
+      },
+      "notes": "CBSE and State board Class 11-12 pattern from official CBSE 2025-26 sample papers: 4-option MCQs, assertion-reason, match and case or source prompts; no negative marking."
     },
     {
       "id": "professional-cert",
@@ -317,16 +617,110 @@
       "words_per_mcq": 140,
       "options_count": 4,
       "grounding": "S",
-      "formats": {"single_best": 0.85, "case_passage": 0.10, "exception_negative": 0.05},
-      "cognitive": {"recall": 0.10, "conceptual": 0.30, "application": 0.45, "analysis": 0.15},
-      "difficulty": {"easy": 0.25, "medium": 0.50, "hard": 0.25},
+      "formats": {
+        "single_best": 0.78,
+        "case_passage": 0.14,
+        "exception_negative": 0.08
+      },
+      "cognitive": {
+        "recall": 0.1,
+        "conceptual": 0.25,
+        "application": 0.4,
+        "analysis": 0.25
+      },
+      "difficulty": {
+        "easy": 0.2,
+        "medium": 0.5,
+        "hard": 0.3
+      },
       "directives": [
-        "Use scenario stems such as most appropriate next action.",
-        "Distractors should be plausible but non-compliant with the source."
+        "Use scenario stems such as the most appropriate next action; distractors should be plausible but non-compliant with the source.",
+        "Use exception or NOT questions only when the format is exception_negative and the rule is explicit in the source.",
+        "Keep scenarios short, self-contained and free of outside facts."
       ],
-      "min_quality": 45,
-      "explanation_words": {"min": 40, "max": 125},
-      "notes": "Generic certification and compliance exams."
+      "min_quality": 50,
+      "explanation_words": {
+        "min": 40,
+        "max": 130
+      },
+      "notes": "Professional certification pattern: scenario-based 4-option single-best items with occasional exception questions and concise rationale."
+    },
+    {
+      "id": "defence-cds-nda",
+      "label": "Defence - CDS / NDA / AFCAT",
+      "category": "defence",
+      "level": "10+2 and graduate",
+      "words_per_mcq": 100,
+      "options_count": 4,
+      "grounding": "S",
+      "formats": {
+        "single_best": 0.5,
+        "statement_based": 0.32,
+        "match_list": 0.1,
+        "sequence_order": 0.05,
+        "exception_negative": 0.03
+      },
+      "cognitive": {
+        "recall": 0.35,
+        "conceptual": 0.35,
+        "application": 0.2,
+        "analysis": 0.1
+      },
+      "difficulty": {
+        "easy": 0.3,
+        "medium": 0.45,
+        "hard": 0.25
+      },
+      "directives": [
+        "CDS GK and NDA GAT use 4 options and one-third negative marking; write crisp objective items with one clearly best answer.",
+        "Use statement sets, match lists and order items alongside direct factual questions from the source.",
+        "Test English, general knowledge, science and current affairs only when the supplied source supports them.",
+        "Keep explanations short: name the correct fact and the near-miss trap in each distractor."
+      ],
+      "min_quality": 50,
+      "explanation_words": {
+        "min": 35,
+        "max": 110
+      },
+      "notes": "Defence CDS GK and NDA GAT pattern from official UPSC 2026 papers: 4 options, one-third negative marking; direct, statement, match and order formats."
+    },
+    {
+      "id": "teaching-ctet-tet",
+      "label": "Teaching - CTET / State TET",
+      "category": "teaching",
+      "level": "graduate",
+      "words_per_mcq": 85,
+      "options_count": 4,
+      "grounding": "S",
+      "formats": {
+        "single_best": 0.52,
+        "assertion_reason": 0.16,
+        "case_passage": 0.22,
+        "statement_based": 0.1
+      },
+      "cognitive": {
+        "recall": 0.2,
+        "conceptual": 0.35,
+        "application": 0.3,
+        "analysis": 0.15
+      },
+      "difficulty": {
+        "easy": 0.3,
+        "medium": 0.45,
+        "hard": 0.25
+      },
+      "directives": [
+        "CTET and State TET use 150 compulsory 4-option MCQs with no negative marking; keep items clear and classroom-focused.",
+        "Favor teacher-practice scenarios: what a teacher observes, plans or should do next in an inclusive classroom.",
+        "Use assertion-reason and two-statement sets in the style of CTET child development and pedagogy questions.",
+        "Stay within the supplied source; do not import outside theorists, schemes or current affairs."
+      ],
+      "min_quality": 48,
+      "explanation_words": {
+        "min": 35,
+        "max": 110
+      },
+      "notes": "Teaching CTET and State TET pattern from official CTET Dec 2024 Paper I: 150 compulsory 4-option MCQs, no negative marking; child development, pedagogy, language, maths and EVS with classroom scenarios and assertion-reason sets."
     },
     {
       "id": "custom",
@@ -336,15 +730,33 @@
       "words_per_mcq": 140,
       "options_count": 4,
       "grounding": "S",
-      "formats": {"single_best": 0.85, "assertion_reason": 0.05, "case_passage": 0.10},
-      "cognitive": {"recall": 0.25, "conceptual": 0.35, "application": 0.25, "analysis": 0.15},
-      "difficulty": {"easy": 0.30, "medium": 0.50, "hard": 0.20},
+      "formats": {
+        "single_best": 0.85,
+        "assertion_reason": 0.05,
+        "case_passage": 0.1
+      },
+      "cognitive": {
+        "recall": 0.25,
+        "conceptual": 0.3,
+        "application": 0.25,
+        "analysis": 0.2
+      },
+      "difficulty": {
+        "easy": 0.25,
+        "medium": 0.5,
+        "hard": 0.25
+      },
       "directives": [
-        "Use clear, unambiguous single-best-answer items grounded strictly in the source."
+        "Use clear, unambiguous single-best-answer items grounded strictly in the source.",
+        "Keep stems compact and options parallel; add short case or assertion-reason items only when the target format asks for them.",
+        "Explain why the correct option is right and why each distractor is wrong."
       ],
       "min_quality": 45,
-      "explanation_words": {"min": 30, "max": 110},
-      "notes": "Fallback profile; every field can be tailored later."
+      "explanation_words": {
+        "min": 30,
+        "max": 120
+      },
+      "notes": "Custom profile for any source material: direct 4-option single-best items with short case and assertion-reason variants."
     }
   ]
 }

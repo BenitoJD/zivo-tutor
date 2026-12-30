@@ -43,7 +43,7 @@ def _norm_option(value: Any) -> str:
 
 
 def validate_single_best(item: Dict[str, Any], *, option_count: int = 4,
-                         max_stem: int = 400, max_explanation: int = 900) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+                         max_stem: int = 700, max_explanation: int = 1500) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
     if not isinstance(item, dict):
         return None, "item_not_object"
     question = _clean_text(item.get("question") or item.get("prompt"), max_stem)
@@ -75,7 +75,7 @@ def validate_single_best(item: Dict[str, Any], *, option_count: int = 4,
 
 
 def validate_assertion_reason(item: Dict[str, Any], *, option_count: int = 4,
-                              max_stem: int = 500, max_explanation: int = 900) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+                              max_stem: int = 800, max_explanation: int = 1500) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
     if int(option_count) != 4:
         return None, "assertion_reason_requires_four_options"
     clean, err = validate_single_best(item, option_count=4, max_stem=max_stem,
@@ -94,14 +94,16 @@ class FormatSpec:
     validator: Optional[Callable[..., Tuple[Optional[Dict[str, Any]], Optional[str]]]]
     shuffle_options: bool = True
     future_prefix: bool = False
+    max_stem: int = 700
 
     def validate(self, item: Dict[str, Any], *, option_count: int = 4,
-                 max_stem: int = 400, max_explanation: int = 900) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+                 max_stem: Optional[int] = None, max_explanation: int = 1500) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
         if not self.enabled or self.validator is None:
             return None, "format_disabled"
         if self.option_count_required is not None:
             option_count = self.option_count_required
-        return self.validator(item, option_count=option_count, max_stem=max_stem,
+        limit = int(max_stem) if max_stem is not None else int(self.max_stem)
+        return self.validator(item, option_count=option_count, max_stem=limit,
                               max_explanation=max_explanation)
 
 
@@ -109,22 +111,57 @@ FORMAT_REGISTRY: Dict[str, FormatSpec] = {
     "single_best": FormatSpec(
         id="single_best", label="Single best answer MCQ", enabled=True,
         option_count_required=None, validator=validate_single_best, shuffle_options=True,
+        max_stem=700,
     ),
     "assertion_reason": FormatSpec(
         id="assertion_reason", label="Assertion and reason", enabled=True,
         option_count_required=4, validator=validate_assertion_reason, shuffle_options=False,
+        max_stem=800,
     ),
-    # Schema-ready future formats. They are registered so profiles can express an
-    # exam blueprint today; capability filtering excludes them until enabled.
-    "statement_based": FormatSpec("statement_based", "Statement based MCQ", False, None, None, True),
-    "match_list": FormatSpec("match_list", "Match the list", False, None, None, True),
-    "sequence_order": FormatSpec("sequence_order", "Sequence or chronological order", False, None, None, False),
-    "exception_negative": FormatSpec("exception_negative", "Exception or NOT question", False, None, None, True),
-    "case_passage": FormatSpec("case_passage", "Case or passage set", False, None, None, False),
-    "numerical_calculation": FormatSpec("numerical_calculation", "Numerical calculation", False, None, None, True),
-    "numerical_entry": FormatSpec("numerical_entry", "Numerical entry", False, None, None, False),
-    "data_interpretation": FormatSpec("data_interpretation", "Data interpretation", False, None, None, True),
-    "multi_select": FormatSpec("multi_select", "Multiple select", False, None, None, False),
+    # Exam-paper formats that share the single-best answer shape. Statement,
+    # match and sequence items keep their authored option order; scenario,
+    # numerical and data items can be shuffled like direct MCQs.
+    "statement_based": FormatSpec(
+        id="statement_based", label="Statement based MCQ", enabled=True,
+        option_count_required=None, validator=validate_single_best, shuffle_options=False,
+        max_stem=1000,
+    ),
+    "match_list": FormatSpec(
+        id="match_list", label="Match the list", enabled=True,
+        option_count_required=None, validator=validate_single_best, shuffle_options=False,
+        max_stem=1000,
+    ),
+    "sequence_order": FormatSpec(
+        id="sequence_order", label="Sequence or chronological order", enabled=True,
+        option_count_required=None, validator=validate_single_best, shuffle_options=False,
+        max_stem=800,
+    ),
+    "exception_negative": FormatSpec(
+        id="exception_negative", label="Exception or NOT question", enabled=True,
+        option_count_required=None, validator=validate_single_best, shuffle_options=True,
+        max_stem=700,
+    ),
+    "case_passage": FormatSpec(
+        id="case_passage", label="Case or passage set", enabled=True,
+        option_count_required=None, validator=validate_single_best, shuffle_options=True,
+        max_stem=1200,
+    ),
+    "numerical_calculation": FormatSpec(
+        id="numerical_calculation", label="Numerical calculation", enabled=True,
+        option_count_required=None, validator=validate_single_best, shuffle_options=True,
+        max_stem=700,
+    ),
+    "numerical_entry": FormatSpec(
+        "numerical_entry", "Numerical entry", False, None, None, False,
+    ),
+    "data_interpretation": FormatSpec(
+        id="data_interpretation", label="Data interpretation", enabled=True,
+        option_count_required=None, validator=validate_single_best, shuffle_options=True,
+        max_stem=1000,
+    ),
+    "multi_select": FormatSpec(
+        "multi_select", "Multiple select", False, None, None, False,
+    ),
 }
 
 
@@ -141,8 +178,8 @@ def enabled_format_ids() -> List[str]:
 
 
 def validate_item(item: Dict[str, Any], format_id: Any = "single_best", *,
-                  option_count: int = 4, max_stem: int = 400,
-                  max_explanation: int = 900) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+                  option_count: int = 4, max_stem: Optional[int] = None,
+                  max_explanation: int = 1500) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
     spec = get_format(format_id)
     if spec is None:
         return None, "unknown_format"

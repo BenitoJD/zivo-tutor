@@ -77,9 +77,10 @@ class MCQStudioFrontendTests(unittest.TestCase):
 class PureCoreTests(unittest.TestCase):
     def test_profiles_and_formats(self):
         profiles = exam_profiles.catalog()
-        self.assertGreaterEqual(len(profiles), 18)
+        self.assertGreaterEqual(len(profiles), 20)
         ids = {p["id"] for p in profiles}
-        for needed in ("upsc-cse-prelims", "neet-ug", "jee-main", "banking-po-prelims", "school-9-10", "custom"):
+        for needed in ("upsc-cse-prelims", "neet-ug", "jee-main", "banking-po-prelims",
+                       "school-9-10", "defence-cds-nda", "teaching-ctet-tet", "custom"):
             self.assertIn(needed, ids)
         banking = exam_profiles.load_profile("banking-po-prelims")
         self.assertEqual(banking["options_count"], 5)
@@ -96,6 +97,34 @@ class PureCoreTests(unittest.TestCase):
             "multi_select")
         self.assertIsNone(bad)
         self.assertEqual(err, "format_disabled")
+        # Real paper formats used by government exams and school boards are enabled.
+        for fid in ("statement_based", "match_list", "sequence_order", "exception_negative",
+                    "case_passage", "numerical_calculation", "data_interpretation"):
+            self.assertTrue(mcq_formats.get_format(fid).enabled, fid)
+        upsc = exam_profiles.load_profile("upsc-cse-prelims")
+        self.assertGreaterEqual(upsc["formats"]["statement_based"], 0.5)
+        long_stem = (
+            "Consider the following statements: "
+            + ("1. Photosynthesis converts light energy into chemical energy in chloroplasts. " * 5)
+            + "Which of the statements given above is/are correct?"
+        )
+        self.assertGreater(len(long_stem), 400)
+        clean_long, err = mcq_formats.validate_item(
+            {"question": long_stem, "options": ["1 only", "2 only", "Both 1 and 2", "Neither 1 nor 2"],
+             "answer": 0, "explanation": "Statement 1 follows the source."},
+            "statement_based", option_count=4)
+        self.assertIsNone(err)
+        self.assertEqual(len(clean_long["question"]), len(long_stem))
+        clean_ar, err = mcq_formats.validate_item(
+            {"question": "Assertion (A): A. Reason (R): R.",
+             "options": [
+                 "Both A and R are true and R is the correct explanation of A",
+                 "Both A and R are true but R is not the correct explanation of A",
+                 "A is true but R is false", "A is false but R is true"],
+             "answer": 0, "explanation": "Because."},
+            "assertion_reason", option_count=4)
+        self.assertIsNone(err)
+        self.assertEqual(len(clean_ar["options"]), 4)
 
     def test_capacity_and_allocation(self):
         prof = exam_profiles.load_profile("neet-ug")
@@ -113,6 +142,13 @@ class PureCoreTests(unittest.TestCase):
         self.assertEqual(sum(b["target"] for b in batches), 13)
         self.assertEqual(len(mcq_studio.blueprint_targets(prof, 10)["formats"]), 2)
         self.assertEqual(sum(mcq_studio.blueprint_targets(prof, 10)["formats"].values()), 10)
+        # Salt rotates only tie-break order; dominant formats keep their share.
+        teach = exam_profiles.load_profile("teaching-ctet-tet")
+        for salt in ("live-teaching", "chunk-a", "chunk-b"):
+            counts = mcq_studio.blueprint_targets(teach, 5, salt=salt)["formats"]
+            self.assertEqual(sum(counts.values()), 5)
+            self.assertGreaterEqual(counts["single_best"], 2)
+            self.assertLessEqual(max(counts.values()), 3)
 
     def test_prompt_parse_grounding_and_selection(self):
         prof = exam_profiles.load_profile("custom")
@@ -140,6 +176,60 @@ class PureCoreTests(unittest.TestCase):
         self.assertEqual(len(sel["items"]), 2)
         self.assertEqual(sum(sel["report"]["answer_distribution"].values()), 2)
         self.assertLessEqual(max(sel["report"]["answer_distribution"].values()), 1)
+        # Prompt carries profile format notes and only positive quota keys.
+        upsc = exam_profiles.load_profile("upsc-cse-prelims")
+        upsc_prompt = mcq_studio.build_chunk_prompt(
+            chunk, upsc, 4, nonce="nonce456",
+            blueprint={"formats": {"single_best": 1, "statement_based": 2, "match_list": 1},
+                       "cognitive": {"conceptual": 2, "application": 2},
+                       "difficulty": {"medium": 2, "hard": 2}})
+        self.assertIn("FORMAT NOTES:", upsc_prompt)
+        self.assertIn("statement_based:", upsc_prompt)
+        self.assertIn("match_list:", upsc_prompt)
+        self.assertIn('"single_best": 1', upsc_prompt)
+        self.assertIn("EXAM AUTHENTICITY:", upsc_prompt)
+        self.assertIn("Assertion (A) and Reason (R)", mcq_studio.MCQ_STUDIO_SYSTEM)
+        self.assertIn("List-I/List-II", mcq_studio.MCQ_STUDIO_SYSTEM)
+        # Statement, match and sequence items keep their authored option order.
+        fixed_item = {
+            "kind": "quiz", "question": "Which statement is correct?",
+            "options": ["1 only", "2 only", "Both 1 and 2", "Neither 1 nor 2"],
+            "answer": 1, "explanation": "Statement 2 follows the source.",
+            "question_format": "statement_based", "fingerprint": "fp-statement",
+        }
+        fixed = mcq_studio.select_items([fixed_item], 1, upsc, seed="fixed")
+        self.assertEqual(fixed["items"][0]["options"],
+                         ["1 only", "2 only", "Both 1 and 2", "Neither 1 nor 2"])
+        self.assertEqual(fixed["items"][0]["answer"], 1)
+
+    def test_exception_negative_format_allows_negative_stem(self):
+        prof = exam_profiles.load_profile("professional-cert")
+        chunk = {"chunk_id": "c1", "text": GOOD_TEXT, "kind": "prose",
+                 "primary_locator": {"page": 1}, "provenance": []}
+        item = {
+            "concept_id": "c1",
+            "question": "Which of the following is NOT mentioned as an energy form in the source?",
+            "options": ["Light energy", "Chemical energy", "Sound energy", "Kinetic energy"],
+            "answer": 2,
+            "explanation": "The source mentions light energy and chemical energy but does not mention sound energy.",
+            "topic": "Biology", "difficulty": "easy", "question_format": "exception_negative",
+            "cognitive_level": "recall", "source_quote": GOOD_QUOTE,
+        }
+        parsed = mcq_studio.parse_chunk_reply(json.dumps({"concepts": [], "items": [item]}), chunk, prof)
+        self.assertEqual(len(parsed["items"]), 1, parsed)
+        self.assertEqual(parsed["items"][0]["question_format"], "exception_negative")
+        single_item = dict(item)
+        single_item["question_format"] = "single_best"
+        rejected = mcq_studio.parse_chunk_reply(json.dumps({"concepts": [], "items": [single_item]}), chunk, prof)
+        self.assertEqual(rejected["items"], [])
+        self.assertIn("negative_stem", rejected["errors"])
+        labeled = dict(item)
+        labeled["question_format"] = "single_best"
+        labeled["question"] = "Which energy form is produced during photosynthesis?"
+        labeled["explanation"] = "Option A is correct because light energy is transformed into chemical energy."
+        labeled_res = mcq_studio.parse_chunk_reply(json.dumps({"concepts": [], "items": [labeled]}), chunk, prof)
+        self.assertEqual(labeled_res["items"], [])
+        self.assertIn("option_label_reference", labeled_res["errors"])
 
 
 class ContentMapTests(unittest.TestCase):

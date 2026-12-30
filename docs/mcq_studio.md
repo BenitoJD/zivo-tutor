@@ -7,13 +7,21 @@ Bulk, exam-aware MCQ generation from uploaded or pasted study material.
 - `content_map.py`: builds offset-accurate Content Maps (pages, slides, sheets, sections, timestamps)
   and resolves scopes into frozen text chunks. Maps are cached in `document_structures` keyed by
   the stored text hash and invalidated on document edits.
-- `exam_profiles.py` + `exam_profiles/catalog.json`: versioned exam blueprint data with a digest.
-  Unknown profiles fail explicitly; Custom is a normal validated profile.
-- `mcq_formats.py`: question format registry. `single_best` (4 options, or 5 for banking profiles)
-  and fixed-order `assertion_reason` are enabled; future formats are registered placeholders.
+- `exam_profiles.py` + `exam_profiles/catalog.json`: versioned blueprint data for 20 profiles with a digest.
+  Unknown profiles fail explicitly; Custom is a normal validated profile. The catalog now includes
+  `defence-cds-nda` and `teaching-ctet-tet` alongside the existing school, government, banking,
+  railway, entrance and professional profiles.
+- `mcq_formats.py`: question format registry. `single_best`, fixed-order `assertion_reason` and the
+  exam-paper single-best formats `statement_based`, `match_list`, `sequence_order`,
+  `exception_negative`, `case_passage`, `numerical_calculation` and `data_interpretation` are enabled.
+  `multi_select` and `numerical_entry` remain registered placeholders until bank and grader support
+  their answer shapes.
 - `mcq_studio.py`: pure engine for capacity estimation, count allocation, prompt rendering,
   JSON reply validation, source-quote grounding, quality scoring, near-duplicate detection and
-  deterministic selection with answer-index balancing.
+  deterministic selection with answer-index balancing. The authoring prompt is informed by the
+  official question papers studied in `docs/mcq_question_paper_research.md`: statement sets,
+  match lists, assertion-reason, order, case, numerical and data formats, explicit format and
+  cognitive quotas, content-based explanations, and distractor rules drawn from real papers.
 - `mcq_jobs.py`: `mcq_generate` background handler. Payload is `{"pack_id": n}`; the frozen plan,
   chunks, checkpoints and usage live in `quiz_packs.meta` and `mcq_job_batches`.
 - `feature_mcq.py`: authenticated HTTP routes (priority 45, flag `ZIVO_MCQ_BULK`, default on).
