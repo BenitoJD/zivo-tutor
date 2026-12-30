@@ -32,7 +32,8 @@
   function supported() {
     try {
       return typeof WebAssembly === 'object' && typeof Worker !== 'undefined'
-        && typeof fetch === 'function' && typeof TextDecoder !== 'undefined';
+        && typeof fetch === 'function' && typeof TextDecoder !== 'undefined'
+        && typeof (window.AudioContext || window.webkitAudioContext) === 'function';
     } catch (e) { return false; }
   }
 

@@ -130,6 +130,8 @@ class ClientAsrWiringTests(unittest.TestCase):
         self.assertIn("new Worker('/features/tinyasr_worker.js')", live)
         self.assertIn("tinyasr_session_new", worker)
         self.assertIn("tinyasr_file_new", worker)
+        self.assertIn("downloadModelOnce", worker)
+        self.assertIn("attempt >= 3", worker)
         self.assertIn("transcribeBlob", live)
         # Voice lab recorder, learning voice recorder and language drills use the blob API first.
         voice_lab = index[index.index("async function toggleVoiceCapture"):]

@@ -1305,8 +1305,8 @@
             submitDrill({ learner_text: text, duration_sec: Math.max(0.25, Number((tr && tr.duration_sec) || 0) || 0) });
           }).catch(function () {
             drillState.busy = false;
+            drillState.status = 'Could not transcribe that recording on this device. Try again.';
             renderDrillState();
-            fallbackServer();
           });
         } else {
           fallbackServer();

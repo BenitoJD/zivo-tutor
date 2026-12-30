@@ -15541,14 +15541,18 @@ async function sendBlobTurn(blob, thinkingRow) {
   if (state !== 'thinking') { dismissThinking(thinkingRow); return { ok: false, stale: true }; }
   if (!blob || blob.size < 1200) { dismissThinking(thinkingRow); toast('That was too short. Try again.'); setState('idle'); updateVoiceControls(); restoreWelcomeIfEmpty(); return { ok: false, empty: true }; }
   const qref = takePendingSelectionQuote();
-  let localTr = null;
   if (window.ZivoTinyASR && ZivoTinyASR.supported()) {
+    let localTr = null;
     try {
       localTr = await ZivoTinyASR.transcribeBlob(blob, tinyVoiceLang());
     } catch (e) { console.warn('TinyASR blob transcription failed', e); }
-  }
-  if (localTr && localTr.ok && String(localTr.text || '').trim()) {
-    const text = String(localTr.text || '').replace(/\s+/g, ' ').trim();
+    const text = String((localTr && localTr.text) || '').replace(/\s+/g, ' ').trim();
+    if (!text) {
+      dismissThinking(thinkingRow);
+      toast('I didn’t catch that on this device. Try again.');
+      if (state === 'thinking') { setState('idle'); updateVoiceControls(); restoreWelcomeIfEmpty(); }
+      return { ok: false, empty: true };
+    }
     const handled = await tryLocalVoiceCommand(text);
     if (handled) {
       dismissThinking(thinkingRow);
@@ -16758,21 +16762,21 @@ async function toggleVoiceCapture(kind, onDone) {
       if (document.body.dataset.page === 'speaking') renderSpeakingPage();
       try { const ov = $('voiceQuizOverlay'); if (ov && !ov.hidden) renderVoiceQuizOverlay(); } catch (e) {}
       try {
-        let usedLocal = false;
         if (window.ZivoTinyASR && ZivoTinyASR.supported()) {
           try {
             toast('Transcribing on-device…');
             const tr = await ZivoTinyASR.transcribeBlob(blob, voiceLabLangFor(kind));
             const text = String((tr && tr.text) || '').replace(/\s+/g, ' ').trim();
-            if (!text) throw new Error('No words captured.');
-            usedLocal = true;
+            if (!text) { toast('I didn’t catch that. Try again.'); return; }
             await onDone(text, Number((tr && tr.duration_sec) || dur) || dur, '', true);
-          } catch (e) { console.warn('TinyASR capture transcription failed', e); }
+          } catch (e) {
+            console.warn('TinyASR capture transcription failed', e);
+            toast('Could not transcribe that recording on this device. Try again.');
+          }
+          return;
         }
-        if (!usedLocal) {
-          const b64 = await blobToBase64(blob);
-          await onDone(b64, dur, blob.type || 'audio/webm');
-        }
+        const b64 = await blobToBase64(blob);
+        await onDone(b64, dur, blob.type || 'audio/webm');
       } catch (e) { toast('Could not process that recording.'); }
     };
     rec.start();

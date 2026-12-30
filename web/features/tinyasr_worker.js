@@ -119,11 +119,7 @@ function initWorker() {
     });
   });
 }
-function loadModel(file) {
-  if (models[file]) {
-    postMessage({ type: 'loaded', file: file });
-    return Promise.resolve();
-  }
+function downloadModelOnce(file) {
   return fetch(ASSET + encodeURIComponent(file)).then(function (r) {
     if (!r.ok) throw new Error(file + ': HTTP ' + r.status);
     var total = Number(r.headers.get('content-length') || 0);
@@ -151,9 +147,22 @@ function loadModel(file) {
       postMessage({ type: 'progress', file: file, loaded: buf.byteLength, total: total || buf.byteLength });
       return buf;
     });
-  }).then(function (buf) {
+  });
+}
+function waitMs(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+function loadModel(file, attempt) {
+  attempt = attempt || 1;
+  if (models[file]) {
+    postMessage({ type: 'loaded', file: file });
+    return Promise.resolve();
+  }
+  return downloadModelOnce(file).then(function (buf) {
     loadModelData(file, buf);
     postMessage({ type: 'loaded', file: file });
+  }, function (err) {
+    if (attempt >= 3) throw err;
+    postMessage({ type: 'progress', file: file, loaded: 0, total: 0, retry: attempt });
+    return waitMs(600 * attempt).then(function () { return loadModel(file, attempt + 1); });
   });
 }
 function handleFile(m) {
