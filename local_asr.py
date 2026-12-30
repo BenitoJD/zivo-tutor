@@ -116,6 +116,44 @@ def models_dir() -> str:
     return os.path.join(runtime_dir(), "models")
 
 
+def web_dir() -> str:
+    """Directory holding browser WASM builds of TinyASR (built/fetched by setup)."""
+    override = _env("ZIVO_TINYASR_WEB_DIR")
+    if override:
+        return override
+    return os.path.join(runtime_dir(), "web")
+
+
+# Strict allowlist for the browser asset route; never expose arbitrary files.
+_CLIENT_ASSETS = {
+    "tinyasr.wasm": ("web", "tinyasr.wasm"),
+    "tinyasr-relaxed.wasm": ("web", "tinyasr-relaxed.wasm"),
+    "silero_vad.onnx": ("model", "silero_vad.onnx"),
+    "tinypar.tpar": ("model", "tinypar.tpar"),
+    "en-es-it-pt.tzf": ("model", "en-es-it-pt.tzf"),
+    "hi-mr-ur.tzf": ("model", "hi-mr-ur.tzf"),
+}
+
+
+def client_asset_path(name: str) -> Optional[str]:
+    """Resolve one whitelisted browser asset (WASM build or model) on disk."""
+    entry = _CLIENT_ASSETS.get(str(name or "").strip())
+    if not entry:
+        return None
+    kind, filename = entry
+    if kind == "model":
+        return _materialize(filename)
+    candidates = [
+        os.path.join(web_dir(), filename),
+        # Local dev fallback when only scripts/setup_tinyasr.sh's source checkout exists.
+        os.path.join(runtime_dir(), "src", "web", filename),
+    ]
+    for path in candidates:
+        if os.path.isfile(path) and os.path.getsize(path) > 0:
+            return path
+    return None
+
+
 def lib_candidates() -> List[str]:
     override = _env("ZIVO_TINYASR_LIB")
     if override:

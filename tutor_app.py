@@ -3500,6 +3500,8 @@ class H(BaseHTTPRequestHandler):
         self._serve_site_file(resolved, 200)
     def _serve_public_asset(self, path):
         """Serve static web assets, feature modules, locales, icons and vendored KaTeX."""
+        if path == '/api/tinyasr/asset':
+            self._serve_tinyasr_asset(); return True
         if path.startswith('/features/'):
             rel = unquote(path[len('/features/'):])
             if (not re.fullmatch(r'[A-Za-z0-9_./-]{1,120}', rel) or '..' in rel or '\\' in rel
@@ -5429,7 +5431,7 @@ class H(BaseHTTPRequestHandler):
                         'latest': backups[0] if backups else None},
             'retention': retention,
             'leaves_mac': [
-                {'what': 'On-device speech recognition (TinyASR) and cloud speech synthesis (DeepInfra Xiaomi MiMo TTS)', 'when': 'voice transcription runs locally on this server and is never sent to an ASR API; reply text goes to DeepInfra only when spoken audio is synthesized'},
+                {'what': 'In-browser speech recognition (TinyASR WebAssembly) and cloud speech synthesis (DeepInfra Xiaomi MiMo TTS)', 'when': 'live and recorded voice is transcribed inside your browser so microphone audio stays on your device; uploaded audio lessons are transcribed locally on the server with TinyASR; reply text goes to DeepInfra only when spoken audio is synthesized'},
                 {'what': 'Pi tutor, writing/quiz/hint and diagram model calls', 'when': 'when you ask Zivo, run a writing review, generate study aids or diagrams; the text needed for the task goes to the selected LLM provider'},
                 {'what': 'Web research pages', 'when': 'only when Pi chooses the web_research tool for a question'},
                 {'what': 'Google sign-in', 'when': 'only when you choose Sign in with Google; Google verifies your identity and returns your email and profile'},
@@ -5734,6 +5736,46 @@ class H(BaseHTTPRequestHandler):
         if not getattr(self, '_head_only', False):
             self.wfile.write(body)
 
+    def _serve_tinyasr_asset(self):
+        """Stream a whitelisted on-device TinyASR browser asset (WASM build or model file)."""
+        q = parse_qs(urlparse(self.path).query)
+        name = (q.get('name') or [''])[0].strip()
+        path = local_asr.client_asset_path(name)
+        if not path:
+            self._send(404, {'ok': False, 'error': 'not found'}); return
+        try:
+            st = os.stat(path)
+        except OSError:
+            self._send(404, {'ok': False, 'error': 'not found'}); return
+        ctype = 'application/wasm' if name.endswith('.wasm') else 'application/octet-stream'
+        etag = '"%d-%d"' % (int(st.st_mtime), int(st.st_size))
+        inm = str(self.headers.get('If-None-Match') or '') if getattr(self, 'headers', None) is not None else ''
+        if _etag_matches(inm, etag):
+            self.send_response(304)
+            self.send_header('ETag', etag)
+            self.send_header('Cache-Control', 'public, max-age=86400')
+            _emit_security_headers(self)
+            self.end_headers()
+            return
+        self.send_response(200)
+        self.send_header('Content-Type', ctype)
+        self.send_header('Content-Length', str(int(st.st_size)))
+        self.send_header('Cache-Control', 'public, max-age=86400')
+        self.send_header('ETag', etag)
+        _emit_security_headers(self)
+        self.end_headers()
+        if getattr(self, '_head_only', False):
+            return
+        try:
+            with open(path, 'rb') as fh:
+                while True:
+                    chunk = fh.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
     def _serve_web_file(self, file_path, ctype, *, cache='no-cache', extra_headers=None, status=200):
         p = Path(file_path)
         if not p.is_file():
@@ -5869,6 +5911,8 @@ class H(BaseHTTPRequestHandler):
             return True
         if path.startswith('/features/') or path.startswith('/site/') or path.startswith('/locales/') \
                 or path.startswith('/icons/') or path.startswith('/vendor/katex/'):
+            return True
+        if path == '/api/tinyasr/asset':
             return True
         if not google_auth.enabled() and not self._auth_unconfigured_external():
             return True

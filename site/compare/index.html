@@ -191,7 +191,7 @@
       <h1>Zivo vs. a chatbot or a <em>flashcard app.</em></h1>
       <p class="lead">General AI chat is broader. Flashcard apps are more portable. Zivo is built for one specific loop - studying with your own notes, by voice or text, with active checks, spaced review and a PostgreSQL workspace.</p>
       <div class="answer">
-        <p><strong>Zivo is a voice-first, documents-first AI tutor hosted at zivo.fyi that combines explanations, active recall and spaced review in one workspace.</strong> A general-purpose AI chat is the better choice for broad, casual questions across platforms; a dedicated flashcard app is better for mature mobile review and shared decks. Zivo fits when you want the whole learning loop in one place behind Google sign-in, with on-device TinyASR speech recognition, DeepInfra speech synthesis for replies and model calls through Pi.</p>
+        <p><strong>Zivo is a voice-first, documents-first AI tutor hosted at zivo.fyi that combines explanations, active recall and spaced review in one workspace.</strong> A general-purpose AI chat is the better choice for broad, casual questions across platforms; a dedicated flashcard app is better for mature mobile review and shared decks. Zivo fits when you want the whole learning loop in one place behind Google sign-in, with in-browser TinyASR WebAssembly speech recognition, DeepInfra speech synthesis for replies and model calls through Pi.</p>
       </div>
     </div>
   </section>
@@ -214,12 +214,12 @@
             </tr>
           </thead>
           <tbody>
-            <tr><th scope="row">Voice-first, live conversation</th><td>Varies by app; often tap-to-talk</td><td>Limited or absent</td><td class="col-zivo">Built in: live on-device TinyASR transcript, Xiaomi MiMo spoken replies, dictation pace log</td></tr>
+            <tr><th scope="row">Voice-first, live conversation</th><td>Varies by app; often tap-to-talk</td><td>Limited or absent</td><td class="col-zivo">Built in: live in-browser TinyASR WebAssembly transcript, Xiaomi MiMo spoken replies, dictation pace log</td></tr>
             <tr><th scope="row">Answers grounded in your documents</th><td>Often requires manual uploads or connectors</td><td>Cards are created from notes you write or import</td><td class="col-zivo">Documents-first: files attached to the chat are prioritized, named and searched on demand</td></tr>
             <tr><th scope="row">Active checks while learning</th><td>Usually prose answers; quizzes are an extra prompt</td><td>Recall is the core loop</td><td class="col-zivo">Quick checks, Spot-the-bug code reviews, study blocks and teach-back prompts</td></tr>
             <tr><th scope="row">Diagrams and visual study aids</th><td>Text-first; images vary by product</td><td>Usually simple card layouts</td><td class="col-zivo">Pi-redrawn diagrams plus flowcharts, mind maps, timelines, compare tables and more</td></tr>
             <tr><th scope="row">Spaced review of what you got wrong</th><td>Not native; you manage prompts yourself</td><td>Mature SRS scheduling and mobile review</td><td class="col-zivo">Learning Ledger + Review Queue with topic mixing, mastery map and server-graded checks</td></tr>
-            <tr><th scope="row">Speech, files and history handling</th><td>Typically cloud-hosted</td><td>Varies; decks often sync to an account</td><td class="col-zivo">Speech recognition runs on-device with TinyASR so audio stays on the Zivo server; reply text goes to DeepInfra for Xiaomi MiMo synthesis; model calls go via Pi to Command Code or OpenCode Go; OCR, parsing and PostgreSQL history stay in Zivo's per-account workspace on its server</td></tr>
+            <tr><th scope="row">Speech, files and history handling</th><td>Typically cloud-hosted</td><td>Varies; decks often sync to an account</td><td class="col-zivo">Speech recognition runs on-device in your browser with TinyASR WebAssembly so microphone audio stays on your device; reply text goes to DeepInfra for Xiaomi MiMo synthesis; model calls go via Pi to Command Code or OpenCode Go; OCR, parsing and PostgreSQL history stay in Zivo's per-account workspace on its server</td></tr>
             <tr><th scope="row">Works on multiple platforms</th><td>Usually yes, including phones</td><td>Usually iOS, Android and web</td><td class="col-zivo">Yes in a modern browser at zivo.fyi (desktop and mobile PWA)</td></tr>
             <tr><th scope="row">Account and setup</th><td>Sign-up is the norm</td><td>Sign-up is the norm for sync</td><td class="col-zivo">Google sign-in on zivo.fyi; no install needed, with an optional PWA install</td></tr>
           </tbody>
@@ -273,7 +273,7 @@
         </article>
         <article class="card">
           <h3>Offline-only or anonymous use</h3>
-          <p>Zivo needs connectivity for spoken replies (DeepInfra TTS), model calls (Pi to Command Code or OpenCode Go) and the hosted app at zivo.fyi requires Google sign-in, though local TinyASR speech recognition itself runs on the server. If you need a fully offline or account-free tutor, choose a different tool.</p>
+          <p>Zivo needs connectivity for spoken replies (DeepInfra TTS), model calls (Pi to Command Code or OpenCode Go) and the hosted app at zivo.fyi requires Google sign-in, though client-side TinyASR WebAssembly speech recognition itself runs in your browser. If you need a fully offline or account-free tutor, choose a different tool.</p>
         </article>
       </div>
     </div>
@@ -293,7 +293,7 @@
             <li>You learn best by talking things through and being asked questions back.</li>
             <li>You want your own notes and PDFs to be the first source, not an afterthought.</li>
             <li>You want explanations, quizzes, diagrams and review in one place instead of four tabs.</li>
-            <li>You are comfortable that reply text goes to DeepInfra for speech synthesis and model calls go through Pi to your selected provider, while audio for on-device TinyASR recognition and your history stay in the workspace.</li>
+            <li>You are comfortable that reply text goes to DeepInfra for speech synthesis and model calls go through Pi to your selected provider, while microphone audio stays in your browser for on-device TinyASR WebAssembly recognition and your history stays in the workspace.</li>
           </ul>
         </article>
         <article class="card">

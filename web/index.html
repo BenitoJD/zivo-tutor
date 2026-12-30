@@ -1294,7 +1294,7 @@ html[data-theme="dark"] .work-latest:hover{background:rgba(30,38,58,.96)}
 /* ═══════════════════════════════════════════════════════════════
    LIVE MESSAGE BUBBLE - Tide Glass
    While the learner speaks, the live bubble shows only the growing
-   spoken transcript as on-device TinyASR interim words arrive, with a
+   spoken transcript as on-device TinyASR WebAssembly interim words arrive, with a
    quiet caret. It stays hidden until words, a muted notice or a
    degraded recording status are available, so there is no Listening
    placeholder or waveform to wait through. Stopping settles the same
@@ -8949,7 +8949,7 @@ html[data-theme="dark"] .tool-action-btn{background:#252a34;border-color:#3a4252
 <noscript>
   <div style="max-width:760px;margin:40px auto;padding:24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#12151c;background:#fcfcfa;line-height:1.6">
     <h1>Zivo - learn anything, out loud.</h1>
-    <p>Zivo is a voice-first AI tutor that explains ideas by voice or text, grounds answers in documents you upload, checks understanding with quizzes and study aids, and schedules spaced review. Your documents, OCR, history and review state live in your own PostgreSQL workspace; voice transcription runs on-device with Telegram TinyASR and spoken replies use the Xiaomi MiMo cloud API through DeepInfra, while explanations and diagrams run through Pi with your selected LLM plan.</p>
+    <p>Zivo is a voice-first AI tutor that explains ideas by voice or text, grounds answers in documents you upload, checks understanding with quizzes and study aids, and schedules spaced review. Your documents, OCR, history and review state live in your own PostgreSQL workspace; voice transcription runs on-device in your browser with Telegram TinyASR WebAssembly, microphone audio stays on your device, and spoken replies use the Xiaomi MiMo cloud API through DeepInfra, while explanations and diagrams run through Pi with your selected LLM plan.</p>
     <p><a href="/site/">How Zivo works</a> · <a href="/site/compare/">Compare</a> · <a href="/site/faq/">FAQ</a> · <a href="/site/privacy/">Privacy</a> · <a href="https://github.com/BenitoJD/zivo-tutor">Source on GitHub</a></p>
   </div>
 </noscript>
@@ -14959,7 +14959,7 @@ function closeWritingPanel(refocus) {
 
 /* ── Live message bubble ─────────────────────────────────────────────────
    The microphone is tapped as 16 kHz mono float32 PCM and posted in ~250 ms
-   chunks to /api/listening/chunk. On-device TinyASR streams the growing transcript
+   in-browser TinyASR WebAssembly streams the growing transcript
    into a real right-aligned user bubble in the thread while the learner is
    still speaking. On stop, /api/listening/end returns the final text and the
    same bubble becomes the sent turn directly (no second ASR pass). Any
@@ -15109,12 +15109,23 @@ function currentLiveTranscript(row) {
   const sep = (committed && tentative && !/\s$/.test(committed) && !/^\s/.test(tentative)) ? ' ' : '';
   return (committed + sep + tentative).replace(/\s+/g, ' ').trim() || (row._messageText ? String(row._messageText).trim() : '');
 }
+function tinyVoiceLang() {
+  try {
+    const _lp = (typeof learnerProfile === 'object' && learnerProfile) ? learnerProfile : null;
+    const _prefs = (_lp && _lp.prefs && typeof _lp.prefs === 'object') ? _lp.prefs : {};
+    const _sel = $('settingVoiceLanguage');
+    const raw = String((_sel && _sel.value) || (_lp && (_lp.voice_language || _prefs.voice_language)) || 'en').trim().toLowerCase();
+    return (window.ZivoTinyASR && ZivoTinyASR.languageCode) ? ZivoTinyASR.languageCode(raw) : 'en';
+  } catch (e) { return 'en'; }
+}
 function stopLiveCaptureForEdit() {
   const L = live; live = null;
   if (L) {
     L.cancelled = true; L.closing = true;
     if (L.timer) { clearInterval(L.timer); L.timer = 0; }
-    if (L.id) {
+    if (L.local && L.session) {
+      try { L.session.cancel(); } catch (e) {}
+    } else if (L.id && !L.local) {
       try {
         fetch('/api/listening/cancel?id=' + encodeURIComponent(L.id), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {});
       } catch (e) {}
@@ -15214,7 +15225,72 @@ function takeLiveChunk(S, maxSamples) {
   for (let i = 0; i < selected.length; i++) { merged.set(selected[i], off); off += selected[i].length; }
   return merged;
 }
+function pumpLocalLiveChunks(S) {
+  if (!S || S.cancelled || S.failed || !S.session || S.session.closed) return Promise.resolve();
+  let merged;
+  while ((merged = takeLiveChunk(S, Math.floor(S.rate * 8)))) {
+    if (!merged.length) continue;
+    const pcm = resampleTo16k(merged, S.rate);
+    if (!pcm.length) continue;
+    S.session.push(pcm);
+  }
+  const committed = S.lastCommitted || '';
+  const tentative = S.lastTentative || '';
+  const combined = committed + (committed && tentative && !/\s$/.test(committed) && !/^\s/.test(tentative) ? ' ' : '') + tentative;
+  const audioSec = S.session.audioSamples / 16000;
+  const words = countDictationWords(combined);
+  updateLiveDictationStats(S, words, audioSec);
+  if (live === S) updateLiveDictationMeta(S);
+  return Promise.resolve();
+}
+function startLocalLiveSession(L) {
+  const Z = window.ZivoTinyASR;
+  if (!Z || !Z.supported() || !L) { if (L) L.failed = true; return; }
+  const setHint = function (msg) {
+    if (live === L && state === 'listening') { const h = $('hint'); if (h) h.textContent = msg; }
+  };
+  L.startPromise = Z.startLive(L.lang || 'en', {
+    onStatus: function (msg) { setHint(msg); },
+    onProgress: function (p) {
+      const pct = p && p.total ? Math.min(100, Math.round(100 * p.loaded / p.total)) : 0;
+      setHint('Preparing on-device speech model…' + (pct ? ' ' + pct + '%' : ''));
+    },
+    onUpdate: function (st) {
+      if (L.cancelled || L.failed) return;
+      const committed = String((st && st.committed) || '');
+      const tentative = String((st && st.tentative) || '');
+      L.lastCommitted = committed;
+      L.lastTentative = tentative;
+      const combined = committed + (committed && tentative && !/\s$/.test(committed) && !/^\s/.test(tentative) ? ' ' : '') + tentative;
+      const words = countDictationWords(combined);
+      const audioSec = Math.max(0, Number(st && st.audio_sec) || 0);
+      updateLiveDictationStats(L, words, audioSec);
+      if (live === L && state === 'listening') {
+        renderLiveBubble();
+        updateLiveDictationMeta(L);
+        if (committed || tentative) { const h = $('hint'); if (h) h.textContent = HINTS.listening; }
+      }
+    },
+    onError: function (err) {
+      L.failed = true;
+      if (live === L) { renderLiveBubble(); }
+      console.warn('TinyASR live recognition error', err);
+    }
+  }).then(function (session) {
+    if (L.cancelled) { try { session.cancel(); } catch (e) {} return; }
+    L.session = session;
+    if (!L.closing) {
+      pumpLiveChunks(L);
+      if (live === L && state === 'listening') { const h = $('hint'); if (h && !L.lastCommitted && !L.lastTentative) h.textContent = HINTS.listening; }
+    }
+  }).catch(function (err) {
+    L.failed = true;
+    if (live === L) { renderLiveBubble(); }
+    console.warn('TinyASR live start failed', err);
+  });
+}
 function pumpLiveChunks(S) {
+  if (S.local) return pumpLocalLiveChunks(S);
   // Single-flight chunk pump: while a chunk upload is in flight, new PCM stays
   // in S.blocks and goes out as one coalesced chunk on the next loop instead of
   // queueing one request per 250 ms tick. On stop that means at most one round
@@ -15259,6 +15335,7 @@ function flushLiveChunk(force, L) {
   const S = L || live;
   if (!S || !S.id || S.failed || S.cancelled) return Promise.resolve();
   if (force) S.closing = true;
+  if (S.local) return pumpLocalLiveChunks(S);
   if (!S.pumpPromise) {
     let total = 0; for (let i = 0; i < S.blocks.length; i++) total += S.blocks[i].length;
     const min = S.closing ? 1 : Math.floor(S.rate * 0.12);
@@ -15274,6 +15351,33 @@ function finishLiveListening() {
   if (L.timer) { clearInterval(L.timer); L.timer = 0; }
   if (!L.id || L.failed) return Promise.resolve({ ok: false, text: '' });
   const id = L.id;
+  if (L.local) {
+    const flushPromise = flushLiveChunk(true, L);
+    return (async () => {
+      try { await flushPromise; } catch (e) {}
+      if (!L.session && L.startPromise) {
+        try {
+          await L.startPromise;
+          if (L.cancelled) return { ok: false, text: '', id };
+          if (L.session && !L.session.closed) await flushLiveChunk(true, L);
+        } catch (e) { L.failed = true; }
+      }
+      if (!L.session || L.session.closed) return { ok: false, text: '', id };
+      try {
+        L.session.onUpdate = null;
+        const res = await L.session.finish();
+        const text = String((res && res.text) || '').replace(/\s+/g, ' ').trim();
+        const words = countDictationWords(text);
+        const audioSec = Number((res && res.audio_sec) || 0);
+        const wpm = (words > 0 && audioSec >= 0.25) ? Math.round(words * 60 / audioSec) : 0;
+        const raw = { text: text, committed: text, tentative: '', audio_sec: audioSec, words: words, wpm: wpm, finish_sec: Number((res && res.finish_sec) || 0) };
+        return { ok: !!text, text: text, id: id, raw: raw };
+      } catch (e) {
+        console.warn('TinyASR live finish failed', e);
+        return { ok: false, text: '', id: id };
+      }
+    })();
+  }
   const flushPromise = flushLiveChunk(true, L);
   return (async () => {
     try { await flushPromise; } catch (e) {}
@@ -15296,7 +15400,9 @@ function cancelLiveListening() {
   live = null;
   L.cancelled = true; L.closing = true;
   if (L.timer) { clearInterval(L.timer); L.timer = 0; }
-  if (L.id) { try { fetch('/api/listening/cancel?id=' + encodeURIComponent(L.id), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {}); } catch (e) {} }
+  if (L.local) {
+    if (L.session) { try { L.session.cancel(); } catch (e) {} }
+  } else if (L.id) { try { fetch('/api/listening/cancel?id=' + encodeURIComponent(L.id), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {}); } catch (e) {} }
 }
 function cleanupAudioGraph() {
   if (live && live.timer) { clearInterval(live.timer); live.timer = 0; }
@@ -15351,16 +15457,21 @@ async function startRecording(opts) {
         analyser = ac.createAnalyser(); analyser.fftSize = 512; src.connect(analyser); micBuf = new Float32Array(analyser.fftSize);
         if (typeof ac.createScriptProcessor === 'function') {
           const L = { id: null, rate, blocks: [], pumpPromise: null, timer: 0, active: false, failed: false, cancelled: false, closing: false, lastCommitted: '', lastTentative: '', audioSec: 0, words: 0, liveWpm: 0, rateSamples: [], lastWordAudio: null };
-          try {
-            const _lp = (typeof learnerProfile === 'object' && learnerProfile) ? learnerProfile : null;
-            const _prefs = (_lp && _lp.prefs && typeof _lp.prefs === 'object') ? _lp.prefs : {};
-            const _sel = $('settingVoiceLanguage');
-            const _vlang = String((_sel && _sel.value) || (_lp && (_lp.voice_language || _prefs.voice_language)) || '').trim().toLowerCase();
-            const _startUrl = '/api/listening/start' + (['en', 'hi', 'mr', 'es'].indexOf(_vlang) >= 0 ? ('?language=' + encodeURIComponent(_vlang)) : '');
-            const r = await fetch(_startUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
-            const j = await r.json().catch(() => ({}));
-            if (r.ok && j.ok && j.id) L.id = j.id; else throw new Error('start ' + r.status);
-          } catch (e) { L.failed = true; }
+          if (window.ZivoTinyASR && ZivoTinyASR.supported()) {
+            L.local = true; L.id = 'local'; L.lang = tinyVoiceLang();
+            L.session = null; L.startPromise = null;
+          } else {
+            try {
+              const _lp = (typeof learnerProfile === 'object' && learnerProfile) ? learnerProfile : null;
+              const _prefs = (_lp && _lp.prefs && typeof _lp.prefs === 'object') ? _lp.prefs : {};
+              const _sel = $('settingVoiceLanguage');
+              const _vlang = String((_sel && _sel.value) || (_lp && (_lp.voice_language || _prefs.voice_language)) || '').trim().toLowerCase();
+              const _startUrl = '/api/listening/start' + (['en', 'hi', 'mr', 'es'].indexOf(_vlang) >= 0 ? ('?language=' + encodeURIComponent(_vlang)) : '');
+              const r = await fetch(_startUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+              const j = await r.json().catch(() => ({}));
+              if (r.ok && j.ok && j.id) L.id = j.id; else throw new Error('start ' + r.status);
+            } catch (e) { L.failed = true; }
+          }
           live = L;
           if (L.id) {
             try {
@@ -15377,7 +15488,8 @@ async function startRecording(opts) {
               const badId = L.id; L.failed = true; L.id = null;
               try { if (pcmNode) { pcmNode.onaudioprocess = null; pcmNode.disconnect(); pcmNode = null; } } catch (e2) {}
               try { if (micSink) { micSink.disconnect(); micSink = null; } } catch (e3) {}
-              try { fetch('/api/listening/cancel?id=' + encodeURIComponent(badId), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {}); } catch (e4) {}
+              if (L.local && L.session) { try { L.session.cancel(); } catch (e5) {} }
+              else if (!L.local && badId) { try { fetch('/api/listening/cancel?id=' + encodeURIComponent(badId), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).catch(() => {}); } catch (e4) {} }
             }
           }
         }
@@ -15410,6 +15522,7 @@ async function startRecording(opts) {
     }
     rec.start(250);
     if (live && !live.failed && !live.cancelled) live.active = true;
+    if (live && live.local && !live.failed && !live.cancelled) startLocalLiveSession(live);
     recStarting = false;
     startSmoothTransition(() => { enterVoiceMode(); hideWelcome(); setState('listening'); }, 'voice');
   } catch (e) {
@@ -15423,6 +15536,31 @@ async function sendBlobTurn(blob, thinkingRow) {
   if (state !== 'thinking') { dismissThinking(thinkingRow); return { ok: false, stale: true }; }
   if (!blob || blob.size < 1200) { dismissThinking(thinkingRow); toast('That was too short. Try again.'); setState('idle'); updateVoiceControls(); restoreWelcomeIfEmpty(); return { ok: false, empty: true }; }
   const qref = takePendingSelectionQuote();
+  let localTr = null;
+  if (window.ZivoTinyASR && ZivoTinyASR.supported()) {
+    try {
+      localTr = await ZivoTinyASR.transcribeBlob(blob, tinyVoiceLang());
+    } catch (e) { console.warn('TinyASR blob transcription failed', e); }
+  }
+  if (localTr && localTr.ok && String(localTr.text || '').trim()) {
+    const text = String(localTr.text || '').replace(/\s+/g, ' ').trim();
+    const handled = await tryLocalVoiceCommand(text);
+    if (handled) {
+      dismissThinking(thinkingRow);
+      if (voiceMode) { setState('idle'); updateVoiceControls(); rearmHandsFreeAfterLocalCommand(lastVoiceCommandAction); }
+      return { ok: true, voice_command: true };
+    }
+    const words = countDictationWords(text);
+    const audioSec = Math.max(0, Number(localTr.duration_sec) || 0);
+    const wpm = (words > 0 && audioSec >= 0.25) ? Math.round(words * 60 / audioSec) : 0;
+    const stats = normalizeDictation({ words: words, audio_sec: audioSec, wpm: wpm, finish_sec: 0 });
+    if (qref) addUser(text, { dictation: stats || undefined, contextRefs: [qref] });
+    else addUser(text, { dictation: stats || undefined });
+    const payload = { text: text, voice: true };
+    if (stats) payload.dictation = stats;
+    if (qref) payload.selection = selectionPayloadForChat(qref);
+    return await doChat(payload, { selectionRef: qref || null, thinking: thinkingRow });
+  }
   const b64 = await blobB64(blob);
   const payload = { audio_b64: b64, mime: blob.type };
   if (qref) payload.selection = selectionPayloadForChat(qref);
@@ -16580,6 +16718,19 @@ function stopVoiceCapture() {
   if (vcState && vcState.rec && vcState.rec.state === 'recording') { try { vcState.rec.stop(); } catch (e) {} }
 }
 let vcPending = false;
+function voiceLabLangFor(kind) {
+  try {
+    if (kind === 'reading') {
+      const sel = $('rcPassageSelect');
+      const pid = sel ? String(sel.value || '') : '';
+      if (pid) {
+        const p = (voiceLabState.passages || []).find(function (x) { return String(x.id) === pid; });
+        if (p && p.language && window.ZivoTinyASR) return ZivoTinyASR.languageCode(p.language);
+      }
+    }
+  } catch (e) {}
+  return tinyVoiceLang();
+}
 async function toggleVoiceCapture(kind, onDone) {
   if (vcState) { stopVoiceCapture(); return; }
   if (vcPending) return;
@@ -16602,8 +16753,21 @@ async function toggleVoiceCapture(kind, onDone) {
       if (document.body.dataset.page === 'speaking') renderSpeakingPage();
       try { const ov = $('voiceQuizOverlay'); if (ov && !ov.hidden) renderVoiceQuizOverlay(); } catch (e) {}
       try {
-        const b64 = await blobToBase64(blob);
-        await onDone(b64, dur, blob.type || 'audio/webm');
+        let usedLocal = false;
+        if (window.ZivoTinyASR && ZivoTinyASR.supported()) {
+          try {
+            toast('Transcribing on-device…');
+            const tr = await ZivoTinyASR.transcribeBlob(blob, voiceLabLangFor(kind));
+            const text = String((tr && tr.text) || '').replace(/\s+/g, ' ').trim();
+            if (!text) throw new Error('No words captured.');
+            usedLocal = true;
+            await onDone(text, Number((tr && tr.duration_sec) || dur) || dur, '', true);
+          } catch (e) { console.warn('TinyASR capture transcription failed', e); }
+        }
+        if (!usedLocal) {
+          const b64 = await blobToBase64(blob);
+          await onDone(b64, dur, blob.type || 'audio/webm');
+        }
       } catch (e) { toast('Could not process that recording.'); }
     };
     rec.start();
@@ -16613,9 +16777,12 @@ async function toggleVoiceCapture(kind, onDone) {
   } catch (e) { toast('Microphone unavailable or permission denied.'); }
   finally { vcPending = false; }
 }
-function submitReadingCoach(b64, dur, mime) {
+function submitReadingCoach(textOrB64, dur, mime, usedLocal) {
   voiceLabState.busy = 'reading'; renderSpeakingPage();
-  window.ZivoEta.opsTaskAsync('voice_reading_coach', { expected: voiceLabState.readingExpected, target_wpm: Number(voiceLabState.readingTargetWpm) || 150, explain: !!voiceLabState.readingExplain, audio_b64: b64, duration_sec: dur, mime: mime }).then(function (res) {
+  const payload = { expected: voiceLabState.readingExpected, target_wpm: Number(voiceLabState.readingTargetWpm) || 150, explain: !!voiceLabState.readingExplain, duration_sec: dur };
+  if (usedLocal) payload.transcript = String(textOrB64 || '');
+  else { payload.audio_b64 = textOrB64; payload.mime = mime; }
+  window.ZivoEta.opsTaskAsync('voice_reading_coach', payload).then(function (res) {
     voiceLabState.busy = '';
     if (!res.ok) { toast(apiErr(res, 'Could not score that reading.')); if (document.body.dataset.page === 'speaking') renderSpeakingPage(); return; }
     voiceLabState.readingResult = res.data;
@@ -16633,7 +16800,10 @@ function submitRecapPayload(payload) {
     toast('Spoken recap saved as notes');
   }).catch(function () { voiceLabState.busy = ''; toast('Could not turn that into notes.'); if (document.body.dataset.page === 'speaking') renderSpeakingPage(); });
 }
-function submitRecapAudio(b64, dur, mime) { submitRecapPayload({ audio_b64: b64, duration_sec: dur, mime: mime }); }
+function submitRecapAudio(textOrB64, dur, mime, usedLocal) {
+  if (usedLocal) submitRecapPayload({ transcript: String(textOrB64 || ''), duration_sec: dur });
+  else submitRecapPayload({ audio_b64: textOrB64, duration_sec: dur, mime: mime });
+}
 function submitRecapText() {
   const el = $('recapText'); const text = String(el ? el.value : voiceLabState.recapTranscript || '').trim();
   if (!text) { toast('Say or type a few notes first.'); return; }
@@ -16704,7 +16874,7 @@ function renderVoiceQuizOverlay() {
   body.appendChild(opts);
   body.appendChild(wsNode('p', 'today-empty', vcState && vcState.kind === 'vq' ? 'Listening for your spoken answer…' : 'Press Answer by voice, speak A, B, C or D, then press Stop and grade.'));
   richApply(body);
-  foot.appendChild(wsButton(vcState && vcState.kind === 'vq' ? 'Stop and grade' : 'Answer by voice', 'pg-btn is-primary', function () { toggleVoiceCapture('vq', function (b64, dur, mime) { submitVoiceQuizAnswer({ audio_b64: b64, mime: mime, elapsed_ms: Math.round(dur * 1000) }); }); }, { id: 'vqMicBtn', disabled: !!q.busy }));
+  foot.appendChild(wsButton(vcState && vcState.kind === 'vq' ? 'Stop and grade' : 'Answer by voice', 'pg-btn is-primary', function () { toggleVoiceCapture('vq', function (textOrB64, dur, mime, usedLocal) { if (usedLocal) submitVoiceQuizAnswer({ transcript: textOrB64, elapsed_ms: Math.round(dur * 1000) }); else submitVoiceQuizAnswer({ audio_b64: textOrB64, mime: mime, elapsed_ms: Math.round(dur * 1000) }); }); }, { id: 'vqMicBtn', disabled: !!q.busy }));
   foot.appendChild(wsButton('Repeat question', 'pg-btn', function () { repeatVoiceQuiz(); }, { id: 'vqRepeatBtn', disabled: !!q.busy }));
   foot.appendChild(wsButton(q.hideText ? 'Show text' : 'Hide text', 'pg-btn', function () { q.hideText = !q.hideText; renderVoiceQuizOverlay(); }, { id: 'vqHideBtn' }));
   foot.appendChild(wsButton('Exit', 'pg-btn', function () { closeVoiceQuizOverlay(); }, { id: 'vqExitBtn' }));
@@ -16826,7 +16996,7 @@ function renderVoiceLabExtras() {
   // 2. Pronunciation & reading coach card.
   const readCard = wsNode('section', 'pg-card');
   readCard.appendChild(wsNode('h2', 'pg-card-title', 'Pronunciation and reading coach'));
-  readCard.appendChild(wsNode('p', 'pg-card-sub', 'Read the passage aloud. On-device TinyASR listens and compares each word with the text, showing missed and misread words, accuracy and words per minute.'));
+  readCard.appendChild(wsNode('p', 'pg-card-sub', 'Read the passage aloud. On-device TinyASR in your browser listens and compares each word with the text, showing missed and misread words, accuracy and words per minute.'));
   const pField = wsNode('label', 'weekly-field', 'Practice passage');
   const sel = document.createElement('select'); sel.id = 'rcPassageSelect';
   const opt0 = document.createElement('option'); opt0.value = ''; opt0.textContent = 'Custom passage below'; sel.appendChild(opt0);
@@ -17819,7 +17989,7 @@ function renderSettingsPage() {
   const aboutList = wsNode('ul', 'set-about');
   [
     'Chats, spoken turns, study aids, writing reviews, profile and memories stay in this workspace’s PostgreSQL database until you delete them.',
-    'Speech recognition runs on-device with TinyASR; audio is not sent to an ASR API. Reply text is sent to DeepInfra only when spoken replies are synthesized.',
+    'Speech recognition runs in your browser with TinyASR WebAssembly; microphone audio stays on your device and is not sent to an ASR API. Reply text is sent to DeepInfra only when spoken replies are synthesized.',
     'Replies, hints, quiz packs, writing reviews and diagrams use Pi with the model selected in Settings.',
     'No analytics or third-party tracking scripts are loaded.',
     'Uploaded documents stay in this workspace until you delete them. Backups, export and deletion are under Your data below.'
@@ -19233,9 +19403,9 @@ const SPEECH_PACKS_FALLBACK = (function () {
     defaults: { language: 'en', voice: 'Mia', lang: 'en-us' },
     voices: Object.keys(voices).map(function (id) { return Object.assign({}, voices[id]); }),
     packs: [
-      { code: 'en', label: 'English', voices: voiceList(['Mia', 'Chloe', 'Milo', 'Dean']), default_voice: 'Mia', tts_lang: 'en-us', tts_available: true, note: 'On-device TinyASR transcription and Xiaomi MiMo cloud voice.' },
-      { code: 'hi', label: 'Hindi', voices: voiceList(['Chloe', 'Milo']), default_voice: 'Chloe', tts_lang: 'hi', tts_available: true, note: 'On-device TinyASR transcription and Xiaomi MiMo cloud voice (English-capable voice presets).' },
-      { code: 'mr', label: 'Marathi', voices: voiceList(['Chloe', 'Milo']), default_voice: 'Chloe', tts_lang: 'hi', tts_available: true, note: 'On-device TinyASR transcription and Xiaomi MiMo cloud voice (English-capable voice presets).' },
+      { code: 'en', label: 'English', voices: voiceList(['Mia', 'Chloe', 'Milo', 'Dean']), default_voice: 'Mia', tts_lang: 'en-us', tts_available: true, note: 'In-browser TinyASR transcription and Xiaomi MiMo cloud voice.' },
+      { code: 'hi', label: 'Hindi', voices: voiceList(['Chloe', 'Milo']), default_voice: 'Chloe', tts_lang: 'hi', tts_available: true, note: 'In-browser TinyASR transcription and Xiaomi MiMo cloud voice (English-capable voice presets).' },
+      { code: 'mr', label: 'Marathi', voices: voiceList(['Chloe', 'Milo']), default_voice: 'Chloe', tts_lang: 'hi', tts_available: true, note: 'In-browser TinyASR transcription and Xiaomi MiMo cloud voice (English-capable voice presets).' },
       { code: 'es', label: 'Spanish', voices: [], default_voice: null, tts_lang: null, tts_available: false, note: 'No Spanish voice preset yet; replies use the English cloud voice fallback.' }
     ]
   };
@@ -24105,7 +24275,7 @@ function renderDataCard() {
 
   /* What leaves this server */
   const lv = dataBlock('What leaves this server');
-  lv.appendChild(wsNode('p', '', 'Documents, quiz data, exams, study plans and backups stay in this workspace. Speech recognition runs on-device with TinyASR; spoken replies use Xiaomi MiMo TTS through DeepInfra, and replies go through Pi to the model chosen in Settings. Google sign-in protects the workspace when enabled.'));
+  lv.appendChild(wsNode('p', '', 'Documents, quiz data, exams, study plans and backups stay in this workspace. Speech recognition runs in your browser with TinyASR WebAssembly, so microphone audio stays on your device; spoken replies use Xiaomi MiMo TTS through DeepInfra, and replies go through Pi to the model chosen in Settings. Google sign-in protects the workspace when enabled.'));
   const ll = wsNode('ul', 'data-list');
   (Array.isArray(sum.leaves_mac) ? sum.leaves_mac : []).forEach(function (it) {
     const li = wsNode('li', '');
@@ -26918,7 +27088,7 @@ function renderHelpPage() {
   privacy.appendChild(uiPageIconTitle('shield', 'Your data and privacy'));
   privacy.appendChild(wsNode('p', 'pg-card-sub', 'A plain-language summary of what stays in your workspace and what leaves it when you use a cloud feature.'));
   ['Chats, sources, study aids, profile, memories and review history stay in your workspace PostgreSQL schema.',
-   'Voice transcription runs on-device with TinyASR, so microphone audio is not sent to an ASR API. Reply text is sent to Xiaomi MiMo TTS through DeepInfra only when speech is synthesized.',
+   'Voice transcription runs on-device in your browser with TinyASR WebAssembly, so microphone audio stays on your device. Reply text is sent to Xiaomi MiMo TTS through DeepInfra only when speech is synthesized.',
    'Tutor turns and illustrations run through Pi with the language model plan selected in Settings.',
    'Google receives your sign-in identity when you use Google sign-in; Zivo adds no analytics or third-party tracking scripts.'
   ].forEach(function (line) { privacy.appendChild(wsNode('p', 'ui-muted', '· ' + line)); });
@@ -26932,7 +27102,7 @@ function renderHelpPage() {
   const helpCard = wsNode('section', 'pg-card');
   helpCard.appendChild(uiPageIconTitle('clock', 'Troubleshooting'));
   helpCard.appendChild(wsNode('p', 'pg-card-sub', 'Most interruptions have a simple fix. Nothing you have saved is lost when a service is briefly unavailable.'));
-  ['Voice transcription unavailable: check that the server has the local TinyASR models installed. Voice playback needs the server DeepInfra key.',
+  ['Voice transcription unavailable: check that your browser supports WebAssembly and allow the TinyASR model download, then try Check again above. Voice playback needs the server DeepInfra key.',
    'A model is unavailable: open Settings > Language model and confirm the selected plan has a key configured.',
    'Connection lost: Zivo needs a connection for new answers and cloud speech synthesis. Reopen Zivo once you are back online.',
    'A page looks stale: refresh the page or open the command palette with Cmd/Ctrl+K to jump to a fresh view.'
@@ -28460,6 +28630,7 @@ if (initHistoryHash) {
   };
 })();
 </script>
+<script src="/features/tinyasr_client.js"></script>
 <script src="/features/loader.js"></script>
 </body>
 </html>

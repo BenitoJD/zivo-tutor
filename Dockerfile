@@ -104,6 +104,7 @@ COPY . .
 COPY --from=python-builder /app/.venv /app/.venv
 COPY --from=node-builder /app/harness/node_modules /app/harness/node_modules
 COPY --from=tinyasr-builder /build/src/target/release/libtinyasr.so /app/vendor/tinyasr/lib/libtinyasr.so
+COPY --from=tinyasr-builder /build/src/web/tinyasr.wasm /build/src/web/tinyasr-relaxed.wasm /app/vendor/tinyasr/web/
 COPY --from=model-assets /out/tinyasr/models /app/vendor/tinyasr/models
 COPY --from=model-assets /out/neutts/models /app/vendor/neutts/models
 

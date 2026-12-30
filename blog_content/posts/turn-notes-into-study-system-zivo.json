@@ -138,7 +138,7 @@
     },
     {
       "type": "paragraph",
-      "text": "Your chats, uploaded sources and review state live in your Zivo workspace. Speech recognition runs on-device with Telegram TinyASR, spoken replies use Xiaomi MiMo TTS through DeepInfra when you use voice, and model explanations run through Pi with your selected Command Code or OpenCode Go plan. Zivo can be wrong, like any study aid. Check important facts against your original notes or a trusted source, especially before an exam or submission. The best results come when you stay in charge of the answer."
+      "text": "Your chats, uploaded sources and review state live in your Zivo workspace. Speech recognition runs on-device in your browser with Telegram TinyASR WebAssembly, spoken replies use Xiaomi MiMo TTS through DeepInfra when you use voice, and model explanations run through Pi with your selected Command Code or OpenCode Go plan. Zivo can be wrong, like any study aid. Check important facts against your original notes or a trusted source, especially before an exam or submission. The best results come when you stay in charge of the answer."
     },
     {
       "type": "faq",
@@ -146,7 +146,7 @@
         {"q": "Can Zivo quiz me from my own notes?", "a": "Yes. Attach your notes or a PDF in a conversation, ask a specific question and request a quick check. Notes studio can also turn a source into editable flashcards and a multiple-choice quiz."},
         {"q": "How do I turn notes into flashcards?", "a": "Use Notes studio and choose flashcards, or ask Zivo to create a set from the material. Edit the cards so each one tests one idea, then save the deck so it can enter the review queue."},
         {"q": "Does Zivo work offline?", "a": "No. Zivo is online-only and needs a connection for the workspace, file processing, speech and model calls. It works in modern browsers and can be installed as a PWA."},
-        {"q": "What happens to the files I upload?", "a": "Uploaded documents are extracted and stored in your PostgreSQL workspace, which is separate for each hosted account. Text used to answer a question is sent through Pi to your selected model provider; microphone audio stays on the Zivo server for on-device TinyASR recognition, and reply text goes to DeepInfra for synthesis when spoken replies are used."}
+        {"q": "What happens to the files I upload?", "a": "Uploaded documents are extracted and stored in your PostgreSQL workspace, which is separate for each hosted account. Text used to answer a question is sent through Pi to your selected model provider; microphone audio stays on your device for on-device TinyASR WebAssembly recognition, and reply text goes to DeepInfra for synthesis when spoken replies are used."}
       ]
     },
     {

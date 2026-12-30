@@ -1,43 +1,90 @@
-# Speech stack: on-device TinyASR recognition + DeepInfra Xiaomi MiMo TTS
+# Speech stack: client-side TinyASR WebAssembly + server TinyASR background + DeepInfra TTS
 
-Zivo runs speech recognition locally with Telegram's **TinyASR** and keeps only
-speech synthesis in the cloud through **DeepInfra**. There is no ASR API call:
-microphone recordings, live PCM chunks, uploaded audio and synthesized reply
-WAVs used for word-timing alignment all stay on the Zivo server.
+Zivo runs speech recognition locally with Telegram's **TinyASR**. For live
+dictation and recorded voice captures the recognizer runs **inside the user's
+browser** using TinyASR's WebAssembly build in a Web Worker, so microphone audio
+never leaves the browser. The same TinyASR model packs also run locally in the
+Zivo server process for background audio (uploaded audio lessons, ingestion,
+ETA ASR DAGs) and TTS word-timing alignment. No ASR API is called anywhere; only
+speech synthesis stays in the cloud through **DeepInfra** (Xiaomi MiMo TTS).
 
 ## Components
 
 | Layer | Implementation | Where it runs |
 |---|---|---|
-| Speech-to-text | Telegram `TelegramMessenger/TinyASR` (Apache-2.0): Rust library via C ABI (`libtinyasr`), quantized INT4 Zipformer packs (`models/en-es-it-pt.tzf`, `models/hi-mr-ur.tzf`), Silero VAD, optional `tinylid` language ID and `tinypar` paragraph model | Zivo server process (`local_asr.py` loads the native library with `ctypes`; no network, no API key) |
+| Browser speech-to-text (primary) | `web/features/tinyasr_client.js` + `web/features/tinyasr_worker.js`; Telegram `TelegramMessenger/TinyASR` WebAssembly builds (`tinyasr.wasm` / `tinyasr-relaxed.wasm`), INT4 packs `en-es-it-pt.tzf` / `hi-mr-ur.tzf`, Silero VAD, tinypar | User's browser (Web Worker + WebAssembly; no audio upload) |
+| Server speech-to-text (background/local) | `local_asr.py`: Telegram `TelegramMessenger/TinyASR` (Apache-2.0), Rust library via C ABI (`libtinyasr`), same INT4 packs, Silero VAD, `tinylid` language ID and `tinypar` | Zivo server process: uploaded audio lessons/ingestion, ETA ASR DAGs, TTS alignment, and fallback when a browser lacks WebAssembly/Worker support |
 | Text-to-speech | DeepInfra `XiaomiMiMo/MiMo-V2.5-tts` (`POST /v1/inference/XiaomiMiMo/MiMo-V2.5-tts`) | Cloud API via `cloud_speech.py`; requires `DEEPINFRA_API_KEY`; only reply text is sent there |
 
 TinyASR packs cover 75 languages overall; Zivo ships the two packs matching the
 app's supported recognition languages (`en`, `es`, `hi`, `mr`; the packs also
-recognise `it`, `pt`, `ur`). Each pack is ~30-38 MiB gzipped. `local_asr.py`
-gives every request a single language (or auto-detects one with `tinylid` among
-installed packs), runs TinyASR's full-context file pass in 10-second audio
-chunks, and returns OpenAI-style fields: `text`, `language`, `duration`, `words`
-(`word`/`text`, `start`, `end`), sentence-level `segments`, `secs`, `model`.
+recognise `it`, `pt`, `ur`). Each pack is ~30–38 MiB gzipped (~35–43 MB
+uncompressed) and is downloaded once from the Zivo server and cached by the
+browser.
 
-## Runtime layout and setup
+## Client-side browser path
 
-`scripts/setup_tinyasr.sh` builds the native library with Rust (`cargo build
---release --features c-api`, with `cdylib` enabled so Python can load it) and
-downloads the five model files into git-ignored `vendor/tinyasr/`. The production
-`Dockerfile` reproduces the same steps in a `rust:1-bookworm` builder stage and
-bakes the `.so` + model packs into `/app/vendor/tinyasr/`.
+`web/index.html` loads `/features/tinyasr_client.js` before the feature loader.
+The client is exposed as `window.ZivoTinyASR`:
 
-```
-vendor/tinyasr/
-  lib/libtinyasr.so|dylib
-  models/
-    en-es-it-pt.tzf     # English, Spanish, Italian, Portuguese
-    hi-mr-ur.tzf        # Hindi, Marathi, Urdu
-    silero_vad.onnx     # speech detection (TinyASR + tinylid)
-    tinylid.bin         # spoken language ID (78 languages)
-    tinypar.tpar        # paragraph / line-break formatting
-```
+- `startLive(lang, {onUpdate, onProgress, onStatus, beam})` loads/downloads the
+  WASM loader, VAD, optional tinypar and the language pack in
+  `/features/tinyasr_worker.js`, then starts `tinyasr_session_new` in the worker.
+  `session.push(Float32Array 16 kHz)` feeds live audio;
+  `session.finish()` returns the final transcript; `session.cancel()` discards.
+- `transcribeBlob(blob, lang, {onProgress, onStatus})` decodes a recorded
+  `MediaRecorder` blob with `AudioContext.decodeAudioData`, mixes/resamples to
+  16 kHz mono, and runs TinyASR's full-context file pass in the worker.
+- `warm()` / `preload(lang)` prefetch the WASM/VAD and the language pack.
+- The client maps `en`/`es` → `en-es-it-pt.tzf`, `hi`/`mr` → `hi-mr-ur.tzf`;
+  `languageCode(raw)` normalises BCP-47 tags and aliases to those codes
+  (unknown → `en`).
+
+Live orb integration (`web/index.html`):
+
+- `startRecording` captures 16 kHz mono PCM with the existing ScriptProcessor
+  graph (browser-rate resampling via `resampleTo16k`), creates a local
+  `ZivoTinyASR.startLive` session and feeds chunks every 250 ms. TinyASR session
+  `commit`/`partial` events update the existing committed/tentative live bubble
+  and dictation pace meta. The model downloads with progress shown in the hint
+  on first use; after load it is cached.
+- `finishLiveListening` pushes the remaining buffered audio, calls
+  `session.finish()`, and returns the same `{ok, text, raw:{audio_sec, words,
+  wpm, finish_sec}}` shape used by the server fallback. The resulting text
+  (`text` only, no `audio_b64`) is sent to `/api/chat/async` with `dictation`.
+- If the browser lacks WebAssembly/Worker support, the existing server
+  `/api/listening/start|chunk|end|cancel` flow remains as a fallback (the server
+  runs `local_asr`, still local to the Zivo host, never an ASR API).
+- `sendBlobTurn`, the Voice Lab reading coach / spoken recap / voice quiz, the
+  language-drill mic, and the Learning Voice recorder all try
+  `ZivoTinyASR.transcribeBlob` first and submit only transcript text; server
+  `audio_b64` paths are fallbacks for unsupported browsers.
+
+Assets are served by `GET /api/tinyasr/asset?name=<allowlisted name>` (auth
+exempt) from `vendor/tinyasr/web/` (WASM builds) and `vendor/tinyasr/models/`:
+`tinyasr.wasm`, `tinyasr-relaxed.wasm`, `silero_vad.onnx`, `tinypar.tpar`,
+`en-es-it-pt.tzf`, `hi-mr-ur.tzf`. The endpoint streams files in 1 MiB chunks
+with `Cache-Control: public, max-age=86400`, ETag/304 support and a strict
+allowlist in `local_asr.client_asset_path` (no path traversal). The relaxed-SIMD
+build is used when `WebAssembly.validate` accepts it, otherwise the plain build.
+
+## Server-side background path
+
+`local_asr.py` loads the native library (`libtinyasr`) via `ctypes` and caches
+one loaded model per pack. It remains the runtime for:
+
+- uploaded audio lessons/ingestion (`audio_ingest.py`, ETA audio/ASR DAGs) and
+  long audio chunk stitching into `[MM:SS]` lines;
+- TTS word-timing alignment (`speech_timing.py`) of synthesized MiMo WAVs;
+- automatic server-side language detection with `tinylid`;
+- fallback ASR when browser WebAssembly is unavailable.
+
+The production `Dockerfile` builds `libtinyasr.so` in a `rust:1-bookworm`
+builder stage (pinned `TINYASR_REV`), copies `tinyasr.wasm` and
+`tinyasr-relaxed.wasm` into `/app/vendor/tinyasr/web/`, and downloads the model
+packs into `/app/vendor/tinyasr/models/`. Local setup via
+`scripts/setup_tinyasr.sh` produces the same layout (plus `vendor/tinyasr/lib/`
+and source checkout for local dev).
 
 Environment variables:
 
@@ -46,44 +93,13 @@ Environment variables:
 | `ZIVO_TINYASR_DIR` | `<repo>/vendor/tinyasr` | Runtime directory root |
 | `ZIVO_TINYASR_LIB` | `$ZIVO_TINYASR_DIR/lib/libtinyasr.{so,dylib}` | Native library override |
 | `ZIVO_TINYASR_MODELS_DIR` | `$ZIVO_TINYASR_DIR/models` | Model files directory |
-| `ZIVO_TINYASR_THREADS` | `min(4, CPU count)` | SIMD thread count passed to `tinyasr_set_threads` |
-| `ZIVO_LIVE_LISTEN` | `1` | Set `0` to disable live listening |
+| `ZIVO_TINYASR_WEB_DIR` | `$ZIVO_TINYASR_DIR/web` | Browser WASM directory |
+| `ZIVO_TINYASR_THREADS` | `min(4, CPU count)` | SIMD thread count for server native calls |
+| `ZIVO_LIVE_LISTEN` | `1` | Set `0` to disable the server live fallback |
 | `ZIVO_SPEECH_TIMING` | `1` | Set `0` to skip local TinyASR word-timestamp alignment of synthesized WAVs |
-| `DEEPINFRA_API_KEY` | unset | Required only for TTS (`/api/tts`, `/api/chat` spoken replies, audio lessons, audiobooks) |
+| `DEEPINFRA_API_KEY` | unset | Required only for TTS (Xiaomi MiMo) |
 | `ZIVO_TTS_MODEL` | `XiaomiMiMo/MiMo-V2.5-tts` | DeepInfra TTS model id |
 | `DEEPINFRA_BASE_URL` | `https://api.deepinfra.com` | Override provider origin |
-
-If only `.gz` model files are present, `local_asr.py` unpacks them lazily into the
-models directory (or a temp cache when the image is read-only). Readiness
-(`local_asr.asr_available()`) checks that the native library loads and that both
-language packs plus `silero_vad.onnx` are present.
-
-## Request flows
-
-- **Upload / chat voice turn (`/api/chat` with `audio_b64` or `/api/reading/coach`
-  audio):** the browser uploads a recorded blob; Zivo ffmpeg-converts it to 16 kHz
-  mono WAV on `eta-cpu` when inside an ETA job (or locally for tests) and
-  transcribes it with `local_asr.transcribe_bytes`. No credentials or external
-  request are involved.
-- **Live listening (`/api/listening/start|chunk|end|cancel`):** the browser posts
-  ~250 ms chunks of 16 kHz mono float32 PCM. The server buffers them and runs
-  background `local_asr.transcribe_pcm(..., fast=True)` (greedy beam 1) interim
-  passes for stable tentative words, then a full-context beam-4 final pass on
-  `/api/listening/end` over the complete utterance. The existing monotonic merge
-  logic (lock agreed prefix, rollover at pauses, overlap dedupe) is unchanged.
-  Audio never leaves the server.
-- **Audio lessons / long uploads (`audio_ingest.py`, ETA DAGs):** ffmpeg
-  normalizes and slices ≤10-minute 16 kHz mono WAV chunks on `eta-cpu`; chunks are
-  transcribed with `local_asr.transcribe_bytes(..., fast=False)` on the IO worker,
-  with TinyASR sentence `segments` stitched into `[MM:SS]` transcript lines.
-- **TTS word-timing alignment (`speech_timing.py`):** each newly synthesized MiMo
-  WAV is decoded locally and passed through `local_asr.transcribe_bytes` to get
-  word timestamps; no alignment ASR API call is made. The aligned schedule is
-  cached with the WAV.
-- **Language selection:** the app normalizes supported languages to `en`, `es`,
-  `hi`, `mr` (`speech_packs.normalize_language`, fallback `en`). When no hint is
-  supplied (e.g. auto audio uploads) `tinylid_detect` picks a language among the
-  installed packs; if tinylid is unavailable the fallback is `en`.
 
 ## Cloud TTS (`cloud_speech.py`)
 
@@ -102,27 +118,32 @@ and bounded retries, with timeouts controlled by `ZIVO_SPEECH_TIMEOUT` and
 - `GET /api/health` returns `asr: "tinyasr:TelegramMessenger/TinyASR"`,
   `tts: "deepinfra:XiaomiMiMo/MiMo-V2.5-tts"`,
   `speech_providers: {asr: "tinyasr", tts: "deepinfra"}` and
-  `live_asr: "tinyasr-streaming"`; `live_listening` is true when local TinyASR is
-  ready and `ZIVO_LIVE_LISTEN` is not `0`.
+  `live_asr: "tinyasr-streaming"`; `live_listening` is true when local TinyASR
+  assets are ready and `ZIVO_LIVE_LISTEN` is not `0`.
 - `GET /api/ready` reports `subsystems.asr` from `local_asr.asr_available()` with
   a degraded-mode message when the native library or model files are missing.
 - `GET /api/speech/packs` / `/api/voice/language_capabilities` report
   `asr.engine: "tinyasr:TelegramMessenger/TinyASR"`, `provider: "tinyasr"`,
   `model: "TelegramMessenger/TinyASR"`, `languages: ["en","es","hi","mr"]`,
-  `on_device: true`, `available`.
+  `on_device: true`, `client_side: true`, `runtime: "browser-wasm"`,
+  `available`.
 - `GET /api/voice/capabilities` reports the `SpeechRouter` default ASR adapter as
   `name: "tinyasr"` and TTS as `deepinfra`.
 
 ## Privacy and security notes
 
-- ASR audio (microphone chunks, uploaded recordings, audio lessons) is processed
-  only on the Zivo server by local TinyASR and is never sent to an ASR provider.
-  Reply text for synthesis is the only speech payload sent to DeepInfra.
-- `local_asr.py` never logs audio, text or credentials. The native library is
-  loaded from a local path chosen by the operator (`ZIVO_TINYASR_LIB`), not from
-  user input.
-- Model files are checked on load by TinyASR itself and returned errors are
-  surfaced as readable `AsrError` messages.
+- For live orb dictation and recorded voice captures, microphone audio is
+  decoded and recognized inside the browser tab by TinyASR WebAssembly and is
+  never uploaded to Zivo or an ASR provider. Only the resulting transcript text
+  and timing metadata are sent to chat/voice endpoints. Reply text for synthesis
+  is the only speech payload sent to DeepInfra.
+- Uploaded audio lessons are sent to the Zivo server as files/documents and are
+  transcribed locally there by `local_asr` (no external ASR API).
+- The browser asset endpoint only serves the static allowlist above, with
+  streaming reads, ETag caching and no directory access. No credentials or audio
+  are logged by `local_asr.py` or the browser module.
+- Model files are validated on load by TinyASR itself and returned errors are
+  surfaced as readable messages.
 
 ## Local verification
 
@@ -130,11 +151,12 @@ and bounded retries, with timeouts controlled by `ZIVO_SPEECH_TIMEOUT` and
 sh scripts/setup_tinyasr.sh
 .venv/bin/python scripts/check_cloud_speech.py --no-tts --audio sample_answer.wav
 ZIVO_DATABASE_URL=postgresql:///zivo_tutor_test .venv/bin/python -m unittest \
-  test_local_asr test_cloud_speech test_live_listening test_speech_timing \
-  test_audio_ingest test_reading_coach test_eta_dags test_eta_async_ops -v
+  test_local_asr test_client_asr test_cloud_speech test_live_listening test_speech_timing \
+  test_audio_ingest test_reading_coach test_eta_dags test_eta_async_ops
 ```
 
-Measured locally on an Apple M5 Pro (4 threads): 12.26 s `sample_answer.wav`
-transcribed in ~0.12 s hot (~0.25 s including first model load); auto language ID
-via tinylid returned `en` at p≈0.835; a 3.2 s Hindi TTS clip auto-detected as
-`hi` and transcribed in ~0.15 s.
+Measured locally on an Apple M5 Pro (Chrome WebAssembly single-thread worker):
+12.26 s `sample_answer.wav` transcribed in-browser in ~0.54 s after a ~0.44 s
+first load from a local server; live orb streaming produced committed/tentative
+text via `ZivoTinyASR.startLive` with no `/api/listening/*` calls; server native
+TinyASR transcribed the same clip in ~0.12 s hot (~0.18 s live final).

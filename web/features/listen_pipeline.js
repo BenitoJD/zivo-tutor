@@ -1291,9 +1291,26 @@
         try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
         drillState.stream = null;
         var blob = new Blob(chunks, { type: mime });
-        blobToB64(blob).then(function (b64) {
-          submitDrill({ audio_b64: b64, mime: mime });
-        }).catch(function () { drillState.status = 'Could not process that recording.'; renderDrillState(); });
+        var fallbackServer = function () {
+          blobToB64(blob).then(function (b64) {
+            submitDrill({ audio_b64: b64, mime: mime });
+          }).catch(function () { drillState.status = 'Could not process that recording.'; renderDrillState(); });
+        };
+        if (window.ZivoTinyASR && ZivoTinyASR.supported()) {
+          drillState.busy = true; drillState.status = 'Transcribing on-device...'; renderDrillState();
+          ZivoTinyASR.transcribeBlob(blob, drillState.language).then(function (tr) {
+            drillState.busy = false;
+            var text = String((tr && tr.text) || '').replace(/\s+/g, ' ').trim();
+            if (!text) { drillState.status = 'Could not hear that. Type your answer instead.'; renderDrillState(); return; }
+            submitDrill({ learner_text: text, duration_sec: Math.max(0.25, Number((tr && tr.duration_sec) || 0) || 0) });
+          }).catch(function () {
+            drillState.busy = false;
+            renderDrillState();
+            fallbackServer();
+          });
+        } else {
+          fallbackServer();
+        }
       };
       rec.start();
     } catch (e) {

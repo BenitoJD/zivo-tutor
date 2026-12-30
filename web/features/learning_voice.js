@@ -303,8 +303,8 @@
     });
   }
 
-  /* Cloud voice recorder: records with MediaRecorder, transcribes through the
-     Zivo server (on-device TinyASR) for browsers without usable SpeechRecognition. */
+  /* On-device recorder: records with MediaRecorder and transcribes locally with
+     TinyASR WebAssembly in the browser (server fallback only without WASM support). */
   function startCloudRec(opts) {
     opts = opts || {};
     if (!canCloudRecord()) return null;
@@ -365,16 +365,25 @@
           if (wasCancelled) return;
           var blob = new Blob(state.chunks, { type: state.mime });
           if (blob.size < 700) { fail(new Error('Recording was too short.')); return; }
-          blobToBase64(blob).then(function (b64) {
-            if (state.cancelled) return;
-            return vapi('transcribe', { audio_b64: b64, mime: state.mime, language: opts.lang || evidenceLang() });
-          }).then(function (d) {
+          var lang = opts.lang || evidenceLang();
+          var complete = function (d) {
             if (state.cancelled || !d) return;
             if (d.ok === false) { fail(new Error(d.error || 'Voice transcription is unavailable.')); return; }
             var text = String(d.text || '').replace(/\s+/g, ' ').trim();
             if (!text) { fail(new Error('No words captured.')); return; }
             if (typeof opts.onDone === 'function') { try { opts.onDone(text, d); } catch (e) {} }
-          }).catch(function (err) { fail(err); });
+          };
+          if (window.ZivoTinyASR && ZivoTinyASR.supported()) {
+            ZivoTinyASR.transcribeBlob(blob, lang).then(complete).catch(function (err) {
+              if (state.cancelled) return;
+              fail(err);
+            });
+          } else {
+            blobToBase64(blob).then(function (b64) {
+              if (state.cancelled) return;
+              return vapi('transcribe', { audio_b64: b64, mime: state.mime, language: lang });
+            }).then(complete).catch(function (err) { fail(err); });
+          }
         };
         try { rec.start(250); state.started = true; } catch (e) { fail(e); return; }
         if (state.pendingStop) { try { rec.stop(); } catch (e) { fail(e); } }

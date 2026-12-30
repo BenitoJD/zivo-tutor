@@ -167,7 +167,7 @@
           "@type": "HowToStep",
           "position": 1,
           "name": "Ask by voice or text",
-          "text": "Tap the orb and speak, or type a question. The browser streams audio chunks to Zivo, which transcribes them on-device with Telegram TinyASR so the learner's words appear in the thread while they speak."
+          "text": "Tap the orb and speak, or type a question. The browser transcribes audio chunks on-device with Telegram TinyASR WebAssembly so the learner's words appear in the thread while they speak."
         },
         {
           "@type": "HowToStep",
@@ -230,7 +230,7 @@
       <h1>Explain. Check. <em>Draw.</em> Remember.</h1>
       <p class="lead">Zivo is built around one loop: ground the answer in the learner’s own material, check that the idea landed, turn it into something visible when that helps, and bring it back at the right moment.</p>
       <div class="answer">
-        <p><strong>Zivo teaches through a documents-first loop: a clear explanation, an active check, a visual or study aid when it earns its place, and a scheduled review.</strong> Every learner turn runs through Pi with your selected Command Code or OpenCode Go plan. Speech recognition runs on-device with Telegram TinyASR, so audio stays on the Zivo server; spoken replies use Xiaomi MiMo TTS through DeepInfra. OCR, file parsing, grading, guards and the review scheduler run deterministically on the Zivo server.</p>
+        <p><strong>Zivo teaches through a documents-first loop: a clear explanation, an active check, a visual or study aid when it earns its place, and a scheduled review.</strong> Every learner turn runs through Pi with your selected Command Code or OpenCode Go plan. Speech recognition runs on-device in your browser with Telegram TinyASR WebAssembly, so microphone audio stays on your device; spoken replies use Xiaomi MiMo TTS through DeepInfra. OCR, file parsing, grading, guards and the review scheduler run deterministically on the Zivo server.</p>
       </div>
     </div>
   </section>
@@ -246,7 +246,7 @@
         <article class="card">
           <span class="card-kicker">01</span>
           <h3>Ask by voice or text</h3>
-          <p>Tap the orb and speak: the browser streams short audio chunks to Zivo, which buffers them and runs on-device Telegram TinyASR for interim tentative words while you speak and a final transcript when you stop. Typed questions take the same path. Zivo can also read replies aloud with Xiaomi MiMo TTS and reveal each word in time with playback.</p>
+          <p>Tap the orb and speak: the browser runs on-device Telegram TinyASR WebAssembly in a Web Worker, transcribing short audio chunks for interim tentative words while you speak and a final transcript when you stop. Typed questions take the same path. Zivo can also read replies aloud with Xiaomi MiMo TTS and reveal each word in time with playback.</p>
         </article>
         <article class="card">
           <span class="card-kicker">02</span>
@@ -375,7 +375,7 @@
       <div class="grid-2">
         <article class="card">
           <h3>Listening</h3>
-          <p>The browser sends short mono float32 PCM chunks to Zivo’s server, which buffers them and runs on-device Telegram TinyASR for interim tentative words. Your words appear in the flat live bubble while you speak; stopping finalizes the full utterance with the same local TinyASR model (about 0.2 seconds for a 12-second clip on an Apple M5 Pro, well under a second on typical servers) and sends it straight to the tutor turn - no second speech pass. Microphone audio never leaves the Zivo server, and cancelling discards the buffer without running a final pass.</p>
+          <p>The browser captures short mono float32 PCM chunks and feeds them to TinyASR WebAssembly in a Web Worker, which transcribes interim tentative words locally. Your words appear in the flat live bubble while you speak; stopping finalizes the full utterance with the same in-browser TinyASR model (under a second for a 12-second clip on an Apple M5 Pro, about 0.5 seconds in WebAssembly) and sends only the resulting text straight to the tutor turn - no second speech pass. Microphone audio never leaves your browser, and cancelling discards the buffer without running a final pass. TinyASR WebAssembly and the language packs (~35-41 MB per pack) download once from Zivo and are cached by the browser; uploaded audio lessons and TTS alignment run the same TinyASR model locally on the Zivo server.</p>
         </article>
         <article class="card">
           <h3>Speaking</h3>
@@ -396,7 +396,7 @@
         <table>
           <thead><tr><th scope="col">Handled by Pi</th><th scope="col">Handled deterministically or by local TinyASR + cloud TTS adapters</th></tr></thead>
           <tbody>
-            <tr><td>Tutor explanations, follow-ups and quiz/study-block decisions</td><td>On-device speech recognition (Telegram TinyASR, no ASR API and audio stays on the server) and cloud speech synthesis (Xiaomi MiMo through DeepInfra, receiving reply text only)</td></tr>
+            <tr><td>Tutor explanations, follow-ups and quiz/study-block decisions</td><td>On-device browser speech recognition (Telegram TinyASR WebAssembly, no ASR API and microphone audio stays in the browser) and cloud speech synthesis (Xiaomi MiMo through DeepInfra, receiving reply text only); uploaded audio lessons use local TinyASR on the server</td></tr>
             <tr><td>Diagram illustration (a separate Pi pass with a checker)</td><td>File extraction, Tesseract OCR, document map and BM25 retrieval</td></tr>
             <tr><td>Optional web research through a keyless Pi extension</td><td>Block parsing/validation, visual-coherence repair, code-review grading</td></tr>
             <tr><td>Writing coach analysis and learner-memory tool calls</td><td>Learning Ledger scheduling, review grading and mastery aggregation</td></tr>
@@ -404,7 +404,7 @@
         </table>
       </div>
       <div class="note" style="margin-top:16px">
-        <strong>At a glance:</strong> a single-page web app in the browser talks to a Python HTTP server hosted at zivo.fyi. The server keeps per-account conversation history and review state in PostgreSQL, transcribes speech on-device with Telegram TinyASR, sends reply text to DeepInfra only for speech synthesis, calls Pi for every learner turn and illustration, and cleans up temporary files after the turn.
+        <strong>At a glance:</strong> a single-page web app in the browser talks to a Python HTTP server hosted at zivo.fyi. The server keeps per-account conversation history and review state in PostgreSQL, transcribes browser speech locally with Telegram TinyASR WebAssembly, runs local TinyASR on the server for uploaded audio lessons and word-timing alignment, sends reply text to DeepInfra only for speech synthesis, calls Pi for every learner turn and illustration, and cleans up temporary files after the turn.
       </div>
     </div>
   </section>

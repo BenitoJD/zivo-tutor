@@ -78,4 +78,19 @@ for GZ in en-es-it-pt.tzf.gz hi-mr-ur.tzf.gz silero_vad.onnx.gz tinylid.bin.gz t
   mv "$TMP" "$OUT"
 done
 
+# Browser WASM builds for client-side recognition (served by /api/tinyasr/asset).
+mkdir -p "$DEST/web"
+for WASM in tinyasr.wasm tinyasr-relaxed.wasm; do
+  if [ -s "$DEST/web/$WASM" ]; then
+    continue
+  fi
+  if [ -f "$SRC/web/$WASM" ]; then
+    cp "$SRC/web/$WASM" "$DEST/web/$WASM"
+  fi
+done
+if [ ! -s "$DEST/web/tinyasr.wasm" ] || [ ! -s "$DEST/web/tinyasr-relaxed.wasm" ]; then
+  echo "Missing browser WASM files in $SRC/web; re-run with a fresh clone (rm -rf vendor/tinyasr/src)." >&2
+  exit 1
+fi
+
 echo "TinyASR ready in $DEST"

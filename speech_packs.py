@@ -27,11 +27,11 @@ LEGACY_VOICE_ALIASES: Dict[str, str] = {
 
 PACKS: Dict[str, Dict[str, Any]] = {
     "en": {"label": "English", "voices": ["Mia", "Chloe", "Milo", "Dean"], "default_voice": "Mia", "tts_lang": "en-us",
-           "asr_languages": ["en"], "note": "On-device TinyASR transcription and Xiaomi MiMo cloud voice."},
+           "asr_languages": ["en"], "note": "In-browser TinyASR WebAssembly transcription and Xiaomi MiMo cloud voice."},
     "hi": {"label": "Hindi", "voices": ["Chloe", "Milo"], "default_voice": "Chloe", "tts_lang": "hi",
-           "asr_languages": ["hi"], "note": "On-device TinyASR transcription and Xiaomi MiMo cloud voice (English-capable voice presets)."},
+           "asr_languages": ["hi"], "note": "In-browser TinyASR WebAssembly transcription and Xiaomi MiMo cloud voice (English-capable voice presets)."},
     "mr": {"label": "Marathi", "voices": ["Chloe", "Milo"], "default_voice": "Chloe", "tts_lang": "hi",
-           "asr_languages": ["mr"], "note": "On-device TinyASR transcription and Xiaomi MiMo cloud voice (English-capable voice presets)."},
+           "asr_languages": ["mr"], "note": "In-browser TinyASR WebAssembly transcription and Xiaomi MiMo cloud voice (English-capable voice presets)."},
     "es": {"label": "Spanish", "voices": [], "default_voice": None, "tts_lang": None,
            "asr_languages": ["es"], "note": "No Spanish voice preset yet; replies use the English cloud voice fallback."},
 }
@@ -169,7 +169,7 @@ def capabilities() -> Dict[str, Any]:
         "asr": {"engine": "tinyasr:" + asr_model, "provider": "tinyasr",
                 "model": asr_model, "languages": list(_LANG_ORDER),
                 "language_hints": asr_hints or list(_LANG_ORDER),
-                "multilingual": True, "on_device": True, "available": bool(local_asr.asr_available())},
+                "multilingual": True, "on_device": True, "client_side": True, "runtime": "browser-wasm", "available": bool(local_asr.asr_available())},
         "tts": {"engine": "deepinfra:" + tts_model, "provider": "deepinfra",
                 "model": tts_model},
     }
