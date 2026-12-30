@@ -1040,7 +1040,18 @@
     }, 'prepReportBtn');
     if (reported) reportBtn.disabled = true;
     reportBtn.setAttribute('aria-label', 'Report a problem with this question');
-    qhead.appendChild(reportBtn);
+    var qheadActions = mk('div', 'prep-qhead-actions');
+    if (q.public_url) {
+      var explLink = mk('a', 'prep-report-link prep-explainer-link', 'Full explainer');
+      explLink.id = 'prepExplainerLink';
+      explLink.href = q.public_url;
+      explLink.target = '_blank';
+      explLink.rel = 'noopener';
+      explLink.setAttribute('aria-label', 'Open the full public explainer for this question in a new tab');
+      qheadActions.appendChild(explLink);
+    }
+    qheadActions.appendChild(reportBtn);
+    qhead.appendChild(qheadActions);
     card.appendChild(qhead);
 
     var stem = mk('h1', 'prep-stem', q.stem || '');

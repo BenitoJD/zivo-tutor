@@ -48,58 +48,68 @@ try {
   "@graph": [
     {
       "@type": "Organization",
-      "@id": "{{SITE_BASE}}/#organization",
+      "@id": "{{APP_BASE}}/#organization",
       "name": "Zivo",
       "alternateName": "Zivo Tutor",
-      "url": "{{SITE_BASE}}/",
+      "url": "{{APP_BASE}}/",
       "description": "Zivo is a voice-first, documents-first AI tutor hosted at zivo.fyi.",
       "logo": {
         "@type": "ImageObject",
-        "url": "{{SITE_BASE}}/assets/apple-touch-icon.png",
-        "width": 180,
-        "height": 180
+        "url": "{{APP_BASE}}/logo-512.png",
+        "width": 512,
+        "height": 512
       },
       "sameAs": [
         "https://github.com/BenitoJD/zivo-tutor"
       ],
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "customer support",
+        "url": "https://github.com/BenitoJD/zivo-tutor/issues",
+        "availableLanguage": [
+          "en"
+        ]
+      },
       "founder": {
         "@type": "Person",
-        "@id": "{{SITE_BASE}}/#author",
+        "@id": "{{APP_BASE}}/#author",
         "name": "BenitoJD",
         "url": "https://github.com/BenitoJD"
       }
     },
     {
       "@type": "Person",
-      "@id": "{{SITE_BASE}}/#author",
+      "@id": "{{APP_BASE}}/#author",
       "name": "BenitoJD",
       "url": "https://github.com/BenitoJD"
     },
     {
       "@type": "WebSite",
-      "@id": "{{SITE_BASE}}/#website",
-      "url": "{{SITE_BASE}}/",
+      "@id": "{{APP_BASE}}/#website",
+      "url": "{{APP_BASE}}/",
       "name": "Zivo",
       "alternateName": "Zivo Tutor",
       "description": "A calm tutor you can type to or talk with at zivo.fyi.",
       "inLanguage": "en",
       "publisher": {
-        "@id": "{{SITE_BASE}}/#organization"
+        "@id": "{{APP_BASE}}/#organization"
       }
     },
     {
-      "@type": "SoftwareApplication",
-      "@id": "{{SITE_BASE}}/#software",
+      "@type": [
+        "WebApplication",
+        "SoftwareApplication"
+      ],
+      "@id": "{{APP_BASE}}/#app",
       "name": "Zivo",
       "alternateName": "Zivo Tutor",
+      "url": "{{APP_BASE}}/",
+      "description": "Zivo is a calm tutor you can type to or talk with at zivo.fyi. Sign in with Google, bring your own notes and PDFs, get clear explanations, practise with quick checks, flashcards and notes, and come back to review what you learned.",
       "applicationCategory": "EducationalApplication",
       "applicationSubCategory": "Study help",
       "operatingSystem": "Modern web browser",
-      "url": "{{SITE_BASE}}/",
-      "sameAs": [
-        "https://github.com/BenitoJD/zivo-tutor"
-      ],
-      "description": "Zivo is a calm tutor you can type to or talk with at zivo.fyi. Sign in with Google, bring your own notes and PDFs, get clear explanations, practise with quick checks, flashcards and notes, and come back to review what you learned.",
+      "browserRequirements": "Requires a modern web browser such as Google Chrome",
+      "inLanguage": "en",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -112,22 +122,24 @@ try {
         "@type": "EducationalAudience",
         "educationalRole": "student"
       },
-      "inLanguage": "en",
-      "featureList": [
-        "Talk or type your questions and hear clear spoken answers",
-        "Upload notes, PDFs, slides and photos to study from your own material",
-        "Quick checks, flashcards, tidy notes and diagrams",
-        "A study library that keeps your cards, notes and diagrams",
-        "Friendly review reminders and simple progress reports",
-        "A private study space for every learner",
-        "Sign in with Google"
+      "sameAs": [
+        "https://github.com/BenitoJD/zivo-tutor"
       ],
-      "softwareRequirements": "Works in any modern web browser with an internet connection",
+      "featureList": [
+        "Voice-first live transcription and spoken replies with on-device speech recognition and speech synthesis",
+        "Upload notes, PDFs, slides and photos to study from your own material",
+        "Documents-first explanations grounded in uploaded PDFs, notes and images",
+        "Quick checks, flashcards, code review exercises and eight study-block formats",
+        "Diagrams redrawn by a Pi illustrator pass",
+        "A study library and Learning Ledger with a spaced review queue and mastery map",
+        "Friendly review reminders and simple progress reports",
+        "Google sign-in with a private PostgreSQL workspace per account"
+      ],
       "author": {
-        "@id": "{{SITE_BASE}}/#organization"
+        "@id": "{{APP_BASE}}/#organization"
       },
       "publisher": {
-        "@id": "{{SITE_BASE}}/#organization"
+        "@id": "{{APP_BASE}}/#organization"
       }
     },
     {
@@ -137,12 +149,96 @@ try {
       "name": "Zivo | Learn anything, out loud.",
       "description": "Zivo is a calm tutor you can type to or talk with. Bring your notes, ask a question and get clear explanations, quick checks, flashcards and review reminders.",
       "isPartOf": {
-        "@id": "{{SITE_BASE}}/#website"
+        "@id": "{{APP_BASE}}/#website"
       },
       "about": {
-        "@id": "{{SITE_BASE}}/#software"
+        "@id": "{{APP_BASE}}/#app"
       },
-      "inLanguage": "en"
+      "inLanguage": "en",
+      "speakable": {
+        "@type": "SpeakableSpecification",
+        "cssSelector": [
+          "h1",
+          ".zv-hero-sub",
+          ".zv-faq-a"
+        ]
+      },
+      "hasPart": {
+        "@id": "{{SITE_BASE}}/#faq"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "{{SITE_BASE}}/#faq",
+      "isPartOf": {
+        "@id": "{{SITE_BASE}}/#webpage"
+      },
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What is Zivo?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Zivo is a calm tutor you can type to or talk with. Ask a question and it gives you a clear explanation, then checks what stuck with a quick question and helps you remember it later."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I need to bring my own notes?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. You can ask about anything. If you upload your notes, PDFs, slides or photos, Zivo uses them first so the explanation matches what you are actually studying."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I really talk to it out loud?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Tap the orb and speak your question, or type it like a chat. Zivo can also read its reply aloud when you tap Listen, so you can listen while you read along."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What can I upload?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "PDFs, slides, Word documents, spreadsheets, text files and photos of handwritten notes. You can add files up to 1 GB each."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What can I practise with?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Quick checks, flashcards, code review, written questions and diagrams. Zivo keeps the ones you make in one study library, ready to revisit."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is Zivo free?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Zivo is free during early access. There is no card and no subscription. Fair daily limits keep it free for everyone, and the pricing page explains them in plain words."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does it work on my phone?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. It works on phones, tablets and computers. Your notes, chats and study cards are saved when you sign in, so you can pick up where you left off."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How is Zivo different from just asking for an answer?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "An answer is only the start. Zivo stays with you: it checks what stuck, makes cards and notes, draws a picture when that helps, and reminds you to review."
+          }
+        }
+      ]
     }
   ]
 }
@@ -849,6 +945,7 @@ try {
         <p class="zv-faq-links">
           <a href="./faq/">All questions and answers <span aria-hidden="true">→</span></a>
           <a href="./compare/">See how Zivo compares <span aria-hidden="true">→</span></a>
+          <a href="./mcq/">Browse MCQ explainers <span aria-hidden="true">→</span></a>
         </p>
       </div>
       <div class="zv-faq-list">
@@ -925,6 +1022,7 @@ try {
             <li><a href="./how-it-works/">How it works</a></li>
             <li><a href="./compare/">Compare</a></li>
             <li><a href="./blog/">Blog</a></li>
+            <li><a href="./mcq/">MCQ explainers</a></li>
             <li><a href="./pricing/">Pricing</a></li>
             <li><a href="./faq/">FAQs</a></li>
           </ul>

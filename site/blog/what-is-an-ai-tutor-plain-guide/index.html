@@ -48,39 +48,98 @@
   "@graph": [
     {
       "@type": "Organization",
-      "@id": "{{SITE_BASE}}/#organization",
+      "@id": "{{APP_BASE}}/#organization",
       "name": "Zivo",
       "alternateName": "Zivo Tutor",
-      "url": "{{SITE_BASE}}/",
+      "url": "{{APP_BASE}}/",
+      "description": "Zivo is a voice-first, documents-first AI tutor hosted at zivo.fyi.",
       "logo": {
         "@type": "ImageObject",
-        "url": "{{SITE_BASE}}/assets/apple-touch-icon.png",
-        "width": 180,
-        "height": 180
+        "url": "{{APP_BASE}}/logo-512.png",
+        "width": 512,
+        "height": 512
       },
       "sameAs": [
         "https://github.com/BenitoJD/zivo-tutor"
       ],
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "customer support",
+        "url": "https://github.com/BenitoJD/zivo-tutor/issues",
+        "availableLanguage": [
+          "en"
+        ]
+      },
       "founder": {
-        "@id": "{{SITE_BASE}}/#author"
+        "@type": "Person",
+        "@id": "{{APP_BASE}}/#author",
+        "name": "BenitoJD",
+        "url": "https://github.com/BenitoJD"
       }
     },
     {
       "@type": "Person",
-      "@id": "{{SITE_BASE}}/#author",
+      "@id": "{{APP_BASE}}/#author",
       "name": "BenitoJD",
       "url": "https://github.com/BenitoJD"
     },
     {
       "@type": "WebSite",
-      "@id": "{{SITE_BASE}}/#website",
-      "url": "{{SITE_BASE}}/",
+      "@id": "{{APP_BASE}}/#website",
+      "url": "{{APP_BASE}}/",
       "name": "Zivo",
       "alternateName": "Zivo Tutor",
       "description": "A calm tutor you can type to or talk with at zivo.fyi.",
       "inLanguage": "en",
       "publisher": {
-        "@id": "{{SITE_BASE}}/#organization"
+        "@id": "{{APP_BASE}}/#organization"
+      }
+    },
+    {
+      "@type": [
+        "WebApplication",
+        "SoftwareApplication"
+      ],
+      "@id": "{{APP_BASE}}/#app",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "url": "{{APP_BASE}}/",
+      "description": "Zivo is a calm tutor you can type to or talk with at zivo.fyi. Sign in with Google, bring your own notes and PDFs, get clear explanations, practise with quick checks, flashcards and notes, and come back to review what you learned.",
+      "applicationCategory": "EducationalApplication",
+      "applicationSubCategory": "Study help",
+      "operatingSystem": "Modern web browser",
+      "browserRequirements": "Requires a modern web browser such as Google Chrome",
+      "inLanguage": "en",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD",
+        "availability": "https://schema.org/InStock",
+        "description": "Free early access at zivo.fyi with daily per-account fair-use quotas; no card required."
+      },
+      "audience": {
+        "@type": "EducationalAudience",
+        "educationalRole": "student"
+      },
+      "sameAs": [
+        "https://github.com/BenitoJD/zivo-tutor"
+      ],
+      "featureList": [
+        "Voice-first live transcription and spoken replies with on-device speech recognition and speech synthesis",
+        "Upload notes, PDFs, slides and photos to study from your own material",
+        "Documents-first explanations grounded in uploaded PDFs, notes and images",
+        "Quick checks, flashcards, code review exercises and eight study-block formats",
+        "Diagrams redrawn by a Pi illustrator pass",
+        "A study library and Learning Ledger with a spaced review queue and mastery map",
+        "Friendly review reminders and simple progress reports",
+        "Google sign-in with a private PostgreSQL workspace per account"
+      ],
+      "author": {
+        "@id": "{{APP_BASE}}/#organization"
+      },
+      "publisher": {
+        "@id": "{{APP_BASE}}/#organization"
       }
     },
     {
@@ -90,10 +149,10 @@
       "name": "Zivo Blog",
       "description": "Zivo Blog features plain-language study guides on active recall, spaced repetition, exam prep, AI tutors, education technology and learning with AI.",
       "publisher": {
-        "@id": "{{SITE_BASE}}/#organization"
+        "@id": "{{APP_BASE}}/#organization"
       },
       "isPartOf": {
-        "@id": "{{SITE_BASE}}/#website"
+        "@id": "{{APP_BASE}}/#website"
       },
       "inLanguage": "en"
     },
@@ -104,7 +163,10 @@
       "name": "What Is an AI Tutor? A Plain Guide for Students and Teachers",
       "description": "An AI tutor is more than a chat window. See what good AI tutoring looks like, what to check before you trust one, and how students and teachers can use it.",
       "isPartOf": {
-        "@id": "{{SITE_BASE}}/#website"
+        "@id": "{{APP_BASE}}/#website"
+      },
+      "about": {
+        "@id": "{{APP_BASE}}/#app"
       },
       "mainEntity": {
         "@id": "{{SITE_BASE}}/blog/what-is-an-ai-tutor-plain-guide/#article"
@@ -174,14 +236,14 @@
         "name": "Zivo Learning Team",
         "url": "{{SITE_BASE}}/about/",
         "parentOrganization": {
-          "@id": "{{SITE_BASE}}/#organization"
+          "@id": "{{APP_BASE}}/#organization"
         }
       },
       "publisher": {
-        "@id": "{{SITE_BASE}}/#organization"
+        "@id": "{{APP_BASE}}/#organization"
       },
       "copyrightHolder": {
-        "@id": "{{SITE_BASE}}/#organization"
+        "@id": "{{APP_BASE}}/#organization"
       },
       "copyrightYear": 2026,
       "isAccessibleForFree": true,
@@ -374,6 +436,7 @@
       <a href="../../how-it-works/">How it works</a>
       <a href="../../compare/">Compare</a>
       <a href="../../blog/" aria-current="page">Blog</a>
+      <a href="../../mcq/">MCQs</a>
       <a href="../../pricing/">Pricing</a>
       <a href="../../faq/">FAQ</a>
       <a href="../../about/">About</a>
@@ -398,7 +461,7 @@
   <section class="blog-cover-section">
     <div class="wrap">
       <figure class="blog-cover blog-cover-photo">
-        <img src="hero-teacher-helping-student-classroo-1f2d4360.jpg" alt="What Is an AI Tutor? A Plain-Language Guide for Students and Teachers" width="1600" height="1063" decoding="async">
+        <img src="hero-teacher-helping-student-classroo-1f2d4360.jpg" alt="What Is an AI Tutor? A Plain-Language Guide for Students and Teachers" width="1600" height="1063" decoding="async" fetchpriority="high">
         <figcaption>What Is an AI Tutor? A Plain-Language Guide for Students and Teachers</figcaption>
       </figure>
     </div>
@@ -544,6 +607,7 @@
         <a href="../../how-it-works/">How it works</a>
         <a href="../../compare/">Compare</a>
         <a href="../../blog/">Blog</a>
+        <a href="../../mcq/">MCQ explainers</a>
         <a href="../../pricing/">Pricing</a>
         <a href="../../faq/">FAQ</a>
       </div>

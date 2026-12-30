@@ -2,55 +2,245 @@
 # Search engines and AI answer engines are welcome to crawl, quote and cite this site.
 # Content signals allow search indexing, AI answers/citations and AI training.
 Content-Signal: search=yes, ai-input=yes, ai-train=yes
+
 User-agent: *
 Allow: /
+Disallow: /api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /share/
+Disallow: /file-share/
+Disallow: /calendar.ics
+Disallow: /vendor/neutts/models/
 
 User-agent: Googlebot
 Allow: /
+Disallow: /api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /share/
+Disallow: /file-share/
+Disallow: /calendar.ics
+Disallow: /vendor/neutts/models/
 
 User-agent: Bingbot
 Allow: /
+Disallow: /api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /share/
+Disallow: /file-share/
+Disallow: /calendar.ics
+Disallow: /vendor/neutts/models/
 
-User-agent: GPTBot
+User-agent: Applebot
 Allow: /
-
-User-agent: OAI-SearchBot
-Allow: /
-
-User-agent: ChatGPT-User
-Allow: /
-
-User-agent: ClaudeBot
-Allow: /
-
-User-agent: Claude-SearchBot
-Allow: /
-
-User-agent: PerplexityBot
-Allow: /
-
-User-agent: Google-Extended
-Allow: /
-
-User-agent: Applebot-Extended
-Allow: /
-
-User-agent: CCBot
-Allow: /
-
-User-agent: MistralAI-User
-Allow: /
-
-User-agent: Meta-ExternalAgent
-Allow: /
-
-User-agent: Amazonbot
-Allow: /
-
-User-agent: YandexBot
-Allow: /
+Disallow: /api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /share/
+Disallow: /file-share/
+Disallow: /calendar.ics
+Disallow: /vendor/neutts/models/
 
 User-agent: DuckDuckBot
 Allow: /
+Disallow: /api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /share/
+Disallow: /file-share/
+Disallow: /calendar.ics
+Disallow: /vendor/neutts/models/
+
+User-agent: DuckAssistBot
+Allow: /
+Disallow: /api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /share/
+Disallow: /file-share/
+Disallow: /calendar.ics
+Disallow: /vendor/neutts/models/
+
+User-agent: YandexBot
+Allow: /
+Disallow: /api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /share/
+Disallow: /file-share/
+Disallow: /calendar.ics
+Disallow: /vendor/neutts/models/
+
+User-agent: GPTBot
+Allow: /
+Disallow: /api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /share/
+Disallow: /file-share/
+Disallow: /calendar.ics
+Disallow: /vendor/neutts/models/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /share/
+Disallow: /file-share/
+Disallow: /calendar.ics
+Disallow: /vendor/neutts/models/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /share/
+Disallow: /file-share/
+Disallow: /calendar.ics
+Disallow: /vendor/neutts/models/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /share/
+Disallow: /file-share/
+Disallow: /calendar.ics
+Disallow: /vendor/neutts/models/
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /share/
+Disallow: /file-share/
+Disallow: /calendar.ics
+Disallow: /vendor/neutts/models/
+
+User-agent: Claude-User
+Allow: /
+Disallow: /api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /share/
+Disallow: /file-share/
+Disallow: /calendar.ics
+Disallow: /vendor/neutts/models/
+
+User-agent: anthropic-ai
+Allow: /
+Disallow: /api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /share/
+Disallow: /file-share/
+Disallow: /calendar.ics
+Disallow: /vendor/neutts/models/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /share/
+Disallow: /file-share/
+Disallow: /calendar.ics
+Disallow: /vendor/neutts/models/
+
+User-agent: Perplexity-User
+Allow: /
+Disallow: /api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /share/
+Disallow: /file-share/
+Disallow: /calendar.ics
+Disallow: /vendor/neutts/models/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /share/
+Disallow: /file-share/
+Disallow: /calendar.ics
+Disallow: /vendor/neutts/models/
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /share/
+Disallow: /file-share/
+Disallow: /calendar.ics
+Disallow: /vendor/neutts/models/
+
+User-agent: CCBot
+Allow: /
+Disallow: /api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /share/
+Disallow: /file-share/
+Disallow: /calendar.ics
+Disallow: /vendor/neutts/models/
+
+User-agent: Amazonbot
+Allow: /
+Disallow: /api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /share/
+Disallow: /file-share/
+Disallow: /calendar.ics
+Disallow: /vendor/neutts/models/
+
+User-agent: Meta-ExternalAgent
+Allow: /
+Disallow: /api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /share/
+Disallow: /file-share/
+Disallow: /calendar.ics
+Disallow: /vendor/neutts/models/
+
+User-agent: MistralAI-User
+Allow: /
+Disallow: /api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /share/
+Disallow: /file-share/
+Disallow: /calendar.ics
+Disallow: /vendor/neutts/models/
+
+User-agent: cohere-ai
+Allow: /
+Disallow: /api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /share/
+Disallow: /file-share/
+Disallow: /calendar.ics
+Disallow: /vendor/neutts/models/
+
+User-agent: Google-CloudVertexBot
+Allow: /
+Disallow: /api/
+Disallow: /auth/
+Disallow: /login
+Disallow: /share/
+Disallow: /file-share/
+Disallow: /calendar.ics
+Disallow: /vendor/neutts/models/
 
 Sitemap: {{SITE_BASE}}/sitemap.xml

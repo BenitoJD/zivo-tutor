@@ -370,7 +370,7 @@ FAQs
 
 Short answers to the questions people ask before their first lesson.
 
-All questions and answers → See how Zivo compares →
+All questions and answers → See how Zivo compares → Browse MCQ explainers →
 
 What is Zivo?
 Zivo is a calm tutor you can type to or talk with. Ask a question and it gives you a clear explanation, then checks what stuck with a quick question and helps you remember it later.
@@ -1511,7 +1511,7 @@ Zivo Guides 26 December 2026 · 8 min read
 Audio learning works when listening stops being background noise: pick the right chapters, follow along with small cues, and finish each chapter with a short recall check.
 Read article ↗
 
-Zivo Guides 28 November 2026 · 6 min read
+Zivo Guides 28 November 2026 · 7 min read
 
 ### Turn Your Notes Into a Study System With Zivo
 
@@ -4243,7 +4243,7 @@ Zivo Guides
 
 A step-by-step walkthrough for turning lecture notes or a PDF chapter into explanations, quick checks, flashcards, diagrams and spaced review in Zivo.
 
-Zivo Guides By Zivo Learning Team · Published 28 November 2026 · Updated 28 November 2026 · 6 min read
+Zivo Guides By Zivo Learning Team · Published 28 November 2026 · Updated 28 November 2026 · 7 min read
 
 From a PDF or notebook page to a repeatable study loop.
 
@@ -4667,3 +4667,3713 @@ Check it against your notes or textbook, and ask whether it tests a concept or a
 - Compare - Zivo vs a chatbot or flashcard app (https://zivo.fyi/site/compare/) Zivo
 
 Cite this guide: Zivo Learning Team, Zivo vs Anki: Where Spaced Review Fits Best (Zivo Blog, updated 26 December 2026 ).
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/
+
+MCQ explainers
+
+# MCQ questions with answers and explanations
+
+The short answer
+
+Zivo explains 39 exam-style MCQs one question at a time, across 12 topics and 10 subjects. Every question page gives the correct option, why it is right, why each other option is wrong, a memory takeaway and a worked note on how the question works.
+
+39 explained MCQs · 12 topics · Updated 30 December 2026
+
+Subject
+
+## Indian Polity
+
+6 MCQs · Articles 12 to 35 of the Indian Constitution.
+
+### Fundamental Rights MCQs with answers
+
+Articles 12 to 35 of the Indian Constitution.
+
+- Which Article of the Indian Constitution guarantees equality before the law?
+
+- Which Article guarantees freedom of speech and expression?
+
+- Which Article protects the right to life and personal liberty?
+
+- Dr. B. R. Ambedkar called which Article the 'heart and soul' of the Constitution?
+
+- Which Article prohibits discrimination on grounds of religion, race, caste, sex or place of birth?
+
+- Which Article abolishes untouchability?
+
+Browse 6 MCQs ->
+
+3 MCQs · Making, basic features and amendments of the Constitution.
+
+### Indian Constitution MCQs with answers
+
+Making, basic features and amendments of the Constitution.
+
+- Who was the Chairman of the Drafting Committee of the Indian Constitution?
+
+- On which date was the Constitution of India adopted by the Constituent Assembly?
+
+- Fundamental Duties were added to the Constitution by which amendment?
+
+Browse 3 MCQs ->
+
+Subject
+
+## History
+
+3 MCQs · Freedom movement and colonial India.
+
+### Modern India MCQs with answers
+
+Freedom movement and colonial India.
+
+- In which year did the Jallianwala Bagh massacre take place?
+
+- Who founded the Indian National Congress in 1885?
+
+- In which year was the Quit India Movement launched?
+
+Browse 3 MCQs ->
+
+Subject
+
+## Geography
+
+3 MCQs · Physical and political geography of India.
+
+### Indian Geography MCQs with answers
+
+Physical and political geography of India.
+
+- Which is the longest river in India?
+
+- The Tropic of Cancer passes through how many Indian states?
+
+- Which Indian state has the longest coastline?
+
+Browse 3 MCQs ->
+
+Subject
+
+## Economy
+
+3 MCQs · RBI, repo rate, CRR and money supply.
+
+### Monetary Policy MCQs with answers
+
+RBI, repo rate, CRR and money supply.
+
+- Who decides the repo rate in India?
+
+- In which year was the Reserve Bank of India established?
+
+- What does CRR stand for in Indian monetary policy?
+
+Browse 3 MCQs ->
+
+Subject
+
+## Science
+
+3 MCQs · Light and dark reactions in plants.
+
+### Photosynthesis MCQs with answers
+
+Light and dark reactions in plants.
+
+- In which organelle does photosynthesis take place in plant cells?
+
+- Which gas is released during photosynthesis?
+
+- Where do the light-dependent reactions of photosynthesis occur?
+
+Browse 3 MCQs ->
+
+Subject
+
+## Mathematics
+
+3 MCQs · Percentage change and simple applications.
+
+### Percentages MCQs with answers
+
+Percentage change and simple applications.
+
+- What is 15% of 200?
+
+- A price increases by 20% and then decreases by 20%. What is the net change?
+
+- If 25% of a number is 45, what is the number?
+
+Browse 3 MCQs ->
+
+Subject
+
+## Reasoning
+
+3 MCQs · Pattern recognition and series completion.
+
+### Number Series MCQs with answers
+
+Pattern recognition and series completion.
+
+- Find the next number in the series: 2, 6, 12, 20, 30,?
+
+- Find the next number in the series: 3, 6, 12, 24,?
+
+- Find the next number in the series: 1, 4, 9, 16, 25,?
+
+Browse 3 MCQs ->
+
+Subject
+
+## Programming
+
+3 MCQs · Python syntax, types, functions and output.
+
+### Python Fundamentals MCQs with answers
+
+Python syntax, types, functions and output.
+
+- What is the output of the following Python code?
+
+- Which of the following Python types is immutable?
+
+- What does len([1, 2, 3][1:]) return in Python?
+
+Browse 3 MCQs ->
+
+3 MCQs · Find the wrong line and explain the bug.
+
+### Code Debugging MCQs with answers
+
+Find the wrong line and explain the bug.
+
+- This function should return the last item of a non-empty list. Which line must change?
+
+- This loop should print the numbers 1 through 5. Which line has the bug?
+
+- This function should return the sum of all numbers in a list. What is wrong with it?
+
+Browse 3 MCQs ->
+
+Subject
+
+## SQL & Databases
+
+3 MCQs · SELECT, joins, filtering and grouping.
+
+### SQL Queries MCQs with answers
+
+SELECT, joins, filtering and grouping.
+
+- Which SQL clause filters groups after a GROUP BY?
+
+- What does this SQL query return?
+
+- Which JOIN keeps all rows from the left table and matching rows from the right table?
+
+Browse 3 MCQs ->
+
+Subject
+
+## Data Structures & Algorithms
+
+3 MCQs · Big-O analysis of common algorithms.
+
+### Time Complexity MCQs with answers
+
+Big-O analysis of common algorithms.
+
+- What is the worst-case time complexity of binary search on a sorted array of n elements?
+
+- What is the time complexity of accessing an array element by its index?
+
+- What is the time complexity of this nested loop?
+
+Browse 3 MCQs ->
+
+Looking for study methods? Read the Zivo Blog or try how Zivo teaches.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/topic/code-debugging/
+
+MCQ explainers · Programming
+
+# Code Debugging MCQs with answers and explanations
+
+The short answer
+
+Find the wrong line and explain the bug. This page explains 3 Code Debugging MCQs, each with the correct option, why the other options are wrong and a memory takeaway.
+
+Programming 3 explained MCQs · Updated 30 December 2026
+
+Code Debugging Medium · Analysis MCQ
+
+### This function should return the last item of a non-empty list. Which line must change?
+
+Answer: Line 2 only. Line 2 uses items[len(items)], which is one index past the end and raises IndexError. It should return items[len(items) - 1] or...
+Read the explainer ->
+
+Code Debugging Medium · Analysis MCQ
+
+### This loop should print the numbers 1 through 5. Which line has the bug?
+
+Answer: Line 1. range(1, 5) stops before 5, so it prints 1 to 4 only. Line 1 should use range(1, 6) to include 5.
+Read the explainer ->
+
+Code Debugging Easy · Analysis MCQ
+
+### This function should return the sum of all numbers in a list. What is wrong with it?
+
+Answer: s should start at 0. The accumulator s starts at 1, so every result is one too high. It should start at 0.
+Read the explainer ->
+
+More topics: Python Fundamentals ->
+
+All MCQ explainers · Zivo Blog
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/topic/fundamental-rights/
+
+MCQ explainers · Indian Polity
+
+# Fundamental Rights MCQs with answers and explanations
+
+The short answer
+
+Articles 12 to 35 of the Indian Constitution. This page explains 6 Fundamental Rights MCQs, each with the correct option, why the other options are wrong and a memory takeaway.
+
+Indian Polity 6 explained MCQs · Updated 30 December 2026
+
+Fundamental Rights Easy · Recall MCQ
+
+### Which Article of the Indian Constitution guarantees equality before the law?
+
+Answer: Article 14. Article 14 guarantees equality before the law and equal protection of the laws within India.
+Read the explainer ->
+
+Fundamental Rights Easy · Recall MCQ
+
+### Which Article guarantees freedom of speech and expression?
+
+Answer: Article 19. Article 19 protects six freedoms, including freedom of speech and expression.
+Read the explainer ->
+
+Fundamental Rights Easy · Recall MCQ
+
+### Which Article protects the right to life and personal liberty?
+
+Answer: Article 21. Article 21 says no person shall be deprived of life or personal liberty except according to procedure established by law.
+Read the explainer ->
+
+Fundamental Rights Medium · Conceptual MCQ
+
+### Dr. B. R. Ambedkar called which Article the 'heart and soul' of the Constitution?
+
+Answer: Article 32. Article 32 gives the right to move the Supreme Court for enforcement of Fundamental Rights, which Ambedkar called the heart and...
+Read the explainer ->
+
+Fundamental Rights Medium · Conceptual MCQ
+
+### Which Article prohibits discrimination on grounds of religion, race, caste, sex or place of birth?
+
+Answer: Article 15. Article 15 prohibits discrimination on five grounds: religion, race, caste, sex and place of birth.
+Read the explainer ->
+
+Fundamental Rights Medium · Recall MCQ
+
+### Which Article abolishes untouchability?
+
+Answer: Article 17. Article 17 abolishes untouchability and forbids its practice in any form.
+Read the explainer ->
+
+More topics: Indian Constitution ->
+
+All MCQ explainers · Zivo Blog
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/topic/indian-constitution/
+
+MCQ explainers · Indian Polity
+
+# Indian Constitution MCQs with answers and explanations
+
+The short answer
+
+Making, basic features and amendments of the Constitution. This page explains 3 Indian Constitution MCQs, each with the correct option, why the other options are wrong and a memory takeaway.
+
+Indian Polity 3 explained MCQs · Updated 30 December 2026
+
+Indian Constitution Easy · Recall MCQ
+
+### Who was the Chairman of the Drafting Committee of the Indian Constitution?
+
+Answer: Dr. B. R. Ambedkar. Dr. B. R. Ambedkar chaired the Drafting Committee that prepared the draft text of the Constitution.
+Read the explainer ->
+
+Indian Constitution Easy · Recall MCQ
+
+### On which date was the Constitution of India adopted by the Constituent Assembly?
+
+Answer: 26 November 1949. The Constituent Assembly adopted the Constitution on 26 November 1949, and it came into force on 26 January 1950.
+Read the explainer ->
+
+Indian Constitution Medium · Recall MCQ
+
+### Fundamental Duties were added to the Constitution by which amendment?
+
+Answer: 42nd Amendment. The 42nd Amendment Act, 1976 added Part IVA containing the Fundamental Duties on the recommendation of the Swaran Singh Committee.
+Read the explainer ->
+
+More topics: Fundamental Rights ->
+
+All MCQ explainers · Zivo Blog
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/topic/indian-geography/
+
+MCQ explainers · Geography
+
+# Indian Geography MCQs with answers and explanations
+
+The short answer
+
+Physical and political geography of India. This page explains 3 Indian Geography MCQs, each with the correct option, why the other options are wrong and a memory takeaway.
+
+Geography 3 explained MCQs · Updated 30 December 2026
+
+Indian Geography Easy · Recall MCQ
+
+### Which is the longest river in India?
+
+Answer: Ganga. The Ganga is the longest river in India, flowing about 2,525 km across northern and eastern India.
+Read the explainer ->
+
+Indian Geography Medium · Recall MCQ
+
+### The Tropic of Cancer passes through how many Indian states?
+
+Answer: 8. The Tropic of Cancer passes through eight states: Gujarat, Rajasthan, Madhya Pradesh, Chhattisgarh, Jharkhand, West Bengal, Tripura and Mizoram.
+Read the explainer ->
+
+Indian Geography Medium · Recall MCQ
+
+### Which Indian state has the longest coastline?
+
+Answer: Gujarat. Gujarat has the longest coastline among Indian states, followed by Andhra Pradesh and Tamil Nadu.
+Read the explainer ->
+
+More topics: Fundamental Rights -> Indian Constitution -> Modern India -> Monetary Policy -> Photosynthesis ->
+
+All MCQ explainers · Zivo Blog
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/topic/modern-india/
+
+MCQ explainers · History
+
+# Modern India MCQs with answers and explanations
+
+The short answer
+
+Freedom movement and colonial India. This page explains 3 Modern India MCQs, each with the correct option, why the other options are wrong and a memory takeaway.
+
+History 3 explained MCQs · Updated 30 December 2026
+
+Modern India Easy · Recall MCQ
+
+### In which year did the Jallianwala Bagh massacre take place?
+
+Answer: 1919. The Jallianwala Bagh massacre occurred in Amritsar in 1919 during protests against the Rowlatt Act.
+Read the explainer ->
+
+Modern India Easy · Recall MCQ
+
+### Who founded the Indian National Congress in 1885?
+
+Answer: A. O. Hume. A retired British civil servant, A. O. Hume, played the key role in founding the Indian National Congress in 1885.
+Read the explainer ->
+
+Modern India Easy · Recall MCQ
+
+### In which year was the Quit India Movement launched?
+
+Answer: 1942. The Quit India Movement was launched by Mahatma Gandhi on 8 August 1942 demanding an end to British rule.
+Read the explainer ->
+
+More topics: Fundamental Rights -> Indian Constitution -> Indian Geography -> Monetary Policy -> Photosynthesis ->
+
+All MCQ explainers · Zivo Blog
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/topic/monetary-policy/
+
+MCQ explainers · Economy
+
+# Monetary Policy MCQs with answers and explanations
+
+The short answer
+
+RBI, repo rate, CRR and money supply. This page explains 3 Monetary Policy MCQs, each with the correct option, why the other options are wrong and a memory takeaway.
+
+Economy 3 explained MCQs · Updated 30 December 2026
+
+Monetary Policy Easy · Recall MCQ
+
+### Who decides the repo rate in India?
+
+Answer: Monetary Policy Committee of the RBI. The Monetary Policy Committee (MPC) of the Reserve Bank of India decides the policy repo rate.
+Read the explainer ->
+
+Monetary Policy Easy · Recall MCQ
+
+### In which year was the Reserve Bank of India established?
+
+Answer: 1935. The Reserve Bank of India was established on 1 April 1935, and nationalised in 1949.
+Read the explainer ->
+
+Monetary Policy Medium · Conceptual MCQ
+
+### What does CRR stand for in Indian monetary policy?
+
+Answer: Cash Reserve Ratio. CRR is the Cash Reserve Ratio: the share of a bank's deposits that must be kept as reserves with the RBI.
+Read the explainer ->
+
+More topics: Fundamental Rights -> Indian Constitution -> Modern India -> Indian Geography -> Photosynthesis ->
+
+All MCQ explainers · Zivo Blog
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/topic/number-series/
+
+MCQ explainers · Reasoning
+
+# Number Series MCQs with answers and explanations
+
+The short answer
+
+Pattern recognition and series completion. This page explains 3 Number Series MCQs, each with the correct option, why the other options are wrong and a memory takeaway.
+
+Reasoning 3 explained MCQs · Updated 30 December 2026
+
+Number Series Easy · Application MCQ
+
+### Find the next number in the series: 2, 6, 12, 20, 30,?
+
+Answer: 42. The differences are 4, 6, 8 and 10, so the next difference is 12 and 30 + 12 = 42.
+Read the explainer ->
+
+Number Series Easy · Application MCQ
+
+### Find the next number in the series: 3, 6, 12, 24,?
+
+Answer: 48. Each term is double the previous term, so the next term is 24 x 2 = 48.
+Read the explainer ->
+
+Number Series Medium · Application MCQ
+
+### Find the next number in the series: 1, 4, 9, 16, 25,?
+
+Answer: 36. These are the squares of 1, 2, 3, 4 and 5; the next is 6 squared, which is 36.
+Read the explainer ->
+
+More topics: Fundamental Rights -> Indian Constitution -> Modern India -> Indian Geography -> Monetary Policy ->
+
+All MCQ explainers · Zivo Blog
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/topic/percentages/
+
+MCQ explainers · Mathematics
+
+# Percentages MCQs with answers and explanations
+
+The short answer
+
+Percentage change and simple applications. This page explains 3 Percentages MCQs, each with the correct option, why the other options are wrong and a memory takeaway.
+
+Mathematics 3 explained MCQs · Updated 30 December 2026
+
+Percentages Easy · Application MCQ
+
+### What is 15% of 200?
+
+Answer: 30. 15% of 200 is (15 / 100) x 200 = 30.
+Read the explainer ->
+
+Percentages Medium · Application MCQ
+
+### A price increases by 20% and then decreases by 20%. What is the net change?
+
+Answer: 4% decrease. Taking the price as 100: after a 20% rise it is 120, and a 20% cut takes it to 96, which is a net change of 4% decrease.
+Read the explainer ->
+
+Percentages Easy · Application MCQ
+
+### If 25% of a number is 45, what is the number?
+
+Answer: 180. If 25% of the number is 45, the whole number is 45 x 4 = 180.
+Read the explainer ->
+
+More topics: Fundamental Rights -> Indian Constitution -> Modern India -> Indian Geography -> Monetary Policy ->
+
+All MCQ explainers · Zivo Blog
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/topic/photosynthesis/
+
+MCQ explainers · Science
+
+# Photosynthesis MCQs with answers and explanations
+
+The short answer
+
+Light and dark reactions in plants. This page explains 3 Photosynthesis MCQs, each with the correct option, why the other options are wrong and a memory takeaway.
+
+Science 3 explained MCQs · Updated 30 December 2026
+
+Photosynthesis Easy · Recall MCQ
+
+### In which organelle does photosynthesis take place in plant cells?
+
+Answer: Chloroplast. Photosynthesis takes place in chloroplasts, which contain the pigment chlorophyll.
+Read the explainer ->
+
+Photosynthesis Easy · Recall MCQ
+
+### Which gas is released during photosynthesis?
+
+Answer: Oxygen. Photosynthesis uses carbon dioxide and releases oxygen as a by-product.
+Read the explainer ->
+
+Photosynthesis Medium · Recall MCQ
+
+### Where do the light-dependent reactions of photosynthesis occur?
+
+Answer: Thylakoid membranes. Light reactions occur on the thylakoid membranes inside chloroplasts, while the Calvin cycle occurs in the stroma.
+Read the explainer ->
+
+More topics: Fundamental Rights -> Indian Constitution -> Modern India -> Indian Geography -> Monetary Policy ->
+
+All MCQ explainers · Zivo Blog
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/topic/python-fundamentals/
+
+MCQ explainers · Programming
+
+# Python Fundamentals MCQs with answers and explanations
+
+The short answer
+
+Python syntax, types, functions and output. This page explains 3 Python Fundamentals MCQs, each with the correct option, why the other options are wrong and a memory takeaway.
+
+Programming 3 explained MCQs · Updated 30 December 2026
+
+Python Fundamentals Medium · Application MCQ
+
+### What is the output of the following Python code?
+
+Answer: [1] / [1, 2]. A default list argument is created once when the function is defined, so both calls share the same list. The first prints [1] and...
+Read the explainer ->
+
+Python Fundamentals Easy · Recall MCQ
+
+### Which of the following Python types is immutable?
+
+Answer: tuple. A tuple cannot be changed after it is created; lists, dictionaries and sets are mutable.
+Read the explainer ->
+
+Python Fundamentals Easy · Application MCQ
+
+### What does len([1, 2, 3][1:]) return in Python?
+
+Answer: 2. The slice [1:] drops the first element, leaving [2, 3], whose length is 2.
+Read the explainer ->
+
+More topics: Code Debugging ->
+
+All MCQ explainers · Zivo Blog
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/topic/sql-queries/
+
+MCQ explainers · SQL & Databases
+
+# SQL Queries MCQs with answers and explanations
+
+The short answer
+
+SELECT, joins, filtering and grouping. This page explains 3 SQL Queries MCQs, each with the correct option, why the other options are wrong and a memory takeaway.
+
+SQL & Databases 3 explained MCQs · Updated 30 December 2026
+
+SQL Queries Easy · Recall MCQ
+
+### Which SQL clause filters groups after a GROUP BY?
+
+Answer: HAVING. HAVING filters groups after GROUP BY, while WHERE filters individual rows before grouping.
+Read the explainer ->
+
+SQL Queries Easy · Application MCQ
+
+### What does this SQL query return?
+
+Answer: The number of students older than 18. COUNT(*) counts the rows that satisfy WHERE age > 18, so it returns the number of students older than 18.
+Read the explainer ->
+
+SQL Queries Medium · Conceptual MCQ
+
+### Which JOIN keeps all rows from the left table and matching rows from the right table?
+
+Answer: LEFT JOIN. A LEFT JOIN returns every row from the left table and fills right-side columns with NULL when there is no match.
+Read the explainer ->
+
+More topics: Fundamental Rights -> Indian Constitution -> Modern India -> Indian Geography -> Monetary Policy ->
+
+All MCQ explainers · Zivo Blog
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/topic/time-complexity/
+
+MCQ explainers · Data Structures & Algorithms
+
+# Time Complexity MCQs with answers and explanations
+
+The short answer
+
+Big-O analysis of common algorithms. This page explains 3 Time Complexity MCQs, each with the correct option, why the other options are wrong and a memory takeaway.
+
+Data Structures & Algorithms 3 explained MCQs · Updated 30 December 2026
+
+Time Complexity Easy · Recall MCQ
+
+### What is the worst-case time complexity of binary search on a sorted array of n elements?
+
+Answer: O(log n). Binary search halves the remaining search range on each step, so it takes O(log n) time in the worst case.
+Read the explainer ->
+
+Time Complexity Easy · Recall MCQ
+
+### What is the time complexity of accessing an array element by its index?
+
+Answer: O(1). Arrays provide constant-time random access: the address is computed from the base address and index, so access is O(1).
+Read the explainer ->
+
+Time Complexity Medium · Analysis MCQ
+
+### What is the time complexity of this nested loop?
+
+Answer: O(n^2). The inner loop runs n times for each of the n iterations of the outer loop, so the total work is n x n = O(n^2).
+Read the explainer ->
+
+More topics: Fundamental Rights -> Indian Constitution -> Modern India -> Indian Geography -> Monetary Policy ->
+
+All MCQ explainers · Zivo Blog
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/25-percent-of-number-is-45/
+
+Percentages · easy · MCQ explainer
+
+# If 25% of a number is 45, what is the number?
+
+The short answer
+
+The correct answer is C - 180. If 25% of the number is 45, the whole number is 45 x 4 = 180.
+
+Percentages By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Percentages: If 25% of the number is 45, the whole number is 45 x 4 = 180.
+
+Test yourself
+Choose one answer
+
+If 25% of a number is 45, what is the number?
+
+A 90 B 135 C 180 D 225
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why C is the correct answer
+
+If 25% of the number is 45, the whole number is 45 x 4 = 180.
+
+## Option by option
+
+- A
+
+90 Not the answer
+
+90 would be 50% of 180.
+
+- B
+
+135 Not the answer
+
+135 is 75% of 180.
+
+- C
+
+180 Correct answer
+
+45 is 25%, so the number is 180.
+
+- D
+
+225 Not the answer
+
+225 would give 56.25, not 45.
+
+## How this question works
+
+This easy application question comes from Percentages. Percentage change and simple applications. It asks you to apply a rule or definition to a concrete case.
+
+Application questions hand you a specific case and ask you to apply a rule. The rule to use is: Whole = given part x (100 / percent). Work through the case before looking at the options, then reject any choice that breaks the rule.
+
+The most tempting wrong option is 90 (A). 90 would be 50% of 180.
+
+Memory takeaway
+
+Whole = given part x (100 / percent).
+
+## Source and scope
+
+Source: NCERT Class 7 Mathematics, Comparing Quantities. Scope: Percentage change and simple applications.
+
+Cite this explainer: Zivo Learning Team, "If 25% of a number is 45, what is the number?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/25-percent-of-number-is-45/
+
+Browse all Percentages MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/ambedkar-drafting-committee-chairman/
+
+Indian Constitution · easy · MCQ explainer
+
+# Who was the Chairman of the Drafting Committee of the Indian Constitution?
+
+The short answer
+
+The correct answer is C - Dr. B. R. Ambedkar. Dr. B. R. Ambedkar chaired the Drafting Committee that prepared the draft text of the Constitution.
+
+Indian Constitution By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Indian Constitution: Dr. B. R. Ambedkar chaired the Drafting Committee that prepared the draft text of the Constitution.
+
+Test yourself
+Choose one answer
+
+Who was the Chairman of the Drafting Committee of the Indian Constitution?
+
+A Dr. Rajendra Prasad B Jawaharlal Nehru C Dr. B. R. Ambedkar D Sardar Vallabhbhai Patel
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why C is the correct answer
+
+Dr. B. R. Ambedkar chaired the Drafting Committee that prepared the draft text of the Constitution.
+
+## Option by option
+
+- A
+
+Dr. Rajendra Prasad Not the answer
+
+Rajendra Prasad was the President of the Constituent Assembly.
+
+- B
+
+Jawaharlal Nehru Not the answer
+
+Nehru moved the Objectives Resolution.
+
+- C
+
+Dr. B. R. Ambedkar Correct answer
+
+Ambedkar chaired the Drafting Committee.
+
+- D
+
+Sardar Vallabhbhai Patel Not the answer
+
+Patel played a key role in integration of princely states.
+
+## How this question works
+
+This easy recall question comes from Indian Constitution. Making, basic features and amendments of the Constitution. It asks you to retrieve a specific fact, name or value from memory.
+
+Recall questions test exact associations, not vague familiarity. The link to fix in memory is: Ambedkar = Drafting Committee; Rajendra Prasad = Assembly President. Read the wording once more and pick the option that matches it exactly; the other options belong to nearby ideas.
+
+The most tempting wrong option is Dr. Rajendra Prasad (A). Rajendra Prasad was the President of the Constituent Assembly.
+
+Memory takeaway
+
+Ambedkar = Drafting Committee; Rajendra Prasad = Assembly President.
+
+## Source and scope
+
+Source: NCERT Indian Constitution. Scope: Making, basic features and amendments of the Constitution.
+
+Cite this explainer: Zivo Learning Team, "Who was the Chairman of the Drafting Committee of the Indian Constitution?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/ambedkar-drafting-committee-chairman/
+
+Browse all Indian Constitution MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/array-index-access-time-complexity/
+
+Time Complexity · easy · MCQ explainer
+
+# What is the time complexity of accessing an array element by its index?
+
+The short answer
+
+The correct answer is A - O(1). Arrays provide constant-time random access: the address is computed from the base address and index, so access is O(1).
+
+Time Complexity By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Time Complexity: Arrays provide constant-time random access: the address is computed from the base address and index, so access is O(1).
+
+Test yourself
+Choose one answer
+
+What is the time complexity of accessing an array element by its index?
+
+A O(1) B O(log n) C O(n) D O(n^2)
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why A is the correct answer
+
+Arrays provide constant-time random access: the address is computed from the base address and index, so access is O(1).
+
+## Option by option
+
+- A
+
+O(1) Correct answer
+
+direct index access is a constant-time operation.
+
+- B
+
+O(log n) Not the answer
+
+O(log n) is not needed for indexed access.
+
+- C
+
+O(n) Not the answer
+
+O(n) would require walking the array.
+
+- D
+
+O(n^2) Not the answer
+
+O(n^2) is far too large for one lookup.
+
+## How this question works
+
+This easy recall question comes from Time Complexity. Big-O analysis of common algorithms. It asks you to retrieve a specific fact, name or value from memory.
+
+Recall questions test exact associations, not vague familiarity. The link to fix in memory is: Array access by index = O(1). Read the wording once more and pick the option that matches it exactly; the other options belong to nearby ideas.
+
+The most tempting wrong option is O(log n) (B). O(log n) is not needed for indexed access.
+
+Memory takeaway
+
+Array access by index = O(1).
+
+## Source and scope
+
+Source: DSA - Arrays. Scope: Big-O analysis of common algorithms.
+
+Cite this explainer: Zivo Learning Team, "What is the time complexity of accessing an array element by its index?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/array-index-access-time-complexity/
+
+Browse all Time Complexity MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/article-14-equality-before-law/
+
+Fundamental Rights · easy · MCQ explainer
+
+# Which Article of the Indian Constitution guarantees equality before the law?
+
+The short answer
+
+The correct answer is A - Article 14. Article 14 guarantees equality before the law and equal protection of the laws within India.
+
+Fundamental Rights By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Fundamental Rights: Article 14 guarantees equality before the law and equal protection of the laws within India.
+
+Test yourself
+Choose one answer
+
+Which Article of the Indian Constitution guarantees equality before the law?
+
+A Article 14 B Article 15 C Article 19 D Article 21
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why A is the correct answer
+
+Article 14 guarantees equality before the law and equal protection of the laws within India.
+
+## Option by option
+
+- A
+
+Article 14 Correct answer
+
+Article 14 is the equality guarantee.
+
+- B
+
+Article 15 Not the answer
+
+Article 15 prohibits discrimination on specific grounds.
+
+- C
+
+Article 19 Not the answer
+
+Article 19 protects six freedoms including speech.
+
+- D
+
+Article 21 Not the answer
+
+Article 21 protects life and personal liberty.
+
+## How this question works
+
+This easy recall question comes from Fundamental Rights. Articles 12 to 35 of the Indian Constitution. It asks you to retrieve a specific fact, name or value from memory.
+
+Recall questions test exact associations, not vague familiarity. The link to fix in memory is: 14 = equality; 15 = no discrimination; 19 = freedoms; 21 = life and liberty. Read the wording once more and pick the option that matches it exactly; the other options belong to nearby ideas.
+
+The most tempting wrong option is Article 15 (B). Article 15 prohibits discrimination on specific grounds.
+
+Memory takeaway
+
+14 = equality; 15 = no discrimination; 19 = freedoms; 21 = life and liberty.
+
+## Source and scope
+
+Source: NCERT Indian Polity, Fundamental Rights. Scope: Articles 12 to 35 of the Indian Constitution.
+
+Cite this explainer: Zivo Learning Team, "Which Article of the Indian Constitution guarantees equality before the law?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/article-14-equality-before-law/
+
+Browse all Fundamental Rights MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/article-15-prohibition-of-discrimination/
+
+Fundamental Rights · medium · MCQ explainer
+
+# Which Article prohibits discrimination on grounds of religion, race, caste, sex or place of birth?
+
+The short answer
+
+The correct answer is B - Article 15. Article 15 prohibits discrimination on five grounds: religion, race, caste, sex and place of birth.
+
+Fundamental Rights By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Fundamental Rights: Article 15 prohibits discrimination on five grounds: religion, race, caste, sex and place of birth.
+
+Test yourself
+Choose one answer
+
+Which Article prohibits discrimination on grounds of religion, race, caste, sex or place of birth?
+
+A Article 14 B Article 15 C Article 16 D Article 17
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why B is the correct answer
+
+Article 15 prohibits discrimination on five grounds: religion, race, caste, sex and place of birth.
+
+## Option by option
+
+- A
+
+Article 14 Not the answer
+
+Article 14 guarantees equality before the law.
+
+- B
+
+Article 15 Correct answer
+
+Article 15 is the anti-discrimination guarantee.
+
+- C
+
+Article 16 Not the answer
+
+Article 16 covers equality of opportunity in public employment.
+
+- D
+
+Article 17 Not the answer
+
+Article 17 abolishes untouchability.
+
+## How this question works
+
+This medium conceptual question comes from Fundamental Rights. Articles 12 to 35 of the Indian Constitution. It asks you to explain an idea and tell it apart from nearby concepts.
+
+Conceptual questions check whether you can keep similar ideas apart. The rule to hold on to is: Article 15 lists the five grounds of prohibited discrimination. Treat each option as a separate claim and ask whether that concept actually does what the question asks.
+
+The most tempting wrong option is Article 14 (A). Article 14 guarantees equality before the law.
+
+Memory takeaway
+
+Article 15 lists the five grounds of prohibited discrimination.
+
+## Source and scope
+
+Source: NCERT Indian Polity, Fundamental Rights. Scope: Articles 12 to 35 of the Indian Constitution.
+
+Cite this explainer: Zivo Learning Team, "Which Article prohibits discrimination on grounds of religion, race, caste, sex or place of birth?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/article-15-prohibition-of-discrimination/
+
+Browse all Fundamental Rights MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/article-17-abolition-of-untouchability/
+
+Fundamental Rights · medium · MCQ explainer
+
+# Which Article abolishes untouchability?
+
+The short answer
+
+The correct answer is C - Article 17. Article 17 abolishes untouchability and forbids its practice in any form.
+
+Fundamental Rights By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Fundamental Rights: Article 17 abolishes untouchability and forbids its practice in any form.
+
+Test yourself
+Choose one answer
+
+Which Article abolishes untouchability?
+
+A Article 15 B Article 16 C Article 17 D Article 18
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why C is the correct answer
+
+Article 17 abolishes untouchability and forbids its practice in any form.
+
+## Option by option
+
+- A
+
+Article 15 Not the answer
+
+Article 15 prohibits certain kinds of discrimination.
+
+- B
+
+Article 16 Not the answer
+
+Article 16 covers equality of opportunity in public employment.
+
+- C
+
+Article 17 Correct answer
+
+Article 17 abolishes untouchability.
+
+- D
+
+Article 18 Not the answer
+
+Article 18 abolishes titles.
+
+## How this question works
+
+This medium recall question comes from Fundamental Rights. Articles 12 to 35 of the Indian Constitution. It asks you to retrieve a specific fact, name or value from memory.
+
+Recall questions test exact associations, not vague familiarity. The link to fix in memory is: 17 = untouchability; 18 = titles. Read the wording once more and pick the option that matches it exactly; the other options belong to nearby ideas.
+
+The most tempting wrong option is Article 15 (A). Article 15 prohibits certain kinds of discrimination.
+
+Memory takeaway
+
+17 = untouchability; 18 = titles.
+
+## Source and scope
+
+Source: NCERT Indian Polity, Fundamental Rights. Scope: Articles 12 to 35 of the Indian Constitution.
+
+Cite this explainer: Zivo Learning Team, "Which Article abolishes untouchability?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/article-17-abolition-of-untouchability/
+
+Browse all Fundamental Rights MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/article-19-freedom-of-speech/
+
+Fundamental Rights · easy · MCQ explainer
+
+# Which Article guarantees freedom of speech and expression?
+
+The short answer
+
+The correct answer is C - Article 19. Article 19 protects six freedoms, including freedom of speech and expression.
+
+Fundamental Rights By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Fundamental Rights: Article 19 protects six freedoms, including freedom of speech and expression.
+
+Test yourself
+Choose one answer
+
+Which Article guarantees freedom of speech and expression?
+
+A Article 14 B Article 15 C Article 19 D Article 21
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why C is the correct answer
+
+Article 19 protects six freedoms, including freedom of speech and expression.
+
+## Option by option
+
+- A
+
+Article 14 Not the answer
+
+Article 14 guarantees equality before the law.
+
+- B
+
+Article 15 Not the answer
+
+Article 15 prohibits discrimination.
+
+- C
+
+Article 19 Correct answer
+
+Article 19(1)(a) guarantees freedom of speech and expression.
+
+- D
+
+Article 21 Not the answer
+
+Article 21 protects life and personal liberty.
+
+## How this question works
+
+This easy recall question comes from Fundamental Rights. Articles 12 to 35 of the Indian Constitution. It asks you to retrieve a specific fact, name or value from memory.
+
+Recall questions test exact associations, not vague familiarity. The link to fix in memory is: Speech and expression sit in Article 19(1)(a). Read the wording once more and pick the option that matches it exactly; the other options belong to nearby ideas.
+
+The most tempting wrong option is Article 14 (A). Article 14 guarantees equality before the law.
+
+Memory takeaway
+
+Speech and expression sit in Article 19(1)(a).
+
+## Source and scope
+
+Source: NCERT Indian Polity, Fundamental Rights. Scope: Articles 12 to 35 of the Indian Constitution.
+
+Cite this explainer: Zivo Learning Team, "Which Article guarantees freedom of speech and expression?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/article-19-freedom-of-speech/
+
+Browse all Fundamental Rights MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/article-21-right-to-life/
+
+Fundamental Rights · easy · MCQ explainer
+
+# Which Article protects the right to life and personal liberty?
+
+The short answer
+
+The correct answer is C - Article 21. Article 21 says no person shall be deprived of life or personal liberty except according to procedure established by law.
+
+Fundamental Rights By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Fundamental Rights: Article 21 says no person shall be deprived of life or personal liberty except according to procedure established by law.
+
+Test yourself
+Choose one answer
+
+Which Article protects the right to life and personal liberty?
+
+A Article 14 B Article 19 C Article 21 D Article 32
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why C is the correct answer
+
+Article 21 says no person shall be deprived of life or personal liberty except according to procedure established by law.
+
+## Option by option
+
+- A
+
+Article 14 Not the answer
+
+Article 14 is about equality.
+
+- B
+
+Article 19 Not the answer
+
+Article 19 is about freedoms such as speech.
+
+- C
+
+Article 21 Correct answer
+
+Article 21 protects life and personal liberty.
+
+- D
+
+Article 32 Not the answer
+
+Article 32 is the right to constitutional remedies.
+
+## How this question works
+
+This easy recall question comes from Fundamental Rights. Articles 12 to 35 of the Indian Constitution. It asks you to retrieve a specific fact, name or value from memory.
+
+Recall questions test exact associations, not vague familiarity. The link to fix in memory is: Article 21 is the heart of the right to life. Read the wording once more and pick the option that matches it exactly; the other options belong to nearby ideas.
+
+The most tempting wrong option is Article 14 (A). Article 14 is about equality.
+
+Memory takeaway
+
+Article 21 is the heart of the right to life.
+
+## Source and scope
+
+Source: NCERT Indian Polity, Fundamental Rights. Scope: Articles 12 to 35 of the Indian Constitution.
+
+Cite this explainer: Zivo Learning Team, "Which Article protects the right to life and personal liberty?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/article-21-right-to-life/
+
+Browse all Fundamental Rights MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/article-32-heart-and-soul-constitution/
+
+Fundamental Rights · medium · MCQ explainer
+
+# Dr. B. R. Ambedkar called which Article the 'heart and soul' of the Constitution?
+
+The short answer
+
+The correct answer is A - Article 32. Article 32 gives the right to move the Supreme Court for enforcement of Fundamental Rights, which Ambedkar called the heart and soul of the Constitution.
+
+Fundamental Rights By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Fundamental Rights: Article 32 gives the right to move the Supreme Court for enforcement of Fundamental Rights, which Ambedkar called the heart and soul of the Constitution.
+
+Test yourself
+Choose one answer
+
+Dr. B. R. Ambedkar called which Article the 'heart and soul' of the Constitution?
+
+A Article 32 B Article 44 C Article 51A D Article 21
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why A is the correct answer
+
+Article 32 gives the right to move the Supreme Court for enforcement of Fundamental Rights, which Ambedkar called the heart and soul of the Constitution.
+
+## Option by option
+
+- A
+
+Article 32 Correct answer
+
+Article 32 is the right to constitutional remedies.
+
+- B
+
+Article 44 Not the answer
+
+Article 44 is a Directive Principle on a uniform civil code.
+
+- C
+
+Article 51A Not the answer
+
+Article 51A lists Fundamental Duties.
+
+- D
+
+Article 21 Not the answer
+
+Article 21 protects life and personal liberty.
+
+## How this question works
+
+This medium conceptual question comes from Fundamental Rights. Articles 12 to 35 of the Indian Constitution. It asks you to explain an idea and tell it apart from nearby concepts.
+
+Conceptual questions check whether you can keep similar ideas apart. The rule to hold on to is: Article 32 makes Fundamental Rights enforceable. Treat each option as a separate claim and ask whether that concept actually does what the question asks.
+
+The most tempting wrong option is Article 44 (B). Article 44 is a Directive Principle on a uniform civil code.
+
+Memory takeaway
+
+Article 32 makes Fundamental Rights enforceable.
+
+## Source and scope
+
+Source: NCERT Indian Polity, Fundamental Rights. Scope: Articles 12 to 35 of the Indian Constitution.
+
+Cite this explainer: Zivo Learning Team, "Dr. B. R. Ambedkar called which Article the 'heart and soul' of the Constitution?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/article-32-heart-and-soul-constitution/
+
+Browse all Fundamental Rights MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/binary-search-worst-case-time-complexity/
+
+Time Complexity · easy · MCQ explainer
+
+# What is the worst-case time complexity of binary search on a sorted array of n elements?
+
+The short answer
+
+The correct answer is B - O(log n). Binary search halves the remaining search range on each step, so it takes O(log n) time in the worst case.
+
+Time Complexity By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Time Complexity: Binary search halves the remaining search range on each step, so it takes O(log n) time in the worst case.
+
+Test yourself
+Choose one answer
+
+What is the worst-case time complexity of binary search on a sorted array of n elements?
+
+A O(1) B O(log n) C O(n) D O(n log n)
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why B is the correct answer
+
+Binary search halves the remaining search range on each step, so it takes O(log n) time in the worst case.
+
+## Option by option
+
+- A
+
+O(1) Not the answer
+
+O(1) would be a single constant-time lookup.
+
+- B
+
+O(log n) Correct answer
+
+the search space halves each time: O(log n).
+
+- C
+
+O(n) Not the answer
+
+O(n) would scan every element, as in linear search.
+
+- D
+
+O(n log n) Not the answer
+
+O(n log n) is typical of comparison sorting.
+
+## How this question works
+
+This easy recall question comes from Time Complexity. Big-O analysis of common algorithms. It asks you to retrieve a specific fact, name or value from memory.
+
+Recall questions test exact associations, not vague familiarity. The link to fix in memory is: Binary search requires sorted data and runs in O(log n). Read the wording once more and pick the option that matches it exactly; the other options belong to nearby ideas.
+
+The most tempting wrong option is O(1) (A). O(1) would be a single constant-time lookup.
+
+Memory takeaway
+
+Binary search requires sorted data and runs in O(log n).
+
+## Source and scope
+
+Source: DSA - Searching. Scope: Big-O analysis of common algorithms.
+
+Cite this explainer: Zivo Learning Team, "What is the worst-case time complexity of binary search on a sorted array of n elements?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/binary-search-worst-case-time-complexity/
+
+Browse all Time Complexity MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/constitution-adopted-date-constituent-assembly/
+
+Indian Constitution · easy · MCQ explainer
+
+# On which date was the Constitution of India adopted by the Constituent Assembly?
+
+The short answer
+
+The correct answer is B - 26 November 1949. The Constituent Assembly adopted the Constitution on 26 November 1949, and it came into force on 26 January 1950.
+
+Indian Constitution By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Indian Constitution: The Constituent Assembly adopted the Constitution on 26 November 1949, and it came into force on 26 January 1950.
+
+Test yourself
+Choose one answer
+
+On which date was the Constitution of India adopted by the Constituent Assembly?
+
+A 15 August 1947 B 26 November 1949 C 26 January 1950 D 9 December 1946
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why B is the correct answer
+
+The Constituent Assembly adopted the Constitution on 26 November 1949, and it came into force on 26 January 1950.
+
+## Option by option
+
+- A
+
+15 August 1947 Not the answer
+
+15 August 1947 is Independence Day.
+
+- B
+
+26 November 1949 Correct answer
+
+26 November 1949 is the adoption date.
+
+- C
+
+26 January 1950 Not the answer
+
+26 January 1950 is when the Constitution came into force.
+
+- D
+
+9 December 1946 Not the answer
+
+9 December 1946 was the first sitting of the Constituent Assembly.
+
+## How this question works
+
+This easy recall question comes from Indian Constitution. Making, basic features and amendments of the Constitution. It asks you to retrieve a specific fact, name or value from memory.
+
+Recall questions test exact associations, not vague familiarity. The link to fix in memory is: Adopted 26 November 1949; enforced 26 January 1950. Read the wording once more and pick the option that matches it exactly; the other options belong to nearby ideas.
+
+The most tempting wrong option is 15 August 1947 (A). 15 August 1947 is Independence Day.
+
+Memory takeaway
+
+Adopted 26 November 1949; enforced 26 January 1950.
+
+## Source and scope
+
+Source: NCERT Indian Constitution. Scope: Making, basic features and amendments of the Constitution.
+
+Cite this explainer: Zivo Learning Team, "On which date was the Constitution of India adopted by the Constituent Assembly?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/constitution-adopted-date-constituent-assembly/
+
+Browse all Indian Constitution MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/crr-meaning-monetary-policy/
+
+Monetary Policy · medium · MCQ explainer
+
+# What does CRR stand for in Indian monetary policy?
+
+The short answer
+
+The correct answer is A - Cash Reserve Ratio. CRR is the Cash Reserve Ratio: the share of a bank's deposits that must be kept as reserves with the RBI.
+
+Monetary Policy By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Monetary Policy: CRR is the Cash Reserve Ratio: the share of a bank's deposits that must be kept as reserves with the RBI.
+
+Test yourself
+Choose one answer
+
+What does CRR stand for in Indian monetary policy?
+
+A Cash Reserve Ratio B Credit Risk Rate C Central Repo Rate D Capital Reserve Requirement
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why A is the correct answer
+
+CRR is the Cash Reserve Ratio: the share of a bank's deposits that must be kept as reserves with the RBI.
+
+## Option by option
+
+- A
+
+Cash Reserve Ratio Correct answer
+
+CRR means Cash Reserve Ratio.
+
+- B
+
+Credit Risk Rate Not the answer
+
+there is no monetary policy instrument called Credit Risk Rate.
+
+- C
+
+Central Repo Rate Not the answer
+
+Central Repo Rate is not the expansion of CRR.
+
+- D
+
+Capital Reserve Requirement Not the answer
+
+Capital Reserve Requirement is not the standard term.
+
+## How this question works
+
+This medium conceptual question comes from Monetary Policy. RBI, repo rate, CRR and money supply. It asks you to explain an idea and tell it apart from nearby concepts.
+
+Conceptual questions check whether you can keep similar ideas apart. The rule to hold on to is: CRR = Cash Reserve Ratio kept with the RBI. Treat each option as a separate claim and ask whether that concept actually does what the question asks.
+
+The most tempting wrong option is Credit Risk Rate (B). there is no monetary policy instrument called Credit Risk Rate.
+
+Memory takeaway
+
+CRR = Cash Reserve Ratio kept with the RBI.
+
+## Source and scope
+
+Source: NCERT Indian Economy, Monetary Policy. Scope: RBI, repo rate, CRR and money supply.
+
+Cite this explainer: Zivo Learning Team, "What does CRR stand for in Indian monetary policy?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/crr-meaning-monetary-policy/
+
+Browse all Monetary Policy MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/fundamental-duties-amendment/
+
+Indian Constitution · medium · MCQ explainer
+
+# Fundamental Duties were added to the Constitution by which amendment?
+
+The short answer
+
+The correct answer is A - 42nd Amendment. The 42nd Amendment Act, 1976 added Part IVA containing the Fundamental Duties on the recommendation of the Swaran Singh Committee.
+
+Indian Constitution By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Indian Constitution: The 42nd Amendment Act, 1976 added Part IVA containing the Fundamental Duties on the recommendation of the Swaran Singh Committee.
+
+Test yourself
+Choose one answer
+
+Fundamental Duties were added to the Constitution by which amendment?
+
+A 42nd Amendment B 44th Amendment C 73rd Amendment D 86th Amendment
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why A is the correct answer
+
+The 42nd Amendment Act, 1976 added Part IVA containing the Fundamental Duties on the recommendation of the Swaran Singh Committee.
+
+## Option by option
+
+- A
+
+42nd Amendment Correct answer
+
+the 42nd Amendment inserted Article 51A.
+
+- B
+
+44th Amendment Not the answer
+
+the 44th Amendment removed the right to property as a Fundamental Right.
+
+- C
+
+73rd Amendment Not the answer
+
+the 73rd Amendment dealt with panchayats.
+
+- D
+
+86th Amendment Not the answer
+
+the 86th Amendment related to education.
+
+## How this question works
+
+This medium recall question comes from Indian Constitution. Making, basic features and amendments of the Constitution. It asks you to retrieve a specific fact, name or value from memory.
+
+Recall questions test exact associations, not vague familiarity. The link to fix in memory is: Fundamental Duties = 42nd Amendment, 1976. Read the wording once more and pick the option that matches it exactly; the other options belong to nearby ideas.
+
+The most tempting wrong option is 44th Amendment (B). the 44th Amendment removed the right to property as a Fundamental Right.
+
+Memory takeaway
+
+Fundamental Duties = 42nd Amendment, 1976.
+
+## Source and scope
+
+Source: NCERT Indian Constitution. Scope: Making, basic features and amendments of the Constitution.
+
+Cite this explainer: Zivo Learning Team, "Fundamental Duties were added to the Constitution by which amendment?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/fundamental-duties-amendment/
+
+Browse all Indian Constitution MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/gas-released-during-photosynthesis/
+
+Photosynthesis · easy · MCQ explainer
+
+# Which gas is released during photosynthesis?
+
+The short answer
+
+The correct answer is B - Oxygen. Photosynthesis uses carbon dioxide and releases oxygen as a by-product.
+
+Photosynthesis By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Photosynthesis: Photosynthesis uses carbon dioxide and releases oxygen as a by-product.
+
+Test yourself
+Choose one answer
+
+Which gas is released during photosynthesis?
+
+A Carbon dioxide B Oxygen C Nitrogen D Hydrogen
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why B is the correct answer
+
+Photosynthesis uses carbon dioxide and releases oxygen as a by-product.
+
+## Option by option
+
+- A
+
+Carbon dioxide Not the answer
+
+carbon dioxide is taken in, not released.
+
+- B
+
+Oxygen Correct answer
+
+oxygen is released during photosynthesis.
+
+- C
+
+Nitrogen Not the answer
+
+nitrogen is not the main gas released.
+
+- D
+
+Hydrogen Not the answer
+
+hydrogen is not released as a gas in this process.
+
+## How this question works
+
+This easy recall question comes from Photosynthesis. Light and dark reactions in plants. It asks you to retrieve a specific fact, name or value from memory.
+
+Recall questions test exact associations, not vague familiarity. The link to fix in memory is: Photosynthesis takes in CO2 and gives out O2. Read the wording once more and pick the option that matches it exactly; the other options belong to nearby ideas.
+
+The most tempting wrong option is Carbon dioxide (A). carbon dioxide is taken in, not released.
+
+Memory takeaway
+
+Photosynthesis takes in CO2 and gives out O2.
+
+## Source and scope
+
+Source: NCERT Class 10 Science, Life Processes. Scope: Light and dark reactions in plants.
+
+Cite this explainer: Zivo Learning Team, "Which gas is released during photosynthesis?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/gas-released-during-photosynthesis/
+
+Browse all Photosynthesis MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/indian-national-congress-founder-1885/
+
+Modern India · easy · MCQ explainer
+
+# Who founded the Indian National Congress in 1885?
+
+The short answer
+
+The correct answer is A - A. O. Hume. A retired British civil servant, A. O. Hume, played the key role in founding the Indian National Congress in 1885.
+
+Modern India By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Modern India: A retired British civil servant, A. O. Hume, played the key role in founding the Indian National Congress in 1885.
+
+Test yourself
+Choose one answer
+
+Who founded the Indian National Congress in 1885?
+
+A A. O. Hume B Dadabhai Naoroji C G. K. Gokhale D Bal Gangadhar Tilak
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why A is the correct answer
+
+A retired British civil servant, A. O. Hume, played the key role in founding the Indian National Congress in 1885.
+
+## Option by option
+
+- A
+
+A. O. Hume Correct answer
+
+A. O. Hume founded the INC in 1885.
+
+- B
+
+Dadabhai Naoroji Not the answer
+
+Naoroji was an early leader and president, not the founder.
+
+- C
+
+G. K. Gokhale Not the answer
+
+Gokhale was a moderate leader.
+
+- D
+
+Bal Gangadhar Tilak Not the answer
+
+Tilak was a nationalist leader known as Lokmanya.
+
+## How this question works
+
+This easy recall question comes from Modern India. Freedom movement and colonial India. It asks you to retrieve a specific fact, name or value from memory.
+
+Recall questions test exact associations, not vague familiarity. The link to fix in memory is: INC founded 1885 by A. O. Hume; first president W. C. Banerjee. Read the wording once more and pick the option that matches it exactly; the other options belong to nearby ideas.
+
+The most tempting wrong option is Dadabhai Naoroji (B). Naoroji was an early leader and president, not the founder.
+
+Memory takeaway
+
+INC founded 1885 by A. O. Hume; first president W. C. Banerjee.
+
+## Source and scope
+
+Source: NCERT Modern India. Scope: Freedom movement and colonial India.
+
+Cite this explainer: Zivo Learning Team, "Who founded the Indian National Congress in 1885?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/indian-national-congress-founder-1885/
+
+Browse all Modern India MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/indian-state-longest-coastline/
+
+Indian Geography · medium · MCQ explainer
+
+# Which Indian state has the longest coastline?
+
+The short answer
+
+The correct answer is B - Gujarat. Gujarat has the longest coastline among Indian states, followed by Andhra Pradesh and Tamil Nadu.
+
+Indian Geography By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Indian Geography: Gujarat has the longest coastline among Indian states, followed by Andhra Pradesh and Tamil Nadu.
+
+Test yourself
+Choose one answer
+
+Which Indian state has the longest coastline?
+
+A Tamil Nadu B Gujarat C Andhra Pradesh D Kerala
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why B is the correct answer
+
+Gujarat has the longest coastline among Indian states, followed by Andhra Pradesh and Tamil Nadu.
+
+## Option by option
+
+- A
+
+Tamil Nadu Not the answer
+
+Tamil Nadu is third among states.
+
+- B
+
+Gujarat Correct answer
+
+Gujarat has the longest coastline.
+
+- C
+
+Andhra Pradesh Not the answer
+
+Andhra Pradesh is second among states.
+
+- D
+
+Kerala Not the answer
+
+Kerala has a much shorter coastline.
+
+## How this question works
+
+This medium recall question comes from Indian Geography. Physical and political geography of India. It asks you to retrieve a specific fact, name or value from memory.
+
+Recall questions test exact associations, not vague familiarity. The link to fix in memory is: Gujarat has India's longest state coastline. Read the wording once more and pick the option that matches it exactly; the other options belong to nearby ideas.
+
+The most tempting wrong option is Tamil Nadu (A). Tamil Nadu is third among states.
+
+Memory takeaway
+
+Gujarat has India's longest state coastline.
+
+## Source and scope
+
+Source: NCERT Indian Geography. Scope: Physical and political geography of India.
+
+Cite this explainer: Zivo Learning Team, "Which Indian state has the longest coastline?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/indian-state-longest-coastline/
+
+Browse all Indian Geography MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/jallianwala-bagh-massacre-year/
+
+Modern India · easy · MCQ explainer
+
+# In which year did the Jallianwala Bagh massacre take place?
+
+The short answer
+
+The correct answer is A - 1919. The Jallianwala Bagh massacre occurred in Amritsar in 1919 during protests against the Rowlatt Act.
+
+Modern India By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Modern India: The Jallianwala Bagh massacre occurred in Amritsar in 1919 during protests against the Rowlatt Act.
+
+Test yourself
+Choose one answer
+
+In which year did the Jallianwala Bagh massacre take place?
+
+A 1919 B 1921 C 1930 D 1942
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why A is the correct answer
+
+The Jallianwala Bagh massacre occurred in Amritsar in 1919 during protests against the Rowlatt Act.
+
+## Option by option
+
+- A
+
+1919 Correct answer
+
+the massacre took place on 13 April 1919.
+
+- B
+
+1921 Not the answer
+
+1921 is associated with the Non-Cooperation Movement's later phase.
+
+- C
+
+1930 Not the answer
+
+1930 began the Civil Disobedience Movement.
+
+- D
+
+1942 Not the answer
+
+1942 launched the Quit India Movement.
+
+## How this question works
+
+This easy recall question comes from Modern India. Freedom movement and colonial India. It asks you to retrieve a specific fact, name or value from memory.
+
+Recall questions test exact associations, not vague familiarity. The link to fix in memory is: Jallianwala Bagh = 1919, Amritsar. Read the wording once more and pick the option that matches it exactly; the other options belong to nearby ideas.
+
+The most tempting wrong option is 1921 (B). 1921 is associated with the Non-Cooperation Movement's later phase.
+
+Memory takeaway
+
+Jallianwala Bagh = 1919, Amritsar.
+
+## Source and scope
+
+Source: NCERT Modern India. Scope: Freedom movement and colonial India.
+
+Cite this explainer: Zivo Learning Team, "In which year did the Jallianwala Bagh massacre take place?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/jallianwala-bagh-massacre-year/
+
+Browse all Modern India MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/light-dependent-reactions-location/
+
+Photosynthesis · medium · MCQ explainer
+
+# Where do the light-dependent reactions of photosynthesis occur?
+
+The short answer
+
+The correct answer is B - Thylakoid membranes. Light reactions occur on the thylakoid membranes inside chloroplasts, while the Calvin cycle occurs in the stroma.
+
+Photosynthesis By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Photosynthesis: Light reactions occur on the thylakoid membranes inside chloroplasts, while the Calvin cycle occurs in the stroma.
+
+Test yourself
+Choose one answer
+
+Where do the light-dependent reactions of photosynthesis occur?
+
+A Stroma B Thylakoid membranes C Cytoplasm D Mitochondrial matrix
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why B is the correct answer
+
+Light reactions occur on the thylakoid membranes inside chloroplasts, while the Calvin cycle occurs in the stroma.
+
+## Option by option
+
+- A
+
+Stroma Not the answer
+
+the stroma hosts the Calvin cycle.
+
+- B
+
+Thylakoid membranes Correct answer
+
+light reactions occur on thylakoid membranes.
+
+- C
+
+Cytoplasm Not the answer
+
+photosynthesis is not in the cytoplasm.
+
+- D
+
+Mitochondrial matrix Not the answer
+
+the mitochondrial matrix belongs to respiration.
+
+## How this question works
+
+This medium recall question comes from Photosynthesis. Light and dark reactions in plants. It asks you to retrieve a specific fact, name or value from memory.
+
+Recall questions test exact associations, not vague familiarity. The link to fix in memory is: Light reactions on thylakoids; Calvin cycle in the stroma. Read the wording once more and pick the option that matches it exactly; the other options belong to nearby ideas.
+
+The most tempting wrong option is Stroma (A). the stroma hosts the Calvin cycle.
+
+Memory takeaway
+
+Light reactions on thylakoids; Calvin cycle in the stroma.
+
+## Source and scope
+
+Source: NCERT Class 10 Science, Life Processes. Scope: Light and dark reactions in plants.
+
+Cite this explainer: Zivo Learning Team, "Where do the light-dependent reactions of photosynthesis occur?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/light-dependent-reactions-location/
+
+Browse all Photosynthesis MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/longest-river-in-india/
+
+Indian Geography · easy · MCQ explainer
+
+# Which is the longest river in India?
+
+The short answer
+
+The correct answer is A - Ganga. The Ganga is the longest river in India, flowing about 2,525 km across northern and eastern India.
+
+Indian Geography By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Indian Geography: The Ganga is the longest river in India, flowing about 2,525 km across northern and eastern India.
+
+Test yourself
+Choose one answer
+
+Which is the longest river in India?
+
+A Ganga B Godavari C Brahmaputra D Narmada
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why A is the correct answer
+
+The Ganga is the longest river in India, flowing about 2,525 km across northern and eastern India.
+
+## Option by option
+
+- A
+
+Ganga Correct answer
+
+the Ganga is India's longest river.
+
+- B
+
+Godavari Not the answer
+
+the Godavari is the longest river in peninsular India.
+
+- C
+
+Brahmaputra Not the answer
+
+the Brahmaputra is long overall but flows only a short stretch inside India.
+
+- D
+
+Narmada Not the answer
+
+the Narmada flows west and is shorter.
+
+## How this question works
+
+This easy recall question comes from Indian Geography. Physical and political geography of India. It asks you to retrieve a specific fact, name or value from memory.
+
+Recall questions test exact associations, not vague familiarity. The link to fix in memory is: Ganga = longest river in India; Godavari = longest peninsular river. Read the wording once more and pick the option that matches it exactly; the other options belong to nearby ideas.
+
+The most tempting wrong option is Godavari (B). the Godavari is the longest river in peninsular India.
+
+Memory takeaway
+
+Ganga = longest river in India; Godavari = longest peninsular river.
+
+## Source and scope
+
+Source: NCERT Indian Geography. Scope: Physical and political geography of India.
+
+Cite this explainer: Zivo Learning Team, "Which is the longest river in India?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/longest-river-in-india/
+
+Browse all Indian Geography MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/nested-loop-time-complexity/
+
+Time Complexity · medium · MCQ explainer
+
+# What is the time complexity of this nested loop?
+
+The short answer
+
+The correct answer is C - O(n^2). The inner loop runs n times for each of the n iterations of the outer loop, so the total work is n x n = O(n^2).
+
+Time Complexity By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Time Complexity: The inner loop runs n times for each of the n iterations of the outer loop, so the total work is n x n = O(n^2).
+
+Test yourself
+Choose one answer
+
+What is the time complexity of this nested loop?
+
+for i in range(n): for j in range(n): print(i, j)
+Python
+A O(n) B O(n log n) C O(n^2) D O(1)
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why C is the correct answer
+
+The inner loop runs n times for each of the n iterations of the outer loop, so the total work is n x n = O(n^2).
+
+## Option by option
+
+- A
+
+O(n) Not the answer
+
+a single loop would be O(n).
+
+- B
+
+O(n log n) Not the answer
+
+O(n log n) needs a logarithmic factor.
+
+- C
+
+O(n^2) Correct answer
+
+the two nested loops give O(n^2).
+
+- D
+
+O(1) Not the answer
+
+the work grows with n, so it is not constant.
+
+## How this question works
+
+This medium analysis question comes from Time Complexity. Big-O analysis of common algorithms. It asks you to inspect details and find the exact bug, pattern or relationship.
+
+Analysis questions hide the issue inside code, data or a pattern. Check one line or one relationship at a time. The key check is: Nested loops over n give O(n^2). Once you locate the exact step that goes wrong, the answer follows without guessing.
+
+The most tempting wrong option is O(n) (A). a single loop would be O(n).
+
+Memory takeaway
+
+Nested loops over n give O(n^2).
+
+## Source and scope
+
+Source: DSA - Complexity Analysis. Scope: Big-O analysis of common algorithms.
+
+Cite this explainer: Zivo Learning Team, "What is the time complexity of this nested loop?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/nested-loop-time-complexity/
+
+Browse all Time Complexity MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/number-series-1-4-9-16-25-next/
+
+Number Series · medium · MCQ explainer
+
+# Find the next number in the series: 1, 4, 9, 16, 25,?
+
+The short answer
+
+The correct answer is C - 36. These are the squares of 1, 2, 3, 4 and 5; the next is 6 squared, which is 36.
+
+Number Series By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Number Series: These are the squares of 1, 2, 3, 4 and 5; the next is 6 squared, which is 36.
+
+Test yourself
+Choose one answer
+
+Find the next number in the series: 1, 4, 9, 16, 25,?
+
+A 30 B 32 C 36 D 49
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why C is the correct answer
+
+These are the squares of 1, 2, 3, 4 and 5; the next is 6 squared, which is 36.
+
+## Option by option
+
+- A
+
+30 Not the answer
+
+30 does not follow the squares.
+
+- B
+
+32 Not the answer
+
+32 does not follow the squares.
+
+- C
+
+36 Correct answer
+
+6 x 6 = 36.
+
+- D
+
+49 Not the answer
+
+49 is 7 squared, skipping 36.
+
+## How this question works
+
+This medium application question comes from Number Series. Pattern recognition and series completion. It asks you to apply a rule or definition to a concrete case.
+
+Application questions hand you a specific case and ask you to apply a rule. The rule to use is: 1, 4, 9, 16, 25 are perfect squares. Work through the case before looking at the options, then reject any choice that breaks the rule.
+
+The most tempting wrong option is 30 (A). 30 does not follow the squares.
+
+Memory takeaway
+
+1, 4, 9, 16, 25 are perfect squares.
+
+## Source and scope
+
+Source: Reasoning - Number Series. Scope: Pattern recognition and series completion.
+
+Cite this explainer: Zivo Learning Team, "Find the next number in the series: 1, 4, 9, 16, 25,?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/number-series-1-4-9-16-25-next/
+
+Browse all Number Series MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/number-series-2-6-12-20-30-next/
+
+Number Series · easy · MCQ explainer
+
+# Find the next number in the series: 2, 6, 12, 20, 30,?
+
+The short answer
+
+The correct answer is C - 42. The differences are 4, 6, 8 and 10, so the next difference is 12 and 30 + 12 = 42.
+
+Number Series By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Number Series: The differences are 4, 6, 8 and 10, so the next difference is 12 and 30 + 12 = 42.
+
+Test yourself
+Choose one answer
+
+Find the next number in the series: 2, 6, 12, 20, 30,?
+
+A 36 B 40 C 42 D 44
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why C is the correct answer
+
+The differences are 4, 6, 8 and 10, so the next difference is 12 and 30 + 12 = 42.
+
+## Option by option
+
+- A
+
+36 Not the answer
+
+36 ignores the growing gap.
+
+- B
+
+40 Not the answer
+
+40 does not fit the pattern.
+
+- C
+
+42 Correct answer
+
+30 + 12 = 42.
+
+- D
+
+44 Not the answer
+
+44 is two too high.
+
+## How this question works
+
+This easy application question comes from Number Series. Pattern recognition and series completion. It asks you to apply a rule or definition to a concrete case.
+
+Application questions hand you a specific case and ask you to apply a rule. The rule to use is: Look at differences: 4, 6, 8, 10, 12. Work through the case before looking at the options, then reject any choice that breaks the rule.
+
+The most tempting wrong option is 36 (A). 36 ignores the growing gap.
+
+Memory takeaway
+
+Look at differences: 4, 6, 8, 10, 12.
+
+## Source and scope
+
+Source: Reasoning - Number Series. Scope: Pattern recognition and series completion.
+
+Cite this explainer: Zivo Learning Team, "Find the next number in the series: 2, 6, 12, 20, 30,?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/number-series-2-6-12-20-30-next/
+
+Browse all Number Series MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/number-series-3-6-12-24-next/
+
+Number Series · easy · MCQ explainer
+
+# Find the next number in the series: 3, 6, 12, 24,?
+
+The short answer
+
+The correct answer is D - 48. Each term is double the previous term, so the next term is 24 x 2 = 48.
+
+Number Series By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Number Series: Each term is double the previous term, so the next term is 24 x 2 = 48.
+
+Test yourself
+Choose one answer
+
+Find the next number in the series: 3, 6, 12, 24,?
+
+A 30 B 36 C 42 D 48
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why D is the correct answer
+
+Each term is double the previous term, so the next term is 24 x 2 = 48.
+
+## Option by option
+
+- A
+
+30 Not the answer
+
+30 is 24 + 6, not the doubling pattern.
+
+- B
+
+36 Not the answer
+
+36 does not fit doubling.
+
+- C
+
+42 Not the answer
+
+42 is not double of 24.
+
+- D
+
+48 Correct answer
+
+24 x 2 = 48.
+
+## How this question works
+
+This easy application question comes from Number Series. Pattern recognition and series completion. It asks you to apply a rule or definition to a concrete case.
+
+Application questions hand you a specific case and ask you to apply a rule. The rule to use is: Geometric pattern with ratio 2. Work through the case before looking at the options, then reject any choice that breaks the rule.
+
+The most tempting wrong option is 30 (A). 30 is 24 + 6, not the doubling pattern.
+
+Memory takeaway
+
+Geometric pattern with ratio 2.
+
+## Source and scope
+
+Source: Reasoning - Number Series. Scope: Pattern recognition and series completion.
+
+Cite this explainer: Zivo Learning Team, "Find the next number in the series: 3, 6, 12, 24,?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/number-series-3-6-12-24-next/
+
+Browse all Number Series MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/photosynthesis-organelle-plant-cells/
+
+Photosynthesis · easy · MCQ explainer
+
+# In which organelle does photosynthesis take place in plant cells?
+
+The short answer
+
+The correct answer is B - Chloroplast. Photosynthesis takes place in chloroplasts, which contain the pigment chlorophyll.
+
+Photosynthesis By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Photosynthesis: Photosynthesis takes place in chloroplasts, which contain the pigment chlorophyll.
+
+Test yourself
+Choose one answer
+
+In which organelle does photosynthesis take place in plant cells?
+
+A Mitochondria B Chloroplast C Ribosome D Nucleus
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why B is the correct answer
+
+Photosynthesis takes place in chloroplasts, which contain the pigment chlorophyll.
+
+## Option by option
+
+- A
+
+Mitochondria Not the answer
+
+mitochondria carry out respiration.
+
+- B
+
+Chloroplast Correct answer
+
+chloroplasts are the site of photosynthesis.
+
+- C
+
+Ribosome Not the answer
+
+ribosomes make proteins.
+
+- D
+
+Nucleus Not the answer
+
+the nucleus stores genetic material.
+
+## How this question works
+
+This easy recall question comes from Photosynthesis. Light and dark reactions in plants. It asks you to retrieve a specific fact, name or value from memory.
+
+Recall questions test exact associations, not vague familiarity. The link to fix in memory is: Chloroplast = photosynthesis; mitochondria = respiration. Read the wording once more and pick the option that matches it exactly; the other options belong to nearby ideas.
+
+The most tempting wrong option is Mitochondria (A). mitochondria carry out respiration.
+
+Memory takeaway
+
+Chloroplast = photosynthesis; mitochondria = respiration.
+
+## Source and scope
+
+Source: NCERT Class 10 Science, Life Processes. Scope: Light and dark reactions in plants.
+
+Cite this explainer: Zivo Learning Team, "In which organelle does photosynthesis take place in plant cells?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/photosynthesis-organelle-plant-cells/
+
+Browse all Photosynthesis MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/price-up-20-then-down-20-net-change/
+
+Percentages · medium · MCQ explainer
+
+# A price increases by 20% and then decreases by 20%. What is the net change?
+
+The short answer
+
+The correct answer is C - 4% decrease. Taking the price as 100: after a 20% rise it is 120, and a 20% cut takes it to 96, which is a net change of 4% decrease.
+
+Percentages By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Percentages: Taking the price as 100: after a 20% rise it is 120, and a 20% cut takes it to 96, which is a net change of 4% decrease.
+
+Test yourself
+Choose one answer
+
+A price increases by 20% and then decreases by 20%. What is the net change?
+
+A No change B 4% increase C 4% decrease D 2% decrease
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why C is the correct answer
+
+Taking the price as 100: after a 20% rise it is 120, and a 20% cut takes it to 96, which is a net change of 4% decrease.
+
+## Option by option
+
+- A
+
+No change Not the answer
+
+percentage changes do not simply cancel out.
+
+- B
+
+4% increase Not the answer
+
+the final value is lower, not higher.
+
+- C
+
+4% decrease Correct answer
+
+100 becomes 120 and then 96, a 4% decrease.
+
+- D
+
+2% decrease Not the answer
+
+the decrease is 4%, not 2%.
+
+## How this question works
+
+This medium application question comes from Percentages. Percentage change and simple applications. It asks you to apply a rule or definition to a concrete case.
+
+Application questions hand you a specific case and ask you to apply a rule. The rule to use is: a% up then a% down always leaves a net decrease of (a^2/100)%. Work through the case before looking at the options, then reject any choice that breaks the rule.
+
+The most tempting wrong option is No change (A). percentage changes do not simply cancel out.
+
+Memory takeaway
+
+a% up then a% down always leaves a net decrease of (a^2/100)%.
+
+## Source and scope
+
+Source: NCERT Class 7 Mathematics, Comparing Quantities. Scope: Percentage change and simple applications.
+
+Cite this explainer: Zivo Learning Team, "A price increases by 20% and then decreases by 20%. What is the net change?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/price-up-20-then-down-20-net-change/
+
+Browse all Percentages MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/python-default-mutable-argument-output/
+
+Python Fundamentals · medium · MCQ explainer
+
+# What is the output of the following Python code?
+
+The short answer
+
+The correct answer is B - [1] [1, 2]. A default list argument is created once when the function is defined, so both calls share the same list. The first prints [1] and the second appends 2 to it and prints [1, 2].
+
+Python Fundamentals By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Python Fundamentals: A default list argument is created once when the function is defined, so both calls share the same list. The first prints [1] and the second appends 2 to it and prints [1, 2].
+
+Test yourself
+Choose one answer
+
+What is the output of the following Python code?
+
+def add_item(item, items=[]): items.append(item) return items print(add_item(1)) print(add_item(2))
+Python
+A [1] [2] B [1] [1, 2] C [1, 2] [1, 2] D [1] [2, 1]
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why B is the correct answer
+
+A default list argument is created once when the function is defined, so both calls share the same list. The first prints [1] and the second appends 2 to it and prints [1, 2].
+
+## Option by option
+
+- A
+
+[1] / [2] Not the answer
+
+a fresh list is not created for each call.
+
+- B
+
+[1] / [1, 2] Correct answer
+
+the shared default list becomes [1, 2] on the second call.
+
+- C
+
+[1, 2] / [1, 2] Not the answer
+
+the first call prints [1], not [1, 2].
+
+- D
+
+[1] / [2, 1] Not the answer
+
+order of appended items is 1 then 2, not reversed.
+
+## How this question works
+
+This medium application question comes from Python Fundamentals. Python syntax, types, functions and output. It asks you to apply a rule or definition to a concrete case.
+
+Application questions hand you a specific case and ask you to apply a rule. The rule to use is: Never use a mutable object such as a list as a default argument; use None and create a new list inside the function. Work through the case before looking at the options, then reject any choice that breaks the rule.
+
+The most tempting wrong option is [1] / [2] (A). a fresh list is not created for each call.
+
+Memory takeaway
+
+Never use a mutable object such as a list as a default argument; use None and create a new list inside the function.
+
+## Source and scope
+
+Source: Python documentation - Default Argument Values. Scope: Python syntax, types, functions and output.
+
+Cite this explainer: Zivo Learning Team, "What is the output of the following Python code?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/python-default-mutable-argument-output/
+
+Browse all Python Fundamentals MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/python-immutable-types/
+
+Python Fundamentals · easy · MCQ explainer
+
+# Which of the following Python types is immutable?
+
+The short answer
+
+The correct answer is D - tuple. A tuple cannot be changed after it is created; lists, dictionaries and sets are mutable.
+
+Python Fundamentals By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Python Fundamentals: A tuple cannot be changed after it is created; lists, dictionaries and sets are mutable.
+
+Test yourself
+Choose one answer
+
+Which of the following Python types is immutable?
+
+A list B dict C set D tuple
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why D is the correct answer
+
+A tuple cannot be changed after it is created; lists, dictionaries and sets are mutable.
+
+## Option by option
+
+- A
+
+list Not the answer
+
+list elements can be added or changed.
+
+- B
+
+dict Not the answer
+
+dict keys and values can be changed.
+
+- C
+
+set Not the answer
+
+set members can be added or removed.
+
+- D
+
+tuple Correct answer
+
+tuple objects cannot be modified.
+
+## How this question works
+
+This easy recall question comes from Python Fundamentals. Python syntax, types, functions and output. It asks you to retrieve a specific fact, name or value from memory.
+
+Recall questions test exact associations, not vague familiarity. The link to fix in memory is: tuple = immutable sequence; list = mutable sequence. Read the wording once more and pick the option that matches it exactly; the other options belong to nearby ideas.
+
+The most tempting wrong option is list (A). list elements can be added or changed.
+
+Memory takeaway
+
+tuple = immutable sequence; list = mutable sequence.
+
+## Source and scope
+
+Source: Python documentation - Built-in Types. Scope: Python syntax, types, functions and output.
+
+Cite this explainer: Zivo Learning Team, "Which of the following Python types is immutable?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/python-immutable-types/
+
+Browse all Python Fundamentals MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/python-last-item-index-bug/
+
+Code Debugging · medium · MCQ explainer
+
+# This function should return the last item of a non-empty list. Which line must change?
+
+The short answer
+
+The correct answer is B - Line 2 only. Line 2 uses items[len(items)], which is one index past the end and raises IndexError. It should return items[len(items) - 1] or items[-1].
+
+Code Debugging By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Code Debugging: Line 2 uses items[len(items)], which is one index past the end and raises IndexError. It should return items[len(items) - 1] or items[-1].
+
+Test yourself
+Choose one answer
+
+This function should return the last item of a non-empty list. Which line must change?
+
+def last_item(items): return items[len(items)]
+Python
+A Line 1 only B Line 2 only C Both lines D No change is needed
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why B is the correct answer
+
+Line 2 uses items[len(items)], which is one index past the end and raises IndexError. It should return items[len(items) - 1] or items[-1].
+
+## Option by option
+
+- A
+
+Line 1 only Not the answer
+
+the function signature on line 1 is valid.
+
+- B
+
+Line 2 only Correct answer
+
+line 2 causes an IndexError and should use len(items) - 1.
+
+- C
+
+Both lines Not the answer
+
+only line 2 is wrong.
+
+- D
+
+No change is needed Not the answer
+
+the code does not return the last item; it crashes.
+
+## How this question works
+
+This medium analysis question comes from Code Debugging. Find the wrong line and explain the bug. It asks you to inspect details and find the exact bug, pattern or relationship.
+
+Analysis questions hide the issue inside code, data or a pattern. Check one line or one relationship at a time. The key check is: The last valid index is len(items) - 1, not len(items). Once you locate the exact step that goes wrong, the answer follows without guessing.
+
+The most tempting wrong option is Line 1 only (A). the function signature on line 1 is valid.
+
+Memory takeaway
+
+The last valid index is len(items) - 1, not len(items).
+
+## Source and scope
+
+Source: Code reading - boundary bug. Scope: Find the wrong line and explain the bug.
+
+Cite this explainer: Zivo Learning Team, "This function should return the last item of a non-empty list. Which line must change?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/python-last-item-index-bug/
+
+Browse all Code Debugging MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/python-list-slice-len/
+
+Python Fundamentals · easy · MCQ explainer
+
+# What does len([1, 2, 3][1:]) return in Python?
+
+The short answer
+
+The correct answer is B - 2. The slice [1:] drops the first element, leaving [2, 3], whose length is 2.
+
+Python Fundamentals By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Python Fundamentals: The slice [1:] drops the first element, leaving [2, 3], whose length is 2.
+
+Test yourself
+Choose one answer
+
+What does len([1, 2, 3][1:]) return in Python?
+
+print(len([1, 2, 3][1:]))
+Python
+A 1 B 2 C 3 D 0
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why B is the correct answer
+
+The slice [1:] drops the first element, leaving [2, 3], whose length is 2.
+
+## Option by option
+
+- A
+
+1 Not the answer
+
+one would be the length of [3] only.
+
+- B
+
+2 Correct answer
+
+[1, 2, 3][1:] is [2, 3], so the length is 2.
+
+- C
+
+3 Not the answer
+
+the full list would have length 3.
+
+- D
+
+0 Not the answer
+
+the slice is not empty.
+
+## How this question works
+
+This easy application question comes from Python Fundamentals. Python syntax, types, functions and output. It asks you to apply a rule or definition to a concrete case.
+
+Application questions hand you a specific case and ask you to apply a rule. The rule to use is: list[k:] keeps elements from index k to the end. Work through the case before looking at the options, then reject any choice that breaks the rule.
+
+The most tempting wrong option is 1 (A). one would be the length of [3] only.
+
+Memory takeaway
+
+list[k:] keeps elements from index k to the end.
+
+## Source and scope
+
+Source: Python documentation - Sequence Types. Scope: Python syntax, types, functions and output.
+
+Cite this explainer: Zivo Learning Team, "What does len([1, 2, 3][1:]) return in Python?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/python-list-slice-len/
+
+Browse all Python Fundamentals MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/python-loop-print-1-to-5-bug/
+
+Code Debugging · medium · MCQ explainer
+
+# This loop should print the numbers 1 through 5. Which line has the bug?
+
+The short answer
+
+The correct answer is A - Line 1. range(1, 5) stops before 5, so it prints 1 to 4 only. Line 1 should use range(1, 6) to include 5.
+
+Code Debugging By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Code Debugging: range(1, 5) stops before 5, so it prints 1 to 4 only. Line 1 should use range(1, 6) to include 5.
+
+Test yourself
+Choose one answer
+
+This loop should print the numbers 1 through 5. Which line has the bug?
+
+for i in range(1, 5): print(i)
+Python
+A Line 1 B Line 2 C Both lines D No bug
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why A is the correct answer
+
+range(1, 5) stops before 5, so it prints 1 to 4 only. Line 1 should use range(1, 6) to include 5.
+
+## Option by option
+
+- A
+
+Line 1 Correct answer
+
+the end value of range is excluded, so line 1 needs range(1, 6).
+
+- B
+
+Line 2 Not the answer
+
+print(i) is fine.
+
+- C
+
+Both lines Not the answer
+
+only line 1 is wrong.
+
+- D
+
+No bug Not the answer
+
+5 is never printed, so there is a bug.
+
+## How this question works
+
+This medium analysis question comes from Code Debugging. Find the wrong line and explain the bug. It asks you to inspect details and find the exact bug, pattern or relationship.
+
+Analysis questions hide the issue inside code, data or a pattern. Check one line or one relationship at a time. The key check is: range(start, stop) excludes stop. Once you locate the exact step that goes wrong, the answer follows without guessing.
+
+The most tempting wrong option is Line 2 (B). print(i) is fine.
+
+Memory takeaway
+
+range(start, stop) excludes stop.
+
+## Source and scope
+
+Source: Code reading - off-by-one bug. Scope: Find the wrong line and explain the bug.
+
+Cite this explainer: Zivo Learning Team, "This loop should print the numbers 1 through 5. Which line has the bug?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/python-loop-print-1-to-5-bug/
+
+Browse all Code Debugging MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/python-sum-list-bug/
+
+Code Debugging · easy · MCQ explainer
+
+# This function should return the sum of all numbers in a list. What is wrong with it?
+
+The short answer
+
+The correct answer is A - s should start at 0. The accumulator s starts at 1, so every result is one too high. It should start at 0.
+
+Code Debugging By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Code Debugging: The accumulator s starts at 1, so every result is one too high. It should start at 0.
+
+Test yourself
+Choose one answer
+
+This function should return the sum of all numbers in a list. What is wrong with it?
+
+def total(nums): s = 1 for n in nums: s += n return s
+Python
+A s should start at 0 B s should start at 1 C return should be inside the loop D Nothing is wrong
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why A is the correct answer
+
+The accumulator s starts at 1, so every result is one too high. It should start at 0.
+
+## Option by option
+
+- A
+
+s should start at 0 Correct answer
+
+initialising s = 0 gives the correct sum.
+
+- B
+
+s should start at 1 Not the answer
+
+starting at 1 is exactly the bug.
+
+- C
+
+return should be inside the loop Not the answer
+
+returning inside the loop would return after the first item.
+
+- D
+
+Nothing is wrong Not the answer
+
+the result is off by one for every list.
+
+## How this question works
+
+This easy analysis question comes from Code Debugging. Find the wrong line and explain the bug. It asks you to inspect details and find the exact bug, pattern or relationship.
+
+Analysis questions hide the issue inside code, data or a pattern. Check one line or one relationship at a time. The key check is: A sum accumulator starts at 0; a product accumulator starts at 1. Once you locate the exact step that goes wrong, the answer follows without guessing.
+
+The most tempting wrong option is s should start at 1 (B). starting at 1 is exactly the bug.
+
+Memory takeaway
+
+A sum accumulator starts at 0; a product accumulator starts at 1.
+
+## Source and scope
+
+Source: Code reading - initialization bug. Scope: Find the wrong line and explain the bug.
+
+Cite this explainer: Zivo Learning Team, "This function should return the sum of all numbers in a list. What is wrong with it?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/python-sum-list-bug/
+
+Browse all Code Debugging MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/quit-india-movement-year/
+
+Modern India · easy · MCQ explainer
+
+# In which year was the Quit India Movement launched?
+
+The short answer
+
+The correct answer is C - 1942. The Quit India Movement was launched by Mahatma Gandhi on 8 August 1942 demanding an end to British rule.
+
+Modern India By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Modern India: The Quit India Movement was launched by Mahatma Gandhi on 8 August 1942 demanding an end to British rule.
+
+Test yourself
+Choose one answer
+
+In which year was the Quit India Movement launched?
+
+A 1920 B 1930 C 1942 D 1947
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why C is the correct answer
+
+The Quit India Movement was launched by Mahatma Gandhi on 8 August 1942 demanding an end to British rule.
+
+## Option by option
+
+- A
+
+1920 Not the answer
+
+1920 launched the Non-Cooperation Movement.
+
+- B
+
+1930 Not the answer
+
+1930 launched the Civil Disobedience Movement.
+
+- C
+
+1942 Correct answer
+
+Quit India was launched in 1942.
+
+- D
+
+1947 Not the answer
+
+1947 was the year of independence.
+
+## How this question works
+
+This easy recall question comes from Modern India. Freedom movement and colonial India. It asks you to retrieve a specific fact, name or value from memory.
+
+Recall questions test exact associations, not vague familiarity. The link to fix in memory is: Quit India = 1942. Read the wording once more and pick the option that matches it exactly; the other options belong to nearby ideas.
+
+The most tempting wrong option is 1920 (A). 1920 launched the Non-Cooperation Movement.
+
+Memory takeaway
+
+Quit India = 1942.
+
+## Source and scope
+
+Source: NCERT Modern India. Scope: Freedom movement and colonial India.
+
+Cite this explainer: Zivo Learning Team, "In which year was the Quit India Movement launched?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/quit-india-movement-year/
+
+Browse all Modern India MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/reserve-bank-of-india-established-year/
+
+Monetary Policy · easy · MCQ explainer
+
+# In which year was the Reserve Bank of India established?
+
+The short answer
+
+The correct answer is B - 1935. The Reserve Bank of India was established on 1 April 1935, and nationalised in 1949.
+
+Monetary Policy By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Monetary Policy: The Reserve Bank of India was established on 1 April 1935, and nationalised in 1949.
+
+Test yourself
+Choose one answer
+
+In which year was the Reserve Bank of India established?
+
+A 1921 B 1935 C 1949 D 1955
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why B is the correct answer
+
+The Reserve Bank of India was established on 1 April 1935, and nationalised in 1949.
+
+## Option by option
+
+- A
+
+1921 Not the answer
+
+1921 was the year of the Hilton Young Commission report.
+
+- B
+
+1935 Correct answer
+
+RBI was established in 1935.
+
+- C
+
+1949 Not the answer
+
+1949 is when RBI was nationalised.
+
+- D
+
+1955 Not the answer
+
+1955 is when SBI was created.
+
+## How this question works
+
+This easy recall question comes from Monetary Policy. RBI, repo rate, CRR and money supply. It asks you to retrieve a specific fact, name or value from memory.
+
+Recall questions test exact associations, not vague familiarity. The link to fix in memory is: RBI established 1935; nationalised 1949. Read the wording once more and pick the option that matches it exactly; the other options belong to nearby ideas.
+
+The most tempting wrong option is 1921 (A). 1921 was the year of the Hilton Young Commission report.
+
+Memory takeaway
+
+RBI established 1935; nationalised 1949.
+
+## Source and scope
+
+Source: NCERT Indian Economy, Monetary Policy. Scope: RBI, repo rate, CRR and money supply.
+
+Cite this explainer: Zivo Learning Team, "In which year was the Reserve Bank of India established?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/reserve-bank-of-india-established-year/
+
+Browse all Monetary Policy MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/sql-having-clause-after-group-by/
+
+SQL Queries · easy · MCQ explainer
+
+# Which SQL clause filters groups after a GROUP BY?
+
+The short answer
+
+The correct answer is B - HAVING. HAVING filters groups after GROUP BY, while WHERE filters individual rows before grouping.
+
+SQL Queries By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+SQL Queries: HAVING filters groups after GROUP BY, while WHERE filters individual rows before grouping.
+
+Test yourself
+Choose one answer
+
+Which SQL clause filters groups after a GROUP BY?
+
+A WHERE B HAVING C ORDER BY D JOIN
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why B is the correct answer
+
+HAVING filters groups after GROUP BY, while WHERE filters individual rows before grouping.
+
+## Option by option
+
+- A
+
+WHERE Not the answer
+
+WHERE filters rows before grouping.
+
+- B
+
+HAVING Correct answer
+
+HAVING filters aggregated groups.
+
+- C
+
+ORDER BY Not the answer
+
+ORDER BY sorts the result.
+
+- D
+
+JOIN Not the answer
+
+JOIN combines tables.
+
+## How this question works
+
+This easy recall question comes from SQL Queries. SELECT, joins, filtering and grouping. It asks you to retrieve a specific fact, name or value from memory.
+
+Recall questions test exact associations, not vague familiarity. The link to fix in memory is: WHERE before grouping; HAVING after grouping. Read the wording once more and pick the option that matches it exactly; the other options belong to nearby ideas.
+
+The most tempting wrong option is WHERE (A). WHERE filters rows before grouping.
+
+Memory takeaway
+
+WHERE before grouping; HAVING after grouping.
+
+## Source and scope
+
+Source: SQL - SELECT queries. Scope: SELECT, joins, filtering and grouping.
+
+Cite this explainer: Zivo Learning Team, "Which SQL clause filters groups after a GROUP BY?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/sql-having-clause-after-group-by/
+
+Browse all SQL Queries MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/sql-left-join-keeps-left-rows/
+
+SQL Queries · medium · MCQ explainer
+
+# Which JOIN keeps all rows from the left table and matching rows from the right table?
+
+The short answer
+
+The correct answer is B - LEFT JOIN. A LEFT JOIN returns every row from the left table and fills right-side columns with NULL when there is no match.
+
+SQL Queries By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+SQL Queries: A LEFT JOIN returns every row from the left table and fills right-side columns with NULL when there is no match.
+
+Test yourself
+Choose one answer
+
+Which JOIN keeps all rows from the left table and matching rows from the right table?
+
+A INNER JOIN B LEFT JOIN C RIGHT JOIN D FULL JOIN
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why B is the correct answer
+
+A LEFT JOIN returns every row from the left table and fills right-side columns with NULL when there is no match.
+
+## Option by option
+
+- A
+
+INNER JOIN Not the answer
+
+INNER JOIN keeps only matching rows from both tables.
+
+- B
+
+LEFT JOIN Correct answer
+
+LEFT JOIN preserves all left-table rows.
+
+- C
+
+RIGHT JOIN Not the answer
+
+RIGHT JOIN preserves all right-table rows.
+
+- D
+
+FULL JOIN Not the answer
+
+FULL JOIN preserves unmatched rows from both tables.
+
+## How this question works
+
+This medium conceptual question comes from SQL Queries. SELECT, joins, filtering and grouping. It asks you to explain an idea and tell it apart from nearby concepts.
+
+Conceptual questions check whether you can keep similar ideas apart. The rule to hold on to is: LEFT JOIN = everything on the left, matches (or NULLs) on the right. Treat each option as a separate claim and ask whether that concept actually does what the question asks.
+
+The most tempting wrong option is INNER JOIN (A). INNER JOIN keeps only matching rows from both tables.
+
+Memory takeaway
+
+LEFT JOIN = everything on the left, matches (or NULLs) on the right.
+
+## Source and scope
+
+Source: SQL - Joins. Scope: SELECT, joins, filtering and grouping.
+
+Cite this explainer: Zivo Learning Team, "Which JOIN keeps all rows from the left table and matching rows from the right table?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/sql-left-join-keeps-left-rows/
+
+Browse all SQL Queries MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/sql-query-output-group-by/
+
+SQL Queries · easy · MCQ explainer
+
+# What does this SQL query return?
+
+The short answer
+
+The correct answer is A - The number of students older than 18. COUNT(*) counts the rows that satisfy WHERE age > 18, so it returns the number of students older than 18.
+
+SQL Queries By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+SQL Queries: COUNT(*) counts the rows that satisfy WHERE age > 18, so it returns the number of students older than 18.
+
+Test yourself
+Choose one answer
+
+What does this SQL query return?
+
+SELECT COUNT(*) FROM students WHERE age > 18;
+SQL
+A The number of students older than 18 B All students older than 18 C The average age of students D The number of students aged exactly 18
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why A is the correct answer
+
+COUNT(*) counts the rows that satisfy WHERE age > 18, so it returns the number of students older than 18.
+
+## Option by option
+
+- A
+
+The number of students older than 18 Correct answer
+
+COUNT(*) returns a count of matching rows.
+
+- B
+
+All students older than 18 Not the answer
+
+SELECT * would return the rows themselves.
+
+- C
+
+The average age of students Not the answer
+
+AVG(age) would return the average.
+
+- D
+
+The number of students aged exactly 18 Not the answer
+
+the condition is strictly greater than 18.
+
+## How this question works
+
+This easy application question comes from SQL Queries. SELECT, joins, filtering and grouping. It asks you to apply a rule or definition to a concrete case.
+
+Application questions hand you a specific case and ask you to apply a rule. The rule to use is: COUNT(*) counts matching rows; WHERE filters them first. Work through the case before looking at the options, then reject any choice that breaks the rule.
+
+The most tempting wrong option is All students older than 18 (B). SELECT * would return the rows themselves.
+
+Memory takeaway
+
+COUNT(*) counts matching rows; WHERE filters them first.
+
+## Source and scope
+
+Source: SQL - SELECT queries. Scope: SELECT, joins, filtering and grouping.
+
+Cite this explainer: Zivo Learning Team, "What does this SQL query return?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/sql-query-output-group-by/
+
+Browse all SQL Queries MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/tropic-of-cancer-indian-states/
+
+Indian Geography · medium · MCQ explainer
+
+# The Tropic of Cancer passes through how many Indian states?
+
+The short answer
+
+The correct answer is C - 8. The Tropic of Cancer passes through eight states: Gujarat, Rajasthan, Madhya Pradesh, Chhattisgarh, Jharkhand, West Bengal, Tripura and Mizoram.
+
+Indian Geography By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Indian Geography: The Tropic of Cancer passes through eight states: Gujarat, Rajasthan, Madhya Pradesh, Chhattisgarh, Jharkhand, West Bengal, Tripura and Mizoram.
+
+Test yourself
+Choose one answer
+
+The Tropic of Cancer passes through how many Indian states?
+
+A 6 B 7 C 8 D 9
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why C is the correct answer
+
+The Tropic of Cancer passes through eight states: Gujarat, Rajasthan, Madhya Pradesh, Chhattisgarh, Jharkhand, West Bengal, Tripura and Mizoram.
+
+## Option by option
+
+- A
+
+6 Not the answer
+
+six is too few.
+
+- B
+
+7 Not the answer
+
+seven misses one state.
+
+- C
+
+8 Correct answer
+
+it passes through eight states.
+
+- D
+
+9 Not the answer
+
+nine is too many.
+
+## How this question works
+
+This medium recall question comes from Indian Geography. Physical and political geography of India. It asks you to retrieve a specific fact, name or value from memory.
+
+Recall questions test exact associations, not vague familiarity. The link to fix in memory is: Tropic of Cancer crosses 8 Indian states. Read the wording once more and pick the option that matches it exactly; the other options belong to nearby ideas.
+
+The most tempting wrong option is 6 (A). six is too few.
+
+Memory takeaway
+
+Tropic of Cancer crosses 8 Indian states.
+
+## Source and scope
+
+Source: NCERT Indian Geography. Scope: Physical and political geography of India.
+
+Cite this explainer: Zivo Learning Team, "The Tropic of Cancer passes through how many Indian states?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/tropic-of-cancer-indian-states/
+
+Browse all Indian Geography MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/what-is-15-percent-of-200/
+
+Percentages · easy · MCQ explainer
+
+# What is 15% of 200?
+
+The short answer
+
+The correct answer is C - 30. 15% of 200 is (15 / 100) x 200 = 30.
+
+Percentages By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Percentages: 15% of 200 is (15 / 100) x 200 = 30.
+
+Test yourself
+Choose one answer
+
+What is 15% of 200?
+
+A 15 B 20 C 30 D 40
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why C is the correct answer
+
+15% of 200 is (15 / 100) x 200 = 30.
+
+## Option by option
+
+- A
+
+15 Not the answer
+
+15 is 7.5% of 200.
+
+- B
+
+20 Not the answer
+
+20 is 10% of 200.
+
+- C
+
+30 Correct answer
+
+15% of 200 is 30.
+
+- D
+
+40 Not the answer
+
+40 is 20% of 200.
+
+## How this question works
+
+This easy application question comes from Percentages. Percentage change and simple applications. It asks you to apply a rule or definition to a concrete case.
+
+Application questions hand you a specific case and ask you to apply a rule. The rule to use is: Part = percent / 100 x whole. Work through the case before looking at the options, then reject any choice that breaks the rule.
+
+The most tempting wrong option is 15 (A). 15 is 7.5% of 200.
+
+Memory takeaway
+
+Part = percent / 100 x whole.
+
+## Source and scope
+
+Source: NCERT Class 7 Mathematics, Comparing Quantities. Scope: Percentage change and simple applications.
+
+Cite this explainer: Zivo Learning Team, "What is 15% of 200?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/what-is-15-percent-of-200/
+
+Browse all Percentages MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+
+
+---
+
+Canonical URL: {{SITE_BASE}}/mcq/who-decides-repo-rate-india/
+
+Monetary Policy · easy · MCQ explainer
+
+# Who decides the repo rate in India?
+
+The short answer
+
+The correct answer is B - Monetary Policy Committee of the RBI. The Monetary Policy Committee (MPC) of the Reserve Bank of India decides the policy repo rate.
+
+Monetary Policy By Zivo Learning Team · Published 30 December 2026 · Updated 30 December 2026 · 1 min read
+
+Monetary Policy: The Monetary Policy Committee (MPC) of the Reserve Bank of India decides the policy repo rate.
+
+Test yourself
+Choose one answer
+
+Who decides the repo rate in India?
+
+A Ministry of Finance B Monetary Policy Committee of the RBI C SEBI D NITI Aayog
+
+Pick an option to check your answer. The full explanation is below too.
+
+## Why B is the correct answer
+
+The Monetary Policy Committee (MPC) of the Reserve Bank of India decides the policy repo rate.
+
+## Option by option
+
+- A
+
+Ministry of Finance Not the answer
+
+the Finance Ministry does not set the repo rate.
+
+- B
+
+Monetary Policy Committee of the RBI Correct answer
+
+the RBI's MPC sets the repo rate.
+
+- C
+
+SEBI Not the answer
+
+SEBI regulates securities markets.
+
+- D
+
+NITI Aayog Not the answer
+
+NITI Aayog is a policy think tank.
+
+## How this question works
+
+This easy recall question comes from Monetary Policy. RBI, repo rate, CRR and money supply. It asks you to retrieve a specific fact, name or value from memory.
+
+Recall questions test exact associations, not vague familiarity. The link to fix in memory is: Repo rate is set by the RBI's MPC. Read the wording once more and pick the option that matches it exactly; the other options belong to nearby ideas.
+
+The most tempting wrong option is Ministry of Finance (A). the Finance Ministry does not set the repo rate.
+
+Memory takeaway
+
+Repo rate is set by the RBI's MPC.
+
+## Source and scope
+
+Source: NCERT Indian Economy, Monetary Policy. Scope: RBI, repo rate, CRR and money supply.
+
+Cite this explainer: Zivo Learning Team, "Who decides the repo rate in India?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/who-decides-repo-rate-india/
+
+Browse all Monetary Policy MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.

@@ -19,6 +19,7 @@ import catalog_ops
 import catalog_seed
 import flags
 import history_db
+import mcq_public
 import tenant
 
 BATCH_DEFAULT = 8
@@ -362,6 +363,11 @@ def _question_public(row: Dict[str, Any]) -> Dict[str, Any]:
         safe_payload["code"] = str(payload.get("code"))[:2400]
     if payload.get("language"):
         safe_payload["language"] = str(payload.get("language"))[:40]
+    public_slug = ""
+    try:
+        public_slug = mcq_public.slug_for_item(row.get("stem"), options)
+    except Exception:
+        public_slug = ""
     return {
         "ord": int(row["ord"]),
         "item_id": int(row["catalog_item_id"]),
@@ -372,6 +378,8 @@ def _question_public(row: Dict[str, Any]) -> Dict[str, Any]:
         "payload": safe_payload,
         "topic": {"id": int(row.get("topic_id") or 0), "title": row.get("topic_title") or ""},
         "subject": {"id": int(row.get("subject_id") or 0), "title": row.get("subject_title") or ""},
+        "slug": public_slug,
+        "public_url": ("/site/mcq/%s/" % public_slug) if public_slug else "",
     }
 
 
@@ -881,11 +889,18 @@ def answer_question(session_id: Any, data: Any) -> Dict[str, Any]:
                 except Exception:
                     display_notes.append("")
             source_ref = row.get("source_ref") if isinstance(row.get("source_ref"), dict) else {}
+            public_slug = ""
+            try:
+                public_slug = mcq_public.slug_for_item(row.get("stem"), options)
+            except Exception:
+                public_slug = ""
             updated = _session_row(conn, sid)
             return {
                 "ok": True,
                 "ord": ord_i,
                 "item_id": int(row["catalog_item_id"]),
+                "slug": public_slug,
+                "public_url": ("/site/mcq/%s/" % public_slug) if public_slug else "",
                 "correct": bool(is_correct),
                 "correct_index": correct_display,
                 "chosen_index": chosen,

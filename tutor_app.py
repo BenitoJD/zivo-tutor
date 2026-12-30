@@ -2583,7 +2583,8 @@ PUBLIC_ROOT_FILES = {'/robots.txt': 'robots.txt', '/sitemap.xml': 'sitemap.xml',
                      '/llms.txt': 'llms.txt', '/llms-full.txt': 'llms-full.txt'}
 PUBLIC_APP_ASSETS = {'/favicon.svg': ('assets', 'favicon.svg'), '/favicon.ico': ('assets', 'favicon.ico'),
                      '/og-image.png': ('assets', 'og-image.png'),
-                     '/apple-touch-icon.png': ('assets', 'apple-touch-icon.png')}
+                     '/apple-touch-icon.png': ('assets', 'apple-touch-icon.png'),
+                     '/logo-512.png': ('assets', 'logo-512.png')}
 # Static files served from web/ by URL path: (relative file, content type, cache policy, extra headers).
 WEB_PUBLIC_ASSETS = {
     '/upload.js': ('upload.js', 'application/javascript; charset=utf-8', 'public, max-age=300', None),

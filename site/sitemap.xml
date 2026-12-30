@@ -425,4 +425,513 @@
     </image:image>
   </url>
 <!-- zivo-blog:sitemap:end -->
+<!-- zivo-mcq:sitemap:start -->
+  <url>
+    <loc>{{SITE_BASE}}/mcq/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/topic/fundamental-rights/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/topic/indian-constitution/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/topic/modern-india/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/topic/indian-geography/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/topic/monetary-policy/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/topic/photosynthesis/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/topic/percentages/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/topic/number-series/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/topic/python-fundamentals/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/topic/code-debugging/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/topic/sql-queries/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/topic/time-complexity/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/article-14-equality-before-law/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/article-14-equality-before-law/cover.svg</image:loc>
+      <image:title>Which Article of the Indian Constitution guarantees equality before the law?</image:title>
+      <image:caption>Article 14 guarantees equality before the law and equal protection of the laws within India.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/article-19-freedom-of-speech/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/article-19-freedom-of-speech/cover.svg</image:loc>
+      <image:title>Which Article guarantees freedom of speech and expression?</image:title>
+      <image:caption>Article 19 protects six freedoms, including freedom of speech and expression.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/article-21-right-to-life/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/article-21-right-to-life/cover.svg</image:loc>
+      <image:title>Which Article protects the right to life and personal liberty?</image:title>
+      <image:caption>Article 21 says no person shall be deprived of life or personal liberty except according to procedure established by law.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/article-32-heart-and-soul-constitution/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/article-32-heart-and-soul-constitution/cover.svg</image:loc>
+      <image:title>Dr. B. R. Ambedkar called which Article the &#x27;heart and soul&#x27; of the Constitution?</image:title>
+      <image:caption>Article 32 gives the right to move the Supreme Court for enforcement of Fundamental Rights, which Ambedkar called the heart and soul of the...</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/article-15-prohibition-of-discrimination/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/article-15-prohibition-of-discrimination/cover.svg</image:loc>
+      <image:title>Which Article prohibits discrimination on grounds of religion, race, caste, sex or place of birth?</image:title>
+      <image:caption>Article 15 prohibits discrimination on five grounds: religion, race, caste, sex and place of birth.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/article-17-abolition-of-untouchability/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/article-17-abolition-of-untouchability/cover.svg</image:loc>
+      <image:title>Which Article abolishes untouchability?</image:title>
+      <image:caption>Article 17 abolishes untouchability and forbids its practice in any form.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/ambedkar-drafting-committee-chairman/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/ambedkar-drafting-committee-chairman/cover.svg</image:loc>
+      <image:title>Who was the Chairman of the Drafting Committee of the Indian Constitution?</image:title>
+      <image:caption>Dr. B. R. Ambedkar chaired the Drafting Committee that prepared the draft text of the Constitution.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/constitution-adopted-date-constituent-assembly/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/constitution-adopted-date-constituent-assembly/cover.svg</image:loc>
+      <image:title>On which date was the Constitution of India adopted by the Constituent Assembly?</image:title>
+      <image:caption>The Constituent Assembly adopted the Constitution on 26 November 1949, and it came into force on 26 January 1950.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/fundamental-duties-amendment/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/fundamental-duties-amendment/cover.svg</image:loc>
+      <image:title>Fundamental Duties were added to the Constitution by which amendment?</image:title>
+      <image:caption>The 42nd Amendment Act, 1976 added Part IVA containing the Fundamental Duties on the recommendation of the Swaran Singh Committee.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/jallianwala-bagh-massacre-year/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/jallianwala-bagh-massacre-year/cover.svg</image:loc>
+      <image:title>In which year did the Jallianwala Bagh massacre take place?</image:title>
+      <image:caption>The Jallianwala Bagh massacre occurred in Amritsar in 1919 during protests against the Rowlatt Act.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/indian-national-congress-founder-1885/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/indian-national-congress-founder-1885/cover.svg</image:loc>
+      <image:title>Who founded the Indian National Congress in 1885?</image:title>
+      <image:caption>A retired British civil servant, A. O. Hume, played the key role in founding the Indian National Congress in 1885.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/quit-india-movement-year/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/quit-india-movement-year/cover.svg</image:loc>
+      <image:title>In which year was the Quit India Movement launched?</image:title>
+      <image:caption>The Quit India Movement was launched by Mahatma Gandhi on 8 August 1942 demanding an end to British rule.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/longest-river-in-india/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/longest-river-in-india/cover.svg</image:loc>
+      <image:title>Which is the longest river in India?</image:title>
+      <image:caption>The Ganga is the longest river in India, flowing about 2,525 km across northern and eastern India.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/tropic-of-cancer-indian-states/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/tropic-of-cancer-indian-states/cover.svg</image:loc>
+      <image:title>The Tropic of Cancer passes through how many Indian states?</image:title>
+      <image:caption>The Tropic of Cancer passes through eight states: Gujarat, Rajasthan, Madhya Pradesh, Chhattisgarh, Jharkhand, West Bengal, Tripura and Mizoram.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/indian-state-longest-coastline/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/indian-state-longest-coastline/cover.svg</image:loc>
+      <image:title>Which Indian state has the longest coastline?</image:title>
+      <image:caption>Gujarat has the longest coastline among Indian states, followed by Andhra Pradesh and Tamil Nadu.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/who-decides-repo-rate-india/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/who-decides-repo-rate-india/cover.svg</image:loc>
+      <image:title>Who decides the repo rate in India?</image:title>
+      <image:caption>The Monetary Policy Committee (MPC) of the Reserve Bank of India decides the policy repo rate.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/reserve-bank-of-india-established-year/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/reserve-bank-of-india-established-year/cover.svg</image:loc>
+      <image:title>In which year was the Reserve Bank of India established?</image:title>
+      <image:caption>The Reserve Bank of India was established on 1 April 1935, and nationalised in 1949.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/crr-meaning-monetary-policy/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/crr-meaning-monetary-policy/cover.svg</image:loc>
+      <image:title>What does CRR stand for in Indian monetary policy?</image:title>
+      <image:caption>CRR is the Cash Reserve Ratio: the share of a bank&#x27;s deposits that must be kept as reserves with the RBI.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/photosynthesis-organelle-plant-cells/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/photosynthesis-organelle-plant-cells/cover.svg</image:loc>
+      <image:title>In which organelle does photosynthesis take place in plant cells?</image:title>
+      <image:caption>Photosynthesis takes place in chloroplasts, which contain the pigment chlorophyll.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/gas-released-during-photosynthesis/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/gas-released-during-photosynthesis/cover.svg</image:loc>
+      <image:title>Which gas is released during photosynthesis?</image:title>
+      <image:caption>Photosynthesis uses carbon dioxide and releases oxygen as a by-product.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/light-dependent-reactions-location/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/light-dependent-reactions-location/cover.svg</image:loc>
+      <image:title>Where do the light-dependent reactions of photosynthesis occur?</image:title>
+      <image:caption>Light reactions occur on the thylakoid membranes inside chloroplasts, while the Calvin cycle occurs in the stroma.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/what-is-15-percent-of-200/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/what-is-15-percent-of-200/cover.svg</image:loc>
+      <image:title>What is 15% of 200?</image:title>
+      <image:caption>15% of 200 is (15 / 100) x 200 = 30.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/price-up-20-then-down-20-net-change/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/price-up-20-then-down-20-net-change/cover.svg</image:loc>
+      <image:title>A price increases by 20% and then decreases by 20%. What is the net change?</image:title>
+      <image:caption>Taking the price as 100: after a 20% rise it is 120, and a 20% cut takes it to 96, which is a net change of 4% decrease.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/25-percent-of-number-is-45/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/25-percent-of-number-is-45/cover.svg</image:loc>
+      <image:title>If 25% of a number is 45, what is the number?</image:title>
+      <image:caption>If 25% of the number is 45, the whole number is 45 x 4 = 180.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/number-series-2-6-12-20-30-next/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/number-series-2-6-12-20-30-next/cover.svg</image:loc>
+      <image:title>Find the next number in the series: 2, 6, 12, 20, 30, ?</image:title>
+      <image:caption>The differences are 4, 6, 8 and 10, so the next difference is 12 and 30 + 12 = 42.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/number-series-3-6-12-24-next/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/number-series-3-6-12-24-next/cover.svg</image:loc>
+      <image:title>Find the next number in the series: 3, 6, 12, 24, ?</image:title>
+      <image:caption>Each term is double the previous term, so the next term is 24 x 2 = 48.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/number-series-1-4-9-16-25-next/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/number-series-1-4-9-16-25-next/cover.svg</image:loc>
+      <image:title>Find the next number in the series: 1, 4, 9, 16, 25, ?</image:title>
+      <image:caption>These are the squares of 1, 2, 3, 4 and 5; the next is 6 squared, which is 36.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/python-default-mutable-argument-output/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/python-default-mutable-argument-output/cover.svg</image:loc>
+      <image:title>What is the output of the following Python code?</image:title>
+      <image:caption>A default list argument is created once when the function is defined, so both calls share the same list. The first prints [1] and the second...</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/python-immutable-types/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/python-immutable-types/cover.svg</image:loc>
+      <image:title>Which of the following Python types is immutable?</image:title>
+      <image:caption>A tuple cannot be changed after it is created; lists, dictionaries and sets are mutable.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/python-list-slice-len/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/python-list-slice-len/cover.svg</image:loc>
+      <image:title>What does len([1, 2, 3][1:]) return in Python?</image:title>
+      <image:caption>The slice [1:] drops the first element, leaving [2, 3], whose length is 2.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/python-last-item-index-bug/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/python-last-item-index-bug/cover.svg</image:loc>
+      <image:title>This function should return the last item of a non-empty list. Which line must change?</image:title>
+      <image:caption>Line 2 uses items[len(items)], which is one index past the end and raises IndexError. It should return items[len(items) - 1] or items[-1].</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/python-loop-print-1-to-5-bug/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/python-loop-print-1-to-5-bug/cover.svg</image:loc>
+      <image:title>This loop should print the numbers 1 through 5. Which line has the bug?</image:title>
+      <image:caption>range(1, 5) stops before 5, so it prints 1 to 4 only. Line 1 should use range(1, 6) to include 5.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/python-sum-list-bug/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/python-sum-list-bug/cover.svg</image:loc>
+      <image:title>This function should return the sum of all numbers in a list. What is wrong with it?</image:title>
+      <image:caption>The accumulator s starts at 1, so every result is one too high. It should start at 0.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/sql-having-clause-after-group-by/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/sql-having-clause-after-group-by/cover.svg</image:loc>
+      <image:title>Which SQL clause filters groups after a GROUP BY?</image:title>
+      <image:caption>HAVING filters groups after GROUP BY, while WHERE filters individual rows before grouping.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/sql-query-output-group-by/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/sql-query-output-group-by/cover.svg</image:loc>
+      <image:title>What does this SQL query return?</image:title>
+      <image:caption>COUNT(*) counts the rows that satisfy WHERE age &gt; 18, so it returns the number of students older than 18.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/sql-left-join-keeps-left-rows/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/sql-left-join-keeps-left-rows/cover.svg</image:loc>
+      <image:title>Which JOIN keeps all rows from the left table and matching rows from the right table?</image:title>
+      <image:caption>A LEFT JOIN returns every row from the left table and fills right-side columns with NULL when there is no match.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/binary-search-worst-case-time-complexity/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/binary-search-worst-case-time-complexity/cover.svg</image:loc>
+      <image:title>What is the worst-case time complexity of binary search on a sorted array of n elements?</image:title>
+      <image:caption>Binary search halves the remaining search range on each step, so it takes O(log n) time in the worst case.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/array-index-access-time-complexity/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/array-index-access-time-complexity/cover.svg</image:loc>
+      <image:title>What is the time complexity of accessing an array element by its index?</image:title>
+      <image:caption>Arrays provide constant-time random access: the address is computed from the base address and index, so access is O(1).</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/nested-loop-time-complexity/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/nested-loop-time-complexity/cover.svg</image:loc>
+      <image:title>What is the time complexity of this nested loop?</image:title>
+      <image:caption>The inner loop runs n times for each of the n iterations of the outer loop, so the total work is n x n = O(n^2).</image:caption>
+    </image:image>
+  </url>
+<!-- zivo-mcq:sitemap:end -->
 </urlset>

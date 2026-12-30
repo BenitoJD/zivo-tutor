@@ -176,6 +176,21 @@ def build_llms_full(site_dir: Path) -> str:
         section = _llms_full_section(path)
         if section:
             sections.append(section)
+    mcq_dir = site_dir / "mcq"
+    if (mcq_dir / "index.html").is_file():
+        section = _llms_full_section(mcq_dir / "index.html")
+        if section:
+            sections.append(section)
+    for path in sorted(mcq_dir.glob("topic/*/index.html")):
+        section = _llms_full_section(path)
+        if section:
+            sections.append(section)
+    for path in sorted(mcq_dir.glob("*/index.html")):
+        if path.parent.name in ("topic",):
+            continue
+        section = _llms_full_section(path)
+        if section:
+            sections.append(section)
     return "\n".join(sections).strip() + "\n"
 
 
@@ -235,11 +250,20 @@ def build(site_dir: Path, out_dir: Path, base_url: str, refresh_llms_full: bool 
         else:
             shutil.copy2(src, dest)
         written.append(str(rel))
+    # Mirror identity/crawler assets at the root like the hosted app server does, so entity
+    # JSON-LD logo URLs ({{APP_BASE}}/logo-512.png) resolve in a standalone deploy too.
+    root_mirrors = ("logo-512.png", "apple-touch-icon.png", "favicon.svg", "favicon.ico", "og-image.png")
+    for name in root_mirrors:
+        src = out_dir / "assets" / name
+        if src.is_file():
+            shutil.copy2(src, out_dir / name)
+            written.append(name)
     # Required files gate.
     page_outputs = [(page + "/index.html") if page else "index.html" for page in PAGE_DIRS]
     required = page_outputs + ["robots.txt", "sitemap.xml", "llms.txt", "llms-full.txt",
                                "assets/site.css", "assets/favicon.svg", "assets/og-image.png",
-                               "assets/blog.css", "blog/feed.xml", "blog/posts.json"]
+                               "assets/logo-512.png", "assets/blog.css", "assets/mcq.css", "assets/mcq.js",
+                               "blog/feed.xml", "blog/posts.json", "mcq/index.html"]
     missing = [r for r in required if not (out_dir / r).exists()]
     if missing:
         raise SystemExit("error: missing required output files: %s" % ", ".join(missing))

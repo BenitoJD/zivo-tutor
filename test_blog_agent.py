@@ -289,9 +289,12 @@ class BlogSchemaTests(unittest.TestCase):
             self.assertIn(expected_type, types)
         org = [n for n in graph if n['@type'] == 'Organization' and n.get('@id', '').endswith('/#organization')][0]
         self.assertEqual(org['name'], 'Zivo')
-        self.assertEqual(org['logo']['url'], '{{SITE_BASE}}/assets/apple-touch-icon.png')
+        self.assertEqual(org['logo']['url'], '{{APP_BASE}}/logo-512.png')
+        self.assertEqual(org['logo']['width'], 512)
+        self.assertEqual(org['contactPoint']['url'], 'https://github.com/BenitoJD/zivo-tutor/issues')
         website = [n for n in graph if n['@type'] == 'WebSite'][0]
         self.assertEqual(website['publisher']['@id'], org['@id'])
+        self.assertEqual(website['url'], '{{APP_BASE}}/')
         breadcrumb = [n for n in graph if n['@type'] == 'BreadcrumbList'][0]
         self.assertEqual(len(breadcrumb['itemListElement']), 4)
         self.assertEqual(breadcrumb['itemListElement'][2]['item'], '{{SITE_BASE}}/blog/category/study-systems/')
@@ -303,7 +306,7 @@ class BlogSchemaTests(unittest.TestCase):
         posting = [n for n in graph if n['@type'] == 'BlogPosting'][0]
         self.assertEqual(posting['headline'], post['title'])
         self.assertEqual(posting['author']['name'], 'Zivo Learning Team')
-        self.assertEqual(posting['publisher']['@id'], '{{SITE_BASE}}/#organization')
+        self.assertEqual(posting['publisher']['@id'], '{{APP_BASE}}/#organization')
         self.assertEqual(posting['url'], '{{SITE_BASE}}/blog/new-study-guide/')
         self.assertTrue(posting['isAccessibleForFree'])
         self.assertIn('citation', posting)
@@ -319,8 +322,9 @@ class BlogSchemaTests(unittest.TestCase):
         self.assertIn('href="../second-guide/"', page)
         self.assertIn('src="../second-guide/cover.svg"', page)
         self.assertNotIn('href="second-guide/"', page)
-        # app CTA links carry encoded study intent without spaces
-        app_refs = re.findall(r'\{\{APP_BASE\}\}([^"\'\s<>]*)', page)
+        # app CTA links carry encoded study intent without spaces (skip JSON-LD entity IDs)
+        page_links = re.sub(r'<script type="application/ld\+json">.*?</script>', '', page, flags=re.S)
+        app_refs = re.findall(r'\{\{APP_BASE\}\}([^"\'\s<>]*)', page_links)
         self.assertTrue(app_refs)
         for suffix in app_refs:
             self.assertTrue(suffix.startswith('/?q='), suffix)
@@ -448,7 +452,7 @@ class BlogSchemaTests(unittest.TestCase):
         post = fake_post(hero_image=hero, inline_image=inline)
         page, _toc = blog_site.render_post_page(post, [post])
         self.assertIn('<figure class="blog-cover blog-cover-photo">', page)
-        self.assertIn('<img src="hero-photo.jpg" alt="Student writing notes at a desk" width="1600" height="1000" decoding="async">', page)
+        self.assertIn('<img src="hero-photo.jpg" alt="Student writing notes at a desk" width="1600" height="1000" decoding="async" fetchpriority="high">', page)
         self.assertIn('<figure class="blog-figure">', page)
         self.assertIn('src="inline-photo.jpg"', page)
         self.assertIn('<figcaption>Notes on a study desk.</figcaption>', page)

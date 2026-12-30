@@ -264,9 +264,16 @@ jobs:
           grep -q 'Content-Signal: search=yes, ai-input=yes, ai-train=yes' /tmp/zivo_prod_robots.txt
           curl -fsS --retry 8 --retry-delay 2 --max-time 15 https://zivo.fyi/site/ -o /tmp/zivo_prod_site.html
           grep -q '"@type": "Organization"' /tmp/zivo_prod_site.html
-          grep -q 'zivo.fyi/site/#organization' /tmp/zivo_prod_site.html
+          grep -q '"@id": "https://zivo.fyi/#organization"' /tmp/zivo_prod_site.html
+          grep -q '"@id": "https://zivo.fyi/#website"' /tmp/zivo_prod_site.html
           curl -fsS --retry 8 --retry-delay 2 --max-time 15 https://zivo.fyi/site/llms.txt -o /tmp/zivo_prod_llms.txt
           grep -q 'Crawl and citation policy' /tmp/zivo_prod_llms.txt
+          grep -q 'MCQ explainers' /tmp/zivo_prod_llms.txt
           curl -fsS --retry 8 --retry-delay 2 --max-time 15 https://zivo.fyi/site/sitemap.xml -o /tmp/zivo_prod_sitemap.xml
           grep -q '2026-12-30' /tmp/zivo_prod_sitemap.xml
+          grep -q 'https://zivo.fyi/site/mcq/' /tmp/zivo_prod_sitemap.xml
+          curl -fsS --retry 8 --retry-delay 2 --max-time 15 https://zivo.fyi/site/mcq/ -o /tmp/zivo_prod_mcq.html
+          grep -q '"@type": "CollectionPage"' /tmp/zivo_prod_mcq.html
+          curl -fsS --retry 8 --retry-delay 2 --max-time 15 https://zivo.fyi/site/mcq/article-14-equality-before-law/ -o /tmp/zivo_prod_mcq_q.html
+          grep -q '"@type": "Quiz"' /tmp/zivo_prod_mcq_q.html
           echo "Production verified: ETA app live and SEO/GEO endpoints updated."

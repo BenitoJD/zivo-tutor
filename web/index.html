@@ -46,13 +46,21 @@
       "description": "Zivo is a voice-first, documents-first AI tutor hosted at zivo.fyi.",
       "logo": {
         "@type": "ImageObject",
-        "url": "{{APP_BASE}}/apple-touch-icon.png",
-        "width": 180,
-        "height": 180
+        "url": "{{APP_BASE}}/logo-512.png",
+        "width": 512,
+        "height": 512
       },
       "sameAs": [
         "https://github.com/BenitoJD/zivo-tutor"
       ],
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "customer support",
+        "url": "https://github.com/BenitoJD/zivo-tutor/issues",
+        "availableLanguage": [
+          "en"
+        ]
+      },
       "founder": {
         "@type": "Person",
         "@id": "{{APP_BASE}}/#author",
@@ -79,16 +87,19 @@
       }
     },
     {
-      "@type": "WebApplication",
+      "@type": [
+        "WebApplication",
+        "SoftwareApplication"
+      ],
       "@id": "{{APP_BASE}}/#app",
       "name": "Zivo",
       "alternateName": "Zivo Tutor",
       "url": "{{APP_BASE}}/",
-      "description": "Voice-first AI tutor workspace with documents-first explanations, quizzes, code-review exercises, study blocks, diagrams, on-device voice and a spaced review queue.",
+      "description": "Zivo is a calm tutor you can type to or talk with at zivo.fyi. Sign in with Google, bring your own notes and PDFs, get clear explanations, practise with quick checks, flashcards and notes, and come back to review what you learned.",
       "applicationCategory": "EducationalApplication",
       "applicationSubCategory": "Study help",
       "operatingSystem": "Modern web browser",
-      "browserRequirements": "Requires a modern browser such as Google Chrome",
+      "browserRequirements": "Requires a modern web browser such as Google Chrome",
       "inLanguage": "en",
       "isAccessibleForFree": true,
       "offers": {
@@ -106,11 +117,13 @@
         "https://github.com/BenitoJD/zivo-tutor"
       ],
       "featureList": [
-        "Voice-first live transcription with on-device speech recognition and on-device speech synthesis",
+        "Voice-first live transcription and spoken replies with on-device speech recognition and speech synthesis",
+        "Upload notes, PDFs, slides and photos to study from your own material",
         "Documents-first explanations grounded in uploaded PDFs, notes and images",
-        "Quick checks, code review exercises and eight study-block formats",
+        "Quick checks, flashcards, code review exercises and eight study-block formats",
         "Diagrams redrawn by a Pi illustrator pass",
-        "Learning Ledger with a spaced review queue and mastery map",
+        "A study library and Learning Ledger with a spaced review queue and mastery map",
+        "Friendly review reminders and simple progress reports",
         "Google sign-in with a private PostgreSQL workspace per account"
       ],
       "author": {

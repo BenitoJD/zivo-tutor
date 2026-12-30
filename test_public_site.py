@@ -21,6 +21,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 from unittest import mock
 
+import mcq_public
+import mcq_site
 import tutor_app
 
 ROOT = Path(__file__).resolve().parent
@@ -142,10 +144,44 @@ def _types(blocks):
     for b in blocks:
         graph = b.get('@graph') if isinstance(b, dict) else None
         if isinstance(graph, list):
-            out.extend(str(n.get('@type')) for n in graph if isinstance(n, dict))
+            nodes = [n for n in graph if isinstance(n, dict)]
         elif isinstance(b, dict):
-            out.append(str(b.get('@type')))
+            nodes = [b]
+        else:
+            nodes = []
+        for n in nodes:
+            t = n.get('@type')
+            if isinstance(t, list):
+                out.extend(str(x) for x in t)
+            elif t is not None:
+                out.append(str(t))
     return out
+
+
+def _nodes(blocks):
+    out = []
+    for b in blocks:
+        graph = b.get('@graph') if isinstance(b, dict) else None
+        if isinstance(graph, list):
+            out.extend(n for n in graph if isinstance(n, dict))
+        elif isinstance(b, dict):
+            out.append(b)
+    return out
+
+
+def _node_for(nodes, ty):
+    for n in nodes:
+        t = n.get('@type')
+        if t == ty or (isinstance(t, list) and ty in t):
+            return n
+    return None
+
+
+def png_size_file(path):
+    data = Path(path).read_bytes()[:24]
+    if data[:8] != b'\x89PNG\r\n\x1a\n':
+        raise AssertionError('not a PNG: %s' % path)
+    return struct.unpack('>II', data[16:24])
 
 
 class PublicSiteSourceTests(unittest.TestCase):
@@ -194,35 +230,43 @@ class PublicSiteSourceTests(unittest.TestCase):
             for b in blocks:
                 self.assertEqual(b.get('@context'), 'https://schema.org', rel)
             types = _types(blocks)
-            self.assertIn('WebPage', types, rel)
+            if rel == 'about/index.html':
+                self.assertIn('AboutPage', types, rel)
+            elif rel == 'contact/index.html':
+                self.assertIn('ContactPage', types, rel)
+            else:
+                self.assertIn('WebPage', types, rel)
             self.assertIn('Organization', types, rel)
             self.assertIn('Person', types, rel)
             self.assertIn('WebSite', types, rel)
+            self.assertIn('WebApplication', types, rel)
             self.assertIn('SoftwareApplication', types, rel)
             if rel != 'index.html':
                 self.assertIn('BreadcrumbList', types, rel)
             graph_nodes = [n for b in blocks for n in b.get('@graph', [])]
             if rel != 'index.html':
                 self.assertIn('{{SITE_BASE}}' + route + '#breadcrumb', {n.get('@id') for n in graph_nodes})
-            allowed_urls = ('{{SITE_BASE}}/' + '#', '{{SITE_BASE}}' + route + '#', '{{SITE_BASE}}' + route,
-                            '{{SITE_BASE}}/', '{{SITE_BASE}}/#website', '{{SITE_BASE}}/#software',
-                            '{{SITE_BASE}}/#author', '{{SITE_BASE}}/#organization')
+            entity_ids = {'{{APP_BASE}}/#organization', '{{APP_BASE}}/#author',
+                          '{{APP_BASE}}/#website', '{{APP_BASE}}/#app'}
             for node in graph_nodes:
+                ntype = node.get('@type')
+                if ntype in ('Organization', 'WebSite') or \
+                        isinstance(ntype, list) and 'WebApplication' in ntype:
+                    self.assertIn(node.get('@id'), entity_ids, (rel, node.get('@id')))
+                    self.assertEqual(node.get('url'), '{{APP_BASE}}/', (rel, node.get('url')))
+                elif ntype == 'Person':
+                    self.assertIn(node.get('@id'), entity_ids, (rel, node.get('@id')))
                 for key in ('url', 'item', '@id'):
                     val = node.get(key)
                     if isinstance(val, str) and val.startswith('{{SITE_BASE}}'):
-                        ok = False
-                        for allowed in allowed_urls:
-                            if allowed.endswith('#'):
-                                if val.startswith(allowed):
-                                    ok = True
-                            elif val == allowed:
-                                ok = True
-                        if route != '/':
-                            ok = ok or val.startswith('{{SITE_BASE}}' + route + '#')
+                        ok = (val == '{{SITE_BASE}}/' or val == '{{SITE_BASE}}' + route
+                              or val.startswith('{{SITE_BASE}}' + route + '#'))
                         self.assertTrue(ok, (rel, key, val))
-            # tokens only in URL contexts; hosted-app CTAs use APP_BASE with q=/page= intent
+            # Entity graph IDs anchor to the app origin, never duplicated under /site/.
             raw = (SITE / rel).read_text(encoding='utf-8')
+            for stale in ('{{SITE_BASE}}/#organization', '{{SITE_BASE}}/#website',
+                          '{{SITE_BASE}}/#author', '{{SITE_BASE}}/#software'):
+                self.assertNotIn(stale, raw, (rel, stale))
             self.assertIn('{{SITE_BASE}}/', raw, rel)
             self.assertIn('{{APP_BASE}}/?', raw, rel)
             self.assertNotIn('self-hosting', raw.lower(), rel)
@@ -231,19 +275,28 @@ class PublicSiteSourceTests(unittest.TestCase):
         home = _parse(SITE / 'index.html')
         ht = _graph(home)
         nodes = [n for b in ht for n in b.get('@graph', [])]
-        by_type = {str(n.get('@type')): n for n in nodes}
-        self.assertIn('SoftwareApplication', by_type)
-        self.assertEqual(by_type['SoftwareApplication']['name'], 'Zivo')
-        self.assertEqual(by_type['SoftwareApplication']['applicationCategory'], 'EducationalApplication')
-        self.assertEqual(by_type['SoftwareApplication']['operatingSystem'],
-                         'Modern web browser')
-        self.assertTrue(by_type['SoftwareApplication']['isAccessibleForFree'])
-        self.assertEqual(by_type['WebSite']['name'], 'Zivo')
-        self.assertEqual(by_type['WebSite']['publisher']['@id'], '{{SITE_BASE}}/#organization')
-        self.assertEqual(by_type['SoftwareApplication']['author']['@id'], '{{SITE_BASE}}/#organization')
-        self.assertIn('offers', by_type['SoftwareApplication'])
-        self.assertEqual(by_type['Organization']['name'], 'Zivo')
-        self.assertEqual(by_type['Organization']['sameAs'], ['https://github.com/BenitoJD/zivo-tutor'])
+        app = _node_for(nodes, 'WebApplication')
+        self.assertIn('SoftwareApplication', app['@type'])
+        self.assertEqual(app['@id'], '{{APP_BASE}}/#app')
+        self.assertEqual(app['name'], 'Zivo')
+        self.assertEqual(app['applicationCategory'], 'EducationalApplication')
+        self.assertEqual(app['operatingSystem'], 'Modern web browser')
+        self.assertTrue(app['isAccessibleForFree'])
+        website = _node_for(nodes, 'WebSite')
+        self.assertEqual(website['@id'], '{{APP_BASE}}/#website')
+        self.assertEqual(website['name'], 'Zivo')
+        self.assertEqual(website['publisher']['@id'], '{{APP_BASE}}/#organization')
+        self.assertEqual(app['author']['@id'], '{{APP_BASE}}/#organization')
+        self.assertIn('offers', app)
+        org = _node_for(nodes, 'Organization')
+        self.assertEqual(org['@id'], '{{APP_BASE}}/#organization')
+        self.assertEqual(org['url'], '{{APP_BASE}}/')
+        self.assertEqual(org['name'], 'Zivo')
+        self.assertEqual(org['sameAs'], ['https://github.com/BenitoJD/zivo-tutor'])
+        self.assertEqual(org['logo']['url'], '{{APP_BASE}}/logo-512.png')
+        self.assertEqual((org['logo']['width'], org['logo']['height']), (512, 512))
+        self.assertEqual(org['contactPoint']['url'], 'https://github.com/BenitoJD/zivo-tutor/issues')
+        self.assertEqual(org['founder']['@id'], '{{APP_BASE}}/#author')
         how = _parse(SITE / 'how-it-works/index.html')
         how_types = _types(_graph(how))
         self.assertIn('HowTo', how_types)
@@ -254,6 +307,43 @@ class PublicSiteSourceTests(unittest.TestCase):
             self.assertTrue(s['name'] and len(s['text']) > 40)
         self.assertIn('BreadcrumbList', _types(_graph(_parse(SITE / 'compare/index.html'))))
         self.assertIn('BreadcrumbList', _types(_graph(_parse(SITE / 'privacy/index.html'))))
+
+    def test_entity_graph_is_consistent_across_public_pages_and_app(self):
+        site_nodes = []
+        for rel in PAGES:
+            nodes = _nodes(_graph(_parse(SITE / rel)))
+            org = _node_for(nodes, 'Organization')
+            person = _node_for(nodes, 'Person')
+            site = _node_for(nodes, 'WebSite')
+            app = _node_for(nodes, 'WebApplication')
+            self.assertEqual(org['@id'], '{{APP_BASE}}/#organization', rel)
+            self.assertEqual(person['@id'], '{{APP_BASE}}/#author', rel)
+            self.assertEqual(site['@id'], '{{APP_BASE}}/#website', rel)
+            self.assertEqual(app['@id'], '{{APP_BASE}}/#app', rel)
+            site_nodes.append((org, person, site, app))
+        for org, person, site, app in site_nodes[1:]:
+            self.assertEqual(org, site_nodes[0][0])
+            self.assertEqual(person, site_nodes[0][1])
+            self.assertEqual(site, site_nodes[0][2])
+            self.assertEqual(app, site_nodes[0][3])
+        app_head = _parse(ROOT / 'web' / 'index.html')
+        app_nodes = _nodes(_graph(app_head))
+        self.assertEqual(_node_for(app_nodes, 'Organization'), site_nodes[0][0])
+        self.assertEqual(_node_for(app_nodes, 'Person'), site_nodes[0][1])
+        self.assertEqual(_node_for(app_nodes, 'WebSite'), site_nodes[0][2])
+        self.assertEqual(_node_for(app_nodes, 'WebApplication'), site_nodes[0][3])
+        # Blog pages reuse the same identity nodes (same @id/url/logo/founder).
+        blog_nodes = _nodes(_graph(_parse(SITE / 'blog' / 'how-to-learn-faster' / 'index.html')))
+        self.assertEqual(_node_for(blog_nodes, 'Organization'), site_nodes[0][0])
+        self.assertEqual(_node_for(blog_nodes, 'Person'), site_nodes[0][1])
+        self.assertEqual(_node_for(blog_nodes, 'WebSite'), site_nodes[0][2])
+        self.assertEqual(_node_for(blog_nodes, 'WebApplication'), site_nodes[0][3])
+        for raw in (ROOT / 'web' / 'index.html').read_text(encoding='utf-8'), \
+                (SITE / 'blog' / 'how-to-learn-faster' / 'index.html').read_text(encoding='utf-8'):
+            self.assertNotIn('{{SITE_BASE}}/#organization', raw)
+            self.assertNotIn('{{SITE_BASE}}/#website', raw)
+            self.assertNotIn('{{SITE_BASE}}/#author', raw)
+        self.assertEqual(png_size_file(SITE / 'assets' / 'logo-512.png'), (512, 512))
 
     def test_faq_schema_matches_visible_content(self):
         page = _parse(SITE / 'faq/index.html')
@@ -270,18 +360,144 @@ class PublicSiteSourceTests(unittest.TestCase):
             self.assertGreaterEqual(len(ans), 70, q['name'])
             self.assertIn(ans[:45], visible, q['name'])
         self.assertIn('FAQPage', _types(_graph(page)))
+        # The landing page's visible FAQ section is also marked up with matching Q&As.
+        home = _parse(SITE / 'index.html')
+        home_nodes = _nodes(_graph(home))
+        home_faq = _node_for(home_nodes, 'FAQPage')
+        self.assertIsNotNone(home_faq)
+        self.assertEqual(home_faq['@id'], '{{SITE_BASE}}/#faq')
+        self.assertEqual(len(home_faq['mainEntity']), 8)
+        home_visible = re.sub(r'\s+', ' ', home.text)
+        for q in home_faq['mainEntity']:
+            self.assertEqual(q['@type'], 'Question')
+            self.assertIn(q['name'], home_visible)
+            ans = q['acceptedAnswer']['text']
+            self.assertGreaterEqual(len(ans), 50, q['name'])
+            self.assertIn(ans[:45], home_visible, q['name'])
+        home_page = _node_for(home_nodes, 'WebPage')
+        self.assertEqual(home_page['mainEntity'] if 'mainEntity' in home_page else home_page['hasPart'],
+                         {'@id': '{{SITE_BASE}}/#faq'})
+        self.assertIn('.zv-faq-a', home_page['speakable']['cssSelector'])
+
+    def test_mcq_explainer_pages_have_urls_answers_schema_and_links(self):
+        catalog = mcq_public.public_catalog()
+        self.assertGreaterEqual(len(catalog['items']), 39)
+        self.assertEqual(len(catalog['live_topics']), 12)
+        titles, descs = set(), set()
+        for item in catalog['items']:
+            slug = item['slug']
+            page_path = SITE / 'mcq' / slug / 'index.html'
+            self.assertTrue(page_path.is_file(), slug)
+            self.assertTrue((page_path.parent / 'cover.svg').is_file(), slug)
+            raw = page_path.read_text(encoding='utf-8')
+            self.assertIn('<svg', (page_path.parent / 'cover.svg').read_text(encoding='utf-8'), slug)
+            self.assertNotIn('{{SITE_BASE}}/site/', raw, slug)
+            self.assertIn('class="mcq-quiz-card"', raw, slug)
+            self.assertIn('data-answer="%d"' % int(item['answer_idx']), raw, slug)
+            self.assertIn('assets/mcq.js', raw, slug)
+            page = _parse(page_path)
+            self.assertEqual(page.html_lang, 'en', slug)
+            title = page.title.strip()
+            desc = (page.meta.get('description') or [''])[0]
+            self.assertNotIn(title, titles, slug)
+            titles.add(title)
+            self.assertNotIn(desc, descs, slug)
+            descs.add(desc)
+            self.assertTrue(20 <= len(desc) <= 180, (slug, len(desc)))
+            self.assertTrue(desc.startswith('Answer: '), (slug, desc[:40]))
+            canon = [l.get('href') for l in page.links if l.get('rel') == 'canonical']
+            self.assertEqual(canon, ['{{SITE_BASE}}/mcq/%s/' % slug], slug)
+            self.assertEqual((page.meta.get('og:type') or [''])[0], 'article', slug)
+            self.assertEqual((page.meta.get('og:image') or [''])[0], '{{SITE_BASE}}/mcq/%s/cover.svg' % slug, slug)
+            self.assertEqual(page.h1, 1, slug)
+            self.assertEqual(page.h1_text[0], item['stem'], slug)
+            blocks = _graph(page)
+            nodes = _nodes(blocks)
+            types = _types(blocks)
+            for expected in ('Organization', 'Person', 'WebSite', 'WebApplication', 'WebPage',
+                             'BreadcrumbList', 'BlogPosting', 'Quiz'):
+                self.assertIn(expected, types, (slug, expected))
+            posting = _node_for(nodes, 'BlogPosting')
+            quiz = _node_for(nodes, 'Quiz')
+            webpage = _node_for(nodes, 'WebPage')
+            self.assertEqual(posting['@id'], '{{SITE_BASE}}/mcq/%s/#article' % slug)
+            self.assertEqual(posting['mainEntityOfPage']['@id'], webpage['@id'])
+            self.assertEqual(webpage['@id'], '{{SITE_BASE}}/mcq/%s/#webpage' % slug)
+            self.assertTrue(posting['isAccessibleForFree'], slug)
+            self.assertGreater(posting['wordCount'], 20, slug)
+            self.assertEqual(quiz['educationalLevel'], item.get('difficulty') or 'medium', slug)
+            self.assertEqual(len(quiz['hasPart']), 1, slug)
+            question = quiz['hasPart'][0]
+            self.assertEqual(question['@type'], 'Question', slug)
+            self.assertEqual(question['name'], item['stem'], slug)
+            answer_opt = item['options'][int(item['answer_idx'])]
+            self.assertIn(str(answer_opt).split('\n')[0][:24], question['acceptedAnswer']['text'], slug)
+            self.assertEqual(len(question['suggestedAnswer']), 3, slug)
+            breadcrumb = _node_for(nodes, 'BreadcrumbList')
+            self.assertEqual(len(breadcrumb['itemListElement']), 4, slug)
+            self.assertEqual(breadcrumb['itemListElement'][1]['item'], '{{SITE_BASE}}/mcq/', slug)
+            self.assertEqual(breadcrumb['itemListElement'][2]['item'], '{{SITE_BASE}}/mcq/topic/%s/' % item['topic_slug'], slug)
+            self.assertEqual(breadcrumb['itemListElement'][3]['item'], '{{SITE_BASE}}/mcq/%s/' % slug, slug)
+            self.assertIn('../topic/%s/' % item['topic_slug'], page.anchors, slug)
+            self.assertIn('../', page.anchors, slug)
+            self.assertIn('../../blog/', page.anchors, slug)
+            self.assertTrue(any('{{APP_BASE}}/?page=prepare' in a or a.startswith('{{APP_BASE}}/?') for a in page.anchors), slug)
+        # Hub page: canonical, CollectionPage JSON-LD and links to every topic and question.
+        hub_path = SITE / 'mcq' / 'index.html'
+        hub = _parse(hub_path)
+        hub_raw = hub_path.read_text(encoding='utf-8')
+        self.assertGreaterEqual(mcq_public.catalog_stats(catalog)['subjects'], 8)
+        self.assertIn('%d subjects' % mcq_public.catalog_stats(catalog)['subjects'], hub.text)
+        self.assertNotIn('and 0 subjects', hub.text)
+        self.assertEqual([l.get('href') for l in hub.links if l.get('rel') == 'canonical'],
+                         ['{{SITE_BASE}}/mcq/'])
+        self.assertIn('CollectionPage', _types(_graph(hub)))
+        hub_nodes = _nodes(_graph(hub))
+        hub_list = _node_for(hub_nodes, 'ItemList')
+        self.assertEqual(hub_list['numberOfItems'], len(catalog['items']))
+        for item in catalog['items']:
+            self.assertIn('./%s/' % item['slug'], hub.anchors, item['slug'])
+        for topic in catalog['live_topics']:
+            self.assertIn('./topic/%s/' % topic['slug'], hub.anchors, topic['slug'])
+        self.assertTrue(any('{{APP_BASE}}/?page=prepare' in a for a in hub.anchors))
+        self.assertIn('../blog/', hub.anchors)
+        self.assertNotIn('{{SITE_BASE}}/site/', hub_raw)
+        # Topic hubs.
+        for topic in catalog['live_topics']:
+            tpath = SITE / 'mcq' / 'topic' / topic['slug'] / 'index.html'
+            self.assertTrue(tpath.is_file(), topic['slug'])
+            raw = tpath.read_text(encoding='utf-8')
+            page = _parse(tpath)
+            self.assertEqual([l.get('href') for l in page.links if l.get('rel') == 'canonical'],
+                             ['{{SITE_BASE}}/mcq/topic/%s/' % topic['slug']], topic['slug'])
+            self.assertIn('CollectionPage', _types(_graph(page)), topic['slug'])
+            tnodes = _nodes(_graph(page))
+            tlist = _node_for(tnodes, 'ItemList')
+            self.assertEqual(tlist['numberOfItems'], len(topic['questions']), topic['slug'])
+            self.assertEqual(page.h1, 1, topic['slug'])
+            self.assertIn(topic['title'], page.h1_text[0], topic['slug'])
+            for q in topic['questions']:
+                self.assertIn('../../%s/' % q['slug'], page.anchors, (topic['slug'], q['slug']))
+            self.assertIn('../../', page.anchors, topic['slug'])
+        # Public explainer URLs resolve for the in-app question payload helper.
+        first = catalog['items'][0]
+        self.assertEqual(
+            mcq_public.public_url_for_item(first['stem'], first['options']),
+            '/site/mcq/%s/' % first['slug'])
+        self.assertEqual(mcq_public.slug_for_item('Unknown generated question?', ['a', 'b', 'c', 'd']), '')
+        self.assertEqual(mcq_public.public_url_for_item('Unknown generated question?', ['a', 'b', 'c', 'd']), '')
 
     def test_new_pages_have_structured_data_and_expected_content(self):
         expectations = {
-            'pricing/index.html': ('Pricing', ['150 per day', '1,500 per day', '60,000 characters per day', '300 calls per day', '20 per day', 'No hidden charge']),
-            'terms/index.html': ('Terms', ['Early access, provided as-is', 'Not for high-stakes decisions', 'You keep ownership', 'Last updated: 21 December 2026']),
-            'about/index.html': ('About', ['Seventeen focused workspace pages', 'Voice-first, not voice-added', 'Your documents come first', 'Pi is the only LLM runtime']),
-            'contact/index.html': ('Contact', ['Open GitHub issues', 'Never paste API keys', 'best-effort basis']),
+            'pricing/index.html': ('Pricing', 'WebPage', ['150 per day', '1,500 per day', '60,000 characters per day', '300 calls per day', '20 per day', 'No hidden charge']),
+            'terms/index.html': ('Terms', 'WebPage', ['Early access, provided as-is', 'Not for high-stakes decisions', 'You keep ownership', 'Last updated: 21 December 2026']),
+            'about/index.html': ('About', 'AboutPage', ['Seventeen focused workspace pages', 'Voice-first, not voice-added', 'Your documents come first', 'Pi is the only LLM runtime']),
+            'contact/index.html': ('Contact', 'ContactPage', ['Open GitHub issues', 'Never paste API keys', 'best-effort basis']),
         }
-        for rel, (crumb, needles) in expectations.items():
+        for rel, (crumb, page_type, needles) in expectations.items():
             page = _parse(SITE / rel)
             types = _types(_graph(page))
-            self.assertIn('WebPage', types, rel)
+            self.assertIn(page_type, types, rel)
             self.assertIn('BreadcrumbList', types, rel)
             blocks = _graph(page)
             crumbs = [n for b in blocks for n in b.get('@graph', []) if n.get('@type') == 'BreadcrumbList'][0]['itemListElement']
@@ -331,7 +547,8 @@ class PublicSiteSourceTests(unittest.TestCase):
         for rel in pages:
             raw = (SITE / rel).read_text(encoding='utf-8')
             page = _parse(SITE / rel)
-            app_refs = re.findall(r'\{\{APP_BASE\}\}([^"\'\s<>]*)', raw)
+            raw_links = re.sub(r'<script type="application/ld\+json">.*?</script>', '', raw, flags=re.S)
+            app_refs = re.findall(r'\{\{APP_BASE\}\}([^"\'\s<>]*)', raw_links)
             self.assertTrue(app_refs, rel)
             for suffix in app_refs:
                 self.assertIn(suffix, ALLOWED_APP_PATHS, (rel, suffix))
@@ -442,19 +659,35 @@ class PublicSiteSourceTests(unittest.TestCase):
         self.assertIn('User-agent: *', robots)
         self.assertIn('Allow: /', robots)
         for bot in ('Googlebot', 'Bingbot', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot',
-                    'Claude-SearchBot', 'PerplexityBot', 'Google-Extended', 'Applebot-Extended',
-                    'CCBot', 'Amazonbot', 'Meta-ExternalAgent', 'MistralAI-User', 'DuckDuckBot'):
+                    'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User',
+                    'Google-Extended', 'Applebot', 'Applebot-Extended', 'CCBot', 'Amazonbot',
+                    'Meta-ExternalAgent', 'MistralAI-User', 'DuckDuckBot', 'DuckAssistBot',
+                    'cohere-ai', 'Google-CloudVertexBot', 'anthropic-ai', 'YandexBot'):
             self.assertIn('User-agent: ' + bot, robots)
         self.assertIn('Content-Signal: search=yes, ai-input=yes, ai-train=yes', robots)
+        self.assertIn('Disallow: /api/', robots)
+        self.assertIn('Disallow: /auth/', robots)
+        self.assertIn('Disallow: /login', robots)
+        self.assertIn('Disallow: /share/', robots)
+        self.assertIn('Disallow: /calendar.ics', robots)
+        self.assertIn('Disallow: /vendor/neutts/models/', robots)
+        # Every explicitly named crawler group carries the crawl-hygiene rules too.
+        for bot in ('Googlebot', 'Bingbot', 'GPTBot', 'OAI-SearchBot', 'ClaudeBot', 'PerplexityBot'):
+            block = robots.split('User-agent: ' + bot + '\n', 1)[1].split('\nUser-agent:', 1)[0]
+            self.assertIn('Allow: /', block, bot)
+            self.assertIn('Disallow: /api/', block, bot)
+            self.assertIn('Disallow: /vendor/neutts/models/', block, bot)
         self.assertIn('Sitemap: {{SITE_BASE}}/sitemap.xml', robots)
         sitemap = (SITE / 'sitemap.xml').read_text(encoding='utf-8')
         locs = re.findall(r'<loc>([^<]+)</loc>', sitemap)
         manifest = json.loads((SITE / 'blog' / 'posts.json').read_text(encoding='utf-8'))
         category_locs = ['{{SITE_BASE}}' + cat['path'] for cat in manifest['categories'] if cat.get('post_count')]
         blog_locs = ['{{SITE_BASE}}/blog/'] + category_locs + ['{{SITE_BASE}}' + post['path'] for post in manifest['posts']]
-        self.assertEqual(locs, ['{{SITE_BASE}}' + route for route in PAGES.values()] + blog_locs)
+        mcq_locs = ['{{SITE_BASE}}' + path for path in mcq_site.public_paths()]
+        self.assertEqual(locs, ['{{SITE_BASE}}' + route for route in PAGES.values()] + blog_locs + mcq_locs)
         self.assertIn('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"', sitemap)
         self.assertIn('<image:loc>{{SITE_BASE}}/blog/', sitemap)
+        self.assertIn('<image:loc>{{SITE_BASE}}/mcq/article-14-equality-before-law/cover.svg</image:loc>', sitemap)
         self.assertGreaterEqual(len(re.findall(r'<lastmod>2026-12-30</lastmod>', sitemap)), 9)
         self.assertNotIn('self-hosting', sitemap)
         llms = (SITE / 'llms.txt').read_text(encoding='utf-8')
@@ -472,12 +705,21 @@ class PublicSiteSourceTests(unittest.TestCase):
         self.assertIn('llms-full.txt', llms)
         self.assertIn('## Crawl and citation policy', llms)
         self.assertIn('AI answer engines', llms)
+        self.assertIn('{{APP_BASE}}/#organization', llms)
+        self.assertIn('{{APP_BASE}}/#app', llms)
+        self.assertIn('## MCQ explainers', llms)
+        self.assertIn('{{SITE_BASE}}/mcq/', llms)
+        self.assertIn('{{SITE_BASE}}/mcq/topic/fundamental-rights/', llms)
+        self.assertIn('{{SITE_BASE}}/mcq/article-14-equality-before-law/', llms)
         self.assertNotIn('self-host', llms.lower())
         full = (SITE / 'llms-full.txt').read_text(encoding='utf-8')
         self.assertIn('# Zivo - full plain-text guide', full)
         for heading in ('# Learn anything. Ask out loud, or type.', '## Eight study-block formats', '## What is Zivo?', '## What runs where'):
             self.assertIn(heading, full)
         self.assertIn('Canonical URL: {{SITE_BASE}}/blog/how-to-learn-faster/', full)
+        self.assertIn('Canonical URL: {{SITE_BASE}}/mcq/article-14-equality-before-law/', full)
+        self.assertIn('Article 14 guarantees equality before the law', full)
+        self.assertIn('Canonical URL: {{SITE_BASE}}/mcq/topic/fundamental-rights/', full)
         self.assertNotIn('On this page', full)
         self.assertNotIn('Try it in Zivo', full)
         self.assertNotIn('<script', full)
@@ -485,12 +727,10 @@ class PublicSiteSourceTests(unittest.TestCase):
         self.assertNotIn('self-host', full.lower())
         self.assertNotIn('docker', full.lower())
         # PNG dimensions (stdlib header parse)
-        def png_size(path):
-            data = path.read_bytes()[:24]
-            self.assertEqual(data[:8], b'\x89PNG\r\n\x1a\n')
-            return struct.unpack('>II', data[16:24])
+        png_size = png_size_file
         self.assertEqual(png_size(SITE / 'assets' / 'og-image.png'), (1200, 630))
         self.assertEqual(png_size(SITE / 'assets' / 'apple-touch-icon.png'), (180, 180))
+        self.assertEqual(png_size(SITE / 'assets' / 'logo-512.png'), (512, 512))
         self.assertIn('<svg', (SITE / 'assets' / 'favicon.svg').read_text(encoding='utf-8'))
         self.assertIn('@media (prefers-color-scheme:dark)', (SITE / 'assets' / 'site.css').read_text(encoding='utf-8'))
         self.assertTrue((SITE / '404.html').exists())
@@ -508,11 +748,16 @@ class PublicSiteSourceTests(unittest.TestCase):
             self.assertIn('App base URL: https://zivo.test', proc.stdout)
             for rel in ('index.html', 'how-it-works/index.html', 'compare/index.html', 'pricing/index.html',
                         'faq/index.html', 'privacy/index.html', 'terms/index.html',
-                        'about/index.html', 'contact/index.html', 'blog/index.html',
-                        'assets/blog.css', 'blog/posts.json', 'blog/feed.xml',
+                        'about/index.html', 'contact/index.html', 'blog/index.html', 'mcq/index.html',
+                        'mcq/topic/fundamental-rights/index.html',
+                        'mcq/article-14-equality-before-law/index.html',
+                        'mcq/article-14-equality-before-law/cover.svg',
+                        'assets/mcq.css', 'assets/mcq.js',
+                        'assets/blog.css', 'assets/logo-512.png', 'logo-512.png', 'blog/posts.json', 'blog/feed.xml',
                         'robots.txt', 'sitemap.xml', 'llms.txt',
                         'llms-full.txt', 'assets/site.css', 'assets/og-image.png', '404.html'):
                 self.assertTrue((out / rel).is_file(), rel)
+            self.assertEqual(png_size_file(out / 'logo-512.png'), (512, 512))
             for path in out.rglob('*'):
                 if path.is_file() and path.suffix.lower() in ('.html', '.txt', '.xml', '.css', '.svg'):
                     text = path.read_text(encoding='utf-8')
@@ -532,6 +777,8 @@ class PublicSiteSourceTests(unittest.TestCase):
             self.assertFalse((out / 'self-hosting').exists())
             self.assertIn('Canonical URLs use https://zivo.test.', (out / 'llms-full.txt').read_text(encoding='utf-8'))
             self.assertIn('https://zivo.test/assets/og-image.png', home)
+            self.assertIn('https://zivo.test/logo-512.png', home)
+            self.assertIn('"@id": "https://zivo.test/#organization"', home)
             self.assertIn('href="https://zivo.test%s"' % EXPLAIN_PATH, home)
             self.assertNotIn('self-hosting', home.lower())
             self.assertIn('href="https://zivo.test%s"' % QUIZ_PATH,
@@ -659,11 +906,16 @@ class PublicSiteHttpTests(unittest.TestCase):
         self.assertIn('<meta property="og:image" content="%s/og-image.png">' % base, text)
         self.assertIn('<meta name="description" content="Zivo is a voice-first AI tutor workspace.', text)
         self.assertIn('<meta name="twitter:card" content="summary_large_image">', text)
-        self.assertIn('"@type": "WebApplication"', text)
-        self.assertIn('"@type": "WebSite"', text)
-        self.assertIn('"@type": "Organization"', text)
-        self.assertIn('"@type": "Offer"', text)
+        self.assertIn('"WebApplication"', text)
+        self.assertIn('"SoftwareApplication"', text)
+        self.assertIn('"WebSite"', text)
+        self.assertIn('"Organization"', text)
+        self.assertIn('"Offer"', text)
         self.assertIn('"url": "%s/"' % base, text)
+        self.assertIn('"@id": "%s/#organization"' % base, text)
+        self.assertIn('"@id": "%s/#website"' % base, text)
+        self.assertIn('"@id": "%s/#app"' % base, text)
+        self.assertIn('"url": "%s/logo-512.png"' % base, text)
         self.assertIn('rel="alternate" type="application/rss+xml" href="/site/blog/feed.xml"', text)
         self.assertIn('<noscript>', text)
         self.assertIn('href="/site/"', text)
@@ -672,7 +924,7 @@ class PublicSiteHttpTests(unittest.TestCase):
         self.assertIn('reviewOverlay', text)
         # Orb-only audio default: typed text starts silent, never reads a stored opt-in,
         # and audio controls stay hidden until an orb voice session begins.
-        self.assertIn('<body data-page="tutor" class="voice-off">', text)
+        self.assertIn('<body data-page="tutor" class="voice-off"', text)
         self.assertIn('id="voiceToggleBtn" class="voice-toggle-btn" type="button" aria-label="Voice" aria-pressed="false"', text)
         self.assertNotIn("localStorage.getItem(VOICE_KEY) === 'on'", text)
         self.assertIn('localStorage.removeItem(VOICE_KEY)', text)
@@ -755,6 +1007,9 @@ class PublicSiteHttpTests(unittest.TestCase):
         self.assertNotIn('{{APP_BASE}}', text)
         app_base = 'http://127.0.0.1:%d' % self.port
         self.assertIn('href="%s%s"' % (app_base, EXPLAIN_PATH), text)
+        self.assertIn('"@id": "%s/#organization"' % app_base, text)
+        self.assertIn('"@id": "%s/#website"' % app_base, text)
+        self.assertIn('"url": "%s/logo-512.png"' % app_base, text)
         self.assertIn('assets/landing.css', text)
         self.assertNotIn('googlesyndication.com/pagead/js/adsbygoogle.js', text)
         status, hdrs, _ = self._get('/site/how-it-works')
@@ -781,6 +1036,12 @@ class PublicSiteHttpTests(unittest.TestCase):
             self.assertEqual(status, 200)
             self.assertEqual(hdrs.get('Content-Type'), 'image/png')
             self.assertEqual(body[:8], b'\x89PNG\r\n\x1a\n')
+        for path in ('/site/assets/logo-512.png', '/logo-512.png'):
+            status, hdrs, body = self._get(path)
+            self.assertEqual(status, 200, path)
+            self.assertEqual(hdrs.get('Content-Type'), 'image/png', path)
+            self.assertEqual(body[:8], b'\x89PNG\r\n\x1a\n', path)
+            self.assertEqual(struct.unpack('>II', body[16:24]), (512, 512), path)
         status, hdrs, body = self._get('/site/assets/favicon.svg')
         self.assertEqual((status, hdrs.get('Content-Type')), (200, 'image/svg+xml'))
         for path in ('/site/robots.txt', '/robots.txt'):
@@ -886,6 +1147,9 @@ class PublicSiteHttpTests(unittest.TestCase):
             self.assertIn('<link rel="canonical" href="https://zivo.example/">', site_home)
             self.assertIn('<meta property="og:image" content="https://zivo.example/assets/og-image.png">', site_home)
             self.assertIn('href="https://app.zivo.example%s"' % EXPLAIN_PATH, site_home)
+            self.assertIn('"@id": "https://app.zivo.example/#organization"', site_home)
+            self.assertIn('"url": "https://app.zivo.example/logo-512.png"', site_home)
+            self.assertIn('"@id": "https://app.zivo.example/#organization"', home)
             status, _, how = self._text('/site/how-it-works/')
             self.assertIn('href="https://app.zivo.example%s"' % QUIZ_PATH, how)
             status, _, faq = self._text('/site/faq/')
@@ -918,7 +1182,8 @@ class PublicSiteHttpTests(unittest.TestCase):
         block = re.search(r'<script type="application/ld\+json">(.*?)</script>', head, re.S).group(1)
         data = json.loads(block.replace('{{APP_BASE}}', 'https://app.example'))
         types = [n.get('@type') for n in data['@graph']]
-        self.assertEqual(types, ['Organization', 'Person', 'WebSite', 'WebApplication'])
+        self.assertEqual(types[:3], ['Organization', 'Person', 'WebSite'])
+        self.assertEqual(types[3], ['WebApplication', 'SoftwareApplication'])
 
 
 if __name__ == '__main__':

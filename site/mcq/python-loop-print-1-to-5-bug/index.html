@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>This loop should print the numbers 1 through 5. Which... | Zivo MCQ</title>
+<meta name="description" content="Answer: A - Line 1. range(1, 5) stops before 5, so it prints 1 to 4 only. Line 1 should use range(1, 6) to include 5.">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="application-name" content="Zivo">
+<meta name="author" content="Zivo Learning Team">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f2ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14181f" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="{{SITE_BASE}}/mcq/python-loop-print-1-to-5-bug/">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/clarity.css">
+<link rel="stylesheet" href="../../assets/blog.css">
+<link rel="alternate" type="application/rss+xml" title="Zivo Blog RSS" href="../../blog/feed.xml">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Zivo">
+<meta property="og:title" content="This loop should print the numbers 1 through 5. Which... | Zivo MCQ">
+<meta property="og:description" content="Answer: A - Line 1. range(1, 5) stops before 5, so it prints 1 to 4 only. Line 1 should use range(1, 6) to include 5.">
+<meta property="og:url" content="{{SITE_BASE}}/mcq/python-loop-print-1-to-5-bug/">
+<meta property="og:image" content="{{SITE_BASE}}/mcq/python-loop-print-1-to-5-bug/cover.svg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="MCQ explainer: This loop should print the numbers 1 through 5. Which line has the bug?">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="This loop should print the numbers 1 through 5. Which... | Zivo MCQ">
+<meta name="twitter:description" content="Answer: A - Line 1. range(1, 5) stops before 5, so it prints 1 to 4 only. Line 1 should use range(1, 6) to include 5.">
+<meta name="twitter:image" content="{{SITE_BASE}}/mcq/python-loop-print-1-to-5-bug/cover.svg">
+<meta property="article:published_time" content="2026-12-30T09:00:00+05:30">
+<meta property="article:modified_time" content="2026-12-30T09:00:00+05:30">
+<meta property="article:author" content="{{SITE_BASE}}/about/">
+<meta property="article:section" content="Code Debugging">
+<meta property="article:tag" content="MCQ">
+<link rel="stylesheet" href="../../assets/mcq.css">
+<link rel="alternate" type="text/plain" title="Zivo llms.txt" href="../../llms.txt">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "{{APP_BASE}}/#organization",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "url": "{{APP_BASE}}/",
+      "description": "Zivo is a voice-first, documents-first AI tutor hosted at zivo.fyi.",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "{{APP_BASE}}/logo-512.png",
+        "width": 512,
+        "height": 512
+      },
+      "sameAs": [
+        "https://github.com/BenitoJD/zivo-tutor"
+      ],
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "customer support",
+        "url": "https://github.com/BenitoJD/zivo-tutor/issues",
+        "availableLanguage": [
+          "en"
+        ]
+      },
+      "founder": {
+        "@type": "Person",
+        "@id": "{{APP_BASE}}/#author",
+        "name": "BenitoJD",
+        "url": "https://github.com/BenitoJD"
+      }
+    },
+    {
+      "@type": "Person",
+      "@id": "{{APP_BASE}}/#author",
+      "name": "BenitoJD",
+      "url": "https://github.com/BenitoJD"
+    },
+    {
+      "@type": "WebSite",
+      "@id": "{{APP_BASE}}/#website",
+      "url": "{{APP_BASE}}/",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "description": "A calm tutor you can type to or talk with at zivo.fyi.",
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "{{APP_BASE}}/#organization"
+      }
+    },
+    {
+      "@type": [
+        "WebApplication",
+        "SoftwareApplication"
+      ],
+      "@id": "{{APP_BASE}}/#app",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "url": "{{APP_BASE}}/",
+      "description": "Zivo is a calm tutor you can type to or talk with at zivo.fyi. Sign in with Google, bring your own notes and PDFs, get clear explanations, practise with quick checks, flashcards and notes, and come back to review what you learned.",
+      "applicationCategory": "EducationalApplication",
+      "applicationSubCategory": "Study help",
+      "operatingSystem": "Modern web browser",
+      "browserRequirements": "Requires a modern web browser such as Google Chrome",
+      "inLanguage": "en",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD",
+        "availability": "https://schema.org/InStock",
+        "description": "Free early access at zivo.fyi with daily per-account fair-use quotas; no card required."
+      },
+      "audience": {
+        "@type": "EducationalAudience",
+        "educationalRole": "student"
+      },
+      "sameAs": [
+        "https://github.com/BenitoJD/zivo-tutor"
+      ],
+      "featureList": [
+        "Voice-first live transcription and spoken replies with on-device speech recognition and speech synthesis",
+        "Upload notes, PDFs, slides and photos to study from your own material",
+        "Documents-first explanations grounded in uploaded PDFs, notes and images",
+        "Quick checks, flashcards, code review exercises and eight study-block formats",
+        "Diagrams redrawn by a Pi illustrator pass",
+        "A study library and Learning Ledger with a spaced review queue and mastery map",
+        "Friendly review reminders and simple progress reports",
+        "Google sign-in with a private PostgreSQL workspace per account"
+      ],
+      "author": {
+        "@id": "{{APP_BASE}}/#organization"
+      },
+      "publisher": {
+        "@id": "{{APP_BASE}}/#organization"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "{{SITE_BASE}}/mcq/python-loop-print-1-to-5-bug/#webpage",
+      "url": "{{SITE_BASE}}/mcq/python-loop-print-1-to-5-bug/",
+      "name": "This loop should print the numbers 1 through 5. Which... | Zivo MCQ",
+      "description": "Answer: A - Line 1. range(1, 5) stops before 5, so it prints 1 to 4 only. Line 1 should use range(1, 6) to include 5.",
+      "isPartOf": {
+        "@id": "{{APP_BASE}}/#website"
+      },
+      "about": {
+        "@id": "{{APP_BASE}}/#app"
+      },
+      "inLanguage": "en",
+      "datePublished": "2026-12-30T09:00:00+05:30",
+      "dateModified": "2026-12-30T09:00:00+05:30",
+      "breadcrumb": {
+        "@id": "{{SITE_BASE}}/mcq/python-loop-print-1-to-5-bug/#breadcrumb"
+      },
+      "primaryImageOfPage": {
+        "@type": "ImageObject",
+        "url": "{{SITE_BASE}}/mcq/python-loop-print-1-to-5-bug/cover.svg",
+        "width": 1200,
+        "height": 630,
+        "caption": "MCQ explainer: This loop should print the numbers 1 through 5. Which line has the bug?"
+      },
+      "mainEntity": {
+        "@id": "{{SITE_BASE}}/mcq/python-loop-print-1-to-5-bug/#article"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "{{SITE_BASE}}/mcq/python-loop-print-1-to-5-bug/#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Zivo",
+          "item": "{{SITE_BASE}}/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "MCQ explainers",
+          "item": "{{SITE_BASE}}/mcq/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Code Debugging MCQs",
+          "item": "{{SITE_BASE}}/mcq/topic/code-debugging/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "This loop should print the numbers 1 through 5. Which line has the bug?",
+          "item": "{{SITE_BASE}}/mcq/python-loop-print-1-to-5-bug/"
+        }
+      ]
+    },
+    {
+      "@type": "BlogPosting",
+      "@id": "{{SITE_BASE}}/mcq/python-loop-print-1-to-5-bug/#article",
+      "url": "{{SITE_BASE}}/mcq/python-loop-print-1-to-5-bug/",
+      "headline": "This loop should print the numbers 1 through 5. Which line has the bug?",
+      "description": "Answer: A - Line 1. range(1, 5) stops before 5, so it prints 1 to 4 only. Line 1 should use range(1, 6) to include 5.",
+      "abstract": "range(1, 5) stops before 5, so it prints 1 to 4 only. Line 1 should use range(1, 6) to include 5.",
+      "image": {
+        "@type": "ImageObject",
+        "url": "{{SITE_BASE}}/mcq/python-loop-print-1-to-5-bug/cover.svg",
+        "width": 1200,
+        "height": 630,
+        "caption": "MCQ explainer: This loop should print the numbers 1 through 5. Which line has the bug?"
+      },
+      "datePublished": "2026-12-30T09:00:00+05:30",
+      "dateModified": "2026-12-30T09:00:00+05:30",
+      "author": {
+        "@type": "Organization",
+        "name": "Zivo Learning Team",
+        "url": "{{SITE_BASE}}/about/",
+        "parentOrganization": {
+          "@id": "{{APP_BASE}}/#organization"
+        }
+      },
+      "publisher": {
+        "@id": "{{APP_BASE}}/#organization"
+      },
+      "isAccessibleForFree": true,
+      "mainEntityOfPage": {
+        "@id": "{{SITE_BASE}}/mcq/python-loop-print-1-to-5-bug/#webpage"
+      },
+      "isPartOf": {
+        "@id": "{{SITE_BASE}}/mcq/#collection"
+      },
+      "articleSection": "Code Debugging",
+      "keywords": "Code Debugging MCQ, Code Debugging multiple choice questions, Code Debugging answer and explanation, Programming, medium analysis MCQ",
+      "about": [
+        {
+          "@type": "Thing",
+          "name": "Code Debugging"
+        },
+        {
+          "@type": "Thing",
+          "name": "Programming"
+        }
+      ],
+      "wordCount": 77,
+      "timeRequired": "PT1M",
+      "inLanguage": "en",
+      "speakable": {
+        "@type": "SpeakableSpecification",
+        "cssSelector": [
+          "h1",
+          ".blog-answer p",
+          ".mcq-takeaway p"
+        ]
+      }
+    },
+    {
+      "@type": "Quiz",
+      "@id": "{{SITE_BASE}}/mcq/python-loop-print-1-to-5-bug/#quiz",
+      "name": "This loop should print the numbers 1 through 5. Which line has the bug?",
+      "description": "Answer: A - Line 1. range(1, 5) stops before 5, so it prints 1 to 4 only. Line 1 should use range(1, 6) to include 5.",
+      "educationalLevel": "medium",
+      "learningResourceType": "Multiple-choice question",
+      "about": {
+        "@type": "Thing",
+        "name": "Code Debugging"
+      },
+      "isAccessibleForFree": true,
+      "inLanguage": "en",
+      "hasPart": [
+        {
+          "@type": "Question",
+          "@id": "{{SITE_BASE}}/mcq/python-loop-print-1-to-5-bug/#question",
+          "name": "This loop should print the numbers 1 through 5. Which line has the bug?",
+          "text": "This loop should print the numbers 1 through 5. Which line has the bug?\n\nfor i in range(1, 5):\n    print(i)",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "A. Line 1. range(1, 5) stops before 5, so it prints 1 to 4 only. Line 1 should use range(1, 6) to include 5. range(start, stop) excludes stop."
+          },
+          "suggestedAnswer": [
+            {
+              "@type": "Answer",
+              "text": "B. Line 2. print(i) is fine."
+            },
+            {
+              "@type": "Answer",
+              "text": "C. Both lines. only line 1 is wrong."
+            },
+            {
+              "@type": "Answer",
+              "text": "D. No bug. 5 is never printed, so there is a bug."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <div class="wrap">
+    <div class="brand-group">
+      <a class="brand" href="../../" aria-label="Zivo home">zivo<span>.</span></a>
+      <span class="brand-tag"><span class="brand-tag-full">Learn anything, out loud.</span><span class="brand-tag-short">Learn anything</span></span>
+    </div>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="../../how-it-works/">How it works</a>
+      <a href="../../compare/">Compare</a>
+      <a href="../../blog/">Blog</a>
+      <a href="../../mcq/" aria-current="page">MCQs</a>
+      <a href="../../pricing/">Pricing</a>
+      <a href="../../faq/">FAQ</a>
+      <a href="../../about/">About</a>
+      <a class="nav-cta" href="{{APP_BASE}}/?q=Explain%20one%20topic%20I%20am%20studying%20clearly">Open Zivo
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8h8M8.2 4.3 11.9 8l-3.7 3.7"/></svg>
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="page-hero blog-post-hero mcq-hero">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span>/</span><a href="../">MCQ explainers</a><span>/</span><a href="../topic/code-debugging/">Code Debugging</a><span>/</span><span aria-current="page">This loop should print the numbers 1 through 5. Which line...</span></nav>
+      <p class="kicker">Code Debugging <span aria-hidden="true">&middot;</span> medium <span aria-hidden="true">&middot;</span> MCQ explainer</p>
+      <h1>This loop should print the numbers 1 through 5. Which line has the bug?</h1>
+      <div class="answer blog-answer"><p class="answer-label">The short answer</p><p>The correct answer is <strong>A - <span class="mcq-answer-option">Line 1</span></strong>. range(1, 5) stops before 5, so it prints 1 to 4 only. Line 1 should use range(1, 6) to include 5.</p></div>
+      <p class="blog-meta"><a class="blog-chip" href="../topic/code-debugging/">Code Debugging</a> <span>By <a href="../../about/">Zivo Learning Team</a></span> <span aria-hidden="true">&middot;</span> <span>Published <time datetime="2026-12-30">30 December 2026</time></span> <span aria-hidden="true">&middot;</span> <span>Updated <time datetime="2026-12-30">30 December 2026</time></span> <span aria-hidden="true">&middot;</span> <span>1 min read</span></p>
+    </div>
+  </section>
+
+  <section class="blog-cover-section">
+    <div class="wrap">
+      <figure class="blog-cover">
+        <img src="cover.svg" alt="MCQ explainer cover: This loop should print the numbers 1 through 5. Which line has the bug?" width="1200" height="630" decoding="async" fetchpriority="high">
+        <figcaption>Code Debugging: range(1, 5) stops before 5, so it prints 1 to 4 only. Line 1 should use range(1, 6) to include 5.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="blog-main">
+    <div class="wrap">
+      <article class="blog-article mcq-article">
+      <section class="mcq-quiz-card" id="quiz" data-mcq="python-loop-print-1-to-5-bug" data-answer="0" data-correct-letter="A" data-correct-text="Line 1" data-core="range(1, 5) stops before 5, so it prints 1 to 4 only. Line 1 should use range(1, 6) to include 5." aria-labelledby="quiz-title">
+        <div class="mcq-quiz-head">
+          <p class="kicker" id="quiz-title">Test yourself</p>
+          <span class="mcq-quiz-meta">Choose one answer</span>
+        </div>
+        <p class="mcq-quiz-stem">This loop should print the numbers 1 through 5. Which line has the bug?</p>
+<figure class="mcq-code-figure"><pre class="mcq-code"><code>for i in range(1, 5):
+    print(i)</code></pre><figcaption>Python</figcaption></figure>
+        <div class="mcq-options" role="group" aria-label="Answer options">
+          <button type="button" class="mcq-option" data-index="0" data-correct="true"><span class="mcq-option-letter" aria-hidden="true">A</span><span class="mcq-option-text">Line 1</span></button>
+          <button type="button" class="mcq-option" data-index="1" data-correct="false"><span class="mcq-option-letter" aria-hidden="true">B</span><span class="mcq-option-text">Line 2</span></button>
+          <button type="button" class="mcq-option" data-index="2" data-correct="false"><span class="mcq-option-letter" aria-hidden="true">C</span><span class="mcq-option-text">Both lines</span></button>
+          <button type="button" class="mcq-option" data-index="3" data-correct="false"><span class="mcq-option-letter" aria-hidden="true">D</span><span class="mcq-option-text">No bug</span></button>
+        </div>
+        <p class="mcq-quiz-hint">Pick an option to check your answer. The full explanation is below too.</p>
+        <div class="mcq-quiz-feedback" role="status" aria-live="polite" hidden></div>
+      </section>
+        <div class="blog-prose mcq-prose">
+          <h2 id="why-this-is-correct">Why A is the correct answer</h2>
+          <p>range(1, 5) stops before 5, so it prints 1 to 4 only. Line 1 should use range(1, 6) to include 5.</p>
+
+          <h2 id="option-by-option">Option by option</h2>
+          <ul class="mcq-option-list">
+            <li class="mcq-option-row is-correct"><span class="mcq-option-letter" aria-hidden="true">A</span><div class="mcq-option-body"><div class="mcq-option-head"><strong class="mcq-option-value">Line 1</strong><span class="mcq-note-badge">Correct answer</span></div><p class="mcq-option-note">the end value of range is excluded, so line 1 needs range(1, 6).</p></div></li>
+            <li class="mcq-option-row is-wrong"><span class="mcq-option-letter" aria-hidden="true">B</span><div class="mcq-option-body"><div class="mcq-option-head"><strong class="mcq-option-value">Line 2</strong><span class="mcq-note-badge">Not the answer</span></div><p class="mcq-option-note">print(i) is fine.</p></div></li>
+            <li class="mcq-option-row is-wrong"><span class="mcq-option-letter" aria-hidden="true">C</span><div class="mcq-option-body"><div class="mcq-option-head"><strong class="mcq-option-value">Both lines</strong><span class="mcq-note-badge">Not the answer</span></div><p class="mcq-option-note">only line 1 is wrong.</p></div></li>
+            <li class="mcq-option-row is-wrong"><span class="mcq-option-letter" aria-hidden="true">D</span><div class="mcq-option-body"><div class="mcq-option-head"><strong class="mcq-option-value">No bug</strong><span class="mcq-note-badge">Not the answer</span></div><p class="mcq-option-note">5 is never printed, so there is a bug.</p></div></li>
+          </ul>
+
+          <h2 id="how-this-question-works">How this question works</h2>
+          <p>This medium analysis question comes from Code Debugging. Find the wrong line and explain the bug. It asks you to inspect details and find the exact bug, pattern or relationship.</p>
+          <p>Analysis questions hide the issue inside code, data or a pattern. Check one line or one relationship at a time. The key check is: range(start, stop) excludes stop. Once you locate the exact step that goes wrong, the answer follows without guessing.</p>
+          <p class="mcq-trap">The most tempting wrong option is Line 2 (B). print(i) is fine.</p>
+
+          <div class="blog-callout blog-callout-tip mcq-takeaway">
+            <p class="blog-callout-title">Memory takeaway</p>
+            <p>range(start, stop) excludes stop.</p>
+          </div>
+
+          <h2 id="source-and-scope">Source and scope</h2>
+          <p>Source: Code reading - off-by-one bug. Scope: Find the wrong line and explain the bug.</p>
+        </div>
+        <p class="blog-cite"><b>Cite this explainer:</b> Zivo Learning Team, &quot;This loop should print the numbers 1 through 5. Which line has the bug?&quot; (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/python-loop-print-1-to-5-bug/</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="blog-related mcq-related" aria-labelledby="mcq-related-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Keep going</p>
+        <h2 id="mcq-related-title">More MCQs to try</h2>
+      </div>
+      <div class="blog-grid blog-grid-3">
+        <article class="blog-card">
+          <a class="blog-card-link" href="../python-last-item-index-bug/">
+            <span class="blog-card-cover"><img src="../python-last-item-index-bug/cover.svg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+            <span class="blog-card-body">
+              <span class="blog-card-meta"><span class="blog-chip">Code Debugging</span><span>Medium MCQ</span></span>
+              <h3>This function should return the last item of a non-empty list. Which line must change?</h3>
+              <p>Answer: Line 2 only. Line 2 uses items[len(items)], which is one index past the end and raises IndexError. It should return items[len(items) - 1]...</p>
+              <span class="blog-card-more">Read the explainer <span aria-hidden="true">-&gt;</span></span>
+            </span>
+          </a>
+        </article>
+        <article class="blog-card">
+          <a class="blog-card-link" href="../python-sum-list-bug/">
+            <span class="blog-card-cover"><img src="../python-sum-list-bug/cover.svg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+            <span class="blog-card-body">
+              <span class="blog-card-meta"><span class="blog-chip">Code Debugging</span><span>Easy MCQ</span></span>
+              <h3>This function should return the sum of all numbers in a list. What is wrong with it?</h3>
+              <p>Answer: s should start at 0. The accumulator s starts at 1, so every result is one too high. It should start at 0.</p>
+              <span class="blog-card-more">Read the explainer <span aria-hidden="true">-&gt;</span></span>
+            </span>
+          </a>
+        </article>
+        <article class="blog-card">
+          <a class="blog-card-link" href="../python-default-mutable-argument-output/">
+            <span class="blog-card-cover"><img src="../python-default-mutable-argument-output/cover.svg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+            <span class="blog-card-body">
+              <span class="blog-card-meta"><span class="blog-chip">Python Fundamentals</span><span>Medium MCQ</span></span>
+              <h3>What is the output of the following Python code?</h3>
+              <p>Answer: [1] / [1, 2]. A default list argument is created once when the function is defined, so both calls share the same list. The first prints...</p>
+              <span class="blog-card-more">Read the explainer <span aria-hidden="true">-&gt;</span></span>
+            </span>
+          </a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+    <section class="blog-cta-section" aria-label="Practice in Zivo">
+      <div class="wrap">
+        <div class="cta-band blog-cta-band">
+          <div>
+            <p class="kicker">Keep practising</p>
+            <h2>Try more Code Debugging MCQs in Zivo.</h2>
+            <p>Zivo asks endless MCQs with instant feedback, explains every answer and brings back what you missed for review.</p>
+          </div>
+          <div class="cta-actions">
+            <a class="btn btn-primary" href="{{APP_BASE}}/?page=prepare">Open MCQ prep</a>
+            <a class="btn btn-light" href="{{APP_BASE}}/?q=Quiz%20me%20on%20Code%20Debugging">Ask Zivo to quiz me</a>
+          </div>
+          <p class="blog-cta-site">Open Zivo free at <a href="https://zivo.fyi" rel="noopener">zivo.fyi</a>. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.</p>
+        </div>
+      </div>
+    </section>
+  <section class="mcq-next" aria-label="Continue exploring">
+    <div class="wrap">
+      <p class="mcq-next-line">Browse <a href="../topic/code-debugging/">all Code Debugging MCQs</a> or <a href="../">every MCQ explainer</a>. Prefer reading? The <a href="../../blog/">Zivo Blog</a> covers study methods and learning science.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="brand" href="../../" aria-label="Zivo home">zivo<span>.</span></a>
+        <p>Learn anything, out loud. Explains clearly, checks understanding, and helps you remember.</p>
+      </div>
+      <div class="foot-col">
+        <b>Explore</b>
+        <a href="../../">Home</a>
+        <a href="../../how-it-works/">How it works</a>
+        <a href="../../compare/">Compare</a>
+        <a href="../../blog/">Blog</a>
+        <a href="../../mcq/">MCQ explainers</a>
+        <a href="../../pricing/">Pricing</a>
+        <a href="../../faq/">FAQ</a>
+      </div>
+      <div class="foot-col">
+        <b>Zivo</b>
+        <a href="../../privacy/">Privacy</a>
+        <a href="../../about/">About</a>
+        <a href="../../contact/">Contact</a>
+        <a href="../../terms/">Terms</a>
+      </div>
+      <div class="foot-col">
+        <b>For builders &amp; crawlers</b>
+        <a href="https://github.com/BenitoJD/zivo-tutor">Source on GitHub ↗</a>
+        <a href="../../llms.txt">llms.txt</a>
+        <a href="../../llms-full.txt">llms-full.txt</a>
+        <a href="../../sitemap.xml">Sitemap</a>
+        <a href="../../blog/feed.xml">Blog RSS</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 Zivo · Early access at zivo.fyi · No app telemetry.</span>
+      <span>Zivo can be wrong. Verify what matters.</span>
+    </div>
+  </div>
+</footer>
+<a class="corner-orb" href="{{APP_BASE}}/?q=Explain%20one%20topic%20I%20am%20studying%20clearly" aria-label="Open Zivo"><i aria-hidden="true"></i><span>Ask Zivo</span></a>
+<script src="../../assets/mcq.js" defer></script>
+</body>
+</html>

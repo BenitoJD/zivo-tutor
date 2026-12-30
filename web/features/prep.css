@@ -504,6 +504,10 @@ html[data-theme="dark"] .prep-room {
 .prep-report-link::before { content: ''; width: 11px; height: 11px; border: 1.5px solid currentColor; border-radius: 2px 5px 5px 5px; transform: rotate(0deg); opacity: .7; }
 .prep-report-link:hover { color: var(--ink); }
 .prep-report-link:disabled { opacity: .55; cursor: default; }
+.prep-qhead-actions { flex: none; display: flex; align-items: center; gap: 10px; }
+.prep-explainer-link { color: var(--blue); text-decoration: none; }
+.prep-explainer-link::before { display: none; }
+.prep-explainer-link:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
 .prep-stem {
   margin: 0; font-family: var(--prep-display);
   font-size: clamp(1.65rem, 2.8vw, 2.25rem); font-weight: 500; line-height: 1.17; letter-spacing: -.02em;

@@ -39,58 +39,68 @@
   "@graph": [
     {
       "@type": "Organization",
-      "@id": "{{SITE_BASE}}/#organization",
+      "@id": "{{APP_BASE}}/#organization",
       "name": "Zivo",
       "alternateName": "Zivo Tutor",
-      "url": "{{SITE_BASE}}/",
+      "url": "{{APP_BASE}}/",
       "description": "Zivo is a voice-first, documents-first AI tutor hosted at zivo.fyi.",
       "logo": {
         "@type": "ImageObject",
-        "url": "{{SITE_BASE}}/assets/apple-touch-icon.png",
-        "width": 180,
-        "height": 180
+        "url": "{{APP_BASE}}/logo-512.png",
+        "width": 512,
+        "height": 512
       },
       "sameAs": [
         "https://github.com/BenitoJD/zivo-tutor"
       ],
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "customer support",
+        "url": "https://github.com/BenitoJD/zivo-tutor/issues",
+        "availableLanguage": [
+          "en"
+        ]
+      },
       "founder": {
         "@type": "Person",
-        "@id": "{{SITE_BASE}}/#author",
+        "@id": "{{APP_BASE}}/#author",
         "name": "BenitoJD",
         "url": "https://github.com/BenitoJD"
       }
     },
     {
       "@type": "Person",
-      "@id": "{{SITE_BASE}}/#author",
+      "@id": "{{APP_BASE}}/#author",
       "name": "BenitoJD",
       "url": "https://github.com/BenitoJD"
     },
     {
       "@type": "WebSite",
-      "@id": "{{SITE_BASE}}/#website",
-      "url": "{{SITE_BASE}}/",
+      "@id": "{{APP_BASE}}/#website",
+      "url": "{{APP_BASE}}/",
       "name": "Zivo",
       "alternateName": "Zivo Tutor",
       "description": "A calm tutor you can type to or talk with at zivo.fyi.",
       "inLanguage": "en",
       "publisher": {
-        "@id": "{{SITE_BASE}}/#organization"
+        "@id": "{{APP_BASE}}/#organization"
       }
     },
     {
-      "@type": "SoftwareApplication",
-      "@id": "{{SITE_BASE}}/#software",
+      "@type": [
+        "WebApplication",
+        "SoftwareApplication"
+      ],
+      "@id": "{{APP_BASE}}/#app",
       "name": "Zivo",
       "alternateName": "Zivo Tutor",
+      "url": "{{APP_BASE}}/",
+      "description": "Zivo is a calm tutor you can type to or talk with at zivo.fyi. Sign in with Google, bring your own notes and PDFs, get clear explanations, practise with quick checks, flashcards and notes, and come back to review what you learned.",
       "applicationCategory": "EducationalApplication",
       "applicationSubCategory": "Study help",
       "operatingSystem": "Modern web browser",
-      "url": "{{SITE_BASE}}/",
-      "sameAs": [
-        "https://github.com/BenitoJD/zivo-tutor"
-      ],
-      "description": "Zivo is a calm tutor you can type to or talk with at zivo.fyi. Sign in with Google, bring your own notes and PDFs, get clear explanations, practise with quick checks, flashcards and notes, and come back to review what you learned.",
+      "browserRequirements": "Requires a modern web browser such as Google Chrome",
+      "inLanguage": "en",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -103,22 +113,24 @@
         "@type": "EducationalAudience",
         "educationalRole": "student"
       },
-      "inLanguage": "en",
-      "featureList": [
-        "Talk or type your questions and hear clear spoken answers",
-        "Upload notes, PDFs, slides and photos to study from your own material",
-        "Quick checks, flashcards, tidy notes and diagrams",
-        "A study library that keeps your cards, notes and diagrams",
-        "Friendly review reminders and simple progress reports",
-        "A private study space for every learner",
-        "Sign in with Google"
+      "sameAs": [
+        "https://github.com/BenitoJD/zivo-tutor"
       ],
-      "softwareRequirements": "Works in any modern web browser with an internet connection",
+      "featureList": [
+        "Voice-first live transcription and spoken replies with on-device speech recognition and speech synthesis",
+        "Upload notes, PDFs, slides and photos to study from your own material",
+        "Documents-first explanations grounded in uploaded PDFs, notes and images",
+        "Quick checks, flashcards, code review exercises and eight study-block formats",
+        "Diagrams redrawn by a Pi illustrator pass",
+        "A study library and Learning Ledger with a spaced review queue and mastery map",
+        "Friendly review reminders and simple progress reports",
+        "Google sign-in with a private PostgreSQL workspace per account"
+      ],
       "author": {
-        "@id": "{{SITE_BASE}}/#organization"
+        "@id": "{{APP_BASE}}/#organization"
       },
       "publisher": {
-        "@id": "{{SITE_BASE}}/#organization"
+        "@id": "{{APP_BASE}}/#organization"
       }
     },
     {
@@ -128,10 +140,10 @@
       "name": "Zivo vs. AI chatbots and flashcard apps - an honest comparison",
       "description": "How Zivo compares with AI chat and flashcard apps: documents-first tutoring, spaced review, in-browser TinyASR recognition, browser NeuTTS Mini 1 synthesis and Google sign-in.",
       "isPartOf": {
-        "@id": "{{SITE_BASE}}/#website"
+        "@id": "{{APP_BASE}}/#website"
       },
       "about": {
-        "@id": "{{SITE_BASE}}/#software"
+        "@id": "{{APP_BASE}}/#app"
       },
       "inLanguage": "en",
       "breadcrumb": {
@@ -344,7 +356,8 @@
         <a href="../">Home</a>
         <a href="../how-it-works/">How it works</a>
         <a href="../compare/">Compare</a>
-      <a href="../blog/">Blog</a>
+        <a href="../blog/">Blog</a>
+        <a href="../mcq/">MCQ explainers</a>
         <a href="../pricing/">Pricing</a>
         <a href="../faq/">FAQ</a>
       </div>

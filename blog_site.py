@@ -36,10 +36,11 @@ SITE_NAME = "Zivo"
 BLOG_NAME = "Zivo Blog"
 AUTHOR_NAME = "Zivo Learning Team"
 AUTHOR_URL = "{{SITE_BASE}}/about/"
-ORGANIZATION_ID = "{{SITE_BASE}}/#organization"
-WEBSITE_ID = "{{SITE_BASE}}/#website"
+ORGANIZATION_ID = "{{APP_BASE}}/#organization"
+AUTHOR_ID = "{{APP_BASE}}/#author"
+WEBSITE_ID = "{{APP_BASE}}/#website"
 BLOG_ID = "{{SITE_BASE}}/blog/#blog"
-ORGANIZATION_LOGO = "{{SITE_BASE}}/assets/apple-touch-icon.png"
+ORGANIZATION_LOGO = "{{APP_BASE}}/logo-512.png"
 BLOG_DESCRIPTION = "Zivo Blog features plain-language study guides on active recall, spaced repetition, exam prep, AI tutors, education technology and learning with AI."
 OG_IMAGE_FALLBACK = "{{SITE_BASE}}/assets/og-image.png"
 ADSENSE_SNIPPET = ""
@@ -728,6 +729,7 @@ def _site_header(prefix: str, *, active: str = "blog") -> str:
 %s
 %s
 %s
+%s
       <a class="nav-cta" href="%s">Open Zivo
         <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8h8M8.2 4.3 11.9 8l-3.7 3.7"/></svg>
       </a>
@@ -738,6 +740,7 @@ def _site_header(prefix: str, *, active: str = "blog") -> str:
         link("how-it-works/", "How it works", "how-it-works"),
         link("compare/", "Compare", "compare"),
         link("blog/", "Blog", "blog"),
+        link("mcq/", "MCQs", "mcq"),
         link("pricing/", "Pricing", "pricing"),
         link("faq/", "FAQ", "faq"),
         link("about/", "About", "about"),
@@ -759,6 +762,7 @@ def _site_footer(prefix: str) -> str:
         <a href="%show-it-works/">How it works</a>
         <a href="%scompare/">Compare</a>
         <a href="%sblog/">Blog</a>
+        <a href="%smcq/">MCQ explainers</a>
         <a href="%spricing/">Pricing</a>
         <a href="%sfaq/">FAQ</a>
       </div>
@@ -786,7 +790,7 @@ def _site_footer(prefix: str) -> str:
 </footer>
 <a class="corner-orb" href="%s" aria-label="Open Zivo"><i aria-hidden="true"></i><span>Ask Zivo</span></a>""" % (
         prefix, prefix, prefix, prefix, prefix, prefix, prefix,
-        prefix, prefix, prefix, prefix,
+        prefix, prefix, prefix, prefix, prefix,
         prefix, prefix, prefix, prefix, EXPLAIN_HREF,
     )
 
@@ -1075,40 +1079,92 @@ def _truncate_text(text: Any, max_len: int = 160) -> str:
     return value[:max_len - 3].rstrip(" ,.") + "..."
 
 
+def _application_node() -> Dict[str, Any]:
+    """Shared WebApplication/SoftwareApplication entity, identical to the app head and public pages."""
+    return {
+        "@type": ["WebApplication", "SoftwareApplication"],
+        "@id": "{{APP_BASE}}/#app",
+        "name": "Zivo",
+        "alternateName": "Zivo Tutor",
+        "url": "{{APP_BASE}}/",
+        "description": "Zivo is a calm tutor you can type to or talk with at zivo.fyi. Sign in with Google, bring your own notes and PDFs, get clear explanations, practise with quick checks, flashcards and notes, and come back to review what you learned.",
+        "applicationCategory": "EducationalApplication",
+        "applicationSubCategory": "Study help",
+        "operatingSystem": "Modern web browser",
+        "browserRequirements": "Requires a modern web browser such as Google Chrome",
+        "inLanguage": "en",
+        "isAccessibleForFree": True,
+        "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD",
+            "availability": "https://schema.org/InStock",
+            "description": "Free early access at zivo.fyi with daily per-account fair-use quotas; no card required.",
+        },
+        "audience": {"@type": "EducationalAudience", "educationalRole": "student"},
+        "sameAs": ["https://github.com/BenitoJD/zivo-tutor"],
+        "featureList": [
+            "Voice-first live transcription and spoken replies with on-device speech recognition and speech synthesis",
+            "Upload notes, PDFs, slides and photos to study from your own material",
+            "Documents-first explanations grounded in uploaded PDFs, notes and images",
+            "Quick checks, flashcards, code review exercises and eight study-block formats",
+            "Diagrams redrawn by a Pi illustrator pass",
+            "A study library and Learning Ledger with a spaced review queue and mastery map",
+            "Friendly review reminders and simple progress reports",
+            "Google sign-in with a private PostgreSQL workspace per account",
+        ],
+        "author": {"@id": ORGANIZATION_ID},
+        "publisher": {"@id": ORGANIZATION_ID},
+    }
+
+
 def _organization_nodes() -> List[Dict[str, Any]]:
-    """Site-wide Organization and WebSite entities defined on every blog page graph."""
+    """Site-wide Organization, Person, WebSite and WebApplication entities on every blog page graph."""
     return [
         {
             "@type": "Organization",
             "@id": ORGANIZATION_ID,
             "name": SITE_NAME,
             "alternateName": "Zivo Tutor",
-            "url": "{{SITE_BASE}}/",
+            "url": "{{APP_BASE}}/",
+            "description": "Zivo is a voice-first, documents-first AI tutor hosted at zivo.fyi.",
             "logo": {
                 "@type": "ImageObject",
                 "url": ORGANIZATION_LOGO,
-                "width": 180,
-                "height": 180,
+                "width": 512,
+                "height": 512,
             },
             "sameAs": ["https://github.com/BenitoJD/zivo-tutor"],
-            "founder": {"@id": "{{SITE_BASE}}/#author"},
+            "contactPoint": {
+                "@type": "ContactPoint",
+                "contactType": "customer support",
+                "url": "https://github.com/BenitoJD/zivo-tutor/issues",
+                "availableLanguage": ["en"],
+            },
+            "founder": {
+                "@type": "Person",
+                "@id": AUTHOR_ID,
+                "name": "BenitoJD",
+                "url": "https://github.com/BenitoJD",
+            },
         },
         {
             "@type": "Person",
-            "@id": "{{SITE_BASE}}/#author",
+            "@id": AUTHOR_ID,
             "name": "BenitoJD",
             "url": "https://github.com/BenitoJD",
         },
         {
             "@type": "WebSite",
             "@id": WEBSITE_ID,
-            "url": "{{SITE_BASE}}/",
+            "url": "{{APP_BASE}}/",
             "name": SITE_NAME,
             "alternateName": "Zivo Tutor",
             "description": "A calm tutor you can type to or talk with at zivo.fyi.",
             "inLanguage": "en",
             "publisher": {"@id": ORGANIZATION_ID},
         },
+        _application_node(),
     ]
 
 
@@ -1206,6 +1262,7 @@ def _jsonld_post(post: Dict[str, Any], url_path: str) -> Dict[str, Any]:
             "name": post["seo_title"],
             "description": post["seo_description"],
             "isPartOf": {"@id": WEBSITE_ID},
+            "about": {"@id": "{{APP_BASE}}/#app"},
             "mainEntity": {"@id": article_id},
             "inLanguage": "en",
             "datePublished": date_published,
@@ -1461,7 +1518,7 @@ def render_post_page(post: Dict[str, Any], all_posts: List[Dict[str, Any]]) -> T
   <section class="blog-cover-section">
     <div class="wrap">
       <figure class="blog-cover%s">
-        <img src="%s" alt="%s"%s decoding="async">
+        <img src="%s" alt="%s"%s decoding="async" fetchpriority="high">
         <figcaption>%s</figcaption>
       </figure>
     </div>
@@ -1635,6 +1692,7 @@ def render_blog_index(posts: List[Dict[str, Any]]) -> str:
                 "name": "Zivo Blog - study smarter, learn faster, remember more",
                 "description": meta_desc,
                 "isPartOf": {"@id": WEBSITE_ID},
+                "about": {"@id": "{{APP_BASE}}/#app"},
                 "mainEntity": {"@id": BLOG_ID},
                 "inLanguage": "en",
                 "dateModified": latest_updated,
@@ -2045,7 +2103,10 @@ def update_sitemap(site_dir: Path, posts: List[Dict[str, Any]]) -> bool:
             ])
         entries.append("  </url>")
     block = "%s\n%s\n%s\n" % (SITEMAP_START, "\n".join(entries), SITEMAP_END)
-    if "</urlset>" in text:
+    mcq_idx = text.find("<!-- zivo-mcq:sitemap:start -->")
+    if mcq_idx >= 0:
+        text = text[:mcq_idx] + block + text[mcq_idx:]
+    elif "</urlset>" in text:
         idx = text.rfind("</urlset>")
         text = text[:idx] + block + text[idx:]
     else:
@@ -2088,12 +2149,16 @@ def update_llms_txt(site_dir: Path, posts: List[Dict[str, Any]]) -> bool:
             quick = _oneline(post["quick_answer"]).replace("|", "/")
             lines.append("  - Quick answer: %s (updated %s)" % (quick, _date_only(post["updated_at"])))
     block = "%s\n%s\n%s\n\n" % (LLMS_START, "\n".join(lines).rstrip(), LLMS_END)
-    marker = "## For AI answer engines"
-    idx = text.find(marker)
-    if idx >= 0:
-        text = text[:idx].rstrip() + "\n\n" + block + text[idx:]
+    mcq_idx = text.find("<!-- zivo-mcq:llms:start -->")
+    if mcq_idx >= 0:
+        text = text[:mcq_idx].rstrip() + "\n\n" + block + text[mcq_idx:]
     else:
-        text = text.rstrip() + "\n\n" + block
+        marker = "## For AI answer engines"
+        idx = text.find(marker)
+        if idx >= 0:
+            text = text[:idx].rstrip() + "\n\n" + block + text[idx:]
+        else:
+            text = text.rstrip() + "\n\n" + block
     path.write_text(text, encoding="utf-8")
     return True
 
