@@ -687,7 +687,260 @@ print('{"clean":true}')
     await waitFor("!!document.getElementById('prepSummary')", 7000);
     await ev("document.getElementById('prepDoneBtn').click()");
     await waitFor("!ZivoPrep.state().roomOpen", 6000);
+    // ── 13. Responsive spot checks: breakpoint switching, footer rail, 320px phone, landscape phone, 280px ──
+    db(`
+import os
+os.environ.setdefault('ZIVO_DATABASE_URL', 'postgresql:///zivo_tutor_test')
+import history_db, tenant
+tenant.activate('public', None)
+with history_db._raw_connect('public') as conn:
+    with conn.transaction():
+        conn.execute("TRUNCATE TABLE prep_item_history, prep_session_items, prep_sessions, prep_reports RESTART IDENTITY CASCADE")
+print('responsive reset')
+`.trim());
+    await ev("try { localStorage.removeItem('zivo-mcq-coach'); localStorage.removeItem('zivo-mcq-coach-v1'); } catch (e) {}");
     await c.viewport(1440, 900, false, 1);
+    await goto('/mcq/?qa=responsive');
+    const respReady = await waitFor("document.readyState === 'complete' && typeof ZivoPrep === 'object' && document.body.dataset.page === 'prepare' && !!document.getElementById('prepHome') && typeof ZivoMcqCoach === 'object'", 10000);
+    await pause(350);
+    const respBp0 = await ev(`(() => {
+      const c = document.getElementById('mcqCoach');
+      const r = c.getBoundingClientRect();
+      return {
+        open: ZivoMcqCoach.state().open, pos: getComputedStyle(c).position,
+        top: Math.round(r.top), bottom: Math.round(r.bottom), ih: window.innerHeight,
+        stored: localStorage.getItem('zivo-mcq-coach'), sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth
+      };
+    })()`);
+    await c.viewport(1024, 768, false, 1);
+    await pause(350);
+    const respBpNarrow = await ev(`({
+      open: ZivoMcqCoach.state().open, coach: getComputedStyle(document.getElementById('mcqCoach')).display,
+      launcher: getComputedStyle(document.getElementById('coachLauncher')).display,
+      stored: localStorage.getItem('zivo-mcq-coach'), sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth
+    })`);
+    await c.viewport(1440, 900, false, 1);
+    await pause(350);
+    const respBpWide = await ev(`({
+      open: ZivoMcqCoach.state().open, coach: getComputedStyle(document.getElementById('mcqCoach')).display,
+      launcher: getComputedStyle(document.getElementById('coachLauncher')).display,
+      stored: localStorage.getItem('zivo-mcq-coach'), sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth
+    })`);
+    await ev("window.scrollTo(0, document.documentElement.scrollHeight)");
+    await pause(320);
+    const respFooter = await ev(`(() => {
+      const cr = document.getElementById('mcqCoach').getBoundingClientRect();
+      const hr = document.querySelector('.coach-head').getBoundingClientRect();
+      const ftr = document.querySelector('.mcq-foot-in').getBoundingClientRect();
+      const mainR = document.getElementById('mcqMain').getBoundingClientRect().right;
+      return {
+        coachT: Math.round(cr.top), coachB: Math.round(cr.bottom), ih: window.innerHeight,
+        headT: Math.round(hr.top), footInnerR: Math.round(ftr.right), mainR: Math.round(mainR),
+        sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth
+      };
+    })()`);
+    check('Responsive width: with no stored preference, crossing 1100px collapses the Ask Zivo rail to the pill and restores it when widened again; at the page footer the rail stays fixed to the viewport with its header visible while footer content stays in the main column',
+      respReady && respBp0.open && respBp0.pos === 'fixed' && respBp0.top === 64 && respBp0.bottom === respBp0.ih && respBp0.stored === null &&
+      !respBpNarrow.open && respBpNarrow.coach === 'none' && respBpNarrow.launcher !== 'none' && respBpNarrow.stored === null && respBpNarrow.sw <= respBpNarrow.cw + 1 &&
+      respBpWide.open && respBpWide.coach === 'flex' && respBpWide.launcher === 'none' && respBpWide.stored === null && respBpWide.sw <= respBpWide.cw + 1 &&
+      respFooter.coachT === 64 && respFooter.coachB === respFooter.ih && respFooter.headT === 64 &&
+      respFooter.footInnerR <= respFooter.mainR + 1 && respFooter.sw <= respFooter.cw + 1,
+      JSON.stringify({ respReady, respBp0, respBpNarrow, respBpWide, respFooter }));
+    await ev("window.scrollTo(0, 0)");
+    await pause(180);
+
+    // 320px phone: shelf launcher, full-width overlay, room topbar and stacked question head.
+    await c.viewport(320, 568, true, 2);
+    await pause(420);
+    const respShelf320 = await ev(`(() => {
+      const c = document.getElementById('mcqCoach');
+      const l = document.getElementById('coachLauncher');
+      const lr = l.getBoundingClientRect();
+      return {
+        open: ZivoMcqCoach.state().open, coach: getComputedStyle(c).display, launcher: getComputedStyle(l).display,
+        lr: { l: Math.round(lr.left), r: Math.round(lr.right), t: Math.round(lr.top), b: Math.round(lr.bottom), h: Math.round(lr.height) },
+        sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, iw: window.innerWidth,
+        stored: localStorage.getItem('zivo-mcq-coach'), exams: document.querySelectorAll('#prepExamGrid .prep-exam-card').length
+      };
+    })()`);
+    await ev("document.getElementById('coachLauncher').click()");
+    await pause(320);
+    const respOverlay320 = await ev(`(() => {
+      const coach = document.getElementById('mcqCoach');
+      const cr = coach.getBoundingClientRect();
+      const comp = coach.querySelector('.coach-compose').getBoundingClientRect();
+      const send = document.getElementById('coachSendBtn').getBoundingClientRect();
+      const inp = document.getElementById('coachInput');
+      return {
+        open: ZivoMcqCoach.state().open, display: getComputedStyle(coach).display,
+        cr: { l: Math.round(cr.left), r: Math.round(cr.right), t: Math.round(cr.top), b: Math.round(cr.bottom), w: Math.round(cr.width) },
+        compL: Math.round(comp.left), compR: Math.round(comp.right), sendR: Math.round(send.right), compMid: Math.round(comp.left + comp.width / 2),
+        scrim: getComputedStyle(document.getElementById('coachScrim')).display, font: parseFloat(getComputedStyle(inp).fontSize),
+        overflow: getComputedStyle(document.body).overflow, sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, ih: window.innerHeight
+      };
+    })()`);
+    check('Responsive 320px shelf: the rail auto-collapses to one floating Ask Zivo pill inside the viewport, and opening it fills the screen with a symmetric composer, 16px input and the send control on the right',
+      respShelf320.open === false && respShelf320.coach === 'none' && respShelf320.launcher !== 'none' &&
+      respShelf320.lr.l >= 0 && respShelf320.lr.r <= respShelf320.iw && respShelf320.lr.b <= 568 && respShelf320.lr.h >= 44 &&
+      respShelf320.sw <= respShelf320.cw + 1 && respShelf320.stored === null && respShelf320.exams >= 12 &&
+      respOverlay320.open && respOverlay320.display === 'flex' && respOverlay320.cr.l === 0 && respOverlay320.cr.r === 320 &&
+      respOverlay320.cr.t === 0 && respOverlay320.cr.b >= 568 && respOverlay320.scrim === 'block' &&
+      respOverlay320.compL === 10 && respOverlay320.cr.r - respOverlay320.compR === 10 && respOverlay320.sendR > respOverlay320.compMid &&
+      respOverlay320.font >= 16 && respOverlay320.overflow === 'hidden' && respOverlay320.sw <= respOverlay320.cw + 1,
+      JSON.stringify({ respShelf320, respOverlay320 }));
+    await ev("document.getElementById('coachHideBtn').click()");
+    await pause(240);
+
+    await waitFor("!!document.getElementById('prepMixedBtn')", 5000);
+    await ev("document.getElementById('prepMixedBtn').click()");
+    const respRoomReady = await waitFor("ZivoPrep.state().roomOpen && !document.getElementById('prepRoom').hidden && !!document.getElementById('prepStem') && document.querySelectorAll('#prepOptions .prep-opt').length >= 4", 12000);
+    await pause(350);
+    const respRoom320 = await ev(`(() => {
+      const cw = document.documentElement.clientWidth;
+      const room = document.getElementById('prepRoom');
+      const chip = room.querySelector('.prep-chip');
+      const brand = room.querySelector('.prep-room-brand');
+      const ask = document.getElementById('prepAskBtn');
+      const end = document.getElementById('prepEndBtn');
+      const ar = ask.getBoundingClientRect();
+      const er = end.getBoundingClientRect();
+      const qhead = room.querySelector('.prep-qhead');
+      const ql = room.querySelector('.prep-qhead-left').getBoundingClientRect();
+      const qa = room.querySelector('.prep-qhead-actions').getBoundingClientRect();
+      const qm = room.querySelector('.prep-qmeta');
+      const qmr = qm.getBoundingClientRect();
+      const opts = [...document.querySelectorAll('#prepOptions .prep-opt')].map(o => {
+        const r = o.getBoundingClientRect();
+        return { l: Math.round(r.left), r: Math.round(r.right), h: Math.round(r.height) };
+      });
+      return {
+        cw, sw: document.documentElement.scrollWidth, brand: getComputedStyle(brand).display,
+        chipW: Math.round(chip.getBoundingClientRect().width), chipOver: chip.scrollWidth > chip.clientWidth + 1,
+        askW: Math.round(ar.width), askH: Math.round(ar.height), endH: Math.round(er.height), askDisp: getComputedStyle(ask).display,
+        wrap: getComputedStyle(qhead).flexWrap, stacked: ql.bottom <= qa.top + 1,
+        qmetaW: Math.round(qmr.width), qmetaOver: qm.scrollWidth > qm.clientWidth + 1,
+        optsOk: opts.length === 4 && opts.every(o => o.h >= 44 && o.l >= 0 && o.r <= cw), roomSw: room.scrollWidth
+      };
+    })()`);
+    await ev("document.querySelector('#prepOptions .prep-opt').click()");
+    const respFbReady = await waitFor("!!document.getElementById('prepFeedback') && !!document.getElementById('prepNextBtn') && ZivoPrep.state().feedback !== null", 10000);
+    await pause(420);
+    const respFb320 = await ev(`(() => {
+      const n = document.getElementById('prepNextBtn').getBoundingClientRect();
+      const main = document.getElementById('prepRoomMain');
+      return {
+        nextT: Math.round(n.top), nextB: Math.round(n.bottom), nextH: Math.round(n.height), nextW: Math.round(n.width),
+        ih: window.innerHeight, sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth,
+        mainOver: main.scrollWidth > main.clientWidth + 1
+      };
+    })()`);
+    check('Responsive 320px room: the 44px topbar Ask Zivo and End controls fit with a full topic chip; the question header stacks with the full topic visible; options fit and after answering Next is pinned on screen without overflow',
+      respRoomReady && respRoom320.brand !== 'none' && respRoom320.chipW >= 110 && !respRoom320.chipOver &&
+      respRoom320.askW >= 44 && respRoom320.askH >= 44 && respRoom320.endH >= 44 && respRoom320.askDisp !== 'none' &&
+      respRoom320.wrap === 'wrap' && respRoom320.stacked && respRoom320.qmetaW > 0 && !respRoom320.qmetaOver &&
+      respRoom320.optsOk && respRoom320.sw <= respRoom320.cw + 1 && respRoom320.roomSw <= respRoom320.cw + 1 &&
+      respFbReady && respFb320.nextH >= 44 && respFb320.nextW >= 200 && respFb320.nextB <= respFb320.ih + 2 && respFb320.nextT >= 0 &&
+      !respFb320.mainOver && respFb320.sw <= respFb320.cw + 1,
+      JSON.stringify({ respRoomReady, respRoom320, respFbReady, respFb320 }));
+    await shot('18_responsive_320_feedback');
+
+    // 844x390 phone landscape: compact topbar, sticky full-width Next and a right-aligned 430px chat sheet.
+    await c.viewport(844, 390, true, 2);
+    await pause(420);
+    const respFb844 = await ev(`(() => {
+      const n = document.getElementById('prepNextBtn').getBoundingClientRect();
+      const row = document.querySelector('#prepFeedback .prep-next-row').getBoundingClientRect();
+      const meta = document.querySelector('#prepRoom .prep-room-meta');
+      return {
+        nextB: Math.round(n.bottom), nextW: Math.round(n.width), rowW: Math.round(row.width), rowT: Math.round(row.top),
+        ih: window.innerHeight, meta: getComputedStyle(meta).display,
+        sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth
+      };
+    })()`);
+    await ev("document.getElementById('prepAskBtn').click()");
+    await pause(350);
+    const respOverlay844 = await ev(`(() => {
+      const coach = document.getElementById('mcqCoach');
+      const cr = coach.getBoundingClientRect();
+      const comp = coach.querySelector('.coach-compose').getBoundingClientRect();
+      return {
+        open: ZivoMcqCoach.state().open, display: getComputedStyle(coach).display,
+        l: Math.round(cr.left), r: Math.round(cr.right), w: Math.round(cr.width), t: Math.round(cr.top), b: Math.round(cr.bottom), ih: window.innerHeight,
+        scrim: getComputedStyle(document.getElementById('coachScrim')).display, compR: Math.round(comp.right),
+        ctx: document.getElementById('coachContextText').textContent, tag: document.getElementById('coachContextTag').textContent,
+        font: parseFloat(getComputedStyle(document.getElementById('coachInput')).fontSize),
+        sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth
+      };
+    })()`);
+    check('Responsive 844x390 landscape phone: the answer-notes Next button is a pinned full-width bar inside the viewport, the topbar drops the answered meta line, and Ask Zivo opens a right-aligned 430px sheet grounded on the live question',
+      respFb844.nextB <= respFb844.ih + 2 && Math.abs(respFb844.nextW - respFb844.rowW) <= 8 && respFb844.meta === 'none' &&
+      respFb844.sw <= respFb844.cw + 1 &&
+      respOverlay844.open && respOverlay844.display === 'flex' && respOverlay844.w === 430 &&
+      respOverlay844.l === respOverlay844.cw - 430 && respOverlay844.r === respOverlay844.cw &&
+      respOverlay844.t === 0 && respOverlay844.b >= respOverlay844.ih && respOverlay844.scrim === 'block' &&
+      respOverlay844.compR <= respOverlay844.r + 1 && /^Grounded in Q\./.test(respOverlay844.ctx || '') && /^(Correct|Review)$/.test(respOverlay844.tag || '') &&
+      respOverlay844.font >= 16 && respOverlay844.sw <= respOverlay844.cw + 1,
+      JSON.stringify({ respFb844, respOverlay844 }));
+    await ev("document.getElementById('coachHideBtn').click()");
+    await pause(260);
+
+    // 280px ultra-narrow phone: brand yields to the topic chip, the topic stays whole and the chat remains full width.
+    await c.viewport(280, 653, true, 2);
+    await pause(420);
+    const respRoom280 = await ev(`(() => {
+      const cw = document.documentElement.clientWidth;
+      const room = document.getElementById('prepRoom');
+      const chip = room.querySelector('.prep-chip');
+      const brand = room.querySelector('.prep-room-brand');
+      const ask = document.getElementById('prepAskBtn');
+      const end = document.getElementById('prepEndBtn');
+      const ql = room.querySelector('.prep-qhead-left').getBoundingClientRect();
+      const qa = room.querySelector('.prep-qhead-actions').getBoundingClientRect();
+      const qm = room.querySelector('.prep-qmeta');
+      const n = document.getElementById('prepNextBtn').getBoundingClientRect();
+      const main = document.getElementById('prepRoomMain');
+      return {
+        cw, sw: document.documentElement.scrollWidth, brand: getComputedStyle(brand).display,
+        chipW: Math.round(chip.getBoundingClientRect().width), chipOver: chip.scrollWidth > chip.clientWidth + 1,
+        askH: Math.round(ask.getBoundingClientRect().height), endH: Math.round(end.getBoundingClientRect().height),
+        stacked: ql.bottom <= qa.top + 1, qmetaW: Math.round(qm.getBoundingClientRect().width), qmetaOver: qm.scrollWidth > qm.clientWidth + 1,
+        nextB: Math.round(n.bottom), ih: window.innerHeight, nextH: Math.round(n.height),
+        mainOver: main.scrollWidth > main.clientWidth + 1, roomSw: room.scrollWidth
+      };
+    })()`);
+    await ev("document.getElementById('prepAskBtn').click()");
+    await pause(350);
+    const respOverlay280 = await ev(`(() => {
+      const coach = document.getElementById('mcqCoach');
+      const cr = coach.getBoundingClientRect();
+      const comp = coach.querySelector('.coach-compose').getBoundingClientRect();
+      const send = document.getElementById('coachSendBtn').getBoundingClientRect();
+      return {
+        open: ZivoMcqCoach.state().open, display: getComputedStyle(coach).display,
+        l: Math.round(cr.left), r: Math.round(cr.right), w: Math.round(cr.width),
+        compL: Math.round(comp.left), compR: Math.round(comp.right), sendR: Math.round(send.right), compMid: Math.round(comp.left + comp.width / 2),
+        font: parseFloat(getComputedStyle(document.getElementById('coachInput')).fontSize),
+        ctx: document.getElementById('coachContextText').textContent, tag: document.getElementById('coachContextTag').textContent,
+        sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth
+      };
+    })()`);
+    check('Responsive 280px phone: the room brand yields so the topic chip stays unclipped, Ask Zivo and End remain 44px controls, the stacked question head keeps the full topic and Next reachable, and the full-width chat keeps symmetric margins with the send control on the right',
+      respRoom280.brand === 'none' && respRoom280.chipW >= 110 && !respRoom280.chipOver &&
+      respRoom280.askH >= 44 && respRoom280.endH >= 44 && respRoom280.stacked && respRoom280.qmetaW > 0 && !respRoom280.qmetaOver &&
+      respRoom280.nextB <= respRoom280.ih + 2 && respRoom280.nextH >= 44 && !respRoom280.mainOver &&
+      respRoom280.sw <= respRoom280.cw + 1 && respRoom280.roomSw <= respRoom280.cw + 1 &&
+      respOverlay280.open && respOverlay280.display === 'flex' && respOverlay280.l === 0 && respOverlay280.r === 280 && respOverlay280.w === 280 &&
+      respOverlay280.compL === 10 && respOverlay280.cw - respOverlay280.compR === 10 && respOverlay280.sendR > respOverlay280.compMid &&
+      respOverlay280.font >= 16 && /^Grounded in Q\./.test(respOverlay280.ctx || '') && /^(Correct|Review)$/.test(respOverlay280.tag || '') &&
+      respOverlay280.sw <= respOverlay280.cw + 1,
+      JSON.stringify({ respRoom280, respOverlay280 }));
+    await shot('19_responsive_280_room');
+    await shot('20_responsive_280_overlay');
+    await ev("document.getElementById('coachHideBtn').click()");
+    await pause(220);
+
+    await c.viewport(1440, 900, false, 1);
+    await pause(250);
 
     const errInfo = { errors: errors.slice(0, 5), consoleErrors: consoleErrors.slice(0, 5), netFail: netFail.slice(0, 8) };
     check('No uncaught page errors, console errors or failed network calls across the landing and standalone product flow',

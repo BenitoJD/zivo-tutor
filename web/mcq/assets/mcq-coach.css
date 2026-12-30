@@ -40,8 +40,8 @@ body.prep-immersive.mcq-chat-closed .mcq-coach { display: none !important; }
 .mcq-coach-launcher {
   display: none;
   position: fixed;
-  right: 22px;
-  bottom: 22px;
+  right: calc(22px + env(safe-area-inset-right, 0px));
+  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
   z-index: 60;
   align-items: center;
   gap: 10px;
@@ -244,7 +244,7 @@ body.prep-immersive .mcq-coach-launcher { z-index: 245; }
 .coach-keyhint kbd { font: inherit; font-size: 9px; font-weight: 700; padding: 1px 4px; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper); color: var(--ink); }
 .coach-keyhint span { opacity: .5; }
 .coach-send {
-  flex: none; display: inline-grid; place-items: center; width: 34px; height: 34px;
+  flex: none; display: inline-grid; place-items: center; width: 34px; height: 34px; margin-left: auto;
   border: 1px solid var(--ink); border-radius: 10px; background: var(--ink); color: var(--paper); cursor: pointer;
   transition: background-color .15s ease, border-color .15s ease, color .15s ease;
 }
@@ -269,6 +269,8 @@ body.prep-immersive .mcq-coach-launcher { z-index: 245; }
   .coach-welcome h2 { font-size: 25px; }
 }
 @media (max-width: 1099px) {
+  html.mcq-chat-lock, html.mcq-chat-lock body,
+  body.mcq-chat-open { overflow: hidden; }
   body.mcq-chat-open .mcq-coach-scrim {
     display: block !important; position: fixed; inset: 0; z-index: 244;
     background: var(--coach-scrim); border: 0;
@@ -280,8 +282,14 @@ body.prep-immersive .mcq-coach-launcher { z-index: 245; }
   }
   body.prep-immersive .mcq-coach { width: min(430px, 100vw); }
   body.mcq-chat-open .prep-room { right: 0; }
-  .mcq-coach-launcher { right: 14px; bottom: 14px; }
+  .mcq-coach-launcher {
+    right: calc(14px + env(safe-area-inset-right, 0px));
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  }
   .coach-head { min-height: 56px; }
+  .coach-ghostbtn, .coach-hidebtn { height: 38px; padding: 0 10px; }
+  .coach-send { width: 40px; height: 40px; }
+  .coach-input { font-size: 16px; }
   .coach-footnote { padding-bottom: 14px; }
 }
 @media (max-width: 480px) {
@@ -289,7 +297,7 @@ body.prep-immersive .mcq-coach-launcher { z-index: 245; }
   body.prep-immersive .mcq-coach { width: 100vw; }
   .coach-thread { padding: 14px 14px 6px; }
   .coach-suggest { padding: 8px 14px; }
-  .coach-compose { margin: 0 10px 8px; }
+  .coach-compose { max-width: calc(100% - 20px); margin: 0 10px 8px; }
   .coach-footnote { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
   .coach-keyhint { display: none; }
   .coach-welcome h2 { font-size: 27px; }
@@ -298,15 +306,30 @@ body.prep-immersive .mcq-coach-launcher { z-index: 245; }
 @media (max-width: 370px) {
   .coach-head-name { display: none; }
   .coach-ghostbtn span { display: none; }
-  .coach-ghostbtn { width: 32px; padding: 0; }
+  .coach-ghostbtn { width: 38px; padding: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mcq-coach *, .mcq-coach *::before, .mcq-coach *::after, .mcq-coach-launcher * { transition: none !important; animation: none !important; }
 }
 
-/* Keep the product header aligned with the main column while the rail is open */
+/* Keep the product header, shelf and footer aligned with the main column
+   while the rail is open. The rail itself stays fixed to the right edge so it
+   never gets pushed under the header when the page reaches the footer. */
 @media (min-width: 1100px) {
-  body.mcq-chat-open .mcq-top { padding-right: var(--mcq-chat-w, 368px); }
+  body.mcq-chat-open:not(.prep-immersive) .mcq-top,
+  body.mcq-chat-open:not(.prep-immersive) .mcq-workspace,
+  body.mcq-chat-open:not(.prep-immersive) .mcq-foot { padding-right: var(--mcq-chat-w, 368px); }
+  body.mcq-chat-open:not(.prep-immersive) .mcq-coach {
+    position: fixed;
+    top: 64px;
+    right: 0;
+    bottom: 0;
+    left: auto;
+    width: var(--mcq-chat-w, 368px);
+    height: calc(100vh - 64px);
+    height: calc(100dvh - 64px);
+    z-index: 35;
+  }
 }
 
 /* When the rail is open on medium desktops the main column narrows: step the
@@ -341,6 +364,6 @@ body.prep-immersive .mcq-coach-launcher { display: none !important; }
 .prep-room-ask:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 body.mcq-chat-closed .prep-room-ask { display: inline-flex; }
 @media (max-width: 760px) {
-  .prep-room-ask { width: 36px; padding: 0; }
+  .prep-room-ask { width: 44px; height: 44px; padding: 0; }
   .prep-room-ask span { display: none; }
 }

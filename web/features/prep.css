@@ -743,6 +743,10 @@ html[data-theme="dark"] .prep-room {
 #pagePrepare .prep-result-group, #pagePrepare .prep-search-empty { animation: prep-rise .22s cubic-bezier(.2, .7, .2, 1) both; }
 
 /* ── Responsive ────────────────────────────────────────────────────── */
+@media (max-width: 1099px) {
+  #pagePrepare .prep-search-box input,
+  .prep-report-note { font-size: 16px; }
+}
 @media (max-width: 1020px) {
   #pagePrepare .prep-exam-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #pagePrepare .prep-quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -795,7 +799,7 @@ html[data-theme="dark"] .prep-room {
   .prep-room-wordmark { font-size: 18px; }
   .prep-room-meta { display: none; }
   .prep-chip { max-width: 46vw; font-size: 11.5px; padding: 0 10px; }
-  .prep-room-end { min-height: 36px; }
+  .prep-room-end { min-height: 44px; }
   .prep-room-main { padding: 14px 12px calc(22px + env(safe-area-inset-bottom)); }
   .prep-qcard { padding: 17px 15px 18px; border-radius: 20px; gap: 15px; }
   .prep-qno { font-size: 15px; }
@@ -838,6 +842,29 @@ html[data-theme="dark"] .prep-room {
   .prep-report-panel h3 { font-size: 24px; }
   .prep-report-reasons { grid-template-columns: 1fr; }
   .prep-report-reason { min-height: 42px; }
+}
+/* Phone landscape and short windows: keep the topbar compact and the next
+   question action reachable while the answer notes scroll. */
+@media (max-height: 540px) and (max-width: 1024px) {
+  .prep-room-meta { display: none; }
+  .prep-room-main { padding-top: 14px; }
+  .prep-room-ask { width: 44px; height: 44px; padding: 0; }
+  .prep-room-ask span { display: none; }
+  .prep-room-end { min-height: 44px; }
+  .prep-next-row { position: sticky; bottom: 0; gap: 8px; padding: 11px 0 calc(4px + env(safe-area-inset-bottom)); background: var(--paper); margin: 0 -2px -4px; }
+  .prep-next-btn { width: 100%; }
+  .prep-kbd-hint { display: none; }
+}
+@media (max-width: 400px) {
+  .prep-qhead { flex-wrap: wrap; gap: 8px 12px; }
+  .prep-qhead-left { flex: 1 1 100%; }
+  .prep-qhead-actions { margin-left: auto; }
+}
+@media (max-width: 360px) {
+  .prep-room-top { gap: 6px; }
+}
+@media (max-width: 319px) {
+  .prep-room-brand, .prep-room-sep { display: none; }
 }
 @media (max-width: 340px) {
   #pagePrepare .prep-quick-grid { grid-template-columns: 1fr; }

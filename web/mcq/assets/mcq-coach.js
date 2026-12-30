@@ -108,16 +108,16 @@
       return {
         text: 'Grounded in Q.' + qno + ' · ' + topic,
         tag: tag, cls: cls, idle: false, answered: answered,
-        placeholder: 'Ask about Q.' + qno + ', an option, or the idea behind it'
+        placeholder: 'Ask about Q.' + qno + ' or any option'
       };
     }
     var label = trimText(c.label) || 'Practice shelf';
     if (label === 'Practice shelf') {
       return { text: 'Ask about the shelf or how this desk works', tag: '', cls: '', idle: true, answered: false,
-        placeholder: 'Ask about exams, topics or how this works' };
+        placeholder: 'Ask me about exams or this desk' };
     }
     return { text: 'Ask about ' + label + ' or how this desk works', tag: '', cls: '', idle: true, answered: false,
-      placeholder: 'Ask about exams, topics or how this works' };
+      placeholder: 'Ask me about exams or this desk' };
   }
   function welcomeCopy(c) {
     if (c && c.active) {
@@ -433,13 +433,19 @@
   function scrollBottom(force) {
     if (!els.thread) return;
     if (force) state.stick = true;
+    if (!state.messages.length) {
+      if (force) els.thread.scrollTop = 0;
+      return;
+    }
     if (state.stick) els.thread.scrollTop = els.thread.scrollHeight;
   }
   function autoGrow() {
     if (!els.input) return;
     els.input.style.height = 'auto';
-    var h = Math.min(132, Math.max(24, els.input.scrollHeight));
+    var natural = els.input.scrollHeight;
+    var h = Math.min(132, Math.max(24, natural));
     els.input.style.height = h + 'px';
+    els.input.style.overflowY = natural > 132 ? 'auto' : 'hidden';
   }
   function updateComposer() {
     if (!els.send || !els.input) return;
@@ -797,24 +803,39 @@
   }
 
   // ── Open / hide ────────────────────────────────────────────────────────
-  function setChatOpen(open, persist) {
+  function setChatOpen(open, persist, opts) {
+    opts = opts || {};
     var body = document.body;
+    var wasOpen = body.classList.contains('mcq-chat-open');
+    if (!!open === wasOpen) {
+      if (els.launcher) els.launcher.setAttribute('aria-expanded', open ? 'true' : 'false');
+      return;
+    }
     body.classList.toggle('mcq-chat-open', !!open);
     body.classList.toggle('mcq-chat-closed', !open);
+    document.documentElement.classList.toggle('mcq-chat-lock', !!open);
     if (els.launcher) els.launcher.setAttribute('aria-expanded', open ? 'true' : 'false');
     if (persist) { try { localStorage.setItem(OPEN_KEY, open ? 'open' : 'closed'); } catch (e) {} }
+    var interactive = opts.focus !== false;
     if (open) {
       syncContext(true);
       scrollBottom(true);
-      if (els.input) {
+      autoGrow();
+      if (interactive && !wasOpen && els.input && window.innerWidth >= 1100) {
         try { els.input.focus({ preventScroll: true }); } catch (e) {}
       }
-    } else {
+    } else if (interactive && wasOpen) {
       var focusTarget = document.body.classList.contains('prep-immersive') ? $('prepAskBtn') : els.launcher;
       if (focusTarget && typeof focusTarget.focus === 'function') {
         try { focusTarget.focus({ preventScroll: true }); } catch (e) {}
       }
     }
+  }
+  function onBreakpointChange(e) {
+    var saved = '';
+    try { saved = localStorage.getItem(OPEN_KEY) || ''; } catch (err) {}
+    if (saved === 'open' || saved === 'closed') return;
+    setChatOpen(!!(e && e.matches), false, { focus: false });
   }
   function newChat() {
     if (state.pending) stopActive();
@@ -823,6 +844,7 @@
     state.pendingMsg = null;
     state.pending = false;
     renderThread();
+    if (els.thread) els.thread.scrollTop = 0;
     saveStored();
     updateComposer();
     if (els.input) { els.input.value = ''; autoGrow(); }
@@ -857,6 +879,7 @@
       document.body.classList.toggle('mcq-chat-open', shouldOpen);
       document.body.classList.toggle('mcq-chat-closed', !shouldOpen);
     }
+    document.documentElement.classList.toggle('mcq-chat-lock', document.body.classList.contains('mcq-chat-open'));
     if (els.launcher) els.launcher.setAttribute('aria-expanded', document.body.classList.contains('mcq-chat-open') ? 'true' : 'false');
 
     syncContext(true);
@@ -869,6 +892,17 @@
     if (els.launcher) els.launcher.addEventListener('click', function () { setChatOpen(true, true); });
     if (els.scrim) els.scrim.addEventListener('click', function () { setChatOpen(false, true); });
     if (els.newBtn) els.newBtn.addEventListener('click', newChat);
+
+    // Give the rail or the overlay to match the width on rotation and resize,
+    // unless the learner has already chosen open or closed for themselves.
+    if (window.matchMedia) {
+      var mq = window.matchMedia('(min-width: 1100px)');
+      if (mq.addEventListener) mq.addEventListener('change', onBreakpointChange);
+      else if (mq.addListener) mq.addListener(onBreakpointChange);
+      window.addEventListener('orientationchange', function () {
+        setTimeout(function () { onBreakpointChange({ matches: window.innerWidth >= 1100 }); }, 80);
+      });
+    }
 
     els.input.addEventListener('input', function () { autoGrow(); updateComposer(); });
     els.input.addEventListener('keydown', function (e) {
