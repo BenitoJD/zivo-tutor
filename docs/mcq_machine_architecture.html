@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Zivo MCQ Machine — End-to-End Architecture</title>
+<title>Zivo MCQ Machine - End-to-End Architecture</title>
 <style>
   :root {
     --ink: var(--foreground);
@@ -236,7 +236,7 @@
   <header class="hero">
     <div class="kicker"><span class="pulse"></span>Zivo · MCQ Machine · end-to-end architecture</div>
     <h1>From PDFs, feeds and code to an endless MCQ stream</h1>
-    <p class="sub">Three always-on supply lines turn official books, daily news and software-engineering sources into a shared, verified question pool. The learner-facing path is PostgreSQL only — no LLM is ever on the request path.</p>
+    <p class="sub">Three always-on supply lines turn official books, daily news and software-engineering sources into a shared, verified question pool. The learner-facing path is PostgreSQL only - no LLM is ever on the request path.</p>
     <div class="legend">
       <span><i class="swatch" style="background:var(--supply)"></i>Supply agents (background)</span>
       <span><i class="swatch" style="background:var(--news)"></i>Sources</span>
@@ -250,8 +250,8 @@
   <section>
     <div class="shead">
       <span class="stag">A · Background</span>
-      <h2>Supply plane — 24/7 agents on ETA</h2>
-      <span class="note">scheduler ticks every 5–15 min · work runs on workers, never in web pods</span>
+      <h2>Supply plane - 24/7 agents on ETA</h2>
+      <span class="note">scheduler ticks every 5-15 min · work runs on workers, never in web pods</span>
     </div>
 
     <div class="card orch">
@@ -281,11 +281,11 @@
       <div class="card src" style="--ac:var(--books)">
         <div class="src-kicker"><span class="dot"></span>01 · Books &amp; exams</div>
         <div class="src-title">Official textbooks → MCQs</div>
-        <p class="src-sub">NCERT 6–12 · CBSE · TN &amp; Kerala SCERT · allowlisted official domains only</p>
+        <p class="src-sub">NCERT 6-12 · CBSE · TN &amp; Kerala SCERT · allowlisted official domains only</p>
         <ol class="steps">
-          <li><span class="num">1</span><div><b>Discover</b> — syllabus topics + source registry → official PDF URL; license + provenance recorded.</div></li>
-          <li><span class="num">2</span><div><b>Fetch &amp; archive</b> — SSRF-safe fetch, sha256 dedupe → private object store.</div></li>
-          <li><span class="num">3</span><div><b>Extract &amp; map</b> — PDF + OCR → Content Map → chapters mapped to subtopics.</div></li>
+          <li><span class="num">1</span><div><b>Discover</b> - syllabus topics + source registry → official PDF URL; license + provenance recorded.</div></li>
+          <li><span class="num">2</span><div><b>Fetch &amp; archive</b> - SSRF-safe fetch, sha256 dedupe → private object store.</div></li>
+          <li><span class="num">3</span><div><b>Extract &amp; map</b> - PDF + OCR → Content Map → chapters mapped to subtopics.</div></li>
         </ol>
         <div class="pills"><span class="pill">source_ingest</span><span class="pill">file_ingest</span><span class="pill">content_map</span><span class="pill">object_store</span></div>
       </div>
@@ -295,9 +295,9 @@
         <div class="src-title">RSS &amp; releases → current-affairs MCQs</div>
         <p class="src-sub">PIB + quality press · ETag / cursor polling · facts only, never article text</p>
         <ol class="steps">
-          <li><span class="num">1</span><div><b>Wire poll</b> — allowlisted RSS/Atom feeds, cursor + backoff; articles deduped by URL + hash.</div></li>
-          <li><span class="num">2</span><div><b>Story editor</b> — cluster articles → cited fact sheet; each claim has a quoted span, primary or 2+ sources.</div></li>
-          <li><span class="num">3</span><div><b>Link &amp; stamp</b> — exam + static subtopic + category; <code>as_of_date</code>; Today / Week / Month (IST).</div></li>
+          <li><span class="num">1</span><div><b>Wire poll</b> - allowlisted RSS/Atom feeds, cursor + backoff; articles deduped by URL + hash.</div></li>
+          <li><span class="num">2</span><div><b>Story editor</b> - cluster articles → cited fact sheet; each claim has a quoted span, primary or 2+ sources.</div></li>
+          <li><span class="num">3</span><div><b>Link &amp; stamp</b> - exam + static subtopic + category; <code>as_of_date</code>; Today / Week / Month (IST).</div></li>
         </ol>
         <div class="pills"><span class="pill">news_wire (new)</span><span class="pill">news_editor (new)</span><span class="pill">catalog_news_*</span></div>
       </div>
@@ -307,9 +307,9 @@
         <div class="src-title">Curated deck + CS syllabus → tech &amp; code MCQs</div>
         <p class="src-sub">DSA · OS · DBMS · CN · SQL · languages · system design · “find what’s wrong”</p>
         <ol class="steps">
-          <li><span class="num">1</span><div><b>Seed</b> — 18 verified Check-the-AI cards → catalog; Software Engineering topic tree seeded.</div></li>
-          <li><span class="num">2</span><div><b>Plan</b> — per-subject blueprint: tech MCQ, code output, spot the buggy line, fix choice, code check.</div></li>
-          <li><span class="num">3</span><div><b>Author &amp; prove</b> — reference → one typed mutation → blind verifier; Python AST, SQLite read-only oracle.</div></li>
+          <li><span class="num">1</span><div><b>Seed</b> - 18 verified Check-the-AI cards → catalog; Software Engineering topic tree seeded.</div></li>
+          <li><span class="num">2</span><div><b>Plan</b> - per-subject blueprint: tech MCQ, code output, spot the buggy line, fix choice, code check.</div></li>
+          <li><span class="num">3</span><div><b>Author &amp; prove</b> - reference → one typed mutation → blind verifier; Python AST, SQLite read-only oracle.</div></li>
         </ol>
         <div class="pills"><span class="pill">code_verify</span><span class="pill">verification_core</span><span class="pill">sql_playground</span><span class="pill">no code execution</span></div>
       </div>
@@ -329,7 +329,7 @@
       <div class="prow">
         <span class="num" style="--ac:var(--supply)">4</span>
         <div class="pt">Map to taxonomy<small>Exam / Track → Subject → Topic → Subtopic</small></div>
-        <div class="pd">One canonical tree shared by exams, boards and Software Engineering. Questions attach to subtopics only (exam-agnostic); the exam profile sets blueprint. <em>“Fundamental Rights” is one node under UPSC, State PSC and CBSE 10 — one pool.</em></div>
+        <div class="pd">One canonical tree shared by exams, boards and Software Engineering. Questions attach to subtopics only (exam-agnostic); the exam profile sets blueprint. <em>“Fundamental Rights” is one node under UPSC, State PSC and CBSE 10 - one pool.</em></div>
         <div class="pp"><span class="pill">catalog_topics</span><span class="pill">catalog_exam_subjects</span></div>
       </div>
 
@@ -342,7 +342,7 @@
 
       <div class="prow">
         <span class="num" style="--ac:var(--supply)">6</span>
-        <div class="pt">Author<small>Pi — the only LLM · batches ≤ 12/call</small></div>
+        <div class="pt">Author<small>Pi - the only LLM · batches ≤ 12/call</small></div>
         <div class="pd">Grounded in a frozen source chunk / cited fact sheet / code spec, never free invention. Writes original stem, 4 options, answer, explanation (why right + why each distractor fails), source citation and code payload in strict JSON.</div>
         <div class="pp"><span class="pill">tutor_harness (Pi)</span><span class="pill">mcq_studio</span></div>
       </div>
@@ -391,18 +391,18 @@
       </div>
     </div>
     <div class="storebar">
-      <span><b>Object store</b> — raw PDFs + article snapshots · private · sha256 · license/provenance · takedown flag</span>
-      <span><b>Rules</b> — no cross-schema FKs · one connection/transaction per claim · tenant tables in export lists · <code>catalog</code> created by public migration only</span>
+      <span><b>Object store</b> - raw PDFs + article snapshots · private · sha256 · license/provenance · takedown flag</span>
+      <span><b>Rules</b> - no cross-schema FKs · one connection/transaction per claim · tenant tables in export lists · <code>catalog</code> created by public migration only</span>
     </div>
   </section>
 
-  <div class="conn"><span class="arrow">▼</span><span class="lbl">served by stateless web pods — DB only, no LLM</span><span class="arrow">▼</span></div>
+  <div class="conn"><span class="arrow">▼</span><span class="lbl">served by stateless web pods - DB only, no LLM</span><span class="arrow">▼</span></div>
 
   <!-- D. Foreground -->
   <section>
     <div class="shead">
       <span class="stag">D · Foreground</span>
-      <h2>Request path — open → tap → question</h2>
+      <h2>Request path - open → tap → question</h2>
       <span class="note">p95 &lt; 200 ms · answers never leave the server before finish</span>
     </div>
     <div class="fg">
@@ -421,7 +421,7 @@
       <div class="card fgcard" style="--fc:var(--flow)">
         <div class="fgstep"><span class="dot"></span>3 · room</div>
         <div class="ft">Quiz room</div>
-        <div class="fd">One question at a time · keys 1–4 / A–D · selects auto-advance · next batch prefetched · inline skeleton, no blocking loader. Answers save; mastery + item stats update. Code items show line-numbered snippets; code-check cards do verdict → line → reason → fix.</div>
+        <div class="fd">One question at a time · keys 1-4 / A-D · selects auto-advance · next batch prefetched · inline skeleton, no blocking loader. Answers save; mastery + item stats update. Code items show line-numbered snippets; code-check cards do verdict → line → reason → fix.</div>
         <div class="pills"><span class="pill">web/features/prep.js</span><span class="pill">flat tokens</span></div>
       </div>
       <div class="card fgcard" style="--fc:var(--flow)">
@@ -432,9 +432,9 @@
       </div>
     </div>
     <div class="invariant">
-      <span><i>●</i><b>No-repeat guarantee</b> — Fresh mode excludes answered items per learner across every door (exam, subject, search, Today), and concurrent tabs/devices cannot claim the same item.</span>
-      <span><i>●</i><b>Repeat only on purpose</b> — Review mistakes · Redo set · Repeat topic, explicitly labelled.</span>
-      <span><i>●</i><b>Concept twins</b> — repeat the concept, never the question: an unseen sibling on the same subtopic/bug family next session.</span>
+      <span><i>●</i><b>No-repeat guarantee</b> - Fresh mode excludes answered items per learner across every door (exam, subject, search, Today), and concurrent tabs/devices cannot claim the same item.</span>
+      <span><i>●</i><b>Repeat only on purpose</b> - Review mistakes · Redo set · Repeat topic, explicitly labelled.</span>
+      <span><i>●</i><b>Concept twins</b> - repeat the concept, never the question: an unseen sibling on the same subtopic/bug family next session.</span>
     </div>
   </section>
 

@@ -39,6 +39,9 @@ jobs:
           ref: main
           fetch-depth: 0
 
+      - name: Enforce text policy (no em or en dashes)
+        run: python3 qa_text_policy.py
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 

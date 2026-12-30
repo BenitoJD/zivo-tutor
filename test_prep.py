@@ -627,6 +627,57 @@ class PrepEndToEndTests(unittest.TestCase):
         self.assertEqual(ctx.exception.status, 409)
         self.assertEqual(ctx.exception.code, "context_changed")
 
+    def test_legacy_catalog_long_dashes_never_reach_prep_or_coach_output(self):
+        em = chr(0x2014)
+        en = chr(0x2013)
+        tid, ids = self._make_topic(item_count=8)
+        item_id = int(ids[0])
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                conn.execute(
+                    "UPDATE catalog.items SET stem = %s, options = %s, explanation = %s, "
+                    "source_ref = %s, payload = %s WHERE id = %s",
+                    (
+                        "Legacy " + em + " stem?",
+                        history_db._jsonb(["Option " + em + " A", "Option " + en + " B", "Option C", "Option D"]),
+                        history_db._jsonb({
+                            "core": "Core " + em + " explanation.",
+                            "option_notes": [
+                                "Correct " + em + " note.", "Incorrect " + en + " note.",
+                                "Incorrect note.", "Incorrect note.",
+                            ],
+                            "takeaway": "Take " + em + " away.",
+                        }),
+                        history_db._jsonb({"label": "Source " + em + " label"}),
+                        history_db._jsonb({"code": "x = '" + em + "'", "language": "Python"}),
+                        item_id,
+                    ),
+                )
+        started = self._start({"kind": "topic", "topic_id": tid}, limit=8)
+        sid = started["session"]["id"]
+        q = next(q for q in started["questions"] if q["item_id"] == item_id)
+        with history_db._connect() as conn:
+            with conn.transaction():
+                row = conn.execute("SELECT scope FROM prep_sessions WHERE id = %s", (sid,)).fetchone()
+                scope = dict(row["scope"])
+                scope["title"] = "Legacy " + em + " scope"
+                conn.execute(
+                    "UPDATE prep_sessions SET title = %s, scope = %s WHERE id = %s",
+                    ("Legacy " + em + " session", history_db._jsonb(scope), sid),
+                )
+        doc = prep_service.coach_dossier(sid, q["ord"], item_id)
+        choice = 0 if int(doc["correct_index"]) != 0 else 1
+        code, ans = self._post("/api/prep/sessions/%s/answer" % sid, {"ord": q["ord"], "choice": choice})
+        self.assertEqual(code, 200, ans)
+        for label, payload in (("start", started), ("question", q), ("dossier", doc), ("answer", ans)):
+            blob = json.dumps(payload, ensure_ascii=False)
+            self.assertNotIn(em, blob, label)
+            self.assertNotIn(en, blob, label)
+        self.assertEqual(q["stem"], "Legacy - stem?")
+        self.assertEqual(doc["citation"], "Source - label")
+        self.assertEqual(ans["session"]["title"], "Legacy - session")
+        self.assertEqual(ans["session"]["scope"]["title"], "Legacy - scope")
+
     def test_coach_route_streams_grounded_reply_and_falls_back(self):
         tid, _ = self._make_topic(item_count=1)
         started = self._start({"kind": "topic", "topic_id": tid}, limit=1)

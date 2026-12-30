@@ -33,6 +33,7 @@ SCOPE_KINDS = ("mixed", "random", "weak", "current_affairs", "topic", "subject",
 _UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 _SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,80}$")
 _WS_RE = re.compile(r"\s+")
+_LONG_DASH_RE = re.compile(r"[\u2012\u2013\u2014\u2015]")
 
 
 class PrepError(Exception):
@@ -67,8 +68,12 @@ def _iso(value: Any) -> Any:
     return value
 
 
+def _clean_dashes(value: Any) -> str:
+    return _LONG_DASH_RE.sub("-", str(value if value is not None else ""))
+
+
 def _clean_text(value: Any, limit: int = 300) -> str:
-    return _WS_RE.sub(" ", str(value if value is not None else "")).strip()[:limit]
+    return _WS_RE.sub(" ", _clean_dashes(value)).strip()[:limit]
 
 
 def _ensure_catalog() -> None:
@@ -307,14 +312,17 @@ def _maybe_json(value: Any) -> Any:
 
 
 def _session_public(row: Dict[str, Any]) -> Dict[str, Any]:
-    scope = row.get("scope") if isinstance(row.get("scope"), dict) else {}
+    raw_scope = row.get("scope") if isinstance(row.get("scope"), dict) else {}
+    scope: Dict[str, Any] = {
+        k: (_clean_text(v, 240) if isinstance(v, str) else v) for k, v in raw_scope.items()
+    }
     answered = int(row.get("answered") or 0)
     correct = int(row.get("correct") or 0)
     return {
         "id": str(row["id"]),
         "scope": scope,
         "scope_kind": row.get("scope_kind") or scope.get("kind") or "mixed",
-        "title": row.get("title") or scope.get("title") or "Practice",
+        "title": _clean_text(row.get("title") or scope.get("title") or "Practice", 160) or "Practice",
         "exam_slug": row.get("exam_slug") or "",
         "status": row.get("status") or "active",
         "answered": answered,
@@ -354,15 +362,15 @@ def _question_public(row: Dict[str, Any]) -> Dict[str, Any]:
     display_options = []
     for idx in order:
         try:
-            display_options.append(str(options[int(idx)])[:500])
+            display_options.append(_clean_dashes(options[int(idx)])[:500])
         except Exception:
             display_options.append("")
     payload = row.get("payload") if isinstance(row.get("payload"), dict) else {}
     safe_payload: Dict[str, Any] = {}
     if payload.get("code"):
-        safe_payload["code"] = str(payload.get("code"))[:2400]
+        safe_payload["code"] = _clean_dashes(payload.get("code"))[:2400]
     if payload.get("language"):
-        safe_payload["language"] = str(payload.get("language"))[:40]
+        safe_payload["language"] = _clean_text(payload.get("language"), 40)
     public_slug = ""
     try:
         public_slug = mcq_public.slug_for_item(row.get("stem"), options)
@@ -372,12 +380,12 @@ def _question_public(row: Dict[str, Any]) -> Dict[str, Any]:
         "ord": int(row["ord"]),
         "item_id": int(row["catalog_item_id"]),
         "format": row.get("format") or "single_best",
-        "stem": row.get("stem") or "",
+        "stem": _clean_dashes(row.get("stem") or ""),
         "options": display_options,
         "difficulty": row.get("difficulty") or "medium",
         "payload": safe_payload,
-        "topic": {"id": int(row.get("topic_id") or 0), "title": row.get("topic_title") or ""},
-        "subject": {"id": int(row.get("subject_id") or 0), "title": row.get("subject_title") or ""},
+        "topic": {"id": int(row.get("topic_id") or 0), "title": _clean_text(row.get("topic_title") or "", 180)},
+        "subject": {"id": int(row.get("subject_id") or 0), "title": _clean_text(row.get("subject_title") or "", 180)},
         "slug": public_slug,
         "public_url": ("/site/mcq/%s/" % public_slug) if public_slug else "",
     }
@@ -842,7 +850,7 @@ def coach_dossier(session_id: Any, ord_value: Any, item_id: Any) -> Dict[str, An
         display_options = []
         for idx in order:
             try:
-                display_options.append(str(raw_options[int(idx)])[:700])
+                display_options.append(_clean_dashes(raw_options[int(idx)])[:700])
             except Exception:
                 display_options.append("")
         while len(display_options) < 4:
@@ -879,13 +887,13 @@ def coach_dossier(session_id: Any, ord_value: Any, item_id: Any) -> Dict[str, An
             "item_id": int(row["catalog_item_id"]),
             "qno": "%02d" % (int(row["ord"]) + 1),
             "session_id": sid,
-            "session_title": str(row.get("session_title") or "Practice")[:160],
-            "scope_kind": str(row.get("scope_kind") or "mixed")[:40],
+            "session_title": _clean_text(row.get("session_title") or "Practice", 160) or "Practice",
+            "scope_kind": _clean_text(row.get("scope_kind") or "mixed", 40),
             "topic": _clean_text(row.get("topic_title") or "General", 180),
             "subject": _clean_text(row.get("subject_title") or "General", 180),
             "difficulty": _clean_text(row.get("difficulty") or "medium", 40),
             "cognitive": _clean_text(row.get("cognitive") or "recall", 40),
-            "stem": str(row.get("stem") or "")[:2400],
+            "stem": _clean_dashes(row.get("stem") or "")[:2400],
             "options": display_options,
             "option_notes": display_notes,
             "correct_index": correct_display,
@@ -896,9 +904,9 @@ def coach_dossier(session_id: Any, ord_value: Any, item_id: Any) -> Dict[str, An
             "chosen_correct": (bool(row.get("stored_correct")) if answered else None),
             "core": _clean_text(explanation.get("core") or "", 1200),
             "takeaway": _clean_text(explanation.get("takeaway") or "", 600),
-            "citation": str(source_ref.get("label") or source_ref.get("citation") or "")[:300],
-            "code": str(payload.get("code") or "")[:2400],
-            "language": str(payload.get("language") or "")[:40],
+            "citation": _clean_dashes(source_ref.get("label") or source_ref.get("citation") or "")[:300],
+            "code": _clean_dashes(payload.get("code") or "")[:2400],
+            "language": _clean_text(payload.get("language") or "", 40),
             "public_url": ("/site/mcq/%s/" % public_slug) if public_slug else "",
         }
 
@@ -974,7 +982,7 @@ def answer_question(session_id: Any, data: Any) -> Dict[str, Any]:
                         "INSERT INTO review_items (item_key, kind, topic, prompt, options, answer, explanation, card_type) "
                         "VALUES (%s, 'quiz', %s, %s, %s, %s, %s, 'choice') ON CONFLICT (item_key) DO NOTHING",
                         ("catalog:%d" % int(row["catalog_item_id"]), _clamp_text(row.get("topic_title") or "General", 120) or "General",
-                         _clamp_text(row.get("stem") or "", 1000), history_db._jsonb(options),
+                         _clamp_text(row.get("stem") or "", 1000), history_db._jsonb([_clean_dashes(o) for o in options]),
                          int(row["answer_idx"]), core),
                     )
                 conn.execute(
@@ -986,7 +994,7 @@ def answer_question(session_id: Any, data: Any) -> Dict[str, Any]:
             display_notes = []
             for idx in order:
                 try:
-                    display_notes.append(str(notes[int(idx)])[:500])
+                    display_notes.append(_clean_text(notes[int(idx)] or "", 500))
                 except Exception:
                     display_notes.append("")
             source_ref = row.get("source_ref") if isinstance(row.get("source_ref"), dict) else {}
@@ -1010,7 +1018,7 @@ def answer_question(session_id: Any, data: Any) -> Dict[str, Any]:
                     "option_notes": display_notes,
                     "takeaway": _clean_text(explanation.get("takeaway") or "", 400),
                 },
-                "citation": str(source_ref.get("label") or source_ref.get("citation") or "")[:300],
+                "citation": _clean_dashes(source_ref.get("label") or source_ref.get("citation") or "")[:300],
                 "already_answered": bool(already),
                 "session": _session_public(updated),
             }

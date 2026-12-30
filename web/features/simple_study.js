@@ -366,7 +366,7 @@
     var weights = [], total = 0;
     for (var i = 0; i < units.length; i++) {
       var txt = String(units[i].text || '');
-      var core = txt.replace(/[\s.,;:!?()[\]{}"'“”‘’—–\-]/g, '');
+      var core = txt.replace(/[\s.,;:!?()[\]{}"'“”‘’\u2013\u2014\-]/g, '');
       var w = Math.max(1, core.length);
       var tail = txt.slice(-1);
       if (/[.!?…。！？]/.test(tail)) w += 4;

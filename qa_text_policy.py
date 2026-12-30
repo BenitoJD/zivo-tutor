@@ -3,12 +3,13 @@
 
 Scans every tracked/untracked non-ignored text file for U+2014 (em dash),
 U+2013 (en dash), U+2015 (horizontal bar), U+2012 (figure dash) and their HTML
-entities, then checks that the runtime sanitizer removes them from model output.
-Source deliberately builds forbidden characters with chr() so this file itself
-never contains one.
+entities (named or numeric, case-insensitive), then checks that the runtime
+sanitizer removes them from model output. Source deliberately builds forbidden
+characters with chr() and numeric entities so this file itself never contains one.
 """
 from __future__ import annotations
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -18,8 +19,23 @@ sys.path.insert(0, str(ROOT))
 from learning_blocks import strip_long_dashes
 
 FORBIDDEN_CODES = {0x2014: 'em dash', 0x2013: 'en dash', 0x2015: 'horizontal bar', 0x2012: 'figure dash'}
-FORBIDDEN_ENTITIES = tuple('&' + n + ';' for n in ('mdash', 'ndash')) + tuple('&#' + n + ';' for n in ('8212', '8211'))
+ENTITY_RE = re.compile(
+    r'&(?:mdash|ndash|horbar);|&#0*(?:8210|8211|8212|8213);|&#x0*201[2-5];',
+    re.IGNORECASE,
+)
 BINARY_EXT = ('.wav', '.aiff', '.png', '.whl', '.gz', '.npz', '.dylib', '.bin', '.jpg', '.jpeg', '.webp', '.pdf', '.woff', '.woff2', '.ttf', '.ico')
+
+
+def text_problems(text: str) -> list[str]:
+    problems = []
+    for code, label in FORBIDDEN_CODES.items():
+        n = text.count(chr(code))
+        if n:
+            problems.append('%s x%d' % (label, n))
+    n = len(ENTITY_RE.findall(text))
+    if n:
+        problems.append('dash entity x%d' % n)
+    return problems
 
 
 def candidate_files():
@@ -60,15 +76,7 @@ def main() -> int:
         except Exception:
             continue
         scanned += 1
-        problems = []
-        for code, label in FORBIDDEN_CODES.items():
-            n = text.count(chr(code))
-            if n:
-                problems.append('%s x%d' % (label, n))
-        for ent in FORBIDDEN_ENTITIES:
-            n = text.count(ent)
-            if n:
-                problems.append('%s x%d' % (ent, n))
+        problems = text_problems(text)
         if problems:
             hits.append((rel, ', '.join(problems)))
     em = chr(0x2014); en = chr(0x2013); bar = chr(0x2015)
