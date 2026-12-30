@@ -26,10 +26,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 PATH_OPEN = '[[PATH]]'
 PATH_CLOSE = '[[/PATH]]'
-MAX_PATH_JSON_CHARS = 8000
-MAX_PATH_ITEMS = 12
 MIN_PATH_ITEMS = 2
-MAX_PATH_ADD = 4
 MAX_ARCHIVE_PATHS = 5
 MAX_TOPIC_CHARS = 80
 MAX_TITLE_CHARS = 68
@@ -352,7 +349,7 @@ def normalize_item(raw: Any, *, topic: str = '', fallback_idx: int = 1, default_
     }
 
 
-def _dedupe_items(items: List[Dict[str, Any]], max_items: int = MAX_PATH_ITEMS) -> List[Dict[str, Any]]:
+def _dedupe_items(items: List[Dict[str, Any]], max_items: Optional[int] = None) -> List[Dict[str, Any]]:
     out: List[Dict[str, Any]] = []
     seen_ids = set()
     seen_titles = set()
@@ -372,7 +369,7 @@ def _dedupe_items(items: List[Dict[str, Any]], max_items: int = MAX_PATH_ITEMS) 
         seen_ids.add(iid)
         seen_titles.add(tk)
         out.append(it)
-        if len(out) >= max_items:
+        if max_items is not None and len(out) >= max_items:
             break
     return out
 
@@ -499,7 +496,7 @@ def _pick_current_id(items: List[Dict[str, Any]], preferred_id: str = '') -> str
 
 
 def _finalize_path(path: Dict[str, Any]) -> Dict[str, Any]:
-    items = _dedupe_items(list(path.get('items') or []), MAX_PATH_ITEMS)
+    items = _dedupe_items(list(path.get('items') or []))
     topic = _clean_text(path.get('topic') or '', MAX_TOPIC_CHARS) or 'Topic'
     summary = compute_summary(items)
     cur_id = _pick_current_id(items, str(path.get('current_id') or ''))
@@ -530,7 +527,7 @@ def normalize_path(raw: Any) -> Optional[Dict[str, Any]]:
         norm = normalize_item(entry, topic=topic, fallback_idx=idx)
         if norm is not None:
             items.append(norm)
-    items = _dedupe_items(items, MAX_PATH_ITEMS)
+    items = _dedupe_items(items)
     if len(items) < MIN_PATH_ITEMS:
         return None
     return _finalize_path({
@@ -614,7 +611,7 @@ def normalize_path_block(data: Any) -> Tuple[Optional[Dict[str, Any]], Optional[
             norm = normalize_item(entry, topic=topic, fallback_idx=idx)
             if norm is not None:
                 items.append(norm)
-        items = _dedupe_items(items, MAX_PATH_ITEMS)
+        items = _dedupe_items(items)
         if len(items) < MIN_PATH_ITEMS:
             return None, 'path init requires at least %d usable items' % MIN_PATH_ITEMS
         return {
@@ -644,7 +641,7 @@ def normalize_path_block(data: Any) -> Tuple[Optional[Dict[str, Any]], Optional[
         updates.append(upd)
     raw_add = data.get('add') if isinstance(data.get('add'), list) else []
     adds: List[Dict[str, Any]] = []
-    for idx, entry in enumerate(raw_add[:MAX_PATH_ADD], 1):
+    for idx, entry in enumerate(raw_add, 1):
         norm = normalize_item(entry, topic=topic, fallback_idx=idx)
         if norm is not None:
             adds.append(norm)
@@ -824,8 +821,6 @@ def apply_turn(
             if not touched_id:
                 touched_id = item['id']
         for add_it in (path_block.get('add') or []):
-            if len(items) >= MAX_PATH_ITEMS:
-                break
             norm_add = normalize_item(add_it, topic=cur['topic'], fallback_idx=len(items) + 1)
             if norm_add is None:
                 continue
@@ -982,8 +977,6 @@ def apply_user_action(
         }), arch
 
     if act == 'add_item':
-        if len(items) >= MAX_PATH_ITEMS:
-            raise ValueError('this topic map already has the maximum of %d subtopics' % MAX_PATH_ITEMS)
         title = _clean_text(p.get('title') or '', MAX_TITLE_CHARS)
         if len(title) < 2:
             raise ValueError('enter a short subtopic title')
@@ -1127,7 +1120,7 @@ def build_context(path: Optional[Dict[str, Any]], *, user_text: str = '', clicke
             '[Keep learning roadmap - private instruction for this turn; never mention this block]\n'
             'No topic roadmap is active in this chat yet. '
             'If the learner is asking to learn, explain or explore a topic (for example photosynthesis, recursion, French Revolution, etc.), '
-            'include one [[PATH]] block with "action":"init" and 6-10 ordered subtopics covering everything needed to truly understand the topic '
+            'include one [[PATH]] block with "action":"init" and as many ordered subtopics as needed (unlimited; no fixed cap) covering everything needed to truly understand the topic '
             '(core ideas, key parts/mechanisms, limiting factors/edge cases, common misconceptions, and real-world applications or connections). '
             'Mark the subtopic(s) thoroughly taught in this reply as "covered" and all others as "todo". '
             'Write each item\'s "prompt" in the learner\'s voice (short, plain text, under 140 chars). '
@@ -1173,7 +1166,7 @@ def path_instructions() -> str:
     return (
         'PATH: Whenever the learner starts studying a topic (for example "photosynthesis"), include one [[PATH]] block at the end of the reply '
         'so Zivo can guide them through everything needed to master it across turns. '
-        'On the first turn of a topic (or when switching to a brand-new major topic), use "action":"init" with 6-10 ordered subtopics covering '
+        'On the first turn of a topic (or when switching to a brand-new major topic), use "action":"init" with as many ordered subtopics as needed (unlimited; no fixed cap) covering '
         'fundamentals, mechanisms, key details/edge cases, common misconceptions and applications/connections: '
         '{"topic":"Photosynthesis","action":"init","current":"overview","items":['
         '{"id":"overview","title":"Purpose and overall equation","status":"covered","kind":"core","prompt":"Walk me through what photosynthesis does and its overall equation."},'

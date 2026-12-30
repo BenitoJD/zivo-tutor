@@ -7448,6 +7448,7 @@ html[data-theme="dark"] .lp-add-input{background:#2a2a2a;border-color:var(--line
 .msg.ai.compact-text:not(.visual-answer) .reply-followups{order:5}
 .msg.ai.visual-answer .reply-practice{order:9}
 .msg.ai.compact-text:not(.visual-answer) .reply-practice{order:7}
+.msg.ai.visual-answer .zl-lesson-wrap,.msg.ai.compact-text:not(.visual-answer) .zl-lesson-wrap{order:10}
 
 /* Thinking disclosure: a calm ChatGPT-style Thinking row, collapsed by default,
    with a collapsible live reasoning panel and a final Thought for Xs summary. */
@@ -7580,12 +7581,10 @@ html[data-theme="dark"] .work-trace:hover::-webkit-scrollbar-thumb,html[data-the
   flex:0 0 auto!important;min-width:0!important;margin:0!important;padding:0!important;
   font-family:var(--font-ui)!important;font-size:15px!important;font-weight:500!important;letter-spacing:-.006em!important;line-height:1.4!important;
   color:var(--muted)!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
-  background-image:linear-gradient(100deg,var(--muted) 0%,var(--muted) 34%,var(--ink) 50%,var(--muted) 66%,var(--muted) 100%)!important;
-  background-size:220% 100%!important;-webkit-background-clip:text!important;background-clip:text!important;
-  -webkit-text-fill-color:transparent!important;
-  animation:workThinkShimmer 2.1s linear infinite!important;
+  background-image:none!important;-webkit-text-fill-color:currentColor!important;
+  animation:none!important;
 }
-@keyframes workThinkShimmer{0%{background-position:120% 0}100%{background-position:-120% 0}}
+.work-panel.is-empty .work-stream{animation:none!important;color:var(--muted)!important}
 .work-head:focus-visible{outline:2px solid var(--ink)!important;outline-offset:2px}
 .work-panel{margin-top:8px!important}
 .thought-head{
@@ -10770,6 +10769,7 @@ function createQuizFollowupHandlers(sessionIdForRow) {
       if (d.learning_path !== undefined) {
         activeLearningPath = normalizeLearningPath(d.learning_path);
         activeLearningPathsArchive = Array.isArray(d.learning_paths_archive) ? d.learning_paths_archive.map(normalizeLearningPath).filter(Boolean) : [];
+        syncCompanionPath(d.session_id || sessionIdForRow || sessionId);
       }
       if (reply) {
         const rev = addAssistant(reply, null, d.reasoning_effort || 'high', d.quiz || null, d.diagram || null, d.diagram_job || null, {
@@ -10782,6 +10782,7 @@ function createQuizFollowupHandlers(sessionIdForRow) {
           followupItems: Array.isArray(d.followup_items) ? d.followup_items : [],
           learningPath: d.learning_path || null,
           learningPathsArchive: Array.isArray(d.learning_paths_archive) ? d.learning_paths_archive : [],
+          companion: d.companion || null,
           reviewItems: Array.isArray(d.review_items) ? d.review_items : [],
           canRegenerate: true
         });
@@ -12182,7 +12183,7 @@ const LP_SOCIAL_REPLY_CUE_RE = /(?:anything\s+on\s+your\s+mind|what\s+(?:would\s
 const LP_ROLE_LABELS = { review: 'Review', next: 'Up next', check: 'Check', recap: 'Recap', connect: 'Next topic' };
 const LP_KIND_LABELS = { core: 'Core', detail: 'Detail', misconception: 'Common trap', application: 'Application', connection: 'Connection' };
 const LP_STATUS_GLYPHS = { mastered: '✓', covered: '●', needs_review: '↻', in_progress: '◐', todo: '○' };
-const LP_STATUS_LABELS = { mastered: 'Mastered', covered: 'Covered', needs_review: 'Needs review', in_progress: 'In progress', todo: 'To learn' };
+const LP_STATUS_LABELS = { mastered: 'Solid', covered: 'Learning', needs_review: 'Needs a refresh', in_progress: 'Learning', todo: 'Up next' };
 function isSocialFollowupTurn(question, reply) {
   const q = String(question == null ? '' : question).replace(/\s+/g, ' ').trim();
   if (q && LP_SOCIAL_USER_RE.test(q)) return true;
@@ -12262,6 +12263,13 @@ function followupFallbackForReply(text, quiz, blocks, diagram, question) {
   if (!(hasVisual || hasBlocks || plain.length >= 100)) return [];
   return ['Can you give me a concrete example of this?', 'If this idea scaled up, what bigger system would work the same way?', 'What is the part people most often get wrong?'];
 }
+function syncCompanionPath(sid) {
+  try {
+    if (window.ZivoCompanion && typeof window.ZivoCompanion.setPath === 'function') {
+      window.ZivoCompanion.setPath(activeLearningPath, activeLearningPathsArchive, { sid: sid || (typeof sessionId === 'string' ? sessionId : '') });
+    }
+  } catch (e) {}
+}
 async function learningPathAction(action, payload, sidOverride) {
   const sid = sidOverride || (typeof sessionId === 'string' ? sessionId : '');
   if (!sid) return null;
@@ -12315,7 +12323,8 @@ function buildLearningPathTracker(path, opts) {
   toggleBtn.className = 'lp-toggle';
   toggleBtn.setAttribute('aria-expanded', learningPathMapOpen ? 'true' : 'false');
   toggleBtn.setAttribute('aria-controls', mapId);
-  toggleBtn.textContent = learningPathMapOpen ? 'Hide map ▴' : ('Roadmap ' + s.covered + '/' + s.total + ' ▾');
+  const toggleLabel = learningPathMapOpen ? 'Hide map ▴' : ('Our path ' + s.covered + '/' + s.total + ' ▾');
+  toggleBtn.textContent = toggleLabel;
   head.append(headMain, toggleBtn);
   const prog = document.createElement('div'); prog.className = 'lp-progress';
   prog.setAttribute('role', 'progressbar');
@@ -12338,7 +12347,7 @@ function buildLearningPathTracker(path, opts) {
     learningPathMapOpen = !learningPathMapOpen;
     mapPanel.hidden = !learningPathMapOpen;
     toggleBtn.setAttribute('aria-expanded', learningPathMapOpen ? 'true' : 'false');
-    toggleBtn.textContent = learningPathMapOpen ? 'Hide map ▴' : ('Roadmap ' + s.covered + '/' + s.total + ' ▾');
+    toggleBtn.textContent = learningPathMapOpen ? 'Hide map ▴' : ('Our path ' + s.covered + '/' + s.total + ' ▾');
   });
   const list = document.createElement('div'); list.className = 'lp-list';
   lp.items.forEach(function (it) {
@@ -12370,8 +12379,8 @@ function buildLearningPathTracker(path, opts) {
     markBtn.type = 'button';
     markBtn.className = 'lp-item-mark';
     const isMastered = it.status === 'mastered';
-    markBtn.textContent = isMastered ? 'Revisit' : 'Got it';
-    markBtn.setAttribute('aria-label', (isMastered ? 'Mark for review: ' : 'Mark mastered: ') + it.title);
+    markBtn.textContent = isMastered ? 'Revisit' : 'Mark solid';
+    markBtn.setAttribute('aria-label', (isMastered ? 'Mark for review: ' : 'Mark solid: ') + it.title);
     markBtn.addEventListener('click', function (ev) {
       ev.stopPropagation();
       markBtn.disabled = true;
@@ -12383,37 +12392,28 @@ function buildLearningPathTracker(path, opts) {
   });
   mapPanel.appendChild(list);
   const foot = document.createElement('div'); foot.className = 'lp-map-foot';
-  if (lp.items.length < 12) {
-    const addForm = document.createElement('form'); addForm.className = 'lp-add-form';
-    const addInp = document.createElement('input'); addInp.type = 'text'; addInp.className = 'lp-add-input';
-    addInp.placeholder = 'Add a subtopic...'; addInp.maxLength = 68;
-    addInp.setAttribute('aria-label', 'Add a subtopic to the learning roadmap');
-    const addBtn = document.createElement('button'); addBtn.type = 'submit'; addBtn.className = 'lp-add-btn'; addBtn.textContent = 'Add';
-    const resetBtn = document.createElement('button'); resetBtn.type = 'button'; resetBtn.className = 'lp-reset-btn'; resetBtn.textContent = 'Reset';
-    resetBtn.title = 'Reset progress on ' + lp.topic;
-    resetBtn.addEventListener('click', function () {
-      resetBtn.disabled = true;
-      learningPathAction('reset', {}, sidForRow).finally(function () { resetBtn.disabled = false; });
-    });
-    addForm.addEventListener('submit', function (ev) {
-      ev.preventDefault();
-      const val = addInp.value.trim();
-      if (val.length < 2) { addInp.focus(); return; }
-      addBtn.disabled = true;
-      learningPathAction('add_item', { title: val }, sidForRow).then(function (ok) {
-        if (ok) addInp.value = '';
-      }).finally(function () { addBtn.disabled = false; });
-    });
-    addForm.append(addInp, addBtn, resetBtn);
-    foot.appendChild(addForm);
-  } else {
-    const resetBtn = document.createElement('button'); resetBtn.type = 'button'; resetBtn.className = 'lp-reset-btn'; resetBtn.textContent = 'Reset progress';
-    resetBtn.addEventListener('click', function () {
-      resetBtn.disabled = true;
-      learningPathAction('reset', {}, sidForRow).finally(function () { resetBtn.disabled = false; });
-    });
-    foot.appendChild(resetBtn);
-  }
+  const addForm = document.createElement('form'); addForm.className = 'lp-add-form';
+  const addInp = document.createElement('input'); addInp.type = 'text'; addInp.className = 'lp-add-input';
+  addInp.placeholder = 'Add a stop...'; addInp.maxLength = 68;
+  addInp.setAttribute('aria-label', 'Add a stop to Our path');
+  const addBtn = document.createElement('button'); addBtn.type = 'submit'; addBtn.className = 'lp-add-btn'; addBtn.textContent = 'Add';
+  const resetBtn = document.createElement('button'); resetBtn.type = 'button'; resetBtn.className = 'lp-reset-btn'; resetBtn.textContent = 'Reset progress';
+  resetBtn.title = 'Reset progress on ' + lp.topic;
+  resetBtn.addEventListener('click', function () {
+    resetBtn.disabled = true;
+    learningPathAction('reset', {}, sidForRow).finally(function () { resetBtn.disabled = false; });
+  });
+  addForm.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    const val = addInp.value.trim();
+    if (val.length < 2) { addInp.focus(); return; }
+    addBtn.disabled = true;
+    learningPathAction('add_item', { title: val }, sidForRow).then(function (ok) {
+      if (ok) addInp.value = '';
+    }).finally(function () { addBtn.disabled = false; });
+  });
+  addForm.append(addInp, addBtn, resetBtn);
+  foot.appendChild(addForm);
   if (archive.length) {
     const archRow = document.createElement('div'); archRow.className = 'lp-arch-row';
     const archLbl = document.createElement('span'); archLbl.className = 'lp-arch-label'; archLbl.textContent = 'Previous topics:';
@@ -12507,6 +12507,7 @@ function updateActiveLearningPath(rawPath, rawArchive, opts) {
   const lp = normalizeLearningPath(rawPath);
   activeLearningPath = lp;
   if (Array.isArray(rawArchive)) activeLearningPathsArchive = rawArchive.map(normalizeLearningPath).filter(Boolean);
+  syncCompanionPath(opts.sid);
   const rows = document.querySelectorAll('#thread .msg.ai:not(.is-working):not(.streaming-answer)');
   const row = rows.length ? rows[rows.length - 1] : null;
   if (!row) return;
@@ -13472,7 +13473,7 @@ async function doChat(payload, opts) {
       activeLearningPath = normalizeLearningPath(j.learning_path);
       activeLearningPathsArchive = Array.isArray(j.learning_paths_archive) ? j.learning_paths_archive.map(normalizeLearningPath).filter(Boolean) : [];
     }
-    const reveal = addAssistant(j.reply, j.audio_b64, j.reasoning_effort, j.quiz, j.diagram, j.diagram_job, { thought: thought, messageId: j.assistant_message_id, sessionId: j.session_id || sessionId, question: payload.text || j.transcript || '', sources: j.sources || [], blocks: j.blocks || [], followups: j.followups, followupItems: j.followup_items || [], learningPath: j.learning_path || null, learningPathsArchive: j.learning_paths_archive || [], practiceStates: j.practice_states || {}, reviewItems: j.review_items || [], quizAnswer: j.quiz_answer, reasoningWhy: j.reasoning_why || '', reasoningMode: j.reasoning_mode || '', voiceSpeed: replyBaseSpeed, speechTiming: j.speech_timing || null, speechMeta: playMeta, canRegenerate: true, answerCacheHit: !!(j.answer_cache && j.answer_cache.hit), lesson: j.lesson || null, learning: j.learning || null, verifyLanguageAsk: j.verify_language_ask === true, verifyFailed: !!(j.verify && j.verify.failed === true), verifyNeedsCode: !!(j.verify && j.verify.needs_code === true), verifyInfo: j.verify || null });
+    const reveal = addAssistant(j.reply, j.audio_b64, j.reasoning_effort, j.quiz, j.diagram, j.diagram_job, { thought: thought, messageId: j.assistant_message_id, sessionId: j.session_id || sessionId, question: payload.text || j.transcript || '', sources: j.sources || [], blocks: j.blocks || [], followups: j.followups, followupItems: j.followup_items || [], learningPath: j.learning_path || null, learningPathsArchive: j.learning_paths_archive || [], practiceStates: j.practice_states || {}, reviewItems: j.review_items || [], quizAnswer: j.quiz_answer, reasoningWhy: j.reasoning_why || '', reasoningMode: j.reasoning_mode || '', voiceSpeed: replyBaseSpeed, speechTiming: j.speech_timing || null, speechMeta: playMeta, canRegenerate: true, answerCacheHit: !!(j.answer_cache && j.answer_cache.hit), lesson: j.lesson || null, learning: j.learning || null, companion: j.companion || null, verifyLanguageAsk: j.verify_language_ask === true, verifyFailed: !!(j.verify && j.verify.failed === true), verifyNeedsCode: !!(j.verify && j.verify.needs_code === true), verifyInfo: j.verify || null });
     if (regenRow && regenRow.parentNode) {
       const newRow = $('thread') ? $('thread').lastElementChild : null;
       if (newRow && newRow !== regenRow) { regenRow.parentNode.insertBefore(newRow, regenRow); }
@@ -14034,6 +14035,8 @@ function onTurnPersisted(j) {
   updateTopbarTitle();
   try { history.replaceState(null, '', '#chat=' + encodeURIComponent(sessionId)); } catch (e) {}
   loadHistorySessions();
+  syncCompanionPath(sessionId);
+  try { if (window.ZivoCompanion && typeof ZivoCompanion.refresh === 'function') ZivoCompanion.refresh(); } catch (e) {}
 }
 function stopActiveWork() {
   if (activeTurnId && inflight) {
@@ -14098,6 +14101,7 @@ async function openHistorySession(id, opts) {
   activeLearningPath = normalizeLearningPath(d.learning_path || null);
   activeLearningPathsArchive = Array.isArray(d.learning_paths_archive) ? d.learning_paths_archive.map(normalizeLearningPath).filter(Boolean) : [];
   learningPathMapOpen = false;
+  syncCompanionPath(d.session.id);
   messages.forEach(m => {
     if (!m || typeof m !== 'object') return;
     if (m.role === 'user') addUser(m.content || '', { attachments: m.attachments || [], dictation: m.dictation || null, contextRefs: Array.isArray(m.context_refs) ? m.context_refs : [], messageId: m.id, scroll: false });
@@ -14135,6 +14139,7 @@ function newChat() {
   activeLearningPath = null;
   activeLearningPathsArchive = [];
   learningPathMapOpen = false;
+  try { if (window.ZivoCompanion && typeof ZivoCompanion.onNewChat === 'function') ZivoCompanion.onNewChat(); } catch (e) {}
   try { prewarmCurrentSession(true); } catch (e) {}
   try { clearQueuedFollowup(); } catch (e) {}
   activeHistoryId = null; activeHistoryTitle = '';
@@ -18343,6 +18348,15 @@ function renderReviewRoom(body) {
   if (st.finished || st.index >= st.items.length) { body.appendChild(reviewCompletionBox()); return; }
   const item = st.items[st.index], total = st.items.length;
   body.appendChild(reviewProgressRow(item, st.index, total));
+  if (item.source_session_id) {
+    const originRow = wsNode('div', 'review-origin');
+    originRow.appendChild(wsNode('span', 'review-origin-label', item.topic ? ('From ' + item.topic) : 'From your lesson'));
+    originRow.appendChild(wsButton('Back to lesson', 'pg-btn is-sm', function () {
+      closeReviewOverlay(false);
+      if (typeof openHistorySession === 'function') openHistorySession(item.source_session_id, item.source_message_id ? { highlightMessageId: item.source_message_id } : undefined);
+    }, { ariaLabel: 'Back to the lesson this review came from' }));
+    body.appendChild(originRow);
+  }
   const card = wsNode('div', 'review-card');
   if (item.kind === 'flashcard') {
     const revealed = !!st.revealed;
@@ -18607,6 +18621,12 @@ function submitReviewQuiz(item, selected) {
     if (reviewState !== st) return;
     if (!res.ok || !res.d || !res.d.ok) throw new Error((res.d && res.d.error) || 'Could not check that answer');
     st.submitting = false; st.result = res.d; st.selected = selected; st.mastery = null;
+    try {
+      if (res.d.learning_path && res.d.origin && res.d.origin.session_id) {
+        if (window.ZivoCompanion && typeof ZivoCompanion.refresh === 'function') ZivoCompanion.refresh();
+        if (res.d.origin.session_id === sessionId) updateActiveLearningPath(res.d.learning_path, activeLearningPathsArchive, { sid: res.d.origin.session_id });
+      }
+    } catch (e) {}
     if (res.d.summary) { st.summary = res.d.summary; st.data = Object.assign({}, st.data || {}, { summary: res.d.summary }); updateReviewBadgeFromSummary(res.d.summary); }
     st.doneCount += 1; if (res.d.correct) st.correctCount += 1; else st.againCount += 1;
     renderReviewOverlay();
@@ -18625,6 +18645,12 @@ function markReviewKnown(item) {
     if (reviewState !== st) return;
     if (!res.ok || !res.d || !res.d.ok) throw new Error((res.d && res.d.error) || 'Could not skip that item');
     st.submitting = false; st.mastery = null; st.doneCount += 1; st.correctCount += 1;
+    try {
+      if (res.d.learning_path && res.d.origin && res.d.origin.session_id) {
+        if (window.ZivoCompanion && typeof ZivoCompanion.refresh === 'function') ZivoCompanion.refresh();
+        if (res.d.origin.session_id === sessionId) updateActiveLearningPath(res.d.learning_path, activeLearningPathsArchive, { sid: res.d.origin.session_id });
+      }
+    } catch (e) {}
     if (res.d.summary) { st.summary = res.d.summary; st.data = Object.assign({}, st.data || {}, { summary: res.d.summary }); updateReviewBadgeFromSummary(res.d.summary); }
     reviewAdvance();
   }).catch(function (e) {
@@ -18641,6 +18667,12 @@ function submitReviewGrade(item, grade) {
     if (reviewState !== st) return;
     if (!res.ok || !res.d || !res.d.ok) throw new Error((res.d && res.d.error) || 'Could not save that rating');
     st.gradesBusy = false; st.doneCount += 1; if (grade === 'again') st.againCount += 1; else st.correctCount += 1; st.mastery = null;
+    try {
+      if (res.d.learning_path && res.d.origin && res.d.origin.session_id) {
+        if (window.ZivoCompanion && typeof ZivoCompanion.refresh === 'function') ZivoCompanion.refresh();
+        if (res.d.origin.session_id === sessionId) updateActiveLearningPath(res.d.learning_path, activeLearningPathsArchive, { sid: res.d.origin.session_id });
+      }
+    } catch (e) {}
     if (res.d.summary) { st.summary = res.d.summary; st.data = Object.assign({}, st.data || {}, { summary: res.d.summary }); updateReviewBadgeFromSummary(res.d.summary); }
     reviewAdvance();
   }).catch(function (e) {
@@ -24849,6 +24881,11 @@ function todayPageRepick() {
   }).catch(function () { toast('Could not re-pick today\'s three.'); });
 }
 function startTodaySession() {
+  const snap = (window.ZivoCompanion && typeof ZivoCompanion.snapshot === 'function') ? ZivoCompanion.snapshot() : null;
+  if (snap && snap.last_session && snap.last_session.session_id && typeof openHistorySession === 'function') {
+    openHistorySession(snap.last_session.session_id);
+    return;
+  }
   const data = todayPageState.data || {};
   const due = Number(((data.digest || {}).due || {}).due_now || 0);
   if (due > 0 && typeof openReviewOverlay === 'function') { openReviewOverlay('review'); return; }
@@ -25020,6 +25057,7 @@ function renderTodayPage() {
   const jobsCard = wsNode('section', 'pg-card'); jobsCard.id = 'todayJobsCard';
   host.appendChild(jobsCard);
   richApply(host);
+  try { if (window.ZivoCompanion && typeof ZivoCompanion._mountToday === 'function') ZivoCompanion._mountToday(); } catch (e) {}
   loadTodayJobs();
 }
 const todayJobsState = {

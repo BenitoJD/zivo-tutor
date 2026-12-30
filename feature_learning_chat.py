@@ -30,7 +30,9 @@ from urllib.parse import parse_qs, urlparse
 
 import chat_learning
 import code_languages
+import companion
 import history_db
+import keep_learning
 import tutor_harness
 
 DEFAULT_MODES = ("explain", "lesson", "coach", "quiz", "homework", "socratic", "feynman", "exam", "spec")
@@ -440,6 +442,37 @@ def _session_path(sid: Optional[str]) -> Optional[Dict[str, Any]]:
             if isinstance(lp, dict):
                 return lp
     return None
+
+
+def _record_teachback_path(sid: Optional[str], topic: str, text: str) -> Optional[Dict[str, Any]]:
+    """Advance the active roadmap when a teach-back/explanation passes."""
+    if not sid:
+        return None
+    cur_path = keep_learning.normalize_path(_session_path(sid))
+    if cur_path is None:
+        return None
+    updated = keep_learning.record_assessment(
+        cur_path, correct=True, text=text or topic, topic_hint=topic or "",
+    )
+    if not updated:
+        return None
+    try:
+        history_db.update_session_meta(sid, {"learning_path": updated})
+    except Exception:
+        pass
+    try:
+        import tutor_app
+        with tutor_app.SESS_LOCK:
+            live = tutor_app.sessions.get(tutor_app._tkey(sid))
+            if live is not None:
+                live["learning_path"] = updated
+    except Exception:
+        pass
+    try:
+        companion.sync_last_session(sid, path=updated)
+    except Exception:
+        pass
+    return updated
 
 
 def _mastery() -> Optional[Dict[str, Any]]:
@@ -1911,7 +1944,16 @@ def _build_exit_ticket(state: Dict[str, Any], prefs: Dict[str, Any],
     if isinstance(existing, dict) and existing.get("lines"):
         lines = _str_list(existing.get("lines"), "lines", max_items=6, limit=220)
         if lines:
-            return {"lines": lines}
+            out = dict(existing)
+            out["title"] = out.get("title") or "Where we landed"
+            out["lines"] = lines
+            if not out.get("you_can_now"):
+                out["you_can_now"] = [lines[0]] if len(lines) > 0 else []
+            if not out.get("still_shaky"):
+                out["still_shaky"] = [lines[1]] if len(lines) > 1 else []
+            if not out.get("next_time"):
+                out["next_time"] = [lines[2]] if len(lines) > 2 else []
+            return out
     suggestions = _safe_call(getattr(chat_learning, "derive_suggestions", None), None, path, prefs, mastery)
     if isinstance(suggestions, dict):
         ticket = suggestions.get("exit_ticket")
@@ -1930,6 +1972,8 @@ def _build_exit_ticket(state: Dict[str, Any], prefs: Dict[str, Any],
     shaky = ""
     next_one = ""
     topic = _clean_text((path or {}).get("topic") or "", 80) if isinstance(path, dict) else ""
+    mastered_title = ""
+    covered_title = ""
     if isinstance(path, dict) and isinstance(path.get("items"), list):
         for it in path["items"]:
             if not isinstance(it, dict):
@@ -1938,27 +1982,40 @@ def _build_exit_ticket(state: Dict[str, Any], prefs: Dict[str, Any],
             if not title:
                 continue
             st = str(it.get("status") or "todo")
-            if st in ("mastered", "covered") and not can_now:
-                can_now = "You can now explain " + title + "."
-            elif st in ("needs_review", "in_progress") and not shaky:
-                shaky = "Still shaky: " + title + "."
+            if st == "mastered" and not mastered_title:
+                mastered_title = title
+            elif st in ("covered", "in_progress") and not covered_title:
+                covered_title = title
+            elif st == "needs_review" and not shaky:
+                shaky = "Worth another look: " + title + "."
             elif st == "todo" and not next_one:
                 next_one = "Next time start with " + title + "."
-    if not can_now:
+    if mastered_title:
+        can_now = "You can now explain " + mastered_title + "."
+    elif covered_title:
+        can_now = "We worked through " + covered_title + "."
+    else:
         things = state.get("three_things") if isinstance(state.get("three_things"), list) else []
         done = [ _three_text(x) for x in things if isinstance(x, dict) and x.get("done") ]
-        can_now = ("You can now explain " + done[0] + ".") if done and done[0] else (
-            "You can now explain " + (topic or "one idea from today") + "."
+        can_now = ("We worked through " + done[0] + ".") if done and done[0] else (
+            "We worked through " + (topic or "one idea from today") + "."
         )
     if not shaky:
-        shaky = "Still shaky: name one step you want to revisit."
+        shaky = "Nothing flagged yet. Name one part to revisit if it still feels wobbly."
     if not next_one:
         nxt = suggestions.get("next_steps") if isinstance(suggestions, dict) else None
         if isinstance(nxt, list) and nxt and isinstance(nxt[0], dict) and nxt[0].get("title"):
             next_one = "Next time start with " + _clean_text(nxt[0].get("title"), 80) + "."
         else:
             next_one = "Next time start with one short review of " + (topic or "today's idea") + "."
-    return {"lines": [can_now[:220], shaky[:220], next_one[:220]]}
+    return {
+        "title": "Where we landed",
+        "lines": [can_now[:220], shaky[:220], next_one[:220]],
+        "you_can_now": [can_now[:220]],
+        "still_shaky": [shaky[:220]],
+        "next_time": [next_one[:220]],
+        "saved": False,
+    }
 
 
 def _act_exit_get(handler: Any, data: Dict[str, Any], sid: Optional[str]) -> None:
@@ -1967,16 +2024,35 @@ def _act_exit_get(handler: Any, data: Dict[str, Any], sid: Optional[str]) -> Non
     path = _session_path(sid)
     mastery = _mastery() if sid else None
     ticket = _build_exit_ticket(state, prefs, path, mastery)
-    _finish(handler, sid, state, prefs, {"ticket": ticket, "lines": ticket.get("lines") or []}, save=False)
+    _finish(handler, sid, state, prefs, {
+        "ticket": ticket, "lines": ticket.get("lines") or [],
+        "can_now": ticket.get("you_can_now") or [], "still_shaky": ticket.get("still_shaky") or [],
+        "next_time": ticket.get("next_time") or [],
+    }, save=False)
 
 
 def _act_exit_save(handler: Any, data: Dict[str, Any], sid: Optional[str]) -> None:
     lines = _str_list(data.get("lines"), "lines", required=True, max_items=5, limit=220)
     state = _load_state(sid)
-    ticket = {"title": "Where we landed", "lines": lines, "saved": True, "at": _now_iso()}
+    ticket = {
+        "title": "Where we landed", "lines": lines, "saved": True, "at": _now_iso(),
+        "you_can_now": [lines[0]] if len(lines) > 0 else [],
+        "still_shaky": [lines[1]] if len(lines) > 1 else [],
+        "next_time": [lines[2]] if len(lines) > 2 else [],
+    }
     state["exit_ticket"] = ticket
     prefs = _load_prefs()
-    _finish(handler, sid, state, prefs, {"ticket": ticket, "lines": lines}, include_state=True)
+    companion_snap = None
+    if sid:
+        try:
+            companion.record_bookmark(sid, state=state, prefs=prefs, ticket=ticket, lines=lines)
+            companion_snap = companion.build_snapshot(sid)
+        except Exception:
+            pass
+    body = {"ticket": ticket, "lines": lines}
+    if companion_snap is not None:
+        body["companion"] = companion_snap
+    _finish(handler, sid, state, prefs, body, include_state=True)
 
 
 def _act_rough_choice(handler: Any, data: Dict[str, Any], sid: Optional[str]) -> None:
@@ -2018,6 +2094,11 @@ def _act_park_add(handler: Any, data: Dict[str, Any], sid: Optional[str]) -> Non
     item = {"id": pid, "question": question, "why": why, "at": _now_iso()}
     parked.append(item)
     state["parked"] = parked[-30:]
+    try:
+        companion.handle_action({"action": "park", "id": pid, "question": question,
+                                 "source": "chat", "session_id": sid or ""})
+    except Exception:
+        pass
     prefs = _load_prefs()
     _finish(handler, sid, state, prefs, {"id": pid, "parked": state["parked"], "item": item}, include_state=True)
 
@@ -2069,6 +2150,12 @@ def _act_park_action(handler: Any, data: Dict[str, Any], sid: Optional[str]) -> 
     if found is None:
         raise LookupError("parked question not found")
     state["parked"] = remaining
+    try:
+        if action in ("done", "dismiss", "answer"):
+            companion.handle_action({"action": "park_action", "id": pid,
+                                     "op": "done" if action == "answer" else action})
+    except Exception:
+        pass
     prefs = _load_prefs()
     body: Dict[str, Any] = {"id": pid, "action": action, "parked": remaining}
     if action == "answer":
@@ -2189,12 +2276,26 @@ def _act_teachback(handler: Any, data: Dict[str, Any], sid: Optional[str]) -> No
         else:
             prefs = _load_prefs()
     state = _save_state(sid, state)
+    updated_path = None
+    if score >= 70:
+        try:
+            updated_path = _record_teachback_path(sid, topic, text)
+            self_note = {"session_id": sid or "", "message_id": mid or "", "topic": topic,
+                         "title": _clean_text(lesson.get("objective") or topic, 140),
+                         "status": "solid", "quote": _clean_text(text, 180)}
+            companion.handle_action({"action": "self_assess", **self_note})
+            companion.sync_last_session(sid, state=state, prefs=prefs,
+                                        path=updated_path or _session_path(sid), lesson=lesson)
+        except Exception:
+            pass
     body = {"ok": True}
     body.update(result)
     body["proof_awarded"] = proof_awarded
     if proof:
         body["proof"] = proof
     body["topic"] = topic
+    if updated_path is not None:
+        body["learning_path"] = updated_path
     handler._send(200, body)
 
 

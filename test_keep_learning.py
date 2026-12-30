@@ -224,10 +224,49 @@ class KeepLearningEngineTests(unittest.TestCase):
         self.assertEqual(path['summary']['covered'], 0)
         self.assertEqual(path['summary']['remaining'], 7)
 
+    def test_roadmap_items_are_unlimited(self):
+        # Init can carry far more than the old 10/12-item cap.
+        items = [{'id': 'topic-%02d' % i, 'title': 'Subtopic %02d' % i, 'status': 'todo'}
+                 for i in range(1, 31)]
+        block, err = keep_learning.normalize_path_block({
+            'topic': 'Indian independence', 'action': 'init', 'items': items,
+        })
+        self.assertIsNone(err)
+        path, arch = keep_learning.apply_turn(None, [], block, turn_index=1)
+        self.assertEqual(len(path['items']), 30)
+        self.assertEqual(path['summary']['total'], 30)
+        # Update can add many items in one turn and user add_item never hits a cap.
+        add = [{'id': 'extra-%02d' % i, 'title': 'Extra subtopic %02d' % i, 'status': 'todo'}
+               for i in range(1, 16)]
+        upd, err = keep_learning.normalize_path_block({
+            'topic': 'Indian independence', 'action': 'update', 'add': add,
+        })
+        self.assertIsNone(err)
+        self.assertEqual(len(upd['add']), 15)
+        path, arch = keep_learning.apply_turn(path, arch, upd, turn_index=2)
+        self.assertEqual(len(path['items']), 45)
+        for i in range(1, 20):
+            path, arch = keep_learning.apply_user_action(path, arch, 'add_item', {'title': 'Manual subtopic %02d' % i})
+        self.assertEqual(len(path['items']), 64)
+        # Very large PATH JSON is parsed instead of rejected by a fixed size cap.
+        big = {
+            'topic': 'Big topic', 'action': 'init',
+            'items': [{'id': 'step-%02d' % i, 'title': 'A sufficiently long subtopic title number %02d' % i,
+                       'prompt': 'Walk me through subtopic %02d in detail, with a concrete example and one check.' % i,
+                       'status': 'todo'} for i in range(1, 80)],
+        }
+        raw = '[[PATH]]' + json.dumps(big) + '[[/PATH]]'
+        self.assertGreater(len(json.dumps(big)), 8000)
+        parsed, issues = learning_blocks.parse_blocks_with_issues(raw)
+        self.assertIsNotNone(parsed.get('learning_path'), issues)
+        self.assertEqual(len(parsed['learning_path']['items']), 79)
+        self.assertEqual(parsed.get('text'), '')
+
     def test_build_context_empty_and_active(self):
         empty_ctx = keep_learning.build_context(None)
         self.assertIn('[[PATH]]', empty_ctx)
-        self.assertIn('6-10 ordered subtopics', empty_ctx)
+        self.assertIn('as many ordered subtopics as needed', empty_ctx)
+        self.assertNotIn('6-10 ordered subtopics', empty_ctx)
         block, _ = keep_learning.normalize_path_block(_photo_init())
         path, _ = keep_learning.apply_turn(None, [], block, turn_index=1)
         active_ctx = keep_learning.build_context(path, clicked_item_id='structure')

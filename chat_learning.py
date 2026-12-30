@@ -1355,6 +1355,12 @@ def normalize_prefs(raw: Any) -> Dict[str, Any]:
     out['postcards'] = copy.deepcopy(postcards)
     out['recent_postcards'] = copy.deepcopy(postcards)
     out['tricky_words'] = _clean_list(d.get('tricky_words'), _MAX_TRICKY, 60, dedupe=True)
+    try:
+        import companion
+        out['companion'] = companion.normalize_companion(d.get('companion'))
+    except Exception:
+        raw_comp = d.get('companion')
+        out['companion'] = copy.deepcopy(raw_comp) if isinstance(raw_comp, dict) else {}
     return out
 
 
@@ -1364,6 +1370,7 @@ _STATE_DEFAULTS: Dict[str, Any] = {
     'parked': [],
     'energy': '',
     'exit_ticket': {},
+    'self_assessment': {},
     'block': {},
     'rough_patch': None,
     'recall': None,
@@ -1645,6 +1652,17 @@ def normalize_state(raw: Any) -> Dict[str, Any]:
     energy = _clean_text(raw.get('energy') or '', 20).lower()
     out['energy'] = energy if energy in _ENERGY_VALUES else ''
     out['exit_ticket'] = _normalize_exit_ticket(raw.get('exit_ticket'))
+    sa_raw = raw.get('self_assessment')
+    if isinstance(sa_raw, dict) and sa_raw:
+        sa_status = _clean_text(sa_raw.get('status') or '', 16).lower()
+        out['self_assessment'] = {
+            'status': sa_status if sa_status in ('solid', 'not_yet', 'unsure') else '',
+            'item_id': _clean_text(sa_raw.get('item_id') or '', 60),
+            'message_id': _clean_text(sa_raw.get('message_id') or '', 40),
+            'topic': _clean_text(sa_raw.get('topic') or '', 100),
+            'title': _clean_text(sa_raw.get('title') or '', 140),
+            'at': _clean_text(sa_raw.get('at') or '', 40),
+        }
     out['block'] = _normalize_block(raw.get('block'))
     out['rough_patch'] = _normalize_rough_patch(raw.get('rough_patch'))
     out['recall'] = _normalize_recall(raw.get('recall'))
@@ -1887,7 +1905,7 @@ def _normalize_path_safe(path: Any) -> Optional[Dict[str, Any]]:
     if not topic or not isinstance(items_raw, list):
         return None
     items = []
-    for idx, entry in enumerate(items_raw[:12], 1):
+    for idx, entry in enumerate(items_raw, 1):
         if isinstance(entry, str):
             entry = {'title': entry}
         if not isinstance(entry, dict):
@@ -2119,7 +2137,7 @@ def derive_suggestions(path: Any, prefs: Any, mastery: Any = None) -> Dict[str, 
         if cur is not None:
             new_prompt = _clean_text(cur.get('prompt') or ('Teach me ' + str(cur.get('title') or 'this idea') + '.'), 240)
     if not new_prompt:
-        new_prompt = 'Teach me ' + (topic or "today's idea") + ' with one clear visual and one worked example.'
+        new_prompt = 'Teach me ' + (topic or "today's idea") + ' with one clear explanation and one worked example.'
     block = {
         'title': _clean_text('One Block: ' + (topic or "today's learning"), 120),
         'minutes': 15,
@@ -2132,6 +2150,7 @@ def derive_suggestions(path: Any, prefs: Any, mastery: Any = None) -> Dict[str, 
     }
 
     can_title = ''
+    can_covered_only = False
     if norm_path:
         items = norm_path.get('items') if isinstance(norm_path.get('items'), list) else []
         mastered = [it for it in items if it.get('status') == 'mastered']
@@ -2139,6 +2158,7 @@ def derive_suggestions(path: Any, prefs: Any, mastery: Any = None) -> Dict[str, 
         pick = (mastered or covered or items or [None])[0]
         if isinstance(pick, dict):
             can_title = _clean_text(pick.get('title') or '', 100)
+            can_covered_only = bool(covered and not mastered)
     if not can_title:
         can_title = topic or 'the main idea'
     shaky_title = ''
@@ -2154,7 +2174,7 @@ def derive_suggestions(path: Any, prefs: Any, mastery: Any = None) -> Dict[str, 
     else:
         shaky_line = 'Still shaky: name one idea you want to check next time.'
     next_prompt = next_steps[0]['prompt'] if next_steps else ('Revisit ' + (shaky_title or topic or 'one idea') + ' with a fresh example.')
-    line_can = 'You can now explain ' + can_title + ' in your own words.'
+    line_can = ('We worked through ' + can_title + '.') if can_covered_only else ('You can now explain ' + can_title + ' in your own words.')
     line_shaky = shaky_line
     line_next = 'Next time start with: ' + _clean_text(next_prompt, 200)
     exit_ticket = {
@@ -2592,8 +2612,8 @@ def state_public(state: Any, prefs: Any, session_id: Any, path: Any = None, mast
 
 
 _MODE_INSTRUCTIONS: Dict[str, str] = {
-    'explain': 'Explain first with one clear visual, then one short check. Teach before answering; never dump a final answer before an attempt.',
-    'lesson': 'Run the full Lesson Contract: short objective, concise teach with visual, one check, teach-back invite and one LESSON block.',
+    'explain': 'Explain clearly in plain text first; add a visual only when it genuinely makes the idea easier to understand, then one short check. Teach before answering; never dump a final answer before an attempt.',
+    'lesson': 'Run the full Lesson Contract: short objective, concise teach, one check, teach-back invite and one LESSON block.',
     'coach': 'Learner solves, you hint. Use the one-step board: check one typed step at a time, offer hint rungs only and never give the full solution unless the learner says they are stuck.',
     'quiz': 'Ask one retrieval question at a time. Wait for an attempt, then give specific feedback and explain the reasoning.',
     'homework': 'Coach flow: ask what the learner tried, give one hint rung, check one step, then offer a twin problem. Keep the full solution behind a deliberate reveal.',
@@ -2663,7 +2683,7 @@ def _action_requests(user_text: Any) -> List[Dict[str, str]]:
 def _autopilot_instruction(style: str) -> str:
     s = str(style or '').lower()
     if s == 'visual':
-        return 'Lead with a diagram or visual anchor, then a short caption.'
+        return 'Use a visual only when it genuinely makes the idea clearer; otherwise lead with one concrete everyday analogy and a plain-text explanation.'
     if s == 'exam-shaped':
         return 'Frame with command words, mark-scheme verbs and a concise model answer.'
     if s == 'socratic':
@@ -4212,7 +4232,7 @@ def course_forge(path: Any, prefs: Any, topic: str = '', state: Any = None) -> D
                 break
     if not lessons:
         generic = [
-            ('Overview', 'Give me the big picture of {t} with one clear visual.'),
+            ('Overview', 'Give me the big picture of {t}.'),
             ('Core ideas', 'Teach me the core ideas of {t} step by step.'),
             ('Worked example', 'Work through a worked example of {t} and check each step with me.'),
             ('Common traps', 'Show me the common mistakes in {t} and how to catch them.'),
@@ -4453,7 +4473,7 @@ def class_digest(prefs: Any, class_id: Any) -> str:
     if top:
         bits = ['%s (%d student%s)' % (m['weak'], m['count'], '' if m['count'] == 1 else 's') for m in top]
         parts.append('Focus next: ' + ', '.join(bits) + '.')
-        parts.append('Try a 2-question re-teach on ' + top[0]['weak'] + ' with one visual example.')
+        parts.append('Try a 2-question re-teach on ' + top[0]['weak'] + ' with one concrete example.')
     else:
         parts.append('No class-wide weak spot recorded yet.')
     parts.append('This digest summarizes mastery only and never includes chat transcripts.')
@@ -4570,7 +4590,7 @@ def tutor_protocol_plan(question: Any, mode: Any = 'lesson', topic: Any = '') ->
     objective = _clean_text('Explain and apply: ' + core, 200)
     steps = [
         'Ask what the learner already thinks about ' + core + '.',
-        'Show one clear visual that makes the main idea visible.',
+        'Teach the idea clearly in plain text with one concrete example; add a visual only if it is genuinely needed.',
         'Teach the idea in short steps with one concrete worked example.',
         'Pause for a quick check before revealing the final answer.',
         'Invite a 60-second teach-back and name one next step.',

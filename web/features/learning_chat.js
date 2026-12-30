@@ -11,12 +11,12 @@
   var ZL = { __zlInstalled: true };
   var MODES = ['explain', 'lesson', 'coach', 'quiz', 'homework', 'socratic', 'feynman', 'exam'];
   var MODE_LABELS = {
-    explain: 'Explain', lesson: 'Lesson', coach: 'Coach me', quiz: 'Quiz me',
-    homework: 'Homework help', socratic: 'Socratic', feynman: 'Feynman', exam: 'Exam sprint'
+    explain: 'Explain', lesson: 'Guided lesson', coach: 'Coach me', quiz: 'Quiz me',
+    homework: 'Homework help', socratic: 'Ask me step by step', feynman: 'Explain it simply', exam: 'Exam practice'
   };
   var MODE_SHORT = {
     explain: 'Explain', lesson: 'Lesson', coach: 'Coach', quiz: 'Quiz',
-    homework: 'Homework', socratic: 'Socratic', feynman: 'Feynman', exam: 'Exam'
+    homework: 'Homework', socratic: 'Socratic', feynman: 'Simple', exam: 'Exam'
   };
   var MODE_HINTS = {
     explain: 'Clear explanation first, then one quick check.',
@@ -25,7 +25,7 @@
     quiz: 'One question at a time. No answer dumping.',
     homework: 'You try first, I coach the next step.',
     socratic: 'I ask, you reason it out.',
-    feynman: 'You teach it simply, I spot the gaps.',
+    feynman: 'You explain it simply, I spot the gaps.',
     exam: 'Exam wording, mark scheme, timed practice.'
   };
   var STILL_FUZZY = [
@@ -414,11 +414,14 @@
   function rowMessageId(row) {
     return (row && row.dataset && row.dataset.messageId) ? row.dataset.messageId : '';
   }
-  function ask(text) {
+  function ask(text, itemId) {
     var t = String(text == null ? '' : text).trim();
     if (!t) return;
     try {
-      if (typeof window.askFollowUp === 'function') { window.askFollowUp(t); return; }
+      if (typeof window.askFollowUp === 'function') {
+        window.askFollowUp(t, itemId ? { learningPathItemId: String(itemId) } : undefined);
+        return;
+      }
     } catch (e) {}
     try {
       var inp = composerInput();
@@ -426,7 +429,10 @@
         inp.value = t;
         inp.dispatchEvent(new Event('input', { bubbles: true }));
       }
-      if (typeof window.submitFromInput === 'function') { window.submitFromInput(); return; }
+      if (typeof window.submitFromInput === 'function') {
+        window.submitFromInput(itemId ? { learningPathItemId: String(itemId) } : undefined);
+        return;
+      }
       var sb = document.getElementById('sendBtn');
       if (sb && !sb.disabled) sb.click();
     } catch (e) {}
@@ -974,7 +980,7 @@
     var mapBtn = btn(mapLabel, 'zl-chip zl-chip-btn', function () { openMindscape(); }, { ariaLabel: 'Open knowledge map' });
     mapBtn.id = 'zl-map-chip';
     row.appendChild(mapBtn);
-    var wrapBtn = btn('Wrap up', 'zl-chip zl-chip-btn', function () { openWrapUp(); }, { ariaLabel: 'Wrap up this session and get an exit ticket', id: 'zl-wrap-btn' });
+    var wrapBtn = btn('Bookmark', 'zl-chip zl-chip-btn', function () { openWrapUp(); }, { ariaLabel: 'Leave a bookmark for where we landed', id: 'zl-wrap-btn' });
     row.appendChild(wrapBtn);
     row.appendChild(btn('Exit', 'zl-chip zl-chip-btn', function () {
       if (currentMode() === 'explain') { toast('Already in Explain mode'); return; }
@@ -1041,7 +1047,7 @@
       if (window.ZivoVerify && typeof window.ZivoVerify.startCodeSense === 'function') {
         pop.appendChild(menuItem('Code Sense (5 min)', function () { window.ZivoVerify.startCodeSense(); }));
       }
-      pop.appendChild(menuItem('Wrap up', function () { openWrapUp(); }));
+      pop.appendChild(menuItem('Bookmark', function () { openWrapUp(); }));
       pop.appendChild(menuItem('Exam radar', function () { openSpecModal(); }));
       pop.appendChild(menuItem('Mindscape map', function () { openMindscape(); }));
       pop.appendChild(menuItem('Proofs and passport', function () { openProofs(); }));
@@ -1516,16 +1522,17 @@
   function openWrapUp() {
     closePopover();
     var wrap = el('div', 'zl-form');
-    wrap.appendChild(el('p', 'zl-card-text', 'Building your exit ticket...'));
-    var ctx = openModal({ title: 'Wrap up', kicker: 'Exit ticket - where we landed', body: wrap });
+    wrap.appendChild(el('p', 'zl-card-text', 'Building your bookmark...'));
+    var ctx = openModal({ title: 'Leave a bookmark', kicker: 'Where we landed', body: wrap });
     api('exit_get', {}).then(function (d) {
       if (modalCtx !== ctx) return;
       wrap.textContent = '';
       var vals = ticketFields(d);
+      wrap.appendChild(el('p', 'zl-card-text', 'A short note for your future self. Edit anything, or save as it is.'));
       var fields = [
-        { label: 'You can now', value: vals[0], placeholder: 'One thing you can explain or do' },
-        { label: 'Still shaky', value: vals[1], placeholder: 'One thing that is still wobbly' },
-        { label: 'Next time start with...', value: vals[2], placeholder: 'One thing worth revisiting first' }
+        { label: 'What we covered', value: vals[0], placeholder: 'One thing we worked through' },
+        { label: 'Your words / still wobbly', value: vals[1], placeholder: 'Something to revisit, if anything' },
+        { label: 'Next time', value: vals[2], placeholder: 'What to start with next time' }
       ];
       var inputs = [];
       fields.forEach(function (f) {
@@ -1542,16 +1549,17 @@
       var status = el('p', 'zl-form-status', '');
       wrap.appendChild(status);
       var row = el('div', 'zl-actions-row');
-      row.appendChild(btn('Save exit ticket', 'zl-btn is-primary', function (ev, b) {
+      row.appendChild(btn('Save for next time', 'zl-btn is-primary', function (ev, b) {
         var lines = inputs.map(function (x) { return x.value.trim(); });
         if (!lines.some(Boolean)) { status.textContent = 'Fill in at least one line first.'; return; }
         markBusy(b, true, 'Saving...');
         api('exit_save', { lines: lines }).then(function (res) {
           markBusy(b, false);
-          if (res && res.ok === false) { status.textContent = errText(res, 'Could not save your ticket.'); return; }
-          status.textContent = 'Saved. Your next step is ready.';
-          toast('Exit ticket saved');
+          if (res && res.ok === false) { status.textContent = errText(res, 'Could not save your bookmark.'); return; }
+          status.textContent = 'Saved for next time. Zivo will remember where you stopped.';
+          toast('Saved for next time');
           refreshState();
+          try { if (window.ZivoCompanion && typeof ZivoCompanion.refresh === 'function') ZivoCompanion.refresh(); } catch (e) {}
           var closeB = btn('Done', 'zl-btn', function () { ctx.close(); });
           row.textContent = '';
           row.appendChild(closeB);
@@ -1766,7 +1774,7 @@
     ctx.onClose = function () { try { unsub(); } catch (e) {} if (typeof origClose === 'function') origClose(); };
   }
 
-  /* -- Reply mounting and lesson card --------------------------------- */
+  /* Reply mounting and lesson card --------------------------------- */
   function ensureToolbar(row) {
     if (!row) return null;
     var acts = row.querySelector('.reply-actions');
@@ -1792,29 +1800,36 @@
     row._zlHintBox = null;
     row._zlHintState = null;
     if (lesson && typeof lesson === 'object') {
+      row.classList.add('has-zl-lesson');
+      var practiceDup = row.querySelector('.reply-practice');
+      if (practiceDup && practiceDup.parentNode) practiceDup.remove();
+      // "Your turn" comes first so the learner tries the idea before navigation or closing.
+      var inlineHost = el('div', 'zl-inline-host');
+      try { renderInlineCards(inlineHost, row, lesson); } catch (e) {}
+      if (inlineHost.children.length) {
+        var tryCard = el('div', 'zl-try-host zl-try-card');
+        tryCard.setAttribute('data-zl-try', '');
+        var tryHead = el('div', 'zl-try-head');
+        tryHead.appendChild(el('span', 'zl-kicker', 'Your turn'));
+        tryHead.appendChild(el('span', 'zl-try-sub', 'One small check \u2014 no pressure.'));
+        tryCard.append(tryHead, inlineHost);
+        wrap.appendChild(tryCard);
+      }
+      // The closing note stays last: Today's idea, take this with you / In your words, one next move.
       var card = el('div', 'zl-card zl-lesson');
       var obj = safeText(lesson.objective || '', 240);
       if (obj) {
         var objEl = el('div', 'zl-objective');
-        objEl.appendChild(el('span', 'zl-kicker', 'Objective'));
+        objEl.appendChild(el('span', 'zl-kicker', 'Today\'s idea'));
         objEl.appendChild(el('span', 'zl-objective-text', obj));
         card.appendChild(objEl);
       }
-      var inlineHost = el('div', 'zl-inline-host');
-      try { renderInlineCards(inlineHost, row, lesson); } catch (e) {}
-      if (inlineHost.children.length) card.appendChild(inlineHost);
       try {
-        var footer = buildKnowFooter(row, lesson);
-        if (footer) card.appendChild(footer);
+        var closing = buildKnowFooter(row, lesson);
+        if (closing) card.appendChild(closing);
       } catch (e) {}
-      var chipRow = el('div', 'zl-card-chips');
-      var stuckBtn = btn("I'm stuck, show me", 'zl-chip zl-chip-btn', function (ev, b) { showStuck(row, lesson, b); }, { ariaLabel: "I'm stuck, show me the first step" });
-      chipRow.appendChild(stuckBtn);
-      chipRow.appendChild(btn('Why this?', 'zl-link-btn zl-why-link', function (ev, b) { showWhy(b, row, lesson); }, { ariaLabel: 'Why this? See what Zivo used' }));
-      card.appendChild(chipRow);
+      try { card.appendChild(buildPrimaryStrip(row, lesson)); } catch (e) {}
       wrap.appendChild(card);
-      var primary = buildPrimaryStrip(row, lesson);
-      wrap.appendChild(primary);
     } else {
       var primaryNo = buildPrimaryStrip(row, null);
       wrap.appendChild(primaryNo);
@@ -1825,63 +1840,200 @@
     row._zlHintBox = hintBox;
     wrap.hidden = false;
   }
+  function lessonKeyPoints(lesson) {
+    var out = [];
+    var seen = {};
+    function addList(list) {
+      if (!Array.isArray(list)) return;
+      list.forEach(function (x) {
+        var s = safeText(x, 140);
+        if (!s || seen[s.toLowerCase()]) return;
+        seen[s.toLowerCase()] = true;
+        out.push(s);
+      });
+    }
+    if (lesson && typeof lesson === 'object') {
+      addList(lesson.key_points);
+      if (lesson.teach_back && typeof lesson.teach_back === 'object') addList(lesson.teach_back.key_points);
+      if (lesson.transfer && typeof lesson.transfer === 'object') addList(lesson.transfer.key_points);
+      if (lesson.remember && typeof lesson.remember === 'object' && lesson.remember.answer) addList([lesson.remember.answer]);
+    }
+    return out.slice(0, 3);
+  }
   function buildKnowFooter(row, lesson) {
-    var know = [];
-    if (lesson && Array.isArray(lesson.key_points)) {
-      know = lesson.key_points.map(function (x) { return safeText(x, 120); }).filter(Boolean).slice(0, 3);
-    }
-    if (!know.length && lesson && lesson.objective) know = [safeText(lesson.objective, 160)];
-    if (!know.length && lesson && lesson.remember && lesson.remember.answer) know = [safeText(lesson.remember.answer, 160)];
-    var shaky = [];
-    if (lesson && lesson.misconception && lesson.misconception.wrong) shaky.push('Watch out: ' + safeText(lesson.misconception.wrong, 120));
-    var mis = state && state.misconceptions;
-    if (Array.isArray(mis)) {
-      mis.slice(0, 2).forEach(function (m) {
-        var text = typeof m === 'string' ? m : safeText(m && (m.wrong || m.label || m.topic || m.text) || '', 120);
-        if (text) shaky.push(text);
-      });
-    } else if (mis && typeof mis === 'object') {
-      Object.keys(mis).slice(0, 2).forEach(function (k) {
-        var m = mis[k];
-        var text = typeof m === 'string' ? m : safeText(m && (m.wrong || m.label || m.text) || k, 120);
-        if (text) shaky.push(text);
-      });
-    }
-    var tw = state && Array.isArray(state.tricky_words) ? state.tricky_words.slice(0, 3).map(function (w) { return typeof w === 'string' ? w : safeText(w && (w.word || w.text) || '', 30); }).filter(Boolean) : [];
-    if (tw.length) shaky.push('Tricky words: ' + tw.join(', '));
-    shaky = shaky.slice(0, 3);
-    if (!know.length && !shaky.length) return null;
-    var f = el('div', 'zl-know-footer');
-    function col(label, items, cls) {
-      var c = el('div', 'zl-know-col ' + cls);
-      c.appendChild(el('span', 'zl-know-label', label));
-      if (items.length) {
-        var ul = el('ul', 'zl-know-list');
-        items.forEach(function (it) { ul.appendChild(el('li', '', it)); });
-        c.appendChild(ul);
-      } else {
-        c.appendChild(el('span', 'zl-know-empty', cls === 'is-know' ? 'Check it with a teach-back.' : 'Nothing flagged yet.'));
+    var closing = el('div', 'zl-closing');
+    closing.setAttribute('data-zl-closing', '');
+    var proof = row && row._zlProof ? row._zlProof : null;
+    var objective = lesson && lesson.objective ? safeText(lesson.objective, 220) : '';
+    if (proof && proof.quote) {
+      closing.appendChild(el('div', 'zl-closing-label', 'In your words'));
+      var quote = el('blockquote', 'zl-in-your-words', '\u201c' + safeText(proof.quote, 180) + '\u201d');
+      quote.setAttribute('aria-label', 'Your explanation, saved to proofs');
+      closing.appendChild(quote);
+      closing.appendChild(el('div', 'zl-in-your-words-rule'));
+      closing.appendChild(el('span', 'zl-proof-stamp', 'Proved' + (proof.date ? ' \u00b7 ' + safeText(proof.date, 20) : '')));
+    } else {
+      closing.appendChild(el('div', 'zl-closing-label', 'Take this with you'));
+      var line = el('p', 'zl-card-text');
+      line.textContent = objective ? ('We worked through ' + objective + '.') : 'We worked through one idea together.';
+      closing.appendChild(line);
+      var know = lessonKeyPoints(lesson);
+      var shaky = [];
+      if (lesson && lesson.misconception && typeof lesson.misconception === 'object' && lesson.misconception.wrong) {
+        shaky.push('Watch out: ' + safeText(lesson.misconception.wrong, 140));
       }
-      return c;
+      if (row && row._zlSelfAssess && row._zlSelfAssess.status === 'not_yet') {
+        shaky.push('You marked this as not yet solid.');
+      }
+      if (know.length || shaky.length) {
+        var f = el('div', 'zl-know-footer');
+        function col(label, items, cls, emptyText) {
+          var c = el('div', 'zl-know-col ' + cls);
+          c.appendChild(el('span', 'zl-know-label', label));
+          if (items.length) {
+            var ul = el('ul', 'zl-know-list');
+            items.forEach(function (it) { ul.appendChild(el('li', '', it)); });
+            c.appendChild(ul);
+          } else {
+            c.appendChild(el('span', 'zl-know-empty', emptyText));
+          }
+          return c;
+        }
+        f.appendChild(col('Keep in mind', know, 'is-know', 'One idea to carry forward.'));
+        f.appendChild(col('Still wobbly', shaky, 'is-shaky', 'Nothing shaky so far.'));
+        closing.appendChild(f);
+      }
     }
-    f.appendChild(col('You now know', know, 'is-know'));
-    f.appendChild(col('Still shaky', shaky, 'is-shaky'));
-    return f;
+    // One-tap self-assessment: honest memory input, not a verdict.
+    var assess = row && row._zlSelfAssess ? row._zlSelfAssess : null;
+    var assessRow = el('div', 'zl-self-assess');
+    if (assess && assess.status) {
+      var doneLabel = assess.status === 'solid' ? 'Feels solid' : (assess.status === 'not_yet' ? 'Not yet' : 'Not sure yet');
+      assessRow.appendChild(el('span', 'zl-self-assess-done', 'Saved: ' + doneLabel));
+    } else {
+      assessRow.appendChild(el('span', 'zl-self-assess-label', 'Still wobbly?'));
+      [['solid', 'Feels solid'], ['not_yet', 'Not yet'], ['unsure', 'Not sure yet']].forEach(function (pair) {
+        var b = btn(pair[1], 'zl-self-assess-btn', function () {
+          if (assessRow._zlBusy) return;
+          assessRow._zlBusy = true;
+          var payload = {
+            session_id: typeof sid === 'function' ? sid() : (typeof sessionId === 'string' ? sessionId : ''),
+            message_id: rowMessageId(row),
+            topic: objective,
+            title: objective,
+            item_id: row && row._zlOpts && row._zlOpts.learningPathItemId ? row._zlOpts.learningPathItemId : '',
+            status: pair[0]
+          };
+          row._zlSelfAssess = { status: pair[0], title: objective };
+          var call = (window.ZivoCompanion && typeof window.ZivoCompanion.selfAssess === 'function')
+            ? window.ZivoCompanion.selfAssess(payload)
+            : api('teachback', {}).then(function () { return {}; });
+          Promise.resolve(call).then(function () {
+            assessRow._zlBusy = false;
+            try { renderLessonForRow(row); } catch (e) {}
+          });
+        });
+        assessRow.appendChild(b);
+      });
+      var keepWarmBtn = btn('Keep this warm', 'zl-self-assess-btn zl-keep-warm', function (ev, b) {
+        if (!b || b.disabled) return;
+        b.disabled = true;
+        b.textContent = 'Kept warm';
+        try {
+          if (window.ZivoCompanion && typeof ZivoCompanion.keepWarm === 'function') {
+            ZivoCompanion.keepWarm({
+              topic: objective || 'this idea',
+              title: objective || 'this idea',
+              prompt: objective ? ('Quiz me on ' + objective + ' with one fresh question.') : 'Quiz me on this idea with one fresh question.',
+              item_id: row && row._zlOpts && row._zlOpts.learningPathItemId ? row._zlOpts.learningPathItemId : '',
+              session_id: typeof sid === 'function' ? sid() : (typeof sessionId === 'string' ? sessionId : '')
+            }).then(function (d) {
+              if (d && d.ok !== false) toast('I will keep this warm for later');
+              else { b.disabled = false; b.textContent = 'Keep this warm'; }
+            });
+          }
+        } catch (e) { b.disabled = false; b.textContent = 'Keep this warm'; }
+      }, { ariaLabel: 'Keep this idea warm and offer a short review later' });
+      assessRow.appendChild(keepWarmBtn);
+    }
+    closing.appendChild(assessRow);
+    return closing;
+  }
+  function localHandoff(row, lesson) {
+    var server = row && row._zlCompanion && row._zlCompanion.handoff ? row._zlCompanion.handoff : null;
+    if (server && server.primary) return server;
+    var primary = null, secondary = null;
+    var lessonObj = lesson && typeof lesson === 'object' ? lesson : {};
+    var hasCheck = ['cloze', 'pretest', 'predict', 'prereq', 'recall', 'transfer', 'remember', 'board', 'fading', 'rung', 'visual'].some(function (k) { return lessonObj[k]; });
+    if (hasCheck) primary = { label: 'Try the check', action: 'focus-check' };
+    else if (lessonObj.teach_back) primary = { label: 'Explain it back', action: 'teachback' };
+    else if (document.querySelector('#thread .msg.ai:last-child .quiz')) primary = { label: 'Try the quick check', action: 'focus-quiz' };
+    var lp = (typeof activeLearningPath !== 'undefined' && activeLearningPath) ? activeLearningPath : null;
+    if (!primary && lp && Array.isArray(lp.next_steps) && lp.next_steps[0]) {
+      var st = lp.next_steps[0];
+      primary = { label: 'Continue: ' + safeText(st.title || 'next step', 60), action: 'path-next', title: st.title || '', prompt: st.prompt || '', item_id: st.id || '' };
+    }
+    if (!primary) primary = { label: 'Try one new example', action: 'example' };
+    if ((primary.action === 'teachback' || primary.action === 'focus-check' || primary.action === 'focus-quiz') && lp && Array.isArray(lp.items)) {
+      var nxt = (lp.next_steps && lp.next_steps[0]) || null;
+      if (nxt) secondary = { label: 'Continue: ' + safeText(nxt.title || 'next step', 60), action: 'path-next', title: nxt.title || '', prompt: nxt.prompt || '', item_id: nxt.id || '' };
+    }
+    return { primary: primary, secondary: secondary };
+  }
+  function openHandMenu(row, anchor, lesson) {
+    var hintBtn = null;
+    openPopover(anchor, function (pop, close) {
+      pop.classList.add('zl-menu');
+      pop.setAttribute('role', 'menu');
+      pop.setAttribute('aria-label', 'Need a hand?');
+      pop.appendChild(el('div', 'zl-kicker', 'Need a hand?'));
+      pop.appendChild(btn('One small hint', 'zl-triage-beat', function () {
+        close();
+        showHint(row, lesson, anchor);
+      }));
+      pop.appendChild(btn('Show the first step', 'zl-triage-beat', function () {
+        close();
+        showStuck(row, lesson, anchor);
+      }));
+      pop.appendChild(btn('Explain it another way', 'zl-triage-beat', function () {
+        close();
+        openStillFuzzy(anchor, lesson);
+      }));
+    }, { label: 'Need a hand?', cls: 'zl-menu' });
   }
   function buildPrimaryStrip(row, lesson) {
-    var strip = el('div', 'zl-primary');
+    var handoff = localHandoff(row, lesson);
+    var primary = handoff && handoff.primary ? handoff.primary : { label: 'Try one new example', action: 'example' };
+    var strip = el('div', 'zl-handoff zl-primary');
     strip.setAttribute('role', 'group');
-    strip.setAttribute('aria-label', 'Lesson actions');
-    var hintBtn = btn('Hint', 'zl-primary-btn', function (ev) { showHint(row, lesson, hintBtn); }, { ariaLabel: 'Hint ladder for this reply' });
-    strip.appendChild(hintBtn);
-    strip.appendChild(btn('Teach back', 'zl-primary-btn', function () {
-      openTeachback('teachback', { row: row, lesson: lesson, messageId: rowMessageId(row) });
-    }, { ariaLabel: 'Teach this back in your own words' }));
-    var lostBtn = btn("I'm lost", 'zl-primary-btn', function (ev) { lostTriage(row, lostBtn); }, { ariaLabel: "I'm lost. Pick the step that broke" });
-    strip.appendChild(lostBtn);
-    strip.appendChild(btn('More', 'zl-primary-btn zl-more-btn', function (ev, b) {
-      openMoreMenu(row, b, lesson);
-    }, { ariaLabel: 'More learning actions', ariaHasPopup: 'menu' }));
+    strip.setAttribute('aria-label', 'Next move');
+    var primaryBtn = btn(primary.label || 'Continue', 'zl-handoff-primary', function (ev, b) {
+      var action = primary.action || '';
+      if (action === 'teachback') {
+        openTeachback('teachback', { row: row, lesson: lesson, messageId: rowMessageId(row) });
+      } else if (action === 'focus-check') {
+        var target = row.querySelector('.zl-try-host input, .zl-try-host textarea, .zl-try-host button, .zl-try-host .zl-opt');
+        if (target) { try { target.scrollIntoView({ block: 'center', behavior: 'smooth' }); target.focus({ preventScroll: false }); } catch (e) {} }
+      } else if (action === 'focus-quiz') {
+        var qz = row.querySelector('.quiz .quiz-option');
+        if (qz) { try { qz.scrollIntoView({ block: 'center', behavior: 'smooth' }); qz.focus({ preventScroll: false }); } catch (e) {} }
+      } else if (action === 'path-next') {
+        var prompt = primary.prompt || (primary.title ? ('Teach me ' + primary.title + '.') : '');
+        ask(prompt, primary.item_id || '');
+      } else {
+        ask('Give me one new example of this idea.');
+      }
+    });
+    strip.appendChild(primaryBtn);
+    if (handoff && handoff.secondary) {
+      var sec = handoff.secondary;
+      strip.appendChild(btn(sec.label || 'Continue', 'zl-handoff-secondary', function () {
+        var prompt = sec.prompt || (sec.title ? ('Teach me ' + sec.title + '.') : 'Teach me the next step.');
+        ask(prompt, sec.item_id || '');
+      }));
+    }
+    strip.appendChild(btn('Need a hand?', 'zl-handoff-secondary', function (ev, b) { openHandMenu(row, b, lesson); }, { 'aria-label': 'Need a hand? Hint, first step or another explanation' }));
+    strip.appendChild(btn('More', 'zl-handoff-more', function (ev, b) { openMoreMenu(row, b, lesson); }, { 'aria-label': 'More learning actions', 'aria-haspopup': 'menu' }));
     return strip;
   }
   function localHints(lesson, row) {
@@ -2009,17 +2161,17 @@
       pop.classList.add('zl-menu');
       pop.setAttribute('role', 'menu');
       pop.setAttribute('aria-label', 'More learning actions');
-      pop.appendChild(menuItem('Park it', function () { openParkModal(row, lesson); }));
-      pop.appendChild(menuItem('Still fuzzy?', function () { openStillFuzzy(anchor, lesson); }));
-      pop.appendChild(menuItem('Feynman mirror', function () { openTeachback('feynman', { row: row, lesson: lesson, messageId: mid }); }));
-      pop.appendChild(menuItem('Margin note', function () { openMarginCompose(row); }));
-      if (lesson && lesson.defend) pop.appendChild(menuItem('Defend it', function () { openTeachback('defend', { row: row, lesson: lesson, messageId: mid }); }));
-      if (lesson && lesson.viva) pop.appendChild(menuItem('Viva', function () { openTeachback('viva', { row: row, lesson: lesson, messageId: mid }); }));
-      pop.appendChild(menuItem('Flaw finder', function () { openTeachback('flaw', { row: row, lesson: lesson, messageId: mid }); }));
-      pop.appendChild(menuItem('Living mark scheme', function () { openTeachback('mark', { row: row, lesson: lesson, messageId: mid }); }));
+      pop.appendChild(menuItem('Park it for later', function () { openParkModal(row, lesson); }));
+      pop.appendChild(menuItem('Explain it another way', function () { openStillFuzzy(anchor, lesson); }));
+      pop.appendChild(menuItem('Explain it simply', function () { openTeachback('feynman', { row: row, lesson: lesson, messageId: mid }); }));
+      pop.appendChild(menuItem('Add a margin note', function () { openMarginCompose(row); }));
+      if (lesson && lesson.defend) pop.appendChild(menuItem('Answer a challenge', function () { openTeachback('defend', { row: row, lesson: lesson, messageId: mid }); }));
+      if (lesson && lesson.viva) pop.appendChild(menuItem('Viva practice', function () { openTeachback('viva', { row: row, lesson: lesson, messageId: mid }); }));
+      pop.appendChild(menuItem('Spot the mistake', function () { openTeachback('flaw', { row: row, lesson: lesson, messageId: mid }); }));
+      pop.appendChild(menuItem('Grade my draft', function () { openTeachback('mark', { row: row, lesson: lesson, messageId: mid }); }));
       pop.appendChild(menuItem('Look how far', function () { openLookback(lesson && lesson.objective ? lesson.objective : '', row); }));
-      pop.appendChild(menuItem('Send postcard', function () { openPostcardModal(row, lesson); }));
-      pop.appendChild(menuItem('Why this?', function () { showWhy(anchor, row, lesson); }));
+      pop.appendChild(menuItem('Send a postcard', function () { openPostcardModal(row, lesson); }));
+      pop.appendChild(menuItem('Why this now?', function () { showWhy(anchor, row, lesson); }));
     }, { label: 'More learning actions', cls: 'zl-menu' });
   }
   function openStillFuzzy(anchor, lesson) {
@@ -2046,7 +2198,7 @@
         pop.classList.add('zl-provenance-pop');
         pop.setAttribute('role', 'dialog');
         pop.setAttribute('aria-label', 'Why this? Memory provenance');
-        pop.appendChild(el('div', 'zl-kicker', 'Why this?'));
+        pop.appendChild(el('div', 'zl-kicker', 'Why this now?'));
         if (!rows.length) {
           pop.appendChild(el('p', 'zl-pop-text', 'This reply is grounded in this chat and your learning memory. No extra personal facts were used.'));
           return;
@@ -2161,15 +2313,19 @@
     }
     row.dataset.zlMounted = '1';
     row._zlOpts = opts;
+    row._zlCompanion = opts.companion || row._zlCompanion || null;
+    if (row._zlCompanion && row._zlCompanion.closing && row._zlCompanion.closing.self_assessment && row._zlCompanion.closing.self_assessment.status) {
+      var srvSa = row._zlCompanion.closing.self_assessment;
+      row._zlSelfAssess = { status: srvSa.status, title: srvSa.title || srvSa.topic || '', topic: srvSa.topic || '' };
+    }
     var lesson = lessonFor(opts) || lessonForRow(row);
     if (lesson) row._zlLesson = lesson;
     var body = row.querySelector('.ai-body') || row;
-    var acts = row.querySelector('.reply-actions');
     var wrap = el('div', 'zl-lesson-wrap');
     wrap.setAttribute('data-zl-lesson-wrap', '');
-    if (acts && acts.parentNode === body) body.insertBefore(wrap, acts);
-    else if (acts && acts.parentNode) acts.parentNode.insertBefore(wrap, acts);
-    else body.appendChild(wrap);
+    // The lesson card (objective, activities, summary) is the closing panel of a reply:
+    // keep it after the explanation, sources, study blocks, follow-ups and actions.
+    body.appendChild(wrap);
     row._zlLessonWrap = wrap;
     row._zlRenderKey = lesson ? lessonKey(lesson) : 'none';
     try { renderLessonForRow(row); } catch (e) {}
@@ -2826,10 +2982,10 @@
     var mk = lesson && lesson.mark && typeof lesson.mark === 'object' ? lesson.mark : null;
     if (kind === 'teachback') {
       cfg.kicker = 'Teach-back role flip';
-      cfg.prompt = (tb && tb.prompt) || 'Teach it back in one minute, in your own words.';
+      cfg.prompt = (tb && tb.prompt) || 'Explain it in your own words, simply and completely.';
       cfg.placeholder = 'Explain it like I am learning it for the first time...';
     } else if (kind === 'feynman') {
-      cfg.title = 'Feynman mirror'; cfg.kicker = 'Explain it to a curious 12-year-old';
+      cfg.title = 'Explain it simply'; cfg.kicker = 'Explain it to a curious 12-year-old';
       cfg.prompt = (fn && fn.prompt) || (tb && tb.prompt) || 'Explain this simply enough for a curious 12-year-old.';
       cfg.placeholder = 'Use short words and one everyday example...';
     } else if (kind === 'defend') {
@@ -3156,7 +3312,34 @@
       extraHost.textContent = '';
       var card = renderResultBlock(r, { kind: kind });
       resultHost.appendChild(card);
+      var proofSaved = null;
+      if (d && d.proof_awarded) {
+        var proofObj = (d && d.proof && typeof d.proof === 'object') ? d.proof : {};
+        if (!proofObj.quote) proofObj.quote = (ctx.lastText || r.model || '').slice(0, 180);
+        if (!proofObj.date) {
+          try { proofObj.date = new Date().toISOString().slice(0, 10); } catch (e) { proofObj.date = ''; }
+        }
+        if (proofObj.quote) {
+          proofSaved = proofObj;
+          var proofBox = el('div', 'zl-proof-saved');
+          proofBox.appendChild(el('div', 'zl-closing-label', 'In your words'));
+          var pq = el('blockquote', 'zl-in-your-words', '\u201c' + safeText(proofObj.quote, 180) + '\u201d');
+          pq.setAttribute('aria-label', 'Your explanation, saved to proofs');
+          proofBox.appendChild(pq);
+          proofBox.appendChild(el('div', 'zl-in-your-words-rule'));
+          proofBox.appendChild(el('span', 'zl-proof-stamp', 'Proved' + (proofObj.date ? ' \u00b7 ' + safeText(proofObj.date, 20) : '')));
+          resultHost.appendChild(proofBox);
+          try { if (window.ZivoCompanion && typeof ZivoCompanion.onProof === 'function') ZivoCompanion.onProof(proofObj, ctx, ctx.row); } catch (e) {}
+        }
+      }
       var extras = el('div', 'zl-actions-row zl-tb-followups');
+      if (proofSaved) {
+        extras.appendChild(btn('Keep this in my notebook', 'zl-btn is-primary', function (ev, b) {
+          if (b) { b.disabled = true; b.textContent = 'Kept in your notebook'; }
+          toast('Saved in What I remember');
+          try { if (modal && modal.close) modal.close(); } catch (e) {}
+        }));
+      }
       if (card._zlNextText) {
         extras.appendChild(btn('Send next question', 'zl-btn is-sm', function () {
           modal.close();
@@ -3178,12 +3361,17 @@
           try { ta.focus(); } catch (e) {}
         }));
       }
-      extras.appendChild(btn('Send postcard', 'zl-btn is-sm', function () {
+      extras.appendChild(btn('Send a postcard', 'zl-btn is-sm zl-link-btn', function () {
         var text = (ctx.lastText || r.model || cfg.prompt || 'One idea I can now explain.').trim();
         showPostcardResult(text, cfgLocal.kind);
       }));
       extraHost.appendChild(extras);
-      if (d && d.proof_awarded) toast('Proof awarded');
+      try {
+        if (d && d.learning_path && typeof window.updateActiveLearningPath === 'function') {
+          window.updateActiveLearningPath(d.learning_path, null, { sid: (typeof sid === 'function' ? sid() : '') });
+        }
+        if (window.ZivoCompanion && typeof ZivoCompanion.refresh === 'function') ZivoCompanion.refresh();
+      } catch (e) {}
     }
     function submit() {
       if (busy) return;

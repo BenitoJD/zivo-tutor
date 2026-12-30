@@ -1,8 +1,12 @@
 # Live code-check quality pipeline
 
-Zivo's live code-check path is optimized for quality first. Live generation has
-no wall-clock timeout, and the learner can still stop it with the normal cancel
-control.
+Zivo's live code-check path is optimized for quality first. Each Pi call and the
+whole live author+verify turn have wall-clock safety budgets
+(`ZIVO_VERIFY_CALL_TIMEOUT`, default 120 s per call, and
+`ZIVO_VERIFY_GEN_BUDGET`, default 120 s per turn) so a slow or cancelled request
+always falls back quickly instead of leaving the learner on the code-gen
+placeholder; the learner can still stop it with the normal cancel control, which
+now reaches ETA worker jobs too.
 
 ## Thinking and stages
 

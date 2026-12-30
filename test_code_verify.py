@@ -734,6 +734,56 @@ class CodeVerifyPureTests(unittest.TestCase):
         self.assertIsNone(fallback)
         picker.assert_not_called()
 
+    def test_live_generation_total_budget_stops_retrying(self):
+        import time as _time
+        author = {
+            'language': 'Rust', 'task': 'check', 'verdict': 'buggy', 'difficulty': 'intro',
+            'title': 'Check this function',
+            'prompt': 'This should return the last item of a non-empty list. Does it meet that contract?',
+            'reference_code': 'fn last(xs: &[i32]) -> i32 { *xs.last().unwrap() }',
+            'checks': [{'input': '[1, 2]', 'expected': '2'}],
+            'mutation': {'family': 'boundary', 'line': 2, 'from': 'xs.last().unwrap()', 'to': 'xs.first().unwrap()'},
+            'explanation': 'It reads the first item instead of the last.',
+            'key_points': ['first is not last', 'last item belongs at the end'],
+            'hint': 'Which end does it read?', 'bug_family': 'boundary',
+            'fix': '*xs.last().unwrap()',
+        }
+        progress = []
+
+        def slow_coach(kind, payload, **kwargs):
+            _time.sleep(0.06)
+            return author
+
+        spec = {'language': 'Rust', 'task': 'check', 'level': 'core', 'session_id': 'budget-1'}
+        with mock.patch.dict(os.environ, {'ZIVO_VERIFY_GEN_BUDGET': '0.05'}), \
+                mock.patch.object(code_verify, '_coach_json', side_effect=slow_coach) as coach:
+            live = code_verify.generate_live_card(spec, {}, on_progress=progress.append)
+        self.assertIsNone(live)
+        self.assertEqual(len(coach.call_args_list), 1)
+        self.assertEqual(progress, ['code_gen'])
+        self.assertIn('deadline_at', coach.call_args_list[0].kwargs)
+        self.assertIsInstance(coach.call_args_list[0].kwargs['deadline_at'], float)
+        with mock.patch.dict(os.environ, {'ZIVO_VERIFY_GEN_BUDGET': '0.05'}), \
+                mock.patch.object(code_verify, 'generate_live_card', return_value=None) as gen, \
+                mock.patch.object(code_verify, 'pick_curated', return_value=None):
+            picked = code_verify.supply_card(spec, {}, {})
+        self.assertIsNone(picked)
+        gen.assert_called_once()
+
+    def test_coach_json_skips_expired_budget_without_running_pi(self):
+        import time as _time
+        import tutor_harness
+        with mock.patch.object(tutor_harness, 'run_learning_coach') as runner:
+            out = code_verify._coach_json('code_verify', {}, deadline_at=_time.time() - 1.0)
+        self.assertIsNone(out)
+        runner.assert_not_called()
+        with mock.patch.dict(os.environ, {'ZIVO_VERIFY_CALL_TIMEOUT': '120'}), \
+                mock.patch.object(tutor_harness, 'set_learning_coach_system_prompt'), \
+                mock.patch.object(tutor_harness, 'run_learning_coach', return_value={'text': '{"ok": true}'}) as runner2:
+            out2 = code_verify._coach_json('code_verify', {}, deadline_at=_time.time() + 2.0)
+        self.assertEqual(out2, {'ok': True})
+        self.assertLessEqual(runner2.call_args.kwargs.get('timeout'), 2.0)
+
     def test_flaw_sound_branch_is_accepted_and_graded(self):
         lesson, err = chat_learning.normalize_lesson_block({
             'flaw': {'title': 'Is it sound?', 'lines': ['x = 1', 'x += 1'],
@@ -947,6 +997,32 @@ class CodeVerifyHistoryTests(HistoryDbBase):
         self.assertEqual(len(body['blocks']), 1)
         self.assertEqual(body['blocks'][0]['language'], 'Python')
         self.assertEqual(chat_learning.get_state(sid)['verify']['pending'], {})
+
+    def test_fast_turn_uses_eta_job_cancel_event(self):
+        import threading
+        from eta import context as eta_context
+        ev = threading.Event()
+        tokens = eta_context.set_job_context(job_id=None, schema_name='public', cancel_event=ev)
+        try:
+            self.assertIs(tutor_app._current_chat_cancel_event(), ev)
+        finally:
+            eta_context.reset_job_context(tokens)
+        sid = 'cv-eta-cancel-1'
+
+        def fake_supply(_spec, _state, _prefs, on_progress=None, cancel_event=None):
+            self.assertIs(cancel_event, ev)
+            ev.set()
+            return None
+
+        h = _FakeHandler()
+        with mock.patch.object(tutor_app, '_current_chat_cancel_event', return_value=ev), \
+                mock.patch.object(code_verify, 'supply_card', side_effect=fake_supply), \
+                mock.patch.object(tutor_app, 'run_tutor_turn', side_effect=AssertionError('Pi should not run')):
+            tutor_app.H.api_chat(h, {'session_id': sid, 'text': 'Give me a Rust practice code check.'})
+        self.assertEqual(h.sent[0], 200, h.sent)
+        self.assertTrue(h.sent[1].get('cancelled'))
+        self.assertEqual(h.sent[1].get('session_id'), sid)
+        self.assertNotIn(sid, tutor_app.active_chat_cancels)
 
     def test_needs_code_fast_turn_asks_for_paste(self):
         sid = 'cv-needs-code-1'

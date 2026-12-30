@@ -611,12 +611,37 @@ def _verify_call_timeout() -> float:
     return min(300.0, t)
 
 
+def _verify_gen_budget() -> float:
+    """Overall wall-clock budget for one live author+verify turn, in seconds.
+
+    Individual Pi calls already have a safety timeout, but a generation can make
+    several sequential calls and retries. Without a total budget a slow provider
+    leaves the chat row on the live code-gen placeholder for many minutes.
+    A missing, malformed or non-positive value falls back to the 120s bound.
+    """
+    raw = os.environ.get('ZIVO_VERIFY_GEN_BUDGET', '120')
+    try:
+        t = float(str(raw).strip())
+    except (TypeError, ValueError):
+        return 120.0
+    if t != t or t <= 0:
+        return 120.0
+    return min(600.0, t)
+
+
 def _coach_json(kind: str, payload: Dict[str, Any],
                 cancel_event: Any = None, thinking: str = VERIFY_THINKING,
-                role_stage: str = 'author') -> Optional[Dict[str, Any]]:
+                role_stage: str = 'author', deadline_at: Optional[float] = None) -> Optional[Dict[str, Any]]:
     global _COACH_PROMPT_SET_FOR
     try:
         prompt = chat_learning.coach_prompt(kind, payload)
+        timeout_s = _verify_call_timeout()
+        if deadline_at is not None:
+            remaining = float(deadline_at) - time.time()
+            if remaining <= 0.05:
+                print('[code_verify] coach %s skipped: generation budget exhausted' % kind, flush=True)
+                return None
+            timeout_s = remaining if timeout_s <= 0 else min(timeout_s, remaining)
         # Optional direct-HTTP multi-provider router hook for verifier independence.
         if role_stage in ('verify_core', 'verify_meta') and os.environ.get('ZIVO_VERIFY_VERIFIER_MODEL', '').strip():
             try:
@@ -626,7 +651,7 @@ def _coach_json(kind: str, payload: Dict[str, Any],
                     system_prompt=getattr(chat_learning, 'LEARNING_COACH_SYSTEM', ''),
                     prompt=prompt,
                     thinking=thinking,
-                    timeout=_verify_call_timeout(),
+                    timeout=timeout_s,
                     cancel_event=cancel_event,
                 )
                 if isinstance(routed, dict):
@@ -646,7 +671,6 @@ def _coach_json(kind: str, payload: Dict[str, Any],
         if not callable(runner):
             return None
         kwargs: Dict[str, Any] = {'thinking': thinking}
-        timeout_s = _verify_call_timeout()
         if timeout_s > 0:
             kwargs['timeout'] = timeout_s
         if cancel_event is not None:
@@ -923,7 +947,7 @@ def _has_meaningful_checks(block: Dict[str, Any]) -> bool:
 
 
 def _verify_candidate(block: Dict[str, Any], spec: Dict[str, Any],
-                      cancel_event: Any = None) -> Tuple[bool, str, Dict[str, Any]]:
+                      cancel_event: Any = None, deadline_at: Optional[float] = None) -> Tuple[bool, str, Dict[str, Any]]:
     """Stage 1: blind correctness check using only the contract and code."""
     payload: Dict[str, Any] = {
         'language': block.get('language'),
@@ -932,7 +956,8 @@ def _verify_candidate(block: Dict[str, Any], spec: Dict[str, Any],
         'code': block.get('code'),
     }
     _quality_event('core_checks')
-    parsed = _coach_json('code_verify', payload, cancel_event=cancel_event, thinking=VERIFY_THINKING, role_stage='verify_core')
+    parsed = _coach_json('code_verify', payload, cancel_event=cancel_event, thinking=VERIFY_THINKING,
+                         role_stage='verify_core', deadline_at=deadline_at)
     if not isinstance(parsed, dict):
         return _verify_fail('core', 'verifier returned no JSON', {})
     verdict = str(parsed.get('verdict') or '').strip().lower()
@@ -984,7 +1009,8 @@ def _verify_candidate(block: Dict[str, Any], spec: Dict[str, Any],
     return True, '', parsed
 
 
-def _verify_metadata(block: Dict[str, Any], cancel_event: Any = None) -> Tuple[bool, str, Dict[str, Any]]:
+def _verify_metadata(block: Dict[str, Any], cancel_event: Any = None,
+                     deadline_at: Optional[float] = None) -> Tuple[bool, str, Dict[str, Any]]:
     """Stage 2: verify authored checks, traces, fixes and explanations."""
     task = block.get('task') or 'check'
     payload: Dict[str, Any] = {
@@ -1022,7 +1048,8 @@ def _verify_metadata(block: Dict[str, Any], cancel_event: Any = None) -> Tuple[b
         if block.get('fix_hints'):
             payload['fix_hints'] = list(block.get('fix_hints') or [])
     _quality_event('meta_checks')
-    parsed = _coach_json('code_verify_meta', payload, cancel_event=cancel_event, thinking=VERIFY_THINKING, role_stage='verify_meta')
+    parsed = _coach_json('code_verify_meta', payload, cancel_event=cancel_event, thinking=VERIFY_THINKING,
+                         role_stage='verify_meta', deadline_at=deadline_at)
     if not isinstance(parsed, dict):
         return _verify_fail('meta', 'metadata verifier returned no JSON', {})
     issue = _verifier_text(parsed.get('issue'))
@@ -1086,7 +1113,7 @@ def _candidate_summary(block: Dict[str, Any], index: int) -> Dict[str, Any]:
 
 
 def _pick_best_candidate(candidates: List[Dict[str, Any]], spec: Dict[str, Any],
-                         cancel_event: Any = None) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+                         cancel_event: Any = None, deadline_at: Optional[float] = None) -> Tuple[Dict[str, Any], Dict[str, Any]]:
     if not candidates:
         return {}, {'critic_ok': False, 'winner': 0, 'reason': 'no candidates'}
     if len(candidates) == 1:
@@ -1099,7 +1126,8 @@ def _pick_best_candidate(candidates: List[Dict[str, Any]], spec: Dict[str, Any],
         'candidates': [_candidate_summary(c['block'], idx + 1) for idx, c in enumerate(candidates)],
     }
     _quality_event('critic_calls')
-    parsed = _coach_json('code_pick', payload, cancel_event=cancel_event, thinking=VERIFY_THINKING)
+    parsed = _coach_json('code_pick', payload, cancel_event=cancel_event, thinking=VERIFY_THINKING,
+                         deadline_at=deadline_at)
     winner: Optional[int] = None
     if isinstance(parsed, dict):
         raw = parsed.get('winner')
@@ -1225,9 +1253,15 @@ def generate_live_card(spec: Dict[str, Any], vstate: Dict[str, Any], allow_repai
     if best_of:
         _quality_event('best_of_runs')
     started = time.time()
+    deadline_at = started + _verify_gen_budget()
     while attempt < max_attempts and len(candidates) < wanted:
         if cancel_event is not None and cancel_event.is_set():
             return None
+        if time.time() >= deadline_at:
+            last_reason = last_reason or 'generation budget exhausted'
+            print('[code_verify] live generation budget exhausted session=%s lang=%s attempt=%d secs=%.1f' % (
+                sid_key, lang, attempt, time.time() - started), flush=True)
+            break
         attempt += 1
         request = copy.deepcopy(payload)
         if candidates:
@@ -1239,7 +1273,8 @@ def generate_live_card(spec: Dict[str, Any], vstate: Dict[str, Any], allow_repai
             request['repair_note'] = 'Previous attempt rejected: ' + last_reason[:200] + '. Fix it and return a fresh valid payload.'
         _progress_safe(on_progress, 'code_gen')
         _quality_event('author_calls')
-        data = _coach_json('code_generate', request, cancel_event=cancel_event, thinking=VERIFY_THINKING)
+        data = _coach_json('code_generate', request, cancel_event=cancel_event, thinking=VERIFY_THINKING,
+                           deadline_at=deadline_at)
         if not isinstance(data, dict):
             last_reason = 'author unavailable or malformed'
             _quality_event('author_rejects')
@@ -1249,6 +1284,9 @@ def generate_live_card(spec: Dict[str, Any], vstate: Dict[str, Any], allow_repai
             continue
         if cancel_event is not None and cancel_event.is_set():
             return None
+        if time.time() >= deadline_at:
+            last_reason = last_reason or 'generation budget exhausted'
+            break
         block, err = apply_author_payload(data, {'language': lang, 'task': task, 'level': level,
                                                  'required_verdict': target_verdict, 'family': spec.get('family') or ''})
         if err or block is None:
@@ -1275,7 +1313,10 @@ def generate_live_card(spec: Dict[str, Any], vstate: Dict[str, Any], allow_repai
                 attempt, sid_key, lang, last_reason), flush=True)
             continue
         _progress_safe(on_progress, 'code_verify')
-        ok, reason, parsed_core = _verify_candidate(block, spec, cancel_event=cancel_event)
+        if time.time() >= deadline_at:
+            last_reason = 'generation budget exhausted'
+            break
+        ok, reason, parsed_core = _verify_candidate(block, spec, cancel_event=cancel_event, deadline_at=deadline_at)
         if not ok:
             last_reason = reason or 'verifier rejected'
             print('[code_verify] live attempt %d rejected session=%s lang=%s reason=%s' % (
@@ -1283,8 +1324,11 @@ def generate_live_card(spec: Dict[str, Any], vstate: Dict[str, Any], allow_repai
             continue
         if cancel_event is not None and cancel_event.is_set():
             return None
+        if time.time() >= deadline_at:
+            last_reason = 'generation budget exhausted'
+            break
         _progress_safe(on_progress, 'code_verify_meta')
-        ok_meta, reason_meta, parsed_meta = _verify_metadata(block, cancel_event=cancel_event)
+        ok_meta, reason_meta, parsed_meta = _verify_metadata(block, cancel_event=cancel_event, deadline_at=deadline_at)
         if not ok_meta:
             last_reason = reason_meta or 'metadata verifier rejected'
             print('[code_verify] live attempt %d rejected session=%s lang=%s reason=%s' % (
@@ -1310,7 +1354,7 @@ def generate_live_card(spec: Dict[str, Any], vstate: Dict[str, Any], allow_repai
         return None
     if best_of and len(candidates) > 1:
         _progress_safe(on_progress, 'code_pick')
-        selected, pick_meta = _pick_best_candidate(candidates, spec, cancel_event=cancel_event)
+        selected, pick_meta = _pick_best_candidate(candidates, spec, cancel_event=cancel_event, deadline_at=deadline_at)
     else:
         selected = candidates[0]
         pick_meta = {'critic_ok': False, 'winner': 1,
@@ -1622,7 +1666,9 @@ def review_pasted_code(text: Any, code: Any, language: Any, spec: Dict[str, Any]
         'request': str(text or '')[:400],
         'level': spec.get('level') if spec.get('level') in LEVELS else 'core',
     }
-    data = _coach_json('code_review_paste', payload, cancel_event=cancel_event, thinking=VERIFY_THINKING)
+    deadline_at = time.time() + _verify_gen_budget()
+    data = _coach_json('code_review_paste', payload, cancel_event=cancel_event, thinking=VERIFY_THINKING,
+                       deadline_at=deadline_at)
     if not isinstance(data, dict):
         return None, 'I could not review that snippet safely right now. Try again, or pick a practice check.'
     verdict = str(data.get('verdict') or '').strip().lower()
@@ -1687,10 +1733,10 @@ def review_pasted_code(text: Any, code: Any, language: Any, spec: Dict[str, Any]
     if err or block is None:
         return None, 'I could not build a fair check for that snippet. Try a smaller function.'
     spec_v = {'language': lang, 'task': 'check', 'level': raw['difficulty']}
-    ok, _reason, parsed_core = _verify_candidate(block, spec_v, cancel_event=cancel_event)
+    ok, _reason, parsed_core = _verify_candidate(block, spec_v, cancel_event=cancel_event, deadline_at=deadline_at)
     if not ok:
         return None, 'I could not confirm a single clear defect in that snippet, so I will not grade it as a check.'
-    ok_meta, _reason_meta, _parsed_meta = _verify_metadata(block, cancel_event=cancel_event)
+    ok_meta, _reason_meta, _parsed_meta = _verify_metadata(block, cancel_event=cancel_event, deadline_at=deadline_at)
     if not ok_meta:
         return None, 'I could not confirm the explanation and trace for that snippet, so I will not grade it as a check.'
     core_conf = str((parsed_core or {}).get('confidence') or 'high').strip().lower()

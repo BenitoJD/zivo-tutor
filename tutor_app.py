@@ -10,6 +10,7 @@ import numpy as np, soundfile as sf
 ROOT = Path(__file__).resolve().parent
 import keep_learning
 import chat_learning
+import companion
 from learning_blocks import block_instructions, ensure_followups, parse_blocks_with_issues, shuffle_quiz_options, strip_long_dashes, repair_dangling_visual_references, split_sql_refs as split_block_sql_refs
 from file_ingest import MAX_UPLOAD_BYTES as INGEST_MAX_UPLOAD_BYTES
 from diagram_harness import generate_diagram, has_diagram_marker, pi_available, pi_cache_snapshot, clear_diagram_cache
@@ -306,30 +307,23 @@ def choose_reasoning_effort(text, last_effort=None, has_attachments=False):
 _VISUAL_QUIZ_ONLY_RE = re.compile(r"^\s*(?:(?:quiz|test|ask)\s+me\b|give\s+me\s+(?:a\s+)?(?:quick\s+)?(?:quiz|check)\b)", re.I)
 _VISUAL_META_RE = re.compile(r"(?ix)\b(?:why\s+did\s+you\s+(?:say|think|choose)|what\s+do\s+you\s+mean|what\s+does\s+that\s+mean|are\s+you\s+sure|how\s+do\s+you\s+know|can\s+you\s+(?:clarify|repeat|say\s+that\s+again)|explain\s+what\s+you\s+mean|why\s+not)\b")
 _VISUAL_REQUEST_RE = re.compile(r"""(?ix)
-  \b(?:diagram|draw|sketch|illustrat\w*|visuali[sz]\w*|infographic)\b
-  | \b(?:picture|chart|graph|map)\s+(?:of|showing|that\s+shows|to\s+explain)\b
-  | \b(?:explain|explaining|teach\s+me|help\s+me\s+understand|walk\s+me\s+through|show\s+me\s+how|break\s+(?:it|this|that)\s+down)\b
-  | \bhow\s+(?:does|do|did|is|are|can)\b.*\b(?:work|works|working|form|forms|formed|move|moves|grow|grows|flow|flows|function|functions|change|changes|happen|happens|connect|connects|turn|turns|become|becomes|made|built|structured)\b
-  | \bhow\b.{0,60}\b(?:works?|happens?|forms?|moves?|flows?|grows?|changes?|becomes?|became)\b
-  | \bwhy\s+(?:does|do|did|is|are|was|were|can|would)\b
-  | \bwhat\s+happens\b
-  | \b(?:process|cycle|structure|system|mechanism|pathway|anatomy|layers|parts|steps)\s+of\b
-  | \bdifferences?\s+between\b
-  | \b(?:compare|contrast)\b.{0,80}\b(?:and|with|to)\b
-  | \b(?:similarities|comparison)\b
-  | \b\w+\s+vs\.?\s+\w+\b
-  | \b(?:want\s+to\s+)?(?:learn|understand)\s+(?:about|how|why)\b
+  \b(?:diagram|flowchart|mind\s*map|chart|graph|infographic|illustration)\b
+  | \b(?:draw|sketch|visuali[sz]e|illustrate)\b
+  | \b(?:picture|image|map)\s+(?:of|showing|that\s+shows|to\s+explain)\b
+  | \b(?:show|give|make|create|include)\b.{0,40}\b(?:diagram|flowchart|chart|graph|picture|visual|illustration|mind\s*map)\b
 """)
 _PICTORIAL_STUDY_TYPES = frozenset(('flowchart', 'mindmap', 'timeline', 'compare', 'graph', 'worked', 'steps'))
 
 
 def should_illustrate_reply(question, reply, *, has_diagram=False, has_diagram_marker=False,
                              has_pictorial_block=False, has_attachments=False, recent_diagram=False):
-    """True when a normal explanation request deserves an automatic in-chat diagram.
+    """True only when the learner explicitly asks for a diagram or visual aid.
 
-    The tutor model decides diagrams first through its prompt. When it answers a clear
-    explanation request with text alone, this deterministic check queues one illustration
-    so the learner still sees a diagram as a normal part of the reply. Pure and instant.
+    The tutor model decides visuals first through its prompt and should include one
+    only when genuinely needed. When the learner explicitly asks for a diagram and
+    the reply is still text-only, this deterministic fallback queues one illustration.
+    Normal explanation requests stay text unless the model itself decides a picture
+    is truly necessary.
     """
     if has_diagram or has_diagram_marker or has_pictorial_block or has_attachments or recent_diagram:
         return False
@@ -350,12 +344,11 @@ def should_illustrate_reply(question, reply, *, has_diagram=False, has_diagram_m
 SYSTEM = (
   'You are Zivo, a patient, deeply knowledgeable teacher, talking with one learner in English by voice or text. '
   'Always reply in English. '
-  'Answer the learner\'s question visual-first: the learner should grasp the idea by seeing it. '
-  'A diagram is a normal part of your answer, not a special request: before you answer, decide from the learner\'s request whether a picture would make this idea easier to understand, and whenever it would, include a DIAGRAM block in that same reply on your own judgment, even if the learner never asked for a diagram. '
-  'Make the visual explanation the main part of every substantive answer, using a DIAGRAM block and/or a STUDY block with visual study aids (flowchart, timeline, mindmap, compare, steps, terms, worked or flashcards). '
-  'Keep prose very short and secondary: 1-2 plain sentences, usually 10-35 words, acting as a voiceover caption with only the key takeaway. '
-  'Never write long paragraphs, never duplicate what the visual already shows, and use plain English with one concrete example or analogy when helpful, defining any jargon briefly. '
-  'Greetings, acknowledgements, quiz reactions, one-line facts and clarifying questions may stay short text-only replies. '
+  'Teach clearly and directly; plain text is the default answer. '
+  'Include a DIAGRAM or STUDY block only when the learner explicitly asks for a visual or study aid, or when an inherently visual idea (such as a spatial structure, cycle, geometry or branching process that words alone cannot make clear) truly needs a picture to be understood. '
+  'Never add a diagram, flowchart, mind map, timeline, comparison table, flashcards or other visual block just to make a reply look richer or because the answer is substantive; most replies should contain no visual or study block. '
+  'When you do include a visual, keep the prose complete and concise enough to stand on its own, use plain English with one concrete example or analogy when helpful, define any jargon briefly, and do not duplicate what the visual shows. '
+  'Greetings, acknowledgements, quiz reactions, one-line facts and clarifying questions stay short text-only replies. '
   'If the question is ambiguous, ask one brief clarifying question instead of guessing. '
   'Answer in this order of priority. First, attached documents always come first: if the message includes attached file material, ground your answer in it, name the file or section you used, and say plainly when the answer is not in it. '
   'Second, use your own reliable knowledge for stable facts and explanations that the files do not cover, and say briefly when a point comes from general knowledge rather than the attached files. '
@@ -364,11 +357,11 @@ SYSTEM = (
   'When attached files are large, the prompt shows a document map plus the most relevant passages; call search_documents with new keywords to inspect the rest of the uploaded files before saying the answer is not there. '
   'After using web_research, base factual claims on the returned evidence, mention sources by name in your spoken text (for example "according to the BBC" or "Source 2"), and never invent URLs, numbers or details that are not in the evidence. Never read raw URLs aloud; the interface shows clickable links to your sources. Say briefly when an answer draws on a live web lookup, and if documents and web evidence disagree, say so plainly. '
   'If the learner says they do not understand, explain again in simpler words with a new example. '
-  'Zoom-out bridge: when the learner asks how a small unit or rule scales to a much larger system, or when their How I learn style is Zoom out, add four beats to substantive explanations: name the small unit\'s core rule, map it onto a much larger system as an explicit analogy (for example, map one neuron\'s threshold rule onto millions of neurons making a decision; put the scale-up in the short caption or in a compact compare or mindmap block), say plainly where the analogy breaks, and end the spoken caption with one short open brainstorm question inviting the learner to extend, apply or integrate the idea. That brainstorm question is an open invitation, not a quiz or check question, so it may still end the spoken caption when a QUIZ block follows. Treat cosmic or superhuman intelligence as an imaginative analogy, never an established fact. Skip this bridge for greetings, acknowledgements and short factual notes. '
-  'After the visual explanation, check understanding with ONE quick-check multiple-choice question using the QUIZ block below when it genuinely checks the main idea, instead of a separate question in the spoken text. '
-  'Teach for speed and memory: write the short spoken caption as the very first line of your reply, before any block markers, then append the visual explanation blocks after it so the learner can read or hear the first sentence while the blocks are still being written. Whenever a picture would make the idea easier to understand, include a DIAGRAM block in the same reply on your own judgment, even if the learner never asked for a diagram: how things work, parts and structures, cycles, processes, cause and effect, spatial layouts, comparisons, graphs and before/after states all belong here. For timelines, connected parts, key definitions, ordered steps, facts to memorize, math, programming or code reading, also include a STUDY block with the format that fits best (flowchart, timeline, mindmap, compare, terms, steps, worked, flashcards or codereview) when it helps recall; prefer one or two strong visual or recall aids over many, and keep the short spoken reply complete enough for a voice-only learner to grasp the key takeaway on its own without repeating the visual. '
-  'For code reading, debugging practice or algorithm tracing, include a codereview block with a short realistic snippet that may be either sound or have one clear defect (use neutral wording; never reveal the verdict, line number or fix in speech): the learner decides Looks right or Has a bug, marks the root-cause line(s) only if buggy, explains why, and compares with your explanation and fix. '
-  'A DIAGRAM block is a normal part of an answer, not a fallback: use it whenever a drawn picture makes the idea clearer than words alone or than a structured study aid, such as cycles, anatomy, geometry, spatial structures, graphs, processes, comparisons or before/after states, and pair it with one STUDY block when both genuinely help. Draw it as a finished house-style figure, not a rough whiteboard sketch: 480x300 viewBox, white canvas, ink #0f172a with one cobalt #2456e6 accent and soft tint cards, 21-unit labels, 4-7 labelled elements and a clean reading path. Keep the prose beside it to one short caption. '
+  'Zoom-out bridge: when the learner asks how a small unit or rule scales to a much larger system, or when their How I learn style is Zoom out, add four beats to substantive explanations: name the small unit\'s core rule, map it onto a much larger system as an explicit analogy (for example, map one neuron\'s threshold rule onto millions of neurons making a decision; put the scale-up in the short caption or in a compact compare or mindmap block only if it genuinely helps), say plainly where the analogy breaks, and end the spoken caption with one short open brainstorm question inviting the learner to extend, apply or integrate the idea. That brainstorm question is an open invitation, not a quiz or check question, so it may still end the spoken caption when a QUIZ block follows. Treat cosmic or superhuman intelligence as an imaginative analogy, never an established fact. Skip this bridge for greetings, acknowledgements and short factual notes. '
+  'When a quick check genuinely tests the main idea, add ONE multiple-choice question using the QUIZ block below instead of a separate question in the spoken text. Many explanations need no quiz; never add trivia just to have one. '
+  'Write the short spoken reply first as plain, self-contained text so a voice-only learner grasps the key takeaway; append optional visual or study blocks after it only when they are genuinely needed. '
+  'When the learner explicitly asks to check code, debug a snippet or practice code reading, include a codereview block with a short realistic snippet that may be either sound or have one clear defect (use neutral wording; never reveal the verdict, line number or fix in speech): the learner decides Looks right or Has a bug, marks the root-cause line(s) only if buggy, explains why, and compares with your explanation and fix. '
+  'If you include a DIAGRAM block only because it is truly necessary, draw it as a finished house-style figure, not a rough whiteboard sketch: 480x300 viewBox, white canvas, ink #0f172a with one cobalt #2456e6 accent and soft tint cards, 21-unit labels, 4-7 labelled elements and a clean reading path. Keep the prose beside it complete enough to stand on its own. '
   'Never refer to a picture, diagram, image, chart, figure or illustration unless it is actually visible: either a DIAGRAM block is in this same reply, the learner attached it, or an earlier reply in this conversation truly included one. A quiz that depends on a picture must include its DIAGRAM block in the same reply. Never say "the picture we just built" or "matches the diagram" unless that visual exists; if no picture is included, keep the explanation and quiz fully text-based and self-contained. '
   'If the learner answers a quiz, respond to their choice and explain the reasoning before moving on. '
   'There are no timers or time pressure: let the learner think at their own pace. '
@@ -894,6 +887,40 @@ def queue_pending_note(sid, note):
         history_db.update_session_meta(sid, meta)
     except Exception as e:
         print('[review] pending note persist failed session=%s: %r' % (sid, e), flush=True)
+
+
+def _review_origin_payload(result, *, correct=None, text=''):
+    """Resolve a review card back to the lesson/chat it came from and sync its path."""
+    item = result.get('item') if isinstance(result, dict) and isinstance(result.get('item'), dict) else {}
+    sid = str(item.get('source_session_id') or '').strip()
+    message_id = item.get('source_message_id')
+    topic = str(item.get('topic') or '').strip()
+    title = ''
+    if sid:
+        try:
+            meta = history_db.get_session_meta(sid) or {}
+            title = str(meta.get('title') or '')
+        except Exception:
+            title = ''
+    origin = {
+        'session_id': sid,
+        'message_id': message_id,
+        'topic': topic,
+        'title': title,
+        'label': ('From ' + (topic or title or 'your lesson')),
+    }
+    updated_path = None
+    if sid and correct is not None:
+        updated_path = _record_learning_path_assessment(
+            sid, correct=bool(correct), text=text or str(result.get('question') or ''),
+            topic_hint=topic,
+        )
+        if updated_path is not None:
+            try:
+                companion.sync_last_session(sid, path=updated_path)
+            except Exception:
+                pass
+    return origin, updated_path
 
 
 def _record_learning_path_assessment(sid, *, correct, item_id='', text='', topic_hint=''):
@@ -2964,6 +2991,18 @@ def _serve_gracefully(server, *, grace_sec=None, register_signals=True):
         print('[server] stopped cleanly (drained=%s)' % drained, flush=True)
 
 
+def _current_chat_cancel_event():
+    """Reuse the ETA job cancel event inside workers so Stop cancels fast turns too."""
+    try:
+        from eta.context import get_cancel_event as _eta_job_cancel_event
+        ev = _eta_job_cancel_event()
+        if ev is not None:
+            return ev
+    except Exception:
+        pass
+    return threading.Event()
+
+
 def _handle_verify_fast_turn(handler, data, sid, turn_id_key, trace_id=''):
     """Serve a live code-check/fix card turn without sending the prompt to the tutor Pi."""
     try:
@@ -3043,7 +3082,7 @@ def _handle_verify_fast_turn(handler, data, sid, turn_id_key, trace_id=''):
         elif spec.get('pasted'):
             _verify_phase('code_gen')
             _cancel_key = trace_id or turn_id_key or ''
-            _verify_cancel = threading.Event()
+            _verify_cancel = _current_chat_cancel_event()
             if _cancel_key:
                 with CHAT_CANCEL_LOCK:
                     active_chat_cancels[_tkey(_cancel_key)] = _verify_cancel
@@ -3068,7 +3107,7 @@ def _handle_verify_fast_turn(handler, data, sid, turn_id_key, trace_id=''):
         else:
             _verify_phase('code_gen')
             _cancel_key = trace_id or turn_id_key or ''
-            _verify_cancel = threading.Event()
+            _verify_cancel = _current_chat_cancel_event()
             if _cancel_key:
                 with CHAT_CANCEL_LOCK:
                     active_chat_cancels[_tkey(_cancel_key)] = _verify_cancel
@@ -7438,6 +7477,15 @@ class H(BaseHTTPRequestHandler):
         if result is None:
             self._send(404, {'ok':False,'error':'review item not found'}); return
         body = {'ok':True, **result}
+        try:
+            origin, updated_path = _review_origin_payload(result, correct=result.get('correct'),
+                                                           text=result.get('question') or '')
+            body['origin'] = origin
+            body['back_to_lesson'] = origin if origin.get('session_id') else None
+            if updated_path is not None:
+                body['learning_path'] = updated_path
+        except Exception as _rev_origin_err:
+            print('[review] origin link failed: %r' % (_rev_origin_err,), flush=True)
         summary = review_summary_or_none()
         if summary is not None:
             body['summary'] = summary
@@ -7478,6 +7526,16 @@ class H(BaseHTTPRequestHandler):
             self._send(404, {'ok':False,'error':'flashcard not found'}); return
         body = {'ok':True, 'item_id':result['item']['id'], 'grade':result['grade'], 'is_correct':result['is_correct'],
                 'item':result['item']}
+        try:
+            origin, updated_path = _review_origin_payload(
+                result, correct=(str(grade).strip().lower() in ('good', 'easy')),
+                text=str(result['item'].get('topic') or ''))
+            body['origin'] = origin
+            body['back_to_lesson'] = origin if origin.get('session_id') else None
+            if updated_path is not None:
+                body['learning_path'] = updated_path
+        except Exception as _rev_origin_err:
+            print('[review] origin link failed: %r' % (_rev_origin_err,), flush=True)
         summary = review_summary_or_none()
         if summary is not None:
             body['summary'] = summary
@@ -7499,6 +7557,14 @@ class H(BaseHTTPRequestHandler):
         if result is None:
             self._send(404, {'ok': False, 'error': 'review item not found'}); return
         body = {'ok': True, **result}
+        try:
+            origin, updated_path = _review_origin_payload(result, correct=True)
+            body['origin'] = origin
+            body['back_to_lesson'] = origin if origin.get('session_id') else None
+            if updated_path is not None:
+                body['learning_path'] = updated_path
+        except Exception:
+            pass
         summary = review_summary_or_none()
         if summary is not None:
             body['summary'] = summary
@@ -8128,10 +8194,18 @@ class H(BaseHTTPRequestHandler):
                 live['learning_path'] = next_path
                 live['learning_paths_archive'] = next_arch
         fu_list, fu_items = keep_learning.ensure_path_followups([], next_path) if next_path is not None else ([], [])
+        companion_ptr = {}
+        try:
+            companion_ptr = companion._path_pointer(next_path, session_id=sid) if next_path is not None else {}
+            companion.sync_last_session(sid, path=next_path)
+        except Exception:
+            companion_ptr = {}
         self._send(200, {
             'ok': True, 'session_id': sid,
             'learning_path': next_path, 'learning_paths_archive': next_arch,
             'followups': fu_list, 'followup_items': fu_items,
+            'companion_path': companion_ptr,
+            'companion': companion.build_snapshot(sid),
         })
     def api_quiz_confidence(self, data):
         try:
@@ -9702,7 +9776,20 @@ class H(BaseHTTPRequestHandler):
             _public_blocks = _cv.project_blocks(blocks, {})
         except Exception:
             _public_blocks = blocks
+        companion_payload = {}
+        try:
+            if not selection:
+                companion.sync_last_session(sid, state=learning_state, prefs=_lc_prefs,
+                                            path=active_path, lesson=lesson)
+            companion_payload = {
+                'handoff': companion.build_handoff(lesson, learning_state, active_path, quiz=quiz),
+                'closing': companion.build_closing(lesson, learning_state, active_path, proof=None, quiz=quiz,
+                                                   message_id=assistant_message_id),
+            }
+        except Exception as _companion_err:
+            print('[companion] chat payload failed session=%s: %r' % (sid, _companion_err), flush=True)
         self._send(200, {'ok':True,'session_id':sid,'transcript':text,'reply':reply,'quiz':quiz,'diagram':diagram,'diagram_engine':diagram_engine,'diagram_job':diagram_job,'visual_guard':visual_refs,'diagram_recovery':bool(recovery and diagram_job),'audio_b64':audio,'tts_error':tts_error,'voice_speed':voice_speed,
+                         'companion': companion_payload,
                          'reasoning_effort':effort,'reasoning_why':effort_why,'reasoning_mode':reasoning_mode,'cache':cache_info,'llm_runner':'pi',
                          'sources':sources,'blocks':_public_blocks,'followups':followups,
                          'followup_items':followup_items,'learning_path':active_path,

@@ -110,7 +110,7 @@ const INSTALL = `(() => {
         quiz_answer: null, memory: null, tool_actions: [],
         lesson: lesson,
         learning: { rough_patch: null, recurring_misconception: '', lesson: lesson,
-          context_used: [{ kind: 'mode', label: 'Mode: Explain', detail: 'Explain first with one clear visual, then one short check.' },
+          context_used: [{ kind: 'mode', label: 'Mode: Explain', detail: 'Explain clearly in plain text first; add a visual only when it genuinely makes the idea easier to understand, then one short check.' },
                          { kind: 'autopilot', label: 'Style: step-by-step', detail: 'Use numbered steps.' }] }
       }));
     }

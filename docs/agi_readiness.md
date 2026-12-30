@@ -61,6 +61,7 @@ Code verification security/concurrency fixes:
 | `ZIVO_VERIFY_VERIFIER_BASE_URL` | Optional custom OpenAI-compatible base URL | provider default |
 | `ZIVO_VERIFY_VERIFIER_KEY_ENV` | Env var name holding the verifier API key | provider default |
 | `ZIVO_VERIFY_CALL_TIMEOUT` | Per-call verification timeout seconds (`0` disables) | `120` |
+| `ZIVO_VERIFY_GEN_BUDGET` | Total wall-clock budget seconds for one live author+verify turn | `120` |
 | `ZIVO_LEARNING_COACH_CONCURRENCY` | Max concurrent isolated learning-coach subprocesses | `3` |
 
 ## 5. Daily-Loop Simplification (Completed)
@@ -70,5 +71,5 @@ Code verification security/concurrency fixes:
 - **One production job runtime (ETA):** all Zivo background work submits through `job_service` as native ETA executions/DAGs (`zivo.<kind>:<suffix>`) executed only by `worker-io`, `worker-cpu`, and `scheduler`. There is no legacy tenant `jobs`/`job_queue` ledger or in-process job runner.
 - **Voice seam unified:** `speech_adapters.DEFAULT_SPEECH_ROUTER` exposes ASR/TTS/realtime capabilities over `cloud_speech`; `tts_cache.cache_key` includes model and instruct.
 - **One daily loop in the UI:** sidebar primary navigation shows **Learn -> Check the AI -> Defend out loud -> Review before you forget** (`ZivoAgiVerify.mountDailyLoopNav`), while all other workspaces live under **All tools**; daily-loop focus is on by default and hides secondary topbar/drawer chrome and the All tools launcher (toggle it off in the Daily loop tab); the Verification modal mirrors the same four-step loop.
-- **Hard verification timeout:** `ZIVO_VERIFY_CALL_TIMEOUT` defaults to **120 s** (0 disables) and is passed to Pi learning-coach verifier calls and direct-HTTP router calls.
+- **Hard verification timeout:** `ZIVO_VERIFY_CALL_TIMEOUT` defaults to **120 s** (0 disables) and is passed to Pi learning-coach verifier calls and direct-HTTP router calls. `ZIVO_VERIFY_GEN_BUDGET` (default **120 s**) bounds a whole live author+verify turn, caps each remaining call to the time left and falls back to the curated deck instead of retrying for minutes.
 - **Deadlock-safe code-review attempts:** `ledger_db.attempt` locks the source message row before the review item for code-review attempts, matching `save_code_review -> seed` lock order and preventing messages/review_items inversion deadlocks.

@@ -197,7 +197,7 @@ html[data-theme="dark"] .zl-btn.is-primary { color: #071021; }
 .zl-hint-box[hidden] { display: none !important; }
 
 /* Lesson card and inline cards */
-.zl-lesson-wrap { margin-top: 10px; }
+.zl-lesson-wrap { margin-top: 10px; order: 10; }
 .zl-card {
   border: 1px solid var(--zl-line);
   background: var(--zl-surface);

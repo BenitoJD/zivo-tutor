@@ -1,21 +1,21 @@
-# Diagrams in normal chat (2026-12-24)
+# Diagrams in normal chat (2026-12-30)
 
-Zivo treats a diagram as a normal part of a tutor answer, not a separate Diagrams studio task and not a rare fallback. The tutor reads the learner request, decides whether seeing the idea would make it easier to understand, and includes a `[[DIAGRAM]]` block in that same chat reply. The learner does not need to ask for a diagram or leave the conversation.
+Zivo keeps plain text as the default tutor reply and treats diagrams, flowcharts and other visual/study blocks as optional aids. The tutor includes a `[[DIAGRAM]]` or `[[STUDY]]` block only when the learner explicitly asks for a visual/study format, or when an inherently visual idea (spatial structure, cycle, geometry or branching process) truly needs a picture that words alone cannot make clear. It never adds visual blocks just to make a reply look richer.
 
 ## How Zivo decides
 
-- **Static tutor prompt (`tutor_app.py`):** the main system prompt and the visual-first block prompt now say that a diagram is a normal part of an answer. Before answering, the model should silently ask whether one picture would make the idea easier to understand. If yes, it includes a `DIAGRAM` block in the same reply on its own judgment, even when the learner never asked for a diagram. It may pair the diagram with one `STUDY` block when both genuinely help, for example a picture of a process plus a comparison table or flashcards.
-- **Clear triggers in the prompt:** how something works, parts and structures, cycles, processes, cause and effect, spatial layouts, comparisons, graphs and before/after states. `DIAGRAM` is described as a normal first choice, not a last resort.
-- **Voice and safety rules stay:** the spoken or written caption stays a short 1 to 2 sentence voiceover. The reply still never says "look at the diagram" or refers to a picture that is not present, and a quiz that depends on a picture must include the `DIAGRAM` block in the same reply.
+- **Static tutor prompt (`tutor_app.py` and `learning_blocks.py`):** plain text is the default. The model includes a diagram or study block only on an explicit learner request or when a visual is genuinely necessary, and skips visual blocks for ordinary explanations, greetings, facts and clarifying turns. When a visual is used, the spoken reply stays complete enough for a voice-only learner and never duplicates the visual.
+- **Strict triggers:** explicit requests for a diagram, flowchart, chart, graph, picture, sketch, visualization, illustration or mind map. Ordinary explanation words such as explain, teach me, how something works, why, compare or differences do not by themselves trigger a diagram.
+- **Voice and safety rules stay:** a reply still never says "look at the diagram" or refers to a picture that is not present, and a quiz that depends on a picture must include the `DIAGRAM` block in the same reply.
 - **Existing illustration pipeline:** when Pi illustration is available and allowed for the workspace, a valid tutor draft SVG is upgraded asynchronously by the same clean or cartoon Pi illustrator used before. Other accounts keep the valid tutor-authored SVG. The learner preference in Settings > How I learn > Diagram style still selects clean or cartoon.
 
-## Automatic fallback for text-only explanation replies
+## Automatic fallback for explicitly requested visuals
 
-The prompt makes the model choose diagrams first. As a deterministic safety net for normal chat, `should_illustrate_reply()` in `tutor_app.py` queues the same durable diagram job when the learner request is a clear explanation request but the tutor reply came back with text only.
+The prompt gives the tutor first choice. As a deterministic safety net, `should_illustrate_reply()` in `tutor_app.py` queues the same durable diagram job only when the learner explicitly requests a visual and the tutor reply came back with text only. Normal explanation requests never auto-queue diagrams.
 
 It only qualifies when all of these are true:
 
-- The request matches an explanation or visual request: explain, teach me, help me understand, walk me through, show me how, how something works or forms, why questions, what happens, process or cycle or structure of, differences between, compare with, similarities, `X vs Y`, or learn or understand about.
+- The request explicitly asks for a visual/study format: diagram, draw, sketch, visualize, illustrate, infographic, flowchart, chart, graph, mind map, or a picture/image/map of something.
 - The reply is substantive (at least 12 words and 60 characters), does not end as a clarifying question, and is not a quiz-only or meta clarification request such as "Quiz me on..." or "Why did you say that?".
 - The reply has no valid diagram, no diagram marker, no pictorial study block (`flowchart`, `mindmap`, `timeline`, `compare`, `graph`, `worked`, `steps`), no attachments, and no diagram in the last two turns.
 - Pi illustration is enabled and allowed for the tenant, Pi is available, and the daily diagram quota allows one more job. The job is persisted and linked to the assistant message exactly like a model-emitted diagram, so history and the native ETA job service stay consistent.

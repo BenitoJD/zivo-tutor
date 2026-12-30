@@ -31,14 +31,18 @@ EXPLANATION_A = (
 
 
 class PromptGuidanceTests(unittest.TestCase):
-    def test_system_prompt_makes_diagrams_a_normal_automatic_output(self):
+    def test_system_prompt_keeps_visuals_optional_until_truly_needed(self):
         sys = tutor_app.SYSTEM.lower()
-        self.assertIn('diagram is a normal part of your answer', sys)
-        self.assertIn('before you answer', sys)
-        self.assertIn('even if the learner never asked for a diagram', sys)
-        self.assertIn('same reply', sys)
-        self.assertIn('how things work', sys)
-        self.assertIn('not a fallback', sys)
+        self.assertIn('plain text is the default answer', sys)
+        self.assertIn('only when the learner explicitly asks', sys)
+        self.assertIn('when an inherently visual idea', sys)
+        self.assertIn('never add a diagram, flowchart', sys)
+        self.assertIn('most replies should contain no visual or study block', sys)
+        for old in ('visual-first', 'diagram is a normal part of your answer',
+                    'even if the learner never asked for a diagram',
+                    'main part of every substantive answer', 'normal first choice',
+                    'not a last resort'):
+            self.assertNotIn(old, sys)
         # The visual-coherence contract still holds.
         self.assertIn('never refer to a picture', sys)
         self.assertIn('the picture we just built', sys)
@@ -53,16 +57,15 @@ class PromptGuidanceTests(unittest.TestCase):
             self.assertIn(phrase, sys, phrase)
         self.assertNotIn(chr(0x2014), tutor_app.SYSTEM)
 
-    def test_block_instructions_make_diagrams_a_normal_output_and_keep_protocol(self):
+    def test_block_instructions_keep_visuals_optional_and_keep_protocol(self):
         text = learning_blocks.block_instructions()
         low = text.lower()
         for phrase in (
-            'diagrams are a normal output',
-            'before you answer',
-            'even when the learner never asked for a diagram',
-            'normal first choice',
-            'same reply',
-            'not a last resort',
+            'visuals are optional, not default',
+            'most replies should be plain, clear text',
+            'explicitly asks for a diagram',
+            'never force a visual into every substantive answer',
+            'occasional aid, not a normal or default part',
             'never mention or imply a picture',
             'matches the picture',
             'at most one',
@@ -72,12 +75,28 @@ class PromptGuidanceTests(unittest.TestCase):
             'no scripts',
         ):
             self.assertIn(phrase, low, phrase)
+        for old in ('diagrams are a normal output', 'normal first choice',
+                    'not a last resort', 'even when the learner never asked for a diagram',
+                    'include at least one visual learning block'):
+            self.assertNotIn(old, low)
         self.assertNotIn('\u2014', text)
         self.assertNotIn('\u2013', text)
 
 
 class OpportunityTests(unittest.TestCase):
-    def test_explanation_requests_qualify_with_text_only_answers(self):
+    def test_explicit_visual_requests_qualify_with_text_only_answers(self):
+        cases = (
+            'Draw a diagram showing photosynthesis.',
+            'Can you sketch how a bill becomes a law?',
+            'Visualize the water cycle.',
+            'Give me a chart of mitosis vs meiosis.',
+            'Show me a flowchart of binary search.',
+        )
+        for q in cases:
+            with self.subTest(q=q):
+                self.assertTrue(tutor_app.should_illustrate_reply(q, EXPLANATION_A), q)
+
+    def test_normal_explanations_do_not_auto_queue_diagrams(self):
         cases = (
             'Explain how photosynthesis works.',
             'How does a bill become a law?',
@@ -90,7 +109,7 @@ class OpportunityTests(unittest.TestCase):
         )
         for q in cases:
             with self.subTest(q=q):
-                self.assertTrue(tutor_app.should_illustrate_reply(q, EXPLANATION_A), q)
+                self.assertFalse(tutor_app.should_illustrate_reply(q, EXPLANATION_A), q)
 
     def test_non_explanations_and_short_or_unclear_replies_do_not_qualify(self):
         self.assertFalse(tutor_app.should_illustrate_reply('Quiz me on the Big Bang.', EXPLANATION_A))
@@ -141,22 +160,30 @@ class ChatAutoDiagramTests(unittest.TestCase):
         self.assertEqual(handler.sent[0], 200)
         return handler.sent[1], job, tts
 
-    def test_text_only_explanation_queues_an_automatic_in_chat_diagram(self):
+    def test_text_only_explanation_stays_plain_text_without_auto_diagram(self):
         payload, job, tts = self._call(EXPLANATION_Q, EXPLANATION_A)
         self.assertTrue(payload['ok'])
         self.assertEqual(payload['reply'], EXPLANATION_A)
         self.assertIsNone(payload['diagram'])
-        self.assertEqual(payload['diagram_job'], 'job-auto-1')
-        self.assertEqual(payload['diagram_engine'], 'pi-pending')
+        self.assertIsNone(payload['diagram_job'])
+        self.assertIsNone(payload['diagram_engine'])
         self.assertFalse(payload['diagram_recovery'])
         self.assertEqual(payload['visual_guard'], [])
+        job.assert_not_called()
+        tts.assert_not_called()
+
+    def test_explicit_visual_request_queues_auto_diagram(self):
+        question = 'Draw a diagram showing how a bill becomes a law.'
+        payload, job, _ = self._call(question, EXPLANATION_A)
+        self.assertTrue(payload['ok'])
+        self.assertIsNone(payload['diagram'])
+        self.assertEqual(payload['diagram_job'], 'job-auto-1')
+        self.assertEqual(payload['diagram_engine'], 'pi-pending')
         args, kwargs = job.call_args
-        self.assertEqual(args[0], EXPLANATION_Q)
+        self.assertEqual(args[0], question)
         self.assertEqual(args[1], EXPLANATION_A)
-        self.assertIsNone(args[3])
         self.assertFalse(kwargs.get('recovery'))
         self.assertEqual(job.call_count, 1)
-        tts.assert_not_called()
         saved = history_db.get_session_with_messages(self.sid)
         assistant = [m for m in saved['messages'] if m['role'] == 'assistant'][-1]
         self.assertEqual(assistant['diagram_engine'], 'pi-pending')
@@ -176,7 +203,7 @@ class ChatAutoDiagramTests(unittest.TestCase):
             {'when': 'Draft', 'title': 'A member drafts a bill'},
             {'when': 'Vote', 'title': 'Both chambers vote'}]}]}
         raw = EXPLANATION_A + '\n\n[[STUDY]]\n' + json.dumps(study) + '\n[[/STUDY]]'
-        payload, job, _ = self._call(EXPLANATION_Q, raw)
+        payload, job, _ = self._call('Draw a diagram of how a bill becomes a law.', raw)
         self.assertEqual([b['type'] for b in payload['blocks']], ['timeline'])
         self.assertIsNone(payload['diagram_job'])
         self.assertIsNone(payload['diagram_engine'])
@@ -191,7 +218,7 @@ class ChatAutoDiagramTests(unittest.TestCase):
             return orig(handler, kind, amount)
 
         with mock.patch.object(tutor_app, '_quota_ok_for', side_effect=fake_quota):
-            payload, job, _ = self._call(EXPLANATION_Q, EXPLANATION_A)
+            payload, job, _ = self._call('Draw a diagram of how a bill becomes a law.', EXPLANATION_A)
         self.assertEqual(payload['reply'], EXPLANATION_A)
         self.assertIsNone(payload['diagram_job'])
         self.assertIsNone(payload['diagram_engine'])
