@@ -70,7 +70,7 @@ print('{"clean":true}')
     await goto('/?page=today&qa=prep0');
     ok = await waitFor("document.body.dataset.page === 'today' && !!document.getElementById('todayStartSessionBtn')", 9000) && ok;
     await pause(900);
-    await ev("localStorage.setItem('zivo-theme', 'light')");
+    await ev("localStorage.setItem('zivo-theme', 'light'); localStorage.removeItem('zivo-mcq-coach'); localStorage.removeItem('zivo-mcq-coach-v1')");
     const todayInfo = await ev("({ label: (document.getElementById('todayStartSessionBtn').querySelector('span') || document.getElementById('todayStartSessionBtn')).textContent, page: document.body.dataset.page, prep: typeof window.ZivoPrep, hasPreparePage: !!document.getElementById('pagePrepare'), navPrepare: !!document.querySelector('[data-page-link=\"prepare\"]'), pages: (window.ZivoPages && ZivoPages.pages) || [] })");
     check('Today keeps the MCQ CTA while the workspace no longer embeds or loads MCQ prep as a tool (no ZivoPrep, no page, no nav entry, no prep code)',
       ok && todayInfo.page === 'today' && todayInfo.prep === 'undefined' && /Start MCQs/.test(todayInfo.label) &&
@@ -105,6 +105,82 @@ print('{"clean":true}')
       shellInfo.sw <= shellInfo.iw + 1,
       JSON.stringify(shellInfo));
     await shot('01_mcq_home');
+
+    // ── Ask Zivo rail on the home shelf: open by default, hide, new, ask ──
+    const chatHome = await ev(`(() => {
+      const c = document.getElementById('mcqCoach');
+      const rect = c.getBoundingClientRect();
+      const main = document.getElementById('mcqMain').getBoundingClientRect();
+      return {
+        open: ZivoMcqCoach.state().open, cls: document.body.className,
+        coachDisplay: getComputedStyle(c).display, width: Math.round(rect.width), left: Math.round(rect.left), right: Math.round(rect.right),
+        mainW: Math.round(main.width), iw: window.innerWidth, cw: document.documentElement.clientWidth, sw: document.documentElement.scrollWidth,
+        ctxText: document.getElementById('coachContextText').textContent,
+        tagHidden: document.getElementById('coachContextTag').hidden,
+        welcome: !!document.getElementById('coachWelcome'),
+        starters: [...document.querySelectorAll('#coachStarters .coach-chip')].map(b => b.textContent),
+        compat: [...document.querySelectorAll('.mcq-coach-launcher')].length,
+        title: (document.querySelector('.coach-welcome h2') || {}).textContent,
+        body: document.querySelector('.coach-welcome-text') ? document.querySelector('.coach-welcome-text').textContent : ''
+      };
+    })()`);
+    check('The standalone /mcq/ shelf opens with the Ask Zivo coach rail always open on desktop, a grounded-context strip, welcome and starter prompts',
+      chatHome.open && chatHome.cls.indexOf('mcq-chat-open') >= 0 && chatHome.coachDisplay === 'flex' &&
+      chatHome.width >= 320 && chatHome.right <= chatHome.cw + 1 && Math.abs(chatHome.right - chatHome.cw) <= 1 &&
+      chatHome.mainW < chatHome.cw && chatHome.sw <= chatHome.cw + 1 && chatHome.ctxText === 'Ask about the shelf or how this desk works' &&
+      chatHome.tagHidden && chatHome.welcome && chatHome.starters.length === 4 && chatHome.compat >= 1 &&
+      /Ask me anything about/.test(chatHome.title || '') && /stem, every option, the correct answer/.test(chatHome.body || '') && /your prep/.test(chatHome.title || ''),
+      JSON.stringify(chatHome));
+    await shot('11_mcq_chat_home');
+
+    await ev("document.querySelector('#coachStarters .coach-chip').click()");
+    const chatPending = await waitFor("ZivoMcqCoach.state().pending && !!document.querySelector('#coachThread .coach-typing')", 3000);
+    await pause(180);
+    await shot('12_mcq_chat_pending');
+    const chatDone = await waitFor("!ZivoMcqCoach.state().pending && ZivoMcqCoach.state().messages.length >= 2 && !!document.querySelector('#coachThread .coach-bot-body')", 45000);
+    await pause(300);
+    const chatReply = await ev(`(() => {
+      const s = ZivoMcqCoach.state();
+      const bots = document.querySelectorAll('#coachThread .coach-msg.is-bot');
+      const lastRow = bots[bots.length - 1];
+      const body = lastRow ? lastRow.querySelector('.coach-bot-body') : null;
+      return {
+        count: s.messages.length, last: s.messages[s.messages.length - 1],
+        userBubble: (document.querySelector('#coachThread .coach-msg.is-user .coach-bubble') || {}).textContent || '',
+        bodyLen: body ? body.textContent.length : 0,
+        bodyHtmlHasStrong: !!(body && body.querySelector('strong')),
+        notice: !!document.querySelector('.coach-notice'),
+        copyBtn: !!(lastRow && lastRow.querySelector('.coach-copy')),
+        suggestVisible: !document.getElementById('coachSuggest').hidden,
+        chips: [...document.querySelectorAll('#coachSuggest .coach-chip')].map(b => b.textContent),
+        welcomeGone: !document.getElementById('coachWelcome'),
+        threadSW: document.getElementById('coachThread').scrollWidth, threadCW: document.getElementById('coachThread').clientWidth
+      };
+    })()`);
+    check('Ask Zivo sends from a starter, shows its working state, streams a grounded reply with a Copy control and keeps the rail in bounds',
+      chatPending && chatDone && chatReply.count === 2 && chatReply.last.role === 'assistant' && !chatReply.last.error &&
+      chatReply.last.content.length > 25 && chatReply.userBubble.length > 10 && chatReply.bodyLen > 25 && chatReply.bodyHtmlHasStrong &&
+      !chatReply.notice && chatReply.copyBtn && chatReply.suggestVisible && chatReply.chips.length === 4 && chatReply.welcomeGone &&
+      chatReply.threadSW <= chatReply.threadCW + 1,
+      JSON.stringify({ chatPending, chatDone, chatReply }));
+    await shot('13_mcq_chat_reply_home');
+
+    await ev("document.getElementById('coachNewBtn').click()");
+    await pause(250);
+    const clearedInfo = await ev("({ count: ZivoMcqCoach.state().messages.length, welcome: !!document.getElementById('coachWelcome'), starters: document.querySelectorAll('#coachStarters .coach-chip').length })");
+    await ev("document.getElementById('coachHideBtn').click()");
+    await pause(300);
+    const chatHidden = await ev("({ open: ZivoMcqCoach.state().open, cls: document.body.className, coach: getComputedStyle(document.getElementById('mcqCoach')).display, launcher: getComputedStyle(document.getElementById('coachLauncher')).display, launcherBox: document.getElementById('coachLauncher').getBoundingClientRect().toJSON(), mainW: Math.round(document.getElementById('mcqMain').getBoundingClientRect().width), iw: innerWidth, sw: document.documentElement.scrollWidth })");
+    await shot('14_mcq_chat_hidden_home');
+    await ev("document.getElementById('coachLauncher').click()");
+    await pause(300);
+    const chatShownAgain = await ev("({ open: ZivoMcqCoach.state().open, cls: document.body.className, coach: getComputedStyle(document.getElementById('mcqCoach')).display, launcher: getComputedStyle(document.getElementById('coachLauncher')).display, mainW: Math.round(document.getElementById('mcqMain').getBoundingClientRect().width) })");
+    check('New clears the thread to the welcome state; Hide collapses Ask Zivo to the floating Ask Zivo pill and restores the full-width desk, and the pill reopens it',
+      clearedInfo.count === 0 && clearedInfo.welcome && clearedInfo.starters === 4 &&
+      !chatHidden.open && chatHidden.cls.indexOf('mcq-chat-closed') >= 0 && chatHidden.coach === 'none' && /flex/.test(chatHidden.launcher || '') &&
+      chatHidden.launcherBox.right <= chatHidden.iw && chatHidden.launcherBox.left > 0 && chatHidden.mainW >= chatHidden.iw - 16 && chatHidden.sw <= chatHidden.iw + 1 &&
+      chatShownAgain.open && chatShownAgain.cls.indexOf('mcq-chat-open') >= 0 && chatShownAgain.coach === 'flex' && chatShownAgain.launcher === 'none' && chatShownAgain.mainW < chatHidden.mainW,
+      JSON.stringify({ clearedInfo, chatHidden, chatShownAgain }));
 
     // ── 1. Public landing at the same URL for signed-out visitors ─────────
     await goto('/mcq/?preview=landing&qa=prep_landing');
@@ -206,7 +282,8 @@ print('{"clean":true}')
           p.then(function (r) {
             try {
               if (String(u).indexOf('/api/prep') >= 0) {
-                r.clone().text().then(function (t) { window.__prepAjax.push({ u: String(u), status: r.status, body: t }); });
+                var reqText = (o && o.body !== undefined && o.body !== null) ? String(o.body).slice(0, 6000) : '';
+                r.clone().text().then(function (t) { window.__prepAjax.push({ u: String(u), status: r.status, body: t, req: reqText }); });
               }
             } catch (e) {}
           });
@@ -249,7 +326,62 @@ print('{"clean":true}')
       /^\/site\/mcq\/[a-z0-9-]+\/$/.test(roomInfo.explainer || '') && startCall.status === 200 && startCall.qkeys.length > 0 && !startLeak,
       JSON.stringify({ room1, roomInfo, startCall: { status: startCall.status, keys: startCall.keys, qkeys: startCall.qkeys, leak: startLeak } }));
     await shot('05_mcq_room_question');
+    const chatRoomCtx = await ev(`(() => {
+      const coach = document.getElementById('mcqCoach').getBoundingClientRect();
+      const room = document.getElementById('prepRoom').getBoundingClientRect();
+      const qcard = document.querySelector('.prep-qcard').getBoundingClientRect();
+      const askBtn = document.getElementById('prepAskBtn');
+      return {
+        open: ZivoMcqCoach.state().open, coachDisplay: getComputedStyle(document.getElementById('mcqCoach')).display,
+        coachLeft: Math.round(coach.left), coachW: Math.round(coach.width), roomRight: Math.round(room.right), roomW: Math.round(room.width), qcardW: Math.round(qcard.width),
+        ctxText: document.getElementById('coachContextText').textContent, ctxTag: document.getElementById('coachContextTag').textContent,
+        tagHidden: document.getElementById('coachContextTag').hidden, tagCls: document.getElementById('coachContextTag').className,
+        chips: [...document.querySelectorAll('#coachSuggest .coach-chip')].map(b => b.textContent),
+        placeholder: document.getElementById('coachInput').placeholder,
+        askDisplay: askBtn ? getComputedStyle(askBtn).display : 'missing',
+        session_id: ZivoPrep.state().session && ZivoPrep.state().session.id, ord: ZivoPrep.state().current && ZivoPrep.state().current.ord,
+        sw: document.documentElement.scrollWidth, iw: window.innerWidth
+      };
+    })()`);
+    check('While a question is open Ask Zivo remains beside the room, shifts it without overflow, and grounds the strip on Q.01 with Unanswered state and question-aware prompts',
+      chatRoomCtx.open && chatRoomCtx.coachDisplay === 'flex' && Math.abs(chatRoomCtx.coachLeft - chatRoomCtx.roomRight) <= 1 &&
+      chatRoomCtx.coachW >= 320 && chatRoomCtx.roomW > 650 && chatRoomCtx.qcardW >= 500 &&
+      /^Grounded in Q\.01 · /.test(chatRoomCtx.ctxText || '') && chatRoomCtx.ctxTag === 'Unanswered' && !chatRoomCtx.tagHidden && /is-open/.test(chatRoomCtx.tagCls || '') &&
+      chatRoomCtx.chips.indexOf('Give me a hint') >= 0 && /Q\.01/.test(chatRoomCtx.placeholder || '') &&
+      chatRoomCtx.askDisplay === 'none' && chatRoomCtx.sw <= chatRoomCtx.iw + 1,
+      JSON.stringify(chatRoomCtx));
+    const coachRoomOrd = chatRoomCtx.ord;
     const stem0 = await ev("document.getElementById('prepStem').textContent");
+    // Ask via the composer with the live question context.
+    await ev("(() => { const i = document.getElementById('coachInput'); i.value = 'Give me a hint, not the answer yet.'; i.dispatchEvent(new Event('input', { bubbles: true })); document.getElementById('coachForm').requestSubmit(); return true; })()");
+    const coachAskPending = await waitFor("ZivoMcqCoach.state().pending", 3000);
+    const coachAskDone = await waitFor("!ZivoMcqCoach.state().pending && ZivoMcqCoach.state().messages.length >= 2 && !!document.querySelector('#coachThread .coach-bot-body')", 45000);
+    await pause(350);
+    const coachAsked = await ev(`(() => {
+      const s = ZivoMcqCoach.state();
+      const st = ZivoPrep.state();
+      const all = window.__prepAjax || [];
+      const hits = all.filter(x => /\\/api\\/prep\\/coach$/.test(x.u));
+      const lastHit = hits[hits.length - 1] || {};
+      let req = {}; try { req = JSON.parse(lastHit.req || '{}'); } catch (e) {}
+      const last = s.messages[s.messages.length - 1] || {};
+      const bubbles = document.querySelectorAll('#coachThread .coach-msg.is-user');
+      const lastUser = bubbles[bubbles.length - 1];
+      return {
+        count: s.messages.length, last, status: lastHit.status, req,
+        hasDoneEvent: String(lastHit.body || '').indexOf('event: done') >= 0,
+        sid: st.session.id, ord: st.current.ord, itemId: st.current.item_id,
+        userCtx: (lastUser && lastUser.querySelector('.coach-msg-ctx') || {}).textContent || '',
+        ctxText: document.getElementById('coachContextText').textContent,
+        notice: !!document.querySelector('.coach-notice')
+      };
+    })()`);
+    check('Ask Zivo sends the open question context (session, ord, item id) with the message, streams the answer into the thread and marks the user turn with its question',
+      coachAskPending && coachAskDone && coachAsked.count === 2 && coachAsked.last.role === 'assistant' && !coachAsked.last.error &&
+      coachAsked.last.content.length > 20 && coachAsked.status === 200 && coachAsked.hasDoneEvent &&
+      coachAsked.req.context && coachAsked.req.context.session_id === coachAsked.sid && coachAsked.req.context.ord === coachAsked.ord && coachAsked.req.context.item_id === coachAsked.itemId && coachAsked.req.stream === true && /Give me a hint/.test(coachAsked.req.message || '') && /^Q\.01 · /.test(coachAsked.userCtx || '') && !coachAsked.notice,
+      JSON.stringify({ coachAskPending, coachAskDone, coachAsked }));
+
 
     // ── 4. Select an option -> inline verdict + explanation ───────────────
     await ev("document.getElementById('prepOpt-0').click()");
@@ -289,6 +421,45 @@ print('{"clean":true}')
       answerCall.ok === true && answerCall.correct === fbInfo.st.feedback.correct && Array.isArray((answerCall.explanation || {}).option_notes) && answerCall.explanation.option_notes.length === 4,
       JSON.stringify({ fb1, fbInfo, answerCall: { ok: answerCall.ok, correct: answerCall.correct, hasExplanation: !!answerCall.explanation } }));
     await shot('06_mcq_feedback');
+    await pause(320);
+    const coachAfterAnswer = await ev("({ text: document.getElementById('coachContextText').textContent, tag: document.getElementById('coachContextTag').textContent, cls: document.getElementById('coachContextTag').className, hidden: document.getElementById('coachContextTag').hidden, chips: [...document.querySelectorAll('#coachSuggest .coach-chip')].map(b => b.textContent), solved: ZivoMcqCoach.state().context && ZivoMcqCoach.state().context.solved, correct: ZivoMcqCoach.state().context && ZivoMcqCoach.state().context.correct })");
+    check('Answering the question updates the Ask Zivo ground strip to its result (Correct or Review) and swaps the starter prompts to answer-aware follow-ups',
+      /^Grounded in Q\.01 · /.test(coachAfterAnswer.text || '') && /^(Correct|Review)$/.test(coachAfterAnswer.tag || '') && !coachAfterAnswer.hidden &&
+      /is-(correct|review)/.test(coachAfterAnswer.cls || '') && coachAfterAnswer.solved === true && typeof coachAfterAnswer.correct === 'boolean' &&
+      coachAfterAnswer.chips.length === 4 && /Why (is this the right answer|was my answer wrong)\?/.test(coachAfterAnswer.chips[0] || '') &&
+      coachAfterAnswer.chips.indexOf('Give me a memory hook') >= 0,
+      JSON.stringify(coachAfterAnswer));
+    await ev("document.querySelector('#coachSuggest .coach-chip').click()");
+    const coachFollowPending = await waitFor("ZivoMcqCoach.state().pending", 3000);
+    const coachFollowDone = await waitFor("!ZivoMcqCoach.state().pending && ZivoMcqCoach.state().messages.length >= 4", 45000);
+    await pause(350);
+    const coachFollow = await ev(`(() => {
+      const s = ZivoMcqCoach.state(); const last = s.messages[s.messages.length - 1] || {};
+      const all = window.__prepAjax || []; const hits = all.filter(x => /\\/api\\/prep\\/coach$/.test(x.u));
+      const lastHit = hits[hits.length - 1] || {}; let req = {}; try { req = JSON.parse(lastHit.req || '{}'); } catch (e) {}
+      return { count: s.messages.length, last, status: lastHit.status, req, hasDone: String(lastHit.body || '').indexOf('event: done') >= 0, historyLen: Array.isArray(req.history) ? req.history.length : -1 };
+    })()`);
+    check('The answer-aware follow-up sends the prior turn as history, keeps the same grounded question context and returns a useful reply',
+      coachFollowPending && coachFollowDone && coachFollow.count >= 4 && coachFollow.last.role === 'assistant' && !coachFollow.last.error &&
+      coachFollow.last.content.length > 20 && coachFollow.status === 200 && coachFollow.hasDone &&
+      coachFollow.req.context && coachFollow.req.context.session_id === chatRoomCtx.session_id && coachFollow.req.context.ord === coachRoomOrd &&
+      coachFollow.req.stream === true && coachFollow.historyLen >= 2,
+      JSON.stringify({ coachFollowPending, coachFollowDone, coachFollow }));
+    await shot('15_mcq_chat_answered');
+    // Hide from inside the room: room expands and the topbar Ask Zivo button reopens the rail.
+    await ev("document.getElementById('coachHideBtn').click()");
+    await pause(320);
+    const roomHidden = await ev("({ open: ZivoMcqCoach.state().open, cls: document.body.className, coach: getComputedStyle(document.getElementById('mcqCoach')).display, launcher: getComputedStyle(document.getElementById('coachLauncher')).display, ask: getComputedStyle(document.getElementById('prepAskBtn')).display, roomR: getComputedStyle(document.getElementById('prepRoom')).right, roomW: Math.round(document.getElementById('prepRoom').getBoundingClientRect().width), iw: innerWidth, sw: document.documentElement.scrollWidth })");
+    await shot('16_mcq_chat_hidden_room');
+    await ev("document.getElementById('prepAskBtn').click()");
+    await pause(320);
+    const roomShown = await ev("({ open: ZivoMcqCoach.state().open, cls: document.body.className, coach: getComputedStyle(document.getElementById('mcqCoach')).display, launcher: getComputedStyle(document.getElementById('coachLauncher')).display, ask: getComputedStyle(document.getElementById('prepAskBtn')).display, roomW: Math.round(document.getElementById('prepRoom').getBoundingClientRect().width) })");
+    check('Hide works inside the room too: the question desk expands to the full viewport, the floating pill stays out of the way and the topbar Ask Zivo control reopens the grounded rail',
+      !roomHidden.open && roomHidden.coach === 'none' && roomHidden.launcher === 'none' && roomHidden.ask !== 'none' &&
+      roomHidden.roomR === '0px' && roomHidden.roomW >= roomHidden.iw - 16 && roomHidden.sw <= roomHidden.iw + 1 &&
+      roomShown.open && roomShown.cls.indexOf('mcq-chat-open') >= 0 && roomShown.coach === 'flex' && roomShown.launcher === 'none' &&
+      roomShown.ask === 'none' && roomShown.roomW < roomHidden.roomW,
+      JSON.stringify({ roomHidden, roomShown }));
 
     // ── 5. Next via Enter + answer with keyboard 2 ────────────────────────
     await ev("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))");
@@ -336,6 +507,12 @@ print('{"clean":true}')
     const resumeMeta = await ev("({ cards: [...document.querySelectorAll('#prepResumeList .prep-session-card')].map(x => x.textContent.replace(/\\s+/g, ' ').trim()), hasContinue: !!document.querySelector('#prepResumeList .prep-session-card button') })");
     check('After a full page reload at /mcq/ the active session is still there as a resume card with 2 answered',
       afterReload && resumeMeta.hasContinue && resumeMeta.cards.some(t => /2 answered/.test(t)), JSON.stringify({ afterReload, resumeMeta }));
+    const coachPersist = await ev("({ msgs: ZivoMcqCoach.state().messages.length, rows: document.querySelectorAll('#coachThread .coach-msg').length, open: ZivoMcqCoach.state().open, ctxText: document.getElementById('coachContextText').textContent, coachDisplay: getComputedStyle(document.getElementById('mcqCoach')).display, sw: document.documentElement.scrollWidth, iw: innerWidth })");
+    check('The Ask Zivo thread persists across a full page reload beside the resume card, chat still open and back in shelf context',
+      afterReload && coachPersist.msgs >= 4 && coachPersist.rows === coachPersist.msgs && coachPersist.open &&
+      coachPersist.coachDisplay === 'flex' && coachPersist.ctxText === 'Ask about the shelf or how this desk works' &&
+      coachPersist.sw <= coachPersist.iw + 1,
+      JSON.stringify(coachPersist));
     await ev("document.querySelector('#prepResumeList .prep-session-card button').click()");
     const resumed = await waitFor("ZivoPrep.state().roomOpen && !document.getElementById('prepRoom').hidden && !!document.getElementById('prepStem') && ZivoPrep.state().session && ZivoPrep.state().session.answered === 2", 9000);
     const resumedInfo = await ev("({ st: ZivoPrep.state(), stem: (document.getElementById('prepStem') || {}).textContent, chip: (document.getElementById('prepTopicChip') || {}).textContent, feedback: !!document.getElementById('prepFeedback'), meta: (document.getElementById('prepRoomMeta') || {}).textContent, stemCount: document.querySelectorAll('#prepOptions .prep-opt').length })");
@@ -420,12 +597,35 @@ print('{"clean":true}')
     await waitFor("!ZivoPrep.state().roomOpen && document.body.dataset.page === 'prepare'", 8000);
 
     // ── 12. Mobile 390px + flat UI audit on the standalone product ────────
+    await ev("localStorage.setItem('zivo-mcq-coach', 'closed')");
     await goto('/mcq/?qa=mobile_home');
     await appReady();
     await waitFor("document.querySelectorAll('#prepExamGrid .prep-exam-card').length >= 12", 8000);
     await c.viewport(390, 844, true, 2);
     await pause(350);
-    const mobileHome = await ev("({ sw: document.documentElement.scrollWidth, iw: window.innerWidth, cols: getComputedStyle(document.getElementById('prepExamGrid')).gridTemplateColumns.split(' ').length, exams: document.querySelectorAll('#prepExamGrid .prep-exam-card').length, topShown: getComputedStyle(document.querySelector('.mcq-top')).display, footShown: getComputedStyle(document.querySelector('.mcq-foot')).display, hOverflow: document.documentElement.scrollWidth > window.innerWidth + 1 })");
+    const mobileHome = await ev("({ sw: document.documentElement.scrollWidth, iw: window.innerWidth, cols: getComputedStyle(document.getElementById('prepExamGrid')).gridTemplateColumns.split(' ').length, exams: document.querySelectorAll('#prepExamGrid .prep-exam-card').length, topShown: getComputedStyle(document.querySelector('.mcq-top')).display, footShown: getComputedStyle(document.querySelector('.mcq-foot')).display, coach: getComputedStyle(document.getElementById('mcqCoach')).display, launcher: getComputedStyle(document.getElementById('coachLauncher')).display, hOverflow: document.documentElement.scrollWidth > window.innerWidth + 1 })");
+    const mobileChatClosed = await ev("({ open: ZivoMcqCoach.state().open, coach: getComputedStyle(document.getElementById('mcqCoach')).display, launcher: getComputedStyle(document.getElementById('coachLauncher')).display, box: document.getElementById('coachLauncher').getBoundingClientRect().toJSON(), label: document.getElementById('coachLauncher').textContent.replace(/\\s+/g, ' ').trim(), iw: innerWidth })");
+    check('Mobile 390px: Ask Zivo starts collapsed to a floating Ask Zivo pill on the shelf, sized inside the viewport',
+      mobileChatClosed.open === false && mobileChatClosed.coach === 'none' && /flex/.test(mobileChatClosed.launcher || '') &&
+      mobileChatClosed.box.right <= mobileChatClosed.iw && mobileChatClosed.box.left > 0 && mobileChatClosed.box.height >= 44 &&
+      /Ask Zivo/.test(mobileChatClosed.label || ''),
+      JSON.stringify({ mobileChatClosed, mobileHome }));
+    await ev("document.getElementById('coachLauncher').click()");
+    await pause(350);
+    const mobileChatOpen = await ev("({ open: ZivoMcqCoach.state().open, cls: document.body.className, coach: getComputedStyle(document.getElementById('mcqCoach')).display, rect: document.getElementById('mcqCoach').getBoundingClientRect().toJSON(), scrim: getComputedStyle(document.getElementById('coachScrim')).display, hide: !!document.getElementById('coachHideBtn'), msgs: ZivoMcqCoach.state().messages.length, rows: document.querySelectorAll('#coachThread .coach-msg').length, sw: document.documentElement.scrollWidth, iw: innerWidth, launcher: getComputedStyle(document.getElementById('coachLauncher')).display })");
+    check('Mobile 390px: the Ask Zivo pill opens a full-width overlay chat with the persisted thread, scrim and Hide button, without horizontal overflow',
+      mobileChatOpen.open && mobileChatOpen.cls.indexOf('mcq-chat-open') >= 0 && mobileChatOpen.coach === 'flex' &&
+      Math.abs(mobileChatOpen.rect.left) <= 1 && Math.abs(mobileChatOpen.rect.width - mobileChatOpen.iw) <= 1 && mobileChatOpen.rect.height >= 600 &&
+      mobileChatOpen.scrim === 'block' && mobileChatOpen.hide && mobileChatOpen.msgs >= 4 && mobileChatOpen.rows === mobileChatOpen.msgs &&
+      mobileChatOpen.sw <= mobileChatOpen.iw + 1 && mobileChatOpen.launcher === 'none',
+      JSON.stringify(mobileChatOpen));
+    await shot('17_mcq_chat_mobile');
+    await ev("document.getElementById('coachHideBtn').click()");
+    await pause(300);
+    const mobileChatClosed2 = await ev("({ open: ZivoMcqCoach.state().open, coach: getComputedStyle(document.getElementById('mcqCoach')).display, launcher: getComputedStyle(document.getElementById('coachLauncher')).display, scrim: getComputedStyle(document.getElementById('coachScrim')).display })");
+    check('Mobile Hide collapses the overlay back to the floating Ask Zivo pill',
+      !mobileChatClosed2.open && mobileChatClosed2.coach === 'none' && /flex/.test(mobileChatClosed2.launcher || '') && mobileChatClosed2.scrim === 'none',
+      JSON.stringify(mobileChatClosed2));
     // Flat audit while the home surface and product chrome are visible.
     const flatHome = await ev(`(() => {
       const bad = [];
@@ -441,7 +641,7 @@ print('{"clean":true}')
         if (cs.backdropFilter && cs.backdropFilter !== 'none') rec.backdrop = cs.backdropFilter.slice(0, 80);
         if (Object.keys(rec).length) bad.push({ el: (el.id ? '#' + el.id : el.tagName) + '.' + String(el.className || '').split(' ')[0], rec });
       };
-      document.querySelectorAll('#pagePrepare *, .mcq-top *, .mcq-foot *').forEach(checkOne);
+      document.querySelectorAll('#pagePrepare *, .mcq-top *, .mcq-foot *, .mcq-coach, .mcq-coach *, .mcq-coach-scrim').forEach(checkOne);
       return bad.slice(0, 10);
     })()`);
     await waitFor("!!document.getElementById('prepMixedBtn')", 5000);
@@ -450,16 +650,17 @@ print('{"clean":true}')
     await pause(250);
     const mobileInfo = await ev(`(() => {
       const opts = [...document.querySelectorAll('#prepOptions .prep-opt')].map(b => { const r = b.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), left: Math.round(r.left), right: Math.round(r.right) }; });
-      return { sw: document.documentElement.scrollWidth, iw: window.innerWidth, roomSw: document.getElementById('prepRoom').scrollWidth, opts, endH: Math.round(document.getElementById('prepEndBtn').getBoundingClientRect().height), endTop: Math.round(document.getElementById('prepEndBtn').getBoundingClientRect().top) };
+      return { sw: document.documentElement.scrollWidth, iw: window.innerWidth, roomSw: document.getElementById('prepRoom').scrollWidth, opts, endH: Math.round(document.getElementById('prepEndBtn').getBoundingClientRect().height), endTop: Math.round(document.getElementById('prepEndBtn').getBoundingClientRect().top), ask: getComputedStyle(document.getElementById('prepAskBtn')).display, launcher: getComputedStyle(document.getElementById('coachLauncher')).display };
     })()`);
     await ev("document.getElementById('prepOpt-0').click()");
     await waitFor("!!document.getElementById('prepFeedback') && !!document.getElementById('prepNextBtn')", 7000);
     const mobileFb = await ev("(() => { const r = document.getElementById('prepNextBtn').getBoundingClientRect(); return { h: Math.round(r.height), bottom: Math.round(r.bottom), ih: window.innerHeight, sw: document.documentElement.scrollWidth, iw: window.innerWidth }; })()");
-    check('Mobile 390px: standalone header/footer fit, exam grid stacks to one column, the room fits without horizontal overflow, options are at least 44px tall and Next is reachable',
+    check('Mobile 390px: standalone header/footer fit, exam grid stacks to one column, the room fits without horizontal overflow, the topbar Ask control replaces any overlapping pill, options are at least 44px tall and Next is reachable',
       mobileHome.sw <= mobileHome.iw + 1 && mobileHome.cols === 1 && mobileHome.exams >= 12 && mobileHome.topShown !== 'none' && mobileHome.footShown !== 'none' &&
       mobileRoom && mobileInfo.sw <= mobileInfo.iw + 1 && mobileInfo.roomSw <= mobileInfo.iw + 1 &&
       mobileInfo.opts.length === 4 && mobileInfo.opts.every(o => o.w > 200 && o.h >= 44 && o.left >= 0 && o.right <= mobileInfo.iw + 1) &&
-      mobileInfo.endH >= 36 && mobileInfo.endTop >= 0 && mobileFb.h >= 44 && mobileFb.bottom <= mobileFb.ih + 2 && mobileFb.sw <= mobileFb.iw + 1,
+      mobileInfo.endH >= 36 && mobileInfo.endTop >= 0 && mobileInfo.ask !== 'none' && mobileInfo.launcher === 'none' &&
+      mobileFb.h >= 44 && mobileFb.bottom <= mobileFb.ih + 2 && mobileFb.sw <= mobileFb.iw + 1,
       JSON.stringify({ mobileHome, mobileRoom, mobileInfo, mobileFb }));
     await shot('10_mcq_mobile_feedback');
     const flatRoom = await ev(`(() => {
@@ -476,7 +677,7 @@ print('{"clean":true}')
         if (cs.backdropFilter && cs.backdropFilter !== 'none') rec.backdrop = cs.backdropFilter.slice(0, 80);
         if (Object.keys(rec).length) bad.push({ el: (el.id ? '#' + el.id : el.tagName) + '.' + String(el.className || '').split(' ')[0], rec });
       };
-      document.querySelectorAll('#prepRoom *, .mcq-top *, .mcq-foot *').forEach(checkOne);
+      document.querySelectorAll('#prepRoom *, .mcq-top *, .mcq-foot *, .mcq-coach, .mcq-coach *, .mcq-coach-scrim').forEach(checkOne);
       return bad.slice(0, 10);
     })()`);
     check('Flat UI: no gradients, shadows, blur or filters on any visible standalone home, room, product header or footer element',

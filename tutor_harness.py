@@ -64,6 +64,7 @@ AUDIOBOOK_CLEANUP_SYSTEM_FILE = TUTOR_WORK / "audiobook_cleanup_system.md"
 LEARNING_COACH_SYSTEM_FILE = TUTOR_WORK / "learning_coach_system.md"
 BLOG_SYSTEM_FILE = TUTOR_WORK / "blog_system.md"
 STUDY_SYSTEM_FILE = TUTOR_WORK / "study_system.md"
+MCQ_COACH_SYSTEM_FILE = TUTOR_WORK / "mcq_coach_system.md"
 RECALL_SYSTEM_FILE = HARNESS / "work" / "recall" / "system.md"
 RECALL_SYSTEM = (
     "You are Zivo's oral recall grader. You receive one study item prompt, a hidden rubric with "
@@ -135,6 +136,15 @@ if QUIZ_PACK_THINKING not in ("off", "minimal", "low", "medium", "high", "xhigh"
 MCQ_THINKING = (os.environ.get("ZIVO_MCQ_THINKING", "medium").strip().lower() or "medium")
 if MCQ_THINKING not in ("off", "minimal", "low", "medium", "high", "xhigh", "max"):
     MCQ_THINKING = "medium"
+MCQ_COACH_THINKING = (os.environ.get("ZIVO_MCQ_COACH_THINKING", "low").strip().lower() or "low")
+if MCQ_COACH_THINKING not in ("off", "minimal", "low", "medium", "high", "xhigh", "max"):
+    MCQ_COACH_THINKING = "low"
+_MCQ_COACH_CONCURRENCY = 3
+try:
+    _MCQ_COACH_CONCURRENCY = max(1, min(8, int(str(os.environ.get("ZIVO_MCQ_COACH_CONCURRENCY") or "3").strip())))
+except Exception:
+    _MCQ_COACH_CONCURRENCY = 3
+_MCQ_COACH_SEM = threading.BoundedSemaphore(_MCQ_COACH_CONCURRENCY)
 _QUIZ_SEM = None
 _QUIZ_SEM_LOCK = threading.Lock()
 
@@ -700,6 +710,11 @@ def set_study_system_prompt(text: str) -> None:
     _write_static_prompt(STUDY_SYSTEM_FILE, text, "study system prompt")
 
 
+def set_mcq_coach_system_prompt(text: str) -> None:
+    """Write the static Ask Zivo MCQ-coach policy for isolated Pi coach turns."""
+    _write_static_prompt(MCQ_COACH_SYSTEM_FILE, text, "MCQ coach system prompt")
+
+
 def set_blog_system_prompt(text: str) -> None:
     """Write the static blog editorial agent policy for isolated Pi blog turns."""
     _write_static_prompt(BLOG_SYSTEM_FILE, text, "blog system prompt")
@@ -796,6 +811,34 @@ def pi_selection_available() -> bool:
 def pi_learning_coach_available() -> bool:
     try:
         return bool(PI_BIN.exists() and LEARNING_COACH_SYSTEM_FILE.exists() and _api_key())
+    except Exception:
+        return False
+
+
+def _ensure_mcq_coach_system_file() -> bool:
+    """Lazily write prep_coach.SYSTEM_PROMPT to the runtime prompt file when missing."""
+    try:
+        if MCQ_COACH_SYSTEM_FILE.exists() and MCQ_COACH_SYSTEM_FILE.stat().st_size > 0:
+            return True
+        import prep_coach as _coach
+        text = str(getattr(_coach, "SYSTEM_PROMPT", "") or "")
+        if len(text.strip()) < 40:
+            return False
+        with _SYSTEM_LOCK:
+            if MCQ_COACH_SYSTEM_FILE.exists() and MCQ_COACH_SYSTEM_FILE.stat().st_size > 0:
+                return True
+            MCQ_COACH_SYSTEM_FILE.parent.mkdir(parents=True, exist_ok=True)
+            tmp = MCQ_COACH_SYSTEM_FILE.with_suffix(".md.tmp")
+            tmp.write_text(text, encoding="utf-8")
+            tmp.replace(MCQ_COACH_SYSTEM_FILE)
+        return True
+    except Exception:
+        return False
+
+
+def pi_mcq_coach_available() -> bool:
+    try:
+        return bool(PI_BIN.exists() and _ensure_mcq_coach_system_file() and _api_key())
     except Exception:
         return False
 
@@ -1090,7 +1133,8 @@ def _run_isolated_pi_turn(system_file: Path, prompt: str, thinking: Optional[str
                            default_thinking: str, require_available: Any,
                            timeout: Optional[float] = None,
                            timeout_sec: Optional[float] = None,
-                           cancel_event: Optional[threading.Event] = None) -> Dict[str, Any]:
+                           cancel_event: Optional[threading.Event] = None,
+                           on_progress: Optional[Any] = None) -> Dict[str, Any]:
     """One isolated Pi RPC turn (no tutor session, built-in tools or extensions).
 
     timeout/timeout_sec (seconds, 0 disables) and cancel_event stop a stuck Pi child
@@ -1162,6 +1206,15 @@ def _run_isolated_pi_turn(system_file: Path, prompt: str, thinking: Optional[str
     cancelled = False
     last_stop = None
     last_error = None
+    streamed_any = False
+
+    def _emit_progress(item: Dict[str, Any]) -> None:
+        if on_progress is None:
+            return
+        try:
+            on_progress(item)
+        except Exception:
+            pass
 
     def accumulate(u: Dict[str, Any]) -> None:
         nonlocal usage
@@ -1256,13 +1309,27 @@ def _run_isolated_pi_turn(system_file: Path, prompt: str, thinking: Optional[str
                 continue
             events += 1
             typ = ev.get("type")
-            if first_sec is None and typ == "message_update":
+            if typ == "message_update":
                 ae = ev.get("assistantMessageEvent") or {}
-                if ae.get("type") in ("text_start", "text_delta", "thinking_start", "thinking_delta"):
+                aet = ae.get("type")
+                if first_sec is None and aet in ("text_start", "text_delta", "thinking_start", "thinking_delta"):
                     first_sec = round(time.time() - t0, 2)
-            elif first_sec is None and typ == "message_start":
+                if aet == "thinking_start":
+                    _emit_progress({"type": "phase", "phase": "thinking"})
+                elif aet == "text_start":
+                    _emit_progress({"type": "phase", "phase": "writing"})
+                elif aet == "text_delta":
+                    delta = ae.get("delta") or ae.get("text") or ""
+                    if delta:
+                        streamed_any = True
+                        _emit_progress({"type": "answer", "delta": str(delta)})
+            elif typ == "message_start":
                 if (ev.get("message") or {}).get("role") == "assistant":
-                    first_sec = round(time.time() - t0, 2)
+                    if first_sec is None:
+                        first_sec = round(time.time() - t0, 2)
+                    if streamed_any:
+                        streamed_any = False
+                        _emit_progress({"type": "answer", "reset": True})
             if typ == "response":
                 if ev.get("command") == "prompt" or ev.get("id") == "prompt":
                     if ev.get("success"):
@@ -1494,6 +1561,31 @@ def run_study_helper(prompt: str, thinking: Optional[str] = None, *,
             role="study", label="study helper", default_thinking=STUDY_THINKING,
             require_available=pi_study_available, timeout=timeout, cancel_event=cancel_event,
         )
+
+
+def run_mcq_coach(prompt: str, thinking: Optional[str] = None, *,
+                  timeout: Optional[float] = None, timeout_sec: Optional[float] = None,
+                  cancel_event: Optional[threading.Event] = None,
+                  on_progress: Optional[Any] = None) -> Dict[str, Any]:
+    """Run one isolated Pi MCQ-coach turn for the Ask Zivo chat panel."""
+    if timeout is None and timeout_sec is None:
+        try:
+            timeout = max(5.0, min(180.0, float(str(os.environ.get("ZIVO_MCQ_COACH_TIMEOUT") or "70").strip())))
+        except (TypeError, ValueError):
+            timeout = 70.0
+    timeout, cancel_event = _turn_limits(timeout, timeout_sec, cancel_event)
+    wait_for = min(float(timeout or 12.0), 12.0)
+    if not _MCQ_COACH_SEM.acquire(timeout=max(0.1, wait_for)):
+        raise RuntimeError("Pi MCQ coach is busy")
+    try:
+        return _run_isolated_pi_turn(
+            MCQ_COACH_SYSTEM_FILE, prompt, thinking, prefix="mcqcoach", session_prefix="mcq-coach",
+            role="mcq_coach", label="MCQ coach", default_thinking=MCQ_COACH_THINKING,
+            require_available=pi_mcq_coach_available, timeout=timeout,
+            cancel_event=cancel_event, on_progress=on_progress,
+        )
+    finally:
+        _MCQ_COACH_SEM.release()
 
 
 def run_learning_coach(prompt: str, thinking: Optional[str] = None, *,

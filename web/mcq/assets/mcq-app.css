@@ -18,7 +18,18 @@ body.mcq-body {
   --blue: #2859de;
   --blue-fill: #2859de;
   --blue-soft: #e7eeff;
+  --coral: #be4129;
+  --ochre: #9c5e0f;
+  --green: #2d7652;
+  --green-soft: #e7f2eb;
+  --red-soft: #faeeea;
+  --ochre-soft: #f7eedb;
   --soft-ink: #eee6d7;
+  --on-blue: #ffffff;
+  --on-green: #ffffff;
+  --on-coral: #ffffff;
+  --coach-scrim: rgba(20, 16, 9, .44);
+  --mcq-chat-w: 368px;
   margin: 0;
   min-height: 100vh;
   display: flex;
@@ -42,7 +53,17 @@ html[data-theme="dark"] body.mcq-body {
   --blue: #8dafff;
   --blue-fill: #3b6bf0;
   --blue-soft: #1a2540;
+  --coral: #ff8268;
+  --ochre: #e8b25a;
+  --green: #7dcca0;
+  --green-soft: #152a1f;
+  --red-soft: #2c1812;
+  --ochre-soft: #2a2215;
   --soft-ink: #221e16;
+  --on-blue: #ffffff;
+  --on-green: #10261a;
+  --on-coral: #2d130c;
+  --coach-scrim: rgba(0, 0, 0, .64);
 }
 body.mcq-body :where(a, button):focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 
@@ -101,7 +122,8 @@ html[data-theme="dark"] .mcq-glyph-moon { display: block; }
 .mcq-account-rule { width: 1px; height: 16px; background: var(--rule); }
 
 /* Main practice desk mounted in its own canvas */
-.mcq-main { flex: 1 1 auto; width: 100%; min-width: 0; }
+.mcq-workspace { flex: 1 1 auto; display: flex; align-items: flex-start; width: 100%; min-width: 0; min-height: calc(100vh - 64px); }
+.mcq-main { flex: 1 1 0%; width: 100%; min-width: 0; }
 body.mcq-body #pagePrepare.app-page.mcq-page {
   max-width: 1240px; margin: 0 auto;
   padding: 26px clamp(18px, 3.6vw, 46px) 68px;
@@ -135,7 +157,11 @@ body.prep-immersive .mcq-main { flex: 0 0 auto; }
 
 /* Slightly larger room canvas on a dedicated product page */
 .mcq-body .prep-room-top { min-height: 64px; }
+body.mcq-chat-open .prep-room { right: var(--mcq-chat-w, 368px); }
 
+@media (max-width: 1320px) {
+  body.mcq-body { --mcq-chat-w: 340px; }
+}
 @media (max-width: 1020px) {
   .mcq-theme-label { display: none; }
   .mcq-nav { gap: 14px; margin-left: 2px; }

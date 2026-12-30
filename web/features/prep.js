@@ -676,6 +676,15 @@
     chip.title = 'Change topic';
     top.appendChild(chip);
     top.appendChild(mk('div', 'prep-room-spacer'));
+    if (isStandalone()) {
+      var askBtn = button('', 'prep-room-ask', function () {
+        if (window.ZivoMcqCoach && typeof window.ZivoMcqCoach.open === 'function') window.ZivoMcqCoach.open();
+      }, 'prepAskBtn');
+      askBtn.title = 'Open Ask Zivo coach';
+      askBtn.setAttribute('aria-label', 'Open Ask Zivo coach');
+      askBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.2A2.7 2.7 0 0 1 7.2 3.5h9.6a2.7 2.7 0 0 1 2.7 2.7v6.4a2.7 2.7 0 0 1-2.7 2.7h-5l-4.3 3.3v-3.3h-.3a2.7 2.7 0 0 1-2.7-2.7V6.2Z"/><path d="M8.6 7.9h6.8M8.6 10.8h4.4"/></svg><span>Ask Zivo</span>';
+      top.appendChild(askBtn);
+    }
     var meta = mk('span', 'prep-room-meta', '');
     meta.id = 'prepRoomMeta';
     top.appendChild(meta);
@@ -1643,6 +1652,36 @@
     };
   }
 
+  function coachContext() {
+    var q = state.current;
+    var s = state.session;
+    var fb = state.feedback;
+    if (state.roomOpen && q && s) {
+      var ord = Number(q.ord || 0);
+      var topic = (q.topic && q.topic.title) ? String(q.topic.title) : 'Practice';
+      var qno = pad2(ord + 1);
+      return {
+        active: true,
+        session_id: String(s.id || ''),
+        ord: ord,
+        item_id: Number(q.item_id || 0),
+        qno: qno,
+        topic: topic,
+        subject: (q.subject && q.subject.title) ? String(q.subject.title) : '',
+        label: 'Q.' + qno + ' \u00b7 ' + topic,
+        solved: !!fb,
+        correct: fb ? !!fb.correct : null,
+        chosen_index: fb ? Number(fb.chosen_index) : null,
+        room_open: true
+      };
+    }
+    var label = 'Practice shelf';
+    if (state.summary) label = 'Session debrief';
+    else if (state.exhaustedInfo) label = 'End of shelf';
+    else if (state.view === 'exam' && state.exam && state.exam.title) label = String(state.exam.title);
+    return { active: false, view: state.view, label: label, room_open: !!state.roomOpen };
+  }
+
   window.addEventListener('keydown', onKeydown, true);
   document.addEventListener('visibilitychange', function () {});
 
@@ -1659,6 +1698,7 @@
     onNavigate: onNavigate,
     roomOpen: function () { return !!state.roomOpen; },
     state: stateSnapshot,
+    coachContext: coachContext,
     _reasonCodes: REASONS.map(function (r) { return r[0]; })
   };
 

@@ -801,6 +801,107 @@ def current_session(session_id: Any) -> Dict[str, Any]:
         }
 
 
+
+def coach_dossier(session_id: Any, ord_value: Any, item_id: Any) -> Dict[str, Any]:
+    """Return the authoritative open-question dossier for the Ask Zivo coach.
+
+    The browser sends only session_id, ord and item_id. The server looks up the
+    official stem, display-ordered options, correct answer, option notes,
+    takeaway, source and the learner's actual answered state from Postgres, so
+    the coach always grounds on canonical data and never trusts client copy.
+    """
+    _ensure_catalog()
+    sid = _require_session_id(session_id)
+    try:
+        ord_i = int(ord_value)
+        item_i = int(item_id)
+    except (TypeError, ValueError):
+        raise PrepError(400, "invalid_request", "ord and item_id are required.")
+    if isinstance(ord_value, bool) or isinstance(item_id, bool) or ord_i < 0 or item_i <= 0:
+        raise PrepError(400, "invalid_request", "ord and item_id are invalid.")
+    with _connect() as conn:
+        row = conn.execute(
+            "SELECT psi.ord, psi.catalog_item_id, psi.option_order, psi.correct_display_idx, "
+            "psi.response_idx, psi.correct AS stored_correct, psi.answered_at, "
+            "ps.title AS session_title, ps.scope_kind, "
+            "ci.stem, ci.options, ci.explanation, ci.source_ref, ci.payload, ci.difficulty, ci.cognitive, "
+            "ci.topic_id, t.title AS topic_title, t.slug AS topic_slug, t.subject_id, s.title AS subject_title "
+            "FROM prep_session_items psi "
+            "JOIN prep_sessions ps ON ps.id = psi.session_id "
+            "JOIN catalog.items ci ON ci.id = psi.catalog_item_id "
+            "JOIN catalog.topics t ON t.id = ci.topic_id "
+            "JOIN catalog.subjects s ON s.id = t.subject_id "
+            "WHERE psi.session_id = %s AND psi.ord = %s AND psi.catalog_item_id = %s",
+            (sid, ord_i, item_i),
+        ).fetchone()
+        if not row:
+            raise PrepError(409, "context_changed",
+                            "The question changed. Ask again and I will use the new one.")
+        raw_options = row.get("options") if isinstance(row.get("options"), list) else []
+        order = row.get("option_order") if isinstance(row.get("option_order"), list) else [0, 1, 2, 3]
+        display_options = []
+        for idx in order:
+            try:
+                display_options.append(str(raw_options[int(idx)])[:700])
+            except Exception:
+                display_options.append("")
+        while len(display_options) < 4:
+            display_options.append("")
+        explanation = row.get("explanation") if isinstance(row.get("explanation"), dict) else {}
+        notes = explanation.get("option_notes") if isinstance(explanation.get("option_notes"), list) else []
+        display_notes = []
+        for idx in order:
+            try:
+                display_notes.append(_clean_text(notes[int(idx)] or "", 600))
+            except Exception:
+                display_notes.append("")
+        correct_display = row.get("correct_display_idx")
+        try:
+            correct_display = int(correct_display)
+        except (TypeError, ValueError):
+            correct_display = 0
+        if not 0 <= correct_display <= 3:
+            correct_display = 0
+        answered = row.get("answered_at") is not None and row.get("response_idx") is not None
+        try:
+            chosen_display = int(row.get("response_idx")) if answered else None
+        except (TypeError, ValueError):
+            chosen_display = None
+        payload = row.get("payload") if isinstance(row.get("payload"), dict) else {}
+        source_ref = row.get("source_ref") if isinstance(row.get("source_ref"), dict) else {}
+        public_slug = ""
+        try:
+            public_slug = mcq_public.slug_for_item(row.get("stem"), raw_options)
+        except Exception:
+            public_slug = ""
+        return {
+            "ord": int(row["ord"]),
+            "item_id": int(row["catalog_item_id"]),
+            "qno": "%02d" % (int(row["ord"]) + 1),
+            "session_id": sid,
+            "session_title": str(row.get("session_title") or "Practice")[:160],
+            "scope_kind": str(row.get("scope_kind") or "mixed")[:40],
+            "topic": _clean_text(row.get("topic_title") or "General", 180),
+            "subject": _clean_text(row.get("subject_title") or "General", 180),
+            "difficulty": _clean_text(row.get("difficulty") or "medium", 40),
+            "cognitive": _clean_text(row.get("cognitive") or "recall", 40),
+            "stem": str(row.get("stem") or "")[:2400],
+            "options": display_options,
+            "option_notes": display_notes,
+            "correct_index": correct_display,
+            "correct_option": display_options[correct_display],
+            "answered": bool(answered),
+            "chosen_index": chosen_display,
+            "chosen_option": (display_options[chosen_display] if chosen_display is not None and 0 <= chosen_display <= 3 else ""),
+            "chosen_correct": (bool(row.get("stored_correct")) if answered else None),
+            "core": _clean_text(explanation.get("core") or "", 1200),
+            "takeaway": _clean_text(explanation.get("takeaway") or "", 600),
+            "citation": str(source_ref.get("label") or source_ref.get("citation") or "")[:300],
+            "code": str(payload.get("code") or "")[:2400],
+            "language": str(payload.get("language") or "")[:40],
+            "public_url": ("/site/mcq/%s/" % public_slug) if public_slug else "",
+        }
+
 def answer_question(session_id: Any, data: Any) -> Dict[str, Any]:
     _ensure_catalog()
     sid = _require_session_id(session_id)

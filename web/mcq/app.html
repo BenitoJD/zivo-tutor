@@ -28,8 +28,21 @@
 </script>
 <link rel="stylesheet" href="/features/prep.css">
 <link rel="stylesheet" href="/mcq/assets/mcq-app.css">
+<link rel="stylesheet" href="/mcq/assets/mcq-coach.css">
 </head>
-<body class="mcq-body" data-page="prepare" data-surface="mcq">
+<body class="mcq-body mcq-chat-open" data-page="prepare" data-surface="mcq">
+<script>
+(function () {
+  try {
+    var saved = localStorage.getItem('zivo-mcq-coach');
+    var closed = saved === 'closed' || (saved !== 'open' && window.innerWidth < 1100);
+    if (closed) {
+      document.body.classList.remove('mcq-chat-open');
+      document.body.classList.add('mcq-chat-closed');
+    }
+  } catch (e) {}
+})();
+</script>
 <a class="mcq-skip" href="#pagePrepare">Skip to practice</a>
 <header class="mcq-top">
   <div class="mcq-top-in">
@@ -57,9 +70,52 @@
     </div>
   </div>
 </header>
-<main class="mcq-main" id="mcqMain">
-  <section id="pagePrepare" class="app-page mcq-page" data-page="prepare" tabindex="-1" aria-label="Zivo MCQ practice"></section>
-</main>
+<div class="mcq-workspace" data-mcq-workspace>
+  <main class="mcq-main" id="mcqMain">
+    <section id="pagePrepare" class="app-page mcq-page" data-page="prepare" tabindex="-1" aria-label="Zivo MCQ practice"></section>
+  </main>
+  <aside class="mcq-coach" id="mcqCoach" aria-label="Ask Zivo, your MCQ coach" data-mcq-coach>
+    <header class="coach-head">
+      <div class="coach-head-brand">
+        <span class="coach-wordmark">zivo<i>.</i></span>
+        <span class="coach-head-name">Ask</span>
+      </div>
+      <div class="coach-head-actions">
+        <button class="coach-ghostbtn" type="button" id="coachNewBtn" title="Start a new chat" aria-label="Start a new chat">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          <span>New</span>
+        </button>
+        <button class="coach-hidebtn" type="button" id="coachHideBtn" title="Hide chat" aria-label="Hide Ask Zivo chat" aria-controls="mcqCoach">
+          <span>Hide</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M14.5 4.5v15"/><path d="m9.5 9.5 2.5 2.5-2.5 2.5"/></svg>
+        </button>
+      </div>
+    </header>
+    <div class="coach-context" id="coachContext">
+      <span class="coach-context-dot" aria-hidden="true"></span>
+      <span class="coach-context-text" id="coachContextText">Ask about the shelf or how this desk works</span>
+      <span class="coach-context-tag" id="coachContextTag" hidden></span>
+    </div>
+    <div class="coach-thread" id="coachThread" role="log" aria-label="Conversation with Ask Zivo" aria-live="polite"></div>
+    <div class="coach-suggest" id="coachSuggest" hidden></div>
+    <form class="coach-compose" id="coachForm" autocomplete="off">
+      <label class="coach-sr" for="coachInput">Ask Zivo about this question</label>
+      <textarea class="coach-input" id="coachInput" rows="1" maxlength="1500" placeholder="Ask about this question, an option, or the idea behind it"></textarea>
+      <div class="coach-compose-foot">
+        <span class="coach-keyhint" aria-hidden="true"><kbd>Enter</kbd> to send <span>·</span> <kbd>Shift</kbd> + <kbd>Enter</kbd> new line</span>
+        <button class="coach-send" id="coachSendBtn" type="submit" aria-label="Send message" title="Send message">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+        </button>
+      </div>
+    </form>
+    <p class="coach-footnote">Grounded in the open question and its official answer notes.</p>
+  </aside>
+</div>
+<button class="mcq-coach-launcher" type="button" id="coachLauncher" data-coach-open aria-controls="mcqCoach" aria-expanded="false">
+  <span class="mcq-coach-launcher-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.2A2.7 2.7 0 0 1 7.2 3.5h9.6a2.7 2.7 0 0 1 2.7 2.7v6.4a2.7 2.7 0 0 1-2.7 2.7h-5l-4.3 3.3v-3.3h-.3a2.7 2.7 0 0 1-2.7-2.7V6.2Z"/><path d="M8.6 7.9h6.8M8.6 10.8h4.4"/></svg></span>
+  <span class="mcq-coach-launcher-text"><b>Ask Zivo</b><i>Question coach</i></span>
+</button>
+<div class="mcq-coach-scrim" id="coachScrim" data-coach-close hidden></div>
 <footer class="mcq-foot">
   <div class="mcq-foot-in">
     <div class="mcq-foot-brand">
@@ -78,5 +134,6 @@
 <div class="mcq-live" id="mcqLive" role="status" aria-live="polite"></div>
 <script src="/features/prep.js"></script>
 <script src="/mcq/assets/mcq-surface.js"></script>
+<script src="/mcq/assets/mcq-coach.js"></script>
 </body>
 </html>

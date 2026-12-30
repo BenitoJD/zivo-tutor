@@ -35,6 +35,8 @@ MCQ_ASSETS: Dict[str, Tuple[str, str]] = {
     "/mcq/assets/mcq-landing.css": ("mcq-landing.css", "text/css; charset=utf-8"),
     "/mcq/assets/mcq-app.css": ("mcq-app.css", "text/css; charset=utf-8"),
     "/mcq/assets/mcq-surface.js": ("mcq-surface.js", "application/javascript; charset=utf-8"),
+    "/mcq/assets/mcq-coach.css": ("mcq-coach.css", "text/css; charset=utf-8"),
+    "/mcq/assets/mcq-coach.js": ("mcq-coach.js", "application/javascript; charset=utf-8"),
 }
 
 LETTERS = "ABCD"

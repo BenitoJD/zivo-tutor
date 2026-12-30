@@ -14,6 +14,7 @@ Authenticated routes (tenant-scoped by tutor_app before dispatch):
     POST /api/prep/sessions/<uuid>/end
     POST /api/prep/sessions/<uuid>/continue
     POST /api/prep/items/<id>/report         {reason_code, note?, session_id?}
+    POST /api/prep/coach                     {message, history?, context?, stream?}
 
 All foreground routes are PostgreSQL-only; they never call an LLM or ETA worker.
 """
@@ -26,6 +27,7 @@ from urllib.parse import parse_qs, urlparse
 
 import flags
 import history_db
+import prep_coach
 import prep_service
 import tenant
 
@@ -124,12 +126,135 @@ def handle_get(handler: Any, path: str) -> bool:
     return True
 
 
+
+def _coach_context(data: Dict[str, Any]) -> tuple:
+    """Parse the optional open-question reference; only ids come from the browser."""
+    raw = data.get("context")
+    if not isinstance(raw, dict):
+        return None, ""
+    if all(raw.get(k) is None for k in ("session_id", "ord", "item_id")):
+        return None, prep_coach.clean_inline(raw.get("label") or "", 120)
+    if any(raw.get(k) is None or raw.get(k) == "" for k in ("session_id", "ord", "item_id")):
+        raise prep_service.PrepError(400, "invalid_context", "Question context is incomplete.")
+    dossier = prep_service.coach_dossier(raw.get("session_id"), raw.get("ord"), raw.get("item_id"))
+    return dossier, prep_coach.clean_inline(raw.get("label") or "", 120)
+
+
+def _coach_turn(dossier: Optional[Dict[str, Any]], history: Any, message: str,
+                desk_label: str, on_progress: Any = None) -> tuple:
+    """Run the LLM coach, falling back to a deterministic grounded answer."""
+    prompt = prep_coach.build_prompt(dossier, history, message, desk_label=desk_label)
+    try:
+        result = prep_coach.run_coach(prompt, on_progress=on_progress)
+        reply = prep_coach.clean_reply((result or {}).get("text") or "")
+        if not reply:
+            raise RuntimeError("coach returned an empty reply")
+        return reply, False, {
+            "seconds": round(float((result or {}).get("seconds") or 0.0), 2),
+            "stop_reason": str((result or {}).get("stop_reason") or "")[:40],
+        }
+    except Exception as exc:
+        print("[prep] coach grounded fallback: %r" % (exc,), flush=True)
+        reply = prep_coach.fallback_reply(dossier, message, desk_label=desk_label)
+        return reply, True, {"reason": str(exc)[:160]}
+
+
+def _coach_answer_payload(dossier: Optional[Dict[str, Any]], fallback: bool, meta: Dict[str, Any]) -> Dict[str, Any]:
+    return {
+        "fallback": bool(fallback),
+        "meta": meta if isinstance(meta, dict) else {},
+        "question": ({"ord": dossier.get("ord"), "item_id": dossier.get("item_id"),
+                      "qno": dossier.get("qno"), "topic": dossier.get("topic")} if dossier else None),
+    }
+
+
+def _handle_coach(handler: Any, data: Any) -> None:
+    if not isinstance(data, dict):
+        raise prep_service.PrepError(400, "invalid_request", "Body must be an object.")
+    message = prep_coach.clean_message(data.get("message"))
+    history = prep_coach.clean_history(data.get("history"))
+    dossier, desk_label = _coach_context(data)
+    _rate_limit("prep_coach", 30, "ZIVO_PREP_COACH_PER_MIN", 60)
+    gate = getattr(handler, "_quota_gate", None)
+    if callable(gate):
+        try:
+            if not gate("chat_turns", 1):
+                return
+        except Exception as exc:
+            print("[prep] coach quota gate failed: %r" % (exc,), flush=True)
+    stream = data.get("stream") is True
+    begin = getattr(handler, "_sse_begin", None)
+    emit = getattr(handler, "_sse_emit", None)
+    if stream and callable(begin) and callable(emit):
+        try:
+            begin({"mode": "coach", "fallback": False,
+                   "question": ({"qno": dossier.get("qno")} if dossier else None)})
+        except Exception as exc:
+            print("[prep] coach stream begin failed: %r" % (exc,), flush=True)
+            _send_error(handler, 503, "unavailable", "The coach is unavailable right now.")
+            return
+        progress = getattr(handler, "_sse_answer_progress", None)
+
+        def _on_progress(ev: Any) -> None:
+            if not isinstance(ev, dict):
+                return
+            if ev.get("type") == "answer":
+                if ev.get("reset"):
+                    clean_ev = {"type": "answer", "reset": True}
+                else:
+                    clean_ev = {"type": "answer", "delta": prep_coach.clean_delta(ev.get("delta") or "")}
+                if callable(progress):
+                    progress(clean_ev)
+            elif callable(progress):
+                progress(ev)
+
+        try:
+            reply, fallback, meta = _coach_turn(dossier, history, message, desk_label,
+                                                 on_progress=_on_progress if callable(progress) else None)
+            try:
+                emit("answer", {"text": reply, "chars": len(reply), "final": True})
+            except Exception:
+                pass
+            payload = {"ok": True, "reply": reply, "status": 200, "model": "zivo-mcq-coach"}
+            payload.update(_coach_answer_payload(dossier, fallback, meta))
+            emit("done", payload)
+        except Exception as exc:
+            print("[prep] coach stream failed: %r" % (exc,), flush=True)
+            try:
+                emit("error", {"status": 503, "error": "The coach could not reply right now. Try again.",
+                               "payload": {"ok": False, "error": "The coach could not reply right now. Try again."}})
+            except Exception:
+                pass
+        finally:
+            close = getattr(handler, "_sse_close", None)
+            if callable(close):
+                try:
+                    close()
+                except Exception:
+                    pass
+        return
+    reply, fallback, meta = _coach_turn(dossier, history, message, desk_label, on_progress=None)
+    body = {"ok": True, "reply": reply, "model": "zivo-mcq-coach"}
+    body.update(_coach_answer_payload(dossier, fallback, meta))
+    _send(handler, 200, body)
+
 def handle_post_json(handler: Any, path: str, data: Any) -> bool:
     path = str(path or "")
     if not path.startswith("/api/prep"):
         return False
     if not _flag_on():
         _send_error(handler, 404, "feature_disabled", "Practice is disabled.")
+        return True
+    if path in ("/api/prep/coach", "/api/prep/coach/"):
+        try:
+            _handle_coach(handler, data)
+        except prep_service.PrepError as exc:
+            _send_error(handler, exc.status, exc.code, exc.message, exc.extra)
+        except ValueError as exc:
+            _send_error(handler, 400, "invalid_request", str(exc)[:300])
+        except Exception as exc:
+            print("[prep] coach route failed: %r" % (exc,), flush=True)
+            _send_error(handler, 503, "unavailable", "The coach is unavailable right now.")
         return True
     if path in ("/api/prep/sessions", "/api/prep/sessions/"):
         if not isinstance(data, dict):

@@ -23,6 +23,7 @@ import eta_test_support  # noqa: E402
 import feature_prep  # noqa: E402
 import history_db  # noqa: E402
 import prep_service  # noqa: E402
+import prep_coach  # noqa: E402
 import quiz_packs  # noqa: E402
 import tenant  # noqa: E402
 import eta.handlers.io  # noqa: E402,F401  (register catalog ETA handler)
@@ -599,6 +600,128 @@ class PrepEndToEndTests(unittest.TestCase):
         topics = [t for s in exam["exam"]["subjects"] for t in s["topics"]]
         self.assertTrue(any(t["id"] == tid and t["item_count"] == 2 for t in topics))
 
+    def test_coach_dossier_grounds_on_server_side_question_state(self):
+        tid, _ = self._make_topic(item_count=2)
+        started = self._start({"kind": "topic", "topic_id": tid}, limit=2)
+        sid = started["session"]["id"]
+        q = started["questions"][0]
+        doc = prep_service.coach_dossier(sid, q["ord"], q["item_id"])
+        self.assertEqual(doc["stem"], q["stem"])
+        self.assertEqual(doc["options"], q["options"])
+        self.assertFalse(doc["answered"])
+        self.assertIn(doc["correct_index"], (0, 1, 2, 3))
+        self.assertEqual(doc["correct_option"], doc["options"][doc["correct_index"]])
+        self.assertTrue(doc["core"])
+        self.assertEqual(len(doc["option_notes"]), 4)
+        # Answer through the real endpoint; the coach dossier reflects DB truth.
+        code, ans = self._post("/api/prep/sessions/%s/answer" % sid, {"ord": q["ord"], "choice": 0})
+        self.assertEqual(code, 200)
+        doc2 = prep_service.coach_dossier(sid, q["ord"], q["item_id"])
+        self.assertTrue(doc2["answered"])
+        self.assertEqual(doc2["chosen_index"], 0)
+        self.assertEqual(doc2["chosen_correct"], bool(ans["correct"]))
+        self.assertEqual(doc2["correct_index"], int(ans["correct_index"]))
+        # A stale browser context gets a clean 409 so the client can refresh.
+        with self.assertRaises(prep_service.PrepError) as ctx:
+            prep_service.coach_dossier(sid, q["ord"], 99999999)
+        self.assertEqual(ctx.exception.status, 409)
+        self.assertEqual(ctx.exception.code, "context_changed")
+
+    def test_coach_route_streams_grounded_reply_and_falls_back(self):
+        tid, _ = self._make_topic(item_count=1)
+        started = self._start({"kind": "topic", "topic_id": tid}, limit=1)
+        sid = started["session"]["id"]
+        q = started["questions"][0]
+        ctx = {"session_id": sid, "ord": q["ord"], "item_id": q["item_id"], "label": "Q.01"}
+
+        class SseHandler(FakeHandler):
+            def __init__(self):
+                super().__init__("/api/prep/coach")
+                self.events = []
+                self.raw = ""
+
+            def _sse_begin(self, meta=None):
+                self.events.append(("meta", dict(meta or {})))
+
+            def _sse_emit(self, event, payload):
+                self.events.append((event, dict(payload or {})))
+                return True
+
+            def _sse_answer_progress(self, ev):
+                typ = ev.get("type")
+                if typ == "phase" and ev.get("phase"):
+                    self._sse_emit("phase", {"phase": ev.get("phase")})
+                elif typ == "answer":
+                    if ev.get("reset"):
+                        self.raw = ""
+                    self.raw += prep_coach.clean_delta(ev.get("delta") or "")
+                    if self.raw:
+                        self._sse_emit("answer", {"text": self.raw, "chars": len(self.raw)})
+
+            def _sse_close(self):
+                self.events.append(("close", {}))
+
+        seen = {}
+
+        def fake_run(prompt, on_progress=None):
+            seen["prompt"] = prompt
+            if on_progress:
+                on_progress({"type": "phase", "phase": "thinking"})
+                on_progress({"type": "answer", "delta": "Start with **the rule** "})
+                on_progress({"type": "answer", "delta": "and test each option."})
+            return {"text": "Start with **the rule** and test each option.", "seconds": 0.12, "stop_reason": "stop"}
+
+        old = prep_coach.run_coach
+        prep_coach.run_coach = fake_run
+        try:
+            h = SseHandler()
+            handled = feature_prep.handle_post_json(h, "/api/prep/coach", {
+                "message": "Give me a hint", "history": [{"role": "user", "content": "hello"}],
+                "context": ctx, "stream": True,
+            })
+        finally:
+            prep_coach.run_coach = old
+        self.assertTrue(handled)
+        events = h.events
+        names = [e[0] for e in events]
+        self.assertEqual(names[0], "meta")
+        self.assertIn("phase", names)
+        self.assertIn("answer", names)
+        self.assertEqual(names[-2], "done")
+        self.assertEqual(names[-1], "close")
+        done = [e[1] for e in events if e[0] == "done"][0]
+        self.assertTrue(done["ok"])
+        self.assertFalse(done["fallback"])
+        self.assertEqual(done["reply"], "Start with **the rule** and test each option.")
+        self.assertEqual(done["question"]["qno"], "01")
+        self.assertIn("GROUNDING DOSSIER", seen.get("prompt", ""))
+        self.assertIn(q["stem"], seen.get("prompt", ""))
+        self.assertIn("Official answer", seen.get("prompt", ""))
+        self.assertIn("Give me a hint", seen.get("prompt", ""))
+
+        # Missing context: deterministic product fallback works without the LLM.
+        def boom(prompt, on_progress=None):
+            raise RuntimeError("model offline")
+
+        prep_coach.run_coach = boom
+        try:
+            code, body = self._post("/api/prep/coach", {"message": "How does no-repeat practice work?"})
+        finally:
+            prep_coach.run_coach = old
+        self.assertEqual(code, 200)
+        self.assertTrue(body["ok"])
+        self.assertTrue(body["fallback"])
+        self.assertIn("No question comes back twice", body["reply"])
+        # Bad payloads are clean 400s, not 500s.
+        code, body = self._post("/api/prep/coach", {"message": "   "})
+        self.assertEqual(code, 400)
+        code, body = self._post("/api/prep/coach", {
+            "message": "hello",
+            "context": {"session_id": sid, "ord": q["ord"], "item_id": 99999999},
+        })
+        self.assertEqual(code, 409)
+        self.assertEqual(body.get("error_code"), "context_changed")
+
     def test_today_callbacks_and_frontend_contract(self):
         js = (ROOT / "web" / "features" / "prep.js").read_text(encoding="utf-8")
         css = (ROOT / "web" / "features" / "prep.css").read_text(encoding="utf-8")
@@ -620,8 +743,9 @@ class PrepEndToEndTests(unittest.TestCase):
         self.assertNotIn("prepare: { label:", html)
         self.assertIn("/mcq/", html)
         # Zivo MCQ is now its own product surface mounted by web/mcq/app.html.
-        for needle in ('id="pagePrepare"', 'data-page="prepare"', 'data-surface="mcq"', "mcq-top", "mcq-foot",
-                       "/features/prep.css", "/features/prep.js", "/mcq/assets/mcq-app.css", "/mcq/assets/mcq-surface.js"):
+        for needle in ('id="pagePrepare"', 'data-page="prepare"', 'data-surface="mcq"', "mcq-top", "mcq-foot", "mcqCoach",
+                       "/features/prep.css", "/features/prep.js", "/mcq/assets/mcq-app.css", "/mcq/assets/mcq-surface.js",
+                       "/mcq/assets/mcq-coach.css", "/mcq/assets/mcq-coach.js"):
             self.assertIn(needle, app)
         self.assertNotIn("historySidebar", app)
         self.assertNotIn('class="topbar"', app)
@@ -630,7 +754,7 @@ class PrepEndToEndTests(unittest.TestCase):
         self.assertIn("/mcq/assets/mcq-landing.css", landing)
         for needle in ("window.ZivoPrep", "prepRoom", "prepOpt-", "prepNextBtn", "prepEndBtn", "prepReportBtn",
                        "prepSummary", "prepExhausted", "prepResume", "prepSearchInput", "/mcq/?resume=latest",
-                       "resumeLatest", "isStandalone"):
+                       "resumeLatest", "isStandalone", "coachContext", "prepAskBtn"):
             self.assertIn(needle, js)
         self.assertIn("/mcq/", manifest)
         self.assertNotIn("?page=prepare", manifest)
