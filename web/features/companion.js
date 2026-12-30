@@ -10,6 +10,7 @@
   var checkinDraft = { energy: '', minutes: 0 };
   var shownNudges = {};
   var todayTimer = 0;
+  var pathShowAll = false;
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -232,7 +233,6 @@
     }
     var upcoming = items.filter(function (it) { return it.status !== 'mastered' && (!cur || String(it.id) !== String(cur.id)); });
     var solid = items.filter(function (it) { return it.status === 'mastered'; });
-    var showAll = false;
     function appendRows(container, rows, solidMode) {
       rows.forEach(function (it) {
         var row = el('div', 'cp-row');
@@ -266,12 +266,12 @@
       var nextSec = el('div', 'cp-section');
       nextSec.appendChild(el('div', 'cp-section-label', 'Up next (' + upcoming.length + ')'));
       var list = el('div');
-      appendRows(list, upcoming.slice(0, showAll ? 100 : 3), false);
+      appendRows(list, upcoming.slice(0, pathShowAll ? upcoming.length : 3), false);
       nextSec.appendChild(list);
       if (upcoming.length > 3) {
-        var more = btn(showAll ? 'Show fewer' : ('Show ' + (upcoming.length - 3) + ' more'), 'cp-btn is-small is-quiet', function () {
-          showAll = !showAll;
-          buildPathBody(host, activePath, activeArchive, sid);
+        var more = btn(pathShowAll ? 'Show fewer' : ('Show ' + (upcoming.length - 3) + ' more'), 'cp-btn is-small is-quiet', function () {
+          pathShowAll = !pathShowAll;
+          buildPathBody(host, activePath || lp, activeArchive, sid);
         });
         nextSec.appendChild(more);
       }
@@ -347,6 +347,7 @@
       return;
     }
     var lp = normPath(start);
+    pathShowAll = false;
     var ctx = openModal({
       kicker: lp ? 'Our path' : 'Learning path',
       title: lp ? (lp.topic || 'Our path') : 'Our path',
