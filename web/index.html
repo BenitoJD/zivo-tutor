@@ -13400,11 +13400,40 @@ function primeVoicePlayback() {
     else { try { voicePrimeAudio.pause(); } catch (e) {} }
   } catch (e) { voiceAudioPrimed = false; }
 }
+// While an answer is still streaming, render its Markdown/Math subset live instead of
+// showing raw markers until finalisation. Temporarily close an unmatched trailing
+// bold/strike delimiter so **hot** becomes bold as soon as the first word arrives.
+function balanceStreamingMarkdown(value) {
+  let s = String(value == null ? '' : value);
+  if (!s) return s;
+  const fences = s.match(/^\s{0,3}(?:```|~~~)/gm);
+  if (fences && fences.length % 2 === 1) return s;
+  for (const delim of ['**', '__', '~~']) {
+    let count = 0, last = -1, from = 0, at;
+    while ((at = s.indexOf(delim, from)) !== -1) {
+      if (at === 0 || s.charAt(at - 1) !== '\\') { count++; last = at; }
+      from = at + delim.length;
+    }
+    if (count % 2 === 1) {
+      const tail = s.slice(last + delim.length);
+      if (tail && !/^\s|\s$/.test(tail) && tail.indexOf('\n') < 0) s += delim;
+    }
+  }
+  return s;
+}
+function renderStreamingText(el, raw) {
+  const display = balanceStreamingMarkdown(raw);
+  if (window.ZivoRich && typeof ZivoRich.hasAny === 'function' && ZivoRich.hasAny(display)) {
+    try { ZivoRich.renderInto(el, display, { autolink: true }); return true; } catch (e) {}
+  }
+  el.textContent = raw;
+  return false;
+}
 function createStreamingAnswer() {
-  let row = null, textEl = null, lastText = '';
+  let row = null, textEl = null, lastText = '', lastPainted = '';
   function remove() {
     if (row && row.parentNode) row.remove();
-    row = null; textEl = null; lastText = '';
+    row = null; textEl = null; lastText = ''; lastPainted = '';
   }
   function setText(raw) {
     const next = String(raw == null ? '' : raw);
@@ -13425,8 +13454,15 @@ function createStreamingAnswer() {
       body.append(nm, textEl);
       row.append(av, body);
       thread.appendChild(row);
+      lastPainted = '';
     }
-    if (lastText !== next) { lastText = next; textEl.textContent = next; }
+    if (lastText !== next) {
+      lastText = next;
+      if (lastPainted !== next) {
+        lastPainted = next;
+        renderStreamingText(textEl, next);
+      }
+    }
     if (follow) scrollDown();
   }
   return { setText: setText, remove: remove };

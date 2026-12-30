@@ -40,6 +40,7 @@ class SimpleStudySurfaceTests(unittest.TestCase):
             "/api/study/flashcards", "ZivoTinyASR.transcribeBlob", "Z.startLive", "transcribeBlob(blob, live.lang)",
             "zsSpeakBtn", "zsMicBtn", "zsMicLive", "zsToolOverlay", "zivo-speak-replies",
             "zsSetSpeakToggle", "zs-set-layout", "hookHeroOrb", "updateMicLiveBar", "zs-side-art",
+            "finishMicAndSend", "hookMicSend", "micSendAfter", "micTranscribing",
             "/site/assets/tools/settings.svg",
         ):
             self.assertIn(needle, js, needle)
@@ -65,6 +66,9 @@ class SimpleStudySurfaceTests(unittest.TestCase):
         self.assertIn("row.dataset.history = history ? '1' : '0'", html)
         self.assertIn("nextQuestions: Array.isArray(m.next_questions) ? m.next_questions : null", html)
         self.assertIn("const shouldCompact = false;", html)
+        self.assertIn("balanceStreamingMarkdown", html)
+        self.assertIn("renderStreamingText", html)
+        self.assertIn("renderStreamingText(textEl, next)", html)
         self.assertIn("label: 'Tools', topbar: 'Tools'", html)
         # Static simple-shell marker lets first paint and sibling features agree
         # on the shell before any deferred feature script runs.

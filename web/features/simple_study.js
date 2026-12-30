@@ -25,6 +25,8 @@
   var micLive = null;
   var micBlobBaseText = '';
   var micBlobLang = 'en';
+  var micSendAfter = false;
+  var micTranscribing = false;
   var zsSetObserver = null;
   var zsSetEnhanceTimer = 0;
   var activeOverlay = null;
@@ -402,6 +404,64 @@
       input.readOnly = !!on;
       if (on) input.placeholder = 'Listening on this device…';
     }
+    var send = $('sendBtn');
+    if (send) {
+      if (on) {
+        send.setAttribute('aria-label', 'Finish dictation and send message');
+        send.title = 'Finish dictation and send';
+      } else {
+        send.setAttribute('aria-label', 'Send message');
+        send.removeAttribute('title');
+      }
+    }
+  }
+
+  function micDictatingActive() {
+    return !!(micLive || (micRecorder && micRecorder.state !== 'inactive') || micTranscribing || micSendAfter);
+  }
+
+  function micSendComposerNow() {
+    micSendAfter = false;
+    var input = $('input');
+    if (!input || !input.value.trim()) return;
+    try {
+      if (typeof window.submitFromInput === 'function') { window.submitFromInput(); return; }
+    } catch (e) {}
+    var btn = $('sendBtn');
+    if (btn) { try { btn.click(); } catch (e) {} }
+  }
+
+  function finishMicAndSend() {
+    if (!micDictatingActive()) return;
+    if (micSendAfter) return;
+    micSendAfter = true;
+    if (micLive) {
+      if (!micLive.stopped) stopLiveRecording();
+      return;
+    }
+    if (micRecorder && micRecorder.state !== 'inactive') { stopBlobRecording(); return; }
+    // Already transcribing (blob fallback): handleMicStop resolves and sends when ready.
+  }
+
+  function hookMicSend() {
+    if (window.__zsMicSendHooked) return;
+    window.__zsMicSendHooked = true;
+    document.addEventListener('click', function (ev) {
+      var target = ev.target && ev.target.closest ? ev.target.closest('#sendBtn') : null;
+      if (!target || !micDictatingActive()) return;
+      ev.preventDefault();
+      if (ev.stopImmediatePropagation) ev.stopImmediatePropagation(); else ev.stopPropagation();
+      finishMicAndSend();
+    }, true);
+    window.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Enter' || ev.shiftKey) return;
+      var target = ev.target;
+      if (!target || target.id !== 'input') return;
+      if (!micDictatingActive()) return;
+      ev.preventDefault();
+      if (ev.stopImmediatePropagation) ev.stopImmediatePropagation(); else ev.stopPropagation();
+      finishMicAndSend();
+    }, true);
   }
 
   function toggleMicDictation() {
@@ -620,6 +680,9 @@
     if (micStream === live.stream) micStream = null;
     live.session = null;
     micBusy = false;
+    micTranscribing = false;
+    var shouldSend = micSendAfter;
+    micSendAfter = false;
     var input = $('input');
     if (input) input.readOnly = false;
     setMicListeningVisual(false);
@@ -627,15 +690,19 @@
     var text = String(finalText || '').replace(/\s+/g, ' ').trim();
     if (text) {
       applyComposerText(joinSpeechText(live.baseText, text), true);
-      toast('Transcribed. Edit or press Send.');
+      if (!shouldSend) toast('Transcribed. Edit or press Send.');
     } else {
       applyComposerText(live.baseText, false);
-      if (input) { try { input.focus({ preventScroll: true }); } catch (e) {} }
-      toast('I did not catch that. Try again.');
+      if (input && !shouldSend) { try { input.focus({ preventScroll: true }); } catch (e) {} }
+      if (!shouldSend) toast('I did not catch that. Try again.');
     }
     updateMicIdlePlaceholder();
     var btn = $('zsMicBtn');
     if (btn) { btn.setAttribute('aria-pressed', 'false'); btn.setAttribute('aria-label', 'Speak to type'); }
+    if (shouldSend) {
+      if (input && input.value.trim()) micSendComposerNow();
+      else toast('I did not catch that. Try again.');
+    }
   }
 
   function stopLiveRecording() {
@@ -741,23 +808,35 @@
     var lang = micBlobLang || micVoiceLang();
     finishMicCleanup();
     var blob = new Blob(chunks, { type: type });
-    if (!blob.size) { toast('I did not catch that. Try again.'); return; }
+    if (!blob.size) { micSendAfter = false; toast('I did not catch that. Try again.'); return; }
     if (!window.ZivoTinyASR || typeof window.ZivoTinyASR.transcribeBlob !== 'function') {
+      micSendAfter = false;
       toast('Voice transcription is not ready yet.');
       return;
     }
     micBusy = true;
+    micTranscribing = true;
     var input = $('input');
     if (input) input.placeholder = 'Turning speech into text…';
     window.ZivoTinyASR.transcribeBlob(blob, lang).then(function (res) {
       micBusy = false;
+      micTranscribing = false;
       updateMicIdlePlaceholder();
+      var shouldSend = micSendAfter;
+      micSendAfter = false;
       var text = String((res && res.text) || '').replace(/\s+/g, ' ').trim();
-      if (!text) { toast('I did not catch that. Try again.'); return; }
+      if (!text) {
+        if (shouldSend && input && input.value.trim()) { micSendComposerNow(); return; }
+        toast('I did not catch that. Try again.');
+        return;
+      }
       applyComposerText(joinSpeechText(base, text), true);
-      toast('Transcribed. Edit or press Send.');
+      if (shouldSend) micSendComposerNow();
+      else toast('Transcribed. Edit or press Send.');
     }).catch(function () {
       micBusy = false;
+      micTranscribing = false;
+      micSendAfter = false;
       updateMicIdlePlaceholder();
       toast('Could not transcribe that recording.');
     });
@@ -1572,6 +1651,7 @@
     updateWelcomeCopy();
     hookHeroOrb();
     buildComposer();
+    hookMicSend();
     enhanceToolsArea();
     enhanceReviewRoom();
     enhanceSettingsPage();
@@ -1583,9 +1663,10 @@
     window.addEventListener('resize', scheduleComposerFit);
     window.addEventListener('orientationchange', scheduleComposerFit);
     window.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Escape' && micLive) {
+      if (ev.key === 'Escape' && micDictatingActive()) {
         ev.preventDefault();
         ev.stopPropagation();
+        micSendAfter = false;
         stopMicRecording();
         return;
       }
@@ -1611,7 +1692,7 @@
   // Some feature scripts finish on DOMContentLoaded; run once more after load
   // without duplicating (guarded by body.dataset.zsSimple and element flags).
   window.addEventListener('load', function () {
-    try { buildSidebar(); buildTopbar(); updateWelcomeCopy(); hookHeroOrb(); buildComposer(); enhanceToolsArea(); enhanceReviewRoom(); enhanceSettingsPage(); watchSettingsPage(); scanThreadForRails(); scheduleComposerFit(); scheduleSettingsEnhance(); } catch (e) {}
+    try { buildSidebar(); buildTopbar(); updateWelcomeCopy(); hookHeroOrb(); buildComposer(); hookMicSend(); enhanceToolsArea(); enhanceReviewRoom(); enhanceSettingsPage(); watchSettingsPage(); scanThreadForRails(); scheduleComposerFit(); scheduleSettingsEnhance(); } catch (e) {}
   });
 
   window.ZivoStudyChat = {
@@ -1628,7 +1709,9 @@
         sidebarBuilt: !!(document.body && document.body.dataset.zsSimple === '1'),
         overlayOpen: !!($('zsToolOverlay') && !$('zsToolOverlay').hidden),
         micLive: !!micLive,
-        micBusy: !!micBusy
+        micBusy: !!micBusy,
+        micTranscribing: !!micTranscribing,
+        micSendAfter: !!micSendAfter
       };
     }
   };
