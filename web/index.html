@@ -15325,15 +15325,7 @@ function pumpLocalLiveChunks(S) {
 function startLocalLiveSession(L) {
   const Z = window.ZivoTinyASR;
   if (!Z || !Z.supported() || !L) { if (L) L.failed = true; return; }
-  const setHint = function (msg) {
-    if (live === L && state === 'listening') { const h = $('hint'); if (h) h.textContent = msg; }
-  };
   L.startPromise = Z.startLive(L.lang || 'en', {
-    onStatus: function (msg) { setHint(msg); },
-    onProgress: function (p) {
-      const pct = p && p.total ? Math.min(100, Math.round(100 * p.loaded / p.total)) : 0;
-      setHint('Preparing on-device speech model…' + (pct ? ' ' + pct + '%' : ''));
-    },
     onUpdate: function (st) {
       if (L.cancelled || L.failed) return;
       const committed = String((st && st.committed) || '');
@@ -15347,7 +15339,6 @@ function startLocalLiveSession(L) {
       if (live === L && state === 'listening') {
         renderLiveBubble();
         updateLiveDictationMeta(L);
-        if (committed || tentative) { const h = $('hint'); if (h) h.textContent = HINTS.listening; }
       }
     },
     onError: function (err) {
@@ -15360,7 +15351,6 @@ function startLocalLiveSession(L) {
     L.session = session;
     if (!L.closing) {
       pumpLiveChunks(L);
-      if (live === L && state === 'listening') { const h = $('hint'); if (h && !L.lastCommitted && !L.lastTentative) h.textContent = HINTS.listening; }
     }
   }).catch(function (err) {
     L.failed = true;
@@ -19030,6 +19020,12 @@ function applyProfileSnapshot(d, fillInputs) {
   syncProfileSettings(fillInputs !== false ? true : false);
   try { syncStyleCardFromProfile(); } catch (e) {}
   try { if (document.body && document.body.dataset.page === 'profile' && typeof renderProfilePage === 'function') renderProfilePage(); } catch (e) {}
+  // Warm the preferred on-device speech pack in the background (downloaded once, silently).
+  try {
+    if (window.ZivoTinyASR && typeof ZivoTinyASR.preload === 'function' && ZivoTinyASR.supported()) {
+      ZivoTinyASR.preload(tinyVoiceLang()).catch(function () {});
+    }
+  } catch (e) {}
 }
 
 async function loadLearnerProfile() {
@@ -19763,6 +19759,11 @@ function renderSettingsLanguageCard() {
     saveProfilePrefs({ voice_language: voiceSel.value, tts_voice: '' }, { rerender: false }).then(function (ok) {
       try { syncSettingsPage(); } catch (e) {}
       if (ok) toast('Voice language: ' + voiceSel.options[voiceSel.selectedIndex].textContent);
+      try {
+        if (ok && window.ZivoTinyASR && typeof ZivoTinyASR.preload === 'function' && ZivoTinyASR.supported()) {
+          ZivoTinyASR.preload(voiceSel.value).catch(function () {});
+        }
+      } catch (e) {}
     });
   });
   voiceField.appendChild(voiceSel); card.appendChild(voiceField);
@@ -28825,17 +28826,6 @@ if (initHistoryHash) {
 })();
 </script>
 <script src="/features/tinyasr_client.js"></script>
-<script>
-window.addEventListener('zivo-tts-status', function (ev) {
-  var d = ev && ev.detail;
-  if (!d) return;
-  if (d.state === 'ready') window.__zivoTtsReady = true;
-  if (d.state === 'loading' && !window.__zivoTtsLoadingToast) {
-    window.__zivoTtsLoadingToast = true;
-    try { toast('Loading the on-device voice (one-time ~80 MB download)…'); } catch (e) {}
-  }
-});
-</script>
 <script src="/features/loader.js"></script>
 </body>
 </html>

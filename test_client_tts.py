@@ -134,5 +134,16 @@ console.log(JSON.stringify({
         self.assertFalse(out['availNoWorker'])
 
 
+class ClientTtsWiringTests(unittest.TestCase):
+    def test_client_tts_warms_silently_on_open(self):
+        index = (ROOT / 'web' / 'index.html').read_text(encoding='utf-8')
+        client = (ROOT / 'web' / 'features' / 'client_tts.js').read_text(encoding='utf-8')
+        self.assertIn('function autoWarm', client)
+        self.assertIn('setTimeout(autoWarm', client)
+        self.assertIn('if (warmPromise) return warmPromise', client)
+        self.assertNotIn('Loading the on-device voice', index)
+        self.assertNotIn('__zivoTtsLoadingToast', index)
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

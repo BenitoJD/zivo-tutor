@@ -17,6 +17,7 @@
   var worker = null;
   var nextId = 1;
   var pending = {};
+  var warmPromise = null;
   var phase = 'idle';
   var statusText = '';
   var progress = { loaded: 0, total: 54083840 + 24452704 };
@@ -250,7 +251,15 @@
   function warmup() {
     if (!available()) return Promise.reject(new Error('On-device voice is not supported in this browser.'));
     if (phase === 'ready') return Promise.resolve(true);
-    return request({ job: 'warmup' });
+    if (warmPromise) return warmPromise;
+    warmPromise = request({ job: 'warmup' }).then(function (res) {
+      warmPromise = null;
+      return res;
+    }, function (err) {
+      warmPromise = null;
+      throw err;
+    });
+    return warmPromise;
   }
 
   function cacheSet(key, value) {
@@ -302,7 +311,7 @@
       }
     }
     if (worker) { try { worker.terminate(); } catch (e) {} }
-    worker = null; phase = 'idle'; statusText = ''; cache.clear();
+    worker = null; phase = 'idle'; statusText = ''; cache.clear(); warmPromise = null;
     progress = { loaded: 0, total: 54083840 + 24452704 };
   }
 
@@ -322,4 +331,17 @@
       languageFor: languageFor
     }
   };
+
+  // Warm the on-device voice engine and weights in the background on app open,
+  // silently. The two GGUF weights are served immutable and cached by the
+  // browser, so the ~80 MB download happens once per browser.
+  function autoWarm() {
+    try { if (available()) warmup().catch(function () {}); } catch (e) {}
+  }
+  try {
+    if (typeof document !== 'undefined' && typeof window !== 'undefined') {
+      if (document.readyState === 'complete') setTimeout(autoWarm, 800);
+      else window.addEventListener('load', function () { setTimeout(autoWarm, 800); }, { once: true });
+    }
+  } catch (e) {}
 })(typeof window !== 'undefined' ? window : globalThis);

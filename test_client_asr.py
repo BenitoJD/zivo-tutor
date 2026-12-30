@@ -76,7 +76,8 @@ class ClientAsrAssetTests(unittest.TestCase):
                 self.assertEqual(h.status, 200)
                 self.assertEqual(h.out.get("Content-Type"), "application/wasm")
                 self.assertEqual(h.out.get("Content-Length"), str(len(wasm)))
-                self.assertIn("max-age=86400", h.out.get("Cache-Control", ""))
+                self.assertIn("max-age=31536000", h.out.get("Cache-Control", ""))
+                self.assertIn("immutable", h.out.get("Cache-Control", ""))
                 self.assertEqual(h.wfile.getvalue(), wasm)
                 etag = h.out.get("ETag")
                 self.assertTrue(etag)
@@ -134,6 +135,15 @@ class ClientAsrWiringTests(unittest.TestCase):
         self.assertIn("attempt >= 3", worker)
         self.assertIn("fetchAssetBuffer", worker)
         self.assertIn("transcribeBlob", live)
+        # Preferred speech pack is auto-downloaded once on app open; no loading
+        # progress or model-prep hints are shown in the tutor composer.
+        self.assertIn("autoWarm", live)
+        self.assertIn("setTimeout(autoWarm", live)
+        self.assertIn("assetUrl", worker)
+        self.assertIn("ASSET_VERSION", worker)
+        self.assertIn("ZivoTinyASR.preload(tinyVoiceLang())", index)
+        self.assertNotIn("Preparing on-device speech model", index)
+        self.assertNotIn("__zivoTtsLoadingToast", index)
         # Worker must copy the session result before freeing it (returned strings are owned by the session).
         finish = worker[worker.index("function finishSession"):worker.index("function cancelSession")]
         self.assertLess(finish.index("JSON.parse(str(raw))"), finish.index("tinyasr_session_free"))

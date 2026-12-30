@@ -19,6 +19,8 @@ var models = {};
 var vad = null, para = null;
 var S = 0, SID = null, M = 0;
 var ASSET = '/api/tinyasr/asset?name=';
+var ASSET_VERSION = '20261230';
+function assetUrl(name) { return ASSET + encodeURIComponent(name) + '&v=' + ASSET_VERSION; }
 
 function mem() { return new Uint8Array(MEM.buffer); }
 function str(p) {
@@ -98,7 +100,7 @@ function cancelSession() {
 function waitMs(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
 function fetchAssetBuffer(name, attempts) {
   attempts = attempts || 3;
-  return fetch(ASSET + encodeURIComponent(name)).then(function (r) {
+  return fetch(assetUrl(name)).then(function (r) {
     if (!r.ok) {
       var e = new Error(name + ': HTTP ' + r.status);
       e.status = r.status;
@@ -139,7 +141,7 @@ function initWorker() {
   });
 }
 function downloadModelOnce(file) {
-  return fetch(ASSET + encodeURIComponent(file)).then(function (r) {
+  return fetch(assetUrl(file)).then(function (r) {
     if (!r.ok) throw new Error(file + ': HTTP ' + r.status);
     var total = Number(r.headers.get('content-length') || 0);
     if (r.body && r.body.getReader) {

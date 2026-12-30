@@ -60,8 +60,11 @@ Live orb integration (`web/index.html`):
   graph (browser-rate resampling via `resampleTo16k`), creates a local
   `ZivoTinyASR.startLive` session and feeds chunks every 250 ms. TinyASR session
   `commit`/`partial` events update the existing committed/tentative live bubble
-  and dictation pace meta. The model downloads with progress shown in the hint
-  on first use; after load it is cached.
+  and dictation pace meta. The preferred language pack is preloaded silently
+  when the app opens (and when the learner changes voice language), so the
+  model is ready before the first voice tap; no download progress is shown in
+  the composer hint. The route marks assets immutable and long-cached, so each
+  pack downloads once per browser and reuses the HTTP cache afterward.
 - `finishLiveListening` pushes the remaining buffered audio, calls
   `session.finish()`, and returns the same `{ok, text, raw:{audio_sec, words,
   wpm, finish_sec}}` shape used by the server fallback. The resulting text
@@ -78,9 +81,12 @@ Assets are served by `GET /api/tinyasr/asset?name=<allowlisted name>` (auth
 exempt) from `vendor/tinyasr/web/` (WASM builds) and `vendor/tinyasr/models/`:
 `tinyasr.wasm`, `tinyasr-relaxed.wasm`, `silero_vad.onnx`, `tinypar.tpar`,
 `en-es-it-pt.tzf`, `hi-mr-ur.tzf`. The endpoint streams files in 1 MiB chunks
-with `Cache-Control: public, max-age=86400`, ETag/304 support and a strict
-allowlist in `local_asr.client_asset_path` (no path traversal). The relaxed-SIMD
-build is used when `WebAssembly.validate` accepts it, otherwise the plain build.
+with `Cache-Control: public, max-age=31536000, immutable`, ETag/304 support and a
+strict allowlist in `local_asr.client_asset_path` (no path traversal). The
+browser worker requests assets with a version query (`&v=...`); bump
+`ASSET_VERSION` in `tinyasr_worker.js` if a pinned model file ever changes. The
+relaxed-SIMD build is used when `WebAssembly.validate` accepts it, otherwise the
+plain build.
 
 ## Server-side background path
 
@@ -156,10 +162,10 @@ GGUF weights from `vendor/neutts/models/` at
 `/vendor/neutts/models/neutts-decoder-q8_0.gguf` (24.5 MB). Path traversal and
 unknown file names return 404. Model weights are sent with
 `Cache-Control: public, max-age=31536000, immutable`; engine/voice assets use
-shorter public cache lifetimes. The browser downloads the ~80 MB weight pair once
-on first voice-session warmup or first speech request (showing a toast,
-`Loading the on-device voice (one-time ~80 MB download)...`), then reuses the
-HTTP cache and the engine's in-memory cache.
+shorter public cache lifetimes. The browser warms the ~80 MB weight pair in the
+background when the app opens (silently, with no toast), so the download happens
+once and the browser HTTP cache plus the engine's in-memory cache are reused
+afterward.
 
 ```
 vendor/tinyasr/
@@ -237,8 +243,9 @@ server packs; browser assets are served by `/api/tinyasr/asset`.
   splits long text into parts (~220 characters for Latin scripts, 90 for Korean,
   50 for CJK), wraps the PCM as 24 kHz mono PCM16 WAV, caches recent speech in
   memory, and returns `{client: true, audio_b64, audio_sec, speed: 1, timing:
-  null}`. First voice-session warmup or first `speak` triggers the one-time ~80 MB
-  download. Text stays in the browser worker.
+  null}`. The page silently warms the engine on open, so the one-time ~80 MB
+  download is cached and the first spoken reply is ready without a notification.
+  Text stays in the browser worker.
 - **Server batch and fallback TTS (`POST /api/tts/async`, `GET /api/tts?key=...`,
   `local_tts.py`, audio lessons, audiobooks):** server jobs call
   `local_tts.tts_synthesize` (or `tutor_app.synthesize_cached` for chat/audio
@@ -281,8 +288,8 @@ cached, voice, language}`.
 from `/vendor/neutts/` and the GGUF weights from `/vendor/neutts/models/`. It
 serializes jobs, opens the model with the backbone and decoder, selects the
 voice `.mtv` with its language transcript, and returns 24 kHz mono Float32 PCM.
-It reports loading progress through status events, which trigger the one-time
-download toast in the UI. The browser voice mapping matches the app voices:
+It reports loading status events through `onStatus()`; the UI remains silent
+and warms automatically on page load. The browser voice mapping matches the app voices:
 `arthur` and `nora` for English, `javier` and `valeria` for Spanish, with the
 same legacy aliases (`mia`/`chloe`/`af_heart`/`hf_alpha` -> `nora`,
 `milo`/`dean`/`hm_omega` -> `arthur`) and English fallback for other languages.

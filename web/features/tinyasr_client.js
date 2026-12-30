@@ -8,7 +8,7 @@
  *   supported() -> boolean
  *   languageCode(raw) -> 'en' | 'es' | 'hi' | 'mr' (or another shipped base)
  *   warm() -> Promise (loads WASM + VAD in the background)
- *   preload(lang, onProgress) -> Promise
+ *   preload(lang, onProgress) -> Promise (loads the preferred speech pack once; auto-run on app open)
  *   startLive(lang, {onUpdate, onProgress, onStatus, beam}) -> Promise<session>
  *     session.push(Float32Array 16 kHz) / session.finish() -> Promise<{text,...}> / session.cancel()
  *   transcribeBlob(blob, lang, {onProgress, onStatus}) -> Promise<{ok,text,words,language,duration_sec,...}>
@@ -610,9 +610,16 @@
     _engine: engine
   };
 
-  // Start fetching the tiny WASM loader + VAD early so first use is fast.
+  function autoWarm() {
+    var lang = 'en';
+    try { if (typeof window.tinyVoiceLang === 'function') lang = window.tinyVoiceLang(); } catch (e) {}
+    return apiPreload(lang).catch(function () {});
+  }
+
+  // Start fetching the tiny WASM loader + VAD and preload the preferred speech
+  // pack early so first use is fast, silent and a one-time download.
   try {
-    if (supported() && document.readyState === 'complete') setTimeout(function () { engine._init().catch(function () {}); }, 1200);
-    else if (supported()) window.addEventListener('load', function () { setTimeout(function () { engine._init().catch(function () {}); }, 1200); }, { once: true });
+    if (supported() && document.readyState === 'complete') setTimeout(autoWarm, 600);
+    else if (supported()) window.addEventListener('load', function () { setTimeout(autoWarm, 600); }, { once: true });
   } catch (e) {}
 })();

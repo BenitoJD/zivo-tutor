@@ -5823,14 +5823,14 @@ class H(BaseHTTPRequestHandler):
         if _etag_matches(inm, etag):
             self.send_response(304)
             self.send_header('ETag', etag)
-            self.send_header('Cache-Control', 'public, max-age=86400')
+            self.send_header('Cache-Control', 'public, max-age=31536000, immutable')
             _emit_security_headers(self)
             self.end_headers()
             return
         self.send_response(200)
         self.send_header('Content-Type', ctype)
         self.send_header('Content-Length', str(int(st.st_size)))
-        self.send_header('Cache-Control', 'public, max-age=86400')
+        self.send_header('Cache-Control', 'public, max-age=31536000, immutable')
         self.send_header('ETag', etag)
         _emit_security_headers(self)
         self.end_headers()
