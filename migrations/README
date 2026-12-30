@@ -1,0 +1,23 @@
+Zivo Alembic migrations
+=======================
+
+Two histories live here:
+
+* migrations/versions/tenant: workspace schema tables (public owner schema and every u_*/g_* tenant).
+  Version table: alembic_version (one row per tenant schema).
+* migrations/versions/public: shared control-plane tables in public (auth, quotas, share registry,
+  ETA queue, runtime state, chat turn events, webhook outbox, schedules, proof keys).
+  Version table: alembic_version_public.
+
+The app runs upgrades automatically at history_db.init_db()/ensure_schema() time. For manual CLI use:
+
+  # tenant schema (defaults to public; set ZIVO_SCHEMA=u_... for another workspace)
+  ZIVO_DATABASE_URL=postgresql:///zivo_tutor ZIVO_SCHEMA=public alembic -c alembic.ini upgrade head
+  ZIVO_DATABASE_URL=postgresql:///zivo_tutor ZIVO_SCHEMA=u_abcd1234 alembic -c alembic.ini current
+
+  # shared public control plane
+  ZIVO_DATABASE_URL=postgresql:///zivo_tutor alembic -c alembic-public.ini upgrade head
+
+Existing legacy wave databases (schema_state/auth_schema_state) are stamped at their matching
+revision automatically before upgrade, so old data is not rebuilt. New schema changes belong in a
+new revision under the matching versions directory; keep SQL additive and idempotent during rollout.

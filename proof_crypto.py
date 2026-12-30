@@ -63,15 +63,10 @@ def _load_or_create_db_signing_key() -> Optional[str]:
     try:
         import history_db
 
+        history_db._ensure_auth_tables()
         with history_db._raw_connect("public") as conn:
             with conn.transaction():
                 conn.execute("SELECT pg_advisory_xact_lock(%s)", (774298555,))
-                conn.execute(
-                    "CREATE TABLE IF NOT EXISTS public.proof_signing_keys ("
-                    "slot TEXT PRIMARY KEY, "
-                    "private_pem TEXT NOT NULL, "
-                    "created_at TIMESTAMPTZ NOT NULL DEFAULT now())"
-                )
                 row = conn.execute(
                     "SELECT private_pem FROM public.proof_signing_keys WHERE slot = 'active'"
                 ).fetchone()

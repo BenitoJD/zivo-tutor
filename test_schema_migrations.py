@@ -58,6 +58,8 @@ class SchemaWaveTests(unittest.TestCase):
             with history_db._raw_connect(self.schema) as conn:
                 row = conn.execute("SELECT version FROM schema_state WHERE id = 1").fetchone()
                 self.assertEqual(int(row['version']), history_db.SCHEMA_VERSION)
+                rev = conn.execute("SELECT version_num FROM alembic_version").fetchone()
+                self.assertEqual(rev['version_num'], 't0030')
                 cols = {r['column_name'] for r in conn.execute(
                     "SELECT column_name FROM information_schema.columns "
                     "WHERE table_schema = %s AND table_name = 'review_items'", (self.schema,)
@@ -116,7 +118,7 @@ class SchemaWaveTests(unittest.TestCase):
         try:
             with history_db._raw_connect(self.schema) as conn:
                 existing = set(history_db._existing_tables(conn))
-            exempt = {'schema_state', 'answer_cache', 'api_tokens'}
+            exempt = {'schema_state', 'answer_cache', 'api_tokens', 'alembic_version'}
             exported = set(history_db._EXPORT_TABLES)
             self.assertEqual(len(history_db._EXPORT_TABLES), len(exported), 'duplicate export table')
             for table in sorted(existing - exempt):
@@ -141,6 +143,8 @@ class SchemaWaveTests(unittest.TestCase):
         with history_db._raw_connect('public') as conn:
             state = conn.execute("SELECT version FROM public.auth_schema_state WHERE id = 1").fetchone()
             self.assertEqual(int(state['version']), history_db.SCHEMA_VERSION)
+            prew = conn.execute("SELECT version_num FROM public.alembic_version_public").fetchone()
+            self.assertEqual(prew['version_num'], 'p0031')
             cols = {r['column_name'] for r in conn.execute(
                 "SELECT column_name FROM information_schema.columns "
                 "WHERE table_schema = 'public' AND table_name = 'auth_users'"

@@ -38,45 +38,17 @@ def listen_database_url() -> str:
 
 
 def ensure_tables() -> None:
-    """Idempotently ensure ``public.webhook_outbox`` and ``public.tenant_schedules`` exist."""
+    """Ensure the public control-plane tables exist through Alembic migrations."""
     url = history_db.database_url()
     if url in _READY_URLS:
         return
     with _READY_LOCK:
         if url in _READY_URLS:
             return
-        with history_db._raw_connect("public") as conn:
-            with conn.transaction():
-                conn.execute(
-                    "CREATE TABLE IF NOT EXISTS public.webhook_outbox ("
-                    "schema_name TEXT NOT NULL, "
-                    "delivery_id BIGINT NOT NULL, "
-                    "next_attempt_at TIMESTAMPTZ NOT NULL DEFAULT now(), "
-                    "updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), "
-                    "PRIMARY KEY (schema_name, delivery_id))"
-                )
-                conn.execute(
-                    "CREATE INDEX IF NOT EXISTS idx_webhook_outbox_due "
-                    "ON public.webhook_outbox (next_attempt_at ASC, schema_name, delivery_id)"
-                )
-                conn.execute(
-                    "CREATE TABLE IF NOT EXISTS public.tenant_schedules ("
-                    "schema_name TEXT NOT NULL, "
-                    "task_kind TEXT NOT NULL, "
-                    "target_id TEXT NOT NULL DEFAULT '', "
-                    "next_run_at TIMESTAMPTZ NOT NULL DEFAULT now(), "
-                    "lease_owner TEXT NOT NULL DEFAULT '', "
-                    "lease_expires_at TIMESTAMPTZ, "
-                    "last_sig TEXT NOT NULL DEFAULT '', "
-                    "updated_at TIMESTAMPTZ NOT NULL DEFAULT now(), "
-                    "PRIMARY KEY (schema_name, task_kind, target_id))"
-                )
-                conn.execute(
-                    "CREATE INDEX IF NOT EXISTS idx_tenant_schedules_due "
-                    "ON public.tenant_schedules (task_kind, next_run_at ASC, schema_name, target_id)"
-                )
-        _READY_URLS.add(url)
+        import schema_migrations
 
+        schema_migrations.ensure_public_schema(database_url=url)
+        _READY_URLS.add(url)
 
 def reset_cache() -> None:
     with _READY_LOCK:

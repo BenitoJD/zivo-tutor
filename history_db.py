@@ -607,9 +607,9 @@ _SCHEMA_STATEMENTS = (
 
 
 # ── Versioned schema waves ──────────────────────────────────────────────────
-# The baseline v18 schema remains in _SCHEMA_STATEMENTS. Each newer wave is applied
-# exactly once per tenant schema (gated by schema_state.version) under the existing
-# advisory lock. Keep every statement additive and idempotent.
+# Legacy frozen DDL constants retained for compatibility tests. Live schema
+# upgrades now run through the Alembic revisions in migrations/ (schema_migrations.py);
+# schema_state.version is kept in sync as a compatibility stamp for sharing/tokens.
 _SCHEMA_WAVES = (
     (19, (
         # Review ledger coverage, exam stats and idempotency
@@ -1313,50 +1313,10 @@ def _ensure_schema(force: bool = False) -> None:
     with _INIT_LOCK:
         if not force and key in _SCHEMA_READY:
             return
-        if schema != "public":
-            with _raw_connect("public") as base:
-                with base.transaction():
-                    base.execute("SELECT pg_advisory_xact_lock(%s)", (_SCHEMA_INIT_LOCK_KEY,))
-                    base.execute('CREATE SCHEMA IF NOT EXISTS "%s"' % schema)
-        with _raw_connect(schema) as conn:
-            with conn.transaction():
-                # Serialize schema setup across processes so concurrent app/CLI/MCP startup
-                # cannot deadlock against a restore or another DDL transaction.
-                conn.execute("SELECT pg_advisory_xact_lock(%s)", (_SCHEMA_INIT_LOCK_KEY,))
-                current_version = 0
-                if not force:
-                    has_state = conn.execute("SELECT to_regclass('schema_state') AS t").fetchone()
-                    if has_state and has_state.get("t"):
-                        state = conn.execute("SELECT version FROM schema_state WHERE id = 1").fetchone()
-                        current_version = int((state or {}).get("version") or 0)
-                        if current_version >= SCHEMA_VERSION:
-                            _SCHEMA_READY.add(key)
-                            return
-                for stmt in _SCHEMA_STATEMENTS:
-                    conn.execute(stmt)
-                conn.execute(
-                    "CREATE TABLE IF NOT EXISTS schema_state ("
-                    "id INTEGER PRIMARY KEY CHECK (id = 1), version INTEGER NOT NULL, "
-                    "updated_at TIMESTAMPTZ NOT NULL DEFAULT now())"
-                )
-                if force or current_version < SCHEMA_VERSION:
-                    if force:
-                        state = conn.execute("SELECT version FROM schema_state WHERE id = 1").fetchone()
-                        current_version = int((state or {}).get("version") or 0)
-                    for wave_version, statements in _SCHEMA_WAVES:
-                        if wave_version > current_version:
-                            for stmt in statements:
-                                conn.execute(stmt)
-                conn.execute(
-                    "INSERT INTO schema_state (id, version, updated_at) VALUES (1, %s, now()) "
-                    "ON CONFLICT (id) DO UPDATE SET version = EXCLUDED.version, updated_at = now()",
-                    (SCHEMA_VERSION,),
-                )
-                conn.execute(
-                    "COMMENT ON TABLE chat_sessions IS 'Zivo tutor conversations (schema v%s)'" % SCHEMA_VERSION
-                )
-        _SCHEMA_READY.add(key)
+        import schema_migrations
 
+        schema_migrations.ensure_tenant_schema(schema, database_url=url)
+        _SCHEMA_READY.add(key)
 
 def _tenant_profile_prefs(schema: str) -> Optional[Dict[str, Any]]:
     """Read learner_profile.prefs for one tenant schema (for per-schema LLM selection).
@@ -1453,30 +1413,10 @@ def _ensure_auth_tables(force: bool = False) -> None:
     with _INIT_LOCK:
         if not force and url in _AUTH_TABLES_READY:
             return
-        with _raw_connect("public") as conn:
-            with conn.transaction():
-                conn.execute("SELECT pg_advisory_xact_lock(%s)", (_AUTH_SCHEMA_LOCK_KEY,))
-                for stmt in _AUTH_TABLES_SQL:
-                    conn.execute(stmt)
-                conn.execute(
-                    "CREATE TABLE IF NOT EXISTS public.auth_schema_state ("
-                    "id INTEGER PRIMARY KEY CHECK (id = 1), version INTEGER NOT NULL, "
-                    "updated_at TIMESTAMPTZ NOT NULL DEFAULT now())"
-                )
-                row = conn.execute("SELECT version FROM public.auth_schema_state WHERE id = 1").fetchone()
-                current = int((row or {}).get("version") or 0)
-                if current < SCHEMA_VERSION:
-                    for wave_version, statements in _PUBLIC_SCHEMA_WAVES:
-                        if wave_version > current:
-                            for stmt in statements:
-                                conn.execute(stmt)
-                    conn.execute(
-                        "INSERT INTO public.auth_schema_state (id, version, updated_at) VALUES (1, %s, now()) "
-                        "ON CONFLICT (id) DO UPDATE SET version = EXCLUDED.version, updated_at = now()",
-                        (SCHEMA_VERSION,),
-                    )
-        _AUTH_TABLES_READY.add(url)
+        import schema_migrations
 
+        schema_migrations.ensure_public_schema(database_url=url)
+        _AUTH_TABLES_READY.add(url)
 
 def upsert_auth_user(identity: Dict[str, Any], schema: str) -> Dict[str, Any]:
     """Upsert the Google account row in public.auth_users; enforce optional ZIVO_MAX_USERS."""

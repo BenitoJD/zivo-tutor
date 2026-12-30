@@ -99,13 +99,10 @@ def ensure_tables(force: bool = False) -> None:
     with _READY_LOCK:
         if not force and url in _READY_URLS:
             return
-        with history_db._raw_connect("public") as conn:
-            with conn.transaction():
-                conn.execute("SELECT pg_advisory_xact_lock(%s)", (_SCHEMA_LOCK_KEY,))
-                for stmt in _STATEMENTS:
-                    conn.execute(stmt)
-        _READY_URLS.add(url)
+        import schema_migrations
 
+        schema_migrations.ensure_public_schema(database_url=url)
+        _READY_URLS.add(url)
 
 def reset_cache() -> None:
     with _READY_LOCK:
