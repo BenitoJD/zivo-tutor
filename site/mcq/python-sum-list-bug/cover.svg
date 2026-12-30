@@ -35,7 +35,7 @@
   <g>
     <text x="88" y="284" class="cv-title">This function should</text><text x="88" y="343" class="cv-title">return the sum of all</text><text x="88" y="402" class="cv-title">numbers in a list. What</text><text x="88" y="461" class="cv-title">is wrong with it?</text>
   </g>
-  <rect x="88" y="522" width="176" height="34" rx="17" fill="#3b82f6" opacity="0.18"/>
+  <rect x="88" y="522" width="228" height="34" rx="17" fill="#3b82f6" opacity="0.18"/>
   <text x="108" y="544" class="cv-tag">Answer + explanation</text>
   <path d="M88 576 H1112" stroke="#2f3742" stroke-width="1"/>
   <text x="88" y="602" class="cv-foot">zivo.fyi/mcq</text>

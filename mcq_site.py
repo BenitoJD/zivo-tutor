@@ -202,6 +202,8 @@ def render_mcq_cover_svg(item: Dict[str, Any]) -> str:
             start_y + i * line_height, esc(line))
         for i, line in enumerate(lines)
     )
+    tag_text = "Answer + explanation"
+    tag_width = int(len(tag_text) * 9.4) + 40
     svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="{aria}">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
@@ -239,7 +241,7 @@ def render_mcq_cover_svg(item: Dict[str, Any]) -> str:
   <g>
     {title_spans}
   </g>
-  <rect x="88" y="522" width="176" height="34" rx="17" fill="{accent}" opacity="0.18"/>
+  <rect x="88" y="522" width="{tag_width}" height="34" rx="17" fill="{accent}" opacity="0.18"/>
   <text x="108" y="544" class="cv-tag">Answer + explanation</text>
   <path d="M88 576 H1112" stroke="#2f3742" stroke-width="1"/>
   <text x="88" y="602" class="cv-foot">zivo.fyi/mcq</text>
@@ -253,7 +255,7 @@ def render_mcq_cover_svg(item: Dict[str, Any]) -> str:
 </svg>
 """.replace("{aria}", esc("MCQ explainer: " + title)).replace("{accent}", accent).replace(
         "{kicker}", esc(kicker)).replace("{title_spans}", title_spans).replace(
-        "{font_size}", str(font_size)).replace("{kicker}", esc(kicker))
+        "{font_size}", str(font_size)).replace("{tag_width}", str(tag_width))
     return svg
 
 

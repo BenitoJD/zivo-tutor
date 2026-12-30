@@ -35,7 +35,7 @@
   <g>
     <text x="88" y="314" class="cv-title">In which organelle does</text><text x="88" y="373" class="cv-title">photosynthesis take</text><text x="88" y="432" class="cv-title">place in plant cells?</text>
   </g>
-  <rect x="88" y="522" width="176" height="34" rx="17" fill="#22c55e" opacity="0.18"/>
+  <rect x="88" y="522" width="228" height="34" rx="17" fill="#22c55e" opacity="0.18"/>
   <text x="108" y="544" class="cv-tag">Answer + explanation</text>
   <path d="M88 576 H1112" stroke="#2f3742" stroke-width="1"/>
   <text x="88" y="602" class="cv-foot">zivo.fyi/mcq</text>
