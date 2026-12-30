@@ -120,10 +120,12 @@ jobs:
           stamp="$(date -u +%Y%m%d-%H%M%S)"
           docker exec zivo-postgres pg_dump -U "${POSTGRES_USER:-zivo}" -d "${POSTGRES_DB:-zivo_tutor}" -Fc \
             > "backups/pre-deploy-${stamp}.dump"
+          : > "backups/pre-deploy-${stamp}.work.tgz"
           if [ "$(docker inspect -f '{{.State.Running}}' zivo-app 2>/dev/null || true)" = "true" ]; then
-            docker exec zivo-app tar -C /app/harness/work -czf - . > "backups/pre-deploy-${stamp}.work.tgz"
-          else
-            : > "backups/pre-deploy-${stamp}.work.tgz"
+            # A crash-looping container reports Running=true briefly; never let the
+            # work-volume snapshot block a deploy that is fixing it.
+            docker exec zivo-app tar -C /app/harness/work -czf - . > "backups/pre-deploy-${stamp}.work.tgz" 2>/dev/null \
+              || : > "backups/pre-deploy-${stamp}.work.tgz"
           fi
           echo "backup written: backups/pre-deploy-${stamp}.dump (+ work.tgz)"
           if [ -f docker-compose.yml ]; then
