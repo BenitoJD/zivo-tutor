@@ -66,16 +66,19 @@ print(json.dumps({'sid': sid, 'user_id': saved.get('user_message_id'), 'assistan
       /New chat/.test(shell.rows[0].text) && /Review/.test(shell.rows[1].text) && /Tools/.test(shell.rows[2].text) && /Settings/.test(shell.rows[3].text),
       JSON.stringify(shell.rows));
     const sideIco = await c.ev(`(() => {
-      const visSvgs = id => { const btn = document.getElementById(id); if (!btn) return 0; return [...btn.querySelectorAll('svg')].filter(s => { const r = s.getBoundingClientRect(); const cs = getComputedStyle(s); return r.width > 2 && r.height > 2 && cs.display !== 'none' && cs.visibility !== 'hidden'; }).length; };
-      const rv = document.getElementById('reviewOpenBtn').querySelector('.zs-side-ico').getBoundingClientRect();
-      const rl = document.getElementById('reviewOpenBtn').querySelector('.review-open-label').getBoundingClientRect();
-      const tl = document.getElementById('sideNavToolsBtn').querySelector('.zs-side-ico').getBoundingClientRect();
-      const tlab = document.getElementById('sideNavToolsBtn').querySelector('.side-nav-launcher-label').getBoundingClientRect();
-      const cy = r => (r.top + r.bottom) / 2;
-      return { review: visSvgs('reviewOpenBtn'), tools: visSvgs('sideNavToolsBtn'), settings: visSvgs('zsSettingsBtn'), dx: Math.abs(rv.left - tl.left), dyReview: Math.abs(cy(rv) - cy(rl)), dyTools: Math.abs(cy(tl) - cy(tlab)) };
+      const info = (id, sel, labelSel) => {
+        const btn = document.getElementById(id); const el = btn ? btn.querySelector(sel) : null; const lbl = btn ? btn.querySelector(labelSel) : null;
+        if (!el || !lbl) return null;
+        const img = el.querySelector('img'); const r = el.getBoundingClientRect(); const lr = lbl.getBoundingClientRect(); const cs = getComputedStyle(el); const cy = x => (x.top + x.bottom) / 2;
+        return { src: img ? img.getAttribute('src') : '', loaded: !!(img && img.complete && img.naturalWidth > 0), vis: cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 2 && r.height > 2, l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height, dy: Math.abs(cy(r) - cy(lr)) };
+      };
+      return { review: info('reviewOpenBtn', '.sidebar-mini-art', '.review-open-label'), tools: info('sideNavToolsBtn', '.side-nav-launcher-thumb', '.side-nav-launcher-label'), settings: info('zsSettingsBtn', '.zs-side-art', '.zs-side-label') };
     })()`);
-    check('sidebar rows show exactly one aligned icon each',
-      sideIco.review === 1 && sideIco.tools === 1 && sideIco.settings === 1 && sideIco.dx <= 1 && sideIco.dyReview <= 2 && sideIco.dyTools <= 2, JSON.stringify(sideIco));
+    check('sidebar Review, Tools and Settings rows show the old illustrated thumbnails aligned with their labels',
+      ['review','tools','settings'].every(k => sideIco[k] && sideIco[k].vis && sideIco[k].loaded && sideIco[k].w >= 24 && sideIco[k].w <= 34 && sideIco[k].h >= 18 && sideIco[k].h <= 26 && sideIco[k].dy <= 2 && /\/site\/assets\/tools\//.test(sideIco[k].src)) &&
+      Math.abs(sideIco.review.l - sideIco.tools.l) <= 1 && Math.abs(sideIco.review.l - sideIco.settings.l) <= 1 &&
+      /review\.webp/.test(sideIco.review.src) && /explore\.webp/.test(sideIco.tools.src) && /settings\.svg/.test(sideIco.settings.src),
+      JSON.stringify(sideIco));
     check('topbar shows opt-in Speak replies off by default and no side-quest buttons',
       shell.seen.zsSpeakBtn && shell.speakPressed === 'false' && /Speak replies/.test(shell.speakText) &&
       shell.speakRect.l >= 0 && shell.speakRect.r <= shell.vw && shell.sw <= shell.vw + 1 &&
@@ -85,7 +88,10 @@ print(json.dumps({'sid': sid, 'user_id': saved.get('user_message_id'), 'assistan
     // ── 2. Home and composer ─────────────────────────────────────────
     const home = await c.ev(`(() => {
       const vis = el => { if (!el) return false; const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 2 && r.height > 2; };
-      const sug = [...document.querySelectorAll('#welcome .suggestion')].map(b => { const r = b.getBoundingClientRect(); return { text: b.textContent.trim(), art: vis(b.querySelector('.sug-art')), r: { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height } }; });
+      const sug = [...document.querySelectorAll('#welcome .suggestion')].map(b => {
+        const r = b.getBoundingClientRect(); const artEl = b.querySelector('.sug-art'); const img = artEl ? artEl.querySelector('img') : null; const ar = artEl ? artEl.getBoundingClientRect() : null;
+        return { text: b.textContent.trim(), art: vis(artEl), imgLoaded: !!(img && img.complete && img.naturalWidth > 0), imgSrc: img ? img.getAttribute('src') : '', artRect: ar ? { l: ar.left, r: ar.right, t: ar.top, b: ar.bottom, w: ar.width, h: ar.height } : null, r: { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height } };
+      });
       const orb = document.getElementById('heroOrbBtn'); const canvas = document.getElementById('heroOrb');
       const orbR = orb ? orb.getBoundingClientRect() : null; const h1El = document.querySelector('#welcome h1'); const h1R = h1El ? h1El.getBoundingClientRect() : null;
       const orbInfo = orb && orbR ? { vis: vis(orb), l: orbR.left, r: orbR.right, t: orbR.top, b: orbR.bottom, w: orbR.width, h: orbR.height, canvasW: canvas ? canvas.width : 0, canvasH: canvas ? canvas.height : 0, aboveHeadline: h1R ? orbR.bottom <= h1R.top + 1 : false, cursor: getComputedStyle(orb).cursor } : null;
@@ -93,13 +99,19 @@ print(json.dumps({'sid': sid, 'user_id': saved.get('user_message_id'), 'assistan
       const parts = ['plus: .zivo-upload-btn', 'input: #input', 'mic: #zsMicBtn', 'send: #sendBtn'].map(x => { const [n, s] = x.split(': '); const el = document.querySelector(s); const r = el ? el.getBoundingClientRect() : null; return { n, vis: vis(el), r: r ? { l: r.left, r: r.right, t: r.top, b: r.bottom } : null }; });
       return { welcome: vis(document.getElementById('welcome')), h1: (h1El || {}).textContent || '', sub: (document.querySelector('#welcome .welcome-sub') || {}).textContent || '', sug, orb: orbInfo, comp: { l: comp.left, r: comp.right, t: comp.top, b: comp.bottom }, parts, starter: !!document.getElementById('starterModal') && vis(document.getElementById('starterModal')), wrongControls: ['reasonBtn','teachBtn','voiceSpeedBtn','waveBtn','voiceMicBtn'].filter(id => vis(document.getElementById(id))) };
     })()`);
-    check('welcome is clean: orb, headline, subline and four text suggestions, no starter modal',
-      home.welcome && /Learn/.test(home.h1) && /make it stick/i.test(home.sub) && home.sug.length === 4 && home.sug.every(x => x.text && !x.art) && !home.starter,
+    check('welcome is clean: orb, headline, subline and four illustrated suggestion cards, no starter modal',
+      home.welcome && /Learn/.test(home.h1) && /make it stick/i.test(home.sub) && home.sug.length === 4 && home.sug.every(x => x.text && !/Why is the sky blue\?Teach/.test(x.text)) && !home.starter,
       JSON.stringify(home));
+    check('welcome suggestions restore the old artwork in a four-up illustrated card grid',
+      home.sug.length === 4 && home.sug.every(x => x.art && x.imgLoaded && /\/site\/assets\/tools\//.test(x.imgSrc) && x.artRect && x.artRect.w >= 100 && x.artRect.h >= 75 && x.r.w >= 125 && x.r.h >= 145 && x.r.h <= 230) &&
+      new Set(home.sug.map(x => Math.round(x.r.l))).size === 4 && new Set(home.sug.map(x => Math.round(x.r.t))).size === 1 &&
+      home.sug.every(x => x.r.l >= 0 && x.r.r <= shell.vw + 1) &&
+      /explore\.webp/.test(home.sug[0].imgSrc) && /speaking\.svg/.test(home.sug[1].imgSrc) && /diagrams\.webp/.test(home.sug[2].imgSrc) && /practice\.webp/.test(home.sug[3].imgSrc),
+      JSON.stringify(home.sug.map(x => ({ text: x.text, art: x.art, img: x.imgSrc, ar: x.artRect, r: x.r }))));
     check('hero orb is back, animated, above the headline and taps like a voice button',
-      home.orb && home.orb.vis && home.orb.w >= 120 && home.orb.h >= 120 && home.orb.w === home.orb.h && home.orb.canvasW >= 200 && home.orb.aboveHeadline && home.orb.l >= 0 && home.orb.r <= shell.vw && home.orb.cursor === 'pointer' &&
-      new Set(home.sug.map(x => x.r.l)).size === 2 && new Set(home.sug.map(x => x.r.t)).size === 2 && home.sug.every(x => x.r.w >= 180 && x.r.h >= 36),
+      home.orb && home.orb.vis && home.orb.w >= 120 && home.orb.h >= 120 && home.orb.w === home.orb.h && home.orb.canvasW >= 200 && home.orb.aboveHeadline && home.orb.l >= 0 && home.orb.r <= shell.vw && home.orb.cursor === 'pointer' && home.sug.every(x => x.r.t >= home.orb.b - 80),
       JSON.stringify({ orb: home.orb, sug: home.sug.map(x => x.r) }));
+    await c.shot('00-home-light');
     check('composer shows only plus, input, mic and send, all inside the composer',
       home.parts.every(x => x.vis && x.r.l >= home.comp.l - 1 && x.r.r <= home.comp.r + 1 && x.r.t >= home.comp.t - 2 && x.r.b <= home.comp.b + 2) &&
       home.parts[0].r.l < home.parts[1].r.l && home.parts[1].r.l < home.parts[2].r.l && home.parts[2].r.r <= home.parts[3].r.l + 3 &&
@@ -329,8 +341,8 @@ print(json.dumps({'sid': sid, 'user_id': saved.get('user_message_id'), 'assistan
       const host = document.getElementById('pageTools');
       return { title: (host.querySelector('.tools-page-title') || {}).textContent || '', cards: host.querySelectorAll('.tools-grid .side-nav-item').length, extras: [...host.querySelectorAll('.zs-tools-extra-btn')].map(b => b.textContent), filters: !!host.querySelector('.tools-filters'), sw: document.documentElement.scrollWidth, vw: innerWidth, body: document.body.dataset.page };
     })()`);
-    check('Tools area opens with all 23 tools and quick access actions, without filter pills',
-      toolPageOk && toolsSnap.cards === 23 && toolsSnap.extras.join('|') === 'Saved excerpts|Files & uploads|Check the AI|Signed proofs|Dictation speed log' && !toolsSnap.filters && toolsSnap.sw <= toolsSnap.vw + 1,
+    check('Tools area opens with all 24 tools and quick access actions, without filter pills',
+      toolPageOk && toolsSnap.cards === 24 && toolsSnap.extras.join('|') === 'Saved excerpts|Files & uploads|Check the AI|Signed proofs|Dictation speed log' && !toolsSnap.filters && toolsSnap.sw <= toolsSnap.vw + 1,
       JSON.stringify(toolsSnap));
     await c.shot('04-tools-light');
     await c.ev("document.getElementById('toolsBackBtn').click(); true");
@@ -557,13 +569,15 @@ print(json.dumps({'sid': sid, 'user_id': saved.get('user_message_id'), 'assistan
       const orb = document.getElementById('heroOrbBtn'); const r = orb.getBoundingClientRect();
       const h1 = document.querySelector('#welcome h1').getBoundingClientRect();
       const canvas = document.getElementById('heroOrb');
-      const sug = [...document.querySelectorAll('#welcome .suggestion')].map(b => { const x = b.getBoundingClientRect(); return { l: x.left, r: x.right, t: x.top, w: x.width, h: x.height }; });
+      const sug = [...document.querySelectorAll('#welcome .suggestion')].map(b => { const x = b.getBoundingClientRect(); const img = b.querySelector('.sug-art img'); return { l: x.left, r: x.right, t: x.top, b: x.bottom, w: x.width, h: x.height, art: !!b.querySelector('.sug-art') && getComputedStyle(b.querySelector('.sug-art')).display !== 'none', loaded: !!(img && img.complete && img.naturalWidth > 0) }; });
       const comp = document.querySelector('.composer').getBoundingClientRect();
       return { vw: innerWidth, vh: innerHeight, sw: document.documentElement.scrollWidth, orb: { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height, cw: canvas ? canvas.width : 0 }, h1Top: h1.top, h1Text: (document.querySelector('#welcome h1') || {}).textContent || '', sug, comp: { l: comp.left, r: comp.right, b: comp.bottom } };
     })()`);
-    check('390px dark: welcome shows the hero orb above the headline with suggestion tiles fitting the screen',
+    check('390px dark: welcome shows the orb above the headline with illustrated suggestion cards fitting the screen',
       mWOpen && mW.sw <= mW.vw + 1 && mW.orb.l >= 0 && mW.orb.r <= mW.vw + 1 && mW.orb.t >= 52 && mW.orb.b <= mW.vh && mW.orb.w >= 100 && mW.orb.w === mW.orb.h && mW.orb.cw >= 200 && mW.orb.b <= mW.h1Top + 1 &&
-      /Learn/.test(mW.h1Text) && mW.sug.length === 4 && mW.sug.every(x => x.l >= 0 && x.r <= mW.vw + 1 && x.w >= 150 && x.h >= 36) && mW.comp.l >= 0 && mW.comp.r <= mW.vw + 1 && mW.comp.b <= mW.vh + 1,
+      /Learn/.test(mW.h1Text) && mW.sug.length === 4 && mW.sug.every(x => x.l >= 0 && x.r <= mW.vw + 1 && x.w >= 150 && x.h >= 130 && x.art && x.loaded) &&
+      new Set(mW.sug.map(x => Math.round(x.l))).size === 2 && new Set(mW.sug.map(x => Math.round(x.t))).size === 2 &&
+      mW.comp.l >= 0 && mW.comp.r <= mW.vw + 1 && mW.comp.b <= mW.vh + 1,
       JSON.stringify(mW));
 
     check('no runtime exceptions across simple study QA', c.errors.length === 0, c.errors.join(' | '));

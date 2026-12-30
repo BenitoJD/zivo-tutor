@@ -131,10 +131,6 @@
       if (label) label.textContent = 'Review';
       reviewBtn.classList.remove('zav-loop-btn', 'zav-loop-review');
       reviewBtn.classList.add('zs-side-row');
-      if (!reviewBtn.querySelector('.zs-side-ico')) {
-        var rIco = el('span', { class: 'zs-side-ico', 'aria-hidden': 'true', html: icon('review') });
-        reviewBtn.insertBefore(rIco, reviewBtn.firstChild);
-      }
       nav.appendChild(reviewBtn);
     }
 
@@ -144,10 +140,6 @@
       toolsBtn.classList.add('zs-side-row');
       toolsBtn.setAttribute('aria-label', 'Tools');
       toolsBtn.setAttribute('title', 'Tools');
-      if (!toolsBtn.querySelector('.zs-side-ico')) {
-        var tIco = el('span', { class: 'zs-side-ico', 'aria-hidden': 'true', html: icon('tools') });
-        toolsBtn.insertBefore(tIco, toolsBtn.firstChild);
-      }
       nav.appendChild(toolsBtn);
     }
 
@@ -156,7 +148,9 @@
       'aria-label': 'Settings', title: 'Settings',
       onclick: function () { closeSidebarOverlays(); goPage('settings'); }
     }, [
-      el('span', { class: 'zs-side-ico', 'aria-hidden': 'true', html: icon('settings') }),
+      el('span', { class: 'zs-side-art', 'aria-hidden': 'true' }, [
+        el('img', { src: '/site/assets/tools/settings.svg', alt: '', width: '560', height: '420', decoding: 'async' })
+      ]),
       el('span', { class: 'zs-side-label', text: 'Settings' })
     ]);
     nav.appendChild(settingsBtn);

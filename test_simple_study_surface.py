@@ -25,7 +25,8 @@ class SimpleStudySurfaceTests(unittest.TestCase):
             "/api/study/quick_check", "/api/study/quick_check_answer",
             "/api/study/flashcards", "ZivoTinyASR.transcribeBlob", "Z.startLive", "transcribeBlob(blob, live.lang)",
             "zsSpeakBtn", "zsMicBtn", "zsMicLive", "zsToolOverlay", "zivo-speak-replies",
-            "zsSetSpeakToggle", "zs-set-layout", "hookHeroOrb", "updateMicLiveBar",
+            "zsSetSpeakToggle", "zs-set-layout", "hookHeroOrb", "updateMicLiveBar", "zs-side-art",
+            "/site/assets/tools/settings.svg",
         ):
             self.assertIn(needle, js, needle)
         for selector in (
@@ -34,7 +35,9 @@ class SimpleStudySurfaceTests(unittest.TestCase):
             ".zs-speak-switch", ".zs-mic-livebar", ".zs-mic-dot", "#welcome #heroOrbBtn.hero-orb-wrap",
             "#reviewOverlay #reviewPanel.review-panel", "#pageSettings .zs-set-layout",
             "#pageSettings .zs-set-nav", "#pageSettings .zs-set-pref", "#pageSettings .zs-switch",
-            "#reviewOverlay .review-close:focus-visible",
+            "#reviewOverlay .review-close:focus-visible", "#historySidebar #reviewOpenBtn .sidebar-mini-art",
+            "#historySidebar #sideNavToolsBtn .side-nav-launcher-thumb", "#historySidebar .zs-side-row .zs-side-art",
+            "#welcome .suggestion .sug-art", "#welcome .suggestion .sug-art img",
         ):
             self.assertIn(selector, css, selector)
         # The finished orb is back on the welcome screen, not hidden with the old chrome.

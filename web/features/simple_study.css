@@ -2309,3 +2309,145 @@ html[data-theme="dark"] #reviewOverlay .review-close:focus-visible {
   box-shadow: 0 0 0 3px rgba(236, 236, 236, 0.14) !important;
   border-color: var(--line-strong, #4d4d4d) !important;
 }
+
+/* Old illustrated sidebar thumbnails and welcome suggestion artwork. */
+#historySidebar #reviewOpenBtn .sidebar-mini-art,
+#historySidebar #sideNavToolsBtn .side-nav-launcher-thumb,
+#historySidebar .zs-side-row .zs-side-art {
+  display: block !important;
+  width: 28px !important;
+  height: 21px !important;
+  flex: 0 0 28px !important;
+  overflow: hidden !important;
+  border-radius: 6px !important;
+  border: 1px solid var(--line, #e4e7ec) !important;
+  background: #f4f1ea !important;
+  box-shadow: none !important;
+}
+#historySidebar #reviewOpenBtn .sidebar-mini-art img,
+#historySidebar #sideNavToolsBtn .side-nav-launcher-thumb img,
+#historySidebar .zs-side-row .zs-side-art img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center !important;
+  border-radius: 0 !important;
+}
+#historySidebar #reviewOpenBtn .review-open-ico,
+#historySidebar #sideNavToolsBtn .side-nav-launcher-chev { display: none !important; }
+#historySidebar .zs-side-row { gap: 10px !important; }
+#historySidebar .zs-side-row .zs-side-label { line-height: 1.2 !important; }
+html[data-theme="dark"] #historySidebar #reviewOpenBtn .sidebar-mini-art,
+html[data-theme="dark"] #historySidebar #sideNavToolsBtn .side-nav-launcher-thumb,
+html[data-theme="dark"] #historySidebar .zs-side-row .zs-side-art {
+  border-color: var(--line-strong, #4d4d4d) !important;
+  background: #f4f1ea !important;
+}
+
+/* Welcome suggestions: the old illustrated cards return in a calm 4-up grid. */
+#welcome .welcome-suggestions {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  width: 100% !important;
+  max-width: 640px !important;
+  margin: 22px auto 0 !important;
+  padding: 0 !important;
+  justify-content: center !important;
+  align-items: stretch !important;
+}
+#welcome .suggestion {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 7px 7px 11px !important;
+  border: 1px solid var(--line, #e4e7ec) !important;
+  border-radius: 14px !important;
+  background: var(--surface, #ffffff) !important;
+  color: var(--ink, #101828) !important;
+  font-size: 12.5px !important;
+  font-weight: 550 !important;
+  line-height: 1.32 !important;
+  letter-spacing: -0.006em !important;
+  text-align: left !important;
+  white-space: normal !important;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03) !important;
+  transform: none !important;
+  transition: transform 0.2s cubic-bezier(0.22, 0.72, 0.2, 1), border-color 0.18s ease, box-shadow 0.2s ease !important;
+}
+#welcome .suggestion:hover {
+  transform: translateY(-2px) !important;
+  border-color: var(--line-strong, #d7dce5) !important;
+  background: var(--surface, #ffffff) !important;
+  color: var(--ink, #101828) !important;
+  box-shadow: 0 12px 26px -18px rgba(16, 24, 40, 0.28) !important;
+}
+#welcome .suggestion .sug-art {
+  display: block !important;
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 4 / 3 !important;
+  flex: 0 0 auto !important;
+  overflow: hidden !important;
+  border-radius: 9px !important;
+  border: 1px solid rgba(20, 23, 29, 0.06) !important;
+  background: #f6f4ef !important;
+}
+#welcome .suggestion .sug-art img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center !important;
+  transition: transform 0.38s cubic-bezier(0.22, 0.72, 0.2, 1) !important;
+}
+#welcome .suggestion:hover .sug-art img { transform: scale(1.06) !important; }
+#welcome .suggestion > span:last-child { display: block !important; padding: 0 4px !important; }
+html[data-theme="dark"] #welcome .suggestion {
+  background: var(--surface, #2f2f2f) !important;
+  border-color: var(--line, #3a3a3a) !important;
+  color: var(--ink, #ececec) !important;
+}
+html[data-theme="dark"] #welcome .suggestion:hover {
+  background: var(--surface-3, #363636) !important;
+  border-color: var(--line-strong, #4d4d4d) !important;
+}
+html[data-theme="dark"] #welcome .suggestion .sug-art { border-color: rgba(255, 255, 255, 0.1) !important; }
+
+@media (max-width: 720px) {
+  #welcome {
+    padding: 3.5vh 16px 122px !important;
+  }
+  #welcome #heroOrbBtn.hero-orb-wrap {
+    width: 104px !important;
+    height: 104px !important;
+    margin-bottom: 12px !important;
+  }
+  #welcome h1 { font-size: clamp(28px, 7.6vw, 36px) !important; }
+  #welcome .welcome-sub {
+    margin-top: 8px !important;
+    font-size: 13px !important;
+    line-height: 1.5 !important;
+    max-width: 330px !important;
+  }
+  #welcome .welcome-suggestions {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    max-width: 360px !important;
+    gap: 8px !important;
+    margin-top: 16px !important;
+  }
+  #welcome .suggestion {
+    padding: 6px 6px 9px !important;
+    gap: 6px !important;
+    font-size: 12px !important;
+    border-radius: 13px !important;
+  }
+  #welcome .suggestion .sug-art { border-radius: 8px !important; }
+  #welcome .suggestion > span:last-child { padding: 0 2px !important; }
+}
