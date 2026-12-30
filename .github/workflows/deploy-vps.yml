@@ -1,9 +1,9 @@
 name: Zivo VPS Release (ETA stack)
 
-# Builds the current main image on GitHub-hosted Buildx, pushes it to GHCR,
-# then rolls the production VPS Docker Compose stack to the native ETA services:
-# app + worker-io + worker-cpu + scheduler, behind the shared gracewood_edge
-# Caddy network. Uses the existing DEPLOY_* SSH secrets for the VPS.
+# Builds the current main image on the production VPS with Docker layer cache and
+# rolls the Docker Compose stack to the native ETA services: app + worker-io +
+# worker-cpu + scheduler, behind the shared gracewood_edge Caddy network.
+# Uses the existing DEPLOY_* SSH secrets for the VPS.
 on:
   workflow_dispatch:
   push:
@@ -12,73 +12,19 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 concurrency:
   group: zivo-vps-production-deploy
   cancel-in-progress: false
 
 jobs:
-  build:
-    name: Build and push GHCR image
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    outputs:
-      image: ${{ steps.meta.outputs.image }}
-      latest: ${{ steps.meta.outputs.latest }}
-      short_sha: ${{ steps.meta.outputs.short_sha }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Log in to GHCR
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Compute image metadata
-        id: meta
-        shell: bash
-        run: |
-          set -euo pipefail
-          short_sha="$(printf '%s' "${GITHUB_SHA}" | cut -c1-12)"
-          repo_lc="$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
-          image="ghcr.io/${repo_lc}:sha-${short_sha}"
-          latest="ghcr.io/${repo_lc}:latest"
-          echo "short_sha=${short_sha}" >> "$GITHUB_OUTPUT"
-          echo "image=${image}" >> "$GITHUB_OUTPUT"
-          echo "latest=${latest}" >> "$GITHUB_OUTPUT"
-          echo "image=${image}"
-          echo "latest=${latest}"
-          echo "short_sha=${short_sha}"
-
-      - name: Build and push image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: Dockerfile
-          push: true
-          platforms: linux/amd64
-          tags: |
-            ${{ steps.meta.outputs.image }}
-            ${{ steps.meta.outputs.latest }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
   deploy:
-    name: Deploy ETA stack to production VPS
-    needs: build
+    name: Build and deploy ETA stack to production VPS
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
       DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-      IMAGE_REF: ${{ needs.build.outputs.image }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -130,6 +76,9 @@ jobs:
           docker tag "$old_image_id" zivo-app:rollback
           printf '%s\n' "$old_image_id" > .deploy-pre-image-id
           docker inspect -f '{{.Id}}' zivo-postgres > .deploy-pre-pg-id
+          for pid in $(pgrep -f '^docker pull ghcr.io/benitojd/zivo-tutor:' || true); do
+            kill "$pid" 2>/dev/null || true
+          done
           echo "rollback snapshot saved: old_app_image=${old_image_id}"
           REMOTE
 
@@ -165,18 +114,19 @@ jobs:
             -e "ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -i $HOME/.ssh/zivo_deploy" \
             ./ "$DEPLOY_USER@$DEPLOY_HOST:/opt/zivo/"
 
-      - name: Pull release image and switch to ETA stack
+      - name: Build and switch to the ETA stack
         run: |
           set -euo pipefail
+          tag="zivo-app:release-$(printf '%s' "${GITHUB_SHA}" | cut -c1-12)"
           ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-            -i "$HOME/.ssh/zivo_deploy" "$DEPLOY_USER@$DEPLOY_HOST" "bash -s -- $IMAGE_REF" <<'REMOTE'
+            -i "$HOME/.ssh/zivo_deploy" "$DEPLOY_USER@$DEPLOY_HOST" "bash -s -- $tag" <<'REMOTE'
           set -euo pipefail
           cd /opt/zivo
-          image_ref="$1"
-          export ZIVO_IMAGE="$image_ref"
+          release_tag="$1"
+          export ZIVO_IMAGE="$release_tag"
           docker compose config --services
           docker compose config --quiet
-          docker pull "$ZIVO_IMAGE"
+          docker compose build app
           docker tag "$ZIVO_IMAGE" zivo-app:local
           old_pg_id="$(cat .deploy-pre-pg-id 2>/dev/null || true)"
           docker compose up -d --no-build --no-deps --remove-orphans app worker-io worker-cpu scheduler
@@ -186,8 +136,8 @@ jobs:
             echo "ERROR: zivo-postgres container changed during deploy" >&2
             exit 1
           fi
-          printf '%s\n' "$image_ref" > .deploy-current
-          echo "switched to $image_ref; postgres container preserved"
+          printf '%s\n' "$release_tag" > .deploy-current
+          echo "switched to $release_tag; postgres container preserved"
           REMOTE
 
       - name: Verify local health and ETA workers
