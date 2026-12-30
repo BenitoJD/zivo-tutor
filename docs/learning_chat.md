@@ -47,7 +47,8 @@ Optional `[[LESSON]]{...}[[/LESSON]]` JSON at the end of a tutor reply, validate
 | Feature | Implementation |
 |---|---|
 | Lesson Contract | `chat_learning.lesson_contract_policy` + `lesson_instructions`; lesson card objective; "I'm stuck, show me" (`stuck` logs skipped retrieval); mode contract strip |
-| Mode pill + strip | Core composer pill, modal menu and strip; `set_mode` validates 9 modes (explain, lesson, coach, quiz, homework, socratic, feynman, exam, spec) |
+| Mode pill + strip | Composer plus menu learning-mode submenu (hidden pill hook) and strip; `set_mode` validates 9 modes (explain, lesson, coach, quiz, homework, socratic, feynman, exam, spec) |
+| Composer plus menu | ChatGPT-style flat sheet from the + button: Add photos & files (file picker), Tools (study tools + extras submenu), learning-mode submenu, Check code and All tools gallery; legacy Tools, mode and Check code buttons stay mounted hidden for API/test hooks |
 | Hint Ladder | Core `.zl-hint-box`, one rung at a time, `hint_next` / `hint_reset`, "Solved with N hints" |
 | One-Step Board | `learning_practice.js`: pinned problem, one open step, `step_check`, accepted steps lock, hints, twin problem |
 | Fading Ladder (I do / we do / you do) | `learning_practice.js`: tracked phases, last-step check via `fading_check`, model reveal, solo handoff |

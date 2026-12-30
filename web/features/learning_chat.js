@@ -874,6 +874,11 @@
       pill.appendChild(svgIcon('zl-comp-caret', [{ d: 'M6.5 9.5 12 15l5.5-5.5' }], 2.1));
       if (input && input.parentNode === comp) comp.insertBefore(pill, input); else comp.appendChild(pill);
     }
+    /* The composer plus menu owns Tools, learning mode and Check code now.
+       Keep the legacy buttons mounted but hidden for existing API/test hooks. */
+    tools.hidden = true;
+    pill.hidden = true;
+    try { decorateUploadButton(); } catch (e) {}
     updateComposerPill();
   }
   var currentModeLabelEl = null;
@@ -1037,6 +1042,251 @@
       if (!opts || !opts.silent) toast('Mode: ' + MODE_LABELS[m]);
       return d;
     });
+  }
+
+  /* -- Composer plus menu (ChatGPT-style sheet) ----------------------- */
+  var PLUS_ICONS = {
+    paperclip: [{ d: 'M21.4 11.6 12.9 20a4.6 4.6 0 0 1-6.5-6.5l8.5-8.5a3.1 3.1 0 0 1 4.4 4.4l-8.5 8.5a1.6 1.6 0 0 1-2.2-2.2l7.7-7.7' }],
+    tools: [
+      { tag: 'rect', x: '4', y: '4', width: '6.5', height: '6.5', rx: '1.6' },
+      { tag: 'rect', x: '13.5', y: '4', width: '6.5', height: '6.5', rx: '1.6' },
+      { tag: 'rect', x: '4', y: '13.5', width: '6.5', height: '6.5', rx: '1.6' },
+      { tag: 'rect', x: '13.5', y: '13.5', width: '6.5', height: '6.5', rx: '1.6' }
+    ],
+    explain: [
+      { d: 'M12 3.2l1.7 4.7 4.7 1.7-4.7 1.7L12 16l-1.7-4.7L5.6 9.6l4.7-1.7L12 3.2Z' },
+      { d: 'M18.4 15.2l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7.7-2Z' }
+    ],
+    code: [{ d: 'M8.5 8 4.5 12l4 4M15.5 8l4 4-4 4M13.2 6l-2.4 12' }],
+    gallery: [
+      { tag: 'circle', cx: '12', cy: '12', r: '8.6' },
+      { d: 'M15.6 8.4l-2 5.2-5.2 2 2-5.2 5.2-2Z' }
+    ],
+    snap: [
+      { d: 'M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2l.9-1.4A1.5 1.5 0 0 1 9.9 4h4.2a1.5 1.5 0 0 1 1.3.6L16.3 6h1.2A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5v-8Z' },
+      { tag: 'circle', cx: '12', cy: '12.5', r: '3.1' }
+    ],
+    figure: [{ d: 'M4 19h16M7 16l3-5 3 3 4-7' }],
+    page: [{ d: 'M7 3h7l4 4v14H7zM14 3v4h4M9.5 12h5M9.5 15.5h5' }],
+    ink: [{ d: 'M4 20l4-1 10.5-10.5a2.1 2.1 0 0 0-3-3L5 16l-1 4ZM13.5 7.5l3 3' }],
+    label: [{ d: 'M4 4h7l9 9-7 7-9-9V4ZM8.2 8.2h.01' }],
+    pastPaper: [{ d: 'M9 4h6v3H9zM8 5H6v15h12V5h-2M9 11h6M9 15h4' }],
+    syllabus: [{ d: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01' }],
+    lecture: [{ d: 'M4 14v-2a8 8 0 0 1 16 0v2M4 14a2 2 0 0 1 2-2h1v6H6a2 2 0 0 1-2-2v-2ZM20 14a2 2 0 0 0-2-2h-1v6h1a2 2 0 0 0 2-2v-2Z' }],
+    whiteboard: [{ d: 'M4 5h16v11H4zM8 20l4-4 4 4' }],
+    back: [{ d: 'M19 12H5M11 6l-6 6 6 6' }],
+    check: [{ d: 'M5 12.5l4.2 4.2L19 7' }],
+    chevron: [{ d: 'M9.5 6.5 15 12l-5.5 5.5' }]
+  };
+  var PLUS_TOOL_COPY = {
+    snap: ['Snap to teach', 'Photo of a problem, then step-by-step coaching'],
+    figure: ['Figure lens', 'Read a graph, chart or figure'],
+    page: ['Page to lesson', 'Turn a textbook page into a mini-lesson'],
+    ink: ['Ink to outline', 'Sketch your working and get an outline'],
+    label: ['Label this diagram', 'Quiz the parts of a diagram'],
+    past_paper: ['Past paper to mock exam', 'Extract questions and run a timed mock'],
+    syllabus: ['Syllabus to study set', 'Turn a course outline into topics'],
+    lecture: ['Lecture reel', 'Turn a long explanation into highlights'],
+    whiteboard: ['Whiteboard', 'Sketch working and find the weak step']
+  };
+  var PLUS_TOOL_ICONS = {
+    snap: 'snap', figure: 'figure', page: 'page', ink: 'ink', label: 'label',
+    past_paper: 'pastPaper', syllabus: 'syllabus', lecture: 'lecture', whiteboard: 'whiteboard'
+  };
+  function decorateUploadButton() {
+    var b = document.querySelector('.composer > .zivo-upload-btn');
+    if (!b) return null;
+    if (b.getAttribute('data-zl-plus') !== '1') {
+      b.setAttribute('data-zl-plus', '1');
+      b.setAttribute('aria-haspopup', 'menu');
+      b.setAttribute('aria-expanded', 'false');
+      b.setAttribute('aria-label', 'Add photos and files, tools, learning mode and code check');
+      b.title = 'Add photos and files, tools, learning mode and code check';
+    }
+    return b;
+  }
+  function plusRow(opts) {
+    var b = el('button', 'zl-plus-row' + (opts.cls ? ' ' + opts.cls : ''));
+    b.type = 'button';
+    b.setAttribute('role', opts.role || 'menuitem');
+    if (opts.checked !== undefined) b.setAttribute('aria-checked', opts.checked ? 'true' : 'false');
+    if (opts.icon) b.appendChild(svgIcon('zl-plus-ico', PLUS_ICONS[opts.icon] || PLUS_ICONS.tools, 1.8));
+    var text = el('span', 'zl-plus-text');
+    text.appendChild(el('span', 'zl-plus-label', opts.label));
+    if (opts.desc) text.appendChild(el('span', 'zl-plus-desc', opts.desc));
+    b.appendChild(text);
+    if (opts.checked) b.appendChild(svgIcon('zl-plus-check', PLUS_ICONS.check, 2.2));
+    else if (opts.chevron) b.appendChild(svgIcon('zl-plus-chev', PLUS_ICONS.chevron, 2.1));
+    b.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      try { opts.onClick(ev, b); } catch (e) {}
+    });
+    return b;
+  }
+  function plusMoreRow(label, onClick) {
+    var b = btn(label, 'zl-plus-more-item', function (ev) {
+      ev.stopPropagation();
+      closePopover();
+      try { onClick(ev); } catch (e) {}
+    });
+    b.setAttribute('role', 'menuitem');
+    return b;
+  }
+  function plusGroupLabel(text) {
+    var d = el('div', 'zl-plus-group', text);
+    d.setAttribute('role', 'presentation');
+    return d;
+  }
+  function plusHead(pop, title, onBack) {
+    var head = el('div', 'zl-plus-head');
+    head.setAttribute('role', 'presentation');
+    if (onBack) {
+      var back = btn('', 'zl-plus-back', function (ev) {
+        ev.stopPropagation();
+        onBack();
+      }, { ariaLabel: 'Back', title: 'Back' });
+      back.appendChild(svgIcon('zl-plus-back-ico', PLUS_ICONS.back, 2));
+      back.appendChild(el('span', '', 'Back'));
+      head.appendChild(back);
+    }
+    head.appendChild(el('span', 'zl-plus-head-title', title));
+    pop.appendChild(head);
+  }
+  function focusPlusItem(pop) {
+    setTimeout(function () {
+      try {
+        if (popoverEl !== pop) return;
+        var f = pop.querySelector('.zl-plus-row, .zl-plus-more-item') || pop.querySelector('.zl-plus-back');
+        if (f) f.focus({ preventScroll: true });
+      } catch (e) {}
+    }, 0);
+  }
+  function openUploadPicker() {
+    try {
+      if (window.ZivoUpload && typeof window.ZivoUpload.openFilePicker === 'function') {
+        window.ZivoUpload.openFilePicker();
+        return;
+      }
+      var input = document.querySelector('.composer .zivo-upload-input');
+      if (input) input.click();
+    } catch (e) {}
+  }
+  function openCheckCode() {
+    try {
+      if (window.ZivoVerify && typeof window.ZivoVerify.ask === 'function') {
+        window.ZivoVerify.ask('Check code');
+        return;
+      }
+    } catch (e) {}
+    var vb = document.getElementById('zl-verify-btn');
+    if (vb) { try { vb.click(); return; } catch (e) {} }
+    try { ask('Check code'); } catch (e) {}
+  }
+  function openAllToolsGallery() {
+    try {
+      if (window.ZivoNav && typeof window.ZivoNav.open === 'function') {
+        window.ZivoNav.open();
+        return;
+      }
+    } catch (e) {}
+    try { if (typeof window.navigatePage === 'function') window.navigatePage('tools'); } catch (e) {}
+  }
+  function renderPlusMain(pop) {
+    pop.textContent = '';
+    pop.setAttribute('aria-label', 'Add files and tools');
+    pop.appendChild(plusRow({
+      icon: 'paperclip', label: 'Add photos & files', desc: 'Upload from computer',
+      onClick: function () { closePopover(); openUploadPicker(); }
+    }));
+    pop.appendChild(plusRow({
+      icon: 'tools', label: 'Tools', desc: 'Study tools: snap, diagrams, whiteboards and more',
+      chevron: true, onClick: function () { renderPlusTools(pop); }
+    }));
+    var m = currentMode();
+    pop.appendChild(plusRow({
+      icon: 'explain', label: MODE_LABELS[m] || 'Explain',
+      desc: 'Learning mode - tap to change how Zivo teaches',
+      chevron: true, onClick: function () { renderPlusModes(pop); }
+    }));
+    pop.appendChild(plusRow({
+      icon: 'code', label: 'Check code', desc: 'Check or fix a code snippet',
+      onClick: function () { closePopover(); openCheckCode(); }
+    }));
+    pop.appendChild(plusRow({
+      icon: 'gallery', label: 'All tools', desc: 'Open the full tools gallery',
+      onClick: function () { closePopover(); openAllToolsGallery(); }
+    }));
+    try { if (popoverEl === pop && popoverAnchor) positionPopover(pop, popoverAnchor); } catch (e) {}
+  }
+  function renderPlusTools(pop) {
+    pop.textContent = '';
+    pop.setAttribute('aria-label', 'Study tools');
+    plusHead(pop, 'Study tools', function () { renderPlusMain(pop); focusPlusItem(pop); });
+    STUDY_TOOLS.forEach(function (tool) {
+      var copy = PLUS_TOOL_COPY[tool.kind] || [tool.label, ''];
+      pop.appendChild(plusRow({
+        icon: PLUS_TOOL_ICONS[tool.kind] || 'tools',
+        label: copy[0], desc: copy[1],
+        onClick: function () { closePopover(); runStudyTool(tool); }
+      }));
+    });
+    pop.appendChild(plusGroupLabel('More tools'));
+    function more(label, fn) { pop.appendChild(plusMoreRow(label, fn)); }
+    if (window.ZivoVerify && typeof window.ZivoVerify.startCodeSense === 'function') {
+      more('Code Sense (5 min)', function () { window.ZivoVerify.startCodeSense(); });
+    }
+    more('Bookmark', function () { openWrapUp(); });
+    more('Exam radar', function () { openSpecModal(); });
+    more('Mindscape map', function () { openMindscape(); });
+    more('Proofs and passport', function () { openProofs(); });
+    more('Course Forge', function () { openCourseForge(); });
+    more('Question Swap', function () { openSwapModal(''); });
+    more('Monday Call', function () { openMondayModal(); });
+    more('Start Monday Call now', function () { openMondayCall(); });
+    more('Class Mode', function () { openClassModal(); });
+    more('Topic Watch', function () { openWatchModal(); });
+    more('Margin notes', function () { openMarginsModal(); });
+    more('Look how far', function () { openLookback(''); });
+    more('Learning settings', function () { openSettingsModal(); });
+    try {
+      var zv = window.ZivoVoice;
+      if (zv && typeof zv.toggleWhisper === 'function') {
+        pop.appendChild(plusGroupLabel('Voice tools'));
+        more('Whisper Class', function () { zv.toggleWhisper(); });
+        if (typeof zv.openShadowCoach === 'function') more('Shadow Coach', function () { zv.openShadowCoach(); });
+        if (typeof zv.openWalkRecall === 'function') more('Walk and Recall', function () { zv.openWalkRecall(); });
+        if (typeof zv.openRecap === 'function') more('Two-Host Recap', function () { zv.openRecap(); });
+        if (typeof zv.openSayExam === 'function') more('Say-It Exam', function () { zv.openSayExam(); });
+        if (typeof zv.openJot === 'function') more('Jot a thought', function () { zv.openJot(); });
+      }
+    } catch (e) {}
+    try { if (popoverEl === pop && popoverAnchor) positionPopover(pop, popoverAnchor); } catch (e) {}
+    focusPlusItem(pop);
+  }
+  function renderPlusModes(pop) {
+    pop.textContent = '';
+    pop.setAttribute('aria-label', 'Learning mode');
+    plusHead(pop, 'Learning mode', function () { renderPlusMain(pop); focusPlusItem(pop); });
+    var cur = currentMode();
+    MODES.forEach(function (m) {
+      pop.appendChild(plusRow({
+        icon: 'explain', role: 'menuitemradio', checked: m === cur,
+        label: MODE_LABELS[m],
+        desc: MODE_HINTS[m] || '',
+        onClick: function () { closePopover(); setMode(m); }
+      }));
+    });
+    try { if (popoverEl === pop && popoverAnchor) positionPopover(pop, popoverAnchor); } catch (e) {}
+    focusPlusItem(pop);
+  }
+  function togglePlusMenu(anchor) {
+    if (popoverEl && popoverAnchor === anchor && popoverEl.classList.contains('zl-plus-menu')) {
+      closePopover();
+      return;
+    }
+    openPopover(anchor, function (pop) {
+      renderPlusMain(pop);
+    }, { label: 'Add files and tools', role: 'menu', cls: 'zl-plus-menu' });
   }
 
   /* -- Study tools menu ----------------------------------------------- */
@@ -4730,6 +4980,8 @@
     if (!popoverEl) return;
     var t = ev && ev.target;
     if (t && popoverEl.contains(t)) return;
+    /* Let the plus button's own click handler toggle its menu closed. */
+    if (t && t.closest && t.closest('.zivo-upload-btn')) return;
     if (t && t.closest && t.closest('.zl-menu-anchor,.zl-tools-btn,.zl-mode-pill,.zl-chip-btn,.zl-primary-btn')) {
       /* anchor click will open or toggle its own menu right after */
     }
@@ -4762,6 +5014,7 @@
   function tick() {
     try {
       var visible = isTutorPage();
+      try { decorateUploadButton(); } catch (e) {}
       if (!document.getElementById('zl-composer-mode') || !document.getElementById('zl-tools-btn')) {
         ensureComposerButtons();
         updateComposerPill();
@@ -4788,6 +5041,15 @@
     try {
       document.addEventListener('pointerdown', onPointerDown, true);
       document.addEventListener('keydown', onGlobalKey, true);
+      document.addEventListener('zivo-upload-plus', function (ev) {
+        try {
+          var b = ev && ev.target;
+          if (!b || !b.closest || !b.closest('.composer')) return;
+          if (ev.preventDefault) ev.preventDefault();
+          try { decorateUploadButton(); } catch (e) {}
+          togglePlusMenu(b);
+        } catch (e) {}
+      });
       window.addEventListener('hashchange', function () { handleHash(); });
     } catch (e) {}
     try { handleHash(); } catch (e) {}

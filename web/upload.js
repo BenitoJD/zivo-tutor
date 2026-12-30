@@ -940,6 +940,12 @@
     if (old.length) announce('Attachments cleared.');
   }
 
+  function openPicker() {
+    try {
+      if (els.input && !els.input.disabled) els.input.click();
+    } catch (e) {}
+  }
+
   function plusIcon() {
     var ns = 'http://www.w3.org/2000/svg';
     var svg = document.createElementNS(ns, 'svg');
@@ -1040,7 +1046,17 @@
     bind(button, 'click', function (event) {
       if (event && event.preventDefault) event.preventDefault();
       if (input.disabled) return;
-      input.click();
+      /* Let the learning layer open the unified composer menu. Without a
+         handler (or if it declines), keep the original attach behavior. */
+      var handled = false;
+      try {
+        var plusEv = new CustomEvent('zivo-upload-plus', {
+          bubbles: true, cancelable: true, detail: { button: button }
+        });
+        button.dispatchEvent(plusEv);
+        handled = !!plusEv.defaultPrevented;
+      } catch (e) {}
+      if (!handled) openPicker();
     });
     // Keep focus (+ mobile keyboard) in the textarea while opening the picker.
     bind(button, 'mousedown', function (event) { if (event && event.preventDefault) event.preventDefault(); });
@@ -1130,6 +1146,7 @@
     removeAttachment: removeAttachment,
     retryAttachment: retryAttachment,
     addFiles: addFiles,
+    openFilePicker: openPicker,
     hasReadyAttachments: hasReadyAttachments,
     isUploading: isUploading,
     hasAttachments: hasAttachments,

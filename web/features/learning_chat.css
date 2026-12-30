@@ -152,6 +152,10 @@ html[data-theme="dark"] {
 }
 .zl-mode-pill[aria-expanded="true"] .zl-comp-caret { transform: rotate(180deg); }
 .zl-comp-label { line-height: 1; }
+/* Legacy composer buttons stay mounted for API/test hooks but are replaced by the plus menu. */
+.composer > #zl-tools-btn[hidden],
+.composer > #zl-composer-mode[hidden],
+.composer > .zl-verify-btn[hidden] { display: none !important; }
 
 .zl-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 5px;
@@ -326,6 +330,79 @@ html[data-theme="dark"] .zl-btn.is-primary { color: #071021; }
 .zl-menu-item.is-active { font-weight: 700; background: var(--zl-surface-3); }
 .zl-menu-sep { height: 1px; margin: 5px 4px; background: var(--zl-line); }
 .zl-pop-text { margin: 3px 0 7px; font-size: 12px; color: var(--zl-muted); line-height: 1.4; }
+
+/* Composer plus menu: flat ChatGPT-style rows with icon, label and hint. */
+.zl-pop.zl-plus-menu {
+  width: min(360px, calc(100vw - 16px));
+  max-width: min(360px, calc(100vw - 16px));
+  max-height: min(72vh, 520px);
+  padding: 6px;
+  border-radius: 18px;
+  border: 1px solid var(--zl-line-strong);
+  background: var(--zl-surface);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.zl-plus-head {
+  display: flex; align-items: center; gap: 6px;
+  min-height: 36px; padding: 2px 2px 4px;
+}
+.zl-plus-back {
+  display: inline-flex; align-items: center; gap: 4px;
+  height: 32px; padding: 0 8px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--zl-muted);
+  font: inherit; font-size: 12.5px; font-weight: 550; cursor: pointer;
+}
+.zl-plus-back:hover { background: var(--zl-surface-2); color: var(--zl-ink); }
+.zl-plus-back:focus-visible { outline: 2px solid var(--zl-blue); outline-offset: -2px; }
+.zl-plus-back-ico { width: 16px; height: 16px; flex: 0 0 16px; display: block; }
+.zl-plus-head-title {
+  padding-left: 4px; font-size: 12px; font-weight: 650;
+  letter-spacing: 0.02em; color: var(--zl-muted);
+}
+.zl-plus-row {
+  display: flex; align-items: center; gap: 12px;
+  width: 100%; min-height: 48px; padding: 8px 10px;
+  border: 0; border-radius: 12px;
+  background: transparent; color: var(--zl-ink);
+  text-align: left; font: inherit; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.zl-plus-row:hover { background: var(--zl-surface-2); }
+.zl-plus-row:focus-visible { outline: 2px solid var(--zl-blue); outline-offset: -2px; }
+.zl-plus-ico { width: 20px; height: 20px; flex: 0 0 20px; display: block; color: var(--zl-ink); }
+.zl-plus-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.zl-plus-label {
+  font-size: 14px; font-weight: 550; line-height: 1.25; color: var(--zl-ink);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.zl-plus-desc { font-size: 12px; line-height: 1.35; color: var(--zl-muted); overflow-wrap: anywhere; }
+.zl-plus-chev { width: 16px; height: 16px; flex: 0 0 16px; display: block; color: var(--zl-muted); opacity: 0.8; }
+.zl-plus-check { width: 16px; height: 16px; flex: 0 0 16px; display: block; color: var(--zl-blue); }
+.zl-plus-group {
+  padding: 10px 10px 4px; font-size: 11px; font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--zl-muted);
+}
+.zl-plus-more-item {
+  display: block; width: 100%; min-height: 34px; padding: 8px 10px;
+  border: 0; border-radius: 10px; background: transparent; color: var(--zl-ink);
+  text-align: left; font: inherit; font-size: 13px; cursor: pointer;
+}
+.zl-plus-more-item:hover { background: var(--zl-surface-2); }
+.zl-plus-more-item:focus-visible { outline: 2px solid var(--zl-blue); outline-offset: -2px; }
+.composer .zivo-upload-btn[aria-expanded="true"] {
+  background: var(--zl-surface-2) !important;
+  color: var(--zl-ink) !important;
+}
+.composer .zivo-upload-btn svg { transition: transform 0.16s ease; }
+.composer .zivo-upload-btn[aria-expanded="true"] svg { transform: rotate(45deg); }
+@media (max-width: 480px) {
+  .zl-pop.zl-plus-menu { border-radius: 16px; }
+  .zl-plus-row { min-height: 46px; gap: 10px; padding: 7px 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .composer .zivo-upload-btn svg { transition: none; }
+}
 .zl-triage-beat {
   display: block; width: 100%; text-align: left;
   border: 1px solid var(--zl-line); background: var(--zl-surface-2);

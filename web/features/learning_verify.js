@@ -1576,6 +1576,8 @@
       ico.appendChild(path);
       vb.appendChild(ico);
       vb.appendChild(el('span', 'zl-comp-label', 'Check code'));
+      /* Superseded by the composer plus menu; kept hidden for API/test hooks. */
+      vb.hidden = true;
       tools.parentNode.insertBefore(vb, tools);
     } catch (e) {}
   }
@@ -1647,6 +1649,7 @@
   VERIFY.buildCard = buildCard;
   VERIFY.openChooser = openChooser;
   VERIFY.startCodeSense = codeSenseStart;
+  VERIFY.ask = ask;
   VERIFY.codeSenseNext = codeSenseNext;
   VERIFY.verifySet = verifySet;
   VERIFY.loadLanguages = loadLanguages;
