@@ -1,0 +1,212 @@
+# Zivo production stack on the VPS (Docker + shared Caddy edge network).
+# Caddy (in the gracewood_edge network) routes zivo.fyi to zivo-app:8787.
+# All background work runs on native ETA workers: worker-io, worker-cpu and scheduler.
+name: zivo
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: '10m'
+    max-file: '3'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ${ZIVO_IMAGE:-zivo-app:local}
+    container_name: zivo-app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PORT: '8787'
+      ZIVO_HOST: '0.0.0.0'
+      ZIVO_ROLE: 'web'
+      HOME: /data
+      XDG_CACHE_HOME: /data/.cache
+      ZIVO_BACKUP_DIR: /data/backups
+      ZIVO_AUDIO_UPLOAD_DIR: /data/audio_uploads
+      ZIVO_DIAGRAM_WORK_ROOT: /tmp/zivo-diagram-work
+      ZIVO_DB_POOL_MAX_ACTIVE: '${ZIVO_DB_POOL_MAX_ACTIVE:-24}'
+      ZIVO_SHARED_STATE: '1'
+      ZIVO_PREGEN: '1'
+      ZIVO_ANSWER_CACHE: '1'
+      ZIVO_CHROME: /usr/bin/chromium
+      ZIVO_PYTHON: /app/.venv/bin/python
+    ports:
+      - '127.0.0.1:8790:8787'
+    volumes:
+      - zivo_data:/data
+      - zivo_work:/app/harness/work
+    networks:
+      edge: {}
+      internal: {}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -fsS http://127.0.0.1:8787/api/ready >/dev/null || exit 1']
+      interval: 15s
+      timeout: 8s
+      retries: 6
+      start_period: 30s
+    logging: *default-logging
+
+  worker-io:
+    image: ${ZIVO_IMAGE:-zivo-app:local}
+    container_name: zivo-worker-io
+    restart: unless-stopped
+    stop_grace_period: 60s
+    command: ['/app/.venv/bin/python', '/app/run_eta_worker_io.py']
+    env_file: .env
+    environment:
+      ZIVO_ROLE: 'worker-io'
+      HOME: /data
+      XDG_CACHE_HOME: /data/.cache
+      ZIVO_BACKUP_DIR: /data/backups
+      ZIVO_AUDIO_UPLOAD_DIR: /data/audio_uploads
+      ZIVO_DIAGRAM_WORK_ROOT: /tmp/zivo-diagram-work
+      ZIVO_DB_POOL_MAX_ACTIVE: '${ZIVO_WORKER_DB_POOL_MAX_ACTIVE:-24}'
+      ZIVO_SHARED_STATE: '1'
+      ZIVO_PI_WARM: '1'
+      ZIVO_PREGEN: '1'
+      ZIVO_ANSWER_CACHE: '1'
+      ETA_IO_CONCURRENCY: '${ETA_IO_CONCURRENCY:-16}'
+      ETA_METRICS_PORT: '9101'
+      ETA_LOOP_STALE_SEC: '60'
+      ETA_LEASE_SECONDS: '120'
+      ETA_HEARTBEAT_SECONDS: '20'
+      ETA_SHUTDOWN_GRACE_SECONDS: '45'
+      ZIVO_CHROME: /usr/bin/chromium
+      ZIVO_PYTHON: /app/.venv/bin/python
+    volumes:
+      - zivo_data:/data
+      - zivo_work:/app/harness/work
+    networks:
+      edge: {}
+      internal: {}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -fsS http://127.0.0.1:9101/livez >/dev/null || exit 1']
+      interval: 15s
+      timeout: 8s
+      retries: 6
+      start_period: 25s
+    logging: *default-logging
+
+  worker-cpu:
+    image: ${ZIVO_IMAGE:-zivo-app:local}
+    container_name: zivo-worker-cpu
+    restart: unless-stopped
+    stop_grace_period: 90s
+    shm_size: 256m
+    command: ['/app/.venv/bin/python', '/app/run_eta_worker_cpu.py']
+    env_file: .env
+    environment:
+      ZIVO_ROLE: 'worker-cpu'
+      HOME: /data
+      XDG_CACHE_HOME: /data/.cache
+      ZIVO_BACKUP_DIR: /data/backups
+      ZIVO_AUDIO_UPLOAD_DIR: /data/audio_uploads
+      ZIVO_DIAGRAM_WORK_ROOT: /tmp/zivo-diagram-work
+      ZIVO_DB_POOL_MAX_ACTIVE: '${ZIVO_CPU_WORKER_DB_POOL_MAX_ACTIVE:-12}'
+      ZIVO_SHARED_STATE: '1'
+      ETA_CPU_MAX_CONCURRENCY: '${ETA_CPU_MAX_CONCURRENCY:-1}'
+      ETA_METRICS_PORT: '9101'
+      ETA_LOOP_STALE_SEC: '60'
+      ETA_LEASE_SECONDS: '180'
+      ETA_HEARTBEAT_SECONDS: '20'
+      ETA_SHUTDOWN_GRACE_SECONDS: '75'
+      ZIVO_DIAGRAM_CONCURRENCY: '${ZIVO_DIAGRAM_CONCURRENCY:-1}'
+      ZIVO_CHROME: /usr/bin/chromium
+      ZIVO_PYTHON: /app/.venv/bin/python
+    volumes:
+      - zivo_data:/data
+      - zivo_work:/app/harness/work
+    networks:
+      edge: {}
+      internal: {}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -fsS http://127.0.0.1:9101/livez >/dev/null || exit 1']
+      interval: 15s
+      timeout: 8s
+      retries: 6
+      start_period: 25s
+    logging: *default-logging
+
+  scheduler:
+    image: ${ZIVO_IMAGE:-zivo-app:local}
+    container_name: zivo-scheduler
+    restart: unless-stopped
+    stop_grace_period: 45s
+    command: ['/app/.venv/bin/python', '/app/run_eta_scheduler.py']
+    env_file: .env
+    environment:
+      ZIVO_ROLE: 'scheduler'
+      HOME: /data
+      XDG_CACHE_HOME: /data/.cache
+      ZIVO_BACKUP_DIR: /data/backups
+      ZIVO_AUDIO_UPLOAD_DIR: /data/audio_uploads
+      ZIVO_DB_POOL_MAX_ACTIVE: '${ZIVO_SCHEDULER_DB_POOL_MAX_ACTIVE:-8}'
+      ZIVO_SHARED_STATE: '1'
+      ETA_SCHEDULER_POLL_INTERVAL_SECONDS: '${ETA_SCHEDULER_POLL_INTERVAL_SECONDS:-5}'
+      ETA_METRICS_PORT: '9101'
+      ETA_LOOP_STALE_SEC: '60'
+      ZIVO_WORKER_BACKFILL: '1'
+      ZIVO_WEBHOOK_OUTBOX_LISTEN: '1'
+      ETA_RETENTION_DAYS: '14'
+      ZIVO_AUDIO_UPLOAD_TTL_SEC: '86400'
+    volumes:
+      - zivo_data:/data
+      - zivo_work:/app/harness/work
+    networks:
+      edge: {}
+      internal: {}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -fsS http://127.0.0.1:9101/livez >/dev/null || exit 1']
+      interval: 15s
+      timeout: 8s
+      retries: 6
+      start_period: 25s
+    logging: *default-logging
+
+  postgres:
+    image: postgres:18.7-alpine
+    container_name: zivo-postgres
+    restart: unless-stopped
+    command: ['postgres', '-c', 'max_connections=200']
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-zivo_tutor}
+      POSTGRES_USER: ${POSTGRES_USER:-zivo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD missing in .env}
+      PGDATA: /var/lib/postgresql/data
+    volumes:
+      - zivo_pgdata:/var/lib/postgresql/data
+    networks:
+      - internal
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-zivo} -d ${POSTGRES_DB:-zivo_tutor}']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging: *default-logging
+
+volumes:
+  zivo_pgdata:
+  zivo_data:
+  zivo_work:
+
+networks:
+  edge:
+    external: true
+    name: gracewood_edge
+  internal:
+    internal: true

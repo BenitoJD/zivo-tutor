@@ -1,0 +1,208 @@
+name: Zivo VPS Release (ETA stack)
+
+# Builds the current main image on the production VPS and rolls the Docker
+# Compose stack to the native ETA services: app + worker-io + worker-cpu +
+# scheduler, behind the shared gracewood_edge Caddy network.
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'deploy-v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zivo-vps-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and deploy ETA stack to production VPS
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          for name in DEPLOY_HOST DEPLOY_USER DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::$name secret is missing"
+              exit 1
+            fi
+          done
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$HOME/.ssh/zivo_deploy"
+          chmod 600 "$HOME/.ssh/zivo_deploy"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/known_hosts"
+          ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -i "$HOME/.ssh/zivo_deploy" "$DEPLOY_USER@$DEPLOY_HOST" 'echo SSH ready; hostname'
+
+      - name: Back up production and save rollback snapshot
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -i "$HOME/.ssh/zivo_deploy" "$DEPLOY_USER@$DEPLOY_HOST" 'bash -s' <<'REMOTE'
+          set -euo pipefail
+          cd /opt/zivo
+          mkdir -p backups
+          if [ -f deploy/zivo-backup.sh ]; then
+            bash deploy/zivo-backup.sh
+          else
+            set -a
+            # shellcheck disable=SC1091
+            . ./.env
+            set +a
+            stamp="$(date -u +%Y%m%d-%H%M%S)"
+            docker exec zivo-postgres pg_dump -U "${POSTGRES_USER:-zivo}" -d "${POSTGRES_DB:-zivo_tutor}" -Fc \
+              > "backups/pre-deploy-${stamp}.dump"
+            echo "backup written directly: backups/pre-deploy-${stamp}.dump"
+          fi
+          if [ -f docker-compose.yml ]; then
+            cp -a docker-compose.yml docker-compose.rollback.yml
+          fi
+          old_image_id="$(docker inspect -f '{{.Image}}' zivo-app)"
+          docker tag "$old_image_id" zivo-app:rollback
+          printf '%s\n' "$old_image_id" > .deploy-pre-image-id
+          docker inspect -f '{{.Id}}' zivo-postgres > .deploy-pre-pg-id
+          echo "rollback snapshot saved: old_app_image=${old_image_id}"
+          REMOTE
+
+      - name: Sync committed release to /opt/zivo
+        run: |
+          set -euo pipefail
+          rsync -az --delete \
+            --exclude='.git/' \
+            --exclude='.venv/' \
+            --exclude='__pycache__/' \
+            --exclude='*.pyc' \
+            --exclude='.ruff_cache/' \
+            --exclude='backups/' \
+            --exclude='.env' \
+            --exclude='.env.*' \
+            --exclude='google-oauth.json' \
+            --exclude='docs/' \
+            --exclude='site-dist/' \
+            --exclude='harness/node_modules/' \
+            --exclude='harness/work/' \
+            --exclude='harness/agent/auth.json' \
+            --exclude='harness/agent/models-store.json' \
+            --exclude='*.log' \
+            --exclude='*.wav' \
+            --exclude='*.aiff' \
+            --exclude='*.mp3' \
+            --exclude='*.npz' \
+            --exclude='tcpp/' \
+            --exclude='.DS_Store' \
+            --exclude='docker-compose.rollback.yml' \
+            --exclude='.deploy-pre-*' \
+            --exclude='.deploy-current' \
+            -e "ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -i $HOME/.ssh/zivo_deploy" \
+            ./ "$DEPLOY_USER@$DEPLOY_HOST:/opt/zivo/"
+
+      - name: Build and switch to the ETA stack
+        run: |
+          set -euo pipefail
+          tag="zivo-app:release-$(printf '%s' "${GITHUB_SHA}" | cut -c1-12)"
+          ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -i "$HOME/.ssh/zivo_deploy" "$DEPLOY_USER@$DEPLOY_HOST" "bash -s -- $tag" <<'REMOTE'
+          set -euo pipefail
+          cd /opt/zivo
+          release_tag="$1"
+          export ZIVO_IMAGE="$release_tag"
+          docker compose config --services
+          docker compose config --quiet
+          docker compose build app
+          docker tag "$ZIVO_IMAGE" zivo-app:local
+          old_pg_id="$(cat .deploy-pre-pg-id 2>/dev/null || true)"
+          docker compose up -d --no-deps --remove-orphans app worker-io worker-cpu scheduler
+          docker rm -f zivo-worker-1 >/dev/null 2>&1 || true
+          now_pg_id="$(docker inspect -f '{{.Id}}' zivo-postgres)"
+          if [ -n "$old_pg_id" ] && [ "$now_pg_id" != "$old_pg_id" ]; then
+            echo "ERROR: zivo-postgres container changed during deploy" >&2
+            exit 1
+          fi
+          echo "switched to $release_tag; postgres container preserved"
+          REMOTE
+
+      - name: Verify local health and ETA workers
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -i "$HOME/.ssh/zivo_deploy" "$DEPLOY_USER@$DEPLOY_HOST" 'bash -s' <<'REMOTE'
+          set -euo pipefail
+          app_ok=0
+          for i in $(seq 1 90); do
+            if curl -fsS --max-time 4 http://127.0.0.1:8790/api/ready 2>/dev/null | grep -q '"ready": true'; then
+              app_ok=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$app_ok" != "1" ]; then
+            echo "ERROR: app did not become ready" >&2
+            docker logs --tail 120 zivo-app || true
+            exit 1
+          fi
+          for c in zivo-app zivo-worker-io zivo-worker-cpu zivo-scheduler; do
+            ok=0
+            for i in $(seq 1 90); do
+              st="$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$c" 2>/dev/null || echo missing)"
+              if [ "$st" = "healthy" ]; then
+                ok=1
+                break
+              fi
+              sleep 2
+            done
+            if [ "$ok" != "1" ]; then
+              echo "ERROR: $c did not become healthy" >&2
+              docker logs --tail 120 "$c" || true
+              exit 1
+            fi
+            echo "$c health=healthy"
+          done
+          for c in zivo-worker-io zivo-worker-cpu zivo-scheduler; do
+            docker exec "$c" curl -fsS --max-time 4 http://127.0.0.1:9101/livez >/dev/null
+            docker exec "$c" curl -fsS --max-time 4 http://127.0.0.1:9101/readyz >/dev/null
+            echo "$c metrics endpoints livez/readyz=200"
+          done
+          curl -fsS --max-time 4 http://127.0.0.1:8790/api/live | grep -q '"live": true'
+          echo "local ETA stack verification passed"
+          docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}' | grep -E '^(NAMES|zivo-)'
+          REMOTE
+
+      - name: Verify production over HTTPS
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 30); do
+            if curl -fsS --max-time 6 https://zivo.fyi/api/ready 2>/dev/null | grep -q '"ready": true'; then
+              break
+            fi
+            sleep 2
+          done
+          curl -fsS --max-time 10 https://zivo.fyi/api/ready | tee /tmp/zivo_prod_ready.json
+          grep -q '"ready": true' /tmp/zivo_prod_ready.json
+          curl -fsS --max-time 10 https://zivo.fyi/api/live | tee /tmp/zivo_prod_live.json
+          grep -q '"live": true' /tmp/zivo_prod_live.json
+          if grep -q 'auth_required' /tmp/zivo_prod_live.json; then
+            echo "ERROR: /api/live still served by the legacy auth gateway" >&2
+            exit 1
+          fi
+          curl -fsS --retry 8 --retry-delay 2 --max-time 15 https://zivo.fyi/site/robots.txt -o /tmp/zivo_prod_robots.txt
+          grep -q 'Content-Signal: search=yes, ai-input=yes, ai-train=yes' /tmp/zivo_prod_robots.txt
+          curl -fsS --retry 8 --retry-delay 2 --max-time 15 https://zivo.fyi/site/ -o /tmp/zivo_prod_site.html
+          grep -q '"@type": "Organization"' /tmp/zivo_prod_site.html
+          grep -q 'zivo.fyi/site/#organization' /tmp/zivo_prod_site.html
+          curl -fsS --retry 8 --retry-delay 2 --max-time 15 https://zivo.fyi/site/sitemap.xml -o /tmp/zivo_prod_sitemap.xml
+          grep -q '2026-12-30' /tmp/zivo_prod_sitemap.xml
+          echo "Production verified: ETA app live and SEO/GEO endpoints updated."
