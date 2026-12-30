@@ -1,39 +1,41 @@
 #!/usr/bin/env python3
-"""Speech capability registry: on-device TinyASR recognition + Xiaomi MiMo TTS voice packs.
+"""Speech capability registry: on-device TinyASR recognition + NeuTTS Mini 1 voices.
 
-ASR runs locally through Telegram's TinyASR (local_asr.py, no ASR API). Voices are
-MiMo-V2.5-tts built-in voices resolved per language pack, with English fallback
-for unsupported packs.
+ASR runs locally through Telegram's TinyASR (local_asr.py, no ASR API) and speech
+synthesis runs locally through Neuphonic's NeuTTS Mini 1 (local_tts.py, no TTS
+API). Voices are NeuTTS Mini 1 built-in speakers resolved per language pack, with
+an English voice fallback for languages that have no on-device voice yet.
 """
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
-DEFAULT_VOICE = "Mia"
+DEFAULT_VOICE = "arthur"
 DEFAULT_LANG = "en-us"
 DEFAULT_LANGUAGE = "en"
 
 VOICES: Dict[str, Dict[str, Any]] = {
-    "Mia": {"label": "Mia (English, female)", "language": "en", "lang": "en-us", "gender": "female", "bundled": False},
-    "Chloe": {"label": "Chloe (English, female)", "language": "en", "lang": "en-us", "gender": "female", "bundled": False},
-    "Milo": {"label": "Milo (English, male)", "language": "en", "lang": "en-us", "gender": "male", "bundled": False},
-    "Dean": {"label": "Dean (English, male)", "language": "en", "lang": "en-us", "gender": "male", "bundled": False},
+    "arthur": {"label": "Arthur (English, male)", "language": "en", "lang": "en-us", "gender": "male"},
+    "nora": {"label": "Nora (English, female)", "language": "en", "lang": "en-us", "gender": "female"},
+    "javier": {"label": "Javier (Spanish, male)", "language": "es", "lang": "es", "gender": "male"},
+    "valeria": {"label": "Valeria (Spanish, female)", "language": "es", "lang": "es", "gender": "female"},
 }
 
-# Historical profile values still resolve (and validate) for backwards compatibility.
+# Historical profile values and voice picker ids still resolve on the on-device voices.
 LEGACY_VOICE_ALIASES: Dict[str, str] = {
-    "af_heart": "Mia", "hf_alpha": "Chloe", "hm_omega": "Milo",
+    "mia": "nora", "af_heart": "nora", "chloe": "nora", "hf_alpha": "nora",
+    "milo": "arthur", "hm_omega": "arthur", "dean": "arthur",
 }
 
 PACKS: Dict[str, Dict[str, Any]] = {
-    "en": {"label": "English", "voices": ["Mia", "Chloe", "Milo", "Dean"], "default_voice": "Mia", "tts_lang": "en-us",
-           "asr_languages": ["en"], "note": "In-browser TinyASR WebAssembly transcription and Xiaomi MiMo cloud voice."},
-    "hi": {"label": "Hindi", "voices": ["Chloe", "Milo"], "default_voice": "Chloe", "tts_lang": "hi",
-           "asr_languages": ["hi"], "note": "In-browser TinyASR WebAssembly transcription and Xiaomi MiMo cloud voice (English-capable voice presets)."},
-    "mr": {"label": "Marathi", "voices": ["Chloe", "Milo"], "default_voice": "Chloe", "tts_lang": "hi",
-           "asr_languages": ["mr"], "note": "In-browser TinyASR WebAssembly transcription and Xiaomi MiMo cloud voice (English-capable voice presets)."},
-    "es": {"label": "Spanish", "voices": [], "default_voice": None, "tts_lang": None,
-           "asr_languages": ["es"], "note": "No Spanish voice preset yet; replies use the English cloud voice fallback."},
+    "en": {"label": "English", "voices": ["arthur", "nora"], "default_voice": "arthur", "tts_lang": "en-us",
+           "asr_languages": ["en"], "note": "In-browser TinyASR WebAssembly transcription and NeuTTS Mini 1 voice."},
+    "hi": {"label": "Hindi", "voices": [], "default_voice": None, "tts_lang": None,
+           "asr_languages": ["hi"], "note": "In-browser TinyASR WebAssembly transcription; no on-device Hindi voice yet, so spoken replies use the English voice fallback."},
+    "mr": {"label": "Marathi", "voices": [], "default_voice": None, "tts_lang": None,
+           "asr_languages": ["mr"], "note": "In-browser TinyASR WebAssembly transcription; no on-device Marathi voice yet, so spoken replies use the English voice fallback."},
+    "es": {"label": "Spanish", "voices": ["javier", "valeria"], "default_voice": "javier", "tts_lang": "es",
+           "asr_languages": ["es"], "note": "In-browser TinyASR WebAssembly transcription and NeuTTS Mini 1 Spanish voice."},
 }
 
 _LANG_ORDER = ("en", "es", "hi", "mr")
@@ -65,14 +67,14 @@ def normalize_language(raw: Any, default: str = "en") -> str:
 
 
 def canonical_voice(raw: Any) -> Optional[str]:
-    """Canonical MiMo voice id for a current or legacy saved voice preference."""
+    """Canonical on-device voice id for a current or legacy saved voice preference."""
     val = str(raw or "").strip()
     if not val:
         return None
-    for vid in VOICES:
-        if vid.lower() == val.lower():
-            return vid
-    mapped = LEGACY_VOICE_ALIASES.get(val.lower())
+    low = val.lower()
+    if low in VOICES:
+        return low
+    mapped = LEGACY_VOICE_ALIASES.get(low)
     return mapped if mapped in VOICES else None
 
 
@@ -104,7 +106,7 @@ def tts_lang_for(language: Any) -> Optional[str]:
 
 
 def resolve_voice(language: Any = None, voice: Any = None) -> Dict[str, Any]:
-    """Resolve requested language/voice to a MiMo built-in voice with English fallback.
+    """Resolve requested language/voice to a NeuTTS Mini 1 speaker with English fallback.
 
     Returns {language, requested_language, voice, lang, fallback, note}. Never raises
     for an unknown language: falls back to English so voice replies stay audible.
@@ -112,10 +114,9 @@ def resolve_voice(language: Any = None, voice: Any = None) -> Dict[str, Any]:
     req_lang = normalize_language(language)
     req_voice = _canon_voice(voice)
     pack = PACKS.get(req_lang, PACKS[DEFAULT_LANGUAGE])
+    allowed = pack.get("voices") or []
     chosen = None
-    if req_voice and req_voice in (pack.get("voices") or []):
-        chosen = req_voice
-    elif req_voice:
+    if req_voice and req_voice in allowed:
         chosen = req_voice
     elif pack.get("default_voice") and pack["default_voice"] in VOICES:
         chosen = str(pack["default_voice"])
@@ -125,23 +126,26 @@ def resolve_voice(language: Any = None, voice: Any = None) -> Dict[str, Any]:
                 "lang": pack.get("tts_lang") or meta.get("lang") or DEFAULT_LANG,
                 "fallback": False, "note": pack.get("note") or ""}
     # No voice pack for this language: keep English audio so the learner still hears a reply.
-    en_pack = PACKS[DEFAULT_LANGUAGE]
     return {"language": DEFAULT_LANGUAGE, "requested_language": req_lang, "voice": DEFAULT_VOICE,
             "lang": DEFAULT_LANG, "fallback": True,
             "note": pack.get("note") or "English voice fallback used."}
 
 
 def capabilities() -> Dict[str, Any]:
-    import cloud_speech
     import local_asr
+    import local_tts
     try:
         asr_model = local_asr.asr_model()
     except Exception:
         asr_model = "TelegramMessenger/TinyASR"
     try:
-        tts_model = cloud_speech.tts_model()
+        tts_model = local_tts.tts_model()
     except Exception:
-        tts_model = "XiaomiMiMo/MiMo-V2.5-tts"
+        tts_model = "neuphonic/neutts-mini-1"
+    try:
+        tts_ready = bool(local_tts.tts_available())
+    except Exception:
+        tts_ready = False
     packs = []
     asr_hints: List[str] = []
     for code, pack in PACKS.items():
@@ -170,6 +174,6 @@ def capabilities() -> Dict[str, Any]:
                 "model": asr_model, "languages": list(_LANG_ORDER),
                 "language_hints": asr_hints or list(_LANG_ORDER),
                 "multilingual": True, "on_device": True, "client_side": True, "runtime": "browser-wasm", "available": bool(local_asr.asr_available())},
-        "tts": {"engine": "deepinfra:" + tts_model, "provider": "deepinfra",
-                "model": tts_model},
+        "tts": {"engine": "neutts:" + tts_model, "provider": "neutts",
+                "model": tts_model, "on_device": True, "available": tts_ready},
     }

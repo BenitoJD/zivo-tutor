@@ -3,7 +3,7 @@
  * Checks the hint-row speed pill, flat popover presets and slider, clamping, persistence,
  * keyboard focus/Escape/outside/mutual exclusion, voice-off hiding, setting changes while
  * Zivo is speaking (live playbackRate + reveal stays in sync), Play answer base-speed replay,
- * real listening workspace compatibility, real Kokoro speed duration proof, and Light/Dark/
+ * real listening workspace compatibility, real NeuTTS speed duration proof, and Light/Dark/
  * mobile/fold/short-landscape layouts. All /api/chat playback is mocked; listening is real.
  * Requires Zivo on ZIVO_URL, Chrome CDP on :9222 with fake mic flags.
  */
@@ -226,7 +226,7 @@ const PY = path.join(process.cwd(), '.venv/bin/python');
       defaultCall.hasSpeed === false && defaultCall.keys.indexOf('voice_speed') === -1 && defaultCall.speed === 1 && Math.abs(defaultCall.rate - 1.1) < 0.01 && defaultCall.base === 1 && defaultCall.state === 'speaking' && defaultCall.paused === false,
       JSON.stringify(defaultCall));
 
-    // ── 7. Real Kokoro proof: synthesis speed changes audio duration ────────
+    // ── 7. Real NeuTTS proof: synthesis speed changes audio duration ────────
     const ttsScript = [
       'import json, base64, io, soundfile as sf',
       'import tutor_app',
@@ -248,7 +248,7 @@ const PY = path.join(process.cwd(), '.venv/bin/python');
         ttsInfo.ratio = Math.round(ratio * 100) / 100;
       }
     } else ttsInfo = { status: ttsRes.status, err: (ttsRes.stderr || '').slice(-300) };
-    check('real Kokoro synthesis at 1.5x produces a shorter WAV than 1.0x (duration ratio near 1.5)', ttsOk, JSON.stringify(ttsInfo));
+    check('real NeuTTS synthesis at 1.5x produces a shorter WAV than 1.0x (duration ratio near 1.5)', ttsOk, JSON.stringify(ttsInfo));
 
     // ── 8. Dark desktop, mobile 390 and fold 280 flat layouts ───────────────
     await viewport(1440, 900, false, 1); await load('dark');

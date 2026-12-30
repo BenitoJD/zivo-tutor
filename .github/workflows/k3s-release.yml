@@ -71,6 +71,8 @@ jobs:
             ${{ steps.meta.outputs.repo }}:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          secrets: |
+            HF_TOKEN=${{ secrets.HF_TOKEN }}
 
       - name: Bump k3s image tag for ArgoCD RollingSync
         if: github.event_name == 'push' || inputs.bump_gitops == true

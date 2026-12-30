@@ -4872,7 +4872,7 @@ def _clean_profile_prefs(raw: Any, current: Optional[Dict[str, Any]] = None) -> 
             val = str(raw.get('tts_voice') or '').strip()
             canon = speech_packs.canonical_voice(val) if val else None
             if val and not canon:
-                raise ValueError('tts_voice is not a supported cloud voice')
+                raise ValueError('tts_voice is not a supported voice')
             out['tts_voice'] = canon or ''
         if 'llm_provider' in raw or 'llm_model' in raw:
             prov = raw.get('llm_provider') if 'llm_provider' in raw else out.get('llm_provider')

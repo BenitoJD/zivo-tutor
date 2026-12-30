@@ -1252,6 +1252,37 @@ class HistoryApiTests(HistoryDbBase):
         self.assertEqual(h2.sent[1]['timings']['tts_sec'], 0.2)
         tts2.assert_called_once()
 
+    def test_chat_client_tts_skips_server_synthesis_and_returns_segments(self):
+        sid = 'api-chat-client-tts-1'
+        h = _FakeHandler()
+        reply = 'First sentence here. Second sentence here.'
+        with mock.patch.dict(os.environ, {'ZIVO_PI_DIAGRAM': '1'}), \
+             mock.patch.object(tutor_app, 'run_tutor_turn', return_value=_turn(reply)), \
+             mock.patch.object(tutor_app, 'pi_available', return_value=False), \
+             mock.patch.object(tutor_app, 'pi_session_exists', return_value=True), \
+             mock.patch.object(tutor_app, 'tts_b64', side_effect=AssertionError('client TTS must not synthesize on the server')) as tts:
+            tutor_app.H.api_chat(h, {'session_id': sid, 'text': 'Hello aloud', 'speak': True, 'client_tts': True, 'voice_speed': 1.5})
+        self.assertEqual(h.sent[0], 200)
+        body = h.sent[1]
+        self.assertIsNone(body['audio_b64'])
+        self.assertIsNone(body['speech_timing'])
+        self.assertEqual(body['voice_speed'], 1.0)
+        self.assertTrue(body['speech_more'])
+        self.assertEqual([s['text'] for s in body['speech_segments']], ['First sentence here.', 'Second sentence here.'])
+        tts.assert_not_called()
+        # A single-sentence reply still returns one speech segment without server audio.
+        h1 = _FakeHandler()
+        with mock.patch.dict(os.environ, {'ZIVO_PI_DIAGRAM': '1'}), \
+             mock.patch.object(tutor_app, 'run_tutor_turn', return_value=_turn('One short sentence.')), \
+             mock.patch.object(tutor_app, 'pi_available', return_value=False), \
+             mock.patch.object(tutor_app, 'pi_session_exists', return_value=True), \
+             mock.patch.object(tutor_app, 'tts_b64', side_effect=AssertionError('no server synthesis')):
+            tutor_app.H.api_chat(h1, {'session_id': sid, 'text': 'One line', 'speak': True, 'client_tts': True})
+        body1 = h1.sent[1]
+        self.assertIsNone(body1['audio_b64'])
+        self.assertFalse(body1['speech_more'])
+        self.assertEqual(body1['speech_segments'], [{'i': 0, 'text': 'One short sentence.'}])
+
     def test_clean_voice_speed_validation(self):
         cc = tutor_app.clean_voice_speed
         self.assertEqual(cc(None), 1.0)

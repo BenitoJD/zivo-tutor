@@ -67,9 +67,13 @@ To make another provider default without the UI, set `ZIVO_LLM_PROVIDER` and
 `ZIVO_LLM_MODEL` (for example `opencode-go` / `deepseek-v4.1-flash`). A saved
 A saved Settings choice overrides the environment default. The hosted operator
 sets `CMD_API_KEY` (or `OPENCODE_API_KEY`), `ZIVO_LLM_PROVIDER=command-code` and
-`ZIVO_LLM_MODEL=deepseek/deepseek-v4.1-flash` in `/opt/zivo/.env`; speech keys
-(`DEEPINFRA_API_KEY`) are separate cloud speech config (see
-[cloud_speech.md](cloud_speech.md)).
+`ZIVO_LLM_MODEL=deepseek/deepseek-v4.1-flash` in `/opt/zivo/.env`. Speech runs
+on-device with browser TinyASR WebAssembly for live/recorded recognition and
+`local_asr` (Telegram TinyASR) on the Zivo server for uploaded audio lessons and
+background jobs; live speech synthesis uses the browser NeuTTS Mini 1
+WebAssembly engine and `local_tts` handles server-side batch/fallback narration,
+with no speech API key (see [cloud_speech.md](cloud_speech.md)); model plans are
+unchanged.
 
 ## API
 
@@ -104,7 +108,7 @@ sets `CMD_API_KEY` (or `OPENCODE_API_KEY`), `ZIVO_LLM_PROVIDER=command-code` and
   restart loaded the saved OpenCode Go selection over the environment default.
 - Tests: `test_llm_models` **7/7**, `test_llm_cache` **5/5**,
   `test_tutor_harness` **27/27**, `test_cartoon_diagrams` and `test_oral_recall_pi`
-  pass, `test_cloud_speech` **9/9**, `test_live_listening` **9/9**,
+  pass, `test_cloud_speech` **9/9** (later superseded by `test_local_tts.py`), `test_live_listening` **9/9**,
   `test_history_db` **53/53**, `test_perf_resilience` + `test_i18n_language`
   **12/12** (`test_tts_stream.py` was removed with the local TTS code). Inline
   `web/index.html` scripts pass `node --check`; the full unit suite is 560+ tests

@@ -245,7 +245,7 @@ class Phase2ArchitectureTests(unittest.TestCase):
     def test_speech_router_capabilities_contract(self):
         caps = speech_adapters.DEFAULT_SPEECH_ROUTER.capabilities()
         self.assertEqual(caps["asr"]["provider"], "tinyasr")
-        self.assertEqual(caps["tts"]["provider"], "deepinfra")
+        self.assertEqual(caps["tts"]["provider"], "neutts")
         self.assertFalse(caps["realtime_s2s"]["configured"])
 
     def test_verification_core_schema_and_all_six_plugins(self):

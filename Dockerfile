@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1
-# Zivo production image: on-device TinyASR speech recognition + cloud TTS and
-# cloud LLM through Pi harness.
+# Zivo production image: on-device TinyASR speech recognition + on-device
+# NeuTTS Mini 1 speech synthesis (browser WebAssembly + server batch/fallback)
+# and cloud LLM through Pi harness.
 # Multi-stage build: the final runtime carries only runtime packages, the
 # prebuilt Python venv, production Node modules, the TinyASR shared library and
 # model packs, and the application source.

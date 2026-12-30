@@ -172,7 +172,7 @@ class AudioLessonRouteTests(unittest.TestCase):
         with mock.patch.object(audio_lessons, 'start_background_synthesis', return_value=None) as starter:
             h = self._post('/api/audio_lessons', {
                 'source_kind': 'text', 'text': 'Cells store genetic material in the nucleus and use membranes to control transport.',
-                'source_label': 'Cell biology', 'language': 'en', 'voices': ['Mia', 'Dean'],
+                'source_label': 'Cell biology', 'language': 'en', 'voices': ['arthur', 'nora'],
             })
         self.assertEqual(h.sent[0], 202)
         body = h.sent[1]
@@ -212,10 +212,10 @@ class AudioLessonRouteTests(unittest.TestCase):
         self.assertEqual(hr.sent[1]['lesson']['status'], 'generating')
         starter2.assert_called_once_with(lid)
         # Failure path records a clear error.
-        with mock.patch.object(audio_lessons, 'synthesize_text', side_effect=RuntimeError('DEEPINFRA_API_KEY is not set')):
+        with mock.patch.object(audio_lessons, 'synthesize_text', side_effect=RuntimeError('On-device speech synthesis is unavailable.')):
             failed = audio_lessons.synthesize_lesson(lid)
         self.assertEqual(failed['status'], 'failed')
-        self.assertIn('DEEPINFRA_API_KEY', failed['error'])
+        self.assertIn('speech synthesis is unavailable', failed['error'])
         # Retry again then delete.
         with mock.patch.object(audio_lessons, 'start_background_synthesis', return_value=None):
             self._post('/api/audio_lessons/%d/retry' % lid, {})
@@ -287,7 +287,7 @@ class AudioLessonRouteTests(unittest.TestCase):
             h = self._post('/api/audio_lessons', {
                 'source_kind': 'text',
                 'text': 'Cells store genetic material in the nucleus and use membranes to control transport.',
-                'source_label': 'Cell biology job', 'language': 'en', 'voices': ['Mia', 'Dean'],
+                'source_label': 'Cell biology job', 'language': 'en', 'voices': ['arthur', 'nora'],
             })
             self.assertEqual(h.sent[0], 202)
             lid = h.sent[1]['lesson']['id']

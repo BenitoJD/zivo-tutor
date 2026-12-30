@@ -177,7 +177,7 @@
     var list = (state.caps && Array.isArray(state.caps.languages)) ? state.caps.languages : [];
     var usable = list.filter(function (l) { return l && l.code && Array.isArray(l.voices) && l.voices.length; });
     if (usable.length) return usable;
-    return [{ code: 'en', label: 'English', default_voice: 'Mia', voices: [{ id: 'Mia', label: 'Mia' }] }];
+    return [{ code: 'en', label: 'English', default_voice: 'arthur', voices: [{ id: 'arthur', label: 'Arthur' }] }];
   }
   function currentPack() {
     var packs = languagePacks();

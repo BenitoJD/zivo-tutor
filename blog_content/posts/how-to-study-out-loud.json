@@ -156,7 +156,7 @@
     },
     {
       "type": "paragraph",
-      "text": "Zivo is a voice-first AI tutor, so spoken study is part of the main workspace rather than an add-on. Tap the orb and speak; your words appear in the thread while you talk and Zivo answers with a clear explanation or follow-up question. You can use the tutor for spoken recall checks, ask for a quick quiz and explain your answer by voice before seeing feedback. For longer study sessions, a two-host recap or a short spoken explanation can serve as a warm-up, while the Review Room collects the ideas that need another visit. Speech recognition runs on-device in your browser with TinyASR WebAssembly so your audio stays on your device; reply text for spoken replies goes to DeepInfra only when speech is synthesized."
+      "text": "Zivo is a voice-first AI tutor, so spoken study is part of the main workspace rather than an add-on. Tap the orb and speak; your words appear in the thread while you talk and Zivo answers with a clear explanation or follow-up question. You can use the tutor for spoken recall checks, ask for a quick quiz and explain your answer by voice before seeing feedback. For longer study sessions, a two-host recap or a short spoken explanation can serve as a warm-up, while the Review Room collects the ideas that need another visit. Speech recognition runs on-device in your browser with TinyASR WebAssembly so your audio stays on your device. Live spoken replies are synthesized on-device in your browser with Neuphonic NeuTTS Mini 1 WebAssembly (the model downloads once, about 80 MB, and is cached), so live reply text stays in your browser and no speech API is used; audiobook and audio lesson narration is synthesized on the Zivo server with the same local NeuTTS model."
     },
     {
       "type": "heading",
@@ -194,7 +194,7 @@
         },
         {
           "q": "How does Zivo handle spoken explanations?",
-          "a": "Zivo transcribes your speech on-device in your browser with Telegram TinyASR WebAssembly, sends your turn to the tutor and can reply with text and synthesized speech. You can type instead if you prefer a text-only session."
+          "a": "Zivo transcribes your speech on-device in your browser with Telegram TinyASR WebAssembly, sends your turn to the tutor and can reply with text or speech synthesized on-device in your browser by Neuphonic NeuTTS Mini 1 WebAssembly. You can type instead if you prefer a text-only session."
         }
       ]
     },

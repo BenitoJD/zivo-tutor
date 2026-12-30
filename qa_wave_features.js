@@ -832,6 +832,7 @@ function cleanNetFail(s) {
 
     // ── 13. Voice/Listen: transcript controls, Settings voice check, spoken review
     await nav('tutor');
+    await rawEv("window.__ZIVO_DISABLE_CLIENT_TTS__ = true; true");
     // Audio and Listen belong to an orb voice session: enter that session state directly
     // here so this feature-module audit does not request cloud listening in CI.
     await rawEv("(() => { if (!voiceEnabled) setVoiceAudioActive(true); if (!voiceMode) enterVoiceMode(); return true; })()");

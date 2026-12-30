@@ -1325,7 +1325,7 @@ def _local_recap(state: Dict[str, Any], path: Optional[Dict[str, Any]], messages
     def add(speaker: str, text: str) -> None:
         if len(lines) >= 14 or not text.strip():
             return
-        lines.append({"speaker": speaker, "text": _clean_text(text, 300), "voice": "Mia" if speaker == "coach" else "Milo"})
+        lines.append({"speaker": speaker, "text": _clean_text(text, 300), "voice": "nora" if speaker == "coach" else "arthur"})
 
     add("coach", "Welcome back. Today we worked on %s." % topic)
     add("student", "What was the main idea we covered?")
@@ -1364,10 +1364,10 @@ def _sanitize_recap_lines(raw: Any, fallback_lines: List[Dict[str, Any]]) -> Lis
                 if speaker not in ("coach", "student"):
                     speaker = "coach" if len(lines) % 2 == 0 else "student"
                 if text:
-                    lines.append({"speaker": speaker, "text": text, "voice": "Mia" if speaker == "coach" else "Milo"})
+                    lines.append({"speaker": speaker, "text": text, "voice": "nora" if speaker == "coach" else "arthur"})
             elif isinstance(item, str) and item.strip():
                 speaker = "coach" if len(lines) % 2 == 0 else "student"
-                lines.append({"speaker": speaker, "text": _clean_text(item, 300), "voice": "Mia" if speaker == "coach" else "Milo"})
+                lines.append({"speaker": speaker, "text": _clean_text(item, 300), "voice": "nora" if speaker == "coach" else "arthur"})
     return lines if len(lines) >= 2 else fallback_lines
 
 

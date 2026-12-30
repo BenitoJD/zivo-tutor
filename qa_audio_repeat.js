@@ -32,6 +32,7 @@ function check(name, ok, detail) {
     const ttsJson = (extra) => Object.assign({ ok: true, audio_b64: wav, audio_sec: 1, speed: 1, segments: [{ i: 0, text: 'Queued answer.', start: 0, end: 1 }] }, extra || {});
     const ttsResponse = (extra) => new Response(JSON.stringify(ttsJson(extra)), { status: 200, headers: { 'Content-Type': 'application/json' } });
     const isSegText = (body) => /First part\.|Second part\.|Third part\.|Alpha one\.|Beta two\.|Gamma three\.|One idea\.|Two ideas\.|Three ideas\./.test(body);
+    window.__ZIVO_DISABLE_CLIENT_TTS__ = true;
     const orig = window.fetch.bind(window);
     window.fetch = function (url, opts) {
       const u = String(url || '');

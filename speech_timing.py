@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Word timing aligned to real cloud TTS audio for the zivo.speech.v1 contract.
+"""Word timing aligned to on-device NeuTTS Mini 1 audio for the zivo.speech.v1 contract.
 
-Cloud MiMo TTS returns a WAV without word timestamps. When local TinyASR is
-available, we transcribe the synthesized WAV with word-level timestamps and
+NeuTTS Mini 1 returns a WAV without timestamps in the batch helper. When local
+TinyASR is available, we transcribe the synthesized WAV with word-level timestamps and
 align those words back onto the original display tokens. The result is one
 absolute media-time onset and end for every whitespace token the browser
 renders, so the reveal follows the actual spoken audio rather than a linear

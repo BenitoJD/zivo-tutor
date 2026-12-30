@@ -100,8 +100,8 @@ def _capabilities() -> Dict[str, Any]:
         ai_available = False
     tts_available = False
     try:
-        import cloud_speech
-        tts_available = bool(cloud_speech.tts_available())
+        import local_tts
+        tts_available = bool(local_tts.tts_available())
     except Exception:
         tts_available = False
     return {

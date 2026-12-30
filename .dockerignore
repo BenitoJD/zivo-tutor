@@ -24,3 +24,5 @@ probes
 
 # TinyASR artifacts are rebuilt/downloaded inside the Docker image
 vendor/tinyasr
+# NeuTTS Mini 1 weights are downloaded inside the Docker image (BuildKit HF_TOKEN secret)
+vendor/neutts

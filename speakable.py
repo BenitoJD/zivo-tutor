@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic speakable-text cleanup before cloud TTS.
+"""Deterministic speakable-text cleanup before TTS.
 
 Turns formulas, LaTeX, symbols, units and common acronyms into words a TTS voice
 reads naturally. Plain prose is returned byte-identical so speech timing stays

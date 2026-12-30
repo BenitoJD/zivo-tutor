@@ -73,6 +73,16 @@
 
   async function ttsAsync(payload, opts) {
     opts = opts || {};
+    var p = payload || {};
+    var client = (typeof window !== "undefined") ? window.ZivoClientTTS : null;
+    if (client && typeof client.available === "function" && client.available() && typeof client.speak === "function" && typeof p.text === "string" && p.text.trim()) {
+      try {
+        var local = await client.speak({ text: p.text, voice: p.voice, language: p.language || p.lang, speed: p.speed });
+        if (local && local.ok && local.audio_b64) return { ok: true, status: 200, data: local };
+      } catch (e) {
+        // Fall through to the server's on-device fallback below.
+      }
+    }
     var res = await fetch("/api/tts/async", {
       method: "POST",
       credentials: "same-origin",

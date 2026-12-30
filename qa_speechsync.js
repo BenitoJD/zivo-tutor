@@ -30,7 +30,7 @@ function makeSchedule(reply, starts, duration) {
   const segments = [{ text: toks.slice(0, cut).join(' '), start: starts[0], end: words[cut - 1].end, first_word: 0, word_count: cut,
     pause_after: cut < toks.length ? Number((starts[cut] - words[cut - 1].end).toFixed(3)) : 0 }];
   if (cut < toks.length) segments.push({ text: toks.slice(cut).join(' '), start: starts[cut], end: words[toks.length - 1].end, first_word: cut, word_count: toks.length - cut, pause_after: 0 });
-  return { version: 1, schema: 'zivo.speech.v1', source: 'kokoro_duration', voice: 'af_heart', lang: 'en-us', speed: 1.0, duration, words, segments };
+  return { version: 1, schema: 'zivo.speech.v1', source: 'local_asr_align', voice: 'arthur', lang: 'en-us', speed: 1.0, duration, words, segments };
 }
 function wavB64(seconds, sampleRate = 16000, freq = 330) {
   const samples = Math.round(seconds * sampleRate);

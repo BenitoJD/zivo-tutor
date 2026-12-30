@@ -27,6 +27,7 @@ const BLOCKS = [
 ];
 
 const MOCK_INSTALL = `(() => {
+  window.__ZIVO_DISABLE_CLIENT_TTS__ = true;
   window.__origFetch = window.__origFetch || window.fetch.bind(window);
   window.__qa = window.__qa || { chat: [], actions: [], selections: [], savedNextId: 1, tts: [], vocab: [], gets: {} };
   window.__qa.chat.length = 0; window.__qa.actions.length = 0; window.__qa.selections.length = 0;

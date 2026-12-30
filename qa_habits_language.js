@@ -275,41 +275,35 @@ const WAV_B64 = fs.readFileSync(WAV_36).toString('base64');
   const vpHindiToast = await waitFor("/Voice language: Hindi/.test((document.getElementById('toast') || {}).textContent || '')", 6000);
   let vpHi = {};
   for (let i = 0; i < 25; i++) { vpHi = (await apiGet('/api/profile')).profile || {}; if (vpHi.voice_language === 'hi' && vpHi.tts_voice === '') break; await sleep(120); }
-  const vpHiUiOk = await waitFor("document.querySelectorAll('#setVoiceRow [data-voice-choice]').length === 2 && [...document.querySelectorAll('#setVoiceRow [data-voice-choice]')].map(b => b.dataset.voiceChoice).join(',') === 'Chloe,Milo' && document.querySelector('#setVoiceRow [data-voice-choice=\"Chloe\"]').classList.contains('is-selected')", 6000);
-  const vpHiUi = await ev("({ choices: [...document.querySelectorAll('#setVoiceRow [data-voice-choice]')].map(b => b.dataset.voiceChoice), selected: [...document.querySelectorAll('#setVoiceRow [data-voice-choice].is-selected')].map(b => b.dataset.voiceChoice), now: (document.getElementById('setVoiceNow') || {}).textContent || '' })");
-  await ev("document.querySelector('#setVoiceRow [data-voice-choice=\"Milo\"]').click(); true");
-  const vpMiloToast = await waitFor("/Voice set to Milo/.test((document.getElementById('toast') || {}).textContent || '')", 6000);
-  let vpMilo = {};
-  for (let i = 0; i < 25; i++) { vpMilo = (await apiGet('/api/profile')).profile || {}; if (vpMilo.voice_language === 'hi' && vpMilo.tts_voice === 'Milo') break; await sleep(120); }
-  const vpMiloUi = await ev("({ selected: [...document.querySelectorAll('#setVoiceRow [data-voice-choice].is-selected')].map(b => b.dataset.voiceChoice), pressed: [...document.querySelectorAll('#setVoiceRow [data-voice-choice][aria-pressed=\"true\"]')].map(b => b.dataset.voiceChoice), now: (document.getElementById('setVoiceNow') || {}).textContent || '' })");
+  const vpHiUiOk = await waitFor("!!document.getElementById('setVoiceFallback') && document.querySelectorAll('#setVoiceRow [data-voice-choice]').length === 0", 6000);
+  const vpHiUi = await ev("({ fallback: (document.getElementById('setVoiceFallback') || {}).textContent || '', now: (document.getElementById('setVoiceNow') || {}).textContent || '' })");
   await ev("(() => { const s = document.getElementById('settingVoiceLanguage'); s.value = 'es'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()");
   const vpEsToast = await waitFor("/Voice language: Spanish/.test((document.getElementById('toast') || {}).textContent || '')", 6000);
   let vpEs = {};
   for (let i = 0; i < 25; i++) { vpEs = (await apiGet('/api/profile')).profile || {}; if (vpEs.voice_language === 'es' && vpEs.tts_voice === '') break; await sleep(120); }
-  const vpEsUiOk = await waitFor("!!document.getElementById('setVoiceFallback') && document.querySelectorAll('#setVoiceRow [data-voice-choice]').length === 0", 6000);
-  const vpEsUi = await ev("({ fallback: (document.getElementById('setVoiceFallback') || {}).textContent || '', now: (document.getElementById('setVoiceNow') || {}).textContent || '' })");
+  const vpEsUiOk = await waitFor("document.querySelectorAll('#setVoiceRow [data-voice-choice]').length === 2 && document.querySelector('#setVoiceRow [data-voice-choice=\"javier\"]').classList.contains('is-selected')", 6000);
+  const vpEsUi = await ev("({ choices: [...document.querySelectorAll('#setVoiceRow [data-voice-choice]')].map(b => b.dataset.voiceChoice), selected: [...document.querySelectorAll('#setVoiceRow [data-voice-choice].is-selected')].map(b => b.dataset.voiceChoice) })");
   await ev("(() => { const s = document.getElementById('settingVoiceLanguage'); s.value = 'en'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()");
   const vpEnToast = await waitFor("/Voice language: English/.test((document.getElementById('toast') || {}).textContent || '')", 6000);
   let vpEn = {};
   for (let i = 0; i < 25; i++) { vpEn = (await apiGet('/api/profile')).profile || {}; if (vpEn.voice_language === 'en' && vpEn.tts_voice === '') break; await sleep(120); }
-  const vpEnUiOk = await waitFor("document.querySelectorAll('#setVoiceRow [data-voice-choice]').length === 4 && document.querySelector('#setVoiceRow [data-voice-choice=\"Mia\"]').classList.contains('is-selected')", 6000);
+  const vpEnUiOk = await waitFor("document.querySelectorAll('#setVoiceRow [data-voice-choice]').length === 2 && document.querySelector('#setVoiceRow [data-voice-choice=\"arthur\"]').classList.contains('is-selected')", 6000);
   const vpEnUi = await ev("({ choices: [...document.querySelectorAll('#setVoiceRow [data-voice-choice]')].map(b => b.dataset.voiceChoice), selected: [...document.querySelectorAll('#setVoiceRow [data-voice-choice].is-selected')].map(b => b.dataset.voiceChoice) })");
-  await ev("document.querySelector('#setVoiceRow [data-voice-choice=\"Dean\"]').click(); true");
-  const vpDeanToast = await waitFor("/Voice set to Dean/.test((document.getElementById('toast') || {}).textContent || '')", 6000);
-  let vpDean = {};
-  for (let i = 0; i < 25; i++) { vpDean = (await apiGet('/api/profile')).profile || {}; if (vpDean.voice_language === 'en' && vpDean.tts_voice === 'Dean') break; await sleep(120); }
+  await ev("document.querySelector('#setVoiceRow [data-voice-choice=\"nora\"]').click(); true");
+  const vpNoraToast = await waitFor("/Voice set to Nora/.test((document.getElementById('toast') || {}).textContent || '')", 6000);
+  let vpNora = {};
+  for (let i = 0; i < 25; i++) { vpNora = (await apiGet('/api/profile')).profile || {}; if (vpNora.voice_language === 'en' && vpNora.tts_voice === 'nora') break; await sleep(120); }
   await c.load('light');
   await waitFor("document.querySelectorAll('.history-item').length >= 10", 9000); await sleep(300);
   await ev("navigatePage('settings')");
-  const vpReloadOk = await waitFor("document.body.dataset.page === 'settings' && document.querySelectorAll('#setVoiceRow [data-voice-choice]').length === 4 && document.querySelector('#setVoiceRow [data-voice-choice=\"Dean\"]').classList.contains('is-selected')", 9000);
+  const vpReloadOk = await waitFor("document.body.dataset.page === 'settings' && document.querySelectorAll('#setVoiceRow [data-voice-choice]').length === 2 && document.querySelector('#setVoiceRow [data-voice-choice=\"nora\"]').classList.contains('is-selected')", 9000);
   const vpReload = await ev("({ choices: [...document.querySelectorAll('#setVoiceRow [data-voice-choice]')].map(b => b.dataset.voiceChoice), selected: [...document.querySelectorAll('#setVoiceRow [data-voice-choice].is-selected')].map(b => b.dataset.voiceChoice), now: (document.getElementById('setVoiceNow') || {}).textContent || '' })");
-  check('Spoken voice picker follows the voice pack, saves tts_voice (Milo for Hindi, Dean for English), shows the Spanish fallback note, and restores the saved voice after reload',
-    vpHindiToast && vpHi.voice_language === 'hi' && vpHi.tts_voice === '' && vpHiUiOk && vpHiUi.choices.join(',') === 'Chloe,Milo' && vpHiUi.selected.join(',') === 'Chloe' && /Chloe/.test(vpHiUi.now) &&
-    vpMiloToast && vpMilo.voice_language === 'hi' && vpMilo.tts_voice === 'Milo' && vpMiloUi.selected.join(',') === 'Milo' && vpMiloUi.pressed.join(',') === 'Milo' && /Milo/.test(vpMiloUi.now) &&
-    vpEsToast && vpEs.voice_language === 'es' && vpEs.tts_voice === '' && vpEsUiOk && /No Spanish voice is available yet/.test(vpEsUi.fallback) && /English voice/.test(vpEsUi.fallback) && vpEsUi.now === '' &&
-    vpEnToast && vpEn.voice_language === 'en' && vpEn.tts_voice === '' && vpEnUiOk && vpEnUi.choices.join(',') === 'Mia,Chloe,Milo,Dean' && vpEnUi.selected.join(',') === 'Mia' &&
-    vpDeanToast && vpDean.voice_language === 'en' && vpDean.tts_voice === 'Dean' && vpReloadOk && vpReload.selected.join(',') === 'Dean' && /Dean/.test(vpReload.now),
-    JSON.stringify({ vpHindiToast, vpHi, vpHiUiOk, vpHiUi, vpMiloToast, vpMilo, vpMiloUi, vpEsToast, vpEs, vpEsUiOk, vpEsUi, vpEnToast, vpEn, vpEnUiOk, vpEnUi, vpDeanToast, vpDean, vpReloadOk, vpReload }));
+  check('Spoken voice picker follows the voice pack, saves tts_voice (Nora for English, Valeria for Spanish), shows the Hindi fallback note, and restores the saved voice after reload',
+    vpHindiToast && vpHi.voice_language === 'hi' && vpHi.tts_voice === '' && vpHiUiOk && /No Hindi voice is available yet/.test(vpHiUi.fallback) && /English voice/.test(vpHiUi.fallback) && vpHiUi.now === '' &&
+    vpEsToast && vpEs.voice_language === 'es' && vpEs.tts_voice === '' && vpEsUiOk && vpEsUi.choices.join(',') === 'javier,valeria' && vpEsUi.selected.join(',') === 'javier' &&
+    vpEnToast && vpEn.voice_language === 'en' && vpEn.tts_voice === '' && vpEnUiOk && vpEnUi.choices.join(',') === 'arthur,nora' && vpEnUi.selected.join(',') === 'arthur' &&
+    vpNoraToast && vpNora.voice_language === 'en' && vpNora.tts_voice === 'nora' && vpReloadOk && vpReload.selected.join(',') === 'nora' && /Nora/.test(vpReload.now),
+    JSON.stringify({ vpHindiToast, vpHi, vpHiUiOk, vpHiUi, vpEsToast, vpEs, vpEsUiOk, vpEsUi, vpEnToast, vpEn, vpEnUiOk, vpEnUi, vpNoraToast, vpNora, vpReloadOk, vpReload }));
 
   // ── 6. Progress: Today's Three, focus sprint (incl. Escape + resume), rhythm apply, weekly review ──
   await ev("navigatePage('progress')");

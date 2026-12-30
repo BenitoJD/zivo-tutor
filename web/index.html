@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#ffffff">
 <title>Zivo - Learn anything, out loud.</title>
-<meta name="description" content="Zivo is a voice-first AI tutor workspace. Talk or type, study your own notes, get clear explanations, quizzes, diagrams and spaced review, with Google sign-in, cloud voice and your own PostgreSQL learning history.">
+<meta name="description" content="Zivo is a voice-first AI tutor workspace. Talk or type, study your own notes, get clear explanations, quizzes, diagrams and spaced review, with Google sign-in, on-device voice and your own PostgreSQL learning history.">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
 <meta name="application-name" content="Zivo">
 <meta name="author" content="Zivo Learning Team">
@@ -21,7 +21,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Zivo">
 <meta property="og:title" content="Zivo - Learn anything, out loud.">
-<meta property="og:description" content="Talk or type, study your own notes, get clear explanations, quizzes, diagrams and spaced review - with your own Google-protected workspace, cloud voice and PostgreSQL learning history.">
+<meta property="og:description" content="Talk or type, study your own notes, get clear explanations, quizzes, diagrams and spaced review - with your own Google-protected workspace, on-device voice and PostgreSQL learning history.">
 <meta property="og:url" content="{{APP_BASE}}/">
 <meta property="og:image" content="{{APP_BASE}}/og-image.png">
 <meta property="og:image:width" content="1200">
@@ -84,7 +84,7 @@
       "name": "Zivo",
       "alternateName": "Zivo Tutor",
       "url": "{{APP_BASE}}/",
-      "description": "Voice-first AI tutor workspace with documents-first explanations, quizzes, code-review exercises, study blocks, diagrams, cloud voice and a spaced review queue.",
+      "description": "Voice-first AI tutor workspace with documents-first explanations, quizzes, code-review exercises, study blocks, diagrams, on-device voice and a spaced review queue.",
       "applicationCategory": "EducationalApplication",
       "applicationSubCategory": "Study help",
       "operatingSystem": "Modern web browser",
@@ -106,7 +106,7 @@
         "https://github.com/BenitoJD/zivo-tutor"
       ],
       "featureList": [
-        "Voice-first live transcription with on-device speech recognition and cloud speech synthesis",
+        "Voice-first live transcription with on-device speech recognition and on-device speech synthesis",
         "Documents-first explanations grounded in uploaded PDFs, notes and images",
         "Quick checks, code review exercises and eight study-block formats",
         "Diagrams redrawn by a Pi illustrator pass",
@@ -8948,7 +8948,7 @@ html[data-theme="dark"] .tool-action-btn{background:#252a34;border-color:#3a4252
 <noscript>
   <div style="max-width:760px;margin:40px auto;padding:24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#12151c;background:#fcfcfa;line-height:1.6">
     <h1>Zivo - learn anything, out loud.</h1>
-    <p>Zivo is a voice-first AI tutor that explains ideas by voice or text, grounds answers in documents you upload, checks understanding with quizzes and study aids, and schedules spaced review. Your documents, OCR, history and review state live in your own PostgreSQL workspace; voice transcription runs on-device in your browser with Telegram TinyASR WebAssembly, microphone audio stays on your device, and spoken replies use the Xiaomi MiMo cloud API through DeepInfra, while explanations and diagrams run through Pi with your selected LLM plan.</p>
+    <p>Zivo is a voice-first AI tutor that explains ideas by voice or text, grounds answers in documents you upload, checks understanding with quizzes and study aids, and schedules spaced review. Your documents, OCR, history and review state live in your own PostgreSQL workspace; voice transcription runs on-device in your browser with Telegram TinyASR WebAssembly, microphone audio stays on your device, and spoken replies are synthesized on-device in your browser with NeuTTS Mini 1 WebAssembly, while explanations and diagrams run through Pi with your selected LLM plan.</p>
     <p><a href="/site/">How Zivo works</a> · <a href="/site/compare/">Compare</a> · <a href="/site/faq/">FAQ</a> · <a href="/site/privacy/">Privacy</a> · <a href="https://github.com/BenitoJD/zivo-tutor">Source on GitHub</a></p>
   </div>
 </noscript>
@@ -10172,6 +10172,7 @@ function enterVoiceMode() {
   if (voiceMode) return;
   voiceMode = true;
   if (!voiceEnabled) setVoiceAudioActive(true);
+  try { if (window.ZivoClientTTS && ZivoClientTTS.available() && typeof ZivoClientTTS.warmup === 'function') ZivoClientTTS.warmup().catch(function () {}); } catch (e) {}
   document.body.classList.add('voice-open');
   const slot = $('voiceOrbSlot');
   slot.appendChild(waveBtn);
@@ -12550,7 +12551,7 @@ function addAssistant(text, b64, effort, quiz, diagram, diagramJob, opts) {
   const sessionIdForRow = opts.sessionId || (typeof sessionId === 'string' ? sessionId : '');
   const row = document.createElement('div'); row.className = 'msg ai';
   row._replyText = String(text == null ? '' : text);
-  if (opts.speechMeta) row._playMeta = opts.speechMeta;
+  row._playMeta = Object.assign({ reply_text: row._replyText }, opts.speechMeta || {});
   if (opts.messageId !== undefined && opts.messageId !== null) row.dataset.messageId = String(opts.messageId);
   const av = makeAvatar();
   const body = document.createElement('div'); body.className = 'ai-body';
@@ -12559,8 +12560,11 @@ function addAssistant(text, b64, effort, quiz, diagram, diagramJob, opts) {
   let reveal;
   let richRendered = false;
   // Silent text mode renders the complete answer immediately, ChatGPT-style. The word
-  // reveal animation is reserved for an orb voice reply with spoken audio.
-  const spokenReveal = !history && voiceEnabled && voiceMode && !!b64;
+  // reveal animation runs for an orb voice reply, including client-side on-device speech
+  // where the server sends sentence segments instead of audio.
+  let clientVoiceAvailable = false;
+  try { clientVoiceAvailable = !!(window.ZivoClientTTS && ZivoClientTTS.available && ZivoClientTTS.available()); } catch (e) {}
+  const spokenReveal = !history && voiceEnabled && voiceMode && (!!b64 || clientVoiceAvailable);
   if (!spokenReveal) {
     if (window.ZivoRich && ZivoRich.hasAny(text)) {
       try { ZivoRich.renderInto(tx, text, { autolink: true }); richRendered = true; } catch (e) {}
@@ -12658,7 +12662,7 @@ function addAssistant(text, b64, effort, quiz, diagram, diagramJob, opts) {
   let acts = null;
   if (!history) {
     acts = document.createElement('div'); acts.className = 'reply-actions reveal-gate';
-    if (b64 && voiceEnabled && voiceMode) {
+    if ((b64 || clientVoiceAvailable) && voiceEnabled && voiceMode) {
       const rp = document.createElement('button'); rp.type = 'button'; rp.className = 'replay reply-play'; rp.textContent = '▶ Play answer';
       rp.addEventListener('click', () => { if (state === 'idle' && !inflight && voiceEnabled && voiceMode) playAnswer(b64, reveal, replyBaseSpeed, row._playMeta || null); });
       acts.appendChild(rp);
@@ -13039,7 +13043,10 @@ function playAnswer(b64, reveal, baseSpeed, meta) {
     try { if (window.ZivoListen && ZivoListen.state().playing) ZivoListen.pause(); } catch (e) {}
     cancelActiveAnswerPlayback();
     const playToken = ++answerPlaySeq;
-    if (!b64 || !voiceEnabled || !voiceMode) { jumpToAnswerStart(); setState('idle'); if (reveal) reveal.complete(); resolve(); return; }
+    let clientVoiceOk = false;
+    try { clientVoiceOk = !!(window.ZivoClientTTS && ZivoClientTTS.available && ZivoClientTTS.available()); } catch (e) {}
+    const hasClientText = !!(clientVoiceOk && meta && !meta.tts_error && (meta.reply_text || (Array.isArray(meta.speech_segments) && meta.speech_segments.length)));
+    if ((!b64 && !hasClientText) || !voiceEnabled || !voiceMode) { jumpToAnswerStart(); setState('idle'); if (reveal) reveal.complete(); resolve(); return; }
     audioBaseSpeed = normalizeVoiceSpeed(baseSpeed == null ? VOICE_SPEED_DEFAULT : baseSpeed);
     const segments = meta && meta.speech_more && Array.isArray(meta.speech_segments) && meta.speech_segments.length > 1
       && meta.assistant_message_id && reveal && typeof reveal.startRegion === 'function'
@@ -13113,7 +13120,27 @@ function playAnswer(b64, reveal, baseSpeed, meta) {
         }
       };
       activeAnswerPlay = handle;
-      playSegment(0, b64, meta.speech_timing || null);
+      if (b64) playSegment(0, b64, meta.speech_timing || null);
+      else fetchSegment(0);
+      return;
+    }
+    if (!b64 && hasClientText) {
+      const replyText = String((meta && meta.reply_text) || (Array.isArray(meta && meta.speech_segments) ? meta.speech_segments.map(function (s) { return (s && s.text) || ''; }).join(' ') : '')).trim().slice(0, 6000);
+      if (!replyText) { jumpToAnswerStart(); setState('idle'); if (reveal) reveal.complete(); resolve(); return; }
+      setState('speaking');
+      const ttsPayload = { text: replyText, speed: audioBaseSpeed };
+      if (meta && meta.voice) ttsPayload.voice = String(meta.voice);
+      if (meta && meta.voice_language) ttsPayload.language = String(meta.voice_language);
+      window.ZivoEta.ttsAsync(ttsPayload).then(function (res) {
+        if (playToken !== answerPlaySeq) return;
+        const d = res && res.ok ? res.data : null;
+        if (!d || !d.audio_b64) { toast('Voice is unavailable right now. Showing the text reply.'); jumpToAnswerStart(); setState('idle'); if (reveal) reveal.complete(); resolve(); return; }
+        const nextMeta = Object.assign({}, meta || {}, { speech_more: false, speech_segments: null, speech_timing: d.timing || null });
+        playAnswer(d.audio_b64, reveal, baseSpeed, nextMeta).then(resolve);
+      }).catch(function () {
+        if (playToken !== answerPlaySeq) return;
+        toast('Voice is unavailable right now. Showing the text reply.'); jumpToAnswerStart(); setState('idle'); if (reveal) reveal.complete(); resolve();
+      });
       return;
     }
     setState('speaking');
@@ -13410,6 +13437,9 @@ async function doChat(payload, opts) {
     const spokenTurn = voiceEnabled && voiceMode;
     const reqBody = Object.assign({session_id:sessionId, turn_id:turnId, speak: spokenTurn}, payload);
     reqBody.speak = spokenTurn;
+    if (spokenTurn) {
+      try { if (window.ZivoClientTTS && typeof ZivoClientTTS.available === 'function' && ZivoClientTTS.available()) reqBody.client_tts = true; } catch (e) {}
+    }
     if (spokenTurn && voiceSpeed !== VOICE_SPEED_DEFAULT) reqBody.voice_speed = voiceSpeed;
     if (reasoningPref !== 'auto' && payload.reasoning_effort === undefined) reqBody.reasoning_effort = reasoningPref;
     if (typeof currentPersona === 'string' && currentPersona && payload.persona === undefined) reqBody.persona = currentPersona;
@@ -13468,7 +13498,7 @@ async function doChat(payload, opts) {
     if (payload.audio_b64 && j.transcript) addUser(j.transcript, { messageId: j.user_message_id, attachments: j.attachments || [], contextRefs: opts.selectionRef ? [opts.selectionRef] : [] });
     else if (j.user_message_id !== undefined && j.user_message_id !== null) { const ur = lastUserRow(); if (ur) setUserMessageId(ur, j.user_message_id); }
     const replyBaseSpeed = (typeof j.voice_speed === 'number' && isFinite(j.voice_speed) && j.voice_speed > 0) ? normalizeVoiceSpeed(j.voice_speed) : VOICE_SPEED_DEFAULT;
-    const playMeta = { speech_more: !!j.speech_more, speech_segments: Array.isArray(j.speech_segments) ? j.speech_segments : null, speech_timing: j.speech_timing || null, assistant_message_id: j.assistant_message_id || null, voice: j.voice || '', voice_language: j.voice_language || '' };
+    const playMeta = { speech_more: !!j.speech_more, speech_segments: Array.isArray(j.speech_segments) ? j.speech_segments : null, speech_timing: j.speech_timing || null, assistant_message_id: j.assistant_message_id || null, voice: j.voice || '', voice_language: j.voice_language || '', reply_text: j.reply || '', tts_error: j.tts_error || '' };
     if (j.learning_path !== undefined) {
       activeLearningPath = normalizeLearningPath(j.learning_path);
       activeLearningPathsArchive = Array.isArray(j.learning_paths_archive) ? j.learning_paths_archive.map(normalizeLearningPath).filter(Boolean) : [];
@@ -17998,7 +18028,7 @@ function renderSettingsPage() {
   const aboutList = wsNode('ul', 'set-about');
   [
     'Chats, spoken turns, study aids, writing reviews, profile and memories stay in this workspace’s PostgreSQL database until you delete them.',
-    'Speech recognition runs in your browser with TinyASR WebAssembly; microphone audio stays on your device and is not sent to an ASR API. Reply text is sent to DeepInfra only when spoken replies are synthesized.',
+    'Speech recognition runs in your browser with TinyASR WebAssembly and spoken replies are synthesized in your browser with NeuTTS Mini 1 WebAssembly; microphone audio stays on your device and reply text is not sent to any speech API.',
     'Replies, hints, quiz packs, writing reviews and diagrams use Pi with the model selected in Settings.',
     'No analytics or third-party tracking scripts are loaded.',
     'Uploaded documents stay in this workspace until you delete them. Backups, export and deletion are under Your data below.'
@@ -19426,23 +19456,23 @@ function saveProfilePrefs(patch, opts) {
       return true;
     }).catch(function () { toast('Could not save that preference.'); return false; });
 }
-/* ── Spoken voice picker: MiMo cloud voices for the selected language pack ── */
+/* ── Spoken voice picker: NeuTTS Mini 1 on-device voices for the selected language pack ── */
 const SPEECH_PACKS_FALLBACK = (function () {
   const voices = {
-    Mia: { id: 'Mia', label: 'Mia (English, female)', language: 'en', lang: 'en-us', gender: 'female' },
-    Chloe: { id: 'Chloe', label: 'Chloe (English, female)', language: 'en', lang: 'en-us', gender: 'female' },
-    Milo: { id: 'Milo', label: 'Milo (English, male)', language: 'en', lang: 'en-us', gender: 'male' },
-    Dean: { id: 'Dean', label: 'Dean (English, male)', language: 'en', lang: 'en-us', gender: 'male' }
+    arthur: { id: 'arthur', label: 'Arthur (English, male)', language: 'en', lang: 'en-us', gender: 'male' },
+    nora: { id: 'nora', label: 'Nora (English, female)', language: 'en', lang: 'en-us', gender: 'female' },
+    javier: { id: 'javier', label: 'Javier (Spanish, male)', language: 'es', lang: 'es', gender: 'male' },
+    valeria: { id: 'valeria', label: 'Valeria (Spanish, female)', language: 'es', lang: 'es', gender: 'female' }
   };
   const voiceList = function (ids) { return ids.map(function (id) { return Object.assign({}, voices[id]); }); };
   return {
-    defaults: { language: 'en', voice: 'Mia', lang: 'en-us' },
+    defaults: { language: 'en', voice: 'arthur', lang: 'en-us' },
     voices: Object.keys(voices).map(function (id) { return Object.assign({}, voices[id]); }),
     packs: [
-      { code: 'en', label: 'English', voices: voiceList(['Mia', 'Chloe', 'Milo', 'Dean']), default_voice: 'Mia', tts_lang: 'en-us', tts_available: true, note: 'In-browser TinyASR transcription and Xiaomi MiMo cloud voice.' },
-      { code: 'hi', label: 'Hindi', voices: voiceList(['Chloe', 'Milo']), default_voice: 'Chloe', tts_lang: 'hi', tts_available: true, note: 'In-browser TinyASR transcription and Xiaomi MiMo cloud voice (English-capable voice presets).' },
-      { code: 'mr', label: 'Marathi', voices: voiceList(['Chloe', 'Milo']), default_voice: 'Chloe', tts_lang: 'hi', tts_available: true, note: 'In-browser TinyASR transcription and Xiaomi MiMo cloud voice (English-capable voice presets).' },
-      { code: 'es', label: 'Spanish', voices: [], default_voice: null, tts_lang: null, tts_available: false, note: 'No Spanish voice preset yet; replies use the English cloud voice fallback.' }
+      { code: 'en', label: 'English', voices: voiceList(['arthur', 'nora']), default_voice: 'arthur', tts_lang: 'en-us', tts_available: true, note: 'In-browser TinyASR WebAssembly transcription and NeuTTS Mini 1 voice.' },
+      { code: 'hi', label: 'Hindi', voices: [], default_voice: null, tts_lang: null, tts_available: false, note: 'In-browser TinyASR WebAssembly transcription; no on-device Hindi voice yet, so spoken replies use the English voice fallback.' },
+      { code: 'mr', label: 'Marathi', voices: [], default_voice: null, tts_lang: null, tts_available: false, note: 'In-browser TinyASR WebAssembly transcription; no on-device Marathi voice yet, so spoken replies use the English voice fallback.' },
+      { code: 'es', label: 'Spanish', voices: voiceList(['javier', 'valeria']), default_voice: 'javier', tts_lang: 'es', tts_available: true, note: 'In-browser TinyASR WebAssembly transcription and NeuTTS Mini 1 Spanish voice.' }
     ]
   };
 })();
@@ -19504,7 +19534,7 @@ function currentSpokenVoice(language) {
     if (defHit) return String(defHit.id);
   }
   const defaults = speechPacksData().defaults || {};
-  return String(defaults.voice || 'Mia');
+  return String(defaults.voice || 'arthur');
 }
 function voiceMetaParts(meta) {
   const id = String((meta && meta.id) || '');
@@ -19604,7 +19634,7 @@ function renderSettingsLanguageCard() {
   llActions.appendChild(llNote); card.appendChild(llActions);
   const voiceField = wsNode('label', 'weekly-field', 'Voice language');
   const voiceSel = document.createElement('select'); voiceSel.id = 'settingVoiceLanguage';
-  [['en', 'English'], ['hi', 'Hindi'], ['mr', 'Marathi'], ['es', 'Spanish (English voice)']].forEach(function (x) { const o = document.createElement('option'); o.value = x[0]; o.textContent = x[1]; voiceSel.appendChild(o); });
+  [['en', 'English'], ['hi', 'Hindi'], ['mr', 'Marathi'], ['es', 'Spanish']].forEach(function (x) { const o = document.createElement('option'); o.value = x[0]; o.textContent = x[1]; voiceSel.appendChild(o); });
   const curVoice = String((learnerProfile && (learnerProfile.voice_language || (learnerProfile.prefs && learnerProfile.prefs.voice_language))) || 'en');
   voiceSel.value = ['en', 'hi', 'mr', 'es'].indexOf(curVoice) >= 0 ? curVoice : 'en';
   voiceSel.addEventListener('change', function () {
@@ -24311,7 +24341,7 @@ function renderDataCard() {
 
   /* What leaves this server */
   const lv = dataBlock('What leaves this server');
-  lv.appendChild(wsNode('p', '', 'Documents, quiz data, exams, study plans and backups stay in this workspace. Speech recognition runs in your browser with TinyASR WebAssembly, so microphone audio stays on your device; spoken replies use Xiaomi MiMo TTS through DeepInfra, and replies go through Pi to the model chosen in Settings. Google sign-in protects the workspace when enabled.'));
+  lv.appendChild(wsNode('p', '', 'Documents, quiz data, exams, study plans and backups stay in this workspace. Speech recognition runs in your browser with TinyASR WebAssembly and spoken replies are synthesized in your browser with NeuTTS Mini 1 WebAssembly, so microphone audio stays on your device and reply text is not sent to any speech API; text replies go through Pi to the model chosen in Settings. Google sign-in protects the workspace when enabled.'));
   const ll = wsNode('ul', 'data-list');
   (Array.isArray(sum.leaves_mac) ? sum.leaves_mac : []).forEach(function (it) {
     const li = wsNode('li', '');
@@ -27130,7 +27160,7 @@ function renderHelpPage() {
   privacy.appendChild(uiPageIconTitle('shield', 'Your data and privacy'));
   privacy.appendChild(wsNode('p', 'pg-card-sub', 'A plain-language summary of what stays in your workspace and what leaves it when you use a cloud feature.'));
   ['Chats, sources, study aids, profile, memories and review history stay in your workspace PostgreSQL schema.',
-   'Voice transcription runs on-device in your browser with TinyASR WebAssembly, so microphone audio stays on your device. Reply text is sent to Xiaomi MiMo TTS through DeepInfra only when speech is synthesized.',
+   'Voice transcription runs on-device in your browser with TinyASR WebAssembly, so microphone audio stays on your device. Spoken replies are synthesized on-device in your browser with NeuTTS Mini 1 WebAssembly, so reply text is not sent to any speech API.',
    'Tutor turns and illustrations run through Pi with the language model plan selected in Settings.',
    'Google receives your sign-in identity when you use Google sign-in; Zivo adds no analytics or third-party tracking scripts.'
   ].forEach(function (line) { privacy.appendChild(wsNode('p', 'ui-muted', '· ' + line)); });
@@ -27144,9 +27174,9 @@ function renderHelpPage() {
   const helpCard = wsNode('section', 'pg-card');
   helpCard.appendChild(uiPageIconTitle('clock', 'Troubleshooting'));
   helpCard.appendChild(wsNode('p', 'pg-card-sub', 'Most interruptions have a simple fix. Nothing you have saved is lost when a service is briefly unavailable.'));
-  ['Voice transcription unavailable: check that your browser supports WebAssembly and allow the TinyASR model download, then try Check again above. Voice playback needs the server DeepInfra key.',
+  ['Voice unavailable: check that your browser supports WebAssembly and allow the TinyASR and NeuTTS Mini 1 model downloads, then try again. Background audiobook and audio lesson narration needs the server NeuTTS weights installed.',
    'A model is unavailable: open Settings > Language model and confirm the selected plan has a key configured.',
-   'Connection lost: Zivo needs a connection for new answers and cloud speech synthesis. Reopen Zivo once you are back online.',
+   'Connection lost: Zivo needs a connection for new answers from the language model. Reopen Zivo once you are back online.',
    'A page looks stale: refresh the page or open the command palette with Cmd/Ctrl+K to jump to a fresh view.'
   ].forEach(function (line) { helpCard.appendChild(wsNode('p', 'ui-muted', '· ' + line)); });
   const hacts = wsNode('div', 'today-actions');
@@ -28673,6 +28703,17 @@ if (initHistoryHash) {
 })();
 </script>
 <script src="/features/tinyasr_client.js"></script>
+<script>
+window.addEventListener('zivo-tts-status', function (ev) {
+  var d = ev && ev.detail;
+  if (!d) return;
+  if (d.state === 'ready') window.__zivoTtsReady = true;
+  if (d.state === 'loading' && !window.__zivoTtsLoadingToast) {
+    window.__zivoTtsLoadingToast = true;
+    try { toast('Loading the on-device voice (one-time ~80 MB download)…'); } catch (e) {}
+  }
+});
+</script>
 <script src="/features/loader.js"></script>
 </body>
 </html>

@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, Optional, Tuple
 
-import cloud_speech
+import local_tts
 import oral_recall
 import speakable
 import speech_packs
@@ -52,7 +52,7 @@ def normalize_tts_request(
     voice_req = speech_packs.resolve_voice(lang, voice)
     voice_id = str(voice_req.get("voice") or speech_packs.DEFAULT_VOICE)
     lang_tag = str(voice_req.get("lang") or speech_packs.DEFAULT_LANG)
-    effective_voice = cloud_speech.voice_for(voice_id, lang_tag)
+    effective_voice = local_tts.voice_for(voice_id, lang_tag)
     key = tts_cache.cache_key(cleaned, spd, voice=effective_voice)
     return {
         "text": cleaned,
@@ -114,7 +114,7 @@ def _synthesize_and_cache(req: Dict[str, Any]) -> Dict[str, Any]:
             return _from_cached(cached)
         spoken_text = speakable.to_spoken_text(text)
         spoken = spoken_text if spoken_text else text
-        audio_b64, secs, adur = cloud_speech.tts_synthesize(
+        audio_b64, secs, adur = local_tts.tts_synthesize(
             spoken, spd, voice=voice_id, lang=lang_tag
         )
         timing = None

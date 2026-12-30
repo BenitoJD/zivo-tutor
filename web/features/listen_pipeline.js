@@ -283,7 +283,8 @@
     return ttsAsyncSafe(payload)
       .then(function (res) {
         if (res && res.ok && res.data && res.data.audio_b64) {
-          return playAudioB64(res.data.audio_b64, { speed: Number(res.data.speed || opts.speed || 1) });
+          var rate = res.data.client ? Number(opts.speed || 1) : Number(res.data.speed || opts.speed || 1);
+          return playAudioB64(res.data.audio_b64, { speed: rate });
         }
         return speakWithBrowser(clean, opts.language || 'en');
       }).catch(function () { return speakWithBrowser(clean, opts.language || 'en'); });
@@ -903,9 +904,8 @@
       pipe.segments = texts.map(function (t, idx) { return { i: idx, text: t, start: null, end: null }; });
       updateListenTranscriptSegments(pipe);
     }
-    // Cloud MiMo latency makes sentence-by-sentence synthesis pause between every
-    // sentence; listen to one continuous whole-reply WAV and keep sentence segments
-    // only for captions, transcript seeking and TXT/SRT export.
+    // Listen to one continuous whole-reply WAV and keep sentence segments only
+    // for captions, transcript seeking and TXT/SRT export.
     await playListenItem(pipe, item, speed, token);
   }
 
@@ -2220,7 +2220,7 @@
   function currentSpokenVoiceSafe() {
     try { if (typeof currentSpokenVoice === 'function') { var v = currentSpokenVoice(currentVoiceLanguageSafe()); if (v) return v; } } catch (e) {}
     var chosen = document.querySelector('#setVoiceRow [data-voice-choice][aria-pressed="true"]');
-    return chosen ? String(chosen.dataset.voiceChoice || 'Mia') : 'Mia';
+    return chosen ? String(chosen.dataset.voiceChoice || 'arthur') : 'arthur';
   }
   var SAMPLE_TEXT = {
     en: 'Hello, this is how I sound when I read your study notes.',
@@ -2235,7 +2235,7 @@
     if (!voice) voice = currentSpokenVoiceSafe();
     return ttsAsyncSafe({ text: text, voice: voice, language: language, speed: 1 }).then(function (res) {
       if (res && res.ok && res.data && res.data.audio_b64) {
-        if (res.data.voice_fallback && language === 'es') toastMsg('Spanish uses the English fallback voice for now.');
+        if (res.data.voice_fallback) toastMsg('No on-device voice for that language yet; using the English voice.');
         return playAudioB64(res.data.audio_b64, { speed: 1 });
       }
       toastMsg('Voice sample is unavailable right now.');

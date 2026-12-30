@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Provider-agnostic speech and realtime voice-to-voice adapter contracts.
 
-Wraps Zivo's on-device TinyASR (local_asr, no ASR API) and cloud Xiaomi MiMo TTS
-(cloud_speech) behind clean AsrAdapter / TtsAdapter protocols and defines the
-bidirectional RealtimeVoiceAdapter contract for future native speech-to-speech
-backends.
+Wraps Zivo's on-device speech engines (TinyASR recognition in ``local_asr`` and
+NeuTTS Mini 1 synthesis in ``local_tts``; no speech APIs) behind clean
+AsrAdapter / TtsAdapter protocols and defines the bidirectional
+RealtimeVoiceAdapter contract for future native speech-to-speech backends.
 """
 from __future__ import annotations
 
@@ -156,14 +156,14 @@ class TinyAsrAdapter:
 DeepInfraAsrAdapter = TinyAsrAdapter
 
 
-class DeepInfraTtsAdapter:
-    name = "deepinfra"
+class NeuTtsAdapter:
+    name = "neutts"
     supports_word_timestamps = False
 
     def is_available(self) -> bool:
         try:
-            import cloud_speech
-            return bool(cloud_speech.tts_available())
+            import local_tts
+            return bool(local_tts.tts_available())
         except Exception:
             return False
 
@@ -171,28 +171,23 @@ class DeepInfraTtsAdapter:
         self,
         text: str,
         *,
-        voice: str = "af_heart",
+        voice: str = "arthur",
         speed: float = 1.0,
         language: Optional[str] = None,
         instruct: Optional[str] = None,
     ) -> TtsResult:
         import base64
-        import cloud_speech
-        kwargs: Dict[str, Any] = {"speed": speed, "voice": voice}
-        if instruct is not None:
-            kwargs["instruct"] = instruct
-        res = cloud_speech.synthesize_wav(text, **kwargs)
-        raw = res if isinstance(res, (bytes, bytearray)) else (
-            base64.b64decode(res.get("audio_b64") or "") if isinstance(res, dict) else b""
+        import local_tts
+        audio_b64, _secs, dur = local_tts.tts_synthesize(
+            text, speed=speed, voice=voice, lang=language,
         )
-        dur = float(res.get("duration") or 0.0) if isinstance(res, dict) else 0.0
         return TtsResult(
-            audio_bytes=bytes(raw),
+            audio_bytes=base64.b64decode(audio_b64),
             mime="audio/wav",
-            duration_sec=dur,
+            duration_sec=float(dur or 0.0),
             word_timings=[],
-            provider=cloud_speech.tts_provider(),
-            model=cloud_speech.tts_model(),
+            provider=local_tts.tts_provider(),
+            model=local_tts.tts_model(),
             supports_native_timestamps=False,
         )
 
@@ -207,7 +202,7 @@ class SpeechRouter:
         realtime: Optional[RealtimeVoiceAdapter] = None,
     ) -> None:
         self.asr: AsrAdapter = asr or TinyAsrAdapter()
-        self.tts: TtsAdapter = tts or DeepInfraTtsAdapter()
+        self.tts: TtsAdapter = tts or NeuTtsAdapter()
         self.realtime: Optional[RealtimeVoiceAdapter] = realtime
 
     def capabilities(self) -> Dict[str, Any]:

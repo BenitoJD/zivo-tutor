@@ -164,7 +164,7 @@ class NativeEtaDagTests(unittest.TestCase):
         book = {
             "id": 91,
             "mode": "verbatim",
-            "voice": "af_heart",
+            "voice": "arthur",
             "language": "en",
             "meta": {"tts_lang": "en"},
             "chapters": [

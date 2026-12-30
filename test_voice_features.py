@@ -95,7 +95,7 @@ class VoicePureTests(unittest.TestCase):
              mock.patch.object(tutor_app, 'tts_b64', side_effect=fake_tts):
             out = tutor_app.synthesize_cached('Compute $x^2$ now.', 1.0)
             self.assertEqual(calls[-1][0], 'Compute x squared now.')
-            self.assertEqual(out['key'], __import__('tts_cache').cache_key('Compute $x^2$ now.', 1.0, voice='Mia'))
+            self.assertEqual(out['key'], __import__('tts_cache').cache_key('Compute $x^2$ now.', 1.0, voice='arthur'))
             out2 = tutor_app.synthesize_cached('Plain sentence.', 1.0)
             self.assertEqual(calls[-1][0], 'Plain sentence.')
             self.assertFalse(out2.get('spoken_text_changed', False))

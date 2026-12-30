@@ -509,6 +509,11 @@
               };
               a.src = 'data:audio/wav;base64,' + b64;
               a.currentTime = 0;
+              try {
+                var clientRate = d && d.client ? clamp(isNaN(sp) || sp <= 0 ? 1 : sp, 0.5, 1.6) : 1;
+                a.preservesPitch = true; a.webkitPreservesPitch = true;
+                a.defaultPlaybackRate = clientRate; a.playbackRate = clientRate;
+              } catch (e) {}
               a.volume = (prefs && prefs.whisper_mode) ? 0.65 : 1;
               var p;
               try { p = a.play(); } catch (e) { p = Promise.reject(e); }

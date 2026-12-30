@@ -11,7 +11,7 @@ from unittest import mock
 
 os.environ['ZIVO_DATABASE_URL'] = 'postgresql:///zivo_ws_c'
 
-import cloud_speech
+import local_tts
 import feature_voice
 import history_db
 import tenant
@@ -70,9 +70,9 @@ class TtsPipelineTests(unittest.TestCase):
     def _fake_synth(self, calls, cached_only=False):
         def fake(text, speed=1.0, **kwargs):
             calls.append((text, speed, kwargs))
-            voice = kwargs.get('voice') or 'Mia'
+            voice = kwargs.get('voice') or 'arthur'
             lang = kwargs.get('lang') or 'en-us'
-            effective = cloud_speech.voice_for(voice, lang)
+            effective = local_tts.voice_for(voice, lang)
             key = tts_cache.cache_key(text, speed, voice=effective)
             prior = tts_cache.get_cached(key)
             if prior:

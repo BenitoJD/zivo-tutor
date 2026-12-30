@@ -62,8 +62,8 @@ import learner_style
 import study_kit
 import backup_kit
 import voice_commands
-import cloud_speech
 import local_asr
+import local_tts
 import speech_timing
 import llm_models
 import flags
@@ -202,15 +202,15 @@ def _emit_security_headers(handler, frame_options='DENY'):
         except Exception:
             pass
 ASR_PROVIDER = 'tinyasr'
-TTS_PROVIDER = 'deepinfra'
+TTS_PROVIDER = 'neutts'
 print('[speech] ASR provider=tinyasr model=%s status=%s' % (
     local_asr.asr_model(), 'ready' if local_asr.asr_available() else (local_asr.unavailable_reason() or 'missing')), flush=True)
-print('[speech] TTS provider=deepinfra model=%s key=%s' % (
-    cloud_speech.tts_model(), 'set' if cloud_speech.api_key() else 'missing'), flush=True)
+print('[speech] TTS provider=neutts model=%s status=%s' % (
+    local_tts.tts_model(), 'ready' if local_tts.tts_available() else (local_tts.unavailable_reason() or 'missing')), flush=True)
 if not local_asr.asr_available():
     print('[speech] WARN local TinyASR is not ready; voice transcription is unavailable', flush=True)
-if not cloud_speech.api_key():
-    print('[speech] WARN DEEPINFRA_API_KEY is not set; speech synthesis is unavailable', flush=True)
+if not local_tts.tts_available():
+    print('[speech] WARN on-device NeuTTS is not ready; server speech synthesis is unavailable', flush=True)
 
 # Pi is the only LLM runtime. There are no direct provider HTTP calls in Zivo:
 # every tutor turn is a Pi RPC session and every refined diagram is a Pi illustrator run.
@@ -978,14 +978,14 @@ def tts_b64(text, speed=VOICE_SPEED_DEFAULT, voice=None, lang=None):
     spd = clean_voice_speed(speed)
     voice_id = str(voice or speech_packs.DEFAULT_VOICE)
     lang_tag = str(lang or speech_packs.DEFAULT_LANG)
-    audio_b64, secs, adur = cloud_speech.tts_synthesize(text, spd, voice=voice_id, lang=lang_tag)
-    print('[tts] provider=deepinfra model=%s voice=%s chars=%d secs=%.2f audio=%.2fs' % (
-        cloud_speech.tts_model(), cloud_speech.voice_for(voice_id, lang_tag), len(text), secs, adur), flush=True)
+    audio_b64, secs, adur = local_tts.tts_synthesize(text, spd, voice=voice_id, lang=lang_tag)
+    print('[tts] provider=neutts model=%s voice=%s chars=%d secs=%.2f audio=%.2fs' % (
+        local_tts.tts_model(), local_tts.voice_for(voice_id, lang_tag), len(text), secs, adur), flush=True)
     return audio_b64, secs, adur
 
 
 def synthesize_cached(text, speed=VOICE_SPEED_DEFAULT, *, allow_cache=True, voice=None, lang=None):
-    """Synthesize through the cloud TTS API with the persistent WAV cache.
+    """Synthesize through the on-device TTS engine with the persistent WAV cache.
 
     Default calls use positional tts_b64(text, speed) so test mocks keep
     working; an opt-in voice/language pack passes them as extra args and keys
@@ -994,7 +994,7 @@ def synthesize_cached(text, speed=VOICE_SPEED_DEFAULT, *, allow_cache=True, voic
     spd = clean_voice_speed(speed)
     voice_id = str(voice or speech_packs.DEFAULT_VOICE)
     lang_tag = str(lang or speech_packs.DEFAULT_LANG)
-    effective_voice = cloud_speech.voice_for(voice_id, lang_tag)
+    effective_voice = local_tts.voice_for(voice_id, lang_tag)
     key = tts_cache.cache_key(text, spd, voice=effective_voice)
     cached = tts_cache.get_cached(key) if allow_cache else None
     if cached:
@@ -1002,7 +1002,7 @@ def synthesize_cached(text, speed=VOICE_SPEED_DEFAULT, *, allow_cache=True, voic
         if cached_timing is not None and cached_timing.get('schema') != speech_timing.SCHEMA:
             cached_timing = None
         if cached_timing is None and tts_cache.is_wav_b64(cached.get('audio_b64')):
-            # Upgrade older cached MiMo WAVs (synthesized before audio alignment existed)
+            # Upgrade older cached WAVs (synthesized before audio alignment existed)
             # with word timing the first time they are replayed.
             cached_timing = speech_timing.build_timing(
                 text, cached.get('audio_b64'),
@@ -1036,7 +1036,7 @@ def synthesize_cached(text, speed=VOICE_SPEED_DEFAULT, *, allow_cache=True, voic
 
 
 def synthesize_streamed_reply(text, speed=VOICE_SPEED_DEFAULT, *, prefetched=None, voice=None, lang=None):
-    """Cloud TTS is single-shot: synthesize the whole reply via synthesize_cached."""
+    """TTS is single-shot: synthesize the whole reply via synthesize_cached."""
     spd = clean_voice_speed(speed)
     voice_id = str(voice or speech_packs.DEFAULT_VOICE)
     lang_tag = str(lang or speech_packs.DEFAULT_LANG)
@@ -1505,7 +1505,7 @@ def readiness_snapshot():
     except Exception:
         asr_ok = False
     try:
-        tts_ok = cloud_speech.tts_available()
+        tts_ok = local_tts.tts_available()
     except Exception:
         tts_ok = False
     try:
@@ -3597,6 +3597,37 @@ class H(BaseHTTPRequestHandler):
             if ctype is None:
                 self._send(404, {'ok':False,'error':'not found'}); return True
             self._serve_web_file(target, ctype, cache='public, max-age=86400'); return True
+        if path.startswith('/vendor/neutts/'):
+            rel = unquote(path[len('/vendor/neutts/'):])
+            if '\x00' in rel or '\\' in rel or '..' in rel:
+                self._send(404, {'ok':False,'error':'not found'}); return True
+            parts = [part for part in rel.split('/') if part not in ('', '.')]
+            if not parts or any(part == '..' for part in parts):
+                self._send(404, {'ok':False,'error':'not found'}); return True
+            if parts[0] == 'models':
+                # NeuTTS Mini 1 Q8_0 weights served to the browser engine (and shared
+                # with the server-side local_tts batch engine). Downloaded by
+                # scripts/setup_neutts.sh into git-ignored vendor/neutts/models.
+                if len(parts) != 2 or parts[1] not in ('neutts-backbone-q8_0.gguf', 'neutts-decoder-q8_0.gguf'):
+                    self._send(404, {'ok':False,'error':'not found'}); return True
+                root_m = (ROOT / 'vendor' / 'neutts' / 'models').resolve()
+                target = root_m.joinpath(parts[1]).resolve()
+                if root_m not in target.parents or not target.is_file():
+                    self._send(404, {'ok':False,'error':'not found'}); return True
+                self._serve_binary_file(target, 'application/octet-stream', cache='public, max-age=31536000, immutable'); return True
+            ext = os.path.splitext(parts[-1])[1].lower()
+            ctype = {'.mjs': 'application/javascript; charset=utf-8', '.js': 'application/javascript; charset=utf-8',
+                     '.wasm': 'application/wasm', '.json': 'application/json; charset=utf-8',
+                     '.txt': 'text/plain; charset=utf-8', '.mtv': 'application/octet-stream'}.get(ext)
+            if ctype is None:
+                self._send(404, {'ok':False,'error':'not found'}); return True
+            root_n = (ROOT / 'web' / 'vendor' / 'neutts').resolve()
+            target = root_n.joinpath(*parts).resolve()
+            if root_n not in target.parents or not target.is_file():
+                self._send(404, {'ok':False,'error':'not found'}); return True
+            if ext == '.wasm':
+                self._serve_binary_file(target, ctype, cache='public, max-age=3600'); return True
+            self._serve_web_file(target, ctype, cache='public, max-age=86400'); return True
         return False
 
     def _serve_site_route(self, path):
@@ -5470,7 +5501,7 @@ class H(BaseHTTPRequestHandler):
                         'latest': backups[0] if backups else None},
             'retention': retention,
             'leaves_mac': [
-                {'what': 'In-browser speech recognition (TinyASR WebAssembly) and cloud speech synthesis (DeepInfra Xiaomi MiMo TTS)', 'when': 'live and recorded voice is transcribed inside your browser so microphone audio stays on your device; uploaded audio lessons are transcribed locally on the server with TinyASR; reply text goes to DeepInfra only when spoken audio is synthesized'},
+                {'what': 'In-browser speech recognition (TinyASR WebAssembly) and in-browser speech synthesis (NeuTTS Mini 1 WebAssembly)', 'when': 'live and recorded voice is transcribed inside your browser so microphone audio stays on your device; uploaded audio lessons are transcribed locally on the server with TinyASR; spoken replies are synthesized on your device in the browser, so reply text is not sent to any speech API; background audiobook and audio lesson narration is synthesized on the Zivo server'},
                 {'what': 'Pi tutor, writing/quiz/hint and diagram model calls', 'when': 'when you ask Zivo, run a writing review, generate study aids or diagrams; the text needed for the task goes to the selected LLM provider'},
                 {'what': 'Web research pages', 'when': 'only when Pi chooses the web_research tool for a question'},
                 {'what': 'Google sign-in', 'when': 'only when you choose Sign in with Google; Google verifies your identity and returns your email and profile'},
@@ -5815,6 +5846,42 @@ class H(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             pass
 
+    def _serve_binary_file(self, file_path, ctype, *, cache='no-cache'):
+        """Stream a binary file with ETag revalidation (engine WASM and GGUF weights)."""
+        p = Path(file_path)
+        try:
+            st = p.stat()
+            if not p.is_file():
+                raise OSError('not a file')
+        except OSError:
+            self._send(404, {'ok':False,'error':'not found'}); return
+        etag = '"%x-%x"' % (int(st.st_size), int(st.st_mtime_ns))
+        inm = str(self.headers.get('If-None-Match') or '') if getattr(self, 'headers', None) is not None else ''
+        if _etag_matches(inm, etag):
+            self.send_response(304)
+            self.send_header('ETag', etag)
+            self.send_header('Cache-Control', cache)
+            _emit_security_headers(self)
+            self.end_headers(); return
+        self.send_response(200)
+        self.send_header('Content-Type', ctype)
+        self.send_header('Content-Length', str(st.st_size))
+        self.send_header('ETag', etag)
+        self.send_header('Cache-Control', cache)
+        _emit_security_headers(self)
+        self.end_headers()
+        remaining = int(st.st_size)
+        try:
+            with open(p, 'rb') as fh:
+                while remaining > 0:
+                    chunk = fh.read(min(256 * 1024, remaining))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    remaining -= len(chunk)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
     def _serve_web_file(self, file_path, ctype, *, cache='no-cache', extra_headers=None, status=200):
         p = Path(file_path)
         if not p.is_file():
@@ -5949,7 +6016,7 @@ class H(BaseHTTPRequestHandler):
         if path in WEB_PUBLIC_ASSET_PATHS:
             return True
         if path.startswith('/features/') or path.startswith('/site/') or path.startswith('/locales/') \
-                or path.startswith('/icons/') or path.startswith('/vendor/katex/'):
+                or path.startswith('/icons/') or path.startswith('/vendor/katex/') or path.startswith('/vendor/neutts/'):
             return True
         if path == '/api/tinyasr/asset':
             return True
@@ -6416,7 +6483,7 @@ class H(BaseHTTPRequestHandler):
         elif path == '/api/health':
             if google_auth.enabled() and _auth_user is None:
                 self._send(200, {'ok': True, 'mode': 'tutor', 'llm_runner': 'pi', 'auth_required': True,
-                                 'asr': local_asr.asr_label(), 'tts': cloud_speech.tts_label(),
+                                 'asr': local_asr.asr_label(), 'tts': local_tts.tts_label(),
                                  'speech_providers': {'asr': ASR_PROVIDER, 'tts': TTS_PROVIDER}})
                 return
             try:
@@ -6443,7 +6510,7 @@ class H(BaseHTTPRequestHandler):
                 }
             except Exception as _agi_err:
                 _agi_status = {'ok': False, 'error': str(_agi_err)[:120]}
-            self._send(200, {'ok':True,'mode':'tutor','eta_async':True,'llm':llm_models.active_selection()['model'],'llm_provider':llm_models.active_selection()['provider'],'llm_plan':llm_models.active_selection()['plan'],'llm_options':llm_models.options(),'llm_runner':'pi','reasoning':'smart-auto','reasoning_levels':list(EFFORT_LEVELS),'reasoning_modes':['auto'] + list(EFFORT_LEVELS),'asr':local_asr.asr_label(),'live_listening':_live_ready,'live_asr':'tinyasr-streaming','tts':cloud_speech.tts_label(),'speech_providers':{'asr':ASR_PROVIDER,'tts':TTS_PROVIDER},'uploads':True,'code_review':True,'code_verify':{'gate':flags.flag('ZIVO_VERIFY_GATE', True),'fix':flags.flag('ZIVO_VERIFY_FIX', True),'live':flags.flag('ZIVO_VERIFY_LIVE', True),'static_only':True},'agi_readiness':_agi_status,'review_queue':True,'voice_speed':{'default':VOICE_SPEED_DEFAULT,'min':VOICE_SPEED_MIN,'max':VOICE_SPEED_MAX,'key':'zivo-voice-speed'},'writing_coach':{'available':pi_writing_available(),'max_messages':writing_coach.MAX_MESSAGES,'max_chars':writing_coach.MAX_TOTAL_CHARS,'prompt_version':writing_coach.PROMPT_VERSION},'pi_diagram':pi_available(),'pi_tutor':pi_tutor_available(),'pi_hint':pi_hint_available(),'pi_quiz_pack':pi_quiz_pack_available(),'pi_selection':pi_selection_available(),'pi_notes':pi_notes_available(),'pi_diagrams':pi_diagrams_available(),'saved_selections':True,'web_research': flags.flag('ZIVO_WEB_RESEARCH', True),'document_search':'bm25-on-demand','compaction': compaction_settings(),'warm_pool': warm_pool_status(),'speech_packs': speech_packs.capabilities(),'locales': list(learner_style.UI_LANGUAGES),'translit': True,'vocab_notebook': True,'history': True, 'database': history_db.health(), 'documents': _doc_health, 'tts_cache': tts_cache.cache_stats(), 'personas': list(learner_style.PERSONA_KEYS), 'cache':_pi_cache_view(),'pi_cache': pi_cache_snapshot()})
+            self._send(200, {'ok':True,'mode':'tutor','eta_async':True,'llm':llm_models.active_selection()['model'],'llm_provider':llm_models.active_selection()['provider'],'llm_plan':llm_models.active_selection()['plan'],'llm_options':llm_models.options(),'llm_runner':'pi','reasoning':'smart-auto','reasoning_levels':list(EFFORT_LEVELS),'reasoning_modes':['auto'] + list(EFFORT_LEVELS),'asr':local_asr.asr_label(),'live_listening':_live_ready,'live_asr':'tinyasr-streaming','tts':local_tts.tts_label(),'speech_providers':{'asr':ASR_PROVIDER,'tts':TTS_PROVIDER},'uploads':True,'code_review':True,'code_verify':{'gate':flags.flag('ZIVO_VERIFY_GATE', True),'fix':flags.flag('ZIVO_VERIFY_FIX', True),'live':flags.flag('ZIVO_VERIFY_LIVE', True),'static_only':True},'agi_readiness':_agi_status,'review_queue':True,'voice_speed':{'default':VOICE_SPEED_DEFAULT,'min':VOICE_SPEED_MIN,'max':VOICE_SPEED_MAX,'key':'zivo-voice-speed'},'writing_coach':{'available':pi_writing_available(),'max_messages':writing_coach.MAX_MESSAGES,'max_chars':writing_coach.MAX_TOTAL_CHARS,'prompt_version':writing_coach.PROMPT_VERSION},'pi_diagram':pi_available(),'pi_tutor':pi_tutor_available(),'pi_hint':pi_hint_available(),'pi_quiz_pack':pi_quiz_pack_available(),'pi_selection':pi_selection_available(),'pi_notes':pi_notes_available(),'pi_diagrams':pi_diagrams_available(),'saved_selections':True,'web_research': flags.flag('ZIVO_WEB_RESEARCH', True),'document_search':'bm25-on-demand','compaction': compaction_settings(),'warm_pool': warm_pool_status(),'speech_packs': speech_packs.capabilities(),'locales': list(learner_style.UI_LANGUAGES),'translit': True,'vocab_notebook': True,'history': True, 'database': history_db.health(), 'documents': _doc_health, 'tts_cache': tts_cache.cache_stats(), 'personas': list(learner_style.PERSONA_KEYS), 'cache':_pi_cache_view(),'pi_cache': pi_cache_snapshot()})
         elif path == '/api/sessions':
             self.api_sessions()
         elif path.startswith('/api/sessions/'):
@@ -9521,10 +9588,31 @@ class H(BaseHTTPRequestHandler):
         audio, tts_sec, adur = None, 0.0, 0.0
         sentence_mode = data.get('speak') == 'sentences' or data.get('speak') is True
         _tts_job = None
+        client_tts = bool(data.get('client_tts'))
         if data.get('speak') is True or sentence_mode:
             _tts_target = reply
             _tts_quota = {'ok': True}
-            if sentence_mode:
+            if client_tts:
+                # Live speech is synthesized locally in the browser (NeuTTS Mini 1 WASM).
+                # The server only prepares display sentence segments and charges the quota.
+                try:
+                    _sentence_list = tts_cache.split_sentences(reply) or ([reply] if str(reply or '').strip() else [])
+                except Exception:
+                    _sentence_list = [str(reply or '')]
+                speech_segments = [{'i': _i, 'text': _s} for _i, _s in enumerate(_sentence_list) if str(_s or '').strip()]
+                speech_part = 0
+                speech_more = len(speech_segments) > 1
+                _tts_target = reply if speech_segments else ''
+                if not _tts_target:
+                    tts_error = 'Voice unavailable'
+                else:
+                    _tts_quota = _quota_ok_for(self, 'tts_chars', max(1, len(reply)))
+                    if not _tts_quota.get('ok'):
+                        tts_error = _tts_quota.get('error') or 'Daily voice limit reached'
+                        speech_segments = None; speech_more = False; speech_part = None
+                    else:
+                        voice_speed = 1.0  # browser playbackRate applies the learner's speed to 1x client audio
+            elif sentence_mode:
                 try:
                     _sentence_list = tts_cache.split_sentences(reply) or ([reply] if str(reply or '').strip() else [])
                 except Exception:
@@ -9541,10 +9629,11 @@ class H(BaseHTTPRequestHandler):
                     _tts_quota = _quota_ok_for(self, 'tts_chars', max(1, len(_first_sentence)))
             else:
                 _tts_quota = _quota_ok_for(self, 'tts_chars', max(1, len(reply)))
-            if _tts_target and not _tts_quota.get('ok'):
-                tts_error = _tts_quota.get('error') or 'Daily voice limit reached'
-            elif _tts_target:
-                _tts_job = {'text': _tts_target, 'voice': _voice_cfg['voice'], 'lang': _voice_cfg['lang'], 'sentence_mode': sentence_mode}
+            if not client_tts:
+                if _tts_target and not _tts_quota.get('ok'):
+                    tts_error = _tts_quota.get('error') or 'Daily voice limit reached'
+                elif _tts_target:
+                    _tts_job = {'text': _tts_target, 'voice': _voice_cfg['voice'], 'lang': _voice_cfg['lang'], 'sentence_mode': sentence_mode}
         # Persist the turn in Postgres before queueing the async illustrator, so the
         # assistant message id is available for the final SVG update and history.
         assistant_message_id = None; user_message_id = None; session_title = None; new_review_items = []

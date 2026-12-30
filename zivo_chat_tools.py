@@ -25,7 +25,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import audio_lessons
 import audiobooks
-import cloud_speech
+import local_tts
 import diagram_harness
 import diagrams_studio
 import history_db
@@ -101,7 +101,7 @@ def _safe_int(value: Any) -> Optional[int]:
 def _capabilities() -> Dict[str, bool]:
     tts_ok = False
     try:
-        tts_ok = bool(cloud_speech.tts_available())
+        tts_ok = bool(local_tts.tts_available())
     except Exception:
         tts_ok = False
     notes_ok = False
@@ -657,8 +657,8 @@ def _exec_create_audiobook(item: Dict[str, Any], atts: List[Dict[str, Any]], doc
     if is_guest:
         return _fail("create_audiobook", "Sign in with Google to create audiobooks.", title="Audiobook", page="audiobooks")
     try:
-        if not cloud_speech.tts_available():
-            return _fail("create_audiobook", "Audiobook narration is unavailable right now because speech synthesis (DEEPINFRA_API_KEY) is not configured on this server.",
+        if not local_tts.tts_available():
+            return _fail("create_audiobook", "Audiobook narration is unavailable right now because on-device speech synthesis is unavailable on this server.",
                          title="Audiobook", page="audiobooks")
     except Exception:
         return _fail("create_audiobook", "Speech synthesis is unavailable right now.", title="Audiobook", page="audiobooks")
@@ -731,8 +731,8 @@ def _exec_create_audio_lesson(item: Dict[str, Any], atts: List[Dict[str, Any]], 
     if is_guest:
         return _fail("create_audio_lesson", "Sign in with Google to create audio lessons.", title="Audio lesson", page="audiobooks")
     try:
-        if not cloud_speech.tts_available():
-            return _fail("create_audio_lesson", "Audio lessons are unavailable right now because speech synthesis (DEEPINFRA_API_KEY) is not configured on this server.",
+        if not local_tts.tts_available():
+            return _fail("create_audio_lesson", "Audio lessons are unavailable right now because on-device speech synthesis is unavailable on this server.",
                          title="Audio lesson", page="audiobooks")
     except Exception:
         return _fail("create_audio_lesson", "Speech synthesis is unavailable right now.", title="Audio lesson", page="audiobooks")
@@ -1259,8 +1259,8 @@ def _exec_manage_item(item: Dict[str, Any], *, is_guest: bool) -> Dict[str, Any]
                         "summary": "Audiobook is already ready.", "id": item_id, "page": "audiobooks",
                         "action_label": "Open Audiobooks", "status": "ready"}
             try:
-                if not cloud_speech.tts_available():
-                    return _fail("manage_item", "Audiobook narration is unavailable right now because speech synthesis (DEEPINFRA_API_KEY) is not configured on this server.",
+                if not local_tts.tts_available():
+                    return _fail("manage_item", "Audiobook narration is unavailable right now because on-device speech synthesis is unavailable on this server.",
                                  title="Audiobook", page="audiobooks")
             except Exception:
                 return _fail("manage_item", "Speech synthesis is unavailable right now.", title="Audiobook", page="audiobooks")
@@ -1301,8 +1301,8 @@ def _exec_manage_item(item: Dict[str, Any], *, is_guest: bool) -> Dict[str, Any]
             if not existing:
                 return _fail("manage_item", "Audio lesson not found.", page="audiobooks")
             try:
-                if not cloud_speech.tts_available():
-                    return _fail("manage_item", "Audio lessons are unavailable right now because speech synthesis (DEEPINFRA_API_KEY) is not configured on this server.",
+                if not local_tts.tts_available():
+                    return _fail("manage_item", "Audio lessons are unavailable right now because on-device speech synthesis is unavailable on this server.",
                                  title=existing.get("title") or "Audio lesson", page="audiobooks")
             except Exception:
                 return _fail("manage_item", "Speech synthesis is unavailable right now.", title="Audio lesson", page="audiobooks")

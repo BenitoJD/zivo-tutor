@@ -148,7 +148,7 @@ class ExecuteActionsTests(unittest.TestCase):
 
 
     def test_audio_tools_fail_honestly_when_tts_unavailable(self):
-        with mock.patch.object(zivo_chat_tools.cloud_speech, "tts_available", return_value=False):
+        with mock.patch.object(zivo_chat_tools.local_tts, "tts_available", return_value=False):
             res = zivo_chat_tools.execute_actions([
                 {"type": "create_audiobook", "document_id": "latest"},
                 {"type": "create_audio_lesson", "document_id": "latest"},
@@ -156,7 +156,7 @@ class ExecuteActionsTests(unittest.TestCase):
         self.assertEqual(len(res), 2)
         for r in res:
             self.assertFalse(r["ok"])
-            self.assertIn("DEEPINFRA_API_KEY", r["error"])
+            self.assertIn("speech synthesis is unavailable", r["error"])
 
     def test_error_isolation_and_valid_actions(self):
         atts = [{"document_id": "doc_9999", "filename": "Notes.pdf", "format": "pdf", "text": "Quantum tunneling lets particles pass through barriers. " * 3}]
@@ -217,16 +217,16 @@ class ExecuteActionsTests(unittest.TestCase):
 
         failed_book = {"id": 4, "title": "Failed Book", "status": "failed", "job_id": ""}
         with mock.patch.object(zivo_chat_tools.audiobooks, "get_book", return_value=failed_book), \
-             mock.patch.object(zivo_chat_tools.cloud_speech, "tts_available", return_value=False):
+             mock.patch.object(zivo_chat_tools.local_tts, "tts_available", return_value=False):
             res_no_tts = zivo_chat_tools.execute_actions(
                 [{"type": "manage_item", "target": "audiobook", "action": "retry", "id": 4}],
                 sid="s1", is_guest=False,
             )
         self.assertFalse(res_no_tts[0]["ok"])
-        self.assertIn("DEEPINFRA_API_KEY", res_no_tts[0]["error"])
+        self.assertIn("speech synthesis is unavailable", res_no_tts[0]["error"])
 
         with mock.patch.object(zivo_chat_tools.audiobooks, "get_book", return_value=failed_book), \
-             mock.patch.object(zivo_chat_tools.cloud_speech, "tts_available", return_value=True), \
+             mock.patch.object(zivo_chat_tools.local_tts, "tts_available", return_value=True), \
              mock.patch.object(zivo_chat_tools.audiobooks, "reset_for_retry", return_value={**failed_book, "status": "queued"}), \
              mock.patch.object(zivo_chat_tools.audiobooks, "start_job_for_book", return_value={"id": "job_retry_1"}) as start_job:
             res_retry = zivo_chat_tools.execute_actions(

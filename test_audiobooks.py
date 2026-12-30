@@ -452,7 +452,7 @@ class AudiobookLibraryTests(unittest.TestCase):
             text = ("## First chapter\n\n" + _book_text("First") + "\n\n## Second chapter\n\n" + _book_text("Second"))
         h = self._json_post("/api/audiobooks", {
             "source_kind": "text", "text": text, "title": title, "mode": mode,
-            "language": "en", "voice": "Mia",
+            "language": "en", "voice": "arthur",
         }, tts=tts)
         self.assertEqual(h.sent[0], 202, h.sent)
         self.assertTrue(h.sent[1]["ok"])
@@ -600,7 +600,7 @@ class AudiobookLibraryTests(unittest.TestCase):
         with mock.patch.object(audiobooks, "study_architect", side_effect=fake_study):
             h = self._json_post("/api/audiobooks", {
                 "source_kind": "text", "text": "Water evaporates, condenses and falls as rain. " * 8,
-                "title": "Study book", "mode": "study", "language": "en", "voice": "Mia",
+                "title": "Study book", "mode": "study", "language": "en", "voice": "arthur",
             })
             self.assertEqual(h.sent[0], 202)
             book = h.sent[1]["book"]
@@ -695,7 +695,7 @@ class AudiobookLibraryTests(unittest.TestCase):
 
     def test_upload_raw_and_document_sources(self):
         raw = ("A plain text book about the water cycle. Water evaporates and falls as rain again. " * 5).encode("utf-8")
-        h = FakeHandler("/api/audiobooks/upload?filename=water_book.txt&mime=text/plain&mode=verbatim&language=en&voice=Mia",
+        h = FakeHandler("/api/audiobooks/upload?filename=water_book.txt&mime=text/plain&mode=verbatim&language=en&voice=arthur",
                         headers={"Content-Length": str(len(raw)), "Content-Type": "text/plain"}, body=raw)
         with mock.patch.object(feature_audiobooks, "tts_available", return_value=True):
             self.assertTrue(feature_audiobooks.handle_post_raw(h, "/api/audiobooks/upload"))

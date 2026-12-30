@@ -52,13 +52,10 @@ def _fake_transcribe(pcm, **_kw):
 
 class CloudLiveListeningTests(unittest.TestCase):
     def setUp(self):
-        self.env_patch = mock.patch.dict(os.environ, {'DEEPINFRA_API_KEY': 'test-key'})
-        self.env_patch.start()
         self.asr_avail = mock.patch.object(local_asr, 'asr_available', return_value=True)
         self.asr_avail.start()
 
     def tearDown(self):
-        self.env_patch.stop()
         self.asr_avail.stop()
         with tutor_app.LISTEN_LOCK:
             items = list(tutor_app.listen_streams.values())

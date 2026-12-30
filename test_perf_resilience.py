@@ -44,7 +44,7 @@ class ReadinessAndCompressionTests(unittest.TestCase):
              mock.patch.object(tutor_app, 'pi_quiz_pack_available', return_value=False), \
              mock.patch.object(tutor_app, 'pi_writing_available', return_value=False), \
              mock.patch.object(tutor_app.local_asr, 'asr_available', return_value=True), \
-             mock.patch.object(tutor_app.cloud_speech, 'tts_available', return_value=True), \
+             mock.patch.object(tutor_app.local_tts, 'tts_available', return_value=True), \
              mock.patch.dict(os.environ, {'ZIVO_WEB_RESEARCH': '0'}):
             snap = tutor_app.readiness_snapshot()
             self.assertFalse(snap['ready'])
@@ -68,7 +68,7 @@ class ReadinessAndCompressionTests(unittest.TestCase):
              mock.patch.object(tutor_app, 'pi_quiz_pack_available', return_value=True), \
              mock.patch.object(tutor_app, 'pi_writing_available', return_value=True), \
              mock.patch.object(tutor_app.local_asr, 'asr_available', return_value=True), \
-             mock.patch.object(tutor_app.cloud_speech, 'tts_available', return_value=True), \
+             mock.patch.object(tutor_app.local_tts, 'tts_available', return_value=True), \
              mock.patch.dict(os.environ, {'ZIVO_WEB_RESEARCH': '1', 'ZIVO_PI_DIAGRAM': '1'}):
             h2 = _Handler()
             tutor_app.H.api_ready(h2)

@@ -413,6 +413,7 @@ seeded.assistant; id.doc1 = seeded.doc1; id.doc2 = seeded.doc2; id.goal = seeded
   // ── 11. Listen queue (mocked /api/tts for deterministic playback) ────
   await ev(`(() => {
     window.__qaRealFetch = window.fetch;
+    window.__ZIVO_DISABLE_CLIENT_TTS__ = true;
     const wav = (() => { const n = 64000; const buf = new ArrayBuffer(44 + n); const dv = new DataView(buf); const w = (o, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
       w(0, 'RIFF'); dv.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true); dv.setUint32(24, 16000, true); dv.setUint32(28, 32000, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true); w(36, 'data'); dv.setUint32(40, n, true); let bin = ''; const u8 = new Uint8Array(buf); for (let i = 0; i < u8.length; i++) bin += String.fromCharCode(u8[i]); return btoa(bin); })();
     window.__ttsCalls = [];
@@ -431,7 +432,7 @@ seeded.assistant; id.doc1 = seeded.doc1; id.doc2 = seeded.doc2; id.goal = seeded
   const listenNext = await ev("({ state: ZivoListen.state(), count: document.getElementById('listenCount').textContent })");
   await ev("document.getElementById('listenClose').click()"); await sleep(160);
   const listenClosed = await ev("({ hidden: document.getElementById('listenBar').hidden, cls: document.body.classList.contains('has-listen-bar'), count: ZivoListen.state().count, playing: ZivoListen.state().playing })");
-  await ev("window.fetch = window.__qaRealFetch;");
+  await ev("window.fetch = window.__qaRealFetch; window.__ZIVO_DISABLE_CLIENT_TTS__ = false;");
   check('Listen plays a reply through the cached TTS endpoint, shows a read-along caption and queue bar, supports pause/resume, queue add, next item and close',
     listenPlaying && listen0.barHidden === false && /density/i.test(listen0.title || '') && listen0.count === '1 of 1' && /Density compares mass to volume/.test(listen0.caption || '') && listen0.play === 'Pause' && listen0.calls.length >= 1 && /message_id=/.test(listen0.calls[0]) &&
     listen0.paused.playing === false && listen0.paused.paused === true && listen0.paused.label === 'Resume' && listenResumed.s.playing === true && listenResumed.label === 'Pause' && listenQueue.state.count === 2 && listenQueue.count === '1 of 2' && listenNext.state.count === 2 && listenNext.count === '2 of 2' && listenNext.state.index === 1 &&

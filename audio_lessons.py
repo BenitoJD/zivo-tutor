@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Audio lessons: deterministic lesson script builder, validator, segment builder
-and background cloud TTS synthesis persisted in audio_lessons.
+and background on-device NeuTTS Mini 1 synthesis persisted in audio_lessons.
 
 No direct LLM provider calls happen here. The script is built deterministically
 from the source text (and validated against strict JSON bounds). Synthesis uses
@@ -15,7 +15,7 @@ import re
 import threading
 from typing import Any, Dict, List, Optional, Tuple
 
-import cloud_speech
+import local_tts
 import speech_packs
 
 MIN_CHAPTERS = 3
@@ -342,7 +342,10 @@ def default_voices(language: Any = "en") -> Tuple[str, str]:
     pack = speech_packs.PACKS.get(lang) or speech_packs.PACKS["en"]
     voices = list(pack.get("voices") or [])
     if not voices:
-        return speech_packs.DEFAULT_VOICE, "Dean"
+        en_voices = list(speech_packs.PACKS["en"].get("voices") or [])
+        host = speech_packs.DEFAULT_VOICE
+        guest = next((v for v in en_voices if v != host), host)
+        return host, guest
     host = str(pack.get("default_voice") or voices[0])
     others = [v for v in voices if v != host]
     guest = str(others[0]) if others else host
@@ -589,8 +592,8 @@ def _update_row(lesson_id: int, **fields: Any) -> Optional[Dict[str, Any]]:
 
 
 def _default_synthesize_text(text: str, *, voice: str, lang: str, speed: float = 1.0) -> Dict[str, Any]:
-    if not cloud_speech.tts_available():
-        raise RuntimeError("DEEPINFRA_API_KEY is not set; audio synthesis is unavailable.")
+    if not local_tts.tts_available():
+        raise RuntimeError(local_tts.unavailable_reason() or "On-device speech synthesis is unavailable.")
     import tutor_app
     out = tutor_app.synthesize_cached(text, speed, voice=voice, lang=lang)
     if not isinstance(out, dict) or not out.get("audio_b64"):

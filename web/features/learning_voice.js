@@ -520,6 +520,11 @@
           try { a.volume = effectiveVolume(); } catch (e) {}
           a.src = 'data:audio/wav;base64,' + d.audio_b64;
           try { a.currentTime = 0; } catch (e) {}
+          try {
+            var clientRate = d.client ? normSpeed(opts.speed) : 1;
+            a.preservesPitch = true; a.webkitPreservesPitch = true;
+            a.defaultPlaybackRate = clientRate; a.playbackRate = clientRate;
+          } catch (e) {}
           var p = a.play();
           if (p && typeof p.then === 'function') p.catch(function () { finish(false); });
         });
@@ -1291,7 +1296,7 @@
     window.__zlvPlayAnswerWrapped = true;
     window.playAnswer = function (b64, reveal, baseSpeed, meta) {
       var willSpeak = false;
-      try { willSpeak = !!(b64 && appVoiceEnabled() && appVoiceMode()); } catch (e) {}
+      try { willSpeak = !!(appVoiceEnabled() && appVoiceMode()) && (!!b64 || !!(meta && (meta.reply_text || (Array.isArray(meta.speech_segments) && meta.speech_segments.length)))); } catch (e) {}
       var result;
       try {
         result = orig.apply(this, arguments);
@@ -3044,15 +3049,18 @@
         speaker = (i % 2 === 1) ? 'student' : 'coach';
       } else {
         var rawSp = String(it.speaker || it.role || '').toLowerCase();
-        speaker = (rawSp === 'student' || rawSp === 'learner' || rawSp === 'milo') ? 'student' : 'coach';
+        speaker = (rawSp === 'student' || rawSp === 'learner' || rawSp === 'milo' || rawSp === 'arthur') ? 'student' : 'coach';
         text = String(it.text || it.line || it.say || '').trim();
         voice = String(it.voice || '').trim();
       }
       if (!text) continue;
-      if (voice !== 'Mia' && voice !== 'Milo') {
-        voice = (speaker === 'student') ? 'Milo' : 'Mia';
+      var vlow = voice.toLowerCase();
+      if (vlow === 'mia' || vlow === 'chloe' || vlow === 'hf_alpha') voice = 'nora';
+      else if (vlow === 'milo' || vlow === 'dean' || vlow === 'hm_omega') voice = 'arthur';
+      if (voice !== 'nora' && voice !== 'arthur') {
+        voice = (speaker === 'student') ? 'arthur' : 'nora';
       }
-      speaker = (voice === 'Milo') ? 'student' : 'coach';
+      speaker = (voice === 'arthur') ? 'student' : 'coach';
       out.push({ speaker: speaker, text: text, voice: voice });
     }
     return out;
@@ -3067,8 +3075,8 @@
       var ur = userRows[userRows.length - 1];
       userText = vplain(typeof ur._messageText === 'string' ? ur._messageText : (ur.textContent || ''));
     }
-    lines.push({ speaker: 'coach', text: "Welcome back. Let's recap what we covered in this chat.", voice: 'Mia' });
-    if (userText) lines.push({ speaker: 'student', text: 'I asked: ' + truncateText(userText, 110), voice: 'Milo' });
+    lines.push({ speaker: 'coach', text: "Welcome back. Let's recap what we covered in this chat.", voice: 'nora' });
+    if (userText) lines.push({ speaker: 'student', text: 'I asked: ' + truncateText(userText, 110), voice: 'arthur' });
     var picked = [];
     for (var i = Math.max(0, rows.length - 3); i < rows.length; i++) {
       var txt = rows[i]._replyText || (rows[i].querySelector('.ai-text') ? rows[i].querySelector('.ai-text').textContent : '') || '';
@@ -3077,16 +3085,16 @@
     }
     if (picked.length) {
       for (var p = 0; p < picked.length; p++) {
-        lines.push({ speaker: 'coach', text: (p === 0 ? 'The key idea was this: ' : 'Then we added: ') + picked[p], voice: 'Mia' });
+        lines.push({ speaker: 'coach', text: (p === 0 ? 'The key idea was this: ' : 'Then we added: ') + picked[p], voice: 'nora' });
         if (p === 0) {
-          lines.push({ speaker: 'student', text: 'So it is less about memorising steps and more about seeing how the parts connect?', voice: 'Milo' });
+          lines.push({ speaker: 'student', text: 'So it is less about memorising steps and more about seeing how the parts connect?', voice: 'arthur' });
         }
       }
-      lines.push({ speaker: 'student', text: 'Can I try explaining the main idea out loud before we finish?', voice: 'Milo' });
-      lines.push({ speaker: 'coach', text: 'Yes. Say it in your own words in one minute, then check what you missed.', voice: 'Mia' });
+      lines.push({ speaker: 'student', text: 'Can I try explaining the main idea out loud before we finish?', voice: 'arthur' });
+      lines.push({ speaker: 'coach', text: 'Yes. Say it in your own words in one minute, then check what you missed.', voice: 'nora' });
     } else {
-      lines.push({ speaker: 'student', text: 'What should I focus on first?', voice: 'Milo' });
-      lines.push({ speaker: 'coach', text: 'Pick one thing you want to understand, and teach it back in one minute.', voice: 'Mia' });
+      lines.push({ speaker: 'student', text: 'What should I focus on first?', voice: 'arthur' });
+      lines.push({ speaker: 'coach', text: 'Pick one thing you want to understand, and teach it back in one minute.', voice: 'nora' });
     }
     return lines;
   }
@@ -3129,7 +3137,7 @@
     var lineEls = [];
 
     var panel = ce('div', 'zl-recap');
-    panel.appendChild(ce('p', 'zl-lv-note', 'A short two-voice recap: Mia the coach and Milo the curious student. Tap any line to play from there.'));
+    panel.appendChild(ce('p', 'zl-lv-note', 'A short two-voice recap: Nora the coach and Arthur the curious student. Tap any line to play from there.'));
     var titleEl = ce('h3', 'zl-recap-title', 'Writing your recap...');
     panel.appendChild(titleEl);
     var statusEl = ce('p', 'zl-lv-status', 'Building the script...');
@@ -3229,7 +3237,7 @@
         current = n;
         highlight(n, false);
         var line = lines[n];
-        statusEl.textContent = 'Playing line ' + (n + 1) + ' of ' + lines.length + ' - ' + (line.speaker === 'student' ? 'Milo' : 'Mia') + '.';
+        statusEl.textContent = 'Playing line ' + (n + 1) + ' of ' + lines.length + ' - ' + (line.speaker === 'student' ? 'Arthur' : 'Nora') + '.';
         speakText(line.text, { voice: line.voice, speed: 1 }).then(function () {
           if (!alive || my !== token) return;
           step(n + 1);
@@ -3271,7 +3279,7 @@
         for (var i = 0; i < lines.length; i++) {
           if (i % 3 === 0) parts.push(recapChapterLabel(i));
           var line = lines[i];
-          parts.push((line.speaker === 'student' ? 'Milo (Curious Student)' : 'Mia (Coach)') + ': ' + line.text);
+          parts.push((line.speaker === 'student' ? 'Arthur (Curious Student)' : 'Nora (Coach)') + ': ' + line.text);
           parts.push('');
         }
         parts.push('Final question: ' + endQuestion);
@@ -3294,8 +3302,8 @@
       var el = ce('div', 'zl-recap-line');
       el.setAttribute('role', 'button');
       el.tabIndex = 0;
-      el.setAttribute('aria-label', 'Play line ' + (i + 1) + ', ' + (line.speaker === 'student' ? 'Milo, Curious Student' : 'Mia, Coach'));
-      var who = ce('span', 'zl-recap-who ' + (line.speaker === 'student' ? 'is-student' : 'is-coach'), line.speaker === 'student' ? 'Milo - Curious Student' : 'Mia - Coach');
+      el.setAttribute('aria-label', 'Play line ' + (i + 1) + ', ' + (line.speaker === 'student' ? 'Arthur, Curious Student' : 'Nora, Coach'));
+      var who = ce('span', 'zl-recap-who ' + (line.speaker === 'student' ? 'is-student' : 'is-coach'), line.speaker === 'student' ? 'Arthur - Curious Student' : 'Nora - Coach');
       var txt = ce('p', 'zl-recap-text', line.text);
       el.appendChild(who);
       el.appendChild(txt);

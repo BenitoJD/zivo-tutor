@@ -38,7 +38,7 @@ import zipfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-import cloud_speech
+import local_tts
 import history_db
 import job_service
 import speakable
@@ -1194,19 +1194,19 @@ def invalidate_downloads(book_id: Any) -> None:
 
 
 def _default_synthesize_text(text: str, *, voice: str, lang: str, speed: float = 1.0) -> Dict[str, Any]:
-    """Cloud TTS with the shared WAV cache, without word-alignment ASR calls."""
-    if not cloud_speech.tts_available():
-        raise RuntimeError("Speech synthesis is not configured on this server.")
+    """On-device NeuTTS synthesis with the shared WAV cache, without word-alignment ASR calls."""
+    if not local_tts.tts_available():
+        raise RuntimeError(local_tts.unavailable_reason() or "On-device speech synthesis is unavailable.")
     voice_id = str(voice or speech_packs.DEFAULT_VOICE)
     lang_tag = str(lang or speech_packs.DEFAULT_LANG)
     spoken = speakable.to_spoken_text(text, prose_friendly=True, lang=lang_tag) or text
-    effective_voice = cloud_speech.voice_for(voice_id, lang_tag)
+    effective_voice = local_tts.voice_for(voice_id, lang_tag)
     key = tts_cache.cache_key(spoken, speed, voice=effective_voice)
     cached = tts_cache.get_cached(key)
     if isinstance(cached, dict) and cached.get("audio_b64"):
         return {"audio_b64": cached.get("audio_b64"), "adur": float(cached.get("duration") or 0.0),
                 "key": key, "cached": True}
-    audio_b64, _secs, adur = cloud_speech.tts_synthesize(spoken, speed, voice=voice_id, lang=lang_tag)
+    audio_b64, _secs, adur = local_tts.tts_synthesize(spoken, speed, voice=voice_id, lang=lang_tag)
     try:
         tts_cache.put_cached(key, audio_b64, text=text, speed=speed, duration=adur, voice=effective_voice)
     except Exception:

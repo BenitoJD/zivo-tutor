@@ -27,7 +27,7 @@ function makeWavBase64(seconds = 1.4, rate = 16000) {
 const WAV = makeWavBase64(1.4, 16000);
 const REPLY = 'Density is mass per unit volume. Ice floats because its open lattice takes more room, so the same mass is less dense than liquid water.';
 const installMock = wav => `(() => {
-  window.__ovg = { calls: [], ttsCalls: [], wav: ${JSON.stringify(wav)} };
+  window.__ovg = { calls: [], ttsCalls: [], wav: ${JSON.stringify(wav)} }; window.__ZIVO_DISABLE_CLIENT_TTS__ = true;
   window.__origFetchOVG = window.fetch;
   window.fetch = function(url, opts) {
     const u = String(url);

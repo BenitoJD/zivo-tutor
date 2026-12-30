@@ -69,6 +69,8 @@ jobs:
             ${{ steps.meta.outputs.latest }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          secrets: |
+            HF_TOKEN=${{ secrets.HF_TOKEN }}
 
   deploy:
     name: Deploy ETA stack to production VPS

@@ -1167,7 +1167,7 @@ class LearningFeaturesTest(unittest.TestCase):
         self.assertLessEqual(len(lines), 14)
         for line in lines:
             self.assertIn(line.get("speaker"), ("coach", "student"))
-            self.assertEqual(line.get("voice"), "Mia" if line["speaker"] == "coach" else "Milo")
+            self.assertEqual(line.get("voice"), "nora" if line["speaker"] == "coach" else "arthur")
             self.assertTrue(line.get("text"))
         self.assertTrue(body.get("title"))
         self.assertTrue(body.get("fallback"))

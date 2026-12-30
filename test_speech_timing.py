@@ -32,7 +32,7 @@ class AlignWordsTests(unittest.TestCase):
         starts = [0.35, 0.55, 0.80, 1.05, 1.25, 1.45, 1.70, 1.85, 2.05, 2.35,
                   2.95, 3.35, 3.75, 3.95, 4.25, 4.55, 4.75, 4.85, 5.05, 5.35]
         timing = speech_timing.align_words(text, asr_words(text.split(), starts), 6.0,
-                                           speed=1.0, voice='Mia', lang='en-us')
+                                           speed=1.0, voice='arthur', lang='en-us')
         self.assertIsNotNone(timing)
         self.assertEqual(timing['schema'], 'zivo.speech.v1')
         self.assertEqual(timing['version'], 1)
@@ -123,13 +123,13 @@ class BuildTimingTests(unittest.TestCase):
                 self.assertIsNone(speech_timing.build_timing('Hello world', wav))
             with mock.patch.object(speech_timing.local_asr, 'asr_available', return_value=True), \
                  mock.patch.object(speech_timing.local_asr, 'transcribe_bytes', return_value=out) as tr:
-                timing = speech_timing.build_timing('Hello world', wav, speed=1.25, voice='Mia', lang='en-us')
+                timing = speech_timing.build_timing('Hello world', wav, speed=1.25, voice='arthur', lang='en-us')
             self.assertIsNotNone(timing)
             args, kwargs = tr.call_args
             self.assertEqual(kwargs['language'], 'en')
             self.assertEqual(kwargs['filename'], 'zivo_tts.wav')
             self.assertEqual(timing['speed'], 1.25)
-            self.assertEqual(timing['voice'], 'Mia')
+            self.assertEqual(timing['voice'], 'arthur')
             self.assertAlmostEqual(timing['duration'], 1.2, places=2)
             self.assertEqual([w['text'] for w in timing['words']], ['Hello', 'world'])
 
@@ -163,9 +163,9 @@ class CacheTimingIntegrationTests(unittest.TestCase):
         import tts_cache
         with tempfile.TemporaryDirectory() as td, \
              mock.patch.dict(os.environ, {'ZIVO_TTS_CACHE': '1', 'ZIVO_TTS_CACHE_DIR': td}):
-            key = tts_cache.cache_key('Hello world.', 1.0, voice='Mia')
+            key = tts_cache.cache_key('Hello world.', 1.0, voice='arthur')
             wav = wav_b64(0.5)
-            self.assertTrue(tts_cache.put_cached(key, wav, text='Hello world.', speed=1.0, duration=0.5, voice='Mia'))
+            self.assertTrue(tts_cache.put_cached(key, wav, text='Hello world.', speed=1.0, duration=0.5, voice='arthur'))
             timing = {'schema': 'zivo.speech.v1', 'duration': 0.5, 'words': []}
             self.assertTrue(tts_cache.update_cached_timing(key, timing))
             got = tts_cache.get_cached(key)
@@ -195,7 +195,7 @@ class CacheTimingIntegrationTests(unittest.TestCase):
             self.assertEqual(again['timing'], timing)
             self.assertEqual(synth.call_count, 1)
             self.assertEqual(align.call_count, 1)
-            key = tts_cache.cache_key('Hello world.', 1.0, voice='Mia')
+            key = tts_cache.cache_key('Hello world.', 1.0, voice='arthur')
             self.assertEqual(tts_cache.get_cached(key)['speech_timing'], timing)
 
     def test_cached_wav_without_timing_is_upgraded_on_replay(self):
@@ -207,8 +207,8 @@ class CacheTimingIntegrationTests(unittest.TestCase):
              mock.patch.dict(os.environ, {'ZIVO_TTS_CACHE': '1', 'ZIVO_TTS_CACHE_DIR': td}), \
              mock.patch.object(tutor_app, 'tts_b64', side_effect=AssertionError('must not synthesize')) as synth, \
              mock.patch.object(tutor_app.speech_timing, 'build_timing', return_value=timing) as align:
-            key = tts_cache.cache_key('Old cached reply.', 1.0, voice='Mia')
-            self.assertTrue(tts_cache.put_cached(key, wav, text='Old cached reply.', speed=1.0, duration=1.2, voice='Mia'))
+            key = tts_cache.cache_key('Old cached reply.', 1.0, voice='arthur')
+            self.assertTrue(tts_cache.put_cached(key, wav, text='Old cached reply.', speed=1.0, duration=1.2, voice='arthur'))
             out = tutor_app.synthesize_cached('Old cached reply.', 1.0)
             self.assertTrue(out['cached'])
             self.assertEqual(out['timing'], timing)

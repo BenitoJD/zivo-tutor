@@ -19,7 +19,7 @@ ARTICLE_HTML = ('<!DOCTYPE html><html><head><title>Why ice floats</title></head>
 
 os.environ.setdefault('ZIVO_DATABASE_URL', 'postgresql:///zivo_tutor_test')
 
-import cloud_speech
+import local_tts
 import local_asr
 import diagram_harness
 import google_auth
@@ -287,11 +287,12 @@ class SecurityHardeningUnitTests(unittest.TestCase):
 
     def test_legacy_voice_aliases_and_case_insensitive_voice_mapping(self):
         import speech_packs
-        self.assertEqual(speech_packs.canonical_voice('hm_omega'), 'Milo')
-        self.assertEqual(speech_packs.resolve_voice('hi', 'hm_omega')['voice'], 'Milo')
-        self.assertEqual(speech_packs.resolve_voice('en', 'AF_HEART')['voice'], 'Mia')
-        self.assertEqual(cloud_speech.voice_for('chloe', 'en-us'), 'Chloe')
-        self.assertEqual(cloud_speech.voice_for('MILO', 'hi'), 'Milo')
+        self.assertEqual(speech_packs.canonical_voice('hm_omega'), 'arthur')
+        self.assertEqual(speech_packs.resolve_voice('hi', 'hm_omega')['voice'], 'arthur')
+        self.assertTrue(speech_packs.resolve_voice('hi', 'hm_omega')['fallback'])
+        self.assertEqual(speech_packs.resolve_voice('en', 'AF_HEART')['voice'], 'nora')
+        self.assertEqual(local_tts.voice_for('chloe', 'en-us'), 'nora')
+        self.assertEqual(local_tts.voice_for('MILO', 'hi'), 'arthur')
 
     def test_current_user_rechecks_admission_and_public_bind_fails_closed(self):
         h = tutor_app.H.__new__(tutor_app.H)

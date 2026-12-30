@@ -31,3 +31,6 @@ probes/__pycache__/
 
 # TinyASR native library + downloaded model packs (setup via scripts/setup_tinyasr.sh)
 vendor/tinyasr/
+
+# NeuTTS Mini 1 model files (setup via scripts/setup_neutts.sh; gated HF repo)
+vendor/neutts/

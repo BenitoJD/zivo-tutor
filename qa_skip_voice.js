@@ -15,6 +15,7 @@ function testWavB64(seconds, rate) {
   return buf.toString('base64');
 }
 function mockListeningFetch() {
+  window.__ZIVO_DISABLE_CLIENT_TTS__ = true;
   window.__qaOrigFetch = window.fetch.bind(window);
   window.fetch = function (url, opts) {
     const u = String(url || '');

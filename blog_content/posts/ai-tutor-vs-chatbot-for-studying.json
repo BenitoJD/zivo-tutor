@@ -176,11 +176,11 @@
         },
         {
           "q": "What does Zivo use to think and speak?",
-          "a": "Zivo runs explanations and diagrams through Pi with a selected Command Code or OpenCode Go plan. Speech recognition runs on-device in your browser with Telegram TinyASR WebAssembly, and spoken replies use Xiaomi MiMo TTS through DeepInfra. Your uploaded documents come first before general knowledge, and you choose whether to use voice."
+          "a": "Zivo runs explanations and diagrams through Pi with a selected Command Code or OpenCode Go plan. Speech recognition runs on-device in your browser with Telegram TinyASR WebAssembly, and live spoken replies are synthesized on-device in your browser with Neuphonic NeuTTS Mini 1 WebAssembly; audiobooks and audio lessons use the server-side local NeuTTS model. Your uploaded documents come first before general knowledge, and you choose whether to use voice."
         },
         {
           "q": "Can I use Zivo offline?",
-          "a": "No. Zivo is online-only. The workspace, document parsing, speech and model calls require a connection to the Zivo server in a modern browser."
+          "a": "No. Zivo is online-only. The workspace, document parsing, speech and model calls require a connection to the Zivo server in a modern browser; the browser downloads the TinyASR and live voice models once (~80 MB for NeuTTS) and caches them."
         }
       ]
     },

@@ -218,7 +218,7 @@ ctx.window.ZivoEta = {
 const reveal = { wordCount: 9, startRegion() {}, startReading() {}, complete() {} };
 function plan(mid, firstText) {
   return {
-    messageId: mid, audio_b64: firstText, speed: 1, voice: 'Mia', language: 'en',
+    messageId: mid, audio_b64: firstText, speed: 1, voice: 'nora', language: 'en',
     segments: [{ i: 0, text: 'One sentence here.' }, { i: 1, text: 'Two sentence here.' }, { i: 2, text: 'Three sentence here.' }],
     part: 0, timing: null
   };
@@ -229,7 +229,7 @@ function plan(mid, firstText) {
   assert(plays.length === 1 && plays[0].indexOf('AAA') >= 0, 'first part plays');
   assert(ctx.activeAnswerPlay && typeof ctx.activeAnswerPlay.cancel === 'function', 'active handle registered');
   assert(calls.length === 1 && calls[0].text === 'Two sentence here.', 'next part sends its segment text');
-  assert(calls[0].language === 'en' && calls[0].voice === 'Mia' && calls[0].speed === 1, 'voice and language preserved');
+  assert(calls[0].language === 'en' && calls[0].voice === 'nora' && calls[0].speed === 1, 'voice and language preserved');
   assert(!('part' in calls[0]) && !('seg' in calls[0]) && !('lang' in calls[0]), 'no legacy params');
   // Natural end requests part 1; a new reply before it resolves must cancel it.
   audio.ended = true; audio.currentTime = audio.duration; audio.onended();

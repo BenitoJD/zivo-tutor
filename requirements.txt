@@ -1,9 +1,12 @@
-# Core runtime (on-device TinyASR ASR + cloud TTS/LLM through Pi)
-numpy==1.26.4
+# Core runtime (in-browser TinyASR ASR + NeuTTS Mini 1 TTS + cloud LLM through Pi)
+numpy==2.4.6
 # PostgreSQL schema migrations (Alembic SQL-first multi-tenant revisions)
 alembic==1.20.1
 SQLAlchemy==2.1.10
 soundfile==0.14.0
+# On-device speech synthesis runtime (NeuTTS Mini 1, used for batch audio + browser fallback)
+huggingface_hub==2.7.0
+neutts==2.1.0
 requests==2.34.2
 # YouTube transcript metadata and caption extraction for Notes studio
 yt-dlp==2026.12.12
@@ -25,6 +28,10 @@ Pillow==13.0.0
 # System tools still used locally (not speech models):
 #   ffmpeg   - convert browser audio recordings to 16 kHz mono WAV for local TinyASR
 #   tesseract + pdftoppm/pdftotext - OCR/PDF extraction
-# ASR runs locally through Telegram TinyASR (native lib + INT4 packs in
-# vendor/tinyasr, set up by scripts/setup_tinyasr.sh or the Dockerfile). TTS
-# (DeepInfra Xiaomi MiMo) and LLM (Command Code / OpenCode Go via Pi) are cloud APIs.
+# ASR runs in the browser with Telegram TinyASR WebAssembly (the same native
+# runtime + INT4 packs in vendor/tinyasr, set up by scripts/setup_tinyasr.sh or
+# the Dockerfile) and on the server for uploads/lessons. TTS uses Neuphonic
+# NeuTTS Mini 1: live speech is synthesized in the browser via WebAssembly, while
+# server-side batch audio and fallback use the neutts wheel + Q8_0 weights in
+# vendor/neutts/models (scripts/setup_neutts.sh or the Dockerfile). Only the LLM
+# (Command Code / OpenCode Go via Pi) is a cloud API.

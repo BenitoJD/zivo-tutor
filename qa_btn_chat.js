@@ -26,7 +26,7 @@ const seed = JSON.parse(db("exec(open('qa_seed_buttons.py').read())").split('\n'
   // install fetch router
   await ev(`(() => {
     if (window.__btnRouter) return true;
-    window.__btnRouter = true; window.__xss = undefined;
+    window.__btnRouter = true; window.__xss = undefined; window.__ZIVO_DISABLE_CLIENT_TTS__ = true;
     const orig = window.fetch; window.__origFetchBtn = orig;
     window.__chatImpl = null; window.__hintImpl = null; window.__followImpl = null; window.__quizAnsImpl = null; window.__ttsImpl = null;
     window.__chatBodies = []; window.__hintReqs = []; window.__followReqs = []; window.__quizReqs = []; window.__ttsCalls = []; window.__regenBodies = [];

@@ -28,7 +28,7 @@ from typing import Any, Dict, List, Optional
 from urllib.parse import parse_qs, urlparse
 
 import audiobooks
-import cloud_speech
+import local_tts
 import job_service
 import tenant
 
@@ -93,7 +93,7 @@ def _upload_max_bytes() -> int:
 
 def tts_available() -> bool:
     try:
-        return bool(cloud_speech.tts_available())
+        return bool(local_tts.tts_available())
     except Exception:
         return False
 

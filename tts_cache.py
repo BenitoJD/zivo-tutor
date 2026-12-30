@@ -2,7 +2,7 @@
 """Persistent local TTS cache and sentence splitting for Zivo.
 
 Cache key = sha256("voice|speed|text"). Files live under ZIVO_TTS_CACHE_DIR
-(default ~/.cache/zivo/tts): <key>.wav (base64-decoded cloud TTS WAV bytes) and
+(default ~/.cache/zivo/tts): <key>.wav (base64-decoded synthesized WAV bytes) and
 <key>.json (speed, duration, bytes, created_at, speech_timing). LRU pruning is by
 mtime against size/file-count limits. Non-WAV payloads (e.g. tiny test mocks) are
 never cached so unit tests that patch tts_b64 keep their exact call behavior.
@@ -36,7 +36,7 @@ def key_flight(key: str) -> Iterator[None]:
     """Serialize synthesis for one cache key without blocking other keys.
 
     Callers should check the cache again inside the lock: duplicate requests that
-    waited here then get a cache hit and never reach the cloud provider or quota.
+    waited here then get a cache hit and never reach the TTS engine or quota.
     """
     k = str(key or "")
     with _KEY_FLIGHTS_GUARD:
@@ -84,7 +84,7 @@ def _max_files() -> int:
         return DEFAULT_MAX_FILES
 
 
-def cache_key(text: Any, speed: float = 1.0, voice: str = "af_heart",
+def cache_key(text: Any, speed: float = 1.0, voice: str = "arthur",
               model: Optional[str] = None, instruct: Optional[str] = None) -> str:
     try:
         spd = round(float(speed or 1.0), 2)
@@ -92,19 +92,17 @@ def cache_key(text: Any, speed: float = 1.0, voice: str = "af_heart",
         spd = 1.0
     if model is None:
         try:
-            import cloud_speech
-            model = cloud_speech.tts_model()
+            import local_tts
+            model = local_tts.tts_model()
         except Exception:
             model = ""
-    if instruct is None:
-        instruct = os.environ.get("ZIVO_TTS_INSTRUCT", "")
     model_s = str(model or "").strip()
     inst_s = str(instruct or "").strip()
     extra = ""
     if model_s or inst_s:
         inst_h = hashlib.sha256(inst_s.encode("utf-8")).hexdigest()[:12] if inst_s else ""
         extra = "|m:%s|i:%s" % (model_s, inst_h)
-    body = "%s|%.2f%s|%s" % (str(voice or "af_heart"), spd, extra, str(text or ""))
+    body = "%s|%.2f%s|%s" % (str(voice or "arthur"), spd, extra, str(text or ""))
     return hashlib.sha256(body.encode("utf-8")).hexdigest()
 
 
@@ -220,7 +218,7 @@ def get_cached(key: str) -> Optional[Dict[str, Any]]:
         "duration": duration,
         "speech_timing": meta.get("speech_timing") if isinstance(meta.get("speech_timing"), dict) else None,
         "speed": speed,
-        "voice": str(meta.get("voice") or "af_heart"),
+        "voice": str(meta.get("voice") or "arthur"),
         "language": str(meta.get("language") or ""),
         "voice_fallback": bool(meta.get("voice_fallback")),
         "note": str(meta.get("note") or ""),
@@ -229,7 +227,7 @@ def get_cached(key: str) -> Optional[Dict[str, Any]]:
     }
 
 
-def put_cached(key: str, audio_b64: Any, *, text: str = "", speed: float = 1.0, voice: str = "af_heart",
+def put_cached(key: str, audio_b64: Any, *, text: str = "", speed: float = 1.0, voice: str = "arthur",
                duration: float = 0.0, speech_timing: Optional[Dict[str, Any]] = None,
                language: str = "", voice_fallback: bool = False, note: str = "") -> bool:
     if not cache_enabled() or not is_wav_b64(audio_b64):

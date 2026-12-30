@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Zivo privacy - what leaves your workspace and what stays</title>
-<meta name="description" content="How Zivo handles your data: on-device TinyASR recognition, DeepInfra speech synthesis, Pi model calls, PostgreSQL workspaces and Google sign-in.">
+<meta name="description" content="How Zivo handles your data: browser TinyASR recognition, browser NeuTTS Mini 1 speech synthesis, Pi model calls, PostgreSQL workspaces and Google sign-in.">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
 <meta name="application-name" content="Zivo">
 <meta name="author" content="Zivo Learning Team">
@@ -21,7 +21,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Zivo">
 <meta property="og:title" content="Zivo privacy - what leaves your workspace and what stays">
-<meta property="og:description" content="on-device TinyASR speech recognition with DeepInfra speech synthesis for replies, Pi model calls to Command Code or OpenCode Go, PostgreSQL workspaces per account, Google sign-in, optional web research and honest limits.">
+<meta property="og:description" content="browser TinyASR speech recognition, browser-based NeuTTS Mini 1 speech synthesis, Pi model calls to Command Code or OpenCode Go, PostgreSQL workspaces per account, Google sign-in, optional web research and honest limits.">
 <meta property="og:url" content="{{SITE_BASE}}/privacy/">
 <meta property="og:image" content="{{SITE_BASE}}/assets/og-image.png">
 <meta property="og:image:width" content="1200">
@@ -30,7 +30,7 @@
 <meta property="og:image:alt" content="Zivo - learn anything, out loud.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Zivo privacy - what leaves your workspace and what stays">
-<meta name="twitter:description" content="on-device TinyASR speech recognition with DeepInfra speech synthesis for replies, Pi model calls to Command Code or OpenCode Go, PostgreSQL workspaces per account, Google sign-in, optional web research and honest limits.">
+<meta name="twitter:description" content="browser TinyASR speech recognition, browser-based NeuTTS Mini 1 speech synthesis, Pi model calls to Command Code or OpenCode Go, PostgreSQL workspaces per account, Google sign-in, optional web research and honest limits.">
 <meta name="twitter:image" content="{{SITE_BASE}}/assets/og-image.png">
 <meta name="twitter:image:alt" content="Zivo - learn anything, out loud.">
 <script type="application/ld+json">
@@ -126,7 +126,7 @@
       "@id": "{{SITE_BASE}}/privacy/#webpage",
       "url": "{{SITE_BASE}}/privacy/",
       "name": "Zivo privacy - what leaves your workspace and what stays",
-      "description": "How Zivo handles your data: on-device TinyASR recognition, DeepInfra speech synthesis, Pi model calls, PostgreSQL workspaces and Google sign-in.",
+      "description": "How Zivo handles your data: browser TinyASR recognition, browser NeuTTS Mini 1 speech synthesis, Pi model calls, PostgreSQL workspaces and Google sign-in.",
       "isPartOf": {
         "@id": "{{SITE_BASE}}/#website"
       },
@@ -191,7 +191,7 @@
       <h1>Private by architecture, not just by <em>promise.</em></h1>
       <p class="lead">Zivo keeps documents, OCR, history and your learning ledger in PostgreSQL on the Zivo server at zivo.fyi. This page explains exactly what stays in your workspace, what leaves it, and the honest limits of an early hosted product.</p>
       <div class="answer">
-        <p><strong>Zivo processes OCR, file extraction, grading, review scheduling and chat history on its server, stored in your account's PostgreSQL workspace.</strong> Voice recognition runs on-device in your browser with Telegram TinyASR WebAssembly, so microphone audio never leaves your device and is not sent to an ASR API; spoken replies use Xiaomi MiMo TTS through DeepInfra, so reply text for synthesis is sent to DeepInfra. Tutor turns, quizzes and diagrams go through Pi to your selected Command Code or OpenCode Go plan, so that call content leaves the workspace. Google OAuth handles sign-in. Zivo itself adds no own telemetry or analytics, and the public site and the signed-in study workspace do not load ad scripts or tracking scripts.</p>
+        <p><strong>Zivo processes OCR, file extraction, grading, review scheduling and chat history on its server, stored in your account's PostgreSQL workspace.</strong> Voice recognition runs on-device in your browser with Telegram TinyASR WebAssembly, so microphone audio never leaves your device and is not sent to an ASR API; uploaded audio lessons are transcribed locally on the Zivo server. Live spoken replies are synthesized on-device in your browser with Neuphonic NeuTTS Mini 1 WebAssembly, so live reply text stays in your browser; background audiobook and audio lesson narration is synthesized on the Zivo server with the same local NeuTTS model. No speech API is used. Tutor turns, quizzes and diagrams go through Pi to your selected Command Code or OpenCode Go plan, so that call content leaves the workspace. Google OAuth handles sign-in. Zivo itself adds no own telemetry or analytics, and the public site and the signed-in study workspace do not load ad scripts or tracking scripts.</p>
       </div>
     </div>
   </section>
@@ -208,7 +208,8 @@
           <tbody>
             <tr><th scope="row">Google sign-in</th><td>Identity fields (sub, email, name, picture) and sign-in admission</td><td>Browser to Google OAuth; signed session cookie at zivo.fyi</td><td class="partial">Yes - to Google for sign-in</td></tr>
             <tr><th scope="row">Speech recognition</th><td>Microphone audio → live transcript (Telegram TinyASR INT4 models running in browser WebAssembly)</td><td>Your browser (TinyASR WebAssembly worker; model assets downloaded from the Zivo server)</td><td class="yes">No - microphone audio stays in your browser (uploaded audio lessons are processed locally on the Zivo server)</td></tr>
-            <tr><th scope="row">Speech synthesis</th><td>Replies → audible speech (Xiaomi MiMo TTS)</td><td>Zivo server → DeepInfra API</td><td class="partial">Yes - reply text sent to DeepInfra</td></tr>
+            <tr><th scope="row">Speech synthesis</th><td>Replies → audible speech (Neuphonic NeuTTS Mini 1 WebAssembly, on-device)</td><td>Your browser (NeuTTS Mini 1 WebAssembly; model weights downloaded once from the Zivo server and cached)</td><td class="yes">No - reply text stays in your browser</td></tr>
+            <tr><th scope="row">Audiobook &amp; audio lesson narration</th><td>Long-form narration → audio files (server-side NeuTTS Mini 1)</td><td>Zivo server only (local NeuTTS runtime in background jobs)</td><td class="yes">No - source text and narration stay on the Zivo server</td></tr>
             <tr><th scope="row">Document extraction &amp; OCR</th><td>PDF, DOCX, HTML, CSV, text and image text</td><td>Local parsers and Tesseract on the Zivo server</td><td class="yes">No - stays in the workspace</td></tr>
             <tr><th scope="row">History &amp; learning ledger</th><td>Chats, quiz attempts, flashcards, review schedule, profile and memories</td><td>PostgreSQL on zivo.fyi, per-account schema</td><td class="yes">No - stored in your workspace database</td></tr>
             <tr><th scope="row">Tutor &amp; illustrator model calls</th><td>Explanations, quizzes, study blocks, diagram refinement, writing review</td><td>Pi runtime → Command Code or OpenCode Go plan</td><td class="partial">Yes - the call content</td></tr>
@@ -239,8 +240,8 @@
           <p>The static system prompt stays fixed; personalization is added at the tail of the per-turn input.</p>
         </div>
         <div>
-          <h3>On-device speech recognition, cloud speech synthesis and optional web research</h3>
-          <p>Voice recognition runs locally in your browser with Telegram TinyASR WebAssembly (no ASR API is called and microphone audio stays on your device; the model files are downloaded once from the Zivo server). Spoken replies use Xiaomi MiMo TTS through DeepInfra, so reply text leaves the Zivo server to DeepInfra for synthesis, and DeepInfra's terms and retention practices apply to that text.</p>
+          <h3>In-browser TinyASR recognition, browser NeuTTS Mini 1 synthesis and optional web research</h3>
+          <p>Voice recognition runs locally in your browser with Telegram TinyASR WebAssembly (no ASR API is called and microphone audio stays on your device; the model files are downloaded once from the Zivo server). Uploaded audio lessons are transcribed locally on the Zivo server by TinyASR. Live spoken replies (chat replies, Listen, voice samples and learning voice replay) are synthesized on-device in your browser with Neuphonic NeuTTS Mini 1 compiled to WebAssembly; live reply text stays in your browser and is not sent to any speech API or server TTS endpoint. The ~80 MB NeuTTS model weights are downloaded once from the Zivo server and cached by your browser. Background audiobook and audio lesson narration is synthesized on the Zivo server with the same local NeuTTS model. No speech API is used.</p>
           <p>When a question needs current or external facts, Pi can call a keyless research helper that queries public search endpoints and fetches a small number of public pages. Those queries and page requests leave the Zivo server. Search output is ranked locally, and the sources it used appear as clickable chips under the reply.</p>
           <p>The operator can disable web research with the environment variable:</p>
           <pre><code>ZIVO_WEB_RESEARCH=0</code></pre>
@@ -264,7 +265,7 @@
             <li><strong>Pi session files:</strong> JSONL transcripts for conversation continuity, written with a per-tenant prefix and pruned after 24 hours by default.</li>
             <li><strong>Uploaded files:</strong> extracted text joins your Source shelf in PostgreSQL; uploads are processed on the Zivo server and are not sent to a cloud storage bucket by Zivo.</li>
             <li><strong>Backups:</strong> verified compressed archives are written under <code>ZIVO_BACKUP_DIR</code>, with a per-tenant subfolder for non-owner accounts.</li>
-            <li><strong>Speech:</strong> speech recognition runs on-device in your browser with Telegram TinyASR WebAssembly models downloaded from the Zivo server, so microphone audio never leaves your device and is not sent to an ASR provider. Uploaded audio lessons are processed locally on the Zivo server's TinyASR runtime without an ASR API. Speech synthesis (Xiaomi MiMo TTS) runs in the cloud through DeepInfra and receives reply text only when spoken replies are generated.</li>
+            <li><strong>Speech:</strong> speech recognition runs on-device in your browser with Telegram TinyASR WebAssembly models downloaded from the Zivo server, so microphone audio never leaves your device and is not sent to an ASR provider. Uploaded audio lessons are processed locally on the Zivo server's TinyASR runtime without an ASR API. Live speech synthesis runs on-device in your browser with Neuphonic NeuTTS Mini 1 WebAssembly, so live reply text stays in your browser; the model weights are fetched once from the Zivo server and cached by the browser. Background audiobook and audio lesson narration is synthesized on the Zivo server with the local NeuTTS engine. No speech API is used.</li>
           </ul>
         </article>
         <article class="card">
@@ -273,7 +274,7 @@
             <li><strong>Quiet mode:</strong> the topbar Voice toggle stops speech playback, hides the orb and microphone controls, and asks the server to skip speech synthesis entirely.</li>
             <li><strong>Delete a chat:</strong> removes the conversation from Postgres, clears Pi session files for that chat, clears cached speech for it and drops in-memory session state.</li>
             <li><strong>Sign out:</strong> <code>/api/auth/logout</code> clears the signed session cookie and returns to the login page; on zivo.fyi the app and API require a valid Google session.</li>
-            <li><strong>Provider keys:</strong> Pi's Command Code or OpenCode Go credentials and the DeepInfra TTS key are configured by the operator on the server, never stored in the repo.</li>
+            <li><strong>Provider keys:</strong> Pi's Command Code or OpenCode Go credentials are configured by the operator on the server, never stored in the repo. Speech models run on-device in your browser or on the Zivo server and need no runtime speech API key (the operator's Hugging Face read token is used only to download the gated NeuTTS Mini 1 weights at setup or image build time).</li>
             <li><strong>Data controls:</strong> Settings includes export, backup, retention and delete options for your workspace.</li>
           </ul>
         </article>
@@ -293,10 +294,10 @@
           <strong>Open Google sign-up with per-account workspaces.</strong> The hosted app admits verified Google accounts with an optional user cap and daily per-account quotas. Per-account PostgreSQL schemas separate workspaces, but Zivo is an early product, not an audited multi-tenant service, so do not use it for regulated, confidential or other people's sensitive data.
         </div>
         <div class="note">
-          <strong>Speech synthesis and model calls leave the workspace.</strong> Reply text for spoken audio goes to DeepInfra (Xiaomi MiMo TTS); speech recognition itself runs on-device in your browser with TinyASR WebAssembly; only uploaded audio lessons are transcribed locally on the Zivo server. Explanations, quizzes, diagrams and writing reviews are generated by a remote model through Pi to your selected Command Code or OpenCode Go plan. Those providers' terms and retention practices apply. Zivo itself adds no own telemetry or analytics, and the public site and the study workspace do not load ad scripts or tracking scripts.
+          <strong>Model calls leave the workspace.</strong> Explanations, quizzes, diagrams and writing reviews are generated by a remote model through Pi to your selected Command Code or OpenCode Go plan. Speech recognition (Telegram TinyASR WebAssembly) runs on-device in your browser so microphone audio stays on your device, while uploaded audio lessons are transcribed locally on the Zivo server. Live speech synthesis (Neuphonic NeuTTS Mini 1 WebAssembly) runs on-device in your browser so live reply text stays there; background audiobook and audio lesson narration uses server-side local NeuTTS. No speech API is used. Those model providers' terms and retention practices apply. Zivo itself adds no own telemetry or analytics, and the public site and the study workspace do not load ad scripts or tracking scripts.
         </div>
         <div class="note">
-          <strong>Assistant access is powerful.</strong> Zivo can read the files and chats in your workspace, use the configured model and speech accounts, and run diagram tooling on the server. Review what the assistant does before approving sensitive actions, and keep secrets out of chats and documents.
+          <strong>Assistant access is powerful.</strong> Zivo can read the files and chats in your workspace, use the configured model account, and run diagram tooling on the server. Review what the assistant does before approving sensitive actions, and keep secrets out of chats and documents.
         </div>
         <div class="note">
           <strong>Not independently audited.</strong> This website and Zivo are informational; they are not legal advice or a compliance certification. Review the source code and your own risk tolerance before using Zivo with sensitive material.

@@ -1,6 +1,6 @@
 """Native ETA IO fan-out DAG for audio lessons: synth-i (IO) -> finalize (IO).
 
-Audio lessons are purely cloud TTS synthesis plus DB chapter-mark aggregation
+Audio lessons run on-device NeuTTS Mini 1 synthesis plus DB chapter-mark aggregation
 (no ffmpeg subprocesses), so every segment fans out concurrently across
 ``zivo-worker-io`` replicas and ``finalize`` writes the assembled row once
 (avoiding lost-update races on the JSONB segments array).
@@ -24,12 +24,12 @@ def _synthesize_segment_via_io(text: str, *, voice: str, lang: str) -> Any:
 
     if audio_lessons.synthesize_text is not audio_lessons._default_synthesize_text:
         return audio_lessons.synthesize_text(text, voice=voice, lang=lang)
-    import cloud_speech
+    import local_tts
     import tts_cache
     from eta.workflows.async_ops import _synthesize_and_cache, normalize_tts_request
 
-    if not cloud_speech.tts_available():
-        raise RuntimeError("DEEPINFRA_API_KEY is not set; audio synthesis is unavailable.")
+    if not local_tts.tts_available():
+        raise RuntimeError(local_tts.unavailable_reason() or "On-device speech synthesis is unavailable.")
     req = normalize_tts_request(text, speed=1.0, voice=voice, lang=lang)
     meta = _synthesize_and_cache(req)
     cached = tts_cache.get_cached(meta["key"])
