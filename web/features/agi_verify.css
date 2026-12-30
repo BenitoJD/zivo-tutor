@@ -152,9 +152,7 @@ body.zivo-focus-loop .history-new-wrap #filesOpenBtn {
 body.zivo-focus-loop .history-new-wrap {
   grid-template-columns: 1fr !important;
 }
-body.zivo-focus-loop #sideNavToolsBtn {
-  display: none !important;
-}
+/* The All tools launcher stays visible in Daily loop focus so the tools gallery is always one click away. */
 
 .zav-daily-loop {
   display: grid;

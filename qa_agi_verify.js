@@ -24,6 +24,9 @@ const { connect } = require('./qa_lib');
     const focusDefault = await c.ev('document.body.classList.contains("zivo-focus-loop")');
     check('daily loop focus is on by default to hide secondary chrome', focusDefault);
 
+    const launcher = await c.ev('(() => { const b = document.querySelector("#sideNavToolsBtn"); if (!b) return null; const r = b.getBoundingClientRect(); const cs = getComputedStyle(b); return { display: cs.display, visibility: cs.visibility, h: Math.round(r.height), w: Math.round(r.width), label: String(b.textContent || "").trim() }; })()');
+    check('All tools launcher is visible by default in Daily loop focus', launcher && launcher.display !== 'none' && launcher.visibility !== 'hidden' && launcher.h >= 28 && launcher.w >= 120 && /All tools/.test(launcher.label || ''), JSON.stringify(launcher));
+
     await c.ev('window.ZivoAgiVerify.open("verify")');
     const domReady = await c.waitFor('document.querySelectorAll(".zav-domains .zav-chip").length === 6', 8000);
     check('all 6 verification domain chips rendered', domReady);

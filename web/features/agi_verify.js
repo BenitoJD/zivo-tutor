@@ -450,7 +450,7 @@
         type: "button",
         class: "zav-chip",
         "aria-pressed": focusOn ? "true" : "false",
-        text: focusOn ? "Daily loop focus: ON (click to show all tools)" : "Enable Daily loop focus (hide secondary chrome)",
+        text: focusOn ? "Daily loop focus: ON (click to show saved, review and files shortcuts)" : "Enable Daily loop focus (hide saved, review and files shortcuts)",
         onclick: function () { setFocusMode(!document.body.classList.contains("zivo-focus-loop")); render(); }
       })
     ]));
