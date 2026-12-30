@@ -3,6 +3,7 @@
 Feature modules named ``feature_*.py`` in the repository root may expose any of:
 
     handle_pre_auth_get(handler, path) -> bool
+    handle_pre_auth_post(handler, path) -> bool
     handle_public_post(handler, path, data) -> bool
     handle_get(handler, path) -> bool
     handle_post_raw(handler, path) -> bool
@@ -85,6 +86,10 @@ def _call(handler, fn_name, *args):
 
 def dispatch_pre_auth_get(handler, path):
     return _call(handler, "handle_pre_auth_get", path)
+
+
+def dispatch_pre_auth_post(handler, path):
+    return _call(handler, "handle_pre_auth_post", path)
 
 
 def dispatch_public_post(handler, path, data):

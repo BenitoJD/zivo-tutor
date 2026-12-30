@@ -36,5 +36,6 @@ env:
   # S3-compatible object store (SeaweedFS in-cluster, Apache 2.0)
   ZIVO_S3_ENDPOINT_URL: "http://seaweedfs-s3.zivo.svc.cluster.local:8333"
   ZIVO_S3_BUCKET: "zivo-app"
+  ZIVO_FILE_SHARE_BUCKET: "tools"
   ZIVO_S3_REGION: "us-east-1"
   ZIVO_S3_FORCE_PATH_STYLE: "1"

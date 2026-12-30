@@ -9070,6 +9070,10 @@ html[data-theme="dark"] .tool-action-btn{background:#252a34;border-color:#3a4252
       <span class="side-nav-label">Vocabulary</span>
       <span class="side-nav-key" aria-hidden="true">U</span>
     </button>
+    <button type="button" class="side-nav-item" data-page-link="fileshare" data-href="/file-share" title="File share">
+      <span class="side-nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5.5M7.8 9.4 12 5.2l4.2 4.2"/><path d="M4.5 15.5v2.3A1.7 1.7 0 0 0 6.2 19.5h11.6a1.7 1.7 0 0 0 1.7-1.7v-2.3"/></svg></span>
+      <span class="side-nav-label">File share</span>
+    </button>
   </div>
   <div class="side-nav-group">
     <div class="side-nav-group-label" aria-hidden="true">Create</div>
@@ -16163,7 +16167,8 @@ window.ZIVO_TOOL_ART = {
   account: '/site/assets/tools/account.svg',
   settings: '/site/assets/tools/settings.svg',
   help: '/site/assets/tools/help.svg',
-  shortcuts: '/site/assets/tools/shortcuts.svg'
+  shortcuts: '/site/assets/tools/shortcuts.svg',
+  fileshare: '/site/assets/tools/fileshare.svg'
 };
 function pageHeader(iconName, kicker, title, sub, actions) {
   const artSrc = iconName && window.ZIVO_TOOL_ART && window.ZIVO_TOOL_ART[iconName];
@@ -18531,7 +18536,8 @@ function getCmdkItems() {
     { id: 'page-account', group: 'Pages', title: 'Account', hint: 'Google account, workspace and daily usage limits', keys: ['G', 'A'], icon: 'account', run: function() { navigatePage('account'); } },
     { id: 'page-settings', group: 'Pages', title: 'Settings', hint: 'Appearance, voice, thinking depth and privacy', keys: ['G', 'S'], icon: 'settings', run: function() { navigatePage('settings'); } },
     { id: 'page-help', group: 'Pages', title: 'Help and status', hint: 'Service readiness, privacy notes and public guide', keys: ['G', 'I'], icon: 'help', run: function() { navigatePage('help'); } },
-    { id: 'page-shortcuts', group: 'Pages', title: 'Keyboard shortcuts', hint: 'Every shortcut in one place', keys: ['G', 'K'], icon: 'shortcuts', run: function() { navigatePage('shortcuts'); } }
+    { id: 'page-shortcuts', group: 'Pages', title: 'Keyboard shortcuts', hint: 'Every shortcut in one place', keys: ['G', 'K'], icon: 'shortcuts', run: function() { navigatePage('shortcuts'); } },
+    { id: 'page-fileshare', group: 'Pages', title: 'File share', hint: 'Anonymous file sharing, up to 1 GB for 2 hours', icon: 'upload', run: function() { window.location.href = '/file-share'; } }
   ];
   const actions = [
     { id: 'action-new-chat', group: 'Actions', title: 'New chat', hint: 'Start a fresh conversation', keys: ['G', 'N'], icon: 'plus', run: function() { newChat(); } },
@@ -26975,7 +26981,10 @@ function renderHelpPage() {
 /* ── Workspace initialization ───────────────────────────────────────── */
 (function initWorkspacePages() {
   document.querySelectorAll('.side-nav-item').forEach(function(btn) {
-    btn.addEventListener('click', function() { navigatePage(btn.dataset.pageLink); });
+    btn.addEventListener('click', function() {
+      if (btn.dataset && btn.dataset.href) { window.location.href = btn.dataset.href; return; }
+      navigatePage(btn.dataset.pageLink);
+    });
   });
   const overlay = $('commandPalette'), inputEl = $('cmdkInput'), list = $('cmdkList');
   if (overlay && inputEl && list) {
@@ -28175,6 +28184,7 @@ if (initHistoryHash) {
   var sections = [
     { id: 'workspace', label: 'Workspace', pages: ['tutor', 'today', 'review', 'library', 'notes', 'audiobooks', 'diagrams', 'numbers', 'practice', 'progress', 'jobs'] },
     { id: 'study', label: 'Study tools', pages: ['explore', 'sources', 'plan', 'vocabulary'] },
+    { id: 'tools', label: 'Tools', pages: ['fileshare'] },
     { id: 'coaches', label: 'Coaches', pages: ['writing', 'speaking'] },
     { id: 'account', label: 'Account', pages: ['profile', 'account', 'settings', 'help', 'shortcuts'] }
   ];
@@ -28195,6 +28205,7 @@ if (initHistoryHash) {
     sources: 'Uploaded files and URLs',
     plan: 'Goals and weekly schedule',
     vocabulary: 'Saved words and glosses',
+    fileshare: 'Anonymous file sharing, 1 GB, 2-hour links',
     writing: 'Draft feedback and polish',
     speaking: 'Pace and pronunciation',
     profile: 'Memory and preferences',

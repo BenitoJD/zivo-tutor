@@ -192,6 +192,44 @@ def exists(key: str, *, bucket: Optional[str] = None) -> bool:
     return _local_path(clean).is_file()
 
 
+def iter_chunks(key: str, *, bucket: Optional[str] = None, chunk_size: int = 1024 * 1024):
+    """Yield a stored object's bytes in streaming chunks without loading it into memory."""
+    clean = _clean_key(key)
+    bkt = (bucket or bucket_name()).strip()
+    size = max(1024, int(chunk_size or 1024 * 1024))
+    if bkt:
+        resp = _get_s3_client().get_object(Bucket=bkt, Key=clean)
+        body = resp["Body"]
+        try:
+            if hasattr(body, "iter_chunks"):
+                for chunk in body.iter_chunks(chunk_size=size):
+                    if chunk:
+                        yield bytes(chunk)
+            else:
+                while True:
+                    chunk = body.read(size)
+                    if not chunk:
+                        break
+                    yield bytes(chunk)
+        finally:
+            close = getattr(body, "close", None)
+            if callable(close):
+                try:
+                    close()
+                except Exception:
+                    pass
+        return
+    src = _local_path(clean)
+    if not src.is_file():
+        raise FileNotFoundError(clean)
+    with src.open("rb") as fh:
+        while True:
+            chunk = fh.read(size)
+            if not chunk:
+                break
+            yield chunk
+
+
 def delete(key: str, *, bucket: Optional[str] = None) -> bool:
     clean = _clean_key(key)
     bkt = (bucket or bucket_name()).strip()

@@ -210,6 +210,19 @@ def schedule_maintenance() -> None:
         central_scheduler.finish_schedule(schema, "retention", "", delay_sec=retention_interval)
 
 
+@eta_scheduler(key="zivo.file_share_cleanup", every_minutes=5)
+def schedule_file_share_cleanup() -> None:
+    """Delete expired anonymous file shares from object storage."""
+    try:
+        import file_share
+
+        res = file_share.cleanup_expired()
+        if res.get("shares") or res.get("keys"):
+            logger.info("[eta-scheduler] cleaned expired file shares: %s", res)
+    except Exception as exc:
+        logger.warning("[eta-scheduler] file share cleanup failed: %r", exc)
+
+
 @eta_scheduler(key="zivo.lms_sync", every_minutes=15)
 def schedule_lms_sync() -> None:
     import central_scheduler

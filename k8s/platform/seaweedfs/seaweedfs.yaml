@@ -139,3 +139,6 @@ spec:
               aws --endpoint-url "$EP" s3api head-bucket --bucket zivo-app >/dev/null 2>&1 || \
                 aws --endpoint-url "$EP" s3 mb s3://zivo-app
               echo "zivo-app bucket ready"
+              aws --endpoint-url "$EP" s3api head-bucket --bucket tools >/dev/null 2>&1 || \
+                aws --endpoint-url "$EP" s3 mb s3://tools
+              echo "tools bucket ready"

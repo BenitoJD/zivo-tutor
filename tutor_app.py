@@ -3223,6 +3223,7 @@ class H(BaseHTTPRequestHandler):
             msg = str(fmt)
         try:
             msg = re.sub(r'(/s/|/share/report/)[A-Za-z0-9_-]{16,}', r'\1[redacted]', msg)
+            msg = re.sub(r'(/file-share/|/api/public/file-share/)[A-Za-z0-9_-]{16,}', r'\1[redacted]', msg)
         except Exception:
             pass
         print('[%s] %s' % (time.strftime('%H:%M:%S'), msg), flush=True)
@@ -6458,6 +6459,8 @@ class H(BaseHTTPRequestHandler):
             pass
         try:
             path = self.path.split('?', 1)[0]
+            if feature_routes.dispatch_pre_auth_post(self, path):
+                return
             if path.startswith('/api/public/') or path == '/api/access-request':
                 try:
                     n_pub = int(self.headers.get('Content-Length', '0') or 0)
@@ -9710,6 +9713,11 @@ if __name__ == '__main__':
         llm_models.load_from_prefs((_prof or {}).get('prefs') or {})
     except Exception as _llm_err:
         print('[llm] profile selection unavailable: %r' % (_llm_err,), flush=True)
+    try:
+        import file_share
+        file_share.start_cleanup_thread()
+    except Exception as _fs_err:
+        print('[file-share] cleanup loop unavailable: %r' % (_fs_err,), flush=True)
     _sel = llm_models.active_selection()
     print('[llm] provider=%s model=%s key=%s' % (
         _sel['provider'], _sel['model'],
