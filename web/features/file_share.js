@@ -219,13 +219,21 @@
       updateControls();
     }
 
+    function rowStateClass(item) {
+      if (item.status === 'done') return 'is-done';
+      if (item.status === 'processing') return 'is-processing';
+      if (item.status === 'uploading') return 'is-uploading';
+      if (item.status === 'error') return 'is-error';
+      return 'is-waiting';
+    }
+
     function renderProgressList(pendingIndex, currentName, currentPct) {
       if (!progressList) return;
       progressList.textContent = '';
       progressRows = {};
       files.forEach(function (item) {
         var li = el('li', 'fs-list-item fs-progress-item');
-        li.classList.add(item.status === 'done' ? 'is-done' : item.status === 'uploading' ? 'is-uploading' : item.status === 'error' ? 'is-error' : 'is-waiting');
+        li.classList.add(rowStateClass(item));
         li.appendChild(fileIcon());
         var main = el('span', 'fs-file-main');
         main.appendChild(el('span', 'fs-file-name', item.file.name || 'file'));
@@ -242,6 +250,7 @@
 
     function statusText(item) {
       if (item.status === 'done') return 'Uploaded';
+      if (item.status === 'processing') return 'Saving...';
       if (item.status === 'error') return 'Failed';
       if (item.status === 'uploading') return Math.round((item.progress || 0) * 100) + '%';
       return 'Waiting';
@@ -250,15 +259,15 @@
     function updateRow(item) {
       var row = progressRows[item.id];
       if (!row) return;
-      row.li.classList.remove('is-waiting', 'is-uploading', 'is-done', 'is-error');
-      row.li.classList.add(item.status === 'done' ? 'is-done' : item.status === 'uploading' ? 'is-uploading' : item.status === 'error' ? 'is-error' : 'is-waiting');
+      row.li.classList.remove('is-waiting', 'is-uploading', 'is-processing', 'is-done', 'is-error');
+      row.li.classList.add(rowStateClass(item));
       row.statusEl.textContent = statusText(item);
     }
 
     function updateProgressBar(pendingIndex, currentName, currentPct) {
       var total = Math.max(1, totalBytes());
       var doneBytes = files.reduce(function (sum, item) {
-        if (item.status === 'done') return sum + (Number(item.file.size) || 0);
+        if (item.status === 'done' || item.status === 'processing') return sum + (Number(item.file.size) || 0);
         if (item.status === 'uploading') return sum + Math.max(0, Math.min(Number(item.file.size) || 0, item.loaded || 0));
         return sum;
       }, 0);
@@ -317,7 +326,64 @@
       });
     }
 
-    function uploadFileRequest(token, file, onProgress) {
+    function pollUploadJob(token, jobId, onProcessing) {
+      return new Promise(function (resolve, reject) {
+        var started = Date.now();
+        var failures = 0;
+        function step() {
+          if (Date.now() - started > 20 * 60 * 1000) {
+            reject(new Error('Saving that file is taking too long. Please try again.'));
+            return;
+          }
+          fetch('/api/public/file-share/' + encodeURIComponent(token) + '/uploads/' + encodeURIComponent(jobId), {
+            credentials: 'same-origin',
+            cache: 'no-store'
+          }).then(function (res) {
+            return res.text().then(function (text) {
+              var data = {};
+              try { data = JSON.parse(text || '{}'); } catch (e) { data = {}; }
+              return { status: res.status, data: data || {} };
+            });
+          }).then(function (out) {
+            var data = out.data || {};
+            if (out.status === 202 || data.status === 'queued' || data.status === 'running') {
+              failures = 0;
+              if (onProcessing) onProcessing(data.status || 'queued');
+              setTimeout(step, 700);
+              return;
+            }
+            if (data.ok && data.status === 'succeeded') {
+              resolve(data);
+              return;
+            }
+            if (data.ok === false) {
+              reject(new Error(data.error ? String(data.error) : 'Upload failed.'));
+              return;
+            }
+            if (out.status === 404) {
+              reject(new Error(data.error ? String(data.error) : 'Upload was not found.'));
+              return;
+            }
+            failures = (failures || 0) + 1;
+            if (failures >= 5) {
+              reject(new Error(data.error ? String(data.error) : 'Could not check the upload status.'));
+              return;
+            }
+            setTimeout(step, 1000);
+          }).catch(function () {
+            failures = (failures || 0) + 1;
+            if (failures >= 5) {
+              reject(new Error('Could not reach the server while saving the upload. Check your connection and try again.'));
+              return;
+            }
+            setTimeout(step, 1000);
+          });
+        }
+        step();
+      });
+    }
+
+    function uploadFileRequest(token, file, onProgress, onProcessing) {
       return new Promise(function (resolve, reject) {
         var xhr = new XMLHttpRequest();
         var url = '/api/public/file-share/' + encodeURIComponent(token) + '/files?filename=' +
@@ -332,7 +398,12 @@
           var data = {};
           try { data = JSON.parse(xhr.responseText || '{}'); } catch (e) { data = {}; }
           if (xhr.status >= 200 && xhr.status < 300 && data && data.ok !== false) {
-            resolve(data);
+            if (data.job_id && data.status !== 'succeeded') {
+              if (onProcessing) onProcessing(data.status || 'queued');
+              pollUploadJob(token, data.job_id, onProcessing).then(resolve, reject);
+            } else {
+              resolve(data);
+            }
           } else {
             var msg = (data && data.error) ? String(data.error) : 'Upload failed (' + xhr.status + ').';
             reject(new Error(msg));
@@ -364,6 +435,13 @@
           item.progress = totalSize > 0 ? loaded / totalSize : 1;
           updateRow(item);
           updateProgressBar(pos, item.file.name, item.progress);
+        }, function () {
+          item.status = 'processing';
+          item.loaded = Number(item.file.size) || 0;
+          item.progress = 1;
+          updateRow(item);
+          updateProgressBar(pos, item.file.name, 1);
+          if (progressText) progressText.textContent = 'Saving ' + (item.file.name || 'file') + ' on the server...';
         }).then(function (data) {
           item.status = 'done';
           item.loaded = Number(item.file.size) || 0;

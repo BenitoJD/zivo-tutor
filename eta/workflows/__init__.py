@@ -7,6 +7,7 @@ from eta.workflows.blog_publish import submit_blog_publish_job
 from eta.workflows.chat_turn import submit_chat_turn_job
 from eta.workflows.diagram_dag import submit_diagram_studio_dag
 from eta.workflows.diagram_refine_dag import submit_diagram_refine_dag
+from eta.workflows.file_share_upload import submit_file_share_upload_job
 from eta.workflows.inline_diagram_dag import submit_inline_diagram_dag
 from eta.workflows.learning_action import submit_learning_action_job
 from eta.workflows.llm_tasks import submit_llm_task_job
@@ -32,6 +33,7 @@ __all__ = [
     "submit_diagram_refine_dag",
     "submit_diagram_studio_dag",
     "submit_file_extract_job",
+    "submit_file_share_upload_job",
     "submit_inline_diagram_dag",
     "submit_learning_action_job",
     "submit_prewarm_job",

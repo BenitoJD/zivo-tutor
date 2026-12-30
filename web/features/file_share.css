@@ -322,6 +322,7 @@ body.fs-page {
 .fs-progress-list .fs-list-item { padding: 8px 10px; }
 .fs-progress-status { flex: 0 0 auto; font-size: 11.5px; font-weight: 700; color: var(--fs-muted); font-variant-numeric: tabular-nums; }
 .fs-list-item.is-uploading .fs-progress-status { color: var(--fs-blue); }
+.fs-list-item.is-processing .fs-progress-status { color: var(--fs-blue); }
 .fs-list-item.is-done .fs-progress-status { color: var(--fs-ok); }
 .fs-list-item.is-error .fs-progress-status { color: var(--fs-err); }
 .fs-list-item.is-error { border-color: var(--fs-err-line); background: var(--fs-err-bg); }

@@ -230,6 +230,34 @@ def iter_chunks(key: str, *, bucket: Optional[str] = None, chunk_size: int = 102
             yield chunk
 
 
+def copy_object(src_key: str, dst_key: str, *, bucket: Optional[str] = None,
+                content_type: Optional[str] = None) -> str:
+    """Server-side copy within one bucket (or local file copy fallback)."""
+    clean_src = _clean_key(src_key)
+    clean_dst = _clean_key(dst_key)
+    bkt = (bucket or bucket_name()).strip()
+    if bkt:
+        kwargs: Dict[str, Any] = {
+            "Bucket": bkt,
+            "Key": clean_dst,
+            "CopySource": {"Bucket": bkt, "Key": clean_src},
+        }
+        if content_type:
+            kwargs["ContentType"] = content_type
+            kwargs["MetadataDirective"] = "REPLACE"
+        _get_s3_client().copy_object(**kwargs)
+        return f"s3://{bkt}/{clean_dst}"
+    src = _local_path(clean_src)
+    if not src.is_file():
+        raise FileNotFoundError(clean_src)
+    dest = _local_path(clean_dst)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_suffix(dest.suffix + ".tmp")
+    shutil.copyfile(src, tmp)
+    os.replace(tmp, dest)
+    return str(dest)
+
+
 def delete(key: str, *, bucket: Optional[str] = None) -> bool:
     clean = _clean_key(key)
     bkt = (bucket or bucket_name()).strip()

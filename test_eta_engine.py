@@ -559,6 +559,7 @@ class EtaEngineTests(unittest.TestCase):
             "zivo.llm.task",
             "zivo.blog.publish",
             "zivo.dag.asr.transcribe_io",
+            "zivo.file_share.upload",
             "zivo.ingest.url",
             "zivo.ops.task",
             "zivo.review.say_back",

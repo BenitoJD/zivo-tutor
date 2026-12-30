@@ -6,18 +6,21 @@ Pre-auth routes (no sign-in or session required):
     GET  /file-share/<token>                              recipient download page
     GET  /file-share/<token>/download/<file_id>           streamed file download
     GET  /api/public/file-share/<token>                   public share status JSON
+    GET  /api/public/file-share/<token>/uploads/<job_id>  public ETA upload job status
 
     POST /api/public/file-share                           create a 2-hour share
     POST /api/public/file-share/<token>/files?filename=   raw streamed file upload
          &mime=...                                        (up to 1 GB total per share)
 
-Files are stored in the tools object-storage bucket (or ZIVO_FILE_SHARE_BUCKET)
-and deleted automatically when their 2-hour window ends.
+Raw uploads are staged under the share prefix and committed by the ETA IO worker
+(`zivo.file_share.upload`). Files are stored in the tools object-storage bucket
+(or ZIVO_FILE_SHARE_BUCKET) and deleted automatically when their 2-hour window ends.
 """
 from __future__ import annotations
 
 import os
 import re
+import secrets
 import shutil
 import tempfile
 from typing import Any, Dict, Optional
@@ -28,6 +31,7 @@ import file_share
 PRIORITY = 45
 
 _UPLOAD_PATH_RE = re.compile(r"^/api/public/file-share/([^/]+)/files$")
+_UPLOAD_STATUS_RE = re.compile(r"^/api/public/file-share/([^/]+)/uploads/([0-9a-fA-F-]{32,36})$")
 _STATUS_PATH_RE = re.compile(r"^/api/public/file-share/([^/]+)$")
 _SHARE_PAGE_RE = re.compile(r"^/file-share/([^/]+)$")
 _DOWNLOAD_RE = re.compile(r"^/file-share/([^/]+)/download/([0-9a-f]{32})$")
@@ -123,6 +127,18 @@ def _close_unread(handler: Any, size: int) -> None:
             handler.close_connection = True
         except Exception:
             pass
+
+
+def _submit_upload_job(*, share_hash: str, upload_id: str, filename: str, mime: str, size: int) -> Any:
+    from eta.workflows.file_share_upload import submit_file_share_upload_job
+
+    return submit_file_share_upload_job(
+        share_hash=share_hash,
+        upload_id=upload_id,
+        filename=filename,
+        mime=mime,
+        size=size,
+    )
 
 
 def _content_disposition(filename: str) -> str:
@@ -270,39 +286,114 @@ def _handle_upload_raw(handler: Any, token: str) -> bool:
             _close_unread(handler, 1)
             _json(handler, 400, {"ok": False, "error": "Upload was interrupted before the whole file arrived."})
             return True
+        share_hash = file_share.token_hash(token)
+        upload_id = secrets.token_hex(16)
         try:
-            result = file_share.store_upload(token, filename, mime, tmp_path, size)
-        except file_share.ShareExpired as exc:
-            _json(handler, 410, {"ok": False, "error": str(exc), "error_code": "expired"})
-            return True
-        except file_share.ShareNotFound as exc:
-            _json(handler, 404, {"ok": False, "error": str(exc)})
-            return True
-        except file_share.ShareTooLarge as exc:
-            _json(handler, 413, {
-                "ok": False,
-                "error": str(exc),
-                "error_code": "too_large",
-                "remaining_bytes": exc.remaining,
-                "max_total_bytes": file_share.MAX_TOTAL_BYTES,
-            })
-            return True
-        except ValueError as exc:
-            _json(handler, 400, {"ok": False, "error": str(exc)})
-            return True
+            file_share.stage_upload_file(share_hash, upload_id, tmp_path, mime)
         except Exception as exc:
-            print("[file-share] upload failed: %r" % (exc,), flush=True)
+            print("[file-share] staging failed: %r" % (exc,), flush=True)
             _json(handler, 503, {"ok": False, "error": "Could not store that file right now."})
             return True
-        body = {"ok": True}
-        body.update(result)
-        _json(handler, 200, body)
+        try:
+            job = _submit_upload_job(
+                share_hash=share_hash,
+                upload_id=upload_id,
+                filename=filename,
+                mime=mime,
+                size=size,
+            )
+        except Exception as exc:
+            file_share.discard_staged_upload(share_hash, upload_id)
+            print("[file-share] upload job submit failed: %r" % (exc,), flush=True)
+            _json(handler, 503, {"ok": False, "error": "Could not queue that upload right now. Please try again."})
+            return True
+        _json(handler, 202, {
+            "ok": True,
+            "queued": True,
+            "status": "queued",
+            "job_id": str(getattr(job, "id", "")),
+            "upload_id": upload_id,
+            "file_id": upload_id,
+            "filename": file_share.clean_filename(filename),
+            "size": size,
+            "mime": file_share.clean_mime(mime),
+        })
         return True
     finally:
         try:
             os.remove(tmp_path)
         except OSError:
             pass
+
+
+def _handle_upload_status(handler: Any, token: str, job_id: str) -> None:
+    if not _rate_check(handler, "read"):
+        return
+    if not file_share.validate_token_format(token):
+        _json(handler, 404, {"ok": False, "error": "This upload is not available."})
+        return
+    try:
+        from eta.submit import get_job
+    except Exception:
+        _json(handler, 503, {"ok": False, "error": "Upload status is unavailable right now."})
+        return
+    try:
+        job = get_job(job_id, schema_name="public")
+    except (TypeError, ValueError):
+        _json(handler, 404, {"ok": False, "error": "This upload is not available."})
+        return
+    except Exception:
+        _json(handler, 503, {"ok": False, "error": "Upload status is unavailable right now."})
+        return
+    payload = job.payload if (job is not None and isinstance(job.payload, dict)) else {}
+    if (
+        job is None
+        or job.name != "zivo.file_share.upload"
+        or payload.get("share_hash") != file_share.token_hash(token)
+    ):
+        _json(handler, 404, {"ok": False, "error": "This upload is not available."})
+        return
+    status = job.status.value
+    if status in ("queued", "running"):
+        _json(handler, 202, {
+            "ok": True,
+            "status": status,
+            "job_id": str(job.id),
+            "progress": int(job.progress or 0),
+            "stage": str(job.stage or ""),
+        })
+        return
+    if status == "succeeded":
+        result = dict(job.result or {})
+        file_meta = dict(result.get("file") or {}) if isinstance(result.get("file"), dict) else {}
+        if file_meta.get("id") and file_meta.get("name"):
+            file_meta["download_url"] = "/file-share/%s/download/%s" % (token, file_meta["id"])
+            result["file"] = file_meta
+        body = {"ok": True, "status": "succeeded", "job_id": str(job.id)}
+        body.update(result)
+        _json(handler, 200, body)
+        return
+    if status == "cancelled":
+        _json(handler, 200, {
+            "ok": False,
+            "status": "cancelled",
+            "job_id": str(job.id),
+            "error": "Upload was cancelled.",
+            "error_code": "cancelled",
+        })
+        return
+    error = str(job.error or "Upload failed. Please try again.").strip()[:300]
+    body_err: Dict[str, Any] = {
+        "ok": False,
+        "status": "failed",
+        "job_id": str(job.id),
+        "error": error or "Upload failed. Please try again.",
+    }
+    if "expired" in error.lower():
+        body_err["error_code"] = "expired"
+    elif "1 GB limit" in error or "too large" in error.lower():
+        body_err["error_code"] = "too_large"
+    _json(handler, 200, body_err)
 
 
 def handle_public_post(handler: Any, path: str, data: Any) -> bool:
@@ -337,6 +428,10 @@ def handle_pre_auth_get(handler: Any, path: str) -> bool:
     m_dl = _DOWNLOAD_RE.fullmatch(p)
     if m_dl:
         _send_download(handler, m_dl.group(1), m_dl.group(2))
+        return True
+    m_upload_status = _UPLOAD_STATUS_RE.fullmatch(p)
+    if m_upload_status:
+        _handle_upload_status(handler, m_upload_status.group(1), m_upload_status.group(2))
         return True
     m_page = _SHARE_PAGE_RE.fullmatch(p)
     if m_page and m_page.group(1) not in ("assets",):

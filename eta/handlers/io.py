@@ -146,6 +146,19 @@ def _register_io_bridge_handlers() -> None:
 
     from eta.workflows import async_ops, chat_turn, learning_action, prewarm, research_dag
 
+    from eta.workflows import file_share_upload
+
+    @eta(
+        name=file_share_upload.NODE_FILE_SHARE_UPLOAD,
+        workload=JobWorkload.io,
+        priority=JobPriority.HIGH,
+        max_attempts=2,
+        lease_sec=300.0,
+        timeout_sec=600.0,
+    )
+    def _file_share_upload(payload: dict) -> dict:
+        return file_share_upload.handle_file_share_upload_io(payload)
+
     @eta(name=learning_action.NODE_LEARNING_ACTION, workload=JobWorkload.io, max_attempts=1, lease_sec=300.0)
     def _learning_action(payload: dict) -> dict:
         return learning_action.handle_learning_action_io(payload)

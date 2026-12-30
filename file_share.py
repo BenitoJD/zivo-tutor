@@ -26,6 +26,9 @@ from typing import Any, Dict, Iterator, List, Optional, Tuple
 import object_store
 
 PREFIX = "file-share"
+STAGING_DIR = "staging"
+FILES_DIR = "files"
+META_DIR = "meta"
 SHARE_TTL_SECONDS = 2 * 60 * 60
 MAX_TOTAL_BYTES = 1024 * 1024 * 1024
 MAX_FILENAME_CHARS = 180
@@ -150,6 +153,34 @@ def _file_key(th: str, file_id: str) -> str:
     return "%s/%s/files/%s" % (PREFIX, th, file_id)
 
 
+def _staging_key(th: str, upload_id: str) -> str:
+    return "%s/%s/staging/%s" % (PREFIX, th, upload_id)
+
+
+def staging_key(share_hash: str, upload_id: str) -> str:
+    if not HASH_RE.fullmatch(str(share_hash or "")) or not FILE_ID_RE.fullmatch(str(upload_id or "")):
+        raise ValueError("Invalid staged upload identifier.")
+    return _staging_key(str(share_hash), str(upload_id))
+
+
+def stage_upload_file(share_hash: str, upload_id: str, src_path: Any, mime: Any = "") -> str:
+    """Stage a web-received temp file under the share prefix for ETA to commit."""
+    key = staging_key(share_hash, upload_id)
+    object_store.put_file(key, src_path, content_type=clean_mime(mime), bucket=storage_bucket())
+    return key
+
+
+def discard_staged_upload(share_hash: str, upload_id: str) -> bool:
+    try:
+        key = staging_key(share_hash, upload_id)
+    except ValueError:
+        return False
+    try:
+        return bool(object_store.delete(key, bucket=storage_bucket()))
+    except Exception:
+        return False
+
+
 def _share_prefix(th: str) -> str:
     return "%s/%s/" % (PREFIX, th)
 
@@ -246,11 +277,10 @@ def _read_files(th: str) -> List[Dict[str, Any]]:
     return files
 
 
-def _load_share_record(token: Any, now: Optional[float] = None,
-                       cleanup: bool = True) -> Tuple[str, str, Dict[str, Any]]:
-    if not validate_token_format(token):
+def _load_share_record_by_hash(th: Any, now: Optional[float] = None,
+                               cleanup: bool = True) -> Dict[str, Any]:
+    if not isinstance(th, str) or not HASH_RE.fullmatch(th):
         raise ShareNotFound("This share link is not valid.")
-    th = token_hash(token)
     record = _read_json(_share_key(th))
     if not record:
         raise ShareNotFound("This share link is not available.")
@@ -265,6 +295,15 @@ def _load_share_record(token: Any, now: Optional[float] = None,
         raise ShareExpired("This share link has expired and its files were deleted.")
     record["created_at"] = float(record.get("created_at") or now_ts)
     record["expires_at"] = expires_at
+    return record
+
+
+def _load_share_record(token: Any, now: Optional[float] = None,
+                       cleanup: bool = True) -> Tuple[str, str, Dict[str, Any]]:
+    if not validate_token_format(token):
+        raise ShareNotFound("This share link is not valid.")
+    th = token_hash(token)
+    record = _load_share_record_by_hash(th, now=now, cleanup=cleanup)
     return th, token, record
 
 
@@ -281,15 +320,31 @@ def get_share(token: Any, now: Optional[float] = None, cleanup: bool = True) -> 
     }
 
 
-def _file_public(token: str, meta: Dict[str, Any]) -> Dict[str, Any]:
-    fid = str(meta["id"])
+def get_share_by_hash(th: Any, now: Optional[float] = None, cleanup: bool = True) -> Dict[str, Any]:
+    record = _load_share_record_by_hash(th, now=now, cleanup=cleanup)
+    files = _read_files(str(th))
     return {
-        "id": fid,
+        "hash": str(th),
+        "created_at": record["created_at"],
+        "expires_at": record["expires_at"],
+        "files": files,
+        "used_bytes": sum(int(f["size"]) for f in files),
+    }
+
+
+def _file_fields(meta: Dict[str, Any]) -> Dict[str, Any]:
+    return {
+        "id": str(meta["id"]),
         "name": meta["name"],
         "size": int(meta["size"]),
         "mime": meta["mime"],
-        "download_url": "/file-share/%s/download/%s" % (token, fid),
     }
+
+
+def _file_public(token: str, meta: Dict[str, Any]) -> Dict[str, Any]:
+    out = _file_fields(meta)
+    out["download_url"] = "/file-share/%s/download/%s" % (token, meta["id"])
+    return out
 
 
 def share_payload(token: str, share: Dict[str, Any], now: Optional[float] = None) -> Dict[str, Any]:
@@ -355,6 +410,25 @@ def validate_upload(token: Any, size: Any, now: Optional[float] = None) -> Dict[
     return share
 
 
+def validate_upload_hash(share_hash: Any, size: Any, now: Optional[float] = None) -> Dict[str, Any]:
+    if isinstance(size, bool) or not isinstance(size, int) or size < 0:
+        raise ValueError("Invalid file size.")
+    if size > MAX_TOTAL_BYTES:
+        raise ShareTooLarge(
+            "That file is larger than the 1 GB total limit for one share.",
+            remaining=0,
+        )
+    share = get_share_by_hash(share_hash, now=now)
+    remaining = max(0, MAX_TOTAL_BYTES - int(share["used_bytes"]))
+    if size > remaining:
+        raise ShareTooLarge(
+            "Adding that file would go over the 1 GB limit for this share. "
+            "%s is still available." % format_bytes(remaining),
+            remaining=remaining,
+        )
+    return share
+
+
 def store_upload(token: Any, filename: Any, mime: Any, src_path: Any, size: Any,
                  now: Optional[float] = None) -> Dict[str, Any]:
     """Move a staged temp file into a share and record its metadata."""
@@ -406,6 +480,79 @@ def store_upload(token: Any, filename: Any, mime: Any, src_path: Any, size: Any,
         raise
     return {
         "file": _file_public(share["token"], meta),
+        "used_bytes": total,
+        "remaining_bytes": max(0, MAX_TOTAL_BYTES - total),
+        "expires_at": _iso(share["expires_at"]),
+        "expires_at_ms": int(share["expires_at"] * 1000),
+    }
+
+
+def commit_staged_upload(share_hash: Any, upload_id: Any, filename: Any, mime: Any,
+                         size: Any, now: Optional[float] = None) -> Dict[str, Any]:
+    """Commit a web-staged upload into the share (runs on the ETA IO worker)."""
+    th = str(share_hash or "")
+    fid = str(upload_id or "")
+    if not HASH_RE.fullmatch(th) or not FILE_ID_RE.fullmatch(fid):
+        raise ValueError("Invalid upload identifiers.")
+    if isinstance(size, bool) or not isinstance(size, int) or size < 0:
+        raise ValueError("Invalid file size.")
+    clean_name = clean_filename(filename)
+    clean_type = clean_mime(mime)
+    share = validate_upload_hash(th, size, now=now)
+    b = storage_bucket()
+    src_key = _staging_key(th, fid)
+    file_key = _file_key(th, fid)
+    meta_key = _meta_key(th, fid)
+    try:
+        exists = object_store.exists(src_key, bucket=b)
+    except Exception as exc:
+        raise RuntimeError("Could not check the staged upload: %s" % str(exc)[:160])
+    if not exists:
+        raise RuntimeError("Staged upload was missing from storage.")
+    uploaded_at = float(_now() if now is None else now)
+    meta = {
+        "id": fid,
+        "name": clean_name,
+        "size": int(size),
+        "mime": clean_type,
+        "uploaded_at": uploaded_at,
+    }
+    object_store.copy_object(src_key, file_key, bucket=b, content_type=clean_type)
+    try:
+        _write_json(meta_key, meta)
+        with _UPLOAD_LOCK:
+            files = _read_files(th)
+            total = sum(int(f["size"]) for f in files)
+            if total > MAX_TOTAL_BYTES:
+                try:
+                    object_store.delete(file_key, bucket=b)
+                except Exception:
+                    pass
+                try:
+                    object_store.delete(meta_key, bucket=b)
+                except Exception:
+                    pass
+                remaining = max(0, MAX_TOTAL_BYTES - (total - int(size)))
+                raise ShareTooLarge(
+                    "Adding that file would go over the 1 GB limit for this share. "
+                    "%s is still available." % format_bytes(remaining),
+                    remaining=remaining,
+                )
+    except ShareTooLarge:
+        raise
+    except Exception:
+        for key in (meta_key, file_key):
+            try:
+                object_store.delete(key, bucket=b)
+            except Exception:
+                pass
+        raise
+    try:
+        object_store.delete(src_key, bucket=b)
+    except Exception:
+        pass
+    return {
+        "file": _file_fields(meta),
         "used_bytes": total,
         "remaining_bytes": max(0, MAX_TOTAL_BYTES - total),
         "expires_at": _iso(share["expires_at"]),
