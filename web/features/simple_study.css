@@ -533,6 +533,124 @@
 .zs-action[disabled] { opacity: 0.5 !important; cursor: default !important; }
 .zs-action.is-done { border-color: var(--ink, #101828) !important; color: var(--ink, #101828) !important; }
 
+/* Inline diagram drawn inside the chat answer when the learner taps Diagram. */
+.zs-diagram-wrap {
+  margin: 14px 0 0 !important;
+  min-width: 0 !important;
+}
+.zs-diagram-wrap > .zs-block-label { margin: 0 0 7px !important; }
+.zs-diagram-body { min-width: 0; }
+.zs-diagram-card {
+  margin: 0 !important;
+  padding: 12px !important;
+  border: 1px solid var(--line, #e4e7ec) !important;
+  border-radius: 18px !important;
+  background: var(--surface, #ffffff) !important;
+  overflow: hidden !important;
+  max-width: 100% !important;
+  animation: zsDiagramIn 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.zs-diagram-card svg {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+}
+.zs-diagram-pending {
+  min-height: 240px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--line, #e4e7ec);
+  border-radius: 18px;
+  background: var(--surface, #ffffff);
+}
+.zs-diagram-pending-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+  font-weight: 550;
+  letter-spacing: 0.01em;
+  color: var(--muted, #566176);
+}
+.zs-diagram-dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  background: var(--blue, #2c65e9);
+  box-shadow: 0 0 0 4px rgba(44, 101, 233, 0.10);
+  animation: zsDiagramPulse 1.2s ease-in-out infinite;
+}
+.zs-diagram-skel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  justify-content: center;
+  padding: 4px 2px 2px;
+}
+.zs-diagram-skel-row { display: flex; gap: 12px; }
+.zs-diagram-skel-box {
+  height: 86px;
+  flex: 1;
+  border-radius: 14px;
+  border: 1px solid var(--line, #e4e7ec);
+  background: linear-gradient(100deg, var(--soft, #f2f3f5) 20%, var(--surface, #ffffff) 40%, var(--soft, #f2f3f5) 60%);
+  background-size: 220% 100%;
+  animation: zsDiagramShimmer 1.9s linear infinite;
+}
+.zs-diagram-skel-line {
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(100deg, var(--soft, #f2f3f5) 20%, var(--surface, #ffffff) 40%, var(--soft, #f2f3f5) 60%);
+  background-size: 220% 100%;
+  animation: zsDiagramShimmer 1.9s linear infinite;
+}
+.zs-diagram-skel-line.w60 { width: 60%; }
+.zs-diagram-skel-line.w40 { width: 40%; }
+@keyframes zsDiagramShimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes zsDiagramPulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+@keyframes zsDiagramIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.zs-diagram-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line, #e4e7ec);
+  border-radius: 14px;
+  background: var(--surface, #ffffff);
+  color: var(--muted, #566176);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.zs-diagram-error-text { min-width: 0; }
+.zs-diagram-retry {
+  flex: 0 0 auto;
+  border: 1px solid var(--line, #e4e7ec);
+  border-radius: 999px;
+  background: var(--surface, #ffffff);
+  color: var(--ink, #101828);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 550;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.zs-diagram-retry:hover { background: var(--soft, #f2f3f5); }
+@media (max-width: 640px) {
+  .zs-diagram-card { padding: 8px !important; border-radius: 15px !important; }
+  .zs-diagram-pending { min-height: 200px; padding: 13px; border-radius: 15px; }
+  .zs-diagram-skel-box { height: 68px; border-radius: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zs-diagram-card, .zs-diagram-dot, .zs-diagram-skel-box, .zs-diagram-skel-line { animation: none !important; }
+}
+
 .zs-next-list {
   display: flex !important;
   flex-direction: column !important;

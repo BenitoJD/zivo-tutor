@@ -42,8 +42,12 @@ class SimpleStudySurfaceTests(unittest.TestCase):
             "zsSetSpeakToggle", "zs-set-layout", "hookHeroOrb", "updateMicLiveBar", "zs-side-art",
             "finishMicAndSend", "hookMicSend", "micSendAfter", "micTranscribing",
             "/site/assets/tools/settings.svg",
+            "openInlineDiagram", "startInlineDiagramJob", "pollInlineDiagram", "/api/diagram_job",
+            "zs-diagram-wrap", "zs-diagram-card", "zs-diagram-pending", "zs-diagram-retry",
         ):
             self.assertIn(needle, js, needle)
+        self.assertNotIn("openToolArea('diagrams')", js)
+        self.assertNotIn('openToolArea("diagrams")', js)
         for selector in (
             "#zavDailyLoop", "#mobilePageStrip", "#starterModal", ".reply-practice",
             ".reply-followups", ".zl-lesson-wrap", "#heroOrbBtn", "#cpPathBar",
@@ -53,6 +57,8 @@ class SimpleStudySurfaceTests(unittest.TestCase):
             "#reviewOverlay .review-close:focus-visible", "#historySidebar #reviewOpenBtn .sidebar-mini-art",
             "#historySidebar #sideNavToolsBtn .side-nav-launcher-thumb", "#historySidebar .zs-side-row .zs-side-art",
             "#welcome .suggestion .sug-art", "#welcome .suggestion .sug-art img",
+            ".zs-diagram-wrap", ".zs-diagram-card", ".zs-diagram-card svg",
+            ".zs-diagram-pending", ".zs-diagram-error", ".zs-diagram-retry",
         ):
             self.assertIn(selector, css, selector)
         # The finished orb is back on the welcome screen, not hidden with the old chrome.

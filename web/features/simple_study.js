@@ -1108,7 +1108,7 @@
   function handleRailAction(row, action, btn) {
     if (action === 'quick') { openQuickCheck(row, btn); return; }
     if (action === 'flashcards') { openFlashcards(row, btn); return; }
-    if (action === 'diagram') { openToolArea('diagrams'); return; }
+    if (action === 'diagram') { openInlineDiagram(row, btn); return; }
     if (action === 'notes') { openToolArea('notes'); return; }
     if (action === 'listen') { speakText(rowText(row), { manual: true }); return; }
     if (action === 'more') { openToolArea('tools'); return; }
@@ -1118,6 +1118,263 @@
     if (activeOverlay) closeOverlay();
     try { closeSidebarOverlays(); } catch (e) {}
     goPage(page);
+  }
+
+  /* ── Inline diagram: tap Diagram to draw the explanation in the chat ── */
+
+  function directChild(parent, selector) {
+    var nodes = parent ? parent.children : [];
+    for (var i = 0; i < nodes.length; i++) {
+      if (nodes[i].matches && nodes[i].matches(selector)) return nodes[i];
+    }
+    return null;
+  }
+
+  function mountDiagramSvg(wrap, svgOrRaw, btn) {
+    if (!wrap) return false;
+    var fig = null;
+    if (typeof svgOrRaw === 'string') {
+      var clean = null;
+      try { if (typeof window.sanitizeSvg === 'function') clean = window.sanitizeSvg(svgOrRaw); } catch (e) {}
+      if (clean) fig = el('figure', { class: 'zs-diagram-card', 'data-zs-diagram': '1' }, [clean]);
+    } else if (svgOrRaw && svgOrRaw.nodeType) {
+      fig = el('figure', { class: 'zs-diagram-card', 'data-zs-diagram': '1' }, [svgOrRaw]);
+    }
+    if (!fig) {
+      showDiagramError(wrap, 'The diagram came back unreadable. Try again.', btn);
+      return false;
+    }
+    setDiagramBody(wrap, fig);
+    wrap.dataset.zsDiagramState = 'ready';
+    wrap.removeAttribute('aria-busy');
+    if (btn) btn.classList.add('is-done');
+    return true;
+  }
+
+  function setDiagramBody(wrap, node) {
+    var body = wrap ? wrap.querySelector('.zs-diagram-body') : null;
+    if (!body) return null;
+    body.textContent = '';
+    if (node) body.appendChild(node);
+    return body;
+  }
+
+  function buildInlineDiagramPending() {
+    var head = el('div', { class: 'zs-diagram-pending-head' }, [
+      el('span', { class: 'zs-diagram-dot', 'aria-hidden': 'true' }),
+      el('span', { text: 'Drawing a diagram for this answer…' })
+    ]);
+    var skel = el('div', { class: 'zs-diagram-skel', 'aria-hidden': 'true' }, [
+      el('div', { class: 'zs-diagram-skel-row' }, [
+        el('div', { class: 'zs-diagram-skel-box' }),
+        el('div', { class: 'zs-diagram-skel-box' })
+      ]),
+      el('div', { class: 'zs-diagram-skel-line w60' }),
+      el('div', { class: 'zs-diagram-skel-line w40' })
+    ]);
+    return el('div', { class: 'zs-diagram-pending', role: 'status' }, [head, skel]);
+  }
+
+  function showDiagramError(wrap, message, btn) {
+    if (!wrap || !wrap.isConnected) return;
+    var retry = el('button', {
+      type: 'button', class: 'zs-diagram-retry', text: 'Try again',
+      onclick: function () {
+        var row = wrap.closest ? wrap.closest('.msg.ai') : null;
+        if (row) startInlineDiagramJob(row, wrap, btn);
+      }
+    });
+    var box = el('div', { class: 'zs-diagram-error', role: 'status' }, [
+      el('span', { class: 'zs-diagram-error-text', text: message || 'Could not draw a diagram right now.' }),
+      retry
+    ]);
+    wrap.dataset.zsDiagramState = 'error';
+    wrap.removeAttribute('aria-busy');
+    if (btn) btn.classList.remove('is-done');
+    setDiagramBody(wrap, box);
+  }
+
+  function scrollToDiagram(node) {
+    if (!node) return;
+    setTimeout(function () {
+      if (!node.isConnected) return;
+      try { node.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+      catch (e) { try { node.scrollIntoView(); } catch (err) {} }
+    }, 30);
+  }
+
+  function pollInlineDiagram(row, wrap, jid, token, btn) {
+    var stopped = false;
+    var timer = 0;
+    var attempt = 0;
+    function isStale() { return stopped || !wrap.isConnected || wrap.dataset.zsDiagramToken !== token; }
+    function stop() {
+      stopped = true;
+      clearTimeout(timer);
+      if (wrap._zsDiagramStop === stop) wrap._zsDiagramStop = null;
+    }
+    wrap._zsDiagramStop = stop;
+    function tick() {
+      if (isStale()) { stop(); return; }
+      fetch('/api/diagram_job?id=' + encodeURIComponent(jid), { cache: 'no-store', credentials: 'same-origin' })
+        .then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (d) {
+            return { ok: r.ok, status: r.status, body: d };
+          });
+        })
+        .then(function (res) {
+          if (isStale()) { stop(); return; }
+          var d = res.body || {};
+          if (res.ok && d.ok) {
+            if (d.status === 'ready' && d.diagram) { stop(); mountDiagramSvg(wrap, d.diagram, btn); return; }
+            if (d.status === 'failed' || d.status === 'cancelled') {
+              stop();
+              if (d.diagram) mountDiagramSvg(wrap, d.diagram, btn);
+              else showDiagramError(wrap, d.error || 'Could not draw a diagram for this answer.', btn);
+              return;
+            }
+          } else if (res.status === 404) {
+            stop();
+            showDiagramError(wrap, 'The diagram expired before it finished. Try again.', btn);
+            return;
+          } else if (res.status >= 400 && res.status < 500) {
+            stop();
+            showDiagramError(wrap, d.error || 'Could not load the diagram. Try again.', btn);
+            return;
+          }
+          attempt += 1;
+          if (attempt > 240) { stop(); showDiagramError(wrap, 'The diagram is taking too long. Try again.', btn); return; }
+          timer = setTimeout(tick, 1500);
+        })
+        .catch(function () {
+          if (isStale()) { stop(); return; }
+          attempt += 1;
+          if (attempt > 80) { stop(); showDiagramError(wrap, 'Could not reach the diagram illustrator. Try again.', btn); return; }
+          timer = setTimeout(tick, 1500);
+        });
+    }
+    timer = setTimeout(tick, 900);
+  }
+
+  function startInlineDiagramJob(row, wrap, btn) {
+    if (!row || !wrap || !wrap.isConnected) return;
+    var ctx = rowContext(row);
+    var question = String(ctx.question || '').trim();
+    var explanation = String(ctx.reply || '').trim();
+    if (!explanation) {
+      showDiagramError(wrap, 'Ask a question in chat first so Zivo can draw a diagram.', btn);
+      return;
+    }
+    if (!question) question = 'Explain this answer clearly with a diagram: ' + explanation.slice(0, 120);
+    if (question.length > 4000) question = question.slice(0, 4000);
+    if (explanation.length > 12000) explanation = explanation.slice(0, 12000);
+    if (wrap._zsDiagramStop) { try { wrap._zsDiagramStop(); } catch (e) {} }
+    var token = 'd' + Date.now() + Math.random().toString(36).slice(2, 7);
+    wrap.dataset.zsDiagramToken = token;
+    wrap.dataset.zsDiagramState = 'pending';
+    wrap.setAttribute('aria-busy', 'true');
+    setDiagramBody(wrap, buildInlineDiagramPending());
+    if (btn) btn.classList.remove('is-done');
+    postJson('/api/diagram_job', {
+      question: question,
+      explanation: explanation,
+      session_id: ctx.sessionId || undefined
+    }).then(function (res) {
+      if (!wrap.isConnected || wrap.dataset.zsDiagramToken !== token) return;
+      var jid = res && (res.id || res.job_id);
+      if (!jid) throw new Error((res && res.error) || 'Could not start the diagram.');
+      pollInlineDiagram(row, wrap, jid, token, btn);
+    }).catch(function (err) {
+      if (!wrap.isConnected || wrap.dataset.zsDiagramToken !== token) return;
+      showDiagramError(wrap, (err && err.message) || 'Could not draw a diagram right now.', btn);
+    });
+  }
+
+  function watchLegacyDiagram(row, wrap, slot, btn) {
+    var host = row ? row.querySelector('.ai-body') : null;
+    var done = false;
+    var obs = null;
+    function finish() {
+      if (done) return;
+      if (!wrap.isConnected) { done = true; if (obs) obs.disconnect(); return; }
+      if (!slot.isConnected) {
+        done = true;
+        if (obs) obs.disconnect();
+        startInlineDiagramJob(row, wrap, btn);
+        return;
+      }
+      if (slot.getAttribute('aria-busy') === 'true') return;
+      var card = slot.querySelector('.diagram-card');
+      if (!card) {
+        done = true;
+        if (obs) obs.disconnect();
+        if (slot.parentNode) slot.parentNode.removeChild(slot);
+        startInlineDiagramJob(row, wrap, btn);
+        return;
+      }
+      var svg = card.querySelector('svg');
+      if (!svg) return;
+      done = true;
+      if (obs) obs.disconnect();
+      mountDiagramSvg(wrap, svg, btn);
+      if (slot.parentNode) slot.parentNode.removeChild(slot);
+    }
+    if (typeof MutationObserver === 'function' && host) {
+      obs = new MutationObserver(finish);
+      obs.observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-busy'] });
+    }
+    finish();
+  }
+
+  function openInlineDiagram(row, btn) {
+    if (!row) return;
+    var body = row.querySelector('.ai-body');
+    if (!body) return;
+    var own = directChild(body, '.zs-diagram-wrap');
+    if (own) {
+      if (own.dataset.zsDiagramState === 'error') startInlineDiagramJob(row, own, btn);
+      scrollToDiagram(own);
+      return;
+    }
+    var wrap = el('div', { class: 'zs-diagram-wrap', 'data-zs-diagram-wrap': '1' }, [
+      el('span', { class: 'zs-block-label', text: 'Diagram' }),
+      el('div', { class: 'zs-diagram-body' })
+    ]);
+    var anchor = directChild(body, '.reply-actions') || directChild(body, '.zs-bottom');
+    if (anchor && anchor.parentNode === body) body.insertBefore(wrap, anchor);
+    else body.appendChild(wrap);
+    // Reuse a diagram the chat shell already drew (or is still drawing) for this turn.
+    var legacySlot = directChild(body, '.diagram-slot');
+    var legacyCard = directChild(body, '.diagram-card');
+    if (legacySlot) {
+      var slotCard = legacySlot.querySelector('.diagram-card');
+      var slotSvg = slotCard ? slotCard.querySelector('svg') : null;
+      var busy = legacySlot.getAttribute('aria-busy') === 'true';
+      var pendingCard = !!legacySlot.querySelector('.diagram-card.diagram-pending');
+      if (slotSvg && !busy && !pendingCard) {
+        mountDiagramSvg(wrap, slotSvg, btn);
+        if (legacySlot.parentNode) legacySlot.parentNode.removeChild(legacySlot);
+        scrollToDiagram(wrap);
+        return;
+      }
+      wrap.dataset.zsDiagramState = 'pending';
+      wrap.setAttribute('aria-busy', 'true');
+      setDiagramBody(wrap, buildInlineDiagramPending());
+      watchLegacyDiagram(row, wrap, legacySlot, btn);
+      scrollToDiagram(wrap);
+      return;
+    }
+    if (legacyCard) {
+      var cardSvg = legacyCard.querySelector('svg');
+      if (cardSvg) {
+        mountDiagramSvg(wrap, cardSvg, btn);
+        if (legacyCard.parentNode) legacyCard.parentNode.removeChild(legacyCard);
+        scrollToDiagram(wrap);
+        return;
+      }
+    }
+    startInlineDiagramJob(row, wrap, btn);
+    scrollToDiagram(wrap);
   }
 
   function scanThreadForRails() {

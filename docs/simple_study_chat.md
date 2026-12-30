@@ -12,6 +12,7 @@ Zivo's learner surface is a calm study assistant, not a workspace of dashboards.
 - **Reply:** clean, full answer text (explanations are never collapsed). While an answer is still streaming, Markdown/Math renders progressively through `ZivoRich` instead of showing raw markers until the end: `balanceStreamingMarkdown` temporarily closes an unmatched trailing `**`/`__`/`~~` delimiter so bold appears as soon as the first emphasized words arrive, and the live row keeps its streaming caret and auto-follow. The final structured row renders the same rich Markdown. Old forced practice/follow-up rows, lesson cards, inline quiz/blocks/diagrams and verbose reply actions are hidden; Copy and Regenerate stay. Every substantive answer ends with two quiet blocks:
   - **Make it stick** — `Quick check`, `Flashcards`, `Diagram`, `Notes`, `Listen`, `More`
   - **What next?** — three generated follow-up questions plus `More questions`; tapping a question sends it as the next chat message.
+- **Diagram:** tapping `Diagram` draws a visual explanation **inside that answer row**, between the explanation and the bottom rails. The shell shows a calm pending sketch (`Drawing a diagram for this answer…`), calls `POST /api/diagram_job` with the turn question and reply, polls `GET /api/diagram_job?id=` until ready, sanitizes the SVG with the shared `sanitizeSvg` (scripts and inline handlers stripped) and mounts it as a full-width `figure.zs-diagram-card`. It never jumps to the Diagrams tool page or opens an overlay. If the chat shell already has a hidden diagram for the row, it adopts that SVG inline without starting another job (and waits for an in-progress hidden job instead of duplicating it). Clicking again keeps the same diagram; failures show an inline message with `Try again`.
 
 ## Voice and live mic (client-side)
 
@@ -25,7 +26,7 @@ Both open in their own focused overlay (`#zsToolOverlay`), never injected into t
 
 - `POST /api/study/quick_check` generates one 4-option MCQ grounded in the reply, with the answer key stored server-side. `POST /api/study/quick_check_answer` grades the selected option, records the attempt against a review item and returns correctness plus explanation.
 - `POST /api/study/flashcards` generates 3–4 cards and seeds review items; the overlay flips cards and grades with **Again / Got it** through `POST /api/review/grade`.
-- `Listen` reads the answer once manually through the same TTS path; `Diagram` / `Notes` open their tool area; `More` opens the Tools area.
+- `Listen` reads the answer once manually through the same TTS path; `Diagram` draws the diagram inline in the chat message; `Notes` opens its tool area; `More` opens the Tools area.
 
 ## Review room
 
@@ -71,5 +72,6 @@ The static tutor prompt in `tutor_app.py` is intentionally short: warm, patient 
 
 - `qa_simple_study.js` — 44-check browser QA for the shell, welcome orb, rails, real `/api/study/*` endpoints, focused Quick check/Flashcards overlays, real-time client-side mic streaming (including orb dictation and blob fallback), opt-in Speak replies switch, Tools area, centered Review modal interaction, redesigned Settings layout/section nav/switch sync, old sidebar thumbnails and illustrated suggestion artwork, and 390 px dark layout/pixel fit for chat, Review, Settings and welcome (screenshots in `/tmp/zivo_simple_study_qa`).
 - `qa_stream_send.js` — 13-check browser QA for live streaming Markdown (including unclosed `**bold` during partial events, multiple bold spans, final rich handoff), Send/Enter while dictating, orb+Send, a repeat spoken turn after sending, real submitFromInput integration and zero runtime errors.
-- `test_simple_study_surface.py` — static contract tests for first-paint loader order, shell/orb/mic/review/settings hooks, streaming rich render/voice-send hooks, CSS selectors and minimal prompt.
+- `qa_inline_diagram.js` — 12-check browser QA for tapping Diagram: pending sketch inline, single `POST /api/diagram_job` with the turn question/reply, sanitized SVG in a visible `.zs-diagram-card` below the answer and above the rail, stays on the tutor page, no duplicate job on repeat click, inline failure + Try again recovery, and adoption of existing hidden diagrams / in-progress hidden jobs without a duplicate job.
+- `test_simple_study_surface.py` — static contract tests for first-paint loader order, shell/orb/mic/review/settings hooks, streaming rich render/voice-send hooks, inline diagram hooks/CSS selectors and minimal prompt.
 - `test_study_chat.py` — backend unit tests for next questions, quick checks, flashcards, fallback/Pi paths and review seeding.
