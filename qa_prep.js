@@ -2,7 +2,7 @@
 // Zivo MCQ standalone product browser E2E:
 // /mcq/ landing, live sample question, standalone app shell, Today handoff,
 // chooser, search, immersive room, instant feedback, report sheet, resume,
-// summary/end, exhaustion, mobile fit, flat UI and zero errors.
+// summary/end, exhaustion, mobile fit, studio theme and zero errors.
 const { spawnSync } = require('child_process');
 const { connect, sleep } = require('./qa_lib.js');
 const ROOT = '/Users/benito/Desktop/zivo-tutor';
@@ -352,10 +352,12 @@ print('{"clean":true}')
       JSON.stringify(chatRoomCtx));
     const coachRoomOrd = chatRoomCtx.ord;
     const stem0 = await ev("document.getElementById('prepStem').textContent");
-    // Ask via the composer with the live question context.
-    await ev("(() => { const i = document.getElementById('coachInput'); i.value = 'Give me a hint, not the answer yet.'; i.dispatchEvent(new Event('input', { bubbles: true })); document.getElementById('coachForm').requestSubmit(); return true; })()");
-    const coachAskPending = await waitFor("ZivoMcqCoach.state().pending", 3000);
+    // Ask via the composer with the live question context. A fast local stream
+    // can finish between polls, so watch the pending flag closely while it runs.
+    await ev("(() => { window.__coachSawPending = false; if (window.__coachPendingWatch) clearInterval(window.__coachPendingWatch); window.__coachPendingWatch = setInterval(function () { if (window.ZivoMcqCoach && ZivoMcqCoach.state().pending) window.__coachSawPending = true; }, 5); const i = document.getElementById('coachInput'); i.value = 'Give me a hint, not the answer yet.'; i.dispatchEvent(new Event('input', { bubbles: true })); document.getElementById('coachForm').requestSubmit(); return true; })()");
+    const coachAskPending = await waitFor("ZivoMcqCoach.state().pending || window.__coachSawPending", 3000);
     const coachAskDone = await waitFor("!ZivoMcqCoach.state().pending && ZivoMcqCoach.state().messages.length >= 2 && !!document.querySelector('#coachThread .coach-bot-body')", 45000);
+    await ev("if (window.__coachPendingWatch) { clearInterval(window.__coachPendingWatch); window.__coachPendingWatch = null; }");
     await pause(350);
     const coachAsked = await ev(`(() => {
       const s = ZivoMcqCoach.state();
@@ -626,23 +628,30 @@ print('{"clean":true}')
     check('Mobile Hide collapses the overlay back to the floating Ask Zivo pill',
       !mobileChatClosed2.open && mobileChatClosed2.coach === 'none' && /flex/.test(mobileChatClosed2.launcher || '') && mobileChatClosed2.scrim === 'none',
       JSON.stringify(mobileChatClosed2));
-    // Flat audit while the home surface and product chrome are visible.
-    const flatHome = await ev(`(() => {
-      const bad = [];
-      const checkOne = (el) => {
-        const cs = getComputedStyle(el);
-        if (cs.display === 'none' || cs.visibility === 'hidden') return;
-        if (el.classList && el.classList.contains('page-head-art')) return;
-        const rec = {};
-        if (cs.backgroundImage && cs.backgroundImage !== 'none') rec.bg = cs.backgroundImage.slice(0, 80);
-        if (cs.boxShadow && cs.boxShadow !== 'none') rec.shadow = cs.boxShadow.slice(0, 80);
-        if (cs.textShadow && cs.textShadow !== 'none') rec.textShadow = cs.textShadow.slice(0, 80);
-        if (cs.filter && cs.filter !== 'none') rec.filter = cs.filter.slice(0, 80);
-        if (cs.backdropFilter && cs.backdropFilter !== 'none') rec.backdrop = cs.backdropFilter.slice(0, 80);
-        if (Object.keys(rec).length) bad.push({ el: (el.id ? '#' + el.id : el.tagName) + '.' + String(el.className || '').split(' ')[0], rec });
+    // Studio theme audit while the home surface and product chrome are visible.
+    const themeHome = await ev(`(() => {
+      const pick = (sel) => document.querySelector(sel);
+      const cs = (sel, pseudo) => { const el = pick(sel); return el ? getComputedStyle(el, pseudo || null) : null; };
+      const body = getComputedStyle(document.body);
+      const mast = cs('#pagePrepare .prep-mast');
+      const shelf = cs('#pagePrepare .prep-shelf-card');
+      const quick = cs('#pagePrepare .prep-quick-card');
+      const exam = cs('#pagePrepare .prep-exam-card');
+      const examBefore = cs('#pagePrepare .prep-exam-card', '::before');
+      const top = cs('.mcq-top');
+      const foot = cs('.mcq-foot-in');
+      const px = (v) => parseFloat(v) || 0;
+      return {
+        bodyBg: body.backgroundColor, font: body.fontFamily,
+        mastBg: mast && mast.backgroundColor, mastRadius: mast && px(mast.borderTopLeftRadius), mastShadow: mast && mast.boxShadow,
+        shelfBg: shelf && shelf.backgroundImage, shelfRadius: shelf && px(shelf.borderTopLeftRadius),
+        quickRadius: quick && px(quick.borderTopLeftRadius), quickShadow: quick && quick.boxShadow,
+        examRadius: exam && px(exam.borderTopLeftRadius),
+        examStripe: examBefore ? { content: examBefore.content, height: examBefore.height, width: examBefore.width } : null,
+        topBlur: top && (top.backdropFilter || top.webkitBackdropFilter), footBg: foot && foot.backgroundColor,
+        footRadius: foot && px(foot.borderTopLeftRadius),
+        sw: document.documentElement.scrollWidth, iw: window.innerWidth
       };
-      document.querySelectorAll('#pagePrepare *, .mcq-top *, .mcq-foot *, .mcq-coach, .mcq-coach *, .mcq-coach-scrim').forEach(checkOne);
-      return bad.slice(0, 10);
     })()`);
     await waitFor("!!document.getElementById('prepMixedBtn')", 5000);
     await ev("document.getElementById('prepMixedBtn').click()");
@@ -663,26 +672,39 @@ print('{"clean":true}')
       mobileFb.h >= 44 && mobileFb.bottom <= mobileFb.ih + 2 && mobileFb.sw <= mobileFb.iw + 1,
       JSON.stringify({ mobileHome, mobileRoom, mobileInfo, mobileFb }));
     await shot('10_mcq_mobile_feedback');
-    const flatRoom = await ev(`(() => {
-      const bad = [];
-      const checkOne = (el) => {
-        const cs = getComputedStyle(el);
-        if (cs.display === 'none' || cs.visibility === 'hidden') return;
-        if (el.classList && el.classList.contains('page-head-art')) return;
-        const rec = {};
-        if (cs.backgroundImage && cs.backgroundImage !== 'none') rec.bg = cs.backgroundImage.slice(0, 80);
-        if (cs.boxShadow && cs.boxShadow !== 'none') rec.shadow = cs.boxShadow.slice(0, 80);
-        if (cs.textShadow && cs.textShadow !== 'none') rec.textShadow = cs.textShadow.slice(0, 80);
-        if (cs.filter && cs.filter !== 'none') rec.filter = cs.filter.slice(0, 80);
-        if (cs.backdropFilter && cs.backdropFilter !== 'none') rec.backdrop = cs.backdropFilter.slice(0, 80);
-        if (Object.keys(rec).length) bad.push({ el: (el.id ? '#' + el.id : el.tagName) + '.' + String(el.className || '').split(' ')[0], rec });
+    const themeRoom = await ev(`(() => {
+      const pick = (sel) => document.querySelector(sel);
+      const cs = (sel) => { const el = pick(sel); return el ? getComputedStyle(el) : null; };
+      const px = (v) => parseFloat(v) || 0;
+      const room = cs('#prepRoom');
+      const qcard = cs('.prep-qcard');
+      const opt = cs('.prep-opt');
+      const fb = cs('.prep-feedback');
+      const next = cs('#prepNextBtn');
+      const topbar = cs('.prep-room-top');
+      return {
+        roomBg: room && room.backgroundColor, roomFont: room && room.fontFamily,
+        qcardBg: qcard && qcard.backgroundColor, qcardRadius: qcard && px(qcard.borderTopLeftRadius), qcardShadow: qcard && qcard.boxShadow,
+        optRadius: opt && px(opt.borderTopLeftRadius), optMinH: opt && px(opt.minHeight),
+        fbRadius: fb && px(fb.borderTopLeftRadius), fbBg: fb && fb.backgroundColor,
+        nextRadius: next && px(next.borderTopLeftRadius), nextBg: next && next.backgroundColor,
+        topBlur: topbar && (topbar.backdropFilter || topbar.webkitBackdropFilter),
+        sw: document.documentElement.scrollWidth, iw: window.innerWidth
       };
-      document.querySelectorAll('#prepRoom *, .mcq-top *, .mcq-foot *, .mcq-coach, .mcq-coach *, .mcq-coach-scrim').forEach(checkOne);
-      return bad.slice(0, 10);
     })()`);
-    check('Flat UI: no gradients, shadows, blur or filters on any visible standalone home, room, product header or footer element',
-      Array.isArray(flatHome) && flatHome.length === 0 && Array.isArray(flatRoom) && flatRoom.length === 0,
-      JSON.stringify({ flatHome, flatRoom }));
+    check('Studio theme: soft grey canvas, rounded white panels, clay feature cards, glass chrome and pill controls render on both the shelf and the quiz room without thick card top stripes or overflow',
+      themeHome.bodyBg === 'rgb(243, 243, 243)' && /Inter|SF Pro|system-ui|-apple-system/.test(themeHome.font || '') &&
+      themeHome.mastBg === 'rgb(255, 255, 255)' && themeHome.mastRadius >= 24 && themeHome.mastShadow !== 'none' &&
+      /gradient/.test(themeHome.shelfBg || '') && themeHome.shelfRadius >= 20 &&
+      themeHome.quickRadius >= 18 && themeHome.examRadius >= 20 &&
+      themeHome.examStripe && themeHome.examStripe.content === 'none' &&
+      /blur/.test(themeHome.topBlur || '') && themeHome.footBg === 'rgb(22, 21, 15)' && themeHome.footRadius >= 20 &&
+      themeHome.sw <= themeHome.iw + 1 &&
+      themeRoom.roomBg === 'rgb(243, 243, 243)' && /Inter|SF Pro|system-ui|-apple-system/.test(themeRoom.roomFont || '') &&
+      themeRoom.qcardBg === 'rgb(255, 255, 255)' && themeRoom.qcardRadius >= 22 && themeRoom.qcardShadow !== 'none' &&
+      themeRoom.optRadius >= 12 && themeRoom.optMinH >= 44 && themeRoom.fbRadius >= 14 && themeRoom.nextRadius >= 20 &&
+      /blur/.test(themeRoom.topBlur || '') && themeRoom.sw <= themeRoom.iw + 1,
+      JSON.stringify({ themeHome, themeRoom }));
     await ev("document.getElementById('prepEndBtn').click(); true");
     await waitFor("!!document.getElementById('prepSummary')", 7000);
     await ev("document.getElementById('prepDoneBtn').click()");

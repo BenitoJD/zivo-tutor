@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f4eee1" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0f0e0b" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3f3f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111310" media="(prefers-color-scheme: dark)">
 <title>Zivo MCQ | Exam practice with instant answers</title>
 <meta name="description" content="Pick an exam, subject or topic. Answer one question at a time, read clear answer notes instantly and never see a question twice. Free to start.">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
@@ -34,7 +34,7 @@
   root.dataset.themePref = pref;
   root.dataset.theme = dark ? 'dark' : 'light';
   var meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', dark ? '#0f0e0b' : '#f4eee1');
+  if (meta) meta.setAttribute('content', dark ? '#111310' : '#f3f3f3');
 })();
 </script>
 <script type="application/ld+json">
@@ -136,44 +136,57 @@
 <a class="m-skip" href="#main">Skip to content</a>
 <header class="m-top">
   <div class="m-wrap m-top-in">
-    <a class="m-brand" href="/mcq/" aria-label="Zivo MCQ home">
-      <span class="m-brand-zivo">zivo<i>.</i></span>
-      <span class="m-brand-sep" aria-hidden="true"></span>
-      <span class="m-brand-prod">MCQ</span>
-    </a>
-    <nav class="m-nav" aria-label="Zivo MCQ">
-      <a href="#demo">Try a question</a>
+    <button class="m-menu-btn" type="button" data-mcq-menu-toggle aria-label="Open menu" aria-expanded="false" aria-controls="mMenu">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 8.5h14M5 12h14M5 15.5h9"/></svg>
+    </button>
+    <nav class="m-nav" id="mMenu" aria-label="Zivo MCQ">
+      <a href="#demo">Try it</a>
       <a href="#how-it-works">How it works</a>
       <a href="#exams">Exam shelf</a>
-      <a href="#library">Answer library</a>
+      <a href="#library">Library</a>
       <a href="{{SITE_BASE}}/">Zivo</a>
+      <div class="m-nav-extra">
+        <a class="m-nav-cta" href="{{MCQ_START_URL}}" data-mcq-start>Start practising free</a>
+        <a href="{{MCQ_SIGNIN_URL}}">Sign in</a>
+        <button class="m-nav-theme" type="button" data-mcq-theme-toggle aria-label="Appearance: Auto">Appearance: <span data-mcq-theme-label>Auto</span></button>
+      </div>
     </nav>
+    <a class="m-brand m-brand-notch" href="/mcq/" aria-label="Zivo MCQ home">
+      <span class="m-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7.2"/><circle cx="12" cy="12" r="2.4"/><path d="M12 2.6v2.4M12 19v2.4M2.6 12H5M19 12h2.4"/></svg></span>
+      <span class="m-brand-zivo">zivo<i>.</i></span>
+      <span class="m-brand-prod">MCQ</span>
+    </a>
     <div class="m-top-actions">
       <button class="m-iconbtn" type="button" data-mcq-theme-toggle aria-label="Appearance: Auto" title="Appearance: Auto">
         <svg class="m-glyph m-glyph-sun" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.6"/><path d="M12 3.2v2.2M12 18.6v2.2M3.2 12h2.2M18.6 12h2.2M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M18.2 5.8l-1.6 1.6M7.4 16.6l-1.6 1.6"/></svg>
         <svg class="m-glyph m-glyph-moon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.2 14.4A7.6 7.6 0 0 1 9.6 4.8a7.8 7.8 0 1 0 9.6 9.6Z"/></svg>
         <span class="m-theme-label" data-mcq-theme-label>Auto</span>
       </button>
-      <a class="m-textlink m-signin" href="{{MCQ_SIGNIN_URL}}">Sign in</a>
-      <a class="m-btn is-primary m-top-cta" href="{{MCQ_START_URL}}" data-mcq-start>Start free <span aria-hidden="true">→</span></a>
+      <a class="m-signin" href="{{MCQ_SIGNIN_URL}}">Sign in</a>
+      <a class="m-btn is-primary m-top-cta" href="{{MCQ_START_URL}}" data-mcq-start>Start free <span class="m-btn-chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 16.5 16.5 7.5M9 7.5h7.5V15"/></svg></span></a>
     </div>
   </div>
 </header>
 
 <main id="main">
   <section class="m-hero">
-    <div class="m-wrap m-hero-grid">
-      <div class="m-hero-copy">
-        <p class="m-eyebrow"><span class="m-eyebrow-dot" aria-hidden="true"></span> Zivo MCQ <span class="m-eyebrow-sep">/</span> A practice desk by Zivo</p>
-        <h1>Prepare for <em>what's next.</em></h1>
-        <p class="m-lede">Pick an exam, a subject, or a single half-remembered topic. Answer one question at a time, read the note straight away, and never see the same question twice.</p>
-        <div class="m-hero-cta">
-          <a class="m-btn is-primary is-big" href="{{MCQ_START_URL}}" data-mcq-start>Start practising free <span aria-hidden="true">→</span></a>
-          <a class="m-btn is-big" href="#demo">Try one question first</a>
+    <div class="m-wrap">
+      <div class="m-hero-card">
+        <div class="m-hero-art" aria-hidden="true"></div>
+        <div class="m-hero-in">
+          <div class="m-hero-copy">
+            <p class="m-eyebrow"><span class="m-eyebrow-dot" aria-hidden="true"></span> Zivo MCQ <span class="m-sep">/</span> A practice desk by Zivo</p>
+            <h1>Prepare for <em>what's next.</em></h1>
+            <p class="m-lede">Pick an exam, a subject, or a single half-remembered topic. Answer one question at a time, read the note straight away, and never see the same question twice.</p>
+            <div class="m-hero-cta">
+              <a class="m-btn is-light is-big" href="{{MCQ_START_URL}}" data-mcq-start>Start practising free <span class="m-btn-chip is-dark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 16.5 16.5 7.5M9 7.5h7.5V15"/></svg></span></a>
+              <a class="m-btn is-glass is-big" href="#demo">Try one question first</a>
+            </div>
+            <p class="m-hero-note">Free to start <span>·</span> Google sign-in or guest preview <span>·</span> No card <span>·</span> No forced session length</p>
+          </div>
+          <!--MCQ_DEMO-->
         </div>
-        <p class="m-hero-note">Free to start <span>·</span> Google sign-in or guest preview <span>·</span> No card <span>·</span> No forced session length</p>
       </div>
-      <!--MCQ_DEMO-->
     </div>
   </section>
 
@@ -181,34 +194,68 @@
     <div class="m-wrap m-stats-grid"><!--MCQ_STATS--></div>
   </section>
 
-  <section class="m-section" id="how-it-works">
+  <section class="m-bento" aria-label="Why Zivo MCQ">
+    <div class="m-wrap m-bento-grid">
+      <article class="m-bento-copy">
+        <span class="m-tag">Exam practice</span>
+        <h2>Welcome to Zivo MCQ, where one focused question builds real exam confidence.</h2>
+        <p>No timers, no forced set lengths and no repeat questions. Pick a shelf, answer at your pace, and read a clear explanation the moment you choose.</p>
+        <div class="m-bento-actions">
+          <a class="m-btn is-primary is-big" href="{{MCQ_START_URL}}" data-mcq-start>Start practising free <span class="m-btn-chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 16.5 16.5 7.5M9 7.5h7.5V15"/></svg></span></a>
+          <span class="m-bento-note">Guest preview or Google sign-in</span>
+        </div>
+      </article>
+      <article class="m-bento-tile is-photo">
+        <img src="/site/assets/login-notes.webp" alt="" width="864" height="1152" loading="lazy" decoding="async">
+        <span class="m-tag is-glass">Ask Zivo</span>
+        <div class="m-bento-tile-card">
+          <h3>A coach that can see the question you are on.</h3>
+          <p>Ask for a hint, compare two options or go deeper on the idea while you practise.</p>
+          <span class="m-arrow-chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 16.5 16.5 7.5M9 7.5h7.5V15"/></svg></span>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="m-section m-how" id="how-it-works">
     <div class="m-wrap">
-      <div class="m-sechead">
-        <span class="m-secno">01</span>
+      <div class="m-how-head">
+        <span class="m-tag">How it works</span>
         <h2>A simple loop. <em>Then it becomes a habit.</em></h2>
-        <span class="m-secrule" aria-hidden="true"></span>
-        <span class="m-secnote">Untimed. Unhurried.</span>
+        <p class="m-how-sub">Untimed and unhurried. Stay for one question or stay for twenty.</p>
       </div>
       <div class="m-how-grid">
         <article class="m-how-step">
           <span class="m-how-no">01</span>
-          <h3>Pick your ground</h3>
-          <p>An exam, a subject, one topic, or the mixed bag. Search straight to a topic if you already know what you want.</p>
+          <span class="m-how-tag">Pick your ground</span>
+          <div class="m-how-caption">
+            <h3>Pick your ground</h3>
+            <p>An exam, a subject, one topic, or the mixed bag. Search straight to a topic if you already know what you want.</p>
+          </div>
         </article>
         <article class="m-how-step">
           <span class="m-how-no">02</span>
-          <h3>Answer one at a time</h3>
-          <p>Tap an option or press 1 to 4. There is no countdown, no timer and no forced set length. Stay in the room as long as it helps.</p>
+          <span class="m-how-tag">One at a time</span>
+          <div class="m-how-caption">
+            <h3>Answer one at a time</h3>
+            <p>Tap an option or press 1 to 4. There is no countdown, no timer and no forced set length. Stay in the room as long as it helps.</p>
+          </div>
         </article>
         <article class="m-how-step">
           <span class="m-how-no">03</span>
-          <h3>Read the note</h3>
-          <p>Every answer opens with a verdict, why each option is right or wrong, a takeaway and its source. No waiting, no hunting.</p>
+          <span class="m-how-tag">Instant notes</span>
+          <div class="m-how-caption">
+            <h3>Read the note</h3>
+            <p>Every answer opens with a verdict, why each option is right or wrong, a takeaway and its source. No waiting, no hunting.</p>
+          </div>
         </article>
         <article class="m-how-step">
           <span class="m-how-no">04</span>
-          <h3>Never see it twice</h3>
-          <p>Answered questions leave your fresh pool for good. Close the room whenever you like; your session waits exactly where you left it.</p>
+          <span class="m-how-tag">No repeats</span>
+          <div class="m-how-caption">
+            <h3>Never see it twice</h3>
+            <p>Answered questions leave your fresh pool for good. Close the room whenever you like; your session waits exactly where you left it.</p>
+          </div>
         </article>
       </div>
     </div>
@@ -216,87 +263,96 @@
 
   <section class="m-section m-shelf" id="exams">
     <div class="m-wrap">
-      <div class="m-sechead">
-        <span class="m-secno">02</span>
-        <h2>The exam shelf</h2>
-        <span class="m-secrule" aria-hidden="true"></span>
-        <span class="m-secnote">{{MCQ_EXAM_COUNT}} exams and tracks</span>
-      </div>
-      <p class="m-secintro">Start with a whole exam or zoom into a subject or topic. Every exam opens into its own subject list and question count.</p>
-      <div class="m-exam-grid"><!--MCQ_EXAMS--></div>
-      <div class="m-shelf-foot">
-        <span><b>Not sure where to start?</b> The mixed bag pulls a little from every shelf.</span>
-        <a class="m-inline-link" href="{{MCQ_START_URL}}" data-mcq-start>Start mixed practice <span aria-hidden="true">→</span></a>
+      <div class="m-shelf-panel">
+        <div class="m-shelf-head">
+          <div>
+            <span class="m-tag is-glass">Exam shelf</span>
+            <h2>The shelf is open. <em>Pick your arena.</em></h2>
+            <p class="m-secintro">Start with a whole exam or zoom into a subject or topic. Every exam opens into its own subject list and question count.</p>
+          </div>
+          <span class="m-shelf-count">{{MCQ_EXAM_COUNT}} exams and tracks</span>
+        </div>
+        <div class="m-exam-grid"><!--MCQ_EXAMS--></div>
+        <div class="m-shelf-foot">
+          <span><b>Not sure where to start?</b> The mixed bag pulls a little from every shelf.</span>
+          <a class="m-btn is-primary" href="{{MCQ_START_URL}}" data-mcq-start>Start mixed practice <span class="m-btn-chip" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 16.5 16.5 7.5M9 7.5h7.5V15"/></svg></span></a>
+        </div>
       </div>
     </div>
   </section>
 
   <section class="m-section m-library" id="library">
-    <div class="m-wrap m-library-grid">
-      <div class="m-library-copy">
-        <span class="m-secno">03</span>
-        <h2>Every question has a public answer note.</h2>
-        <p class="m-library-lede">Zivo MCQ and the public <a href="{{SITE_BASE}}/mcq/">answer library</a> share the same questions. Every published question gets a crawlable page with the answer, the reasoning and the takeaway. Read it before you start, or open it after a session to go deeper.</p>
-        <ul class="m-library-points">
-          <li><span>01</span><div><b>Answer first, reasoning second.</b> No long preamble before the part you came for.</div></li>
-          <li><span>02</span><div><b>Option by option.</b> Each wrong choice gets a note that tells you what it actually belongs to.</div></li>
-          <li><span>03</span><div><b>Built to be cited.</b> Clear sources, structured data and a stable link you can share.</div></li>
-        </ul>
-        <a class="m-inline-link" href="{{SITE_BASE}}/mcq/">Browse the answer library <span aria-hidden="true">→</span></a>
+    <div class="m-wrap">
+      <div class="m-library-panel">
+        <div class="m-library-copy">
+          <span class="m-tag is-glass">Answer library</span>
+          <h2>Every question has a public answer note.</h2>
+          <p class="m-library-lede">Zivo MCQ and the public <a href="{{SITE_BASE}}/mcq/">answer library</a> share the same questions. Every published question gets a crawlable page with the answer, the reasoning and the takeaway. Read it before you start, or open it after a session to go deeper.</p>
+          <ul class="m-library-points">
+            <li><span>01</span><div><b>Answer first, reasoning second.</b> No long preamble before the part you came for.</div></li>
+            <li><span>02</span><div><b>Option by option.</b> Each wrong choice gets a note that tells you what it actually belongs to.</div></li>
+            <li><span>03</span><div><b>Built to be cited.</b> Clear sources, structured data and a stable link you can share.</div></li>
+          </ul>
+          <a class="m-btn is-light" href="{{SITE_BASE}}/mcq/">Browse the answer library <span class="m-btn-chip is-dark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 16.5 16.5 7.5M9 7.5h7.5V15"/></svg></span></a>
+        </div>
+        <div class="m-library-side"><!--MCQ_LIBRARY--></div>
       </div>
-      <div class="m-library-side"><!--MCQ_LIBRARY--></div>
     </div>
   </section>
 
   <section class="m-section m-faq" id="faq">
-    <div class="m-wrap m-faq-grid">
-      <div class="m-faq-copy">
-        <span class="m-secno">04</span>
-        <h2>Questions before the questions.</h2>
-        <p>Everything you might want to know before picking your first shelf.</p>
-      </div>
-      <div class="m-faq-list">
-        <details open>
-          <summary>Is Zivo MCQ free to start?<span class="m-faq-mark" aria-hidden="true"></span></summary>
-          <p>Yes. Start a guest preview or sign in with Google and practise the question shelf for free. No card is needed.</p>
-        </details>
-        <details>
-          <summary>Will I see the same question twice?<span class="m-faq-mark" aria-hidden="true"></span></summary>
-          <p>No. Once you answer a question it leaves your fresh pool for good, so a shelf runs dry before a question comes back. When a shelf is empty, we show you nearby topics and queue fresh questions for it.</p>
-        </details>
-        <details>
-          <summary>Do I have to finish a set or book a session?<span class="m-faq-mark" aria-hidden="true"></span></summary>
-          <p>No. Practice is untimed and endless until the shelf runs out. Leave whenever you like, even halfway through a question, and pick up the same session later on any device you sign in on.</p>
-        </details>
-        <details>
-          <summary>What can I practise on Zivo MCQ?<span class="m-faq-mark" aria-hidden="true"></span></summary>
-          <p>The shelf opens with {{MCQ_ITEM_COUNT}} questions across {{MCQ_EXAM_COUNT}} exams and tracks and {{MCQ_SUBJECT_COUNT}} subjects, from civil services and banking to school boards and software engineering. New questions are being written for the shelves that are still filling up.</p>
-        </details>
-        <details>
-          <summary>Can I read an explanation before signing in?<span class="m-faq-mark" aria-hidden="true"></span></summary>
-          <p>Yes. Every published question has a free public answer note in the <a href="{{SITE_BASE}}/mcq/">Zivo answer library</a>. You can also try the live sample question at the top of this page without an account.</p>
-        </details>
-        <details>
-          <summary>Can I ask questions while I practise?<span class="m-faq-mark" aria-hidden="true"></span></summary>
-          <p>Yes. <b>Ask Zivo</b> stays open beside the practice desk and the quiz room. It can see the open question, every option, the official answer and the answer notes, so you can ask for a hint, compare two options, ask why an answer was wrong or go deeper on the idea. Use <b>Hide</b> to collapse it and the <b>Ask Zivo</b> button to bring it back.</p>
-        </details>
-        <details>
-          <summary>How is this different from the Zivo tutor workspace?<span class="m-faq-mark" aria-hidden="true"></span></summary>
-          <p>Zivo tutor is the open workspace for chat, voice, notes and files. Zivo MCQ is its own practice desk with one job: exam questions with instant answer notes. They share the same Zivo account and the same shelf of questions.</p>
-        </details>
+    <div class="m-wrap">
+      <div class="m-faq-panel">
+        <div class="m-faq-copy">
+          <span class="m-tag">FAQ</span>
+          <h2>Questions before the questions.</h2>
+          <p>Everything you might want to know before picking your first shelf.</p>
+        </div>
+        <div class="m-faq-list">
+          <details open>
+            <summary>Is Zivo MCQ free to start?<span class="m-faq-mark" aria-hidden="true"></span></summary>
+            <p>Yes. Start a guest preview or sign in with Google and practise the question shelf for free. No card is needed.</p>
+          </details>
+          <details>
+            <summary>Will I see the same question twice?<span class="m-faq-mark" aria-hidden="true"></span></summary>
+            <p>No. Once you answer a question it leaves your fresh pool for good, so a shelf runs dry before a question comes back. When a shelf is empty, we show you nearby topics and queue fresh questions for it.</p>
+          </details>
+          <details>
+            <summary>Do I have to finish a set or book a session?<span class="m-faq-mark" aria-hidden="true"></span></summary>
+            <p>No. Practice is untimed and endless until the shelf runs out. Leave whenever you like, even halfway through a question, and pick up the same session later on any device you sign in on.</p>
+          </details>
+          <details>
+            <summary>What can I practise on Zivo MCQ?<span class="m-faq-mark" aria-hidden="true"></span></summary>
+            <p>The shelf opens with {{MCQ_ITEM_COUNT}} questions across {{MCQ_EXAM_COUNT}} exams and tracks and {{MCQ_SUBJECT_COUNT}} subjects, from civil services and banking to school boards and software engineering. New questions are being written for the shelves that are still filling up.</p>
+          </details>
+          <details>
+            <summary>Can I read an explanation before signing in?<span class="m-faq-mark" aria-hidden="true"></span></summary>
+            <p>Yes. Every published question has a free public answer note in the <a href="{{SITE_BASE}}/mcq/">Zivo answer library</a>. You can also try the live sample question at the top of this page without an account.</p>
+          </details>
+          <details>
+            <summary>Can I ask questions while I practise?<span class="m-faq-mark" aria-hidden="true"></span></summary>
+            <p>Yes. <b>Ask Zivo</b> stays open beside the practice desk and the quiz room. It can see the open question, every option, the official answer and the answer notes, so you can ask for a hint, compare two options, ask why an answer was wrong or go deeper on the idea. Use <b>Hide</b> to collapse it and the <b>Ask Zivo</b> button to bring it back.</p>
+          </details>
+          <details>
+            <summary>How is this different from the Zivo tutor workspace?<span class="m-faq-mark" aria-hidden="true"></span></summary>
+            <p>Zivo tutor is the open workspace for chat, voice, notes and files. Zivo MCQ is its own practice desk with one job: exam questions with instant answer notes. They share the same Zivo account and the same shelf of questions.</p>
+          </details>
+        </div>
       </div>
     </div>
   </section>
 
   <section class="m-cta">
-    <div class="m-wrap m-cta-in">
-      <div class="m-cta-copy">
-        <span class="m-cta-kicker">Your next question is waiting</span>
-        <h2>Pick a shelf. <em>Start where you are.</em></h2>
-      </div>
-      <div class="m-cta-action">
-        <a class="m-btn is-light is-big" href="{{MCQ_START_URL}}" data-mcq-start>Start practising free <span aria-hidden="true">→</span></a>
-        <p>Guest preview or Google sign-in <span>·</span> Free to start</p>
+    <div class="m-wrap">
+      <div class="m-cta-card">
+        <div class="m-cta-copy">
+          <span class="m-cta-kicker">Your next question is waiting</span>
+          <h2>Pick a shelf. <em>Start where you are.</em></h2>
+        </div>
+        <div class="m-cta-action">
+          <a class="m-btn is-light is-big" href="{{MCQ_START_URL}}" data-mcq-start>Start practising free <span class="m-btn-chip is-dark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 16.5 16.5 7.5M9 7.5h7.5V15"/></svg></span></a>
+          <p>Guest preview or Google sign-in <span>·</span> Free to start</p>
+        </div>
       </div>
     </div>
   </section>
@@ -307,7 +363,6 @@
     <div class="m-foot-brand">
       <a class="m-brand" href="/mcq/" aria-label="Zivo MCQ home">
         <span class="m-brand-zivo">zivo<i>.</i></span>
-        <span class="m-brand-sep" aria-hidden="true"></span>
         <span class="m-brand-prod">MCQ</span>
       </a>
       <p>A focused exam practice desk by Zivo.<br>Every answer explained. No question asked twice.</p>

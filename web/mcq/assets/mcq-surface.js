@@ -25,7 +25,7 @@
     root.dataset.themePref = pref;
     root.dataset.theme = theme;
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'dark' ? '#0f0e0b' : '#f4eee1');
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#111310' : '#f3f3f3');
     var buttons = document.querySelectorAll('[data-mcq-theme-toggle]');
     var name = 'Appearance: ' + label(pref);
     Array.prototype.forEach.call(buttons, function (btn) {
@@ -207,11 +207,42 @@
     });
   }
 
+  /* Mobile menu toggles for the landing and the app header. */
+  function initMenu() {
+    var buttons = document.querySelectorAll('[data-mcq-menu-toggle]');
+    Array.prototype.forEach.call(buttons, function (btn) {
+      var id = btn.getAttribute('aria-controls');
+      var panel = id ? document.getElementById(id) : null;
+      if (!panel) return;
+      function setOpen(open) {
+        panel.classList.toggle('is-open', open);
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        btn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+      }
+      btn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        setOpen(!panel.classList.contains('is-open'));
+      });
+      Array.prototype.forEach.call(panel.querySelectorAll('a'), function (link) {
+        link.addEventListener('click', function () { setOpen(false); });
+      });
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape' && panel.classList.contains('is-open')) { setOpen(false); btn.focus(); }
+      });
+      document.addEventListener('click', function (ev) {
+        if (!panel.classList.contains('is-open')) return;
+        if (panel.contains(ev.target) || btn.contains(ev.target)) return;
+        setOpen(false);
+      });
+    });
+  }
+
   function boot() {
     initTheme();
     initDemo();
     initAccount();
     initRefresh();
+    initMenu();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

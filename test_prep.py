@@ -810,8 +810,11 @@ class PrepEndToEndTests(unittest.TestCase):
         self.assertIn("/mcq/", manifest)
         self.assertNotIn("?page=prepare", manifest)
         self.assertIn("body.prep-immersive", css)
-        for forbidden in ("linear-gradient", "radial-gradient", "box-shadow", "backdrop-filter", "text-shadow"):
-            self.assertNotIn(forbidden, css)
+        # Studio theme contract: soft grey canvas, rounded cards, no thick card top stripes.
+        self.assertIn("#f3f3f3", css)
+        self.assertIn("Inter", css)
+        self.assertIn("border-radius: 28px", css)
+        self.assertNotIn("height: 3px", css)
         # No answer keys are accepted from a plain question payload.
         self.assertNotIn("answer_idx", js)
 

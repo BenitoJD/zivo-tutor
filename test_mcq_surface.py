@@ -169,8 +169,15 @@ class McqSurfaceRenderTests(unittest.TestCase):
             text = target.read_text(encoding="utf-8")
             for dash_code in LONG_DASHES:
                 self.assertNotIn(chr(dash_code), text, name)
-            for forbidden in ("linear-gradient", "radial-gradient", "box-shadow", "backdrop-filter", "text-shadow"):
-                self.assertNotIn(forbidden, text, name)
+            if name.endswith(".css"):
+                # Studio theme contract: soft grey canvas, rounded cards, clay accent, local assets only.
+                if name in ("mcq-landing.css", "mcq-app.css"):
+                    self.assertIn("#f3f3f3", text, name)
+                self.assertIn("border-radius", text, name)
+                self.assertIn("Inter", text, name)
+                self.assertIn("#c75f38", text, name)
+                self.assertNotIn("url(http", text, name)
+                self.assertNotIn("height: 3px", text, name)
 
 
 

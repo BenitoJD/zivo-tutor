@@ -862,7 +862,7 @@ def _render_question_page(item: Dict[str, Any], catalog: Dict[str, Any]) -> str:
         esc(item["topic_slug"]), esc(item["topic_title"]),
     )
 
-    return "%s\n<body>\n<a class=\"skip\" href=\"#main\">Skip to content</a>\n%s\n\n%s\n\n%s\n<script src=\"../../assets/mcq.js\" defer></script>\n</body>\n</html>\n" % (
+    return "%s\n<body class=\"mcq-public\">\n<a class=\"skip\" href=\"#main\">Skip to content</a>\n%s\n\n%s\n\n%s\n<script src=\"../../assets/mcq.js\" defer></script>\n</body>\n</html>\n" % (
         head_html, header_html, main, footer_html)
 
 
@@ -959,7 +959,7 @@ def _render_topic_page(topic: Dict[str, Any], catalog: Dict[str, Any]) -> str:
         esc(topic["title"]), "\n".join(cards), topic_links, prefix_unused,
         _cta_band(topic=topic),
     )
-    return "%s\n<body>\n<a class=\"skip\" href=\"#main\">Skip to content</a>\n%s\n\n%s\n\n%s\n<script src=\"../../../assets/mcq.js\" defer></script>\n</body>\n</html>\n" % (
+    return "%s\n<body class=\"mcq-public\">\n<a class=\"skip\" href=\"#main\">Skip to content</a>\n%s\n\n%s\n\n%s\n<script src=\"../../../assets/mcq.js\" defer></script>\n</body>\n</html>\n" % (
         head_html, _site_header(prefix, active="mcq"), main, _site_footer(prefix))
 
 
@@ -1052,7 +1052,7 @@ def _render_hub_page(catalog: Dict[str, Any]) -> str:
         esc(prefix + "how-it-works/"),
         _cta_band(),
     )
-    return "%s\n<body>\n<a class=\"skip\" href=\"#main\">Skip to content</a>\n%s\n\n%s\n\n%s\n<script src=\"../assets/mcq.js\" defer></script>\n</body>\n</html>\n" % (
+    return "%s\n<body class=\"mcq-public\">\n<a class=\"skip\" href=\"#main\">Skip to content</a>\n%s\n\n%s\n\n%s\n<script src=\"../assets/mcq.js\" defer></script>\n</body>\n</html>\n" % (
         head_html, _site_header(prefix, active="mcq"), main, _site_footer(prefix))
 
 
