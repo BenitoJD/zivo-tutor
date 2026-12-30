@@ -266,7 +266,7 @@ print('{"clean":true}')
     await sleep(150);
     const exhInfo = await ev("({ st: ZivoPrep.state(), title: (document.querySelector('.prep-choice-title') || {}).textContent, text: (document.querySelector('.prep-choice-text') || {}).textContent, suggestions: [...document.querySelectorAll('.prep-suggestion')].map(b => b.textContent.replace(/\\s+/g, ' ').trim()), chip: (document.getElementById('prepTopicChip') || {}).textContent })");
     check('A topic with no questions shows the calm exhaustion choice card with relevant suggestions (no silent switch, no dead end)',
-      emptyRes && exhShown && /unseen questions here for now/.test(exhInfo.title || '') && /being added in the background/.test(exhInfo.text || '') && exhInfo.suggestions.length >= 1 && /Where next/.test(exhInfo.text || ''),
+      emptyRes && exhShown && /whole shelf for now/.test(exhInfo.title || '') && /being written in the background/.test(exhInfo.text || '') && exhInfo.suggestions.length >= 1 && /Where would you like to go next/.test(exhInfo.text || ''),
       JSON.stringify({ emptyRes, exhShown, exhInfo }));
     await shot('06_exhausted');
     await ev("document.querySelector('.prep-suggestion').click()");

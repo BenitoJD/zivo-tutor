@@ -13,11 +13,53 @@
     ['explanation_wrong', 'The explanation is wrong or unclear'],
     ['unclear', 'The question is unclear or has a typo'],
     ['outdated', 'Out of date / outdated fact'],
-    ['duplicate', "Duplicate — I've seen this before"],
+    ['duplicate', "Duplicate - I've seen this before"],
     ['off_topic', 'Off-topic / not in my syllabus'],
     ['inappropriate', 'Inappropriate or offensive'],
     ['other', 'Something else']
   ];
+
+  var ICONS = {
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.4"/><path d="m15.5 15.5 4.7 4.7"/></svg>',
+    refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4v4h-4"/></svg>',
+    shuffle: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3c4 0 6 10 10 10h4"/><path d="M3 17h3c1.6 0 2.7-1.6 3.6-3.4"/><path d="M14.4 8.4C15.3 7 16.3 7 18 7h4"/><path d="m18 4 3 3-3 3"/><path d="m18 14 3 3-3 3"/></svg>',
+    spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/><path d="m5.8 5.8 3 3M15.2 15.2l3 3M18.2 5.8l-3 3M8.8 15.2l-3 3"/></svg>',
+    target: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="7.8"/><circle cx="12" cy="12" r="3.4"/><path d="M12 2.4v2.8M12 18.8v2.8M2.4 12h2.8M18.8 12h2.8"/></svg>',
+    news: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.6" y="5" width="16.8" height="14" rx="2.2"/><path d="M7.2 9h5.6M7.2 12h9.6M7.2 15h6.4"/><path d="M16.6 8.6h1.2"/></svg>',
+    pillar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M6 20V9.5M10 20V9.5M14 20V9.5M18 20V9.5M3.5 9.5h17L12 4 3.5 9.5Z"/></svg>',
+    layers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 4 8 4-8 4-8-4 8-4Z"/><path d="m4 12 8 4 8-4M4 16l8 4 8-4"/></svg>',
+    bank: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 9.5 12 4l8.5 5.5M4.5 10v8M8.5 10v8M12 10v8M15.5 10v8M19.5 10v8M3 20h18M4 10h16"/></svg>',
+    rails: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3.8" width="10" height="12" rx="2.2"/><path d="M7 10h10M9.3 3.8V10M14.7 3.8V10M7 20l1.8-4.2M17 20l-1.8-4.2M6 20h12"/></svg>',
+    compass: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.4"/><path d="m15.6 8.4-2 5.2-5.2 2 2-5.2 5.2-2Z"/></svg>',
+    pulse: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-5 4 10 2.5-5H21"/></svg>',
+    key: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M17 12v3M20 12v2"/></svg>',
+    book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15.5H6.5A2.5 2.5 0 0 0 4 21V5.5Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20M8 7.5h7M8 11h5"/></svg>',
+    board: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.4" y="4.8" width="17.2" height="11.4" rx="2"/><path d="M8 20l2-3.8M16 20l-2-3.8M7.2 9h6M7.2 12h4"/></svg>',
+    code: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 8-4 4 4 4M15 8l4 4-4 4M13 6l-2 12"/></svg>',
+    shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 19 6v5.5c0 4.2-2.8 7.3-7 9-4.2-1.7-7-4.8-7-9V6l7-2.5Z"/><path d="m9 12 2 2 4-4.5"/></svg>',
+    shelf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h6v14H4zM11 4h5v16h-5zM17 8h3v12h-3z"/><path d="M2 20h20"/></svg>',
+    asterisk: '<svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"><path d="M60 16v88M16 60h88M29 29l62 62M91 29l-62 62"/></svg>',
+    arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    emptyShelf: '<svg viewBox="0 0 120 120" fill="none"><rect x="14" y="34" width="17" height="56" rx="2" fill="currentColor" opacity=".22"/><rect x="35" y="22" width="22" height="68" rx="2" fill="currentColor" opacity=".44"/><rect x="61" y="42" width="14" height="48" rx="2" fill="currentColor" opacity=".68"/><rect x="79" y="28" width="20" height="62" rx="2" fill="currentColor"/><path d="M25 42h0M46 30v48M68 50v30M89 34V76" stroke="var(--paper)" stroke-width="2.4" stroke-linecap="round" opacity=".7"/><path d="M8 92h104" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M48 18h52M60 10h28" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".32"/><path d="M96 96l8 8M30 100h22" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity=".45"/></svg>'
+  };
+  function pad2(n) { return (Number(n) < 10 ? '0' : '') + Number(n); }
+  function svgInto(node, icon) { node.innerHTML = icon || ''; return node; }
+  function examVisual(ex) {
+    var cat = String((ex && ex.category) || '').toLowerCase();
+    var slug = String((ex && ex.slug) || '');
+    if (slug.indexOf('software') >= 0) return { tone: 'tone-blue', icon: ICONS.code };
+    if (cat.indexOf('civil') >= 0) return { tone: 'tone-blue', icon: ICONS.pillar };
+    if (cat.indexOf('ssc') >= 0) return { tone: 'tone-ochre', icon: ICONS.layers };
+    if (cat.indexOf('bank') >= 0) return { tone: 'tone-green', icon: ICONS.bank };
+    if (cat.indexOf('rail') >= 0) return { tone: 'tone-coral', icon: ICONS.rails };
+    if (cat.indexOf('engine') >= 0) return { tone: 'tone-ochre', icon: ICONS.compass };
+    if (cat.indexOf('medic') >= 0) return { tone: 'tone-coral', icon: ICONS.pulse };
+    if (cat.indexOf('entrance') >= 0) return { tone: 'tone-ink', icon: ICONS.key };
+    if (cat.indexOf('school') >= 0) return { tone: 'tone-ochre', icon: ICONS.book };
+    if (cat.indexOf('teach') >= 0) return { tone: 'tone-green', icon: ICONS.board };
+    if (cat.indexOf('defen') >= 0) return { tone: 'tone-ink', icon: ICONS.shield };
+    return { tone: 'tone-blue', icon: ICONS.spark };
+  }
 
   var state = {
     home: null, homeLoading: false, homeError: '',
@@ -27,7 +69,7 @@
     feedback: null, answerBusy: false, selected: null, shownAt: 0,
     nextPromise: null, exhaustedInfo: null, summary: null, ending: false,
     reportOpen: false, reportReason: '', reportBusy: false,
-    reportedItems: {}, optEls: null, feedbackEl: null, qcard: null, checkingEl: null,
+    reportedItems: {}, optEls: null, feedbackEl: null, qcard: null, checkingEl: null, answerHintEl: null,
     built: false, roomEls: null, observerBound: false, startToken: 0
   };
 
@@ -68,20 +110,104 @@
   function clearNode(node) { while (node && node.firstChild) node.removeChild(node.firstChild); }
 
   // ── Prepare page: chooser / exam / search ───────────────────────────────
+  function sectionHead(no, title, note) {
+    var head = mk('div', 'prep-block-head');
+    head.appendChild(mk('span', 'prep-sec-no', no || ''));
+    head.appendChild(mk('h2', 'prep-sec-title', title || ''));
+    head.appendChild(mk('span', 'prep-rule-line'));
+    if (note) head.appendChild(mk('span', 'prep-sec-note', note));
+    return head;
+  }
+
+  function buildMast(home) {
+    var mast = mk('section', 'prep-mast');
+    var top = mk('div', 'prep-mast-top');
+    var brand = mk('div', 'prep-brandline');
+    var wm = mk('span', 'prep-wordmark');
+    wm.innerHTML = 'zivo<i>.</i>';
+    brand.appendChild(wm);
+    brand.appendChild(mk('span', 'prep-mast-rule'));
+    brand.appendChild(mk('span', 'prep-mast-eyebrow', 'MCQ practice'));
+    top.appendChild(brand);
+    var actions = mk('div', 'prep-mast-actions');
+    var rb = button('Refresh', 'prep-ghost-btn', function () { load(true); }, 'prepRefreshBtn');
+    var ri = mk('span', 'prep-icon');
+    svgInto(ri, ICONS.refresh);
+    rb.insertBefore(ri, rb.firstChild);
+    actions.appendChild(rb);
+    top.appendChild(actions);
+    mast.appendChild(top);
+
+    var grid = mk('div', 'prep-mast-grid');
+    var copy = mk('div', 'prep-mast-copy');
+    copy.appendChild(mk('span', 'prep-mast-eyebrow', 'Start here'));
+    var h1 = mk('h1', 'page-title prep-title');
+    h1.innerHTML = 'Prepare for <em>what\'s next.</em>';
+    copy.appendChild(h1);
+    var lede = mk('p', 'prep-lede');
+    lede.innerHTML = 'Pick an exam, a subject, or a single half-remembered topic. Every answer comes with a clear explanation, and <b>no question comes back twice.</b>';
+    copy.appendChild(lede);
+
+    var box = mk('div', 'prep-search-box');
+    var si = mk('span', 'prep-search-ico');
+    svgInto(si, ICONS.search);
+    box.appendChild(si);
+    var input = mk('input', '');
+    input.id = 'prepSearchInput';
+    input.type = 'search';
+    input.placeholder = 'Search a topic, subject or exam';
+    input.setAttribute('aria-label', 'Search exams, subjects or topics');
+    input.value = state.searchQ;
+    input.addEventListener('input', function () {
+      state.searchQ = input.value || '';
+      if (state.searchTimer) clearTimeout(state.searchTimer);
+      state.searchTimer = setTimeout(runSearch, 180);
+    });
+    box.appendChild(input);
+    var sbtn = button('Search', 'prep-search-btn', function () {
+      if (state.searchTimer) clearTimeout(state.searchTimer);
+      runSearch();
+    }, 'prepSearchBtn');
+    box.appendChild(sbtn);
+    copy.appendChild(box);
+    var hint = mk('p', 'prep-search-hint');
+    hint.id = 'prepSearchHint';
+    hint.innerHTML = 'Try <b>Fundamental Rights</b>, <b>Percentage</b>, or <b>Python</b>';
+    copy.appendChild(hint);
+    var resWrap = mk('div', 'prep-search-results');
+    resWrap.id = 'prepSearchResults';
+    copy.appendChild(resWrap);
+    grid.appendChild(copy);
+
+    var shelf = mk('aside', 'prep-shelf-card');
+    var sh = mk('div', 'prep-shelf-head');
+    sh.appendChild(mk('span', 'prep-shelf-label', 'Your shelf'));
+    sh.appendChild(mk('span', 'prep-shelf-mark', 'Est. today'));
+    shelf.appendChild(sh);
+    var num = mk('div', 'prep-shelf-number');
+    var hasHome = !!(home && home.pool);
+    var items = hasHome ? Number(home.pool.items || 0) : null;
+    num.appendChild(mk('b', '', hasHome ? String(items) : '…'));
+    num.appendChild(mk('span', '', 'questions ready'));
+    shelf.appendChild(num);
+    var stats = mk('div', 'prep-shelf-stats');
+    var s1 = mk('div', ''); s1.appendChild(mk('b', '', home && Array.isArray(home.exams) ? String(home.exams.length) : '…')); s1.appendChild(mk('span', '', 'exams and tracks')); stats.appendChild(s1);
+    var s2 = mk('div', ''); s2.appendChild(mk('b', '', home && Array.isArray(home.subjects) ? String(home.subjects.length) : '…')); s2.appendChild(mk('span', '', 'subjects open')); stats.appendChild(s2);
+    shelf.appendChild(stats);
+    shelf.appendChild(mk('p', 'prep-shelf-foot', 'Every answer explained. No question asked twice.'));
+    var aster = mk('span', 'prep-shelf-asterisk');
+    svgInto(aster, ICONS.asterisk);
+    shelf.appendChild(aster);
+    grid.appendChild(shelf);
+    mast.appendChild(grid);
+    return mast;
+  }
+
   function renderPage() {
     if (!document.body || currentPage() !== 'prepare') return;
     var host = document.getElementById('pagePrepare');
     if (!host) return;
     clearNode(host);
-    if (typeof window.pageHeader === 'function') {
-      host.appendChild(window.pageHeader('prepare', 'MCQ prep', 'Prepare',
-        'Pick an exam, subject or topic — then keep answering with instant explanations.', [
-          { label: 'Refresh', cls: 'pg-btn', id: 'prepRefreshBtn', onClick: function () { load(true); } }
-        ]));
-    } else {
-      var h1 = mk('h1', 'page-title', 'Prepare');
-      host.appendChild(h1);
-    }
     if (state.view === 'exam') { renderExamView(host); return; }
     renderHome(host);
   }
@@ -90,10 +216,15 @@
     var wrap = mk('div', 'prep-home');
     wrap.id = 'prepHome';
     host.appendChild(wrap);
+    wrap.appendChild(buildMast(state.home));
 
     if (state.homeLoading && !state.home) {
-      var lb = mk('div', 'prep-loading-box', 'Loading exams and topics…');
+      var lb = mk('div', 'prep-loading-box');
       lb.id = 'prepHomeLoading';
+      var dots = mk('span', 'prep-loading-dots');
+      dots.appendChild(mk('i', '')); dots.appendChild(mk('i', '')); dots.appendChild(mk('i', ''));
+      lb.appendChild(dots);
+      lb.appendChild(mk('span', '', 'Setting out the shelves'));
       wrap.appendChild(lb);
       return;
     }
@@ -107,25 +238,27 @@
     var home = state.home;
     if (!home) return;
 
-    // Resume cards first: the fastest path back into an active session.
     var active = Array.isArray(home.active_sessions) ? home.active_sessions : [];
     if (active.length) {
-      var secR = mk('section', 'prep-section');
-      secR.appendChild(mk('h2', 'prep-section-title', 'Pick up where you left off'));
+      var secR = mk('section', '');
+      secR.appendChild(sectionHead('Now', 'Pick up where you left off', active.length + ' open'));
       var gridR = mk('div', 'prep-resume-grid');
       gridR.id = 'prepResumeList';
       active.forEach(function (s) {
         var card = mk('div', 'prep-session-card');
         card.id = 'prepSessionCard-' + s.id;
+        var kick = mk('div', 'prep-session-kick');
+        kick.appendChild(mk('span', 'prep-card-kicker', 'Open session'));
+        kick.appendChild(mk('span', 'prep-session-meta', Number(s.answered || 0) + ' answered'));
+        card.appendChild(kick);
         var top = mk('div', 'prep-session-head');
-        var title = mk('h3', 'prep-session-title', s.title || 'Practice');
-        top.appendChild(title);
-        var meta = mk('span', 'prep-session-meta', Number(s.answered || 0) + ' answered');
-        top.appendChild(meta);
+        top.appendChild(mk('h3', 'prep-session-title', s.title || 'Practice'));
         card.appendChild(top);
-        card.appendChild(mk('p', 'prep-desc', Number(s.correct || 0) + ' correct · ' + (s.scope_kind || 'practice')));
+        card.appendChild(mk('p', 'prep-desc', Number(s.correct || 0) + ' right so far · ' + (s.scope_kind || 'practice')));
         var actions = mk('div', 'prep-card-actions');
-        actions.appendChild(button('Continue', 'prep-btn is-primary', function () { resumeSession(s.id); }, 'prepResume-' + s.id));
+        var cb = button('Continue', 'prep-btn is-primary', function () { resumeSession(s.id); }, 'prepResume-' + s.id);
+        cb.appendChild(mk('span', 'prep-btn-arrow', '→'));
+        actions.appendChild(cb);
         card.appendChild(actions);
         gridR.appendChild(card);
       });
@@ -133,100 +266,112 @@
       wrap.appendChild(secR);
     }
 
-    // Search anything.
-    var secS = mk('section', 'prep-section');
-    secS.appendChild(mk('h2', 'prep-section-title', 'Search an exam, subject or topic'));
-    var box = mk('div', 'prep-search-box');
-    var input = mk('input', '');
-    input.id = 'prepSearchInput';
-    input.type = 'search';
-    input.placeholder = 'Try "Fundamental Rights", "Percentage", "Python"…';
-    input.setAttribute('aria-label', 'Search exams, subjects or topics');
-    input.value = state.searchQ;
-    input.addEventListener('input', function () {
-      state.searchQ = input.value || '';
-      if (state.searchTimer) clearTimeout(state.searchTimer);
-      state.searchTimer = setTimeout(runSearch, 180);
-    });
-    box.appendChild(input);
-    var sbtn = button('Search', 'prep-btn', function () { if (state.searchTimer) clearTimeout(state.searchTimer); runSearch(); }, 'prepSearchBtn');
-    box.appendChild(sbtn);
-    secS.appendChild(box);
-    var resWrap = mk('div', 'prep-search-results');
-    resWrap.id = 'prepSearchResults';
-    secS.appendChild(resWrap);
-    wrap.appendChild(secS);
-
-    // Quick actions.
-    var secQ = mk('section', 'prep-section');
-    secQ.appendChild(mk('h2', 'prep-section-title', 'One tap practice'));
+    var secQ = mk('section', '');
+    secQ.appendChild(sectionHead('01', 'Start without overthinking', 'One tap and you are in'));
     var qgrid = mk('div', 'prep-quick-grid');
     qgrid.id = 'prepQuickGrid';
-    function quickCard(id, title, desc, scope) {
-      var c = button('', 'prep-quick-card', function () { startScope(scope); }, id);
+    function quickCard(id, no, title, desc, scope, icon, tone) {
+      var c = button('', 'prep-quick-card ' + (tone || ''), function () { startScope(scope); }, id);
+      c.appendChild(mk('span', 'prep-quick-no', no));
+      var ic = mk('span', 'prep-quick-icon');
+      svgInto(ic, icon);
+      c.appendChild(ic);
       c.appendChild(mk('b', '', title));
-      c.appendChild(mk('span', '', desc));
+      c.appendChild(mk('span', 'prep-quick-desc', desc));
+      c.appendChild(mk('span', 'prep-quick-arrow', '→'));
       return c;
     }
-    qgrid.appendChild(quickCard('prepMixedBtn', 'Mixed practice', 'All exams and topics together', { kind: 'mixed' }));
-    qgrid.appendChild(quickCard('prepSurpriseBtn', 'Surprise me', 'Random unseen questions across the catalog', { kind: 'random' }));
-    qgrid.appendChild(quickCard('prepWeakBtn', 'My weak areas', 'Topics where you have missed questions', { kind: 'weak' }));
-    qgrid.appendChild(quickCard('prepCurrentAffairsBtn', "Today's current affairs", 'Daily news-based practice', { kind: 'current_affairs' }));
+    qgrid.appendChild(quickCard('prepMixedBtn', '01', 'The mixed bag', 'A little of everything, pulled across the shelves', { kind: 'mixed' }, ICONS.shuffle, 'is-ink'));
+    qgrid.appendChild(quickCard('prepSurpriseBtn', '02', 'Surprise me', 'Shuffle the whole library and see what turns up', { kind: 'random' }, ICONS.spark, 'is-blue'));
+    qgrid.appendChild(quickCard('prepWeakBtn', '03', 'Shaky ground', 'The topics you have missed, gathered in one place', { kind: 'weak' }, ICONS.target, 'is-coral'));
+    qgrid.appendChild(quickCard('prepCurrentAffairsBtn', '04', "Today's briefing", 'Fresh current-affairs questions, checked for today', { kind: 'current_affairs' }, ICONS.news, 'is-ochre'));
     secQ.appendChild(qgrid);
     wrap.appendChild(secQ);
 
-    // Exams grid.
-    var secE = mk('section', 'prep-section');
-    secE.appendChild(mk('h2', 'prep-section-title', 'Choose your exam or track'));
+    var exams = Array.isArray(home.exams) ? home.exams : [];
+    var secE = mk('section', '');
+    secE.appendChild(sectionHead('02', 'Choose your arena', exams.length + ' exams and tracks'));
     var grid = mk('div', 'prep-exam-grid');
     grid.id = 'prepExamGrid';
-    (home.exams || []).forEach(function (ex) {
-      var card = mk('div', 'prep-exam-card');
+    exams.forEach(function (ex, idx) {
+      var visual = examVisual(ex);
+      var card = mk('div', 'prep-exam-card ' + visual.tone);
       card.id = 'prepExamCard-' + ex.slug;
       card.dataset.examSlug = ex.slug;
-      card.appendChild(mk('span', 'prep-kicker', (ex.category || ex.kind || 'Exam') + ' · ' + Number(ex.item_count || 0) + ' MCQs'));
+      var mark = mk('span', 'prep-exam-mark');
+      mark.setAttribute('aria-hidden', 'true');
+      svgInto(mark, visual.icon);
+      card.appendChild(mark);
+      var top = mk('div', 'prep-exam-top');
+      var idBox = mk('div', 'prep-exam-id');
+      var icon = mk('span', 'prep-exam-icon');
+      svgInto(icon, visual.icon);
+      idBox.appendChild(icon);
+      idBox.appendChild(mk('span', 'prep-exam-cat', ex.category || ex.kind || 'Exam'));
+      top.appendChild(idBox);
+      top.appendChild(mk('span', 'prep-exam-no', 'No. ' + pad2(idx + 1)));
+      card.appendChild(top);
       card.appendChild(mk('h3', 'prep-title', ex.title));
       if (ex.description) card.appendChild(mk('p', 'prep-desc', ex.description));
       var chips = mk('div', 'prep-chip-row');
-      (ex.subjects || []).slice(0, 5).forEach(function (s) {
-        chips.appendChild(mk('span', 'prep-subject-chip', (s.title || s.slug) + ' ' + Number(s.item_count || 0)));
+      var subs = Array.isArray(ex.subjects) ? ex.subjects : [];
+      subs.slice(0, 4).forEach(function (s) {
+        var chip = mk('span', 'prep-exam-subject', (s.title || s.slug) + ' ');
+        chip.appendChild(mk('b', '', String(Number(s.item_count || 0))));
+        chips.appendChild(chip);
       });
+      if (subs.length > 4) chips.appendChild(mk('span', 'prep-exam-subject', '+' + (subs.length - 4) + ' more'));
       card.appendChild(chips);
-      var acts = mk('div', 'prep-card-actions');
-      acts.appendChild(button('View', 'prep-btn is-sm', function () { openExam(ex.slug); }, 'prepExamView-' + ex.slug));
-      acts.appendChild(button('Start', 'prep-btn is-sm is-primary', function () { startScope({ kind: 'exam', exam_slug: ex.slug }); }, 'prepExamStart-' + ex.slug));
-      card.appendChild(acts);
+      var foot = mk('div', 'prep-exam-foot');
+      var count = mk('span', 'prep-exam-count');
+      count.innerHTML = '<b>' + Number(ex.item_count || 0) + '</b> questions';
+      foot.appendChild(count);
+      var acts = mk('div', 'prep-exam-actions');
+      acts.appendChild(button('View', 'prep-btn', function (ev) { if (ev && ev.stopPropagation) ev.stopPropagation(); openExam(ex.slug); }, 'prepExamView-' + ex.slug));
+      var start = button('Start', 'prep-btn is-primary', function (ev) { if (ev && ev.stopPropagation) ev.stopPropagation(); startScope({ kind: 'exam', exam_slug: ex.slug }); }, 'prepExamStart-' + ex.slug);
+      start.appendChild(mk('span', 'prep-btn-arrow', '→'));
+      acts.appendChild(start);
+      foot.appendChild(acts);
+      card.appendChild(foot);
       grid.appendChild(card);
     });
     secE.appendChild(grid);
     wrap.appendChild(secE);
 
-    // Subjects: learn anything.
-    var secSub = mk('section', 'prep-section');
-    secSub.appendChild(mk('h2', 'prep-section-title', 'Learn any subject'));
-    var subRow = mk('div', 'prep-chip-row');
-    subRow.id = 'prepSubjectRow';
-    (home.subjects || []).forEach(function (s) {
+    var subjects = Array.isArray(home.subjects) ? home.subjects : [];
+    var secSub = mk('section', '');
+    secSub.appendChild(sectionHead('03', 'Or learn anything', subjects.length + ' subjects open'));
+    var subGrid = mk('div', 'prep-subject-grid');
+    subGrid.id = 'prepSubjectRow';
+    subjects.forEach(function (s, idx) {
       var b = button('', 'prep-subject-chip', function () { startScope({ kind: 'subject', subject_id: s.id }); }, 'prepSubject-' + s.id);
-      b.appendChild(document.createTextNode(s.title));
-      var small = mk('small', '', String(Number(s.item_count || 0)));
-      b.appendChild(small);
-      subRow.appendChild(b);
+      b.appendChild(mk('span', 'prep-subject-num', pad2(idx + 1)));
+      b.appendChild(mk('span', 'prep-subject-name', s.title || s.slug));
+      b.appendChild(mk('span', 'prep-subject-count', Number(s.item_count || 0) + ' questions'));
+      b.appendChild(mk('span', 'prep-subject-arrow prep-subject-go', '→'));
+      subGrid.appendChild(b);
     });
-    secSub.appendChild(subRow);
+    secSub.appendChild(subGrid);
     wrap.appendChild(secSub);
+
+    var footNote = mk('footer', 'prep-footnote');
+    var f1 = mk('span', ''); f1.innerHTML = '<b>No repeats.</b> Any question you answer leaves your fresh pool for good.';
+    var f2 = mk('span', ''); f2.innerHTML = '<b>Always explained.</b> Each verdict comes with notes, a takeaway and a source.';
+    footNote.append(f1, f2);
+    wrap.appendChild(footNote);
 
     renderSearchResults();
   }
 
   function renderSearchResults() {
-    if (!document.body || currentPage() !== 'prepare') return;
     var wrap = document.getElementById('prepSearchResults');
+    var hint = document.getElementById('prepSearchHint');
+    if (hint) hint.hidden = !!(state.searchQ && state.searchQ.trim());
     if (!wrap) return;
     clearNode(wrap);
     if (!state.searchQ.trim()) return;
     if (state.searchLoading && !state.searchResults) {
-      wrap.appendChild(mk('div', 'prep-inline-empty', 'Searching…'));
+      wrap.appendChild(mk('div', 'prep-inline-empty', 'Searching the shelves...'));
       return;
     }
     if (state.searchError) {
@@ -237,16 +382,26 @@
     if (!results) return;
     var total = (results.exams || []).length + (results.subjects || []).length + (results.topics || []).length;
     if (!total) {
-      wrap.appendChild(mk('div', 'prep-inline-empty', 'No matches yet. Try "Polity", "Photosynthesis" or "Python".'));
+      var empty = mk('div', 'prep-search-empty');
+      var eico = mk('span', 'prep-search-empty-icon');
+      svgInto(eico, ICONS.search);
+      empty.appendChild(eico);
+      var etext = mk('span', 'prep-search-empty-text');
+      etext.appendChild(mk('b', '', 'Nothing on the shelves for that yet.'));
+      etext.appendChild(mk('span', '', 'Try Polity, Photosynthesis or Python, or browse the exam shelf below.'));
+      empty.appendChild(etext);
+      wrap.appendChild(empty);
       return;
     }
     function group(label, rows, kind) {
       if (!rows || !rows.length) return;
       var g = mk('div', 'prep-result-group');
-      g.appendChild(mk('div', 'prep-result-label', label));
+      var glabel = mk('div', 'prep-result-label', label);
+      glabel.appendChild(mk('span', 'prep-result-rule'));
+      g.appendChild(glabel);
       rows.forEach(function (r, idx) {
         var title = r.title || r.slug || '';
-        var meta = Number(r.item_count || 0) + ' MCQs';
+        var meta = Number(r.item_count || 0) + ' questions';
         if (r.subject_title && kind === 'topic') meta = r.subject_title + ' · ' + meta;
         var b = button('', 'prep-result-row', function () {
           if (kind === 'exam') openExam(r.slug);
@@ -256,9 +411,13 @@
         b.dataset.kind = kind;
         if (r.id) b.dataset.id = String(r.id);
         if (r.slug) b.dataset.slug = r.slug;
-        var left = mk('b', '', title);
-        b.appendChild(left);
-        b.appendChild(mk('span', 'prep-result-meta', meta));
+        var rico = mk('span', 'prep-result-icon');
+        svgInto(rico, kind === 'exam' ? ICONS.layers : (kind === 'subject' ? ICONS.book : ICONS.target));
+        b.appendChild(rico);
+        b.appendChild(mk('b', '', title));
+        var rmeta = mk('span', 'prep-result-meta', meta);
+        rmeta.appendChild(mk('span', 'prep-result-go', '→'));
+        b.appendChild(rmeta);
         g.appendChild(b);
       });
       wrap.appendChild(g);
@@ -305,12 +464,20 @@
     var wrap = mk('div', 'prep-exam-view');
     wrap.id = 'prepExamView';
     host.appendChild(wrap);
-    var back = button('← All exams', 'prep-btn is-sm prep-back-btn', function () {
+    var nav = mk('div', 'prep-exam-nav');
+    var back = button('←  All exams', 'prep-btn prep-back-btn', function () {
       state.view = 'home'; state.exam = null; state.examError = ''; renderPage();
     }, 'prepBackBtn');
-    wrap.appendChild(back);
+    nav.appendChild(back);
+    nav.appendChild(mk('span', 'prep-exam-crumb', 'The exam shelf'));
+    wrap.appendChild(nav);
     if (state.examLoading && !state.exam) {
-      wrap.appendChild(mk('div', 'prep-loading-box', 'Loading exam…'));
+      var lb = mk('div', 'prep-loading-box');
+      var dots = mk('span', 'prep-loading-dots');
+      dots.appendChild(mk('i', '')); dots.appendChild(mk('i', '')); dots.appendChild(mk('i', ''));
+      lb.appendChild(dots);
+      lb.appendChild(mk('span', '', 'Opening the exam shelf'));
+      wrap.appendChild(lb);
       return;
     }
     if (state.examError && !state.exam) {
@@ -321,54 +488,87 @@
     }
     var ex = state.exam;
     if (!ex) return;
-    var head = mk('div', 'prep-exam-head');
-    var main = mk('div', '');
-    main.appendChild(mk('div', 'prep-kicker', (ex.category || ex.kind || 'Exam') + ' · ' + Number(ex.item_count || 0) + ' MCQs'));
-    main.appendChild(mk('h2', '', ex.title || 'Exam'));
-    main.style.fontSize = '22px';
-    main.style.fontWeight = '750';
-    main.style.letterSpacing = '-.02em';
-    if (ex.description) {
-      var desc = mk('p', 'prep-desc', ex.description);
-      main.appendChild(desc);
+    var visual = examVisual(ex);
+    var hero = mk('div', 'prep-exam-hero ' + visual.tone);
+    var heroMark = mk('span', 'prep-exam-hero-mark');
+    heroMark.setAttribute('aria-hidden', 'true');
+    svgInto(heroMark, visual.icon);
+    hero.appendChild(heroMark);
+    var copy = mk('div', 'prep-exam-hero-copy');
+    var idRow = mk('div', 'prep-exam-id');
+    var icon = mk('span', 'prep-exam-icon');
+    svgInto(icon, visual.icon);
+    idRow.appendChild(icon);
+    idRow.appendChild(mk('span', 'prep-kicker', (ex.category || ex.kind || 'Exam') + ' · ' + Number(ex.item_count || 0) + ' questions'));
+    copy.appendChild(idRow);
+    copy.appendChild(mk('h2', 'prep-exam-title', ex.title || 'Exam'));
+    if (ex.description) copy.appendChild(mk('p', 'prep-desc', ex.description));
+    var topicsCount = 0;
+    (ex.subjects || []).forEach(function (s) { topicsCount += (s.topics || []).length; });
+    var metaRow = mk('div', 'prep-exam-meta');
+    function metaCell(num, label) {
+      var cell = mk('span', 'prep-exam-metacell');
+      cell.appendChild(mk('b', '', String(num)));
+      cell.appendChild(mk('em', '', label));
+      return cell;
     }
-    head.appendChild(main);
-    var headActs = mk('div', 'prep-card-actions');
-    headActs.appendChild(button('Start full exam', 'prep-btn is-primary', function () {
+    metaRow.appendChild(metaCell(Number(ex.item_count || 0), 'questions'));
+    metaRow.appendChild(metaCell((ex.subjects || []).length, 'subjects'));
+    metaRow.appendChild(metaCell(topicsCount, 'topics'));
+    copy.appendChild(metaRow);
+    hero.appendChild(copy);
+    var ha = mk('div', 'prep-exam-hero-actions');
+    var startAll = button('Start full exam', 'prep-btn is-primary', function () {
       startScope({ kind: 'exam', exam_slug: ex.slug });
-    }, 'prepExamFullStart'));
-    head.appendChild(headActs);
-    wrap.appendChild(head);
+    }, 'prepExamFullStart');
+    startAll.appendChild(mk('span', 'prep-btn-arrow', '→'));
+    ha.appendChild(startAll);
+    ha.appendChild(mk('span', 'prep-exam-hero-note', 'Instant notes after every question. No repeats.'));
+    hero.appendChild(ha);
+    wrap.appendChild(hero);
+
     var subs = mk('div', 'prep-exam-subjects');
-    (ex.subjects || []).forEach(function (s) {
-      var block = mk('div', 'prep-subject-block');
+    subs.appendChild(sectionHead('Inside', 'Subjects and topics', (ex.subjects || []).length + ' subjects'));
+    (ex.subjects || []).forEach(function (s, idx) {
+      var block = mk('div', 'prep-subject-block ' + visual.tone);
       var sh = mk('div', 'prep-subject-head');
-      var left = mk('div', '');
-      left.appendChild(mk('h3', 'prep-subject-name', (s.title || s.slug) + ' · ' + Number(s.item_count || 0) + ' MCQs'));
+      var left = mk('div', 'prep-subject-head-main');
+      left.appendChild(mk('span', 'prep-subject-no', pad2(idx + 1)));
+      left.appendChild(mk('h3', 'prep-subject-name', s.title || s.slug));
+      left.appendChild(mk('span', 'prep-subject-meta', Number(s.item_count || 0) + ' questions'));
       sh.appendChild(left);
-      sh.appendChild(button('Start subject', 'prep-btn is-sm is-primary', function () {
+      var sbtn = button('Start subject', 'prep-btn is-sm', function () {
         startScope({ kind: 'subject', subject_id: s.id, exam_slug: ex.slug });
-      }, 'prepExamSubjectStart-' + s.id));
+      }, 'prepExamSubjectStart-' + s.id);
+      sbtn.appendChild(mk('span', 'prep-btn-arrow', '→'));
+      sh.appendChild(sbtn);
       block.appendChild(sh);
       var topics = s.topics || [];
       if (!topics.length) block.appendChild(mk('div', 'prep-inline-empty', 'Topics for this subject are being added.'));
-      topics.forEach(function (t) {
+      topics.forEach(function (t, tidx) {
         var row = mk('div', 'prep-topic-row');
+        row.appendChild(mk('span', 'prep-topic-index', pad2(tidx + 1)));
         var tm = mk('div', 'prep-topic-main');
         tm.appendChild(mk('span', 'prep-topic-title', t.title || ''));
         if (t.scope_summary) tm.appendChild(mk('span', 'prep-topic-summary', t.scope_summary));
         row.appendChild(tm);
-        var right = mk('div', 'prep-card-actions');
-        right.appendChild(mk('span', 'prep-topic-summary', Number(t.item_count || 0) + ' MCQs'));
-        right.appendChild(button('Start', 'prep-btn is-sm', function () {
+        var side = mk('div', 'prep-topic-side');
+        side.appendChild(mk('span', 'prep-topic-count', Number(t.item_count || 0) + ' questions'));
+        var tbtn = button('Start', 'prep-btn is-sm', function () {
           startScope({ kind: 'topic', topic_id: t.id, exam_slug: ex.slug });
-        }, 'prepTopicStart-' + t.id));
-        row.appendChild(right);
+        }, 'prepTopicStart-' + t.id);
+        side.appendChild(tbtn);
+        row.appendChild(side);
         block.appendChild(row);
       });
       subs.appendChild(block);
     });
     wrap.appendChild(subs);
+    var foot = mk('footer', 'prep-footnote');
+    var f1 = mk('span', ''); f1.innerHTML = '<b>One at a time.</b> Stay in the room as long as it helps. Leave whenever you like.';
+    var f2 = mk('span', ''); f2.innerHTML = '<b>Come back anytime.</b> Your place is saved until you finish.';
+    foot.append(f1, f2);
+    wrap.appendChild(foot);
   }
 
   function fetchHome() {
@@ -456,7 +656,13 @@
     room.setAttribute('aria-label', 'MCQ practice');
 
     var top = mk('header', 'prep-room-top');
-    var chip = button('Practice', 'prep-chip', function () { closeRoom(); openChooser(); }, 'prepTopicChip');
+    var brand = mk('div', 'prep-room-brand');
+    var word = mk('span', 'prep-room-wordmark');
+    word.innerHTML = 'zivo<i>.</i>';
+    brand.appendChild(word);
+    top.appendChild(brand);
+    top.appendChild(mk('span', 'prep-room-sep'));
+    var chip = button('Practice', 'prep-chip', function () { leaveToChooser(); }, 'prepTopicChip');
     chip.title = 'Change topic';
     top.appendChild(chip);
     top.appendChild(mk('div', 'prep-room-spacer'));
@@ -481,7 +687,10 @@
     sheet.setAttribute('aria-modal', 'true');
     sheet.setAttribute('aria-label', 'Report a problem with this question');
     var panel = mk('div', 'prep-report-panel');
-    panel.appendChild(mk('h3', '', "What's wrong with this question?"));
+    panel.appendChild(mk('div', 'prep-report-handle'));
+    panel.appendChild(mk('span', 'prep-report-kicker', 'Question feedback'));
+    panel.appendChild(mk('h3', '', 'What feels off about this question?'));
+    panel.appendChild(mk('p', 'prep-report-intro', 'Pick the closest reason. We will look at the question and its evidence.'));
     var reasons = mk('div', 'prep-report-reasons');
     reasons.id = 'prepReportReasons';
     reasons.setAttribute('role', 'radiogroup');
@@ -499,7 +708,7 @@
     var ta = mk('textarea', 'prep-report-note');
     ta.id = 'prepReportNote';
     ta.maxLength = 500;
-    ta.placeholder = 'Tell us more (optional)';
+    ta.placeholder = 'Anything else we should know? (optional)';
     ta.setAttribute('aria-label', 'Optional note');
     panel.appendChild(ta);
     var acts = mk('div', 'prep-report-actions');
@@ -565,6 +774,18 @@
     document.body.classList.add('prep-immersive');
   }
 
+  function leaveToChooser() {
+    if (state.session && state.exhaustedInfo && Number(state.session.answered || 0) === 0) {
+      var sid = state.session.id;
+      api('/sessions/' + encodeURIComponent(sid) + '/end', { method: 'POST', body: {} }).then(function () {
+        if (state.roomOpen) { closeRoom(); openChooser(); }
+      });
+      return;
+    }
+    closeRoom();
+    openChooser();
+  }
+
   function closeRoom(skipReload) {
     if (!state.roomOpen && !state.built) return;
     if (state.roomEls) {
@@ -596,6 +817,9 @@
       if (currentPage() === 'prepare') {
         state.view = 'home'; state.exam = null;
         state.home = null; state.homeLoading = false; state.homeError = '';
+        state.searchQ = ''; state.searchResults = null; state.searchError = ''; state.searchLoading = false;
+        state.searchSeq = (state.searchSeq || 0) + 1;
+        if (state.searchTimer) { clearTimeout(state.searchTimer); state.searchTimer = 0; }
         load(true);
       } else if (currentPage() === 'today') {
         refreshTodayCta();
@@ -762,6 +986,11 @@
   }
 
   function codeBlock(code, language) {
+    var wrap = mk('div', 'prep-code-wrap');
+    var head = mk('div', 'prep-code-head');
+    head.appendChild(mk('span', 'prep-code-label', 'Code excerpt'));
+    if (language) head.appendChild(mk('span', 'prep-code-lang', language));
+    wrap.appendChild(head);
     var pre = mk('pre', 'prep-code');
     pre.id = 'prepCode';
     pre.setAttribute('aria-label', 'Code snippet');
@@ -774,14 +1003,8 @@
       row.appendChild(mk('span', 'prep-code-text', line.length ? line : ' '));
       pre.appendChild(row);
     });
-    if (language) {
-      var wrap = mk('div', '');
-      wrap.appendChild(pre);
-      var lang = mk('span', 'prep-code-lang', language);
-      wrap.appendChild(lang);
-      return wrap;
-    }
-    return pre;
+    wrap.appendChild(pre);
+    return wrap;
   }
 
   function showQuestion() {
@@ -804,8 +1027,13 @@
     card.id = 'prepQuestionCard';
     state.qcard = card;
     var qhead = mk('div', 'prep-qhead');
-    var qmeta = mk('div', 'prep-qmeta', (q.topic && q.topic.title) ? q.topic.title : 'Practice');
-    qhead.appendChild(qmeta);
+    var qheadLeft = mk('div', 'prep-qhead-left');
+    var qno = mk('span', 'prep-qno', 'Q.' + pad2(Number(q.ord || 0) + 1));
+    qno.id = 'prepQNo';
+    qheadLeft.appendChild(qno);
+    qheadLeft.appendChild(mk('span', 'prep-qrule'));
+    qheadLeft.appendChild(mk('div', 'prep-qmeta', (q.topic && q.topic.title) ? q.topic.title : 'Practice'));
+    qhead.appendChild(qheadLeft);
     var reported = !!state.reportedItems[q.item_id];
     var reportBtn = button(reported ? 'Reported' : 'Report issue', 'prep-report-link', function () {
       if (!state.reportedItems[q.item_id]) openReport();
@@ -836,6 +1064,14 @@
       opts.appendChild(b);
     }
     card.appendChild(opts);
+    var hint = mk('div', 'prep-answer-hint');
+    hint.setAttribute('aria-hidden', 'true');
+    var keys = mk('span', 'prep-answer-keys');
+    ['1', '2', '3', '4'].forEach(function (k) { keys.appendChild(mk('kbd', '', k)); });
+    hint.appendChild(keys);
+    hint.appendChild(mk('span', '', 'Number keys or A-D to answer. Take your time.'));
+    state.answerHintEl = hint;
+    card.appendChild(hint);
     stage.appendChild(card);
     state.roomEls.main.scrollTop = 0;
     try { stem.focus({ preventScroll: true }); } catch (e) { try { stem.focus(); } catch (err) {} }
@@ -905,34 +1141,50 @@
         if (mark) mark.textContent = '';
       }
     }
+    if (state.answerHintEl && state.answerHintEl.parentNode) state.answerHintEl.parentNode.removeChild(state.answerHintEl);
+    state.answerHintEl = null;
     var explanation = data.explanation || {};
     var fb = mk('div', 'prep-feedback ' + (data.correct ? 'is-correct' : 'is-wrong'));
     fb.id = 'prepFeedback';
+    var head = mk('div', 'prep-feedback-head');
     var letter = LETTERS[data.correct_index] || '?';
-    fb.appendChild(mk('p', 'prep-feedback-result', data.correct ? '✓ Correct' : ('✗ Not quite — the correct answer is ' + letter + '.')));
-    if (explanation.core) fb.appendChild(mk('p', 'prep-feedback-core', explanation.core));
+    var verdict = mk('div', 'prep-feedback-verdict');
+    verdict.appendChild(mk('span', 'prep-feedback-kicker', 'Answer notes'));
+    verdict.appendChild(mk('p', 'prep-feedback-result', data.correct ? '✓ Correct' : ('✗ Not quite - the correct answer is ' + letter + '.')));
+    head.appendChild(verdict);
+    if (explanation.core) head.appendChild(mk('p', 'prep-feedback-core', explanation.core));
+    fb.appendChild(head);
     var notes = Array.isArray(explanation.option_notes) ? explanation.option_notes : [];
     if (notes.length) {
       var ul = mk('ul', 'prep-feedback-notes');
       for (var n = 0; n < notes.length && n < 4; n++) {
         var note = notes[n];
         if (!note) continue;
-        var li = mk('li', n === data.correct_index ? 'is-correct' : '');
+        var liCls = n === data.correct_index ? 'is-correct' : (n === data.chosen_index && !data.correct ? 'is-wrong' : '');
+        var li = mk('li', liCls);
         li.appendChild(mk('b', '', LETTERS[n] || '?'));
         li.appendChild(mk('span', '', note));
         ul.appendChild(li);
       }
       if (ul.childNodes.length) fb.appendChild(ul);
     }
-    if (explanation.takeaway) fb.appendChild(mk('p', 'prep-takeaway', 'Takeaway · ' + explanation.takeaway));
+    if (explanation.takeaway) {
+      var take = mk('div', 'prep-takeaway');
+      take.appendChild(mk('span', 'prep-takeaway-label', 'Takeaway'));
+      take.appendChild(mk('span', 'prep-takeaway-text', explanation.takeaway));
+      fb.appendChild(take);
+    }
     if (data.citation) fb.appendChild(mk('p', 'prep-citation', 'Source: ' + data.citation));
     if (state.qcard && state.reportedItems[state.current && state.current.item_id]) {
-      fb.appendChild(mk('p', 'prep-report-thanks', "Thanks — we're checking this question."));
+      fb.appendChild(mk('p', 'prep-report-thanks', "Thanks - we're checking this question."));
     }
     var row = mk('div', 'prep-next-row');
     var nextBtn = button('Next question →', 'prep-next-btn', function () { advance(); }, 'prepNextBtn');
     row.appendChild(nextBtn);
-    row.appendChild(mk('span', 'prep-kbd-hint', 'Press Enter'));
+    var hint = mk('span', 'prep-kbd-hint');
+    hint.appendChild(mk('kbd', '', 'Enter'));
+    hint.appendChild(mk('span', '', 'for the next one'));
+    row.appendChild(hint);
     fb.appendChild(row);
     state.feedbackEl = fb;
     if (state.qcard) state.qcard.appendChild(fb);
@@ -998,29 +1250,54 @@
     state.current = null;
     state.optEls = null;
     state.feedbackEl = null;
+    state.answerHintEl = null;
     state.roomEls.endBtn.style.display = '';
     var stage = state.roomEls.stage;
     clearNode(stage);
     var card = mk('div', 'prep-choice-card');
     card.id = 'prepExhausted';
-    card.appendChild(mk('h2', 'prep-choice-title', "You've answered all unseen questions here for now."));
-    var msg = "That's everything we have on " + ((state.session && state.session.title) || 'this scope') + '. ' +
-      (data.refill_requested ? 'More questions are being added in the background. ' : '') + 'Where next?';
-    card.appendChild(mk('p', 'prep-choice-text', msg));
-    var list = mk('div', 'prep-suggestions');
+    var head = mk('div', 'prep-choice-head');
+    var copy = mk('div', 'prep-choice-copy');
+    copy.appendChild(mk('span', 'prep-choice-kicker', 'Shelf emptied'));
+    copy.appendChild(mk('h2', 'prep-choice-title', "That's the whole shelf for now."));
+    var scopeTitle = (state.session && state.session.title) || 'this scope';
+    var msg = "You've answered every unseen question in " + scopeTitle + '. ' +
+      (data.refill_requested ? 'More are being written in the background. ' : '') + 'Where would you like to go next?';
+    copy.appendChild(mk('p', 'prep-choice-text', msg));
+    head.appendChild(copy);
+    var art = mk('div', 'prep-choice-art');
+    art.setAttribute('aria-hidden', 'true');
+    var artSvg = mk('span', 'prep-choice-art-svg');
+    svgInto(artSvg, ICONS.emptyShelf);
+    art.appendChild(artSvg);
+    head.appendChild(art);
+    card.appendChild(head);
+
+    var listHead = mk('div', 'prep-choice-list-head');
+    listHead.appendChild(mk('span', 'prep-choice-list-label', 'Continue nearby'));
     var suggestions = Array.isArray(data.suggestions) ? data.suggestions : [];
+    listHead.appendChild(mk('span', 'prep-choice-list-note', suggestions.length === 1 ? '1 suggestion' : suggestions.length + ' suggestions'));
+    card.appendChild(listHead);
+    var list = mk('div', 'prep-suggestions');
     suggestions.forEach(function (s, idx) {
       var b = button('', 'prep-suggestion', function () { continueWithSuggestion(s); }, 'prepSuggestion-' + idx);
-      var left = mk('span', '');
-      left.appendChild(document.createTextNode(s.title || ('Option ' + (idx + 1))));
-      if (s.reason) left.appendChild(mk('span', 'prep-suggestion-reason', s.reason));
-      b.appendChild(left);
-      if (s.item_count !== undefined) b.appendChild(mk('span', 'prep-suggestion-meta', Number(s.item_count || 0) + ' MCQs'));
+      var main = mk('span', 'prep-suggestion-main');
+      main.appendChild(mk('span', 'prep-suggestion-no', pad2(idx + 1)));
+      var text = mk('span', '');
+      text.appendChild(mk('span', 'prep-suggestion-title', s.title || ('Option ' + (idx + 1))));
+      if (s.reason) text.appendChild(mk('span', 'prep-suggestion-reason', s.reason));
+      main.appendChild(text);
+      b.appendChild(main);
+      if (s.item_count !== undefined) b.appendChild(mk('span', 'prep-suggestion-meta', Number(s.item_count || 0) + ' questions'));
+      var go = mk('span', 'prep-suggestion-go');
+      svgInto(go, ICONS.arrow);
+      b.appendChild(go);
       list.appendChild(b);
     });
     card.appendChild(list);
-    var acts = mk('div', 'prep-next-row');
-    acts.appendChild(button('Pick another topic', 'prep-btn', function () { closeRoom(); openChooser(); }, 'prepExhaustedBackBtn'));
+    var acts = mk('div', 'prep-choice-foot');
+    acts.appendChild(button('Pick another topic', 'prep-btn', function () { leaveToChooser(); }, 'prepExhaustedBackBtn'));
+    acts.appendChild(mk('span', 'prep-choice-foot-note', 'Nothing is lost. Your progress stays on the shelf.'));
     card.appendChild(acts);
     stage.appendChild(card);
     announce("You've answered all unseen questions here for now. Choose what to continue with.");
@@ -1042,56 +1319,116 @@
     state.current = null;
     state.optEls = null;
     state.feedbackEl = null;
+    state.answerHintEl = null;
     state.roomEls.endBtn.style.display = 'none';
     state.roomEls.meta.textContent = '';
     var stage = state.roomEls.stage;
     clearNode(stage);
     var wrap = mk('div', 'prep-summary');
     wrap.id = 'prepSummary';
-    wrap.appendChild(mk('h2', 'prep-summary-title', 'Session ended'));
     var answered = Number(summary.answered || 0);
     var acc = Number(summary.accuracy || 0);
-    wrap.appendChild(mk('p', 'prep-summary-score', answered + ' answered · ' + (answered ? (acc + '% correct') : 'no answers yet')));
-    wrap.appendChild(mk('p', 'prep-summary-sub', fmtDuration(summary.elapsed_ms) + ' spent practising'));
+    var pct = answered ? Math.max(0, Math.min(100, acc)) : 0;
+    var top = mk('div', 'prep-summary-top');
+    var copy = mk('div', 'prep-summary-copy');
+    var kickRow = mk('div', 'prep-summary-kickrow');
+    kickRow.appendChild(mk('p', 'prep-summary-title', 'Session debrief'));
+    var scopeLabel = (state.session && state.session.title) ? state.session.title : '';
+    if (scopeLabel) kickRow.appendChild(mk('span', 'prep-summary-scope', scopeLabel));
+    copy.appendChild(kickRow);
+    copy.appendChild(mk('p', 'prep-summary-score', answered + ' answered · ' + (answered ? (acc + '% correct') : 'no answers yet')));
+    copy.appendChild(mk('p', 'prep-summary-sub', fmtDuration(summary.elapsed_ms) + ' spent practising'));
+    var quip = !answered ? 'The next question is waiting when you are ready.'
+      : (pct >= 80 ? 'Sharp work. Keep that rhythm.'
+        : (pct >= 50 ? 'Solid session. Worth revisiting the few that slipped.'
+          : 'A useful map of what to review. Start with the weak spots below.'));
+    copy.appendChild(mk('p', 'prep-summary-quip', quip));
+    top.appendChild(copy);
+    var ringCls = pct >= 80 ? ' is-high' : (pct < 50 ? ' is-low' : '');
+    var ring = mk('div', 'prep-score-ring' + ringCls);
+    var circ = 2 * Math.PI * 50;
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 120 120');
+    svg.setAttribute('aria-hidden', 'true');
+    var c1 = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    c1.setAttribute('cx', '60'); c1.setAttribute('cy', '60'); c1.setAttribute('r', '50');
+    c1.setAttribute('class', 'ring-track');
+    var c2 = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    c2.setAttribute('cx', '60'); c2.setAttribute('cy', '60'); c2.setAttribute('r', '50');
+    c2.setAttribute('class', 'ring-arc');
+    c2.setAttribute('stroke-dasharray', (pct / 100 * circ) + ' ' + circ);
+    svg.appendChild(c1); svg.appendChild(c2);
+    ring.appendChild(svg);
+    var ringCopy = mk('div', 'prep-ring-copy');
+    ringCopy.appendChild(mk('b', '', Math.round(pct) + '%'));
+    ringCopy.appendChild(mk('span', '', 'accuracy'));
+    ring.appendChild(ringCopy);
+    top.appendChild(ring);
+    wrap.appendChild(top);
 
+    var grid = mk('div', 'prep-summary-grid');
     var topics = Array.isArray(summary.topics) ? summary.topics : [];
+    var weak = Array.isArray(summary.weak_topics) ? summary.weak_topics : [];
+    var missed = Array.isArray(summary.missed) ? summary.missed : [];
     if (topics.length) {
-      var tc = mk('div', 'prep-summary-card');
-      tc.appendChild(mk('h3', '', 'By topic'));
+      var tc = mk('div', 'prep-summary-card' + (!weak.length && !missed.length ? ' is-wide' : ''));
+      var tchead = mk('div', 'prep-summary-card-head');
+      tchead.appendChild(mk('h3', '', 'By topic'));
+      tchead.appendChild(mk('span', 'prep-card-sub', 'Where the marks landed'));
+      tc.appendChild(tchead);
       var tb = mk('div', 'prep-topic-break');
       topics.forEach(function (t) {
+        var tAcc = Number(t.accuracy || 0);
         var row = mk('div', 'prep-topic-break-row');
-        row.appendChild(mk('span', 'prep-topic-title', t.title || 'Topic'));
-        row.appendChild(mk('span', '', Number(t.correct || 0) + '/' + Number(t.answered || 0) + ' · ' + Number(t.accuracy || 0) + '%'));
+        var main = mk('div', 'prep-topic-break-main');
+        main.appendChild(mk('span', 'prep-topic-title', t.title || 'Topic'));
+        var bar = mk('span', 'prep-topic-bar');
+        var fill = mk('i', '');
+        fill.style.width = Math.max(tAcc > 0 ? 5 : 0, Math.min(100, tAcc)) + '%';
+        if (tAcc >= 80) fill.className = 'is-high';
+        else if (tAcc < 50) fill.className = 'is-low';
+        bar.appendChild(fill);
+        main.appendChild(bar);
+        row.appendChild(main);
+        row.appendChild(mk('span', 'prep-topic-metric', Number(t.correct || 0) + '/' + Number(t.answered || 0) + ' · ' + tAcc + '%'));
         tb.appendChild(row);
       });
       tc.appendChild(tb);
-      wrap.appendChild(tc);
+      grid.appendChild(tc);
     }
-    var weak = Array.isArray(summary.weak_topics) ? summary.weak_topics : [];
     if (weak.length) {
       var wc = mk('div', 'prep-summary-card');
-      wc.appendChild(mk('h3', '', 'Look again'));
+      var wchead = mk('div', 'prep-summary-card-head');
+      wchead.appendChild(mk('h3', '', 'Worth another look'));
+      wchead.appendChild(mk('span', 'prep-card-sub', 'Under 70% this sitting'));
+      wc.appendChild(wchead);
       var rowW = mk('div', 'prep-weak-list');
       weak.forEach(function (t) {
         rowW.appendChild(mk('span', 'prep-weak-chip', (t.title || 'Topic') + ' · ' + Number(t.accuracy || 0) + '%'));
       });
       wc.appendChild(rowW);
-      wrap.appendChild(wc);
+      grid.appendChild(wc);
     }
-    var missed = Array.isArray(summary.missed) ? summary.missed : [];
     if (missed.length) {
-      var mc = mk('div', 'prep-summary-card');
+      var mc = mk('div', 'prep-summary-card is-wide');
       mc.id = 'prepMissedCard';
-      mc.appendChild(mk('h3', '', 'Missed questions'));
-      missed.slice(0, 6).forEach(function (m) {
+      var mchead = mk('div', 'prep-summary-card-head');
+      mchead.appendChild(mk('h3', '', 'Missed questions'));
+      mchead.appendChild(mk('span', 'prep-card-sub', 'Read the note, then try the idea again'));
+      mc.appendChild(mchead);
+      missed.slice(0, 6).forEach(function (m, midx) {
         var row = mk('div', 'prep-missed-row');
-        row.appendChild(mk('b', '', m.topic_title || 'Question'));
-        row.appendChild(mk('span', '', m.stem || ''));
+        row.appendChild(mk('span', 'prep-missed-no', pad2(midx + 1)));
+        var body = mk('div', 'prep-missed-body');
+        body.appendChild(mk('b', '', m.topic_title || 'Question'));
+        body.appendChild(mk('span', '', m.stem || ''));
+        row.appendChild(body);
         mc.appendChild(row);
       });
-      wrap.appendChild(mc);
+      grid.appendChild(mc);
     }
+    if (grid.childNodes.length) wrap.appendChild(grid);
+
     var actions = mk('div', 'prep-summary-actions');
     var cont = button('Continue practising', 'prep-next-btn', function () { continueFromSummary(); }, 'prepContinueBtn');
     actions.appendChild(cont);
@@ -1217,7 +1554,7 @@
       var rb = document.getElementById('prepReportBtn');
       if (rb && state.current && state.current.item_id === itemId) { rb.textContent = 'Reported'; rb.disabled = true; }
       if (state.feedbackEl && state.current && state.current.item_id === itemId && !state.feedbackEl.querySelector('.prep-report-thanks')) {
-        state.feedbackEl.appendChild(mk('p', 'prep-report-thanks', "Thanks — we're checking this question."));
+        state.feedbackEl.appendChild(mk('p', 'prep-report-thanks', "Thanks - we're checking this question."));
       }
       announce(res.data && res.data.quarantined ? "Thanks. We've hidden this question while we check it." : 'Report sent. Thank you.');
     });
