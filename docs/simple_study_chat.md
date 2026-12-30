@@ -5,17 +5,18 @@ Zivo's learner surface is a calm study assistant, not a workspace of dashboards.
 ## The surface
 
 - **Sidebar:** New chat, Review (only visible as a compact row with due badge), Tools, Settings, search, chat history and the account row. The old Daily loop wrapper, 23-page launcher inside the sidebar, Saved/Files quick tiles, mobile 9-chip strip and profile prompt are no longer shown on the learner surface.
-- **Topbar:** chat title and one opt-in **Speak replies** toggle (off by default, saved in `localStorage` as `zivo-speak-replies`). The old Speed/Writing/Jobs/Theme controls, duplicate New chat, status pill and old voice toggle are hidden; all their capabilities stay in the Tools area / Settings.
-- **Home:** serif headline, one subline and four plain text suggestion links. No hero orb, no illustration cards, no starter modal, no degraded banner.
-- **Composer:** upload / `+` menu, textarea, **mic** and Send. Reasoning, Style, mode pills, old voice orb/voice controls and meta hint row are hidden.
+- **Topbar:** chat title and one opt-in **Speak replies** control (off by default, saved in `localStorage` as `zivo-speak-replies`). It is a calm pill with a speaker icon and a real on/off switch (knob track) instead of the old diagonal slash. The old Speed/Writing/Jobs/Theme controls, duplicate New chat, status pill and old voice toggle are hidden; their capabilities stay in the Tools area / Settings.
+- **Home:** the animated Tide Lens **hero orb** is back above the serif headline with a soft halo, one subline and four quiet 2x2 suggestion tiles. Tapping the orb starts the same client-side live dictation as the composer mic (no old full-screen voice mode), and while listening it shows a pulsing ring and `is-listening` state. No illustration cards, starter modal or degraded banner.
+- **Composer:** upload / `+` menu, textarea, **mic** and Send. While dictating, a live bar above the composer shows a recording dot, `Listening on this device` and elapsed time, the composer border highlights, and partial words stream straight into the textarea. Reasoning, Style, mode pills, old voice orb/voice controls and meta hint row are hidden.
 - **Reply:** clean, full answer text (explanations are never collapsed). Old forced practice/follow-up rows, lesson cards, inline quiz/blocks/diagrams and verbose reply actions are hidden; Copy and Regenerate stay. Every substantive answer ends with two quiet blocks:
   - **Make it stick** — `Quick check`, `Flashcards`, `Diagram`, `Notes`, `Listen`, `More`
   - **What next?** — three generated follow-up questions plus `More questions`; tapping a question sends it as the next chat message.
 
-## Voice
+## Voice and live mic (client-side)
 
-- **Mic icon** (`#zsMicBtn`, composer) records a short clip and transcribes with the browser's on-device TinyASR (`ZivoTinyASR.transcribeBlob`), then puts the text into the composer for editing/sending. It never auto-speaks or opens the old dark voice mode.
-- **Speak replies** (`#zsSpeakBtn`, topbar) is a separate opt-in output toggle. Off by default. When on, new assistant replies are spoken through `ZivoEta.ttsAsync` (on-device client TTS with server fallback) with a single floating **Stop speaking** pill. Turning it off stops audio and keeps replies silent.
+- **Mic icon** (`#zsMicBtn`, composer) and the **hero orb** (`#heroOrbBtn`) use client-side real-time TinyASR: `ZivoTinyASR.startLive(lang, {onUpdate, onProgress, onStatus, onError})` runs in a browser Web Worker, audio is captured through the page AudioContext, resampled to 16 kHz in the browser and pushed into the worker session. Partial committed/tentative words are written into the composer on every `onUpdate`, so the text grows in real time while speaking. Stopping finishes the worker session and leaves the final editable transcript in the composer. It never auto-sends, auto-speaks or opens the old dark voice mode and never calls `/api/listening`.
+- If `startLive` or the AudioContext is unavailable, the mic falls back to the browser `MediaRecorder` clip + `ZivoTinyASR.transcribeBlob` on-device transcription, still with no speech API call.
+- **Speak replies** (`#zsSpeakBtn`, topbar; also exposed as a switch in Settings > Voice) is a separate opt-in output toggle. Off by default. When on, new assistant replies are spoken through `ZivoEta.ttsAsync` (on-device client TTS with server fallback) with a single floating **Stop speaking** pill. Turning it off stops audio and keeps replies silent.
 
 ## Quick check and Flashcards (focused views)
 
@@ -24,6 +25,26 @@ Both open in their own focused overlay (`#zsToolOverlay`), never injected into t
 - `POST /api/study/quick_check` generates one 4-option MCQ grounded in the reply, with the answer key stored server-side. `POST /api/study/quick_check_answer` grades the selected option, records the attempt against a review item and returns correctness plus explanation.
 - `POST /api/study/flashcards` generates 3–4 cards and seeds review items; the overlay flips cards and grades with **Again / Got it** through `POST /api/review/grade`.
 - `Listen` reads the answer once manually through the same TTS path; `Diagram` / `Notes` open their tool area; `More` opens the Tools area.
+
+## Review room
+
+The sidebar Review button opens a centered focused modal over a dimmed, blurred backdrop (`max-width 860px`, rounded 24px panel) instead of the old full-width page with calibration/forecast clutter. It has:
+
+- A calm title/subtitle header, circular close button with a soft focus ring, a `Review` / `Spoken review` switch row, and a right-aligned due/strong/saved summary.
+- A centered card column (`max-width 660px`) with `Item X of Y` progress bar, Quick check/Flashcard pill and topic label, optional "From <topic> / Back to lesson" origin row.
+- Light/soft quick-check cards: large readable question, four rounded options with letter circles, immediate green/red feedback and explanation, `I know this`, and compact low-emphasis snooze actions.
+- Flashcard flip cards with `Question`/`Answer` states, a `Show answer` pill, and four calm `Again / Hard / Good / Easy` rating buttons.
+- Friendly empty, loading, error and completion states with a star/check badge and centered actions. The old calibration forecast card (`.zfl-insights`), learning map tab, kicker and art illustration are hidden here (data and backends stay intact). The `Spoken review` button still opens the voice review overlay.
+
+## Settings
+
+Settings is now a calm single-column card workspace (`max-width 1080px`) with a sticky grouped section nav on the left (`Experience`, `Voice & AI`, `Workspace`, `Privacy & data`) that jumps to any card; on narrow screens the nav becomes a horizontal scrolling pill row and cards stay one column.
+
+- Header art and uppercase kicker are hidden; the title/subtitle are compact and keyboard shortcuts stay as a quiet pill.
+- Cards have consistent 18px radius, light borders and quiet `--surface` tokens; all existing controls remain: theme choices, language card (2-column field grid with Save), reading comfort, voice, thinking depth, language model options, account, quick actions, privacy, How I learn + goal spaces, Your data & backups, About you & memory, Automations.
+- Language fields are reordered into a tidy 2x2 grid (interface / target language, practice level / voice language) with the Save row and timezone full-width.
+- The Voice card now shows a modern **Speak replies** switch synced with the topbar toggle, a **Live dictation** row explaining on-device streaming and an `On-device` badge, followed by the voice picker and speaking speed controls. Legacy "Go to orb" / hands-free rows stay hidden.
+- Buttons, selects, inputs, chips, file inputs and the data-card grid use the same calm monochrome token set across light and dark.
 
 ## Endless next questions
 
@@ -39,5 +60,6 @@ The static tutor prompt in `tutor_app.py` is intentionally short: warm, patient 
 
 ## Verification
 
-- `qa_simple_study.js` — 28-check browser QA for the shell, rails, real `/api/study/*` endpoints, focused overlays, mic dictation, opt-in speech, Tools area, Review simplification and 390 px Light/Dark layout/pixel fit (screenshots in `/tmp/zivo_simple_study_qa`).
+- `qa_simple_study.js` — 43-check browser QA for the shell, welcome orb, rails, real `/api/study/*` endpoints, focused Quick check/Flashcards overlays, real-time client-side mic streaming (including orb dictation and blob fallback), opt-in Speak replies switch, Tools area, centered Review modal interaction, redesigned Settings layout/section nav/switch sync, and 390 px dark layout/pixel fit for chat, Review, Settings and welcome (screenshots in `/tmp/zivo_simple_study_qa`).
+- `test_simple_study_surface.py` — static contract tests for loader order, shell/orb/mic/review/settings hooks, CSS selectors and minimal prompt.
 - `test_study_chat.py` — backend unit tests for next questions, quick checks, flashcards, fallback/Pi paths and review seeding.

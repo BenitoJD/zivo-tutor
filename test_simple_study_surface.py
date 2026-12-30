@@ -23,15 +23,24 @@ class SimpleStudySurfaceTests(unittest.TestCase):
             "Make it stick", "What next?", "Quick check", "Flashcards", "Diagram",
             "Notes", "Listen", "More questions", "/api/study/next_questions",
             "/api/study/quick_check", "/api/study/quick_check_answer",
-            "/api/study/flashcards", "ZivoTinyASR.transcribeBlob", "zsSpeakBtn",
-            "zsMicBtn", "zsToolOverlay", "zivo-speak-replies",
+            "/api/study/flashcards", "ZivoTinyASR.transcribeBlob", "Z.startLive", "transcribeBlob(blob, live.lang)",
+            "zsSpeakBtn", "zsMicBtn", "zsMicLive", "zsToolOverlay", "zivo-speak-replies",
+            "zsSetSpeakToggle", "zs-set-layout", "hookHeroOrb", "updateMicLiveBar",
         ):
             self.assertIn(needle, js, needle)
         for selector in (
             "#zavDailyLoop", "#mobilePageStrip", "#starterModal", ".reply-practice",
             ".reply-followups", ".zl-lesson-wrap", "#heroOrbBtn", "#cpPathBar",
+            ".zs-speak-switch", ".zs-mic-livebar", ".zs-mic-dot", "#welcome #heroOrbBtn.hero-orb-wrap",
+            "#reviewOverlay #reviewPanel.review-panel", "#pageSettings .zs-set-layout",
+            "#pageSettings .zs-set-nav", "#pageSettings .zs-set-pref", "#pageSettings .zs-switch",
+            "#reviewOverlay .review-close:focus-visible",
         ):
             self.assertIn(selector, css, selector)
+        # The finished orb is back on the welcome screen, not hidden with the old chrome.
+        hide_list = css.split(".history-sidebar .history-head", 1)[0]
+        self.assertNotIn("#heroOrbBtn", hide_list)
+        self.assertNotIn("ui_orb_hidden", js)
 
     def test_index_hooks_history_and_never_collapses_explanations(self):
         html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")

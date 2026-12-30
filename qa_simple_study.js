@@ -52,12 +52,13 @@ print(json.dumps({'sid': sid, 'user_id': saved.get('user_message_id'), 'assistan
       const rows = ['sidebarNewChat','reviewOpenBtn','sideNavToolsBtn','zsSettingsBtn'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return { id, t: Math.round(r.top), b: Math.round(r.bottom), l: Math.round(r.left), r: Math.round(r.right), h: Math.round(r.height), text: String(document.getElementById(id).textContent || '').replace(/\\s+/g,' ').trim() }; });
       const speak = document.getElementById('zsSpeakBtn');
       const sr = speak.getBoundingClientRect();
-      return { seen, rows, speakPressed: speak.getAttribute('aria-pressed'), speakText: speak.textContent.trim(), speakRect: { l: sr.left, r: sr.right, t: sr.top, b: sr.bottom }, vw: innerWidth, sw: document.documentElement.scrollWidth };
+      const swEl = speak.querySelector('.zs-speak-switch');
+      return { seen, rows, speakPressed: speak.getAttribute('aria-pressed'), speakText: speak.textContent.trim(), speakRect: { l: sr.left, r: sr.right, t: sr.top, b: sr.bottom }, speakSwitch: !!swEl, speakSwitchBox: swEl ? { w: Math.round(swEl.getBoundingClientRect().width), h: Math.round(swEl.getBoundingClientRect().height) } : null, speakKnob: !!speak.querySelector('.zs-speak-knob'), speakSlash: !!speak.querySelector('.zs-off-slash'), vw: innerWidth, sw: document.documentElement.scrollWidth };
     })()`);
     check('sidebar shows only New chat, Review, Tools, Settings rows',
       shell.seen.sidebarNewChat && shell.seen.reviewOpenBtn && shell.seen.sideNavToolsBtn && shell.seen.zsSettingsBtn &&
       !shell.seen.dictationBtn && !shell.seen.writingBtn && !shell.seen.jobsBtn && !shell.seen.themeBtn && !shell.seen.newChat && !shell.seen.voiceToggleBtn &&
-      !shell.seen.mobilePageStrip && !shell.seen.zavDailyLoop && !shell.seen.profilePrompt && !shell.seen.cmdkQuickBtn && !shell.seen.heroOrbBtn,
+      !shell.seen.mobilePageStrip && !shell.seen.zavDailyLoop && !shell.seen.profilePrompt && !shell.seen.cmdkQuickBtn,
       JSON.stringify(shell.seen));
     check('sidebar rows are stacked, aligned, unclipped and compact',
       shell.rows.every(x => x.h >= 30 && x.h <= 46 && x.l >= 0 && x.r <= 280) &&
@@ -77,20 +78,28 @@ print(json.dumps({'sid': sid, 'user_id': saved.get('user_message_id'), 'assistan
       sideIco.review === 1 && sideIco.tools === 1 && sideIco.settings === 1 && sideIco.dx <= 1 && sideIco.dyReview <= 2 && sideIco.dyTools <= 2, JSON.stringify(sideIco));
     check('topbar shows opt-in Speak replies off by default and no side-quest buttons',
       shell.seen.zsSpeakBtn && shell.speakPressed === 'false' && /Speak replies/.test(shell.speakText) &&
-      shell.speakRect.l >= 0 && shell.speakRect.r <= shell.vw && shell.sw <= shell.vw + 1,
-      JSON.stringify({ speak: shell.speakRect, vw: shell.vw, sw: shell.sw, pressed: shell.speakPressed }));
+      shell.speakRect.l >= 0 && shell.speakRect.r <= shell.vw && shell.sw <= shell.vw + 1 &&
+      shell.speakSwitch && shell.speakKnob && !shell.speakSlash && shell.speakSwitchBox && shell.speakSwitchBox.w >= 24 && shell.speakSwitchBox.h >= 14 && (shell.speakRect.b - shell.speakRect.t) >= 30 && (shell.speakRect.b - shell.speakRect.t) <= 38,
+      JSON.stringify({ speak: shell.speakRect, vw: shell.vw, sw: shell.sw, pressed: shell.speakPressed, sw: shell.speakSwitchBox, knob: shell.speakKnob, slash: shell.speakSlash }));
 
     // ── 2. Home and composer ─────────────────────────────────────────
     const home = await c.ev(`(() => {
       const vis = el => { if (!el) return false; const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 2 && r.height > 2; };
-      const sug = [...document.querySelectorAll('#welcome .suggestion')].map(b => ({ text: b.textContent.trim(), art: vis(b.querySelector('.sug-art')), r: b.getBoundingClientRect().toJSON() }));
+      const sug = [...document.querySelectorAll('#welcome .suggestion')].map(b => { const r = b.getBoundingClientRect(); return { text: b.textContent.trim(), art: vis(b.querySelector('.sug-art')), r: { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height } }; });
+      const orb = document.getElementById('heroOrbBtn'); const canvas = document.getElementById('heroOrb');
+      const orbR = orb ? orb.getBoundingClientRect() : null; const h1El = document.querySelector('#welcome h1'); const h1R = h1El ? h1El.getBoundingClientRect() : null;
+      const orbInfo = orb && orbR ? { vis: vis(orb), l: orbR.left, r: orbR.right, t: orbR.top, b: orbR.bottom, w: orbR.width, h: orbR.height, canvasW: canvas ? canvas.width : 0, canvasH: canvas ? canvas.height : 0, aboveHeadline: h1R ? orbR.bottom <= h1R.top + 1 : false, cursor: getComputedStyle(orb).cursor } : null;
       const comp = document.querySelector('.composer').getBoundingClientRect();
       const parts = ['plus: .zivo-upload-btn', 'input: #input', 'mic: #zsMicBtn', 'send: #sendBtn'].map(x => { const [n, s] = x.split(': '); const el = document.querySelector(s); const r = el ? el.getBoundingClientRect() : null; return { n, vis: vis(el), r: r ? { l: r.left, r: r.right, t: r.top, b: r.bottom } : null }; });
-      return { welcome: vis(document.getElementById('welcome')), h1: (document.querySelector('#welcome h1') || {}).textContent || '', sub: (document.querySelector('#welcome .welcome-sub') || {}).textContent || '', sug, comp: { l: comp.left, r: comp.right, t: comp.top, b: comp.bottom }, parts, starter: !!document.getElementById('starterModal') && vis(document.getElementById('starterModal')), wrongControls: ['reasonBtn','teachBtn','voiceSpeedBtn','waveBtn','voiceMicBtn'].filter(id => vis(document.getElementById(id))) };
+      return { welcome: vis(document.getElementById('welcome')), h1: (h1El || {}).textContent || '', sub: (document.querySelector('#welcome .welcome-sub') || {}).textContent || '', sug, orb: orbInfo, comp: { l: comp.left, r: comp.right, t: comp.top, b: comp.bottom }, parts, starter: !!document.getElementById('starterModal') && vis(document.getElementById('starterModal')), wrongControls: ['reasonBtn','teachBtn','voiceSpeedBtn','waveBtn','voiceMicBtn'].filter(id => vis(document.getElementById(id))) };
     })()`);
-    check('welcome is clean: headline, subline, four plain text suggestions, no starter modal',
+    check('welcome is clean: orb, headline, subline and four text suggestions, no starter modal',
       home.welcome && /Learn/.test(home.h1) && /make it stick/i.test(home.sub) && home.sug.length === 4 && home.sug.every(x => x.text && !x.art) && !home.starter,
       JSON.stringify(home));
+    check('hero orb is back, animated, above the headline and taps like a voice button',
+      home.orb && home.orb.vis && home.orb.w >= 120 && home.orb.h >= 120 && home.orb.w === home.orb.h && home.orb.canvasW >= 200 && home.orb.aboveHeadline && home.orb.l >= 0 && home.orb.r <= shell.vw && home.orb.cursor === 'pointer' &&
+      new Set(home.sug.map(x => x.r.l)).size === 2 && new Set(home.sug.map(x => x.r.t)).size === 2 && home.sug.every(x => x.r.w >= 180 && x.r.h >= 36),
+      JSON.stringify({ orb: home.orb, sug: home.sug.map(x => x.r) }));
     check('composer shows only plus, input, mic and send, all inside the composer',
       home.parts.every(x => x.vis && x.r.l >= home.comp.l - 1 && x.r.r <= home.comp.r + 1 && x.r.t >= home.comp.t - 2 && x.r.b <= home.comp.b + 2) &&
       home.parts[0].r.l < home.parts[1].r.l && home.parts[1].r.l < home.parts[2].r.l && home.parts[2].r.r <= home.parts[3].r.l + 3 &&
@@ -209,30 +218,90 @@ print(json.dumps({'sid': sid, 'user_id': saved.get('user_message_id'), 'assistan
     await c.ev("document.querySelector('#zsToolOverlay .zs-close').click(); true");
     await sleep(150);
 
-    // ── 7. Mic dictation -> composer text, no auto speech ────────────
+    // ── 7. Mic live dictation streams into the composer, client-side ──
     await c.ev(`(() => {
       window.__zsTtsCalls = (window.__zsOrigTtsAsync ? window.__zsTtsCalls : 0);
       window.__zsOrigTtsAsync = window.ZivoEta.ttsAsync;
       window.ZivoEta.ttsAsync = function (payload) { window.__zsTtsCalls = (window.__zsTtsCalls || 0) + 1; return Promise.resolve({ ok: false, status: 503, data: {} }); };
       navigator.mediaDevices = navigator.mediaDevices || {};
       navigator.mediaDevices.getUserMedia = function () { return Promise.resolve({ getTracks: function () { return [{ stop: function () {} }]; } }); };
+      window.__zsListenApi = 0;
+      if (!window.__zsOrigFetch) {
+        window.__zsOrigFetch = window.fetch;
+        window.fetch = function (u) { if (String(u).indexOf('/api/listening') === 0) window.__zsListenApi++; return window.__zsOrigFetch.apply(this, arguments); };
+      }
+      window.ZivoTinyASR = window.ZivoTinyASR || {};
+      window.__zsLiveStartCount = 0;
+      window.ZivoTinyASR.startLive = function (lang, opts) {
+        window.__zsLiveStartCount++;
+        window.__zsLiveLang = lang;
+        var finished = false;
+        var timer = setTimeout(function () {
+          if (finished) return;
+          if (opts.onUpdate) opts.onUpdate({ committed: 'Explain', tentative: 'photo' });
+        }, 180);
+        var timer2 = setTimeout(function () {
+          if (finished) return;
+          if (opts.onUpdate) opts.onUpdate({ committed: 'Explain photosynthesis simply', tentative: '' });
+        }, 800);
+        return Promise.resolve({
+          closed: false, _ended: false,
+          push: function () {},
+          cancel: function () { finished = true; clearTimeout(timer); clearTimeout(timer2); },
+          finish: function () { finished = true; clearTimeout(timer); clearTimeout(timer2); return Promise.resolve({ ok: true, text: 'Explain photosynthesis simply', audio_sec: 2.1 }); }
+        });
+      };
+      return true;
+    })()`);
+    await c.ev("document.getElementById('zsMicBtn').click(); true");
+    const livePartial = await c.waitFor("document.getElementById('input').value.indexOf('Explain photo') === 0", 3000);
+    const micLive = await c.ev("(() => { const b=document.getElementById('zsMicBtn'); const bar=document.getElementById('zsMicLive'); const i=document.getElementById('input'); return { val:i.value, pressed:b.getAttribute('aria-pressed'), ph:i.placeholder, readonly:i.readOnly, livebar: !bar.hidden, barText: bar.textContent, body: document.body.classList.contains('zs-mic-live'), orb: document.getElementById('heroOrbBtn').classList.contains('is-listening'), state: ZivoStudyChat.state(), lang: window.__zsLiveLang, starts: window.__zsLiveStartCount }; })()");
+    check('mic starts client-side live transcription and streams partial text into the composer in real time',
+      livePartial && micLive.pressed === 'true' && /Explain photo/.test(micLive.val) && /Listening on this device/.test(micLive.barText) && micLive.livebar && micLive.readonly && micLive.body && micLive.orb && micLive.state.micLive && micLive.starts === 1,
+      JSON.stringify(micLive));
+    await c.shot('04-mic-live-light');
+    await c.waitFor("document.getElementById('input').value === 'Explain photosynthesis simply'", 3000);
+    await c.ev("document.getElementById('zsMicBtn').click(); true");
+    const micDone = await c.waitFor("document.getElementById('input').value === 'Explain photosynthesis simply' && document.getElementById('zsMicBtn').getAttribute('aria-pressed') === 'false' && document.getElementById('zsMicLive').hidden", 5000);
+    const micState = await c.ev("({ value: document.getElementById('input').value, pressed: document.getElementById('zsMicBtn').getAttribute('aria-pressed'), ph: document.getElementById('input').placeholder, readonly: document.getElementById('input').readOnly, livebar: !document.getElementById('zsMicLive').hidden, body: document.body.classList.contains('zs-mic-live'), orb: document.getElementById('heroOrbBtn').classList.contains('is-listening'), tts: window.__zsTtsCalls || 0, api: window.__zsListenApi || 0, live: !!ZivoStudyChat.state().micLive })");
+    check('stopping live mic keeps the final transcript in the composer without auto speech or server calls',
+      micDone && micState.value === 'Explain photosynthesis simply' && micState.pressed === 'false' && micState.ph === 'Ask anything…' && !micState.readonly && !micState.livebar && !micState.body && !micState.orb && micState.tts === 0 && micState.api === 0 && !micState.live,
+      JSON.stringify(micState));
+    await c.ev("document.getElementById('input').value = ''; document.getElementById('input').dispatchEvent(new Event('input', { bubbles: true })); true");
+
+    // Orb click starts the same live dictation without opening the old voice mode
+    await c.ev("document.getElementById('heroOrbBtn').click(); true");
+    const orbLive = await c.waitFor("!!ZivoStudyChat.state().micLive && document.getElementById('zsMicBtn').getAttribute('aria-pressed') === 'true'", 3000);
+    const orbMid = await c.ev("({ live: !!ZivoStudyChat.state().micLive, pressed: document.getElementById('zsMicBtn').getAttribute('aria-pressed'), orb: document.getElementById('heroOrbBtn').classList.contains('is-listening'), voiceOpen: document.body.classList.contains('voice-open'), bar: !document.getElementById('zsMicLive').hidden })");
+    await c.waitFor("document.getElementById('input').value.indexOf('Explain photo') === 0", 3000);
+    await c.shot('04b-mic-live-orb');
+    await c.ev("document.getElementById('heroOrbBtn').click(); true");
+    const orbDone = await c.waitFor("document.getElementById('input').value === 'Explain photosynthesis simply' && document.getElementById('zsMicBtn').getAttribute('aria-pressed') === 'false'", 4000);
+    check('tapping the hero orb starts the same client-side live dictation',
+      orbLive && orbMid.live && orbMid.pressed === 'true' && orbMid.orb && !orbMid.voiceOpen && orbMid.bar && orbDone,
+      JSON.stringify({ orbLive, orbMid, orbDone }));
+    await c.ev("document.getElementById('input').value = ''; document.getElementById('input').dispatchEvent(new Event('input', { bubbles: true })); true");
+
+    // Fallback when startLive is unavailable: local blob transcription still works
+    await c.ev(`(() => {
+      delete window.ZivoTinyASR.startLive;
+      window.__zsBlobCalls = 0;
+      window.ZivoTinyASR.transcribeBlob = function () { window.__zsBlobCalls++; return Promise.resolve({ text: 'Fallback blob text', duration_sec: 1.2 }); };
       window.MediaRecorder = function () { this.state = 'inactive'; this.mimeType = 'audio/webm'; this.ondataavailable = null; this.onstop = null; };
       window.MediaRecorder.isTypeSupported = function () { return true; };
       window.MediaRecorder.prototype.start = function () { this.state = 'recording'; };
       window.MediaRecorder.prototype.stop = function () { this.state = 'inactive'; if (this.ondataavailable) this.ondataavailable({ data: new Blob(['fake-audio'], { type: 'audio/webm' }) }); if (this.onstop) this.onstop(); };
-      window.ZivoTinyASR = window.ZivoTinyASR || {};
-      window.ZivoTinyASR.transcribeBlob = function () { return Promise.resolve({ text: 'Explain photosynthesis simply', duration_sec: 2.1 }); };
       return true;
     })()`);
     await c.ev("document.getElementById('zsMicBtn').click(); true");
-    await sleep(200);
-    const micOn = await c.ev("({ pressed: document.getElementById('zsMicBtn').getAttribute('aria-pressed'), ph: document.getElementById('input').placeholder })");
+    await sleep(150);
+    const fbOn = await c.ev("({ pressed: document.getElementById('zsMicBtn').getAttribute('aria-pressed'), ph: document.getElementById('input').placeholder, bar: !document.getElementById('zsMicLive').hidden })");
     await c.ev("document.getElementById('zsMicBtn').click(); true");
-    const micDone = await c.waitFor("document.getElementById('input').value === 'Explain photosynthesis simply'", 5000);
-    const micState = await c.ev("({ value: document.getElementById('input').value, pressed: document.getElementById('zsMicBtn').getAttribute('aria-pressed'), ph: document.getElementById('input').placeholder, tts: window.__zsTtsCalls || 0 })");
-    check('mic icon turns speech into text in the composer without speaking',
-      micOn.pressed === 'true' && /Listening/.test(micOn.ph) && micDone && micState.pressed === 'false' && micState.ph === 'Ask anything…' && micState.tts === 0,
-      JSON.stringify({ micOn, micState, micDone }));
+    const fbDone = await c.waitFor("document.getElementById('input').value === 'Fallback blob text'", 4000);
+    const fbAfter = await c.ev("({ val: document.getElementById('input').value, pressed: document.getElementById('zsMicBtn').getAttribute('aria-pressed'), ph: document.getElementById('input').placeholder, blob: window.__zsBlobCalls, api: window.__zsListenApi || 0 })");
+    check('mic falls back to local blob transcription when live streaming is unavailable',
+      fbOn.pressed === 'true' && /Listening/.test(fbOn.ph) && fbDone && fbAfter.val === 'Fallback blob text' && fbAfter.pressed === 'false' && fbAfter.ph === 'Ask anything…' && fbAfter.blob === 1 && fbAfter.api === 0,
+      JSON.stringify({ fbOn, fbAfter, fbDone }));
     await c.ev("document.getElementById('input').value = ''; document.getElementById('input').dispatchEvent(new Event('input', { bubbles: true })); true");
 
     // ── 8. Top Speak replies toggle is opt-in ────────────────────────
@@ -268,21 +337,144 @@ print(json.dumps({'sid': sid, 'user_id': saved.get('user_message_id'), 'assistan
     await c.waitFor("document.body.dataset.page === 'tutor'", 3000);
     await sleep(300);
 
-    // ── 10. Review overlay simplified ────────────────────────────────
+    // ── 10. Review room: focused modal with calm card flow ───────────
+    // Seed a fresh turn and fresh due review items through the real study endpoints.
+    const seededReview = seedTurn();
+    const revSeed = await c.ev(`Promise.all([
+      fetch('/api/study/quick_check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ session_id: ${JSON.stringify(seededReview.sid)}, message_id: ${Number(seededReview.assistant_id)}, question: 'Why does ice float?', reply: ${JSON.stringify(REPLY)} }) }).then(r => r.json()),
+      fetch('/api/study/flashcards', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ session_id: ${JSON.stringify(seededReview.sid)}, message_id: ${Number(seededReview.assistant_id)}, question: 'Why does ice float?', reply: ${JSON.stringify(REPLY)}, count: 3 }) }).then(r => r.json())
+    ]).then(([q, f]) => ({ ok: !!(q && q.check_id && q.review_item_id), qid: q && q.review_item_id, cards: f && f.cards ? f.cards.length : 0 }))`);
+    if (!revSeed.ok || !revSeed.cards) console.log('review seed warning', JSON.stringify(revSeed));
     await c.ev("document.getElementById('reviewOpenBtn').click(); true");
-    const revOpen = await c.waitFor("!document.getElementById('reviewOverlay').hidden", 4000);
-    const rev = await c.ev("(() => { const t = document.getElementById('reviewTitle'); const map = document.getElementById('reviewTabMap'); const art = document.querySelector('#reviewOverlay .ov-head-art'); return { open: !document.getElementById('reviewOverlay').hidden, title: t ? t.textContent : '', mapDisplay: map ? getComputedStyle(map).display : 'none', artDisplay: art ? getComputedStyle(art).display : 'none', sw: document.documentElement.scrollWidth, vw: innerWidth }; })()");
-    check('Review opens as a single calm card flow',
-      revOpen && rev.open && rev.title === 'Review' && rev.mapDisplay === 'none' && rev.artDisplay === 'none' && rev.sw <= rev.vw + 1,
+    const revOpen = await c.waitFor("!document.getElementById('reviewOverlay').hidden && !!document.querySelector('#reviewBody .review-card, #reviewBody .review-empty, #reviewBody .review-complete')", 8000);
+    await sleep(400);
+    const rev = await c.ev(`(() => {
+      const ov = document.getElementById('reviewOverlay'), p = document.getElementById('reviewPanel'), body = document.getElementById('reviewBody');
+      const isVis = el => { if (!el) return false; const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 2 && r.height > 2; };
+      const pr = p.getBoundingClientRect(), or = ov.getBoundingClientRect();
+      const map = document.getElementById('reviewTabMap'), art = document.querySelector('#reviewOverlay .ov-head-art'), kicker = document.querySelector('#reviewOverlay .review-kicker'), insights = document.querySelector('#reviewOverlay .zfl-insights');
+      const card = body.querySelector('.review-card'); const cardR = card ? card.getBoundingClientRect() : null;
+      const title = document.getElementById('reviewTitle'), counts = document.getElementById('reviewCounts'), sub = document.getElementById('reviewSub');
+      const progress = body.querySelector('.review-progress-row');
+      const opts = [...body.querySelectorAll('.review-option')];
+      return {
+        open: !ov.hidden, title: title ? title.textContent : '', sub: sub ? sub.textContent : '', counts: counts ? counts.textContent : '',
+        panel: { l: pr.left, r: pr.right, t: pr.top, b: pr.bottom, w: pr.width, h: pr.height }, ov: { l: or.left, r: or.right, t: or.top, b: or.bottom, w: or.width, h: or.height },
+        vw: innerWidth, vh: innerHeight, sw: document.documentElement.scrollWidth,
+        mapDisplay: map ? getComputedStyle(map).display : 'none', artDisplay: art ? getComputedStyle(art).display : 'none', kickerDisplay: kicker ? getComputedStyle(kicker).display : 'none', insightsDisplay: insights ? getComputedStyle(insights).display : 'none',
+        backdrop: getComputedStyle(ov).backdropFilter || getComputedStyle(ov).webkitBackdropFilter || '', bg: getComputedStyle(ov).backgroundColor,
+        card: cardR ? { l: cardR.left, r: cardR.right, t: cardR.top, b: cardR.bottom, w: cardR.width } : null,
+        progress: !!progress && isVis(progress), options: opts.length, optsFit: opts.every(b => { const r = b.getBoundingClientRect(); return r.left >= pr.left - 1 && r.right <= pr.right + 1 && r.width > 200; }),
+        activeTab: document.getElementById('reviewTabReview') ? document.getElementById('reviewTabReview').getAttribute('aria-selected') : '',
+        noBodyOverflow: body.scrollWidth <= body.clientWidth + 2, hasFc: !!body.querySelector('.review-fc-card')
+      };
+    })()`);
+    check('Review opens as a centered, focused modal with the calm card flow',
+      revOpen && rev.open && rev.title === 'Review' && /one card at a time/i.test(rev.sub) &&
+      rev.panel.l >= 0 && rev.panel.r <= rev.vw && rev.panel.t >= 16 && rev.panel.b <= rev.vh - 16 && rev.panel.w <= 880 && rev.panel.w >= 760 &&
+      rev.ov.l <= 0 && rev.ov.r >= rev.vw && rev.ov.w >= rev.vw && rev.ov.h >= rev.vh && /blur/.test(rev.backdrop) && rev.bg !== 'rgb(255, 255, 255)' &&
+      rev.mapDisplay === 'none' && rev.artDisplay === 'none' && rev.kickerDisplay === 'none' && rev.insightsDisplay === 'none' &&
+      rev.sw <= rev.vw + 1 && rev.noBodyOverflow,
       JSON.stringify(rev));
+    check('Review card shows progress, counts and a readable question or flashcard',
+      rev.card && rev.card.w >= 560 && rev.card.w <= 700 && rev.card.l >= rev.panel.l + 20 && rev.card.r <= rev.panel.r - 20 &&
+      rev.progress && (rev.options === 4 || rev.hasFc) && rev.optsFit && /due/.test(rev.counts) && rev.activeTab === 'true',
+      JSON.stringify({ card: rev.card, progress: rev.progress, options: rev.options, optsFit: rev.optsFit, counts: rev.counts, activeTab: rev.activeTab }));
+    await c.shot('05-review-light');
+    if (rev.options === 4) {
+      await c.ev("document.querySelector('#reviewBody .review-option').click(); true");
+      const revFb = await c.waitFor("!!document.querySelector('#reviewBody .review-feedback') && /Correct\\.|Not quite\\./.test((document.querySelector('#reviewBody .review-feedback') || {}).textContent || '')", 8000);
+      const revFbInfo = await c.ev("({ fb: (document.querySelector('#reviewBody .review-feedback') || {}).textContent || '', cls: (document.querySelector('#reviewBody .review-feedback') || {}).className || '', next: !!document.getElementById('reviewNextBtn') })");
+      check('answering a review quick check shows feedback and the next action',
+        revFb && /is-correct|is-wrong/.test(revFbInfo.cls) && revFbInfo.fb.length > 12 && revFbInfo.next, JSON.stringify(revFbInfo));
+      await c.ev("document.getElementById('reviewNextBtn').click(); true");
+    } else {
+      await c.ev("document.getElementById('reviewFcShow').click(); true");
+      const revGrades = await c.waitFor("document.querySelectorAll('#reviewBody .review-grade-btn').length === 4", 3000);
+      const gradeInfo = await c.ev("({ n: document.querySelectorAll('#reviewBody .review-grade-btn').length, labels: [...document.querySelectorAll('#reviewBody .review-grade-btn')].map(b => b.textContent.replace(/\\s+/g, ' ').trim()) })");
+      check('revealing a review flashcard shows four calm grades',
+        revGrades && gradeInfo.n === 4 && /Again/.test(gradeInfo.labels[0]) && /Easy/.test(gradeInfo.labels[3]), JSON.stringify(gradeInfo));
+      await c.ev("document.querySelector('#reviewBody .review-grade-btn').click(); true");
+    }
+    const revNext = await c.waitFor("!!document.querySelector('#reviewBody .review-progress-label') && /Item 2 of/.test((document.querySelector('#reviewBody .review-progress-label') || {}).textContent || '')", 8000);
+    check('review advances to the next item after grading', revNext);
     await c.ev("document.getElementById('reviewClose').click(); true");
-    await sleep(150);
+    await sleep(200);
+
+    // ── 11. Settings: calm layout with sticky section navigation ─────
+    await c.ev("document.getElementById('zsSettingsBtn').click(); true");
+    const setOpen = await c.waitFor("document.body.dataset.page === 'settings' && !!document.querySelector('#pageSettings .zs-set-layout') && document.querySelectorAll('#pageSettings .zs-set-nav-btn').length >= 10 && !!document.getElementById('zsSetSpeakToggle')", 6000);
+    await sleep(500);
+    const settings = await c.ev(`(() => {
+      const host = document.getElementById('pageSettings');
+      const vis = el => { if (!el) return false; const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 2 && r.height > 2; };
+      const nav = host.querySelector('.zs-set-nav'), navR = nav.getBoundingClientRect();
+      const navBtns = [...host.querySelectorAll('.zs-set-nav-btn')];
+      const cards = [...host.querySelectorAll('.pg-card')];
+      const cardInfo = cards.map(c => { const t = c.querySelector('.pg-card-title'); const r = c.getBoundingClientRect(); return { title: t ? t.textContent.trim() : '', w: Math.round(r.width), l: Math.round(r.left), id: c.id }; });
+      const title = host.querySelector('.page-title'), art = host.querySelector('.page-head-art'), kicker = host.querySelector('.page-kicker'), sub = host.querySelector('.page-sub');
+      const voiceCard = cards.find(c => { const t = c.querySelector('.pg-card-title'); return t && /^Voice$/.test(t.textContent.trim()); });
+      const langCard = host.querySelector('#languageCard');
+      const fields = langCard ? [...langCard.querySelectorAll('.weekly-field')] : [];
+      const tops = fields.map(f => Math.round(f.getBoundingClientRect().top));
+      const pref = host.querySelector('#zsSetVoicePrefs'), sw = document.getElementById('zsSetSpeakToggle');
+      const legacy = [...host.querySelectorAll('.set-voice-line')];
+      const layout = getComputedStyle(host.querySelector('.zs-set-layout')).gridTemplateColumns;
+      return {
+        page: document.body.dataset.page, title: title ? title.textContent : '', sub: sub ? sub.textContent : '', artDisplay: art ? getComputedStyle(art).display : 'none', kickerDisplay: kicker ? getComputedStyle(kicker).display : 'none',
+        nav: navBtns.map(b => b.textContent), navW: Math.round(navR.width), navSticky: getComputedStyle(nav).position, navOverflow: getComputedStyle(nav).overflowY,
+        cardCount: cards.length, singleColumn: new Set(cardInfo.map(c => c.l)).size === 1, allWideSame: cardInfo.every(c => Math.abs(c.w - cardInfo[0].w) <= 2),
+        cardL: cardInfo[0] ? cardInfo[0].l : 0, cardW: cardInfo[0] ? cardInfo[0].w : 0,
+        sw: document.documentElement.scrollWidth, vw: innerWidth,
+        langFields: fields.length, langPairRow: tops.length === 4 && tops[0] === tops[1] && tops[2] === tops[3],
+        controls: ['settingUILanguage','settingTargetLanguage','settingLanguageLevel','settingVoiceLanguage','setVoiceRange','dataCardBody'].every(id => !!document.getElementById(id)),
+        pref: !!pref && vis(pref), prefText: pref ? pref.textContent.replace(/\\s+/g, ' ').trim() : '', legacyHidden: legacy.every(r => !vis(r)),
+        switch: sw ? { checked: sw.getAttribute('aria-checked'), vis: vis(sw), w: Math.round(sw.getBoundingClientRect().width), h: Math.round(sw.getBoundingClientRect().height) } : null,
+        vsub: voiceCard ? ((voiceCard.querySelector('.pg-card-sub') || {}).textContent || '') : '', layout, layoutCols: layout.trim().split(' ').filter(Boolean).length
+      };
+    })()`);
+    check('Settings opens with a polished single-column card layout and sticky section navigation',
+      setOpen && settings.page === 'settings' && settings.title === 'Settings' && /Tune appearance/.test(settings.sub) &&
+      settings.artDisplay === 'none' && settings.kickerDisplay === 'none' && settings.navSticky === 'sticky' && settings.navOverflow === 'auto' &&
+      settings.nav.join('|') === 'Appearance|Language|Reading comfort|How I learn|Voice|Thinking depth|Language model|Account|Quick actions|Automations|About you & memory|Your data & backups|Privacy' &&
+      settings.cardCount >= 12 && settings.singleColumn && settings.allWideSame && settings.cardW >= 600 && settings.sw <= settings.vw + 1 && settings.layoutCols === 2,
+      JSON.stringify(settings));
+    check('Settings language fields and core controls stay intact',
+      settings.langFields === 4 && settings.langPairRow && settings.controls, JSON.stringify({ langFields: settings.langFields, langPairRow: settings.langPairRow, controls: settings.controls }));
+    check('Settings Voice card shows the new Speak replies switch and live-dictation notes',
+      settings.pref && settings.switch && settings.switch.vis && settings.switch.checked === 'false' && settings.switch.w >= 34 && settings.switch.h >= 20 && settings.legacyHidden &&
+      /Speak replies/.test(settings.prefText) && /Live dictation/.test(settings.prefText) && /On-device/.test(settings.prefText) &&
+      /orb or mic/i.test(settings.vsub) && /composer on this device/i.test(settings.vsub),
+      JSON.stringify({ pref: settings.pref, prefText: settings.prefText, sw: settings.switch, legacyHidden: settings.legacyHidden, vsub: settings.vsub }));
+    await c.shot('06-settings-light');
+    // Section nav scrolls to Voice
+    await c.ev("[...document.querySelectorAll('#pageSettings .zs-set-nav-btn')].find(b => b.textContent === 'Voice').click(); true");
+    await sleep(700);
+    const navVoice = await c.ev("(() => { const v = [...document.querySelectorAll('#pageSettings .pg-card-title')].find(t => t.textContent === 'Voice'); const card = v ? v.closest('.pg-card') : null; const r = card ? card.getBoundingClientRect() : null; const active = document.querySelector('#pageSettings .zs-set-nav-btn.is-active'); return { top: r ? Math.round(r.top) : -1, active: active ? active.textContent : '', sw: document.documentElement.scrollWidth, vw: innerWidth }; })()");
+    check('Settings section navigation jumps to the Voice card', navVoice.active === 'Voice' && navVoice.top >= 44 && navVoice.top <= 200 && navVoice.sw <= navVoice.vw + 1, JSON.stringify(navVoice));
+    await c.shot('07-settings-voice-light');
+    // Speak replies stays in sync between Settings switch and topbar toggle
+    await c.ev("document.getElementById('zsSetSpeakToggle').click(); true");
+    await sleep(200);
+    const setSpeakOn = await c.ev("({ top: document.getElementById('zsSpeakBtn').getAttribute('aria-pressed'), stored: localStorage.getItem('zivo-speak-replies'), sw: document.getElementById('zsSetSpeakToggle').getAttribute('aria-checked'), cls: document.getElementById('zsSetSpeakToggle').closest('.zs-set-pref').className })");
+    await c.ev("document.getElementById('zsSpeakBtn').click(); true");
+    await sleep(200);
+    const setSpeakOff = await c.ev("({ top: document.getElementById('zsSpeakBtn').getAttribute('aria-pressed'), stored: localStorage.getItem('zivo-speak-replies'), sw: document.getElementById('zsSetSpeakToggle').getAttribute('aria-checked'), cls: document.getElementById('zsSetSpeakToggle').closest('.zs-set-pref').className })");
+    check('Settings Speak replies switch and topbar toggle stay in sync',
+      setSpeakOn.top === 'true' && setSpeakOn.stored === '1' && setSpeakOn.sw === 'true' && /is-on/.test(setSpeakOn.cls) &&
+      setSpeakOff.top === 'false' && setSpeakOff.stored === '0' && setSpeakOff.sw === 'false' && !/is-on/.test(setSpeakOff.cls),
+      JSON.stringify({ setSpeakOn, setSpeakOff }));
+    await c.ev("window.ZivoEta.ttsAsync = window.__zsOrigTtsAsync; true");
+    await c.ev("window.navigatePage('tutor', { noFocus: true, keepScroll: true }); true");
+    const backTutor = await c.waitFor("document.body.dataset.page === 'tutor' && document.getElementById('welcome').hidden", 4000);
+    await c.ev("window.scrollTo(0, document.documentElement.scrollHeight); true");
+    await sleep(350);
 
     // ── 11. Light/Dark and mobile layout ─────────────────────────────
     await c.viewport(390, 844, true, 2);
     await c.ev("document.documentElement.dataset.theme = 'dark'; true");
     await sleep(300);
-    await c.shot('05-mobile-dark');
+    await c.shot('09-mobile-dark');
     const mob = await c.ev(`(() => {
       const vis = el => { if (!el) return false; const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 2 && r.height > 2; };
       const bar = document.querySelector('.topbar').getBoundingClientRect();
@@ -313,6 +505,66 @@ print(json.dumps({'sid': sid, 'user_id': saved.get('user_message_id'), 'assistan
       dsb.open && dsb.r.l >= -1 && dsb.r.r <= dsb.vw + 1 && dsb.r.t >= -1 && dsb.r.b <= dsb.vh + 1 && dsb.rows.every(x => x.h >= 30 && x.l >= dsb.r.l - 1 && x.r <= dsb.r.r + 1),
       JSON.stringify(dsb));
     await c.ev("if (document.body.classList.contains('sidebar-drawer-open')) document.getElementById('historyToggle').click(); true");
+
+    // 390px dark: Review, Settings and the welcome orb/hero all stay usable
+    await c.ev("document.getElementById('reviewOpenBtn').click(); true");
+    const mRevOpen = await c.waitFor("!document.getElementById('reviewOverlay').hidden && !!document.querySelector('#reviewBody .review-card')", 7000);
+    await sleep(400);
+    await c.shot('10-review-mobile-dark');
+    const mRev = await c.ev(`(() => {
+      const p = document.getElementById('reviewPanel').getBoundingClientRect();
+      const body = document.getElementById('reviewBody');
+      const card = body.querySelector('.review-card'); const cr = card ? card.getBoundingClientRect() : null;
+      const opts = [...body.querySelectorAll('.review-option')]; const first = opts[0] ? opts[0].getBoundingClientRect() : null;
+      const head = document.querySelector('#reviewOverlay .review-head').getBoundingClientRect();
+      const title = document.getElementById('reviewTitle').getBoundingClientRect();
+      return { p: { l: p.left, r: p.right, t: p.top, b: p.bottom, w: p.width, h: p.height }, cr: cr ? { l: cr.left, r: cr.right, t: cr.top, b: cr.bottom, w: cr.width } : null, opts: opts.length, first: first ? { l: first.left, r: first.right, w: first.width, h: first.height } : null, titleFit: title.left >= p.left && title.right <= p.right, headFit: head.left >= p.left - 1 && head.right <= p.right + 1, sw: document.documentElement.scrollWidth, vw: innerWidth, vh: innerHeight, bodySW: body.scrollWidth, bodyCW: body.clientWidth };
+    })()`);
+    check('390px dark: Review modal fits the screen with a readable card and options',
+      mRevOpen && mRev.p.l >= 0 && mRev.p.r <= mRev.vw + 1 && mRev.p.t >= 0 && mRev.p.b <= mRev.vh + 1 && mRev.p.w >= 340 &&
+      mRev.cr && mRev.cr.l >= mRev.p.l && mRev.cr.r <= mRev.p.r + 1 && mRev.cr.w >= 300 &&
+      (mRev.opts === 4 ? (mRev.first && mRev.first.w >= 260 && mRev.first.h >= 40) : true) &&
+      mRev.titleFit && mRev.headFit && mRev.sw <= mRev.vw + 1 && mRev.bodySW <= mRev.bodyCW + 1,
+      JSON.stringify(mRev));
+    await c.ev("document.getElementById('reviewClose').click(); true");
+    await sleep(250);
+
+    await c.ev("window.navigatePage('settings', { noFocus: true }); true");
+    const mSetOpen = await c.waitFor("document.body.dataset.page === 'settings' && !!document.querySelector('#pageSettings .zs-set-layout') && !!document.getElementById('zsSetSpeakToggle')", 6000);
+    await sleep(500);
+    await c.shot('11-settings-mobile-dark');
+    const mSet = await c.ev(`(() => {
+      const host = document.getElementById('pageSettings');
+      const nav = host.querySelector('.zs-set-nav'); const navR = nav.getBoundingClientRect();
+      const cards = [...host.querySelectorAll('.pg-card')];
+      const first = cards[0] ? cards[0].getBoundingClientRect() : null;
+      const pref = document.getElementById('zsSetVoicePrefs'); const prefR = pref ? pref.getBoundingClientRect() : null;
+      return { page: document.body.dataset.page, sw: document.documentElement.scrollWidth, vw: innerWidth, cards: cards.length, first: first ? { l: first.left, r: first.right, w: first.width } : null, nav: { l: navR.left, r: navR.right, w: Math.round(navR.width), h: Math.round(navR.height), scrollW: nav.scrollWidth, clientW: nav.clientWidth }, pref: pref ? { l: prefR.left, r: prefR.right, w: prefR.width } : null, navBtns: host.querySelectorAll('.zs-set-nav-btn').length };
+    })()`);
+    check('390px dark: Settings uses one clean column with a horizontally scrollable section nav',
+      mSetOpen && mSet.page === 'settings' && mSet.sw <= mSet.vw + 1 && mSet.cards >= 12 && mSet.first && mSet.first.l >= 0 && mSet.first.r <= mSet.vw + 1 && mSet.first.w >= 330 &&
+      mSet.nav && mSet.nav.l >= 0 && mSet.nav.r <= mSet.vw + 1 && mSet.nav.h >= 30 && mSet.nav.scrollW > mSet.nav.clientW + 20 && mSet.navBtns >= 10 &&
+      mSet.pref && mSet.pref.w >= 300 && mSet.pref.l >= mSet.first.l && mSet.pref.r <= mSet.first.r + 1,
+      JSON.stringify(mSet));
+
+    await c.ev("window.navigatePage('tutor', { noFocus: true, keepScroll: true }); true");
+    await sleep(400);
+    await c.ev("window.newChat(); true");
+    const mWOpen = await c.waitFor("document.getElementById('welcome').hidden === false && document.getElementById('heroOrbBtn').getBoundingClientRect().width > 20", 5000);
+    await sleep(500);
+    await c.shot('12-welcome-mobile-dark');
+    const mW = await c.ev(`(() => {
+      const orb = document.getElementById('heroOrbBtn'); const r = orb.getBoundingClientRect();
+      const h1 = document.querySelector('#welcome h1').getBoundingClientRect();
+      const canvas = document.getElementById('heroOrb');
+      const sug = [...document.querySelectorAll('#welcome .suggestion')].map(b => { const x = b.getBoundingClientRect(); return { l: x.left, r: x.right, t: x.top, w: x.width, h: x.height }; });
+      const comp = document.querySelector('.composer').getBoundingClientRect();
+      return { vw: innerWidth, vh: innerHeight, sw: document.documentElement.scrollWidth, orb: { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height, cw: canvas ? canvas.width : 0 }, h1Top: h1.top, h1Text: (document.querySelector('#welcome h1') || {}).textContent || '', sug, comp: { l: comp.left, r: comp.right, b: comp.bottom } };
+    })()`);
+    check('390px dark: welcome shows the hero orb above the headline with suggestion tiles fitting the screen',
+      mWOpen && mW.sw <= mW.vw + 1 && mW.orb.l >= 0 && mW.orb.r <= mW.vw + 1 && mW.orb.t >= 52 && mW.orb.b <= mW.vh && mW.orb.w >= 100 && mW.orb.w === mW.orb.h && mW.orb.cw >= 200 && mW.orb.b <= mW.h1Top + 1 &&
+      /Learn/.test(mW.h1Text) && mW.sug.length === 4 && mW.sug.every(x => x.l >= 0 && x.r <= mW.vw + 1 && x.w >= 150 && x.h >= 36) && mW.comp.l >= 0 && mW.comp.r <= mW.vw + 1 && mW.comp.b <= mW.vh + 1,
+      JSON.stringify(mW));
 
     check('no runtime exceptions across simple study QA', c.errors.length === 0, c.errors.join(' | '));
   } finally {
