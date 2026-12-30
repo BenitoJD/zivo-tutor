@@ -1,5 +1,4 @@
 /* Learner companion: welcome-back, check-in, Our path sheet, Our notes, gentle callbacks. */
-.cp-welcome-card,
 .cp-today-card {
   width: 100%;
   max-width: 720px;
@@ -92,7 +91,6 @@
 .cp-path-next { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted, #667085); }
 .cp-path-count { flex: 0 0 auto; font-size: 11px; color: var(--muted, #667085); white-space: nowrap; }
 .cp-path-open { flex: 0 0 auto; }
-html[data-theme="dark"] .cp-welcome-card,
 html[data-theme="dark"] .cp-today-card,
 html[data-theme="dark"] .cp-path-bar { background: #14161d; border-color: rgba(255,255,255,.12); color: #e8edf7; }
 html[data-theme="dark"] .cp-btn { background: #14161d; border-color: rgba(255,255,255,.18); color: #e8edf7; }
@@ -270,7 +268,7 @@ html[data-theme="dark"] .zl-proof-saved .zl-proof-stamp { color: #9be0b4; border
 .zl-lesson .zl-inline:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
 .zl-lesson .zl-inline-host .zl-inline { margin-top: 0; background: transparent; }
 @media (max-width: 640px) {
-  .cp-welcome-card, .cp-today-card { padding: 13px 14px; border-radius: 15px; }
+  .cp-today-card { padding: 13px 14px; border-radius: 15px; }
   .cp-path-bar { margin-bottom: 5px; padding: 5px 8px 5px 10px; font-size: 11.5px; }
   .cp-path-count { display: none; }
   .cp-overlay { padding: 0; align-items: flex-end; }

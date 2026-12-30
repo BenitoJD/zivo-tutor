@@ -3,6 +3,7 @@
 
 import copy
 import unittest
+from pathlib import Path
 from unittest import mock
 
 import chat_learning
@@ -288,6 +289,16 @@ class CompanionTest(unittest.TestCase):
             companion.handle_action({"action": "nope"})
         with self.assertRaises(ValueError):
             companion.handle_action({"action": "checkin", "energy": "bogus"})
+
+
+class CompanionFrontendTests(unittest.TestCase):
+    def test_welcome_companion_card_is_not_rendered_on_tutor_home(self):
+        src = (Path(__file__).resolve().parent / "web" / "features" / "companion.js").read_text(encoding="utf-8")
+        self.assertNotIn("mountWelcome", src)
+        self.assertNotIn("cp-welcome-card", src)
+        self.assertNotIn("cpWelcomeCard", src)
+        self.assertIn("function mountToday", src)
+        self.assertIn("mountToday()", src)
 
 
 if __name__ == "__main__":

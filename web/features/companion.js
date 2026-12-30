@@ -1,4 +1,4 @@
-/* Zivo companion: welcome back, gentle check-in, Our path sheet, Our notes, callbacks. */
+/* Zivo companion: Today hero, gentle check-in, Our path sheet, Our notes, callbacks. */
 (function () {
   if (window.ZivoCompanion && window.ZivoCompanion.__installed) return;
   var CP = { __installed: true };
@@ -408,74 +408,6 @@
     }
   }
 
-  /* ---------- Welcome / Today companion card ---------- */
-  function mountWelcome() {
-    var welcome = document.getElementById('welcome');
-    if (!welcome) return;
-    var old = welcome.querySelector('.cp-welcome-card');
-    if (old) old.remove();
-    if (!snap || snap.empty || !snap.enabled) return;
-    var card = el('div', 'cp-welcome-card');
-    card.setAttribute('role', 'region');
-    card.setAttribute('aria-label', snap.greeting ? (snap.greeting + (snap.name ? ', ' + snap.name : '')) : 'Welcome back');
-    var greet = snap.greeting ? (snap.greeting + (snap.name ? ', ' + snap.name : '')) : 'Welcome back';
-    card.appendChild(el('div', 'cp-kicker', greet));
-    var ls = snap.last_session || {};
-    if (ls.session_id || ls.topic) {
-      var line = el('div', 'cp-welcome-line');
-      var topic = ls.topic || ls.title || 'your last topic';
-      var next = (snap.next_step && snap.next_step.title) || ls.next_title || '';
-      line.textContent = 'Last time: ' + topic + (next ? ' · Next: ' + next : '');
-      card.appendChild(line);
-      var bits = [];
-      if (ls.can_now) bits.push(ls.can_now);
-      if (ls.still_shaky && !/nothing flagged/i.test(ls.still_shaky)) bits.push(ls.still_shaky);
-      if (bits.length) card.appendChild(el('p', 'cp-welcome-sub', bits.join(' ')));
-    }
-    if (snap.last_proof && snap.last_proof.quote) {
-      var echo = el('blockquote', 'cp-welcome-echo', '“' + snap.last_proof.quote + '”');
-      echo.appendChild(el('small', '', 'In your words' + (snap.last_proof.topic ? ' · ' + snap.last_proof.topic : '') + (snap.last_proof.date ? ' · ' + snap.last_proof.date : '')));
-      card.appendChild(echo);
-    }
-    var acts = el('div', 'cp-actions');
-    if (ls.session_id) {
-      acts.appendChild(btn('Pick it up', 'cp-btn is-primary', function () { openSession(ls.session_id); }));
-    } else if (snap.next_step && snap.next_step.prompt) {
-      acts.appendChild(btn('Pick it up', 'cp-btn is-primary', function () { prefill(snap.next_step.prompt); }));
-    }
-    var due = Number((snap.due || {}).now || 0);
-    if (due > 0) {
-      acts.appendChild(btn('Review ' + due + ' due', 'cp-btn', function () { openReview(); }));
-    }
-    if (ls.session_id && ls.next_prompt && !ls.next_title && due === 0) {
-      acts.appendChild(btn('Just 2 minutes', 'cp-btn', function () { prefill(ls.next_prompt); }));
-    } else if (due > 0) {
-      acts.appendChild(btn('Just 2 minutes', 'cp-btn', function () { openReview(); }));
-    }
-    acts.appendChild(btn('What I remember', 'cp-btn is-quiet', openNotes));
-    if (ls.session_id || snap.last_proof) {
-      acts.appendChild(btn('Start fresh', 'cp-btn is-quiet', function () {
-        var c = document.getElementById('cpWelcomeCard');
-        if (card && card.parentNode) card.remove();
-        var inp = document.getElementById('input');
-        if (inp) try { inp.focus({ preventScroll: true }); } catch (e) {}
-      }));
-    }
-    card.appendChild(acts);
-    if (!snap.checkin || !snap.checkin.done) {
-      if (!snap.empty || ls.session_id) card.appendChild(buildCheckinBlock());
-    } else if (snap.checkin.done) {
-      var ch = el('div', 'cp-checkin');
-      var label = (snap.checkin.minutes ? snap.checkin.minutes + ' min' : 'A short session') + (snap.checkin.energy ? ' · ' + energyLabel(snap.checkin.energy) : '');
-      ch.appendChild(el('span', 'cp-chip-label', 'Today’s pace: ' + label));
-      card.appendChild(ch);
-    }
-    if (snap.callback) card.appendChild(buildCallbackBlock());
-    var suggestions = welcome.querySelector('.welcome-suggestions');
-    if (suggestions && suggestions.parentNode === welcome) welcome.insertBefore(card, suggestions);
-    else welcome.appendChild(card);
-    try { card.id = 'cpWelcomeCard'; } catch (e) {}
-  }
   function energyLabel(e) {
     if (e === 'fumes') return 'Gentle';
     if (e === 'sharp') return 'Push';
@@ -504,7 +436,7 @@
     checkinDraft.energy = energy;
     checkinDraft.minutes = minutes;
     api('checkin', { energy: energy, minutes: minutes, session_id: currentSid() }).then(function (d) {
-      if (d && d.companion) { snap = d.companion; mountWelcome(); mountToday(); }
+      if (d && d.companion) { snap = d.companion; mountToday(); }
     });
   }
   function buildCallbackBlock() {
@@ -527,7 +459,7 @@
       if (cb.kind === 'callback' && cb.id) api('callback_action', { id: cb.id, op: 'dismiss' });
       else api('event', { kind: 'nudge_dismissed', ref: cb.key || cb.kind || '' });
       api('nudge_seen', { key: cb.key || '' });
-      fetchSnapshot().then(function () { mountWelcome(); mountToday(); });
+      fetchSnapshot().then(function () { mountToday(); });
       return;
     }
     if (cb.kind === 'callback' && cb.id) api('callback_action', { id: cb.id, op: 'done' });
@@ -791,7 +723,7 @@
     if (!p.topic && p.title) p.topic = p.title;
     return api('self_assess', p).then(function (d) {
       if (d && d.companion) snap = d.companion;
-      try { mountWelcome(); mountToday(); } catch (e) {}
+      try { mountToday(); } catch (e) {}
       return d;
     });
   }
@@ -800,7 +732,6 @@
   function refresh() {
     return fetchSnapshot().then(function (d) {
       if (!d || !d.ok) return d;
-      try { mountWelcome(); } catch (e) {}
       try { mountToday(); } catch (e) {}
       return d;
     });
@@ -826,7 +757,7 @@
       todayTimer = setInterval(mountToday, 900);
     } catch (e) {}
     try {
-      document.addEventListener('zivo-learning-reply', function () { fetchSnapshot().then(function () { mountWelcome(); mountToday(); }); });
+      document.addEventListener('zivo-learning-reply', function () { fetchSnapshot().then(function () { mountToday(); }); });
     } catch (e) {}
   }
   CP.refresh = refresh;
