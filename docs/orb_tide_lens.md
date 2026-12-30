@@ -1,6 +1,16 @@
-# The Tide Lens, Moon-tide and Auto / Light / Dark appearance
+# The orb: Scribe-style ink clouds (current) and the Tide Lens record
 
-> **Current orb material (restored):** Zivo's editor UI is flat, with one deliberate material exception: every orb (hero, composer, speaking dock and floating voice slot) renders the Tide Lens on Light paper and Moon-tide on Dark obsidian through the WebGL glass shader, styled 2D canvas fallback and scoped aura/drop-shadow layers described below. The assistant avatar seal, wordmark dot and every other surface stay flat. See [flat_ui.md](flat_ui.md) for the flat editor system and the orb exception scope.
+> **Current orb material (Ink-cloud orb, 2026-12-30):** after the ElevenLabs *Introducing Scribe v3* film, every orb (hero, composer, speaking dock and floating voice slot) renders a soft-focus watercolor cloud clipped to a clean circle instead of the earlier sapphire glass sphere. The WebGL fragment shader (`ORB_FRAG_SRC`) and the styled 2D canvas fallback (`drawOrb2D`) share one palette system:
+>
+> - **Light - "Rose ink":** warm cream and blush paper with rose, lavender and orchid washes, a wine-magenta brush stroke entering from the left rim, a magenta bloom hugging the upper-right rim, a hot pink streak low on the left, and a soft satin light veil drifting through the centre. Clean antialiased circle; no glossy highlight, no hard rim, no bezel.
+> - **Dark - "Midnight rose":** the same cloud field on an obsidian-plum base, with plum-mulberry wash, magenta and hot-rose plumes and blush-cream pearl highlights, lifted by a rose aura and a soft dark seat.
+> - **States:** idle drifts slowly; listening opens a warm cream bloom from the heart driven by microphone RMS; thinking swirls the field into the cooler teal-blue cloud palette of the film's opening and swaps the aura to mist blue; speaking ripples rosy density waves and light through the clouds; muted desaturates to smoky mauve. Pointer movement parallaxes the cloud field; pressing sends one soft pressure ripple.
+> - **Auras and shadows:** rose/magenta radial auras (blurred) behind the hero, composer, dock and voice orbs and plum/rose drop-shadow seats on Light; black seats with rose glows on Dark. The wordmark dot, buttons and panels stay neutral.
+> - **Architecture unchanged:** `data-orb="tide" / "moon-tide"` naming, Auto / Light / Dark behaviour, sizes, supersampled backing, reduced-motion freeze, orb-only scope of the non-flat exception and the `drawOrb2D` fallback all remain as described below. The sections after this note are the earlier Tide Lens / Moon-tide design record; where they describe the glass material, this note wins.
+
+![The ink-cloud orb across states in Light and Dark: idle, listening, thinking, speaking and muted](screenshots/orb-ink-clouds.png)
+
+> **Earlier orb material (Tide Lens / Moon-tide, restored):** Zivo's editor UI is flat, with one deliberate material exception: every orb (hero, composer, speaking dock and floating voice slot) renders the Tide Lens on Light paper and Moon-tide on Dark obsidian through the WebGL glass shader, styled 2D canvas fallback and scoped aura/drop-shadow layers described below. The assistant avatar seal, wordmark dot and every other surface stay flat. See [flat_ui.md](flat_ui.md) for the flat editor system and the orb exception scope.
 
 ![The Tide Lens - Zivo's sapphire-glass ocean orb](screenshots/hero-orb.png)
 

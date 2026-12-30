@@ -1,3 +1,5 @@
+> **Current orb material (2026-12-30):** the orb is now the Scribe v3-style **ink-cloud orb**: soft-focus rose, magenta, cream and lavender watercolor clouds in a clean circle (Light) and luminous magenta-rose clouds on obsidian plum (Dark), switching to the teal-blue cloud palette while thinking. All sizes, layout, Auto / Light / Dark behaviour, supersampled backing, reduced-motion freezing, the 2D canvas fallback and the orb-only non-flat exception described below are unchanged; only the shader, 2D fallback and aura/shadow colours changed. See [orb_tide_lens.md](orb_tide_lens.md) for the current material and the historical Tide Lens record.
+>
 > **Historical note (2026-12-23):** the flat-only rules below describe an earlier visual era. The current product uses the **Zivo Clarity** system documented in [clarity_refresh.md](clarity_refresh.md): calm surfaces, crisp 1 px rules, restrained soft shadows, readable 13-16 px labels, grouped navigation and the same Tide Lens / Moon-tide orbs. Where this file conflicts with the live UI (shadows, blur, radii, sidebar density, type sizes), clarity_refresh.md and the live `web/index.html` win.
 
 # Zivo flat UI system

@@ -75,10 +75,11 @@ function pixelAudit(items) {
     '    exact=Counter(data); top=exact.most_common(3); top_cov=sum(n for _,n in top)/float(total)',
     '    q=Counter((r//8,g//8,b//8) for r,g,b in data); qtop=q.most_common(8); q_cov=sum(n for _,n in qtop)/float(total)',
     '    blue=sum(1 for r,g,b in data if abs(r-44)<=14 and abs(g-101)<=14 and abs(b-233)<=14)',
+    '    rose=sum(1 for r,g,b in data if r-g>24 and r-b>6 and r>95)',
     '    white=sum(1 for r,g,b in data if r>=246 and g>=246 and b>=246)',
     '    bg=it.get("bg",[252,252,250]); bgok=sum(1 for r,g,b in data if abs(r-bg[0])<=2 and abs(g-bg[1])<=2 and abs(b-bg[2])<=2)',
     '    lum=sum(0.2126*r+0.7152*g+0.0722*b for r,g,b in data)/float(total)/255',
-    '    out[it["key"]]={"top":[[list(c),n] for c,n in top],"topCoverage":round(top_cov,4),"quantTopCoverage":round(q_cov,4),"quantColors":len(q),"blue":round(blue/float(total),4),"white":round(white/float(total),4),"meanLum":round(lum,4),"bg":round(bgok/float(total),4),"size":list(im.size)}',
+    '    out[it["key"]]={"top":[[list(c),n] for c,n in top],"topCoverage":round(top_cov,4),"quantTopCoverage":round(q_cov,4),"quantColors":len(q),"blue":round(blue/float(total),4),"rose":round(rose/float(total),4),"white":round(white/float(total),4),"meanLum":round(lum,4),"bg":round(bgok/float(total),4),"size":list(im.size)}',
     'print(json.dumps(out))'
   ].join('\n');
   const r = spawnSync(py, ['-c', script, JSON.stringify(items)], { encoding: 'utf8', timeout: 30000 });
@@ -143,10 +144,10 @@ function pixelAudit(items) {
   })()`);
   const homeLightFile = await shot('home-light');
   await ev("document.getElementById('voiceSpeedBtn').click()"); await sleep(120); await flat('speed-panel-light', allBad); await shot('speed-panel-light'); await ev("document.getElementById('voiceSpeedBtn').click()"); await sleep(80);
-  check('Light home keeps solid paper surfaces, a flat brand dot and topbar controls, while the sapphire Tide Lens orb restores its blurred aura and drop-shadow layers',
+  check('Light home keeps solid paper surfaces, a flat brand dot and topbar controls, while the rose ink-cloud orb keeps its blurred rose aura and plum drop-shadow layers',
     homeLight.body === 'rgb(252, 252, 250)' && homeLight.topbar === 'rgb(252, 252, 250)' && homeLight.sidebar === 'rgb(246, 246, 243)' && homeLight.wrap === 'rgb(252, 252, 250)' &&
     homeLight.composer === 'rgb(255, 255, 255)' && homeLight.brandBg === 'rgb(44, 101, 233)' && homeLight.brandImg === 'none' && homeLight.brandShadow === 'none' &&
-    homeLight.wrapBeforeDisplay === 'block' && homeLight.waveBeforeDisplay === 'block' && homeLight.wrapBeforeImg.startsWith('radial-gradient') && /blur\(12px\)/.test(homeLight.wrapBeforeFilter) && homeLight.waveBeforeFilter === 'blur(13px)' &&
+    homeLight.wrapBeforeDisplay === 'block' && homeLight.waveBeforeDisplay === 'block' && homeLight.wrapBeforeImg.startsWith('radial-gradient') && /blur\(16px\)/.test(homeLight.wrapBeforeFilter) && homeLight.waveBeforeFilter === 'blur(13px)' &&
     homeLight.orbGl && homeLight.heroAnim.includes('heroOrbFloat') && homeLight.orbShadow === 'none' && /drop-shadow/.test(homeLight.orbFilter) &&
     homeLight.speedBtnBg === 'rgb(255, 255, 255)' && homeLight.speedBtnShadow === 'none' && homeLight.speedBtnImg === 'none' && homeLight.metaDisplay === 'flex' && homeLight.sw <= homeLight.vw,
     JSON.stringify(homeLight));
@@ -162,10 +163,10 @@ function pixelAudit(items) {
   })()`);
   const homeDarkFile = await shot('home-dark');
   await ev("document.getElementById('voiceSpeedBtn').click()"); await sleep(120); await flat('speed-panel-dark', allBad); await shot('speed-panel-dark'); await ev("document.getElementById('voiceSpeedBtn').click()"); await sleep(80);
-  check('Dark home uses solid obsidian surfaces with the same solid brand fills and the luminous Moon-tide orb with its blue aura',
+  check('Dark home uses solid obsidian surfaces with the same solid brand fills and the luminous Midnight-rose ink-cloud orb with its rose aura',
     homeDark.body === 'rgb(5, 5, 8)' && homeDark.topbar === 'rgb(5, 5, 8)' && homeDark.sidebar === 'rgb(10, 11, 16)' && homeDark.wrap === 'rgb(5, 5, 8)' && homeDark.composer === 'rgb(20, 22, 29)' &&
     homeDark.h1 === 'rgb(244, 246, 251)' && homeDark.speedBtnBg === 'rgb(18, 21, 29)' && homeDark.speedBtnShadow === 'none' && homeDark.speedBtnImg === 'none' &&
-    homeDark.wrapBeforeImg.startsWith('radial-gradient') && /drop-shadow\(rgba\(76, 118, 255/.test(homeDark.heroFilter),
+    homeDark.wrapBeforeImg.startsWith('radial-gradient') && /drop-shadow\(rgba\(214, 92, 160/.test(homeDark.heroFilter),
     JSON.stringify(homeDark));
 
   const heroBox = h => [h[0] + 30, h[1] + 30, h[0] + h[2] - 30, h[1] + h[3] - 30];
@@ -175,11 +176,12 @@ function pixelAudit(items) {
     { key: 'wave-light', path: homeLightFile, box: waveBox(homeLight.waveBox), bg: [255, 255, 255] },
     { key: 'hero-dark', path: homeDarkFile, box: heroBox(homeDark.heroBox), bg: [5, 5, 8] }
   ]);
-  const glassHero = p => p && p.quantColors >= 80 && p.topCoverage <= 0.12 && p.quantTopCoverage <= 0.75 && p.blue >= 0.03 && p.meanLum >= 0.08 && p.meanLum <= 0.45;
-  const glassWave = p => p && p.quantColors >= 60 && p.topCoverage <= 0.12 && p.blue >= 0.02 && p.meanLum >= 0.08 && p.meanLum <= 0.50;
-  const moonTide = p => p && p.quantColors >= 80 && p.topCoverage <= 0.15 && p.white >= 0.01 && p.meanLum >= 0.45;
-  check('hero and composer orbs render the Tide Lens (deep sapphire glass, rich gradients) and Moon-tide (luminous pale orb) instead of flat single-color discs',
-    glassHero(orbPixels['hero-light']) && glassWave(orbPixels['wave-light']) && moonTide(orbPixels['hero-dark']),
+  // Ink-cloud orb: pastel cream/blush wash with rose-magenta plumes on Light; luminous magenta/rose clouds on plum in Dark.
+  const roseInkHero = p => p && p.quantColors >= 20 && p.topCoverage <= 0.15 && p.quantTopCoverage <= 0.78 && p.rose >= 0.04 && p.blue <= 0.02 && p.meanLum >= 0.55 && p.meanLum <= 0.86;
+  const roseInkWave = p => p && p.quantColors >= 25 && p.topCoverage <= 0.15 && p.rose >= 0.04 && p.blue <= 0.02 && p.meanLum >= 0.52 && p.meanLum <= 0.86;
+  const roseInkDark = p => p && p.quantColors >= 25 && p.topCoverage <= 0.15 && p.rose >= 0.15 && p.meanLum >= 0.18 && p.meanLum <= 0.58;
+  check('hero and composer orbs render the rose ink-cloud orb on Light paper and the luminous Midnight-rose ink-cloud orb on Dark obsidian instead of flat single-color discs',
+    roseInkHero(orbPixels['hero-light']) && roseInkWave(orbPixels['wave-light']) && roseInkDark(orbPixels['hero-dark']),
     JSON.stringify(orbPixels));
 
   // ── 2. Sidebar states (loaded, active, rename, delete confirm, empty, search empty, offline, drawer) ──
@@ -404,8 +406,8 @@ function pixelAudit(items) {
   await flat('voice-light-mobile', allBad); await shot('voice-light-mobile');
   const voiceLight = await ev("(() => { const cs=s=>getComputedStyle(document.querySelector(s)); return { bg: cs('body').backgroundColor, mic: cs('#voiceMicBtn').backgroundColor, micColor: cs('#voiceMicBtn').color, end: cs('#voiceEndBtn').backgroundColor, composer: cs('.composer').backgroundColor, liveBg: cs('.live-bubble').backgroundColor, liveBorder: cs('.live-bubble').borderTopColor, sw: document.documentElement.scrollWidth, vw: innerWidth }; })()");
   await ev("document.getElementById('voiceEndBtn').click()"); await waitFor("state === 'idle' && !voiceMode", 5000); await sleep(250);
-  check('Dark voice workspace: solid flat mic, blue stop, composer and live bubble with no shadows, while the floating Moon-tide orb keeps its glass drop-shadow glow',
-    voiceOpenDark && voiceDark.mic === 'rgb(27, 28, 34)' && voiceDark.micShadow === 'none' && voiceDark.end === 'rgb(61, 118, 242)' && voiceDark.endImg === 'none' && voiceDark.endShadow === 'none' && voiceDark.composer === 'rgb(20, 22, 29)' && voiceDark.wrap === 'rgb(5, 5, 8)' && voiceDark.liveBg === 'rgb(28, 59, 115)' && voiceDark.liveBorder === 'rgb(111, 155, 255)' && voiceDark.orbShadow === 'none' && /drop-shadow/.test(voiceDark.orbFilter) && /118, 150, 255/.test(voiceDark.orbFilter),
+  check('Dark voice workspace: solid flat mic, blue stop, composer and live bubble with no shadows, while the floating Midnight-rose orb keeps its rose drop-shadow glow',
+    voiceOpenDark && voiceDark.mic === 'rgb(27, 28, 34)' && voiceDark.micShadow === 'none' && voiceDark.end === 'rgb(61, 118, 242)' && voiceDark.endImg === 'none' && voiceDark.endShadow === 'none' && voiceDark.composer === 'rgb(20, 22, 29)' && voiceDark.wrap === 'rgb(5, 5, 8)' && voiceDark.liveBg === 'rgb(28, 59, 115)' && voiceDark.liveBorder === 'rgb(111, 155, 255)' && voiceDark.orbShadow === 'none' && /drop-shadow/.test(voiceDark.orbFilter) && /214, 92, 160/.test(voiceDark.orbFilter),
     JSON.stringify({ voiceOpenDark, voiceDark }));
   check('Light 390 px voice workspace: paper surfaces, solid white mic, solid blue stop and flat live bubble with no overflow',
     voiceOpenLight && voiceLight.bg === 'rgb(252, 252, 250)' && voiceLight.mic === 'rgb(255, 255, 255)' && voiceLight.micColor === 'rgb(42, 45, 53)' && voiceLight.end === 'rgb(44, 101, 233)' && voiceLight.composer === 'rgb(255, 255, 255)' && voiceLight.liveBg === 'rgb(234, 242, 255)' && voiceLight.liveBorder === 'rgb(44, 101, 233)' && voiceLight.sw <= voiceLight.vw,

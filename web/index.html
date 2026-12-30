@@ -8940,6 +8940,50 @@ html[data-theme="dark"] .tool-action-pill.is-error{background:rgba(248,113,113,.
 }
 .tool-action-btn:hover{background:var(--soft);border-color:var(--ink)}
 html[data-theme="dark"] .tool-action-btn{background:#252a34;border-color:#3a4252;color:var(--ink)}
+/* ═══════════════════════════════════════════════════════════════
+   INK-CLOUD ORB: rose, plum, cream and lavender watercolor clouds in a
+   clean circle, after the Scribe v3 film. Only aura and shadow hues
+   live here; sizes, placement and motion stay as specified above.
+   ═══════════════════════════════════════════════════════════════ */
+.welcome .hero-orb-wrap::before{inset:-42%!important;opacity:calc(.30 + .18*var(--orb-breath,.5))!important;filter:blur(16px)!important;background:radial-gradient(circle closest-side,rgba(196,88,148,.20) 0%,rgba(212,124,172,.09) 44%,rgba(212,124,172,0) 74%)!important}
+html[data-theme="dark"] .welcome .hero-orb-wrap::before{background:radial-gradient(circle closest-side,rgba(214,92,160,.26) 0%,rgba(190,86,146,.09) 46%,rgba(190,86,146,0) 76%)!important;filter:blur(20px)!important}
+.welcome .hero-orb{filter:drop-shadow(0 10px 18px rgba(120,36,86,.16)) drop-shadow(0 2px 4px rgba(92,26,64,.10))!important}
+html[data-theme="dark"] .welcome .hero-orb{filter:drop-shadow(0 12px 22px rgba(0,0,0,.55)) drop-shadow(0 0 20px rgba(214,92,160,.26))!important}
+@media(hover:hover){
+  .welcome .hero-orb-wrap:hover::before{opacity:calc(.62 + .26*var(--orb-breath,.5))!important}
+  .welcome .hero-orb-wrap:hover .hero-orb{filter:drop-shadow(0 12px 21px rgba(120,36,86,.20)) drop-shadow(0 2px 4px rgba(92,26,64,.12)) brightness(1.03)!important}
+  .welcome .hero-orb-wrap:active .hero-orb{filter:drop-shadow(0 8px 14px rgba(120,36,86,.16)) drop-shadow(0 1px 3px rgba(92,26,64,.10)) brightness(.985)!important}
+  html[data-theme="dark"] .welcome .hero-orb-wrap:hover .hero-orb{filter:drop-shadow(0 14px 26px rgba(0,0,0,.58)) drop-shadow(0 0 24px rgba(214,92,160,.32)) brightness(1.03)!important}
+  html[data-theme="dark"] .welcome .hero-orb-wrap:active .hero-orb{filter:drop-shadow(0 10px 18px rgba(0,0,0,.52)) drop-shadow(0 0 16px rgba(214,92,160,.22)) brightness(.98)!important}
+}
+.wave .orb-canvas{filter:drop-shadow(0 3px 5px rgba(120,36,86,.20))!important}
+.wave:hover .orb-canvas{filter:drop-shadow(0 5px 8px rgba(120,36,86,.24)) brightness(1.025)!important}
+.wave:active .orb-canvas{filter:drop-shadow(0 2px 3px rgba(120,36,86,.20)) brightness(.985)!important}
+.wave:disabled .orb-canvas{filter:drop-shadow(0 2px 3px rgba(120,36,86,.15))!important}
+.wave::before{background:radial-gradient(circle closest-side,rgba(196,88,148,.46) 0%,rgba(206,112,164,.24) 42%,rgba(206,112,164,.06) 68%,rgba(206,112,164,0) 100%)!important}
+.voice-dock-orb .orb-canvas{filter:drop-shadow(0 12px 16px rgba(120,36,86,.20))!important}
+.voice-dock-orb::before{background:radial-gradient(circle closest-side,rgba(196,88,148,.46) 0%,rgba(190,86,146,.25) 40%,rgba(180,82,142,.08) 68%,rgba(180,82,142,0) 100%)!important}
+.voice-dock-orb::after{box-shadow:0 0 0 1px rgba(90,30,60,.06),0 16px 28px -16px rgba(140,50,100,.34)!important}
+.voice-orb-slot .wave::before,html[data-theme="light"] body.voice-open .voice-orb-slot .wave::before{background:radial-gradient(circle closest-side,rgba(196,88,148,.30) 0%,rgba(206,112,164,.13) 42%,rgba(206,112,164,0) 74%)!important;filter:blur(20px)!important}
+.voice-orb-slot .wave .orb-canvas{filter:drop-shadow(0 12px 22px rgba(120,36,86,.18)) drop-shadow(0 3px 7px rgba(92,26,64,.10))!important}
+.voice-orb-slot .wave:disabled .orb-canvas{filter:drop-shadow(0 10px 18px rgba(120,36,86,.15)) drop-shadow(0 2px 5px rgba(92,26,64,.08))!important}
+html[data-theme="dark"] .wave .orb-canvas{filter:drop-shadow(0 4px 10px rgba(0,0,0,.40)) drop-shadow(0 0 12px rgba(214,92,160,.28))!important}
+html[data-theme="dark"] .wave:hover .orb-canvas{filter:drop-shadow(0 6px 13px rgba(0,0,0,.44)) drop-shadow(0 0 16px rgba(224,108,172,.36)) brightness(1.04)!important}
+html[data-theme="dark"] .wave:active .orb-canvas{filter:drop-shadow(0 3px 6px rgba(0,0,0,.40)) brightness(.98)!important}
+html[data-theme="dark"] .wave::before{background:radial-gradient(circle closest-side,rgba(222,104,170,.46) 0%,rgba(206,96,156,.24) 42%,rgba(206,96,156,.06) 68%,rgba(206,96,156,0) 100%)!important}
+html[data-theme="dark"] .voice-dock-orb .orb-canvas{filter:drop-shadow(0 10px 18px rgba(0,0,0,.45)) drop-shadow(0 0 20px rgba(214,92,160,.26))!important}
+html[data-theme="dark"] .voice-dock-orb::before{background:radial-gradient(circle closest-side,rgba(224,110,174,.50) 0%,rgba(196,90,150,.28) 42%,rgba(180,82,142,.10) 70%,rgba(180,82,142,0) 100%)!important;filter:blur(18px)!important}
+html[data-theme="dark"] .voice-orb-slot .wave::before{background:radial-gradient(circle closest-side,rgba(222,104,170,.34) 0%,rgba(196,90,150,.12) 44%,rgba(196,90,150,0) 76%)!important;filter:blur(22px)!important}
+html[data-theme="dark"] .voice-orb-slot .wave .orb-canvas{filter:drop-shadow(0 14px 28px rgba(0,0,0,.55)) drop-shadow(0 0 22px rgba(214,92,160,.24))!important}
+html[data-theme="dark"] .voice-orb-slot .wave:disabled .orb-canvas{filter:drop-shadow(0 12px 24px rgba(0,0,0,.50)) drop-shadow(0 0 18px rgba(214,92,160,.20))!important}
+
+/* Thinking: the ink clouds turn to cool teal-blue, so the aura and seat follow. */
+body[data-state="thinking"] .voice-orb-slot .wave::before{background:radial-gradient(circle closest-side,rgba(120,170,196,.30) 0%,rgba(140,186,208,.13) 42%,rgba(140,186,208,0) 74%)!important}
+body[data-state="thinking"] .voice-orb-slot .wave .orb-canvas{filter:drop-shadow(0 12px 22px rgba(28,74,108,.20)) drop-shadow(0 3px 7px rgba(24,60,92,.10))!important}
+body[data-state="thinking"] .wave::before{background:radial-gradient(circle closest-side,rgba(120,170,196,.44) 0%,rgba(140,186,208,.22) 42%,rgba(140,186,208,.06) 68%,rgba(140,186,208,0) 100%)!important}
+html[data-theme="dark"] body[data-state="thinking"] .voice-orb-slot .wave::before{background:radial-gradient(circle closest-side,rgba(130,190,222,.34) 0%,rgba(110,170,205,.12) 44%,rgba(110,170,205,0) 76%)!important}
+html[data-theme="dark"] body[data-state="thinking"] .voice-orb-slot .wave .orb-canvas{filter:drop-shadow(0 14px 28px rgba(0,0,0,.55)) drop-shadow(0 0 22px rgba(120,184,216,.26))!important}
+html[data-theme="dark"] body[data-state="thinking"] .wave::before{background:radial-gradient(circle closest-side,rgba(130,190,222,.44) 0%,rgba(110,170,205,.22) 42%,rgba(110,170,205,.06) 68%,rgba(110,170,205,0) 100%)!important}
 </style>
 </head>
 <body data-page="tutor" class="voice-off">
@@ -15707,72 +15751,83 @@ $('newChat').addEventListener('click', () => newChat());
 document.querySelectorAll('.suggestion').forEach(b => b.addEventListener('click', () => { input.value = b.textContent; autosize(); updateSend(); submitFromInput(); }));
 function drawOrb2D(c, t, energy, light, sListen, sThink, sSpeak, sMuted) {
   const cw = c.clientWidth; if (cw < 2) return;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const w = Math.round(cw * dpr);
+  const dpr = Math.max(window.devicePixelRatio || 1, 2);
+  const w = Math.min(1400, Math.max(320, Math.round(cw * (cw <= 120 ? Math.max(4, dpr) : dpr))));
   if (c.width !== w || c.height !== w) { c.width = w; c.height = w; }
   const ctx = c.getContext('2d'); if (!ctx) return;
-  const cx = w / 2, cy = w / 2, R = w * 0.475;
+  const cx = w / 2, cy = w / 2, R = w / 2;
   const en = Math.max(0, Math.min(1, energy || 0.14));
   const wL = sListen || 0, wT = sThink || 0, wS = sSpeak || 0, wM = sMuted || 0;
+  const dark = !!light; // drawOrb2D receives true for the dark theme
+  const tt = (t || 0) + 18.0;
+  const mix3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+  const rgba = (col, a) => 'rgba(' + Math.round(Math.max(0, Math.min(255, col[0]))) + ',' + Math.round(Math.max(0, Math.min(255, col[1]))) + ',' + Math.round(Math.max(0, Math.min(255, col[2]))) + ',' + Math.max(0, Math.min(1, a)).toFixed(3) + ')';
+  const sage = (col, k) => { const l = 0.299 * col[0] + 0.587 * col[1] + 0.114 * col[2]; return mix3(col, [l, l, l], k); };
+  const pick = (warm, cool) => sage(mix3(warm, cool, wT), 0.80 * wM);
+  // Shared ink-cloud palette: [warm-light, warm-dark, cool-light, cool-dark] pairs.
+  const A = {
+    base0:  pick(dark ? [34, 12, 27] : [239, 228, 224], dark ? [14, 24, 42] : [238, 240, 238]),
+    base1:  pick(dark ? [86, 30, 66] : [235, 207, 220], dark ? [30, 62, 96] : [214, 226, 232]),
+    base2:  pick(dark ? [124, 42, 92] : [216, 186, 218], dark ? [46, 100, 140] : [180, 204, 218]),
+    wine:   pick(dark ? [241, 190, 216] : [158, 54, 108], dark ? [200, 230, 242] : [54, 118, 152]),
+    mag:    pick(dark ? [233, 118, 178] : [192, 82, 144], dark ? [130, 190, 216] : [100, 164, 192]),
+    pink:   pick(dark ? [226, 102, 166] : [186, 76, 140], dark ? [118, 178, 208] : [82, 146, 180]),
+    lilac:  pick(dark ? [168, 70, 128] : [188, 148, 196], dark ? [89, 142, 180] : [148, 190, 208]),
+    rose:   pick(dark ? [188, 82, 138] : [208, 134, 176], dark ? [82, 136, 174] : [136, 184, 204]),
+    veil:   pick(dark ? [255, 235, 242] : [255, 248, 242], dark ? [222, 240, 250] : [255, 251, 247])
+  };
   ctx.clearRect(0, 0, w, w);
   ctx.save();
   ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
-  // Optical crystal body: Sapphire Crystal (light theme) vs Liquid Pearl / Obsidian Glass (dark theme).
-  const body = ctx.createRadialGradient(cx - R * 0.28, cy - R * 0.34, R * 0.04, cx + R * 0.06, cy + R * 0.10, R * 1.12);
-  if (light) {
-    // Dark theme: velvety midnight-indigo glass interior (never blown-out white plastic).
-    body.addColorStop(0.0, wM > 0.5 ? '#5b667a' : '#3a58c8');
-    body.addColorStop(0.38, wM > 0.5 ? '#353d4d' : '#1b2e78');
-    body.addColorStop(0.76, wM > 0.5 ? '#1c222e' : '#0d1740');
-    body.addColorStop(1.0, wM > 0.5 ? '#141923' : '#070d26');
-  } else {
-    // Light theme: clear translucent royal sapphire crystal.
-    body.addColorStop(0.0, wM > 0.5 ? '#c6cfdd' : '#96c2ff');
-    body.addColorStop(0.36, wM > 0.5 ? '#8f9cb0' : '#3c78f8');
-    body.addColorStop(0.76, wM > 0.5 ? '#616d82' : '#1844bf');
-    body.addColorStop(1.0, wM > 0.5 ? '#434d60' : '#0e2882');
-  }
-  ctx.fillStyle = body; ctx.fillRect(0, 0, w, w);
-  // Layered inner silk caustics (no rigid sticker swooshes).
-  ctx.globalCompositeOperation = 'screen';
-  const sat = 1 - 0.72 * wM;
-  for (let i = 0; i < 3; i++) {
-    const a = t * (0.28 + i * 0.11 + wT * 0.32) + i * 2.15;
-    const bx = cx + Math.cos(a) * R * (0.26 - 0.08 * wT);
-    const by = cy + Math.sin(a * 0.85 + i) * R * 0.24;
-    const br = R * (0.58 + 0.12 * en - 0.08 * i);
-    const sg = ctx.createRadialGradient(bx, by, 0, bx, by, br);
-    const col = i === 1 ? (light ? '138,132,255' : '118,142,255') : (light ? '170,204,255' : '196,226,255');
-    const peak = ((light ? 0.30 : 0.36) + 0.14 * en) * sat * (i === 2 ? 0.7 : 1);
-    sg.addColorStop(0, 'rgba(' + col + ',' + peak.toFixed(3) + ')');
-    sg.addColorStop(0.45, 'rgba(' + col + ',' + (peak * 0.38).toFixed(3) + ')');
-    sg.addColorStop(1, 'rgba(' + col + ',0)');
-    ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
-  }
-  // Antipodal internal caustic opposite the upper-left studio key.
-  const ca = ctx.createRadialGradient(cx + R * 0.34, cy + R * 0.40, 0, cx + R * 0.34, cy + R * 0.40, R * 0.62);
-  ca.addColorStop(0, 'rgba(190,222,255,' + ((light ? 0.24 : 0.30) * sat).toFixed(3) + ')');
-  ca.addColorStop(1, 'rgba(120,170,255,0)');
-  ctx.fillStyle = ca; ctx.fillRect(0, 0, w, w);
-  // Subtle state aperture ring for listening/speaking.
-  if (wL > 0.05 || wS > 0.05) {
-    ctx.beginPath(); ctx.arc(cx, cy, R * (0.78 + 0.04 * en), 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(218,236,255,' + ((wL * 0.38 + wS * 0.28) * (0.5 + 0.5 * en)).toFixed(3) + ')';
-    ctx.lineWidth = Math.max(1.2, R * 0.045); ctx.stroke();
-  }
-  // Soft curved glass softbox catchlight.
+  // Pale wash: warm cream, rose and lavender drifting like wet pigment.
+  const wash = ctx.createLinearGradient(cx - R * 0.9, cy - R * 0.9, cx + R * 0.8, cy + R * 0.9);
+  wash.addColorStop(0.0, rgba(A.base2, 1));
+  wash.addColorStop(0.42, rgba(A.base1, 1));
+  wash.addColorStop(1.0, rgba(A.base0, 1));
+  ctx.fillStyle = wash; ctx.fillRect(0, 0, w, w);
+  const softBlob = (bx, by, rx, ry, ang, col, alpha) => {
+    ctx.save();
+    ctx.translate(cx + bx * R, cy - by * R);
+    ctx.rotate(-ang);
+    ctx.scale(Math.max(0.02, rx * R), Math.max(0.02, ry * R));
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1.45);
+    g.addColorStop(0.0, rgba(col, alpha));
+    g.addColorStop(0.42, rgba(col, alpha * 0.62));
+    g.addColorStop(0.78, rgba(col, alpha * 0.18));
+    g.addColorStop(1.0, rgba(col, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, 1.45, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  };
   ctx.globalCompositeOperation = 'source-over';
-  const hg = ctx.createRadialGradient(cx - R * 0.32, cy - R * 0.38, 0, cx - R * 0.30, cy - R * 0.36, R * 0.56);
-  hg.addColorStop(0, 'rgba(255,255,255,' + (0.68 - 0.28 * wM).toFixed(3) + ')');
-  hg.addColorStop(0.32, 'rgba(230,242,255,' + (0.20 - 0.08 * wM).toFixed(3) + ')');
-  hg.addColorStop(1, 'rgba(230,242,255,0)');
-  ctx.fillStyle = hg; ctx.fillRect(0, 0, w, w);
-  // Grazing Fresnel rim light.
-  const rim = ctx.createRadialGradient(cx, cy, R * 0.72, cx, cy, R);
-  rim.addColorStop(0, 'rgba(190,218,255,0)');
-  rim.addColorStop(0.84, 'rgba(170,206,255,' + (light ? 0.14 : 0.10).toFixed(3) + ')');
-  rim.addColorStop(1, 'rgba(220,236,255,' + ((light ? 0.42 : 0.30) * (1 - 0.35 * wM)).toFixed(3) + ')');
-  ctx.fillStyle = rim; ctx.fillRect(0, 0, w, w);
+  // Soft lavender shoulder, rose veil and satin light sweep.
+  softBlob(-0.10 + 0.12 * Math.sin(tt * 0.055 + 2.0), 0.60 + 0.10 * Math.cos(tt * 0.051 + 3.1), 0.54, 0.30, 0.35 + 0.20 * Math.sin(tt * 0.059 + 4.2), A.lilac, 0.34 * (1 - 0.3 * dark));
+  softBlob(0.30 + 0.14 * Math.sin(tt * 0.054 + 2.6), -0.32 + 0.12 * Math.cos(tt * 0.049 + 3.8), 0.52, 0.38, -0.42 + 0.24 * Math.sin(tt * 0.064 + 5.2), A.rose, 0.32);
+  softBlob(-0.10 + 0.26 * Math.sin(tt * 0.047 + 0.6), -0.26 + 0.16 * Math.cos(tt * 0.041 + 2.2), 0.62, 0.23, -0.55 + 0.22 * Math.sin(tt * 0.052 + 1.4), A.veil, dark ? 0.11 : 0.30);
+  // Main ink plumes: wine drop left, magenta bloom upper right, hot pink streak lower left.
+  softBlob(-0.58 + 0.05 * Math.sin(tt * 0.063 + 1.2), 0.16 + 0.06 * Math.cos(tt * 0.057 + 0.5), 0.47, 0.235, 0.46 + 0.11 * Math.sin(tt * 0.071 + 0.4), A.wine, 0.82);
+  softBlob(0.58 + 0.05 * Math.sin(tt * 0.067 + 0.3), 0.53 + 0.05 * Math.cos(tt * 0.073 + 1.7), 0.42, 0.30, -0.82 + 0.15 * Math.sin(tt * 0.083 + 2.0), A.mag, 0.72);
+  softBlob(-0.54 + 0.05 * Math.sin(tt * 0.061 + 2.9), -0.60 + 0.06 * Math.cos(tt * 0.069 + 0.8), 0.38, 0.19, -1.22 + 0.15 * Math.sin(tt * 0.076 + 3.6), A.pink, 0.68);
+  // Voice bloom: listening opens a warm halo from the heart; speaking pulses it.
+  const bloomA = Math.max(0, Math.min(1, 0.40 * wL * (0.32 + 0.68 * en) + 0.20 * wS * (0.55 + 0.45 * Math.sin(tt * 2.15 + 0.4) * Math.sin(tt * 0.73 + 1.1)) * (0.5 + 0.5 * en)));
+  if (bloomA > 0.003) {
+    ctx.globalCompositeOperation = 'source-over';
+    const bl = ctx.createRadialGradient(cx - R * 0.08, cy - R * 0.04, 0, cx, cy, R * 1.02);
+    bl.addColorStop(0.0, rgba(A.veil, bloomA));
+    bl.addColorStop(0.52, rgba(A.veil, bloomA * 0.42));
+    bl.addColorStop(1.0, rgba(A.veil, 0));
+    ctx.fillStyle = bl; ctx.fillRect(0, 0, w, w);
+  }
+  // Soft fixed upper-left studio key and quiet edge rounding.
+  const key = ctx.createRadialGradient(cx - R * 0.42, cy - R * 0.48, 0, cx - R * 0.42, cy - R * 0.48, R * 0.82);
+  key.addColorStop(0.0, rgba(A.veil, dark ? 0.13 : 0.16));
+  key.addColorStop(0.5, rgba(A.veil, dark ? 0.04 : 0.05));
+  key.addColorStop(1.0, rgba(A.veil, 0));
+  ctx.fillStyle = key; ctx.fillRect(0, 0, w, w);
+  const edge = ctx.createRadialGradient(cx, cy, R * 0.78, cx, cy, R);
+  edge.addColorStop(0.0, rgba([70, 24, 50], 0));
+  edge.addColorStop(1.0, rgba(dark ? [5, 8, 20] : [92, 44, 76], dark ? 0.22 : 0.06));
+  ctx.fillStyle = edge; ctx.fillRect(0, 0, w, w);
   ctx.restore();
 }
 function orbGLCompile(gl, type, src) { const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.warn('orb shader', gl.getShaderInfoLog(sh)); gl.deleteShader(sh); return null; } return sh; }
@@ -15792,212 +15847,279 @@ const ORB_FRAG_SRC = [
   'uniform float uSpeak;',
   'uniform float uMuted;',
   '',
-  'float gauss(float x, float c, float w) { float d = (x - c) / w; return exp(-d * d); }',
-  'float lobe(vec2 p, vec2 center, vec2 rad) { vec2 d = (p - center) / rad; return exp(-dot(d, d)); }',
-  'float hash21(vec2 p) {',
-  '  p = fract(p * vec2(123.34, 456.21));',
-  '  p += dot(p, p + 45.32);',
-  '  return fract(p.x * p.y);',
+  'float hash12(vec2 p) {',
+  '  vec3 p3 = fract(vec3(p.xyx) * 0.1031);',
+  '  p3 += dot(p3, p3.yzx + 33.33);',
+  '  return fract((p3.x + p3.y) * p3.z);',
+  '}',
+  'float vnoise(vec2 p) {',
+  '  vec2 i = floor(p), f = fract(p);',
+  '  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);',
+  '  float a = hash12(i);',
+  '  float b = hash12(i + vec2(1.0, 0.0));',
+  '  float c = hash12(i + vec2(0.0, 1.0));',
+  '  float d = hash12(i + vec2(1.0, 1.0));',
+  '  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);',
+  '}',
+  'float fbm3(vec2 p) {',
+  '  float s = 0.0, a = 0.5;',
+  '  mat2 m = mat2(0.80, -0.60, 0.60, 0.80);',
+  '  for (int i = 0; i < 3; i++) {',
+  '    s += a * vnoise(p);',
+  '    p = m * p * 2.02 + vec2(13.1, 7.7);',
+  '    a *= 0.5;',
+  '  }',
+  '  return s / 0.875;',
+  '}',
+  'float fbm2(vec2 p) {',
+  '  float s = 0.0, a = 0.5;',
+  '  mat2 m = mat2(0.80, -0.60, 0.60, 0.80);',
+  '  for (int i = 0; i < 2; i++) {',
+  '    s += a * vnoise(p);',
+  '    p = m * p * 2.02 + vec2(13.1, 7.7);',
+  '    a *= 0.5;',
+  '  }',
+  '  return s / 0.75;',
+  '}',
+  'vec3 warmLight(float ink, float wash, float hue) {',
+  '  vec3 cream  = vec3(0.936, 0.888, 0.878);',
+  '  vec3 blush  = vec3(0.912, 0.802, 0.858);',
+  '  vec3 lilac  = vec3(0.860, 0.732, 0.862);',
+  '  vec3 orchid = vec3(0.820, 0.612, 0.790);',
+  '  vec3 rose   = vec3(0.800, 0.520, 0.680);',
+  '  vec3 hot    = vec3(0.825, 0.420, 0.640);',
+  '  vec3 mag    = vec3(0.735, 0.300, 0.545);',
+  '  vec3 plum   = vec3(0.640, 0.220, 0.440);',
+  '  vec3 wine   = vec3(0.560, 0.160, 0.370);',
+  '  vec3 deep   = vec3(0.495, 0.130, 0.325);',
+  '  vec3 col = mix(cream, blush, smoothstep(0.24, 0.48, wash));',
+  '  col = mix(col, lilac, smoothstep(0.40, 0.60, wash) * 0.92);',
+  '  col = mix(col, orchid, smoothstep(0.53, 0.73, wash) * 0.84);',
+  '  float p1 = smoothstep(0.18, 0.50, ink);',
+  '  float p2 = smoothstep(0.38, 0.68, ink);',
+  '  float p3 = smoothstep(0.58, 0.84, ink);',
+  '  float p4 = smoothstep(0.76, 0.96, ink);',
+  '  vec3 plume = mix(rose, mag, smoothstep(0.34, 0.62, hue));',
+  '  plume = mix(plume, hot, 0.45 * smoothstep(0.58, 0.82, hue));',
+  '  col = mix(col, plume, p1 * 0.64);',
+  '  col = mix(col, plum, p2 * 0.66);',
+  '  col = mix(col, wine, p3 * 0.60);',
+  '  col = mix(col, deep, p4 * 0.50);',
+  '  return col;',
+  '}',
+  'vec3 coolLight(float ink, float wash, float hue) {',
+  '  vec3 cream = vec3(0.936, 0.946, 0.942);',
+  '  vec3 mist  = vec3(0.800, 0.870, 0.890);',
+  '  vec3 slate = vec3(0.640, 0.775, 0.830);',
+  '  vec3 steel = vec3(0.470, 0.655, 0.740);',
+  '  vec3 teal  = vec3(0.235, 0.505, 0.630);',
+  '  vec3 deep  = vec3(0.115, 0.360, 0.520);',
+  '  vec3 navy  = vec3(0.070, 0.250, 0.410);',
+  '  vec3 col = mix(cream, mist, smoothstep(0.28, 0.55, wash));',
+  '  col = mix(col, slate, smoothstep(0.48, 0.68, wash) * 0.85);',
+  '  col = mix(col, mix(steel, vec3(0.36, 0.40, 0.66), 0.35 * smoothstep(0.60, 0.32, hue)), smoothstep(0.60, 0.80, wash) * 0.70);',
+  '  float p1 = smoothstep(0.14, 0.46, ink);',
+  '  float p2 = smoothstep(0.36, 0.66, ink);',
+  '  float p3 = smoothstep(0.58, 0.82, ink);',
+  '  col = mix(col, steel, p1 * 0.70);',
+  '  col = mix(col, teal, p2 * 0.74);',
+  '  col = mix(col, mix(deep, navy, smoothstep(0.4, 0.8, ink)), p3 * 0.70);',
+  '  return col;',
+  '}',
+  'vec3 warmDark(float ink, float wash, float hue) {',
+  '  vec3 base = vec3(0.140, 0.042, 0.112);',
+  '  vec3 plum = vec3(0.340, 0.085, 0.245);',
+  '  vec3 berry= vec3(0.540, 0.145, 0.390);',
+  '  vec3 mag  = vec3(0.760, 0.230, 0.550);',
+  '  vec3 rose = vec3(0.880, 0.430, 0.690);',
+  '  vec3 blush= vec3(0.960, 0.810, 0.875);',
+  '  vec3 cream= vec3(0.990, 0.930, 0.930);',
+  '  vec3 col = mix(base, plum, smoothstep(0.24, 0.50, wash));',
+  '  col = mix(col, berry, smoothstep(0.44, 0.68, wash) * 0.90);',
+  '  col = mix(col, vec3(0.420, 0.150, 0.460), smoothstep(0.58, 0.80, wash) * 0.50 * smoothstep(0.60, 0.30, hue));',
+  '  float p1 = smoothstep(0.10, 0.42, ink);',
+  '  float p2 = smoothstep(0.34, 0.64, ink);',
+  '  float p3 = smoothstep(0.56, 0.84, ink);',
+  '  col = mix(col, mix(mag, rose, smoothstep(0.35, 0.70, hue)), p1 * 0.82);',
+  '  col = mix(col, blush, p2 * 0.72);',
+  '  col = mix(col, cream, p3 * 0.66);',
+  '  return col;',
+  '}',
+  'vec3 coolDark(float ink, float wash, float hue) {',
+  '  vec3 base = vec3(0.045, 0.085, 0.165);',
+  '  vec3 deep = vec3(0.100, 0.240, 0.390);',
+  '  vec3 blue = vec3(0.180, 0.400, 0.580);',
+  '  vec3 steel= vec3(0.360, 0.620, 0.780);',
+  '  vec3 ice  = vec3(0.680, 0.860, 0.930);',
+  '  vec3 cream= vec3(0.940, 0.970, 0.980);',
+  '  vec3 col = mix(base, deep, smoothstep(0.24, 0.50, wash));',
+  '  col = mix(col, blue, smoothstep(0.44, 0.68, wash) * 0.90);',
+  '  col = mix(col, vec3(0.330, 0.360, 0.680), smoothstep(0.58, 0.80, wash) * 0.40 * smoothstep(0.60, 0.30, hue));',
+  '  float p1 = smoothstep(0.10, 0.42, ink);',
+  '  float p2 = smoothstep(0.34, 0.64, ink);',
+  '  float p3 = smoothstep(0.56, 0.84, ink);',
+  '  col = mix(col, steel, p1 * 0.82);',
+  '  col = mix(col, ice, p2 * 0.72);',
+  '  col = mix(col, cream, p3 * 0.66);',
+  '  return col;',
   '}',
   '',
   'void main() {',
   '  vec2 p = (vUv - 0.5) * 2.0;',
   '  float pr = length(p);',
-  '  float theta = atan(p.y, p.x);',
+  '  float aa = 1.6 / max(uSize, 24.0);',
+  '  float alpha = 1.0 - smoothstep(1.0 - aa, 1.0, pr);',
+  '  if (alpha <= 0.0) discard;',
+  '',
   '  float en = clamp(uEnergy, 0.0, 1.0);',
-  '  float t = uTime;',
-  '  float big = smoothstep(56.0, 128.0, uSize);',
-  '  float tiny = 1.0 - smoothstep(30.0, 58.0, uSize);',
   '  float wL = clamp(uListen, 0.0, 1.0);',
   '  float wT = clamp(uThink, 0.0, 1.0);',
   '  float wS = clamp(uSpeak, 0.0, 1.0);',
   '  float wM = clamp(uMuted, 0.0, 1.0);',
   '  float isDark = clamp(uLight, 0.0, 1.0);',
   '  vec2 ptr = clamp(uPointer, vec2(-1.0), vec2(1.0));',
+  '  float t = uTime + 18.0;',
   '',
-  '  // Pure machined circle at idle; gentle organic surface tension while speaking or listening.',
-  '  float breathAmp = (wS * (0.48 + 0.52 * en) + wL * (0.18 + 0.82 * en) * 0.42) * (1.0 - wM);',
-  '  float edgeWave = breathAmp * (0.014 * sin(theta * 2.0 + t * 2.15) + 0.009 * sin(theta * 3.0 - t * 2.85) + 0.004 * sin(theta * 5.0 + t * 3.7));',
-  '  float edgeR = 0.962 + 0.011 * en * (wS + wL * 0.55) * (1.0 - wM) + edgeWave;',
-  '  float r = pr / edgeR;',
-  '  float aa = 1.7 / max(uSize, 24.0);',
-  '  float alpha = 1.0 - smoothstep(1.0 - aa, 1.0, r);',
-  '  if (alpha <= 0.0) discard;',
+  '  vec2 q0 = p;',
   '',
-  '  // Optical sphere normal, studio lighting, and BK7/sapphire crystal refraction (IOR ~ 1.46).',
-  '  vec2 q = p / edgeR;',
-  '  float rr = min(1.0, dot(q, q));',
-  '  float nz = sqrt(max(0.0, 1.0 - rr));',
-  '  vec3 n = vec3(q, nz);',
-  '  vec3 V = vec3(0.0, 0.0, 1.0);',
-  '  vec3 L = normalize(vec3(-0.44, 0.56, 0.70));',
-  '  vec3 L2 = normalize(vec3(0.56, -0.46, 0.69));',
-  '  float diff = clamp(dot(n, L), 0.0, 1.0);',
-  '  float ndh = clamp(dot(n, normalize(L + V)), 0.0, 1.0);',
-  '  float fres = pow(max(0.0, 1.0 - nz), 3.0);',
-  '  float fresWide = pow(max(0.0, 1.0 - nz), 1.65);',
-  '  vec3 rd = refract(vec3(0.0, 0.0, -1.0), n, 1.0 / 1.46);',
-  '  vec2 u = q - rd.xy * (0.28 + 0.16 * nz) - ptr * 0.16;',
-  '',
-  '  // Subtle, feather-soft optical tap ripple sweeping outward to the rim.',
+  '  // Gentle tap ripple: pressure wave through the ink.',
   '  float pAge = clamp(1.0 - uPulse, 0.0, 1.0);',
   '  float pOn = step(0.002, uPulse);',
-  '  float pR = mix(0.06, 0.99, 1.0 - pow(max(0.0, 1.0 - pAge), 2.1));',
-  '  float pEnv = sin(pAge * 3.14159265) * (1.0 - pAge * 0.42);',
-  '  float pRing = pOn * gauss(r, pR, 0.062 + 0.030 * pAge) * pEnv;',
-  '  u += q * pRing * 0.025;',
+  '  float pR = mix(0.05, 1.06, 1.0 - pow(max(0.0, 1.0 - pAge), 2.0));',
+  '  float pEnv = sin(pAge * 3.14159265) * (1.0 - pAge * 0.38);',
+  '  float pRing = pOn * exp(-pow((pr - pR) / 0.165, 2.0)) * pEnv;',
   '',
-  '  // Slow coherent rotation during Thinking focus.',
-  '  float rotA = wT * t * 0.48 + 0.07 * sin(t * 0.19);',
-  '  float rc = cos(rotA), rs = sin(rotA);',
-  '  mat2 rotM = mat2(rc, -rs, rs, rc);',
-  '  vec2 uv = rotM * u;',
+  '  // Slow rotation, gentle focus vortex while thinking, pointer parallax.',
+  '  float rot = 0.10 * sin(t * 0.13) + 0.05 * sin(t * 0.063 + 1.0) + wT * (0.55 + 0.16 * sin(t * 0.33));',
+  '  float rc = cos(rot), rs = sin(rot);',
+  '  vec2 rp = vec2(q0.x * rc - q0.y * rs, q0.x * rs + q0.y * rc);',
+  '  rp -= ptr * 0.10;',
+  '  rp *= 1.0 - 0.10 * wT;',
+  '  vec2 dir = q0 / max(pr, 0.001);',
+  '  rp += dir * pRing * 0.032;',
   '',
-  '  // C-infinity smooth silk light bodies inside the sphere (zero noise, zero lightning, zero kinks).',
-  '  vec2 cMain = vec2(-0.24 + 0.22 * sin(t * 0.44) + 0.08 * ptr.x, 0.20 + 0.19 * cos(t * 0.36) - 0.07 * ptr.y);',
-  '  vec2 cFlow = vec2(0.26 + 0.24 * cos(t * 0.38 + 1.1), -0.18 + 0.21 * sin(t * 0.46 + 0.5));',
-  '  vec2 cIris = vec2(0.20 + 0.25 * sin(t * 0.34 + 2.4), 0.28 + 0.19 * cos(t * 0.41 + 1.8));',
-  '  vec2 cDeep = vec2(-0.22 + 0.17 * cos(t * 0.29), -0.32 + 0.15 * sin(t * 0.35));',
+  '  // Two-level organic warp for irregular, feathered plume edges.',
+  '  vec2 w1a = vec2(fbm3(rp * 1.05 + vec2(4.3, 1.7) + vec2(0.0, t * 0.020)),',
+  '                  fbm3(rp * 1.05 + vec2(9.1, 5.4) - vec2(t * 0.016, t * 0.010)));',
+  '  vec2 wp = rp + 0.68 * (w1a - 0.5);',
+  '  vec2 w2a = vec2(fbm2(wp * 2.10 + vec2(1.7, 8.2) + vec2(t * 0.026, -t * 0.018)),',
+  '                  fbm2(wp * 2.10 + vec2(6.8, 2.9) - vec2(t * 0.021, t * 0.023)));',
+  '  vec2 pw = wp + 0.23 * (w2a - 0.5);',
   '',
-  '  float gMain = lobe(uv, cMain, vec2(0.76, 0.68));',
-  '  float gFlow = lobe(uv, cFlow, vec2(0.66, 0.58));',
-  '  float gIris = lobe(uv, cIris, vec2(0.62, 0.58));',
-  '  float gDeep = lobe(uv, cDeep, vec2(0.72, 0.66));',
+  '  float fuzz = 0.78 + 0.24 * vnoise(pw * 1.90 + vec2(7.7, 2.2) + vec2(t * 0.02, 0.0));',
   '',
-  '  // Broad, creamy satin light veil gliding smoothly through the interior glass.',
-  '  float sa = -0.42 + 0.28 * sin(t * 0.28) + 0.18 * ptr.x;',
-  '  vec2 sv = vec2(uv.x * cos(sa) - uv.y * sin(sa), uv.x * sin(sa) + uv.y * cos(sa));',
-  '  float bend = 0.27 * sin(sv.x * 1.9 + t * 0.50) + 0.11 * cos(sv.x * 3.1 - t * 0.40);',
-  '  float veil = gauss(sv.y + bend, 0.09 * sin(t * 0.44), 0.34 + 0.06 * big) * smoothstep(0.0, 0.38, nz);',
-  '  float veil2 = gauss(sv.y - bend * 0.85, -0.20 + 0.11 * cos(t * 0.36), 0.28 + 0.05 * big) * smoothstep(0.0, 0.42, nz);',
-  '',
-  '  // Subtle antipodal internal caustic (real light focused through a curved glass sphere).',
-  '  float causticBack = pow(max(0.0, dot(n, L2)), 3.2);',
-  '  float causticSpot = pow(max(0.0, dot(n, L2)), 7.5);',
-  '  float coreGlow = exp(-rr * 2.15);',
-  '',
-  '  // Distinct, calm state signatures.',
-  '  float listenRing = gauss(r, 0.79 + 0.045 * en, 0.070) * wL * (1.0 - wM) * (0.45 + 0.55 * en);',
-  '  float listenLift = coreGlow * wL * (1.0 - wM) * (0.14 + 0.22 * en);',
-  '  float thinkPhase = 0.5 + 0.5 * cos(theta - t * 2.35);',
-  '  float thinkArc = gauss(r, 0.68, 0.072) * pow(max(0.0, thinkPhase), 2.8) * wT;',
-  '  float thinkArcSoft = gauss(r, 0.68, 0.19) * pow(max(0.0, thinkPhase), 1.6) * wT;',
-  '  float thinkCore = exp(-r * r * 3.8) * wT * (0.58 + 0.42 * sin(t * 1.8));',
-  '  float spkA = 0.5 + 0.5 * sin(r * 7.6 - t * 5.0);',
-  '  float spkB = 0.5 + 0.5 * sin(r * 4.4 - t * 3.1 + 1.2);',
-  '  float spkFade = smoothstep(0.98, 0.22, r) * (0.45 + 0.55 * en);',
-  '  float spkSwell = wS * (spkA * 0.62 + spkB * 0.38) * spkFade;',
-  '',
-  '  vec3 col;',
-  '  if (isDark > 0.5) {',
-  '    // DARK THEME - Midnight Sapphire & Liquid Pearl.',
-  '    // Deep velvety indigo-obsidian interior so luminous satin silk floats richly inside glass.',
-  '    vec3 cVoid   = vec3(0.032, 0.048, 0.145);',
-  '    vec3 cNavy   = vec3(0.078, 0.128, 0.365);',
-  '    vec3 cRoyal  = vec3(0.165, 0.290, 0.785);',
-  '    vec3 cSky    = vec3(0.390, 0.610, 1.000);',
-  '    vec3 cIris   = vec3(0.450, 0.410, 0.895);',
-  '    vec3 cIce    = vec3(0.760, 0.860, 1.000);',
-  '    vec3 cPearl  = vec3(0.975, 0.985, 1.000);',
-  '',
-  '    col = mix(cVoid, cNavy, smoothstep(0.0, 0.95, diff * 0.68 + coreGlow * 0.34));',
-  '    col = mix(col, cVoid * 0.88, gDeep * 0.45);',
-  '    col = mix(col, cRoyal, gMain * 0.66);',
-  '    col = mix(col, mix(cRoyal, cIris, 0.60), gIris * 0.44);',
-  '    col += mix(cSky, cIce, 0.36) * gFlow * (0.28 + 0.12 * en);',
-  '    col += mix(cRoyal, cSky, 0.55) * veil * (0.34 + 0.10 * big + 0.10 * en);',
-  '    col += mix(cIris, cIce, 0.45) * veil2 * (0.20 + 0.08 * big);',
-  '    // Subtle clarity boost on small 36px beads so they remain jewel-bright.',
-  '    col = mix(col, cRoyal, tiny * 0.18 * coreGlow);',
-  '    // Physical lower-right caustic glow.',
-  '    col += mix(cRoyal, cSky, 0.55) * causticBack * (0.28 + 0.10 * en);',
-  '    col += cIce * causticSpot * (0.22 + 0.08 * en);',
-  '    // State signatures.',
-  '    col += mix(cSky, cIce, 0.42) * listenLift * 0.72;',
-  '    col += mix(cIris, cIce, 0.68) * listenRing * 0.56;',
-  '    col += mix(cSky, cIce, 0.55) * thinkArcSoft * 0.24;',
-  '    col += cPearl * thinkArc * 0.56;',
-  '    col += mix(cSky, cPearl, 0.42) * thinkCore * 0.26;',
-  '    col += mix(cSky, cPearl, 0.38) * spkSwell * 0.28;',
-  '    // Grazing moonlight Fresnel rim + subtle dichroic sapphire sheen.',
-  '    float lr = smoothstep(-0.28, 0.94, cos(theta + 0.72));',
-  '    vec3 rimTint = mix(vec3(0.42, 0.58, 1.00), vec3(0.76, 0.80, 1.00), smoothstep(-0.5, 0.85, cos(theta + 0.95)));',
-  '    col += rimTint * fres * (0.36 + 0.26 * lr + 0.14 * en);',
-  '    col += cIce * fresWide * 0.08;',
-  '    // Gentle optical tap ripple.',
-  '    col += mix(cIce, cPearl, 0.55) * pRing * 0.32;',
-  '  } else {',
-  '    // LIGHT THEME - Sapphire Crystal.',
-  '    // Deep jewel-clear royal sapphire optical glass with silky cerulean light bodies (never washed-out white).',
-  '    vec3 cAbyss  = vec3(0.038, 0.125, 0.490);',
-  '    vec3 cRoyal  = vec3(0.072, 0.235, 0.785);',
-  '    vec3 cCobalt = vec3(0.140, 0.395, 0.950);',
-  '    vec3 cSky    = vec3(0.365, 0.635, 0.995);',
-  '    vec3 cIris   = vec3(0.385, 0.405, 0.935);',
-  '    vec3 cIce    = vec3(0.745, 0.860, 1.000);',
-  '    vec3 cPearl  = vec3(0.975, 0.988, 1.000);',
-  '',
-  '    col = mix(cAbyss, cRoyal, smoothstep(0.0, 0.52, diff * 0.68 + coreGlow * 0.32));',
-  '    col = mix(col, cCobalt, smoothstep(0.30, 0.96, diff * 0.64 + coreGlow * 0.36));',
-  '    col = mix(col, mix(cAbyss, cRoyal, 0.42), gDeep * 0.44);',
-  '    col = mix(col, cSky, gMain * 0.42);',
-  '    col = mix(col, mix(cCobalt, cIris, 0.58), gIris * 0.32);',
-  '    col = mix(col, cIce, gFlow * (0.20 + 0.06 * en));',
-  '    col += mix(cSky, cIce, 0.46) * veil * (0.22 + 0.07 * big + 0.06 * en);',
-  '    col += mix(cIris, cIce, 0.42) * veil2 * (0.12 + 0.05 * big);',
-  '    // Crisp antipodal caustic inside crystal.',
-  '    col += mix(cSky, cIce, 0.42) * causticBack * (0.22 + 0.06 * en);',
-  '    col += cPearl * causticSpot * (0.16 + 0.04 * en);',
-  '    // State signatures calibrated to keep rich royal-sapphire depth without clipping white.',
-  '    col += mix(cSky, cIce, 0.38) * listenLift * 0.46;',
-  '    col += cPearl * listenRing * 0.46;',
-  '    col += mix(cSky, cIce, 0.48) * thinkArcSoft * 0.20;',
-  '    col += cPearl * thinkArc * 0.54;',
-  '    col += mix(cSky, cPearl, 0.48) * thinkCore * 0.18;',
-  '    col += mix(cSky, vec3(0.96, 0.97, 1.00), 0.38) * spkSwell * 0.20;',
-  '    // Delicate Fresnel lift & subtle dichroic rim.',
-  '    float lr = smoothstep(-0.22, 0.94, cos(theta + 0.72));',
-  '    vec3 disp = mix(vec3(0.32, 0.56, 1.00), vec3(0.66, 0.74, 1.00), smoothstep(-0.55, 0.90, cos(theta + 0.90)));',
-  '    col += disp * fres * (0.26 + 0.20 * lr + 0.12 * en);',
-  '    col += cSky * fresWide * 0.06;',
-  '    // Gentle optical tap ripple.',
-  '    col += mix(cIce, cPearl, 0.60) * pRing * 0.28;',
+  '  float d = 0.0;',
+  '  // 1. Wine drop at the left rim with a long feathered tail toward the upper centre.',
+  '  {',
+  '    float ang = 0.46 + 0.11 * sin(t * 0.071 + 0.4);',
+  '    vec2 c = vec2(-0.58 + 0.05 * sin(t * 0.063 + 1.2), 0.16 + 0.06 * cos(t * 0.057 + 0.5));',
+  '    vec2 v = pw - c;',
+  '    vec2 r = vec2(v.x * cos(ang) - v.y * sin(ang), v.x * sin(ang) + v.y * cos(ang));',
+  '    vec2 rad = vec2(0.47 + 0.04 * sin(t * 0.09 + 1.0), 0.235 + 0.03 * cos(t * 0.08));',
+  '    d += 1.03 * exp(-dot(r / rad, r / rad)) * fuzz;',
+  '  }',
+  '  // 2. Magenta mass hugging the upper-right rim.',
+  '  {',
+  '    float ang = -0.82 + 0.15 * sin(t * 0.083 + 2.0);',
+  '    vec2 c = vec2(0.58 + 0.05 * sin(t * 0.067 + 0.3), 0.53 + 0.05 * cos(t * 0.073 + 1.7));',
+  '    vec2 v = pw - c;',
+  '    vec2 r = vec2(v.x * cos(ang) - v.y * sin(ang), v.x * sin(ang) + v.y * cos(ang));',
+  '    vec2 rad = vec2(0.42 + 0.04 * sin(t * 0.11), 0.30 + 0.03 * cos(t * 0.09 + 0.6));',
+  '    d += 0.78 * exp(-dot(r / rad, r / rad)) * fuzz;',
+  '  }',
+  '  // 3. Hot pink streak sliding down the lower-left rim.',
+  '  {',
+  '    float ang = -1.22 + 0.15 * sin(t * 0.076 + 3.6);',
+  '    vec2 c = vec2(-0.54 + 0.05 * sin(t * 0.061 + 2.9), -0.60 + 0.06 * cos(t * 0.069 + 0.8));',
+  '    vec2 v = pw - c;',
+  '    vec2 r = vec2(v.x * cos(ang) - v.y * sin(ang), v.x * sin(ang) + v.y * cos(ang));',
+  '    vec2 rad = vec2(0.38 + 0.04 * sin(t * 0.10 + 1.4), 0.19 + 0.03 * cos(t * 0.085 + 2.0));',
+  '    d += 0.72 * exp(-dot(r / rad, r / rad)) * fuzz;',
+  '  }',
+  '  // 4. Soft lavender wash over the upper-left shoulder.',
+  '  {',
+  '    float ang = 0.35 + 0.20 * sin(t * 0.059 + 4.2);',
+  '    vec2 c = vec2(-0.10 + 0.12 * sin(t * 0.055 + 2.0), 0.60 + 0.10 * cos(t * 0.051 + 3.1));',
+  '    vec2 v = pw - c;',
+  '    vec2 r = vec2(v.x * cos(ang) - v.y * sin(ang), v.x * sin(ang) + v.y * cos(ang));',
+  '    vec2 rad = vec2(0.54 + 0.05 * sin(t * 0.08 + 1.1), 0.30 + 0.04 * cos(t * 0.07 + 0.3));',
+  '    d += 0.20 * exp(-dot(r / rad, r / rad)) * (0.7 + 0.3 * fuzz);',
+  '  }',
+  '  // 5. Faint rose veil drifting through the lower centre-right.',
+  '  {',
+  '    float ang = 0.25 + 0.24 * sin(t * 0.064 + 5.2);',
+  '    vec2 c = vec2(0.30 + 0.14 * sin(t * 0.054 + 2.6), -0.32 + 0.12 * cos(t * 0.049 + 3.8));',
+  '    vec2 v = pw - c;',
+  '    vec2 r = vec2(v.x * cos(ang) - v.y * sin(ang), v.x * sin(ang) + v.y * cos(ang));',
+  '    vec2 rad = vec2(0.52 + 0.05 * sin(t * 0.085 + 0.9), 0.38 + 0.04 * cos(t * 0.066 + 2.1));',
+  '    d += 0.22 * exp(-dot(r / rad, r / rad)) * (0.7 + 0.3 * fuzz);',
   '  }',
   '',
-  '  // Curved watch-crystal studio softbox reflection (clean, soft, never a hard sticker swoosh).',
-  '  vec2 hp = q - vec2(-0.33 + 0.065 * ptr.x, 0.39 - 0.055 * ptr.y);',
-  '  float ha = -0.58 + 0.13 * ptr.x;',
-  '  vec2 hr = vec2(hp.x * cos(ha) - hp.y * sin(ha), hp.x * sin(ha) + hp.y * cos(ha));',
-  '  hr.y += 0.46 * hr.x * hr.x;',
-  '  float sx = hr.x / (0.16 + 0.015 * big);',
-  '  float sy = hr.y / (0.048 + 0.010 * big);',
-  '  float sx2 = hr.x / 0.32;',
-  '  float sy2 = hr.y / 0.16;',
-  '  float specSoft = exp(-(sx2 * sx2 + sy2 * sy2));',
-  '  float specCore = exp(-(sx * sx + sy * sy));',
-  '  float specMask = 1.0 - 0.48 * wM;',
-  '  col += vec3(0.88, 0.94, 1.00) * specSoft * (isDark > 0.5 ? 0.16 : 0.20) * specMask;',
-  '  col += vec3(1.00, 1.00, 1.00) * specCore * (isDark > 0.5 ? 0.50 : 0.56) * specMask;',
-  '  col += vec3(0.88, 0.94, 1.00) * pow(max(0.0, ndh), 32.0) * 0.12 * specMask;',
+  '  // Soft satin light veil drifting across the ink (the pale sweeps in the reference).',
+  '  vec2 lc = vec2(-0.10 + 0.26 * sin(t * 0.047 + 0.6), -0.26 + 0.16 * cos(t * 0.041 + 2.2));',
+  '  float la = -0.55 + 0.22 * sin(t * 0.052 + 1.4);',
+  '  vec2 lv = wp - lc;',
+  '  vec2 lr = vec2(lv.x * cos(la) - lv.y * sin(la), lv.x * sin(la) + lv.y * cos(la));',
+  '  vec2 lrad = vec2(0.62 + 0.06 * sin(t * 0.07), 0.23 + 0.03 * cos(t * 0.06 + 1.0));',
+  '  float veil = exp(-dot(lr / lrad, lr / lrad)) * (0.72 + 0.28 * fuzz);',
   '',
-  '  // Muted state: hushed smoked-quartz stillness.',
+  '  // Ink density, pale wash variation and secondary hue field.',
+  '  float ink = d + 0.15 * (vnoise(pw * 2.60 + vec2(3.3, 9.1) + vec2(0.0, t * 0.04)) - 0.5);',
+  '  float wash = fbm2(pw * 0.85 + vec2(5.3, 8.1) + vec2(t * 0.012, -t * 0.008));',
+  '  float hue = fbm2(pw * 1.15 + vec2(7.4, 1.9) - vec2(t * 0.015, 0.0));',
+  '',
+  '  // Speaking breathes soft density waves through the ink.',
+  '  float spkWave = sin(dot(pw, vec2(0.85, 0.55)) * 4.6 - t * 2.3) * 0.5 + 0.5;',
+  '  ink += wS * (0.080 * (spkWave - 0.5)) * (0.45 + 0.55 * en);',
+  '',
+  '  float flowSpd = 1.0;',
+  '',
+  '  vec3 colWarm = mix(warmLight(ink, wash, hue), warmDark(ink, wash, hue), isDark);',
+  '  vec3 colCool = mix(coolLight(ink, wash, hue), coolDark(ink, wash, hue), isDark);',
+  '  vec3 col = mix(colWarm, colCool, wT);',
+  '',
+  '  float rr = min(1.0, dot(q0, q0));',
+  '  float core = exp(-rr * 2.0);',
+  '  vec3 glowC = mix(mix(vec3(0.985, 0.945, 0.925), vec3(1.0, 0.94, 0.955), isDark),',
+  '                    mix(vec3(0.94, 0.96, 0.96), vec3(0.93, 0.97, 1.0), isDark), wT);',
+  '',
+  '  // Satin light veil glides through the clouds.',
+  '  vec3 veilTint = mix(vec3(1.0, 0.975, 0.965), mix(vec3(1.0, 0.84, 0.90), vec3(0.88, 0.96, 1.0), wT), isDark);',
+  '  col = mix(col, veilTint, veil * mix(0.20, 0.08, isDark));',
+  '',
+  '  // Listening: soft luminous bloom swells from the heart with mic energy.',
+  '  col = mix(col, glowC, 0.40 * wL * (0.32 + 0.68 * en) * (0.32 + 0.68 * core));',
+  '  // Speaking: warm rosy light ripples outward on each lilt.',
+  '  float spkGlow = 0.5 + 0.5 * sin(t * 2.15 + 0.4) * sin(t * 0.73 + 1.1);',
+  '  col += glowC * (wS * (0.07 + 0.13 * en) * (0.32 + 0.68 * core) * (0.50 + 0.50 * spkGlow));',
+  '  col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, 1.0 + 0.22 * wS * en);',
+  '  // Thinking: cool focused light gathers at the core.',
+  '  vec3 thinkTint = mix(vec3(0.90, 0.96, 0.99), vec3(0.76, 0.91, 1.0), isDark);',
+  '  col = mix(col, thinkTint, 0.16 * wT * (0.4 + 0.6 * core));',
+  '',
+  '  // One fixed upper-left studio key, soft lower-right seat and quiet edge rounding.',
+  '  vec2 kp = q0 - vec2(-0.40, 0.46);',
+  '  float key = exp(-dot(kp, kp) / 0.62);',
+  '  float shade = smoothstep(-0.35, 0.95, dot(q0, normalize(vec2(0.55, -0.70))));',
+  '  vec3 keyTint = mix(mix(vec3(1.0, 0.955, 0.94), vec3(1.0, 0.88, 0.93), isDark),',
+  '                     mix(vec3(0.93, 0.97, 1.0), vec3(0.82, 0.93, 1.0), isDark), wT);',
+  '  col += keyTint * key * mix(0.050, 0.11, isDark) * (0.75 + 0.25 * en);',
+  '  float edge = smoothstep(0.78, 1.0, pr);',
+  '  col *= 1.0 - edge * mix(0.025, 0.22, isDark);',
+  '  col *= 1.0 - shade * mix(0.022, 0.09, isDark) * (1.0 - 0.4 * key);',
+  '',
+  '  // Gentle tap ripple.',
+  '  vec3 pulseTint = mix(vec3(1.0, 0.93, 0.90), glowC, 0.55);',
+  '  col += pulseTint * pRing * mix(0.11, 0.17, isDark);',
+  '',
+  '  // Muted state: hushed smoky mauve stillness.',
   '  float lum = dot(col, vec3(0.299, 0.587, 0.114));',
-  '  vec3 smoked = vec3(lum) * (isDark > 0.5 ? vec3(0.76, 0.80, 0.88) : vec3(0.88, 0.91, 0.96));',
-  '  col = mix(col, smoked, 0.82 * wM);',
+  '  vec3 smoked = vec3(lum) * mix(vec3(0.93, 0.90, 0.94), vec3(0.78, 0.80, 0.88), isDark);',
+  '  col = mix(col, smoked, 0.80 * wM);',
   '',
-  '  // Crisp hairline optical edge + whisper of chromatic rim kiss.',
-  '  float rimKiss = smoothstep(0.88, 0.99, r) * (1.0 - smoothstep(0.99, 1.0, r));',
-  '  vec3 edgeDark = mix(vec3(0.24, 0.36, 0.76), vec3(0.84, 0.91, 1.00), smoothstep(-0.35, 0.95, cos(theta + 0.72)));',
-  '  vec3 edgeLight = mix(vec3(0.08, 0.22, 0.66), vec3(0.80, 0.90, 1.00), smoothstep(-0.30, 0.95, cos(theta + 0.72)));',
-  '  vec3 edgeCol = mix(edgeLight, edgeDark, isDark);',
-  '  edgeCol = mix(edgeCol, vec3(lum * 0.95), 0.68 * wM);',
-  '  float edgeLine = smoothstep(1.0 - 1.9 * aa, 1.0 - 0.15 * aa, r);',
-  '  col = mix(col, edgeCol, edgeLine * (isDark > 0.5 ? 0.64 : 0.48));',
-  '  col += mix(vec3(0.35, 0.58, 1.00), vec3(0.84, 0.78, 1.00), 0.5 + 0.5 * sin(theta * 2.0 - 0.6)) * rimKiss * 0.11 * (1.0 - 0.65 * wM);',
-  '',
-  '  // Gentle filmic highlight roll-off + anti-banding dither.',
-  '  col = col / (1.0 + 0.10 * col);',
-  '  col += (hash21(gl_FragCoord.xy) - 0.5) * (1.2 / 255.0);',
+  '  // Filmic roll-off and anti-banding dither.',
+  '  col = col / (1.0 + 0.08 * col);',
+  '  col += (hash12(gl_FragCoord.xy + fract(t)) - 0.5) * (1.4 / 255.0);',
   '  col = clamp(col, 0.0, 1.0);',
   '  gl_FragColor = vec4(col * alpha, alpha);',
   '}'
