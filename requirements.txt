@@ -1,5 +1,5 @@
 # Core runtime (in-browser TinyASR ASR + NeuTTS Mini 1 TTS + cloud LLM through Pi)
-numpy==2.4.6
+numpy==2.2.6
 # PostgreSQL schema migrations (Alembic SQL-first multi-tenant revisions)
 alembic==1.20.1
 SQLAlchemy==2.1.10
