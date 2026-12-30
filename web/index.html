@@ -8256,19 +8256,6 @@ html[data-theme="dark"] .side-nav-launcher-current{background:rgba(255,255,255,.
 }
 .tools-back-btn:hover{background:var(--soft);border-color:var(--ink);transform:translateY(-1px)}
 .tools-back-btn svg{width:14px;height:14px;display:block}
-.tools-filters{
-  display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 30px;
-}
-.tools-filter-btn{
-  display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;
-  border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);
-  font:inherit;font-size:12.5px;font-weight:550;cursor:pointer;
-  transition:background-color .14s ease,border-color .14s ease,color .14s ease;
-}
-.tools-filter-btn:hover{background:var(--soft);color:var(--ink);border-color:var(--line-strong)}
-.tools-filter-btn.is-active{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-html[data-theme="dark"] .tools-filter-btn.is-active{background:#f2f2ef;border-color:#f2f2ef;color:#14161b}
-.tools-filter-count{font-size:11px;opacity:.68;font-variant-numeric:tabular-nums}
 .tools-sections{display:flex;flex-direction:column;gap:38px}
 .tools-section{display:flex;flex-direction:column;gap:14px;min-width:0}
 .tools-section[hidden]{display:none!important}
@@ -9022,7 +9009,7 @@ html[data-theme="dark"] body[data-state="thinking"] .wave::before{background:rad
     <button id="reviewOpenBtn" class="review-open-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="reviewOverlay" aria-label="Open review room" title="Review room">
       <span class="sidebar-mini-art" aria-hidden="true"><img src="/site/assets/tools/review.webp" alt="" width="560" height="420" decoding="async"></span>
       <span class="review-open-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 1 1 2.2 5.3"/><path d="M4.2 17.2v-4.6h4.6"/><path d="M9 12.2l2.1 2.1 4-4.4"/></svg></span>
-      <span class="review-open-label">Review</span>
+      <span class="review-open-label">Review before you forget</span>
       <span id="reviewDueBadge" class="review-due-badge" hidden>0</span>
     </button>
     <button id="filesOpenBtn" class="review-open-btn files-open-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="filesOverlay" aria-label="Open files and uploads" title="Files and uploads">
@@ -18532,11 +18519,6 @@ function renderReviewRoom(body) {
   } else {
     card.appendChild(wsNode('h3', 'review-question', item.prompt || 'Quick check'));
     const list = wsNode('div', 'review-options'), options = Array.isArray(item.options) ? item.options.slice(0, 4) : [], res = st.result;
-    if (!res && window.ZivoRemedy && typeof ZivoRemedy.buildConfidenceRow === 'function') {
-      const confRow = ZivoRemedy.buildConfidenceRow({ value: st.confidence, extraClass: 'review-conf', onChange: function (v) { st.confidence = v; } });
-      if (st.submitting) confRow.lock(st.confidence);
-      card.appendChild(confRow.el);
-    }
     const letters = 'ABCD';
     options.forEach(function (text, i) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'review-option'; b.dataset.option = String(i);
@@ -18896,6 +18878,11 @@ function getCmdkItems() {
     ] : []),
     { id: 'action-sidebar', group: 'Actions', title: 'Toggle sidebar', hint: 'Collapse or open chat history', keys: ['⌘', '\\'], icon: 'sidebar', run: function() { toggleSidebar(); } },
     { id: 'action-focus', group: 'Actions', title: 'Focus message box', hint: 'Jump to the Tutor composer', keys: ['⌘', '/'], icon: 'focus', run: function() { focusComposer(); } },
+    { id: 'action-check-ai', group: 'Actions', title: 'Check the AI', hint: 'Verify a claim, calculation, chart, policy, code snippet or agent trace', icon: 'shield', run: function() { if (window.ZivoAgiVerify && typeof ZivoAgiVerify.open === 'function') ZivoAgiVerify.open('verify'); } },
+    { id: 'action-proofs', group: 'Actions', title: 'Signed proofs', hint: 'See verified understanding proofs and the attempt hash chain', icon: 'target', run: function() { if (window.ZivoAgiVerify && typeof ZivoAgiVerify.open === 'function') ZivoAgiVerify.open('proofs'); } },
+    { id: 'action-all-tools', group: 'Actions', title: 'All tools', hint: 'Open every Zivo workspace and tool in one place', icon: 'explore', run: function() { navigatePage('tools'); } },
+    { id: 'action-saved', group: 'Actions', title: 'Saved excerpts', hint: 'Open your saved notebook and highlights', icon: 'library', run: function() { if (typeof openSavedOverlay === 'function') openSavedOverlay(); } },
+    { id: 'action-files', group: 'Actions', title: 'Files and uploads', hint: 'See uploaded files, sources and background imports', icon: 'sources', run: function() { if (typeof openFilesTracker === 'function') openFilesTracker(); } },
     { id: 'action-review-room', group: 'Actions', title: 'Open review room', hint: 'Mixed spaced review of due quick checks and flashcards', icon: 'target', run: function() { openReviewOverlay('review'); } },
     { id: 'action-continue-studying', group: 'Actions', title: 'Continue studying', hint: 'Reopen your most recent chat and keep going', icon: 'tutor', run: function() { if (Array.isArray(historySessions) && historySessions.length) openHistorySession(historySessions[0].id); else navigatePage('today'); } },
     { id: 'action-weak-spots', group: 'Actions', title: 'Review weak spots', hint: 'Practice wobbly and leech items from your ledger', icon: 'target', run: function() { if (typeof openWeakReview === 'function') openWeakReview(); } },
@@ -28547,11 +28534,9 @@ if (initHistoryHash) {
     if (b.dataset && b.dataset.pageLink) all[b.dataset.pageLink] = b;
   });
   var sections = [
-    { id: 'workspace', label: 'Workspace', pages: ['tutor', 'today', 'review', 'library', 'notes', 'audiobooks', 'diagrams', 'numbers', 'practice', 'progress', 'jobs'] },
-    { id: 'study', label: 'Study tools', pages: ['explore', 'sources', 'plan', 'vocabulary'] },
-    { id: 'tools', label: 'Tools', pages: ['fileshare'] },
-    { id: 'coaches', label: 'Coaches', pages: ['writing', 'speaking'] },
-    { id: 'account', label: 'Account', pages: ['profile', 'account', 'settings', 'help', 'shortcuts'] }
+    { id: 'study', label: 'Study', pages: ['tutor', 'today', 'explore', 'review', 'library', 'notes', 'audiobooks', 'diagrams', 'numbers', 'practice', 'plan', 'sources', 'vocabulary', 'progress', 'jobs'] },
+    { id: 'tools', label: 'Tools and coaches', pages: ['fileshare', 'writing', 'speaking'] },
+    { id: 'account', label: 'Account and help', pages: ['profile', 'account', 'settings', 'help', 'shortcuts'] }
   ];
   var toolArt = window.ZIVO_TOOL_ART || {};
   var hints = {
@@ -28613,7 +28598,7 @@ if (initHistoryHash) {
   title.textContent = 'All tools';
   var sub = document.createElement('p');
   sub.className = 'tools-page-sub';
-  sub.textContent = 'Every workspace, study tool, coach and account page, illustrated in one calm place.';
+  sub.textContent = 'Every Zivo tool and workspace in one place.';
   headMain.appendChild(kicker);
   headMain.appendChild(title);
   headMain.appendChild(sub);
@@ -28631,46 +28616,6 @@ if (initHistoryHash) {
   head.appendChild(headRow);
   head.appendChild(backBtn);
   host.appendChild(head);
-
-  // Category filter pills
-  var filterBar = document.createElement('div');
-  filterBar.className = 'tools-filters';
-  filterBar.setAttribute('role', 'tablist');
-  filterBar.setAttribute('aria-label', 'Filter tools');
-  var sectionEls = [];
-  var totalCount = 0;
-  sections.forEach(function (sec) {
-    sec.pages.forEach(function (p) { if (all[p]) totalCount++; });
-  });
-  var filterDefs = [{ id: 'all', label: 'All', count: totalCount }].concat(sections.map(function (sec) {
-    return { id: sec.id, label: sec.label, count: sec.pages.filter(function (p) { return !!all[p]; }).length };
-  }));
-  var filterBtns = [];
-  function applyFilter(id) {
-    filterBtns.forEach(function (b) {
-      var on = b.dataset.filter === id;
-      b.classList.toggle('is-active', on);
-      b.setAttribute('aria-selected', on ? 'true' : 'false');
-    });
-    sectionEls.forEach(function (el) {
-      el.hidden = (id !== 'all' && el.dataset.secId !== id);
-    });
-  }
-  filterDefs.forEach(function (f, i) {
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'tools-filter-btn' + (i === 0 ? ' is-active' : '');
-    b.dataset.filter = f.id;
-    b.setAttribute('role', 'tab');
-    b.setAttribute('aria-selected', i === 0 ? 'true' : 'false');
-    var lbl = document.createElement('span'); lbl.textContent = f.label;
-    var cnt = document.createElement('span'); cnt.className = 'tools-filter-count'; cnt.textContent = String(f.count);
-    b.appendChild(lbl); b.appendChild(cnt);
-    b.addEventListener('click', function () { applyFilter(f.id); });
-    filterBar.appendChild(b);
-    filterBtns.push(b);
-  });
-  host.appendChild(filterBar);
 
   var sectionsWrap = document.createElement('div');
   sectionsWrap.className = 'tools-sections';
@@ -28735,7 +28680,6 @@ if (initHistoryHash) {
       secEl.appendChild(secHead);
       secEl.appendChild(grid);
       sectionsWrap.appendChild(secEl);
-      sectionEls.push(secEl);
     }
   });
   host.appendChild(sectionsWrap);

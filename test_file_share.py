@@ -567,7 +567,7 @@ class FileShareTests(unittest.TestCase):
         root = Path(__file__).resolve().parent
         html = (root / "web" / "index.html").read_text(encoding="utf-8")
         self.assertIn('data-page-link="fileshare" data-href="/file-share"', html)
-        self.assertIn("{ id: 'tools', label: 'Tools', pages: ['fileshare'] }", html)
+        self.assertIn("{ id: 'tools', label: 'Tools and coaches', pages: ['fileshare', 'writing', 'speaking'] }", html)
         self.assertIn("fileshare: 'Anonymous file sharing, 1 GB, 2-hour links'", html)
         self.assertIn("fileshare: '/site/assets/tools/fileshare.svg'", html)
         self.assertIn("title: 'File share'", html)

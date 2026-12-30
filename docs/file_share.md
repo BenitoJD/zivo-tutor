@@ -1,6 +1,6 @@
 # Anonymous file sharing
 
-Public temporary file sharing under **All tools > Tools > File share**.
+Public temporary file sharing under **All tools > Tools and coaches > File share**.
 
 ## What it does
 

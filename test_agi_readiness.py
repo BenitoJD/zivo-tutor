@@ -178,11 +178,16 @@ class DailyLoopSimplificationTests(unittest.TestCase):
         for label in ("Learn", "Check the AI", "Defend out loud", "Review before you forget"):
             self.assertIn(label, js)
         self.assertIn("zavDailyLoop", js)
-        self.assertIn("zivo-focus-loop", js)
-        self.assertIn("#dictationBtn", css)
+        self.assertNotIn("zivo-focus-loop", js)
+        self.assertNotIn("zivo-focus-loop", css)
+        self.assertNotIn("setFocusMode", js)
+        self.assertNotIn("mountReviewLaunchers", js)
+        self.assertIn("#zavDailyLoop #reviewOpenBtn", css)
+        self.assertIn("mountDailyLoopNav", js)
+        self.assertIn("Check answer", js)
+        self.assertIn("Paste text", js)
         self.assertIn("agi_verify.js", loader)
         self.assertIn("agi_verify.css", loader)
-        self.assertIn("mountDailyLoopNav", js)
 
     def test_visual_answer_derives_correctness_from_server_lesson(self):
         lesson = {

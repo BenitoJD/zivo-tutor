@@ -1903,11 +1903,11 @@
     var head = mk('div', 'zivo-modal-head');
     var hleft = mk('div', '');
     hleft.appendChild(mk('div', 'review-kicker', 'Speaking practice'));
-    var title = mk('h2', 'zivo-modal-title', 'Spoken review'); title.id = 'spokenReviewTitle';
+    var title = mk('h2', 'zivo-modal-title', 'Defend out loud'); title.id = 'spokenReviewTitle';
     hleft.appendChild(title);
-    hleft.appendChild(mk('p', 'zivo-modal-sub', 'Listen to the front, say show or reveal, then say again, hard, good or easy and confirm.'));
+    hleft.appendChild(mk('p', 'zivo-modal-sub', 'Listen, then show the answer. Rate yourself by tapping or saying again, hard, good or easy.'));
     head.appendChild(hleft);
-    head.appendChild(mkBtn('Close', 'pg-btn is-sm', function () { closeSpokenReviewOverlay(true); }, { id: 'spokenReviewCloseBtn', ariaLabel: 'Close spoken review' }));
+    head.appendChild(mkBtn('Close', 'pg-btn is-sm', function () { closeSpokenReviewOverlay(true); }, { id: 'spokenReviewCloseBtn', ariaLabel: 'Close Defend out loud' }));
     panel.appendChild(head);
     var controls = mk('div', 'zivo-row');
     var sLabel = mk('label', 'zivo-field', 'Source');
@@ -1946,11 +1946,8 @@
     [['again', 'Again'], ['hard', 'Hard'], ['good', 'Good'], ['easy', 'Easy']].forEach(function (g) {
       grades.appendChild(mkBtn(g[1], 'zivo-grade-btn', function () {
         if (srState.phase !== 'back' || srState.busy) return;
-        srState.pendingConfirm = g[0];
-        srState.pendingGrade = g[0];
-        renderSpokenReview();
-        var c = byId('spokenReviewConfirmBtn'); if (c) { try { c.focus(); } catch (e) {} }
-      }, { id: 'spokenReviewGrade-' + g[0], ariaLabel: 'Rate ' + g[1] + ' and confirm' }));
+        srSendAction({ action: g[0], confirm: true });
+      }, { id: 'spokenReviewGrade-' + g[0], ariaLabel: 'Rate ' + g[1] }));
     });
     card.appendChild(grades);
     panel.appendChild(card);
@@ -2021,7 +2018,7 @@
     var card = byId('spokenReviewCard');
     if (card) card.hidden = !srState.reviewId;
   }
-  function openSpokenReviewOverlay() {
+  function openSpokenReviewOverlay(opts) {
     srEnsureOverlay();
     var ov = byId('spokenReviewOverlay');
     if (!ov) return;
@@ -2030,6 +2027,7 @@
     try { document.body.classList.add('modal-open'); } catch (e) {}
     renderSpokenReview();
     try { var s = byId('spokenReviewSource'); if (s) s.focus({ preventScroll: true }); } catch (e) {}
+    if (opts && opts.autoStart) startSpokenReview();
   }
   function closeSpokenReviewOverlay(refocus) {
     stopSrSpeech();

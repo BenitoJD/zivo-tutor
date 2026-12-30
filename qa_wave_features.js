@@ -872,7 +872,7 @@ function cleanNetFail(s) {
     await rawWait("document.getElementById('spokenReviewOverlay').hidden", 3000);
     const sr2 = await rawEv("({open:!document.getElementById('spokenReviewOverlay').hidden, focus:document.activeElement&&document.activeElement.id, phase:ZivoVoicePipeline.state().spokenReviewPhase})");
     check('Speaking lab opens the Spoken review overlay (dialog, source select, focus on source), starts a due flashcard review with progress and controls, and Escape closes it restoring focus',
-      sr0.open && sr0.title === 'Spoken review' && sr0.focus === 'spokenReviewSource' && sr0.sources.join(',') === 'flashcards,vocab,mixed' && sr0.live &&
+      sr0.open && sr0.title === 'Defend out loud' && sr0.focus === 'spokenReviewSource' && sr0.sources.join(',') === 'flashcards,vocab,mixed' && sr0.live &&
       sr1.front.length > 4 && /\d+ of \d+/.test(sr1.progress) && sr1.showBtn && sr1.input && sr1.phase === 'front' &&
       !sr2.open && sr2.focus === 'zivoSpokenReviewStartBtn',
       JSON.stringify({ sr0, sr1, sr2 }));

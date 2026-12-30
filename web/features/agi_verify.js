@@ -5,13 +5,14 @@
   "use strict";
 
   var state = {
-    tab: "verify",
+    tab: "check",
+    mode: "sample",
     domain: "claim_citation",
     domains: [],
     cards: [],
     cardIdx: 0,
     verdict: "",
-    confidence: "unsure",
+    confidence: "",
     marked: [],
     explanation: "",
     result: null,
@@ -20,7 +21,6 @@
     auditText: "",
     auditSource: "",
     auditResult: null,
-    daily: null,
     error: ""
   };
 
@@ -57,7 +57,7 @@
       class: "zav-overlay",
       role: "dialog",
       "aria-modal": "true",
-      "aria-label": "Check the AI and Signed Proofs",
+      "aria-label": "Check the AI",
       hidden: "hidden"
     });
     overlay.addEventListener("click", function (ev) {
@@ -71,6 +71,7 @@
     state.error = "";
     state.result = null;
     state.verdict = "";
+    state.confidence = "";
     state.marked = [];
     state.explanation = "";
     var p = state.domains.length
@@ -115,19 +116,20 @@
       return;
     }
     state.error = "";
+    var payload = {
+      domain: state.domain,
+      fp: card.fp || "",
+      card_index: state.cardIdx,
+      action: "check",
+      verdict_choice: state.verdict,
+      marked_units: state.marked.slice(),
+      explanation: state.explanation
+    };
+    if (state.confidence) payload.confidence = state.confidence;
     api("/api/learning/verify_check", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        domain: state.domain,
-        fp: card.fp || "",
-        card_index: state.cardIdx,
-        action: "check",
-        verdict_choice: state.verdict,
-        marked_units: state.marked.slice(),
-        explanation: state.explanation,
-        confidence: state.confidence
-      })
+      body: JSON.stringify(payload)
     }).then(function (res) {
       state.result = res;
       render();
@@ -209,24 +211,33 @@
     var ctxEl = renderContext(card);
     if (ctxEl) panel.appendChild(ctxEl);
 
-    (card.units || []).forEach(function (u) {
-      var uid = Number(u.id);
-      var selected = state.marked.indexOf(uid) >= 0;
-      panel.appendChild(el("button", {
-        type: "button",
-        class: "zav-unit",
-        "aria-pressed": selected ? "true" : "false",
-        onclick: function () {
-          var idx = state.marked.indexOf(uid);
-          if (idx >= 0) state.marked.splice(idx, 1);
-          else state.marked.push(uid);
-          render();
-        }
-      }, [
-        el("span", { class: "zav-unit-num", text: String(uid) + "." }),
-        el("span", { text: String(u.text || "") })
+    if (state.result) {
+      var st = state.result.state || {};
+      var oracle = state.result.oracle || {};
+      var fb = el("div", { class: "zav-feedback" }, [
+        el("strong", { text: st.status === "solved" ? "Verified correct. " : ("Not quite (" + (st.reason || "wrong") + "). ") }),
+        el("span", { class: "zav-badge", text: "oracle: " + (oracle.method || "static") }),
+        oracle.reason ? el("p", { class: "zav-muted", text: oracle.reason }) : null,
+        state.result.card && state.result.card.explanation ? el("p", { text: state.result.card.explanation }) : null
+      ]);
+      if (state.result.signed_proof) {
+        var proofLine = el("p", { class: "zav-muted" }, [
+          "Signed proof minted (" + state.result.signed_proof.signing_kid + "). "
+        ]);
+        proofLine.appendChild(el("button", {
+          type: "button",
+          class: "zav-link",
+          text: "View proofs",
+          onclick: function () { open("proofs"); }
+        }));
+        fb.appendChild(proofLine);
+      }
+      panel.appendChild(fb);
+      panel.appendChild(el("div", { class: "zav-row" }, [
+        el("button", { type: "button", class: "zav-btn zav-btn-primary", text: "Next card", onclick: function () { nextCard(); } })
       ]));
-    });
+      return;
+    }
 
     panel.appendChild(el("div", { class: "zav-row" }, [
       el("button", {
@@ -245,13 +256,36 @@
       })
     ]));
 
+    if (state.verdict === "flawed") {
+      panel.appendChild(el("p", { class: "zav-muted", text: "Tap the flawed part(s)." }));
+      (card.units || []).forEach(function (u) {
+        var uid = Number(u.id);
+        var selected = state.marked.indexOf(uid) >= 0;
+        panel.appendChild(el("button", {
+          type: "button",
+          class: "zav-unit",
+          "aria-pressed": selected ? "true" : "false",
+          onclick: function () {
+            var idx = state.marked.indexOf(uid);
+            if (idx >= 0) state.marked.splice(idx, 1);
+            else state.marked.push(uid);
+            render();
+          }
+        }, [
+          el("span", { class: "zav-unit-num", text: String(uid) + "." }),
+          el("span", { text: String(u.text || "") })
+        ]));
+      });
+    }
+
+    panel.appendChild(el("p", { class: "zav-muted", text: "Confidence (optional)" }));
     panel.appendChild(el("div", { class: "zav-row" }, ["sure", "unsure", "guess"].map(function (c) {
       return el("button", {
         type: "button",
         class: "zav-chip",
         "aria-pressed": state.confidence === c ? "true" : "false",
         text: c.charAt(0).toUpperCase() + c.slice(1),
-        onclick: function () { state.confidence = c; render(); }
+        onclick: function () { state.confidence = state.confidence === c ? "" : c; render(); }
       });
     })));
 
@@ -265,37 +299,19 @@
     panel.appendChild(ta);
 
     panel.appendChild(el("div", { class: "zav-row" }, [
-      el("button", { type: "button", class: "zav-btn zav-btn-primary", text: "Check verdict", onclick: submitCheck }),
-      el("button", {
-        type: "button",
-        class: "zav-btn",
-        text: "Next card",
-        onclick: function () {
-          state.cardIdx = (state.cardIdx + 1) % state.cards.length;
-          state.verdict = "";
-          state.marked = [];
-          state.explanation = "";
-          state.result = null;
-          render();
-        }
-      })
+      el("button", { type: "button", class: "zav-btn zav-btn-primary", text: "Check answer", disabled: state.verdict ? null : "disabled", onclick: submitCheck }),
+      el("button", { type: "button", class: "zav-btn", text: "Next card", onclick: function () { nextCard(); } })
     ]));
+  }
 
-    if (state.result) {
-      var st = state.result.state || {};
-      var oracle = state.result.oracle || {};
-      var fb = el("div", { class: "zav-feedback" }, [
-        el("strong", { text: st.status === "solved" ? "Verified correct. " : ("Not quite (" + (st.reason || "wrong") + "). ") }),
-        el("span", { class: "zav-badge", text: "oracle: " + (oracle.method || "static") }),
-        oracle.reason ? el("p", { class: "zav-muted", text: oracle.reason }) : null,
-        state.result.card && state.result.card.explanation ? el("p", { text: state.result.card.explanation }) : null,
-        state.result.signed_proof ? el("p", {
-          class: "zav-muted",
-          text: "Signed proof minted (" + state.result.signed_proof.signing_kid + "). View it in Signed Proofs."
-        }) : null
-      ]);
-      panel.appendChild(fb);
-    }
+  function nextCard() {
+    state.cardIdx = state.cards.length ? ((state.cardIdx + 1) % state.cards.length) : 0;
+    state.verdict = "";
+    state.marked = [];
+    state.explanation = "";
+    state.confidence = "";
+    state.result = null;
+    render();
   }
 
   function renderProofsTab(panel) {
@@ -340,20 +356,6 @@
         ]),
         linkOut
       ]));
-    });
-  }
-
-  function loadDaily() {
-    state.error = "";
-    return Promise.all([
-      api("/api/review/insights").catch(function () { return null; }),
-      api("/api/proofs").catch(function () { return { proofs: [] }; })
-    ]).then(function (res) {
-      state.daily = { insights: res[0], proofs: res[1].proofs || [] };
-      render();
-    }).catch(function (err) {
-      state.error = String(err.message || err);
-      render();
     });
   }
 
@@ -432,45 +434,29 @@
     }
   }
 
-  function renderDailyTab(panel) {
-    var d = state.daily || {};
-    var ins = d.insights || {};
-    var due = (ins.due && ins.due.due_now) || 0;
-    var cal = ins.calibration || {};
-    var proofs = d.proofs || [];
-    var freshCount = proofs.filter(function (p) { return p.freshness && p.freshness.status === "fresh"; }).length;
-    var staleCount = proofs.filter(function (p) { return p.freshness && p.freshness.status === "stale"; }).length;
-    panel.appendChild(el("p", {
-      class: "zav-muted",
-      text: "The one loop frontier chatbots cannot replace: Learn -> Check the AI -> Defend out loud -> Review before you forget."
-    }));
-    var focusOn = document.body.classList.contains("zivo-focus-loop");
-    panel.appendChild(el("div", { class: "zav-row" }, [
+  function renderCheckPanel(panel) {
+    panel.appendChild(el("div", { class: "zav-tabs zav-modes", role: "group", "aria-label": "Check input mode" }, [
       el("button", {
         type: "button",
         class: "zav-chip",
-        "aria-pressed": focusOn ? "true" : "false",
-        text: focusOn ? "Daily loop focus: ON (click to show saved, review and files shortcuts)" : "Enable Daily loop focus (hide saved, review and files shortcuts)",
-        onclick: function () { setFocusMode(!document.body.classList.contains("zivo-focus-loop")); render(); }
+        "aria-pressed": state.mode === "sample" ? "true" : "false",
+        text: "Sample card",
+        onclick: function () {
+          state.mode = "sample";
+          if (!state.cards.length) loadSchemaAndDeck(state.domain);
+          else render();
+        }
+      }),
+      el("button", {
+        type: "button",
+        class: "zav-chip",
+        "aria-pressed": state.mode === "paste" ? "true" : "false",
+        text: "Paste text",
+        onclick: function () { state.mode = "paste"; render(); }
       })
     ]));
-    var steps = [
-      { n: "1", title: "Learn", body: "Ask a question in chat with predict-first checks, hints and a clear visual when it helps.", action: "Open Learn", go: openLearnLoop },
-      { n: "2", title: "Check the AI", body: "Audit code, claims, math, charts, contracts, and agent traces with deterministic checks.", action: "Open Check the AI", go: function () { state.tab = "verify"; loadSchemaAndDeck(state.domain); } },
-      { n: "3", title: "Defend out loud", body: "Say it back in your own words and answer a live viva, with signed server-graded proof when you pass.", action: "Defend out loud", go: openDefendLoop },
-      { n: "4", title: "Review before you forget", body: "Due now: " + due + " | Proofs fresh: " + freshCount + " / stale: " + staleCount +
-        (cal.brier_score !== null && cal.brier_score !== undefined ? (" | Brier: " + cal.brier_score) : ""),
-        action: "Review", go: openReviewLoop }
-    ];
-    steps.forEach(function (s) {
-      panel.appendChild(el("div", { class: "zav-proof-card" }, [
-        el("div", { class: "zav-row" }, [
-          el("strong", { text: s.n + ". " + s.title }),
-          el("button", { type: "button", class: "zav-btn", text: s.action, onclick: s.go })
-        ]),
-        el("p", { class: "zav-muted", text: s.body })
-      ]));
-    });
+    if (state.mode === "paste") renderAuditTab(panel);
+    else renderVerifyTab(panel);
   }
 
   function render() {
@@ -478,56 +464,52 @@
     root.innerHTML = "";
     var panel = el("div", { class: "zav-panel" });
     panel.appendChild(el("div", { class: "zav-head" }, [
-      el("h2", { class: "zav-title", text: "Check the AI & Signed Proofs" }),
+      el("h2", { class: "zav-title", text: "Check the AI" }),
       el("button", { type: "button", class: "zav-btn", text: "Close", onclick: close })
     ]));
     panel.appendChild(el("div", { class: "zav-tabs" }, [
       el("button", {
         type: "button",
         class: "zav-chip",
-        "aria-pressed": state.tab === "verify" ? "true" : "false",
-        text: "Check the AI (6 domains)",
-        onclick: function () { state.tab = "verify"; loadSchemaAndDeck(state.domain); }
-      }),
-      el("button", {
-        type: "button",
-        class: "zav-chip",
-        "aria-pressed": state.tab === "audit" ? "true" : "false",
-        text: "Audit AI output",
-        onclick: function () { state.tab = "audit"; render(); }
-      }),
-      el("button", {
-        type: "button",
-        class: "zav-chip",
-        "aria-pressed": state.tab === "daily" ? "true" : "false",
-        text: "Daily loop",
-        onclick: function () { state.tab = "daily"; loadDaily(); }
+        "aria-pressed": state.tab === "check" ? "true" : "false",
+        text: "Check",
+        onclick: function () {
+          state.tab = "check";
+          if (state.mode === "sample" && !state.cards.length) loadSchemaAndDeck(state.domain);
+          else render();
+        }
       }),
       el("button", {
         type: "button",
         class: "zav-chip",
         "aria-pressed": state.tab === "proofs" ? "true" : "false",
-        text: "Signed Proofs",
+        text: "Proofs",
         onclick: function () { state.tab = "proofs"; loadProofs(); }
       })
     ]));
     if (state.error) {
       panel.appendChild(el("p", { class: "zav-muted", text: state.error }));
     }
-    if (state.tab === "verify") renderVerifyTab(panel);
-    else if (state.tab === "audit") renderAuditTab(panel);
-    else if (state.tab === "daily") renderDailyTab(panel);
-    else renderProofsTab(panel);
+    if (state.tab === "proofs") renderProofsTab(panel);
+    else renderCheckPanel(panel);
     root.appendChild(panel);
   }
 
   function open(tab) {
-    state.tab = (tab === "proofs" || tab === "audit" || tab === "daily") ? tab : "verify";
+    var want = tab || "verify";
+    if (want === "proofs") {
+      state.tab = "proofs";
+    } else if (want === "audit") {
+      state.tab = "check";
+      state.mode = "paste";
+    } else {
+      state.tab = "check";
+      state.mode = "sample";
+    }
     var root = ensureOverlay();
     root.removeAttribute("hidden");
     if (state.tab === "proofs") loadProofs();
-    else if (state.tab === "daily") loadDaily();
-    else if (state.tab === "audit") render();
+    else if (state.mode === "paste") render();
     else loadSchemaAndDeck(state.domain);
   }
 
@@ -565,7 +547,7 @@
     close();
     try {
       if (window.ZivoVoicePipeline && typeof window.ZivoVoicePipeline.openSpokenReview === "function") {
-        window.ZivoVoicePipeline.openSpokenReview();
+        window.ZivoVoicePipeline.openSpokenReview({ autoStart: true });
         return;
       }
     } catch (e) {}
@@ -575,66 +557,44 @@
   function mountDailyLoopNav() {
     var nav = document.getElementById("sideNav");
     if (!nav || document.getElementById("zavDailyLoop")) return;
+    var icons = {
+      learn: '<path d="M4.5 7.2A3.2 3.2 0 0 1 7.7 4h8.6a3.2 3.2 0 0 1 3.2 3.2v5.6a3.2 3.2 0 0 1-3.2 3.2h-3.9l-4.2 3.1V16H7.7a3.2 3.2 0 0 1-3.2-3.2V7.2Z"/><path d="M8.6 8.1h6.8M8.6 11h4.4"/>',
+      check: '<path d="M12 3.6 5.5 6v5.4c0 4 2.7 7.4 6.5 9 3.8-1.6 6.5-5 6.5-9V6L12 3.6Z"/><path d="m9 12 2.1 2.1 4-4.3"/>',
+      defend: '<path d="M4 12v3M8 8v11M12 5v14M16 9v9M20 11v5"/>'
+    };
+    function loopBtn(loop, label, title, aria, onclick) {
+      var icon = el("span", { class: "zav-loop-ico", "aria-hidden": "true" });
+      icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">' + icons[loop] + '</svg>';
+      return el("button", {
+        type: "button",
+        class: "zav-loop-btn",
+        "data-loop": loop,
+        "aria-label": aria,
+        title: title,
+        onclick: onclick
+      }, [icon, el("span", { class: "zav-loop-label", text: label })]);
+    }
     var wrap = el("div", { class: "zav-daily-loop", id: "zavDailyLoop", role: "group", "aria-label": "Daily learning loop" }, [
       el("div", { class: "zav-daily-loop-label", text: "Daily loop" }),
-      el("button", {
-        type: "button", class: "zav-loop-btn", "data-loop": "learn",
-        "aria-label": "Learn: open Tutor", title: "Learn (Alt+L)",
-        text: "Learn", onclick: openLearnLoop
-      }),
-      el("button", {
-        type: "button", class: "zav-loop-btn", "data-loop": "check",
-        "aria-label": "Check the AI", title: "Check the AI (Alt+V)",
-        text: "Check the AI", onclick: function () { open("verify"); }
-      }),
-      el("button", {
-        type: "button", class: "zav-loop-btn", "data-loop": "defend",
-        "aria-label": "Defend out loud", title: "Defend out loud: spoken review and viva",
-        text: "Defend out loud", onclick: openDefendLoop
-      }),
-      el("button", {
-        type: "button", class: "zav-loop-btn", "data-loop": "review",
-        "aria-label": "Review before you forget", title: "Review before you forget",
-        text: "Review before you forget", onclick: openReviewLoop
-      })
+      loopBtn("learn", "Learn", "Learn (Alt+L)", "Learn: open Tutor", openLearnLoop),
+      loopBtn("check", "Check the AI", "Check the AI (Alt+V)", "Check the AI", function () { open("verify"); }),
+      loopBtn("defend", "Defend out loud", "Defend out loud: spoken review and viva", "Defend out loud", openDefendLoop)
     ]);
-    nav.insertBefore(wrap, nav.firstChild);
-  }
-
-  function mountReviewLaunchers() {
-    var reviewBtn = document.querySelector("#reviewOpenBtn");
-    var host = reviewBtn ? reviewBtn.parentElement : null;
-    if (!host || document.querySelector("#zavLaunchVerify")) return;
-    var row = el("div", { class: "zav-side-row" }, [
-      el("button", {
-        id: "zavLaunchVerify",
-        type: "button",
-        class: "zav-side-btn",
-        "aria-label": "Open Check the AI verification studio",
-        title: "Check the AI (Alt+V)",
-        text: "Check the AI",
-        onclick: function () { open("verify"); }
-      }),
-      el("button", {
-        id: "zavLaunchProofs",
-        type: "button",
-        class: "zav-side-btn",
-        "aria-label": "Open Signed proofs",
-        title: "Signed proofs",
-        text: "Proofs",
-        onclick: function () { open("proofs"); }
-      })
-    ]);
-    if (host.parentElement) {
-      host.parentElement.insertBefore(row, host.nextSibling);
+    // Reuse the existing Review button so the due badge, aria state and focus
+    // return handlers stay wired to a single Review entry point.
+    var reviewBtn = document.getElementById("reviewOpenBtn");
+    if (reviewBtn) {
+      reviewBtn.classList.add("zav-loop-btn", "zav-loop-review");
+      reviewBtn.setAttribute("data-loop", "review");
+      wrap.appendChild(reviewBtn);
     } else {
-      host.appendChild(row);
+      wrap.appendChild(loopBtn("review", "Review before you forget", "Review before you forget", "Review before you forget", openReviewLoop));
     }
+    nav.insertBefore(wrap, nav.firstChild);
   }
 
   function mountLoops() {
     mountDailyLoopNav();
-    mountReviewLaunchers();
   }
 
   if (document.readyState === "loading") {
@@ -643,21 +603,5 @@
     mountLoops();
   }
 
-  function setFocusMode(enabled) {
-    var on = !!enabled;
-    document.body.classList.toggle("zivo-focus-loop", on);
-    try { localStorage.setItem("zivo-focus-loop", on ? "1" : "0"); } catch (e) {}
-    return on;
-  }
-
-  try {
-    var loopPref = localStorage.getItem("zivo-focus-loop");
-    if ((loopPref === null || loopPref === "1") && document.body) {
-      document.body.classList.add("zivo-focus-loop");
-    }
-  } catch (e) {
-    if (document.body) document.body.classList.add("zivo-focus-loop");
-  }
-
-  window.ZivoAgiVerify = { open: open, close: close, isOpen: isOpen, mountReviewLaunchers: mountReviewLaunchers, mountDailyLoopNav: mountDailyLoopNav, setFocusMode: setFocusMode };
+  window.ZivoAgiVerify = { open: open, close: close, isOpen: isOpen, mountDailyLoopNav: mountDailyLoopNav };
 })();

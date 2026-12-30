@@ -334,7 +334,7 @@ const XSS_FC = { type: 'flashcards', title: '<img src=x onerror=window.__x=6> de
         bodyClass: document.body.classList.contains('review-open'), bodyOverflow: getComputedStyle(document.body).overflowY, bodyPage: document.body.dataset.page || '',
         activeId: document.activeElement ? (document.activeElement.id || document.activeElement.tagName) : '', activeInPanel: !!(panel && document.activeElement && panel.contains(document.activeElement)),
         expanded: btn ? btn.getAttribute('aria-expanded') : null, btnLabel: btn ? btn.getAttribute('aria-label') : null, btnTitle: btn ? btn.title : null, btnHasDue: btn ? btn.classList.contains('has-due') : null,
-        badgeHidden: badge ? badge.hidden : null, badgeText: badge ? badge.textContent : null, btnRect: rr(btn), ncRect: rr(nc), sideRect: rr(side), sideTransform: side ? getComputedStyle(side).transform : null,
+        badgeHidden: badge ? badge.hidden : null, badgeText: badge ? badge.textContent : null, btnRect: rr(btn), btnInLoop: !!(btn && btn.closest('#zavDailyLoop')), ncRect: rr(nc), sideRect: rr(side), sideTransform: side ? getComputedStyle(side).transform : null,
         counts: txt(q('#reviewCounts')), vw: innerWidth, vh: innerHeight, sw: document.documentElement.scrollWidth, theme: document.documentElement.getAttribute('data-theme') || '',
         open: !!(window.ZivoReview && ZivoReview.isOpen()), activePageLink: (q('.side-nav-item.is-active') || { dataset: {} }).dataset.pageLink || '',
         st: st ? { tab: st.tab, loading: st.loading, error: st.error, mode: st.mode, items: st.items, index: st.index, finished: st.finished, revealed: st.revealed, summary: st.summary || null, hasMastery: !!st.mastery, masteryLoading: !!st.masteryLoading, masteryError: st.masteryError || '' } : null,
@@ -442,10 +442,10 @@ const XSS_FC = { type: 'flashcards', title: '<img src=x onerror=window.__x=6> de
     const badgeReady = await waitFor("(() => { const b = document.getElementById('reviewDueBadge'); return b && !b.hidden && b.textContent === " + JSON.stringify(String(sPre.due_now)) + "; })()", 5000);
     const ph = await overlaySnap();
     const expectStrong = sPre.mastered + sPre.familiar;
-    check('sidebar Review button sits beside New chat and the badge shows the server due count (' + sPre.due_now + ')',
-      badgeReady && ph.overlayHidden === true && ph.open === false && ph.btnRect && ph.ncRect && ph.btnRect.w >= 40 && ph.btnRect.h >= 36 && Math.abs(ph.btnRect.t - ph.ncRect.t) <= 6 && ph.btnRect.l >= ph.ncRect.r - 1 && (ph.btnRect.l - ph.ncRect.r) <= 16 &&
+    check('daily-loop Review row carries the due badge and shows the server due count (' + sPre.due_now + ')',
+      badgeReady && ph.overlayHidden === true && ph.open === false && ph.btnRect && ph.btnInLoop && ph.btnRect.w >= 120 && ph.btnRect.h >= 30 &&
       ph.sideRect.w > 200 && ph.sideRect.l >= -1 && ph.sideTransform === 'none' && ph.badgeHidden === false && ph.badgeText === String(sPre.due_now) && ph.btnHasDue === true && ph.btnLabel === ('Open review room: ' + sPre.due_now + ' due') && ph.btnTitle === (sPre.due_now + ' due for review') && sPre.due_now === seedCount0 && seedCount0 === 7,
-      J({ due: sPre.due_now, seedCount0, badge: ph.badgeText, badgeHidden: ph.badgeHidden, btn: ph.btnRect, nc: ph.ncRect, side: ph.sideRect, transform: ph.sideTransform, aria: ph.btnLabel }));
+      J({ due: sPre.due_now, seedCount0, badge: ph.badgeText, badgeHidden: ph.badgeHidden, btn: ph.btnRect, inLoop: ph.btnInLoop, nc: ph.ncRect, side: ph.sideRect, transform: ph.sideTransform, aria: ph.btnLabel }));
     await shot('01-home-light-1440');
 
     // ── 2. Open overlay via button: a11y, focus, body lock, geometry ──────

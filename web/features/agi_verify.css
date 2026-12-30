@@ -50,6 +50,21 @@
   border-color: var(--accent, #2463eb);
   color: #ffffff;
 }
+.zav-btn[disabled] { opacity: 0.5; cursor: not-allowed; }
+.zav-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--accent, #2463eb);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.zav-modes {
+  margin: 4px 0 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border, #e4e7ec);
+}
 .zav-context {
   border: 1px solid var(--border, #e4e7ec);
   border-radius: 12px;
@@ -57,6 +72,10 @@
   margin: 10px 0;
   font-size: 13px;
   background: var(--canvas, #f6f7f9);
+}
+html[data-theme="dark"] .zav-context {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
 }
 .zav-unit {
   display: flex;
@@ -119,71 +138,262 @@
 }
 .zav-muted { color: var(--muted, #566176); font-size: 12.5px; }
 .zav-code { font-family: ui-monospace, SFMono-Regular, monospace; font-size: 12px; }
-.zav-side-row {
-  display: flex;
-  gap: 6px;
-  padding: 4px 10px 6px;
-}
-.zav-side-btn {
-  flex: 1 1 0;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  padding: 6px 8px;
-  border-radius: 10px;
-  border: 1px solid var(--border, #e4e7ec);
-  background: transparent;
-  color: var(--ink, #101828);
-  cursor: pointer;
-  white-space: nowrap;
-}
-.zav-side-btn:hover {
-  border-color: var(--accent, #2463eb);
-  color: var(--accent, #2463eb);
-}
-body.zivo-focus-loop #writingBtn,
-body.zivo-focus-loop #dictationBtn,
-body.zivo-focus-loop #jobsBtn,
-body.zivo-focus-loop .history-new-wrap #savedOpenBtn,
-body.zivo-focus-loop .history-new-wrap #reviewOpenBtn,
-body.zivo-focus-loop .history-new-wrap #filesOpenBtn {
-  display: none !important;
-}
-body.zivo-focus-loop .history-new-wrap {
-  grid-template-columns: 1fr !important;
-}
-/* The All tools launcher stays visible in Daily loop focus so the tools gallery is always one click away. */
 
 .zav-daily-loop {
   display: grid;
-  gap: 5px;
-  padding: 6px 10px 8px;
+  gap: 1px;
+  padding: 0 0 8px;
 }
 .zav-daily-loop-label {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted, #566176);
+  padding: 10px 10px 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  color: var(--faint, #8a93a6);
 }
 .zav-loop-btn {
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 650;
-  text-align: left;
-  padding: 7px 10px;
-  border-radius: 10px;
-  border: 1px solid var(--border, #d0d5dd);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 34px;
+  min-width: 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
   background: transparent;
-  color: var(--ink, #101828);
+  color: var(--muted, #566176);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  line-height: 1.2;
+  text-align: left;
   cursor: pointer;
 }
 .zav-loop-btn:hover {
-  border-color: var(--accent, #2463eb);
-  color: var(--accent, #2463eb);
+  background: var(--soft, #f2f3f5);
+  color: var(--ink, #101828);
 }
-.zav-loop-btn[data-loop="learn"] {
-  background: var(--accent, #2463eb);
-  border-color: var(--accent, #2463eb);
-  color: #ffffff;
+.zav-loop-btn:focus-visible {
+  outline: 2px solid var(--ink, #101828);
+  outline-offset: -2px;
+}
+.zav-loop-ico {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  color: currentColor;
+}
+.zav-loop-ico svg {
+  display: block;
+  width: 17px;
+  height: 17px;
+}
+.zav-loop-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The single Review button moves into the Daily loop row; keep its markup
+   and behavior intact while matching the compact sidebar rows. */
+#zavDailyLoop #reviewOpenBtn.review-open-btn {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 9px !important;
+  width: 100% !important;
+  height: 34px !important;
+  min-height: 0 !important;
+  padding: 0 10px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: var(--muted, #566176) !important;
+  font: inherit !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.005em !important;
+  line-height: 1.2 !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  text-align: left !important;
+}
+#zavDailyLoop #reviewOpenBtn.review-open-btn:hover {
+  background: var(--soft, #f2f3f5) !important;
+  color: var(--ink, #101828) !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+#zavDailyLoop #reviewOpenBtn .sidebar-mini-art { display: none !important; }
+#zavDailyLoop #reviewOpenBtn .review-open-ico {
+  display: grid !important;
+  place-items: center !important;
+  width: 18px !important;
+  height: 18px !important;
+  flex: 0 0 18px !important;
+  color: currentColor !important;
+  opacity: 1 !important;
+}
+#zavDailyLoop #reviewOpenBtn .review-open-ico svg {
+  width: 17px !important;
+  height: 17px !important;
+  stroke-width: 1.65 !important;
+}
+#zavDailyLoop #reviewOpenBtn .review-open-label {
+  display: block !important;
+  flex: 1 1 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  text-align: left !important;
+  font-size: 13px !important;
+  font-weight: inherit !important;
+  line-height: 1.2 !important;
+  color: inherit !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+#zavDailyLoop #reviewOpenBtn #reviewDueBadge {
+  position: static !important;
+  flex: 0 0 auto !important;
+  margin-left: auto !important;
+  min-width: 18px !important;
+  height: 18px !important;
+  padding: 0 5px !important;
+  border-radius: 999px !important;
+  background: #fb5b34 !important;
+  color: #ffffff !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  box-shadow: none !important;
+}
+#zavDailyLoop #reviewOpenBtn #reviewDueBadge[hidden] { display: none !important; }
+
+/* Saved and Files stay one click away as quiet rows under the loop. */
+.history-new-wrap {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 1px 3px !important;
+  padding: 2px 8px 6px !important;
+}
+.history-new-wrap .review-open-btn {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 9px !important;
+  width: 100% !important;
+  height: 34px !important;
+  min-height: 0 !important;
+  padding: 0 10px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: var(--muted, #566176) !important;
+  font: inherit !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.005em !important;
+  line-height: 1.2 !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+}
+.history-new-wrap .review-open-btn:hover {
+  background: var(--soft, #f2f3f5) !important;
+  border: 0 !important;
+  color: var(--ink, #101828) !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+.history-new-wrap .review-open-btn .sidebar-mini-art { display: none !important; }
+.history-new-wrap .review-open-btn .saved-open-ico {
+  display: grid !important;
+  place-items: center !important;
+  width: 18px !important;
+  height: 18px !important;
+  flex: 0 0 18px !important;
+  color: currentColor !important;
+  opacity: 1 !important;
+}
+.history-new-wrap .review-open-btn .saved-open-ico svg {
+  width: 16px !important;
+  height: 16px !important;
+  stroke-width: 1.65 !important;
+}
+.history-new-wrap .review-open-label {
+  display: block !important;
+  flex: 1 1 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  text-align: left !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: 1.2 !important;
+  color: inherit !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+.history-new-wrap .review-due-badge {
+  position: static !important;
+  flex: 0 0 auto !important;
+  margin-left: auto !important;
+  min-width: 18px !important;
+  height: 18px !important;
+  padding: 0 5px !important;
+  border-radius: 999px !important;
+  background: var(--ink, #101828) !important;
+  color: var(--bg, #ffffff) !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  box-shadow: none !important;
+}
+.history-new-wrap .review-due-badge[hidden] { display: none !important; }
+
+/* All tools gallery: compact grouped directory without filter pills. */
+#pageTools {
+  max-width: 1080px !important;
+  padding: clamp(20px, 3vw, 34px) clamp(16px, 2.6vw, 32px) 80px !important;
+}
+#pageTools .tools-page-head {
+  padding-bottom: 16px;
+  margin-bottom: 18px;
+  align-items: center;
+}
+#pageTools .tools-page-head-row { gap: 14px; }
+#pageTools .tools-page-art { flex: 0 0 84px; width: 84px; height: 63px; border-radius: 12px; }
+#pageTools .tools-page-title { font-size: clamp(1.8rem, 3vw, 2.35rem); }
+#pageTools .tools-page-sub { margin-top: 6px; font-size: 13.5px; }
+#pageTools .tools-sections { gap: 24px; }
+#pageTools .tools-section { gap: 10px; }
+#pageTools .tools-grid {
+  grid-template-columns: repeat(auto-fill, minmax(178px, 1fr));
+  gap: 10px;
+}
+#pageTools .side-nav-item {
+  padding: 7px 7px 9px !important;
+  border-radius: 13px !important;
+}
+#pageTools .side-nav-art {
+  aspect-ratio: 16 / 9;
+  margin-bottom: 7px;
+  border-radius: 8px;
+}
+#pageTools .side-nav-meta { gap: 1px; padding: 0 3px; }
+#pageTools .side-nav-label { font-size: 13px !important; }
+#pageTools .side-nav-hint { font-size: 11.5px; line-height: 1.3; }
+@media (max-width: 680px) {
+  #pageTools { padding: 18px 12px 92px !important; }
+  #pageTools .tools-page-art { flex-basis: 60px; width: 60px; height: 45px; border-radius: 10px; }
+  #pageTools .tools-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 }

@@ -172,7 +172,7 @@ Optional `[[LESSON]]{...}[[/LESSON]]` JSON at the end of a tutor reply, validate
 - **One default action surface:** the 20 core actions above cover Learn, Check the AI, Defend out loud, and Review. Extended quiz, planner, classroom, postcard, swap, visual-bank, and capture handlers are opt-in tooling rather than the default product surface.
 - **One job runtime:** production work runs on the ETA workers (IO/CPU/scheduler). `job_service` submits native ETA executions/DAGs and exposes the public job status/cancel API; there is no local in-process job worker or legacy tenant `jobs` table.
 - **One voice seam:** ASR/TTS capabilities and adapters flow through `speech_adapters.DEFAULT_SPEECH_ROUTER` over `cloud_speech`, with a single cache key that includes model and instruct style.
-- **One daily loop UI:** the sidebar exposes Learn, Check the AI, Defend out loud, and Review before you forget; all other workspaces stay under All tools.
+- **One daily loop UI:** the sidebar exposes a compact always-visible Learn, Check the AI, Defend out loud, and Review before you forget group (Review is the single `#reviewOpenBtn` row with the due badge), plus New chat, Saved, Files and All tools; there is no hidden Daily loop focus mode and no duplicate sidebar launchers. All other workspaces stay in the grouped All tools gallery (no filter pills).
 - **Server-derived correctness:** `visual_answer` ignores client-supplied `correct` and derives correctness from the stored server lesson; verified proof minting is server-only.
 
 Every LLM-backed action calls the isolated learning coach with a strict JSON prompt and merges a deterministic local fallback; a missing Pi key or Pi error never breaks an action.
