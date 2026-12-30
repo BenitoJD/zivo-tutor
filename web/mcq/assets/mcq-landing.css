@@ -131,7 +131,7 @@ html[data-theme="dark"] .m-glyph-moon { display: block; }
 
 /* Sample question */
 .m-demo {
-  min-width: 0; background: var(--card); border: 1px solid var(--rule); border-top: 4px solid var(--ink);
+  min-width: 0; background: var(--card); border: 1px solid var(--rule);
   border-radius: 22px; padding: 17px 19px 15px; display: flex; flex-direction: column; gap: 13px;
   scroll-margin-top: 90px;
 }
@@ -259,7 +259,7 @@ html[data-theme="dark"] .m-glyph-moon { display: block; }
 .m-library-side { min-width: 0; }
 .m-lib-card {
   max-width: 560px; margin-left: auto; padding: 21px 22px 17px; display: flex; flex-direction: column; gap: 11px;
-  background: var(--card); border: 1px solid var(--rule); border-top: 4px solid var(--ink); border-radius: 22px;
+  background: var(--card); border: 1px solid var(--rule); border-radius: 22px;
   transform: rotate(-.7deg);
 }
 .m-lib-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 11px; border-bottom: 1px solid var(--rule); }
