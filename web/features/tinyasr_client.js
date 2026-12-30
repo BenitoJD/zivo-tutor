@@ -66,6 +66,7 @@
         var fr = new FileReader();
         fr.onload = function () { resolve(fr.result); };
         fr.onerror = function () { reject(fr.error || new Error('Could not read that recording.')); };
+        fr.onabort = function () { reject(fr.error || new Error('Could not read that recording.')); };
         fr.readAsArrayBuffer(blob);
       } catch (e) { reject(e); }
     });
@@ -102,19 +103,31 @@
 
   function decodeBlobToPcm(blob) {
     return new Promise(function (resolve, reject) {
+      if (!blob) { reject(new Error('No audio to transcribe.')); return; }
+      if (typeof blob.size === 'number' && blob.size === 0) { reject(new Error('No audio to transcribe.')); return; }
       var Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) { reject(new Error('Audio decoding is not supported in this browser.')); return; }
       var ctx;
       try { ctx = new Ctx(); } catch (e) { reject(e); return; }
       var settled = false;
+      function closeCtx() {
+        try {
+          var cp = ctx.close();
+          if (cp && typeof cp.catch === 'function') cp.catch(function () {});
+        } catch (e) {}
+      }
       function done(buf) {
         if (settled) return; settled = true;
-        try { ctx.close(); } catch (e) {}
-        try { resolve(resampleBufferTo16k(buf)); } catch (e) { reject(new Error('Could not decode that recording.')); }
+        closeCtx();
+        try {
+          var pcm = resampleBufferTo16k(buf);
+          if (!pcm || !pcm.length) reject(new Error('No audio to transcribe.'));
+          else resolve(pcm);
+        } catch (e) { reject(new Error('Could not decode that recording.')); }
       }
       function fail() {
         if (settled) return; settled = true;
-        try { ctx.close(); } catch (e) {}
+        closeCtx();
         reject(new Error('Could not decode that recording.'));
       }
       try {
@@ -148,41 +161,62 @@
     var self = this;
     if (this.ready) return this.ready;
     if (!supported()) return Promise.reject(new Error('On-device speech recognition is not supported in this browser.'));
-    this.ready = new Promise(function (resolve, reject) {
+    var ready = new Promise(function (resolve, reject) {
       self._readyResolve = resolve;
       self._readyReject = reject;
     });
-    this.ready.catch(function () {});
+    this.ready = ready;
+    ready.catch(function () {});
     try {
-      this.worker = new Worker('/features/tinyasr_worker.js');
-      this.worker.onmessage = function (ev) { self._onMessage(ev.data || {}); };
-      this.worker.onerror = function (ev) {
+      var worker = new Worker('/features/tinyasr_worker.js');
+      this.worker = worker;
+      worker.onmessage = function (ev) { self._onMessage(ev.data || {}); };
+      worker.onerror = function (ev) {
+        if (ev && typeof ev.preventDefault === 'function') { try { ev.preventDefault(); } catch (e) {} }
         var err = new Error('On-device speech worker failed' + (ev && ev.message ? ': ' + ev.message : ''));
         self._failAll(err);
       };
-      this.worker.postMessage({ type: 'init' });
+      worker.onmessageerror = function () {
+        self._failAll(new Error('On-device speech worker sent an unreadable message.'));
+      };
+      worker.postMessage({ type: 'init' });
     } catch (e) {
       this._failAll(e);
     }
-    return this.ready;
+    return ready;
   };
 
   Engine.prototype._failAll = function (err) {
     this._lastError = err;
-    if (this._readyReject) {
-      var rej = this._readyReject;
-      this._readyReject = null;
-      this._readyResolve = null;
-      try { rej(err); } catch (e) {}
-      return;
+    var oldWorker = this.worker;
+    var readyReject = this._readyReject;
+    var live = this.live;
+    var startWait = this.startWait, finishWait = this.finishWait;
+    var fileWait = this.fileWait, loading = this.loading;
+    // Drop every reference to the failed worker so the next call starts cleanly.
+    this.worker = null;
+    this.ready = null;
+    this._readyResolve = null;
+    this._readyReject = null;
+    this.loaded = {};
+    this.loading = {};
+    this.progress = {};
+    this.startWait = {};
+    this.finishWait = {};
+    this.fileWait = {};
+    this.live = null;
+    if (oldWorker) {
+      try { oldWorker.onmessage = null; oldWorker.onerror = null; oldWorker.onmessageerror = null; } catch (e) {}
+      try { oldWorker.terminate(); } catch (e) {}
     }
+    if (live) { live.closed = true; live._ended = true; }
     var k;
-    for (k in this.startWait) { if (this.startWait[k]) { try { this.startWait[k].reject(err); } catch (e) {} } }
-    for (k in this.finishWait) { if (this.finishWait[k]) { try { this.finishWait[k].reject(err); } catch (e) {} } }
-    for (k in this.fileWait) { if (this.fileWait[k]) { try { this.fileWait[k].reject(err); } catch (e) {} } }
-    for (k in this.loading) { if (this.loading[k]) { try { this.loading[k].reject(err); } catch (e) {} } }
-    this.startWait = {}; this.finishWait = {}; this.fileWait = {}; this.loading = {};
-    if (this.live && this.live.onError) { try { this.live.onError(err); } catch (e) {} }
+    for (k in startWait) { if (startWait[k]) { try { startWait[k].reject(err); } catch (e) {} } }
+    for (k in finishWait) { if (finishWait[k]) { try { finishWait[k].reject(err); } catch (e) {} } }
+    for (k in fileWait) { if (fileWait[k]) { try { fileWait[k].reject(err); } catch (e) {} } }
+    for (k in loading) { if (loading[k]) { try { loading[k].reject(err); } catch (e) {} } }
+    if (readyReject) { try { readyReject(err); } catch (e) {} }
+    if (live && live.onError) { try { live.onError(err); } catch (e) {} }
   };
 
   Engine.prototype._onMessage = function (m) {
@@ -230,6 +264,7 @@
       var lv = this.live;
       if (lv && lv.id === m.id) {
         lv.closed = true;
+        lv._ended = true;
         this.live = null;
         var text = wordsText(lv.committed);
         var audioSec = lv.audioSamples / 16000;
@@ -237,6 +272,12 @@
         if (fin) fin.resolve({
           ok: true, text: text, committed: text, tentative: '',
           words: lv.committed, audio_sec: audioSec, finish_sec: finishSec
+        });
+      } else if (fin) {
+        // The session was superseded/cancelled before this reply arrived.
+        fin.resolve({
+          ok: false, text: '', committed: '', tentative: '', words: [],
+          audio_sec: 0, finish_sec: 0, cancelled: true
         });
       }
       return;
@@ -250,27 +291,51 @@
     if (m.type === 'error') {
       var err = new Error(m.text || 'On-device speech recognition failed.');
       if (m.kind === 'init') { this._failAll(err); return; }
-      if (m.kind === 'model' && m.file && this.loading[m.file]) {
-        var le = this.loading[m.file];
-        delete this.loading[m.file];
-        delete this.progress[m.file];
-        le.reject(err);
+      if (m.kind === 'model') {
+        if (m.file && this.loading[m.file]) {
+          var le = this.loading[m.file];
+          delete this.loading[m.file];
+          delete this.progress[m.file];
+          try { le.reject(err); } catch (e) {}
+        }
         return;
       }
-      if (m.kind === 'file' && this.fileWait[m.id]) {
-        this.fileWait[m.id].reject(err); delete this.fileWait[m.id]; return;
+      if (m.kind === 'file') {
+        var fwErr = this.fileWait[m.id];
+        if (fwErr) {
+          delete this.fileWait[m.id];
+          try { fwErr.reject(err); } catch (e) {}
+        }
+        return;
       }
-      if (m.kind === 'start' && this.startWait[m.id]) {
-        this.startWait[m.id].reject(err); delete this.startWait[m.id]; return;
+      if (m.kind === 'start') {
+        var swErr = this.startWait[m.id];
+        if (swErr) {
+          delete this.startWait[m.id];
+          try { swErr.reject(err); } catch (e) {}
+        }
+        var sl = this.live;
+        if (sl && sl.id === m.id) {
+          sl.closed = true; sl._ended = true;
+          this.live = null;
+        }
+        return;
       }
-      if ((m.kind === 'audio' || m.kind === 'stop' || m.kind === 'cancel')) {
+      if (m.kind === 'audio' || m.kind === 'stop' || m.kind === 'cancel') {
         if (m.kind === 'stop' && this.finishWait[m.id]) {
-          this.finishWait[m.id].reject(err); delete this.finishWait[m.id];
+          var finErr = this.finishWait[m.id];
+          delete this.finishWait[m.id];
+          try { finErr.reject(err); } catch (e) {}
         }
-        if (this.live && this.live.id === m.id) {
-          if (this.live.onError) { try { this.live.onError(err); } catch (e) {} }
+        var lvErr = this.live;
+        if (lvErr && lvErr.id === m.id) {
+          if (m.kind === 'stop' || m.kind === 'cancel') {
+            lvErr.closed = true; lvErr._ended = true;
+            this.live = null;
+          }
+          if (lvErr.onError) { try { lvErr.onError(err); } catch (e) {} }
         }
-        if (m.kind === 'audio' || m.kind === 'cancel') return;
+        return;
       }
       this._failAll(err);
     }
@@ -312,16 +377,27 @@
     this.loading[file] = entry;
     this.progress[file] = typeof onProgress === 'function' ? [onProgress] : [];
     this._init().then(function () {
+      if (self.loading[file] !== entry) return;
       if (self.loaded[file]) {
         delete self.loading[file];
         delete self.progress[file];
         entry.resolve();
         return;
       }
-      self.worker.postMessage({ type: 'model', file: file });
+      try {
+        self.worker.postMessage({ type: 'model', file: file });
+      } catch (err) {
+        if (self.loading[file] === entry) {
+          delete self.loading[file];
+          delete self.progress[file];
+        }
+        entry.reject(err);
+      }
     }).catch(function (err) {
-      delete self.loading[file];
-      delete self.progress[file];
+      if (self.loading[file] === entry) {
+        delete self.loading[file];
+        delete self.progress[file];
+      }
       entry.reject(err);
     });
     return entry.promise;
@@ -357,18 +433,49 @@
         push: function (pcm) {
           if (session.closed || session._ended || !pcm || !pcm.length) return;
           var arr = pcm instanceof Float32Array ? pcm : new Float32Array(pcm);
+          if (!arr.length) return;
           var copy = new Float32Array(arr.length);
           copy.set(arr);
           session.audioSamples += copy.length;
-          self.worker.postMessage({ type: 'audio', id: id, x: copy }, [copy.buffer]);
+          if (!self.worker) {
+            session.closed = true; session._ended = true;
+            if (self.live && self.live.id === id) self.live = null;
+            if (session.onError) { try { session.onError(new Error('On-device speech worker is not available.')); } catch (e) {} }
+            return;
+          }
+          try {
+            self.worker.postMessage({ type: 'audio', id: id, x: copy }, [copy.buffer]);
+          } catch (e) {
+            session.closed = true; session._ended = true;
+            if (self.live && self.live.id === id) self.live = null;
+            if (session.onError) { try { session.onError(e); } catch (e2) {} }
+          }
         },
         finish: function () {
           if (session._finishPromise) return session._finishPromise;
+          if (session.closed) {
+            session._finishPromise = Promise.resolve({
+              ok: false, text: '', committed: '', tentative: '', words: [],
+              audio_sec: session.audioSamples / 16000, finish_sec: 0, cancelled: true
+            });
+            return session._finishPromise;
+          }
           session._ended = true;
           session._stopAt = performance.now();
           session._finishPromise = new Promise(function (resolve, reject) {
+            if (!self.worker) {
+              session.closed = true;
+              reject(new Error('On-device speech worker is not available.'));
+              return;
+            }
             self.finishWait[id] = { resolve: resolve, reject: reject };
-            self.worker.postMessage({ type: 'stop', id: id });
+            try {
+              self.worker.postMessage({ type: 'stop', id: id });
+            } catch (e) {
+              delete self.finishWait[id];
+              session.closed = true;
+              reject(e);
+            }
           });
           return session._finishPromise;
         },
@@ -377,15 +484,38 @@
           session._ended = true;
           session.closed = true;
           if (self.live && self.live.id === id) self.live = null;
-          try { self.worker.postMessage({ type: 'cancel', id: id }); } catch (e) {}
+          var pendingFinish = self.finishWait[id];
+          if (pendingFinish) {
+            delete self.finishWait[id];
+            try {
+              pendingFinish.resolve({
+                ok: false, text: '', committed: '', tentative: '', words: [],
+                audio_sec: session.audioSamples / 16000, finish_sec: 0, cancelled: true
+              });
+            } catch (e) {}
+          }
+          if (self.worker) { try { self.worker.postMessage({ type: 'cancel', id: id }); } catch (e) {} }
         }
       };
       self.live = session;
       var started = new Promise(function (resolve, reject) {
+        if (!self.worker) {
+          session.closed = true; session._ended = true;
+          if (self.live && self.live.id === id) self.live = null;
+          reject(new Error('On-device speech worker is not available.'));
+          return;
+        }
         self.startWait[id] = { resolve: resolve, reject: reject };
-      });
-      self.worker.postMessage({
-        type: 'start', id: id, file: file, lang: code, beam: opts.beam || 1
+        try {
+          self.worker.postMessage({
+            type: 'start', id: id, file: file, lang: code, beam: opts.beam || 1
+          });
+        } catch (e) {
+          delete self.startWait[id];
+          session.closed = true; session._ended = true;
+          if (self.live && self.live.id === id) self.live = null;
+          reject(e);
+        }
       });
       return started.then(function () {
         status('Listening on-device…');
@@ -398,18 +528,24 @@
     var self = this;
     opts = opts || {};
     var code = languageCode(lang);
+    if (!pcm || !pcm.length) return Promise.reject(new Error('No audio to transcribe.'));
     return this.loadModel(file, function (p) {
       if (opts.onProgress) { try { opts.onProgress(p); } catch (e) {} }
     }).then(function () {
       return self._init();
     }).then(function () {
-      if (!pcm || !pcm.length) throw new Error('No audio to transcribe.');
       var id = ++self.seq;
       return new Promise(function (resolve, reject) {
+        if (!self.worker) { reject(new Error('On-device speech worker is not available.')); return; }
         self.fileWait[id] = { resolve: resolve, reject: reject };
-        self.worker.postMessage({
-          type: 'file', id: id, file: file, lang: code, beam: opts.beam || 4, x: pcm
-        }, [pcm.buffer]);
+        try {
+          self.worker.postMessage({
+            type: 'file', id: id, file: file, lang: code, beam: opts.beam || 4, x: pcm
+          }, [pcm.buffer]);
+        } catch (e) {
+          delete self.fileWait[id];
+          reject(e);
+        }
       });
     }).then(function (r) {
       return {

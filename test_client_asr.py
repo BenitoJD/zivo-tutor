@@ -132,7 +132,20 @@ class ClientAsrWiringTests(unittest.TestCase):
         self.assertIn("tinyasr_file_new", worker)
         self.assertIn("downloadModelOnce", worker)
         self.assertIn("attempt >= 3", worker)
+        self.assertIn("fetchAssetBuffer", worker)
         self.assertIn("transcribeBlob", live)
+        # Worker must copy the session result before freeing it (returned strings are owned by the session).
+        finish = worker[worker.index("function finishSession"):worker.index("function cancelSession")]
+        self.assertLess(finish.index("JSON.parse(str(raw))"), finish.index("tinyasr_session_free"))
+        # Client worker failures must tear down the stale worker so the next call can retry cleanly.
+        fail_all = live[live.index("Engine.prototype._failAll"):live.index("Engine.prototype._onMessage")]
+        self.assertIn("this.worker = null", fail_all)
+        self.assertIn("this.ready = null", fail_all)
+        self.assertIn("this.loaded = {}", fail_all)
+        self.assertIn("oldWorker.terminate()", fail_all)
+        # Empty PCM rejects before downloading a language pack.
+        file_from_pcm = live[live.index("Engine.prototype._fileFromPcm"):live.index("Engine.prototype.transcribeBlob")]
+        self.assertLess(file_from_pcm.index("No audio to transcribe."), file_from_pcm.index("this.loadModel"))
         # Voice lab recorder, learning voice recorder and language drills use the blob API first.
         voice_lab = index[index.index("async function toggleVoiceCapture"):]
         self.assertIn("ZivoTinyASR.transcribeBlob", voice_lab[:2500])

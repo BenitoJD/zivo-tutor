@@ -82,34 +82,53 @@ function newSession(model, lang, beam) {
 }
 function finishSession() {
   if (!S) return [];
-  var raw = x.tinyasr_session_finish(S);
-  x.tinyasr_session_free(S);
+  var s = S;
   S = 0;
-  return raw ? JSON.parse(str(raw)) : [];
+  try {
+    var raw = x.tinyasr_session_finish(s);
+    // Returned JSON strings are owned by the session, so decode before freeing it.
+    return raw ? JSON.parse(str(raw)) : [];
+  } finally {
+    try { x.tinyasr_session_free(s); } catch (e) {}
+  }
 }
 function cancelSession() {
-  if (S) { x.tinyasr_session_free(S); S = 0; }
+  if (S) { var s = S; S = 0; try { x.tinyasr_session_free(s); } catch (e) {} }
 }
-function fetchAsset(name) {
+function waitMs(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+function fetchAssetBuffer(name, attempts) {
+  attempts = attempts || 3;
   return fetch(ASSET + encodeURIComponent(name)).then(function (r) {
-    if (!r.ok) throw new Error(name + ': HTTP ' + r.status);
+    if (!r.ok) {
+      var e = new Error(name + ': HTTP ' + r.status);
+      e.status = r.status;
+      throw e;
+    }
     return r.arrayBuffer();
+  }).catch(function (err) {
+    var status = err && err.status;
+    if (attempts <= 1 || (status >= 400 && status < 500)) throw err;
+    return waitMs(600 * (4 - attempts)).then(function () {
+      return fetchAssetBuffer(name, attempts - 1);
+    });
+  });
+}
+function pickWasm() {
+  return fetchAssetBuffer('tinyasr-relaxed.wasm', 3).then(function (rel) {
+    var ok = false;
+    try { ok = WebAssembly.validate(rel); } catch (e) { ok = false; }
+    if (ok) return rel;
+    return fetchAssetBuffer('tinyasr.wasm', 3);
+  }, function () {
+    // Missing/incompatible relaxed build or transient fetch failure: use the portable build.
+    return fetchAssetBuffer('tinyasr.wasm', 3);
   });
 }
 function initWorker() {
-  return Promise.resolve().then(function () {
-    return fetchAsset('tinyasr-relaxed.wasm').then(function (rel) {
-      var ok = false;
-      try { ok = WebAssembly.validate(rel); } catch (e) { ok = false; }
-      if (ok) return rel;
-      return fetchAsset('tinyasr.wasm');
-    }).catch(function () {
-      return fetchAsset('tinyasr.wasm');
-    });
-  }).then(function (wasm) {
+  return pickWasm().then(function (wasm) {
     return Promise.all([
-      fetchAsset('silero_vad.onnx'),
-      fetchAsset('tinypar.tpar').catch(function () { return null; })
+      fetchAssetBuffer('silero_vad.onnx', 3),
+      fetchAssetBuffer('tinypar.tpar', 2).catch(function () { return null; })
     ]).then(function (arr) {
       vad = new Uint8Array(arr[0]);
       para = arr[1] ? new Uint8Array(arr[1]) : null;
@@ -149,7 +168,6 @@ function downloadModelOnce(file) {
     });
   });
 }
-function waitMs(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
 function loadModel(file, attempt) {
   attempt = attempt || 1;
   if (models[file]) {
@@ -179,6 +197,7 @@ function handleFile(m) {
       if (Array.isArray(ws)) for (var i = 0; i < ws.length; i++) words.push(ws[i]);
     }
   }
+  var result = null;
   try {
     for (var off = 0; off < m.x.length; off += 80000) {
       var ch = m.x.subarray(off, Math.min(off + 80000, m.x.length));
@@ -188,16 +207,16 @@ function handleFile(m) {
     x.tinyasr_file_finish(f);
     drain();
     var lang = str(x.tinyasr_file_lang(f));
-    x.tinyasr_file_free(f);
-    postMessage({
+    result = {
       type: 'result', id: m.id, text: joinWords(words), words: words,
       lang: lang || m.lang, duration: m.x.length / 16000,
       secs: (performance.now() - t0) / 1000
-    });
-  } catch (err) {
-    try { x.tinyasr_file_free(f); } catch (e) {}
-    throw err;
+    };
+  } finally {
+    try { if (f) x.tinyasr_file_free(f); } catch (e) {}
+    f = 0;
   }
+  postMessage(result);
 }
 onmessage = function (ev) {
   var m = ev.data || {};
@@ -208,10 +227,11 @@ onmessage = function (ev) {
     if (m.type === 'model') return loadModel(m.file);
     if (m.type === 'start') {
       cancelSession();
+      SID = null;
       M = models[m.file];
       if (!M) throw new Error('model not loaded: ' + m.file);
-      SID = m.id;
       S = newSession(M, m.lang, m.beam || 1);
+      SID = m.id;
       postMessage({ type: 'started', id: m.id });
       return;
     }
@@ -223,8 +243,8 @@ onmessage = function (ev) {
     }
     if (m.type === 'stop') {
       if (SID !== m.id) { postMessage({ type: 'stopped', id: m.id }); return; }
-      var fin = finishSession();
-      SID = null;
+      var fin;
+      try { fin = finishSession(); } finally { SID = null; }
       postMessage({ type: 'events', id: m.id, ev: fin, final: true });
       postMessage({ type: 'stopped', id: m.id });
       return;
