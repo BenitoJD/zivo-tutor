@@ -59,7 +59,7 @@ class SchemaWaveTests(unittest.TestCase):
                 row = conn.execute("SELECT version FROM schema_state WHERE id = 1").fetchone()
                 self.assertEqual(int(row['version']), history_db.SCHEMA_VERSION)
                 rev = conn.execute("SELECT version_num FROM alembic_version").fetchone()
-                self.assertEqual(rev['version_num'], 't0030')
+                self.assertEqual(rev['version_num'], 't0031')
                 cols = {r['column_name'] for r in conn.execute(
                     "SELECT column_name FROM information_schema.columns "
                     "WHERE table_schema = %s AND table_name = 'review_items'", (self.schema,)
@@ -79,7 +79,8 @@ class SchemaWaveTests(unittest.TestCase):
                               'audio_lessons', 'language_drill_attempts', 'goal_space_collections',
                               'share_links', 'report_shares', 'api_tokens', 'webhook_deliveries',
                               'event_marks', 'busy_blocks', 'safety_reports',
-                              'mnemonic_sets', 'mnemonic_pegs', 'mnemonic_stories'):
+                              'mnemonic_sets', 'mnemonic_pegs', 'mnemonic_stories',
+                              'prep_sessions', 'prep_session_items', 'prep_item_history', 'prep_reports'):
                     self.assertIn(table, tables, table)
                 self.assertNotIn('jobs', tables)
                 constraint = conn.execute(
@@ -144,7 +145,7 @@ class SchemaWaveTests(unittest.TestCase):
             state = conn.execute("SELECT version FROM public.auth_schema_state WHERE id = 1").fetchone()
             self.assertEqual(int(state['version']), history_db.SCHEMA_VERSION)
             prew = conn.execute("SELECT version_num FROM public.alembic_version_public").fetchone()
-            self.assertEqual(prew['version_num'], 'p0031')
+            self.assertEqual(prew['version_num'], 'p0032')
             cols = {r['column_name'] for r in conn.execute(
                 "SELECT column_name FROM information_schema.columns "
                 "WHERE table_schema = 'public' AND table_name = 'auth_users'"

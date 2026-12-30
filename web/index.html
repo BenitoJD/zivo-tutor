@@ -9032,6 +9032,10 @@ html[data-theme="dark"] body[data-state="thinking"] .wave::before{background:rad
       <span class="side-nav-label">Today</span>
       <span class="side-nav-key" aria-hidden="true">T</span>
     </button>
+    <button type="button" class="side-nav-item" data-page-link="prepare" title="MCQ prep">
+      <span class="side-nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h14v15.2l-3.4-2.1-3.6 2.2-3.6-2.2L5 19.7V4.5Z"/><path d="M9 9.2h6M9 12.6h4"/></svg></span>
+      <span class="side-nav-label">MCQ prep</span>
+    </button>
     <button type="button" class="side-nav-item" data-page-link="explore" title="Explore (G then E)">
       <span class="side-nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.4"/><path d="M15.3 8.7 13.4 13.6 8.7 15.3l1.9-4.9 4.7-1.7Z"/></svg></span>
       <span class="side-nav-label">Explore</span>
@@ -9334,6 +9338,7 @@ html[data-theme="dark"] body[data-state="thinking"] .wave::before{background:rad
   <section id="pageLibrary" class="app-page" data-page="library" tabindex="-1" hidden></section>
   <section id="pageSources" class="app-page" data-page="sources" tabindex="-1" hidden></section>
   <section id="pagePractice" class="app-page" data-page="practice" tabindex="-1" hidden></section>
+  <section id="pagePrepare" class="app-page" data-page="prepare" tabindex="-1" hidden></section>
   <section id="pageProgress" class="app-page" data-page="progress" tabindex="-1" hidden></section>
   <section id="pageSettings" class="app-page" data-page="settings" tabindex="-1" hidden></section>
   <section id="pageShortcuts" class="app-page" data-page="shortcuts" tabindex="-1" hidden></section>
@@ -16361,6 +16366,7 @@ const PAGE_META = {
   library: { label: 'Study library', topbar: 'Study library', key: 'L' },
   sources: { label: 'Sources', topbar: 'Sources', key: 'F' },
   practice: { label: 'Practice hub', topbar: 'Practice', key: 'R' },
+  prepare: { label: 'MCQ prep', topbar: 'MCQ prep', key: '' },
   plan: { label: 'Plan', topbar: 'Plan', key: 'C' },
   progress: { label: 'Progress', topbar: 'Progress', key: 'P' },
   jobs: { label: 'Jobs', topbar: 'Jobs', key: 'Q' },
@@ -16435,6 +16441,7 @@ window.ZIVO_TOOL_ART = {
   diagrams: '/site/assets/tools/diagrams.webp',
   numbers: '/site/assets/tools/numbers.webp',
   practice: '/site/assets/tools/practice.webp',
+  prepare: '/site/assets/tools/practice.webp',
   progress: '/site/assets/tools/progress.webp',
   jobs: '/site/assets/tools/jobs.webp',
   explore: '/site/assets/tools/explore.webp',
@@ -16568,6 +16575,7 @@ function navigatePage(page, opts) {
     if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
   syncMobilePageStrip();
+  try { if (window.ZivoPrep && typeof window.ZivoPrep.onNavigate === 'function') window.ZivoPrep.onNavigate(page); } catch (e) {}
   const skip = $('skipToContent');
   if (skip) skip.setAttribute('href', page === 'tutor' ? '#mainContent' : ('#' + pageHostId(page)));
   updateTopbarTitle();
@@ -16600,6 +16608,8 @@ function navigatePage(page, opts) {
     loadSourcesPage();
   } else if (page === 'practice') {
     loadPracticePage();
+  } else if (page === 'prepare') {
+    if (window.ZivoPrep && typeof window.ZivoPrep.load === 'function') window.ZivoPrep.load();
   } else if (page === 'progress') {
     loadProgressPage();
   } else if (page === 'jobs') {
@@ -18851,6 +18861,7 @@ function getCmdkItems() {
   const pages = [
     { id: 'page-tutor', group: 'Pages', title: 'Tutor', hint: 'Home, chat and voice', keys: ['G', 'H'], icon: 'tutor', run: function() { navigatePage('tutor'); } },
     { id: 'page-today', group: 'Pages', title: 'Today', hint: 'Daily snapshot, next step and Today\'s three', keys: ['G', 'T'], icon: 'today', run: function() { navigatePage('today'); } },
+    { id: 'page-prepare', group: 'Pages', title: 'MCQ prep', hint: 'Pick an exam, subject or topic and answer MCQs endlessly', icon: 'practice', run: function() { navigatePage('prepare'); } },
     { id: 'page-explore', group: 'Pages', title: 'Explore', hint: 'Curated study prompts for explaining, practice and planning', keys: ['G', 'E'], icon: 'explore', run: function() { navigatePage('explore'); } },
     { id: 'page-review', group: 'Pages', title: 'Review', hint: 'Due queue, learning ledger and mastery by topic', keys: ['G', 'V'], icon: 'review', run: function() { navigatePage('review'); } },
     { id: 'page-notes', group: 'Pages', title: 'Notes studio', hint: 'Turn YouTube lectures, PDFs or text into handwritten notes, revision sheets, flashcards and quizzes', keys: ['G', 'J'], icon: 'notes', run: function() { navigatePage('notes'); } },
@@ -18891,6 +18902,7 @@ function getCmdkItems() {
     { id: 'action-continue-studying', group: 'Actions', title: 'Continue studying', hint: 'Reopen your most recent chat and keep going', icon: 'tutor', run: function() { if (Array.isArray(historySessions) && historySessions.length) openHistorySession(historySessions[0].id); else navigatePage('today'); } },
     { id: 'action-weak-spots', group: 'Actions', title: 'Review weak spots', hint: 'Practice wobbly and leech items from your ledger', icon: 'target', run: function() { if (typeof openWeakReview === 'function') openWeakReview(); } },
     { id: 'action-quick5', group: 'Actions', title: 'Quick 5 practice', hint: 'Open the question bank for a fast 5-question set', icon: 'practice', run: function() { navigatePage('practice'); if (window.ZivoPractice && typeof ZivoPractice.setTab === 'function') ZivoPractice.setTab('bank'); } },
+    { id: 'action-mcq', group: 'Actions', title: 'Start MCQs', hint: 'Endless practice with instant explanations', icon: 'practice', run: function() { navigatePage('prepare'); } },
     { id: 'action-focus5', group: 'Actions', title: 'Start a 5-min focus sprint', hint: 'Short count-up learning sprint', icon: 'clock', run: function() { startFocusSprint(5); } },
     { id: 'action-backup', group: 'Actions', title: 'Create a backup now', hint: 'Verified archive of your workspace data', icon: 'backup', run: function() { if (window.ZivoData && ZivoData.backupNow) ZivoData.backupNow(); } },
     ...(authAccountState.auth_enabled && authAccountState.authenticated ? [{ id: 'action-sign-out', group: 'Actions', title: 'Sign out', hint: 'Sign out of this Zivo workspace on this browser', icon: 'account', run: function() { signOutZivo(); } }] : []),
@@ -19315,6 +19327,7 @@ window.ZivoProfile = {
 
 function openCmdk() {
   const overlay = $('commandPalette'); if (!overlay) return;
+  if (document.body && document.body.classList.contains('prep-immersive')) return;
   if (cmdkOpen()) { const cur = $('cmdkInput'); if (cur) { try { cur.focus(); } catch (e) {} } return; }
   const _dov = $('docOverlay');
   const _fqo = $('focusOverlay'), _vqo = $('voiceQuizOverlay');
@@ -19375,6 +19388,7 @@ function isEditableTarget(target) {
 }
 window.addEventListener('keydown', function(e) {
   if (e.isComposing) return;
+  if (document.body && document.body.classList.contains('prep-immersive')) return;
   const _docOv = document.getElementById('docOverlay');
   if (_docOv && !_docOv.hidden) return;
   const _filesOvK = $('filesOverlay'); if (_filesOvK && !_filesOvK.hidden) return;
@@ -25029,6 +25043,10 @@ function todayPageRepick() {
   }).catch(function () { toast('Could not re-pick today\'s three.'); });
 }
 function startTodaySession() {
+  if (window.ZivoPrep && typeof window.ZivoPrep.todayAction === 'function') {
+    window.ZivoPrep.todayAction();
+    return;
+  }
   const snap = (window.ZivoCompanion && typeof ZivoCompanion.snapshot === 'function') ? ZivoCompanion.snapshot() : null;
   if (snap && snap.last_session && snap.last_session.session_id && typeof openHistorySession === 'function') {
     openHistorySession(snap.last_session.session_id);
@@ -25056,7 +25074,7 @@ function renderTodayPage() {
   host.appendChild(pageHeader('today', 'Today', title,
     'What to study next' + (dateLabel ? ' · ' + dateLabel : '') + '.',
     [
-      { label: 'Start session', cls: 'pg-btn is-primary', id: 'todayStartSessionBtn', onClick: startTodaySession },
+      { label: 'Start MCQs', cls: 'pg-btn is-primary', id: 'todayStartSessionBtn', onClick: startTodaySession },
       { label: 'Ask Zivo', cls: 'pg-btn', id: 'todayAskBtn', onClick: function () { focusComposer(); } },
       { label: due > 0 ? ('Review ' + due + ' due') : 'Review', cls: 'pg-btn', id: 'todayReviewPageBtn', onClick: function () { if (due > 0 && typeof openReviewOverlay === 'function') openReviewOverlay('review'); else navigatePage('review'); } }
     ]));
@@ -27380,6 +27398,7 @@ window.ZivoPages = {
     library: function() { return loadLibraryPage(); },
     sources: function() { return loadSourcesPage(); },
     practice: function() { return loadPracticePage(); },
+    prepare: function() { if (window.ZivoPrep && typeof window.ZivoPrep.load === 'function') return window.ZivoPrep.load(true); },
     plan: function() { return loadPlanPage(true); },
     progress: function() { return loadProgressPage(); },
     vocabulary: function() { return loadVocabularyPage(true); },
@@ -28538,7 +28557,7 @@ if (initHistoryHash) {
     if (b.dataset && b.dataset.pageLink) all[b.dataset.pageLink] = b;
   });
   var sections = [
-    { id: 'study', label: 'Study', pages: ['tutor', 'today', 'explore', 'review', 'library', 'notes', 'audiobooks', 'diagrams', 'numbers', 'practice', 'plan', 'sources', 'vocabulary', 'progress', 'jobs'] },
+    { id: 'study', label: 'Study', pages: ['tutor', 'today', 'prepare', 'explore', 'review', 'library', 'notes', 'audiobooks', 'diagrams', 'numbers', 'practice', 'plan', 'sources', 'vocabulary', 'progress', 'jobs'] },
     { id: 'tools', label: 'Tools and coaches', pages: ['fileshare', 'writing', 'speaking'] },
     { id: 'account', label: 'Account and help', pages: ['profile', 'account', 'settings', 'help', 'shortcuts'] }
   ];
@@ -28553,6 +28572,7 @@ if (initHistoryHash) {
     diagrams: 'Visual and cartoon explainers',
     numbers: 'Number pegs, stories and drills',
     practice: 'Quizzes, drills and exams',
+    prepare: 'Exams, topics and endless MCQs',
     progress: 'Streaks, pace and charts',
     jobs: 'Background tasks and runs',
     explore: 'Topics and starter paths',

@@ -1,0 +1,1061 @@
+#!/usr/bin/env python3
+"""Core service for the Prep / MCQ Machine learner flow.
+
+All foreground operations are PostgreSQL-only: start/resume a no-repeat session,
+serve a batch of questions without answer keys, reveal verdict + explanation on
+answer, end with a summary, and accept reports. Background maintenance lives in
+``catalog_ops.py``.
+"""
+from __future__ import annotations
+
+import os
+import random
+import re
+import uuid
+from datetime import datetime
+from typing import Any, Dict, Iterable, List, Optional, Tuple
+
+import catalog_ops
+import catalog_seed
+import flags
+import history_db
+import tenant
+
+BATCH_DEFAULT = 8
+BATCH_MAX = 20
+NOTE_MAX = 500
+VALID_REASONS = (
+    "wrong_answer", "multiple_correct", "explanation_wrong", "unclear",
+    "outdated", "duplicate", "off_topic", "inappropriate", "other",
+)
+SCOPE_KINDS = ("mixed", "random", "weak", "current_affairs", "topic", "subject", "exam")
+_UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+_SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,80}$")
+_WS_RE = re.compile(r"\s+")
+
+
+class PrepError(Exception):
+    def __init__(self, status: int, code: str, message: str, extra: Optional[Dict[str, Any]] = None):
+        super().__init__(message)
+        self.status = int(status)
+        self.code = code
+        self.message = message
+        self.extra = extra or {}
+
+
+def _flag_on() -> bool:
+    return flags.flag("ZIVO_PREP", True)
+
+
+def feature_enabled() -> bool:
+    return _flag_on()
+
+
+def batch_size() -> int:
+    raw = str(os.environ.get("ZIVO_PREP_BATCH") or "").strip()
+    try:
+        n = int(raw) if raw else BATCH_DEFAULT
+    except (TypeError, ValueError):
+        n = BATCH_DEFAULT
+    return max(1, min(BATCH_MAX, n))
+
+
+def _iso(value: Any) -> Any:
+    if isinstance(value, datetime):
+        return value.isoformat()
+    return value
+
+
+def _clean_text(value: Any, limit: int = 300) -> str:
+    return _WS_RE.sub(" ", str(value if value is not None else "")).strip()[:limit]
+
+
+def _ensure_catalog() -> None:
+    catalog_seed.ensure_catalog()
+
+
+def _connect():
+    return history_db._connect()
+
+
+def _clamp_limit(limit: Any) -> int:
+    if limit is None or limit == "":
+        return batch_size()
+    if isinstance(limit, bool):
+        raise PrepError(400, "invalid_request", "limit must be an integer.")
+    try:
+        n = int(limit)
+    except (TypeError, ValueError):
+        raise PrepError(400, "invalid_request", "limit must be an integer.")
+    if n < 1 or n > BATCH_MAX:
+        raise PrepError(400, "invalid_request", "limit must be between 1 and %d." % BATCH_MAX)
+    return n
+
+
+# ── Scope handling ────────────────────────────────────────────────────────────
+
+def _normalize_scope(raw: Any) -> Dict[str, Any]:
+    if not isinstance(raw, dict):
+        raise PrepError(400, "invalid_scope", "scope must be an object.")
+    kind = str(raw.get("kind") or raw.get("scope") or "").strip().lower().replace("-", "_")
+    aliases = {
+        "all": "mixed", "surprise": "random", "surprise_me": "random",
+        "weak_areas": "weak", "review_mistakes": "weak", "mistakes": "weak",
+        "current_affairs": "current_affairs", "currentaffairs": "current_affairs", "today": "current_affairs",
+        "topic": "topic", "subject": "subject", "exam": "exam",
+    }
+    kind = aliases.get(kind, kind)
+    if kind not in SCOPE_KINDS:
+        raise PrepError(400, "invalid_scope", "Choose an exam, subject, topic or practice mode.")
+    out: Dict[str, Any] = {"kind": kind}
+    if raw.get("exam_slug"):
+        slug = str(raw.get("exam_slug")).strip().lower()
+        if _SLUG_RE.fullmatch(slug):
+            out["exam_slug"] = slug
+    if kind == "topic":
+        try:
+            tid = int(raw.get("topic_id"))
+        except (TypeError, ValueError):
+            raise PrepError(400, "invalid_scope", "topic_id is required for a topic session.")
+        if isinstance(raw.get("topic_id"), bool) or tid <= 0:
+            raise PrepError(400, "invalid_scope", "topic_id is required for a topic session.")
+        out["topic_id"] = tid
+    elif kind == "subject":
+        try:
+            sid = int(raw.get("subject_id"))
+        except (TypeError, ValueError):
+            raise PrepError(400, "invalid_scope", "subject_id is required for a subject session.")
+        if isinstance(raw.get("subject_id"), bool) or sid <= 0:
+            raise PrepError(400, "invalid_scope", "subject_id is required for a subject session.")
+        out["subject_id"] = sid
+    elif kind == "exam":
+        slug = str(raw.get("exam_slug") or "").strip().lower()
+        if not slug or not _SLUG_RE.fullmatch(slug):
+            raise PrepError(400, "invalid_scope", "exam_slug is required for an exam session.")
+        out["exam_slug"] = slug
+    return out
+
+
+def _resolve_scope(conn: Any, raw_scope: Any) -> Dict[str, Any]:
+    scope = _normalize_scope(raw_scope)
+    kind = scope["kind"]
+    if kind == "topic":
+        row = conn.execute(
+            "SELECT t.id, t.title, t.subject_id, t.slug, s.title AS subject_title "
+            "FROM catalog.topics t JOIN catalog.subjects s ON s.id = t.subject_id WHERE t.id = %s",
+            (scope["topic_id"],),
+        ).fetchone()
+        if not row:
+            raise PrepError(404, "topic_not_found", "That topic is not in the catalog yet.")
+        scope["subject_id"] = int(row["subject_id"])
+        scope["title"] = str(row["title"])
+        scope["subject_title"] = str(row["subject_title"])
+    elif kind == "subject":
+        row = conn.execute("SELECT id, title FROM catalog.subjects WHERE id = %s", (scope["subject_id"],)).fetchone()
+        if not row:
+            raise PrepError(404, "subject_not_found", "That subject is not in the catalog yet.")
+        scope["title"] = str(row["title"])
+    elif kind == "exam":
+        row = conn.execute("SELECT id, title FROM catalog.exams WHERE slug = %s", (scope["exam_slug"],)).fetchone()
+        if not row:
+            raise PrepError(404, "exam_not_found", "That exam is not in the catalog yet.")
+        scope["title"] = str(row["title"])
+    elif kind == "mixed":
+        scope["title"] = "Mixed practice"
+    elif kind == "random":
+        scope["title"] = "Surprise me"
+    elif kind == "weak":
+        scope["title"] = "My weak areas"
+    elif kind == "current_affairs":
+        row = conn.execute("SELECT id, title FROM catalog.subjects WHERE slug = 'current-affairs'").fetchone()
+        if row:
+            scope["subject_id"] = int(row["id"])
+        scope["title"] = "Today's current affairs"
+    # Drop unknown exam slug reference silently when it does not exist.
+    if scope.get("exam_slug"):
+        erow = conn.execute("SELECT id, title FROM catalog.exams WHERE slug = %s", (scope["exam_slug"],)).fetchone()
+        if not erow:
+            scope.pop("exam_slug", None)
+        elif kind != "exam":
+            scope["exam_title"] = str(erow["title"])
+    return scope
+
+
+def _scope_filter(scope: Dict[str, Any]) -> Tuple[str, List[Any]]:
+    kind = scope.get("kind")
+    joins: List[str] = []
+    where: List[str] = ["i.status = 'approved'", "i.format = 'single_best'", "i.status = 'approved'"]
+    params: List[Any] = []
+    if kind == "topic":
+        where.append("i.topic_id = %s")
+        params.append(int(scope["topic_id"]))
+    elif kind == "subject":
+        where.append("t.subject_id = %s")
+        params.append(int(scope["subject_id"]))
+    elif kind == "exam":
+        where.append(
+            "s.id IN (SELECT es.subject_id FROM catalog.exam_subjects es "
+            "JOIN catalog.exams ex ON ex.id = es.exam_id WHERE ex.slug = %s)"
+        )
+        params.append(str(scope["exam_slug"]))
+    elif kind == "weak":
+        joins.append(
+            "JOIN (SELECT DISTINCT i2.topic_id FROM prep_item_history h2 "
+            "JOIN catalog.items i2 ON i2.id = h2.catalog_item_id WHERE h2.wrong_count > 0) wk "
+            "ON wk.topic_id = i.topic_id"
+        )
+    elif kind == "current_affairs":
+        where.append("s.slug = 'current-affairs'")
+    return " ".join(joins), where
+
+
+def _candidate_ids(conn: Any, scope: Dict[str, Any], limit: int) -> List[int]:
+    extra_join, where = _scope_filter(scope)
+    params: List[Any] = []
+    # Rebuild params in the same order as where clauses.
+    kind = scope.get("kind")
+    if kind == "topic":
+        params.append(int(scope["topic_id"]))
+    elif kind == "subject":
+        params.append(int(scope["subject_id"]))
+    elif kind == "exam":
+        params.append(str(scope["exam_slug"]))
+    sql = (
+        "SELECT i.id FROM catalog.items i "
+        "JOIN catalog.topics t ON t.id = i.topic_id "
+        "JOIN catalog.subjects s ON s.id = t.subject_id "
+        + extra_join + " WHERE " + " AND ".join(where) + " "
+        "AND NOT EXISTS (SELECT 1 FROM prep_item_history h WHERE h.catalog_item_id = i.id) "
+        "ORDER BY random() LIMIT %s"
+    )
+    params.append(int(limit))
+    rows = conn.execute(sql, tuple(params)).fetchall()
+    return [int(r["id"]) for r in rows]
+
+
+def _claim_batch(conn: Any, session_id: Any, scope: Dict[str, Any], limit: int) -> List[int]:
+    """Atomically claim unseen items into prep_item_history and snapshot session rows."""
+    sid = str(session_id)
+    conn.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (f"prep_claim:{tenant.current_schema()}:{sid}",))
+    base = conn.execute(
+        "SELECT COALESCE(MAX(ord), -1) + 1 AS n FROM prep_session_items WHERE session_id = %s",
+        (sid,),
+    ).fetchone()
+    next_ord = int(base["n"] if base else 0)
+    claimed: List[int] = []
+    rng = random.SystemRandom()
+    for _ in range(6):
+        need = int(limit) - len(claimed)
+        if need <= 0:
+            break
+        cand = _candidate_ids(conn, scope, need)
+        if not cand:
+            break
+        rng.shuffle(cand)
+        rows = conn.execute(
+            "INSERT INTO prep_item_history (catalog_item_id, session_id, state, served_at) "
+            "SELECT ci.id, %s, 'served', now() FROM catalog.items ci "
+            "WHERE ci.id = ANY(%s::bigint[]) AND ci.status = 'approved' "
+            "ON CONFLICT (catalog_item_id) DO NOTHING RETURNING catalog_item_id",
+            (sid, cand),
+        ).fetchall()
+        fresh = [int(r["catalog_item_id"]) for r in rows]
+        if not fresh:
+            continue
+        rng.shuffle(fresh)
+        claimed.extend(fresh)
+    claimed = claimed[:int(limit)]
+    if not claimed:
+        return []
+    item_rows = conn.execute(
+        "SELECT id, options, answer_idx FROM catalog.items WHERE id = ANY(%s::bigint[])",
+        (claimed,),
+    ).fetchall()
+    by_id = {int(r["id"]): r for r in item_rows}
+    new_ords: List[int] = []
+    for item_id in claimed:
+        item = by_id.get(item_id)
+        if not item:
+            continue
+        options = item.get("options") if isinstance(item.get("options"), list) else []
+        if len(options) != 4:
+            continue
+        try:
+            answer_idx = int(item["answer_idx"])
+        except (TypeError, ValueError):
+            continue
+        if answer_idx < 0 or answer_idx > 3:
+            continue
+        order = [0, 1, 2, 3]
+        rng.shuffle(order)
+        correct_display = order.index(answer_idx)
+        conn.execute(
+            "INSERT INTO prep_session_items (session_id, ord, catalog_item_id, option_order, correct_display_idx) "
+            "VALUES (%s, %s, %s, %s, %s) ON CONFLICT (session_id, ord) DO NOTHING",
+            (sid, next_ord, item_id, history_db._jsonb(order), correct_display),
+        )
+        new_ords.append(next_ord)
+        next_ord += 1
+    return new_ords
+
+
+# ── Serialization ─────────────────────────────────────────────────────────────
+
+def _maybe_json(value: Any) -> Any:
+    return value
+
+
+def _session_public(row: Dict[str, Any]) -> Dict[str, Any]:
+    scope = row.get("scope") if isinstance(row.get("scope"), dict) else {}
+    answered = int(row.get("answered") or 0)
+    correct = int(row.get("correct") or 0)
+    return {
+        "id": str(row["id"]),
+        "scope": scope,
+        "scope_kind": row.get("scope_kind") or scope.get("kind") or "mixed",
+        "title": row.get("title") or scope.get("title") or "Practice",
+        "exam_slug": row.get("exam_slug") or "",
+        "status": row.get("status") or "active",
+        "answered": answered,
+        "correct": correct,
+        "created_at": _iso(row.get("created_at")),
+        "updated_at": _iso(row.get("updated_at")),
+        "last_active_at": _iso(row.get("last_active_at")),
+        "ended_at": _iso(row.get("ended_at")),
+    }
+
+
+def _session_row(conn: Any, sid: str, *, lock: bool = False) -> Dict[str, Any]:
+    sql = (
+        "SELECT ps.*, "
+        "(SELECT count(*) FROM prep_session_items psi WHERE psi.session_id = ps.id AND psi.answered_at IS NOT NULL)::int AS answered, "
+        "(SELECT count(*) FROM prep_session_items psi WHERE psi.session_id = ps.id AND psi.answered_at IS NOT NULL AND psi.correct)::int AS correct "
+        "FROM prep_sessions ps WHERE ps.id = %s"
+    )
+    if lock:
+        sql += " FOR UPDATE"
+    row = conn.execute(sql, (sid,)).fetchone()
+    if not row:
+        raise PrepError(404, "session_not_found", "Session not found.")
+    return dict(row)
+
+
+def _require_session_id(value: Any) -> str:
+    sid = str(value or "").strip()
+    if not _UUID_RE.fullmatch(sid):
+        raise PrepError(404, "session_not_found", "Session not found.")
+    return sid
+
+
+def _question_public(row: Dict[str, Any]) -> Dict[str, Any]:
+    options = row.get("options") if isinstance(row.get("options"), list) else []
+    order = row.get("option_order") if isinstance(row.get("option_order"), list) else [0, 1, 2, 3]
+    display_options = []
+    for idx in order:
+        try:
+            display_options.append(str(options[int(idx)])[:500])
+        except Exception:
+            display_options.append("")
+    payload = row.get("payload") if isinstance(row.get("payload"), dict) else {}
+    safe_payload: Dict[str, Any] = {}
+    if payload.get("code"):
+        safe_payload["code"] = str(payload.get("code"))[:2400]
+    if payload.get("language"):
+        safe_payload["language"] = str(payload.get("language"))[:40]
+    return {
+        "ord": int(row["ord"]),
+        "item_id": int(row["catalog_item_id"]),
+        "format": row.get("format") or "single_best",
+        "stem": row.get("stem") or "",
+        "options": display_options,
+        "difficulty": row.get("difficulty") or "medium",
+        "payload": safe_payload,
+        "topic": {"id": int(row.get("topic_id") or 0), "title": row.get("topic_title") or ""},
+        "subject": {"id": int(row.get("subject_id") or 0), "title": row.get("subject_title") or ""},
+    }
+
+
+def _unanswered_questions(conn: Any, sid: str, ords: Optional[List[int]] = None) -> List[Dict[str, Any]]:
+    sql = (
+        "SELECT psi.ord, psi.option_order, psi.catalog_item_id, ci.stem, ci.options, ci.format, "
+        "ci.difficulty, ci.payload, ci.language, ci.topic_id, t.title AS topic_title, t.slug AS topic_slug, "
+        "t.subject_id, s.title AS subject_title "
+        "FROM prep_session_items psi "
+        "JOIN catalog.items ci ON ci.id = psi.catalog_item_id "
+        "JOIN catalog.topics t ON t.id = ci.topic_id "
+        "JOIN catalog.subjects s ON s.id = t.subject_id "
+        "WHERE psi.session_id = %s AND psi.answered_at IS NULL"
+    )
+    params: List[Any] = [sid]
+    if ords is not None:
+        if not ords:
+            return []
+        sql += " AND psi.ord = ANY(%s::int[])"
+        params.append([int(x) for x in ords])
+    sql += " ORDER BY psi.ord"
+    rows = conn.execute(sql, tuple(params)).fetchall()
+    return [_question_public(dict(r)) for r in rows]
+
+
+# ── Suggestions / refill ──────────────────────────────────────────────────────
+
+def _scope_refill_key(scope: Dict[str, Any]) -> str:
+    kind = scope.get("kind") or "mixed"
+    if kind == "topic":
+        ref = "topic:%s" % scope.get("topic_id")
+    elif kind == "subject":
+        ref = "subject:%s" % scope.get("subject_id")
+    elif kind == "exam":
+        ref = "exam:%s" % scope.get("exam_slug")
+    else:
+        ref = kind
+    return "refill:%s" % ref
+
+
+def _topic_card(row: Dict[str, Any], reason: str = "Next topic") -> Dict[str, Any]:
+    return {
+        "kind": "topic", "topic_id": int(row["id"]), "title": str(row["title"]),
+        "subject_id": int(row.get("subject_id") or 0), "subject_title": row.get("subject_title") or "",
+        "item_count": int(row.get("item_count") or 0), "reason": reason,
+    }
+
+
+def _exam_card(row: Dict[str, Any], reason: str = "Continue with this exam") -> Dict[str, Any]:
+    return {
+        "kind": "exam", "exam_slug": str(row["slug"]), "title": str(row["title"]),
+        "category": row.get("category") or "", "item_count": int(row.get("item_count") or 0), "reason": reason,
+    }
+
+
+def _suggestions(conn: Any, scope: Dict[str, Any]) -> List[Dict[str, Any]]:
+    out: List[Dict[str, Any]] = []
+    seen = set()
+
+    def add(card: Dict[str, Any]) -> None:
+        key = (card.get("kind"), card.get("topic_id") or card.get("exam_slug") or card.get("subject_id") or card.get("title"))
+        if key in seen:
+            return
+        seen.add(key)
+        out.append(card)
+
+    kind = scope.get("kind")
+    subject_id = scope.get("subject_id")
+    exam_slug = scope.get("exam_slug")
+
+    if kind == "topic" and subject_id:
+        rows = conn.execute(
+            "SELECT t.id, t.title, t.subject_id, s.title AS subject_title, "
+            "(SELECT count(*) FROM catalog.items i WHERE i.topic_id = t.id AND i.status = 'approved' AND "
+            "NOT EXISTS (SELECT 1 FROM prep_item_history h WHERE h.catalog_item_id = i.id))::int AS item_count "
+            "FROM catalog.topics t JOIN catalog.subjects s ON s.id = t.subject_id "
+            "WHERE t.subject_id = %s AND t.id <> %s AND t.status = 'active' "
+            "ORDER BY t.ord, t.id LIMIT 5",
+            (int(subject_id), int(scope.get("topic_id") or 0)),
+        ).fetchall()
+        for row in rows:
+            if int(row["item_count"] or 0) > 0:
+                add(_topic_card(dict(row), "Next topic"))
+            if len(out) >= 2:
+                break
+    elif kind == "subject" and subject_id:
+        rows = conn.execute(
+            "SELECT t.id, t.title, t.subject_id, s.title AS subject_title, "
+            "(SELECT count(*) FROM catalog.items i WHERE i.topic_id = t.id AND i.status = 'approved')::int AS item_count "
+            "FROM catalog.topics t JOIN catalog.subjects s ON s.id = t.subject_id "
+            "WHERE t.subject_id = %s AND t.status = 'active' ORDER BY t.ord, t.id LIMIT 6",
+            (int(subject_id),),
+        ).fetchall()
+        for row in rows:
+            if int(row["item_count"] or 0) > 0:
+                add(_topic_card(dict(row), "Try this topic"))
+            if len(out) >= 2:
+                break
+    elif kind == "exam" and exam_slug:
+        rows = conn.execute(
+            "SELECT t.id, t.title, t.subject_id, s.title AS subject_title, "
+            "(SELECT count(*) FROM catalog.items i WHERE i.topic_id = t.id AND i.status = 'approved')::int AS item_count "
+            "FROM catalog.topics t JOIN catalog.subjects s ON s.id = t.subject_id "
+            "JOIN catalog.exam_subjects es ON es.subject_id = s.id "
+            "JOIN catalog.exams ex ON ex.id = es.exam_id "
+            "WHERE ex.slug = %s AND t.status = 'active' ORDER BY t.ord, t.id LIMIT 8",
+            (exam_slug,),
+        ).fetchall()
+        for row in rows:
+            if int(row["item_count"] or 0) > 0:
+                add(_topic_card(dict(row), "Topic in this exam"))
+            if len(out) >= 2:
+                break
+
+    if kind == "exam" and exam_slug:
+        cur = conn.execute("SELECT category FROM catalog.exams WHERE slug = %s", (exam_slug,)).fetchone()
+        category = cur.get("category") if cur else ""
+        rows = conn.execute(
+            "SELECT e.slug, e.title, e.category, "
+            "(SELECT count(*) FROM catalog.items i JOIN catalog.topics t ON t.id = i.topic_id "
+            "JOIN catalog.exam_subjects es ON es.subject_id = t.subject_id "
+            "WHERE es.exam_id = e.id AND i.status = 'approved')::int AS item_count "
+            "FROM catalog.exams e WHERE e.slug <> %s AND e.kind = 'exam' "
+            "AND (%s = '' OR e.category = %s) ORDER BY e.ord LIMIT 6",
+            (exam_slug, category or "", category or ""),
+        ).fetchall()
+        for row in rows:
+            if int(row["item_count"] or 0) > 0:
+                add(_exam_card(dict(row), "Related exam"))
+            if len(out) >= 1:
+                break
+
+    if exam_slug and kind in ("topic", "subject"):
+        ex = conn.execute("SELECT slug, title, category FROM catalog.exams WHERE slug = %s", (exam_slug,)).fetchone()
+        if ex:
+            add({"kind": "exam", "exam_slug": str(ex["slug"]), "title": str(ex["title"]),
+                 "category": ex.get("category") or "", "reason": "Continue with the full exam mix"})
+
+    wrong = conn.execute(
+        "SELECT count(DISTINCT i.topic_id)::int AS c FROM prep_item_history h "
+        "JOIN catalog.items i ON i.id = h.catalog_item_id WHERE h.wrong_count > 0 AND i.status = 'approved'"
+    ).fetchone()
+    if int(wrong["c"] or 0) > 0:
+        add({"kind": "weak", "title": "Review my mistakes", "reason": "Topics you have missed",
+             "topic_count": int(wrong["c"] or 0)})
+
+    if kind not in ("mixed", "random"):
+        add({"kind": "mixed", "title": "Mixed practice", "reason": "All topics together"})
+
+    return out[:5]
+
+
+def _enqueue_refill(conn: Any, scope: Dict[str, Any]) -> Optional[int]:
+    try:
+        task = catalog_ops.enqueue_task(
+            kind="refill",
+            target={"scope": scope},
+            priority=90,
+            dedupe_key=_scope_refill_key(scope),
+            conn=conn,
+        )
+        return int(task["id"])
+    except Exception:
+        return None
+
+
+# ── Public operations ─────────────────────────────────────────────────────────
+
+def _clamp_text(value: Any, limit: int = 200) -> str:
+    return _clean_text(value, limit)
+
+
+def home() -> Dict[str, Any]:
+    _ensure_catalog()
+    with _connect() as conn:
+        sessions = conn.execute(
+            "SELECT ps.*, "
+            "(SELECT count(*) FROM prep_session_items psi WHERE psi.session_id = ps.id AND psi.answered_at IS NOT NULL)::int AS answered, "
+            "(SELECT count(*) FROM prep_session_items psi WHERE psi.session_id = ps.id AND psi.answered_at IS NOT NULL AND psi.correct)::int AS correct "
+            "FROM prep_sessions ps WHERE ps.status = 'active' ORDER BY ps.last_active_at DESC LIMIT 3"
+        ).fetchall()
+        subject_rows = conn.execute(
+            "SELECT s.id, s.slug, s.title, s.ord, "
+            "COUNT(DISTINCT t.id) FILTER (WHERE t.status = 'active')::int AS topic_count, "
+            "COUNT(i.id) FILTER (WHERE i.status = 'approved')::int AS item_count "
+            "FROM catalog.subjects s LEFT JOIN catalog.topics t ON t.subject_id = s.id "
+            "LEFT JOIN catalog.items i ON i.topic_id = t.id "
+            "GROUP BY s.id ORDER BY s.ord, s.id"
+        ).fetchall()
+        exam_rows = conn.execute(
+            "SELECT e.id, e.slug, e.title, e.category, e.kind, e.description, e.ord, "
+            "(SELECT count(*) FROM catalog.items i JOIN catalog.topics t ON t.id = i.topic_id "
+            "WHERE i.status = 'approved' AND t.subject_id IN "
+            "(SELECT subject_id FROM catalog.exam_subjects es WHERE es.exam_id = e.id))::int AS item_count, "
+            "(SELECT count(DISTINCT t.id) FROM catalog.topics t JOIN catalog.items i ON i.topic_id = t.id "
+            "WHERE i.status = 'approved' AND t.subject_id IN "
+            "(SELECT subject_id FROM catalog.exam_subjects es WHERE es.exam_id = e.id))::int AS topic_count "
+            "FROM catalog.exams e ORDER BY e.ord, e.id"
+        ).fetchall()
+        exam_subjects = conn.execute(
+            "SELECT es.exam_id, s.id, s.slug, s.title, s.ord, es.ord AS exam_ord, "
+            "(SELECT count(*) FROM catalog.items i JOIN catalog.topics t ON t.id = i.topic_id "
+            "WHERE t.subject_id = s.id AND i.status = 'approved')::int AS item_count, "
+            "(SELECT count(DISTINCT t.id) FROM catalog.topics t JOIN catalog.items i ON i.topic_id = t.id "
+            "WHERE t.subject_id = s.id AND i.status = 'approved')::int AS topic_count "
+            "FROM catalog.exam_subjects es JOIN catalog.subjects s ON s.id = es.subject_id ORDER BY es.exam_id, es.ord, s.ord"
+        ).fetchall()
+        by_exam: Dict[int, List[Dict[str, Any]]] = {}
+        for row in exam_subjects:
+            by_exam.setdefault(int(row["exam_id"]), []).append({
+                "id": int(row["id"]), "slug": row["slug"], "title": row["title"],
+                "item_count": int(row["item_count"] or 0), "topic_count": int(row["topic_count"] or 0),
+            })
+        subjects = [{
+            "id": int(r["id"]), "slug": r["slug"], "title": r["title"], "ord": int(r["ord"] or 0),
+            "topic_count": int(r["topic_count"] or 0), "item_count": int(r["item_count"] or 0),
+        } for r in subject_rows]
+        exams = []
+        for r in exam_rows:
+            exams.append({
+                "id": int(r["id"]), "slug": r["slug"], "title": r["title"], "category": r["category"] or "",
+                "kind": r["kind"] or "exam", "description": r["description"] or "", "ord": int(r["ord"] or 0),
+                "item_count": int(r["item_count"] or 0), "topic_count": int(r["topic_count"] or 0),
+                "subjects": by_exam.get(int(r["id"]), []),
+            })
+        pool = conn.execute(
+            "SELECT count(*) FILTER (WHERE status = 'approved')::int AS items, "
+            "(SELECT count(*) FROM catalog.topics WHERE status = 'active')::int AS topics FROM catalog.items"
+        ).fetchone()
+        return {
+            "ok": True,
+            "active_sessions": [_session_public(dict(r)) for r in sessions],
+            "exams": exams,
+            "subjects": subjects,
+            "pool": {"items": int(pool["items"] or 0), "topics": int(pool["topics"] or 0)},
+            "batch_size": batch_size(),
+            "enabled": True,
+        }
+
+
+def exam_detail(slug: Any) -> Dict[str, Any]:
+    _ensure_catalog()
+    clean = str(slug or "").strip().lower()
+    if not _SLUG_RE.fullmatch(clean):
+        raise PrepError(404, "exam_not_found", "Exam not found.")
+    with _connect() as conn:
+        erow = conn.execute("SELECT * FROM catalog.exams WHERE slug = %s", (clean,)).fetchone()
+        if not erow:
+            raise PrepError(404, "exam_not_found", "Exam not found.")
+        exam = {
+            "id": int(erow["id"]), "slug": erow["slug"], "title": erow["title"],
+            "category": erow["category"] or "", "kind": erow["kind"] or "exam",
+            "description": erow["description"] or "",
+        }
+        subject_rows = conn.execute(
+            "SELECT s.id, s.slug, s.title, s.ord, es.ord AS exam_ord, "
+            "(SELECT count(*) FROM catalog.items i JOIN catalog.topics t ON t.id = i.topic_id "
+            "WHERE t.subject_id = s.id AND i.status = 'approved')::int AS item_count "
+            "FROM catalog.exam_subjects es JOIN catalog.subjects s ON s.id = es.subject_id "
+            "WHERE es.exam_id = %s ORDER BY es.ord, s.ord, s.id",
+            (int(erow["id"]),),
+        ).fetchall()
+        topic_rows = conn.execute(
+            "SELECT t.id, t.slug, t.title, t.scope_summary, t.subject_id, s.title AS subject_title, "
+            "(SELECT count(*) FROM catalog.items i WHERE i.topic_id = t.id AND i.status = 'approved')::int AS item_count "
+            "FROM catalog.topics t JOIN catalog.subjects s ON s.id = t.subject_id "
+            "WHERE t.status = 'active' AND t.subject_id IN "
+            "(SELECT subject_id FROM catalog.exam_subjects WHERE exam_id = %s) "
+            "ORDER BY s.ord, t.ord, t.id",
+            (int(erow["id"]),),
+        ).fetchall()
+        topics_by_subject: Dict[int, List[Dict[str, Any]]] = {}
+        for row in topic_rows:
+            topics_by_subject.setdefault(int(row["subject_id"]), []).append({
+                "id": int(row["id"]), "slug": row["slug"], "title": row["title"],
+                "scope_summary": row["scope_summary"] or "", "subject_id": int(row["subject_id"]),
+                "subject_title": row["subject_title"] or "", "item_count": int(row["item_count"] or 0),
+                "exam_slug": clean,
+            })
+        subjects = []
+        for row in subject_rows:
+            sid = int(row["id"])
+            subjects.append({
+                "id": sid, "slug": row["slug"], "title": row["title"],
+                "item_count": int(row["item_count"] or 0),
+                "topics": topics_by_subject.get(sid, []),
+            })
+        exam["subjects"] = subjects
+        exam["item_count"] = sum(s["item_count"] for s in subjects)
+        return {"ok": True, "exam": exam}
+
+
+def search(query: Any) -> Dict[str, Any]:
+    _ensure_catalog()
+    q = _clean_text(query, 80)
+    if not q:
+        return {"ok": True, "q": "", "results": {"exams": [], "subjects": [], "topics": []}}
+    like = "%" + q.lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+    with _connect() as conn:
+        exams = conn.execute(
+            "SELECT e.slug, e.title, e.category, e.kind, "
+            "(SELECT count(*) FROM catalog.items i JOIN catalog.topics t ON t.id = i.topic_id "
+            "WHERE i.status = 'approved' AND t.subject_id IN "
+            "(SELECT subject_id FROM catalog.exam_subjects es WHERE es.exam_id = e.id))::int AS item_count "
+            "FROM catalog.exams e WHERE lower(e.title) LIKE %s OR lower(e.slug) LIKE %s "
+            "ORDER BY e.ord, e.id LIMIT 6",
+            (like, like),
+        ).fetchall()
+        subjects = conn.execute(
+            "SELECT s.id, s.slug, s.title, "
+            "(SELECT count(*) FROM catalog.items i JOIN catalog.topics t ON t.id = i.topic_id "
+            "WHERE t.subject_id = s.id AND i.status = 'approved')::int AS item_count "
+            "FROM catalog.subjects s WHERE lower(s.title) LIKE %s OR lower(s.slug) LIKE %s "
+            "ORDER BY s.ord, s.id LIMIT 6",
+            (like, like),
+        ).fetchall()
+        topics = conn.execute(
+            "SELECT t.id, t.slug, t.title, t.scope_summary, t.subject_id, s.slug AS subject_slug, "
+            "s.title AS subject_title, "
+            "(SELECT count(*) FROM catalog.items i WHERE i.topic_id = t.id AND i.status = 'approved')::int AS item_count "
+            "FROM catalog.topics t JOIN catalog.subjects s ON s.id = t.subject_id "
+            "WHERE t.status = 'active' AND (lower(t.title) LIKE %s OR lower(t.slug) LIKE %s OR lower(s.title) LIKE %s) "
+            "ORDER BY t.ord, t.id LIMIT 10",
+            (like, like, like),
+        ).fetchall()
+    return {
+        "ok": True,
+        "q": q,
+        "results": {
+            "exams": [{"slug": r["slug"], "title": r["title"], "category": r["category"] or "",
+                       "kind": r["kind"] or "exam", "item_count": int(r["item_count"] or 0)} for r in exams],
+            "subjects": [{"id": int(r["id"]), "slug": r["slug"], "title": r["title"],
+                          "item_count": int(r["item_count"] or 0)} for r in subjects],
+            "topics": [{"id": int(r["id"]), "slug": r["slug"], "title": r["title"],
+                        "scope_summary": r["scope_summary"] or "", "subject_id": int(r["subject_id"]),
+                        "subject_slug": r["subject_slug"], "subject_title": r["subject_title"] or "",
+                        "item_count": int(r["item_count"] or 0)} for r in topics],
+        },
+    }
+
+
+def start_session(scope_input: Any, limit: Any = None) -> Dict[str, Any]:
+    _ensure_catalog()
+    batch = _clamp_limit(limit)
+    with _connect() as conn:
+        with conn.transaction():
+            scope = _resolve_scope(conn, scope_input)
+            sid = uuid.uuid4()
+            conn.execute(
+                "INSERT INTO prep_sessions (id, scope, scope_kind, title, exam_slug, subject_id, topic_id) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                (sid, history_db._jsonb(scope), scope["kind"], scope.get("title") or "Practice",
+                 scope.get("exam_slug") or "", scope.get("subject_id"), scope.get("topic_id")),
+            )
+            new_ords = _claim_batch(conn, sid, scope, batch)
+            questions = _unanswered_questions(conn, str(sid), new_ords) if new_ords else []
+            exhausted = len(questions) == 0
+            suggestions: List[Dict[str, Any]] = []
+            refill_task = None
+            if exhausted:
+                suggestions = _suggestions(conn, scope)
+                refill_task = _enqueue_refill(conn, scope)
+            row = _session_row(conn, str(sid))
+            return {
+                "ok": True,
+                "session": _session_public(row),
+                "questions": questions,
+                "exhausted": exhausted,
+                "suggestions": suggestions,
+                "refill_requested": bool(refill_task),
+                "refill_task_id": refill_task,
+            }
+
+
+def next_batch(session_id: Any, limit: Any = None) -> Dict[str, Any]:
+    _ensure_catalog()
+    sid = _require_session_id(session_id)
+    batch = _clamp_limit(limit)
+    with _connect() as conn:
+        with conn.transaction():
+            row = _session_row(conn, sid, lock=True)
+            if (row.get("status") or "active") != "active":
+                raise PrepError(409, "session_ended", "This session has ended. Continue it to keep practising.")
+            scope = row.get("scope") if isinstance(row.get("scope"), dict) else {}
+            new_ords = _claim_batch(conn, sid, scope, batch)
+            questions = _unanswered_questions(conn, sid, new_ords) if new_ords else []
+            exhausted = len(questions) == 0
+            suggestions: List[Dict[str, Any]] = []
+            refill_task = None
+            if exhausted:
+                suggestions = _suggestions(conn, scope)
+                refill_task = _enqueue_refill(conn, scope)
+            conn.execute(
+                "UPDATE prep_sessions SET updated_at = now(), last_active_at = now() WHERE id = %s", (sid,)
+            )
+            updated = _session_row(conn, sid)
+            return {
+                "ok": True,
+                "session": _session_public(updated),
+                "questions": questions,
+                "exhausted": exhausted,
+                "suggestions": suggestions,
+                "refill_requested": bool(refill_task),
+                "refill_task_id": refill_task,
+            }
+
+
+def current_session(session_id: Any) -> Dict[str, Any]:
+    _ensure_catalog()
+    sid = _require_session_id(session_id)
+    with _connect() as conn:
+        row = _session_row(conn, sid)
+        questions = _unanswered_questions(conn, sid)
+        return {
+            "ok": True,
+            "session": _session_public(row),
+            "questions": questions,
+            "needs_next": len(questions) == 0,
+        }
+
+
+def answer_question(session_id: Any, data: Any) -> Dict[str, Any]:
+    _ensure_catalog()
+    sid = _require_session_id(session_id)
+    if not isinstance(data, dict):
+        raise PrepError(400, "invalid_request", "Body must be an object.")
+    try:
+        ord_i = int(data.get("ord"))
+    except (TypeError, ValueError):
+        raise PrepError(400, "invalid_request", "ord is required.")
+    if isinstance(data.get("ord"), bool) or ord_i < 0:
+        raise PrepError(400, "invalid_request", "ord is invalid.")
+    try:
+        choice = int(data.get("choice"))
+    except (TypeError, ValueError):
+        raise PrepError(400, "invalid_request", "Select an option to answer.")
+    if isinstance(data.get("choice"), bool) or choice < 0 or choice > 3:
+        raise PrepError(400, "invalid_request", "choice must be between 0 and 3.")
+    elapsed_raw = data.get("elapsed_ms")
+    try:
+        elapsed = int(elapsed_raw) if elapsed_raw is not None else 0
+    except (TypeError, ValueError):
+        elapsed = 0
+    elapsed = max(0, min(elapsed, 30 * 60 * 1000))
+    with _connect() as conn:
+        with conn.transaction():
+            session = _session_row(conn, sid, lock=True)
+            if (session.get("status") or "active") != "active":
+                raise PrepError(409, "session_ended", "This session has ended. Continue it to keep practising.")
+            row = conn.execute(
+                "SELECT psi.ord, psi.option_order, psi.correct_display_idx, psi.response_idx, psi.correct AS stored_correct, "
+                "psi.catalog_item_id, ci.stem, ci.options, ci.answer_idx, ci.explanation, ci.source_ref, "
+                "ci.topic_id, t.title AS topic_title "
+                "FROM prep_session_items psi JOIN catalog.items ci ON ci.id = psi.catalog_item_id "
+                "JOIN catalog.topics t ON t.id = ci.topic_id "
+                "WHERE psi.session_id = %s AND psi.ord = %s",
+                (sid, ord_i),
+            ).fetchone()
+            if not row:
+                raise PrepError(404, "question_not_found", "Question not found in this session.")
+            options = row.get("options") if isinstance(row.get("options"), list) else []
+            if len(options) != 4:
+                raise PrepError(409, "invalid_item", "This question is malformed and cannot be graded.")
+            correct_display = int(row.get("correct_display_idx") or 0)
+            already = row.get("response_idx") is not None
+            if already:
+                chosen = int(row["response_idx"])
+                is_correct = bool(row.get("stored_correct"))
+            else:
+                chosen = choice
+                is_correct = chosen == correct_display
+                conn.execute(
+                    "UPDATE prep_session_items SET response_idx = %s, correct = %s, answered_at = now(), elapsed_ms = %s "
+                    "WHERE session_id = %s AND ord = %s AND answered_at IS NULL",
+                    (chosen, is_correct, elapsed, sid, ord_i),
+                )
+                conn.execute(
+                    "UPDATE prep_item_history SET state = 'answered', answered_at = now(), correct = %s, "
+                    "correct_count = correct_count + %s, wrong_count = wrong_count + %s, last_response = %s "
+                    "WHERE catalog_item_id = %s",
+                    (is_correct, 1 if is_correct else 0, 0 if is_correct else 1, chosen, int(row["catalog_item_id"])),
+                )
+                conn.execute(
+                    "INSERT INTO catalog.item_events (item_id, session_ref, correct, elapsed_ms) VALUES (%s, %s, %s, %s)",
+                    (int(row["catalog_item_id"]), sid, is_correct, elapsed),
+                )
+                if not is_correct:
+                    explanation = row.get("explanation") if isinstance(row.get("explanation"), dict) else {}
+                    core = _clean_text(explanation.get("core") or "", 1000)
+                    conn.execute(
+                        "INSERT INTO review_items (item_key, kind, topic, prompt, options, answer, explanation, card_type) "
+                        "VALUES (%s, 'quiz', %s, %s, %s, %s, %s, 'choice') ON CONFLICT (item_key) DO NOTHING",
+                        ("catalog:%d" % int(row["catalog_item_id"]), _clamp_text(row.get("topic_title") or "General", 120) or "General",
+                         _clamp_text(row.get("stem") or "", 1000), history_db._jsonb(options),
+                         int(row["answer_idx"]), core),
+                    )
+                conn.execute(
+                    "UPDATE prep_sessions SET updated_at = now(), last_active_at = now() WHERE id = %s", (sid,)
+                )
+            explanation = row.get("explanation") if isinstance(row.get("explanation"), dict) else {}
+            order = row.get("option_order") if isinstance(row.get("option_order"), list) else [0, 1, 2, 3]
+            notes = explanation.get("option_notes") if isinstance(explanation.get("option_notes"), list) else []
+            display_notes = []
+            for idx in order:
+                try:
+                    display_notes.append(str(notes[int(idx)])[:500])
+                except Exception:
+                    display_notes.append("")
+            source_ref = row.get("source_ref") if isinstance(row.get("source_ref"), dict) else {}
+            updated = _session_row(conn, sid)
+            return {
+                "ok": True,
+                "ord": ord_i,
+                "item_id": int(row["catalog_item_id"]),
+                "correct": bool(is_correct),
+                "correct_index": correct_display,
+                "chosen_index": chosen,
+                "explanation": {
+                    "core": _clean_text(explanation.get("core") or "", 1000),
+                    "option_notes": display_notes,
+                    "takeaway": _clean_text(explanation.get("takeaway") or "", 400),
+                },
+                "citation": str(source_ref.get("label") or source_ref.get("citation") or "")[:300],
+                "already_answered": bool(already),
+                "session": _session_public(updated),
+            }
+
+
+def end_session(session_id: Any) -> Dict[str, Any]:
+    _ensure_catalog()
+    sid = _require_session_id(session_id)
+    with _connect() as conn:
+        with conn.transaction():
+            session = _session_row(conn, sid, lock=True)
+            scope = session.get("scope") if isinstance(session.get("scope"), dict) else {}
+            rows = conn.execute(
+                "SELECT psi.ord, psi.correct, psi.elapsed_ms, psi.answered_at, ci.topic_id, t.title AS topic_title, ci.stem "
+                "FROM prep_session_items psi JOIN catalog.items ci ON ci.id = psi.catalog_item_id "
+                "JOIN catalog.topics t ON t.id = ci.topic_id "
+                "WHERE psi.session_id = %s AND psi.answered_at IS NOT NULL ORDER BY psi.ord",
+                (sid,),
+            ).fetchall()
+            total = len(rows)
+            correct = sum(1 for r in rows if r.get("correct"))
+            elapsed_sum = sum(int(r.get("elapsed_ms") or 0) for r in rows)
+            topics_map: Dict[int, Dict[str, Any]] = {}
+            missed: List[Dict[str, Any]] = []
+            for r in rows:
+                tid = int(r["topic_id"])
+                entry = topics_map.setdefault(tid, {
+                    "topic_id": tid, "title": r.get("topic_title") or "", "answered": 0, "correct": 0,
+                })
+                entry["answered"] += 1
+                if r.get("correct"):
+                    entry["correct"] += 1
+                else:
+                    missed.append({"ord": int(r["ord"]), "topic_id": tid,
+                                   "topic_title": r.get("topic_title") or "",
+                                   "stem": _clean_text(r.get("stem") or "", 180)})
+            topics = []
+            weak = []
+            for entry in sorted(topics_map.values(), key=lambda x: (-x["answered"], x["topic_id"])):
+                acc = round((entry["correct"] / entry["answered"]) * 100.0, 1) if entry["answered"] else 0.0
+                item = dict(entry)
+                item["accuracy"] = acc
+                topics.append(item)
+                if entry["correct"] < entry["answered"]:
+                    weak.append(item)
+            weak.sort(key=lambda x: (x["accuracy"], -x["answered"], x["topic_id"]))
+            if (session.get("status") or "active") == "active":
+                conn.execute(
+                    "UPDATE prep_sessions SET status = 'ended', ended_at = now(), updated_at = now(), last_active_at = now() WHERE id = %s",
+                    (sid,),
+                )
+            session = _session_row(conn, sid)
+            return {
+                "ok": True,
+                "session": _session_public(session),
+                "summary": {
+                    "answered": total,
+                    "correct": correct,
+                    "accuracy": round((correct / total) * 100.0, 1) if total else 0.0,
+                    "elapsed_ms": elapsed_sum,
+                    "topics": topics,
+                    "weak_topics": weak,
+                    "missed": missed[:20],
+                    "scope": scope,
+                },
+            }
+
+
+def continue_session(session_id: Any) -> Dict[str, Any]:
+    _ensure_catalog()
+    sid = _require_session_id(session_id)
+    with _connect() as conn:
+        with conn.transaction():
+            _session_row(conn, sid, lock=True)
+            conn.execute(
+                "UPDATE prep_sessions SET status = 'active', ended_at = NULL, updated_at = now(), last_active_at = now() "
+                "WHERE id = %s",
+                (sid,),
+            )
+            row = _session_row(conn, sid)
+            questions = _unanswered_questions(conn, sid)
+            return {
+                "ok": True,
+                "session": _session_public(row),
+                "questions": questions,
+                "needs_next": len(questions) == 0,
+            }
+
+
+def report_item(item_id: Any, data: Any) -> Dict[str, Any]:
+    _ensure_catalog()
+    try:
+        iid = int(item_id)
+    except (TypeError, ValueError):
+        raise PrepError(400, "invalid_request", "Invalid question id.")
+    if isinstance(item_id, bool) or iid <= 0:
+        raise PrepError(400, "invalid_request", "Invalid question id.")
+    if not isinstance(data, dict):
+        raise PrepError(400, "invalid_request", "Body must be an object.")
+    reason = str(data.get("reason_code") or data.get("reason") or "").strip().lower()
+    if reason not in VALID_REASONS:
+        raise PrepError(400, "invalid_reason", "Choose a valid reason for the report.")
+    note = _clean_text(data.get("note"), NOTE_MAX)
+    session_ref = str(data.get("session_id") or "").strip()
+    if not _UUID_RE.fullmatch(session_ref):
+        session_ref = ""
+    sid = uuid.uuid4()
+    with _connect() as conn:
+        with conn.transaction():
+            item = conn.execute("SELECT id, status FROM catalog.items WHERE id = %s", (iid,)).fetchone()
+            if not item:
+                raise PrepError(404, "item_not_found", "That question is no longer available.")
+            existing = conn.execute(
+                "SELECT catalog_report_id FROM prep_reports WHERE catalog_item_id = %s AND reason_code = %s "
+                "ORDER BY id DESC LIMIT 1",
+                (iid, reason),
+            ).fetchone()
+            if existing and existing.get("catalog_report_id"):
+                rep = conn.execute(
+                    "SELECT id, status, resolution FROM catalog.item_reports WHERE id = %s",
+                    (int(existing["catalog_report_id"]),),
+                ).fetchone()
+                if rep:
+                    return {"ok": True, "report_id": int(rep["id"]), "status": rep["status"],
+                            "already_reported": True, "quarantined": False,
+                            "resolution": rep.get("resolution") or ""}
+            valid_sid = None
+            if session_ref:
+                srow = conn.execute("SELECT id FROM prep_sessions WHERE id = %s", (session_ref,)).fetchone()
+                if srow:
+                    valid_sid = session_ref
+            rep = conn.execute(
+                "INSERT INTO catalog.item_reports (item_id, reason_code, note, status) "
+                "VALUES (%s, %s, %s, 'open') RETURNING id, status",
+                (iid, reason, note),
+            ).fetchone()
+            rid = int(rep["id"])
+            critical = reason in catalog_ops.CRITICAL_REASONS
+            if critical:
+                conn.execute(
+                    "UPDATE catalog.items SET status = 'quarantined', updated_at = now() "
+                    "WHERE id = %s AND status = 'approved'",
+                    (iid,),
+                )
+            conn.execute(
+                "INSERT INTO prep_reports (catalog_report_id, catalog_item_id, session_id, reason_code, note) "
+                "VALUES (%s, %s, %s, %s, %s)",
+                (rid, iid, valid_sid, reason, note),
+            )
+            catalog_ops.enqueue_task(
+                kind="report_triage",
+                target={"report_id": rid, "item_id": iid, "reason_code": reason},
+                priority=95,
+                dedupe_key="report:%d" % rid,
+                conn=conn,
+            )
+            return {"ok": True, "report_id": rid, "status": rep["status"],
+                    "already_reported": False, "quarantined": bool(critical),
+                    "resolution": "pending_triage"}
+
+
+def health() -> Dict[str, Any]:
+    _ensure_catalog()
+    return catalog_ops.catalog_health()

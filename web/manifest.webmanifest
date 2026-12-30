@@ -47,6 +47,12 @@
       "description": "Daily snapshot, next step and Today's three"
     },
     {
+      "name": "MCQ prep",
+      "short_name": "MCQs",
+      "url": "/?page=prepare",
+      "description": "Choose an exam or topic and answer MCQs endlessly with instant explanations"
+    },
+    {
       "name": "Study library",
       "short_name": "Library",
       "url": "/?page=library",

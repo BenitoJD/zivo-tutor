@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Idempotent starter catalog: subjects, exam cards, auto-topic seeds and demo MCQs.
+
+The shared ``catalog`` schema is created by the public Alembic migration p0032.
+This module loads ``catalog_seed.json`` once per database URL and is safe to call
+from request handlers, worker entrypoints and tests.
+"""
+from __future__ import annotations
+
+import json
+import threading
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+import history_db
+import quiz_packs
+
+ROOT = Path(__file__).resolve().parent
+SEED_PATH = ROOT / "catalog_seed.json"
+_LOCK = threading.Lock()
+_READY = set()
+
+
+def reset_cache() -> None:
+    with _LOCK:
+        _READY.clear()
+
+
+def seed_data() -> Dict[str, Any]:
+    return json.loads(SEED_PATH.read_text(encoding="utf-8"))
+
+
+def _jsonb(value: Any):
+    return history_db._jsonb(value)
+
+
+def ensure_catalog(*, force: bool = False, database_url: Optional[str] = None) -> None:
+    """Ensure the catalog schema exists and the starter taxonomy/items are present."""
+    import schema_migrations
+
+    url = database_url or history_db.database_url()
+    key = (url,)
+    if not force and key in _READY:
+        return
+    with _LOCK:
+        if not force and key in _READY:
+            return
+        schema_migrations.ensure_public_schema(database_url=url)
+        data = seed_data()
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                subject_ids: Dict[str, int] = {}
+                for sub in data.get("subjects") or []:
+                    row = conn.execute(
+                        "INSERT INTO catalog.subjects (slug, title, ord) VALUES (%s, %s, %s) "
+                        "ON CONFLICT (slug) DO UPDATE SET title = EXCLUDED.title, ord = EXCLUDED.ord "
+                        "RETURNING id",
+                        (sub["slug"], sub["title"], int(sub.get("ord") or 0)),
+                    ).fetchone()
+                    subject_ids[sub["slug"]] = int(row["id"])
+
+                for exam in data.get("exams") or []:
+                    erow = conn.execute(
+                        "INSERT INTO catalog.exams (slug, title, category, kind, description, ord) "
+                        "VALUES (%s, %s, %s, %s, %s, %s) "
+                        "ON CONFLICT (slug) DO UPDATE SET title = EXCLUDED.title, category = EXCLUDED.category, "
+                        "kind = EXCLUDED.kind, description = EXCLUDED.description, ord = EXCLUDED.ord "
+                        "RETURNING id",
+                        (exam["slug"], exam["title"], exam.get("category") or "", exam.get("kind") or "exam",
+                         exam.get("description") or "", int(exam.get("ord") or 0)),
+                    ).fetchone()
+                    exam_id = int(erow["id"])
+                    conn.execute("DELETE FROM catalog.exam_subjects WHERE exam_id = %s", (exam_id,))
+                    for i, slug in enumerate(exam.get("subjects") or []):
+                        sid = subject_ids.get(slug)
+                        if sid:
+                            conn.execute(
+                                "INSERT INTO catalog.exam_subjects (exam_id, subject_id, weight, ord) "
+                                "VALUES (%s, %s, 1, %s) ON CONFLICT (exam_id, subject_id) DO NOTHING",
+                                (exam_id, sid, i),
+                            )
+
+                topic_ids: Dict[str, int] = {}
+                for topic in data.get("topics") or []:
+                    sid = subject_ids.get(topic["subject"])
+                    if not sid:
+                        continue
+                    trow = conn.execute(
+                        "INSERT INTO catalog.topics (slug, title, subject_id, scope_summary, ord) "
+                        "VALUES (%s, %s, %s, %s, %s) "
+                        "ON CONFLICT (slug) DO UPDATE SET title = EXCLUDED.title, subject_id = EXCLUDED.subject_id, "
+                        "scope_summary = EXCLUDED.scope_summary, ord = EXCLUDED.ord "
+                        "RETURNING id",
+                        (topic["slug"], topic["title"], sid, topic.get("scope_summary") or "", int(topic.get("ord") or 0)),
+                    ).fetchone()
+                    topic_ids[topic["slug"]] = int(trow["id"])
+
+                for item in data.get("items") or []:
+                    tid = topic_ids.get(item["topic"])
+                    if not tid:
+                        continue
+                    options = [str(o) for o in item.get("options") or []]
+                    if len(options) != 4:
+                        continue
+                    fp = quiz_packs.fingerprint({"question": item["stem"], "options": options})
+                    conn.execute(
+                        "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer_idx, "
+                        "explanation, payload, source_ref, difficulty, cognitive, status, quality) "
+                        "VALUES (%s, %s, 'single_best', %s, %s, %s, %s, %s, %s, %s, %s, 'approved', %s) "
+                        "ON CONFLICT (fingerprint) DO NOTHING",
+                        (
+                            fp, tid, item["stem"], _jsonb(options), int(item["answer_idx"]),
+                            _jsonb(item.get("explanation") or {}), _jsonb(item.get("payload") or {}),
+                            _jsonb(item.get("source_ref") or {}), item.get("difficulty") or "medium",
+                            item.get("cognitive") or "", int(item.get("quality") or 82),
+                        ),
+                    )
+        _READY.add(key)
+
+
+def catalog_ready() -> bool:
+    return (history_db.database_url(),) in _READY

@@ -1,0 +1,630 @@
+#!/usr/bin/env python3
+"""End-to-end tests for the MCQ Machine / Prep: catalog migrations, chooser API,
+no-repeat sessions, instant feedback, resume, reports and ETA triage wiring."""
+from __future__ import annotations
+
+import concurrent.futures
+import io
+import json
+import os
+import re
+import time
+import unittest
+import uuid
+from pathlib import Path
+
+os.environ.setdefault("ZIVO_DATABASE_URL", "postgresql:///zivo_tutor_test")
+
+import api_tokens  # noqa: E402
+import catalog_ops  # noqa: E402
+import catalog_seed  # noqa: E402
+import eta  # noqa: E402
+import eta_test_support  # noqa: E402
+import feature_prep  # noqa: E402
+import history_db  # noqa: E402
+import prep_service  # noqa: E402
+import quiz_packs  # noqa: E402
+import tenant  # noqa: E402
+import eta.handlers.io  # noqa: E402,F401  (register catalog ETA handler)
+
+ROOT = Path(__file__).resolve().parent
+
+
+def _drop_schema(name):
+    try:
+        with history_db._raw_connect("public") as conn:
+            conn.execute('DROP SCHEMA IF EXISTS "%s" CASCADE' % name)
+            conn.commit()
+    except Exception:
+        pass
+
+
+class FakeHandler:
+    def __init__(self, path, data=None):
+        self.path = path
+        self.data = data
+        self.sent = []
+        self.close_connection = False
+
+    def _send(self, code, body, ctype="application/json", extra_headers=None):
+        self.sent.append((code, body, extra_headers or {}))
+
+    def last(self):
+        return self.sent[-1][0], self.sent[-1][1]
+
+
+class PrepEndToEndTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        os.environ.setdefault("ZIVO_DATABASE_URL", "postgresql:///zivo_tutor_test")
+        tenant.activate("public", None)
+        history_db.init_db()
+        catalog_seed.ensure_catalog(force=True)
+        eta_test_support.clear_eta_tables()
+        cls.eta_stop, cls.eta_thread = eta_test_support.start_io_worker(clear_pending=True)
+
+    @classmethod
+    def tearDownClass(cls):
+        try:
+            eta_test_support.stop_io_worker(cls.eta_stop, cls.eta_thread)
+        except Exception:
+            pass
+        try:
+            eta_test_support.clear_eta_tables()
+        except Exception:
+            pass
+
+    def setUp(self):
+        os.environ.pop("ZIVO_PREP", None)
+        os.environ.pop("ZIVO_PREP_REPORT_PER_MIN", None)
+        self.schema = "prep_qa_" + uuid.uuid4().hex[:10]
+        tenant.activate("public", None)
+        self.tokens = None
+        self.topics = []
+        self.items = []
+        self.extra_exams = []
+        self.extra_subjects = []
+        self._new_tenant()
+
+    def tearDown(self):
+        os.environ.pop("ZIVO_PREP", None)
+        os.environ.pop("ZIVO_PREP_REPORT_PER_MIN", None)
+        if self.tokens is not None:
+            tenant.reset(self.tokens)
+        tenant.activate("public", None)
+        _drop_schema(self.schema)
+        try:
+            with history_db._raw_connect("public") as conn:
+                with conn.transaction():
+                    if self.items:
+                        conn.execute(
+                            "DELETE FROM catalog.agent_tasks WHERE kind = 'report_triage' "
+                            "AND (target->>'item_id')::bigint = ANY(%s::bigint[])",
+                            (self.items,),
+                        )
+                        conn.execute("DELETE FROM catalog.items WHERE id = ANY(%s::bigint[])", (self.items,))
+                    for tid in self.topics:
+                        conn.execute(
+                            "DELETE FROM catalog.agent_tasks WHERE kind = 'refill' "
+                            "AND (target->'scope'->>'topic_id' = %s OR dedupe_key IN ('refill:current_affairs', 'refill:weak', 'refill:mixed', 'refill:random'))",
+                            (str(tid),),
+                        )
+                        conn.execute("DELETE FROM catalog.topics WHERE id = %s", (tid,))
+                    for slug in self.extra_exams:
+                        conn.execute(
+                            "DELETE FROM catalog.agent_tasks WHERE kind = 'refill' AND target->'scope'->>'exam_slug' = %s",
+                            (slug,),
+                        )
+                        conn.execute("DELETE FROM catalog.exams WHERE slug = %s", (slug,))
+                    for slug in self.extra_subjects:
+                        conn.execute("DELETE FROM catalog.subjects WHERE slug = %s", (slug,))
+        except Exception as exc:
+            print("[test_prep] cleanup warning: %r" % (exc,), flush=True)
+
+    # ── helpers ────────────────────────────────────────────────────────────
+    def _new_tenant(self):
+        if self.tokens is not None:
+            tenant.reset(self.tokens)
+        tenant.activate("public", None)
+        self.tokens = tenant.activate(self.schema, None)
+        history_db.init_db()
+
+    def _make_topic(self, item_count=4, subject_slug="polity", prefix="Fundamental Rights") -> tuple:
+        slug = "qa-prep-" + uuid.uuid4().hex[:12]
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                srow = conn.execute("SELECT id FROM catalog.subjects WHERE slug = %s", (subject_slug,)).fetchone()
+                if not srow:
+                    srow = conn.execute(
+                        "INSERT INTO catalog.subjects (slug, title, ord) VALUES (%s, %s, 99) "
+                        "ON CONFLICT (slug) DO UPDATE SET title = EXCLUDED.title RETURNING id",
+                        (subject_slug, subject_slug.title()),
+                    ).fetchone()
+                    self.extra_subjects.append(subject_slug)
+                sid = int(srow["id"])
+                trow = conn.execute(
+                    "INSERT INTO catalog.topics (slug, title, subject_id, scope_summary, status, ord) "
+                    "VALUES (%s, %s, %s, 'QA topic', 'active', 99) RETURNING id",
+                    (slug, prefix + " QA " + slug[-4:], sid),
+                ).fetchone()
+                tid = int(trow["id"])
+                item_ids = []
+                for i in range(int(item_count)):
+                    stem = "QA %s question %d for topic %s?" % (prefix, i + 1, slug[-4:])
+                    options = ["Correct option %d" % (i + 1), "Wrong option A %d" % (i + 1),
+                               "Wrong option B %d" % (i + 1), "Wrong option C %d" % (i + 1)]
+                    answer_idx = i % 4
+                    options = options[1:]
+                    options.insert(answer_idx, "Correct option %d" % (i + 1))
+                    fp = quiz_packs.fingerprint({"question": stem, "options": options})
+                    expl = {
+                        "core": "Correct option %d is right because QA explanation %d." % (i + 1, i + 1),
+                        "option_notes": [
+                            ("Correct — %s." if idx == answer_idx else "Incorrect — %s.")
+                            % options[idx] for idx in range(4)
+                        ],
+                        "takeaway": "QA takeaway %d." % (i + 1),
+                    }
+                    irow = conn.execute(
+                        "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer_idx, "
+                        "explanation, source_ref, difficulty, cognitive, status, quality) "
+                        "VALUES (%s, %s, 'single_best', %s, %s, %s, %s, %s, 'medium', 'recall', 'approved', 85) "
+                        "RETURNING id",
+                        (
+                            fp, tid, stem, history_db._jsonb(options), answer_idx,
+                            history_db._jsonb(expl), history_db._jsonb({"label": "QA source ref"}),
+                        ),
+                    ).fetchone()
+                    item_ids.append(int(irow["id"]))
+        self.topics.append(tid)
+        self.items.extend(item_ids)
+        return tid, item_ids
+
+    def _get(self, full_path, route_path=None):
+        h = FakeHandler(full_path)
+        handled = feature_prep.handle_get(h, route_path if route_path is not None else full_path.split("?", 1)[0])
+        self.assertTrue(handled)
+        return h.last()
+
+    def _post(self, path, data=None):
+        h = FakeHandler(path, data)
+        handled = feature_prep.handle_post_json(h, path, {} if data is None else data)
+        self.assertTrue(handled)
+        return h.last()
+
+    def _start(self, scope, limit=8):
+        code, body = self._post("/api/prep/sessions", {"scope": scope, "limit": limit})
+        self.assertEqual(code, 200, body)
+        return body
+
+    # ── tests ──────────────────────────────────────────────────────────────
+    def test_seed_taxonomy_home_search_exam_and_health(self):
+        code, home = self._get("/api/prep/home")
+        self.assertEqual(code, 200)
+        self.assertTrue(home["ok"])
+        self.assertGreaterEqual(len(home["exams"]), 12)
+        self.assertGreaterEqual(len(home["subjects"]), 8)
+        self.assertGreaterEqual(home["pool"]["items"], 39)
+        slugs = {e["slug"] for e in home["exams"]}
+        for needed in ("upsc-cse-prelims", "software-engineering", "school-boards", "neet-ug", "jee-main"):
+            self.assertIn(needed, slugs)
+        for exam in home["exams"]:
+            self.assertTrue(exam["subjects"], exam["slug"])
+            self.assertEqual(exam["item_count"], sum(s["item_count"] for s in exam["subjects"]), exam["slug"])
+
+        code, search = self._get("/api/prep/search?q=fundamental", "/api/prep/search")
+        self.assertEqual(code, 200)
+        self.assertTrue(any(t["slug"] == "fundamental-rights" for t in search["results"]["topics"]))
+        code, search2 = self._get("/api/prep/search?q=python", "/api/prep/search")
+        self.assertTrue(any(t["slug"] == "python-fundamentals" for t in search2["results"]["topics"]))
+        code, search3 = self._get("/api/prep/search?q=zzzznotfound", "/api/prep/search")
+        self.assertEqual(search3["results"], {"exams": [], "subjects": [], "topics": []})
+        code, search4 = self._get("/api/prep/search?q=upsc", "/api/prep/search")
+        self.assertTrue(any(e["slug"] == "upsc-cse-prelims" for e in search4["results"]["exams"]))
+
+        code, exam = self._get("/api/prep/exams/upsc-cse-prelims")
+        self.assertEqual(code, 200)
+        self.assertEqual(exam["exam"]["slug"], "upsc-cse-prelims")
+        self.assertTrue(exam["exam"]["subjects"])
+        topics = [t for s in exam["exam"]["subjects"] for t in s["topics"]]
+        self.assertTrue(any(t["slug"] == "fundamental-rights" and t["exam_slug"] == "upsc-cse-prelims" for t in topics))
+
+        code, health = self._get("/api/prep/health")
+        self.assertEqual(code, 200)
+        self.assertTrue(health["ok"])
+        tick = catalog_ops.ops_tick()
+        self.assertIn("events", tick)
+        code, health2 = self._get("/api/prep/health")
+        self.assertEqual(health2["status"], "ok")
+        self.assertTrue(health2["fresh"])
+        self.assertIn("catalog.ops_tick", health2["pipelines"])
+
+    def test_start_hides_answer_key_and_answer_reveals_verified_feedback(self):
+        tid, item_ids = self._make_topic(4)
+        body = self._start({"kind": "topic", "topic_id": tid}, limit=3)
+        session = body["session"]
+        self.assertEqual(session["scope_kind"], "topic")
+        self.assertEqual(session["status"], "active")
+        self.assertEqual(len(body["questions"]), 3)
+        self.assertFalse(body["exhausted"])
+        raw = json.dumps(body)
+        for forbidden in ("answer_idx", "correct_index", "correct_display_idx", "explanation", "correct_answer", "source_ref"):
+            self.assertNotIn(forbidden, raw)
+        q0 = body["questions"][0]
+        self.assertEqual(len(q0["options"]), 4)
+        self.assertEqual(q0["topic"]["id"], tid)
+        self.assertTrue(q0["payload"] is not None)
+        sid = session["id"]
+        with history_db._connect() as conn:
+            rows = conn.execute(
+                "SELECT ord, catalog_item_id, option_order, correct_display_idx, answer_idx FROM prep_session_items psi "
+                "JOIN catalog.items ci ON ci.id = psi.catalog_item_id WHERE psi.session_id = %s ORDER BY ord", (sid,)
+            ).fetchall()
+            self.assertEqual(len(rows), 3)
+            self.assertEqual(len({int(r["catalog_item_id"]) for r in rows}), 3)
+            correct0 = int(rows[0]["correct_display_idx"])
+            correct1 = int(rows[1]["correct_display_idx"])
+            item0 = int(rows[0]["catalog_item_id"])
+            item1 = int(rows[1]["catalog_item_id"])
+        code, fb = self._post("/api/prep/sessions/%s/answer" % sid, {"ord": 0, "choice": correct0, "elapsed_ms": 900})
+        self.assertEqual(code, 200, fb)
+        self.assertTrue(fb["ok"])
+        self.assertTrue(fb["correct"])
+        self.assertEqual(fb["correct_index"], correct0)
+        self.assertEqual(fb["chosen_index"], correct0)
+        self.assertFalse(fb["already_answered"])
+        self.assertEqual(len(fb["explanation"]["option_notes"]), 4)
+        self.assertTrue(fb["explanation"]["core"].startswith("Correct option"))
+        self.assertEqual(fb["citation"], "QA source ref")
+        self.assertEqual(fb["session"]["answered"], 1)
+        self.assertEqual(fb["session"]["correct"], 1)
+        raw_fb = json.dumps(fb)
+        self.assertNotIn(str(item0) + "_answer", raw_fb)
+        # Idempotent retry with a different choice keeps the original answer and does not double count.
+        code, fb_again = self._post("/api/prep/sessions/%s/answer" % sid, {"ord": 0, "choice": (correct0 + 1) % 4})
+        self.assertEqual(code, 200)
+        self.assertTrue(fb_again["already_answered"])
+        self.assertEqual(fb_again["chosen_index"], correct0)
+        self.assertEqual(fb_again["session"]["answered"], 1)
+        # Wrong answer on question 1 reveals the correct option and stores a review item.
+        wrong = (correct1 + 1) % 4
+        code, fb_wrong = self._post("/api/prep/sessions/%s/answer" % sid, {"ord": 1, "choice": wrong})
+        self.assertEqual(code, 200)
+        self.assertFalse(fb_wrong["correct"])
+        self.assertEqual(fb_wrong["correct_index"], correct1)
+        self.assertEqual(fb_wrong["chosen_index"], wrong)
+        self.assertIn("Incorrect —", fb_wrong["explanation"]["option_notes"][wrong])
+        self.assertEqual(fb_wrong["session"]["answered"], 2)
+        self.assertEqual(fb_wrong["session"]["correct"], 1)
+        with history_db._connect() as conn:
+            hist = conn.execute(
+                "SELECT correct_count, wrong_count FROM prep_item_history WHERE catalog_item_id = %s", (item0,)
+            ).fetchone()
+            self.assertEqual((int(hist["correct_count"]), int(hist["wrong_count"])), (1, 0))
+            hist1 = conn.execute(
+                "SELECT correct_count, wrong_count, state FROM prep_item_history WHERE catalog_item_id = %s", (item1,)
+            ).fetchone()
+            self.assertEqual((int(hist1["correct_count"]), int(hist1["wrong_count"]), hist1["state"]), (0, 1, "answered"))
+            rev = conn.execute("SELECT kind, answer FROM review_items WHERE item_key = %s", ("catalog:%d" % item1,)).fetchone()
+            self.assertIsNotNone(rev)
+            self.assertEqual(rev["kind"], "quiz")
+        # Invalid payloads are rejected with 400.
+        code, bad = self._post("/api/prep/sessions/%s/answer" % sid, {"ord": 0, "choice": 9})
+        self.assertEqual(code, 400)
+        code, bad2 = self._post("/api/prep/sessions/%s/answer" % sid, {"ord": 99, "choice": 0})
+        self.assertEqual(code, 404)
+        code, bad3 = self._post("/api/prep/sessions/%s/answer" % sid, {"choice": 0})
+        self.assertEqual(code, 400)
+
+    def test_no_repeat_resume_end_continue_and_route_contract(self):
+        tid, _ids = self._make_topic(6)
+        first = self._start({"kind": "topic", "topic_id": tid}, limit=4)
+        sid1 = first["session"]["id"]
+        ords = [q["ord"] for q in first["questions"]]
+        second = self._start({"kind": "topic", "topic_id": tid}, limit=4)
+        sid2 = second["session"]["id"]
+        self.assertEqual(len(second["questions"]), 2)
+        self.assertFalse(second["exhausted"])
+        ids1 = {q["item_id"] for q in first["questions"]}
+        ids2 = {q["item_id"] for q in second["questions"]}
+        self.assertFalse(ids1 & ids2, "sessions must never share unseen items")
+        self.assertEqual(ids1 | ids2, set(_ids))
+        # Answer one question on session 1, then end through the route.
+        with history_db._connect() as conn:
+            correct0 = int(conn.execute(
+                "SELECT correct_display_idx FROM prep_session_items WHERE session_id = %s AND ord = %s", (sid1, ords[0])
+            ).fetchone()["correct_display_idx"])
+        code, fb = self._post("/api/prep/sessions/%s/answer" % sid1, {"ord": ords[0], "choice": correct0})
+        self.assertEqual(code, 200)
+        self.assertTrue(fb["correct"])
+        code, cur = self._get("/api/prep/sessions/%s/current" % sid1)
+        self.assertEqual(code, 200)
+        self.assertEqual(len(cur["questions"]), 3)
+        self.assertEqual([q["ord"] for q in cur["questions"]], ords[1:])
+        self.assertFalse(cur["needs_next"])
+        # End -> summary; ended sessions refuse next until continue.
+        code, ended = self._post("/api/prep/sessions/%s/end" % sid1, {})
+        self.assertEqual(code, 200)
+        self.assertEqual(ended["session"]["status"], "ended")
+        self.assertEqual(ended["summary"]["answered"], 1)
+        self.assertEqual(ended["summary"]["correct"], 1)
+        self.assertEqual(ended["summary"]["accuracy"], 100.0)
+        self.assertEqual(len(ended["summary"]["topics"]), 1)
+        self.assertEqual(ended["summary"]["topics"][0]["answered"], 1)
+        code, refused = self._post("/api/prep/sessions/%s/next" % sid1, {"limit": 2})
+        self.assertEqual(code, 409)
+        self.assertEqual(refused["error_code"], "session_ended")
+        code, cont = self._post("/api/prep/sessions/%s/continue" % sid1, {})
+        self.assertEqual(code, 200)
+        self.assertEqual(cont["session"]["status"], "active")
+        self.assertEqual(len(cont["questions"]), 3)
+        # All 6 unseen items are now claimed across the two sessions: next exhausts with choices + refill task.
+        code, nx = self._post("/api/prep/sessions/%s/next" % sid1, {"limit": 4})
+        self.assertEqual(code, 200)
+        self.assertEqual(nx["questions"], [])
+        self.assertTrue(nx["exhausted"])
+        self.assertTrue(nx["refill_requested"])
+        kinds = [s["kind"] for s in nx["suggestions"]]
+        self.assertIn("mixed", kinds)
+        self.assertTrue(nx["suggestions"][0]["topic_id"] != tid or nx["suggestions"][0]["kind"] != "topic")
+
+    def test_weak_scope_and_random_and_current_affairs_and_zero_pool(self):
+        tid, _ids = self._make_topic(3)
+        first = self._start({"kind": "topic", "topic_id": tid}, limit=1)
+        sid = first["session"]["id"]
+        q0 = first["questions"][0]
+        with history_db._connect() as conn:
+            correct = int(conn.execute(
+                "SELECT correct_display_idx FROM prep_session_items WHERE session_id = %s AND ord = %s", (sid, q0["ord"])
+            ).fetchone()["correct_display_idx"])
+        wrong = (correct + 1) % 4
+        code, fb = self._post("/api/prep/sessions/%s/answer" % sid, {"ord": q0["ord"], "choice": wrong})
+        self.assertEqual(code, 200)
+        self.assertFalse(fb["correct"])
+        weak = self._start({"kind": "weak"}, limit=8)
+        self.assertEqual(len(weak["questions"]), 2)
+        self.assertTrue(all(q["topic"]["id"] == tid for q in weak["questions"]))
+        self.assertFalse({q["item_id"] for q in weak["questions"]} & {q0["item_id"]})
+        rnd = self._start({"kind": "random"}, limit=3)
+        self.assertEqual(len(rnd["questions"]), 3)
+        mixed = self._start({"kind": "mixed"}, limit=3)
+        self.assertEqual(len(mixed["questions"]), 3)
+        empty = self._start({"kind": "current_affairs"}, limit=3)
+        self.assertEqual(empty["questions"], [])
+        self.assertTrue(empty["exhausted"])
+        self.assertTrue(empty["refill_requested"])
+        self.assertIn("mixed", [s["kind"] for s in empty["suggestions"]])
+        # Zero-item topic starts exhausted and enqueues exactly one active refill task.
+        empty_tid, _ = self._make_topic(0)
+        empty2 = self._start({"kind": "topic", "topic_id": empty_tid}, limit=3)
+        self.assertEqual(empty2["questions"], [])
+        self.assertTrue(empty2["exhausted"])
+        self.assertTrue(empty2["refill_task_id"])
+        code, again = self._post("/api/prep/sessions/%s/next" % empty2["session"]["id"], {"limit": 3})
+        self.assertTrue(again["exhausted"])
+        with history_db._raw_connect("public") as conn:
+            n = conn.execute(
+                "SELECT count(*) AS c FROM catalog.agent_tasks WHERE kind = 'refill' "
+                "AND target->'scope'->>'topic_id' = %s AND status IN ('queued', 'submitted', 'running')",
+                (str(empty_tid),),
+            ).fetchone()
+            self.assertEqual(int(n["c"]), 1)
+            self.assertEqual(int(again["refill_task_id"]), int(empty2["refill_task_id"]))
+
+    def test_concurrent_sessions_never_double_serve(self):
+        tid, ids = self._make_topic(8)
+        def run_one():
+            tok = tenant.activate(self.schema, None)
+            try:
+                return prep_service.start_session({"kind": "topic", "topic_id": tid}, limit=4)
+            finally:
+                tenant.reset(tok)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            f1 = pool.submit(run_one)
+            f2 = pool.submit(run_one)
+            r1 = f1.result(timeout=20)
+            r2 = f2.result(timeout=20)
+        self.assertEqual(len(r1["questions"]), 4)
+        self.assertEqual(len(r2["questions"]), 4)
+        a = {q["item_id"] for q in r1["questions"]}
+        b = {q["item_id"] for q in r2["questions"]}
+        self.assertFalse(a & b)
+        self.assertEqual(a | b, set(ids))
+
+    def test_report_quarantine_refill_and_eta_triage(self):
+        tid, ids = self._make_topic(2)
+        item0, item1 = ids
+        with history_db._raw_connect("public") as conn:
+            conn.execute("UPDATE catalog.items SET status = 'approved' WHERE id = ANY(%s::bigint[])", ([item0, item1],))
+            conn.commit()
+        eta_test_support.clear_eta_tables()
+        code, rep = self._post("/api/prep/items/%d/report" % item0, {"reason_code": "wrong_answer", "note": "key looks wrong"})
+        self.assertEqual(code, 200, rep)
+        self.assertTrue(rep["ok"])
+        self.assertTrue(rep["quarantined"])
+        self.assertEqual(rep["status"], "open")
+        report_id = int(rep["report_id"])
+        code, rep_again = self._post("/api/prep/items/%d/report" % item0, {"reason_code": "wrong_answer"})
+        self.assertEqual(code, 200)
+        self.assertTrue(rep_again["already_reported"])
+        self.assertEqual(int(rep_again["report_id"]), report_id)
+        with history_db._raw_connect("public") as conn:
+            item0_row = conn.execute("SELECT status FROM catalog.items WHERE id = %s", (item0,)).fetchone()
+            self.assertEqual(item0_row["status"], "quarantined")
+            nreports = conn.execute("SELECT count(*) AS c FROM catalog.item_reports WHERE item_id = %s", (item0,)).fetchone()
+            self.assertEqual(int(nreports["c"]), 1)
+        with history_db._connect() as conn:
+            preps = conn.execute("SELECT count(*) AS c FROM prep_reports WHERE catalog_item_id = %s", (item0,)).fetchone()
+            self.assertEqual(int(preps["c"]), 1)
+        # Non-critical report stays approved until triage; record it too.
+        code, rep2 = self._post("/api/prep/items/%d/report" % item1, {"reason_code": "unclear", "note": "typo"})
+        self.assertEqual(code, 200)
+        self.assertFalse(rep2["quarantined"])
+        self.assertEqual(rep2["status"], "open")
+        with history_db._raw_connect("public") as conn:
+            self.assertEqual(conn.execute("SELECT status FROM catalog.items WHERE id = %s", (item1,)).fetchone()["status"], "approved")
+        # Scheduler tick submits ETA jobs; the IO worker runs the handler.
+        tick = catalog_ops.ops_tick()
+        self.assertGreaterEqual(int(tick["submitted"]), 2)
+        with history_db._raw_connect("public") as conn:
+            jobs = conn.execute(
+                "SELECT id, dedupe_key, status FROM public.eta_jobs WHERE name = %s ORDER BY created_at", (catalog_ops.NODE_REPORT_TRIAGE,)
+            ).fetchall()
+        self.assertGreaterEqual(len(jobs), 2)
+        for job in jobs:
+            done = eta_test_support.wait_job(str(job["id"]), timeout=15.0)
+            self.assertIsNotNone(done)
+            self.assertEqual(done.status.value, "succeeded", getattr(done, "error", ""))
+        with history_db._raw_connect("public") as conn:
+            r0 = conn.execute("SELECT status, resolution FROM catalog.item_reports WHERE id = %s", (report_id,)).fetchone()
+            self.assertEqual((r0["status"], r0["resolution"]), ("confirmed", "auto_quarantined"))
+            r1 = conn.execute("SELECT status, resolution FROM catalog.item_reports WHERE id = %s", (int(rep2["report_id"]),)).fetchone()
+            self.assertEqual((r1["status"], r1["resolution"]), ("reviewed", "recorded_for_audit"))
+            self.assertEqual(conn.execute("SELECT status FROM catalog.items WHERE id = %s", (item1,)).fetchone()["status"], "quarantined")
+            tasks = conn.execute(
+                "SELECT status FROM catalog.agent_tasks WHERE kind = 'report_triage' AND (target->>'item_id')::bigint = ANY(%s::bigint[])",
+                ([item0, item1],),
+            ).fetchall()
+            self.assertTrue(tasks and all(t["status"] == "done" for t in tasks))
+            hb = conn.execute("SELECT last_ok_at FROM catalog.pipeline_heartbeats WHERE pipeline = 'catalog.report_triage'").fetchone()
+            self.assertIsNotNone(hb)
+        # Both items are now quarantined, so a fresh session on the topic is exhausted.
+        empty = self._start({"kind": "topic", "topic_id": tid}, limit=2)
+        self.assertEqual(empty["questions"], [])
+        self.assertTrue(empty["exhausted"])
+        # Invalid report inputs.
+        code, bad = self._post("/api/prep/items/%d/report" % item0, {"reason_code": "not_a_reason"})
+        self.assertEqual(code, 400)
+        code, missing = self._post("/api/prep/items/999999999/report", {"reason_code": "unclear"})
+        self.assertEqual(code, 404)
+
+    def test_routes_auth_scope_rules_and_feature_flag(self):
+        code, body = self._get("/api/prep/home")
+        self.assertEqual(code, 200)
+        h = FakeHandler("/api/prep/unknown")
+        self.assertTrue(feature_prep.handle_get(h, "/api/prep/unknown"))
+        self.assertEqual(h.last()[0], 404)
+        h2 = FakeHandler("/api/prep/unknown")
+        self.assertTrue(feature_prep.handle_post_json(h2, "/api/prep/unknown", {}))
+        self.assertEqual(h2.last()[0], 404)
+        self.assertFalse(feature_prep.handle_get(FakeHandler("/api/other"), "/api/other"))
+        self.assertFalse(feature_prep.handle_post_json(FakeHandler("/api/other"), "/api/other", {}))
+
+        os.environ["ZIVO_PREP"] = "0"
+        h3 = FakeHandler("/api/prep/home")
+        self.assertTrue(feature_prep.handle_get(h3, "/api/prep/home"))
+        self.assertEqual(h3.last()[0], 404)
+        self.assertEqual(h3.last()[1]["error_code"], "feature_disabled")
+        h4 = FakeHandler("/api/prep/sessions", {"scope": {"kind": "mixed"}})
+        self.assertTrue(feature_prep.handle_post_json(h4, "/api/prep/sessions", {"scope": {"kind": "mixed"}}))
+        self.assertEqual(h4.last()[0], 404)
+        os.environ.pop("ZIVO_PREP", None)
+
+        self.assertTrue(api_tokens.scope_allows("GET", "/api/prep/home", ["read"]))
+        self.assertTrue(api_tokens.scope_allows("GET", "/api/prep/search?q=x", ["read"]))
+        self.assertTrue(api_tokens.scope_allows("GET", "/api/prep/sessions/%s/current" % uuid.uuid4(), ["read"]))
+        self.assertTrue(api_tokens.scope_allows("POST", "/api/prep/sessions", ["write"]))
+        self.assertTrue(api_tokens.scope_allows("POST", "/api/prep/sessions/%s/answer" % uuid.uuid4(), ["review"]))
+        self.assertTrue(api_tokens.scope_allows("POST", "/api/prep/items/12/report", ["write"]))
+        self.assertFalse(api_tokens.scope_allows("GET", "/api/prep/home", ["write"]))
+        self.assertFalse(api_tokens.scope_allows("GET", "/api/prep/home", ["chat"]))
+        self.assertFalse(api_tokens.scope_allows("POST", "/api/prep/unknown", ["write"]))
+
+        code, body = self._post("/api/prep/sessions", {"scope": {"kind": "nonsense"}, "limit": 2})
+        self.assertEqual(code, 400)
+        self.assertEqual(body["error_code"], "invalid_scope")
+        code, missing = self._post("/api/prep/sessions", {"scope": {"kind": "topic", "topic_id": 999999999}})
+        self.assertEqual(code, 404)
+        code, no_sid = self._post("/api/prep/sessions/%s/next" % uuid.uuid4(), {"limit": 2})
+        self.assertEqual(code, 404)
+
+    def _add_item_to_topic(self, topic_id, idx, prefix="Extra"):
+        stem = "QA %s question %d for topic %s?" % (prefix, idx, topic_id)
+        options = ["Correct option %d" % idx, "Wrong option A %d" % idx, "Wrong option B %d" % idx, "Wrong option C %d" % idx]
+        answer_idx = idx % 4
+        if answer_idx != 0:
+            options.remove(options[answer_idx])
+            options.insert(answer_idx, "Correct option %d" % idx)
+        fp = quiz_packs.fingerprint({"question": stem, "options": options})
+        expl = {"core": "Core %d." % idx, "option_notes": ["Note %d %d." % (idx, i) for i in range(4)], "takeaway": "Takeaway %d." % idx}
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                row = conn.execute(
+                    "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer_idx, explanation, "
+                    "source_ref, difficulty, cognitive, status, quality) VALUES (%s, %s, 'single_best', %s, %s, %s, %s, "
+                    "%s, 'easy', 'recall', 'approved', 85) RETURNING id",
+                    (fp, int(topic_id), stem, history_db._jsonb(options), answer_idx, history_db._jsonb(expl),
+                     history_db._jsonb({"label": "QA extra"})),
+                ).fetchone()
+        item_id = int(row["id"])
+        self.items.append(item_id)
+        return item_id
+
+    def test_schedule_registered_and_new_topic_items_flow_into_exam_scope(self):
+        import importlib
+        import eta.scheduler_registry
+        import eta.schedules.catalog
+        importlib.reload(eta.schedules.catalog)
+        self.assertIsNotNone(eta.scheduler_registry.get_scheduler_definition("zivo.catalog.ops"))
+        subj_slug = "qa-subj-" + uuid.uuid4().hex[:8]
+        exam_slug = "qa-exam-" + uuid.uuid4().hex[:8]
+        tid, ids = self._make_topic(1, subject_slug=subj_slug)
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                sid = int(conn.execute("SELECT id FROM catalog.subjects WHERE slug = %s", (subj_slug,)).fetchone()["id"])
+                eid = int(conn.execute(
+                    "INSERT INTO catalog.exams (slug, title, category, kind, description, ord) "
+                    "VALUES (%s, %s, 'QA', 'exam', 'QA exam', 999) RETURNING id",
+                    (exam_slug, "QA exam " + exam_slug[-4:]),
+                ).fetchone()["id"])
+                conn.execute(
+                    "INSERT INTO catalog.exam_subjects (exam_id, subject_id, weight, ord) VALUES (%s, %s, 1, 0)",
+                    (eid, sid),
+                )
+        self.extra_exams.append(exam_slug)
+        self.extra_subjects.append(subj_slug)
+        first = self._start({"kind": "exam", "exam_slug": exam_slug}, limit=4)
+        self.assertEqual([q["item_id"] for q in first["questions"]], ids)
+        self.assertFalse(first["exhausted"])
+        sid = first["session"]["id"]
+        # A new question published to the topic later is immediately eligible for the exam stream.
+        new_id = self._add_item_to_topic(tid, 2, "New in exam")
+        code, nxt = self._post("/api/prep/sessions/%s/next" % sid, {"limit": 4})
+        self.assertEqual(code, 200)
+        self.assertEqual([q["item_id"] for q in nxt["questions"]], [new_id])
+        self.assertFalse(nxt["exhausted"])
+        # And it is visible in the exam detail endpoint too (subject topics count).
+        code, exam = self._get("/api/prep/exams/" + exam_slug)
+        self.assertEqual(code, 200)
+        topics = [t for s in exam["exam"]["subjects"] for t in s["topics"]]
+        self.assertTrue(any(t["id"] == tid and t["item_count"] == 2 for t in topics))
+
+    def test_today_callbacks_and_frontend_contract(self):
+        js = (ROOT / "web" / "features" / "prep.js").read_text(encoding="utf-8")
+        css = (ROOT / "web" / "features" / "prep.css").read_text(encoding="utf-8")
+        html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+        loader = (ROOT / "web" / "features" / "loader.js").read_text(encoding="utf-8")
+        manifest = (ROOT / "web" / "manifest.webmanifest").read_text(encoding="utf-8")
+        for needle in ("prep.js", "prep.css"):
+            self.assertIn(needle, loader)
+        for needle in ('id="pagePrepare"', "prepare: { label: 'MCQ prep'", "window.ZivoPrep", "todayStartSessionBtn",
+                       "ZivoPrep.onNavigate", "label: 'Start MCQs'", "data-page-link=\\\"prepare\\\""):
+            if needle == "data-page-link=\\\"prepare\\\"":
+                self.assertIn('data-page-link="prepare"', html)
+            else:
+                self.assertIn(needle, html)
+        self.assertIn("page-prepare", html)
+        self.assertIn("action-mcq", html)
+        for needle in ("window.ZivoPrep", "prepRoom", "prepOpt-", "prepNextBtn", "prepEndBtn", "prepReportBtn",
+                       "prepSummary", "prepExhausted", "prepResume", "prepSearchInput"):
+            self.assertIn(needle, js)
+        self.assertIn("?page=prepare", manifest)
+        self.assertIn("body.prep-immersive", css)
+        for forbidden in ("linear-gradient", "radial-gradient", "box-shadow", "backdrop-filter", "text-shadow"):
+            self.assertNotIn(forbidden, css)
+        # No answer keys are accepted from a plain question payload.
+        self.assertNotIn("answer_idx", js)
+
+
+if __name__ == "__main__":
+    unittest.main()

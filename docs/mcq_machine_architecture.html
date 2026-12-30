@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zivo MCQ Machine — End-to-End Architecture</title>
+<style>
+  :root {
+    --ink: var(--foreground);
+    --muted-ink: var(--muted-foreground);
+    --line: var(--border);
+    --panel: var(--card);
+    --chip: var(--secondary);
+    --mono: var(--font-mono);
+    --sans: var(--font-sans);
+    --books: var(--chart-1);
+    --news: var(--chart-2);
+    --tech: var(--chart-3);
+    --supply: var(--chart-4);
+    --data: var(--chart-5);
+    --flow: var(--primary);
+    --assure: var(--chart-6);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: var(--sans);
+    color: var(--ink);
+    font-size: 12.5px;
+    line-height: 1.42;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap {
+    width: 100%;
+    max-width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  /* header */
+  .hero { display: flex; flex-direction: column; gap: 4px; }
+  .kicker {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    font-family: var(--mono); font-size: 10px; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--muted-ink);
+  }
+  .kicker .pulse {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--flow); display: inline-block;
+  }
+  h1 { margin: 0; font-size: 19px; line-height: 1.15; letter-spacing: -0.025em; font-weight: 700; }
+  .sub { margin: 1px 0 0; color: var(--muted-ink); font-size: 11.5px; max-width: 64ch; }
+  .legend { display: flex; flex-wrap: wrap; gap: 5px 12px; margin-top: 3px; font-size: 10px; color: var(--muted-ink); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .swatch { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+
+  /* section chrome */
+  section { display: flex; flex-direction: column; gap: 6px; }
+  .shead { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .stag {
+    font-family: var(--mono); font-size: 9.5px; font-weight: 700; letter-spacing: .1em;
+    padding: 2px 6px; border-radius: 4px; border: 1px solid var(--line);
+    color: var(--muted-ink);
+  }
+  .shead h2 { margin: 0; font-size: 14px; letter-spacing: -0.01em; font-weight: 700; }
+  .shead .note { margin-left: auto; font-size: 10.5px; color: var(--muted-ink); font-family: var(--mono); }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 9px 10px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .pills { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  .pill {
+    font-family: var(--mono); font-size: 9.5px; line-height: 1.3;
+    background: var(--chip); color: var(--muted-ink);
+    border-radius: 4px; padding: 2px 5px; white-space: nowrap;
+    max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+  }
+  .conn {
+    display: flex; align-items: center; gap: 8px; justify-content: center;
+    color: var(--muted-ink); font-size: 10.5px; font-family: var(--mono);
+    padding: 1px 0; min-height: 16px;
+  }
+  .conn::before, .conn::after {
+    content: ""; height: 1px; flex: 1; background: var(--line);
+  }
+  .conn .arrow { color: var(--flow); font-size: 13px; line-height: 1; }
+  .conn .lbl { white-space: nowrap; }
+
+  /* A. orchestrator */
+  .orch {
+    border-left: 3px solid var(--supply);
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .orch-flow {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 5px 6px;
+    font-size: 11px;
+  }
+  .node {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 7px; border-radius: 6px;
+    border: 1px solid var(--line); background: var(--panel);
+    min-width: 0; max-width: 100%;
+  }
+  .node b { font-weight: 600; white-space: nowrap; }
+  .node code, .step code, .mods code, .card code, .datagrid code {
+    font-family: var(--mono); font-size: 10px;
+  }
+  .node .sub2 { color: var(--muted-ink); font-size: 10px; }
+  .flow-arrow { color: var(--muted-ink); font-size: 12px; flex: none; }
+  .orch-meta { display: flex; flex-wrap: wrap; gap: 5px; font-size: 10px; color: var(--muted-ink); }
+  .orch-meta span { border: 1px dashed var(--line); border-radius: 4px; padding: 1px 5px; }
+
+  /* sources */
+  .sources { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .src { border-top: 3px solid var(--ac); display: flex; flex-direction: column; gap: 4px; }
+  .src-kicker {
+    display: flex; align-items: center; gap: 6px;
+    font-family: var(--mono); font-size: 9px; font-weight: 700; letter-spacing: .09em;
+    text-transform: uppercase; color: var(--muted-ink);
+  }
+  .src-kicker .dot { width: 7px; height: 7px; border-radius: 2px; background: var(--ac); }
+  .src-title { font-size: 12px; font-weight: 700; line-height: 1.22; letter-spacing: -0.01em; }
+  .src-sub { margin: -3px 0 0; color: var(--muted-ink); font-size: 10px; line-height: 1.3; }
+  .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  .steps li { display: flex; gap: 6px; align-items: flex-start; font-size: 10.5px; line-height: 1.32; }
+  .num {
+    flex: none; width: 16px; height: 16px; border-radius: 50%;
+    border: 1.5px solid var(--ac); color: var(--ink);
+    font-family: var(--mono); font-size: 9px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; margin-top: 1px;
+  }
+  .steps b { font-weight: 650; }
+
+  /* B. shared pipeline */
+  .pipe { display: flex; flex-direction: column; gap: 5px; }
+  .prow {
+    display: grid; grid-template-columns: 26px 148px minmax(0, 1fr) auto;
+    gap: 8px; align-items: start;
+    padding: 6px 10px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  }
+  .prow .num { width: 21px; height: 21px; font-size: 10px; margin-top: 1px; }
+  .prow .pt { font-weight: 700; font-size: 11.5px; line-height: 1.27; }
+  .prow .pt small { display: block; font-weight: 500; font-size: 10px; color: var(--muted-ink); font-family: var(--mono); margin-top: 1px; }
+  .prow .pd { font-size: 10.5px; color: var(--ink); line-height: 1.34; }
+  .prow .pd em { font-style: normal; color: var(--muted-ink); }
+  .prow .pp { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; max-width: 150px; }
+  .prow.refill { border-style: dashed; }
+  .loopnote {
+    display: flex; justify-content: flex-end; align-items: center; gap: 6px;
+    font-family: var(--mono); font-size: 10px; color: var(--muted-ink); padding-right: 4px;
+  }
+  .loopnote .arrow { color: var(--flow); font-size: 13px; }
+
+  /* C. data layer */
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .datacard { display: flex; flex-direction: column; gap: 4px; border-left: 3px solid var(--dc); }
+  .datacard .dh { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .datacard .dname { font-family: var(--mono); font-size: 11.5px; font-weight: 700; }
+  .datacard .dkind { font-family: var(--mono); font-size: 9px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-ink); }
+  .datacard .dlist { display: flex; flex-wrap: wrap; gap: 4px; }
+  .datacard .dnote { font-size: 10px; color: var(--muted-ink); line-height: 1.32; }
+  .storebar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px;
+    border: 1px dashed var(--line); border-radius: var(--radius);
+    padding: 5px 9px; font-size: 10px; color: var(--muted-ink);
+  }
+  .storebar b { color: var(--ink); font-weight: 600; }
+
+  /* D. foreground */
+  .fg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+  .fgcard { border-top: 3px solid var(--fc); display: flex; flex-direction: column; gap: 4px; padding: 8px 9px 7px; }
+  .fgstep {
+    font-family: var(--mono); font-size: 9px; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--muted-ink); display: flex; align-items: center; gap: 5px;
+  }
+  .fgstep .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--fc); }
+  .fgcard .ft { font-weight: 700; font-size: 11.5px; line-height: 1.22; }
+  .fgcard .fd { font-size: 10px; line-height: 1.33; }
+  .fgcard .fd b { font-weight: 650; }
+  .fgcard .pills { margin-top: auto; padding-top: 5px; }
+  .invariant {
+    display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline;
+    padding: 6px 10px; border-radius: var(--radius);
+    border: 1px solid var(--line); background: var(--panel);
+    font-size: 10px; color: var(--muted-ink);
+  }
+  .invariant b { color: var(--ink); font-weight: 700; font-size: 11px; }
+  .invariant span { display: inline-flex; align-items: center; gap: 5px; }
+  .invariant i { font-style: normal; color: var(--flow); font-family: var(--mono); }
+
+  /* E. assurance */
+  .assure { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+  .acard { border-left: 3px solid var(--assure); display: flex; flex-direction: column; gap: 3px; padding: 7px 9px; }
+  .acard .at { font-weight: 700; font-size: 11px; display: flex; align-items: center; gap: 5px; }
+  .acard .ad { font-size: 10px; line-height: 1.32; color: var(--muted-ink); }
+  .acard .ad b { color: var(--ink); font-weight: 600; }
+
+  /* footer slices */
+  .slices {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 5px 7px;
+    font-size: 10.5px; color: var(--muted-ink);
+  }
+  .slices .sl {
+    display: inline-flex; align-items: center; gap: 5px;
+    border: 1px solid var(--line); border-radius: 6px; padding: 3px 7px;
+    background: var(--panel); color: var(--ink);
+  }
+  .slices .sl b { font-family: var(--mono); font-size: 9px; color: var(--flow); }
+  .slices .flow-arrow { color: var(--muted-ink); }
+
+  @media (max-width: 680px) {
+    .sources { grid-template-columns: 1fr; }
+    .grid3 { grid-template-columns: 1fr; }
+    .fg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .assure { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .prow { grid-template-columns: 24px minmax(0, 1fr); }
+    .prow .pt { grid-column: 2; }
+    .prow .pd { grid-column: 2; }
+    .prow .pp { grid-column: 2; justify-content: flex-start; max-width: none; }
+  }
+  @media (max-width: 400px) {
+    .fg { grid-template-columns: 1fr; }
+    .assure { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="kicker"><span class="pulse"></span>Zivo · MCQ Machine · end-to-end architecture</div>
+    <h1>From PDFs, feeds and code to an endless MCQ stream</h1>
+    <p class="sub">Three always-on supply lines turn official books, daily news and software-engineering sources into a shared, verified question pool. The learner-facing path is PostgreSQL only — no LLM is ever on the request path.</p>
+    <div class="legend">
+      <span><i class="swatch" style="background:var(--supply)"></i>Supply agents (background)</span>
+      <span><i class="swatch" style="background:var(--news)"></i>Sources</span>
+      <span><i class="swatch" style="background:var(--data)"></i>Data layer</span>
+      <span><i class="swatch" style="background:var(--flow)"></i>Foreground request path</span>
+      <span><i class="swatch" style="background:var(--assure)"></i>Assurance</span>
+    </div>
+  </header>
+
+  <!-- A. Supply plane -->
+  <section>
+    <div class="shead">
+      <span class="stag">A · Background</span>
+      <h2>Supply plane — 24/7 agents on ETA</h2>
+      <span class="note">scheduler ticks every 5–15 min · work runs on workers, never in web pods</span>
+    </div>
+
+    <div class="card orch">
+      <div class="orch-flow">
+        <span class="node"><b>@eta_scheduler</b><span class="sub2">tick · SKIP LOCKED</span></span>
+        <span class="flow-arrow">→</span>
+        <span class="node"><code>catalog_agent_tasks</code><span class="sub2">dedupe · priority · coverage deficits · demand</span></span>
+        <span class="flow-arrow">→</span>
+        <span class="node"><b>submit_dag</b><span class="sub2">fan-out · checkpoints per batch</span></span>
+        <span class="flow-arrow">→</span>
+        <span class="node"><b>eta-io</b><span class="sub2">LLM · fetch</span></span>
+        <span class="node"><b>eta-cpu</b><span class="sub2">PDF · OCR · clustering</span></span>
+        <span class="flow-arrow">→</span>
+        <span class="node"><b>publish + recount</b></span>
+      </div>
+      <div class="orch-meta">
+        <span>leases + reaper requeue crashed jobs</span>
+        <span>idempotency keys: sha256 · story · fingerprint · day</span>
+        <span>retries + source circuit breakers</span>
+        <span>daily system budget (never a learner cap)</span>
+        <span>flags + kill switches</span>
+        <span>heartbeats per pipeline</span>
+      </div>
+    </div>
+
+    <div class="sources">
+      <div class="card src" style="--ac:var(--books)">
+        <div class="src-kicker"><span class="dot"></span>01 · Books &amp; exams</div>
+        <div class="src-title">Official textbooks → MCQs</div>
+        <p class="src-sub">NCERT 6–12 · CBSE · TN &amp; Kerala SCERT · allowlisted official domains only</p>
+        <ol class="steps">
+          <li><span class="num">1</span><div><b>Discover</b> — syllabus topics + source registry → official PDF URL; license + provenance recorded.</div></li>
+          <li><span class="num">2</span><div><b>Fetch &amp; archive</b> — SSRF-safe fetch, sha256 dedupe → private object store.</div></li>
+          <li><span class="num">3</span><div><b>Extract &amp; map</b> — PDF + OCR → Content Map → chapters mapped to subtopics.</div></li>
+        </ol>
+        <div class="pills"><span class="pill">source_ingest</span><span class="pill">file_ingest</span><span class="pill">content_map</span><span class="pill">object_store</span></div>
+      </div>
+
+      <div class="card src" style="--ac:var(--news)">
+        <div class="src-kicker"><span class="dot"></span>02 · Daily news</div>
+        <div class="src-title">RSS &amp; releases → current-affairs MCQs</div>
+        <p class="src-sub">PIB + quality press · ETag / cursor polling · facts only, never article text</p>
+        <ol class="steps">
+          <li><span class="num">1</span><div><b>Wire poll</b> — allowlisted RSS/Atom feeds, cursor + backoff; articles deduped by URL + hash.</div></li>
+          <li><span class="num">2</span><div><b>Story editor</b> — cluster articles → cited fact sheet; each claim has a quoted span, primary or 2+ sources.</div></li>
+          <li><span class="num">3</span><div><b>Link &amp; stamp</b> — exam + static subtopic + category; <code>as_of_date</code>; Today / Week / Month (IST).</div></li>
+        </ol>
+        <div class="pills"><span class="pill">news_wire (new)</span><span class="pill">news_editor (new)</span><span class="pill">catalog_news_*</span></div>
+      </div>
+
+      <div class="card src" style="--ac:var(--tech)">
+        <div class="src-kicker"><span class="dot"></span>03 · Software engineering</div>
+        <div class="src-title">Curated deck + CS syllabus → tech &amp; code MCQs</div>
+        <p class="src-sub">DSA · OS · DBMS · CN · SQL · languages · system design · “find what’s wrong”</p>
+        <ol class="steps">
+          <li><span class="num">1</span><div><b>Seed</b> — 18 verified Check-the-AI cards → catalog; Software Engineering topic tree seeded.</div></li>
+          <li><span class="num">2</span><div><b>Plan</b> — per-subject blueprint: tech MCQ, code output, spot the buggy line, fix choice, code check.</div></li>
+          <li><span class="num">3</span><div><b>Author &amp; prove</b> — reference → one typed mutation → blind verifier; Python AST, SQLite read-only oracle.</div></li>
+        </ol>
+        <div class="pills"><span class="pill">code_verify</span><span class="pill">verification_core</span><span class="pill">sql_playground</span><span class="pill">no code execution</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="conn"><span class="arrow">▼</span><span class="lbl">all three lines enter the same generation + publish pipeline</span><span class="arrow">▼</span></div>
+
+  <!-- B. Shared pipeline -->
+  <section>
+    <div class="shead">
+      <span class="stag">B · Shared pipeline</span>
+      <h2>From source to approved question</h2>
+      <span class="note">one publish gate · immutable items</span>
+    </div>
+    <div class="pipe">
+      <div class="prow">
+        <span class="num" style="--ac:var(--supply)">4</span>
+        <div class="pt">Map to taxonomy<small>Exam / Track → Subject → Topic → Subtopic</small></div>
+        <div class="pd">One canonical tree shared by exams, boards and Software Engineering. Questions attach to subtopics only (exam-agnostic); the exam profile sets blueprint. <em>“Fundamental Rights” is one node under UPSC, State PSC and CBSE 10 — one pool.</em></div>
+        <div class="pp"><span class="pill">catalog_topics</span><span class="pill">catalog_exam_subjects</span></div>
+      </div>
+
+      <div class="prow">
+        <span class="num" style="--ac:var(--supply)">5</span>
+        <div class="pt">Question plan<small>coverage matrix · deficits · demand</small></div>
+        <div class="pd">Targets per subtopic × format × difficulty × cognitive skill. The planner always works the biggest gap, weighted by demand signals: searches, topic requests, exhausted pools and learner misses.</div>
+        <div class="pp"><span class="pill">catalog_coverage</span><span class="pill">catalog_agent_tasks</span></div>
+      </div>
+
+      <div class="prow">
+        <span class="num" style="--ac:var(--supply)">6</span>
+        <div class="pt">Author<small>Pi — the only LLM · batches ≤ 12/call</small></div>
+        <div class="pd">Grounded in a frozen source chunk / cited fact sheet / code spec, never free invention. Writes original stem, 4 options, answer, explanation (why right + why each distractor fails), source citation and code payload in strict JSON.</div>
+        <div class="pp"><span class="pill">tutor_harness (Pi)</span><span class="pill">mcq_studio</span></div>
+      </div>
+
+      <div class="prow">
+        <span class="num" style="--ac:var(--supply)">7</span>
+        <div class="pt">Critic &amp; verify gates<small>this is where bad questions die</small></div>
+        <div class="pd"><b>Source</b> quote is a literal span · entailment. <b>Pool</b> originality, near-dupe Jaccard, fingerprint unique, answer balance, one unambiguous answer. <b>News</b> corroboration + date guard. <b>Code</b> blind verifier, mutation reversal, SQL/AST oracle. Low confidence → quarantine.</div>
+        <div class="pp"><span class="pill">mcq_studio validators</span><span class="pill">verification_core</span></div>
+      </div>
+
+      <div class="prow">
+        <span class="num" style="--ac:var(--supply)">8</span>
+        <div class="pt">Publish<small>catalog_items · approved</small></div>
+        <div class="pd">Immutable item rows with <code>fingerprint UNIQUE</code>; denormalized counts and coverage updated in the same transaction. Quarantined / retired items are never eligible for selection.</div>
+        <div class="pp"><span class="pill">publish gate</span><span class="pill">catalog_counts</span></div>
+      </div>
+      <div class="loopnote"><span class="arrow">↺</span>still under target, or a learner exhausts a topic → new high-priority refill task back to the scheduler</div>
+    </div>
+  </section>
+
+  <div class="conn"><span class="arrow">▼</span><span class="lbl">publishes into</span><span class="arrow">▼</span></div>
+
+  <!-- C. Data layer -->
+  <section>
+    <div class="shead">
+      <span class="stag">C · Data layer</span>
+      <h2>PostgreSQL zones + object store</h2>
+      <span class="note">one Postgres cluster · p0032 creates catalog · t0031 creates tenant prep_*</span>
+    </div>
+    <div class="grid3">
+      <div class="card datacard" style="--dc:var(--muted-ink)">
+        <div class="dh"><span class="dname">public</span><span class="dkind">control plane</span></div>
+        <div class="dlist"><span class="pill">eta_jobs</span><span class="pill">eta_executions</span><span class="pill">eta_schedules</span><span class="pill">rate_limits</span><span class="pill">auth_usage</span></div>
+        <div class="dnote">Queues, leases, schedules, auth quotas. Existing platform tables; catalog work is submitted here as ETA jobs.</div>
+      </div>
+      <div class="card datacard" style="--dc:var(--data)">
+        <div class="dh"><span class="dname">catalog</span><span class="dkind">shared content · global</span></div>
+        <div class="dlist"><span class="pill">catalog_items</span><span class="pill">item_stats</span><span class="pill">taxonomy</span><span class="pill">books</span><span class="pill">news_*</span><span class="pill">agent_tasks</span><span class="pill">coverage</span><span class="pill">counts</span><span class="pill">heartbeats</span><span class="pill">budget</span></div>
+        <div class="dnote">No learner PII. Read by web pods with qualified <code>catalog.*</code> SQL; written only by agents/gates. Backed by 12 exam cards + Software Engineering track.</div>
+      </div>
+      <div class="card datacard" style="--dc:var(--flow)">
+        <div class="dh"><span class="dname">tenant_&lt;account&gt;</span><span class="dkind">per learner</span></div>
+        <div class="dlist"><span class="pill">prep_sessions</span><span class="pill">prep_session_items</span><span class="pill">prep_item_history</span><span class="pill">review_items</span><span class="pill">mastery</span></div>
+        <div class="dnote">Session snapshots (option order + hidden key), the <b>exposure ledger</b> (<code>item_id UNIQUE</code> → no repeats), plus existing review/mastery. Registered for backup, restore and erasure.</div>
+      </div>
+    </div>
+    <div class="storebar">
+      <span><b>Object store</b> — raw PDFs + article snapshots · private · sha256 · license/provenance · takedown flag</span>
+      <span><b>Rules</b> — no cross-schema FKs · one connection/transaction per claim · tenant tables in export lists · <code>catalog</code> created by public migration only</span>
+    </div>
+  </section>
+
+  <div class="conn"><span class="arrow">▼</span><span class="lbl">served by stateless web pods — DB only, no LLM</span><span class="arrow">▼</span></div>
+
+  <!-- D. Foreground -->
+  <section>
+    <div class="shead">
+      <span class="stag">D · Foreground</span>
+      <h2>Request path — open → tap → question</h2>
+      <span class="note">p95 &lt; 200 ms · answers never leave the server before finish</span>
+    </div>
+    <div class="fg">
+      <div class="card fgcard" style="--fc:var(--flow)">
+        <div class="fgstep"><span class="dot"></span>1 · entry</div>
+        <div class="ft">Today / Prepare</div>
+        <div class="fd"><b>Start 10 MCQs · ~5 min</b> or <b>Resume · 4 left</b>. Search any exam, subject or topic; exam grid → subject tiles → topic. No wizard, no setup modal.</div>
+        <div class="pills"><span class="pill">feature_prep</span><span class="pill">ZivoPrep</span></div>
+      </div>
+      <div class="card fgcard" style="--fc:var(--flow)">
+        <div class="fgstep"><span class="dot"></span>2 · claim</div>
+        <div class="ft">Start session</div>
+        <div class="fd"><code>POST /api/prep/sessions</code>: unseen from <code>catalog_items</code> → anti-join <code>prep_item_history</code> → atomic claim (<code>ON CONFLICT DO NOTHING RETURNING</code>) → shuffle, remap, snapshot. <b>No answer key returned.</b></div>
+        <div class="pills"><span class="pill">prep_sessions</span><span class="pill">prep_session_items</span></div>
+      </div>
+      <div class="card fgcard" style="--fc:var(--flow)">
+        <div class="fgstep"><span class="dot"></span>3 · room</div>
+        <div class="ft">Quiz room</div>
+        <div class="fd">One question at a time · keys 1–4 / A–D · selects auto-advance · next batch prefetched · inline skeleton, no blocking loader. Answers save; mastery + item stats update. Code items show line-numbered snippets; code-check cards do verdict → line → reason → fix.</div>
+        <div class="pills"><span class="pill">web/features/prep.js</span><span class="pill">flat tokens</span></div>
+      </div>
+      <div class="card fgcard" style="--fc:var(--flow)">
+        <div class="fgstep"><span class="dot"></span>4 · finish</div>
+        <div class="ft">Finish &amp; next</div>
+        <div class="fd">Score, explanations (why right, why each distractor fails), citation, weak topics. Misses seed Review ledger/mastery. <b>Another 10 →</b> unseen only; exhausted topic → refill task back to Supply. Never silently repeats.</div>
+        <div class="pills"><span class="pill">POST …/finish</span><span class="pill">ledger_db</span></div>
+      </div>
+    </div>
+    <div class="invariant">
+      <span><i>●</i><b>No-repeat guarantee</b> — Fresh mode excludes answered items per learner across every door (exam, subject, search, Today), and concurrent tabs/devices cannot claim the same item.</span>
+      <span><i>●</i><b>Repeat only on purpose</b> — Review mistakes · Redo set · Repeat topic, explicitly labelled.</span>
+      <span><i>●</i><b>Concept twins</b> — repeat the concept, never the question: an unseen sibling on the same subtopic/bug family next session.</span>
+    </div>
+  </section>
+
+  <!-- E. Assurance -->
+  <section>
+    <div class="shead">
+      <span class="stag">E · Assurance</span>
+      <h2>Proof it is correct and still running at 3 a.m.</h2>
+    </div>
+    <div class="assure">
+      <div class="card acard">
+        <div class="at">Liveness</div>
+        <div class="ad">Per-pipeline <b>heartbeats</b>; <code>/api/prep/health</code> 200 only when every line is fresh and today’s edition is ready. Watchdog alerts + external dead-man ping; <code>/livez</code> <code>/readyz</code> detect stalled workers.</div>
+      </div>
+      <div class="card acard">
+        <div class="at">Correctness</div>
+        <div class="ad">Daily <b>audit sample</b> re-verified against evidence → auto-quarantine/retract. Live item stats + “report issue” button; quarantined items vanish from selection instantly.</div>
+      </div>
+      <div class="card acard">
+        <div class="at">Regression</div>
+        <div class="ad"><b>Golden fixtures</b>, replay + <code>eval_codereview_quality.py</code> gates, chaos tests: worker killed mid-DAG, double tick, 6h outage catch-up, concurrent claims, poison isolation.</div>
+      </div>
+      <div class="card acard">
+        <div class="at">Cost &amp; control</div>
+        <div class="ad"><b>System-only budgets</b> (no learner MCQ cap), separate news / books / tech pools, circuit breakers, flags <code>ZIVO_PREP</code> <code>ZIVO_CATALOG_AGENT</code> + per-line kill switches.</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="slices">
+    <span class="sl"><b>S0</b>storage + request path (seeded pool)</span>
+    <span class="flow-arrow">→</span>
+    <span class="sl"><b>S1</b>runtime + first supply line</span>
+    <span class="flow-arrow">→</span>
+    <span class="sl"><b>S2</b>books / NCERT</span>
+    <span class="flow-arrow">→</span>
+    <span class="sl"><b>S3</b>news + Today’s 15</span>
+    <span class="flow-arrow">→</span>
+    <span class="sl"><b>S4</b>twins · languages · runner</span>
+  </div>
+</div>
+</body>
+</html>

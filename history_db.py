@@ -60,7 +60,7 @@ import tenant
 import selection_actions
 
 DEFAULT_DATABASE_URL = "postgresql:///zivo_tutor"
-SCHEMA_VERSION = 30
+SCHEMA_VERSION = 31
 DOC_MAX_ITEMS_DEFAULT = 200
 DOC_MAX_CHARS_DEFAULT = 20_000_000
 BLOCK_TYPES = ("flowchart", "mindmap", "timeline", "compare", "terms", "steps", "flashcards", "codereview", "cloze", "shortanswer", "worked", "graph", "sql", "mnemonic")
@@ -8613,6 +8613,7 @@ _EXPORT_TABLES = (
     "learner_profile", "learner_memories", "goal_spaces",
     "document_collections", "goal_space_collections", "documents", "document_structures",
     "quiz_packs",
+    "prep_sessions", "prep_session_items", "prep_item_history", "prep_reports",
     "chat_sessions", "messages", "saved_selections", "safety_reports", "doc_citations",
     "review_items", "review_attempts", "review_sync_state",
     "writing_reviews", "reading_attempts", "client_ops",
@@ -8632,7 +8633,8 @@ _EXPORT_PRUNE_TABLES = _EXPORT_TABLES
 _SERIAL_TABLES = (
     "messages", "saved_selections", "review_items", "review_attempts", "writing_reviews", "learner_memories",
     "goal_spaces", "document_collections", "quiz_packs", "question_bank", "quiz_pack_items", "exam_sessions",
-    "exam_items", "study_plan_items", "focus_sessions", "lms_feeds", "lms_events",
+    "exam_items", "study_plan_items", "focus_sessions", "prep_session_items", "prep_reports",
+    "lms_feeds", "lms_events",
     "vocabulary_entries", "webhook_endpoints", "dictation_vocab", "session_recaps", "weekly_reviews", "notes_sheets", "diagrams",
     "safety_reports", "doc_citations", "reading_attempts", "audio_lessons", "language_drill_attempts",
     "audiobooks", "audiobook_chapters",

@@ -259,5 +259,12 @@ def _register_io_bridge_handlers() -> None:
     def _lms_feed_sync(payload: dict) -> dict:
         return lms_sync_feed.handle_lms_feed_sync_io(payload)
 
+    import catalog_ops
+
+    @eta(name=catalog_ops.NODE_REPORT_TRIAGE, workload=JobWorkload.io, priority=JobPriority.HIGH,
+         max_attempts=2, lease_sec=120.0, timeout_sec=120.0)
+    def _catalog_report_triage(payload: dict) -> dict:
+        return catalog_ops.handle_report_triage(payload)
+
 
 _register_io_bridge_handlers()
