@@ -37,7 +37,7 @@
   "settings.levelIntermediate": "मध्यम",
   "settings.levelAdvanced": "उन्नत",
   "settings.voicePack": "बोली जाने वाली आवाज़ की भाषा",
-  "settings.voicePackSub": "क्लाउड आवाज़ प्रिसेट (DeepInfra Nemotron + Xiaomi MiMo)। वाक् पहचान कई भाषाओं का समर्थन करती है; टाइपिंग किसी भी भाषा में काम करती है।",
+  "settings.voicePackSub": "आवाज़: डिवाइस पर TinyASR पहचान और Xiaomi MiMo क्लाउड आवाज़ें। वाक् पहचान कई भाषाओं का समर्थन करती है; टाइपिंग किसी भी भाषा में काम करती है।",
   "vocab.title": "शब्दावली नोटबुक",
   "vocab.sub": "जवाबों या स्रोतों से शब्द और वाक्यांश सहेजें। चैट से सहेजे गए शब्द दोहराव समीक्षा में जुड़ते हैं।",
   "vocab.termPh": "शब्द या वाक्यांश",

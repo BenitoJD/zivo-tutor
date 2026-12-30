@@ -101,8 +101,8 @@ def handle_asr_convert_cpu(payload: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def handle_asr_transcribe_io(payload: Dict[str, Any]) -> Dict[str, Any]:
-    """Fetch normalized WAV from object_store and transcribe via cloud ASR on ``eta-io``."""
-    import cloud_speech
+    """Fetch normalized WAV from object_store and transcribe with on-device TinyASR on ``eta-io``."""
+    import local_asr
     import object_store
     import speech_packs
 
@@ -134,9 +134,9 @@ def handle_asr_transcribe_io(payload: Dict[str, Any]) -> Dict[str, Any]:
             raise RuntimeError("Normalized WAV object missing in store")
         t0 = time.time()
         if lang_hint:
-            res = cloud_speech.transcribe_bytes(wav_raw, filename="audio.wav", mime="audio/wav", language=lang_hint)
+            res = local_asr.transcribe_bytes(wav_raw, filename="audio.wav", mime="audio/wav", language=lang_hint)
         else:
-            res = cloud_speech.transcribe_bytes(wav_raw, filename="audio.wav", mime="audio/wav")
+            res = local_asr.transcribe_bytes(wav_raw, filename="audio.wav", mime="audio/wav")
         asr_sec = round(time.time() - t0, 3)
         completed = True
         return {

@@ -20,6 +20,7 @@ ARTICLE_HTML = ('<!DOCTYPE html><html><head><title>Why ice floats</title></head>
 os.environ.setdefault('ZIVO_DATABASE_URL', 'postgresql:///zivo_tutor_test')
 
 import cloud_speech
+import local_asr
 import diagram_harness
 import google_auth
 import history_db
@@ -147,9 +148,10 @@ class SecurityHardeningUnitTests(unittest.TestCase):
             calls.append(len(pcm))
             return {'text': 'hello world', 'secs': 0.01, 'model': 'nvidia/Nemotron-3.5-ASR-Streaming-Multilingual-0.6b'}
 
-        with mock.patch.dict(os.environ, {'DEEPINFRA_API_KEY': 'test-key'}):
+        with mock.patch.dict(os.environ, {'DEEPINFRA_API_KEY': 'test-key'}), \
+             mock.patch.object(local_asr, 'asr_available', return_value=True):
             with mock.patch.object(tutor_app, 'LISTEN_CLOUD_INTERIM_WINDOW_SEC', 2.0), \
-                 mock.patch.object(cloud_speech, 'transcribe_pcm', side_effect=fake_transcribe):
+                 mock.patch.object(local_asr, 'transcribe_pcm', side_effect=fake_transcribe):
                 item = tutor_app.start_live_listen()
                 lid = item['id']
                 try:
@@ -177,7 +179,7 @@ class SecurityHardeningUnitTests(unittest.TestCase):
                 finally:
                     tutor_app.cancel_live_listen(lid)
             with mock.patch.dict(os.environ, {'ZIVO_LIVE_LISTEN': '0', 'DEEPINFRA_API_KEY': 'test-key'}):
-                with self.assertRaises(cloud_speech.CloudSpeechError) as cm:
+                with self.assertRaises(local_asr.AsrError) as cm:
                     tutor_app.start_live_listen()
                 self.assertIn('disabled', str(cm.exception))
                 h = tutor_app.H.__new__(tutor_app.H)

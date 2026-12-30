@@ -624,7 +624,7 @@ class EtaAsyncOpsTests(unittest.TestCase):
 
     def test_asr_dag_file_extract_url_ingest_and_ops_routes(self) -> None:
         import importlib
-        import cloud_speech
+        import local_asr
         import eta.handlers.cpu
         import feature_sources
         import file_ingest
@@ -655,7 +655,7 @@ class EtaAsyncOpsTests(unittest.TestCase):
                 return mock.Mock(returncode=0, stderr="")
 
             with mock.patch("subprocess.run", side_effect=fake_ffmpeg), \
-                 mock.patch.object(cloud_speech, "transcribe_bytes", return_value={"text": "hello eta asr"}):
+                 mock.patch.object(local_asr, "transcribe_bytes", return_value={"text": "hello eta asr"}):
                 self.assertTrue(
                     feature_eta_async.handle_post_json(
                         h_asr, "/api/asr/async", {"audio_b64": base64.b64encode(wav_bytes).decode("ascii"), "mime": "audio/wav"}

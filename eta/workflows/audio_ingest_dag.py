@@ -112,7 +112,7 @@ def handle_audio_normalize_cpu(payload: Dict[str, Any]) -> Dict[str, Any]:
 
 def handle_audio_transcribe_io(payload: Dict[str, Any]) -> Dict[str, Any]:
     import audio_ingest
-    import cloud_speech
+    import local_asr
     import history_db
     import object_store
 
@@ -130,7 +130,7 @@ def handle_audio_transcribe_io(payload: Dict[str, Any]) -> Dict[str, Any]:
     completed = False
 
     try:
-        # Check dedupe before spending Whisper quota.
+        # Check dedupe before spending ASR quota.
         if digest:
             prior = history_db.find_document_by_sha256(digest, include_text=False)
             if prior and prior.get("id"):
@@ -160,7 +160,7 @@ def handle_audio_transcribe_io(payload: Dict[str, Any]) -> Dict[str, Any]:
             raw = object_store.get_bytes(str(ch["object_key"]))
             if not raw:
                 raise audio_ingest.AudioError("Normalized audio chunk missing from storage.", code="audio_missing", http_status=404)
-            asr_res = cloud_speech.transcribe_bytes(raw, fast=False)
+            asr_res = local_asr.transcribe_bytes(raw, fast=False)
             results.append({
                 "offset": float(ch.get("offset") or 0.0),
                 "duration": float(ch.get("duration") or 0.0),
@@ -188,8 +188,8 @@ def handle_audio_transcribe_io(payload: Dict[str, Any]) -> Dict[str, Any]:
             "duration_sec": duration,
             "chunks": len(chunks),
             "language": language or "en",
-            "model": model or cloud_speech.asr_model(),
-            "asr_provider": "deepinfra",
+            "model": model or local_asr.asr_model(),
+            "asr_provider": local_asr.asr_provider(),
             "chunk_seconds": audio_ingest.CHUNK_SECONDS,
             "truncated": truncated,
         }
@@ -207,7 +207,7 @@ def handle_audio_transcribe_io(payload: Dict[str, Any]) -> Dict[str, Any]:
             "duration_sec": duration,
             "chunks": len(chunks),
             "language": language or "en",
-            "model": model or cloud_speech.asr_model(),
+            "model": model or local_asr.asr_model(),
         }
         completed = True
         return out

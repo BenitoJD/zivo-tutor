@@ -14,7 +14,7 @@ from unittest import mock
 os.environ["ZIVO_DATABASE_URL"] = "postgresql:///zivo_ws_d"
 
 import audio_ingest
-import cloud_speech
+import local_asr
 import eta_test_support
 import history_db
 import job_service
@@ -67,10 +67,10 @@ class AudioDetectionTests(unittest.TestCase):
         with mock.patch.object(audio_ingest.shutil, "which", return_value=None):
             self.assertIn("ffmpeg", audio_ingest.audio_availability_error())
         with mock.patch.object(audio_ingest.shutil, "which", side_effect=lambda name: "/usr/bin/" + name), \
-             mock.patch.object(cloud_speech, "asr_available", return_value=False):
-            self.assertIn("DEEPINFRA", audio_ingest.audio_availability_error())
+             mock.patch.object(local_asr, "asr_available", return_value=False):
+            self.assertIn("TinyASR", audio_ingest.audio_availability_error())
         with mock.patch.object(audio_ingest.shutil, "which", side_effect=lambda name: "/usr/bin/" + name), \
-             mock.patch.object(cloud_speech, "asr_available", return_value=True):
+             mock.patch.object(local_asr, "asr_available", return_value=True):
             self.assertEqual(audio_ingest.audio_availability_error(), "")
 
 
@@ -162,7 +162,7 @@ class AudioToolTests(unittest.TestCase):
                  mock.patch.object(audio_ingest, "normalize_to_pcm", side_effect=fake_normalize), \
                  mock.patch.object(audio_ingest, "CHUNK_SECONDS", 10), \
                  mock.patch.object(audio_ingest.tempfile, "mkdtemp", side_effect=tracking_mkdtemp), \
-                 mock.patch.object(cloud_speech, "transcribe_bytes", side_effect=fake_transcribe):
+                 mock.patch.object(local_asr, "transcribe_bytes", side_effect=fake_transcribe):
                 out = audio_ingest.transcribe_audio_file(input_path, filename="lecture.mp3", mime="audio/mpeg", quota_gate=quota_gate)
             self.assertTrue(out["ok"])
             self.assertEqual(out["chunks"], 3)
@@ -206,7 +206,7 @@ class AudioToolTests(unittest.TestCase):
                  mock.patch.object(audio_ingest, "normalize_to_pcm", side_effect=fake_normalize), \
                  mock.patch.object(audio_ingest, "CHUNK_SECONDS", 10), \
                  mock.patch.object(audio_ingest.tempfile, "mkdtemp", side_effect=tracking_mkdtemp), \
-                 mock.patch.object(cloud_speech, "transcribe_bytes", side_effect=fake_transcribe):
+                 mock.patch.object(local_asr, "transcribe_bytes", side_effect=fake_transcribe):
                 with self.assertRaises(audio_ingest.AudioQuotaError) as qctx:
                     audio_ingest.transcribe_audio_file(input_path, quota_gate=deny_second)
             self.assertIn("Daily asr_calls", str(qctx.exception))
@@ -235,7 +235,7 @@ class AudioToolTests(unittest.TestCase):
                  mock.patch.object(audio_ingest, "normalize_to_pcm", side_effect=fake_normalize), \
                  mock.patch.object(audio_ingest, "CHUNK_SECONDS", 10), \
                  mock.patch.object(audio_ingest.tempfile, "mkdtemp", side_effect=tracking_mkdtemp), \
-                 mock.patch.object(cloud_speech, "transcribe_bytes", side_effect=cancel_after_first):
+                 mock.patch.object(local_asr, "transcribe_bytes", side_effect=cancel_after_first):
                 with self.assertRaises(audio_ingest.AudioCancelled):
                     audio_ingest.transcribe_audio_file(input_path, cancel_event=ev2, quota_gate=lambda n: (True, ""))
             self.assertEqual(len(calls), 1)
@@ -308,7 +308,7 @@ class AudioDbAndJobTests(unittest.TestCase):
             self.assertEqual(doc["meta"]["chunks"], 3)
             self.assertEqual(doc["meta"]["language"], "en")
             self.assertEqual(doc["meta"]["model"], "whisper-large")
-            self.assertEqual(doc["meta"]["asr_provider"], "deepinfra")
+            self.assertEqual(doc["meta"]["asr_provider"], "tinyasr")
             self.assertIn("[00:05]", doc["text"])
             stored = history_db.get_document(doc["id"], include_text=True)
             self.assertEqual(stored["source"], "audio")
@@ -383,7 +383,7 @@ class AudioDbAndJobTests(unittest.TestCase):
                  mock.patch.object(audio_ingest, "normalize_to_pcm", side_effect=fake_norm), \
                  mock.patch.object(audio_ingest, "chunk_wav_file", side_effect=fake_chunks), \
                  mock.patch.object(audio_ingest, "consume_asr_quota", return_value=(True, "")), \
-                 mock.patch.object(cloud_speech, "transcribe_bytes", side_effect=fake_transcribe), \
+                 mock.patch.object(local_asr, "transcribe_bytes", side_effect=fake_transcribe), \
                  mock.patch.object(history_db, "find_document_by_sha256", return_value=None), \
                  mock.patch.object(history_db, "save_document", return_value=saved_doc):
                 queued = audio_ingest.enqueue_audio_job(path, "talk.mp3", "audio/mpeg", raw_sha256="d" * 64)

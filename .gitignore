@@ -28,3 +28,6 @@ site-dist/
 .ruff_cache/
 # Manual probe scripts live under probes/ (not collected as unit tests)
 probes/__pycache__/
+
+# TinyASR native library + downloaded model packs (setup via scripts/setup_tinyasr.sh)
+vendor/tinyasr/

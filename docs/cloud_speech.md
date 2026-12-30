@@ -1,151 +1,140 @@
-# Cloud speech (DeepInfra Nemotron ASR + Xiaomi MiMo TTS) - cloud only
+# Speech stack: on-device TinyASR recognition + DeepInfra Xiaomi MiMo TTS
 
-Zivo no longer loads local ASR or TTS models. Speech recognition and synthesis
-always go through DeepInfra APIs and require `DEEPINFRA_API_KEY`; voice features
-degrade to text-only with a clear readiness warning if the key is missing. The
-hosted deployment at https://zivo.fyi sets `DEEPINFRA_API_KEY` in
-`/opt/zivo/.env`. Audio for transcription and reply text for synthesis are sent
-to DeepInfra. Per-account daily speech usage is metered by
-`ZIVO_DAILY_TTS_CHARS` (default 60000; `0` disables it) and API calls by
-`ZIVO_DAILY_API_CALLS`.
+Zivo runs speech recognition locally with Telegram's **TinyASR** and keeps only
+speech synthesis in the cloud through **DeepInfra**. There is no ASR API call:
+microphone recordings, live PCM chunks, uploaded audio and synthesized reply
+WAVs used for word-timing alignment all stay on the Zivo server.
 
-## Models and endpoints
+## Components
 
-| Capability | Provider / model | Endpoint |
+| Layer | Implementation | Where it runs |
 |---|---|---|
-| Speech-to-text | DeepInfra `nvidia/Nemotron-3.5-ASR-Streaming-Multilingual-0.6b` | `POST https://api.deepinfra.com/v1/audio/transcriptions` (OpenAI-compatible multipart, `verbose_json` with word/segment timestamps; returns `text`, `language`, `duration`, `words`, `segments`). DeepInfra also documents a native `POST /v1/inference/nvidia/Nemotron-3.5-ASR-Streaming-Multilingual-0.6b` file endpoint, but Zivo uses the OpenAI-compatible transcriptions path so word timestamps stay available for speech alignment. |
-| Text-to-speech | DeepInfra `XiaomiMiMo/MiMo-V2.5-tts` | `POST https://api.deepinfra.com/v1/inference/XiaomiMiMo/MiMo-V2.5-tts` (JSON `text`, `voice`, `instruct`, `output_format: wav`; response `audio` is a base64 WAV data URL) |
+| Speech-to-text | Telegram `TelegramMessenger/TinyASR` (Apache-2.0): Rust library via C ABI (`libtinyasr`), quantized INT4 Zipformer packs (`models/en-es-it-pt.tzf`, `models/hi-mr-ur.tzf`), Silero VAD, optional `tinylid` language ID and `tinypar` paragraph model | Zivo server process (`local_asr.py` loads the native library with `ctypes`; no network, no API key) |
+| Text-to-speech | DeepInfra `XiaomiMiMo/MiMo-V2.5-tts` (`POST /v1/inference/XiaomiMiMo/MiMo-V2.5-tts`) | Cloud API via `cloud_speech.py`; requires `DEEPINFRA_API_KEY`; only reply text is sent there |
 
-DeepInfra returns 24 kHz mono PCM16 WAV. MiMo built-in voices: `mimo_default`,
-`冰糖`, `茉莉`, `苏打`, `白桦`, `Mia`, `Chloe`, `Milo`, `Dean`.
-Zivo exposes `Mia` (English default), `Chloe`, `Milo` and `Dean` as voice
-presets; legacy ids (`af_heart`, `hf_alpha`, `hm_omega`) still map to
-`Mia`/`Chloe`/`Milo` for compatibility with older saved profiles. The
-**Settings > Voice & speaking** card shows a **Spoken voice** picker with the
-voices available for the selected voice language pack (English: Mia, Chloe,
-Milo, Dean; Hindi and Marathi: Chloe, Milo; Spanish shows the English voice
-fallback). Choosing a voice saves `tts_voice` in the profile prefs used by
-`/api/chat` and `/api/tts`; changing the spoken voice language resets the
-saved voice to that pack's default.
+TinyASR packs cover 75 languages overall; Zivo ships the two packs matching the
+app's supported recognition languages (`en`, `es`, `hi`, `mr`; the packs also
+recognise `it`, `pt`, `ur`). Each pack is ~30-38 MiB gzipped. `local_asr.py`
+gives every request a single language (or auto-detects one with `tinylid` among
+installed packs), runs TinyASR's full-context file pass in 10-second audio
+chunks, and returns OpenAI-style fields: `text`, `language`, `duration`, `words`
+(`word`/`text`, `start`, `end`), sentence-level `segments`, `secs`, `model`.
 
-## Configuration (environment)
+## Runtime layout and setup
 
-```bash
-# Hosted operator environment outside the repo (/opt/zivo/.env, mode 600)
-DEEPINFRA_API_KEY=your-key-here
-ZIVO_ASR_MODEL=nvidia/Nemotron-3.5-ASR-Streaming-Multilingual-0.6b
-ZIVO_TTS_MODEL=XiaomiMiMo/MiMo-V2.5-tts
+`scripts/setup_tinyasr.sh` builds the native library with Rust (`cargo build
+--release --features c-api`, with `cdylib` enabled so Python can load it) and
+downloads the five model files into git-ignored `vendor/tinyasr/`. The production
+`Dockerfile` reproduces the same steps in a `rust:1-bookworm` builder stage and
+bakes the `.so` + model packs into `/app/vendor/tinyasr/`.
+
+```
+vendor/tinyasr/
+  lib/libtinyasr.so|dylib
+  models/
+    en-es-it-pt.tzf     # English, Spanish, Italian, Portuguese
+    hi-mr-ur.tzf        # Hindi, Marathi, Urdu
+    silero_vad.onnx     # speech detection (TinyASR + tinylid)
+    tinylid.bin         # spoken language ID (78 languages)
+    tinypar.tpar        # paragraph / line-break formatting
 ```
 
-Optional variables:
+Environment variables:
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `ZIVO_ASR_MODEL` | `nvidia/Nemotron-3.5-ASR-Streaming-Multilingual-0.6b` | DeepInfra ASR model id |
+| `ZIVO_TINYASR_DIR` | `<repo>/vendor/tinyasr` | Runtime directory root |
+| `ZIVO_TINYASR_LIB` | `$ZIVO_TINYASR_DIR/lib/libtinyasr.{so,dylib}` | Native library override |
+| `ZIVO_TINYASR_MODELS_DIR` | `$ZIVO_TINYASR_DIR/models` | Model files directory |
+| `ZIVO_TINYASR_THREADS` | `min(4, CPU count)` | SIMD thread count passed to `tinyasr_set_threads` |
+| `ZIVO_LIVE_LISTEN` | `1` | Set `0` to disable live listening |
+| `ZIVO_SPEECH_TIMING` | `1` | Set `0` to skip local TinyASR word-timestamp alignment of synthesized WAVs |
+| `DEEPINFRA_API_KEY` | unset | Required only for TTS (`/api/tts`, `/api/chat` spoken replies, audio lessons, audiobooks) |
 | `ZIVO_TTS_MODEL` | `XiaomiMiMo/MiMo-V2.5-tts` | DeepInfra TTS model id |
-| `ZIVO_SPEECH_TIMING` | `1` | Set `0` to skip Nemotron word-timestamp alignment of synthesized WAVs |
-| `ZIVO_TTS_VOICE` | `Mia` | Force a MiMo built-in voice |
-| `ZIVO_TTS_INSTRUCT` | friendly tutor style | Style instruction sent as `instruct` |
 | `DEEPINFRA_BASE_URL` | `https://api.deepinfra.com` | Override provider origin |
-| `ZIVO_SPEECH_TIMEOUT` | `120` | Read timeout in seconds |
-| `ZIVO_SPEECH_RETRIES` | `1` | Extra attempts on network errors and 429/5xx |
 
-Never commit keys. `cloud_speech.py` never logs credentials; failures surface as
-readable `CloudSpeechError` messages (HTTP status + truncated body).
+If only `.gz` model files are present, `local_asr.py` unpacks them lazily into the
+models directory (or a temp cache when the image is read-only). Readiness
+(`local_asr.asr_available()`) checks that the native library loads and that both
+language packs plus `silero_vad.onnx` are present.
 
-## How Zivo uses the providers
+## Request flows
 
-- **Batch ASR (`transcribe_upload`, `/api/chat` audio, voice quiz answers)**:
-  ffmpeg converts browser-recorded audio to 16 kHz mono WAV, then uploads it to
-  DeepInfra Nemotron. Text-only chat still works if the provider is down.
-- **Live voice bubble (`/api/listening/start|chunk|end|cancel`)**: the server
-  buffers the browser's float32 PCM chunks (10 min / 38 MB safety cap) and
-  passes the configured `voice_language` hint when available. After 1 s of
-  speech, then every 1 s of new speech, it runs a background Nemotron interim
-  transcription of only the current active segment (capped at
-  `ZIVO_LIVE_INTERIM_WINDOW_SEC`, default 8 s; cumulative interim audio capped
-  by `ZIVO_LIVE_INTERIM_MAX_AUDIO_SEC`, default 600 s). Agreed prefix words
-  lock into `committed` so displayed text never rewrites earlier words, and
-  long speech rolls forward at quiet pause boundaries (never cutting before
-  already-locked audio; otherwise a quiet dip with a 300 ms overlap and verbatim
-  deduplication) so the beginning of a sentence is never dropped and committed
-  words are never re-transcribed into repeated chunks. Locked-prefix alignment
-  tolerates ASR insertions/deletions inside the agreed prefix without re-emitting
-  locked words or dropping new tail words, and rollover floors track the end of
-  the last submitted snapshot (not later buffered audio). The final chunk flush sends `?final=1` so stopping skips
-  launching another interim call, and `end` sends the full utterance for the
-  final transcript without waiting on an in-flight interim pass (falling back
-  to the full committed+tentative text if the final API call fails). Cancel
-  discards the buffer without calling the final API. `ZIVO_LIVE_LISTEN=0`
-  disables live listening server-side (health/readiness reports
-  `live_listening: false` and start returns 503). Interim and final latency
-  depend on the cloud provider; on DeepInfra the streaming multilingual
-  checkpoint is served through the file transcription endpoint, so a 12 s clip
-  took 2.95-11.9 s per pass in local live tests depending on cold or warm
-  provider capacity. DeepInfra's realtime WebSocket path currently targets
-  `nvidia/Nemo3-ASR-Streaming`, not this multilingual checkpoint.
-- **TTS (`tts_b64`, `/api/tts`, chat replies)**: cloud MiMo synthesizes the whole
-  reply in one request, stores the WAV in the existing 500 MB LRU TTS cache per
-  tenant schema (cached replays ~10 ms; cache keys include the effective MiMo
-  voice), and returns the `zivo.speech.v1` word timing next to the audio.
-  Alignment uses the same DeepInfra Nemotron transcription endpoint with
-  `verbose_json` word timestamps; alignment failure or `ZIVO_SPEECH_TIMING=0`
-  returns `timing: null` and the browser uses its safe audio-clock fallback
-  reveal timing.
-- **Quotas and privacy**: batch/upload ASR and live-listening starts check the
-  per-account `ZIVO_DAILY_ASR_CALLS` quota (default 300/day) and TTS checks
-  `ZIVO_DAILY_TTS_CHARS` (60000/day) when OAuth is enabled; quota store errors
-  fail closed with 503. Live-window snapshots are not shared across tenants.
-- **Health/readiness**: `/api/health` reports
-  `asr = "deepinfra:<ZIVO_ASR_MODEL>"`,
-  `tts = "deepinfra:<ZIVO_TTS_MODEL>"` and
-  `speech_providers = {asr: "deepinfra", tts: "deepinfra"}` and
-  `live_asr = "deepinfra-nemotron-interim"`; with OAuth enabled,
-  unauthenticated requests receive only the minimal liveness fields (including
-  those labels). `/api/ready` marks ASR/TTS ready only when
-  `DEEPINFRA_API_KEY` is configured and returns only readiness status to
-  unauthenticated visitors when OAuth is enabled.
+- **Upload / chat voice turn (`/api/chat` with `audio_b64` or `/api/reading/coach`
+  audio):** the browser uploads a recorded blob; Zivo ffmpeg-converts it to 16 kHz
+  mono WAV on `eta-cpu` when inside an ETA job (or locally for tests) and
+  transcribes it with `local_asr.transcribe_bytes`. No credentials or external
+  request are involved.
+- **Live listening (`/api/listening/start|chunk|end|cancel`):** the browser posts
+  ~250 ms chunks of 16 kHz mono float32 PCM. The server buffers them and runs
+  background `local_asr.transcribe_pcm(..., fast=True)` (greedy beam 1) interim
+  passes for stable tentative words, then a full-context beam-4 final pass on
+  `/api/listening/end` over the complete utterance. The existing monotonic merge
+  logic (lock agreed prefix, rollover at pauses, overlap dedupe) is unchanged.
+  Audio never leaves the server.
+- **Audio lessons / long uploads (`audio_ingest.py`, ETA DAGs):** ffmpeg
+  normalizes and slices ≤10-minute 16 kHz mono WAV chunks on `eta-cpu`; chunks are
+  transcribed with `local_asr.transcribe_bytes(..., fast=False)` on the IO worker,
+  with TinyASR sentence `segments` stitched into `[MM:SS]` transcript lines.
+- **TTS word-timing alignment (`speech_timing.py`):** each newly synthesized MiMo
+  WAV is decoded locally and passed through `local_asr.transcribe_bytes` to get
+  word timestamps; no alignment ASR API call is made. The aligned schedule is
+  cached with the WAV.
+- **Language selection:** the app normalizes supported languages to `en`, `es`,
+  `hi`, `mr` (`speech_packs.normalize_language`, fallback `en`). When no hint is
+  supplied (e.g. auto audio uploads) `tinylid_detect` picks a language among the
+  installed packs; if tinylid is unavailable the fallback is `en`.
 
-- **Voice/LLM isolation**: `speech_packs` resolves `Mia`/`Chloe`/`Milo`/`Dean`
-  case-insensitively and accepts legacy saved ids (`af_heart`, `hf_alpha`,
-  `hm_omega`) profiled from earlier builds; `cloud_speech.voice_for` honours the
-  optional `ZIVO_TTS_VOICE` override and case-insensitive built-in names, and TTS
-  cache keys use the effective MiMo voice so overrides cannot replay another
-  voice's cached WAV. Speech packs report configured model names from
-  `cloud_speech` instead of hardcoded defaults.
+## Cloud TTS (`cloud_speech.py`)
 
-## Measured in local tests (MiMo 2026-12-20; Nemotron ASR 2026-12-25)
+`cloud_speech.py` is TTS-only: `tts_available()` requires `DEEPINFRA_API_KEY`,
+`tts_synthesize(text, speed, voice, lang)` posts JSON to
+`/v1/inference/XiaomiMiMo/MiMo-V2.5-tts` and returns a base64 24 kHz PCM16 WAV.
+MiMo built-in voices are mapped from Zivo voice ids (`af_heart -> Mia`,
+`hf_alpha -> Chloe`, `hm_omega -> Milo`; presets Mia, Chloe, Milo, Dean;
+Hindi/Marathi -> 茉莉; Chinese -> 冰糖; English fallback Mia). Speed <1 adds a
+slow instruction, >1 asks for a brisk delivery. It uses one pooled TLS session
+and bounded retries, with timeouts controlled by `ZIVO_SPEECH_TIMEOUT` and
+`ZIVO_SPEECH_RETRIES`.
 
-- Nemotron `nvidia/Nemotron-3.5-ASR-Streaming-Multilingual-0.6b`: 12.26 s `sample_answer.wav`
-  transcribed in ~9.3-11.9 s on the first cold calls and ~2.95 s once warm
-  (~$0.00004 per call at $0.00020/min), transcript exact; `verbose_json`
-  returned 39 word timestamps and 3 segments,
-  with `language: en` when hinted and `auto` when omitted. The earlier Whisper
-  large-v3-turbo measurement was ~2.0-2.8 s for the same clip.
-- MiMo `XiaomiMiMo/MiMo-V2.5-tts`: short replies (~40-85 chars) took ~12-29 s
-  end-to-end on the free/queued tier (3-7 s of 24 kHz WAV; variable latency).
-  `/api/tts` cache hit ~0.01 s. Treat TTS latency as the user-facing constraint.
-- `POST /api/chat` with `audio_b64` (Nemotron) + stubbed LLM: 200 in 2.84 s with
-  Whisper; expect the cloud ASR pass to dominate with Nemotron. `speak:true` path
-  returned a valid 7.2 s WAV. Alignment adds one Nemotron call per uncached WAV
-  and caches the `zivo.speech.v1` schedule beside it; cached replays return both
-  instantly.
-- Live listening: interim partial text returned as `tentative`; `end` returns
-  the full 39-word (Nemotron) or Whisper-era transcript, with cloud latency per
-  pass; cancel returns `cancelled:true`.
-- No local model files are imported, bundled or required: `tcpp/` (Parakeet
-  Metal dylibs) and `voices-small.npz` (Kokoro voices) were removed, along with
-  the Kokoro/Parakeet Python packages from `requirements.txt`.
+## Health and capability reporting
 
-## Verification
+- `GET /api/health` returns `asr: "tinyasr:TelegramMessenger/TinyASR"`,
+  `tts: "deepinfra:XiaomiMiMo/MiMo-V2.5-tts"`,
+  `speech_providers: {asr: "tinyasr", tts: "deepinfra"}` and
+  `live_asr: "tinyasr-streaming"`; `live_listening` is true when local TinyASR is
+  ready and `ZIVO_LIVE_LISTEN` is not `0`.
+- `GET /api/ready` reports `subsystems.asr` from `local_asr.asr_available()` with
+  a degraded-mode message when the native library or model files are missing.
+- `GET /api/speech/packs` / `/api/voice/language_capabilities` report
+  `asr.engine: "tinyasr:TelegramMessenger/TinyASR"`, `provider: "tinyasr"`,
+  `model: "TelegramMessenger/TinyASR"`, `languages: ["en","es","hi","mr"]`,
+  `on_device: true`, `available`.
+- `GET /api/voice/capabilities` reports the `SpeechRouter` default ASR adapter as
+  `name: "tinyasr"` and TTS as `deepinfra`.
+
+## Privacy and security notes
+
+- ASR audio (microphone chunks, uploaded recordings, audio lessons) is processed
+  only on the Zivo server by local TinyASR and is never sent to an ASR provider.
+  Reply text for synthesis is the only speech payload sent to DeepInfra.
+- `local_asr.py` never logs audio, text or credentials. The native library is
+  loaded from a local path chosen by the operator (`ZIVO_TINYASR_LIB`), not from
+  user input.
+- Model files are checked on load by TinyASR itself and returned errors are
+  surfaced as readable `AsrError` messages.
+
+## Local verification
 
 ```bash
-# Unit tests (mocked HTTP; no credentials needed)
-.venv/bin/python -m unittest test_cloud_speech test_live_listening test_speech_timing -v
-
-# Live provider check (set DEEPINFRA_API_KEY in the environment; prints no key)
-.venv/bin/python scripts/check_cloud_speech.py
-
-# Production health (public): asr/tts labels and speech_providers
-curl -fsS https://zivo.fyi/api/health | grep -o '"asr": *"[^"]*"\|"tts": *"[^"]*"\|"speech_providers": *{[^}]*}'
+sh scripts/setup_tinyasr.sh
+.venv/bin/python scripts/check_cloud_speech.py --no-tts --audio sample_answer.wav
+ZIVO_DATABASE_URL=postgresql:///zivo_tutor_test .venv/bin/python -m unittest \
+  test_local_asr test_cloud_speech test_live_listening test_speech_timing \
+  test_audio_ingest test_reading_coach test_eta_dags test_eta_async_ops -v
 ```
+
+Measured locally on an Apple M5 Pro (4 threads): 12.26 s `sample_answer.wav`
+transcribed in ~0.12 s hot (~0.25 s including first model load); auto language ID
+via tinylid returned `en` at p≈0.835; a 3.2 s Hindi TTS clip auto-detected as
+`hi` and transcribed in ~0.15 s.

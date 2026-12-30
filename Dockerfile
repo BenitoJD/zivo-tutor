@@ -1,5 +1,21 @@
-# Zivo production image: cloud-only speech + cloud LLM through Pi harness.
+# Zivo production image: on-device TinyASR speech recognition + cloud TTS and
+# cloud LLM through Pi harness.
 # Base: Debian bookworm (Python 3.11 matching the local prototype) + Node 22 LTS.
+
+# Build Telegram's TinyASR native library (Rust C ABI) on the builder stage.
+FROM rust:1-bookworm AS tinyasr-builder
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /build
+ARG TINYASR_REV=c2e03f26442ab2e4b9e14c3919a85eede2f86d84
+RUN git clone -q --filter=blob:none --no-checkout https://github.com/dkaraush/tinyasr.git src \
+    && cd src \
+    && git sparse-checkout init --cone \
+    && git sparse-checkout set src include web \
+    && git checkout -q "${TINYASR_REV}" \
+    && sed -i 's/crate-type = \["rlib", "staticlib"\]/crate-type = ["rlib", "staticlib", "cdylib"]/' Cargo.toml \
+    && cargo build --release --features c-api
+
 FROM node:22-bookworm-slim
 
 ENV DEBIAN_FRONTEND=noninteractive \
@@ -29,6 +45,15 @@ RUN python3 -m venv /app/.venv \
 
 COPY harness/package.json harness/package-lock.json ./harness/
 RUN cd harness && npm ci --ignore-scripts --no-audit --no-fund
+
+# TinyASR runtime: native library from the builder + pinned INT4 language packs.
+COPY --from=tinyasr-builder /build/src/target/release/libtinyasr.so /app/vendor/tinyasr/lib/libtinyasr.so
+RUN mkdir -p /app/vendor/tinyasr/models \
+    && for name in en-es-it-pt.tzf hi-mr-ur.tzf silero_vad.onnx tinylid.bin tinypar.tpar; do \
+         curl -fsSL "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/${name}.gz" -o "/tmp/${name}.gz" \
+         && gzip -dc "/tmp/${name}.gz" > "/app/vendor/tinyasr/models/${name}" \
+         && rm -f "/tmp/${name}.gz"; \
+       done
 
 COPY . .
 RUN chmod -R a+rX /app \

@@ -21,3 +21,6 @@ cdp_*.js
 test_*.py
 probes
 *.pid
+
+# TinyASR artifacts are rebuilt/downloaded inside the Docker image
+vendor/tinyasr

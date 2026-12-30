@@ -62,6 +62,7 @@ import study_kit
 import backup_kit
 import voice_commands
 import cloud_speech
+import local_asr
 import speech_timing
 import llm_models
 import flags
@@ -199,14 +200,16 @@ def _emit_security_headers(handler, frame_options='DENY'):
             handler.send_header(key, frame_options if key == 'X-Frame-Options' else val)
         except Exception:
             pass
-ASR_PROVIDER = 'deepinfra'
+ASR_PROVIDER = 'tinyasr'
 TTS_PROVIDER = 'deepinfra'
-print('[speech] ASR provider=deepinfra model=%s key=%s' % (
-    cloud_speech.asr_model(), 'set' if cloud_speech.api_key() else 'missing'), flush=True)
+print('[speech] ASR provider=tinyasr model=%s status=%s' % (
+    local_asr.asr_model(), 'ready' if local_asr.asr_available() else (local_asr.unavailable_reason() or 'missing')), flush=True)
 print('[speech] TTS provider=deepinfra model=%s key=%s' % (
     cloud_speech.tts_model(), 'set' if cloud_speech.api_key() else 'missing'), flush=True)
+if not local_asr.asr_available():
+    print('[speech] WARN local TinyASR is not ready; voice transcription is unavailable', flush=True)
 if not cloud_speech.api_key():
-    print('[speech] WARN DEEPINFRA_API_KEY is not set; voice transcription and speech synthesis are unavailable', flush=True)
+    print('[speech] WARN DEEPINFRA_API_KEY is not set; speech synthesis is unavailable', flush=True)
 
 # Pi is the only LLM runtime. There are no direct provider HTTP calls in Zivo:
 # every tutor turn is a Pi RPC session and every refined diagram is a Pi illustrator run.
@@ -1471,7 +1474,7 @@ def readiness_snapshot():
     except Exception as e:
         db_err = str(e)[:160]
     try:
-        asr_ok = cloud_speech.asr_available()
+        asr_ok = local_asr.asr_available()
     except Exception:
         asr_ok = False
     try:
@@ -1670,7 +1673,7 @@ def _normalize_language_hint(language):
 
 
 def _transcribe_upload_local(audio_b64, mime, lang_hint):
-    """Local ffmpeg + cloud ASR path (tests/dev only; production IO jobs use CPU convert)."""
+    """Local ffmpeg + on-device TinyASR path (tests/dev only; production IO jobs use CPU convert)."""
     raw = base64.b64decode(audio_b64)
     ext = '.webm'
     if 'mp4' in (mime or ''): ext = '.mp4'
@@ -1689,12 +1692,12 @@ def _transcribe_upload_local(audio_b64, mime, lang_hint):
         with open(wavpath, 'rb') as wf: wav_raw = wf.read()
         t = time.time()
         if lang_hint:
-            res = cloud_speech.transcribe_bytes(wav_raw, filename='audio.wav', mime='audio/wav', language=lang_hint)
+            res = local_asr.transcribe_bytes(wav_raw, filename='audio.wav', mime='audio/wav', language=lang_hint)
         else:
-            res = cloud_speech.transcribe_bytes(wav_raw, filename='audio.wav', mime='audio/wav')
+            res = local_asr.transcribe_bytes(wav_raw, filename='audio.wav', mime='audio/wav')
         secs = time.time() - t
-        print('[asr] provider=deepinfra model=%s chars=%d secs=%.2f' % (
-            cloud_speech.asr_model(), len(res.get('text') or ''), secs), flush=True)
+        print('[asr] provider=tinyasr model=%s chars=%d secs=%.2f' % (
+            local_asr.asr_model(), len(res.get('text') or ''), secs), flush=True)
         return (res.get('text') or '').strip(), dur, secs
     finally:
         for p in (inpath, wavpath):
@@ -1757,12 +1760,12 @@ def _transcribe_via_cpu_convert(audio_b64, mime, lang_hint):
             raise RuntimeError("Normalized audio missing from storage")
         t = time.time()
         if lang_hint:
-            res = cloud_speech.transcribe_bytes(wav_raw, filename="audio.wav", mime="audio/wav", language=lang_hint)
+            res = local_asr.transcribe_bytes(wav_raw, filename="audio.wav", mime="audio/wav", language=lang_hint)
         else:
-            res = cloud_speech.transcribe_bytes(wav_raw, filename="audio.wav", mime="audio/wav")
+            res = local_asr.transcribe_bytes(wav_raw, filename="audio.wav", mime="audio/wav")
         secs = time.time() - t
-        print('[asr] provider=deepinfra model=%s chars=%d secs=%.2f' % (
-            cloud_speech.asr_model(), len(res.get("text") or ""), secs), flush=True)
+        print('[asr] provider=tinyasr model=%s chars=%d secs=%.2f' % (
+            local_asr.asr_model(), len(res.get("text") or ""), secs), flush=True)
         return (res.get("text") or "").strip(), dur, secs
     finally:
         try:
@@ -1783,11 +1786,11 @@ def transcribe_upload(audio_b64, mime, language=None):
     return _transcribe_upload_local(audio_b64, mime, lang_hint)
 
 
-# ── Live listening: cloud Nemotron captions while the learner speaks ─────────
+# ── Live listening: on-device TinyASR captions while the learner speaks ──────
 # The browser taps the microphone as 16 kHz mono float32 PCM and posts ~250 ms
 # chunks to /api/listening/chunk. The server buffers the PCM, runs background
-# Nemotron interim passes for live captions, and sends the full utterance to
-# DeepInfra Nemotron on /api/listening/end. There are no local speech models.
+# TinyASR interim passes for live captions, and finalizes the full utterance
+# with TinyASR on /api/listening/end. No audio leaves the server.
 listen_streams = {}
 LISTEN_LOCK = threading.Lock()
 LISTEN_IDLE_TTL_SEC = 90.0
@@ -2068,9 +2071,9 @@ def _tail_pcm(pcm_parts, max_samples):
     return np.concatenate(chunks)
 
 def start_live_listen(language=None):
-    """Open one cloud Nemotron live stream buffer; stale streams are closed first."""
+    """Open one TinyASR live stream buffer; stale streams are closed first."""
     if not flags.flag('ZIVO_LIVE_LISTEN', True):
-        raise cloud_speech.CloudSpeechError(
+        raise local_asr.AsrError(
             'Live listening is disabled on this server (ZIVO_LIVE_LISTEN=0).')
     _prune_listen_streams()
     with LISTEN_LOCK:
@@ -2078,9 +2081,9 @@ def start_live_listen(language=None):
     for item in old:
         _close_live_listen(item, finalize=False)
     t0 = time.time()
-    if not cloud_speech.asr_available():
-        raise cloud_speech.CloudSpeechError(
-            'DEEPINFRA_API_KEY is not set; configure the DeepInfra speech API key.')
+    if not local_asr.asr_available():
+        raise local_asr.AsrError(
+            'On-device TinyASR is not ready: ' + (local_asr.unavailable_reason() or 'model files missing'))
     lang_hint = None
     if language is not None and str(language).strip():
         try:
@@ -2088,7 +2091,7 @@ def start_live_listen(language=None):
         except Exception:
             lang_hint = str(language).strip().lower()[:8] or None
     lid = uuid.uuid4().hex[:16]
-    item = {'id': lid, 'provider': 'deepinfra', 'lock': threading.Lock(),
+    item = {'id': lid, 'provider': 'tinyasr', 'lock': threading.Lock(),
             'created': t0, 'updated': t0, 'samples': 0, 'last_text': '',
             'last_committed': '', 'last_tentative': '', 'language': lang_hint,
             'closed': False, 'final_text': '', 'pcm_parts': [],
@@ -2099,8 +2102,8 @@ def start_live_listen(language=None):
             'last_submit_samples': 0, 'last_submit_time': 0.0}
     with LISTEN_LOCK:
         listen_streams[_tkey(lid)] = item
-    print('[listen] start id=%s provider=deepinfra model=%s lang=%s' % (
-        lid, cloud_speech.asr_model(), lang_hint or 'auto'), flush=True)
+    print('[listen] start id=%s provider=tinyasr model=%s lang=%s' % (
+        lid, local_asr.asr_model(), lang_hint or 'auto'), flush=True)
     return item
 
 def _apply_live_interim(item, text, snap_start, pcm_snapshot, is_closing=False,
@@ -2179,9 +2182,9 @@ def _cloud_interim_worker(item, lid, pcm_snapshot, snap_start=0, is_closing=Fals
     try:
         lang_hint = item.get('language')
         if lang_hint:
-            res = cloud_speech.transcribe_pcm(pcm_snapshot, language=lang_hint, fast=True)
+            res = local_asr.transcribe_pcm(pcm_snapshot, language=lang_hint, fast=True)
         else:
-            res = cloud_speech.transcribe_pcm(pcm_snapshot, fast=True)
+            res = local_asr.transcribe_pcm(pcm_snapshot, fast=True)
         text = re.sub(r'\s+', ' ', str(res.get('text') or '')).strip()
         with item['lock']:
             _apply_live_interim(item, text, snap_start, pcm_snapshot, is_closing=is_closing,
@@ -2268,7 +2271,7 @@ def feed_live_listen(lid, pcm, skip_interim=False):
     return _feed_cloud_live_listen(item, pcm, skip_interim=bool(skip_interim))
 
 def end_live_listen(lid):
-    """Finalize a cloud live stream with DeepInfra Nemotron (None if unknown)."""
+    """Finalize a live stream with on-device TinyASR (None if unknown)."""
     with LISTEN_LOCK:
         item = listen_streams.pop(_tkey(lid), None)
     if item is None:
@@ -2291,12 +2294,12 @@ def end_live_listen(lid):
         try:
             _lf_lang = item.get('language')
             if _lf_lang:
-                res = cloud_speech.transcribe_pcm(snapshot, language=_lf_lang, fast=True)
+                res = local_asr.transcribe_pcm(snapshot, language=_lf_lang, fast=False)
             else:
-                res = cloud_speech.transcribe_pcm(snapshot, fast=True)
+                res = local_asr.transcribe_pcm(snapshot, fast=False)
             text = re.sub(r'\s+', ' ', str(res.get('text') or '')).strip()
             asr_sec = float(res.get('secs') or 0.0)
-            print('[asr] provider=deepinfra live-final id=%s chars=%d secs=%.2f' % (
+            print('[asr] provider=tinyasr live-final id=%s chars=%d secs=%.2f' % (
                 lid, len(text), asr_sec), flush=True)
         except Exception as e:
             print('[listen] cloud final failed id=%s: %r' % (lid, e), flush=True)
@@ -2309,7 +2312,7 @@ def end_live_listen(lid):
         item['submitting'] = False
     words = count_spoken_words(text)
     wpm = speech_wpm(words, audio_sec)
-    print('[listen] end id=%s provider=deepinfra words=%d audio=%.2fs wpm=%d finish=%.2fs' % (
+    print('[listen] end id=%s provider=tinyasr words=%d audio=%.2fs wpm=%d finish=%.2fs' % (
         lid, words, audio_sec, wpm, time.time() - t0), flush=True)
     return {'id': lid, 'text': text, 'committed': text, 'tentative': '',
             'audio_sec': audio_sec, 'words': words, 'wpm': wpm,
@@ -5425,7 +5428,7 @@ class H(BaseHTTPRequestHandler):
                         'latest': backups[0] if backups else None},
             'retention': retention,
             'leaves_mac': [
-                {'what': 'Cloud speech (DeepInfra Nemotron ASR + Xiaomi MiMo TTS)', 'when': 'whenever live listening, uploaded audio, voice quiz answers or spoken replies are used; audio and reply text go to DeepInfra'},
+                {'what': 'On-device speech recognition (TinyASR) and cloud speech synthesis (DeepInfra Xiaomi MiMo TTS)', 'when': 'voice transcription runs locally on this server and is never sent to an ASR API; reply text goes to DeepInfra only when spoken audio is synthesized'},
                 {'what': 'Pi tutor, writing/quiz/hint and diagram model calls', 'when': 'when you ask Zivo, run a writing review, generate study aids or diagrams; the text needed for the task goes to the selected LLM provider'},
                 {'what': 'Web research pages', 'when': 'only when Pi chooses the web_research tool for a question'},
                 {'what': 'Google sign-in', 'when': 'only when you choose Sign in with Google; Google verifies your identity and returns your email and profile'},
@@ -6329,7 +6332,7 @@ class H(BaseHTTPRequestHandler):
         elif path == '/api/health':
             if google_auth.enabled() and _auth_user is None:
                 self._send(200, {'ok': True, 'mode': 'tutor', 'llm_runner': 'pi', 'auth_required': True,
-                                 'asr': cloud_speech.asr_label(), 'tts': cloud_speech.tts_label(),
+                                 'asr': local_asr.asr_label(), 'tts': cloud_speech.tts_label(),
                                  'speech_providers': {'asr': ASR_PROVIDER, 'tts': TTS_PROVIDER}})
                 return
             try:
@@ -6340,7 +6343,7 @@ class H(BaseHTTPRequestHandler):
                 _doc_health = history_db.documents_health()
             except Exception as _doc_err:
                 _doc_health = {'ok': False, 'error': str(_doc_err)[:120]}
-            _live_ready = bool(cloud_speech.asr_available() and flags.flag('ZIVO_LIVE_LISTEN', True))
+            _live_ready = bool(local_asr.asr_available() and flags.flag('ZIVO_LIVE_LISTEN', True))
             try:
                 import llm_runtime as _llm_rt
                 import proof_crypto as _pc
@@ -6356,7 +6359,7 @@ class H(BaseHTTPRequestHandler):
                 }
             except Exception as _agi_err:
                 _agi_status = {'ok': False, 'error': str(_agi_err)[:120]}
-            self._send(200, {'ok':True,'mode':'tutor','eta_async':True,'llm':llm_models.active_selection()['model'],'llm_provider':llm_models.active_selection()['provider'],'llm_plan':llm_models.active_selection()['plan'],'llm_options':llm_models.options(),'llm_runner':'pi','reasoning':'smart-auto','reasoning_levels':list(EFFORT_LEVELS),'reasoning_modes':['auto'] + list(EFFORT_LEVELS),'asr':cloud_speech.asr_label(),'live_listening':_live_ready,'live_asr':'deepinfra-nemotron-interim','tts':cloud_speech.tts_label(),'speech_providers':{'asr':ASR_PROVIDER,'tts':TTS_PROVIDER},'uploads':True,'code_review':True,'code_verify':{'gate':flags.flag('ZIVO_VERIFY_GATE', True),'fix':flags.flag('ZIVO_VERIFY_FIX', True),'live':flags.flag('ZIVO_VERIFY_LIVE', True),'static_only':True},'agi_readiness':_agi_status,'review_queue':True,'voice_speed':{'default':VOICE_SPEED_DEFAULT,'min':VOICE_SPEED_MIN,'max':VOICE_SPEED_MAX,'key':'zivo-voice-speed'},'writing_coach':{'available':pi_writing_available(),'max_messages':writing_coach.MAX_MESSAGES,'max_chars':writing_coach.MAX_TOTAL_CHARS,'prompt_version':writing_coach.PROMPT_VERSION},'pi_diagram':pi_available(),'pi_tutor':pi_tutor_available(),'pi_hint':pi_hint_available(),'pi_quiz_pack':pi_quiz_pack_available(),'pi_selection':pi_selection_available(),'pi_notes':pi_notes_available(),'pi_diagrams':pi_diagrams_available(),'saved_selections':True,'web_research': flags.flag('ZIVO_WEB_RESEARCH', True),'document_search':'bm25-on-demand','compaction': compaction_settings(),'warm_pool': warm_pool_status(),'speech_packs': speech_packs.capabilities(),'locales': list(learner_style.UI_LANGUAGES),'translit': True,'vocab_notebook': True,'history': True, 'database': history_db.health(), 'documents': _doc_health, 'tts_cache': tts_cache.cache_stats(), 'personas': list(learner_style.PERSONA_KEYS), 'cache':_pi_cache_view(),'pi_cache': pi_cache_snapshot()})
+            self._send(200, {'ok':True,'mode':'tutor','eta_async':True,'llm':llm_models.active_selection()['model'],'llm_provider':llm_models.active_selection()['provider'],'llm_plan':llm_models.active_selection()['plan'],'llm_options':llm_models.options(),'llm_runner':'pi','reasoning':'smart-auto','reasoning_levels':list(EFFORT_LEVELS),'reasoning_modes':['auto'] + list(EFFORT_LEVELS),'asr':local_asr.asr_label(),'live_listening':_live_ready,'live_asr':'tinyasr-streaming','tts':cloud_speech.tts_label(),'speech_providers':{'asr':ASR_PROVIDER,'tts':TTS_PROVIDER},'uploads':True,'code_review':True,'code_verify':{'gate':flags.flag('ZIVO_VERIFY_GATE', True),'fix':flags.flag('ZIVO_VERIFY_FIX', True),'live':flags.flag('ZIVO_VERIFY_LIVE', True),'static_only':True},'agi_readiness':_agi_status,'review_queue':True,'voice_speed':{'default':VOICE_SPEED_DEFAULT,'min':VOICE_SPEED_MIN,'max':VOICE_SPEED_MAX,'key':'zivo-voice-speed'},'writing_coach':{'available':pi_writing_available(),'max_messages':writing_coach.MAX_MESSAGES,'max_chars':writing_coach.MAX_TOTAL_CHARS,'prompt_version':writing_coach.PROMPT_VERSION},'pi_diagram':pi_available(),'pi_tutor':pi_tutor_available(),'pi_hint':pi_hint_available(),'pi_quiz_pack':pi_quiz_pack_available(),'pi_selection':pi_selection_available(),'pi_notes':pi_notes_available(),'pi_diagrams':pi_diagrams_available(),'saved_selections':True,'web_research': flags.flag('ZIVO_WEB_RESEARCH', True),'document_search':'bm25-on-demand','compaction': compaction_settings(),'warm_pool': warm_pool_status(),'speech_packs': speech_packs.capabilities(),'locales': list(learner_style.UI_LANGUAGES),'translit': True,'vocab_notebook': True,'history': True, 'database': history_db.health(), 'documents': _doc_health, 'tts_cache': tts_cache.cache_stats(), 'personas': list(learner_style.PERSONA_KEYS), 'cache':_pi_cache_view(),'pi_cache': pi_cache_snapshot()})
         elif path == '/api/sessions':
             self.api_sessions()
         elif path.startswith('/api/sessions/'):
@@ -8297,7 +8300,7 @@ class H(BaseHTTPRequestHandler):
             _lq = parse_qs(urlparse(getattr(self, 'path', '') or '').query)
             _llang = (_lq.get('language') or _lq.get('lang') or [''])[0].strip() or None
             item = start_live_listen(language=_llang)
-        except cloud_speech.CloudSpeechError as e:
+        except local_asr.AsrError as e:
             self._send(503, {'ok': False, 'error': str(e)[:240]}); return
         self._send(200, {'ok': True, 'id': item['id'], 'sample_rate': 16000, 'format': 'f32le',
                          'language': item.get('language')})

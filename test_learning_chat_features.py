@@ -1207,7 +1207,7 @@ class LearningFeaturesTest(unittest.TestCase):
         self.bad("capture_action", {"kind": "selfie"})
         self.bad("capture_action", {})
 
-    def test_transcribe_action_cloud_asr_paths(self):
+    def test_transcribe_action_local_asr_paths(self):
         import base64
         audio = base64.b64encode(b"RIFF" + b"x" * 1400).decode()
         with mock.patch.object(flc, "_transcribe_audio", return_value={"text": "why do we have seasons", "duration_sec": 2.4, "asr_sec": 0.8}) as tr:
@@ -1215,7 +1215,7 @@ class LearningFeaturesTest(unittest.TestCase):
         self.assertTrue(body.get("ok"))
         self.assertEqual(body.get("text"), "why do we have seasons")
         self.assertEqual(body.get("duration_sec"), 2.4)
-        self.assertEqual(body.get("provider"), "deepinfra")
+        self.assertEqual(body.get("provider"), "tinyasr")
         tr.assert_called_once()
         with mock.patch.object(flc, "_transcribe_audio", return_value={"text": "", "duration_sec": 1.0, "asr_sec": 0.2}):
             empty = self.action("transcribe", {"audio_b64": audio, "mime": "audio/webm"})

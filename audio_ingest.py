@@ -4,10 +4,10 @@
 Uploads are streamed to a tenant temp file by ``feature_sources.py`` and handed
 to a bounded background worker. The worker normalizes to 16 kHz mono PCM with
 ffmpeg, slices <= 10 minute WAV chunks, transcribes each chunk through
-DeepInfra Nemotron (``cloud_speech.transcribe_bytes``), stitches ``[MM:SS]``
+the on-device TinyASR model (``local_asr.transcribe_bytes``), stitches ``[MM:SS]``
 text and saves one document with ``source='audio'``.
 
-Missing ffmpeg or DEEPINFRA_API_KEY surfaces as a readable 503 before queuing.
+Missing ffmpeg or an unavailable local TinyASR runtime surfaces as a readable 503 before queuing.
 Each chunk consumes one ``asr_calls`` quota unit; denial fails the job with the
 quota error. Temporary files and chunk directories are always removed.
 """
@@ -28,7 +28,7 @@ import wave
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-import cloud_speech
+import local_asr
 import history_db
 import job_service
 import lecture_ingest
@@ -176,8 +176,9 @@ def max_upload_bytes() -> int:
 def audio_availability_error() -> str:
     if not shutil.which("ffprobe") or not shutil.which("ffmpeg"):
         return "Audio transcription is unavailable right now because ffmpeg is not installed on this server."
-    if not cloud_speech.asr_available():
-        return "Audio transcription is unavailable right now because DEEPINFRA_API_KEY is not configured."
+    if not local_asr.asr_available():
+        reason = local_asr.unavailable_reason() or "model files missing"
+        return "Audio transcription is unavailable right now because the on-device TinyASR model is not ready: " + reason
     return ""
 
 
@@ -408,8 +409,8 @@ def transcribe_audio_file(input_path: str, *, filename: str = "", mime: str = ""
             except OSError as exc:
                 raise AudioError("Could not read an audio chunk: " + str(exc)[:120], code="audio_error", http_status=500)
             try:
-                res = cloud_speech.transcribe_bytes(raw, fast=False)
-            except cloud_speech.CloudSpeechError as exc:
+                res = local_asr.transcribe_bytes(raw, fast=False)
+            except local_asr.AsrError as exc:
                 raise AudioError("Speech recognition failed: " + str(exc)[:200], code="asr_failed", http_status=502)
             except Exception as exc:
                 raise AudioError("Speech recognition failed: " + str(exc)[:200], code="asr_failed", http_status=502)
@@ -429,7 +430,7 @@ def transcribe_audio_file(input_path: str, *, filename: str = "", mime: str = ""
             "duration_sec": round(float(duration), 2),
             "chunks": total_chunks,
             "language": language or "en",
-            "model": model or cloud_speech.asr_model(),
+            "model": model or local_asr.asr_model(),
             "truncated": truncated,
             "script_chars": len(text),
         }
@@ -508,7 +509,7 @@ def process_audio_file(input_path: str, filename: str, mime: str = "", *,
         "chunks": res["chunks"],
         "language": res["language"],
         "model": res["model"],
-        "asr_provider": "deepinfra",
+        "asr_provider": local_asr.asr_provider(),
         "chunk_seconds": CHUNK_SECONDS,
         "truncated": bool(res.get("truncated")),
     }

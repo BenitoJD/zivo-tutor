@@ -304,7 +304,7 @@
   }
 
   /* Cloud voice recorder: records with MediaRecorder, transcribes through the
-     Zivo server (DeepInfra ASR) for browsers without usable SpeechRecognition. */
+     Zivo server (on-device TinyASR) for browsers without usable SpeechRecognition. */
   function startCloudRec(opts) {
     opts = opts || {};
     if (!canCloudRecord()) return null;
@@ -2256,7 +2256,7 @@
       recBtn.hidden = true;
       recNote.textContent = 'Speech and microphone recording are not available in this browser. Type what you said, then press Compare.';
     } else if (!canRecognize()) {
-      recNote.textContent = 'Record your voice with cloud speech, or type what you said.';
+      recNote.textContent = 'Record your voice for on-device transcription, or type what you said.';
     }
 
     var resultEl = ce('div', 'zl-lv-result');
@@ -3926,7 +3926,7 @@
       recBtn.hidden = true;
       recNote.textContent = 'Speech and microphone recording are not available in this browser, so type your thought instead.';
     } else if (!canRecognize()) {
-      recNote.textContent = 'Record your thought with cloud speech, or type it.';
+      recNote.textContent = 'Record your thought for on-device transcription, or type it.';
     }
     panel.appendChild(inputWrap);
 

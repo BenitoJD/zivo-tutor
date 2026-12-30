@@ -408,7 +408,7 @@ How Zivo teaches
 
 Zivo is built around one loop: ground the answer in the learner’s own material, check that the idea landed, turn it into something visible when that helps, and bring it back at the right moment.
 
-Zivo teaches through a documents-first loop: a clear explanation, an active check, a visual or study aid when it earns its place, and a scheduled review. Every learner turn runs through Pi with your selected Command Code or OpenCode Go plan. Speech recognition and synthesis use DeepInfra cloud APIs (Nemotron and Xiaomi MiMo TTS), so audio is sent to DeepInfra; OCR, file parsing, grading, guards and the review scheduler run deterministically on the Zivo server.
+Zivo teaches through a documents-first loop: a clear explanation, an active check, a visual or study aid when it earns its place, and a scheduled review. Every learner turn runs through Pi with your selected Command Code or OpenCode Go plan. Speech recognition runs on-device with Telegram TinyASR, so audio stays on the Zivo server; spoken replies use Xiaomi MiMo TTS through DeepInfra. OCR, file parsing, grading, guards and the review scheduler run deterministically on the Zivo server.
 
 Step by step
 
@@ -420,7 +420,7 @@ Zivo is not designed to dump a wall of text. Each reply should move the learner 
 
 ### Ask by voice or text
 
-Tap the orb and speak: the browser streams short audio chunks to Zivo, which buffers them and asks DeepInfra Nemotron for interim tentative words while you speak and a final transcript when you stop. Typed questions take the same path. Zivo can also read replies aloud with Xiaomi MiMo TTS and reveal each word in time with playback.
+Tap the orb and speak: the browser streams short audio chunks to Zivo, which buffers them and runs on-device Telegram TinyASR for interim tentative words while you speak and a final transcript when you stop. Typed questions take the same path. Zivo can also read replies aloud with Xiaomi MiMo TTS and reveal each word in time with playback.
 
 02
 
@@ -534,15 +534,15 @@ During a turn, Pi can call a search_documents tool to search the full stored tex
 
 Voice pipeline
 
-## From speech to text, and back again - through DeepInfra
+## From speech to text, and back again - on-device TinyASR plus DeepInfra
 
 ### Listening
 
-The browser sends short mono float32 PCM chunks to Zivo’s server, which buffers them and sends new speech to DeepInfra Nemotron for interim tentative words. Your words appear in the flat live bubble while you speak; stopping sends the full utterance for the final transcript (measured 2.95-11.9 seconds for a 12-second clip depending on provider load) and sends it straight to the tutor turn - no second speech pass. Audio is sent to DeepInfra for transcription, and cancelling discards the buffer without calling the API.
+The browser sends short mono float32 PCM chunks to Zivo’s server, which buffers them and runs on-device Telegram TinyASR for interim tentative words. Your words appear in the flat live bubble while you speak; stopping finalizes the full utterance with the same local TinyASR model (about 0.2 seconds for a 12-second clip on an Apple M5 Pro, well under a second on typical servers) and sends it straight to the tutor turn - no second speech pass. Microphone audio never leaves the Zivo server, and cancelling discards the buffer without running a final pass.
 
 ### Speaking
 
-DeepInfra’s Xiaomi MiMo TTS synthesises Zivo’s replies in one cloud request, and the WAV is kept in a 500 MB LRU cache for replay. The interface reveals each word in time with the audio using fallback playback timing, supports a voice-speed control that adjusts style and playback, and turns all voice off in quiet mode so typed study stays silent. A dictation flight log keeps words-per-minute stats for spoken turns.
+On-device TinyASR also aligns synthesized WAVs to words for playback highlights. DeepInfra’s Xiaomi MiMo TTS synthesises Zivo’s replies in one cloud request, and the WAV is kept in a 500 MB LRU cache for replay. The interface reveals each word in time with the audio using fallback playback timing, supports a voice-speed control that adjusts style and playback, and turns all voice off in quiet mode so typed study stays silent. A dictation flight log keeps words-per-minute stats for spoken turns.
 
 Architecture
 
@@ -550,9 +550,9 @@ Architecture
 
 Pi is the only LLM runtime in Zivo, with a selectable Command Code or OpenCode Go plan. Everything that can be checked, parsed, graded or scheduled without a model is kept deterministic on the Zivo server.
 
-Handled by Pi | Handled deterministically or by cloud speech adapters |
+Handled by Pi | Handled deterministically or by local TinyASR + cloud TTS adapters |
 
-Tutor explanations, follow-ups and quiz/study-block decisions | Speech recognition (DeepInfra Nemotron) and speech synthesis (Xiaomi MiMo) through cloud APIs, with audio sent to DeepInfra |
+Tutor explanations, follow-ups and quiz/study-block decisions | On-device speech recognition (Telegram TinyASR, no ASR API and audio stays on the server) and cloud speech synthesis (Xiaomi MiMo through DeepInfra, receiving reply text only) |
 
 Diagram illustration (a separate Pi pass with a checker) | File extraction, Tesseract OCR, document map and BM25 retrieval |
 
@@ -560,7 +560,7 @@ Optional web research through a keyless Pi extension | Block parsing/validation,
 
 Writing coach analysis and learner-memory tool calls | Learning Ledger scheduling, review grading and mastery aggregation |
 
-At a glance: a single-page web app in the browser talks to a Python HTTP server hosted at zivo.fyi. The server keeps per-account conversation history and review state in PostgreSQL, sends speech to DeepInfra cloud APIs, calls Pi for every learner turn and illustration, and cleans up temporary files after the turn.
+At a glance: a single-page web app in the browser talks to a Python HTTP server hosted at zivo.fyi. The server keeps per-account conversation history and review state in PostgreSQL, transcribes speech on-device with Telegram TinyASR, sends reply text to DeepInfra only for speech synthesis, calls Pi for every learner turn and illustration, and cleans up temporary files after the turn.
 
 Keep reading
 
@@ -581,7 +581,7 @@ Honest comparison
 
 General AI chat is broader. Flashcard apps are more portable. Zivo is built for one specific loop - studying with your own notes, by voice or text, with active checks, spaced review and a PostgreSQL workspace.
 
-Zivo is a voice-first, documents-first AI tutor hosted at zivo.fyi that combines explanations, active recall and spaced review in one workspace. A general-purpose AI chat is the better choice for broad, casual questions across platforms; a dedicated flashcard app is better for mature mobile review and shared decks. Zivo fits when you want the whole learning loop in one place behind Google sign-in, with speech through DeepInfra cloud APIs and model calls through Pi.
+Zivo is a voice-first, documents-first AI tutor hosted at zivo.fyi that combines explanations, active recall and spaced review in one workspace. A general-purpose AI chat is the better choice for broad, casual questions across platforms; a dedicated flashcard app is better for mature mobile review and shared decks. Zivo fits when you want the whole learning loop in one place behind Google sign-in, with on-device TinyASR speech recognition, DeepInfra speech synthesis for replies and model calls through Pi.
 
 At a glance
 
@@ -591,7 +591,7 @@ At a glance
 
 What you need | General-purpose AI chat | Dedicated flashcard app | Zivo |
 
-Voice-first, live conversation | Varies by app; often tap-to-talk | Limited or absent | Built in: live DeepInfra Nemotron transcript, Xiaomi MiMo spoken replies, dictation pace log |
+Voice-first, live conversation | Varies by app; often tap-to-talk | Limited or absent | Built in: live on-device TinyASR transcript, Xiaomi MiMo spoken replies, dictation pace log |
 
 Answers grounded in your documents | Often requires manual uploads or connectors | Cards are created from notes you write or import | Documents-first: files attached to the chat are prioritized, named and searched on demand |
 
@@ -601,7 +601,7 @@ Diagrams and visual study aids | Text-first; images vary by product | Usually si
 
 Spaced review of what you got wrong | Not native; you manage prompts yourself | Mature SRS scheduling and mobile review | Learning Ledger + Review Queue with topic mixing, mastery map and server-graded checks |
 
-Speech, files and history handling | Typically cloud-hosted | Varies; decks often sync to an account | Speech audio and reply text go to DeepInfra; model calls go via Pi to Command Code or OpenCode Go; OCR, parsing and PostgreSQL history stay in Zivo's per-account workspace on its server |
+Speech, files and history handling | Typically cloud-hosted | Varies; decks often sync to an account | Speech recognition runs on-device with TinyASR so audio stays on the Zivo server; reply text goes to DeepInfra for Xiaomi MiMo synthesis; model calls go via Pi to Command Code or OpenCode Go; OCR, parsing and PostgreSQL history stay in Zivo's per-account workspace on its server |
 
 Works on multiple platforms | Usually yes, including phones | Usually iOS, Android and web | Yes in a modern browser at zivo.fyi (desktop and mobile PWA) |
 
@@ -643,7 +643,7 @@ If you need teacher dashboards, rosters, assignments, proctoring or institution-
 
 ### Offline-only or anonymous use
 
-Zivo needs connectivity for speech (DeepInfra cloud APIs) and model calls (Pi to Command Code or OpenCode Go), and the hosted app at zivo.fyi requires Google sign-in. If you need a fully offline or account-free tutor, choose a different tool.
+Zivo needs connectivity for spoken replies (DeepInfra TTS), model calls (Pi to Command Code or OpenCode Go) and the hosted app at zivo.fyi requires Google sign-in, though local TinyASR speech recognition itself runs on the server. If you need a fully offline or account-free tutor, choose a different tool.
 
 Decision guide
 
@@ -659,7 +659,7 @@ Decision guide
 
 - You want explanations, quizzes, diagrams and review in one place instead of four tabs.
 
-- You are comfortable that speech goes to DeepInfra cloud APIs and model calls go through Pi to your selected provider, while history stays in your PostgreSQL workspace.
+- You are comfortable that reply text goes to DeepInfra for speech synthesis and model calls go through Pi to your selected provider, while audio for on-device TinyASR recognition and your history stay in the workspace.
 
 ### Zivo is not a fit if…
 
@@ -681,7 +681,7 @@ How Zivo teaches explains the documents-first loop, voice pipeline, study blocks
 
 How Zivo works GitHub ↗ (https://github.com/BenitoJD/zivo-tutor)
 
-FAQ → Direct answers about setup, privacy, cloud speech and spaced review. Privacy & data flow → Exactly what stays in your workspace and what leaves it. Back to overview → What Zivo is and how a session feels.
+FAQ → Direct answers about setup, privacy, speech and spaced review. Privacy & data flow → Exactly what stays in your workspace and what leaves it. Back to overview → What Zivo is and how a session feels.
 
 
 ---
@@ -700,7 +700,7 @@ One hosted workspace
 
 ## Free early access at zivo.fyi.
 
-Sign in with a verified Google account and open your own workspace. The hosted service covers cloud speech, model calls and storage under daily fair-use quotas.
+Sign in with a verified Google account and open your own workspace. The hosted service covers on-device TinyASR speech recognition, cloud speech synthesis, model calls and storage under daily fair-use quotas.
 
 01
 
@@ -714,7 +714,7 @@ Sign in with a verified Google account and open your own workspace immediately. 
 
 - Fair use: daily per-account quotas apply to cloud API calls, tutor turns, speech and illustrations.
 
-- Credentials: DeepInfra speech and the selected Pi model plan are provided by the operator.
+- Credentials: on-device TinyASR runs locally, while the DeepInfra TTS key and the selected Pi model plan are provided by the operator.
 
 Open Zivo at zivo.fyi ↗
 
@@ -722,11 +722,11 @@ Open Zivo at zivo.fyi ↗
 
 ### How the free workspace stays sustainable
 
-Quotas keep cloud speech and model costs predictable while Zivo is free. If a paid plan is ever introduced, it will be explained clearly before any charge.
+Quotas keep speech synthesis and model costs predictable while Zivo is free. If a paid plan is ever introduced, it will be explained clearly before any charge.
 
 - Software: no licence fee, subscription or in-app purchase during early access.
 
-- Provider costs: DeepInfra cloud speech and the selected Pi model plan are provided by the operator within fair-use quotas.
+- Provider costs: DeepInfra speech synthesis and the selected Pi model plan are provided by the operator within fair-use quotas; TinyASR recognition runs on-device.
 
 - Operations: the operator manages hosting, updates, TLS and backups.
 
@@ -750,7 +750,7 @@ API requests | 1,500 per day | Authenticated app requests across the workspace, 
 
 Voice characters | 60,000 characters per day | Reply text sent to cloud text-to-speech when spoken replies are on. |
 
-Speech recognition | 300 calls per day | Cloud Nemotron requests for live dictation and spoken turns. |
+Speech recognition | 300 calls per day | On-device TinyASR requests for live dictation and spoken turns (no ASR API is called). |
 
 Illustration jobs | 20 per day | Pi-redrawn diagram jobs where illustrations are enabled for the workspace. |
 
@@ -807,7 +807,7 @@ About Zivo
 
 ### What is Zivo?
 
-Zivo is a voice-first AI tutor hosted at zivo.fyi. You sign in with Google, talk or type a question, attach your own notes or files, and get clear explanations, quizzes and study aids. A durable Learning Ledger then schedules spaced review of what you have learned. Speech runs through DeepInfra cloud APIs (Nemotron and Xiaomi MiMo TTS), explanations and diagrams run through Pi with your selected Command Code or OpenCode Go plan, and history lives in your account's PostgreSQL workspace.
+Zivo is a voice-first AI tutor hosted at zivo.fyi. You sign in with Google, talk or type a question, attach your own notes or files, and get clear explanations, quizzes and study aids. A durable Learning Ledger then schedules spaced review of what you have learned. Speech recognition runs on-device with Telegram TinyASR; spoken replies use Xiaomi MiMo TTS through DeepInfra. Explanations and diagrams run through Pi with your selected Command Code or OpenCode Go plan, and history lives in your account's PostgreSQL workspace.
 
 ### Is Zivo an AI chatbot?
 
@@ -819,7 +819,7 @@ Zivo is for students, exam candidates, self-directed learners and technical lear
 
 ### How do I get Zivo, and does it cost anything?
 
-Zivo is live in early access at https://zivo.fyi and its source code is on GitHub. There is no in-app purchase or subscription. The hosted service uses the operator's DeepInfra and Command Code or OpenCode Go credentials and is free during early access, with daily quotas. Access uses verified Google sign-in, with separate per-account workspaces; see the pricing page for current limits.
+Zivo is live in early access at https://zivo.fyi and its source code is on GitHub. There is no in-app purchase or subscription. The hosted service uses on-device TinyASR for recognition plus the operator's DeepInfra (TTS) and Command Code or OpenCode Go credentials and is free during early access, with daily quotas. Access uses verified Google sign-in, with separate per-account workspaces; see the pricing page for current limits.
 
 Learning & memory
 
@@ -855,7 +855,7 @@ Voice, documents & privacy
 
 ### How does voice conversation work?
 
-When you tap the orb, the browser streams short mono audio chunks to Zivo's server, which sends speech to DeepInfra Nemotron for transcription: interim words appear as tentative text while you speak, and stopping sends the full utterance for the final transcript. Replies can be read aloud with Xiaomi MiMo TTS through DeepInfra, with word-by-word highlights that follow playback and adjustable speed. Quiet mode turns voice off; audio and reply text are sent to DeepInfra when voice is used.
+When you tap the orb, the browser streams short mono audio chunks to Zivo's server, which transcribes them locally with on-device Telegram TinyASR: interim words appear as tentative text while you speak, and stopping finalizes the full utterance on the same local model with no ASR API call. Replies can be read aloud with Xiaomi MiMo TTS through DeepInfra, with word-by-word highlights that follow playback and adjustable speed. Quiet mode turns voice off; microphone audio stays on the Zivo server, and only reply text is sent to DeepInfra when spoken replies are synthesized.
 
 ### What file types can I upload?
 
@@ -867,7 +867,7 @@ No. Zivo is online-only: the app shell, tutoring, speech, OCR, file parsing, gra
 
 ### What data leaves my workspace?
 
-When you use voice, audio for recognition or reply text for synthesis goes to DeepInfra. The content needed for an explanation or diagram goes through Pi to your selected Command Code or OpenCode Go provider, including relevant document passages, your question and the per-turn learner context. Web research contacts public search endpoints and pages only when used. OCR, file parsing, grading and your PostgreSQL history stay on the Zivo server at zivo.fyi; Google handles sign-in and Zivo stores only your Google profile fields (sub, email, name, picture) for the session and account record.
+Speech recognition runs on-device with Telegram TinyASR on the Zivo server, so audio is not sent to an ASR API. Reply text for spoken replies goes to DeepInfra (Xiaomi MiMo TTS). The content needed for an explanation or diagram goes through Pi to your selected Command Code or OpenCode Go provider, including relevant document passages, your question and the per-turn learner context. Web research contacts public search endpoints and pages only when used. OCR, file parsing, grading and your PostgreSQL history stay on the Zivo server at zivo.fyi; Google handles sign-in and Zivo stores only your Google profile fields (sub, email, name, picture) for the session and account record.
 
 Setup & limits
 
@@ -901,7 +901,7 @@ Still curious?
 
 ## See how the loop works in practice.
 
-The teaching-loop page walks through documents-first retrieval, study blocks, cloud speech and the Learning Ledger.
+The teaching-loop page walks through documents-first retrieval, study blocks, speech and the Learning Ledger.
 
 How Zivo works Compare tools
 
@@ -916,7 +916,7 @@ Privacy & data flow
 
 Zivo keeps documents, OCR, history and your learning ledger in PostgreSQL on the Zivo server at zivo.fyi. This page explains exactly what stays in your workspace, what leaves it, and the honest limits of an early hosted product.
 
-Zivo processes OCR, file extraction, grading, review scheduling and chat history on its server, stored in your account's PostgreSQL workspace. Voice uses DeepInfra cloud APIs (Nemotron ASR and Xiaomi MiMo TTS), so audio for transcription and reply text for synthesis are sent to DeepInfra. Tutor turns, quizzes and diagrams go through Pi to your selected Command Code or OpenCode Go plan, so that call content leaves the workspace. Google OAuth handles sign-in. Zivo itself adds no own telemetry or analytics, and the public site and the signed-in study workspace do not load ad scripts or tracking scripts.
+Zivo processes OCR, file extraction, grading, review scheduling and chat history on its server, stored in your account's PostgreSQL workspace. Voice recognition runs on-device with Telegram TinyASR, so microphone audio is not sent to an ASR API; spoken replies use Xiaomi MiMo TTS through DeepInfra, so reply text for synthesis is sent to DeepInfra. Tutor turns, quizzes and diagrams go through Pi to your selected Command Code or OpenCode Go plan, so that call content leaves the workspace. Google OAuth handles sign-in. Zivo itself adds no own telemetry or analytics, and the public site and the signed-in study workspace do not load ad scripts or tracking scripts.
 
 Data flow
 
@@ -926,7 +926,7 @@ Layer | What it handles | Where it runs | Leaves your workspace? |
 
 Google sign-in | Identity fields (sub, email, name, picture) and sign-in admission | Browser to Google OAuth; signed session cookie at zivo.fyi | Yes - to Google for sign-in |
 
-Speech recognition | Microphone audio → live transcript (Nemotron-3.5-ASR-Streaming-Multilingual-0.6b) | Zivo server → DeepInfra API | Yes - audio sent to DeepInfra |
+Speech recognition | Microphone audio → live transcript (on-device Telegram TinyASR INT4 models) | Zivo server only (local TinyASR runtime) | No - audio stays on the Zivo server |
 
 Speech synthesis | Replies → audible speech (Xiaomi MiMo TTS) | Zivo server → DeepInfra API | Yes - reply text sent to DeepInfra |
 
@@ -958,9 +958,9 @@ Zivo has no direct HTTP calls to LLM providers in application code. Every learne
 
 The static system prompt stays fixed; personalization is added at the tail of the per-turn input.
 
-### Cloud speech and optional web research
+### On-device speech recognition, cloud speech synthesis and optional web research
 
-Voice uses DeepInfra cloud APIs: recorded audio is sent to DeepInfra Nemotron for transcription, and reply text is sent to Xiaomi MiMo TTS for spoken replies. Audio for recognition and reply text for synthesis therefore leave the Zivo server to DeepInfra, whose terms and retention practices apply.
+Voice recognition runs locally on the Zivo server with Telegram TinyASR (no ASR API is called and microphone audio stays on the server). Spoken replies use Xiaomi MiMo TTS through DeepInfra, so reply text leaves the Zivo server to DeepInfra for synthesis, and DeepInfra's terms and retention practices apply to that text.
 
 When a question needs current or external facts, Pi can call a keyless research helper that queries public search endpoints and fetches a small number of public pages. Those queries and page requests leave the Zivo server. Search output is ranked locally, and the sources it used appear as clickable chips under the reply.
 
@@ -984,7 +984,7 @@ Staying in your workspace
 
 - Backups: verified compressed archives are written under ZIVO_BACKUP_DIR, with a per-tenant subfolder for non-owner accounts.
 
-- Speech: there are no local speech models. DeepInfra Nemotron and Xiaomi MiMo run in the cloud and receive audio or reply text when voice is used.
+- Speech: speech recognition runs on-device with Telegram TinyASR models installed on the Zivo server, so audio is not sent to an ASR provider. Speech synthesis (Xiaomi MiMo TTS) runs in the cloud through DeepInfra and receives reply text only when spoken replies are generated.
 
 ### Controls you have today
 
@@ -994,7 +994,7 @@ Staying in your workspace
 
 - Sign out: /api/auth/logout clears the signed session cookie and returns to the login page; on zivo.fyi the app and API require a valid Google session.
 
-- Provider keys: Pi's Command Code or OpenCode Go credentials and the DeepInfra key are configured by the operator on the server, never stored in the repo.
+- Provider keys: Pi's Command Code or OpenCode Go credentials and the DeepInfra TTS key are configured by the operator on the server, never stored in the repo.
 
 - Data controls: Settings includes export, backup, retention and delete options for your workspace.
 
@@ -1006,7 +1006,7 @@ Trust comes from being precise. This is an early hosted product, not a certified
 
 Open Google sign-up with per-account workspaces. The hosted app admits verified Google accounts with an optional user cap and daily per-account quotas. Per-account PostgreSQL schemas separate workspaces, but Zivo is an early product, not an audited multi-tenant service, so do not use it for regulated, confidential or other people's sensitive data.
 
-Speech and model calls leave the workspace. Audio and reply text go to DeepInfra cloud APIs; explanations, quizzes, diagrams and writing reviews are generated by a remote model through Pi to your selected Command Code or OpenCode Go plan. Those providers' terms and retention practices apply. Zivo itself adds no own telemetry or analytics, and the public site and the study workspace do not load ad scripts or tracking scripts.
+Speech synthesis and model calls leave the workspace. Reply text for spoken audio goes to DeepInfra (Xiaomi MiMo TTS); speech recognition itself runs on-device with TinyASR on the Zivo server. Explanations, quizzes, diagrams and writing reviews are generated by a remote model through Pi to your selected Command Code or OpenCode Go plan. Those providers' terms and retention practices apply. Zivo itself adds no own telemetry or analytics, and the public site and the study workspace do not load ad scripts or tracking scripts.
 
 Assistant access is powerful. Zivo can read the files and chats in your workspace, use the configured model and speech accounts, and run diagram tooling on the server. Review what the assistant does before approving sensitive actions, and keep secrets out of chats and documents.
 
@@ -1014,9 +1014,9 @@ Not independently audited. This website and Zivo are informational; they are not
 
 Keep exploring
 
-## Questions about data, cloud speech or platform support?
+## Questions about data, speech or platform support?
 
-The FAQ covers data flows, cloud speech, file types, platform support, Google sign-in and more. The source code is the final reference for how anything works.
+The FAQ covers data flows, speech, file types, platform support, Google sign-in and more. The source code is the final reference for how anything works.
 
 Read the FAQ View source ↗ (https://github.com/BenitoJD/zivo-tutor)
 
@@ -1083,11 +1083,11 @@ Your content & data
 
 ## You keep ownership of what you bring.
 
-You keep whatever rights you already have in the messages, files, notes and other material you upload. You give the operator permission to store, parse, search and process that material only as needed to run Zivo for you: OCR and document extraction, tutoring calls through Pi, speech through DeepInfra, spell/format handling in code, backups and the learning ledger.
+You keep whatever rights you already have in the messages, files, notes and other material you upload. You give the operator permission to store, parse, search and process that material only as needed to run Zivo for you: OCR and document extraction, tutoring calls through Pi, on-device speech recognition through TinyASR, cloud speech synthesis through DeepInfra, spell/format handling in code, backups and the learning ledger.
 
 Do not upload confidential, regulated or other people’s sensitive material. Zivo is an early hosted product, not an audited compliance service.
 
-Zivo adds no own telemetry or analytics. Processing involves third-party providers: Google handles sign-in for the hosted workspace; DeepInfra handles cloud speech recognition and synthesis; your selected Command Code or OpenCode Go plan handles model calls through Pi; optional web research contacts public sites only when used. Neither the public site nor the signed-in study workspace loads ad scripts or tracking scripts. Their terms apply to their parts of the flow.
+Zivo adds no own telemetry or analytics. Processing involves third-party providers: Google handles sign-in for the hosted workspace; DeepInfra handles cloud speech synthesis while speech recognition runs on-device through TinyASR; your selected Command Code or OpenCode Go plan handles model calls through Pi; optional web research contacts public sites only when used. Neither the public site nor the signed-in study workspace loads ad scripts or tracking scripts. Their terms apply to their parts of the flow.
 
 You can delete chats, words, memories and workspace data from the app. Backup archives kept by the operator follow the retention settings you choose. See Privacy & data flow for the full map.
 
@@ -1117,7 +1117,7 @@ Keep exploring
 
 ## Questions about data or limits?
 
-The FAQ covers setup, Google sign-in, cloud speech, data flow and when Zivo is not a fit.
+The FAQ covers setup, Google sign-in, speech, data flow and when Zivo is not a fit.
 
 Read the FAQ Read the privacy notes
 
@@ -1132,7 +1132,7 @@ About Zivo
 
 Zivo began from a simple frustration: most AI study tools stop at a polished answer. Understanding takes a loop - ask, ground the idea in your own material, check it, picture it, and meet it again later. Zivo is built around that loop.
 
-Zivo is a voice-first, documents-first AI tutor hosted at zivo.fyi. It combines explanations, active recall and spaced review in a personal PostgreSQL workspace, with cloud speech through DeepInfra and model calls through Pi.
+Zivo is a voice-first, documents-first AI tutor hosted at zivo.fyi. It combines explanations, active recall and spaced review in a personal PostgreSQL workspace, with on-device speech recognition through Telegram TinyASR, cloud speech synthesis through DeepInfra and model calls through Pi.
 
 Design principles
 
@@ -1198,7 +1198,7 @@ How it is built
 
 Zivo is a single Python web server with a vanilla HTML, CSS and JavaScript workspace. PostgreSQL stores chats, documents, review items, profile and memories; each hosted account gets its own schema. There is no vector database: document reading is index-free, using full text or BM25-ranked passages computed on the fly.
 
-Pi is the only LLM runtime. It runs the tutor turn, quiz follow-ups, writing review and illustration pass, using the Command Code or OpenCode Go plan selected in Settings. Speech is cloud-only through DeepInfra Nemotron ASR and Xiaomi MiMo TTS.
+Pi is the only LLM runtime. It runs the tutor turn, quiz follow-ups, writing review and illustration pass, using the Command Code or OpenCode Go plan selected in Settings. Speech recognition runs on-device through Telegram TinyASR (no ASR API); spoken replies use Xiaomi MiMo TTS through DeepInfra.
 
 The source is public on GitHub so you can inspect the teaching policy, review scheduling rules, security headers and quota checks. The project is built in the open and remains in early access; features, providers and limits will keep evolving.
 
@@ -1269,7 +1269,7 @@ Open GitHub issues ↗ (https://github.com/BenitoJD/zivo-tutor/issues)
 
 Check the written guides first - they cover most questions about accounts, quotas, privacy and document types.
 
-- FAQ - 20 direct answers about setup, cloud speech and limits.
+- FAQ - 20 direct answers about setup, speech and limits.
 
 - Pricing & quotas - what the free hosted workspace includes each day.
 
@@ -1926,7 +1926,7 @@ Yes when you use it to generate clear explanations, examples and feedback on you
 
 ### What does Zivo use to think and speak?
 
-Zivo runs explanations and diagrams through Pi with a selected Command Code or OpenCode Go plan. Speech recognition and spoken replies use DeepInfra cloud APIs. Your uploaded documents come first before general knowledge, and you choose whether to use voice.
+Zivo runs explanations and diagrams through Pi with a selected Command Code or OpenCode Go plan. Speech recognition runs on-device with Telegram TinyASR, and spoken replies use Xiaomi MiMo TTS through DeepInfra. Your uploaded documents come first before general knowledge, and you choose whether to use voice.
 
 ### Can I use Zivo offline?
 
@@ -1940,7 +1940,7 @@ Before your next AI study session, add one condition to the prompt: ask for a qu
 
 - How Zivo teaches - documents-first tutoring and spaced review (https://zivo.fyi/site/how-it-works/) Zivo
 
-- Zivo FAQ - setup, privacy, cloud speech and review (https://zivo.fyi/site/faq/) Zivo
+- Zivo FAQ - setup, privacy, speech and review (https://zivo.fyi/site/faq/) Zivo
 
 - Test-Enhanced Learning: Taking Memory Tests Improves Long-Term Retention (https://pubmed.ncbi.nlm.nih.gov/16507066/) PubMed
 
@@ -3335,7 +3335,7 @@ A spoken answer is harder to mark than a multiple-choice choice. That is why ora
 
 ## Voice study in Zivo
 
-Zivo is a voice-first AI tutor, so spoken study is part of the main workspace rather than an add-on. Tap the orb and speak; your words appear in the thread while you talk and Zivo answers with a clear explanation or follow-up question. You can use the tutor for spoken recall checks, ask for a quick quiz and explain your answer by voice before seeing feedback. For longer study sessions, a two-host recap or a short spoken explanation can serve as a warm-up, while the Review Room collects the ideas that need another visit. Speech is processed by DeepInfra cloud APIs, so your audio is sent to DeepInfra when voice is used.
+Zivo is a voice-first AI tutor, so spoken study is part of the main workspace rather than an add-on. Tap the orb and speak; your words appear in the thread while you talk and Zivo answers with a clear explanation or follow-up question. You can use the tutor for spoken recall checks, ask for a quick quiz and explain your answer by voice before seeing feedback. For longer study sessions, a two-host recap or a short spoken explanation can serve as a warm-up, while the Review Room collects the ideas that need another visit. Speech recognition runs on-device with TinyASR on the Zivo server so your audio stays there; reply text for spoken replies goes to DeepInfra only when speech is synthesized.
 
 ## Common mistakes when studying out loud
 
@@ -3365,7 +3365,7 @@ Usually not. Reading aloud with the page visible is a reading task. Close the no
 
 ### How does Zivo handle spoken explanations?
 
-Zivo transcribes your speech through DeepInfra Nemotron, sends your turn to the tutor and can reply with text and synthesized speech. You can type instead if you prefer a text-only session.
+Zivo transcribes your speech on-device with Telegram TinyASR, sends your turn to the tutor and can reply with text and synthesized speech. You can type instead if you prefer a text-only session.
 
 ## Try one minute right now
 
@@ -4336,7 +4336,7 @@ At the end of the week, open Progress and the Learning Map to see which topics a
 
 ## A note on privacy and accuracy
 
-Your chats, uploaded sources and review state live in your Zivo workspace. Speech uses DeepInfra cloud APIs when you use voice, and model explanations run through Pi with your selected Command Code or OpenCode Go plan. Zivo can be wrong, like any study aid. Check important facts against your original notes or a trusted source, especially before an exam or submission. The best results come when you stay in charge of the answer.
+Your chats, uploaded sources and review state live in your Zivo workspace. Speech recognition runs on-device with Telegram TinyASR, spoken replies use Xiaomi MiMo TTS through DeepInfra when you use voice, and model explanations run through Pi with your selected Command Code or OpenCode Go plan. Zivo can be wrong, like any study aid. Check important facts against your original notes or a trusted source, especially before an exam or submission. The best results come when you stay in charge of the answer.
 
 ## Frequently asked questions
 
@@ -4354,7 +4354,7 @@ No. Zivo is online-only and needs a connection for the workspace, file processin
 
 ### What happens to the files I upload?
 
-Uploaded documents are extracted and stored in your PostgreSQL workspace, which is separate for each hosted account. Text used to answer a question is sent through Pi to your selected model provider; audio and reply text go to DeepInfra when voice is used.
+Uploaded documents are extracted and stored in your PostgreSQL workspace, which is separate for each hosted account. Text used to answer a question is sent through Pi to your selected model provider; microphone audio stays on the Zivo server for on-device TinyASR recognition, and reply text goes to DeepInfra for synthesis when spoken replies are used.
 
 ## Try the loop with one chapter today
 

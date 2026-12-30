@@ -1,4 +1,4 @@
-# Core runtime (cloud-only speech + cloud LLM through Pi)
+# Core runtime (on-device TinyASR ASR + cloud TTS/LLM through Pi)
 numpy==1.26.4
 soundfile==0.14.0
 requests==2.34.2
@@ -20,7 +20,8 @@ boto3>=1.35,<2
 Pillow==13.0.0
 
 # System tools still used locally (not speech models):
-#   ffmpeg   - convert browser audio recordings to WAV for DeepInfra Whisper
+#   ffmpeg   - convert browser audio recordings to 16 kHz mono WAV for local TinyASR
 #   tesseract + pdftoppm/pdftotext - OCR/PDF extraction
-# Speech (DeepInfra Whisper + Xiaomi MiMo TTS) and LLM (Command Code / OpenCode Go
-# plans via Pi) run through cloud APIs only. No local speech model packages are needed.
+# ASR runs locally through Telegram TinyASR (native lib + INT4 packs in
+# vendor/tinyasr, set up by scripts/setup_tinyasr.sh or the Dockerfile). TTS
+# (DeepInfra Xiaomi MiMo) and LLM (Command Code / OpenCode Go via Pi) are cloud APIs.

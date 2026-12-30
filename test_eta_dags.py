@@ -18,7 +18,7 @@ os.environ["ZIVO_LISTEN_DATABASE_URL"] = TEST_DB_URL
 
 import audio_ingest  # noqa: E402
 import audiobooks  # noqa: E402
-import cloud_speech  # noqa: E402
+import local_asr  # noqa: E402
 import diagram_harness  # noqa: E402
 import diagrams_studio  # noqa: E402
 import history_db  # noqa: E402
@@ -147,7 +147,7 @@ class NativeEtaDagTests(unittest.TestCase):
              mock.patch.object(audio_ingest, "normalize_to_pcm", side_effect=fake_norm), \
              mock.patch.object(audio_ingest, "chunk_wav_file", side_effect=fake_chunks), \
              mock.patch.object(audio_ingest, "consume_asr_quota", return_value=(True, "")), \
-             mock.patch.object(cloud_speech, "transcribe_bytes", return_value={"text": "hello world", "language": "en"}), \
+             mock.patch.object(local_asr, "transcribe_bytes", return_value={"text": "hello world", "language": "en"}), \
              mock.patch.object(history_db, "find_document_by_sha256", return_value=None), \
              mock.patch.object(history_db, "save_document", return_value=saved_doc):
             ex = submit_audio_ingest_dag("public", fake_job["id"], {"object_key": obj_key, "filename": "lecture.wav", "mime": "audio/wav"})

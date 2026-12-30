@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for cloud_speech (DeepInfra Nemotron ASR + MiMo TTS adapters)."""
+"""Unit tests for cloud_speech (DeepInfra Xiaomi MiMo TTS adapter; ASR is local TinyASR)."""
 import base64
 import io
 import json
@@ -53,32 +53,29 @@ def _fake_wav(seconds=1.0, sr=24000):
 
 
 class ProviderConfigTests(unittest.TestCase):
-    def test_cloud_only_providers_available_only_with_key(self):
+    def test_cloud_tts_available_only_with_key(self):
         with _FakeCtx({}):
-            self.assertEqual(cloud_speech.asr_provider(), "deepinfra")
             self.assertEqual(cloud_speech.tts_provider(), "deepinfra")
-            self.assertFalse(cloud_speech.asr_available())
             self.assertFalse(cloud_speech.tts_available())
-            self.assertEqual(cloud_speech.asr_label(), "deepinfra:nvidia/Nemotron-3.5-ASR-Streaming-Multilingual-0.6b")
             self.assertEqual(cloud_speech.tts_label(), "deepinfra:XiaomiMiMo/MiMo-V2.5-tts")
         with _FakeCtx({"DEEPINFRA_API_KEY": "test-key"}):
-            self.assertEqual(cloud_speech.asr_provider(), "deepinfra")
             self.assertEqual(cloud_speech.tts_provider(), "deepinfra")
-            self.assertTrue(cloud_speech.asr_available())
             self.assertTrue(cloud_speech.tts_available())
-            self.assertEqual(cloud_speech.asr_label(), "deepinfra:nvidia/Nemotron-3.5-ASR-Streaming-Multilingual-0.6b")
             self.assertEqual(cloud_speech.tts_label(), "deepinfra:XiaomiMiMo/MiMo-V2.5-tts")
 
-    def test_models_env_and_no_local_fallback(self):
+    def test_asr_cloud_api_removed(self):
+        # The DeepInfra speech-to-text API has been removed from cloud_speech.
+        for removed in ("transcribe_bytes", "transcribe_pcm", "asr_available", "asr_model",
+                        "asr_provider", "asr_label", "pcm16k_wav_bytes"):
+            self.assertFalse(hasattr(cloud_speech, removed), removed)
+
+    def test_models_env_and_tts_model_override(self):
         with _FakeCtx({"ZIVO_ASR_PROVIDER": "local", "ZIVO_TTS_PROVIDER": "local",
-                       "ZIVO_ASR_MODEL": "nvidia/Nemotron-3.5-ASR-Custom",
                        "ZIVO_TTS_MODEL": "XiaomiMiMo/MiMo-V2.5-tts"}):
-            # Legacy provider env vars cannot switch speech back to local models.
-            self.assertEqual(cloud_speech.asr_provider(), "deepinfra")
+            # Legacy provider env vars cannot switch speech synthesis providers.
             self.assertEqual(cloud_speech.tts_provider(), "deepinfra")
-            self.assertEqual(cloud_speech.asr_label(), "deepinfra:nvidia/Nemotron-3.5-ASR-Custom")
             self.assertEqual(cloud_speech.tts_label(), "deepinfra:XiaomiMiMo/MiMo-V2.5-tts")
-            self.assertFalse(cloud_speech.asr_available())
+            self.assertFalse(cloud_speech.tts_available())
 
     def test_voice_mapping_and_speed_instruction(self):
         with _FakeCtx({"DEEPINFRA_API_KEY": "test-key"}):
@@ -97,84 +94,6 @@ class ProviderConfigTests(unittest.TestCase):
                        "ZIVO_TTS_INSTRUCT": "Calm."}):
             self.assertEqual(cloud_speech.voice_for("Mia", "en-us"), "Dean")
             self.assertEqual(cloud_speech.style_for(1.0), "Calm.")
-
-
-class AsrTests(unittest.TestCase):
-    def test_transcribe_bytes_sends_multipart_and_parses_verbose_json(self):
-        payload = {"text": "  Hello world.  ", "duration": 1.25, "language": "en",
-                   "words": [{"word": "Hello", "start": 0.0, "end": 0.5}], "segments": [],
-                   "request_id": "r1"}
-        resp = _Resp(200, payload)
-        with _FakeCtx({"DEEPINFRA_API_KEY": "test-key"}):
-            with mock.patch.object(cloud_speech, "_http_post", return_value=resp) as post:
-                out = cloud_speech.transcribe_bytes(b"RIFFfake", filename="a.wav", mime="audio/wav", language="en")
-        self.assertEqual(out["text"], "Hello world.")
-        self.assertEqual(out["duration"], 1.25)
-        self.assertEqual(out["language"], "en")
-        self.assertEqual(out["model"], "nvidia/Nemotron-3.5-ASR-Streaming-Multilingual-0.6b")
-        self.assertEqual(len(out["words"]), 1)
-        self.assertEqual(out["request_id"], "r1")
-        self.assertTrue(out["secs"] >= 0)
-        args, kwargs = post.call_args
-        self.assertEqual(args[0], "https://api.deepinfra.com/v1/audio/transcriptions")
-        self.assertEqual(kwargs["headers"]["Authorization"], "Bearer test-key")
-        fields = dict([(k, v) for k, v in kwargs["data"]])
-        self.assertEqual(fields["model"], "nvidia/Nemotron-3.5-ASR-Streaming-Multilingual-0.6b")
-        self.assertEqual(fields["response_format"], "verbose_json")
-        self.assertEqual(fields["language"], "en")
-        self.assertEqual(kwargs["files"][0][1][0], "a.wav")
-        self.assertEqual(kwargs["files"][0][1][2], "audio/wav")
-
-    def test_missing_key_and_http_error_are_readable(self):
-        with _FakeCtx({}):
-            with self.assertRaises(cloud_speech.CloudSpeechError) as cm:
-                cloud_speech.transcribe_bytes(b"RIFF")
-            self.assertIn("DEEPINFRA_API_KEY", str(cm.exception))
-        with _FakeCtx({"DEEPINFRA_API_KEY": "test-key"}):
-            resp = _Resp(400, text='{"error":"bad audio"}')
-            with mock.patch.object(cloud_speech, "_http_post", return_value=resp):
-                with self.assertRaises(cloud_speech.CloudSpeechError) as cm:
-                    cloud_speech.transcribe_bytes(b"RIFF")
-            self.assertIn("HTTP 400", str(cm.exception))
-            self.assertNotIn("test-key", str(cm.exception))
-
-    def test_retry_transient_then_succeed(self):
-        ok = _Resp(200, {"text": "ok", "duration": 1})
-        bad = _Resp(503, text="busy")
-        with _FakeCtx({"DEEPINFRA_API_KEY": "test-key", "ZIVO_SPEECH_RETRIES": "1"}):
-            with mock.patch.object(cloud_speech, "_http_post", side_effect=[bad, ok]) as post, \
-                    mock.patch.object(cloud_speech.time, "sleep"):
-                out = cloud_speech.transcribe_bytes(b"RIFF")
-        self.assertEqual(out["text"], "ok")
-        self.assertEqual(post.call_count, 2)
-
-    def test_pcm16k_wav_encoding(self):
-        pcm = [0.0] * 16000
-        raw = cloud_speech.pcm16k_wav_bytes(pcm)
-        info = sf.info(io.BytesIO(raw))
-        self.assertEqual(raw[:4], b"RIFF")
-        self.assertEqual(info.samplerate, 16000)
-        self.assertEqual(info.channels, 1)
-        self.assertAlmostEqual(info.duration, 1.0, places=2)
-        with _FakeCtx({"DEEPINFRA_API_KEY": "test-key"}):
-            with mock.patch.object(cloud_speech, "_http_post", return_value=_Resp(200, {"text": "hi", "duration": 1.0})) as post:
-                out = cloud_speech.transcribe_pcm(pcm)
-        self.assertEqual(out["text"], "hi")
-        raw_sent = post.call_args.kwargs["files"][0][1][1]
-        self.assertTrue(raw_sent.startswith(b"RIFF"))
-
-    def test_fast_pcm_transcription_uses_compact_json(self):
-        pcm = [0.0] * 16000
-        with _FakeCtx({"DEEPINFRA_API_KEY": "test-key"}):
-            with mock.patch.object(cloud_speech, "_http_post",
-                                   return_value=_Resp(200, {"text": "fast text"})) as post:
-                out = cloud_speech.transcribe_pcm(pcm, fast=True)
-        self.assertEqual(out["text"], "fast text")
-        self.assertEqual(out["words"], [])
-        self.assertEqual(out["segments"], [])
-        fields = dict(post.call_args.kwargs["data"])
-        self.assertEqual(fields["response_format"], "json")
-        self.assertNotIn("timestamp_granularities[]", fields)
 
 
 class TtsTests(unittest.TestCase):

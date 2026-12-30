@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Word timing aligned to real cloud TTS audio for the zivo.speech.v1 contract.
 
-Cloud MiMo TTS returns a WAV without word timestamps. When DeepInfra ASR is
+Cloud MiMo TTS returns a WAV without word timestamps. When local TinyASR is
 available, we transcribe the synthesized WAV with word-level timestamps and
 align those words back onto the original display tokens. The result is one
 absolute media-time onset and end for every whitespace token the browser
@@ -21,11 +21,11 @@ import re
 import unicodedata
 from typing import Any, Dict, List, Optional, Tuple
 
-import cloud_speech
+import local_asr
 
 SCHEMA = "zivo.speech.v1"
 VERSION = 1
-SOURCE = "deepinfra_align"
+SOURCE = "local_asr_align"
 _TOKEN_RE = re.compile(r"\S+")
 _MIN_DURATION = 0.25
 
@@ -378,13 +378,13 @@ def build_timing(
     if wav_dur and wav_dur < _MIN_DURATION:
         return None
     if not callable(aligner):
-        if not cloud_speech.asr_available():
+        if not local_asr.asr_available():
             return None
     try:
         if callable(aligner):
             out = aligner(raw, _lang_hint(lang))
         else:
-            out = cloud_speech.transcribe_bytes(
+            out = local_asr.transcribe_bytes(
                 raw,
                 filename="zivo_tts.wav",
                 mime="audio/wav",

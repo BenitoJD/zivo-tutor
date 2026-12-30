@@ -119,10 +119,10 @@ class BuildTimingTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {'ZIVO_SPEECH_TIMING': '0'}):
             self.assertIsNone(speech_timing.build_timing('Hello world', wav))
         with mock.patch.dict(os.environ, {'ZIVO_SPEECH_TIMING': '1'}):
-            with mock.patch.object(speech_timing.cloud_speech, 'asr_available', return_value=False):
+            with mock.patch.object(speech_timing.local_asr, 'asr_available', return_value=False):
                 self.assertIsNone(speech_timing.build_timing('Hello world', wav))
-            with mock.patch.object(speech_timing.cloud_speech, 'asr_available', return_value=True), \
-                 mock.patch.object(speech_timing.cloud_speech, 'transcribe_bytes', return_value=out) as tr:
+            with mock.patch.object(speech_timing.local_asr, 'asr_available', return_value=True), \
+                 mock.patch.object(speech_timing.local_asr, 'transcribe_bytes', return_value=out) as tr:
                 timing = speech_timing.build_timing('Hello world', wav, speed=1.25, voice='Mia', lang='en-us')
             self.assertIsNotNone(timing)
             args, kwargs = tr.call_args
@@ -135,13 +135,13 @@ class BuildTimingTests(unittest.TestCase):
 
     def test_build_timing_failures_are_silent_and_return_none(self):
         wav = wav_b64(0.5)
-        with mock.patch.object(speech_timing.cloud_speech, 'asr_available', return_value=True), \
-             mock.patch.object(speech_timing.cloud_speech, 'transcribe_bytes', side_effect=RuntimeError('down')):
+        with mock.patch.object(speech_timing.local_asr, 'asr_available', return_value=True), \
+             mock.patch.object(speech_timing.local_asr, 'transcribe_bytes', side_effect=RuntimeError('down')):
             self.assertIsNone(speech_timing.build_timing('Hello world', wav))
         self.assertIsNone(speech_timing.build_timing('Hello world', 'QUJD'))
         tiny = wav_b64(0.1)
-        with mock.patch.object(speech_timing.cloud_speech, 'asr_available', return_value=True), \
-             mock.patch.object(speech_timing.cloud_speech, 'transcribe_bytes', side_effect=AssertionError('must not run')):
+        with mock.patch.object(speech_timing.local_asr, 'asr_available', return_value=True), \
+             mock.patch.object(speech_timing.local_asr, 'transcribe_bytes', side_effect=AssertionError('must not run')):
             self.assertIsNone(speech_timing.build_timing('Hello world', tiny))
 
     def test_aligner_injection(self):

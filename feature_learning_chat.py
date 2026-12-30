@@ -4591,7 +4591,7 @@ def _act_capture_action(handler: Any, data: Dict[str, Any], sid: Optional[str]) 
 
 
 def _transcribe_audio(audio_b64: str, mime: str, language: Optional[str] = None) -> Optional[Dict[str, Any]]:
-    """Transcribe recorded audio with the app's existing cloud ASR helper."""
+    """Transcribe recorded audio with the app's on-device TinyASR helper."""
     try:
         import tutor_app as _tutor_app
         fn = getattr(_tutor_app, "transcribe_upload", None)
@@ -4632,11 +4632,16 @@ def _act_transcribe(handler: Any, data: Dict[str, Any], sid: Optional[str]) -> N
             "error_code": "asr_unavailable",
         })
         return
+    try:
+        import local_asr
+        provider = local_asr.asr_provider()
+    except Exception:
+        provider = "tinyasr"
     body = {
         "text": res.get("text") or "",
         "duration_sec": res.get("duration_sec") or 0,
         "asr_sec": res.get("asr_sec") or 0,
-        "provider": "deepinfra",
+        "provider": provider,
     }
     if not body["text"]:
         body["empty"] = True

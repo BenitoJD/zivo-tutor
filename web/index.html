@@ -106,7 +106,7 @@
         "https://github.com/BenitoJD/zivo-tutor"
       ],
       "featureList": [
-        "Voice-first live transcription with cloud speech recognition and synthesis",
+        "Voice-first live transcription with on-device speech recognition and cloud speech synthesis",
         "Documents-first explanations grounded in uploaded PDFs, notes and images",
         "Quick checks, code review exercises and eight study-block formats",
         "Diagrams redrawn by a Pi illustrator pass",
@@ -1294,7 +1294,7 @@ html[data-theme="dark"] .work-latest:hover{background:rgba(30,38,58,.96)}
 /* ═══════════════════════════════════════════════════════════════
    LIVE MESSAGE BUBBLE - Tide Glass
    While the learner speaks, the live bubble shows only the growing
-   spoken transcript as cloud Nemotron interim words arrive, with a
+   spoken transcript as on-device TinyASR interim words arrive, with a
    quiet caret. It stays hidden until words, a muted notice or a
    degraded recording status are available, so there is no Listening
    placeholder or waveform to wait through. Stopping settles the same
@@ -8949,7 +8949,7 @@ html[data-theme="dark"] .tool-action-btn{background:#252a34;border-color:#3a4252
 <noscript>
   <div style="max-width:760px;margin:40px auto;padding:24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#12151c;background:#fcfcfa;line-height:1.6">
     <h1>Zivo - learn anything, out loud.</h1>
-    <p>Zivo is a voice-first AI tutor that explains ideas by voice or text, grounds answers in documents you upload, checks understanding with quizzes and study aids, and schedules spaced review. Your documents, OCR, history and review state live in your own PostgreSQL workspace; voice uses DeepInfra Nemotron ASR and Xiaomi MiMo cloud APIs, and explanations and diagrams run through Pi with your selected LLM plan.</p>
+    <p>Zivo is a voice-first AI tutor that explains ideas by voice or text, grounds answers in documents you upload, checks understanding with quizzes and study aids, and schedules spaced review. Your documents, OCR, history and review state live in your own PostgreSQL workspace; voice transcription runs on-device with Telegram TinyASR and spoken replies use the Xiaomi MiMo cloud API through DeepInfra, while explanations and diagrams run through Pi with your selected LLM plan.</p>
     <p><a href="/site/">How Zivo works</a> · <a href="/site/compare/">Compare</a> · <a href="/site/faq/">FAQ</a> · <a href="/site/privacy/">Privacy</a> · <a href="https://github.com/BenitoJD/zivo-tutor">Source on GitHub</a></p>
   </div>
 </noscript>
@@ -14955,7 +14955,7 @@ function closeWritingPanel(refocus) {
 
 /* ── Live message bubble ─────────────────────────────────────────────────
    The microphone is tapped as 16 kHz mono float32 PCM and posted in ~250 ms
-   chunks to /api/listening/chunk. Cloud Nemotron streams the growing transcript
+   chunks to /api/listening/chunk. On-device TinyASR streams the growing transcript
    into a real right-aligned user bubble in the thread while the learner is
    still speaking. On stop, /api/listening/end returns the final text and the
    same bubble becomes the sent turn directly (no second ASR pass). Any
@@ -16821,7 +16821,7 @@ function renderVoiceLabExtras() {
   // 2. Pronunciation & reading coach card.
   const readCard = wsNode('section', 'pg-card');
   readCard.appendChild(wsNode('h2', 'pg-card-title', 'Pronunciation and reading coach'));
-  readCard.appendChild(wsNode('p', 'pg-card-sub', 'Read the passage aloud. Cloud Nemotron ASR (DeepInfra) listens and compares each word with the text, showing missed and misread words, accuracy and words per minute.'));
+  readCard.appendChild(wsNode('p', 'pg-card-sub', 'Read the passage aloud. On-device TinyASR listens and compares each word with the text, showing missed and misread words, accuracy and words per minute.'));
   const pField = wsNode('label', 'weekly-field', 'Practice passage');
   const sel = document.createElement('select'); sel.id = 'rcPassageSelect';
   const opt0 = document.createElement('option'); opt0.value = ''; opt0.textContent = 'Custom passage below'; sel.appendChild(opt0);
@@ -17814,7 +17814,7 @@ function renderSettingsPage() {
   const aboutList = wsNode('ul', 'set-about');
   [
     'Chats, spoken turns, study aids, writing reviews, profile and memories stay in this workspace’s PostgreSQL database until you delete them.',
-    'Speech recognition and voice use DeepInfra. Audio and reply text are sent there for those requests.',
+    'Speech recognition runs on-device with TinyASR; audio is not sent to an ASR API. Reply text is sent to DeepInfra only when spoken replies are synthesized.',
     'Replies, hints, quiz packs, writing reviews and diagrams use Pi with the model selected in Settings.',
     'No analytics or third-party tracking scripts are loaded.',
     'Uploaded documents stay in this workspace until you delete them. Backups, export and deletion are under Your data below.'
@@ -19227,9 +19227,9 @@ const SPEECH_PACKS_FALLBACK = (function () {
     defaults: { language: 'en', voice: 'Mia', lang: 'en-us' },
     voices: Object.keys(voices).map(function (id) { return Object.assign({}, voices[id]); }),
     packs: [
-      { code: 'en', label: 'English', voices: voiceList(['Mia', 'Chloe', 'Milo', 'Dean']), default_voice: 'Mia', tts_lang: 'en-us', tts_available: true, note: 'Cloud speech: DeepInfra Nemotron transcription and Xiaomi MiMo voice.' },
-      { code: 'hi', label: 'Hindi', voices: voiceList(['Chloe', 'Milo']), default_voice: 'Chloe', tts_lang: 'hi', tts_available: true, note: 'Cloud speech: DeepInfra Nemotron transcription and Xiaomi MiMo voice (English-capable voice presets).' },
-      { code: 'mr', label: 'Marathi', voices: voiceList(['Chloe', 'Milo']), default_voice: 'Chloe', tts_lang: 'hi', tts_available: true, note: 'Cloud speech: DeepInfra Nemotron transcription and Xiaomi MiMo voice (English-capable voice presets).' },
+      { code: 'en', label: 'English', voices: voiceList(['Mia', 'Chloe', 'Milo', 'Dean']), default_voice: 'Mia', tts_lang: 'en-us', tts_available: true, note: 'On-device TinyASR transcription and Xiaomi MiMo cloud voice.' },
+      { code: 'hi', label: 'Hindi', voices: voiceList(['Chloe', 'Milo']), default_voice: 'Chloe', tts_lang: 'hi', tts_available: true, note: 'On-device TinyASR transcription and Xiaomi MiMo cloud voice (English-capable voice presets).' },
+      { code: 'mr', label: 'Marathi', voices: voiceList(['Chloe', 'Milo']), default_voice: 'Chloe', tts_lang: 'hi', tts_available: true, note: 'On-device TinyASR transcription and Xiaomi MiMo cloud voice (English-capable voice presets).' },
       { code: 'es', label: 'Spanish', voices: [], default_voice: null, tts_lang: null, tts_available: false, note: 'No Spanish voice preset yet; replies use the English cloud voice fallback.' }
     ]
   };
@@ -24099,7 +24099,7 @@ function renderDataCard() {
 
   /* What leaves this server */
   const lv = dataBlock('What leaves this server');
-  lv.appendChild(wsNode('p', '', 'Documents, quiz data, exams, study plans and backups stay in this workspace. Speech uses DeepInfra, and replies go through Pi to the model chosen in Settings. Google sign-in protects the workspace when enabled.'));
+  lv.appendChild(wsNode('p', '', 'Documents, quiz data, exams, study plans and backups stay in this workspace. Speech recognition runs on-device with TinyASR; spoken replies use Xiaomi MiMo TTS through DeepInfra, and replies go through Pi to the model chosen in Settings. Google sign-in protects the workspace when enabled.'));
   const ll = wsNode('ul', 'data-list');
   (Array.isArray(sum.leaves_mac) ? sum.leaves_mac : []).forEach(function (it) {
     const li = wsNode('li', '');
@@ -26912,7 +26912,7 @@ function renderHelpPage() {
   privacy.appendChild(uiPageIconTitle('shield', 'Your data and privacy'));
   privacy.appendChild(wsNode('p', 'pg-card-sub', 'A plain-language summary of what stays in your workspace and what leaves it when you use a cloud feature.'));
   ['Chats, sources, study aids, profile, memories and review history stay in your workspace PostgreSQL schema.',
-   'Voice requests send audio to DeepInfra Nemotron ASR and reply text to Xiaomi MiMo TTS when speech is used.',
+   'Voice transcription runs on-device with TinyASR, so microphone audio is not sent to an ASR API. Reply text is sent to Xiaomi MiMo TTS through DeepInfra only when speech is synthesized.',
    'Tutor turns and illustrations run through Pi with the language model plan selected in Settings.',
    'Google receives your sign-in identity when you use Google sign-in; Zivo adds no analytics or third-party tracking scripts.'
   ].forEach(function (line) { privacy.appendChild(wsNode('p', 'ui-muted', '· ' + line)); });
@@ -26926,9 +26926,9 @@ function renderHelpPage() {
   const helpCard = wsNode('section', 'pg-card');
   helpCard.appendChild(uiPageIconTitle('clock', 'Troubleshooting'));
   helpCard.appendChild(wsNode('p', 'pg-card-sub', 'Most interruptions have a simple fix. Nothing you have saved is lost when a service is briefly unavailable.'));
-  ['Voice unavailable: check that the server has its DeepInfra key configured, then try Check again above.',
+  ['Voice transcription unavailable: check that the server has the local TinyASR models installed. Voice playback needs the server DeepInfra key.',
    'A model is unavailable: open Settings > Language model and confirm the selected plan has a key configured.',
-   'Connection lost: Zivo needs a connection for new answers and cloud speech. Reopen Zivo once you are back online.',
+   'Connection lost: Zivo needs a connection for new answers and cloud speech synthesis. Reopen Zivo once you are back online.',
    'A page looks stale: refresh the page or open the command palette with Cmd/Ctrl+K to jump to a fresh view.'
   ].forEach(function (line) { helpCard.appendChild(wsNode('p', 'ui-muted', '· ' + line)); });
   const hacts = wsNode('div', 'today-actions');

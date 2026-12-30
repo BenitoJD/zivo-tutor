@@ -156,7 +156,7 @@
     },
     {
       "type": "paragraph",
-      "text": "Zivo is a voice-first AI tutor, so spoken study is part of the main workspace rather than an add-on. Tap the orb and speak; your words appear in the thread while you talk and Zivo answers with a clear explanation or follow-up question. You can use the tutor for spoken recall checks, ask for a quick quiz and explain your answer by voice before seeing feedback. For longer study sessions, a two-host recap or a short spoken explanation can serve as a warm-up, while the Review Room collects the ideas that need another visit. Speech is processed by DeepInfra cloud APIs, so your audio is sent to DeepInfra when voice is used."
+      "text": "Zivo is a voice-first AI tutor, so spoken study is part of the main workspace rather than an add-on. Tap the orb and speak; your words appear in the thread while you talk and Zivo answers with a clear explanation or follow-up question. You can use the tutor for spoken recall checks, ask for a quick quiz and explain your answer by voice before seeing feedback. For longer study sessions, a two-host recap or a short spoken explanation can serve as a warm-up, while the Review Room collects the ideas that need another visit. Speech recognition runs on-device with TinyASR on the Zivo server so your audio stays there; reply text for spoken replies goes to DeepInfra only when speech is synthesized."
     },
     {
       "type": "heading",
@@ -194,7 +194,7 @@
         },
         {
           "q": "How does Zivo handle spoken explanations?",
-          "a": "Zivo transcribes your speech through DeepInfra Nemotron, sends your turn to the tutor and can reply with text and synthesized speech. You can type instead if you prefer a text-only session."
+          "a": "Zivo transcribes your speech on-device with Telegram TinyASR, sends your turn to the tutor and can reply with text and synthesized speech. You can type instead if you prefer a text-only session."
         }
       ]
     },

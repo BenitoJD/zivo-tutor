@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Provider-agnostic speech and realtime voice-to-voice adapter contracts.
 
-Wraps Zivo's existing cloud_speech (DeepInfra Nemotron ASR + Xiaomi MiMo TTS)
-behind clean AsrAdapter / TtsAdapter protocols and defines the bidirectional
-RealtimeVoiceAdapter contract for future native speech-to-speech backends.
+Wraps Zivo's on-device TinyASR (local_asr, no ASR API) and cloud Xiaomi MiMo TTS
+(cloud_speech) behind clean AsrAdapter / TtsAdapter protocols and defines the
+bidirectional RealtimeVoiceAdapter contract for future native speech-to-speech
+backends.
 """
 from __future__ import annotations
 
@@ -112,13 +113,13 @@ class RealtimeVoiceAdapter(Protocol):
         ...
 
 
-class DeepInfraAsrAdapter:
-    name = "deepinfra"
+class TinyAsrAdapter:
+    name = "tinyasr"
 
     def is_available(self) -> bool:
         try:
-            import cloud_speech
-            return bool(cloud_speech.asr_available())
+            import local_asr
+            return bool(local_asr.asr_available())
         except Exception:
             return False
 
@@ -130,9 +131,9 @@ class DeepInfraAsrAdapter:
         language: Optional[str] = None,
         timestamps: bool = False,
     ) -> AsrResult:
-        import cloud_speech
-        out = cloud_speech.transcribe_bytes(
-            audio_bytes, mime=mime, language=language, timestamps=timestamps,
+        import local_asr
+        out = local_asr.transcribe_bytes(
+            audio_bytes, mime=mime, language=language, fast=not timestamps,
         )
         if isinstance(out, dict):
             return AsrResult(
@@ -140,15 +141,19 @@ class DeepInfraAsrAdapter:
                 language=str(out.get("language") or language or ""),
                 duration_sec=float(out.get("duration") or 0.0),
                 words=list(out.get("words") or []),
-                provider=cloud_speech.asr_provider(),
-                model=cloud_speech.asr_model(),
+                provider=local_asr.asr_provider(),
+                model=local_asr.asr_model(),
             )
         return AsrResult(
             text=str(out or ""),
             language=str(language or ""),
-            provider=cloud_speech.asr_provider(),
-            model=cloud_speech.asr_model(),
+            provider=local_asr.asr_provider(),
+            model=local_asr.asr_model(),
         )
+
+
+# Backwards-compatible name for imports that referenced the old cloud adapter.
+DeepInfraAsrAdapter = TinyAsrAdapter
 
 
 class DeepInfraTtsAdapter:
@@ -201,7 +206,7 @@ class SpeechRouter:
         tts: Optional[TtsAdapter] = None,
         realtime: Optional[RealtimeVoiceAdapter] = None,
     ) -> None:
-        self.asr: AsrAdapter = asr or DeepInfraAsrAdapter()
+        self.asr: AsrAdapter = asr or TinyAsrAdapter()
         self.tts: TtsAdapter = tts or DeepInfraTtsAdapter()
         self.realtime: Optional[RealtimeVoiceAdapter] = realtime
 

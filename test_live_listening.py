@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit + API tests for cloud-only live listening: DeepInfra Nemotron interim/final captions."""
+"""Unit + API tests for live listening: on-device TinyASR interim/final captions."""
 import os
 import time
 import unittest
@@ -11,7 +11,7 @@ import soundfile as sf
 
 os.environ.setdefault('ZIVO_DATABASE_URL', 'postgresql:///zivo_tutor_test')
 import tutor_app
-import cloud_speech
+import local_asr
 
 ROOT = Path(__file__).resolve().parent
 SAMPLE = ROOT / 'sample_answer.wav'
@@ -45,18 +45,21 @@ def _load_sample():
 def _fake_transcribe(pcm, **_kw):
     seconds = len(pcm) / 16000.0
     if seconds >= 10.0:
-        return {'text': FINAL_TEXT, 'secs': 0.01, 'model': 'nvidia/Nemotron-3.5-ASR-Streaming-Multilingual-0.6b'}
+        return {'text': FINAL_TEXT, 'secs': 0.01, 'model': 'TelegramMessenger/TinyASR'}
     return {'text': 'I am a final year computer science student.', 'secs': 0.01,
-            'model': 'nvidia/Nemotron-3.5-ASR-Streaming-Multilingual-0.6b'}
+            'model': 'TelegramMessenger/TinyASR'}
 
 
 class CloudLiveListeningTests(unittest.TestCase):
     def setUp(self):
         self.env_patch = mock.patch.dict(os.environ, {'DEEPINFRA_API_KEY': 'test-key'})
         self.env_patch.start()
+        self.asr_avail = mock.patch.object(local_asr, 'asr_available', return_value=True)
+        self.asr_avail.start()
 
     def tearDown(self):
         self.env_patch.stop()
+        self.asr_avail.stop()
         with tutor_app.LISTEN_LOCK:
             items = list(tutor_app.listen_streams.values())
             tutor_app.listen_streams.clear()
@@ -76,7 +79,7 @@ class CloudLiveListeningTests(unittest.TestCase):
             time.sleep(0.01)
         return ''
 
-    def test_live_config_defaults_are_cloud_only(self):
+    def test_live_config_defaults(self):
         self.assertTrue(tutor_app.LISTEN_MAX_SAMPLES_PER_CHUNK >= 16000)
         self.assertGreaterEqual(tutor_app.LISTEN_CLOUD_INTERIM_FIRST_SAMPLES, 16000)
         self.assertGreaterEqual(tutor_app.LISTEN_CLOUD_INTERIM_STEP_SAMPLES, 16000)
@@ -94,7 +97,7 @@ class CloudLiveListeningTests(unittest.TestCase):
         self.assertEqual(tutor_app.speech_wpm(5, 0.1), 0)
         self.assertEqual(tutor_app.speech_wpm('bad', 12.0), 0)
 
-    def test_cloud_interim_and_final_transcript(self):
+    def test_interim_and_final_transcript(self):
         pcm = _load_sample()
         calls = []
         call_kwargs = []
@@ -104,7 +107,7 @@ class CloudLiveListeningTests(unittest.TestCase):
             call_kwargs.append(dict(kw))
             return _fake_transcribe(p)
 
-        with mock.patch.object(cloud_speech, 'transcribe_pcm', side_effect=mock_transcribe):
+        with mock.patch.object(local_asr, 'transcribe_pcm', side_effect=mock_transcribe):
             item = tutor_app.start_live_listen()
             lid = item['id']
             self.assertIn(lid, tutor_app.listen_streams)
@@ -132,8 +135,10 @@ class CloudLiveListeningTests(unittest.TestCase):
             self.assertEqual(res['wpm'], tutor_app.speech_wpm(res['words'], res['audio_sec']))
             self.assertGreaterEqual(res['finish_sec'], 0.0)
             self.assertGreaterEqual(res['asr_sec'], 0.0)
-            self.assertTrue(call_kwargs and all(k.get('fast') is True for k in call_kwargs),
-                            'interim and final live ASR should request compact JSON')
+            self.assertTrue(call_kwargs and all(k.get('fast') is True for k in call_kwargs[:-1]),
+                            'interim live ASR should use the fast greedy pass')
+            self.assertTrue(call_kwargs and call_kwargs[-1].get('fast') is False,
+                            'final live ASR should use the full-context beam pass')
             self.assertTrue(any(n >= int(10 * 16000) for n in calls), 'final full-utterance call expected')
             self.assertTrue(any(n < int(10 * 16000) for n in calls), 'interim short call expected')
 
@@ -153,7 +158,7 @@ class CloudLiveListeningTests(unittest.TestCase):
             calls.append(dict(kw))
             return {'text': 'Final words from the complete audio.', 'secs': 0.01}
 
-        with mock.patch.object(cloud_speech, 'transcribe_pcm', side_effect=fake_final):
+        with mock.patch.object(local_asr, 'transcribe_pcm', side_effect=fake_final):
             t0 = time.time()
             res = tutor_app.end_live_listen(lid)
             elapsed = time.time() - t0
@@ -161,13 +166,13 @@ class CloudLiveListeningTests(unittest.TestCase):
         self.assertEqual(res['text'], 'Final words from the complete audio.')
         self.assertLess(elapsed, 0.6, 'end_live_listen must not wait for the interim settle window')
         self.assertEqual(res['finish_sec'], round(res['finish_sec'], 3))
-        self.assertTrue(calls and calls[0].get('fast') is True)
+        self.assertTrue(calls and calls[0].get('fast') is False)
         self.assertNotIn(lid, tutor_app.listen_streams)
         self.assertTrue(item.get('closed'))
 
     def test_chunk_api_contract_uses_raw_float32_pcm(self):
         pcm = _load_sample()
-        with mock.patch.object(cloud_speech, 'transcribe_pcm', side_effect=_fake_transcribe):
+        with mock.patch.object(local_asr, 'transcribe_pcm', side_effect=_fake_transcribe):
             h = _FakeHandler()
             tutor_app.H.api_listen_start(h)
             code, body = h.sent
@@ -225,7 +230,7 @@ class CloudLiveListeningTests(unittest.TestCase):
         self.assertIsNone(tutor_app.feed_live_listen('deadbeefdeadbeef', np.zeros(160, dtype='float32')))
         self.assertIsNone(tutor_app.end_live_listen('deadbeefdeadbeef'))
         self.assertFalse(tutor_app.cancel_live_listen('deadbeefdeadbeef'))
-        with mock.patch.object(cloud_speech, 'transcribe_pcm', side_effect=AssertionError('cancel must not call ASR')):
+        with mock.patch.object(local_asr, 'transcribe_pcm', side_effect=AssertionError('cancel must not call ASR')):
             item = tutor_app.start_live_listen()
             lid = item['id']
             tutor_app.feed_live_listen(lid, np.zeros(4000, dtype='float32'))
@@ -238,15 +243,16 @@ class CloudLiveListeningTests(unittest.TestCase):
         self.assertEqual(h.sent[0], 200)
         self.assertFalse(h.sent[1]['cancelled'])
 
-    def test_missing_key_fails_start_cleanly(self):
-        with mock.patch.dict(os.environ, {'DEEPINFRA_API_KEY': ''}):
-            with self.assertRaises(cloud_speech.CloudSpeechError) as cm:
+    def test_missing_local_model_fails_start_cleanly(self):
+        with mock.patch.object(local_asr, 'asr_available', return_value=False), \
+             mock.patch.object(local_asr, 'unavailable_reason', return_value='TinyASR model files are missing'):
+            with self.assertRaises(local_asr.AsrError) as cm:
                 tutor_app.start_live_listen()
-            self.assertIn('DEEPINFRA_API_KEY', str(cm.exception))
+            self.assertIn('TinyASR', str(cm.exception))
 
     def test_start_closes_stale_stream(self):
         pcm = _load_sample()
-        with mock.patch.object(cloud_speech, 'transcribe_pcm', side_effect=_fake_transcribe):
+        with mock.patch.object(local_asr, 'transcribe_pcm', side_effect=_fake_transcribe):
             first = tutor_app.start_live_listen()
             tutor_app.feed_live_listen(first['id'], pcm[:4000])
             second = tutor_app.start_live_listen()
@@ -327,7 +333,7 @@ class CloudLiveListeningTests(unittest.TestCase):
                 self.assertTrue(item['partial_text'].startswith('I am a final year student.'))
                 self.assertIn('I have built three projects.', item['partial_text'])
             # If the final cloud ASR call fails, end_live_listen preserves the FULL committed+tentative text.
-            with mock.patch.object(cloud_speech, 'transcribe_pcm', side_effect=cloud_speech.CloudSpeechError('timeout')):
+            with mock.patch.object(local_asr, 'transcribe_pcm', side_effect=local_asr.AsrError('timeout')):
                 item['pcm_parts'] = [audio]
                 item['samples'] = len(audio)
                 res = tutor_app.end_live_listen(lid)
@@ -607,7 +613,7 @@ class CloudLiveListeningTests(unittest.TestCase):
         item = tutor_app.start_live_listen()
         lid = item['id']
         pcm = np.zeros(20000, dtype='float32')
-        with mock.patch.object(cloud_speech, 'transcribe_pcm', side_effect=AssertionError('must skip interim on final=1')):
+        with mock.patch.object(local_asr, 'transcribe_pcm', side_effect=AssertionError('must skip interim on final=1')):
             h = _FakeHandler('/api/listening/chunk?id=' + lid + '&final=1')
             tutor_app.H.api_listen_chunk(h, _pcm_bytes(pcm))
         self.assertEqual(h.sent[0], 200)

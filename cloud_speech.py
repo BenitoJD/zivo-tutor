@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Cloud speech adapters: DeepInfra Nemotron ASR + Xiaomi MiMo TTS (cloud only).
+"""Cloud TTS adapter: Xiaomi MiMo speech synthesis through DeepInfra.
 
-Zivo no longer loads local ASR/TTS models. All speech recognition and
-synthesis goes through DeepInfra APIs and requires DEEPINFRA_API_KEY:
+Speech recognition is no longer a cloud API: ASR runs on-device through
+Telegram's TinyASR in ``local_asr.py``. Only reply synthesis uses the cloud:
 
   DEEPINFRA_API_KEY=...                    (never commit; set in the environment)
-  ZIVO_ASR_MODEL=nvidia/Nemotron-3.5-ASR-Streaming-Multilingual-0.6b
   ZIVO_TTS_MODEL=XiaomiMiMo/MiMo-V2.5-tts
   ZIVO_TTS_VOICE=Mia                       (optional override for the MiMo voice)
   ZIVO_TTS_INSTRUCT=...                    (optional style instruction)
@@ -13,8 +12,7 @@ synthesis goes through DeepInfra APIs and requires DEEPINFRA_API_KEY:
   ZIVO_SPEECH_TIMEOUT=120                  (seconds, read timeout)
   ZIVO_SPEECH_RETRIES=1                    (extra attempts on transient errors)
 
-Endpoints:
-  ASR  POST {base}/v1/audio/transcriptions   multipart, OpenAI-compatible verbose_json
+Endpoint:
   TTS  POST {base}/v1/inference/XiaomiMiMo/MiMo-V2.5-tts  JSON, returns base64 WAV data URL
 """
 from __future__ import annotations
@@ -26,12 +24,10 @@ import threading
 import time
 from urllib.parse import quote
 
-import numpy as np
 import requests
 import soundfile as sf
 
 DEFAULT_BASE_URL = "https://api.deepinfra.com"
-DEFAULT_ASR_MODEL = "nvidia/Nemotron-3.5-ASR-Streaming-Multilingual-0.6b"
 DEFAULT_TTS_MODEL = "XiaomiMiMo/MiMo-V2.5-tts"
 DEFAULT_TTS_VOICE = "Mia"
 DEFAULT_TTS_INSTRUCT = "Speak in a warm, clear, friendly voice, like an engaging personal tutor."
@@ -62,10 +58,6 @@ def base_url() -> str:
     return _env("DEEPINFRA_BASE_URL", DEFAULT_BASE_URL).rstrip("/")
 
 
-def asr_model() -> str:
-    return _env("ZIVO_ASR_MODEL", DEFAULT_ASR_MODEL)
-
-
 def tts_model() -> str:
     return _env("ZIVO_TTS_MODEL", DEFAULT_TTS_MODEL)
 
@@ -88,26 +80,13 @@ def _retries() -> int:
     return max(0, min(3, n))
 
 
-def asr_provider() -> str:
-    """Speech is cloud-only: ASR is always DeepInfra Nemotron."""
-    return "deepinfra"
-
-
 def tts_provider() -> str:
-    """Speech is cloud-only: TTS is always DeepInfra Xiaomi MiMo."""
+    """TTS is cloud-only: DeepInfra Xiaomi MiMo."""
     return "deepinfra"
-
-
-def asr_available() -> bool:
-    return bool(api_key())
 
 
 def tts_available() -> bool:
     return bool(api_key())
-
-
-def asr_label() -> str:
-    return "deepinfra:" + asr_model()
 
 
 def tts_label() -> str:
@@ -200,79 +179,11 @@ def _post(url: str, *, headers: dict, **kwargs):
     raise CloudSpeechError("Cloud speech request failed: %s" % (last_err or "unknown error"))
 
 
-def asr_auth_headers() -> dict:
+def tts_auth_headers() -> dict:
     key = api_key()
     if not key:
-        raise CloudSpeechError("DEEPINFRA_API_KEY is not set; configure the DeepInfra speech API key.")
+        raise CloudSpeechError("DEEPINFRA_API_KEY is not set; configure the DeepInfra TTS API key.")
     return {"Authorization": "Bearer " + key}
-
-
-def transcribe_bytes(raw: bytes, *, filename: str = "audio.wav", mime: str = "audio/wav",
-                     language: str | None = None, fast: bool = False) -> dict:
-    """Transcribe one audio file via DeepInfra's OpenAI-compatible speech-to-text endpoint.
-
-    The default model is Nemotron 3.5 ASR Streaming Multilingual, served by
-    DeepInfra's file transcription endpoint with OpenAI-compatible
-    ``verbose_json`` output (word and segment timestamps). ``fast=True`` asks
-    for the compact JSON response without timestamps; live captions and the
-    final live utterance only need text.
-
-    Returns {text, duration, language, words, segments, secs, model, request_id}.
-    """
-    if not raw:
-        raise CloudSpeechError("no audio data to transcribe")
-    headers = asr_auth_headers()
-    url = base_url() + "/v1/audio/transcriptions"
-    files = [("file", (filename, raw, mime or "application/octet-stream"))]
-    if fast:
-        data = [
-            ("model", asr_model()),
-            ("response_format", "json"),
-        ]
-    else:
-        data = [
-            ("model", asr_model()),
-            ("response_format", "verbose_json"),
-            ("timestamp_granularities[]", "word"),
-            ("timestamp_granularities[]", "segment"),
-        ]
-    if language:
-        data.append(("language", str(language)))
-    t0 = time.time()
-    resp = _post(url, headers=headers, files=files, data=data)
-    try:
-        payload = resp.json()
-    except Exception:
-        raise CloudSpeechError("Cloud ASR returned a non-JSON response")
-    if not isinstance(payload, dict):
-        raise CloudSpeechError("Cloud ASR returned an unexpected response")
-    text = str(payload.get("text") or "").strip()
-    try:
-        duration = float(payload.get("duration") or 0.0)
-    except (TypeError, ValueError):
-        duration = 0.0
-    return {
-        "text": text,
-        "duration": duration,
-        "language": payload.get("language"),
-        "words": payload.get("words") if isinstance(payload.get("words"), list) else [],
-        "segments": payload.get("segments") if isinstance(payload.get("segments"), list) else [],
-        "secs": round(time.time() - t0, 3),
-        "model": asr_model(),
-        "request_id": payload.get("request_id"),
-    }
-
-
-def pcm16k_wav_bytes(pcm) -> bytes:
-    """Encode 16 kHz mono float32 PCM (the browser's chunk format) as a PCM16 WAV."""
-    arr = np.asarray(pcm, dtype="float32").reshape(-1)
-    buf = io.BytesIO()
-    sf.write(buf, arr, 16000, format="WAV", subtype="PCM_16")
-    return buf.getvalue()
-
-
-def transcribe_pcm(pcm, *, language: str | None = None, fast: bool = False) -> dict:
-    return transcribe_bytes(pcm16k_wav_bytes(pcm), filename="audio.wav", mime="audio/wav", language=language, fast=fast)
 
 
 def tts_synthesize(text: str, speed=1.0, voice=None, lang=None):
@@ -282,7 +193,7 @@ def tts_synthesize(text: str, speed=1.0, voice=None, lang=None):
     """
     if not isinstance(text, str) or not text.strip():
         raise CloudSpeechError("no text to synthesize")
-    headers = asr_auth_headers()
+    headers = tts_auth_headers()
     headers["Content-Type"] = "application/json"
     url = base_url() + "/v1/inference/" + quote(tts_model(), safe="/")
     payload = {
