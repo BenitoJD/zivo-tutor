@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4eee1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f0e0b" media="(prefers-color-scheme: dark)">
+<title>Practice | Zivo MCQ</title>
+<meta name="description" content="Practice exam questions one at a time on Zivo MCQ. Instant answer notes, no repeats and saved sessions.">
+<meta name="robots" content="noindex,nofollow">
+<link rel="canonical" href="{{APP_BASE}}/mcq/">
+<link rel="icon" href="/site/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/site/assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/site/assets/apple-touch-icon.png">
+<script>
+(function () {
+  var pref = 'auto';
+  try { var saved = localStorage.getItem('zivo-theme'); if (saved === 'auto' || saved === 'light' || saved === 'dark') pref = saved; } catch (e) {}
+  var sys = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  var dark = pref === 'dark' || (pref === 'auto' && sys);
+  var root = document.documentElement;
+  root.dataset.themePref = pref;
+  root.dataset.theme = dark ? 'dark' : 'light';
+  var meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', dark ? '#0f0e0b' : '#f4eee1');
+})();
+</script>
+<link rel="stylesheet" href="/features/prep.css">
+<link rel="stylesheet" href="/mcq/assets/mcq-app.css">
+</head>
+<body class="mcq-body" data-page="prepare" data-surface="mcq">
+<a class="mcq-skip" href="#pagePrepare">Skip to practice</a>
+<header class="mcq-top">
+  <div class="mcq-top-in">
+    <a class="mcq-brand" href="/mcq/" aria-label="Zivo MCQ home">
+      <span class="mcq-brand-zivo">zivo<i>.</i></span>
+      <span class="mcq-brand-sep" aria-hidden="true"></span>
+      <span class="mcq-brand-prod">MCQ</span>
+    </a>
+    <nav class="mcq-nav" aria-label="Zivo MCQ">
+      <a href="/mcq/" class="is-current" aria-current="page">Practice</a>
+      <a href="/site/mcq/">Answer library</a>
+      <a href="/">Zivo</a>
+    </nav>
+    <div class="mcq-top-actions">
+      <button class="mcq-toolbtn" type="button" id="mcqRefreshBtn" aria-label="Refresh practice shelf" title="Refresh shelf">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4v4h-4"/></svg>
+        <span>Refresh</span>
+      </button>
+      <button class="mcq-iconbtn" type="button" data-mcq-theme-toggle aria-label="Appearance: Auto" title="Appearance: Auto">
+        <svg class="mcq-glyph mcq-glyph-sun" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.6"/><path d="M12 3.2v2.2M12 18.6v2.2M3.2 12h2.2M18.6 12h2.2M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M18.2 5.8l-1.6 1.6M7.4 16.6l-1.6 1.6"/></svg>
+        <svg class="mcq-glyph mcq-glyph-moon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.2 14.4A7.6 7.6 0 0 1 9.6 4.8a7.8 7.8 0 1 0 9.6 9.6Z"/></svg>
+        <span class="mcq-theme-label" data-mcq-theme-label>Auto</span>
+      </button>
+      <div class="mcq-account" data-mcq-account></div>
+    </div>
+  </div>
+</header>
+<main class="mcq-main" id="mcqMain">
+  <section id="pagePrepare" class="app-page mcq-page" data-page="prepare" tabindex="-1" aria-label="Zivo MCQ practice"></section>
+</main>
+<footer class="mcq-foot">
+  <div class="mcq-foot-in">
+    <div class="mcq-foot-brand">
+      <span class="mcq-foot-lockup">zivo<i>.</i> <b>/</b> MCQ</span>
+      <p>Every answer explained. No question asked twice.</p>
+    </div>
+    <nav class="mcq-foot-links" aria-label="Zivo MCQ footer">
+      <a href="/site/mcq/">Answer library</a>
+      <a href="/site/">Zivo</a>
+      <a href="/site/privacy/">Privacy</a>
+      <a href="/site/terms/">Terms</a>
+    </nav>
+    <span class="mcq-foot-note">A practice desk by Zivo</span>
+  </div>
+</footer>
+<div class="mcq-live" id="mcqLive" role="status" aria-live="polite"></div>
+<script src="/features/prep.js"></script>
+<script src="/mcq/assets/mcq-surface.js"></script>
+</body>
+</html>

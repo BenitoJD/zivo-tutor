@@ -160,7 +160,7 @@ class PrepEndToEndTests(unittest.TestCase):
                     expl = {
                         "core": "Correct option %d is right because QA explanation %d." % (i + 1, i + 1),
                         "option_notes": [
-                            ("Correct — %s." if idx == answer_idx else "Incorrect — %s.")
+                            ("Correct - %s." if idx == answer_idx else "Incorrect - %s.")
                             % options[idx] for idx in range(4)
                         ],
                         "takeaway": "QA takeaway %d." % (i + 1),
@@ -293,7 +293,7 @@ class PrepEndToEndTests(unittest.TestCase):
         self.assertFalse(fb_wrong["correct"])
         self.assertEqual(fb_wrong["correct_index"], correct1)
         self.assertEqual(fb_wrong["chosen_index"], wrong)
-        self.assertIn("Incorrect —", fb_wrong["explanation"]["option_notes"][wrong])
+        self.assertIn("Incorrect -", fb_wrong["explanation"]["option_notes"][wrong])
         self.assertEqual(fb_wrong["session"]["answered"], 2)
         self.assertEqual(fb_wrong["session"]["correct"], 1)
         with history_db._connect() as conn:
@@ -605,26 +605,40 @@ class PrepEndToEndTests(unittest.TestCase):
         html = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
         loader = (ROOT / "web" / "features" / "loader.js").read_text(encoding="utf-8")
         manifest = (ROOT / "web" / "manifest.webmanifest").read_text(encoding="utf-8")
-        for needle in ("prep.js", "prep.css"):
-            self.assertIn(needle, loader)
-        for needle in ('id="pagePrepare"', "prepare: { label: 'MCQ prep'", "window.ZivoPrep", "todayStartSessionBtn",
-                       "ZivoPrep.onNavigate", "label: 'Start MCQs'", "data-page-link=\\\"prepare\\\""):
-            if needle == "data-page-link=\\\"prepare\\\"":
-                self.assertIn('data-page-link="prepare"', html)
-            else:
-                self.assertIn(needle, html)
-        self.assertIn("page-prepare", html)
-        self.assertIn("action-mcq", html)
+        app = (ROOT / "web" / "mcq" / "app.html").read_text(encoding="utf-8")
+        landing = (ROOT / "web" / "mcq" / "landing.html").read_text(encoding="utf-8")
+        # The workspace no longer loads any Prep asset or embeds the practice
+        # page as a tool; Today links out to the standalone product.
+        self.assertNotIn("prep.js", loader)
+        self.assertNotIn("prep.css", loader)
+        for needle in ("todayStartSessionBtn", "label: 'Start MCQs'", "action-mcq", "refreshMcqTodayCta", "/mcq/?resume=latest"):
+            self.assertIn(needle, html)
+        self.assertNotIn("window.ZivoPrep", html)
+        self.assertNotIn('id="pagePrepare"', html)
+        self.assertNotIn('data-page-link="prepare"', html)
+        self.assertNotIn("navigatePage('prepare')", html)
+        self.assertNotIn("prepare: { label:", html)
+        self.assertIn("/mcq/", html)
+        # Zivo MCQ is now its own product surface mounted by web/mcq/app.html.
+        for needle in ('id="pagePrepare"', 'data-page="prepare"', 'data-surface="mcq"', "mcq-top", "mcq-foot",
+                       "/features/prep.css", "/features/prep.js", "/mcq/assets/mcq-app.css", "/mcq/assets/mcq-surface.js"):
+            self.assertIn(needle, app)
+        self.assertNotIn("historySidebar", app)
+        self.assertNotIn('class="topbar"', app)
+        self.assertIn("<!--MCQ_DEMO-->", landing)
+        self.assertIn("{{MCQ_START_URL}}", landing)
+        self.assertIn("/mcq/assets/mcq-landing.css", landing)
         for needle in ("window.ZivoPrep", "prepRoom", "prepOpt-", "prepNextBtn", "prepEndBtn", "prepReportBtn",
-                       "prepSummary", "prepExhausted", "prepResume", "prepSearchInput"):
+                       "prepSummary", "prepExhausted", "prepResume", "prepSearchInput", "/mcq/?resume=latest",
+                       "resumeLatest", "isStandalone"):
             self.assertIn(needle, js)
-        self.assertIn("?page=prepare", manifest)
+        self.assertIn("/mcq/", manifest)
+        self.assertNotIn("?page=prepare", manifest)
         self.assertIn("body.prep-immersive", css)
         for forbidden in ("linear-gradient", "radial-gradient", "box-shadow", "backdrop-filter", "text-shadow"):
             self.assertNotIn(forbidden, css)
         # No answer keys are accepted from a plain question payload.
         self.assertNotIn("answer_idx", js)
-
 
 if __name__ == "__main__":
     unittest.main()

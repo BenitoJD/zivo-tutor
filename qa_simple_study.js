@@ -341,8 +341,8 @@ print(json.dumps({'sid': sid, 'user_id': saved.get('user_message_id'), 'assistan
       const host = document.getElementById('pageTools');
       return { title: (host.querySelector('.tools-page-title') || {}).textContent || '', cards: host.querySelectorAll('.tools-grid .side-nav-item').length, extras: [...host.querySelectorAll('.zs-tools-extra-btn')].map(b => b.textContent), filters: !!host.querySelector('.tools-filters'), sw: document.documentElement.scrollWidth, vw: innerWidth, body: document.body.dataset.page };
     })()`);
-    check('Tools area opens with all 24 tools and quick access actions, without filter pills',
-      toolPageOk && toolsSnap.cards === 24 && toolsSnap.extras.join('|') === 'Saved excerpts|Files & uploads|Check the AI|Signed proofs|Dictation speed log' && !toolsSnap.filters && toolsSnap.sw <= toolsSnap.vw + 1,
+    check('Tools area opens with all 23 tools and quick access actions, without filter pills',
+      toolPageOk && toolsSnap.cards === 23 && toolsSnap.extras.join('|') === 'Saved excerpts|Files & uploads|Check the AI|Signed proofs|Dictation speed log' && !toolsSnap.filters && toolsSnap.sw <= toolsSnap.vw + 1,
       JSON.stringify(toolsSnap));
     await c.shot('04-tools-light');
     await c.ev("document.getElementById('toolsBackBtn').click(); true");

@@ -13,7 +13,7 @@
     ['explanation_wrong', 'The explanation is wrong or unclear'],
     ['unclear', 'The question is unclear or has a typo'],
     ['outdated', 'Out of date / outdated fact'],
-    ['duplicate', "Duplicate - I've seen this before"],
+    ['duplicate', "Duplicate (I've seen this before)"],
     ['off_topic', 'Off-topic / not in my syllabus'],
     ['inappropriate', 'Inappropriate or offensive'],
     ['other', 'Something else']
@@ -107,6 +107,7 @@
     return String((res && res.data && res.data.error) || fallback || 'Something went wrong.').slice(0, 240);
   }
   function currentPage() { return (document.body && document.body.dataset && document.body.dataset.page) || 'tutor'; }
+  function isStandalone() { return !!(document.body && document.body.dataset && document.body.dataset.surface === 'mcq'); }
   function clearNode(node) { while (node && node.firstChild) node.removeChild(node.firstChild); }
 
   // ── Prepare page: chooser / exam / search ───────────────────────────────
@@ -121,22 +122,24 @@
 
   function buildMast(home) {
     var mast = mk('section', 'prep-mast');
-    var top = mk('div', 'prep-mast-top');
-    var brand = mk('div', 'prep-brandline');
-    var wm = mk('span', 'prep-wordmark');
-    wm.innerHTML = 'zivo<i>.</i>';
-    brand.appendChild(wm);
-    brand.appendChild(mk('span', 'prep-mast-rule'));
-    brand.appendChild(mk('span', 'prep-mast-eyebrow', 'MCQ practice'));
-    top.appendChild(brand);
-    var actions = mk('div', 'prep-mast-actions');
-    var rb = button('Refresh', 'prep-ghost-btn', function () { load(true); }, 'prepRefreshBtn');
-    var ri = mk('span', 'prep-icon');
-    svgInto(ri, ICONS.refresh);
-    rb.insertBefore(ri, rb.firstChild);
-    actions.appendChild(rb);
-    top.appendChild(actions);
-    mast.appendChild(top);
+    if (!isStandalone()) {
+      var top = mk('div', 'prep-mast-top');
+      var brand = mk('div', 'prep-brandline');
+      var wm = mk('span', 'prep-wordmark');
+      wm.innerHTML = 'zivo<i>.</i>';
+      brand.appendChild(wm);
+      brand.appendChild(mk('span', 'prep-mast-rule'));
+      brand.appendChild(mk('span', 'prep-mast-eyebrow', 'MCQ practice'));
+      top.appendChild(brand);
+      var actions = mk('div', 'prep-mast-actions');
+      var rb = button('Refresh', 'prep-ghost-btn', function () { load(true); }, 'prepRefreshBtn');
+      var ri = mk('span', 'prep-icon');
+      svgInto(ri, ICONS.refresh);
+      rb.insertBefore(ri, rb.firstChild);
+      actions.appendChild(rb);
+      top.appendChild(actions);
+      mast.appendChild(top);
+    }
 
     var grid = mk('div', 'prep-mast-grid');
     var copy = mk('div', 'prep-mast-copy');
@@ -585,6 +588,25 @@
     });
   }
 
+  function resumeLatest() {
+    state.homeLoading = true;
+    state.homeError = '';
+    if (currentPage() === 'prepare' && state.view !== 'exam') renderPage();
+    return api('/home').then(function (res) {
+      state.homeLoading = false;
+      if (res.ok) { state.home = res.data; state.homeError = ''; }
+      else { state.homeError = apiError(res, 'Practice is unavailable right now.'); }
+      syncTodayCta();
+      var active = res.ok && res.data && Array.isArray(res.data.active_sessions) ? res.data.active_sessions : [];
+      if (active.length) {
+        resumeSession(active[0].id);
+        return true;
+      }
+      if (currentPage() === 'prepare' && state.view !== 'exam') renderPage();
+      return false;
+    });
+  }
+
   function load(force) {
     if (!document.body || currentPage() !== 'prepare') return;
     if (force || !state.home) {
@@ -627,21 +649,9 @@
   }
 
   function todayAction() {
-    if (state.home) {
-      var active = Array.isArray(state.home.active_sessions) ? state.home.active_sessions : [];
-      if (active.length) { resumeSession(active[0].id); return; }
-      openChooser();
-      return;
-    }
-    api('/home').then(function (res) {
-      if (res.ok) {
-        state.home = res.data;
-        syncTodayCta();
-        var active = Array.isArray(res.data.active_sessions) ? res.data.active_sessions : [];
-        if (active.length) { resumeSession(active[0].id); return; }
-      }
-      openChooser();
-    }).catch(function () { openChooser(); });
+    // Zivo MCQ is its own product at /mcq/. The Today button opens that desk
+    // and asks the standalone shell to resume the newest active session in one step.
+    window.location.assign('/mcq/?resume=latest');
   }
 
   // ── Quiz room ───────────────────────────────────────────────────────────
@@ -1161,7 +1171,7 @@
     var letter = LETTERS[data.correct_index] || '?';
     var verdict = mk('div', 'prep-feedback-verdict');
     verdict.appendChild(mk('span', 'prep-feedback-kicker', 'Answer notes'));
-    verdict.appendChild(mk('p', 'prep-feedback-result', data.correct ? '✓ Correct' : ('✗ Not quite - the correct answer is ' + letter + '.')));
+    verdict.appendChild(mk('p', 'prep-feedback-result', data.correct ? '✓ Correct' : ('✗ Not quite. The correct answer is ' + letter + '.')));
     head.appendChild(verdict);
     if (explanation.core) head.appendChild(mk('p', 'prep-feedback-core', explanation.core));
     fb.appendChild(head);
@@ -1187,7 +1197,7 @@
     }
     if (data.citation) fb.appendChild(mk('p', 'prep-citation', 'Source: ' + data.citation));
     if (state.qcard && state.reportedItems[state.current && state.current.item_id]) {
-      fb.appendChild(mk('p', 'prep-report-thanks', "Thanks - we're checking this question."));
+      fb.appendChild(mk('p', 'prep-report-thanks', "Thanks. We're checking this question."));
     }
     var row = mk('div', 'prep-next-row');
     var nextBtn = button('Next question →', 'prep-next-btn', function () { advance(); }, 'prepNextBtn');
@@ -1565,7 +1575,7 @@
       var rb = document.getElementById('prepReportBtn');
       if (rb && state.current && state.current.item_id === itemId) { rb.textContent = 'Reported'; rb.disabled = true; }
       if (state.feedbackEl && state.current && state.current.item_id === itemId && !state.feedbackEl.querySelector('.prep-report-thanks')) {
-        state.feedbackEl.appendChild(mk('p', 'prep-report-thanks', "Thanks - we're checking this question."));
+        state.feedbackEl.appendChild(mk('p', 'prep-report-thanks', "Thanks. We're checking this question."));
       }
       announce(res.data && res.data.quarantined ? "Thanks. We've hidden this question while we check it." : 'Report sent. Thank you.');
     });
@@ -1643,6 +1653,8 @@
     openChooser: openChooser,
     todayAction: todayAction,
     resume: resumeSession,
+    resumeLatest: resumeLatest,
+    surface: function () { return isStandalone() ? 'mcq' : 'workspace'; },
     closeRoom: function () { closeRoom(); },
     onNavigate: onNavigate,
     roomOpen: function () { return !!state.roomOpen; },
@@ -1650,9 +1662,17 @@
     _reasonCodes: REASONS.map(function (r) { return r[0]; })
   };
 
-  // Handle deep links (/?page=prepare) that run before this module loads.
+  // Boot the practice desk on its standalone product page (/mcq/), or refresh
+  // the Today shortcut while the script rides along in the workspace.
   if (document.body && currentPage() === 'prepare') {
-    load(false);
+    var resumeParam = '';
+    try { resumeParam = new URLSearchParams(window.location.search).get('resume') || ''; } catch (e) {}
+    if (resumeParam === 'latest' && isStandalone()) {
+      try { window.history.replaceState(null, '', '/mcq/'); } catch (e) {}
+      resumeLatest();
+    } else {
+      load(false);
+    }
   } else if (document.body && currentPage() === 'today') {
     setTimeout(refreshTodayCta, 600);
   }

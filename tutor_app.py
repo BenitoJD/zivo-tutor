@@ -72,6 +72,7 @@ import job_service
 import studio_jobs
 import mcq_studio
 import mcq_jobs
+import mcq_surface
 import tenant
 import feature_routes
 import doc_retrieval
@@ -3606,6 +3607,51 @@ class H(BaseHTTPRequestHandler):
             self._serve_web_file(target, ctype, cache='public, max-age=86400'); return True
         return False
 
+    def _mcq_page_mode(self):
+        q = parse_qs(urlparse(self.path).query)
+        force_landing = str((q.get('preview') or [''])[0]).strip().lower() == 'landing'
+        auth_on = google_auth.enabled()
+        unconfigured = self._auth_unconfigured_external()
+        user = self._current_user() if (auth_on and not force_landing) else None
+        guest = None
+        if auth_on and user is None and not force_landing and _guest_access_enabled():
+            guest = self._request_guest()
+        return mcq_surface.surface_for(
+            authenticated=user is not None,
+            guest=guest is not None,
+            auth_enabled=auth_on,
+            auth_unconfigured=unconfigured,
+            force_landing=force_landing,
+        )
+
+    def _serve_mcq_surface(self):
+        mode = self._mcq_page_mode()
+        app_base, site_base = _public_bases(getattr(self, 'headers', None), self._server_port())
+        if mode == 'app':
+            raw = mcq_surface.render_app(app_base=app_base, site_base=site_base)
+        else:
+            start = mcq_surface.start_url_for(
+                auth_enabled=google_auth.enabled(),
+                guest_enabled=_guest_access_enabled(),
+                auth_unconfigured=self._auth_unconfigured_external(),
+            )
+            raw = mcq_surface.render_landing(
+                app_base=app_base, site_base=site_base, start_url=start,
+                sign_in=mcq_surface.sign_in_url(),
+            )
+        self._send_web_bytes(raw, 'text/html; charset=utf-8', cache='no-store')
+
+    def _serve_mcq_asset(self, path):
+        entry = mcq_surface.MCQ_ASSETS.get(path)
+        if not entry:
+            self._send(404, {'ok': False, 'error': 'not found'}); return
+        rel, ctype = entry
+        root = mcq_surface.ASSET_DIR.resolve()
+        target = (mcq_surface.ASSET_DIR / rel).resolve()
+        if root not in target.parents or not target.is_file():
+            self._send(404, {'ok': False, 'error': 'not found'}); return
+        self._serve_web_file(target, ctype, cache='no-cache')
+
     def _serve_site_route(self, path):
         if path == '/site':
             self._redirect('/site/'); return True
@@ -5991,6 +6037,8 @@ class H(BaseHTTPRequestHandler):
             return True
         if path in WEB_PUBLIC_ASSET_PATHS:
             return True
+        if path in ('/mcq', '/mcq/', '/prep', '/prep/') or path.startswith('/mcq/assets/'):
+            return True
         if path.startswith('/features/') or path.startswith('/site/') or path.startswith('/locales/') \
                 or path.startswith('/icons/') or path.startswith('/vendor/katex/') or path.startswith('/vendor/neutts/'):
             return True
@@ -6399,6 +6447,21 @@ class H(BaseHTTPRequestHandler):
             self.api_google_logout(); return
         if path == '/api/auth/me':
             self.api_google_me(); return
+        # Zivo MCQ is its own product sub-entity at /mcq/. It has a public
+        # landing for signed-out visitors and a standalone practice desk for
+        # signed-in learners and guests. Old embedded links redirect here.
+        if path in ('/prep', '/prep/'):
+            self._redirect('/mcq/', 302); return
+        if path == '/mcq':
+            self._redirect('/mcq/', 302); return
+        if path == '/mcq/':
+            self._serve_mcq_surface(); return
+        if path.startswith('/mcq/assets/'):
+            self._serve_mcq_asset(path); return
+        if path in ('/', '/index.html'):
+            _old_prep_q = parse_qs(urlparse(self.path).query)
+            if str((_old_prep_q.get('page') or [''])[0]).strip().lower() == 'prepare':
+                self._redirect('/mcq/', 302); return
         # Hosted landing-first front door: signed-out visitors to the bare root without an
         # existing guest preview see the public landing at /site/. App-intent links (a study
         # prompt, workspace page, share capture or explicit guest entry) start a short

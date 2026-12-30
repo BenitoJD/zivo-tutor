@@ -47,10 +47,10 @@
       "description": "Daily snapshot, next step and Today's three"
     },
     {
-      "name": "MCQ prep",
-      "short_name": "MCQs",
-      "url": "/?page=prepare",
-      "description": "Choose an exam or topic and answer MCQs endlessly with instant explanations"
+      "name": "Zivo MCQ",
+      "short_name": "MCQ",
+      "url": "/mcq/",
+      "description": "Standalone exam practice with instant answer notes and no repeats"
     },
     {
       "name": "Study library",

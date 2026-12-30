@@ -18,7 +18,6 @@
     "sources.js",
     "practice_tools.js",
     "mcq_studio.js",
-    "prep.js",
     "sharing.js",
     "tokens.js",
     "safety_ui.js",
@@ -36,8 +35,7 @@
     "learning_practice.css",
     "responsive.css",
     "agi_verify.css",
-    "companion.css",
-    "prep.css"
+    "companion.css"
   ];
   var target = document.head || document.body || document.documentElement;
   for (var j = 0; j < sheets.length; j++) {

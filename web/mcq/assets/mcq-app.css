@@ -1,0 +1,171 @@
+/* Zivo MCQ standalone app shell at /mcq/.
+   Own product chrome around the editorial practice desk; no workspace sidebar or topbar. */
+
+*, *::before, *::after { box-sizing: border-box; }
+html { background: #f4eee1; }
+html[data-theme="dark"] { background: #0f0e0b; color-scheme: dark; }
+
+body.mcq-body {
+  --display: 'New York', 'Iowan Old Style', 'Palatino Linotype', Palatino, ui-serif, Georgia, serif;
+  --ui: 'Avenir Next', 'Avenir', 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --paper: #f4eee1;
+  --paper-2: #ebe2d1;
+  --card: #fffdf7;
+  --ink: #17150f;
+  --muted: #655e53;
+  --rule: #d8cebd;
+  --rule-strong: #17150f;
+  --blue: #2859de;
+  --blue-fill: #2859de;
+  --blue-soft: #e7eeff;
+  --soft-ink: #eee6d7;
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--ui);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+html[data-theme="dark"] body.mcq-body {
+  --paper: #0f0e0b;
+  --paper-2: #1b1812;
+  --card: #171510;
+  --ink: #f4eee1;
+  --muted: #a79e8f;
+  --rule: #312c23;
+  --rule-strong: #f4eee1;
+  --blue: #8dafff;
+  --blue-fill: #3b6bf0;
+  --blue-soft: #1a2540;
+  --soft-ink: #221e16;
+}
+body.mcq-body :where(a, button):focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+.mcq-skip {
+  position: absolute; left: 12px; top: -60px; z-index: 100;
+  padding: 9px 13px; border-radius: 9px; background: var(--ink); color: var(--paper);
+  font-size: 12px; font-weight: 650; text-decoration: none;
+}
+.mcq-skip:focus { top: 10px; }
+
+/* Header */
+.mcq-top { flex: none; position: sticky; top: 0; z-index: 40; background: var(--paper); border-bottom: 1px solid var(--rule); }
+.mcq-top-in {
+  width: 100%; max-width: 1240px; margin: 0 auto; padding: 0 clamp(18px, 3.6vw, 46px);
+  min-height: 64px; display: flex; align-items: center; gap: 22px;
+}
+.mcq-brand { display: inline-flex; align-items: center; gap: 10px; flex: none; color: var(--ink); text-decoration: none; }
+.mcq-brand-zivo { font-family: var(--display); font-size: 22px; font-weight: 600; letter-spacing: -.035em; line-height: 1; }
+.mcq-brand-zivo i { font-style: normal; color: var(--blue); }
+.mcq-brand-sep { width: 1px; height: 17px; background: var(--rule); }
+.mcq-brand-prod { font-family: var(--ui); font-size: 10px; font-weight: 750; letter-spacing: .16em; line-height: 1; padding: 4px 7px 3px; border: 1px solid var(--ink); border-radius: 6px; }
+.mcq-nav { display: flex; align-items: center; gap: 19px; margin-left: 8px; }
+.mcq-nav a { position: relative; color: var(--muted); font-size: 12.5px; font-weight: 600; text-decoration: none; padding: 6px 0; }
+.mcq-nav a:hover { color: var(--ink); }
+.mcq-nav a.is-current { color: var(--ink); }
+.mcq-nav a.is-current::after { content: ''; position: absolute; left: 0; right: 0; bottom: 1px; height: 2px; background: var(--blue); border-radius: 1px; }
+.mcq-top-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.mcq-toolbtn {
+  display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 9px;
+  border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--muted);
+  font: inherit; font-size: 11.5px; font-weight: 650; cursor: pointer; white-space: nowrap;
+}
+.mcq-toolbtn:hover { color: var(--ink); border-color: var(--rule); }
+.mcq-toolbtn svg { width: 15px; height: 15px; display: block; }
+.mcq-iconbtn {
+  display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 9px;
+  border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--muted);
+  font: inherit; font-size: 11.5px; font-weight: 650; cursor: pointer; white-space: nowrap;
+}
+.mcq-iconbtn:hover { color: var(--ink); border-color: var(--rule); }
+.mcq-glyph { width: 16px; height: 16px; display: block; }
+.mcq-glyph-moon { display: none; }
+html[data-theme="dark"] .mcq-glyph-sun { display: none; }
+html[data-theme="dark"] .mcq-glyph-moon { display: block; }
+.mcq-theme-label { font-size: 10px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
+.mcq-account { display: inline-flex; align-items: center; gap: 7px; margin-left: 3px; min-height: 36px; }
+.mcq-account:empty, .mcq-account[hidden] { display: none !important; }
+.mcq-account-link { color: var(--ink); font-size: 12px; font-weight: 650; text-decoration: none; white-space: nowrap; padding: 5px 2px; border-bottom: 1px solid transparent; }
+.mcq-account-link:hover { border-color: var(--ink); }
+.mcq-account-name { max-width: 112px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.mcq-avatar {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 27px; height: 27px;
+  border-radius: 50%; background: var(--ink); color: var(--paper); font-family: var(--display); font-size: 13px; font-weight: 500; line-height: 1;
+}
+.mcq-avatar.is-guest { background: var(--soft-ink); color: var(--ink); border: 1px solid var(--rule); }
+.mcq-account-rule { width: 1px; height: 16px; background: var(--rule); }
+
+/* Main practice desk mounted in its own canvas */
+.mcq-main { flex: 1 1 auto; width: 100%; min-width: 0; }
+body.mcq-body #pagePrepare.app-page.mcq-page {
+  max-width: 1240px; margin: 0 auto;
+  padding: 26px clamp(18px, 3.6vw, 46px) 68px;
+  background: transparent; border: 0; border-radius: 0; outline: none;
+}
+body.mcq-body #pagePrepare.app-page.mcq-page:focus,
+body.mcq-body #pagePrepare.app-page.mcq-page:focus-visible { outline: none; }
+
+/* Footer */
+.mcq-foot { flex: none; border-top: 1px solid var(--rule); background: var(--paper); }
+.mcq-foot-in {
+  width: 100%; max-width: 1240px; margin: 0 auto; padding: 15px clamp(18px, 3.6vw, 46px) 18px;
+  display: flex; align-items: center; gap: 12px 22px; flex-wrap: wrap;
+}
+.mcq-foot-brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; min-width: 0; }
+.mcq-foot-lockup { font-family: var(--display); font-size: 17px; font-weight: 600; letter-spacing: -.025em; color: var(--ink); white-space: nowrap; }
+.mcq-foot-lockup i { font-style: normal; color: var(--blue); }
+.mcq-foot-lockup b { font-weight: 400; opacity: .35; margin: 0 3px; }
+.mcq-foot-brand p { margin: 0; font-size: 11.5px; color: var(--muted); }
+.mcq-foot-links { margin-left: auto; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.mcq-foot-links a { color: var(--muted); font-size: 11.5px; font-weight: 600; text-decoration: none; }
+.mcq-foot-links a:hover { color: var(--ink); }
+.mcq-foot-note { font-family: var(--display); font-style: italic; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.mcq-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* The room owns the whole screen while open */
+body.prep-immersive .mcq-top,
+body.prep-immersive .mcq-foot,
+body.prep-immersive .mcq-skip { display: none !important; }
+body.prep-immersive .mcq-main { flex: 0 0 auto; }
+
+/* Slightly larger room canvas on a dedicated product page */
+.mcq-body .prep-room-top { min-height: 64px; }
+
+@media (max-width: 1020px) {
+  .mcq-theme-label { display: none; }
+  .mcq-nav { gap: 14px; margin-left: 2px; }
+}
+@media (max-width: 860px) {
+  .mcq-nav { display: none; }
+  .mcq-foot-note { display: none; }
+}
+@media (max-width: 760px) {
+  .mcq-top-in { min-height: 58px; padding: 0 14px; gap: 8px; }
+  .mcq-brand-zivo { font-size: 20px; }
+  .mcq-brand { gap: 8px; }
+  .mcq-brand-sep { height: 15px; }
+  .mcq-brand-prod { font-size: 9.5px; padding: 3px 5px 2px; }
+  .mcq-top-actions { gap: 2px; }
+  .mcq-toolbtn { width: 34px; padding: 0; justify-content: center; }
+  .mcq-toolbtn span { display: none; }
+  .mcq-iconbtn { width: 34px; padding: 0; justify-content: center; }
+  .mcq-account { margin-left: 0; gap: 5px; }
+  .mcq-account-name { display: none; }
+  .mcq-account-rule { display: none; }
+  body.mcq-body #pagePrepare.app-page.mcq-page { padding: 20px 16px 48px; }
+  .mcq-foot-in { padding: 14px 16px 18px; gap: 8px 16px; }
+  .mcq-foot-brand { flex-direction: column; gap: 3px; }
+  .mcq-foot-links { margin-left: 0; gap: 12px; width: 100%; }
+}
+@media (max-width: 370px) {
+  .mcq-toolbtn { display: none; }
+  .mcq-account-link { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.mcq-body *, body.mcq-body *::before, body.mcq-body *::after { transition: none !important; animation: none !important; }
+}
