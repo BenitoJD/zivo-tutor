@@ -105,8 +105,11 @@ html[data-theme="dark"] .prep-room {
 #pagePrepare.app-page:focus-visible { outline: none; }
 #pagePrepare .prep-home,
 #pagePrepare .prep-exam-view { display: flex; flex-direction: column; gap: 28px; }
-#pagePrepare :where(button, input, textarea):focus-visible,
-.prep-room :where(button, textarea):focus-visible { outline: 2px solid var(--clay); outline-offset: 2px; }
+#pagePrepare :where(button, input, textarea, select, a):focus-visible,
+.prep-room :where(button, textarea, select, a):focus-visible { outline: 2px solid var(--clay); outline-offset: 2px; }
+@media (pointer: coarse) {
+  #pagePrepare :where(button, select, a) { min-height: 44px; }
+}
 
 /* Shared type */
 #pagePrepare .prep-kicker,
@@ -397,8 +400,8 @@ html[data-theme="dark"] #pagePrepare .prep-shelf-card {
 /* Category accents */
 #pagePrepare .tone-blue, .prep-room .tone-blue { --accent: #256f5d; }
 #pagePrepare .tone-green, .prep-room .tone-green { --accent: #4a7a35; }
-#pagePrepare .tone-coral, .prep-room .tone-coral { --accent: #c75f38; }
-#pagePrepare .tone-ochre, .prep-room .tone-ochre { --accent: #a86a2c; }
+#pagePrepare .tone-coral, .prep-room .tone-coral { --accent: #a64622; }
+#pagePrepare .tone-ochre, .prep-room .tone-ochre { --accent: #8a5420; }
 #pagePrepare .tone-ink, .prep-room .tone-ink { --accent: #111111; }
 html[data-theme="dark"] #pagePrepare .tone-blue, html[data-theme="dark"] .prep-room .tone-blue { --accent: #7fc4b3; }
 html[data-theme="dark"] #pagePrepare .tone-green, html[data-theme="dark"] .prep-room .tone-green { --accent: #9cc77d; }
@@ -986,6 +989,30 @@ html[data-theme="dark"] .prep-next-row { border-top-color: rgba(255, 255, 255, .
   padding: 12px 16px; border-radius: 16px; background: var(--green-soft); color: var(--green-ink);
   font-size: 12px; line-height: 1.35;
 }
+#pagePrepare .prep-affairs-filters {
+  display: flex; flex-direction: column; gap: 12px;
+  padding: 16px 18px; border-radius: 20px; background: var(--card);
+  border: 1px solid var(--rule); box-shadow: var(--shadow-sm);
+}
+#pagePrepare .prep-affairs-filter-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+#pagePrepare .prep-affairs-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+#pagePrepare .prep-affairs-pill {
+  display: inline-flex; align-items: center; min-height: 34px; padding: 0 13px;
+  border-radius: 999px; border: 1px solid var(--rule); background: var(--surface-2);
+  color: var(--muted); font-size: 12px; font-weight: 550; cursor: pointer;
+  font-family: var(--prep-ui);
+}
+#pagePrepare .prep-affairs-pill:hover { color: var(--ink); border-color: var(--rule-strong); }
+#pagePrepare .prep-affairs-pill.is-active { background: var(--ink); color: var(--card); border-color: var(--ink); }
+#pagePrepare .prep-affairs-filter-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+#pagePrepare .prep-affairs-select-label {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: .04em; text-transform: uppercase;
+}
+#pagePrepare .prep-affairs-select, #pagePrepare .prep-affairs-date {
+  min-height: 36px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--rule-strong);
+  background: var(--card); color: var(--ink); font-family: var(--prep-ui); font-size: 12.5px;
+}
 #pagePrepare .prep-affairs-window-label { font-weight: 650; letter-spacing: .08em; text-transform: uppercase; font-size: 10px; }
 #pagePrepare .prep-affairs-window-value { font-variant-numeric: tabular-nums; font-weight: 600; }
 #pagePrepare .prep-affairs-window-note { color: var(--muted); margin-left: auto; }
@@ -1009,6 +1036,7 @@ html[data-theme="dark"] .prep-next-row { border-top-color: rgba(255, 255, 255, .
 @media (max-width: 760px) {
   #pagePrepare .prep-affairs-day-list { grid-template-columns: 1fr; }
   #pagePrepare .prep-affairs-window-note { margin-left: 0; }
+  #pagePrepare .prep-affairs-pill { min-height: 38px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #pagePrepare *, .prep-room * { transition: none !important; animation: none !important; }

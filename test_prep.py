@@ -418,15 +418,15 @@ class PrepEndToEndTests(unittest.TestCase):
             self.assertEqual(int(n["c"]), 1)
             self.assertEqual(int(again["refill_task_id"]), int(empty2["refill_task_id"]))
 
-    def test_mixed_and_current_affairs_only_serve_last_three_days(self):
+    def test_mixed_fresh_window_and_current_affairs_archive_filters(self):
         from unittest import mock
 
         today = "2026-12-31"
         ca_tid, ca_ids = self._make_topic(7, subject_slug="current-affairs", prefix="Daily Current Affairs")
         other_tid, other_ids = self._make_topic(1, subject_slug="polity", prefix="Old But Not News")
         # Current affairs: today, yesterday and day before are fresh; older,
-        # undated and future-dated items must never be served.
-        dates = ["2026-12-31", "2026-12-30", "2026-12-29", "2026-12-28", None, "2027-01-01", "2026-12-31"]
+        # undated and future-dated items never enter mixed practice.
+        dates = ["2026-12-31", "2026-12-30", "2026-12-29", "2026-12-28", None, "2027-06-01", "2026-12-31"]
         with history_db._raw_connect("public") as conn:
             with conn.transaction():
                 for item_id, value in zip(ca_ids, dates):
@@ -439,26 +439,68 @@ class PrepEndToEndTests(unittest.TestCase):
                     (other_ids[0],),
                 )
         fresh = set(ca_ids[:3]) | {ca_ids[6]}
-        stale = {ca_ids[3], ca_ids[4], ca_ids[5]}
+        older = {ca_ids[3], ca_ids[4]}
+        future = {ca_ids[5]}
+        archive = fresh | older
         with mock.patch.dict(os.environ, {"ZIVO_CATALOG_NEWS_TODAY": today}):
             with history_db._connect() as conn:
                 mixed_ids = set(prep_service._candidate_ids(conn, {"kind": "mixed"}, 1000))
                 self.assertTrue(fresh <= mixed_ids, (fresh, mixed_ids))
-                self.assertFalse(stale & mixed_ids)
+                self.assertFalse((older | future) & mixed_ids)
                 self.assertIn(other_ids[0], mixed_ids, "old non-current-affairs items stay eligible")
 
-                ca_scope_ids = set(prep_service._candidate_ids(conn, {"kind": "current_affairs"}, 1000))
-                self.assertTrue(fresh <= ca_scope_ids, (fresh, ca_scope_ids))
-                self.assertFalse(stale & ca_scope_ids)
+                # Current-affairs-only practice reaches the full archive.
+                resolved = prep_service._resolve_scope(conn, {"kind": "current_affairs"})
+                ca_scope_ids = set(prep_service._candidate_ids(conn, resolved, 1000))
+                self.assertTrue(archive <= ca_scope_ids, (archive, ca_scope_ids))
+                self.assertFalse(future & ca_scope_ids)
+                self.assertEqual(resolved["title"], "All current affairs")
 
-                topic_ids = set(prep_service._candidate_ids(conn, {"kind": "topic", "topic_id": ca_tid}, 1000))
-                self.assertEqual(topic_ids, fresh)
+                recent = prep_service._resolve_scope(conn, {"kind": "current_affairs", "period": "recent"})
+                recent_ids = set(prep_service._candidate_ids(conn, recent, 1000))
+                self.assertTrue(fresh <= recent_ids)
+                self.assertFalse((older | future) & recent_ids)
+
+                year_scope = prep_service._resolve_scope(conn, {"kind": "current_affairs", "year": "2026"})
+                year_ids = set(prep_service._candidate_ids(conn, year_scope, 1000))
+                self.assertTrue(fresh <= year_ids)
+                self.assertIn(ca_ids[3], year_ids)
+                self.assertFalse((older - {ca_ids[3]}) & year_ids)
+                self.assertFalse(future & year_ids)
+
+                day_scope = prep_service._resolve_scope(
+                    conn, {"kind": "current_affairs", "date": "2026-12-30"}
+                )
+                self.assertEqual(set(prep_service._candidate_ids(conn, day_scope, 1000)), {ca_ids[1]})
+
+                week_scope = prep_service._resolve_scope(
+                    conn, {"kind": "current_affairs", "week_start": "2026-12-28"}
+                )
+                week_ids = set(prep_service._candidate_ids(conn, week_scope, 1000))
+                self.assertTrue({ca_ids[0], ca_ids[1], ca_ids[2], ca_ids[3]} <= week_ids)
+                self.assertFalse(({ca_ids[4], ca_ids[5]}) & week_ids)
+
+                topic_scope = prep_service._resolve_scope(
+                    conn, {"kind": "topic", "topic_id": ca_tid}
+                )
+                topic_ids = set(prep_service._candidate_ids(conn, topic_scope, 1000))
+                self.assertTrue(archive <= topic_ids)
+                self.assertFalse(future & topic_ids)
             overview = prep_service.current_affairs_overview()
             overview_ids = {int(it["item_id"]) for it in overview["items"]}
             self.assertTrue(fresh <= overview_ids, (fresh, overview_ids))
-            self.assertFalse(stale & overview_ids)
+            self.assertFalse((older | future) & overview_ids)
             self.assertEqual(overview["window"], {"start": "2026-12-29", "end": "2026-12-31", "days": 3})
             self.assertTrue(all("answer_idx" not in it and "explanation" not in it for it in overview["items"]))
+            archive_overview = prep_service.current_affairs_overview({"period": "all"})
+            archive_ids = {int(it["item_id"]) for it in archive_overview["items"]}
+            self.assertTrue(archive <= archive_ids)
+            self.assertFalse(future & archive_ids)
+            self.assertTrue(any(y["year"] == "2026" for y in archive_overview["years"]))
+            year_overview = prep_service.current_affairs_overview({"period": "year", "year": "2026"})
+            year_view_ids = {int(it["item_id"]) for it in year_overview["items"]}
+            self.assertIn(ca_ids[3], year_view_ids)
+            self.assertNotIn(ca_ids[4], year_view_ids)
 
     def test_dynamic_public_explainers_and_current_affairs_page_for_catalog_items(self):
         from unittest import mock
@@ -504,6 +546,17 @@ class PrepEndToEndTests(unittest.TestCase):
             overview_ids = {int(it["item_id"]) for it in overview["items"]}
             self.assertIn(item_ids[0], overview_ids)
             self.assertNotIn(item_ids[1], overview_ids)
+            archive_page = mcq_explainers.render_current_affairs_page(
+                app_base="https://zivo.fyi", site_base="https://zivo.fyi/site", params={"period": "all"}
+            )
+            self.assertIn(row["stem"], archive_page)
+            self.assertIn("period=all", archive_page)
+            old_row = None
+            with history_db._raw_connect("public") as conn:
+                old_row = conn.execute(
+                    "SELECT stem FROM catalog.items WHERE id = %s", (item_ids[1],),
+                ).fetchone()
+            self.assertIn(old_row["stem"], archive_page)
 
     def test_concurrent_sessions_never_double_serve(self):
         tid, ids = self._make_topic(8)

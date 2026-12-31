@@ -232,7 +232,8 @@ class CatalogNewsTests(unittest.TestCase):
                 "SELECT count(*) AS c FROM catalog.source_docs WHERE topic_id = %s AND active", (self.topic_id,),
             ).fetchone()["c"]
         self.assertEqual(int(n), 2)
-        # Add an old-day source + approved item; next day's refresh retires both.
+        # Add an old-day source + approved item; next day's refresh stops writing
+        # from the old doc but keeps the item in the current-affairs archive.
         old_text = "An older current affairs note about an earlier cabinet decision and its implementation."
         with history_db._raw_connect("public") as conn:
             with conn.transaction():
@@ -261,7 +262,8 @@ class CatalogNewsTests(unittest.TestCase):
         result3 = catalog_news.refresh_current_affairs(today="2027-01-01")
         self.assertTrue(result3["ok"], result3)
         self.assertGreaterEqual(int(result3["old_docs_deactivated"]), 1)
-        self.assertEqual(int(result3["retired_items"]), 1)
+        self.assertEqual(int(result3["retired_items"]), 0)
+        self.assertEqual(int(result3["archived_items"]), 1)
         with history_db._raw_connect("public") as conn:
             old_row = conn.execute(
                 "SELECT active FROM catalog.source_docs WHERE id = %s", (old_id,),
@@ -276,7 +278,7 @@ class CatalogNewsTests(unittest.TestCase):
                 ).fetchall()
             }
         self.assertFalse(old_row["active"])
-        self.assertEqual(old_item["status"], "retired")
+        self.assertEqual(old_item["status"], "approved")
         self.assertEqual(active_dates, {"2027-01-01"})
 
     def test_refresh_rejects_untrusted_and_stale_pages_and_raises_retryable(self):

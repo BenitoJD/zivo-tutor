@@ -63,7 +63,8 @@
 
   var state = {
     home: null, homeLoading: false, homeError: '',
-    affairs: null, affairsLoading: false, affairsError: '',
+    affairs: null, affairsLoading: false, affairsError: '', affairsSeq: 0,
+    affairsPeriod: 'all', affairsYear: '', affairsDate: '',
     view: 'home', exam: null, examLoading: false, examError: '', examToken: 0,
     searchQ: '', searchTimer: 0, searchSeq: 0, searchResults: null, searchLoading: false, searchError: '',
     roomOpen: false, roomLoading: false, session: null, queue: [], current: null,
@@ -193,7 +194,7 @@
     copy.appendChild(resWrap);
     grid.appendChild(copy);
 
-    var shelf = mk('aside', 'prep-shelf-card');
+    var shelf = mk('div', 'prep-shelf-card');
     var sh = mk('div', 'prep-shelf-head');
     sh.appendChild(mk('span', 'prep-shelf-label', 'Your shelf'));
     sh.appendChild(mk('span', 'prep-shelf-mark', 'Est. today'));
@@ -227,11 +228,25 @@
     renderHome(host);
   }
 
+  function currentAffairsScope() {
+    var period = state.affairsPeriod || 'all';
+    var scope = { kind: 'current_affairs', period: period };
+    if (period === 'year' && state.affairsYear) scope.year = state.affairsYear;
+    if (period === 'day' && state.affairsDate) scope.date = state.affairsDate;
+    return scope;
+  }
+
   function fetchCurrentAffairs() {
     state.affairsLoading = true;
     state.affairsError = '';
+    var seq = ++state.affairsSeq;
     renderPage();
-    return api('/current-affairs').then(function (res) {
+    var period = state.affairsPeriod || 'all';
+    var query = '?period=' + encodeURIComponent(period);
+    if (period === 'year' && state.affairsYear) query += '&year=' + encodeURIComponent(state.affairsYear);
+    if (period === 'day' && state.affairsDate) query += '&date=' + encodeURIComponent(state.affairsDate);
+    return api('/current-affairs' + query).then(function (res) {
+      if (seq !== state.affairsSeq) return res;
       state.affairsLoading = false;
       if (res.ok) { state.affairs = res.data; state.affairsError = ''; }
       else { state.affairsError = apiError(res, 'Current affairs are unavailable right now.'); }
@@ -240,16 +255,25 @@
     });
   }
 
-  function affairsDateLabel(day, win) {
+  function affairsDateLabel(day, win, today) {
+    if (!day) return 'Undated';
     try {
-      var end = new Date(String((win && win.end) || '') + 'T00:00:00Z').getTime();
-      var d = new Date(String(day || '') + 'T00:00:00Z').getTime();
+      var end = new Date(String(today || (win && win.end) || '') + 'T00:00:00Z').getTime();
+      var d = new Date(String(day) + 'T00:00:00Z').getTime();
       var diff = Math.round((end - d) / 86400000);
       if (diff === 0) return 'Today';
       if (diff === 1) return 'Yesterday';
       if (diff === 2) return 'Day before yesterday';
+      return new Date(d).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
     } catch (e) {}
     return day || 'Current affairs';
+  }
+
+  function setAffairsFilter(period, year, date) {
+    state.affairsPeriod = period || 'all';
+    state.affairsYear = year || '';
+    state.affairsDate = date || '';
+    fetchCurrentAffairs();
   }
 
   function renderCurrentAffairsView(host) {
@@ -263,10 +287,10 @@
     h1.innerHTML = 'Daily current affairs, <em>kept fresh.</em>';
     hero.appendChild(h1);
     var lede = mk('p', 'prep-lede');
-    lede.textContent = 'A separate shelf for daily news questions. Only today, yesterday and the day before are kept in the pool, in current-affairs practice and in mixed sets.';
+    lede.textContent = 'A separate shelf for daily news questions. Practise all current affairs here by day, week, month or year. Mixed practice still keeps only the freshest three days.';
     hero.appendChild(lede);
     var actions = mk('div', 'prep-affairs-actions');
-    var start = button('Start current affairs practice', 'prep-btn is-primary', function () { startScope({ kind: 'current_affairs' }); }, 'prepCurrentAffairsStart');
+    var start = button('Start current affairs practice', 'prep-btn is-primary', function () { startScope(currentAffairsScope()); }, 'prepCurrentAffairsStart');
     start.appendChild(mk('span', 'prep-btn-arrow', '→'));
     actions.appendChild(start);
     var back = mk('a', 'prep-btn prep-back-btn', '← All practice');
@@ -281,7 +305,7 @@
       var dots = mk('span', 'prep-loading-dots');
       dots.appendChild(mk('i', '')); dots.appendChild(mk('i', '')); dots.appendChild(mk('i', ''));
       lb.appendChild(dots);
-      lb.appendChild(mk('span', '', 'Gathering the last three days'));
+      lb.appendChild(mk('span', '', 'Gathering the current-affairs shelf'));
       wrap.appendChild(lb);
       return;
     }
@@ -295,16 +319,75 @@
     var data = state.affairs || {};
     var items = Array.isArray(data.items) ? data.items : [];
     var win = data.window || {};
+    var activePeriod = state.affairsPeriod || 'all';
+    var filters = mk('section', 'prep-affairs-filters');
+    filters.id = 'prepAffairsFilters';
+    var filterTop = mk('div', 'prep-affairs-filter-top');
+    filterTop.appendChild(mk('span', 'prep-mast-eyebrow', 'Browse by time'));
+    var pills = mk('div', 'prep-affairs-pills');
+    [['all', 'All time'], ['recent', 'Last 3 days'], ['week', 'This week'], ['month', 'This month'], ['year', 'This year']].forEach(function (pair) {
+      var active = activePeriod === pair[0] && !(pair[0] === 'year' && state.affairsYear);
+      var pill = button(pair[1], 'prep-affairs-pill' + (active ? ' is-active' : ''), function () {
+        setAffairsFilter(pair[0], '', '');
+      }, 'prepAffairsPill-' + pair[0]);
+      pill.setAttribute('aria-pressed', active ? 'true' : 'false');
+      pills.appendChild(pill);
+    });
+    filterTop.appendChild(pills);
+    filters.appendChild(filterTop);
+    var filterRow = mk('div', 'prep-affairs-filter-row');
+    var years = Array.isArray(data.years) ? data.years : [];
+    if (years.length) {
+      var yearLabel = mk('label', 'prep-affairs-select-label', 'Year');
+      var yearSel = document.createElement('select');
+      yearSel.className = 'prep-affairs-select';
+      yearSel.id = 'prepAffairsYear';
+      yearSel.setAttribute('aria-label', 'Filter current affairs by year');
+      var allOpt = document.createElement('option');
+      allOpt.value = ''; allOpt.textContent = 'All years';
+      yearSel.appendChild(allOpt);
+      years.forEach(function (y) {
+        var opt = document.createElement('option');
+        opt.value = y.year;
+        opt.textContent = y.year + ' (' + y.count + ')';
+        if (state.affairsPeriod === 'year' && state.affairsYear === y.year) opt.selected = true;
+        yearSel.appendChild(opt);
+      });
+      yearSel.addEventListener('change', function () {
+        if (yearSel.value) setAffairsFilter('year', yearSel.value, '');
+        else setAffairsFilter('all', '', '');
+      });
+      yearLabel.appendChild(yearSel);
+      filterRow.appendChild(yearLabel);
+    }
+    var dayLabel = mk('label', 'prep-affairs-select-label', 'Day');
+    var dayInput = document.createElement('input');
+    dayInput.type = 'date';
+    dayInput.className = 'prep-affairs-date';
+    dayInput.id = 'prepAffairsDate';
+    dayInput.setAttribute('aria-label', 'Filter current affairs by day');
+    dayInput.value = state.affairsPeriod === 'day' ? (state.affairsDate || '') : '';
+    dayInput.addEventListener('change', function () {
+      if (dayInput.value) setAffairsFilter('day', '', dayInput.value);
+      else setAffairsFilter('all', '', '');
+    });
+    dayLabel.appendChild(dayInput);
+    filterRow.appendChild(dayLabel);
+    filters.appendChild(filterRow);
+    wrap.appendChild(filters);
+
     var meta = mk('div', 'prep-affairs-window');
-    meta.appendChild(mk('span', 'prep-affairs-window-label', 'Fresh window'));
-    meta.appendChild(mk('span', 'prep-affairs-window-value', (win.start || '') + ' to ' + (win.end || '')));
-    meta.appendChild(mk('span', 'prep-affairs-window-note', items.length + ' question' + (items.length === 1 ? '' : 's') + ' ready'));
+    meta.id = 'prepAffairsWindow';
+    meta.appendChild(mk('span', 'prep-affairs-window-label', data.label || 'Current affairs'));
+    var rangeText = (win.start && win.end) ? (win.start + ' to ' + win.end) : ('All ' + (data.total_count || 0) + ' archived questions');
+    meta.appendChild(mk('span', 'prep-affairs-window-value', rangeText));
+    meta.appendChild(mk('span', 'prep-affairs-window-note', items.length + ' shown' + (data.recent_count != null ? ' · ' + data.recent_count + ' in last 3 days' : '')));
     wrap.appendChild(meta);
 
     var sec = mk('section', 'prep-affairs-shelf');
-    sec.appendChild(sectionHead('01', 'Fresh questions', 'Today, yesterday and the day before'));
+    sec.appendChild(sectionHead('01', data.label || 'Current affairs', 'Grouped by day'));
     if (!items.length) {
-      var empty = mk('p', 'prep-inline-empty', 'No fresh current-affairs questions are ready yet. New ones appear here as the daily briefing is written.');
+      var empty = mk('p', 'prep-inline-empty', 'No current-affairs questions match this time filter yet. Try another day, week or year.');
       empty.id = 'prepAffairsEmpty';
       sec.appendChild(empty);
       wrap.appendChild(sec);
@@ -319,7 +402,7 @@
       if (day !== lastDay) {
         lastDay = day;
         var groupHead = mk('div', 'prep-affairs-day');
-        groupHead.appendChild(mk('span', 'prep-affairs-day-label', affairsDateLabel(day, win)));
+        groupHead.appendChild(mk('span', 'prep-affairs-day-label', affairsDateLabel(day, win, data.today)));
         groupHead.appendChild(mk('span', 'prep-affairs-day-date', day));
         list.appendChild(groupHead);
         group = mk('div', 'prep-affairs-day-list');
@@ -419,7 +502,7 @@
     qgrid.appendChild(quickCard('prepSurpriseBtn', '02', 'Surprise me', 'Shuffle the whole library and see what turns up', { kind: 'random' }, ICONS.spark, 'is-blue'));
     qgrid.appendChild(quickCard('prepWeakBtn', '03', 'Shaky ground', 'The topics you have missed, gathered in one place', { kind: 'weak' }, ICONS.target, 'is-coral'));
     qgrid.appendChild(quickCard('prepCurrentAffairsBtn', '04', "Today's briefing", 'Fresh current-affairs questions from today, yesterday and the day before', function () {
-      if (isStandalone()) { window.location.assign('/mcq/current-affairs/'); return; }
+      if (isStandalone()) { window.location.assign('/mcq/current-affairs/?period=recent'); return; }
       startScope({ kind: 'current_affairs' });
     }, ICONS.news, 'is-ochre'));
     secQ.appendChild(qgrid);
@@ -980,7 +1063,7 @@
       if (currentPage() === 'prepare') {
         state.view = isCurrentAffairsRoute() ? 'current_affairs' : 'home'; state.exam = null;
         state.home = null; state.homeLoading = false; state.homeError = '';
-        state.affairs = null; state.affairsLoading = false; state.affairsError = '';
+        state.affairs = null; state.affairsLoading = false; state.affairsError = ''; state.affairsSeq = (state.affairsSeq || 0) + 1;
         state.searchQ = ''; state.searchResults = null; state.searchError = ''; state.searchLoading = false;
         state.searchSeq = (state.searchSeq || 0) + 1;
         if (state.searchTimer) { clearTimeout(state.searchTimer); state.searchTimer = 0; }
@@ -1861,6 +1944,16 @@
     try { resumeParam = new URLSearchParams(window.location.search).get('resume') || ''; } catch (e) {}
     if (isCurrentAffairsRoute()) {
       state.view = 'current_affairs';
+      try {
+        var affairsQs = new URLSearchParams(window.location.search);
+        var periodAliases = { today: 'recent', '3d': 'recent', last_3_days: 'recent', archive: 'all' };
+        var periodParam = String(affairsQs.get('period') || '').trim().toLowerCase();
+        if (periodParam) state.affairsPeriod = periodAliases[periodParam] || periodParam;
+        var yearParam = String(affairsQs.get('year') || '').trim();
+        if (yearParam) { state.affairsYear = yearParam; if (!periodParam) state.affairsPeriod = 'year'; }
+        var dateParam = String(affairsQs.get('date') || affairsQs.get('day') || '').trim();
+        if (dateParam) { state.affairsDate = dateParam; if (!periodParam) state.affairsPeriod = 'day'; }
+      } catch (e) {}
       load(false);
     } else if (resumeParam === 'latest' && isStandalone()) {
       try { window.history.replaceState(null, '', '/mcq/'); } catch (e) {}

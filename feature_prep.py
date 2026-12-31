@@ -112,7 +112,12 @@ def handle_get(handler: Any, path: str) -> bool:
         _handle_errors(handler, lambda: prep_service.search(_first(q, "q", "")))
         return True
     if path in ("/api/prep/current-affairs", "/api/prep/current-affairs/"):
-        _handle_errors(handler, prep_service.current_affairs_overview)
+        params = {}
+        for key in ("period", "date", "day", "week", "week_start", "month", "year", "from", "to"):
+            val = _first(q, key, "")
+            if val:
+                params[key] = val
+        _handle_errors(handler, lambda: prep_service.current_affairs_overview(params))
         return True
     if path == "/api/prep/health":
         _handle_errors(handler, prep_service.health)

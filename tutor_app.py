@@ -3538,8 +3538,17 @@ class H(BaseHTTPRequestHandler):
         try:
             if len(parts) == 2 and parts[1] == 'current-affairs':
                 if not raw_path.endswith('/'):
-                    self._redirect(raw_path + '/'); return True
-                html = mcq_explainers.render_current_affairs_page(app_base=app_base, site_base=site_base)
+                    query = urlparse(self.path).query
+                    self._redirect(raw_path + '/' + ('?' + query if query else '')); return True
+                q = parse_qs(urlparse(self.path).query)
+                params = {}
+                for key in ('period', 'date', 'day', 'week', 'week_start', 'month', 'year', 'from', 'to'):
+                    val = str((q.get(key) or [''])[0] or '').strip()
+                    if val:
+                        params[key] = val
+                html = mcq_explainers.render_current_affairs_page(
+                    app_base=app_base, site_base=site_base, params=params or None
+                )
                 self._send_web_bytes(html, 'text/html; charset=utf-8', cache='no-cache')
                 return True
             if len(parts) == 3 and parts[1] == 'topic':

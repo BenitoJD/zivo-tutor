@@ -205,11 +205,17 @@ def plan_refills(conn: Any) -> Dict[str, Any]:
     if slots <= 0:
         return out
 
+    import catalog_news
+
+    today = catalog_news.today_iso()
     rows = conn.execute(
         """
         WITH pool AS (
             SELECT t.id, t.slug, t.title, t.subject_id,
-                   count(i.id) FILTER (WHERE i.status = 'approved' AND i.format = 'single_best')::int AS approved,
+                   count(i.id) FILTER (
+                       WHERE i.status = 'approved' AND i.format = 'single_best'
+                       AND (t.slug <> %s OR i.as_of_date >= %s::date)
+                   )::int AS approved,
                    EXISTS (
                        SELECT 1 FROM catalog.source_docs sd
                        WHERE sd.topic_id = t.id AND sd.active
@@ -224,7 +230,7 @@ def plan_refills(conn: Any) -> Dict[str, Any]:
         ORDER BY approved ASC, id ASC
         LIMIT 500
         """,
-        (target,),
+        (catalog_news.TOPIC_SLUG, today, target),
     ).fetchall()
     out["considered"] = len(rows)
     cooldown = cooldown_seconds()

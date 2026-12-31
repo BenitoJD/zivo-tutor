@@ -10,10 +10,10 @@ book, so this module keeps it fed from the live web:
    with the existing keyless ``web_research`` stack, fetches the strongest
    article pages safely (SSRF checks, redirect validation, size caps), and
    stores fresh excerpts as ``catalog.source_docs`` rows dated for today.
-3. Yesterday's (and older) daily source docs are deactivated and their approved
-   questions are marked ``retired`` so "Today's current affairs" only serves
-   today's verified items. The coverage planner automatically authors new MCQs
-   from the fresh docs through the normal grounded refill pipeline.
+3. Yesterday's (and older) daily source docs are deactivated so the coverage
+   planner only authors new MCQs from fresh docs, while previously approved
+   questions stay in the archive for date-curated current-affairs practice.
+   Mixed practice still limits current affairs to today and the two days before.
 
 Every step is idempotent: URLs map to stable document slugs, content checksums
 are unique, and the task queue retries failed refreshes with backoff.
@@ -673,21 +673,25 @@ def _publish_docs(conn: Any, articles: Sequence[Dict[str, Any]], *, topic_id: in
         "AND COALESCE(metadata->>'date', '') <> %s RETURNING id",
         (int(topic_id), SOURCE_KIND, today),
     ).fetchall()
-    retired_items = 0
+    # Older source docs leave the writing pool, but their approved questions stay
+    # in the archive so current-affairs-only practice can curate by day/week/year.
+    # Mixed practice still limits current affairs to the last three days.
+    archived_items = 0
     if old_rows:
         old_ids = [str(int(r["id"])) for r in old_rows]
-        retired = conn.execute(
-            "UPDATE catalog.items SET status = 'retired', updated_at = now() "
+        archived_row = conn.execute(
+            "SELECT count(*)::int AS c FROM catalog.items "
             "WHERE topic_id = %s AND status = 'approved' "
-            "AND (source_ref->>'source_doc_id') = ANY(%s::text[]) RETURNING id",
+            "AND (source_ref->>'source_doc_id') = ANY(%s::text[])",
             (int(topic_id), old_ids),
-        ).fetchall()
-        retired_items = len(retired)
+        ).fetchone()
+        archived_items = int((archived_row or {}).get("c") or 0)
     return {
         "upserted": len(upserted),
         "active_docs_today": len(current_ids),
         "old_docs_deactivated": len(old_rows),
-        "retired_items": retired_items,
+        "retired_items": 0,
+        "archived_items": archived_items,
     }
 
 

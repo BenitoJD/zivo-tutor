@@ -8,6 +8,7 @@ answer, end with a summary, and accept reports. Background maintenance lives in
 """
 from __future__ import annotations
 
+import calendar
 import os
 import random
 import re
@@ -27,6 +28,15 @@ BATCH_MAX = 20
 NOTE_MAX = 500
 CURRENT_AFFAIRS_WINDOW_DAYS = 3
 CURRENT_AFFAIRS_SUBJECT_SLUG = "current-affairs"
+AFFAIRS_PERIODS = {
+    "all": "all", "all_time": "all", "archive": "all",
+    "recent": "recent", "today": "recent", "daily": "recent", "3d": "recent", "last_3_days": "recent",
+    "day": "day", "date": "day",
+    "week": "week", "this_week": "week",
+    "month": "month", "this_month": "month",
+    "year": "year", "this_year": "year",
+    "range": "range", "custom": "range",
+}
 VALID_REASONS = (
     "wrong_answer", "multiple_correct", "explanation_wrong", "unclear",
     "outdated", "duplicate", "off_topic", "inappropriate", "other",
@@ -120,6 +130,7 @@ def _normalize_scope(raw: Any) -> Dict[str, Any]:
         slug = str(raw.get("exam_slug")).strip().lower()
         if _SLUG_RE.fullmatch(slug):
             out["exam_slug"] = slug
+    out.update(_normalize_affairs_filters(raw))
     if kind == "topic":
         try:
             tid = int(raw.get("topic_id"))
@@ -149,7 +160,8 @@ def _resolve_scope(conn: Any, raw_scope: Any) -> Dict[str, Any]:
     kind = scope["kind"]
     if kind == "topic":
         row = conn.execute(
-            "SELECT t.id, t.title, t.subject_id, t.slug, s.title AS subject_title "
+            "SELECT t.id, t.title, t.subject_id, t.slug AS topic_slug, "
+            "s.title AS subject_title, s.slug AS subject_slug "
             "FROM catalog.topics t JOIN catalog.subjects s ON s.id = t.subject_id WHERE t.id = %s",
             (scope["topic_id"],),
         ).fetchone()
@@ -158,11 +170,14 @@ def _resolve_scope(conn: Any, raw_scope: Any) -> Dict[str, Any]:
         scope["subject_id"] = int(row["subject_id"])
         scope["title"] = str(row["title"])
         scope["subject_title"] = str(row["subject_title"])
+        scope["subject_slug"] = str(row.get("subject_slug") or "")
+        scope["topic_slug"] = str(row.get("topic_slug") or "")
     elif kind == "subject":
-        row = conn.execute("SELECT id, title FROM catalog.subjects WHERE id = %s", (scope["subject_id"],)).fetchone()
+        row = conn.execute("SELECT id, slug, title FROM catalog.subjects WHERE id = %s", (scope["subject_id"],)).fetchone()
         if not row:
             raise PrepError(404, "subject_not_found", "That subject is not in the catalog yet.")
         scope["title"] = str(row["title"])
+        scope["subject_slug"] = str(row.get("slug") or "")
     elif kind == "exam":
         row = conn.execute("SELECT id, title FROM catalog.exams WHERE slug = %s", (scope["exam_slug"],)).fetchone()
         if not row:
@@ -175,10 +190,31 @@ def _resolve_scope(conn: Any, raw_scope: Any) -> Dict[str, Any]:
     elif kind == "weak":
         scope["title"] = "My weak areas"
     elif kind == "current_affairs":
-        row = conn.execute("SELECT id, title FROM catalog.subjects WHERE slug = 'current-affairs'").fetchone()
+        row = conn.execute(
+            "SELECT id, slug, title FROM catalog.subjects WHERE slug = %s",
+            (CURRENT_AFFAIRS_SUBJECT_SLUG,),
+        ).fetchone()
         if row:
             scope["subject_id"] = int(row["id"])
-        scope["title"] = "Today's current affairs"
+            scope["subject_slug"] = str(row.get("slug") or CURRENT_AFFAIRS_SUBJECT_SLUG)
+        scope["title"] = "All current affairs"
+    pure_affairs = (
+        kind == "current_affairs"
+        or (kind == "subject" and scope.get("subject_slug") == CURRENT_AFFAIRS_SUBJECT_SLUG)
+        or (kind == "topic" and (
+            scope.get("subject_slug") == CURRENT_AFFAIRS_SUBJECT_SLUG
+            or scope.get("topic_slug") == "daily-current-affairs"
+        ))
+    )
+    if pure_affairs:
+        scope["affairs_scope"] = True
+        start, end, label, _today = _affairs_bounds(scope, default_period="all")
+        if start:
+            scope["affairs_start"] = start
+        if end:
+            scope["affairs_end"] = end
+        if kind == "current_affairs" or scope.get("period"):
+            scope["title"] = label
     # Drop unknown exam slug reference silently when it does not exist.
     if scope.get("exam_slug"):
         erow = conn.execute("SELECT id, title FROM catalog.exams WHERE slug = %s", (scope["exam_slug"],)).fetchone()
@@ -202,6 +238,127 @@ def _current_affairs_window() -> Tuple[str, str]:
     return oldest.isoformat(), today.isoformat()
 
 
+def _affairs_date_value(value: Any, name: str) -> str:
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    try:
+        return date.fromisoformat(text).isoformat()
+    except ValueError:
+        raise PrepError(400, "invalid_scope", "%s must be a YYYY-MM-DD date." % name)
+
+
+def _normalize_affairs_filters(raw: Dict[str, Any]) -> Dict[str, Any]:
+    """Validate optional current-affairs time filters on a scope or overview request."""
+    out: Dict[str, Any] = {}
+    day = _affairs_date_value(raw.get("date") or raw.get("day"), "date")
+    if day:
+        out["date"] = day
+    week_start = _affairs_date_value(raw.get("week_start"), "week_start")
+    week_value = str(raw.get("week") or "").strip()
+    if week_value:
+        m = re.fullmatch(r"(\d{4})-?[Ww](\d{1,2})", week_value)
+        if not m:
+            raise PrepError(400, "invalid_scope", "week must be a YYYY-Www value.")
+        try:
+            week_start = date.fromisocalendar(int(m.group(1)), int(m.group(2)), 1).isoformat()
+        except ValueError:
+            raise PrepError(400, "invalid_scope", "week is not a real ISO week.")
+    if week_start:
+        out["week_start"] = week_start
+        out["week_end"] = (date.fromisoformat(week_start) + timedelta(days=6)).isoformat()
+    month_value = str(raw.get("month") or "").strip()
+    if month_value:
+        m = re.fullmatch(r"(\d{4})-(\d{2})", month_value)
+        if not m or not 1 <= int(m.group(2)) <= 12:
+            raise PrepError(400, "invalid_scope", "month must be a YYYY-MM value.")
+        out["month"] = "%04d-%02d" % (int(m.group(1)), int(m.group(2)))
+    year_value = str(raw.get("year") or "").strip()
+    if year_value:
+        if not re.fullmatch(r"\d{4}", year_value) or not 1900 <= int(year_value) <= 2100:
+            raise PrepError(400, "invalid_scope", "year must be a four-digit year.")
+        out["year"] = year_value
+    date_from = _affairs_date_value(raw.get("from") or raw.get("start"), "from")
+    date_to = _affairs_date_value(raw.get("to") or raw.get("end"), "to")
+    if date_from and date_to and date_from > date_to:
+        raise PrepError(400, "invalid_scope", "from must not be after to.")
+    if date_from:
+        out["from"] = date_from
+    if date_to:
+        out["to"] = date_to
+    period_raw = str(raw.get("period") or "").strip().lower().replace("-", "_").replace(" ", "_")
+    period = ""
+    if period_raw:
+        if period_raw not in AFFAIRS_PERIODS:
+            raise PrepError(400, "invalid_scope", "period must be all, recent, day, week, month, year or range.")
+        period = AFFAIRS_PERIODS[period_raw]
+    elif day:
+        period = "day"
+    elif week_start:
+        period = "week"
+    elif month_value:
+        period = "month"
+    elif year_value:
+        period = "year"
+    elif date_from or date_to:
+        period = "range"
+    if period:
+        out["period"] = period
+    return out
+
+
+def _affairs_bounds(scope: Dict[str, Any], *, default_period: str = "all") -> Tuple[Optional[str], Optional[str], str, str]:
+    """Return inclusive (start, end, label, today) for a normalized current-affairs filter."""
+    import catalog_news
+
+    today_text = str(catalog_news.today_iso() or "").strip()
+    try:
+        today = date.fromisoformat(today_text)
+    except ValueError:
+        today = datetime.now(timezone(timedelta(hours=5, minutes=30))).date()
+    period = str(scope.get("period") or default_period)
+    if period == "all":
+        return None, None, "All current affairs", today.isoformat()
+    if period == "recent":
+        start, end = _current_affairs_window()
+        return start, end, "Today's current affairs", today.isoformat()
+    if period == "day":
+        day = str(scope.get("date") or today.isoformat())
+        return day, day, "Current affairs on %s" % day, today.isoformat()
+    if period == "week":
+        if scope.get("week_start"):
+            start_day = date.fromisoformat(str(scope["week_start"]))
+            end_day = start_day + timedelta(days=6)
+            if scope.get("week_end"):
+                end_day = date.fromisoformat(str(scope["week_end"]))
+        else:
+            start_day = today - timedelta(days=today.weekday())
+            end_day = start_day + timedelta(days=6)
+        return start_day.isoformat(), end_day.isoformat(), "Current affairs for the week of %s" % start_day.isoformat(), today.isoformat()
+    if period == "month":
+        month_text = str(scope.get("month") or today.strftime("%Y-%m"))
+        y, m = int(month_text[:4]), int(month_text[5:7])
+        last = calendar.monthrange(y, m)[1]
+        start_day = date(y, m, 1)
+        end_day = date(y, m, last)
+        return start_day.isoformat(), end_day.isoformat(), "Current affairs for %s %d" % (start_day.strftime("%B"), y), today.isoformat()
+    if period == "year":
+        y = int(str(scope.get("year") or today.year))
+        return "%04d-01-01" % y, "%04d-12-31" % y, "Current affairs for %d" % y, today.isoformat()
+    if period == "range":
+        start = str(scope.get("from") or "")
+        end = str(scope.get("to") or "")
+        label = "Current affairs"
+        if start and end:
+            label = "Current affairs from %s to %s" % (start, end)
+        elif start:
+            label = "Current affairs from %s" % start
+        elif end:
+            label = "Current affairs up to %s" % end
+        return (start or None), (end or None), label, today.isoformat()
+    return None, None, "All current affairs", today.isoformat()
+
+
 def _scope_filter(scope: Dict[str, Any]) -> Tuple[str, List[Any]]:
     kind = scope.get("kind")
     joins: List[str] = []
@@ -223,15 +380,28 @@ def _scope_filter(scope: Dict[str, Any]) -> Tuple[str, List[Any]]:
         )
     elif kind == "current_affairs":
         where.append("s.slug = '%s'" % CURRENT_AFFAIRS_SUBJECT_SLUG)
-    # Current affairs may enter mixed, exam, subject or topic practice, but only
-    # the freshest three editions (today, yesterday and the day before) qualify.
-    # A missing as_of_date cannot prove freshness, so it is excluded too.
-    window_start, window_end = _current_affairs_window()
-    where.append(
-        "(s.slug <> '%s' OR (i.as_of_date IS NOT NULL "
-        "AND i.as_of_date BETWEEN DATE '%s' AND DATE '%s'))"
-        % (CURRENT_AFFAIRS_SUBJECT_SLUG, window_start, window_end)
-    )
+    if scope.get("affairs_scope"):
+        # Current-affairs-only practice reaches the full archive and applies an
+        # optional day/week/month/year/range filter. Mixed practice keeps the
+        # three-day freshness guard below.
+        start = str(scope.get("affairs_start") or "").strip()
+        end = str(scope.get("affairs_end") or "").strip()
+        if start:
+            where.append("i.as_of_date IS NOT NULL AND i.as_of_date >= DATE '%s'" % start)
+        if end:
+            where.append("i.as_of_date IS NOT NULL AND i.as_of_date <= DATE '%s'" % end)
+        else:
+            ceiling = _current_affairs_window()[1]
+            where.append("(i.as_of_date IS NULL OR i.as_of_date <= DATE '%s')" % ceiling)
+    else:
+        # In mixed, exam, random, weak or subject/topic sets outside the pure
+        # current-affairs shelf, only today, yesterday and the day before qualify.
+        window_start, window_end = _current_affairs_window()
+        where.append(
+            "(s.slug <> '%s' OR (i.as_of_date IS NOT NULL "
+            "AND i.as_of_date BETWEEN DATE '%s' AND DATE '%s'))"
+            % (CURRENT_AFFAIRS_SUBJECT_SLUG, window_start, window_end)
+        )
     return " ".join(joins), where
 
 
@@ -749,10 +919,29 @@ def search(query: Any) -> Dict[str, Any]:
     }
 
 
-def current_affairs_overview() -> Dict[str, Any]:
-    """Dedicated current-affairs shelf: fresh questions from today and the two days before."""
+def current_affairs_overview(params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Dedicated current-affairs shelf: archive and fresh questions with time filters."""
     _ensure_catalog()
-    window_start, window_end = _current_affairs_window()
+    raw = dict(params) if isinstance(params, dict) else {}
+    norm = _normalize_affairs_filters(raw)
+    if not norm.get("period"):
+        norm["period"] = "recent"
+    start, end, label, today = _affairs_bounds(norm, default_period="recent")
+    where = [
+        "i.status = 'approved'",
+        "i.format = 'single_best'",
+        "s.slug = %s",
+    ]
+    sql_params: List[Any] = [CURRENT_AFFAIRS_SUBJECT_SLUG]
+    if start:
+        where.append("i.as_of_date IS NOT NULL AND i.as_of_date >= %s::date")
+        sql_params.append(start)
+    if end:
+        where.append("i.as_of_date IS NOT NULL AND i.as_of_date <= %s::date")
+        sql_params.append(end)
+    else:
+        where.append("(i.as_of_date IS NULL OR i.as_of_date <= %s::date)")
+        sql_params.append(today)
     with _connect() as conn:
         rows = conn.execute(
             "SELECT i.id, i.stem, i.options, i.difficulty, i.cognitive, i.as_of_date, "
@@ -760,12 +949,32 @@ def current_affairs_overview() -> Dict[str, Any]:
             "FROM catalog.items i "
             "JOIN catalog.topics t ON t.id = i.topic_id "
             "JOIN catalog.subjects s ON s.id = t.subject_id "
-            "WHERE i.status = 'approved' AND i.format = 'single_best' "
-            "AND s.slug = %s AND i.as_of_date IS NOT NULL "
-            "AND i.as_of_date BETWEEN %s::date AND %s::date "
-            "ORDER BY i.as_of_date DESC, i.id DESC LIMIT 100",
-            (CURRENT_AFFAIRS_SUBJECT_SLUG, window_start, window_end),
+            "WHERE " + " AND ".join(where) + " "
+            "ORDER BY i.as_of_date DESC NULLS LAST, i.id DESC LIMIT 300",
+            tuple(sql_params),
         ).fetchall()
+        year_rows = conn.execute(
+            "SELECT EXTRACT(YEAR FROM i.as_of_date)::int AS year, count(*)::int AS c "
+            "FROM catalog.items i "
+            "JOIN catalog.topics t ON t.id = i.topic_id "
+            "JOIN catalog.subjects s ON s.id = t.subject_id "
+            "WHERE i.status = 'approved' AND i.format = 'single_best' AND s.slug = %s "
+            "AND i.as_of_date IS NOT NULL GROUP BY 1 ORDER BY 1 DESC",
+            (CURRENT_AFFAIRS_SUBJECT_SLUG,),
+        ).fetchall()
+        recent_start, recent_end = _current_affairs_window()
+        recent_row = conn.execute(
+            "SELECT count(*)::int AS c FROM catalog.items i "
+            "JOIN catalog.topics t ON t.id = i.topic_id "
+            "JOIN catalog.subjects s ON s.id = t.subject_id "
+            "WHERE i.status = 'approved' AND i.format = 'single_best' AND s.slug = %s "
+            "AND i.as_of_date IS NOT NULL AND i.as_of_date BETWEEN %s::date AND %s::date",
+            (CURRENT_AFFAIRS_SUBJECT_SLUG, recent_start, recent_end),
+        ).fetchone()
+    years = [
+        {"year": str(int(r["year"])), "count": int(r["c"] or 0)}
+        for r in (year_rows or []) if r.get("year") is not None
+    ]
     items: List[Dict[str, Any]] = []
     counts: Dict[str, int] = {}
     for row in rows:
@@ -792,13 +1001,20 @@ def current_affairs_overview() -> Dict[str, Any]:
         })
     return {
         "ok": True,
+        "period": norm.get("period") or "recent",
+        "label": label,
+        "today": today,
+        "filters": norm,
         "window": {
-            "start": window_start,
-            "end": window_end,
-            "days": CURRENT_AFFAIRS_WINDOW_DAYS,
+            "start": start or "",
+            "end": end or "",
+            "days": CURRENT_AFFAIRS_WINDOW_DAYS if norm.get("period") == "recent" else None,
         },
         "count": len(items),
         "counts": counts,
+        "years": years,
+        "total_count": sum(y["count"] for y in years),
+        "recent_count": int((recent_row or {}).get("c") or 0),
         "items": items,
     }
 

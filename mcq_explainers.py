@@ -243,19 +243,50 @@ def render_topic_page(topic_slug: str, *, app_base: str, site_base: str) -> Opti
     return _bases(mcq_site._render_topic_page(topic, catalog), app_base, site_base)
 
 
-def _fresh_affairs_items() -> Tuple[str, str, List[Dict[str, Any]]]:
+def _affairs_archive(params: Optional[Dict[str, Any]] = None
+                     ) -> Tuple[str, str, str, List[Dict[str, Any]], List[Dict[str, Any]]]:
     import prep_service
 
-    start, end = prep_service._current_affairs_window()
+    raw = dict(params) if isinstance(params, dict) else {}
+    norm = prep_service._normalize_affairs_filters(raw)
+    if not norm.get("period"):
+        norm["period"] = "recent"
+    start, end, label, today = prep_service._affairs_bounds(norm, default_period="recent")
+    where = [
+        "i.status = 'approved'",
+        "i.format = 'single_best'",
+        "s.slug = %s",
+    ]
+    sql_params: List[Any] = [prep_service.CURRENT_AFFAIRS_SUBJECT_SLUG]
+    if start:
+        where.append("i.as_of_date IS NOT NULL AND i.as_of_date >= %s::date")
+        sql_params.append(start)
+    if end:
+        where.append("i.as_of_date IS NOT NULL AND i.as_of_date <= %s::date")
+        sql_params.append(end)
+    else:
+        where.append("(i.as_of_date IS NULL OR i.as_of_date <= %s::date)")
+        sql_params.append(today)
     with history_db._raw_connect("public") as conn:
         rows = conn.execute(
-            _ITEM_SELECT + "WHERE i.status = 'approved' AND i.format = 'single_best' "
-            "AND s.slug = %s AND i.as_of_date IS NOT NULL "
-            "AND i.as_of_date BETWEEN %s::date AND %s::date "
-            "ORDER BY i.as_of_date DESC, i.id DESC LIMIT 100",
-            (prep_service.CURRENT_AFFAIRS_SUBJECT_SLUG, start, end),
+            _ITEM_SELECT + "WHERE " + " AND ".join(where) + " "
+            "ORDER BY i.as_of_date DESC NULLS LAST, i.id DESC LIMIT 100",
+            tuple(sql_params),
         ).fetchall()
-    return start, end, [_item_from_row(r) for r in rows or []]
+        year_rows = conn.execute(
+            "SELECT EXTRACT(YEAR FROM i.as_of_date)::int AS year, count(*)::int AS c "
+            "FROM catalog.items i "
+            "JOIN catalog.topics t ON t.id = i.topic_id "
+            "JOIN catalog.subjects s ON s.id = t.subject_id "
+            "WHERE i.status = 'approved' AND i.format = 'single_best' AND s.slug = %s "
+            "AND i.as_of_date IS NOT NULL GROUP BY 1 ORDER BY 1 DESC",
+            (prep_service.CURRENT_AFFAIRS_SUBJECT_SLUG,),
+        ).fetchall()
+    years = [
+        {"year": str(int(r["year"])), "count": int(r["c"] or 0)}
+        for r in year_rows or [] if r.get("year") is not None
+    ]
+    return start or "", end or "", label, [_item_from_row(r) for r in rows or []], years
 
 
 def _date_label(day_text: str, end_text: str) -> str:
@@ -270,26 +301,34 @@ def _date_label(day_text: str, end_text: str) -> str:
     return day_text
 
 
-def render_current_affairs_page(*, app_base: str, site_base: str) -> str:
-    """Dedicated public current-affairs page for today, yesterday and the day before."""
-    start, end, items = _fresh_affairs_items()
+def render_current_affairs_page(*, app_base: str, site_base: str,
+                                params: Optional[Dict[str, Any]] = None) -> str:
+    """Dedicated public current-affairs page with day/week/month/year archive filters."""
+    start, end, label, items, years = _affairs_archive(params)
+    period = ""
+    try:
+        import prep_service
+
+        raw = dict(params) if isinstance(params, dict) else {}
+        norm = prep_service._normalize_affairs_filters(raw)
+        period = norm.get("period") or "recent"
+    except Exception:
+        period = "recent"
+    active_year = str((params or {}).get("year") or "") if isinstance(params, dict) else ""
     groups: Dict[str, List[Dict[str, Any]]] = {}
     for item in items:
         day = item.get("date_day") or ""
         groups.setdefault(day, []).append(item)
-    ordered_days: List[str] = []
-    try:
-        end_day = datetime.date.fromisoformat(end)
-        for offset in range(3):
-            ordered_days.append((end_day - datetime.timedelta(days=offset)).isoformat())
-    except ValueError:
-        ordered_days = sorted(groups.keys(), reverse=True)
+    ordered_days = sorted(groups.keys(), reverse=True)
     sections: List[str] = []
     for day in ordered_days:
         day_items = groups.get(day) or []
         if not day_items:
             continue
-        label = _date_label(day, end)
+        if period == "recent":
+            day_label = _date_label(day, end)
+        else:
+            day_label = day or "Undated"
         cards: List[str] = []
         for item in day_items:
             slug = item.get("slug") or ""
@@ -322,7 +361,7 @@ def render_current_affairs_page(*, app_base: str, site_base: str) -> str:
             '<div class="blog-grid blog-grid-3">\n%s\n</div>'
             '</div></section>'
             % (
-                blog_site.esc(label), blog_site.esc(label), blog_site.esc(day),
+                blog_site.esc(day_label), blog_site.esc(day_label), blog_site.esc(day),
                 "\n".join(cards),
             )
         )
@@ -330,15 +369,34 @@ def render_current_affairs_page(*, app_base: str, site_base: str) -> str:
         sections.append(
             '  <section class="blog-featured mcq-topic-section" aria-label="Current affairs">'
             '<div class="wrap"><div class="answer blog-answer">'
-            '<p class="answer-label">Fresh current affairs</p>'
-            '<p>No fresh current-affairs questions are published yet for today, yesterday or the day before. '
-            'New verified questions appear here as soon as they are ready.</p>'
+            '<p class="answer-label">Current affairs archive</p>'
+            '<p>No current-affairs questions match this time filter yet. '
+            'Try another day, week, month or year.</p>'
             '</div></div></section>'
         )
+    filter_links = []
+    for key, text in (("all", "All time"), ("recent", "Last 3 days"), ("week", "This week"),
+                      ("month", "This month"), ("year", "This year")):
+        active = period == key and not (key == "year" and active_year)
+        filter_links.append(
+            '<a class="blog-chip" href="?period=%s"%s>%s</a>'
+            % (key, ' style="font-weight:700"' if active else "", blog_site.esc(text))
+        )
+    year_links = [
+        '<a class="blog-chip" href="?period=year&amp;year=%s"%s>%s (%d)</a>'
+        % (blog_site.esc(y["year"]), ' style="font-weight:700"' if active_year == y["year"] else "",
+           blog_site.esc(y["year"]), int(y["count"]))
+        for y in years[:8]
+    ]
+    filters_html = (
+        '<section class="mcq-next" aria-label="Current affairs filters"><div class="wrap">'
+        '<p class="mcq-next-line">Browse: %s</p>%s</div></section>'
+        % (" ".join(filter_links), ('<p class="mcq-next-line">Years: %s</p>' % " ".join(year_links)) if year_links else "")
+    )
     canonical_path = "/mcq/current-affairs/"
     title = "Current Affairs MCQs with answers and explanations | Zivo"
     description = (
-        "Fresh daily current affairs MCQs from today, yesterday and the day before, with the correct answer, "
+        "Current affairs MCQs curated by day, week, month and year with the correct answer, "
         "option-by-option explanations and a memory takeaway."
     )
     jsonld = {
@@ -368,7 +426,7 @@ def render_current_affairs_page(*, app_base: str, site_base: str) -> str:
             {
                 "@type": "ItemList",
                 "@id": SITE + canonical_path + "#list",
-                "name": "Fresh current affairs MCQs",
+                "name": "Current affairs MCQs",
                 "numberOfItems": len(items),
                 "itemListElement": [
                     {
@@ -399,14 +457,18 @@ def render_current_affairs_page(*, app_base: str, site_base: str) -> str:
         '<section class="blog-cta-section" aria-label="Practise current affairs">'
         '<div class="wrap"><div class="cta-band blog-cta-band"><div>'
         '<p class="kicker">Practise</p>'
-        '<h2>Try today\'s current affairs in Zivo.</h2>'
-        '<p>Only today, yesterday and the day before are served in current-affairs practice '
-        'and mixed sets, so the news stays fresh.</p>'
+        '<h2>Take current-affairs practice in Zivo.</h2>'
+        '<p>Current-affairs-only practice reaches the full archive by day, week, month or year, '
+        'while mixed sets keep only today, yesterday and the day before.</p>'
         '</div><div class="cta-actions">'
         '<a class="btn btn-primary" href="%s/mcq/current-affairs/">Open current affairs</a>'
         '<a class="btn btn-light" href="%s/mcq/">All MCQ practice</a>'
         '</div></div></div></section>'
     ) % (APP, APP)
+    if start and end:
+        window_copy = "Showing %s (%s to %s)." % (blog_site.esc(label), blog_site.esc(start), blog_site.esc(end))
+    else:
+        window_copy = "Showing %s. Choose a time filter above to narrow the archive." % blog_site.esc(label)
     main = """<main id="main">
   <section class="page-hero blog-index-hero mcq-hero">
     <div class="wrap">
@@ -414,8 +476,8 @@ def render_current_affairs_page(*, app_base: str, site_base: str) -> str:
       <p class="kicker">MCQ explainers <span aria-hidden="true">&middot;</span> Daily news</p>
       <h1>Current affairs MCQs with answers and explanations</h1>
       <div class="answer blog-answer">
-        <p class="answer-label">Fresh window</p>
-        <p>Showing verified current-affairs questions from today, yesterday and the day before (%s to %s). Older editions leave the pool automatically.</p>
+        <p class="answer-label">Curated by time</p>
+        <p>%s</p>
       </div>
     </div>
   </section>
@@ -423,7 +485,9 @@ def render_current_affairs_page(*, app_base: str, site_base: str) -> str:
 %s
 
 %s
-</main>""" % (blog_site.esc(start), blog_site.esc(end), "\n".join(sections), cta)
+
+%s
+</main>""" % (window_copy, filters_html, "\n".join(sections), cta)
     page = "%s\n<body class=\"mcq-public\">\n<a class=\"skip\" href=\"#main\">Skip to content</a>\n%s\n\n%s\n\n%s\n<script src=\"../../assets/mcq.js\" defer></script>\n</body>\n</html>\n" % (
         head_html, blog_site._site_header("../../", active="mcq"), main, blog_site._site_footer("../../")
     )

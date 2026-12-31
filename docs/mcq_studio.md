@@ -136,19 +136,22 @@ the live web without paid APIs:
    pipeline, trimmed to one source chunk, and upserted into `catalog.source_docs`
    (stable `ca-<urlhash>` slug, unique content checksum, metadata `{kind:
    current_affairs_daily, date, url, site, published}`).
-4. Older daily docs are deactivated and their approved items are marked `retired`, so
-   "Today's current affairs" only serves today's verified items. New items carry
+4. Older daily docs are deactivated so the coverage planner only writes from fresh
+   sources, while their approved questions stay in the archive. New items carry
    `as_of_date = <today>` and the normal coverage planner authors questions from the
-   fresh chunks through the grounded refill pipeline.
-5. Selection enforces a three-day freshness window (`today`, `yesterday` and the day
-   before, in the Indian calendar) whenever current-affairs items can be served:
-   mixed practice, random, weak review, exam, subject, topic and the current-affairs
-   desk itself. Current-affairs rows with no `as_of_date` or a date outside that window
-   are excluded, while non-current-affairs items are unaffected.
-6. Current affairs also has its own place: the app at `/mcq/current-affairs/` lists
-   fresh questions from the three-day window (`GET /api/prep/current-affairs`) and
-   starts a dedicated session, while the public answer library at
-   `/site/mcq/current-affairs/` lists their explainer pages by day.
+   fresh chunks through the grounded refill pipeline; the planner counts only today's
+   current-affairs items toward the `daily-current-affairs` target.
+5. Mixed practice, random, weak review, exam, and non-current-affairs subject/topic
+   sets keep the three-day freshness window (`today`, `yesterday` and the day before,
+   in the Indian calendar). Current-affairs rows with no `as_of_date` or a date outside
+   that window are excluded there, while non-current-affairs items are unaffected.
+6. Current-affairs-only practice reaches the full archive. The app at
+   `/mcq/current-affairs/` lists questions grouped by day with filters for all time,
+   last 3 days, this week, this month, this year, a specific year and a specific day
+   (`GET /api/prep/current-affairs?period=...&year=...&date=...`). Sessions accept
+   `scope: {kind: "current_affairs", period: "all"|"recent"|"week"|"month"|"year"|"day"|"range", year?, month?, week?, week_start?, date?, from?, to?}`.
+   The public answer library at `/site/mcq/current-affairs/` lists explainer pages by
+   day for the same archive filters.
 7. Every approved catalog MCQ now has a public explainer page. Curated seed items keep
    their static pages under `site/mcq/<slug>/`; generated and current-affairs items are
    rendered on demand at `site/mcq/<fallback-slug>/` (with deterministic
