@@ -273,6 +273,15 @@ class CacheFriendlyPromptTests(unittest.TestCase):
             self.assertTrue(th._sync_static_prompt(path, "notes_studio", "SYSTEM"))
             self.assertEqual(path.read_text(encoding="utf-8"), __import__("notes_studio").SYSTEM)
 
+    def test_static_prompt_writer_creates_missing_parent_directory(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            path = root / "recall" / "system.md"
+            with mock.patch.object(th, "TUTOR_WORK", root / "work"):
+                th._write_static_prompt(path, th.RECALL_SYSTEM, "recall system prompt")
+            self.assertTrue(path.is_file())
+            self.assertEqual(path.read_text(encoding="utf-8"), th.RECALL_SYSTEM)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

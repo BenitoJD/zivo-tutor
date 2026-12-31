@@ -620,6 +620,7 @@ def _write_static_prompt(path: Path, text: str, label: str) -> None:
         raise ValueError("%s is empty" % label)
     with _SYSTEM_LOCK:
         TUTOR_WORK.mkdir(parents=True, exist_ok=True)
+        path.parent.mkdir(parents=True, exist_ok=True)
         try:
             if path.exists() and path.read_text(encoding="utf-8") == text:
                 return
