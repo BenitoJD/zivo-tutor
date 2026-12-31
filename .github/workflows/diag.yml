@@ -31,14 +31,7 @@ jobs:
             -i "$HOME/.ssh/zivo_deploy" "$DEPLOY_USER@$DEPLOY_HOST" 'bash -s' <<'REMOTE'
           set -euo pipefail
           cd /opt/zivo
-          echo "--- heartbeat"
-          docker exec zivo-app /app/.venv/bin/python -c 'import json, history_db; conn=history_db._raw_connect("public"); rows=conn.execute("SELECT pipeline, last_ok_at, detail FROM catalog.pipeline_heartbeats ORDER BY pipeline").fetchall(); [print(r["pipeline"], r["last_ok_at"], json.dumps(r["detail"])[:1000]) for r in rows]'
-          echo "--- tasks"
-          docker exec zivo-app /app/.venv/bin/python -c 'import history_db; conn=history_db._raw_connect("public"); print("tasks", [dict(r) for r in conn.execute("SELECT kind, status, count(*)::int AS c FROM catalog.agent_tasks WHERE updated_at > now() - interval \x2740 minutes\x27 GROUP BY 1,2 ORDER BY 1,2").fetchall()]); print("eta", [dict(r) for r in conn.execute("SELECT name, status, count(*)::int AS c FROM public.eta_jobs WHERE created_at > now() - interval \x2740 minutes\x27 GROUP BY 1,2 ORDER BY 1,2").fetchall()]); print("latest", [dict(r) for r in conn.execute("SELECT id, kind, status, attempts, left(last_error, 200) AS err, left(result::text, 200) AS res FROM catalog.agent_tasks WHERE kind=\x27report_triage\x27 ORDER BY id DESC LIMIT 5").fetchall()])'
-          echo "--- reports"
-          docker exec zivo-app /app/.venv/bin/python -c 'import history_db; conn=history_db._raw_connect("public"); print([dict(r) for r in conn.execute("SELECT status, resolution, count(*)::int AS c FROM catalog.item_reports GROUP BY 1,2 ORDER BY 1,2").fetchall()])'
-          echo "--- revisions"
-          docker exec zivo-app /app/.venv/bin/python -c 'import history_db; conn=history_db._raw_connect("public"); print([dict(r) for r in conn.execute("SELECT action, issue, count(*)::int AS c FROM catalog.item_revisions GROUP BY 1,2 ORDER BY 3 DESC LIMIT 10").fetchall()])'
-          echo "--- worker-io logs"
-          docker logs --tail 90 zivo-worker-io 2>&1 | tail -70
+          cat .deploy-current || true
+          docker exec zivo-app /app/.venv/bin/python -c 'import urllib.request; print(urllib.request.urlopen("http://llm-gateway:8788/status", timeout=4).read().decode()[:4000])'
+          docker exec zivo-app /app/.venv/bin/python -c 'import history_db; conn=history_db._raw_connect("public"); print("tasks", [dict(r) for r in conn.execute("SELECT kind, status, attempts, count(*)::int AS c FROM catalog.agent_tasks WHERE updated_at > now() - interval \x2745 minutes\x27 GROUP BY 1,2,3 ORDER BY 1,2,3").fetchall()]); print("reports", [dict(r) for r in conn.execute("SELECT status, resolution, count(*)::int AS c FROM catalog.item_reports GROUP BY 1,2 ORDER BY 1,2").fetchall()])'
           REMOTE
