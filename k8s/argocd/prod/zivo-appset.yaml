@@ -9,6 +9,9 @@ spec:
   generators:
     - list:
         elements:
+          - app_name: zivo-llm-gateway
+            value_file: ../../environments/prod/llm-gateway-values.yaml
+            rollout_stage: gateway
           - app_name: zivo-app
             value_file: ../../environments/prod/app-values.yaml
             rollout_stage: app
@@ -28,6 +31,11 @@ spec:
     type: RollingSync
     rollingSync:
       steps:
+        - matchExpressions:
+            - key: rollout-stage
+              operator: In
+              values:
+                - gateway
         - matchExpressions:
             - key: rollout-stage
               operator: In

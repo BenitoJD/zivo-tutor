@@ -18,6 +18,8 @@ import hashlib
 import json
 import os
 import re
+import shutil
+import tempfile
 import threading
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -43,6 +45,11 @@ DEFAULT_PROVIDER = "amr-link"
 DEFAULT_MODEL = "deepseek-v4.1-flash-eco-1214"
 LEGACY_PROVIDER = DEFAULT_PROVIDER
 LEGACY_MODEL = DEFAULT_MODEL
+AMR_LINK_BASE_URL = "https://amr-link.open-design.ai/v1"
+GATEWAY_URL_ENV = "ZIVO_LLM_GATEWAY_URL"
+GATEWAY_TOKEN_ENV = "ZIVO_LLM_GATEWAY_TOKEN"
+GATEWAY_PLACEHOLDER_KEY = "zivo-llm-gateway"
+_PI_AGENT_LOCK = threading.Lock()
 _ACTIVE_BY_SCHEMA: Dict[str, Dict[str, Any]] = {}
 _ACTIVE_LOCK = threading.Lock()
 _PREFS_LOADER: Optional[Callable[[str], Any]] = None
@@ -239,10 +246,38 @@ def load_from_prefs(prefs: Any, *, schema: Optional[str] = None) -> Dict[str, An
     return dict(sel)
 
 
-def provider_key(provider: Any) -> str:
-    """Resolve credentials for AMR Link; never logs the key."""
+def gateway_url() -> str:
+    """Base URL of the local LLM key-failover gateway, or empty when running direct."""
+    return _env(GATEWAY_URL_ENV).rstrip("/")
+
+
+def gateway_token() -> str:
+    """Optional shared token clients present to the LLM gateway."""
+    return _env(GATEWAY_TOKEN_ENV)
+
+
+def gateway_enabled() -> bool:
+    return bool(gateway_url())
+
+
+def provider_base_url(provider: Any = None) -> str:
+    """Upstream base URL for a provider, routed through the gateway when configured."""
     prov = str(provider or active_selection()["provider"]).strip()
     if prov in ("amr-link", DEFAULT_PROVIDER):
+        return gateway_url() or AMR_LINK_BASE_URL
+    return ""
+
+
+def provider_key(provider: Any) -> str:
+    """Resolve credentials for AMR Link; never logs the key.
+
+    When ZIVO_LLM_GATEWAY_URL is set, clients authenticate with the gateway
+    token (or a placeholder) and the gateway injects the real pooled key.
+    """
+    prov = str(provider or active_selection()["provider"]).strip()
+    if prov in ("amr-link", DEFAULT_PROVIDER):
+        if gateway_url():
+            return gateway_token() or GATEWAY_PLACEHOLDER_KEY
         return _env("AMR_LINK_API_KEY") or _env("AMR_API_KEY") or _env("ZIVO_AMR_API_KEY")
     return ""
 
@@ -260,6 +295,59 @@ def provider_available(provider: Any) -> bool:
         return bool(provider_key(provider))
     except Exception:
         return False
+
+
+def pi_agent_dir(base_dir: Any = None) -> Path:
+    """Pi agent directory whose models.json points at the LLM gateway when configured.
+
+    Keep harness/agent/models.json pointing at AMR Link directly for local
+    development and tests. When ZIVO_LLM_GATEWAY_URL is set, materialize a
+    small cached copy (settings/auth plus a rewritten models.json) under the
+    system temp directory and hand that directory to Pi via --agent-dir.
+    """
+    base = Path(base_dir) if base_dir is not None else (Path(__file__).resolve().parent / "harness" / "agent")
+    gw = gateway_url()
+    models_src = base / "models.json"
+    if not gw or not models_src.is_file():
+        return base
+    try:
+        st = models_src.stat()
+        basis = "%s|%s|%d|%d|%s" % (str(base), str(models_src.resolve()), st.st_mtime_ns, st.st_size, gw)
+        key = hashlib.sha256(basis.encode("utf-8")).hexdigest()[:16]
+        target = Path(tempfile.gettempdir()) / ("zivo-pi-agent-" + key)
+        if (target / "models.json").is_file():
+            return target
+        with _PI_AGENT_LOCK:
+            if (target / "models.json").is_file():
+                return target
+            data = json.loads(models_src.read_text(encoding="utf-8"))
+            providers = data.get("providers") if isinstance(data, dict) else None
+            if not isinstance(providers, dict) or not providers:
+                return base
+            for entry in providers.values():
+                if isinstance(entry, dict) and "baseUrl" in entry:
+                    entry["baseUrl"] = gw
+            staging = Path(tempfile.mkdtemp(prefix="zivo-pi-agent-"))
+            try:
+                for item in base.iterdir():
+                    if item.name == "models.json" or not item.is_file():
+                        continue
+                    shutil.copy2(item, staging / item.name)
+                (staging / "models.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+                try:
+                    os.rename(staging, target)
+                except OSError:
+                    if (target / "models.json").is_file():
+                        shutil.rmtree(staging, ignore_errors=True)
+                        return target
+                    shutil.rmtree(target, ignore_errors=True)
+                    os.rename(staging, target)
+                return target
+            except Exception:
+                shutil.rmtree(staging, ignore_errors=True)
+                raise
+    except Exception:
+        return base
 
 
 def cache_session_id(role: Any, *, provider: Any = "", model: Any = "", system: Any = "") -> str:

@@ -157,6 +157,13 @@ def _resolve_api_key(spec: ModelSpec) -> str:
         if val:
             return val
     prov = spec.provider.lower().replace("-", "_")
+    if prov in ("amr_link", "amr", "amr-link", "open_design", "opendesign"):
+        try:
+            import llm_models
+            if llm_models.gateway_enabled():
+                return llm_models.provider_key(spec.provider) or llm_models.GATEWAY_PLACEHOLDER_KEY
+        except Exception:
+            pass
     candidates = [
         "ZIVO_%s_API_KEY" % prov.upper(),
         "%s_API_KEY" % prov.upper(),
@@ -184,6 +191,14 @@ def _resolve_base_url(spec: ModelSpec) -> str:
     if spec.base_url:
         return spec.base_url.rstrip("/")
     prov = spec.provider.lower()
+    if prov in ("amr-link", "amr_link", "amr", "open_design", "opendesign"):
+        try:
+            import llm_models
+            gw = llm_models.gateway_url()
+            if gw:
+                return gw
+        except Exception:
+            pass
     defaults = {
         "amr-link": "https://amr-link.open-design.ai/v1",
         "openai": "https://api.openai.com/v1",

@@ -307,7 +307,7 @@ def prewarm_tutor_session(sid: str) -> bool:
         env.pop("ZIVO_ATTACHMENTS_FILE", None)
         cmd = [
             str(PI_BIN),
-            "--agent-dir", str(AGENT_DIR),
+            "--agent-dir", _pi_agent_dir(),
             "--mode", "rpc",
             "--session-dir", str(TUTOR_SESSIONS),
             "--session-id", pi_sid,
@@ -733,6 +733,14 @@ def _apply_provider_env(env: Dict[str, str], provider: str, session_id: str) -> 
     env.update(llm_models.provider_env(provider, key))
     env["PI_OFFLINE"] = "1"
     return key
+
+
+def _pi_agent_dir() -> str:
+    """Pi agent directory, routing models.json through the LLM gateway when configured."""
+    try:
+        return str(llm_models.pi_agent_dir(AGENT_DIR))
+    except Exception:
+        return str(AGENT_DIR)
 
 
 def pi_tutor_available() -> bool:
@@ -1194,7 +1202,7 @@ def _run_isolated_pi_turn(system_file: Path, prompt: str, thinking: Optional[str
     _apply_provider_env(env, provider, cache_sid)
     cmd = [
         str(PI_BIN),
-        "--agent-dir", str(AGENT_DIR),
+        "--agent-dir", _pi_agent_dir(),
         "--mode", "rpc",
         "--session-dir", session_dir,
         "--session-id", cache_sid,
@@ -1904,7 +1912,7 @@ def _run_tutor_turn_locked(sid: str, pi_sid: str, message: str, thinking: str, o
         env.pop("ZIVO_ATTACHMENTS_FILE", None)
     cmd = [
         str(PI_BIN),
-        "--agent-dir", str(AGENT_DIR),
+        "--agent-dir", _pi_agent_dir(),
         "--mode", "rpc",
         "--session-dir", str(TUTOR_SESSIONS),
         "--session-id", pi_sid,

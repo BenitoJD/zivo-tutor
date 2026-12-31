@@ -178,6 +178,8 @@ jobs:
       - name: Sync LLM provider and catalog supply environment
         env:
           AMR_LINK_API_KEY: ${{ secrets.AMR_LINK_API_KEY }}
+          AMR_LINK_API_KEYS: ${{ secrets.AMR_LINK_API_KEYS }}
+          ZIVO_LLM_GATEWAY_TOKEN: ${{ secrets.ZIVO_LLM_GATEWAY_TOKEN }}
           ZIVO_LLM_PROVIDER: amr-link
           ZIVO_LLM_MODEL: deepseek-v4.1-flash-eco-1214
           ZIVO_CATALOG_AGENT: '1'
@@ -191,13 +193,25 @@ jobs:
           ZIVO_QUIZ_CONCURRENCY: '4'
         run: |
           set -euo pipefail
-          if [ -z "${AMR_LINK_API_KEY:-}" ]; then
-            echo "::error::AMR_LINK_API_KEY secret is missing"
+          if [ -z "${AMR_LINK_API_KEY:-}" ] && [ -z "${AMR_LINK_API_KEYS:-}" ]; then
+            echo "::error::AMR_LINK_API_KEY (or AMR_LINK_API_KEYS) secret is missing"
+            exit 1
+          fi
+          api_keys="$(printf '%s' "${AMR_LINK_API_KEYS:-}" | tr '\r\n\t ' ',,,,')"
+          if [ -n "$api_keys" ] && ! printf '%s' "$api_keys" | grep -Eq '^[A-Za-z0-9._~+/=,-]+$'; then
+            echo "::error::AMR_LINK_API_KEYS contains unsupported characters"
+            exit 1
+          fi
+          gateway_token="${ZIVO_LLM_GATEWAY_TOKEN:-}"
+          if [ -n "$gateway_token" ] && ! printf '%s' "$gateway_token" | grep -Eq '^[A-Za-z0-9._~-]+$'; then
+            echo "::error::ZIVO_LLM_GATEWAY_TOKEN contains unsupported characters"
             exit 1
           fi
           {
             printf 'set -euo pipefail\n'
-            printf 'AMR_LINK_API_KEY=%q\n' "$AMR_LINK_API_KEY"
+            printf 'AMR_LINK_API_KEY=%q\n' "${AMR_LINK_API_KEY:-}"
+            printf 'AMR_LINK_API_KEYS=%q\n' "$api_keys"
+            printf 'ZIVO_LLM_GATEWAY_TOKEN=%q\n' "$gateway_token"
             printf 'ZIVO_LLM_PROVIDER=%q\n' "$ZIVO_LLM_PROVIDER"
             printf 'ZIVO_LLM_MODEL=%q\n' "$ZIVO_LLM_MODEL"
             printf 'ZIVO_CATALOG_AGENT=%q\n' "$ZIVO_CATALOG_AGENT"
@@ -215,8 +229,10 @@ jobs:
           chmod 600 .env
           tmp="$(mktemp .env.XXXXXX)"
           chmod 600 "$tmp"
-          grep -v -E '^(AMR_LINK_API_KEY|AMR_API_KEY|ZIVO_AMR_API_KEY|ZIVO_LLM_PROVIDER|ZIVO_LLM_MODEL|ZIVO_PI_PROVIDER|ZIVO_PI_MODEL|CMD_API_KEY|COMMANDCODE_API_KEY|ZIVO_CMD_API_KEY|OPENCODE_API_KEY|ZIVO_LLM_ENV_FILE|ZIVO_VERIFY_VERIFIER_.*|ZIVO_RECALL_(MODEL|PROVIDER|BASE_URL)|PI_CACHE_RETENTION|ZIVO_CATALOG_.*|ZIVO_QUIZ_CONCURRENCY|ZIVO_ANSWER_CACHE|ZIVO_PREGEN|ZIVO_PI_WARM)=' .env > "$tmp" || true
-          printf 'AMR_LINK_API_KEY=%s\n' "$AMR_LINK_API_KEY" >> "$tmp"
+          grep -v -E '^(AMR_LINK_API_KEY|AMR_LINK_API_KEYS|AMR_API_KEY|ZIVO_AMR_API_KEY|ZIVO_LLM_PROVIDER|ZIVO_LLM_MODEL|ZIVO_PI_PROVIDER|ZIVO_PI_MODEL|CMD_API_KEY|COMMANDCODE_API_KEY|ZIVO_CMD_API_KEY|OPENCODE_API_KEY|ZIVO_LLM_ENV_FILE|ZIVO_LLM_GATEWAY_.*|ZIVO_LLM_KEY_.*|ZIVO_VERIFY_VERIFIER_.*|ZIVO_RECALL_(MODEL|PROVIDER|BASE_URL)|PI_CACHE_RETENTION|ZIVO_CATALOG_.*|ZIVO_QUIZ_CONCURRENCY|ZIVO_ANSWER_CACHE|ZIVO_PREGEN|ZIVO_PI_WARM)=' .env > "$tmp" || true
+          if [ -n "${AMR_LINK_API_KEY:-}" ]; then printf 'AMR_LINK_API_KEY=%s\n' "$AMR_LINK_API_KEY" >> "$tmp"; fi
+          if [ -n "${AMR_LINK_API_KEYS:-}" ]; then printf 'AMR_LINK_API_KEYS=%s\n' "$AMR_LINK_API_KEYS" >> "$tmp"; fi
+          if [ -n "${ZIVO_LLM_GATEWAY_TOKEN:-}" ]; then printf 'ZIVO_LLM_GATEWAY_TOKEN=%s\n' "$ZIVO_LLM_GATEWAY_TOKEN" >> "$tmp"; fi
           printf 'ZIVO_LLM_PROVIDER=%s\n' "$ZIVO_LLM_PROVIDER" >> "$tmp"
           printf 'ZIVO_LLM_MODEL=%s\n' "$ZIVO_LLM_MODEL" >> "$tmp"
           printf 'ZIVO_CATALOG_AGENT=%s\n' "$ZIVO_CATALOG_AGENT" >> "$tmp"
@@ -231,6 +247,7 @@ jobs:
           mv "$tmp" .env
           chmod 600 .env
           echo "LLM provider env updated: $ZIVO_LLM_PROVIDER / $ZIVO_LLM_MODEL"
+          echo "LLM gateway env updated: multi_key=${AMR_LINK_API_KEYS:+yes} gateway_token=${ZIVO_LLM_GATEWAY_TOKEN:+yes}"
           echo "Catalog supply env updated: target=$ZIVO_CATALOG_REFILL_TARGET per_tick=$ZIVO_CATALOG_REFILL_PER_TICK daily=$ZIVO_CATALOG_REFILL_DAILY max_active=$ZIVO_CATALOG_REFILL_MAX_ACTIVE words=$ZIVO_CATALOG_WORDS_PER_MCQ quiz_concurrency=$ZIVO_QUIZ_CONCURRENCY"
           REMOTE
           } | ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
@@ -250,6 +267,22 @@ jobs:
           docker pull "$ZIVO_IMAGE"
           docker tag "$ZIVO_IMAGE" zivo-app:local
           old_pg_id="$(cat .deploy-pre-pg-id 2>/dev/null || true)"
+          docker compose up -d --no-build --no-deps --remove-orphans llm-gateway
+          gateway_ok=0
+          for i in $(seq 1 30); do
+            st="$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' zivo-llm-gateway 2>/dev/null || echo missing)"
+            if [ "$st" = "healthy" ]; then
+              gateway_ok=1
+              break
+            fi
+            sleep 2
+          done
+          if [ "$gateway_ok" != "1" ]; then
+            echo "ERROR: zivo-llm-gateway did not become healthy" >&2
+            docker logs --tail 120 zivo-llm-gateway || true
+            exit 1
+          fi
+          echo "zivo-llm-gateway health=healthy"
           docker compose up -d --no-build --no-deps --remove-orphans app worker-io worker-cpu scheduler
           docker rm -f zivo-worker-1 >/dev/null 2>&1 || true
           now_pg_id="$(docker inspect -f '{{.Id}}' zivo-postgres)"
@@ -280,7 +313,7 @@ jobs:
             docker logs --tail 120 zivo-app || true
             exit 1
           fi
-          for c in zivo-app zivo-worker-io zivo-worker-cpu zivo-scheduler; do
+          for c in zivo-llm-gateway zivo-app zivo-worker-io zivo-worker-cpu zivo-scheduler; do
             ok=0
             for i in $(seq 1 90); do
               st="$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$c" 2>/dev/null || echo missing)"
@@ -305,6 +338,10 @@ jobs:
           for c in zivo-app zivo-worker-io zivo-worker-cpu zivo-scheduler; do
             docker exec "$c" /app/.venv/bin/python -c 'import llm_models; sel=llm_models.active_selection(); assert sel["provider"] == "amr-link" and sel["model"] == "deepseek-v4.1-flash-eco-1214" and llm_models.provider_available("amr-link"), sel; print("llm provider verified:", sel["id"])' | sed "s/^/$c /"
           done
+          for c in zivo-app zivo-worker-io zivo-worker-cpu zivo-scheduler; do
+            docker exec "$c" /app/.venv/bin/python -c 'import json, llm_models; gw=llm_models.gateway_url(); agent=llm_models.pi_agent_dir(); models=json.load(open(str(agent)+"/models.json")); assert gw == "http://llm-gateway:8788/v1" and models["providers"]["amr-link"]["baseUrl"] == gw, (gw, agent); print("llm gateway wiring verified:", agent)' | sed "s/^/$c /"
+          done
+          docker exec zivo-app /app/.venv/bin/python -c 'import json, urllib.request; d=json.load(urllib.request.urlopen("http://llm-gateway:8788/status", timeout=4)); assert d["ok"] and d["pool"]["total"] >= 1, d; print("llm gateway verified: keys=%d available=%d" % (d["pool"]["total"], d["pool"]["available"]))'
           for c in zivo-app zivo-worker-io; do
             docker exec "$c" /app/.venv/bin/python -c 'import json, os, llm_models; data=json.load(open("/app/harness/agent/models.json")); assert set(data["providers"]) == {"amr-link"}, set(data["providers"]); compat=data["providers"]["amr-link"]["compat"]; assert compat.get("promptCacheKeyMode") == "enabled" and compat.get("supportsLongCacheRetention") is True; assert llm_models.provider_env("amr-link", "k") == {"AMR_LINK_API_KEY": "k", "PI_CACHE_RETENTION": "long"}; assert os.environ.get("ZIVO_ANSWER_CACHE") == "1" and os.environ.get("ZIVO_PREGEN") == "1"; assert not os.environ.get("CMD_API_KEY") and not os.environ.get("OPENCODE_API_KEY") and not os.environ.get("ZIVO_VERIFY_VERIFIER_MODEL") and not os.environ.get("ZIVO_RECALL_MODEL"); print("llm cache wiring verified")' | sed "s/^/$c /"
           done

@@ -33,6 +33,7 @@ services:
       ZIVO_ANSWER_CACHE: '1'
       ZIVO_LLM_PROVIDER: 'amr-link'
       ZIVO_LLM_MODEL: 'deepseek-v4.1-flash-eco-1214'
+      ZIVO_LLM_GATEWAY_URL: 'http://llm-gateway:8788/v1'
       ZIVO_CHROME: /usr/bin/chromium
       ZIVO_PYTHON: /app/.venv/bin/python
     ports:
@@ -43,8 +44,11 @@ services:
     networks:
       edge: {}
       internal: {}
+      llm: {}
     depends_on:
       postgres:
+        condition: service_healthy
+      llm-gateway:
         condition: service_healthy
     healthcheck:
       test: ['CMD-SHELL', 'curl -fsS http://127.0.0.1:8787/api/ready >/dev/null || exit 1']
@@ -75,6 +79,7 @@ services:
       ZIVO_ANSWER_CACHE: '1'
       ZIVO_LLM_PROVIDER: 'amr-link'
       ZIVO_LLM_MODEL: 'deepseek-v4.1-flash-eco-1214'
+      ZIVO_LLM_GATEWAY_URL: 'http://llm-gateway:8788/v1'
       ETA_IO_CONCURRENCY: '${ETA_IO_CONCURRENCY:-16}'
       ETA_METRICS_PORT: '9101'
       ETA_LOOP_STALE_SEC: '60'
@@ -91,8 +96,11 @@ services:
     networks:
       edge: {}
       internal: {}
+      llm: {}
     depends_on:
       postgres:
+        condition: service_healthy
+      llm-gateway:
         condition: service_healthy
     healthcheck:
       test: ['CMD-SHELL', 'curl -fsS http://127.0.0.1:9101/livez >/dev/null || exit 1']
@@ -114,6 +122,7 @@ services:
       ZIVO_ROLE: 'worker-cpu'
       ZIVO_LLM_PROVIDER: 'amr-link'
       ZIVO_LLM_MODEL: 'deepseek-v4.1-flash-eco-1214'
+      ZIVO_LLM_GATEWAY_URL: 'http://llm-gateway:8788/v1'
       HOME: /data
       XDG_CACHE_HOME: /data/.cache
       ZIVO_BACKUP_DIR: /data/backups
@@ -138,8 +147,11 @@ services:
     networks:
       edge: {}
       internal: {}
+      llm: {}
     depends_on:
       postgres:
+        condition: service_healthy
+      llm-gateway:
         condition: service_healthy
     healthcheck:
       test: ['CMD-SHELL', 'curl -fsS http://127.0.0.1:9101/livez >/dev/null || exit 1']
@@ -160,6 +172,7 @@ services:
       ZIVO_ROLE: 'scheduler'
       ZIVO_LLM_PROVIDER: 'amr-link'
       ZIVO_LLM_MODEL: 'deepseek-v4.1-flash-eco-1214'
+      ZIVO_LLM_GATEWAY_URL: 'http://llm-gateway:8788/v1'
       HOME: /data
       XDG_CACHE_HOME: /data/.cache
       ZIVO_BACKUP_DIR: /data/backups
@@ -183,8 +196,11 @@ services:
     networks:
       edge: {}
       internal: {}
+      llm: {}
     depends_on:
       postgres:
+        condition: service_healthy
+      llm-gateway:
         condition: service_healthy
     healthcheck:
       test: ['CMD-SHELL', 'curl -fsS http://127.0.0.1:9101/livez >/dev/null || exit 1']
@@ -192,6 +208,29 @@ services:
       timeout: 8s
       retries: 6
       start_period: 25s
+    logging: *default-logging
+
+  llm-gateway:
+    image: ${ZIVO_IMAGE:-zivo-app:local}
+    container_name: zivo-llm-gateway
+    restart: unless-stopped
+    stop_grace_period: 20s
+    command: ['/app/.venv/bin/python', '/app/llm_gateway.py']
+    env_file: .env
+    environment:
+      ZIVO_LLM_GATEWAY_HOST: '0.0.0.0'
+      ZIVO_LLM_GATEWAY_PORT: '8788'
+      ZIVO_LLM_UPSTREAM_URL: 'https://amr-link.open-design.ai/v1'
+      ZIVO_LLM_PROVIDER: 'amr-link'
+      ZIVO_LLM_MODEL: 'deepseek-v4.1-flash-eco-1214'
+    networks:
+      - llm
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -fsS http://127.0.0.1:8788/readyz >/dev/null || exit 1']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
     logging: *default-logging
 
   postgres:
@@ -226,3 +265,6 @@ networks:
     name: gracewood_edge
   internal:
     internal: true
+  # Private bridge for app/worker containers to reach llm-gateway and the
+  # upstream provider. llm-gateway is not attached to the public edge network.
+  llm: {}

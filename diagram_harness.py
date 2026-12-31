@@ -562,7 +562,12 @@ def _run_pi(workdir: Path, timeout: int = DEFAULT_TIMEOUT, cancel_event=None, st
         return {"ok": False, "cancelled": True, "error": "cancelled", "returncode": None,
                 "elapsed": 0.0, "stdout": "", "stderr": "", "usage": None,
                 "cache": summarize_pi_usage(None), "final_text": "", "events": 0}
-    AGENT_DIR.mkdir(parents=True, exist_ok=True)
+    agent_dir = AGENT_DIR
+    try:
+        agent_dir = llm_models.pi_agent_dir(AGENT_DIR)
+    except Exception:
+        agent_dir = AGENT_DIR
+    agent_dir.mkdir(parents=True, exist_ok=True)
     sel = llm_models.active_selection()
     provider, model = sel["provider"], sel["model"]
     env = tenant.safe_child_env()
@@ -599,7 +604,7 @@ def _run_pi(workdir: Path, timeout: int = DEFAULT_TIMEOUT, cancel_event=None, st
     tools = "read,write,edit,bash" if allow_checker else "read,write,edit"
     cmd = [
         str(PI_BIN),
-        "--agent-dir", str(AGENT_DIR),
+        "--agent-dir", str(agent_dir),
         "--no-session", "--session-id", cache_sid,
         "--no-mcp", "--no-extensions",
         "--no-context-files", "--no-prompt-templates", "--no-themes", "--offline",

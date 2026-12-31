@@ -3,8 +3,12 @@
 Production-grade k3s setup for Zivo, modeled after `olli`'s GitOps + ETA worker
 topology with 2026 upgrades:
 
-- **Shared DRY Helm chart** (`charts/zivo/`) driving 4 Deployments from one
+- **Shared DRY Helm chart** (`charts/zivo/`) driving 5 Deployments from one
   immutable GHCR image:
+  - `zivo-llm-gateway` (`llm_gateway.py`, `replicas: 2`, Service port `8788`,
+    `/readyz` + `/healthz` probes, `PodDisruptionBudget minAvailable: 1`):
+    OpenAI-compatible key-failover proxy in front of AMR Link. All app/worker
+    pods use `ZIVO_LLM_GATEWAY_URL=http://zivo-llm-gateway.zivo.svc.cluster.local:8788/v1`.
   - `zivo-app` (`replicas: 2`, `RollingUpdate maxSurge 1 / maxUnavailable 0`,
     `SIGTERM` graceful drain, DB-free `/api/live`, drain-aware `/api/ready`,
     `PodDisruptionBudget minAvailable: 1`).
@@ -24,8 +28,9 @@ topology with 2026 upgrades:
   realtime listening streams stay on one web pod.
 - **NetworkPolicies** (`platform/network-policies/`): default-deny ingress with
   explicit least-privilege allowances.
-- **ArgoCD `ApplicationSet`** (`argocd/prod/zivo-appset.yaml`): two-stage
-  `RollingSync` (`app` first, then `worker-io` / `worker-cpu` / `scheduler`).
+- **ArgoCD `ApplicationSet`** (`argocd/prod/zivo-appset.yaml`): three-stage
+  `RollingSync` (`gateway` first, then `app`, then `worker-io` / `worker-cpu` /
+  `scheduler`).
 
 See [docs/k3s_migration_runbook.md](../docs/k3s_migration_runbook.md) for the
 full step-by-step bootstrap, cutover, rollback, and DR restore checklist.
@@ -35,6 +40,7 @@ full step-by-step bootstrap, cutover, rollback, and DR restore checklist.
 ```bash
 helm lint k8s/charts/zivo -f k8s/environments/prod/common-values.yaml -f k8s/environments/prod/app-values.yaml
 helm template zivo-app k8s/charts/zivo -f k8s/environments/prod/common-values.yaml -f k8s/environments/prod/app-values.yaml
+helm template zivo-llm-gateway k8s/charts/zivo -f k8s/environments/prod/common-values.yaml -f k8s/environments/prod/llm-gateway-values.yaml
 kubectl kustomize k8s/platform/cnpg
 kubectl kustomize k8s/platform/seaweedfs
 kubectl kustomize k8s/platform/edge

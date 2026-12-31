@@ -1,0 +1,75 @@
+nameOverride: zivo-llm-gateway
+fullnameOverride: zivo-llm-gateway
+
+replicaCount: 2
+terminationGracePeriodSeconds: 25
+
+strategy:
+  type: RollingUpdate
+  maxSurge: 1
+  maxUnavailable: 0
+
+command: ["/app/.venv/bin/python"]
+args: ["/app/llm_gateway.py"]
+
+ports:
+  - name: http
+    containerPort: 8788
+    protocol: TCP
+
+service:
+  enabled: true
+  type: ClusterIP
+  port: 8788
+  portName: http
+  metricsPort: 0
+  metricsPortName: metrics
+
+env:
+  ZIVO_LLM_GATEWAY_HOST: "0.0.0.0"
+  ZIVO_LLM_GATEWAY_PORT: "8788"
+  ZIVO_LLM_UPSTREAM_URL: "https://amr-link.open-design.ai/v1"
+  ZIVO_LLM_PROVIDER: "amr-link"
+  ZIVO_LLM_MODEL: "deepseek-v4.1-flash-eco-1214"
+
+dataEmptyDir:
+  enabled: false
+
+lifecycle:
+  preStopSleepSeconds: 3
+
+startupProbe:
+  httpGet:
+    path: /readyz
+    port: http
+  periodSeconds: 5
+  timeoutSeconds: 3
+  failureThreshold: 24
+
+livenessProbe:
+  httpGet:
+    path: /healthz
+    port: http
+  initialDelaySeconds: 10
+  periodSeconds: 20
+  timeoutSeconds: 4
+  failureThreshold: 3
+
+readinessProbe:
+  httpGet:
+    path: /readyz
+    port: http
+  periodSeconds: 5
+  timeoutSeconds: 4
+  failureThreshold: 2
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    memory: 512Mi
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1

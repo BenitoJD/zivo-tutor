@@ -33,6 +33,12 @@ provider-side prefix caching through Pi and an exact Postgres answer cache.
   expose process-wide and per-role `pi_cache` totals. Pi maps AMR Link's
   `prompt_tokens_details.cached_tokens` into `cacheRead`.
 
+When `ZIVO_LLM_GATEWAY_URL` is set, the LLM key-failover gateway forwards
+request bodies unchanged, including `prompt_cache_key` and
+`prompt_cache_retention`, so provider-side caching works through the gateway.
+Failover to a different upstream key may miss that account's cache until the
+preferred key recovers.
+
 Live verification through the real Pi tutor on 2026-12-31:
 
 | Turn | Prompt tokens | Cached tokens | Cache hit | Wall time |
