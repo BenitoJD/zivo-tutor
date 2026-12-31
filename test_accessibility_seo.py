@@ -48,6 +48,7 @@ class AccessibilityAndSeoContractTests(unittest.TestCase):
         files = list(SITE.rglob("*.html")) + [
             ROOT / "web" / "index.html", ROOT / "web" / "login.html",
             ROOT / "web" / "mcq" / "landing.html", ROOT / "web" / "mcq" / "app.html",
+            ROOT / "web" / "notes" / "landing.html", ROOT / "web" / "notes" / "app.html",
         ]
         for path in files:
             text = path.read_text(encoding="utf-8")
@@ -171,6 +172,14 @@ class AccessibilityAndSeoContractTests(unittest.TestCase):
         mcq_app = (ROOT / "web" / "mcq" / "app.html").read_text(encoding="utf-8")
         self.assertIn('<a class="mcq-skip" href="#pagePrepare">Skip to practice</a>', mcq_app)
         self.assertIn('class="coach-mic-live-time" aria-hidden="true"', mcq_app)
+        notes_app = (ROOT / "web" / "notes" / "app.html").read_text(encoding="utf-8")
+        self.assertIn('<a class="notes-skip" href="#pageNotes">Skip to notes</a>', notes_app)
+        self.assertIn('data-surface="notes"', notes_app)
+        notes_landing = (ROOT / "web" / "notes" / "landing.html").read_text(encoding="utf-8")
+        self.assertIn('<a class="n-skip" href="#main">Skip to content</a>', notes_landing)
+        self.assertIn('<main id="main">', notes_landing)
+        self.assertEqual(notes_landing.count("<h1"), 1)
+        self.assertNotIn("<aside", notes_landing)
         prep = (ROOT / "web" / "features" / "prep.js").read_text(encoding="utf-8")
         self.assertNotIn("mk('aside', 'prep-shelf-card')", prep)
         self.assertIn("prep-shelf-card", prep)

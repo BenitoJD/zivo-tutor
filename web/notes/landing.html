@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f6f5f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111310" media="(prefers-color-scheme: dark)">
+<title>Zivo Notes | Any source to handwritten notes and PDF</title>
+<meta name="description" content="Turn a YouTube lecture, PDF, document or pasted text into editable handwritten study notes, revision sheets, flashcards and quizzes. Download the page as a written-format PDF or PNG. Free to start.">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="application-name" content="Zivo">
+<meta name="author" content="Zivo Learning Team">
+<link rel="canonical" href="{{APP_BASE}}/notes/">
+<link rel="alternate" type="text/plain" title="Zivo llms.txt" href="{{SITE_BASE}}/llms.txt">
+<link rel="alternate" type="application/rss+xml" title="Zivo Blog RSS" href="{{SITE_BASE}}/blog/feed.xml">
+<link rel="icon" href="/site/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/site/assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/site/assets/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Zivo">
+<meta property="og:title" content="Zivo Notes | Any source to handwritten notes and PDF">
+<meta property="og:description" content="Turn a lecture, PDF or pasted text into editable handwritten notes, revision sheets, flashcards and quizzes. Download a written-format PDF in one click.">
+<meta property="og:url" content="{{APP_BASE}}/notes/">
+<meta property="og:image" content="{{APP_BASE}}/site/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Zivo Notes - turn any source into handwritten notes and a PDF">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Zivo Notes | Any source to handwritten notes and PDF">
+<meta name="twitter:description" content="A focused notes studio by Zivo. Handwritten study pages, revision sheets, flashcards and quizzes, ready to edit and download as PDF.">
+<meta name="twitter:image" content="{{APP_BASE}}/site/assets/og-image.png">
+<meta name="twitter:image:alt" content="Zivo Notes - handwritten study notes and PDF export">
+<script>
+(function () {
+  var pref = 'auto';
+  try { var saved = localStorage.getItem('zivo-theme'); if (saved === 'auto' || saved === 'light' || saved === 'dark') pref = saved; } catch (e) {}
+  var sys = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  var dark = pref === 'dark' || (pref === 'auto' && sys);
+  var root = document.documentElement;
+  root.dataset.themePref = pref;
+  root.dataset.theme = dark ? 'dark' : 'light';
+  var meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', dark ? '#111310' : '#f6f5f0');
+})();
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "{{APP_BASE}}/#organization",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "url": "{{APP_BASE}}/",
+      "description": "Zivo is a voice-first, documents-first AI tutor hosted at zivo.fyi.",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "{{APP_BASE}}/logo-512.png",
+        "width": 512,
+        "height": 512
+      },
+      "sameAs": ["https://github.com/BenitoJD/zivo-tutor"],
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "customer support",
+        "url": "https://github.com/BenitoJD/zivo-tutor/issues",
+        "availableLanguage": ["en"]
+      },
+      "founder": {
+        "@type": "Person",
+        "@id": "{{APP_BASE}}/#author",
+        "name": "BenitoJD",
+        "url": "https://github.com/BenitoJD"
+      }
+    },
+    {
+      "@type": "Person",
+      "@id": "{{APP_BASE}}/#author",
+      "name": "BenitoJD",
+      "url": "https://github.com/BenitoJD"
+    },
+    {
+      "@type": "WebSite",
+      "@id": "{{APP_BASE}}/#website",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "url": "{{APP_BASE}}/",
+      "description": "A calm tutor you can type to or talk with at zivo.fyi.",
+      "inLanguage": "en",
+      "publisher": { "@id": "{{APP_BASE}}/#organization" }
+    },
+    {
+      "@type": "WebApplication",
+      "@id": "{{APP_BASE}}/notes/#app",
+      "name": "Zivo Notes",
+      "alternateName": "Zivo Notes studio",
+      "url": "{{APP_BASE}}/notes/",
+      "description": "A standalone notes studio that turns a YouTube lecture, PDF, document or pasted text into editable handwritten study notes, revision sheets, flashcards and quizzes with PDF and PNG export.",
+      "applicationCategory": "EducationalApplication",
+      "applicationSubCategory": "Study notes",
+      "operatingSystem": "Modern web browser",
+      "browserRequirements": "Requires a modern web browser such as Google Chrome",
+      "inLanguage": "en",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD",
+        "availability": "https://schema.org/InStock",
+        "description": "Free early access with a guest preview or Google sign-in and fair daily quotas."
+      },
+      "featureList": [
+        "Handwritten study notes and revision sheets from YouTube, PDF, Word, text or images",
+        "Editable paper sheet with autosave and 16 handwriting styles and 8 paper layouts",
+        "Multi-page PDF and PNG download in a written notebook format",
+        "Flashcards and multiple-choice quiz generators with study modes"
+      ],
+      "isPartOf": { "@id": "{{APP_BASE}}/#website" },
+      "publisher": { "@id": "{{APP_BASE}}/#organization" }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "{{APP_BASE}}/notes/#page",
+      "name": "Zivo Notes | Any source to handwritten notes and PDF",
+      "url": "{{APP_BASE}}/notes/",
+      "description": "Turn a YouTube lecture, PDF, document or pasted text into editable handwritten study notes and download them as a PDF.",
+      "inLanguage": "en",
+      "dateModified": "2026-12-31",
+      "isPartOf": { "@id": "{{APP_BASE}}/#website" },
+      "about": { "@id": "{{APP_BASE}}/notes/#app" },
+      "publisher": { "@id": "{{APP_BASE}}/#organization" },
+      "breadcrumb": { "@id": "{{APP_BASE}}/notes/#breadcrumb" },
+      "mainEntity": { "@id": "{{APP_BASE}}/notes/#faq" },
+      "speakable": {
+        "@type": "SpeakableSpecification",
+        "cssSelector": ["h1", ".n-lede"]
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "{{APP_BASE}}/notes/#breadcrumb",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Zivo", "item": "{{APP_BASE}}/" },
+        { "@type": "ListItem", "position": 2, "name": "Zivo Notes", "item": "{{APP_BASE}}/notes/" }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "{{APP_BASE}}/notes/#faq",
+      "isPartOf": { "@id": "{{APP_BASE}}/notes/#page" },
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is Zivo Notes free to start?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. Start a guest preview or sign in with Google and generate your first handwritten sheet for free. No card is needed." }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I download my notes as a PDF?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. Every study notes or revision sheet can be downloaded as a multi-page PDF in the paper and handwriting style you chose, or as a high-resolution PNG image." }
+        },
+        {
+          "@type": "Question",
+          "name": "What sources can I turn into notes?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Paste a YouTube lecture link, paste your own text or upload a PDF, Word document, PowerPoint, Excel, EPUB, text file, Markdown, CSV or photo. Uploaded files also stay on your Sources shelf." }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I edit the notes after generating them?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. Every title, subtitle, section heading and bullet on the paper is editable in place, and changes autosave to your workspace. You can also restyle the handwriting, paper and study mode at any time." }
+        },
+        {
+          "@type": "Question",
+          "name": "What study formats can I create?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Four formats: study notes, a dense revision sheet, active-recall flashcards and a multiple-choice quiz. Choose Quick, Detailed or Exam depth for each one." }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Zivo Notes work on my phone?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. The standalone notes studio works on phones, tablets and computers, and the PDF is generated in your browser so your notes download straight to your device." }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="stylesheet" href="/notes/assets/notes-landing.css">
+</head>
+<body class="n-land">
+<a class="n-skip" href="#main">Skip to content</a>
+<header class="n-top">
+  <div class="n-wrap n-top-in">
+    <button class="n-menu-btn" type="button" data-notes-menu-toggle aria-label="Open menu" aria-expanded="false" aria-controls="nMenu">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 8.5h14M5 12h14M5 15.5h9"/></svg>
+    </button>
+    <a class="n-brand" href="/notes/" aria-label="Zivo Notes home">
+      <span class="n-brand-mark" aria-hidden="true"><img src="/site/assets/favicon.svg" alt="" width="24" height="24"></span>
+      <span class="n-brand-zivo">zivo<i>.</i></span>
+      <span class="n-brand-prod">NOTES</span>
+    </a>
+    <nav class="n-nav" id="nMenu" aria-label="Zivo Notes">
+      <a href="#try">Formats</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#pdf">PDF export</a>
+      <a href="#faq">FAQ</a>
+      <a href="/mcq/">Zivo MCQ</a>
+      <a href="{{SITE_BASE}}/">Zivo</a>
+      <div class="n-nav-extra">
+        <a class="n-nav-cta" href="{{NOTES_START_URL}}" data-notes-start>Create notes free</a>
+        <a href="{{NOTES_SIGNIN_URL}}">Sign in</a>
+        <button class="n-nav-theme" type="button" data-notes-theme-toggle aria-label="Appearance: Auto">Appearance: <span data-notes-theme-label>Auto</span></button>
+      </div>
+    </nav>
+    <div class="n-top-actions">
+      <button class="n-iconbtn" type="button" data-notes-theme-toggle aria-label="Appearance: Auto" title="Appearance: Auto">
+        <svg class="n-glyph n-glyph-sun" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.6"/><path d="M12 3.2v2.2M12 18.6v2.2M3.2 12h2.2M18.6 12h2.2M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M18.2 5.8l-1.6 1.6M7.4 16.6l-1.6 1.6"/></svg>
+        <svg class="n-glyph n-glyph-moon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.2 14.4A7.6 7.6 0 0 1 9.6 4.8a7.8 7.8 0 1 0 9.6 9.6Z"/></svg>
+        <span class="n-theme-label" data-notes-theme-label>Auto</span>
+      </button>
+      <a class="n-signin" href="{{NOTES_SIGNIN_URL}}">Sign in</a>
+      <a class="n-btn is-primary n-top-cta" href="{{NOTES_START_URL}}" data-notes-start>Create notes free <span class="n-btn-chip" aria-hidden="true">&rarr;</span></a>
+    </div>
+  </div>
+</header>
+<main id="main">
+  <section class="n-hero" aria-labelledby="notes-hero-title">
+    <div class="n-wrap n-hero-grid">
+      <div class="n-hero-copy">
+        <p class="n-eyebrow"><span class="n-eyebrow-dot" aria-hidden="true"></span> Zivo Notes <span class="n-sep">&middot;</span> standalone notes studio</p>
+        <h1 id="notes-hero-title">Any source in.<br><em>Handwritten notes out.</em></h1>
+        <p class="n-lede">Turn a YouTube lecture, a PDF, a document or pasted text into calm, editable handwritten study notes. Restyle the paper or handwriting, then download the page as a real multi-page PDF in a writing format.</p>
+        <div class="n-hero-cta">
+          <a class="n-btn is-primary is-big" href="{{NOTES_START_URL}}" data-notes-start>Create notes free <span class="n-btn-chip" aria-hidden="true">&rarr;</span></a>
+          <a class="n-btn is-ghost is-big" href="#try">See the formats</a>
+        </div>
+        <p class="n-hero-note">Free to start <span>&middot;</span> Guest preview or Google sign-in <span>&middot;</span> PDF and PNG in your browser</p>
+        <ul class="n-hero-points">
+          <li><b>3 sources</b><span>YouTube captions, pasted text, PDF or shelf files</span></li>
+          <li><b>16 hands</b><span>Student, Formal, Typewriter, Marker and more</span></li>
+          <li><b>8 papers</b><span>Ruled, Grid, Cornell, Legal pad, Kraft and more</span></li>
+        </ul>
+      </div>
+      <div class="n-hero-art">
+        <div class="n-paper-wrap">
+          <div class="n-paper" aria-hidden="true">
+            <div class="n-paper-meta"><span class="n-paper-pill">STUDENT HAND</span><span>RULED PAPER</span><span class="n-paper-pdf">PDF READY</span></div>
+            <div class="n-paper-title">Photosynthesis</div>
+            <div class="n-paper-sub">How plants turn light into food</div>
+            <div class="n-paper-rule"><span>01</span><b>Light capture</b></div>
+            <ul class="n-paper-list">
+              <li>Chlorophyll in the chloroplast absorbs light energy.</li>
+              <li>Water is split, releasing oxygen and hydrogen.</li>
+            </ul>
+            <div class="n-paper-rule"><span>02</span><b>Calvin cycle</b></div>
+            <ul class="n-paper-list">
+              <li>ATP and NADPH from the light reactions power sugar building.</li>
+              <li>Carbon dioxide is fixed into glucose.</li>
+            </ul>
+            <div class="n-paper-rule"><span>03</span><b>Exam trap</b></div>
+            <ul class="n-paper-list">
+              <li>Respiration is not the same as photosynthesis.</li>
+            </ul>
+            <div class="n-paper-foot"><span>Zivo Notes</span><span>1 / 2</span></div>
+          </div>
+          <div class="n-paper-badge n-paper-badge-a"><b>Edit anything</b><span>Tap any bullet</span></div>
+          <div class="n-paper-badge n-paper-badge-b"><b>PDF downloaded</b><span>2 written pages</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="n-section" id="try" aria-labelledby="notes-try-title">
+    <div class="n-wrap">
+      <div class="n-sec-head">
+        <span class="n-kicker">One source, four study formats</span>
+        <h2 id="notes-try-title">From first read to <em>active recall.</em></h2>
+        <p>Generate the format you need now. Switch later without losing your work, because every sheet keeps its sibling study shapes.</p>
+      </div>
+      <div class="n-cards">
+        <article class="n-card tone-clay">
+          <span class="n-card-no">01</span>
+          <h3>Study notes</h3>
+          <p>Structured sections with crisp headings and bullet points, laid out like a written notebook page you can edit in place.</p>
+          <ul>
+            <li>Quick, Detailed and Exam depth</li>
+            <li>Editable headings, points and title</li>
+            <li>Download as written-format PDF or PNG</li>
+          </ul>
+        </article>
+        <article class="n-card tone-green">
+          <span class="n-card-no">02</span>
+          <h3>Revision sheet</h3>
+          <p>A dense one-page recall sheet for the final pass: top facts, definitions and traps in compact sections.</p>
+          <ul>
+            <li>Short, high-yield points</li>
+            <li>Great on Cornell or ruled paper</li>
+            <li>Copy as plain text too</li>
+          </ul>
+        </article>
+        <article class="n-card tone-ochre">
+          <span class="n-card-no">03</span>
+          <h3>Flashcards</h3>
+          <p>Q&amp;A and fill-in-the-blank cards generated from the same source, with a flip-card study mode inside the page.</p>
+          <ul>
+            <li>Shuffle, flip and step through cards</li>
+            <li>Edit fronts, backs and card types</li>
+            <li>Send the deck to spaced review</li>
+          </ul>
+        </article>
+        <article class="n-card tone-blue">
+          <span class="n-card-no">04</span>
+          <h3>Quiz</h3>
+          <p>Multiple-choice checks with four options, a marked answer and a short explanation for every question.</p>
+          <ul>
+            <li>Try mode with instant feedback</li>
+            <li>Edit the stem, options and answer</li>
+            <li>Send questions to spaced review</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="n-section n-band" id="how-it-works" aria-labelledby="notes-how-title">
+    <div class="n-wrap">
+      <div class="n-sec-head">
+        <span class="n-kicker">How it works</span>
+        <h2 id="notes-how-title">Source to written PDF in <em>four steps.</em></h2>
+      </div>
+      <div class="n-steps">
+        <article class="n-step">
+          <span class="n-step-no">1</span>
+          <h3>Add your source</h3>
+          <p>Paste a YouTube lecture link, paste study material, or upload a PDF, Word file, slide deck, text file or photo of notes.</p>
+        </article>
+        <article class="n-step">
+          <span class="n-step-no">2</span>
+          <h3>Pick the shape</h3>
+          <p>Choose notes, a revision sheet, flashcards or a quiz, then pick Quick, Detailed or Exam mode. Optional focus narrows long sources.</p>
+        </article>
+        <article class="n-step">
+          <span class="n-step-no">3</span>
+          <h3>Write the page</h3>
+          <p>Zivo reads the source and lays out a clean handwritten sheet. Edit any heading or point directly on the paper; every edit autosaves.</p>
+        </article>
+        <article class="n-step">
+          <span class="n-step-no">4</span>
+          <h3>Download the PDF</h3>
+          <p>Choose a hand and paper, then download a multi-page PDF in the written notebook format or a high-resolution PNG image.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="n-section" id="pdf" aria-labelledby="notes-pdf-title">
+    <div class="n-wrap n-pdf-grid">
+      <div class="n-pdf-copy">
+        <span class="n-kicker">Written-format PDF</span>
+        <h2 id="notes-pdf-title">A PDF that looks like <em>your notebook.</em></h2>
+        <p>Every export renders the same paper you see in the studio: ruled, grid, dotted, Cornell, legal pad, blank, two-column or kraft, with the handwriting style you picked. Long sheets paginate automatically with page numbers, and each page is embedded as a crisp A4 PDF page.</p>
+        <ul class="n-check-list">
+          <li><b>Real PDF pages.</b> Multi-page A4 output with no printed website chrome.</li>
+          <li><b>16 handwriting styles.</b> Pick a hand for your notes, from Student and Exam Ready to Typewriter and Script.</li>
+          <li><b>PDF, PNG and copy.</b> Download the written format, a tall image, or structured plain text.</li>
+          <li><b>Yours to edit first.</b> Fix a definition or add a point before downloading.</li>
+        </ul>
+        <div class="n-pdf-actions">
+          <a class="n-btn is-primary" href="{{NOTES_START_URL}}" data-notes-start>Make my first PDF <span class="n-btn-chip" aria-hidden="true">&rarr;</span></a>
+          <a class="n-btn is-ghost" href="#faq">Read the FAQ</a>
+        </div>
+      </div>
+      <div class="n-styles" aria-hidden="true">
+        <div class="n-style-chip"><span class="n-style-aa hand-student">Aa</span><b>Student</b><small>Bradley Hand feel</small></div>
+        <div class="n-style-chip"><span class="n-style-aa hand-formal">Aa</span><b>Formal</b><small>Script and law notes</small></div>
+        <div class="n-style-chip"><span class="n-style-aa hand-type">Aa</span><b>Typewriter</b><small>Clean monospace</small></div>
+        <div class="n-style-chip"><span class="n-style-aa hand-marker">Aa</span><b>Marker</b><small>Bold board notes</small></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="n-section n-faq" id="faq" aria-labelledby="notes-faq-title">
+    <div class="n-wrap">
+      <div class="n-sec-head">
+        <span class="n-kicker">Questions, answered</span>
+        <h2 id="notes-faq-title">Zivo Notes <em>FAQ.</em></h2>
+      </div>
+      <div class="n-faq-grid">
+        <details open>
+          <summary>Is Zivo Notes free to start?</summary>
+          <p>Yes. Start a guest preview or sign in with Google and generate your first handwritten sheet for free. No card is needed.</p>
+        </details>
+        <details>
+          <summary>Can I download my notes as a PDF?</summary>
+          <p>Yes. Every study notes or revision sheet can be downloaded as a multi-page PDF in the paper and handwriting style you chose, or as a high-resolution PNG image.</p>
+        </details>
+        <details>
+          <summary>What sources can I turn into notes?</summary>
+          <p>Paste a YouTube lecture link, paste your own text or upload a PDF, Word document, PowerPoint, Excel, EPUB, text file, Markdown, CSV or photo. Uploaded files also stay on your Sources shelf.</p>
+        </details>
+        <details>
+          <summary>Can I edit the notes after generating them?</summary>
+          <p>Yes. Every title, subtitle, section heading and bullet on the paper is editable in place, and changes autosave to your workspace. You can also restyle the handwriting, paper and study mode at any time.</p>
+        </details>
+        <details>
+          <summary>What study formats can I create?</summary>
+          <p>Four formats: study notes, a dense revision sheet, active-recall flashcards and a multiple-choice quiz. Choose Quick, Detailed or Exam depth for each one.</p>
+        </details>
+        <details>
+          <summary>Does Zivo Notes work on my phone?</summary>
+          <p>Yes. The standalone notes studio works on phones, tablets and computers, and the PDF is generated in your browser so your notes download straight to your device.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="n-final" aria-labelledby="notes-final-title">
+    <div class="n-wrap n-final-in">
+      <div>
+        <span class="n-kicker">Your next study sheet</span>
+        <h2 id="notes-final-title">Turn the lecture into notes you can hold.</h2>
+        <p>Open the standalone Notes studio, add one source and download your first written-format PDF.</p>
+      </div>
+      <div class="n-final-actions">
+        <a class="n-btn is-light is-big" href="{{NOTES_START_URL}}" data-notes-start>Create notes free <span class="n-btn-chip" aria-hidden="true">&rarr;</span></a>
+        <a class="n-btn is-glass is-big" href="{{NOTES_SIGNIN_URL}}">Sign in</a>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="n-foot">
+  <div class="n-wrap n-foot-in">
+    <div class="n-foot-brand">
+      <span class="n-foot-lockup"><img src="/site/assets/favicon.svg" alt="" width="20" height="20"><span>zivo<i>.</i></span> <b>/</b> NOTES</span>
+      <p>Any source in. Handwritten notes and PDF out.</p>
+    </div>
+    <nav class="n-foot-links" aria-label="Zivo Notes footer">
+      <a href="/notes/">Notes studio</a>
+      <a href="/mcq/">Zivo MCQ</a>
+      <a href="{{SITE_BASE}}/">Zivo</a>
+      <a href="{{SITE_BASE}}/blog/">Blog</a>
+      <a href="{{SITE_BASE}}/privacy/">Privacy</a>
+      <a href="{{SITE_BASE}}/terms/">Terms</a>
+    </nav>
+    <span class="n-foot-note">A study studio by Zivo</span>
+  </div>
+</footer>
+<script src="/notes/assets/notes-surface.js"></script>
+</body>
+</html>

@@ -73,6 +73,9 @@
   };
 
   function host() { return document.getElementById('pageNotes'); }
+  function standaloneShell() {
+    return !!(document.body && document.body.dataset && document.body.dataset.surface === 'notes');
+  }
   function elm(tag, cls, text) {
     var node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -94,7 +97,21 @@
     return b;
   }
   function toastMsg(msg) {
-    try { if (typeof toast === 'function') toast(msg); } catch (e) {}
+    try { if (typeof toast === 'function') { toast(msg); return; } } catch (e) {}
+    try {
+      var t = document.getElementById('toast');
+      if (!t) {
+        t = document.createElement('div');
+        t.id = 'toast';
+        t.setAttribute('role', 'status');
+        t.setAttribute('aria-live', 'polite');
+        document.body.appendChild(t);
+      }
+      t.textContent = String(msg == null ? '' : msg);
+      t.classList.add('show');
+      clearTimeout(toastMsg._timer);
+      toastMsg._timer = setTimeout(function () { t.classList.remove('show'); }, 4200);
+    } catch (e) {}
   }
   function apiError(data, fallback) {
     try { if (typeof apiErr === 'function') return apiErr({ data: data || {} }, fallback); } catch (e) {}
@@ -522,6 +539,13 @@
     state.fileErr = false;
     state.fileStatus = 'Reading ' + file.name + '...';
     renderPage();
+    if (!window.ZivoEta || typeof window.ZivoEta.uploadFileAsync !== 'function') {
+      state.uploadBusy = false;
+      state.fileErr = true;
+      state.fileStatus = 'Upload is unavailable right now. Paste the text instead.';
+      renderPage();
+      return Promise.resolve(false);
+    }
     return window.ZivoEta.uploadFileAsync(file, { timeoutMs: 600000 })
       .then(function (res) {
         if (!res.ok || !res.data || !res.data.ok) throw new Error(apiError(res.data, 'Upload failed.'));
@@ -834,10 +858,14 @@
 
     // Page header with existing pageHeader helper when available.
     if (typeof pageHeader === 'function') {
-      page.appendChild(pageHeader('notes', 'Notes studio', 'Notes studio', 'Turn a YouTube lecture, PDF, shelf source or pasted text into handwritten notes, revision sheets, flashcards or quizzes, then edit, study and export.', [
+      var headerActions = [
         { label: 'New sheet', cls: 'pg-btn', id: 'nsNewSheetBtn', onClick: newBlankSheet },
         { label: 'Refresh', cls: 'pg-btn', id: 'nsRefreshBtn', onClick: function () { state.error = ''; loadNotesPage(); } }
-      ]));
+      ];
+      if (!standaloneShell()) {
+        headerActions.push({ label: 'Open standalone', cls: 'pg-btn', id: 'nsStandaloneBtn', onClick: function () { window.location.href = '/notes/'; } });
+      }
+      page.appendChild(pageHeader('notes', 'Notes studio', 'Notes studio', 'Turn a YouTube lecture, PDF, shelf source or pasted text into handwritten notes, revision sheets, flashcards or quizzes, then edit, study and export.', headerActions));
     } else {
       var head = elm('header', 'page-head');
       var main = elm('div', 'page-head-main');
@@ -1111,10 +1139,11 @@
     card.appendChild(head);
 
     var toolbar = elm('div', 'ns-toolbar');
+    var standalone = standaloneShell();
     if (!has) toolbar.classList.add('is-empty');
     toolbar.appendChild(mkBtn('Copy', 'pg-btn is-sm', copyCurrentNote, { id: 'nsCopyBtn', disabled: !has || state.busy }));
     toolbar.appendChild(mkBtn('PNG', 'pg-btn is-sm', function () { exportPng(); }, { id: 'nsPngBtn', disabled: !has || state.busy, title: 'Download this sheet as a high-quality PNG image' }));
-    toolbar.appendChild(mkBtn('PDF', 'pg-btn is-sm', function () { exportPdf(); }, { id: 'nsPdfBtn', disabled: !has || state.busy, title: 'Download this sheet as a PDF' }));
+    toolbar.appendChild(mkBtn(standalone ? 'Download PDF' : 'PDF', standalone ? 'pg-btn is-sm is-primary ns-pdf-btn' : 'pg-btn is-sm', function () { exportPdf(); }, { id: 'nsPdfBtn', disabled: !has || state.busy, title: 'Download this sheet as a PDF' }));
     toolbar.appendChild(elm('span', 'ns-toolbar-spacer'));
     if (activeKind === 'flashcards') {
       toolbar.appendChild(mkBtn(state.cardStudy.active ? 'Edit cards' : 'Study cards', 'pg-btn is-sm ns-kind-action', toggleCardStudy, {
@@ -1123,7 +1152,7 @@
       if (!state.cardStudy.active) {
         toolbar.appendChild(mkBtn('Add card', 'pg-btn is-sm', addCard, { id: 'nsAddCardBtn', disabled: !has || state.busy, title: 'Add a flashcard to the deck' }));
       }
-      toolbar.appendChild(mkBtn('Ask Zivo', 'pg-btn is-sm', function () { handoffToTutor('quiz'); }, { id: 'nsQuizBtn', disabled: !has || state.busy || state.studyBusy, title: 'Ask Zivo to check your understanding of this deck' }));
+      if (!standalone) toolbar.appendChild(mkBtn('Ask Zivo', 'pg-btn is-sm', function () { handoffToTutor('quiz'); }, { id: 'nsQuizBtn', disabled: !has || state.busy || state.studyBusy, title: 'Ask Zivo to check your understanding of this deck' }));
       toolbar.appendChild(mkBtn('Send to Review', 'pg-btn is-sm', function () { sendNoteToReview(); }, { id: 'nsToReviewBtn', disabled: !has || state.busy || state.studyBusy, title: 'Add this flashcard deck to your spaced review queue' }));
     } else if (activeKind === 'quiz') {
       toolbar.appendChild(mkBtn(state.quizTry.active ? 'Edit quiz' : 'Try quiz', 'pg-btn is-sm ns-kind-action', toggleQuizTry, {
@@ -1132,12 +1161,14 @@
       if (!state.quizTry.active) {
         toolbar.appendChild(mkBtn('Add question', 'pg-btn is-sm', addQuestion, { id: 'nsAddQuestionBtn', disabled: !has || state.busy, title: 'Add a multiple-choice question' }));
       }
-      toolbar.appendChild(mkBtn('Ask Zivo', 'pg-btn is-sm', function () { handoffToTutor('quiz'); }, { id: 'nsQuizBtn', disabled: !has || state.busy || state.studyBusy, title: 'Ask Zivo about this quiz' }));
+      if (!standalone) toolbar.appendChild(mkBtn('Ask Zivo', 'pg-btn is-sm', function () { handoffToTutor('quiz'); }, { id: 'nsQuizBtn', disabled: !has || state.busy || state.studyBusy, title: 'Ask Zivo about this quiz' }));
       toolbar.appendChild(mkBtn('Send to Review', 'pg-btn is-sm', function () { sendNoteToReview(); }, { id: 'nsToReviewBtn', disabled: !has || state.busy || state.studyBusy, title: 'Add these quiz questions to your spaced review queue' }));
     } else {
       toolbar.appendChild(mkBtn('Add section', 'pg-btn is-sm', addSection, { id: 'nsAddSectionBtn', disabled: !has || state.busy, title: 'Add a new section to the sheet' }));
-      toolbar.appendChild(mkBtn('Quiz me', 'pg-btn is-sm', function () { handoffToTutor('quiz'); }, { id: 'nsQuizBtn', disabled: !has || state.busy || state.studyBusy, title: 'Ask Zivo to quiz you on this sheet' }));
-      toolbar.appendChild(mkBtn('Flashcards', 'pg-btn is-sm', function () { handoffToTutor('flashcards'); }, { id: 'nsFlashcardsBtn', disabled: !has || state.busy || state.studyBusy, title: 'Ask Zivo to make flashcards from this sheet' }));
+      if (!standalone) {
+        toolbar.appendChild(mkBtn('Quiz me', 'pg-btn is-sm', function () { handoffToTutor('quiz'); }, { id: 'nsQuizBtn', disabled: !has || state.busy || state.studyBusy, title: 'Ask Zivo to quiz you on this sheet' }));
+        toolbar.appendChild(mkBtn('Flashcards', 'pg-btn is-sm', function () { handoffToTutor('flashcards'); }, { id: 'nsFlashcardsBtn', disabled: !has || state.busy || state.studyBusy, title: 'Ask Zivo to make flashcards from this sheet' }));
+      }
     }
     card.appendChild(toolbar);
 

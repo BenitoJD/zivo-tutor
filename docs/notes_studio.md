@@ -32,6 +32,16 @@ Every format is generated from a YouTube lecture link, pasted study material or 
 5. The normalized sheet is stored in PostgreSQL `notes_sheets` with its kind and options; `PATCH /api/notes/<id>` autosaves edits through `notes_studio.normalize_content`, preserving sibling `sections`, `cards` and `questions` arrays so switching the output picker never discards work.
 6. `POST /api/notes/<id>/study` exports plain structured text as a shelf document with a `(notes)`, `(flashcards)` or `(quiz)` suffix for Tutor handoff. Copy, PNG and PDF exports work client-side for every format.
 
+## Standalone surface at `/notes/`
+
+Notes studio is also its own product surface at `/notes/`, sharing the same `web/notes.js` / `web/notes.css` studio:
+
+- Signed-out visitors to `/notes/` get a public landing page (`web/notes/landing.html`) explaining the four study formats, the 16 handwriting styles, the 8 paper layouts and written-format PDF export, with FAQ and `WebApplication` / `FAQPage` JSON-LD. `?preview=landing` forces the landing for previews and visual QA.
+- Signed-in learners and guests get `web/notes/app.html`, a standalone shell with a sticky top bar, appearance toggle, mobile menu, account chip and footer, without any workspace sidebar or tutor chrome. Tutor-only handoff buttons are hidden in this shell and the PDF button becomes the primary **Download PDF** action.
+- `notes_surface.py` owns the two shells, `surface_for` / `start_url_for` and the `/notes/assets/*` static map. `tutor_app.py` serves `/notes` (redirect to `/notes/`), `/notes/` and `/notes/assets/*` before the auth gate, mirroring `/mcq/`.
+- The workspace Notes studio (`/?page=notes`) still works and its header links to the standalone page.
+- PDF export happens in the browser (`renderNotePages` -> JPEG page canvases -> `buildPdfBlob`), producing a real multi-page A4 `%PDF-1.4` file in the chosen paper and handwriting style; PNG and Copy stay available in every shell.
+
 ## API
 
 - `GET /api/notes?limit=40`
@@ -44,16 +54,22 @@ Every format is generated from a YouTube lecture link, pasted study material or 
 ## Files
 
 - `notes_studio.py` pure validation, prompts, parsers, plain text and study text
+- `notes_surface.py` standalone `/notes/` landing and app shells, surface choice and asset map
 - `studio_jobs.py` durable `notes_generate` job handler
 - `tutor_app.py` HTTP handlers and readiness
 - `web/notes.js` editor, card/quiz study modes, rendering and PNG/PDF export
 - `web/notes.css` paper, handwriting style, card and quiz styling
+- `web/notes/landing.html`, `web/notes/app.html` standalone `/notes/` shells
+- `web/notes/assets/notes-landing.css`, `notes-app.css`, `notes-surface.js` standalone styling and shell behaviour
 - `sharing.py` read-only shared note, flashcard and quiz HTML
 - `test_notes_studio.py` unit, Postgres API and frontend hook tests
-- `qa_notes_studio.js` headless Chrome QA
+- `test_notes_surface.py` standalone render, asset and HTTP tests
+- `qa_notes_studio.js` headless Chrome QA for the workspace page
+- `qa_notes_standalone.js` headless Chrome QA for `/notes/`
 
 ## Verification
 
-- `.venv/bin/python -m unittest test_notes_studio` (16 tests)
+- `.venv/bin/python -m unittest test_notes_studio test_notes_surface` (23 tests)
 - `node qa_notes_studio.js` (41 checks, expects local server on `ZIVO_URL` and Chrome CDP on `CDP_URL`)
+- `CDP_URL=http://[::1]:9222 node qa_notes_standalone.js` (14 checks)
 - `.venv/bin/python qa_text_policy.py`

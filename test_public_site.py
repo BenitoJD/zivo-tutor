@@ -43,7 +43,7 @@ QUIZ_PROMPT = 'Quiz me on one topic I am studying'
 EXPLAIN_PATH = '/?q=' + EXPLAIN_PROMPT.replace(' ', '%20')
 QUIZ_PATH = '/?q=' + QUIZ_PROMPT.replace(' ', '%20')
 HELP_PATH = '/?page=help'
-ALLOWED_APP_PATHS = (EXPLAIN_PATH, QUIZ_PATH, HELP_PATH, '/mcq/')
+ALLOWED_APP_PATHS = (EXPLAIN_PATH, QUIZ_PATH, HELP_PATH, '/mcq/', '/notes/')
 
 
 class _PageParser(HTMLParser):

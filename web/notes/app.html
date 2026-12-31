@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f6f5f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111310" media="(prefers-color-scheme: dark)">
+<title>Notes studio | Zivo Notes</title>
+<meta name="description" content="Turn YouTube lectures, PDFs, documents or pasted text into editable handwritten notes, revision sheets, flashcards and quizzes, then download a written-format PDF.">
+<meta name="robots" content="noindex,nofollow">
+<link rel="canonical" href="{{APP_BASE}}/notes/">
+<link rel="icon" href="/site/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/site/assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/site/assets/apple-touch-icon.png">
+<script>
+(function () {
+  var pref = 'auto';
+  try { var saved = localStorage.getItem('zivo-theme'); if (saved === 'auto' || saved === 'light' || saved === 'dark') pref = saved; } catch (e) {}
+  var sys = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  var dark = pref === 'dark' || (pref === 'auto' && sys);
+  var root = document.documentElement;
+  root.dataset.themePref = pref;
+  root.dataset.theme = dark ? 'dark' : 'light';
+  var meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', dark ? '#111310' : '#f6f5f0');
+})();
+</script>
+<link rel="stylesheet" href="/notes.css">
+<link rel="stylesheet" href="/notes/assets/notes-app.css">
+</head>
+<body class="notes-body" data-page="notes" data-surface="notes">
+<a class="notes-skip" href="#pageNotes">Skip to notes</a>
+<header class="notes-top">
+  <div class="notes-top-in">
+    <button class="notes-menu-btn" type="button" data-notes-menu-toggle aria-label="Open menu" aria-expanded="false" aria-controls="notesNav">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 8.5h14M5 12h14M5 15.5h9"/></svg>
+    </button>
+    <a class="notes-brand" href="/notes/" aria-label="Zivo Notes home">
+      <span class="notes-brand-mark" aria-hidden="true"><img src="/site/assets/favicon.svg" alt="" width="22" height="22"></span>
+      <span class="notes-brand-zivo">zivo<i>.</i></span>
+      <span class="notes-brand-prod">NOTES</span>
+    </a>
+    <nav class="notes-nav" id="notesNav" aria-label="Zivo Notes">
+      <a href="/notes/" class="is-current" aria-current="page">Notes studio</a>
+      <a href="/mcq/">Zivo MCQ</a>
+      <a href="{{APP_BASE}}/">Zivo workspace</a>
+      <a href="{{SITE_BASE}}/">Zivo</a>
+    </nav>
+    <div class="notes-top-actions">
+      <button class="notes-toolbtn" type="button" id="notesRefreshTopBtn" aria-label="Refresh saved sheets" title="Refresh saved sheets">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4v4h-4"/></svg>
+        <span>Refresh</span>
+      </button>
+      <button class="notes-iconbtn" type="button" data-notes-theme-toggle aria-label="Appearance: Auto" title="Appearance: Auto">
+        <svg class="notes-glyph notes-glyph-sun" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.6"/><path d="M12 3.2v2.2M12 18.6v2.2M3.2 12h2.2M18.6 12h2.2M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M18.2 5.8l-1.6 1.6M7.4 16.6l-1.6 1.6"/></svg>
+        <svg class="notes-glyph notes-glyph-moon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.2 14.4A7.6 7.6 0 0 1 9.6 4.8a7.8 7.8 0 1 0 9.6 9.6Z"/></svg>
+        <span class="notes-theme-label" data-notes-theme-label>Auto</span>
+      </button>
+      <div class="notes-account" data-notes-account></div>
+    </div>
+  </div>
+</header>
+<main class="notes-main" id="notesMain">
+  <section id="pageNotes" class="app-page notes-page" data-page="notes" tabindex="-1" aria-label="Zivo Notes studio"></section>
+</main>
+<footer class="notes-foot">
+  <div class="notes-foot-in">
+    <div class="notes-foot-brand">
+      <span class="notes-foot-lockup"><img src="/site/assets/favicon.svg" alt="" width="20" height="20"><span>zivo<i>.</i></span> <b>/</b> NOTES</span>
+      <p>Any source in. Handwritten notes and PDF out.</p>
+    </div>
+    <nav class="notes-foot-links" aria-label="Zivo Notes footer">
+      <a href="/notes/">Notes studio</a>
+      <a href="/mcq/">Zivo MCQ</a>
+      <a href="{{SITE_BASE}}/">Zivo</a>
+      <a href="{{SITE_BASE}}/privacy/">Privacy</a>
+      <a href="{{SITE_BASE}}/terms/">Terms</a>
+    </nav>
+    <span class="notes-foot-note">A study studio by Zivo</span>
+  </div>
+</footer>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="/features/eta_client.js"></script>
+<script src="/notes/assets/notes-surface.js"></script>
+<script src="/notes.js"></script>
+</body>
+</html>
