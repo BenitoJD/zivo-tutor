@@ -2646,3 +2646,28 @@ html[data-theme="dark"] #welcome .suggestion .sug-art { border-color: rgba(255, 
   #welcome .suggestion .sug-art { border-radius: 8px !important; }
   #welcome .suggestion > span:last-child { padding: 0 2px !important; }
 }
+
+/* The mobile tab bar joins the sliding pill host, but must stay fixed to the
+   viewport instead of inheriting the host's relative positioning. */
+@media (max-width: 768px) {
+  #zsMobileTabBar.zs-slide-host {
+    position: fixed !important;
+    width: auto !important;
+  }
+}
+
+/* Keep recap and side action rows inside narrow cards on phones. */
+@media (max-width: 640px) {
+  .pr-row-side {
+    flex: 1 1 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    justify-content: flex-start !important;
+    padding-left: 0 !important;
+  }
+  .pr-row-side .zivo-recap-actions {
+    flex: 1 1 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+}
