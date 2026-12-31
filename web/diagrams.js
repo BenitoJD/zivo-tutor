@@ -590,7 +590,7 @@
       return;
     }
     appendHeader(page, [
-      { label: 'New diagram', cls: 'pg-btn is-primary', id: 'dgNewDiagramBtn', onClick: newBlankDiagram },
+      { label: 'New diagram', cls: 'pg-btn', id: 'dgNewDiagramBtn', onClick: newBlankDiagram },
       { label: 'Refresh', cls: 'pg-btn', id: 'dgRefreshBtn', onClick: function () { if (!state.busy && !state.refine.busy) { state.error = ''; loadDiagramsPage(); } } }
     ]);
     var studio = elm('div', 'dg-studio');

@@ -6,17 +6,25 @@
   font-display: swap;
   src: url("/fonts/inter-latin-var.woff2") format("woff2");
 }
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/instrument-serif-italic.woff2") format("woff2");
+}
 :root {
   color-scheme: light dark;
   --fs-bg: #f6f5f0;
   --fs-card: #ffffff;
   --fs-ink: #172317;
   --fs-muted: #5d625a;
-  --fs-faint: #7b8077;
-  --fs-line: rgba(23, 35, 23, 0.09);
-  --fs-line-strong: rgba(23, 35, 23, 0.16);
+  --fs-faint: #676c62;
+  --fs-line: rgba(23, 35, 23, 0.10);
+  --fs-line-strong: rgba(23, 35, 23, 0.18);
   --fs-soft: #eeece7;
   --fs-blue: #c75f38;
+  --fs-blue-ink: #8d3f1f;
   --fs-blue-hover: #a8542c;
   --fs-blue-soft: #fbe3d9;
   --fs-blue-line: #efc6b5;
@@ -24,9 +32,9 @@
   --fs-err: #8d3f1f;
   --fs-err-bg: #fbe3d9;
   --fs-err-line: rgba(199, 95, 56, 0.35);
-  --fs-radius: 24px;
+  --fs-radius: 26px;
   --fs-font: "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --fs-serif: "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --fs-serif: "Instrument Serif", Georgia, serif;
   --fs-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) {
@@ -35,14 +43,15 @@
     --fs-card: #1a1d18;
     --fs-ink: #f2f1ea;
     --fs-muted: #a6a79d;
-    --fs-faint: #84867c;
+    --fs-faint: #9a9c91;
     --fs-line: rgba(255, 255, 255, 0.10);
     --fs-line-strong: rgba(255, 255, 255, 0.20);
     --fs-soft: #22261f;
     --fs-blue: #e07a4f;
-    --fs-blue-hover: #f0a07c;
-    --fs-blue-soft: #2b201b;
-    --fs-blue-line: #5c392b;
+    --fs-blue-ink: #f5b99b;
+    --fs-blue-hover: #ea8e66;
+    --fs-blue-soft: rgba(224, 122, 79, 0.14);
+    --fs-blue-line: rgba(224, 122, 79, 0.36);
     --fs-ok: #8ab86a;
     --fs-err: #f5b99b;
     --fs-err-bg: rgba(224, 122, 79, 0.14);
@@ -55,7 +64,7 @@ body.fs-page {
   margin: 0;
   min-height: 100vh;
   min-height: 100dvh;
-  background: var(--fs-bg);
+  background: radial-gradient(900px 420px at 50% -120px, var(--fs-blue-soft), transparent 70%), var(--fs-bg);
   color: var(--fs-ink);
   font-family: var(--fs-font);
   font-size: 16px;
@@ -125,21 +134,29 @@ body.fs-page {
 .fs-hero { padding: 8px 4px 0; }
 .fs-hero-small { padding-bottom: 4px; }
 .fs-kicker {
-  margin: 0 0 10px;
-  color: var(--fs-blue);
+  margin: 0 0 12px;
+  color: var(--fs-blue-ink);
   font-size: 11.5px;
-  font-weight: 800;
+  font-weight: 650;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 .fs-hero h1 {
-  margin: 0 0 12px;
-  font-family: var(--fs-serif);
-  font-size: clamp(2rem, 4.6vw, 3.2rem);
-  line-height: 1.05;
-  letter-spacing: -0.03em;
-  font-weight: 600;
+  margin: 0 0 14px;
+  font-family: var(--fs-font);
+  font-size: clamp(2.15rem, 4.9vw, 3.6rem);
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+  font-weight: 500;
   text-wrap: balance;
+}
+.fs-hero h1 em {
+  font-family: var(--fs-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.1em;
+  letter-spacing: -0.015em;
+  color: var(--fs-blue);
 }
 .fs-lead {
   margin: 0;
@@ -153,18 +170,19 @@ body.fs-page {
   background: var(--fs-card);
   border: 1px solid var(--fs-line);
   border-radius: var(--fs-radius);
-  padding: 22px;
+  padding: 26px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
+  box-shadow: 0 1px 2px rgba(23, 35, 23, 0.04), 0 24px 60px -32px rgba(23, 35, 23, 0.22);
 }
 .fs-card-title {
   margin: 0;
-  font-family: var(--fs-serif);
-  font-size: clamp(1.35rem, 2.2vw, 1.65rem);
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-  font-weight: 600;
+  font-family: var(--fs-font);
+  font-size: clamp(1.25rem, 2vw, 1.5rem);
+  line-height: 1.2;
+  letter-spacing: -0.028em;
+  font-weight: 550;
 }
 .fs-card-sub { margin: 0; color: var(--fs-muted); font-size: 14px; line-height: 1.55; }
 .fs-hint { margin: 0; color: var(--fs-muted); font-size: 12.5px; line-height: 1.5; }
@@ -174,17 +192,17 @@ body.fs-page {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 190px;
-  padding: 26px 18px;
+  gap: 8px;
+  min-height: 210px;
+  padding: 32px 20px;
   border: 1.5px dashed var(--fs-line-strong);
   border-radius: 20px;
   background: var(--fs-soft);
   text-align: center;
   cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
 }
-.fs-drop:hover { border-color: var(--fs-blue); background: var(--fs-blue-soft); }
+.fs-drop:hover { border-color: var(--fs-blue); background: var(--fs-blue-soft); transform: translateY(-1px); }
 .fs-drop.is-drag { border-color: var(--fs-blue); background: var(--fs-blue-soft); }
 .fs-drop-ico {
   width: 46px;
@@ -309,10 +327,15 @@ body.fs-page {
   white-space: nowrap;
 }
 .fs-btn:hover { border-color: var(--fs-blue); color: var(--fs-blue); text-decoration: none; }
-.fs-btn:disabled { opacity: 0.5; cursor: default; border-color: var(--fs-line); color: var(--fs-muted); }
-.fs-btn-primary { background: var(--fs-blue); border-color: var(--fs-blue); color: #ffffff; }
-.fs-btn-primary:hover { background: var(--fs-blue-hover); border-color: var(--fs-blue-hover); color: #ffffff; }
-.fs-btn-primary:disabled { background: var(--fs-soft); border-color: var(--fs-line); color: var(--fs-faint); }
+.fs-btn:active:not(:disabled) { transform: scale(0.985); }
+.fs-btn:disabled { opacity: 0.72; cursor: default; border-color: var(--fs-line-strong); color: var(--fs-muted); background: transparent; }
+.fs-btn-primary { background: #172317; border-color: #172317; color: #ffffff; }
+.fs-btn-primary:hover { background: #263426; border-color: #263426; color: #ffffff; }
+@media (prefers-color-scheme: dark) {
+  .fs-btn-primary { background: #f2f1ea; border-color: #f2f1ea; color: #172317; }
+  .fs-btn-primary:hover { background: #ffffff; border-color: #ffffff; color: #172317; }
+}
+.fs-btn-primary:disabled { background: var(--fs-soft); border-color: var(--fs-line-strong); color: var(--fs-muted); opacity: 0.78; }
 .fs-btn-small { min-height: 34px; padding: 6px 13px; font-size: 12.5px; }
 .fs-progress {
   height: 8px;

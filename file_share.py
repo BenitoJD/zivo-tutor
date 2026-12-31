@@ -697,7 +697,7 @@ _UPLOADER_PAGE = """<!doctype html>
 <main class="fs-main">
   <section class="fs-hero">
     <p class="fs-kicker">Anonymous file sharing</p>
-    <h1>Share files with a link that cleans up after itself.</h1>
+    <h1>Share files with a link that <em>cleans up after itself.</em></h1>
     <p class="fs-lead">Add any files, up to 1 GB total. No sign-in needed. You get one link that works for 2 hours, then the files are deleted automatically.</p>
   </section>
 

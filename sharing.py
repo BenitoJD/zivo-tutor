@@ -44,12 +44,12 @@ QUIZ_PACK_FORMAT = "zivo.quizpack"
 X_ROBOTS_TAG = "noindex, nofollow, noarchive"
 X_FRAME_OPTIONS_PUBLIC = "DENY"
 PUBLIC_CSP = (
-    "default-src 'none'; style-src 'unsafe-inline' 'self'; img-src data:; script-src 'none'; "
+    "default-src 'none'; style-src 'unsafe-inline' 'self'; font-src 'self'; img-src data:; script-src 'none'; "
     "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 )
 # Diagram wrapper pages embed /s/<token>/diagram in a same-origin iframe; scripts stay disabled.
 PUBLIC_CSP_FRAMED = (
-    "default-src 'none'; style-src 'unsafe-inline' 'self'; img-src data:; script-src 'none'; "
+    "default-src 'none'; style-src 'unsafe-inline' 'self'; font-src 'self'; img-src data:; script-src 'none'; "
     "frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 )
 DIAGRAM_IFRAME_CSP = (
@@ -1082,56 +1082,60 @@ def build_report_projection(conn, *, days: int = 30, goal_space_id: Optional[int
 # ---------------------------------------------------------------------------
 _SHARE_CSS = """
 @font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url("/fonts/inter-latin-var.woff2") format("woff2")}
-:root{color-scheme:light dark;--sh-bg:#f6f5f0;--sh-card:#ffffff;--sh-soft:#f7f6f2;--sh-ink:#172317;--sh-muted:#5d625a;--sh-faint:#7b8077;--sh-line:rgba(23,35,23,.10);--sh-line-soft:rgba(23,35,23,.06);--sh-clay:#c75f38;--sh-clay-ink:#8d3f1f;--sh-clay-soft:#fbe3d9;--sh-font:"Inter",ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-@media(prefers-color-scheme:dark){:root{--sh-bg:#111310;--sh-card:#1a1d18;--sh-soft:#22261f;--sh-ink:#f2f1ea;--sh-muted:#a6a79d;--sh-faint:#84867c;--sh-line:rgba(255,255,255,.10);--sh-line-soft:rgba(255,255,255,.06);--sh-clay:#e07a4f;--sh-clay-ink:#f5b99b;--sh-clay-soft:rgba(224,122,79,.16)}}
+@font-face{font-family:"Instrument Serif";font-style:italic;font-weight:400;font-display:swap;src:url("/fonts/instrument-serif-italic.woff2") format("woff2")}
+:root{color-scheme:light dark;--sh-bg:#f6f5f0;--sh-card:#ffffff;--sh-soft:#f2f1ec;--sh-ink:#172317;--sh-muted:#5d625a;--sh-faint:#676c62;--sh-line:rgba(23,35,23,.10);--sh-line-soft:rgba(23,35,23,.06);--sh-clay:#c75f38;--sh-clay-ink:#8d3f1f;--sh-clay-soft:#fbe3d9;--sh-font:"Inter",ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--sh-serif:"Instrument Serif",Georgia,serif}
+@media(prefers-color-scheme:dark){:root{--sh-bg:#111310;--sh-card:#1a1d18;--sh-soft:#22261f;--sh-ink:#f2f1ea;--sh-muted:#a6a79d;--sh-faint:#9a9c91;--sh-line:rgba(255,255,255,.10);--sh-line-soft:rgba(255,255,255,.06);--sh-clay:#e07a4f;--sh-clay-ink:#f5b99b;--sh-clay-soft:rgba(224,122,79,.16)}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--sh-bg);color:var(--sh-ink);font-family:var(--sh-font);line-height:1.58;-webkit-font-smoothing:antialiased}
 a{color:var(--sh-clay-ink);text-underline-offset:3px}
-.zsh-page{max-width:920px;margin:0 auto;padding:36px 24px 64px}
-.zsh-head{border-bottom:1px solid var(--sh-line);padding-bottom:18px;margin-bottom:22px}
-.zsh-kicker{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--sh-clay-ink);font-weight:700}
-h1{font-size:clamp(26px,4vw,36px);line-height:1.1;letter-spacing:-.035em;font-weight:560;margin:8px 0 10px;color:var(--sh-ink)}
-h2{font-size:18px;letter-spacing:-.02em;font-weight:600;margin:26px 0 10px;color:var(--sh-ink)}
+.zsh-page{max-width:900px;margin:0 auto;padding:42px 24px 72px}
+.zsh-head{border-bottom:1px solid var(--sh-line);padding-bottom:22px;margin-bottom:24px}
+.zsh-kicker{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--sh-clay-ink);font-weight:650}
+h1{font-size:clamp(28px,4.2vw,42px);line-height:1.06;letter-spacing:-.04em;font-weight:500;margin:10px 0 12px;color:var(--sh-ink);text-wrap:balance}
+h1 em{font-family:var(--sh-serif);font-style:italic;font-weight:400;font-size:1.08em;letter-spacing:-.01em;color:var(--sh-clay)}
+h2{font-size:18px;letter-spacing:-.022em;font-weight:600;margin:26px 0 10px;color:var(--sh-ink)}
 p{margin:8px 0}
-.zsh-muted{color:var(--sh-muted);font-size:13.5px}
-.zsh-chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
+.zsh-muted{color:var(--sh-muted);font-size:14.5px;line-height:1.55}
+.zsh-chips{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0}
 .zsh-chip{border:1px solid var(--sh-line);background:var(--sh-card);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:500;color:var(--sh-muted)}
-.zsh-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
-.zsh-card{border:1px solid var(--sh-line);border-radius:20px;background:var(--sh-card);padding:16px 18px}
-.zsh-card b{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--sh-faint);margin-bottom:6px}
-.zsh-big{font-size:24px;font-weight:650;letter-spacing:-.03em;color:var(--sh-ink);font-variant-numeric:tabular-nums}
+.zsh-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 18px}
+.zsh-card{border:1px solid var(--sh-line);border-radius:20px;background:var(--sh-card);padding:18px 20px}
+.zsh-card b{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--sh-faint);font-weight:600;margin-bottom:6px}
+.zsh-big{font-size:28px;font-weight:550;letter-spacing:-.04em;line-height:1.05;color:var(--sh-ink);font-variant-numeric:tabular-nums}
 .zsh-table-wrap{overflow-x:auto;border:1px solid var(--sh-line);border-radius:20px;background:var(--sh-card)}
 table{width:100%;border-collapse:collapse;font-size:13.5px}
-th,td{padding:10px 14px;border-bottom:1px solid var(--sh-line-soft);text-align:left;vertical-align:top}
+th,td{padding:11px 16px;border-bottom:1px solid var(--sh-line-soft);text-align:left;vertical-align:top}
 tr:last-child td{border-bottom:0}
-th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--sh-muted);background:var(--sh-soft)}
+th{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--sh-muted);background:var(--sh-soft)}
 td.zsh-num,th.zsh-num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 tr.zsh-selected td{background:var(--sh-clay-soft)}
-.zsh-note{border:1px solid var(--sh-line);border-radius:20px;background:var(--sh-card);padding:14px 18px;margin:12px 0;font-size:13.5px}
-.zsh-foot{margin-top:32px;border-top:1px solid var(--sh-line);padding-top:14px;color:var(--sh-faint);font-size:12.5px}
-.zsh-sheet{border:1px solid var(--sh-line);border-radius:26px;background:var(--sh-card);padding:28px 30px 34px;box-shadow:0 1px 2px rgba(23,35,23,.04),0 18px 42px -24px rgba(23,35,23,.12)}
-.zsh-paper-ruled{background:#fffdf7;color:#172317}
-.zsh-paper-grid{background:#fbfbf8;color:#172317}
-.zsh-paper-dotted{background:#fcfcfa;color:#172317}
-.zsh-paper-cornell{background:#fdfcf8;color:#172317}
-.zsh-paper-legal{background:#fffbe8;color:#172317}
+.zsh-note{border:1px solid var(--sh-line);border-radius:20px;background:var(--sh-card);padding:16px 20px;margin:12px 0;font-size:13.5px}
+.zsh-foot{margin-top:36px;border-top:1px solid var(--sh-line);padding-top:16px;color:var(--sh-faint);font-size:12.5px}
+.zsh-sheet{border:1px solid var(--sh-line);border-radius:26px;background:var(--sh-card);color:var(--sh-ink);padding:32px 34px 38px;box-shadow:0 1px 2px rgba(23,35,23,.04),0 24px 56px -28px rgba(23,35,23,.16)}
+.zsh-paper-ruled,.zsh-paper-grid,.zsh-paper-dotted,.zsh-paper-cornell,.zsh-paper-legal,.zsh-paper-two-column,.zsh-paper-kraft{--sh-ink:#172317;--sh-muted:#545952;--sh-faint:#676c62;--sh-line:rgba(23,35,23,.12);--sh-line-soft:rgba(23,35,23,.08);color:#172317;border-color:rgba(23,35,23,.14)}
+@media(prefers-color-scheme:dark){.zsh-paper-ruled,.zsh-paper-grid,.zsh-paper-dotted,.zsh-paper-cornell,.zsh-paper-legal,.zsh-paper-two-column,.zsh-paper-kraft{box-shadow:0 2px 6px rgba(0,0,0,.28),0 26px 60px -24px rgba(0,0,0,.62)}}
+.zsh-paper-ruled{background:#fffdf7}
+.zsh-paper-grid{background:#fbfbf8}
+.zsh-paper-dotted{background:#fcfcfa}
+.zsh-paper-cornell{background:#fdfcf8}
+.zsh-paper-legal{background:#fffbe8}
 .zsh-paper-blank{background:var(--sh-card)}
-.zsh-paper-two-column{background:#fcfcfa;color:#172317}
-.zsh-paper-kraft{background:#f6efe2;color:#172317}
-.zsh-sheet-head{border-bottom:1px solid var(--sh-line);padding-bottom:14px;margin-bottom:16px}
-.zsh-sheet-title{font-size:28px;font-weight:600;letter-spacing:-.035em;line-height:1.15;margin:0 0 6px}
-.zsh-sheet-sub{font-size:14.5px;color:var(--sh-muted);margin:0}
-.zsh-section{margin:20px 0 0;padding-top:14px;border-top:1px solid var(--sh-line-soft)}
+.zsh-paper-two-column{background:#fcfcfa}
+.zsh-paper-kraft{background:#f6efe2}
+.zsh-sheet-head{border-bottom:1px solid var(--sh-line);padding-bottom:16px;margin-bottom:20px}
+.zsh-sheet-title{font-size:clamp(24px,3.2vw,30px);font-weight:550;letter-spacing:-.035em;line-height:1.15;margin:0 0 6px;color:var(--sh-ink)}
+.zsh-sheet-sub{font-size:15px;line-height:1.55;color:var(--sh-muted);margin:0}
+.zsh-section{margin:22px 0 0;padding-top:16px;border-top:1px solid var(--sh-line-soft)}
 .zsh-section:first-of-type{border-top:0;padding-top:0}
-.zsh-section h2{font-size:16.5px;margin:0 0 8px}
-.zsh-points{margin:0;padding-left:20px}
-.zsh-points li{margin:5px 0}
+.zsh-section h2{font-size:17px;font-weight:600;letter-spacing:-.02em;margin:0 0 8px;color:var(--sh-ink)}
+.zsh-points{margin:0;padding-left:20px;color:var(--sh-ink)}
+.zsh-points li{margin:6px 0;font-size:15px;line-height:1.6}
 .zsh-diagram-bar{border-bottom:1px solid var(--sh-line);padding:14px 22px;background:var(--sh-card)}
-.zsh-diagram-title{font-size:18px;font-weight:600;letter-spacing:-.02em;margin:0}
+.zsh-diagram-title{font-size:18px;font-weight:600;letter-spacing:-.02em;margin:0;color:var(--sh-ink)}
 .zsh-diagram-frame{width:100%;height:calc(100vh - 88px);min-height:360px;background:var(--sh-card)}
 .zsh-diagram-frame iframe{display:block;width:100%;height:100%;border:0}
 .zsh-error{border:1px solid var(--sh-line);border-radius:20px;background:var(--sh-card);padding:20px}
-@media(max-width:640px){.zsh-page{padding:20px 14px 44px}.zsh-cards{grid-template-columns:1fr}.zsh-sheet{padding:20px 16px 24px;border-radius:20px}}
+@media(max-width:640px){.zsh-page{padding:22px 14px 48px}.zsh-cards{grid-template-columns:1fr}.zsh-sheet{padding:22px 18px 26px;border-radius:22px}}
 @media print{body{background:#ffffff;color:#172317}.zsh-page{max-width:none;padding:0}.zsh-sheet{box-shadow:none;border-color:#d8d6ce}}
 """
 
