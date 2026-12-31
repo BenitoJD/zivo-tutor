@@ -6,8 +6,10 @@
   if (window.ZivoMcqCoach && window.ZivoMcqCoach.__installed) return;
 
   var OPEN_KEY = 'zivo-mcq-coach';
-  var STORE_KEY = 'zivo-mcq-coach-v1';
+  var STORE_KEY = 'zivo-mcq-coach-v2';
+  var LEGACY_STORE_KEY = 'zivo-mcq-coach-v1';
   var MAX_STORE = 40;
+  var MAX_THREADS = 40;
   var MAX_HISTORY = 10;
   var MAX_CHARS = 1500;
   var SEND_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
@@ -31,6 +33,7 @@
     stick: true,
     ctx: null,
     ctxSig: '',
+    threadKey: '',
     started: false
   };
 
@@ -46,38 +49,96 @@
   function trimText(v) { return String(v === undefined || v === null ? '' : v).trim(); }
 
   // ── Storage ────────────────────────────────────────────────────────────
-  function loadStored() {
-    try {
-      var raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
-      var list = raw && Array.isArray(raw.messages) ? raw.messages : [];
-      var out = [];
-      list.forEach(function (m) {
-        if (!m || (m.role !== 'user' && m.role !== 'assistant')) return;
-        var content = trimText(m.content);
-        if (!content) return;
-        var row = { role: m.role, content: content.slice(0, 6000) };
-        if (m.role === 'user' && m.ctx) row.ctx = String(m.ctx).slice(0, 80);
-        if (m.role === 'assistant') {
-          row.fallback = !!m.fallback;
-          row.stopped = !!m.stopped;
+  // Every question owns its own chat thread, keyed by its catalog item id, so
+  // the coach never carries one question's transcript into the next. Returning
+  // to the same question restores its own history. The shelf keeps one desk
+  // thread. Legacy single-thread messages are moved to the open question only.
+  function threadKeyFor(c) {
+    if (c && c.active) {
+      var item = Number(c.item_id || 0);
+      if (item > 0) return 'q:item:' + item;
+      var sid = trimText(c.session_id);
+      var ord = c.ord === undefined || c.ord === null ? '' : String(c.ord);
+      if (sid) return 'q:' + sid + ':' + ord;
+      return 'q:' + (trimText(c.label) || 'question');
+    }
+    return 'desk';
+  }
+  function sanitizeMessages(list) {
+    var out = [];
+    (Array.isArray(list) ? list : []).forEach(function (m) {
+      if (!m || (m.role !== 'user' && m.role !== 'assistant')) return;
+      var content = trimText(m.content);
+      if (!content) return;
+      var row = { role: m.role, content: content.slice(0, 6000) };
+      if (m.role === 'user' && m.ctx) row.ctx = String(m.ctx).slice(0, 80);
+      if (m.role === 'assistant') {
+        row.fallback = !!m.fallback;
+        row.stopped = !!m.stopped;
+      }
+      out.push(row);
+    });
+    return out.slice(-MAX_STORE);
+  }
+  function readStore() {
+    var store = null;
+    try { store = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { store = null; }
+    if (!store || typeof store !== 'object' || !store.threads || typeof store.threads !== 'object' || Array.isArray(store.threads)) {
+      store = { v: 2, threads: {}, order: [] };
+      try {
+        var legacy = JSON.parse(localStorage.getItem(LEGACY_STORE_KEY) || 'null');
+        var legacyRows = sanitizeMessages(legacy && legacy.messages);
+        var ctx = readContext();
+        if (legacyRows.length && ctx && ctx.active) {
+          var legacyKey = threadKeyFor(ctx);
+          store.threads[legacyKey] = { messages: legacyRows, updated: Date.now() };
+          store.order = [legacyKey];
+          try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e1) {}
         }
-        out.push(row);
-      });
-      return out.slice(-MAX_STORE);
+        try { if (localStorage.getItem(LEGACY_STORE_KEY) !== null) localStorage.removeItem(LEGACY_STORE_KEY); } catch (e2) {}
+      } catch (e3) {}
+    }
+    if (!Array.isArray(store.order)) store.order = Object.keys(store.threads);
+    return store;
+  }
+  function loadThread(key) {
+    try {
+      if (!key) return [];
+      var store = readStore();
+      var entry = store.threads ? store.threads[key] : null;
+      return sanitizeMessages(entry && entry.messages);
     } catch (e) { return []; }
   }
   function saveStored() {
     try {
+      var key = state.threadKey || threadKeyFor(state.ctx || readContext());
+      if (!key) return;
       var list = [];
       state.messages.forEach(function (m) {
         if (!m || (m.role !== 'user' && m.role !== 'assistant')) return;
         if (m.pending || m.error || !trimText(m.content)) return;
         var row = { role: m.role, content: String(m.content).slice(0, 6000) };
-        if (m.role === 'user' && m.ctx) row.ctx = m.ctx;
+        if (m.role === 'user' && m.ctx) row.ctx = String(m.ctx).slice(0, 80);
         if (m.role === 'assistant') { row.fallback = !!m.fallback; row.stopped = !!m.stopped; }
         list.push(row);
       });
-      localStorage.setItem(STORE_KEY, JSON.stringify({ v: 1, messages: list.slice(-MAX_STORE) }));
+      var store = readStore();
+      var order = Array.isArray(store.order) ? store.order.slice() : [];
+      if (list.length) {
+        store.threads[key] = { messages: list.slice(-MAX_STORE), updated: Date.now() };
+        order = order.filter(function (k) { return k !== key; });
+        order.push(key);
+      } else {
+        delete store.threads[key];
+        order = order.filter(function (k) { return k !== key; });
+      }
+      while (order.length > MAX_THREADS) {
+        var stale = order.shift();
+        if (stale && stale !== key) delete store.threads[stale];
+      }
+      store.v = 2;
+      store.order = order;
+      localStorage.setItem(STORE_KEY, JSON.stringify(store));
     } catch (e) {}
   }
 
@@ -153,12 +214,7 @@
     }
     return ['Which exam should I start with?', 'How does no-repeat practice work?', 'What can you help me with?', 'Give me a 15-minute study plan'];
   }
-  function syncContext(force) {
-    var c = readContext();
-    var sig = ctxSignature(c);
-    if (!force && sig === state.ctxSig) return;
-    state.ctx = c;
-    state.ctxSig = sig;
+  function applyContextUi(c) {
     var ui = contextUi(c);
     if (els.ctxText) els.ctxText.textContent = ui.text;
     if (els.ctxTag) {
@@ -173,6 +229,57 @@
     if (els.input) els.input.placeholder = ui.placeholder;
     applyWelcomeCopy(c);
     renderStarterAreas();
+  }
+  function freezePendingForSwitch() {
+    clearRequestTimer();
+    var ctrl = state.abortCtrl;
+    state.abortCtrl = null;
+    if (ctrl) { try { ctrl.abort(); } catch (e) {} }
+    var msg = state.pendingMsg;
+    if (msg) {
+      if (msg._raf) { try { cancelAnimationFrame(msg._raf); } catch (e) {} msg._raf = 0; }
+      var partial = trimText(msg.content);
+      msg.pending = false;
+      msg.fallback = false;
+      delete msg._row;
+      delete msg._body;
+      delete msg._raf;
+      if (partial) {
+        msg.stopped = true;
+        if (state.messages.indexOf(msg) < 0) state.messages.push(msg);
+      }
+    }
+    state.pending = false;
+    state.pendingMsg = null;
+    state.lastFailedText = '';
+  }
+  function switchThread(prevKey, nextKey) {
+    if (state.pending || state.pendingMsg || state.abortCtrl) freezePendingForSwitch();
+    if (prevKey) saveStored();
+    state.threadKey = nextKey;
+    state.messages = loadThread(nextKey);
+    state.pending = false;
+    state.pendingMsg = null;
+    state.lastFailedText = '';
+    state.stick = true;
+    if (els.input) { els.input.value = ''; autoGrow(); }
+    renderThread();
+    updateComposer();
+    scrollBottom(true);
+  }
+  function syncContext(force) {
+    var c = readContext();
+    var sig = ctxSignature(c);
+    if (!force && sig === state.ctxSig) return;
+    var nextKey = threadKeyFor(c);
+    state.ctx = c;
+    state.ctxSig = sig;
+    if (state.threadKey && nextKey !== state.threadKey) {
+      switchThread(state.threadKey, nextKey);
+    } else if (!state.threadKey) {
+      state.threadKey = nextKey;
+    }
+    applyContextUi(c);
   }
 
   // ── Markdown (safe DOM subset) ─────────────────────────────────────────
@@ -802,27 +909,114 @@
     });
   }
 
-  // ── Open / hide ────────────────────────────────────────────────────────
+  // ── Open / hide / mobile popup sheet ───────────────────────────────────
+  function isCompact() { return window.innerWidth < 1100; }
+  function isSideSheet() {
+    return isCompact() && !!(window.matchMedia && window.matchMedia('(max-height: 540px) and (orientation: landscape)').matches);
+  }
+  function isChatOpen() { return document.body.classList.contains('mcq-chat-open'); }
+
+  function updateSizeControls() {
+    var tall = document.body.classList.contains('mcq-chat-tall');
+    if (els.sizeBtn) {
+      els.sizeBtn.setAttribute('aria-expanded', tall ? 'true' : 'false');
+      els.sizeBtn.setAttribute('aria-label', tall ? 'Collapse chat' : 'Expand chat');
+      els.sizeBtn.title = tall ? 'Collapse chat' : 'Expand chat';
+    }
+  }
+  function setTall(tall) {
+    var on = !!tall && isCompact() && !isSideSheet();
+    document.body.classList.toggle('mcq-chat-tall', on);
+    updateSizeControls();
+    if (on && els.thread) {
+      setTimeout(function () { scrollBottom(true); }, 310);
+    }
+  }
+  function syncBackgroundInert(on) {
+    var targets = [
+      document.getElementById('mcqMain'),
+      document.getElementById('prepRoom'),
+      document.querySelector('.mcq-top'),
+      document.querySelector('.mcq-foot'),
+      document.querySelector('.mcq-skip')
+    ];
+    targets.forEach(function (el) {
+      if (!el) return;
+      if (on) {
+        if (!el.hasAttribute('data-coach-inert')) {
+          el.setAttribute('data-coach-inert', '1');
+          el.setAttribute('inert', '');
+          el.inert = true;
+        }
+      } else if (el.hasAttribute('data-coach-inert')) {
+        el.removeAttribute('data-coach-inert');
+        el.removeAttribute('inert');
+        el.inert = false;
+      }
+    });
+  }
+  function syncCoachMode() {
+    if (!els.coach) return;
+    var compact = isCompact();
+    if (compact) {
+      els.coach.setAttribute('role', 'dialog');
+      if (isChatOpen()) els.coach.setAttribute('aria-modal', 'true');
+      else els.coach.removeAttribute('aria-modal');
+      if (isSideSheet()) {
+        document.body.classList.remove('mcq-chat-tall');
+        updateSizeControls();
+      }
+    } else {
+      els.coach.removeAttribute('role');
+      els.coach.removeAttribute('aria-modal');
+      document.body.classList.remove('mcq-chat-tall');
+      els.coach.style.transform = '';
+      if (els.scrim) els.scrim.style.opacity = '';
+      updateSizeControls();
+    }
+    syncBackgroundInert(compact && isChatOpen());
+  }
+
   function setChatOpen(open, persist, opts) {
     opts = opts || {};
     var body = document.body;
     var wasOpen = body.classList.contains('mcq-chat-open');
     if (!!open === wasOpen) {
       if (els.launcher) els.launcher.setAttribute('aria-expanded', open ? 'true' : 'false');
+      syncCoachMode();
       return;
     }
     body.classList.toggle('mcq-chat-open', !!open);
     body.classList.toggle('mcq-chat-closed', !open);
     document.documentElement.classList.toggle('mcq-chat-lock', !!open);
+    if (!open) {
+      body.classList.remove('mcq-chat-tall');
+      body.classList.remove('mcq-coach-dragging');
+      if (els.coach) {
+        els.coach.style.transform = '';
+        els.coach.style.opacity = '';
+      }
+      if (els.scrim) els.scrim.style.opacity = '';
+    }
     if (els.launcher) els.launcher.setAttribute('aria-expanded', open ? 'true' : 'false');
     if (persist) { try { localStorage.setItem(OPEN_KEY, open ? 'open' : 'closed'); } catch (e) {} }
+    var compact = isCompact();
+    syncCoachMode();
+    updateSizeControls();
     var interactive = opts.focus !== false;
     if (open) {
       syncContext(true);
       scrollBottom(true);
       autoGrow();
-      if (interactive && !wasOpen && els.input && window.innerWidth >= 1100) {
-        try { els.input.focus({ preventScroll: true }); } catch (e) {}
+      if (compact) {
+        requestAnimationFrame(function () { scrollBottom(true); });
+      }
+      if (interactive && !wasOpen) {
+        if (!compact && els.input) {
+          try { els.input.focus({ preventScroll: true }); } catch (e) {}
+        } else if (compact && els.coach) {
+          try { els.coach.focus({ preventScroll: true }); } catch (e) {}
+        }
       }
     } else if (interactive && wasOpen) {
       var focusTarget = document.body.classList.contains('prep-immersive') ? $('prepAskBtn') : els.launcher;
@@ -832,10 +1026,104 @@
     }
   }
   function onBreakpointChange(e) {
+    syncCoachMode();
     var saved = '';
     try { saved = localStorage.getItem(OPEN_KEY) || ''; } catch (err) {}
     if (saved === 'open' || saved === 'closed') return;
     setChatOpen(!!(e && e.matches), false, { focus: false });
+  }
+
+  // Drag the mobile popup sheet down to dismiss, or flick it up to expand.
+  function bindSheetDrag() {
+    var grab = els.grab;
+    if (!grab || !els.coach) return;
+    var drag = { active: false, id: null, startY: 0, startX: 0, dy: 0, t0: 0, moved: false, suppressClick: false };
+    grab.addEventListener('pointerdown', function (e) {
+      if (!isCompact() || isSideSheet() || !isChatOpen()) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      drag.active = true; drag.id = e.pointerId;
+      drag.startY = e.clientY; drag.startX = e.clientX;
+      drag.dy = 0; drag.t0 = Date.now(); drag.moved = false;
+      grab.classList.add('is-dragging');
+      document.body.classList.add('mcq-coach-dragging');
+      try { grab.setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault();
+    });
+    grab.addEventListener('pointermove', function (e) {
+      if (!drag.active || e.pointerId !== drag.id) return;
+      var dy = e.clientY - drag.startY;
+      var dx = e.clientX - drag.startX;
+      if (!drag.moved && (Math.abs(dy) > 6 || Math.abs(dx) > 6)) drag.moved = true;
+      drag.dy = dy;
+      var ty = dy < 0 ? dy * 0.35 : dy;
+      els.coach.style.transform = 'translate3d(0,' + ty.toFixed(1) + 'px,0)';
+      if (els.scrim) els.scrim.style.opacity = String(Math.max(0.18, 1 - Math.max(0, dy) / 360));
+      if (e.cancelable) e.preventDefault();
+    });
+    function endDrag(e) {
+      if (!drag.active || (e && e.pointerId !== undefined && e.pointerId !== drag.id)) return;
+      drag.active = false;
+      grab.classList.remove('is-dragging');
+      document.body.classList.remove('mcq-coach-dragging');
+      els.coach.style.transform = '';
+      if (els.scrim) els.scrim.style.opacity = '';
+      var dy = drag.dy;
+      var dt = Math.max(1, Date.now() - drag.t0);
+      var fast = Math.abs(dy) / dt > 0.55;
+      var tall = document.body.classList.contains('mcq-chat-tall');
+      if (drag.moved) {
+        drag.suppressClick = true;
+        setTimeout(function () { drag.suppressClick = false; }, 80);
+        if (dy > 88 || (fast && dy > 32)) {
+          setChatOpen(false, true);
+        } else if (dy < -34 && !tall) {
+          setTall(true);
+        } else if (tall && dy > 46) {
+          setTall(false);
+        }
+      } else if (dt < 550) {
+        drag.suppressClick = true;
+        setTimeout(function () { drag.suppressClick = false; }, 80);
+        setTall(!tall);
+      }
+      drag.dy = 0;
+      drag.moved = false;
+    }
+    grab.addEventListener('pointerup', endDrag);
+    grab.addEventListener('pointercancel', endDrag);
+    grab.addEventListener('lostpointercapture', function () { if (drag.active) endDrag(); });
+    grab.addEventListener('click', function () {
+      if (drag.suppressClick) { drag.suppressClick = false; return; }
+      if (!isCompact() || isSideSheet()) return;
+      setTall(!document.body.classList.contains('mcq-chat-tall'));
+    });
+  }
+
+  function onCoachKeydown(e) {
+    if (!isChatOpen() || !isCompact()) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      setChatOpen(false, true);
+      return;
+    }
+    if (e.key !== 'Tab' || !els.coach) return;
+    var items = Array.prototype.filter.call(
+      els.coach.querySelectorAll('button:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'),
+      function (el) { return el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden'; }
+    );
+    if (!items.length) return;
+    var first = items[0];
+    var last = items[items.length - 1];
+    var active = document.activeElement;
+    if (e.shiftKey) {
+      if (active === first || active === els.coach || !els.coach.contains(active)) {
+        e.preventDefault();
+        last.focus();
+      }
+    } else if (active === last || !els.coach.contains(active)) {
+      e.preventDefault();
+      first.focus();
+    }
   }
   function newChat() {
     if (state.pending) stopActive();
@@ -862,6 +1150,8 @@
     els.form = $('coachForm');
     els.send = $('coachSendBtn');
     els.hide = $('coachHideBtn');
+    els.sizeBtn = $('coachSizeBtn');
+    els.grab = $('coachGrab');
     els.newBtn = $('coachNewBtn');
     els.launcher = $('coachLauncher');
     els.scrim = $('coachScrim');
@@ -870,7 +1160,11 @@
     els.ctxTag = $('coachContextTag');
     if (!els.coach || !els.thread || !els.input || !els.form) return;
 
-    state.messages = loadStored();
+    var initialCtx = readContext();
+    state.ctx = initialCtx;
+    state.ctxSig = ctxSignature(initialCtx);
+    state.threadKey = threadKeyFor(initialCtx);
+    state.messages = loadThread(state.threadKey);
     // Normalize the initial open/closed classes (inline body script usually set them).
     if (!document.body.classList.contains('mcq-chat-open') && !document.body.classList.contains('mcq-chat-closed')) {
       var savedOpen = 'open';
@@ -882,7 +1176,7 @@
     document.documentElement.classList.toggle('mcq-chat-lock', document.body.classList.contains('mcq-chat-open'));
     if (els.launcher) els.launcher.setAttribute('aria-expanded', document.body.classList.contains('mcq-chat-open') ? 'true' : 'false');
 
-    syncContext(true);
+    applyContextUi(initialCtx);
     renderThread();
     updateComposer();
     autoGrow();
@@ -892,8 +1186,16 @@
     if (els.launcher) els.launcher.addEventListener('click', function () { setChatOpen(true, true); });
     if (els.scrim) els.scrim.addEventListener('click', function () { setChatOpen(false, true); });
     if (els.newBtn) els.newBtn.addEventListener('click', newChat);
+    if (els.sizeBtn) els.sizeBtn.addEventListener('click', function () {
+      if (!isCompact() || isSideSheet()) return;
+      setTall(!document.body.classList.contains('mcq-chat-tall'));
+    });
+    bindSheetDrag();
+    document.addEventListener('keydown', onCoachKeydown);
+    syncCoachMode();
+    updateSizeControls();
 
-    // Give the rail or the overlay to match the width on rotation and resize,
+    // Give the rail or the popup sheet the right mode on rotation and resize,
     // unless the learner has already chosen open or closed for themselves.
     if (window.matchMedia) {
       var mq = window.matchMedia('(min-width: 1100px)');
@@ -901,6 +1203,9 @@
       else if (mq.addListener) mq.addListener(onBreakpointChange);
       window.addEventListener('orientationchange', function () {
         setTimeout(function () { onBreakpointChange({ matches: window.innerWidth >= 1100 }); }, 80);
+      });
+      window.addEventListener('resize', function () {
+        syncCoachMode();
       });
     }
 
@@ -921,6 +1226,7 @@
     els.thread.addEventListener('scroll', function () {
       state.stick = (els.thread.scrollHeight - els.thread.scrollTop - els.thread.clientHeight) < 130;
     }, { passive: true });
+    window.addEventListener('zivo:coach-context', function () { syncContext(false); });
 
     setInterval(function () { syncContext(false); }, 280);
   }
@@ -931,6 +1237,8 @@
       return {
         pending: !!state.pending,
         open: document.body.classList.contains('mcq-chat-open'),
+        expanded: document.body.classList.contains('mcq-chat-tall'),
+        threadKey: state.threadKey || '',
         context: state.ctx ? {
           active: !!state.ctx.active, qno: state.ctx.qno || '', topic: state.ctx.topic || '',
           label: state.ctx.label || '', solved: !!state.ctx.solved, correct: state.ctx.correct

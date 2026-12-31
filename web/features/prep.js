@@ -108,6 +108,10 @@
   }
   function currentPage() { return (document.body && document.body.dataset && document.body.dataset.page) || 'tutor'; }
   function isStandalone() { return !!(document.body && document.body.dataset && document.body.dataset.surface === 'mcq'); }
+  function notifyCoachContext() {
+    // Let the Ask Zivo rail swap to the new question's own thread at once.
+    try { window.dispatchEvent(new Event('zivo:coach-context')); } catch (e) {}
+  }
   function clearNode(node) { while (node && node.firstChild) node.removeChild(node.firstChild); }
 
   // ── Prepare page: chooser / exam / search ───────────────────────────────
@@ -832,6 +836,7 @@
     state.qcard = null;
     state.checkingEl = null;
     try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+    notifyCoachContext();
     if (!skipReload) {
       if (currentPage() === 'prepare') {
         state.view = 'home'; state.exam = null;
@@ -891,6 +896,7 @@
     state.roomEls.sheet.hidden = true;
     state.roomEls.endBtn.style.display = '';
     state.roomLoading = true;
+    notifyCoachContext();
     var token = ++state.startToken;
     showRoomLoading('Preparing questions…');
     state.roomEls.chip.textContent = 'Preparing…';
@@ -921,6 +927,7 @@
     state.roomEls.sheet.hidden = true;
     state.roomEls.endBtn.style.display = '';
     state.roomLoading = true;
+    notifyCoachContext();
     var token = ++state.startToken;
     showRoomLoading('Resuming your session…');
     api('/sessions/' + encodeURIComponent(sid) + '/current').then(function (res) {
@@ -1036,6 +1043,7 @@
     state.shownAt = Date.now();
     state.feedbackEl = null;
     state.checkingEl = null;
+    notifyCoachContext();
     var q = state.current;
     var stage = state.roomEls.stage;
     clearNode(stage);
@@ -1154,6 +1162,7 @@
   }
 
   function applyFeedback(data) {
+    notifyCoachContext();
     var els = state.optEls || [];
     for (var i = 0; i < els.length; i++) {
       var el = els[i];
@@ -1282,6 +1291,7 @@
     state.feedbackEl = null;
     state.answerHintEl = null;
     state.roomEls.endBtn.style.display = '';
+    notifyCoachContext();
     var stage = state.roomEls.stage;
     clearNode(stage);
     var card = mk('div', 'prep-choice-card');
@@ -1352,6 +1362,7 @@
     state.answerHintEl = null;
     state.roomEls.endBtn.style.display = 'none';
     state.roomEls.meta.textContent = '';
+    notifyCoachContext();
     var stage = state.roomEls.stage;
     clearNode(stage);
     var wrap = mk('div', 'prep-summary');

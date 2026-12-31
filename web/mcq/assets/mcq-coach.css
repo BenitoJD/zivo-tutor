@@ -4,6 +4,7 @@
 
 .mcq-coach-scrim { display: none; }
 .mcq-coach-launcher { display: none; }
+.coach-grab, .coach-sizebtn { display: none; }
 
 .mcq-coach {
   flex: 0 0 var(--mcq-chat-w, 368px);
@@ -99,10 +100,11 @@ html[data-theme="dark"] .mcq-coach-launcher-text i { color: rgba(17, 17, 17, .56
 .coach-ghostbtn:hover { color: var(--ink, #111); background: var(--surface-2, #eeecea); }
 .coach-hidebtn { color: var(--ink, #111); border-color: var(--rule, rgba(17, 17, 17, .09)); background: var(--surface-2, #eeecea); }
 .coach-hidebtn:hover { border-color: var(--rule-strong, rgba(17, 17, 17, .17)); background: var(--surface, #fff); }
-.coach-ghostbtn:focus-visible, .coach-hidebtn:focus-visible, .coach-chip:focus-visible, .coach-send:focus-visible,
+.coach-ghostbtn:focus-visible, .coach-hidebtn:focus-visible, .coach-sizebtn:focus-visible, .coach-chip:focus-visible, .coach-send:focus-visible,
 .coach-copy:focus-visible, .coach-notice-btn:focus-visible, .mcq-coach-launcher:focus-visible {
   outline: 2px solid var(--clay, #c75f38); outline-offset: 2px;
 }
+.mcq-coach:focus { outline: none; }
 
 /* Grounded context strip: a soft pill under the header */
 .coach-context {
@@ -288,48 +290,152 @@ html[data-theme="dark"] .coach-send { background: #f2f1ea; color: #111; }
   .coach-thread { padding-left: 13px; padding-right: 13px; }
   .coach-welcome h2 { font-size: 23px; }
 }
+@keyframes coach-sheet-in {
+  from { opacity: 0; transform: translate3d(0, 26px, 0) scale(.975); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes coach-side-in {
+  from { opacity: 0; transform: translate3d(22px, 0, 0) scale(.975); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes coach-scrim-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Phones and tablets: Ask Zivo becomes a floating popup sheet instead of a
+   full-screen takeover so the live MCQ stays visible above it. The question
+   stays readable through the light veil at the top of the scrim. */
 @media (max-width: 1099px) {
   html.mcq-chat-lock, html.mcq-chat-lock body,
   body.mcq-chat-open { overflow: hidden; }
   body.mcq-chat-open .mcq-coach-scrim {
     display: block !important; position: fixed; inset: 0; z-index: 244;
-    background: var(--coach-scrim, rgba(18, 13, 8, .46)); border: 0;
-    -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+    background: linear-gradient(180deg, rgba(18, 13, 8, 0) 0%, rgba(18, 13, 8, .13) 36%, rgba(18, 13, 8, .44) 100%);
+    border: 0;
+    animation: coach-scrim-in .22s ease both;
   }
-  .mcq-coach {
-    position: fixed; top: 0; right: 0; bottom: 0; left: auto;
-    width: min(430px, 100vw); height: 100vh; height: 100dvh;
-    z-index: 245; border-left: 0; align-self: auto;
-    box-shadow: -24px 0 60px rgba(17, 17, 17, .22);
+  html[data-theme="dark"] body.mcq-chat-open .mcq-coach-scrim {
+    background: linear-gradient(180deg, rgba(0, 0, 0, .04) 0%, rgba(0, 0, 0, .3) 40%, rgba(0, 0, 0, .62) 100%);
   }
-  body.prep-immersive .mcq-coach { width: min(430px, 100vw); }
+  body .mcq-coach,
+  body.prep-immersive .mcq-coach {
+    position: fixed; top: auto; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); left: 8px;
+    width: min(560px, calc(100vw - 16px)); height: min(64dvh, 580px); max-height: calc(100dvh - 84px);
+    min-height: 300px; margin: 0 auto; align-self: auto;
+    z-index: 245; border-left: 0;
+    border-radius: 26px;
+    box-shadow: 0 0 0 1px rgba(17, 17, 17, .08), 0 30px 80px rgba(17, 17, 17, .3), 0 2px 10px rgba(17, 17, 17, .1);
+    animation: coach-sheet-in .3s cubic-bezier(.2, .8, .2, 1) both;
+    transition: height .3s cubic-bezier(.2, .75, .25, 1), transform .3s cubic-bezier(.2, .75, .25, 1), opacity .2s ease;
+    transform-origin: 50% 100%;
+    will-change: transform, height;
+  }
+  html[data-theme="dark"] body .mcq-coach,
+  html[data-theme="dark"] body.prep-immersive .mcq-coach {
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, .09), 0 30px 80px rgba(0, 0, 0, .58);
+  }
+  body.mcq-chat-tall .mcq-coach,
+  body.mcq-chat-tall.prep-immersive .mcq-coach {
+    height: min(92dvh, calc(100dvh - 12px));
+    max-height: calc(100dvh - 12px);
+  }
+  body.mcq-coach-dragging .mcq-coach { transition: none; }
+  body.prep-immersive .mcq-coach { width: min(560px, calc(100vw - 16px)); }
   body.mcq-chat-open .prep-room { right: 0; }
+
+  .coach-grab {
+    flex: none; display: flex; align-items: center; justify-content: center;
+    width: 100%; height: 24px; padding: 12px 0 6px; margin: 0;
+    border: 0; background: var(--surface, #fff); color: inherit;
+    cursor: grab; touch-action: none; -webkit-tap-highlight-color: transparent;
+  }
+  .coach-grab span {
+    display: block; width: 40px; height: 4px; border-radius: 999px;
+    background: var(--rule-strong, rgba(17, 17, 17, .17));
+    transition: width .18s ease, background-color .18s ease;
+  }
+  .coach-grab:hover span { width: 46px; background: var(--muted, #5f5f59); }
+  .coach-grab.is-dragging { cursor: grabbing; }
+  .coach-grab.is-dragging span { width: 52px; background: var(--ink, #111); }
+  .coach-sizebtn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 36px; height: 36px; padding: 0;
+    border: 1px solid var(--rule, rgba(17, 17, 17, .09)); border-radius: 50%;
+    background: transparent; color: var(--muted, #5f5f59); cursor: pointer;
+    transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .coach-sizebtn svg {
+    width: 15px; height: 15px; display: block;
+    transition: transform .24s cubic-bezier(.2, .75, .25, 1);
+  }
+  .coach-sizebtn:hover { color: var(--ink, #111); background: var(--surface-2, #eeecea); }
+  body.mcq-chat-tall .coach-sizebtn svg { transform: rotate(180deg); }
+
+  .coach-head { min-height: 50px; padding: 0 8px 0 14px; }
+  .coach-head-actions { gap: 4px; }
+  .coach-ghostbtn, .coach-hidebtn { height: 36px; padding: 0 10px; }
+  .coach-context { margin: 8px 10px 0; min-height: 34px; padding: 6px 10px; font-size: 10px; }
+  .coach-thread { padding: 12px 12px 6px; gap: 12px; }
+  .coach-suggest { padding: 8px 10px; gap: 5px; }
+  .coach-compose {
+    max-width: calc(100% - 20px); margin: 0 10px 8px; padding: 8px 8px 6px 12px; border-radius: 20px;
+  }
+  .coach-input { font-size: 16px; }
+  .coach-send { width: 40px; height: 40px; }
+  .coach-footnote { padding: 0 12px 10px; font-size: 10px; }
+  .coach-welcome { padding: 4px 2px 2px; gap: 7px; }
+  .coach-welcome h2 { font-size: 22px; }
+  .coach-welcome-text { font-size: 12px; }
+  .coach-keyhint { display: none; }
   .mcq-coach-launcher {
     right: calc(14px + env(safe-area-inset-right, 0px));
     bottom: calc(14px + env(safe-area-inset-bottom, 0px));
   }
-  .coach-head { min-height: 56px; }
-  .coach-ghostbtn, .coach-hidebtn { height: 38px; padding: 0 11px; }
-  .coach-send { width: 42px; height: 42px; }
-  .coach-input { font-size: 16px; }
-  .coach-footnote { padding-bottom: 14px; }
 }
+
+/* Short landscape phones: dock the same popup on the right like a floating
+   card so the question stays readable on the left. */
+@media (max-width: 1099px) and (max-height: 540px) and (orientation: landscape) {
+  body .mcq-coach,
+  body.prep-immersive .mcq-coach,
+  body.mcq-chat-tall .mcq-coach,
+  body.mcq-chat-tall.prep-immersive .mcq-coach {
+    top: calc(8px + env(safe-area-inset-top, 0px));
+    right: calc(8px + env(safe-area-inset-right, 0px));
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    left: auto; margin: 0;
+    width: min(430px, calc(100vw - 16px));
+    height: auto; max-height: none; min-height: 0;
+    border-radius: 22px;
+    animation: coach-side-in .26s cubic-bezier(.2, .8, .2, 1) both;
+  }
+  .coach-welcome { padding-top: 0; gap: 6px; }
+  .coach-welcome h2 { font-size: 19px; }
+  .coach-welcome-text { font-size: 11.5px; line-height: 1.42; }
+  .coach-welcome-note { margin-top: 4px; padding-top: 7px; font-size: 10.5px; }
+  .coach-compose { padding-top: 6px; padding-bottom: 5px; gap: 3px; }
+  .coach-send { width: 34px; height: 34px; }
+  .coach-grab, .coach-sizebtn { display: none !important; }
+  .coach-head { min-height: 48px; }
+  .coach-thread { padding: 10px 12px 4px; }
+  .coach-footnote { display: none; }
+}
+
 @media (max-width: 480px) {
-  .mcq-coach { width: 100vw; }
-  body.prep-immersive .mcq-coach { width: 100vw; }
-  .coach-thread { padding: 14px 14px 6px; }
-  .coach-suggest { padding: 8px 14px; }
-  .coach-compose { max-width: calc(100% - 20px); margin: 0 10px 8px; }
-  .coach-footnote { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
-  .coach-keyhint { display: none; }
-  .coach-welcome h2 { font-size: 24px; }
+  .coach-thread { padding: 10px 12px 6px; }
+  .coach-suggest { padding: 8px 10px; }
+  .coach-compose { margin: 0 10px 7px; }
+  .coach-footnote { padding-bottom: 10px; }
+  .coach-welcome h2 { font-size: 21px; }
   .mcq-coach-launcher { min-height: 50px; padding: 6px 14px 6px 6px; }
   .mcq-coach-launcher-ico { width: 36px; height: 36px; }
 }
 @media (max-width: 370px) {
   .coach-head-name { display: none; }
   .coach-ghostbtn span { display: none; }
-  .coach-ghostbtn { width: 38px; padding: 0; }
+  .coach-ghostbtn { width: 36px; padding: 0; }
+  .coach-sizebtn { width: 34px; height: 34px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mcq-coach *, .mcq-coach *::before, .mcq-coach *::after, .mcq-coach-launcher * { transition: none !important; animation: none !important; }

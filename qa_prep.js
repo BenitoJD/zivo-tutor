@@ -70,7 +70,7 @@ print('{"clean":true}')
     await goto('/?page=today&qa=prep0');
     ok = await waitFor("document.body.dataset.page === 'today' && !!document.getElementById('todayStartSessionBtn')", 9000) && ok;
     await pause(900);
-    await ev("localStorage.setItem('zivo-theme', 'light'); localStorage.removeItem('zivo-mcq-coach'); localStorage.removeItem('zivo-mcq-coach-v1')");
+    await ev("localStorage.setItem('zivo-theme', 'light'); localStorage.removeItem('zivo-mcq-coach'); localStorage.removeItem('zivo-mcq-coach-v1'); localStorage.removeItem('zivo-mcq-coach-v2')");
     const todayInfo = await ev("({ label: (document.getElementById('todayStartSessionBtn').querySelector('span') || document.getElementById('todayStartSessionBtn')).textContent, page: document.body.dataset.page, prep: typeof window.ZivoPrep, hasPreparePage: !!document.getElementById('pagePrepare'), navPrepare: !!document.querySelector('[data-page-link=\"prepare\"]'), pages: (window.ZivoPages && ZivoPages.pages) || [] })");
     check('Today keeps the MCQ CTA while the workspace no longer embeds or loads MCQ prep as a tool (no ZivoPrep, no page, no nav entry, no prep code)',
       ok && todayInfo.page === 'today' && todayInfo.prep === 'undefined' && /Start MCQs/.test(todayInfo.label) &&
@@ -468,6 +468,11 @@ print('{"clean":true}')
     const nextQ = await waitFor("!document.getElementById('prepFeedback') && !!document.getElementById('prepStem') && document.getElementById('prepStem').textContent !== " + JSON.stringify(stem0) + " && ZivoPrep.state().feedback === null", 7000);
     await pause(150);
     const stem1 = await ev("document.getElementById('prepStem').textContent");
+    const nextThread = await ev("({ key: ZivoMcqCoach.state().threadKey, msgs: ZivoMcqCoach.state().messages.length, rows: document.querySelectorAll('#coachThread .coach-msg').length, welcome: !!document.getElementById('coachWelcome'), ctxText: document.getElementById('coachContextText').textContent, threadText: document.getElementById('coachThread').textContent, stored: Object.keys((JSON.parse(localStorage.getItem('zivo-mcq-coach-v2') || '{}').threads) || {}) })");
+    check('Advancing to Q.02 opens a fresh Ask Zivo thread with no Q.01 messages while Q.01 history stays stored for when that question returns',
+      nextQ && nextThread.msgs === 0 && nextThread.rows === 0 && nextThread.welcome && /^Grounded in Q\.02 · /.test(nextThread.ctxText || '') &&
+      !/Give me a hint, not the answer yet/i.test(nextThread.threadText || '') && nextThread.key && nextThread.stored.length >= 1 && nextThread.stored.indexOf(nextThread.key) < 0,
+      JSON.stringify(nextThread));
     await ev("window.dispatchEvent(new KeyboardEvent('keydown', { key: '2', bubbles: true }))");
     const fb2 = await waitFor("!!document.getElementById('prepFeedback') && ZivoPrep.state().feedback !== null", 7000);
     const kbInfo = await ev("({ chosen: ZivoPrep.state().feedback.chosen_index, correct: ZivoPrep.state().feedback.correct, next: !!document.getElementById('prepNextBtn'), queue: ZivoPrep.state().queueLength })");
@@ -509,11 +514,11 @@ print('{"clean":true}')
     const resumeMeta = await ev("({ cards: [...document.querySelectorAll('#prepResumeList .prep-session-card')].map(x => x.textContent.replace(/\\s+/g, ' ').trim()), hasContinue: !!document.querySelector('#prepResumeList .prep-session-card button') })");
     check('After a full page reload at /mcq/ the active session is still there as a resume card with 2 answered',
       afterReload && resumeMeta.hasContinue && resumeMeta.cards.some(t => /2 answered/.test(t)), JSON.stringify({ afterReload, resumeMeta }));
-    const coachPersist = await ev("({ msgs: ZivoMcqCoach.state().messages.length, rows: document.querySelectorAll('#coachThread .coach-msg').length, open: ZivoMcqCoach.state().open, ctxText: document.getElementById('coachContextText').textContent, coachDisplay: getComputedStyle(document.getElementById('mcqCoach')).display, sw: document.documentElement.scrollWidth, iw: innerWidth })");
-    check('The Ask Zivo thread persists across a full page reload beside the resume card, chat still open and back in shelf context',
-      afterReload && coachPersist.msgs >= 4 && coachPersist.rows === coachPersist.msgs && coachPersist.open &&
-      coachPersist.coachDisplay === 'flex' && coachPersist.ctxText === 'Ask about the shelf or how this desk works' &&
-      coachPersist.sw <= coachPersist.iw + 1,
+    const coachPersist = await ev("({ msgs: ZivoMcqCoach.state().messages.length, rows: document.querySelectorAll('#coachThread .coach-msg').length, welcome: !!document.getElementById('coachWelcome'), key: ZivoMcqCoach.state().threadKey, open: ZivoMcqCoach.state().open, ctxText: document.getElementById('coachContextText').textContent, coachDisplay: getComputedStyle(document.getElementById('mcqCoach')).display, stored: Object.keys((JSON.parse(localStorage.getItem('zivo-mcq-coach-v2') || '{}').threads) || {}), sw: document.documentElement.scrollWidth, iw: innerWidth })");
+    check('After a full page reload the shelf keeps its own empty Ask Zivo thread, separate from the stored question chats beside the resume card',
+      afterReload && coachPersist.msgs === 0 && coachPersist.rows === 0 && coachPersist.welcome && coachPersist.key === 'desk' &&
+      coachPersist.open && coachPersist.coachDisplay === 'flex' && coachPersist.ctxText === 'Ask about the shelf or how this desk works' &&
+      coachPersist.stored.length >= 1 && coachPersist.stored.indexOf('desk') < 0 && coachPersist.sw <= coachPersist.iw + 1,
       JSON.stringify(coachPersist));
     await ev("document.querySelector('#prepResumeList .prep-session-card button').click()");
     const resumed = await waitFor("ZivoPrep.state().roomOpen && !document.getElementById('prepRoom').hidden && !!document.getElementById('prepStem') && ZivoPrep.state().session && ZivoPrep.state().session.answered === 2", 9000);
@@ -614,20 +619,78 @@ print('{"clean":true}')
       JSON.stringify({ mobileChatClosed, mobileHome }));
     await ev("document.getElementById('coachLauncher').click()");
     await pause(350);
-    const mobileChatOpen = await ev("({ open: ZivoMcqCoach.state().open, cls: document.body.className, coach: getComputedStyle(document.getElementById('mcqCoach')).display, rect: document.getElementById('mcqCoach').getBoundingClientRect().toJSON(), scrim: getComputedStyle(document.getElementById('coachScrim')).display, hide: !!document.getElementById('coachHideBtn'), msgs: ZivoMcqCoach.state().messages.length, rows: document.querySelectorAll('#coachThread .coach-msg').length, sw: document.documentElement.scrollWidth, iw: innerWidth, launcher: getComputedStyle(document.getElementById('coachLauncher')).display })");
-    check('Mobile 390px: the Ask Zivo pill opens a full-width overlay chat with the persisted thread, scrim and Hide button, without horizontal overflow',
+    const mobileChatOpen = await ev(`(() => {
+      const coach = document.getElementById('mcqCoach');
+      const cs = getComputedStyle(coach);
+      const cr = coach.getBoundingClientRect();
+      const comp = coach.querySelector('.coach-compose').getBoundingClientRect();
+      return {
+        open: ZivoMcqCoach.state().open, cls: document.body.className, coach: cs.display, rect: cr.toJSON(),
+        scrim: getComputedStyle(document.getElementById('coachScrim')).display, hide: !!document.getElementById('coachHideBtn'),
+        grab: getComputedStyle(document.getElementById('coachGrab')).display, size: getComputedStyle(document.getElementById('coachSizeBtn')).display,
+        radius: parseFloat(cs.borderTopLeftRadius), shadow: cs.boxShadow,
+        compL: Math.round(comp.left), compR: Math.round(comp.right), compT: Math.round(comp.top),
+        msgs: ZivoMcqCoach.state().messages.length, rows: document.querySelectorAll('#coachThread .coach-msg').length,
+        sw: document.documentElement.scrollWidth, iw: innerWidth, ih: innerHeight,
+        launcher: getComputedStyle(document.getElementById('coachLauncher')).display
+      };
+    })()`);
+    check('Mobile 390px: the Ask Zivo pill opens a rounded floating popup sheet over the lower screen, leaving the shelf visible above it, with the thread area, scrim, drag grab, expand and Hide controls and no horizontal overflow',
       mobileChatOpen.open && mobileChatOpen.cls.indexOf('mcq-chat-open') >= 0 && mobileChatOpen.coach === 'flex' &&
-      Math.abs(mobileChatOpen.rect.left) <= 1 && Math.abs(mobileChatOpen.rect.width - mobileChatOpen.iw) <= 1 && mobileChatOpen.rect.height >= 600 &&
-      mobileChatOpen.scrim === 'block' && mobileChatOpen.hide && mobileChatOpen.msgs >= 4 && mobileChatOpen.rows === mobileChatOpen.msgs &&
+      Math.round(mobileChatOpen.rect.left) === 8 && Math.round(mobileChatOpen.rect.right) === mobileChatOpen.iw - 8 &&
+      Math.round(mobileChatOpen.rect.width) === mobileChatOpen.iw - 16 &&
+      mobileChatOpen.rect.height >= 300 && mobileChatOpen.rect.height <= mobileChatOpen.ih * 0.7 &&
+      mobileChatOpen.rect.top >= 200 && mobileChatOpen.rect.bottom <= mobileChatOpen.ih - 4 &&
+      mobileChatOpen.scrim === 'block' && mobileChatOpen.hide && mobileChatOpen.grab === 'flex' && mobileChatOpen.size === 'flex' &&
+      mobileChatOpen.radius >= 20 && mobileChatOpen.shadow !== 'none' &&
+      mobileChatOpen.compL >= mobileChatOpen.rect.left + 8 && mobileChatOpen.compR <= mobileChatOpen.rect.right - 8 && mobileChatOpen.compT < mobileChatOpen.rect.bottom &&
+      mobileChatOpen.msgs === 0 && mobileChatOpen.rows === 0 &&
       mobileChatOpen.sw <= mobileChatOpen.iw + 1 && mobileChatOpen.launcher === 'none',
       JSON.stringify(mobileChatOpen));
     await shot('17_mcq_chat_mobile');
+    await ev("document.getElementById('coachSizeBtn').click()");
+    await pause(420);
+    const mobileChatTall = await ev(`(() => {
+      const r = document.getElementById('mcqCoach').getBoundingClientRect();
+      const btn = document.getElementById('coachSizeBtn');
+      return { expanded: ZivoMcqCoach.state().expanded, cls: document.body.className, top: Math.round(r.top), bottom: Math.round(r.bottom), h: Math.round(r.height), ih: innerHeight, aria: btn.getAttribute('aria-label'), ariaExpanded: btn.getAttribute('aria-expanded') };
+    })()`);
+    await ev("document.getElementById('coachSizeBtn').click()");
+    await pause(420);
+    const mobileChatBack = await ev("(() => { const r = document.getElementById('mcqCoach').getBoundingClientRect(); return { expanded: ZivoMcqCoach.state().expanded, h: Math.round(r.height), cls: document.body.className }; })()");
+    check('Mobile 390px: the popup expand control grows the sheet to a tall view while keeping a slim rim of the page visible, then shrinks it back to the split view',
+      mobileChatTall.expanded && mobileChatTall.cls.indexOf('mcq-chat-tall') >= 0 &&
+      mobileChatTall.top >= 8 && mobileChatTall.top < mobileChatOpen.rect.top - 80 && mobileChatTall.h > mobileChatOpen.rect.height + 120 &&
+      mobileChatTall.aria === 'Collapse chat' && mobileChatTall.ariaExpanded === 'true' &&
+      !mobileChatBack.expanded && mobileChatBack.cls.indexOf('mcq-chat-tall') < 0 && Math.abs(mobileChatBack.h - mobileChatOpen.rect.height) <= 8,
+      JSON.stringify({ mobileChatTall, mobileChatBack }));
     await ev("document.getElementById('coachHideBtn').click()");
     await pause(300);
     const mobileChatClosed2 = await ev("({ open: ZivoMcqCoach.state().open, coach: getComputedStyle(document.getElementById('mcqCoach')).display, launcher: getComputedStyle(document.getElementById('coachLauncher')).display, scrim: getComputedStyle(document.getElementById('coachScrim')).display })");
-    check('Mobile Hide collapses the overlay back to the floating Ask Zivo pill',
+    check('Mobile Hide collapses the popup back to the floating Ask Zivo pill',
       !mobileChatClosed2.open && mobileChatClosed2.coach === 'none' && /flex/.test(mobileChatClosed2.launcher || '') && mobileChatClosed2.scrim === 'none',
       JSON.stringify(mobileChatClosed2));
+    await ev("document.getElementById('coachLauncher').click()");
+    await pause(420);
+    await ev(`(() => {
+      const grab = document.getElementById('coachGrab');
+      const r = grab.getBoundingClientRect();
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      function fire(type, cy, buttons) {
+        grab.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 9, pointerType: 'touch', isPrimary: true, clientX: x, clientY: cy, button: 0, buttons: buttons }));
+      }
+      fire('pointerdown', y, 1);
+      fire('pointermove', y + 40, 1);
+      fire('pointermove', y + 130, 1);
+      fire('pointerup', y + 130, 0);
+      return true;
+    })()`);
+    await pause(360);
+    const mobileChatDragged = await ev("({ open: ZivoMcqCoach.state().open, coach: getComputedStyle(document.getElementById('mcqCoach')).display, launcher: getComputedStyle(document.getElementById('coachLauncher')).display, scrim: getComputedStyle(document.getElementById('coachScrim')).display, cls: document.body.className })");
+    check('Mobile 390px: dragging the popup grab handle down dismisses the sheet and restores the floating Ask Zivo pill',
+      !mobileChatDragged.open && mobileChatDragged.coach === 'none' && /flex/.test(mobileChatDragged.launcher || '') &&
+      mobileChatDragged.scrim === 'none' && mobileChatDragged.cls.indexOf('mcq-chat-closed') >= 0,
+      JSON.stringify(mobileChatDragged));
     // Studio theme audit while the home surface and product chrome are visible.
     const themeHome = await ev(`(() => {
       const pick = (sel) => document.querySelector(sel);
@@ -720,7 +783,7 @@ with history_db._raw_connect('public') as conn:
         conn.execute("TRUNCATE TABLE prep_item_history, prep_session_items, prep_sessions, prep_reports RESTART IDENTITY CASCADE")
 print('responsive reset')
 `.trim());
-    await ev("try { localStorage.removeItem('zivo-mcq-coach'); localStorage.removeItem('zivo-mcq-coach-v1'); } catch (e) {}");
+    await ev("try { localStorage.removeItem('zivo-mcq-coach'); localStorage.removeItem('zivo-mcq-coach-v1'); localStorage.removeItem('zivo-mcq-coach-v2'); } catch (e) {}");
     await c.viewport(1440, 900, false, 1);
     await goto('/mcq/?qa=responsive');
     const respReady = await waitFor("document.readyState === 'complete' && typeof ZivoPrep === 'object' && document.body.dataset.page === 'prepare' && !!document.getElementById('prepHome') && typeof ZivoMcqCoach === 'object'", 10000);
@@ -798,16 +861,18 @@ print('responsive reset')
         cr: { l: Math.round(cr.left), r: Math.round(cr.right), t: Math.round(cr.top), b: Math.round(cr.bottom), w: Math.round(cr.width) },
         compL: Math.round(comp.left), compR: Math.round(comp.right), sendR: Math.round(send.right), compMid: Math.round(comp.left + comp.width / 2),
         scrim: getComputedStyle(document.getElementById('coachScrim')).display, font: parseFloat(getComputedStyle(inp).fontSize),
+        grab: getComputedStyle(document.getElementById('coachGrab')).display, size: getComputedStyle(document.getElementById('coachSizeBtn')).display,
         overflow: getComputedStyle(document.body).overflow, sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, ih: window.innerHeight
       };
     })()`);
-    check('Responsive 320px shelf: the rail auto-collapses to one floating Ask Zivo pill inside the viewport, and opening it fills the screen with a symmetric composer, 16px input and the send control on the right',
+    check('Responsive 320px shelf: the rail auto-collapses to one floating Ask Zivo pill inside the viewport, and opening it shows a rounded popup sheet that leaves the shelf visible above, with a symmetric composer, 16px input and the send control on the right',
       respShelf320.open === false && respShelf320.coach === 'none' && respShelf320.launcher !== 'none' &&
       respShelf320.lr.l >= 0 && respShelf320.lr.r <= respShelf320.iw && respShelf320.lr.b <= 568 && respShelf320.lr.h >= 44 &&
       respShelf320.sw <= respShelf320.cw + 1 && respShelf320.stored === null && respShelf320.exams >= 12 &&
-      respOverlay320.open && respOverlay320.display === 'flex' && respOverlay320.cr.l === 0 && respOverlay320.cr.r === 320 &&
-      respOverlay320.cr.t === 0 && respOverlay320.cr.b >= 568 && respOverlay320.scrim === 'block' &&
-      respOverlay320.compL === 10 && respOverlay320.cr.r - respOverlay320.compR === 10 && respOverlay320.sendR > respOverlay320.compMid &&
+      respOverlay320.open && respOverlay320.display === 'flex' && respOverlay320.cr.l === 8 && respOverlay320.cr.r === 312 &&
+      respOverlay320.cr.w === 304 && respOverlay320.cr.t >= 140 && respOverlay320.cr.b <= respOverlay320.ih - 4 &&
+      respOverlay320.scrim === 'block' && respOverlay320.grab === 'flex' && respOverlay320.size === 'flex' &&
+      respOverlay320.compL === 18 && respOverlay320.cr.r - respOverlay320.compR === 10 && respOverlay320.sendR > respOverlay320.compMid &&
       respOverlay320.font >= 16 && respOverlay320.overflow === 'hidden' && respOverlay320.sw <= respOverlay320.cw + 1,
       JSON.stringify({ respShelf320, respOverlay320 }));
     await ev("document.getElementById('coachHideBtn').click()");
@@ -889,18 +954,21 @@ print('responsive reset')
         open: ZivoMcqCoach.state().open, display: getComputedStyle(coach).display,
         l: Math.round(cr.left), r: Math.round(cr.right), w: Math.round(cr.width), t: Math.round(cr.top), b: Math.round(cr.bottom), ih: window.innerHeight,
         scrim: getComputedStyle(document.getElementById('coachScrim')).display, compR: Math.round(comp.right),
+        grab: getComputedStyle(document.getElementById('coachGrab')).display, size: getComputedStyle(document.getElementById('coachSizeBtn')).display,
+        radius: parseFloat(getComputedStyle(coach).borderTopLeftRadius),
         ctx: document.getElementById('coachContextText').textContent, tag: document.getElementById('coachContextTag').textContent,
         font: parseFloat(getComputedStyle(document.getElementById('coachInput')).fontSize),
         sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth
       };
     })()`);
-    check('Responsive 844x390 landscape phone: the answer-notes Next button is a pinned full-width bar inside the viewport, the topbar drops the answered meta line, and Ask Zivo opens a right-aligned 430px sheet grounded on the live question',
+    check('Responsive 844x390 landscape phone: the answer-notes Next button is a pinned full-width bar inside the viewport, the topbar drops the answered meta line, and Ask Zivo opens a right-docked 430px floating popup card with an 8px rim so the question stays visible on the left',
       respFb844.nextB <= respFb844.ih + 2 && Math.abs(respFb844.nextW - respFb844.rowW) <= 8 && respFb844.meta === 'none' &&
       respFb844.sw <= respFb844.cw + 1 &&
       respOverlay844.open && respOverlay844.display === 'flex' && respOverlay844.w === 430 &&
-      respOverlay844.l === respOverlay844.cw - 430 && respOverlay844.r === respOverlay844.cw &&
-      respOverlay844.t === 0 && respOverlay844.b >= respOverlay844.ih && respOverlay844.scrim === 'block' &&
-      respOverlay844.compR <= respOverlay844.r + 1 && /^Grounded in Q\./.test(respOverlay844.ctx || '') && /^(Correct|Review)$/.test(respOverlay844.tag || '') &&
+      respOverlay844.l === respOverlay844.cw - 438 && respOverlay844.r === respOverlay844.cw - 8 &&
+      respOverlay844.t === 8 && respOverlay844.b === respOverlay844.ih - 8 && respOverlay844.scrim === 'block' &&
+      respOverlay844.grab === 'none' && respOverlay844.size === 'none' && respOverlay844.radius >= 20 &&
+      respOverlay844.compR <= respOverlay844.r - 8 && /^Grounded in Q\./.test(respOverlay844.ctx || '') && /^(Correct|Review)$/.test(respOverlay844.tag || '') &&
       respOverlay844.font >= 16 && respOverlay844.sw <= respOverlay844.cw + 1,
       JSON.stringify({ respFb844, respOverlay844 }));
     await ev("document.getElementById('coachHideBtn').click()");
@@ -939,20 +1007,21 @@ print('responsive reset')
       const send = document.getElementById('coachSendBtn').getBoundingClientRect();
       return {
         open: ZivoMcqCoach.state().open, display: getComputedStyle(coach).display,
-        l: Math.round(cr.left), r: Math.round(cr.right), w: Math.round(cr.width),
+        l: Math.round(cr.left), r: Math.round(cr.right), w: Math.round(cr.width), t: Math.round(cr.top), b: Math.round(cr.bottom), ih: innerHeight,
         compL: Math.round(comp.left), compR: Math.round(comp.right), sendR: Math.round(send.right), compMid: Math.round(comp.left + comp.width / 2),
         font: parseFloat(getComputedStyle(document.getElementById('coachInput')).fontSize),
         ctx: document.getElementById('coachContextText').textContent, tag: document.getElementById('coachContextTag').textContent,
         sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth
       };
     })()`);
-    check('Responsive 280px phone: the room brand yields so the topic chip stays unclipped, Ask Zivo and End remain 44px controls, the stacked question head keeps the full topic and Next reachable, and the full-width chat keeps symmetric margins with the send control on the right',
+    check('Responsive 280px phone: the room brand yields so the topic chip stays unclipped, Ask Zivo and End remain 44px controls, the stacked question head keeps the full topic and Next reachable, and the popup sheet stays inside an 8px side rim with symmetric composer margins and the send control on the right',
       respRoom280.brand === 'none' && respRoom280.chipW >= 110 && !respRoom280.chipOver &&
       respRoom280.askH >= 44 && respRoom280.endH >= 44 && respRoom280.stacked && respRoom280.qmetaW > 0 && !respRoom280.qmetaOver &&
       respRoom280.nextB <= respRoom280.ih + 2 && respRoom280.nextH >= 44 && !respRoom280.mainOver &&
       respRoom280.sw <= respRoom280.cw + 1 && respRoom280.roomSw <= respRoom280.cw + 1 &&
-      respOverlay280.open && respOverlay280.display === 'flex' && respOverlay280.l === 0 && respOverlay280.r === 280 && respOverlay280.w === 280 &&
-      respOverlay280.compL === 10 && respOverlay280.cw - respOverlay280.compR === 10 && respOverlay280.sendR > respOverlay280.compMid &&
+      respOverlay280.open && respOverlay280.display === 'flex' && respOverlay280.l === 8 && respOverlay280.r === 272 && respOverlay280.w === 264 &&
+      respOverlay280.t >= 150 && respOverlay280.b <= respOverlay280.ih - 4 &&
+      respOverlay280.compL === 18 && respOverlay280.r - respOverlay280.compR === 10 && respOverlay280.sendR > respOverlay280.compMid &&
       respOverlay280.font >= 16 && /^Grounded in Q\./.test(respOverlay280.ctx || '') && /^(Correct|Review)$/.test(respOverlay280.tag || '') &&
       respOverlay280.sw <= respOverlay280.cw + 1,
       JSON.stringify({ respRoom280, respOverlay280 }));

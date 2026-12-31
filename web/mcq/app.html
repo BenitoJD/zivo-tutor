@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f3f3f3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111310" media="(prefers-color-scheme: dark)">
@@ -78,7 +78,8 @@
   <main class="mcq-main" id="mcqMain">
     <section id="pagePrepare" class="app-page mcq-page" data-page="prepare" tabindex="-1" aria-label="Zivo MCQ practice"></section>
   </main>
-  <aside class="mcq-coach" id="mcqCoach" aria-label="Ask Zivo, your MCQ coach" data-mcq-coach>
+  <aside class="mcq-coach" id="mcqCoach" aria-label="Ask Zivo, your MCQ coach" data-mcq-coach tabindex="-1">
+    <button class="coach-grab" type="button" id="coachGrab" tabindex="-1" aria-hidden="true" title="Drag down to close, tap to resize"><span></span></button>
     <header class="coach-head">
       <div class="coach-head-brand">
         <span class="coach-wordmark">zivo<i>.</i></span>
@@ -88,6 +89,9 @@
         <button class="coach-ghostbtn" type="button" id="coachNewBtn" title="Start a new chat" aria-label="Start a new chat">
           <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
           <span>New</span>
+        </button>
+        <button class="coach-sizebtn" type="button" id="coachSizeBtn" title="Expand chat" aria-label="Expand chat" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 14.5 12 9l5.5 5.5"/></svg>
         </button>
         <button class="coach-hidebtn" type="button" id="coachHideBtn" title="Hide chat" aria-label="Hide Ask Zivo chat" aria-controls="mcqCoach">
           <span>Hide</span>
