@@ -24,8 +24,8 @@ DEFAULT_PER_TICK = 16
 
 _COARSE_RE = (
     r"source|passage|textbook|reference|chapter|extract|excerpt|article|document|"
-    r"according to|as stated|given above|table above|table below|data given|"
-    r"following passage|figure|diagram|the book|reply"
+    r"chunk|material|notes|reading|author|according to|as stated|given above|"
+    r"table above|table below|data given|following passage|figure|diagram|the book|reply"
 )
 
 
