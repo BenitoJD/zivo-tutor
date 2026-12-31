@@ -2,6 +2,14 @@
    Warm studio chrome around the practice desk: soft grey canvas, floating notch
    brand, glass pill nav, rounded white surfaces and a dark rounded footer. */
 
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/inter-latin-var.woff2') format('woff2');
+}
+
 *, *::before, *::after { box-sizing: border-box; }
 html { background: #f3f3f3; }
 html[data-theme="dark"] { background: #111310; color-scheme: dark; }

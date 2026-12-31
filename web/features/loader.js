@@ -52,8 +52,8 @@
     target.appendChild(s);
   }
   // The static simple_study.css in <head> paints the new shell on first paint.
-  // Move it to the end of the cascade (and add it if a page omitted it) so it
-  // still wins over every feature stylesheet once the loader finishes.
+  // Move it and studio_theme.css to the end of the cascade so the unified
+  // warm studio theme wins over every feature stylesheet once loaded.
   var studyCss = document.querySelector('link[rel="stylesheet"][href="/features/simple_study.css"]');
   if (!studyCss) {
     studyCss = document.createElement('link');
@@ -61,4 +61,11 @@
     studyCss.href = '/features/simple_study.css';
   }
   target.appendChild(studyCss);
+  var studioCss = document.querySelector('link[rel="stylesheet"][href="/features/studio_theme.css"]');
+  if (!studioCss) {
+    studioCss = document.createElement('link');
+    studioCss.rel = 'stylesheet';
+    studioCss.href = '/features/studio_theme.css';
+  }
+  target.appendChild(studioCss);
 })();

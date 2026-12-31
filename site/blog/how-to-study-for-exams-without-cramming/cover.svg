@@ -7,7 +7,7 @@
     <radialGradient id="orb" cx="0.34" cy="0.28" r="0.78">
       <stop offset="0" stop-color="#fff4ec"/>
       <stop offset="0.28" stop-color="#ffb38f"/>
-      <stop offset="0.72" stop-color="#d8a23f"/>
+      <stop offset="0.72" stop-color="#b68834"/>
       <stop offset="1" stop-color="#b53518"/>
     </radialGradient>
     <linearGradient id="linefade" x1="0" y1="0" x2="1" y2="1">
@@ -24,12 +24,12 @@
   <g opacity="0.55">
     <circle cx="945" cy="290" r="218" fill="none" stroke="url(#linefade)" stroke-width="1.5"/>
     <circle cx="945" cy="290" r="147" fill="url(#orb)"/>
-    <ellipse cx="945" cy="290" rx="218" ry="54" fill="none" stroke="#d8a23f" stroke-width="1.4" opacity="0.7" transform="rotate(-12 945 290)"/>
+    <ellipse cx="945" cy="290" rx="218" ry="54" fill="none" stroke="#b68834" stroke-width="1.4" opacity="0.7" transform="rotate(-12 945 290)"/>
     <ellipse cx="945" cy="290" rx="218" ry="110" fill="none" stroke="#f4f2ee" stroke-width="1" opacity="0.16" transform="rotate(26 945 290)"/>
     <circle cx="1164" cy="408" r="4" fill="#f4f2ee" opacity="0.42"/><circle cx="951" cy="449" r="4" fill="#f4f2ee" opacity="0.16"/><circle cx="817" cy="452" r="4" fill="#f4f2ee" opacity="0.24"/><circle cx="737" cy="319" r="4" fill="#f4f2ee" opacity="0.16"/><circle cx="723" cy="397" r="3" fill="#f4f2ee" opacity="0.42"/><circle cx="666" cy="282" r="5" fill="#f4f2ee" opacity="0.24"/><circle cx="687" cy="199" r="2" fill="#f4f2ee" opacity="0.16"/><circle cx="978" cy="107" r="3" fill="#f4f2ee" opacity="0.24"/><circle cx="1091" cy="157" r="4" fill="#f4f2ee" opacity="0.24"/><circle cx="1127" cy="219" r="4" fill="#f4f2ee" opacity="0.32"/><circle cx="1171" cy="347" r="3" fill="#f4f2ee" opacity="0.32"/>
   </g>
   <text x="88" y="148" class="cv-kicker">EXAM PREP</text>
-  <circle cx="72" cy="141" r="4" fill="#d8a23f"/>
+  <circle cx="72" cy="141" r="4" fill="#b68834"/>
   <g>
     <text x="88" y="327" class="cv-title">How to Study for Exams</text><text x="88" y="390" class="cv-title">Without Cramming: A</text><text x="88" y="453" class="cv-title">7-Day Plan</text>
   </g>

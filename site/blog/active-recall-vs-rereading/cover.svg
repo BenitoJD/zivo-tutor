@@ -7,7 +7,7 @@
     <radialGradient id="orb" cx="0.34" cy="0.28" r="0.78">
       <stop offset="0" stop-color="#fff4ec"/>
       <stop offset="0.28" stop-color="#ffb38f"/>
-      <stop offset="0.72" stop-color="#fb5b34"/>
+      <stop offset="0.72" stop-color="#c75f38"/>
       <stop offset="1" stop-color="#b53518"/>
     </radialGradient>
     <linearGradient id="linefade" x1="0" y1="0" x2="1" y2="1">
@@ -24,12 +24,12 @@
   <g opacity="0.55">
     <circle cx="951" cy="321" r="198" fill="none" stroke="url(#linefade)" stroke-width="1.5"/>
     <circle cx="951" cy="321" r="147" fill="url(#orb)"/>
-    <ellipse cx="951" cy="321" rx="198" ry="54" fill="none" stroke="#fb5b34" stroke-width="1.4" opacity="0.7" transform="rotate(-67 951 321)"/>
+    <ellipse cx="951" cy="321" rx="198" ry="54" fill="none" stroke="#c75f38" stroke-width="1.4" opacity="0.7" transform="rotate(-67 951 321)"/>
     <ellipse cx="951" cy="321" rx="198" ry="110" fill="none" stroke="#f4f2ee" stroke-width="1" opacity="0.16" transform="rotate(-29 951 321)"/>
     <circle cx="1068" cy="464" r="4" fill="#f4f2ee" opacity="0.42"/><circle cx="958" cy="480" r="4" fill="#f4f2ee" opacity="0.32"/><circle cx="952" cy="507" r="4" fill="#f4f2ee" opacity="0.16"/><circle cx="737" cy="324" r="4" fill="#f4f2ee" opacity="0.42"/><circle cx="746" cy="347" r="4" fill="#f4f2ee" opacity="0.16"/><circle cx="727" cy="271" r="3" fill="#f4f2ee" opacity="0.32"/><circle cx="998" cy="163" r="4" fill="#f4f2ee" opacity="0.42"/><circle cx="1040" cy="174" r="3" fill="#f4f2ee" opacity="0.32"/><circle cx="1083" cy="206" r="4" fill="#f4f2ee" opacity="0.42"/><circle cx="1128" cy="221" r="4" fill="#f4f2ee" opacity="0.16"/><circle cx="1164" cy="284" r="3" fill="#f4f2ee" opacity="0.16"/>
   </g>
   <text x="88" y="148" class="cv-kicker">LEARNING SCIENCE</text>
-  <circle cx="72" cy="141" r="4" fill="#fb5b34"/>
+  <circle cx="72" cy="141" r="4" fill="#c75f38"/>
   <g>
     <text x="88" y="295" class="cv-title">Active Recall vs</text><text x="88" y="358" class="cv-title">Rereading: Why Testing</text><text x="88" y="421" class="cv-title">Yourself Beats</text><text x="88" y="484" class="cv-title">Highlighting</text>
   </g>

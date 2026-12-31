@@ -57,42 +57,42 @@ CATEGORIES: Tuple[Dict[str, str], ...] = (
         "name": "Learning Science",
         "blurb": "How memory, attention and retrieval actually work, translated into study moves you can use today.",
         "cta_prompt": "Quiz me on one topic I am studying and show me what to review next",
-        "accent": "#fb5b34",
+        "accent": "#c75f38",
     },
     {
         "slug": "study-systems",
         "name": "Study Systems",
         "blurb": "Notes, flashcards, schedules and routines that survive a busy week.",
         "cta_prompt": "Turn one topic I am studying into a short study plan and quick check",
-        "accent": "#f19a52",
+        "accent": "#d47f45",
     },
     {
         "slug": "exam-prep",
         "name": "Exam Prep",
         "blurb": "Plans and practice habits for tests, revision weeks and the night before.",
         "cta_prompt": "Quiz me on one topic I am studying and explain the answers I miss",
-        "accent": "#d8a23f",
+        "accent": "#b68834",
     },
     {
         "slug": "ai-learning",
         "name": "AI & Learning",
         "blurb": "Using AI tutors and study tools with clear eyes, honest limits and good habits.",
         "cta_prompt": "Explain one topic I am studying clearly, then quiz me on it",
-        "accent": "#6aa6f2",
+        "accent": "#558fa8",
     },
     {
         "slug": "edtech",
         "name": "Education Technology",
         "blurb": "AI tutors, classroom tools, online learning and the evidence behind education technology.",
         "cta_prompt": "Explain one topic I am studying clearly, then quiz me on it",
-        "accent": "#6b9af5",
+        "accent": "#4a7a35",
     },
     {
         "slug": "zivo-guides",
         "name": "Zivo Guides",
         "blurb": "Practical ways to study with Zivo's workspace, from uploads to review reminders.",
         "cta_prompt": "Explain one topic I am studying clearly",
-        "accent": "#f37f61",
+        "accent": "#c75f38",
     },
 )
 CATEGORY_BY_SLUG = {c["slug"]: c for c in CATEGORIES}
@@ -819,8 +819,8 @@ def _head(*, title: str, description: str, canonical_path: str, og_type: str = "
 <meta name="application-name" content="Zivo">
 <meta name="author" content="Zivo Learning Team">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f4f2ee" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#14181f" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3f3f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111310" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="%s">
 <link rel="icon" href="%sassets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="%sassets/favicon.ico" sizes="any">
@@ -891,7 +891,7 @@ def render_cover_svg(post: Dict[str, Any]) -> str:
     """Deterministic 1200x630 editorial SVG cover for one post."""
     title = str(post.get("title") or "")
     category = category_for(post.get("category") or "")
-    accent = category.get("accent") or "#fb5b34"
+    accent = category.get("accent") or "#c75f38"
     seed = int(hashlib.sha256(str(post.get("slug") or title).encode("utf-8")).hexdigest()[:10], 16)
     rng = random.Random(seed)
     font_size = 54

@@ -11,8 +11,8 @@
     "standalone",
     "browser"
   ],
-  "background_color": "#ffffff",
-  "theme_color": "#0d0d0d",
+  "background_color": "#f3f3f3",
+  "theme_color": "#172317",
   "lang": "en",
   "dir": "ltr",
   "categories": [

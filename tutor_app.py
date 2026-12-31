@@ -3557,6 +3557,26 @@ class H(BaseHTTPRequestHandler):
                 self._send(404, {'ok':False,'error':'not found'}); return True
             ctype = 'image/svg+xml' if name.endswith('.svg') else ('image/x-icon' if name.endswith('.ico') else 'image/png')
             self._serve_web_file(icon, ctype, cache='public, max-age=3600'); return True
+        if path.startswith('/fonts/'):
+            name = unquote(path[len('/fonts/'):])
+            if not re.fullmatch(r'[A-Za-z0-9_.-]{1,64}\.(?:woff2|woff)', name):
+                self._send(404, {'ok':False,'error':'not found'}); return True
+            font_path = (ROOT / 'web' / 'fonts' / name).resolve()
+            root_fonts = (ROOT / 'web' / 'fonts').resolve()
+            if root_fonts not in font_path.parents or not font_path.is_file():
+                self._send(404, {'ok':False,'error':'not found'}); return True
+            ctype = 'font/woff2' if name.endswith('.woff2') else 'font/woff'
+            self._serve_web_file(font_path, ctype, cache='public, max-age=604800'); return True
+        if path.startswith('/studio/'):
+            name = unquote(path[len('/studio/'):])
+            if not re.fullmatch(r'[A-Za-z0-9_.-]{1,64}\.(?:webp|png|jpg|jpeg)', name):
+                self._send(404, {'ok':False,'error':'not found'}); return True
+            img_path = (ROOT / 'web' / 'studio' / name).resolve()
+            root_studio = (ROOT / 'web' / 'studio').resolve()
+            if root_studio not in img_path.parents or not img_path.is_file():
+                self._send(404, {'ok':False,'error':'not found'}); return True
+            ctype = 'image/webp' if name.endswith('.webp') else ('image/png' if name.endswith('.png') else 'image/jpeg')
+            self._serve_web_file(img_path, ctype, cache='public, max-age=86400'); return True
         if path.startswith('/vendor/katex/'):
             rel = unquote(path[len('/vendor/katex/'):])
             if '\x00' in rel or '\\' in rel:
@@ -6040,7 +6060,8 @@ class H(BaseHTTPRequestHandler):
         if path in ('/mcq', '/mcq/', '/prep', '/prep/') or path.startswith('/mcq/assets/'):
             return True
         if path.startswith('/features/') or path.startswith('/site/') or path.startswith('/locales/') \
-                or path.startswith('/icons/') or path.startswith('/vendor/katex/') or path.startswith('/vendor/neutts/'):
+                or path.startswith('/icons/') or path.startswith('/fonts/') or path.startswith('/studio/') \
+                or path.startswith('/vendor/katex/') or path.startswith('/vendor/neutts/'):
             return True
         if path == '/api/tinyasr/asset':
             return True

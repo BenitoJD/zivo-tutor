@@ -251,6 +251,50 @@
     });
   }
 
+  // Interactive Study Modes Slider (terracotta clay showcase card).
+  var modeCard = document.querySelector("[data-zv-modes]");
+  if (modeCard) {
+    var modeSlides = [
+      { tag: "Voice tutoring", title: "Talk through tough ideas like a real study session", text: "Tap the orb, speak freely with on-device transcription, and hear calm spoken replies while you follow the transcript.", href: "#sample", cta: "See sample lesson" },
+      { tag: "Documents first", title: "Bring your own PDFs, slides, and handwritten notes", text: "Ground every explanation in your actual syllabus. Upload files up to 1 GB and turn dense pages into calm notes.", href: "./how-it-works/", cta: "See how it works" },
+      { tag: "Active recall", title: "Turn every answer into quizzes and flashcards", text: "Check what stuck right inside the lesson. One tap saves flashcards and practice questions straight to your shelf.", href: "./mcq/", cta: "Browse MCQ library" },
+      { tag: "Visual thinking", title: "See the structure with clean inline diagrams", text: "Flowcharts, timelines, mind maps, and redrawn diagrams appear right beside the explanation when words are not enough.", href: "#sample", cta: "View sample" },
+      { tag: "Spaced review", title: "Remember next month without late-night cramming", text: "Your Learning Ledger surfaces every concept right before it fades, tracking steady mastery across weeks.", href: "./compare/", cta: "Compare tools" }
+    ];
+    var modeImgs = Array.prototype.slice.call(modeCard.querySelectorAll("[data-mode-img]"));
+    var modeTag = modeCard.querySelector("[data-mode-tag]");
+    var modeTitle = modeCard.querySelector("[data-mode-title]");
+    var modeText = modeCard.querySelector("[data-mode-text]");
+    var modeCount = modeCard.querySelector("[data-mode-count]");
+    var modeCta = modeCard.querySelector("[data-mode-cta]");
+    var modePrev = modeCard.querySelector("[data-mode-prev]");
+    var modeNext = modeCard.querySelector("[data-mode-next]");
+    var modeAppBase = modeCard.getAttribute("data-app-base") || "";
+    var modeIdx = 0;
+    function renderMode(nextIdx) {
+      modeIdx = ((nextIdx % modeSlides.length) + modeSlides.length) % modeSlides.length;
+      var s = modeSlides[modeIdx];
+      modeImgs.forEach(function (img, i) {
+        var on = i === modeIdx;
+        img.classList.toggle("is-on", on);
+        img.setAttribute("aria-hidden", on ? "false" : "true");
+      });
+      if (modeTag) modeTag.textContent = s.tag;
+      if (modeTitle) modeTitle.textContent = s.title;
+      if (modeText) modeText.textContent = s.text;
+      if (modeCount) modeCount.innerHTML = (modeIdx + 1) + " <span>/ " + modeSlides.length + "</span>";
+      if (modeCta) {
+        var href = s.href;
+        if (href.indexOf("{{APP_BASE}}") === 0) href = modeAppBase + href.slice("{{APP_BASE}}".length);
+        modeCta.setAttribute("href", href);
+        var lbl = modeCta.querySelector("[data-mode-cta-label]");
+        if (lbl) lbl.textContent = s.cta;
+      }
+    }
+    if (modePrev) modePrev.addEventListener("click", function () { renderMode(modeIdx - 1); });
+    if (modeNext) modeNext.addEventListener("click", function () { renderMode(modeIdx + 1); });
+  }
+
   // Gentle scroll reveal for below-the-fold sections (graceful fallback if unsupported).
   if (!reduceMotion() && "IntersectionObserver" in window) {
     var revealTargets = Array.prototype.slice.call(document.querySelectorAll(".zv-reveal"));

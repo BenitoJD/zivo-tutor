@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#f3f3f3">
 <title>Zivo - Learn anything, out loud.</title>
 <meta name="description" content="Zivo is a voice-first AI tutor workspace. Talk or type, study your own notes, get clear explanations, quizzes, diagrams and spaced review, with Google sign-in, on-device voice and your own PostgreSQL learning history.">
 <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
@@ -144,11 +144,11 @@
   var dark=(pref==='dark'||(pref==='auto'&&sys));
   var root=document.documentElement;
   root.dataset.themePref=pref; root.dataset.theme=dark?'dark':'light'; root.dataset.orb=dark?'moon-tide':'tide';
-  var meta=document.querySelector('meta[name="theme-color"]'); if(meta) meta.setAttribute('content', dark?'#212121':'#ffffff');
+  var meta=document.querySelector('meta[name="theme-color"]'); if(meta) meta.setAttribute('content', dark?'#111310':'#f3f3f3');
 })();
 </script>
 <style>
-:root{--bg:#fcfcfa;--ink:#121212;--muted:#797977;--line:#e4e4e0;--soft:#f0f0ed;--blue:#2c65e9;--blue-soft:#edf3ff;--radius:26px}
+:root{--bg:#f3f3f3;--ink:#172317;--muted:#5d625a;--line:rgba(23,35,23,.09);--soft:#ecebe6;--blue:#c75f38;--blue-soft:#fbe3d9;--radius:24px}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 html,body{margin:0;padding:0}
@@ -8985,8 +8985,10 @@ html[data-theme="dark"] body[data-state="thinking"] .voice-orb-slot .wave::befor
 html[data-theme="dark"] body[data-state="thinking"] .voice-orb-slot .wave .orb-canvas{filter:drop-shadow(0 14px 28px rgba(0,0,0,.55)) drop-shadow(0 0 22px rgba(120,184,216,.26))!important}
 html[data-theme="dark"] body[data-state="thinking"] .wave::before{background:radial-gradient(circle closest-side,rgba(130,190,222,.44) 0%,rgba(110,170,205,.22) 42%,rgba(110,170,205,.06) 68%,rgba(110,170,205,0) 100%)!important}
 </style>
-<!-- Simple study shell: loaded statically and render-blocking so the first paint is the new design, never the legacy chrome. -->
+<!-- Simple study shell + unified warm studio theme loaded statically so first paint matches across Zivo. -->
+<link rel="preload" as="font" href="/fonts/inter-latin-var.woff2" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/features/simple_study.css">
+<link rel="stylesheet" href="/features/studio_theme.css">
 <script src="/features/simple_study.js" defer></script>
 </head>
 <body data-page="tutor" class="voice-off" data-zs-simple="1">
@@ -9332,10 +9334,10 @@ html[data-theme="dark"] body[data-state="thinking"] .wave::before{background:rad
     <h1>Learn <em>anything.</em></h1>
     <p class="welcome-sub">One calm place to learn any subject. Type a question, or tap the orb to talk.</p>
     <div class="welcome-suggestions" role="group" aria-label="Suggested questions">
-      <button class="suggestion" type="button"><span class="sug-art" aria-hidden="true"><img src="/site/assets/tools/explore.webp" alt="" width="560" height="420" decoding="async"></span><span>Why is the sky blue?</span></button>
-      <button class="suggestion" type="button"><span class="sug-art" aria-hidden="true"><img src="/site/assets/tools/speaking.svg" alt="" width="560" height="420" decoding="async"></span><span>Teach me basic Spanish</span></button>
-      <button class="suggestion" type="button"><span class="sug-art" aria-hidden="true"><img src="/site/assets/tools/diagrams.webp" alt="" width="560" height="420" decoding="async"></span><span>Help me understand recursion</span></button>
-      <button class="suggestion" type="button"><span class="sug-art" aria-hidden="true"><img src="/site/assets/tools/practice.webp" alt="" width="560" height="420" decoding="async"></span><span>Quiz me on world history</span></button>
+      <button class="suggestion" type="button"><span class="sug-art" aria-hidden="true"><img src="/studio/review.webp" alt="" width="960" height="1280" decoding="async"></span><span>Why is the sky blue?</span></button>
+      <button class="suggestion" type="button"><span class="sug-art" aria-hidden="true"><img src="/studio/voice.webp" alt="" width="960" height="1280" decoding="async"></span><span>Teach me basic Spanish</span></button>
+      <button class="suggestion" type="button"><span class="sug-art" aria-hidden="true"><img src="/studio/diagrams.webp" alt="" width="960" height="1280" decoding="async"></span><span>Help me understand recursion</span></button>
+      <button class="suggestion" type="button"><span class="sug-art" aria-hidden="true"><img src="/studio/practice.webp" alt="" width="960" height="1280" decoding="async"></span><span>Quiz me on world history</span></button>
     </div>
   </section>
   <section id="thread" class="thread" role="log" aria-live="off" aria-relevant="additions" aria-label="Conversation"></section>
@@ -9803,7 +9805,7 @@ function applyTheme(persist) {
   root.dataset.themePref = themePref;
   root.dataset.orb = dark ? 'moon-tide' : 'tide';
   if (persist) { try { if (themePref === 'auto') localStorage.removeItem(THEME_KEY); else localStorage.setItem(THEME_KEY, themePref); } catch (e) {} }
-  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', dark ? '#212121' : '#ffffff');
+  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', dark ? '#111310' : '#f3f3f3');
   syncThemeUI();
   if (typeof syncSettingsPage === 'function') syncSettingsPage();
 }
@@ -15797,17 +15799,17 @@ function drawOrb2D(c, t, energy, light, sListen, sThink, sSpeak, sMuted) {
   const rgba = (col, a) => 'rgba(' + Math.round(Math.max(0, Math.min(255, col[0]))) + ',' + Math.round(Math.max(0, Math.min(255, col[1]))) + ',' + Math.round(Math.max(0, Math.min(255, col[2]))) + ',' + Math.max(0, Math.min(1, a)).toFixed(3) + ')';
   const sage = (col, k) => { const l = 0.299 * col[0] + 0.587 * col[1] + 0.114 * col[2]; return mix3(col, [l, l, l], k); };
   const pick = (warm, cool) => sage(mix3(warm, cool, wT), 0.80 * wM);
-  // Shared ink-cloud palette: [warm-light, warm-dark, cool-light, cool-dark] pairs.
+  // Warm studio ink-cloud palette: terracotta clay, sunlit amber, olive & cream (teal when thinking).
   const A = {
-    base0:  pick(dark ? [27, 12, 42] : [235, 229, 240], dark ? [14, 24, 42] : [238, 240, 238]),
-    base1:  pick(dark ? [70, 24, 85] : [224, 209, 236], dark ? [30, 62, 96] : [214, 226, 232]),
-    base2:  pick(dark ? [110, 42, 130] : [205, 194, 234], dark ? [46, 100, 140] : [180, 204, 218]),
-    wine:   pick(dark ? [236, 214, 246] : [95, 56, 139], dark ? [200, 230, 242] : [54, 118, 152]),
-    mag:    pick(dark ? [202, 126, 228] : [146, 94, 191], dark ? [130, 190, 216] : [100, 164, 192]),
-    pink:   pick(dark ? [182, 116, 222] : [140, 88, 186], dark ? [118, 178, 208] : [82, 146, 180]),
-    lilac:  pick(dark ? [136, 82, 184] : [170, 160, 216], dark ? [89, 142, 180] : [148, 190, 208]),
-    rose:   pick(dark ? [152, 94, 192] : [174, 148, 208], dark ? [82, 136, 174] : [136, 184, 204]),
-    veil:   pick(dark ? [240, 240, 255] : [250, 249, 255], dark ? [222, 240, 250] : [255, 251, 247])
+    base0:  pick(dark ? [56, 26, 14] : [244, 238, 229], dark ? [16, 40, 34] : [236, 241, 238]),
+    base1:  pick(dark ? [138, 62, 34] : [241, 218, 202], dark ? [28, 72, 60] : [216, 229, 222]),
+    base2:  pick(dark ? [196, 94, 52] : [232, 194, 170], dark ? [46, 102, 86] : [192, 214, 204]),
+    wine:   pick(dark ? [246, 232, 216] : [141, 63, 31], dark ? [216, 238, 230] : [37, 111, 93]),
+    mag:    pick(dark ? [232, 128, 78] : [199, 95, 56], dark ? [116, 176, 152] : [74, 122, 53]),
+    pink:   pick(dark ? [214, 142, 92] : [224, 122, 79], dark ? [134, 186, 168] : [80, 99, 56]),
+    lilac:  pick(dark ? [168, 102, 64] : [238, 192, 164], dark ? [94, 148, 132] : [156, 188, 172]),
+    rose:   pick(dark ? [192, 110, 68] : [218, 154, 120], dark ? [84, 138, 120] : [142, 176, 148]),
+    veil:   pick(dark ? [252, 245, 236] : [255, 250, 244], dark ? [228, 244, 238] : [250, 252, 248])
   };
   ctx.clearRect(0, 0, w, w);
   ctx.save();

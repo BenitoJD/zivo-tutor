@@ -7,7 +7,7 @@
     <radialGradient id="orb" cx="0.34" cy="0.28" r="0.78">
       <stop offset="0" stop-color="#fff4ec"/>
       <stop offset="0.28" stop-color="#ffb38f"/>
-      <stop offset="0.72" stop-color="#f37f61"/>
+      <stop offset="0.72" stop-color="#c75f38"/>
       <stop offset="1" stop-color="#b53518"/>
     </radialGradient>
     <linearGradient id="linefade" x1="0" y1="0" x2="1" y2="1">
@@ -24,12 +24,12 @@
   <g opacity="0.55">
     <circle cx="911" cy="297" r="193" fill="none" stroke="url(#linefade)" stroke-width="1.5"/>
     <circle cx="911" cy="297" r="134" fill="url(#orb)"/>
-    <ellipse cx="911" cy="297" rx="193" ry="54" fill="none" stroke="#f37f61" stroke-width="1.4" opacity="0.7" transform="rotate(-26 911 297)"/>
+    <ellipse cx="911" cy="297" rx="193" ry="54" fill="none" stroke="#c75f38" stroke-width="1.4" opacity="0.7" transform="rotate(-26 911 297)"/>
     <ellipse cx="911" cy="297" rx="193" ry="110" fill="none" stroke="#f4f2ee" stroke-width="1" opacity="0.16" transform="rotate(12 911 297)"/>
     <circle cx="1024" cy="447" r="3" fill="#f4f2ee" opacity="0.16"/><circle cx="988" cy="432" r="5" fill="#f4f2ee" opacity="0.42"/><circle cx="724" cy="423" r="3" fill="#f4f2ee" opacity="0.24"/><circle cx="823" cy="440" r="2" fill="#f4f2ee" opacity="0.24"/><circle cx="667" cy="251" r="3" fill="#f4f2ee" opacity="0.24"/><circle cx="661" cy="220" r="4" fill="#f4f2ee" opacity="0.32"/><circle cx="924" cy="99" r="4" fill="#f4f2ee" opacity="0.42"/><circle cx="766" cy="179" r="2" fill="#f4f2ee" opacity="0.42"/><circle cx="882" cy="134" r="2" fill="#f4f2ee" opacity="0.24"/><circle cx="1153" cy="185" r="4" fill="#f4f2ee" opacity="0.16"/><circle cx="1171" cy="228" r="3" fill="#f4f2ee" opacity="0.32"/>
   </g>
   <text x="88" y="148" class="cv-kicker">ZIVO GUIDES</text>
-  <circle cx="72" cy="141" r="4" fill="#f37f61"/>
+  <circle cx="72" cy="141" r="4" fill="#c75f38"/>
   <g>
     <text x="88" y="295" class="cv-title">How to Study With</text><text x="88" y="358" class="cv-title">Audiobooks: Active</text><text x="88" y="421" class="cv-title">Listening That</text><text x="88" y="484" class="cv-title">Actually Sticks</text>
   </g>

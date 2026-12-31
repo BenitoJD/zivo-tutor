@@ -2,6 +2,14 @@
    Loaded after site.css, clarity.css and blog.css. Scoped to body.mcq-public
    so the rest of the public site keeps its own editorial system. */
 
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('fonts/inter-latin-var.woff2') format('woff2');
+}
+
 body.mcq-public {
   --bg: #f3f3f3;
   --bg-alt: #eeecea;

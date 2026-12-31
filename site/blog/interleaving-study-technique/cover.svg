@@ -7,7 +7,7 @@
     <radialGradient id="orb" cx="0.34" cy="0.28" r="0.78">
       <stop offset="0" stop-color="#fff4ec"/>
       <stop offset="0.28" stop-color="#ffb38f"/>
-      <stop offset="0.72" stop-color="#fb5b34"/>
+      <stop offset="0.72" stop-color="#c75f38"/>
       <stop offset="1" stop-color="#b53518"/>
     </radialGradient>
     <linearGradient id="linefade" x1="0" y1="0" x2="1" y2="1">
@@ -24,12 +24,12 @@
   <g opacity="0.55">
     <circle cx="922" cy="294" r="193" fill="none" stroke="url(#linefade)" stroke-width="1.5"/>
     <circle cx="922" cy="294" r="141" fill="url(#orb)"/>
-    <ellipse cx="922" cy="294" rx="193" ry="54" fill="none" stroke="#fb5b34" stroke-width="1.4" opacity="0.7" transform="rotate(7 922 294)"/>
+    <ellipse cx="922" cy="294" rx="193" ry="54" fill="none" stroke="#c75f38" stroke-width="1.4" opacity="0.7" transform="rotate(7 922 294)"/>
     <ellipse cx="922" cy="294" rx="193" ry="110" fill="none" stroke="#f4f2ee" stroke-width="1" opacity="0.16" transform="rotate(45 922 294)"/>
     <circle cx="1074" cy="398" r="2" fill="#f4f2ee" opacity="0.16"/><circle cx="1098" cy="443" r="2" fill="#f4f2ee" opacity="0.24"/><circle cx="991" cy="492" r="5" fill="#f4f2ee" opacity="0.42"/><circle cx="766" cy="449" r="4" fill="#f4f2ee" opacity="0.32"/><circle cx="719" cy="368" r="4" fill="#f4f2ee" opacity="0.24"/><circle cx="776" cy="129" r="5" fill="#f4f2ee" opacity="0.42"/><circle cx="665" cy="208" r="3" fill="#f4f2ee" opacity="0.42"/><circle cx="1029" cy="159" r="5" fill="#f4f2ee" opacity="0.32"/><circle cx="897" cy="117" r="3" fill="#f4f2ee" opacity="0.42"/><circle cx="1198" cy="352" r="2" fill="#f4f2ee" opacity="0.24"/><circle cx="1145" cy="206" r="4" fill="#f4f2ee" opacity="0.42"/>
   </g>
   <text x="88" y="148" class="cv-kicker">LEARNING SCIENCE</text>
-  <circle cx="72" cy="141" r="4" fill="#fb5b34"/>
+  <circle cx="72" cy="141" r="4" fill="#c75f38"/>
   <g>
     <text x="88" y="327" class="cv-title">Interleaving: Why</text><text x="88" y="390" class="cv-title">Mixing Topics Makes</text><text x="88" y="453" class="cv-title">Learning Stick</text>
   </g>

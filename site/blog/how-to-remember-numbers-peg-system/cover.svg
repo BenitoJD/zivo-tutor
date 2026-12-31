@@ -7,7 +7,7 @@
     <radialGradient id="orb" cx="0.34" cy="0.28" r="0.78">
       <stop offset="0" stop-color="#fff4ec"/>
       <stop offset="0.28" stop-color="#ffb38f"/>
-      <stop offset="0.72" stop-color="#f37f61"/>
+      <stop offset="0.72" stop-color="#c75f38"/>
       <stop offset="1" stop-color="#b53518"/>
     </radialGradient>
     <linearGradient id="linefade" x1="0" y1="0" x2="1" y2="1">
@@ -24,12 +24,12 @@
   <g opacity="0.55">
     <circle cx="914" cy="293" r="207" fill="none" stroke="url(#linefade)" stroke-width="1.5"/>
     <circle cx="914" cy="293" r="128" fill="url(#orb)"/>
-    <ellipse cx="914" cy="293" rx="207" ry="54" fill="none" stroke="#f37f61" stroke-width="1.4" opacity="0.7" transform="rotate(-47 914 293)"/>
+    <ellipse cx="914" cy="293" rx="207" ry="54" fill="none" stroke="#c75f38" stroke-width="1.4" opacity="0.7" transform="rotate(-47 914 293)"/>
     <ellipse cx="914" cy="293" rx="207" ry="110" fill="none" stroke="#f4f2ee" stroke-width="1" opacity="0.16" transform="rotate(-9 914 293)"/>
     <circle cx="1161" cy="311" r="5" fill="#f4f2ee" opacity="0.24"/><circle cx="873" cy="467" r="3" fill="#f4f2ee" opacity="0.42"/><circle cx="835" cy="452" r="3" fill="#f4f2ee" opacity="0.42"/><circle cx="822" cy="464" r="2" fill="#f4f2ee" opacity="0.32"/><circle cx="650" cy="326" r="5" fill="#f4f2ee" opacity="0.42"/><circle cx="635" cy="280" r="2" fill="#f4f2ee" opacity="0.32"/><circle cx="686" cy="204" r="3" fill="#f4f2ee" opacity="0.24"/><circle cx="987" cy="120" r="3" fill="#f4f2ee" opacity="0.16"/><circle cx="1150" cy="176" r="2" fill="#f4f2ee" opacity="0.16"/><circle cx="1148" cy="262" r="3" fill="#f4f2ee" opacity="0.16"/><circle cx="1146" cy="311" r="4" fill="#f4f2ee" opacity="0.42"/>
   </g>
   <text x="88" y="148" class="cv-kicker">ZIVO GUIDES</text>
-  <circle cx="72" cy="141" r="4" fill="#f37f61"/>
+  <circle cx="72" cy="141" r="4" fill="#c75f38"/>
   <g>
     <text x="88" y="327" class="cv-title">How to Remember</text><text x="88" y="390" class="cv-title">Numbers: The 00 to 99</text><text x="88" y="453" class="cv-title">Peg System</text>
   </g>

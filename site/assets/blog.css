@@ -31,7 +31,7 @@
   gap: 8px 10px;
   margin: 18px 0 0;
   color: var(--muted);
-  font-family: var(--mono);
+  font-family: var(--font);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -51,11 +51,11 @@
   align-items: center;
   gap: 5px;
   padding: 3px 9px;
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--card);
   color: var(--summit-text);
-  font-family: var(--mono);
+  font-family: var(--font);
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: .04em;
@@ -80,9 +80,9 @@
 .blog-cover {
   margin: 0;
   overflow: hidden;
-  border: 1px solid var(--rule-strong);
-  border-radius: 14px;
-  background: var(--granite);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: #172317;
 }
 .blog-cover img {
   display: block;
@@ -93,12 +93,12 @@
 }
 .blog-cover figcaption {
   padding: 10px 16px;
-  border-top: 1px solid var(--night-rule);
+  border-top: 1px solid rgba(255,255,255,.12);
   color: var(--code-dim);
-  font-family: var(--mono);
+  font-family: var(--font);
   font-size: 11.5px;
   line-height: 1.5;
-  background: var(--granite);
+  background: #172317;
 }
 
 /* ---------- Article layout ---------- */
@@ -118,14 +118,14 @@
 .blog-answer {
   margin: 0 0 22px;
   padding: 18px 22px;
-  border-radius: 6px;
+  border-radius: 16px;
   border-left: 3px solid var(--summit);
   background: var(--card);
 }
 .blog-answer .answer-label {
   margin: 0 0 7px;
   color: var(--summit-text);
-  font-family: var(--mono);
+  font-family: var(--font);
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: .09em;
@@ -140,8 +140,8 @@
 .blog-takeaways {
   margin: 0 0 28px;
   padding: 22px 24px;
-  border: 1px solid var(--rule-strong);
-  border-radius: 10px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
   background: var(--card);
   border-bottom: 1px solid var(--rule-strong);
 }
@@ -204,12 +204,12 @@
   padding-left: 1.35em;
 }
 .blog-list li::marker { color: var(--summit); font-weight: 600; }
-.blog-list-number li::marker { font-family: var(--mono); color: var(--summit-text); font-size: .85em; }
+.blog-list-number li::marker { font-family: var(--font); color: var(--summit-text); font-size: .85em; }
 
 .blog-callout {
   margin: 1.6em 0;
   padding: 17px 20px;
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--line);
   border-left: 3px solid var(--summit);
   border-radius: 8px;
   background: var(--surface-soft);
@@ -226,8 +226,8 @@
 
 .blog-prose .table-wrap {
   margin: 1.6em 0;
-  border: 1px solid var(--rule-strong);
-  border-radius: 10px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
   background: var(--card);
 }
 .blog-table {
@@ -240,7 +240,7 @@
   caption-side: top;
   padding: 12px 16px 2px;
   color: var(--muted);
-  font-family: var(--mono);
+  font-family: var(--font);
   font-size: 11px;
   text-align: left;
 }
@@ -255,7 +255,7 @@
   border-bottom: 1px solid var(--rule-strong);
   background: var(--surface-soft);
   color: var(--muted);
-  font-family: var(--mono);
+  font-family: var(--font);
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: .04em;
@@ -268,7 +268,7 @@
   margin: 1.6em 0;
   padding: 20px 22px;
   border: 1px solid var(--rule);
-  border-radius: 10px;
+  border-radius: 20px;
   background: var(--card);
 }
 .blog-steps-title {
@@ -289,7 +289,7 @@
   flex: 0 0 26px;
   padding-top: 3px;
   color: var(--summit-text);
-  font-family: var(--mono);
+  font-family: var(--font);
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: .04em;
@@ -314,7 +314,7 @@
 .blog-quote figcaption {
   margin-top: 8px;
   color: var(--muted);
-  font-family: var(--mono);
+  font-family: var(--font);
   font-size: 11px;
 }
 
@@ -337,7 +337,7 @@
 .blog-faq .faq-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
 .blog-faq .faq-item {
   padding: 18px 20px;
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--card);
 }
@@ -382,13 +382,13 @@
 .blog-source-site {
   margin-left: 4px;
   color: var(--faint);
-  font-family: var(--mono);
+  font-family: var(--font);
   font-size: 10.5px;
 }
 .blog-cite {
   margin: 16px 0 0;
   color: var(--muted);
-  font-family: var(--mono);
+  font-family: var(--font);
   font-size: 11px;
   line-height: 1.6;
 }
@@ -448,7 +448,7 @@
   display: block;
   margin-bottom: 10px;
   color: var(--muted);
-  font-family: var(--mono);
+  font-family: var(--font);
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: .08em;
@@ -495,8 +495,8 @@
 .blog-card {
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--rule-strong);
-  border-radius: 10px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
   background: var(--card);
   transition: border-color .16s ease, transform .16s ease;
 }
@@ -508,7 +508,7 @@
   color: inherit;
   text-decoration: none;
 }
-.blog-card-cover { display: block; background: var(--granite); }
+.blog-card-cover { display: block; background: #172317; }
 .blog-card-cover img {
   display: block;
   width: 100%;
@@ -529,7 +529,7 @@
   align-items: center;
   gap: 8px;
   color: var(--muted);
-  font-family: var(--mono);
+  font-family: var(--font);
   font-size: 10.5px;
   line-height: 1.4;
 }
@@ -552,7 +552,7 @@
   margin-top: auto;
   padding-top: 6px;
   color: var(--summit-text);
-  font-family: var(--mono);
+  font-family: var(--font);
   font-size: 10.5px;
   font-weight: 600;
   letter-spacing: .03em;
@@ -612,7 +612,7 @@
   .blog-post-hero h1 { font-size: clamp(1.95rem, 8.6vw, 2.55rem); }
   .blog-index-hero h1 { font-size: clamp(2.25rem, 10vw, 2.9rem); }
   .blog-cover-section { padding-top: 18px; }
-  .blog-cover { border-radius: 10px; }
+  .blog-cover { border-radius: 20px; }
   .blog-cover figcaption { padding: 8px 12px; font-size: 10.5px; }
   .blog-main { padding: 24px 0 34px; }
   .blog-layout { gap: 24px; }
@@ -662,7 +662,7 @@
   padding-top: 12px;
   border-top: 1px solid rgba(20, 24, 31, .18);
   color: var(--summit-ink);
-  font-family: var(--mono);
+  font-family: var(--font);
   font-size: 11px;
   line-height: 1.55;
   opacity: .82;
@@ -681,8 +681,8 @@
 .blog-figure {
   margin: 1.8em 0;
   overflow: hidden;
-  border: 1px solid var(--rule-strong);
-  border-radius: 10px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
   background: var(--card);
 }
 .blog-figure img {
@@ -697,7 +697,7 @@
   padding: 10px 14px;
   border-top: 1px solid var(--rule);
   color: var(--muted);
-  font-family: var(--mono);
+  font-family: var(--font);
   font-size: 11px;
   line-height: 1.5;
 }

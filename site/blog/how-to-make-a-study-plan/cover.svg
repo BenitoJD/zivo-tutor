@@ -7,7 +7,7 @@
     <radialGradient id="orb" cx="0.34" cy="0.28" r="0.78">
       <stop offset="0" stop-color="#fff4ec"/>
       <stop offset="0.28" stop-color="#ffb38f"/>
-      <stop offset="0.72" stop-color="#d8a23f"/>
+      <stop offset="0.72" stop-color="#b68834"/>
       <stop offset="1" stop-color="#b53518"/>
     </radialGradient>
     <linearGradient id="linefade" x1="0" y1="0" x2="1" y2="1">
@@ -24,12 +24,12 @@
   <g opacity="0.55">
     <circle cx="910" cy="296" r="213" fill="none" stroke="url(#linefade)" stroke-width="1.5"/>
     <circle cx="910" cy="296" r="135" fill="url(#orb)"/>
-    <ellipse cx="910" cy="296" rx="213" ry="54" fill="none" stroke="#d8a23f" stroke-width="1.4" opacity="0.7" transform="rotate(-45 910 296)"/>
+    <ellipse cx="910" cy="296" rx="213" ry="54" fill="none" stroke="#b68834" stroke-width="1.4" opacity="0.7" transform="rotate(-45 910 296)"/>
     <ellipse cx="910" cy="296" rx="213" ry="110" fill="none" stroke="#f4f2ee" stroke-width="1" opacity="0.16" transform="rotate(-7 910 296)"/>
     <circle cx="1064" cy="407" r="5" fill="#f4f2ee" opacity="0.32"/><circle cx="1059" cy="424" r="2" fill="#f4f2ee" opacity="0.42"/><circle cx="838" cy="436" r="2" fill="#f4f2ee" opacity="0.32"/><circle cx="723" cy="422" r="2" fill="#f4f2ee" opacity="0.42"/><circle cx="692" cy="341" r="5" fill="#f4f2ee" opacity="0.32"/><circle cx="806" cy="161" r="5" fill="#f4f2ee" opacity="0.32"/><circle cx="909" cy="144" r="3" fill="#f4f2ee" opacity="0.16"/><circle cx="1053" cy="188" r="2" fill="#f4f2ee" opacity="0.16"/><circle cx="940" cy="148" r="4" fill="#f4f2ee" opacity="0.42"/><circle cx="1151" cy="330" r="5" fill="#f4f2ee" opacity="0.24"/><circle cx="1068" cy="438" r="3" fill="#f4f2ee" opacity="0.24"/>
   </g>
   <text x="88" y="148" class="cv-kicker">EXAM PREP</text>
-  <circle cx="72" cy="141" r="4" fill="#d8a23f"/>
+  <circle cx="72" cy="141" r="4" fill="#b68834"/>
   <g>
     <text x="88" y="327" class="cv-title">How to Make a Study</text><text x="88" y="390" class="cv-title">Plan You Will Actually</text><text x="88" y="453" class="cv-title">Follow</text>
   </g>

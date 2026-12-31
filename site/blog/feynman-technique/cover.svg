@@ -7,7 +7,7 @@
     <radialGradient id="orb" cx="0.34" cy="0.28" r="0.78">
       <stop offset="0" stop-color="#fff4ec"/>
       <stop offset="0.28" stop-color="#ffb38f"/>
-      <stop offset="0.72" stop-color="#fb5b34"/>
+      <stop offset="0.72" stop-color="#c75f38"/>
       <stop offset="1" stop-color="#b53518"/>
     </radialGradient>
     <linearGradient id="linefade" x1="0" y1="0" x2="1" y2="1">
@@ -24,12 +24,12 @@
   <g opacity="0.55">
     <circle cx="925" cy="319" r="214" fill="none" stroke="url(#linefade)" stroke-width="1.5"/>
     <circle cx="925" cy="319" r="135" fill="url(#orb)"/>
-    <ellipse cx="925" cy="319" rx="214" ry="54" fill="none" stroke="#fb5b34" stroke-width="1.4" opacity="0.7" transform="rotate(-50 925 319)"/>
+    <ellipse cx="925" cy="319" rx="214" ry="54" fill="none" stroke="#c75f38" stroke-width="1.4" opacity="0.7" transform="rotate(-50 925 319)"/>
     <ellipse cx="925" cy="319" rx="214" ry="110" fill="none" stroke="#f4f2ee" stroke-width="1" opacity="0.16" transform="rotate(-12 925 319)"/>
     <circle cx="1173" cy="350" r="5" fill="#f4f2ee" opacity="0.32"/><circle cx="1027" cy="468" r="4" fill="#f4f2ee" opacity="0.32"/><circle cx="851" cy="503" r="5" fill="#f4f2ee" opacity="0.42"/><circle cx="723" cy="464" r="5" fill="#f4f2ee" opacity="0.16"/><circle cx="750" cy="405" r="3" fill="#f4f2ee" opacity="0.16"/><circle cx="663" cy="228" r="4" fill="#f4f2ee" opacity="0.32"/><circle cx="836" cy="129" r="3" fill="#f4f2ee" opacity="0.32"/><circle cx="893" cy="152" r="4" fill="#f4f2ee" opacity="0.32"/><circle cx="985" cy="132" r="2" fill="#f4f2ee" opacity="0.32"/><circle cx="1042" cy="172" r="3" fill="#f4f2ee" opacity="0.32"/><circle cx="1132" cy="444" r="4" fill="#f4f2ee" opacity="0.42"/>
   </g>
   <text x="88" y="148" class="cv-kicker">LEARNING SCIENCE</text>
-  <circle cx="72" cy="141" r="4" fill="#fb5b34"/>
+  <circle cx="72" cy="141" r="4" fill="#c75f38"/>
   <g>
     <text x="88" y="327" class="cv-title">The Feynman Technique,</text><text x="88" y="390" class="cv-title">Step by Step (With a</text><text x="88" y="453" class="cv-title">Simple Example)</text>
   </g>

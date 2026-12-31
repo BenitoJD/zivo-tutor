@@ -7,7 +7,7 @@
     <radialGradient id="orb" cx="0.34" cy="0.28" r="0.78">
       <stop offset="0" stop-color="#fff4ec"/>
       <stop offset="0.28" stop-color="#ffb38f"/>
-      <stop offset="0.72" stop-color="#f19a52"/>
+      <stop offset="0.72" stop-color="#d47f45"/>
       <stop offset="1" stop-color="#b53518"/>
     </radialGradient>
     <linearGradient id="linefade" x1="0" y1="0" x2="1" y2="1">
@@ -24,12 +24,12 @@
   <g opacity="0.55">
     <circle cx="921" cy="297" r="208" fill="none" stroke="url(#linefade)" stroke-width="1.5"/>
     <circle cx="921" cy="297" r="140" fill="url(#orb)"/>
-    <ellipse cx="921" cy="297" rx="208" ry="54" fill="none" stroke="#f19a52" stroke-width="1.4" opacity="0.7" transform="rotate(-7 921 297)"/>
+    <ellipse cx="921" cy="297" rx="208" ry="54" fill="none" stroke="#d47f45" stroke-width="1.4" opacity="0.7" transform="rotate(-7 921 297)"/>
     <ellipse cx="921" cy="297" rx="208" ry="110" fill="none" stroke="#f4f2ee" stroke-width="1" opacity="0.16" transform="rotate(31 921 297)"/>
     <circle cx="1150" cy="317" r="4" fill="#f4f2ee" opacity="0.24"/><circle cx="1110" cy="391" r="5" fill="#f4f2ee" opacity="0.24"/><circle cx="996" cy="451" r="2" fill="#f4f2ee" opacity="0.32"/><circle cx="820" cy="446" r="4" fill="#f4f2ee" opacity="0.16"/><circle cx="730" cy="386" r="2" fill="#f4f2ee" opacity="0.24"/><circle cx="661" cy="313" r="5" fill="#f4f2ee" opacity="0.42"/><circle cx="681" cy="225" r="5" fill="#f4f2ee" opacity="0.32"/><circle cx="931" cy="95" r="3" fill="#f4f2ee" opacity="0.32"/><circle cx="905" cy="142" r="5" fill="#f4f2ee" opacity="0.16"/><circle cx="1145" cy="292" r="2" fill="#f4f2ee" opacity="0.24"/><circle cx="1050" cy="412" r="4" fill="#f4f2ee" opacity="0.16"/>
   </g>
   <text x="88" y="148" class="cv-kicker">STUDY SYSTEMS</text>
-  <circle cx="72" cy="141" r="4" fill="#f19a52"/>
+  <circle cx="72" cy="141" r="4" fill="#d47f45"/>
   <g>
     <text x="88" y="327" class="cv-title">Spaced Repetition: A</text><text x="88" y="390" class="cv-title">Simple Review Schedule</text><text x="88" y="453" class="cv-title">That Sticks</text>
   </g>

@@ -7,7 +7,7 @@
     <radialGradient id="orb" cx="0.34" cy="0.28" r="0.78">
       <stop offset="0" stop-color="#fff4ec"/>
       <stop offset="0.28" stop-color="#ffb38f"/>
-      <stop offset="0.72" stop-color="#fb5b34"/>
+      <stop offset="0.72" stop-color="#c75f38"/>
       <stop offset="1" stop-color="#b53518"/>
     </radialGradient>
     <linearGradient id="linefade" x1="0" y1="0" x2="1" y2="1">
@@ -24,12 +24,12 @@
   <g opacity="0.55">
     <circle cx="909" cy="296" r="211" fill="none" stroke="url(#linefade)" stroke-width="1.5"/>
     <circle cx="909" cy="296" r="132" fill="url(#orb)"/>
-    <ellipse cx="909" cy="296" rx="211" ry="54" fill="none" stroke="#fb5b34" stroke-width="1.4" opacity="0.7" transform="rotate(-69 909 296)"/>
+    <ellipse cx="909" cy="296" rx="211" ry="54" fill="none" stroke="#c75f38" stroke-width="1.4" opacity="0.7" transform="rotate(-69 909 296)"/>
     <ellipse cx="909" cy="296" rx="211" ry="110" fill="none" stroke="#f4f2ee" stroke-width="1" opacity="0.16" transform="rotate(-31 909 296)"/>
     <circle cx="1195" cy="334" r="5" fill="#f4f2ee" opacity="0.42"/><circle cx="1107" cy="395" r="2" fill="#f4f2ee" opacity="0.16"/><circle cx="768" cy="412" r="3" fill="#f4f2ee" opacity="0.32"/><circle cx="707" cy="340" r="4" fill="#f4f2ee" opacity="0.32"/><circle cx="666" cy="227" r="5" fill="#f4f2ee" opacity="0.16"/><circle cx="696" cy="265" r="3" fill="#f4f2ee" opacity="0.16"/><circle cx="783" cy="163" r="5" fill="#f4f2ee" opacity="0.24"/><circle cx="859" cy="152" r="4" fill="#f4f2ee" opacity="0.42"/><circle cx="1070" cy="164" r="2" fill="#f4f2ee" opacity="0.42"/><circle cx="1169" cy="309" r="4" fill="#f4f2ee" opacity="0.42"/><circle cx="1127" cy="337" r="4" fill="#f4f2ee" opacity="0.32"/>
   </g>
   <text x="88" y="148" class="cv-kicker">LEARNING SCIENCE</text>
-  <circle cx="72" cy="141" r="4" fill="#fb5b34"/>
+  <circle cx="72" cy="141" r="4" fill="#c75f38"/>
   <g>
     <text x="88" y="295" class="cv-title">How to Learn Faster: 9</text><text x="88" y="358" class="cv-title">Evidence-Based</text><text x="88" y="421" class="cv-title">Techniques That</text><text x="88" y="484" class="cv-title">Actually Work</text>
   </g>

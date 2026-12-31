@@ -7,7 +7,7 @@
     <radialGradient id="orb" cx="0.34" cy="0.28" r="0.78">
       <stop offset="0" stop-color="#fff4ec"/>
       <stop offset="0.28" stop-color="#ffb38f"/>
-      <stop offset="0.72" stop-color="#6b9af5"/>
+      <stop offset="0.72" stop-color="#4a7a35"/>
       <stop offset="1" stop-color="#b53518"/>
     </radialGradient>
     <linearGradient id="linefade" x1="0" y1="0" x2="1" y2="1">
@@ -24,12 +24,12 @@
   <g opacity="0.55">
     <circle cx="921" cy="293" r="211" fill="none" stroke="url(#linefade)" stroke-width="1.5"/>
     <circle cx="921" cy="293" r="148" fill="url(#orb)"/>
-    <ellipse cx="921" cy="293" rx="211" ry="54" fill="none" stroke="#6b9af5" stroke-width="1.4" opacity="0.7" transform="rotate(-48 921 293)"/>
+    <ellipse cx="921" cy="293" rx="211" ry="54" fill="none" stroke="#4a7a35" stroke-width="1.4" opacity="0.7" transform="rotate(-48 921 293)"/>
     <ellipse cx="921" cy="293" rx="211" ry="110" fill="none" stroke="#f4f2ee" stroke-width="1" opacity="0.16" transform="rotate(-10 921 293)"/>
     <circle cx="1169" cy="392" r="5" fill="#f4f2ee" opacity="0.24"/><circle cx="1018" cy="423" r="5" fill="#f4f2ee" opacity="0.16"/><circle cx="998" cy="445" r="4" fill="#f4f2ee" opacity="0.42"/><circle cx="869" cy="458" r="3" fill="#f4f2ee" opacity="0.24"/><circle cx="690" cy="301" r="3" fill="#f4f2ee" opacity="0.16"/><circle cx="637" cy="270" r="5" fill="#f4f2ee" opacity="0.24"/><circle cx="786" cy="146" r="2" fill="#f4f2ee" opacity="0.16"/><circle cx="925" cy="105" r="4" fill="#f4f2ee" opacity="0.32"/><circle cx="1119" cy="173" r="2" fill="#f4f2ee" opacity="0.42"/><circle cx="1134" cy="246" r="3" fill="#f4f2ee" opacity="0.16"/><circle cx="1101" cy="449" r="2" fill="#f4f2ee" opacity="0.32"/>
   </g>
   <text x="88" y="148" class="cv-kicker">EDUCATION TECHNOLOGY</text>
-  <circle cx="72" cy="141" r="4" fill="#6b9af5"/>
+  <circle cx="72" cy="141" r="4" fill="#4a7a35"/>
   <g>
     <text x="88" y="295" class="cv-title">What Is an AI Tutor? A</text><text x="88" y="358" class="cv-title">Plain-Language Guide</text><text x="88" y="421" class="cv-title">for Students and</text><text x="88" y="484" class="cv-title">Teachers</text>
   </g>
