@@ -172,16 +172,16 @@ select:focus-visible {
 }
 .brand::before {
   content: "";
-  width: 24px;
-  height: 24px;
-  flex: 0 0 24px;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
   margin-right: 9px;
   border-radius: 7px;
-  background: #172317 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='4.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='32' cy='32' r='17'/%3E%3Cpath d='M25.5 26.5h13l-13 11h13'/%3E%3Cpath d='M32 8v7M32 49v7M8 32h7M49 32h7'/%3E%3C/g%3E%3C/svg%3E") center/24px 24px no-repeat;
+  background: #0B0D12 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' role='img' aria-label='Zivo'%3E%3Crect width='64' height='64' rx='14' fill='%230B0D12'/%3E%3Csvg x='6.5' y='11.6' width='51' height='40.8' viewBox='0 0 200 160'%3E%3Cdefs%3E %3ClinearGradient id='zqB' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%232463EB'/%3E%3Cstop offset='1' stop-color='%2338BDF8'/%3E%3C/linearGradient%3E %3ClinearGradient id='zqW' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23FFB347'/%3E%3Cstop offset='1' stop-color='%23FF6B45'/%3E%3C/linearGradient%3E %3C/defs%3E%3Cg transform='translate(-3.7 17) scale(1.05)'%3E %3Cpath d='M52 6 C77 6 94 24 94 49 C94 80 70 104 32 114 C27 115 24 111 26 106 C38 93 45 81 47 68 C37 72 24 68 16 58 C6 46 8 28 20 17 C29 10 40 6 52 6 Z' fill='url(%23zqB)'/%3E %3Ccircle cx='46' cy='30' r='14' fill='%23fff' opacity='.16'/%3E %3C/g%3E %3Cg transform='translate(96.6 17) scale(1.05)'%3E %3Cpath d='M52 6 C77 6 94 24 94 49 C94 80 70 104 32 114 C27 115 24 111 26 106 C38 93 45 81 47 68 C37 72 24 68 16 58 C6 46 8 28 20 17 C29 10 40 6 52 6 Z' fill='url(%23zqW)'/%3E %3Ccircle cx='46' cy='30' r='14' fill='%23fff' opacity='.2'/%3E %3C/g%3E%3C/svg%3E%3C/svg%3E") center/cover no-repeat;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .10);
 }
 html[data-theme="dark"] .brand::before {
-  background-color: #2c3528;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
 }
 .brand span,
 .topbar .brand span,
@@ -1581,4 +1581,177 @@ html[data-theme="dark"] .zs-slide-host.is-dark-thumb .zs-slide-thumb {
     transition: none !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ── All-device welcome fit (folds, phones, landscape, zoom, laptop) ─────
+   Height-aware sizing keeps the orb, headline, subline and four suggestion
+   cards between the topbar and the fixed composer on every viewport.
+   Tall phones/tablets keep the illustrated 2×2 cards and desktops keep the
+   4-up cards; shorter viewports compact the cards or fall back to the orb
+   and headline only so the home screen never scrolls or hides content. */
+#welcome.welcome {
+  box-sizing: border-box !important;
+  min-height: calc(100dvh - var(--topbar-h, 52px)) !important;
+  padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important;
+}
+
+/* Laptops and short tablets: 4-up illustrated cards with a tighter rhythm. */
+@media (min-width: 721px) and (min-height: 561px) and (max-height: 760px) {
+  #welcome.welcome {
+    padding-top: clamp(12px, 3vh, 26px) !important;
+    padding-bottom: calc(88px + env(safe-area-inset-bottom)) !important;
+  }
+  #welcome #heroOrbBtn.hero-orb-wrap {
+    width: clamp(88px, 16vh, 148px) !important;
+    height: clamp(88px, 16vh, 148px) !important;
+    margin-bottom: clamp(8px, 1.5vh, 16px) !important;
+  }
+  #welcome h1 { font-size: clamp(26px, 3.6vw, 42px) !important; }
+  #welcome .welcome-sub {
+    margin-top: 8px !important;
+    font-size: 13.5px !important;
+    line-height: 1.45 !important;
+  }
+  #welcome .welcome-suggestions {
+    max-width: 620px !important;
+    gap: 10px !important;
+    margin-top: clamp(10px, 2vh, 16px) !important;
+  }
+  #welcome .welcome-suggestions .suggestion {
+    padding: 6px 6px 10px !important;
+    gap: 6px !important;
+    border-radius: 16px !important;
+  }
+  #welcome .welcome-suggestions .suggestion .sug-art { border-radius: 11px !important; }
+  #welcome .welcome-suggestions .suggestion > span:last-child {
+    padding: 0 2px !important;
+    font-size: 12.5px !important;
+    line-height: 1.28 !important;
+  }
+}
+
+/* Portrait phones and small tablets with limited height: compact horizontal
+   cards keep all four suggestions and their artwork above the composer. */
+@media (max-width: 720px) and (min-height: 441px) and (max-height: 799px) {
+  #welcome.welcome {
+    padding-top: clamp(8px, 2.6vh, 20px) !important;
+    padding-bottom: calc(86px + env(safe-area-inset-bottom)) !important;
+    padding-inline: 14px !important;
+  }
+  #welcome #heroOrbBtn.hero-orb-wrap {
+    width: clamp(64px, 13vh, 96px) !important;
+    height: clamp(64px, 13vh, 96px) !important;
+    margin-bottom: clamp(6px, 1.4vh, 12px) !important;
+  }
+  #welcome h1 { font-size: clamp(24px, 7vw, 34px) !important; }
+  #welcome .welcome-sub {
+    margin-top: 6px !important;
+    max-width: 340px !important;
+    font-size: 12.5px !important;
+    line-height: 1.42 !important;
+  }
+  #welcome .welcome-suggestions {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    max-width: 420px !important;
+    gap: 6px 8px !important;
+    margin-top: clamp(10px, 2.2vh, 18px) !important;
+  }
+  #welcome .welcome-suggestions .suggestion {
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+    height: auto !important;
+    min-height: 44px !important;
+    padding: 5px 8px 5px 5px !important;
+    border-radius: 12px !important;
+    font-size: 12px !important;
+    line-height: 1.25 !important;
+    text-align: left !important;
+  }
+  #welcome .welcome-suggestions .suggestion .sug-art {
+    width: 46px !important;
+    height: 36px !important;
+    flex: 0 0 46px !important;
+    aspect-ratio: auto !important;
+    border-radius: 8px !important;
+  }
+  #welcome .welcome-suggestions .suggestion > span:last-child {
+    min-width: 0 !important;
+    padding: 0 !important;
+    font-size: 12px !important;
+    line-height: 1.25 !important;
+    overflow-wrap: anywhere !important;
+  }
+}
+/* Folded 280-330 px screens: slimmer thumbnails keep words intact. */
+@media (max-width: 330px) and (min-height: 441px) and (max-height: 799px) {
+  #welcome .welcome-suggestions .suggestion {
+    gap: 5px !important;
+    padding: 4px 5px 4px 4px !important;
+  }
+  #welcome .welcome-suggestions .suggestion .sug-art {
+    width: 34px !important;
+    height: 30px !important;
+    flex: 0 0 34px !important;
+    border-radius: 6px !important;
+  }
+  #welcome .welcome-suggestions .suggestion > span:last-child {
+    font-size: 11px !important;
+    line-height: 1.22 !important;
+  }
+}
+
+/* Landscape phones, tiny heights and high-zoom viewports: orb + headline only. */
+@media (max-height: 440px), (max-height: 560px) and (orientation: landscape) {
+  #welcome.welcome {
+    padding-top: 6px !important;
+    padding-bottom: calc(82px + env(safe-area-inset-bottom)) !important;
+    justify-content: center !important;
+  }
+  #welcome .welcome-sub,
+  #welcome .welcome-suggestions { display: none !important; }
+  #welcome #heroOrbBtn.hero-orb-wrap {
+    width: clamp(28px, 12vh, 52px) !important;
+    height: clamp(28px, 12vh, 52px) !important;
+    margin-bottom: clamp(3px, 1vh, 6px) !important;
+  }
+  #welcome h1 {
+    display: block !important;
+    font-size: clamp(17px, 6.5vh, 28px) !important;
+    line-height: 1.06 !important;
+  }
+}
+@media (max-height: 260px) {
+  #welcome #heroOrbBtn.hero-orb-wrap {
+    width: 24px !important;
+    height: 24px !important;
+    margin-bottom: 2px !important;
+  }
+  #welcome h1 { display: block !important; font-size: 16px !important; }
+}
+
+/* Short landscape windows: the bottom tab bar would cover half the page.
+   The topbar menu still opens the drawer with every destination. */
+@media (max-width: 768px) and (max-height: 560px) and (orientation: landscape) {
+  #zsMobileTabBar { display: none !important; }
+  body:not([data-page="tutor"]) .app-page { padding-bottom: 24px !important; }
+}
+
+/* Folded 280-340 px screens: the MCQ pill keeps its icon but drops its
+   label so every page title fits beside it, and large stat values scale
+   down inside their two-column cards instead of spilling past the box. */
+@media (max-width: 340px) {
+  .topbar #zsMcqLink { padding: 0 6px !important; gap: 0 !important; }
+  .topbar #zsMcqLink .zs-mcq-label { display: none !important; }
+  .topbar #topbarTitle {
+    font-size: 13.5px !important;
+    letter-spacing: -0.02em !important;
+  }
+  .pg-stat-value {
+    font-size: clamp(21px, 8.4vw, 26px) !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+  }
+  .pg-stat-value small { font-size: 10px !important; }
 }

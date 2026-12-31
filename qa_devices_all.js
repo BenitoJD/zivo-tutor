@@ -121,7 +121,9 @@ const DRAWER_MEASURE = `(function () {
   const clippedItems = launcher ? (() => { const l = launcher.querySelector('.side-nav-launcher-label'); return l && l.clientWidth > 0 && l.scrollWidth > l.clientWidth + 1 ? ['all-tools'] : []; })() : [];
   const labelsBlank = 0;
   const navCS = getComputedStyle(nav), hsCS = getComputedStyle(hs);
-  const newChat = rr(q('#sidebarNewChat')), saved = rr(q('#savedOpenBtn')), review = rr(q('#reviewOpenBtn'));
+  const savedEl = q('#savedOpenBtn');
+  const saved = savedEl && !savedEl.closest('[hidden]') && getComputedStyle(savedEl).display !== 'none' && savedEl.getBoundingClientRect().width > 1 ? rr(savedEl) : null;
+  const newChat = rr(q('#sidebarNewChat')), review = rr(q('#reviewOpenBtn'));
   const launcherR = rr(launcher), launcherLabel = launcher ? rr(launcher.querySelector('.side-nav-launcher-label')) : null;
   const btnOverlap = newChat && saved && review ? !(newChat.b <= saved.t + 1 || saved.b <= newChat.t + 1 || newChat.r <= saved.l + 1 || saved.r <= newChat.l + 1) : false;
   const children = [...sb.children].filter(e => getComputedStyle(e).display !== 'none').map(e => ({ cls: e.className || e.id, ...rr(e) }));
@@ -206,7 +208,7 @@ const IMG_PAGES = new Set(['today', 'library', 'writing', 'speaking', 'progress'
       if (dr.review && (dr.review.l < dr.sb.l || dr.review.r > dr.sb.r + 1)) df.push('reviewOutside');
       if (!dr.launcher || dr.launcher.h < 30) df.push('launcherMissing');
       else if (dr.launcher.l < dr.sb.l - 1 || dr.launcher.r > dr.sb.r + 1) df.push('launcherOutside');
-      if (dr.launcherText && !/All tools/.test(dr.launcherText)) df.push('launcherText=' + dr.launcherText.slice(0, 20));
+      if (dr.launcherText && !/^(All tools|Tools)$/.test(dr.launcherText)) df.push('launcherText=' + dr.launcherText.slice(0, 20));
       if (dr.clippedItems.length) df.push('navClipped=' + dr.clippedItems.join(','));
       const navScrollable = dr.navSh <= dr.navCh + 1 || /(auto|scroll)/.test(dr.navOverflowY) || /(auto|scroll)/.test(dr.navOverflowX);
       if (!navScrollable) df.push('navNotScrollable');
