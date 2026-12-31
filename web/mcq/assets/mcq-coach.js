@@ -1493,36 +1493,12 @@
       setTimeout(function () { scrollBottom(true); }, 310);
     }
   }
-  function syncBackgroundInert(on) {
-    var targets = [
-      document.getElementById('mcqMain'),
-      document.getElementById('prepRoom'),
-      document.querySelector('.mcq-top'),
-      document.querySelector('.mcq-foot'),
-      document.querySelector('.mcq-skip')
-    ];
-    targets.forEach(function (el) {
-      if (!el) return;
-      if (on) {
-        if (!el.hasAttribute('data-coach-inert')) {
-          el.setAttribute('data-coach-inert', '1');
-          el.setAttribute('inert', '');
-          el.inert = true;
-        }
-      } else if (el.hasAttribute('data-coach-inert')) {
-        el.removeAttribute('data-coach-inert');
-        el.removeAttribute('inert');
-        el.inert = false;
-      }
-    });
-  }
   function syncCoachMode() {
     if (!els.coach) return;
     var compact = isCompact();
     if (compact) {
       els.coach.setAttribute('role', 'dialog');
-      if (isChatOpen()) els.coach.setAttribute('aria-modal', 'true');
-      else els.coach.removeAttribute('aria-modal');
+      els.coach.removeAttribute('aria-modal');
       if (isSideSheet()) {
         document.body.classList.remove('mcq-chat-tall');
         updateSizeControls();
@@ -1535,7 +1511,6 @@
       if (els.scrim) els.scrim.style.opacity = '';
       updateSizeControls();
     }
-    syncBackgroundInert(compact && isChatOpen());
   }
 
   function setChatOpen(open, persist, opts) {
@@ -1549,7 +1524,6 @@
     }
     body.classList.toggle('mcq-chat-open', !!open);
     body.classList.toggle('mcq-chat-closed', !open);
-    document.documentElement.classList.toggle('mcq-chat-lock', !!open);
     if (!open) {
       cancelCoachVoice();
       body.classList.remove('mcq-chat-tall');
@@ -1747,7 +1721,6 @@
       document.body.classList.toggle('mcq-chat-open', shouldOpen);
       document.body.classList.toggle('mcq-chat-closed', !shouldOpen);
     }
-    document.documentElement.classList.toggle('mcq-chat-lock', document.body.classList.contains('mcq-chat-open'));
     if (els.launcher) els.launcher.setAttribute('aria-expanded', document.body.classList.contains('mcq-chat-open') ? 'true' : 'false');
 
     applyContextUi(initialCtx);
@@ -1758,7 +1731,6 @@
 
     if (els.hide) els.hide.addEventListener('click', function () { setChatOpen(false, true); });
     if (els.launcher) els.launcher.addEventListener('click', function () { setChatOpen(true, true); });
-    if (els.scrim) els.scrim.addEventListener('click', function () { setChatOpen(false, true); });
     if (els.newBtn) els.newBtn.addEventListener('click', newChat);
     if (els.sizeBtn) els.sizeBtn.addEventListener('click', function () {
       if (!isCompact() || isSideSheet()) return;

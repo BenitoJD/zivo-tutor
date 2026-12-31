@@ -724,6 +724,44 @@ print('{"clean":true}')
       const opts = [...document.querySelectorAll('#prepOptions .prep-opt')].map(b => { const r = b.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), left: Math.round(r.left), right: Math.round(r.right) }; });
       return { sw: document.documentElement.scrollWidth, iw: window.innerWidth, roomSw: document.getElementById('prepRoom').scrollWidth, opts, endH: Math.round(document.getElementById('prepEndBtn').getBoundingClientRect().height), endTop: Math.round(document.getElementById('prepEndBtn').getBoundingClientRect().top), ask: getComputedStyle(document.getElementById('prepAskBtn')).display, launcher: getComputedStyle(document.getElementById('coachLauncher')).display };
     })()`);
+    await ev("document.getElementById('prepAskBtn').click(); true");
+    await waitFor("ZivoMcqCoach.state().open && document.body.classList.contains('mcq-chat-open')", 4000);
+    await pause(250);
+    const mobileQuestionScroll = await ev(`(() => {
+      const main = document.getElementById('prepRoomMain');
+      const room = document.getElementById('prepRoom');
+      const sheet = document.getElementById('mcqCoach').getBoundingClientRect();
+      const scrim = document.getElementById('coachScrim');
+      const hit = document.elementFromPoint(Math.round(innerWidth / 2), Math.max(20, Math.round((sheet.top + 64) / 2)));
+      const before = main.scrollTop;
+      main.scrollTop = main.scrollHeight;
+      const after = main.scrollTop;
+      const opts = document.getElementById('prepOptions').getBoundingClientRect();
+      return {
+        open: ZivoMcqCoach.state().open,
+        inert: !!(room && room.hasAttribute('inert')) || !!(document.getElementById('mcqMain') && document.getElementById('mcqMain').hasAttribute('inert')),
+        htmlOverflow: getComputedStyle(document.documentElement).overflow,
+        lockClass: document.documentElement.classList.contains('mcq-chat-lock') || document.body.classList.contains('mcq-chat-lock'),
+        scrimEvents: scrim ? getComputedStyle(scrim).pointerEvents : '',
+        hitInRoom: !!(hit && room && room.contains(hit)),
+        hitNotSheet: !!(hit && !hit.closest('#coachScrim, #mcqCoach')),
+        mainOverflow: getComputedStyle(main).overflowY,
+        scrollable: main.scrollHeight > main.clientHeight,
+        before, after, sheetH: Math.round(sheet.height), sheetTop: Math.round(sheet.top),
+        optsBottom: Math.round(opts.bottom)
+      };
+    })()`);
+    check('Mobile 390px: with Ask Zivo open over a question, the question stays unlocked, scrollable and tappable above the sheet and its options scroll fully clear above the sheet',
+      mobileQuestionScroll.open && !mobileQuestionScroll.inert &&
+      mobileQuestionScroll.htmlOverflow !== 'hidden' && !mobileQuestionScroll.lockClass &&
+      mobileQuestionScroll.scrimEvents === 'none' && mobileQuestionScroll.hitInRoom && mobileQuestionScroll.hitNotSheet &&
+      mobileQuestionScroll.mainOverflow === 'auto' && mobileQuestionScroll.scrollable &&
+      mobileQuestionScroll.after > mobileQuestionScroll.before &&
+      mobileQuestionScroll.optsBottom <= mobileQuestionScroll.sheetTop + 1,
+      JSON.stringify(mobileQuestionScroll));
+    await ev("document.getElementById('coachHideBtn').click(); true");
+    await waitFor("!ZivoMcqCoach.state().open && !document.body.classList.contains('mcq-chat-open')", 4000);
+    await ev("document.getElementById('prepRoomMain').scrollTop = 0; true");
     await ev("document.getElementById('prepOpt-0').click()");
     await waitFor("!!document.getElementById('prepFeedback') && !!document.getElementById('prepNextBtn')", 7000);
     const mobileFb = await ev("(() => { const r = document.getElementById('prepNextBtn').getBoundingClientRect(); return { h: Math.round(r.height), bottom: Math.round(r.bottom), ih: window.innerHeight, sw: document.documentElement.scrollWidth, iw: window.innerWidth }; })()");

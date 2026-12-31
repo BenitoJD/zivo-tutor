@@ -286,13 +286,14 @@ html[data-theme="dark"] .coach-bubble { background: #f2f1ea; color: #111; }
 .coach-mic-live-time { flex: none; color: var(--muted, #5f5f59); font-variant-numeric: tabular-nums; }
 .coach-mic-live-time:empty { display: none; }
 .coach-mic {
-  flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0;
-  border: 1.5px solid transparent; border-radius: 50%; background: transparent; color: var(--muted, #5f5f59);
+  order: 1; flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0;
+  border: 1.5px solid var(--rule, rgba(17, 17, 17, .09)); border-radius: 50%;
+  background: var(--surface-2, #eeecea); color: var(--ink, #111);
   cursor: pointer; -webkit-tap-highlight-color: transparent;
   transition: background-color .15s ease, color .15s ease, border-color .15s ease, transform .15s ease;
 }
 .coach-mic svg { width: 17px; height: 17px; display: block; }
-.coach-mic:hover:not(:disabled) { background: var(--surface-2, #eeecea); color: var(--ink, #111); }
+.coach-mic:hover:not(:disabled) { background: var(--surface, #fff); border-color: var(--rule-strong, rgba(17, 17, 17, .17)); color: var(--ink, #111); }
 .coach-mic:active:not(:disabled) { transform: scale(.94); }
 .coach-mic:disabled { opacity: .4; cursor: default; }
 .coach-mic[aria-pressed="true"] {
@@ -307,7 +308,7 @@ html[data-theme="dark"] .coach-bubble { background: #f2f1ea; color: #111; }
 }
 .coach-mic.is-busy { opacity: .62; }
 .coach-send {
-  flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px;
+  order: 2; flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px;
   border: 0; border-radius: 50%; background: var(--ink, #111); color: var(--surface, #fff); cursor: pointer;
   transition: background-color .15s ease, color .15s ease, transform .15s ease;
 }
@@ -350,10 +351,8 @@ html[data-theme="dark"] .coach-send { background: #f2f1ea; color: #111; }
    full-screen takeover so the live MCQ stays visible above it. The question
    stays readable through the light veil at the top of the scrim. */
 @media (max-width: 1099px) {
-  html.mcq-chat-lock, html.mcq-chat-lock body,
-  body.mcq-chat-open { overflow: hidden; }
   body.mcq-chat-open .mcq-coach-scrim {
-    display: block !important; position: fixed; inset: 0; z-index: 244;
+    display: block !important; position: fixed; inset: 0; z-index: 244; pointer-events: none;
     background: linear-gradient(180deg, rgba(18, 13, 8, 0) 0%, rgba(18, 13, 8, .13) 36%, rgba(18, 13, 8, .44) 100%);
     border: 0;
     animation: coach-scrim-in .22s ease both;
@@ -386,6 +385,12 @@ html[data-theme="dark"] .coach-send { background: #f2f1ea; color: #111; }
   body.mcq-coach-dragging .mcq-coach { transition: none; }
   body.prep-immersive .mcq-coach { width: min(560px, calc(100vw - 16px)); }
   body.mcq-chat-open .prep-room { right: 0; }
+  body.mcq-chat-open .prep-stage::after {
+    content: ''; display: block; flex: 0 0 calc(min(64dvh, 580px) + 8px);
+  }
+  body.mcq-chat-open.mcq-chat-tall .prep-stage::after {
+    flex-basis: calc(min(92dvh, calc(100dvh - 12px)) + 8px);
+  }
 
   .coach-grab {
     flex: none; display: flex; align-items: center; justify-content: center;
@@ -459,6 +464,7 @@ html[data-theme="dark"] .coach-send { background: #f2f1ea; color: #111; }
   .coach-welcome-text { font-size: 11.5px; line-height: 1.42; }
   .coach-welcome-note { margin-top: 4px; padding-top: 7px; font-size: 10.5px; }
   .coach-compose { padding-top: 6px; padding-bottom: 5px; gap: 3px; }
+  body.mcq-chat-open .prep-stage::after { display: none; }
   .coach-mic, .coach-send { width: 34px; height: 34px; }
   .coach-grab, .coach-sizebtn { display: none !important; }
   .coach-head { min-height: 48px; }

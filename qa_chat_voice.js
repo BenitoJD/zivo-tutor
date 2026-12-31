@@ -105,7 +105,8 @@ function mockSource() {
       home.micVis && home.sendVis && home.statusHidden && !home.statusVis && home.pressed === 'false' &&
       home.label === 'Speak your question' && /Tap to speak/.test(home.title || '') && home.type === 'button' &&
       !home.keyhintHidden && home.placeholder === 'Ask me about exams or this desk' && !home.readOnly &&
-      home.mr.l >= home.comp.l && home.mr.r <= home.sr.l + 1 && home.mr.b <= home.comp.b && home.mr.r <= home.ir.r + 24 &&
+      home.mr.l >= home.comp.l && home.mr.r <= home.sr.l + 1 && home.sr.r <= home.comp.r && home.sr.r <= home.ir.r &&
+      home.mr.b <= home.comp.b && home.mr.r <= home.ir.r + 24 &&
       Math.abs(home.mr.w - home.sr.w) <= 2 && home.mr.w >= 32 && home.mr.w <= 40 && home.sendDisabled &&
       home.state.available && !home.state.active && home.sw <= home.iw + 1,
       JSON.stringify(home));
