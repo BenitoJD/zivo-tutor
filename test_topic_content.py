@@ -42,6 +42,11 @@ VALID_ITEM = {
     "question_format": "single_best",
     "cognitive_level": "conceptual",
     "source_quote": "These reactions produce ATP and NADPH, which carry energy to the Calvin cycle in the stroma.",
+    "passage": (
+        "Light-dependent reactions take place on the thylakoid membranes inside chloroplasts. "
+        "They absorb light energy and split water, releasing oxygen. The reactions produce ATP and "
+        "NADPH, which carry energy to the Calvin cycle in the stroma."
+    ),
 }
 
 STUDY_CONTENT = {
@@ -500,11 +505,8 @@ class TopicContentTests(unittest.TestCase):
         self.assertIsInstance(started.get("content"), dict, started)
         self.assertGreaterEqual(len(started["content"].get("sections") or []), 2)
         self.assertTrue(started.get("questions"))
-        self.assertIsInstance(started["questions"][0].get("topic_content"), dict)
-        self.assertEqual(
-            started["questions"][0]["topic_content"]["title"],
-            started["content"]["title"],
-        )
+        self.assertNotIn("topic_content", started["questions"][0])
+        self.assertIn("passage", started["questions"][0])
         current = prep_service.current_session(sid)
         self.assertIsInstance(current.get("content"), dict)
         topic_html = mcq_explainers.render_topic_page(
@@ -512,11 +514,15 @@ class TopicContentTests(unittest.TestCase):
         )
         self.assertIn("Study content first", topic_html)
         self.assertIn(started["content"]["title"], topic_html)
-        item_html = mcq_explainers.render_item_page(
-            "article-14-equality-before-law", app_base="https://zivo.fyi",
-            site_base="https://zivo.fyi/site",
-        )
-        self.assertIn("Study content first", item_html)
+        import mcq_public
+        import mcq_site
+
+        catalog = mcq_public.public_catalog()
+        seed_item = dict(catalog["by_slug"]["article-14-equality-before-law"])
+        self.assertTrue(seed_item.get("passage"))
+        item_html = mcq_site._render_question_page(seed_item, catalog)
+        self.assertIn("Read this first", item_html)
+        self.assertNotIn("Study content first", item_html)
 
     def test_content_prompt_file_and_handler_registration(self):
         import eta

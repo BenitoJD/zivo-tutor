@@ -1641,7 +1641,7 @@ html[data-theme="dark"] .prep-score-ring .ring-track { stroke: var(--card); }
 .prep-source-link { color: var(--clay-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 .prep-source-link:hover { color: var(--ink); }
 
-/* Study content block above Prep questions */
+/* Per-question reading passage above Prep questions */
 .prep-room .prep-study {
   border: 1px solid var(--rule); border-radius: 18px; background: var(--paper);
   margin-bottom: 2px; overflow: hidden;
@@ -1663,26 +1663,12 @@ html[data-theme="dark"] .prep-score-ring .ring-track { stroke: var(--card); }
 .prep-room .prep-study-title { font-size: 13.5px; font-weight: 600; color: var(--ink); }
 .prep-room .prep-study-hint { font-size: 11px; color: var(--muted); }
 .prep-room .prep-study-body {
-  padding: 0 15px 14px; display: flex; flex-direction: column; gap: 12px;
+  padding: 0 15px 14px; display: flex; flex-direction: column; gap: 10px;
   max-height: min(48vh, 520px); overflow-y: auto;
 }
-.prep-room .prep-study-summary { margin: 0; font-size: 13px; line-height: 1.55; color: var(--muted); }
-.prep-room .prep-study-blocks { display: grid; gap: 10px; }
-.prep-room .prep-study-block h3,
-.prep-room .prep-study-terms h3,
-.prep-room .prep-study-points h3 {
-  margin: 0 0 3px; font-size: 12.5px; font-weight: 650; color: var(--ink);
-}
-.prep-room .prep-study-block p { margin: 0; font-size: 12.5px; line-height: 1.58; color: var(--ink); }
-.prep-room .prep-study-terms,
-.prep-room .prep-study-points { padding-top: 10px; border-top: 1px solid var(--rule); }
-.prep-room .prep-study-terms dl { display: grid; gap: 5px; margin: 0; }
-.prep-room .prep-study-term { display: grid; grid-template-columns: minmax(96px, 150px) 1fr; gap: 8px; }
-.prep-room .prep-study-term dt { font-size: 12px; font-weight: 650; color: var(--ink); }
-.prep-room .prep-study-term dd { margin: 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
-.prep-room .prep-study-points ul { margin: 0; padding-left: 16px; display: grid; gap: 4px; }
-.prep-room .prep-study-points li { font-size: 12px; line-height: 1.45; color: var(--ink); }
+.prep-room .prep-study-summary { margin: 0; font-size: 13.5px; line-height: 1.62; color: var(--ink); }
+.prep-room .prep-passage-text { padding-left: 12px; border-left: 3px solid var(--clay-soft); }
+.prep-room .prep-passage-source { margin: 0; font-size: 11.5px; line-height: 1.45; color: var(--muted); }
 @media (max-width: 760px) {
-  .prep-room .prep-study-term { grid-template-columns: 1fr; gap: 1px; }
   .prep-room .prep-study-body { max-height: 38vh; }
 }

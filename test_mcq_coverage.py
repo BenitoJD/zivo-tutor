@@ -116,6 +116,11 @@ def _point_reply(prompt, *, formats=None, option_count=4, variant="v1"):
             "question_format": chosen_fmt,
             "cognitive_level": cog,
             "source_quote": text,
+            "passage": (
+                "Photosynthesis takes place in chloroplasts, where chlorophyll absorbs light energy. "
+                "The light-dependent reactions on the thylakoid membranes split water and release oxygen, "
+                "and produce ATP and NADPH for the Calvin cycle in the stroma."
+            ),
         })
     return {"text": json.dumps({"concepts": [{"id": "c1", "label": "coverage"}], "items": items}),
             "usage": {"input_tokens": 60, "output_tokens": 40, "cost": {"total": 0.0001}}}
@@ -469,6 +474,11 @@ class CoverageDatabaseTests(unittest.TestCase):
             "cognitive_level": "conceptual",
             "difficulty": "medium",
             "source_quote": pts[1]["text"],
+            "passage": (
+                "Nimbu plants store water in bulbous roots during the dry season. Their outer root bark "
+                "contains nimbin, a blue pigment that filters ultraviolet light. Nimbu flowers open at "
+                "dusk and each produces a seed pod within nine days of pollination."
+            ),
             "quality": 88,
             "_coverage_point_ids": [int(pts[1]["id"])],
         }
@@ -481,6 +491,11 @@ class CoverageDatabaseTests(unittest.TestCase):
             "cognitive_level": "conceptual",
             "difficulty": "medium",
             "source_quote": pts[2]["text"],
+            "passage": (
+                "Nimbu flowers open only at dusk and attract night moths. Each flower produces a small "
+                "seed pod within nine days after pollination. Nimbu leaves fold inward when touched by "
+                "rainwater and reopen after two hours."
+            ),
             "quality": 86,
             "_coverage_point_ids": [int(pts[2]["id"])],
         }

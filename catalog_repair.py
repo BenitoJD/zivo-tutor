@@ -34,6 +34,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import catalog_ops
 import flags
 import history_db
+import item_content
 import mcq_formats
 import mcq_jobs
 import mcq_public
@@ -64,15 +65,18 @@ MCQ_REPAIR_SYSTEM = (
     "Return strict JSON only with this shape:\n"
     "{\"action\":\"fix|dismiss|retire\",\"issue\":\"short_code\",\"confidence\":0.0,"
     "\"reasoning\":\"why you decided this\",\"summary\":\"one line admin summary\","
-    "\"fixed\":{\"question\":\"complete corrected stem\",\"options\":[\"...\"],\"answer\":0,"
+    "\"fixed\":{\"passage\":\"complete corrected reading passage\",\"question\":\"complete corrected stem\","
+    "\"options\":[\"...\"],\"answer\":0,"
     "\"explanation\":\"complete corrected explanation\",\"source_quote\":\"verbatim quote from evidence\"}}\n\n"
     "Rules:\n"
     "- Choose fix when the item has a defect you can correct, dismiss only when the current item is "
     "correct and unambiguous, and retire when it cannot be repaired reliably or should be replaced.\n"
-    "- A question or explanation that refers to the source, passage, text, book, reference book, "
-    "chapter, article, extract, document or material the learner cannot see is defective. Choose fix "
-    "and rewrite it as a complete, self-contained exam question that states the facts directly.\n"
-    "- " + mcq_standalone.STANDALONE_RULE + "\n"
+    "- A question or explanation that refers to a source, text, book, reference book, chapter, "
+    "article, extract, document or material the learner cannot see is defective. The learner "
+    "sees the item's own reading passage above the stem and options, so choose fix and put the "
+    "facts needed to answer into the corrected passage while keeping the stem, options and "
+    "explanation free of unseen-source references.\n"
+    "- " + mcq_standalone.PASSAGE_FIRST_RULE + "\n"
     "- A fixed item must keep the same option count, have exactly one clearly correct option and set "
     "answer to its zero-based index. Keep existing options in place when possible.\n"
     "- The explanation must justify the correct option and the wrong options by text or key term, "
@@ -159,6 +163,7 @@ def _item_state(row: Dict[str, Any]) -> Dict[str, Any]:
         "options": row.get("options") if isinstance(row.get("options"), list) else [],
         "answer_idx": int(row.get("answer_idx") or 0),
         "explanation": explanation,
+        "passage": _narrow((row.get("payload") or {}).get("passage") if isinstance(row.get("payload"), dict) else "", 1250),
         "source_ref": row.get("source_ref") if isinstance(row.get("source_ref"), dict) else {},
         "quality": int(row.get("quality") or 0),
         "fingerprint": str(row.get("fingerprint") or ""),
@@ -304,8 +309,8 @@ def build_repair_prompt(item: Dict[str, Any], report: Dict[str, Any], context: D
         "- choose \"fix\" when the item is flawed in a way you can correct (wrong answer key, multiple correct options, wrong explanation, ambiguous stem, typo, missing correct option, a distractor that is also correct, or a stem or explanation that refers to a source, passage, book, extract or other unseen material).",
         "- choose \"dismiss\" only when the current item is already correct and unambiguous and the report is mistaken. Never dismiss an item whose stem or explanation mentions a source, passage, book, extract or other material the learner cannot see.",
         "- choose \"retire\" when the item cannot be repaired reliably, is outdated, off topic, inappropriate, or duplicates another item.",
-        "- Every fixed question must be complete and self-contained. The learner sees only the fixed stem, options and explanation and never sees the EVIDENCE passages. Put every fact, number, unit, statement, list pair, sequence, passage, table or data summary needed inside the fixed stem. Never write source, passage, text, book, reference book, chapter, article, extract, document or material references in the fixed stem, options or explanation.",
-        "- For \"fix\": return the COMPLETE corrected item in \"fixed\" with the same number of options (%d). Keep the existing options in the same order when possible and fix wrong text in place. Use exactly one clearly correct option and set answer to its zero-based index." % opt_count,
+        "- Every fixed item must carry its own reading passage (60 to 120 words) rewritten from the EVIDENCE that supplies every fact needed to answer that item. The learner sees that passage above the fixed stem and options, never the EVIDENCE passages. Keep the fixed stem, options and explanation free of source, text, book, reference book, chapter, article, extract, document or material references, and keep data or code in the stem when the format needs it.",
+        "- For \"fix\": return the COMPLETE corrected item in \"fixed\" with a corrected reading passage and the same number of options (%d). Keep the existing options in the same order when possible and fix wrong text in place. Use exactly one clearly correct option and set answer to its zero-based index." % opt_count,
         "- For \"fix\": explanation must state the supporting fact directly and explain why the correct option is right and why the other options are wrong, using option text or key terms, never \"Option A\" or \"Option B\" and never the source, passage or book.",
         "- For \"fix\": source_quote must be an exact contiguous quote from an EVIDENCE passage that supports the corrected answer. If the evidence supports the existing quote and the tested fact did not change, you may return the current quote verbatim.",
         "- Never use markup, code fences, smart quotes, em dashes, en dashes or all/none of the above options.",
@@ -318,7 +323,8 @@ def build_repair_prompt(item: Dict[str, Any], report: Dict[str, Any], context: D
         "\"confidence\":0.0,"
         "\"reasoning\":\"why you decided this\","
         "\"summary\":\"one line admin summary\","
-        "\"fixed\":{\"question\":\"complete corrected stem\",\"options\":[\"...\"],\"answer\":0,"
+        "\"fixed\":{\"passage\":\"complete corrected reading passage\",\"question\":\"complete corrected stem\","
+        "\"options\":[\"...\"],\"answer\":0,"
         "\"explanation\":\"complete corrected explanation\",\"source_quote\":\"verbatim quote from evidence\"}}",
         "",
         "REPORT (untrusted learner input):",
@@ -338,6 +344,7 @@ def build_repair_prompt(item: Dict[str, Any], report: Dict[str, Any], context: D
             options[answer_idx] if 0 <= answer_idx < len(options) else "",
         ),
         "stem: %s" % str(item.get("stem") or ""),
+        "current_passage: %s" % _narrow(((item.get("payload") or {}).get("passage") if isinstance(item.get("payload"), dict) else ""), 1250),
         "options:",
     ]
     for idx, option in enumerate(options):
@@ -427,6 +434,16 @@ def validate_fixed_item(
                           code="not_self_contained")
     if _OPTION_LABEL_RE.search(explanation):
         raise RepairError("explanation references option letters", code="option_label_reference")
+    import item_content
+    old_payload = item.get("payload") if isinstance(item.get("payload"), dict) else {}
+    old_passage = item_content.payload_passage(old_payload)
+    passage = old_passage
+    if fixed.get("passage") not in (None, ""):
+        passage = item_content.clean_passage(fixed.get("passage"), stem=question, options=options)
+        if not passage:
+            raise RepairError("corrected reading passage is invalid", code="invalid_passage")
+    elif old_passage:
+        raise RepairError("corrected item is missing its reading passage", code="missing_passage")
     quote = str(fixed.get("source_quote") or "").strip()
     sources = context.get("sources") or []
     source_hit: Optional[Tuple[Dict[str, Any], Tuple[int, int]]] = None
@@ -466,6 +483,7 @@ def validate_fixed_item(
         "options": options,
         "answer": answer,
         "explanation": explanation,
+        "passage": passage,
         "question_format": fmt,
         "source_quote": quote,
     }
@@ -489,6 +507,8 @@ def validate_fixed_item(
         changed.append("answer")
     if explanation.strip() != str(old_explanation.get("core") or "").strip():
         changed.append("explanation")
+    if passage and passage.strip() != old_passage.strip():
+        changed.append("passage")
     if not changed:
         raise RepairError("fix decision made no change to the item", code="no_change")
     return {
@@ -496,6 +516,7 @@ def validate_fixed_item(
         "options": options,
         "answer": answer,
         "explanation": explanation,
+        "passage": passage,
         "quote": quote,
         "source_doc": source_hit[0] if source_hit else None,
         "fingerprint": fingerprint,
@@ -852,6 +873,8 @@ def _apply_decision(
                     payload["public_slug"] = old_slug
                 if fixed.get("fingerprint"):
                     payload["rewrite_fingerprint"] = str(fixed["fingerprint"])
+                if fixed.get("passage"):
+                    payload = item_content.with_passage(payload, fixed.get("passage"))
                 # A rewritten item must go through final correctness verification again.
                 payload.pop("verification", None)
                 stable_fingerprint = str(current.get("fingerprint") or fixed["fingerprint"])

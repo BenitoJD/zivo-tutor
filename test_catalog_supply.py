@@ -42,6 +42,11 @@ VALID_ITEM = {
     "question_format": "single_best",
     "cognitive_level": "conceptual",
     "source_quote": "These reactions produce ATP and NADPH, which carry energy to the Calvin cycle in the stroma.",
+    "passage": (
+        "Light-dependent reactions take place on the thylakoid membranes inside chloroplasts. "
+        "They absorb light energy and split water, releasing oxygen. The reactions produce ATP and "
+        "NADPH, which carry energy to the Calvin cycle in the stroma."
+    ),
 }
 
 
@@ -225,6 +230,7 @@ class CatalogSupplyTests(unittest.TestCase):
         self.assertEqual(row["options"][int(row["answer_idx"])], "ATP and NADPH")
         self.assertEqual(row["explanation"]["core"], VALID_ITEM["explanation"])
         self.assertEqual(len(row["explanation"]["option_notes"]), 4)
+        self.assertEqual((row.get("payload") or {}).get("passage"), VALID_ITEM["passage"])
         self.assertTrue(row["explanation"]["takeaway"])
         ref = row["source_ref"]
         self.assertEqual(int(ref["source_doc_id"]), int(result["source_doc_id"]))

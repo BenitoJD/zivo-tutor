@@ -38,6 +38,11 @@ def _item(**overrides):
         "question_format": "single_best",
         "cognitive_level": "recall",
         "source_quote": "The light-dependent reactions occur on the thylakoid membranes",
+        "passage": (
+            "Light-dependent reactions occur on the thylakoid membranes inside chloroplasts. "
+            "They absorb light energy and split water, releasing oxygen. The reactions produce ATP "
+            "and NADPH, which carry energy to the Calvin cycle in the stroma."
+        ),
     }
     item.update(overrides)
     return item
@@ -152,8 +157,8 @@ class StandaloneDetectorTests(unittest.TestCase):
         )
 
     def test_prompts_carry_standalone_contract(self):
-        self.assertIn("SELF-CONTAINED QUESTIONS", mcq_studio.MCQ_STUDIO_SYSTEM)
-        self.assertIn("source says", mcq_studio.MCQ_STUDIO_SYSTEM)
+        self.assertIn("Every item must include its own passage", mcq_studio.MCQ_STUDIO_SYSTEM)
+        self.assertIn("source states", mcq_studio.MCQ_STUDIO_SYSTEM)
         for fid in ("single_best", "assertion_reason", "statement_based", "match_list",
                     "sequence_order", "exception_negative", "case_passage",
                     "numerical_calculation", "data_interpretation"):
@@ -161,10 +166,10 @@ class StandaloneDetectorTests(unittest.TestCase):
         profile = exam_profiles.load_profile("upsc-cse-prelims")
         chunk = {"chunk_id": "c1", "text": "Photosynthesis occurs in chloroplasts.", "kind": "prose"}
         prompt = mcq_studio.build_chunk_prompt(chunk, profile, 3)
-        self.assertIn("SELF-CONTAINED CONTRACT:", prompt)
-        self.assertIn("Never write source, passage, text, book", prompt)
-        self.assertIn("SELF-CONTAINED QUESTIONS", catalog_repair.MCQ_REPAIR_SYSTEM)
-        self.assertIn("SELF-CONTAINED QUESTIONS", mcq_studio.MCQ_REVIEW_SYSTEM)
+        self.assertIn("PASSAGE-FIRST CONTRACT:", prompt)
+        self.assertIn("own PASSAGE", prompt)
+        self.assertIn("reading passage", catalog_repair.MCQ_REPAIR_SYSTEM.lower())
+        self.assertIn("PASSAGE-FIRST REVIEW", mcq_studio.MCQ_REVIEW_SYSTEM)
 
 
 class StandaloneGateTests(unittest.TestCase):

@@ -54,6 +54,12 @@ VALID_ITEM = {
     "question_format": "single_best",
     "cognitive_level": "recall",
     "source_quote": "The scheme adds 500 megawatts of solar capacity across three states",
+    "passage": (
+        "The Union Cabinet approved a renewable energy scheme that adds 500 megawatts of solar "
+        "capacity across three states. The plan supports rooftop solar and includes battery storage "
+        "and grid modernisation measures. Officials expect the scheme to reduce carbon emissions and "
+        "create local jobs."
+    ),
 }
 
 
@@ -448,6 +454,12 @@ class CatalogNewsTests(unittest.TestCase):
                     "question_format": "single_best",
                     "cognitive_level": cog,
                     "source_quote": text,
+                    "passage": (
+                        "The Union Cabinet approved a renewable energy scheme that adds 500 megawatts of solar "
+                        "capacity across three states. The plan supports rooftop solar and includes battery storage "
+                        "and grid modernisation measures. Officials expect the scheme to reduce carbon emissions and "
+                        "create local jobs."
+    ),
                 })
             return {"text": json.dumps({"concepts": [{"id": "c1", "label": "news"}], "items": items}),
                     "usage": {"input_tokens": 100, "output_tokens": 60, "cost": {"total": 0.0}}}

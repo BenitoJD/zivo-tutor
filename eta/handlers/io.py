@@ -266,6 +266,7 @@ def _register_io_bridge_handlers() -> None:
     import catalog_papers
     import catalog_supply
     import catalog_verify
+    import item_content
 
     @eta(name=catalog_ops.NODE_REPORT_TRIAGE, workload=JobWorkload.io, priority=JobPriority.HIGH,
          max_attempts=1, lease_sec=300.0, timeout_sec=300.0)
@@ -281,6 +282,11 @@ def _register_io_bridge_handlers() -> None:
          max_attempts=1, lease_sec=360.0, timeout_sec=420.0)
     def _catalog_topic_content(payload: dict) -> dict:
         return catalog_content.handle_topic_content_task(payload)
+
+    @eta(name=item_content.NODE_PASSAGE, workload=JobWorkload.io, priority=JobPriority.MEDIUM,
+         max_attempts=1, lease_sec=300.0, timeout_sec=360.0)
+    def _catalog_item_passage(payload: dict) -> dict:
+        return item_content.handle_item_passage_task(payload)
 
     @eta(name=catalog_supply.NODE_REFILL, workload=JobWorkload.io, priority=JobPriority.MEDIUM,
          max_attempts=1, lease_sec=780.0, timeout_sec=840.0)

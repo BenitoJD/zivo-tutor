@@ -197,9 +197,9 @@ class CacheFriendlyPromptTests(unittest.TestCase):
                                           prof, 3, nonce="n2")
         prefix_needle = "EXAM AUTHENTICITY:"
         self.assertEqual(a[:a.index(prefix_needle)], b[:b.index(prefix_needle)])
-        self.assertIn("SELF-CONTAINED CONTRACT:", a)
-        self.assertLess(a.index("SELF-CONTAINED CONTRACT:"), a.index("TASK: Write"))
-        self.assertLess(a.index("SELF-CONTAINED CONTRACT:"), a.index("<SOURCE"))
+        self.assertIn("PASSAGE-FIRST CONTRACT:", a)
+        self.assertLess(a.index("PASSAGE-FIRST CONTRACT:"), a.index("TASK: Write"))
+        self.assertLess(a.index("PASSAGE-FIRST CONTRACT:"), a.index("<SOURCE"))
         self.assertLess(b.index("Return JSON only"), b.index("SOURCE LOCATOR:"))
 
         repair_a = catalog_repair.build_repair_prompt(

@@ -80,6 +80,12 @@ class StudioUniquenessTests(unittest.TestCase):
             "answer": answer,
             "explanation": "The Golgi apparatus modifies proteins and packages them into vesicles for secretion.",
             "source_quote": quote,
+            "passage": (
+                "The Golgi apparatus modifies proteins and packages them into membrane-bound vesicles "
+                "for secretion. It receives proteins from the endoplasmic reticulum, adjusts their "
+                "structure and sorts them for delivery inside or outside the cell. Lysosomes digest "
+                "waste while the nucleolus assembles ribosomal subunits."
+            ),
             "question_format": fmt,
             "cognitive_level": "conceptual",
             "difficulty": "medium",
@@ -232,6 +238,12 @@ class CatalogUniquenessTests(unittest.TestCase):
             "question_format": "single_best",
             "cognitive_level": "conceptual",
             "source_quote": QUOTE,
+            "passage": (
+                "The Golgi apparatus modifies and packages proteins into vesicles for secretion. "
+                "It receives proteins from the endoplasmic reticulum, adjusts their structure and "
+                "sorts them for delivery inside or outside the cell. Lysosomes digest waste while the "
+                "nucleolus assembles ribosomal subunits."
+            ),
         }
 
     def test_publish_gate_is_global_across_topics_and_records_uniqueness(self):

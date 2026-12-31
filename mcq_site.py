@@ -902,6 +902,35 @@ def _render_source_page(doc: Dict[str, Any], catalog: Dict[str, Any],
         head_html, header_html, main, footer_html)
 
 
+def _render_passage(passage: Any, source: Any) -> str:
+    """Per-question reading passage shown above the quiz card."""
+    text = _plain(passage or "")
+    if not text:
+        return ""
+    src = source if isinstance(source, dict) else {}
+    label = _plain(src.get("title") or src.get("label") or "")
+    slug = str(src.get("slug") or "").strip()
+    external = mcq_public.safe_http_url(src.get("url"))
+    source_text = ""
+    if label or slug or external:
+        shown = label or "Zivo source"
+        if slug:
+            link = '<a href="../source/%s/">%s</a>' % (esc(slug), esc(shown))
+        elif external:
+            link = '<a href="%s" target="_blank" rel="noopener nofollow">%s</a>' % (esc(external), esc(shown))
+        else:
+            link = esc(shown)
+        source_text = '<p class="mcq-passage-source">Based on: %s</p>' % link
+    return (
+        '<section class="mcq-reading-passage" aria-labelledby="reading-passage-title">'
+        '<p class="kicker">Read this first</p>'
+        '<h2 id="reading-passage-title">Reading passage</h2>'
+        '<p class="mcq-passage-text">%s</p>'
+        '%s'
+        '</section>'
+    ) % (esc(text), source_text)
+
+
 def _render_study_content(content: Any) -> str:
     """Reader-first study content block shown above MCQ questions."""
     if not isinstance(content, dict):
@@ -1091,10 +1120,7 @@ def _render_question_page(item: Dict[str, Any], catalog: Dict[str, Any]) -> str:
             _option_for_text(options[i]), LETTERS[i], reason))
     source = item.get("source_info") if isinstance(item.get("source_info"), dict) else mcq_public.source_info_for_item(item)
     source_html = _source_section_html(source, scope)
-    topic_record = (catalog.get("topics") or {}).get(item.get("topic_slug") or "") or {}
-    study_html = _render_study_content(
-        item.get("topic_content") or topic_record.get("content")
-    )
+    passage_html = _render_passage(item.get("passage"), source)
 
     words = _word_count(title, core, takeaway, scope, how_para1, approach, trap_para,
                         *[str(n) for n in notes], *[str(o) for o in options])
@@ -1180,7 +1206,7 @@ def _render_question_page(item: Dict[str, Any], catalog: Dict[str, Any]) -> str:
         crumbs, esc(item["topic_title"]), esc(difficulty), esc(title),
         hero_answer, meta_line,
         esc(title), esc(item["topic_title"]), esc(core),
-        study_html,
+        passage_html,
         quiz_html,
         esc(answer_letter), esc(core),
         "\n            ".join(option_rows),

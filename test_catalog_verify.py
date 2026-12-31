@@ -53,6 +53,11 @@ VALID_ITEM = {
     "question_format": "single_best",
     "cognitive_level": "conceptual",
     "source_quote": "These reactions produce ATP and NADPH, which carry energy to the Calvin cycle in the stroma.",
+    "passage": (
+        "Light-dependent reactions take place on the thylakoid membranes inside chloroplasts. "
+        "They absorb light energy and split water, releasing oxygen. The reactions produce ATP and "
+        "NADPH, which carry energy to the Calvin cycle in the stroma."
+    ),
 }
 
 WRONG_ITEM = dict(VALID_ITEM)
@@ -71,6 +76,7 @@ FIXED_ITEM = {
     "answer": 0,
     "explanation": VALID_ITEM["explanation"],
     "source_quote": VALID_ITEM["source_quote"],
+    "passage": VALID_ITEM["passage"],
 }
 
 

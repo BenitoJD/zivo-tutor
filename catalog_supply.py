@@ -983,6 +983,12 @@ def _prepare_catalog_item(
         core = _narrow(clean["explanation"], 1500)
         if not core:
             return None
+        import item_content
+        passage = item_content.clean_passage(
+            item.get("passage"), stem=stem, options=options,
+        )
+        if not passage:
+            return None
         if mcq_standalone.standalone_issue(stem, role="stem", format_id=fmt):
             return None
         if any(mcq_standalone.standalone_issue(o, role="option", format_id=fmt) for o in options):
@@ -1055,6 +1061,7 @@ def _prepare_catalog_item(
             "stem": stem,
             "options": options,
             "answer_idx": answer_idx,
+            "passage": passage,
             "core": core,
             "quality": quality,
             "explanation": explanation_payload,
@@ -1119,6 +1126,8 @@ def _publish_items(
         payload: Dict[str, Any] = {"uniqueness": uniqueness_meta} if uniqueness_meta else {}
         if isinstance(row.get("verification"), dict):
             payload["verification"] = row["verification"]
+        if row.get("passage"):
+            payload["passage"] = str(row["passage"])[:1250]
         inserted = conn.execute(
             "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer_idx, "
             "explanation, payload, source_ref, difficulty, cognitive, language, status, quality, as_of_date) "
@@ -1489,6 +1498,7 @@ def _process_refill_coverage(task: Dict[str, Any]) -> Dict[str, Any]:
     usage_summary = mcq_jobs._usage_summary(reply.get("usage"))
     parsed = mcq_studio.parse_chunk_reply(
         raw_text, chunk, profile, existing_fps=existing_fps, coverage_points=focus,
+        require_passage=True,
     )
     parsed_items = list(parsed.get("items") or [])
     if not parsed_items:
@@ -1685,7 +1695,9 @@ def _process_refill_legacy(task: Dict[str, Any]) -> Dict[str, Any]:
     reply = tutor_harness.run_mcq_chunk(prompt, timeout=timeout, cancel_event=cancel_event) or {}
     raw_text = str(reply.get("text") or "")
     usage_summary = mcq_jobs._usage_summary(reply.get("usage"))
-    parsed = mcq_studio.parse_chunk_reply(raw_text, chunk, profile, existing_fps=existing_fps)
+    parsed = mcq_studio.parse_chunk_reply(
+        raw_text, chunk, profile, existing_fps=existing_fps, require_passage=True,
+    )
     parsed_items = list(parsed.get("items") or [])
     if not parsed_items:
         raise SupplyError("MCQ writer returned no valid items")

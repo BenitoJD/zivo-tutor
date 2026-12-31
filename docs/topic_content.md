@@ -1,8 +1,9 @@
 # Topic study content first, then MCQs
 
 Every active catalog topic now gets a learner-facing study content block
-written before its MCQs and shown above the questions in the Prep practice room
-and on the public MCQ topic and explainer pages.
+written before its MCQs and shown on public MCQ topic hubs. Question screens
+(Prep and question explainers) show the item's own reading passage instead;
+see [item_passages.md](item_passages.md).
 
 ## Storage and writer
 
@@ -60,16 +61,15 @@ and on the public MCQ topic and explainer pages.
 ## Prep and public pages
 
 - `prep_service.start_session`, `next_batch` and `current_session` return a
-  session-level `content` block for topic scopes, and every question payload
-  carries its `topic_content`. The Prep room renders a collapsible "Study
-  content" block above the question stem (open on first view of a topic and
-  collapsed for repeat views) with the summary, sections, key terms and exam
-  points.
-- `mcq_explainers` loads `catalog.topic_content` for dynamic topic and question
-  pages. `mcq_site._render_study_content` renders a "Study content first" block
-  above the MCQ list on topic hubs and above the quiz card and explanation on
-  question explainers. Static seed pages are regenerated with the same block,
-  and `site/assets/mcq.css` and `web/features/prep.css` style both surfaces.
+  session-level `content` block for topic scopes, but question payloads no
+  longer carry `topic_content`. The Prep room shows the per-question reading
+  passage above the stem; the topic study block is not rendered on question
+  screens.
+- `mcq_explainers` loads `catalog.topic_content` for dynamic topic hubs only.
+  `mcq_site._render_study_content` renders the study block above the MCQ list
+  on topic hubs, while `_render_passage` renders the per-question passage above
+  the quiz card and explanation on question explainers. Static seed pages are
+  regenerated with the same split.
 
 ## Knobs
 

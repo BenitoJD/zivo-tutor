@@ -115,6 +115,9 @@ def ensure_catalog(*, force: bool = False, database_url: Optional[str] = None) -
                     if len(options) != 4:
                         continue
                     fp = quiz_packs.fingerprint({"question": item["stem"], "options": options})
+                    payload = dict(item.get("payload") or {}) if isinstance(item.get("payload"), dict) else {}
+                    if item.get("passage") and not payload.get("passage"):
+                        payload["passage"] = str(item.get("passage") or "")
                     conn.execute(
                         "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer_idx, "
                         "explanation, payload, source_ref, difficulty, cognitive, status, quality) "
@@ -122,7 +125,7 @@ def ensure_catalog(*, force: bool = False, database_url: Optional[str] = None) -
                         "ON CONFLICT (fingerprint) DO NOTHING",
                         (
                             fp, tid, item["stem"], _jsonb(options), int(item["answer_idx"]),
-                            _jsonb(item.get("explanation") or {}), _jsonb(item.get("payload") or {}),
+                            _jsonb(item.get("explanation") or {}), _jsonb(payload),
                             _jsonb(item.get("source_ref") or {}), item.get("difficulty") or "medium",
                             item.get("cognitive") or "", int(item.get("quality") or 82),
                         ),

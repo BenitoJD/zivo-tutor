@@ -25,8 +25,9 @@ import catalog_supply
 import catalog_verify
 import flags
 import history_db
+import item_content
 
-TASK_KINDS = ("refill", "news_refresh", "report_triage", "item_verify", "topic_content")
+TASK_KINDS = ("refill", "news_refresh", "report_triage", "item_verify", "topic_content", "item_passage")
 ACTIVE_TASK_STATUSES = ("queued", "submitted", "running")
 MCQ_ETA_NAMES = (
     catalog_supply.NODE_REFILL,
@@ -34,6 +35,7 @@ MCQ_ETA_NAMES = (
     catalog_ops.NODE_REPORT_TRIAGE,
     "zivo.catalog.verify",
     "zivo.catalog.topic_content",
+    item_content.NODE_PASSAGE,
     "zivo.dag.mcq.batch_io",
     "zivo.dag.mcq.finalize_io",
     "zivo.mcq.analyze_cpu",
@@ -113,6 +115,9 @@ def _config() -> Dict[str, Any]:
         "content_enabled": bool(catalog_content.content_enabled()),
         "content_per_tick": catalog_content.content_per_tick(),
         "content_max_active": catalog_content.content_max_active(),
+        "passages_enabled": bool(item_content.passage_enabled()),
+        "passages_per_tick": item_content.passage_per_tick(),
+        "passages_max_active": item_content.passage_max_active(),
         "eta_tick_minutes": 2,
     }
 

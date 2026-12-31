@@ -93,6 +93,7 @@ def _item_from_row(row: Any) -> Dict[str, Any]:
         "answer_idx": answer_idx,
         "explanation": explanation,
         "payload": payload,
+        "passage": str(payload.get("passage") or "") if isinstance(payload, dict) else "",
         "source_ref": source_ref,
         "difficulty": str(data.get("difficulty") or "medium"),
         "cognitive": str(data.get("cognitive") or "recall"),
@@ -246,13 +247,6 @@ def render_item_page(slug: str, *, app_base: str, site_base: str) -> Optional[st
             doc = _load_source_doc(conn, item.get("source_ref"))
     except Exception:
         doc = None
-    try:
-        import catalog_content
-
-        with history_db._raw_connect("public") as conn:
-            item["topic_content"] = catalog_content.get_public_content(conn, item.get("topic_id"))
-    except Exception:
-        item["topic_content"] = None
     item["source_info"] = mcq_public.source_info_for_item(item, doc=doc)
     items = [item] + [r for r in related if r.get("slug") != item.get("slug")]
     catalog = _catalog_from_items(items)

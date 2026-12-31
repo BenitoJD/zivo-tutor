@@ -646,7 +646,8 @@ body.mcq-public .mcq-source-question-list a:hover { color: var(--clay-ink); text
   body.mcq-public .mcq-source-meta > div { grid-template-columns: 1fr; gap: 2px; }
 }
 
-/* Study content block shown above MCQ questions */
+/* Topic study content shown on topic hubs */
+
 body.mcq-public .mcq-study-content {
   width: min(100%, 820px);
   margin: 18px auto 24px;
@@ -720,4 +721,52 @@ body.mcq-public .mcq-study-sources a { color: var(--clay-ink, #8d3f1f); }
 @media (max-width: 720px) {
   body.mcq-public .mcq-study-content { padding: 16px 14px; border-radius: 20px; }
   body.mcq-public .mcq-study-term { grid-template-columns: 1fr; gap: 2px; }
+}
+
+/* Per-question reading passage shown above the quiz card */
+body.mcq-public .mcq-reading-passage {
+  width: min(100%, 820px);
+  margin: 4px 0 22px;
+  padding: clamp(18px, 2.6vw, 28px);
+  border: 1px solid var(--rule, rgba(17, 17, 17, .1));
+  border-radius: 24px;
+  background: var(--paper, #f8f6f1);
+}
+body.mcq-public .mcq-article .mcq-reading-passage { width: 100%; max-width: none; }
+body.mcq-public .mcq-reading-passage .kicker {
+  margin: 0 0 6px;
+  color: var(--clay-ink, #8d3f1f);
+  font-family: var(--font, inherit);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+body.mcq-public .mcq-reading-passage h2 {
+  margin: 0 0 10px;
+  font-family: var(--font, inherit);
+  font-size: clamp(1.25rem, 2.2vw, 1.65rem);
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -.02em;
+  color: var(--ink, #111);
+}
+body.mcq-public .mcq-passage-text {
+  margin: 0;
+  padding-left: 14px;
+  border-left: 3px solid var(--clay, #c2572b);
+  color: var(--ink, #111);
+  font-size: 15.5px;
+  line-height: 1.7;
+}
+body.mcq-public .mcq-passage-source {
+  margin: 14px 0 0;
+  color: var(--muted, #5f5f59);
+  font-size: 12px;
+  line-height: 1.45;
+}
+body.mcq-public .mcq-passage-source a { color: var(--clay-ink, #8d3f1f); font-weight: 600; }
+@media (max-width: 720px) {
+  body.mcq-public .mcq-reading-passage { padding: 16px 14px; border-radius: 20px; }
+  body.mcq-public .mcq-passage-text { font-size: 14.5px; }
 }

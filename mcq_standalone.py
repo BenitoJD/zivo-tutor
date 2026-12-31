@@ -34,6 +34,19 @@ STANDALONE_RULE = (
     "source."
 )
 
+PASSAGE_FIRST_RULE = (
+    "PASSAGE-FIRST READING: The learner sees only this item's own reading passage, stem, options and "
+    "explanation, never the source chunk or topic lesson. Every fact needed to answer must be in the "
+    "passage, the stem's printed payload or standard curriculum knowledge. Never mention the source, "
+    "textbook, chapter, notes, passage above, article, document, website or any unseen material in the "
+    "stem, options or explanation. For statement, assertion, match, sequence, case and data formats, "
+    "print the complete statements, pairs, ordering, scenario or table in the stem as the format "
+    "requires; the passage carries the supporting facts and reasoning. A direct factual or conceptual "
+    "question may rely on facts supplied only by its passage. Never reveal the correct option in the "
+    "passage or stem."
+)
+
+
 EXPLANATION_RULE = (
     "Every explanation must state the supporting fact directly and teach the idea. Never mention "
     "the source, the passage, the text, the book, the article, the document, the material, the chunk or an "

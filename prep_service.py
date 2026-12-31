@@ -21,6 +21,7 @@ import catalog_ops
 import catalog_seed
 import flags
 import history_db
+import item_content
 import mcq_formats
 import mcq_public
 import tenant
@@ -636,7 +637,7 @@ def _scope_content(conn: Any, scope: Dict[str, Any]) -> Optional[Dict[str, Any]]
         return None
 
 
-def _question_public(row: Dict[str, Any], content: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+def _question_public(row: Dict[str, Any]) -> Dict[str, Any]:
     options = row.get("options") if isinstance(row.get("options"), list) else []
     order = row.get("option_order") if isinstance(row.get("option_order"), list) else list(range(len(options)))
     display_options = []
@@ -668,14 +669,16 @@ def _question_public(row: Dict[str, Any], content: Optional[Dict[str, Any]] = No
         "subject": {"id": int(row.get("subject_id") or 0), "title": _clean_text(row.get("subject_title") or "", 180)},
         "slug": public_slug,
         "public_url": ("/site/mcq/%s/" % public_slug) if public_slug else "",
-        "topic_content": content or None,
+        "passage": item_content.payload_passage(payload),
+        "source": _source_public(row.get("source_ref"), row.get("topic_slug") or ""),
     }
 
 
 def _unanswered_questions(conn: Any, sid: str, ords: Optional[List[int]] = None) -> List[Dict[str, Any]]:
     sql = (
         "SELECT psi.ord, psi.option_order, psi.catalog_item_id, ci.stem, ci.options, ci.format, "
-        "ci.difficulty, ci.payload, ci.language, ci.topic_id, t.title AS topic_title, t.slug AS topic_slug, "
+        "ci.difficulty, ci.payload, ci.language, ci.topic_id, ci.source_ref, "
+        "t.title AS topic_title, t.slug AS topic_slug, "
         "t.subject_id, s.title AS subject_title "
         "FROM prep_session_items psi "
         "JOIN catalog.items ci ON ci.id = psi.catalog_item_id "
@@ -693,15 +696,7 @@ def _unanswered_questions(conn: Any, sid: str, ords: Optional[List[int]] = None)
     rows = conn.execute(sql, tuple(params)).fetchall()
     if not rows:
         return []
-    topic_ids = [int(r.get("topic_id") or 0) for r in rows]
-    try:
-        contents = catalog_content.content_map(conn, topic_ids)
-    except Exception:
-        contents = {}
-    return [
-        _question_public(dict(r), contents.get(int(r.get("topic_id") or 0)))
-        for r in rows
-    ]
+    return [_question_public(dict(r)) for r in rows]
 
 
 # ── Suggestions / refill ──────────────────────────────────────────────────────
@@ -1502,6 +1497,7 @@ def coach_dossier(session_id: Any, ord_value: Any, item_id: Any) -> Dict[str, An
             "difficulty": _clean_text(row.get("difficulty") or "medium", 40),
             "cognitive": _clean_text(row.get("cognitive") or "recall", 40),
             "stem": _clean_dashes(row.get("stem") or "")[:2400],
+            "passage": item_content.payload_passage(payload),
             "options": display_options,
             "option_notes": display_notes,
             "correct_index": correct_display,
