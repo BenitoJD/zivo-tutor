@@ -583,7 +583,7 @@ html[data-theme="dark"] .m-cta-card {
 .m-foot-bottom i { font-style: normal; margin: 0 5px; opacity: .5; }
 
 /* Responsive */
-@media (max-width: 1180px) {
+@media (max-width: 1300px) {
   .m-nav {
     display: none; position: absolute; left: 0; right: 0; top: 76px; z-index: 20;
     flex-direction: column; align-items: stretch; gap: 4px; margin: 0;
