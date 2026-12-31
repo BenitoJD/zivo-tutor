@@ -12,7 +12,7 @@ import os
 import random
 import re
 import uuid
-from datetime import datetime
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 import catalog_ops
@@ -25,6 +25,8 @@ import tenant
 BATCH_DEFAULT = 8
 BATCH_MAX = 20
 NOTE_MAX = 500
+CURRENT_AFFAIRS_WINDOW_DAYS = 3
+CURRENT_AFFAIRS_SUBJECT_SLUG = "current-affairs"
 VALID_REASONS = (
     "wrong_answer", "multiple_correct", "explanation_wrong", "unclear",
     "outdated", "duplicate", "off_topic", "inappropriate", "other",
@@ -187,23 +189,32 @@ def _resolve_scope(conn: Any, raw_scope: Any) -> Dict[str, Any]:
     return scope
 
 
+def _current_affairs_window() -> Tuple[str, str]:
+    """Inclusive ISO date window for current affairs: today and the two days before."""
+    import catalog_news
+
+    raw = str(catalog_news.today_iso() or "").strip()
+    try:
+        today = date.fromisoformat(raw)
+    except ValueError:
+        today = datetime.now(timezone(timedelta(hours=5, minutes=30))).date()
+    oldest = today - timedelta(days=CURRENT_AFFAIRS_WINDOW_DAYS - 1)
+    return oldest.isoformat(), today.isoformat()
+
+
 def _scope_filter(scope: Dict[str, Any]) -> Tuple[str, List[Any]]:
     kind = scope.get("kind")
     joins: List[str] = []
-    where: List[str] = ["i.status = 'approved'", "i.format = 'single_best'", "i.status = 'approved'"]
-    params: List[Any] = []
+    where: List[str] = ["i.status = 'approved'", "i.format = 'single_best'"]
     if kind == "topic":
         where.append("i.topic_id = %s")
-        params.append(int(scope["topic_id"]))
     elif kind == "subject":
         where.append("t.subject_id = %s")
-        params.append(int(scope["subject_id"]))
     elif kind == "exam":
         where.append(
             "s.id IN (SELECT es.subject_id FROM catalog.exam_subjects es "
             "JOIN catalog.exams ex ON ex.id = es.exam_id WHERE ex.slug = %s)"
         )
-        params.append(str(scope["exam_slug"]))
     elif kind == "weak":
         joins.append(
             "JOIN (SELECT DISTINCT i2.topic_id FROM prep_item_history h2 "
@@ -211,7 +222,16 @@ def _scope_filter(scope: Dict[str, Any]) -> Tuple[str, List[Any]]:
             "ON wk.topic_id = i.topic_id"
         )
     elif kind == "current_affairs":
-        where.append("s.slug = 'current-affairs'")
+        where.append("s.slug = '%s'" % CURRENT_AFFAIRS_SUBJECT_SLUG)
+    # Current affairs may enter mixed, exam, subject or topic practice, but only
+    # the freshest three editions (today, yesterday and the day before) qualify.
+    # A missing as_of_date cannot prove freshness, so it is excluded too.
+    window_start, window_end = _current_affairs_window()
+    where.append(
+        "(s.slug <> '%s' OR (i.as_of_date IS NOT NULL "
+        "AND i.as_of_date BETWEEN DATE '%s' AND DATE '%s'))"
+        % (CURRENT_AFFAIRS_SUBJECT_SLUG, window_start, window_end)
+    )
     return " ".join(joins), where
 
 

@@ -140,6 +140,11 @@ the live web without paid APIs:
    "Today's current affairs" only serves today's verified items. New items carry
    `as_of_date = <today>` and the normal coverage planner authors questions from the
    fresh chunks through the grounded refill pipeline.
+5. Selection enforces a three-day freshness window (`today`, `yesterday` and the day
+   before, in the Indian calendar) whenever current-affairs items can be served:
+   mixed practice, random, weak review, exam, subject, topic and the current-affairs
+   desk itself. Current-affairs rows with no `as_of_date` or a date outside that window
+   are excluded, while non-current-affairs items are unaffected.
 
 Health (`GET /api/prep/health`) exposes a `news` block with today's active document
 count, latest source date, freshness and the last refresh task status. Knobs:

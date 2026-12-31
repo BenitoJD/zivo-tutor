@@ -418,6 +418,42 @@ class PrepEndToEndTests(unittest.TestCase):
             self.assertEqual(int(n["c"]), 1)
             self.assertEqual(int(again["refill_task_id"]), int(empty2["refill_task_id"]))
 
+    def test_mixed_and_current_affairs_only_serve_last_three_days(self):
+        from unittest import mock
+
+        today = "2026-12-31"
+        ca_tid, ca_ids = self._make_topic(7, subject_slug="current-affairs", prefix="Daily Current Affairs")
+        other_tid, other_ids = self._make_topic(1, subject_slug="polity", prefix="Old But Not News")
+        # Current affairs: today, yesterday and day before are fresh; older,
+        # undated and future-dated items must never be served.
+        dates = ["2026-12-31", "2026-12-30", "2026-12-29", "2026-12-28", None, "2027-01-01", "2026-12-31"]
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                for item_id, value in zip(ca_ids, dates):
+                    conn.execute(
+                        "UPDATE catalog.items SET as_of_date = %s::date WHERE id = %s",
+                        (value, item_id),
+                    )
+                conn.execute(
+                    "UPDATE catalog.items SET as_of_date = DATE '2020-01-01' WHERE id = %s",
+                    (other_ids[0],),
+                )
+        fresh = set(ca_ids[:3]) | {ca_ids[6]}
+        stale = {ca_ids[3], ca_ids[4], ca_ids[5]}
+        with mock.patch.dict(os.environ, {"ZIVO_CATALOG_NEWS_TODAY": today}):
+            with history_db._connect() as conn:
+                mixed_ids = set(prep_service._candidate_ids(conn, {"kind": "mixed"}, 1000))
+                self.assertTrue(fresh <= mixed_ids, (fresh, mixed_ids))
+                self.assertFalse(stale & mixed_ids)
+                self.assertIn(other_ids[0], mixed_ids, "old non-current-affairs items stay eligible")
+
+                ca_scope_ids = set(prep_service._candidate_ids(conn, {"kind": "current_affairs"}, 1000))
+                self.assertTrue(fresh <= ca_scope_ids, (fresh, ca_scope_ids))
+                self.assertFalse(stale & ca_scope_ids)
+
+                topic_ids = set(prep_service._candidate_ids(conn, {"kind": "topic", "topic_id": ca_tid}, 1000))
+                self.assertEqual(topic_ids, fresh)
+
     def test_concurrent_sessions_never_double_serve(self):
         tid, ids = self._make_topic(8)
         def run_one():
