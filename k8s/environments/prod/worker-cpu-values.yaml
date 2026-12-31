@@ -48,10 +48,21 @@ env:
   ETA_LEASE_SECONDS: "180"
   ETA_HEARTBEAT_SECONDS: "20"
   ETA_SHUTDOWN_GRACE_SECONDS: "75"
+  ETA_WORKER_HEARTBEAT_SECONDS: "5"
+  ETA_WATCHDOG_ENABLED: "1"
   ZIVO_DIAGRAM_CONCURRENCY: "1"
 
 lifecycle:
   preStopSleepSeconds: 3
+
+startupProbe:
+  httpGet:
+    path: /livez
+    port: metrics
+  initialDelaySeconds: 5
+  periodSeconds: 5
+  timeoutSeconds: 3
+  failureThreshold: 24
 
 livenessProbe:
   httpGet:

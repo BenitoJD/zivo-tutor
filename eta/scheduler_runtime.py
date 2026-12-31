@@ -7,7 +7,7 @@ import threading
 import time
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import List, Optional, Sequence, Tuple
 
 from eta.db import eta_connect
@@ -15,8 +15,19 @@ from eta.metrics import WorkerMetrics
 from eta.schema import ensure_tables
 from eta.scheduler_registry import EtaSchedulerDefinition, list_scheduler_definitions
 from eta.worker_core import install_signal_handlers
+from eta.workers import WorkerPresence
 
 logger = logging.getLogger(__name__)
+
+SCHEDULER_OWNER_ID = "eta-scheduler-" + uuid.uuid4().hex[:12]
+
+
+def scheduler_lease_seconds() -> float:
+    raw = os.environ.get("ETA_SCHEDULER_LEASE_SECONDS", "300")
+    try:
+        return max(30.0, min(3600.0, float(raw)))
+    except (TypeError, ValueError):
+        return 300.0
 
 
 @dataclass(frozen=True)
@@ -112,6 +123,8 @@ def reconcile_scheduler_definitions(
 def _reserve_due_schedules(resolved_now: datetime) -> Tuple[List[ReservedEtaSchedule], int]:
     defs_by_key = list_scheduler_definitions()
     reserved: List[ReservedEtaSchedule] = []
+    lease_owner = SCHEDULER_OWNER_ID
+    lease_until = resolved_now + timedelta(seconds=scheduler_lease_seconds())
     with eta_connect() as conn:
         with conn.transaction():
             rows = conn.execute(
@@ -120,10 +133,11 @@ def _reserve_due_schedules(resolved_now: datetime) -> Tuple[List[ReservedEtaSche
                 WHERE enabled = TRUE
                   AND is_orphaned = FALSE
                   AND next_run_at <= %s
+                  AND (lease_expires_at IS NULL OR lease_expires_at <= %s)
                 ORDER BY next_run_at ASC
                 FOR UPDATE SKIP LOCKED
                 """,
-                (resolved_now,),
+                (resolved_now, resolved_now),
             ).fetchall()
             for row in rows:
                 key = str(row["schedule_key"])
@@ -141,10 +155,17 @@ def _reserve_due_schedules(resolved_now: datetime) -> Tuple[List[ReservedEtaSche
                         (row["id"],),
                     )
                     continue
-                next_at = definition.next_run_after(resolved_now)
+                # Reserve with a lease; next_run_at advances only after the run is recorded,
+                # so a crash mid-run is retried once the lease expires instead of skipping a tick.
                 conn.execute(
-                    "UPDATE public.eta_schedules SET next_run_at = %s, updated_at = now() WHERE id = %s",
-                    (next_at, row["id"]),
+                    """
+                    UPDATE public.eta_schedules
+                    SET lease_owner = %s,
+                        lease_expires_at = %s,
+                        updated_at = now()
+                    WHERE id = %s
+                    """,
+                    (lease_owner, lease_until, row["id"]),
                 )
                 reserved.append(
                     ReservedEtaSchedule(
@@ -157,25 +178,40 @@ def _reserve_due_schedules(resolved_now: datetime) -> Tuple[List[ReservedEtaSche
 
 
 def _record_schedule_result(reserved: ReservedEtaSchedule, resolved_now: datetime, error: Optional[str]) -> None:
+    next_at = reserved.definition.next_run_after(resolved_now)
     with eta_connect() as conn:
         with conn.transaction():
             if error is None:
-                conn.execute(
+                cur = conn.execute(
                     """
                     UPDATE public.eta_schedules
-                    SET last_run_at = %s, last_error = NULL, updated_at = now()
-                    WHERE id = %s
+                    SET last_run_at = %s,
+                        next_run_at = %s,
+                        last_error = NULL,
+                        lease_owner = '',
+                        lease_expires_at = NULL,
+                        updated_at = now()
+                    WHERE id = %s AND lease_owner = %s
                     """,
-                    (resolved_now, reserved.schedule_id),
+                    (resolved_now, next_at, reserved.schedule_id, SCHEDULER_OWNER_ID),
                 )
             else:
-                conn.execute(
+                cur = conn.execute(
                     """
                     UPDATE public.eta_schedules
-                    SET last_error = %s, updated_at = now()
-                    WHERE id = %s
+                    SET next_run_at = %s,
+                        last_error = %s,
+                        lease_owner = '',
+                        lease_expires_at = NULL,
+                        updated_at = now()
+                    WHERE id = %s AND lease_owner = %s
                     """,
-                    (str(error)[:2000], reserved.schedule_id),
+                    (next_at, str(error)[:2000], reserved.schedule_id, SCHEDULER_OWNER_ID),
+                )
+            if int(getattr(cur, "rowcount", 0) or 0) == 0:
+                logger.warning(
+                    "[eta-scheduler] lost lease while recording schedule key=%s",
+                    reserved.schedule_key,
                 )
 
 
@@ -223,14 +259,23 @@ def run_eta_scheduler(
         install_signal_handlers(stop, met)
     interval = poll_interval_seconds() if poll_interval is None else max(0.2, float(poll_interval))
 
+    presence = WorkerPresence(
+        worker_id=SCHEDULER_OWNER_ID,
+        role="eta-scheduler",
+        workload="scheduler",
+        concurrency=1,
+    )
+    met.start_watchdog()
     if enable_metrics_server:
         port = met.start_http_server()
         logger.info("[eta-scheduler] metrics listening on :%d", port)
 
     try:
         rec = reconcile_scheduler_definitions()
+        met.record_db_health(True)
         logger.info("[eta-scheduler] reconciled schedules: %s", rec)
     except Exception as exc:
+        met.record_db_health(False)
         logger.exception("[eta-scheduler] startup reconcile failed: %r", exc)
 
     bg_threads: List[threading.Thread] = []
@@ -243,11 +288,14 @@ def run_eta_scheduler(
     try:
         while not stop.is_set():
             met.beat_loop()
+            presence.beat(active_jobs=1)
             try:
                 fired = run_due_schedules()
+                met.record_db_health(True)
                 if fired:
                     logger.info("[eta-scheduler] dispatched %d schedule(s)", fired)
             except Exception as exc:
+                met.record_db_health(False)
                 logger.exception("[eta-scheduler] loop error: %r", exc)
             stop.wait(timeout=interval)
     finally:
@@ -255,7 +303,6 @@ def run_eta_scheduler(
         stop.set()
         for t in bg_threads:
             t.join(timeout=3.0)
-        if enable_metrics_server:
-            met.stop()
+        met.stop()
         logger.info("[eta-scheduler] stopped")
     return 0

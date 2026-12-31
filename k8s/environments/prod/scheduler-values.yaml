@@ -35,6 +35,11 @@ env:
   ETA_SCHEDULER_POLL_INTERVAL_SECONDS: "5"
   ETA_METRICS_PORT: "9101"
   ETA_LOOP_STALE_SEC: "60"
+  ETA_WORKER_HEARTBEAT_SECONDS: "5"
+  ETA_WATCHDOG_ENABLED: "1"
+  ETA_SCHEDULER_LEASE_SECONDS: "300"
+  # Self-healing starts in observe-only mode; flip to "enforce" after burn-in.
+  ETA_HEALING_MODE: "dry_run"
   ZIVO_WORKER_BACKFILL: "1"
   ZIVO_BLOG_ETA_ENABLED: "1"
   ZIVO_WEBHOOK_OUTBOX_LISTEN: "1"
@@ -43,6 +48,15 @@ env:
 
 lifecycle:
   preStopSleepSeconds: 3
+
+startupProbe:
+  httpGet:
+    path: /livez
+    port: metrics
+  initialDelaySeconds: 5
+  periodSeconds: 5
+  timeoutSeconds: 3
+  failureThreshold: 24
 
 livenessProbe:
   httpGet:

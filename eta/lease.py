@@ -175,6 +175,7 @@ def reap_expired_leases(*, limit: int = 100, retry_delay_sec: float = 5.0) -> Di
     delay = max(0.0, float(retry_delay_sec))
     requeued = 0
     failed = 0
+    cancelled = 0
     workloads_to_wake: Set[str] = set()
     executions_to_update: List[uuid.UUID] = []
 
@@ -182,7 +183,7 @@ def reap_expired_leases(*, limit: int = 100, retry_delay_sec: float = 5.0) -> Di
         with conn.transaction():
             stale = conn.execute(
                 """
-                SELECT id, workload, execution_id, attempts, max_attempts
+                SELECT id, name, payload, workload, execution_id, attempts, max_attempts, cancel_requested
                 FROM public.eta_jobs
                 WHERE status = 'running'
                   AND lease_expires_at IS NOT NULL
@@ -198,7 +199,32 @@ def reap_expired_leases(*, limit: int = 100, retry_delay_sec: float = 5.0) -> Di
                 eid = row.get("execution_id")
                 attempts = int(row.get("attempts") or 0)
                 max_attempts = int(row.get("max_attempts") or 3)
-                if attempts < max_attempts:
+                if bool(row.get("cancel_requested")):
+                    # The worker died after cancellation was requested: never requeue.
+                    conn.execute(
+                        """
+                        UPDATE public.eta_jobs
+                        SET status = 'cancelled',
+                            cancel_requested = TRUE,
+                            error = COALESCE(NULLIF(error, ''), 'Cancelled'),
+                            progress = 100,
+                            locked_by = NULL,
+                            locked_at = NULL,
+                            lease_id = NULL,
+                            lease_expires_at = NULL,
+                            finished_at = COALESCE(finished_at, now()),
+                            updated_at = now()
+                        WHERE id = %s
+                        """,
+                        (jid,),
+                    )
+                    cancel_descendants(
+                        conn,
+                        job_id=jid,
+                        error_message=f"Upstream dependency failed: {jid}",
+                    )
+                    cancelled += 1
+                elif attempts < max_attempts:
                     conn.execute(
                         """
                         UPDATE public.eta_jobs
@@ -238,6 +264,13 @@ def reap_expired_leases(*, limit: int = 100, retry_delay_sec: float = 5.0) -> Di
                         job_id=jid,
                         error_message=f"Upstream dependency failed: {jid}",
                     )
+                    from eta.worker_core import drop_webhook_outbox_for_job
+
+                    drop_webhook_outbox_for_job(
+                        conn,
+                        job_name=str(row.get("name") or ""),
+                        payload=row.get("payload"),
+                    )
                     failed += 1
                 if eid is not None:
                     executions_to_update.append(eid)
@@ -247,4 +280,7 @@ def reap_expired_leases(*, limit: int = 100, retry_delay_sec: float = 5.0) -> Di
             for wl in workloads_to_wake:
                 notify_workload(conn, wl)
 
-    return {"requeued": requeued, "failed": failed}
+    result = {"requeued": requeued, "failed": failed}
+    if cancelled:
+        result["cancelled"] = cancelled
+    return result

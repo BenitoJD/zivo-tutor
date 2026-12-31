@@ -47,14 +47,14 @@ class AlembicMigrationTests(unittest.TestCase):
         tenant_head = schema_migrations.head_revision("tenant")
         public_head = schema_migrations.head_revision("public")
         self.assertEqual(tenant_head, "t0031")
-        self.assertEqual(public_head, "p0033")
+        self.assertEqual(public_head, "p0034_eta_self_healing")
         for scope, ini_name in (("tenant", "alembic.ini"), ("public", "alembic-public.ini")):
             cfg = alembic.config.Config(str(ROOT / ini_name))
             cfg.set_main_option("script_location", str(ROOT / "migrations"))
             cfg.set_main_option("version_locations", str(ROOT / "migrations" / "versions" / scope))
             script = ScriptDirectory.from_config(cfg)
             self.assertEqual(script.get_heads(), [schema_migrations.head_revision(scope)])
-            self.assertEqual(len(list(script.walk_revisions())), 12 if scope == "tenant" else 10)
+            self.assertEqual(len(list(script.walk_revisions())), 12 if scope == "tenant" else 11)
 
     def test_fresh_tenant_schema_upgrades_to_alembic_head(self):
         result = schema_migrations.ensure_tenant_schema(self.schema)
@@ -139,10 +139,10 @@ class AlembicMigrationTests(unittest.TestCase):
 
     def test_public_control_plane_uses_alembic_version_table(self):
         history_db._ensure_auth_tables(force=True)
-        self.assertEqual(schema_migrations.current_revision("public", "public"), "p0033")
+        self.assertEqual(schema_migrations.current_revision("public", "public"), "p0034_eta_self_healing")
         self.assertEqual(schema_migrations.pending_revisions("public"), ())
         with history_db._raw_connect("public") as conn:
-            self.assertEqual(conn.execute("SELECT version_num FROM public.alembic_version_public").fetchone()["version_num"], "p0033")
+            self.assertEqual(conn.execute("SELECT version_num FROM public.alembic_version_public").fetchone()["version_num"], "p0034_eta_self_healing")
             self.assertEqual(int(conn.execute("SELECT version FROM public.auth_schema_state WHERE id = 1").fetchone()["version"]), history_db.SCHEMA_VERSION)
             tables = {r["tablename"] for r in conn.execute(
                 "SELECT tablename FROM pg_tables WHERE schemaname = 'public'"
@@ -150,6 +150,7 @@ class AlembicMigrationTests(unittest.TestCase):
             for table in ("auth_users", "auth_usage", "guest_sessions", "access_requests", "share_registry",
                           "rate_limits", "webhook_outbox", "tenant_schedules", "verification_audit",
                           "eta_executions", "eta_jobs", "eta_job_dependencies", "eta_schedules",
+                          "eta_workers", "eta_healing_actions", "eta_dead_letters", "eta_job_circuits",
                           "revoked_sessions", "turn_progress", "voice_quiz_sessions", "voice_review_sessions",
                           "shared_events", "chat_turn_events", "proof_signing_keys", "alembic_version_public"):
                 self.assertIn(table, tables, table)

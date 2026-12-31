@@ -52,10 +52,14 @@ class WorkerMetrics:
         self._lease_lost = 0
         self._loop_heartbeat = time.monotonic()
         self._draining = False
+        self._db_checked = False
+        self._db_ok = True
         self._server: Optional[ThreadingHTTPServer] = None
         self._server_thread: Optional[threading.Thread] = None
         self._sampler_stop = threading.Event()
         self._sampler_thread: Optional[threading.Thread] = None
+        self._watchdog_stop = threading.Event()
+        self._watchdog_thread: Optional[threading.Thread] = None
 
     def beat_loop(self) -> None:
         with self._lock:
@@ -99,9 +103,78 @@ class WorkerMetrics:
         with self._lock:
             self._lease_lost += 1
 
+    def record_db_health(self, ok: bool) -> None:
+        """Mark the worker loop's latest DB interaction as healthy or failed."""
+        with self._lock:
+            self._db_checked = True
+            self._db_ok = bool(ok)
+
+    def db_healthy(self) -> bool:
+        with self._lock:
+            return (not self._db_checked) or bool(self._db_ok)
+
+    def watchdog_threshold_seconds(self, stale_sec: Optional[float] = None) -> float:
+        raw = os.environ.get("ETA_WATCHDOG_STALE_SEC")
+        if raw is not None and str(raw).strip():
+            try:
+                return max(1.0, min(3600.0, float(raw)))
+            except (TypeError, ValueError):
+                pass
+        base = stale_sec if stale_sec is not None else _env_float("ETA_LOOP_STALE_SEC", 60.0, 1.0, 600.0)
+        # Give the process twice the probe staleness budget before self-exiting.
+        return max(2.0, float(base) * 2.0)
+
+    def start_watchdog(
+        self,
+        *,
+        stale_sec: Optional[float] = None,
+        exit_fn: Optional[Callable[[int], None]] = None,
+        check_interval: Optional[float] = None,
+    ) -> bool:
+        """Exit the process when the main loop stops beating (compose parity with k8s liveness).
+
+        Returns True when the watchdog thread is running. Disabled by
+        ``ETA_WATCHDOG_ENABLED=0/false/off``.
+        """
+        raw = str(os.environ.get("ETA_WATCHDOG_ENABLED", "1")).strip().lower()
+        if raw in ("0", "false", "no", "off", "disabled"):
+            return False
+        if self._watchdog_thread is not None and self._watchdog_thread.is_alive():
+            return True
+        threshold = self.watchdog_threshold_seconds(stale_sec)
+        interval = max(0.05, float(check_interval)) if check_interval is not None else min(1.0, max(0.1, threshold / 4.0))
+        self._watchdog_stop.clear()
+
+        def _loop() -> None:
+            while not self._watchdog_stop.wait(timeout=interval):
+                age = self.loop_age_seconds()
+                if age <= threshold:
+                    continue
+                logger.critical(
+                    "[%s] watchdog: main loop stalled for %.1fs (limit %.1fs); exiting for restart",
+                    self.role,
+                    age,
+                    threshold,
+                )
+                self.set_draining(True)
+                try:
+                    (exit_fn or os._exit)(1)
+                except Exception:
+                    pass
+                return
+
+        self._watchdog_thread = threading.Thread(
+            target=_loop,
+            name=f"eta-watchdog-{self.role}",
+            daemon=True,
+        )
+        self._watchdog_thread.start()
+        return True
+
     def render_prometheus(self) -> str:
         with self._lock:
             age = max(0.0, time.monotonic() - self._loop_heartbeat)
+            db_ready = 1 if ((not self._db_checked) or bool(self._db_ok)) else 0
             lines = [
                 "# HELP eta_worker_loop_heartbeat_age_seconds Seconds since the main worker loop last ticked.",
                 "# TYPE eta_worker_loop_heartbeat_age_seconds gauge",
@@ -112,6 +185,9 @@ class WorkerMetrics:
                 "# HELP eta_worker_draining Whether this worker is draining for shutdown.",
                 "# TYPE eta_worker_draining gauge",
                 f'eta_worker_draining{{role="{self.role}"}} {1 if self._draining else 0}',
+                "# HELP eta_worker_db_ready Whether the latest worker DB interaction succeeded.",
+                "# TYPE eta_worker_db_ready gauge",
+                f'eta_worker_db_ready{{role="{self.role}"}} {db_ready}',
                 "# HELP eta_worker_lease_lost_total Total jobs aborted due to lease loss.",
                 "# TYPE eta_worker_lease_lost_total counter",
                 f'eta_worker_lease_lost_total{{role="{self.role}"}} {self._lease_lost}',
@@ -134,6 +210,24 @@ class WorkerMetrics:
             for wl in sorted(self._wait_count.keys()):
                 lines.append(f'eta_queue_wait_seconds_sum{{workload="{wl}"}} {self._wait_sum[wl]:.6f}')
                 lines.append(f'eta_queue_wait_seconds_count{{workload="{wl}"}} {self._wait_count[wl]}')
+        try:
+            import eta.healing as healing_mod
+
+            snap = healing_mod.metrics_snapshot()
+        except Exception:
+            snap = {}
+        signals = snap.get("signals") or {}
+        if signals:
+            lines.append("# HELP eta_heal_signals Current self-healing signal counts from the latest pass.")
+            lines.append("# TYPE eta_heal_signals gauge")
+            for signal, count in sorted(signals.items()):
+                lines.append(f'eta_heal_signals{{signal="{signal}"}} {int(count)}')
+        actions = snap.get("actions") or {}
+        if actions:
+            lines.append("# HELP eta_heal_actions_total Self-healing actions recorded by signal and outcome.")
+            lines.append("# TYPE eta_heal_actions_total counter")
+            for (action, outcome), count in sorted(actions.items()):
+                lines.append(f'eta_heal_actions_total{{action="{action}",outcome="{outcome}"}} {int(count)}')
         return "\n".join(lines) + "\n"
 
     def start_http_server(
@@ -171,10 +265,20 @@ class WorkerMetrics:
                     else:
                         self._write(503, f'{{"ok":false,"loop_age_sec":{age:.3f}}}\n'.encode("utf-8"), "application/json")
                 elif path == "/readyz":
-                    if metrics_ref.is_draining():
-                        self._write(503, b'{"ok":false,"draining":true}\n', "application/json")
+                    draining = metrics_ref.is_draining()
+                    db_ready = metrics_ref.db_healthy()
+                    body = (
+                        '{"ok":true,"draining":false,"db_ready":true}\n'
+                        if (not draining and db_ready)
+                        else (
+                            '{"ok":false,"draining":%s,"db_ready":%s}\n'
+                            % ("true" if draining else "false", "true" if db_ready else "false")
+                        )
+                    )
+                    if draining or not db_ready:
+                        self._write(503, body.encode("utf-8"), "application/json")
                     else:
-                        self._write(200, b'{"ok":true,"draining":false}\n', "application/json")
+                        self._write(200, body.encode("utf-8"), "application/json")
                 else:
                     self._write(404, b'{"ok":false}\n', "application/json")
 
@@ -211,6 +315,10 @@ class WorkerMetrics:
         self._sampler_thread.start()
 
     def stop(self) -> None:
+        self._watchdog_stop.set()
+        if self._watchdog_thread is not None:
+            self._watchdog_thread.join(timeout=2.0)
+            self._watchdog_thread = None
         self._sampler_stop.set()
         if self._sampler_thread is not None:
             self._sampler_thread.join(timeout=2.0)
