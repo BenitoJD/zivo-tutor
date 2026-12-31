@@ -917,5 +917,60 @@ class FailurePathTests(HarnessTestBase):
             self.run_with(aborted_events)
 
 
+class QuizSlotWaitTests(unittest.TestCase):
+    def test_eta_job_waits_for_slot_past_call_timeout(self):
+        import threading
+        sem = threading.BoundedSemaphore(1)
+        sem.acquire()
+        result = {}
+
+        def worker():
+            try:
+                result['reply'] = th.run_mcq_chunk('quiz prompt', timeout=0.05,
+                                                   cancel_event=threading.Event())
+            except Exception as exc:
+                result['error'] = exc
+
+        with mock.patch.object(th, '_get_quiz_sem', return_value=sem), \
+             mock.patch.object(th, '_eta_job_deadline', return_value=time.time() + 2.0), \
+             mock.patch.object(th, '_ensure_mcq_system_file', return_value=True), \
+             mock.patch.object(th, '_run_isolated_pi_turn', return_value={'text': 'ok'}) as run:
+            t = threading.Thread(target=worker)
+            t.start()
+            time.sleep(0.25)
+            self.assertTrue(t.is_alive())
+            self.assertNotIn('error', result)
+            sem.release()
+            t.join(2.0)
+            self.assertFalse(t.is_alive())
+            self.assertEqual(result.get('reply'), {'text': 'ok'})
+            self.assertNotIn('error', result)
+            self.assertEqual(run.call_args.kwargs['timeout'], 0.05)
+
+    def test_non_eta_call_still_times_out_waiting_for_slot(self):
+        import threading
+        sem = threading.BoundedSemaphore(1)
+        sem.acquire()
+        with mock.patch.object(th, '_get_quiz_sem', return_value=sem), \
+             mock.patch.object(th, '_eta_job_deadline', return_value=None), \
+             mock.patch.object(th, '_ensure_mcq_system_file', return_value=True):
+            with self.assertRaises(RuntimeError) as ctx:
+                th.run_mcq_chunk('quiz prompt', timeout=0.05, cancel_event=threading.Event())
+        self.assertIn('timed out waiting for a slot', str(ctx.exception))
+
+    def test_eta_run_timeout_capped_by_job_deadline(self):
+        now = time.time()
+        with mock.patch.object(th, '_eta_job_deadline', return_value=now + 1.0):
+            wait, deadline = th._quiz_slot_limits(5.0)
+            self.assertGreaterEqual(wait, 0.9)
+            run = th._quiz_run_timeout(5.0, deadline)
+            self.assertLessEqual(run, 1.0)
+            self.assertGreater(run, 0.0)
+        with mock.patch.object(th, '_eta_job_deadline', return_value=now + 100.0):
+            wait, deadline = th._quiz_slot_limits(5.0)
+            self.assertGreater(wait, 5.0)
+            self.assertEqual(th._quiz_run_timeout(5.0, deadline), 5.0)
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

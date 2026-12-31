@@ -59,7 +59,9 @@ All routes are tenant-scoped by the existing auth layer and covered by `api_toke
   limiter shared across web processes (`ZIVO_MCQ_CREATE_PER_MIN` default 10,
   `ZIVO_MCQ_RESUME_PER_MIN` default 20).
 - **Pi concurrency**: `run_quiz_pack` and `run_mcq_chunk` share one configurable process-wide
-  `BoundedSemaphore` (`ZIVO_QUIZ_CONCURRENCY`, default 2). Scale by adding worker processes.
+  `BoundedSemaphore` (`ZIVO_QUIZ_CONCURRENCY`, default 4). Interactive calls count slot-queue
+  wait against their timeout; ETA background jobs wait up to their job deadline and keep the
+  per-call timeout for the Pi run itself. Scale by adding worker processes.
 - **DB pool**: `ZIVO_DB_POOL_MAX_ACTIVE` (default 64) and `ZIVO_DB_POOL_WAIT_SEC` (default 20)
   bound checked-out connections per process instead of failing PostgreSQL under bursts.
 
@@ -292,7 +294,7 @@ pipeline, with the SSC CGL/CHSL profile for four-option aptitude practice.
 - `ZIVO_CATALOG_WORDS_PER_MCQ` capacity density (default 75) and
   `ZIVO_CATALOG_MIN_QUALITY` quality floor (default 50).
 - `ZIVO_QUIZ_CONCURRENCY` bounds concurrent Pi MCQ calls per worker process
-  (default 2; production release wiring uses 4).
+  (default 4; production release wiring also sets 4).
 
 ### Owner admin console
 

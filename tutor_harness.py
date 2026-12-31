@@ -158,11 +158,11 @@ _QUIZ_SEM_LOCK = threading.Lock()
 
 
 def _quiz_concurrency() -> int:
-    raw = str(os.environ.get("ZIVO_QUIZ_CONCURRENCY") or "2").strip()
+    raw = str(os.environ.get("ZIVO_QUIZ_CONCURRENCY") or "4").strip()
     try:
         return max(1, min(16, int(raw)))
     except (TypeError, ValueError):
-        return 2
+        return 4
 
 
 def _get_quiz_sem():
@@ -172,6 +172,60 @@ def _get_quiz_sem():
             if _QUIZ_SEM is None:
                 _QUIZ_SEM = threading.BoundedSemaphore(_quiz_concurrency())
     return _QUIZ_SEM
+
+
+def _eta_job_deadline() -> Optional[float]:
+    """Current ETA job deadline as a POSIX timestamp, or None outside ETA."""
+    try:
+        from eta.context import get_deadline_at
+
+        deadline = get_deadline_at()
+    except Exception:
+        deadline = None
+    if deadline is None:
+        return None
+    try:
+        return float(deadline.timestamp())
+    except Exception:
+        return None
+
+
+def _quiz_slot_limits(timeout: Optional[float]) -> tuple:
+    """Return (slot-queue wait timeout, ETA job deadline) for a quiz call.
+
+    Interactive callers keep the old behavior where waiting for a free slot counts
+    against the call timeout. Inside an ETA job the queue wait is bounded by the
+    job deadline instead, so catalog fan-out bursts wait for a slot instead of
+    failing with spurious ``timed out waiting for a slot`` errors.
+    """
+    job_deadline = _eta_job_deadline()
+    if job_deadline is None:
+        return timeout, None
+    remaining = job_deadline - time.time()
+    if remaining <= 0:
+        return 0.01, job_deadline
+    try:
+        call_timeout = float(timeout) if timeout is not None else 0.0
+    except (TypeError, ValueError):
+        call_timeout = 0.0
+    if call_timeout != call_timeout or call_timeout <= 0:
+        return remaining, job_deadline
+    return max(call_timeout, remaining), job_deadline
+
+
+def _quiz_run_timeout(timeout: Optional[float], job_deadline: Optional[float]) -> Optional[float]:
+    if job_deadline is None:
+        return timeout
+    remaining = job_deadline - time.time()
+    if remaining <= 0:
+        return 0.01
+    try:
+        call_timeout = float(timeout) if timeout is not None else 0.0
+    except (TypeError, ValueError):
+        call_timeout = 0.0
+    if call_timeout != call_timeout or call_timeout <= 0:
+        return remaining
+    return min(call_timeout, remaining)
 
 
 def _acquire_quiz_slot(cancel_event=None, timeout: Optional[float] = None):
@@ -1732,12 +1786,14 @@ def run_quiz_pack(prompt: str, thinking: Optional[str] = None, *,
                   cancel_event: Optional[threading.Event] = None) -> Dict[str, Any]:
     """Run one isolated Pi quiz-pack turn through the shared quiz semaphore."""
     timeout, cancel_event = _turn_limits(timeout, timeout_sec, cancel_event)
-    sem = _acquire_quiz_slot(cancel_event, timeout)
+    slot_wait, job_deadline = _quiz_slot_limits(timeout)
+    sem = _acquire_quiz_slot(cancel_event, slot_wait)
     try:
         return _run_isolated_pi_turn(
             QUIZ_PACK_SYSTEM_FILE, prompt, thinking, prefix="quiz", session_prefix="quizpack",
             role="quiz_pack", label="quiz pack", default_thinking=QUIZ_PACK_THINKING,
-            require_available=pi_quiz_pack_available, timeout=timeout, cancel_event=cancel_event,
+            require_available=pi_quiz_pack_available,
+            timeout=_quiz_run_timeout(timeout, job_deadline), cancel_event=cancel_event,
         )
     finally:
         sem.release()
@@ -1757,12 +1813,14 @@ def run_mcq_chunk(prompt: str, thinking: Optional[str] = None, *,
     """Run one isolated Pi MCQ Studio chunk turn through the shared semaphore."""
     timeout, cancel_event = _turn_limits(timeout, timeout_sec, cancel_event)
     _ensure_mcq_system_file()
-    sem = _acquire_quiz_slot(cancel_event, timeout)
+    slot_wait, job_deadline = _quiz_slot_limits(timeout)
+    sem = _acquire_quiz_slot(cancel_event, slot_wait)
     try:
         return _run_isolated_pi_turn(
             MCQ_STUDIO_SYSTEM_FILE, prompt, thinking, prefix="mcq", session_prefix="mcqstudio",
             role="mcq", label="mcq writer", default_thinking=MCQ_THINKING,
-            require_available=pi_mcq_available, timeout=timeout, cancel_event=cancel_event,
+            require_available=pi_mcq_available,
+            timeout=_quiz_run_timeout(timeout, job_deadline), cancel_event=cancel_event,
         )
     finally:
         sem.release()
@@ -1774,12 +1832,14 @@ def run_mcq_repair(prompt: str, thinking: Optional[str] = None, *,
     """Run one isolated Pi MCQ repair turn through the shared MCQ semaphore."""
     timeout, cancel_event = _turn_limits(timeout, timeout_sec, cancel_event)
     _ensure_mcq_repair_system_file()
-    sem = _acquire_quiz_slot(cancel_event, timeout)
+    slot_wait, job_deadline = _quiz_slot_limits(timeout)
+    sem = _acquire_quiz_slot(cancel_event, slot_wait)
     try:
         return _run_isolated_pi_turn(
             MCQ_REPAIR_SYSTEM_FILE, prompt, thinking, prefix="mcqrepair", session_prefix="mcqrepair",
             role="mcq_repair", label="mcq repair", default_thinking=MCQ_THINKING,
-            require_available=pi_mcq_repair_available, timeout=timeout, cancel_event=cancel_event,
+            require_available=pi_mcq_repair_available,
+            timeout=_quiz_run_timeout(timeout, job_deadline), cancel_event=cancel_event,
         )
     finally:
         sem.release()
@@ -1791,12 +1851,14 @@ def run_mcq_review(prompt: str, thinking: Optional[str] = None, *,
     """Run one isolated Pi MCQ expert-review turn through the shared MCQ semaphore."""
     timeout, cancel_event = _turn_limits(timeout, timeout_sec, cancel_event)
     _ensure_mcq_review_system_file()
-    sem = _acquire_quiz_slot(cancel_event, timeout)
+    slot_wait, job_deadline = _quiz_slot_limits(timeout)
+    sem = _acquire_quiz_slot(cancel_event, slot_wait)
     try:
         return _run_isolated_pi_turn(
             MCQ_REVIEW_SYSTEM_FILE, prompt, thinking, prefix="mcqreview", session_prefix="mcqreview",
             role="mcq_review", label="mcq reviewer", default_thinking=MCQ_THINKING,
-            require_available=pi_mcq_review_available, timeout=timeout, cancel_event=cancel_event,
+            require_available=pi_mcq_review_available,
+            timeout=_quiz_run_timeout(timeout, job_deadline), cancel_event=cancel_event,
         )
     finally:
         sem.release()
@@ -1808,12 +1870,14 @@ def run_mcq_verify(prompt: str, thinking: Optional[str] = None, *,
     """Run one isolated Pi MCQ correctness-verification turn through the MCQ semaphore."""
     timeout, cancel_event = _turn_limits(timeout, timeout_sec, cancel_event)
     _ensure_mcq_verify_system_file()
-    sem = _acquire_quiz_slot(cancel_event, timeout)
+    slot_wait, job_deadline = _quiz_slot_limits(timeout)
+    sem = _acquire_quiz_slot(cancel_event, slot_wait)
     try:
         return _run_isolated_pi_turn(
             MCQ_VERIFY_SYSTEM_FILE, prompt, thinking, prefix="mcqverify", session_prefix="mcqverify",
             role="mcq_verify", label="mcq verifier", default_thinking=MCQ_THINKING,
-            require_available=pi_mcq_verify_available, timeout=timeout, cancel_event=cancel_event,
+            require_available=pi_mcq_verify_available,
+            timeout=_quiz_run_timeout(timeout, job_deadline), cancel_event=cancel_event,
         )
     finally:
         sem.release()
@@ -1825,13 +1889,15 @@ def run_catalog_content(prompt: str, thinking: Optional[str] = None, *,
     """Run one isolated Pi catalog study-content turn through the shared semaphore."""
     timeout, cancel_event = _turn_limits(timeout, timeout_sec, cancel_event)
     _ensure_catalog_content_system_file()
-    sem = _acquire_quiz_slot(cancel_event, timeout)
+    slot_wait, job_deadline = _quiz_slot_limits(timeout)
+    sem = _acquire_quiz_slot(cancel_event, slot_wait)
     try:
         return _run_isolated_pi_turn(
             CATALOG_CONTENT_SYSTEM_FILE, prompt, thinking, prefix="content",
             session_prefix="catalogcontent", role="catalog_content",
             label="catalog content writer", default_thinking=MCQ_THINKING,
-            require_available=pi_catalog_content_available, timeout=timeout,
+            require_available=pi_catalog_content_available,
+            timeout=_quiz_run_timeout(timeout, job_deadline),
             cancel_event=cancel_event,
         )
     finally:
@@ -1844,13 +1910,15 @@ def run_mcq_passage(prompt: str, thinking: Optional[str] = None, *,
     """Run one isolated Pi per-question passage turn through the shared semaphore."""
     timeout, cancel_event = _turn_limits(timeout, timeout_sec, cancel_event)
     _ensure_mcq_passage_system_file()
-    sem = _acquire_quiz_slot(cancel_event, timeout)
+    slot_wait, job_deadline = _quiz_slot_limits(timeout)
+    sem = _acquire_quiz_slot(cancel_event, slot_wait)
     try:
         return _run_isolated_pi_turn(
             MCQ_PASSAGE_SYSTEM_FILE, prompt, thinking, prefix="passage",
             session_prefix="mcqpassage", role="mcq_passage",
             label="mcq passage writer", default_thinking=MCQ_THINKING,
-            require_available=pi_mcq_passage_available, timeout=timeout,
+            require_available=pi_mcq_passage_available,
+            timeout=_quiz_run_timeout(timeout, job_deadline),
             cancel_event=cancel_event,
         )
     finally:
