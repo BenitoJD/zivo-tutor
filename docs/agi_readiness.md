@@ -8,7 +8,7 @@ Unified verdict-first -> localize -> causal-reason -> repair contract (`zivo.ver
 
 | Domain | Unit | Curated Deck | Deterministic Oracle |
 |---|---|---:|---|
-| `code` | line | 18 (Python/JS/SQL) | `python_ast` (`ast.parse`), `sqlite_explain` (`EXPLAIN`) |
+| `code` | option | 31 Code Sense cards (12 sound / 19 buggy, Python/JS/SQL) | `curated` (vetted option key; no code execution) |
 | `claim_citation` | claim | 4 (2 flawed / 2 sound) | `citation_match` (quote & numeric grounding) |
 | `math_derivation` | step | 4 (2 flawed / 2 sound) | `sympy` (step-to-step symbolic equivalence) |
 | `chart_data` | claim | 4 (2 flawed / 2 sound) | `numeric_recompute` (`sum`, `mean`, `delta`, `pct_change`, `pct_vs_pp`) |
@@ -17,11 +17,11 @@ Unified verdict-first -> localize -> causal-reason -> repair contract (`zivo.ver
 
 Endpoints:
 - `GET /api/learning/verify_schema`
-- `GET /api/learning/verify_deck?domain=&difficulty=&verdict=` (spoiler-safe projection)
-- `POST /api/learning/verify_check` (grades card, runs deterministic oracle, auto-mints signed proof when solved)
+- `GET /api/learning/verify_deck?domain=&difficulty=&verdict=&drill=&count=&lang=` (spoiler-safe projection; `domain=code&drill=1` returns a balanced Code Sense session plus bounded learner progress)
+- `POST /api/learning/verify_check` (grades option cards by curated fingerprint against server-side attempt state, returns only the chosen option's feedback before unlock and never mints a signed proof for option cards; other cards keep the deterministic oracle and signed-proof minting and reject a client-supplied completed `prev_state`; `action=report` flags option cards)
 - `POST /api/learning/verify_audit` (zero-LLM deterministic parser + oracle audit for pasted AI outputs across all 6 domains)
 - `GET /api/voice/capabilities` (ASR, TTS, and realtime S2S readiness)
-- Web UI: `web/features/agi_verify.js` + `web/features/agi_verify.css` (`Alt+V`, or Tools > Quick access > **Check the AI** in the simple study chatbot shell; 2 tabs: **Check** with a **Sample card** / **Paste text** mode switch, and **Proofs**; no duplicate sidebar launchers)
+- Web UI: `web/features/agi_verify.js` + `web/features/agi_verify.css` (`Alt+V`, or Tools > **Code Sense (5 min)** in the simple study chatbot shell; 2 tabs: **Check** with a **Code Sense** / **Paste text** mode switch plus domain chips, and **Proofs**; no duplicate sidebar launchers). Code Sense is the default Check experience: 5 curated option cards, targeted retry feedback, hint/report, session summary and in-session missed review. The deeper in-chat verdict/mark/reason/fix card remains in `web/features/learning_verify.js`.
 
 Code verification security/concurrency fixes:
 - `feature_practice.py` projects `codereview` blocks through `code_verify.project_block()`.
@@ -34,7 +34,7 @@ Code verification security/concurrency fixes:
 - **Attempt provenance & hash chain:** `review_attempts` carries `origin`, `challenge_id`, `grader_type`, `grader_version`, `rubric_hash`, `evidence_hash`, `server_latency_ms`, `prev_hash`, `attempt_hash`. Live writes in `history_db.record_quiz_answer`, `history_db.record_flashcard_grade`, `history_db.review_quiz_answer`, `ledger_db.attempt`, and `ledger_db.say_back_attempt` chain hashes and update `review_items.fsrs_stability`.
 - **Post-answer confidence audit:** `history_db.set_quiz_confidence` records immutable rows in `attempt_annotations`.
 - **Ed25519 JWS signing (`proof_crypto.py`):** RFC 8037 `EdDSA` JWS envelopes, canonical SHA-256 digests, PII redaction, and FSRS-4.5 retrievability decay (`fresh` / `needs_refresh` / `stale`).
-- **Signed proofs (`proof_service.py`):** durable `understanding_proofs` rows auto-minted from solved `verify_check` cards, non-fallback server-rubric `teachback` (>=70), non-fallback completed `viva` (>=70), and `pi`-graded `say_back` (>=75 without `percent_mismatch`). Unverified self-awards in legacy `prefs.learning.proofs` are tagged `verified: false, trust_tier: "self_report"`.
+- **Signed proofs (`proof_service.py`):** durable `understanding_proofs` rows auto-minted from solved non-option `verify_check` cards (Code Sense option cards never mint a proof from one tap), non-fallback server-rubric `teachback` (>=70), non-fallback completed `viva` (>=70), and `pi`-graded `say_back` (>=75 without `percent_mismatch`). Unverified self-awards in legacy `prefs.learning.proofs` are tagged `verified: false, trust_tier: "self_report"`.
 - **Public verification endpoints (`feature_sharing.py`):**
   - `GET /.well-known/jwks.json` (auth-exempt)
   - `GET /verify/<token>` (HTML or JSON via `?format=json` / `Accept: application/json`, live revocation check against `public.share_registry`, audit log in `public.verification_audit`, DB-backed limiter via `public.rate_limits`)

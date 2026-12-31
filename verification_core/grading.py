@@ -28,21 +28,78 @@ def canonical_verdict(raw: Any) -> str:
     return _VERDICT_ALIASES.get(str(raw or "").strip().lower(), "")
 
 
+def _card_options(card: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Normalize authored option cards. Rationales stay attached for server grading only."""
+    raw = card.get("options") if isinstance(card, dict) else None
+    if not isinstance(raw, list):
+        return []
+    out: List[Dict[str, Any]] = []
+    seen = set()
+    for opt in raw:
+        if not isinstance(opt, dict):
+            continue
+        oid = str(opt.get("id") or "").strip().upper()
+        text = str(opt.get("text") or "").strip()
+        if not oid or not text or oid in seen:
+            continue
+        seen.add(oid)
+        entry: Dict[str, Any] = {"id": oid, "text": text}
+        if opt.get("mono") is True:
+            entry["mono"] = True
+        why = str(opt.get("why") or "").strip()
+        if why:
+            entry["why"] = why
+        out.append(entry)
+    return out
+
+
+def has_options(card: Dict[str, Any]) -> bool:
+    return bool(_card_options(card))
+
+
+def _card_answer(card: Dict[str, Any], options: List[Dict[str, Any]]) -> str:
+    ans = str(card.get("answer") or "").strip().upper()
+    ids = {o["id"] for o in options}
+    return ans if ans in ids else ""
+
+
 def card_fingerprint(card: Dict[str, Any]) -> str:
-    body = {
+    options = _card_options(card)
+    body: Dict[str, Any] = {
         "domain": str(card.get("domain") or ""),
         "title": str(card.get("title") or ""),
         "prompt": str(card.get("prompt") or ""),
         "units": list(card.get("units") or []),
     }
+    if card.get("question_type"):
+        body["question_type"] = str(card.get("question_type") or "")
+    if card.get("question"):
+        body["question"] = str(card.get("question") or "")
+    if options:
+        body["options"] = [{"id": o["id"], "text": o["text"]} for o in options]
+        body["answer"] = _card_answer(card, options)
     return hashlib.sha256(json.dumps(body, sort_keys=True, ensure_ascii=True).encode("utf-8")).hexdigest()[:24]
 
 
+def _public_option(opt: Dict[str, Any]) -> Dict[str, Any]:
+    out: Dict[str, Any] = {"id": opt["id"], "text": opt["text"]}
+    if opt.get("mono") is True:
+        out["mono"] = True
+    return out
+
+
 def project_card(card: Dict[str, Any], state: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    """Return a learner-safe view of a verification card before/after solve."""
+    """Return a learner-safe view of a verification card before/after solve.
+
+    Option cards never expose the correct id, option rationales, checks or the
+    reference explanation before the stage is solved or revealed. After a wrong
+    attempt only the chosen option's misconception feedback is returned.
+    """
     st = state if isinstance(state, dict) else {}
     stage = str(st.get("stage") or "")
     status = str(st.get("status") or "")
+    options = _card_options(card)
+    done = stage == "done" and status in ("solved", "revealed")
     pub: Dict[str, Any] = {
         "domain": str(card.get("domain") or ""),
         "task": str(card.get("task") or "check"),
@@ -55,14 +112,88 @@ def project_card(card: Dict[str, Any], state: Optional[Dict[str, Any]] = None) -
         "fp": str(card.get("fp") or card_fingerprint(card)),
         "check_meta": copy.deepcopy(card.get("check_meta") or {}),
     }
-    if stage == "done" and status in ("solved", "revealed"):
+    if card.get("code"):
+        pub["code"] = str(card.get("code") or "")
+    if card.get("question_type"):
+        pub["question_type"] = str(card.get("question_type") or "")
+    if card.get("question"):
+        pub["question"] = str(card.get("question") or "")
+    if options:
+        answer = _card_answer(card, options)
+        attempted = [str(x).strip().upper() for x in (st.get("option_choices") or []) if str(x).strip()]
+        pub["attempted"] = attempted[-8:]
+        if done:
+            pub["options"] = [
+                {**_public_option(o), "why": str(o.get("why") or ""), "correct": o["id"] == answer}
+                for o in options
+            ]
+            pub["answer"] = answer
+        else:
+            pub["options"] = [_public_option(o) for o in options]
+            last = str(st.get("option_choice") or "").strip().upper()
+            if last and st.get("option_correct") is False:
+                chosen = next((o for o in options if o["id"] == last), None)
+                if chosen:
+                    pub["feedback"] = {"choice": last, "why": str(chosen.get("why") or "")}
+        if st.get("reported") is True:
+            pub["reported"] = True
+    if done:
         pub["verdict"] = canonical_verdict(card.get("verdict"))
         pub["target_units"] = list(card.get("target_units") or [])
         pub["explanation"] = str(card.get("explanation") or "")
         pub["key_points"] = list(card.get("key_points") or [])
         pub["defect_family"] = str(card.get("defect_family") or "none")
         pub["repair_canonical"] = str(card.get("repair_canonical") or "")
+        if card.get("checks"):
+            pub["checks"] = copy.deepcopy(card.get("checks") or [])
     return pub
+
+
+def _evaluate_option_card(card: Dict[str, Any], options: List[Dict[str, Any]], state: Dict[str, Any],
+                          action: str, option_choice: Any, confidence: str) -> Dict[str, Any]:
+    if action not in ("check", "reveal"):
+        raise ValueError("option cards support check or reveal")
+    conf = str(confidence or "").strip().lower()
+    if conf in ("sure", "unsure", "guess"):
+        state["confidence"] = conf
+    elif conf == "mostly":
+        state["confidence"] = "unsure"
+    if action == "reveal":
+        state["attempts"] = int(state.get("attempts") or 0)
+        state["status"] = "revealed"
+        state["reason"] = "revealed"
+        state["stage"] = "done"
+        state["first_try"] = False
+        return state
+    answer = _card_answer(card, options)
+    if not answer:
+        raise ValueError("card has invalid answer")
+    choice = str(option_choice or "").strip().upper()
+    if not choice:
+        raise ValueError("option_choice is required for option cards")
+    if choice not in {o["id"] for o in options}:
+        raise ValueError("option_choice must be one of " + ", ".join(o["id"] for o in options))
+    attempts = int(state.get("attempts") or 0) + 1
+    choices = [str(x).strip().upper() for x in (state.get("option_choices") or []) if str(x).strip()]
+    choices.append(choice)
+    state["attempts"] = attempts
+    state["option_choices"] = choices[-8:]
+    state["option_choice"] = choice
+    state["option_correct"] = choice == answer
+    if choice == answer:
+        state["status"] = "solved"
+        state["reason"] = "exact"
+        state["stage"] = "done"
+        state["first_try"] = attempts == 1
+    else:
+        # One neutral reason for every wrong option: the distinction between a
+        # sound-card false alarm and a flawed-card miss is only recorded in
+        # server progress, never returned to the learner before unlock.
+        state["status"] = "wrong"
+        state["reason"] = "wrong_option"
+        state["stage"] = "judge"
+        state["first_try"] = False
+    return state
 
 
 def _normalize_units(raw: Any) -> Set[int]:
@@ -95,6 +226,7 @@ def evaluate_card(
     explanation: str = "",
     confidence: str = "",
     repair_input: str = "",
+    option_choice: Any = "",
 ) -> Dict[str, Any]:
     """Deterministically grade a domain-agnostic verification attempt."""
     act = str(action or "check").strip().lower()
@@ -104,6 +236,10 @@ def evaluate_card(
     state = dict(prev_state) if isinstance(prev_state, dict) else {}
     if state.get("stage") == "done" and state.get("status") in ("solved", "revealed"):
         return state
+
+    options = _card_options(card)
+    if options:
+        return _evaluate_option_card(card, options, state, act, option_choice, confidence)
 
     expected = canonical_verdict(card.get("verdict"))
     if expected not in ("sound", "flawed"):

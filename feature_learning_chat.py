@@ -82,6 +82,7 @@ _DEFAULT_PREFS = {
     "recent_postcards": [],
     "postcards": [],
     "code": {"v": 1, "lang": "", "level": "core", "asked_at": "", "demand": {}},
+    "verify_drill": {"items": {}, "reported": [], "updated_at": ""},
 }
 
 
@@ -3491,7 +3492,7 @@ def _act_prefs_set(handler: Any, data: Dict[str, Any], sid: Optional[str]) -> No
         return cur
 
     prefs = _mutate_prefs(mutate)
-    _finish(handler, sid, _load_state(sid), prefs, {"prefs": prefs, "updated": sorted(patch.keys())}, save=False)
+    _finish(handler, sid, _load_state(sid), prefs, {"prefs": _prefs_for_client(prefs), "updated": sorted(patch.keys())}, save=False)
 
 
 def _act_spec_set(handler: Any, data: Dict[str, Any], sid: Optional[str]) -> None:
@@ -3613,7 +3614,7 @@ def _act_autopilot_reset(handler: Any, data: Dict[str, Any], sid: Optional[str])
         return cur
 
     prefs = _mutate_prefs(mutate)
-    _finish(handler, sid, _load_state(sid), prefs, {"prefs": prefs}, save=False)
+    _finish(handler, sid, _load_state(sid), prefs, {"prefs": _prefs_for_client(prefs)}, save=False)
 
 
 # ---------------------------------------------------------------------------
@@ -4860,7 +4861,7 @@ def handle_get(handler: Any, path: str) -> bool:
             return True
         if path == "/api/learning/prefs":
             prefs = _load_prefs()
-            handler._send(200, {"ok": True, "prefs": prefs})
+            handler._send(200, {"ok": True, "prefs": _prefs_for_client(prefs)})
             return True
         if path == "/api/learning/verify_schema":
             import verification_core
@@ -4868,15 +4869,45 @@ def handle_get(handler: Any, path: str) -> bool:
             return True
         if path == "/api/learning/verify_deck":
             import verification_core
+            from verification_core import drill as verify_drill
             q = _query(handler)
             domain = (_first(q, "domain") or "code").strip().lower()
             plugin = verification_core.get_plugin(domain)
             if plugin is None:
                 raise ValueError("unknown domain: " + domain)
             diff = _first(q, "difficulty").strip().lower() or None
+            if diff and diff not in ("intro", "core", "stretch"):
+                raise ValueError("difficulty must be intro, core, or stretch")
             verdict = _first(q, "verdict").strip().lower() or None
-            cards = [verification_core.project_card(c, None) for c in plugin.list_curated(difficulty=diff, verdict=verdict)]
-            handler._send(200, {"ok": True, "domain": domain, "cards": cards, "count": len(cards)})
+            if verdict and verdict not in ("sound", "flawed", "buggy"):
+                raise ValueError("verdict must be sound or flawed")
+            is_drill = _first(q, "drill").strip().lower() in ("1", "true", "yes", "on")
+            prefs = _load_prefs()
+            drill_progress = verify_drill.public_progress(prefs.get("verify_drill"))
+            if domain == "code" and is_drill:
+                cards = plugin.list_curated(difficulty=diff, verdict=verdict)
+                lang_raw = _first(q, "lang") or _first(q, "language") or ""
+                if lang_raw.strip().lower() != "mix" and lang_raw and not verify_drill.canonical_language_filter(lang_raw):
+                    raise ValueError("language must be Python, JavaScript, SQL, or mix")
+                count_raw = _first(q, "count") or "5"
+                try:
+                    count = int(count_raw)
+                except ValueError:
+                    raise ValueError("count must be an integer from 1 to 10")
+                if count < 1 or count > 10:
+                    raise ValueError("count must be an integer from 1 to 10")
+                picked = verify_drill.build_session(
+                    cards, prefs.get("verify_drill"), count=count, language=lang_raw, level=diff or "",
+                )
+                cards_out = [verification_core.project_card(c, None) for c in picked]
+            else:
+                cards = plugin.list_curated(difficulty=diff, verdict=verdict)
+                cards_out = [verification_core.project_card(c, None) for c in cards]
+            body = {"ok": True, "domain": domain, "cards": cards_out, "count": len(cards_out)}
+            if domain == "code":
+                body["drill"] = bool(is_drill)
+                body["progress"] = drill_progress
+            handler._send(200, body)
             return True
         if path == "/api/learning/code_languages":
             info = code_languages.info()
@@ -5007,13 +5038,30 @@ def execute_action(handler: Any, data: Any) -> None:
         handler._send(500, {"ok": False, "error": "learning action failed"})
 
 
+def _prefs_for_client(prefs: Any) -> Dict[str, Any]:
+    """Return a client-safe copy of learning prefs (Code Sense internals redacted)."""
+    out = copy.deepcopy(prefs) if isinstance(prefs, dict) else {}
+    if "verify_drill" in out:
+        try:
+            from verification_core import drill as verify_drill
+            out["verify_drill"] = verify_drill.public_progress(out.get("verify_drill"))
+        except Exception:
+            out["verify_drill"] = {}
+    return out
+
+
 def _handle_post_verify_check(handler: Any, data: Any) -> None:
     """Grade any domain verification card (code, claim_citation, math_derivation,
     chart_data, contract_policy, agent_output), run deterministic oracle, and
     auto-mint an Ed25519-signed understanding_proof when solved.
+
+    Option cards (Code Sense) are graded only by fingerprint or index against
+    the curated deck, return targeted wrong-option feedback, update bounded
+    drill progress, and never mint a signed proof from a single tap.
     """
     import proof_crypto
     import verification_core
+    from verification_core import drill as verify_drill
     if not isinstance(data, dict):
         raise ValueError("JSON body must be an object")
     domain = str(data.get("domain") or "").strip().lower()
@@ -5024,6 +5072,7 @@ def _handle_post_verify_check(handler: Any, data: Any) -> None:
     card_fp = str(data.get("fp") or "").strip()
     deck = plugin.list_curated()
     card: Optional[Dict[str, Any]] = None
+    from_raw_card = False
     if card_fp:
         for cand in deck:
             if verification_core.grading.card_fingerprint(cand) == card_fp:
@@ -5039,15 +5088,90 @@ def _handle_post_verify_check(handler: Any, data: Any) -> None:
     if card is None:
         raw_card = data.get("card")
         if isinstance(raw_card, dict):
+            if isinstance(raw_card.get("options"), list) and raw_card.get("options"):
+                raise ValueError("option cards are graded from the curated deck only")
             norm, err = plugin.normalize_card(raw_card)
             if err or norm is None:
                 raise ValueError(err or "invalid verification card")
             card = norm
+            from_raw_card = True
         else:
             raise LookupError("verification card not found")
-    oracle = plugin.deterministic_verify(card)
-    prev = data.get("prev_state") if isinstance(data.get("prev_state"), dict) else None
     action = str(data.get("action") or "check").strip().lower()
+    prev = data.get("prev_state") if isinstance(data.get("prev_state"), dict) else None
+    confidence = str(data.get("confidence") or "")
+    if verification_core.grading.has_options(card):
+        if from_raw_card or not card.get("fp"):
+            raise ValueError("option cards are graded from the curated deck only")
+        if action not in ("check", "reveal", "report"):
+            raise ValueError("option cards support check, reveal, or report")
+        option_choice = str(data.get("option_choice") or "").strip().upper()
+        if action == "check":
+            ids = sorted({str(o.get("id") or "").strip().upper() for o in (card.get("options") or []) if isinstance(o, dict) and str(o.get("id") or "").strip()})
+            if not option_choice:
+                raise ValueError("option_choice is required for option cards")
+            if option_choice not in ids:
+                raise ValueError("option_choice must be one of " + ", ".join(ids))
+        curated_oracle = plugin.deterministic_verify(card)
+        oracle_body = {
+            "ok": curated_oracle.ok,
+            "method": curated_oracle.method,
+            "reason": curated_oracle.reason,
+            "evidence": curated_oracle.evidence,
+        }
+        # Client prev_state is ignored for option cards. The only source of
+        # truth is the server-side verify_drill state, updated atomically under
+        # the prefs write lock.
+        result_box: Dict[str, Any] = {}
+
+        def _apply_option(cur: Dict[str, Any]) -> Dict[str, Any]:
+            cur = dict(cur or {})
+            prog = verify_drill.normalize_progress(cur.get("verify_drill"))
+            stored_prev = (prog.get("states") or {}).get(card["fp"])
+            server_prev = dict(stored_prev) if isinstance(stored_prev, dict) else None
+            if action == "report":
+                st = dict(server_prev or {})
+                st["reported"] = True
+                prog = verify_drill.record_attempt(prog, card, st, action="report")
+            else:
+                st = verification_core.evaluate_card(
+                    card,
+                    prev_state=server_prev,
+                    action=action,
+                    option_choice=option_choice,
+                    confidence=confidence,
+                )
+                prog = verify_drill.record_attempt(
+                    prog, card, st, action=action, confidence=confidence,
+                )
+            cur["verify_drill"] = prog
+            result_box["state"] = st
+            result_box["progress"] = prog
+            return cur
+
+        _mutate_prefs(_apply_option)
+        if "state" not in result_box or "progress" not in result_box:
+            raise RuntimeError("verify drill update failed")
+        result_state = result_box["state"]
+        progress = result_box["progress"]
+        body = {
+            "ok": True,
+            "domain": domain,
+            "state": result_state,
+            "card": verification_core.project_card(card, result_state),
+            "oracle": oracle_body,
+            "signed_proof": None,
+            "progress": verify_drill.public_progress(progress),
+        }
+        if action == "report":
+            body["reported"] = True
+        handler._send(200, body)
+        return
+    if str(data.get("option_choice") or "").strip():
+        raise ValueError("option_choice is only for option cards")
+    if isinstance(prev, dict) and (prev.get("stage") == "done" or prev.get("status") in ("solved", "revealed")):
+        raise ValueError("prev_state cannot be a completed state")
+    oracle = plugin.deterministic_verify(card)
     result_state = verification_core.evaluate_card(
         card,
         prev_state=prev,
@@ -5055,7 +5179,7 @@ def _handle_post_verify_check(handler: Any, data: Any) -> None:
         verdict_choice=data.get("verdict_choice") or "",
         marked_units=data.get("marked_units") or [],
         explanation=str(data.get("explanation") or ""),
-        confidence=str(data.get("confidence") or ""),
+        confidence=confidence,
         repair_input=str(data.get("repair_input") or ""),
     )
     signed_proof = None

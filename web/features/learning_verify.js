@@ -27,71 +27,12 @@
   var VERIFY = { __installed: true };
   var langCache = [];
   var langLoading = null;
-  var SENSE_TOTAL = 4;
-  var senseAwaiting = false;
-  function senseKey() {
-    var d = new Date();
-    return 'zivo-code-sense-' + d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
-  }
-  function senseGet() {
-    try {
-      var raw = window.sessionStorage.getItem(senseKey());
-      var s = raw ? JSON.parse(raw) : null;
-      return (s && typeof s === 'object') ? s : null;
-    } catch (e) { return null; }
-  }
-  function senseSave(s) {
-    try { window.sessionStorage.setItem(senseKey(), JSON.stringify(s)); } catch (e) {}
-  }
-  function senseClear() {
-    try { window.sessionStorage.removeItem(senseKey()); } catch (e) {}
-  }
-  function sensePrompt(step, lang) {
-    var l = lang || 'Python';
-    if (step === 0) return 'Code Sense 1 of 4: Give me a sound ' + l + ' practice code check.';
-    if (step === 1) return 'Code Sense 2 of 4: Give me a buggy ' + l + ' practice code check.';
-    if (step === 2) return 'Code Sense 3 of 4: Give me a ' + l + ' practice code fix.';
-    return 'Code Sense 4 of 4: Give me a twin ' + l + ' practice code check.';
-  }
-  function clearSenseButtons() {
-    var bs = document.querySelectorAll('.cv-sense-next');
-    for (var i = 0; i < bs.length; i++) {
-      try { if (bs[i].parentNode) bs[i].parentNode.removeChild(bs[i]); } catch (e) {}
-    }
-  }
-  function codeSenseLaunch(lang) {
-    var l = lang === 'mix' ? 'Python' : (lang || 'Python');
-    clearSenseButtons();
-    senseSave({ step: 0, lang: l });
-    senseAwaiting = true;
-    ask(sensePrompt(0, l));
-  }
   function codeSenseStart() {
-    var prefs = currentPrefs();
-    var code = prefs && prefs.code && typeof prefs.code === 'object' ? prefs.code : {};
-    if (!code.lang || code.lang === 'mix') {
-      clearSenseButtons();
-      senseSave({ step: 0, lang: '' });
-      senseAwaiting = true;
-      ask('Code Sense 1 of 4: Give me a sound practice code check.');
+    if (window.ZivoAgiVerify && typeof window.ZivoAgiVerify.open === 'function') {
+      window.ZivoAgiVerify.open('verify');
       return;
     }
-    codeSenseLaunch(code.lang);
-  }
-  function codeSenseNext() {
-    var s = senseGet();
-    if (!s) { toast('Start Code Sense from the Tools menu.'); return; }
-    var step = Math.max(0, Number(s.step) || 0) + 1;
-    clearSenseButtons();
-    if (step >= SENSE_TOTAL) {
-      senseClear();
-      toast('Code Sense complete. Nice work.');
-      return;
-    }
-    s.step = step;
-    senseSave(s);
-    senseAwaiting = true;
-    ask(sensePrompt(step, s.lang));
+    toast('Code Sense is not available yet. Open Check the AI from Tools.');
   }
 
   function absorbLanguages(list) {
@@ -1417,7 +1358,7 @@
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-label', 'Code check options');
     var head = el('div', 'cv-chooser-head');
-    head.appendChild(el('strong', '', opts.sense ? 'Code Sense: pick a language' : (opts.pendingText ? 'Which language should the snippet be in?' : 'Check code')));
+    head.appendChild(el('strong', '', opts.pendingText ? 'Which language should the snippet be in?' : 'Check code'));
     panel.appendChild(head);
     panel.appendChild(el('p', 'cv-chooser-note', 'All LeetCode languages. Each card is checked before it reaches you.'));
     var state = { lang: '', level: (opts.level || 'core') };
@@ -1506,9 +1447,7 @@
       var lang = state.lang || 'Python';
       return verifySet({ lang: lang, level: state.level, persist: true }).then(function () {
         closeChooser();
-        if (opts.sense) {
-          codeSenseLaunch(lang);
-        } else if (opts.pendingText) {
+        if (opts.pendingText) {
           pendingBypass = true;
           var inp = document.getElementById('input');
           if (inp && !inp.value.trim()) inp.value = opts.pendingText;
@@ -1521,16 +1460,11 @@
         }
       });
     };
-    if (!opts.pendingText && !opts.sense) {
+    if (!opts.pendingText) {
       var actionRow = el('div', 'cv-chooser-actions');
       actionRow.appendChild(button('Check code', 'cv-chooser-go is-primary', function () { choose('check'); }));
       actionRow.appendChild(button('Fix the code', 'cv-chooser-go', function () { choose('fix'); }));
       panel.appendChild(actionRow);
-    } else if (opts.sense) {
-      var actionRowSense = el('div', 'cv-chooser-actions');
-      actionRowSense.appendChild(button('Start Code Sense', 'cv-chooser-go is-primary', function () { choose('check'); }));
-      actionRowSense.appendChild(button('Cancel', 'cv-chooser-link', function () { closeChooser(); }));
-      panel.appendChild(actionRowSense);
     } else {
       var actionRow2 = el('div', 'cv-chooser-actions');
       actionRow2.appendChild(button('Use this language', 'cv-chooser-go is-primary', function () { choose('check'); }));
@@ -1610,21 +1544,8 @@
   function mountLanguageAsk(row, opts) {
     try {
       if (!row || !opts) return;
-      if (!opts.history && senseAwaiting && senseGet()) {
-        senseAwaiting = false;
-        var sstate = senseGet();
-        var langEl = row.querySelector('.cr-lang');
-        if (sstate && !sstate.lang && langEl) {
-          sstate.lang = String(langEl.textContent || '').trim() || 'Python';
-          senseSave(sstate);
-        }
-        var sfooter = row.querySelector('.cv-footer');
-        if (sfooter && !sfooter.querySelector('.cv-sense-next')) {
-          sfooter.appendChild(button('Next Code Sense', 'cv-footer-btn cv-sense-next', function () { codeSenseNext(); }));
-        }
-      }
       // Language, level, task and paste prompts are answered conversationally in chat.
-      // No inline chip panels are mounted here.
+      // No inline chip panels are mounted here; Code Sense opens the Check the AI drill.
     } catch (e) {}
   }
 
@@ -1650,7 +1571,6 @@
   VERIFY.openChooser = openChooser;
   VERIFY.startCodeSense = codeSenseStart;
   VERIFY.ask = ask;
-  VERIFY.codeSenseNext = codeSenseNext;
   VERIFY.verifySet = verifySet;
   VERIFY.loadLanguages = loadLanguages;
   VERIFY.normalizeBlock = normalizeBlock;

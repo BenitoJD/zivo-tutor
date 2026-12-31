@@ -1862,13 +1862,16 @@ async def zivo_verify_schema() -> str:
 @mcp.tool(
     name="zivo_verify_deck",
     title="Fetch spoiler-safe Check-the-AI cards by domain",
-    description="Return curated verification cards (verdict/targets/explanation withheld) for code, claim_citation, or math_derivation.",
+    description="Return curated verification cards with answers, rationales and explanations withheld. Code cards are Code Sense option drills; pass drill=true for a balanced 5-card session.",
     annotations=_ann(read_only=True),
 )
 async def zivo_verify_deck(
-    domain: Annotated[str, Field(description="Verification domain: code, claim_citation, or math_derivation.")] = "code",
+    domain: Annotated[str, Field(description="Verification domain: code, claim_citation, math_derivation, chart_data, contract_policy, or agent_output.")] = "code",
     difficulty: Annotated[str, Field(description="Optional difficulty filter: intro, core, or stretch.")] = "",
     verdict: Annotated[str, Field(description="Optional verdict filter: sound or flawed.")] = "",
+    drill: Annotated[bool, Field(description="For code: return a balanced Code Sense session instead of the full deck.")] = False,
+    count: Annotated[int, Field(description="For drill=true: session size from 1 to 10.", strict=True)] = 5,
+    lang: Annotated[str, Field(description="For code: Python, JavaScript, SQL, or mix.")] = "",
 ) -> str:
     dom = str(domain or "code").strip().lower()
     if dom not in ("code", "claim_citation", "math_derivation", "chart_data", "contract_policy", "agent_output"):
@@ -1884,6 +1887,17 @@ async def zivo_verify_deck(
         if verd not in ("sound", "flawed", "buggy"):
             raise ToolError("verdict must be sound or flawed")
         params["verdict"] = verd
+    if drill:
+        if dom != "code":
+            raise ToolError("drill sessions are available for the code domain only")
+        n = _strict_int(count, "count", minimum=1, maximum=10)
+        params["drill"] = "1"
+        params["count"] = str(n)
+        language = str(lang or "").strip()
+        if language:
+            if language.lower() not in ("python", "py", "javascript", "js", "sql", "sqlite", "mix"):
+                raise ToolError("lang must be Python, JavaScript, SQL, or mix")
+            params["lang"] = language
     data = await _tool_api("GET", "/api/learning/verify_deck?" + urllib.parse.urlencode(params))
     return _json(data if isinstance(data, dict) else {"ok": True})
 
@@ -2032,9 +2046,9 @@ async def zivo_verify_chain() -> str:
     name="zivo_verify_check",
     title="Grade any multi-domain Check-the-AI card and mint signed proof",
     description=(
-        "Submit a verdict (sound/flawed), marked unit ids, causal explanation, and confidence across "
-        "code, claim_citation, math_derivation, chart_data, contract_policy, or agent_output. "
-        "Runs the deterministic oracle and auto-mints an Ed25519-signed understanding proof when solved."
+        "Submit an option_choice (A-D) for Code Sense option cards, or a verdict (sound/flawed), marked unit ids, "
+        "and causal explanation for other cards. Runs the deterministic oracle and mints an Ed25519-signed proof "
+        "only for solved non-option cards; option cards return targeted feedback and never mint a proof."
     ),
     annotations=_ann(),
 )
@@ -2042,19 +2056,20 @@ async def zivo_verify_check(
     domain: Annotated[str, Field(description="code, claim_citation, math_derivation, chart_data, contract_policy, or agent_output.")] = "claim_citation",
     fp: Annotated[str, Field(description="Card fingerprint from zivo_verify_deck.")] = "",
     card_index: Annotated[Optional[int], Field(description="Optional 0-based curated card index.", strict=True)] = None,
-    verdict_choice: Annotated[str, Field(description="sound or flawed.")] = "",
+    verdict_choice: Annotated[str, Field(description="sound or flawed for non-option cards.")] = "",
     marked_units: Annotated[list[int], Field(description="1-based unit IDs (empty for sound).")] = [],  # noqa: B006
     explanation: Annotated[str, Field(description="Causal explanation in learner's words (max 1000 chars).")] = "",
     confidence: Annotated[str, Field(description="Optional pre-reveal confidence: sure, unsure, or guess.")] = "",
-    action: Annotated[str, Field(description="check, repair, or reveal.")] = "check",
+    action: Annotated[str, Field(description="check, repair, reveal, or report (option cards).")] = "check",
     repair_input: Annotated[str, Field(description="Optional repair submission.")] = "",
+    option_choice: Annotated[str, Field(description="Option id A-D for Code Sense option cards.")] = "",
 ) -> str:
     dom = str(domain or "").strip().lower()
     if dom not in ("code", "claim_citation", "math_derivation", "chart_data", "contract_policy", "agent_output"):
         raise ToolError("invalid verification domain: " + dom)
     act = str(action or "check").strip().lower()
-    if act not in ("check", "repair", "reveal"):
-        raise ToolError("action must be check, repair, or reveal")
+    if act not in ("check", "repair", "reveal", "report"):
+        raise ToolError("action must be check, repair, reveal, or report")
     body: dict[str, Any] = {
         "domain": dom,
         "action": act,
@@ -2064,6 +2079,11 @@ async def zivo_verify_check(
         "confidence": str(confidence or "").strip().lower(),
         "repair_input": str(repair_input or "")[:1000],
     }
+    choice = str(option_choice or "").strip().upper()
+    if choice:
+        if choice not in ("A", "B", "C", "D"):
+            raise ToolError("option_choice must be A, B, C, or D")
+        body["option_choice"] = choice
     if fp:
         body["fp"] = str(fp).strip()[:64]
     if card_index is not None:

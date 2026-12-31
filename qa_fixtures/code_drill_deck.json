@@ -1,0 +1,1725 @@
+{
+  "schema": "zivo.code_drill",
+  "description": "Curated Code Sense option cards for Check the AI. Pure data; no code is executed.",
+  "cards": [
+    {
+      "id": "py-last-item",
+      "language": "Python",
+      "difficulty": "intro",
+      "question_type": "verdict",
+      "verdict": "sound",
+      "bug_family": "none",
+      "title": "Last item lookup",
+      "prompt": "Returns the last item of a non-empty list, and None for an empty list.",
+      "question": "Which review finding is correct?",
+      "code": "def last_item(items):\n    if not items:\n        return None\n    return items[len(items) - 1]",
+      "explanation": "An empty list returns None at the guard. For a non-empty list, indexes run from 0 to len(items) - 1, so the final element is items[len(items) - 1].",
+      "key_points": [
+        "empty list returns None",
+        "len(items) - 1 is the last valid index",
+        "non-empty list returns its final element"
+      ],
+      "hint": "Check the empty-list branch before the index expression.",
+      "checks": [
+        {
+          "input": "[]",
+          "expected": "None"
+        },
+        {
+          "input": "[1, 2, 3]",
+          "expected": "3"
+        }
+      ],
+      "fix": "",
+      "options": [
+        {
+          "id": "A",
+          "text": "Bug: an empty list skips the guard and raises IndexError before returning.",
+          "why": "if not items is true for [], so the function returns None before indexing."
+        },
+        {
+          "id": "B",
+          "text": "Bug: the function returns the first item instead of the last when the list has several items.",
+          "why": "Index len(items) - 1 selects the final element, not index 0."
+        },
+        {
+          "id": "C",
+          "text": "Sound: the empty-list guard returns None, and len(items) - 1 is the last valid index of a non-empty list.",
+          "why": "The guard handles [], and for a non-empty list the valid indexes are 0 through len(items) - 1."
+        },
+        {
+          "id": "D",
+          "text": "Bug: len(items) is one past the last valid index, so every non-empty list raises IndexError.",
+          "why": "The return uses len(items) - 1, which is the last valid index, not len(items)."
+        }
+      ],
+      "answer": "C"
+    },
+    {
+      "id": "py-running-max",
+      "language": "Python",
+      "difficulty": "core",
+      "question_type": "failing_input",
+      "verdict": "buggy",
+      "bug_family": "data_state",
+      "title": "Running maximum",
+      "prompt": "nums is a non-empty list of integers, possibly negative. Returns the running maximum after each element.",
+      "question": "Which call exposes a defect in the code?",
+      "code": "def running_max(nums):\n    best = 0\n    out = []\n    for n in nums:\n        best = max(best, n)\n        out.append(best)\n    return out",
+      "explanation": "best starts at 0 instead of the first element, so negative inputs can never raise the running maximum above 0. Initialize best from nums[0].",
+      "key_points": [
+        "best starts at 0",
+        "all-negative input produces zeros",
+        "start from the first element"
+      ],
+      "hint": "Trace an input where every number is negative.",
+      "checks": [
+        {
+          "input": "[-5, -2, -4]",
+          "expected": "[-5, -2, -2]"
+        },
+        {
+          "input": "[3, 1, 2]",
+          "expected": "[3, 3, 3]"
+        }
+      ],
+      "fix": "best = nums[0]",
+      "options": [
+        {
+          "id": "A",
+          "text": "running_max([4, 4]) returns [4, 4], which matches the contract",
+          "why": "Equal positive values keep the running maximum at 4, which meets the contract.",
+          "mono": true
+        },
+        {
+          "id": "B",
+          "text": "running_max([-5, -2, -4]) returns [0, 0, 0] instead of [-5, -2, -2]",
+          "why": "Seeding best with 0 makes every negative number look smaller than the starting value, so the true running maxima are lost.",
+          "mono": true
+        },
+        {
+          "id": "C",
+          "text": "running_max([0, -1]) returns [0, 0], which matches the contract",
+          "why": "0 is already the true maximum after the first element, so this result is correct.",
+          "mono": true
+        },
+        {
+          "id": "D",
+          "text": "running_max([3, 1, 2]) returns [3, 3, 3], which matches the contract",
+          "why": "This matches the contract, so it does not expose the defect.",
+          "mono": true
+        }
+      ],
+      "answer": "B"
+    },
+    {
+      "id": "py-add-item",
+      "language": "Python",
+      "difficulty": "core",
+      "question_type": "root_cause",
+      "verdict": "buggy",
+      "bug_family": "data_state",
+      "title": "Adding to a list",
+      "prompt": "Adds item to items and returns the list. Each call without items should start with a new empty list.",
+      "question": "Which line is the root cause, and why?",
+      "code": "def add_item(item, items=[]):\n    items.append(item)\n    return items",
+      "explanation": "The default [] is created once at definition time. Using None as the default and creating a fresh list inside the call removes the sharing.",
+      "key_points": [
+        "default [] is created once",
+        "calls without items share state",
+        "use None and create a new list inside the call"
+      ],
+      "hint": "Compare what happens on two separate calls that omit items.",
+      "checks": [
+        {
+          "input": "add_item(1) then add_item(2)",
+          "expected": "[1] then [2]"
+        },
+        {
+          "input": "add_item(3, [])",
+          "expected": "[3]"
+        }
+      ],
+      "fix": "def add_item(item, items=None):\n    if items is None:\n        items = []\n    items.append(item)\n    return items",
+      "options": [
+        {
+          "id": "A",
+          "text": "Line 3: return items hands back the shared default list instead of returning a fresh copy.",
+          "why": "Returning the list is intended; the problem is that items already refers to a shared default from line 1."
+        },
+        {
+          "id": "B",
+          "text": "Line 1: item should be the default argument so callers can omit the actual value.",
+          "why": "item is a required input and cannot serve as the default container."
+        },
+        {
+          "id": "C",
+          "text": "Line 1: the default [] is created once, so calls without items share earlier additions.",
+          "why": "Default argument values are evaluated once when the function is defined, so the same list persists across calls."
+        },
+        {
+          "id": "D",
+          "text": "Line 2: append mutates the caller's list in place instead of building and returning a new list.",
+          "why": "Mutating and returning the provided list is the stated behavior; the sharing comes from the default argument."
+        }
+      ],
+      "answer": "C"
+    },
+    {
+      "id": "py-total",
+      "language": "Python",
+      "difficulty": "intro",
+      "question_type": "minimal_fix",
+      "verdict": "buggy",
+      "bug_family": "control_logic",
+      "title": "Sum accumulator",
+      "prompt": "Returns the sum of all numbers in nums. An empty list returns 0.",
+      "question": "Which change makes the code meet the contract?",
+      "code": "def total(nums):\n    total = 0\n    for n in nums:\n        total = n\n    return total",
+      "explanation": "Each iteration overwrites total with n, so the loop returns the last number. total = total + n accumulates every value.",
+      "key_points": [
+        "total starts at 0",
+        "each iteration overwrites the sum",
+        "add n to total"
+      ],
+      "hint": "Follow total across an input with three numbers.",
+      "checks": [
+        {
+          "input": "[1, 2, 3]",
+          "expected": "6"
+        },
+        {
+          "input": "[]",
+          "expected": "0"
+        }
+      ],
+      "fix": "total = total + n",
+      "options": [
+        {
+          "id": "A",
+          "text": "Change line 4 to total = n + 1",
+          "why": "This ignores the earlier sum and adds one extra to each number.",
+          "mono": true
+        },
+        {
+          "id": "B",
+          "text": "Change line 4 to total -= n",
+          "why": "Subtracting each number gives a negative running value, not the sum.",
+          "mono": true
+        },
+        {
+          "id": "C",
+          "text": "Change line 3 to for n in nums[1:]:",
+          "why": "Skipping the first number drops it from the sum.",
+          "mono": true
+        },
+        {
+          "id": "D",
+          "text": "Change line 4 to total = total + n",
+          "why": "Adding each number to the running total accumulates the full sum.",
+          "mono": true
+        }
+      ],
+      "answer": "D"
+    },
+    {
+      "id": "py-clamp",
+      "language": "Python",
+      "difficulty": "core",
+      "question_type": "minimal_fix",
+      "verdict": "sound",
+      "bug_family": "none",
+      "title": "Range clamp",
+      "prompt": "low <= high. Keeps value inside the range low..high, including both endpoints.",
+      "question": "Which change, if any, is needed for the code to meet the contract?",
+      "code": "def clamp(value, low, high):\n    if value < low:\n        return low\n    if value > high:\n        return high\n    return value",
+      "explanation": "The function handles the endpoints correctly: equality falls through to return value. The extra guards would not change any result for valid inputs.",
+      "key_points": [
+        "value < low returns low",
+        "value > high returns high",
+        "both endpoints return unchanged"
+      ],
+      "hint": "Test value equal to low and value equal to high before changing anything.",
+      "checks": [
+        {
+          "input": "clamp(5, 1, 10)",
+          "expected": "5"
+        },
+        {
+          "input": "clamp(1, 1, 10)",
+          "expected": "1"
+        },
+        {
+          "input": "clamp(11, 1, 10)",
+          "expected": "10"
+        }
+      ],
+      "fix": "",
+      "options": [
+        {
+          "id": "A",
+          "text": "Add a guard if low > high: return low so reversed bounds still produce a value inside the range.",
+          "why": "The contract states low <= high, so reversed bounds are outside the input domain."
+        },
+        {
+          "id": "B",
+          "text": "No change needed: values below low return low, values above high return high, and in-range values return unchanged.",
+          "why": "The two guards cover out-of-range values and the final return covers both endpoints and everything between."
+        },
+        {
+          "id": "C",
+          "text": "Change line 3 to if value >= high: so values equal to high are explicitly clamped before the final return.",
+          "why": "Values equal to high already return value, which equals high, so no behavior changes."
+        },
+        {
+          "id": "D",
+          "text": "Change line 2 to if value <= low: so values equal to low explicitly return low instead of falling through.",
+          "why": "Values equal to low already fall through and return value, which equals low, so the change is unnecessary."
+        }
+      ],
+      "answer": "B"
+    },
+    {
+      "id": "py-label",
+      "language": "Python",
+      "difficulty": "intro",
+      "question_type": "bug_or_nit",
+      "verdict": "buggy",
+      "bug_family": "null_type",
+      "title": "Label with None",
+      "prompt": "Returns name with leading and trailing whitespace removed, or 'Unknown' when name is None.",
+      "question": "A reviewer says: 'Line 2 will raise AttributeError when name is None.' Which response is correct?",
+      "code": "def label(name):\n    return name.strip()",
+      "explanation": "The early return for None is missing. Add a None check before name.strip() and return 'Unknown'.",
+      "key_points": [
+        "None has no strip method",
+        "contract requires Unknown for None",
+        "guard None before strip"
+      ],
+      "hint": "Consider what value name has when the contract's None case occurs.",
+      "checks": [
+        {
+          "input": "\"  Asha  \"",
+          "expected": "\"Asha\""
+        },
+        {
+          "input": "None",
+          "expected": "\"Unknown\""
+        }
+      ],
+      "fix": "    if name is None:\n        return \"Unknown\"\n    return name.strip()",
+      "options": [
+        {
+          "id": "A",
+          "text": "Real defect: strip() removes internal spaces as well as leading and trailing spaces.",
+          "why": "The stated reviewer claim is about None; strip() without arguments removes only leading and trailing whitespace."
+        },
+        {
+          "id": "B",
+          "text": "Real defect: None has no strip method, so the None case raises AttributeError; handle None before calling strip.",
+          "why": "The contract requires Unknown for None, but name.strip() is called unconditionally."
+        },
+        {
+          "id": "C",
+          "text": "Not a defect: strip() converts None to an empty string, which meets the contract.",
+          "why": "None has no strip method, so the call raises AttributeError; the contract asks for Unknown, not an empty string."
+        },
+        {
+          "id": "D",
+          "text": "Not a defect: the only issue is naming, because name.strip() already returns Unknown for None.",
+          "why": "The None branch is missing and the call raises an exception instead of returning Unknown."
+        }
+      ],
+      "answer": "B"
+    },
+    {
+      "id": "py-domain-dot",
+      "language": "Python",
+      "difficulty": "core",
+      "question_type": "verdict",
+      "verdict": "buggy",
+      "bug_family": "boundary",
+      "title": "Domain dot check",
+      "prompt": "value has text before the last @, a non-empty domain after it, and a domain that contains a dot and does not start or end with a dot.",
+      "question": "Which review finding is correct?",
+      "code": "def has_domain_dot(value):\n    if '@' not in value:\n        return False\n    local, domain = value.rsplit('@', 1)\n    if not local or not domain:\n        return False\n    return '.' in domain and not domain.startswith('.')",
+      "explanation": "The contract bans domains that start or end with a dot, but the return checks only startswith. Add not domain.endswith('.').",
+      "key_points": [
+        "last @ split is correct",
+        "empty local part is checked",
+        "trailing dot is not checked"
+      ],
+      "hint": "Compare every clause of the contract against the final return expression.",
+      "checks": [
+        {
+          "input": "\"asha@example.com.\"",
+          "expected": "False"
+        },
+        {
+          "input": "\"asha@example.com\"",
+          "expected": "True"
+        },
+        {
+          "input": "\"@example.com\"",
+          "expected": "False"
+        }
+      ],
+      "fix": "    return '.' in domain and not domain.startswith('.') and not domain.endswith('.')",
+      "options": [
+        {
+          "id": "A",
+          "text": "Bug: the function never checks that the domain does not end with a dot, so 'asha@example.com.' is accepted.",
+          "why": "The domain only gets a contains-dot check and a starts-with-dot check; a trailing dot passes both."
+        },
+        {
+          "id": "B",
+          "text": "Bug: rsplit('@', 1) splits on the first @, so a domain that contains @ breaks.",
+          "why": "rsplit with maxsplit 1 splits on the last @, not the first."
+        },
+        {
+          "id": "C",
+          "text": "Sound: if a domain contains a dot and does not start with a dot, it cannot end with a dot.",
+          "why": "example.com. contains a dot, does not start with a dot, and still ends with a dot."
+        },
+        {
+          "id": "D",
+          "text": "Bug: the function accepts an empty local part because it never checks local.",
+          "why": "The code returns False when local is empty via if not local or not domain."
+        }
+      ],
+      "answer": "A"
+    },
+    {
+      "id": "py-multipliers",
+      "language": "Python",
+      "difficulty": "stretch",
+      "question_type": "root_cause",
+      "verdict": "buggy",
+      "bug_family": "data_state",
+      "title": "Functions from a loop",
+      "prompt": "Returns a list of functions where the function at index i multiplies its argument by factors[i].",
+      "question": "Which line is the root cause, and why?",
+      "code": "def make_multipliers(factors):\n    funcs = []\n    for factor in factors:\n        funcs.append(lambda x: x * factor)\n    return funcs",
+      "explanation": "Closures capture the variable factor, which changes on every iteration and ends at the last value. Bind the current value with a default argument.",
+      "key_points": [
+        "lambda closes over factor",
+        "factor changes each iteration",
+        "bind current value as default"
+      ],
+      "hint": "Call both returned functions with the same input and compare the results.",
+      "checks": [
+        {
+          "input": "make_multipliers([2, 3])[0](10)",
+          "expected": "20"
+        },
+        {
+          "input": "make_multipliers([2, 3])[1](10)",
+          "expected": "30"
+        }
+      ],
+      "fix": "        funcs.append(lambda x, factor=factor: x * factor)",
+      "options": [
+        {
+          "id": "A",
+          "text": "Line 4: factor is looked up when the lambda runs, so every function sees the loop's final value.",
+          "why": "The lambda closes over the variable factor, not its value at each iteration."
+        },
+        {
+          "id": "B",
+          "text": "Line 3: funcs.append stores references to one shared lambda object, so every entry calls the same code.",
+          "why": "Each iteration creates a new lambda, but all of them close over the same factor variable."
+        },
+        {
+          "id": "C",
+          "text": "Line 5: return funcs returns the internal list instead of a shallow copy, so callers overwrite entries.",
+          "why": "Returning funcs is intended and does not change which factor each function reads."
+        },
+        {
+          "id": "D",
+          "text": "Line 4: a lambda cannot read variables from an enclosing function, so factor is undefined at call time.",
+          "why": "Lambdas can read enclosing variables; the issue is late binding of the loop variable."
+        }
+      ],
+      "answer": "A"
+    },
+    {
+      "id": "py-count-words",
+      "language": "Python",
+      "difficulty": "core",
+      "question_type": "verdict",
+      "verdict": "sound",
+      "bug_family": "none",
+      "title": "Word count",
+      "prompt": "Returns the number of whitespace-separated words in text. Empty or whitespace-only text returns 0.",
+      "question": "Which review finding is correct?",
+      "code": "def count_words(text):\n    if not text:\n        return 0\n    return len(text.split())",
+      "explanation": "Whitespace-only strings are truthy, but text.split() returns an empty list for them, so the guard and return expression both give 0.",
+      "key_points": [
+        "''.split() returns []",
+        "whitespace-only split returns []",
+        "count matches words"
+      ],
+      "hint": "Evaluate '   '.split() directly.",
+      "checks": [
+        {
+          "input": "\"\"",
+          "expected": "0"
+        },
+        {
+          "input": "\"   \"",
+          "expected": "0"
+        },
+        {
+          "input": "\"one two\"",
+          "expected": "2"
+        }
+      ],
+      "fix": "",
+      "options": [
+        {
+          "id": "A",
+          "text": "Bug: the empty-text guard is required because calling ''.split() raises ValueError instead of returning a list.",
+          "why": "''.split() safely returns []; the guard is an optimization, not a crash fix."
+        },
+        {
+          "id": "B",
+          "text": "Bug: text.split() counts punctuation attached to a word as a separate word, so 'hello!' gets counted twice.",
+          "why": "split() without a separator splits only on whitespace; punctuation stays attached to its word and does not add a word."
+        },
+        {
+          "id": "C",
+          "text": "Sound: empty text returns 0, and split() treats any run of whitespace as a separator, so whitespace-only text also counts 0.",
+          "why": "''.split() returns [], '   '.split() also returns [], and each word is counted for normal text."
+        },
+        {
+          "id": "D",
+          "text": "Bug: whitespace-only text is truthy, so text.split() returns [''] as a one-element list and the count comes out as 1.",
+          "why": "split() with no argument discards leading and trailing whitespace and returns [] for whitespace-only text."
+        }
+      ],
+      "answer": "C"
+    },
+    {
+      "id": "py-median",
+      "language": "Python",
+      "difficulty": "stretch",
+      "question_type": "failing_input",
+      "verdict": "buggy",
+      "bug_family": "numeric_text",
+      "title": "Median of numbers",
+      "prompt": "nums is a non-empty list of numbers. Returns the median: the middle value for odd length, or the average of the two middle values for even length.",
+      "question": "Which call exposes a defect in the code?",
+      "code": "def median(nums):\n    ordered = sorted(nums)\n    n = len(ordered)\n    return ordered[n // 2]",
+      "explanation": "The code handles odd lengths but returns only ordered[n // 2] for even lengths. Average the two middle values when n is even.",
+      "key_points": [
+        "odd length works",
+        "even length must average two middle values",
+        "n // 2 is the upper middle index"
+      ],
+      "hint": "Check a list with an even number of elements.",
+      "checks": [
+        {
+          "input": "[3, 1, 2]",
+          "expected": "2"
+        },
+        {
+          "input": "[1, 2, 3, 4]",
+          "expected": "2.5"
+        }
+      ],
+      "fix": "    if n % 2 == 0:\n        return (ordered[n // 2 - 1] + ordered[n // 2]) / 2\n    return ordered[n // 2]",
+      "options": [
+        {
+          "id": "A",
+          "text": "median([-1]) returns -1, which matches the contract",
+          "why": "A single-element list has median -1, which meets the contract.",
+          "mono": true
+        },
+        {
+          "id": "B",
+          "text": "median([1, 2, 3, 4]) returns 3 instead of 2.5",
+          "why": "For even length the code returns the upper middle value 3 and never averages the two middle values.",
+          "mono": true
+        },
+        {
+          "id": "C",
+          "text": "median([5]) returns 5, which matches the contract",
+          "why": "A single-element list has median 5, which meets the contract.",
+          "mono": true
+        },
+        {
+          "id": "D",
+          "text": "median([3, 1, 2]) returns 2, which matches the contract",
+          "why": "The sorted list is [1, 2, 3] and the middle value is 2, which meets the contract.",
+          "mono": true
+        }
+      ],
+      "answer": "B"
+    },
+    {
+      "id": "js-last-item",
+      "language": "JavaScript",
+      "difficulty": "intro",
+      "question_type": "verdict",
+      "verdict": "sound",
+      "bug_family": "none",
+      "title": "Array last item",
+      "prompt": "items is a non-empty array. Returns the last item.",
+      "question": "Which review finding is correct?",
+      "code": "function lastItem(items) {\n  return items[items.length - 1];\n}",
+      "explanation": "For a non-empty array, valid indexes are 0 through length - 1, so items[items.length - 1] is the final element.",
+      "key_points": [
+        "non-empty array",
+        "last valid index is length - 1",
+        "returns final element"
+      ],
+      "hint": "Compare the index expression with the array's valid index range.",
+      "checks": [
+        {
+          "input": "[1, 2, 3]",
+          "expected": "3"
+        },
+        {
+          "input": "[\"a\"]",
+          "expected": "\"a\""
+        }
+      ],
+      "fix": "",
+      "options": [
+        {
+          "id": "A",
+          "text": "Bug: JavaScript arrays are zero-indexed, so the last item is at items.length.",
+          "why": "Zero-based indexing means the last valid index is one less than the length."
+        },
+        {
+          "id": "B",
+          "text": "Bug: items.length is used as the index, so the function reads one past the end and returns undefined.",
+          "why": "The index is items.length - 1, not items.length."
+        },
+        {
+          "id": "C",
+          "text": "Bug: subtracting one always selects index 0, so the function returns the first item.",
+          "why": "items.length - 1 is the final index for any non-empty length, not always 0."
+        },
+        {
+          "id": "D",
+          "text": "Sound: items.length - 1 is the index of the final element in a non-empty array.",
+          "why": "A non-empty array has indexes 0 through items.length - 1, so the expression selects the last element."
+        }
+      ],
+      "answer": "D"
+    },
+    {
+      "id": "js-is-adult",
+      "language": "JavaScript",
+      "difficulty": "intro",
+      "question_type": "minimal_fix",
+      "verdict": "buggy",
+      "bug_family": "boundary",
+      "title": "Adult check",
+      "prompt": "Returns true when age is 18 or older, and false otherwise.",
+      "question": "Which change makes the code meet the contract?",
+      "code": "function isAdult(age) {\n  return age > 18;\n}",
+      "explanation": "age > 18 excludes exactly 18. Use age >= 18 to include 18.",
+      "key_points": [
+        "18 must return true",
+        "ages above 18 return true",
+        "use >= instead of >"
+      ],
+      "hint": "Test age 18 and age 19.",
+      "checks": [
+        {
+          "input": "18",
+          "expected": "true"
+        },
+        {
+          "input": "17",
+          "expected": "false"
+        },
+        {
+          "input": "21",
+          "expected": "true"
+        }
+      ],
+      "fix": "return age >= 18;",
+      "options": [
+        {
+          "id": "A",
+          "text": "Change line 2 to return age === 18;",
+          "why": "This returns false for every age above 18.",
+          "mono": true
+        },
+        {
+          "id": "B",
+          "text": "Change line 2 to return age > 18;",
+          "why": "This is the current line and still excludes 18.",
+          "mono": true
+        },
+        {
+          "id": "C",
+          "text": "Change line 2 to return age >= 18;",
+          "why": "Greater than or equal includes 18 while still rejecting ages below 18.",
+          "mono": true
+        },
+        {
+          "id": "D",
+          "text": "Change line 2 to return age <= 18;",
+          "why": "This returns true for children and false for adults.",
+          "mono": true
+        }
+      ],
+      "answer": "C"
+    },
+    {
+      "id": "js-is-even",
+      "language": "JavaScript",
+      "difficulty": "intro",
+      "question_type": "minimal_fix",
+      "verdict": "buggy",
+      "bug_family": "control_logic",
+      "title": "Even number check",
+      "prompt": "Returns true when n is an even integer and false otherwise.",
+      "question": "Which change makes the code meet the contract?",
+      "code": "function isEven(n) {\n  return n % 2 === 1;\n}",
+      "explanation": "Even integers leave remainder 0 when divided by 2, so n % 2 === 0 is the correct test.",
+      "key_points": [
+        "even numbers have remainder 0",
+        "n % 2 === 1 is true for odd numbers",
+        "avoid n / 2 === 1"
+      ],
+      "hint": "Test n = 4, not only n = 2.",
+      "checks": [
+        {
+          "input": "4",
+          "expected": "true"
+        },
+        {
+          "input": "3",
+          "expected": "false"
+        },
+        {
+          "input": "0",
+          "expected": "true"
+        }
+      ],
+      "fix": "return n % 2 === 0;",
+      "options": [
+        {
+          "id": "A",
+          "text": "Change line 2 to return n / 2 === 1;",
+          "why": "Only n = 2 satisfies this, so other even numbers such as 4 return false.",
+          "mono": true
+        },
+        {
+          "id": "B",
+          "text": "Change line 2 to return n % 2 !== 0;",
+          "why": "This returns true for odd numbers.",
+          "mono": true
+        },
+        {
+          "id": "C",
+          "text": "Change line 2 to return n % 2 === 1;",
+          "why": "This is the current line and returns true for odd numbers.",
+          "mono": true
+        },
+        {
+          "id": "D",
+          "text": "Change line 2 to return n % 2 === 0;",
+          "why": "A remainder of 0 means n is divisible by 2.",
+          "mono": true
+        }
+      ],
+      "answer": "D"
+    },
+    {
+      "id": "js-domain",
+      "language": "JavaScript",
+      "difficulty": "intro",
+      "question_type": "bug_or_nit",
+      "verdict": "buggy",
+      "bug_family": "null_type",
+      "title": "Email domain",
+      "prompt": "email is a string with at most one @. Returns the domain after @, or an empty string when email is missing or has no @.",
+      "question": "A reviewer says: 'Line 2 throws when email is missing and returns undefined when there is no @.' Which response is correct?",
+      "code": "function domain(email) {\n  return email.split('@')[1];\n}",
+      "explanation": "Guard missing values and missing @ before splitting. Return '' instead of letting split throw or returning undefined.",
+      "key_points": [
+        "missing email throws",
+        "no @ returns undefined",
+        "guard and return empty string"
+      ],
+      "hint": "Call the function with no argument, then with a string that has no @.",
+      "checks": [
+        {
+          "input": "\"a@b.com\"",
+          "expected": "\"b.com\""
+        },
+        {
+          "input": "\"abc\"",
+          "expected": "\"\""
+        },
+        {
+          "input": "no argument",
+          "expected": "\"\""
+        }
+      ],
+      "fix": "  if (!email || email.indexOf('@') === -1) return '';\n  return email.split('@')[1];",
+      "options": [
+        {
+          "id": "A",
+          "text": "Real defect: split('@') returns the local part at index 1 instead of the domain, so every result is wrong.",
+          "why": "Index 0 is the local part and index 1 is the domain for a normal email address."
+        },
+        {
+          "id": "B",
+          "text": "Not a defect: a missing email already returns an empty string, and a string without @ also returns one.",
+          "why": "When email is undefined, calling split throws before any return value is produced."
+        },
+        {
+          "id": "C",
+          "text": "Real defect: missing email makes email.split throw, and an email without @ returns undefined instead of an empty string.",
+          "why": "Both cases violate the contract: missing input throws a TypeError, and split('@')[1] is undefined when the separator is absent."
+        },
+        {
+          "id": "D",
+          "text": "Not a defect: split('@')[1] already returns an empty string when @ is absent from the input.",
+          "why": "Accessing index 1 of a one-element array returns undefined, not ''."
+        }
+      ],
+      "answer": "C"
+    },
+    {
+      "id": "js-sum-positive",
+      "language": "JavaScript",
+      "difficulty": "core",
+      "question_type": "verdict",
+      "verdict": "sound",
+      "bug_family": "none",
+      "title": "Sum positive numbers",
+      "prompt": "Returns the sum of the positive numbers in nums. Zero and negative numbers are ignored. An empty array returns 0.",
+      "question": "Which review finding is correct?",
+      "code": "function sumPositive(nums) {\n  let total = 0;\n  for (const n of nums) {\n    if (n > 0) total += n;\n  }\n  return total;\n}",
+      "explanation": "The loop accumulates only positive values into a total initialized before the loop; negative and zero values leave it unchanged, and [] yields 0.",
+      "key_points": [
+        "total starts at 0 before loop",
+        "only n > 0 is added",
+        "empty array returns 0"
+      ],
+      "hint": "Check where total is declared and what happens when the loop has zero iterations.",
+      "checks": [
+        {
+          "input": "[1, -2, 3]",
+          "expected": "4"
+        },
+        {
+          "input": "[0, -1]",
+          "expected": "0"
+        },
+        {
+          "input": "[]",
+          "expected": "0"
+        }
+      ],
+      "fix": "",
+      "options": [
+        {
+          "id": "A",
+          "text": "Sound: total starts at 0 before the loop, only positive values are added, and an empty array returns 0.",
+          "why": "The accumulator is declared before the loop, the condition adds only n > 0, and the loop simply does not run for []."
+        },
+        {
+          "id": "B",
+          "text": "Bug: for...of over an empty array throws a TypeError before the function reaches return total.",
+          "why": "for...of over [] performs zero iterations and then returns the initial total of 0."
+        },
+        {
+          "id": "C",
+          "text": "Bug: total is declared with let inside the loop body, so each addition resets the accumulator to 0.",
+          "why": "total is declared before the for loop, so it persists across iterations."
+        },
+        {
+          "id": "D",
+          "text": "Bug: n > 0 skips zero, but zero must be added to the sum because it is not a negative number.",
+          "why": "Adding zero would not change total, and the contract says zero is ignored."
+        }
+      ],
+      "answer": "A"
+    },
+    {
+      "id": "js-average",
+      "language": "JavaScript",
+      "difficulty": "intro",
+      "question_type": "failing_input",
+      "verdict": "buggy",
+      "bug_family": "boundary",
+      "title": "Average of numbers",
+      "prompt": "Returns the arithmetic mean of nums, or 0 when nums is empty.",
+      "question": "Which call exposes a defect in the code?",
+      "code": "function average(nums) {\n  let total = 0;\n  for (const n of nums) {\n    total += n;\n  }\n  return total / nums.length;\n}",
+      "explanation": "For an empty array, total / nums.length is 0 / 0, which is NaN. Return 0 before dividing when the array is empty.",
+      "key_points": [
+        "0 / 0 is NaN",
+        "non-empty inputs work",
+        "guard empty array before dividing"
+      ],
+      "hint": "Try the special empty-input case from the contract.",
+      "checks": [
+        {
+          "input": "[2, 4]",
+          "expected": "3"
+        },
+        {
+          "input": "[]",
+          "expected": "0"
+        }
+      ],
+      "fix": "  if (nums.length === 0) return 0;\n  return total / nums.length;",
+      "options": [
+        {
+          "id": "A",
+          "text": "average([2, 4]) returns 3, which matches the contract",
+          "why": "The sum is 6 and the length is 2, giving 3, which meets the contract.",
+          "mono": true
+        },
+        {
+          "id": "B",
+          "text": "average([-2, 2]) returns 0, which matches the contract",
+          "why": "The sum is 0 and the length is 2, giving 0, which meets the contract.",
+          "mono": true
+        },
+        {
+          "id": "C",
+          "text": "average([5]) returns 5, which matches the contract",
+          "why": "The sum is 5 and the length is 1, giving 5, which meets the contract.",
+          "mono": true
+        },
+        {
+          "id": "D",
+          "text": "average([]) returns NaN instead of 0",
+          "why": "0 / 0 is NaN, so the empty-array case violates the contract.",
+          "mono": true
+        }
+      ],
+      "answer": "D"
+    },
+    {
+      "id": "js-adders",
+      "language": "JavaScript",
+      "difficulty": "core",
+      "question_type": "root_cause",
+      "verdict": "buggy",
+      "bug_family": "control_logic",
+      "title": "Functions from a loop",
+      "prompt": "Returns three functions: the first adds 1, the second adds 2, and the third adds 3.",
+      "question": "Which line is the root cause, and why?",
+      "code": "function makeAdders() {\n  const adders = [];\n  for (var i = 0; i < 3; i++) {\n    adders.push(function (x) { return x + i; });\n  }\n  return adders;\n}",
+      "explanation": "var creates one function-scoped i shared by all closures, so every function sees 3. let creates a fresh binding per iteration.",
+      "key_points": [
+        "var is function-scoped",
+        "closures share one i",
+        "let creates per-iteration binding"
+      ],
+      "hint": "Call each returned function with 10 and inspect the three results.",
+      "checks": [
+        {
+          "input": "makeAdders()[0](10)",
+          "expected": "11"
+        },
+        {
+          "input": "makeAdders()[1](10)",
+          "expected": "12"
+        },
+        {
+          "input": "makeAdders()[2](10)",
+          "expected": "13"
+        }
+      ],
+      "fix": "  for (let i = 0; i < 3; i++) {",
+      "options": [
+        {
+          "id": "A",
+          "text": "Line 3: var i is function-scoped, so all three functions close over the same final value of i (3).",
+          "why": "One binding of i is shared by every closure and ends at 3 after the loop."
+        },
+        {
+          "id": "B",
+          "text": "Line 6: returning adders exposes the functions before i is initialized, so each call reads undefined.",
+          "why": "i is initialized before the first iteration and the functions run only after return."
+        },
+        {
+          "id": "C",
+          "text": "Line 4: x is not captured by the returned function, so x stays undefined when each adder is called.",
+          "why": "x is the function's parameter and is provided by each call."
+        },
+        {
+          "id": "D",
+          "text": "Line 2: const adders cannot be pushed to because const makes arrays immutable after creation.",
+          "why": "const prevents reassigning adders, but push still mutates the array."
+        }
+      ],
+      "answer": "A"
+    },
+    {
+      "id": "js-initials",
+      "language": "JavaScript",
+      "difficulty": "core",
+      "question_type": "bug_or_nit",
+      "verdict": "sound",
+      "bug_family": "none",
+      "title": "Initials from a name",
+      "prompt": "name contains at least one non-whitespace character. Returns the uppercase initials of whitespace-separated words, with no spaces.",
+      "question": "A reviewer says: 'Line 2 throws when name is an empty string.' Which response is correct?",
+      "code": "function initials(name) {\n  return name.trim().split(/\\s+/).map(w => w[0].toUpperCase()).join('');\n}",
+      "explanation": "For the stated input (at least one non-whitespace character), trim removes outer whitespace and split on whitespace yields non-empty words. Empty and whitespace-only strings are outside the contract, so the missing guard is not a defect for this spec.",
+      "key_points": [
+        "contract requires a non-whitespace character",
+        "trim removes outer whitespace",
+        "split on whitespace gives non-empty words"
+      ],
+      "hint": "Check the contract's input domain before judging the empty-string claim.",
+      "checks": [
+        {
+          "input": "\"Asha Rao\"",
+          "expected": "\"AR\""
+        },
+        {
+          "input": "\"  asha   rao  \"",
+          "expected": "\"AR\""
+        }
+      ],
+      "fix": "",
+      "options": [
+        {
+          "id": "A",
+          "text": "Real defect: join('') keeps the spaces between initials, so the returned string still contains spaces.",
+          "why": "join('') concatenates with an empty separator, so the initials have no spaces."
+        },
+        {
+          "id": "B",
+          "text": "Not a defect for this contract: name contains a non-whitespace character, and trim plus split always produces non-empty words.",
+          "why": "The stated input domain excludes empty and whitespace-only strings, and after trim() split on whitespace yields non-empty words."
+        },
+        {
+          "id": "C",
+          "text": "Real defect: map receives undefined when a word is empty, so any extra whitespace in the name crashes the call.",
+          "why": "trim() runs first and split on whitespace produces no empty words, even with repeated spaces in a valid name."
+        },
+        {
+          "id": "D",
+          "text": "Real defect: w[0] returns the last character of each word rather than the first character of the word.",
+          "why": "Index 0 selects the first character; the last character would use w.length - 1."
+        }
+      ],
+      "answer": "B"
+    },
+    {
+      "id": "js-page-count",
+      "language": "JavaScript",
+      "difficulty": "core",
+      "question_type": "verdict",
+      "verdict": "sound",
+      "bug_family": "none",
+      "title": "Page count",
+      "prompt": "total is a non-negative integer and perPage is a positive integer. Returns the number of pages needed to hold total items.",
+      "question": "Which review finding is correct?",
+      "code": "function pageCount(total, perPage) {\n  if (perPage <= 0) throw new Error('perPage must be positive');\n  return Math.ceil(total / perPage);\n}",
+      "explanation": "The guard enforces the stated domain, and Math.ceil(total / perPage) gives exact pages for positive perPage, including 0 for an empty set.",
+      "key_points": [
+        "perPage must be positive",
+        "ceiling division gives page count",
+        "total 0 returns 0"
+      ],
+      "hint": "Test total 0, total 1, and a total that is not a multiple of perPage.",
+      "checks": [
+        {
+          "input": "0, 10",
+          "expected": "0"
+        },
+        {
+          "input": "1, 10",
+          "expected": "1"
+        },
+        {
+          "input": "21, 10",
+          "expected": "3"
+        }
+      ],
+      "fix": "",
+      "options": [
+        {
+          "id": "A",
+          "text": "Sound: perPage must be positive, and Math.ceil(total / perPage) gives 0 for 0 items and the smallest page count otherwise.",
+          "why": "The guard enforces the positive divisor, and ceiling division gives the needed page count, including 0 pages for 0 items."
+        },
+        {
+          "id": "B",
+          "text": "Bug: perPage <= 0 rejects zero even though the contract allows zero items per page for an empty set.",
+          "why": "The contract requires perPage to be a positive integer, so rejecting 0 and negatives is correct."
+        },
+        {
+          "id": "C",
+          "text": "Bug: Math.ceil always returns a floating-point number, so the result is not a valid integer page count.",
+          "why": "Math.ceil returns an integer-valued Number for finite integer inputs."
+        },
+        {
+          "id": "D",
+          "text": "Bug: when total is 0, Math.ceil(0 / perPage) returns NaN instead of the expected 0 pages for an empty set.",
+          "why": "0 divided by a positive number is 0, and Math.ceil(0) is 0."
+        }
+      ],
+      "answer": "A"
+    },
+    {
+      "id": "js-has-permission",
+      "language": "JavaScript",
+      "difficulty": "stretch",
+      "question_type": "verdict",
+      "verdict": "buggy",
+      "bug_family": "security",
+      "title": "Permission lookup",
+      "prompt": "permissions is a plain object mapping role names to true or false. Returns true only when role is an own key mapped to true.",
+      "question": "Which review finding is correct?",
+      "code": "function hasPermission(role, permissions) {\n  return role in permissions;\n}",
+      "explanation": "Use an own-property check and compare the stored value to true. The in operator accepts inherited keys and values such as false.",
+      "key_points": [
+        "in checks prototype chain",
+        "in ignores false values",
+        "require own property and value true"
+      ],
+      "hint": "Test hasPermission('toString', {}) and hasPermission('admin', {admin: false}).",
+      "checks": [
+        {
+          "input": "\"toString\", {}",
+          "expected": "false"
+        },
+        {
+          "input": "\"admin\", { admin: false }",
+          "expected": "false"
+        },
+        {
+          "input": "\"admin\", { admin: true }",
+          "expected": "true"
+        }
+      ],
+      "fix": "  return Object.prototype.hasOwnProperty.call(permissions, role) && permissions[role] === true;",
+      "options": [
+        {
+          "id": "A",
+          "text": "Sound: plain objects have no inherited properties, and every own key maps to a truthy value.",
+          "why": "Object literals inherit from Object.prototype, and an own key can map to false."
+        },
+        {
+          "id": "B",
+          "text": "Bug: in throws a TypeError when role is not a string, so object keys cannot be looked up safely.",
+          "why": "The in operator coerces the left operand to a property key and does not throw for ordinary values."
+        },
+        {
+          "id": "C",
+          "text": "Bug: in checks only own properties, so inherited permissions such as admin are missed.",
+          "why": "in checks the prototype chain as well as own properties."
+        },
+        {
+          "id": "D",
+          "text": "Bug: in accepts inherited keys such as toString, and it ignores whether the own value is false.",
+          "why": "The in operator walks the prototype chain and checks key presence, not whether the own value is true."
+        }
+      ],
+      "answer": "D"
+    },
+    {
+      "id": "sql-null-price",
+      "language": "SQL",
+      "difficulty": "intro",
+      "question_type": "verdict",
+      "verdict": "buggy",
+      "bug_family": "null_type",
+      "title": "Missing price filter",
+      "prompt": "Returns the name of every product whose price is missing (NULL).",
+      "question": "Which review finding is correct?",
+      "code": "SELECT name\nFROM products\nWHERE price = NULL;",
+      "explanation": "SQL equality with NULL yields unknown. Use IS NULL to find rows where price has no value.",
+      "key_points": [
+        "= NULL yields unknown",
+        "IS NULL tests missing values",
+        "query returns no rows as written"
+      ],
+      "hint": "Recall how SQL compares a column to NULL.",
+      "checks": [
+        {
+          "input": "products (1, pen, NULL)",
+          "expected": "pen"
+        },
+        {
+          "input": "products (2, book, 0)",
+          "expected": "no row"
+        }
+      ],
+      "fix": "WHERE price IS NULL;",
+      "options": [
+        {
+          "id": "A",
+          "text": "Bug: price = NULL evaluates to unknown, so the query returns no rows; use price IS NULL.",
+          "why": "NULL is not equal to anything under SQL three-valued logic, so = NULL never evaluates to true."
+        },
+        {
+          "id": "B",
+          "text": "Sound: price = NULL matches every row whose price is NULL and returns all products without a price.",
+          "why": "= NULL yields unknown, so no row passes the filter."
+        },
+        {
+          "id": "C",
+          "text": "Bug: NULL is treated as 0, so the query returns products priced at zero instead of missing prices.",
+          "why": "NULL is not 0 and price = NULL still does not match anything."
+        },
+        {
+          "id": "D",
+          "text": "Bug: the query returns every product because price = NULL is always true for each row.",
+          "why": "= NULL never evaluates to true, so no rows pass; it does not return every product."
+        }
+      ],
+      "answer": "A"
+    },
+    {
+      "id": "sql-newest-orders",
+      "language": "SQL",
+      "difficulty": "intro",
+      "question_type": "minimal_fix",
+      "verdict": "buggy",
+      "bug_family": "boundary",
+      "title": "Three newest orders",
+      "prompt": "Returns the three newest orders, one row per order. created_at is unique.",
+      "question": "Which change makes the query meet the contract?",
+      "code": "SELECT id, created_at\nFROM orders\nORDER BY created_at DESC\nLIMIT 5;",
+      "explanation": "The ORDER BY is already newest first; the row cap is five. Change the limit to three.",
+      "key_points": [
+        "ORDER BY created_at DESC is correct",
+        "LIMIT controls row count",
+        "three rows means LIMIT 3"
+      ],
+      "hint": "Count how many rows the current query can return.",
+      "checks": [
+        {
+          "input": "5 orders, limit 3",
+          "expected": "3 newest rows"
+        },
+        {
+          "input": "2 orders, limit 3",
+          "expected": "2 rows"
+        }
+      ],
+      "fix": "LIMIT 3;",
+      "options": [
+        {
+          "id": "A",
+          "text": "Change line 4 to LIMIT 2;",
+          "why": "LIMIT 2 returns only two orders.",
+          "mono": true
+        },
+        {
+          "id": "B",
+          "text": "Change line 4 to LIMIT 0;",
+          "why": "LIMIT 0 returns no rows.",
+          "mono": true
+        },
+        {
+          "id": "C",
+          "text": "Change line 4 to LIMIT 10;",
+          "why": "LIMIT 10 returns up to ten rows, which is too many.",
+          "mono": true
+        },
+        {
+          "id": "D",
+          "text": "Change line 4 to LIMIT 3;",
+          "why": "Ordering newest first and keeping three rows returns exactly the three newest orders.",
+          "mono": true
+        }
+      ],
+      "answer": "D"
+    },
+    {
+      "id": "sql-having-vs-where",
+      "language": "SQL",
+      "difficulty": "core",
+      "question_type": "root_cause",
+      "verdict": "buggy",
+      "bug_family": "control_logic",
+      "title": "Customers with many orders",
+      "prompt": "Returns customer_id and order_count for each customer who has more than two orders.",
+      "question": "Which line is the root cause, and why?",
+      "code": "SELECT customer_id, COUNT(*) AS order_count\nFROM orders\nWHERE COUNT(*) > 2\nGROUP BY customer_id;",
+      "explanation": "WHERE filters rows before grouping, so it cannot evaluate COUNT(*). Move the aggregate condition to HAVING after GROUP BY.",
+      "key_points": [
+        "WHERE runs before grouping",
+        "aggregate filter belongs in HAVING",
+        "HAVING follows GROUP BY"
+      ],
+      "hint": "Think about when COUNT(*) becomes available during query execution.",
+      "checks": [
+        {
+          "input": "customers with counts 2, 3, 5",
+          "expected": "counts 3 and 5"
+        },
+        {
+          "input": "no customer over 2",
+          "expected": "no rows"
+        }
+      ],
+      "fix": "SELECT customer_id, COUNT(*) AS order_count\nFROM orders\nGROUP BY customer_id\nHAVING COUNT(*) > 2;",
+      "options": [
+        {
+          "id": "A",
+          "text": "Line 4: GROUP BY must also list COUNT(*) as a grouping key so the aggregate can be computed.",
+          "why": "GROUP BY lists the grouping column customer_id, not the aggregate."
+        },
+        {
+          "id": "B",
+          "text": "Line 1: customer_id must be wrapped in MAX() because it is grouped and cannot be selected bare.",
+          "why": "customer_id is the grouping key, so selecting it directly is valid."
+        },
+        {
+          "id": "C",
+          "text": "Line 3: an aggregate cannot be filtered in WHERE because WHERE runs before grouping; use HAVING.",
+          "why": "COUNT(*) is computed per group after grouping, so filtering on it must use HAVING."
+        },
+        {
+          "id": "D",
+          "text": "Line 2: COUNT(*) is not allowed in the SELECT list when the query also has a GROUP BY clause.",
+          "why": "Aggregate functions such as COUNT(*) are exactly what grouped SELECT lists use."
+        }
+      ],
+      "answer": "C"
+    },
+    {
+      "id": "sql-active-users",
+      "language": "SQL",
+      "difficulty": "core",
+      "question_type": "verdict",
+      "verdict": "buggy",
+      "bug_family": "control_logic",
+      "title": "Active users and admins",
+      "prompt": "Returns active users older than 18, plus active admins. Inactive users must never be returned.",
+      "question": "Which review finding is correct?",
+      "code": "SELECT name\nFROM users\nWHERE active = TRUE\nAND age > 18 OR role = 'admin';",
+      "explanation": "AND binds tighter than OR, so role = 'admin' stands alone and lets inactive admins through. Parenthesize the OR branch.",
+      "key_points": [
+        "AND binds tighter than OR",
+        "unparenthesized filter is (active AND age > 18) OR admin",
+        "wrap age OR role in parentheses"
+      ],
+      "hint": "Write out the condition with explicit parentheses using operator precedence.",
+      "checks": [
+        {
+          "input": "inactive admin",
+          "expected": "excluded"
+        },
+        {
+          "input": "active admin age 30",
+          "expected": "included"
+        },
+        {
+          "input": "active user age 20",
+          "expected": "included"
+        }
+      ],
+      "fix": "AND (age > 18 OR role = 'admin');",
+      "options": [
+        {
+          "id": "A",
+          "text": "Bug: active = TRUE is invalid SQL syntax; boolean columns must be compared using active IS TRUE.",
+          "why": "Comparing a boolean column with = TRUE is valid in SQLite, PostgreSQL, and MySQL."
+        },
+        {
+          "id": "B",
+          "text": "Bug: AND binds tighter than OR, so inactive admins pass; wrap age > 18 OR role = 'admin' in parentheses.",
+          "why": "Without parentheses the filter is (active = TRUE AND age > 18) OR role = 'admin', which returns inactive admins too."
+        },
+        {
+          "id": "C",
+          "text": "Bug: age > 18 excludes age 18, but older than 18 in the contract means age >= 18 for adults.",
+          "why": "Older than 18 means strictly greater than 18, so > 18 matches the contract."
+        },
+        {
+          "id": "D",
+          "text": "Sound: AND and OR are evaluated left to right, so active = TRUE is required in both the age and admin branches.",
+          "why": "AND has higher precedence than OR; the condition is grouped by operator precedence, not left to right."
+        }
+      ],
+      "answer": "B"
+    },
+    {
+      "id": "sql-active-users-grouped",
+      "language": "SQL",
+      "difficulty": "core",
+      "question_type": "verdict",
+      "verdict": "sound",
+      "bug_family": "none",
+      "title": "Active users and admins",
+      "prompt": "Returns active users older than 18, plus active admins. Inactive users must never be returned.",
+      "question": "Which review finding is correct?",
+      "code": "SELECT name\nFROM users\nWHERE active = TRUE\nAND (age > 18 OR role = 'admin');",
+      "explanation": "The condition is active = TRUE AND (age > 18 OR role = 'admin'). The parentheses ensure active applies to both admin and older-user branches.",
+      "key_points": [
+        "parentheses group age or admin",
+        "active applies to the whole group",
+        "strictly older than 18 is correct"
+      ],
+      "hint": "Rewrite the condition as pseudocode with explicit grouping.",
+      "checks": [
+        {
+          "input": "inactive admin",
+          "expected": "excluded"
+        },
+        {
+          "input": "active admin age 30",
+          "expected": "included"
+        },
+        {
+          "input": "active user age 18",
+          "expected": "excluded"
+        }
+      ],
+      "fix": "",
+      "options": [
+        {
+          "id": "A",
+          "text": "Bug: OR inside parentheses is evaluated before AND, so active = TRUE is ignored for every result.",
+          "why": "The parentheses intentionally group the OR, and the surrounding AND still requires active = TRUE."
+        },
+        {
+          "id": "B",
+          "text": "Bug: age > 18 should include age 18 because older than 18 includes 18 for this contract.",
+          "why": "Older than 18 means strictly greater than 18, so excluding 18 is correct."
+        },
+        {
+          "id": "C",
+          "text": "Sound: the parentheses group age and role, and active = TRUE still applies to the whole group.",
+          "why": "The grouped OR branch is combined with active = TRUE by AND, so every returned row is active and either older than 18 or an admin."
+        },
+        {
+          "id": "D",
+          "text": "Bug: parentheses make active = TRUE optional in the second branch, so inactive admins are returned.",
+          "why": "AND applies to the whole parenthesized expression, so active = TRUE is required for both branches."
+        }
+      ],
+      "answer": "C"
+    },
+    {
+      "id": "sql-left-join-filter",
+      "language": "SQL",
+      "difficulty": "stretch",
+      "question_type": "verdict",
+      "verdict": "buggy",
+      "bug_family": "api_contract",
+      "title": "Customer order counts",
+      "prompt": "Customer names are unique. Returns every customer's name with the count of their paid orders, 0 when they have none.",
+      "question": "Which review finding is correct?",
+      "code": "SELECT c.name, COUNT(o.id) AS order_count\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nWHERE o.status = 'paid'\nGROUP BY c.name;",
+      "explanation": "Moving o.status = 'paid' into the ON clause filters orders before the outer join preserves unmatched customers, so customers with no paid orders get 0.",
+      "key_points": [
+        "WHERE on right table removes unmatched rows",
+        "filter right table in ON to preserve LEFT JOIN",
+        "COUNT(o.id) returns 0 for no matches"
+      ],
+      "hint": "Ask what o.status is for a customer with no orders.",
+      "checks": [
+        {
+          "input": "Asha has 1 paid order; Ben has none",
+          "expected": "Asha 1, Ben 0"
+        },
+        {
+          "input": "Asha has only unpaid orders",
+          "expected": "Asha 0"
+        }
+      ],
+      "fix": "SELECT c.name, COUNT(o.id) AS order_count\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id AND o.status = 'paid'\nGROUP BY c.name;",
+      "options": [
+        {
+          "id": "A",
+          "text": "Bug: LEFT JOIN must be RIGHT JOIN so customers without orders are kept when joining from customers.",
+          "why": "The customers table is on the left, so LEFT JOIN is the correct direction to keep every customer."
+        },
+        {
+          "id": "B",
+          "text": "Sound: LEFT JOIN keeps unmatched customers even when WHERE filters rows using a column from the right table.",
+          "why": "A WHERE condition on the right table is applied after the join and discards unmatched rows whose o.status is NULL."
+        },
+        {
+          "id": "C",
+          "text": "Bug: COUNT(o.id) counts unpaid orders too, so COUNT(*) must be used instead to count every order row.",
+          "why": "WHERE keeps only paid rows; COUNT(o.id) counts those non-NULL order ids and returns 0 for unmatched customers."
+        },
+        {
+          "id": "D",
+          "text": "Bug: WHERE o.status = 'paid' drops customers with no orders; move the status filter into the ON clause.",
+          "why": "For unmatched left rows all o columns are NULL, so the WHERE condition rejects them; filtering the right table in ON preserves the LEFT JOIN."
+        }
+      ],
+      "answer": "D"
+    },
+    {
+      "id": "sql-not-in-null",
+      "language": "SQL",
+      "difficulty": "stretch",
+      "question_type": "root_cause",
+      "verdict": "buggy",
+      "bug_family": "null_type",
+      "title": "Customers without orders",
+      "prompt": "Returns customers who have never placed an order. orders.customer_id may be NULL for guest orders.",
+      "question": "Which line is the root cause, and why?",
+      "code": "SELECT name\nFROM customers\nWHERE id NOT IN (SELECT customer_id FROM orders);",
+      "explanation": "A NULL customer_id in the subquery makes NOT IN return unknown for all rows. NOT EXISTS avoids that trap and returns customers with no matching order.",
+      "key_points": [
+        "NOT IN with NULL yields unknown",
+        "all rows filtered out",
+        "use NOT EXISTS"
+      ],
+      "hint": "Consider what happens if one guest order has customer_id = NULL.",
+      "checks": [
+        {
+          "input": "customers 1,2; orders include one NULL customer_id",
+          "expected": "both customers"
+        },
+        {
+          "input": "customer 1 has an order, customer 2 does not; no NULLs",
+          "expected": "customer 2"
+        }
+      ],
+      "fix": "SELECT c.name\nFROM customers c\nWHERE NOT EXISTS (\n  SELECT 1 FROM orders o WHERE o.customer_id = c.id\n);",
+      "options": [
+        {
+          "id": "A",
+          "text": "Line 3: any NULL customer_id in the subquery makes NOT IN unknown for every row, returning no customers.",
+          "why": "SQL's NOT IN uses three-valued logic; a NULL in the list makes every comparison unknown, so none pass."
+        },
+        {
+          "id": "B",
+          "text": "Line 1: DISTINCT is required in the subquery before NOT IN can compare the customer ids correctly.",
+          "why": "DISTINCT changes duplicates, not the NULL behavior; duplicates do not cause this failure."
+        },
+        {
+          "id": "C",
+          "text": "Line 2: customers who have placed orders are excluded because NOT IN reverses the direction of the join.",
+          "why": "Excluding customers with orders is the intended behavior; the NULL handling is the defect."
+        },
+        {
+          "id": "D",
+          "text": "Line 3: NOT IN only compares customer ids that are greater than the first order id in the subquery.",
+          "why": "NOT IN compares against every value in the subquery, not just the first."
+        }
+      ],
+      "answer": "A"
+    },
+    {
+      "id": "sql-distinct-cities",
+      "language": "SQL",
+      "difficulty": "intro",
+      "question_type": "minimal_fix",
+      "verdict": "sound",
+      "bug_family": "none",
+      "title": "Unique cities",
+      "prompt": "Returns each non-NULL city once.",
+      "question": "Which change, if any, is needed for the query to meet the contract?",
+      "code": "SELECT DISTINCT city\nFROM customers\nWHERE city IS NOT NULL;",
+      "explanation": "DISTINCT returns unique city values, and city IS NOT NULL excludes missing values. No change is required.",
+      "key_points": [
+        "DISTINCT removes duplicates",
+        "IS NOT NULL keeps only present cities",
+        "ORDER BY is not required for deduplication"
+      ],
+      "hint": "Check each clause of the query against the contract before changing it.",
+      "checks": [
+        {
+          "input": "cities Pune, Pune, NULL",
+          "expected": "Pune"
+        },
+        {
+          "input": "empty table",
+          "expected": "no rows"
+        }
+      ],
+      "fix": "",
+      "options": [
+        {
+          "id": "A",
+          "text": "Replace DISTINCT with GROUP BY city because DISTINCT keeps duplicates.",
+          "why": "SELECT DISTINCT returns unique rows; the statement that DISTINCT keeps duplicates is false."
+        },
+        {
+          "id": "B",
+          "text": "No change needed: DISTINCT removes duplicate cities and city IS NOT NULL drops NULL rows.",
+          "why": "Both required behaviors are already present."
+        },
+        {
+          "id": "C",
+          "text": "Add ORDER BY city because DISTINCT only removes duplicates from sorted results.",
+          "why": "DISTINCT deduplicates regardless of ORDER BY; ordering only controls row order."
+        },
+        {
+          "id": "D",
+          "text": "Replace IS NOT NULL with != NULL so NULL rows are excluded.",
+          "why": "city != NULL evaluates to unknown for every row and would return no rows at all."
+        }
+      ],
+      "answer": "B"
+    },
+    {
+      "id": "sql-paid-orders",
+      "language": "SQL",
+      "difficulty": "core",
+      "question_type": "verdict",
+      "verdict": "sound",
+      "bug_family": "none",
+      "title": "Recent paid orders",
+      "prompt": "Returns one row per paid order, newest first, limited to 10 rows.",
+      "question": "Which review finding is correct?",
+      "code": "SELECT id, created_at\nFROM orders\nWHERE status = 'paid'\nORDER BY created_at DESC\nLIMIT 10;",
+      "explanation": "The query filters paid orders, sorts them newest first, then keeps ten rows. All clauses match the contract.",
+      "key_points": [
+        "WHERE filters paid rows",
+        "ORDER BY created_at DESC is newest first",
+        "LIMIT keeps first 10 of that order"
+      ],
+      "hint": "Check the clause order against how a query is evaluated.",
+      "checks": [
+        {
+          "input": "12 paid orders, created_at ascending with time",
+          "expected": "10 newest paid orders"
+        },
+        {
+          "input": "3 paid orders",
+          "expected": "3 newest paid orders"
+        }
+      ],
+      "fix": "",
+      "options": [
+        {
+          "id": "A",
+          "text": "Bug: WHERE must come after ORDER BY in a SQL query so that rows are filtered only after they are sorted.",
+          "why": "The written clause order WHERE, ORDER BY, LIMIT is the standard valid order."
+        },
+        {
+          "id": "B",
+          "text": "Sound: WHERE keeps paid orders, ORDER BY sorts newest first, and LIMIT 10 keeps the first ten of those rows.",
+          "why": "Logical evaluation applies WHERE, then ORDER BY, then LIMIT, so the ten newest paid orders are returned."
+        },
+        {
+          "id": "C",
+          "text": "Bug: created_at DESC puts the oldest orders first because DESC reverses the natural insertion order of rows.",
+          "why": "DESC sorts from newest to oldest when created_at increases with time."
+        },
+        {
+          "id": "D",
+          "text": "Bug: LIMIT 10 is applied before ORDER BY, so the ten rows kept are not actually the newest paid orders.",
+          "why": "ORDER BY determines the order before LIMIT trims the result, so the newest rows are kept."
+        }
+      ],
+      "answer": "B"
+    },
+    {
+      "id": "sql-count-orders",
+      "language": "SQL",
+      "difficulty": "stretch",
+      "question_type": "bug_or_nit",
+      "verdict": "sound",
+      "bug_family": "none",
+      "title": "Order counts with LEFT JOIN",
+      "prompt": "Returns every customer's id with the number of orders they placed, including customers with zero orders.",
+      "question": "A reviewer says: 'COUNT(o.id) is wrong; it should be COUNT(*) so customers with no orders show 0.' Which response is correct?",
+      "code": "SELECT c.id,\n       COUNT(o.id) AS order_count\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nGROUP BY c.id;",
+      "explanation": "COUNT(column) ignores NULLs and returns 0 when none exist; COUNT(*) counts rows, including the synthetic unmatched row from the LEFT JOIN. The reviewer's proposed change would break zero-order customers.",
+      "key_points": [
+        "COUNT(o.id) ignores NULL",
+        "unmatched left rows give 0",
+        "COUNT(*) would return 1 for no orders"
+      ],
+      "hint": "Picture the NULL-extended row produced for a customer with no orders.",
+      "checks": [
+        {
+          "input": "Asha has 2 orders; Ben has 0 orders",
+          "expected": "Asha 2, Ben 0"
+        },
+        {
+          "input": "all customers have zero orders",
+          "expected": "each customer 0"
+        }
+      ],
+      "fix": "",
+      "options": [
+        {
+          "id": "A",
+          "text": "Not a defect: COUNT(o.id) ignores NULL order ids, so unmatched customers get 0; COUNT(*) would give them 1.",
+          "why": "For an unmatched left row, o.id is NULL, so COUNT(o.id) ignores it and returns 0, while COUNT(*) counts the row itself as 1."
+        },
+        {
+          "id": "B",
+          "text": "Real defect: COUNT(o.id) returns NULL for customers with no orders, so COUNT(*) is required to get 0.",
+          "why": "COUNT returns 0 when there are no non-NULL values to count; it never returns NULL for an empty group."
+        },
+        {
+          "id": "C",
+          "text": "Real defect: LEFT JOIN already removes customers without orders, so COUNT(*) is safe.",
+          "why": "LEFT JOIN keeps unmatched left rows with NULLs on the right, which is why COUNT(o.id) gives 0."
+        },
+        {
+          "id": "D",
+          "text": "Not a defect: COUNT(o.id) and COUNT(*) always return the same value, so either works.",
+          "why": "They differ on unmatched LEFT JOIN rows: COUNT(o.id) gives 0, while COUNT(*) gives 1."
+        }
+      ],
+      "answer": "A"
+    },
+    {
+      "id": "sql-having-sound",
+      "language": "SQL",
+      "difficulty": "core",
+      "question_type": "verdict",
+      "verdict": "sound",
+      "bug_family": "none",
+      "title": "Frequent customers",
+      "prompt": "Returns customer_id and order_count for each customer who has more than two orders.",
+      "question": "Which review finding is correct?",
+      "code": "SELECT customer_id, COUNT(*) AS order_count\nFROM orders\nGROUP BY customer_id\nHAVING COUNT(*) > 2;",
+      "explanation": "Rows are grouped by customer, COUNT(*) produces each customer's order count, and HAVING keeps only groups with count over two.",
+      "key_points": [
+        "GROUP BY creates one group per customer",
+        "COUNT(*) counts group rows",
+        "HAVING filters after grouping"
+      ],
+      "hint": "Check the execution order: rows, groups, aggregates, then group filter.",
+      "checks": [
+        {
+          "input": "counts 1, 2, 3, 5",
+          "expected": "customers with counts 3 and 5"
+        },
+        {
+          "input": "counts 1, 2",
+          "expected": "no rows"
+        }
+      ],
+      "fix": "",
+      "options": [
+        {
+          "id": "A",
+          "text": "Bug: HAVING can only filter columns that appear in the SELECT list, so COUNT(*) must be selected first.",
+          "why": "HAVING can reference aggregates and grouped expressions even when they are not selected."
+        },
+        {
+          "id": "B",
+          "text": "Bug: HAVING runs before GROUP BY, so COUNT(*) is not available when the HAVING condition is evaluated.",
+          "why": "HAVING is evaluated after GROUP BY and aggregation, which is why it can use COUNT(*)."
+        },
+        {
+          "id": "C",
+          "text": "Sound: GROUP BY forms one group per customer, COUNT(*) counts its rows, and HAVING keeps counts above two.",
+          "why": "The grouping, aggregate, and post-group filter match the contract exactly."
+        },
+        {
+          "id": "D",
+          "text": "Bug: COUNT(*) > 2 should be in WHERE because WHERE is the clause that filters rows by a condition.",
+          "why": "WHERE filters individual rows before grouping and cannot evaluate an aggregate; HAVING is correct."
+        }
+      ],
+      "answer": "C"
+    }
+  ]
+}

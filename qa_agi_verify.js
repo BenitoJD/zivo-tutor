@@ -18,17 +18,8 @@ const { connect } = require('./qa_lib');
     const duplicateLaunchers = await c.ev('!!document.querySelector("#zavLaunchVerify") || !!document.querySelector("#zavLaunchProofs") || !!document.querySelector(".zav-side-row")');
     check('no duplicate Check the AI / Proofs sidebar launchers', !duplicateLaunchers);
 
-    const loopNav = await c.ev('Array.from(document.querySelectorAll("#zavDailyLoop .zav-loop-btn")).map(function (b) { var l = b.querySelector(".review-open-label") || b.querySelector(".zav-loop-label"); return l ? String(l.textContent || "").trim() : String(b.textContent || "").trim(); })');
-    check('daily loop navigation has Learn, Check the AI, Defend out loud and Review',
-      loopNav.join('|') === 'Learn|Check the AI|Defend out loud|Review before you forget', loopNav.join('|'));
-
-    const focusGone = await c.ev('!document.body.classList.contains("zivo-focus-loop")');
-    const chromeVisible = await c.ev('(() => { var ids = ["savedOpenBtn", "filesOpenBtn", "reviewOpenBtn", "dictationBtn", "writingBtn", "jobsBtn"]; return ids.every(function (id) { var e = document.getElementById(id); if (!e) return false; var cs = getComputedStyle(e); var r = e.getBoundingClientRect(); return cs.display !== "none" && cs.visibility !== "hidden" && r.width > 1 && r.height > 1; }); })()');
-    const reviewInLoop = await c.ev('!!document.querySelector("#zavDailyLoop #reviewOpenBtn")');
-    check('daily loop focus mode is removed: all sidebar and topbar chrome is always visible and Review is one daily-loop row', focusGone && chromeVisible && reviewInLoop, JSON.stringify({ focusGone, chromeVisible, reviewInLoop }));
-
-    const launcher = await c.ev('(() => { const b = document.querySelector("#sideNavToolsBtn"); if (!b) return null; const r = b.getBoundingClientRect(); const cs = getComputedStyle(b); return { display: cs.display, visibility: cs.visibility, h: Math.round(r.height), w: Math.round(r.width), label: String(b.textContent || "").trim() }; })()');
-    check('All tools launcher is visible by default', launcher && launcher.display !== 'none' && launcher.visibility !== 'hidden' && launcher.h >= 28 && launcher.w >= 120 && /All tools/.test(launcher.label || ''), JSON.stringify(launcher));
+    const shell = await c.ev('(() => ({ simple: document.body.getAttribute("data-zs-simple") === "1", nav: !!document.querySelector("#historySidebar .zs-side-nav"), daily: !!document.querySelector("#zavDailyLoop"), tools: !!document.getElementById("sideNavToolsBtn") }))()');
+    check('simple study shell is active with the retired daily loop not mounted', shell.simple && shell.nav && !shell.daily && shell.tools, JSON.stringify(shell));
 
     await c.ev('window.ZivoAgiVerify.open("verify")');
     const domReady = await c.waitFor('document.querySelectorAll(".zav-domains .zav-chip").length === 6', 8000);
@@ -64,11 +55,11 @@ const { connect } = require('./qa_lib');
     const audOk = await c.waitFor('!!document.querySelector(".zav-feedback") && /Issue detected/.test(document.querySelector(".zav-feedback").textContent) && /sympy/.test(document.querySelector(".zav-feedback").textContent)', 5000);
     check('audit tab catches broken math step via SymPy', audOk);
 
-    // The old Daily loop tab is gone; open("daily") falls back to the Check sample card.
+    // The old Daily loop tab is gone; open("daily") falls back to the Code Sense drill.
     await c.ev('window.ZivoAgiVerify.open("daily")');
-    const fallbackReady = await c.waitFor('document.querySelectorAll(".zav-domains .zav-chip").length === 6 && document.querySelectorAll(".zav-textarea").length === 1', 5000);
+    const fallbackReady = await c.waitFor('document.querySelectorAll(".zav-domains .zav-chip").length === 6 && !!document.querySelector(".zav-code-panel") && document.querySelectorAll(".zav-option").length === 4', 9000);
     const modalShape = await c.ev('({ title: document.querySelector(".zav-title").textContent, tabs: Array.from(document.querySelectorAll(".zav-panel > .zav-tabs:not(.zav-modes) .zav-chip")).map(function (b) { return b.textContent; }), text: document.querySelector(".zav-panel").textContent })');
-    check('Check the AI has just Check and Proofs tabs and open("daily") falls back to the Check card',
+    check('Check the AI has just Check and Proofs tabs and open("daily") falls back to the Code Sense drill',
       fallbackReady && modalShape.title === 'Check the AI' && modalShape.tabs.join('|') === 'Check|Proofs' && !/Daily loop focus|1\. Learn/.test(modalShape.text), JSON.stringify(modalShape));
 
     // Responsive 390px dark check

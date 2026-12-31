@@ -284,17 +284,17 @@ dbFixture({ sessions: [{ id: RUN, turns: [{ user: 'Check this Python code.', rep
       needsCode && /Paste the Java code/.test(needsInfo.text) && /practice/.test(needsInfo.text) && needsInfo.panels === 0 && needsInfo.card === cardsBefore,
       JSON.stringify({ needsInfo, cardsBefore }));
 
-    // Code Sense daily session starts from the Tools menu/API and offers the next card.
+    // Code Sense opens the Check the AI option drill instead of posting chat turns.
     await ev("ZivoVerify.verifySet({lang:'Python', level:'core', persist:true}).then(() => true)");
     await sleep(250);
     await ev("ZivoVerify.startCodeSense(); true");
-    const senseOne = await waitFor("document.querySelectorAll('.cv-card').length === 2 && document.querySelectorAll('.cv-sense-next').length === 1 && /Code Sense 1 of 4/.test(document.getElementById('thread').textContent) && state === 'idle' && !inflight", 12000);
-    const senseInfo = await ev("(() => { const user=[...document.querySelectorAll('#thread .msg.user')].map(r => r.textContent.trim()); const btn=document.querySelector('.cv-sense-next'); return { users: user, btn: btn ? btn.textContent : '', cardCount: document.querySelectorAll('.cv-card').length }; })()");
-    await ev("(() => { const b=document.querySelector('.cv-sense-next'); if (b) b.click(); return true; })()");
-    const senseTwo = await waitFor("document.querySelectorAll('.cv-card').length === 3 && /Code Sense 2 of 4/.test(document.getElementById('thread').textContent) && document.querySelectorAll('.cv-sense-next').length === 1", 12000);
-    check('Code Sense starts a guided 4-step session and advances to the next card',
-      senseOne && senseTwo && /Code Sense 1 of 4/.test(senseInfo.users[senseInfo.users.length - 1] || '') && senseInfo.cardCount === 2,
-      JSON.stringify({ senseOne, senseTwo, senseInfo }));
+    const senseOpen = await waitFor("window.ZivoAgiVerify && window.ZivoAgiVerify.isOpen() && !!document.querySelector('.zav-code-panel') && document.querySelectorAll('.zav-option').length === 4 && /Item 1 of 5/.test((document.querySelector('.zav-drill-step') || {}).textContent || '')", 12000);
+    const senseInfo = await ev("(() => ({ overlay: window.ZivoAgiVerify.isOpen(), options: document.querySelectorAll('.zav-option').length, cards: document.querySelectorAll('.cv-card').length, kicker: (document.querySelector('.zav-kicker') || {}).textContent || '' }))()");
+    check('Code Sense opens the five-card Check the AI option drill without adding chat turns',
+      senseOpen && senseInfo.overlay && senseInfo.options === 4 && senseInfo.cards === 3 && senseInfo.kicker === 'Code Sense',
+      JSON.stringify({ senseOpen, senseInfo }));
+    await ev("window.ZivoAgiVerify.close(); true");
+    await sleep(150);
 
     // Responsive 390 light and 280 fold dark.
     await viewport(390, 844, true, 2);

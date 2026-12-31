@@ -1340,6 +1340,11 @@ def normalize_prefs(raw: Any) -> Dict[str, Any]:
     for key in _PREFS_LANG_KEYS:
         out[key] = _clean_text(d.get(key) or '', 40)
     out['code'] = normalize_code_prefs(d.get('code'))
+    try:
+        from verification_core.drill import normalize_progress as _normalize_drill
+        out['verify_drill'] = _normalize_drill(d.get('verify_drill'))
+    except Exception:
+        out['verify_drill'] = {'items': {}, 'reported': [], 'updated_at': ''}
     out['autopilot'] = _normalize_autopilot(d.get('autopilot'))
     out['spec'] = _normalize_spec(d.get('spec'))
     out['monday'] = _normalize_monday_prefs(d.get('monday'))
@@ -2570,6 +2575,12 @@ def state_public(state: Any, prefs: Any, session_id: Any, path: Any = None, mast
     prefs_public = {k: copy.deepcopy(v) for k, v in prefs_n.items() if k not in (
         'phrases', 'proofs', 'passport', 'misconceptions', 'courses', 'classes', 'swap_invites',
         'postcards', 'recent_postcards', 'tricky_words')}
+    if 'verify_drill' in prefs_public:
+        try:
+            from verification_core import drill as _verify_drill
+            prefs_public['verify_drill'] = _verify_drill.public_progress(prefs_public.get('verify_drill'))
+        except Exception:
+            prefs_public['verify_drill'] = {}
 
     block = state_n['block'] if state_n['block'] else copy.deepcopy(suggestions['block'])
     exit_ticket = state_n['exit_ticket'] if state_n['exit_ticket'] else copy.deepcopy(suggestions['exit_ticket'])
