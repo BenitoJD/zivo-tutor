@@ -389,14 +389,14 @@
   /* -- First-run starter sheet ------------------------------------------- */
   var starterState = { opened: false, busy: false, lastFocus: null };
   function starterDismissed() {
-    if (storageGet('zivo-starter-dismissed-v1') === '1') return true;
+    if (storageGet('zivo-starter-dismissed') === '1') return true;
     try {
       if (typeof learnerProfile !== 'undefined' && learnerProfile && learnerProfile.prefs && learnerProfile.prefs.starter_dismissed) return true;
     } catch (e) {}
     return false;
   }
   function markStarterDismissedLocal() {
-    storageSet('zivo-starter-dismissed-v1', '1');
+    storageSet('zivo-starter-dismissed', '1');
     try {
       if (typeof learnerProfile !== 'undefined' && learnerProfile) {
         if (!learnerProfile.prefs || typeof learnerProfile.prefs !== 'object') learnerProfile.prefs = {};
@@ -1024,9 +1024,9 @@
     var chip = $id('zfgPacingChip');
     if (chip && chip.parentNode) chip.parentNode.removeChild(chip);
   }
-  function pacingDismissed() { return sessionGet('zivo-pacing-dismissed-v1') === '1'; }
+  function pacingDismissed() { return sessionGet('zivo-pacing-dismissed') === '1'; }
   function dismissPacingChip() {
-    sessionSet('zivo-pacing-dismissed-v1', '1');
+    sessionSet('zivo-pacing-dismissed', '1');
     removePacingChip();
   }
   function currentFocusSession() {

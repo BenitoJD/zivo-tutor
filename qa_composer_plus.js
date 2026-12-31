@@ -19,7 +19,7 @@ function check(name, ok, detail) {
     await c.send('Network.setBypassServiceWorker', { bypass: true });
     await c.send('Network.setCacheDisabled', { cacheDisabled: true });
     await c.viewport(1440, 900, false, 1);
-    await c.load('light', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed-v1': '1' });
+    await c.load('light', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed': '1' });
     await c.waitFor("!!(window.ZivoLearning && window.ZivoUpload && document.querySelector('.composer > .zivo-upload-btn') && document.getElementById('zl-verify-btn'))", 10000);
     await sleep(600);
     const base = await c.ev(`(() => {
@@ -176,7 +176,7 @@ function check(name, ok, detail) {
     check('390 px mobile Tools submenu fits and scrolls inside the viewport', mobTools.l >= 0 && mobTools.r <= mobTools.vw && mobTools.t >= 0 && mobTools.b <= mobTools.vh && mobTools.sw <= mobTools.vw, JSON.stringify(mobTools));
 
     await c.viewport(280, 653, true, 2);
-    await c.load('light', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed-v1': '1' });
+    await c.load('light', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed': '1' });
     await c.waitFor("!!document.querySelector('.composer > .zivo-upload-btn')", 9000);
     await sleep(500);
     await c.ev("document.querySelector('.composer > .zivo-upload-btn').click(); true");

@@ -1352,7 +1352,7 @@
   }
 
   function deriveFixedStarts(meta, sentences) {
-    if (!meta || !meta.speech_timing || meta.speech_timing.schema !== 'zivo.speech.v1') return null;
+    if (!meta || !meta.speech_timing || meta.speech_timing.schema !== 'zivo.speech') return null;
     var words = meta.speech_timing.words;
     if (!Array.isArray(words) || !words.length || !sentences.length) return null;
     var starts = [];

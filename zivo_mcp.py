@@ -1851,7 +1851,7 @@ async def zivo_proofs_passport() -> str:
 @mcp.tool(
     name="zivo_verify_schema",
     title="Describe Check-the-AI verification domains and defect families",
-    description="Return the unified zivo.verify.v2 schema covering code, claim_citation, and math_derivation domains.",
+    description="Return the unified zivo.verify schema covering code, claim_citation, and math_derivation domains.",
     annotations=_ann(read_only=True, idempotent=True),
 )
 async def zivo_verify_schema() -> str:
@@ -2167,7 +2167,7 @@ async def resource_calibration() -> str:
     return _json(await _resource_api("GET", "/api/review/insights"))
 
 
-@mcp.resource("zivo://verify/schema", name="verify-schema", title="Check-the-AI verification schema", description="Unified zivo.verify.v2 domains (code, claim_citation, math_derivation), defect families, and contracts.", mime_type="application/json")
+@mcp.resource("zivo://verify/schema", name="verify-schema", title="Check-the-AI verification schema", description="Unified zivo.verify domains (code, claim_citation, math_derivation), defect families, and contracts.", mime_type="application/json")
 async def resource_verify_schema() -> str:
     return _json(await _resource_api("GET", "/api/learning/verify_schema"))
 

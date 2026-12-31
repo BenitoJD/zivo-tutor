@@ -94,7 +94,7 @@ const SNAP = `(() => {
     try { await c.send('Network.setCacheDisabled', { cacheDisabled: true }); } catch (e) {}
 
     // 1) Fresh text mode: an old stored voice opt-in is cleared and ignored.
-    await c.load('light', '', { 'zivo-voice': 'on', 'zivo-starter-dismissed-v1': '1' });
+    await c.load('light', '', { 'zivo-voice': 'on', 'zivo-starter-dismissed': '1' });
     const defaults = await c.ev(SNAP);
     await c.shot('default-silent-light');
     check('Fresh text mode clears any old voice opt-in and starts silent with the text-first hint and orb entry',
@@ -128,7 +128,7 @@ const SNAP = `(() => {
       JSON.stringify(textSnap));
 
     // 3) Selecting the orb opens the full voice session and speaks the reply.
-    await c.load('light', '', { 'zivo-voice': 'on', 'zivo-starter-dismissed-v1': '1' });
+    await c.load('light', '', { 'zivo-voice': 'on', 'zivo-starter-dismissed': '1' });
     await c.ev(installMock(WAV));
     await c.ev("document.getElementById('heroOrbBtn').click(); true");
     const entered = await c.waitFor("voiceMode === true && state === 'listening' && voiceEnabled === true && document.body.classList.contains('voice-open')", 9000);
@@ -197,13 +197,13 @@ const SNAP = `(() => {
       JSON.stringify({ calls: follow.calls, paused: follow.audioPaused, listen: follow.replyListenVisible, queue: follow.replyQueueVisible }));
 
     // 5) Reload and mobile dark both default to silent text without persisted audio.
-    await c.load('dark', '', { 'zivo-voice': 'on', 'zivo-starter-dismissed-v1': '1' });
+    await c.load('dark', '', { 'zivo-voice': 'on', 'zivo-starter-dismissed': '1' });
     const reloadDark = await c.ev(SNAP);
     check('Reloading even with a stored on preference still starts silent text mode and clears the key',
       reloadDark.voiceEnabled === false && reloadDark.voiceMode === false && reloadDark.offClass === true && reloadDark.stored === null && reloadDark.topDisplay === 'none' && reloadDark.hint === 'Text first · tap the orb to talk',
       JSON.stringify({ voice: reloadDark.voiceEnabled, stored: reloadDark.stored, off: reloadDark.offClass, hint: reloadDark.hint }));
     await c.viewport(390, 844, true, 2);
-    await c.load('dark', '', { 'zivo-voice': 'on', 'zivo-starter-dismissed-v1': '1' });
+    await c.load('dark', '', { 'zivo-voice': 'on', 'zivo-starter-dismissed': '1' });
     const mobile = await c.ev(SNAP);
     await c.shot('default-silent-mobile-dark');
     check('390 px mobile starts silent with visible orb entry, hidden audio controls and no horizontal overflow',

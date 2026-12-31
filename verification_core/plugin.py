@@ -64,7 +64,7 @@ def schema_snapshot() -> Dict[str, Any]:
             "curated_count": len(p.list_curated()),
         })
     return {
-        "schema": "zivo.verify.v2",
+        "schema": "zivo.verify",
         "verdicts": ["sound", "flawed"],
         "confidence": ["sure", "unsure", "guess"],
         "stages": ["judge", "repair", "done"],

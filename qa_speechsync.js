@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Speech timing sync QA:
- * Deterministic synthetic WAV + server-shaped speech_timing (zivo.speech.v1) fed through
+ * Deterministic synthetic WAV + server-shaped speech_timing (zivo.speech) fed through
  * /api/chat. Verifies timed word reveals follow exact media-time onsets (no lead, tight lag),
  * leading silence is respected, partial reveal during speaking / full reveal + ungated
  * actions at end, live voice-speed changes keep sync without pausing, manual pause freezes
@@ -30,7 +30,7 @@ function makeSchedule(reply, starts, duration) {
   const segments = [{ text: toks.slice(0, cut).join(' '), start: starts[0], end: words[cut - 1].end, first_word: 0, word_count: cut,
     pause_after: cut < toks.length ? Number((starts[cut] - words[cut - 1].end).toFixed(3)) : 0 }];
   if (cut < toks.length) segments.push({ text: toks.slice(cut).join(' '), start: starts[cut], end: words[toks.length - 1].end, first_word: cut, word_count: toks.length - cut, pause_after: 0 });
-  return { version: 1, schema: 'zivo.speech.v1', source: 'local_asr_align', voice: 'arthur', lang: 'en-us', speed: 1.0, duration, words, segments };
+  return { schema: 'zivo.speech', source: 'local_asr_align', voice: 'arthur', lang: 'en-us', speed: 1.0, duration, words, segments };
 }
 function wavB64(seconds, sampleRate = 16000, freq = 330) {
   const samples = Math.round(seconds * sampleRate);

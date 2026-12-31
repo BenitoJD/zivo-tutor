@@ -6,8 +6,7 @@
   if (window.ZivoMcqCoach && window.ZivoMcqCoach.__installed) return;
 
   var OPEN_KEY = 'zivo-mcq-coach';
-  var STORE_KEY = 'zivo-mcq-coach-v2';
-  var LEGACY_STORE_KEY = 'zivo-mcq-coach-v1';
+  var STORE_KEY = 'zivo-mcq-coach-threads';
   var MAX_STORE = 40;
   var MAX_THREADS = 40;
   var MAX_HISTORY = 10;
@@ -100,19 +99,7 @@
     var store = null;
     try { store = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch (e) { store = null; }
     if (!store || typeof store !== 'object' || !store.threads || typeof store.threads !== 'object' || Array.isArray(store.threads)) {
-      store = { v: 2, threads: {}, order: [] };
-      try {
-        var legacy = JSON.parse(localStorage.getItem(LEGACY_STORE_KEY) || 'null');
-        var legacyRows = sanitizeMessages(legacy && legacy.messages);
-        var ctx = readContext();
-        if (legacyRows.length && ctx && ctx.active) {
-          var legacyKey = threadKeyFor(ctx);
-          store.threads[legacyKey] = { messages: legacyRows, updated: Date.now() };
-          store.order = [legacyKey];
-          try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e1) {}
-        }
-        try { if (localStorage.getItem(LEGACY_STORE_KEY) !== null) localStorage.removeItem(LEGACY_STORE_KEY); } catch (e2) {}
-      } catch (e3) {}
+      store = { threads: {}, order: [] };
     }
     if (!Array.isArray(store.order)) store.order = Object.keys(store.threads);
     return store;
@@ -152,7 +139,6 @@
         var stale = order.shift();
         if (stale && stale !== key) delete store.threads[stale];
       }
-      store.v = 2;
       store.order = order;
       localStorage.setItem(STORE_KEY, JSON.stringify(store));
     } catch (e) {}

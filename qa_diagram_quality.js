@@ -88,7 +88,7 @@ const SNAP = `(() => {
     try { await c.send('Network.setCacheDisabled', { cacheDisabled: true }); } catch (e) {}
 
     // 1. Light desktop: white paper, house geometry, readable ink.
-    await c.load('light', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed-v1': '1' });
+    await c.load('light', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed': '1' });
     await c.ev(inject);
     await c.waitFor("!!document.querySelector('#thread .msg.ai .diagram-card:not(.diagram-pending) svg')", 5000);
     await sleep(180);
@@ -107,7 +107,7 @@ const SNAP = `(() => {
       JSON.stringify({ cardBg: light && light.cardBg, svgBg: light && light.svgBg, minContrast: light && light.minInkContrast, labels: light && light.nonWhite.length, title: light && light.titleText }));
 
     // 2. Dark desktop: paper must stay white so the transparent-canvas SVG stays readable.
-    await c.load('dark', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed-v1': '1' });
+    await c.load('dark', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed': '1' });
     await c.ev(inject);
     await c.waitFor("!!document.querySelector('#thread .msg.ai .diagram-card:not(.diagram-pending) svg')", 5000);
     await sleep(180);
@@ -126,7 +126,7 @@ const SNAP = `(() => {
 
     // 3. Dark 390 px mobile: paper, scale and fit.
     await c.viewport(390, 844, true, 2);
-    await c.load('dark', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed-v1': '1' });
+    await c.load('dark', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed': '1' });
     await c.ev(inject);
     await c.waitFor("!!document.querySelector('#thread .msg.ai .diagram-card:not(.diagram-pending) svg')", 5000);
     await sleep(180);

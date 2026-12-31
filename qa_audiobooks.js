@@ -110,7 +110,7 @@ async function main() {
     await sleep(200);
     return p;
   };
-  await c.load('light', '', { 'zivo-starter-dismissed-v1': '1' });
+  await c.load('light', '', { 'zivo-starter-dismissed': '1' });
   await c.waitFor("!!window.ZivoAudiobooks && typeof state === 'string'", 8000);
   await ev("document.querySelector('.side-nav-item[data-page-link=\"audiobooks\"]').click()");
   const booted = await c.waitFor("document.body.dataset.page === 'audiobooks' && window.ZivoAudiobooks && ZivoAudiobooks.state().loaded && !!document.querySelector('.ab-studio')", 10000);
@@ -300,7 +300,7 @@ async function main() {
 
   // Dark 390px mobile layout for library and player.
   await c.viewport(390, 844, true);
-  await c.load('dark', '', { 'zivo-starter-dismissed-v1': '1' });
+  await c.load('dark', '', { 'zivo-starter-dismissed': '1' });
   await c.waitFor("!!window.ZivoAudiobooks && typeof state === 'string'", 8000);
   await ev("navigatePage('audiobooks')");
   const mobBoot = await c.waitFor("document.body.dataset.page === 'audiobooks' && window.ZivoAudiobooks && ZivoAudiobooks.state().loaded && !!document.querySelector('.ab-studio')", 10000);

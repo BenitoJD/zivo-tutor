@@ -19,7 +19,7 @@ from typing import Any, Dict, List, Optional
 
 from learning_blocks import normalize_quiz, normalize_study_block, strip_long_dashes
 
-PROMPT_VERSION = "selection-v1"
+PROMPT_VERSION = "selection"
 MAX_QUOTE_CHARS = 2000
 MAX_CONTEXT_CHARS = 6000
 MAX_REPLY_CHARS = 3500

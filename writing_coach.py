@@ -15,7 +15,7 @@ from typing import Any, Dict, List, Optional
 
 from learning_blocks import strip_long_dashes
 
-PROMPT_VERSION = "writing-v1"
+PROMPT_VERSION = "writing"
 MAX_MESSAGES = 30
 MAX_TOTAL_CHARS = 24000
 MAX_MESSAGE_CHARS = 4000

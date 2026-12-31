@@ -73,7 +73,7 @@ function mockSource() {
     await c.viewport(1440, 900, false, 1);
     await c.send('Page.navigate', { url: c.APP + '/mcq/?qa=chat_voice' });
     await waitFor("document.readyState === 'complete' && typeof ZivoMcqCoach === 'object' && !!document.getElementById('coachMicBtn')", 12000);
-    await ev("localStorage.setItem('zivo-theme', 'light'); localStorage.setItem('zivo-mcq-coach', 'open'); localStorage.removeItem('zivo-mcq-coach-v2'); true");
+    await ev("localStorage.setItem('zivo-theme', 'light'); localStorage.setItem('zivo-mcq-coach', 'open'); localStorage.removeItem('zivo-mcq-coach-threads'); true");
     await c.send('Page.navigate', { url: c.APP + '/mcq/?qa=chat_voice_1' });
     const loaded = await waitFor("document.readyState === 'complete' && typeof ZivoMcqCoach === 'object' && typeof ZivoTinyASR === 'object' && !!document.getElementById('coachMicBtn') && document.body.classList.contains('mcq-chat-open')", 12000);
     await sleep(700);
@@ -272,7 +272,7 @@ function mockSource() {
     await c.viewport(390, 844, true, 2);
     await c.send('Page.navigate', { url: c.APP + '/mcq/?qa=chat_voice_mobile' });
     await waitFor("document.readyState === 'complete' && typeof ZivoMcqCoach === 'object' && !!document.getElementById('coachMicBtn')", 12000);
-    await ev("localStorage.setItem('zivo-theme', 'light'); localStorage.setItem('zivo-mcq-coach', 'open'); localStorage.removeItem('zivo-mcq-coach-v2'); true");
+    await ev("localStorage.setItem('zivo-theme', 'light'); localStorage.setItem('zivo-mcq-coach', 'open'); localStorage.removeItem('zivo-mcq-coach-threads'); true");
     await c.send('Page.reload');
     await waitFor("document.readyState === 'complete' && typeof ZivoMcqCoach === 'object' && !!document.getElementById('coachMicBtn') && document.body.classList.contains('mcq-chat-open')", 12000);
     await sleep(600);

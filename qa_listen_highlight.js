@@ -2,7 +2,7 @@
 /* Browser QA for Listen read-aloud speed + synchronized highlight.
  * Verifies Listen starts with a short first sentence chunk (not the whole reply),
  * prefetches the next chunk while the current audio plays, highlights the active
- * word in sync (using server zivo.speech.v1 timing when present, weighted audio-time
+ * word in sync (using server zivo.speech timing when present, weighted audio-time
  * fallback otherwise), keeps rich Markdown formatting/visibility, stops and restores
  * cleanly from the Listen toggle, the Stop pill, and auto Speak replies, and recovers
  * from a failed TTS. */
@@ -37,7 +37,7 @@ function payload(question, reply) {
     await c.send('Network.setBypassServiceWorker', { bypass: true }).catch(() => {});
     await c.send('Network.setCacheDisabled', { cacheDisabled: true }).catch(() => {});
     await c.viewport(1440, 900, false, 1);
-    await c.load('light', '', { 'zivo-starter-dismissed-v1': '1', 'zivo-speak-replies': '0' });
+    await c.load('light', '', { 'zivo-starter-dismissed': '1', 'zivo-speak-replies': '0' });
     const ready = await c.waitFor('typeof window.ZivoStudyChat === "object" && document.body.dataset.zsBuilt === "1" && typeof window.ZivoRich === "object" && typeof window.ZivoEta === "object"', 12000);
     await sleep(600);
     check('shell and rich renderer are ready for Listen QA', ready);
@@ -103,7 +103,7 @@ function payload(question, reply) {
         if (window.__zsTtsMode === 'timing') {
           var dur = tokens.length * 0.5;
           var words = tokens.map(function (w, k) { return { text: w, start: k * 0.5, end: k * 0.5 + 0.45 }; });
-          data.timing = { schema: 'zivo.speech.v1', version: 1, duration: dur, speed: 1, words: words };
+          data.timing = { schema: 'zivo.speech', duration: dur, speed: 1, words: words };
           window.__zsAudioDur[data.audio_b64] = dur;
         } else {
           window.__zsAudioDur[data.audio_b64] = Math.max(1.2, tokens.length * 0.34);
@@ -168,7 +168,7 @@ function payload(question, reply) {
       prefetched && prefetchedState.calls.length >= 2 && /^In most liquids/.test(prefetchedState.calls[1].text) && prefetchedState.calls[1].text.length < fullPlain.length * 0.4 && prefetchedState.audios === 1,
       JSON.stringify({ calls: prefetchedState.calls.map(x => x.text), audios: prefetchedState.audios, keys: await c.ev('window.__zsAudioInstances.map(a => ({ key: a._key, dur: a.duration, paused: a.paused, ended: a.ended, ct: a.currentTime }))') }));
 
-    // Server zivo.speech.v1 timing drives the word highlight exactly.
+    // Server zivo.speech timing drives the word highlight exactly.
     await c.ev("window.__zsAdvance(1.2); true");
     const at12 = await c.waitFor("(document.querySelector('#thread .msg.ai .zs-read-active') || {}).textContent === 'because'", 1200);
     const firstTokens = first.calls[0].text.split(/\s+/);

@@ -259,7 +259,7 @@ class SharingPureTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             sharing.import_quiz_pack({'format': 'other.format', 'items': GOOD_ITEMS})
         with self.assertRaises(ValueError):
-            sharing.import_quiz_pack({'format': 'zivo.quizpack.v1', 'version': 2, 'items': GOOD_ITEMS})
+            sharing.import_quiz_pack({'format': 'zivo.quizpack.legacy', 'items': GOOD_ITEMS})
         with self.assertRaises(ValueError):
             sharing.import_quiz_pack('not json')
         with self.assertRaises(ValueError):
@@ -683,8 +683,8 @@ class SharingDatabaseTests(unittest.TestCase):
         created = history_db.create_quiz_pack('Cell biology', 'Cells', 'typed notes', GOOD_ITEMS)
         pack_id = created['pack_id']
         exported = sharing.export_quiz_pack(pack_id)
-        self.assertEqual(exported['format'], 'zivo.quizpack.v1')
-        self.assertEqual(exported['version'], 1)
+        self.assertEqual(exported['format'], 'zivo.quizpack')
+        self.assertNotIn('version', exported)
         self.assertEqual(exported['title'], 'Cell biology')
         self.assertEqual(exported['topic'], 'Cells')
         self.assertEqual(len(exported['items']), 2)
@@ -706,7 +706,7 @@ class SharingDatabaseTests(unittest.TestCase):
         self.assertEqual(len(capped['items']), 12)
         # Import adds new questions and dedupes repeats.
         payload = {
-            'format': 'zivo.quizpack.v1', 'version': 1,
+            'format': 'zivo.quizpack',
             'title': '  Fraction <basics>  ', 'topic': '  Fractions  ',
             'items': [
                 {'question': 'What is 1/2 + 1/4?', 'options': ['1/6', '2/6', '3/4', '1/8'], 'answer': 2,
@@ -752,7 +752,7 @@ class SharingDatabaseTests(unittest.TestCase):
             sharing.import_quiz_pack({'items': GOOD_ITEMS, 'blob': 'x' * 70000})
         self.assertIn('too large', str(cm.exception).lower())
         with self.assertRaises(ValueError):
-            sharing.import_quiz_pack({'format': 'zivo.quizpack.v1', 'items': [{'question': 'bad'}]})
+            sharing.import_quiz_pack({'format': 'zivo.quizpack', 'items': [{'question': 'bad'}]})
 
     # ── HTTP routes ──────────────────────────────────────────────────────
     def test_public_routes_headers_and_uniform_404(self):
@@ -916,7 +916,7 @@ class SharingDatabaseTests(unittest.TestCase):
         hexp = _FakeHandler('/api/quiz_packs/%d/export' % pack['pack_id'])
         self.assertTrue(feature_sharing.handle_get(hexp, '/api/quiz_packs/%d/export' % pack['pack_id']))
         self.assertEqual(hexp.sent['code'], 200)
-        self.assertEqual(hexp.sent['body']['format'], 'zivo.quizpack.v1')
+        self.assertEqual(hexp.sent['body']['format'], 'zivo.quizpack')
         self.assertIn('zivo-quizpack-%d.json' % pack['pack_id'], hexp.sent['headers']['Content-Disposition'])
         hexp404 = _FakeHandler('/api/quiz_packs/999999/export')
         self.assertTrue(feature_sharing.handle_get(hexp404, '/api/quiz_packs/999999/export'))
@@ -924,7 +924,7 @@ class SharingDatabaseTests(unittest.TestCase):
         # Export without attachment header uses the same JSON shape for blob download.
         himp = _FakeHandler('/api/quiz_packs/import')
         self.assertTrue(feature_sharing.handle_post_json(himp, '/api/quiz_packs/import', {
-            'format': 'zivo.quizpack.v1', 'version': 1, 'title': 'Imported', 'topic': 'Cells',
+            'format': 'zivo.quizpack', 'title': 'Imported', 'topic': 'Cells',
             'items': [GOOD_ITEMS[0]],
         }))
         self.assertEqual(himp.sent['code'], 200)

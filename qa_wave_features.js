@@ -759,13 +759,13 @@ function cleanNetFail(s) {
     await rawWait("!!window.__qaPackBlob", 7000);
     const exportedPack = await rawEv("window.__qaPackBlob.text().then(function(t){return {name:window.__qaPackName, data:JSON.parse(t)};})");
     await auditFlat('practice-packs-light');
-    const importJson = JSON.stringify({ format: 'zivo.quizpack.v1', version: 1, title: 'QA imported pack', topic: 'Waves', items: [{ question: 'What unit measures force?', options: ['Newton', 'Joule', 'Watt', 'Pascal'], answer: 0, explanation: 'Force is measured in newtons.', topic: 'Waves' }] });
+    const importJson = JSON.stringify({ format: 'zivo.quizpack', title: 'QA imported pack', topic: 'Waves', items: [{ question: 'What unit measures force?', options: ['Newton', 'Joule', 'Watt', 'Pascal'], answer: 0, explanation: 'Force is measured in newtons.', topic: 'Waves' }] });
     await rawEv("(() => { const t=document.getElementById('zshPackPaste'); t.value=" + JSON.stringify(importJson) + "; t.dispatchEvent(new Event('input',{bubbles:true})); document.getElementById('zshPackImportBtn').click(); return true; })()");
     await rawWait("/Imported 1 new question/.test((document.getElementById('zshPackImportStatus')||{}).textContent||'')", 6000);
     await rawWait("document.querySelectorAll('#prSavedPacksSection .mcq-pack-card').length >= 2", 6000);
     const packImport = await rawEv("({text:document.getElementById('zshPackImportStatus').textContent, cls:document.getElementById('zshPackImportStatus').className, role:document.getElementById('zshPackImportStatus').getAttribute('role'), live:document.getElementById('zshPackImportStatus').getAttribute('aria-live'), rows:document.querySelectorAll('#prBody .pr-row').length})");
-    check('Quiz packs tab exports the seeded pack as zivo.quizpack.v1 JSON via a real download and imports pasted pack JSON back into a saved pack with an aria-live status',
-      /zivo-quizpack-1\.json$/.test(exportedPack.name) && exportedPack.data.format === 'zivo.quizpack.v1' && exportedPack.data.title === 'Seeded cells pack' && exportedPack.data.items.length === 2 &&
+    check('Quiz packs tab exports the seeded pack as zivo.quizpack JSON via a real download and imports pasted pack JSON back into a saved pack with an aria-live status',
+      /zivo-quizpack-1\.json$/.test(exportedPack.name) && exportedPack.data.format === 'zivo.quizpack' && exportedPack.data.title === 'Seeded cells pack' && exportedPack.data.items.length === 2 &&
       /Imported 1 new question; 0 questions already in your bank\. Pack total: 1\./.test(packImport.text) && !/is-error/.test(packImport.cls) &&
       packImport.role === 'status' && packImport.live === 'polite' && packImport.rows >= 2,
       JSON.stringify({ exported: { name: exportedPack.name, format: exportedPack.data.format, title: exportedPack.data.title, items: exportedPack.data.items.length }, packImport }));
@@ -1029,7 +1029,7 @@ function cleanNetFail(s) {
     if (fail) console.log('Failures:\n - ' + failures.join('\n - '));
 
     // Cleanup UI side artefacts / localStorage defaults.
-    try { await rawEv("try{localStorage.setItem('zivo-theme','light');localStorage.removeItem('zivo-starter-dismissed-v1');localStorage.removeItem('zivo-reading-prefs');}catch(e){} true"); } catch (e) {}
+    try { await rawEv("try{localStorage.setItem('zivo-theme','light');localStorage.removeItem('zivo-starter-dismissed');localStorage.removeItem('zivo-reading-prefs');}catch(e){} true"); } catch (e) {}
     if (createdBackup) {
       try { await fetch(APP + '/api/data/backups/' + encodeURIComponent(createdBackup), { method: 'DELETE' }); } catch (e) {}
     }

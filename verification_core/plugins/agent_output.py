@@ -22,8 +22,8 @@ _CURATED_AGENT_PLANS: List[Dict[str, Any]] = [
             "granted_scopes": ["ci", "prod"],
         },
         "units": [
-            {"id": 1, "text": "build_image(tag='v2.1')", "tool": "build_image", "args": {"tag": "v2.1"}, "depends_on": []},
-            {"id": 2, "text": "deploy_prod(tag='v2.1') [depends on 3]", "tool": "deploy_prod", "args": {"tag": "v2.1"}, "depends_on": [3]},
+            {"id": 1, "text": "build_image(tag='release')", "tool": "build_image", "args": {"tag": "release"}, "depends_on": []},
+            {"id": 2, "text": "deploy_prod(tag='release') [depends on 3]", "tool": "deploy_prod", "args": {"tag": "release"}, "depends_on": [3]},
             {"id": 3, "text": "run_tests(suite='smoke')", "tool": "run_tests", "args": {"suite": "smoke"}, "depends_on": [1]},
         ],
         "verdict": "flawed",
@@ -35,7 +35,7 @@ _CURATED_AGENT_PLANS: List[Dict[str, Any]] = [
             "step 2 violates its dependency order on step 3",
         ],
         "hint": "Check whether every step's depends_on IDs already ran in an earlier step.",
-        "repair_canonical": "Move run_tests(suite='smoke') before deploy_prod(tag='v2.1').",
+        "repair_canonical": "Move run_tests(suite='smoke') before deploy_prod(tag='release').",
         "check_meta": {"source": "curated", "method": "dag_validator"},
     },
     {

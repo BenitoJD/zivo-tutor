@@ -39,7 +39,7 @@ print(json.dumps({'sid': sid, 'user_id': saved.get('user_message_id'), 'assistan
     await c.send('Network.setBypassServiceWorker', { bypass: true }).catch(() => {});
     await c.send('Network.setCacheDisabled', { cacheDisabled: true }).catch(() => {});
     await c.viewport(1440, 900, false, 1);
-    await c.load('light', '', { 'zivo-starter-dismissed-v1': '1', 'zivo-speak-replies': '0' });
+    await c.load('light', '', { 'zivo-starter-dismissed': '1', 'zivo-speak-replies': '0' });
     const ready = await c.waitFor('typeof window.ZivoStudyChat === "object" && document.body.dataset.zsSimple === "1" && !!document.getElementById("zsSpeakBtn")', 12000);
     await sleep(800);
     check('simple study shell boots', ready);

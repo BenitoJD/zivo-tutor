@@ -157,7 +157,7 @@ class EtaAsyncOpsTests(unittest.TestCase):
         h_dup = _FakeHandler(path="/api/tts/async")
 
         with mock.patch("local_tts.tts_synthesize", return_value=(wav_b64, 0.05, 0.05)) as synth_mock, \
-             mock.patch("speech_timing.build_timing", return_value={"schema": "v1", "words": []}):
+             mock.patch("speech_timing.build_timing", return_value={"schema": "zivo.speech", "words": []}):
             handled = feature_eta_async.handle_post_json(
                 h_miss, "/api/tts/async", {"text": "Hello Zivo learner", "speed": 1.0}
             )

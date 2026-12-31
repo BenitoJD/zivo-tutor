@@ -133,7 +133,7 @@ const SNAP = `(() => {
     try { await c.send('Network.setCacheDisabled', { cacheDisabled: true }); } catch (e) {}
 
     // 1. Main streamed turn: partial answer appears while Pi is still working.
-    await c.load('light', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed-v1': '1' });
+    await c.load('light', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed': '1' });
     await c.ev(INSTALL);
     await c.ev(submit('Why is the sky blue?'));
     const waiting = await c.waitFor("!!window.__st.ctrl && state === 'thinking' && !!document.querySelector('#thread .msg.ai.is-working')", 5000);
@@ -199,7 +199,7 @@ const SNAP = `(() => {
       JSON.stringify({ finished, state: done.state, rows: done.rows, finalText: done.finalText, finalMessageId: done.finalMessageId, quiz: done.finalQuiz, actions: done.finalActions, errors: done.errors, activeHistoryId: done.activeHistoryId, title: done.activeHistoryTitle }));
 
     // 4. Timeout SSE error restores the question and removes live rows cleanly.
-    await c.load('dark', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed-v1': '1' });
+    await c.load('dark', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed': '1' });
     await c.ev(INSTALL);
     await c.ev(submit('Explain why the sky is blue.'));
     const waiting2 = await c.waitFor("!!window.__st.ctrl && state === 'thinking'", 5000);
@@ -220,7 +220,7 @@ const SNAP = `(() => {
       JSON.stringify({ waiting2, recovered, rows: errSnap.rows, errors: errSnap.errors, errorText: errSnap.errorText, inputValue: errSnap.inputValue, focused: errSnap.inputFocused }));
 
     // 5. Plain JSON fallback remains compatible when a server or proxy does not open SSE.
-    await c.load('light', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed-v1': '1' });
+    await c.load('light', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed': '1' });
     await c.ev(INSTALL);
     await c.ev("window.__st.mode = 'json'; true");
     await c.ev(submit('Why is the sky blue?'));
@@ -233,7 +233,7 @@ const SNAP = `(() => {
       JSON.stringify({ jsonDone, state: jsonSnap.state, stream: jsonSnap.request && jsonSnap.request.stream, finalText: jsonSnap.finalText, finalRows: jsonSnap.finalRows, userRows: jsonSnap.userRows, errors: jsonSnap.errors }));
 
     // 5b. Stop during a live partial stream cancels and clears the partial row.
-    await c.load('light', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed-v1': '1' });
+    await c.load('light', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed': '1' });
     await c.ev(INSTALL);
     await c.ev(submit('Why is the sky blue?'));
     await c.waitFor("!!window.__st.ctrl && state === 'thinking'", 5000);
@@ -252,7 +252,7 @@ const SNAP = `(() => {
 
     // 6. 390 px Light streaming mid-turn fits inside the viewport.
     await c.viewport(390, 844, true, 2);
-    await c.load('light', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed-v1': '1' });
+    await c.load('light', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed': '1' });
     await c.ev(INSTALL);
     await c.ev(submit('Why is the sky blue?'));
     await c.waitFor("!!window.__st.ctrl && state === 'thinking'", 5000);

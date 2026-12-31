@@ -8947,7 +8947,7 @@ html[data-theme="dark"] .tool-action-btn{background:#252a34;border-color:#3a4252
 a.tool-action-btn{display:inline-flex;align-items:center;text-decoration:none}
 /* ═══════════════════════════════════════════════════════════════
    INK-CLOUD ORB: rose, plum, cream and lavender watercolor clouds in a
-   clean circle, after the Scribe v3 film. Only aura and shadow hues
+   clean circle, after the Scribe film. Only aura and shadow hues
    live here; sizes, placement and motion stay as specified above.
    ═══════════════════════════════════════════════════════════════ */
 .welcome .hero-orb-wrap::before{inset:-42%!important;opacity:calc(.30 + .18*var(--orb-breath,.5))!important;filter:blur(16px)!important;background:radial-gradient(circle closest-side,rgba(142,108,224,.20) 0%,rgba(164,144,233,.09) 44%,rgba(164,144,233,0) 74%)!important}
@@ -10496,11 +10496,11 @@ function createTextReveal(textEl, text, speechTiming) {
   const READ_MS = 250;
   let shown = 0, done = false, raf = 0, mode = 'idle', startedAt = 0, started = false, follow = true;
   const completeCbs = [];
-  // Validate server speech_timing (zivo.speech.v1): one absolute media-time onset per
+  // Validate server speech_timing (zivo.speech): one absolute media-time onset per
   // reveal span in the requested range, identical order/text, monotonic, within the WAV
   // duration. Any mismatch discards the whole schedule and falls back safely.
   function parseTimingForRange(st, offset, count) {
-    if (!st || typeof st !== 'object' || st.schema !== 'zivo.speech.v1' ||
+    if (!st || typeof st !== 'object' || st.schema !== 'zivo.speech' ||
         !Array.isArray(st.words) || st.words.length !== count || !count) return null;
     const starts = new Float64Array(count), ends = new Float64Array(count);
     const totalDur = Number(st.duration);
@@ -20350,9 +20350,9 @@ async function clearOfflineCache() {
       const names = await caches.keys();
       await Promise.all(names.map(function (name) {
         // Only legacy offline-shell caches are cleared here. The downloaded
-        // on-device voice model cache (zivo-tts-model-*) stays on the device
+        // on-device voice model cache (zivo-tts-model) stays on the device
         // so the next account or sign-in reuses it without downloading again.
-        if (name.indexOf('zivo-shell-') === 0 || name === 'zivo-capture-v1') {
+        if (name.indexOf('zivo-shell') === 0 || name.indexOf('zivo-capture') === 0) {
           try { return caches.delete(name); } catch (e) { return false; }
         }
         return false;
@@ -20360,10 +20360,15 @@ async function clearOfflineCache() {
     }
   } catch (e) {}
   try {
-    if (window.indexedDB && typeof indexedDB.deleteDatabase === 'function') {
-      ['zivo-offline-cache-v1', 'zivo-offline-cache-v2', 'zivo-offline-outbox-v1'].forEach(function (name) {
-        try { indexedDB.deleteDatabase(name); } catch (e) {}
-      });
+    if (window.indexedDB && typeof indexedDB.databases === 'function') {
+      indexedDB.databases().then(function (dbs) {
+        (dbs || []).forEach(function (db) {
+          var name = db && db.name;
+          if (name && name.indexOf('zivo-offline') === 0) {
+            try { indexedDB.deleteDatabase(name); } catch (e) {}
+          }
+        });
+      }).catch(function () {});
     }
   } catch (e) {}
   try {

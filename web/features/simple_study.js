@@ -9,7 +9,7 @@
 (function () {
   'use strict';
 
-  try { localStorage.setItem('zivo-starter-dismissed-v1', '1'); } catch (e) {}
+  try { localStorage.setItem('zivo-starter-dismissed', '1'); } catch (e) {}
 
   var SPEAK_KEY = 'zivo-speak-replies';
   var speakReplies = false;
@@ -394,7 +394,7 @@
   }
 
   function speechTimingForUnits(timing, units) {
-    if (!timing || typeof timing !== 'object' || timing.schema !== 'zivo.speech.v1' || !Array.isArray(timing.words)) return null;
+    if (!timing || typeof timing !== 'object' || timing.schema !== 'zivo.speech' || !Array.isArray(timing.words)) return null;
     if (!units.length || timing.words.length !== units.length) return null;
     var duration = Number(timing.duration) || 0;
     var starts = [], ends = [], prev = 0;

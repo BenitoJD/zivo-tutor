@@ -51,7 +51,7 @@ class TtsCacheTests(unittest.TestCase):
         wav = wav_b64()
         key = tts_cache.cache_key("Photosynthesis converts light.", 1.0)
         self.assertIsNone(tts_cache.get_cached(key))
-        timing = {"schema": "zivo.speech.v1", "duration": 1.25, "speed": 1.0, "words": []}
+        timing = {"schema": "zivo.speech", "duration": 1.25, "speed": 1.0, "words": []}
         self.assertTrue(tts_cache.put_cached(key, wav, text="Photosynthesis converts light.", speed=1.0, duration=1.25, speech_timing=timing))
         got = tts_cache.get_cached(key)
         self.assertIsNotNone(got)

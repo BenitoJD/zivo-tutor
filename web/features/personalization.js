@@ -6,7 +6,7 @@
   if (window.ZivoPersonalization && window.ZivoPersonalization.__zprInstalled) return;
 
   var STYLE_ID = 'zpr-personalization-style';
-  var TZ_KEY = 'zivo-tz-captured-v1';
+  var TZ_KEY = 'zivo-tz-captured';
   var BULK_UNSUPPORTED_KEY = 'zpr-bulk-mem-unsupported';
   var SVG_NS = 'http://www.w3.org/2000/svg';
   var ALLOWED_LOCALES = {

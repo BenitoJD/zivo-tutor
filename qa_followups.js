@@ -158,7 +158,7 @@ const SNAP = `(() => {
     try { await c.send('Network.setBypassServiceWorker', { bypass: true }); } catch (e) {}
     try { await c.send('Network.setCacheDisabled', { cacheDisabled: true }); } catch (e) {}
     await c.viewport(1440, 1000, false, 1);
-    await c.load('light', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed-v1': '1' });
+    await c.load('light', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed': '1' });
     await c.ev(INSTALL);
 
     // 1) Live Light reply: Pi followups render as Keep learning chips in order.
@@ -204,7 +204,7 @@ const SNAP = `(() => {
       JSON.stringify(hist));
 
     // 4) Omitted followups on a substantive live reply fall back to three useful generic prompts.
-    await c.load('light', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed-v1': '1' });
+    await c.load('light', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed': '1' });
     await c.ev(INSTALL);
     await c.ev("window.__fu.mode = 'missing'; true");
     await c.ev(submit('How does photosynthesis work?'));
@@ -217,7 +217,7 @@ const SNAP = `(() => {
       JSON.stringify({ chips: fb.chips, visible: fb.boxVisible }));
 
     // 5) Empty followups on a greeting hide the Keep learning group.
-    await c.load('light', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed-v1': '1' });
+    await c.load('light', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed': '1' });
     await c.ev(INSTALL);
     await c.ev("window.__fu.mode = 'empty'; true");
     await c.ev(submit('Hi'));
@@ -230,7 +230,7 @@ const SNAP = `(() => {
 
     // 6) Dark 390 px mobile fits long follow-up questions in a flat neutral palette.
     await c.viewport(390, 844, true, 2);
-    await c.load('dark', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed-v1': '1' });
+    await c.load('dark', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed': '1' });
     await c.ev(INSTALL);
     await c.ev("window.__fu.mode = 'mobile'; true");
     await c.ev(submit('How does photosynthesis work?'));

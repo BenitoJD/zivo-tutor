@@ -2629,7 +2629,7 @@ self.addEventListener('activate', function (event) {
       var names = await caches.keys();
       await Promise.all(names.map(function (name) {
         // Keep the downloaded on-device speech model across account changes.
-        if (name.indexOf('zivo-tts-model-') === 0) return false;
+        if (name.indexOf('zivo-tts-model') === 0) return false;
         return caches.delete(name);
       }));
     } catch (e) {}

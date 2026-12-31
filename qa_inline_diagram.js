@@ -49,7 +49,7 @@ async function sendFakeTurn(c, question, reply) {
     await c.send('Network.setBypassServiceWorker', { bypass: true }).catch(() => {});
     await c.send('Network.setCacheDisabled', { cacheDisabled: true }).catch(() => {});
     await c.viewport(1440, 900, false, 1);
-    await c.load('light', '', { 'zivo-starter-dismissed-v1': '1', 'zivo-speak-replies': '0' });
+    await c.load('light', '', { 'zivo-starter-dismissed': '1', 'zivo-speak-replies': '0' });
     const ready = await c.waitFor('typeof window.ZivoStudyChat === "object" && document.body.dataset.zsBuilt === "1" && typeof window.ZivoRich === "object" && typeof window.ZivoEta === "object"', 12000);
     await sleep(600);
     check('shell is ready for inline diagram QA', ready);

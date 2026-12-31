@@ -159,7 +159,7 @@ class ClientTtsWiringTests(unittest.TestCase):
         simple = (ROOT / 'web' / 'features' / 'simple_study.js').read_text(encoding='utf-8')
         # Weights and voices live in an origin-wide Cache Storage bucket so a
         # sign-out or account switch on the same device reuses the download.
-        self.assertIn("const MODEL_CACHE = 'zivo-tts-model-v1'", worker)
+        self.assertIn("const MODEL_CACHE = 'zivo-tts-model'", worker)
         self.assertIn('caches.open(MODEL_CACHE)', worker)
         self.assertIn('cache.match(url)', worker)
         self.assertIn('cache.put(url, res.clone())', worker)
@@ -168,8 +168,8 @@ class ClientTtsWiringTests(unittest.TestCase):
         self.assertIn('Opening the saved on-device voice', client)
         # Signing out only clears the retired offline-shell caches, and the
         # legacy service worker retirement leaves the voice model cache alone.
-        self.assertIn("if (name.indexOf('zivo-shell-') === 0 || name === 'zivo-capture-v1')", index)
-        self.assertIn("if (name.indexOf('zivo-tts-model-') === 0) return false;", tutor_app.SW_RETIRE_SCRIPT)
+        self.assertIn("if (name.indexOf('zivo-shell') === 0 || name.indexOf('zivo-capture') === 0)", index)
+        self.assertIn("if (name.indexOf('zivo-tts-model') === 0) return false;", tutor_app.SW_RETIRE_SCRIPT)
         self.assertIn('caches.delete(name)', tutor_app.SW_RETIRE_SCRIPT)
         # On-device reply playback and simple-study read aloud queue upcoming
         # sentences ahead so speech never waits at punctuation boundaries.

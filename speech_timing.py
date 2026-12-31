@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Word timing aligned to on-device NeuTTS Mini 1 audio for the zivo.speech.v1 contract.
+"""Word timing aligned to on-device NeuTTS Mini 1 audio for the zivo.speech contract.
 
 NeuTTS Mini 1 returns a WAV without timestamps in the batch helper. When local
 TinyASR is available, we transcribe the synthesized WAV with word-level timestamps and
@@ -23,8 +23,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import local_asr
 
-SCHEMA = "zivo.speech.v1"
-VERSION = 1
+SCHEMA = "zivo.speech"
 SOURCE = "local_asr_align"
 _TOKEN_RE = re.compile(r"\S+")
 _MIN_DURATION = 0.25
@@ -292,7 +291,6 @@ def align_words(
 
     segments = _build_segments(text, tokens, out_words)
     return {
-        "version": VERSION,
         "schema": SCHEMA,
         "source": source or SOURCE,
         "voice": voice or "",
@@ -361,7 +359,7 @@ def build_timing(
     lang: Optional[str] = None,
     aligner: Any = None,
 ) -> Optional[Dict[str, Any]]:
-    """Return zivo.speech.v1 timing for a synthesized WAV, or None on any failure."""
+    """Return zivo.speech timing for a synthesized WAV, or None on any failure."""
     if not enabled():
         return None
     if not str(text if text is not None else "").strip():

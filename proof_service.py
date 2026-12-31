@@ -166,7 +166,7 @@ def mint_understanding_proof(
         "primary_attempt_id": primary_attempt_id,
     })
     snapshot = {
-        "schema": "zivo.proof.v1",
+        "schema": "zivo.proof",
         "proof_uid": uid,
         "topic": topic_c,
         "title": title_c,
@@ -295,7 +295,7 @@ def create_proof_share(
             if not prow:
                 raise LookupError("proof not found")
             snap = {
-                "schema": "zivo.verify_envelope.v1",
+                "schema": "zivo.verify_envelope",
                 "proof_uid": str(prow["proof_uid"]),
                 "topic": str(prow["topic"]),
                 "title": str(prow["title"]),

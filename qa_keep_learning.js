@@ -184,7 +184,7 @@ const submit = q => `(() => {
   const c = await connect({ w: 1440, h: 1000, out: OUT });
   try {
     await c.viewport(1440, 1000, false, 1);
-    await c.load('light', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed-v1': '1' });
+    await c.load('light', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed': '1' });
     await c.ev(INSTALL);
 
     // 1) Start photosynthesis -> roadmap tracker + 3 prioritized chips appear.
@@ -282,7 +282,7 @@ const submit = q => `(() => {
       JSON.stringify(snap5));
 
     // 6) Greeting with >100 char reply and omitted followups -> NO Keep learning block!
-    await c.load('light', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed-v1': '1' });
+    await c.load('light', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed': '1' });
     await c.ev(INSTALL);
     await c.ev("window.__kl.mode = 'greeting'; true");
     await c.ev(submit('Hi, how are you?'));
@@ -299,7 +299,7 @@ const submit = q => `(() => {
 
     // 7) Dark 390 px mobile with expanded map -> fits cleanly, zero overflow.
     await c.viewport(390, 844, true, 2);
-    await c.load('dark', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed-v1': '1' });
+    await c.load('dark', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed': '1' });
     await c.ev(INSTALL);
     await c.ev(submit('photosynthesis'));
     await c.waitFor("state === 'idle' && !inflight && !!document.querySelector('#thread .lp-tracker')", 9000);

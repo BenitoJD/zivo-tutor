@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Learning-only chat v2 browser QA.
+/* Learning-only chat browser QA.
  * Mocks only POST /api/chat (no LLM calls needed); every /api/learning/* action
  * hits the real server + test database. Verifies the core lesson UI, real
  * action wiring, interactive diagram layer, accessibility modes and mobile fit. */
@@ -134,7 +134,7 @@ const submit = text => `(() => {
     try { await c.send('Network.setBypassServiceWorker', { bypass: true }); } catch (e) {}
     try { await c.send('Network.setCacheDisabled', { cacheDisabled: true }); } catch (e) {}
     await c.viewport(1440, 1000, false, 1);
-    const loaded = await c.load('light', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed-v1': '1' });
+    const loaded = await c.load('light', '', { 'zivo-voice': 'off', 'zivo-starter-dismissed': '1' });
     await c.ev(INSTALL);
     await c.ev(`sessionId = ${JSON.stringify(SID)}; if (typeof ZivoLearning !== 'undefined') { try { ZivoLearning.state = {}; } catch (e) {} } true`);
     const booted = await c.waitFor("!!(window.ZivoLearning && window.ZivoLearning.api && document.getElementById('zl-tools-btn') && document.getElementById('zl-composer-mode'))", 9000);

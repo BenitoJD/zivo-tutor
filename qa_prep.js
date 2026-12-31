@@ -70,7 +70,7 @@ print('{"clean":true}')
     await goto('/?page=today&qa=prep0');
     ok = await waitFor("document.body.dataset.page === 'today' && !!document.getElementById('todayStartSessionBtn')", 9000) && ok;
     await pause(900);
-    await ev("localStorage.setItem('zivo-theme', 'light'); localStorage.removeItem('zivo-mcq-coach'); localStorage.removeItem('zivo-mcq-coach-v1'); localStorage.removeItem('zivo-mcq-coach-v2')");
+    await ev("localStorage.setItem('zivo-theme', 'light'); Object.keys(localStorage).forEach(function(k){ if (k.indexOf('zivo-mcq-coach') === 0) localStorage.removeItem(k); })");
     const todayInfo = await ev("({ label: (document.getElementById('todayStartSessionBtn').querySelector('span') || document.getElementById('todayStartSessionBtn')).textContent, page: document.body.dataset.page, prep: typeof window.ZivoPrep, hasPreparePage: !!document.getElementById('pagePrepare'), navPrepare: !!document.querySelector('[data-page-link=\"prepare\"]'), pages: (window.ZivoPages && ZivoPages.pages) || [] })");
     check('Today keeps the MCQ CTA while the workspace no longer embeds or loads MCQ prep as a tool (no ZivoPrep, no page, no nav entry, no prep code)',
       ok && todayInfo.page === 'today' && todayInfo.prep === 'undefined' && /Start MCQs/.test(todayInfo.label) &&
@@ -468,7 +468,7 @@ print('{"clean":true}')
     const nextQ = await waitFor("!document.getElementById('prepFeedback') && !!document.getElementById('prepStem') && document.getElementById('prepStem').textContent !== " + JSON.stringify(stem0) + " && ZivoPrep.state().feedback === null", 7000);
     await pause(150);
     const stem1 = await ev("document.getElementById('prepStem').textContent");
-    const nextThread = await ev("({ key: ZivoMcqCoach.state().threadKey, msgs: ZivoMcqCoach.state().messages.length, rows: document.querySelectorAll('#coachThread .coach-msg').length, welcome: !!document.getElementById('coachWelcome'), ctxText: document.getElementById('coachContextText').textContent, threadText: document.getElementById('coachThread').textContent, stored: Object.keys((JSON.parse(localStorage.getItem('zivo-mcq-coach-v2') || '{}').threads) || {}) })");
+    const nextThread = await ev("({ key: ZivoMcqCoach.state().threadKey, msgs: ZivoMcqCoach.state().messages.length, rows: document.querySelectorAll('#coachThread .coach-msg').length, welcome: !!document.getElementById('coachWelcome'), ctxText: document.getElementById('coachContextText').textContent, threadText: document.getElementById('coachThread').textContent, stored: Object.keys((JSON.parse(localStorage.getItem('zivo-mcq-coach-threads') || '{}').threads) || {}) })");
     check('Advancing to Q.02 opens a fresh Ask Zivo thread with no Q.01 messages while Q.01 history stays stored for when that question returns',
       nextQ && nextThread.msgs === 0 && nextThread.rows === 0 && nextThread.welcome && /^Grounded in Q\.02 · /.test(nextThread.ctxText || '') &&
       !/Give me a hint, not the answer yet/i.test(nextThread.threadText || '') && nextThread.key && nextThread.stored.length >= 1 && nextThread.stored.indexOf(nextThread.key) < 0,
@@ -514,7 +514,7 @@ print('{"clean":true}')
     const resumeMeta = await ev("({ cards: [...document.querySelectorAll('#prepResumeList .prep-session-card')].map(x => x.textContent.replace(/\\s+/g, ' ').trim()), hasContinue: !!document.querySelector('#prepResumeList .prep-session-card button') })");
     check('After a full page reload at /mcq/ the active session is still there as a resume card with 2 answered',
       afterReload && resumeMeta.hasContinue && resumeMeta.cards.some(t => /2 answered/.test(t)), JSON.stringify({ afterReload, resumeMeta }));
-    const coachPersist = await ev("({ msgs: ZivoMcqCoach.state().messages.length, rows: document.querySelectorAll('#coachThread .coach-msg').length, welcome: !!document.getElementById('coachWelcome'), key: ZivoMcqCoach.state().threadKey, open: ZivoMcqCoach.state().open, ctxText: document.getElementById('coachContextText').textContent, coachDisplay: getComputedStyle(document.getElementById('mcqCoach')).display, stored: Object.keys((JSON.parse(localStorage.getItem('zivo-mcq-coach-v2') || '{}').threads) || {}), sw: document.documentElement.scrollWidth, iw: innerWidth })");
+    const coachPersist = await ev("({ msgs: ZivoMcqCoach.state().messages.length, rows: document.querySelectorAll('#coachThread .coach-msg').length, welcome: !!document.getElementById('coachWelcome'), key: ZivoMcqCoach.state().threadKey, open: ZivoMcqCoach.state().open, ctxText: document.getElementById('coachContextText').textContent, coachDisplay: getComputedStyle(document.getElementById('mcqCoach')).display, stored: Object.keys((JSON.parse(localStorage.getItem('zivo-mcq-coach-threads') || '{}').threads) || {}), sw: document.documentElement.scrollWidth, iw: innerWidth })");
     check('After a full page reload the shelf keeps its own empty Ask Zivo thread, separate from the stored question chats beside the resume card',
       afterReload && coachPersist.msgs === 0 && coachPersist.rows === 0 && coachPersist.welcome && coachPersist.key === 'desk' &&
       coachPersist.open && coachPersist.coachDisplay === 'flex' && coachPersist.ctxText === 'Ask about the shelf or how this desk works' &&
@@ -783,7 +783,7 @@ with history_db._raw_connect('public') as conn:
         conn.execute("TRUNCATE TABLE prep_item_history, prep_session_items, prep_sessions, prep_reports RESTART IDENTITY CASCADE")
 print('responsive reset')
 `.trim());
-    await ev("try { localStorage.removeItem('zivo-mcq-coach'); localStorage.removeItem('zivo-mcq-coach-v1'); localStorage.removeItem('zivo-mcq-coach-v2'); } catch (e) {}");
+    await ev("try { Object.keys(localStorage).forEach(function(k){ if (k.indexOf('zivo-mcq-coach') === 0) localStorage.removeItem(k); }); } catch (e) {}");
     await c.viewport(1440, 900, false, 1);
     await goto('/mcq/?qa=responsive');
     const respReady = await waitFor("document.readyState === 'complete' && typeof ZivoPrep === 'object' && document.body.dataset.page === 'prepare' && !!document.getElementById('prepHome') && typeof ZivoMcqCoach === 'object'", 10000);

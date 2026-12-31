@@ -11,7 +11,7 @@ const VOICE_BASE = '/vendor/neutts/voices/';
 const MODEL_BYTES = 54083840 + 24452704;
 // Device-wide persistent cache (origin scoped, not account scoped). Model and voice
 // assets stay available across page reloads, sign-outs and account switches.
-const MODEL_CACHE = 'zivo-tts-model-v1';
+const MODEL_CACHE = 'zivo-tts-model';
 const VOICES = {
   arthur: { lang: 'en', said: 'People look, but no one ever finds it.' },
   nora: { lang: 'en', said: 'The cell is the basic unit of all living things, and all organisms are' },
@@ -50,7 +50,7 @@ async function pruneOldModelCaches() {
     if (typeof caches === 'undefined' || !caches || typeof caches.keys !== 'function') return;
     const names = await caches.keys();
     for (const name of names) {
-      if (name.indexOf('zivo-tts-model-') === 0 && name !== MODEL_CACHE) {
+      if (name.indexOf('zivo-tts-model') === 0 && name !== MODEL_CACHE) {
         try { await caches.delete(name); } catch (e) {}
       }
     }

@@ -3,7 +3,7 @@
 - Phase 1 security/leak/integrity fixes
 - Phase 2 llm_runtime, speech_adapters, verification_core (code, claim_citation, math_derivation)
 - Phase 3 proof_crypto, proof_service, Schema v29 verifiable proofs & /verify/<token>
-- Phase 4 MCP v2 & api_tokens scope parity
+- Phase 4 MCP & api_tokens scope parity
 """
 from __future__ import annotations
 
@@ -255,7 +255,7 @@ class Phase2ArchitectureTests(unittest.TestCase):
 
     def test_verification_core_schema_and_all_six_plugins(self):
         snap = verification_core.schema_snapshot()
-        self.assertEqual(snap["schema"], "zivo.verify.v2")
+        self.assertEqual(snap["schema"], "zivo.verify")
         domains = {d["domain"] for d in snap["domains"]}
         self.assertEqual(domains, {"code", "claim_citation", "math_derivation", "chart_data", "contract_policy", "agent_output"})
 

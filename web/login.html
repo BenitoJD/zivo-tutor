@@ -743,9 +743,14 @@ try {
 (function () {
   var q = new URLSearchParams(location.search);
   try {
-    ['zivo-offline-cache-v1', 'zivo-offline-cache-v2', 'zivo-offline-outbox-v1'].forEach(function (name) {
-      if (window.indexedDB) { try { indexedDB.deleteDatabase(name); } catch (e) {} }
-    });
+    if (window.indexedDB && typeof indexedDB.databases === 'function') {
+      indexedDB.databases().then(function (dbs) {
+        (dbs || []).forEach(function (db) {
+          var name = db && db.name;
+          if (name && name.indexOf('zivo-offline') === 0) { try { indexedDB.deleteDatabase(name); } catch (e) {} }
+        });
+      }).catch(function () {});
+    }
     var dead = [];
     for (var i = 0; i < localStorage.length; i++) {
       var k = localStorage.key(i);
@@ -755,7 +760,7 @@ try {
     if (window.caches && caches.keys) {
       caches.keys().then(function (names) {
         names.forEach(function (name) {
-          if (name.indexOf('zivo-shell-') === 0 || name === 'zivo-capture-v1') { try { caches.delete(name); } catch (e) {} }
+          if (name.indexOf('zivo-shell') === 0 || name.indexOf('zivo-capture') === 0) { try { caches.delete(name); } catch (e) {} }
         });
       }).catch(function () {});
     }

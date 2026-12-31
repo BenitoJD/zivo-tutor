@@ -4,7 +4,7 @@ Zivo separates durable human understanding from interchangeable AI generation ac
 
 ## 1. Multi-Domain "Check the AI" Verification (`verification_core/`)
 
-Unified verdict-first -> localize -> causal-reason -> repair contract (`zivo.verify.v2`) with deterministic non-LLM oracles and spoiler-safe projection:
+Unified verdict-first -> localize -> causal-reason -> repair contract (`zivo.verify`) with deterministic non-LLM oracles and spoiler-safe projection:
 
 | Domain | Unit | Curated Deck | Deterministic Oracle |
 |---|---|---:|---|

@@ -675,7 +675,7 @@ class GrowthRouteTests(GrowthDbBase):
 class GrowthAssetTests(unittest.TestCase):
     def test_login_page_keeps_existing_hooks_and_adds_access_form(self):
         login = (ROOT / 'web' / 'login.html').read_text(encoding='utf-8')
-        for needle in ('href="/auth/google"', 'Continue with Google', "'zivo-offline-cache-v2'",
+        for needle in ('href="/auth/google"', 'Continue with Google', "name.indexOf('zivo-offline') === 0",
                        'deleteDatabase(name)', "k.indexOf('zivo-offline') === 0", '/api/access-request',
                        'higher_limits', 'waitlist', 'URLSearchParams', '/auth/google?next='):
             self.assertIn(needle, login)
@@ -687,7 +687,7 @@ class GrowthAssetTests(unittest.TestCase):
         self.assertNotRegex(text, LONG_DASH_RE)
         for marker in ('zfg-starter', 'zfg-sample', 'zfg-quota-banner', 'zfg-usage-pill',
                        'api/account/usage', 'api/weekly_review/history', 'api/weekly_review/extras',
-                       'api/report/extras', 'api/review/snooze', 'zivo-starter-dismissed-v1',
+                       'api/report/extras', 'api/review/snooze', 'zivo-starter-dismissed',
                        'zfg-pacing-chip', 'recap_loose_end', 'sample lesson'):
             self.assertIn(marker, text)
         for name in ('feature_growth.py', 'growth_db.py', 'test_growth_features.py'):

@@ -345,19 +345,19 @@ class NativeEtaDagTests(unittest.TestCase):
                 conn.execute("TRUNCATE public.eta_job_dependencies, public.eta_jobs, public.eta_executions CASCADE")
 
         built_segments = [
-            {"i": 0, "chapter_index": 0, "chapter_title": "Intro", "text": "Seg 0", "voice": "v1", "lang": "en"},
-            {"i": 1, "chapter_index": 0, "chapter_title": "Intro", "text": "Seg 1", "voice": "v1", "lang": "en"},
-            {"i": 2, "chapter_index": 1, "chapter_title": "Deep", "text": "Seg 2", "voice": "v2", "lang": "en"},
+            {"i": 0, "chapter_index": 0, "chapter_title": "Intro", "text": "Seg 0", "voice": "arthur", "lang": "en"},
+            {"i": 1, "chapter_index": 0, "chapter_title": "Intro", "text": "Seg 1", "voice": "arthur", "lang": "en"},
+            {"i": 2, "chapter_index": 1, "chapter_title": "Deep", "text": "Seg 2", "voice": "nora", "lang": "en"},
         ]
         lesson_row = {
             "id": 9,
             "status": "pending",
             "language": "en",
-            "voice_a": "v1",
-            "voice_b": "v2",
+            "voice_a": "arthur",
+            "voice_b": "nora",
             "script": {"chapters": []},
             "segments": [
-                {"i": 0, "text": "Seg 0", "voice": "v1", "audio_b64": "cached0", "duration_sec": 1.5, "key": "k0", "timing": None},
+                {"i": 0, "text": "Seg 0", "voice": "arthur", "audio_b64": "cached0", "duration_sec": 1.5, "key": "k0", "timing": None},
             ],
         }
         updated_payload: dict = {}

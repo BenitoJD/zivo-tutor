@@ -39,8 +39,7 @@ MAX_REPORT_EXPIRY_DAYS = 90
 MAX_LINK_EXPIRY_DAYS = 365
 MAX_QUIZ_IMPORT_BYTES = 64 * 1024
 MAX_MCQ_QUIZ_IMPORT_BYTES = 2 * 1024 * 1024
-QUIZ_PACK_FORMAT = "zivo.quizpack.v1"
-QUIZ_PACK_VERSION = 1
+QUIZ_PACK_FORMAT = "zivo.quizpack"
 
 X_ROBOTS_TAG = "noindex, nofollow, noarchive"
 X_FRAME_OPTIONS_PUBLIC = "DENY"
@@ -682,7 +681,7 @@ def create_report_share(days: Any = 30, expires_days: Any = 30, goal_space_id: A
                     safe_snap = _json.loads(_json.dumps(report_snap, default=str))
                     snap_sha = _pc.sha256_hex(safe_snap)
                     jws_env, signing_kid = _pc.sign_jws({
-                        "schema": "zivo.report_share.v1",
+                        "schema": "zivo.report_share",
                         "days": day_count,
                         "snapshot_sha256": snap_sha,
                         "expires_at": exp.isoformat(),
@@ -1871,7 +1870,7 @@ def public_og_card(token: Any, *, now: Optional[datetime] = None) -> Optional[Di
 # Quiz pack export / import (no Pi calls)
 # ---------------------------------------------------------------------------
 def export_quiz_pack(pack_id: Any, user_schema: Optional[str] = None) -> Optional[Dict[str, Any]]:
-    """Export one saved quiz pack in the portable zivo.quizpack.v1 shape."""
+    """Export one saved quiz pack in the portable zivo.quizpack shape."""
     pid = _positive_int(pack_id, "pack_id")
     schema = _require_schema(user_schema)
     conn = open_tenant_readonly(schema)
@@ -1947,7 +1946,6 @@ def export_quiz_pack(pack_id: Any, user_schema: Optional[str] = None) -> Optiona
                 break
         out = {
             "format": QUIZ_PACK_FORMAT,
-            "version": QUIZ_PACK_VERSION,
             "title": _clean_line(pack.get("title") or "Quiz pack", 120) or "Quiz pack",
             "topic": pack_topic,
             "items": items,
@@ -2005,9 +2003,6 @@ def import_quiz_pack(data: Any) -> Dict[str, Any]:
     fmt = obj.get("format")
     if fmt is not None and str(fmt).strip() != QUIZ_PACK_FORMAT:
         raise ValueError("Unsupported quiz pack format.")
-    ver = obj.get("version")
-    if ver is not None and str(ver).strip() != str(QUIZ_PACK_VERSION):
-        raise ValueError("Unsupported quiz pack version.")
     item_cap = quiz_packs.MAX_MCQ_PACK_ITEMS if is_bulk else quiz_packs.MAX_PACK_ITEMS
     parsed = quiz_packs.parse_pack(
         obj, default_title="Imported quiz pack", default_topic="General",

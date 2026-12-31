@@ -80,20 +80,20 @@ class SecurityHardeningUnitTests(unittest.TestCase):
     def test_offline_shell_is_removed_and_legacy_cache_is_cleared(self):
         root = Path(__file__).resolve().parent
         html = (root / 'web' / 'index.html').read_text(encoding='utf-8')
-        for needle in ('zivo-offline-cache-v2', 'clearOfflineCache', 'zivo-legacy-offline-cleaned'):
+        for needle in ('zivo-offline', 'clearOfflineCache', 'zivo-legacy-offline-cleaned'):
             self.assertIn(needle, html, needle)
         for retired in ('offlineScopedKey', 'zivo-offline-workspace', 'zivo-offline-ready',
                         'offlineAuthReady', 'offlineBanner', 'installOfflineFetchCache'):
             self.assertNotIn(retired, html, retired)
         self.assertIn('clearOfflineCache().then(function () { location.href = \'/api/auth/logout\'; }', html)
-        self.assertIn("'zivo-offline-cache-v2'", html)
+        self.assertIn("name.indexOf('zivo-offline') === 0", html)
         sw_retire = tutor_app.SW_RETIRE_SCRIPT
         self.assertIn('registration.unregister()', sw_retire)
         self.assertIn('caches.delete(name)', sw_retire)
         self.assertNotIn('Zivo is offline', sw_retire)
         self.assertFalse((root / 'web' / 'sw.js').exists())
         login = (root / 'web' / 'login.html').read_text(encoding='utf-8')
-        self.assertIn("'zivo-offline-cache-v2'", login)
+        self.assertIn("name.indexOf('zivo-offline') === 0", login)
         self.assertIn('deleteDatabase(name)', login)
         self.assertIn("k.indexOf('zivo-offline') === 0", login)
 

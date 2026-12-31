@@ -91,7 +91,7 @@ print(json.dumps({'slug': slug, 'title': title, 'topic_id': tid, 'item_ids': ids
 
     await send('Page.navigate', { url: c.APP + '/mcq/?qa=threads' });
     await pause(900);
-    await ev("try{localStorage.removeItem('zivo-mcq-coach-v1');localStorage.removeItem('zivo-mcq-coach-v2');localStorage.setItem('zivo-mcq-coach','open');localStorage.setItem('zivo-theme','light');}catch(e){}");
+    await ev("try{Object.keys(localStorage).forEach(function(k){if(k.indexOf('zivo-mcq-coach')===0)localStorage.removeItem(k);});localStorage.setItem('zivo-mcq-coach','open');localStorage.setItem('zivo-theme','light');}catch(e){}");
     await send('Page.navigate', { url: c.APP + '/mcq/?qa=threads' });
     await pause(1000);
     const ready = await waitFor("document.readyState === 'complete' && typeof ZivoPrep === 'object' && !!document.getElementById('prepHome') && typeof ZivoMcqCoach === 'object'", 12000);
@@ -125,7 +125,7 @@ print(json.dumps({'slug': slug, 'title': title, 'topic_id': tid, 'item_ids': ids
     await ev("(() => { const i = document.getElementById('coachInput'); i.value = 'Q1 isolation check alpha'; i.dispatchEvent(new Event('input', { bubbles: true })); document.getElementById('coachForm').requestSubmit(); return true; })()");
     const q1done = await waitFor("!ZivoMcqCoach.state().pending && ZivoMcqCoach.state().messages.length >= 2 && !!document.querySelector('#coachThread .coach-bot-body')", 45000);
     await pause(250);
-    const q1after = await ev("({ msgs: ZivoMcqCoach.state().messages.length, key: ZivoMcqCoach.state().threadKey, stored: JSON.parse(localStorage.getItem('zivo-mcq-coach-v2') || '{}') })");
+    const q1after = await ev("({ msgs: ZivoMcqCoach.state().messages.length, key: ZivoMcqCoach.state().threadKey, stored: JSON.parse(localStorage.getItem('zivo-mcq-coach-threads') || '{}') })");
     const q1storedKeys = Object.keys((q1after.stored || {}).threads || {});
     check('Q.01 chat saves under its own question thread',
       q1done && q1after.msgs === 2 && q1storedKeys.indexOf('q:item:' + info1.item) >= 0 &&
@@ -137,7 +137,7 @@ print(json.dumps({'slug': slug, 'title': title, 'topic_id': tid, 'item_ids': ids
     await ev("document.getElementById('prepNextBtn').click()");
     const q2 = await waitFor("!!document.getElementById('prepStem') && document.getElementById('prepStem').textContent !== " + JSON.stringify(info1.stem) + " && ZivoPrep.state().current && ZivoPrep.state().current.ord === 1 && ZivoMcqCoach.state().context && ZivoMcqCoach.state().context.qno === '02'", 10000);
     await pause(250);
-    const info2 = await ev("({ qno: (document.getElementById('prepQNo') || {}).textContent, ctx: ZivoMcqCoach.state().context, threadKey: ZivoMcqCoach.state().threadKey, msgs: ZivoMcqCoach.state().messages.length, rows: document.querySelectorAll('#coachThread .coach-msg').length, welcome: !!document.getElementById('coachWelcome'), threadText: document.getElementById('coachThread').textContent, item: ZivoPrep.state().current.item_id, stored: JSON.parse(localStorage.getItem('zivo-mcq-coach-v2') || '{}') })");
+    const info2 = await ev("({ qno: (document.getElementById('prepQNo') || {}).textContent, ctx: ZivoMcqCoach.state().context, threadKey: ZivoMcqCoach.state().threadKey, msgs: ZivoMcqCoach.state().messages.length, rows: document.querySelectorAll('#coachThread .coach-msg').length, welcome: !!document.getElementById('coachWelcome'), threadText: document.getElementById('coachThread').textContent, item: ZivoPrep.state().current.item_id, stored: JSON.parse(localStorage.getItem('zivo-mcq-coach-threads') || '{}') })");
     const info2Keys = Object.keys((info2.stored || {}).threads || {});
     check('Moving to Q.02 opens a new empty thread with no Q.01 message while Q.01 history stays stored',
       answered1 && q2 && info2.ctx.qno === '02' && info2.msgs === 0 && info2.rows === 0 && info2.welcome &&
@@ -158,7 +158,7 @@ print(json.dumps({'slug': slug, 'title': title, 'topic_id': tid, 'item_ids': ids
         msgs: s.messages.length, key: s.threadKey, req: req,
         threadHasQ1: /Q1 isolation check alpha/.test(threadText),
         threadHasQ2: /Q2 isolation check beta/.test(threadText),
-        storedKeys: Object.keys((JSON.parse(localStorage.getItem('zivo-mcq-coach-v2') || '{}').threads) || {})
+        storedKeys: Object.keys((JSON.parse(localStorage.getItem('zivo-mcq-coach-threads') || '{}').threads) || {})
       };
     })()`);
     const reqRaw = JSON.stringify(q2after.req || {});
@@ -173,7 +173,7 @@ print(json.dumps({'slug': slug, 'title': title, 'topic_id': tid, 'item_ids': ids
     await ev("document.getElementById('prepTopicChip').click()");
     const shelf = await waitFor("!ZivoPrep.state().roomOpen && !!document.getElementById('prepHome') && ZivoMcqCoach.state().threadKey === 'desk'", 9000);
     await pause(300);
-    const shelfInfo = await ev("({ key: ZivoMcqCoach.state().threadKey, msgs: ZivoMcqCoach.state().messages.length, welcome: !!document.getElementById('coachWelcome'), ctx: ZivoMcqCoach.state().context, storedKeys: Object.keys((JSON.parse(localStorage.getItem('zivo-mcq-coach-v2') || '{}').threads) || {}) })");
+    const shelfInfo = await ev("({ key: ZivoMcqCoach.state().threadKey, msgs: ZivoMcqCoach.state().messages.length, welcome: !!document.getElementById('coachWelcome'), ctx: ZivoMcqCoach.state().context, storedKeys: Object.keys((JSON.parse(localStorage.getItem('zivo-mcq-coach-threads') || '{}').threads) || {}) })");
     check('Leaving to the shelf switches to the empty desk thread and keeps both question threads stored',
       shelf && shelfInfo.key === 'desk' && shelfInfo.msgs === 0 && shelfInfo.welcome && shelfInfo.ctx && shelfInfo.ctx.active === false &&
       shelfInfo.storedKeys.indexOf('q:item:' + info1.item) >= 0 && shelfInfo.storedKeys.indexOf('q:item:' + info2.item) >= 0,
@@ -194,21 +194,18 @@ print(json.dumps({'slug': slug, 'title': title, 'topic_id': tid, 'item_ids': ids
 
     await ev("document.getElementById('coachNewBtn').click()");
     await pause(300);
-    const afterNew = await ev("({ msgs: ZivoMcqCoach.state().messages.length, rows: document.querySelectorAll('#coachThread .coach-msg').length, welcome: !!document.getElementById('coachWelcome'), storedKeys: Object.keys((JSON.parse(localStorage.getItem('zivo-mcq-coach-v2') || '{}').threads) || {}) })");
+    const afterNew = await ev("({ msgs: ZivoMcqCoach.state().messages.length, rows: document.querySelectorAll('#coachThread .coach-msg').length, welcome: !!document.getElementById('coachWelcome'), storedKeys: Object.keys((JSON.parse(localStorage.getItem('zivo-mcq-coach-threads') || '{}').threads) || {}) })");
     check('New clears only the current Q.02 thread while Q.01 history stays stored',
       afterNew.msgs === 0 && afterNew.rows === 0 && afterNew.welcome &&
       afterNew.storedKeys.indexOf('q:item:' + info2.item) < 0 && afterNew.storedKeys.indexOf('q:item:' + info1.item) >= 0,
       afterNew);
 
-    // Legacy v1 chat migrates only to the question open at the time, not to the shelf.
-    await ev("(() => { localStorage.removeItem('zivo-mcq-coach-v2'); localStorage.setItem('zivo-mcq-coach-v1', JSON.stringify({ v: 1, messages: [{ role: 'user', content: 'Legacy open-question message', ctx: 'Q.02 · topic' }, { role: 'assistant', content: 'Legacy reply' }] })); return true; })()");
-    await send('Page.reload');
-    await pause(1000);
-    await waitFor("document.readyState === 'complete' && typeof ZivoMcqCoach === 'object' && !!document.getElementById('prepHome')", 12000);
-    await pause(300);
-    const migrated = await ev("({ legacy: localStorage.getItem('zivo-mcq-coach-v1'), v2: localStorage.getItem('zivo-mcq-coach-v2'), msgs: ZivoMcqCoach.state().messages.length, key: ZivoMcqCoach.state().threadKey })");
-    check('Legacy single-thread v1 chat is discarded on the shelf instead of leaking into the desk or question threads',
-      migrated.legacy === null && migrated.v2 === null && migrated.msgs === 0 && migrated.key === 'desk', migrated);
+    // All chat threads live under one unversioned store key; no parallel store key is written.
+    const storeAudit = await ev("(() => { const store = JSON.parse(localStorage.getItem('zivo-mcq-coach-threads') || '{}'); return { storedKeys: Object.keys(store.threads || {}), localKeys: Object.keys(localStorage).filter(function (k) { return k.indexOf('zivo-mcq-coach') === 0; }).sort() }; })()");
+    check('Chat threads persist under one unversioned store key with no parallel store key',
+      storeAudit.storedKeys.indexOf('q:item:' + info1.item) >= 0 &&
+      storeAudit.localKeys.every(function (k) { return k === 'zivo-mcq-coach' || k === 'zivo-mcq-coach-threads'; }),
+      storeAudit);
 
     const errs = errors.concat(consoleErrors).filter(x => !/favicon|ResizeObserver/.test(x));
     check('Zero browser console errors during the per-question thread flow', errs.length === 0, errs.slice(0, 5));

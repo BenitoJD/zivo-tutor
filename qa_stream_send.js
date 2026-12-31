@@ -33,7 +33,7 @@ const FINAL_PAYLOAD = {
     await c.send('Network.setBypassServiceWorker', { bypass: true }).catch(() => {});
     await c.send('Network.setCacheDisabled', { cacheDisabled: true }).catch(() => {});
     await c.viewport(1440, 900, false, 1);
-    await c.load('light', '', { 'zivo-starter-dismissed-v1': '1', 'zivo-speak-replies': '0' });
+    await c.load('light', '', { 'zivo-starter-dismissed': '1', 'zivo-speak-replies': '0' });
     const ready = await c.waitFor('typeof window.ZivoStudyChat === "object" && document.body.dataset.zsBuilt === "1" && typeof window.ZivoRich === "object" && typeof window.ZivoEta === "object"', 12000);
     await sleep(600);
     check('shell and rich renderer are ready', ready);
@@ -95,7 +95,7 @@ const FINAL_PAYLOAD = {
       streamFinished && s3.row && !s3.streaming && s3.strongs.join('|') === 'blue light|blue' && /Sunlight scatters as blue light more strongly than red/.test(s3.text), JSON.stringify(s3));
 
     // Reload page for clean Send-while-speaking checks.
-    await c.load('light', '', { 'zivo-starter-dismissed-v1': '1', 'zivo-speak-replies': '0' });
+    await c.load('light', '', { 'zivo-starter-dismissed': '1', 'zivo-speak-replies': '0' });
     const ready2 = await c.waitFor('typeof window.ZivoStudyChat === "object" && document.body.dataset.zsBuilt === "1"', 10000);
     await sleep(500);
 

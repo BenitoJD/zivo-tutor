@@ -34,8 +34,8 @@ class AlignWordsTests(unittest.TestCase):
         timing = speech_timing.align_words(text, asr_words(text.split(), starts), 6.0,
                                            speed=1.0, voice='arthur', lang='en-us')
         self.assertIsNotNone(timing)
-        self.assertEqual(timing['schema'], 'zivo.speech.v1')
-        self.assertEqual(timing['version'], 1)
+        self.assertEqual(timing['schema'], 'zivo.speech')
+        self.assertNotIn('version', timing)
         self.assertEqual(timing['duration'], 6.0)
         self.assertEqual([w['text'] for w in timing['words']], text.split())
         self.assertEqual([w['start'] for w in timing['words']], starts)
@@ -166,7 +166,7 @@ class CacheTimingIntegrationTests(unittest.TestCase):
             key = tts_cache.cache_key('Hello world.', 1.0, voice='arthur')
             wav = wav_b64(0.5)
             self.assertTrue(tts_cache.put_cached(key, wav, text='Hello world.', speed=1.0, duration=0.5, voice='arthur'))
-            timing = {'schema': 'zivo.speech.v1', 'duration': 0.5, 'words': []}
+            timing = {'schema': 'zivo.speech', 'duration': 0.5, 'words': []}
             self.assertTrue(tts_cache.update_cached_timing(key, timing))
             got = tts_cache.get_cached(key)
             self.assertEqual(got['speech_timing'], timing)
@@ -175,7 +175,7 @@ class CacheTimingIntegrationTests(unittest.TestCase):
     def test_synthesize_cached_returns_and_reuses_aligned_timing(self):
         import tutor_app
         import tts_cache
-        timing = {'schema': 'zivo.speech.v1', 'duration': 1.2, 'words': [], 'segments': []}
+        timing = {'schema': 'zivo.speech', 'duration': 1.2, 'words': [], 'segments': []}
         wav = wav_b64(1.2)
         with tempfile.TemporaryDirectory() as td, \
              mock.patch.dict(os.environ, {'ZIVO_TTS_CACHE': '1', 'ZIVO_TTS_CACHE_DIR': td}), \
@@ -201,7 +201,7 @@ class CacheTimingIntegrationTests(unittest.TestCase):
     def test_cached_wav_without_timing_is_upgraded_on_replay(self):
         import tutor_app
         import tts_cache
-        timing = {'schema': 'zivo.speech.v1', 'duration': 1.2, 'words': []}
+        timing = {'schema': 'zivo.speech', 'duration': 1.2, 'words': []}
         wav = wav_b64(1.2)
         with tempfile.TemporaryDirectory() as td, \
              mock.patch.dict(os.environ, {'ZIVO_TTS_CACHE': '1', 'ZIVO_TTS_CACHE_DIR': td}), \

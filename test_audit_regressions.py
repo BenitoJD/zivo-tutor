@@ -197,7 +197,7 @@ class BackupKitRegressionTests(unittest.TestCase):
                 info = tarfile.TarInfo(name)
                 info.size = len(data)
                 tf.addfile(info, io.BytesIO(data))
-            add("manifest.json", json.dumps({"format": "zivo-backup-v1", "files": {"database.json": {"bytes": "oops", "sha256": "x"}}}).encode())
+            add("manifest.json", json.dumps({"format": "zivo-backup", "files": {"database.json": {"bytes": "oops", "sha256": "x"}}}).encode())
             add("database.json", b"{}")
         with tempfile.NamedTemporaryFile(suffix=".zivo.tar.gz", delete=False) as fp:
             fp.write(buf.getvalue())

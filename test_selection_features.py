@@ -199,7 +199,7 @@ class SelectionPureTests(unittest.TestCase):
                          selection_actions.cache_key({'action': 'explain', 'quote': ' ' + QUOTE + ' '}, 'ctx', 'p/m'))
         self.assertNotEqual(selection_actions.cache_key({'action': 'explain', 'quote': QUOTE}, 'ctx-a', 'p/m'),
                             selection_actions.cache_key({'action': 'explain', 'quote': QUOTE}, 'ctx-b', 'p/m'))
-        self.assertTrue(selection_actions.cache_key({'action': 'explain', 'quote': QUOTE}, 'ctx', 'p/m').startswith('sel:selection-v1:'))
+        self.assertTrue(selection_actions.cache_key({'action': 'explain', 'quote': QUOTE}, 'ctx', 'p/m').startswith('sel:selection:'))
 
 
 class SelectionDbBase(unittest.TestCase):
@@ -367,7 +367,7 @@ class SelectionActionApiTests(SelectionDbBase):
         with history_db._connect() as conn:
             keys = [r['cache_key'] for r in conn.execute('SELECT cache_key FROM answer_cache').fetchall()]
             self.assertEqual(len(keys), 1)
-            self.assertTrue(keys[0].startswith('sel:selection-v1:'))
+            self.assertTrue(keys[0].startswith('sel:selection:'))
 
     def test_inline_translate_define_errors_quota_and_unavailable(self):
         sid = 'sel-act-errors'
