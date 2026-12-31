@@ -68,6 +68,8 @@ class CatalogSupplyTests(unittest.TestCase):
             "ZIVO_CATALOG_REFILL_RETRY_SEC",
             "ZIVO_CATALOG_WORDS_PER_MCQ",
             "ZIVO_CATALOG_NEWS",
+            "ZIVO_CATALOG_COVERAGE",
+            "ZIVO_CATALOG_COVERAGE_ANGLES",
         )}
         tenant.activate("public", None)
         history_db.init_db()
@@ -103,6 +105,8 @@ class CatalogSupplyTests(unittest.TestCase):
         os.environ["ZIVO_CATALOG_REFILL_COOLDOWN_SEC"] = "3600"
         os.environ["ZIVO_CATALOG_REFILL_RETRY_SEC"] = "2"
         os.environ["ZIVO_CATALOG_WORDS_PER_MCQ"] = "40"
+        os.environ["ZIVO_CATALOG_COVERAGE"] = "0"
+        os.environ["ZIVO_CATALOG_COVERAGE_ANGLES"] = "1"
         self.slug = "qa-supply-" + uuid.uuid4().hex[:10]
         self.topic_ids = []
         self.session_ids = []

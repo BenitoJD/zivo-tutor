@@ -154,6 +154,7 @@
     var pl = data.planner || {};
     var bits = [];
     if (p.topics) bits.push(num(p.at_target) + ' of ' + num(p.topics) + ' topics at target');
+    if (p.points_total) bits.push(num(p.points_covered || 0) + ' of ' + num(p.points_total) + ' source points covered');
     bits.push(num(p.approved_single_best || 0) + ' single-best approved');
     bits.push(num(q.active || 0) + ' active tasks');
     bits.push(num(t.saved_24h || 0) + ' saved in 24h');
@@ -188,9 +189,11 @@
       'single-best ' + num(items.approved_single_best) + ' | quarantined ' + num(items.quarantined) + ' | retired ' + num(items.retired));
 
     var coverageVal = document.createDocumentFragment();
-    append(coverageVal, document.createTextNode(pct(p.pct)), el('small', '', ' / ' + num(p.goal_all || 0)));
+    append(coverageVal, document.createTextNode(pct(p.pct)), el('small', '', p.points_total ? ' / ' + num(p.points_total) + ' points' : ' / ' + num(p.goal_all || 0)));
     kpi('Catalog coverage', coverageVal,
-      num(p.approved_single_best || 0) + ' single-best items toward ' + num(p.goal_all || 0) + ' target (' + num(p.target_per_topic || 0) + ' per topic)',
+      p.points_total
+        ? num(p.points_covered || 0) + ' of ' + num(p.points_total) + ' source points covered | ' + num(p.approved_single_best || 0) + ' single-best items'
+        : num(p.approved_single_best || 0) + ' single-best items toward ' + num(p.goal_all || 0) + ' target (' + num(p.target_per_topic || 0) + ' per topic)',
       p.pct, p.pct < 40 ? 'is-amber' : '');
 
     var topicVal = document.createDocumentFragment();
@@ -253,7 +256,10 @@
     append(head1, el('h3', '', 'Coverage target'), el('span', 'adm-muted', 'single-best pool'));
     card1.appendChild(head1);
     var row = el('div', 'adm-progress-row');
-    append(row, el('b', '', pct(p.pct)), el('span', 'adm-muted', num(p.approved_single_best || 0) + ' / ' + num(p.goal_all || 0) + ' single-best'));
+    append(row, el('b', '', pct(p.pct)), el('span', 'adm-muted',
+      p.points_total
+        ? num(p.points_covered || 0) + ' / ' + num(p.points_total) + ' source points (' + num(p.coverage_angles || 1) + 'x perspectives)'
+        : num(p.approved_single_best || 0) + ' / ' + num(p.goal_all || 0) + ' single-best'));
     card1.appendChild(row);
     var bar = el('div', 'adm-big-progress');
     var fill = el('i');
@@ -261,8 +267,11 @@
     bar.appendChild(fill);
     card1.appendChild(bar);
     append(card1, el('p', 'adm-progress-caption',
-      'Target is ' + num(p.target_per_topic || 0) + ' single-best items per active topic. Cookable goal (excluding topics without a source) is ' +
-      pct(p.cookable_pct) + ' of ' + num(p.goal_cookable || 0) + '.'));
+      p.points_total
+        ? 'Exhaustive coverage: every source point of every active topic gets exam-style questions from linked exam paper formats. Remaining cookable units: ' +
+          num(p.remaining_items_cookable || 0) + ' questions.'
+        : 'Target is ' + num(p.target_per_topic || 0) + ' single-best items per active topic. Cookable goal (excluding topics without a source) is ' +
+          pct(p.cookable_pct) + ' of ' + num(p.goal_cookable || 0) + '.'));
 
     var facts1 = el('div', 'adm-facts');
     append(facts1,
@@ -343,7 +352,7 @@
       if (hay.indexOf(query) < 0) return false;
     }
     if (!filter || filter === 'all') return true;
-    if (filter === 'open') return topic.approved < topic.target;
+    if (filter === 'open') return topic.state !== 'complete';
     if (filter === 'blocked') return topic.state === 'no_source' || topic.state === 'waiting_source';
     if (filter === 'failed') return topic.state === 'failed';
     if (filter === 'no_progress') return topic.state === 'no_progress';
@@ -368,7 +377,12 @@
       var tdCoverage = el('td');
       var prog = el('div', 'adm-topic-progress');
       var label = el('div', 'adm-progress-label');
-      append(label, el('b', '', num(topic.approved) + ' / ' + num(topic.target)), el('span', '', topic.gap ? num(topic.gap) + ' left' : 'full'));
+      if (topic.points_total) {
+        append(label, el('b', '', num(topic.points_covered) + ' / ' + num(topic.points_total) + ' points'),
+          el('span', '', topic.gap ? num(topic.gap) + ' items left' : 'full'));
+      } else {
+        append(label, el('b', '', num(topic.approved) + ' / ' + num(topic.target)), el('span', '', topic.gap ? num(topic.gap) + ' left' : 'full'));
+      }
       append(prog, label, miniBar(topic.pct, topic.pct >= 100 ? '' : (topic.pct < 50 ? 'is-clay' : 'is-amber')));
       tdCoverage.appendChild(prog);
       tr.appendChild(tdCoverage);
@@ -405,8 +419,12 @@
       tbody.appendChild(tr);
     });
     if (!shown) emptyRow(tbody, 6, 'No topics match these filters.');
-    $('topicsCount').textContent = 'Showing ' + shown + ' of ' + topics.length + ' active topics. Topics need ' +
-      num((data.progress || {}).target_per_topic || 0) + ' single-best items each.';
+    var progressNow = data.progress || {};
+    $('topicsCount').textContent = progressNow.points_total
+      ? 'Showing ' + shown + ' of ' + topics.length + ' active topics. Every source point is covered end to end (' +
+        num(progressNow.coverage_angles || 1) + 'x perspectives).'
+      : 'Showing ' + shown + ' of ' + topics.length + ' active topics. Topics need ' +
+        num(progressNow.target_per_topic || 0) + ' single-best items each.';
     $('topicsSummary').textContent = 'Active catalog topics ordered by lowest progress first. ' +
       num((data.progress || {}).below_target || 0) + ' below target, ' + num((data.progress || {}).cooking || 0) + ' cooking now.';
   }

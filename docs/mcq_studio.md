@@ -78,6 +78,51 @@ items with a 2 MB import cap when the `bulk` marker or `exam_profile` field is p
   `ZIVO_MCQ_THINKING` default medium.
 - Feature flag: `ZIVO_MCQ_BULK` (default on; set `0` to return 404 `feature_disabled`).
 
+## Exhaustive topic coverage
+
+The supply plane covers every testable source point of a topic end to end, from
+different exam-paper perspectives, instead of stopping at a fixed item count:
+
+- `mcq_coverage.py` splits each active source document into deterministic,
+  verbatim, atomic points (stable `point_key`, stable order, exact offsets).
+  `catalog.source_points` stores them per document and `catalog.item_points`
+  links every published item to the point(s) it covers. `source_docs.points_checksum`
+  tracks whether a document's point ledger is current, and deactivated documents
+  deactivate their points without deleting the published question history.
+- `catalog_supply.plan_refills` computes coverage per topic (`points_covered`
+  out of `points_total` at `ZIVO_CATALOG_COVERAGE_ANGLES`, default 1) and keeps
+  enqueueing refill tasks until every point reaches the requested number of
+  perspectives. `ZIVO_CATALOG_COVERAGE=0` restores the fixed per-topic target
+  behavior; default is exhaustive coverage on.
+- Each refill picks the uncovered points of one source document, chooses the
+  exam profile by rotating through the exams linked to the topic's subject
+  (`catalog.exam_subjects` to `exam_profiles` mapping in `EXAM_PROFILE_MAP`),
+  and asks the writer for exactly one question per point in that exam's format
+  mix (statement sets, match lists, assertion-reason, sequence, case, numerical,
+  data and so on). A second or higher coverage angle avoids repeating a format
+  already used for the same point.
+- Coverage prompts list each point with a local `point_id`, its assigned format,
+  cognitive level and difficulty. `mcq_studio.parse_chunk_reply` validates that
+  every returned item names its point (or is unambiguously inferred from the
+  quote), quotes the complete point text, does not repeat a point, and keeps the
+  assigned format or falls back to `single_best` when a source point cannot
+  support the assigned format.
+- Published items keep their real format in `catalog.items.format` and their
+  point link. The Prep desk serves all enabled single-best-answer formats and
+  four- or five-option items (banking profiles), including answer grading;
+  public explainer pages render every option (A to E). Migration `p0034` adds
+  the coverage tables and widens item answer indexes; tenant migration `t0032`
+  widens `prep_session_items` indexes for five-option items.
+- The owner admin console and `/api/prep/health` expose per-topic
+  `points_total`, `points_covered`, `coverage_pct` and point-level remaining
+  work alongside the existing target and item metrics.
+
+Knobs: `ZIVO_CATALOG_COVERAGE` (default on), `ZIVO_CATALOG_COVERAGE_ANGLES`
+(default 1, up to 5) and `ZIVO_CATALOG_REFILL_BATCH` (points per Pi call, up to
+12). Tests: `test_mcq_coverage.py` covers extraction, perspective assignment,
+prompt/parse validation, exhaustive completion, partial resume, exam-style
+rotation, five-option banking items and statement-format serving.
+
 ## Prep supply plane (durable refill)
 
 The Prep desk reads shared questions from the global `catalog` schema. Background
@@ -90,12 +135,14 @@ refills are a durable queue, not an in-request operation:
 2. `ops_tick` claims due tasks with `FOR UPDATE SKIP LOCKED`, submits one native ETA IO
    job (`zivo.catalog.refill`) per task, and reconciles abandoned submitted/running
    tasks against `public.eta_jobs` so crashed workers recover through retries.
-3. `catalog_supply.handle_refill_task` runs on `zivo-worker-io`. It resolves the target
-   topic, picks the least-used chunk from `catalog.source_docs`, authors `single_best`
-   questions with the existing Pi MCQ writer (`tutor_harness.run_mcq_chunk`), validates
-   grounding/format/quality through `mcq_studio.parse_chunk_reply`, skips near-duplicates
-   against existing catalog items, and inserts approved items atomically with a
-   fingerprint unique constraint.
+3. `catalog_supply.handle_refill_task` runs on `zivo-worker-io`. In exhaustive
+   coverage mode it resolves the target topic, syncs source points, picks uncovered
+   points and the next linked exam profile, authors one exam-style question per
+   point with the existing Pi MCQ writer (`tutor_harness.run_mcq_chunk`), validates
+   grounding/format/quality/point coverage through `mcq_studio.parse_chunk_reply`,
+   skips near-duplicates against existing catalog items, and inserts approved items
+   plus point links atomically with a fingerprint unique constraint. With
+   `ZIVO_CATALOG_COVERAGE=0` it keeps the legacy least-used-chunk `single_best` path.
 4. Publishing takes a per-topic PostgreSQL advisory lock and rechecks exact and near
    duplicates against current catalog rows inside the transaction, so concurrent tasks
    cannot publish twins. A re-entrant handler invocation returns without calling Pi

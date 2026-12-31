@@ -72,7 +72,8 @@ class CatalogNewsTests(unittest.TestCase):
         cls._env_backup = {k: os.environ.get(k) for k in (
             "ZIVO_CATALOG_AGENT", "ZIVO_CATALOG_NEWS", "ZIVO_CATALOG_NEWS_TODAY",
             "ZIVO_CATALOG_NEWS_MAX_DOCS", "ZIVO_CATALOG_NEWS_RETRY_COOLDOWN_SEC",
-            "ZIVO_CATALOG_REFILL_RETRY_SEC",
+            "ZIVO_CATALOG_REFILL_RETRY_SEC", "ZIVO_CATALOG_COVERAGE",
+            "ZIVO_CATALOG_COVERAGE_ANGLES", "ZIVO_CATALOG_REFILL_BATCH",
         )}
         tenant.activate("public", None)
         history_db.init_db()
@@ -93,6 +94,8 @@ class CatalogNewsTests(unittest.TestCase):
         os.environ["ZIVO_CATALOG_REFILL_RETRY_SEC"] = "2"
         os.environ.pop("ZIVO_CATALOG_NEWS_TODAY", None)
         os.environ["ZIVO_CATALOG_NEWS_MAX_DOCS"] = "4"
+        os.environ["ZIVO_CATALOG_COVERAGE"] = "0"
+        os.environ["ZIVO_CATALOG_COVERAGE_ANGLES"] = "1"
         self.slug = "qa-news-" + uuid.uuid4().hex[:10]
         with history_db._raw_connect("public") as conn:
             with conn.transaction():
@@ -117,7 +120,8 @@ class CatalogNewsTests(unittest.TestCase):
                 conn.execute("DELETE FROM catalog.items WHERE topic_id = %s", (self.topic_id,))
                 conn.execute("DELETE FROM catalog.source_docs WHERE topic_id = %s", (self.topic_id,))
                 conn.execute("DELETE FROM catalog.topics WHERE id = %s", (self.topic_id,))
-        for key in ("ZIVO_CATALOG_NEWS_TODAY", "ZIVO_CATALOG_NEWS_MAX_DOCS", "ZIVO_CATALOG_NEWS_RETRY_COOLDOWN_SEC"):
+        for key in ("ZIVO_CATALOG_NEWS_TODAY", "ZIVO_CATALOG_NEWS_MAX_DOCS", "ZIVO_CATALOG_NEWS_RETRY_COOLDOWN_SEC",
+                    "ZIVO_CATALOG_COVERAGE", "ZIVO_CATALOG_COVERAGE_ANGLES", "ZIVO_CATALOG_REFILL_BATCH"):
             os.environ.pop(key, None)
         os.environ["ZIVO_CATALOG_AGENT"] = "0"
         os.environ["ZIVO_CATALOG_NEWS"] = "0"
@@ -413,6 +417,73 @@ class CatalogNewsTests(unittest.TestCase):
                 with conn.transaction():
                     conn.execute("DELETE FROM catalog.agent_tasks WHERE id = %s", (task_id,))
                     conn.execute("DELETE FROM catalog.items WHERE topic_id = %s", (self.topic_id,))
+
+    def test_current_affairs_coverage_refill_links_points_and_as_of_date(self):
+        import re
+
+        os.environ["ZIVO_CATALOG_COVERAGE"] = "1"
+        os.environ["ZIVO_CATALOG_REFILL_BATCH"] = "12"
+        self._mock_web(articles=[
+            ("https://www.thehindu.com/news/national/article123456.ece", "Cabinet approves renewable energy scheme", ARTICLE_TEXT),
+        ])
+        result = catalog_news.refresh_current_affairs(today="2026-12-31")
+        self.assertTrue(result["ok"], result)
+
+        def coverage_reply(prompt, **kwargs):
+            items = []
+            for match in re.finditer(
+                r"point_id=(\S+) \| format=(\S+) \| cognitive=(\S+) \| difficulty=(\S+) \| TEXT: (.+)",
+                prompt,
+            ):
+                pid, _fmt, cog, diff, text = match.groups()
+                text = text.strip()
+                items.append({
+                    "point_id": pid,
+                    "question": "Which option states the source point: %s" % text,
+                    "options": [text, "A different unsupported claim.", "Another unrelated claim.", "A made-up detail."],
+                    "answer": 0,
+                    "explanation": "The article states this point directly; the other options are not supported and are incorrect.",
+                    "topic": "Daily Current Affairs",
+                    "difficulty": diff,
+                    "question_format": "single_best",
+                    "cognitive_level": cog,
+                    "source_quote": text,
+                })
+            return {"text": json.dumps({"concepts": [{"id": "c1", "label": "news"}], "items": items}),
+                    "usage": {"input_tokens": 100, "output_tokens": 60, "cost": {"total": 0.0}}}
+
+        task = catalog_ops.enqueue_task(
+            kind="refill",
+            target={"scope": {"kind": "topic", "topic_id": self.topic_id}, "topic_id": self.topic_id, "requested": 12},
+            priority=90,
+            dedupe_key="refill:topic:%d" % self.topic_id,
+        )
+        task_id = int(task["id"])
+        try:
+            with mock.patch.object(tutor_harness, "pi_mcq_available", return_value=True), \
+                 mock.patch.object(tutor_harness, "run_mcq_chunk", side_effect=coverage_reply) as call:
+                out = catalog_supply.handle_refill_task({"task_id": task_id})
+            self.assertEqual(call.call_count, 1)
+            self.assertGreaterEqual(int(out.get("saved") or 0), 8, out)
+            self.assertEqual(out.get("coverage_covered_after"), out.get("coverage_total"))
+            self.assertTrue(out.get("coverage_complete"), out)
+            with history_db._raw_connect("public") as conn:
+                items = conn.execute(
+                    "SELECT id, as_of_date FROM catalog.items WHERE topic_id = %s", (self.topic_id,),
+                ).fetchall()
+                links = conn.execute(
+                    "SELECT count(*)::int AS c FROM catalog.item_points ip "
+                    "JOIN catalog.items i ON i.id = ip.item_id WHERE i.topic_id = %s", (self.topic_id,),
+                ).fetchone()["c"]
+            self.assertEqual(len(items), int(out.get("saved")))
+            self.assertTrue(all(str(row["as_of_date"]) == "2026-12-31" for row in items))
+            self.assertEqual(int(links), len(items))
+        finally:
+            with history_db._raw_connect("public") as conn:
+                with conn.transaction():
+                    conn.execute("DELETE FROM catalog.agent_tasks WHERE id = %s", (task_id,))
+                    conn.execute("DELETE FROM catalog.items WHERE topic_id = %s", (self.topic_id,))
+                    conn.execute("DELETE FROM catalog.source_points WHERE topic_id = %s", (self.topic_id,))
 
     # ── planner and task handler tests ────────────────────────────────────
 

@@ -158,6 +158,23 @@ def ensure_catalog(*, force: bool = False, database_url: Optional[str] = None) -
                             str(doc.get("license") or ""), checksum, _jsonb(doc.get("metadata") or {}),
                         ),
                     )
+
+                try:
+                    import catalog_supply
+
+                    seeded_doc_topics = sorted({
+                        topic_ids[doc.get("topic")]
+                        for doc in (source_docs_data().get("docs") or [])
+                        if doc.get("topic") in topic_ids and str(doc.get("text") or "").strip()
+                    })
+                    for tid in seeded_doc_topics:
+                        try:
+                            with conn.transaction():
+                                catalog_supply.sync_topic_points(conn, int(tid))
+                        except Exception:
+                            continue
+                except Exception:
+                    pass
         _READY.add(key)
 
 

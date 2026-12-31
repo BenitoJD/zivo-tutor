@@ -190,6 +190,8 @@ jobs:
           ZIVO_CATALOG_REFILL_MAX_ACTIVE: '16'
           ZIVO_CATALOG_REFILL_BATCH: '3'
           ZIVO_CATALOG_WORDS_PER_MCQ: '75'
+          ZIVO_CATALOG_COVERAGE: '1'
+          ZIVO_CATALOG_COVERAGE_ANGLES: '1'
           ZIVO_QUIZ_CONCURRENCY: '4'
         run: |
           set -euo pipefail
@@ -222,6 +224,8 @@ jobs:
             printf 'ZIVO_CATALOG_REFILL_MAX_ACTIVE=%q\n' "$ZIVO_CATALOG_REFILL_MAX_ACTIVE"
             printf 'ZIVO_CATALOG_REFILL_BATCH=%q\n' "$ZIVO_CATALOG_REFILL_BATCH"
             printf 'ZIVO_CATALOG_WORDS_PER_MCQ=%q\n' "$ZIVO_CATALOG_WORDS_PER_MCQ"
+            printf 'ZIVO_CATALOG_COVERAGE=%q\n' "$ZIVO_CATALOG_COVERAGE"
+            printf 'ZIVO_CATALOG_COVERAGE_ANGLES=%q\n' "$ZIVO_CATALOG_COVERAGE_ANGLES"
             printf 'ZIVO_QUIZ_CONCURRENCY=%q\n' "$ZIVO_QUIZ_CONCURRENCY"
             cat <<'REMOTE'
           cd /opt/zivo
@@ -243,6 +247,8 @@ jobs:
           printf 'ZIVO_CATALOG_REFILL_MAX_ACTIVE=%s\n' "$ZIVO_CATALOG_REFILL_MAX_ACTIVE" >> "$tmp"
           printf 'ZIVO_CATALOG_REFILL_BATCH=%s\n' "$ZIVO_CATALOG_REFILL_BATCH" >> "$tmp"
           printf 'ZIVO_CATALOG_WORDS_PER_MCQ=%s\n' "$ZIVO_CATALOG_WORDS_PER_MCQ" >> "$tmp"
+          printf 'ZIVO_CATALOG_COVERAGE=%s\n' "$ZIVO_CATALOG_COVERAGE" >> "$tmp"
+          printf 'ZIVO_CATALOG_COVERAGE_ANGLES=%s\n' "$ZIVO_CATALOG_COVERAGE_ANGLES" >> "$tmp"
           printf 'ZIVO_QUIZ_CONCURRENCY=%s\n' "$ZIVO_QUIZ_CONCURRENCY" >> "$tmp"
           mv "$tmp" .env
           chmod 600 .env
@@ -348,7 +354,7 @@ jobs:
           docker exec zivo-worker-io /app/.venv/bin/python -c 'import os; assert os.environ.get("ZIVO_PI_WARM") == "1"; print("worker-io warm pool verified")'
           docker exec zivo-app /app/.venv/bin/python -c 'import json, llm_models; assert llm_models.active_selection()["provider"] == "amr-link"; print("legacy provider env purged: llm_options=%d" % len(llm_models.options()))'
           docker exec zivo-app /app/.venv/bin/python -c 'import catalog_news, eta, eta.handlers.io; assert "zivo.catalog.news_refresh" in eta.list_handlers(), sorted(eta.list_handlers()); print("current affairs news refresh wired: enabled=%s" % catalog_news.enabled())'
-          docker exec zivo-app /app/.venv/bin/python -c 'import catalog_supply; t=(catalog_supply.target_pool_size(), catalog_supply.refill_per_tick(), catalog_supply.refill_daily_cap(), catalog_supply.max_active_tasks()); assert t == (12, 4, 360, 16), t; print("catalog supply tuning verified:", t)'
+          docker exec zivo-app /app/.venv/bin/python -c 'import catalog_supply; t=(catalog_supply.target_pool_size(), catalog_supply.refill_per_tick(), catalog_supply.refill_daily_cap(), catalog_supply.max_active_tasks()); assert t == (12, 4, 360, 16), t; assert catalog_supply.coverage_enabled() and catalog_supply.coverage_angles() == 1; print("catalog supply tuning verified:", t)'
           curl -fsS --max-time 4 http://127.0.0.1:8790/api/live | grep -q '"live": true'
           echo "local ETA stack verification passed"
           docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}' | grep -E '^(NAMES|zivo-)'

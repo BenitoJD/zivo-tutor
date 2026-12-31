@@ -366,28 +366,91 @@ def catalog_health() -> Dict[str, Any]:
                 import catalog_supply
 
                 target = catalog_supply.target_pool_size()
-                cov = conn.execute(
-                    """
-                    WITH p AS (
-                        SELECT t.id,
-                               count(i.id) FILTER (WHERE i.status = 'approved' AND i.format = 'single_best')::int AS approved,
-                               EXISTS (
-                                   SELECT 1 FROM catalog.source_docs sd
-                                   WHERE sd.topic_id = t.id AND sd.active
-                               ) AS has_source
-                        FROM catalog.topics t
-                        LEFT JOIN catalog.items i ON i.topic_id = t.id
-                        WHERE t.status = 'active'
-                        GROUP BY t.id
-                    )
-                    SELECT count(*)::int AS topics,
-                           count(*) FILTER (WHERE approved < %s)::int AS below_target,
-                           count(*) FILTER (WHERE approved < %s AND has_source)::int AS cookable,
-                           count(*) FILTER (WHERE NOT has_source)::int AS without_source
-                    FROM p
-                    """,
-                    (target, target),
-                ).fetchone()
+                angles = catalog_supply.coverage_angles()
+                exhaustive = catalog_supply.coverage_enabled()
+                if exhaustive:
+                    import catalog_news
+
+                    today = catalog_news.today_iso()
+                    cov = conn.execute(
+                        """
+                        WITH pc AS (
+                            SELECT sp.topic_id, sp.id,
+                                   count(DISTINCT i.id) FILTER (
+                                       WHERE i.status = 'approved'
+                                       AND (t.slug <> %s OR i.as_of_date >= %s::date)
+                                   )::int AS n
+                            FROM catalog.source_points sp
+                            JOIN catalog.topics t ON t.id = sp.topic_id
+                            LEFT JOIN catalog.item_points ip ON ip.point_id = sp.id
+                            LEFT JOIN catalog.items i ON i.id = ip.item_id
+                            WHERE sp.active
+                            GROUP BY sp.topic_id, sp.id, t.slug
+                        ), tp AS (
+                            SELECT topic_id, count(*)::int AS total,
+                                   count(*) FILTER (WHERE n >= %s)::int AS covered
+                            FROM pc GROUP BY topic_id
+                        ), appr AS (
+                            SELECT i.topic_id,
+                                   count(*) FILTER (
+                                       WHERE i.status = 'approved' AND i.format = 'single_best'
+                                       AND (t.slug <> %s OR i.as_of_date >= %s::date)
+                                   )::int AS approved
+                            FROM catalog.items i JOIN catalog.topics t ON t.id = i.topic_id
+                            GROUP BY i.topic_id
+                        ), p AS (
+                            SELECT t.id,
+                                   COALESCE(tp.total, 0) AS total,
+                                   COALESCE(tp.covered, 0) AS covered,
+                                   COALESCE(a.approved, 0) AS approved,
+                                   EXISTS (
+                                       SELECT 1 FROM catalog.source_docs sd
+                                       WHERE sd.topic_id = t.id AND sd.active
+                                   ) AS has_source
+                            FROM catalog.topics t
+                            LEFT JOIN tp ON tp.topic_id = t.id
+                            LEFT JOIN appr a ON a.topic_id = t.id
+                            WHERE t.status = 'active'
+                        )
+                        SELECT count(*)::int AS topics,
+                               count(*) FILTER (WHERE (total > 0 AND covered < total)
+                                                   OR (total = 0 AND approved < %s))::int AS below_target,
+                               count(*) FILTER (WHERE has_source AND (
+                                                   (total > 0 AND covered < total)
+                                                   OR (total = 0 AND approved < %s)))::int AS cookable,
+                               count(*) FILTER (WHERE NOT has_source)::int AS without_source,
+                               COALESCE(sum(total), 0)::int AS points_total,
+                               COALESCE(sum(covered), 0)::int AS points_covered
+                        FROM p
+                        """,
+                        (catalog_news.TOPIC_SLUG, today, angles, catalog_news.TOPIC_SLUG, today,
+                         target, target),
+                    ).fetchone()
+                else:
+                    cov = conn.execute(
+                        """
+                        WITH p AS (
+                            SELECT t.id,
+                                   count(i.id) FILTER (WHERE i.status = 'approved' AND i.format = 'single_best')::int AS approved,
+                                   EXISTS (
+                                       SELECT 1 FROM catalog.source_docs sd
+                                       WHERE sd.topic_id = t.id AND sd.active
+                                   ) AS has_source
+                            FROM catalog.topics t
+                            LEFT JOIN catalog.items i ON i.topic_id = t.id
+                            WHERE t.status = 'active'
+                            GROUP BY t.id
+                        )
+                        SELECT count(*)::int AS topics,
+                               count(*) FILTER (WHERE approved < %s)::int AS below_target,
+                               count(*) FILTER (WHERE approved < %s AND has_source)::int AS cookable,
+                               count(*) FILTER (WHERE NOT has_source)::int AS without_source,
+                               0::int AS points_total,
+                               0::int AS points_covered
+                        FROM p
+                        """,
+                        (target, target),
+                    ).fetchone()
                 recent = conn.execute(
                     """
                     SELECT count(*) FILTER (WHERE status = 'done')::int AS done,
@@ -398,12 +461,19 @@ def catalog_health() -> Dict[str, Any]:
                     WHERE kind = 'refill' AND updated_at >= now() - interval '24 hours'
                     """
                 ).fetchone()
+                points_total = int((cov or {}).get("points_total") or 0)
+                points_covered = int((cov or {}).get("points_covered") or 0)
                 out["coverage"] = {
                     "target_per_topic": target,
                     "topics": int((cov or {}).get("topics") or 0),
                     "below_target": int((cov or {}).get("below_target") or 0),
                     "cookable": int((cov or {}).get("cookable") or 0),
                     "without_source": int((cov or {}).get("without_source") or 0),
+                    "exhaustive": exhaustive,
+                    "angles": angles,
+                    "points_total": points_total,
+                    "points_covered": points_covered,
+                    "points_pct": round((100.0 * points_covered / points_total) if points_total else 0.0, 1),
                 }
                 out["refill_24h"] = {
                     "done": int((recent or {}).get("done") or 0),

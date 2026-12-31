@@ -20,8 +20,12 @@ import catalog_ops
 import catalog_seed
 import flags
 import history_db
+import mcq_formats
 import mcq_public
 import tenant
+
+_SERVABLE_FORMAT_IDS = tuple(mcq_formats.enabled_format_ids())
+_SERVABLE_FORMAT_SQL = "(" + ", ".join("'" + fid + "'" for fid in _SERVABLE_FORMAT_IDS) + ")"
 
 BATCH_DEFAULT = 8
 BATCH_MAX = 20
@@ -362,7 +366,7 @@ def _affairs_bounds(scope: Dict[str, Any], *, default_period: str = "all") -> Tu
 def _scope_filter(scope: Dict[str, Any]) -> Tuple[str, List[Any]]:
     kind = scope.get("kind")
     joins: List[str] = []
-    where: List[str] = ["i.status = 'approved'", "i.format = 'single_best'"]
+    where: List[str] = ["i.status = 'approved'", "i.format IN %s" % _SERVABLE_FORMAT_SQL]
     if kind == "topic":
         where.append("i.topic_id = %s")
     elif kind == "subject":
@@ -474,15 +478,16 @@ def _claim_batch(conn: Any, session_id: Any, scope: Dict[str, Any], limit: int) 
         if not item:
             continue
         options = item.get("options") if isinstance(item.get("options"), list) else []
-        if len(options) != 4:
+        option_count = len(options)
+        if option_count < 4 or option_count > 5:
             continue
         try:
             answer_idx = int(item["answer_idx"])
         except (TypeError, ValueError):
             continue
-        if answer_idx < 0 or answer_idx > 3:
+        if answer_idx < 0 or answer_idx >= option_count:
             continue
-        order = [0, 1, 2, 3]
+        order = list(range(option_count))
         rng.shuffle(order)
         correct_display = order.index(answer_idx)
         conn.execute(
@@ -548,7 +553,7 @@ def _require_session_id(value: Any) -> str:
 
 def _question_public(row: Dict[str, Any]) -> Dict[str, Any]:
     options = row.get("options") if isinstance(row.get("options"), list) else []
-    order = row.get("option_order") if isinstance(row.get("option_order"), list) else [0, 1, 2, 3]
+    order = row.get("option_order") if isinstance(row.get("option_order"), list) else list(range(len(options)))
     display_options = []
     for idx in order:
         try:
@@ -942,7 +947,7 @@ def current_affairs_overview(params: Optional[Dict[str, Any]] = None) -> Dict[st
     start, end, label, today = _affairs_bounds(norm, default_period="recent")
     where = [
         "i.status = 'approved'",
-        "i.format = 'single_best'",
+        "i.format IN %s" % _SERVABLE_FORMAT_SQL,
         "s.slug = %s",
     ]
     sql_params: List[Any] = [CURRENT_AFFAIRS_SUBJECT_SLUG]
@@ -971,8 +976,8 @@ def current_affairs_overview(params: Optional[Dict[str, Any]] = None) -> Dict[st
             "FROM catalog.items i "
             "JOIN catalog.topics t ON t.id = i.topic_id "
             "JOIN catalog.subjects s ON s.id = t.subject_id "
-            "WHERE i.status = 'approved' AND i.format = 'single_best' AND s.slug = %s "
-            "AND i.as_of_date IS NOT NULL GROUP BY 1 ORDER BY 1 DESC",
+            "WHERE i.status = 'approved' AND i.format IN %s AND s.slug = %%s "
+            "AND i.as_of_date IS NOT NULL GROUP BY 1 ORDER BY 1 DESC" % _SERVABLE_FORMAT_SQL,
             (CURRENT_AFFAIRS_SUBJECT_SLUG,),
         ).fetchall()
         recent_start, recent_end = _current_affairs_window()
@@ -980,8 +985,8 @@ def current_affairs_overview(params: Optional[Dict[str, Any]] = None) -> Dict[st
             "SELECT count(*)::int AS c FROM catalog.items i "
             "JOIN catalog.topics t ON t.id = i.topic_id "
             "JOIN catalog.subjects s ON s.id = t.subject_id "
-            "WHERE i.status = 'approved' AND i.format = 'single_best' AND s.slug = %s "
-            "AND i.as_of_date IS NOT NULL AND i.as_of_date BETWEEN %s::date AND %s::date",
+            "WHERE i.status = 'approved' AND i.format IN %s AND s.slug = %%s "
+            "AND i.as_of_date IS NOT NULL AND i.as_of_date BETWEEN %%s::date AND %%s::date" % _SERVABLE_FORMAT_SQL,
             (CURRENT_AFFAIRS_SUBJECT_SLUG, recent_start, recent_end),
         ).fetchone()
     years = [
@@ -1149,7 +1154,7 @@ def coach_dossier(session_id: Any, ord_value: Any, item_id: Any) -> Dict[str, An
             raise PrepError(409, "context_changed",
                             "The question changed. Ask again and I will use the new one.")
         raw_options = row.get("options") if isinstance(row.get("options"), list) else []
-        order = row.get("option_order") if isinstance(row.get("option_order"), list) else [0, 1, 2, 3]
+        order = row.get("option_order") if isinstance(row.get("option_order"), list) else list(range(len(raw_options)))
         display_options = []
         for idx in order:
             try:
@@ -1171,7 +1176,7 @@ def coach_dossier(session_id: Any, ord_value: Any, item_id: Any) -> Dict[str, An
             correct_display = int(correct_display)
         except (TypeError, ValueError):
             correct_display = 0
-        if not 0 <= correct_display <= 3:
+        if not 0 <= correct_display < len(display_options):
             correct_display = 0
         answered = row.get("answered_at") is not None and row.get("response_idx") is not None
         try:
@@ -1203,7 +1208,7 @@ def coach_dossier(session_id: Any, ord_value: Any, item_id: Any) -> Dict[str, An
             "correct_option": display_options[correct_display],
             "answered": bool(answered),
             "chosen_index": chosen_display,
-            "chosen_option": (display_options[chosen_display] if chosen_display is not None and 0 <= chosen_display <= 3 else ""),
+            "chosen_option": (display_options[chosen_display] if chosen_display is not None and 0 <= chosen_display < len(display_options) else ""),
             "chosen_correct": (bool(row.get("stored_correct")) if answered else None),
             "core": _clean_text(explanation.get("core") or "", 1200),
             "takeaway": _clean_text(explanation.get("takeaway") or "", 600),
@@ -1228,8 +1233,8 @@ def answer_question(session_id: Any, data: Any) -> Dict[str, Any]:
         choice = int(data.get("choice"))
     except (TypeError, ValueError):
         raise PrepError(400, "invalid_request", "Select an option to answer.")
-    if isinstance(data.get("choice"), bool) or choice < 0 or choice > 3:
-        raise PrepError(400, "invalid_request", "choice must be between 0 and 3.")
+    if isinstance(data.get("choice"), bool) or choice < 0 or choice > 4:
+        raise PrepError(400, "invalid_request", "choice must be between 0 and 4.")
     elapsed_raw = data.get("elapsed_ms")
     try:
         elapsed = int(elapsed_raw) if elapsed_raw is not None else 0
@@ -1253,9 +1258,13 @@ def answer_question(session_id: Any, data: Any) -> Dict[str, Any]:
             if not row:
                 raise PrepError(404, "question_not_found", "Question not found in this session.")
             options = row.get("options") if isinstance(row.get("options"), list) else []
-            if len(options) != 4:
+            if len(options) not in (4, 5):
                 raise PrepError(409, "invalid_item", "This question is malformed and cannot be graded.")
+            if choice >= len(options):
+                raise PrepError(400, "invalid_request", "choice must match an option.")
             correct_display = int(row.get("correct_display_idx") or 0)
+            if not 0 <= correct_display < len(options):
+                correct_display = 0
             already = row.get("response_idx") is not None
             if already:
                 chosen = int(row["response_idx"])
@@ -1292,7 +1301,7 @@ def answer_question(session_id: Any, data: Any) -> Dict[str, Any]:
                     "UPDATE prep_sessions SET updated_at = now(), last_active_at = now() WHERE id = %s", (sid,)
                 )
             explanation = row.get("explanation") if isinstance(row.get("explanation"), dict) else {}
-            order = row.get("option_order") if isinstance(row.get("option_order"), list) else [0, 1, 2, 3]
+            order = row.get("option_order") if isinstance(row.get("option_order"), list) else list(range(len(options)))
             notes = explanation.get("option_notes") if isinstance(explanation.get("option_notes"), list) else []
             display_notes = []
             for idx in order:

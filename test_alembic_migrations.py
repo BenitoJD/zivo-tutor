@@ -54,7 +54,7 @@ class AlembicMigrationTests(unittest.TestCase):
             cfg.set_main_option("version_locations", str(ROOT / "migrations" / "versions" / scope))
             script = ScriptDirectory.from_config(cfg)
             self.assertEqual(script.get_heads(), [schema_migrations.head_revision(scope)])
-            self.assertEqual(len(list(script.walk_revisions())), 13 if scope == "tenant" else 12)
+            self.assertEqual(len(list(script.walk_revisions())), 13 if scope == "tenant" else 13)
 
     def test_fresh_tenant_schema_upgrades_to_alembic_head(self):
         result = schema_migrations.ensure_tenant_schema(self.schema)
@@ -63,7 +63,7 @@ class AlembicMigrationTests(unittest.TestCase):
         tokens = tenant.activate(self.schema, None)
         try:
             with history_db._raw_connect(self.schema) as conn:
-                self.assertEqual(int(conn.execute("SELECT version FROM schema_state WHERE id = 1").fetchone()["version"]), 31)
+                self.assertEqual(int(conn.execute("SELECT version FROM schema_state WHERE id = 1").fetchone()["version"]), 32)
                 self.assertEqual(conn.execute("SELECT version_num FROM alembic_version").fetchone()["version_num"], "t0032")
                 cols = {r["column_name"] for r in conn.execute(
                     "SELECT column_name FROM information_schema.columns "
@@ -108,7 +108,7 @@ class AlembicMigrationTests(unittest.TestCase):
             result = schema_migrations.ensure_tenant_schema(self.legacy)
             self.assertEqual(result["revision"], "t0032")
             with history_db._raw_connect(self.legacy) as conn:
-                self.assertEqual(int(conn.execute("SELECT version FROM schema_state WHERE id = 1").fetchone()["version"]), 31)
+                self.assertEqual(int(conn.execute("SELECT version FROM schema_state WHERE id = 1").fetchone()["version"]), 32)
                 self.assertEqual(conn.execute("SELECT version_num FROM alembic_version").fetchone()["version_num"], "t0032")
                 msg_cols = {r["column_name"] for r in conn.execute(
                     "SELECT column_name FROM information_schema.columns "

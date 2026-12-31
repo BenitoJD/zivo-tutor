@@ -51,7 +51,7 @@ MCQ_STUDIO_SYSTEM = (
     "rules.\n\n"
     "Return strict JSON only with this shape:\n"
     "{\"concepts\":[{\"id\":\"c1\",\"label\":\"short testable idea\"}],"
-    "\"items\":[{\"concept_id\":\"c1\",\"question\":\"...\",\"options\":[\"...\"],\"answer\":0,"
+    "\"items\":[{\"concept_id\":\"c1\",\"point_id\":\"p1\",\"question\":\"...\",\"options\":[\"...\"],\"answer\":0,"
     "\"explanation\":\"...\",\"topic\":\"short topic\",\"difficulty\":\"easy|medium|hard\","
     "\"question_format\":\"single_best\","
     "\"cognitive_level\":\"recall|conceptual|application|analysis\","
@@ -88,6 +88,8 @@ MCQ_STUDIO_SYSTEM = (
     "format and intent. A second item on one source fact is allowed only when it uses a "
     "clearly different format or a different operation (for example cause, function, "
     "sequence, comparison or calculation), and never beyond the allowed perspective count.\n"
+    "- When the task lists COVERAGE POINTS, write exactly one item for every point, set "
+    "point_id to that point's id, and make source_quote contain the complete point text.\n"
     "- explanation states why the correct option is right and why the tempting distractor "
     "or each listed distractor is wrong. Refer to options by their text or key term, never "
     "by letter or number (do not write Option A, Option B, option 1 or option 0) because "
@@ -387,14 +389,40 @@ def _locator_dict(chunk: Dict[str, Any]) -> Dict[str, Any]:
     return out
 
 
+def blueprint_from_assignments(assignments: Sequence[Dict[str, Any]]) -> Dict[str, Dict[str, int]]:
+    """Exact format, cognitive and difficulty quota from per-point assignments."""
+    out: Dict[str, Dict[str, int]] = {"formats": {}, "cognitive": {}, "difficulty": {}}
+    for item in assignments or []:
+        if not isinstance(item, dict):
+            continue
+        for bucket, key in (
+            ("formats", item.get("format") or item.get("question_format") or "single_best"),
+            ("cognitive", item.get("cognitive") or "conceptual"),
+            ("difficulty", item.get("difficulty") or "medium"),
+        ):
+            name = str(key or "").strip().lower()
+            if not name:
+                continue
+            out[bucket][name] = int(out[bucket].get(name) or 0) + 1
+    return out
+
+
 def build_chunk_prompt(chunk: Dict[str, Any], profile: Dict[str, Any], target: int, *,
                        blueprint: Optional[Dict[str, Dict[str, int]]] = None,
                        batch_index: int = 0, total_parts: int = 1, part: int = 1,
                        nonce: Optional[str] = None,
-                       avoid_stems: Optional[Sequence[str]] = None) -> str:
-    target = max(1, min(int(target or 1), MAX_ITEMS_PER_CALL))
+                       avoid_stems: Optional[Sequence[str]] = None,
+                       coverage_points: Optional[Sequence[Dict[str, Any]]] = None) -> str:
+    coverage: List[Dict[str, Any]] = [dict(p) for p in (coverage_points or []) if isinstance(p, dict)]
+    if coverage:
+        target = max(1, min(len(coverage), int(target or len(coverage)), MAX_ITEMS_PER_CALL))
+    else:
+        target = max(1, min(int(target or 1), MAX_ITEMS_PER_CALL))
     nonce = nonce or _sha([chunk.get("chunk_id"), time_safe_nonce()], 12)
-    bp = blueprint or blueprint_targets(profile, target, salt=chunk.get("chunk_id") or "")
+    if blueprint is None and coverage:
+        bp = blueprint_from_assignments(coverage[:target])
+    else:
+        bp = blueprint or blueprint_targets(profile, target, salt=chunk.get("chunk_id") or "")
     loc = _locator_dict(chunk)
     loc_bits = []
     for key in ("page", "slide", "sheet", "section", "start_sec", "end_sec", "label"):
@@ -412,8 +440,17 @@ def build_chunk_prompt(chunk: Dict[str, Any], profile: Dict[str, Any], target: i
     format_quota = ", ".join("%d x %s" % (count, fid) for fid, count in target_formats.items())
     cog_quota = ", ".join("%d x %s" % (count, key) for key, count in target_cognitive.items())
     diff_quota = ", ".join("%d x %s" % (count, key) for key, count in target_difficulty.items())
+    if coverage:
+        task_line = ("TASK: Write exactly %d exam-style objective questions, one for each COVERAGE POINT below."
+                     % target)
+        coverage_line = ("COVERAGE: Cover every listed source point with exactly one item. Do not skip, "
+                         "merge or repeat a point; do not test one point with two items.")
+    else:
+        task_line = "TASK: Write up to %d exam-style objective questions from the source chunk below." % target
+        coverage_line = ("COVERAGE: Pick distinct facts, examples or reasoning lines from this chunk for each item. "
+                         "Do not test the same fact twice or reword an earlier item.")
     lines = [
-        "TASK: Write up to %d exam-style objective questions from the source chunk below." % target,
+        task_line,
         "EXAM PROFILE: %s (%s)" % (profile_label, profile.get("id")),
         "OPTION COUNT: exactly %d options per item; answer is a zero-based option index 0 to %d." % (opt_count, opt_count - 1),
         "GROUNDING MODE: %s (questions must be answerable from the supplied chunk only)." % grounding,
@@ -428,13 +465,28 @@ def build_chunk_prompt(chunk: Dict[str, Any], profile: Dict[str, Any], target: i
         "EXAM AUTHENTICITY: Write to the command words, stem structure and option style of real %s papers. "
         "Keep direct items crisp and use statement, list, assertion, case, numerical or data structures "
         "only for the assigned formats. Every item must have one clearly best answer." % profile_label,
-        "COVERAGE: Pick distinct facts, examples or reasoning lines from this chunk for each item. "
-        "Do not test the same fact twice or reword an earlier item.",
+        coverage_line,
         "UNIQUENESS: Every item must be unique in tested fact or angle. Do not reword any earlier "
         "question, reuse its option set, or repeat one fact with the same question format and "
         "intent. A second item on the same source fact is valid only with a clearly different "
         "format or a different operation such as cause, function, sequence, comparison or calculation.",
     ]
+    if coverage:
+        lines.append("COVERAGE POINTS (one item per point; match the assigned format, or use single_best if the source cannot support it):")
+        for idx, point in enumerate(coverage[:target], 1):
+            pid = str(point.get("point_id") or point.get("id") or ("p%d" % idx)).strip()
+            fmt = str(point.get("format") or "single_best").strip().lower()
+            cog = str(point.get("cognitive") or "conceptual").strip().lower()
+            diff = str(point.get("difficulty") or "medium").strip().lower()
+            text = re.sub(r"\s+", " ", str(point.get("text") or "")).strip()
+            lines.append("%d. point_id=%s | format=%s | cognitive=%s | difficulty=%s | TEXT: %s"
+                         % (idx, pid, fmt, cog, diff, text))
+        lines.append(
+            "COVERAGE RULES: One item per point above. Do not skip, combine or duplicate points. "
+            "Set \"point_id\" on every item to its point_id. Use the assigned format for each point; "
+            "only if the source cannot support that format, use single_best for that point. "
+            "source_quote must be an exact contiguous quote from the source chunk that contains the complete point text."
+        )
     if any(fid in FORMAT_GUIDANCE for fid in target_formats):
         lines.append("FORMAT NOTES:")
         for fid in target_formats:
@@ -556,6 +608,15 @@ def _grounding_ok(quote: Any, chunk_text: str) -> Optional[Tuple[int, int]]:
     return find_quote_span(q, chunk_text)
 
 
+def quote_covers_point(quote: Any, point_text: Any) -> bool:
+    """True when a captured quote contains the complete point text after normalization."""
+    q = normalize_grounding_text(quote)
+    p = normalize_grounding_text(point_text)
+    if not q or not p:
+        return False
+    return p in q
+
+
 def _token_set(text: Any) -> set:
     s = normalize_grounding_text(text)
     words = re.findall(r"[a-z0-9]+|[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]", s)
@@ -626,7 +687,8 @@ def _question_score(item: Dict[str, Any], chunk: Dict[str, Any], profile: Dict[s
 def parse_chunk_reply(raw: Any, chunk: Dict[str, Any], profile: Dict[str, Any], *,
                       existing_fps: Iterable[str] = (),
                       existing_items: Optional[Iterable[Dict[str, Any]]] = None,
-                      uniqueness_config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+                      uniqueness_config: Optional[Dict[str, Any]] = None,
+                      coverage_points: Optional[Sequence[Dict[str, Any]]] = None) -> Dict[str, Any]:
     uniqueness_cfg = mcq_uniqueness.config_from_env()
     if isinstance(uniqueness_config, dict):
         uniqueness_cfg.update(uniqueness_config)
@@ -638,6 +700,18 @@ def parse_chunk_reply(raw: Any, chunk: Dict[str, Any], profile: Dict[str, Any], 
         "question": str(prior.get("question") or prior.get("prompt") or prior.get("stem") or ""),
     } for prior in existing_list]
     uniqueness_rejections: Dict[str, int] = {}
+    coverage_map: Dict[str, Dict[str, str]] = {}
+    for idx, point in enumerate(coverage_points or []):
+        if not isinstance(point, dict):
+            continue
+        pid = str(point.get("point_id") or point.get("id") or "").strip()
+        if not pid:
+            continue
+        coverage_map[pid] = {
+            "text": str(point.get("text") or point.get("point_text") or ""),
+            "format": str(point.get("format") or point.get("question_format") or "").strip().lower(),
+        }
+    seen_points = set()
     data = _extract_json(raw)
     concepts: List[Dict[str, Any]] = []
     raw_items: List[Any] = []
@@ -678,6 +752,28 @@ def parse_chunk_reply(raw: Any, chunk: Dict[str, Any], profile: Dict[str, Any], 
         span = _grounding_ok(quote, chunk_text)
         if span is None:
             rejected.append({"index": idx, "reason": "ungrounded_quote"}); continue
+        point_id = str(raw_item.get("point_id") or raw_item.get("coverage_point_id") or "").strip()
+        point_text_for_item = ""
+        if coverage_map:
+            if not point_id:
+                matches = [pid for pid, spec in coverage_map.items()
+                           if quote_covers_point(quote, spec["text"])]
+                if len(matches) == 1:
+                    point_id = matches[0]
+                else:
+                    rejected.append({"index": idx, "reason": "missing_point_id"}); continue
+            if point_id not in coverage_map:
+                rejected.append({"index": idx, "reason": "unknown_point_id"}); continue
+            if point_id in seen_points:
+                rejected.append({"index": idx, "reason": "duplicate_point"}); continue
+            spec = coverage_map[point_id]
+            if not quote_covers_point(quote, spec["text"]):
+                rejected.append({"index": idx, "reason": "point_not_covered", "point_id": point_id}); continue
+            assigned_fmt = str(spec.get("format") or "").strip().lower()
+            if assigned_fmt and fmt != assigned_fmt and fmt != "single_best":
+                rejected.append({"index": idx, "reason": "format_mismatch", "format": fmt,
+                                 "point_id": point_id}); continue
+            point_text_for_item = spec["text"]
         cog = str(raw_item.get("cognitive_level") or raw_item.get("cognitive") or "conceptual").strip().lower()
         if cog not in (profile.get("cognitive") or {}):
             cog = next(iter((profile.get("cognitive") or {"conceptual": 1}).keys()))
@@ -709,6 +805,8 @@ def parse_chunk_reply(raw: Any, chunk: Dict[str, Any], profile: Dict[str, Any], 
             "difficulty": diff,
             "question_format": fmt,
             "cognitive_level": cog,
+            "point_id": point_id,
+            "point_text": point_text_for_item[:500],
             "source_quote": str(quote).strip()[:600],
             "source_page": loc.get("page"),
             "source_slide": loc.get("slide"),
@@ -751,6 +849,10 @@ def parse_chunk_reply(raw: Any, chunk: Dict[str, Any], profile: Dict[str, Any], 
         fp = quiz_packs.fingerprint({"question": item["question"], "options": item["options"]})
         if fp in seen_fps:
             rejected.append({"index": idx, "reason": "duplicate_fingerprint"}); continue
+        if any(near_duplicate(item, prev) for prev in items):
+            rejected.append({"index": idx, "reason": "near_duplicate"}); continue
+        if coverage_map and point_id and point_id in seen_points:
+            rejected.append({"index": idx, "reason": "duplicate_point"}); continue
         item["fingerprint"] = fp
         dna = mcq_uniqueness.build_dna(item)
         decision = mcq_uniqueness.evaluate_candidate(
@@ -770,6 +872,8 @@ def parse_chunk_reply(raw: Any, chunk: Dict[str, Any], profile: Dict[str, Any], 
         item = mcq_uniqueness.annotate_item(item, dna, decision)
         uniqueness_dna.append(dna)
         uniqueness_records.append({"item_id": None, "topic_id": None, "question": item["question"]})
+        if coverage_map and point_id:
+            seen_points.add(point_id)
         items.append(item)
     return {
         "concepts": concepts,

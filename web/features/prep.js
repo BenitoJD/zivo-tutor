@@ -6,7 +6,7 @@
 
   var API = '/api/prep';
   var STORE_KEY = 'zivo-prep-last-session';
-  var LETTERS = ['A', 'B', 'C', 'D'];
+  var LETTERS = ['A', 'B', 'C', 'D', 'E'];
   var REASONS = [
     ['wrong_answer', 'The marked answer looks wrong'],
     ['multiple_correct', 'Two options look correct / no correct option'],
@@ -1411,7 +1411,8 @@
     opts.id = 'prepOptions';
     state.optEls = [];
     var options = Array.isArray(q.options) ? q.options : [];
-    for (var i = 0; i < 4; i++) {
+    var optionCount = Math.max(1, Math.min(5, options.length || 4));
+    for (var i = 0; i < optionCount; i++) {
       var b = button('', 'prep-opt', (function (idx) { return function () { selectOption(idx); }; })(i), 'prepOpt-' + i);
       b.dataset.optionIndex = String(i);
       b.appendChild(mk('span', 'prep-opt-letter', LETTERS[i] || '?'));
@@ -1425,9 +1426,9 @@
     var hint = mk('div', 'prep-answer-hint');
     hint.setAttribute('aria-hidden', 'true');
     var keys = mk('span', 'prep-answer-keys');
-    ['1', '2', '3', '4'].forEach(function (k) { keys.appendChild(mk('kbd', '', k)); });
+    ['1', '2', '3', '4', '5'].slice(0, optionCount).forEach(function (k) { keys.appendChild(mk('kbd', '', k)); });
     hint.appendChild(keys);
-    hint.appendChild(mk('span', '', 'Number keys or A-D to answer. Take your time.'));
+    hint.appendChild(mk('span', '', 'Number keys or A-E to answer. Take your time.'));
     state.answerHintEl = hint;
     card.appendChild(hint);
     stage.appendChild(card);
@@ -1443,6 +1444,8 @@
 
   function selectOption(idx) {
     if (!state.current || state.feedback || state.answerBusy) return;
+    var currentOptions = Array.isArray(state.current.options) ? state.current.options : [];
+    if (idx < 0 || idx >= currentOptions.length) return;
     state.answerBusy = true;
     state.selected = idx;
     var els = state.optEls || [];
@@ -1516,7 +1519,7 @@
     var notes = Array.isArray(explanation.option_notes) ? explanation.option_notes : [];
     if (notes.length) {
       var ul = mk('ul', 'prep-feedback-notes');
-      for (var n = 0; n < notes.length && n < 4; n++) {
+      for (var n = 0; n < notes.length && n < 5; n++) {
         var note = notes[n];
         if (!note) continue;
         var liCls = n === data.correct_index ? 'is-correct' : (n === data.chosen_index && !data.correct ? 'is-wrong' : '');
@@ -1945,7 +1948,7 @@
     if (tag === 'input' || tag === 'textarea' || tag === 'select' || target.isContentEditable) return;
     if (state.summary) return;
     if (state.current && !state.feedback && !state.roomLoading) {
-      var map = { '1': 0, '2': 1, '3': 2, '4': 3, 'a': 0, 'b': 1, 'c': 2, 'd': 3 };
+      var map = { '1': 0, '2': 1, '3': 2, '4': 3, '5': 4, 'a': 0, 'b': 1, 'c': 2, 'd': 3, 'e': 4 };
       var k = String(e.key || '').toLowerCase();
       if (map[k] !== undefined) {
         e.preventDefault(); e.stopPropagation();

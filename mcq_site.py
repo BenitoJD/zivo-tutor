@@ -44,7 +44,7 @@ SITEMAP_END = "<!-- zivo-mcq:sitemap:end -->"
 LLMS_START = "<!-- zivo-mcq:llms:start -->"
 LLMS_END = "<!-- zivo-mcq:llms:end -->"
 
-LETTERS = "ABCD"
+LETTERS = "ABCDE"
 SUBJECT_ACCENTS = {
     "polity": "#f97316",
     "history": "#d97706",
@@ -145,7 +145,7 @@ def _question_description(item: Dict[str, Any]) -> str:
     answer_idx = int(item.get("answer_idx") if item.get("answer_idx") is not None else 0)
     answer = _option_for_text(options[answer_idx]) if 0 <= answer_idx < len(options) else ""
     core = _plain((item.get("explanation") or {}).get("core") or "")
-    raw = "Answer: %s - %s. %s" % (LETTERS[answer_idx] if 0 <= answer_idx < 4 else "?", answer, core)
+    raw = "Answer: %s - %s. %s" % (LETTERS[answer_idx] if 0 <= answer_idx < len(LETTERS) else "?", answer, core)
     return _trim_words(raw, 158)
 
 
@@ -323,14 +323,14 @@ def _jsonld_question(item: Dict[str, Any], catalog: Dict[str, Any]) -> Dict[str,
     answer_idx = int(item.get("answer_idx") or 0)
     options = item.get("options") or []
     answer_option = _option_for_text(options[answer_idx]) if 0 <= answer_idx < len(options) else ""
-    letter = LETTERS[answer_idx] if 0 <= answer_idx < 4 else "?"
+    letter = LETTERS[answer_idx] if 0 <= answer_idx < len(LETTERS) else "?"
     accepted_text = _plain("%s. %s. %s %s" % (letter, answer_option, core, takeaway))
     question_text = title
     payload = item.get("payload") if isinstance(item.get("payload"), dict) else {}
     if payload.get("code"):
         question_text = title + "\n\n" + _clean_lines(payload.get("code"))
     suggested = []
-    for i, option in enumerate(options[:4]):
+    for i, option in enumerate(options[:5]):
         if i == answer_idx:
             continue
         note = notes[i] if i < len(notes) else ""
@@ -688,7 +688,7 @@ def _render_question_page(item: Dict[str, Any], catalog: Dict[str, Any]) -> str:
     notes = explanation.get("option_notes") if isinstance(explanation.get("option_notes"), list) else []
     options = item.get("options") or []
     answer_idx = int(item.get("answer_idx") if item.get("answer_idx") is not None else 0)
-    answer_letter = LETTERS[answer_idx] if 0 <= answer_idx < 4 else "?"
+    answer_letter = LETTERS[answer_idx] if 0 <= answer_idx < len(LETTERS) else "?"
     answer_option = options[answer_idx] if 0 <= answer_idx < len(options) else ""
     answer_plain = _option_for_text(answer_option)
     payload = item.get("payload") if isinstance(item.get("payload"), dict) else {}
@@ -727,7 +727,7 @@ def _render_question_page(item: Dict[str, Any], catalog: Dict[str, Any]) -> str:
         ) % (esc(_clean_lines(payload.get("code"))), lang_badge)
 
     options_html = []
-    for i, option in enumerate(options[:4]):
+    for i, option in enumerate(options[:5]):
         is_correct = i == answer_idx
         options_html.append(
             '<button type="button" class="mcq-option" data-index="%d" data-correct="%s">'
@@ -752,7 +752,7 @@ def _render_question_page(item: Dict[str, Any], catalog: Dict[str, Any]) -> str:
         esc(title), code_html, "\n          ".join(options_html))
 
     option_rows = []
-    for i, option in enumerate(options[:4]):
+    for i, option in enumerate(options[:5]):
         is_correct = i == answer_idx
         label, note_text = _note_parts(notes[i] if i < len(notes) else "", is_correct)
         badge = "Correct answer" if is_correct else "Not the answer"
@@ -777,7 +777,7 @@ def _render_question_page(item: Dict[str, Any], catalog: Dict[str, Any]) -> str:
     how_para1 = _plain("This %s %s question comes from %s. %s It asks you to %s." % (
         difficulty, cognitive, item["topic_title"], scope, skill))
     wrong_notes = []
-    for i, option in enumerate(options[:4]):
+    for i, option in enumerate(options[:5]):
         if i == answer_idx:
             continue
         if i < len(notes):
@@ -1167,7 +1167,7 @@ def update_llms_txt(site_dir: Path, catalog: Dict[str, Any]) -> bool:
         lines.append("")
     for item in catalog.get("items") or []:
         quick = _plain("Answer: %s - %s. %s" % (
-            LETTERS[int(item.get("answer_idx") or 0)] if 0 <= int(item.get("answer_idx") or 0) < 4 else "?",
+            LETTERS[int(item.get("answer_idx") or 0)] if 0 <= int(item.get("answer_idx") or 0) < len(LETTERS) else "?",
             _option_for_text((item.get("options") or [""])[int(item.get("answer_idx") or 0)]),
             _plain((item.get("explanation") or {}).get("core") or "")))
         lines.append("- [%s](%s): %s" % (_plain(item["stem"]).replace("|", "/"), SITE + item["path"], quick.replace("|", "/")))

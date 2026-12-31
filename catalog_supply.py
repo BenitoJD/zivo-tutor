@@ -31,6 +31,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import flags
 import history_db
+import mcq_coverage
+import mcq_formats
 import mcq_jobs
 import mcq_studio
 import mcq_uniqueness
@@ -52,6 +54,22 @@ DEFAULT_MIN_QUALITY = 50
 DEFAULT_BREAKER_FAILS = 5
 DEFAULT_BREAKER_WINDOW_SEC = 900
 DEFAULT_RUNNING_STALE_SEC = 900
+DEFAULT_COVERAGE_ANGLES = 1
+
+EXAM_PROFILE_MAP = {
+    "upsc-cse-prelims": "upsc-cse-prelims",
+    "state-psc": "psc-general",
+    "ssc-cgl": "ssc-cgl-chsl-tier1",
+    "banking-po": "banking-po-prelims",
+    "rrb-ntpc": "rrb-ntpc",
+    "jee-main": "jee-main",
+    "neet-ug": "neet-ug",
+    "cuet-ug": "cuet-ug",
+    "school-boards": "school-9-10",
+    "ctet-tet": "teaching-ctet-tet",
+    "software-engineering": "professional-cert",
+    "defence-cds-nda": "defence-cds-nda",
+}
 
 _LONG_DASH_RE = re.compile(r"[\u2012\u2013\u2014\u2015]")
 _WS_RE = re.compile(r"\s+")
@@ -93,6 +111,14 @@ def _env_int(name: str, default: int, low: int, high: int) -> int:
 
 def supply_enabled() -> bool:
     return flags.flag("ZIVO_CATALOG_AGENT", True)
+
+
+def coverage_enabled() -> bool:
+    return flags.flag("ZIVO_CATALOG_COVERAGE", True)
+
+
+def coverage_angles() -> int:
+    return _env_int("ZIVO_CATALOG_COVERAGE_ANGLES", DEFAULT_COVERAGE_ANGLES, 1, 5)
 
 
 def target_pool_size() -> int:
@@ -158,6 +184,209 @@ def _narrow(value: Any, limit: int) -> str:
     return _WS_RE.sub(" ", _dash_clean(value)).strip()[: int(limit)]
 
 
+# ── Exhaustive source-point coverage ledger ─────────────────────────────────
+
+
+def sync_topic_points(conn: Any, topic_id: int) -> int:
+    """Extract and upsert atomic source points for every active doc of a topic."""
+    rows = conn.execute(
+        "SELECT id, slug, title, text, checksum, points_checksum "
+        "FROM catalog.source_docs WHERE topic_id = %s AND active ORDER BY id",
+        (int(topic_id),),
+    ).fetchall()
+    synced = 0
+    for row in rows:
+        doc = dict(row)
+        doc_id = int(doc["id"])
+        checksum = str(doc.get("checksum") or "")
+        has_points = conn.execute(
+            "SELECT 1 FROM catalog.source_points WHERE source_doc_id = %s AND active LIMIT 1",
+            (doc_id,),
+        ).fetchone()
+        if checksum and str(doc.get("points_checksum") or "") == checksum and has_points:
+            continue
+        points = mcq_coverage.extract_doc_points(doc)
+        keys = [str(p["point_key"]) for p in points]
+        for point in points:
+            conn.execute(
+                "INSERT INTO catalog.source_points (source_doc_id, topic_id, point_key, ord, text, "
+                "char_start, char_end, active, updated_at) VALUES (%s, %s, %s, %s, %s, %s, %s, TRUE, now()) "
+                "ON CONFLICT (source_doc_id, point_key) DO UPDATE SET topic_id = EXCLUDED.topic_id, "
+                "ord = EXCLUDED.ord, text = EXCLUDED.text, char_start = EXCLUDED.char_start, "
+                "char_end = EXCLUDED.char_end, active = TRUE, updated_at = now()",
+                (
+                    doc_id, int(topic_id), str(point["point_key"]), int(point["ord"]),
+                    str(point["text"]), int(point["char_start"]), int(point["char_end"]),
+                ),
+            )
+        if keys:
+            conn.execute(
+                "UPDATE catalog.source_points SET active = FALSE, updated_at = now() "
+                "WHERE source_doc_id = %s AND active AND NOT (point_key = ANY(%s::text[]))",
+                (doc_id, keys),
+            )
+        else:
+            conn.execute(
+                "UPDATE catalog.source_points SET active = FALSE, updated_at = now() "
+                "WHERE source_doc_id = %s AND active",
+                (doc_id,),
+            )
+        conn.execute(
+            "UPDATE catalog.source_docs SET points_checksum = %s WHERE id = %s",
+            (checksum, doc_id),
+        )
+        synced += 1
+    conn.execute(
+        "UPDATE catalog.source_points sp SET active = FALSE, updated_at = now() "
+        "FROM catalog.source_docs sd WHERE sp.source_doc_id = sd.id "
+        "AND sd.topic_id = %s AND NOT sd.active AND sp.active",
+        (int(topic_id),),
+    )
+    return synced
+
+
+def sync_stale_topic_points(conn: Any) -> int:
+    """Sync topics whose active source docs changed, are new or have no points."""
+    rows = conn.execute(
+        "SELECT DISTINCT sd.topic_id FROM catalog.source_docs sd "
+        "WHERE (sd.active AND (sd.points_checksum = '' OR sd.points_checksum IS DISTINCT FROM sd.checksum "
+        "       OR NOT EXISTS (SELECT 1 FROM catalog.source_points sp "
+        "                      WHERE sp.source_doc_id = sd.id AND sp.active))) "
+        "   OR (NOT sd.active AND EXISTS (SELECT 1 FROM catalog.source_points sp "
+        "                                 WHERE sp.source_doc_id = sd.id AND sp.active))"
+    ).fetchall()
+    count = 0
+    for row in rows:
+        try:
+            with conn.transaction():
+                sync_topic_points(conn, int(row["topic_id"]))
+            count += 1
+        except Exception:
+            continue
+    return count
+
+
+def coverage_points(conn: Any, topic_id: int, *, angles: Optional[int] = None,
+                    topic_slug: Optional[str] = None) -> List[Dict[str, Any]]:
+    """List active source points with approved-item coverage counts and formats."""
+    angles = coverage_angles() if angles is None else max(1, int(angles))
+    slug = topic_slug
+    if slug is None:
+        row = conn.execute("SELECT slug FROM catalog.topics WHERE id = %s", (int(topic_id),)).fetchone()
+        slug = str((row or {}).get("slug") or "")
+    cutoff = None
+    import catalog_news
+
+    if slug == catalog_news.TOPIC_SLUG:
+        cutoff = catalog_news.today_iso()
+    rows = conn.execute(
+        "SELECT sp.id, sp.source_doc_id, sp.point_key, sp.ord, sp.text, sp.char_start, sp.char_end, "
+        "COALESCE(c.cnt, 0)::int AS covered_count, COALESCE(c.formats, '[]'::jsonb) AS formats "
+        "FROM catalog.source_points sp "
+        "LEFT JOIN LATERAL ("
+        "  SELECT count(DISTINCT i.id)::int AS cnt, "
+        "         COALESCE(jsonb_agg(DISTINCT i.format), '[]'::jsonb) AS formats "
+        "  FROM catalog.item_points ip JOIN catalog.items i ON i.id = ip.item_id "
+        "  WHERE ip.point_id = sp.id AND i.status = 'approved' "
+        "    AND (%s::text IS NULL OR i.as_of_date >= %s::date)"
+        ") c ON TRUE "
+        "WHERE sp.topic_id = %s AND sp.active "
+        "ORDER BY sp.source_doc_id, sp.ord, sp.id",
+        (cutoff, cutoff, int(topic_id)),
+    ).fetchall()
+    out: List[Dict[str, Any]] = []
+    for row in rows:
+        item = dict(row)
+        formats = item.get("formats")
+        if isinstance(formats, str):
+            try:
+                formats = json.loads(formats)
+            except Exception:
+                formats = []
+        if not isinstance(formats, list):
+            formats = []
+        item["formats"] = [str(f) for f in formats]
+        item["id"] = int(item["id"])
+        item["source_doc_id"] = int(item["source_doc_id"])
+        item["ord"] = int(item.get("ord") or 0)
+        item["covered_count"] = int(item.get("covered_count") or 0)
+        item["needed"] = max(0, angles - item["covered_count"])
+        out.append(item)
+    return out
+
+
+def _linked_exam_profiles(conn: Any, topic: Dict[str, Any]) -> List[str]:
+    try:
+        rows = conn.execute(
+            "SELECT ex.slug FROM catalog.exam_subjects es "
+            "JOIN catalog.exams ex ON ex.id = es.exam_id "
+            "WHERE es.subject_id = %s ORDER BY ex.ord, ex.id",
+            (int(topic.get("subject_id") or 0),),
+        ).fetchall()
+    except Exception:
+        rows = []
+    out: List[str] = []
+    for row in rows:
+        pid = EXAM_PROFILE_MAP.get(str(row.get("slug") or ""))
+        if pid and pid not in out:
+            out.append(pid)
+    return out
+
+
+def _resolve_exam_profile_id(conn: Any, topic: Dict[str, Any], *, offset: int = 0) -> str:
+    profiles = _linked_exam_profiles(conn, topic)
+    if not profiles:
+        return "custom"
+    return profiles[int(offset or 0) % len(profiles)]
+
+
+def _build_coverage_chunk(doc: Dict[str, Any], points: Sequence[Dict[str, Any]]
+                          ) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
+    text = str(doc.get("text") or "")
+    ordered = sorted(
+        [dict(p) for p in points],
+        key=lambda p: (int(p.get("char_start") or 0), int(p.get("ord") or 0), int(p.get("id") or 0)),
+    )
+    chunk_text = text
+    chosen = ordered
+    if len(text) > SOURCE_CHUNK_MAX_CHARS and ordered:
+        first = ordered[0]
+        first_start = int(first.get("char_start") or 0)
+        first_end = int(first.get("char_end") or first_start)
+        start = max(0, first_start - 300)
+        end = min(len(text), start + SOURCE_CHUNK_MAX_CHARS)
+        if end < first_end:
+            end = min(len(text), first_end)
+            start = max(0, end - SOURCE_CHUNK_MAX_CHARS)
+        chunk_text = text[start:end]
+        chosen = [p for p in ordered
+                  if int(p.get("char_start") or 0) >= start and int(p.get("char_end") or 0) <= end]
+        if not chosen:
+            chosen = [first]
+    if not chunk_text:
+        chunk_text = text
+    digest = hashlib.sha256(
+        ("%s:%s" % (doc.get("slug") or doc.get("id") or "", chunk_text)).encode("utf-8")
+    ).hexdigest()[:10]
+    title = str(doc.get("title") or "")
+    locator = {"label": title, "section": title}
+    chunk = {
+        "chunk_id": "cov-doc%d-%s" % (int(doc.get("id") or 0), digest),
+        "text": chunk_text,
+        "kind": "prose",
+        "units": mcq_studio.count_units(chunk_text),
+        "primary_locator": locator,
+        "provenance": [{
+            "unit_id": "point:%s" % str(p.get("point_key") or ""),
+            "label": title,
+            "locator": locator,
+        } for p in chosen],
+        "_doc": doc,
+        "_chunk_index": 0,
+    }
+    return chunk, chosen
+
+
 # ── Coverage planner (called inside ops_tick transaction) ────────────────────
 
 
@@ -209,30 +438,89 @@ def plan_refills(conn: Any) -> Dict[str, Any]:
     import catalog_news
 
     today = catalog_news.today_iso()
-    rows = conn.execute(
-        """
-        WITH pool AS (
-            SELECT t.id, t.slug, t.title, t.subject_id,
-                   count(i.id) FILTER (
-                       WHERE i.status = 'approved' AND i.format = 'single_best'
-                       AND (t.slug <> %s OR i.as_of_date >= %s::date)
-                   )::int AS approved,
-                   EXISTS (
-                       SELECT 1 FROM catalog.source_docs sd
-                       WHERE sd.topic_id = t.id AND sd.active
-                   ) AS has_source
-            FROM catalog.topics t
-            LEFT JOIN catalog.items i ON i.topic_id = t.id
-            WHERE t.status = 'active'
-            GROUP BY t.id, t.slug, t.title, t.subject_id
-        )
-        SELECT * FROM pool
-        WHERE has_source AND approved < %s
-        ORDER BY approved ASC, id ASC
-        LIMIT 500
-        """,
-        (catalog_news.TOPIC_SLUG, today, target),
-    ).fetchall()
+    exhaustive = coverage_enabled()
+    angles = coverage_angles()
+    out["coverage"] = exhaustive
+    out["angles"] = angles
+    if exhaustive:
+        sync_stale_topic_points(conn)
+        rows = conn.execute(
+            """
+            WITH point_counts AS (
+                SELECT sp.topic_id, sp.id AS point_id,
+                       count(DISTINCT i.id) FILTER (
+                           WHERE i.status = 'approved'
+                           AND (t.slug <> %s OR i.as_of_date >= %s::date)
+                       )::int AS n
+                FROM catalog.source_points sp
+                JOIN catalog.topics t ON t.id = sp.topic_id
+                LEFT JOIN catalog.item_points ip ON ip.point_id = sp.id
+                LEFT JOIN catalog.items i ON i.id = ip.item_id
+                WHERE sp.active
+                GROUP BY sp.topic_id, sp.id, t.slug
+            ), per_topic AS (
+                SELECT topic_id, count(*)::int AS total,
+                       count(*) FILTER (WHERE n >= %s)::int AS covered
+                FROM point_counts GROUP BY topic_id
+            ), approved AS (
+                SELECT i.topic_id,
+                       count(*) FILTER (
+                           WHERE i.status = 'approved' AND i.format = 'single_best'
+                           AND (t.slug <> %s OR i.as_of_date >= %s::date)
+                       )::int AS approved
+                FROM catalog.items i
+                JOIN catalog.topics t ON t.id = i.topic_id
+                GROUP BY i.topic_id
+            ), pool AS (
+                SELECT t.id, t.slug, t.title, t.subject_id,
+                       COALESCE(pt.total, 0)::int AS points_total,
+                       COALESCE(pt.covered, 0)::int AS points_covered,
+                       COALESCE(ap.approved, 0)::int AS approved,
+                       EXISTS (
+                           SELECT 1 FROM catalog.source_docs sd
+                           WHERE sd.topic_id = t.id AND sd.active
+                       ) AS has_source
+                FROM catalog.topics t
+                LEFT JOIN per_topic pt ON pt.topic_id = t.id
+                LEFT JOIN approved ap ON ap.topic_id = t.id
+                WHERE t.status = 'active'
+            )
+            SELECT * FROM pool
+            WHERE has_source AND (
+                (points_total > 0 AND points_covered < points_total)
+                OR (points_total = 0 AND approved < %s)
+            )
+            ORDER BY CASE WHEN points_total > 0
+                          THEN points_covered::float / points_total ELSE 1 END ASC, id ASC
+            LIMIT 500
+            """,
+            (catalog_news.TOPIC_SLUG, today, angles, catalog_news.TOPIC_SLUG, today, target),
+        ).fetchall()
+    else:
+        rows = conn.execute(
+            """
+            WITH pool AS (
+                SELECT t.id, t.slug, t.title, t.subject_id,
+                       count(i.id) FILTER (
+                           WHERE i.status = 'approved' AND i.format = 'single_best'
+                           AND (t.slug <> %s OR i.as_of_date >= %s::date)
+                       )::int AS approved,
+                       EXISTS (
+                           SELECT 1 FROM catalog.source_docs sd
+                           WHERE sd.topic_id = t.id AND sd.active
+                       ) AS has_source
+                FROM catalog.topics t
+                LEFT JOIN catalog.items i ON i.topic_id = t.id
+                WHERE t.status = 'active'
+                GROUP BY t.id, t.slug, t.title, t.subject_id
+            )
+            SELECT * FROM pool
+            WHERE has_source AND approved < %s
+            ORDER BY approved ASC, id ASC
+            LIMIT 500
+            """,
+            (catalog_news.TOPIC_SLUG, today, target),
+        ).fetchall()
     out["considered"] = len(rows)
     cooldown = cooldown_seconds()
     for row in rows:
@@ -290,19 +578,27 @@ def plan_refills(conn: Any) -> Dict[str, Any]:
         try:
             import catalog_ops
 
+            task_target = {
+                "scope": {
+                    "kind": "topic",
+                    "topic_id": tid,
+                    "title": row["title"],
+                    "subject_id": int(row["subject_id"]),
+                },
+                "reason": "coverage",
+                "topic_id": tid,
+                "requested": refill_batch(),
+            }
+            if exhaustive:
+                try:
+                    task_target["points_total"] = int(row.get("points_total") or 0)
+                    task_target["points_covered"] = int(row.get("points_covered") or 0)
+                except (TypeError, ValueError, AttributeError):
+                    pass
+                task_target["angles"] = angles
             catalog_ops.enqueue_task(
                 kind=REFILL_KIND,
-                target={
-                    "scope": {
-                        "kind": "topic",
-                        "topic_id": tid,
-                        "title": row["title"],
-                        "subject_id": int(row["subject_id"]),
-                    },
-                    "reason": "coverage",
-                    "topic_id": tid,
-                    "requested": refill_batch(),
-                },
+                target=task_target,
                 priority=40,
                 dedupe_key=dedupe_key,
                 conn=conn,
@@ -442,7 +738,7 @@ def _resolve_topic(conn: Any, scope: Dict[str, Any]) -> Optional[Dict[str, Any]]
         where.append("s.slug = 'current-affairs'")
     row = conn.execute(
         "SELECT t.id, t.slug, t.title, t.subject_id, t.scope_summary, t.status, "
-        "count(i.id) FILTER (WHERE i.status = 'approved' AND i.format = 'single_best')::int AS approved "
+        "count(i.id) FILTER (WHERE i.status = 'approved')::int AS approved "
         "FROM catalog.topics t JOIN catalog.subjects s ON s.id = t.subject_id "
         "LEFT JOIN catalog.items i ON i.topic_id = t.id "
         "WHERE " + " AND ".join(where) + " "
@@ -462,31 +758,49 @@ def _load_source_docs(conn: Any, topic_id: int) -> List[Dict[str, Any]]:
     return [dict(r) for r in rows]
 
 
-def _catalog_profile(topic: Dict[str, Any]) -> Dict[str, Any]:
+def _catalog_profile(topic: Dict[str, Any], profile_id: Optional[str] = None) -> Dict[str, Any]:
     import exam_profiles
 
-    base = exam_profiles.load_profile("custom")
-    prof = dict(base)
-    prof["id"] = "catalog-supply"
-    prof["label"] = "Zivo MCQ Machine"
-    prof["words_per_mcq"] = _env_int("ZIVO_CATALOG_WORDS_PER_MCQ", DEFAULT_WORDS_PER_MCQ, 30, 600)
-    prof["grounding"] = "S"
-    prof["formats"] = {"single_best": 1.0}
-    prof["cognitive"] = dict(base.get("cognitive") or {})
-    prof["difficulty"] = dict(base.get("difficulty") or {})
-    prof["min_quality"] = max(
-        int(base.get("min_quality") or 45),
-        _env_int("ZIVO_CATALOG_MIN_QUALITY", DEFAULT_MIN_QUALITY, 0, 100),
-    )
-    directives = [str(d) for d in (base.get("directives") or []) if str(d).strip()]
-    extra = [
-        "Write only single_best questions with exactly four options; return one clearly correct answer.",
-        "Every question must be answerable from the source chunk alone; quote the source verbatim.",
-    ]
-    for item in extra:
-        if item not in directives:
-            directives.append(item)
-    prof["directives"] = directives[:8]
+    if profile_id:
+        base = exam_profiles.load_profile(profile_id)
+        prof = dict(base)
+        prof["label"] = "%s - catalog coverage" % str(prof.get("label") or prof.get("id") or "exam")
+        prof["words_per_mcq"] = _env_int("ZIVO_CATALOG_WORDS_PER_MCQ", DEFAULT_WORDS_PER_MCQ, 30, 600)
+        prof["min_quality"] = max(
+            int(base.get("min_quality") or 45),
+            _env_int("ZIVO_CATALOG_MIN_QUALITY", DEFAULT_MIN_QUALITY, 0, 100),
+        )
+        directives = [str(d) for d in (base.get("directives") or []) if str(d).strip()]
+        extra = [
+            "Cover every assigned source point with exactly one exam-style item and quote the point verbatim.",
+        ]
+        for item in extra:
+            if item not in directives and len(directives) < 8:
+                directives.append(item)
+        prof["directives"] = directives[:8]
+    else:
+        base = exam_profiles.load_profile("custom")
+        prof = dict(base)
+        prof["id"] = "catalog-supply"
+        prof["label"] = "Zivo MCQ Machine"
+        prof["words_per_mcq"] = _env_int("ZIVO_CATALOG_WORDS_PER_MCQ", DEFAULT_WORDS_PER_MCQ, 30, 600)
+        prof["grounding"] = "S"
+        prof["formats"] = {"single_best": 1.0}
+        prof["cognitive"] = dict(base.get("cognitive") or {})
+        prof["difficulty"] = dict(base.get("difficulty") or {})
+        prof["min_quality"] = max(
+            int(base.get("min_quality") or 45),
+            _env_int("ZIVO_CATALOG_MIN_QUALITY", DEFAULT_MIN_QUALITY, 0, 100),
+        )
+        directives = [str(d) for d in (base.get("directives") or []) if str(d).strip()]
+        extra = [
+            "Write only single_best questions with exactly four options; return one clearly correct answer.",
+            "Every question must be answerable from the source chunk alone; quote the source verbatim.",
+        ]
+        for item in extra:
+            if item not in directives:
+                directives.append(item)
+        prof["directives"] = directives[:8]
     digest_payload = {k: v for k, v in prof.items() if k != "digest"}
     prof["digest"] = hashlib.sha256(
         json.dumps(digest_payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
@@ -538,18 +852,39 @@ def _prepare_catalog_item(
     profile: Dict[str, Any],
 ) -> Optional[Dict[str, Any]]:
     try:
-        options = [_narrow(o, 500) for o in (item.get("options") or [])]
-        if len(options) != 4 or any(not o for o in options):
+        option_count = int(profile.get("options_count") or 4)
+        fmt = str(item.get("question_format") or item.get("format") or "single_best").strip().lower()
+        spec = mcq_formats.get_format(fmt)
+        if spec is None or not spec.enabled:
             return None
-        answer_idx = int(item.get("answer"))
-        if not 0 <= answer_idx <= 3:
+        clean, err = spec.validate({
+            "question": item.get("question") or item.get("prompt") or "",
+            "options": item.get("options") or [],
+            "answer": item.get("answer"),
+            "explanation": item.get("explanation") or "",
+        }, option_count=option_count)
+        if clean is None:
             return None
-        stem = _narrow(item.get("question") or item.get("prompt") or "", 1000)
+        options = [_narrow(o, 500) for o in clean["options"]]
+        if len(options) != option_count or any(not o for o in options):
+            return None
+        answer_idx = int(clean["answer"])
+        if not 0 <= answer_idx < option_count:
+            return None
+        stem = _narrow(clean["question"], 1200)
         if not stem:
             return None
-        core = _narrow(item.get("explanation") or "", 1500)
+        core = _narrow(clean["explanation"], 1500)
         if not core:
             return None
+        point_ids: List[int] = []
+        for raw_pid in item.get("_coverage_point_ids") or []:
+            try:
+                pid = int(raw_pid)
+            except (TypeError, ValueError):
+                continue
+            if pid > 0 and pid not in point_ids:
+                point_ids.append(pid)
         fingerprint = str(item.get("fingerprint") or "") or quiz_packs.fingerprint(
             {"question": stem, "options": options}
         )
@@ -572,17 +907,26 @@ def _prepare_catalog_item(
             "license": _narrow(doc.get("license") or "", 160),
             "source_url": _narrow(doc.get("source_url") or "", 400),
             "exam_profile": str(item.get("exam_profile") or profile.get("id") or "catalog-supply"),
-            "question_format": str(item.get("question_format") or "single_best"),
+            "question_format": fmt,
             "cognitive_level": str(item.get("cognitive_level") or "recall"),
             "difficulty": str(item.get("difficulty") or "medium"),
             "grounding_mode": str(item.get("grounding_mode") or "S"),
         }
+        if point_ids:
+            source_ref["coverage_point_ids"] = point_ids
+        if item.get("point_id"):
+            source_ref["coverage_point_id"] = str(item.get("point_id"))[:40]
+        if item.get("point_text"):
+            source_ref["coverage_point_text"] = _narrow(item.get("point_text"), 500)
+        if item.get("_coverage_point_key"):
+            source_ref["coverage_point_key"] = str(item.get("_coverage_point_key"))[:60]
         meta = doc.get("metadata") if isinstance(doc.get("metadata"), dict) else {}
         as_of = str(meta.get("date") or "").strip()
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", as_of):
             as_of = None
         return {
             "fingerprint": fingerprint,
+            "format": fmt,
             "stem": stem,
             "options": options,
             "answer_idx": answer_idx,
@@ -593,6 +937,7 @@ def _prepare_catalog_item(
             "difficulty": str(item.get("difficulty") or "medium"),
             "cognitive": str(item.get("cognitive_level") or ""),
             "as_of_date": as_of,
+            "coverage_point_ids": point_ids,
         }
     except (TypeError, ValueError):
         return None
@@ -646,16 +991,24 @@ def _publish_items(
         inserted = conn.execute(
             "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer_idx, "
             "explanation, payload, source_ref, difficulty, cognitive, language, status, quality, as_of_date) "
-            "VALUES (%s, %s, 'single_best', %s, %s, %s, %s, %s, %s, %s, %s, 'en', 'approved', %s, %s) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'en', 'approved', %s, %s) "
             "ON CONFLICT (fingerprint) DO NOTHING RETURNING id",
             (
-                row["fingerprint"], tid, row["stem"], _jsonb(row["options"]), row["answer_idx"],
+                row["fingerprint"], tid, row.get("format") or "single_best", row["stem"],
+                _jsonb(row["options"]), row["answer_idx"],
                 _jsonb(row["explanation"]), _jsonb(payload), _jsonb(row["source_ref"]),
                 row["difficulty"], row["cognitive"], row["quality"], row.get("as_of_date"),
             ),
         ).fetchone()
         if inserted:
-            ids.append(int(inserted["id"]))
+            new_id = int(inserted["id"])
+            for point_id in row.get("coverage_point_ids") or []:
+                conn.execute(
+                    "INSERT INTO catalog.item_points (item_id, point_id, format) VALUES (%s, %s, %s) "
+                    "ON CONFLICT (item_id, point_id) DO NOTHING",
+                    (new_id, int(point_id), row.get("format") or "single_best"),
+                )
+            ids.append(new_id)
         else:
             duplicates += 1
     return ids, duplicates
@@ -690,7 +1043,237 @@ def _mark_task_failed(task_id: int, task: Dict[str, Any], exc: Exception) -> Non
                 )
 
 
+def _call_writer(prompt: str) -> Dict[str, Any]:
+    import tutor_harness
+
+    if not tutor_harness.pi_mcq_available():
+        raise SupplyError("Pi MCQ writer is unavailable right now")
+    cancel_event = None
+    deadline = None
+    try:
+        from eta.context import get_cancel_event, get_deadline_at
+
+        cancel_event = get_cancel_event()
+        deadline = get_deadline_at()
+    except Exception:
+        pass
+    timeout = float(_env_int("ZIVO_CATALOG_REFILL_TIMEOUT", int(mcq_jobs._chunk_timeout()), 5, 600))
+    if deadline is not None:
+        try:
+            remaining = max(1.0, float(deadline.timestamp()) - time.time())
+            timeout = min(timeout, remaining)
+        except Exception:
+            pass
+    return tutor_harness.run_mcq_chunk(prompt, timeout=timeout, cancel_event=cancel_event) or {}
+
+
+def _process_refill_coverage(task: Dict[str, Any]) -> Dict[str, Any]:
+    task_id = int(task["id"])
+    attempts = int(task.get("attempts") or 1)
+    target = task.get("target") if isinstance(task.get("target"), dict) else {}
+    scope = target.get("scope") if isinstance(target.get("scope"), dict) else target
+    angles = coverage_angles()
+    with history_db._raw_connect("public") as conn:
+        topic = _resolve_topic(conn, scope)
+        if not topic:
+            raise NoSourceMaterial("No active source material for this scope")
+        topic_id = int(topic["id"])
+        topic_slug = str(topic.get("slug") or "")
+        with conn.transaction():
+            sync_topic_points(conn, topic_id)
+        docs = _load_source_docs(conn, topic_id)
+        if not docs:
+            raise NoSourceMaterial("No active source material for topic %s" % topic_slug)
+        doc_map = {int(d["id"]): d for d in docs}
+        points = coverage_points(conn, topic_id, angles=angles, topic_slug=topic_slug)
+        summary = mcq_coverage.summarize_coverage(points, angles=angles)
+        if int(summary.get("total_points") or 0) <= 0:
+            raise _InsufficientSource("Source chunk is too short to author a question")
+        remaining = [p for p in points if int(p.get("covered_count") or 0) < angles]
+        if not remaining:
+            return {
+                "ok": True, "saved": 0, "item_ids": [], "reason": "coverage_complete",
+                "topic_id": topic_id, "topic_slug": topic_slug, "coverage": True,
+                "coverage_angles": angles, "coverage_total": summary["total_points"],
+                "coverage_covered": summary["covered_points"],
+                "coverage_remaining": summary["remaining_units"],
+                "coverage_complete": True,
+            }
+        approved_total_row = conn.execute(
+            "SELECT count(*) AS c FROM catalog.items WHERE topic_id = %s AND status = 'approved'",
+            (topic_id,),
+        ).fetchone()
+        approved_total = int((approved_total_row or {}).get("c") or 0)
+        profile_id = _resolve_exam_profile_id(
+            conn, topic, offset=approved_total + max(0, attempts - 1),
+        )
+        existing_fps = {
+            str(r["fingerprint"])
+            for r in conn.execute("SELECT fingerprint FROM catalog.items").fetchall()
+        }
+        existing_items = [
+            {"question": r["stem"], "options": r["options"] if isinstance(r["options"], list) else []}
+            for r in conn.execute(
+                "SELECT stem, options FROM catalog.items WHERE topic_id = %s "
+                "AND status IN ('approved', 'quarantined') ORDER BY id DESC LIMIT 400",
+                (topic_id,),
+            ).fetchall()
+        ]
+        avoid_stems = [str(r["stem"]) for r in conn.execute(
+            "SELECT stem FROM catalog.items WHERE topic_id = %s "
+            "AND status IN ('approved', 'quarantined') ORDER BY id DESC LIMIT 24",
+            (topic_id,),
+        ).fetchall()]
+        catalog_existing_uniqueness = mcq_uniqueness.catalog_items_for_uniqueness(conn)
+        usage_rows = conn.execute(
+            "SELECT NULLIF(source_ref->>'source_doc_id', '')::bigint AS doc_id, count(*)::int AS c "
+            "FROM catalog.items WHERE topic_id = %s AND status = 'approved' "
+            "AND source_ref ? 'source_doc_id' GROUP BY 1",
+            (topic_id,),
+        ).fetchall()
+        usage = {int(r["doc_id"]): int(r["c"] or 0)
+                 for r in usage_rows if r.get("doc_id") is not None}
+
+    by_doc: Dict[int, List[Dict[str, Any]]] = {}
+    for point in sorted(remaining, key=lambda p: (int(p.get("covered_count") or 0),
+                                                  int(p.get("ord") or 0), int(p.get("id") or 0))):
+        doc_id = int(point.get("source_doc_id") or 0)
+        if doc_id in doc_map:
+            by_doc.setdefault(doc_id, []).append(point)
+    if not by_doc:
+        raise NoSourceMaterial("No usable source chunk for topic %s" % topic_slug)
+
+    def _doc_sort_key(doc_id: int) -> Tuple[int, int, str]:
+        digest = hashlib.sha256(("%d:%d" % (task_id, doc_id)).encode("utf-8")).hexdigest()
+        return (int(usage.get(doc_id, 0)), -len(by_doc.get(doc_id) or []), digest)
+
+    doc_id = min(by_doc.keys(), key=_doc_sort_key)
+    doc = doc_map[doc_id]
+    batch = max(1, refill_batch())
+    chunk, chosen_points = _build_coverage_chunk(doc, by_doc[doc_id][:batch])
+    if not chosen_points:
+        raise _InsufficientSource("Source chunk is too short to author a question")
+    profile = _catalog_profile(topic, profile_id=profile_id)
+    used_formats: Dict[int, List[str]] = {}
+    for point in chosen_points:
+        formats = point.get("formats") if isinstance(point.get("formats"), list) else []
+        used_formats[int(point["id"])] = [str(f) for f in formats]
+    assigned = mcq_coverage.assign_perspectives(
+        chosen_points, profile,
+        salt="%d:%s" % (task_id, chunk.get("chunk_id") or ""),
+        used_formats=used_formats,
+    )
+    point_map: Dict[str, Dict[str, Any]] = {}
+    focus: List[Dict[str, Any]] = []
+    for idx, item in enumerate(assigned, 1):
+        local_id = "p%d" % idx
+        point_map[local_id] = item
+        focus.append({
+            "point_id": local_id,
+            "text": str(item.get("text") or ""),
+            "format": str(item.get("format") or "single_best"),
+            "cognitive": str(item.get("cognitive") or "conceptual"),
+            "difficulty": str(item.get("difficulty") or "medium"),
+        })
+    blueprint = mcq_studio.blueprint_from_assignments(focus)
+    prompt = mcq_studio.build_chunk_prompt(
+        chunk, profile, len(focus), blueprint=blueprint,
+        batch_index=0, total_parts=1, part=1, avoid_stems=avoid_stems,
+        coverage_points=focus,
+    )
+    reply = _call_writer(prompt)
+    raw_text = str(reply.get("text") or "")
+    usage_summary = mcq_jobs._usage_summary(reply.get("usage"))
+    parsed = mcq_studio.parse_chunk_reply(
+        raw_text, chunk, profile, existing_fps=existing_fps, coverage_points=focus,
+    )
+    parsed_items = list(parsed.get("items") or [])
+    if not parsed_items:
+        raise SupplyError("MCQ writer returned no valid items")
+    uniqueness_res = mcq_uniqueness.filter_candidates(
+        parsed_items, existing_items=catalog_existing_uniqueness,
+        config=mcq_uniqueness.config_from_env(),
+    )
+    filtered = uniqueness_res["accepted"]
+    near_dup = len(uniqueness_res["rejected"])
+    base_result: Dict[str, Any] = {
+        "topic_id": topic_id,
+        "topic_slug": topic_slug,
+        "source_doc_id": int(doc["id"]),
+        "source_doc_slug": str(doc.get("slug") or ""),
+        "chunk_id": str(chunk.get("chunk_id") or ""),
+        "target": len(focus),
+        "parsed": len(parsed_items),
+        "rejected": len(parsed.get("rejected") or []),
+        "near_duplicates": near_dup,
+        "uniqueness": mcq_uniqueness.compact_report(uniqueness_res["report"]),
+        "usage": usage_summary,
+        "calls": 1,
+        "mode": "coverage",
+        "coverage_angles": angles,
+        "coverage_total": summary["total_points"],
+        "coverage_covered_before": summary["covered_points"],
+        "coverage_remaining_before": summary["remaining_units"],
+        "exam_profile": profile_id,
+    }
+    if not filtered:
+        base_result.update({"ok": True, "saved": 0, "item_ids": [], "reason": "no_new_items"})
+        return base_result
+    selection = mcq_studio.select_items(
+        filtered, len(focus), profile,
+        seed="%d:%d:%s" % (task_id, attempts, chunk.get("chunk_id") or ""),
+        existing_fps=existing_fps,
+        existing_items=catalog_existing_uniqueness,
+    )
+    selected = list(selection.get("items") or [])
+    if not selected:
+        base_result.update({"ok": True, "saved": 0, "item_ids": [], "reason": "no_new_items"})
+        return base_result
+    for item in selected:
+        local_id = str(item.get("point_id") or "")
+        chosen = point_map.get(local_id)
+        if chosen is None:
+            for candidate in assigned:
+                if mcq_studio.quote_covers_point(item.get("source_quote"), candidate.get("text")):
+                    chosen = candidate
+                    break
+        if chosen is not None:
+            item["_coverage_point_ids"] = [int(chosen["id"])]
+            item["_coverage_point_key"] = str(chosen.get("point_key") or "")
+    with history_db._raw_connect("public") as conn:
+        with conn.transaction():
+            ids, duplicates = _publish_items(
+                conn, topic=topic, doc=doc, chunk=chunk, items=selected, profile=profile,
+            )
+    after_summary: Dict[str, Any] = {}
+    try:
+        with history_db._raw_connect("public") as conn:
+            after_points = coverage_points(conn, topic_id, angles=angles, topic_slug=topic_slug)
+            after_summary = mcq_coverage.summarize_coverage(after_points, angles=angles)
+    except Exception:
+        after_summary = {}
+    base_result.update({
+        "ok": True,
+        "saved": len(ids),
+        "item_ids": ids,
+        "reason": "" if ids else ("duplicate_race" if duplicates else "no_new_items"),
+        "selected": len(selected),
+        "race_duplicates": duplicates,
+        "coverage_covered_after": after_summary.get("covered_points", summary["covered_points"]),
+        "coverage_remaining_after": after_summary.get("remaining_units", summary["remaining_units"]),
+        "coverage_pct": after_summary.get("pct", summary["pct"]),
+        "coverage_complete": bool(after_summary.get("complete")),
+    })
+    return base_result
+
+
 def _process_refill(task: Dict[str, Any]) -> Dict[str, Any]:
+    if coverage_enabled():
+        return _process_refill_coverage(task)
+    return _process_refill_legacy(task)
+
+
+def _process_refill_legacy(task: Dict[str, Any]) -> Dict[str, Any]:
     import tutor_harness
 
     task_id = int(task["id"])

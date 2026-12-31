@@ -158,7 +158,9 @@ class AdminDataTests(unittest.TestCase):
         progress = snap["progress"]
         self.assertEqual(progress["topics"], len(snap["topics"]))
         self.assertEqual(progress["at_target"] + progress["below_target"], progress["topics"])
-        self.assertEqual(progress["goal_all"], progress["target_per_topic"] * progress["topics"])
+        self.assertEqual(progress["goal_all"], sum(int(t.get("target") or 0) for t in snap["topics"]))
+        self.assertIn("points_total", progress)
+        self.assertIn("points_covered", progress)
 
         topic = next(t for t in snap["topics"] if t["id"] == self.topic_id)
         self.assertEqual(topic["approved"], 1)

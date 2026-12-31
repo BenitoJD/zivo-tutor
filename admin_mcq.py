@@ -83,6 +83,8 @@ def _config() -> Dict[str, Any]:
         "supply_enabled": bool(catalog_supply.supply_enabled()),
         "news_enabled": bool(catalog_news.enabled()),
         "target_pool": catalog_supply.target_pool_size(),
+        "coverage_enabled": catalog_supply.coverage_enabled(),
+        "coverage_angles": catalog_supply.coverage_angles(),
         "batch": catalog_supply.refill_batch(),
         "per_tick": catalog_supply.refill_per_tick(),
         "daily_cap": catalog_supply.refill_daily_cap(),
@@ -483,7 +485,9 @@ def _topic_state(approved: int, target: int, source_docs: int, active_task: Opti
 
 
 def _load_topics(conn: Any, *, target: int, active_tasks: Sequence[Dict[str, Any]],
-                 latest_tasks: Dict[int, Dict[str, Any]]) -> List[Dict[str, Any]]:
+                 latest_tasks: Dict[int, Dict[str, Any]], angles: int = 1,
+                 exhaustive: bool = True) -> List[Dict[str, Any]]:
+    today = catalog_news.today_iso()
     rows = conn.execute(
         "SELECT t.id, t.slug, t.title, t.subject_id, s.title AS subject_title, "
         "count(i.id) FILTER (WHERE i.status = 'approved' AND i.format = 'single_best')::int AS approved, "
@@ -493,13 +497,23 @@ def _load_topics(conn: Any, *, target: int, active_tasks: Sequence[Dict[str, Any
         "(SELECT count(*) FROM catalog.source_docs sd "
         "  WHERE sd.topic_id = t.id AND sd.active)::int AS source_docs, "
         "(SELECT max(sd.updated_at) FROM catalog.source_docs sd "
-        "  WHERE sd.topic_id = t.id AND sd.active) AS latest_source_at "
+        "  WHERE sd.topic_id = t.id AND sd.active) AS latest_source_at, "
+        "(SELECT count(*) FROM catalog.source_points sp "
+        "  WHERE sp.topic_id = t.id AND sp.active)::int AS points_total, "
+        "(SELECT count(*) FROM catalog.source_points sp "
+        "  WHERE sp.topic_id = t.id AND sp.active AND ("
+        "    SELECT count(DISTINCT i2.id) FROM catalog.item_points ip "
+        "    JOIN catalog.items i2 ON i2.id = ip.item_id "
+        "    WHERE ip.point_id = sp.id AND i2.status = 'approved' "
+        "      AND (t.slug <> %s OR i2.as_of_date >= %s::date)"
+        "  ) >= %s)::int AS points_covered "
         "FROM catalog.topics t "
         "JOIN catalog.subjects s ON s.id = t.subject_id "
         "LEFT JOIN catalog.items i ON i.topic_id = t.id "
         "WHERE t.status = 'active' "
         "GROUP BY t.id, t.slug, t.title, t.subject_id, s.title, t.ord "
-        "ORDER BY t.ord, t.id"
+        "ORDER BY t.ord, t.id",
+        (catalog_news.TOPIC_SLUG, today, max(1, int(angles or 1))),
     ).fetchall()
     active_by_topic: Dict[int, Dict[str, Any]] = {}
     for task in active_tasks:
@@ -513,13 +527,25 @@ def _load_topics(conn: Any, *, target: int, active_tasks: Sequence[Dict[str, Any
         tid = _int(row.get("id"))
         approved = _int(row.get("approved"))
         source_docs = _int(row.get("source_docs"))
+        points_total = _int(row.get("points_total"))
+        points_covered = _int(row.get("points_covered"))
+        used_angles = max(1, int(angles or 1))
+        if exhaustive and points_total > 0:
+            topic_target = points_total * used_angles
+            effective_done = points_covered * used_angles
+            gap = max(0, points_total - points_covered) * used_angles
+            pct = round(min(100.0, 100.0 * points_covered / points_total), 1)
+        else:
+            topic_target = target
+            effective_done = approved
+            gap = max(0, target - approved)
+            pct = round(min(100.0, (100.0 * approved / target) if target else 0.0), 1)
         active_task = active_by_topic.get(tid)
         last_raw = latest_tasks.get(tid)
         last_task = None
         if last_raw:
             last_task = _compact_task(dict(last_raw), {tid: {"title": row.get("title"), "slug": row.get("slug")}})
-        state = _topic_state(approved, target, source_docs, active_task, last_raw)
-        gap = max(0, target - approved)
+        state = _topic_state(effective_done, topic_target, source_docs, active_task, last_raw)
         out.append({
             "id": tid,
             "slug": str(row.get("slug") or ""),
@@ -529,9 +555,13 @@ def _load_topics(conn: Any, *, target: int, active_tasks: Sequence[Dict[str, Any
             "approved": approved,
             "approved_all": _int(row.get("approved_all")),
             "quarantined": _int(row.get("quarantined")),
-            "target": target,
+            "points_total": points_total,
+            "points_covered": points_covered,
+            "coverage_pct": round(min(100.0, (100.0 * points_covered / points_total) if points_total else 0.0), 1),
+            "coverage_angles": used_angles,
+            "target": topic_target,
             "gap": gap,
-            "pct": round(min(100.0, (100.0 * approved / target) if target else 0.0), 1),
+            "pct": pct,
             "source_docs": source_docs,
             "has_source": source_docs > 0,
             "latest_source_at": _iso(row.get("latest_source_at")),
@@ -540,7 +570,7 @@ def _load_topics(conn: Any, *, target: int, active_tasks: Sequence[Dict[str, Any
             "active_task": _latest_task_summary(active_task),
             "last_task": _latest_task_summary(last_task),
         })
-    out.sort(key=lambda t: (t["state"] == "complete", t["approved"], t["subject"], t["title"]))
+    out.sort(key=lambda t: (t["state"] == "complete", t["pct"], t["subject"], t["title"]))
     return out
 
 
@@ -1036,7 +1066,10 @@ def snapshot(*, recent_limit: int = 100, active_limit: int = 100) -> Dict[str, A
             target = config["target_pool"]
             active_tasks = _fetch_tasks(conn, active_only=True, limit=active_n, topics_by_id=topic_lookup)
             recent_tasks = _fetch_tasks(conn, active_only=False, limit=recent_n, topics_by_id=topic_lookup)
-            topics = _load_topics(conn, target=target, active_tasks=active_tasks, latest_tasks=latest_tasks)
+            topics = _load_topics(
+                conn, target=target, active_tasks=active_tasks, latest_tasks=latest_tasks,
+                angles=config["coverage_angles"], exhaustive=bool(config["coverage_enabled"]),
+            )
             news = _load_news(conn)
             reports = _load_reports(conn)
             eta = _load_eta(conn)
@@ -1054,17 +1087,19 @@ def snapshot(*, recent_limit: int = 100, active_limit: int = 100) -> Dict[str, A
     active_topics = len(topics)
     at_target = sum(1 for t in topics if t["state"] == "complete")
     below_target = active_topics - at_target
-    without_source = sum(1 for t in topics if t["approved"] < t["target"] and not t["has_source"])
-    cookable = sum(1 for t in topics if t["approved"] < t["target"] and t["has_source"])
+    without_source = sum(1 for t in topics if t["state"] != "complete" and not t["has_source"])
+    cookable = sum(1 for t in topics if t["state"] != "complete" and t["has_source"])
     cooking = sum(1 for t in topics if t["state"] == "cooking")
     waiting_source = sum(1 for t in topics if t["state"] == "waiting_source")
     no_progress = sum(1 for t in topics if t["state"] == "no_progress")
     failed_topics = sum(1 for t in topics if t["state"] == "failed")
-    goal_all = target * active_topics
-    goal_cookable = target * max(0, active_topics - without_source)
+    goal_all = sum(_int(t.get("target")) for t in topics)
+    goal_cookable = sum(_int(t.get("target")) for t in topics if t.get("has_source"))
     approved_single_best = _int(items.get("approved_single_best"))
-    remaining_items = sum(t["gap"] for t in topics
-                          if t["approved"] < t["target"] and t["has_source"]
+    points_total = sum(_int(t.get("points_total")) for t in topics)
+    points_covered = sum(_int(t.get("points_covered")) for t in topics)
+    remaining_items = sum(_int(t.get("gap")) for t in topics
+                          if t["state"] != "complete" and t["has_source"]
                           and t["state"] not in ("waiting_source", "no_progress"))
     batch = max(1, config["batch"])
     est_tasks = int(math.ceil(remaining_items / batch)) if remaining_items > 0 else 0
@@ -1072,6 +1107,12 @@ def snapshot(*, recent_limit: int = 100, active_limit: int = 100) -> Dict[str, A
     per_tick = max(0, config["per_tick"])
     est_minutes = int(math.ceil(est_tasks / per_tick) * tick_minutes) if est_tasks and per_tick > 0 else 0
     est_days = round(est_tasks / config["daily_cap"], 1) if est_tasks and config["daily_cap"] > 0 else 0.0
+    if bool(config.get("coverage_enabled")) and points_total > 0:
+        coverage_pct = round(min(100.0, 100.0 * points_covered / points_total), 1)
+        cookable_pct = coverage_pct
+    else:
+        coverage_pct = round(min(100.0, (100.0 * approved_single_best / goal_all) if goal_all else 0.0), 1)
+        cookable_pct = round(min(100.0, (100.0 * approved_single_best / goal_cookable) if goal_cookable else 0.0), 1)
     coverage = {
         "topics": active_topics,
         "at_target": at_target,
@@ -1083,11 +1124,16 @@ def snapshot(*, recent_limit: int = 100, active_limit: int = 100) -> Dict[str, A
         "no_progress": no_progress,
         "failed": failed_topics,
         "target_per_topic": target,
+        "coverage_enabled": bool(config.get("coverage_enabled")),
+        "coverage_angles": int(config.get("coverage_angles") or 1),
+        "points_total": points_total,
+        "points_covered": points_covered,
+        "coverage_pct": coverage_pct,
         "goal_all": goal_all,
         "goal_cookable": goal_cookable,
         "approved_single_best": approved_single_best,
-        "pct": round(min(100.0, (100.0 * approved_single_best / goal_all) if goal_all else 0.0), 1),
-        "cookable_pct": round(min(100.0, (100.0 * approved_single_best / goal_cookable) if goal_cookable else 0.0), 1),
+        "pct": coverage_pct,
+        "cookable_pct": cookable_pct,
         "remaining_items_cookable": remaining_items,
         "estimated_remaining_tasks": est_tasks,
         "estimated_minutes": est_minutes,

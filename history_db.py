@@ -60,7 +60,7 @@ import tenant
 import selection_actions
 
 DEFAULT_DATABASE_URL = "postgresql:///zivo_tutor"
-SCHEMA_VERSION = 31
+SCHEMA_VERSION = 32
 DOC_MAX_ITEMS_DEFAULT = 200
 DOC_MAX_CHARS_DEFAULT = 20_000_000
 BLOCK_TYPES = ("flowchart", "mindmap", "timeline", "compare", "terms", "steps", "flashcards", "codereview", "cloze", "shortanswer", "worked", "graph", "sql", "mnemonic")
@@ -3124,7 +3124,8 @@ def _seed_message_review_items(conn, message_id: int, session_id: str, quiz: Any
                      _LONG_DASH_RE.sub("-", front)[:500], _LONG_DASH_RE.sub("-", back)[:1000]),
                 )
     try:
-        _bank_sync_message(conn, mid)
+        with conn.transaction():
+            _bank_sync_message(conn, mid)
     except Exception:
         pass
 

@@ -17,11 +17,13 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import blog_site
 import history_db
+import mcq_formats
 import mcq_public
 import mcq_site
 
 SITE = "{{SITE_BASE}}"
 APP = "{{APP_BASE}}"
+_SERVABLE_FORMAT_SQL = "(" + ", ".join("'" + fid + "'" for fid in mcq_formats.enabled_format_ids()) + ")"
 DATE_LABELS = ("Today", "Yesterday", "Day before yesterday")
 _SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,120}$")
 
@@ -162,7 +164,7 @@ def _find_item_with_related(slug: str) -> Optional[Tuple[Dict[str, Any], List[Di
     with history_db._raw_connect("public") as conn:
         if re.fullmatch(r"[0-9a-f]{8}", suffix):
             rows = conn.execute(
-                _ITEM_SELECT + "WHERE i.status = 'approved' AND i.format = 'single_best' "
+                _ITEM_SELECT + "WHERE i.status = 'approved' AND i.format IN " + _SERVABLE_FORMAT_SQL + " "
                 "AND i.fingerprint LIKE %s ORDER BY i.id DESC LIMIT 50",
                 (suffix + "%",),
             ).fetchall()
@@ -173,7 +175,7 @@ def _find_item_with_related(slug: str) -> Optional[Tuple[Dict[str, Any], List[Di
                     break
         if found is None:
             rows = conn.execute(
-                _ITEM_SELECT + "WHERE i.status = 'approved' AND i.format = 'single_best' "
+                _ITEM_SELECT + "WHERE i.status = 'approved' AND i.format IN " + _SERVABLE_FORMAT_SQL + " "
                 "ORDER BY i.id DESC LIMIT 3000"
             ).fetchall()
             for row in rows or []:
@@ -184,7 +186,7 @@ def _find_item_with_related(slug: str) -> Optional[Tuple[Dict[str, Any], List[Di
         if found is None:
             return None
         related_rows = conn.execute(
-            _ITEM_SELECT + "WHERE i.status = 'approved' AND i.format = 'single_best' "
+            _ITEM_SELECT + "WHERE i.status = 'approved' AND i.format IN " + _SERVABLE_FORMAT_SQL + " "
             "AND i.topic_id = %s AND i.id <> %s ORDER BY i.id DESC LIMIT 6",
             (int(found["topic_id"]), int(found["id"])),
         ).fetchall()
@@ -227,7 +229,7 @@ def render_topic_page(topic_slug: str, *, app_base: str, site_base: str) -> Opti
         return None
     with history_db._raw_connect("public") as conn:
         rows = conn.execute(
-            _ITEM_SELECT + "WHERE i.status = 'approved' AND i.format = 'single_best' "
+            _ITEM_SELECT + "WHERE i.status = 'approved' AND i.format IN " + _SERVABLE_FORMAT_SQL + " "
             "AND t.slug = %s ORDER BY i.id DESC LIMIT 100",
             (clean,),
         ).fetchall()
@@ -254,7 +256,7 @@ def _affairs_archive(params: Optional[Dict[str, Any]] = None
     start, end, label, today = prep_service._affairs_bounds(norm, default_period="recent")
     where = [
         "i.status = 'approved'",
-        "i.format = 'single_best'",
+        "i.format IN " + _SERVABLE_FORMAT_SQL,
         "s.slug = %s",
     ]
     sql_params: List[Any] = [prep_service.CURRENT_AFFAIRS_SUBJECT_SLUG]
@@ -278,7 +280,7 @@ def _affairs_archive(params: Optional[Dict[str, Any]] = None
             "FROM catalog.items i "
             "JOIN catalog.topics t ON t.id = i.topic_id "
             "JOIN catalog.subjects s ON s.id = t.subject_id "
-            "WHERE i.status = 'approved' AND i.format = 'single_best' AND s.slug = %s "
+            "WHERE i.status = 'approved' AND i.format IN " + _SERVABLE_FORMAT_SQL + " AND s.slug = %s "
             "AND i.as_of_date IS NOT NULL GROUP BY 1 ORDER BY 1 DESC",
             (prep_service.CURRENT_AFFAIRS_SUBJECT_SLUG,),
         ).fetchall()
