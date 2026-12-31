@@ -158,12 +158,16 @@ html[data-theme="dark"] .mcq-coach-launcher-text i { color: rgba(17, 17, 17, .56
 .coach-chip:hover:not(:disabled) { background: var(--clay-soft, #fbe3d9); }
 .coach-chip:disabled { opacity: .5; cursor: default; }
 .coach-suggest {
-  flex: none; display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; max-width: 100%; width: 100%;
-  padding: 8px 14px; border-top: 1px solid var(--rule, rgba(17, 17, 17, .09)); background: var(--surface, #fff);
+  flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 6px;
+  min-width: 0; max-width: 100%; width: 100%;
+  padding: 9px 12px; border-top: 1px solid var(--rule, rgba(17, 17, 17, .09)); background: var(--surface, #fff);
 }
-.coach-suggest::-webkit-scrollbar { display: none; }
 .coach-suggest[hidden] { display: none !important; }
-.coach-suggest .coach-chip { flex: none; padding: 6px 10px; font-size: 10.5px; background: transparent; box-shadow: inset 0 0 0 1px var(--rule-strong, rgba(17, 17, 17, .17)); }
+.coach-suggest .coach-chip {
+  width: 100%; min-width: 0; padding: 7px 10px; font-size: 10.5px; line-height: 1.25; text-align: left;
+  white-space: normal; overflow-wrap: anywhere;
+  background: transparent; box-shadow: inset 0 0 0 1px var(--rule-strong, rgba(17, 17, 17, .17));
+}
 .coach-suggest .coach-chip::before { display: none; }
 .coach-suggest .coach-chip:hover:not(:disabled) { background: var(--surface-2, #eeecea); box-shadow: inset 0 0 0 1px var(--rule-strong, rgba(17, 17, 17, .17)); }
 
