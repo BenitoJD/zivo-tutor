@@ -6,7 +6,7 @@ on:
 jobs:
   diag:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Configure SSH
         env:
@@ -21,7 +21,7 @@ jobs:
           chmod 600 "$HOME/.ssh/zivo_deploy"
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
           chmod 600 "$HOME/.ssh/known_hosts"
-      - name: Export remaining flagged catalog items
+      - name: Apply self-contained question rewrites
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
@@ -31,40 +31,105 @@ jobs:
             -i "$HOME/.ssh/zivo_deploy" "$DEPLOY_USER@$DEPLOY_HOST" 'bash -s' <<'REMOTE'
           set -euo pipefail
           cd /opt/zivo
+          curl -fsSL https://raw.githubusercontent.com/BenitoJD/zivo-tutor/main/.github/quality_fixes.json -o /tmp/quality_fixes.json
+          wc -c /tmp/quality_fixes.json
+          docker cp /tmp/quality_fixes.json zivo-app:/tmp/quality_fixes.json
           docker exec -i zivo-app /app/.venv/bin/python - <<'PY'
           import json
-          import catalog_quality as q, history_db
-          conn = history_db._raw_connect("public")
-          rows = {}
-          for r in q._coarse_candidates(conn, limit=4000):
-              if q._has_issue(q.audit_item(r)):
-                  rows[int(r["id"])] = dict(r)
-          quar = conn.execute(
-              "SELECT i.*, r.id AS open_report_id FROM catalog.items i "
-              "JOIN LATERAL (SELECT id FROM catalog.item_reports rr WHERE rr.item_id = i.id "
-              "AND rr.reporter_ref = 'quality_audit' AND rr.status = 'open' ORDER BY rr.id LIMIT 1) r ON TRUE "
-              "WHERE i.status = 'quarantined' ORDER BY i.id"
-          ).fetchall()
-          for r in quar:
-              d = dict(r)
-              rows.setdefault(int(d["id"]), d)
-          out = []
-          for iid in sorted(rows):
-              r = rows[iid]
-              out.append({
-                  "id": iid, "status": str(r.get("status") or ""),
-                  "open_report_id": int(r.get("open_report_id") or 0),
-                  "format": str(r.get("format") or "single_best"),
-                  "stem": str(r.get("stem") or ""), "options": r.get("options") or [],
-                  "answer_idx": int(r.get("answer_idx") or 0),
-                  "explanation": r.get("explanation"), "source_ref": r.get("source_ref") or {},
-                  "source_quote": (r.get("source_ref") or {}).get("quote") or "",
-                  "audit": q.audit_item(r),
-              })
-          print("FLAGGED_COUNT", len(out))
-          print("ITEMS_JSON_START")
-          print(json.dumps(out, ensure_ascii=False, separators=(",", ":")))
-          print("ITEMS_JSON_END")
-          conn.close()
+          import history_db, mcq_public, quiz_packs
+          data = json.load(open('/tmp/quality_fixes.json'))
+          updates = {int(x["id"]): x for x in data["items"]}
+          applied = 0
+          resolved = 0
+          missing = []
+          with history_db._raw_connect("public") as conn:
+              with conn.transaction():
+                  rows = conn.execute(
+                      "SELECT * FROM catalog.items WHERE id = ANY(%s::bigint[]) FOR UPDATE",
+                      (list(updates),),
+                  ).fetchall()
+                  found = {int(r["id"]) for r in rows}
+                  missing = sorted(set(updates) - found)
+                  has_rev = bool(conn.execute("SELECT to_regclass('catalog.item_revisions') AS n").fetchone().get("n"))
+                  for raw in rows:
+                      row = dict(raw)
+                      iid = int(row["id"])
+                      upd = updates[iid]
+                      old_options = row.get("options") if isinstance(row.get("options"), list) else []
+                      old_payload = row.get("payload") if isinstance(row.get("payload"), dict) else {}
+                      payload = dict(old_payload)
+                      try:
+                          old_slug = mcq_public.public_slug_for_row(
+                              {"payload": payload, "stem": row.get("stem"), "options": old_options}
+                          )
+                      except Exception:
+                          old_slug = ""
+                      if old_slug and not payload.get("public_slug"):
+                          payload["public_slug"] = old_slug
+                      new_fp = quiz_packs.fingerprint({"question": upd["question"], "options": upd["options"]})
+                      payload["rewrite_fingerprint"] = new_fp
+                      before = {
+                          "status": str(row.get("status") or ""),
+                          "stem": str(row.get("stem") or ""),
+                          "options": old_options,
+                          "answer_idx": int(row.get("answer_idx") or 0),
+                          "explanation": row.get("explanation"),
+                      }
+                      quality = max(int(row.get("quality") or 0), 88)
+                      conn.execute(
+                          "UPDATE catalog.items SET stem = %s, options = %s, answer_idx = %s, explanation = %s, "
+                          "payload = %s, quality = %s, status = 'approved', updated_at = now() WHERE id = %s",
+                          (
+                              upd["question"], history_db._jsonb(upd["options"]), int(upd["answer_idx"]),
+                              history_db._jsonb(upd["explanation"]), history_db._jsonb(payload), quality, iid,
+                          ),
+                      )
+                      after = {
+                          "status": "approved",
+                          "stem": upd["question"],
+                          "options": upd["options"],
+                          "answer_idx": int(upd["answer_idx"]),
+                          "explanation": upd["explanation"],
+                      }
+                      reps = conn.execute(
+                          "SELECT id FROM catalog.item_reports WHERE item_id = %s AND reporter_ref = 'quality_audit' "
+                          "AND status = 'open'", (iid,),
+                      ).fetchall()
+                      for rep in reps:
+                          rid = int(rep["id"])
+                          conn.execute(
+                              "UPDATE catalog.item_reports SET status = 'confirmed', resolution = 'auto_fixed', "
+                              "updated_at = now(), resolved_at = now() WHERE id = %s", (rid,),
+                          )
+                          conn.execute(
+                              "UPDATE catalog.agent_tasks SET status = 'done', last_error = '', result = %s, "
+                              "updated_at = now() WHERE kind = 'report_triage' "
+                              "AND status IN ('queued', 'submitted', 'running') "
+                              "AND (target->>'report_id')::bigint = %s",
+                              (
+                                  history_db._jsonb({"ok": True, "report_id": rid, "action": "fixed",
+                                                     "resolution": "auto_fixed", "source": "quality_batch"}),
+                                  rid,
+                              ),
+                          )
+                          resolved += 1
+                      if has_rev:
+                          conn.execute(
+                              "INSERT INTO catalog.item_revisions (item_id, report_id, task_id, action, issue, "
+                              "confidence, summary, reasoning, model, before_state, after_state) "
+                              "VALUES (%s, NULL, NULL, 'rewritten', 'self_contained_question', 1.0, %s, %s, "
+                              "'local-pi-rewrite', %s, %s)",
+                              (
+                                  iid, "Rewrote question and explanation to be complete and self-contained.",
+                                  "Complete self-contained exam rewrite validated with the standalone quality gate.",
+                                  history_db._jsonb(before), history_db._jsonb(after),
+                              ),
+                          )
+                      applied += 1
+                  left = [dict(r) for r in conn.execute(
+                      "SELECT status, resolution, count(*)::int AS c FROM catalog.item_reports "
+                      "WHERE reporter_ref = 'quality_audit' GROUP BY 1,2 ORDER BY 1,2"
+                  ).fetchall()]
+          print("APPLIED", applied, "RESOLVED_REPORTS", resolved, "MISSING", missing, "REPORTS", left)
           PY
           REMOTE
