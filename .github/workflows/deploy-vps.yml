@@ -108,6 +108,21 @@ jobs:
           ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
             -i "$HOME/.ssh/zivo_deploy" "$DEPLOY_USER@$DEPLOY_HOST" 'echo SSH ready; hostname'
 
+      - name: Free disk space on production VPS
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -i "$HOME/.ssh/zivo_deploy" "$DEPLOY_USER@$DEPLOY_HOST" 'bash -s' <<'REMOTE'
+          set -euo pipefail
+          df -h / || true
+          docker container prune -f || true
+          docker image prune -af || true
+          docker builder prune -af || true
+          journalctl --vacuum-size=200M || true
+          apt-get clean || true
+          df -h / || true
+          REMOTE
+
       - name: Back up production and save rollback snapshot
         run: |
           set -euo pipefail
