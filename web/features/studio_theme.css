@@ -731,9 +731,6 @@ html[data-theme="dark"] .composer:focus-within {
   letter-spacing: -0.04em !important;
   color: var(--ink-strong) !important;
 }
-#pageTools .tools-page-art {
-  display: none !important;
-}
 #pageTools .tools-page-kicker::before {
   background: var(--clay) !important;
 }
@@ -1045,7 +1042,6 @@ html[data-theme="dark"] .toast {
 
 /* ── Unified Monoline Vector Icon System (replaces watercolor stickers) ─── */
 #historySidebar .history-empty-art.has-img img,
-#pageTools .side-nav-item .side-nav-art img,
 .app-page .page-head-art img,
 .app-page .pg-empty-art img,
 .app-page .zivo-empty-art-frame img {
@@ -1053,7 +1049,6 @@ html[data-theme="dark"] .toast {
 }
 #historySidebar .history-empty-art,
 #historySidebar .history-empty-art.has-img,
-#pageTools .side-nav-item .side-nav-art,
 .app-page .page-head-art,
 .app-page .pg-empty-art,
 .app-page .zivo-empty-art-frame {
@@ -1073,16 +1068,15 @@ html[data-theme="dark"] .toast {
   border-radius: 14px !important;
 }
 #pageTools .side-nav-item .side-nav-art {
+  display: block !important;
   width: 42px !important;
   height: 42px !important;
   flex: 0 0 42px !important;
   border-radius: 13px !important;
-  transition: background-color .18s var(--ease), color .18s var(--ease), border-color .18s var(--ease) !important;
+  transition: border-color .18s var(--ease), filter .18s var(--ease) !important;
 }
 #pageTools .side-nav-item:hover .side-nav-art {
-  background: var(--clay-soft) !important;
   border-color: rgba(199, 95, 56, 0.28) !important;
-  color: var(--clay-ink) !important;
 }
 .app-page .page-head-art {
   width: 52px !important;
@@ -1098,7 +1092,6 @@ html[data-theme="dark"] .toast {
   border-radius: 18px !important;
 }
 #historySidebar .history-empty-art::before,
-#pageTools .side-nav-item .side-nav-art::before,
 .app-page .page-head-art::before,
 .app-page .pg-empty-art::before,
 .app-page .zivo-empty-art-frame::before {

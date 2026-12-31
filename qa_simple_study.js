@@ -115,19 +115,31 @@ function check(name, ok, detail) {
       const host = document.getElementById('pageTools');
       return {
         tiles: [...host.querySelectorAll('.zs-tool-tile b')].map(b => b.textContent),
+        tileArt: [...host.querySelectorAll('.zs-tool-tile-art img')].map(im => ({ ok: vis(im), src: im.getAttribute('src') || '' })),
+        headerArt: !!host.querySelector('.tools-page-art img') && vis(host.querySelector('.tools-page-art img')),
         sectionsClosed: !vis(host.querySelector('.tools-sections')),
         moreBtn: (host.querySelector('#zsToolsMoreBtn') || {}).textContent,
         refreshVis: [...document.querySelectorAll('#pageTools .page-actions button')].some(b => /refresh/i.test(b.textContent) && vis(b)),
         overflow: document.documentElement.scrollWidth > innerWidth + 1
       };
     })()`);
-    check('Tools opens with four plain tiles',
-      JSON.stringify(tools.tiles) === JSON.stringify(['Review', 'Notes', 'Diagrams', 'Practice']) && tools.sectionsClosed && tools.moreBtn === 'More tools' && !tools.refreshVis && !tools.overflow,
+    check('Tools opens with four illustrated tiles',
+      JSON.stringify(tools.tiles) === JSON.stringify(['Review', 'Notes', 'Diagrams', 'Practice']) &&
+      tools.tileArt.length === 4 && tools.tileArt.every(a => a.ok && /\/site\/assets\/tools\//.test(a.src)) && tools.headerArt &&
+      tools.sectionsClosed && tools.moreBtn === 'More tools' && !tools.refreshVis && !tools.overflow,
       JSON.stringify(tools));
     await c.ev(`document.getElementById('zsToolsMoreBtn').click()`);
     await sleep(200);
-    const toolsOpen = await c.ev(`(() => { const s = document.querySelector('#pageTools .tools-sections'); return { vis: !!s && getComputedStyle(s).display !== 'none', label: document.getElementById('zsToolsMoreBtn').textContent }; })()`);
-    check('More tools reveals the full gallery', toolsOpen.vis && toolsOpen.label === 'Fewer tools', JSON.stringify(toolsOpen));
+    const toolsOpen = await c.ev(`(() => {
+      const vis = el => { if (!el) return false; const r = el.getBoundingClientRect(); return getComputedStyle(el).display !== 'none' && r.width > 2 && r.height > 2; };
+      const s = document.querySelector('#pageTools .tools-sections');
+      return {
+        vis: !!s && getComputedStyle(s).display !== 'none',
+        label: document.getElementById('zsToolsMoreBtn').textContent,
+        artImgs: s ? [...s.querySelectorAll('.side-nav-art img')].filter(vis).length : 0
+      };
+    })()`);
+    check('More tools reveals the full illustrated gallery', toolsOpen.vis && toolsOpen.label === 'Fewer tools' && toolsOpen.artImgs >= 20, JSON.stringify(toolsOpen));
 
     await c.ev(`window.ZivoStudyChat.openTool('settings')`);
     await sleep(1000);

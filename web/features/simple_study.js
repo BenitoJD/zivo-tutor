@@ -2589,12 +2589,20 @@
     host.dataset.zsExtras = '1';
     var sections = host.querySelector('.tools-sections');
     var feature = el('section', { class: 'zs-tools-feature', 'aria-label': 'Main tools' });
+    var toolArt = window.ZIVO_TOOL_ART || {};
+    var tileArtFallback = {
+      review: '/site/assets/tools/review.webp',
+      notes: '/site/assets/tools/notes.svg',
+      diagrams: '/site/assets/tools/diagrams.webp',
+      practice: '/site/assets/tools/practice.webp'
+    };
     [
       ['review', tr('shell.toolReview', 'Review'), tr('shell.toolReviewSub', 'Cards that are due now'), 'review'],
       ['notes', tr('shell.toolNotes', 'Notes'), tr('shell.toolNotesSub', 'Turn a lesson or file into notes'), 'notes'],
       ['diagrams', tr('shell.toolDiagrams', 'Diagrams'), tr('shell.toolDiagramsSub', 'Draw an idea'), 'diagrams'],
       ['practice', tr('shell.toolPractice', 'Practice'), tr('shell.toolPracticeSub', 'Answer a few questions'), 'practice']
     ].forEach(function (item) {
+      var artSrc = toolArt[item[0]] || tileArtFallback[item[0]];
       var b = el('button', {
         type: 'button', class: 'zs-tool-tile', 'data-zs-tool': item[0],
         onclick: function () {
@@ -2602,8 +2610,13 @@
           else { closeSidebarOverlays(); goPage(item[3]); }
         }
       }, [
-        el('b', { text: item[1] }),
-        el('small', { text: item[2] })
+        el('span', { class: 'zs-tool-tile-art', 'aria-hidden': 'true' }, [
+          el('img', { src: artSrc, alt: '', width: '560', height: '420', loading: 'lazy', decoding: 'async' })
+        ]),
+        el('span', { class: 'zs-tool-tile-copy' }, [
+          el('b', { text: item[1] }),
+          el('small', { text: item[2] })
+        ])
       ]);
       feature.appendChild(b);
     });

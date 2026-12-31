@@ -49,7 +49,7 @@ class SimpleStudySurfaceTests(unittest.TestCase):
             "zs-reading", "zs-read-active", "is-speaking",
             "zsNewChatBtn", "zsChatRow", "zsGuestStrip", "zs-top-newchat",
             "Read answers aloud", "overlayReturnFocus", "zs-partial-answer",
-            "zs-tool-tile", "zs-set-more-btn", "zs-tools-feature",
+            "zs-tool-tile", "zs-tool-tile-art", "zs-set-more-btn", "zs-tools-feature",
         ):
             self.assertIn(needle, js, needle)
         self.assertNotIn("openToolArea('diagrams')", js)
@@ -67,6 +67,7 @@ class SimpleStudySurfaceTests(unittest.TestCase):
             ".zs-diagram-pending", ".zs-diagram-error", ".zs-diagram-retry",
             ".zs-action.is-speaking", ".ai-text.zs-reading .reveal-word", ".zs-read-active",
             ".zs-mcq-link", ".zs-mcq-ico", ".zs-more-tools",
+            ".zs-tool-tile-art", ".zs-tool-tile-art img", ".zs-tool-tile-copy",
         ):
             self.assertIn(selector, css, selector)
         # The finished orb is back on the welcome screen, not hidden with the old chrome.
