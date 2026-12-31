@@ -112,6 +112,8 @@ ENV_KEYS = (
     "ZIVO_CATALOG_COVERAGE_ANGLES", "ZIVO_CATALOG_REVIEW", "ZIVO_CATALOG_VERIFY",
     "ZIVO_CATALOG_VERIFY_AUDIT", "ZIVO_CATALOG_VERIFY_WEB", "ZIVO_CATALOG_VERIFY_MIN_SCORE",
     "ZIVO_CATALOG_VERIFY_TIMEOUT", "ZIVO_CATALOG_VERIFY_BATCH", "ZIVO_CATALOG_VERIFY_PER_TICK",
+    "ZIVO_CATALOG_VERIFY_MAX_ACTIVE", "ZIVO_CATALOG_VERIFY_BREAKER_FAILS",
+    "ZIVO_CATALOG_VERIFY_BREAKER_WINDOW_SEC",
     "ZIVO_CATALOG_VERIFY_COOLDOWN_SEC", "ZIVO_CATALOG_WEB_RESEARCH",
     "ZIVO_CATALOG_WEB_RESEARCH_PAGES", "ZIVO_CATALOG_WEB_RESEARCH_CHARS",
     "ZIVO_CATALOG_WEB_RESEARCH_MIN_CHARS",
@@ -157,6 +159,9 @@ class CatalogVerifyTests(unittest.TestCase):
         os.environ["ZIVO_CATALOG_VERIFY_TIMEOUT"] = "30"
         os.environ["ZIVO_CATALOG_VERIFY_BATCH"] = "3"
         os.environ["ZIVO_CATALOG_VERIFY_PER_TICK"] = "2"
+        os.environ["ZIVO_CATALOG_VERIFY_MAX_ACTIVE"] = "8"
+        os.environ["ZIVO_CATALOG_VERIFY_BREAKER_FAILS"] = "5"
+        os.environ["ZIVO_CATALOG_VERIFY_BREAKER_WINDOW_SEC"] = "900"
         os.environ["ZIVO_CATALOG_VERIFY_COOLDOWN_SEC"] = "3600"
         os.environ["ZIVO_CATALOG_WEB_RESEARCH"] = "0"
         os.environ["ZIVO_CATALOG_WEB_RESEARCH_PAGES"] = "2"
@@ -429,26 +434,74 @@ class CatalogVerifyTests(unittest.TestCase):
     def test_planner_includes_topics_without_sources_when_web_research_enabled(self):
         os.environ["ZIVO_CATALOG_WEB_RESEARCH"] = "1"
         os.environ["ZIVO_CATALOG_AGENT"] = "1"
-        os.environ["ZIVO_CATALOG_REFILL_PER_TICK"] = "20"
+        os.environ["ZIVO_CATALOG_REFILL_PER_TICK"] = "1"
         os.environ["ZIVO_CATALOG_REFILL_MAX_ACTIVE"] = "50"
         os.environ["ZIVO_CATALOG_REFILL_DAILY"] = "5000"
         with history_db._raw_connect("public") as conn:
+            out = catalog_supply.plan_refills(conn)
+        self.assertTrue(out.get("web_research"))
+        self.assertGreaterEqual(int(out.get("created") or 0), 1, out)
+        # A single per-tick slot still goes to the source-less topic because
+        # research-needed topics are interleaved ahead of sourced backlog.
+        self.assertIn(self.topic_id, out.get("topics") or [], out)
+
+    def test_verification_planner_respects_max_active_and_breaker(self):
+        doc_id = self._add_source()
+        item = dict(VALID_ITEM)
+        item["format"] = "single_best"
+        item_id = self._insert_item(item, doc_id, item["source_quote"])
+        os.environ["ZIVO_CATALOG_VERIFY"] = "1"
+        os.environ["ZIVO_CATALOG_VERIFY_AUDIT"] = "1"
+        os.environ["ZIVO_CATALOG_VERIFY_WEB"] = "0"
+        os.environ["ZIVO_CATALOG_VERIFY_PER_TICK"] = "5"
+        os.environ["ZIVO_CATALOG_VERIFY_BATCH"] = "1"
+        os.environ["ZIVO_CATALOG_VERIFY_MAX_ACTIVE"] = "1"
+        os.environ["ZIVO_CATALOG_VERIFY_BREAKER_FAILS"] = "5"
+        with history_db._raw_connect("public") as conn:
             with conn.transaction():
-                # Isolate the planner to this test topic without touching real state.
-                conn.execute("UPDATE catalog.topics SET status = 'provisional' WHERE status = 'active' AND id <> %s",
-                             (self.topic_id,))
+                conn.execute(
+                    "UPDATE catalog.items SET payload = payload || '{\"verification\":{\"status\":\"verified\"}}'::jsonb "
+                    "WHERE status = 'approved' AND payload->'verification' IS NULL AND topic_id <> %s",
+                    (self.topic_id,),
+                )
         try:
             with history_db._raw_connect("public") as conn:
-                out = catalog_supply.plan_refills(conn)
-            self.assertTrue(out.get("web_research"))
-            self.assertIn(self.topic_id, out.get("topics") or [], out)
+                plan1 = catalog_verify.plan_verification(conn)
+            self.assertEqual(int(plan1.get("enqueued") or 0), 1, plan1)
+            self.assertEqual(plan1.get("paused"), "", plan1)
+            with history_db._raw_connect("public") as conn:
+                plan2 = catalog_verify.plan_verification(conn)
+            self.assertEqual(int(plan2.get("enqueued") or 0), 0, plan2)
+            self.assertEqual(plan2.get("paused"), "max_active", plan2)
+            with history_db._raw_connect("public") as conn:
+                with conn.transaction():
+                    conn.execute(
+                        "DELETE FROM catalog.agent_tasks WHERE kind = %s AND target->>'topic_id' = %s",
+                        (catalog_verify.VERIFY_KIND, str(self.topic_id)),
+                    )
+                    for i in range(5):
+                        conn.execute(
+                            "INSERT INTO catalog.agent_tasks (kind, target, priority, status, dedupe_key, "
+                            "attempts, max_attempts, last_error, result) "
+                            "VALUES (%s, %s::jsonb, 35, 'failed', %s, 3, 3, 'verifier down', "
+                            "'{\"ok\":false,\"error_code\":\"verify_failed\"}'::jsonb)",
+                            (
+                                catalog_verify.VERIFY_KIND,
+                                json.dumps({"item_ids": [item_id], "topic_id": self.topic_id}),
+                                "verify:test-breaker:%d" % i,
+                            ),
+                        )
+                plan3 = catalog_verify.plan_verification(conn)
+            self.assertEqual(int(plan3.get("enqueued") or 0), 0, plan3)
+            self.assertEqual(plan3.get("paused"), "provider_unhealthy", plan3)
         finally:
             with history_db._raw_connect("public") as conn:
                 with conn.transaction():
-                    conn.execute("UPDATE catalog.topics SET status = 'active' WHERE id = %s", (self.topic_id,))
                     conn.execute(
-                        "UPDATE catalog.topics SET status = 'active' WHERE slug = ANY(%s::text[])",
-                        (["photosynthesis", "fundamental-rights", "sql-queries", "time-complexity"],),
+                        "UPDATE catalog.items SET payload = payload - 'verification' "
+                        "WHERE status = 'approved' AND payload->'verification'->>'status' = 'verified' "
+                        "AND topic_id <> %s",
+                        (self.topic_id,),
                     )
 
     # ── pre-publish verification gate tests ───────────────────────────────

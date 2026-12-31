@@ -260,6 +260,8 @@ def ops_tick() -> Dict[str, Any]:
                 verify_plan = catalog_verify.plan_verification(conn)
                 summary["verify_enqueued"] = int(verify_plan.get("enqueued") or 0)
                 summary["verify_items"] = int(verify_plan.get("items") or 0)
+                if verify_plan.get("paused"):
+                    summary["verify_paused"] = str(verify_plan.get("paused"))
             except Exception as exc:
                 summary["verify_paused"] = "planner_error"
                 print("[catalog] verification planner failed: %r" % (exc,), flush=True)
@@ -389,7 +391,8 @@ def catalog_health() -> Dict[str, Any]:
                 fresh = False
             ops_detail = (pipelines.get(SCHEDULE_PIPELINE) or {}).get("detail") or {}
             refill_paused = str(ops_detail.get("refill_paused") or "")
-            if refill_paused:
+            verify_paused = str(ops_detail.get("verify_paused") or "")
+            if refill_paused or verify_paused:
                 fresh = False
             stalled = conn.execute(
                 "SELECT count(*) AS c FROM catalog.agent_tasks "
@@ -416,6 +419,7 @@ def catalog_health() -> Dict[str, Any]:
             out["tasks"] = {r["status"]: int(r["c"] or 0) for r in tasks}
             out["stalled_tasks"] = stalled_n
             out["refill_paused"] = refill_paused
+            out["verify_paused"] = verify_paused
             try:
                 import catalog_verify
 

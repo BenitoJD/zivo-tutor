@@ -32,10 +32,11 @@ How the supply plane uses it:
   before authoring. It only fails with `no_sources` / `source_too_short` when
   web research is disabled or returns no trusted evidence.
 - The refill planner includes active topics without source documents when
-  `ZIVO_CATALOG_WEB_RESEARCH=1`, after topics that already have sources, and
-  retries failed or thin topics after the normal cooldown window. Web failures
-  use error codes `web_research_failed` and `web_research_unavailable` and never
-  trip the provider circuit breaker.
+  `ZIVO_CATALOG_WEB_RESEARCH=1` and interleaves them with sourced topics so
+  missing content gets a guaranteed share of the per-tick slots instead of
+  starving behind the sourced backlog. Thin or failed topics retry after the
+  normal cooldown window. Web failures use error codes `web_research_failed`
+  and `web_research_unavailable` and never trip the provider circuit breaker.
 - Published items keep `source_ref.source_kind = "web_research"` and up to four
   cited `source_ref.web_sources` entries for attribution.
 
@@ -78,7 +79,13 @@ batches (`catalog.agent_tasks.kind = 'item_verify'`, node
 planned by `catalog_verify.plan_verification` inside `catalog_ops.ops_tick`
 (`ZIVO_CATALOG_VERIFY_AUDIT=1`, `ZIVO_CATALOG_VERIFY_PER_TICK` default 2 tasks
 per tick, `ZIVO_CATALOG_VERIFY_BATCH` default 3 items per task, failed batches
-cool down for `ZIVO_CATALOG_VERIFY_COOLDOWN_SEC` default 6 hours).
+cool down for `ZIVO_CATALOG_VERIFY_COOLDOWN_SEC` default 6 hours). The planner
+also enforces `ZIVO_CATALOG_VERIFY_MAX_ACTIVE` (default 8 in-flight verify
+tasks) and a provider circuit breaker
+(`ZIVO_CATALOG_VERIFY_BREAKER_FAILS` default 5 failures inside
+`ZIVO_CATALOG_VERIFY_BREAKER_WINDOW_SEC` default 900 seconds) so an LLM outage
+cannot pile up unbounded verification tasks. `/api/prep/health` reports
+`verify_paused` when the breaker or active-task ceiling pauses the sweep.
 
 For each item the audit loads its source excerpt and coverage point, adds
 trusted web evidence when available, and applies the same verifier:
@@ -107,6 +114,12 @@ console lists `item_verify` tasks alongside refill, news and repair tasks.
   `ZIVO_CATALOG_VERIFY_AUDIT`, `ZIVO_CATALOG_VERIFY_WEB`,
   `ZIVO_CATALOG_VERIFY_MIN_SCORE` (default 70), `ZIVO_CATALOG_VERIFY_TIMEOUT`
   (default 120s), `ZIVO_CATALOG_VERIFY_BATCH`, `ZIVO_CATALOG_VERIFY_PER_TICK`,
+  `ZIVO_CATALOG_VERIFY_MAX_ACTIVE` (default 8),
+  `ZIVO_CATALOG_VERIFY_BREAKER_FAILS` (default 5),
+  `ZIVO_CATALOG_VERIFY_BREAKER_WINDOW_SEC` (default 900),
   `ZIVO_CATALOG_VERIFY_COOLDOWN_SEC`.
+- Catalog refill ETA nodes now have a 600 s lease and 660 s timeout so web
+  research, authoring, style review and final verification can all complete in
+  one task; verification audit nodes have a 480 s lease and 540 s timeout.
 
 Tests: `test_catalog_verify.py`.

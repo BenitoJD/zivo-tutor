@@ -205,6 +205,9 @@ jobs:
           ZIVO_CATALOG_VERIFY_TIMEOUT: '120'
           ZIVO_CATALOG_VERIFY_BATCH: '3'
           ZIVO_CATALOG_VERIFY_PER_TICK: '2'
+          ZIVO_CATALOG_VERIFY_MAX_ACTIVE: '8'
+          ZIVO_CATALOG_VERIFY_BREAKER_FAILS: '5'
+          ZIVO_CATALOG_VERIFY_BREAKER_WINDOW_SEC: '900'
           ZIVO_CATALOG_VERIFY_COOLDOWN_SEC: '21600'
           ZIVO_CATALOG_QUALITY_AUDIT: '1'
           ZIVO_CATALOG_QUALITY_REPAIR_PER_TICK: '20'
@@ -255,6 +258,9 @@ jobs:
             printf 'ZIVO_CATALOG_VERIFY_TIMEOUT=%q\n' "$ZIVO_CATALOG_VERIFY_TIMEOUT"
             printf 'ZIVO_CATALOG_VERIFY_BATCH=%q\n' "$ZIVO_CATALOG_VERIFY_BATCH"
             printf 'ZIVO_CATALOG_VERIFY_PER_TICK=%q\n' "$ZIVO_CATALOG_VERIFY_PER_TICK"
+            printf 'ZIVO_CATALOG_VERIFY_MAX_ACTIVE=%q\n' "$ZIVO_CATALOG_VERIFY_MAX_ACTIVE"
+            printf 'ZIVO_CATALOG_VERIFY_BREAKER_FAILS=%q\n' "$ZIVO_CATALOG_VERIFY_BREAKER_FAILS"
+            printf 'ZIVO_CATALOG_VERIFY_BREAKER_WINDOW_SEC=%q\n' "$ZIVO_CATALOG_VERIFY_BREAKER_WINDOW_SEC"
             printf 'ZIVO_CATALOG_VERIFY_COOLDOWN_SEC=%q\n' "$ZIVO_CATALOG_VERIFY_COOLDOWN_SEC"
             printf 'ZIVO_CATALOG_QUALITY_AUDIT=%q\n' "$ZIVO_CATALOG_QUALITY_AUDIT"
             printf 'ZIVO_CATALOG_QUALITY_REPAIR_PER_TICK=%q\n' "$ZIVO_CATALOG_QUALITY_REPAIR_PER_TICK"
@@ -294,6 +300,9 @@ jobs:
           printf 'ZIVO_CATALOG_VERIFY_TIMEOUT=%s\n' "$ZIVO_CATALOG_VERIFY_TIMEOUT" >> "$tmp"
           printf 'ZIVO_CATALOG_VERIFY_BATCH=%s\n' "$ZIVO_CATALOG_VERIFY_BATCH" >> "$tmp"
           printf 'ZIVO_CATALOG_VERIFY_PER_TICK=%s\n' "$ZIVO_CATALOG_VERIFY_PER_TICK" >> "$tmp"
+          printf 'ZIVO_CATALOG_VERIFY_MAX_ACTIVE=%s\n' "$ZIVO_CATALOG_VERIFY_MAX_ACTIVE" >> "$tmp"
+          printf 'ZIVO_CATALOG_VERIFY_BREAKER_FAILS=%s\n' "$ZIVO_CATALOG_VERIFY_BREAKER_FAILS" >> "$tmp"
+          printf 'ZIVO_CATALOG_VERIFY_BREAKER_WINDOW_SEC=%s\n' "$ZIVO_CATALOG_VERIFY_BREAKER_WINDOW_SEC" >> "$tmp"
           printf 'ZIVO_CATALOG_VERIFY_COOLDOWN_SEC=%s\n' "$ZIVO_CATALOG_VERIFY_COOLDOWN_SEC" >> "$tmp"
           printf 'ZIVO_CATALOG_QUALITY_AUDIT=%s\n' "$ZIVO_CATALOG_QUALITY_AUDIT" >> "$tmp"
           printf 'ZIVO_CATALOG_QUALITY_REPAIR_PER_TICK=%s\n' "$ZIVO_CATALOG_QUALITY_REPAIR_PER_TICK" >> "$tmp"
@@ -403,7 +412,7 @@ jobs:
           docker exec -u zivo zivo-app /app/.venv/bin/python -c 'import json, llm_models; assert llm_models.active_selection()["provider"] == "amr-link"; print("legacy provider env purged: llm_options=%d" % len(llm_models.options()))'
           docker exec -u zivo zivo-app /app/.venv/bin/python -c 'import catalog_news, eta, eta.handlers.io; assert "zivo.catalog.news_refresh" in eta.list_handlers() and "zivo.catalog.verify" in eta.list_handlers(), sorted(eta.list_handlers()); print("current affairs news refresh and verification handlers wired: enabled=%s" % catalog_news.enabled())'
           docker exec -u zivo zivo-app /app/.venv/bin/python -c 'import catalog_supply; t=(catalog_supply.target_pool_size(), catalog_supply.refill_per_tick(), catalog_supply.refill_daily_cap(), catalog_supply.max_active_tasks()); assert t == (12, 4, 360, 16), t; assert catalog_supply.coverage_enabled() and catalog_supply.coverage_angles() == 1; assert catalog_supply.review_enabled() and catalog_supply.review_timeout_seconds() == 120.0; print("catalog supply tuning verified:", t)'
-          docker exec -u zivo zivo-app /app/.venv/bin/python -c 'import catalog_research, catalog_supply, catalog_verify; assert catalog_research.web_research_enabled() and catalog_supply.web_research_enabled(); assert catalog_verify.verify_enabled() and catalog_verify.audit_enabled() and catalog_verify.verify_web_enabled(); t=(catalog_verify.verify_min_score(), catalog_verify.verify_batch_size(), catalog_verify.verify_per_tick(), catalog_verify.verify_timeout_seconds()); assert t == (70, 3, 2, 120.0), t; assert catalog_research.trusted_source("https://en.wikipedia.org/wiki/Photosynthesis") and not catalog_research.trusted_source("https://randomblog123.blogspot.com/x.html"); print("catalog web research and final verification verified:", t)'
+          docker exec -u zivo zivo-app /app/.venv/bin/python -c 'import catalog_research, catalog_supply, catalog_verify; assert catalog_research.web_research_enabled() and catalog_supply.web_research_enabled(); assert catalog_verify.verify_enabled() and catalog_verify.audit_enabled() and catalog_verify.verify_web_enabled(); t=(catalog_verify.verify_min_score(), catalog_verify.verify_batch_size(), catalog_verify.verify_per_tick(), catalog_verify.verify_timeout_seconds()); assert t == (70, 3, 2, 120.0), t; assert (catalog_verify.verify_max_active(), catalog_verify.verify_breaker_fails(), catalog_verify.verify_breaker_window_seconds()) == (8, 5, 900); assert catalog_research.trusted_source("https://en.wikipedia.org/wiki/Photosynthesis") and not catalog_research.trusted_source("https://randomblog123.blogspot.com/x.html"); print("catalog web research and final verification verified:", t)'
           docker exec -u zivo zivo-app /app/.venv/bin/python -c 'import catalog_quality, mcq_standalone; assert catalog_quality.audit_enabled() and catalog_quality.audit_per_tick() == 20; assert mcq_standalone.standalone_issue("What rate applies under the source?", role="stem"); assert mcq_standalone.standalone_issue("What is the source of the Ganga?", role="stem") is None; print("self-contained quality gates verified")'
           docker exec -u zivo zivo-worker-io /app/.venv/bin/python -c 'import catalog_repair, catalog_verify, mcq_studio, tutor_harness; tutor_harness.set_mcq_studio_system_prompt(mcq_studio.MCQ_STUDIO_SYSTEM); tutor_harness.set_mcq_repair_system_prompt(catalog_repair.MCQ_REPAIR_SYSTEM); tutor_harness.set_mcq_review_system_prompt(mcq_studio.MCQ_REVIEW_SYSTEM); tutor_harness.set_mcq_verify_system_prompt(catalog_verify.MCQ_VERIFY_SYSTEM); assert tutor_harness._ensure_mcq_system_file() and tutor_harness._ensure_mcq_repair_system_file() and tutor_harness._ensure_mcq_review_system_file() and tutor_harness._ensure_mcq_verify_system_file(); print("mcq prompt files verified")'
           docker exec -u zivo zivo-app /app/.venv/bin/python -c 'import json, catalog_quality, history_db; conn=history_db._raw_connect("public"); scan=catalog_quality.scan_self_contained(conn); conn.close(); print("catalog standalone audit:", json.dumps({"scanned":scan["scanned"],"flagged":scan["flagged"],"codes":scan["codes"]}))'

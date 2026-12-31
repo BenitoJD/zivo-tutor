@@ -40,6 +40,9 @@ DEFAULT_VERIFY_TIMEOUT = 120
 DEFAULT_VERIFY_MIN_SCORE = 70
 DEFAULT_VERIFY_BATCH = 3
 DEFAULT_VERIFY_PER_TICK = 2
+DEFAULT_VERIFY_MAX_ACTIVE = 8
+DEFAULT_VERIFY_BREAKER_FAILS = 5
+DEFAULT_VERIFY_BREAKER_WINDOW_SEC = 900
 DEFAULT_VERIFY_COOLDOWN_SEC = 21600
 DEFAULT_VERIFY_MAX_SOURCE_CHARS = 6000
 AUDIT_REPORTER = "verification_audit"
@@ -163,6 +166,20 @@ def verify_batch_size() -> int:
 
 def verify_per_tick() -> int:
     return _env_int("ZIVO_CATALOG_VERIFY_PER_TICK", DEFAULT_VERIFY_PER_TICK, 0, 20)
+
+
+def verify_max_active() -> int:
+    return _env_int("ZIVO_CATALOG_VERIFY_MAX_ACTIVE", DEFAULT_VERIFY_MAX_ACTIVE, 1, 100)
+
+
+def verify_breaker_fails() -> int:
+    return _env_int("ZIVO_CATALOG_VERIFY_BREAKER_FAILS", DEFAULT_VERIFY_BREAKER_FAILS, 1, 100)
+
+
+def verify_breaker_window_seconds() -> int:
+    return _env_int(
+        "ZIVO_CATALOG_VERIFY_BREAKER_WINDOW_SEC", DEFAULT_VERIFY_BREAKER_WINDOW_SEC, 60, 86400,
+    )
 
 
 def verify_cooldown_seconds() -> int:
@@ -1202,12 +1219,39 @@ def plan_verification(conn: Any) -> Dict[str, Any]:
     """Queue small durable verification batches for approved unverified items."""
     out: Dict[str, Any] = {
         "enabled": audit_enabled(), "considered": 0, "enqueued": 0, "items": 0,
-        "remaining": 0, "skipped": 0,
+        "remaining": 0, "skipped": 0, "paused": "",
     }
     if not out["enabled"]:
         return out
     per_tick = verify_per_tick()
     if per_tick <= 0:
+        return out
+    active_row = conn.execute(
+        "SELECT count(*) AS c FROM catalog.agent_tasks WHERE kind = %s "
+        "AND status IN ('queued', 'submitted', 'running')",
+        (VERIFY_KIND,),
+    ).fetchone()
+    active_n = int((active_row or {}).get("c") or 0)
+    max_active = verify_max_active()
+    if active_n >= max_active:
+        out["paused"] = "max_active"
+        out["active"] = active_n
+        return out
+    per_tick = min(per_tick, max_active - active_n)
+    window = verify_breaker_window_seconds()
+    breaker = conn.execute(
+        "SELECT count(*) AS total, "
+        "count(*) FILTER (WHERE status = 'failed' OR COALESCE(result->>'ok', '') = 'false') AS failures "
+        "FROM catalog.agent_tasks WHERE kind = %s "
+        "AND updated_at >= now() - make_interval(secs => %s)",
+        (VERIFY_KIND, window),
+    ).fetchone()
+    recent_total = int((breaker or {}).get("total") or 0)
+    recent_failures = int((breaker or {}).get("failures") or 0)
+    if recent_failures >= verify_breaker_fails() and recent_failures * 2 >= max(1, recent_total):
+        out["paused"] = "provider_unhealthy"
+        out["recent_failures"] = recent_failures
+        out["recent_total"] = recent_total
         return out
     rows = conn.execute(
         "SELECT id, topic_id, stem FROM catalog.items "
@@ -1287,6 +1331,7 @@ def verification_health(conn: Any) -> Dict[str, Any]:
     out: Dict[str, Any] = {
         "enabled": verify_enabled(), "audit_enabled": audit_enabled(),
         "verified_24h": 0, "fixed_24h": 0, "flagged_24h": 0, "pending": 0,
+        "active_tasks": 0, "max_active": verify_max_active(),
     }
     try:
         rev = conn.execute(
@@ -1302,6 +1347,12 @@ def verification_health(conn: Any) -> Dict[str, Any]:
             "AND payload->'verification' IS NULL"
         ).fetchone()
         out["pending"] = int((pending or {}).get("c") or 0)
+        active = conn.execute(
+            "SELECT count(*) AS c FROM catalog.agent_tasks WHERE kind = %s "
+            "AND status IN ('queued', 'submitted', 'running')",
+            (VERIFY_KIND,),
+        ).fetchone()
+        out["active_tasks"] = int((active or {}).get("c") or 0)
     except Exception:
         pass
     return out

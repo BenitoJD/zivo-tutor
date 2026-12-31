@@ -272,12 +272,12 @@ def _register_io_bridge_handlers() -> None:
         return catalog_ops.handle_report_triage(payload)
 
     @eta(name=catalog_verify.NODE_VERIFY, workload=JobWorkload.io, priority=JobPriority.MEDIUM,
-         max_attempts=1, lease_sec=420.0, timeout_sec=480.0)
+         max_attempts=1, lease_sec=480.0, timeout_sec=540.0)
     def _catalog_item_verify(payload: dict) -> dict:
         return catalog_verify.handle_item_verify_task(payload)
 
     @eta(name=catalog_supply.NODE_REFILL, workload=JobWorkload.io, priority=JobPriority.MEDIUM,
-         max_attempts=1, lease_sec=300.0, timeout_sec=360.0)
+         max_attempts=1, lease_sec=600.0, timeout_sec=660.0)
     def _catalog_refill(payload: dict) -> dict:
         return catalog_supply.handle_refill_task(payload)
 

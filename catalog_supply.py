@@ -559,6 +559,23 @@ def plan_refills(conn: Any) -> Dict[str, Any]:
             (catalog_news.TOPIC_SLUG, today, web_enabled, target),
         ).fetchall()
     out["considered"] = len(rows)
+    if web_enabled:
+        source_rows = [r for r in rows if r.get("has_source")]
+        research_rows = [r for r in rows if not r.get("has_source")]
+        if research_rows:
+            # Interleave research-needed topics with sourced topics so missing
+            # content gets a guaranteed share of the per-tick slots instead of
+            # starving behind every sourced topic.
+            ordered: List[Dict[str, Any]] = []
+            si = ri = 0
+            while si < len(source_rows) or ri < len(research_rows):
+                if ri < len(research_rows):
+                    ordered.append(research_rows[ri])
+                    ri += 1
+                if si < len(source_rows):
+                    ordered.append(source_rows[si])
+                    si += 1
+            rows = ordered
     cooldown = cooldown_seconds()
     for row in rows:
         if slots <= 0:

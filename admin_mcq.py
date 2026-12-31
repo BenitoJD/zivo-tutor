@@ -105,6 +105,9 @@ def _config() -> Dict[str, Any]:
         "verify_min_score": catalog_verify.verify_min_score(),
         "verify_batch": catalog_verify.verify_batch_size(),
         "verify_per_tick": catalog_verify.verify_per_tick(),
+        "verify_max_active": catalog_verify.verify_max_active(),
+        "verify_breaker_fails": catalog_verify.verify_breaker_fails(),
+        "verify_breaker_window_sec": catalog_verify.verify_breaker_window_seconds(),
         "eta_tick_minutes": 2,
     }
 
