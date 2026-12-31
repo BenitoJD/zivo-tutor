@@ -259,12 +259,55 @@ html[data-theme="dark"] .coach-bubble { background: #f2f1ea; color: #111; }
   overflow-y: auto;
 }
 .coach-input::placeholder { color: var(--muted, #5f5f59); opacity: .85; }
-.coach-compose-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.coach-keyhint { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font, 'Inter', sans-serif); font-size: 9.5px; color: var(--muted, #5f5f59); white-space: nowrap; overflow: hidden; }
+.coach-compose-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.coach-keyhint { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font, 'Inter', sans-serif); font-size: 9.5px; color: var(--muted, #5f5f59); white-space: nowrap; overflow: hidden; min-width: 0; }
+.coach-keyhint[hidden] { display: none; }
 .coach-keyhint kbd { font: inherit; font-size: 9px; font-weight: 600; padding: 2px 5px; border: 0; border-radius: 5px; background: var(--surface-2, #eeecea); color: var(--ink, #111); }
 .coach-keyhint span { opacity: .5; }
+.coach-compose-actions { margin-left: auto; display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
+.coach-mic-status {
+  display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 190px;
+  font-family: var(--font, 'Inter', sans-serif); font-size: 10px; font-weight: 500; line-height: 1.2;
+  color: var(--muted, #5f5f59);
+}
+.coach-mic-status[hidden] { display: none; }
+.coach-mic-status.is-notice { color: var(--ink, #111); }
+.coach-mic-status.is-notice .coach-mic-dot { display: none; }
+.coach-mic-dot {
+  width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: var(--clay, #c75f38);
+  animation: coachMicDot 1.4s ease-in-out infinite;
+}
+@keyframes coachMicDot {
+  0% { box-shadow: 0 0 0 0 rgba(199, 95, 56, .34); }
+  70% { box-shadow: 0 0 0 5px rgba(199, 95, 56, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(199, 95, 56, 0); }
+}
+.coach-mic-live-label { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.coach-mic-live-time { flex: none; color: var(--muted, #5f5f59); font-variant-numeric: tabular-nums; }
+.coach-mic-live-time:empty { display: none; }
+.coach-mic {
+  flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0;
+  border: 1.5px solid transparent; border-radius: 50%; background: transparent; color: var(--muted, #5f5f59);
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: background-color .15s ease, color .15s ease, border-color .15s ease, transform .15s ease;
+}
+.coach-mic svg { width: 17px; height: 17px; display: block; }
+.coach-mic:hover:not(:disabled) { background: var(--surface-2, #eeecea); color: var(--ink, #111); }
+.coach-mic:active:not(:disabled) { transform: scale(.94); }
+.coach-mic:disabled { opacity: .4; cursor: default; }
+.coach-mic[aria-pressed="true"] {
+  background: var(--clay-soft, #fbe3d9); color: var(--clay-ink, #8d3f1f);
+  border-color: var(--clay, #c75f38);
+  animation: coachMicPulse 1.6s ease-in-out infinite;
+}
+@keyframes coachMicPulse {
+  0% { box-shadow: 0 0 0 0 rgba(199, 95, 56, .3); }
+  50% { box-shadow: 0 0 0 5px rgba(199, 95, 56, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(199, 95, 56, 0); }
+}
+.coach-mic.is-busy { opacity: .62; }
 .coach-send {
-  flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; margin-left: auto;
+  flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px;
   border: 0; border-radius: 50%; background: var(--ink, #111); color: var(--surface, #fff); cursor: pointer;
   transition: background-color .15s ease, color .15s ease, transform .15s ease;
 }
@@ -382,7 +425,8 @@ html[data-theme="dark"] .coach-send { background: #f2f1ea; color: #111; }
     max-width: calc(100% - 20px); margin: 0 10px 8px; padding: 8px 8px 6px 12px; border-radius: 20px;
   }
   .coach-input { font-size: 16px; }
-  .coach-send { width: 40px; height: 40px; }
+  .coach-mic, .coach-send { width: 40px; height: 40px; }
+  .coach-mic svg { width: 18px; height: 18px; }
   .coach-footnote { padding: 0 12px 10px; font-size: 10px; }
   .coach-welcome { padding: 4px 2px 2px; gap: 7px; }
   .coach-welcome h2 { font-size: 22px; }
@@ -415,7 +459,7 @@ html[data-theme="dark"] .coach-send { background: #f2f1ea; color: #111; }
   .coach-welcome-text { font-size: 11.5px; line-height: 1.42; }
   .coach-welcome-note { margin-top: 4px; padding-top: 7px; font-size: 10.5px; }
   .coach-compose { padding-top: 6px; padding-bottom: 5px; gap: 3px; }
-  .coach-send { width: 34px; height: 34px; }
+  .coach-mic, .coach-send { width: 34px; height: 34px; }
   .coach-grab, .coach-sizebtn { display: none !important; }
   .coach-head { min-height: 48px; }
   .coach-thread { padding: 10px 12px 4px; }

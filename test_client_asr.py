@@ -163,6 +163,15 @@ class ClientAsrWiringTests(unittest.TestCase):
         self.assertIn("ZivoTinyASR.transcribeBlob", learning_voice)
         listen = (ROOT / "web" / "features" / "listen_pipeline.js").read_text(encoding="utf-8")
         self.assertIn("ZivoTinyASR.transcribeBlob", listen)
+        # The MCQ coach chat uses the same on-device dictation in its composer.
+        coach = (ROOT / "web" / "mcq" / "assets" / "mcq-coach.js").read_text(encoding="utf-8")
+        self.assertIn("ZivoTinyASR", coach)
+        self.assertIn("startLive", coach)
+        self.assertIn("transcribeBlob", coach)
+        self.assertIn("coachMicBtn", coach)
+        self.assertIn("coachMicLive", coach)
+        self.assertNotIn("/api/asr", coach)
+        self.assertNotIn("/api/listening", coach)
 
     def test_packaging_ships_browser_wasm(self):
         docker = (ROOT / "Dockerfile").read_text(encoding="utf-8")

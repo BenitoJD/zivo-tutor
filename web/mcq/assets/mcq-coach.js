@@ -34,7 +34,23 @@
     ctx: null,
     ctxSig: '',
     threadKey: '',
+    placeholder: '',
     started: false
+  };
+  var voice = {
+    live: null,
+    stream: null,
+    recorder: null,
+    recorderStopping: false,
+    chunks: [],
+    blobBaseText: '',
+    blobLang: 'en',
+    baseText: '',
+    busy: false,
+    transcribing: false,
+    sendAfter: false,
+    noticeTimer: 0,
+    seq: 0
   };
 
   function $(id) { return document.getElementById(id); }
@@ -226,7 +242,10 @@
       els.ctx.classList.toggle('is-idle', !!ui.idle);
       els.ctx.classList.toggle('is-answered', !!ui.answered);
     }
-    if (els.input) els.input.placeholder = ui.placeholder;
+    if (els.input) {
+      state.placeholder = ui.placeholder;
+      if (!coachVoiceActive()) els.input.placeholder = ui.placeholder;
+    }
     applyWelcomeCopy(c);
     renderStarterAreas();
   }
@@ -254,6 +273,7 @@
     state.lastFailedText = '';
   }
   function switchThread(prevKey, nextKey) {
+    cancelCoachVoice();
     if (state.pending || state.pendingMsg || state.abortCtrl) freezePendingForSwitch();
     if (prevKey) saveStored();
     state.threadKey = nextKey;
@@ -556,12 +576,19 @@
   }
   function updateComposer() {
     if (!els.send || !els.input) return;
+    var voiceOn = !state.pending && coachVoiceActive();
     if (state.pending) {
       els.send.disabled = false;
       els.send.classList.add('is-stop');
       els.send.innerHTML = STOP_SVG;
       els.send.setAttribute('aria-label', 'Stop reply');
       els.send.title = 'Stop reply';
+    } else if (voiceOn) {
+      els.send.classList.remove('is-stop');
+      els.send.innerHTML = SEND_SVG;
+      els.send.disabled = false;
+      els.send.setAttribute('aria-label', 'Finish dictation and send');
+      els.send.title = 'Finish dictation and send';
     } else {
       els.send.classList.remove('is-stop');
       els.send.innerHTML = SEND_SVG;
@@ -570,6 +597,553 @@
       els.send.setAttribute('aria-label', 'Send message');
       els.send.title = 'Send message';
     }
+    if (els.mic) els.mic.disabled = !!state.pending || !!voice.busy || !!voice.transcribing;
+  }
+
+  // ── On-device voice dictation (TinyASR in the browser tab) ────────────
+  // Audio stays in this browser: live PCM streams into ZivoTinyASR's worker
+  // and lands in the coach composer as text. A MediaRecorder blob is kept as
+  // a local fallback when live streaming is unavailable.
+  function trimSpeech(v) {
+    return String(v === undefined || v === null ? '' : v).replace(/\s+/g, ' ').trim();
+  }
+  function joinSpeechText(base, addition) {
+    var b = String(base === undefined || base === null ? '' : base);
+    var t = trimSpeech(addition);
+    if (!t) return b;
+    if (!b.trim()) return t;
+    return b.replace(/\s+$/, '') + ' ' + t;
+  }
+  function fmtVoiceElapsed(ms) {
+    var total = Math.max(0, Math.round(Number(ms || 0) / 1000));
+    var m = Math.floor(total / 60);
+    var s = total % 60;
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function voiceLang() {
+    var raw = 'en';
+    try { raw = document.documentElement.lang || 'en'; } catch (e) {}
+    try {
+      if (window.ZivoTinyASR && typeof ZivoTinyASR.languageCode === 'function') {
+        return ZivoTinyASR.languageCode(raw);
+      }
+    } catch (e) {}
+    return 'en';
+  }
+  function coachVoiceActive() {
+    return !!(voice.live || voice.busy || voice.transcribing || voice.sendAfter ||
+      (voice.recorder && voice.recorder.state !== 'inactive'));
+  }
+  function combinedLiveVoiceText(live) {
+    var committed = trimSpeech(live && live.lastCommitted);
+    var tentative = trimSpeech(live && live.lastTentative);
+    return committed + (committed && tentative ? ' ' : '') + tentative;
+  }
+  function setCoachMicStatus(show, label, timeText, tone) {
+    if (voice.noticeTimer) { clearTimeout(voice.noticeTimer); voice.noticeTimer = 0; }
+    if (els.keyhint) els.keyhint.hidden = !!show;
+    var bar = els.micStatus;
+    if (!bar) return;
+    bar.hidden = !show;
+    bar.classList.toggle('is-notice', tone === 'notice');
+    if (!show) return;
+    if (label !== undefined && label !== null) {
+      var lab = els.micLabel || bar.querySelector('.coach-mic-live-label');
+      if (lab) lab.textContent = String(label);
+    }
+    if (timeText !== undefined && timeText !== null) {
+      var tm = els.micTime || bar.querySelector('.coach-mic-live-time');
+      if (tm) tm.textContent = String(timeText);
+    }
+  }
+  function coachVoiceNotice(message, ms) {
+    setCoachMicStatus(true, message, '', 'notice');
+    voice.noticeTimer = setTimeout(function () {
+      voice.noticeTimer = 0;
+      if (!coachVoiceActive()) setCoachMicStatus(false);
+    }, ms || 3600);
+  }
+  function setCoachMicUi(mode) {
+    var btn = els.mic;
+    var listening = mode === 'listening';
+    var transcribing = mode === 'transcribing';
+    if (btn) {
+      btn.setAttribute('aria-pressed', listening ? 'true' : 'false');
+      btn.classList.toggle('is-busy', transcribing);
+      btn.setAttribute('aria-label', listening ? 'Stop dictation' : (transcribing ? 'Transcribing speech' : 'Speak your question'));
+      btn.title = listening ? 'Listening on this device. Tap to finish.' : 'Tap to speak and stream words into the box';
+    }
+    if (els.form) {
+      els.form.classList.toggle('is-dictating', listening);
+      els.form.classList.toggle('is-transcribing', transcribing);
+    }
+    if (els.input) {
+      els.input.readOnly = listening || transcribing;
+      if (listening) els.input.placeholder = 'Listening on this device…';
+      else if (transcribing) els.input.placeholder = 'Turning speech into text…';
+      else els.input.placeholder = state.placeholder || contextUi(state.ctx || readContext()).placeholder;
+    }
+    updateComposer();
+  }
+  function applyCoachText(value, moveCaret) {
+    if (!els.input) return;
+    els.input.value = String(value === undefined || value === null ? '' : value);
+    try { els.input.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
+    try { autoGrow(); } catch (e) {}
+    try { updateComposer(); } catch (e) {}
+    if (moveCaret) {
+      try { els.input.focus({ preventScroll: true }); } catch (e) { try { els.input.focus(); } catch (e2) {} }
+      try { els.input.setSelectionRange(els.input.value.length, els.input.value.length); } catch (e) {}
+    }
+  }
+  function submitCoachInput() {
+    if (!els.form) return;
+    if (els.form.requestSubmit) els.form.requestSubmit();
+    else els.form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  }
+  function createVoiceAudioContext() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      var ac;
+      try { ac = new AC({ sampleRate: 16000 }); } catch (e) { ac = new AC(); }
+      if (ac && ac.state === 'suspended') {
+        try { var p = ac.resume(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+      }
+      return ac;
+    } catch (e) { return null; }
+  }
+  function cleanupVoiceAudio(live) {
+    if (!live) return;
+    try { if (live.proc) { live.proc.onaudioprocess = null; live.proc.disconnect(); } } catch (e) {}
+    try { if (live.source) live.source.disconnect(); } catch (e) {}
+    try { if (live.sink) live.sink.disconnect(); } catch (e) {}
+    try { if (live.ctx && live.ctx.close) live.ctx.close(); } catch (e) {}
+    live.proc = null; live.source = null; live.sink = null; live.ctx = null;
+  }
+  function resampleVoicePcm(pcm, rate) {
+    var Z = window.ZivoTinyASR;
+    if (Z && typeof Z.resampleTo16k === 'function') {
+      try { return Z.resampleTo16k(pcm, rate); } catch (e) {}
+    }
+    if (!rate || rate === 16000) return pcm;
+    var ratio = rate / 16000;
+    var outLen = Math.floor(pcm.length / ratio);
+    if (outLen <= 0) return new Float32Array(0);
+    var out = new Float32Array(outLen);
+    if (ratio > 1) {
+      for (var i = 0; i < outLen; i++) {
+        var start = Math.floor(i * ratio);
+        var end = Math.min(pcm.length, Math.max(start + 1, Math.floor((i + 1) * ratio)));
+        var sum = 0;
+        for (var j = start; j < end; j++) sum += pcm[j];
+        out[i] = sum / Math.max(1, end - start);
+      }
+    } else {
+      for (var k = 0; k < outLen; k++) {
+        var pos = k * ratio;
+        var i0 = Math.floor(pos);
+        var frac = pos - i0;
+        var a = pcm[i0];
+        var b = i0 + 1 < pcm.length ? pcm[i0 + 1] : a;
+        out[k] = a + (b - a) * frac;
+      }
+    }
+    return out;
+  }
+  function pumpVoiceBlocks(live) {
+    if (!live || voice.live !== live) return;
+    var session = live.session;
+    if (!session || session.closed || session._ended) return;
+    if (!live.blocks.length) return;
+    var blocks = live.blocks;
+    live.blocks = [];
+    var total = 0;
+    for (var i = 0; i < blocks.length; i++) total += blocks[i].length;
+    if (!total) return;
+    var merged = new Float32Array(total);
+    var offset = 0;
+    for (var j = 0; j < blocks.length; j++) { merged.set(blocks[j], offset); offset += blocks[j].length; }
+    var pcm = resampleVoicePcm(merged, live.rate || 16000);
+    if (!pcm || !pcm.length) return;
+    try { session.push(pcm); } catch (e) { live.failed = true; }
+  }
+  function makeVoiceBackupBlob(live) {
+    var chunks = (live && live.backupChunks) || [];
+    if (!chunks.length) return null;
+    try { return new Blob(chunks, { type: (live && live.backupMime) || 'audio/webm' }); } catch (e) { return null; }
+  }
+  function stopVoiceBackupRecorder(live) {
+    return new Promise(function (resolve) {
+      var rec = live && live.backupRec;
+      if (!rec || rec.state === 'inactive') { resolve(makeVoiceBackupBlob(live)); return; }
+      var done = false;
+      function finish() { if (done) return; done = true; resolve(makeVoiceBackupBlob(live)); }
+      try { rec.onstop = finish; rec.stop(); } catch (e) { finish(); }
+      setTimeout(finish, 1500);
+    });
+  }
+  function stopCoachVoiceTracks() {
+    try { if (voice.stream) voice.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+    voice.stream = null;
+  }
+  function startCoachLiveRecording(stream, baseText, lang, ac) {
+    var live = {
+      stream: stream, ctx: ac, source: null, proc: null, sink: null, blocks: [], rate: 16000,
+      timer: 0, startedAt: Date.now(), baseText: baseText, lang: lang, session: null, startPromise: null,
+      lastCommitted: '', lastTentative: '', stopped: false, failed: false, finalizing: false,
+      backupRec: null, backupChunks: [], backupMime: 'audio/webm'
+    };
+    voice.live = live;
+    voice.baseText = baseText;
+    setCoachMicUi('listening');
+    setCoachMicStatus(true, 'Listening on this device', '0:00');
+    try {
+      if (stream && typeof window.MediaRecorder === 'function') {
+        var types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+        var mime = types.find(function (t) { return window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t); }) || '';
+        live.backupRec = mime ? new window.MediaRecorder(stream, { mimeType: mime }) : new window.MediaRecorder(stream);
+        live.backupMime = live.backupRec.mimeType || mime || 'audio/webm';
+        live.backupRec.ondataavailable = function (ev) { if (ev.data && ev.data.size) live.backupChunks.push(ev.data); };
+        live.backupRec.start(250);
+      }
+    } catch (e) { live.backupRec = null; }
+    try {
+      if (ac && ac.createMediaStreamSource && stream) {
+        live.rate = ac.sampleRate || 16000;
+        live.source = ac.createMediaStreamSource(stream);
+        if (ac.createScriptProcessor) {
+          live.proc = ac.createScriptProcessor(4096, 1, 1);
+          live.proc.onaudioprocess = function (ev) {
+            if (voice.live !== live || live.stopped || live.finalizing) return;
+            var ch = ev.inputBuffer.getChannelData(0);
+            live.blocks.push(new Float32Array(ch));
+          };
+          live.sink = ac.createGain();
+          live.sink.gain.value = 0;
+          live.source.connect(live.proc);
+          live.proc.connect(live.sink);
+          live.sink.connect(ac.destination);
+        }
+      }
+    } catch (e) { cleanupVoiceAudio(live); }
+    var Z = window.ZivoTinyASR;
+    try {
+      live.startPromise = Z.startLive(lang, {
+        onStatus: function (msg) {
+          if (voice.live !== live || live.stopped || live.finalizing) return;
+          if (!live.lastCommitted && !live.lastTentative) {
+            setCoachMicStatus(true, msg || 'Listening on this device', fmtVoiceElapsed(Date.now() - live.startedAt));
+          }
+        },
+        onProgress: function (p) {
+          if (voice.live !== live || live.stopped || live.finalizing) return;
+          if (live.lastCommitted || live.lastTentative) return;
+          var msg = 'Preparing on-device speech model…';
+          if (p && p.total) msg += ' ' + Math.round(Math.max(0, Math.min(1, p.loaded / p.total)) * 100) + '%';
+          setCoachMicStatus(true, msg, fmtVoiceElapsed(Date.now() - live.startedAt));
+        },
+        onUpdate: function (st) {
+          if (voice.live !== live || live.stopped || live.finalizing) return;
+          live.lastCommitted = String((st && st.committed) || '');
+          live.lastTentative = String((st && st.tentative) || '');
+          applyCoachText(joinSpeechText(live.baseText, combinedLiveVoiceText(live)), false);
+          setCoachMicStatus(true, 'Listening on this device', fmtVoiceElapsed(Date.now() - live.startedAt));
+        },
+        onError: function () {
+          live.failed = true;
+          if (voice.live === live && !live.stopped && !live.finalizing) {
+            setCoachMicStatus(true, 'On-device stream paused. Tap the mic to finish.', fmtVoiceElapsed(Date.now() - live.startedAt));
+          }
+        }
+      });
+    } catch (e) {
+      live.failed = true;
+      live.startPromise = Promise.reject(e);
+    }
+    Promise.resolve(live.startPromise).then(function (session) {
+      if (voice.live !== live || live.stopped || live.finalizing) return;
+      live.session = session;
+      pumpVoiceBlocks(live);
+    }).catch(function () { live.failed = true; });
+    live.timer = setInterval(function () {
+      if (voice.live !== live || live.stopped || live.finalizing) return;
+      pumpVoiceBlocks(live);
+      setCoachMicStatus(true, null, fmtVoiceElapsed(Date.now() - live.startedAt));
+    }, 180);
+  }
+  function finalizeCoachLive(live, finalText) {
+    cleanupVoiceAudio(live);
+    try { if (live.stream) live.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+    if (voice.live === live) voice.live = null;
+    if (voice.stream === live.stream) voice.stream = null;
+    live.session = null;
+    voice.busy = false;
+    voice.transcribing = false;
+    completeCoachDictation(live.baseText, finalText);
+  }
+  function stopCoachLiveRecording() {
+    var live = voice.live;
+    if (!live || live.stopped) return;
+    var seq = voice.seq;
+    live.stopped = true;
+    live.finalizing = true;
+    voice.busy = true;
+    if (live.timer) { clearInterval(live.timer); live.timer = 0; }
+    setCoachMicUi('transcribing');
+    setCoachMicStatus(true, 'Finishing transcript…', fmtVoiceElapsed(Date.now() - live.startedAt));
+    var backupPromise = stopVoiceBackupRecorder(live);
+    var sessionPromise;
+    if (live.session) {
+      sessionPromise = Promise.resolve(live.session);
+    } else if (live.startPromise) {
+      sessionPromise = Promise.resolve(live.startPromise).then(function (s) { live.session = s; return s; }).catch(function () { return null; });
+    } else {
+      sessionPromise = Promise.resolve(null);
+    }
+    sessionPromise.then(function (session) {
+      if (seq !== voice.seq) return '';
+      if (session && !session.closed && !session._ended) {
+        live.session = session;
+        pumpVoiceBlocks(live);
+        return session.finish().then(function (res) {
+          return String((res && res.text) || '').trim();
+        }).catch(function () { return ''; });
+      }
+      return '';
+    }).then(function (finalText) {
+      if (seq !== voice.seq) return '';
+      var text = String(finalText || '').trim() || combinedLiveVoiceText(live);
+      if (text) return text;
+      return backupPromise.then(function (blob) {
+        if (seq !== voice.seq) return '';
+        if (!blob || !blob.size) return '';
+        var Z = window.ZivoTinyASR;
+        if (!Z || typeof Z.transcribeBlob !== 'function') return '';
+        setCoachMicStatus(true, 'Transcribing on this device…', '');
+        return Z.transcribeBlob(blob, live.lang).then(function (r) {
+          return String((r && r.text) || '').trim();
+        }).catch(function () { return ''; });
+      });
+    }).then(function (finalText) {
+      if (seq !== voice.seq) return;
+      finalizeCoachLive(live, finalText);
+    }).catch(function () {
+      if (seq !== voice.seq) return;
+      finalizeCoachLive(live, combinedLiveVoiceText(live));
+    });
+  }
+  function startCoachBlobRecording(stream, baseText, lang) {
+    voice.blobBaseText = baseText;
+    voice.blobLang = lang;
+    voice.chunks = [];
+    try {
+      var types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+      var mime = types.find(function (t) { return window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t); }) || '';
+      var rec = mime ? new window.MediaRecorder(stream, { mimeType: mime }) : new window.MediaRecorder(stream);
+      voice.recorder = rec;
+      voice.recorderStopping = false;
+      rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) voice.chunks.push(ev.data); };
+      rec.onstop = handleCoachBlobStop;
+      rec.start(250);
+      setCoachMicUi('listening');
+      setCoachMicStatus(true, 'Listening on this device', '0:00');
+    } catch (e) {
+      stopCoachVoiceTracks();
+      voice.recorder = null;
+      voice.recorderStopping = false;
+      voice.busy = false;
+      setCoachMicUi('idle');
+      setCoachMicStatus(false);
+      coachVoiceNotice('Microphone unavailable: ' + ((e && e.message) || 'could not start recording'));
+    }
+  }
+  function stopCoachBlobRecording() {
+    var rec = voice.recorder;
+    if (!rec || voice.recorderStopping || rec.state === 'inactive') return;
+    voice.recorderStopping = true;
+    voice.busy = true;
+    setCoachMicUi('transcribing');
+    setCoachMicStatus(true, 'Finishing transcript…', '');
+    try { rec.stop(); } catch (e) { voice.recorderStopping = false; handleCoachBlobStop(); }
+  }
+  function handleCoachBlobStop() {
+    var rec = voice.recorder;
+    var chunks = voice.chunks.slice();
+    var type = (rec && rec.mimeType) || 'audio/webm';
+    var base = voice.blobBaseText;
+    var lang = voice.blobLang || voiceLang();
+    voice.recorder = null;
+    voice.recorderStopping = false;
+    voice.chunks = [];
+    stopCoachVoiceTracks();
+    voice.busy = false;
+    var blob = null;
+    try { blob = new Blob(chunks, { type: type }); } catch (e) { blob = null; }
+    if (!blob || !blob.size) { completeCoachDictation(base, '', { error: 'I did not catch that. Try again.' }); return; }
+    var Z = window.ZivoTinyASR;
+    if (!Z || typeof Z.transcribeBlob !== 'function') {
+      completeCoachDictation(base, '', { error: 'Voice transcription is not ready yet.' });
+      return;
+    }
+    var seq = voice.seq;
+    voice.transcribing = true;
+    setCoachMicUi('transcribing');
+    setCoachMicStatus(true, 'Transcribing on this device…', '');
+    updateComposer();
+    Z.transcribeBlob(blob, lang).then(function (res) {
+      if (seq !== voice.seq) return;
+      voice.transcribing = false;
+      completeCoachDictation(base, String((res && res.text) || ''));
+    }).catch(function () {
+      if (seq !== voice.seq) return;
+      voice.transcribing = false;
+      completeCoachDictation(base, '', { error: 'Could not transcribe that recording.' });
+    });
+  }
+  function completeCoachDictation(baseText, finalText, opts) {
+    opts = opts || {};
+    if (voice.noticeTimer) { clearTimeout(voice.noticeTimer); voice.noticeTimer = 0; }
+    voice.live = null;
+    voice.recorder = null;
+    voice.recorderStopping = false;
+    voice.busy = false;
+    voice.transcribing = false;
+    var shouldSend = voice.sendAfter;
+    voice.sendAfter = false;
+    setCoachMicUi('idle');
+    setCoachMicStatus(false);
+    var text = trimSpeech(finalText);
+    var failure = opts.error || 'I did not catch that. Try again.';
+    if (text) {
+      applyCoachText(joinSpeechText(baseText, text), !shouldSend);
+    } else {
+      applyCoachText(baseText, false);
+    }
+    updateComposer();
+    if (!text) coachVoiceNotice(failure);
+    if (shouldSend) {
+      if (els.input && trimText(els.input.value)) submitCoachInput();
+      else if (text) coachVoiceNotice(failure);
+    }
+  }
+  function startCoachRecording() {
+    if (voice.busy || voice.live || voice.transcribing || voice.recorder) return;
+    var md = navigator.mediaDevices;
+    if (!md || typeof md.getUserMedia !== 'function') {
+      coachVoiceNotice('Voice input is not available in this browser.');
+      return;
+    }
+    var Z = window.ZivoTinyASR;
+    var canLive = !!(Z && typeof Z.startLive === 'function');
+    if (!canLive && typeof window.MediaRecorder !== 'function') {
+      coachVoiceNotice('Voice input is not available in this browser.');
+      return;
+    }
+    voice.seq += 1;
+    var seq = voice.seq;
+    voice.busy = true;
+    voice.baseText = els.input ? els.input.value : '';
+    var baseText = voice.baseText;
+    var lang = voiceLang();
+    var ac = canLive ? createVoiceAudioContext() : null;
+    updateComposer();
+    md.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }).then(function (stream) {
+      if (seq !== voice.seq) {
+        try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+        try { if (ac && ac.close) ac.close(); } catch (e) {}
+        return;
+      }
+      voice.stream = stream;
+      voice.busy = false;
+      if (canLive) startCoachLiveRecording(stream, baseText, lang, ac);
+      else startCoachBlobRecording(stream, baseText, lang);
+      if (voice.sendAfter) {
+        if (voice.live && !voice.live.stopped) stopCoachLiveRecording();
+        else if (voice.recorder && !voice.recorderStopping) stopCoachBlobRecording();
+      }
+    }).catch(function (err) {
+      if (seq !== voice.seq) return;
+      voice.busy = false;
+      voice.sendAfter = false;
+      try { if (ac && ac.close) ac.close(); } catch (e) {}
+      setCoachMicUi('idle');
+      coachVoiceNotice('Microphone unavailable: ' + ((err && err.message) || 'permission needed'), 4200);
+    });
+  }
+  function toggleCoachVoice() {
+    if (state.pending || voice.transcribing) return;
+    if (voice.live) {
+      if (!voice.live.stopped) stopCoachLiveRecording();
+      return;
+    }
+    if (voice.recorder) {
+      if (!voice.recorderStopping) stopCoachBlobRecording();
+      return;
+    }
+    if (voice.busy) return;
+    startCoachRecording();
+  }
+  function finishCoachVoiceAndSend() {
+    if (state.pending) return;
+    if (!coachVoiceActive()) return;
+    if (voice.sendAfter) return;
+    voice.sendAfter = true;
+    if (voice.live) {
+      if (!voice.live.stopped) stopCoachLiveRecording();
+      updateComposer();
+      return;
+    }
+    if (voice.recorder) {
+      if (!voice.recorderStopping) stopCoachBlobRecording();
+      updateComposer();
+      return;
+    }
+    // Permission is still opening or local transcription is finishing; the
+    // completion paths read voice.sendAfter and send once the text is ready.
+    updateComposer();
+  }
+  function cancelCoachVoice() {
+    if (!coachVoiceActive()) return;
+    voice.seq += 1;
+    var live = voice.live;
+    var wasLive = !!live;
+    var baseText = live ? live.baseText : (voice.blobBaseText || voice.baseText || '');
+    if (voice.noticeTimer) { clearTimeout(voice.noticeTimer); voice.noticeTimer = 0; }
+    if (live) {
+      if (live.timer) { clearInterval(live.timer); live.timer = 0; }
+      try { if (live.session && !live.session.closed) live.session.cancel(); } catch (e) {}
+      try {
+        if (live.backupRec && live.backupRec.state !== 'inactive') {
+          live.backupRec.ondataavailable = null;
+          live.backupRec.onstop = null;
+          live.backupRec.stop();
+        }
+      } catch (e) {}
+      cleanupVoiceAudio(live);
+      try { if (live.stream) live.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+    }
+    var rec = voice.recorder;
+    if (rec) {
+      try {
+        rec.onstop = null;
+        rec.ondataavailable = null;
+        if (rec.state !== 'inactive') rec.stop();
+      } catch (e) {}
+    }
+    stopCoachVoiceTracks();
+    voice.live = null;
+    voice.recorder = null;
+    voice.recorderStopping = false;
+    voice.chunks = [];
+    voice.busy = false;
+    voice.transcribing = false;
+    voice.sendAfter = false;
+    voice.blobBaseText = '';
+    setCoachMicUi('idle');
+    setCoachMicStatus(false);
+    if (wasLive && els.input) applyCoachText(baseText, false);
+    updateComposer();
   }
 
   // ── History + sending ──────────────────────────────────────────────────
@@ -676,6 +1250,7 @@
     if (state.pending) return;
     var text = trimText(rawText).slice(0, MAX_CHARS);
     if (!text) return;
+    cancelCoachVoice();
     syncContext(true);
     var c = state.ctx || readContext();
     var histSource = state.messages;
@@ -990,6 +1565,7 @@
     body.classList.toggle('mcq-chat-closed', !open);
     document.documentElement.classList.toggle('mcq-chat-lock', !!open);
     if (!open) {
+      cancelCoachVoice();
       body.classList.remove('mcq-chat-tall');
       body.classList.remove('mcq-coach-dragging');
       if (els.coach) {
@@ -1100,6 +1676,12 @@
   }
 
   function onCoachKeydown(e) {
+    if (e.key === 'Escape' && coachVoiceActive() && !state.pending) {
+      e.preventDefault();
+      e.stopPropagation();
+      cancelCoachVoice();
+      return;
+    }
     if (!isChatOpen() || !isCompact()) return;
     if (e.key === 'Escape') {
       e.preventDefault();
@@ -1126,6 +1708,7 @@
     }
   }
   function newChat() {
+    cancelCoachVoice();
     if (state.pending) stopActive();
     state.messages = [];
     state.lastFailedText = '';
@@ -1158,6 +1741,11 @@
     els.ctx = $('coachContext');
     els.ctxText = $('coachContextText');
     els.ctxTag = $('coachContextTag');
+    els.mic = $('coachMicBtn');
+    els.micStatus = $('coachMicLive');
+    els.micLabel = els.micStatus ? els.micStatus.querySelector('.coach-mic-live-label') : null;
+    els.micTime = els.micStatus ? els.micStatus.querySelector('.coach-mic-live-time') : null;
+    els.keyhint = els.form ? els.form.querySelector('.coach-keyhint') : null;
     if (!els.coach || !els.thread || !els.input || !els.form) return;
 
     var initialCtx = readContext();
@@ -1214,12 +1802,19 @@
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
         e.preventDefault();
         if (state.pending) return;
-        if (trimText(els.input.value)) els.form.requestSubmit ? els.form.requestSubmit() : els.form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        if (coachVoiceActive() || trimText(els.input.value)) {
+          els.form.requestSubmit ? els.form.requestSubmit() : els.form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        }
       }
+    });
+    if (els.mic) els.mic.addEventListener('click', function (e) {
+      e.preventDefault();
+      toggleCoachVoice();
     });
     els.form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (state.pending) { stopActive(); return; }
+      if (coachVoiceActive()) { finishCoachVoiceAndSend(); return; }
       var text = trimText(els.input.value);
       if (text) sendMessage(text);
     });
@@ -1246,7 +1841,14 @@
         messages: state.messages.map(function (m) {
           return { role: m.role, content: String(m.content || ''), pending: !!m.pending, error: m.error || '',
             fallback: !!m.fallback, stopped: !!m.stopped, ctx: m.ctx || '' };
-        })
+        }),
+        voice: {
+          available: !!(navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function' &&
+            ((window.ZivoTinyASR && typeof ZivoTinyASR.startLive === 'function') || typeof window.MediaRecorder === 'function')),
+          active: coachVoiceActive(),
+          listening: !!((voice.live && !voice.live.stopped) || (voice.recorder && !voice.recorderStopping)),
+          transcribing: !!voice.transcribing || !!(voice.live && voice.live.stopped) || !!voice.recorderStopping
+        }
       };
     },
     open: function () { setChatOpen(true, true); },
