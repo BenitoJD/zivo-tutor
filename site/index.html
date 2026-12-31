@@ -9,7 +9,7 @@
 <meta name="application-name" content="Zivo">
 <meta name="author" content="Zivo Learning Team">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f3f3f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#f6f5f0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111310" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="{{SITE_BASE}}/">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -343,6 +343,18 @@ try {
           <a class="zv-hero-app__pill" href="./blog/" aria-label="Read Zivo Blog" title="Read Zivo Blog">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
           </a>
+        </div>
+        <button class="zv-hero-check-btn" type="button" id="zvHeroCheckBtn" aria-expanded="false" aria-controls="zvHeroQuiz">
+          <span>Try a 5-sec check</span>
+          <span aria-hidden="true">&#8595;</span>
+        </button>
+        <div class="zv-hero-quiz" id="zvHeroQuiz" hidden>
+          <p class="zv-hero-quiz__q">Why does ice float on liquid water?</p>
+          <div class="zv-hero-quiz__opts">
+            <button type="button" class="zv-hero-quiz__opt" data-zv-hq="0">It weighs less when frozen</button>
+            <button type="button" class="zv-hero-quiz__opt" data-zv-hq="1">Its crystal lattice holds extra space</button>
+          </div>
+          <p class="zv-hero-quiz__fb" id="zvHeroQuizFb" hidden></p>
         </div>
       </aside>
     </div>

@@ -17,16 +17,32 @@
   font-display: swap;
   src: url("/fonts/inter-latin-var.woff2") format("woff2");
 }
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/instrument-serif-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/instrument-serif-italic.woff2") format("woff2");
+}
 
 :root,
 html,
 html[data-theme="light"],
 body {
-  --page: #f3f3f3;
-  --bg: #f3f3f3;
-  --bg-alt: #eaeae5;
-  --paper: #f3f3f3;
-  --paper-2: #eaeae5;
+  --page: #f6f5f0;
+  --bg: #f6f5f0;
+  --bg-alt: #ecebe4;
+  --paper: #f6f5f0;
+  --paper-2: #ecebe4;
+  --serif: "Instrument Serif", Georgia, serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
   --surface: #ffffff;
   --surface-2: #f7f6f2;
   --surface-soft: #f7f6f2;
@@ -192,7 +208,7 @@ html[data-theme="dark"] .history-head .brand span {
 
 /* ── Topbar (clean translucent studio bar) ─────────────────────────────── */
 .topbar {
-  background: rgba(243, 243, 243, 0.86) !important;
+  background: rgba(246, 245, 240, 0.86) !important;
   -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
   backdrop-filter: blur(18px) saturate(150%) !important;
   border-bottom: 1px solid var(--line) !important;
@@ -252,7 +268,7 @@ html[data-theme="dark"] #historySidebar.history-sidebar {
   transition: background-color .22s var(--ease), transform .18s var(--ease) !important;
 }
 #historySidebar #sidebarNewChat.zs-new-chat:hover {
-  background: #506338 !important;
+  background: #263426 !important;
   color: #ffffff !important;
   transform: translateY(-1px) !important;
 }
@@ -394,8 +410,11 @@ html[data-theme="dark"] #welcome #heroOrbBtn.hero-orb-wrap .hero-orb {
   color: var(--ink-strong) !important;
 }
 #welcome h1 em {
-  font-style: normal !important;
-  font-weight: 500 !important;
+  font-family: var(--serif) !important;
+  font-style: italic !important;
+  font-weight: 400 !important;
+  font-size: 1.12em !important;
+  letter-spacing: -0.015em !important;
   color: var(--clay) !important;
 }
 #welcome .welcome-sub {
@@ -894,7 +913,7 @@ html[data-theme="dark"] #pageTools .side-nav-item:hover .side-nav-arrow {
   transition: transform .18s var(--ease), background-color .2s var(--ease) !important;
 }
 #sendBtn.send:hover:not(:disabled) {
-  background: #506338 !important;
+  background: #263426 !important;
   transform: scale(1.04) !important;
 }
 #sendBtn.send:disabled {
@@ -1453,6 +1472,93 @@ body[data-page]:not([data-page="tutor"]):not([data-page="notes"]):not([data-page
   margin: 8px 0 0;
   font-size: 12px;
   color: var(--muted);
+}
+
+/* ── Global Brand Precision: Mono Micro-Labels, Spring Press & Sliding Pills ── */
+.app-page .page-kicker,
+#pageTools .tools-page-kicker,
+#pageTools .tools-section-count,
+.rpt-cell > span,
+.pg-stat-label,
+.zs-block-label {
+  font-family: var(--mono) !important;
+  font-variant-numeric: tabular-nums !important;
+  letter-spacing: 0.08em !important;
+}
+.pg-btn:active:not(:disabled),
+.zs-action:active:not(:disabled),
+.zs-sample-btn:active:not(:disabled),
+.lib-filter:active,
+.pr-chip:active,
+.zs-side-row:active,
+#zsMobileTabBar button:active {
+  transform: scale(0.985) !important;
+}
+@keyframes zsPageEnter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.app-page:not([hidden]) {
+  animation: zsPageEnter .26s var(--ease) both;
+}
+/* Smooth sliding pill indicator for segmented controls */
+.zs-slide-host {
+  position: relative !important;
+  isolation: isolate;
+}
+.zs-slide-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 8px -2px rgba(23, 35, 23, 0.10);
+  pointer-events: none;
+  z-index: 0;
+  transition: transform .28s var(--ease), width .28s var(--ease), height .28s var(--ease), opacity .16s ease;
+}
+html[data-theme="dark"] .zs-slide-thumb {
+  background: #2b3027;
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.50);
+}
+.zs-slide-host.is-dark-thumb .zs-slide-thumb {
+  background: #172317;
+  border-color: transparent;
+}
+html[data-theme="dark"] .zs-slide-host.is-dark-thumb .zs-slide-thumb {
+  background: #f2f1ea;
+}
+.zs-slide-host > :not(.zs-slide-thumb) {
+  position: relative;
+  z-index: 1;
+}
+.zs-slide-host.has-thumb > .is-active {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+/* Subtle desktop keycap hints inside Review room */
+.zs-key-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--faint);
+}
+.zs-key-hint kbd {
+  padding: 2px 5px;
+  border-radius: 5px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-soft);
+  font-family: inherit;
+  font-size: 10px;
+}
+@media (max-width: 720px) {
+  .zs-key-hint { display: none; }
 }
 
 /* ── Responsive hardening (280px folds through 3440px ultrawides) ──────── */

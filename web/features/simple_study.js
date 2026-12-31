@@ -2334,6 +2334,12 @@
     if (mapTab) mapTab.hidden = true;
     var title = $('reviewTitle');
     if (title) title.textContent = 'Review';
+    var tabs = qs('#reviewOverlay .review-tabs');
+    if (tabs && !tabs.querySelector('.zs-key-hint')) {
+      var hint = el('span', { class: 'zs-key-hint', 'aria-hidden': 'true' });
+      hint.innerHTML = '<kbd>Space</kbd> flip <kbd>1-4</kbd> pick';
+      tabs.appendChild(hint);
+    }
   }
 
   /* ── Hooks, observers, init ──────────────────────────────────────────── */
@@ -2423,6 +2429,70 @@
     });
   }
 
+  /* ── Calm acoustic chimes (optional subtle Web Audio feedback) ───────── */
+  var zsAudioCtx = null;
+  function chimeTone(freq, delay, dur, gainVal) {
+    try {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!zsAudioCtx) zsAudioCtx = new AC();
+      if (zsAudioCtx.state === 'suspended') zsAudioCtx.resume().catch(function () {});
+      var now = zsAudioCtx.currentTime + (delay || 0);
+      var osc = zsAudioCtx.createOscillator();
+      var g = zsAudioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(gainVal || 0.035, now + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(g);
+      g.connect(zsAudioCtx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    } catch (e) {}
+  }
+  window.ZivoChime = {
+    correct: function () { chimeTone(523.25, 0, 0.16, 0.032); chimeTone(783.99, 0.065, 0.22, 0.028); },
+    wrong: function () { chimeTone(261.63, 0, 0.15, 0.022); },
+    complete: function () { chimeTone(523.25, 0, 0.18, 0.03); chimeTone(659.25, 0.08, 0.22, 0.028); chimeTone(783.99, 0.16, 0.30, 0.026); }
+  };
+  var zsChimeHooked = false;
+  function hookChimes() {
+    if (zsChimeHooked) return;
+    zsChimeHooked = true;
+    document.addEventListener('click', function (ev) {
+      var opt = ev.target && ev.target.closest ? ev.target.closest('.quiz-option, .review-option') : null;
+      if (!opt) return;
+      setTimeout(function () {
+        if (opt.classList.contains('correct') || opt.classList.contains('is-correct')) window.ZivoChime.correct();
+        else if (opt.classList.contains('incorrect') || opt.classList.contains('is-wrong')) window.ZivoChime.wrong();
+      }, 30);
+    }, true);
+  }
+
+  /* ── Smooth sliding pill indicator for segmented controls ────────────── */
+  function syncSlidingPills() {
+    var hosts = qsa('.ns-tabs, .ab-tabs, .dg-tabs, #zsMobileTabBar');
+    hosts.forEach(function (host) {
+      if (!host.offsetWidth) return;
+      var active = host.querySelector(':scope > .is-active');
+      if (!active) return;
+      host.classList.add('zs-slide-host', 'has-thumb');
+      if (host.id === 'zsMobileTabBar') host.classList.add('is-dark-thumb');
+      var thumb = host.querySelector(':scope > .zs-slide-thumb');
+      if (!thumb) {
+        thumb = el('span', { class: 'zs-slide-thumb', 'aria-hidden': 'true' });
+        host.insertBefore(thumb, host.firstChild);
+      }
+      var hr = host.getBoundingClientRect();
+      var ar = active.getBoundingClientRect();
+      thumb.style.width = Math.max(0, ar.width) + 'px';
+      thumb.style.height = Math.max(0, ar.height) + 'px';
+      thumb.style.transform = 'translate(' + (ar.left - hr.left) + 'px,' + (ar.top - hr.top) + 'px)';
+    });
+  }
+
   function quietRefreshButtons() {
     qsa('.app-page .page-actions button').forEach(function (b) {
       if (String(b.textContent || '').trim().toLowerCase() === 'refresh') {
@@ -2463,21 +2533,27 @@
       }
     }, true);
     document.addEventListener('zivo-nav-page', function () {
-      setTimeout(function () { enhanceToolsArea(); enhanceReviewRoom(); enhanceSettingsPage(); hookHeroOrb(); syncMobileTabBar(); quietRefreshButtons(); }, 30);
+      setTimeout(function () { enhanceToolsArea(); enhanceReviewRoom(); enhanceSettingsPage(); hookHeroOrb(); syncMobileTabBar(); quietRefreshButtons(); syncSlidingPills(); }, 30);
     });
+    document.addEventListener('click', function () {
+      setTimeout(syncSlidingPills, 24);
+    }, true);
+    window.addEventListener('resize', function () { setTimeout(syncSlidingPills, 40); });
     // Enhance tools/review/settings when their page opens via navigatePage.
     var origNav = window.navigatePage;
     if (typeof origNav === 'function' && !window.__zsNavWrapped) {
       window.__zsNavWrapped = true;
       window.navigatePage = function (page, opts) {
         var r = origNav.apply(this, arguments);
-        setTimeout(function () { enhanceToolsArea(); enhanceReviewRoom(); enhanceSettingsPage(); hookHeroOrb(); syncMobileTabBar(); quietRefreshButtons(); }, 20);
-        setTimeout(function () { enhanceSettingsPage(); syncMobileTabBar(); quietRefreshButtons(); }, 180);
+        setTimeout(function () { enhanceToolsArea(); enhanceReviewRoom(); enhanceSettingsPage(); hookHeroOrb(); syncMobileTabBar(); quietRefreshButtons(); syncSlidingPills(); }, 20);
+        setTimeout(function () { enhanceSettingsPage(); syncMobileTabBar(); quietRefreshButtons(); syncSlidingPills(); }, 180);
         return r;
       };
     }
     buildMobileTabBar();
     quietRefreshButtons();
+    hookChimes();
+    setTimeout(syncSlidingPills, 80);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

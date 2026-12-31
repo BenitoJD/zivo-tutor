@@ -295,6 +295,34 @@
     if (modeNext) modeNext.addEventListener("click", function () { renderMode(modeIdx + 1); });
   }
 
+  // 5-second interactive Hero Mini-Check (zero sign-in proof).
+  var hqBtn = document.getElementById("zvHeroCheckBtn");
+  var hqPanel = document.getElementById("zvHeroQuiz");
+  var hqFb = document.getElementById("zvHeroQuizFb");
+  if (hqBtn && hqPanel) {
+    hqBtn.addEventListener("click", function () {
+      var open = !hqPanel.hidden;
+      hqPanel.hidden = open;
+      hqBtn.setAttribute("aria-expanded", open ? "false" : "true");
+    });
+    hqPanel.querySelectorAll("[data-zv-hq]").forEach(function (opt) {
+      opt.addEventListener("click", function () {
+        var right = opt.getAttribute("data-zv-hq") === "1";
+        hqPanel.querySelectorAll("[data-zv-hq]").forEach(function (b) {
+          b.classList.remove("is-ok", "is-bad");
+          if (b.getAttribute("data-zv-hq") === "1") b.classList.add("is-ok");
+        });
+        if (!right) opt.classList.add("is-bad");
+        if (hqFb) {
+          hqFb.hidden = false;
+          hqFb.textContent = right
+            ? "Spot on. Hydrogen bonds expand water into an open lattice (~9% larger volume)."
+            : "Close - mass stays the same. Hydrogen bonds lock ice into a roomier lattice.";
+        }
+      });
+    });
+  }
+
   // Gentle scroll reveal for below-the-fold sections (graceful fallback if unsupported).
   if (!reduceMotion() && "IntersectionObserver" in window) {
     var revealTargets = Array.prototype.slice.call(document.querySelectorAll(".zv-reveal"));

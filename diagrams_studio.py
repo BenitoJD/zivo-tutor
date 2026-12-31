@@ -608,7 +608,7 @@ C_CARTOON_STYLE = (
     ":root{color-scheme:light dark}"
     "*{box-sizing:border-box}"
     "html,body{margin:0;min-height:100%;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}"
-    "body{background:#f3f3f3;color:#172317;display:flex;align-items:center;justify-content:center;padding:clamp(14px,3vw,32px)}"
+    "body{background:#f6f5f0;color:#172317;display:flex;align-items:center;justify-content:center;padding:clamp(14px,3vw,32px)}"
     "body[data-theme='dark']{background:#111310;color:#f2f1ea}"
     "@media (prefers-color-scheme:dark){body:not([data-theme='light']){background:#111310;color:#f2f1ea}}"
     ".cc-wrap{width:100%;max-width:1060px;margin:0 auto}"

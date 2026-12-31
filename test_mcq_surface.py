@@ -153,6 +153,8 @@ class McqSurfaceRenderTests(unittest.TestCase):
         self.assertIn('id="mcqCoach"', html)
         self.assertIn('id="coachLauncher"', html)
         self.assertIn('id="coachHideBtn"', html)
+        self.assertIn('id="coachGrab"', html)
+        self.assertIn('id="coachSizeBtn"', html)
         self.assertIn('href="https://zivo.fyi/mcq/"', html)
         self.assertNotIn("historySidebar", html)
         self.assertNotIn('class="topbar"', html)
@@ -172,7 +174,7 @@ class McqSurfaceRenderTests(unittest.TestCase):
             if name.endswith(".css"):
                 # Studio theme contract: soft grey canvas, rounded cards, clay accent, local assets only.
                 if name in ("mcq-landing.css", "mcq-app.css"):
-                    self.assertIn("#f3f3f3", text, name)
+                    self.assertIn("#f6f5f0", text, name)
                 self.assertIn("border-radius", text, name)
                 self.assertIn("Inter", text, name)
                 self.assertIn("#c75f38", text, name)

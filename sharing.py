@@ -1083,7 +1083,7 @@ def build_report_projection(conn, *, days: int = 30, goal_space_id: Optional[int
 # ---------------------------------------------------------------------------
 _SHARE_CSS = """
 @font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url("/fonts/inter-latin-var.woff2") format("woff2")}
-:root{color-scheme:light dark;--sh-bg:#f3f3f3;--sh-card:#ffffff;--sh-soft:#f7f6f2;--sh-ink:#172317;--sh-muted:#5d625a;--sh-faint:#7b8077;--sh-line:rgba(23,35,23,.10);--sh-line-soft:rgba(23,35,23,.06);--sh-clay:#c75f38;--sh-clay-ink:#8d3f1f;--sh-clay-soft:#fbe3d9;--sh-font:"Inter",ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+:root{color-scheme:light dark;--sh-bg:#f6f5f0;--sh-card:#ffffff;--sh-soft:#f7f6f2;--sh-ink:#172317;--sh-muted:#5d625a;--sh-faint:#7b8077;--sh-line:rgba(23,35,23,.10);--sh-line-soft:rgba(23,35,23,.06);--sh-clay:#c75f38;--sh-clay-ink:#8d3f1f;--sh-clay-soft:#fbe3d9;--sh-font:"Inter",ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 @media(prefers-color-scheme:dark){:root{--sh-bg:#111310;--sh-card:#1a1d18;--sh-soft:#22261f;--sh-ink:#f2f1ea;--sh-muted:#a6a79d;--sh-faint:#84867c;--sh-line:rgba(255,255,255,.10);--sh-line-soft:rgba(255,255,255,.06);--sh-clay:#e07a4f;--sh-clay-ink:#f5b99b;--sh-clay-soft:rgba(224,122,79,.16)}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--sh-bg);color:var(--sh-ink);font-family:var(--sh-font);line-height:1.58;-webkit-font-smoothing:antialiased}
@@ -1213,7 +1213,7 @@ def render_og_card_svg(card: Dict[str, Any]) -> str:
         'role="img" aria-label="%s">' % esc(title),
         "<title>%s</title>" % esc(title),
         "<desc>%s</desc>" % esc(subtitle or title),
-        "<rect width=\"1200\" height=\"630\" fill=\"#f3f3f3\"/>",
+        "<rect width=\"1200\" height=\"630\" fill=\"#f6f5f0\"/>",
         "<rect x=\"36\" y=\"36\" width=\"1128\" height=\"558\" rx=\"28\" fill=\"#ffffff\" "
         "stroke=\"rgba(23,35,23,0.12)\" stroke-width=\"2\"/>",
         "<rect x=\"84\" y=\"68\" width=\"84\" height=\"6\" rx=\"3\" fill=\"#c75f38\"/>",

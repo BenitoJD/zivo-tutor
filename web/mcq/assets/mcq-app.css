@@ -11,15 +11,15 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { background: #f3f3f3; }
+html { background: #f6f5f0; }
 html[data-theme="dark"] { background: #111310; color-scheme: dark; }
 
 body.mcq-body {
-  --bg: #f3f3f3;
+  --bg: #f6f5f0;
   --surface: #ffffff;
-  --surface-2: #eeecea;
-  --paper: #f3f3f3;
-  --paper-2: #eeecea;
+  --surface-2: #ecebe4;
+  --paper: #f6f5f0;
+  --paper-2: #ecebe4;
   --card: #ffffff;
   --ink: #111111;
   --muted: #5f5f59;
