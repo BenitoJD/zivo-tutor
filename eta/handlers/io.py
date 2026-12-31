@@ -259,6 +259,7 @@ def _register_io_bridge_handlers() -> None:
     def _lms_feed_sync(payload: dict) -> dict:
         return lms_sync_feed.handle_lms_feed_sync_io(payload)
 
+    import catalog_news
     import catalog_ops
     import catalog_supply
 
@@ -271,6 +272,11 @@ def _register_io_bridge_handlers() -> None:
          max_attempts=1, lease_sec=300.0, timeout_sec=360.0)
     def _catalog_refill(payload: dict) -> dict:
         return catalog_supply.handle_refill_task(payload)
+
+    @eta(name=catalog_news.NODE_NEWS_REFRESH, workload=JobWorkload.io, priority=JobPriority.MEDIUM,
+         max_attempts=1, lease_sec=360.0, timeout_sec=420.0)
+    def _catalog_news_refresh(payload: dict) -> dict:
+        return catalog_news.handle_news_refresh_task(payload)
 
 
 _register_io_bridge_handlers()

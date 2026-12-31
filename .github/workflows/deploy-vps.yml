@@ -275,6 +275,7 @@ jobs:
             echo "$c metrics endpoints livez/readyz=200"
           done
           docker exec zivo-app /app/.venv/bin/python -c 'import llm_models; sel=llm_models.active_selection(); assert sel["provider"] == "amr-link" and sel["model"] == "deepseek-v4.1-flash-eco-1214" and llm_models.provider_available("amr-link"), sel; print("llm provider verified:", sel["id"])'
+          docker exec zivo-app /app/.venv/bin/python -c 'import catalog_news, eta, eta.handlers.io; assert "zivo.catalog.news_refresh" in eta.list_handlers(), sorted(eta.list_handlers()); print("current affairs news refresh wired: enabled=%s" % catalog_news.enabled())'
           curl -fsS --max-time 4 http://127.0.0.1:8790/api/live | grep -q '"live": true'
           echo "local ETA stack verification passed"
           docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}' | grep -E '^(NAMES|zivo-)'

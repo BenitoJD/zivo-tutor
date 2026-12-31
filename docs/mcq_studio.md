@@ -118,6 +118,38 @@ planner and chunk picker automatically use the new material. Chunks are derived
 deterministically from each document text, and provenance (`source_doc_id`,
 `chunk_id`, verbatim quote, license, source URL) is persisted in `catalog.items.source_ref`.
 
+### Daily current affairs supply
+
+`daily-current-affairs` has no static source book. `catalog_news.py` keeps it fed from
+the live web without paid APIs:
+
+1. Once per Indian calendar day, `catalog_ops.ops_tick` plans one durable
+   `news_refresh` task (`dedupe_key = news-refresh:<YYYY-MM-DD>`).
+2. The ETA IO handler (`zivo.catalog.news_refresh`) fetches a curated set of reliable
+   RSS desks in parallel (The Hindu, The Indian Express, BBC, Mint) covering national,
+   international, economy, science/technology, environment, sports and explainers.
+   If feeds are unavailable it falls back to the keyless `web_research.search_web`
+   ensemble. Only allowlisted news/government/exam-prep domains with article-shaped
+   URLs are accepted; homepages, section pages, quiz/answer-key pages, live blogs,
+   stale pages and non-English pages are rejected.
+3. Each fresh article is fetched through the SSRF-safe `web_research.fetch_url`
+   pipeline, trimmed to one source chunk, and upserted into `catalog.source_docs`
+   (stable `ca-<urlhash>` slug, unique content checksum, metadata `{kind:
+   current_affairs_daily, date, url, site, published}`).
+4. Older daily docs are deactivated and their approved items are marked `retired`, so
+   "Today's current affairs" only serves today's verified items. New items carry
+   `as_of_date = <today>` and the normal coverage planner authors questions from the
+   fresh chunks through the grounded refill pipeline.
+
+Health (`GET /api/prep/health`) exposes a `news` block with today's active document
+count, latest source date, freshness and the last refresh task status. Knobs:
+`ZIVO_CATALOG_NEWS` (default on; also requires `ZIVO_CATALOG_AGENT`),
+`ZIVO_CATALOG_NEWS_MAX_DOCS` (default 8 articles per refresh),
+`ZIVO_CATALOG_NEWS_MAX_AGE_DAYS` (default 3), `ZIVO_CATALOG_NEWS_MAX_PER_DOMAIN`
+(default 3), `ZIVO_CATALOG_NEWS_FEED_ITEMS` (default 10 per feed),
+`ZIVO_CATALOG_NEWS_RETRY_COOLDOWN_SEC` (default 1800 after a terminal failure), and
+`ZIVO_CATALOG_NEWS_TODAY` (test-only date override).
+
 ### Knobs
 
 - `ZIVO_CATALOG_AGENT` feature flag (default on; `0` pauses planning, claiming and

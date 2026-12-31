@@ -67,6 +67,7 @@ class CatalogSupplyTests(unittest.TestCase):
             "ZIVO_CATALOG_REFILL_COOLDOWN_SEC",
             "ZIVO_CATALOG_REFILL_RETRY_SEC",
             "ZIVO_CATALOG_WORDS_PER_MCQ",
+            "ZIVO_CATALOG_NEWS",
         )}
         tenant.activate("public", None)
         history_db.init_db()
@@ -93,6 +94,7 @@ class CatalogSupplyTests(unittest.TestCase):
     def setUp(self):
         tenant.activate("public", None)
         os.environ["ZIVO_CATALOG_AGENT"] = "0"
+        os.environ["ZIVO_CATALOG_NEWS"] = "0"
         os.environ["ZIVO_CATALOG_REFILL_TARGET"] = "1"
         os.environ["ZIVO_CATALOG_REFILL_BATCH"] = "1"
         os.environ["ZIVO_CATALOG_REFILL_PER_TICK"] = "1"

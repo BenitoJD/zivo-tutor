@@ -125,9 +125,10 @@ def _reconcile_stale_tasks(conn: Any) -> int:
     sweep therefore only touches open submitted/running tasks whose last ETA job
     is terminal (or missing) and whose task row has not moved for a grace period.
     """
+    import catalog_news
     import catalog_supply
 
-    kinds = [NODE_REPORT_TRIAGE_KIND, catalog_supply.REFILL_KIND]
+    kinds = [NODE_REPORT_TRIAGE_KIND, catalog_supply.REFILL_KIND, catalog_news.KIND_REFRESH]
     rows = conn.execute(
         "SELECT id, kind, attempts, max_attempts, last_error FROM catalog.agent_tasks "
         "WHERE kind = ANY(%s::text[]) AND status IN ('submitted', 'running') "
@@ -191,13 +192,18 @@ def ops_tick() -> Dict[str, Any]:
     import eta
     from eta.models import JobPriority, JobWorkload
 
+    import catalog_news
     import catalog_supply
 
     supply_on = catalog_supply.supply_enabled()
-    kinds = [NODE_REPORT_TRIAGE_KIND] + ([catalog_supply.REFILL_KIND] if supply_on else [])
+    news_on = catalog_news.enabled()
+    kinds = [NODE_REPORT_TRIAGE_KIND] + ([catalog_supply.REFILL_KIND] if supply_on else []) + (
+        [catalog_news.KIND_REFRESH] if news_on else []
+    )
     summary = {
         "events": 0, "submitted": 0, "tasks_failed": 0, "queued": 0,
         "reconciled": 0, "refill_enqueued": 0, "refill_paused": "",
+        "news_enqueued": 0, "news_paused": "",
     }
     with history_db._raw_connect("public") as conn:
         with conn.transaction():
@@ -215,6 +221,12 @@ def ops_tick() -> Dict[str, Any]:
             except Exception as exc:
                 summary["refill_paused"] = "planner_error"
                 print("[catalog] refill planner failed: %r" % (exc,), flush=True)
+            try:
+                news_plan = catalog_news.plan_news_refresh(conn)
+                summary["news_enqueued"] = int(news_plan.get("created") or 0)
+            except Exception as exc:
+                summary["news_paused"] = "planner_error"
+                print("[catalog] news planner failed: %r" % (exc,), flush=True)
             due = conn.execute(
                 "SELECT id, kind, target, priority FROM catalog.agent_tasks "
                 "WHERE kind = ANY(%s::text[]) AND status = 'queued' AND available_at <= now() "
@@ -239,6 +251,15 @@ def ops_tick() -> Dict[str, Any]:
         target = task.get("target") if isinstance(task.get("target"), dict) else {}
         if kind == catalog_supply.REFILL_KIND:
             node_name = catalog_supply.NODE_REFILL
+            payload = {"task_id": task_id}
+            max_attempts = 1
+            try:
+                priority = int(task.get("priority") or 0)
+            except (TypeError, ValueError):
+                priority = 0
+            job_priority = JobPriority.HIGH if priority >= 70 else JobPriority.MEDIUM
+        elif kind == catalog_news.KIND_REFRESH:
+            node_name = catalog_news.NODE_NEWS_REFRESH
             payload = {"task_id": task_id}
             max_attempts = 1
             try:
@@ -449,6 +470,36 @@ def catalog_health() -> Dict[str, Any]:
                     "done": int((recent or {}).get("done") or 0),
                     "failed": int((recent or {}).get("failed") or 0),
                     "saved": int((recent or {}).get("saved") or 0),
+                }
+                import catalog_news
+
+                today = catalog_news.today_iso()
+                news_docs = conn.execute(
+                    "SELECT count(*) FILTER (WHERE d.active)::int AS active_docs, "
+                    "count(*) FILTER (WHERE d.active AND d.metadata->>'date' = %s)::int AS today_docs, "
+                    "max(d.metadata->>'date') FILTER (WHERE d.active) AS latest_date "
+                    "FROM catalog.source_docs d WHERE d.topic_id = "
+                    "(SELECT id FROM catalog.topics WHERE slug = %s)",
+                    (today, catalog_news.TOPIC_SLUG),
+                ).fetchone()
+                news_task = conn.execute(
+                    "SELECT status, updated_at, last_error FROM catalog.agent_tasks "
+                    "WHERE kind = %s ORDER BY id DESC LIMIT 1",
+                    (catalog_news.KIND_REFRESH,),
+                ).fetchone()
+                active_docs = int((news_docs or {}).get("active_docs") or 0)
+                today_docs = int((news_docs or {}).get("today_docs") or 0)
+                out["news"] = {
+                    "enabled": catalog_news.enabled(),
+                    "date": today,
+                    "active_docs": active_docs,
+                    "today_docs": today_docs,
+                    "latest_date": (news_docs or {}).get("latest_date"),
+                    "fresh_today": today_docs > 0,
+                    "last_status": (news_task or {}).get("status") or "",
+                    "last_error": str((news_task or {}).get("last_error") or "")[:200],
+                    "last_updated": (news_task or {}).get("updated_at").isoformat()
+                    if (news_task or {}).get("updated_at") else None,
                 }
             except Exception:
                 pass

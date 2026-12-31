@@ -447,7 +447,7 @@ def _resolve_topic(conn: Any, scope: Dict[str, Any]) -> Optional[Dict[str, Any]]
 
 def _load_source_docs(conn: Any, topic_id: int) -> List[Dict[str, Any]]:
     rows = conn.execute(
-        "SELECT id, slug, title, text, source_label, source_url, license, checksum "
+        "SELECT id, slug, title, text, source_label, source_url, license, checksum, metadata "
         "FROM catalog.source_docs WHERE topic_id = %s AND active ORDER BY id",
         (int(topic_id),),
     ).fetchall()
@@ -569,6 +569,10 @@ def _prepare_catalog_item(
             "difficulty": str(item.get("difficulty") or "medium"),
             "grounding_mode": str(item.get("grounding_mode") or "S"),
         }
+        meta = doc.get("metadata") if isinstance(doc.get("metadata"), dict) else {}
+        as_of = str(meta.get("date") or "").strip()
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", as_of):
+            as_of = None
         return {
             "fingerprint": fingerprint,
             "stem": stem,
@@ -580,6 +584,7 @@ def _prepare_catalog_item(
             "source_ref": source_ref,
             "difficulty": str(item.get("difficulty") or "medium"),
             "cognitive": str(item.get("cognitive_level") or ""),
+            "as_of_date": as_of,
         }
     except (TypeError, ValueError):
         return None
@@ -609,6 +614,12 @@ def _publish_items(
         "SELECT pg_advisory_xact_lock(hashtext(%s))",
         ("catalog_topic_publish:%d" % tid,),
     )
+    source_row = conn.execute(
+        "SELECT active FROM catalog.source_docs WHERE id = %s",
+        (int(doc.get("id") or 0),),
+    ).fetchone()
+    if source_row is not None and not source_row.get("active"):
+        raise SupplyError("Source document was retired before publish")
     existing_fps = {
         str(r["fingerprint"])
         for r in conn.execute("SELECT fingerprint FROM catalog.items").fetchall()
@@ -635,13 +646,13 @@ def _publish_items(
             continue
         inserted = conn.execute(
             "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer_idx, "
-            "explanation, payload, source_ref, difficulty, cognitive, language, status, quality) "
-            "VALUES (%s, %s, 'single_best', %s, %s, %s, %s, %s, %s, %s, %s, 'en', 'approved', %s) "
+            "explanation, payload, source_ref, difficulty, cognitive, language, status, quality, as_of_date) "
+            "VALUES (%s, %s, 'single_best', %s, %s, %s, %s, %s, %s, %s, %s, 'en', 'approved', %s, %s) "
             "ON CONFLICT (fingerprint) DO NOTHING RETURNING id",
             (
                 row["fingerprint"], tid, row["stem"], _jsonb(row["options"]), row["answer_idx"],
                 _jsonb(row["explanation"]), _jsonb({}), _jsonb(row["source_ref"]),
-                row["difficulty"], row["cognitive"], row["quality"],
+                row["difficulty"], row["cognitive"], row["quality"], row.get("as_of_date"),
             ),
         ).fetchone()
         if inserted:
