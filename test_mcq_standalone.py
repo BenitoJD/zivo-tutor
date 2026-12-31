@@ -161,7 +161,8 @@ class StandaloneDetectorTests(unittest.TestCase):
         self.assertIn("source states", mcq_studio.MCQ_STUDIO_SYSTEM)
         for fid in ("single_best", "assertion_reason", "statement_based", "match_list",
                     "sequence_order", "exception_negative", "case_passage",
-                    "numerical_calculation", "data_interpretation"):
+                    "numerical_calculation", "data_interpretation", "fill_blank",
+                    "error_spotting", "sentence_rearrangement", "logical_puzzle"):
             self.assertIn("source", mcq_studio.FORMAT_GUIDANCE[fid].lower(), fid)
         profile = exam_profiles.load_profile("upsc-cse-prelims")
         chunk = {"chunk_id": "c1", "text": "Photosynthesis occurs in chloroplasts.", "kind": "prose"}

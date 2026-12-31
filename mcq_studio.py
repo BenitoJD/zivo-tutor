@@ -94,8 +94,10 @@ MCQ_STUDIO_SYSTEM = (
     "complete orderings for sequence_order; a complete short scenario or passage printed "
     "inside the stem for case_passage; a compact table or data summary printed inside the "
     "stem for data_interpretation; complete quantities and units for numerical_calculation; "
-    "NOT or except wording only for exception_negative. Follow the FORMAT NOTES in the "
-    "task prompt.\n"
+    "a complete sentence with a blank for fill_blank; a full sentence with labelled parts "
+    "for error_spotting; all jumbled sentences with ordering options for sentence_rearrangement; "
+    "a complete puzzle with every condition for logical_puzzle; NOT or except wording only "
+    "for exception_negative. Follow the FORMAT NOTES in the task prompt.\n"
     "- Statement sets: each statement must be independently true or false from the source. "
     "Use standard combination options such as 1 only, 2 only, Both 1 and 2, Neither 1 nor 2, "
     "Only one, Only two, Only three, All of these or code combinations like 1 and 3 only. "
@@ -134,7 +136,8 @@ FORMAT_GUIDANCE = {
         "propositions in the stem, then use these four options in fixed order: Both A and R "
         "are true and R is the correct explanation of A; Both A and R are true but R is not "
         "the correct explanation of A; A is true but R is false; A is false but R is true. "
-        "Never point to an external source or passage."
+        "For a five-option exam, append the standard Answer not known as option five after "
+        "those four choices. Never point to an external source or passage."
     ),
     "statement_based": (
         "Print 2 to 4 numbered statements inside the question, then ask Which of the "
@@ -179,6 +182,31 @@ FORMAT_GUIDANCE = {
         "the question, then ask a comparison, ratio, growth, average or inference question. "
         "Every number must come from the stem or direct arithmetic on stem numbers. Never "
         "mention an external source or passage."
+    ),
+    "fill_blank": (
+        "Print the complete sentence or short passage with one clear blank marked ____ inside "
+        "the question, then give four or five word or phrase options that fit the grammar. "
+        "Exactly one option must complete the meaning and grammar from the printed context; "
+        "other options are plausible confusions. Never refer to any source or external passage."
+    ),
+    "error_spotting": (
+        "Print the complete sentence split into clearly labelled parts such as (1) ..., "
+        "(2) ..., (3) ..., (4) ... inside the question, then ask which part contains the "
+        "grammatical or factual error, or give four complete sentence options and ask which "
+        "one is grammatically correct. Exactly one option must be uniquely identifiable. "
+        "Never refer to any source or external passage."
+    ),
+    "sentence_rearrangement": (
+        "Print every jumbled sentence or sentence segment labelled A, B, C, D inside the "
+        "question, then ask for the correct meaningful, logical or grammatical order. "
+        "Options are complete orderings using those labels and only one ordering must be "
+        "defensible from the printed sentences. Never refer to any source or external passage."
+    ),
+    "logical_puzzle": (
+        "Print a complete short puzzle, seating arrangement, ranking, scheduling or grouping "
+        "scenario with every person, object, position, condition and clue inside the stem, "
+        "then ask one definite inference question. All clues must be sufficient and one option "
+        "must be uniquely forced. Never refer to any source or external passage."
     ),
 }
 
@@ -535,6 +563,29 @@ def build_chunk_prompt(chunk: Dict[str, Any], profile: Dict[str, Any], target: i
         "Keep direct items crisp and use statement, list, assertion, case, numerical or data structures "
         "only for the assigned formats. Every item must have one clearly best answer." % profile_label,
     ])
+    paper = profile.get("paper") if isinstance(profile.get("paper"), dict) else {}
+    if paper:
+        paper_bits: List[str] = []
+        if paper.get("questions"):
+            paper_bits.append("%d questions" % int(paper["questions"]))
+        if paper.get("marks"):
+            paper_bits.append("%s marks" % paper["marks"])
+        if paper.get("duration_minutes"):
+            paper_bits.append("%d minutes" % int(paper["duration_minutes"]))
+        if paper.get("negative_marking") not in (None, "", "none", "None", "0"):
+            paper_bits.append("negative marking %s" % paper["negative_marking"])
+        if paper.get("mode"):
+            paper_bits.append(str(paper["mode"]))
+        if paper.get("sections"):
+            paper_bits.append("sections: " + " / ".join(str(s) for s in paper["sections"][:8]))
+        if paper_bits:
+            lines.append("EXAM PAPER PATTERN: " + "; ".join(paper_bits) + ".")
+        if paper.get("question_types"):
+            lines.append("AUTHENTIC QUESTION TYPES: " + " | ".join(str(q) for q in paper["question_types"][:10]))
+    styles = profile.get("question_styles") if isinstance(profile.get("question_styles"), list) else []
+    if styles:
+        lines.append("EXAM QUESTION STYLES (emulate these, do not copy):")
+        lines.extend("- " + str(s) for s in styles[:8])
     if directives:
         lines.append("EXAM DIRECTIVES:")
         lines.extend("- " + str(d) for d in directives)

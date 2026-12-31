@@ -10,35 +10,63 @@
       "options_count": 4,
       "grounding": "S",
       "formats": {
+        "statement_based": 0.52,
         "single_best": 0.3,
-        "statement_based": 0.55,
-        "match_list": 0.1,
-        "sequence_order": 0.05
+        "match_list": 0.08,
+        "assertion_reason": 0.05,
+        "sequence_order": 0.03,
+        "case_passage": 0.02
       },
       "cognitive": {
-        "recall": 0.15,
-        "conceptual": 0.35,
-        "application": 0.3,
+        "recall": 0.25,
+        "conceptual": 0.3,
+        "application": 0.25,
         "analysis": 0.2
       },
       "difficulty": {
         "easy": 0.15,
-        "medium": 0.5,
-        "hard": 0.35
+        "medium": 0.45,
+        "hard": 0.4
       },
       "directives": [
-        "GS Paper I has 100 questions, 200 marks, 2 hours, 4 options and one-third negative marking; write objective single-best items.",
-        "Most items should be statement-based sets with 2 to 4 numbered statements or code-combination options; add match-list and order items where the source supports them.",
-        "Test precise distinctions: use near-miss terms, dates, names, articles and partially true statements as distractors.",
-        "Stems stay factual and tight; do not add outside facts, and make each statement clearly true or false from the source.",
-        "Explanations verdict the key statement or pair and explain why the tempting combinations fail."
+        "UPSC CSE Prelims GS Paper I has 100 questions for 200 marks in 2 hours with 4 options, +2 for correct and -2/3 for wrong; 2025 was statement-heavy and 2026 shifted toward direct factual questions, so mix statement sets, direct facts, match lists and occasional Statement-I/II or assertion-reason items.",
+        "Prefer 3-statement coded sets or how-many-of-the-above items with independently testable statements; anchor each item to a static concept plus a 12-15 month policy, report or current-affairs link supported by the source.",
+        "Use near-miss terms, dates, articles, names and partially true claims as distractors; four balanced code options with no giveaway and no all/none of these.",
+        "Include match-list and sequence items only when the source gives 3-4 exact pairs or dates; keep stems factual and tight with no outside facts.",
+        "Write concise explanations that verdict the key statement or pair and explain why tempting combinations fail without citing external material.",
+        "Never mention any source, passage, book, chapter or external report in the stem, options or explanation."
       ],
       "min_quality": 50,
       "explanation_words": {
         "min": 60,
         "max": 160
       },
-      "notes": "UPSC CSE Prelims GS I pattern from official 2025 and 2026 papers: 100 questions, 200 marks, 4 options, one-third negative marking; statement, match and code-combination formats dominate."
+      "notes": "UPSC CSE Prelims GS-I 2026: 100Q/200M/2h, +2/-2/3, 4 options; 2025 was about 40% coded statements and 2026 shifted to about 57% direct factual; mix statement, direct, match and occasional Statement-I/II or AR.",
+      "paper": {
+        "questions": 100,
+        "marks": 200,
+        "duration_minutes": 120,
+        "negative_marking": "+2 correct, -2/3 wrong",
+        "sections": [
+          "GS Paper I: 100 questions, 200 marks, merit ranking",
+          "CSAT Paper II: 80 questions, 200 marks, 33% qualifying (separate profile)"
+        ],
+        "question_types": [
+          "coded multi-statement set",
+          "how many of the above are correct",
+          "Statement-I and Statement-II",
+          "assertion-reason",
+          "match List-I with List-II",
+          "chronological sequence",
+          "direct factual or policy MCQ"
+        ],
+        "mode": "UPSC CSE Prelims GS Paper I objective paper"
+      },
+      "question_styles": [
+        "Consider the following statements: 1. ... 2. ... 3. ... How many of the above are correct?",
+        "Statement-I: ... Statement-II: ... Which of the statements given above is/are correct?",
+        "Consider the following pairs ... Which of the pairs given above are correctly matched?"
+      ]
     },
     {
       "id": "upsc-csat",
@@ -55,28 +83,58 @@
         "data_interpretation": 0.1
       },
       "cognitive": {
-        "recall": 0.05,
+        "recall": 0.15,
         "conceptual": 0.25,
         "application": 0.35,
-        "analysis": 0.35
+        "analysis": 0.25
       },
       "difficulty": {
-        "easy": 0.15,
+        "easy": 0.2,
         "medium": 0.45,
-        "hard": 0.4
+        "hard": 0.35
       },
       "directives": [
-        "CSAT has 80 questions, 200 marks, 2 hours, 4 options and one-third negative marking; build comprehension, logic, data and numeracy items.",
-        "Comprehension and case items must be short source-grounded passages followed by one clear inference or application question.",
-        "Numerical and data items must state every quantity and unit; use calculation-slip and unit traps as distractors.",
-        "Keep language plain and precise; avoid outside facts, current affairs or undefined data."
+        "UPSC CSAT Paper II has 80 questions for 200 marks in 2 hours with 4 options, +2.5 for correct and -5/6 for wrong; it is qualifying at 33%.",
+        "CSAT has about 23-30 reading-comprehension questions, 31-38 quantitative and number-system questions, 15-20 reasoning questions and about 5 data-sufficiency or data-interpretation questions; 2026 added about 6 communication/interpersonal items.",
+        "Keep mathematics at Class-X level: arithmetic, number system, percentages, ratios, time-work, speed, mensuration and short data tables; print all data in the stem.",
+        "Comprehension and communication items are short source-grounded passages followed by one clear inference, assumption or appropriate-response question.",
+        "Reasoning covers sequences, coding, blood relations, seating, direction, syllogism and data sufficiency; use calculation-slip and unit traps as distractors.",
+        "Keep language plain and precise; no outside facts, current affairs or undefined data. Never mention any external source or passage."
       ],
       "min_quality": 50,
       "explanation_words": {
         "min": 45,
         "max": 140
       },
-      "notes": "UPSC CSAT Paper II pattern from official 2025 and 2026 papers: 80 questions, 200 marks, 2 hours, 4 options, one-third negative marking; comprehension, logic, data and numeracy."
+      "notes": "UPSC CSAT 2026: 80Q/200M/2h, +2.5/-5/6, 4 options, 33% qualifying; comprehension, quant, reasoning, data sufficiency and some communication/interpersonal items.",
+      "paper": {
+        "questions": 80,
+        "marks": 200,
+        "duration_minutes": 120,
+        "negative_marking": "+2.5 correct, -5/6 wrong; 33% qualifying",
+        "sections": [
+          "Reading comprehension about 23-30",
+          "Quantitative aptitude about 31-38",
+          "Reasoning about 15-20",
+          "Data sufficiency and data interpretation about 5",
+          "Communication and interpersonal items (2026 style)"
+        ],
+        "question_types": [
+          "reading comprehension passage question",
+          "quantitative aptitude calculation",
+          "logical reasoning",
+          "data sufficiency",
+          "data interpretation",
+          "communication or interpersonal response",
+          "short case"
+        ],
+        "mode": "UPSC CSAT Paper II aptitude and comprehension paper"
+      },
+      "question_styles": [
+        "What is the remainder when the printed number is divided by ...?",
+        "Read the printed passage and choose the best inference.",
+        "Which assumption is implicit in the printed communication?"
+      ]
     },
     {
       "id": "psc-general",
@@ -89,33 +147,62 @@
       "formats": {
         "single_best": 0.42,
         "statement_based": 0.26,
-        "assertion_reason": 0.12,
+        "assertion_reason": 0.1,
         "match_list": 0.12,
-        "sequence_order": 0.08
+        "sequence_order": 0.08,
+        "exception_negative": 0.02
       },
       "cognitive": {
-        "recall": 0.35,
+        "recall": 0.3,
         "conceptual": 0.3,
         "application": 0.2,
-        "analysis": 0.15
+        "analysis": 0.2
       },
       "difficulty": {
         "easy": 0.25,
-        "medium": 0.5,
-        "hard": 0.25
+        "medium": 0.45,
+        "hard": 0.3
       },
       "directives": [
-        "State PSC papers use 4 options and one-third negative marking; draw state-specific facts only from the supplied source.",
-        "Mix direct factual items with statement sets, assertion-reason, match lists and chronological order items.",
-        "Use near-miss names, dates, places and constitutional provisions as distractors.",
-        "Keep explanations concise: verdict on each claim and why alternatives fail."
+        "State PSC prelims papers use four content options (some states add a fifth not-attempted bubble); verify the state-specific paper rules and negative marking in the exam blueprint and directives.",
+        "Make statement, match, assertion-reason and chronology items the core of General Studies, with direct factual questions and a small number of exception or NOT-pair items.",
+        "Give state-specific history, geography, culture, schemes, budget and current affairs a strong share; use exact names, dates, places and constitutional provisions as near-miss distractors.",
+        "CSAT or aptitude papers are qualifying in many states; include comprehension, quantitative aptitude, reasoning, decision-making and data interpretation printed inside the stem.",
+        "Keep stems compact and objective, avoid opinion, and use the official code-combination or number-of-statements option style.",
+        "Never mention any source, report or external reference in learner-facing text."
       ],
       "min_quality": 50,
       "explanation_words": {
         "min": 50,
         "max": 140
       },
-      "notes": "State PSC General Studies pattern from official UPPSC 2025 booklets: 120 questions, 4 options, one-third negative marking; direct, statement, assertion, match and order formats."
+      "notes": "State PSC pattern varies by state: 4 content options plus sometimes a fifth not-attempted bubble; statement, match, assertion-reason, chronology and state-specific current affairs dominate; exact state rules live in each exam blueprint.",
+      "paper": {
+        "questions": 150,
+        "marks": 200,
+        "duration_minutes": 120,
+        "negative_marking": "state-specific (varies; see exam blueprint)",
+        "sections": [
+          "General Studies paper",
+          "CSAT or aptitude paper where applicable (qualifying or merit depending on state)"
+        ],
+        "question_types": [
+          "statement-based or code combination",
+          "match list",
+          "assertion-reason",
+          "chronology",
+          "direct factual MCQ",
+          "exception or NOT pair",
+          "state-specific current affairs",
+          "CSAT aptitude or reasoning"
+        ],
+        "mode": "State PSC prelims General Studies and CSAT"
+      },
+      "question_styles": [
+        "Consider the following statements ... Which is/are correct?",
+        "Which of the printed pairs is/are correctly matched?",
+        "Arrange the printed events in chronological order ..."
+      ]
     },
     {
       "id": "ssc-cgl-chsl-tier1",
@@ -126,10 +213,14 @@
       "options_count": 4,
       "grounding": "S",
       "formats": {
-        "single_best": 0.75,
-        "numerical_calculation": 0.12,
-        "sequence_order": 0.08,
-        "statement_based": 0.05
+        "single_best": 0.5,
+        "numerical_calculation": 0.14,
+        "data_interpretation": 0.08,
+        "logical_puzzle": 0.09,
+        "fill_blank": 0.06,
+        "error_spotting": 0.06,
+        "statement_based": 0.05,
+        "sequence_order": 0.02
       },
       "cognitive": {
         "recall": 0.3,
@@ -138,22 +229,52 @@
         "analysis": 0.15
       },
       "difficulty": {
-        "easy": 0.3,
-        "medium": 0.5,
+        "easy": 0.35,
+        "medium": 0.45,
         "hard": 0.2
       },
       "directives": [
-        "SSC CGL and CHSL Tier I use 4 options, 100 questions in 4 sections and 0.50 negative marking.",
-        "Reasoning and quantitative items should be crisp aptitude questions with clean shortcuts; general awareness items stay direct and factual.",
-        "Use plausible slip, unit, date and name traps; avoid long reading passages and out-of-scope trivia.",
-        "English items must test grammar, vocabulary or comprehension from the supplied source only."
+        "SSC CGL and CHSL Tier I have 100 questions for 200 marks in 60 minutes with 4 options and -0.50 negative marking; each section has 25 questions on Reasoning, General Awareness, Quantitative Aptitude and English.",
+        "Reasoning: series, mathematical operations, coding-decoding, syllogism, blood relations, odd-one-out and analogy in about one minute each; keep language verbal-heavy.",
+        "Quantitative Aptitude: arithmetic (percentages, profit-loss, time-work, speed, interest, ratio, average), advanced maths and one data interpretation set; use calculation-slip and unit traps.",
+        "English: reading comprehension 3-5, cloze 5, error spotting or sentence improvement 3-5, voice or narration 2-4, idioms, one-word, spelling and synonyms/antonyms 5-6; keep grammar and vocabulary exam-style.",
+        "General Awareness: history, polity, geography, economy, science, art and culture and current affairs in direct factual items from the source.",
+        "Use one-minute, 4-option single-best items with SSC wording; never use 5 options or mention any external source."
       ],
       "min_quality": 48,
       "explanation_words": {
         "min": 35,
         "max": 110
       },
-      "notes": "SSC CGL and CHSL Tier I pattern from official scheme and syllabus: 100 questions, 4 sections, 4 options, 0.50 negative marking; reasoning, quantitative, English and general awareness."
+      "notes": "SSC CGL/CHSL Tier I: 100Q/200M/60m, 4 options, -0.50; 25 each Reasoning, General Awareness, Quantitative Aptitude and English; one-minute items and factual GA.",
+      "paper": {
+        "questions": 100,
+        "marks": 200,
+        "duration_minutes": 60,
+        "negative_marking": "0.50 per wrong answer",
+        "sections": [
+          "Reasoning 25",
+          "General Awareness 25",
+          "Quantitative Aptitude 25",
+          "English 25"
+        ],
+        "question_types": [
+          "reasoning series, coding, syllogism or analogy",
+          "arithmetic or advanced maths calculation",
+          "data interpretation set",
+          "reading comprehension",
+          "cloze test",
+          "error spotting or sentence correction",
+          "grammar, vocabulary or idioms",
+          "general awareness direct factual MCQ"
+        ],
+        "mode": "SSC CGL / CHSL Tier I computer-based paper"
+      },
+      "question_styles": [
+        "A shopkeeper marks an article 40% above cost and gives 20% discount; find the profit percentage.",
+        "Select the segment of the printed sentence that contains an error.",
+        "Find the next term in the printed series ..."
+      ]
     },
     {
       "id": "banking-po-prelims",
@@ -164,34 +285,66 @@
       "options_count": 5,
       "grounding": "S+",
       "formats": {
-        "single_best": 0.6,
-        "case_passage": 0.12,
+        "single_best": 0.5,
         "data_interpretation": 0.16,
-        "numerical_calculation": 0.12
+        "logical_puzzle": 0.12,
+        "case_passage": 0.1,
+        "numerical_calculation": 0.08,
+        "fill_blank": 0.04
       },
       "cognitive": {
         "recall": 0.15,
-        "conceptual": 0.2,
+        "conceptual": 0.25,
         "application": 0.35,
-        "analysis": 0.3
+        "analysis": 0.25
       },
       "difficulty": {
-        "easy": 0.25,
-        "medium": 0.5,
-        "hard": 0.25
+        "easy": 0.2,
+        "medium": 0.45,
+        "hard": 0.35
       },
       "directives": [
-        "Banking PO Prelims uses 5 options (A to E), sectional timing and 0.25 negative marking; write exactly 5 options for every item.",
-        "Quant and reasoning items should be speed-oriented: number series, simplification, ratio, percentage, data interpretation, puzzles and seating logic from source data only.",
-        "English items test grammar, vocabulary, error spotting or short comprehension; keep stems concise.",
-        "Use approximation, percentage, ratio and unit traps as distractors; explanations give a shortcut plus key steps."
+        "Banking PO Prelims (IBPS PO/SBI PO) has 100 questions for 100 marks in 60 minutes with 5 options A-E, sectional timing of 20 minutes and -0.25 negative marking; sections are English 30, Quantitative Aptitude 35 and Reasoning 35.",
+        "Every item must have exactly 5 options; quant and reasoning are speed-oriented sets of 5: number series, simplification, quadratic equations, arithmetic, data interpretation, puzzles and seating arrangements from printed data.",
+        "English covers reading comprehension 8-10, para-jumbles 5, error spotting 3-5, fillers or word swap 8-10, match-column 1-3 and vocabulary; keep stems concise.",
+        "Data interpretation includes tables, line or bar graphs and caselets; print all charts as complete tables or data summaries inside the stem.",
+        "Use approximation, percentage, ratio and unit traps as distractors; explanations give the shortcut plus key steps and never mention any external source.",
+        "Logical puzzles may carry a shared set of conditions; print the full arrangement or set inside the stem and ask one definite question."
       ],
       "min_quality": 48,
       "explanation_words": {
         "min": 35,
         "max": 110
       },
-      "notes": "Banking PO Prelims pattern from official IBPS 2026 handout: 100 questions, 3 timed sections, 5 options (1 to 5), 0.25 negative marking; English, quantitative aptitude and reasoning."
+      "notes": "IBPS PO/SBI PO Prelims: 100Q/100M/60m, 5 options A-E, -0.25, sectional timing 20 minutes each, English 30, Quant 35, Reasoning 35; puzzles, DI sets and speed maths dominate.",
+      "paper": {
+        "questions": 100,
+        "marks": 100,
+        "duration_minutes": 60,
+        "negative_marking": "0.25 per wrong answer",
+        "sections": [
+          "English 30 (20 minutes)",
+          "Quantitative Aptitude 35 (20 minutes)",
+          "Reasoning Ability 35 (20 minutes)"
+        ],
+        "question_types": [
+          "5-option single-best MCQ",
+          "data interpretation set",
+          "number series or simplification",
+          "arithmetic calculation",
+          "logical puzzle or seating arrangement",
+          "reading comprehension",
+          "fill in the blank or word swap",
+          "error spotting",
+          "caselet"
+        ],
+        "mode": "Banking PO Prelims five-option sectional paper"
+      },
+      "question_styles": [
+        "Eight persons sit around a circular table facing the centre ... Who sits second to the right of X?",
+        "From the printed table, what is the ratio of ...?",
+        "What should come in place of the question mark in the printed series?"
+      ]
     },
     {
       "id": "banking-clerk-prelims",
@@ -202,34 +355,66 @@
       "options_count": 5,
       "grounding": "S+",
       "formats": {
-        "single_best": 0.64,
-        "case_passage": 0.1,
+        "single_best": 0.52,
         "data_interpretation": 0.14,
-        "numerical_calculation": 0.12
+        "logical_puzzle": 0.12,
+        "case_passage": 0.1,
+        "numerical_calculation": 0.08,
+        "fill_blank": 0.04
       },
       "cognitive": {
         "recall": 0.2,
-        "conceptual": 0.2,
+        "conceptual": 0.25,
         "application": 0.35,
-        "analysis": 0.25
+        "analysis": 0.2
       },
       "difficulty": {
-        "easy": 0.3,
-        "medium": 0.5,
-        "hard": 0.2
+        "easy": 0.25,
+        "medium": 0.45,
+        "hard": 0.3
       },
       "directives": [
-        "Banking Clerk Prelims uses 5 options (1 to 5), sectional timing and 0.25 negative marking; write exactly 5 options for every item.",
-        "Favor concise speed-oriented items across English, numerical ability and reasoning; keep the key idea easy to scan.",
-        "Quant and data items use approximation and unit traps; reasoning items use short puzzles, series and seating logic from the source.",
-        "Keep explanations brief and direct."
+        "Banking Clerk Prelims (IBPS Clerk/SBI Clerk) has 100 questions for 100 marks in 60 minutes with 5 options A-E, sectional timing and -0.25 negative marking; sections are English 30, Numerical Ability 35 and Reasoning 35.",
+        "Every item must have exactly 5 options; favour concise speed-oriented items across English, numerical ability and reasoning; keep the key idea easy to scan.",
+        "Quant and data items use approximation, percentage and unit traps; include number series, simplification, arithmetic, data interpretation and caselets.",
+        "Reasoning includes puzzles, seating arrangements, inequality, syllogism, coding-decoding, series and blood relations with all conditions printed in the stem.",
+        "English covers reading comprehension, fillers, error spotting, word swap, cloze and vocabulary at a simpler clerk level.",
+        "Keep explanations brief and direct; never mention any source or external reference."
       ],
       "min_quality": 46,
       "explanation_words": {
         "min": 30,
         "max": 100
       },
-      "notes": "Banking Clerk Prelims pattern from official IBPS CSA 2026 handout: 100 questions, 3 timed sections, 5 options (1 to 5), 0.25 negative marking; English, numerical ability and reasoning."
+      "notes": "IBPS Clerk/SBI Clerk Prelims: 100Q/100M/60m, 5 options A-E, -0.25, sectional timing, English 30, Numerical Ability 35, Reasoning 35; speed-oriented simpler items.",
+      "paper": {
+        "questions": 100,
+        "marks": 100,
+        "duration_minutes": 60,
+        "negative_marking": "0.25 per wrong answer",
+        "sections": [
+          "English 30 (20 minutes)",
+          "Numerical Ability 35 (20 minutes)",
+          "Reasoning Ability 35 (20 minutes)"
+        ],
+        "question_types": [
+          "5-option single-best MCQ",
+          "data interpretation set",
+          "number series or simplification",
+          "arithmetic calculation",
+          "logical puzzle or seating arrangement",
+          "reading comprehension",
+          "fill in the blank or word swap",
+          "error spotting",
+          "caselet"
+        ],
+        "mode": "Banking Clerk Prelims five-option sectional paper"
+      },
+      "question_styles": [
+        "From the printed table, what is the average ...?",
+        "Which of the following should replace the question mark in the printed series?",
+        "Study the printed arrangement and answer the question ..."
+      ]
     },
     {
       "id": "rrb-ntpc",
@@ -240,35 +425,65 @@
       "options_count": 4,
       "grounding": "S",
       "formats": {
-        "single_best": 0.68,
-        "statement_based": 0.1,
-        "match_list": 0.05,
-        "sequence_order": 0.05,
-        "numerical_calculation": 0.12
+        "single_best": 0.55,
+        "numerical_calculation": 0.12,
+        "logical_puzzle": 0.12,
+        "data_interpretation": 0.06,
+        "fill_blank": 0.04,
+        "statement_based": 0.06,
+        "sequence_order": 0.05
       },
       "cognitive": {
-        "recall": 0.3,
+        "recall": 0.35,
         "conceptual": 0.25,
-        "application": 0.3,
+        "application": 0.25,
         "analysis": 0.15
       },
       "difficulty": {
-        "easy": 0.3,
-        "medium": 0.5,
+        "easy": 0.35,
+        "medium": 0.45,
         "hard": 0.2
       },
       "directives": [
-        "RRB NTPC CBT uses 4 options and one-third negative marking with Mathematics, General Intelligence and Reasoning, and General Awareness sections.",
-        "General awareness items are direct and factual with near-miss dates, names and terms; arithmetic items use clean slip and unit traps.",
-        "Keep reasoning items crisp: analogies, coding-decoding, series, relationships, syllogism and ordering from source facts only.",
-        "Avoid long passages and current affairs that are not in the supplied source."
+        "RRB NTPC CBT1 has 100 questions for 100 marks in 90 minutes (General Awareness 40, Mathematics 30, Reasoning 30); CBT2 has 120 questions in 90 minutes (GA 50, Math 35, Reasoning 35); both use 4 options and -1/3 negative marking.",
+        "General Awareness covers current affairs, history, polity, geography, economy, science, computer and static GK in one-liner factual items from the source.",
+        "Mathematics is arithmetic, simplification, number system, mensuration, algebra, trigonometry and data interpretation at matric level; Reasoning covers series, analogy, coding, puzzles, blood relations, syllogism, direction and Venn diagrams.",
+        "Keep items around 54 seconds in CBT1; no sectional timing; use formula and unit traps.",
+        "All items are 4-option single-best; never use 5 options or mention any external source.",
+        "Explanations state the formula or fact and why the distractors fail."
       ],
       "min_quality": 48,
       "explanation_words": {
         "min": 35,
         "max": 110
       },
-      "notes": "RRB NTPC pattern from official RRB syllabus and CEN scheme: CBT 1 100 questions and CBT 2 120 questions, 4 options, one-third negative marking; Mathematics, Reasoning and General Awareness."
+      "notes": "RRB NTPC CBT1: 100Q/100M/90m, GA 40, Math 30, Reasoning 30; CBT2: 120Q/120M/90m, GA 50, Math 35, Reasoning 35; 4 options, -1/3; one-liner GK/CA, matric maths and standard verbal reasoning.",
+      "paper": {
+        "questions": 100,
+        "marks": 100,
+        "duration_minutes": 90,
+        "negative_marking": "-1/3 per wrong answer",
+        "sections": [
+          "CBT1: General Awareness 40, Mathematics 30, Reasoning 30",
+          "CBT2: General Awareness 50, Mathematics 35, Reasoning 35"
+        ],
+        "question_types": [
+          "direct GA or current affairs MCQ",
+          "arithmetic or mensuration calculation",
+          "data interpretation",
+          "logical puzzle or seating",
+          "reasoning series or coding",
+          "fill in the blank",
+          "statement-based",
+          "sequence-order"
+        ],
+        "mode": "RRB NTPC CBT1 and CBT2 four-option paper"
+      },
+      "question_styles": [
+        "A train 210 m long crosses a pole in 12 s. Find its speed.",
+        "Which of the printed pairs is correctly matched?",
+        "Find the next term in the printed series ..."
+      ]
     },
     {
       "id": "neet-ug",
@@ -283,28 +498,53 @@
         "numerical_calculation": 0.12
       },
       "cognitive": {
-        "recall": 0.2,
-        "conceptual": 0.35,
-        "application": 0.3,
-        "analysis": 0.15
+        "recall": 0.4,
+        "conceptual": 0.3,
+        "application": 0.2,
+        "analysis": 0.1
       },
       "difficulty": {
-        "easy": 0.2,
+        "easy": 0.3,
         "medium": 0.5,
-        "hard": 0.3
+        "hard": 0.2
       },
       "directives": [
-        "NEET UG uses 180 compulsory 4-option single-correct MCQs with +4 for correct and -1 for wrong answers.",
-        "Stay close to standard NCERT terminology present in the source; use misconception-based distractors and unit or sign traps where data appears.",
-        "Use numerical calculation items only when the source supplies every value and unit; do not write assertion-reason or multi-select items.",
-        "Explain the correct option and why each distractor fails using standard NCERT terms."
+        "NEET UG has 180 compulsory 4-option single-best MCQs for 720 marks in 3 hours with +4 for correct and -1 for wrong; 45 each from Physics, Chemistry, Botany and Zoology.",
+        "Use standard NCERT terminology and facts; questions are 40-60 second single-idea items with misconception-based distractors.",
+        "Do not write assertion-reason, multi-select, statement-combination or case-passage items; every item is a direct single-best MCQ, with numerical calculation only when the source supplies every value and unit.",
+        "Stay inside the printed source or standard NCERT scope; use unit, sign, ratio and exception traps where appropriate.",
+        "Options must be parallel and equally plausible; never use all/none of these.",
+        "Explain the correct option and why each distractor fails using NCERT terms without citing external material."
       ],
       "min_quality": 50,
       "explanation_words": {
         "min": 50,
         "max": 150
       },
-      "notes": "NEET UG pattern from official NTA scheme: 180 compulsory 4-option MCQs, +4 for correct and -1 for wrong; Physics, Chemistry and Biology with NCERT terminology."
+      "notes": "NEET UG 2026: 180 compulsory 4-option single-best MCQs, 720 marks, 3 hours, +4/-1; 45 each Physics, Chemistry, Botany and Zoology; NCERT terminology; no assertion-reason or multi-select.",
+      "paper": {
+        "questions": 180,
+        "marks": 720,
+        "duration_minutes": 180,
+        "negative_marking": "+4/-1",
+        "sections": [
+          "Physics 45",
+          "Chemistry 45",
+          "Botany 45",
+          "Zoology 45"
+        ],
+        "question_types": [
+          "direct NCERT single-best MCQ",
+          "printed match or statement set as single-best",
+          "short numerical calculation in physics or chemistry"
+        ],
+        "mode": "NEET UG single-correct 4-option paper"
+      },
+      "question_styles": [
+        "Which hormone is secreted by the printed gland?",
+        "Match the printed hormone with its action and choose the correct option.",
+        "The equivalent resistance of the printed circuit is ..."
+      ]
     },
     {
       "id": "jee-main",
@@ -315,33 +555,58 @@
       "options_count": 4,
       "grounding": "S+",
       "formats": {
-        "single_best": 0.8,
-        "numerical_calculation": 0.15,
+        "single_best": 0.75,
+        "numerical_calculation": 0.2,
         "numerical_entry": 0.05
       },
       "cognitive": {
-        "recall": 0.1,
-        "conceptual": 0.3,
+        "recall": 0.15,
+        "conceptual": 0.25,
         "application": 0.35,
         "analysis": 0.25
       },
       "difficulty": {
-        "easy": 0.15,
+        "easy": 0.2,
         "medium": 0.45,
-        "hard": 0.4
+        "hard": 0.35
       },
       "directives": [
-        "JEE Main has 75 questions in 3 hours with 4-option MCQs and numeric-value questions; MCQs carry +4 and -1, numeric items carry +4 and 0.",
-        "Numerical entry is not enabled here, so render every calculation item as a 4-option single-best question with clean numerical distractors.",
-        "Use standard formulas and constants only as transformation tools; never introduce new facts beyond the source.",
-        "Show the formula and a compact worked step sequence in explanations; state every quantity and unit."
+        "JEE Main Paper 1 has 75 questions for 300 marks in 3 hours: 60 four-option single-best MCQs (20 per subject) and 15 compulsory integer numeric-value questions (5 per subject) with +4 for correct and -1 for wrong in both sections.",
+        "No multi-select items are allowed; numeric-entry capability is disabled here, so render every numerical item as a 4-option single-best question with clean integer or decimal distractors.",
+        "Use NCERT and standard Class 11-12 scope only; every formula, constant, circuit, graph or data value must be printed inside the stem.",
+        "Write 1-2 minute multi-step problems with error-based distractors: sign, unit, formula, approximation and boundary-condition traps.",
+        "Statement-combination items are allowed only as single-best 4-option questions; keep physics, chemistry and mathematics balanced.",
+        "Show the formula and compact worked steps in explanations; never mention any external source or reference."
       ],
       "min_quality": 50,
       "explanation_words": {
         "min": 45,
         "max": 140
       },
-      "notes": "JEE Main pattern from official NTA paper metadata: 75 questions, 300 marks, 3 hours, 4-option MCQs plus numeric-value items, +4 and -1 marking for MCQs."
+      "notes": "JEE Main 2027 Paper 1: 75 questions, 300 marks, 3 hours, +4/-1; 60 SBA plus 15 integer NAT; no MSQ; NAT authored as 4-option single-best because numeric-entry is disabled.",
+      "paper": {
+        "questions": 75,
+        "marks": 300,
+        "duration_minutes": 180,
+        "negative_marking": "+4/-1 for both MCQ and numeric items",
+        "sections": [
+          "Paper 1: Physics 25 (20 SBA + 5 NAT), Chemistry 25 (20 + 5), Mathematics 25 (20 + 5)",
+          "Paper 2A/2B: Mathematics 25, Aptitude 50, Drawing 2 or Planning 25"
+        ],
+        "question_types": [
+          "4-option single-best concept or problem",
+          "multi-step numerical problem",
+          "integer numeric-value question (rendered as 4-option here)",
+          "statement-combination as 4-option SBA",
+          "graph or data interpretation"
+        ],
+        "mode": "JEE Main Paper 1 MCQ plus numeric-value sections"
+      },
+      "question_styles": [
+        "The number of integer solutions of the printed equation is ...",
+        "Which is the major product of the printed reaction?",
+        "A ray enters a glass slab as printed ... What is the angle of emergence?"
+      ]
     },
     {
       "id": "jee-advanced",
@@ -354,70 +619,120 @@
       "formats": {
         "single_best": 0.55,
         "numerical_calculation": 0.25,
-        "match_list": 0.05,
-        "multi_select": 0.15
+        "match_list": 0.1,
+        "statement_based": 0.1
       },
       "cognitive": {
-        "recall": 0.05,
-        "conceptual": 0.3,
+        "recall": 0.1,
+        "conceptual": 0.25,
         "application": 0.35,
         "analysis": 0.3
       },
       "difficulty": {
-        "easy": 0.1,
+        "easy": 0.15,
         "medium": 0.4,
-        "hard": 0.5
+        "hard": 0.45
       },
       "directives": [
-        "JEE Advanced favors multi-step problems with distractors that survive partial solving; give a full solution and distractor analysis.",
-        "Multi-select is not enabled here; write only single-best 4-option items, numeric calculation items and match-list items.",
-        "Use standard formulas and constants only as transformation tools; never introduce new facts beyond the source.",
-        "State assumptions, formula and unit checks in every worked explanation."
+        "JEE Advanced pattern changes yearly; 2026 had two 3-hour papers with single-best, one-or-more-correct (MSQ), numeric-value and match-list or paragraph sets; MSQ has partial +3/+2/+1 marking and NAT has no negative.",
+        "Multi-select and numeric-entry capabilities are disabled here; write single-best 4-option items, multi-step numerical calculation items with 4 options, match-list items and statement-combination items that emulate MSQ.",
+        "Test multi-concept links and non-routine problem solving; avoid direct formula plug-in and use distractors that survive partial solving.",
+        "Use standard formulas, constants and assumptions printed inside the stem; give a complete worked solution and distractor analysis.",
+        "For match-list items print four pairs and four code options; for statement items print independently true or false statements with combination options.",
+        "Never mention any external source, book or reference in the question or explanation."
       ],
       "min_quality": 55,
       "explanation_words": {
         "min": 50,
         "max": 160
       },
-      "notes": "JEE Advanced pattern: multi-step physics, chemistry and mathematics items; single-best, numerical calculation and match-list formats; avoid unsupported multi-select items in this build."
+      "notes": "JEE Advanced 2026: two 3-hour papers, 48+54 questions, 360 marks total; pattern changes yearly; SBA, MSQ, NAT and match-list/paragraph sets. MSQ/NAT emulated through statement-combination and 4-option calculation formats because multi-select/numeric-entry are disabled.",
+      "paper": {
+        "questions": 102,
+        "marks": 360,
+        "duration_minutes": 360,
+        "negative_marking": "varies yearly; SBA/MSQ/match negative, NAT no negative, partial MSQ marking",
+        "sections": [
+          "Paper 1: Physics, Chemistry, Mathematics",
+          "Paper 2: Physics, Chemistry, Mathematics"
+        ],
+        "question_types": [
+          "single-best multi-step problem",
+          "one-or-more-correct MSQ emulated as statement combination",
+          "numeric-value rendered as 4-option calculation",
+          "match List-I with List-II",
+          "paragraph or case set"
+        ],
+        "mode": "JEE Advanced two-paper objective sections"
+      },
+      "question_styles": [
+        "For the circuit printed in the stem, which statements are correct?",
+        "Match List-I with List-II ...",
+        "A variable force acts on a block as printed ... Find the total work."
+      ]
     },
     {
       "id": "cuet-ug",
       "label": "CUET UG",
       "category": "entrance",
       "level": "school_11_12",
-      "words_per_mcq": 130,
+      "words_per_mcq": 125,
       "options_count": 4,
       "grounding": "S",
       "formats": {
-        "single_best": 0.7,
-        "assertion_reason": 0.08,
-        "match_list": 0.08,
-        "case_passage": 0.14
+        "single_best": 0.82,
+        "statement_based": 0.08,
+        "case_passage": 0.06,
+        "match_list": 0.04
       },
       "cognitive": {
-        "recall": 0.25,
+        "recall": 0.3,
         "conceptual": 0.3,
         "application": 0.25,
-        "analysis": 0.2
+        "analysis": 0.15
       },
       "difficulty": {
-        "easy": 0.25,
-        "medium": 0.5,
+        "easy": 0.3,
+        "medium": 0.45,
         "hard": 0.25
       },
       "directives": [
-        "CUET UG uses 4-option single-best questions and passage or comprehension sets; keep items direct and within the source.",
-        "Use assertion-reason, match-list and short case items only where the source supports them; avoid outside current affairs.",
-        "Keep stems crisp and explanations in two to four sentences.",
-        "Do not write multi-select or numerical-entry items."
+        "CUET UG 2026 has per-paper 50 questions for 250 marks in 60 minutes with +5 for correct and -1 for wrong; every item is a 4-option single-best MCQ.",
+        "Candidates choose up to five subject papers from 37 domains plus General Aptitude Test; keep questions within the printed domain source and NCERT scope.",
+        "Use about one minute per item: direct single-idea concept questions, short two-statement checks and compact data items; avoid long caselets.",
+        "General Aptitude Test includes quantitative aptitude at Grade 8 level, logical reasoning, verbal ability and general awareness.",
+        "Never use multi-select or numeric-entry items; use all/none sparingly and keep options parallel.",
+        "Never mention any external source or textbook; print all facts, numbers and units inside the stem."
       ],
       "min_quality": 48,
       "explanation_words": {
         "min": 35,
         "max": 110
       },
-      "notes": "CUET UG pattern from official NTA 2025 paper metadata: 4-option MCQs with comprehension sets; objective domain questions with direct, assertion, match and case variants."
+      "notes": "CUET UG 2026: 50Q/250M/60m per paper, +5/-1, 4-option single-best; 37 domain papers plus General Aptitude; NCERT single-idea items about one minute each.",
+      "paper": {
+        "questions": 50,
+        "marks": 250,
+        "duration_minutes": 60,
+        "negative_marking": "+5/-1",
+        "sections": [
+          "Domain subject paper (37 domain choices)",
+          "General Aptitude Test option"
+        ],
+        "question_types": [
+          "direct NCERT single-best MCQ",
+          "statement-based single-best",
+          "compact case or data item",
+          "match-list",
+          "quantitative aptitude"
+        ],
+        "mode": "CUET UG domain or General Aptitude paper"
+      },
+      "question_styles": [
+        "Which is an example of the printed concept?",
+        "Consider the printed statements ... Which is correct?",
+        "A is 20% taller than B ... What is the ratio?"
+      ]
     },
     {
       "id": "cat",
@@ -435,65 +750,117 @@
       },
       "cognitive": {
         "recall": 0.05,
-        "conceptual": 0.25,
-        "application": 0.35,
+        "conceptual": 0.2,
+        "application": 0.4,
         "analysis": 0.35
       },
       "difficulty": {
-        "easy": 0.15,
-        "medium": 0.45,
-        "hard": 0.4
+        "easy": 0.1,
+        "medium": 0.4,
+        "hard": 0.5
       },
       "directives": [
-        "CAT uses 4-option single-best questions with VARC passages, DILR sets and QA shortcuts; write all items as single-answer 4-option MCQs.",
-        "Favor reasoning-heavy items and short cut methods in explanations; keep passages and data sets compact and fully self-contained.",
-        "Avoid extreme or length-based option cues; every option must be plausible from the source.",
-        "Do not use outside facts; all data and assumptions must appear in the question."
+        "CAT 2026 has 68 questions for 204 marks in 120 minutes with three 40-minute sections: VARC 24, DILR 22 and QA 22; MCQ items carry +3/-1 and type-in (TITA) items carry +3/0.",
+        "Type-in capability is disabled here; render every TITA-style answer as a 4-option single-best question with clean integer or short-text distractors, or as a compact calculation MCQ.",
+        "Write VARC as self-contained reading passages with inference, tone, main idea and logical completion questions; write DILR as compact data or logic sets with tables and conditions printed inside the stem.",
+        "QA items are shortcut-friendly arithmetic, algebra, geometry and number-system problems; include plausible trap options and no extreme length cue.",
+        "No multi-select items; all data and assumptions must appear inside the question. Never mention any external source or passage.",
+        "Explanations give the shortcut plus key steps and why the tempting distractor fails."
       ],
       "min_quality": 52,
       "explanation_words": {
         "min": 45,
         "max": 140
       },
-      "notes": "CAT pattern: VARC passage sets, DILR case and data sets, and QA single-best items; 4-option MCQs with compact data and reasoning shortcuts."
+      "notes": "CAT 2026: 68Q/204M/120m, VARC 24, DILR 22, QA 22, three 40-minute sections; +3/-1 MCQ and +3/0 TITA; TITA rendered as 4-option single-best because numeric entry is disabled.",
+      "paper": {
+        "questions": 68,
+        "marks": 204,
+        "duration_minutes": 120,
+        "negative_marking": "+3/-1 for MCQ; +3/0 for TITA rendered as 4-option MCQ",
+        "sections": [
+          "VARC 24 questions in 40 minutes",
+          "DILR 22 questions in 40 minutes",
+          "QA 22 questions in 40 minutes"
+        ],
+        "question_types": [
+          "reading comprehension passage set",
+          "data interpretation set",
+          "logical reasoning caselet",
+          "quantitative aptitude single-best",
+          "numerical calculation",
+          "TITA as 4-option MCQ"
+        ],
+        "mode": "CAT VARC, DILR and QA objective sections"
+      },
+      "question_styles": [
+        "The author would most likely agree that ...",
+        "The printed passage suggests which inference?",
+        "The number of ordered pairs satisfying the printed condition is ..."
+      ]
     },
     {
       "id": "gate",
       "label": "GATE",
-      "category": "engineering",
+      "category": "gate",
       "level": "graduate",
       "words_per_mcq": 170,
       "options_count": 4,
       "grounding": "S+",
       "formats": {
-        "single_best": 0.7,
+        "single_best": 0.65,
         "numerical_calculation": 0.15,
         "match_list": 0.05,
-        "multi_select": 0.1
+        "statement_based": 0.15
       },
       "cognitive": {
-        "recall": 0.1,
+        "recall": 0.15,
         "conceptual": 0.3,
-        "application": 0.35,
+        "application": 0.3,
         "analysis": 0.25
       },
       "difficulty": {
-        "easy": 0.15,
+        "easy": 0.2,
         "medium": 0.45,
-        "hard": 0.4
+        "hard": 0.35
       },
       "directives": [
-        "GATE uses 4-option MCQ and numerical items; write only single-best MCQs, numerical calculation items and match-list items in this build.",
-        "State assumptions, formula and unit checks in every worked explanation.",
-        "Use formula, boundary and unit traps as distractors; avoid multi-select items because that capability is disabled.",
-        "Stay strictly within the source; do not import outside constants."
+        "GATE has 65 questions for 100 marks in 3 hours: General Aptitude 10 questions (15 marks) and subject paper 55 questions (85 marks), with 1-mark and 2-mark items.",
+        "GATE uses 4-option single-best MCQs (negative 1/3 or 2/3), 4-option multi-select MSQs (one or more correct, no partial, no negative) and NAT numeric-entry questions (no negative).",
+        "Multi-select and numeric-entry capabilities are disabled here; emulate MSQ with statement-combination single-best 4-option items and NAT with 4-option numerical calculation items with plausible numeric near-misses.",
+        "State every formula, assumption, boundary condition, unit and graph/data value inside the stem; use formula, boundary and unit traps as distractors.",
+        "Keep General Aptitude items on verbal ability, quantitative aptitude, analytical reasoning and data interpretation; keep subject items rigorous and multi-step.",
+        "Never mention any external source, standard or reference; explanations give the derivation or concept check."
       ],
       "min_quality": 52,
       "explanation_words": {
         "min": 45,
         "max": 150
       },
-      "notes": "GATE pattern: 4-option MCQ, numerical and match-list items; multi-select and numeric entry are disabled in this build so all items use the objective 4-option shape."
+      "notes": "GATE 2026: 65Q/100M/3h; GA 10Q/15 marks plus subject 55Q/85 marks; 1/2-mark SBA, MSQ and NAT; MSQ and NAT emulated because those capabilities are disabled.",
+      "paper": {
+        "questions": 65,
+        "marks": 100,
+        "duration_minutes": 180,
+        "negative_marking": "MCQ -1/3 or -2/3; MSQ and NAT no negative",
+        "sections": [
+          "General Aptitude 10 questions, 15 marks",
+          "Subject paper 55 questions, 85 marks"
+        ],
+        "question_types": [
+          "single-best MCQ",
+          "multi-select MSQ emulated as statement-combination SBA",
+          "numeric-entry NAT emulated as 4-option numerical calculation",
+          "match-list",
+          "general aptitude and data interpretation"
+        ],
+        "mode": "GATE MCQ, MSQ and NAT paper (MSQ/NAT emulated in 4-option single-best build)"
+      },
+      "question_styles": [
+        "Number of edges in the printed graph is ...",
+        "Which printed statements about the recurrence are true?",
+        "The time complexity of the printed algorithm is ..."
+      ]
     },
     {
       "id": "school-6-8",
@@ -533,57 +900,90 @@
     },
     {
       "id": "school-9-10",
-      "label": "School Board Class 9-10",
+      "label": "CBSE / School Class 9-10",
       "category": "school",
       "level": "high_school",
       "words_per_mcq": 105,
       "options_count": 4,
       "grounding": "S+",
       "formats": {
-        "single_best": 0.6,
-        "assertion_reason": 0.12,
-        "case_passage": 0.16,
-        "match_list": 0.06,
-        "statement_based": 0.06
+        "single_best": 0.38,
+        "assertion_reason": 0.1,
+        "statement_based": 0.14,
+        "case_passage": 0.18,
+        "numerical_calculation": 0.08,
+        "data_interpretation": 0.07,
+        "match_list": 0.03,
+        "sequence_order": 0.02
       },
       "cognitive": {
         "recall": 0.25,
-        "conceptual": 0.35,
-        "application": 0.25,
+        "conceptual": 0.3,
+        "application": 0.3,
         "analysis": 0.15
       },
       "difficulty": {
-        "easy": 0.3,
+        "easy": 0.35,
         "medium": 0.45,
-        "hard": 0.25
+        "hard": 0.2
       },
       "directives": [
-        "CBSE and State board Class 9-10 papers use 4 options (A to D) without negative marking; write one clear single-best answer.",
-        "Mix direct competency questions, assertion-reason items with the standard four options, match-list items and short case or source prompts.",
-        "Keep every case, table or passage short and self-contained inside the question; do not include internal choice OR options.",
-        "Use stepwise explanations with source terminology and avoid outside facts."
+        "CBSE Class 9-10 papers use four options A to D with no negative marking; write one unambiguous single-best answer.",
+        "Follow the CBSE sample-paper Section A mix: direct competency MCQs plus assertion-reason items with the standard four choices; use multi-statement sets where the source lists facts.",
+        "Print the full case, table, diagram data or statement set inside the stem; never use internal choice, OR options or all/none of these.",
+        "Use short Indian-context scenarios and data; explanations give the concept step by step and never mention external material.",
+        "Keep values, units and labels complete; distractors should reflect common school-level misconceptions and calculation slips.",
+        "Use assertion_reason only with the fixed four-option key: both true and R explains A; both true and R does not explain A; A true R false; A false R true."
       ],
       "min_quality": 48,
       "explanation_words": {
         "min": 35,
         "max": 110
       },
-      "notes": "CBSE and State board Class 9-10 pattern from official CBSE 2025-26 sample papers: 4-option MCQs, assertion-reason, match and competency or case prompts; no negative marking."
+      "notes": "CBSE Class 9-10 sample paper pattern: 39/38 questions, 80 marks, 3 hours, 4 options, no negative marking; Section A has 16 MCQ plus 4 assertion-reason and later sections include case-based prompts.",
+      "paper": {
+        "questions": 39,
+        "marks": 80,
+        "duration_minutes": 180,
+        "negative_marking": "none",
+        "sections": [
+          "Section A objective 20 marks: 16 MCQ plus 4 assertion-reason",
+          "Sections B-E short, long and case-based descriptive"
+        ],
+        "question_types": [
+          "direct single-best",
+          "assertion-reason",
+          "multi-statement combination",
+          "case-based application",
+          "table or diagram data",
+          "two-step numerical"
+        ],
+        "mode": "CBSE sample paper Sections A-E for Science and Mathematics"
+      },
+      "question_styles": [
+        "Which of the following options indicates the products formed after breakdown of glucose in muscle cells during lack of oxygen?",
+        "Which are the correct statements related to ozone? (i) ... (ii) ...",
+        "Assertion (A): Tallness of a pea plant is controlled by an enzyme. Reason (R): The gene for that enzyme ...",
+        "A table of readings is printed in the stem; which conclusion follows from the data?"
+      ]
     },
     {
       "id": "school-11-12",
-      "label": "School Board Class 11-12",
+      "label": "CBSE / School Class 11-12",
       "category": "school",
       "level": "senior_secondary",
       "words_per_mcq": 115,
       "options_count": 4,
       "grounding": "S+",
       "formats": {
-        "single_best": 0.6,
-        "assertion_reason": 0.15,
-        "case_passage": 0.13,
-        "match_list": 0.07,
-        "statement_based": 0.05
+        "single_best": 0.35,
+        "numerical_calculation": 0.15,
+        "case_passage": 0.12,
+        "statement_based": 0.12,
+        "assertion_reason": 0.1,
+        "data_interpretation": 0.07,
+        "match_list": 0.05,
+        "fill_blank": 0.04
       },
       "cognitive": {
         "recall": 0.2,
@@ -592,22 +992,50 @@
         "analysis": 0.2
       },
       "difficulty": {
-        "easy": 0.25,
+        "easy": 0.3,
         "medium": 0.45,
-        "hard": 0.3
+        "hard": 0.25
       },
       "directives": [
-        "CBSE and State board Class 11-12 papers use 4 options (A to D) without negative marking; write one clearly best answer.",
-        "Use direct application MCQs, assertion-reason items with the standard four options, match lists and short case or source-based prompts.",
-        "Keep every case or source prompt compact and self-contained; do not include internal choice OR options.",
-        "Keep explanations stepwise with precise source terminology and no outside facts."
+        "CBSE Class 11-12 papers use 4 options A to D with no negative marking; write one clearly best answer.",
+        "Follow the subject sample blueprint: Section A mixes direct MCQ and assertion-reason items; later sections use application, numerical, case and source-based prompts.",
+        "Use real experimental data, business or economic situations and subject terminology inside the stem; no internal choice or OR options.",
+        "For mathematics, physics, chemistry and accountancy numerical items, state every quantity, unit, formula and assumption; use plausible formula and unit-slip distractors.",
+        "Include 1-2 statement-combination and match-list items where the source lists facts; keep the fixed assertion-reason option key unchanged.",
+        "Explanations show compact worked steps or concept statements and never cite outside material."
       ],
       "min_quality": 50,
       "explanation_words": {
         "min": 40,
         "max": 120
       },
-      "notes": "CBSE and State board Class 11-12 pattern from official CBSE 2025-26 sample papers: 4-option MCQs, assertion-reason, match and case or source prompts; no negative marking."
+      "notes": "CBSE Class 11-12 pattern: 33-38 questions, 70-80 marks, 3 hours, 4 options, no negative marking; Section A objective MCQ plus assertion-reason, higher-order application and case-based units.",
+      "paper": {
+        "questions": 38,
+        "marks": 80,
+        "duration_minutes": 180,
+        "negative_marking": "none",
+        "sections": [
+          "Section A objective 12-18 MCQ plus assertion-reason items",
+          "Sections B-E short, long and case-based descriptive questions (subject-dependent)"
+        ],
+        "question_types": [
+          "direct single-best",
+          "assertion-reason",
+          "statement combination",
+          "numerical or application problem",
+          "case-based unit",
+          "graph, diagram or data interpretation",
+          "fill in the blank"
+        ],
+        "mode": "CBSE Class 11-12 subject sample paper"
+      },
+      "question_styles": [
+        "A coil contains N turns of insulated copper wire of diameter d ... What is the total resistance?",
+        "The project managers set targets and assign specific roles ... Name the characteristic of management.",
+        "Assertion (A): ... Reason (R): ... Which option is correct?",
+        "Given below are two statements marked Assertion and Reason ..."
+      ]
     },
     {
       "id": "professional-cert",
@@ -647,61 +1075,25 @@
     },
     {
       "id": "defence-cds-nda",
-      "label": "Defence - CDS / NDA / AFCAT",
+      "label": "Defence - CDS / NDA",
       "category": "defence",
       "level": "10+2 and graduate",
       "words_per_mcq": 100,
       "options_count": 4,
       "grounding": "S",
       "formats": {
-        "single_best": 0.5,
-        "statement_based": 0.32,
-        "match_list": 0.1,
-        "sequence_order": 0.05,
-        "exception_negative": 0.03
+        "single_best": 0.45,
+        "statement_based": 0.25,
+        "match_list": 0.08,
+        "sequence_order": 0.06,
+        "exception_negative": 0.05,
+        "case_passage": 0.05,
+        "numerical_calculation": 0.06
       },
       "cognitive": {
         "recall": 0.35,
-        "conceptual": 0.35,
-        "application": 0.2,
-        "analysis": 0.1
-      },
-      "difficulty": {
-        "easy": 0.3,
-        "medium": 0.45,
-        "hard": 0.25
-      },
-      "directives": [
-        "CDS GK and NDA GAT use 4 options and one-third negative marking; write crisp objective items with one clearly best answer.",
-        "Use statement sets, match lists and order items alongside direct factual questions from the source.",
-        "Test English, general knowledge, science and current affairs only when the supplied source supports them.",
-        "Keep explanations short: name the correct fact and the near-miss trap in each distractor."
-      ],
-      "min_quality": 50,
-      "explanation_words": {
-        "min": 35,
-        "max": 110
-      },
-      "notes": "Defence CDS GK and NDA GAT pattern from official UPSC 2026 papers: 4 options, one-third negative marking; direct, statement, match and order formats."
-    },
-    {
-      "id": "teaching-ctet-tet",
-      "label": "Teaching - CTET / State TET",
-      "category": "teaching",
-      "level": "graduate",
-      "words_per_mcq": 85,
-      "options_count": 4,
-      "grounding": "S",
-      "formats": {
-        "single_best": 0.52,
-        "assertion_reason": 0.16,
-        "case_passage": 0.22,
-        "statement_based": 0.1
-      },
-      "cognitive": {
-        "recall": 0.2,
-        "conceptual": 0.35,
-        "application": 0.3,
+        "conceptual": 0.25,
+        "application": 0.25,
         "analysis": 0.15
       },
       "difficulty": {
@@ -710,9 +1102,82 @@
         "hard": 0.25
       },
       "directives": [
-        "CTET and State TET use 150 compulsory 4-option MCQs with no negative marking; keep items clear and classroom-focused.",
-        "Favor teacher-practice scenarios: what a teacher observes, plans or should do next in an inclusive classroom.",
-        "Use assertion-reason and two-statement sets in the style of CTET child development and pedagogy questions.",
+        "UPSC CDS has three papers of 100 marks and 120 minutes each: English 120 questions, General Knowledge 120 questions and Elementary Mathematics 100 questions, with 4 options and -1/3. UPSC NDA has Mathematics 120 questions/300 marks in 150 minutes (+2.5/-0.83) and GAT 150 questions/600 marks in 150 minutes (+4/-1.33): English 50, Physics 25, Chemistry 15, General Science 10, History 20, Geography 20 and Current Events 10.",
+        "Use classic UPSC wording: statement sets, occasional assertion-reason, direct GK, maths and English skill items; keep each item 4 options and one clearly best answer.",
+        "CDS English covers reading comprehension, error spotting, improvement, synonyms, fillers and para-jumbles; CDS GK covers history, polity, geography, economy, science, current affairs and defence.",
+        "NDA mathematics is Class 11-12 algebra, geometry, trigonometry, mensuration, statistics and arithmetic at about 45 seconds per item; GAT is broad Class 10-12 general knowledge and English.",
+        "Use 4 options only; negative marking applies to every section per the paper rules.",
+        "Never mention any source or external reference in learner-facing text."
+      ],
+      "min_quality": 50,
+      "explanation_words": {
+        "min": 35,
+        "max": 110
+      },
+      "notes": "UPSC CDS: 3 papers x 100 marks x 120 minutes (English 120Q, GK 120Q, Elementary Maths 100Q), -1/3; NDA: Maths 120Q/300M/150m and GAT 150Q/600M/150m; 4 options; UPSC statement style with English and GK breadth.",
+      "paper": {
+        "questions": 100,
+        "marks": 300,
+        "duration_minutes": 120,
+        "negative_marking": "CDS -1/3; NDA Maths +2.5/-0.83, GAT +4/-1.33",
+        "sections": [
+          "CDS: English 120Q, General Knowledge 120Q, Elementary Maths 100Q (120 minutes each)",
+          "NDA: Mathematics 120Q/300M in 150 minutes; GAT 150Q/600M in 150 minutes (English 50, Physics 25, Chemistry 15, General Science 10, History 20, Geography 20, Current Events 10)"
+        ],
+        "question_types": [
+          "direct factual MCQ",
+          "statement-based MCQ",
+          "assertion-reason",
+          "match-list",
+          "chronology",
+          "exception or NOT item",
+          "English comprehension, error or vocabulary",
+          "mathematics calculation",
+          "short case or current affairs"
+        ],
+        "mode": "UPSC CDS / NDA objective paper"
+      },
+      "question_styles": [
+        "Consider the printed statements ... Which of the statements given above is/are correct?",
+        "Choose the word nearest in meaning to the printed word.",
+        "A train travels 180 km in 3 hours; find its speed."
+      ]
+    },
+    {
+      "id": "teaching-ctet-tet",
+      "label": "CTET / State TET",
+      "category": "teaching",
+      "level": "graduate",
+      "words_per_mcq": 90,
+      "options_count": 4,
+      "grounding": "S+",
+      "formats": {
+        "single_best": 0.48,
+        "case_passage": 0.22,
+        "numerical_calculation": 0.07,
+        "data_interpretation": 0.05,
+        "statement_based": 0.06,
+        "assertion_reason": 0.04,
+        "fill_blank": 0.04,
+        "logical_puzzle": 0.04
+      },
+      "cognitive": {
+        "recall": 0.3,
+        "conceptual": 0.3,
+        "application": 0.25,
+        "analysis": 0.15
+      },
+      "difficulty": {
+        "easy": 0.35,
+        "medium": 0.48,
+        "hard": 0.17
+      },
+      "directives": [
+        "CTET and State TET use 150 compulsory 4-option MCQs for 150 marks in 2.5 hours with no negative marking; keep classroom focus.",
+        "Use frequent teacher-practice scenarios: what a teacher observes, plans or should do next in an inclusive classroom; ask for the most appropriate response.",
+        "Mix direct child-development and subject knowledge with pedagogy application, comprehension passages and simple maths/data items.",
+        "Draw distractors from real misconceptions and extreme wording traps; avoid options that are all or none of these.",
+        "For language sections include a short unseen passage printed in the stem with inference or vocabulary questions.",
         "Stay within the supplied source; do not import outside theorists, schemes or current affairs."
       ],
       "min_quality": 48,
@@ -720,7 +1185,33 @@
         "min": 35,
         "max": 110
       },
-      "notes": "Teaching CTET and State TET pattern from official CTET Dec 2024 Paper I: 150 compulsory 4-option MCQs, no negative marking; child development, pedagogy, language, maths and EVS with classroom scenarios and assertion-reason sets."
+      "notes": "CTET and State TET pattern from official CTET bulletin: 150 compulsory 4-option MCQs, 150 marks, 2.5 hours, no negative marking; classroom scenarios, pedagogy and comprehension dominate.",
+      "paper": {
+        "questions": 150,
+        "marks": 150,
+        "duration_minutes": 150,
+        "negative_marking": "none",
+        "sections": [
+          "Paper I: Child Development and Pedagogy 30, Language I 30, Language II 30, Mathematics 30, Environmental Studies 30",
+          "Paper II: Child Development and Pedagogy 30, Language I 30, Language II 30, Mathematics and Science 60 or Social Studies 60"
+        ],
+        "question_types": [
+          "direct concept MCQ",
+          "classroom scenario or pedagogy case",
+          "passage comprehension",
+          "simple numerical or data",
+          "statement-based",
+          "assertion-reason",
+          "fill in the blank",
+          "logic puzzle"
+        ],
+        "mode": "CTET / State TET Paper I or II"
+      },
+      "question_styles": [
+        "A Class IV teacher notices that a child frequently makes spelling errors ... Which is the most appropriate response?",
+        "Read the passage printed below and answer the question ...",
+        "Which of the following is the most appropriate strategy for an inclusive classroom?"
+      ]
     },
     {
       "id": "custom",
@@ -757,6 +1248,2883 @@
         "max": 120
       },
       "notes": "Custom profile for any source material: direct 4-option single-best items with short case and assertion-reason variants."
+    },
+    {
+      "id": "icse-class-10",
+      "label": "ICSE Class 10",
+      "category": "school",
+      "level": "high_school",
+      "words_per_mcq": 105,
+      "options_count": 4,
+      "grounding": "S+",
+      "formats": {
+        "single_best": 0.42,
+        "assertion_reason": 0.12,
+        "case_passage": 0.14,
+        "statement_based": 0.1,
+        "data_interpretation": 0.08,
+        "match_list": 0.05,
+        "sequence_order": 0.04,
+        "numerical_calculation": 0.05
+      },
+      "cognitive": {
+        "recall": 0.25,
+        "conceptual": 0.25,
+        "application": 0.3,
+        "analysis": 0.2
+      },
+      "difficulty": {
+        "easy": 0.3,
+        "medium": 0.45,
+        "hard": 0.25
+      },
+      "directives": [
+        "ICSE Class 10 uses 4 options with no negative marking; Section A Question 1 is a compact MCQ group (around 15-16 items, including 2 assertion-reason in 2027).",
+        "Tag every item mentally to its tested skill: Recall, Understanding, Analysis or Application; keep about half the paper in higher-order application and analysis.",
+        "Use real-life Indian data, rupees, measurements, diagrams and source scenarios inside the stem; avoid pure year-fact recall.",
+        "Include statement-combination, chronology and pair-matching items as well as direct concept and application items.",
+        "Keep options parallel and concise; explanations state the reasoning or calculation, without referring to outside material.",
+        "For assertion-reason use the standard four ICSE choices; for passage or case prompts print every fact and data in the stem."
+      ],
+      "paper": {
+        "questions": 16,
+        "marks": 80,
+        "duration_minutes": 180,
+        "negative_marking": "none",
+        "sections": [
+          "Section A compulsory Question 1: 15-16 MCQs with skill tags",
+          "Section B descriptive/structured questions"
+        ],
+        "question_types": [
+          "direct recall/understanding MCQ",
+          "assertion-reason",
+          "statement or pair combination",
+          "chronology",
+          "stimulus or data interpretation",
+          "application numerical",
+          "diagram-based"
+        ],
+        "mode": "ICSE Class 10 specimen paper with skill tags"
+      },
+      "question_styles": [
+        "Identify the exclusive powers of the Rajya Sabha: P ... Q ... R ... S ...",
+        "Assertion: INC was formed in 1885. Reason: The main aim of INC at its inception ...",
+        "Radha deposited Rs 400 per month in a recurring deposit ... Find the maturity amount."
+      ],
+      "notes": "ICSE Class 10 pattern: 80 marks, 2-3 hours, 4 options, no negative marking; compulsory Question 1 has around 15-16 MCQs with skill tags and 2027 includes about 50% apply/analyse/evaluate items."
+    },
+    {
+      "id": "isc-class-12",
+      "label": "ISC Class 12",
+      "category": "school",
+      "level": "senior_secondary",
+      "words_per_mcq": 115,
+      "options_count": 4,
+      "grounding": "S+",
+      "formats": {
+        "single_best": 0.28,
+        "assertion_reason": 0.1,
+        "statement_based": 0.15,
+        "fill_blank": 0.12,
+        "case_passage": 0.1,
+        "numerical_calculation": 0.12,
+        "data_interpretation": 0.06,
+        "match_list": 0.04,
+        "sequence_order": 0.03
+      },
+      "cognitive": {
+        "recall": 0.2,
+        "conceptual": 0.28,
+        "application": 0.32,
+        "analysis": 0.2
+      },
+      "difficulty": {
+        "easy": 0.3,
+        "medium": 0.45,
+        "hard": 0.25
+      },
+      "directives": [
+        "ISC Class 12 has a composite Section A Question 1 with many one-mark parts: 7-17 MCQs including assertion-reason, plus short answer, fill-in-the-blank and passage items depending on the subject.",
+        "Use 4 options for every MCQ and no negative marking; include statement-based, assertion-reason and graph/diagram data items.",
+        "Keep about half the paper at higher-order application, analysis and evaluation; use real-world settings and data in the stem.",
+        "For mathematics and science calculations require compact worked reasoning with quantities, units and assumptions printed inside the stem.",
+        "Mimic the ISC wording In subparts (i)-(xi) choose the correct option where multiple one-mark parts share a context; print every part in the stem.",
+        "Explanations state the subject fact or derivation and never mention external material."
+      ],
+      "paper": {
+        "questions": 20,
+        "marks": 80,
+        "duration_minutes": 180,
+        "negative_marking": "none",
+        "sections": [
+          "Section A Question 1: composite one-mark MCQ, assertion-reason, fill-blank and short parts",
+          "Sections B-D structured 2/3/5-mark questions"
+        ],
+        "question_types": [
+          "direct MCQ",
+          "assertion-reason",
+          "statement 1/statement 2",
+          "fill in the blank",
+          "passage-based",
+          "graph or diagram data",
+          "application numerical"
+        ],
+        "mode": "ISC Class 12 subject paper Section A"
+      },
+      "question_styles": [
+        "Assertion: tan(cot^-1 x) = cot(tan^-1 x) is true for all real x. Reason: tan^-1 x + cot^-1 x = pi/2 ...",
+        "Given below are two statements marked Assertion and Reason ...",
+        "In subparts (i)-(xi) choose the correct option ..."
+      ],
+      "notes": "ISC Class 12 pattern: 3 hours plus 15 minutes reading, 70-80 marks, 4 options, no negative marking; Question 1 is a composite one-mark group with MCQs, assertion-reason, fill-blanks and passages; about 50% higher-order from 2027."
+    },
+    {
+      "id": "school-board-direct",
+      "label": "State School Board - Direct Objective",
+      "category": "school",
+      "level": "mixed",
+      "words_per_mcq": 100,
+      "options_count": 4,
+      "grounding": "S+",
+      "formats": {
+        "single_best": 0.75,
+        "statement_based": 0.08,
+        "case_passage": 0.06,
+        "data_interpretation": 0.05,
+        "numerical_calculation": 0.04,
+        "match_list": 0.02
+      },
+      "cognitive": {
+        "recall": 0.35,
+        "conceptual": 0.3,
+        "application": 0.25,
+        "analysis": 0.1
+      },
+      "difficulty": {
+        "easy": 0.45,
+        "medium": 0.4,
+        "hard": 0.15
+      },
+      "directives": [
+        "State board objective papers use 4 options and no negative marking; most MCQs are direct textbook recall or one-step application items.",
+        "Keep stems short and close to textbook language; use board-specific names, examples, tables and regional context from the source.",
+        "Include a small number of statement, case/data and one-step numerical items where the subject blueprint allows; avoid multi-step tricks.",
+        "Some boards count fill-in-the-blank, true/false, match or one-word objective items as objective marks; use only the formats assigned in the blueprint.",
+        "Explanations state the textbook fact directly and why the closest distractor is wrong.",
+        "Do not mention any source, chapter or external reference in learner-facing text."
+      ],
+      "paper": {
+        "questions": 20,
+        "marks": 80,
+        "duration_minutes": 180,
+        "negative_marking": "none",
+        "sections": [
+          "Objective/MCQ section 8-50 one-mark items depending on board",
+          "Descriptive sections outside this MCQ scope"
+        ],
+        "question_types": [
+          "direct single-best recall",
+          "one-step application",
+          "simple numerical",
+          "diagram or data item",
+          "statement set"
+        ],
+        "mode": "State board Class 9-12 direct objective section"
+      },
+      "question_styles": [
+        "Choose the correct option: Which gas is released during photosynthesis?",
+        "Find the value of x from the printed data ...",
+        "Which of the following is an example of a scalar quantity?"
+      ],
+      "notes": "Representative direct-objective state board pattern for UP, Bihar, Tamil Nadu, Karnataka, Kerala, Rajasthan, Punjab, AP and Telangana: 4 options, no negative marking, direct recall or one-step application dominates; board-specific MCQ share varies from about 8 to 50."
+    },
+    {
+      "id": "school-board-mixed",
+      "label": "State School Board - Mixed Objective",
+      "category": "school",
+      "level": "mixed",
+      "words_per_mcq": 100,
+      "options_count": 4,
+      "grounding": "S+",
+      "formats": {
+        "single_best": 0.45,
+        "fill_blank": 0.15,
+        "match_list": 0.15,
+        "assertion_reason": 0.08,
+        "statement_based": 0.07,
+        "case_passage": 0.05,
+        "numerical_calculation": 0.05
+      },
+      "cognitive": {
+        "recall": 0.4,
+        "conceptual": 0.3,
+        "application": 0.2,
+        "analysis": 0.1
+      },
+      "difficulty": {
+        "easy": 0.4,
+        "medium": 0.42,
+        "hard": 0.18
+      },
+      "directives": [
+        "These state boards mix MCQ with one-mark objective types: fill in the blank, true/false, odd-one-out, match, correlation, one-word and assertion-reason; use the assigned format exactly.",
+        "Use 4 options and no negative marking; keep short textbook-style stems with board-specific context and terminology.",
+        "For odd-one-out or correlation items print all four terms and ask for the one that does not fit or the correct pair.",
+        "For Maharashtra-style papers use separate one-mark subparts; for MP and Haryana include objective sets with matching, true/false and assertion-reason items.",
+        "For Gujarat science stream objective Part A, write direct concept and numerical MCQs suitable for a 50-item OMR section.",
+        "Never mention any source, chapter, earlier paper or external reference in the question or explanation."
+      ],
+      "paper": {
+        "questions": 40,
+        "marks": 80,
+        "duration_minutes": 180,
+        "negative_marking": "none",
+        "sections": [
+          "Objective questions: MCQ plus fill-blank, true/false, odd-one-out, match, correlation and assertion-reason (board-dependent)",
+          "Descriptive sections outside this MCQ scope"
+        ],
+        "question_types": [
+          "direct single-best MCQ",
+          "fill in the blank",
+          "odd one out",
+          "match the pairs",
+          "correlation",
+          "assertion-reason",
+          "one-step numerical",
+          "true or false as single-best"
+        ],
+        "mode": "Mixed-objective state board Section A/Question 1"
+      },
+      "question_styles": [
+        "Choose the odd one out: ...",
+        "Match the pairs in Column A with Column B ...",
+        "Find the correlation: Heart : Circulatory System :: Lungs : ?",
+        "Fill in the blank: The SI unit of force is ____."
+      ],
+      "notes": "Representative mixed-objective state board pattern for Maharashtra, MP, Haryana and Gujarat: 4 options, no negative marking; objective sections combine fill-blank, true/false, odd-one-out, match, correlation and some MCQs/AR rather than pure MCQs."
+    },
+    {
+      "id": "school-board-semester",
+      "label": "State School Board - MCQ Semester",
+      "category": "school",
+      "level": "senior_secondary",
+      "words_per_mcq": 100,
+      "options_count": 4,
+      "grounding": "S+",
+      "formats": {
+        "single_best": 0.82,
+        "case_passage": 0.08,
+        "statement_based": 0.05,
+        "assertion_reason": 0.05
+      },
+      "cognitive": {
+        "recall": 0.35,
+        "conceptual": 0.35,
+        "application": 0.2,
+        "analysis": 0.1
+      },
+      "difficulty": {
+        "easy": 0.35,
+        "medium": 0.45,
+        "hard": 0.2
+      },
+      "directives": [
+        "West Bengal semester MCQ papers are 1-mark OMR questions with 4 options and no negative marking; almost every item is a direct single-best question.",
+        "For language papers include passage-based comprehension MCQs with the passage printed inside the stem; for science papers keep direct concept and numerical items.",
+        "Use concise textbook-style stems and close distractors from common confusions; avoid multi-step reasoning unless the subject expects it.",
+        "No objective formats other than direct single-best, occasional statement-based and assertion-reason items with standard keys.",
+        "Explanations name the correct fact and explain why each tempting distractor fails without citing external material."
+      ],
+      "paper": {
+        "questions": 35,
+        "marks": 35,
+        "duration_minutes": 60,
+        "negative_marking": "none",
+        "sections": [
+          "Semester MCQ paper: 1 mark per objective item on OMR"
+        ],
+        "question_types": [
+          "direct single-best",
+          "passage-based comprehension for languages",
+          "short concept item",
+          "simple numerical in science"
+        ],
+        "mode": "WBCHSE/WBBSE semester MCQ objective paper"
+      },
+      "question_styles": [
+        "Choose the correct option: Which of the following is ...?",
+        "Read the passage printed below and answer the question ...",
+        "The major product of the reaction ... is ..."
+      ],
+      "notes": "West Bengal semester MCQ papers: 1-mark OMR objective questions, 4 options, no negative marking; WBCHSE science semesters are 35 marks and others up to 40 marks; direct single-best dominates, with passage MCQs in English."
+    },
+    {
+      "id": "ugc-net",
+      "label": "UGC NET",
+      "category": "teaching",
+      "level": "postgraduate",
+      "words_per_mcq": 120,
+      "options_count": 4,
+      "grounding": "S",
+      "formats": {
+        "single_best": 0.36,
+        "statement_based": 0.2,
+        "match_list": 0.15,
+        "assertion_reason": 0.12,
+        "sequence_order": 0.05,
+        "data_interpretation": 0.06,
+        "case_passage": 0.06
+      },
+      "cognitive": {
+        "recall": 0.3,
+        "conceptual": 0.3,
+        "application": 0.25,
+        "analysis": 0.15
+      },
+      "difficulty": {
+        "easy": 0.25,
+        "medium": 0.5,
+        "hard": 0.25
+      },
+      "directives": [
+        "UGC NET has 150 questions for 300 marks in 3 hours with no negative marking: Paper I 50 questions and Paper II 100 subject questions, 4 options each.",
+        "Routinely include assertion-reason, two-statement sets and match-list items; use sequence questions for order of concepts or steps.",
+        "Paper I covers 10 units including teaching, research aptitude, comprehension, communication, mathematical reasoning, logical reasoning, data interpretation, ICT, people/environment and higher education.",
+        "Include a short passage or data set printed in the stem for comprehension and data interpretation items; keep policy and higher-education facts current and source-grounded.",
+        "Avoid all/none ambiguity and extreme absolutes; distractors should be near-miss definitions, scholars or units.",
+        "For Paper II keep subject content precise and exam-style; explanations state the fact and why other options are wrong."
+      ],
+      "paper": {
+        "questions": 150,
+        "marks": 300,
+        "duration_minutes": 180,
+        "negative_marking": "none",
+        "sections": [
+          "Paper I: 50 questions, 100 marks, 10 units",
+          "Paper II: 100 subject questions, 200 marks"
+        ],
+        "question_types": [
+          "direct MCQ",
+          "two-statement or assertion-reason",
+          "match List I with List II",
+          "sequence or chronology",
+          "comprehension passage",
+          "data interpretation",
+          "ICT or policy item"
+        ],
+        "mode": "UGC NET Paper I and Paper II objective paper"
+      },
+      "question_styles": [
+        "Given below are two statements: Statement I ... Statement II ...",
+        "Match List I with List II ...",
+        "Which is the correct sequence of ...?",
+        "Read the passage and answer the question ..."
+      ],
+      "notes": "UGC NET pattern from official NTA bulletin: 150 questions, 300 marks, 3 hours, 4 options, no negative marking; Paper I 50 questions and Paper II 100 questions; AR, statement, match and comprehension formats are common."
+    },
+    {
+      "id": "csir-net",
+      "label": "CSIR NET",
+      "category": "teaching",
+      "level": "postgraduate",
+      "words_per_mcq": 130,
+      "options_count": 4,
+      "grounding": "S+",
+      "formats": {
+        "single_best": 0.55,
+        "numerical_calculation": 0.25,
+        "data_interpretation": 0.08,
+        "statement_based": 0.06,
+        "assertion_reason": 0.03,
+        "sequence_order": 0.03
+      },
+      "cognitive": {
+        "recall": 0.25,
+        "conceptual": 0.3,
+        "application": 0.25,
+        "analysis": 0.2
+      },
+      "difficulty": {
+        "easy": 0.2,
+        "medium": 0.45,
+        "hard": 0.35
+      },
+      "directives": [
+        "CSIR NET is 200 marks in 3 hours with 4-option single-correct MCQs only; the June 2025 bulletin has no multi-select or numerical-entry items.",
+        "Part A is subject-free: quantitative aptitude about 60%, reasoning 20% and data interpretation 20%; keep it clean and fast.",
+        "Part B tests one-concept recall and concept understanding; Part C is multi-step analytical, numerical or experimental-data based.",
+        "Use 25% negative marking in Parts A and B and Part C (33% for Earth Sciences, nil for Mathematics); avoid trivial guessing options.",
+        "Print all data, reaction schemes, graphs or experimental observations inside the stem; use plausible near-miss numerical options with correct units.",
+        "Never mention any source, manual or external reference in learner-facing text."
+      ],
+      "paper": {
+        "questions": 55,
+        "marks": 200,
+        "duration_minutes": 180,
+        "negative_marking": "25% (33% for Earth Sciences, none for Mathematics)",
+        "sections": [
+          "Part A: 20 subject-free aptitude and reasoning questions (attempt 15, 2 marks each)",
+          "Part B: subject concept questions",
+          "Part C: multi-step subject analytical and numerical questions"
+        ],
+        "question_types": [
+          "subject-free aptitude MCQ",
+          "logical reasoning",
+          "data interpretation",
+          "one-concept recall",
+          "multi-step analytical numerical",
+          "experimental data interpretation"
+        ],
+        "mode": "CSIR NET Part A, B and C objective paper"
+      },
+      "question_styles": [
+        "The next term of the series ... is ...",
+        "The major product of the following reaction is ...",
+        "The experimental data in the table leads to which conclusion?"
+      ],
+      "notes": "CSIR NET pattern from June 2025 bulletin: 3 hours, 200 marks, strictly single-correct 4-option MCQs (no MSQ); Parts A, B and C; Part A is quantitative aptitude and reasoning; Part C is multi-step analytical or data-based."
+    },
+    {
+      "id": "kvs-prt-tgt",
+      "label": "KVS PRT / TGT",
+      "category": "teaching",
+      "level": "graduate",
+      "words_per_mcq": 100,
+      "options_count": 4,
+      "grounding": "S",
+      "formats": {
+        "single_best": 0.5,
+        "numerical_calculation": 0.12,
+        "logical_puzzle": 0.1,
+        "fill_blank": 0.08,
+        "case_passage": 0.06,
+        "data_interpretation": 0.06,
+        "statement_based": 0.05,
+        "assertion_reason": 0.03
+      },
+      "cognitive": {
+        "recall": 0.3,
+        "conceptual": 0.3,
+        "application": 0.25,
+        "analysis": 0.15
+      },
+      "difficulty": {
+        "easy": 0.3,
+        "medium": 0.45,
+        "hard": 0.25
+      },
+      "directives": [
+        "KVS 2025-26 Tier 1 has 100 questions for 300 marks in 2 hours with +3 for correct and -1 for wrong; Tier 2 has 70 questions for 100 marks in 2.5 hours with 60 objective and 10 descriptive items.",
+        "Tier 1 sections: General Reasoning 20, Numeric Ability 20, Basic Computer Literacy 20, General Knowledge 20, English 10 and one other Indian language 10.",
+        "Tier 2 objective items test subject knowledge and pedagogy with 1 mark and -0.25 penalty; include NCERT pedagogy and subject application.",
+        "Use clean single-correct answers because negative marking is strict; quant items cover ratios, percentages and series; reasoning covers puzzles, coding, series and arrangement.",
+        "Include basic computer literacy, Indian GK and English language usage with parallel 4-option sets.",
+        "Do not mention any source or external reference in learner-facing text."
+      ],
+      "paper": {
+        "questions": 100,
+        "marks": 300,
+        "duration_minutes": 120,
+        "negative_marking": "1/3 (Tier I +3/-1; Tier II objective -0.25)",
+        "sections": [
+          "Tier 1: General Reasoning 20, Numeric Ability 20, Basic Computer Literacy 20, General Knowledge 20, English 10, other Indian language 10",
+          "Tier 2: 60 objective and 10 descriptive questions covering subject and pedagogy"
+        ],
+        "question_types": [
+          "direct MCQ",
+          "reasoning puzzle or series",
+          "quantitative aptitude",
+          "basic computer literacy",
+          "language usage and passage",
+          "pedagogy scenario",
+          "fill in the blank"
+        ],
+        "mode": "KVS PRT/TGT Tier 1 and Tier 2 objective sections"
+      },
+      "question_styles": [
+        "If in a certain code MADRAS is written as ... what is the code of ...?",
+        "A shopkeeper marks an article 40% above cost ... Find the selling price.",
+        "A teacher wants to assess learners before introducing a new topic ... Which strategy is best?"
+      ],
+      "notes": "KVS 2025 notification: Tier 1 100 questions, 300 marks, 2 hours, +3/-1; Tier 2 70 questions, 100 marks, 2.5 hours, 60 objective plus 10 descriptive; sections cover reasoning, numeracy, computer literacy, GK, English, other Indian language, subject and pedagogy."
+    },
+    {
+      "id": "dsssb",
+      "label": "DSSSB Teaching",
+      "category": "teaching",
+      "level": "graduate",
+      "words_per_mcq": 105,
+      "options_count": 4,
+      "grounding": "S",
+      "formats": {
+        "single_best": 0.48,
+        "numerical_calculation": 0.12,
+        "logical_puzzle": 0.1,
+        "data_interpretation": 0.08,
+        "fill_blank": 0.07,
+        "error_spotting": 0.05,
+        "statement_based": 0.05,
+        "assertion_reason": 0.05
+      },
+      "cognitive": {
+        "recall": 0.3,
+        "conceptual": 0.3,
+        "application": 0.25,
+        "analysis": 0.15
+      },
+      "difficulty": {
+        "easy": 0.3,
+        "medium": 0.45,
+        "hard": 0.25
+      },
+      "directives": [
+        "DSSSB one-tier teaching posts use 200 questions for 200 marks in 2 hours with -0.25 negative marking and 4 options.",
+        "Section A: General Awareness 20, Reasoning 20, Arithmetic 20, Hindi 20 and English 20; Section B: 100 subject and teaching-methodology questions.",
+        "Reasoning covers series, coding, blood relations, syllogism, direction and arrangement; arithmetic covers percentages, ratios, averages and simple data.",
+        "English and Hindi items include grammar, vocabulary, error spotting, fill in the blank and comprehension passages printed in the stem.",
+        "Pedagogy and subject items follow applied B.Ed./NCTE classroom situations; avoid ambiguous or extreme wording because of negative marking.",
+        "Never mention any source or outside material in learner-facing text."
+      ],
+      "paper": {
+        "questions": 200,
+        "marks": 200,
+        "duration_minutes": 120,
+        "negative_marking": "0.25",
+        "sections": [
+          "Section A: General Awareness 20, Reasoning 20, Arithmetic 20, Hindi 20, English 20",
+          "Section B: subject knowledge and teaching methodology 100"
+        ],
+        "question_types": [
+          "direct MCQ",
+          "reasoning puzzle, series or coding",
+          "arithmetic and data interpretation",
+          "English/Hindi grammar and vocabulary",
+          "fill in the blank",
+          "error spotting",
+          "pedagogy scenario",
+          "statement-based",
+          "assertion-reason"
+        ],
+        "mode": "DSSSB one-tier teaching exam"
+      },
+      "question_styles": [
+        "If in a certain code MADRAS is written as ... what is the code of ...?",
+        "A teacher wants to assess learners prior knowledge ... Which strategy is best?",
+        "Find the error in part (1)/(2)/(3)/(4) of the printed sentence."
+      ],
+      "notes": "DSSSB one-tier teaching pattern: 200 questions, 200 marks, 2 hours, -0.25 marking, Section A 100 general/reasoning/arithmetic/Hindi/English, Section B 100 subject plus teaching methodology; PGT may use a two-tier scheme."
+    },
+    {
+      "id": "ca-foundation",
+      "label": "CA Foundation",
+      "category": "professional",
+      "level": "foundation",
+      "words_per_mcq": 115,
+      "options_count": 4,
+      "grounding": "S+",
+      "formats": {
+        "single_best": 0.35,
+        "numerical_calculation": 0.3,
+        "logical_puzzle": 0.1,
+        "statement_based": 0.08,
+        "assertion_reason": 0.07,
+        "data_interpretation": 0.05,
+        "sequence_order": 0.05
+      },
+      "cognitive": {
+        "recall": 0.2,
+        "conceptual": 0.25,
+        "application": 0.35,
+        "analysis": 0.2
+      },
+      "difficulty": {
+        "easy": 0.25,
+        "medium": 0.45,
+        "hard": 0.3
+      },
+      "directives": [
+        "CA Foundation Papers 3 and 4 are objective papers: 100 one-mark MCQs each in 2 hours with -0.25 negative marking and 4 options.",
+        "Paper 3 covers Business Mathematics 40, Logical Reasoning 20 and Statistics 40; Paper 4 covers Business Economics; write numerical and reasoning items in exact proportion.",
+        "Use short exact arithmetic and logical reasoning puzzles (series, coding, direction, blood relations) with plausible numerical distractors; keep calculations to about one minute per item.",
+        "Business Economics items mix concept, statement, assertion-reason and application; avoid ambiguous commercial or legal terminology.",
+        "Use None of these only when a genuine distractor set needs it; prefer concrete numeric or conceptual options.",
+        "Explanations show the formula, step and shortcut without citing outside material."
+      ],
+      "paper": {
+        "questions": 100,
+        "marks": 100,
+        "duration_minutes": 120,
+        "negative_marking": "0.25",
+        "sections": [
+          "Paper 3: Business Mathematics 40, Logical Reasoning 20, Statistics 40",
+          "Paper 4: Business Economics 100"
+        ],
+        "question_types": [
+          "business mathematics computation",
+          "logical reasoning series or coding",
+          "statistics concept or numerical",
+          "business economics concept and application",
+          "assertion-reason",
+          "statement-based",
+          "data or table interpretation"
+        ],
+        "mode": "CA Foundation Papers 3 and 4 objective paper"
+      },
+      "question_styles": [
+        "The students in three classes are in the ratio 2 : 3 : 5. If 40 students are increased in each class ... what was the original total?",
+        "Find the next number in the series: 7, 11, 13, 17, 19, 23, 25, 29, ?",
+        "If MACHINE is coded as 19-7-9-14-15-20-11, how will you code DANGER?"
+      ],
+      "notes": "CA Foundation Papers 3 and 4: 100 one-mark MCQs, 100 marks, 2 hours, 4 options, -0.25 negative marking; Paper 3 is maths, logical reasoning and statistics; Paper 4 is business economics."
+    },
+    {
+      "id": "cs-executive",
+      "label": "CS Executive",
+      "category": "professional",
+      "level": "executive",
+      "words_per_mcq": 140,
+      "options_count": 4,
+      "grounding": "S",
+      "formats": {
+        "case_passage": 0.38,
+        "single_best": 0.37,
+        "statement_based": 0.08,
+        "assertion_reason": 0.05,
+        "numerical_calculation": 0.07,
+        "data_interpretation": 0.05
+      },
+      "cognitive": {
+        "recall": 0.2,
+        "conceptual": 0.28,
+        "application": 0.32,
+        "analysis": 0.2
+      },
+      "difficulty": {
+        "easy": 0.2,
+        "medium": 0.45,
+        "hard": 0.35
+      },
+      "directives": [
+        "CS Executive papers are 100 marks and 3 hours across 7 papers in two modules; the 2022 syllabus uses about 20% case-based objective questions and 80% descriptive, except Corporate Accounting which is fully descriptive.",
+        "Write case-based objective items as a short factual scenario with 4-5 legal or accounting issues and ask for the most appropriate provision-based conclusion.",
+        "Require statutory provision or case-law reasoning in explanations where corporate law or governance is involved; update amendments up to six months before the exam.",
+        "Avoid bare definition MCQs; every objective item should apply a rule to a company, director, meeting, filing or accounting situation.",
+        "No negative marking is specified in the current scheme; keep options plausible and evenly parallel.",
+        "Print every fact of the case and the relevant dates and amounts inside the stem; never refer to any external source."
+      ],
+      "paper": {
+        "questions": 20,
+        "marks": 100,
+        "duration_minutes": 180,
+        "negative_marking": "none",
+        "sections": [
+          "Case-based objective section about 20%",
+          "Descriptive section about 80%",
+          "Corporate Accounting is fully descriptive"
+        ],
+        "question_types": [
+          "case-based objective application",
+          "company law provision scenario",
+          "accounting or financial numerical",
+          "statement-based",
+          "assertion-reason",
+          "single-best definition in context"
+        ],
+        "mode": "CS Executive module paper case-based objective section"
+      },
+      "question_styles": [
+        "Mr Sanjay was fined Rs 50,000 ... Based on the above situation, which conclusion is most appropriate?",
+        "A company proposes a related-party transaction ... which compliance is required?",
+        "Which option correctly states the accounting treatment for the printed transaction?"
+      ],
+      "notes": "CS Executive 2022 syllabus: 7 papers, 100 marks, 3 hours each; about 20% case-based objective plus 80% descriptive in most papers and fully descriptive accounting; no negative marking specified."
+    },
+    {
+      "id": "cma-foundation",
+      "label": "CMA Foundation",
+      "category": "professional",
+      "level": "foundation",
+      "words_per_mcq": 115,
+      "options_count": 4,
+      "grounding": "S+",
+      "formats": {
+        "single_best": 0.5,
+        "assertion_reason": 0.15,
+        "statement_based": 0.1,
+        "numerical_calculation": 0.2,
+        "case_passage": 0.05
+      },
+      "cognitive": {
+        "recall": 0.25,
+        "conceptual": 0.28,
+        "application": 0.3,
+        "analysis": 0.17
+      },
+      "difficulty": {
+        "easy": 0.3,
+        "medium": 0.45,
+        "hard": 0.25
+      },
+      "directives": [
+        "CMA Foundation has 4 papers of 100 marks each with 50 MCQs of 2 marks in 2 hours on OMR, no negative marking and 4 options.",
+        "Papers cover Fundamentals of Business Laws and Communication, Financial and Cost Accounting, Business Mathematics and Statistics, and Business Economics and Management; keep subject balance.",
+        "Use slightly longer 2-mark items suitable for OMR; include assertion-reason and statement-combination sets.",
+        "Law items ask best describes or primary purpose; accountancy items ask profit, asset, cost or balance-sheet effect; numeric clusters share one printed stem.",
+        "Use no trick wording because there is no penalty; options must be parallel and close.",
+        "Explanations state the rule, working or definition and never cite outside material."
+      ],
+      "paper": {
+        "questions": 50,
+        "marks": 100,
+        "duration_minutes": 120,
+        "negative_marking": "none",
+        "sections": [
+          "Four papers: Business Laws and Communication, Financial and Cost Accounting, Business Mathematics and Statistics, Business Economics and Management"
+        ],
+        "question_types": [
+          "direct single-best",
+          "assertion-reason",
+          "statement combination",
+          "numerical or accounting computation",
+          "one-case numerical cluster",
+          "best-describes law item"
+        ],
+        "mode": "CMA Foundation 50 MCQ x 2 marks OMR paper"
+      },
+      "question_styles": [
+        "Which of the following best describes the doctrine of stare decisis in the Indian legal system?",
+        "Assertion: Cost accounting helps a firm submit competitive tender quotations. Reason: Tenders are estimates of selling price based on expected cost plus profit.",
+        "A firm has fixed cost Rs X, variable cost per unit Rs Y and selling price Rs Z ... Find the break-even point."
+      ],
+      "notes": "CMA Foundation: 4 papers, 50 MCQs of 2 marks each, 100 marks, 2 hours, OMR, 4 options, no negative marking; assertion-reason and statement sets are common; accounting and numerical items use shared-stem clusters."
+    },
+    {
+      "id": "bitsat",
+      "label": "BITSAT",
+      "category": "engineering",
+      "level": "school_11_12",
+      "words_per_mcq": 140,
+      "options_count": 4,
+      "grounding": "S+",
+      "formats": {
+        "single_best": 0.78,
+        "numerical_calculation": 0.12,
+        "logical_puzzle": 0.05,
+        "fill_blank": 0.03,
+        "case_passage": 0.02
+      },
+      "cognitive": {
+        "recall": 0.2,
+        "conceptual": 0.25,
+        "application": 0.35,
+        "analysis": 0.2
+      },
+      "difficulty": {
+        "easy": 0.25,
+        "medium": 0.45,
+        "hard": 0.3
+      },
+      "directives": [
+        "BITSAT has 130 questions for 390 marks in 3 hours with +3 for correct and -1 for wrong; all items are 4-option single-best answer MCQs.",
+        "Sections: Physics 30, Chemistry 30, Mathematics or Biology 40, English Proficiency 10 and Logical Reasoning 20.",
+        "Keep questions at 60-90 seconds each with NCERT-level concepts and clear single-correct answers; include clean numerical and graph/data items.",
+        "English items test grammar, vocabulary and short comprehension; logical reasoning covers series, analogies, coding-decoding, figure and arrangement puzzles.",
+        "Do not use multi-select or numeric-entry formats; every item remains a 4-option single-best MCQ.",
+        "Never mention any external source, book or reference; print every table, figure description, formula and value inside the stem."
+      ],
+      "paper": {
+        "questions": 130,
+        "marks": 390,
+        "duration_minutes": 180,
+        "negative_marking": "+3/-1",
+        "sections": [
+          "Physics 30",
+          "Chemistry 30",
+          "Mathematics or Biology 40",
+          "English Proficiency 10",
+          "Logical Reasoning 20"
+        ],
+        "question_types": [
+          "direct single-best MCQ",
+          "short numerical problem",
+          "data or graph MCQ",
+          "English grammar or vocabulary",
+          "logical reasoning puzzle"
+        ],
+        "mode": "BITSAT online single-best MCQ"
+      },
+      "question_styles": [
+        "The dimensional formula of the printed quantity is ...",
+        "Choose the grammatically correct sentence ...",
+        "Find the next figure or number in the printed series ..."
+      ],
+      "notes": "BITSAT 2026: 130 questions, 390 marks, 3 hours, +3/-1; four-option single-best MCQs across Physics, Chemistry, Mathematics/Biology, English Proficiency and Logical Reasoning."
+    },
+    {
+      "id": "viteee",
+      "label": "VITEEE",
+      "category": "engineering",
+      "level": "school_11_12",
+      "words_per_mcq": 130,
+      "options_count": 4,
+      "grounding": "S+",
+      "formats": {
+        "single_best": 0.8,
+        "numerical_calculation": 0.12,
+        "logical_puzzle": 0.04,
+        "fill_blank": 0.04
+      },
+      "cognitive": {
+        "recall": 0.25,
+        "conceptual": 0.25,
+        "application": 0.35,
+        "analysis": 0.15
+      },
+      "difficulty": {
+        "easy": 0.3,
+        "medium": 0.45,
+        "hard": 0.25
+      },
+      "directives": [
+        "VITEEE 2027 has 100 questions for 400 marks in 2 hours with +4 for correct and -1 for wrong; all are 4-option single-best MCQs with sectional timing.",
+        "Sections: Mathematics or Biology 40, Physics 25, Chemistry 25, Aptitude 5 and English 5; each section has a fixed time window.",
+        "Keep items short and fast (50-70 seconds): direct formula application, one-step numerical and concept recall with clean options.",
+        "Aptitude covers quantitative and logical reasoning; English covers grammar, vocabulary and short comprehension.",
+        "No multi-select or numeric-entry items; distractors are common formula, sign and unit traps.",
+        "Never mention any external source or reference in learner-facing text."
+      ],
+      "paper": {
+        "questions": 100,
+        "marks": 400,
+        "duration_minutes": 120,
+        "negative_marking": "+4/-1",
+        "sections": [
+          "Mathematics/Biology 40",
+          "Physics 25",
+          "Chemistry 25",
+          "Aptitude 5",
+          "English 5"
+        ],
+        "question_types": [
+          "direct MCQ",
+          "short numerical calculation",
+          "aptitude reasoning",
+          "English grammar or vocabulary"
+        ],
+        "mode": "VITEEE sectional single-best MCQ"
+      },
+      "question_styles": [
+        "The value of the printed integral is ...",
+        "Which is the correct IUPAC name of the printed compound?",
+        "Choose the correct synonym of the printed word."
+      ],
+      "notes": "VITEEE 2027: 100 questions, 400 marks, 2 hours, +4/-1; 4-option SBA across Mathematics/Biology, Physics, Chemistry, Aptitude and English with sectional timing; about 125/500 in 2026."
+    },
+    {
+      "id": "wbjee",
+      "label": "WBJEE",
+      "category": "engineering",
+      "level": "school_11_12",
+      "words_per_mcq": 150,
+      "options_count": 4,
+      "grounding": "S+",
+      "formats": {
+        "single_best": 0.68,
+        "statement_based": 0.14,
+        "numerical_calculation": 0.12,
+        "match_list": 0.06
+      },
+      "cognitive": {
+        "recall": 0.15,
+        "conceptual": 0.3,
+        "application": 0.35,
+        "analysis": 0.2
+      },
+      "difficulty": {
+        "easy": 0.2,
+        "medium": 0.45,
+        "hard": 0.35
+      },
+      "directives": [
+        "WBJEE has 155 questions for 200 marks in 4 hours: Category I 110 single-best one-mark questions (-1/4), Category II 25 single-best two-mark questions (-1/2) and Category III 20 multi-select two-mark questions with partial marking and zero if any wrong option is chosen.",
+        "Multi-select capability is disabled here; emulate Category III with statement-combination single-best 4-option items whose stem notes that one or more statements may be correct.",
+        "No numeric-entry items; write 4-option single-best and statement-combination items with one clearly keyed answer.",
+        "Cover Physics, Chemistry and Mathematics at West Bengal board plus JEE level; use standard formulas with printed data and unit checks.",
+        "Keep Category I items quick and Category II/III multi-concept, with plausible formula and sign traps.",
+        "Never mention any external source or reference in learner-facing text."
+      ],
+      "paper": {
+        "questions": 155,
+        "marks": 200,
+        "duration_minutes": 240,
+        "negative_marking": "Category I -1/4; Category II -1/2; Category III partial, any wrong option zero",
+        "sections": [
+          "Category I: 110 one-mark single-best questions",
+          "Category II: 25 two-mark single-best questions",
+          "Category III: 20 two-mark multi-select questions emulated as statement-combination SBA"
+        ],
+        "question_types": [
+          "single-best MCQ",
+          "multi-select as statement-combination",
+          "numerical calculation",
+          "match-list"
+        ],
+        "mode": "WBJEE three-category objective paper"
+      },
+      "question_styles": [
+        "Which of the printed statements about the function f(x) are true?",
+        "The value of the printed limit is ...",
+        "Match Column-I with Column-II ..."
+      ],
+      "notes": "WBJEE 2026: 155 questions, 200 marks, 4 hours; Cat I 110x1, Cat II 25x2, Cat III 20x2 MSQ with partial marking; 4 options, no NAT. MSQ emulated as statement-combination single-best because multi-select is disabled."
+    },
+    {
+      "id": "state-engineering",
+      "label": "State Engineering Entrance",
+      "category": "engineering",
+      "level": "school_11_12",
+      "words_per_mcq": 130,
+      "options_count": 4,
+      "grounding": "S+",
+      "formats": {
+        "single_best": 0.82,
+        "numerical_calculation": 0.14,
+        "match_list": 0.04
+      },
+      "cognitive": {
+        "recall": 0.28,
+        "conceptual": 0.27,
+        "application": 0.3,
+        "analysis": 0.15
+      },
+      "difficulty": {
+        "easy": 0.3,
+        "medium": 0.45,
+        "hard": 0.25
+      },
+      "directives": [
+        "State engineering entrance exams such as MHT CET, KCET, TS/AP EAMCET and COMEDK use 4-option single-best MCQs only, with no multi-select or numeric entry.",
+        "Questions are short 60-90 second board-syllabus items, usually one or two steps, with no long case sets; keep them direct and crisp.",
+        "MHT CET gives Mathematics double weight (50 questions, 2 marks each) and separate 90-minute windows; PCB has Biology 100 questions. KCET has 60 questions per subject in 80 minutes; TS/AP EAMCET has Mathematics 80, Physics 40 and Chemistry 40; COMEDK has 60 per subject in 3 hours.",
+        "Use common formula, unit and sign traps; no negative-marking assumptions for these exams.",
+        "Never mention any external source or reference; print all values, units and data inside the stem."
+      ],
+      "paper": {
+        "questions": 180,
+        "marks": 180,
+        "duration_minutes": 240,
+        "negative_marking": "none",
+        "sections": [
+          "Physics, Chemistry, Mathematics or Biology (counts vary by exam)"
+        ],
+        "question_types": [
+          "direct single-best MCQ",
+          "short numerical calculation",
+          "match-list",
+          "data or graph item"
+        ],
+        "mode": "State engineering entrance single-best MCQ"
+      },
+      "question_styles": [
+        "A ray enters a glass prism as described ... What is the angle of deviation?",
+        "The dimensional formula of the printed quantity is ...",
+        "Which is the correct order of acidic strength?"
+      ],
+      "notes": "MHT CET 2026: 150Q/200M/3h no negative; KCET 180Q/180M/240m; TG/AP EAMCET 160Q/160M/3h; COMEDK 180Q/180M/3h; all 4-option SBA, no MSQ/NAT."
+    },
+    {
+      "id": "neet-pg",
+      "label": "NEET PG",
+      "category": "medical",
+      "level": "graduate",
+      "words_per_mcq": 160,
+      "options_count": 4,
+      "grounding": "S+",
+      "formats": {
+        "case_passage": 0.45,
+        "single_best": 0.5,
+        "numerical_calculation": 0.05
+      },
+      "cognitive": {
+        "recall": 0.2,
+        "conceptual": 0.25,
+        "application": 0.35,
+        "analysis": 0.2
+      },
+      "difficulty": {
+        "easy": 0.15,
+        "medium": 0.45,
+        "hard": 0.4
+      },
+      "directives": [
+        "NEET PG 2026 has 180 four-option single-best MCQs for 720 marks in 210 minutes across five locked sections of 36 questions in 42 minutes each, with +4 for correct and -1 for wrong.",
+        "Most questions are clinical vignettes: print age, sex, presenting signs, duration, relevant labs and imaging findings inside the stem, then ask the most likely diagnosis, next best step or best drug.",
+        "Use same-system plausible distractors and standard clinical terminology; keep vignettes compact enough for about 70 seconds per question.",
+        "No multi-select or numeric-entry items; every question has one clearly best answer and 4 options.",
+        "Do not refer to external images, guidelines or sources; describe any image finding as a complete text description.",
+        "Explanations name the diagnosis or management principle and why the closest clinical distractors are wrong."
+      ],
+      "paper": {
+        "questions": 180,
+        "marks": 720,
+        "duration_minutes": 210,
+        "negative_marking": "+4/-1",
+        "sections": [
+          "Five locked sections of 36 questions and 42 minutes each"
+        ],
+        "question_types": [
+          "clinical vignette single-best",
+          "diagnosis or next-step case",
+          "direct concept MCQ",
+          "numerical clinical calculation"
+        ],
+        "mode": "NEET PG single-best clinical vignette paper"
+      },
+      "question_styles": [
+        "A 35-year-old woman presents with fever and the printed signs and lab findings ... Which is the most likely diagnosis?",
+        "A patient with the printed clinical picture deteriorates ... What is the most appropriate next step?"
+      ],
+      "notes": "NEET PG 2026: 180Q, 720 marks, 210 minutes, five locked sections of 36Q/42 min, +4/-1, 4-option single-best clinical vignettes."
+    },
+    {
+      "id": "ini-cet",
+      "label": "INI CET",
+      "category": "medical",
+      "level": "graduate",
+      "words_per_mcq": 150,
+      "options_count": 4,
+      "grounding": "S+",
+      "formats": {
+        "case_passage": 0.48,
+        "single_best": 0.48,
+        "numerical_calculation": 0.04
+      },
+      "cognitive": {
+        "recall": 0.15,
+        "conceptual": 0.25,
+        "application": 0.35,
+        "analysis": 0.25
+      },
+      "difficulty": {
+        "easy": 0.15,
+        "medium": 0.45,
+        "hard": 0.4
+      },
+      "directives": [
+        "INI CET Jan-2027 has 200 four-option single-best MCQs for 200 marks in 180 minutes in four locked parts of 50 questions and 45 minutes each, with +1 for correct and -1/3 for wrong.",
+        "Write compact clinical vignettes with age, sex, signs, labs and findings printed inside the stem; ask for the most likely diagnosis, mechanism or next step, pacing around 55 seconds per item.",
+        "Use same-system clinical distractors and standard postgraduate terminology; avoid ambiguity.",
+        "No multi-select or numeric-entry items; all questions are 4-option single-best MCQs.",
+        "Do not refer to external images, guidelines or text; describe every visual finding inside the stem.",
+        "Explanations give the diagnosis or mechanism and explain why the strongest clinical distractors fail."
+      ],
+      "paper": {
+        "questions": 200,
+        "marks": 200,
+        "duration_minutes": 180,
+        "negative_marking": "+1/-1/3",
+        "sections": [
+          "Four locked parts of 50 questions and 45 minutes each"
+        ],
+        "question_types": [
+          "clinical vignette single-best",
+          "diagnosis or mechanism case",
+          "direct concept MCQ",
+          "numerical clinical calculation"
+        ],
+        "mode": "INI CET single-best clinical paper"
+      },
+      "question_styles": [
+        "A 52-year-old man presents with the printed symptoms and lab values ... What is the most likely diagnosis?",
+        "The printed clinical scenario is most consistent with which mechanism?"
+      ],
+      "notes": "INI CET Jan-2027: 200Q, 200 marks, 180 minutes, four locked parts of 50Q/45 min, +1/-1/3, 4-option single-best clinical vignettes."
+    },
+    {
+      "id": "nursing-entrance",
+      "label": "Nursing Entrance (AIIMS / PGIMER)",
+      "category": "medical",
+      "level": "school_11_12",
+      "words_per_mcq": 130,
+      "options_count": 4,
+      "grounding": "S+",
+      "formats": {
+        "single_best": 0.78,
+        "case_passage": 0.12,
+        "numerical_calculation": 0.05,
+        "assertion_reason": 0.03,
+        "match_list": 0.02
+      },
+      "cognitive": {
+        "recall": 0.35,
+        "conceptual": 0.25,
+        "application": 0.25,
+        "analysis": 0.15
+      },
+      "difficulty": {
+        "easy": 0.3,
+        "medium": 0.45,
+        "hard": 0.25
+      },
+      "directives": [
+        "AIIMS BSc Nursing and PGIMER nursing entrance use 100 four-option single-best MCQs; AIIMS has Physics 30, Chemistry 30, Biology 30 and GK 10 with +1/-1/3 in about 2 hours; PGIMER uses five 20-question sections including Nursing Aptitude, Chemistry, Physics, Biology and English at +1/-0.25 in 90 minutes.",
+        "Keep biology and nursing-aptitude items strong: anatomy, physiology, clinical nursing, first aid and patient-care scenarios from the printed source.",
+        "Include general knowledge, English and simple physics/chemistry numerical items where the source supports them; each item has one clearly best answer.",
+        "Use 4 options only; no multi-select or numeric-entry items. Keep stems at 40-60 seconds.",
+        "Never refer to external pictures, guidelines or books; print all clinical findings and data inside the stem.",
+        "Explanations state the fact or nursing principle and why the closest distractor is wrong."
+      ],
+      "paper": {
+        "questions": 100,
+        "marks": 100,
+        "duration_minutes": 120,
+        "negative_marking": "AIIMS +1/-1/3; PGIMER +1/-0.25",
+        "sections": [
+          "AIIMS: Physics 30, Chemistry 30, Biology 30, General Knowledge 10",
+          "PGIMER: Nursing Aptitude 20, Chemistry 20, Physics 20, Biology 20, English 20"
+        ],
+        "question_types": [
+          "direct single-best MCQ",
+          "nursing or clinical scenario",
+          "short numerical calculation",
+          "assertion-reason",
+          "match-list"
+        ],
+        "mode": "AIIMS / PGIMER nursing entrance single-best paper"
+      },
+      "question_styles": [
+        "Which is the first-line nursing action for the printed patient scenario?",
+        "A patient with the printed symptoms is most likely suffering from ...",
+        "Which is the SI unit of the printed quantity?"
+      ],
+      "notes": "AIIMS BSc Nursing 2026: 100Q/100M/2h +1/-1/3, 30 each Physics/Chemistry/Biology plus GK 10; PGIMER BSc Nursing: 100Q/100M/90m, 5x20 sections, +1/-0.25."
+    },
+    {
+      "id": "cuet-pg",
+      "label": "CUET PG",
+      "category": "entrance",
+      "level": "graduate",
+      "words_per_mcq": 130,
+      "options_count": 4,
+      "grounding": "S",
+      "formats": {
+        "single_best": 0.7,
+        "statement_based": 0.12,
+        "assertion_reason": 0.06,
+        "match_list": 0.06,
+        "case_passage": 0.06
+      },
+      "cognitive": {
+        "recall": 0.3,
+        "conceptual": 0.3,
+        "application": 0.25,
+        "analysis": 0.15
+      },
+      "difficulty": {
+        "easy": 0.25,
+        "medium": 0.45,
+        "hard": 0.3
+      },
+      "directives": [
+        "CUET PG 2026 has 75 questions for 300 marks in 90 minutes with +4 for correct and -1 for wrong; all items are 4-option single-best MCQs.",
+        "Candidates choose up to four subject papers; keep questions within the printed postgraduate subject source.",
+        "Use direct subject recall, concept application, statement checks, assertion-reason and match-list items; pace at about 70 seconds per item.",
+        "Do not use multi-select or numeric-entry formats; print all facts, data and units inside the stem.",
+        "Use options of similar length and grammar; avoid all/none of these and joke options.",
+        "Explanations state the subject fact and why the closest distractors fail without citing external material."
+      ],
+      "paper": {
+        "questions": 75,
+        "marks": 300,
+        "duration_minutes": 90,
+        "negative_marking": "+4/-1",
+        "sections": [
+          "One subject paper from postgraduate subjects (up to four papers)"
+        ],
+        "question_types": [
+          "direct postgraduate MCQ",
+          "statement-based",
+          "assertion-reason",
+          "match-list",
+          "compact case or data item"
+        ],
+        "mode": "CUET PG subject 75-question paper"
+      },
+      "question_styles": [
+        "Which printed statement about the concept is correct?",
+        "Match List-I with List-II ...",
+        "Assertion: ... Reason: ... Which is correct?"
+      ],
+      "notes": "CUET PG 2026: 75Q/300M/90m, +4/-1, 4-option single-best; up to four subject papers; direct postgraduate subject questions around 70 seconds each."
+    },
+    {
+      "id": "nchm-jee",
+      "label": "NCHM JEE",
+      "category": "entrance",
+      "level": "school_11_12",
+      "words_per_mcq": 120,
+      "options_count": 4,
+      "grounding": "S",
+      "formats": {
+        "single_best": 0.55,
+        "case_passage": 0.2,
+        "numerical_calculation": 0.1,
+        "logical_puzzle": 0.08,
+        "data_interpretation": 0.04,
+        "statement_based": 0.03
+      },
+      "cognitive": {
+        "recall": 0.2,
+        "conceptual": 0.25,
+        "application": 0.35,
+        "analysis": 0.2
+      },
+      "difficulty": {
+        "easy": 0.25,
+        "medium": 0.45,
+        "hard": 0.3
+      },
+      "directives": [
+        "NCHM JEE 2026 has 120 questions for 480 marks in 2 hours with +4 for correct and -1 for wrong; all items are 4-option single-best MCQs.",
+        "Sections: Numerical Ability 15, Reasoning 15, General Knowledge 15, English 45 and Service Aptitude 30; weight English and service aptitude most heavily.",
+        "Service Aptitude questions are situational judgment scenarios from hospitality and tourism: guest complaint, service recovery, hygiene, teamwork and professional etiquette; ask for the most appropriate response.",
+        "English covers grammar, vocabulary, error spotting, fill in the blanks and reading comprehension printed in the stem; reasoning covers series, coding, arrangement and puzzles.",
+        "Keep items around one minute; no multi-select or numeric-entry; never refer to external sources or material.",
+        "Explanations state the correct choice and why attractive service or grammar traps fail."
+      ],
+      "paper": {
+        "questions": 120,
+        "marks": 480,
+        "duration_minutes": 120,
+        "negative_marking": "+4/-1",
+        "sections": [
+          "Numerical Ability 15",
+          "Reasoning 15",
+          "General Knowledge 15",
+          "English 45",
+          "Service Aptitude 30"
+        ],
+        "question_types": [
+          "direct MCQ",
+          "hospitality or service scenario",
+          "English grammar or comprehension",
+          "reasoning puzzle",
+          "numerical calculation",
+          "data interpretation",
+          "statement-based"
+        ],
+        "mode": "NCHM JEE single-best MCQ paper"
+      },
+      "question_styles": [
+        "A guest complains at the front desk about the printed situation ... Which response is most appropriate?",
+        "Choose the part of the printed sentence that contains the error.",
+        "Find the next number in the printed series ..."
+      ],
+      "notes": "NCHM JEE 2026: 120Q/480M/2h, +4/-1, 4-option single-best; Numerical 15, Reasoning 15, GK 15, English 45 and Service Aptitude 30."
+    },
+    {
+      "id": "xat",
+      "label": "XAT",
+      "category": "management",
+      "level": "graduate",
+      "words_per_mcq": 150,
+      "options_count": 5,
+      "grounding": "S*",
+      "formats": {
+        "single_best": 0.45,
+        "case_passage": 0.25,
+        "data_interpretation": 0.15,
+        "logical_puzzle": 0.1,
+        "numerical_calculation": 0.05
+      },
+      "cognitive": {
+        "recall": 0.05,
+        "conceptual": 0.2,
+        "application": 0.35,
+        "analysis": 0.4
+      },
+      "difficulty": {
+        "easy": 0.1,
+        "medium": 0.4,
+        "hard": 0.5
+      },
+      "directives": [
+        "XAT 2026 has 95 questions for 95 marks in 180 minutes: QA and DI 28, Decision Making 21, Verbal Ability and Logical Reasoning 26 (170 minutes) plus General Knowledge 20 (10 minutes); every item uses 5 options.",
+        "Each item must have exactly 5 options; negative marking is -0.25 overall with GK having no negative; Part 1 also has a -0.10 penalty after 8 unanswered questions.",
+        "Decision Making items are ethical or managerial trade-off scenarios with 5 defensible options; ask for the most defensible action and print all facts in the stem.",
+        "QA and DI are moderate arithmetic and data interpretation; VALR covers reading comprehension, vocabulary and reasoning; GK tests current business and general awareness from the source.",
+        "Avoid rote questions and extreme options; all data and assumptions must be inside the question. Never mention any external source.",
+        "Explanations explain the decision criterion or calculation and why the strongest distractor is tempting but wrong."
+      ],
+      "paper": {
+        "questions": 95,
+        "marks": 95,
+        "duration_minutes": 180,
+        "negative_marking": "-0.25 overall; GK no negative; -0.10 after 8 unattempted in Part 1",
+        "sections": [
+          "Part 1: QA and DI 28, Decision Making 21, Verbal Ability and Logical Reasoning 26 (170 minutes)",
+          "Part 2: General Knowledge 20 (10 minutes)"
+        ],
+        "question_types": [
+          "decision-making ethical or managerial case",
+          "data interpretation",
+          "quantitative aptitude MCQ",
+          "verbal and logical reasoning",
+          "general knowledge MCQ",
+          "logical puzzle"
+        ],
+        "mode": "XAT 5-option single-best paper"
+      },
+      "question_styles": [
+        "As the manager, which action is most defensible from the printed facts?",
+        "Which option best resolves the printed ethical dilemma?",
+        "From the printed table, which conclusion is supported?"
+      ],
+      "notes": "XAT 2026: 95Q/95M/180m; QA and DI 28, DM 21, VALR 26 plus GK 20; all items have 5 options; -0.25 negative overall, GK no negative."
+    },
+    {
+      "id": "mat",
+      "label": "MAT",
+      "category": "management",
+      "level": "graduate",
+      "words_per_mcq": 130,
+      "options_count": 4,
+      "grounding": "S*",
+      "formats": {
+        "single_best": 0.4,
+        "case_passage": 0.2,
+        "data_interpretation": 0.15,
+        "logical_puzzle": 0.1,
+        "numerical_calculation": 0.1,
+        "statement_based": 0.05
+      },
+      "cognitive": {
+        "recall": 0.1,
+        "conceptual": 0.2,
+        "application": 0.35,
+        "analysis": 0.35
+      },
+      "difficulty": {
+        "easy": 0.15,
+        "medium": 0.45,
+        "hard": 0.4
+      },
+      "directives": [
+        "MAT has 150 questions for 150 marks in 120 minutes across five 30-question sections: Language Comprehension, Intelligence and Critical Reasoning, Mathematical Skills, Data Analysis and Sufficiency, and Economic and Business Environment; every item has 4 options.",
+        "Each correct answer gives +1 and each wrong answer -0.25; the score is scaled to 200-800.",
+        "Data sufficiency items print two statements after the question and use fixed A-E style choices rendered as 4 options in the stem.",
+        "Critical reasoning covers assumption, conclusion, inference, strengthen/weaken and passage-based logic; keep data sets compact and printed inside the stem.",
+        "Economic and business environment items test concepts, current economic terms and business awareness within the source; avoid rote trivia.",
+        "Never mention any external source; options stay parallel and one best answer is required."
+      ],
+      "paper": {
+        "questions": 150,
+        "marks": 150,
+        "duration_minutes": 120,
+        "negative_marking": "+1/-0.25; scaled score 200-800",
+        "sections": [
+          "Language Comprehension 30",
+          "Intelligence and Critical Reasoning 30",
+          "Mathematical Skills 30",
+          "Data Analysis and Sufficiency 30",
+          "Economic and Business Environment 30"
+        ],
+        "question_types": [
+          "direct MCQ",
+          "critical reasoning passage or case",
+          "data interpretation",
+          "data sufficiency",
+          "logical puzzle",
+          "numerical calculation",
+          "statement-based",
+          "business environment item"
+        ],
+        "mode": "MAT five-section 4-option single-best paper"
+      },
+      "question_styles": [
+        "Is x greater than y? Statement (1) ... Statement (2) ... Choose the correct option.",
+        "Which assumption is necessary for the printed argument?",
+        "Which is the correct classification of the printed economic concept?"
+      ],
+      "notes": "MAT: 150Q/150M/120m, five sections of 30, +1/-0.25, 4-option single-best; includes critical reasoning, data sufficiency and business environment."
+    },
+    {
+      "id": "cmat",
+      "label": "CMAT",
+      "category": "management",
+      "level": "graduate",
+      "words_per_mcq": 130,
+      "options_count": 4,
+      "grounding": "S*",
+      "formats": {
+        "single_best": 0.35,
+        "data_interpretation": 0.2,
+        "logical_puzzle": 0.15,
+        "case_passage": 0.15,
+        "numerical_calculation": 0.1,
+        "statement_based": 0.05
+      },
+      "cognitive": {
+        "recall": 0.1,
+        "conceptual": 0.2,
+        "application": 0.35,
+        "analysis": 0.35
+      },
+      "difficulty": {
+        "easy": 0.15,
+        "medium": 0.45,
+        "hard": 0.4
+      },
+      "directives": [
+        "CMAT 2026 has 100 questions for 400 marks in 180 minutes across five 20-question sections: Quantitative Techniques and Data Interpretation, Logical Reasoning, Language Comprehension, General Awareness and Innovation and Entrepreneurship; every item has 4 options.",
+        "Each correct answer gives +4 and each wrong answer -1.",
+        "Innovation and Entrepreneurship items are scenario cases about startups, business models, product ideas and market entry; ask for the best evaluation or decision with all facts printed in the stem.",
+        "General Awareness covers current business, economy, international relations, sports, culture and social issues from the source; logical reasoning includes arrangements, puzzles, blood relations, syllogism and coding.",
+        "Keep data interpretation compact and printed inside the stem; language items include comprehension passages, grammar and vocabulary.",
+        "No multi-select or numeric-entry; never mention any external source."
+      ],
+      "paper": {
+        "questions": 100,
+        "marks": 400,
+        "duration_minutes": 180,
+        "negative_marking": "+4/-1",
+        "sections": [
+          "Quantitative Techniques and Data Interpretation 20",
+          "Logical Reasoning 20",
+          "Language Comprehension 20",
+          "General Awareness 20",
+          "Innovation and Entrepreneurship 20"
+        ],
+        "question_types": [
+          "quantitative aptitude MCQ",
+          "data interpretation",
+          "logical reasoning puzzle",
+          "language comprehension passage",
+          "general awareness MCQ",
+          "innovation case scenario",
+          "statement-based"
+        ],
+        "mode": "CMAT five-section 4-option single-best paper"
+      },
+      "question_styles": [
+        "From the printed table, which conclusion is supported?",
+        "A startup faces the printed market choice ... Which decision is best?",
+        "Which is the correct logical conclusion of the printed statements?"
+      ],
+      "notes": "CMAT 2026: 100Q/400M/180m, five sections of 20, +4/-1, 4-option single-best; includes innovation and entrepreneurship cases."
+    },
+    {
+      "id": "nmat",
+      "label": "NMAT",
+      "category": "management",
+      "level": "graduate",
+      "words_per_mcq": 125,
+      "options_count": 4,
+      "grounding": "S*",
+      "formats": {
+        "single_best": 0.45,
+        "data_interpretation": 0.15,
+        "logical_puzzle": 0.15,
+        "case_passage": 0.15,
+        "numerical_calculation": 0.1
+      },
+      "cognitive": {
+        "recall": 0.1,
+        "conceptual": 0.2,
+        "application": 0.35,
+        "analysis": 0.35
+      },
+      "difficulty": {
+        "easy": 0.15,
+        "medium": 0.45,
+        "hard": 0.4
+      },
+      "directives": [
+        "NMAT has 108 questions in 120 minutes across three adaptive sections: Language Skills 36 in 28 minutes, Quantitative Skills 36 in 52 minutes and Logical Reasoning 36 in 40 minutes; every item has 4 options and there is no negative marking.",
+        "Keep items fast and direct: language covers grammar, vocabulary, reading comprehension and para-jumbles; quantitative covers arithmetic, algebra, data interpretation and data sufficiency; logical reasoning covers series, puzzles, arrangements, deductions and critical reasoning.",
+        "Write concise stems with short reading passages, tables and conditions all printed inside the question; aim at 45-70 seconds per item.",
+        "Avoid very long multi-step cases and extreme options; all options must be parallel and one clearly best.",
+        "No multi-select or numeric-entry; never mention any external source or reference.",
+        "Explanations give the shortcut and concept check, not lengthy essays."
+      ],
+      "paper": {
+        "questions": 108,
+        "marks": 108,
+        "duration_minutes": 120,
+        "negative_marking": "none (scaled score 36-360)",
+        "sections": [
+          "Language Skills 36 questions in 28 minutes",
+          "Quantitative Skills 36 questions in 52 minutes",
+          "Logical Reasoning 36 questions in 40 minutes"
+        ],
+        "question_types": [
+          "quick MCQ",
+          "data interpretation",
+          "logical puzzle",
+          "reading comprehension",
+          "numerical calculation",
+          "data sufficiency"
+        ],
+        "mode": "NMAT adaptive three-section single-best paper"
+      },
+      "question_styles": [
+        "Choose the word closest in meaning to the printed word.",
+        "From the printed data, which statement is true?",
+        "Which conclusion follows from the printed statements?"
+      ],
+      "notes": "NMAT: 108Q/120m, LS 36/28 min, QS 36/52 min, LR 36/40 min, 4 options, no negative marking; adaptive, speed-oriented, scaled 36-360."
+    },
+    {
+      "id": "snap",
+      "label": "SNAP",
+      "category": "management",
+      "level": "graduate",
+      "words_per_mcq": 130,
+      "options_count": 4,
+      "grounding": "S*",
+      "formats": {
+        "single_best": 0.35,
+        "logical_puzzle": 0.15,
+        "data_interpretation": 0.2,
+        "numerical_calculation": 0.1,
+        "case_passage": 0.15,
+        "statement_based": 0.05
+      },
+      "cognitive": {
+        "recall": 0.1,
+        "conceptual": 0.2,
+        "application": 0.35,
+        "analysis": 0.35
+      },
+      "difficulty": {
+        "easy": 0.15,
+        "medium": 0.45,
+        "hard": 0.4
+      },
+      "directives": [
+        "SNAP 2026 has 60 questions in 60 minutes across four sections: General English 10, Analytical and Logical Reasoning 20, Quantitative, Data Interpretation and Data Sufficiency 20, and Ethics, Morality and Values 10; every item has 4 options.",
+        "Each correct answer gives +1 and each wrong answer -0.25.",
+        "Include 2-3 ethical dilemma scenarios involving business or personal decisions and ask for the most appropriate course of action from the printed facts.",
+        "Quant and DI are speed-oriented: arithmetic, data tables, data sufficiency and short calculations; reasoning covers puzzles, arrangements, series, analogies and logical deduction.",
+        "Keep every item 50-70 seconds long, all data in the stem; no multi-select or numeric-entry.",
+        "Never mention any external source or reference in learner-facing text."
+      ],
+      "paper": {
+        "questions": 60,
+        "marks": 60,
+        "duration_minutes": 60,
+        "negative_marking": "+1/-0.25",
+        "sections": [
+          "General English 10",
+          "Analytical and Logical Reasoning 20",
+          "Quantitative, Data Interpretation and Data Sufficiency 20",
+          "Ethics, Morality and Values 10"
+        ],
+        "question_types": [
+          "quick MCQ",
+          "logical puzzle",
+          "data interpretation",
+          "data sufficiency",
+          "numerical calculation",
+          "ethics dilemma case",
+          "statement-based"
+        ],
+        "mode": "SNAP sixty-question 4-option single-best paper"
+      },
+      "question_styles": [
+        "In the printed ethical situation, which action is most appropriate?",
+        "What is the value of the printed expression?",
+        "From the printed statements, which conclusion follows?"
+      ],
+      "notes": "SNAP 2026: 60Q/60m, GE 10, A-LR 20, Q-DI-DS 20, Ethics/Morality/Values 10; +1/-0.25; 4-option single-best; ethics scenarios are distinctive."
+    },
+    {
+      "id": "clat",
+      "label": "CLAT",
+      "category": "law",
+      "level": "school_11_12",
+      "words_per_mcq": 180,
+      "options_count": 4,
+      "grounding": "S*",
+      "formats": {
+        "case_passage": 0.45,
+        "single_best": 0.2,
+        "logical_puzzle": 0.1,
+        "statement_based": 0.07,
+        "data_interpretation": 0.08,
+        "numerical_calculation": 0.05,
+        "assertion_reason": 0.05
+      },
+      "cognitive": {
+        "recall": 0.1,
+        "conceptual": 0.2,
+        "application": 0.4,
+        "analysis": 0.3
+      },
+      "difficulty": {
+        "easy": 0.15,
+        "medium": 0.45,
+        "hard": 0.4
+      },
+      "directives": [
+        "CLAT 2026 has 120 questions for 120 marks in 120 minutes with +1 for correct and -0.25 for wrong; all questions are 4-option single-best MCQs.",
+        "The paper has five sections: English Language about 24, Current Affairs and General Knowledge about 28, Legal Reasoning about 30, Logical Reasoning about 26 and Quantitative Techniques about 12.",
+        "Most items are passage-based: print a 300-450 word passage or a legal principle plus fact situation inside the stem and ask an inference, application, author-view or principle-conclusion question.",
+        "Legal reasoning items state a Principle and Facts and ask which conclusion follows; use plausible legal distractors and never rely on unprinted statutes.",
+        "Quantitative items are short data sets or arithmetic; English items test comprehension and vocabulary in context; avoid pure recall.",
+        "Never mention any external source or reference; every passage and fact must be complete inside the stem."
+      ],
+      "paper": {
+        "questions": 120,
+        "marks": 120,
+        "duration_minutes": 120,
+        "negative_marking": "+1/-0.25",
+        "sections": [
+          "English Language about 24",
+          "Current Affairs and General Knowledge about 28",
+          "Legal Reasoning about 30",
+          "Logical Reasoning about 26",
+          "Quantitative Techniques about 12"
+        ],
+        "question_types": [
+          "reading comprehension passage set",
+          "legal principle and facts application",
+          "logical reasoning passage",
+          "current affairs passage MCQ",
+          "short quantitative data set",
+          "statement-based",
+          "assertion-reason"
+        ],
+        "mode": "CLAT passage-based 4-option single-best paper"
+      },
+      "question_styles": [
+        "Principle: ... Facts: ... Which conclusion follows?",
+        "The author would most likely agree that ...",
+        "From the printed passage, which inference is best supported?"
+      ],
+      "notes": "CLAT 2026: 120Q/120M/120m, +1/-0.25, 4-option single-best; five sections with passage-based English, current affairs, legal reasoning, logical reasoning and quant; legal items use Principle and Facts."
+    },
+    {
+      "id": "ailet",
+      "label": "AILET",
+      "category": "law",
+      "level": "school_11_12",
+      "words_per_mcq": 160,
+      "options_count": 4,
+      "grounding": "S*",
+      "formats": {
+        "case_passage": 0.25,
+        "single_best": 0.35,
+        "logical_puzzle": 0.2,
+        "statement_based": 0.1,
+        "assertion_reason": 0.05,
+        "data_interpretation": 0.05
+      },
+      "cognitive": {
+        "recall": 0.1,
+        "conceptual": 0.2,
+        "application": 0.35,
+        "analysis": 0.35
+      },
+      "difficulty": {
+        "easy": 0.15,
+        "medium": 0.45,
+        "hard": 0.4
+      },
+      "directives": [
+        "AILET 2026 has 150 questions for 150 marks in 120 minutes with +1 for correct and -0.25 for wrong; all items are 4-option single-best MCQs paced at about 48 seconds each.",
+        "Sections: English Language 50, Current Affairs and General Knowledge 30 and Logical Reasoning 70; there is no separate legal section, but legal principles may appear inside logical reasoning.",
+        "Most items are passage-based inference, assumption, conclusion, strengthen/weaken and legal-principle application; print the full passage or Principle and Facts inside the stem.",
+        "English covers reading comprehension, vocabulary, grammar and inference; current affairs covers recent national and international events from the source; logical reasoning includes series, puzzles, arrangements and critical reasoning.",
+        "No multi-select or numeric-entry; never mention any external source or reference.",
+        "Explanations give the inference or legal rule and why the nearest distractor fails."
+      ],
+      "paper": {
+        "questions": 150,
+        "marks": 150,
+        "duration_minutes": 120,
+        "negative_marking": "+1/-0.25",
+        "sections": [
+          "English Language 50",
+          "Current Affairs and General Knowledge 30",
+          "Logical Reasoning 70"
+        ],
+        "question_types": [
+          "reading comprehension passage",
+          "legal principle and facts inside reasoning",
+          "logical reasoning passage",
+          "logical puzzle",
+          "statement-based",
+          "assertion-reason",
+          "data interpretation",
+          "current affairs MCQ"
+        ],
+        "mode": "AILET 150-question 4-option single-best paper"
+      },
+      "question_styles": [
+        "Principle: ... Facts: ... Which conclusion follows?",
+        "Which assumption is necessary for the printed argument?",
+        "Which is the correct inference from the passage?"
+      ],
+      "notes": "AILET 2026: 150Q/150M/120m, +1/-0.25, 4-option single-best; English 50, CA and GK 30, Logical Reasoning 70; legal principles may appear inside reasoning."
+    },
+    {
+      "id": "uceed",
+      "label": "UCEED",
+      "category": "design",
+      "level": "school_11_12",
+      "words_per_mcq": 120,
+      "options_count": 4,
+      "grounding": "S",
+      "formats": {
+        "single_best": 0.5,
+        "logical_puzzle": 0.2,
+        "data_interpretation": 0.1,
+        "case_passage": 0.08,
+        "numerical_calculation": 0.07,
+        "match_list": 0.05
+      },
+      "cognitive": {
+        "recall": 0.1,
+        "conceptual": 0.2,
+        "application": 0.35,
+        "analysis": 0.35
+      },
+      "difficulty": {
+        "easy": 0.15,
+        "medium": 0.45,
+        "hard": 0.4
+      },
+      "directives": [
+        "UCEED 2026 has 300 marks in 3 hours: Part A is 200 marks in 2 hours with 14 NAT (4 marks, no negative), 15 MSQ multi-select (4 marks, partial marking, -1 if any wrong) and 28 SBA (3 marks, -0.71); Part B is 2 drawing questions for 100 marks in 1 hour.",
+        "Multi-select and numeric-entry capabilities are disabled here; emulate MSQ with statement-combination single-best 4-option items and NAT with 4-option numerical or short-answer items.",
+        "Part A tests visual and spatial reasoning, observation, design aptitude, pattern recognition, symmetry, folding nets, 3D views, counting and data interpretation; print every diagram description, matrix, net or pattern rule in words inside the stem so the question is self-contained.",
+        "Use clean 4-option single-best items with one correct option; no drawing tasks or image-dependent stems that refer to unseen figures.",
+        "Avoid rote general knowledge or formula recall; reasoning and visual observation dominate.",
+        "Never mention any external source or image; all facts and pattern rules must appear inside the stem."
+      ],
+      "paper": {
+        "questions": 57,
+        "marks": 300,
+        "duration_minutes": 180,
+        "negative_marking": "NAT 0; MSQ partial with -1 for any wrong; SBA -0.71",
+        "sections": [
+          "Part A: 14 NAT, 15 MSQ, 28 SBA in 2 hours (200 marks)",
+          "Part B: 2 drawing questions in 1 hour (100 marks)"
+        ],
+        "question_types": [
+          "visual and spatial reasoning",
+          "pattern or series recognition",
+          "folding net and 3D view",
+          "observation or counting",
+          "statement-based MSQ emulation",
+          "numeric-entry emulation",
+          "data interpretation"
+        ],
+        "mode": "UCEED Part A objective plus Part B drawing (drawing not generated)"
+      },
+      "question_styles": [
+        "Which 3D object results from folding the printed net description?",
+        "Which printed statements about the pattern are true?",
+        "Count the number of shapes meeting the printed condition."
+      ],
+      "notes": "UCEED 2026: 300M/3h; Part A 200M/2h has 14 NAT, 15 MSQ, 28 SBA; Part B 2 drawing questions/100M/1h; NAT and MSQ emulated as 4-option single-best because numeric-entry and multi-select are disabled; drawing not generated."
+    },
+    {
+      "id": "nata",
+      "label": "NATA",
+      "category": "design",
+      "level": "school_11_12",
+      "words_per_mcq": 120,
+      "options_count": 4,
+      "grounding": "S",
+      "formats": {
+        "single_best": 0.55,
+        "logical_puzzle": 0.15,
+        "data_interpretation": 0.1,
+        "case_passage": 0.1,
+        "numerical_calculation": 0.1
+      },
+      "cognitive": {
+        "recall": 0.15,
+        "conceptual": 0.2,
+        "application": 0.3,
+        "analysis": 0.35
+      },
+      "difficulty": {
+        "easy": 0.2,
+        "medium": 0.45,
+        "hard": 0.35
+      },
+      "directives": [
+        "NATA 2026 has 200 marks in 3 hours: Part A has 3 drawing questions for 80 marks in 90 minutes; Part B is an adaptive 50-question 120-mark section in 90 minutes with 42 single-best MCQs and 8 no-choice numeric-entry questions.",
+        "Numeric-entry capability is disabled here; render every no-choice numerical item as a 4-option single-best calculation question with close numeric distractors.",
+        "Part B covers mathematics, physics, chemistry, logical reasoning, general aptitude, architecture and design awareness; keep items around 1-1.5 minutes.",
+        "Use clean 4-option single-best items with architecture and design contexts, printed data and diagrams described in words; no image-dependent unseen figure.",
+        "Avoid rote trivia; reasoning, observation and quantitative aptitude dominate.",
+        "Never mention any external source or reference; drawing tasks are outside this MCQ build."
+      ],
+      "paper": {
+        "questions": 50,
+        "marks": 120,
+        "duration_minutes": 180,
+        "negative_marking": "none published for 2026; Part A 80 marks + Part B 120 marks",
+        "sections": [
+          "Part A: 3 drawing questions, 80 marks, 90 minutes (not generated)",
+          "Part B: adaptive 50 questions, 120 marks, 90 minutes: 42 SBA plus 8 numeric-entry rendered as 4-option MCQ"
+        ],
+        "question_types": [
+          "single-best MCQ",
+          "architectural or design awareness",
+          "logical reasoning or puzzle",
+          "quantitative aptitude",
+          "data interpretation",
+          "case scenario",
+          "numeric-entry emulation"
+        ],
+        "mode": "NATA Part A drawing plus Part B adaptive objective section"
+      },
+      "question_styles": [
+        "Which is the correct elevation or plan feature from the printed description?",
+        "Find the value of the printed expression.",
+        "Which option best explains the printed spatial arrangement?"
+      ],
+      "notes": "NATA 2026: 200M/3h; Part A 3 drawing questions/80M/90m; Part B adaptive 50 questions/120M/90m with 42 SBA and 8 NCQ numeric-entry; NCQ rendered as 4-option single-best because numeric entry is disabled."
+    },
+    {
+      "id": "nift",
+      "label": "NIFT Entrance",
+      "category": "design",
+      "level": "school_11_12",
+      "words_per_mcq": 120,
+      "options_count": 4,
+      "grounding": "S",
+      "formats": {
+        "single_best": 0.45,
+        "logical_puzzle": 0.12,
+        "case_passage": 0.13,
+        "data_interpretation": 0.1,
+        "numerical_calculation": 0.1,
+        "statement_based": 0.05,
+        "assertion_reason": 0.05
+      },
+      "cognitive": {
+        "recall": 0.2,
+        "conceptual": 0.25,
+        "application": 0.3,
+        "analysis": 0.25
+      },
+      "difficulty": {
+        "easy": 0.25,
+        "medium": 0.45,
+        "hard": 0.3
+      },
+      "directives": [
+        "NIFT B.Des General Aptitude Test has 100 questions for 100 marks in 120 minutes with +1 for correct and -0.25 for wrong: Communication and English 40, Quantitative 20, Analytical 15 and General Knowledge 25; all items have 4 options and one best answer.",
+        "NIFT B.FTech additionally has a 50-question 60-minute section: Quantitative 15, Analytical 15 and Case Study 20; keep case-study style compact and printed in the stem.",
+        "Communication and English covers grammar, vocabulary, error spotting, fill in the blank and reading comprehension; Quantitative covers basic arithmetic, percentages, ratios and data interpretation.",
+        "General Knowledge includes fashion, art, culture, design, current affairs and Indian heritage only from the supplied source; analytical items use series, patterns, visual/verbal reasoning and case sets.",
+        "The Creative Aptitude Test and Situation Test are drawing/design tasks and are outside this MCQ build; never mention any external source or image.",
+        "Explanations state the fact or reasoning step and why the closest distractor fails."
+      ],
+      "paper": {
+        "questions": 100,
+        "marks": 100,
+        "duration_minutes": 120,
+        "negative_marking": "+1/-0.25",
+        "sections": [
+          "B.Des GAT: Communication and English 40, Quantitative 20, Analytical 15, General Knowledge 25",
+          "B.FTech extra section: Quantitative 15, Analytical 15, Case Study 20 in 60 minutes"
+        ],
+        "question_types": [
+          "direct MCQ",
+          "English grammar, vocabulary and comprehension",
+          "analytical or visual reasoning puzzle",
+          "case study set",
+          "data interpretation",
+          "quantitative aptitude",
+          "statement-based",
+          "assertion-reason",
+          "fashion and design GK"
+        ],
+        "mode": "NIFT GAT objective paper (creative aptitude drawing outside scope)"
+      },
+      "question_styles": [
+        "Which fashion designer or Indian textile tradition is associated with the printed description?",
+        "Choose the correct error-free version of the printed sentence.",
+        "From the printed case, which conclusion is most appropriate?"
+      ],
+      "notes": "NIFT 2026 B.Des GAT: 100Q/100M/120m, +1/-0.25, 4 options; Communication and English 40, Quantitative 20, Analytical 15, GK 25; B.FTech adds 50Q/60m; creative drawing tests are not generated."
+    },
+    {
+      "id": "nid-dat",
+      "label": "NID DAT",
+      "category": "design",
+      "level": "school_11_12",
+      "words_per_mcq": 120,
+      "options_count": 4,
+      "grounding": "S",
+      "formats": {
+        "single_best": 0.5,
+        "logical_puzzle": 0.2,
+        "case_passage": 0.15,
+        "data_interpretation": 0.08,
+        "match_list": 0.07
+      },
+      "cognitive": {
+        "recall": 0.15,
+        "conceptual": 0.25,
+        "application": 0.3,
+        "analysis": 0.3
+      },
+      "difficulty": {
+        "easy": 0.2,
+        "medium": 0.45,
+        "hard": 0.35
+      },
+      "directives": [
+        "NID DAT B.Des 2026 prelims are creative drawing and design tasks with no MCQ or GAT section; historical and sample papers included visual/design aptitude MCQs, which is the only MCQ mode this build can author.",
+        "When MCQ practice is requested, write visual observation, design awareness, pattern, symmetry, colour, material, spatial and product analysis single-best items grounded in the source.",
+        "Never present drawing tasks as MCQs; keep 4 options with one best answer and print every visual rule, object and context in words inside the stem.",
+        "Use design-history, Indian craft, materials, sustainability and typography awareness items from the source; avoid rote fashion trivia.",
+        "Keep language concise and concrete; no unseen images or external references.",
+        "Explanations state the design principle or observation and why the closest distractor fails."
+      ],
+      "paper": {
+        "questions": 22,
+        "marks": 30,
+        "duration_minutes": 90,
+        "negative_marking": "none in available samples; 2026 prelims are creative drawing tasks with no MCQ section",
+        "sections": [
+          "2026 prelims: creative drawing and design tasks (not generated)",
+          "Historical/sample MCQ practice: visual and design aptitude objective items"
+        ],
+        "question_types": [
+          "visual observation or pattern MCQ",
+          "design principle or material item",
+          "spatial or form analysis",
+          "design awareness or craft item",
+          "match-list"
+        ],
+        "mode": "NID DAT MCQ practice mode only (official 2026 prelims are drawing tasks)"
+      },
+      "question_styles": [
+        "Which printed design principle best explains the described object?",
+        "Which material or technique is most appropriate for the printed product?",
+        "Which option completes the printed visual pattern?"
+      ],
+      "notes": "NID DAT B.Des 2026 prelims: 6 creative drawing tasks, 100 marks, 3 hours, no MCQ/GAT; historical sample had about 22 visual MCQs and 4 subjective tasks; MCQ generation is practice-only for visual/design aptitude."
+    },
+    {
+      "id": "tnpsc-prelims",
+      "label": "TNPSC Group I / II Prelims",
+      "category": "civil_services",
+      "level": "graduate",
+      "words_per_mcq": 170,
+      "options_count": 5,
+      "grounding": "S",
+      "formats": {
+        "single_best": 0.25,
+        "statement_based": 0.25,
+        "match_list": 0.22,
+        "assertion_reason": 0.15,
+        "sequence_order": 0.08,
+        "case_passage": 0.03,
+        "data_interpretation": 0.02
+      },
+      "cognitive": {
+        "recall": 0.3,
+        "conceptual": 0.3,
+        "application": 0.2,
+        "analysis": 0.2
+      },
+      "difficulty": {
+        "easy": 0.25,
+        "medium": 0.45,
+        "hard": 0.3
+      },
+      "directives": [
+        "TNPSC Group I and Group II Prelims each have 200 questions for 300 marks in 3 hours; every question has five choices A-D plus E answer not known; there is no penalty for wrong answers, but a 0.5 mark cut applies for a completely unshaded question.",
+        "Group I has 175 degree-standard General Studies plus 25 SSLC aptitude questions; Group II has 100 language questions (General Tamil or General English) plus 75 General Studies and 25 aptitude questions.",
+        "Give Tamil Nadu history, culture, movements, Thirukkural, administration and TN schemes about 25-30% of General Studies; make statement, match, assertion-reason and chronology about two thirds of the GS section.",
+        "Include SSLC aptitude: arithmetic, data interpretation, reasoning and puzzles; keep all five options meaningful with E as the standard not-known choice.",
+        "Prefer pairs, statements, match lists and chronological order over quick one-liners; identify pairs as correctly matched or not matched.",
+        "Never mention any source or external reference; print all dates, pairs and passage facts inside the stem."
+      ],
+      "paper": {
+        "questions": 200,
+        "marks": 300,
+        "duration_minutes": 180,
+        "negative_marking": "none for wrong answers; 0.5 mark cut for completely unshaded OMR bubble",
+        "sections": [
+          "Group I: 175 degree-standard General Studies plus 25 SSLC aptitude",
+          "Group II: 100 language (General Tamil or General English) plus 75 General Studies plus 25 aptitude"
+        ],
+        "question_types": [
+          "statement-based or incorrect pair",
+          "match the following",
+          "assertion-reason",
+          "chronological order",
+          "direct factual MCQ",
+          "Tamil Nadu history, culture and Thirukkural item",
+          "SSLC aptitude",
+          "data interpretation"
+        ],
+        "mode": "TNPSC Group I / Group II Prelims OMR paper with five choices A-E"
+      },
+      "question_styles": [
+        "Which of the following pairs is/are correctly matched? 1. ... 2. ...",
+        "Assertion (A): ... Reason (R): ... Which is correct?",
+        "Arrange the following events in chronological order ..."
+      ],
+      "notes": "TNPSC Group I 2025: 200Q/300M/3h (175 GS + 25 aptitude); Group II 2025: 200Q/300M/3h (100 language + 75 GS + 25 aptitude); options A-D plus E answer not known; no wrong penalty, 0.5 cut for blank OMR; TN unit about 25-30% of GS; match/statement/AR/chronology about two thirds."
+    },
+    {
+      "id": "ssc-mts-gd",
+      "label": "SSC MTS / GD Constable",
+      "category": "ssc",
+      "level": "school_10",
+      "words_per_mcq": 100,
+      "options_count": 4,
+      "grounding": "S",
+      "formats": {
+        "single_best": 0.55,
+        "numerical_calculation": 0.15,
+        "logical_puzzle": 0.1,
+        "fill_blank": 0.07,
+        "error_spotting": 0.05,
+        "data_interpretation": 0.05,
+        "statement_based": 0.03
+      },
+      "cognitive": {
+        "recall": 0.4,
+        "conceptual": 0.25,
+        "application": 0.25,
+        "analysis": 0.1
+      },
+      "difficulty": {
+        "easy": 0.4,
+        "medium": 0.45,
+        "hard": 0.15
+      },
+      "directives": [
+        "SSC MTS has 90 questions for 270 marks in two 45-minute sessions: Session 1 Mathematics 20 and Reasoning 20 with +3 and no negative; Session 2 General Awareness 25 and English 25 with +3 and -1. SSC GD has 80 questions for 160 marks in 60 minutes with -0.25 across Reasoning 20, GK/GA 20, Elementary Mathematics 20 and English/Hindi 20.",
+        "All are 4-option single-best matric-level questions: series, coding, analogy, odd-one-out, blood relations and direction; simplification, percentage, profit-loss, interest, ratio, average, time-work, speed and mensuration.",
+        "General Awareness covers static GK and current affairs one-liners from the source; English covers grammar, fillers, error spotting, synonyms/antonyms, idioms and short comprehension.",
+        "Keep stems direct and short with bilingual-exam simplicity; avoid advanced puzzles and high-level maths.",
+        "Use no 5-option or multi-select items; remember Session 2 negative marking and discourage blind guessing in explanations.",
+        "Never mention any source or external material in learner-facing text."
+      ],
+      "paper": {
+        "questions": 90,
+        "marks": 270,
+        "duration_minutes": 90,
+        "negative_marking": "MTS Session 1 none, Session 2 -1; GD -0.25",
+        "sections": [
+          "MTS Session 1: Mathematics 20 and Reasoning 20 in 45 minutes",
+          "MTS Session 2: General Awareness 25 and English 25 in 45 minutes",
+          "GD: Reasoning 20, GK/GA 20, Elementary Maths 20, English/Hindi 20 in 60 minutes"
+        ],
+        "question_types": [
+          "direct matric-level MCQ",
+          "reasoning series or coding",
+          "arithmetic calculation",
+          "fill in the blank",
+          "error spotting",
+          "data interpretation",
+          "statement-based",
+          "static GK or current affairs"
+        ],
+        "mode": "SSC MTS / GD Constable objective paper"
+      },
+      "question_styles": [
+        "The average of five numbers is 32; if one is removed, the average becomes 30. Find the removed number.",
+        "Choose the correctly spelt word ...",
+        "Which of the following is not a fundamental right?"
+      ],
+      "notes": "SSC MTS: 90Q/270M in two 45-min sessions, +3 with Session 2 -1; SSC GD: 80Q/160M/60m, -0.25; 4 options, matric-level direct items across Reasoning, Maths, GK/GA and English."
+    },
+    {
+      "id": "ssc-cpo-steno",
+      "label": "SSC CPO / Stenographer",
+      "category": "ssc",
+      "level": "graduate",
+      "words_per_mcq": 110,
+      "options_count": 4,
+      "grounding": "S",
+      "formats": {
+        "single_best": 0.48,
+        "numerical_calculation": 0.1,
+        "data_interpretation": 0.08,
+        "logical_puzzle": 0.08,
+        "fill_blank": 0.08,
+        "error_spotting": 0.08,
+        "case_passage": 0.06,
+        "statement_based": 0.04
+      },
+      "cognitive": {
+        "recall": 0.3,
+        "conceptual": 0.25,
+        "application": 0.3,
+        "analysis": 0.15
+      },
+      "difficulty": {
+        "easy": 0.3,
+        "medium": 0.45,
+        "hard": 0.25
+      },
+      "directives": [
+        "SSC CPO Paper I has 200 questions for 200 marks in 120 minutes with -0.25 in Reasoning 50, General Knowledge 50, Quantitative Aptitude 50 and English 50; Paper II is English 200 questions in 120 minutes. SSC Stenographer is 200 questions in 120 minutes with Reasoning 50, GA 50 and English 100.",
+        "English is the largest section for Stenographer and is heavy in CPO: reading comprehension, error spotting or improvement, fillers, idioms and one-word, spelling, synonym/antonym, para-jumbles and cloze.",
+        "Quantitative aptitude covers arithmetic, advanced maths and one data interpretation set; Reasoning covers series, coding, analogy, syllogism, blood relations, direction and puzzles.",
+        "General Knowledge is static plus current affairs; keep items direct and factual from the source.",
+        "All items are 4-option single-best; CPO Paper II is about 36 seconds per item, so keep stems short and unambiguous.",
+        "Never mention any source or external reference in learner-facing text."
+      ],
+      "paper": {
+        "questions": 200,
+        "marks": 200,
+        "duration_minutes": 120,
+        "negative_marking": "0.25 per wrong answer",
+        "sections": [
+          "CPO Paper I: Reasoning 50, General Knowledge 50, Quantitative Aptitude 50, English 50",
+          "Stenographer: Reasoning 50, General Awareness 50, English 100"
+        ],
+        "question_types": [
+          "reasoning series, coding or puzzle",
+          "arithmetic and advanced maths",
+          "data interpretation",
+          "reading comprehension",
+          "fill in the blank",
+          "error spotting or improvement",
+          "cloze test",
+          "general awareness factual MCQ",
+          "statement-based"
+        ],
+        "mode": "SSC CPO / Stenographer computer-based paper"
+      },
+      "question_styles": [
+        "Select the segment of the printed sentence that contains an error.",
+        "Choose the word most nearly opposite in meaning to the printed word.",
+        "A sum becomes double in 8 years at simple interest; find the rate."
+      ],
+      "notes": "SSC CPO Paper I: 200Q/200M/120m, -0.25, four 50-question sections; Stenographer: 200Q/200M/120m with English 100; 4-option single-best, English-heavy, CPO Paper II 200 English questions."
+    },
+    {
+      "id": "ssc-je",
+      "label": "SSC Junior Engineer",
+      "category": "ssc",
+      "level": "diploma",
+      "words_per_mcq": 120,
+      "options_count": 4,
+      "grounding": "S+",
+      "formats": {
+        "single_best": 0.65,
+        "numerical_calculation": 0.15,
+        "logical_puzzle": 0.06,
+        "data_interpretation": 0.05,
+        "statement_based": 0.04,
+        "match_list": 0.03,
+        "sequence_order": 0.02
+      },
+      "cognitive": {
+        "recall": 0.25,
+        "conceptual": 0.3,
+        "application": 0.25,
+        "analysis": 0.2
+      },
+      "difficulty": {
+        "easy": 0.25,
+        "medium": 0.45,
+        "hard": 0.3
+      },
+      "directives": [
+        "SSC JE Paper I has 200 questions for 200 marks in 120 minutes with +1/-0.25: Reasoning 50, General Awareness 50 and General Engineering 100 (civil, mechanical or electrical). Paper II has 100 technical questions for 300 marks in 120 minutes with +3/-1.",
+        "Technical questions are conceptual and numerical engineering items: units, formulae, diagrams described in words, material properties, circuits, mechanics, surveying and standard definitions.",
+        "Reasoning covers verbal and non-verbal series, coding, analogy, syllogism and figure-based questions; General Awareness covers static and current GK.",
+        "Keep technical stems concise and accurate at diploma level; print all data, assumptions, units and figure descriptions inside the stem.",
+        "Use 4 options only; no multi-select or numeric entry. Technical accuracy matters more than trick wording.",
+        "Never mention any source or external reference; explanations show the formula or concept and why distractors fail."
+      ],
+      "paper": {
+        "questions": 200,
+        "marks": 200,
+        "duration_minutes": 120,
+        "negative_marking": "0.25 in Paper I; +3/-1 in Paper II",
+        "sections": [
+          "Paper I: Reasoning 50, General Awareness 50, General Engineering 100",
+          "Paper II: Technical 100 questions in 120 minutes"
+        ],
+        "question_types": [
+          "engineering concept or numerical MCQ",
+          "units, formula or diagram description item",
+          "verbal or non-verbal reasoning",
+          "general awareness factual MCQ",
+          "statement-based",
+          "match-list",
+          "sequence-order"
+        ],
+        "mode": "SSC JE Paper I and Paper II technical objective paper"
+      },
+      "question_styles": [
+        "A simply supported beam of span L carries UDL w; its maximum bending moment is ...",
+        "The SI unit of the printed quantity is ...",
+        "Choose the correctly matched pair of equipment and function."
+      ],
+      "notes": "SSC JE Paper I: 200Q/200M/120m, +1/-0.25, Reasoning 50, GA 50, General Engineering 100; Paper II: 100Q/300M/120m technical +3/-1; 4-option single-best, diploma engineering accuracy."
+    },
+    {
+      "id": "banking-specialist",
+      "label": "Banking Specialist / Insurance / Regulator",
+      "category": "banking",
+      "level": "graduate",
+      "words_per_mcq": 110,
+      "options_count": 5,
+      "grounding": "S+",
+      "formats": {
+        "single_best": 0.42,
+        "statement_based": 0.2,
+        "case_passage": 0.12,
+        "data_interpretation": 0.1,
+        "logical_puzzle": 0.08,
+        "numerical_calculation": 0.05,
+        "exception_negative": 0.03
+      },
+      "cognitive": {
+        "recall": 0.25,
+        "conceptual": 0.25,
+        "application": 0.3,
+        "analysis": 0.2
+      },
+      "difficulty": {
+        "easy": 0.2,
+        "medium": 0.45,
+        "hard": 0.35
+      },
+      "directives": [
+        "Banking specialist, insurance and regulator prelims (IBPS SO, LIC AAO, NICL AO, SEBI Grade A) mostly use 5 options A-E with sectional timing; IBPS SO has 150Q/125M/120m and -0.25; LIC AAO generalist prelims has no negative; NICL AO has 100Q/100M/60m with -0.25; SEBI has two 100-mark papers in 60 and 40 minutes.",
+        "Every item must have exactly 5 options; combine domain professional knowledge with English, Reasoning, Quantitative Aptitude, General Awareness and insurance or financial-market awareness.",
+        "Domain questions test regulatory, insurance, banking, finance, accounting and IT or specialist subject concepts from the source; use NOT or EXCEPT items where the rule is explicit.",
+        "Quant and Reasoning include data interpretation, puzzles, series, coding, syllogism and caselets; English covers comprehension, error spotting, fillers and vocabulary.",
+        "Keep stems 60-90 seconds per item; use plausible non-compliant distractors and exact terms; never mention any external source.",
+        "Explanations name the rule or calculation and why the tempting option fails."
+      ],
+      "paper": {
+        "questions": 150,
+        "marks": 125,
+        "duration_minutes": 120,
+        "negative_marking": "0.25 in IBPS SO, NICL AO and SEBI; none in LIC AAO generalist prelims",
+        "sections": [
+          "IBPS SO Prelims: English 50/25, Reasoning 50/50, General Awareness or Professional Knowledge 50/50",
+          "LIC AAO Prelims: Reasoning 35, Quant 35, English 30",
+          "SEBI Grade A: Paper 1 General 100 marks/60 min, Paper 2 stream 100 marks/40 min"
+        ],
+        "question_types": [
+          "5-option domain MCQ",
+          "banking or insurance awareness",
+          "statement-based",
+          "assertion-reason",
+          "exception or NOT item",
+          "case-based professional scenario",
+          "data interpretation",
+          "logical puzzle or seating",
+          "numerical calculation"
+        ],
+        "mode": "Banking specialist / insurance / regulator five-option objective paper"
+      },
+      "question_styles": [
+        "Which of the following is NOT a function of the RBI?",
+        "Consider the printed statements about the insurance regulator ... Which are correct?",
+        "From the printed data, what is the ratio ...?"
+      ],
+      "notes": "IBPS SO Prelims: 150Q/125M/120m, -0.25, 5 options; LIC AAO generalist prelims: 100Q/70M/60m, no negative; NICL AO: 100Q/100M/60m, -0.25; SEBI Grade A: two 100-mark papers, 60 and 40 minutes; domain and financial awareness items are central."
+    },
+    {
+      "id": "rbi-grade-b",
+      "label": "RBI Grade B",
+      "category": "banking",
+      "level": "graduate",
+      "words_per_mcq": 120,
+      "options_count": 5,
+      "grounding": "S+",
+      "formats": {
+        "single_best": 0.4,
+        "statement_based": 0.23,
+        "case_passage": 0.12,
+        "data_interpretation": 0.1,
+        "logical_puzzle": 0.08,
+        "numerical_calculation": 0.07
+      },
+      "cognitive": {
+        "recall": 0.2,
+        "conceptual": 0.25,
+        "application": 0.3,
+        "analysis": 0.25
+      },
+      "difficulty": {
+        "easy": 0.15,
+        "medium": 0.45,
+        "hard": 0.4
+      },
+      "directives": [
+        "RBI Grade B Phase 1 has 200 questions for 200 marks in 120 minutes with 5 options and -0.25: General Awareness 80 in 25 minutes, English 30 in 25 minutes, Quantitative Aptitude 30 in 25 minutes and Reasoning 60 in 45 minutes.",
+        "General Awareness tests economy, banking, current affairs and static knowledge; include statement-based and data-based economy items from the source.",
+        "Reasoning has puzzles, inequality, syllogism, coding, blood relations and input-output; quantitative has data interpretation and arithmetic; English has comprehension, cloze, error spotting and para-jumbles.",
+        "All items must have exactly 5 options; keep economy and finance current-affairs items factual and dated from the source.",
+        "Phase 2 is descriptive plus objective ESI and General Finance; write objective items that connect concepts to policy, regulation and management.",
+        "Never mention any source or external reference in learner-facing text."
+      ],
+      "paper": {
+        "questions": 200,
+        "marks": 200,
+        "duration_minutes": 120,
+        "negative_marking": "0.25 per wrong answer",
+        "sections": [
+          "General Awareness 80 questions in 25 minutes",
+          "English 30 in 25 minutes",
+          "Quantitative Aptitude 30 in 25 minutes",
+          "Reasoning 60 in 45 minutes",
+          "Phase 2 objective ESI and General Finance plus descriptive English"
+        ],
+        "question_types": [
+          "5-option economy or banking MCQ",
+          "statement-based economy item",
+          "data interpretation",
+          "logical puzzle or input-output",
+          "numerical calculation",
+          "case-based policy scenario",
+          "assertion-reason",
+          "English comprehension or error spotting"
+        ],
+        "mode": "RBI Grade B Phase 1 five-option paper (Phase 2 objective plus descriptive)"
+      },
+      "question_styles": [
+        "Consider the printed statements about the Monetary Policy Committee ... Which is/are correct?",
+        "From the printed table, what is the growth rate ...?",
+        "Eight persons are seated ... Who sits opposite X?"
+      ],
+      "notes": "RBI Grade B Phase 1: 200Q/200M/120m, 5 options, -0.25; GA 80/25 min, English 30/25, Quant 30/25, Reasoning 60/45; economy and finance GA central; Phase 2 has objective ESI and General Finance plus descriptive parts."
+    },
+    {
+      "id": "nabard-grade-a",
+      "label": "NABARD Grade A",
+      "category": "banking",
+      "level": "graduate",
+      "words_per_mcq": 120,
+      "options_count": 5,
+      "grounding": "S+",
+      "formats": {
+        "single_best": 0.42,
+        "statement_based": 0.2,
+        "case_passage": 0.15,
+        "data_interpretation": 0.08,
+        "logical_puzzle": 0.08,
+        "numerical_calculation": 0.07
+      },
+      "cognitive": {
+        "recall": 0.2,
+        "conceptual": 0.25,
+        "application": 0.3,
+        "analysis": 0.25
+      },
+      "difficulty": {
+        "easy": 0.15,
+        "medium": 0.45,
+        "hard": 0.4
+      },
+      "directives": [
+        "NABARD Grade A Prelims has 200 questions for 200 marks in 120 minutes with 5 options and -0.25: qualifying sections Reasoning 20, English 30, Computer 20, Quantitative 20 and Decision Making 10; merit sections General Awareness 20, Economic and Social Issues 40 and Agriculture and Rural Development 40.",
+        "Every item must have exactly 5 options; ESI and ARD carry the merit weight and are about rural development, agriculture, horticulture, animal husbandry, rural infrastructure, financial inclusion and government schemes.",
+        "Write statement-based and current-scheme items from the source; decision-making items are short caselets with the most appropriate action.",
+        "Keep quant, reasoning, English and computer at the qualifying-section speed level; include data interpretation and computer awareness.",
+        "Use plausible rural-policy distractors and exact scheme names; never mention any external source.",
+        "Explanations name the scheme, rule or calculation and why the strongest distractor fails."
+      ],
+      "paper": {
+        "questions": 200,
+        "marks": 200,
+        "duration_minutes": 120,
+        "negative_marking": "0.25 per wrong answer",
+        "sections": [
+          "Qualifying: Reasoning 20, English 30, Computer 20, Quantitative 20, Decision Making 10",
+          "Merit: General Awareness 20, Economic and Social Issues 40, Agriculture and Rural Development 40"
+        ],
+        "question_types": [
+          "5-option rural ESI or ARD MCQ",
+          "government scheme statement item",
+          "decision-making caselet",
+          "data interpretation",
+          "logical puzzle or seating",
+          "numerical calculation",
+          "assertion-reason",
+          "English comprehension or grammar"
+        ],
+        "mode": "NABARD Grade A Prelims five-option paper (Mains objective plus descriptive)"
+      },
+      "question_styles": [
+        "Consider the printed statements about PM-KISAN ... Which are correct?",
+        "A rural branch faces the printed situation ... What is the most appropriate action?",
+        "From the printed table, what is the share of ...?"
+      ],
+      "notes": "NABARD Grade A Prelims: 200Q/200M/120m, 5 options, -0.25; qualifying Reasoning 20, English 30, Computer 20, Quant 20, Decision Making 10; merit GA 20, ESI 40, ARD 40; rural ESI and agriculture focus."
+    },
+    {
+      "id": "rrb-group-d",
+      "label": "RRB Group D",
+      "category": "railways",
+      "level": "school_10",
+      "words_per_mcq": 100,
+      "options_count": 4,
+      "grounding": "S",
+      "formats": {
+        "single_best": 0.6,
+        "numerical_calculation": 0.15,
+        "logical_puzzle": 0.12,
+        "data_interpretation": 0.05,
+        "fill_blank": 0.04,
+        "statement_based": 0.04
+      },
+      "cognitive": {
+        "recall": 0.4,
+        "conceptual": 0.25,
+        "application": 0.25,
+        "analysis": 0.1
+      },
+      "difficulty": {
+        "easy": 0.4,
+        "medium": 0.45,
+        "hard": 0.15
+      },
+      "directives": [
+        "RRB Group D has 100 questions for 100 marks in 90 minutes with 4 options and -1/3 negative marking: Mathematics 25, Reasoning 30, General Science 25 and General Awareness and Current Affairs 20.",
+        "Keep all items at matric or NCERT Class 10 level: direct science and general awareness, arithmetic and simplification, standard verbal and non-verbal reasoning.",
+        "General Science covers physics, chemistry and biology basics from the source; General Awareness covers current affairs, static GK, history, polity, geography and economy in one-liners.",
+        "Mathematics covers arithmetic, percentages, ratio, average, time-work, speed, interest, mensuration and simple data; Reasoning covers series, coding, analogy, odd-one-out, blood relation, direction, syllogism and Venn.",
+        "Use 4 options only; avoid advanced puzzles and high-level calculations.",
+        "Never mention any source or external reference in learner-facing text."
+      ],
+      "paper": {
+        "questions": 100,
+        "marks": 100,
+        "duration_minutes": 90,
+        "negative_marking": "-1/3 per wrong answer",
+        "sections": [
+          "Mathematics 25",
+          "Reasoning 30",
+          "General Science 25",
+          "General Awareness and Current Affairs 20"
+        ],
+        "question_types": [
+          "direct factual MCQ",
+          "arithmetic calculation",
+          "logical reasoning",
+          "data interpretation",
+          "fill in the blank",
+          "statement-based",
+          "NCERT Class 10 science item"
+        ],
+        "mode": "RRB Group D four-option paper"
+      },
+      "question_styles": [
+        "The SI unit of pressure is ...",
+        "Find the average of the first 20 natural numbers.",
+        "Which of the following is a scalar quantity?"
+      ],
+      "notes": "RRB Group D: 100Q/100M/90m, 4 options, -1/3; Mathematics 25, Reasoning 30, General Science 25, GA and Current Affairs 20; NCERT Class 10 level."
+    },
+    {
+      "id": "rrb-technical",
+      "label": "RRB ALP / JE / Technician",
+      "category": "railways",
+      "level": "diploma",
+      "words_per_mcq": 120,
+      "options_count": 4,
+      "grounding": "S+",
+      "formats": {
+        "single_best": 0.55,
+        "numerical_calculation": 0.15,
+        "logical_puzzle": 0.1,
+        "data_interpretation": 0.05,
+        "statement_based": 0.05,
+        "match_list": 0.05,
+        "sequence_order": 0.05
+      },
+      "cognitive": {
+        "recall": 0.25,
+        "conceptual": 0.3,
+        "application": 0.25,
+        "analysis": 0.2
+      },
+      "difficulty": {
+        "easy": 0.25,
+        "medium": 0.45,
+        "hard": 0.3
+      },
+      "directives": [
+        "RRB ALP CBT1 has 75 questions for 75 marks in 60 minutes with Mathematics, Reasoning and General Science and -1/3 (current 2026 pattern dropped GA); ALP CBT2 has Part A 100 questions in 90 minutes and Part B trade 75 questions in 60 minutes. RRB JE CBT1 has 100Q/100M/90m with Mathematics 30, Reasoning 25, GA 15, General Science 30; CBT2 has 150Q/150M/120m with Technical 100, Physics and Chemistry 15, Computers 10, Environment 10 and GA 15. Technician papers test Mathematics, Reasoning, General Science, Computers and Basic Science and Engineering.",
+        "All items are 4-option single-best with -1/3 negative marking; keep the technical core at diploma level with units, formulae, diagram descriptions and standard concepts.",
+        "General Science covers Class 10 physics, chemistry and biology; Basic Science and Engineering covers workshop, tools, units, electricity, environment and safety.",
+        "Mathematics and Reasoning are matric-level arithmetic, series, coding, analogy, arrangements and data interpretation; some papers use 25/25/40/10 splits, so follow the exam blueprint.",
+        "Print all values, assumptions, units and diagram details inside the stem; no multi-select or numeric-entry.",
+        "Never mention any source or external reference; explanations show the formula or concept check."
+      ],
+      "paper": {
+        "questions": 100,
+        "marks": 100,
+        "duration_minutes": 90,
+        "negative_marking": "-1/3 per wrong answer",
+        "sections": [
+          "ALP CBT1: Mathematics, Reasoning, General Science (75Q/75M/60m)",
+          "JE CBT1: Math 30, Reasoning 25, GA 15, GS 30; CBT2: Technical 100, Physics/Chemistry 15, Computers 10, Environment 10, GA 15",
+          "Technician: Math 25, Reasoning 25, GS 40, GA 10 (group-dependent)"
+        ],
+        "question_types": [
+          "technical engineering MCQ",
+          "diploma-level numerical calculation",
+          "physical science item",
+          "logical puzzle or reasoning",
+          "data interpretation",
+          "statement-based",
+          "match-list",
+          "sequence-order"
+        ],
+        "mode": "RRB ALP / JE / Technician technical four-option paper"
+      },
+      "question_styles": [
+        "The focal length of a convex lens is 20 cm; an object is 30 cm away. Find the image distance.",
+        "Which of the following is the correct unit for the printed quantity?",
+        "Which printed pair of tool and use is correctly matched?"
+      ],
+      "notes": "RRB ALP CBT1 2026: 75Q/75M/60m (Math, Reasoning, General Science, no GA); JE CBT1 100Q/100M/90m and CBT2 150Q/150M/120m with Technical 100; Technician 100Q/100M/90m; 4 options, -1/3; diploma-level technical accuracy."
+    },
+    {
+      "id": "afcat",
+      "label": "AFCAT",
+      "category": "defence",
+      "level": "graduate",
+      "words_per_mcq": 105,
+      "options_count": 4,
+      "grounding": "S",
+      "formats": {
+        "single_best": 0.5,
+        "logical_puzzle": 0.15,
+        "numerical_calculation": 0.12,
+        "data_interpretation": 0.05,
+        "fill_blank": 0.05,
+        "error_spotting": 0.05,
+        "case_passage": 0.05,
+        "statement_based": 0.03
+      },
+      "cognitive": {
+        "recall": 0.3,
+        "conceptual": 0.25,
+        "application": 0.25,
+        "analysis": 0.2
+      },
+      "difficulty": {
+        "easy": 0.3,
+        "medium": 0.45,
+        "hard": 0.25
+      },
+      "directives": [
+        "AFCAT has 100 questions for 300 marks in 120 minutes with 4 options, +3 for correct and -1 for wrong; typical split is General Awareness 20, English 30, Numerical Ability 15 and Reasoning and Military Aptitude 35. EKT is a separate 50-question, 150-mark, 45-minute technical paper.",
+        "English covers reading comprehension, error spotting, sentence completion, synonyms/antonyms, cloze, idioms, analogy, para-jumbles and one-word substitution.",
+        "Reasoning and Military Aptitude includes verbal and non-verbal reasoning, spatial and embedded figures, pattern series, analogy, coding and military aptitude scenarios; describe every figure or pattern in words inside the stem.",
+        "General Awareness covers history, geography, sports, organisations, culture, polity, economy, science, defence and current affairs; Numerical Ability covers arithmetic, percentages, profit-loss, time-work, speed, interest, ratio, area, probability and series.",
+        "Keep items at about 72 seconds with 4 options and one best answer; no multi-select or numeric-entry.",
+        "Never mention any source or external reference in learner-facing text."
+      ],
+      "paper": {
+        "questions": 100,
+        "marks": 300,
+        "duration_minutes": 120,
+        "negative_marking": "+3/-1",
+        "sections": [
+          "General Awareness 20",
+          "English 30",
+          "Numerical Ability 15",
+          "Reasoning and Military Aptitude 35",
+          "EKT technical 50Q/150M/45m for technical branches"
+        ],
+        "question_types": [
+          "direct factual MCQ",
+          "English comprehension or grammar",
+          "arithmetic calculation",
+          "reasoning puzzle or series",
+          "spatial or military aptitude item",
+          "fill in the blank",
+          "error spotting",
+          "case scenario",
+          "statement-based"
+        ],
+        "mode": "AFCAT four-option paper"
+      },
+      "question_styles": [
+        "Choose the word nearest in meaning to candid: (A) secretive (B) frank (C) hostile (D) formal.",
+        "A shopkeeper marks an article 40% above cost ... Find the profit percentage.",
+        "Which figure completes the printed pattern?"
+      ],
+      "notes": "AFCAT: 100Q/300M/120m, 4 options, +3/-1; GA 20, English 30, Numerical 15, Reasoning and Military Aptitude 35; EKT 50Q/150M/45m; English and spatial reasoning are prominent."
+    },
+    {
+      "id": "capf-ac",
+      "label": "CAPF Assistant Commandant",
+      "category": "defence",
+      "level": "graduate",
+      "words_per_mcq": 105,
+      "options_count": 4,
+      "grounding": "S",
+      "formats": {
+        "single_best": 0.45,
+        "statement_based": 0.25,
+        "match_list": 0.07,
+        "sequence_order": 0.06,
+        "assertion_reason": 0.07,
+        "exception_negative": 0.05,
+        "logical_puzzle": 0.05
+      },
+      "cognitive": {
+        "recall": 0.3,
+        "conceptual": 0.25,
+        "application": 0.25,
+        "analysis": 0.2
+      },
+      "difficulty": {
+        "easy": 0.25,
+        "medium": 0.45,
+        "hard": 0.3
+      },
+      "directives": [
+        "CAPF Assistant Commandant Paper I has 125 questions for 250 marks in 120 minutes with 4 options, +2 for correct and -0.66 for wrong; it combines General Studies with General Ability and Intelligence. Paper II is descriptive only.",
+        "Use UPSC-style statement sets, occasional assertion-reason, match lists and exception items; make current affairs and Indian polity heavy alongside history, geography, economy, science and general ability.",
+        "General Ability and Intelligence includes reasoning, quantitative aptitude, comprehension and data interpretation printed inside the stem.",
+        "Keep items objective with one clearly best answer and 4 options; negative marking applies.",
+        "Do not generate descriptive essays or letter-writing items; never mention any source or external reference.",
+        "Explanations verdict the statements or calculation and why tempting options fail."
+      ],
+      "paper": {
+        "questions": 125,
+        "marks": 250,
+        "duration_minutes": 120,
+        "negative_marking": "+2/-0.66",
+        "sections": [
+          "Paper I: General Studies and General Ability and Intelligence 125Q/250M/120m",
+          "Paper II: descriptive 200 marks/180 minutes (not generated)"
+        ],
+        "question_types": [
+          "statement-based MCQ",
+          "assertion-reason",
+          "match-list",
+          "chronology",
+          "direct factual MCQ",
+          "exception or NOT item",
+          "general ability reasoning or numerical",
+          "current affairs"
+        ],
+        "mode": "CAPF AC Paper I objective paper (descriptive Paper II outside scope)"
+      },
+      "question_styles": [
+        "With reference to the Indian Constitution, consider the printed statements ... Which is/are correct?",
+        "Which of the printed pairs is correctly matched?",
+        "From the printed data, which conclusion follows?"
+      ],
+      "notes": "CAPF AC Paper I: 125Q/250M/120m, 4 options, +2/-0.66; General Studies plus General Ability and Intelligence; UPSC statement style, current affairs and polity heavy; Paper II descriptive only."
+    },
+    {
+      "id": "territorial-army",
+      "label": "Territorial Army",
+      "category": "defence",
+      "level": "graduate",
+      "words_per_mcq": 105,
+      "options_count": 4,
+      "grounding": "S",
+      "formats": {
+        "single_best": 0.5,
+        "numerical_calculation": 0.15,
+        "logical_puzzle": 0.12,
+        "fill_blank": 0.06,
+        "error_spotting": 0.05,
+        "statement_based": 0.07,
+        "data_interpretation": 0.05
+      },
+      "cognitive": {
+        "recall": 0.35,
+        "conceptual": 0.25,
+        "application": 0.25,
+        "analysis": 0.15
+      },
+      "difficulty": {
+        "easy": 0.3,
+        "medium": 0.45,
+        "hard": 0.25
+      },
+      "directives": [
+        "Territorial Army has 100 questions for 100 marks in 120 minutes with 4 options and -0.33 negative marking, split into four 25-question parts: Reasoning, Elementary Mathematics, General Knowledge and English.",
+        "Reasoning covers series, coding, statement and assumption, blood relations, direction, syllogism and simple puzzles; Elementary Mathematics is matric-level arithmetic, algebra, geometry, mensuration and data interpretation.",
+        "General Knowledge is graduate-level history, geography, polity, economy, science and current affairs; English covers grammar, vocabulary, comprehension, error spotting and fill in the blank.",
+        "Keep items 4-option single-best and fast, with all data and conditions printed inside the stem.",
+        "No multi-select or numeric-entry; never mention any source or external reference.",
+        "Explanations give the fact or calculation and why the closest distractor fails."
+      ],
+      "paper": {
+        "questions": 100,
+        "marks": 100,
+        "duration_minutes": 120,
+        "negative_marking": "-0.33 per wrong answer",
+        "sections": [
+          "Part I: Reasoning 25",
+          "Part II: Elementary Mathematics 25",
+          "Part III: General Knowledge 25",
+          "Part IV: English 25"
+        ],
+        "question_types": [
+          "reasoning series or puzzle",
+          "matric mathematics calculation",
+          "general knowledge factual MCQ",
+          "English grammar or vocabulary",
+          "fill in the blank",
+          "error spotting",
+          "statement-based",
+          "data interpretation"
+        ],
+        "mode": "Territorial Army four-part objective paper"
+      },
+      "question_styles": [
+        "If in a certain code MADRAS is written as ... what is the code of ...?",
+        "Find the value of the printed expression.",
+        "Choose the grammatically correct sentence ..."
+      ],
+      "notes": "Territorial Army: 100Q/100M/120m, 4 options, -0.33; four 25-question parts: Reasoning, Elementary Mathematics, General Knowledge and English; graduate GK with matric maths."
+    },
+    {
+      "id": "defence-entry",
+      "label": "Coast Guard / Agniveer",
+      "category": "defence",
+      "level": "school_12",
+      "words_per_mcq": 100,
+      "options_count": 4,
+      "grounding": "S",
+      "formats": {
+        "single_best": 0.55,
+        "numerical_calculation": 0.15,
+        "logical_puzzle": 0.12,
+        "fill_blank": 0.05,
+        "data_interpretation": 0.05,
+        "statement_based": 0.04,
+        "case_passage": 0.04
+      },
+      "cognitive": {
+        "recall": 0.35,
+        "conceptual": 0.25,
+        "application": 0.25,
+        "analysis": 0.15
+      },
+      "difficulty": {
+        "easy": 0.35,
+        "medium": 0.45,
+        "hard": 0.2
+      },
+      "directives": [
+        "Coast Guard CGCAT AC has 100 questions for 400 marks in 120 minutes with 4 options and +4/-1, around 25 each in English, Reasoning, Quantitative Aptitude and General Awareness. Coast Guard Navik GD has 110 questions in 75 minutes with no negative; Agniveer GD has 50 questions/100 marks/60 minutes with GK 15, General Science 15, Maths 15 and Reasoning 5 at +2/-0.5; technical and clerk variants have 100 questions/200 marks/120 minutes.",
+        "Keep items at Class 10-12 NCERT level with speed: direct science and general awareness, arithmetic and simplification, standard verbal and non-verbal reasoning, English grammar and vocabulary.",
+        "General Awareness covers defence, current affairs, static GK, history, geography, polity, economy and science from the source.",
+        "All items are 4-option single-best; no multi-select or numeric entry.",
+        "Use clean factual keys and plausible near-miss distractors; print all data and figure descriptions inside the stem.",
+        "Never mention any source or external reference in learner-facing text."
+      ],
+      "paper": {
+        "questions": 100,
+        "marks": 400,
+        "duration_minutes": 120,
+        "negative_marking": "CGCAT +4/-1; Navik GD none; Agniveer GD +2/-0.5",
+        "sections": [
+          "CGCAT AC: English, Reasoning, Quantitative Aptitude, General Awareness about 25 each",
+          "Navik GD: Section I 60Q/45m (Class 10 maths/science/English/GK), Section II 50Q/30m (Class 12 maths 25 + physics 25)",
+          "Agniveer GD: GK 15, General Science 15, Maths 15, Reasoning 5 in 60 minutes"
+        ],
+        "question_types": [
+          "direct factual MCQ",
+          "NCERT science item",
+          "arithmetic calculation",
+          "reasoning puzzle or series",
+          "fill in the blank",
+          "data interpretation",
+          "current affairs or defence item",
+          "English grammar",
+          "case scenario"
+        ],
+        "mode": "Coast Guard / Agniveer four-option recruitment paper"
+      },
+      "question_styles": [
+        "The SI unit of pressure is ...",
+        "Find the average of the first 20 natural numbers.",
+        "Which of the following is a scalar quantity?"
+      ],
+      "notes": "CGCAT AC: 100Q/400M/120m, +4/-1; Navik GD: 110Q/75m, no negative; Agniveer GD: 50Q/100M/60m, +2/-0.5; 4-option single-best at Class 10-12 NCERT level with speed."
+    },
+    {
+      "id": "police-constable",
+      "label": "State Police Constable",
+      "category": "defence",
+      "level": "school_12",
+      "words_per_mcq": 105,
+      "options_count": 4,
+      "grounding": "S",
+      "formats": {
+        "single_best": 0.5,
+        "numerical_calculation": 0.15,
+        "logical_puzzle": 0.14,
+        "fill_blank": 0.06,
+        "error_spotting": 0.05,
+        "statement_based": 0.05,
+        "data_interpretation": 0.05
+      },
+      "cognitive": {
+        "recall": 0.35,
+        "conceptual": 0.25,
+        "application": 0.25,
+        "analysis": 0.15
+      },
+      "difficulty": {
+        "easy": 0.35,
+        "medium": 0.45,
+        "hard": 0.2
+      },
+      "directives": [
+        "State police constable papers use 4 options and matric-level questions; the UP Police example has 150 questions for 300 marks in 120 minutes with +2, General Knowledge 38, General Hindi 37, Numerical and Mental Ability 38 and Reasoning 37; negative marking varies by state and cycle (confirm in blueprint).",
+        "General Knowledge covers state-specific history, polity, geography, economy, science, current affairs and static GK; keep the state focus strong.",
+        "Numerical and mental ability covers arithmetic, percentages, ratio, average, time-work, speed, mensuration, statistics and data interpretation; Reasoning covers series, analogy, classification, coding, blood relations, direction, syllogism, Venn and puzzles.",
+        "Language sections cover grammar, idioms, error spotting, fill in the blank and comprehension; write English-medium versions according to the directory language and avoid untranslated local-language-only content.",
+        "Keep items around 48 seconds each, 4-option single-best, direct and unambiguous.",
+        "Never mention any source or external reference in learner-facing text."
+      ],
+      "paper": {
+        "questions": 150,
+        "marks": 300,
+        "duration_minutes": 120,
+        "negative_marking": "state and cycle dependent; UP 2025 notice reportedly no clause, 2025 rules mention negative",
+        "sections": [
+          "UP example: General Knowledge 38, General Hindi 37, Numerical and Mental Ability 38, Reasoning 37",
+          "Other state police papers vary in section names and counts"
+        ],
+        "question_types": [
+          "state GK or current affairs MCQ",
+          "arithmetic calculation",
+          "reasoning series or puzzle",
+          "fill in the blank",
+          "error spotting",
+          "statement-based",
+          "data interpretation",
+          "language grammar item"
+        ],
+        "mode": "State police constable OMR objective paper"
+      },
+      "question_styles": [
+        "Find the average of the first 20 natural numbers.",
+        "Which of the following is not a fundamental right?",
+        "Find the next term in the printed series ..."
+      ],
+      "notes": "UP Police Constable 2025: 150Q/300M/120m, +2, GK 38, General Hindi 37, Numerical and Mental 38, Reasoning 37; state-specific GK and Hindi with matric maths/reasoning; negative rule varies by state and cycle."
     }
   ]
 }

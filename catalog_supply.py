@@ -340,6 +340,12 @@ def _linked_exam_profiles(conn: Any, topic: Dict[str, Any]) -> List[str]:
     for row in rows:
         slug = str(row.get("slug") or "")
         pid = EXAM_PROFILE_MAP.get(slug) or str(row.get("directory_profile") or "")
+        try:
+            import exam_blueprints
+
+            pid = exam_blueprints.profile_for_exam(slug, pid) or pid
+        except Exception:
+            pass
         if pid and pid not in out:
             out.append(pid)
     return out
@@ -823,7 +829,8 @@ def _load_source_docs(conn: Any, topic_id: int) -> List[Dict[str, Any]]:
     return [dict(r) for r in rows]
 
 
-def _catalog_profile(topic: Dict[str, Any], profile_id: Optional[str] = None) -> Dict[str, Any]:
+def _catalog_profile(topic: Dict[str, Any], profile_id: Optional[str] = None,
+                     exam_slug: str = "") -> Dict[str, Any]:
     import exam_profiles
 
     if profile_id:
@@ -872,6 +879,13 @@ def _catalog_profile(topic: Dict[str, Any], profile_id: Optional[str] = None) ->
             if item not in directives:
                 directives.append(item)
         prof["directives"] = directives[:8]
+    if exam_slug:
+        try:
+            import exam_blueprints
+
+            prof = exam_blueprints.apply_to_profile(prof, exam_slug)
+        except Exception:
+            pass
     digest_payload = {k: v for k, v in prof.items() if k != "digest"}
     prof["digest"] = hashlib.sha256(
         json.dumps(digest_payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
@@ -1464,7 +1478,7 @@ def _process_refill_coverage(task: Dict[str, Any]) -> Dict[str, Any]:
     chunk, chosen_points = _build_coverage_chunk(doc, by_doc[doc_id][:batch])
     if not chosen_points:
         raise _InsufficientSource("Source chunk is too short to author a question")
-    profile = _catalog_profile(topic, profile_id=profile_id)
+    profile = _catalog_profile(topic, profile_id=profile_id, exam_slug=preferred_exam)
     used_formats: Dict[int, List[str]] = {}
     for point in chosen_points:
         formats = point.get("formats") if isinstance(point.get("formats"), list) else []
@@ -1657,7 +1671,8 @@ def _process_refill_legacy(task: Dict[str, Any]) -> Dict[str, Any]:
         ).fetchall()]
 
     doc = chunk["_doc"]
-    profile = _catalog_profile(topic, profile_id=profile_id)
+    preferred_exam = str(scope.get("exam_slug") or "") if str(scope.get("kind") or "") == "exam" else ""
+    profile = _catalog_profile(topic, profile_id=profile_id, exam_slug=preferred_exam)
     batch = refill_batch()
     plan = mcq_studio.build_plan([chunk], profile, requested_n=batch, max_items=batch)
     target_n = int(plan.get("target") or 0)

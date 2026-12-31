@@ -997,6 +997,13 @@ def exam_detail(slug: Any) -> Dict[str, Any]:
         exam["subjects"] = subjects
         exam["item_count"] = sum(s["item_count"] for s in subjects)
         try:
+            import exam_directory
+
+            exam["blueprint"] = exam_directory.blueprint_for_slug(conn, clean)
+        except Exception as exc:
+            print("[prep] exam blueprint failed: %r" % (exc,), flush=True)
+            exam["blueprint"] = None
+        try:
             import exam_analysis
 
             exam["analysis"] = exam_analysis.analyze_exam(conn, clean)

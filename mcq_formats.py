@@ -76,9 +76,9 @@ def validate_single_best(item: Dict[str, Any], *, option_count: int = 4,
 
 def validate_assertion_reason(item: Dict[str, Any], *, option_count: int = 4,
                               max_stem: int = 800, max_explanation: int = 1500) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
-    if int(option_count) != 4:
-        return None, "assertion_reason_requires_four_options"
-    clean, err = validate_single_best(item, option_count=4, max_stem=max_stem,
+    if int(option_count) not in (4, 5):
+        return None, "assertion_reason_requires_four_or_five_options"
+    clean, err = validate_single_best(item, option_count=int(option_count), max_stem=max_stem,
                                       max_explanation=max_explanation)
     if clean is None:
         return None, err
@@ -115,7 +115,7 @@ FORMAT_REGISTRY: Dict[str, FormatSpec] = {
     ),
     "assertion_reason": FormatSpec(
         id="assertion_reason", label="Assertion and reason", enabled=True,
-        option_count_required=4, validator=validate_assertion_reason, shuffle_options=False,
+        option_count_required=None, validator=validate_assertion_reason, shuffle_options=False,
         max_stem=800,
     ),
     # Exam-paper formats that share the single-best answer shape. Statement,
@@ -158,6 +158,26 @@ FORMAT_REGISTRY: Dict[str, FormatSpec] = {
         id="data_interpretation", label="Data interpretation", enabled=True,
         option_count_required=None, validator=validate_single_best, shuffle_options=True,
         max_stem=1000,
+    ),
+    "fill_blank": FormatSpec(
+        id="fill_blank", label="Fill in the blank or cloze", enabled=True,
+        option_count_required=None, validator=validate_single_best, shuffle_options=True,
+        max_stem=1000,
+    ),
+    "error_spotting": FormatSpec(
+        id="error_spotting", label="Error spotting or sentence correction", enabled=True,
+        option_count_required=None, validator=validate_single_best, shuffle_options=False,
+        max_stem=1200,
+    ),
+    "sentence_rearrangement": FormatSpec(
+        id="sentence_rearrangement", label="Sentence or paragraph rearrangement", enabled=True,
+        option_count_required=None, validator=validate_single_best, shuffle_options=False,
+        max_stem=1200,
+    ),
+    "logical_puzzle": FormatSpec(
+        id="logical_puzzle", label="Logical puzzle or arrangement set", enabled=True,
+        option_count_required=None, validator=validate_single_best, shuffle_options=True,
+        max_stem=1500,
     ),
     "multi_select": FormatSpec(
         "multi_select", "Multiple select", False, None, None, False,

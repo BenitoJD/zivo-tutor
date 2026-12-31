@@ -99,10 +99,32 @@ class PureCoreTests(unittest.TestCase):
         self.assertEqual(err, "format_disabled")
         # Real paper formats used by government exams and school boards are enabled.
         for fid in ("statement_based", "match_list", "sequence_order", "exception_negative",
-                    "case_passage", "numerical_calculation", "data_interpretation"):
+                    "case_passage", "numerical_calculation", "data_interpretation",
+                    "fill_blank", "error_spotting", "sentence_rearrangement", "logical_puzzle"):
             self.assertTrue(mcq_formats.get_format(fid).enabled, fid)
+        clean_fb, err_fb = mcq_formats.validate_item(
+            {"question": "The capital of France is ____.",
+             "options": ["Paris", "Rome", "Berlin", "Madrid"], "answer": 0, "explanation": "Paris is correct."},
+            "fill_blank", option_count=4)
+        self.assertIsNone(err_fb)
+        self.assertEqual(clean_fb["answer"], 0)
+        clean_ar5, err_ar5 = mcq_formats.validate_item(
+            {"question": "Assertion (A): A. Reason (R): R.",
+             "options": ["Both A and R are true and R is the correct explanation of A",
+                         "Both A and R are true but R is not the correct explanation of A",
+                         "A is true but R is false", "A is false but R is true", "Answer not known"],
+             "answer": 0, "explanation": "Because."},
+            "assertion_reason", option_count=5)
+        self.assertIsNone(err_ar5)
+        self.assertEqual(len(clean_ar5["options"]), 5)
         upsc = exam_profiles.load_profile("upsc-cse-prelims")
         self.assertGreaterEqual(upsc["formats"]["statement_based"], 0.5)
+        self.assertEqual(upsc["paper"]["questions"], 100)
+        self.assertEqual(upsc["paper"]["marks"], 200)
+        tnpsc = exam_profiles.load_profile("tnpsc-prelims")
+        self.assertEqual(tnpsc["options_count"], 5)
+        self.assertIn("assertion_reason", tnpsc["formats"])
+        self.assertGreaterEqual(len(exam_profiles.catalog()), 60)
         long_stem = (
             "Consider the following statements: "
             + ("1. Photosynthesis converts light energy into chemical energy in chloroplasts. " * 5)
@@ -188,6 +210,10 @@ class PureCoreTests(unittest.TestCase):
         self.assertIn("match_list:", upsc_prompt)
         self.assertIn('"single_best": 1', upsc_prompt)
         self.assertIn("EXAM AUTHENTICITY:", upsc_prompt)
+        self.assertIn("EXAM PAPER PATTERN:", upsc_prompt)
+        self.assertIn("100 questions", upsc_prompt)
+        self.assertIn("AUTHENTIC QUESTION TYPES:", upsc_prompt)
+        self.assertIn("EXAM QUESTION STYLES", upsc_prompt)
         self.assertIn("Assertion (A) and Reason (R)", mcq_studio.MCQ_STUDIO_SYSTEM)
         self.assertIn("List-I/List-II", mcq_studio.MCQ_STUDIO_SYSTEM)
         # Statement, match and sequence items keep their authored option order.

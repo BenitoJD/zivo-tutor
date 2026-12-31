@@ -25,7 +25,11 @@ _DIFFICULTY_KEYS = ("easy", "medium", "hard")
 _ALLOWED_TOP_KEYS = {
     "id", "label", "category", "level", "words_per_mcq", "options_count",
     "grounding", "formats", "cognitive", "difficulty", "directives",
-    "min_quality", "explanation_words", "notes",
+    "min_quality", "explanation_words", "notes", "paper", "question_styles",
+}
+_PAPER_KEYS = {
+    "questions", "marks", "duration_minutes", "negative_marking",
+    "sections", "question_types", "mode",
 }
 
 
@@ -135,6 +139,59 @@ def validate_profile(raw: Any) -> Dict[str, Any]:
         "explanation_words": {"min": exp_min, "max": exp_max},
         "notes": re.sub(r"\s+", " ", str(raw.get("notes") or "")).strip()[:240],
     }
+    raw_paper = raw.get("paper")
+    if raw_paper is not None:
+        if not isinstance(raw_paper, dict):
+            raise ProfileError("paper must be an object")
+        unknown_paper = set(raw_paper.keys()) - _PAPER_KEYS
+        if unknown_paper:
+            raise ProfileError("unknown paper fields: " + ", ".join(sorted(unknown_paper)))
+        paper: Dict[str, Any] = {}
+        for key, low, high in (("questions", 1, 500), ("marks", 0, 2000), ("duration_minutes", 5, 600)):
+            if key in raw_paper and raw_paper.get(key) is not None:
+                val = raw_paper.get(key)
+                if isinstance(val, bool) or not isinstance(val, (int, float)) or val < low or val > high:
+                    raise ProfileError("paper.%s must be between %s and %s" % (key, low, high))
+                paper[key] = int(val) if key != "marks" else (int(val) if float(val).is_integer() else round(float(val), 2))
+        if raw_paper.get("negative_marking") not in (None, ""):
+            neg = raw_paper.get("negative_marking")
+            if isinstance(neg, (int, float)) and not isinstance(neg, bool):
+                paper["negative_marking"] = str(neg)
+            elif isinstance(neg, str):
+                paper["negative_marking"] = re.sub(r"\s+", " ", neg).strip()[:40]
+            else:
+                raise ProfileError("paper.negative_marking must be a number or string")
+        for key, limit in (("sections", 10), ("question_types", 14)):
+            vals = raw_paper.get(key)
+            if vals is not None:
+                if not isinstance(vals, list):
+                    raise ProfileError("paper.%s must be a list" % key)
+                clean_vals: List[str] = []
+                for entry in vals[:limit]:
+                    if not isinstance(entry, str):
+                        raise ProfileError("paper.%s entries must be strings" % key)
+                    text = re.sub(r"\s+", " ", entry).strip()[:180]
+                    if text:
+                        clean_vals.append(text)
+                if clean_vals:
+                    paper[key] = clean_vals
+        if raw_paper.get("mode") not in (None, ""):
+            paper["mode"] = re.sub(r"\s+", " ", str(raw_paper.get("mode"))).strip()[:80]
+        if paper:
+            profile["paper"] = paper
+    raw_styles = raw.get("question_styles")
+    if raw_styles is not None:
+        if not isinstance(raw_styles, list) or len(raw_styles) > 12:
+            raise ProfileError("question_styles must be a list of at most 12 strings")
+        styles: List[str] = []
+        for entry in raw_styles:
+            if not isinstance(entry, str):
+                raise ProfileError("question_styles entries must be strings")
+            text = re.sub(r"\s+", " ", entry).strip()[:260]
+            if text:
+                styles.append(text)
+        if styles:
+            profile["question_styles"] = styles
     profile["digest"] = hashlib.sha256(_canonical_json(profile).encode("utf-8")).hexdigest()
     return profile
 
@@ -223,6 +280,8 @@ def public_catalog() -> List[Dict[str, Any]]:
             "words_per_mcq": prof["words_per_mcq"],
             "grounding": prof["grounding"],
             "notes": prof["notes"],
+            "paper": dict(prof.get("paper") or {}),
+            "question_styles": list(prof.get("question_styles") or []),
             "enabled_formats": [fid for fid in prof["formats"]
                                 if mcq_formats.get_format(fid) and mcq_formats.get_format(fid).enabled],
         })

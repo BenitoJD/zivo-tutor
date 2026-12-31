@@ -20,6 +20,8 @@ import threading
 import unicodedata
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
+import exam_blueprints
+import exam_profiles
 import history_db
 
 _LOCK = threading.Lock()
@@ -59,8 +61,8 @@ DEFAULT_PROFILE = {
     "defence": "defence-cds-nda",
     "gate": "gate",
     "management": "cat",
-    "law": "custom",
-    "design": "custom",
+    "law": "clat",
+    "design": "uceed",
     "professional": "professional-cert",
     "aptitude": "ssc-cgl-chsl-tier1",
 }
@@ -103,6 +105,13 @@ def _exam(slug: str, title: str, group: str, aliases: Sequence[str], *,
           kind: str = "exam", description: str = "", priority: int = 50,
           years_back: Optional[int] = None, subjects: Optional[Sequence[str]] = None) -> Dict[str, Any]:
     key = group if group in GENERIC_SUBJECTS else "entrance"
+    fallback_profile = profile or DEFAULT_PROFILE.get(group, "custom")
+    blueprint = exam_blueprints.load_blueprint(slug) if exam_blueprints.has_blueprint(slug) else None
+    profile_id = (
+        str((blueprint or {}).get("profile_id") or "")
+        or exam_blueprints.profile_for_exam(slug, fallback_profile)
+        or fallback_profile
+    )
     return {
         "slug": slug,
         "title": title,
@@ -112,11 +121,12 @@ def _exam(slug: str, title: str, group: str, aliases: Sequence[str], *,
         "aliases": tuple(a for a in aliases if a),
         "subjects": tuple(subjects or GENERIC_SUBJECTS[key]),
         "official_domains": tuple(official_domains),
-        "profile_id": profile or DEFAULT_PROFILE.get(group, "custom"),
+        "profile_id": profile_id,
         "language": "en",
         "priority": int(priority),
         "years_back": int(years_back if years_back is not None else DEFAULT_YEARS_BACK.get(key, 4)),
         "group": key,
+        "blueprint": blueprint,
     }
 
 
@@ -584,6 +594,32 @@ def profile_for_slug(conn: Any, slug: str) -> str:
 
 def profile_for_group(group: str) -> str:
     return DEFAULT_PROFILE.get(str(group or ""), "custom")
+
+
+def blueprint_for_slug(conn: Any, slug: str) -> Optional[Dict[str, Any]]:
+    """Return the validated exam blueprint merged with its profile summary."""
+    clean = str(slug or "").strip().lower()
+    if not clean or not exam_blueprints.has_blueprint(clean):
+        return None
+    try:
+        bp = exam_blueprints.load_blueprint(clean)
+        prof = exam_profiles.load_profile(bp.get("profile_id") or "")
+        merged = exam_blueprints.apply_to_profile(prof, clean)
+    except Exception:
+        return None
+    return {
+        "exam_slug": clean,
+        "title": bp.get("title") or "",
+        "profile_id": merged.get("id") or bp.get("profile_id") or "",
+        "paper": merged.get("paper") or {},
+        "formats": merged.get("formats") or {},
+        "options_count": merged.get("options_count") or 4,
+        "question_types": (merged.get("paper") or {}).get("question_types") or [],
+        "question_styles": merged.get("question_styles") or [],
+        "directives": merged.get("directives") or [],
+        "notes": bp.get("notes") or merged.get("notes") or "",
+        "source_urls": bp.get("source_urls") or [],
+    }
 
 
 # ── Query generation support ─────────────────────────────────────────────────

@@ -32,6 +32,31 @@ seeds. The directory is stored in `catalog.exam_directory` and synced into
 `catalog.exams` plus `catalog.exam_subjects` by `catalog_seed.ensure_catalog`,
 so every exam appears in the app exam shelf, search and exam detail page.
 
+## Per-exam MCQ blueprints and question formats
+
+`exam_profiles/catalog.json` now holds 66 validated exam profiles and
+`exam_blueprints/catalog.json` covers every one of the 120 curated directory
+exams. Each blueprint names its profile and can override paper pattern
+(questions, marks, duration, negative marking, option count, sections, mode),
+format mix, authentic question types, question styles, directives, notes and
+source URLs. `exam_directory._exam` resolves the profile from the blueprint;
+`catalog_supply._catalog_profile(topic, profile_id, exam_slug)` merges the
+blueprint for exam-scoped refill tasks. The MCQ authoring prompt now includes
+`EXAM PAPER PATTERN`, `AUTHENTIC QUESTION TYPES` and `EXAM QUESTION STYLES`
+alongside the profile directives. Exam detail and analysis API responses include
+the merged `blueprint` for the learner-facing shelf.
+
+The format registry additionally enables `fill_blank`, `error_spotting`,
+`sentence_rearrangement` and `logical_puzzle` alongside single-best,
+assertion-reason, statement, match-list, sequence, exception, case/passage,
+numerical-calculation and data-interpretation items. Assertion-reason items
+accept both four-option and five-option papers (five-option states use five
+choices including a not-known fifth option where notified). Multi-select and
+numeric-entry remain disabled because the current item schema stores one
+answer index; profiles for JEE Advanced, WBJEE, GATE, UCEED, NATA and CAT
+emulate those question types with statement-combination or four-option
+calculation items and document the limitation in their notes.
+
 ## Autonomous exam discovery
 
 Search cycles seed six exam-discovery queries. Result titles and snippets are

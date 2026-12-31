@@ -1,0 +1,1817 @@
+{
+  "blueprints": [
+    {
+      "exam_slug": "upsc-cse-prelims",
+      "title": "UPSC Civil Services - Prelims",
+      "profile_id": "upsc-cse-prelims",
+      "directives": [
+        "GS Paper I is 100Q/200M/2h with 4 options and +2/-2/3. 2025 was statement-heavy while 2026 moved to about 57% direct factual, so use statement/code sets for multi-fact sources and direct factual questions where the source is a single clear point.",
+        "Use 2025-style 40% coded multi-statement, 25% how-many-of-the-above, 15% Statement-I/II or assertion-reason, 1% match and 18% direct as a balanced long-run mix from the 2025 paper; keep every statement independently testable from the source."
+      ],
+      "source_urls": [
+        "https://upsc.gov.in/sites/default/files/Notif-CSP-2026-Engl-060226Rev.pdf",
+        "https://upsc.gov.in/sites/default/files/QP_CSP_2026_GENERAL_STUDIES_PAPER-I_25052026.pdf"
+      ],
+      "notes": "UPSC Civil Services - Prelims follows the upsc-cse-prelims exam profile with 4 options unless the profile or current notification states otherwise; verify the latest official notification for exact counts and marking."
+    },
+    {
+      "exam_slug": "state-psc",
+      "title": "State PSC - General Studies",
+      "profile_id": "psc-general",
+      "notes": "State PSC General Studies uses the state PSC General Studies pattern in this blueprint: 4 content options plus a state-specific not-attempted bubble where notified, statement/match/assertion-reason/chronology core with direct facts, strong state-specific history, geography, schemes and current affairs; verify exact question count, marks, duration and negative marking in the current official notification.",
+      "directives": [
+        "Give State PSC General Studies-specific history, geography, culture, schemes and current affairs a central share; mix statement, match, assertion-reason and chronology items with direct facts and verify current negative-marking and option-bubble rules."
+      ]
+    },
+    {
+      "exam_slug": "ssc-cgl",
+      "title": "SSC CGL / CHSL",
+      "profile_id": "ssc-cgl-chsl-tier1",
+      "directives": [
+        "Cover all four 25-question sections (Reasoning, General Awareness, Quantitative Aptitude, English) with 4-option one-minute items; include data interpretation, reading comprehension, error spotting, cloze, reasoning series and factual GA as directed by the profile."
+      ],
+      "source_urls": [
+        "https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/CGLE_2025%20Notice_Approved%20final_09062025.pdf"
+      ],
+      "notes": "SSC CGL / CHSL follows the ssc-cgl-chsl-tier1 exam profile with 4 options unless the profile or current notification states otherwise; verify the latest official notification for exact counts and marking."
+    },
+    {
+      "exam_slug": "banking-po",
+      "title": "Banking - IBPS / SBI PO & Clerk",
+      "profile_id": "banking-po-prelims",
+      "notes": "Banking PO Prelims 100Q/100M/60m, 5 options A-E, -0.25, 20 min/section, English 30/Quant 35/Reasoning 35; puzzles, DI sets and 5-option speed items.",
+      "source_urls": [
+        "https://www.adda247.com/exams/bank/ibps-po-exam-analysis-2025-23-august-shift-1"
+      ],
+      "directives": [
+        "Prepare Banking - IBPS / SBI PO & Clerk in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "rrb-ntpc",
+      "title": "RRB NTPC",
+      "profile_id": "rrb-ntpc",
+      "notes": "RRB NTPC CBT1 100Q/100M/90m (GA 40/Math 30/Reasoning 30); CBT2 120Q/120M/90m (GA 50/Math 35/Reasoning 35); 4 options, -1/3.",
+      "source_urls": [
+        "https://aspirantgoal.com/exams/rrb-ntpc/"
+      ],
+      "directives": [
+        "Prepare RRB NTPC in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "jee-main",
+      "title": "JEE Main",
+      "profile_id": "jee-main",
+      "notes": "JEE Main Paper 1 2026/2027: 75Q/300M/3h, +4/-1, 60 four-option SBA plus 15 compulsory integer NAT; Paper 2A/2B 400 marks with Maths 25, Aptitude 50, Drawing 2 or Planning 25; NAT rendered as 4-option MCQ here.",
+      "source_urls": [
+        "https://jeemain.nta.nic.in/"
+      ],
+      "directives": [
+        "Prepare JEE Main in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "neet-ug",
+      "title": "NEET UG",
+      "profile_id": "neet-ug",
+      "notes": "NEET UG 2026: 180Q/720M/3h, +4/-1, 4-option SBA; 45 each Physics, Chemistry, Botany, Zoology; NCERT scope; no MSQ/NAT.",
+      "source_urls": [
+        "https://www.nta.gov.in/uploads/neet_Information_Bulletin_2026_6aee60b758.pdf"
+      ],
+      "directives": [
+        "Prepare NEET UG in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "cuet-ug",
+      "title": "CUET UG",
+      "profile_id": "cuet-ug",
+      "notes": "CUET UG 2026: 50Q/250M/60m per paper, +5/-1, 4-option SBA; 37 subject papers plus General Aptitude Test; up to five papers.",
+      "source_urls": [
+        "https://www.nta.gov.in/cms/uploads/cuet_Information_Bulletin_2026_08655b0f87.pdf"
+      ],
+      "directives": [
+        "Prepare CUET UG in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "school-boards",
+      "title": "School Boards (6-12)",
+      "profile_id": "school-9-10",
+      "notes": "School Boards (6-12) follows the school-9-10 exam profile with 4 options unless the profile or current notification states otherwise; verify the latest official notification for exact counts and marking.",
+      "directives": [
+        "Prepare School Boards (6-12) in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "ctet-tet",
+      "title": "Teaching - CTET / TET",
+      "profile_id": "teaching-ctet-tet",
+      "notes": "Teaching - CTET / TET follows the teaching-ctet-tet exam profile with 4 options unless the profile or current notification states otherwise; verify the latest official notification for exact counts and marking.",
+      "directives": [
+        "Prepare Teaching - CTET / TET in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "defence-cds-nda",
+      "title": "Defence - CDS / NDA / AFCAT",
+      "profile_id": "defence-cds-nda",
+      "notes": "Defence - CDS / NDA / AFCAT follows the defence-cds-nda exam profile with 4 options unless the profile or current notification states otherwise; verify the latest official notification for exact counts and marking.",
+      "directives": [
+        "Prepare Defence - CDS / NDA / AFCAT in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "gate",
+      "title": "GATE",
+      "profile_id": "gate",
+      "notes": "GATE 2026: 65Q/100M/3h, GA 10Q/15M plus subject 55Q/85M; 1/2-mark SBA, MSQ (one-or-more, no partial) and NAT; SBA negative 1/3 or 2/3; MSQ/NAT emulated as statement-combination and 4-option calculation because those capabilities are disabled.",
+      "source_urls": [
+        "https://gate2026.iitg.ac.in/question-paper-pattern.html"
+      ],
+      "directives": [
+        "Prepare GATE in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "cat",
+      "title": "CAT",
+      "profile_id": "cat",
+      "notes": "CAT 2026: 68Q/204M/120m, VARC 24/DILR 22/QA 22 in three 40-minute sections; +3/-1 MCQ, +3/0 TITA rendered as 4-option MCQ because numeric entry is disabled.",
+      "source_urls": [
+        "https://iimcat.ac.in/per/g06/pub/32842/EForms/image/CAT2026/CAT_2026_Media_Release_30-Nov-2026.pdf"
+      ],
+      "directives": [
+        "Prepare CAT in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "upsc-csat",
+      "title": "UPSC CSAT (Paper II)",
+      "profile_id": "upsc-csat",
+      "directives": [
+        "CSAT is 80Q/200M/2h with +2.5/-5/6 and 33% qualifying; about 23-30 RC, 31-38 quant, 15-20 reasoning, 5 DS/DI and 2026-style communication items.",
+        "Keep all maths at Class-X level and every passage/table complete inside the stem."
+      ],
+      "source_urls": [
+        "https://upsc.gov.in/sites/default/files/QP_CSP_2026_GENERAL_STUDIES_PAPER-II_25052026.pdf"
+      ],
+      "notes": "UPSC CSAT (Paper II) follows the upsc-csat exam profile with 4 options unless the profile or current notification states otherwise; verify the latest official notification for exact counts and marking."
+    },
+    {
+      "exam_slug": "uppsc",
+      "title": "Uttar Pradesh PSC",
+      "profile_id": "psc-general",
+      "paper": {
+        "questions": 150,
+        "marks": 200,
+        "duration_minutes": 120,
+        "negative_marking": "-1/3",
+        "sections": [
+          "GS-I 150Q/200M/2h",
+          "CSAT 100Q/200M/2h 33% qualifying"
+        ],
+        "question_types": [
+          "statement",
+          "match",
+          "assertion-reason",
+          "chronology",
+          "exception/NOT pair",
+          "direct factual",
+          "UP-specific current affairs",
+          "CSAT aptitude"
+        ],
+        "mode": "UPPSC PCS Prelims GS-I and CSAT"
+      },
+      "directives": [
+        "UPPSC PCS Prelims is 150Q/200M/2h GS-I plus 100Q/200M/2h CSAT (33% qualifying), 4 options and -1/3.",
+        "In GS-I make statement, match, assertion-reason, chronology and exception/NOT pairs the core (about two thirds), with only about one third direct facts; give Uttar Pradesh history, geography, schemes, budget and current affairs 15-18 questions."
+      ],
+      "source_urls": [
+        "https://uppsc.up.nic.in/OuterPages/PreQuesPapers.aspx?ID=PrevQues"
+      ],
+      "notes": "Uttar Pradesh PSC follows the psc-general exam profile with 4 options unless the profile or current notification states otherwise; verify the latest official notification for exact counts and marking."
+    },
+    {
+      "exam_slug": "bpsc",
+      "title": "Bihar PSC",
+      "profile_id": "psc-general",
+      "options_count": 5,
+      "paper": {
+        "questions": 150,
+        "marks": 150,
+        "duration_minutes": 120,
+        "negative_marking": "-1/3 for wrong; 72nd CCE uses 5 options A-E with E not attempted and -1/3 for wrong or unmarked",
+        "sections": [
+          "General Studies single paper 150Q/150M/2h"
+        ],
+        "question_types": [
+          "direct factual",
+          "statement-based",
+          "match/chronology",
+          "assertion-reason",
+          "exception/NOT",
+          "Bihar-specific",
+          "mental ability"
+        ],
+        "mode": "BPSC CCE Prelims General Studies"
+      },
+      "directives": [
+        "BPSC 71st CCE was 150Q/150M/2h with 4 options and -1/3; the 72nd CCE (prelims 17 Jan 2027) uses 5 options A-E where E is not attempted and -1/3 applies to wrong or fully unmarked answers.",
+        "Keep a factual/statement mix rather than UPSC-style layered analysis; give Bihar history, movement, schemes and current affairs 10-15%, high weight to science, geography, history and current affairs, and add 5-10 mental-ability items."
+      ],
+      "source_urls": [
+        "https://bpsc.bihar.gov.in/wp-content/uploads/BPSC_content/Notices/Advertisement-Integrated-72th-CCE-PT_BPSC-20260505-p1euvo.pdf"
+      ],
+      "notes": "Bihar PSC follows the psc-general exam profile with 4 options unless the profile or current notification states otherwise; verify the latest official notification for exact counts and marking."
+    },
+    {
+      "exam_slug": "mppsc",
+      "title": "Madhya Pradesh PSC",
+      "profile_id": "psc-general",
+      "paper": {
+        "questions": 100,
+        "marks": 300,
+        "duration_minutes": 120,
+        "negative_marking": "+3/-1 from 2026",
+        "sections": [
+          "Paper I: 100Q/300M/2h merit",
+          "Paper II: 100Q/300M/2h qualifying"
+        ],
+        "question_types": [
+          "direct factual",
+          "statement/match",
+          "assertion-reason or NOT",
+          "MP-specific",
+          "aptitude Paper II"
+        ],
+        "mode": "MPPSC State Service Prelims 2026 two papers"
+      },
+      "directives": [
+        "MPPSC 2026 State Service Prelims has two papers of 100Q/300M/2h each with 4 options and +3/-1; Paper I is merit and Paper II qualifying.",
+        "Make Madhya Pradesh geography, tribes, districts, schemes, culture and economy 30-35% of Paper I; keep Paper I mostly direct factual with some statement/match and avoid abstruse AR; Paper II is 10th/12th aptitude."
+      ],
+      "source_urls": [
+        "https://mppsc.mp.gov.in/uploads/syllabus/Vigyapti_Revised_Exam_Plan_and_Syllabus_State_Service_Examination_2026_Dated_21_01_2026.pdf"
+      ],
+      "notes": "Madhya Pradesh PSC follows the psc-general exam profile with 4 options unless the profile or current notification states otherwise; verify the latest official notification for exact counts and marking."
+    },
+    {
+      "exam_slug": "rpsc",
+      "title": "Rajasthan PSC",
+      "profile_id": "psc-general",
+      "options_count": 5,
+      "paper": {
+        "questions": 150,
+        "marks": 200,
+        "duration_minutes": 180,
+        "negative_marking": "-1/3 of question marks for wrong; blank fifth bubble also -1/3; more than 10% blank questions disqualify",
+        "sections": [
+          "Prelims single paper 150Q/200M/3h with 4 content options plus fifth not-attempted bubble"
+        ],
+        "question_types": [
+          "direct factual",
+          "statement-based",
+          "match/chronology",
+          "assertion-reason",
+          "reasoning/mental ability 15-20",
+          "Rajasthan-specific"
+        ],
+        "mode": "RPSC RAS Prelims paper"
+      },
+      "directives": [
+        "RPSC RAS Prelims is 150Q/200M/3h with four content options plus a fifth not-attempted bubble; wrong answers and blank fifth bubble both lose 1/3, and more than 10% blank questions disqualify.",
+        "Keep Rajasthan history, culture, geography, polity, economy, schemes and Economic Survey at 40% or more; use statement, match, assertion-reason and chronology, and add about 20 reasoning/mental-ability items."
+      ],
+      "source_urls": [
+        "https://rpsc.rajasthan.gov.in/Static/Syllabus/CD0ACA1E-1E2A-4B8F-8A5D-6FCB00417BFF.pdf"
+      ],
+      "notes": "Rajasthan PSC follows the psc-general exam profile with 4 options unless the profile or current notification states otherwise; verify the latest official notification for exact counts and marking."
+    },
+    {
+      "exam_slug": "mpsc",
+      "title": "Maharashtra PSC",
+      "profile_id": "psc-general",
+      "paper": {
+        "questions": 100,
+        "marks": 200,
+        "duration_minutes": 120,
+        "negative_marking": "-1/4 of question marks (P1 -0.5, P2 -0.625); decision-making in P2 has no negative",
+        "sections": [
+          "Paper I: 100Q/200M/2h merit",
+          "Paper II: CSAT 80Q/200M/2h 33% qualifying"
+        ],
+        "question_types": [
+          "direct factual",
+          "statement-based",
+          "match/chronology",
+          "assertion-reason/NOT",
+          "Maharashtra-specific",
+          "decision-making",
+          "aptitude/DI"
+        ],
+        "mode": "MPSC Rajyaseva Prelims Paper I and CSAT Paper II"
+      },
+      "directives": [
+        "MPSC Rajyaseva Prelims has Paper I 100Q/200M/2h and Paper II CSAT 80Q/200M/2h with 4 options (2025) and -1/4 of question marks; decision-making in Paper II has no negative.",
+        "Give Maharashtra history, geography, society, economy, schemes and current affairs a central role; keep Paper I General Studies and Paper II aptitude with decision-making scenarios."
+      ],
+      "source_urls": [
+        "https://mpsc.gov.in/adv_notification/8"
+      ],
+      "notes": "Maharashtra PSC follows the psc-general exam profile with 4 options unless the profile or current notification states otherwise; verify the latest official notification for exact counts and marking."
+    },
+    {
+      "exam_slug": "wbpsc",
+      "title": "West Bengal PSC",
+      "profile_id": "psc-general",
+      "paper": {
+        "questions": 200,
+        "marks": 200,
+        "duration_minutes": 150,
+        "negative_marking": "-0.25 per 2024 booklet (scheme omits rate)",
+        "sections": [
+          "Eight fixed sections of 25 questions: English Composition, General Science, Current Events, History, Geography (WB focus), Indian Polity and Economy, Indian National Movement, General Mental Ability"
+        ],
+        "question_types": [
+          "direct factual",
+          "statement-based",
+          "match/AR/chronology",
+          "exception",
+          "English skill",
+          "mental ability"
+        ],
+        "mode": "WBCS Prelims single paper"
+      },
+      "directives": [
+        "WBCS Prelims is 200Q/200M/2.5h with 4 options and negative marking (2024 booklet prints -0.25; verify current booklet). Fill all eight 25-question blocks including English, General Science, Current Events, History, Geography, Polity/Economy, National Movement and Mental Ability.",
+        "Keep English to vocabulary, grammar, idioms and sentence correction; give Bengal emphasis in geography, history and current affairs and add 25 mental-ability items at about 45 seconds each."
+      ],
+      "source_urls": [
+        "https://psc.wb.gov.in/Download?param1=20251114121739_SCHEME_SYLLABUS-2024_Final.pdf&param2=advertisement"
+      ],
+      "notes": "West Bengal PSC follows the psc-general exam profile with 4 options unless the profile or current notification states otherwise; verify the latest official notification for exact counts and marking."
+    },
+    {
+      "exam_slug": "tnpsc",
+      "title": "Tamil Nadu PSC",
+      "profile_id": "tnpsc-prelims",
+      "notes": "TNPSC Group I 2025: 200Q/300M/3h (175 GS +25 aptitude); Group II: 200Q/300M/3h (100 language +75 GS +25 aptitude); five choices A-D plus E answer not known; no wrong penalty, 0.5 cut for completely unshaded OMR; TN unit about 25-30% of GS; match/statement/AR/chronology about two thirds.",
+      "directives": [
+        "Tamil Nadu history, culture, movements, Thirukkural, TN administration and schemes must be about 25-30% of General Studies; use five options A-D plus E answer not known.",
+        "Group I GS is 175 degree-standard questions plus 25 SSLC aptitude; Group II uses 100 language (General Tamil or General English) +75 GS +25 aptitude. Keep match/statement/AR/chronology as about two thirds of GS and never leave an OMR bubble blank in practice."
+      ],
+      "source_urls": [
+        "https://tnpsc.gov.in/Document/english/Grp%20I%20notification_English_.pdf",
+        "https://tnpsc.gov.in/Document/english/GRP2_11_2025_ENGLISH.pdf"
+      ]
+    },
+    {
+      "exam_slug": "kpsc",
+      "title": "Karnataka PSC",
+      "profile_id": "psc-general",
+      "paper": {
+        "questions": 100,
+        "marks": 200,
+        "duration_minutes": 120,
+        "negative_marking": "-1/4 of question marks (0.5 per question)",
+        "sections": [
+          "Paper I: 100Q/200M/2h (40 national/international GS +60 humanities)",
+          "Paper II: 100Q/200M/2h (40 Karnataka GS +30 science/tech/environment +30 General Mental Ability SSLC)"
+        ],
+        "question_types": [
+          "direct factual",
+          "statement-based",
+          "match/chronology",
+          "assertion-reason",
+          "Karnataka-specific",
+          "General Mental Ability"
+        ],
+        "mode": "KPSC KAS Prelims two papers"
+      },
+      "directives": [
+        "KPSC KAS Prelims has two papers of 100Q/200M/2h each with 4 options and -1/4 per wrong answer; both count for prelims merit.",
+        "Paper I is 40 national/international GS plus 60 humanities; Paper II is 40 Karnataka GS plus 30 science/technology/environment plus 30 SSLC General Mental Ability. Keep Karnataka questions prominent and add match/statement/AR in humanities and state GS."
+      ],
+      "source_urls": [
+        "https://kpsc.karnataka.gov.in/203/notification-for-group-a-&-b-319-posts-gazetted-probationers-2026-27-is-published/en"
+      ],
+      "notes": "Karnataka PSC follows the psc-general exam profile with 4 options unless the profile or current notification states otherwise; verify the latest official notification for exact counts and marking."
+    },
+    {
+      "exam_slug": "appsc",
+      "title": "Andhra Pradesh PSC",
+      "profile_id": "psc-general",
+      "paper": {
+        "questions": 120,
+        "marks": 120,
+        "duration_minutes": 120,
+        "negative_marking": "-1/3",
+        "sections": [
+          "Paper I: 120Q/120M/2h (history/culture, polity/IR, economy/planning, geography 30 each)",
+          "Paper II: 120Q/120M/2h (mental ability 60, science & tech 30, current affairs 30)"
+        ],
+        "question_types": [
+          "direct factual",
+          "statement/match/chronology",
+          "state-specific",
+          "mental ability/DI"
+        ],
+        "mode": "APPSC Group I Prelims two papers"
+      },
+      "directives": [
+        "APPSC Group I Prelims has two papers of 120Q/120M/2h with 4 options and -1/3; Paper I is 30 each history/culture, polity/IR, economy/planning and geography; Paper II is mental ability 60, science and technology 30 and current affairs 30.",
+        "Give Andhra Pradesh history, movement, geography, schemes and current affairs 40% or more; use statement, match and chronology plus direct facts and mental ability/DI."
+      ],
+      "source_urls": [
+        "https://psc.ap.gov.in/Documents/NotificationDocuments/Notfn_Group_I_2023%20with%20Syllabus_122023_08122023.pdf"
+      ],
+      "notes": "Andhra Pradesh PSC follows the psc-general exam profile with 4 options unless the profile or current notification states otherwise; verify the latest official notification for exact counts and marking."
+    },
+    {
+      "exam_slug": "tgpsc",
+      "title": "Telangana PSC",
+      "profile_id": "psc-general",
+      "paper": {
+        "questions": 150,
+        "marks": 150,
+        "duration_minutes": 150,
+        "negative_marking": "none in TGPSC Group I scheme; scheme silent for Group II, 2024 test reported -1/4 (verify)",
+        "sections": [
+          "Group I: 150Q/150M/2.5h General Studies plus mental ability",
+          "Group II: four papers 150Q/150M/2.5h each including Telangana Movement and State Formation"
+        ],
+        "question_types": [
+          "statement/match/chronology",
+          "direct factual",
+          "Telangana-specific",
+          "mental ability/DI"
+        ],
+        "mode": "TGPSC Group I / Group II Prelims"
+      },
+      "directives": [
+        "TGPSC Group I is 150Q/150M/2.5h; the scheme states no negative marking for Group I (2024 paper none). Group II has four papers of 150Q/150M/2.5h each and includes Telangana Movement and State Formation; verify current negative rule before assuming one.",
+        "Give Telangana history, movement, geography, schemes and current affairs 40% or more; mix statement, match, chronology and direct facts with mental ability/DI."
+      ],
+      "source_urls": [
+        "https://websitenew.tgpsc.gov.in/preview/RElSRUNUUkVDUlVJVE1FTlROT1RJL05PVElGSUNBVElPTl9OT18wMi0yMDI0X0dyb3VwLUlfU2VydmljZXMgKDEpMjAyNDAyMjAxNDA3MzcucGRmr95v17a0y2d8i13v"
+      ],
+      "notes": "Telangana PSC follows the psc-general exam profile with 4 options unless the profile or current notification states otherwise; verify the latest official notification for exact counts and marking."
+    },
+    {
+      "exam_slug": "gpsc",
+      "title": "Gujarat PSC",
+      "profile_id": "psc-general",
+      "options_count": 5,
+      "paper": {
+        "questions": 200,
+        "marks": 200,
+        "duration_minutes": 180,
+        "negative_marking": "-0.3 of question mark for wrong, multiple or blank; E not attempted scores zero",
+        "sections": [
+          "Prelims single paper 200Q/200M/3h with five bubbles A-E"
+        ],
+        "question_types": [
+          "statement-based",
+          "direct factual",
+          "match/chronology",
+          "reasoning/DI 15-20",
+          "Gujarat-specific economy/polity/geography"
+        ],
+        "mode": "GPSC CCE Prelims five-bubble paper"
+      },
+      "directives": [
+        "GPSC CCE Prelims is 200Q/200M/3h with five bubbles A-E where E is not attempted and scores zero; wrong, multiple or blank answers lose 0.3 of the question mark.",
+        "Give Gujarat economy, polity, geography, history, art and culture 30-40%; use 35-40% statement items and 15-20% reasoning/DI alongside direct and match/chronology items."
+      ],
+      "source_urls": [
+        "https://gpsc.gujarat.gov.in/Documents/AdvertismentDocument/ER-05-202627.pdf"
+      ],
+      "notes": "Gujarat PSC follows the psc-general exam profile with 4 options unless the profile or current notification states otherwise; verify the latest official notification for exact counts and marking."
+    },
+    {
+      "exam_slug": "hpsc",
+      "title": "Haryana PSC",
+      "profile_id": "psc-general",
+      "options_count": 5,
+      "paper": {
+        "questions": 100,
+        "marks": 100,
+        "duration_minutes": 120,
+        "negative_marking": "-0.25 for wrong or blank; E not attempted scores zero",
+        "sections": [
+          "HCS Paper I General Studies 100Q/100M/2h",
+          "CSAT 100Q/100M/2h 33% qualifying"
+        ],
+        "question_types": [
+          "direct factual",
+          "statement-based",
+          "match/chronology",
+          "assertion-reason",
+          "Haryana-specific",
+          "CSAT aptitude"
+        ],
+        "mode": "HPSC HCS Prelims five-option paper"
+      },
+      "directives": [
+        "HPSC HCS Prelims has two papers of 100Q/100M/2h each with five options A-E and -0.25 for wrong or blank answers; E means not attempted and CSAT is 33% qualifying.",
+        "Keep Haryana-specific history, geography, economy, schemes and current affairs strong; use direct and statement items with match/chronology and a qualifying CSAT paper."
+      ],
+      "source_urls": [
+        "https://hpsc.gov.in/Portals/0/Master_QP_Ans_Key_HCS_GS_Paper1_02_05_2026.pdf"
+      ],
+      "notes": "Haryana PSC follows the psc-general exam profile with 4 options unless the profile or current notification states otherwise; verify the latest official notification for exact counts and marking."
+    },
+    {
+      "exam_slug": "ppsc",
+      "title": "Punjab PSC",
+      "profile_id": "psc-general",
+      "paper": {
+        "questions": 100,
+        "marks": 200,
+        "duration_minutes": 120,
+        "negative_marking": "none",
+        "sections": [
+          "Punjab PCS GS 100Q/200M/2h",
+          "CSAT 80Q/200M/2h 40% qualifying"
+        ],
+        "question_types": [
+          "direct factual",
+          "statement-based",
+          "match/chronology",
+          "Punjab-specific",
+          "CSAT aptitude"
+        ],
+        "mode": "PPSC PCS Prelims GS and CSAT"
+      },
+      "directives": [
+        "PPSC PCS Prelims has 100 General Studies questions for 200 marks and 80 CSAT questions for 200 marks, each 2 hours, with 4 options and no negative marking; CSAT is 40% qualifying.",
+        "Keep Punjab history, geography, economy, schemes and current affairs strong and use mostly direct and statement items with some match/chronology; keep CSAT genuinely qualifying aptitude."
+      ],
+      "source_urls": [
+        "https://ppsc.gov.in/"
+      ],
+      "notes": "Punjab PSC follows the psc-general exam profile with 4 options unless the profile or current notification states otherwise; verify the latest official notification for exact counts and marking."
+    },
+    {
+      "exam_slug": "ukpsc",
+      "title": "Uttarakhand PSC",
+      "profile_id": "psc-general",
+      "notes": "Uttarakhand PSC uses the state PSC General Studies pattern in this blueprint: 4 content options plus a state-specific not-attempted bubble where notified, statement/match/assertion-reason/chronology core with direct facts, strong state-specific history, geography, schemes and current affairs; verify exact question count, marks, duration and negative marking in the current official notification.",
+      "directives": [
+        "Give Uttarakhand PSC-specific history, geography, culture, schemes and current affairs a central share; mix statement, match, assertion-reason and chronology items with direct facts and verify current negative-marking and option-bubble rules."
+      ]
+    },
+    {
+      "exam_slug": "opsc",
+      "title": "Odisha PSC",
+      "profile_id": "psc-general",
+      "notes": "Odisha PSC uses the state PSC General Studies pattern in this blueprint: 4 content options plus a state-specific not-attempted bubble where notified, statement/match/assertion-reason/chronology core with direct facts, strong state-specific history, geography, schemes and current affairs; verify exact question count, marks, duration and negative marking in the current official notification.",
+      "directives": [
+        "Give Odisha PSC-specific history, geography, culture, schemes and current affairs a central share; mix statement, match, assertion-reason and chronology items with direct facts and verify current negative-marking and option-bubble rules."
+      ]
+    },
+    {
+      "exam_slug": "jpsc",
+      "title": "Jharkhand PSC",
+      "profile_id": "psc-general",
+      "paper": {
+        "questions": 100,
+        "marks": 200,
+        "duration_minutes": 120,
+        "negative_marking": "none",
+        "sections": [
+          "Paper I: 100Q/200M/2h",
+          "Paper II: 100Q/200M/2h wholly Jharkhand"
+        ],
+        "question_types": [
+          "direct factual",
+          "statement-based",
+          "match/chronology",
+          "Jharkhand-specific"
+        ],
+        "mode": "JPSC Prelims two papers"
+      },
+      "directives": [
+        "JPSC Prelims has two papers of 100Q/200M/2h each with no negative marking; Paper II is wholly Jharkhand and both papers count for shortlisting.",
+        "Give Jharkhand history, geography, culture, economy, schemes and current affairs 40-50%; use mostly direct and statement items with some match/chronology."
+      ],
+      "source_urls": [
+        "https://cdn-images.prepp.in/public/image/JPSC_Syllabus_Exam_Pattern_2026_ae151cc853799f58256c4ab79b2fc4ce.pdf"
+      ],
+      "notes": "Jharkhand PSC follows the psc-general exam profile with 4 options unless the profile or current notification states otherwise; verify the latest official notification for exact counts and marking."
+    },
+    {
+      "exam_slug": "apsc",
+      "title": "Assam PSC",
+      "profile_id": "psc-general",
+      "notes": "Assam PSC uses the state PSC General Studies pattern in this blueprint: 4 content options plus a state-specific not-attempted bubble where notified, statement/match/assertion-reason/chronology core with direct facts, strong state-specific history, geography, schemes and current affairs; verify exact question count, marks, duration and negative marking in the current official notification.",
+      "directives": [
+        "Give Assam PSC-specific history, geography, culture, schemes and current affairs a central share; mix statement, match, assertion-reason and chronology items with direct facts and verify current negative-marking and option-bubble rules."
+      ]
+    },
+    {
+      "exam_slug": "keralapsc",
+      "title": "Kerala PSC",
+      "profile_id": "psc-general",
+      "notes": "Kerala PSC uses the state PSC General Studies pattern in this blueprint: 4 content options plus a state-specific not-attempted bubble where notified, statement/match/assertion-reason/chronology core with direct facts, strong state-specific history, geography, schemes and current affairs; verify exact question count, marks, duration and negative marking in the current official notification.",
+      "directives": [
+        "Give Kerala PSC-specific history, geography, culture, schemes and current affairs a central share; mix statement, match, assertion-reason and chronology items with direct facts and verify current negative-marking and option-bubble rules."
+      ]
+    },
+    {
+      "exam_slug": "hppsc",
+      "title": "Himachal PSC",
+      "profile_id": "psc-general",
+      "notes": "Himachal PSC uses the state PSC General Studies pattern in this blueprint: 4 content options plus a state-specific not-attempted bubble where notified, statement/match/assertion-reason/chronology core with direct facts, strong state-specific history, geography, schemes and current affairs; verify exact question count, marks, duration and negative marking in the current official notification.",
+      "directives": [
+        "Give Himachal PSC-specific history, geography, culture, schemes and current affairs a central share; mix statement, match, assertion-reason and chronology items with direct facts and verify current negative-marking and option-bubble rules."
+      ]
+    },
+    {
+      "exam_slug": "cgpsc",
+      "title": "Chhattisgarh PSC",
+      "profile_id": "psc-general",
+      "paper": {
+        "questions": 100,
+        "marks": 200,
+        "duration_minutes": 120,
+        "negative_marking": "-1/3",
+        "sections": [
+          "Paper I: 100Q/200M/2h (50 General Studies +50 Chhattisgarh)",
+          "Paper II: aptitude qualifying 33% UR /23% reserved"
+        ],
+        "question_types": [
+          "direct factual",
+          "statement-based",
+          "match/chronology",
+          "Chhattisgarh-specific",
+          "aptitude"
+        ],
+        "mode": "CGPSC State Service Prelims two papers"
+      },
+      "directives": [
+        "CGPSC State Service Prelims has two papers of 100Q/200M/2h each with -1/3; Paper I is 50 General Studies plus 50 Chhattisgarh and Paper II is aptitude qualifying.",
+        "Give Chhattisgarh history, geography, culture, schemes and current affairs 40-50% and use mostly direct and statement items with a few assertion-reason/match items."
+      ],
+      "source_urls": [
+        "https://psc.cg.gov.in/pdf/Advertisement/ADV_SSE2025_26112025.PDF"
+      ],
+      "notes": "Chhattisgarh PSC follows the psc-general exam profile with 4 options unless the profile or current notification states otherwise; verify the latest official notification for exact counts and marking."
+    },
+    {
+      "exam_slug": "jkpsc",
+      "title": "Jammu and Kashmir PSC",
+      "profile_id": "psc-general",
+      "notes": "Jammu and Kashmir PSC uses the state PSC General Studies pattern in this blueprint: 4 content options plus a state-specific not-attempted bubble where notified, statement/match/assertion-reason/chronology core with direct facts, strong state-specific history, geography, schemes and current affairs; verify exact question count, marks, duration and negative marking in the current official notification.",
+      "directives": [
+        "Give Jammu and Kashmir PSC-specific history, geography, culture, schemes and current affairs a central share; mix statement, match, assertion-reason and chronology items with direct facts and verify current negative-marking and option-bubble rules."
+      ]
+    },
+    {
+      "exam_slug": "ssc-chsl",
+      "title": "SSC CHSL",
+      "profile_id": "ssc-cgl-chsl-tier1",
+      "notes": "SSC CHSL Tier I follows the same 100Q/200M/60m, 4-option, -0.50 four-section pattern as CGL Tier I.",
+      "source_urls": [
+        "https://ssc.gov.in/for-candidates/scheme-of-examination"
+      ],
+      "directives": [
+        "Prepare SSC CHSL in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "ssc-mts",
+      "title": "SSC MTS",
+      "profile_id": "ssc-mts-gd",
+      "notes": "SSC MTS 2025: 90Q/270M in two 45-minute sessions; Session 1 Maths 20 and Reasoning 20 (+3, no negative), Session 2 General Awareness 25 and English 25 (+3, -1); 4 options.",
+      "source_urls": [
+        "https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_CTGD_2024_09_05.pdf"
+      ],
+      "directives": [
+        "Prepare SSC MTS in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "ssc-cpo",
+      "title": "SSC CPO",
+      "profile_id": "ssc-cpo-steno",
+      "notes": "SSC CPO Paper I 200Q/200M/120m, -0.25, Reasoning 50/General Knowledge 50/Quantitative 50/English 50; Paper II English 200Q/200M/120m.",
+      "source_urls": [
+        "https://ssc.gov.in/for-candidates/scheme-of-examination"
+      ],
+      "directives": [
+        "Prepare SSC CPO in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "ssc-gd",
+      "title": "SSC GD Constable",
+      "profile_id": "ssc-mts-gd",
+      "notes": "SSC GD Constable: 80Q/160M/60m, 4 options, -0.25; Reasoning 20, GK/GA 20, Elementary Maths 20, English/Hindi 20; matric level.",
+      "source_urls": [
+        "https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_CTGD_2024_09_05.pdf"
+      ],
+      "directives": [
+        "Prepare SSC GD Constable in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "ssc-stenographer",
+      "title": "SSC Stenographer",
+      "profile_id": "ssc-cpo-steno",
+      "notes": "SSC Stenographer 200Q/200M/120m, -0.25: Reasoning 50, General Awareness 50, English 100; English-heavy.",
+      "source_urls": [
+        "https://ssc.gov.in/for-candidates/scheme-of-examination"
+      ],
+      "directives": [
+        "Prepare SSC Stenographer in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "ssc-je",
+      "title": "SSC Junior Engineer",
+      "profile_id": "ssc-je",
+      "notes": "SSC JE Paper I 200Q/200M/120m +1/-0.25 (Reasoning 50, GA 50, General Engineering 100); Paper II 100Q/300M/120m +3/-1 technical.",
+      "source_urls": [
+        "https://ssc.gov.in/for-candidates/scheme-of-examination"
+      ],
+      "directives": [
+        "Prepare SSC Junior Engineer in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "ibps-clerk",
+      "title": "IBPS Clerk",
+      "profile_id": "banking-clerk-prelims",
+      "notes": "IBPS Clerk Prelims 100Q/100M/60m, 5 options A-E, -0.25, English 30/Numerical 35/Reasoning 35; mains 190Q/200M/160m.",
+      "source_urls": [
+        "https://practicemock.com/blog/ibps-clerk-exam-pattern"
+      ],
+      "directives": [
+        "Prepare IBPS Clerk in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "ibps-so",
+      "title": "IBPS Specialist Officer",
+      "profile_id": "banking-specialist",
+      "paper": {
+        "questions": 150,
+        "marks": 125,
+        "duration_minutes": 120,
+        "negative_marking": "-0.25",
+        "sections": [
+          "Prelims: English 50/25, Reasoning 50/50, General Awareness or Professional Knowledge 50/50",
+          "Mains: 60Q/60M/45m Professional Knowledge"
+        ],
+        "question_types": [
+          "5-option domain MCQ",
+          "English",
+          "Reasoning",
+          "General Awareness or Professional Knowledge",
+          "exception/NOT"
+        ],
+        "mode": "IBPS SO Prelims and Mains"
+      },
+      "directives": [
+        "IBPS SO Prelims is 150Q/125M/120m with 5 options and -0.25: English 50/25, Reasoning 50/50, General Awareness or Professional Knowledge 50/50; Mains has 60Q/60M/45m Professional Knowledge."
+      ],
+      "notes": "IBPS Specialist Officer follows the banking-specialist exam profile with 4 options unless the profile or current notification states otherwise; verify the latest official notification for exact counts and marking."
+    },
+    {
+      "exam_slug": "sbi-po",
+      "title": "SBI PO",
+      "profile_id": "banking-po-prelims",
+      "notes": "SBI PO Prelims follows 100Q/100M/60m, 5 options, -0.25, English 30/Quant 35/Reasoning 35; mains adds 170Q/200M/180m with descriptive.",
+      "source_urls": [
+        "https://sbi.co.in/documents/77530/0/SBI+%28PO%29+MAINS+IH+Eng+2025.pdf"
+      ],
+      "directives": [
+        "Prepare SBI PO in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "sbi-clerk",
+      "title": "SBI Clerk",
+      "profile_id": "banking-clerk-prelims",
+      "notes": "SBI Clerk Prelims 100Q/100M/60m, 5 options, -0.25, English 30/Numerical 35/Reasoning 35; mains 190Q/200M/160m.",
+      "source_urls": [
+        "https://practicemock.com/blog/sbi-clerk-exam-pattern"
+      ],
+      "directives": [
+        "Prepare SBI Clerk in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "rbi-grade-b",
+      "title": "RBI Grade B",
+      "profile_id": "rbi-grade-b",
+      "notes": "RBI Grade B Phase 1: 200Q/200M/120m, 5 options, -0.25; GA 80/25 min, English 30/25, Quant 30/25, Reasoning 60/45; Phase 2 has objective ESI and General Finance plus descriptive English.",
+      "source_urls": [
+        "https://ibpsreg.ibps.in/rbioaug25/aclc_sepm25/images/RBISG_GRBGENERAL_IH_ENGLISH.pdf"
+      ],
+      "directives": [
+        "Prepare RBI Grade B in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "rbi-assistant",
+      "title": "RBI Assistant",
+      "profile_id": "banking-clerk-prelims",
+      "paper": {
+        "questions": 100,
+        "marks": 100,
+        "duration_minutes": 60,
+        "negative_marking": "-0.25",
+        "sections": [
+          "Prelims: English 30, Reasoning 35, Quant 35",
+          "Mains: 200Q/200M/135m with Reasoning/English/Quant/GA/Computer 40 each"
+        ],
+        "question_types": [
+          "5-option MCQ",
+          "English comprehension",
+          "Reasoning puzzle",
+          "Quant",
+          "GA",
+          "Computer awareness"
+        ],
+        "mode": "RBI Assistant Prelims and Mains"
+      },
+      "directives": [
+        "RBI Assistant prelims is 100Q/100M/60m with 5 options and -0.25: English 30, Reasoning 35, Quant 35; mains is 200Q/200M/135m with 40 each Reasoning, English, Quant, GA and Computer; clerk-speed."
+      ],
+      "notes": "RBI Assistant follows the banking-clerk-prelims exam profile with 4 options unless the profile or current notification states otherwise; verify the latest official notification for exact counts and marking."
+    },
+    {
+      "exam_slug": "nabard-grade-a",
+      "title": "NABARD Grade A",
+      "profile_id": "nabard-grade-a",
+      "notes": "NABARD Grade A Prelims: 200Q/200M/120m, 5 options, -0.25; qualifying Reasoning 20/English 30/Computer 20/Quant 20/Decision Making 10; merit GA 20/ESI 40/ARD 40.",
+      "source_urls": [
+        "https://www.practicemock.com/nabard-grade-a-exam-pattern/"
+      ],
+      "directives": [
+        "Prepare NABARD Grade A in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "lic-aao",
+      "title": "LIC AAO",
+      "profile_id": "banking-specialist",
+      "paper": {
+        "questions": 100,
+        "marks": 70,
+        "duration_minutes": 60,
+        "negative_marking": "none in generalist prelims; mains no negative",
+        "sections": [
+          "Prelims: Reasoning 35, Quant 35, English 30 qualifying",
+          "Mains: Reasoning 30/90, GK-CA 30/60, Data Analysis 30/90, Insurance & Financial Market Awareness 30/60 plus English descriptive 25"
+        ],
+        "question_types": [
+          "5-option MCQ",
+          "insurance and financial market awareness",
+          "Reasoning",
+          "Quant/Data Analysis",
+          "English descriptive outside MCQ"
+        ],
+        "mode": "LIC AAO Generalist Prelims and Mains"
+      },
+      "directives": [
+        "LIC AAO generalist prelims is 100Q/70M/60m with 5 options and no negative: Reasoning 35, Quant 35, English 30 qualifying; mains is 120Q/300M/120m with Reasoning 30, GK-CA 30, Data Analysis 30, Insurance & Financial Market Awareness 30 and English descriptive 25."
+      ],
+      "notes": "LIC AAO follows the banking-specialist exam profile with 4 options unless the profile or current notification states otherwise; verify the latest official notification for exact counts and marking."
+    },
+    {
+      "exam_slug": "nicl-ao",
+      "title": "NICL AO",
+      "profile_id": "banking-specialist",
+      "paper": {
+        "questions": 100,
+        "marks": 100,
+        "duration_minutes": 60,
+        "negative_marking": "-0.25 prelims; mains -0.25",
+        "sections": [
+          "Prelims: English 30, Reasoning 35, Quant 35",
+          "Mains: 250Q/250M/180m with Reasoning, English, GA, Computer, Quant 50 each plus descriptive 30"
+        ],
+        "question_types": [
+          "5-option MCQ",
+          "insurance awareness",
+          "Reasoning",
+          "Quant",
+          "GA/Computer"
+        ],
+        "mode": "NICL AO Prelims and Mains"
+      },
+      "directives": [
+        "NICL AO prelims is 100Q/100M/60m with 5 options and -0.25: English 30, Reasoning 35, Quant 35; mains is 250Q/250M/180m with 50 each Reasoning/English/GA/Computer/Quant plus descriptive 30."
+      ],
+      "notes": "NICL AO follows the banking-specialist exam profile with 4 options unless the profile or current notification states otherwise; verify the latest official notification for exact counts and marking."
+    },
+    {
+      "exam_slug": "sebi-grade-a",
+      "title": "SEBI Grade A",
+      "profile_id": "banking-specialist",
+      "paper": {
+        "questions": 100,
+        "marks": 100,
+        "duration_minutes": 60,
+        "negative_marking": "-0.25",
+        "sections": [
+          "Paper 1 General 100M/60m (GA, English, Quant, Reasoning ~20 each)",
+          "Paper 2 stream 100M/40m"
+        ],
+        "question_types": [
+          "5-option domain MCQ",
+          "financial awareness",
+          "English",
+          "Quant",
+          "Reasoning"
+        ],
+        "mode": "SEBI Grade A Phase 1 Paper 1 and 2"
+      },
+      "directives": [
+        "SEBI Grade A Phase 1 has five-option objective papers: Paper 1 General 100 marks/60 minutes covering GA, English, Quant and Reasoning about 20 each, and Paper 2 stream 100 marks/40 minutes; -0.25 negative marking."
+      ],
+      "notes": "SEBI Grade A follows the banking-specialist exam profile with 4 options unless the profile or current notification states otherwise; verify the latest official notification for exact counts and marking."
+    },
+    {
+      "exam_slug": "rrb-group-d",
+      "title": "RRB Group D",
+      "profile_id": "rrb-group-d",
+      "notes": "RRB Group D: 100Q/100M/90m, 4 options, -1/3; Math 25, Reasoning 30, General Science 25, GA & Current Affairs 20; NCERT Class 10 level.",
+      "source_urls": [
+        "https://education.indianexpress.com/railway-recruitment-exam/rrb-group-d-pattern-and-syllabus"
+      ],
+      "directives": [
+        "Prepare RRB Group D in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "rrb-alp",
+      "title": "RRB ALP",
+      "profile_id": "rrb-technical",
+      "paper": {
+        "questions": 75,
+        "marks": 75,
+        "duration_minutes": 60,
+        "negative_marking": "-1/3",
+        "sections": [
+          "CBT1: Math, Reasoning, General Science 75Q/75M/60m (no GA in 2026)",
+          "CBT2: Part A 100Q/90m and Part B trade 75Q/60m"
+        ],
+        "question_types": [
+          "technical engineering MCQ",
+          "numerical",
+          "reasoning",
+          "General Science"
+        ],
+        "mode": "RRB ALP CBT1 and CBT2"
+      },
+      "directives": [
+        "RRB ALP 2026 CBT1 is 75Q/75M/60m with Math, Reasoning and General Science (no GA) and -1/3; CBT2 has Part A 100Q/90m and Part B trade 75Q/60m; keep technical accuracy at diploma level."
+      ],
+      "notes": "RRB ALP follows the rrb-technical exam profile with 4 options unless the profile or current notification states otherwise; verify the latest official notification for exact counts and marking."
+    },
+    {
+      "exam_slug": "rrb-je",
+      "title": "RRB JE",
+      "profile_id": "rrb-technical",
+      "paper": {
+        "questions": 100,
+        "marks": 100,
+        "duration_minutes": 90,
+        "negative_marking": "-1/3",
+        "sections": [
+          "CBT1: Math 30, Reasoning 25, GA 15, General Science 30",
+          "CBT2: 150Q/150M/120m with Technical 100, Physics/Chemistry 15, Computers 10, Environment 10, GA 15"
+        ],
+        "question_types": [
+          "technical engineering MCQ",
+          "numerical",
+          "Physics/Chemistry",
+          "Computers",
+          "Environment",
+          "GA"
+        ],
+        "mode": "RRB JE CBT1 and CBT2"
+      },
+      "directives": [
+        "RRB JE CBT1 is 100Q/100M/90m (Math 30, Reasoning 25, GA 15, General Science 30); CBT2 is 150Q/150M/120m with Technical 100, Physics and Chemistry 15, Computers 10, Environment 10 and GA 15; -1/3."
+      ],
+      "notes": "RRB JE follows the rrb-technical exam profile with 4 options unless the profile or current notification states otherwise; verify the latest official notification for exact counts and marking."
+    },
+    {
+      "exam_slug": "rrb-technician",
+      "title": "RRB Technician",
+      "profile_id": "rrb-technical",
+      "notes": "RRB Technician 2024 CEN 02: 100Q/100M/90m, -1/3; Group III Math 25/Reasoning 25/GS 40/GA 10; Group I Signal GA 10/Reasoning 15/Computers 20/Math 20/Basic Science & Engineering 35.",
+      "source_urls": [
+        "https://www.rrbchennai.gov.in/downloads/cen-022024/Detailed_CEN_02_2024_English.pdf"
+      ],
+      "directives": [
+        "Prepare RRB Technician in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "upsc-cds",
+      "title": "UPSC CDS",
+      "profile_id": "defence-cds-nda",
+      "paper": {
+        "questions": 120,
+        "marks": 100,
+        "duration_minutes": 120,
+        "negative_marking": "-1/3",
+        "sections": [
+          "English 120Q/100M/120m",
+          "General Knowledge 120Q/100M/120m",
+          "Elementary Mathematics 100Q/100M/120m"
+        ],
+        "question_types": [
+          "English comprehension/error/vocab",
+          "GK direct/statement",
+          "elementary maths calculation",
+          "current affairs and defence"
+        ],
+        "mode": "UPSC CDS three papers"
+      },
+      "directives": [
+        "UPSC CDS has three papers of 120 minutes and 100 marks each: English 120Q, General Knowledge 120Q and Elementary Mathematics 100Q, 4 options and -1/3; English is heavy on RC, error spotting, improvement, synonyms, fillers and para-jumbles."
+      ],
+      "notes": "UPSC CDS follows the defence-cds-nda exam profile with 4 options unless the profile or current notification states otherwise; verify the latest official notification for exact counts and marking."
+    },
+    {
+      "exam_slug": "upsc-nda",
+      "title": "UPSC NDA",
+      "profile_id": "defence-cds-nda",
+      "paper": {
+        "questions": 120,
+        "marks": 300,
+        "duration_minutes": 150,
+        "negative_marking": "Maths +2.5/-0.83; GAT +4/-1.33",
+        "sections": [
+          "Mathematics 120Q/300M/150m",
+          "GAT 150Q/600M/150m: English 50, Physics 25, Chemistry 15, General Science 10, History 20, Geography 20, Current Events 10"
+        ],
+        "question_types": [
+          "mathematics calculation",
+          "English",
+          "Physics/Chemistry/General Science",
+          "History/Geography/Current Events",
+          "statement-based"
+        ],
+        "mode": "UPSC NDA Mathematics and GAT"
+      },
+      "directives": [
+        "UPSC NDA Mathematics is 120Q/300M/150m with +2.5/-0.83 and GAT is 150Q/600M/150m with +4/-1.33; GAT has English 50, Physics 25, Chemistry 15, General Science 10, History 20, Geography 20 and Current Events 10; 4 options."
+      ],
+      "notes": "UPSC NDA follows the defence-cds-nda exam profile with 4 options unless the profile or current notification states otherwise; verify the latest official notification for exact counts and marking."
+    },
+    {
+      "exam_slug": "afcat",
+      "title": "AFCAT",
+      "profile_id": "afcat",
+      "notes": "AFCAT: 100Q/300M/120m, 4 options, +3/-1; typical split GA 20, English 30, Numerical 15, Reasoning and Military Aptitude 35; EKT 50Q/150M/45m for technical branches.",
+      "source_urls": [
+        "https://afcat.cdac.in/AFCAT/assets/images/news/AFCAT_01_2025/English_Notification_AFCAT_01-2025.pdf"
+      ],
+      "directives": [
+        "Prepare AFCAT in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "capf-ac",
+      "title": "CAPF Assistant Commandant",
+      "profile_id": "capf-ac",
+      "notes": "CAPF AC Paper I: 125Q/250M/120m, 4 options, +2/-0.66, General Studies plus General Ability and Intelligence; Paper II descriptive 200 marks/180 minutes.",
+      "source_urls": [
+        "https://www.adda247.com/defence-jobs/upsc-capf-syllabus/"
+      ],
+      "directives": [
+        "Prepare CAPF Assistant Commandant in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "territorial-army",
+      "title": "Territorial Army",
+      "profile_id": "territorial-army",
+      "notes": "Territorial Army: 100Q/100M/120m, 4 options, -0.33; four parts of 25: Reasoning, Elementary Mathematics, General Knowledge and English.",
+      "source_urls": [
+        "https://territorialarmy.in/uploads/downloads/downloads_1747077118.pdf"
+      ],
+      "directives": [
+        "Prepare Territorial Army in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "indian-coast-guard",
+      "title": "Indian Coast Guard",
+      "profile_id": "defence-entry",
+      "notes": "Coast Guard CGCAT AC: 100Q/400M/120m, 4 options, +4/-1, about 25 each English, Reasoning, Quant, GA; Navik GD 110Q/75m no negative with Class 10 and 12 sections.",
+      "source_urls": [
+        "https://joinindiancoastguard.cdac.in/cgcat/assets/img/news/Advertisement_for_Asst_Comdt_2025_Batch.pdf"
+      ],
+      "directives": [
+        "Prepare Indian Coast Guard in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "agniveer",
+      "title": "Agniveer",
+      "profile_id": "defence-entry",
+      "notes": "Army Agniveer GD: 50Q/100M/60m, +2/-0.5, GK 15/General Science 15/Maths 15/Reasoning 5; Technical and Clerk variants 100Q/200M/120m; Class 10-12 NCERT level.",
+      "source_urls": [
+        "https://joinindianarmy.nic.in/writereaddata/Portal/Images/pdf/Amdt_e_Book_Agniveer_and_Recruitment_Process_11_FEB_2026.pdf"
+      ],
+      "directives": [
+        "Prepare Agniveer in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "ugc-net",
+      "title": "UGC NET",
+      "profile_id": "ugc-net",
+      "notes": "UGC NET: 150Q/300M/180m, 4 options, no negative; Paper I 50Q/100M and Paper II 100Q/200M; Paper I covers 10 units including teaching, research, comprehension, communication, maths, logic, DI, ICT, people/environment and higher education.",
+      "source_urls": [
+        "https://ugcnet.nta.ac.in/images/information-bulletin-for-ugc-net-june-2025-16042025.pdf"
+      ],
+      "directives": [
+        "Prepare UGC NET in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "csir-net",
+      "title": "CSIR NET",
+      "profile_id": "csir-net",
+      "notes": "CSIR NET June 2025: 3 hours/200 marks, strictly single-correct 4-option MCQs only (no MSQ); Part A 20Q attempt 15 2 marks, Parts B and C subject-specific with 25% negative (33% Earth, nil Maths).",
+      "source_urls": [
+        "https://csirnet.nta.ac.in/images/infomration-bulletin-of-csir-june-2025.pdf"
+      ],
+      "directives": [
+        "Prepare CSIR NET in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "state-tet",
+      "title": "State TET",
+      "profile_id": "teaching-ctet-tet",
+      "notes": "State TETs such as REET, UPTET, MPTET and TNTET mostly follow the CTET 150-question, 150-mark, 2.5-hour, 4-option, no-negative structure; verify the state notification for section splits.",
+      "source_urls": [
+        "https://ctet.nic.in/information-bulletin/"
+      ],
+      "directives": [
+        "Prepare State TET in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "kvs-prt-tgt",
+      "title": "KVS PRT / TGT",
+      "profile_id": "kvs-prt-tgt",
+      "notes": "KVS 2025 notification: Tier 1 100Q/300M/120m +3/-1; Tier 2 70Q/100M/150m with 60 objective and 10 descriptive; Tier 1 sections reasoning 20, numeric 20, computer 20, GK 20, English 10, other Indian language 10.",
+      "source_urls": [
+        "https://cbse.gov.in/cbsenew/documents/Detailed_Notification_KVS_NVS_2025_13112025.pdf"
+      ],
+      "directives": [
+        "Prepare KVS PRT / TGT in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "dsssb",
+      "title": "DSSSB",
+      "profile_id": "dsssb",
+      "notes": "DSSSB one-tier teaching: 200Q/200M/120m, 4 options, -0.25; Section A GA 20/Reasoning 20/Arithmetic 20/Hindi 20/English 20, Section B 100 subject plus teaching methodology; PGT may be two-tier.",
+      "source_urls": [
+        "https://dsssb.delhi.gov.in/"
+      ],
+      "directives": [
+        "Prepare DSSSB in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "jee-advanced",
+      "title": "JEE Advanced",
+      "profile_id": "jee-advanced",
+      "notes": "JEE Advanced 2026: two 3-hour papers, 48+54 questions, 360 marks total; SBA, MSQ, NAT and match-list/paragraph sets; pattern changes yearly; MSQ/NAT emulated as statement-combination and 4-option calculation because multi-select/numeric-entry are disabled.",
+      "source_urls": [
+        "https://jeeadv.ac.in/documents/IBEnglish_2026.pdf"
+      ],
+      "directives": [
+        "Prepare JEE Advanced in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "bitsat",
+      "title": "BITSAT",
+      "profile_id": "bitsat",
+      "notes": "BITSAT 2026: 130Q/390M/3h, +3/-1, 4-option SBA; Physics 30, Chemistry 30, Maths/Biology 40, English 10, Logical Reasoning 20; 12 bonus questions only if all 130 attempted.",
+      "source_urls": [
+        "https://bitsadmission.com/FD/downloads/BITSAT-2026_Brochure.pdf"
+      ],
+      "directives": [
+        "Prepare BITSAT in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "viteee",
+      "title": "VITEEE",
+      "profile_id": "viteee",
+      "notes": "VITEEE 2027: 100Q/400M/2h, +4/-1, 4-option SBA with sectional timers; Maths/Biology 40, Physics 25, Chemistry 25, Aptitude 5, English 5; 2026 was 125Q/500M/2.5h.",
+      "source_urls": [
+        "https://viteee.vit.ac.in"
+      ],
+      "directives": [
+        "Prepare VITEEE in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "mht-cet",
+      "title": "MHT CET",
+      "profile_id": "state-engineering",
+      "notes": "MHT CET 2026 PCM: 150Q/200M/3h, Maths 50x2 + Physics 50 + Chemistry 50 with 90+90 minute windows; PCB 200 marks with Biology 100; 4-option SBA, no negative.",
+      "source_urls": [
+        "https://cetcell.mahacet.org/wp-content/uploads/2023/12/MHT-CET-2026-Information-Brochure-Updated-on-11.04.2026.pdf"
+      ],
+      "directives": [
+        "Prepare MHT CET in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "kcet",
+      "title": "KCET",
+      "profile_id": "state-engineering",
+      "notes": "KCET 2026: 180Q/180M/240m, 3x60 questions in 80-minute papers, +1, no negative, 4-option SBA, PCM or PCB.",
+      "source_urls": [
+        "https://cetonline.karnataka.gov.in/keawebentry456/ugcet2026/information_bulletin_1_ugcet_2026_17012026english.pdf"
+      ],
+      "directives": [
+        "Prepare KCET in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "wbjee",
+      "title": "WBJEE",
+      "profile_id": "wbjee",
+      "notes": "WBJEE 2026: 155Q/200M/4h, 4 options; Cat I 110Q one mark with -1/4, Cat II 25Q two marks with -1/2, Cat III 20Q MSQ two marks with partial marking; no NAT; MSQ emulated as statement-combination SBA.",
+      "source_urls": [
+        "https://cdnbbsr.s3waas.gov.in/s3d2a27e83d429f0dcae6b937cf440aeb1/uploads/2026/03/202603091037766684.pdf"
+      ],
+      "directives": [
+        "Prepare WBJEE in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "ts-eamcet",
+      "title": "TS EAMCET",
+      "profile_id": "state-engineering",
+      "notes": "TS EAMCET 2026: 160Q/160M/3h, Maths 80/Physics 40/Chemistry 40, +1, no negative, 4-option SBA.",
+      "source_urls": [
+        "https://eapcet.tgche.ac.in"
+      ],
+      "directives": [
+        "Prepare TS EAMCET in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "ap-eamcet",
+      "title": "AP EAMCET",
+      "profile_id": "state-engineering",
+      "notes": "AP EAMCET 2026: 160Q/160M/3h, Maths 80/Physics 40/Chemistry 40, +1, no negative, 4-option SBA.",
+      "source_urls": [
+        "https://cets.apsche.ap.gov.in/EAPCET/PDF/APEAPCET2026_Instruction_Booklet_Engineering_V4.pdf"
+      ],
+      "directives": [
+        "Prepare AP EAMCET in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "comedk",
+      "title": "COMEDK UGET",
+      "profile_id": "state-engineering",
+      "notes": "COMEDK UGET 2026: 180Q/180M/3h, 60 each Physics/Chemistry/Maths, +1, no negative, 4-option SBA.",
+      "source_urls": [
+        "https://www.comedk.org/uploads/Information-brochure-2026-version-1.0.pdf"
+      ],
+      "directives": [
+        "Prepare COMEDK UGET in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "neet-pg",
+      "title": "NEET PG",
+      "profile_id": "neet-pg",
+      "notes": "NEET PG 2026: 180Q/720M/210m, five locked sections of 36Q/42 min, +4/-1, 4-option SBA clinical vignettes.",
+      "source_urls": [
+        "https://natboard.edu.in/viewnbeexam?exam=neetpg"
+      ],
+      "directives": [
+        "Prepare NEET PG in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "ini-cet",
+      "title": "INI CET",
+      "profile_id": "ini-cet",
+      "notes": "INI CET Jan-2027: 200Q/200M/180m, four locked parts of 50Q/45 min, +1/-1/3, 4-option SBA clinical vignettes.",
+      "source_urls": [
+        "https://aiimsexams.ac.in/"
+      ],
+      "directives": [
+        "Prepare INI CET in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "aiims-nursing",
+      "title": "AIIMS Nursing",
+      "profile_id": "nursing-entrance",
+      "notes": "AIIMS BSc Nursing 2026: 100Q/100M/2h, +1/-1/3, 4-option SBA; Physics 30/Chemistry 30/Biology 30/GK 10; nursing and NORCET variants differ, verify notification.",
+      "source_urls": [
+        "https://www.aiimsexams.ac.in/"
+      ],
+      "directives": [
+        "Prepare AIIMS Nursing in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "pgimer",
+      "title": "PGIMER",
+      "profile_id": "nursing-entrance",
+      "notes": "PGIMER BSc Nursing: 100Q/100M/90m, +1/-0.25, 4-option SBA; five 20-question sections: Nursing Aptitude, Chemistry, Physics, Biology and English.",
+      "source_urls": [
+        "https://www.pgimer.edu.in/"
+      ],
+      "directives": [
+        "Prepare PGIMER in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "cuet-pg",
+      "title": "CUET PG",
+      "profile_id": "cuet-pg",
+      "notes": "CUET PG 2026: 75Q/300M/90m, +4/-1, 4-option SBA; up to four subject papers.",
+      "source_urls": [
+        "https://cdnbbsr.s3waas.gov.in/s388a839f2f6f1427879fc33ee4acf4f66/uploads/2025/12/202512161583029269.pdf"
+      ],
+      "directives": [
+        "Prepare CUET PG in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "mat",
+      "title": "MAT",
+      "profile_id": "mat",
+      "notes": "MAT: 150Q/150M/120m, five sections of 30: Language, Critical Reasoning, Mathematical Skills, Data Analysis and Sufficiency, Economic/Business Environment; +1/-0.25; 4 options; scaled 200-800.",
+      "source_urls": [
+        "https://www.aima.in/content/testing-and-assessment/mat/faqs-for-mat"
+      ],
+      "directives": [
+        "Prepare MAT in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "xat",
+      "title": "XAT",
+      "profile_id": "xat",
+      "notes": "XAT 2026: 95Q/95M/180m; QA and DI 28, Decision Making 21, VALR 26 (170m) plus GK 20 (10m); all 5 options; -0.25 overall, GK no negative; -0.10 after 8 unattempted in Part 1.",
+      "source_urls": [
+        "https://xatonline.in/assets/pdf/Important_Instructions_XAT_2026.pdf"
+      ],
+      "directives": [
+        "Prepare XAT in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "cmat",
+      "title": "CMAT",
+      "profile_id": "cmat",
+      "notes": "CMAT 2026: 100Q/400M/180m, five sections of 20: QT-DI, Logical Reasoning, Language, General Awareness, Innovation and Entrepreneurship; +4/-1; 4 options.",
+      "source_urls": [
+        "https://cdnbbsr.s3waas.gov.in/s3a381c2c35c9157f6b67fd07d5a200ae1/uploads/2025/10/202510171049586023.pdf"
+      ],
+      "directives": [
+        "Prepare CMAT in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "nmat",
+      "title": "NMAT",
+      "profile_id": "nmat",
+      "notes": "NMAT: 108Q/120m, LS 36/28m, QS 36/52m, LR 36/40m; adaptive; no negative; 4-option SBA; scaled 36-360.",
+      "source_urls": [
+        "https://www.mba.com/exams/nmat/about"
+      ],
+      "directives": [
+        "Prepare NMAT in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "snap",
+      "title": "SNAP",
+      "profile_id": "snap",
+      "notes": "SNAP 2026: 60Q/60m, General English 10, Analytical and Logical Reasoning 20, Quantitative-DI-DS 20, Ethics/Morality/Values 10; +1/-0.25; 4-option SBA.",
+      "source_urls": [
+        "https://www.snaptest.org/snap-exam-syllabus"
+      ],
+      "directives": [
+        "Prepare SNAP in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "clat",
+      "title": "CLAT",
+      "profile_id": "clat",
+      "notes": "CLAT 2026: 120Q/120M/120m, +1/-0.25, 4-option SBA; ~24 English, ~28 CA-GK, ~30 Legal Reasoning, ~26 Logical Reasoning, ~12 Quant; ~450-word passage sets; legal items use Principle and Facts.",
+      "source_urls": [
+        "https://clat2026.consortiumofnlus.ac.in/clat-2026/ug-question-format.html"
+      ],
+      "directives": [
+        "Prepare CLAT in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "ailet",
+      "title": "AILET",
+      "profile_id": "ailet",
+      "notes": "AILET 2026: 150Q/150M/120m, +1/-0.25, 4-option SBA; English 50, Current Affairs and GK 30, Logical Reasoning 70; legal principles may appear inside reasoning; ~48 seconds per item.",
+      "source_urls": [
+        "https://2026.nationallawuniversitydelhi.in/ballb/exam-details.html"
+      ],
+      "directives": [
+        "Prepare AILET in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "nid",
+      "title": "NID DAT",
+      "profile_id": "nid-dat",
+      "notes": "NID DAT B.Des 2026 prelims: creative drawing/design tasks, no MCQ or GAT; historical sample had about 22 visual MCQs and 4 subjective tasks; MCQ practice is limited to visual/design aptitude.",
+      "source_urls": [
+        "https://admissions.nid.edu/NIDA2027/download/SamplePaper_DATPrelims_BDes.pdf"
+      ],
+      "directives": [
+        "Prepare NID DAT in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "nift",
+      "title": "NIFT",
+      "profile_id": "nift",
+      "notes": "NIFT 2026 B.Des GAT: 100Q/100M/120m, +1/-0.25, 4-option SBA; Communication/English 40, Quant 20, Analytical 15, GK 25; B.FTech extra 50Q/60m; creative aptitude drawing outside scope.",
+      "source_urls": [
+        "https://www.nift.ac.in/sites/default/files/2026-08/Admission-Guidelines-2026_0.pdf"
+      ],
+      "directives": [
+        "Prepare NIFT in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "uceed",
+      "title": "UCEED",
+      "profile_id": "uceed",
+      "notes": "UCEED 2026: 300M/3h; Part A 200M/2h with 14 NAT, 15 MSQ and 28 SBA; Part B 2 drawing/100M/1h; NAT/MSQ emulated as 4-option single-best because numeric-entry and multi-select are disabled.",
+      "source_urls": [
+        "https://www.uceed.iitb.ac.in/2026/question-paper.html"
+      ],
+      "directives": [
+        "Prepare UCEED in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "nata",
+      "title": "NATA",
+      "profile_id": "nata",
+      "notes": "NATA 2026: 200M/3h; Part A 3 drawing questions 80M/90m; Part B adaptive 50Q 120M/90m with 42 SBA and 8 numeric-entry; NCQ emulated as 4-option single-best because numeric entry is disabled.",
+      "source_urls": [
+        "https://www.nata.in/assets/pdf/nata-brochure-final.pdf"
+      ],
+      "directives": [
+        "Prepare NATA in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "nchm-jee",
+      "title": "NCHM JEE",
+      "profile_id": "nchm-jee",
+      "notes": "NCHM JEE 2026: 120Q/480M/2h, +4/-1, 4-option SBA; Numerical 15, Reasoning 15, GK 15, English 45, Service Aptitude 30.",
+      "source_urls": [
+        "https://nchm.gov.in/sites/default/files/2025-12/NCHM-JEE%202026%20Brochure.pdf"
+      ],
+      "directives": [
+        "Prepare NCHM JEE in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "icar-ug",
+      "title": "ICAR UG",
+      "profile_id": "cuet-ug",
+      "notes": "ICAR UG from 2026 uses three or more CUET subject papers from Physics, Chemistry, Mathematics, Biology and Agriculture; the old standalone AIEEA 150Q/600M/2.5h format is obsolete; 4-option SBA under the CUET-UG pattern.",
+      "source_urls": [
+        "https://icar.org.in/sites/default/files/Circulars/CUET%20%28ICAR-UG%29%202026_IB_20260114.pdf"
+      ],
+      "directives": [
+        "Prepare ICAR UG in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "cbse-class-10",
+      "title": "CBSE Class 10",
+      "profile_id": "school-9-10",
+      "notes": "CBSE Class 10 Science/Maths: 39/38 questions, 80 marks, 3 hours; Section A objective 20 marks has 16 MCQ plus 4 assertion-reason; Sections B-E short/long/case; 4 options, no negative, no internal choice.",
+      "source_urls": [
+        "https://cbseacademic.nic.in/web_material/SQP/ClassX_2025_26/Science-SQP.pdf"
+      ],
+      "directives": [
+        "Prepare CBSE Class 10 in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "cbse-class-12",
+      "title": "CBSE Class 12",
+      "profile_id": "school-11-12",
+      "notes": "CBSE Class 12 is subject-dependent: Maths 38Q/80M, Physics 33Q/70M, Business Studies 34Q/80M, 3 hours; Section A objective has 12-18 MCQ plus assertion-reason; 4 options, no negative; case-based and application units.",
+      "source_urls": [
+        "https://cbseacademic.nic.in/web_material/SQP/ClassXII_2025_26/Physics-SQP.pdf"
+      ],
+      "directives": [
+        "Prepare CBSE Class 12 in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "icse-class-10",
+      "title": "ICSE Class 10",
+      "profile_id": "icse-class-10",
+      "notes": "ICSE Class 10: 80 marks, 2-3 hours, 4 options, no negative; compulsory Question 1 Section A has around 15-16 MCQs with skill tags, including about 2 assertion-reason from 2027; about 50% apply/analyse/evaluate.",
+      "source_urls": [
+        "https://cisce.org/specimen-question-papers-icse-class-x-2026/"
+      ],
+      "directives": [
+        "Prepare ICSE Class 10 in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "isc-class-12",
+      "title": "ISC Class 12",
+      "profile_id": "isc-class-12",
+      "notes": "ISC Class 12: 3 hours plus 15 minutes reading, 70-80 marks, 4 options, no negative; composite Question 1 Section A has 7-17 MCQs including assertion-reason plus fill-in-the-blank, passage and short parts; about 50% higher-order from 2027.",
+      "source_urls": [
+        "https://cisce.org/specimen-question-papers-isc-class-xii-2026/"
+      ],
+      "directives": [
+        "Prepare ISC Class 12 in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "up-board",
+      "title": "UP Board",
+      "profile_id": "school-board-direct",
+      "notes": "UP Board (UPMSP) Class 10/12: 70-mark theory papers include about 20 OMR MCQs plus 50 descriptive marks and 30 internal/practical; 3h15m; overwhelmingly direct single-best with occasional statement items; 4 options, no negative.",
+      "source_urls": [
+        "https://upmsp.edu.in/modal-paper.html"
+      ],
+      "directives": [
+        "Prepare UP Board in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "bihar-board",
+      "title": "Bihar Board",
+      "profile_id": "school-board-direct",
+      "notes": "Bihar Board (BSEB) Class 10/12: 100 marks, 3h15m; Section A has 100 objective MCQs (answer any 50), Section B short answers and Section C long answers; direct recall/single-best dominant.",
+      "source_urls": [
+        "https://biharboardonline.com/"
+      ],
+      "directives": [
+        "Prepare Bihar Board in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "maharashtra-board",
+      "title": "Maharashtra Board",
+      "profile_id": "school-board-mixed",
+      "notes": "Maharashtra SSC: Maths/Science are two 40-mark papers of 2h; HSC 80 marks/3h; Q1(A) has 4-5 MCQs and Q1(B) 4-5 one-mark fill-blank, true/false, odd-one-out, match, correlation or name items; HSC about 25% objective; 4 options, no negative.",
+      "source_urls": [
+        "https://mahahsscboard.in/en/questionPaper"
+      ],
+      "directives": [
+        "Prepare Maharashtra Board in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "tamilnadu-board",
+      "title": "Tamil Nadu Board",
+      "profile_id": "school-board-direct",
+      "notes": "Tamil Nadu SSLC: 100 marks/3h with Part I 14-15 MCQs (12 Science, 15 Maths); HSC Section A 15 MCQs; direct plus diagram/numerical items; 4 options, no negative.",
+      "source_urls": [
+        "https://www.tn.gov.in/"
+      ],
+      "directives": [
+        "Prepare Tamil Nadu Board in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "karnataka-board",
+      "title": "Karnataka Board",
+      "profile_id": "school-board-direct",
+      "notes": "Karnataka SSLC: 80+20 marks/3h with 8 one-mark MCQs among 38 questions; II PUC 80 marks with Part A 20 one-mark questions mostly MCQ; direct, numerical and diagram items; 4 options, no negative.",
+      "source_urls": [
+        "https://dpue-exam.karnataka.gov.in/kseabdpueqpue/PUExamBluePrint2026"
+      ],
+      "directives": [
+        "Prepare Karnataka Board in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "kerala-board",
+      "title": "Kerala Board",
+      "profile_id": "school-board-direct",
+      "notes": "Kerala SSLC/Plus Two: 80 theory +20 CE, 2.5 hours plus 15-minute cool-off; Part A about 6-8 one-mark MCQs including statement-based; direct and application items; 4 options, no negative.",
+      "source_urls": [
+        "https://scert.kerala.gov.in/sslc2026modq/"
+      ],
+      "directives": [
+        "Prepare Kerala Board in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "west-bengal-board",
+      "title": "West Bengal Board",
+      "profile_id": "school-board-semester",
+      "notes": "West Bengal WBCHSE semester MCQ papers: 35 marks for science or 40 marks for others, 1 mark per OMR item; almost pure direct single-best with passage MCQs in English; WBBSE Class 10 also has a 1-mark MCQ section; 4 options, no negative.",
+      "source_urls": [
+        "https://wbchse.wb.gov.in/"
+      ],
+      "directives": [
+        "Prepare West Bengal Board in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "rajasthan-board",
+      "title": "Rajasthan Board",
+      "profile_id": "school-board-mixed",
+      "notes": "Rajasthan RBSE: 80 theory +20 internal, 3h15m; objective 24 marks has 18 MCQ plus 6 fill-in-the-blanks in the objective block; direct factual items dominate; 4 options, no negative.",
+      "source_urls": [
+        "https://rajeduboard.rajasthan.gov.in/books/model26.htm"
+      ],
+      "directives": [
+        "Prepare Rajasthan Board in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "mp-board",
+      "title": "Madhya Pradesh Board",
+      "profile_id": "school-board-mixed",
+      "notes": "MP Board 2026-27: Class 10 75 written (30 objective) +25 internal; Class 12 80 written (32 objective) +20 internal; objective Q1-Q5 mixes 6 MCQ, 6 fill-blank, 6 true/false, 6 match and 6 one-word (scaled for 28); only about 6 true MCQs per paper; 4 options, no negative.",
+      "source_urls": [
+        "https://mpbse.nic.in/ModelPaper/2026-27/10th%20Maths%20(standard).PDF"
+      ],
+      "directives": [
+        "Prepare Madhya Pradesh Board in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "gujarat-board",
+      "title": "Gujarat Board",
+      "profile_id": "school-board-mixed",
+      "notes": "Gujarat GSEB SSC: 80+20 marks/3h15m with 24 objective items in Maths/Science (16-24 other subjects); HSC Science Part A has 50 MCQs/50 marks/60 minutes OMR plus 50-mark descriptive; 4 options, no negative.",
+      "source_urls": [
+        "https://www.gseb.org/"
+      ],
+      "directives": [
+        "Prepare Gujarat Board in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "ap-board",
+      "title": "Andhra Pradesh Board",
+      "profile_id": "school-board-direct",
+      "notes": "Andhra Pradesh SSC: 100 marks/3h15m; about 12 one-mark objective/VSA items in Maths and Social, 8 per Science part; direct and diagram/data items; 4 options, no negative.",
+      "source_urls": [
+        "https://bse.ap.gov.in/"
+      ],
+      "directives": [
+        "Prepare Andhra Pradesh Board in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "telangana-board",
+      "title": "Telangana Board",
+      "profile_id": "school-board-direct",
+      "notes": "Telangana SSC: 80+20 marks/3h; 80-mark papers have a 20-question MCQ Part B in the last 30 minutes; Science two 40-mark parts each with 10 MCQs in the last 15 minutes; direct items; 4 options, no negative.",
+      "source_urls": [
+        "https://bse.telangana.gov.in/"
+      ],
+      "directives": [
+        "Prepare Telangana Board in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "punjab-board",
+      "title": "Punjab Board",
+      "profile_id": "school-board-direct",
+      "notes": "Punjab PSEB: 80 theory (70+30 practical science), 3h15m; MCQ share capped at 25% (about 20 marks in an 80-mark paper; Science Q1 is 20 MCQs); direct; 4 options, no negative.",
+      "source_urls": [
+        "https://static.pseb.ac.in/media/StructureofQuestionPaper10th2026-27.pdf"
+      ],
+      "directives": [
+        "Prepare Punjab Board in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "haryana-board",
+      "title": "Haryana Board",
+      "profile_id": "school-board-mixed",
+      "notes": "Haryana HBSE: 80+20 marks, 3 hours (Class 10 Science 60 theory+20 practical+20 internal); objective 15-20 marks has about 12 MCQ plus 3 fill-blank, 3 one-word and 2 assertion-reason; Science has 6 MCQ, 3 fill, 3 one-word and 3 AR; 4 options, no negative.",
+      "source_urls": [
+        "https://bseh.org.in/question-paper-design-202627"
+      ],
+      "directives": [
+        "Prepare Haryana Board in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "up-police",
+      "title": "UP Police Constable",
+      "profile_id": "police-constable",
+      "notes": "UP Police Constable 2025: 150Q/300M/120m, 4 options, +2; General Knowledge 38, General Hindi 37, Numerical and Mental Ability 38, Reasoning 37; negative rule varies by state/cycle; state-specific GK and Hindi-heavy.",
+      "source_urls": [
+        "https://uppbpb.gov.in/FilesUploaded/RecruitmentRules/CONST%20NIYAMAWALI%2031-12-2025ecbbc37d-b2d3-4c72-b73d-ef9347b82168.pdf"
+      ],
+      "directives": [
+        "Prepare UP Police Constable in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "upsi",
+      "title": "UP Sub Inspector",
+      "profile_id": "police-constable",
+      "notes": "UP Sub Inspector uses the state police constable blueprint as its baseline: 4 options, matric-level General Knowledge, Numerical Ability, Reasoning and language/English items; verify the current state notification for question count, marks, duration and negative marking.",
+      "directives": [
+        "Follow the UP Sub Inspector official notification for question count, marks, duration and negative marking; keep UP Sub Inspector-specific GK, current affairs, reasoning and numerical items at matric level with 4 options."
+      ]
+    },
+    {
+      "exam_slug": "bihar-police",
+      "title": "Bihar Police",
+      "profile_id": "police-constable",
+      "notes": "Bihar Police uses the state police constable blueprint as its baseline: 4 options, matric-level General Knowledge, Numerical Ability, Reasoning and language/English items; verify the current state notification for question count, marks, duration and negative marking.",
+      "directives": [
+        "Follow the Bihar Police official notification for question count, marks, duration and negative marking; keep Bihar Police-specific GK, current affairs, reasoning and numerical items at matric level with 4 options."
+      ]
+    },
+    {
+      "exam_slug": "maharashtra-police",
+      "title": "Maharashtra Police",
+      "profile_id": "police-constable",
+      "notes": "Maharashtra Police uses the state police constable blueprint as its baseline: 4 options, matric-level General Knowledge, Numerical Ability, Reasoning and language/English items; verify the current state notification for question count, marks, duration and negative marking.",
+      "directives": [
+        "Follow the Maharashtra Police official notification for question count, marks, duration and negative marking; keep Maharashtra Police-specific GK, current affairs, reasoning and numerical items at matric level with 4 options."
+      ]
+    },
+    {
+      "exam_slug": "delhi-police",
+      "title": "Delhi Police Constable",
+      "profile_id": "police-constable",
+      "notes": "Delhi Police Constable uses the state police constable blueprint as its baseline: 4 options, matric-level General Knowledge, Numerical Ability, Reasoning and language/English items; verify the current state notification for question count, marks, duration and negative marking.",
+      "directives": [
+        "Follow the Delhi Police Constable official notification for question count, marks, duration and negative marking; keep Delhi Police Constable-specific GK, current affairs, reasoning and numerical items at matric level with 4 options."
+      ]
+    },
+    {
+      "exam_slug": "ca-foundation",
+      "title": "CA Foundation",
+      "profile_id": "ca-foundation",
+      "notes": "CA Foundation Papers 3 and 4: 100 one-mark MCQs each, 100 marks, 2 hours, 4 options, -0.25; Paper 3 is Business Maths 40, Logical Reasoning 20, Statistics 40; Paper 4 is Business Economics 100; Papers 1-2 are descriptive.",
+      "source_urls": [
+        "https://icai-call-sahayata.icai.org/assets/pdf/FAQs_on_CA_Course.pdf"
+      ],
+      "directives": [
+        "Prepare CA Foundation in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "cs-executive",
+      "title": "CS Executive",
+      "profile_id": "cs-executive",
+      "notes": "CS Executive 2022 syllabus: 7 papers, 100 marks/3 hours each; about 20% case-based objective plus 80% descriptive in most papers and fully descriptive accounting; no negative marking specified; objective items are case-based, not bare definitions.",
+      "source_urls": [
+        "https://icsi.edu/students/new-syllabus-2022"
+      ],
+      "directives": [
+        "Prepare CS Executive in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    },
+    {
+      "exam_slug": "cma-foundation",
+      "title": "CMA Foundation",
+      "profile_id": "cma-foundation",
+      "notes": "CMA Foundation: 4 papers of 100 marks each, 50 MCQs x2 marks in 1 hour per paper (two papers in a 2-hour session), OMR, 4 options, no negative; assertion-reason and shared-stem numerical clusters are common.",
+      "source_urls": [
+        "https://cdn.icmai.in/uploads/students/DECEMBER_2026_FOUNDATION_20260813143427.pdf"
+      ],
+      "directives": [
+        "Prepare CMA Foundation in its current English-medium objective paper pattern; use the assigned profile formats, authentic stem styles and all printed data inside the question."
+      ]
+    }
+  ]
+}

@@ -479,6 +479,7 @@ def analyze_exam(conn: Any, exam_slug: str) -> Optional[Dict[str, Any]]:
             "kind": exam.get("kind") or "exam", "description": exam.get("description") or "",
             "aliases": exam.get("aliases") or [], "profile_id": exam.get("profile_id") or "",
             "language": "en",
+            "blueprint": exam_directory.blueprint_for_slug(conn, slug),
         },
         "papers": {
             "total": len(paper_rows), "published": len(published), "needs_key": len(needs_key),

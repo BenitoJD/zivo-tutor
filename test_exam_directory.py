@@ -94,7 +94,7 @@ class ExamDirectoryTests(unittest.TestCase):
         self.assertEqual(exam_directory.profile_for_group("civil"), "psc-general")
         mapping = exam_directory.profile_map()
         self.assertEqual(mapping["uppsc"], "psc-general")
-        self.assertEqual(mapping["rbi-grade-b"], "banking-po-prelims")
+        self.assertEqual(mapping["rbi-grade-b"], "rbi-grade-b")
         self.assertEqual(mapping["cbse-class-12"], "school-11-12")
 
     def test_discover_candidates_filters_noise_and_extracts_exam_names(self):
