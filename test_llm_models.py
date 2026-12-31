@@ -30,7 +30,8 @@ class _FakeCtx:
 
 
 _ENV_KEYS = ("ZIVO_LLM_PROVIDER", "ZIVO_LLM_MODEL", "ZIVO_PI_PROVIDER", "ZIVO_PI_MODEL",
-             "CMD_API_KEY", "COMMANDCODE_API_KEY", "ZIVO_CMD_API_KEY", "OPENCODE_API_KEY")
+             "CMD_API_KEY", "COMMANDCODE_API_KEY", "ZIVO_CMD_API_KEY", "OPENCODE_API_KEY",
+             "AMR_LINK_API_KEY", "AMR_API_KEY", "ZIVO_AMR_API_KEY")
 
 
 class LlmSelectionTests(unittest.TestCase):
@@ -48,7 +49,7 @@ class LlmSelectionTests(unittest.TestCase):
         llm_models.invalidate()
 
     def test_catalog_has_command_code_and_opencode_go(self):
-        with _FakeCtx({"CMD_API_KEY": "test-cmd-key"}, clear=_ENV_KEYS):
+        with _FakeCtx({"CMD_API_KEY": "test-cmd-key", "AMR_LINK_API_KEY": "test-amr-key"}, clear=_ENV_KEYS):
             llm_models.invalidate()
             active, options = llm_models.catalog_public()
             self.assertEqual(active["provider"], "opencode-go")
@@ -56,10 +57,35 @@ class LlmSelectionTests(unittest.TestCase):
             by_provider = {o["provider"]: o for o in options}
             self.assertIn("command-code", by_provider)
             self.assertIn("opencode-go", by_provider)
+            self.assertIn("amr-link", by_provider)
             self.assertEqual(by_provider["command-code"]["model"], "deepseek/deepseek-v4.1-flash")
             self.assertTrue(by_provider["command-code"]["available"])
             self.assertIn("Command Code plan", by_provider["command-code"]["title"])
+            self.assertEqual(by_provider["amr-link"]["model"], "deepseek-v4.1-flash-eco-1214")
+            self.assertTrue(by_provider["amr-link"]["available"])
+            self.assertIn("AMR Link", by_provider["amr-link"]["title"])
             self.assertNotIn("test-cmd-key", json.dumps(options))
+            self.assertNotIn("test-amr-key", json.dumps(options))
+
+    def test_amr_link_env_default_and_key_aliases(self):
+        with _FakeCtx({"AMR_API_KEY": "test-amr-alias", "ZIVO_LLM_PROVIDER": "amr-link",
+                       "ZIVO_LLM_MODEL": "deepseek-v4.1-flash-eco-1214"}, clear=_ENV_KEYS):
+            llm_models.invalidate()
+            sel = llm_models.active_selection()
+            self.assertEqual((sel["provider"], sel["model"]), ("amr-link", "deepseek-v4.1-flash-eco-1214"))
+            self.assertEqual(llm_models.api_key_for("amr-link"), "test-amr-alias")
+            self.assertEqual(llm_models.selection_dict("amr-link")["id"],
+                             "amr-link|deepseek-v4.1-flash-eco-1214")
+
+    def test_load_env_file_does_not_override_existing_env(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "llm.env"
+            p.write_text("ZIVO_LLM_PROVIDER=amr-link\nAMR_LINK_API_KEY=file-key\n", encoding="utf-8")
+            with _FakeCtx({"AMR_LINK_API_KEY": "already-set"}, clear=_ENV_KEYS):
+                loaded = llm_models.load_env_file(p)
+                self.assertEqual(os.environ.get("AMR_LINK_API_KEY"), "already-set")
+                self.assertEqual(os.environ.get("ZIVO_LLM_PROVIDER"), "amr-link")
+                self.assertGreaterEqual(loaded, 1)
 
     def test_env_default_selects_command_code(self):
         with _FakeCtx({"CMD_API_KEY": "test-cmd-key", "ZIVO_LLM_PROVIDER": "command-code",
@@ -114,6 +140,12 @@ class LlmSelectionTests(unittest.TestCase):
             self.assertTrue(llm_models.provider_available("opencode-go"))
             self.assertEqual(llm_models.provider_env("command-code", "k"), {"CMD_API_KEY": "k", "PI_CACHE_RETENTION": "long"})
             self.assertEqual(llm_models.provider_env("opencode-go", "k"), {"OPENCODE_API_KEY": "k"})
+            self.assertEqual(llm_models.provider_env("amr-link", "k"),
+                             {"AMR_LINK_API_KEY": "k", "PI_CACHE_RETENTION": "long"})
+            with self.assertRaises(RuntimeError) as am:
+                llm_models.api_key_for("amr-link")
+            self.assertIn("AMR_LINK_API_KEY", str(am.exception))
+            self.assertFalse(llm_models.provider_available("amr-link"))
 
     def test_history_db_prefs_validation_and_harness_env(self):
         import history_db
@@ -155,6 +187,19 @@ class LlmSelectionTests(unittest.TestCase):
         flash = next(m for m in models if m["id"] == "deepseek/deepseek-v4.1-flash")
         self.assertEqual((flash.get("thinkingLevelMap") or {}).get("minimal"), "off")
         self.assertIn("opencode-go", data["providers"])
+        amr = data["providers"]["amr-link"]
+        self.assertEqual(amr["baseUrl"], "https://amr-link.open-design.ai/v1")
+        self.assertEqual(amr["api"], "openai-completions")
+        self.assertEqual(amr["apiKey"], "$AMR_LINK_API_KEY")
+        self.assertTrue(amr["compat"]["supportsReasoningEffort"])
+        self.assertEqual(amr["compat"]["thinkingFormat"], "openai")
+        self.assertEqual(amr["compat"]["promptCacheKeyMode"], "enabled")
+        self.assertTrue(amr["compat"]["supportsLongCacheRetention"])
+        amr_model = next(m for m in amr["models"] if m["id"] == "deepseek-v4.1-flash-eco-1214")
+        self.assertTrue(amr_model["reasoning"])
+        self.assertEqual(amr_model["thinkingLevelMap"]["off"], "none")
+        self.assertEqual(amr_model["thinkingLevelMap"]["minimal"], "none")
+        self.assertEqual(amr_model["thinkingLevelMap"]["max"], "high")
 
 
 if __name__ == "__main__":

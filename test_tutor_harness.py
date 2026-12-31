@@ -131,6 +131,8 @@ class HarnessTestBase(unittest.TestCase):
             mock.patch.object(th, 'pi_tutor_available', return_value=True),
             mock.patch.object(th, '_api_key', return_value='test-key'),
             mock.patch.object(th, '_record_pi_usage'),
+            mock.patch.object(th.llm_models, 'active_selection',
+                              return_value={'provider': 'opencode-go', 'model': 'deepseek-v4.1-flash'}),
         ]
         for p in self.patches:
             p.start()

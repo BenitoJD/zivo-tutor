@@ -6,6 +6,7 @@ catalog below is the selectable set exposed by the API and the Settings UI:
 
   * command-code  - Command Code plan, DeepSeek V4.1 Flash (latest)
   * opencode-go   - OpenCode Go plan, DeepSeek V4.1 Flash (existing)
+  * amr-link      - AMR Link gateway, DeepSeek V4.1 Flash Eco 1214
 
 Selection precedence:
   1. In-memory active selection (set from saved learner_profile.prefs at startup
@@ -18,6 +19,7 @@ Provider credentials are read from the environment (never stored in the repo):
   * command-code -> CMD_API_KEY (or COMMANDCODE_API_KEY / ZIVO_CMD_API_KEY)
   * opencode-go  -> ~/.local/share/opencode/auth.json ("opencode-go".key) or
                     OPENCODE_API_KEY
+  * amr-link     -> AMR_LINK_API_KEY (or AMR_API_KEY / ZIVO_AMR_API_KEY)
 """
 from __future__ import annotations
 
@@ -54,6 +56,16 @@ CATALOG: Tuple[Dict[str, Any], ...] = (
         "note": "The existing OpenCode Go plan Pi was configured with before.",
         "key_env": "OPENCODE_API_KEY",
     },
+    {
+        "id": "amr-link|deepseek-v4.1-flash-eco-1214",
+        "provider": "amr-link",
+        "model": "deepseek-v4.1-flash-eco-1214",
+        "plan": "AMR Link",
+        "label": "DeepSeek V4.1 Flash Eco 1214",
+        "title": "AMR Link - DeepSeek V4.1 Flash Eco 1214",
+        "note": "Low-cost DeepSeek V4.1 Flash Eco endpoint through the AMR Link gateway.",
+        "key_env": "AMR_LINK_API_KEY",
+    },
 )
 
 LEGACY_PROVIDER = "opencode-go"
@@ -62,6 +74,41 @@ _ACTIVE_BY_SCHEMA: Dict[str, Dict[str, Any]] = {}
 _ACTIVE_LOCK = threading.Lock()
 _PREFS_LOADER: Optional[Callable[[str], Any]] = None
 _ACTIVE: Optional[Dict[str, Any]] = None  # legacy public-schema alias kept for compatibility
+
+LLM_ENV_FILE = Path(
+    os.environ.get("ZIVO_LLM_ENV_FILE") or (Path.home() / ".config" / "zivo" / "llm.env")
+)
+
+
+def load_env_file(path: Optional[Path] = None) -> int:
+    """Load operator LLM config from ~/.config/zivo/llm.env without overriding env vars."""
+    target = Path(path) if path is not None else LLM_ENV_FILE
+    loaded = 0
+    try:
+        if not target.is_file():
+            return 0
+        for raw in target.read_text(encoding="utf-8").splitlines():
+            line = str(raw or "").strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            if line.startswith("export "):
+                line = line[7:].strip()
+            key, value = line.split("=", 1)
+            key = key.strip()
+            if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", key):
+                continue
+            value = value.strip()
+            if len(value) >= 2 and value[0] in ("'", '"') and value[-1] == value[0]:
+                value = value[1:-1]
+            if not str(os.environ.get(key) or "").strip():
+                os.environ[key] = value
+                loaded += 1
+    except Exception:
+        return loaded
+    return loaded
+
+
+LOADED_ENV_KEYS = load_env_file()
 
 
 def _env(name: str) -> str:
@@ -228,6 +275,8 @@ def provider_key(provider: Any) -> str:
         except Exception:
             pass
         return _env("OPENCODE_API_KEY")
+    if prov == "amr-link":
+        return _env("AMR_LINK_API_KEY") or _env("AMR_API_KEY") or _env("ZIVO_AMR_API_KEY")
     # Extensible fallback for future providers can be added here.
     return ""
 
@@ -240,6 +289,8 @@ def api_key_for(provider: Any = None) -> str:
             raise RuntimeError("command-code key missing; set CMD_API_KEY in ~/.config/zivo/llm.env")
         if prov == "opencode-go":
             raise RuntimeError("opencode-go key missing from ~/.local/share/opencode/auth.json")
+        if prov == "amr-link":
+            raise RuntimeError("amr-link key missing; set AMR_LINK_API_KEY in ~/.config/zivo/llm.env")
         raise RuntimeError("%s key missing" % prov)
     return key
 
@@ -275,6 +326,8 @@ def provider_env(provider: Any, key: str) -> Dict[str, str]:
     prov = str(provider or "")
     if prov == "command-code":
         return {"CMD_API_KEY": key, "PI_CACHE_RETENTION": "long"}
+    if prov == "amr-link":
+        return {"AMR_LINK_API_KEY": key, "PI_CACHE_RETENTION": "long"}
     return {"OPENCODE_API_KEY": key}
 
 

@@ -43,6 +43,44 @@
           }
         }
       ]
+    },
+    "amr-link": {
+      "name": "AMR Link",
+      "baseUrl": "https://amr-link.open-design.ai/v1",
+      "api": "openai-completions",
+      "apiKey": "$AMR_LINK_API_KEY",
+      "headers": {},
+      "compat": {
+        "supportsReasoningEffort": true,
+        "thinkingFormat": "openai",
+        "promptCacheKeyMode": "enabled",
+        "supportsLongCacheRetention": true
+      },
+      "models": [
+        {
+          "id": "deepseek-v4.1-flash-eco-1214",
+          "name": "DeepSeek V4.1 Flash Eco 1214 (AMR Link)",
+          "reasoning": true,
+          "input": ["text"],
+          "contextWindow": 1000000,
+          "maxTokens": 16384,
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "thinkingLevelMap": {
+            "off": "none",
+            "minimal": "none",
+            "low": "low",
+            "medium": "medium",
+            "high": "high",
+            "xhigh": "high",
+            "max": "high"
+          }
+        }
+      ]
     }
   }
 }
