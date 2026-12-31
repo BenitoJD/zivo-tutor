@@ -2279,9 +2279,17 @@ section[aria-label="Interactive workflow preview"],
 .corner-orb {
   display: none !important;
 }
-.zv-hero { min-height: auto !important; }
-.zv-hero-bottom { grid-template-columns: 1fr !important; justify-content: center !important; }
-.zv-hero-copy { max-width: 760px; margin: 0 auto; text-align: center; align-items: center; }
-.zv-eyebrow-row { justify-content: center; }
-.zv-hero-actions { justify-content: center; }
-.zv-hero-note { text-align: center; }
+.zv-hero { min-height: clamp(540px, 78vh, 760px) !important; }
+.zv-hero-bottom {
+  justify-content: flex-start !important;
+  padding-top: clamp(110px, 14vh, 160px) !important;
+}
+.zv-hero-copy {
+  max-width: 660px;
+  margin: 0;
+  text-align: left;
+  align-items: flex-start;
+}
+.zv-eyebrow-row { justify-content: flex-start; }
+.zv-hero-actions { justify-content: flex-start; }
+.zv-hero-note { text-align: left; }

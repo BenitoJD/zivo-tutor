@@ -58,7 +58,7 @@ body.mcq-public {
   --max: 1240px;
   --radius: 28px;
   --font: 'Inter', 'Inter Variable', 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --serif: 'Inter', 'Inter Variable', 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --serif: 'Instrument Serif', Georgia, serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --tint-a: #f7ece4;
   --tint-b: #edf2e8;
@@ -123,20 +123,70 @@ body.mcq-public {
     --tint-b: #1c211b;
   }
 }
+html[data-theme="dark"] body.mcq-public {
+  --bg: #111310;
+  --bg-alt: #191c17;
+  --paper: #111310;
+  --paper-2: #191c17;
+  --card: #1a1d18;
+  --surface: #1a1d18;
+  --surface-soft: #20231d;
+  --soft: #242720;
+  --ink: #f2f1ea;
+  --ink-strong: #f2f1ea;
+  --text: #d8d7ce;
+  --muted: #a5a69c;
+  --faint: #9a9c91;
+  --line: rgba(255, 255, 255, .1);
+  --line-strong: rgba(255, 255, 255, .22);
+  --rule: rgba(255, 255, 255, .1);
+  --rule-strong: rgba(255, 255, 255, .22);
+  --summit: #e07a4f;
+  --summit-text: #f3b493;
+  --summit-ink: #17110c;
+  --clay: #e07a4f;
+  --clay-deep: #c75f38;
+  --clay-soft: rgba(224, 122, 79, .16);
+  --clay-ink: #f3b493;
+  --granite: #16150f;
+  --granite-raised: #26231c;
+  --night-rule: rgba(255, 255, 255, .12);
+  --code-text: #f3efe5;
+  --code-dim: #a8a595;
+  --blue: #e07a4f;
+  --blue-ink: #f3b493;
+  --blue-deep: #16150f;
+  --blue-soft: rgba(224, 122, 79, .14);
+  --blue-line: rgba(224, 122, 79, .32);
+  --focus: #e07a4f;
+  --green: #8ab86a;
+  --green-soft: rgba(138, 184, 106, .14);
+  --green-line: rgba(138, 184, 106, .32);
+  --green-ink: #b3d69a;
+  --amber: #e3a45c;
+  --amber-soft: rgba(227, 164, 92, .14);
+  --amber-line: rgba(227, 164, 92, .3);
+  --shadow: 0 2px 8px rgba(0, 0, 0, .3), 0 28px 64px rgba(0, 0, 0, .42);
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 30px rgba(0, 0, 0, .28);
+  --tint-a: #23211b;
+  --tint-b: #1c211b;
+}
 body.mcq-public ::selection { background: rgba(199, 95, 56, .22); color: var(--ink); }
 body.mcq-public :focus-visible { outline: 2px solid var(--clay); outline-offset: 2px; border-radius: 10px; }
 body.mcq-public .skip { background: var(--granite); color: #fff; border-radius: 999px; font-family: var(--font); font-size: 12px; }
 
 /* Site chrome scoped to MCQ public pages */
 body.mcq-public .site-head {
-  background: rgba(243, 243, 243, .84);
+  background: rgba(246, 245, 240, .86);
   border-bottom: 1px solid var(--rule);
   -webkit-backdrop-filter: blur(18px) saturate(1.2);
   backdrop-filter: blur(18px) saturate(1.2);
 }
 @media (prefers-color-scheme: dark) {
-  body.mcq-public .site-head { background: rgba(17, 19, 16, .84); border-bottom-color: var(--rule); }
+  body.mcq-public .site-head { background: rgba(17, 19, 16, .86); border-bottom-color: var(--rule); }
 }
+html[data-theme="dark"] body.mcq-public .site-head { background: rgba(17, 19, 16, .86); border-bottom-color: rgba(255, 255, 255, .10); }
+html[data-theme="dark"] body.mcq-public .site-head .wrap { background: rgba(26, 29, 24, .88); border-color: rgba(255, 255, 255, .12); }
 body.mcq-public .site-head .wrap {
   width: min(1320px, calc(100% - 28px));
   height: 64px;
@@ -167,11 +217,13 @@ body.mcq-public .site-nav a.nav-cta {
   border: 0; border-radius: 999px; background: #111; color: #fff !important;
   font-size: 12.5px; font-weight: 550; box-shadow: none;
 }
-body.mcq-public .site-nav a.nav-cta:hover { background: #000; color: #fff !important; }
+body.mcq-public .site-nav a.nav-cta:hover { background: #263426; color: #fff !important; }
 @media (prefers-color-scheme: dark) {
   body.mcq-public .site-nav a.nav-cta { background: #f2f1ea; color: #111 !important; }
   body.mcq-public .site-nav a.nav-cta:hover { background: #fff; color: #111 !important; }
 }
+html[data-theme="dark"] body.mcq-public .site-nav a.nav-cta { background: #f2f1ea; color: #172317 !important; }
+html[data-theme="dark"] body.mcq-public .site-nav a.nav-cta:hover { background: #fff; color: #172317 !important; }
 body.mcq-public .corner-orb {
   height: 48px; padding: 0 16px 0 8px; gap: 9px; border: 0; border-radius: 999px;
   background: #111; color: #fff !important; font-family: var(--font); font-size: 12.5px; font-weight: 550;
