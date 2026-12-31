@@ -570,15 +570,53 @@ html[data-theme="dark"] body.landing .zv-ico-sun { display: block; }
   font-weight: 400;
 }
 
-/* Floating corner companion card (echoing rl-app--in) */
+/* Floating corner companion card: frosted glass matching /login filmstrip */
 .zv-hero-app {
   flex: 0 0 auto;
-  width: 224px;
+  width: 236px;
   padding: 20px 20px 18px;
-  border-radius: 20px;
+  border-radius: 22px;
+  background: rgba(23, 21, 16, 0.42);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+  box-shadow: 0 24px 48px -20px rgba(14, 10, 6, 0.55);
+}
+.zv-hero-app .zv-hero-app__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+}
+.zv-hero-app .zv-hero-app__sub {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.80);
+}
+.zv-hero-app .zv-hero-app__pills {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+}
+.zv-hero-app .zv-hero-app__pill {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+.zv-hero-app .zv-hero-app__pill:hover {
+  background: rgba(255, 255, 255, 0.20);
+  color: #ffffff;
+}
+.zv-hero-app .zv-hero-app__pill--dark {
   background: #ffffff;
+  border-color: #ffffff;
   color: #172317;
-  box-shadow: 0 22px 44px -18px rgba(23, 35, 23, 0.42);
+}
+.zv-hero-app .zv-hero-app__pill--dark:hover {
+  background: #efeddc;
+  color: #172317;
 }
 .zv-hero-app__title {
   margin: 0;

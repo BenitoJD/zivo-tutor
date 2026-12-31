@@ -1247,35 +1247,22 @@
   function localNextQuestions(reply, exclude) {
     var banned = {};
     (exclude || []).forEach(function (q) { banned[normQuestion(q)] = true; });
-    var text = String(reply || '').replace(/\s+/g, ' ').trim();
-    var grab = text.match(/[A-Z][^.!?]{18,110}/g) || [];
-    var topic = '';
-    if (grab.length) topic = grab[0].replace(/^(The|This|That|A|An|In|When|Because|Yes|No)\s+/i, '').split(/\s+/).slice(0, 8).join(' ');
-    topic = topic || text.split(/\s+/).slice(0, 8).join(' ') || 'this idea';
     var templates = [
-      'Why does ' + topic + ' work this way?',
-      'What is a simple real-life example of ' + topic + '?',
-      'How would you explain ' + topic + ' to a beginner?',
-      'What happens if one piece of ' + topic + ' changes?',
-      'How does ' + topic + ' connect to what I already know?',
-      'Where do people usually get ' + topic + ' wrong?',
-      'Can you walk through ' + topic + ' step by step?',
-      'What is a common misconception about ' + topic + '?',
-      'How would you test or prove ' + topic + '?',
-      'What is the next harder idea after ' + topic + '?',
-      'How is ' + topic + ' used in the real world?',
-      'What would change if ' + topic + ' worked differently?',
-      'How would you teach ' + topic + ' to a friend?',
-      'What are the limits of ' + topic + '?'
+      'Give me a simple everyday example of this.',
+      'What is the most common mistake here?',
+      'Walk me through a quick worked example.',
+      'How would you explain this to a beginner?',
+      'What should I remember first for a test?',
+      'How does this connect to related ideas?'
     ];
     var out = [];
     templates.forEach(function (t) {
-      if (out.length >= 8) return;
+      if (out.length >= 4) return;
       if (banned[normQuestion(t)]) return;
       banned[normQuestion(t)] = true;
       out.push(t);
     });
-    return out.slice(0, 8);
+    return out;
   }
 
   function normQuestion(s) {
@@ -1308,6 +1295,7 @@
     }
     var list = cleanQuestions(questions || [], []);
     if (!list.length) list = localNextQuestions(rowText(row), []);
+    list = list.slice(0, 2);
     row._zsDisplayedNext = list.slice();
     list.forEach(function (q) {
       box.appendChild(el('button', {
@@ -1417,10 +1405,7 @@
     var actions = [
       ['quick', 'Quick check'],
       ['flashcards', 'Flashcards'],
-      ['diagram', 'Diagram'],
-      ['notes', 'Notes'],
-      ['listen', 'Listen'],
-      ['more', 'More']
+      ['diagram', 'Diagram']
     ];
     actions.forEach(function (pair) {
       var b = el('button', {
@@ -1429,6 +1414,29 @@
       });
       rail.appendChild(b);
     });
+    var moreMenu = el('span', { class: 'zs-stick-more-menu', hidden: 'hidden' });
+    [['notes', 'Notes'], ['listen', 'Listen'], ['tools', 'All tools']].forEach(function (pair) {
+      var mb = el('button', {
+        type: 'button', class: 'zs-action', 'data-zs-action': pair[0], text: pair[1],
+        onclick: function () {
+          if (pair[0] === 'tools') openToolArea('tools');
+          else handleRailAction(row, pair[0], mb);
+        }
+      });
+      moreMenu.appendChild(mb);
+    });
+    var moreBtn = el('button', {
+      type: 'button', class: 'zs-action zs-action-more', 'data-zs-action': 'more',
+      'aria-expanded': 'false', text: 'More',
+      onclick: function () {
+        var open = moreBtn.getAttribute('aria-expanded') === 'true';
+        moreBtn.setAttribute('aria-expanded', open ? 'false' : 'true');
+        moreMenu.hidden = open;
+        moreBtn.textContent = open ? 'More' : 'Less';
+      }
+    });
+    rail.appendChild(moreBtn);
+    rail.appendChild(moreMenu);
     stick.appendChild(rail);
     wrap.appendChild(stick);
 
@@ -2263,6 +2271,47 @@
     }, 50);
   }
 
+  function buildMobileTabBar() {
+    if ($('zsMobileTabBar')) { syncMobileTabBar(); return; }
+    var items = [
+      { id: 'tutor', label: 'Tutor', svg: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>' },
+      { id: 'review', label: 'Review', svg: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>' },
+      { id: 'library', label: 'Library', svg: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>' },
+      { id: 'tools', label: 'Tools', svg: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/>' }
+    ];
+    var nav = el('nav', { id: 'zsMobileTabBar', 'aria-label': 'Workspace navigation' });
+    items.forEach(function (it) {
+      var b = el('button', {
+        type: 'button', 'data-zs-tab': it.id,
+        onclick: function () { openToolArea(it.id); }
+      });
+      b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + it.svg + '</svg><span>' + it.label + '</span>';
+      nav.appendChild(b);
+    });
+    document.body.appendChild(nav);
+    syncMobileTabBar();
+  }
+
+  function syncMobileTabBar() {
+    var nav = $('zsMobileTabBar');
+    if (!nav) return;
+    var page = (document.body && document.body.dataset && document.body.dataset.page) || 'tutor';
+    var match = (page === 'tutor' || page === 'review' || page === 'library') ? page : 'tools';
+    qsa('button[data-zs-tab]', nav).forEach(function (b) {
+      var on = b.getAttribute('data-zs-tab') === match;
+      b.classList.toggle('is-active', on);
+      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+  }
+
+  function quietRefreshButtons() {
+    qsa('.app-page .page-actions button').forEach(function (b) {
+      if (String(b.textContent || '').trim().toLowerCase() === 'refresh') {
+        b.classList.add('zs-quiet-refresh');
+      }
+    });
+  }
+
   function init() {
     if (document.body && document.body.dataset.zsBuilt === '1') return;
     if (document.body) {
@@ -2295,7 +2344,7 @@
       }
     }, true);
     document.addEventListener('zivo-nav-page', function () {
-      setTimeout(function () { enhanceToolsArea(); enhanceReviewRoom(); enhanceSettingsPage(); hookHeroOrb(); }, 30);
+      setTimeout(function () { enhanceToolsArea(); enhanceReviewRoom(); enhanceSettingsPage(); hookHeroOrb(); syncMobileTabBar(); quietRefreshButtons(); }, 30);
     });
     // Enhance tools/review/settings when their page opens via navigatePage.
     var origNav = window.navigatePage;
@@ -2303,11 +2352,13 @@
       window.__zsNavWrapped = true;
       window.navigatePage = function (page, opts) {
         var r = origNav.apply(this, arguments);
-        setTimeout(function () { enhanceToolsArea(); enhanceReviewRoom(); enhanceSettingsPage(); hookHeroOrb(); }, 20);
-        setTimeout(function () { enhanceSettingsPage(); }, 180);
+        setTimeout(function () { enhanceToolsArea(); enhanceReviewRoom(); enhanceSettingsPage(); hookHeroOrb(); syncMobileTabBar(); quietRefreshButtons(); }, 20);
+        setTimeout(function () { enhanceSettingsPage(); syncMobileTabBar(); quietRefreshButtons(); }, 180);
         return r;
       };
     }
+    buildMobileTabBar();
+    quietRefreshButtons();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
@@ -2315,7 +2366,7 @@
   // Some feature scripts finish on DOMContentLoaded; run once more after load
   // without duplicating (guarded by body.dataset.zsSimple and element flags).
   window.addEventListener('load', function () {
-    try { buildSidebar(); buildTopbar(); updateWelcomeCopy(); hookHeroOrb(); buildComposer(); hookMicSend(); enhanceToolsArea(); enhanceReviewRoom(); enhanceSettingsPage(); watchSettingsPage(); scanThreadForRails(); scheduleComposerFit(); scheduleSettingsEnhance(); } catch (e) {}
+    try { buildSidebar(); buildTopbar(); updateWelcomeCopy(); hookHeroOrb(); buildComposer(); hookMicSend(); enhanceToolsArea(); enhanceReviewRoom(); enhanceSettingsPage(); watchSettingsPage(); scanThreadForRails(); scheduleComposerFit(); scheduleSettingsEnhance(); buildMobileTabBar(); quietRefreshButtons(); } catch (e) {}
   });
 
   window.ZivoStudyChat = {

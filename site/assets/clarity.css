@@ -538,27 +538,33 @@ pre { background: #172317; border-color: rgba(255, 255, 255, 0.1); border-radius
   border-color: #ffffff;
 }
 
-/* Corner quick-ask pill */
+/* Corner quick-ask pill: compact & unobtrusive on reading pages */
 .corner-orb {
-  height: 44px;
-  padding: 0 16px 0 12px;
-  gap: 9px;
+  bottom: 16px;
+  right: 16px;
+  height: 38px;
+  padding: 0 14px 0 10px;
+  gap: 8px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.2);
-  background: #172317;
+  background: rgba(23, 35, 23, 0.92);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   color: #ffffff !important;
   font-family: var(--font);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
   letter-spacing: -0.01em;
-  box-shadow: 0 16px 34px -14px rgba(23, 35, 23, 0.55);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  transition: transform .25s var(--ease), background-color .25s var(--ease);
+  box-shadow: 0 12px 26px -14px rgba(23, 35, 23, 0.48);
+  opacity: 0.94;
+  transition: transform .25s var(--ease), background-color .25s var(--ease), opacity .2s var(--ease);
 }
-.corner-orb:hover { transform: translateY(-2px); background: #506338; border-color: transparent; color: #ffffff !important; }
-.corner-orb i { width: 10px; height: 10px; flex: 0 0 10px; background: #fe7439; box-shadow: 0 0 0 4px rgba(254, 116, 57, 0.22); animation: none; }
+.corner-orb:hover { opacity: 1; transform: translateY(-2px); background: #506338; border-color: transparent; color: #ffffff !important; }
+.corner-orb i { width: 8px; height: 8px; flex: 0 0 8px; background: #fe7439; box-shadow: 0 0 0 3px rgba(254, 116, 57, 0.24); animation: none; }
 .corner-orb i::before { content: none; }
+@media (max-width: 720px) {
+  .corner-orb { display: none !important; }
+}
 
 /* Rounded studio footer card sitting on the #f3f3f3 canvas */
 .site-foot {

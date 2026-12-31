@@ -15854,55 +15854,69 @@ function drawOrb2D(c, t, energy, light, sListen, sThink, sSpeak, sMuted) {
   ctx.clearRect(0, 0, w, w);
   ctx.save();
   ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
-  // Pale wash: warm cream, rose and lavender drifting like wet pigment.
-  const wash = ctx.createLinearGradient(cx - R * 0.9, cy - R * 0.9, cx + R * 0.8, cy + R * 0.9);
-  wash.addColorStop(0.0, rgba(A.base2, 1));
-  wash.addColorStop(0.42, rgba(A.base1, 1));
-  wash.addColorStop(1.0, rgba(A.base0, 1));
-  ctx.fillStyle = wash; ctx.fillRect(0, 0, w, w);
-  const softBlob = (bx, by, rx, ry, ang, col, alpha) => {
-    ctx.save();
-    ctx.translate(cx + bx * R, cy - by * R);
-    ctx.rotate(-ang);
-    ctx.scale(Math.max(0.02, rx * R), Math.max(0.02, ry * R));
-    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1.45);
-    g.addColorStop(0.0, rgba(col, alpha));
-    g.addColorStop(0.42, rgba(col, alpha * 0.62));
-    g.addColorStop(0.78, rgba(col, alpha * 0.18));
-    g.addColorStop(1.0, rgba(col, 0));
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(0, 0, 1.45, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-  };
-  ctx.globalCompositeOperation = 'source-over';
-  // Soft lavender shoulder, rose veil and satin light sweep.
-  softBlob(-0.10 + 0.12 * Math.sin(tt * 0.055 + 2.0), 0.60 + 0.10 * Math.cos(tt * 0.051 + 3.1), 0.54, 0.30, 0.35 + 0.20 * Math.sin(tt * 0.059 + 4.2), A.lilac, 0.34 * (1 - 0.3 * dark));
-  softBlob(0.30 + 0.14 * Math.sin(tt * 0.054 + 2.6), -0.32 + 0.12 * Math.cos(tt * 0.049 + 3.8), 0.52, 0.38, -0.42 + 0.24 * Math.sin(tt * 0.064 + 5.2), A.rose, 0.32);
-  softBlob(-0.10 + 0.26 * Math.sin(tt * 0.047 + 0.6), -0.26 + 0.16 * Math.cos(tt * 0.041 + 2.2), 0.62, 0.23, -0.55 + 0.22 * Math.sin(tt * 0.052 + 1.4), A.veil, dark ? 0.11 : 0.30);
-  // Main ink plumes: wine drop left, magenta bloom upper right, hot pink streak lower left.
-  softBlob(-0.58 + 0.05 * Math.sin(tt * 0.063 + 1.2), 0.16 + 0.06 * Math.cos(tt * 0.057 + 0.5), 0.47, 0.235, 0.46 + 0.11 * Math.sin(tt * 0.071 + 0.4), A.wine, 0.82);
-  softBlob(0.58 + 0.05 * Math.sin(tt * 0.067 + 0.3), 0.53 + 0.05 * Math.cos(tt * 0.073 + 1.7), 0.42, 0.30, -0.82 + 0.15 * Math.sin(tt * 0.083 + 2.0), A.mag, 0.72);
-  softBlob(-0.54 + 0.05 * Math.sin(tt * 0.061 + 2.9), -0.60 + 0.06 * Math.cos(tt * 0.069 + 0.8), 0.38, 0.19, -1.22 + 0.15 * Math.sin(tt * 0.076 + 3.6), A.pink, 0.68);
-  // Voice bloom: listening opens a warm halo from the heart; speaking pulses it.
-  const bloomA = Math.max(0, Math.min(1, 0.40 * wL * (0.32 + 0.68 * en) + 0.20 * wS * (0.55 + 0.45 * Math.sin(tt * 2.15 + 0.4) * Math.sin(tt * 0.73 + 1.1)) * (0.5 + 0.5 * en)));
+  // Smooth sculptural studio sphere: sunlit cream/terracotta (teal-sage when thinking).
+  const baseGrad = ctx.createRadialGradient(
+    cx - R * 0.28 + Math.sin(tt * 0.28) * R * 0.05,
+    cy - R * 0.30 + Math.cos(tt * 0.24) * R * 0.05,
+    R * 0.06,
+    cx,
+    cy,
+    R * 1.05
+  );
+  if (dark) {
+    baseGrad.addColorStop(0.0, rgba(pick([252, 224, 198], [214, 240, 232]), 0.96));
+    baseGrad.addColorStop(0.28, rgba(pick([224, 122, 79], [96, 174, 152]), 0.94));
+    baseGrad.addColorStop(0.68, rgba(pick([152, 68, 36], [37, 111, 93]), 0.96));
+    baseGrad.addColorStop(1.0, rgba(pick([52, 28, 20], [18, 44, 38]), 1));
+  } else {
+    baseGrad.addColorStop(0.0, rgba(pick([255, 250, 244], [244, 252, 249]), 1));
+    baseGrad.addColorStop(0.32, rgba(pick([248, 214, 192], [202, 232, 223]), 1));
+    baseGrad.addColorStop(0.70, rgba(pick([214, 114, 72], [86, 158, 138]), 0.96));
+    baseGrad.addColorStop(1.0, rgba(pick([158, 72, 38], [37, 111, 93]), 0.96));
+  }
+  ctx.fillStyle = baseGrad;
+  ctx.fillRect(0, 0, w, w);
+  // Silky drifting internal ribbon crescent.
+  const driftX = cx + Math.sin(tt * 0.34) * R * 0.14;
+  const driftY = cy + Math.cos(tt * 0.27) * R * 0.12;
+  const glow = ctx.createRadialGradient(driftX, driftY, R * 0.04, driftX, driftY, R * 0.78);
+  glow.addColorStop(0.0, rgba(pick([255, 242, 226], [226, 248, 241]), dark ? 0.34 : 0.48));
+  glow.addColorStop(0.5, rgba(pick([242, 162, 116], [136, 198, 180]), dark ? 0.16 : 0.20));
+  glow.addColorStop(1.0, rgba(A.veil, 0));
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, w, w);
+  // Crisp concentric aperture ring echoing the Zivo geometric mark.
+  ctx.save();
+  const ringScale = 0.56 + 0.03 * Math.sin(tt * 0.65) + 0.08 * en * (wL + wS);
+  ctx.strokeStyle = rgba(pick([255, 250, 244], [240, 252, 248]), dark ? 0.36 : 0.55);
+  ctx.lineWidth = Math.max(1.5, w * 0.0085);
+  ctx.beginPath();
+  ctx.arc(cx, cy, R * ringScale, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = rgba(pick([255, 250, 244], [240, 252, 248]), dark ? 0.16 : 0.28);
+  ctx.lineWidth = Math.max(1, w * 0.005);
+  ctx.beginPath();
+  ctx.arc(cx, cy, R * (ringScale + 0.16), 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+  // Voice bloom: listening opens a warm luminous core; speaking pulses it gently.
+  const bloomA = Math.max(0, Math.min(1, 0.38 * wL * (0.35 + 0.65 * en) + 0.22 * wS * (0.55 + 0.45 * Math.sin(tt * 2.15 + 0.4)) * (0.5 + 0.5 * en)));
   if (bloomA > 0.003) {
-    ctx.globalCompositeOperation = 'source-over';
-    const bl = ctx.createRadialGradient(cx - R * 0.08, cy - R * 0.04, 0, cx, cy, R * 1.02);
+    const bl = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 0.96);
     bl.addColorStop(0.0, rgba(A.veil, bloomA));
-    bl.addColorStop(0.52, rgba(A.veil, bloomA * 0.42));
+    bl.addColorStop(0.55, rgba(A.veil, bloomA * 0.36));
     bl.addColorStop(1.0, rgba(A.veil, 0));
     ctx.fillStyle = bl; ctx.fillRect(0, 0, w, w);
   }
-  // Soft fixed upper-left studio key and quiet edge rounding.
-  const key = ctx.createRadialGradient(cx - R * 0.42, cy - R * 0.48, 0, cx - R * 0.42, cy - R * 0.48, R * 0.82);
-  key.addColorStop(0.0, rgba(A.veil, dark ? 0.13 : 0.16));
-  key.addColorStop(0.5, rgba(A.veil, dark ? 0.04 : 0.05));
-  key.addColorStop(1.0, rgba(A.veil, 0));
-  ctx.fillStyle = key; ctx.fillRect(0, 0, w, w);
-  const edge = ctx.createRadialGradient(cx, cy, R * 0.78, cx, cy, R);
-  edge.addColorStop(0.0, rgba([54, 30, 82], 0));
-  edge.addColorStop(1.0, rgba(dark ? [5, 8, 20] : [70, 50, 96], dark ? 0.22 : 0.06));
-  ctx.fillStyle = edge; ctx.fillRect(0, 0, w, w);
+  // Delicate studio specular highlight and crisp rim definition.
+  const spec = ctx.createRadialGradient(cx - R * 0.34, cy - R * 0.38, 0, cx - R * 0.34, cy - R * 0.38, R * 0.56);
+  spec.addColorStop(0.0, rgba([255, 253, 249], dark ? 0.36 : 0.52));
+  spec.addColorStop(0.45, rgba([255, 250, 244], dark ? 0.09 : 0.14));
+  spec.addColorStop(1.0, rgba([255, 250, 244], 0));
+  ctx.fillStyle = spec; ctx.fillRect(0, 0, w, w);
+  ctx.strokeStyle = rgba([255, 252, 246], dark ? 0.22 : 0.42);
+  ctx.lineWidth = Math.max(1.5, w * 0.007);
+  ctx.beginPath(); ctx.arc(cx, cy, R - ctx.lineWidth * 0.5, 0, Math.PI * 2); ctx.stroke();
   ctx.restore();
 }
 function orbGLCompile(gl, type, src) { const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.warn('orb shader', gl.getShaderInfoLog(sh)); gl.deleteShader(sh); return null; } return sh; }
@@ -15957,16 +15971,16 @@ const ORB_FRAG_SRC = [
   '  return s / 0.75;',
   '}',
   'vec3 warmLight(float ink, float wash, float hue) {',
-  '  vec3 cream  = vec3(0.922, 0.898, 0.940);',
-  '  vec3 blush  = vec3(0.878, 0.818, 0.925);',
-  '  vec3 lilac  = vec3(0.805, 0.760, 0.915);',
-  '  vec3 orchid = vec3(0.742, 0.655, 0.888);',
-  '  vec3 rose   = vec3(0.688, 0.558, 0.838);',
-  '  vec3 hot    = vec3(0.668, 0.492, 0.828);',
-  '  vec3 mag    = vec3(0.572, 0.368, 0.748);',
-  '  vec3 plum   = vec3(0.446, 0.280, 0.630);',
-  '  vec3 wine   = vec3(0.374, 0.218, 0.545);',
-  '  vec3 deep   = vec3(0.312, 0.182, 0.492);',
+  '  vec3 cream  = vec3(0.976, 0.952, 0.922);',
+  '  vec3 blush  = vec3(0.956, 0.878, 0.820);',
+  '  vec3 lilac  = vec3(0.930, 0.788, 0.698);',
+  '  vec3 orchid = vec3(0.896, 0.674, 0.545);',
+  '  vec3 rose   = vec3(0.858, 0.545, 0.396);',
+  '  vec3 hot    = vec3(0.820, 0.468, 0.302);',
+  '  vec3 mag    = vec3(0.780, 0.373, 0.220);',
+  '  vec3 plum   = vec3(0.659, 0.329, 0.173);',
+  '  vec3 wine   = vec3(0.553, 0.247, 0.122);',
+  '  vec3 deep   = vec3(0.412, 0.184, 0.098);',
   '  vec3 col = mix(cream, blush, smoothstep(0.24, 0.48, wash));',
   '  col = mix(col, lilac, smoothstep(0.40, 0.60, wash) * 0.92);',
   '  col = mix(col, orchid, smoothstep(0.53, 0.73, wash) * 0.84);',
@@ -15983,16 +15997,16 @@ const ORB_FRAG_SRC = [
   '  return col;',
   '}',
   'vec3 coolLight(float ink, float wash, float hue) {',
-  '  vec3 cream = vec3(0.936, 0.946, 0.942);',
-  '  vec3 mist  = vec3(0.800, 0.870, 0.890);',
-  '  vec3 slate = vec3(0.640, 0.775, 0.830);',
-  '  vec3 steel = vec3(0.470, 0.655, 0.740);',
-  '  vec3 teal  = vec3(0.235, 0.505, 0.630);',
-  '  vec3 deep  = vec3(0.115, 0.360, 0.520);',
-  '  vec3 navy  = vec3(0.070, 0.250, 0.410);',
+  '  vec3 cream = vec3(0.945, 0.962, 0.953);',
+  '  vec3 mist  = vec3(0.835, 0.902, 0.878);',
+  '  vec3 slate = vec3(0.678, 0.812, 0.773);',
+  '  vec3 steel = vec3(0.482, 0.682, 0.628);',
+  '  vec3 teal  = vec3(0.243, 0.518, 0.443);',
+  '  vec3 deep  = vec3(0.145, 0.435, 0.365);',
+  '  vec3 navy  = vec3(0.090, 0.298, 0.247);',
   '  vec3 col = mix(cream, mist, smoothstep(0.28, 0.55, wash));',
   '  col = mix(col, slate, smoothstep(0.48, 0.68, wash) * 0.85);',
-  '  col = mix(col, mix(steel, vec3(0.36, 0.40, 0.66), 0.35 * smoothstep(0.60, 0.32, hue)), smoothstep(0.60, 0.80, wash) * 0.70);',
+  '  col = mix(col, mix(steel, vec3(0.314, 0.388, 0.220), 0.35 * smoothstep(0.60, 0.32, hue)), smoothstep(0.60, 0.80, wash) * 0.70);',
   '  float p1 = smoothstep(0.14, 0.46, ink);',
   '  float p2 = smoothstep(0.36, 0.66, ink);',
   '  float p3 = smoothstep(0.58, 0.82, ink);',
@@ -16002,16 +16016,16 @@ const ORB_FRAG_SRC = [
   '  return col;',
   '}',
   'vec3 warmDark(float ink, float wash, float hue) {',
-  '  vec3 base = vec3(0.105, 0.048, 0.165);',
-  '  vec3 plum = vec3(0.275, 0.095, 0.335);',
-  '  vec3 berry= vec3(0.430, 0.165, 0.510);',
-  '  vec3 mag  = vec3(0.640, 0.270, 0.700);',
-  '  vec3 rose = vec3(0.780, 0.470, 0.850);',
-  '  vec3 blush= vec3(0.895, 0.830, 0.960);',
-  '  vec3 cream= vec3(0.945, 0.940, 0.990);',
+  '  vec3 base = vec3(0.180, 0.094, 0.062);',
+  '  vec3 plum = vec3(0.420, 0.192, 0.114);',
+  '  vec3 berry= vec3(0.620, 0.286, 0.165);',
+  '  vec3 mag  = vec3(0.780, 0.373, 0.220);',
+  '  vec3 rose = vec3(0.878, 0.545, 0.365);',
+  '  vec3 blush= vec3(0.955, 0.790, 0.675);',
+  '  vec3 cream= vec3(0.985, 0.945, 0.898);',
   '  vec3 col = mix(base, plum, smoothstep(0.24, 0.50, wash));',
   '  col = mix(col, berry, smoothstep(0.44, 0.68, wash) * 0.90);',
-  '  col = mix(col, vec3(0.280, 0.200, 0.620), smoothstep(0.58, 0.80, wash) * 0.50 * smoothstep(0.60, 0.30, hue));',
+  '  col = mix(col, vec3(0.580, 0.330, 0.150), smoothstep(0.58, 0.80, wash) * 0.50 * smoothstep(0.60, 0.30, hue));',
   '  float p1 = smoothstep(0.10, 0.42, ink);',
   '  float p2 = smoothstep(0.34, 0.64, ink);',
   '  float p3 = smoothstep(0.56, 0.84, ink);',
@@ -16021,15 +16035,15 @@ const ORB_FRAG_SRC = [
   '  return col;',
   '}',
   'vec3 coolDark(float ink, float wash, float hue) {',
-  '  vec3 base = vec3(0.045, 0.085, 0.165);',
-  '  vec3 deep = vec3(0.100, 0.240, 0.390);',
-  '  vec3 blue = vec3(0.180, 0.400, 0.580);',
-  '  vec3 steel= vec3(0.360, 0.620, 0.780);',
-  '  vec3 ice  = vec3(0.680, 0.860, 0.930);',
-  '  vec3 cream= vec3(0.940, 0.970, 0.980);',
+  '  vec3 base = vec3(0.055, 0.118, 0.102);',
+  '  vec3 deep = vec3(0.114, 0.278, 0.235);',
+  '  vec3 blue = vec3(0.173, 0.435, 0.365);',
+  '  vec3 steel= vec3(0.365, 0.640, 0.565);',
+  '  vec3 ice  = vec3(0.690, 0.855, 0.808);',
+  '  vec3 cream= vec3(0.945, 0.972, 0.960);',
   '  vec3 col = mix(base, deep, smoothstep(0.24, 0.50, wash));',
   '  col = mix(col, blue, smoothstep(0.44, 0.68, wash) * 0.90);',
-  '  col = mix(col, vec3(0.330, 0.360, 0.680), smoothstep(0.58, 0.80, wash) * 0.40 * smoothstep(0.60, 0.30, hue));',
+  '  col = mix(col, vec3(0.314, 0.420, 0.265), smoothstep(0.58, 0.80, wash) * 0.40 * smoothstep(0.60, 0.30, hue));',
   '  float p1 = smoothstep(0.10, 0.42, ink);',
   '  float p2 = smoothstep(0.34, 0.64, ink);',
   '  float p3 = smoothstep(0.56, 0.84, ink);',
@@ -19370,7 +19384,7 @@ function buildProfileCard() {
   empty.id = 'setMemoryEmpty'; mem.appendChild(empty);
   const list = wsNode('ul', 'mem-list'); list.id = 'setMemoryList'; list.setAttribute('aria-label', 'Saved memories'); mem.appendChild(list);
   const addRow = wsNode('div', 'mem-add-row');
-  const mi = document.createElement('input'); mi.type = 'text'; mi.id = 'setMemoryInput'; mi.className = 'set-input'; mi.maxLength = 240; mi.placeholder = 'Add something Zivo should remember'; mi.setAttribute('aria-label', 'New memory');
+  const mi = document.createElement('input'); mi.type = 'text'; mi.id = 'setMemoryInput'; mi.className = 'set-input'; mi.maxLength = 240; mi.placeholder = 'Add a fact or preference'; mi.setAttribute('aria-label', 'New memory');
   mi.addEventListener('keydown', function(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); addMemoryFromSettings(); } });
   addRow.appendChild(mi);
   addRow.appendChild(wsButton('Add memory', 'pg-btn is-sm', function() { addMemoryFromSettings(); }, { id: 'setMemoryAdd' }));
@@ -20000,7 +20014,7 @@ function renderVocabularyCard() {
   const row = wsNode('div', 'pr-field-inline');
   const termInp = document.createElement('input'); termInp.type = 'text'; termInp.id = 'vocabTermInput'; termInp.className = 'pr-input'; termInp.maxLength = 120; termInp.placeholder = 'Word or phrase'; termInp.setAttribute('aria-label', 'Vocabulary word or phrase');
   termInp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saveVocabEntry(); } });
-  const meanInp = document.createElement('input'); meanInp.type = 'text'; meanInp.id = 'vocabMeaningInput'; meanInp.className = 'pr-input'; meanInp.maxLength = 500; meanInp.placeholder = 'Meaning (or paste a sentence and we will gloss it)'; meanInp.setAttribute('aria-label', 'Vocabulary meaning or context sentence');
+  const meanInp = document.createElement('input'); meanInp.type = 'text'; meanInp.id = 'vocabMeaningInput'; meanInp.className = 'pr-input'; meanInp.maxLength = 500; meanInp.placeholder = 'Meaning or example sentence'; meanInp.setAttribute('aria-label', 'Vocabulary meaning or context sentence');
   meanInp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saveVocabEntry(); } });
   row.append(termInp, meanInp); form.appendChild(row);
   const actions = wsNode('div', 'pr-actions');
@@ -24387,7 +24401,7 @@ function buildHowILearnCard() {
   const form = wsNode('div', 'goal-form'); form.id = 'goalForm';
   const n = document.createElement('input'); n.type = 'text'; n.id = 'goalNameInput'; n.className = 'set-input'; n.maxLength = 80; n.placeholder = 'Goal name (e.g. Biology final)'; n.setAttribute('aria-label', 'Goal name');
   n.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); createGoalFromForm(); } });
-  const d = document.createElement('input'); d.type = 'text'; d.id = 'goalDescInput'; d.className = 'set-input'; d.maxLength = 400; d.placeholder = 'What are you working toward?'; d.setAttribute('aria-label', 'Goal description');
+  const d = document.createElement('input'); d.type = 'text'; d.id = 'goalDescInput'; d.className = 'set-input'; d.maxLength = 400; d.placeholder = 'Key topic or goal'; d.setAttribute('aria-label', 'Goal description');
   d.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); createGoalFromForm(); } });
   const t = document.createElement('input'); t.type = 'date'; t.id = 'goalDateInput'; t.className = 'set-input'; t.setAttribute('aria-label', 'Target date');
   t.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); createGoalFromForm(); } });
@@ -26707,7 +26721,7 @@ function renderVocabularyPage() {
   const form = wsNode('div', 'vocab-page-form');
   const termInp = document.createElement('input'); termInp.type = 'text'; termInp.id = 'vpTermInput'; termInp.className = 'pr-input'; termInp.maxLength = 120; termInp.placeholder = 'Word or phrase'; termInp.setAttribute('aria-label', 'Vocabulary word or phrase');
   termInp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saveVocabPageEntry(); } });
-  const meanInp = document.createElement('input'); meanInp.type = 'text'; meanInp.id = 'vpMeaningInput'; meanInp.className = 'pr-input'; meanInp.maxLength = 500; meanInp.placeholder = 'Meaning (or paste a sentence and we will gloss it)'; meanInp.setAttribute('aria-label', 'Vocabulary meaning or context sentence');
+  const meanInp = document.createElement('input'); meanInp.type = 'text'; meanInp.id = 'vpMeaningInput'; meanInp.className = 'pr-input'; meanInp.maxLength = 500; meanInp.placeholder = 'Meaning or example sentence'; meanInp.setAttribute('aria-label', 'Vocabulary meaning or context sentence');
   meanInp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); saveVocabPageEntry(); } });
   form.append(termInp, meanInp); addCard.appendChild(form);
   const actions = wsNode('div', 'pr-actions');
@@ -26917,7 +26931,7 @@ function renderProfilePage() {
     });
   }
   const madd = wsNode('div', 'mem-add-row');
-  const minp = document.createElement('input'); minp.type = 'text'; minp.id = 'ppMemoryInput'; minp.className = 'pr-input'; minp.maxLength = 240; minp.placeholder = 'Add something Zivo should remember'; minp.setAttribute('aria-label', 'New memory');
+  const minp = document.createElement('input'); minp.type = 'text'; minp.id = 'ppMemoryInput'; minp.className = 'pr-input'; minp.maxLength = 240; minp.placeholder = 'Add a fact or preference'; minp.setAttribute('aria-label', 'New memory');
   minp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); addProfileMemory(); } });
   madd.appendChild(minp);
   madd.appendChild(wsButton(st.memorySaving ? 'Adding…' : 'Add memory', 'pg-btn is-sm', addProfileMemory, { id: 'ppMemoryAdd', disabled: st.memorySaving }));
@@ -26953,7 +26967,7 @@ function renderProfilePage() {
     wrap.appendChild(inp); return wrap;
   }
   const gname = gfield('Goal name', 'ppGoalName', 'text', 'e.g. Biology final'); gname.classList.add('pp-wide'); gform.appendChild(gname);
-  gform.appendChild(gfield('Focus', 'ppGoalDesc', 'text', 'What are you working toward?'));
+  gform.appendChild(gfield('Focus', 'ppGoalDesc', 'text', 'Key topic or goal'));
   gform.appendChild(gfield('Target date', 'ppGoalDate', 'date', ''));
   goals.appendChild(gform);
   const gacts = wsNode('div', 'pp-actions');
