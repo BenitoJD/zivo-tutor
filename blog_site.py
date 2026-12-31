@@ -1036,7 +1036,7 @@ def render_blocks(blocks: List[Dict[str, Any]]) -> Tuple[str, List[Tuple[str, st
             for row in block.get("rows") or []:
                 cells = "".join("<td>%s</td>" % esc(c) for c in row)
                 rows.append("<tr>%s</tr>" % cells)
-            parts.append('<div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable table"><table class="blog-table">%s<thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>' % (
+            parts.append('<div class="table-wrap" tabindex="0"><table class="blog-table">%s<thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>' % (
                 cap, head, "".join(rows)))
         elif btype == "steps":
             title = block.get("title")
