@@ -18,7 +18,7 @@ STANDALONE_RULE = (
     "SELF-CONTAINED QUESTIONS (highest priority): the learner sees only the question stem and "
     "options, never the source chunk. Every question must be complete and answerable exactly as "
     "written. Never refer to the source, the passage, the text, the book, the reference book, "
-    "the article, the document, the notes, the extract, the excerpt, the chapter or any other "
+    "the article, the document, the notes, the extract, the excerpt, the chapter, the chunk or any other "
     "material the learner cannot see. Do not write phrases such as according to the source, as "
     "stated in the passage, the source says, the source-recommended, in the source, the passage "
     "states or the extract mentions. Name the subject explicitly. For statement, assertion, "
@@ -36,7 +36,7 @@ STANDALONE_RULE = (
 
 EXPLANATION_RULE = (
     "Every explanation must state the supporting fact directly and teach the idea. Never mention "
-    "the source, the passage, the text, the book, the article, the document, the material or an "
+    "the source, the passage, the text, the book, the article, the document, the material, the chunk or an "
     "extract, and never write phrases such as the source states, as stated in the passage or "
     "supported by the source passage."
 )
