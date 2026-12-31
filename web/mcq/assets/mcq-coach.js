@@ -186,8 +186,8 @@
     if (c && c.active) {
       return {
         titleHtml: 'Ask anything about <em>this question.</em>',
-        text: 'I can see the stem, every option, the correct answer and the full answer notes. Ask for a hint, compare two options, or go deeper on the idea.',
-        noteHtml: 'Grounded in the open question <span>·</span> You choose when to reveal the answer'
+        text: 'I can see the stem, every option, the correct answer and the full answer notes. Ask for the answer, a hint, a comparison or a deeper explanation.',
+        noteHtml: 'Grounded in the open question <span>·</span> Direct answers with the official notes'
       };
     }
     return {
