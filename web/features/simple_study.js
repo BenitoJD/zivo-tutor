@@ -66,6 +66,7 @@
       mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7"/>',
       speaker: '<path d="M4.5 9.5v5h3.2L12 18V6L7.7 9.5H4.5Z"/><path d="M15.4 9.2a4 4 0 0 1 0 5.6"/><path d="M17.8 6.8a7.4 7.4 0 0 1 0 10.4"/>',
       'speaker-off': '<path d="M4.5 9.5v5h3.2L12 18V6L7.7 9.5H4.5Z"/><path d="M15.6 9.6l4.4 5.2M20 9.6l-4.4 5.2"/>',
+      tag: '<path d="M20.4 13.4 13.4 20.4a2 2 0 0 1-2.8 0L3.6 13.4V3.6h9.8l7 7a2 2 0 0 1 0 2.8Z"/><circle cx="7.9" cy="7.9" r="1.2"/>',
       slash: '<path d="M5 5l14 14"/>'
     };
     return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (paths[kind] || paths.chat) + '</svg>';
@@ -178,6 +179,16 @@
     top.dataset.zsBuilt = '1';
     var right = top.querySelector('.top-right');
     if (!right) return;
+    if (!$('zsMcqLink')) {
+      var mcqLink = el('a', {
+        id: 'zsMcqLink', class: 'zs-mcq-link', href: '/mcq/',
+        'aria-label': 'Open Zivo MCQ practice', title: 'Open Zivo MCQ practice'
+      }, [
+        el('span', { class: 'zs-mcq-ico', 'aria-hidden': 'true', html: icon('tag') }),
+        el('span', { class: 'zs-mcq-label', text: 'MCQ' })
+      ]);
+      right.appendChild(mcqLink);
+    }
     var btn = el('button', {
       type: 'button', id: 'zsSpeakBtn', class: 'zs-speak-btn',
       'aria-pressed': speakReplies ? 'true' : 'false',
