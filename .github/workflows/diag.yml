@@ -21,7 +21,7 @@ jobs:
           chmod 600 "$HOME/.ssh/zivo_deploy"
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
           chmod 600 "$HOME/.ssh/known_hosts"
-      - name: Inspect production catalog quality
+      - name: Export flagged catalog items and task state
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
@@ -32,6 +32,31 @@ jobs:
           set -euo pipefail
           cd /opt/zivo
           cat .deploy-current || true
-          docker exec zivo-app /app/.venv/bin/python -c 'import urllib.request; print(urllib.request.urlopen("http://llm-gateway:8788/status", timeout=4).read().decode()[:4000])'
-          docker exec zivo-app /app/.venv/bin/python -c 'import history_db; conn=history_db._raw_connect("public"); print("tasks", [dict(r) for r in conn.execute("SELECT kind, status, attempts, count(*)::int AS c FROM catalog.agent_tasks WHERE updated_at > now() - interval \x2745 minutes\x27 GROUP BY 1,2,3 ORDER BY 1,2,3").fetchall()]); print("reports", [dict(r) for r in conn.execute("SELECT status, resolution, count(*)::int AS c FROM catalog.item_reports GROUP BY 1,2 ORDER BY 1,2").fetchall()])'
+          echo "--- tasks"
+          docker exec zivo-app /app/.venv/bin/python -c 'import history_db; conn=history_db._raw_connect("public"); print([dict(r) for r in conn.execute("SELECT kind, status, attempts, count(*)::int AS c FROM catalog.agent_tasks WHERE updated_at > now() - interval \x2745 minutes\x27 GROUP BY 1,2,3 ORDER BY 1,2,3").fetchall()]); print("sample_tasks", [dict(r) for r in conn.execute("SELECT id, status, attempts, available_at, last_error, target FROM catalog.agent_tasks WHERE kind=\x27report_triage\x27 ORDER BY id DESC LIMIT 3").fetchall()]); print("eta_sample", [dict(r) for r in conn.execute("SELECT id, status, payload, error, (payload->>\x27task_id\x27) AS tid FROM public.eta_jobs WHERE name=\x27zivo.catalog.report_triage\x27 ORDER BY id DESC LIMIT 3").fetchall()]); print("reports", [dict(r) for r in conn.execute("SELECT status, resolution, count(*)::int AS c FROM catalog.item_reports GROUP BY 1,2 ORDER BY 1,2").fetchall()])'
+          echo "--- items"
+          docker exec -i zivo-app /app/.venv/bin/python - <<'PY'
+import json
+import catalog_quality as q, history_db
+conn=history_db._raw_connect("public")
+rows=q._coarse_candidates(conn)
+out=[]
+for r in rows:
+    a=q.audit_item(r)
+    if not q._has_issue(a):
+        continue
+    out.append({
+        "id": int(r["id"]), "format": str(r.get("format") or "single_best"),
+        "stem": str(r.get("stem") or ""), "options": r.get("options") or [],
+        "answer_idx": int(r.get("answer_idx") or 0),
+        "explanation": r.get("explanation"), "source_ref": r.get("source_ref") or {},
+        "source_quote": (r.get("source_ref") or {}).get("quote") or "",
+        "audit": a,
+    })
+print("FLAGGED_COUNT", len(out))
+print("ITEMS_JSON_START")
+print(json.dumps(out, ensure_ascii=False))
+print("ITEMS_JSON_END")
+conn.close()
+PY
           REMOTE
