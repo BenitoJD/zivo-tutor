@@ -747,11 +747,13 @@ def _apply_provider_env(env: Dict[str, str], provider: str, session_id: str) -> 
 
 
 def _pi_agent_dir() -> str:
-    """Pi agent directory, routing models.json through the LLM gateway when configured."""
-    try:
-        return str(llm_models.pi_agent_dir(AGENT_DIR))
-    except Exception:
-        return str(AGENT_DIR)
+    """Pi agent directory, routing models.json through the LLM gateway when configured.
+
+    Never falls back to the direct provider directory when the gateway is
+    configured: doing so sends the gateway placeholder key upstream and fails
+    every call with 401 invalid_api_key.
+    """
+    return str(llm_models.pi_agent_dir(AGENT_DIR))
 
 
 def pi_tutor_available() -> bool:

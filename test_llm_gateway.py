@@ -588,6 +588,70 @@ class GatewayWiringTests(unittest.TestCase):
                 self.assertTrue((worker_target / "models.json").is_file())
         llm_models.invalidate()
 
+    def test_pi_agent_dir_recovers_when_cache_target_is_unusable(self):
+        env = {
+            "ZIVO_LLM_GATEWAY_URL": "http://llm-gateway:8788/v1",
+            "AMR_LINK_API_KEY": "upstream-secret",
+        }
+        with mock.patch.dict(os.environ, env, clear=False):
+            for k in ("ZIVO_LLM_GATEWAY_TOKEN", "AMR_API_KEY", "ZIVO_AMR_API_KEY", "AMR_LINK_API_KEYS"):
+                os.environ.pop(k, None)
+            llm_models.invalidate()
+            with tempfile.TemporaryDirectory() as td:
+                base = Path(td) / "agent"
+                base.mkdir()
+                (base / "models.json").write_text(
+                    (ROOT / "harness" / "agent" / "models.json").read_text(encoding="utf-8"),
+                    encoding="utf-8",
+                )
+                # Simulate a shared cache path that another uid owns or blocks:
+                # the cache cannot be renamed into place, but the worker must
+                # still get a gateway-routed directory, never the direct base.
+                with mock.patch.object(llm_models.os, "rename", side_effect=PermissionError("root-owned cache")):
+                    target = llm_models.pi_agent_dir(base)
+                try:
+                    self.assertNotEqual(target, base)
+                    self.assertTrue(llm_models._agent_dir_uses_gateway(target, "http://llm-gateway:8788/v1"))
+                    rewritten = json.loads((target / "models.json").read_text(encoding="utf-8"))
+                    self.assertEqual(rewritten["providers"]["amr-link"]["baseUrl"], "http://llm-gateway:8788/v1")
+                    self.assertEqual(stat.S_IMODE(target.stat().st_mode), 0o755)
+                    self.assertEqual(stat.S_IMODE((target / "models.json").stat().st_mode), 0o644)
+                finally:
+                    import shutil
+                    shutil.rmtree(target, ignore_errors=True)
+
+                # A corrupt cached models.json pointing at the direct provider is
+                # never trusted as gateway-ready.
+                good = llm_models.pi_agent_dir(base)
+                try:
+                    self.assertTrue(llm_models._agent_dir_uses_gateway(good, "http://llm-gateway:8788/v1"))
+                    (good / "models.json").write_text(
+                        json.dumps({"providers": {"amr-link": {"baseUrl": "https://amr-link.open-design.ai/v1"}}}),
+                        encoding="utf-8",
+                    )
+                    self.assertFalse(llm_models._agent_dir_uses_gateway(good, "http://llm-gateway:8788/v1"))
+                    with mock.patch.object(llm_models.os, "rename", side_effect=PermissionError("target busy")):
+                        repaired = llm_models.pi_agent_dir(base)
+                    try:
+                        self.assertNotEqual(repaired, base)
+                        self.assertNotEqual(repaired, good)
+                        self.assertTrue(llm_models._agent_dir_uses_gateway(repaired, "http://llm-gateway:8788/v1"))
+                    finally:
+                        if repaired != good:
+                            import shutil
+                            shutil.rmtree(repaired, ignore_errors=True)
+                finally:
+                    import shutil
+                    shutil.rmtree(good, ignore_errors=True)
+        llm_models.invalidate()
+
+    def test_tutor_harness_never_falls_back_to_direct_agent_dir(self):
+        import tutor_harness
+        with mock.patch.object(tutor_harness.llm_models, "pi_agent_dir",
+                               side_effect=RuntimeError("gateway cache unavailable")):
+            with self.assertRaises(RuntimeError):
+                tutor_harness._pi_agent_dir()
+
     def test_gateway_without_token_uses_placeholder_and_direct_mode_unchanged(self):
         with mock.patch.dict(os.environ, {"ZIVO_LLM_GATEWAY_URL": "http://gw:8788/v1"}, clear=False):
             for k in ("ZIVO_LLM_GATEWAY_TOKEN", "AMR_LINK_API_KEY", "AMR_API_KEY", "ZIVO_AMR_API_KEY"):

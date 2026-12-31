@@ -437,12 +437,19 @@ def plan_refills(conn: Any) -> Dict[str, Any]:
         return out
     breaker_window = breaker_window_seconds()
     breaker_rows = conn.execute(
+        "WITH last_ok AS ("
+        "  SELECT max(updated_at) AS at FROM catalog.agent_tasks "
+        "  WHERE kind = %s AND status = 'done' "
+        "  AND COALESCE(result->>'saved', '') ~ '^[0-9]+$' "
+        "  AND (result->>'saved')::int > 0"
+        ") "
         "SELECT count(*) AS total, "
-        "count(*) FILTER (WHERE (status = 'failed' OR COALESCE(result->>'ok', '') = 'false') "
-        "AND COALESCE(result->>'error_code', '') NOT IN ('no_sources', 'source_too_short')) AS failures "
-        "FROM catalog.agent_tasks WHERE kind = %s "
-        "AND updated_at >= now() - make_interval(secs => %s)",
-        (REFILL_KIND, breaker_window),
+        "count(*) FILTER (WHERE (t.status = 'failed' OR COALESCE(t.result->>'ok', '') = 'false') "
+        "AND COALESCE(t.result->>'error_code', '') NOT IN ('no_sources', 'source_too_short')) AS failures "
+        "FROM catalog.agent_tasks t CROSS JOIN last_ok "
+        "WHERE t.kind = %s AND t.updated_at >= now() - make_interval(secs => %s) "
+        "AND (last_ok.at IS NULL OR t.updated_at > last_ok.at)",
+        (REFILL_KIND, REFILL_KIND, breaker_window),
     ).fetchone()
     breaker_total = int((breaker_rows or {}).get("total") or 0)
     breaker_failures = int((breaker_rows or {}).get("failures") or 0)

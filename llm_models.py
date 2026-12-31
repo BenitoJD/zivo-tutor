@@ -50,6 +50,7 @@ GATEWAY_URL_ENV = "ZIVO_LLM_GATEWAY_URL"
 GATEWAY_TOKEN_ENV = "ZIVO_LLM_GATEWAY_TOKEN"
 GATEWAY_PLACEHOLDER_KEY = "zivo-llm-gateway"
 _PI_AGENT_LOCK = threading.Lock()
+_PI_AGENT_FALLBACKS: Dict[str, Path] = {}
 _ACTIVE_BY_SCHEMA: Dict[str, Dict[str, Any]] = {}
 _ACTIVE_LOCK = threading.Lock()
 _PREFS_LOADER: Optional[Callable[[str], Any]] = None
@@ -297,6 +298,26 @@ def provider_available(provider: Any) -> bool:
         return False
 
 
+def _agent_dir_uses_gateway(path: Path, gateway: str) -> bool:
+    """True only when a prepared agent directory is readable and points every provider at the gateway."""
+    try:
+        data = json.loads((path / "models.json").read_text(encoding="utf-8"))
+    except Exception:
+        return False
+    providers = data.get("providers") if isinstance(data, dict) else None
+    if not isinstance(providers, dict) or not providers:
+        return False
+    wanted = str(gateway or "").rstrip("/")
+    checked = 0
+    for entry in providers.values():
+        if not isinstance(entry, dict) or "baseUrl" not in entry:
+            continue
+        checked += 1
+        if str(entry.get("baseUrl") or "").rstrip("/") != wanted:
+            return False
+    return checked > 0
+
+
 def pi_agent_dir(base_dir: Any = None) -> Path:
     """Pi agent directory whose models.json points at the LLM gateway when configured.
 
@@ -304,6 +325,12 @@ def pi_agent_dir(base_dir: Any = None) -> Path:
     development and tests. When ZIVO_LLM_GATEWAY_URL is set, materialize a
     small cached copy (settings/auth plus a rewritten models.json) under the
     system temp directory and hand that directory to Pi via --agent-dir.
+
+    The gateway path never silently falls back to the direct provider URL:
+    when the gateway is configured, a directory that points somewhere else
+    would send the gateway placeholder key upstream and fail every call with
+    401 invalid_api_key. If the shared cache location is unusable (for example
+    owned by another uid or left corrupt), a private fallback cache is created.
     """
     base = Path(base_dir) if base_dir is not None else (Path(__file__).resolve().parent / "harness" / "agent")
     gw = gateway_url()
@@ -317,21 +344,28 @@ def pi_agent_dir(base_dir: Any = None) -> Path:
         # Containers can be inspected by a different uid (for example a root
         # deploy verification step) before the unprivileged worker starts. Give
         # every uid its own cache directory with world-readable files so one
-        # user's cache never makes the real worker fall back to the direct URL.
+        # user's cache never blocks the real worker.
         target = Path(tempfile.gettempdir()) / ("zivo-pi-agent-%d-%s" % (os.getuid(), key))
-        if (target / "models.json").is_file():
+        if _agent_dir_uses_gateway(target, gw):
             return target
+        cached = _PI_AGENT_FALLBACKS.get(key)
+        if cached is not None and _agent_dir_uses_gateway(cached, gw):
+            return cached
         with _PI_AGENT_LOCK:
-            if (target / "models.json").is_file():
+            if _agent_dir_uses_gateway(target, gw):
                 return target
+            cached = _PI_AGENT_FALLBACKS.get(key)
+            if cached is not None and _agent_dir_uses_gateway(cached, gw):
+                return cached
             data = json.loads(models_src.read_text(encoding="utf-8"))
             providers = data.get("providers") if isinstance(data, dict) else None
             if not isinstance(providers, dict) or not providers:
-                return base
+                raise RuntimeError("Pi agent models.json has no providers to route through the LLM gateway")
             for entry in providers.values():
                 if isinstance(entry, dict) and "baseUrl" in entry:
                     entry["baseUrl"] = gw
-            staging = Path(tempfile.mkdtemp(prefix="zivo-pi-agent-"))
+            staging = Path(tempfile.mkdtemp(prefix="zivo-pi-agent-%d-" % os.getuid()))
+            keep_staging = False
             try:
                 for item in base.iterdir():
                     if item.name == "models.json" or not item.is_file():
@@ -344,20 +378,30 @@ def pi_agent_dir(base_dir: Any = None) -> Path:
                         os.chmod(copy, 0o644)
                 except OSError:
                     pass
+                result = target
                 try:
                     os.rename(staging, target)
                 except OSError:
-                    if (target / "models.json").is_file():
-                        shutil.rmtree(staging, ignore_errors=True)
-                        return target
-                    shutil.rmtree(target, ignore_errors=True)
-                    os.rename(staging, target)
-                return target
-            except Exception:
-                shutil.rmtree(staging, ignore_errors=True)
-                raise
-    except Exception:
-        return base
+                    if _agent_dir_uses_gateway(target, gw):
+                        result = target
+                    else:
+                        # Keep the private staging cache when the shared target
+                        # is corrupt, unwritable, or owned by another uid.
+                        keep_staging = True
+                        _PI_AGENT_FALLBACKS[key] = staging
+                        result = staging
+                        print("[llm] pi agent cache %s is unusable; using %s" % (target, staging), flush=True)
+                if not _agent_dir_uses_gateway(result, gw):
+                    raise RuntimeError("Pi agent directory is not routed through the LLM gateway")
+                return result
+            finally:
+                if not keep_staging:
+                    shutil.rmtree(staging, ignore_errors=True)
+    except Exception as exc:
+        if isinstance(exc, RuntimeError) and "LLM gateway" in str(exc):
+            raise
+        raise RuntimeError("Pi agent directory for LLM gateway %s could not be prepared: %s" % (
+            gw, str(exc)[:240])) from exc
 
 
 def cache_session_id(role: Any, *, provider: Any = "", model: Any = "", system: Any = "") -> str:

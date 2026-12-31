@@ -465,6 +465,50 @@ class CatalogSupplyTests(unittest.TestCase):
         self.assertEqual(health.get("refill_paused"), "provider_unhealthy")
         catalog_ops.set_heartbeat(catalog_ops.SCHEDULE_PIPELINE, {"refill_paused": ""})
 
+    def test_planner_breaker_recovers_after_successful_saved_refill(self):
+        self._add_source()
+        self._isolate_sources()
+        os.environ["ZIVO_CATALOG_AGENT"] = "1"
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                for i in range(5):
+                    conn.execute(
+                        "INSERT INTO catalog.agent_tasks (kind, target, priority, status, result, last_error, "
+                        "max_attempts, updated_at) VALUES ('refill', %s, 40, 'failed', %s, 'pi auth failed', 3, "
+                        "now() - interval '30 seconds')",
+                        (
+                            json.dumps({"scope": {"kind": "topic", "topic_id": self.topic_id},
+                                        "topic_id": self.topic_id}),
+                            json.dumps({"ok": False, "error": "pi auth failed", "error_code": "writer_failed"}),
+                        ),
+                    )
+                # A zero-saved run does not prove the provider is healthy.
+                conn.execute(
+                    "INSERT INTO catalog.agent_tasks (kind, target, priority, status, dedupe_key, result, "
+                    "max_attempts, updated_at) VALUES ('refill', %s, 40, 'done', %s, %s, 3, now())",
+                    (
+                        json.dumps({"scope": {"kind": "topic", "topic_id": self.topic_id}}),
+                        "refill:topic:%d" % self.topic_id,
+                        json.dumps({"ok": True, "saved": 0, "reason": "duplicate"}),
+                    ),
+                )
+                still_paused = catalog_supply.plan_refills(conn)
+        self.assertEqual(still_paused.get("paused"), "provider_unhealthy", still_paused)
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                conn.execute(
+                    "INSERT INTO catalog.agent_tasks (kind, target, priority, status, dedupe_key, result, "
+                    "last_error, max_attempts, updated_at) VALUES ('refill', %s, 40, 'done', %s, %s, '', 3, now())",
+                    (
+                        json.dumps({"scope": {"kind": "topic", "topic_id": self.topic_id}}),
+                        "refill:topic:%d" % self.topic_id,
+                        json.dumps({"ok": True, "saved": 3, "topic_id": self.topic_id}),
+                    ),
+                )
+                recovered = catalog_supply.plan_refills(conn)
+        self.assertNotEqual(recovered.get("paused"), "provider_unhealthy", recovered)
+        self.assertGreaterEqual(int(recovered.get("created") or 0), 1, recovered)
+
     def test_planner_breaker_ignores_source_data_failures(self):
         self._add_source()
         self._isolate_sources()
