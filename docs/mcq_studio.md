@@ -217,7 +217,9 @@ why it might be paused or slow:
 - Overall state and automatic diagnosis (disabled flags, stale or overdue
   `zivo.catalog.ops` schedule, circuit breaker `refill_paused`, stalled tasks,
   ETA backlog, daily budget used, cooling/failed topics, source dead ends, news
-  freshness, open reports).
+  freshness, open reports). Normal gaps between the 2-minute planner batches are
+  reported as info with the next tick countdown instead of a false stall warning;
+  a tick that enqueues nothing while eligible topics exist raises a real warning.
 - Coverage toward the per-topic target, topic-by-topic progress with source count
   and latest task, remaining task/time estimate, item pool, daily refill budget and
   24-hour throughput/cost.

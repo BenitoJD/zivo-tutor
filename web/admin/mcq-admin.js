@@ -151,11 +151,15 @@
     var p = data.progress || {};
     var q = data.queue || {};
     var t = data.throughput || {};
+    var pl = data.planner || {};
     var bits = [];
     if (p.topics) bits.push(num(p.at_target) + ' of ' + num(p.topics) + ' topics at target');
     bits.push(num(p.approved_single_best || 0) + ' single-best approved');
     bits.push(num(q.active || 0) + ' active tasks');
     bits.push(num(t.saved_24h || 0) + ' saved in 24h');
+    if (!Number(q.active) && Number(p.cookable) > 0 && pl.next_tick_in_sec !== undefined && pl.next_tick_in_sec !== null) {
+      bits.push(Number(pl.next_tick_in_sec) > 0 ? 'next planner tick in ' + age(pl.next_tick_in_sec) : 'planner tick due now');
+    }
     if (data.generated_at) bits.push('snapshot ' + clock(data.generated_at));
     $('statusSummary').textContent = bits.join(' | ');
   }
@@ -197,10 +201,16 @@
 
     var liveVal = document.createDocumentFragment();
     append(liveVal, document.createTextNode(num(p.cooking || 0)), el('small', '', ' topics cooking'));
-    kpi('Live now', liveVal,
-      num(q.active || 0) + ' active tasks | ' + num(d.active || 0) + ' / ' + num(d.max_active || 0) + ' refill slots' +
-      (Number(q.stalled) ? ' | ' + num(q.stalled) + ' stalled' : ''),
-      null);
+    var pl = data.planner || {};
+    var liveSub = num(q.active || 0) + ' active tasks | ' + num(d.active || 0) + ' / ' + num(d.max_active || 0) + ' refill slots' +
+      (Number(q.stalled) ? ' | ' + num(q.stalled) + ' stalled' : '');
+    if (!Number(q.active) && Number(p.cookable) > 0 && pl.next_tick_in_sec !== undefined && pl.next_tick_in_sec !== null) {
+      liveSub += ' | next batch ' + (Number(pl.next_tick_in_sec) > 0 ? 'in ' + age(pl.next_tick_in_sec) : 'due now');
+      if (Number(pl.last_enqueued) || Number(pl.last_submitted)) {
+        liveSub += ', last tick sent ' + num(pl.last_enqueued || pl.last_submitted);
+      }
+    }
+    kpi('Live now', liveVal, liveSub, null);
 
     kpi('Saved in last 24h', document.createTextNode(num(t.saved_24h)),
       num(t.done_24h) + ' done, ' + num(t.failed_24h) + ' failed | ' + num(items.created_24h) + ' items created | cost $' + (Number(t.cost_24h) || 0).toFixed(2));
@@ -305,8 +315,17 @@
     card2.appendChild(facts2);
 
     append(card2, el('h4', 'adm-subhead', 'Refill throughput'));
+    var pl = data.planner || {};
+    var plannerText = 'no tick yet';
+    if (pl.last_tick_age_sec !== null && pl.last_tick_age_sec !== undefined) {
+      plannerText = num(pl.last_enqueued) + ' queued, ' + num(pl.last_submitted) + ' submitted ' + age(pl.last_tick_age_sec) + ' ago';
+      if (pl.next_tick_in_sec !== null && pl.next_tick_in_sec !== undefined) {
+        plannerText += ' | next tick ' + (Number(pl.next_tick_in_sec) > 0 ? 'in ' + age(pl.next_tick_in_sec) : 'due now');
+      }
+    }
     var facts3 = el('div', 'adm-facts');
     append(facts3,
+      fact('Last planner tick', plannerText, true),
       fact('Saved today', num(t.saved_today) + ' items'),
       fact('Saved 24h / 1h', num(t.saved_24h) + ' / ' + num(t.saved_1h)),
       fact('Tasks done 24h', num(t.done_24h) + ' (' + num(t.done_today) + ' today)'),
@@ -738,9 +757,12 @@
       var sRow = el('div', 'adm-pipe');
       var dot = el('span', 'adm-dot ' + (sched.overdue || sched.is_orphaned || !sched.enabled || sched.last_error ? 'is-bad' : 'is-ok'));
       var sLeft = el('div');
+      var nextIn = sched.overdue_sec !== null && sched.overdue_sec !== undefined ? -Number(sched.overdue_sec) : null;
+      var nextRunText = sched.next_run_at ? when(sched.next_run_at) : '-';
+      if (nextIn !== null && nextIn > 0) nextRunText += ' (in ' + age(nextIn) + ')';
       append(sLeft, el('div', 'adm-pipe-name', sched.schedule_key),
         el('div', 'adm-pipe-age',
-          'last run ' + (sched.last_run_at ? when(sched.last_run_at) : 'never') + ' | next run ' + (sched.next_run_at ? when(sched.next_run_at) : '-') +
+          'last run ' + (sched.last_run_at ? when(sched.last_run_at) : 'never') + ' | next run ' + nextRunText +
           (sched.overdue ? ' | overdue ' + age(sched.overdue_sec) : '')),
         el('div', 'adm-pipe-detail' + (sched.last_error ? ' adm-error-text' : ''),
           'enabled=' + sched.enabled + ' | orphaned=' + sched.is_orphaned + (sched.last_error ? ' | error: ' + shortText(sched.last_error, 180) : '')));

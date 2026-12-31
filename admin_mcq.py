@@ -119,7 +119,10 @@ def _task_topic_label(target: Any, topics_by_id: Dict[int, Dict[str, Any]]) -> T
     if tid is None:
         return None, "", ""
     topic = topics_by_id.get(tid) or {}
-    return tid, str(topic.get("title") or ""), str(topic.get("slug") or "")
+    scope = _json_obj(_json_obj(target).get("scope"))
+    title = str(topic.get("title") or scope.get("title") or _json_obj(target).get("title") or "")
+    slug = str(topic.get("slug") or scope.get("slug") or _json_obj(target).get("slug") or "")
+    return tid, title, slug
 
 
 def _compact_task(row: Dict[str, Any], topics_by_id: Optional[Dict[int, Dict[str, Any]]] = None) -> Dict[str, Any]:
@@ -127,6 +130,10 @@ def _compact_task(row: Dict[str, Any], topics_by_id: Optional[Dict[int, Dict[str
     target = _json_obj(row.get("target"))
     result = _json_obj(row.get("result"))
     topic_id, topic_title, topic_slug = _task_topic_label(target, topics)
+    if not topic_slug:
+        topic_slug = str(result.get("topic_slug") or "")
+    if not topic_title:
+        topic_title = topic_slug.replace("-", " ").title() if topic_slug else ""
     eta = None
     if row.get("eta_id") is not None:
         eta = {
@@ -290,6 +297,14 @@ def _load_task_stats(conn: Any) -> Dict[str, Any]:
         "refill_created_today": _int((refill_today or {}).get("c")),
         "last_at": {k: _iso(v) for k, v in last_at.items()},
         "oldest_queued_at": {k: _iso(v) for k, v in oldest_queued.items()},
+    }
+
+
+def _load_topic_lookup(conn: Any) -> Dict[int, Dict[str, str]]:
+    rows = conn.execute("SELECT id, title, slug FROM catalog.topics").fetchall()
+    return {
+        _int(r.get("id")): {"title": str(r.get("title") or ""), "slug": str(r.get("slug") or "")}
+        for r in rows if _int(r.get("id")) > 0
     }
 
 
@@ -741,7 +756,8 @@ def _diagnose(*, config: Dict[str, Any], pipelines: Dict[str, Dict[str, Any]],
               throughput: Dict[str, Any], failures: Sequence[Dict[str, Any]],
               coverage: Dict[str, Any], topics: Sequence[Dict[str, Any]],
               daily: Dict[str, Any], news: Dict[str, Any], eta: Dict[str, Any],
-              reports: Dict[str, Any]) -> Tuple[List[Dict[str, Any]], str, str]:
+              reports: Dict[str, Any],
+              planner: Optional[Dict[str, Any]] = None) -> Tuple[List[Dict[str, Any]], str, str]:
     issues: List[Dict[str, Any]] = []
     blocking = False
 
@@ -810,6 +826,12 @@ def _diagnose(*, config: Dict[str, Any], pipelines: Dict[str, Dict[str, Any]],
     active_refill = _int(daily.get("active"))
     cookable = _int(coverage.get("cookable"))
     without_source = _int(coverage.get("without_source"))
+    planner = _json_obj(planner)
+    last_enqueued = _int(planner.get("last_enqueued"))
+    last_submitted = _int(planner.get("last_submitted"))
+    raw_next = planner.get("next_tick_in_sec")
+    next_tick_in = _num(raw_next) if raw_next is not None else None
+    tick_seconds = _int(planner.get("tick_seconds"), int(config.get("eta_tick_minutes") or 2) * 60)
     if cookable > 0 and config["daily_cap"] > 0 and _int(daily.get("created_today")) >= config["daily_cap"]:
         add("warn", "daily_cap", "Daily refill task budget is used up",
             "%d of %d refill tasks have been created today. New planning resumes when the database day rolls over; active tasks continue."
@@ -821,16 +843,34 @@ def _diagnose(*, config: Dict[str, Any], pipelines: Dict[str, Dict[str, Any]],
     waiting_source_topics = [t for t in topics if t.get("state") in ("waiting_source", "no_source")]
     cooling_topics = [t for t in topics if t.get("state") == "failed"]
     no_progress_topics = [t for t in topics if t.get("state") == "no_progress"]
+    pending_topics = [t for t in topics if t.get("state") == "pending"]
 
     if (not blocking and config["supply_enabled"] and queued_due == 0 and active_refill == 0
             and cookable > 0 and not refill_paused):
-        detail = ("%d cookable topics are below target but no refill task is active or queued." % cookable)
-        if cooling_topics:
-            detail += " %d topic(s) last failed." % len(cooling_topics)
-        if no_progress_topics:
-            detail += " %d topic(s) stopped after a zero-item run." % len(no_progress_topics)
-        detail += " Wait for the next 2-minute planner tick if this persists."
-        add("warn", "planner_idle", "Planner has work to do but nothing is running", detail)
+        if last_enqueued > 0 or last_submitted > 0:
+            if next_tick_in is not None and next_tick_in > 0:
+                next_text = "the next tick is due in about %ds" % int(round(next_tick_in))
+            elif next_tick_in is not None:
+                next_text = "the next tick is due now"
+            else:
+                next_text = "the scheduler runs every %ds" % tick_seconds
+            add("info", "between_ticks",
+                "Between batches: last tick dispatched %d task(s)" % (last_enqueued or last_submitted),
+                "Those tasks finished and the batch gap is normal. The planner runs every %ds; %s."
+                % (tick_seconds, next_text))
+        elif pending_topics:
+            names = ", ".join(t["title"] for t in pending_topics[:4])
+            add("warn", "planner_stalled", "Planner tick did not enqueue work for eligible topics",
+                "The last ops tick %s enqueued 0 refill tasks while %d topic(s) are below target and eligible (for example: %s). Check catalog_supply.plan_refills and the scheduler logs."
+                % (("about %.0fs ago" % ops_age) if ops_age >= 0 else "has not reported", len(pending_topics), names))
+        else:
+            detail = ("%d cookable topic(s) are below target and no refill task is active or queued." % cookable)
+            if cooling_topics:
+                detail += " %d topic(s) last failed." % len(cooling_topics)
+            if no_progress_topics:
+                detail += " %d topic(s) stopped after a zero-item run." % len(no_progress_topics)
+            detail += " They are waiting on cooldowns or more source material."
+            add("info", "topics_waiting", "No eligible topics are ready to enqueue right now", detail)
 
     failed_24h = _int(throughput.get("failed_24h"))
     if failed_24h > 0:
@@ -884,12 +924,18 @@ def _diagnose(*, config: Dict[str, Any], pipelines: Dict[str, Dict[str, Any]],
         add("info", "reports_open", "%d item report(s) are waiting for triage" % open_reports,
             "Report triage runs as high-priority ETA tasks; open reports do not block generation.")
 
-    if not issues:
+    if not blocking and not any(i["level"] in ("critical", "warn") for i in issues):
         saved_24h = _int(throughput.get("saved_24h"))
-        active_n = sum(1 for t in topics if t.get("state") == "cooking")
-        add("ok", "healthy", "MCQ generation is healthy",
-            "%d active topic(s) are cooking now; %d item(s) saved in the last 24h; coverage is %.0f%% of the active target."
-            % (active_n, saved_24h, _num(coverage.get("pct"))))
+        done_24h = _int(throughput.get("done_24h"))
+        failed_24h = _int(throughput.get("failed_24h"))
+        if _int(coverage.get("below_target")) == 0 and _int(coverage.get("topics")) > 0:
+            detail = ("All %d active topics meet the %d-item target; %d item(s) saved in the last 24h."
+                      % (_int(coverage.get("topics")), config["target_pool"], saved_24h))
+        else:
+            active_n = sum(1 for t in topics if t.get("state") == "cooking")
+            detail = ("%d topic(s) cooking now; %d refill task(s) done and %d item(s) saved in the last 24h (%d failed); coverage is %.1f%% of the active target."
+                      % (active_n, done_24h, saved_24h, failed_24h, _num(coverage.get("pct"))))
+        add("ok", "healthy", "MCQ generation is healthy", detail)
 
     order = {"critical": 0, "warn": 1, "info": 2, "ok": 3}
     issues.sort(key=lambda x: order.get(x["level"], 9))
@@ -936,10 +982,11 @@ def snapshot(*, recent_limit: int = 100, active_limit: int = 100) -> Dict[str, A
             items = _load_items(conn)
             throughput = _load_throughput(conn)
             failures = _load_failures(conn)
+            topic_lookup = _load_topic_lookup(conn)
             latest_tasks = _load_latest_topic_tasks(conn)
             target = config["target_pool"]
-            active_tasks = _fetch_tasks(conn, active_only=True, limit=active_n)
-            recent_tasks = _fetch_tasks(conn, active_only=False, limit=recent_n)
+            active_tasks = _fetch_tasks(conn, active_only=True, limit=active_n, topics_by_id=topic_lookup)
+            recent_tasks = _fetch_tasks(conn, active_only=False, limit=recent_n, topics_by_id=topic_lookup)
             topics = _load_topics(conn, target=target, active_tasks=active_tasks, latest_tasks=latest_tasks)
             news = _load_news(conn)
             reports = _load_reports(conn)
@@ -1009,10 +1056,29 @@ def snapshot(*, recent_limit: int = 100, active_limit: int = 100) -> Dict[str, A
         "queued_due": _int(stats.get("queued_due")),
     }
     pipeline_view = sorted(pipelines.values(), key=lambda p: p["pipeline"])
+    ops = pipelines.get(catalog_ops.SCHEDULE_PIPELINE) or {}
+    ops_age = _round(ops.get("age_sec"), 1) if ops.get("age_sec") is not None else None
+    ops_detail = _json_obj(ops.get("detail"))
+    next_tick_in: Optional[float] = None
+    if schedule and schedule.get("next_run_at") and schedule.get("overdue_sec") is not None:
+        next_tick_in = round(max(0.0, -_num(schedule.get("overdue_sec"))), 1)
+    elif ops_age is not None:
+        next_tick_in = round(max(0.0, float(int(config.get("eta_tick_minutes") or 2) * 60) - ops_age), 1)
+    planner = {
+        "last_tick_at": ops.get("last_ok_at"),
+        "last_tick_age_sec": ops_age,
+        "next_tick_at": (schedule or {}).get("next_run_at"),
+        "next_tick_in_sec": next_tick_in,
+        "last_enqueued": _int(ops_detail.get("refill_enqueued")),
+        "last_submitted": _int(ops_detail.get("submitted")),
+        "last_paused": str(ops_detail.get("refill_paused") or ""),
+        "tick_seconds": int(config.get("eta_tick_minutes") or 2) * 60,
+        "last_refill": pipelines.get(catalog_supply.PIPELINE_REFILL) or None,
+    }
     issues, state, headline = _diagnose(
         config=config, pipelines=pipelines, schedule=schedule, stats=stats,
         throughput=throughput, failures=failures, coverage=coverage, topics=topics,
-        daily=daily, news=news, eta=eta, reports=reports,
+        daily=daily, news=news, eta=eta, reports=reports, planner=planner,
     )
 
     out.update({
@@ -1024,6 +1090,7 @@ def snapshot(*, recent_limit: int = 100, active_limit: int = 100) -> Dict[str, A
         "pool": {k: items[k] for k in ("approved", "quarantined", "retired", "draft", "total")},
         "throughput": throughput,
         "daily": daily,
+        "planner": planner,
         "queue": {
             "by_kind": stats["by_kind"],
             "by_status": stats["by_status"],

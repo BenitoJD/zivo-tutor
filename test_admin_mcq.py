@@ -168,6 +168,7 @@ class AdminDataTests(unittest.TestCase):
 
         active = next(t for t in snap["active_tasks"] if t["id"] == active_id)
         self.assertEqual(active["kind"], "refill")
+        self.assertEqual(active["topic_title"], "QA Admin " + self.slug[-4:])
         self.assertIsNotNone(active["eta_job"])
         self.assertEqual(active["eta_job"]["status"], "running")
         self.assertEqual(active["eta_job"]["stage"], "authoring")
@@ -182,6 +183,12 @@ class AdminDataTests(unittest.TestCase):
         self.assertTrue(eta["available"])
         job_ids = {j["id"] for j in eta["active_jobs"]}
         self.assertIn(job_id, job_ids)
+
+        recent_active = next(t for t in snap["recent_tasks"] if t["id"] == active_id)
+        self.assertEqual(recent_active["topic_title"], "QA Admin " + self.slug[-4:])
+        self.assertIn("planner", snap)
+        self.assertIn("next_tick_in_sec", snap["planner"])
+        self.assertIn("last_enqueued", snap["planner"])
 
         encoded = json.dumps(snap)
         self.assertGreater(len(encoded), 1000)
@@ -261,6 +268,50 @@ class AdminDataTests(unittest.TestCase):
         issues, state, headline = admin_mcq._diagnose(**off)
         self.assertEqual(state, "blocked")
         self.assertIn("supply_off", [i["code"] for i in issues])
+
+    def test_diagnosis_does_not_warn_during_normal_between_batch_gap(self):
+        inputs = self._healthy_inputs()
+        inputs["coverage"].update({"below_target": 45, "cookable": 45, "topics": 58, "pct": 41.7})
+        inputs["topics"] = [{"title": "Eligible topic", "state": "pending"}]
+        inputs["throughput"].update({"done_24h": 117, "failed_24h": 0, "saved_24h": 251})
+        inputs["daily"].update({"active": 0, "created_today": 117})
+        inputs["pipelines"][admin_mcq.catalog_ops.SCHEDULE_PIPELINE]["detail"] = {
+            "submitted": 4, "refill_enqueued": 4, "refill_paused": "",
+        }
+        inputs["planner"] = {"last_enqueued": 4, "last_submitted": 4,
+                             "next_tick_in_sec": 48.0, "tick_seconds": 120}
+        issues, state, headline = admin_mcq._diagnose(**inputs)
+        codes = [i["code"] for i in issues]
+        self.assertEqual(state, "ok")
+        self.assertIn("between_ticks", codes)
+        self.assertIn("healthy", codes)
+        self.assertNotIn("planner_stalled", codes)
+        self.assertNotIn("planner_idle", codes)
+        self.assertEqual(issues[0]["level"], "info")
+        self.assertEqual(issues[-1]["level"], "ok")
+
+        stalled_inputs = dict(inputs)
+        stalled_inputs["pipelines"] = copy.deepcopy(inputs["pipelines"])
+        stalled_inputs["pipelines"][admin_mcq.catalog_ops.SCHEDULE_PIPELINE]["detail"] = {
+            "submitted": 0, "refill_enqueued": 0, "refill_paused": "",
+        }
+        stalled_inputs["planner"] = {"last_enqueued": 0, "last_submitted": 0,
+                                     "next_tick_in_sec": 10.0, "tick_seconds": 120}
+        issues2, state2, headline2 = admin_mcq._diagnose(**stalled_inputs)
+        codes2 = [i["code"] for i in issues2]
+        self.assertEqual(state2, "attention")
+        self.assertIn("planner_stalled", codes2)
+        self.assertNotIn("healthy", codes2)
+
+        active_inputs = copy.deepcopy(inputs)
+        active_inputs["daily"]["active"] = 4
+        active_inputs["topics"] = [{"title": "Eligible topic", "state": "cooking"}]
+        issues3, state3, headline3 = admin_mcq._diagnose(**active_inputs)
+        codes3 = [i["code"] for i in issues3]
+        self.assertEqual(state3, "ok")
+        self.assertNotIn("between_ticks", codes3)
+        self.assertNotIn("planner_stalled", codes3)
+        self.assertIn("healthy", codes3)
 
     def test_diagnosis_reports_provider_failures_and_source_dead_ends(self):
         inputs = self._healthy_inputs()
