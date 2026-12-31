@@ -10007,10 +10007,12 @@ function syncVoiceSpeedUI() {
   if (typeof syncSettingsPage === 'function') syncSettingsPage();
 }
 function applyVoiceSpeedToPlayback() {
-  if (!audioEl) return;
   const rate = voicePlaybackRate(voiceSpeed, audioBaseSpeed);
-  try { audioEl.defaultPlaybackRate = rate; audioEl.playbackRate = rate; } catch (e) {}
-  applyPitchPreservation(audioEl);
+  if (audioEl) {
+    try { audioEl.defaultPlaybackRate = rate; audioEl.playbackRate = rate; } catch (e) {}
+    applyPitchPreservation(audioEl);
+  }
+  try { if (activeAnswerPlay && typeof activeAnswerPlay.setRate === 'function') activeAnswerPlay.setRate(rate); } catch (e) {}
 }
 function setVoiceSpeed(next, opts) {
   opts = opts || {};
@@ -13104,6 +13106,163 @@ function playAnswer(b64, reveal, baseSpeed, meta) {
     const segments = meta && meta.speech_more && Array.isArray(meta.speech_segments) && meta.speech_segments.length > 1
       && meta.assistant_message_id && reveal && typeof reveal.startRegion === 'function'
       ? meta.speech_segments.filter(function (s) { return s && typeof s.text === 'string' && s.text.trim(); }) : null;
+    // On-device speech streams one continuous Web Audio timeline across all
+    // sentences so playback never stalls at punctuation or sentence boundaries.
+    const streamReplyText = String((meta && meta.reply_text) || (Array.isArray(meta && meta.speech_segments) ? meta.speech_segments.map(function (s) { return (s && s.text) || ''; }).join(' ') : '')).trim().slice(0, 6000);
+    const canStreamClient = !b64 && clientVoiceOk && !!streamReplyText && !(meta && meta.tts_error)
+      && typeof window.ZivoClientTTS.stream === 'function'
+      && (typeof window.AudioContext !== 'undefined' || typeof window.webkitAudioContext !== 'undefined');
+    if (canStreamClient) {
+      const rawSegs = Array.isArray(meta && meta.speech_segments) && meta.speech_segments.length
+        ? meta.speech_segments.filter(function (s) { return s && typeof s.text === 'string' && s.text.trim(); }) : null;
+      const streamParts = rawSegs && rawSegs.length ? rawSegs.map(function (s) { return String(s.text); }) : [streamReplyText];
+      let streamHandle = null;
+      try {
+        const streamOpts = { parts: streamParts, speed: voicePlaybackRate(voiceSpeed, audioBaseSpeed) };
+        if (meta && meta.voice) streamOpts.voice = String(meta.voice);
+        if (meta && meta.voice_language) streamOpts.language = String(meta.voice_language);
+        streamHandle = window.ZivoClientTTS.stream(streamOpts);
+      } catch (e) { streamHandle = null; }
+      if (streamHandle && !streamHandle.error) {
+        setState('speaking');
+        let settled = false, stopped = false, revealRaf = 0, revealPart = -1, streamFinished = false;
+        let handleApi = null;
+        const isCurrent = () => playToken === answerPlaySeq && !settled && !stopped;
+        const revealEnabled = !!(reveal && typeof reveal.startRegion === 'function');
+        const totalRevealWords = reveal && typeof reveal.wordCount === 'number' ? reveal.wordCount : 0;
+        let regions = null;
+        if (revealEnabled && totalRevealWords > 0) {
+          if (rawSegs && rawSegs.length === streamParts.length) {
+            const counts = rawSegs.map(function (s) { return Math.max(1, String(s.text || '').trim().split(/\s+/).filter(Boolean).length); });
+            const sum = counts.reduce(function (a, b) { return a + b; }, 0) || 1;
+            if (sum === totalRevealWords) {
+              let off = 0;
+              regions = counts.map(function (c) { const r = { offset: off, count: c }; off += c; return r; });
+            } else {
+              const lens = rawSegs.map(function (s) { return Math.max(1, String(s.text || '').length); });
+              const totalChars = lens.reduce(function (a, b) { return a + b; }, 0) || 1;
+              let acc = 0, prevEnd = 0;
+              regions = lens.map(function (len, idx) {
+                acc += len;
+                let end = idx === lens.length - 1 ? totalRevealWords : Math.round(totalRevealWords * acc / totalChars);
+                end = Math.max(prevEnd, Math.min(totalRevealWords, end));
+                const r = { offset: prevEnd, count: end - prevEnd };
+                prevEnd = end;
+                return r;
+              });
+              const lastReg = regions[regions.length - 1];
+              if (lastReg && lastReg.offset + lastReg.count < totalRevealWords) lastReg.count = totalRevealWords - lastReg.offset;
+            }
+          } else {
+            regions = [{ offset: 0, count: totalRevealWords }];
+          }
+        }
+        const clearRevealRaf = () => { if (revealRaf) { cancelAnimationFrame(revealRaf); revealRaf = 0; } };
+        const startRevealPart = idx => {
+          if (!revealEnabled || !regions || idx < 0 || idx >= regions.length) return;
+          const reg = regions[idx] || { offset: 0, count: totalRevealWords };
+          if (!reg.count) return;
+          try { reveal.startRegion(streamHandle.partClock(idx), null, reg.offset, reg.count); } catch (e) {}
+        };
+        const monitorReveal = () => {
+          if (!isCurrent() || !revealEnabled) return;
+          if (revealPart < 0) { revealPart = 0; startRevealPart(0); }
+          const t = Number(streamHandle.currentTime()) || 0;
+          let next = revealPart;
+          while (next + 1 < streamParts.length) {
+            let info = null;
+            try { info = streamHandle.partInfo(next); } catch (e) {}
+            if (!info || info.start === null || info.start === undefined || !isFinite(info.start)) break;
+            if (!info.done) break;
+            if (t >= info.end - 0.01) next++;
+            else break;
+          }
+          if (next > revealPart) {
+            revealPart = next;
+            startRevealPart(revealPart);
+          }
+          revealRaf = requestAnimationFrame(monitorReveal);
+        };
+        const finish = reading => {
+          if (settled) return;
+          settled = true; stopped = true;
+          clearRevealRaf();
+          if (handleApi && activeAnswerPlay === handleApi) activeAnswerPlay = null;
+          try { audioEl.onended = null; audioEl.onerror = null; } catch (e) {}
+          if (!streamFinished && streamHandle && !streamHandle.ended()) { try { streamHandle.stop(); } catch (e) {} }
+          try { if (audioEl && !audioEl.paused) audioEl.pause(); } catch (e) {}
+          if (reveal) { if (reading) reveal.startReading(); else reveal.complete(); }
+          setState('idle'); resolve();
+        };
+        const useFallback = () => {
+          if (!isCurrent()) return;
+          const ttsPayload = { text: streamReplyText, speed: audioBaseSpeed };
+          if (meta && meta.voice) ttsPayload.voice = String(meta.voice);
+          if (meta && meta.voice_language) ttsPayload.language = String(meta.voice_language);
+          streamFinished = true;
+          clearRevealRaf();
+          try { streamHandle.stop(); } catch (e) {}
+          window.ZivoEta.ttsAsync(ttsPayload).then(function (res) {
+            if (!isCurrent()) return;
+            const d = res && res.ok ? res.data : null;
+            if (!d || !d.ok || !d.audio_b64) { finish(true); return; }
+            audioEl.onended = function () { if (!isCurrent()) return; finish(false); };
+            audioEl.onerror = function () { if (!isCurrent()) return; finish(true); };
+            audioEl.src = 'data:audio/wav;base64,' + d.audio_b64;
+            try { audioEl.currentTime = 0; } catch (e) {}
+            applyVoiceSpeedToPlayback();
+            if (reveal) {
+              if (typeof reveal.startWithAudio === 'function') reveal.startWithAudio(audioEl);
+              else if (typeof reveal.startReading === 'function') reveal.startReading();
+            }
+            let p; try { p = audioEl.play(); } catch (e) { p = Promise.reject(e); }
+            Promise.resolve(p).catch(function () {
+              if (!isCurrent()) return;
+              toast('Audio was blocked. Click \u201cPlay answer\u201d on the reply.');
+              finish(true);
+            });
+          }).catch(function () { if (isCurrent()) finish(true); });
+        };
+        handleApi = {
+          cancel: function () { finish(false); },
+          pause: function () {
+            if (settled) return;
+            try { streamHandle.pause(); } catch (e) {}
+          },
+          resume: function () {
+            if (settled) return;
+            try { streamHandle.resume(); } catch (e) {}
+          },
+          setRate: function (rate) {
+            try { streamHandle.setRate(rate); } catch (e) {}
+          }
+        };
+        activeAnswerPlay = handleApi;
+        monitorReveal();
+        streamHandle.done.then(function (ok) {
+          if (streamFinished || !isCurrent()) return;
+          if (ok) {
+            streamFinished = true;
+            finish(false);
+            return;
+          }
+          let progressed = false;
+          try { progressed = streamHandle.currentTime() > 0.02; } catch (e) {}
+          streamFinished = true;
+          if (!progressed) { useFallback(); return; }
+          if (streamHandle.error) { try { toast(streamHandle.error.message || 'Voice is unavailable right now.'); } catch (e) {} }
+          finish(true);
+        }, function () {
+          if (streamFinished || !isCurrent()) return;
+          streamFinished = true;
+          let progressed = false;
+          try { progressed = streamHandle.currentTime() > 0.02; } catch (e) {}
+          if (!progressed) { useFallback(); return; }
+          finish(true);
+        });
+        return;
+      }
+    }
     if (segments && segments.length > 1) {
       setState('speaking');
       let settled = false, stopped = false, wordOffset = 0, paused = false, held = null, handle = null;

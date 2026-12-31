@@ -27,7 +27,7 @@ image-build time to download the gated weights.
 |---|---|---|
 | Browser speech-to-text (primary) | `web/features/tinyasr_client.js` + `web/features/tinyasr_worker.js`; Telegram `TelegramMessenger/TinyASR` WebAssembly builds (`tinyasr.wasm` / `tinyasr-relaxed.wasm`), INT4 packs `en-es-it-pt.tzf` / `hi-mr-ur.tzf`, Silero VAD, tinypar | User's browser (Web Worker + WebAssembly; no audio upload) |
 | Server speech-to-text (background/local) | `local_asr.py`: Telegram `TelegramMessenger/TinyASR` (Apache-2.0), Rust library via C ABI (`libtinyasr`), same INT4 packs, Silero VAD, `tinylid` language ID and `tinypar` | Zivo server process: uploaded audio lessons/ingestion, ETA ASR DAGs, TTS alignment, and fallback when a browser lacks WebAssembly/Worker support |
-| Live text-to-speech (browser client) | Neuphonic `neuphonic/neutts-mini-1` (**NeuTTS Mini 1**, NeuTTS Open License 1.1) compiled to WebAssembly: `web/features/client_tts.js` (`window.ZivoClientTTS`, bounded in-memory recent-speech cache, light speakable cleanup, long-text splitting ~220 chars / 90 Korean / 50 CJK, 24 kHz mono PCM16 WAV, returns `{client:true, audio_b64, audio_sec, speed:1, timing:null}`) and `web/features/tts_worker.js` (module Web Worker loading `/vendor/neutts/neutts-web.mjs`, the two Q8_0 GGUF files from `/vendor/neutts/models/`, and voice `.mtv` files from `/vendor/neutts/voices/`, returning 24 kHz mono Float32 PCM). Vendored engine/voices live in `web/vendor/neutts/`. Engine is an unofficial NeuTTS WebAssembly build by brevitech (`brevitech/neutts-mini-1-web` on Hugging Face / brevitech tools static Space), self-hosted here with notices in `LICENSES.txt` | User's browser (client device); downloads the ~80 MB weights once from the Zivo server and keeps them in device-wide Cache Storage (`zivo-tts-model-v1`) plus the browser HTTP cache, shared across sign-outs and account switches; playback queues upcoming sentences ahead so speech does not wait at punctuation boundaries; text stays in the browser; no speech API |
+| Live text-to-speech (browser client) | Neuphonic `neuphonic/neutts-mini-1` (**NeuTTS Mini 1**, NeuTTS Open License 1.1) compiled to WebAssembly: `web/features/client_tts.js` (`window.ZivoClientTTS`, bounded in-memory recent-speech cache, light speakable cleanup, long-text splitting ~220 chars / 90 Korean / 50 CJK, streaming PCM silence tightening, gapless Web Audio playback, 24 kHz mono PCM16 WAV, returns `{client:true, audio_b64, audio_sec, speed:1, timing:null}`) and `web/features/tts_worker.js` (module Web Worker loading `/vendor/neutts/neutts-web.mjs`, the two Q8_0 GGUF files from `/vendor/neutts/models/`, and voice `.mtv` files from `/vendor/neutts/voices/`, streaming 24 kHz mono Float32 PCM chunks as they are generated). Vendored engine/voices live in `web/vendor/neutts/`. Engine is an unofficial NeuTTS WebAssembly build by brevitech (`brevitech/neutts-mini-1-web` on Hugging Face / brevitech tools static Space), self-hosted here with notices in `LICENSES.txt` | User's browser (client device); downloads the ~80 MB weights once from the Zivo server and keeps them in device-wide Cache Storage (`zivo-tts-model-v1`) plus the browser HTTP cache, shared across sign-outs and account switches; PCM chunks from all sentences are scheduled back to back on one Web Audio timeline (long model pauses after punctuation are shortened, leading/trailing silence trimmed) so speech is continuous and does not wait at punctuation boundaries; text stays in the browser; no speech API |
 | Server batch and fallback synthesis | `local_tts.py` around Python `neutts==2.1.0` wheel + the same Q8_0 GGUF files in git-ignored `vendor/neutts/models/`: CPU-only ggml runtime (no GPU, no PyTorch; optional Apple Neural Engine Core ML when present), 24 kHz mono PCM16 WAV, sentence/clause batching, speed 0.5x-2.0x via ffmpeg pitch-preserving `atempo`, local TinyASR word-timing alignment (`speech_timing.py`) | Zivo server process; used for background audiobook/audio lesson narration and `/api/tts/async` or `/api/chat` server fallback; no external speech API, no credentials at runtime, `telemetry=False` |
 
 TinyASR packs cover 75 languages overall; Zivo ships the two packs matching the
@@ -239,13 +239,19 @@ server packs; browser assets are served by `/api/tinyasr/asset`.
 - **Browser engine flow:** `web/features/tts_worker.js` imports
   `/vendor/neutts/neutts-web.mjs`, loads the two Q8_0 weights from
   `/vendor/neutts/models/` plus the selected voice `.mtv`, and returns 24 kHz
-  mono Float32 PCM. `web/features/client_tts.js` runs light speakable cleanup,
-  splits long text into parts (~220 characters for Latin scripts, 90 for Korean,
-  50 for CJK), wraps the PCM as 24 kHz mono PCM16 WAV, caches recent speech in
-  memory, and returns `{client: true, audio_b64, audio_sec, speed: 1, timing:
-  null}`. The page silently warms the engine on open, so the one-time ~80 MB
-  download is cached and the first spoken reply is ready without a notification.
-  Text stays in the browser worker.
+  mono Float32 PCM. For live speech `client_tts.js` uses the worker's streaming
+  job: each PCM chunk is posted to the main thread as soon as the engine emits
+  it, passed through a per-part silence tightener (trims leading/trailing
+  silence and caps any pause over 0.24 s at 0.18 s), and scheduled on one
+  shared Web Audio timeline with a 0.12 s gap between sentence parts. Playback
+  starts as soon as the first chunk is ready and never waits for a separate
+  synthesis round trip or audio element swap at punctuation, and the worker
+  supports cancellation between parts when the learner skips or stops. The
+  one-shot `speak()` API still wraps tightened PCM as 24 kHz mono PCM16 WAV,
+  caches recent speech in memory, and returns `{client: true, audio_b64,
+  audio_sec, speed: 1, timing: null}`. The page silently warms the engine on
+  open, so the one-time ~80 MB download is cached and the first spoken reply is
+  ready without a notification. Text stays in the browser worker.
 - **Server batch and fallback TTS (`POST /api/tts/async`, `GET /api/tts?key=...`,
   `local_tts.py`, audio lessons, audiobooks):** server jobs call
   `local_tts.tts_synthesize` (or `tutor_app.synthesize_cached` for chat/audio
@@ -275,21 +281,31 @@ server packs; browser assets are served by `/api/tinyasr/asset`.
 
 Live speech runs in the user's browser with no server TTS endpoint. The classic
 script `client_tts.js` exposes `window.ZivoClientTTS` with `available()`,
-`warmup()`, `speak()`, `status()`, `onStatus()` and `reset()`. `available()`
-checks for `Worker`, `WebAssembly`, `fetch`, `Blob` and `btoa`;
+`warmup()`, `speak()`, `stream()`, `status()`, `onStatus()` and `reset()`.
+`available()` checks for `Worker`, `WebAssembly`, `fetch`, `Blob` and `btoa`;
 `__ZIVO_DISABLE_CLIENT_TTS__ = true` disables it for tests. `speak({text, voice,
 language})` applies lightweight speakable cleanup, splits long text into parts
-(~220 characters for Latin scripts, 90 Korean, 50 CJK), uses a bounded in-memory
-recent-speech cache, renders graph PCM to 24 kHz mono PCM16 WAV, and returns
-`{ok: true, client: true, audio_b64, audio_sec, speed: 1, text, timing: null,
-cached, voice, language}`.
+(~220 characters for Latin scripts, 90 Korean, 50 CJK), tightens punctuation
+silences, uses a bounded in-memory recent-speech cache, renders PCM to 24 kHz
+mono PCM16 WAV, and returns `{ok: true, client: true, audio_b64, audio_sec,
+speed: 1, text, timing: null, cached, voice, language}`. `stream({text, parts,
+voice, language, speed})` returns a handle with `done`, `stop()`, `pause()`,
+`resume()`, `setRate()`, `currentTime()`, `duration()`, `partInfo(i)` and
+`partClock(i)`; it schedules processed PCM chunks gaplessly on a shared
+`AudioContext` gain node and reports per-part timings for word highlighting and
+reveal sync. Spoken chat replies (`playAnswer`) and the simple study
+Speak replies / Listen surface use `stream()` when the on-device engine is
+available and fall back to the chunked TTS path when it is not.
 
 `tts_worker.js` is a module Web Worker that loads the vendored engine and voices
 from `/vendor/neutts/` and the GGUF weights from `/vendor/neutts/models/`. It
 serializes jobs, opens the model with the backbone and decoder, selects the
 voice `.mtv` with its language transcript, and returns 24 kHz mono Float32 PCM.
-It reports loading status events through `onStatus()`; the UI remains silent
-and warms automatically on page load. The browser voice mapping matches the app voices:
+The `stream` job posts `pcm` chunks (tagged with the part index) while the
+engine speaks, then a `part_done` marker per part and a final `done`; `cancel`
+messages stop remaining parts between calls. It reports loading status events
+through `onStatus()`; the UI remains silent and warms automatically on page
+load. The browser voice mapping matches the app voices:
 `arthur` and `nora` for English, `javier` and `valeria` for Spanish, with the
 same legacy aliases (`mia`/`chloe`/`af_heart`/`hf_alpha` -> `nora`,
 `milo`/`dean`/`hm_omega` -> `arthur`) and English fallback for other languages.
@@ -404,8 +420,9 @@ the `neutts` package imports and both Q8_0 GGUF files are present and non-empty;
   and voice files are downloaded once from the Zivo server into device-wide
   Cache Storage (`zivo-tts-model-v1`) plus the browser HTTP cache, so sign-out
   and account switches on the same browser reuse them. Spoken replies and
-  simple-study read aloud queue the next two sentences ahead of playback so
-  speech does not wait at punctuation boundaries.
+  simple-study read aloud stream PCM into one continuous Web Audio timeline,
+  trim leading/trailing silence and shorten long model pauses after punctuation
+  so speech does not wait at punctuation boundaries.
 - Background audiobook and audio lesson narration is synthesized on the Zivo
   server with `local_tts.py` (no external speech API).
 - What still leaves the server: Pi LLM calls to the selected Command Code or
@@ -444,9 +461,10 @@ run `.venv/bin/python scripts/check_speech.py --no-tts --audio sample_answer.wav
 to check ASR only. The live TTS check covers English (`--voice arthur`) and
 Spanish (`--lang es --voice javier`) on the server-side `local_tts` engine. Unit
 tests in `test_local_tts.py` use a fake model and need no weights or network;
-`test_client_tts.py` covers `/vendor/neutts/*` asset routes, licensing and client
-helper Node tests, while `test_client_asr.py` covers the browser TinyASR asset
-route and client helpers. `test_history_db.py` asserts that `/api/chat` with
+`test_client_tts.py` covers `/vendor/neutts/*` asset routes, licensing, client
+helper Node tests (including punctuation silence tightening and streaming
+wiring), while `test_client_asr.py` covers the browser TinyASR asset route and
+client helpers. `test_history_db.py` asserts that `/api/chat` with
 `client_tts: true` returns `speech_segments` and no server audio. The browser
 WebAssembly engine was verified in headless Chromium for English
 (`arthur`/`nora`) and Spanish (`javier`/`valeria`) voices, with 24 kHz WAV output,

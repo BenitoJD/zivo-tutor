@@ -135,6 +135,14 @@ console.log(JSON.stringify({
 
 
 class ClientTtsWiringTests(unittest.TestCase):
+    def _node(self, script):
+        proc = subprocess.run(
+            ['node', '-e', script], capture_output=True, text=True, timeout=30,
+            cwd=str(ROOT),
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr[-2000:])
+        return json.loads(proc.stdout.strip().splitlines()[-1])
+
     def test_client_tts_warms_silently_on_open(self):
         index = (ROOT / 'web' / 'index.html').read_text(encoding='utf-8')
         client = (ROOT / 'web' / 'features' / 'client_tts.js').read_text(encoding='utf-8')
@@ -171,6 +179,68 @@ class ClientTtsWiringTests(unittest.TestCase):
         self.assertIn('function prefetchSpeechAhead(run, idx)', simple)
         self.assertIn('for (var k = idx + 1; k <= idx + 2; k++)', simple)
         self.assertIn('var current = fetchSpeechChunk(run, idx);', simple)
+
+    def test_streaming_voice_is_gapless_and_tightens_punctuation_pauses(self):
+        worker = (ROOT / 'web' / 'features' / 'tts_worker.js').read_text(encoding='utf-8')
+        client = (ROOT / 'web' / 'features' / 'client_tts.js').read_text(encoding='utf-8')
+        index = (ROOT / 'web' / 'index.html').read_text(encoding='utf-8')
+        simple = (ROOT / 'web' / 'features' / 'simple_study.js').read_text(encoding='utf-8')
+        self.assertIn('function createSilenceTightener', client)
+        self.assertIn('function tightenPcm', client)
+        self.assertIn('function createStreamPlayer', client)
+        self.assertIn('function stream(opts)', client)
+        self.assertIn('var STREAM_PART_GAP_SEC = 0.12;', client)
+        self.assertIn('partClock: function', client)
+        self.assertIn('job: \'stream\'', client)
+        self.assertIn("data.type === 'pcm'", client)
+        self.assertIn("data.type === 'part_done'", client)
+        self.assertIn("job === 'cancel'", worker)
+        self.assertIn("job === 'stream'", worker)
+        self.assertIn("type: 'pcm'", worker)
+        self.assertIn("type: 'part_done'", worker)
+        self.assertIn('async function synthesizeStream', worker)
+        self.assertIn('audioSink ? audioSink(pcm) : undefined', worker)
+        self.assertIn('startStreamHighlight', simple)
+        self.assertIn('window.ZivoClientTTS.stream(streamOpts)', simple)
+        self.assertIn('streamHandle.done.then', simple)
+        self.assertIn('const canStreamClient = !b64 && clientVoiceOk', index)
+        self.assertIn('window.ZivoClientTTS.stream(streamOpts)', index)
+        self.assertIn('streamHandle.partClock(idx)', index)
+        self.assertIn('activeAnswerPlay.setRate(rate)', index)
+        # Node checks: long punctuation pauses shrink while speech audio stays intact.
+        out = self._node(r"""
+const fs = require('fs');
+const vm = require('vm');
+const ctx = { console: console, CustomEvent: function (name, opts) { this.name = name; this.detail = opts && opts.detail; }, btoa: function (s) { return Buffer.from(s, 'binary').toString('base64'); } };
+ctx.window = ctx; ctx.globalThis = ctx;
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync('web/features/client_tts.js', 'utf8'), ctx);
+const T = ctx.ZivoClientTTS._test;
+const sr = 24000;
+function tone(sec, amp) { const n = Math.round(sec * sr); const a = new Float32Array(n); for (let i = 0; i < n; i++) a[i] = (amp || 0.25) * Math.sin(2 * Math.PI * 240 * i / sr); return a; }
+function sil(sec) { return new Float32Array(Math.round(sec * sr)); }
+function join(parts) { let n = 0; for (const p of parts) n += p.length; const o = new Float32Array(n); let at = 0; for (const p of parts) { o.set(p, at); at += p.length; } return o; }
+const raw = join([sil(0.4), tone(0.5), sil(0.6), tone(0.5), sil(0.5)]);
+const tight = T.tightenPcm(raw, sr);
+// streaming push in odd chunk sizes must match the one-shot result
+const t = T.createSilenceTightener(sr, {});
+const pieces = [];
+for (let i = 0; i < raw.length; i += 137) { const o = t.push(raw.slice(i, i + 137)); if (o.length) pieces.push(o); }
+const f = t.flush(); if (f.length) pieces.push(f);
+const streamed = join(pieces);
+const silentSec = (arr) => { let run = 0, max = 0; for (let i = 0; i < arr.length; i++) { if (Math.abs(arr[i]) < 0.004) { run++; if (run > max) max = run; } else run = 0; } return max / sr; };
+console.log(JSON.stringify({
+  rawSec: raw.length / sr, tightSec: tight.length / sr,
+  sameLen: streamed.length === tight.length,
+  maxGap: silentSec(tight),
+  speechKept: Math.round(tight.length / sr * 100) > 100,
+  leadTrimmed: Math.abs(tight[0]) > 0.01 || Math.abs(tight[Math.round(0.02 * sr)]) < 0.01
+}));
+""")
+        self.assertLess(out['tightSec'], out['rawSec'] - 0.8)
+        self.assertAlmostEqual(out['maxGap'], 0.18, places=2)
+        self.assertTrue(out['sameLen'])
+        self.assertTrue(out['leadTrimmed'])
 
 
 if __name__ == '__main__':

@@ -235,6 +235,26 @@ print(json.dumps({'sid': sid, 'user_id': saved.get('user_message_id'), 'assistan
       window.__zsTtsCalls = (window.__zsOrigTtsAsync ? window.__zsTtsCalls : 0);
       window.__zsOrigTtsAsync = window.ZivoEta.ttsAsync;
       window.ZivoEta.ttsAsync = function (payload) { window.__zsTtsCalls = (window.__zsTtsCalls || 0) + 1; return Promise.resolve({ ok: false, status: 503, data: {} }); };
+      if (!window.__zsOrigClientTTS) window.__zsOrigClientTTS = window.ZivoClientTTS;
+      if (window.__zsOrigClientTTS) {
+        window.ZivoClientTTS = Object.assign({}, window.__zsOrigClientTTS, {
+          available: function () { return true; },
+          stream: function () {
+            window.__zsTtsCalls = (window.__zsTtsCalls || 0) + 1;
+            const fakeClock = { currentTime: 0, duration: NaN, paused: false, ended: true };
+            return {
+              ok: true, error: null, parts: 1, id: 999999,
+              done: new Promise(function (resolve) { setTimeout(function () { resolve(true); }, 30); }),
+              stop: function () {}, pause: function () {}, resume: function () {}, setRate: function () {},
+              currentTime: function () { return 0; }, duration: function () { return NaN; },
+              paused: function () { return false; }, ended: function () { return true; },
+              partInfo: function () { return { start: 0, end: 0, duration: 0, done: true }; },
+              partClock: function () { return fakeClock; },
+              clock: function () { return fakeClock; }
+            };
+          }
+        });
+      }
       navigator.mediaDevices = navigator.mediaDevices || {};
       navigator.mediaDevices.getUserMedia = function () { return Promise.resolve({ getTracks: function () { return [{ stop: function () {} }]; } }); };
       window.__zsListenApi = 0;
@@ -329,7 +349,7 @@ print(json.dumps({'sid': sid, 'user_id': saved.get('user_message_id'), 'assistan
     await c.ev("window.addAssistant('Another separate answer after turning speech back off. It should stay text only and never call speech synthesis at all. This paragraph is also long enough for the study rail to appear as a substantive explanation of a topic.', null, 'high', null, null, null, { messageId: 0, sessionId: '', question: 'Test silent reply', history: false, sources: [] }); true");
     await sleep(500);
     const spokeOff = await c.ev("window.__zsTtsCalls || 0");
-    await c.ev("window.ZivoEta.ttsAsync = window.__zsOrigTtsAsync; true");
+    await c.ev("window.ZivoEta.ttsAsync = window.__zsOrigTtsAsync; if (window.__zsOrigClientTTS) window.ZivoClientTTS = window.__zsOrigClientTTS; true");
     check('top Speak replies toggle is off by default, persists, and only speaks new replies when on',
       shell.speakPressed === 'false' && spOn.pressed === 'true' && spOn.stored === '1' && spokeOn === 1 && spOff.pressed === 'false' && spOff.stored === '0' && spokeOff === 1,
       JSON.stringify({ initial: shell.speakPressed, spOn, spokeOn, spOff, spokeOff }));
@@ -476,7 +496,7 @@ print(json.dumps({'sid': sid, 'user_id': saved.get('user_message_id'), 'assistan
       setSpeakOn.top === 'true' && setSpeakOn.stored === '1' && setSpeakOn.sw === 'true' && /is-on/.test(setSpeakOn.cls) &&
       setSpeakOff.top === 'false' && setSpeakOff.stored === '0' && setSpeakOff.sw === 'false' && !/is-on/.test(setSpeakOff.cls),
       JSON.stringify({ setSpeakOn, setSpeakOff }));
-    await c.ev("window.ZivoEta.ttsAsync = window.__zsOrigTtsAsync; true");
+    await c.ev("window.ZivoEta.ttsAsync = window.__zsOrigTtsAsync; if (window.__zsOrigClientTTS) window.ZivoClientTTS = window.__zsOrigClientTTS; true");
     await c.ev("window.navigatePage('tutor', { noFocus: true, keepScroll: true }); true");
     const backTutor = await c.waitFor("document.body.dataset.page === 'tutor' && document.getElementById('welcome').hidden", 4000);
     await c.ev("window.scrollTo(0, document.documentElement.scrollHeight); true");

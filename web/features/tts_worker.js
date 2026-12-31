@@ -24,6 +24,8 @@ let loading = null;
 let currentVoice = '';
 let audioSink = null;
 const loadedVoices = new Set();
+const canceled = new Set();
+const yieldTurn = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 const post = (msg, transfer) => self.postMessage(msg, transfer || []);
 const call = (name, types, args) => engine.ccall(name, 'number', types, args);
@@ -130,7 +132,7 @@ async function loadEngine() {
     await pruneOldModelCaches();
     const mod = await import(ENGINE_URL);
     const createEngine = mod.default;
-    const eng = await createEngine({ onAudio: (pcm) => { if (audioSink) audioSink(pcm); } });
+    const eng = await createEngine({ onAudio: (pcm) => (audioSink ? audioSink(pcm) : undefined) });
     engine = eng;
     let loaded = 0;
     const onPart = (file) => (got, total, cached) => post({
@@ -181,13 +183,16 @@ async function synthesize(job) {
   const chunks = [];
   audioSink = (pcm) => {
     if (pcm && pcm.length) chunks.push(pcm.slice ? pcm.slice() : new Float32Array(pcm));
+    return true;
   };
   try {
     const lang = job.lang || VOICES[job.voice].lang || 'en';
     const seed = (job.seed >>> 0) || 42;
-    for (const part of (job.parts || [])) {
-      const text = String(part || '').trim();
+    const parts = job.parts || [];
+    for (let pi = 0; pi < parts.length; pi++) {
+      const text = String(parts[pi] || '').trim();
       if (!text) continue;
+      if (chunks.length) chunks.push(new Float32Array(Math.round(24000 * 0.12)));
       if (call('w_speak', ['string', 'string', 'number'], [text, lang, seed]) < 0) fail();
     }
   } finally {
@@ -202,10 +207,53 @@ async function synthesize(job) {
   return out;
 }
 
+async function synthesizeStream(job) {
+  await loadEngine();
+  await useVoice(job.voice);
+  const id = job.id;
+  const lang = job.lang || VOICES[job.voice].lang || 'en';
+  const seed = (job.seed >>> 0) || 42;
+  const parts = job.parts || [];
+  for (let pi = 0; pi < parts.length; pi++) {
+    if (canceled.has(id)) break;
+    const text = String(parts[pi] || '').trim();
+    if (!text) {
+      post({ type: 'part_done', id, part: pi, samples: 0 });
+      continue;
+    }
+    let samples = 0;
+    audioSink = (pcm) => {
+      if (canceled.has(id)) return false;
+      if (pcm && pcm.length) {
+        const chunk = pcm instanceof Float32Array ? pcm : new Float32Array(pcm);
+        samples += chunk.length;
+        post({ type: 'pcm', id, part: pi, pcm: chunk, sampleRate: 24000 }, [chunk.buffer]);
+      }
+      return true;
+    };
+    let rc;
+    try {
+      rc = call('w_speak', ['string', 'string', 'number'], [text, lang, seed]);
+    } finally {
+      audioSink = null;
+    }
+    if (rc < 0) {
+      if (canceled.has(id)) break;
+      fail();
+    }
+    post({ type: 'part_done', id, part: pi, samples });
+    await yieldTurn();
+  }
+}
+
 let chain = Promise.resolve();
 self.onmessage = (event) => {
   const data = event.data || {};
   const id = data.id;
+  if (data.job === 'cancel') {
+    if (id !== undefined && id !== null) canceled.add(Number(id));
+    return;
+  }
   if (data.job === 'warmup') {
     chain = chain.then(() => loadEngine()).then(
       () => post({ type: 'done', id }),
@@ -215,11 +263,28 @@ self.onmessage = (event) => {
   }
   if (data.job === 'speak') {
     chain = chain.then(async () => {
+      if (canceled.has(id)) return;
       try {
         const pcm = await synthesize(data);
         post({ type: 'audio', id, pcm, sampleRate: 24000 }, [pcm.buffer]);
       } catch (err) {
         post({ type: 'error', id, message: (err && err.message) || String(err) });
+      } finally {
+        canceled.delete(id);
+      }
+    });
+    return;
+  }
+  if (data.job === 'stream') {
+    chain = chain.then(async () => {
+      if (canceled.has(id)) { canceled.delete(id); return; }
+      try {
+        await synthesizeStream(data);
+        post({ type: 'done', id });
+      } catch (err) {
+        post({ type: 'error', id, message: (err && err.message) || String(err) });
+      } finally {
+        canceled.delete(id);
       }
     });
     return;

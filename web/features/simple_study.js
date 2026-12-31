@@ -480,6 +480,61 @@
     run.raf = requestAnimationFrame(tick);
   }
 
+  function startStreamHighlight(run) {
+    stopSpeechHighlight(run);
+    if (!run || !run.stream || !run.chunks.length) return;
+    run.activeIndex = 0;
+    run.activeChunkIndex = -1;
+    run.streamStartedAt = performance.now();
+    var tick = function () {
+      if (!run || run.done || run.seq !== speechRunSeq || !run.streaming || !run.stream) return;
+      var h = run.stream;
+      var t = 0, dur = 0;
+      try {
+        t = Number(h.currentTime()) || 0;
+        dur = Number(h.duration());
+      } catch (e) {}
+      if (!run.resolved && (t > 0.015 || h.ended())) settleSpeechStart(run, true);
+      var target = -1;
+      for (var i = 0; i < run.chunks.length; i++) {
+        var info = null;
+        try { info = h.partInfo(i); } catch (e) { info = null; }
+        if (!info || info.start === null || info.start === undefined || !isFinite(info.start)) continue;
+        target = i;
+        if (!info.done || t < info.end - 0.001) break;
+      }
+      if (target < 0) target = run.activeChunkIndex >= 0 ? run.activeChunkIndex : 0;
+      var chunk = run.chunks[target];
+      if (!chunk) { run.raf = requestAnimationFrame(tick); return; }
+      var p = 0;
+      var pinfo = null;
+      try { pinfo = h.partInfo(target); } catch (e) {}
+      if (pinfo && pinfo.start !== null && pinfo.start !== undefined && isFinite(pinfo.start)) {
+        var localT = Math.max(0, t - pinfo.start);
+        var localDur = pinfo.done ? Math.max(0, pinfo.end - pinfo.start) : 0;
+        if (localDur > 0) p = Math.max(0, Math.min(0.9999, localT / localDur));
+        else if (chunk.units && chunk.units.length) {
+          var elapsed = Math.max(0, performance.now() - (run.streamStartedAt || performance.now()));
+          p = Math.min(0.9999, (elapsed / (chunk.units.length * 320)) % 1);
+        }
+      }
+      var idx = 0;
+      var audible = t > 0.001 || h.ended();
+      if (chunk.units && chunk.units.length) {
+        var frac = chunk.fractions || speechFractions(chunk.units);
+        while (idx + 1 < frac.length && frac[idx + 1] <= p + 0.0005) idx++;
+        var unit = chunk.units[idx];
+        if (unit && audible && (run.activeChunkIndex !== target || run.activeIndex !== idx)) {
+          setActiveSpeechWord(run, unit.el);
+        }
+      }
+      run.activeChunkIndex = target;
+      run.activeIndex = idx;
+      run.raf = requestAnimationFrame(tick);
+    };
+    run.raf = requestAnimationFrame(tick);
+  }
+
   function restoreReadingRow(run) {
     if (!run || !run.textEl) return;
     stopSpeechHighlight(run);
@@ -498,6 +553,12 @@
   function finishSpeechRun(run, natural) {
     if (!run || run.done) return;
     run.done = true;
+    if (run.stream) {
+      var streamHandle = run.stream;
+      run.stream = null;
+      run.streaming = false;
+      if (!natural) { try { streamHandle.stop(); } catch (e) {} }
+    }
     if (run.audio) {
       try {
         run.audio.onended = null;
@@ -688,6 +749,53 @@
     run.chunks.forEach(function (chunk) {
       if (chunk.units && chunk.units.length) chunk.fractions = speechFractions(chunk.units);
     });
+    var useStream = false;
+    try {
+      useStream = !!(window.ZivoClientTTS && typeof ZivoClientTTS.available === 'function' && ZivoClientTTS.available()
+        && typeof ZivoClientTTS.stream === 'function'
+        && (typeof window.AudioContext !== 'undefined' || typeof window.webkitAudioContext !== 'undefined'));
+    } catch (e) { useStream = false; }
+    if (useStream) {
+      var streamHandle = null;
+      try {
+        var streamOpts = {
+          parts: run.chunks.map(function (chunk) { return chunk.text; }),
+          speed: 1
+        };
+        try {
+          if (typeof currentSpokenVoice === 'function') {
+            var lang = (typeof currentVoiceLanguage === 'function') ? currentVoiceLanguage() : 'en';
+            var chosen = currentSpokenVoice(lang);
+            if (chosen) streamOpts.voice = chosen;
+            if (lang) streamOpts.language = lang;
+          }
+        } catch (e) {}
+        streamHandle = window.ZivoClientTTS.stream(streamOpts);
+      } catch (e) { streamHandle = null; }
+      if (streamHandle && !streamHandle.error) {
+        run.stream = streamHandle;
+        run.streaming = true;
+        startStreamHighlight(run);
+        streamHandle.done.then(function (ok) {
+          if (!run || run.done || run.seq !== speechRunSeq) return;
+          if (ok) { finishSpeechRun(run, true); return; }
+          if (run.resolved) { handleSpeechChunkFailure(run, 0); return; }
+          // Streaming could not start: fall back to the chunked audio path.
+          run.stream = null;
+          run.streaming = false;
+          stopSpeechHighlight(run);
+          playSpeechChunk(run, 0);
+        }, function () {
+          if (!run || run.done || run.seq !== speechRunSeq) return;
+          if (run.resolved) { handleSpeechChunkFailure(run, 0); return; }
+          run.stream = null;
+          run.streaming = false;
+          stopSpeechHighlight(run);
+          playSpeechChunk(run, 0);
+        });
+        return promise;
+      }
+    }
     playSpeechChunk(run, 0);
     return promise;
   }
