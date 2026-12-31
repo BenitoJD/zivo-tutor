@@ -65,4 +65,7 @@ a passage, reply, text, book or source instead of embedding the needed facts.
 Production knobs: `ZIVO_CATALOG_QUALITY_AUDIT=1`,
 `ZIVO_CATALOG_QUALITY_REPAIR_PER_TICK=20` (up to 20 internal repair reports per
 2-minute scheduler tick), `ZIVO_CATALOG_REVIEW=1` and
-`ZIVO_CATALOG_REVIEW_MIN_SCORE=60`. Tests: `test_mcq_standalone.py`.
+`ZIVO_CATALOG_REVIEW_MIN_SCORE=60`. Trusted web research for thin topics and the
+final answer/explanation correctness verification gate (with durable audit of
+existing approved items) are documented in [mcq_verification.md](mcq_verification.md).
+Tests: `test_mcq_standalone.py`, `test_catalog_verify.py`.

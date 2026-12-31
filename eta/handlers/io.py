@@ -264,11 +264,17 @@ def _register_io_bridge_handlers() -> None:
     import catalog_ops
     import catalog_papers
     import catalog_supply
+    import catalog_verify
 
     @eta(name=catalog_ops.NODE_REPORT_TRIAGE, workload=JobWorkload.io, priority=JobPriority.HIGH,
          max_attempts=1, lease_sec=300.0, timeout_sec=300.0)
     def _catalog_report_triage(payload: dict) -> dict:
         return catalog_ops.handle_report_triage(payload)
+
+    @eta(name=catalog_verify.NODE_VERIFY, workload=JobWorkload.io, priority=JobPriority.MEDIUM,
+         max_attempts=1, lease_sec=420.0, timeout_sec=480.0)
+    def _catalog_item_verify(payload: dict) -> dict:
+        return catalog_verify.handle_item_verify_task(payload)
 
     @eta(name=catalog_supply.NODE_REFILL, workload=JobWorkload.io, priority=JobPriority.MEDIUM,
          max_attempts=1, lease_sec=300.0, timeout_sec=360.0)

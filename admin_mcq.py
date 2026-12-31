@@ -21,15 +21,17 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 import catalog_news
 import catalog_ops
 import catalog_supply
+import catalog_verify
 import flags
 import history_db
 
-TASK_KINDS = ("refill", "news_refresh", "report_triage")
+TASK_KINDS = ("refill", "news_refresh", "report_triage", "item_verify")
 ACTIVE_TASK_STATUSES = ("queued", "submitted", "running")
 MCQ_ETA_NAMES = (
     catalog_supply.NODE_REFILL,
     catalog_news.NODE_NEWS_REFRESH,
     catalog_ops.NODE_REPORT_TRIAGE,
+    "zivo.catalog.verify",
     "zivo.dag.mcq.batch_io",
     "zivo.dag.mcq.finalize_io",
     "zivo.mcq.analyze_cpu",
@@ -82,6 +84,7 @@ def _config() -> Dict[str, Any]:
         "prep_enabled": bool(flags.flag("ZIVO_PREP", True)),
         "supply_enabled": bool(catalog_supply.supply_enabled()),
         "news_enabled": bool(catalog_news.enabled()),
+        "web_research_enabled": bool(catalog_supply.web_research_enabled()),
         "target_pool": catalog_supply.target_pool_size(),
         "coverage_enabled": catalog_supply.coverage_enabled(),
         "coverage_angles": catalog_supply.coverage_angles(),
@@ -97,6 +100,11 @@ def _config() -> Dict[str, Any]:
         "news_max_docs": catalog_news.max_docs(),
         "news_max_age_days": catalog_news.max_age_days(),
         "news_retry_cooldown_sec": catalog_news.retry_cooldown_seconds(),
+        "verify_enabled": bool(catalog_verify.verify_enabled()),
+        "verify_audit_enabled": bool(catalog_verify.audit_enabled()),
+        "verify_min_score": catalog_verify.verify_min_score(),
+        "verify_batch": catalog_verify.verify_batch_size(),
+        "verify_per_tick": catalog_verify.verify_per_tick(),
         "eta_tick_minutes": 2,
     }
 

@@ -56,6 +56,7 @@ QUIZ_PACK_SYSTEM_FILE = TUTOR_WORK / "quiz_system.md"
 MCQ_STUDIO_SYSTEM_FILE = TUTOR_WORK / "mcq_studio_system.md"
 MCQ_REPAIR_SYSTEM_FILE = TUTOR_WORK / "mcq_repair_system.md"
 MCQ_REVIEW_SYSTEM_FILE = TUTOR_WORK / "mcq_review_system.md"
+MCQ_VERIFY_SYSTEM_FILE = TUTOR_WORK / "mcq_verify_system.md"
 READING_SYSTEM_FILE = TUTOR_WORK / "reading_system.md"
 SELECTION_SYSTEM_FILE = TUTOR_WORK / "selection_system.md"
 NOTES_SYSTEM_FILE = TUTOR_WORK / "notes_system.md"
@@ -673,6 +674,11 @@ def set_mcq_review_system_prompt(text: str) -> None:
     _write_static_prompt(MCQ_REVIEW_SYSTEM_FILE, text, "mcq review system prompt")
 
 
+def set_mcq_verify_system_prompt(text: str) -> None:
+    """Write the static MCQ final-verification policy for isolated Pi verify runs."""
+    _write_static_prompt(MCQ_VERIFY_SYSTEM_FILE, text, "mcq verify system prompt")
+
+
 def set_reading_system_prompt(text: str) -> None:
     """Write the static reading-coach policy for isolated Pi reading feedback."""
     _write_static_prompt(READING_SYSTEM_FILE, text, "reading coach system prompt")
@@ -846,6 +852,22 @@ def _ensure_mcq_review_system_file() -> bool:
 def pi_mcq_review_available() -> bool:
     try:
         return bool(PI_BIN.exists() and _ensure_mcq_review_system_file() and _api_key())
+    except Exception:
+        return False
+
+
+def _ensure_mcq_verify_system_file() -> bool:
+    try:
+        import catalog_verify as _catalog_verify
+        text = str(getattr(_catalog_verify, "MCQ_VERIFY_SYSTEM", "") or "")
+        return _ensure_prompt_file(MCQ_VERIFY_SYSTEM_FILE, text)
+    except Exception:
+        return False
+
+
+def pi_mcq_verify_available() -> bool:
+    try:
+        return bool(PI_BIN.exists() and _ensure_mcq_verify_system_file() and _api_key())
     except Exception:
         return False
 
@@ -1598,6 +1620,23 @@ def run_mcq_review(prompt: str, thinking: Optional[str] = None, *,
             MCQ_REVIEW_SYSTEM_FILE, prompt, thinking, prefix="mcqreview", session_prefix="mcqreview",
             role="mcq_review", label="mcq reviewer", default_thinking=MCQ_THINKING,
             require_available=pi_mcq_review_available, timeout=timeout, cancel_event=cancel_event,
+        )
+    finally:
+        sem.release()
+
+
+def run_mcq_verify(prompt: str, thinking: Optional[str] = None, *,
+                   timeout: Optional[float] = None, timeout_sec: Optional[float] = None,
+                   cancel_event: Optional[threading.Event] = None) -> Dict[str, Any]:
+    """Run one isolated Pi MCQ correctness-verification turn through the MCQ semaphore."""
+    timeout, cancel_event = _turn_limits(timeout, timeout_sec, cancel_event)
+    _ensure_mcq_verify_system_file()
+    sem = _acquire_quiz_slot(cancel_event, timeout)
+    try:
+        return _run_isolated_pi_turn(
+            MCQ_VERIFY_SYSTEM_FILE, prompt, thinking, prefix="mcqverify", session_prefix="mcqverify",
+            role="mcq_verify", label="mcq verifier", default_thinking=MCQ_THINKING,
+            require_available=pi_mcq_verify_available, timeout=timeout, cancel_event=cancel_event,
         )
     finally:
         sem.release()

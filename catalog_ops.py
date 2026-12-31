@@ -128,9 +128,10 @@ def _reconcile_stale_tasks(conn: Any) -> int:
     import catalog_news
     import catalog_papers
     import catalog_supply
+    import catalog_verify
 
     kinds = [NODE_REPORT_TRIAGE_KIND, catalog_supply.REFILL_KIND, catalog_news.KIND_REFRESH,
-             catalog_papers.KIND_REFRESH]
+             catalog_papers.KIND_REFRESH, catalog_verify.VERIFY_KIND]
     rows = conn.execute(
         "SELECT id, kind, attempts, max_attempts, last_error FROM catalog.agent_tasks "
         "WHERE kind = ANY(%s::text[]) AND status IN ('submitted', 'running') "
@@ -198,19 +199,24 @@ def ops_tick() -> Dict[str, Any]:
     import catalog_papers
     import catalog_quality
     import catalog_supply
+    import catalog_verify
 
     supply_on = catalog_supply.supply_enabled()
     news_on = catalog_news.enabled()
     papers_on = catalog_papers.enabled()
+    verify_on = catalog_verify.audit_enabled()
     kinds = [NODE_REPORT_TRIAGE_KIND] + ([catalog_supply.REFILL_KIND] if supply_on else []) + (
         [catalog_news.KIND_REFRESH] if news_on else []
-    ) + ([catalog_papers.KIND_REFRESH] if papers_on else [])
+    ) + ([catalog_papers.KIND_REFRESH] if papers_on else []) + (
+        [catalog_verify.VERIFY_KIND] if verify_on else []
+    )
     summary = {
         "events": 0, "submitted": 0, "tasks_failed": 0, "queued": 0,
         "reconciled": 0, "refill_enqueued": 0, "refill_paused": "",
         "news_enqueued": 0, "news_paused": "",
         "papers_enqueued": 0, "papers_paused": "",
         "quality_fixed": 0, "quality_enqueued": 0, "quality_paused": "",
+        "verify_enqueued": 0, "verify_items": 0, "verify_paused": "",
     }
     with history_db._raw_connect("public") as conn:
         with conn.transaction():
@@ -250,6 +256,13 @@ def ops_tick() -> Dict[str, Any]:
             except Exception as exc:
                 summary["quality_paused"] = "planner_error"
                 print("[catalog] quality planner failed: %r" % (exc,), flush=True)
+            try:
+                verify_plan = catalog_verify.plan_verification(conn)
+                summary["verify_enqueued"] = int(verify_plan.get("enqueued") or 0)
+                summary["verify_items"] = int(verify_plan.get("items") or 0)
+            except Exception as exc:
+                summary["verify_paused"] = "planner_error"
+                print("[catalog] verification planner failed: %r" % (exc,), flush=True)
             due = conn.execute(
                 "SELECT id, kind, target, priority FROM catalog.agent_tasks "
                 "WHERE kind = ANY(%s::text[]) AND status = 'queued' AND available_at <= now() "
@@ -292,6 +305,15 @@ def ops_tick() -> Dict[str, Any]:
             job_priority = JobPriority.HIGH if priority >= 70 else JobPriority.MEDIUM
         elif kind == catalog_papers.KIND_REFRESH:
             node_name = catalog_papers.NODE_PAPERS_REFRESH
+            payload = {"task_id": task_id}
+            max_attempts = 1
+            try:
+                priority = int(task.get("priority") or 0)
+            except (TypeError, ValueError):
+                priority = 0
+            job_priority = JobPriority.HIGH if priority >= 70 else JobPriority.MEDIUM
+        elif kind == catalog_verify.VERIFY_KIND:
+            node_name = catalog_verify.NODE_VERIFY
             payload = {"task_id": task_id}
             max_attempts = 1
             try:
@@ -394,6 +416,12 @@ def catalog_health() -> Dict[str, Any]:
             out["tasks"] = {r["status"]: int(r["c"] or 0) for r in tasks}
             out["stalled_tasks"] = stalled_n
             out["refill_paused"] = refill_paused
+            try:
+                import catalog_verify
+
+                out["verification"] = catalog_verify.verification_health(conn)
+            except Exception:
+                pass
             try:
                 import catalog_supply
 

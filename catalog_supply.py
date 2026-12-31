@@ -445,7 +445,8 @@ def plan_refills(conn: Any) -> Dict[str, Any]:
         ") "
         "SELECT count(*) AS total, "
         "count(*) FILTER (WHERE (t.status = 'failed' OR COALESCE(t.result->>'ok', '') = 'false') "
-        "AND COALESCE(t.result->>'error_code', '') NOT IN ('no_sources', 'source_too_short')) AS failures "
+        "AND COALESCE(t.result->>'error_code', '') NOT IN ("
+        "'no_sources', 'source_too_short', 'web_research_failed', 'web_research_unavailable')) AS failures "
         "FROM catalog.agent_tasks t CROSS JOIN last_ok "
         "WHERE t.kind = %s AND t.updated_at >= now() - make_interval(secs => %s) "
         "AND (last_ok.at IS NULL OR t.updated_at > last_ok.at)",
@@ -474,6 +475,8 @@ def plan_refills(conn: Any) -> Dict[str, Any]:
     angles = coverage_angles()
     out["coverage"] = exhaustive
     out["angles"] = angles
+    web_enabled = web_research_enabled()
+    out["web_research"] = web_enabled
     if exhaustive:
         sync_stale_topic_points(conn)
         rows = conn.execute(
@@ -518,15 +521,17 @@ def plan_refills(conn: Any) -> Dict[str, Any]:
                 WHERE t.status = 'active'
             )
             SELECT * FROM pool
-            WHERE has_source AND (
+            WHERE (has_source OR %s) AND (
                 (points_total > 0 AND points_covered < points_total)
                 OR (points_total = 0 AND approved < %s)
             )
-            ORDER BY CASE WHEN points_total > 0
+            ORDER BY CASE WHEN has_source THEN 0 ELSE 1 END,
+                     CASE WHEN points_total > 0
                           THEN points_covered::float / points_total ELSE 1 END ASC, id ASC
             LIMIT 500
             """,
-            (catalog_news.TOPIC_SLUG, today, angles, catalog_news.TOPIC_SLUG, today, target),
+            (catalog_news.TOPIC_SLUG, today, angles, catalog_news.TOPIC_SLUG, today,
+             web_enabled, target),
         ).fetchall()
     else:
         rows = conn.execute(
@@ -547,11 +552,11 @@ def plan_refills(conn: Any) -> Dict[str, Any]:
                 GROUP BY t.id, t.slug, t.title, t.subject_id
             )
             SELECT * FROM pool
-            WHERE has_source AND approved < %s
-            ORDER BY approved ASC, id ASC
+            WHERE (has_source OR %s) AND approved < %s
+            ORDER BY CASE WHEN has_source THEN 0 ELSE 1 END, approved ASC, id ASC
             LIMIT 500
             """,
-            (catalog_news.TOPIC_SLUG, today, target),
+            (catalog_news.TOPIC_SLUG, today, web_enabled, target),
         ).fetchall()
     out["considered"] = len(rows)
     cooldown = cooldown_seconds()
@@ -590,20 +595,31 @@ def plan_refills(conn: Any) -> Dict[str, Any]:
                 if prev_status == "done" and int(prev_result.get("saved") or 0) == 0:
                     no_progress_streak += 1
                     continue
-                if prev_status == "failed" and prev_code in ("no_sources", "source_too_short"):
+                if prev_status == "failed" and prev_code in (
+                    "no_sources", "source_too_short", "web_research_failed",
+                    "web_research_unavailable",
+                ):
                     no_progress_streak += 1
                     continue
                 break
             missing_source = last_status == "failed" and error_code in ("no_sources", "source_too_short")
+            web_failed = last_status == "failed" and error_code in (
+                "web_research_failed", "web_research_unavailable",
+            )
             zero_progress = last_status == "done" and saved == 0
-            if missing_source or zero_progress:
+            if missing_source or web_failed or zero_progress:
                 newer = conn.execute(
                     "SELECT EXISTS (SELECT 1 FROM catalog.source_docs sd "
                     "WHERE sd.topic_id = %s AND sd.active AND sd.updated_at > %s) AS newer",
                     (tid, last.get("updated_at")),
                 ).fetchone()
-                if not (newer and newer.get("newer")):
-                    if missing_source or no_progress_streak >= 3 or age_sec < cooldown:
+                has_newer = bool(newer and newer.get("newer"))
+                if not has_newer:
+                    if web_enabled and (missing_source or web_failed):
+                        # Web research gets a fresh attempt after the cooldown window.
+                        if age_sec < cooldown:
+                            continue
+                    elif missing_source or no_progress_streak >= 3 or age_sec < cooldown:
                         continue
             elif last_status == "failed" and age_sec < cooldown:
                 continue
@@ -1002,9 +1018,20 @@ def _prepare_catalog_item(
         if item.get("_coverage_point_key"):
             source_ref["coverage_point_key"] = str(item.get("_coverage_point_key"))[:60]
         meta = doc.get("metadata") if isinstance(doc.get("metadata"), dict) else {}
+        if str(meta.get("source") or "") == "web_research":
+            source_ref["source_kind"] = "web_research"
+            source_ref["web_sources"] = [
+                {
+                    "title": _narrow(s.get("title") or "", 200),
+                    "url": _narrow(s.get("url") or "", 400),
+                    "site": _narrow(s.get("site") or "", 100),
+                }
+                for s in (meta.get("sources") or [])[:4] if isinstance(s, dict)
+            ]
         as_of = str(meta.get("date") or "").strip()
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", as_of):
             as_of = None
+        verification = item.get("verification") if isinstance(item.get("verification"), dict) else None
         return {
             "fingerprint": fingerprint,
             "format": fmt,
@@ -1019,6 +1046,7 @@ def _prepare_catalog_item(
             "cognitive": str(item.get("cognitive_level") or ""),
             "as_of_date": as_of,
             "coverage_point_ids": point_ids,
+            "verification": verification,
         }
     except (TypeError, ValueError):
         return None
@@ -1071,7 +1099,9 @@ def _publish_items(
     ids: List[int] = []
     for row in accepted_rows:
         uniqueness_meta = row.get("uniqueness") if isinstance(row.get("uniqueness"), dict) else {}
-        payload = {"uniqueness": uniqueness_meta} if uniqueness_meta else {}
+        payload: Dict[str, Any] = {"uniqueness": uniqueness_meta} if uniqueness_meta else {}
+        if isinstance(row.get("verification"), dict):
+            payload["verification"] = row["verification"]
         inserted = conn.execute(
             "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer_idx, "
             "explanation, payload, source_ref, difficulty, cognitive, language, status, quality, as_of_date) "
@@ -1127,12 +1157,37 @@ def _mark_task_failed(task_id: int, task: Dict[str, Any], exc: Exception) -> Non
                 )
 
 
+def web_research_enabled() -> bool:
+    import catalog_research
+
+    return catalog_research.web_research_enabled()
+
+
 def review_enabled() -> bool:
     return flags.flag("ZIVO_CATALOG_REVIEW", False)
 
 
 def review_timeout_seconds() -> float:
     return float(_env_int("ZIVO_CATALOG_REVIEW_TIMEOUT", 120, 5, 600))
+
+
+def _web_summary(result: Any) -> Dict[str, Any]:
+    if not isinstance(result, dict) or not result:
+        return {}
+    doc = result.get("doc") if isinstance(result.get("doc"), dict) else {}
+    return {
+        "status": str(result.get("status") or ""),
+        "doc_id": int(doc.get("id") or 0),
+        "query": str(result.get("query") or "")[:200],
+        "pages_read": int(result.get("pages_read") or 0),
+        "sources": len(result.get("sources") or []),
+    }
+
+
+def _research_topic_source(topic: Dict[str, Any], *, task_id: int = 0) -> Dict[str, Any]:
+    import catalog_research
+
+    return catalog_research.ensure_topic_source(topic, task_id=task_id)
 
 
 def _review_candidates(items: Sequence[Dict[str, Any]], chunk: Dict[str, Any],
@@ -1185,6 +1240,59 @@ def _review_candidates(items: Sequence[Dict[str, Any]], chunk: Dict[str, Any],
     return kept, stats
 
 
+def _verify_candidates(items: Sequence[Dict[str, Any]], chunk: Dict[str, Any],
+                       profile: Dict[str, Any], *, topic: Dict[str, Any],
+                       doc: Dict[str, Any], existing_fps: Sequence[str] = (),
+                       existing_items: Optional[Sequence[Dict[str, Any]]] = None
+                       ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+    """Final correctness verification after style review; keeps items unchanged when disabled."""
+    import catalog_verify
+    import tutor_harness
+
+    candidates = [dict(i) for i in items if isinstance(i, dict)]
+    if not candidates:
+        return [], {"verify": "empty"}
+    if not catalog_verify.verify_enabled():
+        return candidates, {"verify": "disabled"}
+    if not tutor_harness.pi_mcq_verify_available():
+        return candidates, {"verify": "unavailable"}
+    meta = doc.get("metadata") if isinstance(doc.get("metadata"), dict) else {}
+    skip_web = str(meta.get("source") or "") == "web_research"
+    web = catalog_verify.gather_web_evidence(topic, candidates, skip=skip_web)
+    try:
+        result = catalog_verify.run_verification(
+            candidates,
+            source_text=str(chunk.get("text") or ""),
+            web_context=str(web.get("context") or ""),
+            web_sources=web.get("sources") if web.get("ok") else (),
+            topic_title=str(topic.get("title") or ""),
+            profile=profile,
+            existing_fps=sorted(existing_fps),
+            existing_items=existing_items,
+        )
+    except Exception as exc:
+        raise SupplyError("MCQ final verifier failed: %s" % str(exc)[:240])
+    kept = list(result.get("items") or [])
+    reasons: Dict[str, int] = {}
+    for rej in result.get("rejected") or []:
+        reason = str((rej or {}).get("reason") or "rejected")
+        reasons[reason] = int(reasons.get(reason) or 0) + 1
+    stats = {
+        "verify": "ran",
+        "verified": int(result.get("verified") or 0),
+        "fixed": int(result.get("fixed") or 0),
+        "rejected": len(result.get("rejected") or []),
+        "kept": len(kept),
+        "web": bool(web.get("ok") and web.get("context")),
+        "web_sources": len(web.get("sources") or []) if web.get("ok") else 0,
+        "web_error": str(web.get("error") or ""),
+        "issues": reasons,
+    }
+    if not kept and candidates:
+        raise SupplyError("MCQ final verifier rejected every candidate item")
+    return kept, stats
+
+
 def _call_writer(prompt: str) -> Dict[str, Any]:
     import tutor_harness
 
@@ -1215,22 +1323,36 @@ def _process_refill_coverage(task: Dict[str, Any]) -> Dict[str, Any]:
     target = task.get("target") if isinstance(task.get("target"), dict) else {}
     scope = target.get("scope") if isinstance(target.get("scope"), dict) else target
     angles = coverage_angles()
+    web_result: Dict[str, Any] = {}
+    research_attempts = 0
+    while True:
+        research_needed = False
+        with history_db._raw_connect("public") as conn:
+            topic = _resolve_topic(conn, scope)
+            if not topic:
+                raise NoSourceMaterial("No active source material for this scope")
+            topic_id = int(topic["id"])
+            topic_slug = str(topic.get("slug") or "")
+            with conn.transaction():
+                sync_topic_points(conn, topic_id)
+            docs = _load_source_docs(conn, topic_id)
+            doc_map = {int(d["id"]): d for d in docs}
+            points = coverage_points(conn, topic_id, angles=angles, topic_slug=topic_slug) if docs else []
+            summary = mcq_coverage.summarize_coverage(points, angles=angles)
+            if docs and int(summary.get("total_points") or 0) > 0:
+                break
+            if web_research_enabled() and research_attempts == 0:
+                research_needed = True
+            elif not docs:
+                raise NoSourceMaterial("No active source material for topic %s" % topic_slug)
+            else:
+                raise _InsufficientSource("Source chunk is too short to author a question")
+        if research_needed:
+            research_attempts += 1
+            web_result = _research_topic_source(topic, task_id=task_id)
+            continue
+
     with history_db._raw_connect("public") as conn:
-        topic = _resolve_topic(conn, scope)
-        if not topic:
-            raise NoSourceMaterial("No active source material for this scope")
-        topic_id = int(topic["id"])
-        topic_slug = str(topic.get("slug") or "")
-        with conn.transaction():
-            sync_topic_points(conn, topic_id)
-        docs = _load_source_docs(conn, topic_id)
-        if not docs:
-            raise NoSourceMaterial("No active source material for topic %s" % topic_slug)
-        doc_map = {int(d["id"]): d for d in docs}
-        points = coverage_points(conn, topic_id, angles=angles, topic_slug=topic_slug)
-        summary = mcq_coverage.summarize_coverage(points, angles=angles)
-        if int(summary.get("total_points") or 0) <= 0:
-            raise _InsufficientSource("Source chunk is too short to author a question")
         remaining = [p for p in points if int(p.get("covered_count") or 0) < angles]
         if not remaining:
             return {
@@ -1240,6 +1362,7 @@ def _process_refill_coverage(task: Dict[str, Any]) -> Dict[str, Any]:
                 "coverage_covered": summary["covered_points"],
                 "coverage_remaining": summary["remaining_units"],
                 "coverage_complete": True,
+                "web_research": _web_summary(web_result),
             }
         approved_total_row = conn.execute(
             "SELECT count(*) AS c FROM catalog.items WHERE topic_id = %s AND status = 'approved'",
@@ -1343,10 +1466,16 @@ def _process_refill_coverage(task: Dict[str, Any]) -> Dict[str, Any]:
     filtered, review_stats = _review_candidates(
         filtered, chunk, profile, existing_fps=sorted(existing_fps),
     )
+    filtered, verify_stats = _verify_candidates(
+        filtered, chunk, profile, topic=topic, doc=doc,
+        existing_fps=sorted(existing_fps), existing_items=catalog_existing_uniqueness,
+    )
     base_result: Dict[str, Any] = {
         "topic_id": topic_id,
         "topic_slug": topic_slug,
         "review": review_stats,
+        "verify": verify_stats,
+        "web_research": _web_summary(web_result),
         "source_doc_id": int(doc["id"]),
         "source_doc_slug": str(doc.get("slug") or ""),
         "chunk_id": str(chunk.get("chunk_id") or ""),
@@ -1429,23 +1558,37 @@ def _process_refill_legacy(task: Dict[str, Any]) -> Dict[str, Any]:
     target = task.get("target") if isinstance(task.get("target"), dict) else {}
     scope = target.get("scope") if isinstance(target.get("scope"), dict) else target
     profile_id = None
+    web_result: Dict[str, Any] = {}
+    research_attempts = 0
+    while True:
+        research_needed = False
+        with history_db._raw_connect("public") as conn:
+            topic = _resolve_topic(conn, scope)
+            if not topic:
+                raise NoSourceMaterial("No active source material for this scope")
+            topic_id = int(topic["id"])
+            if str(scope.get("kind") or "") == "exam" and scope.get("exam_slug"):
+                profile_id = _resolve_exam_profile_id(
+                    conn, topic, preferred_exam=str(scope.get("exam_slug") or ""),
+                )
+            docs = _load_source_docs(conn, topic_id)
+            chunks = []
+            for doc in docs:
+                chunks.extend(_doc_chunks(doc))
+            if docs and chunks:
+                break
+            if web_research_enabled() and research_attempts == 0:
+                research_needed = True
+            elif not docs:
+                raise NoSourceMaterial("No active source material for topic %s" % topic.get("slug"))
+            else:
+                raise NoSourceMaterial("Source documents for topic %s are empty" % topic.get("slug"))
+        if research_needed:
+            research_attempts += 1
+            web_result = _research_topic_source(topic, task_id=task_id)
+            continue
+
     with history_db._raw_connect("public") as conn:
-        topic = _resolve_topic(conn, scope)
-        if not topic:
-            raise NoSourceMaterial("No active source material for this scope")
-        topic_id = int(topic["id"])
-        if str(scope.get("kind") or "") == "exam" and scope.get("exam_slug"):
-            profile_id = _resolve_exam_profile_id(
-                conn, topic, preferred_exam=str(scope.get("exam_slug") or ""),
-            )
-        docs = _load_source_docs(conn, topic_id)
-        if not docs:
-            raise NoSourceMaterial("No active source material for topic %s" % topic.get("slug"))
-        chunks: List[Dict[str, Any]] = []
-        for doc in docs:
-            chunks.extend(_doc_chunks(doc))
-        if not chunks:
-            raise NoSourceMaterial("Source documents for topic %s are empty" % topic.get("slug"))
         usage_rows = conn.execute(
             "SELECT COALESCE(source_ref->>'chunk_id', '') AS chunk_id, count(*) AS c "
             "FROM catalog.items WHERE topic_id = %s AND source_ref ? 'source_doc_id' GROUP BY 1",
@@ -1517,9 +1660,15 @@ def _process_refill_legacy(task: Dict[str, Any]) -> Dict[str, Any]:
     filtered, review_stats = _review_candidates(
         filtered, chunk, profile, existing_fps=sorted(existing_fps),
     )
+    filtered, verify_stats = _verify_candidates(
+        filtered, chunk, profile, topic=topic, doc=doc,
+        existing_fps=sorted(existing_fps), existing_items=catalog_existing_uniqueness,
+    )
     base_result: Dict[str, Any] = {
         "topic_id": topic_id,
         "review": review_stats,
+        "verify": verify_stats,
+        "web_research": _web_summary(web_result),
         "topic_slug": str(topic.get("slug") or ""),
         "source_doc_id": int(doc["id"]),
         "source_doc_slug": str(doc.get("slug") or ""),

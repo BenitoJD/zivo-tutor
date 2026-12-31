@@ -855,6 +855,8 @@ def _apply_decision(
                     payload["public_slug"] = old_slug
                 if fixed.get("fingerprint"):
                     payload["rewrite_fingerprint"] = str(fixed["fingerprint"])
+                # A rewritten item must go through final correctness verification again.
+                payload.pop("verification", None)
                 stable_fingerprint = str(current.get("fingerprint") or fixed["fingerprint"])
                 conn.execute(
                     "UPDATE catalog.items SET fingerprint = %s, stem = %s, options = %s, answer_idx = %s, "
@@ -897,9 +899,16 @@ def _apply_decision(
                 ).fetchone()
                 remaining = int((other_open or {}).get("c") or 0)
                 if remaining == 0 and str(current.get("status") or "") == "quarantined":
+                    dismiss_payload = (
+                        dict(current.get("payload") or {}) if isinstance(current.get("payload"), dict) else {}
+                    )
+                    verification = dismiss_payload.get("verification")
+                    if isinstance(verification, dict) and verification.get("status") == "verification_failed":
+                        dismiss_payload.pop("verification", None)
                     conn.execute(
-                        "UPDATE catalog.items SET status = 'approved', updated_at = now() WHERE id = %s",
-                        (item_id,),
+                        "UPDATE catalog.items SET status = 'approved', payload = %s, updated_at = now() "
+                        "WHERE id = %s",
+                        (_jsonb(dismiss_payload), item_id),
                     )
                 after_row = conn.execute("SELECT * FROM catalog.items WHERE id = %s", (item_id,)).fetchone()
                 after_state = _item_state(dict(after_row))
