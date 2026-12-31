@@ -76,7 +76,7 @@
     feedback: null, answerBusy: false, selected: null, shownAt: 0,
     nextPromise: null, exhaustedInfo: null, summary: null, ending: false,
     reportOpen: false, reportReason: '', reportBusy: false,
-    reportedItems: {}, optEls: null, feedbackEl: null, qcard: null, qmainEl: null, qasideEl: null, checkingEl: null, answerHintEl: null,
+    reportedItems: {}, seenContent: {}, optEls: null, feedbackEl: null, qcard: null, qmainEl: null, qasideEl: null, checkingEl: null, answerHintEl: null,
     built: false, roomEls: null, observerBound: false, startToken: 0
   };
 
@@ -1630,6 +1630,7 @@
     state.reportOpen = false;
     state.reportReason = '';
     state.reportBusy = false;
+    state.seenContent = {};
     state.session = null;
     state.queue = [];
     state.current = null;
@@ -1705,6 +1706,7 @@
     state.exhaustedInfo = null;
     state.feedback = null;
     state.current = null;
+    state.seenContent = {};
     state.queue = [];
     state.nextPromise = null;
     state.answerBusy = false;
@@ -1850,6 +1852,60 @@
     return wrap;
   }
 
+  function studyContentBlock(content, topicKey) {
+    if (!content || !Array.isArray(content.sections) || !content.sections.length) return null;
+    var key = String(topicKey || content.title || 'topic');
+    var seen = !!state.seenContent[key];
+    state.seenContent[key] = true;
+    var details = mk('details', 'prep-study');
+    details.id = 'prepStudy';
+    details.open = !seen;
+    var summary = mk('summary', 'prep-study-head');
+    summary.appendChild(mk('span', 'prep-study-kicker', 'Study content'));
+    summary.appendChild(mk('span', 'prep-study-title', content.title || 'Read this topic first'));
+    summary.appendChild(mk('span', 'prep-study-hint', seen ? 'Tap to review' : 'Read first, then answer'));
+    details.appendChild(summary);
+    var body = mk('div', 'prep-study-body');
+    if (content.summary) body.appendChild(mk('p', 'prep-study-summary', content.summary));
+    var blocks = mk('div', 'prep-study-blocks');
+    for (var i = 0; i < content.sections.length && i < 6; i++) {
+      var section = content.sections[i] || {};
+      if (!section.heading || !section.body) continue;
+      var block = mk('div', 'prep-study-block');
+      block.appendChild(mk('h3', '', section.heading));
+      block.appendChild(mk('p', '', section.body));
+      blocks.appendChild(block);
+    }
+    if (blocks.children.length) body.appendChild(blocks);
+    var terms = Array.isArray(content.key_terms) ? content.key_terms : [];
+    if (terms.length) {
+      var termBox = mk('div', 'prep-study-terms');
+      termBox.appendChild(mk('h3', '', 'Key terms'));
+      var dl = mk('dl', '');
+      for (var t = 0; t < terms.length && t < 8; t++) {
+        var term = terms[t] || {};
+        if (!term.term || !term.definition) continue;
+        var row = mk('div', 'prep-study-term');
+        row.appendChild(mk('dt', '', term.term));
+        row.appendChild(mk('dd', '', term.definition));
+        dl.appendChild(row);
+      }
+      if (dl.children.length) { termBox.appendChild(dl); body.appendChild(termBox); }
+    }
+    var points = Array.isArray(content.exam_points) ? content.exam_points : [];
+    if (points.length) {
+      var pointBox = mk('div', 'prep-study-points');
+      pointBox.appendChild(mk('h3', '', 'Exam points to remember'));
+      var ul = mk('ul', '');
+      for (var p = 0; p < points.length && p < 8; p++) {
+        if (points[p]) ul.appendChild(mk('li', '', points[p]));
+      }
+      if (ul.children.length) { pointBox.appendChild(ul); body.appendChild(pointBox); }
+    }
+    details.appendChild(body);
+    return details;
+  }
+
   function showQuestion() {
     if (!state.roomOpen) return;
     if (!state.queue.length) { loadAfterEmpty(); return; }
@@ -1908,6 +1964,8 @@
     state.qmainEl = qmain;
     state.qasideEl = qaside;
 
+    var contentEl = studyContentBlock(q.topic_content, (q.topic && q.topic.id) || (q.topic_content && q.topic_content.title));
+    if (contentEl) qmain.appendChild(contentEl);
     var stem = mk('h1', 'prep-stem', q.stem || '');
     stem.id = 'prepStem';
     stem.tabIndex = -1;
@@ -2531,7 +2589,8 @@
       homeLoaded: !!state.home,
       session: state.session ? { id: state.session.id, title: state.session.title, status: state.session.status,
         scope_kind: state.session.scope_kind, answered: state.session.answered, correct: state.session.correct } : null,
-      current: state.current ? { ord: state.current.ord, item_id: state.current.item_id, stem: state.current.stem } : null,
+      current: state.current ? { ord: state.current.ord, item_id: state.current.item_id, stem: state.current.stem,
+        topic_content: !!state.current.topic_content } : null,
       queueLength: state.queue.length,
       feedback: state.feedback ? { correct: state.feedback.correct, correct_index: state.feedback.correct_index,
         chosen_index: state.feedback.chosen_index, citation: state.feedback.citation } : null,

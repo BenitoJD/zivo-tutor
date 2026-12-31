@@ -132,6 +132,8 @@ def _catalog_from_items(items: List[Dict[str, Any]]) -> Dict[str, Any]:
             topics[tslug] = topic
         if item not in topic["questions"]:
             topic["questions"].append(item)
+        if item.get("topic_content") and not topic.get("content"):
+            topic["content"] = item.get("topic_content")
     live_topics = [t for t in topics.values() if t.get("questions")]
     return {
         "subjects": {
@@ -244,6 +246,13 @@ def render_item_page(slug: str, *, app_base: str, site_base: str) -> Optional[st
             doc = _load_source_doc(conn, item.get("source_ref"))
     except Exception:
         doc = None
+    try:
+        import catalog_content
+
+        with history_db._raw_connect("public") as conn:
+            item["topic_content"] = catalog_content.get_public_content(conn, item.get("topic_id"))
+    except Exception:
+        item["topic_content"] = None
     item["source_info"] = mcq_public.source_info_for_item(item, doc=doc)
     items = [item] + [r for r in related if r.get("slug") != item.get("slug")]
     catalog = _catalog_from_items(items)
@@ -314,6 +323,7 @@ def render_topic_page(topic_slug: str, *, app_base: str, site_base: str) -> Opti
     clean = str(topic_slug or "").strip().lower()
     if not _SLUG_RE.fullmatch(clean):
         return None
+    content = None
     with history_db._raw_connect("public") as conn:
         rows = conn.execute(
             _ITEM_SELECT + "WHERE i.status = 'approved' AND i.format IN " + _SERVABLE_FORMAT_SQL + " "
@@ -324,11 +334,21 @@ def render_topic_page(topic_slug: str, *, app_base: str, site_base: str) -> Opti
     if not items:
         return None
     first = items[0]
+    try:
+        import catalog_content
+
+        with history_db._raw_connect("public") as conn:
+            content = catalog_content.get_public_content(conn, first.get("topic_id"))
+    except Exception:
+        content = None
+    for item in items:
+        item["topic_content"] = content
     catalog = _catalog_from_items(items)
     topic = catalog["topics"].get(clean)
     if not topic:
         return None
     topic["scope_summary"] = first.get("scope_summary") or ""
+    topic["content"] = content
     return _bases(mcq_site._render_topic_page(topic, catalog), app_base, site_base)
 
 

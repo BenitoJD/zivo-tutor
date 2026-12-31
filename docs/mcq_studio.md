@@ -78,6 +78,15 @@ items with a 2 MB import cap when the `bulk` marker or `exam_profile` field is p
   `ZIVO_MCQ_THINKING` default medium.
 - Feature flag: `ZIVO_MCQ_BULK` (default on; set `0` to return 404 `feature_disabled`).
 
+## Topic content before MCQs
+
+Every topic gets a learner-facing study content block written first from its
+active source documents (or trusted web research) and shown above the questions
+in Prep and on public MCQ topic and explainer pages. Refill tasks include the
+block in `build_chunk_prompt(..., topic_content=...)` so new questions align
+with the lesson, and a durable `topic_content` sweep backfills existing topics.
+See [topic_content.md](topic_content.md).
+
 ## Exhaustive topic coverage
 
 The supply plane covers every testable source point of a topic end to end, from

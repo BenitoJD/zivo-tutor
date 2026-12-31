@@ -18,6 +18,7 @@ import time
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+import catalog_content
 import catalog_news
 import catalog_ops
 import catalog_supply
@@ -25,13 +26,14 @@ import catalog_verify
 import flags
 import history_db
 
-TASK_KINDS = ("refill", "news_refresh", "report_triage", "item_verify")
+TASK_KINDS = ("refill", "news_refresh", "report_triage", "item_verify", "topic_content")
 ACTIVE_TASK_STATUSES = ("queued", "submitted", "running")
 MCQ_ETA_NAMES = (
     catalog_supply.NODE_REFILL,
     catalog_news.NODE_NEWS_REFRESH,
     catalog_ops.NODE_REPORT_TRIAGE,
     "zivo.catalog.verify",
+    "zivo.catalog.topic_content",
     "zivo.dag.mcq.batch_io",
     "zivo.dag.mcq.finalize_io",
     "zivo.mcq.analyze_cpu",
@@ -108,6 +110,9 @@ def _config() -> Dict[str, Any]:
         "verify_max_active": catalog_verify.verify_max_active(),
         "verify_breaker_fails": catalog_verify.verify_breaker_fails(),
         "verify_breaker_window_sec": catalog_verify.verify_breaker_window_seconds(),
+        "content_enabled": bool(catalog_content.content_enabled()),
+        "content_per_tick": catalog_content.content_per_tick(),
+        "content_max_active": catalog_content.content_max_active(),
         "eta_tick_minutes": 2,
     }
 

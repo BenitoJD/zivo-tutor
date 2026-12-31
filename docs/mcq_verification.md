@@ -118,8 +118,10 @@ console lists `item_verify` tasks alongside refill, news and repair tasks.
   `ZIVO_CATALOG_VERIFY_BREAKER_FAILS` (default 5),
   `ZIVO_CATALOG_VERIFY_BREAKER_WINDOW_SEC` (default 900),
   `ZIVO_CATALOG_VERIFY_COOLDOWN_SEC`.
-- Catalog refill ETA nodes now have a 600 s lease and 660 s timeout so web
-  research, authoring, style review and final verification can all complete in
-  one task; verification audit nodes have a 480 s lease and 540 s timeout.
+- Catalog refill ETA nodes have a 780 s lease and 840 s timeout so web
+  research, study content writing, authoring, style review and final
+  verification can all complete in one task; verification audit nodes have a
+  480 s lease and 540 s timeout and topic content nodes have a 360 s lease and
+  420 s timeout.
 
 Tests: `test_catalog_verify.py`.

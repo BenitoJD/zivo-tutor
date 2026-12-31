@@ -1207,6 +1207,32 @@ def _research_topic_source(topic: Dict[str, Any], *, task_id: int = 0) -> Dict[s
     return catalog_research.ensure_topic_source(topic, task_id=task_id)
 
 
+def _ensure_topic_content(topic: Dict[str, Any], *, task_id: int = 0
+                         ) -> Tuple[Optional[Dict[str, Any]], Dict[str, Any]]:
+    """Write the topic study content block before authoring its MCQs."""
+    import catalog_content
+
+    if not catalog_content.content_enabled():
+        return None, {"status": "disabled"}
+    try:
+        result = catalog_content.ensure_topic_content(topic, task_id=task_id)
+    except Exception as exc:
+        return None, {
+            "status": "error",
+            "code": str(getattr(exc, "code", "content_failed") or "content_failed"),
+            "error": str(exc)[:240],
+        }
+    content = result.get("content") if isinstance(result.get("content"), dict) else None
+    pub = catalog_content.public_content(content) if content else None
+    info: Dict[str, Any] = {
+        "status": str(result.get("status") or ""),
+        "title": str((pub or {}).get("title") or "")[:160],
+    }
+    if isinstance(result.get("web_research"), dict):
+        info["web_research"] = _web_summary(result.get("web_research"))
+    return pub, info
+
+
 def _review_candidates(items: Sequence[Dict[str, Any]], chunk: Dict[str, Any],
                        profile: Dict[str, Any], *,
                        existing_fps: Sequence[str] = ()) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
@@ -1460,10 +1486,11 @@ def _process_refill_coverage(task: Dict[str, Any]) -> Dict[str, Any]:
             "difficulty": str(item.get("difficulty") or "medium"),
         })
     blueprint = mcq_studio.blueprint_from_assignments(focus)
+    content_pub, content_info = _ensure_topic_content(topic, task_id=task_id)
     prompt = mcq_studio.build_chunk_prompt(
         chunk, profile, len(focus), blueprint=blueprint,
         batch_index=0, total_parts=1, part=1, avoid_stems=avoid_stems,
-        coverage_points=focus,
+        coverage_points=focus, topic_content=content_pub,
     )
     reply = _call_writer(prompt)
     raw_text = str(reply.get("text") or "")
@@ -1492,6 +1519,7 @@ def _process_refill_coverage(task: Dict[str, Any]) -> Dict[str, Any]:
         "topic_slug": topic_slug,
         "review": review_stats,
         "verify": verify_stats,
+        "content": content_info,
         "web_research": _web_summary(web_result),
         "source_doc_id": int(doc["id"]),
         "source_doc_slug": str(doc.get("slug") or ""),
@@ -1638,9 +1666,11 @@ def _process_refill_legacy(task: Dict[str, Any]) -> Dict[str, Any]:
         None,
     )
     blueprint = batch_info.get("blueprint") if batch_info else None
+    content_pub, content_info = _ensure_topic_content(topic, task_id=task_id)
     prompt = mcq_studio.build_chunk_prompt(
         chunk, profile, target_n, blueprint=blueprint,
         batch_index=0, total_parts=1, part=1, avoid_stems=avoid_stems,
+        topic_content=content_pub,
     )
     if not tutor_harness.pi_mcq_available():
         raise SupplyError("Pi MCQ writer is unavailable right now")
@@ -1685,6 +1715,7 @@ def _process_refill_legacy(task: Dict[str, Any]) -> Dict[str, Any]:
         "topic_id": topic_id,
         "review": review_stats,
         "verify": verify_stats,
+        "content": content_info,
         "web_research": _web_summary(web_result),
         "topic_slug": str(topic.get("slug") or ""),
         "source_doc_id": int(doc["id"]),

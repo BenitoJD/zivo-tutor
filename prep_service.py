@@ -16,6 +16,7 @@ import uuid
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
+import catalog_content
 import catalog_ops
 import catalog_seed
 import flags
@@ -628,7 +629,14 @@ def _source_public(source_ref: Any, topic_slug: Any = "") -> Dict[str, Any]:
     }
 
 
-def _question_public(row: Dict[str, Any]) -> Dict[str, Any]:
+def _scope_content(conn: Any, scope: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    try:
+        return catalog_content.content_for_scope(conn, scope)
+    except Exception:
+        return None
+
+
+def _question_public(row: Dict[str, Any], content: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     options = row.get("options") if isinstance(row.get("options"), list) else []
     order = row.get("option_order") if isinstance(row.get("option_order"), list) else list(range(len(options)))
     display_options = []
@@ -660,6 +668,7 @@ def _question_public(row: Dict[str, Any]) -> Dict[str, Any]:
         "subject": {"id": int(row.get("subject_id") or 0), "title": _clean_text(row.get("subject_title") or "", 180)},
         "slug": public_slug,
         "public_url": ("/site/mcq/%s/" % public_slug) if public_slug else "",
+        "topic_content": content or None,
     }
 
 
@@ -682,7 +691,17 @@ def _unanswered_questions(conn: Any, sid: str, ords: Optional[List[int]] = None)
         params.append([int(x) for x in ords])
     sql += " ORDER BY psi.ord"
     rows = conn.execute(sql, tuple(params)).fetchall()
-    return [_question_public(dict(r)) for r in rows]
+    if not rows:
+        return []
+    topic_ids = [int(r.get("topic_id") or 0) for r in rows]
+    try:
+        contents = catalog_content.content_map(conn, topic_ids)
+    except Exception:
+        contents = {}
+    return [
+        _question_public(dict(r), contents.get(int(r.get("topic_id") or 0)))
+        for r in rows
+    ]
 
 
 # ── Suggestions / refill ──────────────────────────────────────────────────────
@@ -1340,6 +1359,7 @@ def start_session(scope_input: Any, limit: Any = None) -> Dict[str, Any]:
                 "ok": True,
                 "session": _session_public(row),
                 "questions": questions,
+                "content": _scope_content(conn, scope),
                 "exhausted": exhausted,
                 "suggestions": suggestions,
                 "refill_requested": bool(refill_task),
@@ -1373,6 +1393,7 @@ def next_batch(session_id: Any, limit: Any = None) -> Dict[str, Any]:
                 "ok": True,
                 "session": _session_public(updated),
                 "questions": questions,
+                "content": _scope_content(conn, scope),
                 "exhausted": exhausted,
                 "suggestions": suggestions,
                 "refill_requested": bool(refill_task),
@@ -1386,10 +1407,12 @@ def current_session(session_id: Any) -> Dict[str, Any]:
     with _connect() as conn:
         row = _session_row(conn, sid)
         questions = _unanswered_questions(conn, sid)
+        scope = row.get("scope") if isinstance(row.get("scope"), dict) else {}
         return {
             "ok": True,
             "session": _session_public(row),
             "questions": questions,
+            "content": _scope_content(conn, scope),
             "needs_next": len(questions) == 0,
         }
 

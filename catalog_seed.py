@@ -160,6 +160,49 @@ def ensure_catalog(*, force: bool = False, database_url: Optional[str] = None) -
                     )
 
                 try:
+                    import catalog_content
+
+                    source_docs_by_topic: Dict[str, List[Dict[str, object]]] = {}
+                    for doc in source_docs_data().get("docs") or []:
+                        topic_slug = str(doc.get("topic") or "")
+                        text = str(doc.get("text") or "").strip()
+                        if not topic_slug or not text:
+                            continue
+                        source_docs_by_topic.setdefault(topic_slug, []).append({
+                            "id": 0,
+                            "slug": str(doc.get("slug") or ""),
+                            "title": str(doc.get("title") or ""),
+                            "text": text,
+                            "checksum": source_checksum(text),
+                            "source_label": str(doc.get("source_label") or ""),
+                            "source_url": str(doc.get("source_url") or ""),
+                            "license": str(doc.get("license") or ""),
+                            "metadata": doc.get("metadata") or {},
+                        })
+                    for topic in data.get("topics") or []:
+                        tid = topic_ids.get(topic.get("slug"))
+                        content = topic.get("content")
+                        if not tid or not isinstance(content, dict) or not content.get("sections"):
+                            continue
+                        topics = source_docs_by_topic.get(str(topic.get("slug") or ""), [])
+                        checksum = catalog_content.docs_checksum(topic, topics)
+                        source_ref = catalog_content._source_ref(topic, topics)
+                        conn.execute(
+                            "INSERT INTO catalog.topic_content (topic_id, title, summary, sections, "
+                            "key_terms, exam_points, source_checksum, status, model, source_ref) "
+                            "VALUES (%s, %s, %s, %s, %s, %s, %s, 'ready', 'seed', %s) "
+                            "ON CONFLICT (topic_id) DO NOTHING",
+                            (
+                                int(tid), str(content.get("title") or topic.get("title") or ""),
+                                str(content.get("summary") or ""), _jsonb(content.get("sections") or []),
+                                _jsonb(content.get("key_terms") or []),
+                                _jsonb(content.get("exam_points") or []), checksum,
+                                _jsonb(source_ref),
+                            ),
+                        )
+                except Exception as exc:
+                    print("[catalog] seed topic content failed: %r" % (exc,), flush=True)
+                try:
                     import catalog_supply
 
                     seeded_doc_topics = sorted({

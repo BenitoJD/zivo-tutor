@@ -645,3 +645,79 @@ body.mcq-public .mcq-source-question-list a:hover { color: var(--clay-ink); text
   body.mcq-public .mcq-source-section { padding: 16px 14px; border-radius: 18px; }
   body.mcq-public .mcq-source-meta > div { grid-template-columns: 1fr; gap: 2px; }
 }
+
+/* Study content block shown above MCQ questions */
+body.mcq-public .mcq-study-content {
+  width: min(100%, 820px);
+  margin: 18px auto 24px;
+  padding: clamp(18px, 2.8vw, 30px);
+  border: 1px solid var(--rule, rgba(17, 17, 17, .1));
+  border-radius: 26px;
+  background: var(--card, #fff);
+  box-shadow: var(--shadow-soft, 0 10px 28px rgba(17, 17, 17, .06));
+}
+body.mcq-public .mcq-article .mcq-study-content {
+  width: 100%;
+  max-width: none;
+  margin: 4px 0 24px;
+  box-shadow: none;
+  background: var(--paper, #f8f6f1);
+}
+body.mcq-public .mcq-study-content .kicker {
+  margin: 0 0 6px;
+  color: var(--clay-ink, #8d3f1f);
+  font-family: var(--font, inherit);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+body.mcq-public .mcq-study-content h2 {
+  margin: 0 0 10px;
+  font-family: var(--font, inherit);
+  font-size: clamp(1.35rem, 2.4vw, 1.85rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -.03em;
+  color: var(--ink, #111);
+}
+body.mcq-public .mcq-study-summary {
+  margin: 0 0 16px;
+  color: var(--muted, #5f5f59);
+  font-size: 14.5px;
+  line-height: 1.62;
+}
+body.mcq-public .mcq-study-blocks { display: grid; gap: 14px; }
+body.mcq-public .mcq-study-block h3,
+body.mcq-public .mcq-study-terms h3,
+body.mcq-public .mcq-study-points h3 {
+  margin: 0 0 4px;
+  font-family: var(--font, inherit);
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--ink, #111);
+}
+body.mcq-public .mcq-study-block p {
+  margin: 0;
+  color: var(--text, #333);
+  font-size: 14px;
+  line-height: 1.68;
+}
+body.mcq-public .mcq-study-terms,
+body.mcq-public .mcq-study-points {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule, rgba(17, 17, 17, .1));
+}
+body.mcq-public .mcq-study-terms dl { display: grid; gap: 8px; margin: 8px 0 0; }
+body.mcq-public .mcq-study-term { display: grid; grid-template-columns: minmax(110px, 170px) 1fr; gap: 10px; }
+body.mcq-public .mcq-study-term dt { font-size: 13px; font-weight: 650; color: var(--ink, #111); }
+body.mcq-public .mcq-study-term dd { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted, #5f5f59); }
+body.mcq-public .mcq-study-points ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; }
+body.mcq-public .mcq-study-points li { font-size: 13.5px; line-height: 1.5; color: var(--text, #333); }
+body.mcq-public .mcq-study-sources { margin: 14px 0 0; font-size: 11.5px; color: var(--muted, #5f5f59); }
+body.mcq-public .mcq-study-sources a { color: var(--clay-ink, #8d3f1f); }
+@media (max-width: 720px) {
+  body.mcq-public .mcq-study-content { padding: 16px 14px; border-radius: 20px; }
+  body.mcq-public .mcq-study-term { grid-template-columns: 1fr; gap: 2px; }
+}

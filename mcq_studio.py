@@ -433,7 +433,8 @@ def build_chunk_prompt(chunk: Dict[str, Any], profile: Dict[str, Any], target: i
                        batch_index: int = 0, total_parts: int = 1, part: int = 1,
                        nonce: Optional[str] = None,
                        avoid_stems: Optional[Sequence[str]] = None,
-                       coverage_points: Optional[Sequence[Dict[str, Any]]] = None) -> str:
+                       coverage_points: Optional[Sequence[Dict[str, Any]]] = None,
+                       topic_content: Optional[Dict[str, Any]] = None) -> str:
     coverage: List[Dict[str, Any]] = [dict(p) for p in (coverage_points or []) if isinstance(p, dict)]
     if coverage:
         target = max(1, min(len(coverage), int(target or len(coverage)), MAX_ITEMS_PER_CALL))
@@ -518,6 +519,22 @@ def build_chunk_prompt(chunk: Dict[str, Any], profile: Dict[str, Any], target: i
             "point's facts inside the stem. source_quote must be an exact contiguous quote from the "
             "source chunk that contains the complete point text."
         )
+    if isinstance(topic_content, dict) and topic_content.get("sections"):
+        lines.append("TOPIC STUDY CONTENT (learner-facing lesson already written for this topic; align every item with these facts and never copy a lesson sentence verbatim as a question or option):")
+        if topic_content.get("title"):
+            lines.append("LESSON TITLE: " + str(topic_content.get("title"))[:160])
+        if topic_content.get("summary"):
+            lines.append("LESSON SUMMARY: " + str(topic_content.get("summary"))[:700])
+        for section in (topic_content.get("sections") or [])[:5]:
+            if not isinstance(section, dict):
+                continue
+            heading = str(section.get("heading") or "").strip()[:120]
+            body = str(section.get("body") or "").strip()[:900]
+            if heading and body:
+                lines.append("- %s: %s" % (heading, body))
+        points = [str(p).strip() for p in (topic_content.get("exam_points") or []) if str(p).strip()]
+        if points:
+            lines.append("LESSON EXAM POINTS: " + " | ".join(p[:240] for p in points[:6]))
     if any(fid in FORMAT_GUIDANCE for fid in target_formats):
         lines.append("FORMAT NOTES:")
         for fid in target_formats:

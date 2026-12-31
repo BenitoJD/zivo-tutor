@@ -57,6 +57,7 @@ MCQ_STUDIO_SYSTEM_FILE = TUTOR_WORK / "mcq_studio_system.md"
 MCQ_REPAIR_SYSTEM_FILE = TUTOR_WORK / "mcq_repair_system.md"
 MCQ_REVIEW_SYSTEM_FILE = TUTOR_WORK / "mcq_review_system.md"
 MCQ_VERIFY_SYSTEM_FILE = TUTOR_WORK / "mcq_verify_system.md"
+CATALOG_CONTENT_SYSTEM_FILE = TUTOR_WORK / "catalog_content_system.md"
 READING_SYSTEM_FILE = TUTOR_WORK / "reading_system.md"
 SELECTION_SYSTEM_FILE = TUTOR_WORK / "selection_system.md"
 NOTES_SYSTEM_FILE = TUTOR_WORK / "notes_system.md"
@@ -679,6 +680,11 @@ def set_mcq_verify_system_prompt(text: str) -> None:
     _write_static_prompt(MCQ_VERIFY_SYSTEM_FILE, text, "mcq verify system prompt")
 
 
+def set_catalog_content_system_prompt(text: str) -> None:
+    """Write the static catalog study-content policy for isolated Pi content runs."""
+    _write_static_prompt(CATALOG_CONTENT_SYSTEM_FILE, text, "catalog content system prompt")
+
+
 def set_reading_system_prompt(text: str) -> None:
     """Write the static reading-coach policy for isolated Pi reading feedback."""
     _write_static_prompt(READING_SYSTEM_FILE, text, "reading coach system prompt")
@@ -868,6 +874,22 @@ def _ensure_mcq_verify_system_file() -> bool:
 def pi_mcq_verify_available() -> bool:
     try:
         return bool(PI_BIN.exists() and _ensure_mcq_verify_system_file() and _api_key())
+    except Exception:
+        return False
+
+
+def _ensure_catalog_content_system_file() -> bool:
+    try:
+        import catalog_content as _catalog_content
+        text = str(getattr(_catalog_content, "CONTENT_SYSTEM", "") or "")
+        return _ensure_prompt_file(CATALOG_CONTENT_SYSTEM_FILE, text)
+    except Exception:
+        return False
+
+
+def pi_catalog_content_available() -> bool:
+    try:
+        return bool(PI_BIN.exists() and _ensure_catalog_content_system_file() and _api_key())
     except Exception:
         return False
 
@@ -1637,6 +1659,25 @@ def run_mcq_verify(prompt: str, thinking: Optional[str] = None, *,
             MCQ_VERIFY_SYSTEM_FILE, prompt, thinking, prefix="mcqverify", session_prefix="mcqverify",
             role="mcq_verify", label="mcq verifier", default_thinking=MCQ_THINKING,
             require_available=pi_mcq_verify_available, timeout=timeout, cancel_event=cancel_event,
+        )
+    finally:
+        sem.release()
+
+
+def run_catalog_content(prompt: str, thinking: Optional[str] = None, *,
+                        timeout: Optional[float] = None, timeout_sec: Optional[float] = None,
+                        cancel_event: Optional[threading.Event] = None) -> Dict[str, Any]:
+    """Run one isolated Pi catalog study-content turn through the shared semaphore."""
+    timeout, cancel_event = _turn_limits(timeout, timeout_sec, cancel_event)
+    _ensure_catalog_content_system_file()
+    sem = _acquire_quiz_slot(cancel_event, timeout)
+    try:
+        return _run_isolated_pi_turn(
+            CATALOG_CONTENT_SYSTEM_FILE, prompt, thinking, prefix="content",
+            session_prefix="catalogcontent", role="catalog_content",
+            label="catalog content writer", default_thinking=MCQ_THINKING,
+            require_available=pi_catalog_content_available, timeout=timeout,
+            cancel_event=cancel_event,
         )
     finally:
         sem.release()

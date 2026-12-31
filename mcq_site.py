@@ -902,6 +902,81 @@ def _render_source_page(doc: Dict[str, Any], catalog: Dict[str, Any],
         head_html, header_html, main, footer_html)
 
 
+def _render_study_content(content: Any) -> str:
+    """Reader-first study content block shown above MCQ questions."""
+    if not isinstance(content, dict):
+        return ""
+    title = _plain(content.get("title") or "")
+    summary = _plain(content.get("summary") or "")
+    raw_sections = content.get("sections") if isinstance(content.get("sections"), list) else []
+    blocks: List[str] = []
+    for section in raw_sections[:6]:
+        if not isinstance(section, dict):
+            continue
+        heading = _plain(section.get("heading") or "")
+        body = _plain(section.get("body") or "")
+        if heading and body:
+            blocks.append(
+                '<div class="mcq-study-block"><h3>%s</h3><p>%s</p></div>' % (esc(heading), esc(body))
+            )
+    if not summary or not blocks:
+        return ""
+    terms_html = ""
+    terms = [t for t in (content.get("key_terms") or []) if isinstance(t, dict)]
+    if terms:
+        rows = []
+        for term in terms[:8]:
+            name = _plain(term.get("term") or "")
+            definition = _plain(term.get("definition") or "")
+            if name and definition:
+                rows.append('<div class="mcq-study-term"><dt>%s</dt><dd>%s</dd></div>' % (
+                    esc(name), esc(definition)))
+        if rows:
+            terms_html = (
+                '<div class="mcq-study-terms"><h3>Key terms</h3><dl>%s</dl></div>' % "".join(rows)
+            )
+    points_html = ""
+    points = [_plain(p) for p in (content.get("exam_points") or []) if _plain(p)]
+    if points:
+        points_html = (
+            '<div class="mcq-study-points"><h3>Exam points to remember</h3><ul>%s</ul></div>'
+            % "".join("<li>%s</li>" % esc(p) for p in points[:8])
+        )
+    sources_html = ""
+    source_links: List[str] = []
+    for src in content.get("sources") or []:
+        if not isinstance(src, dict):
+            continue
+        slug = str(src.get("slug") or "").strip()
+        url = mcq_public.safe_http_url(src.get("url"))
+        label = _plain(src.get("title") or src.get("label") or src.get("site") or slug or url)
+        if slug:
+            source_links.append(
+                '<a href="{{SITE_BASE}}/mcq/source/%s/">%s</a>' % (esc(slug), esc(label))
+            )
+        elif url:
+            source_links.append(
+                '<a href="%s" target="_blank" rel="noopener nofollow">%s</a>'
+                % (esc(url), esc(label))
+            )
+        if len(source_links) >= 4:
+            break
+    if source_links:
+        sources_html = '<p class="mcq-study-sources">Sources: %s</p>' % " · ".join(source_links)
+    return (
+        '<section class="mcq-study-content" aria-labelledby="study-content-title">'
+        '<p class="kicker">Study content first</p>'
+        '<h2 id="study-content-title">%s</h2>'
+        '<p class="mcq-study-summary">%s</p>'
+        '<div class="mcq-study-blocks">%s</div>'
+        '%s%s%s'
+        '</section>'
+    ) % (
+        esc(title or "Study content"), esc(summary), "".join(blocks),
+        terms_html, points_html, sources_html,
+    )
+
+
 def _render_question_page(item: Dict[str, Any], catalog: Dict[str, Any]) -> str:
     prefix = "../../"
     path = item["path"]
@@ -1016,6 +1091,10 @@ def _render_question_page(item: Dict[str, Any], catalog: Dict[str, Any]) -> str:
             _option_for_text(options[i]), LETTERS[i], reason))
     source = item.get("source_info") if isinstance(item.get("source_info"), dict) else mcq_public.source_info_for_item(item)
     source_html = _source_section_html(source, scope)
+    topic_record = (catalog.get("topics") or {}).get(item.get("topic_slug") or "") or {}
+    study_html = _render_study_content(
+        item.get("topic_content") or topic_record.get("content")
+    )
 
     words = _word_count(title, core, takeaway, scope, how_para1, approach, trap_para,
                         *[str(n) for n in notes], *[str(o) for o in options])
@@ -1063,6 +1142,7 @@ def _render_question_page(item: Dict[str, Any], catalog: Dict[str, Any]) -> str:
     <div class="wrap">
       <article class="blog-article mcq-article">
 %s
+%s
         <div class="blog-prose mcq-prose">
           <h2 id="why-this-is-correct">Why %s is the correct answer</h2>
           <p>%s</p>
@@ -1100,6 +1180,7 @@ def _render_question_page(item: Dict[str, Any], catalog: Dict[str, Any]) -> str:
         crumbs, esc(item["topic_title"]), esc(difficulty), esc(title),
         hero_answer, meta_line,
         esc(title), esc(item["topic_title"]), esc(core),
+        study_html,
         quiz_html,
         esc(answer_letter), esc(core),
         "\n            ".join(option_rows),
@@ -1174,6 +1255,7 @@ def _render_topic_page(topic: Dict[str, Any], catalog: Dict[str, Any]) -> str:
         '<span>%d explained MCQs</span> <span aria-hidden="true">&middot;</span> '
         '<span>Updated <time datetime="%s">%s</time></span></p>'
     ) % (esc(subject_title or "Exam practice"), n, MCQ_DATE_DAY, esc(MCQ_DATE_DISPLAY))
+    study_html = _render_study_content(topic.get("content"))
     main = """<main id="main">
   <section class="page-hero blog-index-hero mcq-hero">
     <div class="wrap">
@@ -1187,6 +1269,8 @@ def _render_topic_page(topic: Dict[str, Any], catalog: Dict[str, Any]) -> str:
       %s
     </div>
   </section>
+
+  %s
 
   <section class="blog-featured mcq-topic-section" aria-label="%s MCQs">
     <div class="wrap">
@@ -1206,6 +1290,7 @@ def _render_topic_page(topic: Dict[str, Any], catalog: Dict[str, Any]) -> str:
 %s
 </main>""" % (
         crumbs, esc(subject_title or "Practice"), esc(h1), esc(answer), meta_line,
+        study_html,
         esc(topic["title"]), "\n".join(cards), topic_links, prefix_unused,
         _cta_band(topic=topic),
     )

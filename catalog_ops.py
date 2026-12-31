@@ -125,13 +125,14 @@ def _reconcile_stale_tasks(conn: Any) -> int:
     sweep therefore only touches open submitted/running tasks whose last ETA job
     is terminal (or missing) and whose task row has not moved for a grace period.
     """
+    import catalog_content
     import catalog_news
     import catalog_papers
     import catalog_supply
     import catalog_verify
 
     kinds = [NODE_REPORT_TRIAGE_KIND, catalog_supply.REFILL_KIND, catalog_news.KIND_REFRESH,
-             catalog_papers.KIND_REFRESH, catalog_verify.VERIFY_KIND]
+             catalog_papers.KIND_REFRESH, catalog_verify.VERIFY_KIND, catalog_content.KIND_CONTENT]
     rows = conn.execute(
         "SELECT id, kind, attempts, max_attempts, last_error FROM catalog.agent_tasks "
         "WHERE kind = ANY(%s::text[]) AND status IN ('submitted', 'running') "
@@ -195,6 +196,7 @@ def ops_tick() -> Dict[str, Any]:
     import eta
     from eta.models import JobPriority, JobWorkload
 
+    import catalog_content
     import catalog_news
     import catalog_papers
     import catalog_quality
@@ -205,11 +207,12 @@ def ops_tick() -> Dict[str, Any]:
     news_on = catalog_news.enabled()
     papers_on = catalog_papers.enabled()
     verify_on = catalog_verify.audit_enabled()
+    content_on = catalog_content.content_enabled()
     kinds = [NODE_REPORT_TRIAGE_KIND] + ([catalog_supply.REFILL_KIND] if supply_on else []) + (
         [catalog_news.KIND_REFRESH] if news_on else []
     ) + ([catalog_papers.KIND_REFRESH] if papers_on else []) + (
         [catalog_verify.VERIFY_KIND] if verify_on else []
-    )
+    ) + ([catalog_content.KIND_CONTENT] if content_on else [])
     summary = {
         "events": 0, "submitted": 0, "tasks_failed": 0, "queued": 0,
         "reconciled": 0, "refill_enqueued": 0, "refill_paused": "",
@@ -217,6 +220,7 @@ def ops_tick() -> Dict[str, Any]:
         "papers_enqueued": 0, "papers_paused": "",
         "quality_fixed": 0, "quality_enqueued": 0, "quality_paused": "",
         "verify_enqueued": 0, "verify_items": 0, "verify_paused": "",
+        "content_enqueued": 0, "content_paused": "",
     }
     with history_db._raw_connect("public") as conn:
         with conn.transaction():
@@ -265,6 +269,14 @@ def ops_tick() -> Dict[str, Any]:
             except Exception as exc:
                 summary["verify_paused"] = "planner_error"
                 print("[catalog] verification planner failed: %r" % (exc,), flush=True)
+            try:
+                content_plan = catalog_content.plan_topic_content(conn)
+                summary["content_enqueued"] = int(content_plan.get("enqueued") or 0)
+                if content_plan.get("paused"):
+                    summary["content_paused"] = str(content_plan.get("paused"))
+            except Exception as exc:
+                summary["content_paused"] = "planner_error"
+                print("[catalog] content planner failed: %r" % (exc,), flush=True)
             due = conn.execute(
                 "SELECT id, kind, target, priority FROM catalog.agent_tasks "
                 "WHERE kind = ANY(%s::text[]) AND status = 'queued' AND available_at <= now() "
@@ -316,6 +328,15 @@ def ops_tick() -> Dict[str, Any]:
             job_priority = JobPriority.HIGH if priority >= 70 else JobPriority.MEDIUM
         elif kind == catalog_verify.VERIFY_KIND:
             node_name = catalog_verify.NODE_VERIFY
+            payload = {"task_id": task_id}
+            max_attempts = 1
+            try:
+                priority = int(task.get("priority") or 0)
+            except (TypeError, ValueError):
+                priority = 0
+            job_priority = JobPriority.HIGH if priority >= 70 else JobPriority.MEDIUM
+        elif kind == catalog_content.KIND_CONTENT:
+            node_name = catalog_content.NODE_CONTENT
             payload = {"task_id": task_id}
             max_attempts = 1
             try:
@@ -392,7 +413,8 @@ def catalog_health() -> Dict[str, Any]:
             ops_detail = (pipelines.get(SCHEDULE_PIPELINE) or {}).get("detail") or {}
             refill_paused = str(ops_detail.get("refill_paused") or "")
             verify_paused = str(ops_detail.get("verify_paused") or "")
-            if refill_paused or verify_paused:
+            content_paused = str(ops_detail.get("content_paused") or "")
+            if refill_paused or verify_paused or content_paused:
                 fresh = False
             stalled = conn.execute(
                 "SELECT count(*) AS c FROM catalog.agent_tasks "
@@ -420,10 +442,17 @@ def catalog_health() -> Dict[str, Any]:
             out["stalled_tasks"] = stalled_n
             out["refill_paused"] = refill_paused
             out["verify_paused"] = verify_paused
+            out["content_paused"] = content_paused
             try:
                 import catalog_verify
 
                 out["verification"] = catalog_verify.verification_health(conn)
+            except Exception:
+                pass
+            try:
+                import catalog_content
+
+                out["content"] = catalog_content.content_health(conn)
             except Exception:
                 pass
             try:

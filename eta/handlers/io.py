@@ -260,6 +260,7 @@ def _register_io_bridge_handlers() -> None:
     def _lms_feed_sync(payload: dict) -> dict:
         return lms_sync_feed.handle_lms_feed_sync_io(payload)
 
+    import catalog_content
     import catalog_news
     import catalog_ops
     import catalog_papers
@@ -276,8 +277,13 @@ def _register_io_bridge_handlers() -> None:
     def _catalog_item_verify(payload: dict) -> dict:
         return catalog_verify.handle_item_verify_task(payload)
 
+    @eta(name=catalog_content.NODE_CONTENT, workload=JobWorkload.io, priority=JobPriority.MEDIUM,
+         max_attempts=1, lease_sec=360.0, timeout_sec=420.0)
+    def _catalog_topic_content(payload: dict) -> dict:
+        return catalog_content.handle_topic_content_task(payload)
+
     @eta(name=catalog_supply.NODE_REFILL, workload=JobWorkload.io, priority=JobPriority.MEDIUM,
-         max_attempts=1, lease_sec=600.0, timeout_sec=660.0)
+         max_attempts=1, lease_sec=780.0, timeout_sec=840.0)
     def _catalog_refill(payload: dict) -> dict:
         return catalog_supply.handle_refill_task(payload)
 
