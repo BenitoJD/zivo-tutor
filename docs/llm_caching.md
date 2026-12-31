@@ -1,70 +1,94 @@
-# LLM prompt caching and token reuse (2026-12-24)
+# LLM prompt caching and token reuse
 
-Zivo uses provider-side prefix caching for LLM tokens and a separate exact answer cache for repeated attachment questions. The goal is to bill reusable prompt tokens at the cache-read rate while preserving per-tenant isolation and fresh conversations.
+Zivo uses AMR Link DeepSeek V4.1 Flash Eco
+(`deepseek-v4.1-flash-eco-1214`) for every LLM call. Caching has two layers:
+provider-side prefix caching through Pi and an exact Postgres answer cache.
 
-## Layers
+## 1. Provider prompt cache
 
-### 1. Static prompt prefix
+- `harness/agent/models.json` defines only `amr-link` with
+  `compat.promptCacheKeyMode: "enabled"` and
+  `compat.supportsLongCacheRetention: true`.
+- `llm_models.provider_env("amr-link", key)` returns
+  `{"AMR_LINK_API_KEY": key, "PI_CACHE_RETENTION": "long"}`. Both
+  `tutor_harness.py` and `diagram_harness.py` inject this into every Pi child
+  process, so Pi sends `prompt_cache_key` and `prompt_cache_retention: "24h"`
+  on all requests.
+- **Tutor conversations** use `tutor_harness.pi_session_id(sid)`
+  (`tenant.pi_session_prefix() + sha256(sid)[:32]`). The static tutor system
+  prompt lives in `harness/work/tutor/system.md` and dynamic learner context is
+  appended to the tail user message, so the cached prefix stays byte-identical
+  across turns.
+- **Isolated role runs** use
+  `llm_models.cache_session_id(role, provider, model, system_file)`, a stable
+  tenant-scoped id hashed from schema, role, provider, model and system prompt
+  filename (clamped to 64 characters for provider limits). Every isolated call
+  still gets a fresh temporary session directory, so no transcript is shared.
+- **Diagram runs** use `cache_session_id("zivo_diagram_" + style, ...)` with
+  `--no-session --session-id`, giving a stable cache identity across jobs for a
+  tenant and style while keeping each run in memory.
+- **Usage visibility**: `/api/chat` returns `cache` with `prompt_tokens`,
+  `cached_tokens`, `uncached_tokens`, `cache_hit_rate`, `completion_tokens`,
+  `reasoning_tokens` and `cost_usd`; `/api/cache_stats` and `/api/health`
+  expose process-wide and per-role `pi_cache` totals. Pi maps AMR Link's
+  `prompt_tokens_details.cached_tokens` into `cacheRead`.
 
-- `tutor_app.py` writes the fixed tutor policy once at startup into `harness/work/tutor/system.md`; Pi loads it with `--system-prompt`.
-- Isolated role prompts (writing coach, hints, quiz packs, MCQ studio, reading coach, oral recall, selection coach, notes studio, diagrams studio) live in fixed files under `harness/work/tutor/` and are passed with `--system-prompt`.
-- Diagram jobs use the fixed diagram skill and artist prompt in the fixed `harness/work/current` workspace.
-- Per-turn learner context (current time, profile, saved memories, goal space, vocabulary) is appended to the tail user message instead of the system prompt, so the cached prefix stays byte-identical across turns.
-- Reasoning effort is sent as a request parameter and does not rewrite the system prompt.
+Live verification through the real Pi tutor on 2026-12-31:
 
-### 2. Cache and session identity
-
-| Run type | Identity | Why |
-|---|---|---|
-| Tutor conversation | `tutor_harness.pi_session_id(sid)` (`tenant.pi_session_prefix() + sha256(sid)[:32]`) | Stable per conversation and tenant; also names the persisted Pi session file |
-| Isolated role run | `llm_models.cache_session_id(role, provider, model, system_file)` | Stable across calls sharing the same static prompt so provider affinity and prompt-cache keys are reused |
-| Diagram run | `llm_models.cache_session_id("zivo_diagram_" + style, ...)` with `--no-session --session-id <id>` | Same cache scope across diagram jobs for a tenant and style while every run uses an in-memory Pi session |
-
-`cache_session_id` hashes the current tenant schema, role label, provider, model and system prompt filename into `role_<24 hex>`. It never reads or resumes a transcript. Each isolated role call still creates a fresh temporary session directory and removes it afterwards, so two runs sharing a cache id cannot see each other's messages. Tenant schemas produce different ids, and clean versus cartoon diagram runs use different ids.
-
-Command Code receives:
-
-- `CommandCode-Session-Id: $ZIVO_CMD_SESSION_ID` from `harness/agent/models.json`;
-- session affinity headers from Pi (`session_id`, `x-client-request-id`, `x-session-affinity`) because `compat.sendSessionAffinityHeaders` is true;
-- `prompt_cache_key` because `compat.promptCacheKeyMode` is `"enabled"`;
-- `prompt_cache_retention: "24h"` because `compat.supportsLongCacheRetention` is true and `PI_CACHE_RETENTION=long` is injected for Command Code only.
-
-OpenCode Go keeps Pi's built-in `x-opencode-session` header and its existing provider defaults.
-
-### 3. Persistent transcript and warm pool
-
-- Tutor turns append to one Pi session per conversation; Zivo never rewrites or reorders old transcript entries.
-- The warm Pi pool keeps one idle process per active conversation and validates provider and model before reuse.
-- Context-overflow retries rebuild a shorter context once, which changes the prefix by design; after that retry the new prefix is cached normally.
-
-### 4. Exact answer cache
-
-`ZIVO_ANSWER_CACHE=1` (enabled by the server entry point) caches complete answer payloads for identical questions over the same attached sources. Its key includes normalized question, source SHA-256 hashes, reasoning effort, persona, goal space, learner profile, memories and extra context. Plain chat turns without attachments are not stored there because their answer depends on the live conversation history.
-
-## Command Code API probe (2026-12-24)
-
-Direct requests against `https://api.commandcode.ai/provider/v1/chat/completions` with `deepseek/deepseek-v4.1-flash` verified:
-
-- `prompt_cache_key` and `prompt_cache_retention: "24h"` are accepted with HTTP 200.
-- Response usage reports `prompt_tokens_details.cached_tokens`, which Pi maps to `cacheRead`.
-- An 843-token prefix returned 512 cached tokens on repeat; a 1,482-token prefix returned 1,280 cached tokens (86.4% hit), including under a different session id.
-- Session affinity headers keep repeated requests on a cache-warm path.
-
-Live Pi two-turn probe through `tutor_harness.run_tutor_turn` with the real Command Code provider:
-
-| Turn | Prompt tokens | Cached tokens | Cache hit | Cost |
+| Turn | Prompt tokens | Cached tokens | Cache hit | Wall time |
 |---|---:|---:|---:|---:|
-| 1 cold | 7,315 | 0 | 0.0% | $0.00111045 |
-| 2 follow-up | 7,356 | 7,168 | 97.5% | $0.00005285 |
+| 1 | 8,301 | 8,192 | 98.7% | 5.09 s |
+| 2 follow-up | 9,457 | 8,832 | 93.4% | 4.06 s |
 
-## Visibility
+## 2. Exact answer cache
 
-- `/api/chat` returns `cache: {prompt_tokens, cached_tokens, uncached_tokens, cache_hit_rate, completion_tokens, reasoning_tokens, cost_usd}` per turn and logs `[cache] prompt=... cached=...` plus `[pi] tutor ... cacheRead=...`.
-- `/api/cache_stats` and `/api/health` expose process-wide and per-role `pi_cache` totals (`tutor`, `diagram`, `writing`, `hints`, `quiz_pack`, `mcq`, `reading`, `recall`, `selection`, `notes`, `diagrams`).
-- Pi stores cache usage in each session file and excludes cache-read tokens from uncached input in cost accounting.
+`ZIVO_ANSWER_CACHE=1` is set by the server entry point, `docker-compose.yml`
+(app and worker-io) and K8s production values. It caches complete turn-1
+answer payloads (including first-turn questions with attachments) for identical
+normalized requests.
+
+`tutor_app.answer_cache_key()` hashes:
+
+- active provider and model
+- tutor system prompt hash and current date
+- normalized question text (case, spacing and trailing punctuation ignored)
+- sorted attachment source SHA-256 hashes
+- reasoning effort, persona and goal space
+- learner profile fields and memory texts
+- pending notes, review context, selection context, dictation vocabulary line
+  and stable scalar profile prefs (volatile companion/learning timestamps are
+  excluded so repeated questions keep hitting)
+- extra context hash
+
+The key is model-aware, so old answers from another provider or model cannot be
+served after a switch. Cache eligibility is restricted to turn 1 without edit,
+regenerate, selection or notes. Rows are tenant-schema scoped, bounded to 500
+rows by LRU, and expire after 7 days by default
+(`ZIVO_ANSWER_CACHE_TTL_SEC`, 60 s to 30 days). The single-flight map coalesces
+identical concurrent requests; session deletion, delete-all-chats, delete-all
+data and tenant cache cleanup clear answer cache rows. Selection-action results
+use the same table with their own model-aware key in `selection_actions.py`;
+flashcards bypass the cache.
+
+Live verification in two independent chat sessions with the same normalized
+first-turn question: the first call took 3.59 s and stored the answer; the
+second returned in 0.5 s with `answer_cache.hit: true` and skipped Pi.
+
+## 3. Other persisted outputs
+
+Writing-review results, quiz hint rungs, diagram SVGs, chat turn idempotency
+replays and MCQ batch checkpoints have their own durable stores; they are
+separate from the answer cache and retain their existing invalidation rules.
+Diagram cache keys include provider and model, so switching models never reuses
+an SVG generated by a different model.
 
 ## Verification
 
-- `test_llm_cache.py` **5/5**: stable tenant-scoped cache ids, tenant/role/provider/model/prompt variation, `prompt_cache_key` and long-retention config, repeated isolated role calls reusing one session id with separate temporary dirs, diagram `--no-session --session-id` reuse and style separation.
-- `test_llm_models.py`, `test_tutor_harness.py`, `test_cartoon_diagrams.py`, `test_oral_recall_pi.py`: **55 tests OK** after the caching change.
-- Live Pi probe above: 97.5% cache hit on turn 2, about 21x lower cost than the cold turn.
+- `test_llm_models.py`: AMR-only catalog, env/prefs migration, key aliases,
+  child env, runtime direct paths, deployment configs.
+- `test_llm_cache.py`: stable tenant-scoped cache ids, provider/model/prompt
+  variation, AMR prompt-cache config, child `PI_CACHE_RETENTION`, isolated and
+  diagram session reuse with fresh transcript dirs.
+- `test_history_db.py`: answer cache roundtrip, normalized repeat hits,
+  follow-up reuse, single-flight coalescing and key differentiation.
+- Live probes above through `/api/chat/async` with the real AMR Link key.

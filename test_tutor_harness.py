@@ -132,7 +132,7 @@ class HarnessTestBase(unittest.TestCase):
             mock.patch.object(th, '_api_key', return_value='test-key'),
             mock.patch.object(th, '_record_pi_usage'),
             mock.patch.object(th.llm_models, 'active_selection',
-                              return_value={'provider': 'opencode-go', 'model': 'deepseek-v4.1-flash'}),
+                              return_value={'provider': 'amr-link', 'model': 'deepseek-v4.1-flash-eco-1214'}),
         ]
         for p in self.patches:
             p.start()
@@ -180,7 +180,10 @@ class CommandAndEnvTests(HarnessTestBase):
         self.assertIn('--no-skills', cmd)
         self.assertEqual(cmd[cmd.index('--thinking') + 1], 'low')
         self.assertEqual(cmd[cmd.index('--system-prompt') + 1], str(self.system_file))
-        self.assertEqual(cap['env']['OPENCODE_API_KEY'], 'test-key')
+        self.assertEqual(cap['env']['AMR_LINK_API_KEY'], 'test-key')
+        self.assertEqual(cap['env']['PI_CACHE_RETENTION'], 'long')
+        self.assertNotIn('OPENCODE_API_KEY', cap['env'])
+        self.assertNotIn('CMD_API_KEY', cap['env'])
         self.assertEqual(cap['env']['ZIVO_REPO_ROOT'], str(th.TUTOR_REPO_ROOT))
         self.assertEqual(cap['env']['ZIVO_PYTHON'], str(th.TUTOR_PYTHON))
         self.assertNotIn('ZIVO_ATTACHMENTS_FILE', cap['env'])
@@ -546,7 +549,10 @@ class WritingReviewHarnessTests(HarnessTestBase):
         self.assertNotIn('--no-tools', cmd)
         self.assertEqual(cmd[cmd.index('--system-prompt') + 1], str(self.wsystem))
         self.assertEqual(cmd[cmd.index('--thinking') + 1], th.WRITING_THINKING)
-        self.assertEqual(cap['env']['OPENCODE_API_KEY'], 'test-key')
+        self.assertEqual(cap['env']['AMR_LINK_API_KEY'], 'test-key')
+        self.assertEqual(cap['env']['PI_CACHE_RETENTION'], 'long')
+        self.assertNotIn('OPENCODE_API_KEY', cap['env'])
+        self.assertNotIn('CMD_API_KEY', cap['env'])
         self.assertEqual(cap['env']['PI_OFFLINE'], '1')
         self.assertEqual(cap['cwd'], str(self.work))
         sd = cmd[cmd.index('--session-dir') + 1]

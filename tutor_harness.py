@@ -13,8 +13,8 @@ Every learner turn is a real Pi coding-agent run (https://pi.dev):
     harness/extensions/zivo-memory.ts adds remember_learner (durable learner
     profile / memory updates spooled to a per-turn file and applied to Postgres
     after Pi exits) and get_current_datetime (local weekday/date/time/timezone);
-  * Pi's built-in opencode-go provider/model and the tracked models.json cache
-    scope are used; the API key is handed to the child via OPENCODE_API_KEY;
+  * EVERY call uses AMR Link / deepseek-v4.1-flash-eco-1214 with its stable
+    prompt-cache identity; the API key is handed to the child via AMR_LINK_API_KEY;
   * JSONL events give assistant text, tool calls/results, sources, stop reason
     and exact token/cache usage.
 Diagrams then run through Pi's diagram illustrator harness, also via Pi only.
@@ -731,7 +731,6 @@ def _apply_provider_env(env: Dict[str, str], provider: str, session_id: str) -> 
     key = _api_key(provider)
     env.update(llm_models.provider_env(provider, key))
     env["PI_OFFLINE"] = "1"
-    env["ZIVO_CMD_SESSION_ID"] = str(session_id or "")[:256]
     return key
 
 

@@ -1047,8 +1047,12 @@ def answer_cache_key(question, source_hashes, *, effort, persona, goal_space_id,
     """sha256 over normalized question, attached source hashes and learner context."""
     prof = profile if isinstance(profile, dict) else {}
     mems = memories if isinstance(memories, list) else []
+    active = llm_models.active_selection()
     material = {
-        "v": 1,
+        "provider": str(active.get("provider") or ""),
+        "model": str(active.get("model") or ""),
+        "prompt": hashlib.sha256(str(globals().get("SYSTEM") or "").encode("utf-8")).hexdigest()[:16],
+        "date": time.strftime("%Y-%m-%d"),
         "q": normalize_question_for_cache(question),
         "src": sorted(str(h or "") for h in (source_hashes or []) if str(h or "")),
         "effort": str(effort or ""),
@@ -1387,6 +1391,10 @@ def _clear_tenant_caches():
         import voice_review as _vr
         _vr.clear_voice_review_sessions(schema=tenant.current_schema())
         out['voice_review_sessions_cleared'] = True
+    except Exception:
+        pass
+    try:
+        out['answer_cache_cleared'] = history_db.clear_answer_cache()
     except Exception:
         pass
     return out
@@ -9343,8 +9351,8 @@ class H(BaseHTTPRequestHandler):
         answer_cache_key_val = None
         cached_answer = None
         answer_cache_meta = {'hit': False, 'stored': False}
-        cache_eligible = bool(atts) or (turn == 1 and edit_target is None and regen_target is None
-                                        and selection is None and not notes)
+        cache_eligible = (turn == 1 and edit_target is None and regen_target is None
+                          and selection is None and not notes)
         if cache_eligible and edit_target is None and regen_target is None and answer_cache_enabled():
             try:
                 _cache_extra_parts = []
@@ -9363,7 +9371,14 @@ class H(BaseHTTPRequestHandler):
                 try:
                     _prefs_for_cache = _profile.get('prefs') if isinstance(_profile, dict) and isinstance(_profile.get('prefs'), dict) else {}
                     if _prefs_for_cache:
-                        _cache_extra_parts.append(json.dumps(_prefs_for_cache, sort_keys=True))
+                        # Exclude volatile companion/learning timestamps so repeated self-contained
+                        # questions still hit; keep stable scalar personalization settings.
+                        _stable_prefs = {
+                            k: v for k, v in _prefs_for_cache.items()
+                            if k != 'learning' and isinstance(v, (str, int, float, bool, type(None)))
+                        }
+                        if _stable_prefs:
+                            _cache_extra_parts.append(json.dumps(_stable_prefs, sort_keys=True))
                 except Exception:
                     pass
                 _cache_extra = '\n---\n'.join(_cache_extra_parts) if _cache_extra_parts else ''

@@ -70,9 +70,6 @@ def _write_askpass_script(directory: Path) -> Path:
 def _git_env(askpass: Optional[Path]) -> Dict[str, str]:
     env = dict(os.environ)
     env["GIT_TERMINAL_PROMPT"] = "0"
-    if env.get("CMD_API_KEY") and not env.get("OPENCODE_API_KEY"):
-        env.setdefault("ZIVO_LLM_PROVIDER", "command-code")
-        env.setdefault("ZIVO_LLM_MODEL", "deepseek/deepseek-v4.1-flash")
     if askpass is not None and env.get("ZIVO_BLOG_PUSH_TOKEN"):
         env["GIT_ASKPASS"] = str(askpass)
     return env

@@ -4928,7 +4928,12 @@ def _clean_profile_prefs(raw: Any, current: Optional[Dict[str, Any]] = None) -> 
                 mod = '' if 'llm_provider' in raw else out.get('llm_model')
             norm = llm_models.normalize(prov, mod)
             if not norm:
-                raise ValueError('unsupported LLM provider or model')
+                legacy = str(prov or '').strip().lower() in ('command-code', 'opencode-go') or str(mod or '').strip().lower() in (
+                    'deepseek/deepseek-v4.1-flash', 'deepseek-v4.1-flash')
+                if legacy:
+                    norm = (llm_models.DEFAULT_PROVIDER, llm_models.DEFAULT_MODEL)
+                else:
+                    raise ValueError('unsupported LLM provider or model')
             out['llm_provider'], out['llm_model'] = norm
         if 'starter_dismissed' in raw:
             out['starter_dismissed'] = bool(raw.get('starter_dismissed'))
@@ -9952,6 +9957,16 @@ def delete_all_data() -> Dict[str, Any]:
 
 
 _ANSWER_CACHE_MAX_ROWS = 500
+_ANSWER_CACHE_TTL_DEFAULT_SEC = 7 * 86400
+
+
+def _answer_cache_ttl_sec() -> int:
+    raw = str(os.environ.get("ZIVO_ANSWER_CACHE_TTL_SEC") or "").strip()
+    try:
+        val = int(raw) if raw else _ANSWER_CACHE_TTL_DEFAULT_SEC
+    except (TypeError, ValueError):
+        val = _ANSWER_CACHE_TTL_DEFAULT_SEC
+    return max(60, min(30 * 86400, val))
 
 
 def get_answer_cache(cache_key: Any) -> Optional[Dict[str, Any]]:
@@ -9960,14 +9975,20 @@ def get_answer_cache(cache_key: Any) -> Optional[Dict[str, Any]]:
     key = str(cache_key or "").strip()
     if not key:
         return None
+    ttl = _answer_cache_ttl_sec()
     with _connect() as conn:
         with conn.transaction():
             row = conn.execute(
                 "SELECT cache_key, session_id, question, reply, quiz, diagram, diagram_engine, blocks, followups, learning_path, "
-                "reasoning_effort, source_hashes, created_at, last_used_at, hits FROM answer_cache WHERE cache_key = %s",
-                (key,),
+                "reasoning_effort, source_hashes, created_at, last_used_at, hits FROM answer_cache "
+                "WHERE cache_key = %s AND created_at >= now() - make_interval(secs => %s)",
+                (key, ttl),
             ).fetchone()
             if not row:
+                conn.execute(
+                    "DELETE FROM answer_cache WHERE cache_key = %s",
+                    (key,),
+                )
                 return None
             conn.execute(
                 "UPDATE answer_cache SET hits = hits + 1, last_used_at = now() WHERE cache_key = %s",
@@ -10009,6 +10030,10 @@ def put_answer_cache(cache_key: Any, *, session_id: Optional[str], question: Any
                 (key, str(session_id or ""), str(question or "")[:2000], text[:200000],
                  _jsonb(quiz) if quiz is not None else None, diagram, diagram_engine,
                  _jsonb(blk), _jsonb(fus), (_jsonb(lp) if lp is not None else None), reasoning_effort, _jsonb(hashes)),
+            )
+            conn.execute(
+                "DELETE FROM answer_cache WHERE created_at < now() - make_interval(secs => %s)",
+                (_answer_cache_ttl_sec(),),
             )
             conn.execute(
                 "DELETE FROM answer_cache WHERE cache_key IN ("

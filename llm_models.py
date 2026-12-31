@@ -1,25 +1,16 @@
 #!/usr/bin/env python3
 """LLM provider/model catalog and active selection for Zivo.
 
-All model calls go through Pi, but Pi can use different providers/models. The
-catalog below is the selectable set exposed by the API and the Settings UI:
+Every LLM call in Zivo uses the Open Design / AMR Link DeepSeek Flash Eco model:
 
-  * command-code  - Command Code plan, DeepSeek V4.1 Flash (latest)
-  * opencode-go   - OpenCode Go plan, DeepSeek V4.1 Flash (existing)
-  * amr-link      - AMR Link gateway, DeepSeek V4.1 Flash Eco 1214
+  * amr-link - AMR Link gateway, deepseek-v4.1-flash-eco-1214
 
-Selection precedence:
-  1. In-memory active selection (set from saved learner_profile.prefs at startup
-     and when the user changes it in Settings or POST /api/llm/select).
-  2. Environment defaults: ZIVO_LLM_PROVIDER / ZIVO_LLM_MODEL
-     (falling back to the legacy ZIVO_PI_PROVIDER / ZIVO_PI_MODEL).
-  3. OpenCode Go / deepseek-v4.1-flash (backwards-compatible default).
+The active selection is always AMR Link. Legacy environment values or saved
+learner_profile prefs that still mention command-code/opencode-go are ignored
+and resolve to AMR Link, so no path can drift to another LLM provider.
 
 Provider credentials are read from the environment (never stored in the repo):
-  * command-code -> CMD_API_KEY (or COMMANDCODE_API_KEY / ZIVO_CMD_API_KEY)
-  * opencode-go  -> ~/.local/share/opencode/auth.json ("opencode-go".key) or
-                    OPENCODE_API_KEY
-  * amr-link     -> AMR_LINK_API_KEY (or AMR_API_KEY / ZIVO_AMR_API_KEY)
+  * amr-link -> AMR_LINK_API_KEY (or AMR_API_KEY / ZIVO_AMR_API_KEY)
 """
 from __future__ import annotations
 
@@ -37,39 +28,21 @@ AUTH_FILE = Path.home() / ".local" / "share" / "opencode" / "auth.json"
 
 CATALOG: Tuple[Dict[str, Any], ...] = (
     {
-        "id": "command-code|deepseek/deepseek-v4.1-flash",
-        "provider": "command-code",
-        "model": "deepseek/deepseek-v4.1-flash",
-        "plan": "Command Code plan",
-        "label": "DeepSeek V4.1 Flash",
-        "title": "Command Code plan - DeepSeek V4.1 Flash",
-        "note": "Latest DeepSeek V4.1 Flash through the Command Code Provider API plan.",
-        "key_env": "CMD_API_KEY",
-    },
-    {
-        "id": "opencode-go|deepseek-v4.1-flash",
-        "provider": "opencode-go",
-        "model": "deepseek-v4.1-flash",
-        "plan": "OpenCode Go",
-        "label": "DeepSeek V4.1 Flash",
-        "title": "OpenCode Go - DeepSeek V4.1 Flash",
-        "note": "The existing OpenCode Go plan Pi was configured with before.",
-        "key_env": "OPENCODE_API_KEY",
-    },
-    {
         "id": "amr-link|deepseek-v4.1-flash-eco-1214",
         "provider": "amr-link",
         "model": "deepseek-v4.1-flash-eco-1214",
         "plan": "AMR Link",
         "label": "DeepSeek V4.1 Flash Eco 1214",
         "title": "AMR Link - DeepSeek V4.1 Flash Eco 1214",
-        "note": "Low-cost DeepSeek V4.1 Flash Eco endpoint through the AMR Link gateway.",
+        "note": "Open Design DeepSeek V4.1 Flash Eco endpoint through the AMR Link gateway.",
         "key_env": "AMR_LINK_API_KEY",
     },
 )
 
-LEGACY_PROVIDER = "opencode-go"
-LEGACY_MODEL = "deepseek-v4.1-flash"
+DEFAULT_PROVIDER = "amr-link"
+DEFAULT_MODEL = "deepseek-v4.1-flash-eco-1214"
+LEGACY_PROVIDER = DEFAULT_PROVIDER
+LEGACY_MODEL = DEFAULT_MODEL
 _ACTIVE_BY_SCHEMA: Dict[str, Dict[str, Any]] = {}
 _ACTIVE_LOCK = threading.Lock()
 _PREFS_LOADER: Optional[Callable[[str], Any]] = None
@@ -165,12 +138,18 @@ def selection_dict(provider: str, model: Optional[str] = None) -> Dict[str, Any]
 
 
 def default_selection() -> Dict[str, Any]:
-    provider = _env("ZIVO_LLM_PROVIDER") or _env("ZIVO_PI_PROVIDER") or LEGACY_PROVIDER
-    model = _env("ZIVO_LLM_MODEL") or _env("ZIVO_PI_MODEL") or ""
+    """Always resolve to AMR Link DeepSeek Flash Eco.
+
+    Legacy provider values in env or saved prefs are intentionally ignored so
+    every LLM path uses the Open Design model.
+    """
+    provider = _env("ZIVO_LLM_PROVIDER") or _env("ZIVO_PI_PROVIDER") or DEFAULT_PROVIDER
+    model = _env("ZIVO_LLM_MODEL") or _env("ZIVO_PI_MODEL") or DEFAULT_MODEL
     norm = normalize(provider, model)
     if not norm:
-        # Unknown/legacy combination: keep the historical OpenCode Go default.
-        norm = normalize(LEGACY_PROVIDER, LEGACY_MODEL) or (LEGACY_PROVIDER, LEGACY_MODEL)
+        norm = normalize(DEFAULT_PROVIDER, DEFAULT_MODEL)
+    if not norm:
+        norm = (DEFAULT_PROVIDER, DEFAULT_MODEL)
     return _public(_entry_for(norm[0], norm[1]))
 
 
@@ -261,23 +240,10 @@ def load_from_prefs(prefs: Any, *, schema: Optional[str] = None) -> Dict[str, An
 
 
 def provider_key(provider: Any) -> str:
-    """Resolve credentials for a provider from env/auth.json; never logs the key."""
+    """Resolve credentials for AMR Link; never logs the key."""
     prov = str(provider or active_selection()["provider"]).strip()
-    if prov == "command-code":
-        return (_env("CMD_API_KEY") or _env("COMMANDCODE_API_KEY") or _env("ZIVO_CMD_API_KEY"))
-    if prov == "opencode-go":
-        try:
-            with open(AUTH_FILE, "r", encoding="utf-8") as f:
-                data = json.load(f)
-            key = (data.get("opencode-go") or {}).get("key") or ""
-            if key:
-                return str(key)
-        except Exception:
-            pass
-        return _env("OPENCODE_API_KEY")
-    if prov == "amr-link":
+    if prov in ("amr-link", DEFAULT_PROVIDER):
         return _env("AMR_LINK_API_KEY") or _env("AMR_API_KEY") or _env("ZIVO_AMR_API_KEY")
-    # Extensible fallback for future providers can be added here.
     return ""
 
 
@@ -285,13 +251,7 @@ def api_key_for(provider: Any = None) -> str:
     prov = str(provider or active_selection()["provider"]).strip()
     key = provider_key(prov)
     if not key:
-        if prov == "command-code":
-            raise RuntimeError("command-code key missing; set CMD_API_KEY in ~/.config/zivo/llm.env")
-        if prov == "opencode-go":
-            raise RuntimeError("opencode-go key missing from ~/.local/share/opencode/auth.json")
-        if prov == "amr-link":
-            raise RuntimeError("amr-link key missing; set AMR_LINK_API_KEY in ~/.config/zivo/llm.env")
-        raise RuntimeError("%s key missing" % prov)
+        raise RuntimeError("amr-link key missing; set AMR_LINK_API_KEY in ~/.config/zivo/llm.env")
     return key
 
 
@@ -311,24 +271,19 @@ def cache_session_id(role: Any, *, provider: Any = "", model: Any = "", system: 
     transcript: isolated callers still create a fresh temporary session directory.
     """
     sc = _schema_key(None)
-    label = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(role or "run")).strip("_.-")[:40] or "run"
+    label = re.sub(r"[^A-Za-z0-9_.-]+", "_", str(role or "run")).strip("_.-")[:39] or "run"
     basis = "\n".join((sc, label, str(provider or ""), str(model or ""), str(system or "")))
     digest = hashlib.sha256(basis.encode("utf-8")).hexdigest()[:24]
     return label + "_" + digest
 
 
 def provider_env(provider: Any, key: str) -> Dict[str, str]:
-    """Child-process env vars that authenticate Pi for this provider.
+    """Child-process env vars that authenticate Pi for AMR Link.
 
-    Command Code accepts prompt_cache_key and prompt_cache_retention (verified
-    against the provider API), so ask Pi for the long 24h cache tier there.
+    AMR Link accepts prompt_cache_key and prompt_cache_retention (verified
+    against the gateway), so ask Pi for the long 24h cache tier everywhere.
     """
-    prov = str(provider or "")
-    if prov == "command-code":
-        return {"CMD_API_KEY": key, "PI_CACHE_RETENTION": "long"}
-    if prov == "amr-link":
-        return {"AMR_LINK_API_KEY": key, "PI_CACHE_RETENTION": "long"}
-    return {"OPENCODE_API_KEY": key}
+    return {"AMR_LINK_API_KEY": key, "PI_CACHE_RETENTION": "long"}
 
 
 def options() -> List[Dict[str, Any]]:

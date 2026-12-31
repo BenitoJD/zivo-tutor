@@ -161,7 +161,9 @@ def _resolve_api_key(spec: ModelSpec) -> str:
         "ZIVO_%s_API_KEY" % prov.upper(),
         "%s_API_KEY" % prov.upper(),
     ]
-    if prov in ("command_code", "commandcode"):
+    if prov in ("amr_link", "amr", "amr-link", "open_design", "opendesign"):
+        candidates = ["AMR_LINK_API_KEY", "AMR_API_KEY", "ZIVO_AMR_API_KEY"]
+    elif prov in ("command_code", "commandcode"):
         candidates = ["CMD_API_KEY", "COMMANDCODE_API_KEY", "ZIVO_CMD_API_KEY"]
     elif prov in ("opencode_go", "opencode"):
         candidates = ["OPENCODE_API_KEY"]
@@ -183,6 +185,7 @@ def _resolve_base_url(spec: ModelSpec) -> str:
         return spec.base_url.rstrip("/")
     prov = spec.provider.lower()
     defaults = {
+        "amr-link": "https://amr-link.open-design.ai/v1",
         "openai": "https://api.openai.com/v1",
         "command-code": "https://api.commandcode.ai/provider/v1",
         "deepinfra": "https://api.deepinfra.com/v1/openai",
@@ -230,6 +233,20 @@ class DirectHttpAdapter:
         }
         if request.json_mode and spec.supports_json_schema:
             payload["response_format"] = {"type": "json_object"}
+        if spec.provider.lower() == "amr-link":
+            try:
+                import llm_models
+
+                cache_key = str(request.metadata.get("prompt_cache_key") or "").strip()
+                if not cache_key:
+                    cache_key = llm_models.cache_session_id(
+                        request.role or "runtime", provider=spec.provider,
+                        model=spec.model, system=request.system_prompt,
+                    )
+                payload["prompt_cache_key"] = cache_key
+                payload["prompt_cache_retention"] = "24h"
+            except Exception:
+                pass
         timeout = max(1.0, float(request.timeout_sec or 60.0))
         started = time.monotonic()
         resp = self._session.post(
@@ -294,8 +311,8 @@ class PiCliAdapter:
         parsed = _parse_json_object(text) if request.json_mode else None
         return RuntimeResult(
             text=text,
-            provider=spec.provider or "pi",
-            model=spec.model or "active",
+            provider=spec.provider or "amr-link",
+            model=spec.model or "deepseek-v4.1-flash-eco-1214",
             latency_ms=elapsed_ms,
             usage=dict(usage),
             structured_json=parsed,
@@ -355,25 +372,28 @@ class ModelRouter:
 
 
 def env_verifier_spec() -> Optional[ModelSpec]:
-    """Read optional independent verifier model from ZIVO_VERIFY_VERIFIER_* env vars."""
-    model = os.environ.get("ZIVO_VERIFY_VERIFIER_MODEL", "").strip()
-    if not model:
+    """Optional direct verifier path, always forced onto AMR Link DeepSeek Eco."""
+    trigger = os.environ.get("ZIVO_VERIFY_VERIFIER_MODEL", "").strip()
+    if not trigger:
         return None
-    provider = os.environ.get("ZIVO_VERIFY_VERIFIER_PROVIDER", "openai").strip() or "openai"
-    base_url = os.environ.get("ZIVO_VERIFY_VERIFIER_BASE_URL", "").strip()
-    api_key_env = os.environ.get("ZIVO_VERIFY_VERIFIER_KEY_ENV", "").strip()
+    import llm_models
+
+    sel = llm_models.active_selection()
     return ModelSpec(
-        provider=provider,
-        model=model,
+        provider=sel["provider"],
+        model=sel["model"],
         api_style="openai_compat",
-        base_url=base_url,
-        api_key_env=api_key_env,
-        supports_json_schema=provider.lower() in ("openai", "openrouter", "deepinfra", "gemini"),
+        base_url="",
+        api_key_env="",
+        supports_json_schema=True,
     )
 
 
 def default_router() -> ModelRouter:
-    pi_fallback = ModelSpec(provider="pi", model="active", api_style="pi_cli")
+    import llm_models
+
+    sel = llm_models.active_selection()
+    pi_fallback = ModelSpec(provider=sel["provider"], model=sel["model"], api_style="pi_cli")
     chains: Dict[str, List[ModelSpec]] = {"default": [pi_fallback]}
     verifier = env_verifier_spec()
     if verifier is not None:

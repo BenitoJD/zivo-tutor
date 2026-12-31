@@ -216,7 +216,7 @@ class CoachHarnessTests(unittest.TestCase):
                 mock.patch.object(th, "_record_pi_usage"),
                 mock.patch.object(th, "_apply_provider_env", return_value="cache-id"),
                 mock.patch.object(th.llm_models, "active_selection",
-                                  return_value={"provider": "opencode-go", "model": "deepseek-v4.1-flash"}),
+                                  return_value={"provider": "amr-link", "model": "deepseek-v4.1-flash-eco-1214"}),
                 mock.patch.object(th.subprocess, "Popen", side_effect=fake_popen),
             ]
             for patch in patches:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for prompt-cache identity and Command Code prompt-cache wiring."""
+"""Unit tests for prompt-cache identity and AMR Link prompt-cache wiring."""
 import json
 import os
 import re
@@ -21,28 +21,28 @@ class CacheSessionIdTests(unittest.TestCase):
     def test_stable_per_tenant_role_provider_model_and_prompt(self):
         tokens = tenant.activate("public", None)
         try:
-            a = llm_models.cache_session_id("review", provider="command-code", model="m1", system="writing_system.md")
-            b = llm_models.cache_session_id("review", provider="command-code", model="m1", system="writing_system.md")
+            a = llm_models.cache_session_id("review", provider="amr-link", model="deepseek-v4.1-flash-eco-1214", system="writing_system.md")
+            b = llm_models.cache_session_id("review", provider="amr-link", model="deepseek-v4.1-flash-eco-1214", system="writing_system.md")
             self.assertEqual(a, b)
             self.assertTrue(a.startswith("review_"))
             self.assertRegex(a, PI_SESSION_ID_RE)
-            self.assertNotEqual(a, llm_models.cache_session_id("notes", provider="command-code", model="m1", system="writing_system.md"))
-            self.assertNotEqual(a, llm_models.cache_session_id("review", provider="open-code", model="m1", system="writing_system.md"))
-            self.assertNotEqual(a, llm_models.cache_session_id("review", provider="command-code", model="m2", system="writing_system.md"))
-            self.assertNotEqual(a, llm_models.cache_session_id("review", provider="command-code", model="m1", system="notes_system.md"))
+            self.assertNotEqual(a, llm_models.cache_session_id("notes", provider="amr-link", model="deepseek-v4.1-flash-eco-1214", system="writing_system.md"))
+            self.assertNotEqual(a, llm_models.cache_session_id("review", provider="other-provider", model="deepseek-v4.1-flash-eco-1214", system="writing_system.md"))
+            self.assertNotEqual(a, llm_models.cache_session_id("review", provider="amr-link", model="other-model", system="writing_system.md"))
+            self.assertNotEqual(a, llm_models.cache_session_id("review", provider="amr-link", model="deepseek-v4.1-flash-eco-1214", system="notes_system.md"))
         finally:
             tenant.reset(tokens)
 
     def test_tenant_scoping_changes_the_id(self):
         tokens = tenant.activate("public", None)
         try:
-            pub = llm_models.cache_session_id("hint", provider="command-code", model="m1", system="hint_system.md")
+            pub = llm_models.cache_session_id("hint", provider="amr-link", model="deepseek-v4.1-flash-eco-1214", system="hint_system.md")
         finally:
             tenant.reset(tokens)
         tokens = tenant.activate("u_0123456789abcdef", None)
         try:
-            other = llm_models.cache_session_id("hint", provider="command-code", model="m1", system="hint_system.md")
-            again = llm_models.cache_session_id("hint", provider="command-code", model="m1", system="hint_system.md")
+            other = llm_models.cache_session_id("hint", provider="amr-link", model="deepseek-v4.1-flash-eco-1214", system="hint_system.md")
+            again = llm_models.cache_session_id("hint", provider="amr-link", model="deepseek-v4.1-flash-eco-1214", system="hint_system.md")
         finally:
             tenant.reset(tokens)
         self.assertEqual(other, again)
@@ -50,18 +50,18 @@ class CacheSessionIdTests(unittest.TestCase):
         self.assertTrue(other.startswith("hint_"))
         self.assertRegex(other, PI_SESSION_ID_RE)
 
-    def test_command_code_models_config_enables_verified_prompt_cache_key(self):
+    def test_amr_link_models_config_enables_verified_prompt_cache_key(self):
         data = json.loads((ROOT / "harness" / "agent" / "models.json").read_text(encoding="utf-8"))
-        prov = data["providers"]["command-code"]
-        self.assertTrue(prov["compat"]["sendSessionAffinityHeaders"])
+        self.assertEqual(set(data["providers"].keys()), {"amr-link"})
+        prov = data["providers"]["amr-link"]
+        self.assertEqual(prov["baseUrl"], "https://amr-link.open-design.ai/v1")
         self.assertEqual(prov["compat"]["promptCacheKeyMode"], "enabled")
         self.assertTrue(prov["compat"]["supportsLongCacheRetention"])
-        self.assertEqual(llm_models.provider_env("command-code", "k"),
-                         {"CMD_API_KEY": "k", "PI_CACHE_RETENTION": "long"})
-        self.assertIn("CommandCode-Session-Id", prov["headers"])
-        model = next(m for m in prov["models"] if m["id"] == "deepseek/deepseek-v4.1-flash")
-        self.assertEqual(model["cost"]["cacheRead"], 0.003)
-        self.assertEqual(model["cost"]["input"], 0.15)
+        self.assertEqual(llm_models.provider_env("amr-link", "k"),
+                         {"AMR_LINK_API_KEY": "k", "PI_CACHE_RETENTION": "long"})
+        self.assertEqual(prov.get("headers") or {}, {})
+        model = next(m for m in prov["models"] if m["id"] == "deepseek-v4.1-flash-eco-1214")
+        self.assertTrue(model["reasoning"])
 
 
 class _FakeStdin:
@@ -126,10 +126,10 @@ class IsolatedRoleCacheIdTests(unittest.TestCase):
             mock.patch.object(th, "TUTOR_SESSIONS", self.work / "sessions"),
             mock.patch.object(th, "WRITING_SYSTEM_FILE", self.system),
             mock.patch.object(th, "pi_writing_available", return_value=True),
-            mock.patch.object(th, "_api_key", return_value="cmd-test-key"),
+            mock.patch.object(th, "_api_key", return_value="amr-test-key"),
             mock.patch.object(th, "_record_pi_usage"),
             mock.patch.object(th.llm_models, "active_selection", return_value={
-                "provider": "command-code", "model": "deepseek/deepseek-v4.1-flash"}),
+                "provider": "amr-link", "model": "deepseek-v4.1-flash-eco-1214"}),
         ]
         for p in self.patches:
             p.start()
@@ -148,7 +148,7 @@ class IsolatedRoleCacheIdTests(unittest.TestCase):
             calls.append((list(cmd), dict(kw.get("env") or {})))
             return _FakeProc(_ok_events())
 
-        with mock.patch.dict(os.environ, {"CMD_API_KEY": "cmd-test-key"}), \
+        with mock.patch.dict(os.environ, {"AMR_LINK_API_KEY": "amr-test-key"}), \
              mock.patch.object(th.subprocess, "Popen", side_effect=fake_popen):
             r1 = th.run_writing_review("Review message one.")
             r2 = th.run_writing_review("Review message two.")
@@ -160,10 +160,10 @@ class IsolatedRoleCacheIdTests(unittest.TestCase):
         self.assertEqual(sid1, sid2)
         self.assertTrue(sid1.startswith("review_"))
         self.assertRegex(sid1, PI_SESSION_ID_RE)
-        self.assertEqual(calls[0][1]["ZIVO_CMD_SESSION_ID"], sid1)
-        self.assertEqual(calls[1][1]["ZIVO_CMD_SESSION_ID"], sid1)
         self.assertEqual(calls[0][1]["PI_CACHE_RETENTION"], "long")
-        self.assertEqual(calls[0][1]["CMD_API_KEY"], "cmd-test-key")
+        self.assertEqual(calls[0][1]["AMR_LINK_API_KEY"], "amr-test-key")
+        self.assertNotIn("CMD_API_KEY", calls[0][1])
+        self.assertNotIn("OPENCODE_API_KEY", calls[0][1])
         dir1 = calls[0][0][calls[0][0].index("--session-dir") + 1]
         dir2 = calls[1][0][calls[1][0].index("--session-dir") + 1]
         self.assertNotEqual(dir1, dir2)
@@ -172,7 +172,7 @@ class IsolatedRoleCacheIdTests(unittest.TestCase):
 
         tokens2 = tenant.activate("u_0123456789abcdef", None)
         try:
-            with mock.patch.dict(os.environ, {"CMD_API_KEY": "cmd-test-key"}), \
+            with mock.patch.dict(os.environ, {"AMR_LINK_API_KEY": "amr-test-key"}), \
                  mock.patch.object(th.subprocess, "Popen", side_effect=fake_popen):
                 th.run_writing_review("Review message three.")
         finally:
@@ -202,17 +202,14 @@ class DiagramCacheIdTests(unittest.TestCase):
                 calls.append((list(cmd), dict(kw.get("env") or {})))
                 return FakeProc()
 
-            def fake_apply(env, provider, session_id):
-                env["ZIVO_CMD_SESSION_ID"] = session_id
-
             tokens = tenant.activate("public", None)
             try:
                 with mock.patch.object(dh, "PI_BIN", fake_bin), \
                      mock.patch.object(dh, "AGENT_DIR", tmp / "agent"), \
                      mock.patch.object(dh, "_record_pi_usage"), \
-                     mock.patch.object(dh, "_apply_provider_env", side_effect=fake_apply), \
+                     mock.patch.object(dh, "_api_key", return_value="amr-test-key"), \
                      mock.patch.object(dh.llm_models, "active_selection", return_value={
-                         "provider": "command-code", "model": "deepseek/deepseek-v4.1-flash"}), \
+                         "provider": "amr-link", "model": "deepseek-v4.1-flash-eco-1214"}), \
                      mock.patch.object(dh.tenant, "safe_child_env", return_value={}), \
                      mock.patch.object(dh.subprocess, "Popen", side_effect=fake_popen):
                     self.assertTrue(dh._run_pi(tmp, timeout=5, style="clean")["ok"])
@@ -234,7 +231,10 @@ class DiagramCacheIdTests(unittest.TestCase):
                 cmd, env = calls[idx]
                 self.assertIn("--no-session", cmd)
                 self.assertEqual(cmd[cmd.index("--session-id") + 1], expected)
-                self.assertEqual(env["ZIVO_CMD_SESSION_ID"], expected)
+                self.assertEqual(env["AMR_LINK_API_KEY"], "amr-test-key")
+                self.assertEqual(env["PI_CACHE_RETENTION"], "long")
+                self.assertNotIn("CMD_API_KEY", env)
+                self.assertNotIn("OPENCODE_API_KEY", env)
 
 
 if __name__ == "__main__":

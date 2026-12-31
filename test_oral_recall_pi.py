@@ -404,7 +404,9 @@ class TutorHarnessRecallRunnerTests(unittest.TestCase):
         self.assertFalse(Path(session_dir).exists())
         self.assertTrue(cmd[cmd.index("--session-id") + 1].startswith("recall_"))
         self.assertEqual(cap["cwd"], str(self.work))
-        self.assertEqual(cap["env"]["OPENCODE_API_KEY"], "test-key")
+        self.assertEqual(cap["env"]["AMR_LINK_API_KEY"], "test-key")
+        self.assertEqual(cap["env"]["PI_CACHE_RETENTION"], "long")
+        self.assertNotIn("OPENCODE_API_KEY", cap["env"])
         self.assertEqual(cap["env"]["PI_OFFLINE"], "1")
         lines = [json.loads(x) for x in cap["proc"].stdin.lines]
         self.assertEqual(lines[0], {"id": "think", "type": "set_thinking_level", "level": "medium"})

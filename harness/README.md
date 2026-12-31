@@ -5,7 +5,7 @@
 1. **Tutor turns**: one-shot Pi **RPC** processes with a persistent Pi session per conversation, custom Zivo system prompt, no tools, `max` thinking.
 2. **Diagrams**: Pi JSON mode with the `diagram-design` skill, real Chrome geometry checker, preview self-review and revision loop.
 
-There are no direct OpenCode/DeepSeek API calls in Zivo. Speech runs through DeepInfra cloud APIs (Nemotron ASR + Xiaomi MiMo TTS), while OCR/extraction, block parsing and geometry checks are deterministic local components. Pi's built-in `opencode-go` provider runs `deepseek-v4.1-flash`; the local OpenCode Go key (`~/.local/share/opencode/auth.json`) is only passed to the Pi child via `OPENCODE_API_KEY` and is never written to the repo. Child Pi processes inherit only a minimal non-secret environment plus the selected provider key.
+Every LLM call uses AMR Link DeepSeek V4.1 Flash Eco (`amr-link` / `deepseek-v4.1-flash-eco-1214`) through Pi. Speech recognition and synthesis run on-device, while OCR/extraction, block parsing and geometry checks are deterministic local components. `harness/agent/models.json` defines only the `amr-link` provider; its key is passed only to the Pi child via `AMR_LINK_API_KEY` and is never written to the repo. Child Pi processes inherit only a minimal non-secret environment plus the selected provider key and `PI_CACHE_RETENTION=long`.
 
 ## Install
 
@@ -23,7 +23,7 @@ Every `session_id` maps deterministically to a Pi session id: `zivo_<sha256(sess
 ```text
 pi --agent-dir harness/agent --mode rpc \
    --session-dir harness/work/tutor/sessions --session-id zivo_<hash> \
-   --provider opencode-go --model deepseek-v4.1-flash --thinking max \
+   --provider amr-link --model deepseek-v4.1-flash-eco-1214 --thinking max \
    --no-tools --no-skills --system-prompt harness/work/tutor/system.md \
    --no-mcp --no-extensions --no-context-files --no-prompt-templates --no-themes --offline
 ```
@@ -46,7 +46,7 @@ pi --agent-dir harness/agent --mode rpc \
 ```text
 pi --agent-dir harness/agent --no-session --no-mcp --no-extensions --no-context-files \
    --no-prompt-templates --no-themes --offline --mode json \
-   --provider opencode-go --model deepseek-v4.1-flash --thinking max \
+   --provider amr-link --model deepseek-v4.1-flash-eco-1214 --thinking max \
    --tools read,write,edit,bash --no-skills --skill harness/skills/diagram \
    --append-system-prompt harness/prompts/diagram_artist.md "<illustrator request>"
 ```
@@ -61,7 +61,7 @@ Every Pi call - tutor RPC and illustrator JSON - reports exact usage. `diagram_h
 - `GET /api/diagram_job` returns the illustrator `usage` + `cache`, and completion logs `[pi] job … ready in …s | tokens input=… cacheRead=… cacheWrite=… output=… reasoning=… hit=…%`.
 - `GET /api/health` returns `cache` (legacy field names mapped over the current tenant's Pi calls) and `pi_cache` (full totals + `roles` + `cache_scope: "per-conversation"`); `GET /api/cache_stats` returns the mapped aggregate top-level plus `pi`/`roles`. Totals reset on server restart.
 
-**Cache scope:** provider session identity is per conversation (Command Code receives `ZIVO_CMD_SESSION_ID`; OpenCode Go receives Pi's per-session header). Tutor runs send a static `--system-prompt`; Pi sessions append history; illustrator runs use a fixed workspace/skill/brief. No effort switching by default.
+**Cache scope:** provider prompt caching is always on for AMR Link: Pi sends `prompt_cache_key` (from the stable `--session-id`) and `prompt_cache_retention: "24h"` because `PI_CACHE_RETENTION=long` is injected into every child. Tutor runs keep one session id per conversation; isolated roles and diagram runs use tenant-scoped `cache_session_id()` ids with fresh transcripts. Static system prompts stay fixed while dynamic learner context is appended to the tail user message.
 
 ### Measured live (2026-12-16, Pi-only, max thinking)
 
@@ -78,7 +78,7 @@ Provider-side cache TTL/eviction is outside our control: the first call after a 
 - `ZIVO_PI_THINKING` - illustrator thinking level; default `max` (quality first). Tutor effort defaults to `max` per turn; override via `REASONING_EFFORT` or request `reasoning_effort`.
 - `ZIVO_PI_TIMEOUT` - seconds per illustration; default `0` = no timeout. The illustrator brief has no token/time/tool-call budget and asks for gallery-worthy revision. Tutor turns have no timeout (Pi exits when done; no resident process).
 - `ZIVO_TUTOR_SESSION_TTL` - Pi tutor session file TTL; default `86400` s (24 h).
-- `ZIVO_PI_MODEL`, `ZIVO_PI_PROVIDER` - default `deepseek-v4.1-flash` on `opencode-go` (used by both tutor and illustrator).
+- `ZIVO_LLM_PROVIDER` / `ZIVO_LLM_MODEL` - always resolve to `amr-link` / `deepseek-v4.1-flash-eco-1214`; legacy provider env values are ignored. The API key comes from `AMR_LINK_API_KEY` (or `AMR_API_KEY` / `ZIVO_AMR_API_KEY`).
 
 ## Manual check
 

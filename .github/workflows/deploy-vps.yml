@@ -215,7 +215,7 @@ jobs:
           chmod 600 .env
           tmp="$(mktemp .env.XXXXXX)"
           chmod 600 "$tmp"
-          grep -v -E '^(AMR_LINK_API_KEY|ZIVO_LLM_PROVIDER|ZIVO_LLM_MODEL|ZIVO_CATALOG_AGENT|ZIVO_CATALOG_NEWS|ZIVO_CATALOG_REFILL_TARGET|ZIVO_CATALOG_REFILL_PER_TICK|ZIVO_CATALOG_REFILL_DAILY|ZIVO_CATALOG_REFILL_MAX_ACTIVE|ZIVO_CATALOG_REFILL_BATCH|ZIVO_CATALOG_WORDS_PER_MCQ|ZIVO_QUIZ_CONCURRENCY)=' .env > "$tmp" || true
+          grep -v -E '^(AMR_LINK_API_KEY|AMR_API_KEY|ZIVO_AMR_API_KEY|ZIVO_LLM_PROVIDER|ZIVO_LLM_MODEL|ZIVO_PI_PROVIDER|ZIVO_PI_MODEL|CMD_API_KEY|COMMANDCODE_API_KEY|ZIVO_CMD_API_KEY|OPENCODE_API_KEY|ZIVO_LLM_ENV_FILE|ZIVO_VERIFY_VERIFIER_.*|ZIVO_RECALL_(MODEL|PROVIDER|BASE_URL)|PI_CACHE_RETENTION|ZIVO_CATALOG_.*|ZIVO_QUIZ_CONCURRENCY|ZIVO_ANSWER_CACHE|ZIVO_PREGEN|ZIVO_PI_WARM)=' .env > "$tmp" || true
           printf 'AMR_LINK_API_KEY=%s\n' "$AMR_LINK_API_KEY" >> "$tmp"
           printf 'ZIVO_LLM_PROVIDER=%s\n' "$ZIVO_LLM_PROVIDER" >> "$tmp"
           printf 'ZIVO_LLM_MODEL=%s\n' "$ZIVO_LLM_MODEL" >> "$tmp"
@@ -302,7 +302,14 @@ jobs:
             docker exec "$c" curl -fsS --max-time 4 http://127.0.0.1:9101/readyz >/dev/null
             echo "$c metrics endpoints livez/readyz=200"
           done
-          docker exec zivo-app /app/.venv/bin/python -c 'import llm_models; sel=llm_models.active_selection(); assert sel["provider"] == "amr-link" and sel["model"] == "deepseek-v4.1-flash-eco-1214" and llm_models.provider_available("amr-link"), sel; print("llm provider verified:", sel["id"])'
+          for c in zivo-app zivo-worker-io zivo-worker-cpu zivo-scheduler; do
+            docker exec "$c" /app/.venv/bin/python -c 'import llm_models; sel=llm_models.active_selection(); assert sel["provider"] == "amr-link" and sel["model"] == "deepseek-v4.1-flash-eco-1214" and llm_models.provider_available("amr-link"), sel; print("llm provider verified:", sel["id"])' | sed "s/^/$c /"
+          done
+          for c in zivo-app zivo-worker-io; do
+            docker exec "$c" /app/.venv/bin/python -c 'import json, os, llm_models; data=json.load(open("/app/harness/agent/models.json")); assert set(data["providers"]) == {"amr-link"}, set(data["providers"]); compat=data["providers"]["amr-link"]["compat"]; assert compat.get("promptCacheKeyMode") == "enabled" and compat.get("supportsLongCacheRetention") is True; assert llm_models.provider_env("amr-link", "k") == {"AMR_LINK_API_KEY": "k", "PI_CACHE_RETENTION": "long"}; assert os.environ.get("ZIVO_ANSWER_CACHE") == "1" and os.environ.get("ZIVO_PREGEN") == "1"; assert not os.environ.get("CMD_API_KEY") and not os.environ.get("OPENCODE_API_KEY") and not os.environ.get("ZIVO_VERIFY_VERIFIER_MODEL") and not os.environ.get("ZIVO_RECALL_MODEL"); print("llm cache wiring verified")' | sed "s/^/$c /"
+          done
+          docker exec zivo-worker-io /app/.venv/bin/python -c 'import os; assert os.environ.get("ZIVO_PI_WARM") == "1"; print("worker-io warm pool verified")'
+          docker exec zivo-app /app/.venv/bin/python -c 'import json, llm_models; assert llm_models.active_selection()["provider"] == "amr-link"; print("legacy provider env purged: llm_options=%d" % len(llm_models.options()))'
           docker exec zivo-app /app/.venv/bin/python -c 'import catalog_news, eta, eta.handlers.io; assert "zivo.catalog.news_refresh" in eta.list_handlers(), sorted(eta.list_handlers()); print("current affairs news refresh wired: enabled=%s" % catalog_news.enabled())'
           docker exec zivo-app /app/.venv/bin/python -c 'import catalog_supply; t=(catalog_supply.target_pool_size(), catalog_supply.refill_per_tick(), catalog_supply.refill_daily_cap(), catalog_supply.max_active_tasks()); assert t == (12, 4, 360, 16), t; print("catalog supply tuning verified:", t)'
           curl -fsS --max-time 4 http://127.0.0.1:8790/api/live | grep -q '"live": true'

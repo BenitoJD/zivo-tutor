@@ -30,7 +30,7 @@ class WorkspaceSnapshotTests(unittest.TestCase):
         self.assertEqual(snap["sources"], [])
         self.assertIn("tts_available", snap["capabilities"])
         serialized = json.dumps(snap)
-        for secret_key in ("DEEPINFRA_API_KEY", "OPENCODE_API_KEY", "DATABASE_URL", "GOOGLE_CLIENT_SECRET"):
+        for secret_key in ("DEEPINFRA_API_KEY", "OPENCODE_API_KEY", "AMR_LINK_API_KEY", "DATABASE_URL", "GOOGLE_CLIENT_SECRET"):
             self.assertNotIn(secret_key, serialized)
 
     def test_signed_in_snapshot_reads_vocab_entries_and_review_counts(self):

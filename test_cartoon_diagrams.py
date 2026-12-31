@@ -155,7 +155,7 @@ class CartoonArtDirectionTests(unittest.TestCase):
                  mock.patch.object(dh, '_api_key', return_value='test-key'), \
                  mock.patch.object(dh, '_apply_provider_env'), \
                  mock.patch.object(dh, '_record_pi_usage'), \
-                 mock.patch.object(dh.llm_models, 'active_selection', return_value={'provider': 'commandcode', 'model': 'deepseek-v4.1-flash'}), \
+                 mock.patch.object(dh.llm_models, 'active_selection', return_value={'provider': 'amr-link', 'model': 'deepseek-v4.1-flash-eco-1214'}), \
                  mock.patch.object(dh.tenant, 'safe_child_env', return_value={}), \
                  mock.patch.object(dh.subprocess, 'Popen', return_value=FakeProc()) as popen:
                 res = dh._run_pi(tmp, timeout=5, style='cartoon')

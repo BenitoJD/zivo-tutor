@@ -42,6 +42,7 @@ class SecurityHardeningUnitTests(unittest.TestCase):
     def test_child_env_excludes_server_secrets(self):
         secrets = {
             'DEEPINFRA_API_KEY': 'speech-secret', 'CMD_API_KEY': 'cmd-secret',
+            'AMR_LINK_API_KEY': 'amr-secret', 'AMR_API_KEY': 'amr-alias-secret',
             'OPENCODE_API_KEY': 'oc-secret', 'ZIVO_DATABASE_URL': 'postgresql://u:pw@db/zivo',
             'POSTGRES_PASSWORD': 'pg-secret', 'GOOGLE_OAUTH_CLIENT_SECRET': 'oauth-secret',
             'ZIVO_SESSION_SECRET': 'session-secret', 'ZIVO_AUTH_OWNER_FILE': '/data/auth_owner.json',
@@ -49,7 +50,8 @@ class SecurityHardeningUnitTests(unittest.TestCase):
         }
         with mock.patch.dict(os.environ, secrets, clear=False):
             env = tenant.safe_child_env()
-        for key in ('DEEPINFRA_API_KEY', 'CMD_API_KEY', 'OPENCODE_API_KEY', 'ZIVO_DATABASE_URL',
+        for key in ('DEEPINFRA_API_KEY', 'CMD_API_KEY', 'AMR_LINK_API_KEY', 'AMR_API_KEY',
+                    'OPENCODE_API_KEY', 'ZIVO_DATABASE_URL',
                     'POSTGRES_PASSWORD', 'GOOGLE_OAUTH_CLIENT_SECRET', 'ZIVO_SESSION_SECRET',
                     'ZIVO_AUTH_OWNER_FILE'):
             self.assertNotIn(key, env)
@@ -69,9 +71,11 @@ class SecurityHardeningUnitTests(unittest.TestCase):
         self.assertNotIn('x-opencode-session', raw)
         self.assertNotIn('zivo-pi-cache', raw)
         data = json.loads(raw)
-        self.assertIn('opencode-go', data['providers'])
-        self.assertEqual(data['providers']['opencode-go'].get('headers') or {}, {})
-        self.assertIn('CommandCode-Session-Id', data['providers']['command-code']['headers'])
+        self.assertEqual(set(data['providers'].keys()), {'amr-link'})
+        self.assertEqual(data['providers']['amr-link'].get('headers') or {}, {})
+        self.assertEqual(data['providers']['amr-link']['baseUrl'], 'https://amr-link.open-design.ai/v1')
+        self.assertEqual(data['providers']['amr-link']['compat']['promptCacheKeyMode'], 'enabled')
+        self.assertTrue(data['providers']['amr-link']['compat']['supportsLongCacheRetention'])
 
     def test_offline_shell_is_removed_and_legacy_cache_is_cleared(self):
         root = Path(__file__).resolve().parent
@@ -104,11 +108,11 @@ class SecurityHardeningUnitTests(unittest.TestCase):
         other_sid = _run_as('u_warm_b', lambda: tutor_harness.pi_session_id('busy-chat'))
         now = time.time()
         w_busy = {'proc': Proc(), 'busy': True, 'last_used': now - 1, 'memory_spool': None,
-                  'provider': 'command-code', 'model': 'm1', 'schema': 'u_warm_a'}
+                  'provider': 'amr-link', 'model': 'deepseek-v4.1-flash-eco-1214', 'schema': 'u_warm_a'}
         w_idle = {'proc': Proc(), 'busy': False, 'last_used': now - 10, 'memory_spool': None,
-                  'provider': 'command-code', 'model': 'm1', 'schema': 'u_warm_a'}
+                  'provider': 'amr-link', 'model': 'deepseek-v4.1-flash-eco-1214', 'schema': 'u_warm_a'}
         w_other = {'proc': Proc(), 'busy': False, 'last_used': now - 5, 'memory_spool': None,
-                   'provider': 'command-code', 'model': 'm1', 'schema': 'u_warm_b'}
+                   'provider': 'amr-link', 'model': 'deepseek-v4.1-flash-eco-1214', 'schema': 'u_warm_b'}
         cleaned = []
         prev_pool = dict(tutor_harness._WARM_POOL)
         prev_max = tutor_harness.WARM_MAX
@@ -573,7 +577,7 @@ class TenantHardeningDBTests(unittest.TestCase):
         _run_as(sb, llm_models.invalidate)
         sel_a = _run_as(sa, llm_models.active_selection)
         sel_b = _run_as(sb, llm_models.active_selection)
-        self.assertEqual((sel_a['provider'], sel_a['model']), ('command-code', 'deepseek/deepseek-v4.1-flash'))
+        self.assertEqual((sel_a['provider'], sel_a['model']), ('amr-link', 'deepseek-v4.1-flash-eco-1214'))
         default_b = _run_as(sb, llm_models.default_selection)
         self.assertEqual((sel_b['provider'], sel_b['model']), (default_b['provider'], default_b['model']))
         # A loader error must not cache the default for the tenant permanently.
@@ -582,7 +586,7 @@ class TenantHardeningDBTests(unittest.TestCase):
             failed = _run_as(sa, llm_models.active_selection)
         self.assertEqual(failed['provider'], default_b['provider'])
         reloaded = _run_as(sa, llm_models.active_selection)
-        self.assertEqual((reloaded['provider'], reloaded['model']), ('command-code', 'deepseek/deepseek-v4.1-flash'))
+        self.assertEqual((reloaded['provider'], reloaded['model']), ('amr-link', 'deepseek-v4.1-flash-eco-1214'))
 
     def test_asr_quota_counter_per_tenant(self):
         sa, sb = self.schemas

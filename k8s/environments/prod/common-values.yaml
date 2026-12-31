@@ -27,6 +27,9 @@ env:
   # Chat turns execute on zivo-worker-io; keep hint pre-generation + answer cache on there.
   ZIVO_PREGEN: "1"
   ZIVO_ANSWER_CACHE: "1"
+  # Every LLM call uses Open Design / AMR Link DeepSeek Flash Eco.
+  ZIVO_LLM_PROVIDER: "amr-link"
+  ZIVO_LLM_MODEL: "deepseek-v4.1-flash-eco-1214"
   # Scheduled blog publishing (zivo.blog.publish on eta-io; enabled in scheduler-values.yaml)
   ZIVO_BLOG_GIT_REPO: "https://github.com/BenitoJD/zivo-tutor.git"
   ZIVO_BLOG_GIT_BRANCH: "main"

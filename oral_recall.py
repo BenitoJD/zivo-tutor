@@ -502,11 +502,13 @@ def _resolve_pi_runner(runner: Optional[Callable[..., Any]], force_real: bool = 
     if os.environ.get("ZIVO_RECALL_MODEL", "").strip():
         def _http_recall_runner(prompt: str, thinking: Any = None, timeout: Any = 45.0, cancel_event: Any = None):
             import llm_runtime
+            import llm_models
+            sel = llm_models.active_selection()
             spec = llm_runtime.ModelSpec(
-                provider=os.environ.get("ZIVO_RECALL_PROVIDER", "openai").strip() or "openai",
-                model=os.environ.get("ZIVO_RECALL_MODEL", "").strip(),
+                provider=sel["provider"],
+                model=sel["model"],
                 api_style="openai_compat",
-                base_url=os.environ.get("ZIVO_RECALL_BASE_URL", "").strip(),
+                base_url="",
             )
             rt = llm_runtime.ModelRouter(chains={"oral_recall": [spec]})
             res = llm_runtime.run_json_role(

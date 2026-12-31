@@ -1,49 +1,6 @@
 {
   "$schema": "https://pi.dev/schemas/models.schema.json",
   "providers": {
-    "opencode-go": {
-      "headers": {}
-    },
-    "command-code": {
-      "name": "Command Code",
-      "baseUrl": "https://api.commandcode.ai/provider/v1",
-      "api": "openai-completions",
-      "apiKey": "$CMD_API_KEY",
-      "headers": {
-        "CommandCode-Session-Id": "$ZIVO_CMD_SESSION_ID"
-      },
-      "compat": {
-        "sendSessionAffinityHeaders": true,
-        "promptCacheKeyMode": "enabled",
-        "supportsLongCacheRetention": true,
-        "supportsReasoningEffort": true,
-        "thinkingFormat": "openai"
-      },
-      "models": [
-        {
-          "id": "deepseek/deepseek-v4.1-flash",
-          "name": "DeepSeek V4.1 Flash (Command Code)",
-          "reasoning": true,
-          "input": ["text"],
-          "contextWindow": 1000000,
-          "maxTokens": 16384,
-          "cost": {
-            "input": 0.15,
-            "output": 0.6,
-            "cacheRead": 0.003,
-            "cacheWrite": 0
-          },
-          "thinkingLevelMap": {
-            "minimal": "off",
-            "low": "low",
-            "medium": "medium",
-            "high": "high",
-            "xhigh": "high",
-            "max": "high"
-          }
-        }
-      ]
-    },
     "amr-link": {
       "name": "AMR Link",
       "baseUrl": "https://amr-link.open-design.ai/v1",
@@ -61,7 +18,9 @@
           "id": "deepseek-v4.1-flash-eco-1214",
           "name": "DeepSeek V4.1 Flash Eco 1214 (AMR Link)",
           "reasoning": true,
-          "input": ["text"],
+          "input": [
+            "text"
+          ],
           "contextWindow": 1000000,
           "maxTokens": 16384,
           "cost": {

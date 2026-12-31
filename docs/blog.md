@@ -234,8 +234,8 @@ Environment variables:
 | `ZIVO_BLOG_IMAGE_PROVIDER` | `internet` | `internet` (Openverse then Wikimedia), `openverse`, `wikimedia` or `none` |
 | `ZIVO_BLOG_IMAGE_LICENSES` | `cc0,pdm` | Openverse licence codes to accept |
 | `ZIVO_BLOG_IMAGE_MAX_BYTES` | `8000000` | Per-image download cap |
-| `ZIVO_LLM_PROVIDER` / `ZIVO_LLM_MODEL` | OpenCode Go / `deepseek-v4.1-flash` | Standard Zivo LLM selection used by Pi; `command-code` with `deepseek/deepseek-v4.1-flash` is also valid |
-| `OPENCODE_API_KEY` or `CMD_API_KEY` | unset | Provider credential read by `llm_models.provider_env()` (the local OpenCode auth file also works) |
+| `ZIVO_LLM_PROVIDER` / `ZIVO_LLM_MODEL` | `amr-link` / `deepseek-v4.1-flash-eco-1214` | AMR Link DeepSeek V4.1 Flash Eco; all LLM calls resolve to this model |
+| `AMR_LINK_API_KEY` | unset | AMR Link credential read by `llm_models.provider_env()` (`AMR_API_KEY` / `ZIVO_AMR_API_KEY` aliases also work) |
 
 The agent uses `tutor_harness.run_blog_writer()`, which checks `pi_blog_available()` (Pi binary, the written `blog_system.md` prompt and a provider key) and runs Pi with `--no-builtin-tools --no-skills --no-mcp --no-extensions --offline`. Research is done separately by `web_research.py`, so Pi never needs a browser tool during the blog turn.
 
@@ -245,7 +245,7 @@ The agent uses `tutor_harness.run_blog_writer()`, which checks `pi_blog_availabl
 
 Repository secrets to add under **Settings -> Secrets and variables -> Actions**:
 
-- `OPENCODE_API_KEY` (OpenCode Go plan) **or** `CMD_API_KEY` (Command Code plan) - required for real runs. If only `CMD_API_KEY` is set, the workflow sets `ZIVO_LLM_PROVIDER=command-code` and `ZIVO_LLM_MODEL=deepseek/deepseek-v4.1-flash` automatically.
+- `AMR_LINK_API_KEY` - required for real runs (aliases `AMR_API_KEY` / `ZIVO_AMR_API_KEY`). Every LLM call uses AMR Link `amr-link` / `deepseek-v4.1-flash-eco-1214`.
 - `BLOG_PUSH_TOKEN` (optional, recommended) - a fine-grained personal access token with `contents: write` on this repository. Commits pushed with the default `GITHUB_TOKEN` do not trigger other workflows because of GitHub's recursion guard, so without this token the blog commit lands on `main` but the normal `ci-cd.yml` deploy does not run until the next push. With `BLOG_PUSH_TOKEN`, the blog commit triggers the normal CI/CD deploy.
 
 Manual run options: choose `auto`, `morning` or `evening`; set `count` 2-10 to publish a batch of fresh posts; fill `topic` with any learning or education technology subject (overrides the backlog and uses a manual `:topic:` slot key); tick `open_discovery` to let the planner choose a timely topic from live learning and edtech research; tick `force` to ignore slot dedupe; tick `mock` for a draft-only dry run with no network, LLM key or commit. `concurrency` keeps only one blog run in flight.

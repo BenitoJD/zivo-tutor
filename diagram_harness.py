@@ -375,8 +375,8 @@ def _diagram_cache_put(key: str, svg: str) -> None:
         pass
 
 # Pi prompt-cache scope: provider session identity is derived per conversation by Pi
-# (Command Code receives ZIVO_CMD_SESSION_ID; OpenCode Go receives the per-session
-# x-opencode-session header from Pi itself). The stable working directory + constant
+# (AMR Link receives the per-request prompt_cache_key derived from this id; the
+# stable working directory + constant
 # prompt still allow prefix reuse without sharing one routing session across tenants.
 PI_CACHE_SCOPE = 'per-conversation'
 PI_STATS_LOCK = threading.Lock()
@@ -508,7 +508,6 @@ def _api_key(provider: Optional[str] = None) -> str:
 def _apply_provider_env(env: Dict[str, str], provider: str, session_id: str) -> None:
     env.update(llm_models.provider_env(provider, _api_key(provider)))
     env["PI_OFFLINE"] = "1"
-    env["ZIVO_CMD_SESSION_ID"] = str(session_id or "")[:256]
 
 
 def _style_paths(style: str = "clean"):
