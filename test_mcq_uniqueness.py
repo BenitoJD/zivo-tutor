@@ -222,6 +222,31 @@ class UniquenessGateTests(unittest.TestCase):
             res = mu.filter_candidates([second], existing_items=[first])
             self.assertEqual(len(res["accepted"]), 1, (q1, q2, res["rejected"]))
 
+    def test_generic_instruction_stems_with_different_options_are_distinct(self):
+        stem = ("Sentences of a paragraph are given below in jumbled order. Arrange the "
+                "sentences in the correct order to form a meaningful and coherent paragraph.")
+        first = _item(stem, [
+            "As cost of raw materials cannot be reduced, exporters try to cut labour costs.",
+            "Large MNCs in the garment industry in Europe order from Indian exporters.",
+            "These large MNCs look for the cheapest goods in order to maximise profits.",
+            "They therefore place orders with Indian exporters who can deliver cheaply.",
+        ], answer=0, quote="")
+        second = _item(stem, [
+            "It consists of a terracotta army of about 8000 life-sized men and horses.",
+            "Each of the horses and men is individually sculpted from terracotta clay.",
+            "Shi Huangdi was the founder of the Qin Dynasty and first ruler of China.",
+            "The army was buried with the emperor to protect him in the afterlife.",
+        ], answer=0, quote="")
+        res = mu.filter_candidates([second], existing_items=[first])
+        self.assertEqual(len(res["accepted"]), 1, res["rejected"])
+        audit = mu.audit_items([first, second])
+        self.assertEqual(audit["duplicate_pairs"], 0, audit["findings"])
+        # Same generic stem and same options is still a duplicate.
+        third = _item(stem, list(reversed(first["options"])), answer=3, quote="")
+        res2 = mu.filter_candidates([third], existing_items=[first])
+        self.assertEqual(res2["accepted"], [])
+        self.assertEqual(res2["rejected"][0]["primary_reason"], "exact_duplicate")
+
     def test_different_topic_fact_is_allowed(self):
         calvin = _item(
             "Where does the Calvin cycle build glucose?",

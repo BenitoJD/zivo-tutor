@@ -127,11 +127,27 @@ _INTENT_RULES: Tuple[Tuple[str, re.Pattern], ...] = (
 )
 
 
+_GENERIC_STEM_PATTERNS: Tuple[re.Pattern, ...] = (
+    re.compile(r"\b(?:arrange|rearrange|reorder|jumbled|scrambled)\b.*\b(?:sentences?|paragraph|parts?)\b"),
+    re.compile(r"\bsentences?\b.*\b(?:jumbled|correct order|meaningful|coherent)\b"),
+    re.compile(r"\bmatch\b.*\b(?:list|column)\b"),
+    re.compile(r"\b(?:consider|given|read) the following (?:statements?|information|passage)\b"),
+)
+
+
 def normalize_text(value: Any) -> str:
     s = unicodedata.normalize("NFKC", str(value if value is not None else "")).translate(_QUOTE_TRANSLATE)
     s = s.lower()
     s = re.sub(r"[^\w\s]+", " ", s, flags=re.UNICODE)
     return re.sub(r"\s+", " ", s).strip()
+
+
+def is_generic_stem(question: Any) -> bool:
+    """True for shared instruction stems whose real content lives in the options."""
+    norm = normalize_text(question)
+    if not norm:
+        return False
+    return any(pattern.search(norm) for pattern in _GENERIC_STEM_PATTERNS)
 
 
 def _is_cjk(ch: str) -> bool:
@@ -344,6 +360,7 @@ def build_dna(item: Dict[str, Any]) -> Dict[str, Any]:
     return {
         "fingerprint": fingerprint,
         "question_key": question_key,
+        "generic_stem": is_generic_stem(question),
         "question_norm": q_norm[:600],
         "question_tokens": q_tokens,
         "focus_tokens": focus_tokens,
@@ -461,8 +478,11 @@ def compare_dna(a: Dict[str, Any], b: Dict[str, Any], *, config: Optional[Dict[s
         cfg.update(config)
     if not isinstance(a, dict) or not isinstance(b, dict):
         return None
+    same_options_key = bool(a.get("options_key") and a.get("options_key") == b.get("options_key"))
+    generic_shared = bool(a.get("generic_stem") and b.get("generic_stem"))
     if a.get("fingerprint") == b.get("fingerprint") or (
         a.get("question_key") and a.get("question_key") == b.get("question_key")
+        and (not generic_shared or same_options_key)
     ):
         return {"reason": "exact_duplicate", "score": 1.0,
                 "fact_match": _fact_identity_matches(a, b, config=cfg)}
@@ -473,8 +493,9 @@ def compare_dna(a: Dict[str, Any], b: Dict[str, Any], *, config: Optional[Dict[s
     char_sim = _jaccard(a.get("question_grams") or set(), b.get("question_grams") or set())
     fixed_both = (a.get("question_format") in _FIXED_OPTION_FORMATS
                   and b.get("question_format") in _FIXED_OPTION_FORMATS)
-    same_options_key = bool(a.get("options_key") and a.get("options_key") == b.get("options_key"))
     opts_sim = _jaccard(a.get("option_tokens") or set(), b.get("option_tokens") or set())
+    if generic_shared and not same_options_key and opts_sim < float(cfg["options_threshold"]):
+        return None
     fact_match, fact_sim = _fact_match(a, b, cfg)
 
     ans_related = _answers_related(a, b, cfg)
@@ -888,13 +909,16 @@ def catalog_uniqueness_report(limit: int = 5000) -> Dict[str, Any]:
         with history_db._raw_connect("public") as conn:
             rows = conn.execute(
                 "SELECT id, topic_id, fingerprint, format, stem, options, answer_idx, source_ref, "
-                "cognitive, difficulty, status, payload FROM catalog.items ORDER BY id DESC LIMIT %s",
+                "cognitive, difficulty, status, payload FROM catalog.items "
+                "WHERE status = 'approved' ORDER BY id DESC LIMIT %s",
                 (lim,),
             ).fetchall()
             items = [dict(r) for r in rows]
-            total = int(conn.execute("SELECT count(*) AS c FROM catalog.items").fetchone()["c"] or 0)
+            total = int(conn.execute(
+                "SELECT count(*) AS c FROM catalog.items WHERE status = 'approved'"
+            ).fetchone()["c"] or 0)
             tagged = int(conn.execute(
-                "SELECT count(*) AS c FROM catalog.items WHERE payload ? 'uniqueness'"
+                "SELECT count(*) AS c FROM catalog.items WHERE status = 'approved' AND payload ? 'uniqueness'"
             ).fetchone()["c"] or 0)
             task_rows = conn.execute(
                 "SELECT id, status, updated_at, result->'uniqueness' AS uniqueness "

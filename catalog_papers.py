@@ -51,6 +51,7 @@ import exam_directory
 import flags
 import history_db
 import mcq_standalone
+import mcq_uniqueness
 import quiz_packs
 
 KIND_REFRESH = "papers_refresh"
@@ -1427,6 +1428,18 @@ def _publish_paper_items(conn: Any, paper: Dict[str, Any], questions: List[Dict[
     exam_title = str(paper.get("exam_title") or "") or exam.get("title") or exam_slug
     exam_category = str(paper.get("exam_category") or "") or exam.get("category") or ""
     catalog = _load_topic_catalog(conn)
+    conn.execute(
+        "SELECT pg_advisory_xact_lock(hashtext(%s))",
+        ("catalog_mcq_uniqueness",),
+    )
+    existing_catalog = mcq_uniqueness.catalog_items_for_uniqueness(conn)
+    unique_dna = [mcq_uniqueness.build_dna(item) for item in existing_catalog]
+    unique_records = [{
+        "item_id": item.get("id"),
+        "topic_id": item.get("topic_id"),
+        "question": str(item.get("stem") or item.get("question") or ""),
+    } for item in existing_catalog]
+    uniqueness_cfg = mcq_uniqueness.config_from_env()
     inserted = 0
     duplicates = 0
     skipped = 0
@@ -1483,6 +1496,20 @@ def _publish_paper_items(conn: Any, paper: Dict[str, Any], questions: List[Dict[
             "source_site": source_site,
             "answer_key_url": answer_key_url,
         }
+        probe = {
+            "question": stem,
+            "options": options,
+            "answer": idx,
+            "question_format": "single_best",
+            "source_ref": source_ref,
+        }
+        dna = mcq_uniqueness.build_dna(probe)
+        decision = mcq_uniqueness.evaluate_candidate(
+            dna, unique_dna, config=uniqueness_cfg, existing_records=unique_records,
+        )
+        if not decision.get("unique"):
+            duplicates += 1
+            continue
         payload = {
             "previous_year": {
                 "exam_slug": exam_slug,
@@ -1496,6 +1523,9 @@ def _publish_paper_items(conn: Any, paper: Dict[str, Any], questions: List[Dict[
                 "source_site": source_site,
             },
         }
+        annotated = mcq_uniqueness.annotate_item(probe, dna, decision)
+        if annotated.get("uniqueness"):
+            payload["uniqueness"] = annotated["uniqueness"]
         row = conn.execute(
             "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer_idx, explanation, "
             "payload, source_ref, difficulty, cognitive, status, quality) "
@@ -1508,6 +1538,12 @@ def _publish_paper_items(conn: Any, paper: Dict[str, Any], questions: List[Dict[
         ).fetchone()
         if row:
             inserted += 1
+            unique_dna.append(dna)
+            unique_records.append({
+                "item_id": int(row["id"]),
+                "topic_id": int(topic["id"]),
+                "question": stem,
+            })
         else:
             duplicates += 1
     item_count = int(conn.execute(
