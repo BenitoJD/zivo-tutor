@@ -36,7 +36,7 @@ jobs:
           echo "--- env"
           grep -E '^ZIVO_CATALOG_(QUALITY|REVIEW)' .env || true
           echo "--- quality diag"
-          docker exec zivo-app /app/.venv/bin/python - <<'PY'
+          docker exec -i zivo-app /app/.venv/bin/python - <<'PY'
           import json
           import catalog_quality as q, catalog_supply, history_db, mcq_standalone as ms
           conn=history_db._raw_connect("public")
