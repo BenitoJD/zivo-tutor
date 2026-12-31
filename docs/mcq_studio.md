@@ -218,16 +218,17 @@ count, latest source date, freshness and the last refresh task status. Knobs:
 
 ### Software engineering and placement curriculum
 
-The software engineering track (`software-engineering`) spans 15 subjects and
-52 topics after seeding: programming language fundamentals (Java, C#, JavaScript
+The software engineering track (`software-engineering`) spans 12 subjects and
+40 topics after seeding: programming language fundamentals (Java, C#, JavaScript
 and TypeScript, Python, OOP and design patterns), web and full-stack development
 (Angular, React, Node.js, Java Spring Boot full stack, .NET ASP.NET Core full
 stack, REST APIs and microservices), SQL and DBMS theory, DSA topics, DevOps and
 cloud, operating systems and networks, SDLC, testing and automation, security,
-system design, data/AI basics, mobile development, quantitative aptitude,
-logical reasoning, verbal ability and company interview questions (TCS NQT,
-Infosys, Wipro, Accenture, Cognizant, Capgemini, HCLTech, Tech Mahindra, Zoho,
-Amazon, Microsoft and Google fresher patterns). Each topic ships with curated study notes in
+system design, data/AI basics, mobile development and company interview questions
+(TCS NQT, Infosys, Wipro, Accenture, Cognizant, Capgemini, HCLTech, Tech Mahindra,
+Zoho, Amazon, Microsoft and Google fresher patterns). Quantitative aptitude,
+logical reasoning and verbal ability stay as standalone subjects outside this
+track. Each topic ships with curated study notes in
 `catalog_sources.json`, so the coverage planner immediately treats it as cookable
 and fills it through the normal grounded refill pipeline. The `company-interview-questions`
 topic has three source documents with 64 coverage points plus 22 curated seed MCQs.

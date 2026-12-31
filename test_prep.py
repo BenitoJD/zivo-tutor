@@ -229,6 +229,22 @@ class PrepEndToEndTests(unittest.TestCase):
         for exam in home["exams"]:
             self.assertTrue(exam["subjects"], exam["slug"])
             self.assertEqual(exam["item_count"], sum(s["item_count"] for s in exam["subjects"]), exam["slug"])
+        sw_exam = next(e for e in home["exams"] if e["slug"] == "software-engineering")
+        sw_subjects = {s["slug"] for s in sw_exam["subjects"]}
+        for soft in ("programming", "web-development", "sql", "data-structures", "devops",
+                     "computer-fundamentals", "software-testing", "cybersecurity", "system-design",
+                     "data-ai", "mobile-development", "company-interview"):
+            self.assertIn(soft, sw_subjects)
+        for unrelated in ("mathematics", "reasoning", "verbal-ability"):
+            self.assertNotIn(unrelated, sw_subjects)
+        code, sw_detail = self._get("/api/prep/exams/software-engineering")
+        self.assertEqual(code, 200)
+        sw_topic_slugs = {t["slug"] for s in sw_detail["exam"]["subjects"] for t in s["topics"]}
+        self.assertIn("python-fundamentals", sw_topic_slugs)
+        self.assertIn("react", sw_topic_slugs)
+        for unrelated_topic in ("percentages", "ratio-proportion-averages", "grammar-usage",
+                                "number-series", "logical-reasoning-puzzles", "verbal-reasoning"):
+            self.assertNotIn(unrelated_topic, sw_topic_slugs)
 
         code, search = self._get("/api/prep/search?q=fundamental", "/api/prep/search")
         self.assertEqual(code, 200)
