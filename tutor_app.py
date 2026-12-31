@@ -30,8 +30,10 @@ from tutor_harness import (run_tutor_turn, set_system_prompt, pi_tutor_available
                            run_audiobook_cleaner,
                            set_learning_coach_system_prompt, run_learning_coach,
                            set_mnemonic_system_prompt, pi_mnemonic_available, run_mnemonic_weaver,
-                           set_mcq_studio_system_prompt)
+                           set_mcq_studio_system_prompt, set_mcq_repair_system_prompt,
+                           set_mcq_review_system_prompt)
 from doc_retrieval import build_document_context as build_doc_context, DEFAULT_CONTEXT_BUDGET as DOC_CONTEXT_BUDGET
+import catalog_repair
 import history_db
 import writing_coach
 import remediation
@@ -370,6 +372,8 @@ set_diagrams_system_prompt(diagrams_studio.SYSTEM)
 set_audiobook_system_prompt(audiobooks.SYSTEM)
 set_audiobook_cleanup_system_prompt(audiobooks.CLEANUP_SYSTEM)
 set_mcq_studio_system_prompt(mcq_studio.MCQ_STUDIO_SYSTEM)
+set_mcq_repair_system_prompt(catalog_repair.MCQ_REPAIR_SYSTEM)
+set_mcq_review_system_prompt(mcq_studio.MCQ_REVIEW_SYSTEM)
 sessions = {}
 SESS_LOCK = threading.Lock()
 

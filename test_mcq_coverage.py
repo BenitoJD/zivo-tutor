@@ -60,7 +60,14 @@ def _point_reply(prompt, *, formats=None, option_count=4, variant="v1"):
         if variant != "v1":
             digest = hashlib.sha256(("%s:%s" % (variant, text)).encode("utf-8")).hexdigest()[:24]
             tok1, tok2, tok3 = digest[:8], digest[8:16], digest[16:24]
-            question = "Which option is accurate for claim %s %s %s?" % (tok1, tok2, tok3)
+            if chosen_fmt == "case_passage":
+                question = (
+                    "A student reads the following case summary: %s The student must choose the "
+                    "conclusion that matches the case. Which option is accurate for claim %s %s %s?"
+                    % (text, tok1, tok2, tok3)
+                )
+            else:
+                question = "Which option is accurate for claim %s %s %s?" % (tok1, tok2, tok3)
             options = [text, "Claim one for %s" % tok1, "Claim two for %s" % tok2,
                        "Claim three for %s" % tok3]
             answer = 0

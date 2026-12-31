@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-os.environ["ZIVO_DATABASE_URL"] = "postgresql:///zivo_tutor_test"
+os.environ.setdefault("ZIVO_DATABASE_URL", "postgresql:///zivo_tutor_test")
 
 import feature_routes
 import feature_study_chat
@@ -97,30 +97,31 @@ class StudyHarnessTests(unittest.TestCase):
 class StudyChatPureTests(unittest.TestCase):
     def test_deterministic_fallbacks_are_valid_and_dash_free(self):
         reply = "Ice \u2014 solid water \u2013 floats because it is less dense. Heat \u2014 energy \u2013 melts ice."
-        questions, fb = study_chat.next_questions(reply, "Why does ice float?", count=3)
-        self.assertTrue(fb)
-        self.assertEqual(len(questions), 3)
-        self.assertEqual(len(set(q.casefold() for q in questions)), 3)
-        for q in questions:
-            self.assertIn("?", q)
-            self.assertTrue(no_long_dashes(q))
+        with mock.patch.object(study_chat, "_pi_complete", return_value=None):
+            questions, fb = study_chat.next_questions(reply, "Why does ice float?", count=3)
+            self.assertTrue(fb)
+            self.assertEqual(len(questions), 3)
+            self.assertEqual(len(set(q.casefold() for q in questions)), 3)
+            for q in questions:
+                self.assertIn("?", q)
+                self.assertTrue(no_long_dashes(q))
 
-        quiz, fbq = study_chat.quick_check(reply, "Why does ice float?")
-        self.assertTrue(fbq)
-        self.assertEqual(len(quiz["options"]), 4)
-        self.assertEqual(len(set(o.casefold() for o in quiz["options"])), 4)
-        self.assertIn(quiz["answer"], range(4))
-        self.assertTrue(quiz["question"] and quiz["explanation"])
-        self.assertTrue(no_long_dashes(json.dumps(quiz)))
+            quiz, fbq = study_chat.quick_check(reply, "Why does ice float?")
+            self.assertTrue(fbq)
+            self.assertEqual(len(quiz["options"]), 4)
+            self.assertEqual(len(set(o.casefold() for o in quiz["options"])), 4)
+            self.assertIn(quiz["answer"], range(4))
+            self.assertTrue(quiz["question"] and quiz["explanation"])
+            self.assertTrue(no_long_dashes(json.dumps(quiz)))
 
-        deck, fbf = study_chat.flashcards(reply, "Why does ice float?", count=4)
-        self.assertTrue(fbf)
-        self.assertGreaterEqual(len(deck["cards"]), 2)
-        self.assertLessEqual(len(deck["cards"]), 8)
-        self.assertTrue(deck["title"] and deck["topic"])
-        for card in deck["cards"]:
-            self.assertTrue(card["front"] and card["back"])
-        self.assertTrue(no_long_dashes(json.dumps(deck)))
+            deck, fbf = study_chat.flashcards(reply, "Why does ice float?", count=4)
+            self.assertTrue(fbf)
+            self.assertGreaterEqual(len(deck["cards"]), 2)
+            self.assertLessEqual(len(deck["cards"]), 8)
+            self.assertTrue(deck["title"] and deck["topic"])
+            for card in deck["cards"]:
+                self.assertTrue(card["front"] and card["back"])
+            self.assertTrue(no_long_dashes(json.dumps(deck)))
 
     def test_short_reply_still_returns_useful_amounts(self):
         questions, _ = study_chat.next_questions("Water boils at 100 C.", "", count=5)
@@ -173,12 +174,12 @@ class StudyChatPureTests(unittest.TestCase):
 class StudyDbBase(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        os.environ["ZIVO_DATABASE_URL"] = "postgresql:///zivo_tutor_test"
+        os.environ.setdefault("ZIVO_DATABASE_URL", "postgresql:///zivo_tutor_test")
         tenant.activate("public", None)
         history_db.init_db()
 
     def setUp(self):
-        os.environ["ZIVO_DATABASE_URL"] = "postgresql:///zivo_tutor_test"
+        os.environ.setdefault("ZIVO_DATABASE_URL", "postgresql:///zivo_tutor_test")
         tenant.activate("public", None)
         with history_db._connect() as conn:
             conn.execute("TRUNCATE TABLE chat_sessions, review_items, review_attempts RESTART IDENTITY CASCADE")

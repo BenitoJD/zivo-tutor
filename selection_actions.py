@@ -79,7 +79,7 @@ SYSTEM = (
     "- define: define the selected term or short phrase as it is used in this context, then give one short example sentence. At most 70 words.\n"
     "- translate: translate the selected excerpt into the requested target language. Keep the original meaning, tone and technical terms accurate. Output only the translation in text.\n"
     "- flashcards: create 2 to 4 distinct flashcards grounded in the excerpt. Each front asks one specific recall question; each back answers it in 240 characters or fewer. Do not make trivia or duplicate cards.\n"
-    "- quiz: create exactly one quick-check multiple-choice question that checks the main idea of the highlighted excerpt. Give exactly four short, plausible options, set answer to the zero-based index of the correct option (0 to 3), and explain in 1 to 3 sentences why the correct answer is right and why the most tempting wrong option is wrong. Build wrong options from real misconceptions, not jokes.\n"
+    "- quiz: create exactly one quick-check multiple-choice question that checks the main idea of the highlighted excerpt. Give exactly four short, plausible options, set answer to the zero-based index of the correct option (0 to 3), and explain in 1 to 3 sentences why the correct answer is right and why the most tempting wrong option is wrong. Build wrong options from real misconceptions, not jokes. The question and explanation must be complete and self-contained: never write according to the excerpt, the passage says, the text states or any reference to a source, excerpt, passage or document; state the tested fact directly.\n"
     "\n"
     "Style and safety:\n"
     "- Plain text only inside JSON strings: no markdown, bullets, headings, code fences, backticks, HTML or links.\n"

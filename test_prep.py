@@ -677,7 +677,7 @@ class PrepEndToEndTests(unittest.TestCase):
                 "answer": 1,
                 "explanation": (
                     "The second choice matches the stated fact and is correct because it follows the rule "
-                    "given in the source. The other choices are incorrect distractors that contradict "
+                    "established in this topic. The other choices are incorrect distractors that contradict "
                     "the same fact."
                 ),
             },

@@ -439,10 +439,10 @@ class CatalogNewsTests(unittest.TestCase):
                 text = text.strip()
                 items.append({
                     "point_id": pid,
-                    "question": "Which option states the source point: %s" % text,
+                    "question": "Which option restates this fact: %s" % text,
                     "options": [text, "A different unsupported claim.", "Another unrelated claim.", "A made-up detail."],
                     "answer": 0,
-                    "explanation": "The article states this point directly; the other options are not supported and are incorrect.",
+                    "explanation": "The stated fact is correct; the other options are unsupported and incorrect.",
                     "topic": "Daily Current Affairs",
                     "difficulty": diff,
                     "question_format": "single_best",

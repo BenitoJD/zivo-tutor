@@ -66,7 +66,7 @@ def _item_from_row(row: Any) -> Dict[str, Any]:
     payload = _json_value(data.get("payload"), {})
     source_ref = _json_value(data.get("source_ref"), {})
     stem = str(data.get("stem") or "")
-    slug = mcq_public.slug_for_item(stem, options)
+    slug = mcq_public.public_slug_for_row(data, stem=stem, options=options)
     if not slug:
         slug = mcq_public.fallback_slug(stem, options)
     try:
@@ -80,6 +80,7 @@ def _item_from_row(row: Any) -> Dict[str, Any]:
         "id": int(data.get("id") or 0),
         "topic_id": int(data.get("topic_id") or 0),
         "slug": slug,
+        "stored_slug": str((payload.get("public_slug") if isinstance(payload, dict) else "") or ""),
         "path": mcq_public.question_url(slug),
         "cover_path": mcq_public.question_url(slug) + "cover.svg",
         "topic_slug": str(data.get("topic_slug") or ""),
@@ -150,6 +151,9 @@ def _catalog_from_items(items: List[Dict[str, Any]]) -> Dict[str, Any]:
 
 def _slug_matches(item: Dict[str, Any], slug: str) -> bool:
     if item.get("slug") == slug:
+        return True
+    stored = mcq_public.clean_stored_slug(item.get("stored_slug"))
+    if stored and stored == slug:
         return True
     curated = mcq_public.slug_for_item(item.get("stem"), item.get("options"))
     return bool(curated and curated == slug)

@@ -34,6 +34,7 @@ import history_db
 import mcq_coverage
 import mcq_formats
 import mcq_jobs
+import mcq_standalone
 import mcq_studio
 import mcq_uniqueness
 import quiz_packs
@@ -796,6 +797,9 @@ def _catalog_profile(topic: Dict[str, Any], profile_id: Optional[str] = None) ->
         directives = [str(d) for d in (base.get("directives") or []) if str(d).strip()]
         extra = [
             "Cover every assigned source point with exactly one exam-style item and quote the point verbatim.",
+            "Every item must be complete without the source: embed all facts, statements, lists, passages, "
+            "tables and data inside the stem and never mention the source, passage, book, chapter or extract "
+            "in stems, options or explanations.",
         ]
         for item in extra:
             if item not in directives and len(directives) < 8:
@@ -819,6 +823,9 @@ def _catalog_profile(topic: Dict[str, Any], profile_id: Optional[str] = None) ->
         extra = [
             "Write only single_best questions with exactly four options; return one clearly correct answer.",
             "Every question must be answerable from the source chunk alone; quote the source verbatim.",
+            "Every question must be complete without the source: embed all facts, statements, lists, passages, "
+            "tables and data inside the stem and never mention the source, passage, book, chapter or extract "
+            "in stems, options or explanations.",
         ]
         for item in extra:
             if item not in directives:
@@ -837,14 +844,11 @@ def _content_tokens(text: Any) -> set:
 
 
 def _explanation_for_catalog(core: str, options: Sequence[str], answer_idx: int) -> Dict[str, Any]:
-    clean_core = _narrow(core, 1000)
+    clean_core = _narrow(mcq_standalone.strip_source_attribution(_narrow(core, 1000)), 1000)
     sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", clean_core) if s.strip()]
     used_sentences: set = set()
     notes: List[str] = []
     for idx, option in enumerate(options):
-        if idx == answer_idx:
-            notes.append("Correct - this option is supported by the source passage.")
-            continue
         opt_tokens = _content_tokens(option)
         best_idx = -1
         best_overlap = 0
@@ -855,6 +859,16 @@ def _explanation_for_catalog(core: str, options: Sequence[str], answer_idx: int)
             if overlap > best_overlap:
                 best_overlap = overlap
                 best_idx = sidx
+        if idx == answer_idx:
+            if best_idx >= 0 and best_overlap >= 1:
+                used_sentences.add(best_idx)
+                note = sentences[best_idx]
+                if not re.match(r"^correct\b", note, re.I):
+                    note = "Correct - " + note
+                notes.append(_narrow(note, 280))
+            else:
+                notes.append("Correct - this option is the accurate answer.")
+            continue
         if best_idx >= 0 and best_overlap >= 2:
             used_sentences.add(best_idx)
             note = sentences[best_idx]
@@ -862,9 +876,37 @@ def _explanation_for_catalog(core: str, options: Sequence[str], answer_idx: int)
                 note = "Incorrect - " + note
             notes.append(_narrow(note, 280))
         else:
-            notes.append("Incorrect - this option does not match the fact stated in the source.")
+            notes.append("Incorrect - this option does not match the established fact.")
     takeaway = _narrow(sentences[-1] if sentences else clean_core, 240)
     return {"core": clean_core, "option_notes": notes, "takeaway": takeaway}
+
+
+def _explanation_parts(payload: Any) -> List[str]:
+    if isinstance(payload, dict):
+        parts = [str(payload.get("core") or ""), str(payload.get("takeaway") or "")]
+        notes = payload.get("option_notes")
+        if isinstance(notes, list):
+            parts.extend(str(n or "") for n in notes)
+        return [p for p in parts if p]
+    return [str(payload or "")] if payload else []
+
+
+def _explanation_is_standalone(payload: Any, fmt: str) -> bool:
+    parts = _explanation_parts(payload)
+    if not parts:
+        return False
+    return not any(mcq_standalone.standalone_issue(part, role="explanation", format_id=fmt)
+                   for part in parts)
+
+
+def _item_is_standalone(item: Dict[str, Any], fmt: str) -> bool:
+    stem = str(item.get("stem") or item.get("question") or "")
+    if mcq_standalone.standalone_issue(stem, role="stem", format_id=fmt):
+        return False
+    options = item.get("options") if isinstance(item.get("options"), list) else []
+    if any(mcq_standalone.standalone_issue(o, role="option", format_id=fmt) for o in options):
+        return False
+    return _explanation_is_standalone(item.get("explanation"), fmt)
 
 
 def _prepare_catalog_item(
@@ -900,6 +942,14 @@ def _prepare_catalog_item(
         core = _narrow(clean["explanation"], 1500)
         if not core:
             return None
+        if mcq_standalone.standalone_issue(stem, role="stem", format_id=fmt):
+            return None
+        if any(mcq_standalone.standalone_issue(o, role="option", format_id=fmt) for o in options):
+            return None
+        explanation_payload = _explanation_for_catalog(core, options, answer_idx)
+        if not _explanation_is_standalone(explanation_payload, fmt):
+            return None
+        core = str(explanation_payload.get("core") or core)
         point_ids: List[int] = []
         for raw_pid in item.get("_coverage_point_ids") or []:
             try:
@@ -955,7 +1005,7 @@ def _prepare_catalog_item(
             "answer_idx": answer_idx,
             "core": core,
             "quality": quality,
-            "explanation": _explanation_for_catalog(core, options, answer_idx),
+            "explanation": explanation_payload,
             "source_ref": source_ref,
             "difficulty": str(item.get("difficulty") or "medium"),
             "cognitive": str(item.get("cognitive_level") or ""),
@@ -1005,8 +1055,11 @@ def _publish_items(
         prepared, existing_items=catalog_existing,
         config=mcq_uniqueness.config_from_env(),
     )
-    accepted_rows = uniqueness_res["accepted"]
-    duplicates = len(uniqueness_res["rejected"])
+    accepted_rows = [
+        row for row in uniqueness_res["accepted"]
+        if _item_is_standalone(row, str(row.get("format") or "single_best"))
+    ]
+    duplicates = len(uniqueness_res["rejected"]) + (len(uniqueness_res["accepted"]) - len(accepted_rows))
     ids: List[int] = []
     for row in accepted_rows:
         uniqueness_meta = row.get("uniqueness") if isinstance(row.get("uniqueness"), dict) else {}
@@ -1064,6 +1117,64 @@ def _mark_task_failed(task_id: int, task: Dict[str, Any], exc: Exception) -> Non
                     "available_at = now() + make_interval(secs => %s), updated_at = now() WHERE id = %s",
                     (message, _jsonb(payload), int(delay), int(task_id)),
                 )
+
+
+def review_enabled() -> bool:
+    return flags.flag("ZIVO_CATALOG_REVIEW", False)
+
+
+def review_timeout_seconds() -> float:
+    return float(_env_int("ZIVO_CATALOG_REVIEW_TIMEOUT", 120, 5, 600))
+
+
+def _review_candidates(items: Sequence[Dict[str, Any]], chunk: Dict[str, Any],
+                       profile: Dict[str, Any], *,
+                       existing_fps: Sequence[str] = ()) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+    """Second-pass exam expert review; returns items unchanged when the reviewer is unavailable."""
+    import tutor_harness
+
+    candidates = [dict(i) for i in items if isinstance(i, dict)]
+    if not candidates:
+        return [], {"review": "empty"}
+    if not review_enabled():
+        return candidates, {"review": "disabled"}
+    if not tutor_harness.pi_mcq_review_available():
+        return candidates, {"review": "unavailable"}
+    prompt = mcq_studio.build_review_prompt(candidates, chunk, profile)
+    timeout = review_timeout_seconds()
+    cancel_event = None
+    deadline = None
+    try:
+        from eta.context import get_cancel_event, get_deadline_at
+
+        cancel_event = get_cancel_event()
+        deadline = get_deadline_at()
+    except Exception:
+        pass
+    if deadline is not None:
+        try:
+            timeout = min(timeout, max(1.0, float(deadline.timestamp()) - time.time()))
+        except Exception:
+            pass
+    try:
+        reply = tutor_harness.run_mcq_review(prompt, timeout=timeout, cancel_event=cancel_event) or {}
+    except Exception as exc:
+        raise SupplyError("MCQ expert reviewer failed: %s" % str(exc)[:240])
+    result = mcq_studio.apply_review_reply(
+        str(reply.get("text") or ""), candidates, chunk, profile,
+        existing_fps=existing_fps,
+    )
+    kept = list(result.get("items") or [])
+    stats = {
+        "review": "ran",
+        "reviewed": int(result.get("reviewed") or 0),
+        "fixed": int(result.get("fixed") or 0),
+        "rejected": len(result.get("rejected") or []),
+        "kept": len(kept),
+    }
+    if not kept and candidates:
+        raise SupplyError("MCQ expert reviewer rejected every candidate item")
+    return kept, stats
 
 
 def _call_writer(prompt: str) -> Dict[str, Any]:
@@ -1221,9 +1332,13 @@ def _process_refill_coverage(task: Dict[str, Any]) -> Dict[str, Any]:
     )
     filtered = uniqueness_res["accepted"]
     near_dup = len(uniqueness_res["rejected"])
+    filtered, review_stats = _review_candidates(
+        filtered, chunk, profile, existing_fps=sorted(existing_fps),
+    )
     base_result: Dict[str, Any] = {
         "topic_id": topic_id,
         "topic_slug": topic_slug,
+        "review": review_stats,
         "source_doc_id": int(doc["id"]),
         "source_doc_slug": str(doc.get("slug") or ""),
         "chunk_id": str(chunk.get("chunk_id") or ""),
@@ -1391,8 +1506,12 @@ def _process_refill_legacy(task: Dict[str, Any]) -> Dict[str, Any]:
     )
     filtered = uniqueness_res["accepted"]
     near_dup = len(uniqueness_res["rejected"])
+    filtered, review_stats = _review_candidates(
+        filtered, chunk, profile, existing_fps=sorted(existing_fps),
+    )
     base_result: Dict[str, Any] = {
         "topic_id": topic_id,
+        "review": review_stats,
         "topic_slug": str(topic.get("slug") or ""),
         "source_doc_id": int(doc["id"]),
         "source_doc_slug": str(doc.get("slug") or ""),

@@ -36,6 +36,8 @@ import flags
 import history_db
 import mcq_formats
 import mcq_jobs
+import mcq_public
+import mcq_standalone
 import mcq_studio
 import quiz_packs
 
@@ -67,10 +69,15 @@ MCQ_REPAIR_SYSTEM = (
     "Rules:\n"
     "- Choose fix when the item has a defect you can correct, dismiss only when the current item is "
     "correct and unambiguous, and retire when it cannot be repaired reliably or should be replaced.\n"
+    "- A question or explanation that refers to the source, passage, text, book, reference book, "
+    "chapter, article, extract, document or material the learner cannot see is defective. Choose fix "
+    "and rewrite it as a complete, self-contained exam question that states the facts directly.\n"
+    "- " + mcq_standalone.STANDALONE_RULE + "\n"
     "- A fixed item must keep the same option count, have exactly one clearly correct option and set "
     "answer to its zero-based index. Keep existing options in place when possible.\n"
     "- The explanation must justify the correct option and the wrong options by text or key term, "
-    "never by option letter or number.\n"
+    "never by option letter or number, and must never cite a source, passage, book or answer key. "
+    + mcq_standalone.EXPLANATION_RULE + "\n"
     "- The source quote must be copied verbatim from an evidence passage. Never invent facts, dates, "
     "numbers or names outside the evidence.\n"
     "- Use plain ASCII punctuation. Never use markup, code fences, smart quotes, em dashes, en dashes, "
@@ -291,7 +298,7 @@ def build_repair_prompt(item: Dict[str, Any], report: Dict[str, Any], context: D
     fmt = str(item.get("format") or "single_best")
     opt_count = len(options) or 4
     lines: List[str] = [
-        "TASK: You are Zivo's MCQ repair agent. A learner reported the catalog question below.",
+        "TASK: You are Zivo's MCQ repair agent. A learner or an automated completeness audit reported the catalog question below.",
         "Verify the report against the item and the supplied evidence, then choose one action: fix, dismiss or retire.",
         "",
         "REPORT (untrusted learner input):",
@@ -351,11 +358,12 @@ def build_repair_prompt(item: Dict[str, Any], report: Dict[str, Any], context: D
     lines.extend([
         "",
         "DECISION RULES:",
-        "- choose \"fix\" when the item is flawed in a way you can correct (wrong answer key, multiple correct options, wrong explanation, ambiguous stem, typo, missing correct option, or a distractor that is also correct).",
-        "- choose \"dismiss\" only when the current item is already correct and unambiguous and the report is mistaken.",
+        "- choose \"fix\" when the item is flawed in a way you can correct (wrong answer key, multiple correct options, wrong explanation, ambiguous stem, typo, missing correct option, a distractor that is also correct, or a stem or explanation that refers to a source, passage, book, extract or other unseen material).",
+        "- choose \"dismiss\" only when the current item is already correct and unambiguous and the report is mistaken. Never dismiss an item whose stem or explanation mentions a source, passage, book, extract or other material the learner cannot see.",
         "- choose \"retire\" when the item cannot be repaired reliably, is outdated, off topic, inappropriate, or duplicates another item.",
+        "- Every fixed question must be complete and self-contained. The learner sees only the fixed stem, options and explanation and never sees the EVIDENCE passages. Put every fact, number, unit, statement, list pair, sequence, passage, table or data summary needed inside the fixed stem. Never write source, passage, text, book, reference book, chapter, article, extract, document or material references in the fixed stem, options or explanation.",
         "- For \"fix\": return the COMPLETE corrected item in \"fixed\" with the same number of options (%d). Keep the existing options in the same order when possible and fix wrong text in place. Use exactly one clearly correct option and set answer to its zero-based index." % opt_count,
-        "- For \"fix\": explanation must state why the correct option is right and why the other options are wrong, using option text or key terms, never \"Option A\" or \"Option B\".",
+        "- For \"fix\": explanation must state the supporting fact directly and explain why the correct option is right and why the other options are wrong, using option text or key terms, never \"Option A\" or \"Option B\" and never the source, passage or book.",
         "- For \"fix\": source_quote must be an exact contiguous quote from an EVIDENCE passage that supports the corrected answer. If the evidence supports the existing quote and the tested fact did not change, you may return the current quote verbatim.",
         "- Never use markup, code fences, smart quotes, em dashes, en dashes or all/none of the above options.",
         "- confidence is a number from 0 to 1 showing how certain you are that your decision is correct.",
@@ -410,6 +418,16 @@ def validate_fixed_item(
         raise RepairError("corrected stem has markup or long dash", code="invalid_fixed_item")
     if fmt != "exception_negative" and _NEGATIVE_STEM_RE.search(question):
         raise RepairError("corrected stem is negative without exception format", code="negative_stem")
+    stem_issue = mcq_standalone.standalone_issue(question, role="stem", format_id=fmt)
+    if stem_issue:
+        raise RepairError("corrected stem is not self-contained: %s" % stem_issue, code="not_self_contained")
+    for option in options:
+        if mcq_standalone.standalone_issue(option, role="option", format_id=fmt):
+            raise RepairError("corrected option is not self-contained", code="not_self_contained")
+    explanation_issue = mcq_standalone.standalone_issue(explanation, role="explanation", format_id=fmt)
+    if explanation_issue:
+        raise RepairError("corrected explanation cites a source or passage: %s" % explanation_issue,
+                          code="not_self_contained")
     if _OPTION_LABEL_RE.search(explanation):
         raise RepairError("explanation references option letters", code="option_label_reference")
     quote = str(fixed.get("source_quote") or "").strip()
@@ -552,6 +570,21 @@ def normalize_decision(
             raise RepairError(
                 "dismiss confidence %.2f below %.2f" % (confidence, floor),
                 code="low_confidence_dismiss",
+            )
+        fmt = str(item.get("format") or "single_best").strip().lower()
+        item_stem = str(item.get("stem") or "")
+        item_options = item.get("options") if isinstance(item.get("options"), list) else []
+        old_explanation = item.get("explanation") if isinstance(item.get("explanation"), dict) else {}
+        old_parts = [str(old_explanation.get("core") or ""), str(old_explanation.get("takeaway") or "")]
+        if isinstance(old_explanation.get("option_notes"), list):
+            old_parts.extend(str(n or "") for n in old_explanation.get("option_notes") or [])
+        if (mcq_standalone.standalone_issue(item_stem, role="stem", format_id=fmt)
+                or any(mcq_standalone.standalone_issue(part, role="explanation", format_id=fmt)
+                       for part in old_parts if part)
+                or any(mcq_standalone.standalone_issue(str(o), role="option", format_id=fmt) for o in item_options)):
+            raise RepairError(
+                "cannot dismiss a question that is not self-contained",
+                code="not_self_contained",
             )
         if not reasoning:
             reasoning = "The item is correct and the report did not identify a defect."
@@ -810,13 +843,26 @@ def _apply_decision(
                 source_ref = _merge_source_ref(conn, current, fixed)
                 prev_status = str(current.get("status") or "")
                 new_status = "approved" if prev_status in ("approved", "quarantined") else prev_status
+                payload = dict(current.get("payload") or {}) if isinstance(current.get("payload"), dict) else {}
+                old_options = current.get("options") if isinstance(current.get("options"), list) else []
+                try:
+                    old_slug = mcq_public.public_slug_for_row(
+                        {"payload": payload, "stem": current.get("stem"), "options": old_options}
+                    )
+                except Exception:
+                    old_slug = ""
+                if old_slug and not payload.get("public_slug"):
+                    payload["public_slug"] = old_slug
+                if fixed.get("fingerprint"):
+                    payload["rewrite_fingerprint"] = str(fixed["fingerprint"])
+                stable_fingerprint = str(current.get("fingerprint") or fixed["fingerprint"])
                 conn.execute(
                     "UPDATE catalog.items SET fingerprint = %s, stem = %s, options = %s, answer_idx = %s, "
-                    "explanation = %s, source_ref = %s, quality = %s, status = %s, updated_at = now() "
-                    "WHERE id = %s",
+                    "explanation = %s, source_ref = %s, payload = %s, quality = %s, status = %s, "
+                    "updated_at = now() WHERE id = %s",
                     (
-                        str(fixed["fingerprint"]), str(fixed["question"]), _jsonb(fixed["options"]),
-                        int(fixed["answer"]), _jsonb(explanation), _jsonb(source_ref),
+                        stable_fingerprint, str(fixed["question"]), _jsonb(fixed["options"]),
+                        int(fixed["answer"]), _jsonb(explanation), _jsonb(source_ref), _jsonb(payload),
                         int(fixed["quality"]), new_status, item_id,
                     ),
                 )

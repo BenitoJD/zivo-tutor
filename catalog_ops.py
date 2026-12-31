@@ -196,6 +196,7 @@ def ops_tick() -> Dict[str, Any]:
 
     import catalog_news
     import catalog_papers
+    import catalog_quality
     import catalog_supply
 
     supply_on = catalog_supply.supply_enabled()
@@ -209,6 +210,7 @@ def ops_tick() -> Dict[str, Any]:
         "reconciled": 0, "refill_enqueued": 0, "refill_paused": "",
         "news_enqueued": 0, "news_paused": "",
         "papers_enqueued": 0, "papers_paused": "",
+        "quality_fixed": 0, "quality_enqueued": 0, "quality_paused": "",
     }
     with history_db._raw_connect("public") as conn:
         with conn.transaction():
@@ -240,6 +242,14 @@ def ops_tick() -> Dict[str, Any]:
             except Exception as exc:
                 summary["papers_paused"] = "planner_error"
                 print("[catalog] papers planner failed: %r" % (exc,), flush=True)
+            try:
+                quality_plan = catalog_quality.plan_audit_repairs(conn)
+                summary["quality_fixed"] = int(quality_plan.get("fixed") or 0)
+                summary["quality_enqueued"] = int(quality_plan.get("enqueued") or 0)
+                summary["quality_remaining"] = int(quality_plan.get("remaining") or 0)
+            except Exception as exc:
+                summary["quality_paused"] = "planner_error"
+                print("[catalog] quality planner failed: %r" % (exc,), flush=True)
             due = conn.execute(
                 "SELECT id, kind, target, priority FROM catalog.agent_tasks "
                 "WHERE kind = ANY(%s::text[]) AND status = 'queued' AND available_at <= now() "

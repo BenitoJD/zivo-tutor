@@ -632,7 +632,7 @@ def _question_public(row: Dict[str, Any]) -> Dict[str, Any]:
         safe_payload["language"] = _clean_text(payload.get("language"), 40)
     public_slug = ""
     try:
-        public_slug = mcq_public.public_slug_for_item(row.get("stem"), options)
+        public_slug = mcq_public.public_slug_for_row(row, stem=row.get("stem"), options=options)
     except Exception:
         public_slug = ""
     return {
@@ -1107,7 +1107,7 @@ def current_affairs_overview(params: Optional[Dict[str, Any]] = None) -> Dict[st
         day = as_of.isoformat() if hasattr(as_of, "isoformat") else str(as_of or "")[:10]
         slug = ""
         try:
-            slug = mcq_public.public_slug_for_item(row.get("stem"), options)
+            slug = mcq_public.public_slug_for_row(row, stem=row.get("stem"), options=options)
         except Exception:
             slug = ""
         counts[day] = counts.get(day, 0) + 1
@@ -1451,7 +1451,7 @@ def coach_dossier(session_id: Any, ord_value: Any, item_id: Any) -> Dict[str, An
         source_ref = row.get("source_ref") if isinstance(row.get("source_ref"), dict) else {}
         public_slug = ""
         try:
-            public_slug = mcq_public.public_slug_for_item(row.get("stem"), raw_options)
+            public_slug = mcq_public.public_slug_for_row(row, stem=row.get("stem"), options=raw_options)
         except Exception:
             public_slug = ""
         return {
@@ -1576,7 +1576,7 @@ def answer_question(session_id: Any, data: Any) -> Dict[str, Any]:
             source_ref = row.get("source_ref") if isinstance(row.get("source_ref"), dict) else {}
             public_slug = ""
             try:
-                public_slug = mcq_public.public_slug_for_item(row.get("stem"), options)
+                public_slug = mcq_public.public_slug_for_row(row, stem=row.get("stem"), options=options)
             except Exception:
                 public_slug = ""
             updated = _session_row(conn, sid)

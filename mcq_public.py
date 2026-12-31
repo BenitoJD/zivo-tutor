@@ -102,20 +102,45 @@ def fallback_slug(stem: Any, options: Any) -> str:
     return "%s-%s" % (base, fp[:8])
 
 
-def public_slug_for_item(stem: Any, options: Any, seed_path: Path = SEED_PATH) -> str:
-    """Public slug for any valid catalog question: curated seed slug or deterministic fallback."""
+def clean_stored_slug(value: Any) -> str:
+    raw = str(value or "").strip().lower()
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,120}", raw):
+        return ""
+    return raw
+
+
+def public_slug_for_item(stem: Any, options: Any, seed_path: Path = SEED_PATH, *,
+                         stored_slug: Any = "") -> str:
+    """Public slug for any valid catalog question: curated seed slug, stored slug or fallback."""
     slug = slug_for_item(stem, options, seed_path=seed_path)
     if slug:
         return slug
+    stored = clean_stored_slug(stored_slug)
+    if stored:
+        return stored
     opts = [str(o) for o in options] if isinstance(options, list) else []
     if not str(stem or "").strip() or not any(o.strip() for o in opts):
         return ""
     return fallback_slug(stem, opts)
 
 
-def public_url_for_item(stem: Any, options: Any, seed_path: Path = SEED_PATH) -> str:
+def public_slug_for_row(row: Any, seed_path: Path = SEED_PATH, *,
+                        stem: Any = None, options: Any = None) -> str:
+    """Public slug for a catalog row, preserving a previously stored rewrite slug."""
+    data = row if isinstance(row, dict) else {}
+    payload = data.get("payload") if isinstance(data.get("payload"), dict) else {}
+    return public_slug_for_item(
+        data.get("stem") if stem is None else stem,
+        data.get("options") if options is None else options,
+        seed_path=seed_path,
+        stored_slug=payload.get("public_slug") or "",
+    )
+
+
+def public_url_for_item(stem: Any, options: Any, seed_path: Path = SEED_PATH, *,
+                        stored_slug: Any = "") -> str:
     """Public URL path for a catalog question explainer page."""
-    slug = public_slug_for_item(stem, options, seed_path=seed_path)
+    slug = public_slug_for_item(stem, options, seed_path=seed_path, stored_slug=stored_slug)
     return ("/site/mcq/%s/" % slug) if slug else ""
 
 

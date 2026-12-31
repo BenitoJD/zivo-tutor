@@ -192,6 +192,11 @@ jobs:
           ZIVO_CATALOG_WORDS_PER_MCQ: '75'
           ZIVO_CATALOG_COVERAGE: '1'
           ZIVO_CATALOG_COVERAGE_ANGLES: '1'
+          ZIVO_CATALOG_REVIEW: '1'
+          ZIVO_CATALOG_REVIEW_MIN_SCORE: '60'
+          ZIVO_CATALOG_REVIEW_TIMEOUT: '120'
+          ZIVO_CATALOG_QUALITY_AUDIT: '1'
+          ZIVO_CATALOG_QUALITY_REPAIR_PER_TICK: '20'
           ZIVO_QUIZ_CONCURRENCY: '4'
         run: |
           set -euo pipefail
@@ -226,6 +231,11 @@ jobs:
             printf 'ZIVO_CATALOG_WORDS_PER_MCQ=%q\n' "$ZIVO_CATALOG_WORDS_PER_MCQ"
             printf 'ZIVO_CATALOG_COVERAGE=%q\n' "$ZIVO_CATALOG_COVERAGE"
             printf 'ZIVO_CATALOG_COVERAGE_ANGLES=%q\n' "$ZIVO_CATALOG_COVERAGE_ANGLES"
+            printf 'ZIVO_CATALOG_REVIEW=%q\n' "$ZIVO_CATALOG_REVIEW"
+            printf 'ZIVO_CATALOG_REVIEW_MIN_SCORE=%q\n' "$ZIVO_CATALOG_REVIEW_MIN_SCORE"
+            printf 'ZIVO_CATALOG_REVIEW_TIMEOUT=%q\n' "$ZIVO_CATALOG_REVIEW_TIMEOUT"
+            printf 'ZIVO_CATALOG_QUALITY_AUDIT=%q\n' "$ZIVO_CATALOG_QUALITY_AUDIT"
+            printf 'ZIVO_CATALOG_QUALITY_REPAIR_PER_TICK=%q\n' "$ZIVO_CATALOG_QUALITY_REPAIR_PER_TICK"
             printf 'ZIVO_QUIZ_CONCURRENCY=%q\n' "$ZIVO_QUIZ_CONCURRENCY"
             cat <<'REMOTE'
           cd /opt/zivo
@@ -249,6 +259,11 @@ jobs:
           printf 'ZIVO_CATALOG_WORDS_PER_MCQ=%s\n' "$ZIVO_CATALOG_WORDS_PER_MCQ" >> "$tmp"
           printf 'ZIVO_CATALOG_COVERAGE=%s\n' "$ZIVO_CATALOG_COVERAGE" >> "$tmp"
           printf 'ZIVO_CATALOG_COVERAGE_ANGLES=%s\n' "$ZIVO_CATALOG_COVERAGE_ANGLES" >> "$tmp"
+          printf 'ZIVO_CATALOG_REVIEW=%s\n' "$ZIVO_CATALOG_REVIEW" >> "$tmp"
+          printf 'ZIVO_CATALOG_REVIEW_MIN_SCORE=%s\n' "$ZIVO_CATALOG_REVIEW_MIN_SCORE" >> "$tmp"
+          printf 'ZIVO_CATALOG_REVIEW_TIMEOUT=%s\n' "$ZIVO_CATALOG_REVIEW_TIMEOUT" >> "$tmp"
+          printf 'ZIVO_CATALOG_QUALITY_AUDIT=%s\n' "$ZIVO_CATALOG_QUALITY_AUDIT" >> "$tmp"
+          printf 'ZIVO_CATALOG_QUALITY_REPAIR_PER_TICK=%s\n' "$ZIVO_CATALOG_QUALITY_REPAIR_PER_TICK" >> "$tmp"
           printf 'ZIVO_QUIZ_CONCURRENCY=%s\n' "$ZIVO_QUIZ_CONCURRENCY" >> "$tmp"
           mv "$tmp" .env
           chmod 600 .env
@@ -354,7 +369,10 @@ jobs:
           docker exec zivo-worker-io /app/.venv/bin/python -c 'import os; assert os.environ.get("ZIVO_PI_WARM") == "1"; print("worker-io warm pool verified")'
           docker exec zivo-app /app/.venv/bin/python -c 'import json, llm_models; assert llm_models.active_selection()["provider"] == "amr-link"; print("legacy provider env purged: llm_options=%d" % len(llm_models.options()))'
           docker exec zivo-app /app/.venv/bin/python -c 'import catalog_news, eta, eta.handlers.io; assert "zivo.catalog.news_refresh" in eta.list_handlers(), sorted(eta.list_handlers()); print("current affairs news refresh wired: enabled=%s" % catalog_news.enabled())'
-          docker exec zivo-app /app/.venv/bin/python -c 'import catalog_supply; t=(catalog_supply.target_pool_size(), catalog_supply.refill_per_tick(), catalog_supply.refill_daily_cap(), catalog_supply.max_active_tasks()); assert t == (12, 4, 360, 16), t; assert catalog_supply.coverage_enabled() and catalog_supply.coverage_angles() == 1; print("catalog supply tuning verified:", t)'
+          docker exec zivo-app /app/.venv/bin/python -c 'import catalog_supply; t=(catalog_supply.target_pool_size(), catalog_supply.refill_per_tick(), catalog_supply.refill_daily_cap(), catalog_supply.max_active_tasks()); assert t == (12, 4, 360, 16), t; assert catalog_supply.coverage_enabled() and catalog_supply.coverage_angles() == 1; assert catalog_supply.review_enabled() and catalog_supply.review_timeout_seconds() == 120.0; print("catalog supply tuning verified:", t)'
+          docker exec zivo-app /app/.venv/bin/python -c 'import catalog_quality, mcq_standalone; assert catalog_quality.audit_enabled() and catalog_quality.audit_per_tick() == 20; assert mcq_standalone.standalone_issue("What rate applies under the source?", role="stem"); assert mcq_standalone.standalone_issue("What is the source of the Ganga?", role="stem") is None; print("self-contained quality gates verified")'
+          docker exec zivo-worker-io /app/.venv/bin/python -c 'import catalog_repair, mcq_studio, tutor_harness; tutor_harness.set_mcq_studio_system_prompt(mcq_studio.MCQ_STUDIO_SYSTEM); tutor_harness.set_mcq_repair_system_prompt(catalog_repair.MCQ_REPAIR_SYSTEM); tutor_harness.set_mcq_review_system_prompt(mcq_studio.MCQ_REVIEW_SYSTEM); assert tutor_harness._ensure_mcq_system_file() and tutor_harness._ensure_mcq_repair_system_file() and tutor_harness._ensure_mcq_review_system_file(); print("mcq prompt files verified")'
+          docker exec zivo-app /app/.venv/bin/python -c 'import json, catalog_quality, history_db; conn=history_db._raw_connect("public"); scan=catalog_quality.scan_self_contained(conn); conn.close(); print("catalog standalone audit:", json.dumps({"scanned":scan["scanned"],"flagged":scan["flagged"],"codes":scan["codes"]}))'
           curl -fsS --max-time 4 http://127.0.0.1:8790/api/live | grep -q '"live": true'
           echo "local ETA stack verification passed"
           docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}' | grep -E '^(NAMES|zivo-)'

@@ -12,6 +12,7 @@ import re
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
 import learning_blocks
+import mcq_standalone
 import mcq_uniqueness
 
 MAX_PACK_ITEMS = 12
@@ -28,7 +29,8 @@ QUIZ_PACK_SYSTEM = (
     "Rules: every question must be answerable from the provided material, have exactly four short options, "
     "one clearly best option, three plausible misconception-based distractors, and a 1-3 sentence explanation "
     "saying why the correct option is right and why the most tempting distractor is wrong. "
-    "Vary the correct-answer index across the pack. Do not write joke options or all-of-the-above choices. "
+    + mcq_standalone.STANDALONE_RULE
+    + " Vary the correct-answer index across the pack. Do not write joke options or all-of-the-above choices. "
     "Do not use markdown, code fences, HTML, numbers in option text like A), or em dashes or en dashes. "
     "Return between 1 and the requested number of items and nothing outside the JSON object."
 )
@@ -84,6 +86,8 @@ def build_pack_prompt(source_text: Any, count: int = 5, topic: str = "", difficu
         lines.append("Topic focus: " + topic_s)
     lines.extend([
         "Every item must be grounded in the material. Distractors should reflect common misconceptions. "
+        "Every question and explanation must be self-contained: never mention the passage, material, "
+        "text or source, and embed needed facts in the question. "
         "Vary the correct answer position across 0, 1, 2 and 3 instead of always placing it second, and refer to options by content rather than by letter in each explanation because the app shuffles option order. "
         "Return strict JSON only: {\"title\": \"...\", \"topic\": \"...\", \"items\": [{\"question\": \"...\", \"options\": [\"...\", \"...\", \"...\", \"...\"], \"answer\": 0, \"explanation\": \"...\"}]}",
         "",
@@ -99,6 +103,12 @@ def _normalize_item(raw: Any, topic_fallback: str = "", *, shuffle: bool = False
     quiz, err = learning_blocks.normalize_quiz(raw)
     if quiz is None:
         return None, err or "invalid quiz item"
+    issue = mcq_standalone.standalone_issue(quiz.get("question"), role="stem")
+    if issue:
+        return None, "question is not self-contained: %s" % issue
+    issue = mcq_standalone.standalone_issue(quiz.get("explanation"), role="explanation")
+    if issue:
+        return None, "explanation is not self-contained: %s" % issue
     if shuffle:
         quiz = learning_blocks.shuffle_quiz_options(quiz)
     item = dict(quiz)

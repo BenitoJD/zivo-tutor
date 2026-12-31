@@ -34,9 +34,9 @@ GOOD_TEXT = "[Page 1]\n" + (GOOD_QUOTE + " Mitochondria produce ATP through cell
 def _reply(count=2, option_count=4):
     items = []
     questions = [
-        ("What does photosynthesis convert light energy into?", {"question": "What does photosynthesis convert light energy into?", "options": ["Chemical energy", "Sound energy", "Nuclear energy", "Kinetic energy", "Thermal energy"], "answer": 0, "explanation": "The source says photosynthesis converts light energy into chemical energy, while the other options are wrong."}),
-        ("Which organelle produces ATP?", {"question": "Which organelle produces ATP through cellular respiration?", "options": ["Chloroplast", "Mitochondria", "Nucleus", "Ribosome", "Golgi body"], "answer": 1, "explanation": "The source states mitochondria produce ATP through cellular respiration, not the other options."}),
-        ("What is the basic unit of life?", {"question": "What is described as the basic unit of life?", "options": ["The cell", "The atom", "The organ", "The tissue", "The molecule"], "answer": 0, "explanation": "The source says cells are the basic unit of life, so the other options are wrong."}),
+        ("What does photosynthesis convert light energy into?", {"question": "What does photosynthesis convert light energy into?", "options": ["Chemical energy", "Sound energy", "Nuclear energy", "Kinetic energy", "Thermal energy"], "answer": 0, "explanation": "Photosynthesis converts light energy into chemical energy in chloroplasts, while the other options name other energy forms."}),
+        ("Which organelle produces ATP?", {"question": "Which organelle produces ATP through cellular respiration?", "options": ["Chloroplast", "Mitochondria", "Nucleus", "Ribosome", "Golgi body"], "answer": 1, "explanation": "Mitochondria produce ATP through cellular respiration, while the other organelles do not perform this role."}),
+        ("What is the basic unit of life?", {"question": "What is the basic unit of life?", "options": ["The cell", "The atom", "The organ", "The tissue", "The molecule"], "answer": 0, "explanation": "Cells are the basic unit of life; atoms, organs, tissues and molecules are not the basic unit."}),
     ]
     for i in range(max(1, min(int(count), len(questions)))):
         q = dict(questions[i][1])
@@ -111,7 +111,7 @@ class PureCoreTests(unittest.TestCase):
         self.assertGreater(len(long_stem), 400)
         clean_long, err = mcq_formats.validate_item(
             {"question": long_stem, "options": ["1 only", "2 only", "Both 1 and 2", "Neither 1 nor 2"],
-             "answer": 0, "explanation": "Statement 1 follows the source."},
+             "answer": 0, "explanation": "Statement 1 is correct because photosynthesis converts light energy into chemical energy."},
             "statement_based", option_count=4)
         self.assertIsNone(err)
         self.assertEqual(len(clean_long["question"]), len(long_stem))
@@ -194,7 +194,7 @@ class PureCoreTests(unittest.TestCase):
         fixed_item = {
             "kind": "quiz", "question": "Which statement is correct?",
             "options": ["1 only", "2 only", "Both 1 and 2", "Neither 1 nor 2"],
-            "answer": 1, "explanation": "Statement 2 follows the source.",
+            "answer": 1, "explanation": "Statement 2 is correct while statement 1 is false.",
             "question_format": "statement_based", "fingerprint": "fp-statement",
         }
         fixed = mcq_studio.select_items([fixed_item], 1, upsc, seed="fixed")
@@ -208,10 +208,10 @@ class PureCoreTests(unittest.TestCase):
                  "primary_locator": {"page": 1}, "provenance": []}
         item = {
             "concept_id": "c1",
-            "question": "Which of the following is NOT mentioned as an energy form in the source?",
-            "options": ["Light energy", "Chemical energy", "Sound energy", "Kinetic energy"],
-            "answer": 2,
-            "explanation": "The source mentions light energy and chemical energy but does not mention sound energy.",
+            "question": "A cell converts light energy into chemical energy in its chloroplasts. Which of the following is NOT one of the two energy forms involved in this conversion?",
+            "options": ["Light energy", "Chemical energy", "Light and chemical energy", "Sound energy"],
+            "answer": 3,
+            "explanation": "The cell converts light energy into chemical energy, so sound energy is not involved in this conversion.",
             "topic": "Biology", "difficulty": "easy", "question_format": "exception_negative",
             "cognitive_level": "recall", "source_quote": GOOD_QUOTE,
         }
