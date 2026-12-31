@@ -611,63 +611,275 @@ html[data-theme="dark"] .lb-step-num {
   background: var(--cream) !important;
 }
 
-/* Simple study rails, actions & reading highlight */
+/* ── Reading-first active thread & clutter-free controls ───────────────── */
+#thread.thread {
+  max-width: 760px !important;
+  padding-top: 28px !important;
+}
+#thread .ai-text {
+  font-size: 16.5px !important;
+  line-height: 1.72 !important;
+  letter-spacing: -0.004em !important;
+  color: var(--ink) !important;
+}
+#thread .ai-text p { margin: 0 0 14px !important; }
+#thread .ai-text p:last-child { margin-bottom: 0 !important; }
+#thread .msg.user .bubble {
+  background: var(--surface-2) !important;
+  color: var(--ink-strong) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 22px 22px 6px 22px !important;
+  padding: 11px 17px !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] #thread .msg.user .bubble {
+  background: #232720 !important;
+  color: #f4f3ec !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+#thread .msg.user .user-edit-btn {
+  opacity: 0.42;
+  border-color: transparent !important;
+  background: transparent !important;
+  transition: opacity .16s ease, background-color .16s ease !important;
+}
+#thread .msg.user:hover .user-edit-btn,
+#thread .msg.user:focus-within .user-edit-btn {
+  opacity: 1;
+  background: var(--surface-2) !important;
+  border-color: var(--line) !important;
+}
+#historySidebar #sideNavCurrentPage {
+  display: none !important;
+}
+
+/* Calm borderless tonal pills for "Make it stick" & follow-ups */
 .zs-action,
 .zs-option,
-.zs-tools-extra-btn,
+.zs-tools-extra-btn {
+  border-radius: 999px !important;
+  border: 1px solid transparent !important;
+  background: var(--surface-2) !important;
+  color: var(--ink) !important;
+  font-weight: 500 !important;
+  transition: background-color .16s var(--ease), border-color .16s var(--ease), color .16s var(--ease) !important;
+}
+.zs-action:hover,
+.zs-option:hover:not(:disabled),
+.zs-tools-extra-btn:hover {
+  background: var(--cream) !important;
+  border-color: var(--line-strong) !important;
+}
 .zs-speak-btn {
   border-radius: 999px !important;
   border-color: var(--line) !important;
   background: var(--surface) !important;
   color: var(--ink) !important;
 }
-.zs-action:hover,
-.zs-option:hover:not(:disabled),
-.zs-tools-extra-btn:hover,
 .zs-speak-btn:hover {
   background: var(--cream) !important;
   border-color: var(--line-strong) !important;
 }
-.zs-action.is-speaking,
-.zs-speak-btn[aria-pressed="true"] {
-  background: var(--clay-soft) !important;
-  border-color: var(--clay) !important;
-  color: var(--clay-ink) !important;
-}
-.zs-speak-btn[aria-pressed="true"] .zs-speak-switch,
-#pageSettings .zs-switch[aria-checked="true"] {
-  background: var(--green) !important;
-  border-color: var(--green) !important;
-}
-#thread .msg.ai .ai-text.zs-reading .reveal-word.zs-read-active {
-  background: var(--clay-soft) !important;
-  color: var(--clay-ink) !important;
-  box-shadow: 0 0 0 2px var(--clay-soft) !important;
-}
-
-/* ── Floating Pill Composer ────────────────────────────────────────────── */
-.composer-wrap {
-  background: linear-gradient(180deg, rgba(243, 243, 243, 0), var(--bg) 38%) !important;
-}
-html[data-theme="dark"] .composer-wrap {
-  background: linear-gradient(180deg, rgba(17, 19, 16, 0), var(--bg) 38%) !important;
-}
+/* Quieter composer ring: hairline at rest, soft clay glow on focus only */
 .composer {
   background: var(--surface) !important;
-  border: 1px solid var(--line-strong) !important;
+  border: 1px solid var(--line) !important;
   border-radius: 30px !important;
-  box-shadow: 0 14px 40px -16px rgba(23, 35, 23, 0.16), 0 1px 3px rgba(23, 35, 23, 0.05) !important;
+  box-shadow: 0 12px 34px -18px rgba(23, 35, 23, 0.14), 0 1px 2px rgba(23, 35, 23, 0.04) !important;
 }
 .composer:focus-within {
-  border-color: rgba(23, 35, 23, 0.34) !important;
-  box-shadow: 0 18px 46px -16px rgba(23, 35, 23, 0.22), 0 0 0 4px rgba(199, 95, 56, 0.12) !important;
+  border-color: rgba(199, 95, 56, 0.42) !important;
+  box-shadow: 0 16px 42px -16px rgba(23, 35, 23, 0.18), 0 0 0 3px rgba(199, 95, 56, 0.10) !important;
 }
 html[data-theme="dark"] .composer {
-  box-shadow: 0 18px 44px -16px rgba(0, 0, 0, 0.65) !important;
+  border-color: rgba(255, 255, 255, 0.10) !important;
+  box-shadow: 0 16px 40px -18px rgba(0, 0, 0, 0.6) !important;
 }
 html[data-theme="dark"] .composer:focus-within {
-  border-color: rgba(224, 122, 79, 0.45) !important;
-  box-shadow: 0 20px 50px -16px rgba(0, 0, 0, 0.72), 0 0 0 4px rgba(224, 122, 79, 0.14) !important;
+  border-color: rgba(224, 122, 79, 0.42) !important;
+  box-shadow: 0 18px 46px -16px rgba(0, 0, 0, 0.68), 0 0 0 3px rgba(224, 122, 79, 0.12) !important;
+}
+
+/* ── Unified Inter Typography + Clutter-Free Tools, Settings & Review ─── */
+#pageTools h1,
+#pageTools .tools-page-title,
+#pageSettings h1,
+.app-page .pg-title,
+.app-page h1,
+#reviewOverlay .review-title {
+  font-family: var(--font-ui) !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.04em !important;
+  color: var(--ink-strong) !important;
+}
+#pageTools .tools-page-art {
+  display: none !important;
+}
+#pageTools .tools-page-kicker::before {
+  background: var(--clay) !important;
+}
+#pageTools .tools-back-btn {
+  border-radius: 999px !important;
+  border: 1px solid var(--line-strong) !important;
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+}
+#pageTools .tools-back-btn:hover {
+  background: var(--cream) !important;
+  border-color: var(--ink) !important;
+}
+#pageTools {
+  max-width: 1080px !important;
+  margin-inline: auto !important;
+}
+#pageTools .tools-sections {
+  gap: 28px !important;
+}
+#pageTools .zs-tools-extra {
+  padding: 0 !important;
+  margin: 0 0 22px !important;
+}
+#pageTools .zs-tools-extra-btn {
+  border-radius: 999px !important;
+  border: 1px solid transparent !important;
+  background: var(--surface-2) !important;
+  color: var(--ink) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  padding: 7px 14px !important;
+}
+#pageTools .zs-tools-extra-btn:hover {
+  background: var(--cream) !important;
+  border-color: var(--line-strong) !important;
+}
+#pageTools .tools-grid {
+  gap: 12px !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+@media (max-width: 1040px) {
+  #pageTools .tools-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 560px) {
+  #pageTools .tools-grid { grid-template-columns: 1fr !important; }
+}
+#pageTools .side-nav-item {
+  position: relative !important;
+  border-radius: 20px !important;
+  border: 1px solid var(--line) !important;
+  background: var(--surface) !important;
+  box-shadow: none !important;
+  padding: 12px 48px 12px 14px !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 12px !important;
+  min-height: 76px !important;
+  transition: transform .22s var(--ease), background-color .18s var(--ease), border-color .18s var(--ease) !important;
+}
+#pageTools .side-nav-item:hover {
+  transform: translateY(-2px) !important;
+  background: var(--cream) !important;
+  border-color: var(--line-strong) !important;
+}
+#pageTools .side-nav-item .side-nav-art {
+  width: 52px !important;
+  height: 52px !important;
+  flex: 0 0 52px !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  background: var(--surface-2) !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+html[data-theme="dark"] #pageTools .side-nav-item .side-nav-art {
+  background: #22261f !important;
+  filter: brightness(0.92) saturate(0.9);
+}
+#pageTools .side-nav-item .side-nav-art img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  display: block !important;
+}
+#pageTools .side-nav-item .side-nav-text {
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  padding: 0 !important;
+}
+#pageTools .side-nav-item .side-nav-label {
+  font-size: 14.5px !important;
+  font-weight: 560 !important;
+  letter-spacing: -0.015em !important;
+  color: var(--ink-strong) !important;
+}
+#pageTools .side-nav-item .side-nav-desc {
+  font-size: 12.5px !important;
+  color: var(--muted) !important;
+  line-height: 1.38 !important;
+}
+#pageTools .side-nav-item .side-nav-arrow {
+  position: absolute !important;
+  right: 14px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  width: 28px !important;
+  height: 28px !important;
+  flex: 0 0 28px !important;
+  border-radius: 50% !important;
+  display: grid !important;
+  place-items: center !important;
+  background: transparent !important;
+  color: var(--muted) !important;
+  transition: background-color .18s var(--ease), color .18s var(--ease) !important;
+}
+#pageTools .side-nav-item:hover .side-nav-arrow {
+  background: #172317 !important;
+  color: #ffffff !important;
+}
+html[data-theme="dark"] #pageTools .side-nav-item:hover .side-nav-arrow {
+  background: #f2f1ea !important;
+  color: #172317 !important;
+}
+#pageSettings {
+  max-width: 1040px !important;
+  margin-inline: auto !important;
+}
+#pageSettings input,
+#pageSettings select,
+#pageSettings textarea {
+  border-radius: 12px !important;
+  border-color: var(--line-strong) !important;
+  background: var(--surface) !important;
+}
+#pageSettings .zs-set-nav-btn {
+  border-radius: 999px !important;
+  font-weight: 480 !important;
+  transition: background-color .16s var(--ease), color .16s var(--ease) !important;
+}
+#pageSettings .zs-set-nav-btn:hover,
+#pageSettings .zs-set-nav-btn.is-active {
+  background: var(--cream) !important;
+  color: var(--ink-strong) !important;
+}
+#pageSettings .pg-card {
+  border-radius: 22px !important;
+  border: 1px solid var(--line) !important;
+  background: var(--surface) !important;
+  box-shadow: none !important;
+}
+#reviewOverlay #reviewPanel.review-panel {
+  border-radius: 28px !important;
+  border: 1px solid var(--line) !important;
+  box-shadow: var(--studio-shadow-md) !important;
+}
+#reviewOverlay .review-empty,
+#reviewOverlay .review-card {
+  border-radius: 22px !important;
+  border: 0 !important;
+  background: var(--surface-2) !important;
+  box-shadow: none !important;
 }
 #input {
   color: var(--ink) !important;

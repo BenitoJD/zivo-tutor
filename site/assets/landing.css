@@ -210,8 +210,8 @@ body.landing [id] { scroll-margin-top: 28px; }
 }
 .rl-pill-cta:hover { transform: translateY(-1px); }
 .rl-pill-cta:hover .rl-circle svg { transform: translate(1px, -1px); }
-.rl-pill-cta--dark,
-.zv-nav-right .nav-cta {
+body.landing .rl-pill-cta--dark,
+body.landing .zv-nav-right .nav-cta {
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -229,9 +229,9 @@ body.landing [id] { scroll-margin-top: 28px; }
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.26);
   transition: transform .25s var(--ease), background-color .25s var(--ease), border-color .25s var(--ease), color .25s var(--ease);
 }
-.rl-pill-cta--dark:hover,
-.zv-nav-right .nav-cta:hover { background: #506338; transform: translateY(-1px); }
-.zv-nav-right .nav-cta:hover .rl-circle svg { transform: translate(1px, -1px); }
+body.landing .rl-pill-cta--dark:hover,
+body.landing .zv-nav-right .nav-cta:hover { background: #506338; color: #ffffff; transform: translateY(-1px); }
+body.landing .zv-nav-right .nav-cta:hover .rl-circle svg { transform: translate(1px, -1px); }
 .rl-pill-cta--light {
   background: #ffffff;
   color: #111111 !important;
@@ -254,10 +254,13 @@ body.landing [id] { scroll-margin-top: 28px; }
   height: 29px;
   padding: 0 11px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.56);
+  background: rgba(23, 35, 23, 0.30);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
   color: #ffffff;
   font-size: 13px;
-  font-weight: 400;
+  font-weight: 450;
   letter-spacing: -0.01em;
   white-space: nowrap;
 }
@@ -644,9 +647,9 @@ body.landing .zv-hero-app__pill--dark:hover { background: #506338; border-color:
   box-shadow: var(--shadow-sm);
 }
 
-/* ── Section scaffolding ──────────────────────────────────────────────────── */
+/* ── Section scaffolding (calmer vertical rhythm) ─────────────────────────── */
 .zv-section {
-  padding-block: clamp(52px, 6.5vw, 96px);
+  padding-block: clamp(36px, 4.6vw, 64px);
 }
 .zv-sec-head {
   display: flex;
@@ -1980,6 +1983,7 @@ html[data-theme="dark"] .zv-arrow { background: #f2f1ea; color: #172317; }
 .zv-foot-bottom {
   margin-top: 36px;
   padding-top: 18px;
+  padding-right: 120px;
   border-top: 1px solid var(--rule);
   display: flex;
   justify-content: space-between;
