@@ -53,7 +53,7 @@ _GUARD = (
 
 _NOUN = (
     r"(?:sources?|passages?|texts?|books?|reference\s+books?|reference\s+texts?|"
-    r"reference\s+material|textbooks?|chapters?|extracts?|excerpts?|articles?|documents?|"
+    r"reference\s+material|textbooks?|chapters?|extracts?|excerpts?|documents?|"
     r"study\s+material|source\s+material|source\s+texts?|source\s+books?|reading\s+passages?|"
     r"readings?|notes?)"
 )
@@ -112,11 +112,19 @@ _PATTERNS = (
     ("source_reference", re.compile(
         r"\bsupported\s+by\s+(?:the\s+)?(?:source|passage|text|book|article|document|material|"
         r"extract|excerpt)\b", re.I)),
+    ("source_reference", re.compile(
+        r"\b(?:the|this|that|an?)\s+article\s+(?:says|states|mentions|notes|describes|explains|"
+        r"argues|claims|reports|shows|indicates|calls|names|quotes|recommends|suggests|discusses|"
+        r"presents)\b|\baccording\s+to\s+(?:the\s+|this\s+|that\s+)?article\b", re.I)),
     ("missing_context", re.compile(
         r"\bthe\s+following\s+(?:passage|text|extract|excerpt|article|lines?|paragraph)\b", re.I)),
     ("missing_context", re.compile(
-        r"\b(?:the|this|that|given|provided|shown|following)\s+(?:table|chart|figure|diagram|"
-        r"graph|image|picture|illustration|map)\b(?!\s+of\b)", re.I)),
+        r"\b(?:the|this|that)\s+(?:table|chart|figure|diagram|graph|image|picture|illustration|map)"
+        r"\s+(?:above|below|shown|given|provided|supplied|attached|following)\b"
+        r"|\b(?:given|provided|shown|following|above|below|attached)\s+(?:table|chart|figure|diagram|"
+        r"graph|image|picture|illustration|map)\b"
+        r"|\b(?:the|this|that)\s+(?:table|chart|figure|diagram|graph|image|picture|illustration)"
+        r"\s+(?:shows|depicts|illustrates|represents|lists)\b", re.I)),
     ("missing_context", re.compile(
         r"\b(?:table|chart|figure|diagram|graph|image|picture|illustration|data)\s+"
         r"(?:given\s+|shown\s+|provided\s+)?(?:above|below)\b", re.I)),
