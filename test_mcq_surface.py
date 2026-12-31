@@ -66,6 +66,22 @@ class McqSurfaceRenderTests(unittest.TestCase):
         )
         self.assertEqual(mcq_surface.sign_in_url(), "/login?next=%2Fmcq%2F")
 
+    def test_current_affairs_app_surface_and_targeted_signin(self):
+        html = mcq_surface.render_app(
+            app_base="https://zivo.fyi", site_base="https://zivo.fyi/site", current_affairs=True
+        )
+        self.assertIn('data-mcq-view="current-affairs"', html)
+        self.assertIn("<title>Current affairs | Zivo MCQ</title>", html)
+        self.assertIn('href="/mcq/current-affairs/" class="is-current"', html)
+        self.assertIn("Daily current affairs", html)
+        self.assertEqual(
+            mcq_surface.start_url_for(
+                auth_enabled=True, guest_enabled=True, auth_unconfigured=False,
+                next_path="/mcq/current-affairs/",
+            ),
+            "/auth/guest?next=%2Fmcq%2Fcurrent-affairs%2F",
+        )
+
     def test_surface_choice_matrix(self):
         base = dict(authenticated=False, guest=False, auth_enabled=True, auth_unconfigured=False)
         self.assertEqual(mcq_surface.surface_for(**base), "landing")
@@ -225,6 +241,14 @@ class McqSurfaceHttpTests(unittest.TestCase):
         self.assertIn('id="pagePrepare"', body)
         self.assertIn('data-surface="mcq"', body)
         self.assertIn("Practice | Zivo MCQ", body)
+        status, headers, body = self._get("/mcq/current-affairs/")
+        self.assertEqual(status, 200)
+        self.assertIn("Current affairs | Zivo MCQ", body)
+        self.assertIn('data-mcq-view="current-affairs"', body)
+        self.assertIn("Current affairs", body)
+        status, headers, _ = self._get("/mcq/current-affairs")
+        self.assertIn(status, (301, 302))
+        self.assertEqual(headers.get("location"), "/mcq/current-affairs/")
         # Preview override renders the public landing for visual QA and signed-out hosting.
         status, headers, body = self._get("/mcq/?preview=landing")
         self.assertEqual(status, 200)

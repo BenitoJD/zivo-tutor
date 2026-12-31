@@ -145,6 +145,16 @@ the live web without paid APIs:
    mixed practice, random, weak review, exam, subject, topic and the current-affairs
    desk itself. Current-affairs rows with no `as_of_date` or a date outside that window
    are excluded, while non-current-affairs items are unaffected.
+6. Current affairs also has its own place: the app at `/mcq/current-affairs/` lists
+   fresh questions from the three-day window (`GET /api/prep/current-affairs`) and
+   starts a dedicated session, while the public answer library at
+   `/site/mcq/current-affairs/` lists their explainer pages by day.
+7. Every approved catalog MCQ now has a public explainer page. Curated seed items keep
+   their static pages under `site/mcq/<slug>/`; generated and current-affairs items are
+   rendered on demand at `site/mcq/<fallback-slug>/` (with deterministic
+   `stem-fingerprint` slugs, `cover.svg`, related topic hub and the same BlogPosting +
+   Quiz JSON-LD). The in-app `slug` and `public_url` fields always point at a live
+   explainer page.
 
 Health (`GET /api/prep/health`) exposes a `news` block with today's active document
 count, latest source date, freshness and the last refresh task status. Knobs:

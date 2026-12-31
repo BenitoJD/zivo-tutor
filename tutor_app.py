@@ -73,6 +73,7 @@ import studio_jobs
 import mcq_studio
 import mcq_jobs
 import mcq_surface
+import mcq_explainers
 import tenant
 import feature_routes
 import doc_retrieval
@@ -3516,8 +3517,48 @@ class H(BaseHTTPRequestHandler):
                 self._redirect(raw_path + '/'); return
             resolved = resolved / 'index.html'
         if not resolved.is_file():
+            if self._serve_dynamic_mcq_site(parts, raw_path):
+                return
             self._serve_site_not_found(); return
         self._serve_site_file(resolved, 200)
+
+    def _serve_dynamic_mcq_site(self, parts, raw_path):
+        """Serve public MCQ explainers and current-affairs pages from the live catalog."""
+        if len(parts) < 2 or parts[0] != 'mcq':
+            return False
+        app_base, site_base = _public_bases(getattr(self, 'headers', None), self._server_port())
+        try:
+            if len(parts) == 2 and parts[1] == 'current-affairs':
+                if not raw_path.endswith('/'):
+                    self._redirect(raw_path + '/'); return True
+                html = mcq_explainers.render_current_affairs_page(app_base=app_base, site_base=site_base)
+                self._send_web_bytes(html, 'text/html; charset=utf-8', cache='no-cache')
+                return True
+            if len(parts) == 3 and parts[1] == 'topic':
+                if not raw_path.endswith('/'):
+                    self._redirect(raw_path + '/'); return True
+                html = mcq_explainers.render_topic_page(parts[2], app_base=app_base, site_base=site_base)
+                if not html:
+                    return False
+                self._send_web_bytes(html, 'text/html; charset=utf-8', cache='no-cache')
+                return True
+            if len(parts) == 2:
+                if not raw_path.endswith('/'):
+                    self._redirect(raw_path + '/'); return True
+                html = mcq_explainers.render_item_page(parts[1], app_base=app_base, site_base=site_base)
+                if not html:
+                    return False
+                self._send_web_bytes(html, 'text/html; charset=utf-8', cache='no-cache')
+                return True
+            if len(parts) == 3 and parts[2] == 'cover.svg':
+                svg = mcq_explainers.render_item_cover(parts[1], app_base=app_base, site_base=site_base)
+                if not svg:
+                    return False
+                self._send_web_bytes(svg, 'image/svg+xml; charset=utf-8', cache='public, max-age=3600')
+                return True
+        except Exception as exc:
+            print('[mcq] dynamic public page failed: %r' % (exc,), flush=True)
+        return False
     def _serve_public_asset(self, path):
         """Serve static web assets, feature modules, locales, icons and vendored KaTeX."""
         if path == '/api/tinyasr/asset':
@@ -3648,11 +3689,21 @@ class H(BaseHTTPRequestHandler):
             force_landing=force_landing,
         )
 
-    def _serve_mcq_surface(self):
+    def _serve_mcq_surface(self, current_affairs=False):
         mode = self._mcq_page_mode()
         app_base, site_base = _public_bases(getattr(self, 'headers', None), self._server_port())
+        if current_affairs and mode != 'app':
+            start = mcq_surface.start_url_for(
+                auth_enabled=google_auth.enabled(),
+                guest_enabled=_guest_access_enabled(),
+                auth_unconfigured=self._auth_unconfigured_external(),
+                next_path="/mcq/current-affairs/",
+            )
+            self._redirect(start, 302); return
         if mode == 'app':
-            raw = mcq_surface.render_app(app_base=app_base, site_base=site_base)
+            raw = mcq_surface.render_app(
+                app_base=app_base, site_base=site_base, current_affairs=current_affairs
+            )
         else:
             start = mcq_surface.start_url_for(
                 auth_enabled=google_auth.enabled(),
@@ -6061,7 +6112,7 @@ class H(BaseHTTPRequestHandler):
             return True
         if path in WEB_PUBLIC_ASSET_PATHS:
             return True
-        if path in ('/mcq', '/mcq/', '/prep', '/prep/') or path.startswith('/mcq/assets/'):
+        if path in ('/mcq', '/mcq/', '/mcq/current-affairs', '/mcq/current-affairs/', '/prep', '/prep/') or path.startswith('/mcq/assets/'):
             return True
         if path.startswith('/features/') or path.startswith('/site/') or path.startswith('/locales/') \
                 or path.startswith('/icons/') or path.startswith('/fonts/') or path.startswith('/studio/') \
@@ -6479,6 +6530,10 @@ class H(BaseHTTPRequestHandler):
             self._redirect('/mcq/', 302); return
         if path == '/mcq':
             self._redirect('/mcq/', 302); return
+        if path == '/mcq/current-affairs':
+            self._redirect('/mcq/current-affairs/', 302); return
+        if path == '/mcq/current-affairs/':
+            self._serve_mcq_surface(current_affairs=True); return
         if path == '/mcq/':
             self._serve_mcq_surface(); return
         if path.startswith('/mcq/assets/'):

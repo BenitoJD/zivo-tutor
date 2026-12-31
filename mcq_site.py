@@ -19,6 +19,7 @@ import json
 import re
 import shutil
 from pathlib import Path
+from datetime import date
 from typing import Any, Dict, List, Optional, Tuple
 
 import blog_site
@@ -283,6 +284,23 @@ def _breadcrumb(node_id: str, crumbs: List[Tuple[str, str]]) -> Dict[str, Any]:
     }
 
 
+def _item_dates(item: Dict[str, Any]) -> Tuple[str, str, str]:
+    """Publication date triplet for an explainer, falling back to the seed date."""
+    raw = item.get("date_day") or item.get("as_of_date") or ""
+    day_text = str(raw or "").strip()[:10]
+    if day_text:
+        try:
+            day = date.fromisoformat(day_text)
+        except ValueError:
+            day = None
+    else:
+        day = None
+    if day is None:
+        return MCQ_DATE_ISO, MCQ_DATE_DAY, MCQ_DATE_DISPLAY
+    day_iso = day.isoformat()
+    return day_iso + "T09:00:00+05:30", day_iso, "%d %s %d" % (day.day, day.strftime("%B"), day.year)
+
+
 def _page_author() -> Dict[str, Any]:
     return {
         "@type": "Organization",
@@ -295,6 +313,7 @@ def _page_author() -> Dict[str, Any]:
 def _jsonld_question(item: Dict[str, Any], catalog: Dict[str, Any]) -> Dict[str, Any]:
     canonical = SITE + item["path"]
     cover_url = SITE + item["cover_path"]
+    date_iso, _date_day, _date_display = _item_dates(item)
     title = _plain(item["stem"])
     description = _question_description(item)
     explanation = item.get("explanation") or {}
@@ -339,8 +358,8 @@ def _jsonld_question(item: Dict[str, Any], catalog: Dict[str, Any]) -> Dict[str,
                 "isPartOf": {"@id": APP + "/#website"},
                 "about": {"@id": APP + "/#app"},
                 "inLanguage": "en",
-                "datePublished": MCQ_DATE_ISO,
-                "dateModified": MCQ_DATE_ISO,
+                "datePublished": date_iso,
+                "dateModified": date_iso,
                 "breadcrumb": {"@id": canonical + "#breadcrumb"},
                 "primaryImageOfPage": {
                     "@type": "ImageObject",
@@ -371,8 +390,8 @@ def _jsonld_question(item: Dict[str, Any], catalog: Dict[str, Any]) -> Dict[str,
                     "height": 630,
                     "caption": "MCQ explainer: " + title,
                 },
-                "datePublished": MCQ_DATE_ISO,
-                "dateModified": MCQ_DATE_ISO,
+                "datePublished": date_iso,
+                "dateModified": date_iso,
                 "author": _page_author(),
                 "publisher": {"@id": APP + "/#organization"},
                 "isAccessibleForFree": True,
@@ -674,6 +693,7 @@ def _render_question_page(item: Dict[str, Any], catalog: Dict[str, Any]) -> str:
     answer_plain = _option_for_text(answer_option)
     payload = item.get("payload") if isinstance(item.get("payload"), dict) else {}
     cover_url = SITE + item["cover_path"]
+    date_iso, date_day, date_display = _item_dates(item)
     jsonld = _jsonld_question(item, catalog)
     article_meta = (
         '<meta property="article:published_time" content="%s">\n'
@@ -681,7 +701,7 @@ def _render_question_page(item: Dict[str, Any], catalog: Dict[str, Any]) -> str:
         '<meta property="article:author" content="%s">\n'
         '<meta property="article:section" content="%s">\n'
         '<meta property="article:tag" content="MCQ">\n%s'
-    ) % (MCQ_DATE_ISO, MCQ_DATE_ISO, AUTHOR_URL, esc(item["topic_title"]), _css_meta(prefix))
+    ) % (date_iso, date_iso, AUTHOR_URL, esc(item["topic_title"]), _css_meta(prefix))
     head_html = _head(
         title=seo_title, description=description, canonical_path=path, og_type="article",
         og_image=cover_url, og_image_alt="MCQ explainer: " + title, og_image_width=1200, og_image_height=630,
@@ -794,7 +814,7 @@ def _render_question_page(item: Dict[str, Any], catalog: Dict[str, Any]) -> str:
         '<span>Updated <time datetime="%s">%s</time></span> '
         '<span aria-hidden="true">&middot;</span> <span>%d min read</span></p>'
     ) % (esc(_topic_href_from_question(item)), esc(item["topic_title"]), prefix, esc(AUTHOR_NAME),
-         MCQ_DATE_DAY, esc(MCQ_DATE_DISPLAY), MCQ_DATE_DAY, esc(MCQ_DATE_DISPLAY), read_min)
+         date_day, esc(date_display), date_day, esc(date_display), read_min)
 
     main = """<main id="main">
   <section class="page-hero blog-post-hero mcq-hero">
@@ -865,7 +885,7 @@ def _render_question_page(item: Dict[str, Any], catalog: Dict[str, Any]) -> str:
         esc(how_para1), esc(approach),
         ('<p class="mcq-trap">%s</p>' % esc(trap_para)) if trap_para else "",
         esc(takeaway or "Review the rule in the explanation above and try to state it in your own words."),
-        esc(scope_line), esc(AUTHOR_NAME), esc(title), esc(MCQ_DATE_DISPLAY), esc(canonical),
+        esc(scope_line), esc(AUTHOR_NAME), esc(title), esc(date_display), esc(canonical),
         _related_cards(item, catalog),
         _cta_band(item=item),
         esc(item["topic_slug"]), esc(item["topic_title"]),

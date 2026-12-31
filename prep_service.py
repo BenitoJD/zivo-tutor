@@ -393,7 +393,7 @@ def _question_public(row: Dict[str, Any]) -> Dict[str, Any]:
         safe_payload["language"] = _clean_text(payload.get("language"), 40)
     public_slug = ""
     try:
-        public_slug = mcq_public.slug_for_item(row.get("stem"), options)
+        public_slug = mcq_public.public_slug_for_item(row.get("stem"), options)
     except Exception:
         public_slug = ""
     return {
@@ -749,6 +749,60 @@ def search(query: Any) -> Dict[str, Any]:
     }
 
 
+def current_affairs_overview() -> Dict[str, Any]:
+    """Dedicated current-affairs shelf: fresh questions from today and the two days before."""
+    _ensure_catalog()
+    window_start, window_end = _current_affairs_window()
+    with _connect() as conn:
+        rows = conn.execute(
+            "SELECT i.id, i.stem, i.options, i.difficulty, i.cognitive, i.as_of_date, "
+            "t.title AS topic_title, t.slug AS topic_slug, s.title AS subject_title "
+            "FROM catalog.items i "
+            "JOIN catalog.topics t ON t.id = i.topic_id "
+            "JOIN catalog.subjects s ON s.id = t.subject_id "
+            "WHERE i.status = 'approved' AND i.format = 'single_best' "
+            "AND s.slug = %s AND i.as_of_date IS NOT NULL "
+            "AND i.as_of_date BETWEEN %s::date AND %s::date "
+            "ORDER BY i.as_of_date DESC, i.id DESC LIMIT 100",
+            (CURRENT_AFFAIRS_SUBJECT_SLUG, window_start, window_end),
+        ).fetchall()
+    items: List[Dict[str, Any]] = []
+    counts: Dict[str, int] = {}
+    for row in rows:
+        options = row.get("options") if isinstance(row.get("options"), list) else []
+        as_of = row.get("as_of_date")
+        day = as_of.isoformat() if hasattr(as_of, "isoformat") else str(as_of or "")[:10]
+        slug = ""
+        try:
+            slug = mcq_public.public_slug_for_item(row.get("stem"), options)
+        except Exception:
+            slug = ""
+        counts[day] = counts.get(day, 0) + 1
+        items.append({
+            "item_id": int(row["id"]),
+            "stem": _clean_dashes(row.get("stem") or "")[:1000],
+            "difficulty": _clean_text(row.get("difficulty") or "medium", 40),
+            "cognitive": _clean_text(row.get("cognitive") or "recall", 40),
+            "as_of_date": day,
+            "topic": _clean_text(row.get("topic_title") or "", 180),
+            "topic_slug": _clean_text(row.get("topic_slug") or "", 120),
+            "subject": _clean_text(row.get("subject_title") or "", 180),
+            "slug": slug,
+            "public_url": ("/site/mcq/%s/" % slug) if slug else "",
+        })
+    return {
+        "ok": True,
+        "window": {
+            "start": window_start,
+            "end": window_end,
+            "days": CURRENT_AFFAIRS_WINDOW_DAYS,
+        },
+        "count": len(items),
+        "counts": counts,
+        "items": items,
+    }
+
+
 def start_session(scope_input: Any, limit: Any = None) -> Dict[str, Any]:
     _ensure_catalog()
     batch = _clamp_limit(limit)
@@ -899,7 +953,7 @@ def coach_dossier(session_id: Any, ord_value: Any, item_id: Any) -> Dict[str, An
         source_ref = row.get("source_ref") if isinstance(row.get("source_ref"), dict) else {}
         public_slug = ""
         try:
-            public_slug = mcq_public.slug_for_item(row.get("stem"), raw_options)
+            public_slug = mcq_public.public_slug_for_item(row.get("stem"), raw_options)
         except Exception:
             public_slug = ""
         return {
@@ -1020,7 +1074,7 @@ def answer_question(session_id: Any, data: Any) -> Dict[str, Any]:
             source_ref = row.get("source_ref") if isinstance(row.get("source_ref"), dict) else {}
             public_slug = ""
             try:
-                public_slug = mcq_public.slug_for_item(row.get("stem"), options)
+                public_slug = mcq_public.public_slug_for_item(row.get("stem"), options)
             except Exception:
                 public_slug = ""
             updated = _session_row(conn, sid)

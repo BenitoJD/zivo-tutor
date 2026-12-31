@@ -102,9 +102,20 @@ def fallback_slug(stem: Any, options: Any) -> str:
     return "%s-%s" % (base, fp[:8])
 
 
-def public_url_for_item(stem: Any, options: Any, seed_path: Path = SEED_PATH) -> str:
-    """Public URL path for a catalog question, or '' if it has no published explainer page."""
+def public_slug_for_item(stem: Any, options: Any, seed_path: Path = SEED_PATH) -> str:
+    """Public slug for any valid catalog question: curated seed slug or deterministic fallback."""
     slug = slug_for_item(stem, options, seed_path=seed_path)
+    if slug:
+        return slug
+    opts = [str(o) for o in options] if isinstance(options, list) else []
+    if not str(stem or "").strip() or not any(o.strip() for o in opts):
+        return ""
+    return fallback_slug(stem, opts)
+
+
+def public_url_for_item(stem: Any, options: Any, seed_path: Path = SEED_PATH) -> str:
+    """Public URL path for a catalog question explainer page."""
+    slug = public_slug_for_item(stem, options, seed_path=seed_path)
     return ("/site/mcq/%s/" % slug) if slug else ""
 
 

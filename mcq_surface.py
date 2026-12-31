@@ -19,8 +19,10 @@ from __future__ import annotations
 
 import html
 import json
+import re
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
+from urllib.parse import quote
 
 import mcq_public
 
@@ -157,11 +159,13 @@ def surface_for(*, authenticated: bool, guest: bool, auth_enabled: bool,
     return "landing"
 
 
-def start_url_for(*, auth_enabled: bool, guest_enabled: bool, auth_unconfigured: bool) -> str:
+def start_url_for(*, auth_enabled: bool, guest_enabled: bool, auth_unconfigured: bool,
+                  next_path: str = "/mcq/") -> str:
     """Where Start practising goes for a signed-out visitor."""
+    target = quote(str(next_path or "/mcq/"), safe="")
     if auth_enabled and guest_enabled and not auth_unconfigured:
-        return "/auth/guest?next=%2Fmcq%2F"
-    return "/login?next=%2Fmcq%2F"
+        return "/auth/guest?next=" + target
+    return "/login?next=" + target
 
 
 def sign_in_url() -> str:
@@ -381,10 +385,41 @@ def render_landing(*, app_base: str, site_base: str, start_url: str | None = Non
     return template
 
 
-def render_app(*, app_base: str, site_base: str) -> str:
+def render_app(*, app_base: str, site_base: str, current_affairs: bool = False) -> str:
     """Render the standalone practice desk shell (mounts prep.js / prep.css)."""
     template = (WEB_DIR / "app.html").read_text(encoding="utf-8")
-    return template.replace("{{APP_BASE}}", app_base).replace("{{SITE_BASE}}", site_base)
+    rendered = template.replace("{{APP_BASE}}", app_base).replace("{{SITE_BASE}}", site_base)
+    if current_affairs:
+        rendered = rendered.replace(
+            'data-surface="mcq"', 'data-surface="mcq" data-mcq-view="current-affairs"', 1
+        )
+        rendered = rendered.replace(
+            "<title>Practice | Zivo MCQ</title>", "<title>Current affairs | Zivo MCQ</title>", 1
+        )
+        rendered = rendered.replace(
+            '<a href="/mcq/" class="is-current" aria-current="page">Practice</a>',
+            '<a href="/mcq/">Practice</a>',
+        )
+        rendered = rendered.replace(
+            '<a href="/mcq/current-affairs/">Current affairs</a>',
+            '<a href="/mcq/current-affairs/" class="is-current" aria-current="page">Current affairs</a>',
+        )
+        fallback = (
+            '<div class="prep-home prep-affairs-view" id="prepCurrentAffairs">'
+            '<div class="prep-affairs-head"><p class="prep-mast-eyebrow">Current affairs</p>'
+            '<h1 class="page-title prep-title">Daily current affairs, <em>kept fresh.</em></h1>'
+            '<p class="prep-lede">Only today, yesterday and the day before are shown. '
+            'Open the briefing to practise the latest verified questions.</p>'
+            '<button class="prep-btn is-primary" type="button" id="prepCurrentAffairsStart">'
+            'Start current affairs <span class="prep-btn-arrow">→</span></button></div></div>'
+        )
+        rendered = re.sub(
+            r'<section id="pagePrepare"([^>]*)></section>',
+            lambda m: '<section id="pagePrepare"%s>%s</section>' % (m.group(1), fallback),
+            rendered,
+            count=1,
+        )
+    return rendered
 
 
 if __name__ == "__main__":

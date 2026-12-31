@@ -485,7 +485,9 @@ class PublicSiteSourceTests(unittest.TestCase):
             mcq_public.public_url_for_item(first['stem'], first['options']),
             '/site/mcq/%s/' % first['slug'])
         self.assertEqual(mcq_public.slug_for_item('Unknown generated question?', ['a', 'b', 'c', 'd']), '')
-        self.assertEqual(mcq_public.public_url_for_item('Unknown generated question?', ['a', 'b', 'c', 'd']), '')
+        fallback = mcq_public.fallback_slug('Unknown generated question?', ['a', 'b', 'c', 'd'])
+        self.assertEqual(mcq_public.public_url_for_item('Unknown generated question?', ['a', 'b', 'c', 'd']),
+                         '/site/mcq/%s/' % fallback)
 
     def test_new_pages_have_structured_data_and_expected_content(self):
         expectations = {

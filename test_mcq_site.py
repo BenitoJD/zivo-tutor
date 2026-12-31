@@ -42,10 +42,14 @@ class McqPublicTests(unittest.TestCase):
         self.assertEqual(first['slug'], 'article-14-equality-before-law')
         self.assertEqual(first['topic_slug'], 'fundamental-rights')
 
-    def test_unknown_questions_have_no_public_page(self):
+    def test_generated_questions_get_deterministic_public_pages(self):
         self.assertEqual(mcq_public.slug_for_item('A generated question?', ['a', 'b', 'c', 'd']), '')
-        self.assertEqual(mcq_public.public_url_for_item('A generated question?', ['a', 'b', 'c', 'd']), '')
-        self.assertTrue(mcq_public.fallback_slug('A generated question?', ['a', 'b', 'c', 'd']).startswith('a-generated-question-'))
+        slug = mcq_public.fallback_slug('A generated question?', ['a', 'b', 'c', 'd'])
+        self.assertTrue(slug.startswith('a-generated-question-'))
+        self.assertEqual(mcq_public.public_slug_for_item('A generated question?', ['a', 'b', 'c', 'd']), slug)
+        self.assertEqual(mcq_public.public_url_for_item('A generated question?', ['a', 'b', 'c', 'd']),
+                         '/site/mcq/%s/' % slug)
+        self.assertEqual(mcq_public.public_url_for_item('', []), '')
 
     def test_prep_question_payload_links_to_public_explainer(self):
         catalog = mcq_public.public_catalog()
@@ -61,8 +65,8 @@ class McqPublicTests(unittest.TestCase):
         self.assertEqual(q['public_url'], '/site/mcq/%s/' % item['slug'])
         row_unknown = dict(row, stem='Fresh generated question?', options=['x', 'y', 'z', 'w'])
         q2 = prep_service._question_public(row_unknown)
-        self.assertEqual(q2['slug'], '')
-        self.assertEqual(q2['public_url'], '')
+        self.assertEqual(q2['slug'], mcq_public.fallback_slug('Fresh generated question?', ['x', 'y', 'z', 'w']))
+        self.assertEqual(q2['public_url'], '/site/mcq/%s/' % q2['slug'])
 
 
 class McqSiteRenderTests(unittest.TestCase):

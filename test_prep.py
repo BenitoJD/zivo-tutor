@@ -453,6 +453,57 @@ class PrepEndToEndTests(unittest.TestCase):
 
                 topic_ids = set(prep_service._candidate_ids(conn, {"kind": "topic", "topic_id": ca_tid}, 1000))
                 self.assertEqual(topic_ids, fresh)
+            overview = prep_service.current_affairs_overview()
+            overview_ids = {int(it["item_id"]) for it in overview["items"]}
+            self.assertTrue(fresh <= overview_ids, (fresh, overview_ids))
+            self.assertFalse(stale & overview_ids)
+            self.assertEqual(overview["window"], {"start": "2026-12-29", "end": "2026-12-31", "days": 3})
+            self.assertTrue(all("answer_idx" not in it and "explanation" not in it for it in overview["items"]))
+
+    def test_dynamic_public_explainers_and_current_affairs_page_for_catalog_items(self):
+        from unittest import mock
+
+        import mcq_explainers
+        import mcq_public
+
+        tid, item_ids = self._make_topic(2, subject_slug="current-affairs", prefix="Fresh Affairs")
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                conn.execute(
+                    "UPDATE catalog.items SET as_of_date = DATE '2026-12-31' WHERE id = %s",
+                    (item_ids[0],),
+                )
+                conn.execute(
+                    "UPDATE catalog.items SET as_of_date = DATE '2026-12-20' WHERE id = %s",
+                    (item_ids[1],),
+                )
+                row = conn.execute(
+                    "SELECT stem, options FROM catalog.items WHERE id = %s", (item_ids[0],),
+                ).fetchone()
+        slug = mcq_public.fallback_slug(row["stem"], row["options"])
+        with mock.patch.dict(os.environ, {"ZIVO_CATALOG_NEWS_TODAY": "2026-12-31"}):
+            html = mcq_explainers.render_item_page(
+                slug, app_base="https://zivo.fyi", site_base="https://zivo.fyi/site"
+            )
+            self.assertTrue(html)
+            self.assertIn("Fresh Affairs", html)
+            self.assertIn("BlogPosting", html)
+            self.assertIn(row["stem"], html)
+            self.assertNotIn("{{SITE_BASE}}", html)
+            self.assertNotIn("{{APP_BASE}}", html)
+            self.assertTrue(mcq_explainers.render_item_cover(
+                slug, app_base="https://zivo.fyi", site_base="https://zivo.fyi/site"
+            ).startswith("<svg"))
+            affairs = mcq_explainers.render_current_affairs_page(
+                app_base="https://zivo.fyi", site_base="https://zivo.fyi/site"
+            )
+            self.assertIn(row["stem"], affairs)
+            self.assertIn("../%s/" % slug, affairs)
+            self.assertIn("Current affairs MCQs", affairs)
+            overview = prep_service.current_affairs_overview()
+            overview_ids = {int(it["item_id"]) for it in overview["items"]}
+            self.assertIn(item_ids[0], overview_ids)
+            self.assertNotIn(item_ids[1], overview_ids)
 
     def test_concurrent_sessions_never_double_serve(self):
         tid, ids = self._make_topic(8)

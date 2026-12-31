@@ -111,6 +111,9 @@ def handle_get(handler: Any, path: str) -> bool:
     if path == "/api/prep/search":
         _handle_errors(handler, lambda: prep_service.search(_first(q, "q", "")))
         return True
+    if path in ("/api/prep/current-affairs", "/api/prep/current-affairs/"):
+        _handle_errors(handler, prep_service.current_affairs_overview)
+        return True
     if path == "/api/prep/health":
         _handle_errors(handler, prep_service.health)
         return True

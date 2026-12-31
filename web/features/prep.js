@@ -63,6 +63,7 @@
 
   var state = {
     home: null, homeLoading: false, homeError: '',
+    affairs: null, affairsLoading: false, affairsError: '',
     view: 'home', exam: null, examLoading: false, examError: '', examToken: 0,
     searchQ: '', searchTimer: 0, searchSeq: 0, searchResults: null, searchLoading: false, searchError: '',
     roomOpen: false, roomLoading: false, session: null, queue: [], current: null,
@@ -108,6 +109,12 @@
   }
   function currentPage() { return (document.body && document.body.dataset && document.body.dataset.page) || 'tutor'; }
   function isStandalone() { return !!(document.body && document.body.dataset && document.body.dataset.surface === 'mcq'); }
+  function isCurrentAffairsRoute() {
+    try {
+      if (document.body && document.body.dataset && document.body.dataset.mcqView === 'current-affairs') return true;
+      return String(window.location.pathname || '').indexOf('/mcq/current-affairs') === 0;
+    } catch (e) { return false; }
+  }
   function notifyCoachContext() {
     // Let the Ask Zivo rail swap to the new question's own thread at once.
     try { window.dispatchEvent(new Event('zivo:coach-context')); } catch (e) {}
@@ -215,8 +222,125 @@
     var host = document.getElementById('pagePrepare');
     if (!host) return;
     clearNode(host);
+    if (state.view === 'current_affairs') { renderCurrentAffairsView(host); return; }
     if (state.view === 'exam') { renderExamView(host); return; }
     renderHome(host);
+  }
+
+  function fetchCurrentAffairs() {
+    state.affairsLoading = true;
+    state.affairsError = '';
+    renderPage();
+    return api('/current-affairs').then(function (res) {
+      state.affairsLoading = false;
+      if (res.ok) { state.affairs = res.data; state.affairsError = ''; }
+      else { state.affairsError = apiError(res, 'Current affairs are unavailable right now.'); }
+      if (currentPage() === 'prepare' && state.view === 'current_affairs') renderPage();
+      return res;
+    });
+  }
+
+  function affairsDateLabel(day, win) {
+    try {
+      var end = new Date(String((win && win.end) || '') + 'T00:00:00Z').getTime();
+      var d = new Date(String(day || '') + 'T00:00:00Z').getTime();
+      var diff = Math.round((end - d) / 86400000);
+      if (diff === 0) return 'Today';
+      if (diff === 1) return 'Yesterday';
+      if (diff === 2) return 'Day before yesterday';
+    } catch (e) {}
+    return day || 'Current affairs';
+  }
+
+  function renderCurrentAffairsView(host) {
+    var wrap = mk('div', 'prep-home prep-affairs-view');
+    wrap.id = 'prepCurrentAffairs';
+    host.appendChild(wrap);
+    var hero = mk('section', 'prep-affairs-hero');
+    var kicker = mk('span', 'prep-mast-eyebrow', 'Current affairs');
+    hero.appendChild(kicker);
+    var h1 = mk('h1', 'page-title prep-title');
+    h1.innerHTML = 'Daily current affairs, <em>kept fresh.</em>';
+    hero.appendChild(h1);
+    var lede = mk('p', 'prep-lede');
+    lede.textContent = 'A separate shelf for daily news questions. Only today, yesterday and the day before are kept in the pool, in current-affairs practice and in mixed sets.';
+    hero.appendChild(lede);
+    var actions = mk('div', 'prep-affairs-actions');
+    var start = button('Start current affairs practice', 'prep-btn is-primary', function () { startScope({ kind: 'current_affairs' }); }, 'prepCurrentAffairsStart');
+    start.appendChild(mk('span', 'prep-btn-arrow', '→'));
+    actions.appendChild(start);
+    var back = mk('a', 'prep-btn prep-back-btn', '← All practice');
+    back.href = '/mcq/';
+    actions.appendChild(back);
+    hero.appendChild(actions);
+    wrap.appendChild(hero);
+
+    if (state.affairsLoading && !state.affairs) {
+      var lb = mk('div', 'prep-loading-box');
+      lb.id = 'prepAffairsLoading';
+      var dots = mk('span', 'prep-loading-dots');
+      dots.appendChild(mk('i', '')); dots.appendChild(mk('i', '')); dots.appendChild(mk('i', ''));
+      lb.appendChild(dots);
+      lb.appendChild(mk('span', '', 'Gathering the last three days'));
+      wrap.appendChild(lb);
+      return;
+    }
+    if (state.affairsError && !state.affairs) {
+      var err = mk('div', 'prep-error-box');
+      err.appendChild(mk('p', 'prep-inline-error', state.affairsError));
+      err.appendChild(button('Try again', 'prep-btn is-primary', function () { fetchCurrentAffairs(); }, 'prepAffairsRetryBtn'));
+      wrap.appendChild(err);
+      return;
+    }
+    var data = state.affairs || {};
+    var items = Array.isArray(data.items) ? data.items : [];
+    var win = data.window || {};
+    var meta = mk('div', 'prep-affairs-window');
+    meta.appendChild(mk('span', 'prep-affairs-window-label', 'Fresh window'));
+    meta.appendChild(mk('span', 'prep-affairs-window-value', (win.start || '') + ' to ' + (win.end || '')));
+    meta.appendChild(mk('span', 'prep-affairs-window-note', items.length + ' question' + (items.length === 1 ? '' : 's') + ' ready'));
+    wrap.appendChild(meta);
+
+    var sec = mk('section', 'prep-affairs-shelf');
+    sec.appendChild(sectionHead('01', 'Fresh questions', 'Today, yesterday and the day before'));
+    if (!items.length) {
+      var empty = mk('p', 'prep-inline-empty', 'No fresh current-affairs questions are ready yet. New ones appear here as the daily briefing is written.');
+      empty.id = 'prepAffairsEmpty';
+      sec.appendChild(empty);
+      wrap.appendChild(sec);
+      return;
+    }
+    var list = mk('div', 'prep-affairs-list');
+    list.id = 'prepAffairsList';
+    var lastDay = '';
+    var group = null;
+    items.forEach(function (item) {
+      var day = String(item.as_of_date || '');
+      if (day !== lastDay) {
+        lastDay = day;
+        var groupHead = mk('div', 'prep-affairs-day');
+        groupHead.appendChild(mk('span', 'prep-affairs-day-label', affairsDateLabel(day, win)));
+        groupHead.appendChild(mk('span', 'prep-affairs-day-date', day));
+        list.appendChild(groupHead);
+        group = mk('div', 'prep-affairs-day-list');
+        list.appendChild(group);
+      }
+      var card = mk('article', 'prep-affairs-card');
+      card.dataset.itemId = String(item.item_id || '');
+      var top = mk('div', 'prep-affairs-card-top');
+      top.appendChild(mk('span', 'prep-card-kicker', item.topic || 'Current affairs'));
+      top.appendChild(mk('span', 'prep-affairs-diff', item.difficulty || 'medium'));
+      card.appendChild(top);
+      card.appendChild(mk('h3', 'prep-affairs-stem', item.stem || ''));
+      if (item.public_url) {
+        var link = mk('a', 'prep-affairs-link', 'Read the explainer →');
+        link.href = item.public_url;
+        card.appendChild(link);
+      }
+      group.appendChild(card);
+    });
+    sec.appendChild(list);
+    wrap.appendChild(sec);
   }
 
   function renderHome(host) {
@@ -278,7 +402,10 @@
     var qgrid = mk('div', 'prep-quick-grid');
     qgrid.id = 'prepQuickGrid';
     function quickCard(id, no, title, desc, scope, icon, tone) {
-      var c = button('', 'prep-quick-card ' + (tone || ''), function () { startScope(scope); }, id);
+      var c = button('', 'prep-quick-card ' + (tone || ''), function () {
+        if (typeof scope === 'function') { scope(); return; }
+        startScope(scope);
+      }, id);
       c.appendChild(mk('span', 'prep-quick-no', no));
       var ic = mk('span', 'prep-quick-icon');
       svgInto(ic, icon);
@@ -291,7 +418,10 @@
     qgrid.appendChild(quickCard('prepMixedBtn', '01', 'The mixed bag', 'A little of everything, pulled across the shelves', { kind: 'mixed' }, ICONS.shuffle, 'is-ink'));
     qgrid.appendChild(quickCard('prepSurpriseBtn', '02', 'Surprise me', 'Shuffle the whole library and see what turns up', { kind: 'random' }, ICONS.spark, 'is-blue'));
     qgrid.appendChild(quickCard('prepWeakBtn', '03', 'Shaky ground', 'The topics you have missed, gathered in one place', { kind: 'weak' }, ICONS.target, 'is-coral'));
-    qgrid.appendChild(quickCard('prepCurrentAffairsBtn', '04', "Today's briefing", 'Fresh current-affairs questions, checked for today', { kind: 'current_affairs' }, ICONS.news, 'is-ochre'));
+    qgrid.appendChild(quickCard('prepCurrentAffairsBtn', '04', "Today's briefing", 'Fresh current-affairs questions from today, yesterday and the day before', function () {
+      if (isStandalone()) { window.location.assign('/mcq/current-affairs/'); return; }
+      startScope({ kind: 'current_affairs' });
+    }, ICONS.news, 'is-ochre'));
     secQ.appendChild(qgrid);
     wrap.appendChild(secQ);
 
@@ -613,6 +743,15 @@
 
   function load(force) {
     if (!document.body || currentPage() !== 'prepare') return;
+    if (state.view === 'current_affairs') {
+      if (force || !state.affairs) {
+        if (state.affairsLoading) { renderPage(); return; }
+        fetchCurrentAffairs();
+        return;
+      }
+      renderPage();
+      return;
+    }
     if (force || !state.home) {
       if (state.homeLoading) { renderPage(); return; }
       fetchHome();
@@ -839,8 +978,9 @@
     notifyCoachContext();
     if (!skipReload) {
       if (currentPage() === 'prepare') {
-        state.view = 'home'; state.exam = null;
+        state.view = isCurrentAffairsRoute() ? 'current_affairs' : 'home'; state.exam = null;
         state.home = null; state.homeLoading = false; state.homeError = '';
+        state.affairs = null; state.affairsLoading = false; state.affairsError = '';
         state.searchQ = ''; state.searchResults = null; state.searchError = ''; state.searchLoading = false;
         state.searchSeq = (state.searchSeq || 0) + 1;
         if (state.searchTimer) { clearTimeout(state.searchTimer); state.searchTimer = 0; }
@@ -1709,6 +1849,7 @@
     onNavigate: onNavigate,
     roomOpen: function () { return !!state.roomOpen; },
     state: stateSnapshot,
+    affairs: function () { return state.affairs; },
     coachContext: coachContext,
     _reasonCodes: REASONS.map(function (r) { return r[0]; })
   };
@@ -1718,7 +1859,10 @@
   if (document.body && currentPage() === 'prepare') {
     var resumeParam = '';
     try { resumeParam = new URLSearchParams(window.location.search).get('resume') || ''; } catch (e) {}
-    if (resumeParam === 'latest' && isStandalone()) {
+    if (isCurrentAffairsRoute()) {
+      state.view = 'current_affairs';
+      load(false);
+    } else if (resumeParam === 'latest' && isStandalone()) {
       try { window.history.replaceState(null, '', '/mcq/'); } catch (e) {}
       resumeLatest();
     } else {
