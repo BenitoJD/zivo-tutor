@@ -12,6 +12,7 @@ import re
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
 import learning_blocks
+import mcq_uniqueness
 
 MAX_PACK_ITEMS = 12
 MAX_MCQ_PACK_ITEMS = 300
@@ -144,6 +145,9 @@ def parse_pack(raw: Any, *, default_title: str = "Quiz pack", default_topic: str
         cap = hard_cap
     items: List[Dict[str, Any]] = []
     seen: Set[str] = set()
+    uniqueness_dna: List[Dict[str, Any]] = []
+    uniqueness_records: List[Dict[str, Any]] = []
+    uniqueness_cfg = mcq_uniqueness.config_from_env()
     dropped = 0
     for idx, raw_item in enumerate(raw_items):
         item, err = _normalize_item(raw_item, topic, shuffle=shuffle)
@@ -159,7 +163,16 @@ def parse_pack(raw: Any, *, default_title: str = "Quiz pack", default_topic: str
         if len(items) >= cap:
             dropped += 1
             continue
+        dna = mcq_uniqueness.build_dna(item)
+        decision = mcq_uniqueness.evaluate_candidate(
+            dna, uniqueness_dna, config=uniqueness_cfg, existing_records=uniqueness_records,
+        )
+        if not decision.get("unique"):
+            dropped += 1
+            continue
         seen.add(fp)
+        uniqueness_dna.append(dna)
+        uniqueness_records.append({"item_id": None, "topic_id": None, "question": item.get("question") or ""})
         items.append(item)
     if not items and not errors:
         errors.append("no valid quiz items")

@@ -8,6 +8,7 @@ Routes (owner workspace only, after normal authentication):
     GET /admin/assets/<asset>      -> console CSS and JS
     GET /api/admin/mcq/status      -> complete read-only generation snapshot
     GET /api/admin/mcq/tasks       -> filterable task list (status, kind, limit)
+    GET /api/admin/mcq/uniqueness  -> on-demand uniqueness audit of catalog items
 
 The owner is the Google account mapped to the ``public`` workspace. Every other
 workspace, guest preview or unauthenticated request gets no access to the data.
@@ -19,6 +20,7 @@ from typing import Any, Dict, Optional
 from urllib.parse import parse_qs, urlsplit
 
 import admin_mcq
+import mcq_uniqueness
 import tenant
 
 PRIORITY = 20
@@ -243,6 +245,28 @@ def handle_get(handler: Any, path: str) -> bool:
                                       "error_code": "unavailable"})
             return True
         _send_json(handler, 200 if result.get("ok") else 503, result)
+        return True
+
+    if path in ("/api/admin/mcq/uniqueness", "/api/admin/mcq/uniqueness/"):
+        if not _is_admin(handler):
+            _send_json(handler, 403, {"ok": False, "error": "Owner workspace required.",
+                                      "error_code": "admin_only"})
+            return True
+        q = _query(handler)
+        try:
+            limit = _q_int(q, "limit", 5000, 1, 20000)
+        except ValueError as exc:
+            _send_json(handler, 400, {"ok": False, "error": str(exc)[:200],
+                                      "error_code": "invalid_request"})
+            return True
+        try:
+            report = mcq_uniqueness.catalog_uniqueness_report(limit=limit)
+        except Exception as exc:
+            print("[admin] mcq uniqueness failed: %r" % (exc,), flush=True)
+            _send_json(handler, 503, {"ok": False, "error": "Uniqueness audit is unavailable right now.",
+                                      "error_code": "unavailable"})
+            return True
+        _send_json(handler, 200 if report.get("ok") else 503, report)
         return True
 
     if path.startswith("/api/admin/"):

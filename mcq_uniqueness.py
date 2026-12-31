@@ -37,7 +37,6 @@ import re
 import unicodedata
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
-import quiz_packs
 
 DEFAULT_MAX_PER_FACT = 3
 
@@ -247,11 +246,12 @@ def _coverage_point_key(item: Dict[str, Any]) -> str:
 
 def _source_quote(item: Dict[str, Any]) -> str:
     for holder in (item, _as_dict(item.get("source_ref")), _as_dict(item.get("provenance"))):
-        raw = holder.get("source_quote") if holder is item else holder.get("quote")
-        if raw:
-            text = str(raw).strip()
-            if text:
-                return text
+        for key in ("source_quote", "quote"):
+            raw = holder.get(key)
+            if raw:
+                text = str(raw).strip()
+                if text:
+                    return text
     return ""
 
 
@@ -289,8 +289,15 @@ def build_dna(item: Dict[str, Any]) -> Dict[str, Any]:
     ans_idx = _answer_index(item, len(options))
     answer_text = options[ans_idx] if ans_idx is not None else ""
     q_norm = normalize_text(question)
-    fmt = str(item.get("question_format") or item.get("format") or "single_best").strip().lower() or "single_best"
-    cog = str(item.get("cognitive_level") or item.get("cognitive") or "").strip().lower()
+    prov = _as_dict(item.get("provenance"))
+    fmt = str(
+        item.get("question_format") or item.get("format")
+        or prov.get("question_format") or prov.get("format") or "single_best"
+    ).strip().lower() or "single_best"
+    cog = str(
+        item.get("cognitive_level") or item.get("cognitive")
+        or prov.get("cognitive_level") or prov.get("cognitive") or ""
+    ).strip().lower()
     intent = question_intent(question, fmt, cog)
     q_tokens = content_tokens(question, drop_question_noise=False)
     focus_tokens = content_tokens(question, drop_question_noise=True)
@@ -327,7 +334,11 @@ def build_dna(item: Dict[str, Any]) -> Dict[str, Any]:
     # passage. The answer/focus relation is checked separately when matching
     # quote-level facts so distinct subfacts from one passage stay allowed.
     canonical_fact = bool(point_ids or point_key)
-    fingerprint = str(item.get("fingerprint") or quiz_packs.fingerprint({"question": question, "options": options}))
+    if item.get("fingerprint"):
+        fingerprint = str(item["fingerprint"])
+    else:
+        import quiz_packs
+        fingerprint = quiz_packs.fingerprint({"question": question, "options": options})
     question_key = _sha(q_norm, 32)
     perspective_key = "%s:%s" % (fmt, intent)
     return {
@@ -707,6 +718,37 @@ def is_unique_pair(a: Dict[str, Any], b: Dict[str, Any], *, config: Optional[Dic
     return finding is None
 
 
+def _audit_candidate_indices(dna_items: Sequence[Tuple[Dict[str, Any], Dict[str, Any]]]) -> List[Set[int]]:
+    """Inverted index over discriminating DNA dimensions for fast pair audits."""
+    buckets: Dict[str, List[int]] = {}
+    out: List[Set[int]] = [set() for _ in dna_items]
+    for idx, (_item, dna) in enumerate(dna_items):
+        keys: Set[str] = set()
+        for field in ("question_tokens", "fact_tokens", "option_tokens", "answer_tokens", "focus_tokens"):
+            for tok in dna.get(field) or ():
+                if len(tok) >= 2:
+                    keys.add("t:" + tok)
+        for field in ("fingerprint", "question_key", "options_key", "fact_key", "answer_key"):
+            val = dna.get(field)
+            if val:
+                keys.add("k:" + str(field) + ":" + str(val))
+        for key in keys:
+            bucket = buckets.setdefault(key, [])
+            for prior in bucket:
+                out[idx].add(prior)
+                out[prior].add(idx)
+            bucket.append(idx)
+    for idx in range(len(dna_items)):
+        for prior in range(idx):
+            if any(
+                dna_items[idx][1].get(f) and dna_items[idx][1].get(f) == dna_items[prior][1].get(f)
+                for f in ("point_key", "fact_key")
+            ):
+                out[idx].add(prior)
+                out[prior].add(idx)
+    return out
+
+
 def audit_items(items: Sequence[Dict[str, Any]], *, config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Audit a list of items for duplicates/near-duplicates and return findings.
 
@@ -720,11 +762,12 @@ def audit_items(items: Sequence[Dict[str, Any]], *, config: Optional[Dict[str, A
         if not isinstance(item, dict):
             continue
         dna_items.append((item, build_dna(item)))
+    neighbors = _audit_candidate_indices(dna_items)
     findings: List[Dict[str, Any]] = []
     reason_counts: Dict[str, int] = {}
     for i in range(len(dna_items)):
         item_i, dna_i = dna_items[i]
-        for j in range(i + 1, len(dna_items)):
+        for j in sorted(idx for idx in neighbors[i] if idx > i):
             item_j, dna_j = dna_items[j]
             finding = compare_dna(dna_i, dna_j, config=cfg)
             if finding:
@@ -772,4 +815,101 @@ def catalog_stats(items: Sequence[Dict[str, Any]], *, config: Optional[Dict[str,
         "duplicate_pairs": audit["duplicate_pairs"],
         "by_reason": audit["by_reason"],
         "findings": audit["findings"],
+    }
+
+
+# -- Catalog integration helpers --------------------------------------------
+
+_REASON_CODE_MAP = {
+    "near_duplicate_question": "near_duplicate",
+    "near_duplicate_options": "near_duplicate",
+    "duplicate_options": "duplicate_options",
+    "same_fact_same_perspective": "same_fact_same_perspective",
+    "same_answer_focus": "same_answer_focus",
+    "fact_angle_limit": "fact_angle_limit",
+    "exact_duplicate": "near_duplicate",
+}
+
+
+def reason_code(primary_reason: Any) -> str:
+    return _REASON_CODE_MAP.get(str(primary_reason or ""), str(primary_reason or "duplicate"))
+
+
+def compact_report(report: Any) -> Dict[str, Any]:
+    r = report if isinstance(report, dict) else {}
+    return {
+        "checked": int(r.get("checked") or 0),
+        "accepted": int(r.get("accepted") or 0),
+        "rejected": int(r.get("rejected") or 0),
+        "perspective_variants": int(r.get("perspective_variants") or 0),
+        "unique_facts": int(r.get("unique_facts") or 0),
+        "by_reason": dict(r.get("by_reason") or {}),
+        "max_per_fact": int(r.get("max_per_fact") or DEFAULT_MAX_PER_FACT),
+    }
+
+
+def catalog_items_for_uniqueness(conn: Any) -> List[Dict[str, Any]]:
+    """Load every catalog item as an item-like dict for the uniqueness gate."""
+    rows = conn.execute(
+        "SELECT id, topic_id, fingerprint, format, stem, options, answer_idx, source_ref, "
+        "cognitive, difficulty, status, payload FROM catalog.items ORDER BY id"
+    ).fetchall()
+    out: List[Dict[str, Any]] = []
+    for row in rows:
+        data = dict(row)
+        out.append(data)
+    return out
+
+
+def catalog_uniqueness_report(limit: int = 5000) -> Dict[str, Any]:
+    """On-demand audit of stored catalog questions for the admin API."""
+    import history_db
+
+    try:
+        lim = max(1, min(int(limit), 20000))
+    except (TypeError, ValueError):
+        lim = 5000
+    try:
+        with history_db._raw_connect("public") as conn:
+            rows = conn.execute(
+                "SELECT id, topic_id, fingerprint, format, stem, options, answer_idx, source_ref, "
+                "cognitive, difficulty, status, payload FROM catalog.items ORDER BY id DESC LIMIT %s",
+                (lim,),
+            ).fetchall()
+            items = [dict(r) for r in rows]
+            total = int(conn.execute("SELECT count(*) AS c FROM catalog.items").fetchone()["c"] or 0)
+            tagged = int(conn.execute(
+                "SELECT count(*) AS c FROM catalog.items WHERE payload ? 'uniqueness'"
+            ).fetchone()["c"] or 0)
+            task_rows = conn.execute(
+                "SELECT id, status, updated_at, result->'uniqueness' AS uniqueness "
+                "FROM catalog.agent_tasks WHERE result ? 'uniqueness' ORDER BY id DESC LIMIT 20"
+            ).fetchall()
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)[:240], "items": 0, "findings": []}
+    report = audit_items(items, config=config_from_env())
+    task_stats = []
+    for row in task_rows:
+        stats = row.get("uniqueness")
+        if isinstance(stats, dict):
+            task_stats.append({
+                "id": int(row.get("id") or 0),
+                "status": str(row.get("status") or ""),
+                "updated_at": str(row.get("updated_at") or ""),
+                "uniqueness": stats,
+            })
+    return {
+        "ok": True,
+        "total_items": total,
+        "audited_items": report["items"],
+        "limit": lim,
+        "metadata_tagged": tagged,
+        "unique_questions": report["unique_questions"],
+        "unique_facts": report["unique_facts"],
+        "perspective_variants": report["perspective_variants"],
+        "duplicate_pairs": report["duplicate_pairs"],
+        "by_reason": report["by_reason"],
+        "findings": report["findings"],
+        "recent_tasks": task_stats,
+        "config": {k: v for k, v in config_from_env().items()},
     }

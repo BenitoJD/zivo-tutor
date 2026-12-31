@@ -30,18 +30,18 @@ SOURCE_TEXT = (
 
 VALID_ITEM = {
     "concept_id": "c1",
-    "question": "Where do the light-dependent reactions of photosynthesis take place?",
-    "options": ["Stroma", "Thylakoid membranes", "Cytoplasm", "Mitochondrial matrix"],
-    "answer": 1,
+    "question": "Which molecules carry energy from the light-dependent reactions to the Calvin cycle?",
+    "options": ["ATP and NADPH", "Glucose and oxygen", "Carbon dioxide and water", "Chlorophyll and stroma"],
+    "answer": 0,
     "explanation": (
-        "The light-dependent reactions occur on the thylakoid membranes and split water molecules. "
-        "The stroma hosts the Calvin cycle, so the other options are incorrect."
+        "The light-dependent reactions produce ATP and NADPH, which carry energy to the Calvin cycle "
+        "in the stroma, so the other options are incorrect."
     ),
     "topic": "Photosynthesis",
     "difficulty": "medium",
     "question_format": "single_best",
     "cognitive_level": "conceptual",
-    "source_quote": "The light-dependent reactions occur on the thylakoid membranes and split water molecules, releasing oxygen gas as a byproduct.",
+    "source_quote": "These reactions produce ATP and NADPH, which carry energy to the Calvin cycle in the stroma.",
 }
 
 
@@ -218,14 +218,14 @@ class CatalogSupplyTests(unittest.TestCase):
         self.assertEqual(row["format"], "single_best")
         self.assertEqual(row["stem"], VALID_ITEM["question"])
         self.assertEqual(len(row["options"]), 4)
-        self.assertEqual(row["options"][int(row["answer_idx"])], "Thylakoid membranes")
+        self.assertEqual(row["options"][int(row["answer_idx"])], "ATP and NADPH")
         self.assertEqual(row["explanation"]["core"], VALID_ITEM["explanation"])
         self.assertEqual(len(row["explanation"]["option_notes"]), 4)
         self.assertTrue(row["explanation"]["takeaway"])
         ref = row["source_ref"]
         self.assertEqual(int(ref["source_doc_id"]), int(result["source_doc_id"]))
         self.assertEqual(ref["chunk_id"], result["chunk_id"])
-        self.assertIn("thylakoid membranes", ref["quote"])
+        self.assertIn("atp and nadph", ref["quote"].lower())
         # The published item is immediately playable by the Prep desk.
         os.environ["ZIVO_CATALOG_AGENT"] = "0"
         started = prep_service.start_session({"kind": "topic", "topic_id": self.topic_id}, 1)
@@ -396,9 +396,10 @@ class CatalogSupplyTests(unittest.TestCase):
             reworded = dict(first)
             reworded["question"] = "Where do the light-dependent reactions of photosynthesis take place in a plant?"
             unique = dict(first)
-            unique["question"] = "Which pigment absorbs light energy inside chloroplasts?"
-            unique["options"] = ["Chlorophyll", "Stomata", "Stroma", "Glucose"]
+            unique["question"] = "Which green pigment absorbs light energy inside chloroplasts?"
+            unique["options"] = ["Chlorophyll", "Stomata", "Stroma", "Water"]
             unique["answer"] = 0
+            unique["source_quote"] = "Photosynthesis takes place in the chloroplasts of plant cells, where the green pigment chlorophyll absorbs light energy."
             with conn.transaction():
                 ids2, dup2 = catalog_supply._publish_items(
                     conn, topic=topic, doc=doc, chunk=chunk, items=[reworded, unique], profile=profile,

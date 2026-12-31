@@ -7063,6 +7063,39 @@ def question_bank_fingerprints() -> List[str]:
     return [str(r["fingerprint"]) for r in rows if r.get("fingerprint")]
 
 
+def question_bank_uniqueness_items(limit: int = 5000) -> List[Dict[str, Any]]:
+    """Existing generated quiz items for the uniqueness gate (latest first)."""
+    _ensure_schema()
+    try:
+        lim = max(1, min(int(limit or 5000), 20000))
+    except (TypeError, ValueError):
+        lim = 5000
+    with _connect() as conn:
+        rows = conn.execute(
+            "SELECT id, pack_id, prompt, options, answer, provenance, source, tags "
+            "FROM question_bank WHERE kind = 'quiz' ORDER BY id DESC LIMIT %s",
+            (lim,),
+        ).fetchall()
+    out: List[Dict[str, Any]] = []
+    for row in rows:
+        data = dict(row)
+        prov = data.get("provenance") if isinstance(data.get("provenance"), dict) else {}
+        opts = data.get("options") if isinstance(data.get("options"), list) else []
+        out.append({
+            "id": data.get("id"),
+            "pack_id": data.get("pack_id"),
+            "question": str(data.get("prompt") or ""),
+            "options": opts,
+            "answer": data.get("answer"),
+            "provenance": prov,
+            "source_quote": prov.get("source_quote") or prov.get("quote") or "",
+            "question_format": prov.get("question_format") or "single_best",
+            "cognitive_level": prov.get("cognitive_level") or "",
+            "coverage_point_ids": prov.get("coverage_point_ids") or [],
+        })
+    return out
+
+
 def add_question_bank_item(item: Dict[str, Any], *, source: str = "chat", source_session_id: Optional[str] = None,
                            pack_id: Optional[int] = None, tags: Optional[List[str]] = None) -> Dict[str, Any]:
     """Insert one validated quiz/flashcard item into the bank, deduping by fingerprint."""
@@ -7450,7 +7483,26 @@ def append_quiz_pack_items(pack_id: Any, items: List[Dict[str, Any]], *,
                 "SELECT COALESCE(MAX(ord), -1) + 1 AS n FROM quiz_pack_items WHERE pack_id = %s", (pid,)
             ).fetchone()["n"] or 0)
             default_topic = str(pack.get("topic") or "General")
-            added = duplicates = repeated = dropped = invalid = 0
+            import mcq_uniqueness
+            conn.execute(
+                "SELECT pg_advisory_xact_lock(hashtext(%s))",
+                ("question_bank_uniqueness:" + tenant.current_schema(),),
+            )
+            uniqueness_cfg = mcq_uniqueness.config_from_env()
+            bank_rows = conn.execute(
+                "SELECT id, pack_id, prompt, options, answer, provenance "
+                "FROM question_bank WHERE kind = 'quiz' ORDER BY id"
+            ).fetchall()
+            uniqueness_dna: List[Dict[str, Any]] = []
+            uniqueness_records: List[Dict[str, Any]] = []
+            for row in bank_rows:
+                prior = dict(row)
+                uniqueness_dna.append(mcq_uniqueness.build_dna(prior))
+                uniqueness_records.append({
+                    "item_id": prior.get("id"), "topic_id": None,
+                    "question": str(prior.get("prompt") or ""),
+                })
+            added = duplicates = repeated = dropped = invalid = uniqueness_rejected = 0
             out_items: List[Dict[str, Any]] = []
             for raw in items:
                 if existing_count >= cap:
@@ -7458,6 +7510,20 @@ def append_quiz_pack_items(pack_id: Any, items: List[Dict[str, Any]], *,
                 item = _normalize_mcq_item(raw, default_topic)
                 if item is None:
                     invalid += 1; dropped += 1; continue
+                dna = mcq_uniqueness.build_dna(item)
+                decision = mcq_uniqueness.evaluate_candidate(
+                    dna, uniqueness_dna, config=uniqueness_cfg, existing_records=uniqueness_records,
+                )
+                if not decision.get("unique"):
+                    uniqueness_rejected += 1
+                    dropped += 1
+                    continue
+                item = mcq_uniqueness.annotate_item(item, dna, decision)
+                prov = dict(item.get("provenance") or {})
+                prov["uniqueness"] = item.get("uniqueness")
+                item["provenance"] = prov
+                uniqueness_dna.append(dna)
+                uniqueness_records.append({"item_id": None, "topic_id": None, "question": item.get("prompt") or ""})
                 fp = item["fingerprint"]
                 bank_row = conn.execute(
                     "INSERT INTO question_bank (fingerprint, kind, topic, prompt, options, answer, explanation, "
@@ -7524,6 +7590,7 @@ def append_quiz_pack_items(pack_id: Any, items: List[Dict[str, Any]], *,
                     )
     return {"pack": _mcq_pack_public(updated), "added": added, "duplicates": duplicates,
             "repeated": repeated, "invalid": invalid, "dropped": dropped,
+            "uniqueness_rejected": uniqueness_rejected, "saved": added + duplicates,
             "total_items": existing_count, "items": out_items}
 
 

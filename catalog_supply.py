@@ -33,6 +33,7 @@ import flags
 import history_db
 import mcq_jobs
 import mcq_studio
+import mcq_uniqueness
 import quiz_packs
 
 NODE_REFILL = "zivo.catalog.refill"
@@ -627,30 +628,21 @@ def _publish_items(
     ).fetchone()
     if source_row is not None and not source_row.get("active"):
         raise SupplyError("Source document was retired before publish")
-    existing_fps = {
-        str(r["fingerprint"])
-        for r in conn.execute("SELECT fingerprint FROM catalog.items").fetchall()
-    }
-    existing_rows = conn.execute(
-        "SELECT stem, options FROM catalog.items WHERE topic_id = %s "
-        "AND status IN ('approved', 'quarantined') ORDER BY id DESC LIMIT 500",
-        (tid,),
-    ).fetchall()
-    existing_items = [
-        {"question": str(r["stem"] or ""),
-         "options": r["options"] if isinstance(r["options"], list) else []}
-        for r in existing_rows
-    ]
+    conn.execute(
+        "SELECT pg_advisory_xact_lock(hashtext(%s))",
+        ("catalog_mcq_uniqueness",),
+    )
+    catalog_existing = mcq_uniqueness.catalog_items_for_uniqueness(conn)
+    uniqueness_res = mcq_uniqueness.filter_candidates(
+        prepared, existing_items=catalog_existing,
+        config=mcq_uniqueness.config_from_env(),
+    )
+    accepted_rows = uniqueness_res["accepted"]
+    duplicates = len(uniqueness_res["rejected"])
     ids: List[int] = []
-    duplicates = 0
-    accepted: List[Dict[str, Any]] = []
-    for row in prepared:
-        probe = {"question": row["stem"], "options": row["options"]}
-        if row["fingerprint"] in existing_fps or any(
-            mcq_studio.near_duplicate(probe, prior) for prior in existing_items
-        ) or any(mcq_studio.near_duplicate(probe, prior) for prior in accepted):
-            duplicates += 1
-            continue
+    for row in accepted_rows:
+        uniqueness_meta = row.get("uniqueness") if isinstance(row.get("uniqueness"), dict) else {}
+        payload = {"uniqueness": uniqueness_meta} if uniqueness_meta else {}
         inserted = conn.execute(
             "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer_idx, "
             "explanation, payload, source_ref, difficulty, cognitive, language, status, quality, as_of_date) "
@@ -658,14 +650,12 @@ def _publish_items(
             "ON CONFLICT (fingerprint) DO NOTHING RETURNING id",
             (
                 row["fingerprint"], tid, row["stem"], _jsonb(row["options"]), row["answer_idx"],
-                _jsonb(row["explanation"]), _jsonb({}), _jsonb(row["source_ref"]),
+                _jsonb(row["explanation"]), _jsonb(payload), _jsonb(row["source_ref"]),
                 row["difficulty"], row["cognitive"], row["quality"], row.get("as_of_date"),
             ),
         ).fetchone()
         if inserted:
             ids.append(int(inserted["id"]))
-            existing_fps.add(row["fingerprint"])
-            accepted.append(probe)
         else:
             duplicates += 1
     return ids, duplicates
@@ -733,14 +723,7 @@ def _process_refill(task: Dict[str, Any]) -> Dict[str, Any]:
             str(r["fingerprint"])
             for r in conn.execute("SELECT fingerprint FROM catalog.items").fetchall()
         }
-        existing_items = [
-            {"question": r["stem"], "options": r["options"] if isinstance(r["options"], list) else []}
-            for r in conn.execute(
-                "SELECT stem, options FROM catalog.items WHERE topic_id = %s "
-                "AND status IN ('approved', 'quarantined') ORDER BY id DESC LIMIT 400",
-                (topic_id,),
-            ).fetchall()
-        ]
+        catalog_existing_uniqueness = mcq_uniqueness.catalog_items_for_uniqueness(conn)
         avoid_stems = [str(r["stem"]) for r in conn.execute(
             "SELECT stem FROM catalog.items WHERE topic_id = %s "
             "AND status IN ('approved', 'quarantined') ORDER BY id DESC LIMIT 24",
@@ -789,13 +772,12 @@ def _process_refill(task: Dict[str, Any]) -> Dict[str, Any]:
     if not parsed_items:
         raise SupplyError("MCQ writer returned no valid items")
 
-    filtered: List[Dict[str, Any]] = []
-    near_dup = 0
-    for item in parsed_items:
-        if any(mcq_studio.near_duplicate(item, prior) for prior in existing_items):
-            near_dup += 1
-            continue
-        filtered.append(item)
+    uniqueness_res = mcq_uniqueness.filter_candidates(
+        parsed_items, existing_items=catalog_existing_uniqueness,
+        config=mcq_uniqueness.config_from_env(),
+    )
+    filtered = uniqueness_res["accepted"]
+    near_dup = len(uniqueness_res["rejected"])
     base_result: Dict[str, Any] = {
         "topic_id": topic_id,
         "topic_slug": str(topic.get("slug") or ""),
@@ -806,6 +788,7 @@ def _process_refill(task: Dict[str, Any]) -> Dict[str, Any]:
         "parsed": len(parsed_items),
         "rejected": len(parsed.get("rejected") or []),
         "near_duplicates": near_dup,
+        "uniqueness": mcq_uniqueness.compact_report(uniqueness_res["report"]),
         "usage": usage_summary,
         "calls": 1,
     }
@@ -816,6 +799,7 @@ def _process_refill(task: Dict[str, Any]) -> Dict[str, Any]:
         filtered, target_n, profile,
         seed="%d:%d:%s" % (task_id, attempts, chunk.get("chunk_id") or ""),
         existing_fps=existing_fps,
+        existing_items=catalog_existing_uniqueness,
     )
     selected = list(selection.get("items") or [])
     if not selected:

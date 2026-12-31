@@ -87,12 +87,14 @@ def handle_mcq_batch_io(payload: Dict[str, Any]) -> Dict[str, Any]:
         return {"ok": False, "batch": bidx, "reason": str(exc)[:200], "saved": 0}
 
     usage = mcq_jobs._usage_summary((reply or {}).get("usage"))
+    existing_bank = history_db.question_bank_uniqueness_items()
     try:
         parsed = mcq_studio.parse_chunk_reply(
             (reply or {}).get("text") or "",
             chunk,
             profile,
             existing_fps=seen_fps,
+            existing_items=existing_bank,
         )
     except Exception:
         parsed = {"items": [], "dropped": 0}
@@ -109,6 +111,7 @@ def handle_mcq_batch_io(payload: Dict[str, Any]) -> Dict[str, Any]:
         profile,
         seed=f"{pid}:{run_seq}:{bidx}",
         existing_fps=seen_fps,
+        existing_items=existing_bank,
     )
     chosen = list((selection or {}).get("items") or [])
     if not chosen:

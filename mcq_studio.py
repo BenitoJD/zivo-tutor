@@ -18,6 +18,7 @@ import unicodedata
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 import mcq_formats
+import mcq_uniqueness
 import quiz_packs
 
 MAX_JOB_ITEMS = 300
@@ -82,6 +83,11 @@ MCQ_STUDIO_SYSTEM = (
     "stem's wording. Balance answer positions across items.\n"
     "- Spread items across different concepts and facts in the chunk. Never ask two items "
     "that test the same fact from a different angle.\n"
+    "- UNIQUENESS: Every item must be unique in tested fact or perspective. Never reword an "
+    "earlier question, reuse its option set, or repeat the same fact with the same question "
+    "format and intent. A second item on one source fact is allowed only when it uses a "
+    "clearly different format or a different operation (for example cause, function, "
+    "sequence, comparison or calculation), and never beyond the allowed perspective count.\n"
     "- explanation states why the correct option is right and why the tempting distractor "
     "or each listed distractor is wrong. Refer to options by their text or key term, never "
     "by letter or number (do not write Option A, Option B, option 1 or option 0) because "
@@ -424,6 +430,10 @@ def build_chunk_prompt(chunk: Dict[str, Any], profile: Dict[str, Any], target: i
         "only for the assigned formats. Every item must have one clearly best answer." % profile_label,
         "COVERAGE: Pick distinct facts, examples or reasoning lines from this chunk for each item. "
         "Do not test the same fact twice or reword an earlier item.",
+        "UNIQUENESS: Every item must be unique in tested fact or angle. Do not reword any earlier "
+        "question, reuse its option set, or repeat one fact with the same question format and "
+        "intent. A second item on the same source fact is valid only with a clearly different "
+        "format or a different operation such as cause, function, sequence, comparison or calculation.",
     ]
     if any(fid in FORMAT_GUIDANCE for fid in target_formats):
         lines.append("FORMAT NOTES:")
@@ -565,16 +575,8 @@ def jaccard(a: set, b: set) -> float:
 
 
 def near_duplicate(a: Dict[str, Any], b: Dict[str, Any]) -> bool:
-    aq, bq = _token_set(a.get("question")), _token_set(b.get("question"))
-    qsim = jaccard(aq, bq)
-    ao = _token_set(" | ".join(a.get("options") or []))
-    bo = _token_set(" | ".join(b.get("options") or []))
-    osim = jaccard(ao, bo)
-    if qsim >= 0.86 and osim >= 0.70:
-        return True
-    if qsim >= 0.75 and sorted(o.casefold() for o in a.get("options") or []) == sorted(o.casefold() for o in b.get("options") or []):
-        return True
-    return False
+    """True when two items are duplicates or near-duplicates under the uniqueness engine."""
+    return not mcq_uniqueness.is_unique_pair(a, b, config=mcq_uniqueness.config_from_env())
 
 
 def _question_score(item: Dict[str, Any], chunk: Dict[str, Any], profile: Dict[str, Any],
@@ -622,7 +624,20 @@ def _question_score(item: Dict[str, Any], chunk: Dict[str, Any], profile: Dict[s
 
 
 def parse_chunk_reply(raw: Any, chunk: Dict[str, Any], profile: Dict[str, Any], *,
-                      existing_fps: Iterable[str] = ()) -> Dict[str, Any]:
+                      existing_fps: Iterable[str] = (),
+                      existing_items: Optional[Iterable[Dict[str, Any]]] = None,
+                      uniqueness_config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    uniqueness_cfg = mcq_uniqueness.config_from_env()
+    if isinstance(uniqueness_config, dict):
+        uniqueness_cfg.update(uniqueness_config)
+    existing_list = [p for p in (existing_items or []) if isinstance(p, dict)]
+    uniqueness_dna = [mcq_uniqueness.build_dna(prior) for prior in existing_list]
+    uniqueness_records = [{
+        "item_id": prior.get("id") or prior.get("item_id"),
+        "topic_id": prior.get("topic_id"),
+        "question": str(prior.get("question") or prior.get("prompt") or prior.get("stem") or ""),
+    } for prior in existing_list]
+    uniqueness_rejections: Dict[str, int] = {}
     data = _extract_json(raw)
     concepts: List[Dict[str, Any]] = []
     raw_items: List[Any] = []
@@ -736,10 +751,25 @@ def parse_chunk_reply(raw: Any, chunk: Dict[str, Any], profile: Dict[str, Any], 
         fp = quiz_packs.fingerprint({"question": item["question"], "options": item["options"]})
         if fp in seen_fps:
             rejected.append({"index": idx, "reason": "duplicate_fingerprint"}); continue
-        if any(near_duplicate(item, prev) for prev in items):
-            rejected.append({"index": idx, "reason": "near_duplicate"}); continue
-        seen_fps.add(fp)
         item["fingerprint"] = fp
+        dna = mcq_uniqueness.build_dna(item)
+        decision = mcq_uniqueness.evaluate_candidate(
+            dna, uniqueness_dna, config=uniqueness_cfg, existing_records=uniqueness_records,
+        )
+        if not decision.get("unique"):
+            primary = decision.get("primary_reason") or "duplicate"
+            reason = mcq_uniqueness.reason_code(primary)
+            uniqueness_rejections[reason] = uniqueness_rejections.get(reason, 0) + 1
+            rejected.append({
+                "index": idx, "reason": reason, "uniqueness_reason": primary,
+                "uniqueness_reasons": decision.get("reasons") or [],
+                "uniqueness_matches": decision.get("matches") or [],
+            })
+            continue
+        seen_fps.add(fp)
+        item = mcq_uniqueness.annotate_item(item, dna, decision)
+        uniqueness_dna.append(dna)
+        uniqueness_records.append({"item_id": None, "topic_id": None, "question": item["question"]})
         items.append(item)
     return {
         "concepts": concepts,
@@ -748,13 +778,31 @@ def parse_chunk_reply(raw: Any, chunk: Dict[str, Any], profile: Dict[str, Any], 
         "errors": errors or [r["reason"] for r in rejected[:8]],
         "raw_items": len(raw_items),
         "dropped": len(raw_items) - len(items),
+        "uniqueness": {
+            "accepted": len(items),
+            "rejected": sum(uniqueness_rejections.values()),
+            "by_reason": uniqueness_rejections,
+            "existing_checked": len(existing_list),
+        },
     }
 
 
 def select_items(candidates: Sequence[Dict[str, Any]], n: int, profile: Dict[str, Any], *,
-                 seed: Any = "", existing_fps: Iterable[str] = ()) -> Dict[str, Any]:
+                 seed: Any = "", existing_fps: Iterable[str] = (),
+                 existing_items: Optional[Iterable[Dict[str, Any]]] = None,
+                 uniqueness_config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     n = max(0, int(n or 0))
     fps_seen = {str(x) for x in existing_fps if x}
+    uniqueness_cfg = mcq_uniqueness.config_from_env()
+    if isinstance(uniqueness_config, dict):
+        uniqueness_cfg.update(uniqueness_config)
+    existing_list = [p for p in (existing_items or []) if isinstance(p, dict)]
+    uniqueness_dna = [mcq_uniqueness.build_dna(prior) for prior in existing_list]
+    uniqueness_records = [{
+        "item_id": prior.get("id") or prior.get("item_id"),
+        "topic_id": prior.get("topic_id"),
+        "question": str(prior.get("question") or prior.get("prompt") or prior.get("stem") or ""),
+    } for prior in existing_list]
     ordered = sorted([c for c in candidates if isinstance(c, dict)],
                      key=lambda c: (-int(c.get("quality") or 0),
                                     hashlib.sha256((str(seed) + ":" + str(c.get("fingerprint") or "")).encode("utf-8")).hexdigest()))
@@ -764,10 +812,17 @@ def select_items(candidates: Sequence[Dict[str, Any]], n: int, profile: Dict[str
         fp = str(cand.get("fingerprint") or quiz_packs.fingerprint(cand))
         if fp in fps_seen:
             duplicate_count += 1; continue
-        if any(near_duplicate(cand, prev) for prev in unique):
+        dna = mcq_uniqueness.build_dna(cand)
+        decision = mcq_uniqueness.evaluate_candidate(
+            dna, uniqueness_dna, config=uniqueness_cfg, existing_records=uniqueness_records,
+        )
+        if not decision.get("unique"):
             duplicate_count += 1; continue
         fps_seen.add(fp)
-        unique.append(cand)
+        item = mcq_uniqueness.annotate_item(cand, dna, decision)
+        uniqueness_dna.append(dna)
+        uniqueness_records.append({"item_id": None, "topic_id": None, "question": item["question"]})
+        unique.append(item)
     option_count = int(profile.get("options_count") or 4)
     rng = random.Random(str(seed or "mcq"))
     selected: List[Dict[str, Any]] = []
