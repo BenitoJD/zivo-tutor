@@ -57,7 +57,10 @@
     {"slug": "software-engineering", "title": "Software Engineering", "category": "Tech & software", "kind": "track", "ord": 11,
      "description": "Full-stack engineering, Java and .NET, Angular and React, DevOps, DSA, CS fundamentals, testing, security, system design, data and AI, mobile development and company interview patterns.",
      "subjects": ["programming", "web-development", "sql", "data-structures", "devops", "computer-fundamentals", "software-testing", "cybersecurity", "system-design", "data-ai", "mobile-development", "company-interview"]},
-    {"slug": "defence-cds-nda", "title": "Defence - CDS / NDA / AFCAT", "category": "Defence", "kind": "exam", "ord": 12,
+    {"slug": "aptitude", "title": "Aptitude", "category": "Aptitude", "kind": "track", "ord": 12,
+     "description": "Quantitative aptitude, logical reasoning, verbal ability, data interpretation and exam-style practice for placements, banking, SSC, railways and competitive exams.",
+     "subjects": ["mathematics", "reasoning", "verbal-ability"]},
+    {"slug": "defence-cds-nda", "title": "Defence - CDS / NDA / AFCAT", "category": "Defence", "kind": "exam", "ord": 13,
      "description": "English, general knowledge and elementary mathematics.",
      "subjects": ["reasoning", "mathematics", "history", "geography", "polity", "science", "current-affairs"]}
   ],

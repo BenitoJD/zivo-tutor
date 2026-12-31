@@ -226,7 +226,7 @@ count, latest source date, freshness and the last refresh task status. Knobs:
 `ZIVO_CATALOG_NEWS_TODAY` (test-only date override).
 
 
-### Software engineering and placement curriculum
+### Software engineering curriculum
 
 The software engineering track (`software-engineering`) spans 12 subjects and
 40 topics after seeding: programming language fundamentals (Java, C#, JavaScript
@@ -238,7 +238,8 @@ system design, data/AI basics, mobile development and company interview question
 (TCS NQT, Infosys, Wipro, Accenture, Cognizant, Capgemini, HCLTech, Tech Mahindra,
 Zoho, Amazon, Microsoft and Google fresher patterns). Quantitative aptitude,
 logical reasoning and verbal ability stay as standalone subjects outside this
-track. Each topic ships with curated study notes in
+track and are grouped in the dedicated aptitude track below. Each topic ships
+with curated study notes in
 `catalog_sources.json`, so the coverage planner immediately treats it as cookable
 and fills it through the normal grounded refill pipeline. The `company-interview-questions`
 topic has three source documents with 64 coverage points plus 22 curated seed MCQs.
@@ -249,6 +250,18 @@ cook the whole curriculum in the background without manual launches. The circuit
 breaker ignores per-topic source-data dead ends (`no_sources`, `source_too_short`)
 so a thin source cannot pause the whole rollout. Production release wiring also
 syncs these catalog tuning values and `ZIVO_QUIZ_CONCURRENCY=4` into `/opt/zivo/.env`.
+
+### Aptitude track
+
+The aptitude track (`aptitude`) is a dedicated shelf for quantitative aptitude,
+logical reasoning and verbal ability. It links the existing `mathematics`
+(Percentages, Ratio and Averages, Profit and Loss, Time Speed and Work,
+Probability, Number System and Data Interpretation), `reasoning` (Number Series,
+Logical Reasoning and Puzzles, Coding-Decoding and Syllogisms) and
+`verbal-ability` (Grammar and Usage, Reading Comprehension, Verbal Reasoning)
+subjects, so all 12 aptitude topics sit together in one place. Every topic has
+curated study notes in `catalog_sources.json` and feeds the same grounded refill
+pipeline, with the SSC CGL/CHSL profile for four-option aptitude practice.
 
 ### Knobs
 

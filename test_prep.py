@@ -224,7 +224,7 @@ class PrepEndToEndTests(unittest.TestCase):
         self.assertEqual(sum(s["item_count"] for s in home["subjects"]), home["pool"]["items"])
         self.assertEqual(sum(t["item_count"] for t in home["topics"]), home["pool"]["items"])
         slugs = {e["slug"] for e in home["exams"]}
-        for needed in ("upsc-cse-prelims", "software-engineering", "school-boards", "neet-ug", "jee-main"):
+        for needed in ("upsc-cse-prelims", "software-engineering", "aptitude", "school-boards", "neet-ug", "jee-main"):
             self.assertIn(needed, slugs)
         for exam in home["exams"]:
             self.assertTrue(exam["subjects"], exam["slug"])
@@ -245,6 +245,25 @@ class PrepEndToEndTests(unittest.TestCase):
         for unrelated_topic in ("percentages", "ratio-proportion-averages", "grammar-usage",
                                 "number-series", "logical-reasoning-puzzles", "verbal-reasoning"):
             self.assertNotIn(unrelated_topic, sw_topic_slugs)
+
+        apt_exam = next(e for e in home["exams"] if e["slug"] == "aptitude")
+        self.assertEqual(apt_exam["title"], "Aptitude")
+        self.assertEqual(apt_exam["kind"], "track")
+        self.assertEqual({s["slug"] for s in apt_exam["subjects"]},
+                         {"mathematics", "reasoning", "verbal-ability"})
+        code, apt_detail = self._get("/api/prep/exams/aptitude")
+        self.assertEqual(code, 200)
+        self.assertEqual({s["slug"] for s in apt_detail["exam"]["subjects"]},
+                         {"mathematics", "reasoning", "verbal-ability"})
+        apt_topic_slugs = {t["slug"] for s in apt_detail["exam"]["subjects"] for t in s["topics"]}
+        for aptitude_topic in ("percentages", "ratio-proportion-averages", "profit-loss-interest",
+                               "time-speed-work", "probability-permutations",
+                               "number-system-data-interpretation", "number-series",
+                               "logical-reasoning-puzzles", "coding-decoding-syllogisms",
+                               "grammar-usage", "reading-comprehension", "verbal-reasoning"):
+            self.assertIn(aptitude_topic, apt_topic_slugs)
+        for software_topic in ("python-fundamentals", "react", "docker-kubernetes"):
+            self.assertNotIn(software_topic, apt_topic_slugs)
 
         code, search = self._get("/api/prep/search?q=fundamental", "/api/prep/search")
         self.assertEqual(code, 200)

@@ -36,6 +36,7 @@
     book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15.5H6.5A2.5 2.5 0 0 0 4 21V5.5Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20M8 7.5h7M8 11h5"/></svg>',
     board: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.4" y="4.8" width="17.2" height="11.4" rx="2"/><path d="M8 20l2-3.8M16 20l-2-3.8M7.2 9h6M7.2 12h4"/></svg>',
     code: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 8-4 4 4 4M15 8l4 4-4 4M13 6l-2 12"/></svg>',
+    calc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.5" width="14" height="17" rx="2.2"/><path d="M8.5 7.5h7M8.5 11.4h1M12 11.4h1M15.5 11.4h1M8.5 14.6h1M12 14.6h1M15.5 14.6h1M8.5 17.6h1M12 17.6h1M15.5 17.6h1"/></svg>',
     shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 19 6v5.5c0 4.2-2.8 7.3-7 9-4.2-1.7-7-4.8-7-9V6l7-2.5Z"/><path d="m9 12 2 2 4-4.5"/></svg>',
     shelf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h6v14H4zM11 4h5v16h-5zM17 8h3v12h-3z"/><path d="M2 20h20"/></svg>',
     asterisk: '<svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"><path d="M60 16v88M16 60h88M29 29l62 62M91 29l-62 62"/></svg>',
@@ -48,6 +49,7 @@
     var cat = String((ex && ex.category) || '').toLowerCase();
     var slug = String((ex && ex.slug) || '');
     if (slug.indexOf('software') >= 0) return { tone: 'tone-blue', icon: ICONS.code };
+    if (slug === 'aptitude' || cat.indexOf('aptitude') >= 0) return { tone: 'tone-ochre', icon: ICONS.calc };
     if (cat.indexOf('civil') >= 0) return { tone: 'tone-blue', icon: ICONS.pillar };
     if (cat.indexOf('ssc') >= 0) return { tone: 'tone-ochre', icon: ICONS.layers };
     if (cat.indexOf('bank') >= 0) return { tone: 'tone-green', icon: ICONS.bank };

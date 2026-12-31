@@ -69,6 +69,7 @@ EXAM_PROFILE_MAP = {
     "school-boards": "school-9-10",
     "ctet-tet": "teaching-ctet-tet",
     "software-engineering": "professional-cert",
+    "aptitude": "ssc-cgl-chsl-tier1",
     "defence-cds-nda": "defence-cds-nda",
 }
 

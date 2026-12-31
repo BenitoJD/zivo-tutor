@@ -44,6 +44,7 @@ GENERIC_SUBJECTS = {
     "law": ("verbal-ability", "reasoning", "polity", "history"),
     "design": ("reasoning", "mathematics", "verbal-ability", "science"),
     "professional": ("economy", "mathematics", "verbal-ability", "reasoning"),
+    "aptitude": ("mathematics", "reasoning", "verbal-ability"),
 }
 DEFAULT_PROFILE = {
     "civil": "psc-general",
@@ -61,6 +62,7 @@ DEFAULT_PROFILE = {
     "law": "custom",
     "design": "custom",
     "professional": "professional-cert",
+    "aptitude": "ssc-cgl-chsl-tier1",
 }
 DEFAULT_CATEGORY = {
     "civil": "Civil services",
@@ -78,17 +80,19 @@ DEFAULT_CATEGORY = {
     "law": "Law",
     "design": "Design",
     "professional": "Professional",
+    "aptitude": "Aptitude",
 }
 DEFAULT_YEARS_BACK = {
     "civil": 6, "ssc": 6, "banking": 5, "railways": 5, "engineering": 5, "medical": 5,
     "entrance": 5, "school": 5, "teaching": 5, "defence": 5, "gate": 5, "management": 4,
-    "law": 4, "design": 4, "professional": 3,
+    "law": 4, "design": 4, "professional": 3, "aptitude": 5,
 }
 _CATEGORY_GROUP_TO_KEY = {
     "Civil services": "civil", "SSC": "ssc", "Banking": "banking", "Railways": "railways",
     "Engineering": "engineering", "Medical": "medical", "Entrance": "entrance", "School": "school",
     "Teaching": "teaching", "Defence": "defence", "Management": "management", "Law": "law",
     "Design": "design", "Professional": "professional", "Tech & software": "gate",
+    "Aptitude": "aptitude",
 }
 
 # ── Curated India exam directory ─────────────────────────────────────────────
@@ -613,6 +617,7 @@ _GROUP_KEYWORDS = (
     ("law", ("clat", "ailet", "law")),
     ("design", ("nid", "nift", "uceed", "nata", "design", "architecture")),
     ("professional", ("ca foundation", "cs executive", "cma foundation", "chartered accountant")),
+    ("aptitude", ("aptitude", "quantitative aptitude", "reasoning ability", "verbal ability")),
     ("school", ("cbse", "icse", "isc", "board", "class 10", "class 12", "class x", "class xii")),
     ("entrance", ("cuet", "icar", "nchm", "entrance")),
 )
