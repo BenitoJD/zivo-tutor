@@ -42,6 +42,20 @@ STATIC_PREFIX_MARKERS: Dict[str, Tuple[str, ...]] = {
 
 STATIC_PREFIX_SKIP = frozenset({"reading"})
 
+EXACT_PRIME_ROLES = frozenset({
+    "mcq",
+    "mcq_repair",
+    "mcq_review",
+    "mcq_verify",
+    "catalog_content",
+    "mcq_passage",
+    "quiz_pack",
+})
+
+
+def exact_prime_role(role: str) -> bool:
+    return str(role or "").strip() in EXACT_PRIME_ROLES
+
 
 def prime_enabled() -> bool:
     raw = os.environ.get("ZIVO_LLM_CACHE_PRIME")

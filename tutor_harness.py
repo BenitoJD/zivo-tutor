@@ -27,6 +27,7 @@ import importlib
 import json
 import os
 import re
+import requests
 import select
 import shutil
 import subprocess
@@ -1440,6 +1441,83 @@ def _maybe_prime_prompt_cache(
             _CACHE_PRIME_STATE.pop(key, None)
 
 
+
+def _pi_prompt_sections(provider: str, model: str) -> tuple:
+    try:
+        data = json.loads((Path(_pi_agent_dir()) / "models.json").read_text(encoding="utf-8"))
+        prov = (data.get("providers") or {}).get(provider) or {}
+        for entry in prov.get("models") or []:
+            if str(entry.get("id")) == str(model):
+                return (str(entry.get("name") or model), dict(entry.get("thinkingLevelMap") or {}))
+    except Exception:
+        pass
+    return str(model), {}
+
+
+def _pi_system_prompt_text(system_file: Path, provider: str, model: str) -> tuple:
+    raw = system_file.read_text(encoding="utf-8")
+    name, level_map = _pi_prompt_sections(provider, model)
+    details = ("provider: %s" % provider if name == str(model)
+               else "id: %s, provider: %s" % (model, provider))
+    model_section = "<model>\nYou are powered by the model %s (%s).\n</model>" % (name, details)
+    cwd_section = "<cwd>\n%s\n</cwd>" % str(TUTOR_WORK).replace("\\", "/")
+    return "\n\n".join([raw, model_section, cwd_section]), level_map
+
+
+def _preflight_prompt_cache(system_file: Path, prompt: str, *, provider: str, model: str,
+                            cache_sid: str, level: str) -> bool:
+    """Warm the exact next Pi request with a tiny direct HTTP completion.
+
+    The real Pi request then reads almost all of its prompt from cache. The
+    primer uses max_tokens 4, so the extra completion cost is tiny while the
+    expensive task payload is written to cache once instead of on the real call.
+    """
+    if not llm_cache.prime_enabled():
+        return False
+    if str(provider or "") != "amr-link":
+        return False
+    try:
+        base = llm_models.provider_base_url(provider)
+        key = llm_models.provider_key(provider)
+    except Exception:
+        return False
+    if not base or not key:
+        return False
+    try:
+        system_text, level_map = _pi_system_prompt_text(system_file, provider, model)
+    except Exception:
+        return False
+    effort = None
+    if str(level or "") != "off":
+        mapped = level_map.get(str(level))
+        effort = str(mapped) if mapped is not None else str(level or "")
+        if not effort or effort in ("off", "none"):
+            effort = None if effort == "off" else effort
+    body = {
+        "model": str(model),
+        "messages": [
+            {"role": "system", "content": system_text},
+            {"role": "user", "content": [{"type": "text", "text": prompt}]},
+        ],
+        "max_tokens": 4,
+        "stream": False,
+        "prompt_cache_key": str(cache_sid),
+        "prompt_cache_retention": "24h",
+    }
+    if effort:
+        body["reasoning_effort"] = effort
+    try:
+        resp = requests.post(
+            base.rstrip("/") + "/chat/completions",
+            headers={"Content-Type": "application/json", "Authorization": "Bearer " + key},
+            json=body,
+            timeout=(5.0, 60.0),
+        )
+        return 200 <= int(getattr(resp, "status_code", 500)) < 300
+    except Exception:
+        return False
+
+
 def _run_isolated_pi_turn(system_file: Path, prompt: str, thinking: Optional[str], *,
                            prefix: str, session_prefix: str, role: str, label: str,
                            default_thinking: str, require_available: Any,
@@ -1470,18 +1548,24 @@ def _run_isolated_pi_turn(system_file: Path, prompt: str, thinking: Optional[str
     level = thinking if thinking in THINKING_LEVELS else default_thinking
     if level not in THINKING_LEVELS:
         level = "low"
-    if cache_prime:
-        _maybe_prime_prompt_cache(
-            system_file, prompt, role=role, session_prefix=session_prefix,
-            level=level, prefix=prefix, label=label,
-            default_thinking=default_thinking, require_available=require_available,
-        )
     TUTOR_WORK.mkdir(parents=True, exist_ok=True)
-    session_dir = tempfile.mkdtemp(prefix=tenant.temp_prefix(prefix) + "-", dir=str(TUTOR_WORK))
     sel = llm_models.active_selection()
     provider, model = sel["provider"], sel["model"]
     cache_sid = llm_models.cache_session_id(
         session_prefix, provider=provider, model=model, system=system_file.name)
+    if cache_prime:
+        if llm_cache.exact_prime_role(role):
+            _preflight_prompt_cache(
+                system_file, prompt, provider=provider, model=model,
+                cache_sid=cache_sid, level=level,
+            )
+        else:
+            _maybe_prime_prompt_cache(
+                system_file, prompt, role=role, session_prefix=session_prefix,
+                level=level, prefix=prefix, label=label,
+                default_thinking=default_thinking, require_available=require_available,
+            )
+    session_dir = tempfile.mkdtemp(prefix=tenant.temp_prefix(prefix) + "-", dir=str(TUTOR_WORK))
     env = tenant.safe_child_env()
     _apply_provider_env(env, provider, cache_sid)
     cmd = [

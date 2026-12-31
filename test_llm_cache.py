@@ -6,6 +6,7 @@ import re
 import tempfile
 import threading
 import time
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -333,6 +334,57 @@ class PromptCachePrefixTests(unittest.TestCase):
         diagram_prefix = llm_cache.static_prefix("diagrams", diagram_prompt)
         self.assertIn("--- TYPE GUIDE ---", diagram_prefix)
         self.assertNotIn("Show the flow", diagram_prefix)
+
+    def test_exact_preflight_matches_pi_envelope_and_uses_tiny_completion(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            work = root / "work"
+            work.mkdir()
+            system = root / "mcq_verify_system.md"
+            system.write_text("STATIC VERIFY POLICY", encoding="utf-8")
+            agent = root / "agent"
+            agent.mkdir()
+            (agent / "models.json").write_text(json.dumps({
+                "providers": {"amr-link": {"models": [{
+                    "id": "test-model", "name": "Test Model",
+                    "thinkingLevelMap": {"medium": "medium", "high": "high"},
+                }]}}
+            }), encoding="utf-8")
+            captured = {}
+
+            class _Resp:
+                status_code = 200
+
+            def fake_post(url, headers=None, json=None, timeout=None):
+                captured.update(url=url, headers=headers, json=json, timeout=timeout)
+                return _Resp()
+
+            with mock.patch.dict(os.environ, {"ZIVO_LLM_CACHE_PRIME": "1"}, clear=False), \
+                 mock.patch.object(th, "TUTOR_WORK", work), \
+                 mock.patch.object(th, "_pi_agent_dir", return_value=agent), \
+                 mock.patch.object(th.llm_models, "provider_base_url", return_value="https://gw.test/v1"), \
+                 mock.patch.object(th.llm_models, "provider_key", return_value="gw-token"), \
+                 mock.patch.object(th.requests, "post", side_effect=fake_post):
+                ok = th._preflight_prompt_cache(
+                    system, "TASK PROMPT", provider="amr-link", model="test-model",
+                    cache_sid="verify_sid", level="medium")
+        self.assertTrue(ok)
+        self.assertEqual(captured["url"], "https://gw.test/v1/chat/completions")
+        self.assertEqual(captured["headers"]["Authorization"], "Bearer gw-token")
+        body = captured["json"]
+        self.assertEqual(body["max_tokens"], 4)
+        self.assertFalse(body["stream"])
+        self.assertEqual(body["prompt_cache_key"], "verify_sid")
+        self.assertEqual(body["prompt_cache_retention"], "24h")
+        self.assertEqual(body["reasoning_effort"], "medium")
+        self.assertEqual(body["messages"][0]["content"],
+                         "STATIC VERIFY POLICY\n\n<model>\nYou are powered by the model Test Model "
+                         "(id: test-model, provider: amr-link).\n</model>\n\n"
+                         "<cwd>\n%s\n</cwd>" % str(work).replace("\\", "/"))
+        self.assertEqual(body["messages"][1]["content"],
+                         [{"type": "text", "text": "TASK PROMPT"}])
+        self.assertTrue(llm_cache.exact_prime_role("mcq_verify"))
+        self.assertFalse(llm_cache.exact_prime_role("reading"))
 
 
 class PromptCachePrimingTests(unittest.TestCase):

@@ -574,12 +574,12 @@ def build_chunk_prompt(chunk: Dict[str, Any], profile: Dict[str, Any], target: i
         )
     avoid_clean: List[str] = []
     for raw_stem in avoid_stems or ():
-        stem = re.sub(r"\s+", " ", str(raw_stem or "")).strip()[:180]
+        stem = re.sub(r"\s+", " ", str(raw_stem or "")).strip()[:140]
         if stem and stem not in avoid_clean:
             avoid_clean.append(stem)
     if avoid_clean:
         lines.append("AVOID ALREADY PUBLISHED QUESTIONS (do not repeat or paraphrase these):")
-        for stem in avoid_clean[:24]:
+        for stem in avoid_clean[:10]:
             lines.append("- " + stem)
     if total_parts > 1:
         lines.append("This is part %d of %d for this chunk. Choose distinct testable points from other parts; "

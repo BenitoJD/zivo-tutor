@@ -57,13 +57,15 @@ every LLM path.
 - **Cache priming**: AMR Link records a prompt-cache checkpoint at the end of a
   request's complete 128-token blocks. A real task prompt appends a long
   dynamic payload after its shared static preamble, so the preamble alone never
-  becomes a cache checkpoint. `llm_cache.py` extracts each role's invariant
-  leading prefix; when `ZIVO_LLM_CACHE_PRIME=1`, isolated Pi runs and direct
-  AMR Link HTTP runs send one short background primer with that prefix once per
-  prompt version and TTL (`ZIVO_LLM_CACHE_PRIME_TTL_SEC`, default 43200 s).
-  Subsequent tasks for the role read the primed prefix from cache while still
-  writing only their dynamic suffix. Production compose and K8s values set
-  `ZIVO_LLM_CACHE_PRIME=1`.
+  becomes a cache checkpoint. When `ZIVO_LLM_CACHE_PRIME=1`, catalog Pi roles
+  (`mcq`, `mcq_repair`, `mcq_review`, `mcq_verify`, `catalog_content`,
+  `mcq_passage`, `quiz_pack`) first send one synchronous direct HTTP preflight
+  with the exact next Pi system/user envelope and `max_tokens: 4`; the real Pi
+  call then reads every complete prompt block from cache and writes only its
+  trailing partial block. Other isolated roles and direct AMR Link runs keep
+  the background static-prefix primer from `llm_cache.py` (once per prompt
+  version and `ZIVO_LLM_CACHE_PRIME_TTL_SEC`, default 43200 s). Production
+  compose and K8s values set `ZIVO_LLM_CACHE_PRIME=1`.
 - **Direct HTTP adapters** (`llm_runtime.py` and `oral_recall.py`) send the
   static system prompt as a system message, `prompt_cache_key` and
   `prompt_cache_retention: "24h"` on AMR Link requests. Oral recall direct runs
