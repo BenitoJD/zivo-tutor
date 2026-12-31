@@ -1,0 +1,46 @@
+name: Zivo Diag
+
+on:
+  workflow_dispatch:
+
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Configure SSH
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$HOME/.ssh/zivo_deploy"
+          chmod 600 "$HOME/.ssh/zivo_deploy"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/known_hosts"
+      - name: Inspect production catalog quality
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          set -euo pipefail
+          ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -i "$HOME/.ssh/zivo_deploy" "$DEPLOY_USER@$DEPLOY_HOST" 'bash -s' <<'REMOTE'
+          set -euo pipefail
+          cd /opt/zivo
+          cat .deploy-current || true
+          docker ps --format '{{.Names}} {{.Status}} {{.Image}}'
+          echo "--- env"
+          grep -E '^ZIVO_CATALOG_(QUALITY|REVIEW)' .env || true
+          echo "--- heartbeat"
+          docker exec zivo-app /app/.venv/bin/python -c 'import json, history_db; conn=history_db._raw_connect("public"); rows=conn.execute("SELECT pipeline, last_ok_at, detail FROM catalog.pipeline_heartbeats ORDER BY pipeline").fetchall(); [print(r["pipeline"], r["last_ok_at"], json.dumps(r["detail"])[:1500]) for r in rows]'
+          echo "--- scan"
+          docker exec zivo-app /app/.venv/bin/python -c 'import json, catalog_quality, history_db; conn=history_db._raw_connect("public"); s=catalog_quality.scan_self_contained(conn); print(json.dumps({k:s[k] for k in ("scanned","clean","flagged","codes")})); conn.close()'
+          echo "--- reports/tasks"
+          docker exec zivo-app /app/.venv/bin/python -c 'import history_db; conn=history_db._raw_connect("public"); print("reports", [dict(r) for r in conn.execute("SELECT status, count(*)::int AS c FROM catalog.item_reports GROUP BY 1").fetchall()]); print("audit_reports", [dict(r) for r in conn.execute("SELECT status, count(*)::int AS c FROM catalog.item_reports WHERE reporter_ref=%s GROUP BY 1", ("quality_audit",)).fetchall()]); print("tasks", [dict(r) for r in conn.execute("SELECT kind, status, count(*)::int AS c FROM catalog.agent_tasks WHERE updated_at > now() - interval \x2750 minutes\x27 GROUP BY 1,2 ORDER BY 1,2").fetchall()])'
+          echo "--- scheduler logs"
+          docker logs --tail 120 zivo-scheduler 2>&1 | tail -60
+          REMOTE
