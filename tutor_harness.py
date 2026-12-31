@@ -54,6 +54,7 @@ WRITING_SYSTEM_FILE = TUTOR_WORK / "writing_system.md"
 HINT_SYSTEM_FILE = TUTOR_WORK / "hint_system.md"
 QUIZ_PACK_SYSTEM_FILE = TUTOR_WORK / "quiz_system.md"
 MCQ_STUDIO_SYSTEM_FILE = TUTOR_WORK / "mcq_studio_system.md"
+MCQ_REPAIR_SYSTEM_FILE = TUTOR_WORK / "mcq_repair_system.md"
 READING_SYSTEM_FILE = TUTOR_WORK / "reading_system.md"
 SELECTION_SYSTEM_FILE = TUTOR_WORK / "selection_system.md"
 NOTES_SYSTEM_FILE = TUTOR_WORK / "notes_system.md"
@@ -768,6 +769,33 @@ def pi_mcq_available() -> bool:
             return bool(PI_BIN.exists() and _api_key())
         import mcq_studio as _mcq_studio
         return bool(PI_BIN.exists() and _api_key() and _mcq_studio.MCQ_STUDIO_SYSTEM)
+    except Exception:
+        return False
+
+
+def _ensure_mcq_repair_system_file() -> bool:
+    try:
+        if MCQ_REPAIR_SYSTEM_FILE.exists() and MCQ_REPAIR_SYSTEM_FILE.stat().st_size > 0:
+            return True
+        import catalog_repair as _catalog_repair
+        text = str(getattr(_catalog_repair, "MCQ_REPAIR_SYSTEM", "") or "")
+        if len(text.strip()) < 40:
+            return False
+        with _SYSTEM_LOCK:
+            if MCQ_REPAIR_SYSTEM_FILE.exists() and MCQ_REPAIR_SYSTEM_FILE.stat().st_size > 0:
+                return True
+            MCQ_REPAIR_SYSTEM_FILE.parent.mkdir(parents=True, exist_ok=True)
+            tmp = MCQ_REPAIR_SYSTEM_FILE.with_suffix(".md.tmp")
+            tmp.write_text(text, encoding="utf-8")
+            tmp.replace(MCQ_REPAIR_SYSTEM_FILE)
+        return True
+    except Exception:
+        return False
+
+
+def pi_mcq_repair_available() -> bool:
+    try:
+        return bool(PI_BIN.exists() and _ensure_mcq_repair_system_file() and _api_key())
     except Exception:
         return False
 
@@ -1503,6 +1531,23 @@ def run_mcq_chunk(prompt: str, thinking: Optional[str] = None, *,
             MCQ_STUDIO_SYSTEM_FILE, prompt, thinking, prefix="mcq", session_prefix="mcqstudio",
             role="mcq", label="mcq writer", default_thinking=MCQ_THINKING,
             require_available=pi_mcq_available, timeout=timeout, cancel_event=cancel_event,
+        )
+    finally:
+        sem.release()
+
+
+def run_mcq_repair(prompt: str, thinking: Optional[str] = None, *,
+                   timeout: Optional[float] = None, timeout_sec: Optional[float] = None,
+                   cancel_event: Optional[threading.Event] = None) -> Dict[str, Any]:
+    """Run one isolated Pi MCQ repair turn through the shared MCQ semaphore."""
+    timeout, cancel_event = _turn_limits(timeout, timeout_sec, cancel_event)
+    _ensure_mcq_repair_system_file()
+    sem = _acquire_quiz_slot(cancel_event, timeout)
+    try:
+        return _run_isolated_pi_turn(
+            MCQ_REPAIR_SYSTEM_FILE, prompt, thinking, prefix="mcqrepair", session_prefix="mcqrepair",
+            role="mcq_repair", label="mcq repair", default_thinking=MCQ_THINKING,
+            require_available=pi_mcq_repair_available, timeout=timeout, cancel_event=cancel_event,
         )
     finally:
         sem.release()

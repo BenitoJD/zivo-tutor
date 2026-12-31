@@ -12,6 +12,7 @@ import time
 import unittest
 import uuid
 from pathlib import Path
+from unittest import mock
 
 os.environ.setdefault("ZIVO_DATABASE_URL", "postgresql:///zivo_tutor_test")
 
@@ -84,6 +85,8 @@ class PrepEndToEndTests(unittest.TestCase):
     def setUp(self):
         os.environ.pop("ZIVO_PREP", None)
         os.environ.pop("ZIVO_PREP_REPORT_PER_MIN", None)
+        self._old_catalog_repair = os.environ.get("ZIVO_CATALOG_REPAIR")
+        os.environ["ZIVO_CATALOG_REPAIR"] = "0"
         self.schema = "prep_qa_" + uuid.uuid4().hex[:10]
         tenant.activate("public", None)
         self.tokens = None
@@ -96,6 +99,10 @@ class PrepEndToEndTests(unittest.TestCase):
     def tearDown(self):
         os.environ.pop("ZIVO_PREP", None)
         os.environ.pop("ZIVO_PREP_REPORT_PER_MIN", None)
+        if getattr(self, "_old_catalog_repair", None) is None:
+            os.environ.pop("ZIVO_CATALOG_REPAIR", None)
+        else:
+            os.environ["ZIVO_CATALOG_REPAIR"] = self._old_catalog_repair
         if self.tokens is not None:
             tenant.reset(self.tokens)
         tenant.activate("public", None)
@@ -607,13 +614,13 @@ class PrepEndToEndTests(unittest.TestCase):
         with history_db._connect() as conn:
             preps = conn.execute("SELECT count(*) AS c FROM prep_reports WHERE catalog_item_id = %s", (item0,)).fetchone()
             self.assertEqual(int(preps["c"]), 1)
-        # Non-critical report stays approved until triage; record it too.
+        # Every new report hides the item while the repair agent checks it.
         code, rep2 = self._post("/api/prep/items/%d/report" % item1, {"reason_code": "unclear", "note": "typo"})
         self.assertEqual(code, 200)
-        self.assertFalse(rep2["quarantined"])
+        self.assertTrue(rep2["quarantined"])
         self.assertEqual(rep2["status"], "open")
         with history_db._raw_connect("public") as conn:
-            self.assertEqual(conn.execute("SELECT status FROM catalog.items WHERE id = %s", (item1,)).fetchone()["status"], "approved")
+            self.assertEqual(conn.execute("SELECT status FROM catalog.items WHERE id = %s", (item1,)).fetchone()["status"], "quarantined")
         # Scheduler tick submits ETA jobs; the IO worker runs the handler.
         tick = catalog_ops.ops_tick()
         self.assertGreaterEqual(int(tick["submitted"]), 2)
@@ -648,6 +655,68 @@ class PrepEndToEndTests(unittest.TestCase):
         self.assertEqual(code, 400)
         code, missing = self._post("/api/prep/items/999999999/report", {"reason_code": "unclear"})
         self.assertEqual(code, 404)
+
+    def test_report_auto_fix_over_eta_and_repair_revision(self):
+        import tutor_harness
+        tid, ids = self._make_topic(1)
+        item0 = ids[0]
+        with history_db._raw_connect("public") as conn:
+            conn.execute("UPDATE catalog.items SET status = 'approved' WHERE id = %s", (item0,))
+            conn.commit()
+            row = conn.execute("SELECT stem, options FROM catalog.items WHERE id = %s", (item0,)).fetchone()
+        eta_test_support.clear_eta_tables()
+        payload = {
+            "action": "fix",
+            "issue": "wrong_answer",
+            "confidence": 0.93,
+            "reasoning": "The helper question keyed the wrong option.",
+            "summary": "Corrected the answer key.",
+            "fixed": {
+                "question": str(row["stem"]),
+                "options": list(row["options"]),
+                "answer": 1,
+                "explanation": (
+                    "The second choice matches the stated fact and is correct because it follows the rule "
+                    "given in the source. The other choices are incorrect distractors that contradict "
+                    "the same fact."
+                ),
+            },
+        }
+        os.environ["ZIVO_CATALOG_REPAIR"] = "1"
+        reply = {"text": json.dumps(payload), "usage": {"input": 90, "output": 40}}
+        with mock.patch.object(tutor_harness, "pi_mcq_repair_available", return_value=True), \
+             mock.patch.object(tutor_harness, "run_mcq_repair", return_value=reply) as call:
+            code, rep = self._post("/api/prep/items/%d/report" % item0, {"reason_code": "wrong_answer", "note": "key is wrong"})
+            self.assertEqual(code, 200, rep)
+            self.assertTrue(rep["quarantined"])
+            report_id = int(rep["report_id"])
+            tick = catalog_ops.ops_tick()
+            self.assertGreaterEqual(int(tick["submitted"]), 1)
+            with history_db._raw_connect("public") as conn:
+                job = conn.execute(
+                    "SELECT id FROM public.eta_jobs WHERE name = %s ORDER BY created_at DESC LIMIT 1",
+                    (catalog_ops.NODE_REPORT_TRIAGE,),
+                ).fetchone()
+            done = eta_test_support.wait_job(str(job["id"]), timeout=15.0)
+            self.assertEqual(done.status.value, "succeeded", getattr(done, "error", ""))
+            self.assertEqual(call.call_count, 1)
+        with history_db._raw_connect("public") as conn:
+            item = conn.execute("SELECT status, answer_idx, explanation FROM catalog.items WHERE id = %s", (item0,)).fetchone()
+            self.assertEqual(item["status"], "approved")
+            self.assertEqual(int(item["answer_idx"]), 1)
+            self.assertIn("second choice matches", item["explanation"]["core"])
+            rep_row = conn.execute(
+                "SELECT status, resolution FROM catalog.item_reports WHERE id = %s", (report_id,)
+            ).fetchone()
+            self.assertEqual((rep_row["status"], rep_row["resolution"]), ("confirmed", "auto_fixed"))
+            rev = conn.execute(
+                "SELECT action, before_state, after_state FROM catalog.item_revisions "
+                "WHERE report_id = %s ORDER BY id DESC LIMIT 1", (report_id,)
+            ).fetchone()
+            self.assertIsNotNone(rev)
+            self.assertEqual(rev["action"], "fixed")
+            self.assertEqual(int(rev["before_state"]["answer_idx"]), 0)
+            self.assertEqual(int(rev["after_state"]["answer_idx"]), 1)
 
     def test_routes_auth_scope_rules_and_feature_flag(self):
         code, body = self._get("/api/prep/home")

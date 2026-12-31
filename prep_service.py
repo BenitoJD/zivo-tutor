@@ -1435,19 +1435,16 @@ def report_item(item_id: Any, data: Any) -> Dict[str, Any]:
             if not item:
                 raise PrepError(404, "item_not_found", "That question is no longer available.")
             existing = conn.execute(
-                "SELECT catalog_report_id FROM prep_reports WHERE catalog_item_id = %s AND reason_code = %s "
-                "ORDER BY id DESC LIMIT 1",
+                "SELECT r.id, r.status, r.resolution FROM prep_reports pr "
+                "JOIN catalog.item_reports r ON r.id = pr.catalog_report_id "
+                "WHERE pr.catalog_item_id = %s AND pr.reason_code = %s AND r.status = 'open' "
+                "ORDER BY pr.id DESC LIMIT 1",
                 (iid, reason),
             ).fetchone()
-            if existing and existing.get("catalog_report_id"):
-                rep = conn.execute(
-                    "SELECT id, status, resolution FROM catalog.item_reports WHERE id = %s",
-                    (int(existing["catalog_report_id"]),),
-                ).fetchone()
-                if rep:
-                    return {"ok": True, "report_id": int(rep["id"]), "status": rep["status"],
-                            "already_reported": True, "quarantined": False,
-                            "resolution": rep.get("resolution") or ""}
+            if existing:
+                return {"ok": True, "report_id": int(existing["id"]), "status": existing["status"],
+                        "already_reported": True, "quarantined": False,
+                        "resolution": existing.get("resolution") or ""}
             valid_sid = None
             if session_ref:
                 srow = conn.execute("SELECT id FROM prep_sessions WHERE id = %s", (session_ref,)).fetchone()
@@ -1459,8 +1456,8 @@ def report_item(item_id: Any, data: Any) -> Dict[str, Any]:
                 (iid, reason, note),
             ).fetchone()
             rid = int(rep["id"])
-            critical = reason in catalog_ops.CRITICAL_REASONS
-            if critical:
+            was_visible = str(item.get("status") or "") == "approved"
+            if was_visible:
                 conn.execute(
                     "UPDATE catalog.items SET status = 'quarantined', updated_at = now() "
                     "WHERE id = %s AND status = 'approved'",
@@ -1479,7 +1476,7 @@ def report_item(item_id: Any, data: Any) -> Dict[str, Any]:
                 conn=conn,
             )
             return {"ok": True, "report_id": rid, "status": rep["status"],
-                    "already_reported": False, "quarantined": bool(critical),
+                    "already_reported": False, "quarantined": bool(was_visible),
                     "resolution": "pending_triage"}
 
 

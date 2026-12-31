@@ -241,6 +241,56 @@ receive 403 or 401, and bearer tokens need the `read` or `automation` scope.
 `test_admin_mcq.py` covers the snapshot, diagnosis, filters, route gate and owner
 identity check.
 
+### Automatic repair for flagged questions
+
+Every learner report (`POST /api/prep/items/<id>/report`) hides the item
+immediately and enqueues a high-priority durable `report_triage` task with
+`dedupe_key = report:<id>`. The ETA IO handler `zivo.catalog.report_triage`
+(`catalog_repair.py`, registered in `eta/handlers/io.py`) runs the repair agent:
+
+1. It snapshots the item, the report reason and note, linked coverage points and
+   the strongest available source evidence (the item's source document plus
+   active topic documents; generated items keep their linked source chunk).
+2. A dedicated isolated Pi writer turn (`tutor_harness.run_mcq_repair` with
+   `catalog_repair.MCQ_REPAIR_SYSTEM`) returns strict JSON with one action:
+   `fix`, `dismiss` or `retire`, plus `issue`, `confidence`, `reasoning`,
+   `summary` and, for fixes, the complete corrected item and a verbatim
+   `source_quote`.
+3. Fixes pass the same format, grounding, explanation, quality and
+   near-duplicate gates as the refill pipeline before anything is published. A
+   fix with confidence below `ZIVO_CATALOG_REPAIR_MIN_CONFIDENCE` (default 70%)
+   or a fix that collides with an existing item is downgraded to a retirement
+   instead of publishing a guess. A correction with no real change is rejected.
+4. One transaction locks the item, rechecks duplicates, applies the decision,
+   updates the report (`confirmed`/`auto_fixed`, `confirmed`/`auto_retired`,
+   `dismissed`/`auto_dismissed`), writes a `catalog.item_revisions` audit row
+   with before/after state, resolves the task and updates the
+   `catalog.report_triage` heartbeat. A `dismiss` restores `approved` only when
+   the item has no other open reports. A `retire` marks the item `retired` and
+   enqueues a topic refill (`refill:topic:<topic_id>`) so coverage recovers.
+5. In-place fixes also remap unanswered `prep_session_items` snapshots across
+   tenant schemas so claimed sessions keep the right option order and answer.
+   If the item changed while the agent was running, the task is requeued and
+   re-evaluated against fresh state instead of overwriting.
+
+Provider errors, timeouts, invalid JSON and invalid corrections retry through
+the task queue with backoff (`ZIVO_CATALOG_REPAIR_RETRY_SEC`, default 30s,
+`max_attempts = 3`). After the final attempt the task is marked `failed`, the
+item stays hidden, the report stays open and a `repair_failed` revision is
+recorded for the owner console. The owner admin console shows recent automatic
+decisions, 24-hour fixed/retired/dismissed/failed counts, stale open reports and
+failed repair warnings. Setting `ZIVO_CATALOG_REPAIR=0` falls back to the old
+deterministic quarantine triage. Migration `p0037` adds
+`catalog.item_revisions`. `test_catalog_repair.py` covers fix, dismiss, retire,
+low-confidence downgrade, duplicate handling, retry/failure, conflict requeue,
+session snapshot sync and the legacy flag path; `test_prep.py` covers the full
+HTTP report -> ETA worker -> auto-fix flow.
+
+Knobs: `ZIVO_CATALOG_REPAIR` (default on),
+`ZIVO_CATALOG_REPAIR_MIN_CONFIDENCE` (default 70),
+`ZIVO_CATALOG_REPAIR_RETRY_SEC` (default 30) and
+`ZIVO_CATALOG_REPAIR_TIMEOUT` (default uses `ZIVO_MCQ_CHUNK_TIMEOUT`).
+
 ### Local development
 
 The web server never runs background work in-process. For the Prep desk to cook

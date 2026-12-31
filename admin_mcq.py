@@ -626,13 +626,37 @@ def _load_reports(conn: Any) -> Dict[str, Any]:
     counts = {str(r.get("status") or ""): _int(r.get("c")) for r in rows}
     open_rows = conn.execute(
         "SELECT r.id, r.item_id, r.reason_code, r.status, r.note, r.created_at, "
+        "EXTRACT(EPOCH FROM (now() - r.created_at)) AS age_sec, "
         "left(i.stem, 160) AS stem, i.status AS item_status "
         "FROM catalog.item_reports r JOIN catalog.items i ON i.id = r.item_id "
         "WHERE r.status = 'open' ORDER BY r.created_at DESC, r.id DESC LIMIT 12"
     ).fetchall()
+    stale_row = conn.execute(
+        "SELECT count(*)::int AS c FROM catalog.item_reports "
+        "WHERE status = 'open' AND created_at < now() - interval '15 minutes'"
+    ).fetchone()
+    resolved_rows = conn.execute(
+        "SELECT r.id, r.item_id, r.reason_code, r.status, r.resolution, r.created_at, r.resolved_at, "
+        "left(i.stem, 160) AS stem, i.status AS item_status, "
+        "COALESCE(rv.action, '') AS action, COALESCE(rv.issue, '') AS issue, "
+        "COALESCE(rv.confidence, 0) AS confidence, COALESCE(rv.summary, '') AS summary "
+        "FROM catalog.item_reports r JOIN catalog.items i ON i.id = r.item_id "
+        "LEFT JOIN LATERAL ("
+        "  SELECT action, issue, confidence, summary FROM catalog.item_revisions "
+        "  WHERE report_id = r.id ORDER BY id DESC LIMIT 1"
+        ") rv ON TRUE "
+        "WHERE r.status <> 'open' ORDER BY r.resolved_at DESC NULLS LAST, r.id DESC LIMIT 12"
+    ).fetchall()
+    try:
+        import catalog_repair
+
+        repair = catalog_repair.repair_health(conn)
+    except Exception:
+        repair = {}
     return {
         "counts": counts,
         "open": _int(counts.get("open")),
+        "open_stale": _int((stale_row or {}).get("c")),
         "recent_open": [{
             "id": _int(r.get("id")),
             "item_id": _int(r.get("item_id")),
@@ -641,9 +665,25 @@ def _load_reports(conn: Any) -> Dict[str, Any]:
             "stem": str(r.get("stem") or ""),
             "item_status": str(r.get("item_status") or ""),
             "created_at": _iso(r.get("created_at")),
+            "age_sec": _round(r.get("age_sec")),
         } for r in open_rows],
+        "recent_resolved": [{
+            "id": _int(r.get("id")),
+            "item_id": _int(r.get("item_id")),
+            "reason_code": str(r.get("reason_code") or ""),
+            "status": str(r.get("status") or ""),
+            "resolution": str(r.get("resolution") or ""),
+            "stem": str(r.get("stem") or ""),
+            "item_status": str(r.get("item_status") or ""),
+            "action": str(r.get("action") or ""),
+            "issue": str(r.get("issue") or ""),
+            "confidence": _round(r.get("confidence"), 2),
+            "summary": str(r.get("summary") or "")[:240],
+            "created_at": _iso(r.get("created_at")),
+            "resolved_at": _iso(r.get("resolved_at")),
+        } for r in resolved_rows],
+        "repair": repair,
     }
-
 
 def _load_eta(conn: Any) -> Dict[str, Any]:
     try:
@@ -921,8 +961,17 @@ def _diagnose(*, config: Dict[str, Any], pipelines: Dict[str, Dict[str, Any]],
 
     open_reports = _int(reports.get("open"))
     if open_reports > 0:
-        add("info", "reports_open", "%d item report(s) are waiting for triage" % open_reports,
-            "Report triage runs as high-priority ETA tasks; open reports do not block generation.")
+        add("info", "reports_open", "%d item report(s) are waiting for automatic repair" % open_reports,
+            "Report repair runs as high-priority ETA tasks; open reports do not block generation.")
+    repair_stats = reports.get("repair") if isinstance(reports.get("repair"), dict) else {}
+    failed_repairs = _int((repair_stats or {}).get("failed_24h"))
+    if failed_repairs > 0:
+        add("warn", "repair_failed", "%d automatic repair attempt(s) failed in the last 24h" % failed_repairs,
+            "Reported items stay hidden and their reports stay open for manual review.")
+    stale_reports = _int(reports.get("open_stale"))
+    if stale_reports > 0:
+        add("warn", "reports_stale", "%d item report(s) have waited more than 15 minutes" % stale_reports,
+            "Check the report_triage ETA jobs and catalog.report_triage heartbeat.")
 
     if not blocking and not any(i["level"] in ("critical", "warn") for i in issues):
         saved_24h = _int(throughput.get("saved_24h"))

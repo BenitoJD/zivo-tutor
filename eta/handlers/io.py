@@ -264,7 +264,7 @@ def _register_io_bridge_handlers() -> None:
     import catalog_supply
 
     @eta(name=catalog_ops.NODE_REPORT_TRIAGE, workload=JobWorkload.io, priority=JobPriority.HIGH,
-         max_attempts=2, lease_sec=120.0, timeout_sec=120.0)
+         max_attempts=1, lease_sec=300.0, timeout_sec=300.0)
     def _catalog_report_triage(payload: dict) -> dict:
         return catalog_ops.handle_report_triage(payload)
 

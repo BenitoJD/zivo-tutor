@@ -270,7 +270,7 @@ def ops_tick() -> Dict[str, Any]:
         else:
             node_name = NODE_REPORT_TRIAGE
             payload = {"task_id": task_id, "report_id": target.get("report_id"), "item_id": target.get("item_id")}
-            max_attempts = 2
+            max_attempts = 1
             job_priority = JobPriority.HIGH
         try:
             eta.submit_job(
@@ -303,71 +303,10 @@ def ops_tick() -> Dict[str, Any]:
 
 
 def handle_report_triage(payload: Dict[str, Any]) -> Dict[str, Any]:
-    """ETA IO handler: deterministic triage outcome for a submitted report task."""
-    task_id = int(payload.get("task_id") or 0)
-    if task_id <= 0:
-        raise ValueError("task_id is required")
-    result: Dict[str, Any] = {"ok": True, "task_id": task_id}
-    with history_db._raw_connect("public") as conn:
-        with conn.transaction():
-            task = conn.execute(
-                "SELECT * FROM catalog.agent_tasks WHERE id = %s FOR UPDATE", (task_id,)
-            ).fetchone()
-            if not task:
-                raise ValueError("catalog task not found")
-            conn.execute(
-                "UPDATE catalog.agent_tasks SET status = 'running', attempts = attempts + 1, updated_at = now() "
-                "WHERE id = %s",
-                (task_id,),
-            )
-            target = task.get("target") if isinstance(task.get("target"), dict) else {}
-            report_id = int(target.get("report_id") or 0)
-            report = conn.execute("SELECT * FROM catalog.item_reports WHERE id = %s FOR UPDATE", (report_id,)).fetchone()
-            if not report:
-                conn.execute(
-                    "UPDATE catalog.agent_tasks SET status = 'done', last_error = 'report not found', "
-                    "result = %s, updated_at = now() WHERE id = %s",
-                    (_jsonb({"ok": False, "error": "report_not_found"}), task_id),
-                )
-                result.update({"status": "done", "report_status": "missing"})
-            else:
-                item_id = int(report["item_id"])
-                reason = str(report.get("reason_code") or "").strip().lower()
-                critical = reason in CRITICAL_REASONS
-                if critical:
-                    conn.execute(
-                        "UPDATE catalog.items SET status = 'quarantined', updated_at = now() "
-                        "WHERE id = %s AND status = 'approved'",
-                        (item_id,),
-                    )
-                    report_status = "confirmed"
-                    resolution = "auto_quarantined"
-                else:
-                    conn.execute(
-                        "UPDATE catalog.items SET status = 'quarantined', updated_at = now() "
-                        "WHERE id = %s AND status = 'approved' AND %s IN ('unclear', 'other')",
-                        (item_id, reason),
-                    )
-                    report_status = "reviewed"
-                    resolution = "recorded_for_audit"
-                conn.execute(
-                    "UPDATE catalog.item_reports SET status = %s, resolution = %s, updated_at = now(), "
-                    "resolved_at = now() WHERE id = %s",
-                    (report_status, resolution, report_id),
-                )
-                conn.execute(
-                    "UPDATE catalog.agent_tasks SET status = 'done', result = %s, last_error = '', updated_at = now() "
-                    "WHERE id = %s",
-                    (_jsonb({"ok": True, "report_id": report_id, "report_status": report_status, "resolution": resolution}), task_id),
-                )
-                result.update({"status": "done", "report_id": report_id, "report_status": report_status,
-                               "resolution": resolution, "item_id": item_id})
-    try:
-        set_heartbeat("catalog.report_triage", result)
-    except Exception:
-        pass
-    return result
+    """ETA IO handler: verify a learner report and auto-fix, dismiss or retire the item."""
+    import catalog_repair
 
+    return catalog_repair.handle_report_triage(payload)
 
 def catalog_health() -> Dict[str, Any]:
     """Small health view over catalog heartbeats, backlog, pool and reports."""
@@ -501,6 +440,12 @@ def catalog_health() -> Dict[str, Any]:
                     "last_updated": (news_task or {}).get("updated_at").isoformat()
                     if (news_task or {}).get("updated_at") else None,
                 }
+            except Exception:
+                pass
+            try:
+                import catalog_repair
+
+                out["repair"] = catalog_repair.repair_health(conn)
             except Exception:
                 pass
             out["reports"] = {r["status"]: int(r["c"] or 0) for r in reports}

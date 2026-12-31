@@ -608,7 +608,9 @@
 
     var reports = data.reports || {};
     var counts = reports.counts || {};
-    $('reportsSummary').textContent = 'Open ' + num(counts.open) + ' | confirmed ' + num(counts.confirmed) + ' | reviewed ' + num(counts.reviewed);
+    var repair = reports.repair || {};
+    $('reportsSummary').textContent = 'Open ' + num(counts.open) + ' | fixed 24h ' + num(repair.fixed_24h)
+      + ' | retired 24h ' + num(repair.retired_24h) + ' | dismissed 24h ' + num(repair.dismissed_24h);
     var rHost = $('reportsList');
     clear(rHost);
     var open = Array.isArray(reports.recent_open) ? reports.recent_open : [];
@@ -621,6 +623,20 @@
         append(top, badge(r.reason_code || 'report', 'is-warn'), el('span', 'adm-muted', 'item #' + num(r.item_id) + ' | ' + when(r.created_at)));
         append(item, top, el('div', 'adm-list-title', shortText(r.stem, 160)));
         if (r.note) append(item, el('div', 'adm-list-meta', shortText(r.note, 200)));
+        rHost.appendChild(item);
+      });
+    }
+    var resolved = Array.isArray(reports.recent_resolved) ? reports.recent_resolved : [];
+    if (resolved.length) {
+      rHost.appendChild(el('div', 'adm-list-empty', 'Recent automatic repairs'));
+      resolved.forEach(function (r) {
+        var item = el('div', 'adm-list-item');
+        var top = el('div', 'adm-list-top');
+        var action = r.action || r.resolution || r.status || 'resolved';
+        var kind = action === 'fixed' ? 'is-ok' : (action === 'repair_failed' ? 'is-warn' : '');
+        append(top, badge(action, kind), el('span', 'adm-muted', 'item #' + num(r.item_id) + ' | ' + (r.reason_code || 'report') + ' | ' + when(r.resolved_at || r.created_at)));
+        append(item, top, el('div', 'adm-list-title', shortText(r.stem, 160)));
+        if (r.summary) append(item, el('div', 'adm-list-meta', shortText(r.summary, 240)));
         rHost.appendChild(item);
       });
     }

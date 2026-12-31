@@ -194,6 +194,33 @@ class AdminDataTests(unittest.TestCase):
         self.assertGreater(len(encoded), 1000)
         self.assertIn("zivo.catalog.refill", encoded)
 
+    def test_snapshot_exposes_recent_auto_repairs(self):
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                rep = conn.execute(
+                    "INSERT INTO catalog.item_reports (item_id, reason_code, note, status, resolution) "
+                    "VALUES (%s, 'wrong_answer', 'key check', 'confirmed', 'auto_fixed') RETURNING id",
+                    (self.item_id,),
+                ).fetchone()
+                report_id = int(rep["id"])
+                conn.execute(
+                    "INSERT INTO catalog.item_revisions (item_id, report_id, task_id, action, issue, confidence, "
+                    "summary, reasoning, model, before_state, after_state) "
+                    "VALUES (%s, %s, 1, 'fixed', 'wrong_answer', 0.91, 'Corrected answer key.', "
+                    "'source proves it', 'test:model', '{\"answer_idx\": 0}'::jsonb, '{\"answer_idx\": 1}'::jsonb)",
+                    (self.item_id, report_id),
+                )
+        snap = admin_mcq.snapshot(recent_limit=20, active_limit=20)
+        reports = snap["reports"]
+        self.assertIn("repair", reports)
+        self.assertGreaterEqual(int(reports["repair"].get("fixed_24h") or 0), 1)
+        resolved = reports.get("recent_resolved") or []
+        match = next((r for r in resolved if r["id"] == report_id), None)
+        self.assertIsNotNone(match, resolved)
+        self.assertEqual(match["action"], "fixed")
+        self.assertEqual(match["summary"], "Corrected answer key.")
+        self.assertEqual(match["resolution"], "auto_fixed")
+
     def test_list_tasks_filters_and_validates(self):
         failed_id = self._add_task(status="failed", result={"ok": False, "error_code": "qa_filter_probe"},
                                    last_error="qa filter probe")
