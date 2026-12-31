@@ -96,10 +96,17 @@ refills are a durable queue, not an in-request operation:
    grounding/format/quality through `mcq_studio.parse_chunk_reply`, skips near-duplicates
    against existing catalog items, and inserts approved items atomically with a
    fingerprint unique constraint.
-4. Failures retry through the task queue with exponential backoff; source-dependent
-   dead ends (`no_sources`, `source_too_short`, or a zero-item duplicate run) wait for
-   an operator to add or update a `catalog.source_docs` row instead of looping forever.
-   Every completed run updates the `catalog.refill` heartbeat.
+4. Publishing takes a per-topic PostgreSQL advisory lock and rechecks exact and near
+   duplicates against current catalog rows inside the transaction, so concurrent tasks
+   cannot publish twins. A re-entrant handler invocation returns without calling Pi
+   while the original run is active.
+5. Failures retry through the task queue with exponential backoff; source-dependent
+   dead ends (`no_sources`, `source_too_short`, or three consecutive zero-item runs with
+   no source updates) wait for an operator to add or update a `catalog.source_docs` row
+   instead of looping forever. A failure-rate circuit breaker pauses new planning during
+   provider outages and health reports `refill_paused`. Every completed run updates the
+   `catalog.refill` heartbeat, and health exposes per-topic coverage and 24-hour refill
+   totals.
 
 ### Source library
 
@@ -123,6 +130,11 @@ deterministically from each document text, and provenance (`source_doc_id`,
 - `ZIVO_CATALOG_REFILL_COOLDOWN_SEC` retry cooldown for non-source failures (default 21600),
   `ZIVO_CATALOG_REFILL_RETRY_SEC` base backoff (default 60),
   `ZIVO_CATALOG_REFILL_TIMEOUT` per-call Pi timeout (default uses `ZIVO_MCQ_CHUNK_TIMEOUT`).
+- `ZIVO_CATALOG_REFILL_BREAKER_FAILS` and `ZIVO_CATALOG_REFILL_BREAKER_WINDOW_SEC`
+  pause new coverage planning when recent refill failures dominate (defaults 5 failures
+  in 900s) and mark `/api/prep/health` degraded with `refill_paused`.
+- `ZIVO_CATALOG_REFILL_RUNNING_STALE_SEC` lets a re-entrant invocation skip an active
+  task and lets an operator reclaim a crashed running task after 900s.
 - `ZIVO_CATALOG_WORDS_PER_MCQ` capacity density (default 90) and
   `ZIVO_CATALOG_MIN_QUALITY` quality floor (default 50).
 

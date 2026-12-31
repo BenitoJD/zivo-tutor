@@ -48,6 +48,9 @@ DEFAULT_COOLDOWN_SEC = 21600
 DEFAULT_RETRY_BASE_SEC = 60
 DEFAULT_WORDS_PER_MCQ = 90
 DEFAULT_MIN_QUALITY = 50
+DEFAULT_BREAKER_FAILS = 5
+DEFAULT_BREAKER_WINDOW_SEC = 900
+DEFAULT_RUNNING_STALE_SEC = 900
 
 _LONG_DASH_RE = re.compile(r"[\u2012\u2013\u2014\u2015]")
 _WS_RE = re.compile(r"\s+")
@@ -119,12 +122,31 @@ def retry_base_seconds() -> int:
     return _env_int("ZIVO_CATALOG_REFILL_RETRY_SEC", DEFAULT_RETRY_BASE_SEC, 1, 3600)
 
 
-def retry_delay_seconds(attempts: int) -> int:
+def retry_delay_seconds(attempts: int, task_id: Optional[int] = None) -> int:
     try:
         n = max(1, int(attempts or 1))
     except (TypeError, ValueError):
         n = 1
-    return min(3600, retry_base_seconds() * (2 ** min(6, n - 1)))
+    delay = min(3600, retry_base_seconds() * (2 ** min(6, n - 1)))
+    if task_id is not None:
+        try:
+            bucket = ((int(task_id) * 2654435761) % 1000) / 1000.0
+            delay = max(1, int(round(delay * (0.8 + 0.4 * bucket))))
+        except (TypeError, ValueError):
+            pass
+    return max(1, int(delay))
+
+
+def breaker_failure_threshold() -> int:
+    return _env_int("ZIVO_CATALOG_REFILL_BREAKER_FAILS", DEFAULT_BREAKER_FAILS, 1, 100)
+
+
+def breaker_window_seconds() -> int:
+    return _env_int("ZIVO_CATALOG_REFILL_BREAKER_WINDOW_SEC", DEFAULT_BREAKER_WINDOW_SEC, 60, 86400)
+
+
+def stale_running_seconds() -> int:
+    return _env_int("ZIVO_CATALOG_REFILL_RUNNING_STALE_SEC", DEFAULT_RUNNING_STALE_SEC, 60, 3600)
 
 
 def _dash_clean(value: Any) -> str:
@@ -157,6 +179,21 @@ def plan_refills(conn: Any) -> Dict[str, Any]:
     ).fetchone()["c"] or 0)
     slots = min(per_tick, max(0, max_active_tasks() - active))
     if slots <= 0:
+        return out
+    breaker_window = breaker_window_seconds()
+    breaker_rows = conn.execute(
+        "SELECT count(*) AS total, "
+        "count(*) FILTER (WHERE status = 'failed' OR COALESCE(result->>'ok', '') = 'false') AS failures "
+        "FROM catalog.agent_tasks WHERE kind = %s "
+        "AND updated_at >= now() - make_interval(secs => %s)",
+        (REFILL_KIND, breaker_window),
+    ).fetchone()
+    breaker_total = int((breaker_rows or {}).get("total") or 0)
+    breaker_failures = int((breaker_rows or {}).get("failures") or 0)
+    if breaker_failures >= breaker_failure_threshold() and breaker_failures * 2 >= max(1, breaker_total):
+        out["paused"] = "provider_unhealthy"
+        out["recent_failures"] = breaker_failures
+        out["recent_total"] = breaker_total
         return out
     created_today = int(conn.execute(
         "SELECT count(*) AS c FROM catalog.agent_tasks "
@@ -202,12 +239,13 @@ def plan_refills(conn: Any) -> Dict[str, Any]:
         ).fetchone()
         if existing:
             continue
-        last = conn.execute(
+        recent = conn.execute(
             "SELECT status, result, updated_at, EXTRACT(EPOCH FROM (now() - updated_at)) AS age_sec "
-            "FROM catalog.agent_tasks WHERE dedupe_key = %s ORDER BY id DESC LIMIT 1",
+            "FROM catalog.agent_tasks WHERE dedupe_key = %s ORDER BY id DESC LIMIT 5",
             (dedupe_key,),
-        ).fetchone()
-        if last:
+        ).fetchall()
+        if recent:
+            last = recent[0]
             last_status = str(last.get("status") or "")
             result = last.get("result") if isinstance(last.get("result"), dict) else {}
             saved = int(result.get("saved") or 0)
@@ -216,19 +254,29 @@ def plan_refills(conn: Any) -> Dict[str, Any]:
                 age_sec = float(last.get("age_sec") or 0.0)
             except (TypeError, ValueError):
                 age_sec = 0.0
-            source_dependent = (
-                (last_status == "done" and saved == 0)
-                or (last_status == "failed" and error_code in ("no_sources", "source_too_short"))
-            )
-            if source_dependent:
-                # Wait for an operator to add or update source material for this topic.
+            no_progress_streak = 0
+            for prev in recent:
+                prev_status = str(prev.get("status") or "")
+                prev_result = prev.get("result") if isinstance(prev.get("result"), dict) else {}
+                prev_code = str(prev_result.get("error_code") or "")
+                if prev_status == "done" and int(prev_result.get("saved") or 0) == 0:
+                    no_progress_streak += 1
+                    continue
+                if prev_status == "failed" and prev_code in ("no_sources", "source_too_short"):
+                    no_progress_streak += 1
+                    continue
+                break
+            missing_source = last_status == "failed" and error_code in ("no_sources", "source_too_short")
+            zero_progress = last_status == "done" and saved == 0
+            if missing_source or zero_progress:
                 newer = conn.execute(
                     "SELECT EXISTS (SELECT 1 FROM catalog.source_docs sd "
                     "WHERE sd.topic_id = %s AND sd.active AND sd.updated_at > %s) AS newer",
                     (tid, last.get("updated_at")),
                 ).fetchone()
                 if not (newer and newer.get("newer")):
-                    continue
+                    if missing_source or no_progress_streak >= 3 or age_sec < cooldown:
+                        continue
             elif last_status == "failed" and age_sec < cooldown:
                 continue
         try:
@@ -438,17 +486,103 @@ def _catalog_profile(topic: Dict[str, Any]) -> Dict[str, Any]:
     return prof
 
 
+def _content_tokens(text: Any) -> set:
+    words = re.findall(r"[a-z0-9]+", str(text or "").casefold())
+    return {w for w in words if len(w) >= 4}
+
+
 def _explanation_for_catalog(core: str, options: Sequence[str], answer_idx: int) -> Dict[str, Any]:
     clean_core = _narrow(core, 1000)
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", clean_core) if s.strip()]
+    used_sentences: set = set()
     notes: List[str] = []
-    for idx, _opt in enumerate(options):
+    for idx, option in enumerate(options):
         if idx == answer_idx:
             notes.append("Correct - this option is supported by the source passage.")
+            continue
+        opt_tokens = _content_tokens(option)
+        best_idx = -1
+        best_overlap = 0
+        for sidx, sentence in enumerate(sentences):
+            if sidx in used_sentences:
+                continue
+            overlap = len(opt_tokens & _content_tokens(sentence))
+            if overlap > best_overlap:
+                best_overlap = overlap
+                best_idx = sidx
+        if best_idx >= 0 and best_overlap >= 2:
+            used_sentences.add(best_idx)
+            note = sentences[best_idx]
+            if not re.match(r"^(incorrect|wrong|not supported)\b", note, re.I):
+                note = "Incorrect - " + note
+            notes.append(_narrow(note, 280))
         else:
             notes.append("Incorrect - this option does not match the fact stated in the source.")
-    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", clean_core) if s.strip()]
     takeaway = _narrow(sentences[-1] if sentences else clean_core, 240)
     return {"core": clean_core, "option_notes": notes, "takeaway": takeaway}
+
+
+def _prepare_catalog_item(
+    item: Dict[str, Any],
+    *,
+    doc: Dict[str, Any],
+    chunk: Dict[str, Any],
+    profile: Dict[str, Any],
+) -> Optional[Dict[str, Any]]:
+    try:
+        options = [_narrow(o, 500) for o in (item.get("options") or [])]
+        if len(options) != 4 or any(not o for o in options):
+            return None
+        answer_idx = int(item.get("answer"))
+        if not 0 <= answer_idx <= 3:
+            return None
+        stem = _narrow(item.get("question") or item.get("prompt") or "", 1000)
+        if not stem:
+            return None
+        core = _narrow(item.get("explanation") or "", 1500)
+        if not core:
+            return None
+        fingerprint = str(item.get("fingerprint") or "") or quiz_packs.fingerprint(
+            {"question": stem, "options": options}
+        )
+        quality = int(item.get("quality") or 70)
+        quality = max(0, min(100, quality))
+        label = _narrow(
+            "%s - %s" % (doc.get("title") or "", doc.get("source_label") or ""), 300
+        ) or str(doc.get("title") or "")
+        citation = _narrow(doc.get("source_label") or doc.get("title") or "", 300)
+        source_ref = {
+            "label": label,
+            "citation": citation,
+            "source": "catalog_supply",
+            "source_doc_id": int(doc["id"]),
+            "source_doc_slug": str(doc.get("slug") or ""),
+            "chunk_id": str(chunk.get("chunk_id") or ""),
+            "quote": _narrow(item.get("source_quote") or "", 600),
+            "quote_start": item.get("quote_start"),
+            "quote_end": item.get("quote_end"),
+            "license": _narrow(doc.get("license") or "", 160),
+            "source_url": _narrow(doc.get("source_url") or "", 400),
+            "exam_profile": str(item.get("exam_profile") or profile.get("id") or "catalog-supply"),
+            "question_format": str(item.get("question_format") or "single_best"),
+            "cognitive_level": str(item.get("cognitive_level") or "recall"),
+            "difficulty": str(item.get("difficulty") or "medium"),
+            "grounding_mode": str(item.get("grounding_mode") or "S"),
+        }
+        return {
+            "fingerprint": fingerprint,
+            "stem": stem,
+            "options": options,
+            "answer_idx": answer_idx,
+            "core": core,
+            "quality": quality,
+            "explanation": _explanation_for_catalog(core, options, answer_idx),
+            "source_ref": source_ref,
+            "difficulty": str(item.get("difficulty") or "medium"),
+            "cognitive": str(item.get("cognitive_level") or ""),
+        }
+    except (TypeError, ValueError):
+        return None
 
 
 def _publish_items(
@@ -459,65 +593,64 @@ def _publish_items(
     chunk: Dict[str, Any],
     items: Sequence[Dict[str, Any]],
     profile: Dict[str, Any],
-) -> List[int]:
-    ids: List[int] = []
-    label = _narrow("%s - %s" % (doc.get("title") or "", doc.get("source_label") or ""), 300) or str(doc.get("title") or "")
-    citation = _narrow(doc.get("source_label") or doc.get("title") or "", 300)
+) -> Tuple[List[int], int]:
+    """Publish validated items under a per-topic lock, rechecking near-duplicates."""
+    tid = int(topic["id"])
+    prepared: List[Dict[str, Any]] = []
     for item in items:
-        try:
-            options = [_narrow(o, 500) for o in (item.get("options") or [])]
-            if len(options) != 4 or any(not o for o in options):
-                continue
-            answer_idx = int(item.get("answer"))
-            if not 0 <= answer_idx <= 3:
-                continue
-            stem = _narrow(item.get("question") or item.get("prompt") or "", 1000)
-            if not stem:
-                continue
-            core = _narrow(item.get("explanation") or "", 1500)
-            if not core:
-                continue
-            fingerprint = str(item.get("fingerprint") or "") or quiz_packs.fingerprint(
-                {"question": stem, "options": options}
-            )
-            quality = int(item.get("quality") or 70)
-            quality = max(0, min(100, quality))
-            explanation = _explanation_for_catalog(core, options, answer_idx)
-            source_ref = {
-                "label": label,
-                "citation": citation,
-                "source": "catalog_supply",
-                "source_doc_id": int(doc["id"]),
-                "source_doc_slug": str(doc.get("slug") or ""),
-                "chunk_id": str(chunk.get("chunk_id") or ""),
-                "quote": _narrow(item.get("source_quote") or "", 600),
-                "quote_start": item.get("quote_start"),
-                "quote_end": item.get("quote_end"),
-                "license": _narrow(doc.get("license") or "", 160),
-                "source_url": _narrow(doc.get("source_url") or "", 400),
-                "exam_profile": str(item.get("exam_profile") or profile.get("id") or "catalog-supply"),
-                "question_format": str(item.get("question_format") or "single_best"),
-                "cognitive_level": str(item.get("cognitive_level") or "recall"),
-                "difficulty": str(item.get("difficulty") or "medium"),
-                "grounding_mode": str(item.get("grounding_mode") or "S"),
-            }
-            row = conn.execute(
-                "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer_idx, "
-                "explanation, payload, source_ref, difficulty, cognitive, language, status, quality) "
-                "VALUES (%s, %s, 'single_best', %s, %s, %s, %s, %s, %s, %s, %s, 'en', 'approved', %s) "
-                "ON CONFLICT (fingerprint) DO NOTHING RETURNING id",
-                (
-                    fingerprint, int(topic["id"]), stem, _jsonb(options), answer_idx,
-                    _jsonb(explanation), _jsonb({}), _jsonb(source_ref),
-                    str(item.get("difficulty") or "medium"),
-                    str(item.get("cognitive_level") or ""), quality,
-                ),
-            ).fetchone()
-            if row:
-                ids.append(int(row["id"]))
-        except Exception:
+        if not isinstance(item, dict):
             continue
-    return ids
+        row = _prepare_catalog_item(item, doc=doc, chunk=chunk, profile=profile)
+        if row is not None:
+            prepared.append(row)
+    if not prepared:
+        return [], 0
+    conn.execute(
+        "SELECT pg_advisory_xact_lock(hashtext(%s))",
+        ("catalog_topic_publish:%d" % tid,),
+    )
+    existing_fps = {
+        str(r["fingerprint"])
+        for r in conn.execute("SELECT fingerprint FROM catalog.items").fetchall()
+    }
+    existing_rows = conn.execute(
+        "SELECT stem, options FROM catalog.items WHERE topic_id = %s "
+        "AND status IN ('approved', 'quarantined') ORDER BY id DESC LIMIT 500",
+        (tid,),
+    ).fetchall()
+    existing_items = [
+        {"question": str(r["stem"] or ""),
+         "options": r["options"] if isinstance(r["options"], list) else []}
+        for r in existing_rows
+    ]
+    ids: List[int] = []
+    duplicates = 0
+    accepted: List[Dict[str, Any]] = []
+    for row in prepared:
+        probe = {"question": row["stem"], "options": row["options"]}
+        if row["fingerprint"] in existing_fps or any(
+            mcq_studio.near_duplicate(probe, prior) for prior in existing_items
+        ) or any(mcq_studio.near_duplicate(probe, prior) for prior in accepted):
+            duplicates += 1
+            continue
+        inserted = conn.execute(
+            "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer_idx, "
+            "explanation, payload, source_ref, difficulty, cognitive, language, status, quality) "
+            "VALUES (%s, %s, 'single_best', %s, %s, %s, %s, %s, %s, %s, %s, 'en', 'approved', %s) "
+            "ON CONFLICT (fingerprint) DO NOTHING RETURNING id",
+            (
+                row["fingerprint"], tid, row["stem"], _jsonb(row["options"]), row["answer_idx"],
+                _jsonb(row["explanation"]), _jsonb({}), _jsonb(row["source_ref"]),
+                row["difficulty"], row["cognitive"], row["quality"],
+            ),
+        ).fetchone()
+        if inserted:
+            ids.append(int(inserted["id"]))
+            existing_fps.add(row["fingerprint"])
+            accepted.append(probe)
+        else:
+            duplicates += 1
+    return ids, duplicates
 
 
 # ── ETA handler ─────────────────────────────────────────────────────────────
@@ -541,7 +674,7 @@ def _mark_task_failed(task_id: int, task: Dict[str, Any], exc: Exception) -> Non
                     (message, _jsonb(payload), int(task_id)),
                 )
             else:
-                delay = retry_delay_seconds(attempts)
+                delay = retry_delay_seconds(attempts, task_id)
                 conn.execute(
                     "UPDATE catalog.agent_tasks SET status = 'queued', last_error = %s, result = %s, "
                     "available_at = now() + make_interval(secs => %s), updated_at = now() WHERE id = %s",
@@ -592,7 +725,7 @@ def _process_refill(task: Dict[str, Any]) -> Dict[str, Any]:
         ]
         avoid_stems = [str(r["stem"]) for r in conn.execute(
             "SELECT stem FROM catalog.items WHERE topic_id = %s "
-            "AND status IN ('approved', 'quarantined') ORDER BY id DESC LIMIT 12",
+            "AND status IN ('approved', 'quarantined') ORDER BY id DESC LIMIT 24",
             (topic_id,),
         ).fetchall()]
 
@@ -672,15 +805,16 @@ def _process_refill(task: Dict[str, Any]) -> Dict[str, Any]:
         return base_result
     with history_db._raw_connect("public") as conn:
         with conn.transaction():
-            ids = _publish_items(
+            ids, duplicates = _publish_items(
                 conn, topic=topic, doc=doc, chunk=chunk, items=selected, profile=profile,
             )
     base_result.update({
         "ok": True,
         "saved": len(ids),
         "item_ids": ids,
-        "reason": "" if ids else "duplicate_race",
+        "reason": "" if ids else ("duplicate_race" if duplicates else "no_new_items"),
         "selected": len(selected),
+        "race_duplicates": duplicates,
     })
     return base_result
 
@@ -693,13 +827,24 @@ def handle_refill_task(payload: Dict[str, Any]) -> Dict[str, Any]:
     with history_db._raw_connect("public") as conn:
         with conn.transaction():
             row = conn.execute(
-                "SELECT * FROM catalog.agent_tasks WHERE id = %s AND kind = %s FOR UPDATE",
+                "SELECT *, EXTRACT(EPOCH FROM (now() - updated_at)) AS age_sec "
+                "FROM catalog.agent_tasks WHERE id = %s AND kind = %s FOR UPDATE",
                 (task_id, REFILL_KIND),
             ).fetchone()
             if not row:
                 raise ValueError("catalog refill task not found")
             if row.get("status") == "done" and isinstance(row.get("result"), dict):
                 return dict(row["result"])
+            if row.get("status") == "running":
+                try:
+                    running_age = float(row.get("age_sec") or 0.0)
+                except (TypeError, ValueError):
+                    running_age = 0.0
+                if running_age < stale_running_seconds():
+                    return {
+                        "ok": True, "task_id": task_id, "status": "running",
+                        "skipped": True, "already_running": True,
+                    }
             attempts = int(row.get("attempts") or 0) + 1
             task_row = conn.execute(
                 "UPDATE catalog.agent_tasks SET status = 'running', attempts = %s, updated_at = now() "

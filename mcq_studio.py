@@ -437,7 +437,7 @@ def build_chunk_prompt(chunk: Dict[str, Any], profile: Dict[str, Any], target: i
             avoid_clean.append(stem)
     if avoid_clean:
         lines.append("AVOID ALREADY PUBLISHED QUESTIONS (do not repeat or paraphrase these):")
-        for stem in avoid_clean[:12]:
+        for stem in avoid_clean[:24]:
             lines.append("- " + stem)
     if total_parts > 1:
         lines.append("This is part %d of %d for this chunk. Choose distinct testable points from other parts; "

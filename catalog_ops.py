@@ -127,7 +127,7 @@ def _reconcile_stale_tasks(conn: Any) -> int:
     """
     import catalog_supply
 
-    kinds = [NODE_REPORT_TRIAGE_KIND] + ([catalog_supply.REFILL_KIND] if catalog_supply.supply_enabled() else [])
+    kinds = [NODE_REPORT_TRIAGE_KIND, catalog_supply.REFILL_KIND]
     rows = conn.execute(
         "SELECT id, kind, attempts, max_attempts, last_error FROM catalog.agent_tasks "
         "WHERE kind = ANY(%s::text[]) AND status IN ('submitted', 'running') "
@@ -146,7 +146,11 @@ def _reconcile_stale_tasks(conn: Any) -> int:
             continue
         if job and str(job.get("status") or "") == "succeeded":
             result = job.get("result") if isinstance(job.get("result"), dict) else {}
-            ok = result.get("ok") is not False and str(result.get("status") or "") != "failed"
+            if result.get("skipped"):
+                # A duplicate invocation observed a still-running task; leave the original owner alone.
+                continue
+            result_status = str(result.get("status") or "")
+            ok = result.get("ok") is not False and result_status not in ("failed", "running")
             conn.execute(
                 "UPDATE catalog.agent_tasks SET status = %s, result = %s, last_error = %s, updated_at = now() "
                 "WHERE id = %s",
@@ -169,7 +173,7 @@ def _reconcile_stale_tasks(conn: Any) -> int:
                 (error[:400], _jsonb({"ok": False, "error": error[:400], "error_code": "abandoned"}), task_id),
             )
         else:
-            delay = catalog_supply.retry_delay_seconds(max(1, attempts))
+            delay = catalog_supply.retry_delay_seconds(max(1, attempts), task_id)
             conn.execute(
                 "UPDATE catalog.agent_tasks SET status = 'queued', last_error = %s, "
                 "available_at = now() + make_interval(secs => %s), updated_at = now() WHERE id = %s",
@@ -193,7 +197,7 @@ def ops_tick() -> Dict[str, Any]:
     kinds = [NODE_REPORT_TRIAGE_KIND] + ([catalog_supply.REFILL_KIND] if supply_on else [])
     summary = {
         "events": 0, "submitted": 0, "tasks_failed": 0, "queued": 0,
-        "reconciled": 0, "refill_enqueued": 0,
+        "reconciled": 0, "refill_enqueued": 0, "refill_paused": "",
     }
     with history_db._raw_connect("public") as conn:
         with conn.transaction():
@@ -204,7 +208,12 @@ def ops_tick() -> Dict[str, Any]:
             try:
                 planner = catalog_supply.plan_refills(conn)
                 summary["refill_enqueued"] = int(planner.get("created") or 0)
+                if planner.get("paused"):
+                    summary["refill_paused"] = str(planner.get("paused"))
+                if planner.get("recent_failures"):
+                    summary["refill_recent_failures"] = int(planner.get("recent_failures") or 0)
             except Exception as exc:
+                summary["refill_paused"] = "planner_error"
                 print("[catalog] refill planner failed: %r" % (exc,), flush=True)
             due = conn.execute(
                 "SELECT id, kind, target, priority FROM catalog.agent_tasks "
@@ -364,6 +373,10 @@ def catalog_health() -> Dict[str, Any]:
                                               "detail": row.get("detail") or {}}
             if not hb or not schedule_seen:
                 fresh = False
+            ops_detail = (pipelines.get(SCHEDULE_PIPELINE) or {}).get("detail") or {}
+            refill_paused = str(ops_detail.get("refill_paused") or "")
+            if refill_paused:
+                fresh = False
             stalled = conn.execute(
                 "SELECT count(*) AS c FROM catalog.agent_tasks "
                 "WHERE status IN ('submitted', 'running') AND updated_at < now() - interval '10 minutes'"
@@ -388,6 +401,57 @@ def catalog_health() -> Dict[str, Any]:
             out["pool"] = {k: int(pool[k] or 0) for k in ("approved", "quarantined", "total")}
             out["tasks"] = {r["status"]: int(r["c"] or 0) for r in tasks}
             out["stalled_tasks"] = stalled_n
+            out["refill_paused"] = refill_paused
+            try:
+                import catalog_supply
+
+                target = catalog_supply.target_pool_size()
+                cov = conn.execute(
+                    """
+                    WITH p AS (
+                        SELECT t.id,
+                               count(i.id) FILTER (WHERE i.status = 'approved' AND i.format = 'single_best')::int AS approved,
+                               EXISTS (
+                                   SELECT 1 FROM catalog.source_docs sd
+                                   WHERE sd.topic_id = t.id AND sd.active
+                               ) AS has_source
+                        FROM catalog.topics t
+                        LEFT JOIN catalog.items i ON i.topic_id = t.id
+                        WHERE t.status = 'active'
+                        GROUP BY t.id
+                    )
+                    SELECT count(*)::int AS topics,
+                           count(*) FILTER (WHERE approved < %s)::int AS below_target,
+                           count(*) FILTER (WHERE approved < %s AND has_source)::int AS cookable,
+                           count(*) FILTER (WHERE NOT has_source)::int AS without_source
+                    FROM p
+                    """,
+                    (target, target),
+                ).fetchone()
+                recent = conn.execute(
+                    """
+                    SELECT count(*) FILTER (WHERE status = 'done')::int AS done,
+                           count(*) FILTER (WHERE status = 'failed')::int AS failed,
+                           COALESCE(sum(CASE WHEN status = 'done' AND (result->>'saved') ~ '^[0-9]+$'
+                                             THEN (result->>'saved')::int ELSE 0 END), 0)::int AS saved
+                    FROM catalog.agent_tasks
+                    WHERE kind = 'refill' AND updated_at >= now() - interval '24 hours'
+                    """
+                ).fetchone()
+                out["coverage"] = {
+                    "target_per_topic": target,
+                    "topics": int((cov or {}).get("topics") or 0),
+                    "below_target": int((cov or {}).get("below_target") or 0),
+                    "cookable": int((cov or {}).get("cookable") or 0),
+                    "without_source": int((cov or {}).get("without_source") or 0),
+                }
+                out["refill_24h"] = {
+                    "done": int((recent or {}).get("done") or 0),
+                    "failed": int((recent or {}).get("failed") or 0),
+                    "saved": int((recent or {}).get("saved") or 0),
+                }
+            except Exception:
+                pass
             out["reports"] = {r["status"]: int(r["c"] or 0) for r in reports}
     except Exception as exc:
         out["ok"] = False

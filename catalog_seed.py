@@ -147,6 +147,10 @@ def ensure_catalog(*, force: bool = False, database_url: Optional[str] = None) -
                         "WHERE catalog.source_docs.checksum IS DISTINCT FROM EXCLUDED.checksum "
                         "OR catalog.source_docs.topic_id IS DISTINCT FROM EXCLUDED.topic_id "
                         "OR catalog.source_docs.title IS DISTINCT FROM EXCLUDED.title "
+                        "OR catalog.source_docs.source_label IS DISTINCT FROM EXCLUDED.source_label "
+                        "OR catalog.source_docs.source_url IS DISTINCT FROM EXCLUDED.source_url "
+                        "OR catalog.source_docs.license IS DISTINCT FROM EXCLUDED.license "
+                        "OR catalog.source_docs.metadata IS DISTINCT FROM EXCLUDED.metadata "
                         "OR catalog.source_docs.active IS NOT TRUE",
                         (
                             slug, tid, str(doc.get("title") or slug), text,

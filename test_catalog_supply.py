@@ -318,6 +318,164 @@ class CatalogSupplyTests(unittest.TestCase):
         self.assertGreaterEqual(int(out2["created"]), 1, out2)
         self.assertIn(self.topic_id, out2["topics"])
 
+    def test_reconcile_requeues_abandoned_task_then_deadletters_at_max_attempts(self):
+        task = catalog_ops.enqueue_task(
+            kind="refill",
+            target={"scope": {"kind": "topic", "topic_id": self.topic_id}, "requested": 1},
+            priority=90,
+            dedupe_key="refill:topic:%d" % self.topic_id,
+        )
+        task_id = int(task["id"])
+        job_id = str(uuid.uuid4())
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                conn.execute(
+                    "UPDATE catalog.agent_tasks SET status = 'running', attempts = 1, max_attempts = 2, "
+                    "updated_at = now() - interval '2 minutes' WHERE id = %s",
+                    (task_id,),
+                )
+                conn.execute(
+                    "INSERT INTO public.eta_jobs (id, name, status, workload, priority, schema_name, "
+                    "dedupe_key, payload, error, max_attempts) VALUES (%s, %s, 'failed', 'io', 'MEDIUM', "
+                    "'public', %s, '{}'::jsonb, 'worker crashed', 1)",
+                    (job_id, catalog_supply.NODE_REFILL, "catalog_task:%d" % task_id),
+                )
+                recovered = catalog_ops._reconcile_stale_tasks(conn)
+                row = conn.execute("SELECT status, last_error, available_at > now() AS delayed FROM catalog.agent_tasks WHERE id = %s", (task_id,)).fetchone()
+                self.assertEqual(recovered, 1)
+                self.assertEqual(row["status"], "queued")
+                self.assertIn("worker crashed", row["last_error"])
+                self.assertTrue(row["delayed"])
+                conn.execute(
+                    "UPDATE catalog.agent_tasks SET status = 'running', attempts = 2, "
+                    "updated_at = now() - interval '2 minutes' WHERE id = %s",
+                    (task_id,),
+                )
+                recovered2 = catalog_ops._reconcile_stale_tasks(conn)
+                row2 = conn.execute("SELECT status, result FROM catalog.agent_tasks WHERE id = %s", (task_id,)).fetchone()
+                self.assertEqual(recovered2, 1)
+                self.assertEqual(row2["status"], "failed")
+                self.assertEqual((row2["result"] or {}).get("error_code"), "abandoned")
+                conn.execute("DELETE FROM public.eta_jobs WHERE id = %s", (job_id,))
+
+    def test_publish_rechecks_near_duplicates_under_topic_lock(self):
+        self._add_source()
+        with history_db._raw_connect("public") as conn:
+            trow = conn.execute("SELECT id, slug, title, subject_id FROM catalog.topics WHERE id = %s", (self.topic_id,)).fetchone()
+            topic = dict(trow)
+            doc = {"id": 1, "slug": "qa-doc", "title": "QA Doc", "source_label": "QA source", "license": "test"}
+            chunk = {"chunk_id": "qa-chunk"}
+            profile = catalog_supply._catalog_profile(topic)
+            first = dict(VALID_ITEM)
+            with conn.transaction():
+                ids1, dup1 = catalog_supply._publish_items(
+                    conn, topic=topic, doc=doc, chunk=chunk, items=[first], profile=profile,
+                )
+            self.assertEqual(len(ids1), 1)
+            self.assertEqual(dup1, 0)
+            # A concurrent writer rewords the same question with the same options.
+            reworded = dict(first)
+            reworded["question"] = "Where do the light-dependent reactions of photosynthesis take place in a plant?"
+            unique = dict(first)
+            unique["question"] = "Which pigment absorbs light energy inside chloroplasts?"
+            unique["options"] = ["Chlorophyll", "Stomata", "Stroma", "Glucose"]
+            unique["answer"] = 0
+            with conn.transaction():
+                ids2, dup2 = catalog_supply._publish_items(
+                    conn, topic=topic, doc=doc, chunk=chunk, items=[reworded, unique], profile=profile,
+                )
+            self.assertEqual(len(ids2), 1)
+            self.assertEqual(dup2, 1)
+            n = conn.execute("SELECT count(*) AS c FROM catalog.items WHERE topic_id = %s", (self.topic_id,)).fetchone()["c"]
+            self.assertEqual(int(n), 2)
+
+    def test_handler_skips_reentrant_call_while_task_is_running(self):
+        self._add_source()
+        task = catalog_ops.enqueue_task(
+            kind="refill",
+            target={"scope": {"kind": "topic", "topic_id": self.topic_id}, "requested": 1},
+            priority=90,
+            dedupe_key="refill:topic:%d" % self.topic_id,
+        )
+        task_id = int(task["id"])
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                conn.execute(
+                    "UPDATE catalog.agent_tasks SET status = 'running', attempts = 1, updated_at = now() WHERE id = %s",
+                    (task_id,),
+                )
+        with mock.patch.object(tutor_harness, "pi_mcq_available", return_value=True), \
+             mock.patch.object(tutor_harness, "run_mcq_chunk", return_value=_reply()) as call:
+            out = catalog_supply.handle_refill_task({"task_id": task_id})
+        self.assertTrue(out.get("skipped"))
+        self.assertTrue(out.get("already_running"))
+        self.assertEqual(call.call_count, 0)
+        row = self._task(task_id)
+        self.assertEqual(row["status"], "running")
+        self.assertEqual(int(row["attempts"]), 1)
+
+    def test_planner_circuit_breaker_pauses_after_recent_failures(self):
+        self._add_source()
+        os.environ["ZIVO_CATALOG_AGENT"] = "1"
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                for i in range(5):
+                    conn.execute(
+                        "INSERT INTO catalog.agent_tasks (kind, target, priority, status, result, last_error, "
+                        "max_attempts, updated_at) VALUES ('refill', %s, 40, 'failed', %s, 'pi exploded', 3, now())",
+                        (
+                            json.dumps({"scope": {"kind": "topic", "topic_id": self.topic_id},
+                                        "topic_id": self.topic_id}),
+                            json.dumps({"ok": False, "error": "pi exploded", "error_code": "supply_failed"}),
+                        ),
+                    )
+                out = catalog_supply.plan_refills(conn)
+        self.assertEqual(int(out["created"]), 0)
+        self.assertEqual(out.get("paused"), "provider_unhealthy")
+        self.assertGreaterEqual(int(out.get("recent_failures") or 0), 5)
+        tick = catalog_ops.ops_tick()
+        self.assertEqual(tick.get("refill_paused"), "provider_unhealthy")
+        self.assertEqual(int(tick.get("refill_enqueued") or 0), 0)
+        health = catalog_ops.catalog_health()
+        self.assertEqual(health.get("status"), "degraded")
+        self.assertEqual(health.get("refill_paused"), "provider_unhealthy")
+        catalog_ops.set_heartbeat(catalog_ops.SCHEDULE_PIPELINE, {"refill_paused": ""})
+
+    def test_reconcile_ignores_skipped_duplicate_job_for_owner_task(self):
+        task = catalog_ops.enqueue_task(
+            kind="refill",
+            target={"scope": {"kind": "topic", "topic_id": self.topic_id}, "requested": 1},
+            priority=90,
+            dedupe_key="refill:topic:%d" % self.topic_id,
+        )
+        task_id = int(task["id"])
+        job_id = str(uuid.uuid4())
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                conn.execute(
+                    "UPDATE catalog.agent_tasks SET status = 'running', attempts = 1, "
+                    "updated_at = now() - interval '2 minutes' WHERE id = %s",
+                    (task_id,),
+                )
+                conn.execute(
+                    "INSERT INTO public.eta_jobs (id, name, status, workload, priority, schema_name, "
+                    "dedupe_key, payload, result, max_attempts) VALUES (%s, %s, 'succeeded', 'io', "
+                    "'MEDIUM', 'public', %s, '{}'::jsonb, %s, 1)",
+                    (
+                        job_id, catalog_supply.NODE_REFILL, "catalog_task:%d" % task_id,
+                        json.dumps({"ok": True, "task_id": task_id, "status": "running", "skipped": True}),
+                    ),
+                )
+                recovered = catalog_ops._reconcile_stale_tasks(conn)
+        try:
+            row = self._task(task_id)
+            self.assertEqual(recovered, 0)
+            self.assertEqual(row["status"], "running")
+        finally:
+            with history_db._raw_connect("public") as conn:
+                with conn.transaction():
+                    conn.execute("DELETE FROM public.eta_jobs WHERE id = %s", (job_id,))
+
     def test_health_reports_stalled_catalog_tasks_as_degraded(self):
         task = catalog_ops.enqueue_task(
             kind="refill",
