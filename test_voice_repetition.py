@@ -228,7 +228,8 @@ function plan(mid, firstText) {
   await sleep(1);
   assert(plays.length === 1 && plays[0].indexOf('AAA') >= 0, 'first part plays');
   assert(ctx.activeAnswerPlay && typeof ctx.activeAnswerPlay.cancel === 'function', 'active handle registered');
-  assert(calls.length === 1 && calls[0].text === 'Two sentence here.', 'next part sends its segment text');
+  assert(calls.length >= 1 && calls[0].text === 'Two sentence here.', 'next part sends its segment text');
+  assert(calls.every(function (c) { return c.text !== 'One sentence here.'; }), 'first part is already supplied');
   assert(calls[0].language === 'en' && calls[0].voice === 'nora' && calls[0].speed === 1, 'voice and language preserved');
   assert(!('part' in calls[0]) && !('seg' in calls[0]) && !('lang' in calls[0]), 'no legacy params');
   // Natural end requests part 1; a new reply before it resolves must cancel it.

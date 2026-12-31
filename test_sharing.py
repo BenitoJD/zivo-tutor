@@ -699,7 +699,7 @@ class SharingDatabaseTests(unittest.TestCase):
                     "INSERT INTO question_bank (fingerprint, kind, topic, prompt, options, answer, explanation, source, pack_id, tags) "
                     "VALUES (%s, 'quiz', 'Cells', %s, %s, 0, 'Because.', 'quiz_pack', %s, '[]'::jsonb)",
                     ('extra-fp-%d' % i, 'Extra question %d?' % i,
-                     history_db._jsonb(['a', 'b', 'c', 'd']), pack_id),
+                     history_db._jsonb(['a%d' % i, 'b%d' % i, 'c%d' % i, 'd%d' % i]), pack_id),
                 )
             conn.commit()
         capped = sharing.export_quiz_pack(pack_id)

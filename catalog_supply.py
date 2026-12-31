@@ -1421,14 +1421,6 @@ def _process_refill_coverage(task: Dict[str, Any]) -> Dict[str, Any]:
             str(r["fingerprint"])
             for r in conn.execute("SELECT fingerprint FROM catalog.items").fetchall()
         }
-        existing_items = [
-            {"question": r["stem"], "options": r["options"] if isinstance(r["options"], list) else []}
-            for r in conn.execute(
-                "SELECT stem, options FROM catalog.items WHERE topic_id = %s "
-                "AND status IN ('approved', 'quarantined') ORDER BY id DESC LIMIT 400",
-                (topic_id,),
-            ).fetchall()
-        ]
         avoid_stems = [str(r["stem"]) for r in conn.execute(
             "SELECT stem FROM catalog.items WHERE topic_id = %s "
             "AND status IN ('approved', 'quarantined') ORDER BY id DESC LIMIT 24",

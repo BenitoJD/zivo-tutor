@@ -11,13 +11,12 @@ durable ``topic_content`` sweep backfills existing topics.
 """
 from __future__ import annotations
 
-import datetime
 import hashlib
 import json
 import os
 import re
 import time
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence
 
 import flags
 import history_db
@@ -342,8 +341,8 @@ def normalize_content(raw: Any, topic: Dict[str, Any]) -> Dict[str, Any]:
         elif isinstance(entry, str):
             raw_term = _clean_text(entry, 360)
             term, definition = (raw_term.split(":", 1) + [""])[:2] if ":" in raw_term else ("", "")
-            term = term.strip()
-            definition = definition.strip()
+            term = _standalone_clean(term, limit=100)
+            definition = _standalone_clean(definition, limit=320)
         else:
             term, definition = "", ""
         if term and definition and all(t["term"].casefold() != term.casefold() for t in key_terms):

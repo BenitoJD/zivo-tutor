@@ -16,7 +16,7 @@ import math
 import operator
 import random
 import re
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 MAX_EXPRESSION_LEN = 500
 MAX_EXPONENT = 1000

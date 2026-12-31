@@ -8332,6 +8332,8 @@ class H(BaseHTTPRequestHandler):
         except Exception:
             wants_redact = False
         if wants_redact and isinstance(messages, list):
+            import code_verify
+
             safe_msgs = []
             for m in messages:
                 if not isinstance(m, dict):

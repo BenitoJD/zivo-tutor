@@ -164,13 +164,25 @@ def stop_workers(stop, threads=None) -> None:
         t.join(timeout=10.0)
 
 
-def clear_eta_tables() -> None:
+def clear_eta_tables(attempts: int = 6) -> None:
     ensure_tables()
     from eta.db import eta_connect
 
-    with eta_connect() as conn:
-        with conn.transaction():
-            conn.execute(
-                "TRUNCATE public.eta_job_dependencies, public.eta_jobs, "
-                "public.eta_executions CASCADE"
-            )
+    last_exc: Exception | None = None
+    for attempt in range(max(1, int(attempts))):
+        try:
+            with eta_connect() as conn:
+                with conn.transaction():
+                    conn.execute(
+                        "TRUNCATE public.eta_job_dependencies, public.eta_jobs, "
+                        "public.eta_executions CASCADE"
+                    )
+            return
+        except Exception as exc:
+            last_exc = exc
+            text = str(exc).lower()
+            if "deadlock" not in text and "could not serialize" not in text:
+                raise
+            time.sleep(0.05 * (attempt + 1))
+    if last_exc is not None:
+        raise last_exc

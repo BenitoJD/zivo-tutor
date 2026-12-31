@@ -26,7 +26,9 @@ class McqSurfaceRenderTests(unittest.TestCase):
         self.assertIn('<link rel="canonical" href="https://zivo.fyi/mcq/">', html)
         self.assertIn("<h1>Prepare for <em>what's next.</em></h1>", html)
         self.assertNotIn("{{", html)
-        self.assertEqual(html.count('class="m-exam-row '), 12)
+        facts = mcq_surface.catalog_facts()
+        live_subjects = [r for r in facts["subject_rows"] if int(r.get("count") or 0) > 0]
+        self.assertEqual(html.count('class="m-exam-row '), facts["exams"])
         self.assertEqual(html.count('class="m-how-step"'), 4)
         self.assertGreaterEqual(html.count("<details"), 5)
         self.assertIn("data-mcq-demo", html)
@@ -38,14 +40,17 @@ class McqSurfaceRenderTests(unittest.TestCase):
         self.assertIn("/mcq/assets/mcq-surface.js", html)
         self.assertIn("UPSC Civil Services - Prelims", html)
         self.assertNotIn("UPSC Civil Services " + chr(0x2014) + " Prelims", html)
-        self.assertIn("61", html)
-        self.assertIn("12", html)
-        self.assertIn("13", html)
-        self.assertIn("11", html)
+        self.assertIn(str(facts["items"]), html)
+        self.assertIn(str(facts["exams"]), html)
+        self.assertIn(str(facts["subjects"]), html)
+        self.assertIn(str(facts["topics"]), html)
         self.assertIn('data-mcq-breakdown-toggle', html)
         self.assertIn('id="mcqBreakdown"', html)
         self.assertEqual(html.count('class="m-breakdown-col"'), 3)
-        self.assertEqual(html.count('class="m-breakdown-row"'), 36)
+        self.assertEqual(
+            html.count('class="m-breakdown-row"'),
+            len(facts["exam_rows"]) + len(live_subjects) + len(facts["topic_rows"]),
+        )
         self.assertIn('data-breakdown-kind="exam"', html)
         self.assertIn('data-breakdown-kind="subject"', html)
         self.assertIn('data-breakdown-kind="topic"', html)

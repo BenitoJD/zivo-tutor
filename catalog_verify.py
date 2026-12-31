@@ -17,7 +17,6 @@ Two layers:
 from __future__ import annotations
 
 import datetime
-import hashlib
 import json
 import os
 import re
@@ -29,7 +28,6 @@ import history_db
 import mcq_formats
 import mcq_standalone
 import mcq_studio
-import mcq_uniqueness
 import quiz_packs
 
 VERIFY_KIND = "item_verify"
@@ -860,7 +858,6 @@ def _flag_item(conn: Any, *, row: Dict[str, Any], task_id: int, index: int,
 
 def _apply_verify_result(conn: Any, *, original: Dict[str, Any], verified: Dict[str, Any],
                          task_id: int, index: int) -> str:
-    import catalog_ops
     import catalog_repair
     import catalog_supply
 

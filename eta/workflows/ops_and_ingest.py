@@ -14,6 +14,7 @@ from eta.executions import submit_dag
 from eta.models import EtaExecution, EtaJob, JobPriority, JobWorkload
 from eta.spec import EtaDagEdge, EtaDagNode, EtaDagSpec
 from eta.submit import submit_job
+from eta.workflows.common import is_terminal_attempt
 
 NODE_ASR_CONVERT = "zivo.dag.asr.convert_cpu"
 NODE_ASR_TRANSCRIBE = "zivo.dag.asr.transcribe_io"
