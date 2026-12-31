@@ -94,6 +94,11 @@ ZIVO_LLM_PROVIDER=amr-link
 ZIVO_LLM_MODEL=deepseek-v4.1-flash-eco-1214
 ```
 
+The VPS release workflow reads `AMR_LINK_API_KEY` from the GitHub Actions
+`AMR_LINK_API_KEY` secret, updates those three keys in `/opt/zivo/.env` (mode
+600) without logging the secret, and verifies the active provider inside the
+deployed app container before declaring the release healthy.
+
 To make another provider default without the UI, set `ZIVO_LLM_PROVIDER` and
 `ZIVO_LLM_MODEL` (for example `opencode-go` / `deepseek-v4.1-flash`). A saved
 A saved Settings choice overrides the environment default. The hosted operator
