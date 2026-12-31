@@ -795,6 +795,18 @@ def home() -> Dict[str, Any]:
             "id": int(r["id"]), "slug": r["slug"], "title": r["title"], "ord": int(r["ord"] or 0),
             "topic_count": int(r["topic_count"] or 0), "item_count": int(r["item_count"] or 0),
         } for r in subject_rows]
+        topic_rows = conn.execute(
+            "SELECT t.id, t.slug, t.title, t.subject_id, t.ord, s.slug AS subject_slug, s.title AS subject_title, "
+            "(SELECT count(*) FROM catalog.items i WHERE i.topic_id = t.id AND i.status = 'approved')::int AS item_count "
+            "FROM catalog.topics t JOIN catalog.subjects s ON s.id = t.subject_id "
+            "WHERE t.status = 'active' ORDER BY s.ord, s.id, t.ord, t.id"
+        ).fetchall()
+        topics = [{
+            "id": int(r["id"]), "slug": r["slug"], "title": r["title"],
+            "subject_id": int(r["subject_id"]), "subject_slug": r["subject_slug"],
+            "subject_title": r["subject_title"] or "", "ord": int(r["ord"] or 0),
+            "item_count": int(r["item_count"] or 0),
+        } for r in topic_rows if int(r["item_count"] or 0) > 0]
         exams = []
         for r in exam_rows:
             exams.append({
@@ -812,6 +824,7 @@ def home() -> Dict[str, Any]:
             "active_sessions": [_session_public(dict(r)) for r in sessions],
             "exams": exams,
             "subjects": subjects,
+            "topics": topics,
             "pool": {"items": int(pool["items"] or 0), "topics": int(pool["topics"] or 0)},
             "batch_size": batch_size(),
             "enabled": True,

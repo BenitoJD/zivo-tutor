@@ -296,6 +296,59 @@ html[data-theme="dark"] #pagePrepare .prep-shelf-card {
 #pagePrepare .prep-shelf-asterisk { position: absolute; right: -18px; bottom: -28px; width: 104px; height: 104px; color: #ffe0cb; opacity: .55; pointer-events: none; }
 #pagePrepare .prep-shelf-asterisk svg { width: 100%; height: 100%; display: block; }
 
+#pagePrepare .prep-shelf-total {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 9px;
+  width: 100%; padding: 0; border: 0; background: transparent; color: inherit;
+  font: inherit; text-align: left; cursor: pointer;
+}
+#pagePrepare .prep-shelf-total:disabled { cursor: default; }
+#pagePrepare .prep-shelf-action {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px 4px 11px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .42); background: rgba(255, 255, 255, .14);
+  font-size: 10.5px; font-weight: 600; letter-spacing: .02em;
+}
+#pagePrepare .prep-shelf-chevron { display: inline-flex; width: 13px; height: 13px; transition: transform .18s ease; }
+#pagePrepare .prep-shelf-chevron svg { width: 100%; height: 100%; display: block; }
+#pagePrepare .prep-shelf-card.is-open .prep-shelf-chevron { transform: rotate(180deg); }
+
+#pagePrepare .prep-breakdown {
+  display: flex; flex-direction: column; gap: 16px;
+  padding: 20px 22px 22px; border-radius: 24px; background: var(--card);
+  box-shadow: var(--shadow-sm);
+}
+#pagePrepare .prep-breakdown[hidden] { display: none !important; }
+#pagePrepare .prep-breakdown-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+#pagePrepare .prep-breakdown-copy { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+#pagePrepare .prep-breakdown-copy .prep-sec-title { font-size: clamp(1.25rem, 2vw, 1.55rem); }
+#pagePrepare .prep-breakdown-note { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); max-width: 58ch; }
+#pagePrepare .prep-breakdown-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+#pagePrepare .prep-breakdown-col {
+  display: flex; flex-direction: column; gap: 8px; min-width: 0;
+  padding: 14px 14px 10px; border-radius: 18px; background: var(--surface-2);
+}
+#pagePrepare .prep-breakdown-col-head { display: flex; flex-direction: column; gap: 3px; padding: 0 4px 6px; }
+#pagePrepare .prep-breakdown-head h3, #pagePrepare .prep-breakdown-col-head h3 {
+  margin: 0; font-family: var(--prep-display); font-size: 16px; font-weight: 600; letter-spacing: -.025em; color: var(--ink);
+}
+#pagePrepare .prep-breakdown-kicker { font-size: 10.5px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+#pagePrepare .prep-breakdown-list { display: flex; flex-direction: column; }
+#pagePrepare .prep-breakdown-row {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 46px;
+  padding: 8px 6px; border: 0; border-top: 1px solid var(--rule); background: transparent;
+  color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+}
+#pagePrepare .prep-breakdown-row:first-child { border-top: 0; }
+#pagePrepare .prep-breakdown-row:hover .prep-breakdown-row-name { color: var(--clay-ink); }
+#pagePrepare .prep-breakdown-row:hover .prep-breakdown-row-go { background: var(--ink); color: var(--card); transform: translateX(2px); }
+#pagePrepare .prep-breakdown-row-name { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+#pagePrepare .prep-breakdown-row-meta { flex: none; font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; max-width: 46%; line-height: 1.3; }
+#pagePrepare .prep-breakdown-row-go {
+  flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--card); color: var(--ink); font-size: 12px; line-height: 1;
+  transition: transform .16s ease, background-color .16s ease, color .16s ease;
+}
+
 /* Section heads */
 #pagePrepare .prep-block-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
 #pagePrepare .prep-sec-no {
@@ -844,6 +897,7 @@ html[data-theme="dark"] .prep-next-row { border-top-color: rgba(255, 255, 255, .
   #pagePrepare .prep-mast-grid { grid-template-columns: 1fr; }
   #pagePrepare .prep-shelf-card { min-height: 212px; }
   #pagePrepare .prep-shelf-foot { padding-right: 70px; }
+  #pagePrepare .prep-breakdown-grid { grid-template-columns: 1fr; }
   #pagePrepare .prep-resume-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #pagePrepare .prep-exam-hero-actions { align-items: flex-start; margin-left: 0; }
   #pagePrepare .prep-exam-hero-note { text-align: left; }
@@ -858,6 +912,8 @@ html[data-theme="dark"] .prep-next-row { border-top-color: rgba(255, 255, 255, .
   #pagePrepare .prep-title.page-title { font-size: clamp(2.15rem, 10.4vw, 2.7rem) !important; line-height: .98 !important; }
   #pagePrepare .prep-lede { font-size: 14px; line-height: 1.55; }
   #pagePrepare .prep-shelf-card { padding: 18px 16px 15px; border-radius: 20px; min-height: 0; }
+  #pagePrepare .prep-breakdown { padding: 16px 14px 14px; border-radius: 20px; }
+  #pagePrepare .prep-breakdown-row { min-height: 44px; }
   #pagePrepare .prep-shelf-number b { font-size: 3.3rem; }
   #pagePrepare .prep-shelf-foot { padding-right: 56px; }
   #pagePrepare .prep-exam-grid { grid-template-columns: 1fr; gap: 8px; }

@@ -91,6 +91,35 @@ def catalog_facts(seed: Dict[str, Any] | None = None) -> Dict[str, Any]:
         if sub:
             subject_counts[sub] = subject_counts.get(sub, 0) + 1
     subject_by_slug = {str(s.get("slug") or ""): s for s in subjects}
+    topic_counts: Dict[str, int] = {}
+    for item in items:
+        topic_slug = _item_topic(item)
+        if topic_slug:
+            topic_counts[topic_slug] = topic_counts.get(topic_slug, 0) + 1
+    live_topics = [t for t in topics if topic_counts.get(str(t.get("slug") or ""), 0) > 0]
+    subject_topic_counts: Dict[str, int] = {}
+    topic_rows: List[Dict[str, Any]] = []
+    for topic in live_topics:
+        t_slug = str(topic.get("slug") or "")
+        sub_slug = str(topic.get("subject") or "")
+        count = topic_counts.get(t_slug, 0)
+        subject_topic_counts[sub_slug] = subject_topic_counts.get(sub_slug, 0) + 1
+        sub = subject_by_slug.get(sub_slug) or {}
+        topic_rows.append({
+            "slug": t_slug,
+            "title": _clean(topic.get("title") or t_slug),
+            "subject": _clean(sub.get("title") or sub_slug),
+            "count": count,
+        })
+    subject_rows: List[Dict[str, Any]] = []
+    for subject in subjects:
+        s_slug = str(subject.get("slug") or "")
+        subject_rows.append({
+            "slug": s_slug,
+            "title": _clean(subject.get("title") or s_slug),
+            "count": subject_counts.get(s_slug, 0),
+            "topics": subject_topic_counts.get(s_slug, 0),
+        })
     rows: List[Dict[str, Any]] = []
     for idx, exam in enumerate(exams, start=1):
         slug = str(exam.get("slug") or "").strip().lower()
@@ -105,15 +134,17 @@ def catalog_facts(seed: Dict[str, Any] | None = None) -> Dict[str, Any]:
             "tone": _tone_for(slug, cat),
             "count": count,
             "subjects": len(names),
+            "topics": sum(subject_topic_counts.get(name, 0) for name in names),
             "ordinal": idx,
         })
-    live_topics = [t for t in topics if any(_item_topic(i) == str(t.get("slug") or "") for i in items)]
     return {
         "items": len(items),
         "exams": len(exams),
         "subjects": len(subjects),
         "topics": len(live_topics),
         "exam_rows": rows,
+        "subject_rows": subject_rows,
+        "topic_rows": topic_rows,
         "subject_slugs": {str(s.get("slug") or ""): subject_counts.get(str(s.get("slug") or ""), 0)
                           for s in subjects},
     }
@@ -225,27 +256,83 @@ def _item_context(item: Dict[str, Any], seed: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _stats_html(facts: Dict[str, Any]) -> str:
-    stats = [
-        (facts["items"], "questions ready now"),
-        (facts["exams"], "exams and tracks"),
-        (facts["subjects"], "subjects open"),
-        ("0", "questions asked twice"),
+    cells = [
+        '<div class="m-stat-cell is-total"><button type="button" class="m-stat m-stat-total" '
+        'data-mcq-breakdown-toggle aria-expanded="false" aria-controls="mcqBreakdown">'
+        '<b>%s</b><span>questions available now</span>'
+        '<span class="m-stat-more">See breakdown <i aria-hidden="true">+</i></span></button></div>'
+        % html.escape(str(facts["items"])),
+        '<div class="m-stat-cell"><div class="m-stat"><b>%s</b><span>exams and tracks</span></div></div>'
+        % html.escape(str(facts["exams"])),
+        '<div class="m-stat-cell"><div class="m-stat"><b>%s</b><span>subjects open</span></div></div>'
+        % html.escape(str(facts["subjects"])),
+        '<div class="m-stat-cell"><div class="m-stat is-promise"><b>0</b><span>questions asked twice</span></div></div>',
     ]
-    cells = []
-    for i, (value, label) in enumerate(stats):
-        cls = "m-stat" + (" is-promise" if i == 3 else "")
-        cells.append(
-            '<div class="%s"><b>%s</b><span>%s</span></div>'
-            % (cls, html.escape(str(value)), html.escape(label))
-        )
     return "\n".join(cells)
+
+
+def _breakdown_rows_html(rows: List[Dict[str, Any]], kind: str, start_url: str) -> str:
+    out = []
+    for row in rows:
+        if kind == "exam":
+            meta = "%d questions \u00b7 %d %s \u00b7 %d %s" % (
+                int(row["count"]), int(row["subjects"]),
+                "subject" if int(row["subjects"]) == 1 else "subjects",
+                int(row.get("topics") or 0),
+                "topic" if int(row.get("topics") or 0) == 1 else "topics",
+            )
+        elif kind == "subject":
+            meta = "%d questions \u00b7 %d %s" % (
+                int(row["count"]), int(row.get("topics") or 0),
+                "topic" if int(row.get("topics") or 0) == 1 else "topics",
+            )
+        else:
+            meta = "%d questions \u00b7 %s" % (int(row["count"]), row.get("subject") or "")
+        out.append(
+            '<a class="m-breakdown-row" href="%s" data-breakdown-kind="%s" data-breakdown-slug="%s">'
+            '<span class="m-breakdown-row-main"><b>%s</b><span>%s</span></span>'
+            '<span class="m-breakdown-row-go" aria-hidden="true">\u2192</span></a>'
+            % (
+                _plain_attr(start_url), html.escape(kind), html.escape(str(row.get("slug") or "")),
+                _esc(row.get("title") or ""), _esc(meta),
+            )
+        )
+    return "\n".join(out)
+
+
+def _breakdown_html(facts: Dict[str, Any], start_url: str) -> str:
+    live_subject_rows = [r for r in facts["subject_rows"] if int(r.get("count") or 0) > 0]
+    columns = [
+        ("By exam", "%d exams and tracks" % facts["exams"], _breakdown_rows_html(facts["exam_rows"], "exam", start_url)),
+        ("By subject", "%d subjects" % len(live_subject_rows), _breakdown_rows_html(live_subject_rows, "subject", start_url)),
+        ("By topic", "%d topics" % facts["topics"], _breakdown_rows_html(facts["topic_rows"], "topic", start_url)),
+    ]
+    cols = []
+    for title, kicker, rows in columns:
+        cols.append(
+            '<div class="m-breakdown-col">'
+            '<div class="m-breakdown-col-head"><span class="m-breakdown-kicker">%s</span><h3>%s</h3></div>'
+            '<div class="m-breakdown-list">%s</div></div>'
+            % (html.escape(kicker), html.escape(title), rows)
+        )
+    return (
+        '<div class="m-wrap m-breakdown-wrap">'
+        '<section class="m-breakdown" id="mcqBreakdown" aria-label="Question breakdown" hidden>'
+        '<div class="m-breakdown-head"><div>'
+        '<span class="m-breakdown-kicker">%d questions available</span>'
+        '<h2>Every question, broken down.</h2>'
+        '<p>Tap an exam, subject or topic to start practising. A question can sit in more than one exam.</p>'
+        '</div><button class="m-textbtn" type="button" data-mcq-breakdown-close>Hide</button></div>'
+        '<div class="m-breakdown-grid">%s</div>'
+        '</section></div>'
+    ) % (int(facts["items"]), "".join(cols))
 
 
 def _demo_html(item: Dict[str, Any] | None, seed: Dict[str, Any], start_url: str) -> str:
     if not item:
-        return ('<aside class="m-demo" id="demo" data-mcq-demo><div class="m-demo-body">'
+        return ('<div class="m-demo" id="demo" data-mcq-demo><div class="m-demo-body">'
                 '<p class="m-demo-kicker">Sample question</p><h2 class="m-demo-stem">'
-                'The first questions are being added right now.</h2></div></aside>')
+                'The first questions are being added right now.</h2></div></div>')
     ctx = _item_context(item, seed)
     options_html = []
     for idx, text in enumerate(ctx["options"]):
@@ -371,6 +458,7 @@ def render_landing(*, app_base: str, site_base: str, start_url: str | None = Non
         "{{MCQ_TOPIC_COUNT}}": str(facts["topics"]),
         "<!--MCQ_DEMO-->": _demo_html(demo_item, seed, start),
         "<!--MCQ_STATS-->": _stats_html(facts),
+        "<!--MCQ_BREAKDOWN-->": _breakdown_html(facts, start),
         "<!--MCQ_EXAMS-->": _exams_html(facts, start),
         "<!--MCQ_LIBRARY-->": _library_html(library_item, seed),
     }

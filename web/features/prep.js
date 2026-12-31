@@ -66,6 +66,7 @@
     affairs: null, affairsLoading: false, affairsError: '', affairsSeq: 0,
     affairsPeriod: 'all', affairsYear: '', affairsDate: '',
     view: 'home', exam: null, examLoading: false, examError: '', examToken: 0,
+    breakdownOpen: false,
     searchQ: '', searchTimer: 0, searchSeq: 0, searchResults: null, searchLoading: false, searchError: '',
     roomOpen: false, roomLoading: false, session: null, queue: [], current: null,
     feedback: null, answerBusy: false, selected: null, shownAt: 0,
@@ -195,16 +196,32 @@
     grid.appendChild(copy);
 
     var shelf = mk('div', 'prep-shelf-card');
+    if (state.breakdownOpen) shelf.classList.add('is-open');
+    shelf.id = 'prepShelfCard';
     var sh = mk('div', 'prep-shelf-head');
     sh.appendChild(mk('span', 'prep-shelf-label', 'Your shelf'));
     sh.appendChild(mk('span', 'prep-shelf-mark', 'Est. today'));
     shelf.appendChild(sh);
-    var num = mk('div', 'prep-shelf-number');
     var hasHome = !!(home && home.pool);
     var items = hasHome ? Number(home.pool.items || 0) : null;
+    var totalBtn = button('', 'prep-shelf-total', function () {
+      if (!state.home || !state.home.pool) return;
+      toggleBreakdown();
+    }, 'prepShelfToggle');
+    totalBtn.setAttribute('aria-expanded', state.breakdownOpen ? 'true' : 'false');
+    totalBtn.setAttribute('aria-controls', 'prepBreakdown');
+    totalBtn.disabled = !hasHome;
+    var num = mk('span', 'prep-shelf-number');
     num.appendChild(mk('b', '', hasHome ? String(items) : '…'));
-    num.appendChild(mk('span', '', 'questions ready'));
-    shelf.appendChild(num);
+    num.appendChild(mk('span', '', 'questions available now'));
+    totalBtn.appendChild(num);
+    var totalAct = mk('span', 'prep-shelf-action');
+    totalAct.appendChild(mk('span', 'prep-shelf-action-text', state.breakdownOpen ? 'Hide breakdown' : 'See breakdown'));
+    var chev = mk('span', 'prep-shelf-chevron');
+    svgInto(chev, '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>');
+    totalAct.appendChild(chev);
+    totalBtn.appendChild(totalAct);
+    shelf.appendChild(totalBtn);
     var stats = mk('div', 'prep-shelf-stats');
     var s1 = mk('div', ''); s1.appendChild(mk('b', '', home && Array.isArray(home.exams) ? String(home.exams.length) : '…')); s1.appendChild(mk('span', '', 'exams and tracks')); stats.appendChild(s1);
     var s2 = mk('div', ''); s2.appendChild(mk('b', '', home && Array.isArray(home.subjects) ? String(home.subjects.length) : '…')); s2.appendChild(mk('span', '', 'subjects open')); stats.appendChild(s2);
@@ -216,6 +233,85 @@
     grid.appendChild(shelf);
     mast.appendChild(grid);
     return mast;
+  }
+
+  function toggleBreakdown() {
+    state.breakdownOpen = !state.breakdownOpen;
+    var panel = document.getElementById('prepBreakdown');
+    var btn = document.getElementById('prepShelfToggle');
+    var card = document.getElementById('prepShelfCard');
+    if (panel) panel.hidden = !state.breakdownOpen;
+    if (btn) btn.setAttribute('aria-expanded', state.breakdownOpen ? 'true' : 'false');
+    if (card) card.classList.toggle('is-open', state.breakdownOpen);
+    var label = btn && btn.querySelector('.prep-shelf-action-text');
+    if (label) label.textContent = state.breakdownOpen ? 'Hide breakdown' : 'See breakdown';
+    if (state.breakdownOpen && panel) {
+      try { panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+    }
+  }
+
+  function breakdownRow(name, meta, onClick) {
+    var b = button('', 'prep-breakdown-row', onClick);
+    b.appendChild(mk('span', 'prep-breakdown-row-name', name || ''));
+    if (meta) b.appendChild(mk('span', 'prep-breakdown-row-meta', meta));
+    b.appendChild(mk('span', 'prep-breakdown-row-go', '→'));
+    return b;
+  }
+
+  function breakdownColumn(title, kicker, rows, emptyText) {
+    var col = mk('div', 'prep-breakdown-col');
+    var head = mk('div', 'prep-breakdown-col-head');
+    head.appendChild(mk('span', 'prep-breakdown-kicker', kicker));
+    head.appendChild(mk('h3', '', title));
+    col.appendChild(head);
+    if (!rows.length) {
+      col.appendChild(mk('p', 'prep-inline-empty', emptyText));
+      return col;
+    }
+    var list = mk('div', 'prep-breakdown-list');
+    rows.forEach(function (row) { list.appendChild(row); });
+    col.appendChild(list);
+    return col;
+  }
+
+  function buildBreakdown(home) {
+    var sec = mk('section', 'prep-breakdown');
+    sec.id = 'prepBreakdown';
+    sec.setAttribute('aria-label', 'Available questions by exam, subject and topic');
+    if (!state.breakdownOpen) sec.hidden = true;
+    if (!home) return sec;
+    var total = Number((home.pool && home.pool.items) || 0);
+    var exams = Array.isArray(home.exams) ? home.exams : [];
+    var subjects = Array.isArray(home.subjects) ? home.subjects : [];
+    var topics = Array.isArray(home.topics) ? home.topics : [];
+    var head = mk('div', 'prep-breakdown-head');
+    var copy = mk('div', 'prep-breakdown-copy');
+    copy.appendChild(mk('span', 'prep-kicker', total + ' available now'));
+    copy.appendChild(mk('h2', 'prep-sec-title', 'Every question, broken down.'));
+    copy.appendChild(mk('p', 'prep-breakdown-note', 'Tap an exam, subject or topic to go straight there. A question can sit in more than one exam.'));
+    head.appendChild(copy);
+    var close = button('Hide breakdown', 'prep-btn is-sm', function () { toggleBreakdown(); }, 'prepBreakdownClose');
+    head.appendChild(close);
+    sec.appendChild(head);
+    var grid = mk('div', 'prep-breakdown-grid');
+    var examRows = exams.map(function (ex) {
+      var subCount = Array.isArray(ex.subjects) ? ex.subjects.length : 0;
+      var meta = Number(ex.item_count || 0) + ' questions · ' + subCount + (subCount === 1 ? ' subject' : ' subjects') + ' · ' + Number(ex.topic_count || 0) + (Number(ex.topic_count || 0) === 1 ? ' topic' : ' topics');
+      return breakdownRow(ex.title || ex.slug, meta, function () { openExam(ex.slug); });
+    });
+    var subjectRows = subjects.map(function (s) {
+      var meta = Number(s.item_count || 0) + ' questions · ' + Number(s.topic_count || 0) + (Number(s.topic_count || 0) === 1 ? ' topic' : ' topics');
+      return breakdownRow(s.title || s.slug, meta, function () { startScope({ kind: 'subject', subject_id: s.id }); });
+    });
+    var topicRows = topics.map(function (t) {
+      var meta = Number(t.item_count || 0) + ' questions' + (t.subject_title ? ' · ' + t.subject_title : '');
+      return breakdownRow(t.title || t.slug, meta, function () { startScope({ kind: 'topic', topic_id: t.id }); });
+    });
+    grid.appendChild(breakdownColumn('By exam', exams.length + ' exams and tracks', examRows, 'Exams are being added.'));
+    grid.appendChild(breakdownColumn('By subject', subjects.length + ' subjects', subjectRows, 'Subjects are being added.'));
+    grid.appendChild(breakdownColumn('By topic', topics.length + ' topics', topicRows, 'Topics are being added.'));
+    sec.appendChild(grid);
+    return sec;
   }
 
   function renderPage() {
@@ -431,6 +527,7 @@
     wrap.id = 'prepHome';
     host.appendChild(wrap);
     wrap.appendChild(buildMast(state.home));
+    if (state.home) wrap.appendChild(buildBreakdown(state.home));
 
     if (state.homeLoading && !state.home) {
       var lb = mk('div', 'prep-loading-box');

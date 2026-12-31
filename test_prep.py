@@ -212,6 +212,10 @@ class PrepEndToEndTests(unittest.TestCase):
         self.assertGreaterEqual(len(home["exams"]), 12)
         self.assertGreaterEqual(len(home["subjects"]), 8)
         self.assertGreaterEqual(home["pool"]["items"], 39)
+        self.assertTrue(home["topics"])
+        self.assertTrue(all("subject_title" in t and t["item_count"] > 0 for t in home["topics"]))
+        self.assertEqual(sum(s["item_count"] for s in home["subjects"]), home["pool"]["items"])
+        self.assertEqual(sum(t["item_count"] for t in home["topics"]), home["pool"]["items"])
         slugs = {e["slug"] for e in home["exams"]}
         for needed in ("upsc-cse-prelims", "software-engineering", "school-boards", "neet-ug", "jee-main"):
             self.assertIn(needed, slugs)

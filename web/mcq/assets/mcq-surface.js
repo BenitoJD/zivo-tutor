@@ -237,12 +237,51 @@
     });
   }
 
+  function initBreakdown() {
+    var buttons = document.querySelectorAll('[data-mcq-breakdown-toggle]');
+    if (!buttons.length) return;
+    var panel = document.getElementById('mcqBreakdown');
+    if (!panel) return;
+    function setOpen(open) {
+      panel.hidden = !open;
+      Array.prototype.forEach.call(buttons, function (btn) {
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        var more = btn.querySelector('.m-stat-more');
+        if (more) {
+          var label = open ? 'Hide breakdown ' : 'See breakdown ';
+          more.innerHTML = label + '<i aria-hidden="true">' + (open ? '' : '+') + '</i>';
+        }
+      });
+    }
+    Array.prototype.forEach.call(buttons, function (btn) {
+      btn.addEventListener('click', function () {
+        setOpen(panel.hidden);
+        if (!panel.hidden) {
+          try { panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+        }
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-mcq-breakdown-close]'), function (btn) {
+      btn.addEventListener('click', function () {
+        setOpen(false);
+        if (buttons[0]) { try { buttons[0].focus({ preventScroll: true }); } catch (e) {} }
+      });
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && !panel.hidden) {
+        setOpen(false);
+        if (buttons[0]) { try { buttons[0].focus({ preventScroll: true }); } catch (e) {} }
+      }
+    });
+  }
+
   function boot() {
     initTheme();
     initDemo();
     initAccount();
     initRefresh();
     initMenu();
+    initBreakdown();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

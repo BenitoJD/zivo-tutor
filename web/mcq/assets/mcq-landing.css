@@ -321,6 +321,58 @@ html[data-theme="dark"] .m-top-cta .m-btn-chip { background: #111; color: #fff; 
 .m-stat span { font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; line-height: 1.4; color: var(--muted); }
 .m-stat.is-promise b { color: var(--clay); }
 
+.m-stat-cell { display: flex; min-width: 0; }
+.m-stat-cell > .m-stat { flex: 1; }
+.m-stat-total {
+  appearance: none; -webkit-appearance: none; width: 100%; border: 0; font: inherit; font-family: inherit;
+  color: var(--ink); text-align: left; cursor: pointer;
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.m-stat-total:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.m-stat-more {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 6px;
+  font-size: 11px; font-weight: 650; letter-spacing: .02em; color: var(--clay-ink);
+}
+.m-stat-more i {
+  font-style: normal; display: inline-grid; place-items: center; width: 18px; height: 18px;
+  border-radius: 50%; background: var(--clay-soft); color: var(--clay-ink); font-size: 13px; line-height: 1;
+  transition: transform .18s ease;
+}
+.m-stat-total[aria-expanded="true"] .m-stat-more i { transform: rotate(45deg); }
+
+.m-breakdown-wrap { padding-top: 14px; }
+.m-breakdown {
+  display: flex; flex-direction: column; gap: 18px;
+  padding: 22px 24px 24px; border-radius: 24px; background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.m-breakdown[hidden] { display: none !important; }
+.m-breakdown-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.m-breakdown-head h2 { margin: 5px 0 6px; font-size: clamp(1.4rem, 2.4vw, 1.9rem); font-weight: 550; letter-spacing: -.035em; line-height: 1.08; }
+.m-breakdown-head p { margin: 0; max-width: 60ch; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.m-breakdown-kicker { font-size: 10.5px; font-weight: 650; letter-spacing: .1em; text-transform: uppercase; color: var(--clay-ink); }
+.m-breakdown-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.m-breakdown-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 14px 14px 8px; border-radius: 18px; background: var(--surface-2, #f4f3ef); }
+.m-breakdown-col-head { display: flex; flex-direction: column; gap: 3px; padding: 0 4px 6px; }
+.m-breakdown-col-head h3 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -.025em; color: var(--ink); }
+.m-breakdown-kicker { color: var(--muted); }
+.m-breakdown-list { display: flex; flex-direction: column; }
+.m-breakdown-row {
+  display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 8px 6px;
+  border-top: 1px solid var(--rule); color: var(--ink); text-decoration: none;
+}
+.m-breakdown-row:first-child { border-top: 0; }
+.m-breakdown-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.m-breakdown-row-main b { font-size: 13px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.m-breakdown-row-main span { font-size: 10.5px; color: var(--muted); line-height: 1.35; }
+.m-breakdown-row-go {
+  flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--surface); color: var(--ink); font-size: 12px; line-height: 1;
+  transition: transform .16s ease, background-color .16s ease, color .16s ease;
+}
+.m-breakdown-row:hover .m-breakdown-row-main b { color: var(--clay-ink); }
+.m-breakdown-row:hover .m-breakdown-row-go { background: var(--ink); color: var(--surface); transform: translateX(2px); }
+
 /* Shared tags and chips */
 .m-tag {
   display: inline-flex; align-items: center; align-self: flex-start; height: 32px; padding: 0 14px;
@@ -632,6 +684,8 @@ html[data-theme="dark"] .m-cta-card {
   .m-foot-in { grid-template-columns: 1fr 1fr 1fr; }
   .m-foot-brand { grid-column: 1 / -1; }
   .m-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .m-breakdown-grid { grid-template-columns: 1fr; }
+  .m-breakdown { padding: 18px 16px 18px; }
   .m-exam-grid { grid-template-columns: minmax(0, 1fr); }
   .m-cta-action { align-items: flex-start; }
 }

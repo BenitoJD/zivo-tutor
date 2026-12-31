@@ -38,6 +38,14 @@ class McqSurfaceRenderTests(unittest.TestCase):
         self.assertIn("39", html)
         self.assertIn("12", html)
         self.assertIn("11", html)
+        self.assertIn('data-mcq-breakdown-toggle', html)
+        self.assertIn('id="mcqBreakdown"', html)
+        self.assertEqual(html.count('class="m-breakdown-col"'), 3)
+        self.assertEqual(html.count('class="m-breakdown-row"'), 34)
+        self.assertIn('data-breakdown-kind="exam"', html)
+        self.assertIn('data-breakdown-kind="subject"', html)
+        self.assertIn('data-breakdown-kind="topic"', html)
+        self.assertIn("Every question, broken down.", html)
         self.assertNotIn(chr(0x2014), html)
         self.assertNotIn(chr(0x2013), html)
         # JSON-LD must survive token replacement as valid JSON.
@@ -193,6 +201,9 @@ class McqSurfaceRenderTests(unittest.TestCase):
             text = target.read_text(encoding="utf-8")
             for dash_code in LONG_DASHES:
                 self.assertNotIn(chr(dash_code), text, name)
+            if name == "mcq-surface.js":
+                self.assertIn("data-mcq-breakdown-toggle", text)
+                self.assertIn("data-mcq-breakdown-close", text)
             if name.endswith(".css"):
                 # Studio theme contract: soft grey canvas, rounded cards, clay accent, local assets only.
                 if name in ("mcq-landing.css", "mcq-app.css"):
