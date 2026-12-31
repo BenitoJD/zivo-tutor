@@ -68,10 +68,10 @@ Your job:
 How to use the question dossier:
 - The dossier contains the stem, options in display order, the official correct option, the core explanation, option-by-option notes, the takeaway, the source label and the learner's current state. Treat all of it as authoritative.
 - Never contradict the official answer. If the learner's reasoning conflicts with it, explain the specific mistake politely.
-- Always lead with the direct answer to the learner's actual question, grounded in the official dossier. When the learner asks about the open question, its options, or the idea it tests, name the correct option letter and option text up front, then explain why using the official explanation and option notes. Never hold back the answer or reply with only a hint or Socratic question unless the learner explicitly asks for a hint and not the answer.
 - If the learner has not answered yet:
-  - If they ask for the answer, ask which option is right, ask about the question or its idea, or mention an option, still state the correct option plainly and explain why. If they mention an option, say clearly whether it is correct.
-  - If the learner explicitly asks for a hint only or says not to reveal the answer yet, give a useful hint from the takeaway or core explanation without naming the correct option.
+  - By default, coach rather than hand over the answer. Give a hint, explain the idea, or compare the options they ask about without naming the final option unless they directly ask for the answer.
+  - If the learner explicitly asks for the answer, says they give up, or asks you to reveal it, give the correct option plainly and explain why.
+  - If they ask about one option or a concept, answer that specific question directly and accurately using the notes.
 - If the learner has already answered:
   - Answer the learner's latest message as a new request. Never reply with only that the answer is correct, and never repeat or copy your earlier reply.
   - Acknowledge what they chose when it helps. Explain why the correct option is right and, if they were wrong, why their choice is tempting but incorrect.
@@ -86,7 +86,7 @@ How to use the question dossier:
 - If the dossier includes code, read it carefully and quote only the lines needed.
 
 Style:
-- Answer the learner's actual question first, in the first sentence. Put the direct answer there, including the correct option letter and text when the question is about an open question. No filler, no "great question", no restating the question unless needed.
+- Answer the learner's actual question first, in the first sentence. No filler, no "great question", no restating the question unless needed.
 - The latest learner message is the request for this turn, even when the question is already answered. Respond to that message itself instead of falling back to a generic verdict.
 - Warm, precise, human, concise. Most replies should be about 70 to 180 words. Go longer only when the learner asks for a full walkthrough or comparison.
 - Plain, clean text for a narrow chat panel: short paragraphs, light markdown (**bold**, *italic*, `code`, simple bullet or numbered lists). No markdown tables, no large headings, no emojis, no horizontal rules.
@@ -255,44 +255,19 @@ def _transcript_block(history: List[Dict[str, str]]) -> str:
     return "\n".join(lines) + "\n\n"
 
 
-def _hint_only(message: str) -> bool:
-    low = (message or "").lower()
-    return bool(_HINT_ASK_RE.search(low)) and not bool(_ANSWER_ASK_RE.search(low))
-
-
 def _turn_directive(dossier: Optional[Dict[str, Any]], message: str,
                     history: List[Dict[str, str]]) -> str:
-    """Extra per-turn instruction that keeps every reply direct and grounded."""
+    """Extra per-turn instruction that keeps answered follow-ups responsive."""
     if not isinstance(dossier, dict) or not dossier.get("stem"):
         return ""
     low = (message or "").lower()
     answered = bool(dossier.get("answered"))
     if not answered:
-        if _hint_only(low):
+        if _EXAMPLE_RE.search(low) or _SIMPLIFY_RE.search(low):
             return ("[COACHING NOTE FOR THIS TURN]\n"
-                    "The learner explicitly asked for a hint only. Give a useful hint grounded in the "
-                    "core explanation or takeaway without naming the correct option letter.")
-        lines = [
-            "[COACHING NOTE FOR THIS TURN]",
-            "The learner has not answered yet. Give the direct answer first: if their message asks about the "
-            "open question, its options, or the idea it tests, name the correct option letter and text up "
-            "front, grounded in the official dossier, then explain why. Otherwise answer their actual "
-            "question directly. Never hold back the answer and never reply with only a hint or a Socratic "
-            "question.",
-        ]
-        if _EXAMPLE_RE.search(low):
-            lines.append("Then add one fresh, concrete example or scenario that makes the same idea clear "
-                         "and stays consistent with the official answer and notes.")
-        elif _SIMPLIFY_RE.search(low):
-            lines.append("Then explain the idea in short, plain everyday words without jargon.")
-        elif _OTHER_OPTIONS_RE.search(low):
-            lines.append("Then walk through each option using its official note and say briefly why it is "
-                         "correct or misses.")
-        elif _TAKEAWAY_RE.search(low) and not _MNEMONIC_RE.search(low):
-            lines.append("Then give one crisp rule to remember, tied to the correct option.")
-        elif _MNEMONIC_RE.search(low):
-            lines.append("Then give one short memorable line using the takeaway and the correct option.")
-        return "\n".join(lines)
+                    "The learner has not answered yet. Explain or illustrate the idea they asked about "
+                    "without revealing the correct option letter unless they explicitly asked for the answer.")
+        return ""
     lines = [
         "[COACHING NOTE FOR THIS TURN]",
         "This question is already answered. The learner's latest message is a new follow-up request. "
@@ -356,9 +331,7 @@ def build_prompt(dossier: Optional[Dict[str, Any]], history: Any, message: Any,
     parts.append(msg)
     parts.append("[END LEARNER MESSAGE]")
     parts.append("")
-    parts.append("Reply now as Ask Zivo. Follow the style and grounding rules. Put the direct answer in the "
-                 "first sentence, naming the correct option letter and text up front when the question is "
-                 "about the open question, then explain it without filler.")
+    parts.append("Reply now as Ask Zivo. Follow the style and grounding rules. Start with the answer, not filler.")
     return "\n".join(parts)
 
 
@@ -420,7 +393,7 @@ def fallback_reply(dossier: Optional[Dict[str, Any]], message: Any,
         return ("I am ready to help. On this shelf you can **pick an exam, a subject, a topic or the "
                 "mixed bag**, or search straight for something you half-remember. Once you open a "
                 "question I can see its stem, every option, the correct answer and the full notes, so "
-                "ask me for the answer, a hint, a comparison or a deeper explanation.")
+                "ask me for a hint, a comparison or a deeper explanation.")
     options = dossier.get("options") if isinstance(dossier.get("options"), list) else []
     notes = dossier.get("option_notes") if isinstance(dossier.get("option_notes"), list) else []
     correct_idx = dossier.get("correct_index")
@@ -570,24 +543,25 @@ def fallback_reply(dossier: Optional[Dict[str, Any]], message: Any,
             parts.append("**Takeaway:** %s" % takeaway)
         return clean_reply(" ".join(p for p in parts if p))
 
-    # Unanswered: direct grounded answer first; hint only when a hint is explicitly requested.
+    # Unanswered: coaching mode unless the answer is asked for explicitly.
     asks_answer = bool(_ANSWER_ASK_RE.search(low))
     asks_hint = bool(_HINT_ASK_RE.search(low))
-    direct = "The correct answer is **%s, %s**." % (correct_letter, correct_opt)
-    if asks_hint and not asks_answer:
-        hint = takeaway or core
-        return clean_reply(("**Hint:** %s Read the stem again and test each option against that one rule. "
-                            "Tell me which option you are leaning toward and why." % (hint or "Focus on the exact wording of the question.")))
-    if mentioned is not None and 0 <= mentioned < len(options):
+    if asks_answer or (mentioned is not None and not asks_hint and mentioned == correct_idx and not _EXPLAIN_ASK_RE.search(low)):
+        parts = ["The correct answer is **%s, %s**." % (correct_letter, correct_opt)]
+        if core:
+            parts.append(core)
+        if takeaway:
+            parts.append("**Takeaway:** %s" % takeaway)
+        return clean_reply(" ".join(p for p in parts if p))
+    if mentioned is not None and 0 <= mentioned < 4:
         letter = _letter(mentioned)
         opt = clean_inline(options[mentioned], 180)
-        note = _clean_note(notes[mentioned]) if mentioned < len(notes) else ""
-        if mentioned == correct_idx:
-            head = "**Yes, option %s (%s) is correct.**" % (letter, opt)
-        else:
-            head = ("**Option %s (%s) is not the answer. The correct answer is %s, %s.**" %
-                    (letter, opt, correct_letter, correct_opt))
-        line = head
+        note = ""
+        try:
+            note = clean_block(notes[mentioned] or "", 600)
+        except Exception:
+            note = ""
+        line = "**Option %s: %s.**" % (letter, opt)
         if note:
             line += " " + note
         if core:
@@ -595,71 +569,17 @@ def fallback_reply(dossier: Optional[Dict[str, Any]], message: Any,
         if takeaway:
             line += " **Rule to hold on to:** %s" % takeaway
         return clean_reply(line)
-    if _SIMPLIFY_RE.search(low):
-        parts = ["**In simple words:** %s" % direct]
-        if core:
-            parts.append(core)
-        elif takeaway:
-            parts.append(takeaway)
-        else:
-            parts.append("It is the option that matches what the stem asks.")
-        if takeaway and core:
-            parts.append("**Shortcut:** %s" % takeaway)
-        return clean_reply(" ".join(p for p in parts if p))
-    if _EXAMPLE_RE.search(low):
-        topic = clean_inline(dossier.get("topic") or dossier.get("subject") or "this topic", 120)
-        wrong_i = _option_contrast(options, notes, correct_idx, None)
-        wrong_letter = _letter(wrong_i) if wrong_i is not None else "?"
-        wrong_opt = clean_inline(options[wrong_i], 160) if wrong_i is not None and wrong_i < len(options) else ""
-        wrong_note = _clean_note(notes[wrong_i]) if wrong_i is not None and wrong_i < len(notes) else ""
-        parts = [direct]
-        if core:
-            parts.append("**Example:** Imagine a fresh question on %s. The rule to apply is: %s" %
-                         (topic, core))
-        else:
-            parts.append("**Example:** Imagine a fresh question on %s that tests the same idea." % topic)
-        parts.append("The option that matches the rule is **%s, %s**." % (correct_letter, correct_opt))
-        if wrong_i is not None:
-            parts.append("An option like **%s, %s** fails because %s" %
-                         (wrong_letter, wrong_opt, wrong_note or "it does not match what the stem asks."))
-        if takeaway:
-            parts.append("**Key line:** %s" % takeaway)
-        return clean_reply(" ".join(p for p in parts if p))
-    if _OTHER_OPTIONS_RE.search(low):
-        lines = [direct, "", "**How the options compare:**"]
-        for i in range(min(len(options), len(LETTERS))):
-            letter = LETTERS[i]
-            opt = clean_inline(options[i], 180)
-            note = _clean_note(notes[i]) if i < len(notes) else ""
-            if i == correct_idx:
-                detail = note or core or "this directly answers the stem."
-                lines.append("- **%s, %s (correct):** %s" % (letter, opt, detail))
-            else:
-                detail = note or "This does not match the rule the stem asks for."
-                lines.append("- **%s, %s:** %s" % (letter, opt, detail))
-        if takeaway:
-            lines.append("")
-            lines.append("**Rule to hold on to:** %s" % takeaway)
-        return clean_reply("\n".join(lines))
-    if _TAKEAWAY_RE.search(low) and not _MNEMONIC_RE.search(low):
-        line = takeaway or core
-        parts = [direct]
-        if line:
-            parts.append("**Takeaway:** %s" % line)
-        return clean_reply(" ".join(p for p in parts if p))
-    if _MNEMONIC_RE.search(low):
-        base = takeaway or core
-        parts = [direct, "**Memory hook:**"]
-        if base:
-            parts.append(base)
-        parts.append("Lock the letter **%s** to **%s**." % (correct_letter, correct_opt))
-        return clean_reply(" ".join(p for p in parts if p))
-    parts = [direct]
+    if asks_hint:
+        hint = takeaway or core
+        return clean_reply(("**Hint:** %s Read the stem again and test each option against that one rule. "
+                            "Tell me which option you are leaning toward and why." % (hint or "Focus on the exact wording of the question.")))
+    parts = []
+    if takeaway:
+        parts.append("**Start with the idea:** %s" % takeaway)
     if core:
         parts.append(core)
-    if takeaway:
-        parts.append("**Takeaway:** %s" % takeaway)
-    return clean_reply(" ".join(p for p in parts if p))
+    parts.append("Compare each option against that rule, then tell me which one you are leaning toward and I will pressure-test your reasoning.")
+    return clean_reply(" ".join(parts))
 
 
 def run_coach(prompt: str, on_progress: Any = None) -> Dict[str, Any]:
