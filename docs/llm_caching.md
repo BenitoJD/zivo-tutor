@@ -1,8 +1,10 @@
 # LLM prompt caching and token reuse
 
 Zivo uses AMR Link DeepSeek V4.1 Flash Eco
-(`deepseek-v4.1-flash-eco-1214`) for every LLM call. Caching has two layers:
-provider-side prefix caching through Pi and an exact Postgres answer cache.
+(`deepseek-v4.1-flash-eco-1214`) for every LLM call. Caching has three layers:
+provider-side prefix caching through Pi and direct HTTP adapters, an exact
+Postgres answer cache, and canonical cache read/write token accounting across
+every LLM path.
 
 ## 1. Provider prompt cache
 
@@ -24,20 +26,87 @@ provider-side prefix caching through Pi and an exact Postgres answer cache.
   tenant-scoped id hashed from schema, role, provider, model and system prompt
   filename (clamped to 64 characters for provider limits). Every isolated call
   still gets a fresh temporary session directory, so no transcript is shared.
+- **System prompt files stay in sync**: every isolated role availability check
+  rewrites its runtime prompt file from the code's static prompt when the bytes
+  differ (`_sync_static_prompt` / `_ensure_prompt_file`). A stale prompt file
+  on the shared work volume can no longer fragment the cached prefix after a
+  deploy or across web and worker processes.
+- **Static-first prompt layout**: prompt builders put every byte that repeats
+  across calls (contracts, rubrics, schemas, decision rules, writing rules)
+  before the per-call payload. This covers MCQ authoring and review, catalog
+  repair, verification and topic content, quiz packs, Notes studio, selection
+  actions, study-chat follow-ups, oral-recall grading, hint prompts, number
+  stories, audiobooks, Prep coach and blog planning and article writing. For
+  example, two MCQ authoring prompts for different chunks share the full
+  leading contract prefix (about 2.2k characters), and two blog article prompts
+  share the full writing-rule and JSON-schema prefix (about 5.9k characters),
+  so AMR Link reads that prefix from cache instead of writing it again.
+- **Direct HTTP adapters** (`llm_runtime.py` and `oral_recall.py`) send the
+  static system prompt as a system message, `prompt_cache_key` and
+  `prompt_cache_retention: "24h"` on AMR Link requests. Oral recall direct runs
+  now send `RECALL_SYSTEM` as the system prompt instead of an empty string.
 - **Diagram runs** use `cache_session_id("zivo_diagram_" + style, ...)` with
   `--no-session --session-id`, giving a stable cache identity across jobs for a
   tenant and style while keeping each run in memory.
-- **Usage visibility**: `/api/chat` returns `cache` with `prompt_tokens`,
-  `cached_tokens`, `uncached_tokens`, `cache_hit_rate`, `completion_tokens`,
-  `reasoning_tokens` and `cost_usd`; `/api/cache_stats` and `/api/health`
-  expose process-wide and per-role `pi_cache` totals. Pi maps AMR Link's
-  `prompt_tokens_details.cached_tokens` into `cacheRead`.
+
+## 2. Cache read and write token accounting
+
+`llm_usage.py` is the single usage normalizer for the app. It accepts Pi raw
+usage, OpenAI Chat Completions / OpenDesign Router responses (inclusive
+`prompt_tokens`, `prompt_tokens_details.cached_tokens` or `cached_read_tokens`,
+optional `cache_write_tokens`, DeepSeek `prompt_cache_hit_tokens` /
+`prompt_cache_miss_tokens`, reasoning details), Anthropic/DeepSeek Messages
+(exclusive `input_tokens`, `cache_read_input_tokens`,
+`cache_creation_input_tokens`), OpenAI Responses (`input_tokens_details`) and
+Gemini `usageMetadata`, plus Zivo's own compact summary shape.
+
+Canonical buckets are mutually exclusive and additive:
+
+```text
+prompt_tokens = input_tokens + cache_read_tokens + cache_write_tokens
+cache_hit_rate = cache_read_tokens / prompt_tokens
+```
+
+- `cache_read_tokens` counts prompt tokens served from the provider cache.
+- `cache_write_tokens` uses an explicit provider write count when reported.
+  AMR Link / DeepSeek uses implicit prefix caching and returns no separate
+  write counter, so uncached prompt tokens that populate the cache are recorded
+  as `cache_write_tokens` instead of being hidden inside uncached input. This
+  mirrors the additive cache-write model while preserving the same prompt total
+  and hit rate.
+- `uncached_tokens` remains `input_tokens + cache_write_tokens`.
+
+Every LLM path feeds the same shape:
+
+- Pi tutor and isolated role events (`tutor_harness.py`) and diagram JSON
+  events (`diagram_harness.py`) aggregate through `summarize_pi_usage`, which
+  delegates to `llm_usage.normalize_usage`.
+- `llm_runtime.DirectHttpAdapter` normalizes provider usage, records it into
+  the per-tenant/process role statistics and returns it as `RuntimeResult.cache`;
+  `run_json_role` adds `_usage` and `_cache` to routed payloads.
+- `mcq_jobs._usage_summary` normalizes raw Pi, nested provider and compact
+  summary usage for catalog MCQ, review, verification and content tasks.
+- `tutor_app._cache_from_pi` maps canonical summaries to `/api/chat` and
+  `/api/diagram_job` `cache` payloads (`prompt_tokens`, `cached_tokens`,
+  `uncached_tokens`, `cache_hit_rate`, `completion_tokens`, `reasoning_tokens`,
+  `input_tokens`, `cache_read_tokens`, `cache_write_tokens`, `cost_usd`).
+- `/api/cache_stats` and `/api/health` expose the per-tenant totals with
+  `cache_read_tokens`, `cache_write_tokens`, `cache_hit_rate`, `total_tokens`
+  and `cost_usd`, plus per-role splits (tutor, diagram, writing, hints, MCQ,
+  catalog content, notes, recall and other isolated roles).
+- Studio job results (diagram, notes, quiz packs, mnemonic weave, pregen hint)
+  include `usage` and `cache` summaries.
+- The key-failover gateway (`llm_gateway.py`) scans relayed JSON and SSE
+  responses for upstream usage without altering the bytes, and accumulates
+  `prompt_tokens`, `input_tokens`, `cache_read_tokens`, `cache_write_tokens`,
+  `output_tokens`, `reasoning_tokens`, `total_tokens` and `cache_hit_rate`
+  under `GET /status` `stats`.
 
 When `ZIVO_LLM_GATEWAY_URL` is set, the LLM key-failover gateway forwards
 request bodies unchanged, including `prompt_cache_key` and
 `prompt_cache_retention`, so provider-side caching works through the gateway.
 Failover to a different upstream key may miss that account's cache until the
-preferred key recovers.
+preferred key recovers; sticky key selection keeps traffic on the warm key.
 
 Live verification through the real Pi tutor on 2026-12-31:
 
@@ -46,7 +115,7 @@ Live verification through the real Pi tutor on 2026-12-31:
 | 1 | 8,301 | 8,192 | 98.7% | 5.09 s |
 | 2 follow-up | 9,457 | 8,832 | 93.4% | 4.06 s |
 
-## 2. Exact answer cache
+## 3. Exact answer cache
 
 `ZIVO_ANSWER_CACHE=1` is set by the server entry point, `docker-compose.yml`
 (app and worker-io) and K8s production values. It caches complete turn-1
@@ -80,7 +149,7 @@ Live verification in two independent chat sessions with the same normalized
 first-turn question: the first call took 3.59 s and stored the answer; the
 second returned in 0.5 s with `answer_cache.hit: true` and skipped Pi.
 
-## 3. Other persisted outputs
+## 4. Other persisted outputs
 
 Writing-review results, quiz hint rungs, diagram SVGs, chat turn idempotency
 replays and MCQ batch checkpoints have their own durable stores; they are
@@ -95,6 +164,11 @@ an SVG generated by a different model.
 - `test_llm_cache.py`: stable tenant-scoped cache ids, provider/model/prompt
   variation, AMR prompt-cache config, child `PI_CACHE_RETENTION`, isolated and
   diagram session reuse with fresh transcript dirs.
+- `test_llm_usage.py`: canonical cache read/write normalization for Pi, AMR
+  Link/OpenAI Chat Completions, explicit cache writes, Anthropic, Responses and
+  Gemini shapes; direct adapter recording and returned cache fields; gateway
+  SSE/JSON usage scanning and cache counters; static-first prompt prefixes and
+  stale prompt-file sync.
 - `test_history_db.py`: answer cache roundtrip, normalized repeat hits,
   follow-up reuse, single-flight coalescing and key differentiation.
 - Live probes above through `/api/chat/async` with the real AMR Link key.

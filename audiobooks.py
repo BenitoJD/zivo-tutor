@@ -944,8 +944,8 @@ def build_study_prompt(chapter_title: Any, source_text: Any, language: Any = "en
     lang = speech_packs.normalize_language(language)
     return (
         "Create the spoken study edition JSON for the chapter below.\n"
-        "Language code: %s. Write every string in the chapter's language.\n"
-        "Keep narration faithful and complete for this chapter, not a summary.\n\n"
+        "Keep narration faithful and complete for this chapter, not a summary.\n"
+        "Language code: %s. Write every string in the chapter's language.\n\n"
         "<CHAPTER_TITLE>%s</CHAPTER_TITLE>\n"
         "<LESSON_SOURCE>\n%s\n</LESSON_SOURCE>\n" % (lang, title, text)
     )
@@ -1063,8 +1063,8 @@ def build_cleanup_prompt(chapter_title: Any, source_text: Any, language: Any = "
     lang = speech_packs.normalize_language(language)
     return (
         "Prepare the audiobook-ready narration for the chapter below.\n"
-        "Language code: %s. Write every string in the chapter's language.\n"
-        "Keep the chapter faithful and complete, not a summary.\n\n"
+        "Keep the chapter faithful and complete, not a summary.\n"
+        "Language code: %s. Write every string in the chapter's language.\n\n"
         "<CHAPTER_TITLE>%s</CHAPTER_TITLE>\n"
         "<LESSON_SOURCE>\n%s\n</LESSON_SOURCE>\n" % (lang, title, text)
     )

@@ -216,13 +216,13 @@ def build_prompt(
     }[opts["kind"]]
     shape = _SHAPES[opts["kind"]]
     return (
+        "Return the strict JSON object only.\n"
+        "Required JSON shape: %s\n"
         "Create %s in %s mode from the source below.\n"
         "Source kind: %s\nSource label: %s\nSource URL: %s\n"
-        "Requested paper: %s; handwriting style: %s (style affects only the page rendering, not the facts).\n"
-        "Required JSON shape: %s\n"
-        "Return the strict JSON object only.\n\n"
+        "Requested paper: %s; handwriting style: %s (style affects only the page rendering, not the facts).\n\n"
         "<LESSON_SOURCE>\n%s\n</LESSON_SOURCE>"
-        % (kind_line, mode_line, _clean_inline(source_kind, 20), label, url or "(none)", opts["paper"], opts["style"], shape, text)
+        % (shape, kind_line, mode_line, _clean_inline(source_kind, 20), label, url or "(none)", opts["paper"], opts["style"], text)
     )
 
 

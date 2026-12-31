@@ -79,17 +79,17 @@ def build_pack_prompt(source_text: Any, count: int = 5, topic: str = "", difficu
     if diff not in ("easy", "standard", "hard"):
         diff = "standard"
     lines = [
+        "Every item must be grounded in the material. Distractors should reflect common misconceptions. "
+        "Every question and explanation must be self-contained: never mention the passage, material, "
+        "text or source, and embed needed facts in the question. "
+        "Vary the correct answer position across 0, 1, 2 and 3 instead of always placing it second, and refer to options by content rather than by letter in each explanation because the app shuffles option order. "
+        "Return strict JSON only: {\"title\": \"...\", \"topic\": \"...\", \"items\": [{\"question\": \"...\", \"options\": [\"...\", \"...\", \"...\", \"...\"], \"answer\": 0, \"explanation\": \"...\"}]}",
         "Create a quiz pack with up to %d multiple-choice items from the study material below." % n,
         "Difficulty: %s." % diff,
     ]
     if topic_s:
         lines.append("Topic focus: " + topic_s)
     lines.extend([
-        "Every item must be grounded in the material. Distractors should reflect common misconceptions. "
-        "Every question and explanation must be self-contained: never mention the passage, material, "
-        "text or source, and embed needed facts in the question. "
-        "Vary the correct answer position across 0, 1, 2 and 3 instead of always placing it second, and refer to options by content rather than by letter in each explanation because the app shuffles option order. "
-        "Return strict JSON only: {\"title\": \"...\", \"topic\": \"...\", \"items\": [{\"question\": \"...\", \"options\": [\"...\", \"...\", \"...\", \"...\"], \"answer\": 0, \"explanation\": \"...\"}]}",
         "",
         "STUDY MATERIAL:",
         text or "(No material provided.)",

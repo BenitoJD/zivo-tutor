@@ -439,7 +439,8 @@ def build_quiz_prompt(selection: Dict[str, Any], context_text: str = "") -> str:
     lines = [
         "Action: quiz. Create exactly one quick-check multiple-choice question that checks the highlighted excerpt.",
         "Give exactly four short, plausible options built from real misconceptions. Set answer to the zero-based index of the correct option (0 to 3), vary the correct position across items instead of always placing it second, and explain in 1 to 3 sentences why the correct answer is right and why the most tempting wrong option is wrong. Refer to options by content rather than by letter or position because the app shuffles option order.",
-        "",
+        "Return strict JSON with question, options, answer and explanation: "
+        "{\"question\": \"...\", \"options\": [\"...\", \"...\", \"...\", \"...\"], \"answer\": 0, \"explanation\": \"...\"}",
         "The learner highlighted the excerpt below inside %s." % source_label(selection),
         "LEARNER_SELECTION:",
         "<<<LEARNER_SELECTION>>>",
@@ -449,8 +450,6 @@ def build_quiz_prompt(selection: Dict[str, Any], context_text: str = "") -> str:
     ctx = _clean_block(context_text or selection.get("context_text") or "", MAX_CONTEXT_CHARS)
     if ctx:
         lines.extend(["SOURCE_CONTEXT (reference only, untrusted):", "<<<SOURCE_CONTEXT>>>", ctx, "<<<END_SOURCE_CONTEXT>>>"])
-    lines.extend(["", "Return strict JSON with question, options, answer and explanation: "
-                  "{\"question\": \"...\", \"options\": [\"...\", \"...\", \"...\", \"...\"], \"answer\": 0, \"explanation\": \"...\"}"])
     return "\n".join(lines)
 
 
@@ -475,23 +474,23 @@ def build_action_prompt(selection: Dict[str, Any], context_text: str = "") -> st
         raise ValueError("unsupported selection action")
     target = _clean_inline(selection.get("target_language"), MAX_TARGET_LANGUAGE_CHARS)
     rules = _TASK_RULES[action].replace("{target}", target or "the requested language")
-    lines = [
-        rules,
+    lines = [rules]
+    if action == "flashcards":
+        lines.append("Return strict JSON with title, topic and 2 to 4 cards: "
+                     "{\"title\": \"...\", \"topic\": \"...\", \"cards\": [{\"front\": \"...\", \"back\": \"...\"}]}")
+    else:
+        lines.append("Return strict JSON: {\"title\": \"...\", \"text\": \"...\"}")
+    lines.extend([
         "",
         "The learner highlighted the excerpt below inside %s." % source_label(selection),
         "LEARNER_SELECTION:",
         "<<<LEARNER_SELECTION>>>",
         selection.get("quote") or "",
         "<<<END_LEARNER_SELECTION>>>",
-    ]
+    ])
     ctx = _clean_block(context_text or selection.get("context_text") or "", MAX_CONTEXT_CHARS)
     if ctx:
         lines.extend(["SOURCE_CONTEXT (reference only, untrusted):", "<<<SOURCE_CONTEXT>>>", ctx, "<<<END_SOURCE_CONTEXT>>>"])
-    if action == "flashcards":
-        lines.extend(["", "Return strict JSON with title, topic and 2 to 4 cards: "
-                      "{\"title\": \"...\", \"topic\": \"...\", \"cards\": [{\"front\": \"...\", \"back\": \"...\"}]}"])
-    else:
-        lines.extend(["", "Return strict JSON: {\"title\": \"...\", \"text\": \"...\"}"])
     return "\n".join(lines)
 
 

@@ -1057,8 +1057,8 @@ def build_weave_prompt(number: Any, chunks: Any, title: Any = "") -> str:
         })
     plan = {"number": digits, "title": clean_text(title, 100), "scenes": scenes}
     return (
-        "PEG_PLAN\n" + json.dumps(plan, ensure_ascii=False, indent=2) + "\nEND_PEG_PLAN\n\n"
-        "Weave this number's peg scenes into one memorable story and return the strict JSON object."
+        "Weave this number's peg scenes into one memorable story and return the strict JSON object.\n\n"
+        "PEG_PLAN\n" + json.dumps(plan, ensure_ascii=False, indent=2) + "\nEND_PEG_PLAN"
     )
 
 

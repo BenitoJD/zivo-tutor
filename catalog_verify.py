@@ -247,20 +247,19 @@ def build_verify_prompt(items: Sequence[Dict[str, Any]], *, source_text: str = "
     lines = [
         "TASK: Verify the correctness of every candidate objective question below. "
         "Return one verification object per candidate index, in order, and return JSON only.",
+        "RUBRIC: factually correct single best answer; correct explanation that teaches and "
+        "matches the key; complete unambiguous stem; accurate options; plausible parallel "
+        "distractors; verified arithmetic, dates, names and units; no source or option-letter "
+        "references. Score 90 or above only when a subject expert confirms every element "
+        "without edits. Use verdict fix only when you return a complete corrected item.",
+        "Return JSON only and nothing outside the object.",
     ]
     if topic_title:
         lines.append("TOPIC: " + _narrow(topic_title, 200))
     label = prof.get("label") or prof.get("id")
     if label:
         lines.append("EXAM PROFILE: %s (%s)" % (label, prof.get("id") or ""))
-    lines.extend([
-        "RUBRIC: factually correct single best answer; correct explanation that teaches and "
-        "matches the key; complete unambiguous stem; accurate options; plausible parallel "
-        "distractors; verified arithmetic, dates, names and units; no source or option-letter "
-        "references. Score 90 or above only when a subject expert confirms every element "
-        "without edits. Use verdict fix only when you return a complete corrected item.",
-        "CANDIDATES:",
-    ])
+    lines.append("CANDIDATES:")
     for idx, item in enumerate(items or []):
         if not isinstance(item, dict):
             continue
@@ -296,10 +295,6 @@ def build_verify_prompt(items: Sequence[Dict[str, Any]], *, source_text: str = "
             "EVIDENCE NOTE: no source or web evidence was available. Verify from reliable "
             "subject knowledge and reject anything you cannot confirm with high confidence."
         )
-    lines.extend([
-        "",
-        "Return JSON only and nothing outside the object.",
-    ])
     return "\n".join(lines)
 
 

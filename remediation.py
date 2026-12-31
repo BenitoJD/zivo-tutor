@@ -195,11 +195,11 @@ def hint_prompt(quiz: Dict[str, Any], rung: int = 1, wrong_pick: Any = None,
     r = max(1, min(int(rung or 1), HINT_RUNGS))
     options = [str(o) for o in (quiz.get("options") or []) if str(o).strip()][:4]
     lines = [
-        "Write hint rung %d of %d for this quick check." % (r, HINT_RUNGS),
         "Rung 1: nudge the learner to notice what the question asks. Rung 2: help eliminate clearly wrong ideas. "
         "Rung 3: contrast the closest choices without naming the answer. Rung 4: suggest a concrete check or method.",
         "Do not reveal or quote the correct option, do not mention option letters as the answer, and do not state the explanation.",
         "Return strict JSON only: {\"hint\": \"...\"}",
+        "Write hint rung %d of %d for this quick check." % (r, HINT_RUNGS),
         "",
         "Question: " + _clean_text(quiz.get("question") or "")[:400],
     ]

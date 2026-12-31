@@ -150,8 +150,12 @@ Client-side variables:
 - `GET /healthz` (alias `/livez`): process liveness.
 - `GET /readyz`: `200` when at least one key is configured, `503` otherwise.
 - `GET /status`: JSON pool snapshot with key fingerprints (`key-1-<hash8>`),
-  state, cooldown remaining, per-key counters and gateway request counters. No
-  raw keys or tokens ever appear.
+  state, cooldown remaining, per-key counters and gateway request counters.
+  `stats` also accumulates `usage_responses`, `prompt_tokens`, `input_tokens`,
+  `cache_read_tokens`, `cache_write_tokens`, `output_tokens`,
+  `reasoning_tokens`, `total_tokens` and `cache_hit_rate` scanned from relayed
+  JSON and SSE usage chunks through `llm_usage.py`. No raw keys or tokens ever
+  appear.
 - `POST /admin/reset`: clears all cooldowns (requires the gateway token when
   one is configured), useful after topping up an account.
 - Any other path is proxied to the upstream with key rotation; responses carry

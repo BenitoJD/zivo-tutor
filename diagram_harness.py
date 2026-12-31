@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 
 import llm_models
+import llm_usage
 import tenant
 
 ROOT = Path(__file__).resolve().parent
@@ -416,20 +417,10 @@ def _accumulate_pi_stats(bucket, s, elapsed, role):
     r['last'] = dict(s, elapsed=elapsed, role=role)
 
 def summarize_pi_usage(usage):
-    """Turn Pi's per-run usage totals into a compact cache/token summary."""
-    if not usage: return None
-    inp = int(usage.get('input') or 0)
-    cr = int(usage.get('cacheRead') or 0)
-    cw = int(usage.get('cacheWrite') or 0)
-    out = int(usage.get('output') or 0)
-    rea = int(usage.get('reasoning') or 0)
-    tot = int(usage.get('totalTokens') or (inp + cr + cw + out + rea))
-    cost = float(((usage.get('cost') or {}).get('total')) or 0.0)
-    denom = inp + cr + cw
-    return {'input_tokens': inp, 'cache_read_tokens': cr, 'cache_write_tokens': cw,
-            'output_tokens': out, 'reasoning_tokens': rea, 'total_tokens': tot,
-            'cache_hit_rate': round(100.0 * cr / denom, 1) if denom else 0.0,
-            'cost_usd': round(cost, 8)}
+    """Turn Pi's per-run usage totals (or any provider usage shape) into the canonical cache summary."""
+    if not usage:
+        return None
+    return llm_usage.normalize_usage(usage, implicit_cache=True)
 
 def _parse_pi_json(stdout):
     """Parse Pi --mode json events: aggregate assistant usage and final text."""
@@ -460,9 +451,10 @@ def _parse_pi_json(stdout):
         usage['cost'] = {'total': round(usage.pop('cost_total'), 8)}
     return {'events': events, 'usage': usage, 'final_text': (texts[-1] if texts else '')[-200:]}
 
-def _record_pi_usage(usage, elapsed, role='diagram'):
-    s = summarize_pi_usage(usage)
-    if not s: return
+def record_pi_summary(s, elapsed, role='diagram'):
+    """Accumulate one canonical usage summary into the process/tenant cache stats."""
+    if not s:
+        return
     sc = tenant.current_schema()
     with PI_STATS_LOCK:
         _accumulate_pi_stats(PI_STATS, s, elapsed, role)
@@ -471,6 +463,13 @@ def _record_pi_usage(usage, elapsed, role='diagram'):
             bucket = _empty_pi_stats()
             PI_STATS_BY_SCHEMA[sc] = bucket
         _accumulate_pi_stats(bucket, s, elapsed, role)
+
+
+def _record_pi_usage(usage, elapsed, role='diagram'):
+    s = summarize_pi_usage(usage)
+    if not s:
+        return
+    record_pi_summary(s, elapsed, role=role)
 
 def pi_cache_snapshot():
     sc = tenant.current_schema()

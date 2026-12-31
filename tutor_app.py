@@ -69,6 +69,7 @@ import local_asr
 import local_tts
 import speech_timing
 import llm_models
+import llm_usage
 import flags
 import google_auth
 import job_service
@@ -234,23 +235,19 @@ _TASK_VERBS_RE = re.compile(r'\b(?:explain|describe|compare|contrast|list|outlin
 
 def _cache_from_pi(summary):
     """Map a Pi usage summary onto Zivo's stable prompt/cache response shape."""
-    s = summary or {}
-    inp = int(s.get('input_tokens') or 0); cr = int(s.get('cache_read_tokens') or 0); cw = int(s.get('cache_write_tokens') or 0)
-    prompt = inp + cr + cw
-    return {'prompt_tokens': prompt, 'cached_tokens': cr, 'uncached_tokens': prompt - cr,
-            'cache_hit_rate': s.get('cache_hit_rate', 0.0),
-            'completion_tokens': int(s.get('output_tokens') or 0),
-            'reasoning_tokens': int(s.get('reasoning_tokens') or 0),
-            'input_tokens': inp, 'cache_read_tokens': cr, 'cache_write_tokens': cw,
-            'cost_usd': s.get('cost_usd', 0.0)}
+    return llm_usage.cache_response(summary)
 
 def _pi_cache_view():
-    """Pi-only aggregate, with legacy main-cache field names kept for probes/health."""
+    """LLM aggregate, with legacy main-cache field names kept for probes/health."""
     p = pi_cache_snapshot()
     prompt = p['input_tokens'] + p['cache_read_tokens'] + p['cache_write_tokens']
-    return {'calls': p['calls'], 'prompt_tokens': prompt, 'cached_tokens': p['cache_read_tokens'],
+    return {'calls': p['calls'], 'prompt_tokens': prompt,
+            'cached_tokens': p['cache_read_tokens'],
+            'cache_read_tokens': p['cache_read_tokens'],
             'uncached_tokens': p['input_tokens'] + p['cache_write_tokens'],
+            'cache_write_tokens': p['cache_write_tokens'],
             'completion_tokens': p['output_tokens'], 'reasoning_tokens': p['reasoning_tokens'],
+            'total_tokens': p['total_tokens'], 'cost_usd': p['cost_usd'],
             'cache_hit_rate': p['cache_hit_rate'], 'last': p['last'],
             'roles': p.get('roles', {}), 'pi': p}
 
@@ -377,6 +374,13 @@ set_mcq_studio_system_prompt(mcq_studio.MCQ_STUDIO_SYSTEM)
 set_mcq_coach_system_prompt(prep_coach.SYSTEM_PROMPT)
 set_mcq_repair_system_prompt(catalog_repair.MCQ_REPAIR_SYSTEM)
 set_mcq_review_system_prompt(mcq_studio.MCQ_REVIEW_SYSTEM)
+try:
+    import study_chat as _study_chat_mod
+    import tutor_harness as _th
+    _th.set_study_system_prompt(_study_chat_mod.SYSTEM)
+    _th.set_recall_system_prompt(_th.RECALL_SYSTEM)
+except Exception as _static_prompt_err:
+    print('[llm] extra static prompt sync skipped: %r' % (_static_prompt_err,), flush=True)
 sessions = {}
 SESS_LOCK = threading.Lock()
 

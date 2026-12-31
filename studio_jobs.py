@@ -285,7 +285,8 @@ def _handle_notes(schema: str, payload: Any, ctx: Any) -> Dict[str, Any]:
         except Exception:
             pass
     seconds = round(float((r or {}).get("seconds") or 0.0), 2)
-    return {"ok": True, "note": note, "seconds": seconds}
+    return {"ok": True, "note": note, "seconds": seconds,
+            "usage": (r or {}).get("usage"), "cache": (r or {}).get("cache")}
 
 
 def _diagram_pi_call(app: Any, prompt: str, *, diagram_type: str, preset: str, fallback_title: str,
@@ -476,7 +477,8 @@ def _handle_pregen_hint(schema: str, payload: Any, ctx: Any) -> Dict[str, Any]:
         print("[pregen] hint rung 1 ready item=%s in %.2fs cached=%s" % (
             item["id"], time.time() - t, bool((saved or {}).get("cached"))), flush=True)
         return {"ok": True, "saved": True, "item_id": int(item["id"]),
-                "cached": bool((saved or {}).get("cached"))}
+                "cached": bool((saved or {}).get("cached")),
+                "usage": (out or {}).get("usage"), "cache": (out or {}).get("cache")}
     except Exception as e:
         print("[pregen] hint pre-generation failed item=%s: %r" % (item_id, e), flush=True)
         raise
@@ -530,6 +532,7 @@ def _handle_quiz_pack_generate(schema: str, payload: Any, ctx: Any) -> Dict[str,
         **pack,
         "dropped": parsed.get("dropped") or 0,
         "errors": parsed.get("errors") or [],
+        "usage": (r or {}).get("usage"), "cache": (r or {}).get("cache"),
     }
 
 
@@ -570,6 +573,7 @@ def _handle_mnemonic_weave(schema: str, payload: Any, ctx: Any) -> Dict[str, Any
         "story": out["story"],
         "story_id": story_id,
         "seconds": round(float((r or {}).get("seconds") or 0.0), 2),
+        "usage": (r or {}).get("usage"), "cache": (r or {}).get("cache"),
     }
 
 

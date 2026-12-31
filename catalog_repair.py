@@ -300,6 +300,26 @@ def build_repair_prompt(item: Dict[str, Any], report: Dict[str, Any], context: D
     lines: List[str] = [
         "TASK: You are Zivo's MCQ repair agent. A learner or an automated completeness audit reported the catalog question below.",
         "Verify the report against the item and the supplied evidence, then choose one action: fix, dismiss or retire.",
+        "DECISION RULES:",
+        "- choose \"fix\" when the item is flawed in a way you can correct (wrong answer key, multiple correct options, wrong explanation, ambiguous stem, typo, missing correct option, a distractor that is also correct, or a stem or explanation that refers to a source, passage, book, extract or other unseen material).",
+        "- choose \"dismiss\" only when the current item is already correct and unambiguous and the report is mistaken. Never dismiss an item whose stem or explanation mentions a source, passage, book, extract or other material the learner cannot see.",
+        "- choose \"retire\" when the item cannot be repaired reliably, is outdated, off topic, inappropriate, or duplicates another item.",
+        "- Every fixed question must be complete and self-contained. The learner sees only the fixed stem, options and explanation and never sees the EVIDENCE passages. Put every fact, number, unit, statement, list pair, sequence, passage, table or data summary needed inside the fixed stem. Never write source, passage, text, book, reference book, chapter, article, extract, document or material references in the fixed stem, options or explanation.",
+        "- For \"fix\": return the COMPLETE corrected item in \"fixed\" with the same number of options (%d). Keep the existing options in the same order when possible and fix wrong text in place. Use exactly one clearly correct option and set answer to its zero-based index." % opt_count,
+        "- For \"fix\": explanation must state the supporting fact directly and explain why the correct option is right and why the other options are wrong, using option text or key terms, never \"Option A\" or \"Option B\" and never the source, passage or book.",
+        "- For \"fix\": source_quote must be an exact contiguous quote from an EVIDENCE passage that supports the corrected answer. If the evidence supports the existing quote and the tested fact did not change, you may return the current quote verbatim.",
+        "- Never use markup, code fences, smart quotes, em dashes, en dashes or all/none of the above options.",
+        "- confidence is a number from 0 to 1 showing how certain you are that your decision is correct.",
+        "- summary is one short sentence suitable for the admin audit log. reasoning explains the defect or why it is unfounded.",
+        "",
+        "Return strict JSON only, nothing outside the object:",
+        "{\"action\":\"fix|dismiss|retire\","
+        "\"issue\":\"wrong_answer|multiple_correct|explanation_error|ambiguous_stem|typo|outdated|duplicate|off_topic|inappropriate|no_issue|other\","
+        "\"confidence\":0.0,"
+        "\"reasoning\":\"why you decided this\","
+        "\"summary\":\"one line admin summary\","
+        "\"fixed\":{\"question\":\"complete corrected stem\",\"options\":[\"...\"],\"answer\":0,"
+        "\"explanation\":\"complete corrected explanation\",\"source_quote\":\"verbatim quote from evidence\"}}",
         "",
         "REPORT (untrusted learner input):",
         "reason_code: %s" % str(report.get("reason_code") or ""),
@@ -355,29 +375,6 @@ def build_repair_prompt(item: Dict[str, Any], report: Dict[str, Any], context: D
             ])
     else:
         lines.append("EVIDENCE: none available for this item. If you cannot verify a correction, retire it.")
-    lines.extend([
-        "",
-        "DECISION RULES:",
-        "- choose \"fix\" when the item is flawed in a way you can correct (wrong answer key, multiple correct options, wrong explanation, ambiguous stem, typo, missing correct option, a distractor that is also correct, or a stem or explanation that refers to a source, passage, book, extract or other unseen material).",
-        "- choose \"dismiss\" only when the current item is already correct and unambiguous and the report is mistaken. Never dismiss an item whose stem or explanation mentions a source, passage, book, extract or other material the learner cannot see.",
-        "- choose \"retire\" when the item cannot be repaired reliably, is outdated, off topic, inappropriate, or duplicates another item.",
-        "- Every fixed question must be complete and self-contained. The learner sees only the fixed stem, options and explanation and never sees the EVIDENCE passages. Put every fact, number, unit, statement, list pair, sequence, passage, table or data summary needed inside the fixed stem. Never write source, passage, text, book, reference book, chapter, article, extract, document or material references in the fixed stem, options or explanation.",
-        "- For \"fix\": return the COMPLETE corrected item in \"fixed\" with the same number of options (%d). Keep the existing options in the same order when possible and fix wrong text in place. Use exactly one clearly correct option and set answer to its zero-based index." % opt_count,
-        "- For \"fix\": explanation must state the supporting fact directly and explain why the correct option is right and why the other options are wrong, using option text or key terms, never \"Option A\" or \"Option B\" and never the source, passage or book.",
-        "- For \"fix\": source_quote must be an exact contiguous quote from an EVIDENCE passage that supports the corrected answer. If the evidence supports the existing quote and the tested fact did not change, you may return the current quote verbatim.",
-        "- Never use markup, code fences, smart quotes, em dashes, en dashes or all/none of the above options.",
-        "- confidence is a number from 0 to 1 showing how certain you are that your decision is correct.",
-        "- summary is one short sentence suitable for the admin audit log. reasoning explains the defect or why it is unfounded.",
-        "",
-        "Return strict JSON only, nothing outside the object:",
-        "{\"action\":\"fix|dismiss|retire\","
-        "\"issue\":\"wrong_answer|multiple_correct|explanation_error|ambiguous_stem|typo|outdated|duplicate|off_topic|inappropriate|no_issue|other\","
-        "\"confidence\":0.0,"
-        "\"reasoning\":\"why you decided this\","
-        "\"summary\":\"one line admin summary\","
-        "\"fixed\":{\"question\":\"complete corrected stem\",\"options\":[\"...\"],\"answer\":0,"
-        "\"explanation\":\"complete corrected explanation\",\"source_quote\":\"verbatim quote from evidence\"}}",
-    ])
     return "\n".join(lines)
 
 

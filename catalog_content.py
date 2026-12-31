@@ -350,9 +350,11 @@ def build_content_prompt(topic: Dict[str, Any], source_text: str, *,
     lines = [
         "TASK: Write the study content block for this topic before its MCQs. "
         "Return JSON only with title, summary, sections, key_terms and exam_points.",
+        "SECTION TARGET: 3 to 5 sections; 3 to 8 key_terms; 3 to 8 exam_points.",
+        "Write learner-facing content only. Never mention the evidence, source, passage, book, "
+        "chapter, notes or any external material. Use plain ASCII punctuation.",
         "TOPIC: " + _clean_text(topic.get("title") or topic.get("slug") or "", 200),
         "SCOPE: " + _clean_text(topic.get("scope_summary") or "", 400),
-        "SECTION TARGET: 3 to 5 sections; 3 to 8 key_terms; 3 to 8 exam_points.",
     ]
     clean_points = [_clean_text(p, 300) for p in (points or []) if _clean_text(p, 300)]
     if clean_points:
@@ -364,9 +366,6 @@ def build_content_prompt(topic: Dict[str, Any], source_text: str, *,
         "EVIDENCE:",
         str(source_text or "")[:MAX_SOURCE_CHARS],
         "END EVIDENCE",
-        "",
-        "Write learner-facing content only. Never mention the evidence, source, passage, book, "
-        "chapter, notes or any external material. Use plain ASCII punctuation.",
     ])
     return "\n".join(lines)
 

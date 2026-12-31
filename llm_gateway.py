@@ -42,6 +42,7 @@ from urllib.parse import urlsplit
 import requests
 
 import llm_keypool
+import llm_usage
 from llm_keypool import KeyPool, RETRYABLE_STATUSES
 
 LOG = logging.getLogger("zivo.llm_gateway")
@@ -151,13 +152,22 @@ class GatewayClient:
         self._session_instance: Any = None
         self._session_lock = threading.Lock()
         self._stats_lock = threading.Lock()
-        self._stats: Dict[str, int] = {
+        self._stats: Dict[str, Any] = {
             "requests": 0,
             "attempts": 0,
             "failovers": 0,
             "upstream_errors": 0,
             "no_key": 0,
             "rate_limited": 0,
+            "usage_responses": 0,
+            "prompt_tokens": 0,
+            "input_tokens": 0,
+            "cache_read_tokens": 0,
+            "cache_write_tokens": 0,
+            "output_tokens": 0,
+            "reasoning_tokens": 0,
+            "total_tokens": 0,
+            "cache_hit_rate": 0.0,
         }
 
     @staticmethod
@@ -181,7 +191,31 @@ class GatewayClient:
         with self._stats_lock:
             self._stats[name] = self._stats.get(name, 0) + amount
 
-    def stats(self) -> Dict[str, int]:
+    def record_usage(self, usage: Any) -> None:
+        """Accumulate cache read/write token counters from one upstream usage object."""
+        if not isinstance(usage, Mapping) or not usage:
+            return
+        try:
+            summary = llm_usage.normalize_usage(usage, implicit_cache=True)
+        except Exception:
+            return
+        prompt = (int(summary.get("input_tokens") or 0)
+                  + int(summary.get("cache_read_tokens") or 0)
+                  + int(summary.get("cache_write_tokens") or 0))
+        with self._stats_lock:
+            self._stats["usage_responses"] = int(self._stats.get("usage_responses") or 0) + 1
+            self._stats["prompt_tokens"] = int(self._stats.get("prompt_tokens") or 0) + prompt
+            self._stats["input_tokens"] = int(self._stats.get("input_tokens") or 0) + int(summary.get("input_tokens") or 0)
+            self._stats["cache_read_tokens"] = int(self._stats.get("cache_read_tokens") or 0) + int(summary.get("cache_read_tokens") or 0)
+            self._stats["cache_write_tokens"] = int(self._stats.get("cache_write_tokens") or 0) + int(summary.get("cache_write_tokens") or 0)
+            self._stats["output_tokens"] = int(self._stats.get("output_tokens") or 0) + int(summary.get("output_tokens") or 0)
+            self._stats["reasoning_tokens"] = int(self._stats.get("reasoning_tokens") or 0) + int(summary.get("reasoning_tokens") or 0)
+            self._stats["total_tokens"] = int(self._stats.get("total_tokens") or 0) + int(summary.get("total_tokens") or 0)
+            total_prompt = int(self._stats.get("prompt_tokens") or 0)
+            read = int(self._stats.get("cache_read_tokens") or 0)
+            self._stats["cache_hit_rate"] = round(100.0 * read / total_prompt, 1) if total_prompt else 0.0
+
+    def stats(self) -> Dict[str, Any]:
         with self._stats_lock:
             return dict(self._stats)
 
@@ -341,6 +375,88 @@ class GatewayClient:
         else:
             last_result.attempts = attempt
         return self._finish(last_result, attempt)
+
+
+class _UsageRelayScanner:
+    """Observe relayed response bytes and extract the final upstream usage object."""
+
+    def __init__(self, sse: bool, limit: int = 8 * 1024 * 1024) -> None:
+        self.sse = bool(sse)
+        self.limit = int(limit)
+        self.buf = bytearray()
+        self.last_usage: Optional[Dict[str, Any]] = None
+
+    @staticmethod
+    def _extract(obj: Any) -> Optional[Dict[str, Any]]:
+        if not isinstance(obj, dict):
+            return None
+        usage = obj.get("usage")
+        if isinstance(usage, dict) and usage:
+            return usage
+        response = obj.get("response")
+        if isinstance(response, dict):
+            nested = response.get("usage")
+            if isinstance(nested, dict) and nested:
+                return nested
+        usage = obj.get("usageMetadata")
+        if isinstance(usage, dict) and usage:
+            return usage
+        return None
+
+    def _scan_sse_line(self, line: bytes) -> None:
+        raw = line.strip()
+        if not raw.startswith(b"data:"):
+            return
+        payload = raw[5:].strip()
+        if not payload or payload == b"[DONE]":
+            return
+        if b'"usage"' not in payload and b'"usageMetadata"' not in payload:
+            return
+        compact = payload.replace(b" ", b"")
+        if (b'"usage":null' in compact and b'"usage":{' not in compact
+                and b'"usageMetadata"' not in compact and b'"response":{' not in compact):
+            return
+        try:
+            obj = json.loads(payload.decode("utf-8", "replace"))
+        except Exception:
+            return
+        usage = self._extract(obj)
+        if usage:
+            self.last_usage = usage
+
+    def feed(self, chunk: bytes) -> None:
+        if not chunk:
+            return
+        if self.sse:
+            self.buf.extend(chunk)
+            while True:
+                idx = self.buf.find(b"\n")
+                if idx < 0:
+                    break
+                line = bytes(self.buf[:idx])
+                del self.buf[: idx + 1]
+                self._scan_sse_line(line)
+            if len(self.buf) > self.limit:
+                self.buf.clear()
+        elif len(self.buf) < self.limit:
+            room = self.limit - len(self.buf)
+            self.buf.extend(chunk[:room])
+
+    def finish(self) -> Optional[Dict[str, Any]]:
+        if self.sse:
+            if self.buf.strip():
+                self._scan_sse_line(bytes(self.buf))
+            self.buf.clear()
+            return self.last_usage
+        raw = bytes(self.buf).strip()
+        self.buf.clear()
+        if not raw:
+            return None
+        try:
+            obj = json.loads(raw.decode("utf-8", "replace"))
+        except Exception:
+            return None
+        return self._extract(obj)
 
 
 class GatewayState:
@@ -506,10 +622,17 @@ class GatewayHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.close_connection = True
         stream = result.stream
+        ctype = ""
+        for name, value in result.headers.items():
+            if str(name).lower() == "content-type":
+                ctype = str(value or "")
+                break
+        scanner = _UsageRelayScanner("text/event-stream" in ctype.lower())
         try:
             for chunk in stream.iter_content(chunk_size=_STREAM_CHUNK):
                 if not chunk:
                     continue
+                scanner.feed(chunk)
                 self.wfile.write(chunk)
                 self.wfile.flush()
         except (BrokenPipeError, ConnectionResetError):
@@ -523,6 +646,9 @@ class GatewayHandler(BaseHTTPRequestHandler):
                     close()
                 except Exception:
                     pass
+            usage = scanner.finish()
+            if usage:
+                self.state.client.record_usage(usage)
 
     def _relay_buffered(self, result: ProxyResult) -> None:
         self.send_response(result.status)

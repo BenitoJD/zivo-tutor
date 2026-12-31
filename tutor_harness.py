@@ -22,6 +22,7 @@ Diagrams then run through Pi's diagram illustrator harness, also via Pi only.
 from __future__ import annotations
 
 import hashlib
+import importlib
 import json
 import os
 import re
@@ -777,21 +778,21 @@ def pi_tutor_available() -> bool:
 
 def pi_writing_available() -> bool:
     try:
-        return bool(PI_BIN.exists() and WRITING_SYSTEM_FILE.exists() and _api_key())
+        return bool(PI_BIN.exists() and _sync_static_prompt(WRITING_SYSTEM_FILE, "writing_coach", "WRITING_SYSTEM") and _api_key())
     except Exception:
         return False
 
 
 def pi_hint_available() -> bool:
     try:
-        return bool(PI_BIN.exists() and HINT_SYSTEM_FILE.exists() and _api_key())
+        return bool(PI_BIN.exists() and _sync_static_prompt(HINT_SYSTEM_FILE, "remediation", "HINT_SYSTEM") and _api_key())
     except Exception:
         return False
 
 
 def pi_quiz_pack_available() -> bool:
     try:
-        return bool(PI_BIN.exists() and QUIZ_PACK_SYSTEM_FILE.exists() and _api_key())
+        return bool(PI_BIN.exists() and _sync_static_prompt(QUIZ_PACK_SYSTEM_FILE, "quiz_packs", "QUIZ_PACK_SYSTEM") and _api_key())
     except Exception:
         return False
 
@@ -828,6 +829,21 @@ def _ensure_prompt_file(path: Path, text: str) -> bool:
                 pass
             raise
     return True
+
+
+def _sync_static_prompt(path: Path, module_name: str, attr: str) -> bool:
+    """Keep a runtime system-prompt file byte-identical to the code's static prompt.
+
+    Every worker role shares one prompt cache identity per role, so syncing the
+    prompt file before each isolated turn prevents stale files on the shared
+    work volume from fragmenting cache prefixes across deploys and workers.
+    """
+    try:
+        mod = importlib.import_module(module_name)
+        text = str(getattr(mod, attr, "") or "")
+        return _ensure_prompt_file(path, text)
+    except Exception:
+        return False
 
 
 def _ensure_mcq_repair_system_file() -> bool:
@@ -896,23 +912,14 @@ def pi_catalog_content_available() -> bool:
 
 def pi_reading_available() -> bool:
     try:
-        return bool(PI_BIN.exists() and READING_SYSTEM_FILE.exists() and _api_key())
+        return bool(PI_BIN.exists() and _sync_static_prompt(READING_SYSTEM_FILE, "reading_coach", "READING_SYSTEM") and _api_key())
     except Exception:
         return False
 
 
 def _ensure_recall_system_file() -> bool:
-    """Write the static recall-grader prompt if the runtime work file is missing."""
-    try:
-        if RECALL_SYSTEM_FILE.exists() and RECALL_SYSTEM_FILE.stat().st_size > 0:
-            return True
-        RECALL_SYSTEM_FILE.parent.mkdir(parents=True, exist_ok=True)
-        tmp = RECALL_SYSTEM_FILE.with_suffix(".md.tmp")
-        tmp.write_text(RECALL_SYSTEM, encoding="utf-8")
-        tmp.replace(RECALL_SYSTEM_FILE)
-        return True
-    except Exception:
-        return False
+    """Write the current static recall-grader prompt to the runtime work file."""
+    return _ensure_prompt_file(RECALL_SYSTEM_FILE, RECALL_SYSTEM)
 
 
 def pi_recall_available() -> bool:
@@ -924,14 +931,14 @@ def pi_recall_available() -> bool:
 
 def pi_selection_available() -> bool:
     try:
-        return bool(PI_BIN.exists() and SELECTION_SYSTEM_FILE.exists() and _api_key())
+        return bool(PI_BIN.exists() and _sync_static_prompt(SELECTION_SYSTEM_FILE, "selection_actions", "SYSTEM") and _api_key())
     except Exception:
         return False
 
 
 def pi_learning_coach_available() -> bool:
     try:
-        return bool(PI_BIN.exists() and LEARNING_COACH_SYSTEM_FILE.exists() and _api_key())
+        return bool(PI_BIN.exists() and _sync_static_prompt(LEARNING_COACH_SYSTEM_FILE, "chat_learning", "LEARNING_COACH_SYSTEM") and _api_key())
     except Exception:
         return False
 
@@ -954,24 +961,8 @@ def pi_mcq_coach_available() -> bool:
 
 
 def _ensure_study_system_file() -> bool:
-    """Lazily write study_chat.SYSTEM to the runtime prompt file when it is missing."""
-    try:
-        if STUDY_SYSTEM_FILE.exists() and STUDY_SYSTEM_FILE.stat().st_size > 0:
-            return True
-        import study_chat as _study_chat
-        text = str(getattr(_study_chat, "SYSTEM", "") or "")
-        if len(text.strip()) < 40:
-            return False
-        with _SYSTEM_LOCK:
-            if STUDY_SYSTEM_FILE.exists() and STUDY_SYSTEM_FILE.stat().st_size > 0:
-                return True
-            STUDY_SYSTEM_FILE.parent.mkdir(parents=True, exist_ok=True)
-            tmp = STUDY_SYSTEM_FILE.with_suffix(".md.tmp")
-            tmp.write_text(text, encoding="utf-8")
-            tmp.replace(STUDY_SYSTEM_FILE)
-        return True
-    except Exception:
-        return False
+    """Write the current study_chat.SYSTEM policy to the runtime prompt file."""
+    return _sync_static_prompt(STUDY_SYSTEM_FILE, "study_chat", "SYSTEM")
 
 
 def pi_study_available() -> bool:
@@ -983,42 +974,44 @@ def pi_study_available() -> bool:
 
 def pi_blog_available() -> bool:
     try:
-        return bool(PI_BIN.exists() and BLOG_SYSTEM_FILE.exists() and _api_key())
+        source = HARNESS / "prompts" / "blog_system.md"
+        text = source.read_text(encoding="utf-8") if source.is_file() else ""
+        return bool(PI_BIN.exists() and _ensure_prompt_file(BLOG_SYSTEM_FILE, text) and _api_key())
     except Exception:
         return False
 
 
 def pi_notes_available() -> bool:
     try:
-        return bool(PI_BIN.exists() and NOTES_SYSTEM_FILE.exists() and _api_key())
+        return bool(PI_BIN.exists() and _sync_static_prompt(NOTES_SYSTEM_FILE, "notes_studio", "SYSTEM") and _api_key())
     except Exception:
         return False
 
 
 def pi_mnemonic_available() -> bool:
     try:
-        return bool(PI_BIN.exists() and MNEMONIC_SYSTEM_FILE.exists() and _api_key())
+        return bool(PI_BIN.exists() and _sync_static_prompt(MNEMONIC_SYSTEM_FILE, "number_memory", "SYSTEM") and _api_key())
     except Exception:
         return False
 
 
 def pi_diagrams_available() -> bool:
     try:
-        return bool(PI_BIN.exists() and DIAGRAMS_SYSTEM_FILE.exists() and _api_key())
+        return bool(PI_BIN.exists() and _sync_static_prompt(DIAGRAMS_SYSTEM_FILE, "diagrams_studio", "SYSTEM") and _api_key())
     except Exception:
         return False
 
 
 def pi_audiobook_available() -> bool:
     try:
-        return bool(PI_BIN.exists() and AUDIOBOOK_SYSTEM_FILE.exists() and _api_key())
+        return bool(PI_BIN.exists() and _sync_static_prompt(AUDIOBOOK_SYSTEM_FILE, "audiobooks", "SYSTEM") and _api_key())
     except Exception:
         return False
 
 
 def pi_audiobook_cleanup_available() -> bool:
     try:
-        return bool(PI_BIN.exists() and AUDIOBOOK_CLEANUP_SYSTEM_FILE.exists() and _api_key())
+        return bool(PI_BIN.exists() and _sync_static_prompt(AUDIOBOOK_CLEANUP_SYSTEM_FILE, "audiobooks", "CLEANUP_SYSTEM") and _api_key())
     except Exception:
         return False
 

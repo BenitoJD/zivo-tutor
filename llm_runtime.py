@@ -18,6 +18,8 @@ from typing import Any, Dict, List, Optional, Protocol, Sequence, Tuple
 
 import requests
 
+import llm_usage
+
 
 @dataclass(frozen=True)
 class ModelSpec:
@@ -54,6 +56,7 @@ class RuntimeResult:
     model: str
     latency_ms: int
     usage: Dict[str, Any] = field(default_factory=dict)
+    cache: Dict[str, Any] = field(default_factory=dict)
     structured_json: Optional[Dict[str, Any]] = None
     stop_reason: str = "stop"
     fallback_used: bool = False
@@ -281,6 +284,12 @@ class DirectHttpAdapter:
         msg = first.get("message") if isinstance(first.get("message"), dict) else {}
         text = str(msg.get("content") or "")
         usage = data.get("usage") if isinstance(data.get("usage"), dict) else {}
+        cache = llm_usage.normalize_usage(usage, implicit_cache=True) if usage else dict(llm_usage.normalize_usage({}))
+        try:
+            import diagram_harness
+            diagram_harness.record_pi_summary(cache, elapsed_ms / 1000.0, role=request.role or "direct")
+        except Exception:
+            pass
         parsed = _parse_json_object(text) if request.json_mode else None
         return RuntimeResult(
             text=text,
@@ -288,6 +297,7 @@ class DirectHttpAdapter:
             model=spec.model,
             latency_ms=elapsed_ms,
             usage=dict(usage),
+            cache=cache,
             structured_json=parsed,
             stop_reason=str(first.get("finish_reason") or "stop"),
         )
@@ -317,12 +327,20 @@ class PiCliAdapter:
             kwargs["cancel_event"] = request.cancel_event
         res = tutor_harness.run_learning_coach(request.prompt, **kwargs)
         elapsed_ms = int(round((time.monotonic() - started) * 1000.0))
+        cache: Dict[str, Any] = {}
         if isinstance(res, dict):
             text = str(res.get("text") or res.get("reply") or "")
             usage = res.get("usage") if isinstance(res.get("usage"), dict) else {}
+            summary = res.get("cache")
+            if isinstance(summary, dict) and summary:
+                cache = llm_usage.normalize_usage(summary, implicit_cache=False)
+            elif usage:
+                cache = llm_usage.normalize_usage(usage, implicit_cache=True)
         else:
             text = str(res or "")
             usage = {}
+        if not cache:
+            cache = dict(llm_usage.normalize_usage({}))
         parsed = _parse_json_object(text) if request.json_mode else None
         return RuntimeResult(
             text=text,
@@ -330,6 +348,7 @@ class PiCliAdapter:
             model=spec.model or "deepseek-v4.1-flash-eco-1214",
             latency_ms=elapsed_ms,
             usage=dict(usage),
+            cache=cache,
             structured_json=parsed,
         )
 
@@ -446,6 +465,10 @@ def run_json_role(
     out["_verifier"] = "%s:%s" % (res.provider, res.model)
     out["_latency_ms"] = res.latency_ms
     out["_fallback_used"] = res.fallback_used
+    if res.usage:
+        out["_usage"] = dict(res.usage)
+    if res.cache:
+        out["_cache"] = dict(res.cache)
     return out
 
 

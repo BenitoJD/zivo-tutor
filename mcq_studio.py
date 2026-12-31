@@ -471,19 +471,14 @@ def build_chunk_prompt(chunk: Dict[str, Any], profile: Dict[str, Any], target: i
         task_line = "TASK: Write up to %d exam-style objective questions from the source chunk below." % target
         coverage_line = ("COVERAGE: Pick distinct facts, examples or reasoning lines from this chunk for each item. "
                          "Do not test the same fact twice or reword an earlier item.")
+    # Cache-friendly order: every byte that repeats across chunks for the same
+    # exam profile stays in the leading prefix, and only the per-chunk payload
+    # rides at the tail so AMR Link's prefix cache reads the full contract.
     lines = [
-        task_line,
         "EXAM PROFILE: %s (%s)" % (profile_label, profile.get("id")),
         "OPTION COUNT: exactly %d options per item; answer is a zero-based option index 0 to %d." % (opt_count, opt_count - 1),
         "GROUNDING MODE: %s (questions must be answerable from the supplied chunk only)." % grounding,
         "EXPLANATION LENGTH: about %d to %d words." % (int(expl.get("min") or 30), int(expl.get("max") or 120)),
-        "TARGET FORMATS: " + json.dumps(target_formats, ensure_ascii=False),
-        "EXACT FORMAT QUOTA: " + (format_quota or "none") + ". Do not exceed or change these counts.",
-        "TARGET COGNITIVE LEVELS: " + json.dumps(target_cognitive, ensure_ascii=False),
-        "EXACT COGNITIVE QUOTA: " + (cog_quota or "none") + ".",
-        "TARGET DIFFICULTY: " + json.dumps(target_difficulty, ensure_ascii=False),
-        "EXACT DIFFICULTY QUOTA: " + (diff_quota or "none") + ".",
-        "SOURCE LOCATOR: " + loc_s,
         "EXAM AUTHENTICITY: Write to the command words, stem structure and option style of real %s papers. "
         "Keep direct items crisp and use statement, list, assertion, case, numerical or data structures "
         "only for the assigned formats. Every item must have one clearly best answer." % profile_label,
@@ -495,12 +490,33 @@ def build_chunk_prompt(chunk: Dict[str, Any], profile: Dict[str, Any], target: i
         "given above, the table above or the passage only when that exact payload is printed in the "
         "same stem. Explanations must teach the fact directly and never say the source says, the "
         "passage states or supported by the source passage.",
-        coverage_line,
         "UNIQUENESS: Every item must be unique in tested fact or angle. Do not reword any earlier "
         "question, reuse its option set, or repeat one fact with the same question format and "
         "intent. A second item on the same source fact is valid only with a clearly different "
         "format or a different operation such as cause, function, sequence, comparison or calculation.",
+        "Use the RESULT schema exactly: concepts plus items; source_quote must be copied verbatim from the source.",
+        "Return fewer items if the chunk cannot support the target. Never invent facts or swap in a format that is not targeted.",
+        "Return JSON only and nothing outside the JSON object.",
     ]
+    if directives:
+        lines.append("EXAM DIRECTIVES:")
+        lines.extend("- " + str(d) for d in directives)
+    if any(fid in FORMAT_GUIDANCE for fid in target_formats):
+        lines.append("FORMAT NOTES:")
+        for fid in target_formats:
+            if fid in FORMAT_GUIDANCE:
+                lines.append("- %s: %s" % (fid, FORMAT_GUIDANCE[fid]))
+    lines.extend([
+        task_line,
+        "TARGET FORMATS: " + json.dumps(target_formats, ensure_ascii=False),
+        "EXACT FORMAT QUOTA: " + (format_quota or "none") + ". Do not exceed or change these counts.",
+        "TARGET COGNITIVE LEVELS: " + json.dumps(target_cognitive, ensure_ascii=False),
+        "EXACT COGNITIVE QUOTA: " + (cog_quota or "none") + ".",
+        "TARGET DIFFICULTY: " + json.dumps(target_difficulty, ensure_ascii=False),
+        "EXACT DIFFICULTY QUOTA: " + (diff_quota or "none") + ".",
+        "SOURCE LOCATOR: " + loc_s,
+        coverage_line,
+    ])
     if coverage:
         lines.append("COVERAGE POINTS (one item per point; the point text is an internal note, turn its fact into a complete question and never expose it as an external reference; match the assigned format, or use single_best if the source cannot support it):")
         for idx, point in enumerate(coverage[:target], 1):
@@ -535,11 +551,6 @@ def build_chunk_prompt(chunk: Dict[str, Any], profile: Dict[str, Any], target: i
         points = [str(p).strip() for p in (topic_content.get("exam_points") or []) if str(p).strip()]
         if points:
             lines.append("LESSON EXAM POINTS: " + " | ".join(p[:240] for p in points[:6]))
-    if any(fid in FORMAT_GUIDANCE for fid in target_formats):
-        lines.append("FORMAT NOTES:")
-        for fid in target_formats:
-            if fid in FORMAT_GUIDANCE:
-                lines.append("- %s: %s" % (fid, FORMAT_GUIDANCE[fid]))
     avoid_clean: List[str] = []
     for raw_stem in avoid_stems or ():
         stem = re.sub(r"\s+", " ", str(raw_stem or "")).strip()[:180]
@@ -552,13 +563,7 @@ def build_chunk_prompt(chunk: Dict[str, Any], profile: Dict[str, Any], target: i
     if total_parts > 1:
         lines.append("This is part %d of %d for this chunk. Choose distinct testable points from other parts; "
                      "avoid repeating concepts already covered by earlier parts." % (part, total_parts))
-    if directives:
-        lines.append("EXAM DIRECTIVES:")
-        lines.extend("- " + str(d) for d in directives)
     lines.extend([
-        "Use the RESULT schema exactly: concepts plus items; source_quote must be copied verbatim from the source.",
-        "Return fewer items if the chunk cannot support the target. Never invent facts or swap in a format that is not targeted.",
-        "Return JSON only and nothing outside the JSON object.",
         "",
         "<SOURCE chunk_id=\"%s\" nonce=\"%s\">" % (chunk.get("chunk_id") or "", nonce),
         str(chunk.get("text") or ""),
@@ -1105,6 +1110,11 @@ def build_review_prompt(items: Sequence[Dict[str, Any]], chunk: Dict[str, Any],
         "TASK: Review every candidate objective question below against the expert rubric.",
         "EXAM PROFILE: %s (%s)" % (profile.get("label") or profile.get("id") or "exam", profile.get("id")),
         "Return one review object per candidate index, in order, and return JSON only.",
+        "RUBRIC: complete and self-contained without the SOURCE; no source, passage, book or "
+        "material references; stem never reveals the answer; exactly one clear answer; plausible "
+        "parallel distractors; correct answer grounded in SOURCE; complete format payload; teaching "
+        "explanation without option letters, numbers or source citations. Score 90 or above only "
+        "when a subject expert would accept the item without edits.",
         "CANDIDATES:",
     ]
     for idx, item in enumerate(items or []):
@@ -1120,12 +1130,6 @@ def build_review_prompt(items: Sequence[Dict[str, Any]], chunk: Dict[str, Any],
         }
         lines.append(json.dumps(payload, ensure_ascii=False))
     lines.extend([
-        "",
-        "RUBRIC: complete and self-contained without the SOURCE; no source, passage, book or "
-        "material references; stem never reveals the answer; exactly one clear answer; plausible "
-        "parallel distractors; correct answer grounded in SOURCE; complete format payload; teaching "
-        "explanation without option letters, numbers or source citations. Score 90 or above only "
-        "when a subject expert would accept the item without edits.",
         "",
         "<SOURCE chunk_id=\"%s\">" % str(chunk.get("chunk_id") or ""),
         str(chunk.get("text") or ""),

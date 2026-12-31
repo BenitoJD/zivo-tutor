@@ -1112,9 +1112,24 @@ def build_plan_prompt(idea: Dict[str, Any], research: Dict[str, Any], existing_t
     for cand in remaining_ideas[:24]:
         idea_lines.append("- [%s] %s: %s" % (cand["category"], cand["title"], cand["angle"]))
     cats = "\n".join("- %s: %s" % (c["slug"], c["name"]) for c in blog_site.CATEGORIES)
-    return """Today is %s. Plan ONE new Zivo Blog guide for learners, teachers, tutors and self-directed students who want to learn faster, study more efficiently, remember more or understand education technology.
+    static = """Plan ONE new Zivo Blog guide for learners, teachers, tutors and self-directed students who want to learn faster, study more efficiently, remember more or understand education technology.
 
 The guide can be about learning science, study methods, exam preparation, AI tutors, classroom and education technology, online learning, learning apps or Zivo workflows. Keep it practical, useful and grounded in the signals or the idea below.
+
+Pick a specific, search-friendly angle with practical value. Keep it grounded in the signs above; do not force a trend if the signals are generic. The article will cite only source URLs supplied later from this research, so choose a topic the research can support.
+
+Return strict JSON only in this shape:
+{
+  "topic": "short working title",
+  "angle": "the specific promise and scope of the article",
+  "why_now": "one sentence on why this helps learners now, grounded in the signals",
+  "category": "one category slug from the list",
+  "keywords": ["4 to 8 natural search phrases"],
+  "queries": ["1 to 3 follow-up research queries"],
+  "source_urls": ["up to 4 URLs copied exactly from the research signals above"]
+}
+
+Today is %s.
 
 RESEARCH SIGNALS COLLECTED FROM THE LIVE WEB:
 %s
@@ -1131,24 +1146,12 @@ EXISTING POSTS (do NOT duplicate or closely repeat these titles or angles):
 %s
 
 BLOG CATEGORIES (choose one slug exactly):
-%s
-
-Pick a specific, search-friendly angle with practical value. Keep it grounded in the signs above; do not force a trend if the signals are generic. The article will cite only source URLs supplied later from this research, so choose a topic the research can support.
-
-Return strict JSON only in this shape:
-{
-  "topic": "short working title",
-  "angle": "the specific promise and scope of the article",
-  "why_now": "one sentence on why this helps learners now, grounded in the signals",
-  "category": "one category slug from the list",
-  "keywords": ["4 to 8 natural search phrases"],
-  "queries": ["1 to 3 follow-up research queries"],
-  "source_urls": ["up to 4 URLs copied exactly from the research signals above"]
-}""" % (
+%s""" % (
         today, "\n".join(signal_lines) or "(no signals)", idea["category"], idea["title"], idea["angle"],
         "\n".join(idea_lines) or "- (backlog exhausted; choose an evergreen learning topic)",
         existing, cats,
     )
+    return static
 
 
 def build_article_prompt(plan: Dict[str, Any], research: Dict[str, Any], existing_titles: List[str],
@@ -1168,31 +1171,9 @@ def build_article_prompt(plan: Dict[str, Any], research: Dict[str, Any], existin
     existing = "\n".join("- " + t for t in existing_titles[:60]) or "- (none)"
     slug_lines = "\n".join("- " + s for s in existing_slugs[:60]) or "- (none)"
     cats = "\n".join("- %s: %s" % (c["slug"], c["name"]) for c in blog_site.CATEGORIES)
-    return """Today is %s. Write the complete Zivo Blog guide now.
+    static = """Write the complete Zivo Blog guide now.
 
 The guide is for Zivo Blog and can cover learning science, study methods, exam preparation, AI tutors, classroom and education technology, online learning, learning apps or Zivo workflows. Write for students, teachers, tutors and self-directed learners who want practical help, not hype.
-
-SELECTED TOPIC PLAN:
-Topic: %s
-Angle: %s
-Why now: %s
-Category: %s
-Keywords: %s
-
-APPROVED SOURCES (the ONLY URLs you may cite; copy from this list):
-%s
-
-RESEARCH BRIEF (ground every factual claim in these excerpts; if a detail is not supported, leave it out or keep it general):
-%s
-
-EXISTING POSTS (do not repeat these titles or slugs):
-%s
-
-EXISTING SLUGS (choose a new kebab-case slug):
-%s
-
-BLOG CATEGORIES (pick one slug from this list; prefer the plan category):
-%s
 
 WRITING RULES:
 - Plain, warm, specific writing for a motivated learner. Start with a concrete study scene or problem, not a dictionary definition and not "in today's world".
@@ -1242,10 +1223,35 @@ Return strict JSON only in this shape:
   "cta": {"heading": "...", "body": "...", "button_label": "...", "prompt": "..."},
   "blocks": [ ... ordered blocks ... ],
   "source_urls": ["..."]
-}""" % (
+}
+
+Today is %s.
+
+SELECTED TOPIC PLAN:
+Topic: %s
+Angle: %s
+Why now: %s
+Category: %s
+Keywords: %s
+
+APPROVED SOURCES (the ONLY URLs you may cite; copy from this list):
+%s
+
+RESEARCH BRIEF (ground every factual claim in these excerpts; if a detail is not supported, leave it out or keep it general):
+%s
+
+EXISTING POSTS (do not repeat these titles or slugs):
+%s
+
+EXISTING SLUGS (choose a new kebab-case slug):
+%s
+
+BLOG CATEGORIES (pick one slug from this list; prefer the plan category):
+%s""" % (
         today, plan["topic"], plan["angle"], plan.get("why_now") or "", plan["category"],
         ", ".join(plan.get("keywords") or []), source_lines, evidence, existing, slug_lines, cats,
     )
+    return static
 
 
 def _repair_suffix(errors: List[str]) -> str:

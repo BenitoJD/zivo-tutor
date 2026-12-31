@@ -10,6 +10,7 @@ import os
 import re
 from typing import Any, Dict, Optional
 
+import llm_usage
 import tutor_harness
 
 HANDLER_KIND = "mcq_generate"
@@ -49,32 +50,10 @@ def _usage_summary(raw: Any) -> Dict[str, Any]:
            "cache_write_tokens": 0, "reasoning_tokens": 0, "total_tokens": 0,
            "cost_usd": 0.0}
     if isinstance(raw, dict):
-        try:
-            fn = getattr(tutor_harness, "summarize_pi_usage", None)
-            s = fn(raw) if callable(fn) else None
-            if isinstance(s, dict):
-                for k in out:
-                    if k in s:
-                        out[k] = s[k]
-                return out
-        except Exception:
-            pass
-        inp = int(raw.get("input") or raw.get("input_tokens") or 0)
-        out_t = int(raw.get("output") or raw.get("output_tokens") or 0)
-        cr = int(raw.get("cacheRead") or raw.get("cache_read_tokens") or 0)
-        cw = int(raw.get("cacheWrite") or raw.get("cache_write_tokens") or 0)
-        rea = int(raw.get("reasoning") or raw.get("reasoning_tokens") or 0)
-        cost = raw.get("cost")
-        cost_v = 0.0
-        if isinstance(cost, dict):
-            try:
-                cost_v = float(cost.get("total") or 0.0)
-            except (TypeError, ValueError):
-                cost_v = 0.0
-        out.update({"input_tokens": inp, "output_tokens": out_t, "cache_read_tokens": cr,
-                    "cache_write_tokens": cw, "reasoning_tokens": rea,
-                    "total_tokens": int(raw.get("totalTokens") or inp + out_t + cr + cw + rea),
-                    "cost_usd": round(cost_v, 8)})
+        s = llm_usage.normalize_usage(raw, implicit_cache=True)
+        for k in out:
+            if k in s:
+                out[k] = s[k]
     return out
 
 
