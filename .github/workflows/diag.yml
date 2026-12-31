@@ -37,32 +37,32 @@ jobs:
           grep -E '^ZIVO_CATALOG_(QUALITY|REVIEW)' .env || true
           echo "--- quality diag"
           docker exec zivo-app /app/.venv/bin/python - <<'PY'
-import json
-import catalog_quality as q, catalog_supply, history_db, mcq_standalone as ms
-conn=history_db._raw_connect("public")
-rows=q._coarse_candidates(conn)
-only_expl=[]; stem_bad=0; both=0; clean=0
-for r in rows:
-    a=q.audit_item(r)
-    if not q._has_issue(a): clean+=1; continue
-    if a.get("stem") or a.get("options"):
-        if a.get("explanation"): both+=1
-        else: stem_bad+=1
-    else:
-        only_expl.append((r,a))
-print("rows",len(rows),"clean",clean,"stem_bad",stem_bad,"both",both,"expl_only",len(only_expl))
-for r,a in only_expl[:3]:
-    fmt=str(r.get("format") or "single_best")
-    exp=r.get("explanation")
-    core=str(exp.get("core") or "") if isinstance(exp,dict) else str(exp or "")
-    clean_core=ms.strip_source_attribution(core)
-    rebuilt=catalog_supply._explanation_for_catalog(clean_core, [str(o) for o in (r.get("options") or [])], int(r.get("answer_idx") or 0))
-    print("ITEM",r["id"],"audit",a,"core_clean_issue",ms.standalone_issue(clean_core,role="explanation",format_id=fmt),"len",len(clean_core),"rebuilt_issues",q._explanation_issues(rebuilt,fmt))
-    print("CORE",core[:200])
-    print("CLEAN",clean_core[:200])
-    print("NEW",rebuilt)
-conn.close()
-PY
+          import json
+          import catalog_quality as q, catalog_supply, history_db, mcq_standalone as ms
+          conn=history_db._raw_connect("public")
+          rows=q._coarse_candidates(conn)
+          only_expl=[]; stem_bad=0; both=0; clean=0
+          for r in rows:
+              a=q.audit_item(r)
+              if not q._has_issue(a): clean+=1; continue
+              if a.get("stem") or a.get("options"):
+                  if a.get("explanation"): both+=1
+                  else: stem_bad+=1
+              else:
+                  only_expl.append((r,a))
+          print("rows",len(rows),"clean",clean,"stem_bad",stem_bad,"both",both,"expl_only",len(only_expl))
+          for r,a in only_expl[:3]:
+              fmt=str(r.get("format") or "single_best")
+              exp=r.get("explanation")
+              core=str(exp.get("core") or "") if isinstance(exp,dict) else str(exp or "")
+              clean_core=ms.strip_source_attribution(core)
+              rebuilt=catalog_supply._explanation_for_catalog(clean_core, [str(o) for o in (r.get("options") or [])], int(r.get("answer_idx") or 0))
+              print("ITEM",r["id"],"audit",a,"core_clean_issue",ms.standalone_issue(clean_core,role="explanation",format_id=fmt),"len",len(clean_core),"rebuilt_issues",q._explanation_issues(rebuilt,fmt))
+              print("CORE",core[:200])
+              print("CLEAN",clean_core[:200])
+              print("NEW",rebuilt)
+          conn.close()
+          PY
           echo "--- heartbeat"
           docker exec zivo-app /app/.venv/bin/python -c 'import json, history_db; conn=history_db._raw_connect("public"); r=conn.execute("SELECT detail FROM catalog.pipeline_heartbeats WHERE pipeline=%s", ("catalog.ops_tick",)).fetchone(); print(json.dumps(r["detail"]))'
           REMOTE
