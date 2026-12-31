@@ -2,6 +2,7 @@
 """Unit and integration tests for the LLM key-failover gateway."""
 import json
 import os
+import stat
 import tempfile
 import threading
 import time
@@ -538,6 +539,14 @@ class GatewayWiringTests(unittest.TestCase):
                 (base / "auth.json").write_text("{}", encoding="utf-8")
                 target = llm_models.pi_agent_dir(base)
                 self.assertNotEqual(target, base)
+                # The cache directory is scoped to the current uid so a
+                # root-run check can never leave a 0700 directory that blocks
+                # the unprivileged worker and makes Pi fall back to the direct
+                # provider URL.
+                self.assertEqual(target.name.split("-")[:4],
+                                 ["zivo", "pi", "agent", str(os.getuid())])
+                self.assertEqual(stat.S_IMODE(target.stat().st_mode), 0o755)
+                self.assertEqual(stat.S_IMODE((target / "models.json").stat().st_mode), 0o644)
                 rewritten = json.loads((target / "models.json").read_text(encoding="utf-8"))
                 self.assertEqual(rewritten["providers"]["amr-link"]["baseUrl"], "http://llm-gateway:8788/v1")
                 self.assertEqual(rewritten["providers"]["amr-link"]["apiKey"], "$AMR_LINK_API_KEY")
@@ -552,6 +561,31 @@ class GatewayWiringTests(unittest.TestCase):
             spec = llm_runtime.ModelSpec(provider="amr-link", model="deepseek-v4.1-flash-eco-1214")
             self.assertEqual(llm_runtime._resolve_base_url(spec), "http://llm-gateway:8788/v1")
             self.assertEqual(llm_runtime._resolve_api_key(spec), "gateway-token")
+        llm_models.invalidate()
+
+    def test_pi_agent_dir_cache_is_isolated_per_uid(self):
+        env = {
+            "ZIVO_LLM_GATEWAY_URL": "http://llm-gateway:8788/v1",
+            "AMR_LINK_API_KEY": "upstream-secret",
+        }
+        with mock.patch.dict(os.environ, env, clear=False):
+            for k in ("ZIVO_LLM_GATEWAY_TOKEN", "AMR_API_KEY", "ZIVO_AMR_API_KEY", "AMR_LINK_API_KEYS"):
+                os.environ.pop(k, None)
+            llm_models.invalidate()
+            with tempfile.TemporaryDirectory() as td:
+                base = Path(td) / "agent"
+                base.mkdir()
+                (base / "models.json").write_text(
+                    (ROOT / "harness" / "agent" / "models.json").read_text(encoding="utf-8"),
+                    encoding="utf-8",
+                )
+                with mock.patch.object(llm_models.os, "getuid", return_value=4242):
+                    root_target = llm_models.pi_agent_dir(base)
+                worker_target = llm_models.pi_agent_dir(base)
+                self.assertNotEqual(root_target, worker_target)
+                self.assertIn("-4242-", root_target.name)
+                self.assertIn("-%d-" % os.getuid(), worker_target.name)
+                self.assertTrue((worker_target / "models.json").is_file())
         llm_models.invalidate()
 
     def test_gateway_without_token_uses_placeholder_and_direct_mode_unchanged(self):

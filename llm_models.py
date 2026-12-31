@@ -314,7 +314,11 @@ def pi_agent_dir(base_dir: Any = None) -> Path:
         st = models_src.stat()
         basis = "%s|%s|%d|%d|%s" % (str(base), str(models_src.resolve()), st.st_mtime_ns, st.st_size, gw)
         key = hashlib.sha256(basis.encode("utf-8")).hexdigest()[:16]
-        target = Path(tempfile.gettempdir()) / ("zivo-pi-agent-" + key)
+        # Containers can be inspected by a different uid (for example a root
+        # deploy verification step) before the unprivileged worker starts. Give
+        # every uid its own cache directory with world-readable files so one
+        # user's cache never makes the real worker fall back to the direct URL.
+        target = Path(tempfile.gettempdir()) / ("zivo-pi-agent-%d-%s" % (os.getuid(), key))
         if (target / "models.json").is_file():
             return target
         with _PI_AGENT_LOCK:
@@ -334,6 +338,12 @@ def pi_agent_dir(base_dir: Any = None) -> Path:
                         continue
                     shutil.copy2(item, staging / item.name)
                 (staging / "models.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+                try:
+                    os.chmod(staging, 0o755)
+                    for copy in staging.iterdir():
+                        os.chmod(copy, 0o644)
+                except OSError:
+                    pass
                 try:
                     os.rename(staging, target)
                 except OSError:
