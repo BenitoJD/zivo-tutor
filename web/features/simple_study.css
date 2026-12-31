@@ -20,7 +20,6 @@
 .topbar #dictationBtn,
 .topbar #writingBtn,
 .topbar #jobsBtn,
-.topbar #themeBtn,
 .topbar #newChat,
 .topbar #status,
 .topbar #voiceToggleBtn,
@@ -3147,6 +3146,76 @@ html[data-theme="dark"] .chat-error-retry { background: #f2f5fa; color: #10131a;
 .zs-more-tools[open] > summary { border-bottom: 1px solid var(--line, #e4e7ec); }
 .zs-more-tools > *:not(summary) { padding: 12px; }
 .nm-tab-sub { display: none !important; }
+
+/* Appearance control: Light/Dark/Auto stays visible on every workspace page. */
+.topbar #themeBtn.theme-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  width: auto !important;
+  min-width: 34px !important;
+  height: 34px !important;
+  flex: 0 0 auto !important;
+  padding: 0 11px 0 9px !important;
+  border: 1px solid var(--line, #e4e7ec) !important;
+  border-radius: 999px !important;
+  background: var(--surface, #ffffff) !important;
+  color: var(--ink, #172317) !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+}
+.topbar #themeBtn.theme-btn:hover,
+.topbar #themeBtn.theme-btn[aria-expanded="true"] {
+  background: var(--soft, #f2f3f5) !important;
+  border-color: var(--line-strong, #d7dce5) !important;
+  color: var(--ink, #172317) !important;
+}
+html[data-theme="dark"] .topbar #themeBtn.theme-btn {
+  background: var(--surface, #2f2f2f) !important;
+  border-color: var(--line-strong, #4d4d4d) !important;
+  color: var(--ink, #ececec) !important;
+}
+html[data-theme="dark"] .topbar #themeBtn.theme-btn:hover,
+html[data-theme="dark"] .topbar #themeBtn.theme-btn[aria-expanded="true"] {
+  background: var(--surface-3, #363636) !important;
+  color: var(--ink, #ececec) !important;
+}
+.topbar #themeBtn .top-art-thumb { display: none !important; }
+.topbar #themeBtn .theme-icon {
+  width: 16px !important;
+  height: 16px !important;
+  display: none !important;
+}
+html[data-theme="light"] .topbar #themeBtn .theme-icon-sun,
+html[data-theme="dark"] .topbar #themeBtn .theme-icon-moon { display: block !important; }
+.topbar #themeBtn .top-art-label {
+  display: inline !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  color: inherit !important;
+}
+@media (max-width: 720px) {
+  .topbar #themeBtn.theme-btn { padding: 0 !important; }
+  .topbar #themeBtn .top-art-label { display: none !important; }
+  .topbar #themeMenu {
+    position: fixed !important;
+    top: calc(52px + env(safe-area-inset-top) + 6px) !important;
+    right: max(10px, env(safe-area-inset-right)) !important;
+    left: auto !important;
+    width: min(280px, calc(100vw - 20px)) !important;
+    max-width: none !important;
+  }
+}
+@media (max-width: 420px) {
+  .topbar #themeBtn.theme-btn { width: 34px !important; min-width: 34px !important; height: 34px !important; }
+}
+@media (max-width: 340px) {
+  .topbar #themeBtn.theme-btn { width: 30px !important; min-width: 30px !important; height: 30px !important; }
+}
 
 /* MCQ shortcut in the top bar beside the chat controls. */
 .topbar .zs-mcq-link {

@@ -67,11 +67,14 @@ class SimpleStudySurfaceTests(unittest.TestCase):
             ".zs-diagram-pending", ".zs-diagram-error", ".zs-diagram-retry",
             ".zs-action.is-speaking", ".ai-text.zs-reading .reveal-word", ".zs-read-active",
             ".zs-mcq-link", ".zs-mcq-ico", ".zs-more-tools",
+            ".topbar #themeBtn.theme-btn", ".topbar #themeMenu",
             ".zs-tool-tile-art", ".zs-tool-tile-art img", ".zs-tool-tile-copy",
         ):
             self.assertIn(selector, css, selector)
-        # The finished orb is back on the welcome screen, not hidden with the old chrome.
+        # The finished orb is back on the welcome screen, not hidden with the old chrome,
+        # and the day/night appearance control stays available on every workspace page.
         hide_list = css.split(".history-sidebar .history-head", 1)[0]
+        self.assertNotIn(".topbar #themeBtn,", hide_list)
         self.assertNotIn("#heroOrbBtn", hide_list)
         self.assertNotIn("ui_orb_hidden", js)
 
