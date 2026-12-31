@@ -497,6 +497,7 @@ _ROUTE_RULES: List[Tuple[Tuple[str, ...], re.Pattern, Tuple[str, ...]]] = [
     (("GET",), re.compile(r"/api/banks"), ("read", "review")),
     (("DELETE",), re.compile(r"/api/banks/\d{1,12}"), ("write", "review")),
     (("GET",), re.compile(r"/api/prep/(?:home|search|health|exams/[a-z0-9-]{1,80}|sessions/[0-9a-fA-F-]{32,36}/current)"), ("read", "review")),
+    (("GET",), re.compile(r"/api/admin/mcq/(?:status|tasks)"), ("read", "automation")),
     (("POST",), re.compile(r"/api/prep/sessions(?:/[0-9a-fA-F-]{32,36}/(?:next|answer|end|continue))?"), ("read", "write", "review")),
     (("POST",), re.compile(r"/api/prep/items/\d{1,18}/report"), ("write", "review")),
     (("GET",), re.compile(r"/api/exams"), ("read",)),

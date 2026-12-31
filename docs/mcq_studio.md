@@ -198,6 +198,34 @@ syncs these catalog tuning values and `ZIVO_QUIZ_CONCURRENCY=4` into `/opt/zivo/
 - `ZIVO_QUIZ_CONCURRENCY` bounds concurrent Pi MCQ calls per worker process
   (default 2; production release wiring uses 4).
 
+### Owner admin console
+
+The owner workspace (`public` schema under Google auth) has a read-only console at
+`/admin/mcq` (also `/admin`) that shows how catalog generation is progressing and
+why it might be paused or slow:
+
+- Overall state and automatic diagnosis (disabled flags, stale or overdue
+  `zivo.catalog.ops` schedule, circuit breaker `refill_paused`, stalled tasks,
+  ETA backlog, daily budget used, cooling/failed topics, source dead ends, news
+  freshness, open reports).
+- Coverage toward the per-topic target, topic-by-topic progress with source count
+  and latest task, remaining task/time estimate, item pool, daily refill budget and
+  24-hour throughput/cost.
+- Live queued/submitted/running tasks with their ETA job, recent task history with
+  expandable raw payloads, grouped failure reasons, item reports, current affairs
+  docs, pipeline heartbeats, schedule row, tuning flags and active/recent
+  MCQ-related ETA jobs plus bulk Studio DAG runs.
+- Auto-refresh every 5 seconds (5/10/30 seconds or off), light/dark theme, topic
+  and task filters, and a raw JSON endpoint.
+
+Routes live in `feature_admin.py`, the read model in `admin_mcq.py`, and the static
+console in `web/admin/`. `GET /api/admin/mcq/status` accepts `recent` and `active`
+limits (1-300) and `GET /api/admin/mcq/tasks` accepts `status`, `kind` and
+`limit`. Every route is owner-only: other schemas, guests and signed-out requests
+receive 403 or 401, and bearer tokens need the `read` or `automation` scope.
+`test_admin_mcq.py` covers the snapshot, diagnosis, filters, route gate and owner
+identity check.
+
 ### Local development
 
 The web server never runs background work in-process. For the Prep desk to cook
