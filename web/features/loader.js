@@ -6,6 +6,7 @@
     "client_tts.js",
     "eta_client.js",
     "learning_chat.js",
+    "whiteboard.js",
     "learning_verify.js",
     "learning_visuals.js",
     "learning_voice.js",
@@ -28,6 +29,7 @@
   ];
   var sheets = [
     "learning_chat.css",
+    "whiteboard.css",
     "learning_verify.css",
     "learning_visuals.css",
     "learning_voice.css",

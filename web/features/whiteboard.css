@@ -1,0 +1,596 @@
+/* Zivo whiteboard: docked paper panel beside the chat on wide screens, a
+   right drawer on medium screens, and a bottom sheet on phones. Quiet studio
+   chrome around a pure white drawing surface in Light and Dark. */
+
+html body {
+  --zs-wb-w: 0px;
+}
+
+html body.zs-wb-modal.zs-wb-open {
+  overflow: hidden !important;
+}
+
+.zs-wb,
+.zs-wb *,
+.zs-wb-backdrop {
+  box-sizing: border-box;
+}
+
+.zs-wb[hidden],
+.zs-wb-backdrop[hidden],
+.zs-wb [hidden] {
+  display: none !important;
+}
+
+.zs-wb-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1440;
+  background: rgba(10, 14, 24, 0.45);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html[data-theme="dark"] .zs-wb-backdrop {
+  background: rgba(0, 0, 0, 0.62);
+}
+
+/* Phone base: bottom sheet that keeps the top of the answer visible. */
+.zs-wb {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1450;
+  width: 100%;
+  height: 84dvh;
+  max-height: 760px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: var(--surface, #ffffff);
+  color: var(--ink, #172317);
+  border-top: 1px solid var(--line, #e4e7ec);
+  border-radius: 24px 24px 0 0;
+  box-shadow: 0 -22px 60px -30px rgba(23, 35, 23, 0.38);
+  font-family: var(--font-ui, "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif);
+  letter-spacing: -0.005em;
+  overflow: hidden;
+}
+
+html[data-theme="dark"] .zs-wb {
+  box-shadow: 0 -26px 70px -32px rgba(0, 0, 0, 0.72);
+}
+
+.zs-wb-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px 6px;
+}
+
+.zs-wb-head-copy {
+  min-width: 0;
+}
+
+.zs-wb-kicker {
+  display: block;
+  margin: 0;
+  color: var(--clay-ink, #8d3f1f);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+html[data-theme="dark"] .zs-wb-kicker {
+  color: var(--clay-ink, #f5b99b);
+}
+
+.zs-wb-title {
+  margin: 3px 0 0;
+  color: var(--ink, #172317);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.zs-wb-close {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line, #e4e7ec);
+  border-radius: 999px;
+  background: var(--surface, #ffffff);
+  color: var(--muted, #5d625a);
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.zs-wb-close:hover {
+  background: var(--cream, #efeddc);
+  border-color: var(--line-strong, rgba(23, 35, 23, 0.16));
+  color: var(--ink, #172317);
+}
+
+.zs-wb-question {
+  flex: 0 0 auto;
+  margin: 0 14px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 11px;
+  border: 1px solid var(--line, #e4e7ec);
+  border-left: 3px solid var(--clay, #c75f38);
+  border-radius: 4px 12px 12px 4px;
+  background: var(--surface-2, #f7f6f2);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.zs-wb-question-label {
+  color: var(--clay-ink, #8d3f1f);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.zs-wb-question-text {
+  min-width: 0;
+  color: var(--ink, #172317);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.zs-wb-tools {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 4px;
+  padding: 2px 14px 8px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.zs-wb-tools::-webkit-scrollbar {
+  display: none;
+}
+
+.zs-wb-swatches {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.zs-wb-swatch {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  background: var(--sw, #172317);
+  box-shadow: 0 0 0 1px var(--line-strong, rgba(23, 35, 23, 0.16));
+  cursor: pointer;
+  transition: box-shadow 0.12s ease, transform 0.12s ease;
+}
+
+.zs-wb-swatch:hover {
+  transform: translateY(-1px);
+}
+
+.zs-wb-swatch.is-active,
+.zs-wb-swatch[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--clay, #c75f38);
+}
+
+.zs-wb-sep {
+  flex: 0 0 1px;
+  width: 1px;
+  height: 20px;
+  margin: 0 3px;
+  background: var(--line-strong, rgba(23, 35, 23, 0.16));
+}
+
+.zs-wb-tool {
+  flex: 0 0 auto;
+  height: 32px;
+  min-height: 32px;
+  margin: 0;
+  padding: 0 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--surface-2, #f7f6f2);
+  color: var(--ink, #172317);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.zs-wb-tool:hover:not(:disabled) {
+  background: var(--cream, #efeddc);
+  border-color: var(--line-strong, rgba(23, 35, 23, 0.16));
+}
+
+.zs-wb-tool.is-active {
+  background: var(--clay-soft, #fbe3d9);
+  border-color: rgba(199, 95, 56, 0.28);
+  color: var(--clay-ink, #8d3f1f);
+}
+
+html[data-theme="dark"] .zs-wb-tool.is-active {
+  border-color: rgba(224, 122, 79, 0.36);
+  color: var(--clay-ink, #f5b99b);
+}
+
+.zs-wb-tool svg,
+.zs-wb-check svg,
+.zs-wb-close svg {
+  display: block;
+  flex: 0 0 auto;
+}
+
+.zs-wb-tool:disabled,
+.zs-wb-check:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+
+/* Pure white paper in every theme; dots are a quiet writing guide, never ink. */
+.zs-wb-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 220px;
+  margin: 0 14px;
+  border: 1px solid var(--line-strong, rgba(23, 35, 23, 0.16));
+  border-radius: 16px;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7);
+}
+
+.zs-wb-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #ffffff;
+  cursor: crosshair;
+  outline: none;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.zs-wb-canvas:focus-visible {
+  outline: 2px solid var(--clay, #c75f38) !important;
+  outline-offset: -3px;
+}
+
+.zs-wb-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 18px;
+  color: #7d8694;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: center;
+  pointer-events: none;
+}
+
+.zs-wb-empty svg {
+  color: #a8b0bd;
+}
+
+.zs-wb-foot {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px 12px;
+}
+
+.zs-wb-hint {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  color: var(--muted, #5d625a);
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.zs-wb-check {
+  flex: 0 0 auto;
+  height: 40px;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink, #172317);
+  color: var(--surface, #ffffff);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.006em;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity 0.14s ease, background-color 0.14s ease;
+}
+
+.zs-wb-check:hover:not(:disabled) {
+  opacity: 0.86;
+}
+
+html[data-theme="dark"] .zs-wb-check {
+  background: #f2f1ea;
+  color: #172317;
+}
+
+.zs-wb-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Medium screens: a right-side drawer with the dimmed chat behind it. */
+@media (min-width: 721px) {
+  .zs-wb {
+    top: 10px;
+    right: 10px;
+    bottom: 10px;
+    left: auto;
+    width: min(468px, 92vw);
+    height: auto;
+    max-height: none;
+    padding: 0;
+    border: 1px solid var(--line, #e4e7ec);
+    border-radius: 22px;
+    box-shadow: var(--studio-shadow-md, 0 24px 60px -24px rgba(0, 0, 0, 0.35));
+  }
+
+  html[data-theme="dark"] .zs-wb {
+    box-shadow: var(--studio-shadow-md, 0 26px 70px -24px rgba(0, 0, 0, 0.68));
+  }
+
+  .zs-wb-head {
+    padding: 15px 16px 6px;
+  }
+
+  .zs-wb-question {
+    margin: 0 16px 8px;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .zs-wb-question-label {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .zs-wb-tools {
+    padding: 2px 16px 8px;
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+
+  .zs-wb-stage {
+    margin: 0 16px;
+    border-radius: 18px;
+  }
+
+  .zs-wb-foot {
+    padding: 11px 16px 14px;
+  }
+
+  .zs-wb-hint {
+    font-size: 12px;
+  }
+}
+
+/* Wide screens: dock the paper beside the conversation and shift the chat,
+   composer and topbar so nothing is covered. */
+@media (min-width: 1280px) {
+  html body.zs-wb-open {
+    --zs-wb-w: clamp(408px, 35vw, 544px);
+  }
+
+  html body #mainContent {
+    transition: margin-right 0.26s cubic-bezier(0.22, 0.72, 0.2, 1);
+  }
+
+  html body .composer-wrap {
+    transition: right 0.26s cubic-bezier(0.22, 0.72, 0.2, 1), left 0.28s cubic-bezier(0.22, 0.72, 0.2, 1);
+  }
+
+  html body .topbar {
+    transition: padding-right 0.26s cubic-bezier(0.22, 0.72, 0.2, 1);
+  }
+
+  html body.zs-wb-open #mainContent {
+    width: auto !important;
+    margin-right: var(--zs-wb-w) !important;
+  }
+
+  html body.zs-wb-open .composer-wrap {
+    right: var(--zs-wb-w) !important;
+  }
+
+  html body.zs-wb-open .topbar {
+    padding-right: calc(var(--zs-wb-w) + 20px) !important;
+  }
+
+  .zs-wb-backdrop {
+    display: none !important;
+  }
+
+  .zs-wb {
+    top: 12px;
+    right: 12px;
+    bottom: 12px;
+    left: auto;
+    width: calc(var(--zs-wb-w) - 12px);
+    height: auto;
+    max-height: none;
+    z-index: 45;
+    padding: 0;
+    border: 1px solid var(--line, #e4e7ec);
+    border-radius: 24px;
+    box-shadow: var(--studio-shadow-md, 0 24px 60px -24px rgba(0, 0, 0, 0.32));
+  }
+
+  html[data-theme="dark"] .zs-wb {
+    box-shadow: var(--studio-shadow-md, 0 26px 70px -24px rgba(0, 0, 0, 0.65));
+  }
+
+  .zs-wb-head {
+    padding: 17px 18px 6px;
+  }
+
+  .zs-wb-title {
+    font-size: 20px;
+  }
+
+  .zs-wb-question {
+    margin: 0 18px 9px;
+  }
+
+  .zs-wb-tools {
+    padding: 2px 18px 9px;
+  }
+
+  .zs-wb-stage {
+    margin: 0 18px;
+    border-radius: 18px;
+  }
+
+  .zs-wb-foot {
+    padding: 12px 18px 16px;
+  }
+}
+
+@media (max-width: 720px) {
+  .zs-wb-swatch {
+    flex-basis: 30px;
+    width: 30px;
+    height: 30px;
+    min-height: 30px;
+  }
+
+  .zs-wb-tool {
+    height: 34px;
+    min-height: 34px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+
+  .zs-wb-check {
+    height: 44px;
+    min-height: 44px;
+    padding: 0 14px;
+  }
+
+  .zs-wb-close {
+    flex-basis: 38px;
+    width: 38px;
+    height: 38px;
+  }
+}
+
+@media (max-height: 560px) {
+  .zs-wb {
+    height: 100dvh !important;
+    max-height: none !important;
+    border-radius: 0 !important;
+  }
+
+  .zs-wb-kicker {
+    display: none;
+  }
+
+  .zs-wb-head {
+    padding-top: 8px;
+    padding-bottom: 4px;
+  }
+
+  .zs-wb-tools {
+    padding-bottom: 6px;
+  }
+
+  .zs-wb-foot {
+    padding-top: 7px;
+    padding-bottom: 8px;
+  }
+
+  .zs-wb-hint {
+    display: none;
+  }
+
+  .zs-wb-stage {
+    min-height: 140px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body,
+  html body #mainContent,
+  html body .composer-wrap,
+  html body .topbar,
+  .zs-wb,
+  .zs-wb * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

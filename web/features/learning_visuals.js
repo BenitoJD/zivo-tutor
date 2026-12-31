@@ -12,7 +12,6 @@
 
   var VERSION = '1.0.0';
   var SVG_NS = 'http://www.w3.org/2000/svg';
-  var WHITEBOARD_PROMPT = 'Zivo, this is my whiteboard working. Read it, circle the exact step where my reasoning breaks, and ask me one next-step question.';
   var FIGURE_LENS_PROMPT = 'Figure lens: look closely at this image. Break it into four parts: what I am seeing, how to read it (axes, units, legend, scale), what it means, and the trap to watch for. Then let me tap a region to ask about it.';
   var WAYS = ['Graph', 'Storyboard', 'Table', 'Flowchart', 'Cartoon'];
 
@@ -3219,11 +3218,8 @@
   }
 
   /* ------------------------------------------------------------------ *
-   *  Whiteboard co-solve (modal + board panel)
+   *  Whiteboard co-solve (delegates to the one shared whiteboard)
    * ------------------------------------------------------------------ */
-
-  var WB_NOTE_POS = [[0.16, 0.16], [0.62, 0.2], [0.32, 0.56], [0.75, 0.6], [0.2, 0.8], [0.56, 0.78]];
-  var wb = { open: false, modal: null, cleanup: null };
 
   function latestBoardNotes() {
     var rows = qsa('#thread .msg.ai');
@@ -3237,428 +3233,31 @@
     return [];
   }
 
-  function openVisualModal(opts) {
-    opts = opts || {};
-    var Z = ZL();
-    if (Z && typeof Z.openModal === 'function') {
-      try {
-        var m = Z.openModal(opts);
-        if (m && m.body) return { overlay: m.overlay || null, card: m.card || null, body: m.body, close: m.close || function () {}, local: false };
-      } catch (e) {}
-    }
-    var overlay = el('div', 'zl-vis-overlay');
-    var card = el('div', 'zl-vis-modal');
-    card.setAttribute('role', 'dialog');
-    card.setAttribute('aria-modal', 'true');
-    card.setAttribute('aria-label', opts.title || 'Dialog');
-    var head = el('div', 'zl-vis-modal-head');
-    var tx = el('div', null);
-    tx.appendChild(el('div', 'zlv-kicker', opts.kicker || 'Zivo'));
-    tx.appendChild(el('h3', 'zl-vis-modal-title', opts.title || ''));
-    head.appendChild(tx);
-    var closeBtn = mkBtn('Close', 'zlv-btn zl-vis-modal-x', function () { close(); });
-    head.appendChild(closeBtn);
-    card.appendChild(head);
-    var bodyWrap = el('div', 'zl-vis-modal-body');
-    if (opts.body) bodyWrap.appendChild(opts.body);
-    card.appendChild(bodyWrap);
-    overlay.appendChild(card);
-    document.body.appendChild(overlay);
-    var keyHandler = function (e) { if (e.key === 'Escape') { e.preventDefault(); close(); } };
-    document.addEventListener('keydown', keyHandler);
-    var closed = false;
-    function close() {
-      if (closed) return;
-      closed = true;
-      document.removeEventListener('keydown', keyHandler);
-      if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
-      try { if (typeof opts.onClose === 'function') opts.onClose(); } catch (e) {}
-    }
-    overlay.addEventListener('click', function (e) { if (e.target === overlay) close(); });
-    try { card.setAttribute('tabindex', '-1'); card.focus({ preventScroll: true }); } catch (e) {}
-    return { overlay: overlay, card: card, body: bodyWrap, close: close, local: true };
-  }
-
-  function fallbackDownload(blob) {
-    try {
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = 'whiteboard.png';
-      a.style.display = 'none';
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(function () {
-        try { if (a.parentNode) a.parentNode.removeChild(a); } catch (e) {}
-        try { URL.revokeObjectURL(url); } catch (e) {}
-      }, 1500);
-    } catch (e) {}
-  }
-
   function openWhiteboard(detail) {
     detail = isObj(detail) ? detail : {};
-    if (wb.open) {
-      var liveOv = wb.modal ? (wb.modal.overlay || wb.modal.card) : null;
-      var stillThere = false;
-      try { stillThere = !!(liveOv && liveOv.isConnected); } catch (e) { stillThere = false; }
-      if (stillThere) return;
-      try { if (wb.cleanup) wb.cleanup(); } catch (e) {}
-    }
     var notesIn = [];
     if (Array.isArray(detail.notes)) notesIn = normalizeNotes(detail.notes);
     else if (detail.lesson) { var lv = visualFor(detail.lesson); if (lv) notesIn = normalizeNotes(lv.whiteboard_notes); }
     if (!notesIn.length) notesIn = latestBoardNotes();
-
-    var body = el('div', 'zl-wb');
-    var grid = el('div', 'zl-wb-grid');
-    var left = el('div', 'zl-wb-left');
-    var side = el('div', 'zl-wb-side');
-    var tools = el('div', 'zl-wb-tools');
-    var W = 720, H = 480;
-
-    var notes = notesIn.map(function (t, i) {
-      var pos = WB_NOTE_POS[i % WB_NOTE_POS.length];
-      return { text: t, x: pos[0], y: pos[1], user: false };
-    });
-    var pendingPos = null;
-    var currentColor = '#1f2937';
-    var eraser = false;
-    var noteMode = false;
-    var saveBusy = false;
-    var undoStack = [];
-    var drawing = false, lastPt = null, activePointer = null;
-
-    var swatchBtns = [];
-    var swatches = [
-      { name: 'Ink', color: '#1f2937', cls: 'is-ink' },
-      { name: 'Blue', color: '#2c65e9', cls: 'is-blue' },
-      { name: 'Red', color: '#c0392b', cls: 'is-red' },
-      { name: 'Green', color: '#1f8a5b', cls: 'is-green' }
-    ];
-    swatches.forEach(function (sw, i) {
-      var b = mkBtn(' ', 'zl-swatch ' + sw.cls + (i === 0 ? ' is-active' : ''), function () { setColor(sw.color, i); }, { 'aria-label': 'Pen colour: ' + sw.name, 'aria-pressed': i === 0 ? 'true' : 'false' });
-      swatchBtns.push(b);
-      tools.appendChild(b);
-    });
-    var eraserBtn = mkBtn('Eraser', 'zlv-btn zl-wb-eraser', function () { setEraser(!eraser); }, { 'aria-pressed': 'false' });
-    var noteBtn = mkBtn('Pin note', 'zlv-btn zl-wb-notebtn', function () { setNoteMode(!noteMode); }, { 'aria-pressed': 'false' });
-    var undoBtn = mkBtn('Undo', 'zlv-btn zl-wb-undo', function () { undo(); }, { 'aria-label': 'Undo last stroke' });
-    var clearBtn = mkBtn('Clear', 'zlv-btn zl-wb-clear', function () { clearCanvas(); }, { 'aria-label': 'Clear the whiteboard' });
-    tools.appendChild(eraserBtn);
-    tools.appendChild(noteBtn);
-    tools.appendChild(undoBtn);
-    tools.appendChild(clearBtn);
-    left.appendChild(tools);
-
-    var stage = el('div', 'zl-wb-stage');
-    var canvas = document.createElement('canvas');
-    canvas.width = W;
-    canvas.height = H;
-    canvas.className = 'zl-wb-canvas';
-    canvas.setAttribute('aria-label', 'Whiteboard canvas. Draw your working with a mouse, finger or pen.');
-    canvas.setAttribute('role', 'img');
-    canvas.tabIndex = 0;
-    stage.appendChild(canvas);
-    var pinsLayer = el('div', 'zl-wb-pins');
-    pinsLayer.setAttribute('aria-hidden', 'true');
-    stage.appendChild(pinsLayer);
-    left.appendChild(stage);
-
-    var noteHint = el('p', 'zl-pop-desc is-muted zl-wb-hint', '');
-    noteHint.hidden = true;
-    left.appendChild(noteHint);
-
-    var form = el('div', 'zl-wb-noteform');
-    form.hidden = true;
-    var noteInput = el('input', 'zlv-input zl-wb-note-input');
-    noteInput.type = 'text';
-    noteInput.placeholder = 'What should Zivo know about this spot?';
-    noteInput.setAttribute('aria-label', 'Note text');
-    noteInput.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') { e.preventDefault(); addPendingNote(); }
-    });
-    var addNoteBtn = mkBtn('Add note', 'zlv-btn is-primary zl-wb-note-add', function () { addPendingNote(); });
-    var cancelNoteBtn = mkBtn('Cancel', 'zlv-btn zl-wb-note-cancel', function () { pendingPos = null; form.hidden = true; });
-    form.appendChild(noteInput);
-    form.appendChild(addNoteBtn);
-    form.appendChild(cancelNoteBtn);
-    left.appendChild(form);
-
-    var ctx = null;
-    try { ctx = canvas.getContext('2d'); } catch (e) { ctx = null; }
-
-    function paintBg() {
-      if (!ctx) return;
-      try {
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, W, H);
-        ctx.strokeStyle = '#e6ebf5';
-        ctx.lineWidth = 1;
-        for (var x = 0; x <= W; x += 40) {
-          ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); ctx.stroke();
-        }
-        for (var y = 0; y <= H; y += 40) {
-          ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); ctx.stroke();
-        }
-      } catch (e) {}
-    }
-
-    function syncTools() {
-      if (undoBtn) undoBtn.disabled = undoStack.length === 0;
-    }
-    function pushUndo() {
-      if (!ctx) return;
-      try {
-        undoStack.push(ctx.getImageData(0, 0, W, H));
-        if (undoStack.length > 18) undoStack.shift();
-      } catch (e) {}
-      syncTools();
-    }
-    function undo() {
-      if (!undoStack.length || !ctx) return;
-      var snap = undoStack.pop();
-      try { ctx.putImageData(snap, 0, 0); } catch (e) {}
-      syncTools();
-    }
-    function clearCanvas() {
-      if (!ctx) return;
-      pushUndo();
-      paintBg();
-      syncTools();
-    }
-
-    function setColor(color, swatchIdx) {
-      if (swatchIdx >= 0) {
-        currentColor = color;
-        eraser = false;
-      }
-      swatchBtns.forEach(function (b, i) {
-        var on = swatchIdx >= 0 && i === swatchIdx;
-        b.classList.toggle('is-active', on || (eraser === false && swatchIdx < 0 && swatches[i].color === currentColor));
-        b.setAttribute('aria-pressed', (on || (eraser === false && swatchIdx < 0 && swatches[i].color === currentColor)) ? 'true' : 'false');
-      });
-      eraserBtn.classList.toggle('is-active', eraser);
-      eraserBtn.setAttribute('aria-pressed', eraser ? 'true' : 'false');
-    }
-    function setEraser(on) {
-      eraser = !!on;
-      if (eraser) {
-        swatchBtns.forEach(function (b) { b.classList.remove('is-active'); b.setAttribute('aria-pressed', 'false'); });
-      } else {
-        setColor(currentColor, -1);
-      }
-      eraserBtn.classList.toggle('is-active', eraser);
-      eraserBtn.setAttribute('aria-pressed', eraser ? 'true' : 'false');
-    }
-    function setNoteMode(on) {
-      noteMode = !!on;
-      if (!noteMode) { pendingPos = null; form.hidden = true; }
-      noteBtn.classList.toggle('is-active', noteMode);
-      noteBtn.setAttribute('aria-pressed', noteMode ? 'true' : 'false');
-      stage.classList.toggle('zl-pinning', noteMode);
-      noteHint.hidden = !noteMode;
-      noteHint.textContent = noteMode ? 'Pin note mode: tap the board where your note belongs.' : '';
-      if (noteMode) { ztoast('Tap the board where your note belongs.'); }
-    }
-
-    function renderNotes() {
-      pinsLayer.textContent = '';
-      notes.forEach(function (n, i) {
-        var pin = el('div', 'zl-wb-pin', String(i + 1));
-        pin.style.left = (clamp(n.x, 0, 1) * 100).toFixed(1) + '%';
-        pin.style.top = (clamp(n.y, 0, 1) * 100).toFixed(1) + '%';
-        pinsLayer.appendChild(pin);
-      });
-      var noteList = qs('.zl-wb-notes', side);
-      if (!noteList) return;
-      noteList.textContent = '';
-      if (!notes.length) {
-        noteList.appendChild(el('p', 'zl-pop-desc is-muted', 'No notes yet. Tap Pin note, then tap the board to pin one.'));
-        return;
-      }
-      notes.forEach(function (n, i) {
-        var rowN = el('div', 'zl-wb-note-row');
-        rowN.appendChild(el('span', 'zl-wb-note-num', String(i + 1)));
-        rowN.appendChild(el('span', 'zl-wb-note-text', n.text));
-        var rm = mkBtn('x', 'zlv-btn zl-wb-note-rm', function () {
-          notes.splice(i, 1);
-          renderNotes();
-        }, { 'aria-label': 'Remove note ' + (i + 1) });
-        rowN.appendChild(rm);
-        noteList.appendChild(rowN);
+    var board = null;
+    try { board = window.ZivoWhiteboard || null; } catch (e) { board = null; }
+    var q = detail.question || detail.prompt || '';
+    if (!q && notesIn.length) q = notesIn.join(' ');
+    if (board && typeof board.open === 'function') {
+      board.open({
+        subject: detail.subject || (typeof board.detectSubject === 'function' ? board.detectSubject(q) : '') || 'general',
+        question: q,
+        notes: notesIn
       });
     }
-
-    function addPendingNote() {
-      var text = normSpace(noteInput.value);
-      if (!pendingPos) { ztoast('Tap the board first to choose where the note goes.'); form.hidden = true; return; }
-      if (!text) { noteInput.focus(); return; }
-      notes.push({ text: text, x: pendingPos.x, y: pendingPos.y, user: true });
-      pendingPos = null;
-      noteInput.value = '';
-      form.hidden = true;
-      setNoteMode(false);
-      renderNotes();
-    }
-
-    function ptFromEvent(e) {
-      var r = canvas.getBoundingClientRect();
-      var w = Math.max(1, r.width), h = Math.max(1, r.height);
-      return { x: (e.clientX - r.left) / w * W, y: (e.clientY - r.top) / h * H };
-    }
-    function beginNoteAt(x, y) {
-      pendingPos = { x: clamp(x / W, 0, 1), y: clamp(y / H, 0, 1) };
-      noteMode = false;
-      noteBtn.classList.remove('is-active');
-      noteBtn.setAttribute('aria-pressed', 'false');
-      stage.classList.remove('zl-pinning');
-      noteHint.hidden = true;
-      form.hidden = false;
-      noteInput.value = '';
-      try { noteInput.focus(); } catch (e) {}
-    }
-    function onDown(e) {
-      if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
-      var p = ptFromEvent(e);
-      if (noteMode) { e.preventDefault(); beginNoteAt(p.x, p.y); return; }
-      if (!ctx) return;
-      e.preventDefault();
-      pushUndo();
-      drawing = true;
-      activePointer = e.pointerId;
-      lastPt = p;
-      try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
-      ctx.strokeStyle = eraser ? '#ffffff' : currentColor;
-      ctx.fillStyle = ctx.strokeStyle;
-      ctx.lineWidth = eraser ? 20 : 3.2;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, ctx.lineWidth / 2, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    function onMove(e) {
-      if (!drawing || !ctx) return;
-      if (activePointer != null && e.pointerId !== activePointer) return;
-      var p = ptFromEvent(e);
-      ctx.beginPath();
-      ctx.moveTo(lastPt.x, lastPt.y);
-      ctx.lineTo(p.x, p.y);
-      ctx.stroke();
-      lastPt = p;
-    }
-    function onUp(e) {
-      if (!drawing) return;
-      drawing = false;
-      activePointer = null;
-      try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
-    }
-    canvas.addEventListener('pointerdown', onDown);
-    canvas.addEventListener('pointermove', onMove);
-    canvas.addEventListener('pointerup', onUp);
-    canvas.addEventListener('pointercancel', onUp);
-    canvas.addEventListener('pointerleave', function (e) {
-      if (drawing && e.pointerType === 'mouse') { drawing = false; activePointer = null; }
-    });
-    canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-
-    side.appendChild(el('div', 'zlv-kicker', 'Board notes'));
-    var noteListEl = el('div', 'zl-wb-notes');
-    side.appendChild(noteListEl);
-
-    var saveBtn = mkBtn('Save & ask Zivo', 'zlv-btn is-primary zl-wb-save', function () { saveAsk(); });
-    var hint = el('p', 'zl-pop-desc is-muted', 'Zivo reads your board, circles the first slip, and asks one next-step question.');
-    side.appendChild(saveBtn);
-    side.appendChild(hint);
-
-    grid.appendChild(left);
-    grid.appendChild(side);
-    body.appendChild(grid);
-
-    paintBg();
-    syncTools();
-    renderNotes();
-    setColor('#1f2937', 0);
-
-    function buildPrompt() {
-      var p = WHITEBOARD_PROMPT;
-      if (notes.length) {
-        p += '\n\nMy notes on the board: ' + notes.map(function (n, i) { return (i + 1) + ') ' + n.text; }).join(' ');
-      }
-      return p;
-    }
-
-    function saveAsk() {
-      if (saveBusy) return;
-      saveBusy = true;
-      saveBtn.disabled = true;
-      saveBtn.textContent = 'Uploading...';
-      function fail(msg) {
-        saveBusy = false;
-        saveBtn.disabled = false;
-        saveBtn.textContent = 'Save & ask Zivo';
-        if (msg) ztoast(msg);
-      }
-      function handleBlob(blob) {
-        if (!blob) { fail('Could not export the whiteboard.'); return; }
-        var file = null;
-        try { file = new File([blob], 'whiteboard.png', { type: 'image/png' }); } catch (e) { file = null; }
-        var up = window.ZivoUpload;
-        if (!file || !up || typeof up.addFiles !== 'function') {
-          fallbackDownload(blob);
-          fail('Image upload is not available, so your whiteboard was downloaded instead.');
-          return;
-        }
-        var added = null;
-        try { added = up.addFiles([file]); } catch (e) { added = null; }
-        Promise.resolve(added).then(function (res) {
-          if (Array.isArray(res) && res.length === 0) {
-            fallbackDownload(blob);
-            fail('Uploads are not ready, so your whiteboard was downloaded instead.');
-            return;
-          }
-          var prompt = buildPrompt();
-          try { if (wb.modal && typeof wb.modal.close === 'function') wb.modal.close(); } catch (e) {}
-          try { if (wb.cleanup) wb.cleanup(); } catch (e) {}
-          zask(prompt);
-        }, function () {
-          fallbackDownload(blob);
-          fail('Upload failed, so your whiteboard was downloaded instead.');
-        });
-      }
-      try {
-        if (canvas.toBlob) canvas.toBlob(handleBlob, 'image/png');
-        else fail('Could not export the whiteboard.');
-      } catch (e) { fail('Could not export the whiteboard.'); }
-    }
-
-    var closed = false;
-    function cleanup() {
-      if (closed) return;
-      closed = true;
-      wb.open = false;
-      wb.modal = null;
-      wb.cleanup = null;
-    }
-    wb.open = true;
-    var modal = openVisualModal({
-      title: 'Whiteboard co-solve',
-      kicker: 'Draw it together',
-      wide: true,
-      body: body,
-      onClose: function () { cleanup(); }
-    });
-    wb.modal = modal;
-    wb.cleanup = cleanup;
   }
 
   function mountBoardPanel(row, visual, lesson) {
     var notes = normalizeNotes(visual && visual.whiteboard_notes);
     var panel = el('section', 'zl-panel zl-board');
-    panel.setAttribute('aria-label', 'Whiteboard co-solve');
-    panel.appendChild(panelHead('Whiteboard co-solve', 'Sketch it out together'));
-    panel.appendChild(el('p', 'zl-pop-desc', normSpace(visual.board_hint || visual.question || 'Draw your working on a whiteboard. Zivo reads it, circles the first slip, and asks one next-step question.')));
+    panel.setAttribute('aria-label', 'Whiteboard');
+    panel.appendChild(panelHead('Whiteboard', 'Work it out on the board'));
+    panel.appendChild(el('p', 'zl-pop-desc', normSpace(visual.board_hint || visual.question || 'Draw or write your working on the whiteboard. Zivo reads it, points to the first slip, and asks one next-step question.')));
     if (notes.length) {
       panel.appendChild(el('div', 'zl-subhead', 'Notes on the board'));
       var list = el('div', 'zl-board-notes');

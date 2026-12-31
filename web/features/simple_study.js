@@ -516,7 +516,8 @@
     qsa('#thread .zs-next .zs-block-label').forEach(function (n) { n.textContent = tr('shell.whatNext', 'What next?'); });
     var labels = {
       quick: tr('shell.quickCheck', 'Quick check'), flashcards: tr('shell.flashcards', 'Flashcards'),
-      diagram: tr('shell.diagram', 'Diagram'), listen: tr('shell.listen', 'Listen'),
+      diagram: tr('shell.diagram', 'Diagram'), whiteboard: tr('shell.whiteboard', 'Whiteboard'),
+      listen: tr('shell.listen', 'Listen'),
       notes: tr('shell.notes', 'Notes'), tools: tr('shell.allTools', 'All tools')
     };
     qsa('#thread .zs-action[data-zs-action]').forEach(function (b) {
@@ -1860,9 +1861,10 @@
       quick: tr('shell.quickCheck', 'Quick check'),
       flashcards: tr('shell.flashcards', 'Flashcards'),
       diagram: tr('shell.diagram', 'Diagram'),
+      whiteboard: tr('shell.whiteboard', 'Whiteboard'),
       listen: tr('shell.listen', 'Listen')
     };
-    var actions = ['quick', 'flashcards', 'diagram', 'listen'];
+    var actions = ['quick', 'flashcards', 'diagram', 'whiteboard', 'listen'];
     actions.forEach(function (action) {
       var b = el('button', {
         type: 'button', class: 'zs-action', 'data-zs-action': action, text: actionLabels[action],
@@ -1931,10 +1933,26 @@
     }
   }
 
+  function openWhiteboardForRow(row) {
+    var api = null;
+    try { api = window.ZivoWhiteboard || null; } catch (e) { api = null; }
+    var question = String(questionBefore(row) || '').trim();
+    var subject = 'general';
+    try { if (api && typeof api.detectSubject === 'function') subject = api.detectSubject(question) || 'general'; } catch (e) {}
+    if (api && typeof api.open === 'function') {
+      api.open({ subject: subject, question: question });
+      return;
+    }
+    try {
+      document.dispatchEvent(new CustomEvent('zl-whiteboard-open', { detail: { subject: subject, question: question }, cancelable: true, bubbles: true }));
+    } catch (e) {}
+  }
+
   function handleRailAction(row, action, btn) {
     if (action === 'quick') { openQuickCheck(row, btn); return; }
     if (action === 'flashcards') { openFlashcards(row, btn); return; }
     if (action === 'diagram') { openInlineDiagram(row, btn); return; }
+    if (action === 'whiteboard') { openWhiteboardForRow(row); return; }
     if (action === 'notes') { openToolArea('notes'); return; }
     if (action === 'listen') {
       if (btn && btn.classList.contains('is-speaking')) { stopSpeaking(); return; }

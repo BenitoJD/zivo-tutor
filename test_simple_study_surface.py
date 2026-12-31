@@ -100,6 +100,65 @@ class SimpleStudySurfaceTests(unittest.TestCase):
         self.assertNotIn(".composer.zs-has-text:not(.zs-is-listening) #zsMicBtn { display: none", css)
         self.assertIn(".composer > #zsMicBtn { display: grid !important; }", css)
 
+    def test_working_whiteboard_contract(self):
+        root = ROOT
+        loader = (root / "web" / "features" / "loader.js").read_text(encoding="utf-8")
+        files_block = loader.split("var files = [", 1)[1].split("];", 1)[0]
+        sheets_block = loader.split("var sheets = [", 1)[1].split("];", 1)[0]
+        self.assertIn('"whiteboard.js"', files_block)
+        self.assertIn('"whiteboard.css"', sheets_block)
+        self.assertLess(files_block.index('"learning_chat.js"'), files_block.index('"whiteboard.js"'))
+        self.assertLess(files_block.index('"whiteboard.js"'), files_block.index('"learning_visuals.js"'))
+
+        js = (root / "web" / "features" / "whiteboard.js").read_text(encoding="utf-8")
+        for needle in (
+            "window.ZivoWhiteboard", "detectSubject", "physics", "chemistry", "math",
+            "DOCK_QUERY = '(min-width: 1280px)'", "zsWhiteboard", "zsWbCanvas", "zsWbCheck",
+            "Check my whiteboard working", "whiteboard.png", "image/png", "attach", "up.addFiles([file])", "window.ZivoUpload",
+            "window.askFollowUp", "window.submitFromInput", "hookSendClick", "newChat",
+            "openHistorySession", "zivo-whiteboard-change", "aria-modal", "Escape", "undo", "clearBoard",
+            "eraser", "pointerdown", "setPointerCapture", "ResizeObserver", "buildPrompt", "checkWork",
+            "not give the final answer yet", "zsWbLive", "wb.math", "wb.physics", "wb.chemistry"
+        ):
+            self.assertTrue(needle in js, needle)
+        # The board is the single implementation: old visuals modal code is gone.
+        visuals = (root / "web" / "features" / "learning_visuals.js").read_text(encoding="utf-8")
+        self.assertIn("window.ZivoWhiteboard", visuals)
+        self.assertNotIn("Whiteboard co-solve (modal + board panel)", visuals)
+        self.assertNotIn("openVisualModal", visuals)
+        visual_css = (root / "web" / "features" / "learning_visuals.css").read_text(encoding="utf-8")
+        self.assertNotIn(".zl-wb-canvas", visual_css)
+        self.assertNotIn("whiteboard modal", visual_css)
+
+        css = (root / "web" / "features" / "whiteboard.css").read_text(encoding="utf-8")
+        for selector in (
+            ".zs-wb-backdrop", ".zs-wb", ".zs-wb-canvas", ".zs-wb-stage", ".zs-wb-tools",
+            ".zs-wb-check", ".zs-wb-empty", "@media (min-width: 1280px)", "@media (min-width: 721px)",
+            "body.zs-wb-open #mainContent", "body.zs-wb-open .composer-wrap", "body.zs-wb-open .topbar",
+            "html body.zs-wb-modal.zs-wb-open", "touch-action: none", "height: 84dvh", "prefers-reduced-motion", "background: #ffffff"
+        ):
+            self.assertTrue(selector in css, selector)
+
+        simple = (root / "web" / "features" / "simple_study.js").read_text(encoding="utf-8")
+        for needle in ("openWhiteboardForRow", "shell.whiteboard", "action === 'whiteboard'", "detectSubject"):
+            self.assertIn(needle, simple, needle)
+        self.assertIn("var actions = ['quick', 'flashcards', 'diagram', 'whiteboard', 'listen'];", simple)
+
+        import json
+        en = json.loads((root / "web" / "locales" / "en.json").read_text(encoding="utf-8"))
+        for key in ("shell.whiteboard", "wb.general", "wb.math", "wb.physics", "wb.chemistry", "wb.check", "wb.hint"):
+            self.assertIn(key, en)
+        for code in ("es", "hi", "mr"):
+            data = json.loads((root / "web" / "locales" / f"{code}.json").read_text(encoding="utf-8"))
+            self.assertEqual(set(data.keys()), set(en.keys()), code)
+        qa = (root / "qa_math_whiteboard.js").read_text(encoding="utf-8")
+        for needle in (
+            "detectSubject", "Solve 2x + 5 = 13.", "A 5 kg box accelerates", "Balance the equation",
+            "whiteboard.png", "zs-wb-open", "zs-wb-modal", "Math whiteboard", "Physics whiteboard",
+            "Chemistry whiteboard", "ZivoI18n.setLang", "window.newChat", "zsWbCheck"
+        ):
+            self.assertTrue(needle in qa, needle)
+
     def test_minimal_prompt_contract(self):
         import tutor_app
         prompt = tutor_app.SYSTEM
