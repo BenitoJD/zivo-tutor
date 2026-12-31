@@ -35,7 +35,7 @@ class SimpleStudySurfaceTests(unittest.TestCase):
         css = (ROOT / "web" / "features" / "simple_study.css").read_text(encoding="utf-8")
         for needle in (
             "Make it stick", "What next?", "Quick check", "Flashcards", "Diagram",
-            "Notes", "Listen", "More questions", "/api/study/next_questions",
+            "Notes", "Listen", "New questions", "/api/study/next_questions",
             "/api/study/quick_check", "/api/study/quick_check_answer",
             "/api/study/flashcards", "ZivoTinyASR.transcribeBlob", "Z.startLive", "transcribeBlob(blob, live.lang)",
             "zsSpeakBtn", "zsMicBtn", "zsMicLive", "zsToolOverlay", "zivo-speak-replies",
@@ -47,7 +47,9 @@ class SimpleStudySurfaceTests(unittest.TestCase):
             "speechChunksFromUnits", "speechTimingForUnits", "speechFractions",
             "renderReadingWords", "startSpeechChunkHighlight", "renderNormalRowText",
             "zs-reading", "zs-read-active", "is-speaking",
-            "zsMcqLink", "href: '/mcq/'", "zs-mcq-link",
+            "zsNewChatBtn", "zsChatRow", "zsGuestStrip", "zs-top-newchat",
+            "Read answers aloud", "overlayReturnFocus", "zs-partial-answer",
+            "zs-tool-tile", "zs-set-more-btn", "zs-tools-feature",
         ):
             self.assertIn(needle, js, needle)
         self.assertNotIn("openToolArea('diagrams')", js)
@@ -64,7 +66,7 @@ class SimpleStudySurfaceTests(unittest.TestCase):
             ".zs-diagram-wrap", ".zs-diagram-card", ".zs-diagram-card svg",
             ".zs-diagram-pending", ".zs-diagram-error", ".zs-diagram-retry",
             ".zs-action.is-speaking", ".ai-text.zs-reading .reveal-word", ".zs-read-active",
-            ".zs-mcq-link", ".zs-mcq-ico",
+            ".zs-mcq-link", ".zs-mcq-ico", ".zs-more-tools",
         ):
             self.assertIn(selector, css, selector)
         # The finished orb is back on the welcome screen, not hidden with the old chrome.

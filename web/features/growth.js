@@ -629,6 +629,9 @@
     try { panel.focus({ preventScroll: true }); } catch (e) {}
   }
   function injectHelpButtons() {
+    // The simple shell has no starter or sample overlays in Help.
+    return;
+    /* eslint-disable no-unreachable */
     try {
       if (!document.body || document.body.dataset.page !== 'help') return;
       var host = $id('pageHelp');
@@ -649,18 +652,34 @@
       var u = new URL(location.href);
       var raw = u.searchParams.get('q');
       if (raw === null) return;
+      var shouldGo = true;
       var clean = String(raw).replace(/[\x00-\x1f\x7f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 500);
-      if (clean) {
-        var inp = $id('input');
-        if (inp) {
-          inp.value = clean;
-          try { inp.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
-          try { inp.focus({ preventScroll: true }); } catch (e) {}
-        }
+      var inp = $id('input');
+      if (clean && inp) {
+        inp.value = clean;
+        try { inp.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
+        try { inp.focus({ preventScroll: true }); } catch (e) {}
       }
       u.searchParams.delete('q');
+      u.searchParams.delete('go');
       var nextUrl = u.pathname + (u.search || '') + (u.hash || '');
       try { history.replaceState(history.state, '', nextUrl); } catch (e) { try { history.replaceState(null, '', nextUrl); } catch (e2) {} }
+      if (clean && inp && shouldGo && !window.__zsPrefillSubmitted) {
+        window.__zsPrefillSubmitted = true;
+        var tries = 0;
+        var kick = function () {
+          tries += 1;
+          if (!inp.isConnected) return;
+          if (typeof window.submitFromInput === 'function' && inp.value.trim()) {
+            if (typeof window.updateSend === 'function') { try { window.updateSend(); } catch (e) {} }
+            try { window.submitFromInput(); } catch (e) {}
+            return;
+          }
+          if (tries < 45) setTimeout(kick, 100);
+          else window.__zsPrefillSubmitted = false;
+        };
+        setTimeout(kick, 180);
+      }
     } catch (e) {}
   }
 

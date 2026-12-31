@@ -14,7 +14,7 @@
 
   var state = {
     loaded: false, loading: false, error: '',
-    tab: 'pegs',
+    tab: 'encode',
     sets: [], setId: null, defaultSetId: null, digitLetters: DEFAULT_LETTERS,
     pegs: [], pegsLoading: false,
     stories: [], storiesLoaded: false,
@@ -238,7 +238,7 @@
 
     if (typeof pageHeader === 'function') {
       page.appendChild(pageHeader('numbers', 'Number memory', 'Number memory',
-        'Turn any number into your 00-99 character and action pegs, weave a story, build your own peg table and send it to spaced review.',
+        'Turn any number into a picture and a story you can remember.',
         [
           { label: 'Refresh', cls: 'pg-btn', id: 'nmRefreshBtn', onClick: function () { load({ force: true }); } }
         ]));
@@ -260,13 +260,13 @@
       chip.appendChild(elm('span', '', '=' + (state.digitLetters[digit] || DEFAULT_LETTERS[digit])));
       cheat.appendChild(chip);
     });
-    cheat.appendChild(elm('span', 'nm-cheat-note', 'Any two digits become two initials, then a character and action.'));
-    page.appendChild(cheat);
+    cheat.appendChild(elm('span', 'nm-cheat-note', 'Any two digits become two letters, then a picture and an action.'));
+    if (state.tab === 'pegs') page.appendChild(cheat);
 
     var tabs = elm('div', 'nm-tabs');
     tabs.setAttribute('role', 'tablist');
     tabs.setAttribute('aria-label', 'Number memory sections');
-    [['pegs', 'Peg table', '100 pegs'], ['encode', 'Encode a number', 'Story'], ['practice', 'Practice', 'Drills and review']].forEach(function (t) {
+    [['encode', 'Remember a number', 'Story'], ['pegs', 'My number pictures', 'Peg table'], ['practice', 'Practice', 'Drills and review']].forEach(function (t) {
       var on = state.tab === t[0];
       var b = elm('button', 'nm-tab' + (on ? ' is-active' : ''));
       b.type = 'button';

@@ -418,7 +418,7 @@
   padding: clamp(24px, 3.5vw, 36px);
   border-radius: 12px;
 }
-.blog-cta-band .kicker { margin-bottom: 6px; color: var(--summit-ink); }
+.blog-cta-band .kicker { margin-bottom: 6px; color: #ffffff; }
 .blog-cta-band h2 {
   margin: 0 0 6px;
   font-family: var(--font);
@@ -426,7 +426,7 @@
   line-height: 1.12;
   letter-spacing: -.022em;
 }
-.blog-cta-band p { margin: 0; line-height: 1.58; }
+.blog-cta-band p { margin: 0; line-height: 1.58; color: #ffffff; }
 .blog-cta-band .cta-actions {
   display: flex;
   flex-wrap: wrap;
@@ -661,11 +661,11 @@
   margin: 14px 0 0 !important;
   padding-top: 12px;
   border-top: 1px solid rgba(20, 24, 31, .18);
-  color: var(--summit-ink);
+  color: #ffffff;
   font-family: var(--font);
   font-size: 11px;
   line-height: 1.55;
-  opacity: .82;
+  opacity: 1;
 }
 .blog-cta-site a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 @media (max-width: 720px) {

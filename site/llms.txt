@@ -29,6 +29,7 @@ Key facts:
 ## Main pages
 
 - [Zivo home]({{SITE_BASE}}/): What Zivo is, the three study stages, Light and Dark workspace showcase, product numbers, early-access pricing and next step.
+- [Zivo MCQ practice desk]({{APP_BASE}}/mcq/): Free exam practice with one question at a time, instant verified answer notes, no-repeat shelves, current affairs and the Ask Zivo coach. The public MCQ explainer library with static worked answers and Quiz schema is at `{{SITE_BASE}}/mcq/`.
 - [How Zivo teaches]({{SITE_BASE}}/how-it-works/): The five-step teaching loop, eight study-block formats, Learning Ledger scheduling rules, documents-first retrieval, in-browser TinyASR WebAssembly speech recognition pipeline (plus local TinyASR for uploaded audio), browser NeuTTS Mini 1 speech synthesis with server-side narration, and what Pi does versus deterministic components.
 - [Compare]({{SITE_BASE}}/compare/): Honest comparison with general-purpose AI chat, dedicated flashcard apps, classroom platforms and offline-only tools, including when Zivo is not a fit.
 - [Pricing]({{SITE_BASE}}/pricing/): Free early access at zivo.fyi, daily hosted quotas, what happens at a limit and the no-subscription commitment.

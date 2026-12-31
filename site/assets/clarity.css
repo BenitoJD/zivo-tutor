@@ -36,7 +36,7 @@
   --ink-strong: #111611;
   --text: #384038;
   --muted: #5d625a;
-  --faint: #7b8077;
+  --faint: #5d625a;
   --sage: #828b74;
   --stone: #b2b2a4;
   --slate: #384447;
@@ -510,7 +510,7 @@ pre { background: #172317; border-color: rgba(255, 255, 255, 0.1); border-radius
 
 /* Terracotta clay CTA band */
 .cta-band {
-  background: #c75f38;
+  background: #9e4422;
   border: 0;
   color: #ffffff;
   border-radius: 28px;
@@ -518,13 +518,14 @@ pre { background: #172317; border-color: rgba(255, 255, 255, 0.1); border-radius
   box-shadow: var(--shadow);
 }
 .cta-band .kicker {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 255, 255, 0.36);
+  background: rgba(17, 23, 17, 0.28);
+  border-color: rgba(255, 255, 255, 0.45);
   color: #ffffff;
 }
 .cta-band .kicker::before { background: #ffffff; }
 .cta-band h2, .cta-band h3, .cta-band p { color: #ffffff; }
-.cta-band p { opacity: 0.9; }
+.cta-band p { opacity: 1; }
+.cta-band .blog-cta-site { color: #ffffff; opacity: 1; }
 .cta-band .btn-primary, .cta-band .btn-blue {
   background: #172317;
   border-color: #172317;
@@ -536,13 +537,14 @@ pre { background: #172317; border-color: rgba(255, 255, 255, 0.1); border-radius
   color: #172317 !important;
 }
 .cta-band .btn-light, .cta-band .btn-white {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.45);
-  color: #ffffff !important;
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #8d3f1f !important;
 }
 .cta-band .btn-light:hover, .cta-band .btn-white:hover {
-  background: rgba(255, 255, 255, 0.28);
-  border-color: #ffffff;
+  background: #fbe3d9;
+  border-color: #fbe3d9;
+  color: #7a2d10 !important;
 }
 
 /* Corner quick-ask pill: compact & unobtrusive on reading pages */

@@ -73,7 +73,7 @@ html[data-theme="dark"] .mcq-coach-launcher-ico { background: #111; color: #fff;
 .mcq-coach-launcher-text { display: flex; flex-direction: column; gap: 1px; line-height: 1.1; }
 .mcq-coach-launcher-text b { font-size: 13.5px; font-weight: 600; letter-spacing: -.02em; }
 .mcq-coach-launcher-text i { font-style: normal; font-size: 9px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: rgba(255, 255, 255, .62); }
-html[data-theme="dark"] .mcq-coach-launcher-text i { color: rgba(17, 17, 17, .56); }
+html[data-theme="dark"] .mcq-coach-launcher-text i { color: rgba(17, 17, 17, .7); }
 
 /* Panel header */
 .coach-head {

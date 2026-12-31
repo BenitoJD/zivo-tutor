@@ -265,7 +265,6 @@ try {
           </summary>
           <div class="zv-mob-panel" aria-label="Mobile navigation">
             <p class="zv-mob-tagline">Learn anything, out loud.</p>
-            <a href="#modes">Study modes <span>↗</span></a>
             <a href="#how-it-works">How it works <span>↗</span></a>
             <a href="#sample">Sample lesson <span>↗</span></a>
             <a href="./mcq/">MCQ Library <span>↗</span></a>
@@ -281,7 +280,6 @@ try {
         </a>
       </div>
       <nav class="zv-nav-pills" aria-label="Primary">
-        <a href="#modes">Modes</a>
         <a href="#sample">Lesson</a>
         <a href="./mcq/">MCQ Library</a>
         <a href="./blog/">Blog</a>
@@ -293,8 +291,8 @@ try {
           <svg class="zv-ico-sun" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.35 5.35l1.55 1.55M17.1 17.1l1.55 1.55M18.65 5.35L17.1 6.9M6.9 17.1l-1.55 1.55"/></svg>
           <span class="zv-theme-label" data-zv-theme-label>Dark</span>
         </button>
-        <a class="nav-cta" href="{{APP_BASE}}/?q=Explain%20one%20topic%20I%20am%20studying%20clearly">
-          <span>Try free</span>
+        <a class="nav-cta" href="{{APP_BASE}}/?q=Why%20is%20the%20sky%20blue?">
+          <span>Start learning free</span>
           <span class="rl-circle rl-circle--light" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
           </span>
@@ -306,23 +304,23 @@ try {
       <div class="zv-hero-copy">
         <div class="zv-eyebrow-row">
           <div class="zv-hero-orb" aria-hidden="true"></div>
-          <p class="zv-eyebrow">Voice-first AI tutor · Your own notes · Free early access</p>
+          <p class="zv-eyebrow">Free to try · No account needed</p>
         </div>
         <h1 id="hero-title">Learn anything.<em>Ask out loud, or type.</em></h1>
-        <p class="zv-hero-sub">Bring your notes or start from curiosity. Learn science, coding, languages, history or exam prep with clear explanations, diagrams, quick checks and spaced review.</p>
+        <p class="zv-hero-sub">Type a question or tap the mic. Zivo explains it simply, draws it, and gives you a quick quiz so it sticks.</p>
         <div class="zv-hero-actions">
-          <a class="rl-pill-cta rl-pill-cta--light" href="{{APP_BASE}}/?q=Explain%20one%20topic%20I%20am%20studying%20clearly">
-            <span>Start studying free</span>
+          <a class="rl-pill-cta rl-pill-cta--light" href="{{APP_BASE}}/?q=Why%20is%20the%20sky%20blue?">
+            <span>Start learning free</span>
             <span class="rl-circle rl-circle--dark" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
             </span>
           </a>
           <a class="rl-pill-cta rl-pill-cta--glass" href="#sample">See a sample lesson</a>
         </div>
-        <p class="zv-hero-note">Guest preview available · Google sign-in for daily limits · No card needed</p>
+        <p class="zv-hero-note">Free while in early access. Guest preview: 6 questions, 20 minutes. Google sign-in saves your work.</p>
       </div>
 
-      <aside class="zv-hero-app" aria-label="Study everywhere">
+      <div class="zv-hero-app" aria-label="Study everywhere">
         <p class="zv-hero-app__title">Study on every device.</p>
         <p class="zv-hero-app__sub">Tutor, MCQ desk, and guides in one calm studio.</p>
         <div class="zv-hero-app__pills">
@@ -348,7 +346,7 @@ try {
           </div>
           <p class="zv-hero-quiz__fb" id="zvHeroQuizFb" hidden></p>
         </div>
-      </aside>
+      </div>
     </div>
   </section>
 
@@ -468,7 +466,7 @@ try {
             <div>
               <span class="rl-tag">Zero setup</span>
               <h3>Start a private workspace in seconds.</h3>
-              <p>Try a full guest preview right away, or sign in with Google for daily limits and saved learning history.</p>
+              <p>Try 6 questions as a guest, no account. Sign in with Google to save your chats and progress.</p>
             </div>
             <div class="zv-dark-card__foot">
               <a class="rl-pill-cta rl-pill-cta--light" href="./how-it-works/">
@@ -481,7 +479,7 @@ try {
             </div>
           </div>
 
-          <a class="zv-mini-olive" href="./mcq/">
+          <a class="zv-mini-olive" href="{{APP_BASE}}/mcq/">
             <div>
               <b>Zivo MCQ Desk</b>
               <span>Untimed exam practice with instant answer notes and no repeats.</span>
@@ -785,7 +783,7 @@ try {
               </div>
             </div>
 
-            <aside class="zv-side" aria-label="Practice cards">
+            <div class="zv-side" aria-label="Practice cards">
               <div class="zv-quiz">
                 <div class="zv-card-top"><span class="zv-tag">Quick check</span><span class="zv-small">Pick one</span></div>
                 <p class="zv-quiz-q">Why does ice float on water?</p>
@@ -798,14 +796,14 @@ try {
                 <span class="zv-card-top"><span class="zv-tag">Flashcard</span><span class="zv-small" id="zvFlipHint">Tap to flip</span></span>
                 <span class="zv-flip-text" id="zvFlipText">What happens to water when it freezes?</span>
               </button>
-            </aside>
+            </div>
           </div>
         </div>
 
         <div class="zv-stage-foot">
           <span class="zv-hero-orb" aria-hidden="true"></span>
           <span>Ask anything. Zivo explains, checks and helps you remember.</span>
-          <a class="zv-stage-cta" href="{{APP_BASE}}/?q=Explain%20one%20topic%20I%20am%20studying%20clearly">Try it yourself →</a>
+          <a class="zv-stage-cta" href="{{APP_BASE}}/?q=Why%20is%20the%20sky%20blue?">Start learning free →</a>
         </div>
       </div>
     </section>
@@ -946,7 +944,7 @@ try {
             </ul>
             <p class="zv-plan-note">Guest preview · Google sign-in · <a href="./pricing/">See limits &amp; details</a></p>
           </div>
-          <a class="zv-plan-go" href="{{APP_BASE}}/?q=Explain%20one%20topic%20I%20am%20studying%20clearly" aria-label="Start Zivo Tutor free">
+          <a class="zv-plan-go" href="{{APP_BASE}}/?q=Why%20is%20the%20sky%20blue?" aria-label="Start learning free">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
           </a>
         </article>
@@ -964,7 +962,7 @@ try {
             </ul>
             <p class="zv-plan-note">Untimed · Saved sessions · <a href="./mcq/">Browse answer library</a></p>
           </div>
-          <a class="zv-plan-go" href="./mcq/" aria-label="Browse Zivo MCQ library">
+          <a class="zv-plan-go" href="{{APP_BASE}}/mcq/" aria-label="Start MCQ practice free">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
           </a>
         </article>
@@ -1082,8 +1080,8 @@ try {
         <h2 id="final-title">Start with your next question.</h2>
         <p class="zv-final-sub">Bring your notes, ask in your own way, and keep everything you learn in one quiet place. Free during early access.</p>
         <div class="zv-final-actions">
-          <a class="rl-pill-cta rl-pill-cta--light" href="{{APP_BASE}}/?q=Explain%20one%20topic%20I%20am%20studying%20clearly">
-            <span>Open Zivo free</span>
+          <a class="rl-pill-cta rl-pill-cta--light" href="{{APP_BASE}}/?q=Why%20is%20the%20sky%20blue?">
+            <span>Start learning free</span>
             <span class="rl-circle rl-circle--dark" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
             </span>
@@ -1142,6 +1140,6 @@ try {
   </footer>
 </div>
 
-<a class="corner-orb" href="{{APP_BASE}}/?q=Explain%20one%20topic%20I%20am%20studying%20clearly" aria-label="Ask Zivo"><i aria-hidden="true"></i><span>Ask Zivo</span></a>
+<nav class="corner-orb-nav" aria-label="Ask Zivo quick link"><a class="corner-orb" href="{{APP_BASE}}/?q=Why%20is%20the%20sky%20blue?" aria-label="Ask Zivo"><i aria-hidden="true"></i><span>Ask Zivo</span></a></nav>
 </body>
 </html>

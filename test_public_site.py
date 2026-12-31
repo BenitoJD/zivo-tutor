@@ -38,12 +38,12 @@ PAGES = {
     'about/index.html': '/about/',
     'contact/index.html': '/contact/',
 }
-EXPLAIN_PROMPT = 'Explain one topic I am studying clearly'
+EXPLAIN_PROMPT = 'Why is the sky blue?'
 QUIZ_PROMPT = 'Quiz me on one topic I am studying'
 EXPLAIN_PATH = '/?q=' + EXPLAIN_PROMPT.replace(' ', '%20')
 QUIZ_PATH = '/?q=' + QUIZ_PROMPT.replace(' ', '%20')
 HELP_PATH = '/?page=help'
-ALLOWED_APP_PATHS = (EXPLAIN_PATH, QUIZ_PATH, HELP_PATH)
+ALLOWED_APP_PATHS = (EXPLAIN_PATH, QUIZ_PATH, HELP_PATH, '/mcq/')
 
 
 class _PageParser(HTMLParser):
@@ -556,8 +556,9 @@ class PublicSiteSourceTests(unittest.TestCase):
                 self.assertIn(suffix, ALLOWED_APP_PATHS, (rel, suffix))
                 self.assertNotIn(' ', suffix, (rel, suffix))
                 parsed = urllib.parse.urlsplit(suffix)
-                qs = urllib.parse.parse_qs(parsed.query, strict_parsing=True)
-                self.assertEqual(len(qs), 1, (rel, suffix))
+                qs = urllib.parse.parse_qs(parsed.query, strict_parsing=True) if parsed.query else {}
+                if parsed.query:
+                    self.assertEqual(len(qs), 1, (rel, suffix))
                 if 'q' in qs:
                     self.assertEqual(len(qs['q']), 1, (rel, suffix))
                     self.assertTrue(0 < len(qs['q'][0]) <= 500, (rel, suffix))
@@ -687,6 +688,7 @@ class PublicSiteSourceTests(unittest.TestCase):
         blog_locs = ['{{SITE_BASE}}/blog/'] + category_locs + ['{{SITE_BASE}}' + post['path'] for post in manifest['posts']]
         mcq_locs = ['{{SITE_BASE}}' + path for path in mcq_site.public_paths()]
         self.assertEqual(locs, ['{{SITE_BASE}}' + route for route in PAGES.values()] + blog_locs + mcq_locs)
+        self.assertIn('Disallow: /admin', robots)
         self.assertIn('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"', sitemap)
         self.assertIn('<image:loc>{{SITE_BASE}}/blog/', sitemap)
         self.assertIn('<image:loc>{{SITE_BASE}}/mcq/article-14-equality-before-law/cover.svg</image:loc>', sitemap)
@@ -713,6 +715,8 @@ class PublicSiteSourceTests(unittest.TestCase):
         self.assertIn('{{SITE_BASE}}/mcq/', llms)
         self.assertIn('{{SITE_BASE}}/mcq/topic/fundamental-rights/', llms)
         self.assertIn('{{SITE_BASE}}/mcq/article-14-equality-before-law/', llms)
+        self.assertIn('{{APP_BASE}}/mcq/', llms)
+        self.assertIn('Zivo MCQ practice desk', llms)
         self.assertNotIn('self-host', llms.lower())
         full = (SITE / 'llms-full.txt').read_text(encoding='utf-8')
         self.assertIn('# Zivo - full plain-text guide', full)
@@ -930,7 +934,7 @@ class PublicSiteHttpTests(unittest.TestCase):
         self.assertIn('id="voiceToggleBtn" class="voice-toggle-btn" type="button" aria-label="Voice" aria-pressed="false"', text)
         self.assertNotIn("localStorage.getItem(VOICE_KEY) === 'on'", text)
         self.assertIn('localStorage.removeItem(VOICE_KEY)', text)
-        self.assertIn('One calm place to learn any subject. Type a question, or tap the orb to talk.</p>', text)
+        self.assertIn('Type a question or tap the blue ball to talk.</p>', text)
         self.assertNotIn('Listen can read answers aloud', text)
         self.assertIn('Text first · tap the orb to talk', text)
         self.assertIn('body.voice-off .voice-toggle-btn', text)
@@ -946,7 +950,7 @@ class PublicSiteHttpTests(unittest.TestCase):
         self.assertEqual(hdrs.get('Location'), '/login?next=%2Fsettings&error=not_allowed')
         status, hdrs, login_html = self._text('/login?next=%2Fsettings&error=not_allowed')
         self.assertEqual(status, 200)
-        self.assertIn('Sign in to Zivo', login_html)
+        self.assertIn('Start learning free', login_html)
         self.assertIn('id="authError"', login_html)
 
     def test_removed_offline_shell_assets_are_gone(self):

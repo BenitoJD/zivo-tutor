@@ -1504,7 +1504,7 @@
         updateSizeControls();
       }
     } else {
-      els.coach.removeAttribute('role');
+      els.coach.setAttribute('role', 'complementary');
       els.coach.removeAttribute('aria-modal');
       document.body.classList.remove('mcq-chat-tall');
       els.coach.style.transform = '';

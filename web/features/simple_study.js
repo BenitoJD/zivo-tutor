@@ -115,6 +115,45 @@
     try { if (typeof window.ZivoCloseAllOverlays === 'function') window.ZivoCloseAllOverlays(''); } catch (e) {}
   }
 
+  function startNewChat() {
+    closeSidebarOverlays();
+    if (activeOverlay) closeOverlay();
+    stopSpeaking();
+    try {
+      if (document.body && document.body.dataset.page && document.body.dataset.page !== 'tutor') goPage('tutor');
+    } catch (e) {}
+    try {
+      if (typeof window.newChat === 'function') { window.newChat(); return; }
+    } catch (e) {}
+    goPage('tutor');
+  }
+
+  function isFirstRun() {
+    var page = (document.body && document.body.dataset && document.body.dataset.page) || 'tutor';
+    if (page !== 'tutor') return false;
+    var welcome = $('welcome');
+    if (!welcome || welcome.hidden) return false;
+    var thread = $('thread');
+    return !thread || !thread.querySelector('.msg');
+  }
+
+  function syncFirstRunState() {
+    var first = isFirstRun();
+    if (document.body) document.body.classList.toggle('zs-first-run', first);
+    var welcome = $('welcome');
+    var wrap = qs('.composer-wrap');
+    if (!welcome || !wrap) return;
+    if (first && wrap.parentNode !== welcome) {
+      welcome.appendChild(wrap);
+      wrap.classList.add('zs-in-welcome');
+      updateComposerHeight();
+    } else if (!first && wrap.classList.contains('zs-in-welcome')) {
+      wrap.classList.remove('zs-in-welcome');
+      document.body.appendChild(wrap);
+      updateComposerHeight();
+    }
+  }
+
   function buildSidebar() {
     var side = $('historySidebar');
     if (!side || side.dataset.zsBuilt === '1') return;
@@ -130,6 +169,16 @@
     top.appendChild(newBtn);
 
     var nav = el('nav', { class: 'zs-side-nav', 'aria-label': 'Study actions' });
+
+    var chatBtn = el('button', {
+      type: 'button', class: 'zs-side-row zs-side-row-chat', id: 'zsChatRow',
+      'aria-label': 'Chat', title: 'Chat',
+      onclick: function () { closeSidebarOverlays(); goPage('tutor'); }
+    }, [
+      el('span', { class: 'zs-side-art zs-side-ico', 'aria-hidden': 'true', html: icon('chat') }),
+      el('span', { class: 'zs-side-label', text: 'Chat' })
+    ]);
+    nav.appendChild(chatBtn);
 
     if (reviewBtn) {
       var label = reviewBtn.querySelector('.review-open-label');
@@ -179,25 +228,25 @@
     top.dataset.zsBuilt = '1';
     var right = top.querySelector('.top-right');
     if (!right) return;
-    if (!$('zsMcqLink')) {
-      var mcqLink = el('a', {
-        id: 'zsMcqLink', class: 'zs-mcq-link', href: '/mcq/',
-        'aria-label': 'Open Zivo MCQ practice', title: 'Open Zivo MCQ practice'
+    if (!$('zsNewChatBtn')) {
+      var newBtn = el('button', {
+        type: 'button', id: 'zsNewChatBtn', class: 'zs-top-newchat',
+        'aria-label': 'New chat', title: 'New chat',
+        onclick: startNewChat
       }, [
-        el('span', { class: 'zs-mcq-ico', 'aria-hidden': 'true', html: icon('tag') }),
-        el('span', { class: 'zs-mcq-label', text: 'MCQ' })
+        el('span', { 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>' })
       ]);
-      right.appendChild(mcqLink);
+      right.appendChild(newBtn);
     }
     var btn = el('button', {
       type: 'button', id: 'zsSpeakBtn', class: 'zs-speak-btn',
       'aria-pressed': speakReplies ? 'true' : 'false',
-      'aria-label': 'Speak replies',
-      title: speakReplies ? 'Speak replies on. Click to turn off.' : 'Speak replies off. Click to turn on.',
+      'aria-label': 'Read answers aloud',
+      title: speakReplies ? 'Read answers aloud is on' : 'Read answers aloud is off',
       onclick: toggleSpeakReplies
     }, [
       el('span', { class: 'zs-speak-ico', 'aria-hidden': 'true', html: icon('speaker-off') }),
-      el('span', { class: 'zs-speak-label', text: 'Speak replies' }),
+      el('span', { class: 'zs-speak-label', text: 'Read aloud' }),
       el('span', { class: 'zs-speak-switch', 'aria-hidden': 'true' }, [
         el('span', { class: 'zs-speak-knob' })
       ])
@@ -215,15 +264,15 @@
     } else {
       stopSpeaking();
     }
-    toast(speakReplies ? 'Zivo will speak replies aloud.' : 'Replies are text only.');
+    toast(speakReplies ? 'Zivo will read new answers aloud.' : 'Answers will stay text only.');
   }
 
   function updateSpeakButton() {
     var btn = $('zsSpeakBtn');
     if (btn) {
       btn.setAttribute('aria-pressed', speakReplies ? 'true' : 'false');
-      btn.setAttribute('aria-label', speakReplies ? 'Speak replies on. Click to turn off.' : 'Speak replies off. Click to turn on.');
-      btn.title = speakReplies ? 'Speak replies on. Click to turn off.' : 'Speak replies off. Click to turn on.';
+      btn.setAttribute('aria-label', 'Read answers aloud');
+      btn.title = speakReplies ? 'Read answers aloud is on' : 'Read answers aloud is off';
       var ico = btn.querySelector('.zs-speak-ico');
       if (ico) ico.innerHTML = icon(speakReplies ? 'speaker' : 'speaker-off');
     }
@@ -232,15 +281,37 @@
 
   function updateWelcomeCopy() {
     var sub = qs('#welcome .welcome-sub');
-    if (sub) sub.textContent = 'Type a question, or tap the orb to talk. Zivo explains clearly, then helps you make it stick.';
+    if (sub) sub.textContent = 'Type a question or tap the blue ball to talk.';
+    var h1 = qs('#welcome h1');
+    if (h1 && h1.dataset.zsCopy !== '1') {
+      h1.dataset.zsCopy = '1';
+      h1.innerHTML = 'What do you want to <em>learn?</em>';
+    }
+    var orb = $('heroOrbBtn');
+    if (orb && !$('zsOrbCaption')) {
+      var cap = el('p', { id: 'zsOrbCaption', class: 'zs-orb-caption', text: 'Tap to talk' });
+      if (orb.parentNode) orb.parentNode.insertBefore(cap, orb.nextSibling);
+    }
+    var sug = qs('#welcome .welcome-suggestions');
+    if (sug && !sug.dataset.zsPlain) {
+      sug.dataset.zsPlain = '1';
+      var chips = ['Why is the sky blue?', 'Teach me basic Spanish', 'Quiz me on animals'];
+      var keep = qsa('.suggestion', sug);
+      keep.forEach(function (b, i) {
+        if (i >= chips.length) { b.remove(); return; }
+        qsa('.sug-art', b).forEach(function (art) { art.remove(); });
+        b.textContent = chips[i];
+        b.setAttribute('aria-label', 'Ask: ' + chips[i]);
+      });
+    }
   }
 
   function hookHeroOrb() {
     var orb = $('heroOrbBtn');
     if (!orb || orb.dataset.zsOrb === '1') return;
     orb.dataset.zsOrb = '1';
-    orb.setAttribute('aria-label', 'Tap the orb to dictate into the composer');
-    orb.title = 'Tap to speak: your words stream into the composer on this device';
+    orb.setAttribute('aria-label', 'Talk to Zivo');
+    orb.title = 'Tap to talk';
     // Capture phase runs before the legacy orb listener, keeping the calm study shell
     // instead of entering the retired full-screen voice room.
     orb.addEventListener('click', function (ev) {
@@ -250,22 +321,82 @@
     }, true);
   }
 
+  function syncComposerSlot() {
+    var comp = qs('.composer');
+    if (!comp) return;
+    var input = $('input');
+    var hasText = !!(input && String(input.value || '').trim());
+    comp.classList.toggle('zs-has-text', hasText);
+  }
+
   function buildComposer() {
     var comp = qs('.composer');
     if (!comp || comp.dataset.zsBuilt === '1') return;
     comp.dataset.zsBuilt = '1';
     var sendBtn = $('sendBtn');
     var mic = el('button', {
-      type: 'button', id: 'zsMicBtn', class: 'zs-mic', 'aria-label': 'Speak to type',
-      'aria-pressed': 'false', title: 'Tap to speak and stream words into the composer',
+      type: 'button', id: 'zsMicBtn', class: 'zs-mic', 'aria-label': 'Talk to Zivo',
+      'aria-pressed': 'false', title: 'Talk to Zivo',
       onclick: toggleMicDictation
     }, [
-      el('span', { 'aria-hidden': 'true', html: icon('mic') })
+      el('span', { class: 'zs-mic-ico', 'aria-hidden': 'true', html: icon('mic') })
     ]);
     if (sendBtn && sendBtn.parentNode === comp) comp.insertBefore(mic, sendBtn);
     else comp.appendChild(mic);
+    var input = $('input');
+    if (input) {
+      input.addEventListener('input', syncComposerSlot);
+      input.addEventListener('change', syncComposerSlot);
+    }
+    var uploadBtn = comp.querySelector('[data-zivo-upload-btn]');
+    if (uploadBtn) {
+      uploadBtn.setAttribute('aria-label', 'Add a file');
+      uploadBtn.title = 'Add a file';
+    }
     ensureMicLiveBar();
+    syncComposerSlot();
     updateMicIdlePlaceholder();
+    // The plus button opens the file picker directly in the simple shell.
+    if (uploadBtn && !uploadBtn.dataset.zsDirect) {
+      uploadBtn.dataset.zsDirect = '1';
+      uploadBtn.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        try {
+          if (window.ZivoUpload && typeof window.ZivoUpload.openFilePicker === 'function') {
+            window.ZivoUpload.openFilePicker();
+            return;
+          }
+        } catch (e) {}
+        var fi = comp.querySelector('.zivo-upload-input');
+        if (fi) { try { fi.click(); } catch (e) {} }
+      }, true);
+    }
+  }
+
+  function showMicNotice(message) {
+    var wrap = qs('.composer-wrap');
+    if (!wrap) { toast(message); return; }
+    var box = $('zsMicNotice');
+    if (!box) {
+      box = el('div', { id: 'zsMicNotice', class: 'zs-mic-notice', hidden: true, role: 'status', 'aria-live': 'polite' }, [
+        el('span', { class: 'zs-mic-notice-text' }),
+        el('button', { type: 'button', class: 'zs-mic-notice-x', 'aria-label': 'Dismiss', text: '×', onclick: hideMicNotice })
+      ]);
+      var comp = wrap.querySelector('.composer');
+      if (comp) wrap.insertBefore(box, comp);
+      else wrap.appendChild(box);
+    }
+    var t = box.querySelector('.zs-mic-notice-text');
+    if (t) t.textContent = message;
+    box.hidden = false;
+    clearTimeout(box._zsTimer);
+    box._zsTimer = setTimeout(hideMicNotice, 9000);
+  }
+
+  function hideMicNotice() {
+    var box = $('zsMicNotice');
+    if (box) { box.hidden = true; clearTimeout(box._zsTimer); }
   }
 
   function updateMicIdlePlaceholder() {
@@ -430,8 +561,8 @@
       var compRect = comp ? comp.getBoundingClientRect() : null;
       var topLimit = 84;
       var bottomLimit = (compRect ? compRect.top : window.innerHeight - 110) - 28;
-      if (rect.top < topLimit) window.scrollBy({ top: rect.top - topLimit - 18, behavior: 'smooth' });
-      else if (rect.bottom > bottomLimit) window.scrollBy({ top: rect.bottom - bottomLimit + 20, behavior: 'smooth' });
+      if (rect.top < topLimit) window.scrollBy({ top: rect.top - topLimit - 18, behavior: motionBehavior() });
+      else if (rect.bottom > bottomLimit) window.scrollBy({ top: rect.bottom - bottomLimit + 20, behavior: motionBehavior() });
     } catch (e) {
       try { node.scrollIntoView({ block: 'nearest' }); } catch (e2) {}
     }
@@ -570,7 +701,12 @@
       run.audio = null;
     }
     restoreReadingRow(run);
-    if (run.btn) { try { run.btn.classList.remove('is-speaking'); } catch (e) {} }
+    if (run.btn) {
+      try {
+        run.btn.classList.remove('is-speaking');
+        if (run.btn.getAttribute && run.btn.getAttribute('data-zs-action') === 'listen') run.btn.textContent = 'Listen';
+      } catch (e) {}
+    }
     if (run.stopBtn) { try { run.stopBtn.hidden = true; } catch (e) {} }
     if (speechRun === run) speechRun = null;
     if (run.seq === speechRunSeq) {
@@ -597,6 +733,7 @@
       stopReadingText(tx);
     });
     qsa('.zs-action.is-speaking').forEach(function (b) { b.classList.remove('is-speaking'); });
+    qsa('.zs-action[data-zs-action="listen"]').forEach(function (b) { b.textContent = 'Listen'; });
     var stop = $('zsStopSpeak');
     if (stop) stop.hidden = true;
   }
@@ -650,7 +787,16 @@
       run.audio = null;
     }
     finishSpeechRun(run, false);
-    if (run.manual) toast('Could not read that answer aloud. Try again.');
+    if (run.manual) {
+      toast('Could not read that answer aloud. Try again.');
+    } else {
+      toast('Could not read that answer aloud. Read aloud is now off.');
+      if (speakReplies) {
+        speakReplies = false;
+        try { localStorage.setItem(SPEAK_KEY, '0'); } catch (e) {}
+        updateSpeakButton();
+      }
+    }
   }
 
   function prefetchSpeechAhead(run, idx) {
@@ -717,7 +863,7 @@
     var target = opts.row || null;
     if (!target && opts.textEl && opts.textEl.closest) target = opts.textEl.closest('.msg.ai');
     if (!target) {
-      var rows = qsa('#thread .msg.ai:not(.is-working):not(.streaming-answer)');
+      var rows = qsa('#thread .msg.ai:not(.is-working):not(.streaming-answer):not(.zs-partial-answer)');
       var norm = speechPlainText(clean);
       for (var ri = rows.length - 1; ri >= 0; ri--) {
         if (speechPlainText(rowText(rows[ri])) === norm) { target = rows[ri]; break; }
@@ -730,7 +876,10 @@
     var stopBtn = ensureStopSpeak();
     stopBtn.hidden = false;
     if (opts.trigger) {
-      try { opts.trigger.classList.add('is-speaking'); } catch (e) {}
+      try {
+        opts.trigger.classList.add('is-speaking');
+        if (opts.trigger.getAttribute && opts.trigger.getAttribute('data-zs-action') === 'listen') opts.trigger.textContent = 'Stop';
+      } catch (e) {}
     }
     var run = {
       seq: seq, row: target, textEl: tx, rawText: raw, btn: opts.trigger || null, stopBtn: stopBtn,
@@ -810,8 +959,8 @@
       id: 'zsMicLive', class: 'zs-mic-livebar', hidden: true, role: 'status', 'aria-live': 'polite'
     }, [
       el('span', { class: 'zs-mic-dot', 'aria-hidden': 'true' }),
-      el('span', { class: 'zs-mic-live-label', text: 'Listening on this device' }),
-      el('span', { class: 'zs-mic-live-time', text: '0:00' })
+      el('span', { class: 'zs-mic-live-label', text: 'Listening... tap Stop when you are done' }),
+      el('span', { class: 'zs-mic-live-time', text: '0:00', 'aria-hidden': 'true' })
     ]);
     wrap.insertBefore(bar, comp);
     return bar;
@@ -869,32 +1018,42 @@
       try { input.focus({ preventScroll: true }); } catch (e) { try { input.focus(); } catch (err) {} }
       try { input.setSelectionRange(input.value.length, input.value.length); } catch (e) {}
     }
+    syncComposerSlot();
   }
 
   function setMicListeningVisual(on) {
+    var stopSvg = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><rect x="6.5" y="6.5" width="11" height="11" rx="2.2"/></svg>';
     var btn = $('zsMicBtn');
     if (btn) {
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-      btn.setAttribute('aria-label', on ? 'Stop dictation' : 'Speak to type');
-      btn.title = on ? 'Listening on this device. Tap to finish.' : 'Tap to speak and stream words into the composer';
+      btn.setAttribute('aria-label', on ? 'Stop talking' : 'Talk to Zivo');
+      btn.title = on ? 'Stop talking' : 'Talk to Zivo';
+      var ico = btn.querySelector('.zs-mic-ico');
+      if (ico) ico.innerHTML = on ? stopSvg : icon('mic');
+    }
+    var orb = $('heroOrbBtn');
+    if (orb) {
+      orb.classList.toggle('is-listening', !!on);
+      orb.setAttribute('aria-pressed', on ? 'true' : 'false');
     }
     document.body.classList.toggle('zs-mic-live', !!on);
-    var orb = $('heroOrbBtn'); if (orb) orb.classList.toggle('is-listening', !!on);
     var input = $('input');
     if (input) {
       input.readOnly = !!on;
-      if (on) input.placeholder = 'Listening on this device…';
+      if (on) input.placeholder = 'Listening...';
     }
     var send = $('sendBtn');
     if (send) {
       if (on) {
-        send.setAttribute('aria-label', 'Finish dictation and send message');
-        send.title = 'Finish dictation and send';
+        send.setAttribute('aria-label', 'Send now');
+        send.title = 'Send now';
       } else {
         send.setAttribute('aria-label', 'Send message');
         send.removeAttribute('title');
       }
     }
+    var comp = qs('.composer');
+    if (comp) comp.classList.toggle('zs-is-listening', !!on);
   }
 
   function micDictatingActive() {
@@ -953,19 +1112,28 @@
   }
 
   function startMicRecording() {
+    hideMicNotice();
     if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
-      toast('Voice input is not available in this browser.');
+      var insecure = !(window.isSecureContext !== false || location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+      showMicNotice(insecure
+        ? 'I can only use the microphone on a secure page. Open Zivo with https, or type your question.'
+        : 'This browser cannot record voice. Type your question instead.');
       return;
     }
     var Z = window.ZivoTinyASR;
     var canLive = !!(Z && typeof Z.startLive === 'function');
     if (!canLive && typeof window.MediaRecorder !== 'function') {
-      toast('Voice input is not available in this browser.');
+      showMicNotice('This browser cannot record voice. Type your question instead.');
       return;
     }
+    stopSpeaking();
     var input = $('input');
     if (input && !input.getAttribute('data-zs-placeholder')) input.setAttribute('data-zs-placeholder', input.placeholder || 'Ask anything…');
     micBusy = true;
+    if (!micLive && !micRecorder) {
+      var btnWait = $('zsMicBtn');
+      if (btnWait) btnWait.setAttribute('aria-label', 'Waiting for microphone permission');
+    }
     var baseText = input ? input.value : '';
     var lang = micVoiceLang();
     var ac = canLive ? createLiveAudioContext() : null;
@@ -977,7 +1145,14 @@
     }).catch(function (err) {
       micBusy = false;
       try { if (ac && ac.close) ac.close(); } catch (e) {}
-      toast('Microphone unavailable: ' + ((err && err.message) || 'permission needed'));
+      var name = (err && err.name) || '';
+      if (name === 'NotAllowedError' || name === 'SecurityError' || name === 'PermissionDeniedError') {
+        showMicNotice('I cannot hear you yet. Allow microphone access in your browser, then tap the mic again. You can also type your question.');
+      } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+        showMicNotice('No microphone was found. Connect one, or type your question.');
+      } else {
+        showMicNotice('I could not start the microphone. Try again, or type your question.');
+      }
     });
   }
 
@@ -1078,7 +1253,7 @@
     };
     micLive = live;
     setMicListeningVisual(true);
-    updateMicLiveBar(true, 'Listening on this device', '0:00');
+    updateMicLiveBar(true, 'Listening... tap Stop when you are done', '0:00');
     try {
       if (stream && typeof window.MediaRecorder === 'function') {
         var types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
@@ -1114,13 +1289,13 @@
         onStatus: function (msg) {
           if (micLive !== live || live.stopped || live.finalizing) return;
           if (!live.lastCommitted && !live.lastTentative) {
-            updateMicLiveBar(true, msg || 'Listening on this device', fmtMicElapsed(Date.now() - live.startedAt));
+            updateMicLiveBar(true, 'Listening... tap Stop when you are done', fmtMicElapsed(Date.now() - live.startedAt));
           }
         },
         onProgress: function (p) {
           if (micLive !== live || live.stopped || live.finalizing) return;
           if (live.lastCommitted || live.lastTentative) return;
-          var msg = 'Preparing on-device speech model…';
+          var msg = 'Getting the microphone ready...';
           if (p && p.total) msg += ' ' + Math.round(Math.max(0, Math.min(1, p.loaded / p.total)) * 100) + '%';
           updateMicLiveBar(true, msg, fmtMicElapsed(Date.now() - live.startedAt));
         },
@@ -1129,12 +1304,12 @@
           live.lastCommitted = String((st && st.committed) || '');
           live.lastTentative = String((st && st.tentative) || '');
           applyComposerText(joinSpeechText(live.baseText, combinedLiveText(live)), false);
-          updateMicLiveBar(true, 'Listening on this device', fmtMicElapsed(Date.now() - live.startedAt));
+          updateMicLiveBar(true, 'Listening... tap Stop when you are done', fmtMicElapsed(Date.now() - live.startedAt));
         },
         onError: function () {
           live.failed = true;
           if (micLive === live && !live.stopped && !live.finalizing) {
-            updateMicLiveBar(true, 'On-device stream paused. Tap the mic to finish.', fmtMicElapsed(Date.now() - live.startedAt));
+            updateMicLiveBar(true, 'Listening paused. Tap Stop when you are done.', fmtMicElapsed(Date.now() - live.startedAt));
           }
         }
       });
@@ -1146,7 +1321,12 @@
       if (micLive !== live || live.stopped || live.finalizing) return;
       live.session = session;
       pumpLiveBlocks(live);
-    }).catch(function () { live.failed = true; });
+    }).catch(function () {
+      live.failed = true;
+      if (micLive === live && !live.stopped && !live.finalizing) {
+        updateMicLiveBar(true, 'Voice is not ready. Tap Stop, then try again.', fmtMicElapsed(Date.now() - live.startedAt));
+      }
+    });
     live.timer = setInterval(function () {
       if (micLive !== live || live.stopped || live.finalizing) return;
       pumpLiveBlocks(live);
@@ -1170,19 +1350,18 @@
     updateMicLiveBar(false);
     var text = String(finalText || '').replace(/\s+/g, ' ').trim();
     if (text) {
-      applyComposerText(joinSpeechText(live.baseText, text), true);
-      if (!shouldSend) toast('Transcribed. Edit or press Send.');
+      applyComposerText(joinSpeechText(live.baseText, text), !shouldSend && document.body.classList.contains('zs-keyboard-user'));
     } else {
       applyComposerText(live.baseText, false);
-      if (input && !shouldSend) { try { input.focus({ preventScroll: true }); } catch (e) {} }
-      if (!shouldSend) toast('I did not catch that. Try again.');
+      if (!shouldSend) showMicNotice('I did not catch that. Tap the mic and try again.');
     }
+    syncComposerSlot();
     updateMicIdlePlaceholder();
     var btn = $('zsMicBtn');
-    if (btn) { btn.setAttribute('aria-pressed', 'false'); btn.setAttribute('aria-label', 'Speak to type'); }
+    if (btn) { btn.setAttribute('aria-pressed', 'false'); btn.setAttribute('aria-label', 'Talk to Zivo'); btn.title = 'Talk to Zivo'; }
     if (shouldSend) {
       if (input && input.value.trim()) micSendComposerNow();
-      else toast('I did not catch that. Try again.');
+      else showMicNotice('I did not catch that. Tap the mic and try again.');
     }
   }
 
@@ -1194,11 +1373,11 @@
     micBusy = true;
     if (live.timer) { clearInterval(live.timer); live.timer = 0; }
     var btn = $('zsMicBtn');
-    if (btn) { btn.setAttribute('aria-pressed', 'false'); btn.setAttribute('aria-label', 'Transcribing speech'); }
+    if (btn) { btn.setAttribute('aria-pressed', 'false'); btn.setAttribute('aria-label', 'Writing down your words'); }
     document.body.classList.remove('zs-mic-live');
     var orb = $('heroOrbBtn'); if (orb) orb.classList.remove('is-listening');
-    updateMicLiveBar(true, 'Finishing transcript…', fmtMicElapsed(Date.now() - live.startedAt));
-    var input = $('input'); if (input) input.placeholder = 'Turning speech into text…';
+    updateMicLiveBar(true, 'Writing down your words...', fmtMicElapsed(Date.now() - live.startedAt));
+    var input = $('input'); if (input) input.placeholder = 'Writing down your words...';
     var backupPromise = stopBackupRecorder(live);
     var sessionPromise;
     if (live.session) {
@@ -1248,20 +1427,20 @@
       micRecorder.onstop = handleMicStop;
       micRecorder.start(250);
       setMicListeningVisual(true);
-      updateMicLiveBar(true, 'Listening on this device', '0:00');
+      updateMicLiveBar(true, 'Listening... tap Stop when you are done', '0:00');
     } catch (e) {
       finishMicCleanup();
-      toast('Microphone unavailable: ' + ((e && e.message) || 'could not start recording'));
+      showMicNotice('I could not start the microphone. Try again, or type your question.');
     }
   }
 
   function stopBlobRecording() {
     if (!micRecorder || micRecorder.state === 'inactive') return;
     var btn = $('zsMicBtn');
-    if (btn) { btn.setAttribute('aria-pressed', 'false'); btn.setAttribute('aria-label', 'Transcribing speech'); }
+    if (btn) { btn.setAttribute('aria-pressed', 'false'); btn.setAttribute('aria-label', 'Writing down your words'); }
     document.body.classList.remove('zs-mic-live');
     var orb = $('heroOrbBtn'); if (orb) orb.classList.remove('is-listening');
-    var input = $('input'); if (input) input.placeholder = 'Turning speech into text…';
+    var input = $('input'); if (input) input.placeholder = 'Writing down your words...';
     try { micRecorder.stop(); } catch (e) { finishMicCleanup(); }
   }
 
@@ -1279,7 +1458,7 @@
     updateMicLiveBar(false);
     updateMicIdlePlaceholder();
     var btn = $('zsMicBtn');
-    if (btn) { btn.setAttribute('aria-pressed', 'false'); btn.setAttribute('aria-label', 'Speak to type'); }
+    if (btn) { btn.setAttribute('aria-pressed', 'false'); btn.setAttribute('aria-label', 'Talk to Zivo'); btn.title = 'Talk to Zivo'; }
   }
 
   function handleMicStop() {
@@ -1289,10 +1468,10 @@
     var lang = micBlobLang || micVoiceLang();
     finishMicCleanup();
     var blob = new Blob(chunks, { type: type });
-    if (!blob.size) { micSendAfter = false; toast('I did not catch that. Try again.'); return; }
+    if (!blob.size) { micSendAfter = false; showMicNotice('I did not catch that. Tap the mic and try again.'); return; }
     if (!window.ZivoTinyASR || typeof window.ZivoTinyASR.transcribeBlob !== 'function') {
       micSendAfter = false;
-      toast('Voice transcription is not ready yet.');
+      showMicNotice('Voice is not ready yet. Tap the mic again in a moment.');
       return;
     }
     micBusy = true;
@@ -1308,18 +1487,17 @@
       var text = String((res && res.text) || '').replace(/\s+/g, ' ').trim();
       if (!text) {
         if (shouldSend && input && input.value.trim()) { micSendComposerNow(); return; }
-        toast('I did not catch that. Try again.');
+        showMicNotice('I did not catch that. Tap the mic and try again.');
         return;
       }
-      applyComposerText(joinSpeechText(base, text), true);
+      applyComposerText(joinSpeechText(base, text), false);
       if (shouldSend) micSendComposerNow();
-      else toast('Transcribed. Edit or press Send.');
     }).catch(function () {
       micBusy = false;
       micTranscribing = false;
       micSendAfter = false;
       updateMicIdlePlaceholder();
-      toast('Could not transcribe that recording.');
+      showMicNotice('I could not hear that recording. Tap the mic and try again.');
     });
   }
 
@@ -1430,6 +1608,7 @@
     var q = String(question || '').trim();
     if (!q || !input) return;
     try { closeSidebarOverlays(); } catch (e) {}
+    cancelVoiceOnLeave();
     input.value = q;
     input.dispatchEvent(new Event('input', { bubbles: true }));
     try { if (typeof window.autosize === 'function') window.autosize(); } catch (e) {}
@@ -1457,15 +1636,18 @@
       var extras = [
         'What is another way to think about this?',
         'What should I try explaining in my own words?',
-        'What is a good next question to test my understanding?'
+        'What is a good next question to test my understanding?',
+        'Can you show me a simple example?',
+        'What should I learn next?',
+        'What is a common mistake here?'
       ];
-      extraLoop: for (var i = 0; i < extras.length; i++) {
+      for (var i = 0; i < extras.length; i++) {
         if (out.length >= 3) break;
-        if (prior.concat(out).indexOf(extras[i]) >= 0) continue extraLoop;
+        if (prior.concat(out).indexOf(extras[i]) >= 0) continue;
         out.push(extras[i]);
       }
       var n = 1;
-      while (out.length < 3) out.push('What next question would help me go deeper? (' + (n++) + ')');
+      while (out.length < 3) out.push('What else should I know about this?');
       out = out.slice(0, 3);
       row._zsAllNext = (row._zsAllNext || []).concat(out);
       cb(out);
@@ -1507,7 +1689,7 @@
 
   function makeRail(row) {
     if (!row || row.dataset.zsRail === '1') return;
-    if (row.classList.contains('is-working') || row.classList.contains('is-regenerating') || row.classList.contains('streaming-answer')) return;
+    if (row.classList.contains('is-working') || row.classList.contains('is-regenerating') || row.classList.contains('streaming-answer') || row.classList.contains('zs-partial-answer')) return;
     if (row.dataset && row.dataset.streaming === 'true') return;
     if (row.classList.contains('msg') && row.classList.contains('user')) return;
     var body = row.querySelector('.ai-body');
@@ -1524,7 +1706,8 @@
     var actions = [
       ['quick', 'Quick check'],
       ['flashcards', 'Flashcards'],
-      ['diagram', 'Diagram']
+      ['diagram', 'Diagram'],
+      ['listen', 'Listen']
     ];
     actions.forEach(function (pair) {
       var b = el('button', {
@@ -1534,7 +1717,7 @@
       rail.appendChild(b);
     });
     var moreMenu = el('span', { class: 'zs-stick-more-menu', hidden: 'hidden' });
-    [['notes', 'Notes'], ['listen', 'Listen'], ['tools', 'All tools']].forEach(function (pair) {
+    [['notes', 'Notes'], ['tools', 'All tools']].forEach(function (pair) {
       var mb = el('button', {
         type: 'button', class: 'zs-action', 'data-zs-action': pair[0], text: pair[1],
         onclick: function () {
@@ -1564,7 +1747,7 @@
       el('div', { class: 'zs-next-list' })
     ]);
     var moreQ = el('button', {
-      type: 'button', class: 'zs-next-more', text: 'More questions ↻',
+      type: 'button', class: 'zs-next-more', text: 'New questions',
       onclick: function () {
         if (moreQ.disabled) return;
         moreQ.disabled = true;
@@ -1580,7 +1763,7 @@
       row._zsAllNext = initial.slice();
       renderNextQuestions(row, initial, false);
     } else if (row.dataset.history === '1') {
-      var rows = qsa('#thread .msg.ai:not(.is-working):not(.streaming-answer)');
+      var rows = qsa('#thread .msg.ai:not(.is-working):not(.streaming-answer):not(.zs-partial-answer)');
       var isLatest = rows.length && rows[rows.length - 1] === row;
       if (isLatest) loadNextQuestions(row, false);
       else {
@@ -1691,7 +1874,7 @@
     if (!node) return;
     setTimeout(function () {
       if (!node.isConnected) return;
-      try { node.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+      try { node.scrollIntoView({ behavior: motionBehavior(), block: 'center' }); }
       catch (e) { try { node.scrollIntoView(); } catch (err) {} }
     }, 30);
   }
@@ -1871,19 +2054,56 @@
   }
 
   function scanThreadForRails() {
-    qsa('#thread .msg.ai:not(.is-working):not(.streaming-answer)').forEach(function (row) {
+    qsa('#thread .msg.ai:not(.is-working):not(.streaming-answer):not(.zs-partial-answer)').forEach(function (row) {
       if (!row.dataset.zsRail && !row.querySelector('.zs-bottom')) makeRail(row);
     });
     // Remove rails from rows that no longer need them (e.g. working placeholders).
     qsa('#thread .msg.ai.is-working .zs-bottom, #thread .msg.ai .zs-hidden-legacy').forEach(function (n) { n.remove(); });
+    // Keep the "What next?" questions on the newest answer only.
+    var ready = qsa('#thread .msg.ai:not(.is-working):not(.streaming-answer):not(.zs-partial-answer)');
+    var latest = ready.length ? ready[ready.length - 1] : null;
+    ready.forEach(function (row) {
+      if (row !== latest) {
+        var nextBlock = row.querySelector('.zs-bottom .zs-next');
+        if (nextBlock) nextBlock.remove();
+      }
+    });
   }
 
   function latestReadyReplyRow() {
-    var rows = qsa('#thread .msg.ai:not(.is-working):not(.streaming-answer)').filter(function (r) { return isSubstantive(rowText(r)); });
+    var rows = qsa('#thread .msg.ai:not(.is-working):not(.streaming-answer):not(.zs-partial-answer)').filter(function (r) { return isSubstantive(rowText(r)); });
     return rows.length ? rows[rows.length - 1] : null;
   }
 
   /* ── Focused study overlay: Quick check & Flashcards ────────────────── */
+
+  var overlayReturnFocus = null;
+  var overlaySeq = 0;
+  var overlayTitleSeq = 0;
+  var overlayInertEls = [];
+
+  function prefersReducedMotion() {
+    try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
+  }
+  function motionBehavior() { return prefersReducedMotion() ? 'auto' : 'smooth'; }
+
+  function setOverlayInert(on) {
+    var ov = $('zsToolOverlay');
+    if (on) {
+      overlayInertEls = [];
+      Array.prototype.forEach.call(document.body.children, function (child) {
+        if (!child || child === ov) return;
+        if (child.tagName && /^(SCRIPT|STYLE|LINK|TEMPLATE)$/.test(child.tagName)) return;
+        overlayInertEls.push({ el: child, inert: !!child.inert });
+        try { child.inert = true; } catch (e) {}
+      });
+    } else {
+      overlayInertEls.forEach(function (item) {
+        try { item.el.inert = item.inert; } catch (e) {}
+      });
+      overlayInertEls = [];
+    }
+  }
 
   function ensureOverlay() {
     var ov = $('zsToolOverlay');
@@ -1897,33 +2117,66 @@
   function ensureOverlayEscape() {
     if (overlayKeyHandler) return;
     overlayKeyHandler = function (ev) {
-      if (ev.key === 'Escape' && activeOverlay) { ev.preventDefault(); closeOverlay(); }
+      if (!activeOverlay) return;
+      if (ev.key === 'Escape') { ev.preventDefault(); closeOverlay(); return; }
+      if (ev.key !== 'Tab') return;
+      var ov = $('zsToolOverlay');
+      if (!ov) return;
+      var focusables = qsa('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])', ov).filter(function (n) {
+        return n.offsetParent !== null;
+      });
+      if (!focusables.length) { ev.preventDefault(); var panel = ov.querySelector('.zs-panel'); if (panel) panel.focus(); return; }
+      var first = focusables[0], last = focusables[focusables.length - 1];
+      if (ev.shiftKey && (document.activeElement === first || document.activeElement === ov.querySelector('.zs-panel'))) {
+        ev.preventDefault(); last.focus();
+      } else if (!ev.shiftKey && document.activeElement === last) {
+        ev.preventDefault(); first.focus();
+      }
     };
-    document.addEventListener('keydown', overlayKeyHandler);
+    document.addEventListener('keydown', overlayKeyHandler, true);
   }
 
   function setOverlay(content) {
     var ov = ensureOverlay();
+    if (!activeOverlay) {
+      overlayReturnFocus = (document.activeElement && document.activeElement.focus) ? document.activeElement : null;
+      setOverlayInert(true);
+    }
+    overlaySeq += 1;
     ov.textContent = '';
     ov.appendChild(content);
     ov.hidden = false;
     activeOverlay = content;
+    var title = content.querySelector('.zs-panel-title');
+    if (title) {
+      if (!title.id) title.id = 'zsPanelTitle' + (++overlayTitleSeq);
+      ov.setAttribute('aria-labelledby', title.id);
+      ov.removeAttribute('aria-label');
+    }
     ensureOverlayEscape();
-    var closeBtn = content.querySelector('.zs-close');
-    if (closeBtn) { try { closeBtn.focus({ preventScroll: true }); } catch (e) {} }
+    var panel = content.querySelector('.zs-panel');
+    if (panel) { try { panel.focus({ preventScroll: true }); } catch (e) {} }
+    else { var closeBtn = content.querySelector('.zs-close'); if (closeBtn) { try { closeBtn.focus({ preventScroll: true }); } catch (e) {} } }
   }
 
   function closeOverlay() {
     var ov = $('zsToolOverlay');
     if (ov) ov.hidden = true;
     activeOverlay = null;
+    overlaySeq += 1;
+    setOverlayInert(false);
+    var back = overlayReturnFocus;
+    overlayReturnFocus = null;
+    if (back && back.isConnected && back.focus) {
+      try { back.focus({ preventScroll: true }); } catch (e) {}
+    }
   }
 
   function panelShell(kicker, title, sub, body) {
-    var panel = el('div', { class: 'zs-panel', role: 'document' });
+    var panel = el('div', { class: 'zs-panel', role: 'document', tabindex: '-1' });
     var head = el('div', { class: 'zs-panel-head' }, [
       el('div', {}, [
-        el('p', { class: 'zs-panel-kicker', text: kicker }),
+        kicker ? el('p', { class: 'zs-panel-kicker', text: kicker }) : null,
         el('h2', { class: 'zs-panel-title', text: title }),
         sub ? el('p', { class: 'zs-panel-sub', text: sub }) : null
       ]),
@@ -1935,37 +2188,99 @@
   }
 
   function panelLoading(msg) {
-    return panelShell('Study tool', 'One moment', '', el('div', { class: 'zs-panel-loading', text: msg || 'Preparing…' }));
+    return panelShell('', 'Getting ready...', '', el('div', { class: 'zs-panel-loading', role: 'status', 'aria-live': 'polite', text: msg || 'Preparing...' }));
   }
 
   function openQuickCheck(row, btn) {
     if (!row) return;
     var ctx = rowContext(row);
-    if (!ctx.reply) { toast('Ask a question in chat first.'); return; }
-    setOverlay(panelLoading('Writing a quick check from this answer…'));
+    if (!ctx.reply) { showMicNotice('Ask a question in chat first.'); return; }
+    stopSpeaking();
+    setOverlay(panelLoading('Writing a quick check from this answer...'));
+    var token = overlaySeq;
     postJson('/api/study/quick_check', {
       session_id: ctx.sessionId || undefined,
       message_id: ctx.messageId || undefined,
       question: ctx.question,
       reply: ctx.reply
     }).then(function (res) {
+      if (token !== overlaySeq || !activeOverlay) return;
       if (!res || !res.check_id || !Array.isArray(res.options)) throw new Error('Could not create a quick check.');
       renderQuickCheck(row, btn, ctx, res);
     }).catch(function (err) {
-      setOverlay(panelShell('Quick check', 'Could not start a check', (err && err.message) || ''));
+      if (token !== overlaySeq || !activeOverlay) return;
+      var body = el('div', {}, [el('p', { class: 'zs-panel-sub', text: 'Something got in the way. You can try again.' })]);
+      var actions = el('div', { class: 'zs-panel-actions' });
+      actions.appendChild(el('button', { type: 'button', class: 'zs-btn-primary', text: 'Try again', onclick: function () { openQuickCheck(row, btn); } }));
+      actions.appendChild(el('button', { type: 'button', class: 'zs-btn-quiet', text: 'Close', onclick: closeOverlay }));
+      body.appendChild(actions);
+      setOverlay(panelShell('', 'Could not start a check', '', body));
     });
   }
 
   function renderQuickCheck(row, btn, ctx, check) {
     var started = Date.now();
-    var answer = null;
+    var answered = false;
     var options = Array.isArray(check.options) ? check.options.slice(0, 4) : [];
     var body = el('div');
     body.appendChild(el('p', { class: 'zs-question', text: check.question || 'Quick check' }));
     var list = el('div', { class: 'zs-options' });
     var letters = ['A', 'B', 'C', 'D'];
-    var feedback = el('div', { class: 'zs-feedback', hidden: true });
-    var answered = false;
+    var feedback = el('div', { class: 'zs-feedback', hidden: true, role: 'status', 'aria-live': 'polite', tabindex: '-1' });
+    var actions = el('div', { class: 'zs-panel-actions', hidden: true });
+    var anotherBtn = el('button', { type: 'button', class: 'zs-btn-primary', text: 'Another check', onclick: function () { openQuickCheck(row, btn); } });
+    actions.appendChild(anotherBtn);
+    actions.appendChild(el('button', { type: 'button', class: 'zs-btn-quiet', text: 'Done', onclick: closeOverlay }));
+
+    function submitAnswer(idx) {
+      answered = false;
+      qsa('.zs-option', list).forEach(function (x) {
+        x.disabled = true;
+        x.classList.remove('is-correct', 'is-wrong', 'is-muted');
+      });
+      feedback.hidden = false;
+      feedback.className = 'zs-feedback';
+      feedback.textContent = 'Checking...';
+      postJson('/api/study/quick_check_answer', {
+        session_id: ctx.sessionId || '',
+        check_id: check.check_id,
+        selected: idx,
+        elapsed_ms: Math.max(0, Date.now() - started)
+      }).then(function (res) {
+        if (!activeOverlay || !feedback.isConnected) return;
+        answered = true;
+        var correct = res && res.correct === true;
+        var correctIdx = Number(res && res.correct_answer);
+        qsa('.zs-option', list).forEach(function (x, i) {
+          if (i === correctIdx) x.classList.add('is-correct');
+          else if (i === idx && !correct) x.classList.add('is-wrong');
+          else if (i !== idx) x.classList.add('is-muted');
+        });
+        feedback.className = 'zs-feedback ' + (correct ? 'is-correct' : 'is-wrong');
+        feedback.textContent = '';
+        feedback.appendChild(el('strong', { text: correct ? 'Correct.' : 'Not quite.' }));
+        feedback.appendChild(el('div', { text: (res && res.explanation) || '' }));
+        actions.hidden = false;
+        if (res && res.review_summary && typeof window.updateReviewBadgeFromSummary === 'function') {
+          try { window.updateReviewBadgeFromSummary(res.review_summary); } catch (e) {}
+        }
+        if (btn) { btn.classList.add('is-done'); btn.textContent = correct ? 'Quick check ✓' : 'Quick check'; }
+        try { feedback.focus({ preventScroll: true }); } catch (e) {}
+      }).catch(function () {
+        if (!activeOverlay || !feedback.isConnected) return;
+        qsa('.zs-option', list).forEach(function (x) { x.disabled = false; });
+        feedback.className = 'zs-feedback is-wrong';
+        feedback.textContent = '';
+        feedback.appendChild(el('strong', { text: 'Could not check that answer.' }));
+        var retry = el('button', {
+          type: 'button', class: 'zs-btn-quiet', text: 'Try again',
+          onclick: function () { submitAnswer(idx); }
+        });
+        feedback.appendChild(retry);
+        try { retry.focus({ preventScroll: true }); } catch (e) {}
+      });
+    }
+
     options.forEach(function (opt, idx) {
       var b = el('button', { type: 'button', class: 'zs-option', 'data-index': idx }, [
         el('span', { class: 'zs-option-letter', text: letters[idx] || '?' }),
@@ -1973,53 +2288,24 @@
       ]);
       b.addEventListener('click', function () {
         if (answered) return;
-        answered = true;
-        answer = idx;
-        qsa('.zs-option', list).forEach(function (x) { x.disabled = true; });
-        postJson('/api/study/quick_check_answer', {
-          session_id: ctx.sessionId || '',
-          check_id: check.check_id,
-          selected: idx,
-          elapsed_ms: Math.max(0, Date.now() - started)
-        }).then(function (res) {
-          var correct = res && res.correct === true;
-          var correctIdx = Number(res && res.correct_answer);
-          qsa('.zs-option', list).forEach(function (x, i) {
-            if (i === correctIdx) x.classList.add('is-correct');
-            else if (i === idx && !correct) x.classList.add('is-wrong');
-            else if (i !== idx) x.classList.add('is-muted');
-          });
-          feedback.hidden = false;
-          feedback.className = 'zs-feedback ' + (correct ? 'is-correct' : 'is-wrong');
-          feedback.textContent = '';
-          feedback.appendChild(el('strong', { text: correct ? 'Correct.' : 'Not quite.' }));
-          feedback.appendChild(el('div', { text: (res && res.explanation) || '' }));
-          if (res && res.review_summary && typeof window.updateReviewBadgeFromSummary === 'function') {
-            try { window.updateReviewBadgeFromSummary(res.review_summary); } catch (e) {}
-          }
-          if (btn) { btn.classList.add('is-done'); btn.textContent = correct ? 'Quick check ✓' : 'Quick check'; }
-        }).catch(function (err) {
-          feedback.hidden = false;
-          feedback.className = 'zs-feedback is-wrong';
-          feedback.textContent = 'Could not grade that answer: ' + ((err && err.message) || 'try again.');
-        });
+        submitAnswer(idx);
       });
       list.appendChild(b);
     });
     body.appendChild(list);
     body.appendChild(feedback);
-    var panel = panelShell('Make it stick', 'Quick check', 'One question from the answer above.', body);
-    panel.appendChild(el('div', { class: 'zs-panel-actions' }, [
-      el('button', { type: 'button', class: 'zs-btn-primary', text: 'Another check', onclick: function () { openQuickCheck(row, btn); } })
-    ]));
+    body.appendChild(actions);
+    var panel = panelShell('', 'Quick check', 'Pick one answer.', body);
     setOverlay(panel);
   }
 
   function openFlashcards(row, btn) {
     if (!row) return;
     var ctx = rowContext(row);
-    if (!ctx.reply) { toast('Ask a question in chat first.'); return; }
-    setOverlay(panelLoading('Making a few flashcards from this answer…'));
+    if (!ctx.reply) { showMicNotice('Ask a question in chat first.'); return; }
+    stopSpeaking();
+    setOverlay(panelLoading('Making a few flashcards from this answer...'));
+    var token = overlaySeq;
     postJson('/api/study/flashcards', {
       session_id: ctx.sessionId || undefined,
       message_id: ctx.messageId || undefined,
@@ -2027,11 +2313,18 @@
       reply: ctx.reply,
       count: 4
     }).then(function (res) {
+      if (token !== overlaySeq || !activeOverlay) return;
       var cards = Array.isArray(res && res.cards) ? res.cards.filter(function (c) { return c && c.front && c.back; }) : [];
       if (!cards.length) throw new Error('Could not create flashcards from this answer.');
       renderDeck(row, btn, ctx, res, cards);
-    }).catch(function (err) {
-      setOverlay(panelShell('Flashcards', 'Could not make flashcards', (err && err.message) || ''));
+    }).catch(function () {
+      if (token !== overlaySeq || !activeOverlay) return;
+      var body = el('div', {}, [el('p', { class: 'zs-panel-sub', text: 'Something got in the way. You can try again.' })]);
+      var actions = el('div', { class: 'zs-panel-actions' });
+      actions.appendChild(el('button', { type: 'button', class: 'zs-btn-primary', text: 'Try again', onclick: function () { openFlashcards(row, btn); } }));
+      actions.appendChild(el('button', { type: 'button', class: 'zs-btn-quiet', text: 'Close', onclick: closeOverlay }));
+      body.appendChild(actions);
+      setOverlay(panelShell('', 'Could not make flashcards', '', body));
     });
   }
 
@@ -2041,12 +2334,16 @@
     var busy = false;
     var remembered = 0;
     var body = el('div');
-    function render() {
+    function render(focusSel) {
       body.textContent = '';
       if (idx >= cards.length) {
         body.appendChild(el('p', { class: 'zs-question', text: 'Deck complete.' }));
-        body.appendChild(el('p', { class: 'zs-panel-sub', text: remembered + ' of ' + cards.length + ' marked as known. Saved for your next review.' }));
+        body.appendChild(el('p', { class: 'zs-panel-sub', text: remembered + ' of ' + cards.length + ' marked as known. These cards will come back in Review.' }));
+        var done = el('button', { type: 'button', class: 'zs-btn-primary', text: 'Done', onclick: closeOverlay });
+        var acts = el('div', { class: 'zs-panel-actions' }, [done]);
+        body.appendChild(acts);
         if (btn) { btn.classList.add('is-done'); btn.textContent = 'Flashcards ✓'; }
+        setTimeout(function () { try { done.focus({ preventScroll: true }); } catch (e) {} }, 0);
         return;
       }
       var card = cards[idx];
@@ -2056,7 +2353,7 @@
         el('span', { class: 'zs-fc-text', text: flipped ? card.back : card.front }),
         el('span', { class: 'zs-fc-hint', text: flipped ? 'Tap to see the question again' : 'Tap to show the answer' })
       ]);
-      fc.addEventListener('click', function () { flipped = !flipped; render(); });
+      fc.addEventListener('click', function () { flipped = !flipped; render('.zs-flashcard'); });
       body.appendChild(fc);
       if (flipped) {
         var gradeRow = el('div', { class: 'zs-grade-row' });
@@ -2064,11 +2361,18 @@
           type: 'button', class: 'zs-btn-quiet', text: 'Again',
           onclick: function () { gradeCard('again'); }
         }));
-        gradeRow.appendChild(el('button', {
+        var gotIt = el('button', {
           type: 'button', class: 'zs-btn-primary', text: 'Got it',
           onclick: function () { gradeCard('good'); remembered += 1; }
-        }));
+        });
+        gradeRow.appendChild(gotIt);
         body.appendChild(gradeRow);
+      }
+      if (focusSel) {
+        setTimeout(function () {
+          var f = body.querySelector(focusSel);
+          if (f) { try { f.focus({ preventScroll: true }); } catch (e) {} }
+        }, 0);
       }
     }
     function gradeCard(grade) {
@@ -2076,7 +2380,7 @@
       busy = true;
       var card = cards[idx];
       var itemId = card && card.id ? Number(card.id) : null;
-      var done = function () { busy = false; flipped = false; idx += 1; render(); };
+      var done = function () { busy = false; flipped = false; idx += 1; render('.zs-flashcard'); };
       if (!itemId) { done(); return; }
       postJson('/api/review/grade', { item_id: itemId, grade: grade, elapsed_ms: 1200 }).then(function (res) {
         if (res && res.summary && typeof window.updateReviewBadgeFromSummary === 'function') {
@@ -2091,7 +2395,7 @@
     var sub = topic && title.toLowerCase().indexOf(topic.toLowerCase()) < 0
       ? topic
       : cards.length + ' cards from this answer. Tap a card to reveal the answer.';
-    var panel = panelShell('Make it stick', title, sub, body);
+    var panel = panelShell('', title, sub, body);
     setOverlay(panel);
   }
 
@@ -2111,38 +2415,96 @@
 
   /* ── Tools area + extras ─────────────────────────────────────────────── */
 
+  function openReviewRoom() {
+    if (activeOverlay) closeOverlay();
+    try {
+      if (typeof window.openReviewOverlay === 'function') { window.openReviewOverlay(); return; }
+    } catch (e) {}
+    var b = $('reviewOpenBtn');
+    if (b) b.click();
+  }
+
   function enhanceToolsArea() {
     var host = $('pageTools');
     if (!host) return;
     var title = host.querySelector('.tools-page-title');
     if (title && title.textContent !== 'Tools') title.textContent = 'Tools';
     var sub = host.querySelector('.tools-page-sub');
-    if (sub) sub.textContent = 'Every Zivo tool in its own space. Chat stays a calm study assistant.';
+    if (sub) sub.textContent = 'Pick one thing to do. Chat is always one tap away.';
     if (host.dataset.zsExtras === '1') return;
     host.dataset.zsExtras = '1';
+    var sections = host.querySelector('.tools-sections');
+    var feature = el('section', { class: 'zs-tools-feature', 'aria-label': 'Main tools' });
+    [
+      ['review', 'Review', 'Cards that are due now', 'review'],
+      ['notes', 'Notes', 'Turn a lesson or file into notes', 'notes'],
+      ['diagrams', 'Diagrams', 'Draw an idea', 'diagrams'],
+      ['practice', 'Practice', 'Answer a few questions', 'practice']
+    ].forEach(function (item) {
+      var b = el('button', {
+        type: 'button', class: 'zs-tool-tile', 'data-zs-tool': item[0],
+        onclick: function () {
+          if (item[3] === 'review') openReviewRoom();
+          else { closeSidebarOverlays(); goPage(item[3]); }
+        }
+      }, [
+        el('b', { text: item[1] }),
+        el('small', { text: item[2] })
+      ]);
+      feature.appendChild(b);
+    });
+    var moreBtn = el('button', {
+      type: 'button', id: 'zsToolsMoreBtn', class: 'zs-tools-more-btn', 'aria-expanded': 'false',
+      text: 'More tools',
+      onclick: function () {
+        var open = host.classList.toggle('zs-tools-open');
+        moreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        moreBtn.textContent = open ? 'Fewer tools' : 'More tools';
+      }
+    });
+    if (sections && sections.parentNode === host) host.insertBefore(feature, sections);
+    else host.appendChild(feature);
+    if (sections && sections.parentNode === host) host.insertBefore(moreBtn, sections);
+    else host.appendChild(moreBtn);
+
     var extra = el('section', { class: 'zs-tools-extra' }, [
-      el('h2', { class: 'tools-section-title', text: 'Quick access' })
+      el('h2', { class: 'tools-section-title', text: 'More ways to study' })
     ]);
     var grid = el('div', { class: 'zs-tools-extra-grid' });
     [
       ['Saved excerpts', function () { var b = $('savedOpenBtn'); if (b) b.click(); }],
       ['Files & uploads', function () { var b = $('filesOpenBtn'); if (b) b.click(); }],
-      ['Check the AI', function () { try { if (window.ZivoAgiVerify && window.ZivoAgiVerify.open) window.ZivoAgiVerify.open('verify'); } catch (e) {} }],
-      ['Signed proofs', function () { try { if (window.ZivoAgiVerify && window.ZivoAgiVerify.open) window.ZivoAgiVerify.open('proofs'); } catch (e) {} }],
-      ['Dictation speed log', function () { var b = $('dictationBtn'); if (b) b.click(); }]
+      ['Check an answer', function () { try { if (window.ZivoAgiVerify && window.ZivoAgiVerify.open) window.ZivoAgiVerify.open('verify'); } catch (e) {} }],
+      ['Proof history', function () { try { if (window.ZivoAgiVerify && window.ZivoAgiVerify.open) window.ZivoAgiVerify.open('proofs'); } catch (e) {} }],
+      ['Speaking speed log', function () { var b = $('dictationBtn'); if (b) b.click(); }]
     ].forEach(function (pair) {
       grid.appendChild(el('button', { type: 'button', class: 'zs-tools-extra-btn', text: pair[0], onclick: pair[1] }));
     });
     extra.appendChild(grid);
-    host.insertBefore(extra, host.querySelector('.tools-sections') || null);
+    if (sections) sections.insertBefore(extra, sections.firstChild);
+    else host.appendChild(extra);
   }
 
-  var SETTINGS_NAV_GROUPS = [
-    { label: 'Experience', titles: ['Appearance', 'Language', 'Reading comfort', 'How I learn'] },
-    { label: 'Voice & AI', titles: ['Voice', 'Thinking depth', 'Language model'] },
-    { label: 'Workspace', titles: ['Account', 'Quick actions', 'Automations', 'Profile & memory', 'About you & memory'] },
-    { label: 'Privacy & data', titles: ['Your data & backups', 'Privacy'] }
-  ];
+  var SETTINGS_CORE_TITLES = ['Appearance', 'Voice', 'Language', 'About you & memory', 'Account'];
+  var SETTINGS_GROUP_BY_TITLE = {
+    'Appearance': 'Everyday',
+    'Voice': 'Everyday',
+    'Language': 'Everyday',
+    'About you & memory': 'Everyday',
+    'Account': 'Everyday',
+    'Reading comfort': 'More settings',
+    'How I learn': 'More settings',
+    'Thinking depth': 'More settings',
+    'Language model': 'More settings',
+    'Quick actions': 'More settings',
+    'Automations': 'More settings',
+    'Privacy': 'More settings',
+    'Your data & backups': 'More settings'
+  };
+  var SETTINGS_COLLAPSE = {
+    'Reading comfort': true, 'How I learn': true, 'Thinking depth': true, 'Language model': true,
+    'Quick actions': true, 'Automations': true, 'Privacy': true, 'Your data & backups': true
+  };
 
   function settingsCardTitle(card) {
     var t = card ? card.querySelector('.pg-card-title') : null;
@@ -2159,6 +2521,41 @@
     return id;
   }
 
+  function activateSettingsNav(navEl, id) {
+    if (!navEl) return;
+    qsa('.zs-set-nav-btn', navEl).forEach(function (x) {
+      var on = x.getAttribute('data-zs-card') === id;
+      x.classList.toggle('is-active', on);
+      if (on) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current');
+    });
+  }
+
+  function ensureSettingsScrollSpy() {
+    if (window.__zsSetSpy) return;
+    window.__zsSetSpy = true;
+    var ticking = false;
+    window.addEventListener('scroll', function () {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(function () {
+        ticking = false;
+        if (!document.body || document.body.dataset.page !== 'settings') return;
+        var navEl = qs('#pageSettings .zs-set-nav');
+        if (!navEl) return;
+        var cards = qsa('#pageSettings .set-grid > .pg-card').filter(function (c) {
+          return c.offsetParent !== null;
+        });
+        var current = null;
+        cards.forEach(function (c) {
+          var top = c.getBoundingClientRect().top;
+          if (top <= 140) current = c;
+        });
+        if (!current && cards.length) current = cards[0];
+        if (current && current.id) activateSettingsNav(navEl, current.id);
+      });
+    }, { passive: true });
+  }
+
   function buildSettingsNav(navEl, cards) {
     if (!navEl) return;
     navEl.textContent = '';
@@ -2167,38 +2564,34 @@
       var title = settingsCardTitle(card);
       if (!title) return;
       settingsCardAnchor(card, title);
-      items.push({ card: card, title: title });
+      if (card.classList.contains('zs-set-advanced') && card.offsetParent === null) return;
+      items.push({ card: card, title: title, group: SETTINGS_GROUP_BY_TITLE[title] || 'More' });
     });
-    var used = {};
     var groups = [];
-    SETTINGS_NAV_GROUPS.forEach(function (g) {
-      var picked = [];
-      g.titles.forEach(function (wanted) {
-        items.forEach(function (it) {
-          if (used[it.title]) return;
-          if (it.title === wanted) { used[it.title] = true; picked.push(it); }
-        });
-      });
-      if (picked.length) groups.push({ label: g.label, items: picked });
+    items.forEach(function (it) {
+      var last = groups.length ? groups[groups.length - 1] : null;
+      if (!last || last.label !== it.group) { groups.push({ label: it.group, items: [it] }); }
+      else last.items.push(it);
     });
-    var rest = items.filter(function (it) { return !used[it.title]; });
-    if (rest.length) groups.push({ label: 'More', items: rest });
     groups.forEach(function (group) {
       var box = el('div', { class: 'zs-set-nav-group' });
       box.appendChild(el('span', { class: 'zs-set-nav-label', text: group.label }));
       group.items.forEach(function (it) {
         var b = el('button', {
-          type: 'button', class: 'zs-set-nav-btn', text: it.title,
+          type: 'button', class: 'zs-set-nav-btn', text: it.title, 'data-zs-card': it.card.id,
           onclick: function () {
-            qsa('.zs-set-nav-btn', navEl).forEach(function (x) { x.classList.remove('is-active'); });
-            b.classList.add('is-active');
-            try { it.card.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { try { it.card.scrollIntoView(); } catch (err) {} }
+            activateSettingsNav(navEl, it.card.id);
+            var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            try { it.card.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); } catch (e) { try { it.card.scrollIntoView(); } catch (err) {} }
           }
         });
         box.appendChild(b);
       });
       navEl.appendChild(box);
     });
+    var active = qsa('#pageSettings .set-grid > .pg-card').filter(function (c) { return c.offsetParent !== null; })[0];
+    if (active && active.id) activateSettingsNav(navEl, active.id);
+    ensureSettingsScrollSpy();
   }
 
   function enhanceSettingsLanguageCard(host) {
@@ -2218,9 +2611,9 @@
     var b = $('zsSetSpeakToggle');
     if (!b) return;
     b.setAttribute('aria-checked', speakReplies ? 'true' : 'false');
-    b.setAttribute('aria-pressed', speakReplies ? 'true' : 'false');
-    b.setAttribute('aria-label', speakReplies ? 'Speak replies on' : 'Speak replies off');
-    b.title = speakReplies ? 'Speak replies on. Click to turn off.' : 'Speak replies off. Click to turn on.';
+    b.removeAttribute('aria-pressed');
+    b.setAttribute('aria-label', 'Read answers aloud');
+    b.title = speakReplies ? 'Read answers aloud is on' : 'Read answers aloud is off';
     var row = b.closest ? b.closest('.zs-set-pref') : null;
     if (row) row.classList.toggle('is-on', !!speakReplies);
   }
@@ -2232,7 +2625,7 @@
     });
     if (!voiceCard) return;
     var sub = voiceCard.querySelector('.pg-card-sub');
-    if (sub) sub.textContent = 'Tap the orb or mic to talk; words stream into the composer on this device. Choose how spoken replies sound.';
+    if (sub) sub.textContent = 'Tap the mic or blue ball to talk. Choose how answers sound when read aloud.';
     qsa('.set-voice-line', voiceCard).forEach(function (row) {
       row.hidden = true;
       row.classList.add('zs-hidden-legacy');
@@ -2243,13 +2636,13 @@
       var speakRow = el('div', { class: 'zs-set-pref' }, [
         el('span', { class: 'zs-set-pref-ico', 'aria-hidden': 'true', html: icon('speaker') }),
         el('div', { class: 'zs-set-pref-text' }, [
-          el('b', { text: 'Speak replies' }),
-          el('small', { text: 'Read new answers aloud. You can also toggle this in the top bar.' })
+          el('b', { text: 'Read answers aloud' }),
+          el('small', { text: 'Zivo reads new answers out loud. You can also switch this in the top bar.' })
         ]),
         el('button', {
           type: 'button', id: 'zsSetSpeakToggle', class: 'zs-switch', role: 'switch',
-          'aria-checked': speakReplies ? 'true' : 'false', 'aria-pressed': speakReplies ? 'true' : 'false',
-          'aria-label': 'Speak replies',
+          'aria-checked': speakReplies ? 'true' : 'false',
+          'aria-label': 'Read answers aloud',
           onclick: function () { toggleSpeakReplies(); syncSettingsSpeakRow(); }
         }, [
           el('span', { class: 'zs-switch-knob', 'aria-hidden': 'true' })
@@ -2258,10 +2651,10 @@
       var micRow = el('div', { class: 'zs-set-pref' }, [
         el('span', { class: 'zs-set-pref-ico', 'aria-hidden': 'true', html: icon('mic') }),
         el('div', { class: 'zs-set-pref-text' }, [
-          el('b', { text: 'Live dictation' }),
-          el('small', { text: 'Speak and watch words appear in the composer in real time. Audio stays in this browser with TinyASR.' })
+          el('b', { text: 'Talking to Zivo' }),
+          el('small', { text: 'Tap the mic or blue ball, speak, then tap Stop. Your voice stays on this device.' })
         ]),
-        el('span', { class: 'zs-badge', text: 'On-device' })
+        el('span', { class: 'zs-badge', text: 'Private' })
       ]);
       wrap.appendChild(speakRow);
       wrap.appendChild(micRow);
@@ -2293,9 +2686,33 @@
     var navEl = layout.querySelector('.zs-set-nav');
     var mainEl = layout.querySelector('.zs-set-main');
     var sub = host.querySelector('.page-head .page-sub');
-    if (sub) sub.textContent = 'Tune appearance, language, voice, memory and privacy for your study space.';
+    if (sub) sub.textContent = 'Choose how Zivo looks, talks and remembers you.';
     var cards = qsa('.pg-card', grid);
-    var sig = cards.map(function (card) {
+    cards.forEach(function (card) {
+      var title = settingsCardTitle(card);
+      if (SETTINGS_COLLAPSE && SETTINGS_COLLAPSE[title]) card.classList.add('zs-set-advanced');
+      else card.classList.remove('zs-set-advanced');
+    });
+    var showAll = host.classList.contains('zs-set-show-all');
+    if (!mainEl.querySelector('.zs-set-more-btn')) {
+      var moreBtn = el('button', {
+        type: 'button', class: 'zs-set-more-btn', 'aria-expanded': 'false', text: 'More settings',
+        onclick: function () {
+          var open = host.classList.toggle('zs-set-show-all');
+          moreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+          moreBtn.textContent = open ? 'Show fewer settings' : 'More settings';
+          host.dataset.zsSetSig = '';
+          enhanceSettingsPage();
+        }
+      });
+      mainEl.appendChild(moreBtn);
+    }
+    var moreToggle = mainEl.querySelector('.zs-set-more-btn');
+    if (moreToggle) {
+      moreToggle.setAttribute('aria-expanded', showAll ? 'true' : 'false');
+      moreToggle.textContent = showAll ? 'Show fewer settings' : 'More settings';
+    }
+    var sig = (showAll ? 'all|' : 'core|') + cards.map(function (card) {
       var title = settingsCardTitle(card);
       if (title) settingsCardAnchor(card, title);
       return (card.id || '') + ':' + title;
@@ -2304,8 +2721,43 @@
       host.dataset.zsSetSig = sig;
       buildSettingsNav(navEl, cards);
     }
+    try { enhanceSettingsTextSize(cards); } catch (e) {}
     enhanceSettingsLanguageCard(host);
     enhanceSettingsVoiceCard(host);
+  }
+
+  function enhanceSettingsTextSize(cards) {
+    var appCard = null;
+    cards.forEach(function (c) {
+      if (!appCard && settingsCardTitle(c) === 'Appearance') appCard = c;
+    });
+    if (!appCard || appCard.querySelector('.zs-textsize-row') || !window.ZivoReading) return;
+    var current = 'md';
+    try {
+      var prefs = window.ZivoReading.getPrefs ? window.ZivoReading.getPrefs() : {};
+      if (prefs && prefs.size) current = prefs.size;
+    } catch (e) {}
+    var wrap = el('div', { class: 'zs-textsize' }, [
+      el('span', { class: 'style-field-label', text: 'Text size' })
+    ]);
+    var row = el('div', { class: 'zs-textsize-row', role: 'group', 'aria-label': 'Text size' });
+    [['sm', 'Small'], ['md', 'Medium'], ['lg', 'Large'], ['xl', 'Extra large']].forEach(function (pair) {
+      var b = el('button', {
+        type: 'button', class: 'zs-size-chip' + (pair[0] === current ? ' is-active' : ''),
+        text: pair[1], 'data-zs-size': pair[0], 'aria-pressed': pair[0] === current ? 'true' : 'false'
+      });
+      b.addEventListener('click', function () {
+        try { window.ZivoReading.setPref('size', pair[0]); } catch (e) {}
+        qsa('.zs-size-chip', row).forEach(function (x) {
+          var on = x === b;
+          x.classList.toggle('is-active', on);
+          x.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+      });
+      row.appendChild(b);
+    });
+    wrap.appendChild(row);
+    appCard.appendChild(wrap);
   }
 
   function scheduleSettingsEnhance() {
@@ -2332,6 +2784,9 @@
     if (sub) sub.textContent = 'Quick checks and flashcards from your chats, one card at a time.';
     var mapTab = $('reviewTabMap');
     if (mapTab) mapTab.hidden = true;
+    qsa('#reviewOverlay button').forEach(function (b) {
+      if (/open learning map/i.test(String(b.textContent || ''))) b.hidden = true;
+    });
     var title = $('reviewTitle');
     if (title) title.textContent = 'Review';
     var tabs = qs('#reviewOverlay .review-tabs');
@@ -2354,7 +2809,7 @@
       scheduled = true;
       setTimeout(function () {
         scheduled = false;
-        var aiRows = qsa('#thread .msg.ai:not(.is-working):not(.streaming-answer)');
+        var aiRows = qsa('#thread .msg.ai:not(.is-working):not(.streaming-answer):not(.zs-partial-answer)');
         var newest = aiRows.length ? aiRows[aiRows.length - 1] : null;
         scanThreadForRails();
         if (newest && newest.dataset.history !== '1' && newest.dataset.zsSpoken !== '1' && speakReplies) {
@@ -2399,7 +2854,7 @@
   function buildMobileTabBar() {
     if ($('zsMobileTabBar')) { syncMobileTabBar(); return; }
     var items = [
-      { id: 'tutor', label: 'Tutor', svg: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>' },
+      { id: 'tutor', label: 'Chat', svg: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>' },
       { id: 'review', label: 'Review', svg: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>' },
       { id: 'library', label: 'Library', svg: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>' },
       { id: 'tools', label: 'Tools', svg: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/>' }
@@ -2408,7 +2863,10 @@
     items.forEach(function (it) {
       var b = el('button', {
         type: 'button', 'data-zs-tab': it.id,
-        onclick: function () { openToolArea(it.id); }
+        onclick: function () {
+          if (it.id === 'review') { closeSidebarOverlays(); openReviewRoom(); return; }
+          openToolArea(it.id);
+        }
       });
       b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + it.svg + '</svg><span>' + it.label + '</span>';
       nav.appendChild(b);
@@ -2501,6 +2959,171 @@
     });
   }
 
+  /* ── Guest strip and voice teardown ─────────────────────────────────── */
+
+  var guestLimitNotice = '';
+  var guestBlockedActive = false;
+
+  function guestSignInHref() {
+    try { if (typeof window.signInAuthUrl === 'function') return window.signInAuthUrl(); } catch (e) {}
+    return '/login';
+  }
+
+  function renderGuestStrip(notice) {
+    var wrap = qs('.composer-wrap');
+    if (!wrap) return;
+    var host = $('zsGuestStrip');
+    if (!host) {
+      host = el('div', { id: 'zsGuestStrip', class: 'zs-guest-strip', hidden: true, role: 'status', 'aria-live': 'polite' });
+      var comp = wrap.querySelector('.composer');
+      if (comp) wrap.insertBefore(host, comp);
+      else wrap.appendChild(host);
+    }
+    host.textContent = '';
+    if (!authGuestState || !authGuestState.auth_enabled || authGuestState.authenticated) {
+      host.hidden = true;
+      document.body.classList.remove('zs-guest-blocked');
+      return;
+    }
+    var g = authGuestState.guest || {};
+    var msg = notice || guestLimitNotice || '';
+    var featureBlock = !!(msg && /feature/i.test(msg));
+    var ended = !g.active && !featureBlock;
+    if (ended) {
+      host.className = 'zs-guest-strip is-ended';
+      host.hidden = false;
+      host.appendChild(el('div', { class: 'zs-guest-copy' }, [
+        el('b', { text: 'You have used your free guest preview.' }),
+        el('span', { text: 'Sign in to keep learning and save your chats.' })
+      ]));
+      host.appendChild(el('a', {
+        class: 'zs-guest-cta', href: guestSignInHref(), text: 'Sign in to continue',
+        onclick: function () { try { if (typeof window.openAuthDialog === 'function') { /* noop */ } } catch (e) {} }
+      }));
+      document.body.classList.add('zs-guest-blocked');
+      return;
+    }
+    document.body.classList.remove('zs-guest-blocked');
+    if (featureBlock) {
+      host.className = 'zs-guest-strip is-notice';
+      host.hidden = false;
+      host.appendChild(el('div', { class: 'zs-guest-copy' }, [
+        el('span', { text: 'Sign in to use this feature. You can keep asking guest questions in chat.' })
+      ]));
+      host.appendChild(el('a', { class: 'zs-guest-link', href: guestSignInHref(), text: 'Sign in' }));
+      return;
+    }
+    if (!g.active) { host.hidden = true; return; }
+    var turns = g.chat_turns || {};
+    var left = (turns.remaining !== null && turns.remaining !== undefined) ? Number(turns.remaining) : 6;
+    var limit = turns.limit ? Number(turns.limit) : 6;
+    var mins = Math.max(1, Math.ceil(Number(g.remaining_seconds || 0) / 60));
+    var low = left <= 2;
+    host.className = 'zs-guest-strip' + (low ? ' is-low' : '');
+    host.hidden = false;
+    var text = low
+      ? left + (left === 1 ? ' question' : ' questions') + ' left. Sign in to keep your chats.'
+      : 'You are trying Zivo as a guest. You can ask ' + limit + ' questions. Sign in to save your chats.';
+    host.appendChild(el('span', { class: 'zs-guest-copy', text: text }));
+    host.appendChild(el('a', { class: 'zs-guest-link', href: guestSignInHref(), text: 'Sign in' }));
+  }
+
+  var authGuestState = null;
+
+  function refreshGuestStrip() {
+    return fetch('/api/auth/me', { cache: 'no-store', credentials: 'same-origin' })
+      .then(function (r) { return r.json().catch(function () { return {}; }); })
+      .then(function (d) {
+        if (!d || typeof d !== 'object') return;
+        authGuestState = {
+          auth_enabled: !!d.auth_enabled,
+          authenticated: !!d.authenticated,
+          guest: d.guest || null
+        };
+        renderGuestStrip();
+      }).catch(function () {});
+  }
+
+  function installGuestBridge() {
+    if (window.__zsGuestBridge) return;
+    window.__zsGuestBridge = true;
+    var origSidebar = window.renderSidebarAccount;
+    if (typeof origSidebar === 'function') {
+      window.renderSidebarAccount = function () {
+        var r = origSidebar.apply(this, arguments);
+        try { refreshGuestStrip(); } catch (e) {}
+        return r;
+      };
+    }
+    window.zivoOnGuestLimit = function (data) {
+      var g = data && data.guest ? data.guest : null;
+      if (g) {
+        authGuestState = authGuestState || { auth_enabled: true, authenticated: false, guest: null };
+        authGuestState.guest = g;
+        authGuestState.authenticated = false;
+        authGuestState.auth_enabled = true;
+      }
+      var msg = (data && data.error) ? String(data.error) : '';
+      guestLimitNotice = msg;
+      if (msg && !/feature/i.test(msg)) guestLimitNotice = '';
+      renderGuestStrip(msg);
+      var ov = $('guestLimitOverlay');
+      if (ov) ov.hidden = true;
+      document.body.classList.remove('guest-limit-open');
+    };
+  }
+
+  function cancelVoiceOnLeave() {
+    stopSpeaking();
+    if (micLive || (micRecorder && micRecorder.state !== 'inactive')) {
+      micSendAfter = false;
+      stopMicRecording();
+    }
+  }
+
+  function updateComposerHeight() {
+    var wrap = qs('.composer-wrap');
+    if (!wrap) return;
+    var h = Math.round(wrap.getBoundingClientRect().height || 0);
+    if (h > 0) document.documentElement.style.setProperty('--composer-wrap-h', h + 'px');
+  }
+
+  function installBaseEnhancements() {
+    // "+" opens the file picker directly instead of a tool menu.
+    if (!window.__zsDirectPlus) {
+      window.__zsDirectPlus = true;
+      document.addEventListener('click', function (ev) {
+        var btn = ev.target && ev.target.closest ? ev.target.closest('[data-zivo-upload-btn]') : null;
+        if (!btn || !btn.closest('.composer')) return;
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        try {
+          if (window.ZivoUpload && typeof window.ZivoUpload.openFilePicker === 'function') {
+            window.ZivoUpload.openFilePicker();
+            return;
+          }
+        } catch (e) {}
+        var fi = btn.closest('.composer').querySelector('.zivo-upload-input');
+        if (fi) { try { fi.click(); } catch (e) {} }
+      }, true);
+    }
+    if (!window.__zsKeyUserHooked) {
+      window.__zsKeyUserHooked = true;
+      window.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Tab') document.body.classList.add('zs-keyboard-user');
+      }, true);
+    }
+    var wrap = qs('.composer-wrap');
+    if (wrap && typeof ResizeObserver === 'function' && !wrap.dataset.zsSized) {
+      wrap.dataset.zsSized = '1';
+      try { new ResizeObserver(updateComposerHeight).observe(wrap); } catch (e) {}
+    }
+    updateComposerHeight();
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) cancelVoiceOnLeave();
+    });
+  }
+
   function init() {
     if (document.body && document.body.dataset.zsBuilt === '1') return;
     if (document.body) {
@@ -2519,10 +3142,33 @@
     watchSettingsPage();
     observeThread();
     hookSpeakOnNewReplies();
+    installGuestBridge();
+    installBaseEnhancements();
+    syncFirstRunState();
+    refreshGuestStrip();
+    ['hideWelcome', 'restoreWelcomeIfEmpty', 'newChat'].forEach(function (fnName) {
+      var orig = window[fnName];
+      if (typeof orig !== 'function' || orig.__zsWrapped) return;
+      var wrapped = function () {
+        var r = orig.apply(this, arguments);
+        try { syncFirstRunState(); } catch (e) {}
+        return r;
+      };
+      wrapped.__zsWrapped = true;
+      window[fnName] = wrapped;
+    });
+    try {
+      var welcomeEl = $('welcome');
+      if (welcomeEl) new MutationObserver(function () { syncFirstRunState(); }).observe(welcomeEl, { attributes: true, attributeFilter: ['hidden'] });
+      var threadEl = $('thread');
+      if (threadEl) new MutationObserver(function () { syncFirstRunState(); updateComposerHeight(); }).observe(threadEl, { childList: true });
+    } catch (e) {}
     scheduleComposerFit();
     scheduleSettingsEnhance();
     window.addEventListener('resize', scheduleComposerFit);
     window.addEventListener('orientationchange', scheduleComposerFit);
+    window.addEventListener('resize', function () { setTimeout(updateComposerHeight, 60); });
+    window.addEventListener('orientationchange', function () { setTimeout(updateComposerHeight, 120); });
     window.addEventListener('keydown', function (ev) {
       if (ev.key === 'Escape' && micDictatingActive()) {
         ev.preventDefault();
@@ -2533,7 +3179,13 @@
       }
     }, true);
     document.addEventListener('zivo-nav-page', function () {
-      setTimeout(function () { enhanceToolsArea(); enhanceReviewRoom(); enhanceSettingsPage(); hookHeroOrb(); syncMobileTabBar(); quietRefreshButtons(); syncSlidingPills(); }, 30);
+      cancelVoiceOnLeave();
+      try { if (activeOverlay) closeOverlay(); } catch (e) {}
+      setTimeout(function () {
+        enhanceToolsArea(); enhanceReviewRoom(); enhanceSettingsPage(); hookHeroOrb(); syncMobileTabBar();
+        quietRefreshButtons(); syncSlidingPills(); syncFirstRunState(); refreshGuestStrip(); syncComposerSlot();
+        updateComposerHeight();
+      }, 30);
     });
     document.addEventListener('click', function () {
       setTimeout(syncSlidingPills, 24);
@@ -2544,9 +3196,10 @@
     if (typeof origNav === 'function' && !window.__zsNavWrapped) {
       window.__zsNavWrapped = true;
       window.navigatePage = function (page, opts) {
+        cancelVoiceOnLeave();
         var r = origNav.apply(this, arguments);
-        setTimeout(function () { enhanceToolsArea(); enhanceReviewRoom(); enhanceSettingsPage(); hookHeroOrb(); syncMobileTabBar(); quietRefreshButtons(); syncSlidingPills(); }, 20);
-        setTimeout(function () { enhanceSettingsPage(); syncMobileTabBar(); quietRefreshButtons(); syncSlidingPills(); }, 180);
+        setTimeout(function () { enhanceToolsArea(); enhanceReviewRoom(); enhanceSettingsPage(); hookHeroOrb(); syncMobileTabBar(); quietRefreshButtons(); syncSlidingPills(); syncFirstRunState(); updateComposerHeight(); }, 20);
+        setTimeout(function () { enhanceSettingsPage(); syncMobileTabBar(); quietRefreshButtons(); syncSlidingPills(); syncFirstRunState(); updateComposerHeight(); }, 180);
         return r;
       };
     }
@@ -2561,20 +3214,29 @@
   // Some feature scripts finish on DOMContentLoaded; run once more after load
   // without duplicating (guarded by body.dataset.zsSimple and element flags).
   window.addEventListener('load', function () {
-    try { buildSidebar(); buildTopbar(); updateWelcomeCopy(); hookHeroOrb(); buildComposer(); hookMicSend(); enhanceToolsArea(); enhanceReviewRoom(); enhanceSettingsPage(); watchSettingsPage(); scanThreadForRails(); scheduleComposerFit(); scheduleSettingsEnhance(); buildMobileTabBar(); quietRefreshButtons(); } catch (e) {}
+    try {
+      buildSidebar(); buildTopbar(); updateWelcomeCopy(); hookHeroOrb(); buildComposer(); hookMicSend();
+      enhanceToolsArea(); enhanceReviewRoom(); enhanceSettingsPage(); watchSettingsPage(); scanThreadForRails();
+      scheduleComposerFit(); scheduleSettingsEnhance(); buildMobileTabBar(); quietRefreshButtons();
+      installBaseEnhancements(); syncFirstRunState(); refreshGuestStrip(); syncComposerSlot(); updateComposerHeight();
+    } catch (e) {}
   });
 
   window.ZivoStudyChat = {
     quickCheckFromLatest: quickCheckFromLatest,
     flashcardsFromLatest: flashcardsFromLatest,
     openTool: openToolArea,
+    openReview: openReviewRoom,
     speakText: function (text) { return speakText(text, { manual: true }); },
     stopSpeaking: stopSpeaking,
     isSpeakingEnabled: function () { return speakReplies; },
     refreshRails: scanThreadForRails,
+    refreshGuest: refreshGuestStrip,
     state: function () {
       return {
         speakReplies: speakReplies,
+        firstRun: !!(document.body && document.body.classList.contains('zs-first-run')),
+        guestBlocked: !!(document.body && document.body.classList.contains('zs-guest-blocked')),
         sidebarBuilt: !!(document.body && document.body.dataset.zsSimple === '1'),
         overlayOpen: !!($('zsToolOverlay') && !$('zsToolOverlay').hidden),
         micLive: !!micLive,

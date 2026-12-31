@@ -1755,3 +1755,39 @@ html[data-theme="dark"] .zs-slide-host.is-dark-thumb .zs-slide-thumb {
   }
   .pg-stat-value small { font-size: 10px !important; }
 }
+
+/* Accessibility: keep keyboard focus visible where legacy overrides removed it. */
+html body #historySidebar .history-search-input:focus-visible,
+html body #pageSettings .weekly-field select:focus-visible,
+html body #pageSettings .weekly-field input:focus-visible,
+html body #pageSettings .set-input:focus-visible,
+html body #reviewOverlay .review-close:focus-visible,
+html body .app-page:focus-visible {
+  outline: 2px solid var(--clay, #a64622) !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 3px rgba(166, 70, 34, 0.18) !important;
+}
+html[data-theme="dark"] body #historySidebar .history-search-input:focus-visible,
+html[data-theme="dark"] body #pageSettings .weekly-field select:focus-visible,
+html[data-theme="dark"] body #pageSettings .weekly-field input:focus-visible,
+html[data-theme="dark"] body #pageSettings .set-input:focus-visible,
+html[data-theme="dark"] body #reviewOverlay .review-close:focus-visible {
+  outline-color: #f0a078 !important;
+  box-shadow: 0 0 0 3px rgba(240, 160, 120, 0.24) !important;
+}
+
+/* Accessibility: 44px touch targets on coarse pointers. */
+@media (pointer: coarse) {
+  .zs-action,
+  .zs-close,
+  .zs-next-item,
+  .zs-btn-primary,
+  .zs-btn-quiet,
+  #historySidebar .zs-side-row,
+  .topbar .zs-speak-btn,
+  .topbar .zs-top-newchat,
+  .topbar #zsMcqLink {
+    min-height: 44px !important;
+  }
+  .zs-close { min-width: 44px !important; }
+}

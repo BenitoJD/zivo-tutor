@@ -788,7 +788,7 @@ def _site_footer(prefix: str) -> str:
     </div>
   </div>
 </footer>
-<a class="corner-orb" href="%s" aria-label="Open Zivo"><i aria-hidden="true"></i><span>Ask Zivo</span></a>""" % (
+<nav class="corner-orb-nav" aria-label="Ask Zivo quick link"><a class="corner-orb" href="%s" aria-label="Open Zivo"><i aria-hidden="true"></i><span>Ask Zivo</span></a></nav>""" % (
         prefix, prefix, prefix, prefix, prefix, prefix, prefix,
         prefix, prefix, prefix, prefix, prefix,
         prefix, prefix, prefix, prefix, EXPLAIN_HREF,
@@ -843,6 +843,7 @@ def _head(*, title: str, description: str, canonical_path: str, og_type: str = "
 <meta name="twitter:title" content="%s">
 <meta name="twitter:description" content="%s">
 <meta name="twitter:image" content="%s">
+<meta name="twitter:image:alt" content="%s">
 %s
 %s
 %s
@@ -852,7 +853,7 @@ def _head(*, title: str, description: str, canonical_path: str, og_type: str = "
         rss,
         esc(og_type), esc(title), esc(description), canonical, og_image,
         int(og_image_width), int(og_image_height), esc(og_image_alt),
-        esc(title), esc(description), og_image,
+        esc(title), esc(description), og_image, esc(og_image_alt),
         extra_meta, ld, ADSENSE_SNIPPET,
     )
 
@@ -1035,7 +1036,7 @@ def render_blocks(blocks: List[Dict[str, Any]]) -> Tuple[str, List[Tuple[str, st
             for row in block.get("rows") or []:
                 cells = "".join("<td>%s</td>" % esc(c) for c in row)
                 rows.append("<tr>%s</tr>" % cells)
-            parts.append('<div class="table-wrap"><table class="blog-table">%s<thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>' % (
+            parts.append('<div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable table"><table class="blog-table">%s<thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>' % (
                 cap, head, "".join(rows)))
         elif btype == "steps":
             title = block.get("title")

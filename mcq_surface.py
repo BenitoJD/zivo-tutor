@@ -41,7 +41,7 @@ MCQ_ASSETS: Dict[str, Tuple[str, str]] = {
     "/mcq/assets/mcq-coach.js": ("mcq-coach.js", "application/javascript; charset=utf-8"),
 }
 
-LETTERS = "ABCD"
+LETTERS = "ABCDE"
 
 
 def _esc(value: Any) -> str:
@@ -348,7 +348,7 @@ def _demo_html(item: Dict[str, Any] | None, seed: Dict[str, Any], start_url: str
         )
     answer_letter = LETTERS[ctx["answer_idx"]] if ctx["answer_idx"] < len(LETTERS) else "A"
     return (
-        '<aside class="m-demo" id="demo" data-mcq-demo data-correct="%d" data-answer-letter="%s" '
+        '<div class="m-demo" id="demo" data-mcq-demo data-correct="%d" data-answer-letter="%s" '
         'data-core="%s" data-takeaway="%s" data-citation="%s" data-explainer="%s" data-start-url="%s">'
         '<div class="m-demo-top">'
         '<span class="m-demo-kicker">Sample question <b>Q.01</b></span>'
@@ -374,7 +374,7 @@ def _demo_html(item: Dict[str, Any] | None, seed: Dict[str, Any], start_url: str
         '</div>'
         '<div class="m-demo-foot"><span>One real question from the shelf.</span>'
         '<a href="%s" data-mcq-start>Keep practising <span aria-hidden="true">→</span></a></div>'
-        '</aside>'
+        '</div>'
     ) % (
         ctx["answer_idx"], html.escape(answer_letter),
         _plain_attr(ctx["core"]), _plain_attr(ctx["takeaway"]), _plain_attr(ctx["citation"]),

@@ -2268,3 +2268,20 @@ body.landing .corner-orb:hover { background: #263426; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Simplicity pass: one path from the hero to a first answer. */
+#modes,
+section[aria-label="Interactive workflow preview"],
+#compare-preview,
+#learn,
+.zv-hero-app,
+.zv-app-below,
+.corner-orb {
+  display: none !important;
+}
+.zv-hero { min-height: auto !important; }
+.zv-hero-bottom { grid-template-columns: 1fr !important; justify-content: center !important; }
+.zv-hero-copy { max-width: 760px; margin: 0 auto; text-align: center; align-items: center; }
+.zv-eyebrow-row { justify-content: center; }
+.zv-hero-actions { justify-content: center; }
+.zv-hero-note { text-align: center; }

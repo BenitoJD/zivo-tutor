@@ -78,9 +78,9 @@
   <main class="mcq-main" id="mcqMain">
     <section id="pagePrepare" class="app-page mcq-page" data-page="prepare" tabindex="-1" aria-label="Zivo MCQ practice"></section>
   </main>
-  <aside class="mcq-coach" id="mcqCoach" aria-label="Ask Zivo, your MCQ coach" data-mcq-coach tabindex="-1">
+  <div class="mcq-coach" id="mcqCoach" role="complementary" aria-label="Ask Zivo, your MCQ coach" data-mcq-coach tabindex="-1">
     <button class="coach-grab" type="button" id="coachGrab" tabindex="-1" aria-hidden="true" title="Drag down to close, tap to resize"><span></span></button>
-    <header class="coach-head">
+    <div class="coach-head">
       <div class="coach-head-brand">
         <span class="coach-wordmark">zivo<i>.</i></span>
         <span class="coach-head-name">Ask</span>
@@ -98,7 +98,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M14.5 4.5v15"/><path d="m9.5 9.5 2.5 2.5-2.5 2.5"/></svg>
         </button>
       </div>
-    </header>
+    </div>
     <div class="coach-context" id="coachContext">
       <span class="coach-context-dot" aria-hidden="true"></span>
       <span class="coach-context-text" id="coachContextText">Ask about the shelf or how this desk works</span>
@@ -115,7 +115,7 @@
           <span class="coach-mic-status" id="coachMicLive" role="status" aria-live="polite" hidden>
             <span class="coach-mic-dot" aria-hidden="true"></span>
             <span class="coach-mic-live-label">Listening on this device</span>
-            <span class="coach-mic-live-time">0:00</span>
+            <span class="coach-mic-live-time" aria-hidden="true">0:00</span>
           </span>
           <button class="coach-mic" id="coachMicBtn" type="button" aria-label="Speak your question" aria-pressed="false" title="Tap to speak and stream words into the box">
             <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3.2" width="6" height="11" rx="3"/><path d="M5.6 11.4a6.4 6.4 0 0 0 12.8 0M12 17.8v3M8.6 20.8h6.8"/></svg>
@@ -127,7 +127,7 @@
       </div>
     </form>
     <p class="coach-footnote">Grounded in the open question and its official answer notes.</p>
-  </aside>
+  </div>
 </div>
 <button class="mcq-coach-launcher" type="button" id="coachLauncher" data-coach-open aria-controls="mcqCoach" aria-expanded="false">
   <span class="mcq-coach-launcher-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.2A2.7 2.7 0 0 1 7.2 3.5h9.6a2.7 2.7 0 0 1 2.7 2.7v6.4a2.7 2.7 0 0 1-2.7 2.7h-5l-4.3 3.3v-3.3h-.3a2.7 2.7 0 0 1-2.7-2.7V6.2Z"/><path d="M8.6 7.9h6.8M8.6 10.8h4.4"/></svg></span>

@@ -11,6 +11,7 @@
 <meta name="author" content="Zivo Learning Team">
 <meta name="color-scheme" content="light dark">
 <link rel="canonical" href="{{APP_BASE}}/">
+<link rel="alternate" type="text/plain" title="Zivo llms.txt" href="/site/llms.txt">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -9335,14 +9336,14 @@ html[data-theme="dark"] body[data-state="thinking"] .wave::before{background:rad
 </div>
 <main id="mainContent" tabindex="-1">
   <section id="welcome" class="welcome">
-    <button id="heroOrbBtn" class="hero-orb-wrap" type="button" aria-label="Tap the orb to speak"><canvas id="heroOrb" class="orb-canvas hero-orb" aria-hidden="true"></canvas></button>
-    <h1>Learn <em>anything.</em></h1>
-    <p class="welcome-sub">One calm place to learn any subject. Type a question, or tap the orb to talk.</p>
+    <button id="heroOrbBtn" class="hero-orb-wrap" type="button" aria-label="Talk to Zivo"><canvas id="heroOrb" class="orb-canvas hero-orb" aria-hidden="true"></canvas></button>
+    <p id="zsOrbCaption" class="zs-orb-caption">Tap to talk</p>
+    <h1>What do you want to <em>learn?</em></h1>
+    <p class="welcome-sub">Type a question or tap the blue ball to talk.</p>
     <div class="welcome-suggestions" role="group" aria-label="Suggested questions">
-      <button class="suggestion" type="button"><span class="sug-art" aria-hidden="true"><img src="/studio/review.webp" alt="" width="960" height="1280" decoding="async"></span><span>Why is the sky blue?</span></button>
-      <button class="suggestion" type="button"><span class="sug-art" aria-hidden="true"><img src="/studio/voice.webp" alt="" width="960" height="1280" decoding="async"></span><span>Teach me basic Spanish</span></button>
-      <button class="suggestion" type="button"><span class="sug-art" aria-hidden="true"><img src="/studio/diagrams.webp" alt="" width="960" height="1280" decoding="async"></span><span>Help me understand recursion</span></button>
-      <button class="suggestion" type="button"><span class="sug-art" aria-hidden="true"><img src="/studio/practice.webp" alt="" width="960" height="1280" decoding="async"></span><span>Quiz me on world history</span></button>
+      <button class="suggestion" type="button">Why is the sky blue?</button>
+      <button class="suggestion" type="button">Teach me basic Spanish</button>
+      <button class="suggestion" type="button">Quiz me on animals</button>
     </div>
   </section>
   <section id="thread" class="thread" role="log" aria-live="off" aria-relevant="additions" aria-label="Conversation"></section>
@@ -9371,7 +9372,7 @@ html[data-theme="dark"] body[data-state="thinking"] .wave::before{background:rad
   <section id="pageHelp" class="app-page" data-page="help" tabindex="-1" hidden></section>
   <section id="pageTools" class="app-page" data-page="tools" tabindex="-1" hidden></section>
 </section>
-<div class="composer-wrap">
+<div class="composer-wrap" role="region" aria-label="Message composer">
   <div id="voiceOrbSlot" class="voice-orb-slot" hidden></div>
   <div id="voiceDock" class="voice-dock" hidden>
     <button id="dockOrbBtn" class="voice-dock-orb" type="button" aria-label="Skip Zivo's voice">
@@ -9559,8 +9560,7 @@ html[data-theme="dark"] body[data-state="thinking"] .wave::before{background:rad
     <h2 id="guestLimitTitle" class="guest-limit-title">Sign in to continue</h2>
     <p id="guestLimitText" class="guest-limit-text">Your free guest preview has ended. <a href="/login">Sign in with Google</a> to keep using Zivo, save your own chats and study data, and unlock daily limits.</p>
     <div class="guest-limit-actions">
-      <a id="guestLimitSignIn" class="pg-btn is-primary" href="/login">Continue with Google</a>
-      <button id="guestLimitClose" class="pg-btn" type="button">Not now</button>
+      <a id="guestLimitSignIn" class="pg-btn is-primary" href="/login">Sign in to continue</a>
     </div>
     <p class="guest-limit-note">Guest preview is a short trial. Signed-in workspaces save your chats, sources and review progress across devices.</p>
   </div>
@@ -13687,7 +13687,26 @@ function createStreamingAnswer() {
     }
     if (follow) scrollDown();
   }
-  return { setText: setText, remove: remove };
+  function keep() {
+    if (!row || !lastText.trim()) return null;
+    const kept = row;
+    const keptText = textEl;
+    const raw = lastText;
+    kept.className = 'msg ai zs-partial-answer';
+    kept.removeAttribute('aria-busy');
+    kept.removeAttribute('data-streaming');
+    kept._replyText = raw;
+    try {
+      if (keptText) {
+        if (window.ZivoRich && typeof ZivoRich.hasAny === 'function' && ZivoRich.hasAny(raw)) ZivoRich.renderInto(keptText, raw, { autolink: true });
+        else keptText.textContent = raw;
+        keptText.removeAttribute('data-streaming');
+      }
+    } catch (err) {}
+    row = null; textEl = null; lastText = ''; lastPainted = '';
+    return kept;
+  }
+  return { setText: setText, remove: remove, keep: keep };
 }
 async function doChat(payload, opts) {
   opts = opts || {};
@@ -13832,7 +13851,11 @@ async function doChat(payload, opts) {
     turnOk = true;
     return {ok:true, j:j};
   } catch(e) {
-    if (streamingAnswer) { try { streamingAnswer.remove(); } catch (err) {} }
+    let partialRow = null;
+    if (streamingAnswer) {
+      try { partialRow = streamingAnswer.keep ? streamingAnswer.keep() : null; } catch (err) {}
+      if (!partialRow) { try { streamingAnswer.remove(); } catch (err) {} }
+    }
     try { if (thinking && thinking.stopTrace) thinking.stopTrace(); } catch (err) {}
     try { if (thinking && thinking.parentNode) thinking.remove(); } catch (err) {}
     if (regenRow) regenRow.classList.remove('is-regenerating');
@@ -13854,7 +13877,30 @@ async function doChat(payload, opts) {
       toast('Zivo took too long to reply');
       return {ok:false, timeout:true, j:e.payload, status: 504};
     }
-    addError('Something went wrong: ' + (e.message || e)); toast('Something went wrong'); setState('idle');
+    try {
+      document.querySelectorAll('#thread .chat-error-card').forEach(function (n) { n.remove(); });
+      const card = document.createElement('div');
+      card.className = 'chat-error-card';
+      card.setAttribute('role', 'alert');
+      const msg = document.createElement('p');
+      msg.className = 'chat-error-text';
+      msg.textContent = partialRow ? 'I could not finish this answer.' : 'I could not send that. Check your connection and try again.';
+      const retry = document.createElement('button');
+      retry.type = 'button'; retry.className = 'chat-error-retry'; retry.textContent = 'Try again';
+      const retryPayload = payload;
+      const retryOpts = Object.assign({}, opts, { thinking: null, noAttachments: true });
+      retry.addEventListener('click', function () {
+        card.remove();
+        if (partialRow && partialRow.parentNode) partialRow.remove();
+        doChat(retryPayload, retryOpts);
+      });
+      card.append(msg, retry);
+      const threadEl = $('thread');
+      if (threadEl) threadEl.appendChild(card);
+      scrollDown();
+      console.warn('Chat turn failed:', e);
+    } catch (err) {}
+    setState('idle');
     return {ok:false, error: (e && e.message) || String(e), status: (e && e.status) || 0, errorCode: (e && e.errorCode) || '', retryable: !!(e && e.retryable)};
   }
   finally {
@@ -17566,8 +17612,16 @@ function renderSpeakingPage() {
     { label: 'Start speaking', cls: 'pg-btn is-primary', id: 'speakingStartBtn', onClick: startSpeakingFromPage },
     { label: 'Refresh', cls: 'pg-btn', id: 'speakingRefreshBtn', onClick: function() { loadSpeakingPage(); } }
   ];
-  host.appendChild(pageHeader('speaking', 'Speaking lab', 'Speaking lab', 'Pace and pronunciation from your recent spoken turns.', actions));
-  try { host.appendChild(renderVoiceLabExtras()); } catch (e) {}
+  host.appendChild(pageHeader('speaking', 'Speaking lab', 'Speaking lab', 'See how clearly you speak, and what to try next.', actions));
+  function appendSpeakingExtras() {
+    const d = document.createElement('details');
+    d.className = 'zs-more-tools';
+    const s = document.createElement('summary');
+    s.textContent = 'More speaking tools';
+    d.appendChild(s);
+    try { d.appendChild(renderVoiceLabExtras()); } catch (e) {}
+    host.appendChild(d);
+  }
   if (!speakingLoaded) {
     if (speakingError) host.appendChild(pgError(speakingError, 'Try again', function() { loadSpeakingPage(); }));
     else host.appendChild(pgLoading('Reading your spoken turns…'));
@@ -17577,9 +17631,10 @@ function renderSpeakingPage() {
   const entries = speakingData.entries || [];
   const s = normalizeDictationSummary(speakingData.summary, entries);
   if (!entries.length) {
-    host.appendChild(pgEmpty('speaking', 'No spoken turns yet', 'Tap the orb, say a sentence and stop. Zivo records your words per minute here and shows the pace over time.', [
+    host.appendChild(pgEmpty('speaking', 'No recordings yet', 'Tap Start speaking and say one sentence. We will show your pace and any words we missed.', [
       { label: 'Start speaking', cls: 'pg-btn is-primary', onClick: startSpeakingFromPage }
     ]));
+    appendSpeakingExtras();
     return;
   }
   const latest = s.latest_wpm || (entries[0] ? entries[0].wpm : 0);
@@ -17654,6 +17709,7 @@ function renderSpeakingPage() {
   });
   recentCard.appendChild(turns);
   host.appendChild(recentCard);
+  appendSpeakingExtras();
   richApply(host);
   if (focusEl) { const again = $(focusEl); if (again) { try { again.focus({ preventScroll: true }); } catch (e) {} } }
 }
@@ -17757,7 +17813,6 @@ function renderLibraryPage() {
     { label: 'Refresh', cls: 'pg-btn', id: 'libraryRefreshBtn', onClick: function() { loadLibraryPage(); } },
     { label: 'New chat', cls: 'pg-btn is-primary', id: 'libraryNewChatBtn', onClick: function() { newChat(); } }
   ]));
-  try { host.appendChild(renderVocabularyCard()); } catch (e) {}
   if (!libraryLoaded) {
     if (libraryError) host.appendChild(pgError(libraryError, 'Try again', function() { loadLibraryPage(); }));
     else host.appendChild(pgLoading('Opening your study library…'));
@@ -18530,11 +18585,10 @@ function renderSettingsPage() {
   about.appendChild(wsNode('h2', 'pg-card-title', 'Privacy'));
   const aboutList = wsNode('ul', 'set-about');
   [
-    'Chats, spoken turns, study aids, writing reviews, profile and memories stay in this workspace’s PostgreSQL database until you delete them.',
-    'Speech recognition runs in your browser with TinyASR WebAssembly and spoken replies are synthesized in your browser with NeuTTS Mini 1 WebAssembly; microphone audio stays on your device and reply text is not sent to any speech API.',
-    'Replies, hints, quiz packs, writing reviews and diagrams use Pi with the model selected in Settings.',
-    'No analytics or third-party tracking scripts are loaded.',
-    'Uploaded documents stay in this workspace until you delete them. Backups, export and deletion are under Your data below.'
+    'Your chats, spoken turns, study aids, profile and memories stay in your private workspace until you delete them.',
+    'Talking and reading aloud run in your browser. Your microphone audio stays on your device.',
+    'Zivo uses answers, hints, quizzes and drawings only to help you study. No ads or tracking scripts are loaded.',
+    'Uploaded files stay in your workspace until you delete them. Backup, export and delete live under your data settings below.'
   ].forEach(function(t) { aboutList.appendChild(wsNode('li', '', t)); });
   about.appendChild(aboutList);
   grid.appendChild(about);
@@ -18850,10 +18904,9 @@ function reviewCompletionBox() {
   const st = reviewState, box = wsNode('div', 'review-complete');
   const totalSaved = Number((st.summary && st.summary.total_items) || 0);
   box.appendChild(wsNode('b', '', 'Review complete.'));
-  box.appendChild(wsNode('p', '', st.doneCount + (st.doneCount === 1 ? ' item reviewed' : ' items reviewed') + ' · ' + st.correctCount + ' correct or remembered · ' + st.againCount + ' to revisit. Every rating updated your learning ledger.'));
+  box.appendChild(wsNode('p', '', st.doneCount + (st.doneCount === 1 ? ' item reviewed' : ' items reviewed') + ' · ' + st.correctCount + ' correct or remembered · ' + st.againCount + ' to revisit. Your answers set when each card comes back.'));
   const actions = wsNode('div', 'page-actions');
-  actions.appendChild(wsButton('Open learning map', 'pg-btn is-primary', function () { setReviewTab('map'); }));
-  actions.appendChild(wsButton(totalSaved > REVIEW_QUEUE_LIMIT ? reviewPracticeLabel(totalSaved) : 'Practice all again', 'pg-btn', function () { loadReviewQueue('all'); }));
+  actions.appendChild(wsButton(totalSaved > REVIEW_QUEUE_LIMIT ? reviewPracticeLabel(totalSaved) : 'Practice all again', 'pg-btn is-primary', function () { loadReviewQueue('all'); }));
   actions.appendChild(wsButton('Done', 'pg-btn', function () { closeReviewOverlay(true); }, { id: 'reviewDoneBtn' }));
   box.appendChild(actions);
   return box;
@@ -18868,17 +18921,15 @@ function renderReviewRoom(body) {
     const totalSaved = Number(summary.total_items || 0);
     if (!totalSaved) {
       empty.appendChild(wsNode('b', '', 'Nothing to review yet'));
-      empty.appendChild(wsNode('p', '', 'Quick checks and flashcard decks from your chats become review items here. Answer a quick check or ask Zivo for flashcards to start your learning ledger.'));
+      empty.appendChild(wsNode('p', '', 'Tap Quick check or Flashcards under any answer in chat. The things you get wrong come back here to practise.'));
       const acts = wsNode('div', 'page-actions');
-      acts.appendChild(wsButton('Ask for flashcards', 'pg-btn is-primary', function () { closeReviewOverlay(false); startTutorPrompt('Give me a few flashcards to help me remember a topic I am studying.'); }));
-      acts.appendChild(wsButton('Done', 'pg-btn', function () { closeReviewOverlay(true); }));
+      acts.appendChild(wsButton('Done', 'pg-btn is-primary', function () { closeReviewOverlay(true); }));
       empty.appendChild(acts); body.appendChild(empty); return;
     }
     empty.appendChild(wsNode('b', '', 'All caught up.'));
     empty.appendChild(wsNode('p', '', 'No reviews are due right now. Next review ' + fmtReviewNext(summary.next_due_at) + '. New quick checks and flashcard decks from your chats appear here automatically.'));
     const acts = wsNode('div', 'page-actions');
     if (totalSaved > 0) acts.appendChild(wsButton(reviewPracticeLabel(totalSaved), 'pg-btn is-primary', function () { loadReviewQueue('all'); }));
-    acts.appendChild(wsButton('Open learning map', 'pg-btn', function () { setReviewTab('map'); }));
     acts.appendChild(wsButton('Done', 'pg-btn', function () { closeReviewOverlay(true); }));
     empty.appendChild(acts); body.appendChild(empty); return;
   }
@@ -19075,7 +19126,9 @@ function reviewArrowTab(e) {
   if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return false;
   const t = e.target;
   if (!t || !t.classList || !t.classList.contains('review-tab')) return false;
-  const tabs = Array.from(document.querySelectorAll('.review-tab')); if (!tabs.length) return false;
+  const tabs = Array.from(document.querySelectorAll('.review-tab')).filter(function (tab) {
+    return !tab.hidden && tab.offsetParent !== null && getComputedStyle(tab).display !== 'none';
+  }); if (!tabs.length) return false;
   const idx = tabs.indexOf(t), next = tabs[(idx + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
   if (next) {
     e.preventDefault(); e.stopPropagation();
@@ -19750,7 +19803,7 @@ function closeCmdk(refocus) {
 
 /* ── G-prefix chord shortcuts and global shortcut listener ──────────── */
 let chordPending = false, chordTimer = 0;
-const CHORD_ROUTES = { h: 'tutor', t: 'today', e: 'explore', v: 'review', w: 'writing', d: 'speaking', j: 'notes', b: 'audiobooks', g: 'diagrams', n: 'numbers', l: 'library', f: 'sources', r: 'practice', c: 'plan', p: 'progress', q: 'jobs', u: 'vocabulary', m: 'profile', a: 'account', s: 'settings', i: 'help', k: 'shortcuts' };
+const CHORD_ROUTES = { h: 'tutor', t: 'today', e: 'explore', v: 'review', w: 'writing', d: 'speaking', j: 'notes', b: 'audiobooks', g: 'diagrams', l: 'library', f: 'sources', r: 'practice', c: 'plan', p: 'progress', q: 'jobs', u: 'vocabulary', m: 'profile', a: 'account', s: 'settings', i: 'help', k: 'shortcuts' };
 function clearChord() {
   chordPending = false;
   if (chordTimer) { try { clearTimeout(chordTimer); } catch (e) {} chordTimer = 0; }
@@ -19947,7 +20000,7 @@ function applyUILanguage(code, opts) {
   window.__zivoPendingLocale = next;
   try { if (window.ZivoI18n) window.ZivoI18n.setLang(next, { silent: true }); } catch (e) {}
   const sel = $('settingUILanguage'); if (sel && sel.value !== next) sel.value = next;
-  if (opts.persist) saveProfilePrefs({ ui_language: next });
+  if (opts.persist) return saveProfilePrefs({ ui_language: next }, { rerender: opts.rerender === true });
   return next;
 }
 function saveProfilePrefs(patch, opts) {
@@ -20115,32 +20168,41 @@ function chooseSpokenVoice(meta) {
 function renderSettingsLanguageCard() {
   const card = wsNode('section', 'pg-card'); card.id = 'languageCard';
   card.appendChild(wsNode('h2', 'pg-card-title', 'Language'));
-  card.appendChild(wsNode('p', 'pg-card-sub', 'Interface language, practice language and voice language.'));
-  const uiField = wsNode('label', 'weekly-field', 'Interface language');
+  card.appendChild(wsNode('p', 'pg-card-sub', 'Menus, the language you are learning, and the voice Zivo speaks with.'));
+  const uiField = wsNode('label', 'weekly-field', "Zivo's language");
   const uiSel = document.createElement('select'); uiSel.id = 'settingUILanguage';
   [['en', 'English'], ['hi', 'हिन्दी'], ['mr', 'मराठी'], ['es', 'Español']].forEach(function (x) { const o = document.createElement('option'); o.value = x[0]; o.textContent = x[1]; uiSel.appendChild(o); });
   uiSel.value = uiLanguage;
-  uiSel.addEventListener('change', function () { applyUILanguage(uiSel.value, { persist: true }); toast('Interface language updated'); });
+  uiSel.addEventListener('change', function () {
+    const p = applyUILanguage(uiSel.value, { persist: true, rerender: false });
+    Promise.resolve(p).then(function (ok) { if (ok !== false) toast('Language updated'); });
+  });
   uiField.appendChild(uiSel); card.appendChild(uiField);
-  const llField = wsNode('label', 'weekly-field', 'Language practice: target language');
+  const llField = wsNode('label', 'weekly-field', 'I am learning');
   const llInp = document.createElement('input'); llInp.type = 'text'; llInp.id = 'settingTargetLanguage'; llInp.maxLength = 60; llInp.className = 'set-input';
   llInp.placeholder = 'e.g. Spanish, French, Japanese (leave blank to turn off)';
   llInp.value = String((learnerProfile && (learnerProfile.target_language || (learnerProfile.prefs && learnerProfile.prefs.target_language))) || '');
   llField.appendChild(llInp); card.appendChild(llField);
-  const lvlField = wsNode('label', 'weekly-field', 'Language practice level');
+  const lvlField = wsNode('label', 'weekly-field', 'My level');
   const lvlSel = document.createElement('select'); lvlSel.id = 'settingLanguageLevel';
   [['beginner', 'Beginner'], ['intermediate', 'Intermediate'], ['advanced', 'Advanced']].forEach(function (x) { const o = document.createElement('option'); o.value = x[0]; o.textContent = x[1]; lvlSel.appendChild(o); });
   const curLvl = String((learnerProfile && (learnerProfile.language_level || (learnerProfile.prefs && learnerProfile.prefs.language_level))) || 'beginner');
   lvlSel.value = ['beginner', 'intermediate', 'advanced'].indexOf(curLvl) >= 0 ? curLvl : 'beginner';
   lvlField.appendChild(lvlSel); card.appendChild(lvlField);
-  const llActions = wsNode('div', 'rhythm-actions');
-  llActions.appendChild(wsButton('Save language practice', 'pg-btn is-sm', function () {
+  function saveLanguagePractice() {
     const tgt = String(llInp.value || '').trim().slice(0, 60); const lvl = lvlSel.value;
-    saveProfilePrefs({ target_language: tgt, language_level: lvl }).then(function (ok) { if (ok) toast(tgt ? ('Language practice: ' + tgt) : 'Language practice off'); });
-  }, { id: 'settingLanguagePracticeSave' }));
-  const llNote = wsNode('span', '', 'Short prompts, corrections and grammar drills in your target language.');
+    return saveProfilePrefs({ target_language: tgt, language_level: lvl }, { rerender: false }).then(function (ok) {
+      if (ok) toast(tgt ? ('Learning: ' + tgt) : 'Language practice off');
+      return ok;
+    });
+  }
+  llInp.addEventListener('change', saveLanguagePractice);
+  lvlSel.addEventListener('change', saveLanguagePractice);
+  const llActions = wsNode('div', 'rhythm-actions');
+  llActions.appendChild(wsButton('Save', 'pg-btn is-sm', saveLanguagePractice, { id: 'settingLanguagePracticeSave' }));
+  const llNote = wsNode('span', '', 'Zivo can add short practice prompts in this language.');
   llActions.appendChild(llNote); card.appendChild(llActions);
-  const voiceField = wsNode('label', 'weekly-field', 'Voice language');
+  const voiceField = wsNode('label', 'weekly-field', 'Spoken language');
   const voiceSel = document.createElement('select'); voiceSel.id = 'settingVoiceLanguage';
   [['en', 'English'], ['hi', 'Hindi'], ['mr', 'Marathi'], ['es', 'Spanish']].forEach(function (x) { const o = document.createElement('option'); o.value = x[0]; o.textContent = x[1]; voiceSel.appendChild(o); });
   const curVoice = String((learnerProfile && (learnerProfile.voice_language || (learnerProfile.prefs && learnerProfile.prefs.voice_language))) || 'en');
@@ -24169,6 +24231,17 @@ function prBuildPacks(body) {
 }
 function prBuildBank(body) {
   const b = practiceState.bank;
+  const bankEmpty = !b.loading && !b.error && !b.q && b.kind === 'all' && !b.packFilter && !(b.items || []).length && Number(b.total || 0) === 0;
+  if (bankEmpty) {
+    const card = prCard('No questions yet', 'practice', 'Ask Zivo something in chat, then tap Quick check under the answer. Every question you answer shows up here.');
+    const acts = wsNode('div', 'pr-actions');
+    acts.appendChild(wsButton('Ask Zivo a question', 'pg-btn is-sm is-primary', function () { navigatePage('tutor'); }, { id: 'prBankEmptyAsk' }));
+    acts.appendChild(wsButton('Make a quiz from my notes', 'pg-btn is-sm', function () { prSetTab('packs'); }, { id: 'prBankEmptyPacks' }));
+    card.card.appendChild(acts);
+    card.card.appendChild(wsNode('p', 'pr-note', 'Preparing for a test? Mock exams, Anki export and study plans are in the tabs above.'));
+    body.appendChild(card.card);
+    return;
+  }
   const layout = wsNode('div', 'pr-layout');
   const left = wsNode('div', 'pr-stack');
   const right = wsNode('div', 'pr-stack');
@@ -24765,9 +24838,9 @@ function renderDataCard() {
   if (!sum && dataPanel.error) { host.appendChild(pgError(dataPanel.error, 'Try again', function () { loadDataPanel(); })); return; }
   if (!sum) { host.appendChild(pgLoading('Reading your workspace data summary…')); return; }
   const db = sum.database || {}, counts = db.counts || {};
-  const metaLine = 'Local PostgreSQL' + (db.database ? (' · ' + db.database) : '') + ' · schema v' + (db.schema_version || '?') + ' · ' + fmtBytesShort(db.bytes || 0) + ' · ' + (counts.sessions || 0) + ' chats · ' + (counts.messages || 0) + ' messages · ' + (counts.documents || 0) + ' documents · ' + (counts.review_items || 0) + ' review items';
+  const metaLine = (counts.sessions || 0) + ' chats · ' + (counts.messages || 0) + ' messages · ' + (counts.documents || 0) + ' files · ' + (counts.review_items || 0) + ' review cards';
   const sumLine = wsNode('p', 'data-meta-line'); sumLine.id = 'dataSummaryLine';
-  const b = document.createElement('b'); b.textContent = sum.database_ok ? 'Database connected. ' : 'Database issue. ';
+  const b = document.createElement('b'); b.textContent = sum.database_ok ? 'Your workspace is saved. ' : 'Your workspace could not be read. ';
   sumLine.append(b, document.createTextNode(metaLine + '.'));
   host.append(sumLine, stTop);
   if (dataPanel.error) host.appendChild(pgError(dataPanel.error, 'Try again', function () { loadDataPanel(); }));
@@ -24776,7 +24849,7 @@ function renderDataCard() {
   /* Blob bin: store maps for the DOM-direct file restore controls */
   /* Backup & restore */
   const bk = dataBlock('Backup & restore');
-  bk.appendChild(wsNode('p', '', 'One verified archive holds the whole database, your profile, documents, review history and Pi session files. Archives are written privately (owner read only) into ' + (dataPanel.dir || 'backups') + '.'));
+  bk.appendChild(wsNode('p', '', 'A backup keeps a copy of your chats, profile, files and review history. Backups are stored privately on this server.'));
   const bkActs = wsNode('div', 'set-inline-actions'); bkActs.style.marginTop = '0';
   bkActs.append(
     dataActionButton(dataPanel.busy === 'backup' ? 'Creating backup…' : 'Create backup now', 'pg-btn is-sm is-primary', function () { runCreateBackup(); }, { id: 'dataBackupBtn' }),

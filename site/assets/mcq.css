@@ -475,23 +475,23 @@ body.mcq-public .cta-band, body.mcq-public .blog-cta-band {
   display: grid; grid-template-columns: minmax(0, 1.2fr) auto; align-items: center; gap: 20px 28px;
   padding: clamp(26px, 4vw, 50px); border: 0; border-radius: 32px; color: #fff;
   background:
-    radial-gradient(circle at 86% 12%, rgba(224, 122, 79, .52), transparent 50%),
-    linear-gradient(140deg, #d47046 0%, #c75f38 48%, #a8542c 100%);
+    radial-gradient(circle at 86% 12%, rgba(224, 122, 79, .2), transparent 50%),
+    linear-gradient(140deg, #a64622 0%, #9e4422 48%, #8d3f1f 100%);
   box-shadow: var(--shadow);
 }
 body.mcq-public .cta-band h2, body.mcq-public .cta-band h3, body.mcq-public .cta-band p { color: #fff; }
 body.mcq-public .blog-cta-band .kicker { color: #ffe0cb; }
 body.mcq-public .blog-cta-band .kicker::before { background: #ffe0cb; }
 body.mcq-public .blog-cta-band h2 { margin: 0 0 8px; font-family: var(--font); font-weight: 500; font-size: clamp(1.6rem, 2.9vw, 2.45rem); line-height: 1.06; letter-spacing: -.042em; }
-body.mcq-public .blog-cta-band > div:first-child > p { max-width: 54ch; color: rgba(255, 255, 255, .86); font-size: 13.5px; line-height: 1.58; margin: 0; }
+body.mcq-public .blog-cta-band > div:first-child > p { max-width: 54ch; color: rgba(255, 255, 255, .95); font-size: 13.5px; line-height: 1.58; margin: 0; }
 body.mcq-public .blog-cta-band .blog-cta-site { max-width: none; }
 body.mcq-public .cta-actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
 body.mcq-public .cta-band .btn { min-height: 46px; padding: 0 20px; border-radius: 999px; font-family: var(--font); font-size: 13px; font-weight: 550; }
 body.mcq-public .cta-band .btn-primary { border: 0; background: #111; color: #fff !important; }
 body.mcq-public .cta-band .btn-primary:hover { background: #000; color: #fff !important; }
-body.mcq-public .cta-band .btn-light { border: 0; background: rgba(255, 255, 255, .16); color: #fff !important; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-body.mcq-public .cta-band .btn-light:hover { background: rgba(255, 255, 255, .28); color: #fff !important; }
-body.mcq-public .blog-cta-site { grid-column: 1 / -1; margin: 4px 0 0 !important; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, .24); color: rgba(255, 255, 255, .7) !important; font-size: 11px !important; opacity: 1; }
+body.mcq-public .cta-band .btn-light { border: 0; background: #ffffff; color: #8d3f1f !important; }
+body.mcq-public .cta-band .btn-light:hover { background: #fbe3d9; color: #7a2d10 !important; }
+body.mcq-public .blog-cta-site { grid-column: 1 / -1; margin: 4px 0 0 !important; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, .24); color: rgba(255, 255, 255, .88) !important; font-size: 11px !important; opacity: 1; }
 body.mcq-public .blog-cta-site a { color: #fff; font-weight: 550; }
 
 /* Responsive */

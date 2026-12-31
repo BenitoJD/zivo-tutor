@@ -8,8 +8,12 @@
 <meta name="theme-color" content="#111310" media="(prefers-color-scheme: dark)">
 <title>Zivo MCQ | Exam practice with instant answers</title>
 <meta name="description" content="Pick an exam, subject or topic. Answer one question at a time, read clear answer notes instantly and never see a question twice. Free to start.">
-<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="application-name" content="Zivo">
+<meta name="author" content="Zivo Learning Team">
 <link rel="canonical" href="{{APP_BASE}}/mcq/">
+<link rel="alternate" type="text/plain" title="Zivo llms.txt" href="{{SITE_BASE}}/llms.txt">
+<link rel="alternate" type="application/rss+xml" title="Zivo Blog RSS" href="{{SITE_BASE}}/blog/feed.xml">
 <link rel="icon" href="/site/assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/site/assets/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/site/assets/apple-touch-icon.png">
@@ -19,11 +23,15 @@
 <meta property="og:description" content="Pick an exam, subject or topic. Answer one question at a time. Read clear answer notes instantly. No repeats, no forced sessions.">
 <meta property="og:url" content="{{APP_BASE}}/mcq/">
 <meta property="og:image" content="{{APP_BASE}}/site/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Zivo MCQ - exam practice with instant answer notes">
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Zivo MCQ | Exam practice with instant answers">
 <meta name="twitter:description" content="A focused exam practice desk by Zivo. Instant answer notes, no repeats, free to start.">
 <meta name="twitter:image" content="{{APP_BASE}}/site/assets/og-image.png">
+<meta name="twitter:image:alt" content="Zivo MCQ - exam practice with instant answer notes">
 <script>
 (function () {
   var pref = 'auto';
@@ -47,6 +55,7 @@
       "name": "Zivo",
       "alternateName": "Zivo Tutor",
       "url": "{{APP_BASE}}/",
+      "description": "Zivo is a voice-first, documents-first AI tutor hosted at zivo.fyi.",
       "logo": {
         "@type": "ImageObject",
         "url": "{{APP_BASE}}/logo-512.png",
@@ -54,6 +63,12 @@
         "height": 512
       },
       "sameAs": ["https://github.com/BenitoJD/zivo-tutor"],
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "customer support",
+        "url": "https://github.com/BenitoJD/zivo-tutor/issues",
+        "availableLanguage": ["en"]
+      },
       "founder": {
         "@type": "Person",
         "@id": "{{APP_BASE}}/#author",
@@ -62,22 +77,47 @@
       }
     },
     {
+      "@type": "Person",
+      "@id": "{{APP_BASE}}/#author",
+      "name": "BenitoJD",
+      "url": "https://github.com/BenitoJD"
+    },
+    {
       "@type": "WebSite",
       "@id": "{{APP_BASE}}/#website",
       "name": "Zivo",
+      "alternateName": "Zivo Tutor",
       "url": "{{APP_BASE}}/",
+      "description": "A calm tutor you can type to or talk with at zivo.fyi.",
+      "inLanguage": "en",
       "publisher": { "@id": "{{APP_BASE}}/#organization" }
     },
     {
       "@type": "WebApplication",
       "@id": "{{APP_BASE}}/#app",
       "name": "Zivo MCQ",
+      "alternateName": "Zivo MCQ practice desk",
       "url": "{{APP_BASE}}/mcq/",
-      "description": "A focused exam practice desk with instant answer notes, no-repeat questions and saved sessions.",
+      "description": "A focused exam practice desk with instant answer notes, no-repeat questions, current affairs and the Ask Zivo coach.",
       "applicationCategory": "EducationalApplication",
+      "applicationSubCategory": "Exam practice",
       "operatingSystem": "Modern web browser",
+      "browserRequirements": "Requires a modern web browser such as Google Chrome",
+      "inLanguage": "en",
       "isAccessibleForFree": true,
-      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD",
+        "availability": "https://schema.org/InStock",
+        "description": "Free early access with a guest preview or Google sign-in and fair daily quotas."
+      },
+      "featureList": [
+        "One-question-at-a-time exam practice with instant verified answer notes",
+        "No-repeat question shelves across exams, subjects and topics",
+        "Current affairs practice and the Ask Zivo question coach",
+        "Free public MCQ explainer library with worked answers"
+      ],
       "isPartOf": { "@id": "{{APP_BASE}}/#website" },
       "publisher": { "@id": "{{APP_BASE}}/#organization" }
     },
@@ -87,13 +127,30 @@
       "name": "Zivo MCQ | Exam practice with instant answers",
       "url": "{{APP_BASE}}/mcq/",
       "description": "Pick an exam, subject or topic, answer one question at a time and read clear answer notes instantly.",
+      "inLanguage": "en",
+      "dateModified": "2026-12-31",
       "isPartOf": { "@id": "{{APP_BASE}}/#website" },
       "about": { "@id": "{{APP_BASE}}/#app" },
-      "publisher": { "@id": "{{APP_BASE}}/#organization" }
+      "publisher": { "@id": "{{APP_BASE}}/#organization" },
+      "breadcrumb": { "@id": "{{APP_BASE}}/mcq/#breadcrumb" },
+      "mainEntity": { "@id": "{{APP_BASE}}/mcq/#faq" },
+      "speakable": {
+        "@type": "SpeakableSpecification",
+        "cssSelector": ["h1", ".m-lede"]
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "{{APP_BASE}}/mcq/#breadcrumb",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Zivo", "item": "{{APP_BASE}}/" },
+        { "@type": "ListItem", "position": 2, "name": "Zivo MCQ", "item": "{{APP_BASE}}/mcq/" }
+      ]
     },
     {
       "@type": "FAQPage",
       "@id": "{{APP_BASE}}/mcq/#faq",
+      "isPartOf": { "@id": "{{APP_BASE}}/mcq/#page" },
       "mainEntity": [
         {
           "@type": "Question",
@@ -227,7 +284,7 @@
         <h2>A simple loop. <em>Then it becomes a habit.</em></h2>
         <p class="m-how-sub">Untimed and unhurried. Stay for one question or stay for twenty.</p>
       </div>
-      <div class="m-how-grid">
+      <div class="m-how-grid" role="group" aria-label="How Zivo works" tabindex="0">
         <article class="m-how-step">
           <span class="m-how-no">01</span>
           <span class="m-how-tag">Pick your ground</span>

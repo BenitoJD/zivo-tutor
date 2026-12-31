@@ -1111,6 +1111,7 @@
     card.appendChild(head);
 
     var toolbar = elm('div', 'ns-toolbar');
+    if (!has) toolbar.classList.add('is-empty');
     toolbar.appendChild(mkBtn('Copy', 'pg-btn is-sm', copyCurrentNote, { id: 'nsCopyBtn', disabled: !has || state.busy }));
     toolbar.appendChild(mkBtn('PNG', 'pg-btn is-sm', function () { exportPng(); }, { id: 'nsPngBtn', disabled: !has || state.busy, title: 'Download this sheet as a high-quality PNG image' }));
     toolbar.appendChild(mkBtn('PDF', 'pg-btn is-sm', function () { exportPdf(); }, { id: 'nsPdfBtn', disabled: !has || state.busy, title: 'Download this sheet as a PDF' }));
@@ -1156,10 +1157,10 @@
       var info = kindInfo(activeKind);
       empty.appendChild(elm('b', '', 'Your ' + info.label.toLowerCase() + ' will appear here'));
       var emptyCopy = {
-        notes: 'Choose a source on the left, pick a mode, handwriting style and paper layout, then press Generate notes. You can edit every heading and point right on the paper.',
-        revision: 'Choose a source on the left, pick a mode, handwriting style and paper layout, then press Generate revision sheet. You can edit every heading and point right on the paper.',
-        flashcards: 'Choose a source on the left, pick a study mode, style and paper layout, then press Generate flashcards. Edit any card or switch to Study cards to flip through the deck.',
-        quiz: 'Choose a source on the left, pick a study mode, style and paper layout, then press Generate quiz. Edit questions and answers or switch to Try quiz for instant feedback.'
+        notes: 'Add a link, a file or some text on the left, then press Generate notes. You can edit everything on the paper.',
+        revision: 'Add a link, a file or some text on the left, then press Generate revision sheet.',
+        flashcards: 'Add a link, a file or some text on the left, then press Generate flashcards.',
+        quiz: 'Add a link, a file or some text on the left, then press Generate quiz.'
       }[activeKind];
       empty.appendChild(elm('p', '', emptyCopy));
       var lines = elm('div', 'ns-empty-lines');

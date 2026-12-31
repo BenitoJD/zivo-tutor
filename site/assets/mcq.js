@@ -7,7 +7,7 @@
     if (!card || card.getAttribute('data-mcq-ready') === '1') return;
     card.setAttribute('data-mcq-ready', '1');
     var answer = parseInt(card.getAttribute('data-answer') || '0', 10);
-    if (isNaN(answer) || answer < 0 || answer > 3) answer = 0;
+    if (isNaN(answer) || answer < 0 || answer > 4) answer = 0;
     var correctLetter = card.getAttribute('data-correct-letter') || '';
     var correctText = card.getAttribute('data-correct-text') || '';
     var core = card.getAttribute('data-core') || '';

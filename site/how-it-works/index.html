@@ -146,8 +146,13 @@
         "@id": "{{APP_BASE}}/#app"
       },
       "inLanguage": "en",
+      "dateModified": "2026-12-31",
       "breadcrumb": {
         "@id": "{{SITE_BASE}}/how-it-works/#breadcrumb"
+      },
+      "speakable": {
+        "@type": "SpeakableSpecification",
+        "cssSelector": ["h1", ".lead", ".step p"]
       }
     },
     {
@@ -296,7 +301,7 @@
         <h2 id="blocks-title">Eight study-block formats, chosen for the idea</h2>
         <p>Each block is structured JSON validated on the server, stored with the reply, restored from history, and included in Copy and Download study notes. Up to three blocks fit in one reply.</p>
       </div>
-      <div class="table-wrap">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
         <table>
           <thead><tr><th scope="col">Block</th><th scope="col">What it gives you</th><th scope="col">Best for</th></tr></thead>
           <tbody>
@@ -404,7 +409,7 @@
         <h2 id="pi-title">What Pi does - and what stays deterministic</h2>
         <p>Pi is the only LLM runtime in Zivo, with a selectable Command Code or OpenCode Go plan. Everything that can be checked, parsed, graded or scheduled without a model is kept deterministic on the Zivo server.</p>
       </div>
-      <div class="table-wrap">
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable table">
         <table>
           <thead><tr><th scope="col">Handled by Pi</th><th scope="col">Handled deterministically or by TinyASR + NeuTTS Mini 1 engines (browser and server)</th></tr></thead>
           <tbody>
@@ -477,6 +482,6 @@
     </div>
   </div>
 </footer>
-<a class="corner-orb" href="{{APP_BASE}}/?q=Quiz%20me%20on%20one%20topic%20I%20am%20studying" aria-label="Open Zivo"><i aria-hidden="true"></i><span>Ask Zivo</span></a>
+<nav class="corner-orb-nav" aria-label="Ask Zivo quick link"><a class="corner-orb" href="{{APP_BASE}}/?q=Quiz%20me%20on%20one%20topic%20I%20am%20studying" aria-label="Open Zivo"><i aria-hidden="true"></i><span>Ask Zivo</span></a></nav>
 </body>
 </html>
