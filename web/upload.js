@@ -335,7 +335,12 @@
 
   function showNotice(text) {
     if (!els.notice) return;
-    els.notice.textContent = text;
+    if (window.ZivoAuth && typeof window.ZivoAuth.setLinkedText === 'function') {
+      try { window.ZivoAuth.setLinkedText(els.notice, text, window.ZivoAuth.signInUrl()); }
+      catch (e) { els.notice.textContent = text; }
+    } else {
+      els.notice.textContent = text;
+    }
     els.notice.hidden = false;
     if (els.tray) els.tray.hidden = false;
     if (noticeTimer) clearTimeout(noticeTimer);
@@ -590,8 +595,14 @@
       else d.root.removeAttribute('data-ocr');
       if (item.id !== null && item.id !== undefined) d.root.setAttribute('data-attachment-id', String(item.id));
     } else {
-      d.meta.textContent = item.error || 'Upload failed.';
-      d.root.title = item.error || 'Upload failed.';
+      var errText = item.error || 'Upload failed.';
+      if (window.ZivoAuth && typeof window.ZivoAuth.setLinkedText === 'function') {
+        try { window.ZivoAuth.setLinkedText(d.meta, errText, window.ZivoAuth.signInUrl()); }
+        catch (e) { d.meta.textContent = errText; }
+      } else {
+        d.meta.textContent = errText;
+      }
+      d.root.title = errText;
       if (d.review) d.review.hidden = true;
       d.retry.hidden = !item.retryable;
       d.retry.setAttribute('aria-label', 'Retry upload of ' + item.name);

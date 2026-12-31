@@ -646,6 +646,8 @@ def _resolve_document_source(
 
 def _fail(tool: str, error: str, *, title: str = "", page: str = "") -> Dict[str, Any]:
     out: Dict[str, Any] = {"ok": False, "tool": tool, "error": _clean_line(error, 260)}
+    if re.match(r"^sign in\b", out["error"], re.I):
+        out["requires_sign_in"] = True
     if title:
         out["title"] = _clean_line(title, 120)
     if page:

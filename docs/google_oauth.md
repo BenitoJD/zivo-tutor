@@ -150,8 +150,16 @@ use requires a Google account:
    operation is reached, state-changing requests return HTTP 401
    `{"ok":false,"auth_required":true,"guest_limit":true,"error_code":"guest_limit","guest":{...}}`
    instead of the normal signed-in 429 or redirect. The app shows a neutral
-   **Sign in to continue** dialog with a direct Google sign-in button and keeps
-   the expired preview readable. `/api/auth/me` returns `{authenticated:false,
+   **Sign in to continue** dialog with a direct Google sign-in link in the
+   message text and a **Continue with Google** button (both carry the current
+   `next` path), and keeps the expired preview readable. The same sign-in link
+   appears in every in-app prompt that asks the learner to sign in: guest and
+   session toasts, chat tool-action cards such as Notes, Diagrams or Practice
+   blocked for guests (`requires_sign_in` on the action), Account, Settings and
+   Help copy, upload errors and account-security status messages. A global
+   fetch/XHR 401 watcher opens the sign-in dialog for `guest_limit` responses
+   from any feature module (including raw-fetch surfaces and XHR uploads) and
+   redirects expired sessions to `/login?next=...`. `/api/auth/me` returns `{authenticated:false,
    guest_access:true, guest:{active, reason, remaining_seconds, trial_minutes,
    chat_turns:{used, limit, remaining}}}` so the sidebar, Account page and
    composer can show remaining guest time and messages. Google sign-in clears

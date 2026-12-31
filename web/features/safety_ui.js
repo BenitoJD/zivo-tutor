@@ -461,7 +461,13 @@
 
   function zhtSetStatus(el, text, kind) {
     if (!el) return;
-    el.textContent = String(text || "");
+    var s = String(text || "");
+    if (window.ZivoAuth && typeof window.ZivoAuth.setLinkedText === "function") {
+      try { window.ZivoAuth.setLinkedText(el, s, window.ZivoAuth.signInUrl()); }
+      catch (e) { el.textContent = s; }
+    } else {
+      el.textContent = s;
+    }
     el.className = "zht-status" + (kind === "error" ? " is-error" : kind === "ok" ? " is-ok" : "");
   }
 

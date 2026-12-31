@@ -271,6 +271,7 @@ html[data-theme="dark"] .user-edit-save:hover:not(:disabled){background:#4d7ff5}
 .hint b{font-weight:500;color:#9b9b96}
 .toast{position:fixed;top:18px;left:50%;transform:translate(-50%,-8px);opacity:0;transition:.2s;background:#141414;color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;z-index:100;pointer-events:none;max-width:90vw;text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+.toast a{color:inherit;pointer-events:auto;text-decoration:underline;text-underline-offset:2px;font-weight:650;margin-left:5px;white-space:nowrap}
 .hero-orb-wrap{margin:0 0 24px;width:112px;height:112px}
 .hero-orb{width:100%;height:100%;display:block}
 .orb-canvas{position:relative;width:100%;height:100%;display:block;border-radius:50%}
@@ -7142,6 +7143,9 @@ html[data-theme="dark"] .guest-limit-panel{background:var(--surface)!important;b
 .guest-limit-kicker{display:block;margin:0 0 6px;font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--faint)}
 .guest-limit-title{margin:0 0 8px;font-family:var(--font-ui);font-size:22px;line-height:1.22;font-weight:600;letter-spacing:-.02em;color:var(--ink)}
 .guest-limit-text{margin:0 0 18px;font-size:13.5px;line-height:1.55;color:var(--muted)}
+.auth-inline-link,.guest-limit-text a,.pg-error a,.ui-muted a,.ui-empty-note a,.pg-card-sub a{color:var(--blue);font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
+.auth-inline-link:hover,.guest-limit-text a:hover,.pg-error a:hover,.ui-muted a:hover,.ui-empty-note a:hover,.pg-card-sub a:hover{color:var(--ink)}
+.error .auth-inline-link{color:inherit;font-weight:700}
 .guest-limit-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .guest-limit-actions .pg-btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;height:36px}
 .guest-limit-note{margin:14px 0 0;font-size:11.5px;line-height:1.45;color:var(--faint)}
@@ -8940,6 +8944,7 @@ html[data-theme="dark"] .tool-action-pill.is-error{background:rgba(248,113,113,.
 }
 .tool-action-btn:hover{background:var(--soft);border-color:var(--ink)}
 html[data-theme="dark"] .tool-action-btn{background:#252a34;border-color:#3a4252;color:var(--ink)}
+a.tool-action-btn{display:inline-flex;align-items:center;text-decoration:none}
 /* ═══════════════════════════════════════════════════════════════
    INK-CLOUD ORB: rose, plum, cream and lavender watercolor clouds in a
    clean circle, after the Scribe v3 film. Only aura and shadow hues
@@ -9552,7 +9557,7 @@ html[data-theme="dark"] body[data-state="thinking"] .wave::before{background:rad
     <span class="guest-limit-art" aria-hidden="true"><img class="art-light" src="/site/assets/tools/tutor.webp" alt="" width="560" height="420" decoding="async"><img class="art-dark" src="/site/assets/login-voice.webp" alt="" width="864" height="1152" decoding="async"></span>
     <span class="guest-limit-kicker">Guest preview</span>
     <h2 id="guestLimitTitle" class="guest-limit-title">Sign in to continue</h2>
-    <p id="guestLimitText" class="guest-limit-text">Your free guest preview has ended. Sign in with Google to keep using Zivo, save your own chats and study data, and unlock daily limits.</p>
+    <p id="guestLimitText" class="guest-limit-text">Your free guest preview has ended. <a href="/login">Sign in with Google</a> to keep using Zivo, save your own chats and study data, and unlock daily limits.</p>
     <div class="guest-limit-actions">
       <a id="guestLimitSignIn" class="pg-btn is-primary" href="/login">Continue with Google</a>
       <button id="guestLimitClose" class="pg-btn" type="button">Not now</button>
@@ -9856,7 +9861,15 @@ function isThemeMenuOpen() { const m = $('themeMenu'); return !!(m && !m.hidden)
 })();
 if (themeMq && themeMq.addEventListener) themeMq.addEventListener('change', () => { if (themePref === 'auto') startSmoothTransition(() => applyTheme(false), 'theme'); });
 let toastTimer = 0;
-function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 4200); }
+function toast(msg) {
+  const t = $('toast');
+  const text = String(msg == null ? '' : msg);
+  const linked = setTextWithSignInLink(t, text, signInAuthUrl());
+  if (!linked) t.textContent = text;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), linked ? 7500 : 4200);
+}
 const HINTS = {
   idle: 'Tap the orb to speak',
   listening: 'Listening… tap the orb when you’re done',
@@ -13092,7 +13105,7 @@ function addThinking(turnId, opts) {
   row.finalize = finalize;
   return row;
 }
-function addError(msg) { const el = document.createElement('div'); el.className = 'error'; el.setAttribute('role', 'alert'); el.textContent = msg; $('thread').appendChild(el); scrollDown(); try { uiAnnounce(String(msg || 'Something went wrong')); } catch (e) {} }
+function addError(msg) { const el = document.createElement('div'); el.className = 'error'; el.setAttribute('role', 'alert'); if (!setTextWithSignInLink(el, msg, signInAuthUrl())) el.textContent = msg; $('thread').appendChild(el); scrollDown(); try { uiAnnounce(String(msg || 'Something went wrong')); } catch (e) {} }
 function playAnswer(b64, reveal, baseSpeed, meta) {
   return new Promise(resolve => {
     try { if (window.ZivoListen && ZivoListen.state().playing) ZivoListen.pause(); } catch (e) {}
@@ -13972,9 +13985,17 @@ function applyChatToolActions(actions) {
     pill.textContent = !act.ok ? 'Unavailable' : (st.charAt(0).toUpperCase() + st.slice(1));
     tr.appendChild(t); tr.appendChild(pill); b.appendChild(tr);
     const sub = document.createElement('div'); sub.className = 'tool-action-sub';
-    sub.textContent = String(act.ok ? (act.summary || '') : (act.error || 'Could not complete that action.'));
+    const actError = String(act.ok ? (act.summary || '') : (act.error || 'Could not complete that action.'));
+    const needsSignIn = !act.ok && (act.requires_sign_in === true || isSignInAskText(actError));
+    if (needsSignIn) setTextWithSignInLink(sub, actError || 'Sign in with Google to continue.', signInAuthUrl());
+    else sub.textContent = actError;
     b.appendChild(sub);
     card.appendChild(b);
+    if (needsSignIn) {
+      const signIn = document.createElement('a'); signIn.className = 'tool-action-btn'; signIn.href = signInAuthUrl();
+      signIn.textContent = String(act.sign_in_label || 'Sign in');
+      card.appendChild(signIn);
+    }
     if (act.ok && act.page && typeof navigatePage === 'function' && !(ua && ua.type === 'navigate')) {
       const goBtn = document.createElement('button'); goBtn.type = 'button'; goBtn.className = 'tool-action-btn';
       goBtn.textContent = String(act.action_label || 'Open');
@@ -16767,7 +16788,7 @@ function pgLoading(text) {
 function pgError(message, actionLabel, onAction) {
   const box = wsNode('div', 'pg-error');
   box.setAttribute('role', 'alert');
-  box.appendChild(wsNode('span', '', message || 'Something went wrong.'));
+  box.appendChild(wsTextWithSignInLink('span', '', message || 'Something went wrong.'));
   if (actionLabel && onAction) box.appendChild(wsButton(actionLabel, 'pg-btn is-sm', onAction));
   return box;
 }
@@ -18033,6 +18054,101 @@ function loginUrlWithNext(base) {
   var sep = base.indexOf('?') >= 0 ? '&' : '?';
   return base + sep + 'next=' + encodeURIComponent(next);
 }
+function signInAuthUrl() { return loginUrlWithNext('/auth/google'); }
+function isSignInAskText(text) {
+  var s = String(text == null ? '' : text);
+  if (!s || s.length > 1200) return false;
+  if (/sign[ -]?in\s+is\s+(?:not\s+)?(?:configured|enabled|disabled)\b/i.test(s)) return false;
+  if (/\bgoogle sign[ -]?in\s+(?:status|protects|could not)\b/i.test(s)) return false;
+  if (/\bsign[ -]?in\s+with\s+google\b/i.test(s)) return true;
+  if (/\bgoogle sign[ -]?in\s+required\b/i.test(s)) return true;
+  if (/\bsign[ -]?in\s+(?:to|for|again|required|now|and|with)\b/i.test(s)) return true;
+  if (/\b(?:please|redirecting to|must|need to|have to)\s+sign[ -]?in\b/i.test(s)) return true;
+  return /\bsign[ -]?in\s*[.!?]?$/i.test(s.trim());
+}
+function setTextWithSignInLink(node, text, href) {
+  if (!node) return false;
+  var s = String(text == null ? '' : text);
+  var m = isSignInAskText(s) ? /\bsign[ -]?in(?:\s+with\s+google)?\b/i.exec(s) : null;
+  if (!m) { node.textContent = s; return false; }
+  node.textContent = '';
+  if (m.index > 0) node.appendChild(document.createTextNode(s.slice(0, m.index)));
+  var a = document.createElement('a');
+  a.href = href || signInAuthUrl();
+  a.className = 'auth-inline-link';
+  a.textContent = m[0];
+  node.appendChild(a);
+  if (m.index + m[0].length < s.length) node.appendChild(document.createTextNode(s.slice(m.index + m[0].length)));
+  return true;
+}
+function wsTextWithSignInLink(tag, cls, text, href) {
+  var node = wsNode(tag, cls || '', '');
+  setTextWithSignInLink(node, text, href || signInAuthUrl());
+  return node;
+}
+function handleAuthRequiredPayload(data) {
+  if (!data || !data.auth_required) return false;
+  if (data.guest_limit) {
+    if (typeof window.zivoOnGuestLimit === 'function') {
+      try { window.zivoOnGuestLimit(data); return true; } catch (e) {}
+    }
+    return false;
+  }
+  try {
+    if (typeof location !== 'undefined' && location.pathname && location.pathname.indexOf('/login') !== 0) {
+      location.href = loginUrlWithNext('/login');
+    }
+  } catch (e) {
+    try { location.href = '/login'; } catch (e2) {}
+  }
+  return true;
+}
+function installAuthResponseWatchers() {
+  if (typeof window.fetch === 'function' && !window.__zivoAuthFetchInstalled) {
+    window.__zivoAuthFetchInstalled = true;
+    var nativeFetch = window.fetch.bind(window);
+    window.fetch = function (input, init) {
+      var reqUrl = '';
+      try {
+        if (typeof input === 'string') reqUrl = input;
+        else if (input && typeof input.url === 'string') reqUrl = input.url;
+      } catch (e) {}
+      var path = '';
+      try { path = new URL(reqUrl, location.origin).pathname; } catch (e) { path = String(reqUrl || '').split('?')[0]; }
+      var promise = nativeFetch(input, init);
+      if (!path || path.indexOf('/api/') !== 0 || path.indexOf('/api/auth/') === 0) return promise;
+      return promise.then(function (res) {
+        if (res && res.status === 401 && typeof res.clone === 'function') {
+          try {
+            res.clone().json().then(function (data) { handleAuthRequiredPayload(data); }).catch(function () {});
+          } catch (e) {}
+        }
+        return res;
+      }, function (err) { throw err; });
+    };
+  }
+  if (typeof XMLHttpRequest !== 'undefined' && !window.__zivoAuthXhrInstalled) {
+    window.__zivoAuthXhrInstalled = true;
+    var origSend = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.send = function () {
+      try {
+        if (!this.__zivoAuthWatched) {
+          this.__zivoAuthWatched = true;
+          this.addEventListener('load', function () {
+            if (this.status !== 401) return;
+            try { handleAuthRequiredPayload(JSON.parse(this.responseText || '{}')); } catch (e) {}
+          });
+        }
+      } catch (e) {}
+      return origSend.apply(this, arguments);
+    };
+  }
+}
+window.ZivoAuth = {
+  signInUrl: signInAuthUrl,
+  setLinkedText: setTextWithSignInLink,
+  isSignInAsk: isSignInAskText
+};
 function guestSummaryText(g) {
   g = g || {};
   if (g.active) {
@@ -18091,9 +18207,10 @@ function showGuestSignInPrompt(data) {
   var title = document.getElementById('guestLimitTitle');
   var text = document.getElementById('guestLimitText');
   if (title) title.textContent = featureBlock ? 'Sign in to use this feature' : 'Sign in to continue';
-  if (text) text.textContent = msg || guestSignInMessage(g, '');
+  var signInHref = signInAuthUrl();
+  if (text) setTextWithSignInLink(text, msg || guestSignInMessage(g, ''), signInHref);
   var link = document.getElementById('guestLimitSignIn');
-  if (link) link.setAttribute('href', loginUrlWithNext('/auth/google'));
+  if (link) link.setAttribute('href', signInHref);
   if (ov.hidden) {
     guestLimitLastFocus = (document.activeElement && document.activeElement.focus) ? document.activeElement : null;
     ov.hidden = false;
@@ -18102,6 +18219,7 @@ function showGuestSignInPrompt(data) {
   }
 }
 window.zivoOnGuestLimit = showGuestSignInPrompt;
+installAuthResponseWatchers();
 function signOutZivo(ev) {
   if (ev) ev.preventDefault();
   const go = function () { location.href = '/api/auth/logout'; };
@@ -18135,13 +18253,13 @@ function renderSidebarAccount() {
       txt.append(wsNode('b', '', g.active ? 'Guest preview' : 'Guest preview ended'), wsNode('small', '', guestSummaryText(g)));
       id.append(av, txt);
       const a = wsNode('a', 'sidebar-account-btn', 'Sign in');
-      a.href = loginUrlWithNext('/login'); a.id = 'sidebarAccountSignIn'; a.setAttribute('aria-label', 'Sign in to Zivo');
+      a.href = signInAuthUrl(); a.id = 'sidebarAccountSignIn'; a.setAttribute('aria-label', 'Sign in to Zivo');
       host.append(id, a);
       return;
     }
     host.classList.remove('is-guest');
     const a = wsNode('a', 'sidebar-account-btn', 'Sign in');
-    a.href = loginUrlWithNext('/login'); a.id = 'sidebarAccountSignIn'; a.setAttribute('aria-label', 'Sign in to Zivo');
+    a.href = signInAuthUrl(); a.id = 'sidebarAccountSignIn'; a.setAttribute('aria-label', 'Sign in to Zivo');
     host.appendChild(a);
     return;
   }
@@ -18202,15 +18320,15 @@ function renderAuthAccount() {
   }
   if (!authAccountState.authenticated) {
     const g = authAccountState.guest || null;
-    if (sub) sub.textContent = g ? 'You are exploring Zivo as a short guest preview.' : 'Sign in with Google to open your personal Zivo workspace.';
+    if (sub) setTextWithSignInLink(sub, g ? 'You are exploring Zivo as a short guest preview.' : 'Sign in with Google to open your personal Zivo workspace.', signInAuthUrl());
     if (g) {
       const info = wsNode('div', 'set-voice-line');
       info.appendChild(wsNode('span', 'set-voice-status', guestSummaryText(g)));
-      const a = wsNode('a', 'pg-btn is-sm', 'Sign in with Google'); a.href = loginUrlWithNext('/login'); a.id = 'setAccountSignIn';
+      const a = wsNode('a', 'pg-btn is-sm', 'Sign in with Google'); a.href = signInAuthUrl(); a.id = 'setAccountSignIn';
       row.append(info, a);
       return;
     }
-    const a = wsNode('a', 'pg-btn is-sm', 'Sign in with Google'); a.href = loginUrlWithNext('/login');
+    const a = wsNode('a', 'pg-btn is-sm', 'Sign in with Google'); a.href = signInAuthUrl();
     row.appendChild(a); return;
   }
   if (sub) sub.textContent = 'Signed in with Google to this personal Zivo workspace. Your data is isolated to this account.';
@@ -19807,11 +19925,7 @@ async function apiJson(url, opts) {
     let data = {};
     try { data = await res.json(); } catch (e) { data = {}; }
     if (res.status === 401 && data && data.auth_required && typeof location !== 'undefined' && !String(url).startsWith('/api/auth/')) {
-      if (data.guest_limit && typeof window.zivoOnGuestLimit === 'function') {
-        window.zivoOnGuestLimit(data);
-        return { ok: false, status: 401, data: data || {} };
-      }
-      try { location.href = '/login'; } catch (e) {}
+      handleAuthRequiredPayload(data);
       return { ok: false, status: 401, data: data || {} };
     }
     return { ok: !!res.ok && !(data && data.ok === false), status: res.status, data: data || {} };
@@ -24625,7 +24739,7 @@ async function loadDataPanel() {
 function showDataStatus(text, isError) {
   dataPanel.status = text || ''; dataPanel.statusError = !!isError;
   const el = $('dataPanelStatus');
-  if (el) { el.textContent = dataPanel.status; el.className = 'set-profile-status' + (dataPanel.statusError ? ' is-error' : ''); el.hidden = !dataPanel.status; }
+  if (el) { if (!setTextWithSignInLink(el, dataPanel.status, signInAuthUrl())) el.textContent = dataPanel.status; el.className = 'set-profile-status' + (dataPanel.statusError ? ' is-error' : ''); el.hidden = !dataPanel.status; }
 }
 function dataBlock(title) {
   const b = wsNode('div', 'data-block');
@@ -24639,7 +24753,7 @@ function dataActionButton(label, cls, onClick, opts) {
 function renderDataCard() {
   const host = $('dataCardBody'); if (!host) return;
   host.textContent = '';
-  const stTop = wsNode('p', 'set-profile-status' + (dataPanel.statusError ? ' is-error' : ''), dataPanel.status);
+  const stTop = wsTextWithSignInLink('p', 'set-profile-status' + (dataPanel.statusError ? ' is-error' : ''), dataPanel.status);
   stTop.id = 'dataPanelStatus'; stTop.setAttribute('role', 'status'); stTop.hidden = !dataPanel.status;
   const sum = dataPanel.summary;
   if (!sum && dataPanel.loading) { host.appendChild(pgLoading('Reading your workspace data summary…')); return; }
@@ -27302,7 +27416,7 @@ function renderAccountPage() {
 
   const identity = wsNode('section', 'pg-card');
   identity.appendChild(uiPageIconTitle('account', 'Account'));
-  identity.appendChild(wsNode('p', 'pg-card-sub', authEnabled
+  identity.appendChild(wsTextWithSignInLink('p', 'pg-card-sub', authEnabled
     ? (authenticated ? 'Signed in with Google to this personal Zivo workspace.'
       : (isGuest ? 'You are exploring Zivo as a short guest preview. Sign in with Google to save your workspace and keep going.'
         : 'Sign in with Google to open your personal Zivo workspace.'))
@@ -27352,7 +27466,7 @@ function renderAccountPage() {
       out.addEventListener('click', accountSignOut);
       acts.appendChild(out);
     } else {
-      const signIn = wsNode('a', 'acct-link', 'Sign in with Google'); signIn.href = loginUrlWithNext('/login'); signIn.id = 'accountPageSignIn';
+      const signIn = wsNode('a', 'acct-link', 'Sign in with Google'); signIn.href = signInAuthUrl(); signIn.id = 'accountPageSignIn';
       acts.appendChild(signIn);
     }
     identity.appendChild(acts);
@@ -27361,7 +27475,7 @@ function renderAccountPage() {
 
   const usage = wsNode('section', 'pg-card');
   usage.appendChild(uiPageIconTitle('progress', "Today's usage"));
-  usage.appendChild(wsNode('p', 'pg-card-sub', authEnabled
+  usage.appendChild(wsTextWithSignInLink('p', 'pg-card-sub', authEnabled
     ? (authenticated ? 'Daily limits reset on the server each day. Usage counts protect the shared service and keep it fair for everyone.'
       : (isGuest ? 'Guest preview limits are temporary. Sign in with Google for your own saved workspace and daily limits.'
         : 'Sign in with Google to see workspace usage.'))
@@ -27386,11 +27500,11 @@ function renderAccountPage() {
       usageWrap.appendChild(row);
     });
     usage.appendChild(usageWrap);
-    usage.appendChild(wsNode('p', 'ui-muted', isGuest
+    usage.appendChild(wsTextWithSignInLink('p', 'ui-muted', isGuest
       ? 'These temporary limits keep the guest preview fair. Sign in with Google to continue after the preview ends and keep your own workspace.'
       : 'Voice characters count text sent to cloud text-to-speech. Speech recognition calls count cloud transcription requests. Limits are per account, per day.'));
   } else {
-    usage.appendChild(wsNode('p', 'ui-empty-note', authEnabled && authenticated ? 'Usage counters will appear after your first request today.' : 'Sign in with Google on the hosted service to see daily usage counters and limits.'));
+    usage.appendChild(wsTextWithSignInLink('p', 'ui-empty-note', authEnabled && authenticated ? 'Usage counters will appear after your first request today.' : 'Sign in with Google on the hosted service to see daily usage counters and limits.'));
   }
   left.appendChild(usage);
 
@@ -27497,7 +27611,7 @@ function renderHelpPage() {
     const ready = st.ready || {};
     const subs = ready.subsystems && typeof ready.subsystems === 'object' ? ready.subsystems : {};
     const health = st.health || {};
-    if (ready.auth_required) statusCard.appendChild(wsNode('p', 'ui-muted', 'Sign in with Google on the hosted service to see every subsystem.'));
+    if (ready.auth_required) statusCard.appendChild(wsTextWithSignInLink('p', 'ui-muted', 'Sign in with Google on the hosted service to see every subsystem.'));
     if (ready.ready === true) statusCard.appendChild(uiStatusNote('Core services are ready.', false));
     else if (ready.ready === false) statusCard.appendChild(uiStatusNote('Some services are not ready yet. Check the rows below and try again.', true));
     const rows = Object.keys(subs).length ? subs : {
