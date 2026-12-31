@@ -16,6 +16,8 @@ import re
 import time
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+import llm_policy
+
 import flags
 import history_db
 import mcq_standalone
@@ -48,6 +50,7 @@ _STOPWORDS = {
 }
 
 PASSAGE_SYSTEM = (
+    llm_policy.CATALOG_POLICY + "\n\n" +
     "You are Zivo's reading-passage writer for Indian competitive exams, government "
     "recruitment tests, school boards and professional interviews. You receive one "
     "objective question, its options, the correct answer, its explanation and the source "
@@ -472,7 +475,8 @@ def evidence_checksum(evidence: str, item: Dict[str, Any]) -> str:
     return h.hexdigest()[:32]
 
 
-def build_passage_prompt(item: Dict[str, Any], evidence: str, *, topic_title: str = "") -> str:
+def build_passage_prompt(item: Dict[str, Any], evidence: str, *, topic_title: str = "",
+                         topic_content: str = "") -> str:
     options = [str(o) for o in (item.get("options") or []) if str(o).strip()]
     try:
         answer_idx = int(item.get("answer_idx") if item.get("answer_idx") is not None else 0)
@@ -489,7 +493,13 @@ def build_passage_prompt(item: Dict[str, Any], evidence: str, *, topic_title: st
     ]
     if topic_title:
         lines.append("TOPIC: " + _clean_text(topic_title, 200))
+    if topic_content:
+        lines.extend(["", str(topic_content)])
     lines.extend([
+        "",
+        "<EVIDENCE>",
+        str(evidence or "")[:MAX_EVIDENCE_CHARS],
+        "</EVIDENCE>",
         "",
         "<QUESTION>",
         "STEM: " + _clean_text(item.get("stem") or "", 2400),
@@ -498,10 +508,6 @@ def build_passage_prompt(item: Dict[str, Any], evidence: str, *, topic_title: st
         "EXPLANATION (reference only; rewrite the supporting facts, do not copy this text): "
         + _clean_text(explanation, 1500),
         "</QUESTION>",
-        "",
-        "<EVIDENCE>",
-        str(evidence or "")[:MAX_EVIDENCE_CHARS],
-        "</EVIDENCE>",
     ])
     return "\n".join(lines)
 
@@ -542,14 +548,16 @@ def _cancel_event() -> Any:
 
 
 def generate_passage(item: Dict[str, Any], evidence: str, *, topic_title: str = "",
-                     timeout: Optional[float] = None) -> Dict[str, Any]:
+                     topic_content: str = "", timeout: Optional[float] = None) -> Dict[str, Any]:
     """Run the passage writer once and validate its JSON."""
     import mcq_jobs
     import tutor_harness
 
     if not tutor_harness.pi_mcq_passage_available():
         raise PassageError("Reading passage writer is unavailable right now", code="passage_unavailable")
-    prompt = build_passage_prompt(item, evidence, topic_title=topic_title)
+    prompt = build_passage_prompt(
+        item, evidence, topic_title=topic_title, topic_content=topic_content,
+    )
     try:
         reply = tutor_harness.run_mcq_passage(
             prompt, timeout=_resolve_timeout(timeout), cancel_event=_cancel_event(),
@@ -594,6 +602,14 @@ def ensure_item_passage(item: Dict[str, Any], *, force: bool = False,
             (int(item.get("topic_id") or 0),),
         ).fetchone()
         topic_title = str((topic_row or {}).get("title") or "") if topic_row else ""
+        topic_content = ""
+        try:
+            import catalog_content
+            content_row = catalog_content.get_content(conn, int(item.get("topic_id") or 0))
+            if content_row:
+                topic_content = catalog_content.prompt_context(content_row)
+        except Exception:
+            topic_content = ""
         evidence, info = _load_evidence(conn, item)
     if not evidence.strip():
         raise PassageError("No source evidence is available for this item", code="passage_no_source", terminal=True)
@@ -603,7 +619,9 @@ def ensure_item_passage(item: Dict[str, Any], *, force: bool = False,
             "ok": True, "status": "unchanged", "item_id": item_id,
             "passage": existing, "checksum": checksum,
         }
-    generated = generate_passage(item, evidence, topic_title=topic_title, timeout=None)
+    generated = generate_passage(
+        item, evidence, topic_title=topic_title, topic_content=topic_content, timeout=None,
+    )
     new_payload = with_passage(
         payload, generated["passage"], checksum=checksum, model=str(generated.get("model") or ""),
     )

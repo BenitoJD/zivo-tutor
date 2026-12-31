@@ -254,16 +254,21 @@ class CacheFriendlyPromptTests(unittest.TestCase):
     def test_static_contract_prefix_is_shared_across_dynamic_payloads(self):
         prof = {"id": "custom", "label": "Custom", "options_count": 4, "grounding": "S",
                 "explanation_words": {"min": 30, "max": 120}}
+        lesson = {"title": "Cells", "summary": "Cells are the basic unit of life.",
+                  "sections": [{"heading": "Cell theory", "body": "All living things are made of cells."}],
+                  "exam_points": ["Cells come from existing cells."]}
         a = mcq_studio.build_chunk_prompt({"chunk_id": "a", "text": "Alpha source text.", "kind": "prose"},
-                                          prof, 2, nonce="n1")
+                                          prof, 2, nonce="n1", topic_content=lesson)
         b = mcq_studio.build_chunk_prompt({"chunk_id": "b", "text": "Beta source text.", "kind": "prose"},
-                                          prof, 3, nonce="n2")
-        prefix_needle = "EXAM AUTHENTICITY:"
-        self.assertEqual(a[:a.index(prefix_needle)], b[:b.index(prefix_needle)])
+                                          prof, 3, nonce="n2", topic_content=lesson)
+        shared_marker = "=== SHARED SOURCE AND LESSON ==="
+        self.assertEqual(a[:a.index(shared_marker)], b[:b.index(shared_marker)])
         self.assertIn("PASSAGE-FIRST CONTRACT:", a)
         self.assertLess(a.index("PASSAGE-FIRST CONTRACT:"), a.index("TASK: Write"))
         self.assertLess(a.index("PASSAGE-FIRST CONTRACT:"), a.index("<SOURCE"))
         self.assertLess(b.index("Return JSON only"), b.index("SOURCE LOCATOR:"))
+        self.assertLess(a.index("TOPIC STUDY CONTENT"), a.index("TASK: Write"))
+        self.assertLess(a.index("SOURCE LOCATOR:"), a.index("EXAM PROFILE:"))
 
         repair_a = catalog_repair.build_repair_prompt(
             {"id": 1, "options": ["A", "B", "C", "D"], "answer_idx": 0, "stem": "One?", "format": "single_best"},
@@ -271,11 +276,19 @@ class CacheFriendlyPromptTests(unittest.TestCase):
         repair_b = catalog_repair.build_repair_prompt(
             {"id": 2, "options": ["A", "B", "C", "D", "E"], "answer_idx": 1, "stem": "Two?", "format": "single_best"},
             {"reason_code": "wrong_answer", "note": "Second note"}, {"topic": {"title": "T", "slug": "t"}, "sources": []})
-        marker = "REPORT (untrusted learner input):"
-        self.assertEqual(repair_a[:repair_a.index(marker)], repair_b[:repair_b.index(marker)])
-        self.assertIn("DECISION RULES:", repair_a[:repair_a.index(marker)])
+        current_marker = "CURRENT ITEM:"
+        self.assertEqual(repair_a[:repair_a.index(current_marker)], repair_b[:repair_b.index(current_marker)])
+        self.assertIn("DECISION RULES:", repair_a[:repair_a.index(current_marker)])
         self.assertIn("option_count: 5", repair_b)
-        self.assertNotIn("options (5)", repair_b[:repair_b.index(marker)])
+        self.assertNotIn("options (5)", repair_b[:repair_b.index(current_marker)])
+        self.assertLess(repair_a.index(current_marker), repair_a.index("REPORT (untrusted learner input):"))
+        # The same item with a different report shares the full item and evidence prefix.
+        repair_a2 = catalog_repair.build_repair_prompt(
+            {"id": 1, "options": ["A", "B", "C", "D"], "answer_idx": 0, "stem": "One?", "format": "single_best"},
+            {"reason_code": "wrong_answer", "note": "Second note"}, {"topic": {"title": "T", "slug": "t"}, "sources": []})
+        report_marker = "REPORT (untrusted learner input):"
+        self.assertEqual(repair_a[:repair_a.index(report_marker)], repair_a2[:repair_a2.index(report_marker)])
+        self.assertIn("stem: One?", repair_a[:repair_a.index(report_marker)])
 
         item = {"question": "Why?", "options": ["A", "B", "C", "D"], "answer": 0,
                 "explanation": "Because A.", "source_quote": "Because A."}

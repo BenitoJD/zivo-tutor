@@ -1358,7 +1358,7 @@ def _maybe_prime_prompt_cache(
     if not llm_cache.prime_enabled():
         return
     primer = llm_cache.static_prefix(role, prompt)
-    if not primer or len(primer.strip()) < 40:
+    if not primer or len(primer.strip()) < 20:
         return
     try:
         sel = llm_models.active_selection()

@@ -34,16 +34,26 @@ every LLM path.
   differ (`_sync_static_prompt` / `_ensure_prompt_file`). A stale prompt file
   on the shared work volume can no longer fragment the cached prefix after a
   deploy or across web and worker processes.
-- **Static-first prompt layout**: prompt builders put every byte that repeats
-  across calls (contracts, rubrics, schemas, decision rules, writing rules)
-  before the per-call payload. This covers MCQ authoring and review, catalog
-  repair, verification and topic content, quiz packs, Notes studio, selection
-  actions, study-chat follow-ups, oral-recall grading, hint prompts, number
-  stories, audiobooks, Prep coach and blog planning and article writing. For
-  example, two MCQ authoring prompts for different chunks share the full
-  leading contract prefix (about 2.2k characters), and two blog article prompts
-  share the full writing-rule and JSON-schema prefix (about 5.9k characters),
-  so AMR Link reads that prefix from cache instead of writing it again.
+- **Shared catalog quality handbook**: `llm_policy.CATALOG_POLICY` is prepended
+  byte-for-byte to every catalog role system prompt (MCQ authoring and review,
+  verification, repair, passages, topic content and quiz packs). It is a large
+  static policy block shared across roles and contains no dates, ids, topics or
+  learner data, so AMR Link can read it from cache on every catalog call and
+  share the leading prefix across roles.
+- **Static-first and shared-context-first prompt layout**: prompt builders put
+  every byte that repeats across calls before the per-call payload. Inside a
+  role, shared topic and source context also comes before per-task content:
+  passages put `TOPIC` and canonical `<EVIDENCE>` before `<QUESTION>`, repair
+  puts `TOPIC`, evidence, current item and coverage points before the report
+  note, verification puts canonical `<SOURCE>` before candidates and dynamic
+  web evidence, and MCQ authoring puts universal contracts, topic study content
+  and canonical `<SOURCE>` before profile/quota/coverage/avoid-list tails. This
+  covers all catalog roles plus Notes studio, selection actions, study-chat
+  follow-ups, oral-recall grading, hint prompts, number stories, audiobooks,
+  Prep coach and blog planning and article writing. For example, two MCQ
+  authoring prompts for the same topic share the universal contract, study
+  lesson and source chunk, while two blog article prompts share the full
+  writing-rule and JSON-schema prefix (about 5.9k characters).
 - **Cache priming**: AMR Link records a prompt-cache checkpoint at the end of a
   request's complete 128-token blocks. A real task prompt appends a long
   dynamic payload after its shared static preamble, so the preamble alone never

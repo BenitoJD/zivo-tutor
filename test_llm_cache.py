@@ -16,6 +16,7 @@ import catalog_verify
 import diagram_harness as dh
 import item_content
 import llm_cache
+import prep_coach
 import llm_models
 import tenant
 import tutor_harness as th
@@ -272,12 +273,66 @@ class PromptCachePrefixTests(unittest.TestCase):
         self.assertEqual(passage_prefix, llm_cache.static_prefix("mcq_passage", passage_b))
         self.assertIn("LENGTH: 60 to 120 words", passage_prefix)
         self.assertNotIn("TOPIC:", passage_prefix)
+        self.assertLess(passage_a.index("<EVIDENCE>"), passage_a.index("<QUESTION>"))
+        self.assertLess(passage_b.index("<EVIDENCE>"), passage_b.index("<QUESTION>"))
+
+        verify_prompt = catalog_verify.build_verify_prompt([item_a], source_text="Shared source.", topic_title="One")
+        self.assertLess(verify_prompt.index("<SOURCE>"), verify_prompt.index("CANDIDATES:"))
+        self.assertLess(verify_prompt.index("CANDIDATES:"), verify_prompt.index("<SOURCE>") + len(verify_prompt))
+
+        # Static priming for the coach stops at the static first line, not at a per-turn dossier.
+        coach_prompt = prep_coach.build_prompt(
+            {"stem": "Private dynamic stem", "options": ["A", "B", "C", "D"], "answer": 0, "explanation": "E"},
+            [], "latest learner message")
+        coach_prefix = llm_cache.static_prefix("mcq_coach", coach_prompt)
+        self.assertTrue(coach_prefix.startswith("Reply now as Ask Zivo."))
+        self.assertNotIn("Private dynamic stem", coach_prefix)
+        self.assertNotIn("latest learner message", coach_prefix)
 
         content_a = catalog_content.build_content_prompt({"title": "One", "scope_summary": "A"}, "First evidence.")
         content_b = catalog_content.build_content_prompt({"title": "Two", "scope_summary": "B"}, "Second evidence.")
         self.assertEqual(llm_cache.static_prefix("catalog_content", content_a),
                          llm_cache.static_prefix("catalog_content", content_b))
         self.assertEqual(llm_cache.static_prefix("reading", "Passage: dynamic text"), "")
+
+    def test_shared_catalog_policy_leads_every_catalog_system_prompt(self):
+        import catalog_content
+        import catalog_repair
+        import catalog_verify
+        import item_content
+        import llm_policy
+        import mcq_studio
+        import quiz_packs
+
+        policy = llm_policy.CATALOG_POLICY
+        self.assertGreater(len(policy), 18000)
+        for mod, attr in (
+            (catalog_repair, "MCQ_REPAIR_SYSTEM"),
+            (catalog_verify, "MCQ_VERIFY_SYSTEM"),
+            (item_content, "PASSAGE_SYSTEM"),
+            (catalog_content, "CONTENT_SYSTEM"),
+            (mcq_studio, "MCQ_STUDIO_SYSTEM"),
+            (mcq_studio, "MCQ_REVIEW_SYSTEM"),
+            (quiz_packs, "QUIZ_PACK_SYSTEM"),
+        ):
+            self.assertTrue(getattr(mod, attr).startswith(policy), attr)
+
+    def test_notes_learning_coach_and_diagrams_extract_usable_static_prefixes(self):
+        import chat_learning
+        import diagrams_studio
+        import notes_studio
+        notes_prompt = notes_studio.build_prompt(
+            source_text="A sufficiently long study source for notes.", source_kind="prompt",
+            source_label="Notes", mode="detailed", kind="notes")
+        self.assertGreaterEqual(len(llm_cache.static_prefix("notes", notes_prompt)), 20)
+        coach_prompt = chat_learning.coach_prompt("teachback", {"payload": "dynamic learner answer"})
+        coach_prefix = llm_cache.static_prefix("learning_coach", coach_prompt)
+        self.assertIn("You are Zivo's learning coach", coach_prefix)
+        self.assertNotIn("dynamic learner answer", coach_prefix)
+        diagram_prompt = diagrams_studio.build_prompt(diagram_type="architecture", prompt="Show the flow")
+        diagram_prefix = llm_cache.static_prefix("diagrams", diagram_prompt)
+        self.assertIn("--- TYPE GUIDE ---", diagram_prefix)
+        self.assertNotIn("Show the flow", diagram_prefix)
 
 
 class PromptCachePrimingTests(unittest.TestCase):

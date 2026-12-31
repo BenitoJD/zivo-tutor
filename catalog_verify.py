@@ -23,6 +23,8 @@ import re
 import time
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+import llm_policy
+
 import flags
 import history_db
 import mcq_formats
@@ -63,6 +65,7 @@ _DASH_RE = re.compile(r"[\u2012\u2013\u2014\u2015]")
 _SLUG_RE = re.compile(r"[^a-z0-9_]+")
 
 MCQ_VERIFY_SYSTEM = (
+    llm_policy.CATALOG_POLICY + "\n\n" +
     "You are Zivo's independent final-verification examiner for Indian competitive exams, "
     "government recruitment tests and school boards. A candidate objective question has already "
     "passed authoring and style review. It carries its own reading passage that the learner sees "
@@ -272,6 +275,13 @@ def build_verify_prompt(items: Sequence[Dict[str, Any]], *, source_text: str = "
     label = prof.get("label") or prof.get("id")
     if label:
         lines.append("EXAM PROFILE: %s (%s)" % (label, prof.get("id") or ""))
+    if source_text.strip():
+        lines.extend([
+            "",
+            "<SOURCE>",
+            source_text.strip()[:9000],
+            "</SOURCE>",
+        ])
     lines.append("CANDIDATES:")
     for idx, item in enumerate(items or []):
         if not isinstance(item, dict):
@@ -298,20 +308,12 @@ def build_verify_prompt(items: Sequence[Dict[str, Any]], *, source_text: str = "
             web_context.strip()[:9000],
             "</WEB_EVIDENCE>",
         ])
-    if source_text.strip():
-        lines.extend([
-            "",
-            "<SOURCE>",
-            source_text.strip()[:9000],
-            "</SOURCE>",
-        ])
     if not web_context.strip() and not source_text.strip():
         lines.append(
             "EVIDENCE NOTE: no source or web evidence was available. Verify from reliable "
             "subject knowledge and reject anything you cannot confirm with high confidence."
         )
     return "\n".join(lines)
-
 
 def _existing_duplicate(probe: Dict[str, Any], existing_items: Sequence[Dict[str, Any]],
                         item: Dict[str, Any]) -> bool:

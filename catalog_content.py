@@ -18,6 +18,8 @@ import re
 import time
 from typing import Any, Dict, List, Optional, Sequence
 
+import llm_policy
+
 import flags
 import history_db
 import mcq_standalone
@@ -40,6 +42,7 @@ _WS_RE = re.compile(r"\s+")
 _SLUG_RE = re.compile(r"[^a-z0-9_]+")
 
 CONTENT_SYSTEM = (
+    llm_policy.CATALOG_POLICY + "\n\n" +
     "You are Zivo's study content writer for Indian competitive exams, government "
     "recruitment tests, school boards and professional interviews. You receive a topic, "
     "its scope and evidence from trusted study material. Write a clear, exam-ready study "

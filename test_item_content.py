@@ -87,6 +87,15 @@ class PassagePureTests(unittest.TestCase):
         self.assertIn("OPTIONS:", prompt)
         self.assertIn(SOURCE_TEXT[:60], prompt)
         self.assertIn("option", item_content.PASSAGE_SYSTEM.lower())
+        self.assertLess(prompt.index("<EVIDENCE>"), prompt.index("<QUESTION>"))
+
+    def test_passage_prompt_puts_shared_lesson_before_evidence_and_question(self):
+        lesson = "TOPIC STUDY CONTENT\nTITLE: Photosynthesis\nSUMMARY: Plants make glucose from light."
+        prompt = item_content.build_passage_prompt(
+            dict(_item(), id=1), SOURCE_TEXT, topic_title="Photosynthesis", topic_content=lesson)
+        self.assertLess(prompt.index("TOPIC: Photosynthesis"), prompt.index(lesson))
+        self.assertLess(prompt.index(lesson), prompt.index("<EVIDENCE>"))
+        self.assertLess(prompt.index("<EVIDENCE>"), prompt.index("<QUESTION>"))
 
     def test_writer_reviewer_and_verifier_require_and_preserve_the_passage(self):
         profile = exam_profiles.load_profile("professional-cert")

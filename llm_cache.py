@@ -17,13 +17,13 @@ from typing import Dict, Tuple
 # role -> marker strings that begin the first per-call dynamic section.
 # static_prefix() picks the earliest marker occurrence in the prompt.
 STATIC_PREFIX_MARKERS: Dict[str, Tuple[str, ...]] = {
-    "mcq": ("\nEXAM DIRECTIVES:", "\nFORMAT NOTES:", "TASK: Write "),
-    "mcq_repair": ("\nREPORT (untrusted learner input):",),
-    "mcq_review": ("\nCANDIDATES:",),
+    "mcq": ("=== SHARED SOURCE AND LESSON ===",),
+    "mcq_repair": ("\nTOPIC:", "\nREPORT (untrusted learner input):"),
+    "mcq_review": ("\n<SOURCE", "\nCANDIDATES:"),
     "mcq_verify": ("\nTOPIC:", "\nEXAM PROFILE:", "\nCANDIDATES:"),
     "verify_verifier": ("\nTOPIC:", "\nEXAM PROFILE:", "\nCANDIDATES:"),
     "catalog_content": ("\nTOPIC:",),
-    "mcq_passage": ("\nTOPIC:", "\n\n<QUESTION>"),
+    "mcq_passage": ("\nTOPIC:", "\n<EVIDENCE>", "\n\n<QUESTION>"),
     "quiz_pack": ("Create a quiz pack",),
     "selection": ("The learner highlighted",),
     "hints": ("Write hint rung",),
@@ -32,11 +32,10 @@ STATIC_PREFIX_MARKERS: Dict[str, Tuple[str, ...]] = {
     "oral_recall": ("Item prompt: ", "\nHidden rubric", "\n<<<LEARNER_RESPONSE>>>"),
     "study": ("<<<LEARNER_QUESTION>>>", "<<<TUTOR_REPLY>>>"),
     "blog": ("Today is ",),
-    "mcq_coach": ("\n[NO QUESTION OPEN]", "\n[LEARNER'S LATEST MESSAGE", "\n\n[LEARNER'S LATEST MESSAGE"),
-    "learning_coach": ("TASK KIND: ", "Payload (JSON):"),
+    "learning_coach": ("Payload (JSON):",),
     "notes": ("Required JSON shape:",),
     "mnemonic": ("\n\nPEG_PLAN", "PEG_PLAN"),
-    "diagrams": ("\n--- TYPE GUIDE ---", "\nDiagram type:"),
+    "diagrams": ("\n--- END TYPE GUIDE ---",),
     "audiobook": ("Language code:",),
     "audiobook_cleanup": ("Language code:",),
 }
@@ -91,10 +90,10 @@ def static_prefix(role: str, prompt: str) -> str:
             best = idx
     if best > 0:
         prefix = text[:best]
-        if len(prefix.strip()) >= 40:
+        if len(prefix.strip()) >= 20:
             return prefix
     line = text.split("\n", 1)[0]
-    if len(line.strip()) < 40:
+    if len(line.strip()) < 20:
         return ""
     return line
 

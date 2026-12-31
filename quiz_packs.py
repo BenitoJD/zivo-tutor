@@ -11,6 +11,8 @@ import json
 import re
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
+import llm_policy
+
 import learning_blocks
 import mcq_standalone
 import mcq_uniqueness
@@ -22,6 +24,7 @@ MAX_SOURCE_CHARS = 48000
 _LONG_DASH_RE = re.compile(r"[\u2012\u2013\u2014\u2015]")
 
 QUIZ_PACK_SYSTEM = (
+    llm_policy.CATALOG_POLICY + "\n\n" +
     "You are an expert tutor writing a quiz pack from the learner's study material. "
     "Return strict JSON only with this exact shape: "
     "{\"title\": \"short title\", \"topic\": \"short topic\", \"items\": ["

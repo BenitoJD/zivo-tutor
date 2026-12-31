@@ -234,7 +234,7 @@ def _maybe_prime_direct_cache(
     if str(spec.provider or "").lower() != "amr-link":
         return
     primer = llm_cache.static_prefix(request.role, str(request.prompt or ""))
-    if not primer or len(primer.strip()) < 40:
+    if not primer or len(primer.strip()) < 20:
         return
     cache_key = str(payload.get("prompt_cache_key") or "").strip()
     if not cache_key:

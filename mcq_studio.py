@@ -18,6 +18,8 @@ import unicodedata
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 import mcq_formats
+import llm_policy
+
 import mcq_standalone
 import mcq_uniqueness
 import quiz_packs
@@ -42,6 +44,7 @@ DENSITY = {
 }
 
 MCQ_STUDIO_SYSTEM = (
+    llm_policy.CATALOG_POLICY + "\n\n" +
     "You are Zivo's exam paper setter for Indian competitive exams, government "
     "recruitment tests and school boards. You receive one source chunk from the learner's "
     "study material, a trusted exam blueprint and an exact target count. Write original "
@@ -450,7 +453,7 @@ def build_chunk_prompt(chunk: Dict[str, Any], profile: Dict[str, Any], target: i
         target = max(1, min(len(coverage), int(target or len(coverage)), MAX_ITEMS_PER_CALL))
     else:
         target = max(1, min(int(target or 1), MAX_ITEMS_PER_CALL))
-    nonce = nonce or _sha([chunk.get("chunk_id"), time_safe_nonce()], 12)
+    nonce = nonce or _sha([chunk.get("chunk_id"), str(chunk.get("text") or "")], 12)
     if blueprint is None and coverage:
         bp = blueprint_from_assignments(coverage[:target])
     else:
@@ -481,17 +484,8 @@ def build_chunk_prompt(chunk: Dict[str, Any], profile: Dict[str, Any], target: i
         task_line = "TASK: Write up to %d exam-style objective questions from the source chunk below." % target
         coverage_line = ("COVERAGE: Pick distinct facts, examples or reasoning lines from this chunk for each item. "
                          "Do not test the same fact twice or reword an earlier item.")
-    # Cache-friendly order: every byte that repeats across chunks for the same
-    # exam profile stays in the leading prefix, and only the per-chunk payload
-    # rides at the tail so AMR Link's prefix cache reads the full contract.
-    lines = [
-        "EXAM PROFILE: %s (%s)" % (profile_label, profile.get("id")),
-        "OPTION COUNT: exactly %d options per item; answer is a zero-based option index 0 to %d." % (opt_count, opt_count - 1),
-        "GROUNDING MODE: %s (questions must be answerable from the supplied chunk only)." % grounding,
-        "EXPLANATION LENGTH: about %d to %d words." % (int(expl.get("min") or 30), int(expl.get("max") or 120)),
-        "EXAM AUTHENTICITY: Write to the command words, stem structure and option style of real %s papers. "
-        "Keep direct items crisp and use statement, list, assertion, case, numerical or data structures "
-        "only for the assigned formats. Every item must have one clearly best answer." % profile_label,
+    # Static contract first, then shared lesson and canonical source, then profile and task payload.
+    lines: List[str] = [
         "PASSAGE-FIRST CONTRACT: The learner sees each item's own PASSAGE above its stem, then the "
         "options and explanation, never the SOURCE. Write the passage as a 60 to 120 word learner-facing "
         "rewrite from the SOURCE that supplies every fact, name, date, number, unit, list pair, "
@@ -508,15 +502,42 @@ def build_chunk_prompt(chunk: Dict[str, Any], profile: Dict[str, Any], target: i
         "Use the RESULT schema exactly: concepts plus items; source_quote must be copied verbatim from the source.",
         "Return fewer items if the chunk cannot support the target. Never invent facts or swap in a format that is not targeted.",
         "Return JSON only and nothing outside the JSON object.",
+        "=== SHARED SOURCE AND LESSON ===",
     ]
+    if isinstance(topic_content, dict) and topic_content.get("sections"):
+        lines.append("TOPIC STUDY CONTENT (learner-facing lesson already written for this topic; align every item with these facts and never copy a lesson sentence verbatim as a question or option):")
+        if topic_content.get("title"):
+            lines.append("LESSON TITLE: " + str(topic_content.get("title"))[:160])
+        if topic_content.get("summary"):
+            lines.append("LESSON SUMMARY: " + str(topic_content.get("summary"))[:700])
+        for section in (topic_content.get("sections") or [])[:5]:
+            if not isinstance(section, dict):
+                continue
+            heading = str(section.get("heading") or "").strip()[:120]
+            body = str(section.get("body") or "").strip()[:900]
+            if heading and body:
+                lines.append("- %s: %s" % (heading, body))
+        points = [str(p).strip() for p in (topic_content.get("exam_points") or []) if str(p).strip()]
+        if points:
+            lines.append("LESSON EXAM POINTS: " + " | ".join(p[:240] for p in points[:6]))
+    lines.extend([
+        "SOURCE LOCATOR: " + loc_s,
+        "",
+        "<SOURCE chunk_id=\"%s\" nonce=\"%s\">" % (chunk.get("chunk_id") or "", nonce),
+        str(chunk.get("text") or ""),
+        "</SOURCE>",
+        "",
+        "EXAM PROFILE: %s (%s)" % (profile_label, profile.get("id")),
+        "OPTION COUNT: exactly %d options per item; answer is a zero-based option index 0 to %d." % (opt_count, opt_count - 1),
+        "GROUNDING MODE: %s (questions must be answerable from the supplied chunk only)." % grounding,
+        "EXPLANATION LENGTH: about %d to %d words." % (int(expl.get("min") or 30), int(expl.get("max") or 120)),
+        "EXAM AUTHENTICITY: Write to the command words, stem structure and option style of real %s papers. "
+        "Keep direct items crisp and use statement, list, assertion, case, numerical or data structures "
+        "only for the assigned formats. Every item must have one clearly best answer." % profile_label,
+    ])
     if directives:
         lines.append("EXAM DIRECTIVES:")
         lines.extend("- " + str(d) for d in directives)
-    if any(fid in FORMAT_GUIDANCE for fid in target_formats):
-        lines.append("FORMAT NOTES:")
-        for fid in target_formats:
-            if fid in FORMAT_GUIDANCE:
-                lines.append("- %s: %s" % (fid, FORMAT_GUIDANCE[fid]))
     lines.extend([
         task_line,
         "TARGET FORMATS: " + json.dumps(target_formats, ensure_ascii=False),
@@ -525,9 +546,13 @@ def build_chunk_prompt(chunk: Dict[str, Any], profile: Dict[str, Any], target: i
         "EXACT COGNITIVE QUOTA: " + (cog_quota or "none") + ".",
         "TARGET DIFFICULTY: " + json.dumps(target_difficulty, ensure_ascii=False),
         "EXACT DIFFICULTY QUOTA: " + (diff_quota or "none") + ".",
-        "SOURCE LOCATOR: " + loc_s,
         coverage_line,
     ])
+    if any(fid in FORMAT_GUIDANCE for fid in target_formats):
+        lines.append("FORMAT NOTES:")
+        for fid in target_formats:
+            if fid in FORMAT_GUIDANCE:
+                lines.append("- %s: %s" % (fid, FORMAT_GUIDANCE[fid]))
     if coverage:
         lines.append("COVERAGE POINTS (one item per point; the point text is an internal note, turn its fact into a complete question and never expose it as an external reference; match the assigned format, or use single_best if the source cannot support it):")
         for idx, point in enumerate(coverage[:target], 1):
@@ -547,22 +572,6 @@ def build_chunk_prompt(chunk: Dict[str, Any], profile: Dict[str, Any], target: i
             "copy of the point as the question. source_quote must be an exact contiguous quote from "
             "the source chunk that contains the complete point text."
         )
-    if isinstance(topic_content, dict) and topic_content.get("sections"):
-        lines.append("TOPIC STUDY CONTENT (learner-facing lesson already written for this topic; align every item with these facts and never copy a lesson sentence verbatim as a question or option):")
-        if topic_content.get("title"):
-            lines.append("LESSON TITLE: " + str(topic_content.get("title"))[:160])
-        if topic_content.get("summary"):
-            lines.append("LESSON SUMMARY: " + str(topic_content.get("summary"))[:700])
-        for section in (topic_content.get("sections") or [])[:5]:
-            if not isinstance(section, dict):
-                continue
-            heading = str(section.get("heading") or "").strip()[:120]
-            body = str(section.get("body") or "").strip()[:900]
-            if heading and body:
-                lines.append("- %s: %s" % (heading, body))
-        points = [str(p).strip() for p in (topic_content.get("exam_points") or []) if str(p).strip()]
-        if points:
-            lines.append("LESSON EXAM POINTS: " + " | ".join(p[:240] for p in points[:6]))
     avoid_clean: List[str] = []
     for raw_stem in avoid_stems or ():
         stem = re.sub(r"\s+", " ", str(raw_stem or "")).strip()[:180]
@@ -575,12 +584,6 @@ def build_chunk_prompt(chunk: Dict[str, Any], profile: Dict[str, Any], target: i
     if total_parts > 1:
         lines.append("This is part %d of %d for this chunk. Choose distinct testable points from other parts; "
                      "avoid repeating concepts already covered by earlier parts." % (part, total_parts))
-    lines.extend([
-        "",
-        "<SOURCE chunk_id=\"%s\" nonce=\"%s\">" % (chunk.get("chunk_id") or "", nonce),
-        str(chunk.get("text") or ""),
-        "</SOURCE>",
-    ])
     return "\n".join(lines)
 
 
@@ -1082,6 +1085,7 @@ def build_plan(chunks: Sequence[Dict[str, Any]], profile: Dict[str, Any], *,
 
 
 MCQ_REVIEW_SYSTEM = (
+    llm_policy.CATALOG_POLICY + "\n\n" +
     "You are Zivo's exam expert reviewer for Indian competitive exams, government recruitment "
     "tests and school boards. You receive candidate objective questions, each with its own "
     "reading passage, and the hidden source chunk used to author them. The learner sees the "
@@ -1136,7 +1140,6 @@ def build_review_prompt(items: Sequence[Dict[str, Any]], chunk: Dict[str, Any],
                         profile: Dict[str, Any]) -> str:
     lines = [
         "TASK: Review every candidate objective question below against the expert rubric.",
-        "EXAM PROFILE: %s (%s)" % (profile.get("label") or profile.get("id") or "exam", profile.get("id")),
         "Return one review object per candidate index, in order, and return JSON only.",
         "RUBRIC: the item's own passage supplies the facts needed to answer the stem and options; "
         "passage, stem, options and explanation contain no source, passage, book or material "
@@ -1144,6 +1147,12 @@ def build_review_prompt(items: Sequence[Dict[str, Any]], chunk: Dict[str, Any],
         "passage and stem; plausible parallel distractors; passage, answer and stem grounded in "
         "SOURCE; complete format payload; teaching explanation without option letters, numbers or "
         "source citations. Score 90 or above only when a subject expert would accept the item without edits.",
+        "",
+        "<SOURCE chunk_id=\"%s\">" % str(chunk.get("chunk_id") or ""),
+        str(chunk.get("text") or ""),
+        "</SOURCE>",
+        "",
+        "EXAM PROFILE: %s (%s)" % (profile.get("label") or profile.get("id") or "exam", profile.get("id")),
         "CANDIDATES:",
     ]
     for idx, item in enumerate(items or []):
@@ -1159,14 +1168,7 @@ def build_review_prompt(items: Sequence[Dict[str, Any]], chunk: Dict[str, Any],
             "point_text": str(item.get("point_text") or ""),
         }
         lines.append(json.dumps(payload, ensure_ascii=False))
-    lines.extend([
-        "",
-        "<SOURCE chunk_id=\"%s\">" % str(chunk.get("chunk_id") or ""),
-        str(chunk.get("text") or ""),
-        "</SOURCE>",
-    ])
     return "\n".join(lines)
-
 
 def apply_review_reply(raw: Any, items: Sequence[Dict[str, Any]], chunk: Dict[str, Any],
                        profile: Dict[str, Any], *, existing_fps: Iterable[str] = (),
