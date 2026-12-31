@@ -161,6 +161,10 @@ def _coach_context(data: Dict[str, Any]) -> tuple:
     return dossier, prep_coach.clean_inline(raw.get("label") or "", 120)
 
 
+def _reply_fingerprint(text: Any) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", str(text or "").lower()).strip()
+
+
 def _coach_turn(dossier: Optional[Dict[str, Any]], history: Any, message: str,
                 desk_label: str, on_progress: Any = None) -> tuple:
     """Run the LLM coach, falling back to a deterministic grounded answer."""
@@ -170,6 +174,13 @@ def _coach_turn(dossier: Optional[Dict[str, Any]], history: Any, message: str,
         reply = prep_coach.clean_reply((result or {}).get("text") or "")
         if not reply:
             raise RuntimeError("coach returned an empty reply")
+        prev_key = ""
+        for row in reversed(history if isinstance(history, list) else []):
+            if isinstance(row, dict) and row.get("role") == "assistant" and row.get("content"):
+                prev_key = _reply_fingerprint(row.get("content"))
+                break
+        if prev_key and _reply_fingerprint(reply) == prev_key:
+            raise RuntimeError("coach repeated its previous reply")
         return reply, False, {
             "seconds": round(float((result or {}).get("seconds") or 0.0), 2),
             "stop_reason": str((result or {}).get("stop_reason") or "")[:40],

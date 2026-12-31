@@ -135,6 +135,54 @@ class CoachPromptTests(unittest.TestCase):
         self.assertIn("**Correct.**", right)
         self.assertIn("Article 14 guarantees equality", right)
 
+    def test_answered_followups_answer_the_latest_request(self):
+        doc = _dossier(answered=True, chosen_index=1, chosen_correct=True)
+        why = prep_coach.fallback_reply(doc, "Why is this right?")
+        simple = prep_coach.fallback_reply(doc, "Simplify this in simple words")
+        example = prep_coach.fallback_reply(doc, "Give me an example")
+        again = prep_coach.fallback_reply(doc, "Explain it again differently")
+        other = prep_coach.fallback_reply(doc, "Explain the other options")
+        hook = prep_coach.fallback_reply(doc, "Give me a memory hook")
+        takeaway = prep_coach.fallback_reply(doc, "What is the takeaway?")
+        self.assertIn("**Correct.**", why)
+        self.assertNotIn("**Correct.**", simple)
+        self.assertIn("**In simple words:**", simple)
+        self.assertIn("Article 14 guarantees equality", simple)
+        self.assertIn("**Example:**", example)
+        self.assertIn("**A, Article 21** fails because", example)
+        self.assertIn("**Another way to see it:**", again)
+        self.assertIn("Notice why **A, Article 21** is out", again)
+        self.assertIn("- **A, Article 21:**", other)
+        self.assertIn("- **B, Article 14 (correct):**", other)
+        self.assertIn("- **D, Article 15:**", other)
+        self.assertIn("**Memory hook:**", hook)
+        self.assertIn("Lock the letter **B** to **Article 14**", hook)
+        self.assertEqual(takeaway, "**Takeaway:** 14 = equality; 15 = no discrimination; 19 = freedoms; 21 = life and liberty.")
+        self.assertNotEqual(simple, why)
+        self.assertNotEqual(example, why)
+        self.assertNotEqual(again, why)
+
+        wrong = _dossier(answered=True, chosen_index=2, chosen_correct=False)
+        wrong_simple = prep_coach.fallback_reply(wrong, "simplify please")
+        wrong_example = prep_coach.fallback_reply(wrong, "give an example")
+        wrong_why = prep_coach.fallback_reply(wrong, "Why was I wrong?")
+        self.assertIn("Your pick **C** is a different idea", wrong_simple)
+        self.assertIn("**C, Article 19** fails because", wrong_example)
+        self.assertIn("You chose **C**", wrong_why)
+        self.assertIn("Article 19 protects six freedoms", wrong_why)
+
+    def test_answered_prompt_directs_followup_intents(self):
+        doc = _dossier(answered=True, chosen_index=1, chosen_correct=True)
+        prompt = prep_coach.build_prompt(
+            doc, [{"role": "assistant", "content": "Correct. Option B is the right answer."}],
+            "Give me an example")
+        self.assertIn("[COACHING NOTE FOR THIS TURN]", prompt)
+        self.assertIn("This question is already answered", prompt)
+        self.assertIn("asking for an example", prompt)
+        self.assertIn("instead of paraphrasing", prompt)
+        simple = prep_coach.build_prompt(doc, [], "simplify it")
+        self.assertIn("wants a simpler explanation", simple)
+
     def test_fallback_escapes_dashes_and_never_leaks_empty_reply(self):
         doc = _dossier(takeaway="One\u2014two", core="Alpha\u2013beta")
         reply = prep_coach.fallback_reply(doc, "Explain this question")
@@ -143,6 +191,34 @@ class CoachPromptTests(unittest.TestCase):
         self.assertIn("Alpha-beta", reply)
         self.assertTrue(reply.strip())
 
+
+
+    def test_mcq_coach_prompt_file_syncs_changed_prompt(self):
+        import tutor_harness as th
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "mcq_coach_system.md"
+            path.write_text("old stale prompt", encoding="utf-8")
+            with mock.patch.object(th, "MCQ_COACH_SYSTEM_FILE", path):
+                self.assertTrue(th._ensure_mcq_coach_system_file())
+                self.assertEqual(path.read_text(encoding="utf-8"), prep_coach.SYSTEM_PROMPT)
+
+    def test_coach_turn_replaces_repeated_reply_with_responsive_fallback(self):
+        import feature_prep
+        doc = _dossier(answered=True, chosen_index=1, chosen_correct=True)
+        history = [{"role": "user", "content": "Why is this right?"},
+                   {"role": "assistant", "content": "**Correct.** Option B (Article 14) is the right answer."}]
+        old = prep_coach.run_coach
+        prep_coach.run_coach = lambda prompt, on_progress=None: {
+            "text": "**Correct.** Option B (Article 14) is the right answer.", "seconds": 0.1,
+            "stop_reason": "stop"}
+        try:
+            reply, fallback, meta = feature_prep._coach_turn(doc, history, "Give me an example", "")
+        finally:
+            prep_coach.run_coach = old
+        self.assertTrue(fallback)
+        self.assertIn("repeated", str(meta.get("reason") or ""))
+        self.assertIn("**Example:**", reply)
+        self.assertNotEqual(reply, history[-1]["content"])
 
 
 class _FakeStdin:

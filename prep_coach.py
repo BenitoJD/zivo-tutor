@@ -32,6 +32,31 @@ _ANSWER_ASK_RE = re.compile(
     r"i give up|answer\?*$|solution)\b", re.I)
 _HINT_ASK_RE = re.compile(r"\b(?:hint|clue|nudge|stuck|help me start|where do i start)\b", re.I)
 _EXPLAIN_ASK_RE = re.compile(r"\b(?:explain|why|how|compare|difference|understand|concept|meaning)\b", re.I)
+_EXAMPLE_RE = re.compile(
+    r"\b(?:examples?|for instance|real[- ]life|analogy|concrete example|"
+    r"illustrat(?:e|ion)|give me an example|show me an example)\b", re.I)
+_SIMPLIFY_RE = re.compile(
+    r"\b(?:simplif(?:y|ied|ication)|simple(?:r|st)?|in simple words?|simple words?|"
+    r"plain (?:english|words?|language)|easier|easy (?:words?|way)|layman|"
+    r"like i(?:'m| am) (?:five|5)|eli5|short version|in short|put (?:it|this) simply)\b", re.I)
+_OTHER_OPTIONS_RE = re.compile(
+    r"\b(?:other options?|remaining options?|all (?:the )?options?|every option|each option|"
+    r"distractors?|explain (?:the )?options?|compare (?:the )?options?|"
+    r"why (?:is|are) (?:the )?(?:other|remaining|option [a-d])|why (?:is|are) [a-d] wrong)\b", re.I)
+_TAKEAWAY_RE = re.compile(
+    r"\b(?:takeaway|key point|main point|one[- ]line|rule to remember|"
+    r"what should i remember|what to remember|summary|summari[sz]e|tl;?dr)\b", re.I)
+_MNEMONIC_RE = re.compile(
+    r"\b(?:mnemonic|memory (?:hook|trick|aid)|trick to remember|how (?:do|can) i remember|"
+    r"make (?:it|this) stick|remember (?:this|it) (?:easily|better)|easy way to remember)\b", re.I)
+_WRONG_MINE_RE = re.compile(
+    r"\b(?:why (?:was|am) i wrong|what did i (?:get )?wrong|my (?:answer|choice|option)|"
+    r"why (?:is|was) my (?:answer|choice|option)|i chose|i picked|what went wrong)\b", re.I)
+_AGAIN_RE = re.compile(
+    r"\b(?:explain (?:it |this )?again|again|another explanation|"
+    r"explain (?:it |this )?(?:differently|another way)|rephrase|in other words|"
+    r"more detail|go deeper|elaborate|different angle|another way)\b", re.I)
+_NOTE_PREFIX_RE = re.compile(r"^(?:incorrect|wrong|correct|right)\s*[-:]\s*", re.I)
 
 SYSTEM_PROMPT = """You are Ask Zivo, the in-product MCQ coach inside Zivo MCQ, a focused exam practice desk by Zivo.
 
@@ -48,12 +73,21 @@ How to use the question dossier:
   - If the learner explicitly asks for the answer, says they give up, or asks you to reveal it, give the correct option plainly and explain why.
   - If they ask about one option or a concept, answer that specific question directly and accurately using the notes.
 - If the learner has already answered:
+  - Answer the learner's latest message as a new request. Never reply with only that the answer is correct, and never repeat or copy your earlier reply.
   - Acknowledge what they chose when it helps. Explain why the correct option is right and, if they were wrong, why their choice is tempting but incorrect.
+  - If they ask to simplify, re-explain the idea in short, everyday words without jargon. Do not open with the verdict again.
+  - If they ask for an example, give a fresh concrete example or scenario that illustrates the same idea and stays consistent with the official answer and notes. Do not just restate the explanation as an example.
+  - If they ask to explain again or differently, give a new angle (analogy, step-by-step, or contrast with the distractors) and do not reuse earlier wording.
+  - If they ask about the other options, explain each option that is not the answer using its lesson note.
+  - If they ask why their answer was wrong, tie the explanation to the option they chose and its note.
+  - If they ask for a memory hook or mnemonic, give one short memorable line using the takeaway and the correct option.
+  - If they ask for the takeaway, give one crisp rule to remember.
   - Use the official notes and takeaway. Keep it personal and specific to their attempt.
 - If the dossier includes code, read it carefully and quote only the lines needed.
 
 Style:
 - Answer the learner's actual question first, in the first sentence. No filler, no "great question", no restating the question unless needed.
+- The latest learner message is the request for this turn, even when the question is already answered. Respond to that message itself instead of falling back to a generic verdict.
 - Warm, precise, human, concise. Most replies should be about 70 to 180 words. Go longer only when the learner asks for a full walkthrough or comparison.
 - Plain, clean text for a narrow chat panel: short paragraphs, light markdown (**bold**, *italic*, `code`, simple bullet or numbered lists). No markdown tables, no large headings, no emojis, no horizontal rules.
 - Never use em dashes or en dashes. Use commas, full stops, colons or hyphens instead.
@@ -221,6 +255,52 @@ def _transcript_block(history: List[Dict[str, str]]) -> str:
     return "\n".join(lines) + "\n\n"
 
 
+def _turn_directive(dossier: Optional[Dict[str, Any]], message: str,
+                    history: List[Dict[str, str]]) -> str:
+    """Extra per-turn instruction that keeps answered follow-ups responsive."""
+    if not isinstance(dossier, dict) or not dossier.get("stem"):
+        return ""
+    low = (message or "").lower()
+    answered = bool(dossier.get("answered"))
+    if not answered:
+        if _EXAMPLE_RE.search(low) or _SIMPLIFY_RE.search(low):
+            return ("[COACHING NOTE FOR THIS TURN]\n"
+                    "The learner has not answered yet. Explain or illustrate the idea they asked about "
+                    "without revealing the correct option letter unless they explicitly asked for the answer.")
+        return ""
+    lines = [
+        "[COACHING NOTE FOR THIS TURN]",
+        "This question is already answered. The learner's latest message is a new follow-up request. "
+        "Answer that request directly. Do not just repeat that the answer is correct, and do not copy "
+        "an earlier reply.",
+    ]
+    if any(row.get("role") == "assistant" for row in history):
+        lines.append("Your earlier reply appears in the transcript. Build on it with fresh content "
+                     "instead of paraphrasing it back to the learner.")
+    if _EXAMPLE_RE.search(low):
+        lines.append("The learner is asking for an example. Give one fresh, concrete example or scenario "
+                     "that makes the same idea clear and stays consistent with the official answer and notes.")
+    elif _SIMPLIFY_RE.search(low):
+        lines.append("The learner wants a simpler explanation. Use short, plain everyday words, no jargon, "
+                     "and get to the idea in the first sentence without opening with the verdict again.")
+    elif _OTHER_OPTIONS_RE.search(low):
+        lines.append("The learner wants the other options explained. Walk each option that is not the answer "
+                     "using its official note and state briefly why it misses.")
+    elif _TAKEAWAY_RE.search(low) and not _MNEMONIC_RE.search(low):
+        lines.append("The learner wants the takeaway. Give one crisp rule to remember, tied to the correct option.")
+    elif _MNEMONIC_RE.search(low):
+        lines.append("The learner wants a memory hook. Give one short memorable line using the takeaway and the correct option.")
+    elif _WRONG_MINE_RE.search(low):
+        lines.append("Explain the specific mistake in the learner's chosen option using its official note, "
+                     "then restate the correct idea.")
+    elif _AGAIN_RE.search(low):
+        lines.append("The learner wants another explanation. Use a fresh angle such as an analogy, a short "
+                     "step-by-step, or a contrast with the distractors, and do not reuse earlier wording.")
+    else:
+        lines.append("Give a fresh, specific explanation of the idea they asked about rather than a one-line verdict.")
+    return "\n".join(lines)
+
+
 def build_prompt(dossier: Optional[Dict[str, Any]], history: Any, message: Any,
                  desk_label: Any = "") -> str:
     """Build the single isolated Pi prompt for one coach reply."""
@@ -229,6 +309,10 @@ def build_prompt(dossier: Optional[Dict[str, Any]], history: Any, message: Any,
     parts: List[str] = []
     if isinstance(dossier, dict) and dossier.get("stem"):
         parts.append(_dossier_block(dossier))
+        directive = _turn_directive(dossier, msg, hist)
+        if directive:
+            parts.append("")
+            parts.append(directive)
     else:
         where = clean_inline(desk_label or "the practice shelf", 120)
         parts.append(
@@ -261,6 +345,25 @@ def _mentioned_option(message: str, options: Iterable[str]) -> Optional[int]:
     for i, opt in enumerate(list(options)[:4]):
         probe = clean_inline(opt, 140).lower()
         if len(probe) >= 3 and probe in low:
+            return i
+    return None
+
+
+def _clean_note(note: Any, limit: int = 500) -> str:
+    text = clean_block(note or "", limit).strip()
+    return _NOTE_PREFIX_RE.sub("", text).strip()
+
+
+def _option_contrast(options: List[Any], notes: List[Any], correct_idx: int,
+                     chosen_idx: Any = None) -> Optional[int]:
+    try:
+        chosen = int(chosen_idx) if chosen_idx is not None else None
+    except (TypeError, ValueError):
+        chosen = None
+    if chosen is not None and chosen != correct_idx and 0 <= chosen < len(options) and _clean_note(notes[chosen] if chosen < len(notes) else ""):
+        return chosen
+    for i in range(min(4, len(options))):
+        if i != correct_idx and _clean_note(notes[i] if i < len(notes) else ""):
             return i
     return None
 
@@ -310,21 +413,132 @@ def fallback_reply(dossier: Optional[Dict[str, Any]], message: Any,
     low = msg.lower()
 
     if answered:
-        if dossier.get("chosen_correct"):
+        chosen_correct = bool(dossier.get("chosen_correct"))
+        try:
+            chosen_n = int(chosen_idx) if chosen_idx is not None else -1
+        except (TypeError, ValueError):
+            chosen_n = -1
+        chosen_letter = _letter(chosen_idx)
+        chosen_note = _clean_note(notes[chosen_n]) if 0 <= chosen_n < len(notes) else ""
+        wrong_i = _option_contrast(options, notes, correct_idx, chosen_idx)
+        wrong_letter = _letter(wrong_i) if wrong_i is not None else "?"
+        wrong_opt = clean_inline(options[wrong_i], 160) if wrong_i is not None and wrong_i < len(options) else ""
+        wrong_note = _clean_note(notes[wrong_i]) if wrong_i is not None and wrong_i < len(notes) else ""
+        topic = clean_inline(dossier.get("topic") or dossier.get("subject") or "this topic", 120)
+
+        if _EXAMPLE_RE.search(low):
+            parts = []
+            if core:
+                parts.append("**Example:** Imagine a fresh question on %s. The rule to apply is: %s" % (topic, core))
+            else:
+                parts.append("**Example:** Imagine a fresh question on %s that tests the same idea." % topic)
+            parts.append("The option that matches the rule is **%s, %s**." % (correct_letter, correct_opt))
+            if wrong_i is not None:
+                parts.append("An option like **%s, %s** fails because %s" %
+                             (wrong_letter, wrong_opt, wrong_note or "it does not match what the stem asks."))
+            parts.append("Use that same match-and-rule-out test on every new question.")
+            if takeaway:
+                parts.append("**Key line:** %s" % takeaway)
+            return clean_reply(" ".join(parts))
+
+        if _SIMPLIFY_RE.search(low):
+            parts = []
+            if core:
+                parts.append("**In simple words:** %s" % core)
+            elif takeaway:
+                parts.append("**In simple words:** %s" % takeaway)
+            else:
+                parts.append("**In simple words:** the stem asks one thing, and **%s, %s** is the option that answers it." %
+                             (correct_letter, correct_opt))
+            if not chosen_correct and chosen_note:
+                parts.append("Your pick **%s** is a different idea: %s" % (chosen_letter, chosen_note))
+            else:
+                parts.append("So the choice that matches the idea is **%s, %s**." % (correct_letter, correct_opt))
+            if takeaway:
+                parts.append("**Shortcut:** %s" % takeaway)
+            return clean_reply(" ".join(parts))
+
+        if _OTHER_OPTIONS_RE.search(low):
+            lines = ["**How the options compare:**"]
+            for i in range(min(len(options), len(LETTERS))):
+                letter = LETTERS[i]
+                opt = clean_inline(options[i], 180)
+                note = _clean_note(notes[i]) if i < len(notes) else ""
+                if i == correct_idx:
+                    detail = note or core or "this directly answers the stem."
+                    lines.append("- **%s, %s (correct):** %s" % (letter, opt, detail))
+                else:
+                    detail = note or "This does not match the rule the stem asks for."
+                    lines.append("- **%s, %s:** %s" % (letter, opt, detail))
+            if takeaway:
+                lines.append("")
+                lines.append("**Rule to hold on to:** %s" % takeaway)
+            return clean_reply("\n".join(lines))
+
+        if _TAKEAWAY_RE.search(low) and not _MNEMONIC_RE.search(low):
+            line = takeaway or core or ("Option %s (%s) is the answer." % (correct_letter, correct_opt))
+            return clean_reply("**Takeaway:** %s" % line)
+
+        if _MNEMONIC_RE.search(low):
+            base = takeaway or core
+            parts = ["**Memory hook:**"]
+            if base:
+                parts.append(base)
+            parts.append("Lock the letter **%s** to **%s**." % (correct_letter, correct_opt))
+            if wrong_i is not None and wrong_opt:
+                parts.append("Keep **%s** out; it belongs to a different idea." % wrong_letter)
+            return clean_reply(" ".join(parts))
+
+        if _WRONG_MINE_RE.search(low):
+            if chosen_correct:
+                parts = ["You actually picked the right option, **%s, %s**." %
+                         (correct_letter, correct_opt)]
+                if core:
+                    parts.append(core)
+                if takeaway:
+                    parts.append("**Takeaway:** %s" % takeaway)
+                return clean_reply(" ".join(p for p in parts if p))
+            parts = [("You chose **%s**. The correct answer is **%s, %s**." %
+                      (chosen_letter, correct_letter, correct_opt))]
+            if core:
+                parts.append(core)
+            if chosen_note:
+                parts.append("Why your choice misses: %s" % chosen_note)
+            if takeaway:
+                parts.append("**Takeaway:** %s" % takeaway)
+            return clean_reply(" ".join(p for p in parts if p))
+
+        if _AGAIN_RE.search(low):
+            parts = []
+            if takeaway:
+                parts.append("**Another way to see it:** %s" % takeaway)
+            if core:
+                parts.append(core)
+            if wrong_i is not None:
+                parts.append("Notice why **%s, %s** is out: %s" %
+                             (wrong_letter, wrong_opt, wrong_note or "it does not match the stem."))
+            if not parts:
+                parts.append("**Another way to see it:** **%s, %s** matches what the stem asks." %
+                             (correct_letter, correct_opt))
+            return clean_reply(" ".join(parts))
+
+        if re.search(r"\bexplain\b", low) and not re.search(r"\bwhy\b", low):
+            parts = ["**Explanation:** %s" % (core or takeaway or ("Option %s (%s) is the answer." %
+                                                                  (correct_letter, correct_opt)))]
+            if not chosen_correct and chosen_note:
+                parts.append("Your pick **%s** misses because %s" % (chosen_letter, chosen_note))
+            if takeaway:
+                parts.append("**Takeaway:** %s" % takeaway)
+            return clean_reply(" ".join(p for p in parts if p))
+
+        if chosen_correct:
             head = "**Correct.** Option %s (%s) is the right answer." % (correct_letter, correct_opt)
         else:
-            chosen_letter = _letter(chosen_idx)
             head = ("You chose **%s**. The correct answer is **%s, %s**." %
                     (chosen_letter, correct_letter, correct_opt))
         parts = [head, core]
-        if chosen_idx is not None and chosen_idx != correct_idx and not dossier.get("chosen_correct"):
-            try:
-                wrong_note = clean_block(notes[int(chosen_idx)] or "", 500)
-            except Exception:
-                wrong_note = ""
-            if wrong_note:
-                cleaned_note = re.sub(r"^(?:incorrect|wrong)\s*[-:]\s*", "", wrong_note, flags=re.I)
-                parts.append("Why your choice misses: %s" % cleaned_note)
+        if not chosen_correct and chosen_note:
+            parts.append("Why your choice misses: %s" % chosen_note)
         if takeaway:
             parts.append("**Takeaway:** %s" % takeaway)
         return clean_reply(" ".join(p for p in parts if p))

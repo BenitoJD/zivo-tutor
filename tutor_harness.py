@@ -891,22 +891,11 @@ def pi_learning_coach_available() -> bool:
 
 
 def _ensure_mcq_coach_system_file() -> bool:
-    """Lazily write prep_coach.SYSTEM_PROMPT to the runtime prompt file when missing."""
+    """Sync prep_coach.SYSTEM_PROMPT to the runtime prompt file before a coach turn."""
     try:
-        if MCQ_COACH_SYSTEM_FILE.exists() and MCQ_COACH_SYSTEM_FILE.stat().st_size > 0:
-            return True
         import prep_coach as _coach
         text = str(getattr(_coach, "SYSTEM_PROMPT", "") or "")
-        if len(text.strip()) < 40:
-            return False
-        with _SYSTEM_LOCK:
-            if MCQ_COACH_SYSTEM_FILE.exists() and MCQ_COACH_SYSTEM_FILE.stat().st_size > 0:
-                return True
-            MCQ_COACH_SYSTEM_FILE.parent.mkdir(parents=True, exist_ok=True)
-            tmp = MCQ_COACH_SYSTEM_FILE.with_suffix(".md.tmp")
-            tmp.write_text(text, encoding="utf-8")
-            tmp.replace(MCQ_COACH_SYSTEM_FILE)
-        return True
+        return _ensure_prompt_file(MCQ_COACH_SYSTEM_FILE, text)
     except Exception:
         return False
 
