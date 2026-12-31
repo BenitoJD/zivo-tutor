@@ -16013,68 +16013,88 @@ function drawOrb2D(c, t, energy, light, sListen, sThink, sSpeak, sMuted) {
   ctx.clearRect(0, 0, w, w);
   ctx.save();
   ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
-  // Smooth sculptural studio sphere: sunlit cream/terracotta (teal-sage when thinking).
-  const baseGrad = ctx.createRadialGradient(
-    cx - R * 0.28 + Math.sin(tt * 0.28) * R * 0.05,
-    cy - R * 0.30 + Math.cos(tt * 0.24) * R * 0.05,
-    R * 0.06,
-    cx,
-    cy,
-    R * 1.05
-  );
+  // Opalescent glass-pearl studio sphere: sunlit champagne & apricot-coral
+  // balanced by iridescent eucalyptus-teal refraction (pure jade when thinking).
+  const swayX = Math.sin(tt * 0.28) * R * 0.08;
+  const swayY = Math.cos(tt * 0.23) * R * 0.07;
+  const baseGrad = ctx.createRadialGradient(cx - R * 0.22 + swayX * 0.5, cy - R * 0.26 + swayY * 0.5, R * 0.05, cx, cy, R * 1.06);
   if (dark) {
-    baseGrad.addColorStop(0.0, rgba(pick([252, 224, 198], [214, 240, 232]), 0.96));
-    baseGrad.addColorStop(0.28, rgba(pick([224, 122, 79], [96, 174, 152]), 0.94));
-    baseGrad.addColorStop(0.68, rgba(pick([152, 68, 36], [37, 111, 93]), 0.96));
-    baseGrad.addColorStop(1.0, rgba(pick([52, 28, 20], [18, 44, 38]), 1));
+    baseGrad.addColorStop(0.0, rgba(pick([255, 245, 232], [238, 252, 247]), 0.98));
+    baseGrad.addColorStop(0.28, rgba(pick([244, 174, 128], [134, 212, 192]), 0.94));
+    baseGrad.addColorStop(0.62, rgba(pick([198, 108, 72], [54, 142, 122]), 0.92));
+    baseGrad.addColorStop(1.0, rgba(pick([20, 56, 48], [15, 42, 36]), 1));
   } else {
-    baseGrad.addColorStop(0.0, rgba(pick([255, 250, 244], [244, 252, 249]), 1));
-    baseGrad.addColorStop(0.32, rgba(pick([248, 214, 192], [202, 232, 223]), 1));
-    baseGrad.addColorStop(0.70, rgba(pick([214, 114, 72], [86, 158, 138]), 0.96));
-    baseGrad.addColorStop(1.0, rgba(pick([158, 72, 38], [37, 111, 93]), 0.96));
+    baseGrad.addColorStop(0.0, rgba(pick([255, 254, 249], [244, 253, 250]), 1));
+    baseGrad.addColorStop(0.32, rgba(pick([250, 224, 198], [202, 236, 226]), 1));
+    baseGrad.addColorStop(0.68, rgba(pick([234, 148, 106], [96, 176, 158]), 0.96));
+    baseGrad.addColorStop(1.0, rgba(pick([44, 118, 102], [28, 92, 78]), 0.98));
   }
   ctx.fillStyle = baseGrad;
   ctx.fillRect(0, 0, w, w);
-  // Silky drifting internal ribbon crescent.
-  const driftX = cx + Math.sin(tt * 0.34) * R * 0.14;
-  const driftY = cy + Math.cos(tt * 0.27) * R * 0.12;
-  const glow = ctx.createRadialGradient(driftX, driftY, R * 0.04, driftX, driftY, R * 0.78);
-  glow.addColorStop(0.0, rgba(pick([255, 242, 226], [226, 248, 241]), dark ? 0.34 : 0.48));
-  glow.addColorStop(0.5, rgba(pick([242, 162, 116], [136, 198, 180]), dark ? 0.16 : 0.20));
-  glow.addColorStop(1.0, rgba(A.veil, 0));
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, w, w);
-  // Crisp concentric aperture ring echoing the Zivo geometric mark.
+
+  // Complementary iridescent refraction lobes: warm apricot upper-left, sea-glass teal lower-right.
+  const lobe = (lx, ly, lr, col, a) => {
+    const g = ctx.createRadialGradient(lx, ly, lr * 0.04, lx, ly, lr);
+    g.addColorStop(0.0, rgba(col, a));
+    g.addColorStop(0.48, rgba(col, a * 0.48));
+    g.addColorStop(1.0, rgba(col, 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, w);
+  };
+  lobe(
+    cx - R * 0.46 + swayX,
+    cy - R * 0.36 + swayY,
+    R * 0.95,
+    pick([242, 134, 92], [116, 206, 186]),
+    dark ? 0.62 : 0.56
+  );
+  lobe(
+    cx + R * 0.48 - swayX * 0.8,
+    cy + R * 0.44 - swayY * 0.7,
+    R * 1.05,
+    pick([54, 148, 128], [38, 122, 104]),
+    dark ? 0.78 : 0.70
+  );
+  lobe(
+    cx + R * 0.36 + swayY * 0.5,
+    cy - R * 0.46 + swayX * 0.4,
+    R * 0.72,
+    pick([252, 212, 166], [210, 244, 234]),
+    dark ? 0.38 : 0.52
+  );
+
+  // Crisp concentric aperture rings echoing the Zivo geometric mark.
   ctx.save();
-  const ringScale = 0.56 + 0.03 * Math.sin(tt * 0.65) + 0.08 * en * (wL + wS);
-  ctx.strokeStyle = rgba(pick([255, 250, 244], [240, 252, 248]), dark ? 0.36 : 0.55);
-  ctx.lineWidth = Math.max(1.5, w * 0.0085);
+  const ringScale = 0.55 + 0.025 * Math.sin(tt * 0.65) + 0.08 * en * (wL + wS);
+  ctx.strokeStyle = rgba(pick([255, 252, 246], [240, 253, 249]), dark ? 0.42 : 0.62);
+  ctx.lineWidth = Math.max(1.4, w * 0.0075);
   ctx.beginPath();
   ctx.arc(cx, cy, R * ringScale, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.strokeStyle = rgba(pick([255, 250, 244], [240, 252, 248]), dark ? 0.16 : 0.28);
-  ctx.lineWidth = Math.max(1, w * 0.005);
+  ctx.strokeStyle = rgba(pick([255, 252, 246], [240, 253, 249]), dark ? 0.18 : 0.32);
+  ctx.lineWidth = Math.max(1, w * 0.0045);
   ctx.beginPath();
-  ctx.arc(cx, cy, R * (ringScale + 0.16), 0, Math.PI * 2);
+  ctx.arc(cx, cy, R * (ringScale + 0.17), 0, Math.PI * 2);
   ctx.stroke();
   ctx.restore();
-  // Voice bloom: listening opens a warm luminous core; speaking pulses it gently.
+
+  // Voice bloom: listening opens a radiant opal core; speaking pulses softly.
   const bloomA = Math.max(0, Math.min(1, 0.38 * wL * (0.35 + 0.65 * en) + 0.22 * wS * (0.55 + 0.45 * Math.sin(tt * 2.15 + 0.4)) * (0.5 + 0.5 * en)));
   if (bloomA > 0.003) {
-    const bl = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 0.96);
-    bl.addColorStop(0.0, rgba(A.veil, bloomA));
-    bl.addColorStop(0.55, rgba(A.veil, bloomA * 0.36));
-    bl.addColorStop(1.0, rgba(A.veil, 0));
+    const bl = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 0.94);
+    bl.addColorStop(0.0, rgba([255, 252, 246], bloomA));
+    bl.addColorStop(0.55, rgba([255, 244, 228], bloomA * 0.32));
+    bl.addColorStop(1.0, rgba([255, 244, 228], 0));
     ctx.fillStyle = bl; ctx.fillRect(0, 0, w, w);
   }
-  // Delicate studio specular highlight and crisp rim definition.
-  const spec = ctx.createRadialGradient(cx - R * 0.34, cy - R * 0.38, 0, cx - R * 0.34, cy - R * 0.38, R * 0.56);
-  spec.addColorStop(0.0, rgba([255, 253, 249], dark ? 0.36 : 0.52));
-  spec.addColorStop(0.45, rgba([255, 250, 244], dark ? 0.09 : 0.14));
-  spec.addColorStop(1.0, rgba([255, 250, 244], 0));
+  // Delicate studio specular highlight and pearlescent glass rim.
+  const spec = ctx.createRadialGradient(cx - R * 0.34, cy - R * 0.38, 0, cx - R * 0.34, cy - R * 0.38, R * 0.54);
+  spec.addColorStop(0.0, rgba([255, 255, 252], dark ? 0.46 : 0.68));
+  spec.addColorStop(0.42, rgba([255, 251, 244], dark ? 0.12 : 0.20));
+  spec.addColorStop(1.0, rgba([255, 251, 244], 0));
   ctx.fillStyle = spec; ctx.fillRect(0, 0, w, w);
-  ctx.strokeStyle = rgba([255, 252, 246], dark ? 0.22 : 0.42);
-  ctx.lineWidth = Math.max(1.5, w * 0.007);
+  ctx.strokeStyle = rgba([255, 253, 248], dark ? 0.28 : 0.58);
+  ctx.lineWidth = Math.max(1.5, w * 0.0075);
   ctx.beginPath(); ctx.arc(cx, cy, R - ctx.lineWidth * 0.5, 0, Math.PI * 2); ctx.stroke();
   ctx.restore();
 }
@@ -16130,67 +16150,62 @@ const ORB_FRAG_SRC = [
   '  return s / 0.75;',
   '}',
   'vec3 warmLight(float ink, float wash, float hue) {',
-  '  vec3 cream  = vec3(0.976, 0.952, 0.922);',
-  '  vec3 blush  = vec3(0.956, 0.878, 0.820);',
-  '  vec3 lilac  = vec3(0.930, 0.788, 0.698);',
-  '  vec3 orchid = vec3(0.896, 0.674, 0.545);',
-  '  vec3 rose   = vec3(0.858, 0.545, 0.396);',
-  '  vec3 hot    = vec3(0.820, 0.468, 0.302);',
-  '  vec3 mag    = vec3(0.780, 0.373, 0.220);',
-  '  vec3 plum   = vec3(0.659, 0.329, 0.173);',
-  '  vec3 wine   = vec3(0.553, 0.247, 0.122);',
-  '  vec3 deep   = vec3(0.412, 0.184, 0.098);',
-  '  vec3 col = mix(cream, blush, smoothstep(0.24, 0.48, wash));',
-  '  col = mix(col, lilac, smoothstep(0.40, 0.60, wash) * 0.92);',
-  '  col = mix(col, orchid, smoothstep(0.53, 0.73, wash) * 0.84);',
+  '  vec3 pearl  = vec3(0.996, 0.988, 0.968);',
+  '  vec3 mist   = vec3(0.840, 0.935, 0.910);',
+  '  vec3 sage   = vec3(0.530, 0.775, 0.720);',
+  '  vec3 teal   = vec3(0.245, 0.595, 0.520);',
+  '  vec3 peach  = vec3(0.976, 0.805, 0.665);',
+  '  vec3 amber  = vec3(0.945, 0.605, 0.415);',
+  '  vec3 coral  = vec3(0.885, 0.465, 0.315);',
+  '  vec3 pine   = vec3(0.145, 0.395, 0.340);',
+  '  vec3 col = mix(pearl, peach, smoothstep(0.18, 0.46, wash));',
+  '  col = mix(col, mist, smoothstep(0.42, 0.68, wash) * 0.85);',
+  '  col = mix(col, sage, smoothstep(0.58, 0.84, wash) * 0.78);',
   '  float p1 = smoothstep(0.18, 0.50, ink);',
   '  float p2 = smoothstep(0.38, 0.68, ink);',
-  '  float p3 = smoothstep(0.58, 0.84, ink);',
-  '  float p4 = smoothstep(0.76, 0.96, ink);',
-  '  vec3 plume = mix(rose, mag, smoothstep(0.34, 0.62, hue));',
-  '  plume = mix(plume, hot, 0.45 * smoothstep(0.58, 0.82, hue));',
-  '  col = mix(col, plume, p1 * 0.64);',
-  '  col = mix(col, plum, p2 * 0.66);',
-  '  col = mix(col, wine, p3 * 0.60);',
-  '  col = mix(col, deep, p4 * 0.50);',
+  '  float p3 = smoothstep(0.58, 0.86, ink);',
+  '  vec3 plume = mix(amber, coral, smoothstep(0.32, 0.68, hue));',
+  '  col = mix(col, plume, p1 * 0.68);',
+  '  col = mix(col, teal, p2 * 0.62);',
+  '  col = mix(col, pine, p3 * 0.50);',
   '  return col;',
   '}',
   'vec3 coolLight(float ink, float wash, float hue) {',
-  '  vec3 cream = vec3(0.945, 0.962, 0.953);',
-  '  vec3 mist  = vec3(0.835, 0.902, 0.878);',
-  '  vec3 slate = vec3(0.678, 0.812, 0.773);',
-  '  vec3 steel = vec3(0.482, 0.682, 0.628);',
-  '  vec3 teal  = vec3(0.243, 0.518, 0.443);',
-  '  vec3 deep  = vec3(0.145, 0.435, 0.365);',
-  '  vec3 navy  = vec3(0.090, 0.298, 0.247);',
+  '  vec3 cream = vec3(0.955, 0.985, 0.975);',
+  '  vec3 mist  = vec3(0.820, 0.918, 0.892);',
+  '  vec3 slate = vec3(0.610, 0.815, 0.768);',
+  '  vec3 steel = vec3(0.380, 0.675, 0.610);',
+  '  vec3 teal  = vec3(0.205, 0.545, 0.470);',
+  '  vec3 deep  = vec3(0.130, 0.415, 0.355);',
+  '  vec3 navy  = vec3(0.082, 0.282, 0.238);',
   '  vec3 col = mix(cream, mist, smoothstep(0.28, 0.55, wash));',
   '  col = mix(col, slate, smoothstep(0.48, 0.68, wash) * 0.85);',
-  '  col = mix(col, mix(steel, vec3(0.314, 0.388, 0.220), 0.35 * smoothstep(0.60, 0.32, hue)), smoothstep(0.60, 0.80, wash) * 0.70);',
+  '  col = mix(col, steel, smoothstep(0.60, 0.82, wash) * 0.72);',
   '  float p1 = smoothstep(0.14, 0.46, ink);',
   '  float p2 = smoothstep(0.36, 0.66, ink);',
   '  float p3 = smoothstep(0.58, 0.82, ink);',
-  '  col = mix(col, steel, p1 * 0.70);',
+  '  col = mix(col, steel, p1 * 0.68);',
   '  col = mix(col, teal, p2 * 0.74);',
   '  col = mix(col, mix(deep, navy, smoothstep(0.4, 0.8, ink)), p3 * 0.70);',
   '  return col;',
   '}',
   'vec3 warmDark(float ink, float wash, float hue) {',
-  '  vec3 base = vec3(0.180, 0.094, 0.062);',
-  '  vec3 plum = vec3(0.420, 0.192, 0.114);',
-  '  vec3 berry= vec3(0.620, 0.286, 0.165);',
-  '  vec3 mag  = vec3(0.780, 0.373, 0.220);',
-  '  vec3 rose = vec3(0.878, 0.545, 0.365);',
-  '  vec3 blush= vec3(0.955, 0.790, 0.675);',
-  '  vec3 cream= vec3(0.985, 0.945, 0.898);',
-  '  vec3 col = mix(base, plum, smoothstep(0.24, 0.50, wash));',
-  '  col = mix(col, berry, smoothstep(0.44, 0.68, wash) * 0.90);',
-  '  col = mix(col, vec3(0.580, 0.330, 0.150), smoothstep(0.58, 0.80, wash) * 0.50 * smoothstep(0.60, 0.30, hue));',
+  '  vec3 base  = vec3(0.075, 0.165, 0.145);',
+  '  vec3 pine  = vec3(0.165, 0.415, 0.355);',
+  '  vec3 teal  = vec3(0.265, 0.615, 0.535);',
+  '  vec3 coral = vec3(0.895, 0.485, 0.335);',
+  '  vec3 amber = vec3(0.955, 0.685, 0.455);',
+  '  vec3 blush = vec3(0.985, 0.865, 0.735);',
+  '  vec3 pearl = vec3(0.996, 0.968, 0.925);',
+  '  vec3 col = mix(base, pine, smoothstep(0.22, 0.48, wash));',
+  '  col = mix(col, teal, smoothstep(0.44, 0.70, wash) * 0.86);',
+  '  col = mix(col, coral, smoothstep(0.58, 0.82, wash) * 0.58 * smoothstep(0.30, 0.72, hue));',
   '  float p1 = smoothstep(0.10, 0.42, ink);',
   '  float p2 = smoothstep(0.34, 0.64, ink);',
   '  float p3 = smoothstep(0.56, 0.84, ink);',
-  '  col = mix(col, mix(mag, rose, smoothstep(0.35, 0.70, hue)), p1 * 0.82);',
-  '  col = mix(col, blush, p2 * 0.72);',
-  '  col = mix(col, cream, p3 * 0.66);',
+  '  col = mix(col, mix(coral, amber, smoothstep(0.35, 0.70, hue)), p1 * 0.82);',
+  '  col = mix(col, blush, p2 * 0.74);',
+  '  col = mix(col, pearl, p3 * 0.68);',
   '  return col;',
   '}',
   'vec3 coolDark(float ink, float wash, float hue) {',
@@ -23387,18 +23402,26 @@ function renderReportCard() {
   );
   card.appendChild(summary);
   const daily = Array.isArray(r.daily) ? r.daily : [];
-  if (daily.length) {
-    const series = wsNode('div', 'rpt-series'); series.setAttribute('role', 'img'); series.setAttribute('aria-label', 'Daily activity for the last ' + days + ' days');
-    const max = Math.max.apply(null, daily.map(function (d) { return (Number(d.user_messages) || 0) + (Number(d.assistant_messages) || 0) + (Number(d.review_attempts) || 0); }).concat([1]));
-    daily.forEach(function (d, idx) {
-      const total = (Number(d.user_messages) || 0) + (Number(d.assistant_messages) || 0) + (Number(d.review_attempts) || 0);
-      const bar = wsNode('span', 'rpt-bar' + (idx === daily.length - 1 ? ' is-last' : ''));
-      bar.style.height = total > 0 ? Math.max(4, Math.round(60 * total / max)) + 'px' : '2px';
-      bar.title = (d.date || '') + ': ' + (Number(d.user_messages) || 0) + ' from you, ' + (Number(d.assistant_messages) || 0) + ' replies, ' + (Number(d.review_attempts) || 0) + ' review answers';
-      series.appendChild(bar);
-    });
-    card.appendChild(series);
+  const barPoints = daily.length ? daily : Array.from({ length: Math.min(days, 14) }, function (_, i) {
+    return { date: '', user_messages: 0, assistant_messages: 0, review_attempts: 0, _empty: true, _idx: i };
+  });
+  const seriesWrap = wsNode('div', 'zs-rhythm-wrap');
+  const series = wsNode('div', 'rpt-series zs-rhythm-bars');
+  series.setAttribute('role', 'img');
+  series.setAttribute('aria-label', daily.length ? ('Daily activity for the last ' + days + ' days') : 'No activity logged yet in this window');
+  const max = Math.max.apply(null, barPoints.map(function (d) { return (Number(d.user_messages) || 0) + (Number(d.assistant_messages) || 0) + (Number(d.review_attempts) || 0); }).concat([1]));
+  barPoints.forEach(function (d, idx) {
+    const total = (Number(d.user_messages) || 0) + (Number(d.assistant_messages) || 0) + (Number(d.review_attempts) || 0);
+    const bar = wsNode('span', 'rpt-bar' + (idx === barPoints.length - 1 ? ' is-last' : '') + (total === 0 ? ' is-empty' : ''));
+    bar.style.height = total > 0 ? Math.max(8, Math.round(64 * total / max)) + 'px' : '10px';
+    bar.title = d._empty ? 'No activity yet' : ((d.date || '') + ': ' + (Number(d.user_messages) || 0) + ' from you, ' + (Number(d.assistant_messages) || 0) + ' replies, ' + (Number(d.review_attempts) || 0) + ' review answers');
+    series.appendChild(bar);
+  });
+  seriesWrap.appendChild(series);
+  if (!daily.length) {
+    seriesWrap.appendChild(wsNode('p', 'zs-rhythm-caption', 'Your daily rhythm bars appear here after your first chat or review.'));
   }
+  card.appendChild(seriesWrap);
   const notes = Array.isArray(r.notes) ? r.notes : [];
   if (notes.length) {
     const ul = wsNode('ul', 'rpt-notes');
@@ -28824,9 +28847,9 @@ if (initHistoryHash) {
     if (b.dataset && b.dataset.pageLink) all[b.dataset.pageLink] = b;
   });
   var sections = [
-    { id: 'study', label: 'Study', pages: ['tutor', 'today', 'explore', 'review', 'library', 'notes', 'audiobooks', 'diagrams', 'numbers', 'practice', 'plan', 'sources', 'vocabulary', 'progress', 'jobs'] },
-    { id: 'tools', label: 'Tools and coaches', pages: ['fileshare', 'writing', 'speaking'] },
-    { id: 'account', label: 'Account and help', pages: ['profile', 'account', 'settings', 'help', 'shortcuts'] }
+    { id: 'core', label: 'Core learning', pages: ['tutor', 'today', 'explore', 'review', 'library', 'sources', 'practice', 'plan', 'progress'] },
+    { id: 'studios', label: 'Studios & coaches', pages: ['notes', 'audiobooks', 'diagrams', 'numbers', 'vocabulary', 'writing', 'speaking'] },
+    { id: 'account', label: 'Utilities & account', pages: ['fileshare', 'jobs', 'profile', 'account', 'settings', 'help', 'shortcuts'] }
   ];
   var toolArt = window.ZIVO_TOOL_ART || {};
   var hints = {

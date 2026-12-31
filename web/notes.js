@@ -1006,7 +1006,7 @@
       modes.appendChild(b);
     });
     modeGroup.appendChild(modes);
-    panel.appendChild(modeGroup);
+    // Keep modeGroup/styleGroup/paperGroup inside discBody instead of appending directly.
 
     // Handwriting style
     var styleGroup = elm('div', 'ns-group');
@@ -1030,7 +1030,7 @@
       sgrid.appendChild(b);
     });
     styleGroup.appendChild(sgrid);
-    panel.appendChild(styleGroup);
+
 
     // Paper layout
     var paperGroup = elm('div', 'ns-group');
@@ -1052,7 +1052,26 @@
       pgrid.appendChild(b);
     });
     paperGroup.appendChild(pgrid);
-    panel.appendChild(paperGroup);
+
+    // Collapsible secondary customization keeps Source -> Generate front and center.
+    var disc = document.createElement('details');
+    disc.className = 'zs-disclosure';
+    if (state.customizeOpen) disc.open = true;
+    disc.addEventListener('toggle', function () { state.customizeOpen = !!disc.open; });
+    var discSum = document.createElement('summary');
+    discSum.appendChild(elm('span', '', 'Customize'));
+    var curModeLabel = (MODES.filter(function (m) { return m[0] === state.options.mode; })[0] || ['', 'Detailed'])[1];
+    var curStyleLabel = (STYLES.filter(function (s) { return s[0] === state.options.style; })[0] || ['', 'Classic'])[1];
+    var curPaperLabel = (PAPERS.filter(function (p) { return p[0] === state.options.paper; })[0] || ['', 'Ruled'])[1];
+    discSum.appendChild(elm('span', 'zs-disc-meta', curModeLabel + ' · ' + curStyleLabel + ' · ' + curPaperLabel));
+    disc.appendChild(discSum);
+    var discBody = elm('div', 'zs-disclosure-body');
+    discBody.appendChild(modeGroup);
+    discBody.appendChild(styleGroup);
+    discBody.appendChild(paperGroup);
+    disc.appendChild(discBody);
+    panel.appendChild(disc);
+
 
     // Generate row
     var genRow = elm('div', 'ns-gen-row');
@@ -1146,6 +1165,17 @@
       var lines = elm('div', 'ns-empty-lines');
       for (var i = 0; i < 4; i++) lines.appendChild(elm('i', ''));
       empty.appendChild(lines);
+      var sampleBtn = elm('button', 'zs-sample-btn', 'Try a sample');
+      sampleBtn.type = 'button';
+      sampleBtn.addEventListener('click', function () {
+        state.draftSource.tab = 'text';
+        state.draftSource.text = 'Photosynthesis converts light energy into chemical energy inside chloroplasts. Light-dependent reactions split water to release oxygen and produce ATP and NADPH. The Calvin cycle then uses that energy to fix carbon dioxide into glucose.';
+        state.draftSource.focus = 'Key stages, inputs and outputs';
+        state.status = 'Sample passage loaded. Press Generate notes to try it.';
+        state.statusErr = false;
+        renderPage();
+      });
+      empty.appendChild(sampleBtn);
       stage.appendChild(empty);
     }
     card.appendChild(stage);

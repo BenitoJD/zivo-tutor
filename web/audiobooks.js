@@ -616,7 +616,6 @@
     voiceField.appendChild(voiceSel);
     voiceRow.appendChild(voiceField);
     modeGroup.appendChild(voiceRow);
-    panel.appendChild(modeGroup);
 
     var cleanupGroup = elm('div', 'ab-group');
     var cgHead = elm('div', 'ab-group-head');
@@ -646,7 +645,23 @@
     } else if (d.cleanup === 'ai') {
       cleanupGroup.appendChild(elm('p', 'ab-hint', 'Runs one quick Pi editing pass per chapter. If it is unavailable, standard cleaning is used automatically.'));
     }
-    panel.appendChild(cleanupGroup);
+
+    var disc = document.createElement('details');
+    disc.className = 'zs-disclosure';
+    if (state.customizeOpen) disc.open = true;
+    disc.addEventListener('toggle', function () { state.customizeOpen = !!disc.open; });
+    var discSum = document.createElement('summary');
+    discSum.appendChild(elm('span', '', 'Customize'));
+    var packMeta = currentPack();
+    var voiceLabel = '';
+    (packMeta.voices || []).forEach(function (v) { if (v.id === d.voice) voiceLabel = v.label || v.id; });
+    discSum.appendChild(elm('span', 'zs-disc-meta', modeLabel(d.mode) + ' · ' + (packMeta.label || d.language || 'English') + (voiceLabel ? ' · ' + voiceLabel : '')));
+    disc.appendChild(discSum);
+    var discBody = elm('div', 'zs-disclosure-body');
+    discBody.appendChild(modeGroup);
+    discBody.appendChild(cleanupGroup);
+    disc.appendChild(discBody);
+    panel.appendChild(disc);
 
     var est = elm('p', 'ab-estimate', '');
     est.id = 'abEstimate';
@@ -799,6 +814,16 @@
       empty.appendChild(artFrame);
       empty.appendChild(elm('b', '', 'No audiobooks yet'));
       empty.appendChild(elm('p', '', 'Upload a PDF or Word file, paste any text or pick a source, then press Create audiobook. Your chapters appear here as they are narrated.'));
+      var sampleBtn = elm('button', 'zs-sample-btn', 'Try a sample passage');
+      sampleBtn.type = 'button';
+      sampleBtn.addEventListener('click', function () {
+        state.draft.tab = 'text';
+        state.draft.title = 'Why Active Recall Works';
+        state.draft.text = 'Re-reading feels fluent, yet fluency tricks the brain into confusing familiarity with mastery. Active recall forces retrieval from memory, strengthening neural pathways far better than passive review. Pairing short recall checks with spaced intervals builds durable long-term understanding in a fraction of the study time.';
+        state.createError = '';
+        renderPage();
+      });
+      empty.appendChild(sampleBtn);
       list.appendChild(empty);
       return;
     }

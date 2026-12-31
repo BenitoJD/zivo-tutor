@@ -886,6 +886,18 @@
     var chips = elm('div', 'dg-empty-chips');
     (cartoonPick ? ['Friendly characters', 'Short labels', 'Light and dark themes'] : ['Interactive diagrams', 'Cartoon explainers', 'Light and dark themes']).forEach(function (t) { chips.appendChild(elm('span', 'dg-chip', t)); });
     empty.appendChild(chips);
+    var sampleBtn = elm('button', 'zs-sample-btn', 'Try a sample prompt');
+    sampleBtn.type = 'button';
+    sampleBtn.addEventListener('click', function () {
+      state.draft.tab = 'prompt';
+      state.draft.prompt = cartoonPick
+        ? 'How a seed sprouts into a sunflower, with friendly labels for sunlight, water and roots'
+        : 'How HTTPS keeps a login secure from browser to server';
+      renderPage();
+      var ta = document.getElementById('dgPromptInput');
+      if (ta) try { ta.focus(); } catch (e) {}
+    });
+    empty.appendChild(sampleBtn);
     return empty;
   }
 
