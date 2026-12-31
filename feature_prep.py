@@ -35,6 +35,7 @@ PRIORITY = 30
 
 _SESSION_RE = re.compile(r"^/api/prep/sessions/([0-9a-fA-F-]{32,36})/(current|next|answer|end|continue)$")
 _EXAM_RE = re.compile(r"^/api/prep/exams/([a-z0-9][a-z0-9-]{0,80})$")
+_EXAM_ANALYSIS_RE = re.compile(r"^/api/prep/exams/([a-z0-9][a-z0-9-]{0,80})/analysis$")
 _ITEM_REPORT_RE = re.compile(r"^/api/prep/items/([0-9]{1,18})/report$")
 
 
@@ -119,8 +120,20 @@ def handle_get(handler: Any, path: str) -> bool:
                 params[key] = val
         _handle_errors(handler, lambda: prep_service.current_affairs_overview(params))
         return True
+    if path in ("/api/prep/previous-year", "/api/prep/previous-year/"):
+        params = {}
+        for key in ("exam_slug", "exam", "year", "paper_slug"):
+            val = _first(q, key, "")
+            if val:
+                params[key] = val
+        _handle_errors(handler, lambda: prep_service.previous_year_overview(params))
+        return True
     if path == "/api/prep/health":
         _handle_errors(handler, prep_service.health)
+        return True
+    m = _EXAM_ANALYSIS_RE.fullmatch(path)
+    if m:
+        _handle_errors(handler, lambda: prep_service.exam_analysis_view(m.group(1)))
         return True
     m = _EXAM_RE.fullmatch(path)
     if m:

@@ -1,0 +1,265 @@
+#!/usr/bin/env python3
+"""Completeness rules for standalone exam questions and explanations.
+
+A learner sees only the question stem and its options. A question therefore has
+to carry every fact, statement, list, scenario, passage, table, quantity and
+unit it needs. It must never point at material the learner cannot see, such as
+the source chunk, a textbook, a passage, a reference book or an extract.
+
+This module is pure and shared by the MCQ writer, the catalog supply and repair
+pipelines, the previous-year paper parser and the tutor quiz parsers.
+"""
+from __future__ import annotations
+
+import re
+from typing import Any, Optional
+
+STANDALONE_RULE = (
+    "SELF-CONTAINED QUESTIONS (highest priority): the learner sees only the question stem and "
+    "options, never the source chunk. Every question must be complete and answerable exactly as "
+    "written. Never refer to the source, the passage, the text, the book, the reference book, "
+    "the article, the document, the notes, the extract, the excerpt, the chapter or any other "
+    "material the learner cannot see. Do not write phrases such as according to the source, as "
+    "stated in the passage, the source says, the source-recommended, in the source, the passage "
+    "states or the extract mentions. Name the subject explicitly. For statement, assertion, "
+    "match, sequence, case, data and numerical formats, include every statement, list, scenario, "
+    "passage, table, quantity and unit inside the question stem itself. A direct factual or "
+    "conceptual question must state its subject completely so an exam candidate can answer it "
+    "without any external text. For data questions embed the table or data summary in the stem "
+    "instead of pointing at a table above or below. For case questions embed the scenario or "
+    "passage in the stem instead of pointing at a passage above or below. Never reveal the "
+    "correct option or the tested answer in the stem; include only the context needed to make "
+    "the question complete and unambiguous. Explanations must state the supporting fact directly "
+    "and must never say the source says, the passage states or this option is supported by the "
+    "source."
+)
+
+EXPLANATION_RULE = (
+    "Every explanation must state the supporting fact directly and teach the idea. Never mention "
+    "the source, the passage, the text, the book, the article, the document, the material or an "
+    "extract, and never write phrases such as the source states, as stated in the passage or "
+    "supported by the source passage."
+)
+
+_GUARD = (
+    r"(?!\s*(?:[- ]\s*)?(?:code|files?|maps?|control|level|specific|nodes?|vertices|vertex|"
+    r"address|port|host|region|table|tables|schema|database|db|repo|repository|tree|program|"
+    r"script|module|package|directory|folder|lists?|graphs?|stream|signal|type|format|range|"
+    r"line|column|row|key|value|object|entity|class|method|function|variable|config|"
+    r"configuration|service|system|language|implementation|distribution|build|artifact|"
+    r"artifacts|bundle|image|layer|engine|generator|compiler|editor|viewer|reader|data|"
+    r"input|output)\b)"
+)
+
+_NOUN = (
+    r"(?:sources?|passages?|texts?|books?|reference\s+books?|reference\s+texts?|"
+    r"reference\s+material|textbooks?|chapters?|extracts?|excerpts?|articles?|documents?|"
+    r"study\s+material|source\s+material|source\s+texts?|source\s+books?|reading\s+passages?|"
+    r"readings?|notes?)"
+)
+_VERB = (
+    r"(?:says?|said|states?|stated|mentions?|mentioned|notes?|noted|describes?|described|"
+    r"explains?|explained|defines?|defined|lists?|listed|identifies?|identified|gives?|gave|"
+    r"provides?|provided|reports?|reported|argues?|argued|claims?|claimed|shows?|showed|"
+    r"indicates?|indicated|calls?|called|names?|named|quotes?|quoted|recommends?|recommended|"
+    r"suggests?|suggested|discusses?|discussed|presents?|presented|instructs?|instructed|"
+    r"advises?|advised|warns?|warned|tells?|told|reveals?|revealed|contains?|contained|"
+    r"has|had|uses?|used|expects?|expected|asks?|asked)"
+)
+
+_PATTERNS = (
+    ("source_reference", re.compile(
+        r"\b(?:according\s+to|as\s+(?:stated|mentioned|noted|described|reported|shown|given|"
+        r"quoted|per)|as\s+per|per|based\s+on)\s+"
+        r"(?:(?:the|this|that|the\s+above|the\s+below|the\s+given|the\s+provided|the\s+following)\s+)?"
+        + _NOUN + _GUARD, re.I)),
+    ("source_reference", re.compile(
+        r"\b(?:in|from|under|within|inside|of|into)\s+"
+        r"(?:(?:the|this|that|the\s+above|the\s+below|the\s+given|the\s+provided|the\s+following)\s+)?"
+        + _NOUN + _GUARD + r"(?!\s+of\s+(?:time|a\s+bill|the\s+bill|legislation|a\s+law|the\s+law|the\s+day))",
+        re.I)),
+    ("source_reference", re.compile(
+        r"\b(?:(?:the|this|that|given|provided|supplied|above|below|following)\s+)"
+        + _NOUN + r"\s+" + _VERB + r"\b", re.I)),
+    ("source_reference", re.compile(
+        r"\b(?:(?:the|this|that|given|provided|above|below)\s+)?" + _NOUN + r"(?:'s|\u2019s)\b",
+        re.I)),
+    ("source_reference", re.compile(
+        r"\b(?:the|this|that)\s+(?:passage|book|textbook|reference\s+book|source\s+book|"
+        r"reading\s+passage|extract|excerpt|chapter)\b(?!\s+of\s+(?:time|a\s+bill|the\s+bill|"
+        r"legislation|a\s+law|the\s+law|the\s+day))", re.I)),
+    ("source_reference", re.compile(
+        r"\b(?:source|passage|reading)\s*[- ]\s*(?:based|grounded|supported|recommended|"
+        r"mentioned|stated|given|described|provided|supplied|derived)\b", re.I)),
+    ("source_reference", re.compile(
+        r"\bsource\s+(?:passage|text|material|book|extract|excerpt|document|article)\b", re.I)),
+    ("source_reference", re.compile(
+        r"\b(?:above|below|preceding)\s+(?:passage|text|book|extract|excerpt|chapter|"
+        r"article|document|source|reading|lines?|paragraphs?)\b", re.I)),
+    ("missing_context", re.compile(
+        r"\bfollowing\s+(?:passage|text|book|extract|excerpt|chapter|"
+        r"article|document|source|reading|lines?|paragraphs?)\b", re.I)),
+    ("source_reference", re.compile(
+        r"\b(?:passage|text|book|extract|excerpt|chapter|article|document|source|reading)\s+"
+        r"(?:given\s+)?(?:above|below)\b", re.I)),
+    ("source_reference", re.compile(
+        r"\b(?:read|refer\s+to|see|look\s+at|consult|check|study)\s+(?:the\s+)?"
+        r"(?:passage|text|book|source|reference|chapter|extract|excerpt|document|article|"
+        r"material|notes?|lines?|paragraphs?)\b", re.I)),
+    ("source_reference", re.compile(
+        r"\b(?:as\s+)?(?:mentioned|stated|described|shown|discussed|explained|noted|"
+        r"reported|listed|defined)\s+(?:above|below|earlier|previously)\b", re.I)),
+    ("source_reference", re.compile(
+        r"\bsupported\s+by\s+(?:the\s+)?(?:source|passage|text|book|article|document|material|"
+        r"extract|excerpt)\b", re.I)),
+    ("missing_context", re.compile(
+        r"\bthe\s+following\s+(?:passage|text|extract|excerpt|article|lines?|paragraph)\b", re.I)),
+    ("missing_context", re.compile(
+        r"\b(?:the|this|that|given|provided|shown|following)\s+(?:table|chart|figure|diagram|"
+        r"graph|image|picture|illustration|map)\b(?!\s+of\b)", re.I)),
+    ("missing_context", re.compile(
+        r"\b(?:table|chart|figure|diagram|graph|image|picture|illustration|data)\s+"
+        r"(?:given\s+|shown\s+|provided\s+)?(?:above|below)\b", re.I)),
+    ("missing_context", re.compile(
+        r"\b(?:see|refer\s+to|look\s+at|use)\s+the\s+(?:table|chart|figure|diagram|graph|"
+        r"image|picture|illustration|map|data)\b", re.I)),
+)
+
+_DANGLING_RE = re.compile(
+    r"(?:consider\s+the\s+following(?:\s+statements?)?|read\s+the\s+following(?:\s+passage)?|"
+    r"study\s+the\s+following|the\s+following\s+(?:passage|table|data|statements?)|"
+    r"which\s+of\s+the\s+following\s+statements?)\s*[:\-]?\s*$",
+    re.I,
+)
+_NUMBERED_STATEMENT_RE = re.compile(
+    r"(?:^|\s)(?:\(\s*[1-4]\s*\)|[1-4][\.\)]|(?:I|II|III|IV)\.)\s+\S"
+)
+
+_ATTR_LEAD_RE = re.compile(
+    r"^\s*(?:(?:the|this|that)\s+)?(?:source|passage|text|article|report|document|extract|"
+    r"excerpt|chapter)\s+(?:states?|says?|mentions?|notes?|describes?|explains?|reports?|"
+    r"adds?|claims?)\s+(?:that\s+)?",
+    re.I,
+)
+_ATTR_ACCORDING_RE = re.compile(
+    r"^\s*according\s+to\s+(?:the\s+)?(?:source|passage|text|article|report|document|extract|"
+    r"excerpt|chapter|book|reference)\s*,?\s*",
+    re.I,
+)
+_ATTR_TAIL_RE = re.compile(
+    r",?\s+(?:as\s+)?(?:stated|mentioned|noted|described|reported|given|shown)\s+in\s+"
+    r"(?:the\s+)?(?:source|passage|text|article|report|document|extract|excerpt|chapter|book)\b",
+    re.I,
+)
+_ATTR_PHRASE_RE = re.compile(
+    r"\b(?:supported\s+by|stated\s+in|mentioned\s+in|given\s+in|described\s+in|"
+    r"does\s+not\s+match\s+the\s+fact\s+stated\s+in)\s+(?:the\s+)?(?:source(?:\s+passage)?|"
+    r"passage|text|book|article|document|extract|excerpt|material)\b",
+    re.I,
+)
+
+
+def _has_numbered_statements(text: str) -> bool:
+    return len(_NUMBERED_STATEMENT_RE.findall(text or "")) >= 2
+
+
+def _has_embedded_passage(text: str, start: int) -> bool:
+    suffix = str(text or "")[max(0, int(start)):]
+    suffix = suffix.lstrip(" :;-,.")
+    if len(suffix) < 180:
+        return False
+    words = re.findall(r"[A-Za-z0-9']+", suffix)
+    sentences = re.findall(r"[.!?](?:\s|$)", suffix)
+    return len(words) >= 25 and len(sentences) >= 2
+
+
+def _has_embedded_data(text: str) -> bool:
+    raw = str(text or "")
+    numbers = re.findall(r"\d+(?:[.,]\d+)*", raw)
+    return len(numbers) >= 4 and len(raw) >= 80
+
+
+def standalone_issue(text: Any, *, role: str = "stem",
+                     format_id: Any = "single_best") -> Optional[str]:
+    """Return a short reason code when text depends on unseen material, else None."""
+    raw = re.sub(r"\s+", " ", str(text if text is not None else "")).strip()
+    if not raw:
+        return "empty"
+    for code, pattern in _PATTERNS:
+        for match in pattern.finditer(raw):
+            if code == "missing_context":
+                if re.match(r"(?:the\s+)?following\s+(?:passage|text|extract|excerpt|article|lines?|paragraph)",
+                            match.group(0), re.I):
+                    if role == "stem" and _has_embedded_passage(raw, match.end()):
+                        continue
+                if re.search(r"(?:table|chart|figure|diagram|graph|image|picture|illustration|data)",
+                             match.group(0), re.I):
+                    if role == "stem" and _has_embedded_data(raw):
+                        continue
+                return code
+            return code
+    if role != "stem":
+        return None
+    if re.search(r"\b(?:statements?|claims?|assertions?)\s+(?:given|listed|provided|shown|above|below)\b",
+                 raw, re.I) and not _has_numbered_statements(raw):
+        return "missing_statements"
+    fmt = str(format_id or "single_best").strip().lower()
+    if fmt == "statement_based":
+        if re.search(r"\bstatements?\b", raw, re.I) and not _has_numbered_statements(raw):
+            if re.search(r"\b(?:which|how\s+many)\b.*\bstatements?\b|\bstatements?\b.*\b(?:correct|true|false)\b", raw, re.I):
+                return "missing_statements"
+    if fmt in ("numerical_calculation", "data_interpretation"):
+        if not re.search(r"\d", raw):
+            return "missing_data"
+    if fmt == "case_passage":
+        if len(re.findall(r"[A-Za-z0-9']+", raw)) < 20:
+            return "missing_scenario"
+    if _DANGLING_RE.search(raw):
+        return "dangling_stem"
+    return None
+
+
+def is_standalone(text: Any, *, role: str = "stem", format_id: Any = "single_best") -> bool:
+    return standalone_issue(text, role=role, format_id=format_id) is None
+
+
+def explanation_issue(explanation: Any, *, format_id: Any = "single_best") -> Optional[str]:
+    return standalone_issue(explanation, role="explanation", format_id=format_id)
+
+
+def _sentence_case(text: str) -> str:
+    s = str(text or "").lstrip()
+    if not s:
+        return s
+    if s[0].islower():
+        return s[0].upper() + s[1:]
+    return s
+
+
+_LEGACY_NOTE_REPLACEMENTS = (
+    ("Correct - this option is supported by the source passage.",
+     "Correct - this option is accurate."),
+    ("Incorrect - this option does not match the fact stated in the source.",
+     "Incorrect - this option does not match the established fact."),
+    ("this option is supported by the source passage", "this option is accurate"),
+    ("does not match the fact stated in the source", "does not match the established fact"),
+)
+
+
+def strip_source_attribution(text: Any) -> str:
+    """Remove provenance phrasing from an explanation sentence without changing its fact."""
+    raw = re.sub(r"\s+", " ", str(text if text is not None else "")).strip()
+    if not raw:
+        return ""
+    for old, new in _LEGACY_NOTE_REPLACEMENTS:
+        raw = raw.replace(old, new)
+    previous = None
+    while previous != raw:
+        previous = raw
+        raw = _ATTR_LEAD_RE.sub("", raw)
+        raw = _ATTR_ACCORDING_RE.sub("", raw)
+        raw = _ATTR_TAIL_RE.sub("", raw)
+        raw = _ATTR_PHRASE_RE.sub("", raw)
+        raw = re.sub(r"\s+([,.;:!?])", r"\1", raw)
+        raw = re.sub(r"\s{2,}", " ", raw).strip(" ,;:-")
+    return _sentence_case(raw)

@@ -126,9 +126,11 @@ def _reconcile_stale_tasks(conn: Any) -> int:
     is terminal (or missing) and whose task row has not moved for a grace period.
     """
     import catalog_news
+    import catalog_papers
     import catalog_supply
 
-    kinds = [NODE_REPORT_TRIAGE_KIND, catalog_supply.REFILL_KIND, catalog_news.KIND_REFRESH]
+    kinds = [NODE_REPORT_TRIAGE_KIND, catalog_supply.REFILL_KIND, catalog_news.KIND_REFRESH,
+             catalog_papers.KIND_REFRESH]
     rows = conn.execute(
         "SELECT id, kind, attempts, max_attempts, last_error FROM catalog.agent_tasks "
         "WHERE kind = ANY(%s::text[]) AND status IN ('submitted', 'running') "
@@ -193,17 +195,20 @@ def ops_tick() -> Dict[str, Any]:
     from eta.models import JobPriority, JobWorkload
 
     import catalog_news
+    import catalog_papers
     import catalog_supply
 
     supply_on = catalog_supply.supply_enabled()
     news_on = catalog_news.enabled()
+    papers_on = catalog_papers.enabled()
     kinds = [NODE_REPORT_TRIAGE_KIND] + ([catalog_supply.REFILL_KIND] if supply_on else []) + (
         [catalog_news.KIND_REFRESH] if news_on else []
-    )
+    ) + ([catalog_papers.KIND_REFRESH] if papers_on else [])
     summary = {
         "events": 0, "submitted": 0, "tasks_failed": 0, "queued": 0,
         "reconciled": 0, "refill_enqueued": 0, "refill_paused": "",
         "news_enqueued": 0, "news_paused": "",
+        "papers_enqueued": 0, "papers_paused": "",
     }
     with history_db._raw_connect("public") as conn:
         with conn.transaction():
@@ -227,6 +232,14 @@ def ops_tick() -> Dict[str, Any]:
             except Exception as exc:
                 summary["news_paused"] = "planner_error"
                 print("[catalog] news planner failed: %r" % (exc,), flush=True)
+            try:
+                papers_plan = catalog_papers.plan_paper_refresh(conn)
+                summary["papers_enqueued"] = int(papers_plan.get("created") or 0)
+                if papers_plan.get("error"):
+                    summary["papers_paused"] = "planner_error"
+            except Exception as exc:
+                summary["papers_paused"] = "planner_error"
+                print("[catalog] papers planner failed: %r" % (exc,), flush=True)
             due = conn.execute(
                 "SELECT id, kind, target, priority FROM catalog.agent_tasks "
                 "WHERE kind = ANY(%s::text[]) AND status = 'queued' AND available_at <= now() "
@@ -260,6 +273,15 @@ def ops_tick() -> Dict[str, Any]:
             job_priority = JobPriority.HIGH if priority >= 70 else JobPriority.MEDIUM
         elif kind == catalog_news.KIND_REFRESH:
             node_name = catalog_news.NODE_NEWS_REFRESH
+            payload = {"task_id": task_id}
+            max_attempts = 1
+            try:
+                priority = int(task.get("priority") or 0)
+            except (TypeError, ValueError):
+                priority = 0
+            job_priority = JobPriority.HIGH if priority >= 70 else JobPriority.MEDIUM
+        elif kind == catalog_papers.KIND_REFRESH:
+            node_name = catalog_papers.NODE_PAPERS_REFRESH
             payload = {"task_id": task_id}
             max_attempts = 1
             try:
@@ -516,6 +538,12 @@ def catalog_health() -> Dict[str, Any]:
                 import catalog_repair
 
                 out["repair"] = catalog_repair.repair_health(conn)
+            except Exception:
+                pass
+            try:
+                import catalog_papers
+
+                out["previous_year"] = catalog_papers.previous_year_health(conn)
             except Exception:
                 pass
             out["reports"] = {r["status"]: int(r["c"] or 0) for r in reports}

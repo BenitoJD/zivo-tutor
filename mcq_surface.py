@@ -473,10 +473,41 @@ def render_landing(*, app_base: str, site_base: str, start_url: str | None = Non
     return template
 
 
-def render_app(*, app_base: str, site_base: str, current_affairs: bool = False) -> str:
+def render_app(*, app_base: str, site_base: str, current_affairs: bool = False,
+               previous_year: bool = False) -> str:
     """Render the standalone practice desk shell (mounts prep.js / prep.css)."""
     template = (WEB_DIR / "app.html").read_text(encoding="utf-8")
     rendered = template.replace("{{APP_BASE}}", app_base).replace("{{SITE_BASE}}", site_base)
+    if previous_year:
+        rendered = rendered.replace(
+            'data-surface="mcq"', 'data-surface="mcq" data-mcq-view="previous-year"', 1
+        )
+        rendered = rendered.replace(
+            "<title>Practice | Zivo MCQ</title>", "<title>Previous year papers | Zivo MCQ</title>", 1
+        )
+        rendered = rendered.replace(
+            '<a href="/mcq/" class="is-current" aria-current="page">Practice</a>',
+            '<a href="/mcq/">Practice</a>',
+        )
+        rendered = rendered.replace(
+            '<a href="/mcq/previous-year/">Previous year papers</a>',
+            '<a href="/mcq/previous-year/" class="is-current" aria-current="page">Previous year papers</a>',
+        )
+        fallback = (
+            '<div class="prep-home prep-papers-view" id="prepPreviousYear">'
+            '<div class="prep-affairs-head"><p class="prep-mast-eyebrow">Previous year papers</p>'
+            '<h1 class="page-title prep-title">Previous year question papers, <em>sorted by exam.</em></h1>'
+            '<p class="prep-lede">Real question papers collected from the open web, with answer keys matched '
+            'question by question. Practise one exam, one year or one full paper.</p>'
+            '<button class="prep-btn is-primary" type="button" id="prepPreviousYearStart">'
+            'Start previous year practice <span class="prep-btn-arrow">→</span></button></div></div>'
+        )
+        rendered = re.sub(
+            r'<section id="pagePrepare"([^>]*)></section>',
+            lambda m: '<section id="pagePrepare"%s>%s</section>' % (m.group(1), fallback),
+            rendered,
+            count=1,
+        )
     if current_affairs:
         rendered = rendered.replace(
             'data-surface="mcq"', 'data-surface="mcq" data-mcq-view="current-affairs"', 1

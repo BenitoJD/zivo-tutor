@@ -175,6 +175,12 @@ def ensure_catalog(*, force: bool = False, database_url: Optional[str] = None) -
                             continue
                 except Exception:
                     pass
+                try:
+                    import exam_directory
+
+                    exam_directory.sync_static_exams(conn, force=True)
+                except Exception as exc:
+                    print("[catalog] exam directory sync failed: %r" % (exc,), flush=True)
         _READY.add(key)
 
 

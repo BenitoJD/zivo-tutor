@@ -494,3 +494,194 @@ def render_current_affairs_page(*, app_base: str, site_base: str,
         head_html, blog_site._site_header("../../", active="mcq"), main, blog_site._site_footer("../../")
     )
     return _bases(page, app_base, site_base)
+
+
+def render_previous_year_page(*, app_base: str, site_base: str,
+                              params: Optional[Dict[str, Any]] = None) -> str:
+    """Public previous-year question papers shelf grouped by exam and year."""
+    import prep_service
+
+    raw = dict(params) if isinstance(params, dict) else {}
+    clean_params = {}
+    for key in ("exam_slug", "exam", "year"):
+        val = str(raw.get(key) or "").strip()
+        if val:
+            clean_params[key] = val
+    try:
+        data = prep_service.previous_year_overview(clean_params or None)
+    except Exception:
+        data = {"ok": True, "totals": {"exams": 0, "papers": 0, "questions": 0, "years": 0},
+                "exams": [], "papers": [], "items": [], "filters": {}}
+    exams = data.get("exams") if isinstance(data.get("exams"), list) else []
+    items = data.get("items") if isinstance(data.get("items"), list) else []
+    totals = data.get("totals") if isinstance(data.get("totals"), dict) else {}
+    active_exam = str(clean_params.get("exam_slug") or clean_params.get("exam") or "")
+    active_year = str(clean_params.get("year") or "")
+    filter_links = ['<a class="blog-chip" href="./"%s>All exams</a>'
+                    % (' style="font-weight:700"' if not active_exam and not active_year else "")]
+    for exam in exams[:12]:
+        slug = str(exam.get("slug") or "")
+        filter_links.append(
+            '<a class="blog-chip" href="?exam_slug=%s"%s>%s (%d)</a>'
+            % (blog_site.esc(slug), ' style="font-weight:700"' if active_exam == slug else "",
+               blog_site.esc(exam.get("title") or slug), int(exam.get("question_count") or 0))
+        )
+    filters_html = (
+        '<section class="mcq-next" aria-label="Previous year paper filters"><div class="wrap">'
+        '<p class="mcq-next-line">Browse papers: %s</p></div></section>'
+        % " ".join(filter_links)
+    )
+    sections: List[str] = []
+    for exam in exams[:24]:
+        cards: List[str] = []
+        for item in [it for it in items if str(it.get("exam_slug") or "") == str(exam.get("slug") or "")][:18]:
+            slug = str(item.get("slug") or "")
+            if not slug:
+                continue
+            href = "../%s/" % slug
+            cards.append(
+                '        <article class="blog-card">'
+                '<a class="blog-card-link" href="%s">'
+                '<span class="blog-card-cover"><img src="../%s/cover.svg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>'
+                '<span class="blog-card-body">'
+                '<span class="blog-card-meta"><span class="blog-chip">%s</span><span>%s</span></span>'
+                '<h3>%s</h3>'
+                '<span class="blog-card-more">Read the explainer <span aria-hidden="true">-&gt;</span></span>'
+                '</span></a></article>'
+                % (
+                    blog_site.esc(href), blog_site.esc(slug),
+                    blog_site.esc(item.get("paper_title") or "Previous year paper"),
+                    blog_site.esc(item.get("year") or ""),
+                    blog_site.esc(mcq_site._plain(item.get("stem") or "")),
+                )
+            )
+        if not cards:
+            continue
+        year_links = []
+        for year_entry in (exam.get("years") or [])[:10]:
+            year_links.append(
+                '<a class="blog-chip" href="?exam_slug=%s&amp;year=%s">%s (%d questions)</a>'
+                % (blog_site.esc(exam.get("slug") or ""), blog_site.esc(year_entry.get("year") or ""),
+                   blog_site.esc(year_entry.get("year") or ""), int(year_entry.get("question_count") or 0))
+            )
+        sections.append(
+            '  <section class="blog-featured mcq-topic-section" aria-label="%s previous year papers">'
+            '<div class="wrap">'
+            '<div class="section-head"><h2>%s previous year papers</h2><p>%d papers, %d questions. %s</p></div>'
+            '<div class="blog-grid blog-grid-3">\n%s\n</div>'
+            '</div></section>'
+            % (
+                blog_site.esc(exam.get("title") or ""), blog_site.esc(exam.get("title") or ""),
+                int(exam.get("paper_count") or 0), int(exam.get("question_count") or 0),
+                " ".join(year_links),
+                "\n".join(cards),
+            )
+        )
+    if not sections:
+        sections.append(
+            '  <section class="blog-featured mcq-topic-section" aria-label="Previous year question papers">'
+            '<div class="wrap"><div class="answer blog-answer">'
+            '<p class="answer-label">Previous year question papers</p>'
+            '<p>No previous year papers match this filter yet. New papers and answer keys are collected '
+            'continuously from official exam sources across school boards, competitive exams and entrance tests.</p>'
+            '</div></div></section>'
+        )
+    canonical_path = "/mcq/previous-year/"
+    title = "Previous Year Question Papers MCQs with Answers | Zivo"
+    description = (
+        "Previous year question papers for school boards, competitive exams and entrance tests, "
+        "with answer keys, correct answers and explanations."
+    )
+    jsonld = {
+        "@context": "https://schema.org",
+        "@graph": blog_site._organization_nodes() + [
+            {
+                "@type": "CollectionPage",
+                "@id": SITE + canonical_path,
+                "url": SITE + canonical_path,
+                "name": title,
+                "description": description,
+                "isPartOf": {"@id": SITE + "/mcq/#collection"},
+                "about": {"@type": "Thing", "name": "Previous year question papers"},
+                "inLanguage": "en",
+                "breadcrumb": {"@id": SITE + canonical_path + "#breadcrumb"},
+                "mainEntity": {"@id": SITE + canonical_path + "#list"},
+            },
+            {
+                "@type": "BreadcrumbList",
+                "@id": SITE + canonical_path + "#breadcrumb",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": 1, "name": "Zivo", "item": SITE + "/"},
+                    {"@type": "ListItem", "position": 2, "name": "MCQ explainers", "item": SITE + "/mcq/"},
+                    {"@type": "ListItem", "position": 3, "name": "Previous year papers", "item": SITE + canonical_path},
+                ],
+            },
+            {
+                "@type": "ItemList",
+                "@id": SITE + canonical_path + "#list",
+                "name": "Previous year question papers",
+                "numberOfItems": len(items),
+                "itemListElement": [
+                    {
+                        "@type": "ListItem",
+                        "position": idx,
+                        "url": SITE + mcq_public.question_url(str(item.get("slug") or "")),
+                        "name": mcq_site._plain(item.get("stem") or ""),
+                    }
+                    for idx, item in enumerate(items[:100], 1) if item.get("slug")
+                ],
+            },
+        ],
+    }
+    extra_meta = mcq_site._css_meta("../../") + (
+        '\n<link rel="alternate" type="text/plain" title="Zivo llms.txt" href="../../llms.txt">'
+    )
+    head_html = blog_site._head(
+        title=title,
+        description=description,
+        canonical_path=canonical_path,
+        og_type="website",
+        rss_href="../../blog/feed.xml",
+        jsonld=jsonld,
+        extra_meta=extra_meta,
+        prefix="../../",
+    )
+    cta = (
+        '<section class="blog-cta-section" aria-label="Practise previous year papers">'
+        '<div class="wrap"><div class="cta-band blog-cta-band"><div>'
+        '<p class="kicker">Practise</p>'
+        '<h2>Practise previous year papers in Zivo.</h2>'
+        '<p>Pick an exam, a year or a full paper. Every question keeps its official answer, '
+        'source paper and explanation.</p>'
+        '</div><div class="cta-actions">'
+        '<a class="btn btn-primary" href="%s/mcq/previous-year/">Open previous year papers</a>'
+        '<a class="btn btn-light" href="%s/mcq/">All MCQ practice</a>'
+        '</div></div></div></section>'
+    ) % (APP, APP)
+    main = """<main id="main">
+  <section class="page-hero blog-index-hero mcq-hero">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span>/</span><a href="../">MCQ explainers</a><span>/</span><span aria-current="page">Previous year papers</span></nav>
+      <p class="kicker">MCQ explainers <span aria-hidden="true">&middot;</span> Real exam papers</p>
+      <h1>Previous year question papers with answers</h1>
+      <div class="answer blog-answer">
+        <p class="answer-label">Collected from official papers</p>
+        <p>%d exams, %d papers and %d MCQs ready to practise across %d years.</p>
+      </div>
+    </div>
+  </section>
+
+%s
+
+%s
+
+%s
+</main>""" % (
+        int(totals.get("exams") or 0), int(totals.get("papers") or 0),
+        int(totals.get("questions") or 0), int(totals.get("years") or 0),
+        filters_html, "\n".join(sections), cta,
+    )
+    page = "%s\n<body class=\"mcq-public\">\n<a class=\"skip\" href=\"#main\">Skip to content</a>\n%s\n\n%s\n\n%s\n<script src=\"../../assets/mcq.js\" defer></script>\n</body>\n</html>\n" % (
+        head_html, blog_site._site_header("../../", active="mcq"), main, blog_site._site_footer("../../")
+    )
+    return _bases(page, app_base, site_base)

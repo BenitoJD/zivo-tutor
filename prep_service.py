@@ -45,7 +45,7 @@ VALID_REASONS = (
     "wrong_answer", "multiple_correct", "explanation_wrong", "unclear",
     "outdated", "duplicate", "off_topic", "inappropriate", "other",
 )
-SCOPE_KINDS = ("mixed", "random", "weak", "current_affairs", "topic", "subject", "exam")
+SCOPE_KINDS = ("mixed", "random", "weak", "current_affairs", "previous_year", "topic", "subject", "exam")
 _UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 _SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,80}$")
 _WS_RE = re.compile(r"\s+")
@@ -124,12 +124,34 @@ def _normalize_scope(raw: Any) -> Dict[str, Any]:
         "all": "mixed", "surprise": "random", "surprise_me": "random",
         "weak_areas": "weak", "review_mistakes": "weak", "mistakes": "weak",
         "current_affairs": "current_affairs", "currentaffairs": "current_affairs", "today": "current_affairs",
+        "previous_year": "previous_year", "previous_year_papers": "previous_year",
+        "previous_year_paper": "previous_year", "previous_year_questions": "previous_year",
+        "previous_year_question_papers": "previous_year", "pyq": "previous_year", "pyqs": "previous_year",
+        "past_papers": "previous_year", "papers": "previous_year",
         "topic": "topic", "subject": "subject", "exam": "exam",
     }
     kind = aliases.get(kind, kind)
     if kind not in SCOPE_KINDS:
         raise PrepError(400, "invalid_scope", "Choose an exam, subject, topic or practice mode.")
     out: Dict[str, Any] = {"kind": kind}
+    if kind == "previous_year":
+        exam_slug = str(raw.get("exam_slug") or "").strip().lower()
+        if exam_slug:
+            if not _SLUG_RE.fullmatch(exam_slug):
+                raise PrepError(400, "invalid_scope", "exam_slug is not valid.")
+            out["exam_slug"] = exam_slug
+        year_raw = raw.get("year")
+        if year_raw is not None and str(year_raw).strip() != "":
+            text_year = str(year_raw).strip()
+            if not re.fullmatch(r"\d{4}", text_year) or not 1900 <= int(text_year) <= 2100:
+                raise PrepError(400, "invalid_scope", "year must be a four-digit year.")
+            out["year"] = text_year
+        paper_slug = str(raw.get("paper_slug") or "").strip().lower()
+        if paper_slug:
+            if not _SLUG_RE.fullmatch(paper_slug):
+                raise PrepError(400, "invalid_scope", "paper_slug is not valid.")
+            out["paper_slug"] = paper_slug
+        return out
     if raw.get("exam_slug"):
         slug = str(raw.get("exam_slug")).strip().lower()
         if _SLUG_RE.fullmatch(slug):
@@ -202,6 +224,32 @@ def _resolve_scope(conn: Any, raw_scope: Any) -> Dict[str, Any]:
             scope["subject_id"] = int(row["id"])
             scope["subject_slug"] = str(row.get("slug") or CURRENT_AFFAIRS_SUBJECT_SLUG)
         scope["title"] = "All current affairs"
+    elif kind == "previous_year":
+        title = "Previous year question papers"
+        paper_slug = str(scope.get("paper_slug") or "")
+        paper_row = None
+        if paper_slug:
+            paper_row = conn.execute(
+                "SELECT paper_title, exam_title, year FROM catalog.previous_year_papers WHERE slug = %s",
+                (paper_slug,),
+            ).fetchone()
+        if scope.get("exam_slug"):
+            erow = conn.execute(
+                "SELECT exam_title FROM catalog.previous_year_papers WHERE exam_slug = %s "
+                "ORDER BY updated_at DESC LIMIT 1",
+                (str(scope["exam_slug"]),),
+            ).fetchone()
+            exam_title = str((erow or {}).get("exam_title") or "") or str(scope["exam_slug"]).replace("-", " ").title()
+            scope["exam_title"] = exam_title
+            title = "%s previous year papers" % exam_title
+        if scope.get("year"):
+            title = "%s %s" % (title, str(scope["year"]))
+        if paper_row:
+            if not scope.get("exam_slug") and paper_row.get("exam_title"):
+                scope["exam_title"] = str(paper_row.get("exam_title"))
+            title = "%s %s" % (str(paper_row.get("paper_title") or scope.get("exam_title") or "Previous year paper"),
+                               str(paper_row.get("year") or scope.get("year") or ""))
+        scope["title"] = title.strip()[:160]
     pure_affairs = (
         kind == "current_affairs"
         or (kind == "subject" and scope.get("subject_slug") == CURRENT_AFFAIRS_SUBJECT_SLUG)
@@ -219,8 +267,9 @@ def _resolve_scope(conn: Any, raw_scope: Any) -> Dict[str, Any]:
             scope["affairs_end"] = end
         if kind == "current_affairs" or scope.get("period"):
             scope["title"] = label
-    # Drop unknown exam slug reference silently when it does not exist.
-    if scope.get("exam_slug"):
+    # Drop unknown exam slug reference silently when it does not exist. The
+    # previous-year shelf keeps slugs for paper families beyond catalog.exams.
+    if scope.get("exam_slug") and kind != "previous_year":
         erow = conn.execute("SELECT id, title FROM catalog.exams WHERE slug = %s", (scope["exam_slug"],)).fetchone()
         if not erow:
             scope.pop("exam_slug", None)
@@ -384,6 +433,14 @@ def _scope_filter(scope: Dict[str, Any]) -> Tuple[str, List[Any]]:
         )
     elif kind == "current_affairs":
         where.append("s.slug = '%s'" % CURRENT_AFFAIRS_SUBJECT_SLUG)
+    elif kind == "previous_year":
+        where.append("i.source_ref->>'kind' = 'previous_year'")
+        if scope.get("exam_slug"):
+            where.append("i.payload->'previous_year'->>'exam_slug' = %s")
+        if scope.get("year"):
+            where.append("i.payload->'previous_year'->>'year' = %s")
+        if scope.get("paper_slug"):
+            where.append("i.payload->'previous_year'->>'paper_slug' = %s")
     if scope.get("affairs_scope"):
         # Current-affairs-only practice reaches the full archive and applies an
         # optional day/week/month/year/range filter. Mixed practice keeps the
@@ -420,6 +477,13 @@ def _candidate_ids(conn: Any, scope: Dict[str, Any], limit: int) -> List[int]:
         params.append(int(scope["subject_id"]))
     elif kind == "exam":
         params.append(str(scope["exam_slug"]))
+    elif kind == "previous_year":
+        if scope.get("exam_slug"):
+            params.append(str(scope["exam_slug"]))
+        if scope.get("year"):
+            params.append(str(scope["year"]))
+        if scope.get("paper_slug"):
+            params.append(str(scope["paper_slug"]))
     sql = (
         "SELECT i.id FROM catalog.items i "
         "JOIN catalog.topics t ON t.id = i.topic_id "
@@ -736,6 +800,8 @@ def _suggestions(conn: Any, scope: Dict[str, Any]) -> List[Dict[str, Any]]:
 
 
 def _enqueue_refill(conn: Any, scope: Dict[str, Any]) -> Optional[int]:
+    if str(scope.get("kind") or "") == "previous_year":
+        return None
     try:
         task = catalog_ops.enqueue_task(
             kind="refill",
@@ -779,7 +845,11 @@ def home() -> Dict[str, Any]:
             "(SELECT subject_id FROM catalog.exam_subjects es WHERE es.exam_id = e.id))::int AS item_count, "
             "(SELECT count(DISTINCT t.id) FROM catalog.topics t JOIN catalog.items i ON i.topic_id = t.id "
             "WHERE i.status = 'approved' AND t.subject_id IN "
-            "(SELECT subject_id FROM catalog.exam_subjects es WHERE es.exam_id = e.id))::int AS topic_count "
+            "(SELECT subject_id FROM catalog.exam_subjects es WHERE es.exam_id = e.id))::int AS topic_count, "
+            "(SELECT count(*) FROM catalog.previous_year_papers p WHERE p.exam_slug = e.slug "
+            "AND p.status = 'published')::int AS paper_count, "
+            "(SELECT count(*) FROM catalog.exam_syllabi sy WHERE sy.exam_slug = e.slug "
+            "AND sy.active)::int AS syllabus_count "
             "FROM catalog.exams e ORDER BY e.ord, e.id"
         ).fetchall()
         exam_subjects = conn.execute(
@@ -818,11 +888,20 @@ def home() -> Dict[str, Any]:
                 "id": int(r["id"]), "slug": r["slug"], "title": r["title"], "category": r["category"] or "",
                 "kind": r["kind"] or "exam", "description": r["description"] or "", "ord": int(r["ord"] or 0),
                 "item_count": int(r["item_count"] or 0), "topic_count": int(r["topic_count"] or 0),
+                "paper_count": int(r["paper_count"] or 0),
+                "syllabus_count": int(r["syllabus_count"] or 0),
+                "has_syllabus": int(r["syllabus_count"] or 0) > 0,
                 "subjects": by_exam.get(int(r["id"]), []),
             })
         pool = conn.execute(
             "SELECT count(*) FILTER (WHERE status = 'approved')::int AS items, "
             "(SELECT count(*) FROM catalog.topics WHERE status = 'active')::int AS topics FROM catalog.items"
+        ).fetchone()
+        pyq_row = conn.execute(
+            "SELECT count(*) FILTER (WHERE status = 'published')::int AS papers, "
+            "COALESCE(sum(item_count) FILTER (WHERE status = 'published'), 0)::int AS questions, "
+            "count(DISTINCT exam_slug) FILTER (WHERE status = 'published')::int AS exams "
+            "FROM catalog.previous_year_papers"
         ).fetchone()
         return {
             "ok": True,
@@ -831,6 +910,11 @@ def home() -> Dict[str, Any]:
             "subjects": subjects,
             "topics": topics,
             "pool": {"items": int(pool["items"] or 0), "topics": int(pool["topics"] or 0)},
+            "previous_year": {
+                "papers": int((pyq_row or {}).get("papers") or 0),
+                "questions": int((pyq_row or {}).get("questions") or 0),
+                "exams": int((pyq_row or {}).get("exams") or 0),
+            },
             "batch_size": batch_size(),
             "enabled": True,
         }
@@ -885,7 +969,29 @@ def exam_detail(slug: Any) -> Dict[str, Any]:
             })
         exam["subjects"] = subjects
         exam["item_count"] = sum(s["item_count"] for s in subjects)
+        try:
+            import exam_analysis
+
+            exam["analysis"] = exam_analysis.analyze_exam(conn, clean)
+        except Exception as exc:
+            print("[prep] exam analysis failed: %r" % (exc,), flush=True)
+            exam["analysis"] = None
         return {"ok": True, "exam": exam}
+
+
+def exam_analysis_view(slug: Any) -> Dict[str, Any]:
+    """Syllabus and question paper analysis for one exam area."""
+    _ensure_catalog()
+    clean = str(slug or "").strip().lower()
+    if not _SLUG_RE.fullmatch(clean):
+        raise PrepError(404, "exam_not_found", "Exam not found.")
+    import exam_analysis
+
+    with _connect() as conn:
+        analysis = exam_analysis.analyze_exam(conn, clean)
+    if not analysis:
+        raise PrepError(404, "exam_not_found", "Exam not found.")
+    return analysis
 
 
 def search(query: Any) -> Dict[str, Any]:
@@ -1033,6 +1139,164 @@ def current_affairs_overview(params: Optional[Dict[str, Any]] = None) -> Dict[st
         "years": years,
         "total_count": sum(y["count"] for y in years),
         "recent_count": int((recent_row or {}).get("c") or 0),
+        "items": items,
+    }
+
+
+def previous_year_overview(params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Dedicated previous-year question papers shelf grouped by exam and year."""
+    _ensure_catalog()
+    raw = dict(params) if isinstance(params, dict) else {}
+    exam_filter = str(raw.get("exam_slug") or raw.get("exam") or "").strip().lower()
+    year_filter = str(raw.get("year") or "").strip()
+    paper_filter = str(raw.get("paper_slug") or "").strip().lower()
+    if exam_filter and not _SLUG_RE.fullmatch(exam_filter):
+        raise PrepError(400, "invalid_request", "exam_slug is not valid.")
+    if year_filter and (not re.fullmatch(r"\d{4}", year_filter) or not 1900 <= int(year_filter) <= 2100):
+        raise PrepError(400, "invalid_request", "year must be a four-digit year.")
+    if paper_filter and not _SLUG_RE.fullmatch(paper_filter):
+        raise PrepError(400, "invalid_request", "paper_slug is not valid.")
+    where = ["status = 'published'", "item_count > 0"]
+    sql_params: List[Any] = []
+    if exam_filter:
+        where.append("exam_slug = %s")
+        sql_params.append(exam_filter)
+    if year_filter:
+        where.append("year = %s")
+        sql_params.append(int(year_filter))
+    if paper_filter:
+        where.append("slug = %s")
+        sql_params.append(paper_filter)
+    with _connect() as conn:
+        paper_rows = conn.execute(
+            "SELECT slug, exam_slug, exam_title, exam_category, year, paper_title, item_count, "
+            "question_count, source_url, source_site FROM catalog.previous_year_papers WHERE "
+            + " AND ".join(where) + " ORDER BY year DESC, exam_slug ASC, id DESC",
+            tuple(sql_params),
+        ).fetchall()
+        item_where = [
+            "i.status = 'approved'",
+            "i.format = 'single_best'",
+            "i.source_ref->>'kind' = 'previous_year'",
+        ]
+        item_params: List[Any] = []
+        if exam_filter:
+            item_where.append("i.payload->'previous_year'->>'exam_slug' = %s")
+            item_params.append(exam_filter)
+        if year_filter:
+            item_where.append("i.payload->'previous_year'->>'year' = %s")
+            item_params.append(year_filter)
+        if paper_filter:
+            item_where.append("i.payload->'previous_year'->>'paper_slug' = %s")
+            item_params.append(paper_filter)
+        item_rows = conn.execute(
+            "SELECT i.id, i.stem, i.options, i.difficulty, i.cognitive, i.source_ref, i.payload, "
+            "t.title AS topic_title, t.slug AS topic_slug, s.title AS subject_title "
+            "FROM catalog.items i "
+            "JOIN catalog.topics t ON t.id = i.topic_id "
+            "JOIN catalog.subjects s ON s.id = t.subject_id "
+            "WHERE " + " AND ".join(item_where) + " ORDER BY i.id DESC LIMIT 80",
+            tuple(item_params),
+        ).fetchall()
+        try:
+            import exam_analysis
+
+            all_exam_slugs = sorted({str(r["exam_slug"] or "") for r in paper_rows if r.get("exam_slug")})
+            insights = exam_analysis.insights_for_exams(conn, all_exam_slugs)
+        except Exception:
+            insights = {}
+    exams_by_slug: Dict[str, Dict[str, Any]] = {}
+    years_by_exam: Dict[str, Dict[int, Dict[str, Any]]] = {}
+    flat_papers: List[Dict[str, Any]] = []
+    total_questions = 0
+    years_seen = set()
+    for row in paper_rows:
+        slug = str(row["slug"] or "")
+        exam_slug = str(row["exam_slug"] or "")
+        year = int(row["year"] or 0)
+        count = int(row.get("item_count") or 0)
+        total_questions += count
+        years_seen.add(year)
+        paper = {
+            "slug": slug,
+            "title": _clean_text(row.get("paper_title") or "Previous year paper", 200),
+            "year": year,
+            "exam_slug": exam_slug,
+            "exam_title": _clean_text(row.get("exam_title") or exam_slug.replace("-", " ").title(), 160),
+            "category": _clean_text(row.get("exam_category") or "", 80),
+            "question_count": count,
+            "parsed_count": int(row.get("question_count") or 0),
+            "source_url": str(row.get("source_url") or "")[:600],
+            "source_site": _clean_text(row.get("source_site") or "", 120),
+        }
+        flat_papers.append(paper)
+        exam_entry = exams_by_slug.get(exam_slug)
+        if exam_entry is None:
+            exam_entry = {
+                "slug": exam_slug,
+                "title": _clean_text(row.get("exam_title") or exam_slug.replace("-", " ").title(), 160),
+                "category": _clean_text(row.get("exam_category") or "", 80),
+                "paper_count": 0,
+                "question_count": 0,
+                "years": [],
+                "insight": insights.get(exam_slug) or {},
+            }
+            exams_by_slug[exam_slug] = exam_entry
+            years_by_exam[exam_slug] = {}
+        exam_entry["paper_count"] += 1
+        exam_entry["question_count"] += count
+        year_entry = years_by_exam[exam_slug].get(year)
+        if year_entry is None:
+            year_entry = {"year": str(year), "paper_count": 0, "question_count": 0, "papers": []}
+            years_by_exam[exam_slug][year] = year_entry
+        year_entry["paper_count"] += 1
+        year_entry["question_count"] += count
+        year_entry["papers"].append(paper)
+    for exam_slug, exam_entry in exams_by_slug.items():
+        exam_entry["years"] = [
+            years_by_exam[exam_slug][year] for year in sorted(years_by_exam[exam_slug], reverse=True)
+        ]
+    ordered_exams = sorted(
+        exams_by_slug.values(), key=lambda e: (-int(e.get("question_count") or 0), str(e.get("title") or "")),
+    )
+    items: List[Dict[str, Any]] = []
+    for row in item_rows:
+        options = row.get("options") if isinstance(row.get("options"), list) else []
+        pyq = (row.get("payload") or {}).get("previous_year") if isinstance(row.get("payload"), dict) else {}
+        pyq = pyq if isinstance(pyq, dict) else {}
+        slug = ""
+        try:
+            slug = mcq_public.public_slug_for_item(row.get("stem"), options)
+        except Exception:
+            slug = ""
+        items.append({
+            "item_id": int(row["id"]),
+            "stem": _clean_dashes(row.get("stem") or "")[:1000],
+            "difficulty": _clean_text(row.get("difficulty") or "medium", 40),
+            "cognitive": _clean_text(row.get("cognitive") or "recall", 40),
+            "year": str(pyq.get("year") or ""),
+            "exam_slug": _clean_text(pyq.get("exam_slug") or "", 80),
+            "exam_title": _clean_text(pyq.get("exam_title") or "", 160),
+            "paper_slug": _clean_text(pyq.get("paper_slug") or "", 120),
+            "paper_title": _clean_text(pyq.get("paper_title") or "", 200),
+            "question_no": pyq.get("question_no"),
+            "topic": _clean_text(row.get("topic_title") or "", 180),
+            "topic_slug": _clean_text(row.get("topic_slug") or "", 120),
+            "subject": _clean_text(row.get("subject_title") or "", 180),
+            "slug": slug,
+            "public_url": ("/site/mcq/%s/" % slug) if slug else "",
+        })
+    return {
+        "ok": True,
+        "filters": {"exam_slug": exam_filter, "year": year_filter, "paper_slug": paper_filter},
+        "totals": {
+            "exams": len(ordered_exams),
+            "papers": len(flat_papers),
+            "questions": total_questions,
+            "years": len(years_seen),
+        },
+        "exams": ordered_exams,
+        "papers": flat_papers,
         "items": items,
     }
 

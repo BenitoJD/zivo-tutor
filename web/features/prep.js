@@ -65,6 +65,8 @@
     home: null, homeLoading: false, homeError: '',
     affairs: null, affairsLoading: false, affairsError: '', affairsSeq: 0,
     affairsPeriod: 'all', affairsYear: '', affairsDate: '',
+    papers: null, papersLoading: false, papersError: '', papersSeq: 0,
+    papersExam: '', papersYear: '',
     view: 'home', exam: null, examLoading: false, examError: '', examToken: 0,
     breakdownOpen: false,
     searchQ: '', searchTimer: 0, searchSeq: 0, searchResults: null, searchLoading: false, searchError: '',
@@ -115,6 +117,12 @@
     try {
       if (document.body && document.body.dataset && document.body.dataset.mcqView === 'current-affairs') return true;
       return String(window.location.pathname || '').indexOf('/mcq/current-affairs') === 0;
+    } catch (e) { return false; }
+  }
+  function isPreviousYearRoute() {
+    try {
+      if (document.body && document.body.dataset && document.body.dataset.mcqView === 'previous-year') return true;
+      return String(window.location.pathname || '').indexOf('/mcq/previous-year') === 0;
     } catch (e) { return false; }
   }
   function notifyCoachContext() {
@@ -319,9 +327,257 @@
     var host = document.getElementById('pagePrepare');
     if (!host) return;
     clearNode(host);
+    if (state.view === 'previous_year') { renderPreviousYearView(host); return; }
     if (state.view === 'current_affairs') { renderCurrentAffairsView(host); return; }
     if (state.view === 'exam') { renderExamView(host); return; }
     renderHome(host);
+  }
+
+  function papersScope(extra) {
+    var scope = { kind: 'previous_year' };
+    if (extra && typeof extra === 'object') {
+      if (extra.exam_slug) scope.exam_slug = extra.exam_slug;
+      if (extra.year) scope.year = String(extra.year);
+      if (extra.paper_slug) scope.paper_slug = extra.paper_slug;
+    } else {
+      if (state.papersExam) scope.exam_slug = state.papersExam;
+      if (state.papersYear) scope.year = state.papersYear;
+    }
+    return scope;
+  }
+
+  function fetchPreviousYear() {
+    state.papersLoading = true;
+    state.papersError = '';
+    state.papersSeq = (state.papersSeq || 0) + 1;
+    var token = state.papersSeq;
+    renderPage();
+    var query = '';
+    var bits = [];
+    if (state.papersExam) bits.push('exam_slug=' + encodeURIComponent(state.papersExam));
+    if (state.papersYear) bits.push('year=' + encodeURIComponent(state.papersYear));
+    if (bits.length) query = '?' + bits.join('&');
+    return api('/previous-year' + query).then(function (res) {
+      if (token !== state.papersSeq) return res;
+      state.papersLoading = false;
+      if (res.ok) { state.papers = res.data; state.papersError = ''; }
+      else { state.papersError = apiError(res, 'Previous year papers are unavailable right now.'); }
+      if (currentPage() === 'prepare' && state.view === 'previous_year') renderPage();
+      return res;
+    });
+  }
+
+  function setPapersFilter(examSlug, year) {
+    state.papersExam = examSlug || '';
+    state.papersYear = year || '';
+    fetchPreviousYear();
+  }
+
+  function renderPreviousYearView(host) {
+    var wrap = mk('div', 'prep-home prep-papers-view');
+    wrap.id = 'prepPreviousYear';
+    host.appendChild(wrap);
+    var hero = mk('section', 'prep-affairs-hero prep-papers-hero');
+    hero.appendChild(mk('span', 'prep-mast-eyebrow', 'Previous year question papers'));
+    var h1 = mk('h1', 'page-title prep-title');
+    h1.innerHTML = 'Previous year question papers, <em>sorted by exam.</em>';
+    hero.appendChild(h1);
+    var lede = mk('p', 'prep-lede');
+    lede.textContent = 'Real question papers collected from official exam sources and the open web, with answer keys matched question by question. Practise one exam, one year or one full paper.';
+    hero.appendChild(lede);
+    var actions = mk('div', 'prep-affairs-actions');
+    var start = button('Start previous year practice', 'prep-btn is-primary', function () { startScope(papersScope()); }, 'prepPreviousYearStart');
+    start.appendChild(mk('span', 'prep-btn-arrow', '→'));
+    actions.appendChild(start);
+    var back = mk('a', 'prep-btn prep-back-btn', '← All practice');
+    back.href = '/mcq/';
+    actions.appendChild(back);
+    hero.appendChild(actions);
+    wrap.appendChild(hero);
+
+    if (state.papersLoading && !state.papers) {
+      var lb = mk('div', 'prep-loading-box');
+      lb.id = 'prepPreviousYearLoading';
+      var dots = mk('span', 'prep-loading-dots');
+      dots.appendChild(mk('i', '')); dots.appendChild(mk('i', '')); dots.appendChild(mk('i', ''));
+      lb.appendChild(dots);
+      lb.appendChild(mk('span', '', 'Gathering previous year papers'));
+      wrap.appendChild(lb);
+      return;
+    }
+    if (state.papersError && !state.papers) {
+      var err = mk('div', 'prep-error-box');
+      err.appendChild(mk('p', 'prep-inline-error', state.papersError));
+      err.appendChild(button('Try again', 'prep-btn is-primary', function () { fetchPreviousYear(); }, 'prepPreviousYearRetryBtn'));
+      wrap.appendChild(err);
+      return;
+    }
+    var data = state.papers || {};
+    var totals = data.totals || {};
+    var exams = Array.isArray(data.exams) ? data.exams : [];
+    var items = Array.isArray(data.items) ? data.items : [];
+    var meta = mk('div', 'prep-affairs-window prep-papers-window');
+    meta.appendChild(mk('span', 'prep-affairs-window-label', 'Previous year shelf'));
+    meta.appendChild(mk('span', 'prep-affairs-window-value',
+      Number(totals.exams || 0) + ' exams · ' + Number(totals.papers || 0) + ' papers · ' + Number(totals.questions || 0) + ' questions'));
+    meta.appendChild(mk('span', 'prep-affairs-window-note', items.length + ' recent questions shown'));
+    wrap.appendChild(meta);
+
+    var yearsSet = {};
+    exams.forEach(function (ex) {
+      (ex.years || []).forEach(function (y) { if (y && y.year) yearsSet[String(y.year)] = true; });
+    });
+    var years = Object.keys(yearsSet).sort(function (a, b) { return Number(b) - Number(a); });
+    var filters = mk('section', 'prep-affairs-filters');
+    filters.id = 'prepPreviousYearFilters';
+    var filterRow = mk('div', 'prep-affairs-filter-row');
+    var examLabel = mk('label', 'prep-affairs-select-label', 'Exam');
+    var examSel = document.createElement('select');
+    examSel.className = 'prep-affairs-select';
+    examSel.id = 'prepPreviousYearExam';
+    examSel.setAttribute('aria-label', 'Filter previous year papers by exam');
+    var allExam = document.createElement('option');
+    allExam.value = ''; allExam.textContent = 'All exams';
+    examSel.appendChild(allExam);
+    exams.forEach(function (ex) {
+      var opt = document.createElement('option');
+      opt.value = ex.slug || '';
+      opt.textContent = (ex.title || ex.slug || 'Exam') + ' (' + Number(ex.question_count || 0) + ')';
+      if (state.papersExam === ex.slug) opt.selected = true;
+      examSel.appendChild(opt);
+    });
+    examSel.addEventListener('change', function () {
+      var keepYear = state.papersYear;
+      var validYear = false;
+      var chosen = null;
+      exams.forEach(function (ex) { if (ex.slug === examSel.value) chosen = ex; });
+      if (chosen) (chosen.years || []).forEach(function (y) { if (String(y.year) === String(keepYear)) validYear = true; });
+      setPapersFilter(examSel.value, validYear ? keepYear : '');
+    });
+    examLabel.appendChild(examSel);
+    filterRow.appendChild(examLabel);
+    var yearLabel = mk('label', 'prep-affairs-select-label', 'Year');
+    var yearSel = document.createElement('select');
+    yearSel.className = 'prep-affairs-select';
+    yearSel.id = 'prepPreviousYearYear';
+    yearSel.setAttribute('aria-label', 'Filter previous year papers by year');
+    var allYear = document.createElement('option');
+    allYear.value = ''; allYear.textContent = 'All years';
+    yearSel.appendChild(allYear);
+    years.forEach(function (y) {
+      var opt = document.createElement('option');
+      opt.value = y; opt.textContent = y;
+      if (state.papersYear === y) opt.selected = true;
+      yearSel.appendChild(opt);
+    });
+    yearSel.addEventListener('change', function () { setPapersFilter(state.papersExam, yearSel.value); });
+    yearLabel.appendChild(yearSel);
+    filterRow.appendChild(yearLabel);
+    filters.appendChild(filterRow);
+    wrap.appendChild(filters);
+
+    var sec = mk('section', 'prep-affairs-shelf');
+    sec.appendChild(sectionHead('01', 'Question papers', 'Grouped by exam and year'));
+    if (!exams.length) {
+      var empty = mk('p', 'prep-inline-empty', 'No previous year papers match this filter yet. New papers and answer keys are collected continuously from official exam sources.');
+      empty.id = 'prepPreviousYearEmpty';
+      sec.appendChild(empty);
+      wrap.appendChild(sec);
+      return;
+    }
+    var list = mk('div', 'prep-papers-list');
+    list.id = 'prepPreviousYearList';
+    exams.forEach(function (ex) {
+      var block = mk('article', 'prep-papers-exam');
+      block.dataset.examSlug = String(ex.slug || '');
+      var head = mk('div', 'prep-papers-exam-head');
+      var headCopy = mk('div', 'prep-papers-exam-copy');
+      headCopy.appendChild(mk('span', 'prep-card-kicker', ex.category || 'Exam'));
+      headCopy.appendChild(mk('h3', 'prep-papers-exam-title', ex.title || ex.slug || 'Exam'));
+      headCopy.appendChild(mk('span', 'prep-papers-exam-meta', Number(ex.paper_count || 0) + ' papers · ' + Number(ex.question_count || 0) + ' questions'));
+      head.appendChild(headCopy);
+      var exBtn = button('Practise ' + (ex.title || 'exam'), 'prep-btn is-primary prep-btn-sm', function () {
+        startScope(papersScope({ exam_slug: ex.slug }));
+      }, 'prepPreviousYearExamStart-' + (ex.slug || ''));
+      head.appendChild(exBtn);
+      block.appendChild(head);
+      var ins = ex.insight || {};
+      if (ins && (ins.has_syllabus || (ins.top_topics && ins.top_topics.length) || (ins.top_keywords && ins.top_keywords.length))) {
+        var ib = mk('div', 'prep-papers-insight');
+        ib.id = 'prepPapersInsight-' + (ex.slug || '');
+        if (ins.readiness) {
+          ib.appendChild(mk('span', 'prep-papers-insight-badge',
+            'Readiness ' + Number(ins.readiness.score || 0) + '% · ' + String(ins.readiness.status || 'early')));
+        }
+        if (ins.has_syllabus) ib.appendChild(mk('span', 'prep-papers-insight-chip', 'Syllabus analysed (' + Number(ins.syllabus_sources || 0) + ')'));
+        (ins.top_topics || []).slice(0, 4).forEach(function (t) {
+          ib.appendChild(mk('span', 'prep-papers-insight-chip', (t.title || t.slug || 'Topic') + ' · ' + Number(t.questions || 0)));
+        });
+        (ins.top_keywords || []).slice(0, 4).forEach(function (k) {
+          ib.appendChild(mk('span', 'prep-papers-insight-keyword', k.term || ''));
+        });
+        block.appendChild(ib);
+      }
+      (ex.years || []).forEach(function (yr) {
+        var yHead = mk('div', 'prep-papers-year-head');
+        yHead.appendChild(mk('span', 'prep-papers-year-label', String(yr.year || '')));
+        yHead.appendChild(mk('span', 'prep-papers-year-meta', Number(yr.paper_count || 0) + ' paper' + (Number(yr.paper_count || 0) === 1 ? '' : 's') + ' · ' + Number(yr.question_count || 0) + ' questions'));
+        var yBtn = button('Practise ' + yr.year, 'prep-btn prep-btn-sm', function () {
+          startScope(papersScope({ exam_slug: ex.slug, year: yr.year }));
+        }, 'prepPreviousYearYearStart-' + (ex.slug || '') + '-' + yr.year);
+        yHead.appendChild(yBtn);
+        block.appendChild(yHead);
+        var grid = mk('div', 'prep-papers-grid');
+        (yr.papers || []).forEach(function (paper) {
+          var card = mk('div', 'prep-papers-card');
+          card.dataset.paperSlug = String(paper.slug || '');
+          card.appendChild(mk('h4', 'prep-papers-card-title', paper.title || 'Previous year paper'));
+          var cmeta = mk('span', 'prep-papers-card-meta', Number(paper.question_count || 0) + ' questions' + (paper.source_site ? ' · ' + paper.source_site : ''));
+          card.appendChild(cmeta);
+          var cacts = mk('div', 'prep-papers-card-actions');
+          var pBtn = button('Practise this paper', 'prep-btn is-primary prep-btn-sm', function () {
+            startScope(papersScope({ exam_slug: ex.slug, year: yr.year, paper_slug: paper.slug }));
+          }, 'prepPreviousYearPaperStart-' + (paper.slug || ''));
+          cacts.appendChild(pBtn);
+          if (paper.source_url) {
+            var link = mk('a', 'prep-papers-source', 'Source paper ↗');
+            link.href = paper.source_url;
+            link.target = '_blank';
+            link.rel = 'noopener nofollow';
+            cacts.appendChild(link);
+          }
+          card.appendChild(cacts);
+          grid.appendChild(card);
+        });
+        block.appendChild(grid);
+      });
+      list.appendChild(block);
+    });
+    sec.appendChild(list);
+    wrap.appendChild(sec);
+
+    if (items.length) {
+      var recent = mk('section', 'prep-papers-recent');
+      recent.appendChild(sectionHead('02', 'Recent questions', 'From the latest collected papers'));
+      var ilist = mk('div', 'prep-affairs-list');
+      ilist.id = 'prepPreviousYearItems';
+      items.slice(0, 8).forEach(function (item) {
+        var card = mk('article', 'prep-affairs-card');
+        var top = mk('div', 'prep-affairs-card-top');
+        top.appendChild(mk('span', 'prep-card-kicker', (item.exam_title || 'Previous year') + (item.year ? ' · ' + item.year : '')));
+        top.appendChild(mk('span', 'prep-affairs-diff', item.topic || ''));
+        card.appendChild(top);
+        card.appendChild(mk('h3', 'prep-affairs-stem', item.stem || ''));
+        if (item.public_url) {
+          var l = mk('a', 'prep-affairs-link', 'Read the explainer →');
+          l.href = item.public_url;
+          card.appendChild(l);
+        }
+        ilist.appendChild(card);
+      });
+      recent.appendChild(ilist);
+      wrap.appendChild(recent);
+    }
   }
 
   function currentAffairsScope() {
@@ -602,6 +858,10 @@
       if (isStandalone()) { window.location.assign('/mcq/current-affairs/?period=recent'); return; }
       startScope({ kind: 'current_affairs' });
     }, ICONS.news, 'is-ochre'));
+    qgrid.appendChild(quickCard('prepPreviousYearBtn', '05', 'Previous year papers', 'Real past papers by exam and year with official answer keys', function () {
+      if (isStandalone()) { window.location.assign('/mcq/previous-year/'); return; }
+      startScope({ kind: 'previous_year' });
+    }, ICONS.book, 'is-green'));
     secQ.appendChild(qgrid);
     wrap.appendChild(secQ);
 
@@ -777,6 +1037,132 @@
     });
   }
 
+  function analysisChip(text, cls) {
+    return mk('span', cls || 'prep-analysis-chip', String(text || ''));
+  }
+
+  function analysisBars(rows, labelKey, maxCount) {
+    var box = mk('div', 'prep-analysis-bars');
+    var top = Math.max(1, Number(maxCount || 1));
+    rows.forEach(function (row) {
+      var line = mk('div', 'prep-analysis-bar-row');
+      line.appendChild(mk('span', 'prep-analysis-bar-label', row[labelKey] || ''));
+      var track = mk('span', 'prep-analysis-bar-track');
+      var fill = mk('span', 'prep-analysis-bar-fill');
+      fill.style.width = Math.max(4, Math.round((Number(row.questions || 0) / top) * 100)) + '%';
+      track.appendChild(fill);
+      line.appendChild(track);
+      line.appendChild(mk('span', 'prep-analysis-bar-count', String(Number(row.questions || 0))));
+      box.appendChild(line);
+    });
+    return box;
+  }
+
+  function buildExamAnalysis(analysis) {
+    if (!analysis || !analysis.exam) return null;
+    var qp = analysis.question_paper_analysis || {};
+    var sy = analysis.syllabus_analysis || {};
+    var papers = analysis.papers || {};
+    var readiness = analysis.readiness || {};
+    var section = mk('section', 'prep-analysis');
+    section.id = 'prepExamAnalysis';
+    section.appendChild(sectionHead('Analysis', 'Syllabus and question papers',
+      Number(papers.published || 0) + ' papers · ' + Number(papers.question_total || 0) + ' questions'));
+    var scoreRow = mk('div', 'prep-analysis-stats');
+    function stat(value, label) {
+      var cell = mk('div', 'prep-analysis-stat');
+      cell.appendChild(mk('b', '', String(value)));
+      cell.appendChild(mk('span', '', label));
+      return cell;
+    }
+    scoreRow.appendChild(stat(Number(papers.published || 0), 'published papers'));
+    scoreRow.appendChild(stat(Number(papers.question_total || 0), 'answered questions'));
+    scoreRow.appendChild(stat((papers.years || []).length, 'years covered'));
+    scoreRow.appendChild(stat((sy.sources || []).length, 'syllabus sources'));
+    scoreRow.appendChild(stat(Number(readiness.score || 0) + '%', 'readiness'));
+    section.appendChild(scoreRow);
+    if (readiness.status) {
+      var verdict = mk('p', 'prep-analysis-verdict',
+        'Preparation material is ' + String(readiness.status) + '. ' + ((readiness.suggestions || [])[0] || ''));
+      section.appendChild(verdict);
+    }
+    if (readiness.suggestions && readiness.suggestions.length) {
+      var sugg = mk('ul', 'prep-analysis-suggestions');
+      readiness.suggestions.forEach(function (s) { sugg.appendChild(mk('li', '', s)); });
+      section.appendChild(sugg);
+    }
+    var grid = mk('div', 'prep-analysis-grid');
+    if ((qp.subjects || []).length || (qp.topics || []).length) {
+      var qbox = mk('div', 'prep-analysis-card');
+      qbox.appendChild(mk('h3', '', 'Question paper analysis'));
+      if ((qp.subjects || []).length) {
+        qbox.appendChild(mk('span', 'prep-analysis-label', 'Subject distribution'));
+        qbox.appendChild(analysisBars(qp.subjects || [], 'title', (qp.subjects || [])[0].questions));
+      }
+      if ((qp.topics || []).length) {
+        qbox.appendChild(mk('span', 'prep-analysis-label', 'Most asked topics'));
+        qbox.appendChild(analysisBars((qp.topics || []).slice(0, 8), 'title', (qp.topics || [])[0].questions));
+      }
+      var chips = mk('div', 'prep-analysis-chips');
+      (qp.formats || []).slice(0, 5).forEach(function (f) {
+        chips.appendChild(analysisChip((f.format || 'single_best').replace(/_/g, ' ') + ' ' + Math.round(Number(f.share || 0) * 100) + '%'));
+      });
+      (qp.recurring_keywords || []).slice(0, 12).forEach(function (k) {
+        chips.appendChild(analysisChip(k.term, 'prep-analysis-chip is-soft'));
+      });
+      if (chips.childNodes.length) qbox.appendChild(chips);
+      grid.appendChild(qbox);
+    }
+    if ((sy.sections || []).length || (sy.keywords || []).length || (sy.sources || []).length) {
+      var sbox = mk('div', 'prep-analysis-card');
+      sbox.appendChild(mk('h3', '', 'Syllabus analysis'));
+      if ((sy.keywords || []).length) {
+        var skw = mk('div', 'prep-analysis-chips');
+        (sy.keywords || []).slice(0, 16).forEach(function (k) {
+          skw.appendChild(analysisChip(k.term, 'prep-analysis-chip is-soft'));
+        });
+        sbox.appendChild(mk('span', 'prep-analysis-label', 'Syllabus keywords'));
+        sbox.appendChild(skw);
+      }
+      var match = sy.match || {};
+      if ((match.missing_subjects || []).length) {
+        sbox.appendChild(mk('span', 'prep-analysis-label', 'Syllabus subjects still without questions'));
+        var miss = mk('div', 'prep-analysis-chips');
+        (match.missing_subjects || []).slice(0, 8).forEach(function (s) { miss.appendChild(analysisChip(s.replace(/-/g, ' '), 'prep-analysis-chip is-warn')); });
+        sbox.appendChild(miss);
+      }
+      if ((sy.sections || []).length) {
+        var secList = mk('div', 'prep-analysis-sections');
+        (sy.sections || []).slice(0, 8).forEach(function (sec) {
+          var det = mk('details', 'prep-analysis-section');
+          var sum = mk('summary', '', sec.title || 'Section');
+          det.appendChild(sum);
+          var ul = mk('ul', '');
+          (sec.items || []).slice(0, 8).forEach(function (item) { ul.appendChild(mk('li', '', item)); });
+          det.appendChild(ul);
+          secList.appendChild(det);
+        });
+        sbox.appendChild(secList);
+      }
+      if ((sy.sources || []).length) {
+        var srcRow = mk('div', 'prep-analysis-sources');
+        (sy.sources || []).slice(0, 4).forEach(function (src) {
+          if (src.source_url) {
+            var a = mk('a', 'prep-analysis-source', src.title || 'Syllabus source');
+            a.href = src.source_url;
+            a.target = '_blank';
+            a.rel = 'noopener nofollow';
+            srcRow.appendChild(a);
+          }
+        });
+        sbox.appendChild(srcRow);
+      }
+      grid.appendChild(sbox);
+    }
+    if (grid.childNodes.length) section.appendChild(grid);
+    return section;
+  }
+
   function renderExamView(host) {
     var wrap = mk('div', 'prep-exam-view');
     wrap.id = 'prepExamView';
@@ -832,6 +1218,12 @@
     metaRow.appendChild(metaCell(Number(ex.item_count || 0), 'questions'));
     metaRow.appendChild(metaCell((ex.subjects || []).length, 'subjects'));
     metaRow.appendChild(metaCell(topicsCount, 'topics'));
+    if (ex.analysis && ex.analysis.papers) {
+      metaRow.appendChild(metaCell(Number(ex.analysis.papers.published || 0), 'past papers'));
+    }
+    if (ex.analysis && ex.analysis.syllabus_analysis && ex.analysis.syllabus_analysis.sources) {
+      metaRow.appendChild(metaCell(Number((ex.analysis.syllabus_analysis.sources || []).length), 'syllabus files'));
+    }
     copy.appendChild(metaRow);
     hero.appendChild(copy);
     var ha = mk('div', 'prep-exam-hero-actions');
@@ -843,6 +1235,8 @@
     ha.appendChild(mk('span', 'prep-exam-hero-note', 'Instant notes after every question. No repeats.'));
     hero.appendChild(ha);
     wrap.appendChild(hero);
+    var analysisNode = buildExamAnalysis(ex.analysis);
+    if (analysisNode) wrap.appendChild(analysisNode);
 
     var subs = mk('div', 'prep-exam-subjects');
     subs.appendChild(sectionHead('Inside', 'Subjects and topics', (ex.subjects || []).length + ' subjects'));
@@ -923,6 +1317,15 @@
 
   function load(force) {
     if (!document.body || currentPage() !== 'prepare') return;
+    if (state.view === 'previous_year') {
+      if (force || !state.papers) {
+        if (state.papersLoading) { renderPage(); return; }
+        fetchPreviousYear();
+        return;
+      }
+      renderPage();
+      return;
+    }
     if (state.view === 'current_affairs') {
       if (force || !state.affairs) {
         if (state.affairsLoading) { renderPage(); return; }
@@ -1158,9 +1561,10 @@
     notifyCoachContext();
     if (!skipReload) {
       if (currentPage() === 'prepare') {
-        state.view = isCurrentAffairsRoute() ? 'current_affairs' : 'home'; state.exam = null;
+        state.view = isPreviousYearRoute() ? 'previous_year' : (isCurrentAffairsRoute() ? 'current_affairs' : 'home'); state.exam = null;
         state.home = null; state.homeLoading = false; state.homeError = '';
         state.affairs = null; state.affairsLoading = false; state.affairsError = ''; state.affairsSeq = (state.affairsSeq || 0) + 1;
+        state.papers = null; state.papersLoading = false; state.papersError = ''; state.papersSeq = (state.papersSeq || 0) + 1;
         state.searchQ = ''; state.searchResults = null; state.searchError = ''; state.searchLoading = false;
         state.searchSeq = (state.searchSeq || 0) + 1;
         if (state.searchTimer) { clearTimeout(state.searchTimer); state.searchTimer = 0; }
@@ -2033,6 +2437,7 @@
     roomOpen: function () { return !!state.roomOpen; },
     state: stateSnapshot,
     affairs: function () { return state.affairs; },
+    papers: function () { return state.papers; },
     coachContext: coachContext,
     _reasonCodes: REASONS.map(function (r) { return r[0]; })
   };
@@ -2042,7 +2447,17 @@
   if (document.body && currentPage() === 'prepare') {
     var resumeParam = '';
     try { resumeParam = new URLSearchParams(window.location.search).get('resume') || ''; } catch (e) {}
-    if (isCurrentAffairsRoute()) {
+    if (isPreviousYearRoute()) {
+      state.view = 'previous_year';
+      try {
+        var papersQs = new URLSearchParams(window.location.search);
+        var examParam = String(papersQs.get('exam_slug') || papersQs.get('exam') || '').trim();
+        if (examParam) state.papersExam = examParam;
+        var paperYearParam = String(papersQs.get('year') || '').trim();
+        if (paperYearParam) state.papersYear = paperYearParam;
+      } catch (e) {}
+      load(false);
+    } else if (isCurrentAffairsRoute()) {
       state.view = 'current_affairs';
       try {
         var affairsQs = new URLSearchParams(window.location.search);

@@ -3551,6 +3551,21 @@ class H(BaseHTTPRequestHandler):
                 )
                 self._send_web_bytes(html, 'text/html; charset=utf-8', cache='no-cache')
                 return True
+            if len(parts) == 2 and parts[1] == 'previous-year':
+                if not raw_path.endswith('/'):
+                    query = urlparse(self.path).query
+                    self._redirect(raw_path + '/' + ('?' + query if query else '')); return True
+                q = parse_qs(urlparse(self.path).query)
+                params = {}
+                for key in ('exam_slug', 'exam', 'year'):
+                    val = str((q.get(key) or [''])[0] or '').strip()
+                    if val:
+                        params[key] = val
+                html = mcq_explainers.render_previous_year_page(
+                    app_base=app_base, site_base=site_base, params=params or None
+                )
+                self._send_web_bytes(html, 'text/html; charset=utf-8', cache='no-cache')
+                return True
             if len(parts) == 3 and parts[1] == 'topic':
                 if not raw_path.endswith('/'):
                     self._redirect(raw_path + '/'); return True
@@ -3706,20 +3721,22 @@ class H(BaseHTTPRequestHandler):
             force_landing=force_landing,
         )
 
-    def _serve_mcq_surface(self, current_affairs=False):
+    def _serve_mcq_surface(self, current_affairs=False, previous_year=False):
         mode = self._mcq_page_mode()
         app_base, site_base = _public_bases(getattr(self, 'headers', None), self._server_port())
-        if current_affairs and mode != 'app':
+        if (current_affairs or previous_year) and mode != 'app':
+            next_path = "/mcq/previous-year/" if previous_year else "/mcq/current-affairs/"
             start = mcq_surface.start_url_for(
                 auth_enabled=google_auth.enabled(),
                 guest_enabled=_guest_access_enabled(),
                 auth_unconfigured=self._auth_unconfigured_external(),
-                next_path="/mcq/current-affairs/",
+                next_path=next_path,
             )
             self._redirect(start, 302); return
         if mode == 'app':
             raw = mcq_surface.render_app(
-                app_base=app_base, site_base=site_base, current_affairs=current_affairs
+                app_base=app_base, site_base=site_base, current_affairs=current_affairs,
+                previous_year=previous_year,
             )
         else:
             start = mcq_surface.start_url_for(
@@ -6129,7 +6146,8 @@ class H(BaseHTTPRequestHandler):
             return True
         if path in WEB_PUBLIC_ASSET_PATHS:
             return True
-        if path in ('/mcq', '/mcq/', '/mcq/current-affairs', '/mcq/current-affairs/', '/prep', '/prep/') or path.startswith('/mcq/assets/'):
+        if path in ('/mcq', '/mcq/', '/mcq/current-affairs', '/mcq/current-affairs/',
+                    '/mcq/previous-year', '/mcq/previous-year/', '/prep', '/prep/') or path.startswith('/mcq/assets/'):
             return True
         if path.startswith('/features/') or path.startswith('/site/') or path.startswith('/locales/') \
                 or path.startswith('/icons/') or path.startswith('/fonts/') or path.startswith('/studio/') \
@@ -6551,6 +6569,10 @@ class H(BaseHTTPRequestHandler):
             self._redirect('/mcq/current-affairs/', 302); return
         if path == '/mcq/current-affairs/':
             self._serve_mcq_surface(current_affairs=True); return
+        if path == '/mcq/previous-year':
+            self._redirect('/mcq/previous-year/', 302); return
+        if path == '/mcq/previous-year/':
+            self._serve_mcq_surface(previous_year=True); return
         if path == '/mcq/':
             self._serve_mcq_surface(); return
         if path.startswith('/mcq/assets/'):

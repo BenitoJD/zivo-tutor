@@ -318,22 +318,45 @@ def coverage_points(conn: Any, topic_id: int, *, angles: Optional[int] = None,
 def _linked_exam_profiles(conn: Any, topic: Dict[str, Any]) -> List[str]:
     try:
         rows = conn.execute(
-            "SELECT ex.slug FROM catalog.exam_subjects es "
+            "SELECT ex.slug, ed.profile_id AS directory_profile FROM catalog.exam_subjects es "
             "JOIN catalog.exams ex ON ex.id = es.exam_id "
+            "LEFT JOIN catalog.exam_directory ed ON ed.slug = ex.slug "
             "WHERE es.subject_id = %s ORDER BY ex.ord, ex.id",
             (int(topic.get("subject_id") or 0),),
         ).fetchall()
     except Exception:
-        rows = []
+        try:
+            rows = conn.execute(
+                "SELECT ex.slug FROM catalog.exam_subjects es "
+                "JOIN catalog.exams ex ON ex.id = es.exam_id "
+                "WHERE es.subject_id = %s ORDER BY ex.ord, ex.id",
+                (int(topic.get("subject_id") or 0),),
+            ).fetchall()
+        except Exception:
+            rows = []
     out: List[str] = []
     for row in rows:
-        pid = EXAM_PROFILE_MAP.get(str(row.get("slug") or ""))
+        slug = str(row.get("slug") or "")
+        pid = EXAM_PROFILE_MAP.get(slug) or str(row.get("directory_profile") or "")
         if pid and pid not in out:
             out.append(pid)
     return out
 
 
-def _resolve_exam_profile_id(conn: Any, topic: Dict[str, Any], *, offset: int = 0) -> str:
+def _resolve_exam_profile_id(conn: Any, topic: Dict[str, Any], *, offset: int = 0,
+                             preferred_exam: str = "") -> str:
+    preferred = str(preferred_exam or "").strip().lower()
+    if preferred:
+        try:
+            import exam_directory
+
+            pid = exam_directory.profile_for_slug(conn, preferred)
+            if pid:
+                return pid
+        except Exception:
+            pid = EXAM_PROFILE_MAP.get(preferred)
+            if pid:
+                return pid
     profiles = _linked_exam_profiles(conn, topic)
     if not profiles:
         return "custom"
@@ -1104,8 +1127,10 @@ def _process_refill_coverage(task: Dict[str, Any]) -> Dict[str, Any]:
             (topic_id,),
         ).fetchone()
         approved_total = int((approved_total_row or {}).get("c") or 0)
+        preferred_exam = str(scope.get("exam_slug") or "") if str(scope.get("kind") or "") == "exam" else ""
         profile_id = _resolve_exam_profile_id(
             conn, topic, offset=approved_total + max(0, attempts - 1),
+            preferred_exam=preferred_exam,
         )
         existing_fps = {
             str(r["fingerprint"])
@@ -1280,11 +1305,16 @@ def _process_refill_legacy(task: Dict[str, Any]) -> Dict[str, Any]:
     attempts = int(task.get("attempts") or 1)
     target = task.get("target") if isinstance(task.get("target"), dict) else {}
     scope = target.get("scope") if isinstance(target.get("scope"), dict) else target
+    profile_id = None
     with history_db._raw_connect("public") as conn:
         topic = _resolve_topic(conn, scope)
         if not topic:
             raise NoSourceMaterial("No active source material for this scope")
         topic_id = int(topic["id"])
+        if str(scope.get("kind") or "") == "exam" and scope.get("exam_slug"):
+            profile_id = _resolve_exam_profile_id(
+                conn, topic, preferred_exam=str(scope.get("exam_slug") or ""),
+            )
         docs = _load_source_docs(conn, topic_id)
         if not docs:
             raise NoSourceMaterial("No active source material for topic %s" % topic.get("slug"))
@@ -1314,7 +1344,7 @@ def _process_refill_legacy(task: Dict[str, Any]) -> Dict[str, Any]:
         ).fetchall()]
 
     doc = chunk["_doc"]
-    profile = _catalog_profile(topic)
+    profile = _catalog_profile(topic, profile_id=profile_id)
     batch = refill_batch()
     plan = mcq_studio.build_plan([chunk], profile, requested_n=batch, max_items=batch)
     target_n = int(plan.get("target") or 0)
