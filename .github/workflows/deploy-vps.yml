@@ -175,6 +175,39 @@ jobs:
             -e "ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -i $HOME/.ssh/zivo_deploy" \
             ./ "$DEPLOY_USER@$DEPLOY_HOST:/opt/zivo/"
 
+      - name: Sync LLM provider environment
+        env:
+          AMR_LINK_API_KEY: ${{ secrets.AMR_LINK_API_KEY }}
+          ZIVO_LLM_PROVIDER: amr-link
+          ZIVO_LLM_MODEL: deepseek-v4.1-flash-eco-1214
+        run: |
+          set -euo pipefail
+          if [ -z "${AMR_LINK_API_KEY:-}" ]; then
+            echo "::error::AMR_LINK_API_KEY secret is missing"
+            exit 1
+          fi
+          {
+            printf 'set -euo pipefail\n'
+            printf 'AMR_LINK_API_KEY=%q\n' "$AMR_LINK_API_KEY"
+            printf 'ZIVO_LLM_PROVIDER=%q\n' "$ZIVO_LLM_PROVIDER"
+            printf 'ZIVO_LLM_MODEL=%q\n' "$ZIVO_LLM_MODEL"
+            cat <<'REMOTE'
+          cd /opt/zivo
+          touch .env
+          chmod 600 .env
+          tmp="$(mktemp .env.XXXXXX)"
+          chmod 600 "$tmp"
+          grep -v -E '^(AMR_LINK_API_KEY|ZIVO_LLM_PROVIDER|ZIVO_LLM_MODEL)=' .env > "$tmp" || true
+          printf 'AMR_LINK_API_KEY=%s\n' "$AMR_LINK_API_KEY" >> "$tmp"
+          printf 'ZIVO_LLM_PROVIDER=%s\n' "$ZIVO_LLM_PROVIDER" >> "$tmp"
+          printf 'ZIVO_LLM_MODEL=%s\n' "$ZIVO_LLM_MODEL" >> "$tmp"
+          mv "$tmp" .env
+          chmod 600 .env
+          echo "LLM provider env updated: $ZIVO_LLM_PROVIDER / $ZIVO_LLM_MODEL"
+          REMOTE
+          } | ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+              -i "$HOME/.ssh/zivo_deploy" "$DEPLOY_USER@$DEPLOY_HOST" 'bash -s'
+
       - name: Pull release image and switch to ETA stack
         run: |
           set -euo pipefail
@@ -241,6 +274,7 @@ jobs:
             docker exec "$c" curl -fsS --max-time 4 http://127.0.0.1:9101/readyz >/dev/null
             echo "$c metrics endpoints livez/readyz=200"
           done
+          docker exec zivo-app /app/.venv/bin/python -c 'import llm_models; sel=llm_models.active_selection(); assert sel["provider"] == "amr-link" and sel["model"] == "deepseek-v4.1-flash-eco-1214" and llm_models.provider_available("amr-link"), sel; print("llm provider verified:", sel["id"])'
           curl -fsS --max-time 4 http://127.0.0.1:8790/api/live | grep -q '"live": true'
           echo "local ETA stack verification passed"
           docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}' | grep -E '^(NAMES|zivo-)'
