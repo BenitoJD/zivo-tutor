@@ -175,11 +175,20 @@ jobs:
             -e "ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -i $HOME/.ssh/zivo_deploy" \
             ./ "$DEPLOY_USER@$DEPLOY_HOST:/opt/zivo/"
 
-      - name: Sync LLM provider environment
+      - name: Sync LLM provider and catalog supply environment
         env:
           AMR_LINK_API_KEY: ${{ secrets.AMR_LINK_API_KEY }}
           ZIVO_LLM_PROVIDER: amr-link
           ZIVO_LLM_MODEL: deepseek-v4.1-flash-eco-1214
+          ZIVO_CATALOG_AGENT: '1'
+          ZIVO_CATALOG_NEWS: '1'
+          ZIVO_CATALOG_REFILL_TARGET: '12'
+          ZIVO_CATALOG_REFILL_PER_TICK: '4'
+          ZIVO_CATALOG_REFILL_DAILY: '360'
+          ZIVO_CATALOG_REFILL_MAX_ACTIVE: '16'
+          ZIVO_CATALOG_REFILL_BATCH: '3'
+          ZIVO_CATALOG_WORDS_PER_MCQ: '75'
+          ZIVO_QUIZ_CONCURRENCY: '4'
         run: |
           set -euo pipefail
           if [ -z "${AMR_LINK_API_KEY:-}" ]; then
@@ -191,19 +200,38 @@ jobs:
             printf 'AMR_LINK_API_KEY=%q\n' "$AMR_LINK_API_KEY"
             printf 'ZIVO_LLM_PROVIDER=%q\n' "$ZIVO_LLM_PROVIDER"
             printf 'ZIVO_LLM_MODEL=%q\n' "$ZIVO_LLM_MODEL"
+            printf 'ZIVO_CATALOG_AGENT=%q\n' "$ZIVO_CATALOG_AGENT"
+            printf 'ZIVO_CATALOG_NEWS=%q\n' "$ZIVO_CATALOG_NEWS"
+            printf 'ZIVO_CATALOG_REFILL_TARGET=%q\n' "$ZIVO_CATALOG_REFILL_TARGET"
+            printf 'ZIVO_CATALOG_REFILL_PER_TICK=%q\n' "$ZIVO_CATALOG_REFILL_PER_TICK"
+            printf 'ZIVO_CATALOG_REFILL_DAILY=%q\n' "$ZIVO_CATALOG_REFILL_DAILY"
+            printf 'ZIVO_CATALOG_REFILL_MAX_ACTIVE=%q\n' "$ZIVO_CATALOG_REFILL_MAX_ACTIVE"
+            printf 'ZIVO_CATALOG_REFILL_BATCH=%q\n' "$ZIVO_CATALOG_REFILL_BATCH"
+            printf 'ZIVO_CATALOG_WORDS_PER_MCQ=%q\n' "$ZIVO_CATALOG_WORDS_PER_MCQ"
+            printf 'ZIVO_QUIZ_CONCURRENCY=%q\n' "$ZIVO_QUIZ_CONCURRENCY"
             cat <<'REMOTE'
           cd /opt/zivo
           touch .env
           chmod 600 .env
           tmp="$(mktemp .env.XXXXXX)"
           chmod 600 "$tmp"
-          grep -v -E '^(AMR_LINK_API_KEY|ZIVO_LLM_PROVIDER|ZIVO_LLM_MODEL)=' .env > "$tmp" || true
+          grep -v -E '^(AMR_LINK_API_KEY|ZIVO_LLM_PROVIDER|ZIVO_LLM_MODEL|ZIVO_CATALOG_AGENT|ZIVO_CATALOG_NEWS|ZIVO_CATALOG_REFILL_TARGET|ZIVO_CATALOG_REFILL_PER_TICK|ZIVO_CATALOG_REFILL_DAILY|ZIVO_CATALOG_REFILL_MAX_ACTIVE|ZIVO_CATALOG_REFILL_BATCH|ZIVO_CATALOG_WORDS_PER_MCQ|ZIVO_QUIZ_CONCURRENCY)=' .env > "$tmp" || true
           printf 'AMR_LINK_API_KEY=%s\n' "$AMR_LINK_API_KEY" >> "$tmp"
           printf 'ZIVO_LLM_PROVIDER=%s\n' "$ZIVO_LLM_PROVIDER" >> "$tmp"
           printf 'ZIVO_LLM_MODEL=%s\n' "$ZIVO_LLM_MODEL" >> "$tmp"
+          printf 'ZIVO_CATALOG_AGENT=%s\n' "$ZIVO_CATALOG_AGENT" >> "$tmp"
+          printf 'ZIVO_CATALOG_NEWS=%s\n' "$ZIVO_CATALOG_NEWS" >> "$tmp"
+          printf 'ZIVO_CATALOG_REFILL_TARGET=%s\n' "$ZIVO_CATALOG_REFILL_TARGET" >> "$tmp"
+          printf 'ZIVO_CATALOG_REFILL_PER_TICK=%s\n' "$ZIVO_CATALOG_REFILL_PER_TICK" >> "$tmp"
+          printf 'ZIVO_CATALOG_REFILL_DAILY=%s\n' "$ZIVO_CATALOG_REFILL_DAILY" >> "$tmp"
+          printf 'ZIVO_CATALOG_REFILL_MAX_ACTIVE=%s\n' "$ZIVO_CATALOG_REFILL_MAX_ACTIVE" >> "$tmp"
+          printf 'ZIVO_CATALOG_REFILL_BATCH=%s\n' "$ZIVO_CATALOG_REFILL_BATCH" >> "$tmp"
+          printf 'ZIVO_CATALOG_WORDS_PER_MCQ=%s\n' "$ZIVO_CATALOG_WORDS_PER_MCQ" >> "$tmp"
+          printf 'ZIVO_QUIZ_CONCURRENCY=%s\n' "$ZIVO_QUIZ_CONCURRENCY" >> "$tmp"
           mv "$tmp" .env
           chmod 600 .env
           echo "LLM provider env updated: $ZIVO_LLM_PROVIDER / $ZIVO_LLM_MODEL"
+          echo "Catalog supply env updated: target=$ZIVO_CATALOG_REFILL_TARGET per_tick=$ZIVO_CATALOG_REFILL_PER_TICK daily=$ZIVO_CATALOG_REFILL_DAILY max_active=$ZIVO_CATALOG_REFILL_MAX_ACTIVE words=$ZIVO_CATALOG_WORDS_PER_MCQ quiz_concurrency=$ZIVO_QUIZ_CONCURRENCY"
           REMOTE
           } | ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
               -i "$HOME/.ssh/zivo_deploy" "$DEPLOY_USER@$DEPLOY_HOST" 'bash -s'
@@ -276,6 +304,7 @@ jobs:
           done
           docker exec zivo-app /app/.venv/bin/python -c 'import llm_models; sel=llm_models.active_selection(); assert sel["provider"] == "amr-link" and sel["model"] == "deepseek-v4.1-flash-eco-1214" and llm_models.provider_available("amr-link"), sel; print("llm provider verified:", sel["id"])'
           docker exec zivo-app /app/.venv/bin/python -c 'import catalog_news, eta, eta.handlers.io; assert "zivo.catalog.news_refresh" in eta.list_handlers(), sorted(eta.list_handlers()); print("current affairs news refresh wired: enabled=%s" % catalog_news.enabled())'
+          docker exec zivo-app /app/.venv/bin/python -c 'import catalog_supply; t=(catalog_supply.target_pool_size(), catalog_supply.refill_per_tick(), catalog_supply.refill_daily_cap(), catalog_supply.max_active_tasks()); assert t == (12, 4, 360, 16), t; print("catalog supply tuning verified:", t)'
           curl -fsS --max-time 4 http://127.0.0.1:8790/api/live | grep -q '"live": true'
           echo "local ETA stack verification passed"
           docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}' | grep -E '^(NAMES|zivo-)'

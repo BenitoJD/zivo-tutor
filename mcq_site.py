@@ -56,6 +56,15 @@ SUBJECT_ACCENTS = {
     "programming": "#3b82f6",
     "sql": "#06b6d4",
     "data-structures": "#a855f7",
+    "web-development": "#f97316",
+    "devops": "#14b8a6",
+    "computer-fundamentals": "#6366f1",
+    "software-testing": "#eab308",
+    "cybersecurity": "#dc2626",
+    "system-design": "#0ea5e9",
+    "data-ai": "#8b5cf6",
+    "mobile-development": "#ec4899",
+    "verbal-ability": "#10b981",
 }
 COGNITIVE_SKILL = {
     "recall": "retrieve a specific fact, name or value from memory",
@@ -528,7 +537,7 @@ def _hub_title() -> str:
 def _hub_description(catalog: Dict[str, Any]) -> str:
     stats = mcq_public.catalog_stats(catalog)
     raw = ("Work through %d exam-style MCQs across %d topics with instant answers, clear explanations and "
-           "option-by-option notes for polity, history, geography, maths, science, Python, SQL and more."
+           "option-by-option notes for polity, history, geography, maths, science, programming, full-stack engineering, DevOps, DSA, aptitude and more."
            % (stats["items"], stats["topics"]))
     return _trim_words(raw, 158)
 

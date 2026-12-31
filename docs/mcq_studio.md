@@ -150,15 +150,36 @@ count, latest source date, freshness and the last refresh task status. Knobs:
 `ZIVO_CATALOG_NEWS_RETRY_COOLDOWN_SEC` (default 1800 after a terminal failure), and
 `ZIVO_CATALOG_NEWS_TODAY` (test-only date override).
 
+
+### Software engineering and placement curriculum
+
+The software engineering track (`software-engineering`) spans 14 subjects and
+51 topics after seeding: programming language fundamentals (Java, C#, JavaScript
+and TypeScript, Python, OOP and design patterns), web and full-stack development
+(Angular, React, Node.js, Java Spring Boot full stack, .NET ASP.NET Core full
+stack, REST APIs and microservices), SQL and DBMS theory, DSA topics, DevOps and
+cloud, operating systems and networks, SDLC, testing and automation, security,
+system design, data/AI basics, mobile development, plus quantitative aptitude,
+logical reasoning and verbal ability. Each topic ships with curated study notes in
+`catalog_sources.json`, so the coverage planner immediately treats it as cookable
+and fills it through the normal grounded refill pipeline.
+
+With 45 new topics at target 12, the default launch budget (4 tasks per 2-minute
+tick, 360 tasks per day, 16 active tasks, 75 words per MCQ) lets the scheduler
+cook the whole curriculum in the background without manual launches. The circuit
+breaker ignores per-topic source-data dead ends (`no_sources`, `source_too_short`)
+so a thin source cannot pause the whole rollout. Production release wiring also
+syncs these catalog tuning values and `ZIVO_QUIZ_CONCURRENCY=4` into `/opt/zivo/.env`.
+
 ### Knobs
 
 - `ZIVO_CATALOG_AGENT` feature flag (default on; `0` pauses planning, claiming and
   execution of refill tasks without deleting them).
 - `ZIVO_CATALOG_REFILL_TARGET` target approved `single_best` items per active topic
   (default 12), `ZIVO_CATALOG_REFILL_BATCH` items per task (default 3).
-- `ZIVO_CATALOG_REFILL_PER_TICK` new planner tasks per 2-minute tick (default 2),
-  `ZIVO_CATALOG_REFILL_DAILY` daily task cap (default 120),
-  `ZIVO_CATALOG_REFILL_MAX_ACTIVE` active refill task cap (default 12).
+- `ZIVO_CATALOG_REFILL_PER_TICK` new planner tasks per 2-minute tick (default 4),
+  `ZIVO_CATALOG_REFILL_DAILY` daily task cap (default 360),
+  `ZIVO_CATALOG_REFILL_MAX_ACTIVE` active refill task cap (default 16).
 - `ZIVO_CATALOG_REFILL_COOLDOWN_SEC` retry cooldown for non-source failures (default 21600),
   `ZIVO_CATALOG_REFILL_RETRY_SEC` base backoff (default 60),
   `ZIVO_CATALOG_REFILL_TIMEOUT` per-call Pi timeout (default uses `ZIVO_MCQ_CHUNK_TIMEOUT`).
@@ -167,8 +188,10 @@ count, latest source date, freshness and the last refresh task status. Knobs:
   in 900s) and mark `/api/prep/health` degraded with `refill_paused`.
 - `ZIVO_CATALOG_REFILL_RUNNING_STALE_SEC` lets a re-entrant invocation skip an active
   task and lets an operator reclaim a crashed running task after 900s.
-- `ZIVO_CATALOG_WORDS_PER_MCQ` capacity density (default 90) and
+- `ZIVO_CATALOG_WORDS_PER_MCQ` capacity density (default 75) and
   `ZIVO_CATALOG_MIN_QUALITY` quality floor (default 50).
+- `ZIVO_QUIZ_CONCURRENCY` bounds concurrent Pi MCQ calls per worker process
+  (default 2; production release wiring uses 4).
 
 ### Local development
 

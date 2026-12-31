@@ -98,7 +98,7 @@ class CatalogSupplyTests(unittest.TestCase):
         os.environ["ZIVO_CATALOG_REFILL_TARGET"] = "1"
         os.environ["ZIVO_CATALOG_REFILL_BATCH"] = "1"
         os.environ["ZIVO_CATALOG_REFILL_PER_TICK"] = "1"
-        os.environ["ZIVO_CATALOG_REFILL_DAILY"] = "10"
+        os.environ["ZIVO_CATALOG_REFILL_DAILY"] = "5000"
         os.environ["ZIVO_CATALOG_REFILL_MAX_ACTIVE"] = "5"
         os.environ["ZIVO_CATALOG_REFILL_COOLDOWN_SEC"] = "3600"
         os.environ["ZIVO_CATALOG_REFILL_RETRY_SEC"] = "2"
@@ -106,6 +106,7 @@ class CatalogSupplyTests(unittest.TestCase):
         self.slug = "qa-supply-" + uuid.uuid4().hex[:10]
         self.topic_ids = []
         self.session_ids = []
+        self._paused_docs = []
         with history_db._raw_connect("public") as conn:
             with conn.transaction():
                 row = conn.execute(
@@ -131,6 +132,11 @@ class CatalogSupplyTests(unittest.TestCase):
                 )
                 conn.execute("DELETE FROM catalog.items WHERE topic_id = ANY(%s::bigint[])", (self.topic_ids or [0],))
                 conn.execute("DELETE FROM catalog.source_docs WHERE topic_id = ANY(%s::bigint[])", (self.topic_ids or [0],))
+                if self._paused_docs:
+                    conn.execute(
+                        "UPDATE catalog.source_docs SET active = TRUE WHERE id = ANY(%s::bigint[])",
+                        (self._paused_docs,),
+                    )
                 conn.execute("DELETE FROM catalog.topics WHERE id = ANY(%s::bigint[])", (self.topic_ids or [0],))
         for key, val in self._env_backup.items():
             if val is None:
@@ -147,6 +153,15 @@ class CatalogSupplyTests(unittest.TestCase):
                     "VALUES (%s, %s, 'QA Photosynthesis Notes', %s, 'QA source', 'test', %s, TRUE)",
                     (self.slug + "-doc", self.topic_id, text, checksum),
                 )
+
+    def _isolate_sources(self):
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                rows = conn.execute(
+                    "UPDATE catalog.source_docs SET active = FALSE WHERE active AND topic_id <> %s RETURNING id",
+                    (self.topic_id,),
+                ).fetchall()
+        self._paused_docs = [int(r["id"]) for r in rows]
 
     def _task(self, task_id):
         with history_db._raw_connect("public") as conn:
@@ -167,6 +182,7 @@ class CatalogSupplyTests(unittest.TestCase):
 
     def test_planner_dispatch_worker_authors_and_publishes_grounded_item(self):
         self._add_source()
+        self._isolate_sources()
         os.environ["ZIVO_CATALOG_AGENT"] = "1"
         with mock.patch.object(tutor_harness, "pi_mcq_available", return_value=True), \
              mock.patch.object(tutor_harness, "run_mcq_chunk", return_value=_reply()) as call:
@@ -296,6 +312,7 @@ class CatalogSupplyTests(unittest.TestCase):
 
     def test_planner_waits_for_new_source_after_zero_item_run(self):
         self._add_source()
+        self._isolate_sources()
         os.environ["ZIVO_CATALOG_AGENT"] = "1"
         with history_db._raw_connect("public") as conn:
             with conn.transaction():
@@ -442,6 +459,26 @@ class CatalogSupplyTests(unittest.TestCase):
         self.assertEqual(health.get("status"), "degraded")
         self.assertEqual(health.get("refill_paused"), "provider_unhealthy")
         catalog_ops.set_heartbeat(catalog_ops.SCHEDULE_PIPELINE, {"refill_paused": ""})
+
+    def test_planner_breaker_ignores_source_data_failures(self):
+        self._add_source()
+        self._isolate_sources()
+        os.environ["ZIVO_CATALOG_AGENT"] = "1"
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                for i in range(5):
+                    conn.execute(
+                        "INSERT INTO catalog.agent_tasks (kind, target, priority, status, result, last_error, "
+                        "max_attempts, updated_at) VALUES ('refill', %s, 40, 'failed', %s, 'source short', 3, now())",
+                        (
+                            json.dumps({"scope": {"kind": "topic", "topic_id": self.topic_id},
+                                        "topic_id": self.topic_id}),
+                            json.dumps({"ok": False, "error": "source short", "error_code": "source_too_short"}),
+                        ),
+                    )
+                out = catalog_supply.plan_refills(conn)
+        self.assertNotEqual(out.get("paused"), "provider_unhealthy", out)
+        self.assertGreaterEqual(int(out.get("created") or 0), 1, out)
 
     def test_reconcile_ignores_skipped_duplicate_job_for_owner_task(self):
         task = catalog_ops.enqueue_task(

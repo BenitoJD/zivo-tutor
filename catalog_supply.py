@@ -41,12 +41,12 @@ REFILL_KIND = "refill"
 SOURCE_CHUNK_MAX_CHARS = 6000
 DEFAULT_TARGET_POOL = 12
 DEFAULT_BATCH = 3
-DEFAULT_PER_TICK = 2
-DEFAULT_DAILY_CAP = 120
-DEFAULT_MAX_ACTIVE = 12
+DEFAULT_PER_TICK = 4
+DEFAULT_DAILY_CAP = 360
+DEFAULT_MAX_ACTIVE = 16
 DEFAULT_COOLDOWN_SEC = 21600
 DEFAULT_RETRY_BASE_SEC = 60
-DEFAULT_WORDS_PER_MCQ = 90
+DEFAULT_WORDS_PER_MCQ = 75
 DEFAULT_MIN_QUALITY = 50
 DEFAULT_BREAKER_FAILS = 5
 DEFAULT_BREAKER_WINDOW_SEC = 900
@@ -183,7 +183,8 @@ def plan_refills(conn: Any) -> Dict[str, Any]:
     breaker_window = breaker_window_seconds()
     breaker_rows = conn.execute(
         "SELECT count(*) AS total, "
-        "count(*) FILTER (WHERE status = 'failed' OR COALESCE(result->>'ok', '') = 'false') AS failures "
+        "count(*) FILTER (WHERE (status = 'failed' OR COALESCE(result->>'ok', '') = 'false') "
+        "AND COALESCE(result->>'error_code', '') NOT IN ('no_sources', 'source_too_short')) AS failures "
         "FROM catalog.agent_tasks WHERE kind = %s "
         "AND updated_at >= now() - make_interval(secs => %s)",
         (REFILL_KIND, breaker_window),
@@ -221,7 +222,7 @@ def plan_refills(conn: Any) -> Dict[str, Any]:
         SELECT * FROM pool
         WHERE has_source AND approved < %s
         ORDER BY approved ASC, id ASC
-        LIMIT 100
+        LIMIT 500
         """,
         (target,),
     ).fetchall()
