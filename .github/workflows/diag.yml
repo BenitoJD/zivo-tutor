@@ -33,10 +33,11 @@ jobs:
           cd /opt/zivo
           curl -fsSL https://raw.githubusercontent.com/BenitoJD/zivo-tutor/main/.github/quality_fixes.json -o /tmp/quality_fixes.json
           wc -c /tmp/quality_fixes.json
+          docker cp /tmp/quality_fixes.json zivo-app:/tmp/quality_fixes.json
           docker exec -i zivo-app /app/.venv/bin/python - <<'PY'
           import json, sys
           import history_db, mcq_public, quiz_packs
-          data = json.load(sys.stdin)
+          data = json.load(open('/tmp/quality_fixes.json'))
           updates = {int(x["id"]): x for x in data["items"]}
           applied = 0
           resolved = 0
