@@ -2600,8 +2600,8 @@ body[data-page]:not([data-page="tutor"]) > .composer-wrap{display:none !importan
 .page-head-main{min-width:0;max-width:720px}
 .page-kicker{display:inline-flex;align-items:center;gap:7px;margin-bottom:9px;font-size:10px;font-weight:800;letter-spacing:.16em;line-height:1.2;text-transform:uppercase;color:#c75f38}
 .page-kicker::before{content:'';width:7px;height:7px;border-radius:50%;background:#c75f38}
-html[data-theme="dark"] .page-kicker{color:#9dbdff}
-html[data-theme="dark"] .page-kicker::before{background:#9dbdff}
+html[data-theme="dark"] .page-kicker{color:#f5b99b}
+html[data-theme="dark"] .page-kicker::before{background:#e07a4f}
 .page-title{margin:0 0 8px;font-family:var(--font-display);font-size:clamp(32px,4.2vw,46px);font-weight:600;line-height:1.04;letter-spacing:-.035em;color:var(--ink);text-wrap:balance}
 html[data-theme="dark"] .page-title{color:#f4f6fb}
 .page-sub{margin:0;max-width:620px;font-size:14px;line-height:1.55;color:#6d7381}
@@ -4924,8 +4924,8 @@ html[data-theme="dark"] .selection-toolbar,html[data-theme="dark"] .selection-mo
 .page-head{align-items:flex-end;gap:16px;margin-bottom:24px!important}
 .page-kicker{display:inline-flex!important;align-items:center;gap:7px;margin-bottom:10px!important;font-size:10.5px!important;font-weight:800!important;letter-spacing:.15em!important;line-height:1.2;text-transform:uppercase;color:var(--blue)!important}
 .page-kicker::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--blue)}
-html[data-theme="dark"] .page-kicker{color:#8fc2ff!important}
-html[data-theme="dark"] .page-kicker::before{background:#8fc2ff}
+html[data-theme="dark"] .page-kicker{color:#f5b99b!important}
+html[data-theme="dark"] .page-kicker::before{background:#e07a4f}
 .page-title{font-family:var(--font-display)!important;font-size:clamp(2.05rem,3.6vw,3rem)!important;font-weight:600!important;line-height:1.04!important;letter-spacing:-.032em!important;color:var(--ink)!important;margin:0 0 7px!important}
 html[data-theme="dark"] .page-title{color:#f4f7fd!important}
 .page-sub{font-size:14px!important;line-height:1.56!important;color:var(--muted)!important;max-width:700px}
@@ -9339,7 +9339,7 @@ html[data-theme="dark"] body[data-state="thinking"] .wave::before{background:rad
     <button id="heroOrbBtn" class="hero-orb-wrap" type="button" aria-label="Talk to Zivo"><canvas id="heroOrb" class="orb-canvas hero-orb" aria-hidden="true"></canvas></button>
     <p id="zsOrbCaption" class="zs-orb-caption">Tap to talk</p>
     <h1>What do you want to <em>learn?</em></h1>
-    <p class="welcome-sub">Type a question or tap the blue ball to talk.</p>
+    <p class="welcome-sub">Type a question or tap the orb to talk.</p>
     <div class="welcome-suggestions" role="group" aria-label="Suggested questions">
       <button class="suggestion" type="button">Why is the sky blue?</button>
       <button class="suggestion" type="button">Teach me basic Spanish</button>
@@ -18410,10 +18410,10 @@ function renderLlmOptions() {
     const isOn = !!opt.active;
     b.classList.toggle('is-selected', isOn);
     b.setAttribute('aria-pressed', isOn ? 'true' : 'false');
-    if (!opt.available) { b.disabled = true; b.title = (opt.plan || 'This provider') + ' API key is not configured'; }
+    if (!opt.available) { b.disabled = true; b.title = (opt.plan || 'This option') + ' is not available on this server'; }
     const txt = wsNode('span', '');
     txt.append(wsNode('b', '', opt.plan || opt.provider || 'Model'),
-               wsNode('small', '', (opt.label || opt.model || '') + (opt.available ? '' : ' - key missing')));
+               wsNode('small', '', (opt.label || opt.model || '') + (opt.available ? '' : ' - not available right now')));
     b.appendChild(txt);
     b.addEventListener('click', function() { selectLlmOption(opt); });
     row.appendChild(b);
@@ -18422,7 +18422,7 @@ function renderLlmOptions() {
 }
 async function selectLlmOption(opt) {
   if (!opt || opt.active) return;
-  if (!opt.available) { toast((opt.plan || 'This provider') + ' API key is not configured.'); return; }
+  if (!opt.available) { toast((opt.plan || 'This option') + ' is not available on this server.'); return; }
   const row = $('setLlmRow');
   if (row) row.querySelectorAll('button').forEach(function(x) { x.disabled = true; });
   const res = await apiJson('/api/llm/select', {
@@ -20960,7 +20960,7 @@ function renderSourcesPage() {
   }
   const quota = docState.quota;
   if (quota && quota.max_docs) {
-    host.appendChild(wsNode('p', 'src-quota', (quota.docs || docState.docs.length) + ' of ' + quota.max_docs + ' documents · ' + fmtBytesShort(quota.chars || 0) + ' of ' + fmtBytesShort(quota.max_chars || 0) + ' extracted text kept in PostgreSQL. Unused documents are trimmed automatically when the shelf is full.'));
+    host.appendChild(wsNode('p', 'src-quota', (quota.docs || docState.docs.length) + ' of ' + quota.max_docs + ' documents · ' + fmtBytesShort(quota.chars || 0) + ' of ' + fmtBytesShort(quota.max_chars || 0) + ' extracted text saved. Unused documents are removed automatically when your space is full.'));
   }
   if (docState.restoreSearchFocus) {
     docState.restoreSearchFocus = false;
@@ -21189,7 +21189,7 @@ function renderDocPreview() {
   panel.appendChild(body);
 
   const foot = wsNode('footer', 'modal-foot');
-  foot.appendChild(wsNode('span', 'pr-note', 'Stored in your workspace PostgreSQL'));
+  foot.appendChild(wsNode('span', 'pr-note', 'Saved in your private workspace'));
   const right = wsNode('div', 'modal-foot-right');
   if (!docPreview.editing) {
     right.appendChild(wsButton('Edit text', 'pg-btn is-sm', function () {
@@ -21248,7 +21248,7 @@ async function saveDocText() {
   comp.addEventListener('zivo-upload-review', function (e) {
     const d = (e && e.detail) || {};
     if (d.documentId) openDocPreview(d.documentId);
-    else toast('Upload finished without a shelf record. Try again once PostgreSQL is reachable.');
+    else toast('Upload finished but was not saved. Try again when the server is reachable.');
   });
 })();
 
@@ -24927,12 +24927,12 @@ function renderDataCard() {
   /* Temporary files */
   const tmp = dataBlock('Temporary working files');
   const up = sum.uploads || {}, wk = sum.work || {}, pi = sum.pi_sessions || {}, live = sum.live || {};
-  tmp.appendChild(wsNode('p', '', 'Temporary files are safe to clean at any time: chats, documents, profile and review progress stay in PostgreSQL.'));
+  tmp.appendChild(wsNode('p', '', 'Temporary files are safe to clean at any time. Your chats, documents, profile and review progress stay saved.'));
   const tl = wsNode('ul', 'data-list');
   tl.append(
-    wsNode('li', '', 'Upload cache in memory: ' + (up.count || 0) + (up.count === 1 ? ' document' : ' documents') + ' · ' + fmtBytesShort(up.bytes || 0) + ' (the shelf itself lives in PostgreSQL).'),
-    wsNode('li', '', 'Temporary work files: ' + (wk.files || 0) + (wk.files === 1 ? ' file' : ' files') + ' · ' + (wk.dirs || 0) + (wk.dirs === 1 ? ' folder' : ' folders') + ' left by Pi helper runs.'),
-    wsNode('li', '', 'Pi session files: ' + (pi.count || 0) + (pi.count === 1 ? ' file' : ' files') + ' · ' + fmtBytesShort(pi.bytes || 0) + (pi.oldest_at ? (' · oldest ' + fmtDayShort(pi.oldest_at)) : '') + '.'),
+    wsNode('li', '', 'Upload cache in memory: ' + (up.count || 0) + (up.count === 1 ? ' document' : ' documents') + ' · ' + fmtBytesShort(up.bytes || 0) + ' (your saved files are kept separately).'),
+    wsNode('li', '', 'Temporary work files: ' + (wk.files || 0) + (wk.files === 1 ? ' file' : ' files') + ' · ' + (wk.dirs || 0) + (wk.dirs === 1 ? ' folder' : ' folders') + ' left by helper runs.'),
+    wsNode('li', '', 'Helper session files: ' + (pi.count || 0) + (pi.count === 1 ? ' file' : ' files') + ' · ' + fmtBytesShort(pi.bytes || 0) + (pi.oldest_at ? (' · oldest ' + fmtDayShort(pi.oldest_at)) : '') + '.'),
     wsNode('li', '', 'Live in-memory caches: ' + (live.sessions || 0) + ' active chats · ' + (live.diagram_jobs || 0) + ' diagram jobs · ' + (live.progress_jobs || 0) + ' traces · ' + (live.listen_streams || 0) + ' live streams.')
   );
   tmp.appendChild(tl);
@@ -24943,7 +24943,7 @@ function renderDataCard() {
 
   /* What leaves this server */
   const lv = dataBlock('What leaves this server');
-  lv.appendChild(wsNode('p', '', 'Documents, quiz data, exams, study plans and backups stay in this workspace. Speech recognition runs in your browser with TinyASR WebAssembly and spoken replies are synthesized in your browser with NeuTTS Mini 1 WebAssembly, so microphone audio stays on your device and reply text is not sent to any speech API; text replies go through Pi to the model chosen in Settings. Google sign-in protects the workspace when enabled.'));
+  lv.appendChild(wsNode('p', '', 'Your documents, quiz data, exams, study plans and backups stay in this workspace. Talking and reading aloud run in your browser, so microphone audio stays on your device; answers come from the model chosen by your server. Google sign-in protects the workspace when enabled.'));
   const ll = wsNode('ul', 'data-list');
   (Array.isArray(sum.leaves_mac) ? sum.leaves_mac : []).forEach(function (it) {
     const li = wsNode('li', '');
@@ -24952,7 +24952,7 @@ function renderDataCard() {
     ll.appendChild(li);
   });
   lv.appendChild(ll);
-  lv.appendChild(wsNode('p', 'pr-note', 'Your learner profile, style choices, goal spaces, documents and review history stay in your workspace database and are sent to Pi only as concise context for the turn you are asking about.'));
+  lv.appendChild(wsNode('p', 'pr-note', 'Your profile, style choices, goal spaces, documents and review history stay in your workspace and are only shared as short context for the question you are asking about.'));
   grid.appendChild(lv);
 
   /* Retention */
@@ -24982,7 +24982,7 @@ function renderDataCard() {
   inpA.addEventListener('input', function () { dataPanel.deleteChatsInput = inpA.value; btnA.disabled = !!dataPanel.busy || inpA.value.trim() !== 'DELETE ALL CHATS'; });
   rowA.append(inpA, btnA);
   dl.appendChild(rowA);
-  dl.appendChild(wsNode('p', 'pr-note', 'Delete all chats removes conversations, messages, review items, quiz packs, question bank items, exams, plan items and LMS feeds. Your profile, goal spaces, style choices and documents stay.'));
+  dl.appendChild(wsNode('p', 'pr-note', 'Delete all chats removes conversations, messages, review cards, quiz packs, question bank items, exams and plan items. Your profile, goal spaces, style choices and documents stay.'));
   const rowB = wsNode('div', 'data-confirm');
   const inpB = document.createElement('input'); inpB.type = 'text'; inpB.className = 'set-input'; inpB.id = 'dataDeleteAllConfirm'; inpB.placeholder = 'Type DELETE EVERYTHING'; inpB.value = dataPanel.deleteEverythingInput; inpB.setAttribute('aria-label', 'Type DELETE EVERYTHING to confirm');
   const btnB = dataActionButton('Delete everything', 'pg-btn is-sm is-danger', function () { runDeleteEverything(); }, { id: 'dataDeleteAllBtn' });
@@ -24990,7 +24990,7 @@ function renderDataCard() {
   inpB.addEventListener('input', function () { dataPanel.deleteEverythingInput = inpB.value; btnB.disabled = !!dataPanel.busy || inpB.value.trim() !== 'DELETE EVERYTHING'; });
   rowB.append(inpB, btnB);
   dl.appendChild(rowB);
-  dl.appendChild(wsNode('p', 'pr-note', 'Delete everything wipes chats, documents, collections, goal spaces, quiz packs, question bank, exams, study plan, LMS feeds, calendar links, profile, memories, retention settings and Pi session files. Backup archives already saved in the backups folder are not deleted.'));
+  dl.appendChild(wsNode('p', 'pr-note', 'Delete everything removes chats, documents, collections, goal spaces, quiz packs, question bank, exams, study plan, calendar feeds, profile, memories, retention settings and helper session files. Backup files already saved in the backups folder are kept.'));
   grid.appendChild(dl);
 
   host.appendChild(grid);
@@ -27675,32 +27675,44 @@ function renderHelpPage() {
   const host = $('pageHelp'); if (!host) return;
   host.textContent = '';
   const st = helpPageState;
-  host.appendChild(pageHeader('help', 'Help & status', 'Help & status',
-    'Service status, privacy notes and public guide links.',
-    [{ label: 'Keyboard shortcuts', cls: 'pg-btn', id: 'helpShortcutsBtn', onClick: function () { navigatePage('shortcuts'); } },
-     { label: 'Open Tutor', cls: 'pg-btn is-primary', id: 'helpTutorBtn', onClick: function () { focusComposer(); } }]));
-  const grid = wsNode('div', 'help-grid');
+  host.appendChild(pageHeader('help', 'Help', 'What do you need help with?',
+    'Short answers. Tap one to start.',
+    [
+      { label: 'Ask Zivo', cls: 'pg-btn is-primary', id: 'helpTutorBtn', onClick: function () { focusComposer(); } },
+      { label: 'Shortcuts', cls: 'pg-btn', id: 'helpShortcutsBtn', onClick: function () { navigatePage('shortcuts'); } }
+    ]));
+  const quick = wsNode('section', 'pg-card');
+  quick.appendChild(wsNode('h2', 'pg-card-title', 'Quick help'));
+  [
+    ['Ask a question', 'Type in the box, or tap the orb and speak. Zivo explains, then offers Quick check, Flashcards and Diagram under the answer.', function () { navigatePage('tutor'); }],
+    ['Add your notes', 'Tap + in the chat box to add a PDF, photo or pasted notes. Zivo reads your files first.', function () { navigatePage('tutor'); }],
+    ['Remember what you learn', 'Tap Review in the sidebar to practise cards that are due.', function () { if (typeof openReviewOverlay === 'function') openReviewOverlay('review'); else navigatePage('review'); }],
+    ['Hear an answer', 'Tap Listen under an answer, or turn on Read aloud in the top bar.', function () { navigatePage('tutor'); }]
+  ].forEach(function (item) {
+    const b = wsNode('button', 'help-link');
+    b.type = 'button';
+    b.append(wsNode('span', '', item[0]), wsNode('small', '', item[1]));
+    b.addEventListener('click', item[2]);
+    quick.appendChild(b);
+  });
+  host.appendChild(quick);
+
+  const statusDetails = document.createElement('details');
+  statusDetails.className = 'zs-more-tools';
+  statusDetails.id = 'helpStatusDetails';
+  const sum = document.createElement('summary'); sum.textContent = 'System status'; statusDetails.appendChild(sum);
   const statusCard = wsNode('section', 'pg-card');
-  statusCard.appendChild(uiPageIconTitle('shield', 'Service status'));
   if (!st.loaded) {
     if (st.error) statusCard.appendChild(pgError(st.error, 'Try again', function () { loadHelpPage(true); }));
-    else statusCard.appendChild(pgLoading('Checking service readiness…'));
+    else statusCard.appendChild(pgLoading('Checking service readiness...'));
   } else {
     const ready = st.ready || {};
     const subs = ready.subsystems && typeof ready.subsystems === 'object' ? ready.subsystems : {};
     const health = st.health || {};
-    if (ready.auth_required) statusCard.appendChild(wsTextWithSignInLink('p', 'ui-muted', 'Sign in with Google on the hosted service to see every subsystem.'));
-    if (ready.ready === true) statusCard.appendChild(uiStatusNote('Core services are ready.', false));
-    else if (ready.ready === false) statusCard.appendChild(uiStatusNote('Some services are not ready yet. Check the rows below and try again.', true));
-    const rows = Object.keys(subs).length ? subs : {
-      database: { ok: !!health.database && !!health.database.ok, label: 'History database' },
-      pi_tutor: { ok: health.pi_tutor, label: 'Pi tutor' },
-      asr: { ok: health.asr != null, label: 'Voice transcription' },
-      tts: { ok: health.tts != null, label: 'Voice playback' },
-      web_research: { ok: health.web_research, label: 'Web research' }
-    };
-    Object.keys(rows).forEach(function (key) {
-      const it = rows[key] || {};
+    if (ready.ready === true) statusCard.appendChild(uiStatusNote('Everything is ready.', false));
+    else if (ready.ready === false) statusCard.appendChild(uiStatusNote('Some services are not ready yet. Try again in a moment.', true));
+    Object.keys(subs).forEach(function (key) {
+      const it = subs[key] || {};
       const row = wsNode('div', 'help-status-row');
       const name = wsNode('span', 'help-status-name');
       name.append(wsNode('span', 'help-status-dot' + (it.ok ? ' is-ok' : ' is-bad'), ''), wsNode('span', '', it.label || key));
@@ -27710,97 +27722,53 @@ function renderHelpPage() {
     });
     const acts = wsNode('div', 'today-actions');
     acts.appendChild(wsButton('Check again', 'pg-btn is-sm', function () { loadHelpPage(true); }));
-    acts.appendChild(wsButton('Keyboard shortcuts', 'pg-btn is-sm', function () { navigatePage('shortcuts'); }));
     statusCard.appendChild(acts);
-    if (health.database && health.database.engine) statusCard.appendChild(wsNode('p', 'ui-muted', 'Database: ' + health.database.engine + (health.database.database ? ' · ' + health.database.database : '') + (health.llm_runner ? ' · runner: ' + health.llm_runner : '')));
   }
-  grid.appendChild(statusCard);
+  statusDetails.appendChild(statusCard);
+  host.appendChild(statusDetails);
 
-  const where = wsNode('section', 'pg-card');
-  where.appendChild(uiPageIconTitle('explore', 'Where things live'));
-  where.appendChild(wsNode('p', 'pg-card-sub', 'Each workspace page has a focused job. Use the command palette or a keyboard shortcut to move between them.'));
-  const wl = wsNode('div', '');
+  const guides = document.createElement('details');
+  guides.className = 'zs-more-tools';
+  const gsum = document.createElement('summary'); gsum.textContent = 'Guides and all pages'; guides.appendChild(gsum);
+  const linkCard = wsNode('section', 'pg-card');
   [
-    ['Today', 'A daily snapshot and the next small step', 'today'],
-    ['Tutor', 'Ask by voice or text, with your sources at hand', 'tutor'],
-    ['Explore', 'Ready-made prompts for explaining, practice and planning', 'explore'],
-    ['Review', 'Due quick checks, flashcards and mastery by topic', 'review'],
-    ['Study library', 'Saved study aids, quizzes and diagrams', 'library'],
-    ['Sources', 'Your document shelf and collections', 'sources'],
-    ['Practice', 'Question bank, quiz packs, mock exams and Anki export', 'practice'],
-    ['Plan', 'Study plan, deadlines and calendar feed', 'plan'],
-    ['Vocabulary', 'Saved words with spaced review', 'vocabulary'],
-    ['Progress', 'Weekly activity and reports', 'progress'],
-    ['Writing coach', 'Grammar and clarity review of your own messages', 'writing'],
-    ['Speaking lab', 'Pace, pronunciation, voice quiz and spoken recaps', 'speaking'],
-    ['Profile & memory', 'Profile details, memories and goals', 'profile'],
-    ['Account', 'Sign-in, workspace and daily usage limits', 'account'],
-    ['Settings', 'Appearance, voice, model, data and backups', 'settings']
+    ['How it works', 'The study loop in plain words', '/site/how-it-works/'],
+    ['Pricing and limits', 'Free early access and daily limits', '/site/pricing/'],
+    ['Questions and answers', 'Setup, Google sign-in, privacy and limits', '/site/faq/'],
+    ['Privacy', 'What stays private and what leaves your device', '/site/privacy/']
+  ].forEach(function (item) {
+    const a = document.createElement('a');
+    a.className = 'help-link'; a.href = item[2];
+    a.append(wsNode('span', '', item[0]), wsNode('small', '', item[1]));
+    linkCard.appendChild(a);
+  });
+  [
+    ['Review', 'Quick checks and flashcards that are due', function () { if (typeof openReviewOverlay === 'function') openReviewOverlay('review'); else navigatePage('review'); }],
+    ['Practice', 'Answer questions from your notes and chats', function () { navigatePage('practice'); }],
+    ['Library', 'Saved cards, diagrams and notes', function () { navigatePage('library'); }],
+    ['Settings', 'Look, voice, language and data', function () { navigatePage('settings'); }]
   ].forEach(function (item) {
     const b = wsNode('button', 'help-link');
     b.type = 'button';
     b.append(wsNode('span', '', item[0]), wsNode('small', '', item[1]));
-    b.addEventListener('click', function () { navigatePage(item[2]); });
-    wl.appendChild(b);
+    b.addEventListener('click', item[2]);
+    linkCard.appendChild(b);
   });
-  where.appendChild(wl);
-  grid.appendChild(where);
-
-  const guide = wsNode('section', 'pg-card');
-  guide.appendChild(uiPageIconTitle('library', 'Public guide & trust'));
-  guide.appendChild(wsNode('p', 'pg-card-sub', 'Open pages for curious learners, evaluators and anyone who wants to know exactly how Zivo works.'));
-  const links = wsNode('div', '');
-  [
-    ['Home', 'What Zivo is and how a session feels', '/site/'],
-    ['How it works', 'The teaching loop, study blocks and technology', '/site/how-it-works/'],
-    ['Pricing', 'Early access, quotas and daily limits', '/site/pricing/'],
-    ['Compare', 'Honest comparisons and when Zivo is not a fit', '/site/compare/'],
-    ['FAQ', 'Setup, cost, Google sign-in, privacy and limits', '/site/faq/'],
-    ['Privacy', 'Data flows, providers and controls', '/site/privacy/'],
-    ['Terms', 'Plain-language terms for the hosted service', '/site/terms/'],
-    ['About', 'Why Zivo exists and how it is built', '/site/about/'],
-    ['Contact', 'Report an issue, request a feature or ask a question', '/site/contact/'],
-    ['Source on GitHub', 'Code, issues and setup notes', 'https://github.com/BenitoJD/zivo-tutor']
-  ].forEach(function (item) {
-    const a = document.createElement('a');
-    a.className = 'help-link'; a.href = item[2]; a.target = '_blank'; a.rel = 'noopener noreferrer';
-    a.append(wsNode('span', '', item[0]), wsNode('small', '', item[1]));
-    const arrow = wsNode('span', '', '↗'); arrow.setAttribute('aria-hidden', 'true'); a.appendChild(arrow);
-    links.appendChild(a);
-  });
-  guide.appendChild(links);
-  grid.appendChild(guide);
+  guides.appendChild(linkCard);
+  host.appendChild(guides);
 
   const privacy = wsNode('section', 'pg-card');
-  privacy.appendChild(uiPageIconTitle('shield', 'Your data and privacy'));
-  privacy.appendChild(wsNode('p', 'pg-card-sub', 'A plain-language summary of what stays in your workspace and what leaves it when you use a cloud feature.'));
-  ['Chats, sources, study aids, profile, memories and review history stay in your workspace PostgreSQL schema.',
-   'Voice transcription runs on-device in your browser with TinyASR WebAssembly, so microphone audio stays on your device. Spoken replies are synthesized on-device in your browser with NeuTTS Mini 1 WebAssembly, so reply text is not sent to any speech API.',
-   'Tutor turns and illustrations run through Pi with the language model plan selected in Settings.',
-   'Google receives your sign-in identity when you use Google sign-in; Zivo adds no analytics or third-party tracking scripts.'
+  privacy.appendChild(wsNode('h2', 'pg-card-title', 'Your data and privacy'));
+  [
+    'Your chats, files, study aids and review history stay in your private workspace until you delete them.',
+    'Talking and reading aloud run in your browser. Your microphone audio stays on your device.',
+    'No ads or third-party tracking scripts are loaded.'
   ].forEach(function (line) { privacy.appendChild(wsNode('p', 'ui-muted', '· ' + line)); });
   const pacts = wsNode('div', 'today-actions');
   pacts.appendChild(wsButton('Open data controls', 'pg-btn is-sm', function () { navigatePage('settings', { noFocus: true }); setTimeout(function () { const c = $('dataCard'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'start' }); }, 220); }));
-  const install = wsButton('Install app', 'pg-btn is-sm', function () { try { promptPWAInstall(); } catch (e) {} }, { id: 'helpInstallBtn' });
-  if (typeof promptPWAInstall === 'function') pacts.appendChild(install);
+  if (typeof promptPWAInstall === 'function') pacts.appendChild(wsButton('Install app', 'pg-btn is-sm', function () { try { promptPWAInstall(); } catch (e) {} }, { id: 'helpInstallBtn' }));
   privacy.appendChild(pacts);
-  grid.appendChild(privacy);
-
-  const helpCard = wsNode('section', 'pg-card');
-  helpCard.appendChild(uiPageIconTitle('clock', 'Troubleshooting'));
-  helpCard.appendChild(wsNode('p', 'pg-card-sub', 'Most interruptions have a simple fix. Nothing you have saved is lost when a service is briefly unavailable.'));
-  ['Voice unavailable: check that your browser supports WebAssembly and allow the TinyASR and NeuTTS Mini 1 model downloads, then try again. Background audiobook and audio lesson narration needs the server NeuTTS weights installed.',
-   'A model is unavailable: open Settings > Language model and confirm the selected plan has a key configured.',
-   'Connection lost: Zivo needs a connection for new answers from the language model. Reopen Zivo once you are back online.',
-   'A page looks stale: refresh the page or open the command palette with Cmd/Ctrl+K to jump to a fresh view.'
-  ].forEach(function (line) { helpCard.appendChild(wsNode('p', 'ui-muted', '· ' + line)); });
-  const hacts = wsNode('div', 'today-actions');
-  hacts.appendChild(wsButton('Open Settings', 'pg-btn is-sm', function () { navigatePage('settings'); }));
-  hacts.appendChild(wsButton('Keyboard shortcuts', 'pg-btn is-sm', function () { navigatePage('shortcuts'); }));
-  helpCard.appendChild(hacts);
-  grid.appendChild(helpCard);
-
-  host.appendChild(grid);
+  host.appendChild(privacy);
 }
 
 /* PWA skip link, command palette quick button, mobile strip and history routing */

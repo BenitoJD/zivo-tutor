@@ -571,12 +571,16 @@ class PublicSiteSourceTests(unittest.TestCase):
             # Navigation CTA and corner orb both carry page intent.
             expected_nav = '{{APP_BASE}}' + (QUIZ_PATH if rel == 'how-it-works/index.html' else EXPLAIN_PATH)
             self.assertEqual(re.findall(r'<a class="nav-cta" href="([^"]+)"', raw), [expected_nav], rel)
-            self.assertEqual(re.findall(r'<a class="corner-orb" href="([^"]+)"', raw), [expected_nav], rel)
+            corners = re.findall(r'<a class="corner-orb" href="([^"]+)"', raw)
+            if rel == 'index.html':
+                self.assertEqual(corners, [], rel)
+            else:
+                self.assertEqual(corners, [expected_nav], rel)
         home = (SITE / 'index.html').read_text(encoding='utf-8')
         explain_href = '{{APP_BASE}}' + EXPLAIN_PATH
         quiz_href = '{{APP_BASE}}' + QUIZ_PATH
-        # Promo bar, nav CTA, hero primary, pricing primary, final CTA and corner orb.
-        self.assertEqual(home.count('href="%s"' % explain_href), 6)
+        # Nav CTA, hero primary, sample CTA, pricing primary and final CTA.
+        self.assertEqual(home.count('href="%s"' % explain_href), 5)
         self.assertNotIn('self-hosting', home.lower())
         self.assertEqual((SITE / 'pricing/index.html').read_text(encoding='utf-8').count('href="%s"' % explain_href), 4)
         self.assertEqual((SITE / 'about/index.html').read_text(encoding='utf-8').count('href="%s"' % explain_href), 3)
@@ -612,12 +616,14 @@ class PublicSiteSourceTests(unittest.TestCase):
         self.assertIn('.zv-tile:hover', css)
         self.assertNotIn('#1944bd', css)
         home = (SITE / 'index.html').read_text(encoding='utf-8')
-        self.assertEqual(home.count('class="zv-learn-top"'), 6)
-        self.assertEqual(home.count('class="zv-learn-num"'), 6)
-        self.assertIn('class="zv-learn-list" aria-label="Explore more about Zivo"', home)
+        # Simplified landing: hero, sample lesson, pricing, FAQ and final CTA only.
+        self.assertEqual(home.count('class="zv-learn-top"'), 0)
+        self.assertEqual(home.count('class="zv-learn-num"'), 0)
+        self.assertNotIn('class="zv-hero-console"', home)
+        self.assertNotIn('class="zv-components-panel"', home)
+        self.assertNotIn('id="modes"', home)
+        self.assertNotIn('id="compare-preview"', home)
         self.assertIn('class="zv-hero-orb"', home)
-        self.assertIn('class="zv-hero-console"', home)
-        self.assertIn('class="zv-components-panel"', home)
         self.assertNotIn('zv-float', home)
         self.assertIn('class="zv-brand-tag">Learn anything, out loud.</span>', home)
         self.assertIn('class="zv-mob-tagline">Learn anything, out loud.</p>', home)
@@ -934,7 +940,7 @@ class PublicSiteHttpTests(unittest.TestCase):
         self.assertIn('id="voiceToggleBtn" class="voice-toggle-btn" type="button" aria-label="Voice" aria-pressed="false"', text)
         self.assertNotIn("localStorage.getItem(VOICE_KEY) === 'on'", text)
         self.assertIn('localStorage.removeItem(VOICE_KEY)', text)
-        self.assertIn('Type a question or tap the blue ball to talk.</p>', text)
+        self.assertIn('Type a question or tap the orb to talk.</p>', text)
         self.assertNotIn('Listen can read answers aloud', text)
         self.assertIn('Text first · tap the orb to talk', text)
         self.assertIn('body.voice-off .voice-toggle-btn', text)

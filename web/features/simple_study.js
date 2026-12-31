@@ -88,6 +88,18 @@
     }).then(readJson);
   }
 
+  function tr(key, fallback, vars) {
+    try {
+      if (window.ZivoI18n && typeof window.ZivoI18n.t === 'function') {
+        var out = window.ZivoI18n.t(key, fallback, vars);
+        if (out != null) return String(out);
+      }
+    } catch (e) {}
+    var s = fallback == null ? key : String(fallback);
+    if (vars) s = s.replace(/\{(\w+)\}/g, function (m, k) { return Object.prototype.hasOwnProperty.call(vars, k) ? String(vars[k]) : m; });
+    return s;
+  }
+
   function toast(message) {
     try { if (typeof window.toast === 'function') { window.toast(message); return; } } catch (e) {}
     try {
@@ -170,44 +182,52 @@
 
     var nav = el('nav', { class: 'zs-side-nav', 'aria-label': 'Study actions' });
 
+    var chatLabel = tr('shell.chat', 'Chat');
     var chatBtn = el('button', {
       type: 'button', class: 'zs-side-row zs-side-row-chat', id: 'zsChatRow',
-      'aria-label': 'Chat', title: 'Chat',
+      'aria-label': chatLabel, title: chatLabel,
       onclick: function () { closeSidebarOverlays(); goPage('tutor'); }
     }, [
       el('span', { class: 'zs-side-art zs-side-ico', 'aria-hidden': 'true', html: icon('chat') }),
-      el('span', { class: 'zs-side-label', text: 'Chat' })
+      el('span', { class: 'zs-side-label', text: chatLabel })
     ]);
     nav.appendChild(chatBtn);
 
     if (reviewBtn) {
+      var reviewLabel = tr('shell.review', 'Review');
       var label = reviewBtn.querySelector('.review-open-label');
-      if (label) label.textContent = 'Review';
+      if (label) label.textContent = reviewLabel;
       reviewBtn.classList.remove('zav-loop-btn', 'zav-loop-review');
       reviewBtn.classList.add('zs-side-row');
+      reviewBtn.setAttribute('aria-label', reviewLabel);
       nav.appendChild(reviewBtn);
     }
 
     if (toolsBtn) {
+      var toolsLabel = tr('shell.tools', 'Tools');
       var tLabel = toolsBtn.querySelector('.side-nav-launcher-label');
-      if (tLabel) tLabel.textContent = 'Tools';
+      if (tLabel) tLabel.textContent = toolsLabel;
       toolsBtn.classList.add('zs-side-row');
-      toolsBtn.setAttribute('aria-label', 'Tools');
-      toolsBtn.setAttribute('title', 'Tools');
+      toolsBtn.setAttribute('aria-label', toolsLabel);
+      toolsBtn.setAttribute('title', toolsLabel);
       nav.appendChild(toolsBtn);
     }
 
+    var settingsLabel = tr('shell.settings', 'Settings');
     var settingsBtn = el('button', {
       type: 'button', class: 'zs-side-row', id: 'zsSettingsBtn',
-      'aria-label': 'Settings', title: 'Settings',
+      'aria-label': settingsLabel, title: settingsLabel,
       onclick: function () { closeSidebarOverlays(); goPage('settings'); }
     }, [
       el('span', { class: 'zs-side-art', 'aria-hidden': 'true' }, [
         el('img', { src: '/site/assets/tools/settings.svg', alt: '', width: '560', height: '420', decoding: 'async' })
       ]),
-      el('span', { class: 'zs-side-label', text: 'Settings' })
+      el('span', { class: 'zs-side-label', text: settingsLabel })
     ]);
     nav.appendChild(settingsBtn);
+    var newChatLabel = newBtn.querySelector('.history-new-label');
+    if (newChatLabel) newChatLabel.textContent = tr('shell.newChat', 'New chat');
+    newBtn.setAttribute('aria-label', tr('shell.newChat', 'New chat'));
 
     head.insertAdjacentElement('afterend', top);
     top.insertAdjacentElement('afterend', nav);
@@ -229,24 +249,26 @@
     var right = top.querySelector('.top-right');
     if (!right) return;
     if (!$('zsNewChatBtn')) {
+      var ncLabel = tr('shell.newChat', 'New chat');
       var newBtn = el('button', {
         type: 'button', id: 'zsNewChatBtn', class: 'zs-top-newchat',
-        'aria-label': 'New chat', title: 'New chat',
+        'aria-label': ncLabel, title: ncLabel,
         onclick: startNewChat
       }, [
         el('span', { 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>' })
       ]);
       right.appendChild(newBtn);
     }
+    var raLabel = tr('shell.readAloud', 'Read aloud');
     var btn = el('button', {
       type: 'button', id: 'zsSpeakBtn', class: 'zs-speak-btn',
       'aria-pressed': speakReplies ? 'true' : 'false',
-      'aria-label': 'Read answers aloud',
-      title: speakReplies ? 'Read answers aloud is on' : 'Read answers aloud is off',
+      'aria-label': raLabel,
+      title: raLabel,
       onclick: toggleSpeakReplies
     }, [
       el('span', { class: 'zs-speak-ico', 'aria-hidden': 'true', html: icon('speaker-off') }),
-      el('span', { class: 'zs-speak-label', text: 'Read aloud' }),
+      el('span', { class: 'zs-speak-label', text: raLabel }),
       el('span', { class: 'zs-speak-switch', 'aria-hidden': 'true' }, [
         el('span', { class: 'zs-speak-knob' })
       ])
@@ -270,9 +292,12 @@
   function updateSpeakButton() {
     var btn = $('zsSpeakBtn');
     if (btn) {
+      var raLabel = tr('shell.readAloud', 'Read aloud');
       btn.setAttribute('aria-pressed', speakReplies ? 'true' : 'false');
-      btn.setAttribute('aria-label', 'Read answers aloud');
-      btn.title = speakReplies ? 'Read answers aloud is on' : 'Read answers aloud is off';
+      btn.setAttribute('aria-label', raLabel);
+      btn.title = raLabel;
+      var lab = btn.querySelector('.zs-speak-label');
+      if (lab) lab.textContent = raLabel;
       var ico = btn.querySelector('.zs-speak-ico');
       if (ico) ico.innerHTML = icon(speakReplies ? 'speaker' : 'speaker-off');
     }
@@ -281,16 +306,24 @@
 
   function updateWelcomeCopy() {
     var sub = qs('#welcome .welcome-sub');
-    if (sub) sub.textContent = 'Type a question or tap the blue ball to talk.';
+    if (sub) sub.textContent = tr('shell.welcomeSub', 'Type a question or tap the orb to talk.');
     var h1 = qs('#welcome h1');
-    if (h1 && h1.dataset.zsCopy !== '1') {
+    if (h1) {
+      h1.innerHTML = tr('shell.welcomeTitle', 'What do you want to <em>learn?</em>');
       h1.dataset.zsCopy = '1';
-      h1.innerHTML = 'What do you want to <em>learn?</em>';
     }
     var orb = $('heroOrbBtn');
-    if (orb && !$('zsOrbCaption')) {
-      var cap = el('p', { id: 'zsOrbCaption', class: 'zs-orb-caption', text: 'Tap to talk' });
-      if (orb.parentNode) orb.parentNode.insertBefore(cap, orb.nextSibling);
+    if (orb) {
+      var orbLabel = tr('shell.orbCaption', 'Tap to talk');
+      orb.setAttribute('aria-label', orbLabel);
+      orb.title = orbLabel;
+      if (!$('zsOrbCaption')) {
+        var cap = el('p', { id: 'zsOrbCaption', class: 'zs-orb-caption', text: orbLabel });
+        if (orb.parentNode) orb.parentNode.insertBefore(cap, orb.nextSibling);
+      } else {
+        var existingCap = $('zsOrbCaption');
+        if (existingCap) existingCap.textContent = orbLabel;
+      }
     }
     var sug = qs('#welcome .welcome-suggestions');
     if (sug && !sug.dataset.zsPlain) {
@@ -310,8 +343,8 @@
     var orb = $('heroOrbBtn');
     if (!orb || orb.dataset.zsOrb === '1') return;
     orb.dataset.zsOrb = '1';
-    orb.setAttribute('aria-label', 'Talk to Zivo');
-    orb.title = 'Tap to talk';
+    orb.setAttribute('aria-label', tr('shell.orbCaption', 'Tap to talk'));
+    orb.title = tr('shell.orbCaption', 'Tap to talk');
     // Capture phase runs before the legacy orb listener, keeping the calm study shell
     // instead of entering the retired full-screen voice room.
     orb.addEventListener('click', function (ev) {
@@ -401,7 +434,90 @@
 
   function updateMicIdlePlaceholder() {
     var input = $('input');
-    if (input && !micRecorder && !micLive && !micBusy) input.placeholder = input.getAttribute('data-zs-placeholder') || 'Ask anything…';
+    if (input && !micRecorder && !micLive && !micBusy) input.placeholder = input.getAttribute('data-zs-placeholder') || tr('composer.placeholder', 'Ask anything…');
+  }
+
+  function refreshShellCopy() {
+    updateWelcomeCopy();
+    updateSpeakButton();
+    var nc = $('zsNewChatBtn');
+    if (nc) {
+      var ncLabel = tr('shell.newChat', 'New chat');
+      nc.setAttribute('aria-label', ncLabel); nc.title = ncLabel;
+    }
+    var chat = $('zsChatRow');
+    if (chat) {
+      var chatLabel = tr('shell.chat', 'Chat');
+      chat.setAttribute('aria-label', chatLabel); chat.title = chatLabel;
+      var cl = chat.querySelector('.zs-side-label'); if (cl) cl.textContent = chatLabel;
+    }
+    var review = $('reviewOpenBtn');
+    if (review) {
+      var reviewLabel = tr('shell.review', 'Review');
+      var rl = review.querySelector('.review-open-label'); if (rl) rl.textContent = reviewLabel;
+      review.setAttribute('aria-label', reviewLabel);
+    }
+    var toolsBtn = $('sideNavToolsBtn');
+    if (toolsBtn) {
+      var toolsLabel = tr('shell.tools', 'Tools');
+      var tl = toolsBtn.querySelector('.side-nav-launcher-label'); if (tl) tl.textContent = toolsLabel;
+      toolsBtn.setAttribute('aria-label', toolsLabel); toolsBtn.title = toolsLabel;
+    }
+    var setBtn = $('zsSettingsBtn');
+    if (setBtn) {
+      var setLabel = tr('shell.settings', 'Settings');
+      var sl = setBtn.querySelector('.zs-side-label'); if (sl) sl.textContent = setLabel;
+      setBtn.setAttribute('aria-label', setLabel); setBtn.title = setLabel;
+    }
+    var sideNew = $('sidebarNewChat');
+    if (sideNew) {
+      var snLabel = tr('shell.newChat', 'New chat');
+      var sn = sideNew.querySelector('.history-new-label'); if (sn) sn.textContent = snLabel;
+      sideNew.setAttribute('aria-label', snLabel);
+    }
+    qsa('#thread .zs-stick .zs-block-label').forEach(function (n) { n.textContent = tr('shell.makeItStick', 'Make it stick'); });
+    qsa('#thread .zs-next .zs-block-label').forEach(function (n) { n.textContent = tr('shell.whatNext', 'What next?'); });
+    var labels = {
+      quick: tr('shell.quickCheck', 'Quick check'), flashcards: tr('shell.flashcards', 'Flashcards'),
+      diagram: tr('shell.diagram', 'Diagram'), listen: tr('shell.listen', 'Listen'),
+      notes: tr('shell.notes', 'Notes'), tools: tr('shell.allTools', 'All tools')
+    };
+    qsa('#thread .zs-action[data-zs-action]').forEach(function (b) {
+      var a = b.getAttribute('data-zs-action');
+      if (a === 'more') { b.textContent = b.getAttribute('aria-expanded') === 'true' ? tr('shell.less', 'Less') : tr('shell.more', 'More'); return; }
+      if (labels[a]) b.textContent = (a === 'listen' && b.classList.contains('is-speaking')) ? tr('shell.stop', 'Stop') : labels[a];
+    });
+    qsa('#thread .zs-next-more').forEach(function (b) { b.textContent = tr('shell.newQuestions', 'New questions'); });
+    var tileMap = {
+      review: [tr('shell.toolReview', 'Review'), tr('shell.toolReviewSub', 'Cards that are due now')],
+      notes: [tr('shell.toolNotes', 'Notes'), tr('shell.toolNotesSub', 'Turn a lesson or file into notes')],
+      diagrams: [tr('shell.toolDiagrams', 'Diagrams'), tr('shell.toolDiagramsSub', 'Draw an idea')],
+      practice: [tr('shell.toolPractice', 'Practice'), tr('shell.toolPracticeSub', 'Answer a few questions')]
+    };
+    qsa('.zs-tool-tile').forEach(function (tile) {
+      var info = tileMap[tile.getAttribute('data-zs-tool')];
+      if (!info) return;
+      var b = tile.querySelector('b'); var sm = tile.querySelector('small');
+      if (b) b.textContent = info[0]; if (sm) sm.textContent = info[1];
+    });
+    var toolsHost = $('pageTools');
+    if (toolsHost) {
+      var tsub = toolsHost.querySelector('.tools-page-sub');
+      if (tsub) tsub.textContent = tr('shell.toolsSub', 'Pick one thing to do. Chat is always one tap away.');
+      var mt = $('zsToolsMoreBtn');
+      if (mt) mt.textContent = toolsHost.classList.contains('zs-tools-open') ? tr('shell.fewerTools', 'Fewer tools') : tr('shell.moreTools', 'More tools');
+      var extraTitle = toolsHost.querySelector('.zs-tools-extra .tools-section-title');
+      if (extraTitle) extraTitle.textContent = tr('shell.moreWays', 'More ways to study');
+    }
+    if (document.body && document.body.dataset.page === 'settings') {
+      var settingsHost = $('pageSettings');
+      if (settingsHost) settingsHost.dataset.zsSetSig = '';
+      try { enhanceSettingsPage(); } catch (e) {}
+    }
+    if (authGuestState) { try { renderGuestStrip(); } catch (e) {} }
+    var input = $('input');
+    if (input && input.getAttribute('data-zs-placeholder')) input.removeAttribute('data-zs-placeholder');
+    updateMicIdlePlaceholder();
   }
 
   /* ── Read aloud: short sentence chunks + synchronized word highlight ── */
@@ -704,7 +820,7 @@
     if (run.btn) {
       try {
         run.btn.classList.remove('is-speaking');
-        if (run.btn.getAttribute && run.btn.getAttribute('data-zs-action') === 'listen') run.btn.textContent = 'Listen';
+        if (run.btn.getAttribute && run.btn.getAttribute('data-zs-action') === 'listen') run.btn.textContent = tr('shell.listen', 'Listen');
       } catch (e) {}
     }
     if (run.stopBtn) { try { run.stopBtn.hidden = true; } catch (e) {} }
@@ -733,7 +849,7 @@
       stopReadingText(tx);
     });
     qsa('.zs-action.is-speaking').forEach(function (b) { b.classList.remove('is-speaking'); });
-    qsa('.zs-action[data-zs-action="listen"]').forEach(function (b) { b.textContent = 'Listen'; });
+    qsa('.zs-action[data-zs-action="listen"]').forEach(function (b) { b.textContent = tr('shell.listen', 'Listen'); });
     var stop = $('zsStopSpeak');
     if (stop) stop.hidden = true;
   }
@@ -788,9 +904,9 @@
     }
     finishSpeechRun(run, false);
     if (run.manual) {
-      toast('Could not read that answer aloud. Try again.');
+      toast(tr('shell.listenFail', 'Could not read that answer aloud. Try again.'));
     } else {
-      toast('Could not read that answer aloud. Read aloud is now off.');
+      toast(tr('shell.listenFailOff', 'Could not read that answer aloud. Read aloud is now off.'));
       if (speakReplies) {
         speakReplies = false;
         try { localStorage.setItem(SPEAK_KEY, '0'); } catch (e) {}
@@ -878,7 +994,7 @@
     if (opts.trigger) {
       try {
         opts.trigger.classList.add('is-speaking');
-        if (opts.trigger.getAttribute && opts.trigger.getAttribute('data-zs-action') === 'listen') opts.trigger.textContent = 'Stop';
+        if (opts.trigger.getAttribute && opts.trigger.getAttribute('data-zs-action') === 'listen') opts.trigger.textContent = tr('shell.stop', 'Stop');
       } catch (e) {}
     }
     var run = {
@@ -959,7 +1075,7 @@
       id: 'zsMicLive', class: 'zs-mic-livebar', hidden: true, role: 'status', 'aria-live': 'polite'
     }, [
       el('span', { class: 'zs-mic-dot', 'aria-hidden': 'true' }),
-      el('span', { class: 'zs-mic-live-label', text: 'Listening... tap Stop when you are done' }),
+      el('span', { class: 'zs-mic-live-label', text: tr('shell.listening', 'Listening... tap Stop when you are done') }),
       el('span', { class: 'zs-mic-live-time', text: '0:00', 'aria-hidden': 'true' })
     ]);
     wrap.insertBefore(bar, comp);
@@ -1040,7 +1156,7 @@
     var input = $('input');
     if (input) {
       input.readOnly = !!on;
-      if (on) input.placeholder = 'Listening...';
+      if (on) input.placeholder = tr('shell.listeningShort', 'Listening...');
     }
     var send = $('sendBtn');
     if (send) {
@@ -1116,14 +1232,14 @@
     if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
       var insecure = !(window.isSecureContext !== false || location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1');
       showMicNotice(insecure
-        ? 'I can only use the microphone on a secure page. Open Zivo with https, or type your question.'
-        : 'This browser cannot record voice. Type your question instead.');
+        ? tr('shell.micInsecure', 'I can only use the microphone on a secure page. Type your question or open Zivo with https.')
+        : tr('shell.micUnsupported', 'This browser cannot record voice. Type your question instead.'));
       return;
     }
     var Z = window.ZivoTinyASR;
     var canLive = !!(Z && typeof Z.startLive === 'function');
     if (!canLive && typeof window.MediaRecorder !== 'function') {
-      showMicNotice('This browser cannot record voice. Type your question instead.');
+      showMicNotice(tr('shell.micUnsupported', 'This browser cannot record voice. Type your question instead.'));
       return;
     }
     stopSpeaking();
@@ -1147,11 +1263,11 @@
       try { if (ac && ac.close) ac.close(); } catch (e) {}
       var name = (err && err.name) || '';
       if (name === 'NotAllowedError' || name === 'SecurityError' || name === 'PermissionDeniedError') {
-        showMicNotice('I cannot hear you yet. Allow microphone access in your browser, then tap the mic again. You can also type your question.');
+        showMicNotice(tr('shell.micDenied', 'I cannot hear you yet. Allow microphone access, then tap the mic again.'));
       } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
-        showMicNotice('No microphone was found. Connect one, or type your question.');
+        showMicNotice(tr('shell.micNotFound', 'No microphone was found. Connect one, or type your question.'));
       } else {
-        showMicNotice('I could not start the microphone. Try again, or type your question.');
+        showMicNotice(tr('shell.micFailed', 'I could not start the microphone. Try again, or type your question.'));
       }
     });
   }
@@ -1253,7 +1369,7 @@
     };
     micLive = live;
     setMicListeningVisual(true);
-    updateMicLiveBar(true, 'Listening... tap Stop when you are done', '0:00');
+    updateMicLiveBar(true, tr('shell.listening', 'Listening... tap Stop when you are done'), '0:00');
     try {
       if (stream && typeof window.MediaRecorder === 'function') {
         var types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
@@ -1289,13 +1405,13 @@
         onStatus: function (msg) {
           if (micLive !== live || live.stopped || live.finalizing) return;
           if (!live.lastCommitted && !live.lastTentative) {
-            updateMicLiveBar(true, 'Listening... tap Stop when you are done', fmtMicElapsed(Date.now() - live.startedAt));
+            updateMicLiveBar(true, tr('shell.listening', 'Listening... tap Stop when you are done'), fmtMicElapsed(Date.now() - live.startedAt));
           }
         },
         onProgress: function (p) {
           if (micLive !== live || live.stopped || live.finalizing) return;
           if (live.lastCommitted || live.lastTentative) return;
-          var msg = 'Getting the microphone ready...';
+          var msg = tr('shell.gettingMic', 'Getting the microphone ready...');
           if (p && p.total) msg += ' ' + Math.round(Math.max(0, Math.min(1, p.loaded / p.total)) * 100) + '%';
           updateMicLiveBar(true, msg, fmtMicElapsed(Date.now() - live.startedAt));
         },
@@ -1304,12 +1420,12 @@
           live.lastCommitted = String((st && st.committed) || '');
           live.lastTentative = String((st && st.tentative) || '');
           applyComposerText(joinSpeechText(live.baseText, combinedLiveText(live)), false);
-          updateMicLiveBar(true, 'Listening... tap Stop when you are done', fmtMicElapsed(Date.now() - live.startedAt));
+          updateMicLiveBar(true, tr('shell.listening', 'Listening... tap Stop when you are done'), fmtMicElapsed(Date.now() - live.startedAt));
         },
         onError: function () {
           live.failed = true;
           if (micLive === live && !live.stopped && !live.finalizing) {
-            updateMicLiveBar(true, 'Listening paused. Tap Stop when you are done.', fmtMicElapsed(Date.now() - live.startedAt));
+            updateMicLiveBar(true, tr('shell.micPaused', 'Listening paused. Tap Stop when you are done.'), fmtMicElapsed(Date.now() - live.startedAt));
           }
         }
       });
@@ -1324,7 +1440,7 @@
     }).catch(function () {
       live.failed = true;
       if (micLive === live && !live.stopped && !live.finalizing) {
-        updateMicLiveBar(true, 'Voice is not ready. Tap Stop, then try again.', fmtMicElapsed(Date.now() - live.startedAt));
+        updateMicLiveBar(true, tr('shell.voiceNotReady', 'Voice is not ready yet. Tap the mic again in a moment.'), fmtMicElapsed(Date.now() - live.startedAt));
       }
     });
     live.timer = setInterval(function () {
@@ -1353,7 +1469,7 @@
       applyComposerText(joinSpeechText(live.baseText, text), !shouldSend && document.body.classList.contains('zs-keyboard-user'));
     } else {
       applyComposerText(live.baseText, false);
-      if (!shouldSend) showMicNotice('I did not catch that. Tap the mic and try again.');
+      if (!shouldSend) showMicNotice(tr('shell.didNotCatch', 'I did not catch that. Tap the mic and try again.'));
     }
     syncComposerSlot();
     updateMicIdlePlaceholder();
@@ -1361,7 +1477,7 @@
     if (btn) { btn.setAttribute('aria-pressed', 'false'); btn.setAttribute('aria-label', 'Talk to Zivo'); btn.title = 'Talk to Zivo'; }
     if (shouldSend) {
       if (input && input.value.trim()) micSendComposerNow();
-      else showMicNotice('I did not catch that. Tap the mic and try again.');
+      else showMicNotice(tr('shell.didNotCatch', 'I did not catch that. Tap the mic and try again.'));
     }
   }
 
@@ -1376,8 +1492,8 @@
     if (btn) { btn.setAttribute('aria-pressed', 'false'); btn.setAttribute('aria-label', 'Writing down your words'); }
     document.body.classList.remove('zs-mic-live');
     var orb = $('heroOrbBtn'); if (orb) orb.classList.remove('is-listening');
-    updateMicLiveBar(true, 'Writing down your words...', fmtMicElapsed(Date.now() - live.startedAt));
-    var input = $('input'); if (input) input.placeholder = 'Writing down your words...';
+    updateMicLiveBar(true, tr('shell.writingWords', 'Writing down your words...'), fmtMicElapsed(Date.now() - live.startedAt));
+    var input = $('input'); if (input) input.placeholder = tr('shell.writingWords', 'Writing down your words...');
     var backupPromise = stopBackupRecorder(live);
     var sessionPromise;
     if (live.session) {
@@ -1427,10 +1543,10 @@
       micRecorder.onstop = handleMicStop;
       micRecorder.start(250);
       setMicListeningVisual(true);
-      updateMicLiveBar(true, 'Listening... tap Stop when you are done', '0:00');
+      updateMicLiveBar(true, tr('shell.listening', 'Listening... tap Stop when you are done'), '0:00');
     } catch (e) {
       finishMicCleanup();
-      showMicNotice('I could not start the microphone. Try again, or type your question.');
+      showMicNotice(tr('shell.micFailed', 'I could not start the microphone. Try again, or type your question.'));
     }
   }
 
@@ -1440,7 +1556,7 @@
     if (btn) { btn.setAttribute('aria-pressed', 'false'); btn.setAttribute('aria-label', 'Writing down your words'); }
     document.body.classList.remove('zs-mic-live');
     var orb = $('heroOrbBtn'); if (orb) orb.classList.remove('is-listening');
-    var input = $('input'); if (input) input.placeholder = 'Writing down your words...';
+    var input = $('input'); if (input) input.placeholder = tr('shell.writingWords', 'Writing down your words...');
     try { micRecorder.stop(); } catch (e) { finishMicCleanup(); }
   }
 
@@ -1468,10 +1584,10 @@
     var lang = micBlobLang || micVoiceLang();
     finishMicCleanup();
     var blob = new Blob(chunks, { type: type });
-    if (!blob.size) { micSendAfter = false; showMicNotice('I did not catch that. Tap the mic and try again.'); return; }
+    if (!blob.size) { micSendAfter = false; showMicNotice(tr('shell.didNotCatch', 'I did not catch that. Tap the mic and try again.')); return; }
     if (!window.ZivoTinyASR || typeof window.ZivoTinyASR.transcribeBlob !== 'function') {
       micSendAfter = false;
-      showMicNotice('Voice is not ready yet. Tap the mic again in a moment.');
+      showMicNotice(tr('shell.voiceNotReady', 'Voice is not ready yet. Tap the mic again in a moment.'));
       return;
     }
     micBusy = true;
@@ -1487,7 +1603,7 @@
       var text = String((res && res.text) || '').replace(/\s+/g, ' ').trim();
       if (!text) {
         if (shouldSend && input && input.value.trim()) { micSendComposerNow(); return; }
-        showMicNotice('I did not catch that. Tap the mic and try again.');
+        showMicNotice(tr('shell.didNotCatch', 'I did not catch that. Tap the mic and try again.'));
         return;
       }
       applyComposerText(joinSpeechText(base, text), false);
@@ -1497,7 +1613,7 @@
       micTranscribing = false;
       micSendAfter = false;
       updateMicIdlePlaceholder();
-      showMicNotice('I could not hear that recording. Tap the mic and try again.');
+      showMicNotice(tr('shell.micFailed', 'I could not hear that recording. Tap the mic and try again.'));
     });
   }
 
@@ -1700,24 +1816,25 @@
 
     var wrap = el('div', { class: 'zs-bottom', 'data-zs-bottom': '1' });
     var stick = el('div', { class: 'zs-block zs-stick' }, [
-      el('span', { class: 'zs-block-label', text: 'Make it stick' })
+      el('span', { class: 'zs-block-label', text: tr('shell.makeItStick', 'Make it stick') })
     ]);
     var rail = el('div', { class: 'zs-stick-row' });
-    var actions = [
-      ['quick', 'Quick check'],
-      ['flashcards', 'Flashcards'],
-      ['diagram', 'Diagram'],
-      ['listen', 'Listen']
-    ];
-    actions.forEach(function (pair) {
+    var actionLabels = {
+      quick: tr('shell.quickCheck', 'Quick check'),
+      flashcards: tr('shell.flashcards', 'Flashcards'),
+      diagram: tr('shell.diagram', 'Diagram'),
+      listen: tr('shell.listen', 'Listen')
+    };
+    var actions = ['quick', 'flashcards', 'diagram', 'listen'];
+    actions.forEach(function (action) {
       var b = el('button', {
-        type: 'button', class: 'zs-action', 'data-zs-action': pair[0], text: pair[1],
-        onclick: function () { handleRailAction(row, pair[0], b); }
+        type: 'button', class: 'zs-action', 'data-zs-action': action, text: actionLabels[action],
+        onclick: function () { handleRailAction(row, action, b); }
       });
       rail.appendChild(b);
     });
     var moreMenu = el('span', { class: 'zs-stick-more-menu', hidden: 'hidden' });
-    [['notes', 'Notes'], ['tools', 'All tools']].forEach(function (pair) {
+    [['notes', tr('shell.notes', 'Notes')], ['tools', tr('shell.allTools', 'All tools')]].forEach(function (pair) {
       var mb = el('button', {
         type: 'button', class: 'zs-action', 'data-zs-action': pair[0], text: pair[1],
         onclick: function () {
@@ -1729,12 +1846,12 @@
     });
     var moreBtn = el('button', {
       type: 'button', class: 'zs-action zs-action-more', 'data-zs-action': 'more',
-      'aria-expanded': 'false', text: 'More',
+      'aria-expanded': 'false', text: tr('shell.more', 'More'),
       onclick: function () {
         var open = moreBtn.getAttribute('aria-expanded') === 'true';
         moreBtn.setAttribute('aria-expanded', open ? 'false' : 'true');
         moreMenu.hidden = open;
-        moreBtn.textContent = open ? 'More' : 'Less';
+        moreBtn.textContent = open ? tr('shell.more', 'More') : tr('shell.less', 'Less');
       }
     });
     rail.appendChild(moreBtn);
@@ -1743,11 +1860,11 @@
     wrap.appendChild(stick);
 
     var nxt = el('div', { class: 'zs-block zs-next' }, [
-      el('span', { class: 'zs-block-label', text: 'What next?' }),
+      el('span', { class: 'zs-block-label', text: tr('shell.whatNext', 'What next?') }),
       el('div', { class: 'zs-next-list' })
     ]);
     var moreQ = el('button', {
-      type: 'button', class: 'zs-next-more', text: 'New questions',
+      type: 'button', class: 'zs-next-more', text: tr('shell.newQuestions', 'New questions'),
       onclick: function () {
         if (moreQ.disabled) return;
         moreQ.disabled = true;
@@ -1854,7 +1971,7 @@
   function showDiagramError(wrap, message, btn) {
     if (!wrap || !wrap.isConnected) return;
     var retry = el('button', {
-      type: 'button', class: 'zs-diagram-retry', text: 'Try again',
+      type: 'button', class: 'zs-diagram-retry', text: tr('shell.tryAgain', 'Try again'),
       onclick: function () {
         var row = wrap.closest ? wrap.closest('.msg.ai') : null;
         if (row) startInlineDiagramJob(row, wrap, btn);
@@ -2180,7 +2297,7 @@
         el('h2', { class: 'zs-panel-title', text: title }),
         sub ? el('p', { class: 'zs-panel-sub', text: sub }) : null
       ]),
-      el('button', { type: 'button', class: 'zs-close', text: 'Close', onclick: closeOverlay })
+      el('button', { type: 'button', class: 'zs-close', text: tr('buttons.close', 'Close'), onclick: closeOverlay })
     ]);
     panel.appendChild(head);
     if (body) panel.appendChild(body);
@@ -2211,7 +2328,7 @@
       if (token !== overlaySeq || !activeOverlay) return;
       var body = el('div', {}, [el('p', { class: 'zs-panel-sub', text: 'Something got in the way. You can try again.' })]);
       var actions = el('div', { class: 'zs-panel-actions' });
-      actions.appendChild(el('button', { type: 'button', class: 'zs-btn-primary', text: 'Try again', onclick: function () { openQuickCheck(row, btn); } }));
+      actions.appendChild(el('button', { type: 'button', class: 'zs-btn-primary', text: tr('shell.tryAgain', 'Try again'), onclick: function () { openQuickCheck(row, btn); } }));
       actions.appendChild(el('button', { type: 'button', class: 'zs-btn-quiet', text: 'Close', onclick: closeOverlay }));
       body.appendChild(actions);
       setOverlay(panelShell('', 'Could not start a check', '', body));
@@ -2228,9 +2345,9 @@
     var letters = ['A', 'B', 'C', 'D'];
     var feedback = el('div', { class: 'zs-feedback', hidden: true, role: 'status', 'aria-live': 'polite', tabindex: '-1' });
     var actions = el('div', { class: 'zs-panel-actions', hidden: true });
-    var anotherBtn = el('button', { type: 'button', class: 'zs-btn-primary', text: 'Another check', onclick: function () { openQuickCheck(row, btn); } });
+    var anotherBtn = el('button', { type: 'button', class: 'zs-btn-primary', text: tr('shell.anotherCheck', 'Another check'), onclick: function () { openQuickCheck(row, btn); } });
     actions.appendChild(anotherBtn);
-    actions.appendChild(el('button', { type: 'button', class: 'zs-btn-quiet', text: 'Done', onclick: closeOverlay }));
+    actions.appendChild(el('button', { type: 'button', class: 'zs-btn-quiet', text: tr('shell.done', 'Done'), onclick: closeOverlay }));
 
     function submitAnswer(idx) {
       answered = false;
@@ -2240,7 +2357,7 @@
       });
       feedback.hidden = false;
       feedback.className = 'zs-feedback';
-      feedback.textContent = 'Checking...';
+      feedback.textContent = tr('shell.checking', 'Checking...');
       postJson('/api/study/quick_check_answer', {
         session_id: ctx.sessionId || '',
         check_id: check.check_id,
@@ -2271,9 +2388,9 @@
         qsa('.zs-option', list).forEach(function (x) { x.disabled = false; });
         feedback.className = 'zs-feedback is-wrong';
         feedback.textContent = '';
-        feedback.appendChild(el('strong', { text: 'Could not check that answer.' }));
+        feedback.appendChild(el('strong', { text: tr('shell.checkFailed', 'Could not check that answer.') }));
         var retry = el('button', {
-          type: 'button', class: 'zs-btn-quiet', text: 'Try again',
+          type: 'button', class: 'zs-btn-quiet', text: tr('shell.tryAgain', 'Try again'),
           onclick: function () { submitAnswer(idx); }
         });
         feedback.appendChild(retry);
@@ -2295,7 +2412,7 @@
     body.appendChild(list);
     body.appendChild(feedback);
     body.appendChild(actions);
-    var panel = panelShell('', 'Quick check', 'Pick one answer.', body);
+    var panel = panelShell('', tr('shell.quickCheck', 'Quick check'), tr('shell.quickCheckSub', 'Pick one answer.'), body);
     setOverlay(panel);
   }
 
@@ -2321,10 +2438,10 @@
       if (token !== overlaySeq || !activeOverlay) return;
       var body = el('div', {}, [el('p', { class: 'zs-panel-sub', text: 'Something got in the way. You can try again.' })]);
       var actions = el('div', { class: 'zs-panel-actions' });
-      actions.appendChild(el('button', { type: 'button', class: 'zs-btn-primary', text: 'Try again', onclick: function () { openFlashcards(row, btn); } }));
+      actions.appendChild(el('button', { type: 'button', class: 'zs-btn-primary', text: tr('shell.tryAgain', 'Try again'), onclick: function () { openFlashcards(row, btn); } }));
       actions.appendChild(el('button', { type: 'button', class: 'zs-btn-quiet', text: 'Close', onclick: closeOverlay }));
       body.appendChild(actions);
-      setOverlay(panelShell('', 'Could not make flashcards', '', body));
+      setOverlay(panelShell('', tr('shell.flashCouldNot', 'Could not make flashcards'), '', body));
     });
   }
 
@@ -2337,9 +2454,9 @@
     function render(focusSel) {
       body.textContent = '';
       if (idx >= cards.length) {
-        body.appendChild(el('p', { class: 'zs-question', text: 'Deck complete.' }));
-        body.appendChild(el('p', { class: 'zs-panel-sub', text: remembered + ' of ' + cards.length + ' marked as known. These cards will come back in Review.' }));
-        var done = el('button', { type: 'button', class: 'zs-btn-primary', text: 'Done', onclick: closeOverlay });
+        body.appendChild(el('p', { class: 'zs-question', text: tr('shell.flashDeckDone', 'Deck complete.') }));
+        body.appendChild(el('p', { class: 'zs-panel-sub', text: tr('shell.flashProgress', '{known} of {total} marked as known. These cards will come back in Review.', { known: remembered, total: cards.length }) }));
+        var done = el('button', { type: 'button', class: 'zs-btn-primary', text: tr('shell.done', 'Done'), onclick: closeOverlay });
         var acts = el('div', { class: 'zs-panel-actions' }, [done]);
         body.appendChild(acts);
         if (btn) { btn.classList.add('is-done'); btn.textContent = 'Flashcards ✓'; }
@@ -2347,7 +2464,7 @@
         return;
       }
       var card = cards[idx];
-      body.appendChild(el('p', { class: 'zs-deck-progress', text: 'Card ' + (idx + 1) + ' of ' + cards.length }));
+      body.appendChild(el('p', { class: 'zs-deck-progress', text: tr('shell.cardProgress', 'Card {i} of {n}', { i: idx + 1, n: cards.length }) }));
       var fc = el('button', { type: 'button', class: 'zs-flashcard', 'aria-label': flipped ? 'Answer shown. Tap to show question.' : 'Tap to show answer' }, [
         el('span', { class: 'zs-fc-hint', text: flipped ? 'Answer' : 'Question' }),
         el('span', { class: 'zs-fc-text', text: flipped ? card.back : card.front }),
@@ -2358,11 +2475,11 @@
       if (flipped) {
         var gradeRow = el('div', { class: 'zs-grade-row' });
         gradeRow.appendChild(el('button', {
-          type: 'button', class: 'zs-btn-quiet', text: 'Again',
+          type: 'button', class: 'zs-btn-quiet', text: tr('shell.again', 'Again'),
           onclick: function () { gradeCard('again'); }
         }));
         var gotIt = el('button', {
-          type: 'button', class: 'zs-btn-primary', text: 'Got it',
+          type: 'button', class: 'zs-btn-primary', text: tr('shell.gotIt', 'Got it'),
           onclick: function () { gradeCard('good'); remembered += 1; }
         });
         gradeRow.appendChild(gotIt);
@@ -2430,16 +2547,16 @@
     var title = host.querySelector('.tools-page-title');
     if (title && title.textContent !== 'Tools') title.textContent = 'Tools';
     var sub = host.querySelector('.tools-page-sub');
-    if (sub) sub.textContent = 'Pick one thing to do. Chat is always one tap away.';
+    if (sub) sub.textContent = tr('shell.toolsSub', 'Pick one thing to do. Chat is always one tap away.');
     if (host.dataset.zsExtras === '1') return;
     host.dataset.zsExtras = '1';
     var sections = host.querySelector('.tools-sections');
     var feature = el('section', { class: 'zs-tools-feature', 'aria-label': 'Main tools' });
     [
-      ['review', 'Review', 'Cards that are due now', 'review'],
-      ['notes', 'Notes', 'Turn a lesson or file into notes', 'notes'],
-      ['diagrams', 'Diagrams', 'Draw an idea', 'diagrams'],
-      ['practice', 'Practice', 'Answer a few questions', 'practice']
+      ['review', tr('shell.toolReview', 'Review'), tr('shell.toolReviewSub', 'Cards that are due now'), 'review'],
+      ['notes', tr('shell.toolNotes', 'Notes'), tr('shell.toolNotesSub', 'Turn a lesson or file into notes'), 'notes'],
+      ['diagrams', tr('shell.toolDiagrams', 'Diagrams'), tr('shell.toolDiagramsSub', 'Draw an idea'), 'diagrams'],
+      ['practice', tr('shell.toolPractice', 'Practice'), tr('shell.toolPracticeSub', 'Answer a few questions'), 'practice']
     ].forEach(function (item) {
       var b = el('button', {
         type: 'button', class: 'zs-tool-tile', 'data-zs-tool': item[0],
@@ -2455,11 +2572,11 @@
     });
     var moreBtn = el('button', {
       type: 'button', id: 'zsToolsMoreBtn', class: 'zs-tools-more-btn', 'aria-expanded': 'false',
-      text: 'More tools',
+      text: tr('shell.moreTools', 'More tools'),
       onclick: function () {
         var open = host.classList.toggle('zs-tools-open');
         moreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-        moreBtn.textContent = open ? 'Fewer tools' : 'More tools';
+        moreBtn.textContent = open ? tr('shell.fewerTools', 'Fewer tools') : tr('shell.moreTools', 'More tools');
       }
     });
     if (sections && sections.parentNode === host) host.insertBefore(feature, sections);
@@ -2468,13 +2585,13 @@
     else host.appendChild(moreBtn);
 
     var extra = el('section', { class: 'zs-tools-extra' }, [
-      el('h2', { class: 'tools-section-title', text: 'More ways to study' })
+      el('h2', { class: 'tools-section-title', text: tr('shell.moreWays', 'More ways to study') })
     ]);
     var grid = el('div', { class: 'zs-tools-extra-grid' });
     [
       ['Saved excerpts', function () { var b = $('savedOpenBtn'); if (b) b.click(); }],
       ['Files & uploads', function () { var b = $('filesOpenBtn'); if (b) b.click(); }],
-      ['Check an answer', function () { try { if (window.ZivoAgiVerify && window.ZivoAgiVerify.open) window.ZivoAgiVerify.open('verify'); } catch (e) {} }],
+      ['Code Sense (5 min)', function () { try { if (window.ZivoAgiVerify && window.ZivoAgiVerify.open) window.ZivoAgiVerify.open('verify'); } catch (e) {} }],
       ['Proof history', function () { try { if (window.ZivoAgiVerify && window.ZivoAgiVerify.open) window.ZivoAgiVerify.open('proofs'); } catch (e) {} }],
       ['Speaking speed log', function () { var b = $('dictationBtn'); if (b) b.click(); }]
     ].forEach(function (pair) {
@@ -2483,6 +2600,27 @@
     extra.appendChild(grid);
     if (sections) sections.insertBefore(extra, sections.firstChild);
     else host.appendChild(extra);
+  }
+
+  var SETTINGS_TITLE_KEYS = {
+    'Appearance': 'shell.cardAppearance',
+    'Language': 'shell.cardLanguage',
+    'Voice': 'shell.cardVoice',
+    'Account': 'shell.cardAccount',
+    'About you & memory': 'shell.cardAbout',
+    'Reading comfort': 'shell.cardReading',
+    'How I learn': 'shell.cardLearn',
+    'Thinking depth': 'shell.cardThinking',
+    'Language model': 'shell.cardModel',
+    'Quick actions': 'shell.cardQuick',
+    'Automations': 'shell.cardAutomations',
+    'Privacy': 'shell.cardPrivacy',
+    'Your data & backups': 'shell.cardData'
+  };
+
+  function settingsTitleLabel(title) {
+    var key = SETTINGS_TITLE_KEYS[title];
+    return key ? tr(key, title) : title;
   }
 
   var SETTINGS_CORE_TITLES = ['Appearance', 'Voice', 'Language', 'About you & memory', 'Account'];
@@ -2507,6 +2645,7 @@
   };
 
   function settingsCardTitle(card) {
+    if (card && card.dataset && card.dataset.zsTitle) return card.dataset.zsTitle;
     var t = card ? card.querySelector('.pg-card-title') : null;
     return t ? String(t.textContent || '').replace(/\s+/g, ' ').trim() : '';
   }
@@ -2578,7 +2717,7 @@
       box.appendChild(el('span', { class: 'zs-set-nav-label', text: group.label }));
       group.items.forEach(function (it) {
         var b = el('button', {
-          type: 'button', class: 'zs-set-nav-btn', text: it.title, 'data-zs-card': it.card.id,
+          type: 'button', class: 'zs-set-nav-btn', text: settingsTitleLabel(it.title), 'data-zs-card': it.card.id,
           onclick: function () {
             activateSettingsNav(navEl, it.card.id);
             var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -2625,7 +2764,7 @@
     });
     if (!voiceCard) return;
     var sub = voiceCard.querySelector('.pg-card-sub');
-    if (sub) sub.textContent = 'Tap the mic or blue ball to talk. Choose how answers sound when read aloud.';
+    if (sub) sub.textContent = 'Tap the mic or orb to talk. Choose how answers sound when read aloud.';
     qsa('.set-voice-line', voiceCard).forEach(function (row) {
       row.hidden = true;
       row.classList.add('zs-hidden-legacy');
@@ -2652,7 +2791,7 @@
         el('span', { class: 'zs-set-pref-ico', 'aria-hidden': 'true', html: icon('mic') }),
         el('div', { class: 'zs-set-pref-text' }, [
           el('b', { text: 'Talking to Zivo' }),
-          el('small', { text: 'Tap the mic or blue ball, speak, then tap Stop. Your voice stays on this device.' })
+          el('small', { text: 'Tap the mic or orb, speak, then tap Stop. Your voice stays on this device.' })
         ]),
         el('span', { class: 'zs-badge', text: 'Private' })
       ]);
@@ -2686,21 +2825,29 @@
     var navEl = layout.querySelector('.zs-set-nav');
     var mainEl = layout.querySelector('.zs-set-main');
     var sub = host.querySelector('.page-head .page-sub');
-    if (sub) sub.textContent = 'Choose how Zivo looks, talks and remembers you.';
+    if (sub) sub.textContent = tr('shell.settingsSub', 'Choose how Zivo looks, talks and remembers you.');
     var cards = qsa('.pg-card', grid);
     cards.forEach(function (card) {
       var title = settingsCardTitle(card);
+      if (title && !card.dataset.zsTitle) card.dataset.zsTitle = title;
       if (SETTINGS_COLLAPSE && SETTINGS_COLLAPSE[title]) card.classList.add('zs-set-advanced');
       else card.classList.remove('zs-set-advanced');
+      if (title) {
+        var heading = card.querySelector('.pg-card-title');
+        if (heading) {
+          var localized = settingsTitleLabel(title);
+          if (heading.textContent !== localized) heading.textContent = localized;
+        }
+      }
     });
     var showAll = host.classList.contains('zs-set-show-all');
     if (!mainEl.querySelector('.zs-set-more-btn')) {
       var moreBtn = el('button', {
-        type: 'button', class: 'zs-set-more-btn', 'aria-expanded': 'false', text: 'More settings',
+        type: 'button', class: 'zs-set-more-btn', 'aria-expanded': 'false', text: tr('shell.moreSettings', 'More settings'),
         onclick: function () {
           var open = host.classList.toggle('zs-set-show-all');
           moreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-          moreBtn.textContent = open ? 'Show fewer settings' : 'More settings';
+          moreBtn.textContent = open ? tr('shell.fewerSettings', 'Show fewer settings') : tr('shell.moreSettings', 'More settings');
           host.dataset.zsSetSig = '';
           enhanceSettingsPage();
         }
@@ -2710,7 +2857,7 @@
     var moreToggle = mainEl.querySelector('.zs-set-more-btn');
     if (moreToggle) {
       moreToggle.setAttribute('aria-expanded', showAll ? 'true' : 'false');
-      moreToggle.textContent = showAll ? 'Show fewer settings' : 'More settings';
+      moreToggle.textContent = showAll ? tr('shell.fewerSettings', 'Show fewer settings') : tr('shell.moreSettings', 'More settings');
     }
     var sig = (showAll ? 'all|' : 'core|') + cards.map(function (card) {
       var title = settingsCardTitle(card);
@@ -2737,11 +2884,12 @@
       var prefs = window.ZivoReading.getPrefs ? window.ZivoReading.getPrefs() : {};
       if (prefs && prefs.size) current = prefs.size;
     } catch (e) {}
+    var tsLabel = tr('shell.textSize', 'Text size');
     var wrap = el('div', { class: 'zs-textsize' }, [
-      el('span', { class: 'style-field-label', text: 'Text size' })
+      el('span', { class: 'style-field-label', text: tsLabel })
     ]);
-    var row = el('div', { class: 'zs-textsize-row', role: 'group', 'aria-label': 'Text size' });
-    [['sm', 'Small'], ['md', 'Medium'], ['lg', 'Large'], ['xl', 'Extra large']].forEach(function (pair) {
+    var row = el('div', { class: 'zs-textsize-row', role: 'group', 'aria-label': tsLabel });
+    [['sm', tr('shell.sizeSmall', 'Small')], ['md', tr('shell.sizeMedium', 'Medium')], ['lg', tr('shell.sizeLarge', 'Large')], ['xl', tr('shell.sizeXL', 'Extra large')]].forEach(function (pair) {
       var b = el('button', {
         type: 'button', class: 'zs-size-chip' + (pair[0] === current ? ' is-active' : ''),
         text: pair[1], 'data-zs-size': pair[0], 'aria-pressed': pair[0] === current ? 'true' : 'false'
@@ -2959,6 +3107,109 @@
     });
   }
 
+  /* ── First-screen cleanup for the deeper study pages ─────────────────── */
+
+  function zsDetails(id, summaryText) {
+    var d = document.createElement('details');
+    d.className = 'zs-more-tools';
+    if (id) d.id = id;
+    var s = document.createElement('summary');
+    s.textContent = summaryText;
+    d.appendChild(s);
+    return d;
+  }
+
+  function enhanceProgressPage() {
+    var host = $('pageProgress');
+    if (!host) return;
+    if (host.querySelector(':scope > #zsProgressMore')) return;
+    if (!host.querySelector('.pg-stats') && !host.querySelector('.pg-empty')) return;
+    var moved = [];
+    Array.prototype.forEach.call(host.children, function (ch) {
+      if (ch.matches && ch.matches('.page-head, .pg-stats, #progressExtrasRow, .zs-more-tools, .pg-empty, .pg-error')) return;
+      moved.push(ch);
+    });
+    if (!moved.length) return;
+    var d = zsDetails('zsProgressMore', 'More about my progress');
+    moved.forEach(function (n) { d.appendChild(n); });
+    host.appendChild(d);
+  }
+
+  function enhanceTodayPage() {
+    var host = $('pageToday');
+    if (!host) return;
+    var stats = host.querySelector('.pg-stats');
+    var mcqBtn = $('todayStartSessionBtn');
+    var quick = null;
+    qsa('.pg-card', host).forEach(function (card) {
+      var title = card.querySelector('.pg-card-title');
+      if (title && /^Quick starts$/i.test(String(title.textContent || '').trim())) quick = card;
+    });
+    if (!stats && !quick && (!mcqBtn || mcqBtn.hidden)) {
+      // Already simplified for this render; still tidy an empty jobs card.
+      var jobsCard = $('todayJobsCard');
+      if (jobsCard && !jobsCard.querySelector('.job-row, .jobs-row, .job-item')) {
+        var txt = String(jobsCard.textContent || '');
+        if (!txt.trim() || /No (study )?jobs|Nothing (is )?running/i.test(txt)) jobsCard.hidden = true;
+      }
+      return;
+    }
+    if (!host.querySelector('.pg-card')) return;
+    if (stats) stats.remove();
+    if (mcqBtn) { mcqBtn.hidden = true; mcqBtn.style.display = 'none'; }
+    if (quick) quick.remove();
+    var jobsCard2 = $('todayJobsCard');
+    if (jobsCard2 && !jobsCard2.querySelector('.job-row, .jobs-row, .job-item')) {
+      var txt2 = String(jobsCard2.textContent || '');
+      if (!txt2.trim() || /No (study )?jobs|Nothing (is )?running/i.test(txt2)) jobsCard2.hidden = true;
+    }
+  }
+
+  function enhanceVocabularyPage() {
+    var host = $('pageVocabulary');
+    if (!host) return;
+    if (!host.querySelector('.pg-stats') && !host.querySelector('#vpTranslit')) return;
+    var stats = host.querySelector('.pg-stats'); if (stats) stats.remove();
+    qsa('.pg-card', host).forEach(function (card) {
+      if (/Make words stick/i.test(String(card.textContent || ''))) card.remove();
+    });
+    var tbtn = $('vpTranslit'); if (tbtn) tbtn.hidden = true;
+  }
+
+  function enhanceJobsPage() {
+    var host = $('pageJobs');
+    if (!host) return;
+    var head = host.querySelector('.page-head');
+    if (!head) return;
+    var sub = head.querySelector('.page-sub');
+    if (sub) sub.textContent = 'Background work you started, like notes, diagrams and audiobooks.';
+  }
+
+  function enhanceSimplePages() {
+    if (!document.body) return;
+    var page = document.body.dataset.page || '';
+    if (page === 'progress') enhanceProgressPage();
+    else if (page === 'today') enhanceTodayPage();
+    else if (page === 'vocabulary') enhanceVocabularyPage();
+    else if (page === 'jobs') enhanceJobsPage();
+  }
+
+  function watchWorkspacePages() {
+    var host = $('workspacePages');
+    if (!host || host.dataset.zsPagesWatched === '1') return;
+    host.dataset.zsPagesWatched = '1';
+    var timer = 0;
+    try {
+      new MutationObserver(function () {
+        if (timer) return;
+        timer = setTimeout(function () {
+          timer = 0;
+          try { enhanceSimplePages(); updateComposerHeight(); } catch (e) {}
+        }, 80);
+      }).observe(host, { childList: true, subtree: true });
+    } catch (e) {}
+  }
+
   /* ── Guest strip and voice teardown ─────────────────────────────────── */
 
   var guestLimitNotice = '';
@@ -2993,11 +3244,11 @@
       host.className = 'zs-guest-strip is-ended';
       host.hidden = false;
       host.appendChild(el('div', { class: 'zs-guest-copy' }, [
-        el('b', { text: 'You have used your free guest preview.' }),
-        el('span', { text: 'Sign in to keep learning and save your chats.' })
+        el('b', { text: tr('shell.guestEndedTitle', 'You have used your free guest preview.') }),
+        el('span', { text: tr('shell.guestEndedText', 'Sign in to keep learning and save your chats.') })
       ]));
       host.appendChild(el('a', {
-        class: 'zs-guest-cta', href: guestSignInHref(), text: 'Sign in to continue',
+        class: 'zs-guest-cta', href: guestSignInHref(), text: tr('shell.signInContinue', 'Sign in to continue'),
         onclick: function () { try { if (typeof window.openAuthDialog === 'function') { /* noop */ } } catch (e) {} }
       }));
       document.body.classList.add('zs-guest-blocked');
@@ -3008,9 +3259,9 @@
       host.className = 'zs-guest-strip is-notice';
       host.hidden = false;
       host.appendChild(el('div', { class: 'zs-guest-copy' }, [
-        el('span', { text: 'Sign in to use this feature. You can keep asking guest questions in chat.' })
+        el('span', { text: tr('shell.guestFeature', 'Sign in to use this feature. You can still ask questions in chat.') })
       ]));
-      host.appendChild(el('a', { class: 'zs-guest-link', href: guestSignInHref(), text: 'Sign in' }));
+      host.appendChild(el('a', { class: 'zs-guest-link', href: guestSignInHref(), text: tr('shell.signIn', 'Sign in') }));
       return;
     }
     if (!g.active) { host.hidden = true; return; }
@@ -3022,10 +3273,10 @@
     host.className = 'zs-guest-strip' + (low ? ' is-low' : '');
     host.hidden = false;
     var text = low
-      ? left + (left === 1 ? ' question' : ' questions') + ' left. Sign in to keep your chats.'
-      : 'You are trying Zivo as a guest. You can ask ' + limit + ' questions. Sign in to save your chats.';
+      ? (left === 1 ? tr('shell.oneQuestionLeft', '1 question left. Sign in to keep your chats.') : tr('shell.questionsLeft', '{n} questions left. Sign in to keep your chats.', { n: left }))
+      : tr('shell.youAreGuest', 'You are trying Zivo as a guest. You can ask {n} questions. Sign in to save your chats.', { n: limit });
     host.appendChild(el('span', { class: 'zs-guest-copy', text: text }));
-    host.appendChild(el('a', { class: 'zs-guest-link', href: guestSignInHref(), text: 'Sign in' }));
+    host.appendChild(el('a', { class: 'zs-guest-link', href: guestSignInHref(), text: tr('shell.signIn', 'Sign in') }));
   }
 
   var authGuestState = null;
@@ -3140,12 +3391,17 @@
     enhanceReviewRoom();
     enhanceSettingsPage();
     watchSettingsPage();
+    watchWorkspacePages();
+    enhanceSimplePages();
     observeThread();
     hookSpeakOnNewReplies();
     installGuestBridge();
     installBaseEnhancements();
     syncFirstRunState();
     refreshGuestStrip();
+    refreshShellCopy();
+    window.addEventListener('zivo-i18n-ready', function () { try { refreshShellCopy(); } catch (e) {} });
+    window.addEventListener('zivo-i18n-changed', function () { try { refreshShellCopy(); } catch (e) {} });
     ['hideWelcome', 'restoreWelcomeIfEmpty', 'newChat'].forEach(function (fnName) {
       var orig = window[fnName];
       if (typeof orig !== 'function' || orig.__zsWrapped) return;
@@ -3184,8 +3440,9 @@
       setTimeout(function () {
         enhanceToolsArea(); enhanceReviewRoom(); enhanceSettingsPage(); hookHeroOrb(); syncMobileTabBar();
         quietRefreshButtons(); syncSlidingPills(); syncFirstRunState(); refreshGuestStrip(); syncComposerSlot();
-        updateComposerHeight();
+        updateComposerHeight(); enhanceSimplePages();
       }, 30);
+      setTimeout(function () { enhanceSimplePages(); updateComposerHeight(); }, 420);
     });
     document.addEventListener('click', function () {
       setTimeout(syncSlidingPills, 24);
@@ -3196,10 +3453,16 @@
     if (typeof origNav === 'function' && !window.__zsNavWrapped) {
       window.__zsNavWrapped = true;
       window.navigatePage = function (page, opts) {
+        if (page === 'review' && document.body && document.body.dataset.zsSimple === '1') {
+          cancelVoiceOnLeave();
+          openReviewRoom();
+          return undefined;
+        }
         cancelVoiceOnLeave();
         var r = origNav.apply(this, arguments);
-        setTimeout(function () { enhanceToolsArea(); enhanceReviewRoom(); enhanceSettingsPage(); hookHeroOrb(); syncMobileTabBar(); quietRefreshButtons(); syncSlidingPills(); syncFirstRunState(); updateComposerHeight(); }, 20);
-        setTimeout(function () { enhanceSettingsPage(); syncMobileTabBar(); quietRefreshButtons(); syncSlidingPills(); syncFirstRunState(); updateComposerHeight(); }, 180);
+        setTimeout(function () { enhanceToolsArea(); enhanceReviewRoom(); enhanceSettingsPage(); hookHeroOrb(); syncMobileTabBar(); quietRefreshButtons(); syncSlidingPills(); syncFirstRunState(); updateComposerHeight(); enhanceSimplePages(); }, 20);
+        setTimeout(function () { enhanceSettingsPage(); syncMobileTabBar(); quietRefreshButtons(); syncSlidingPills(); syncFirstRunState(); updateComposerHeight(); enhanceSimplePages(); }, 180);
+        setTimeout(function () { enhanceSimplePages(); updateComposerHeight(); }, 450);
         return r;
       };
     }
@@ -3218,7 +3481,7 @@
       buildSidebar(); buildTopbar(); updateWelcomeCopy(); hookHeroOrb(); buildComposer(); hookMicSend();
       enhanceToolsArea(); enhanceReviewRoom(); enhanceSettingsPage(); watchSettingsPage(); scanThreadForRails();
       scheduleComposerFit(); scheduleSettingsEnhance(); buildMobileTabBar(); quietRefreshButtons();
-      installBaseEnhancements(); syncFirstRunState(); refreshGuestStrip(); syncComposerSlot(); updateComposerHeight();
+      installBaseEnhancements(); syncFirstRunState(); refreshGuestStrip(); syncComposerSlot(); updateComposerHeight(); refreshShellCopy();
     } catch (e) {}
   });
 

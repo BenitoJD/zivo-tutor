@@ -623,7 +623,7 @@
     if (!card) return;
     clear(card);
     card.appendChild(el('h2', 'pg-card-title', 'Automations'));
-    card.appendChild(el('p', 'pg-card-sub', 'Send Zivo events to a webhook endpoint such as n8n, a Shortcut or a local script. Requests include an X-Zivo-Signature header when a secret is set.'));
+    card.appendChild(el('p', 'pg-card-sub', 'Send Zivo updates to another app when a chat answer finishes, review cards are due or a backup completes.'));
 
     var live = makeLive('ztkHooksLive');
     var errText = state.addHookError || state.hooksError || '';

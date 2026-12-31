@@ -2,6 +2,8 @@
 
 Zivo's learner surface is a calm study assistant, not a workspace of dashboards. Chat is the product; tools stay in their own area.
 
+> Updated 2026-12-31 by the simplification pass. The current shell adds the "What do you want to learn?" welcome, a one-slot mic/Send composer, visible Listen and Stop states, inline guest cards instead of the guest modal, four Tools tiles plus "More tools", five Everyday Settings cards plus "More settings", and mobile bottom navigation on Chat. Where this document conflicts with the code, `docs/simplification_pass.md` and `web/features/simple_study.js` are authoritative.
+
 ## The surface
 
 - **Sidebar:** New chat, Review (only visible as a compact row with due badge), Tools, Settings, search, chat history and the account row. The old Daily loop wrapper, full page launcher inside the sidebar, Saved/Files quick tiles, mobile 9-chip strip and profile prompt are no longer shown on the learner surface.
@@ -76,7 +78,7 @@ The static tutor prompt in `tutor_app.py` is intentionally short: warm, patient 
 
 ## Verification
 
-- `qa_simple_study.js` - 44-check browser QA for the shell, welcome orb, rails, real `/api/study/*` endpoints, focused Quick check/Flashcards overlays, real-time client-side mic streaming (including orb dictation and blob fallback), opt-in Speak replies switch, Tools area, centered Review modal interaction, redesigned Settings layout/section nav/switch sync, old sidebar thumbnails and illustrated suggestion artwork, and 390 px dark layout/pixel fit for chat, Review, Settings and welcome (screenshots in `/tmp/zivo_simple_study_qa`).
+- `qa_simple_study.js` - 26-check browser QA rewritten for the simplified shell: first-run welcome, one-slot composer, Tools and Settings tiers, answer rail and Listen toggle, Quick check and Flashcards overlays, mobile layout and bottom nav, guest strip, Progress/Today/Vocabulary/Help first screens, Review overlay routing, real Spanish UI switching and the trimmed landing page, with zero runtime errors (screenshots in `/tmp/zivo_simplified_shell_qa`).
 - `qa_stream_send.js` - 13-check browser QA for live streaming Markdown (including unclosed `**bold` during partial events, multiple bold spans, final rich handoff), Send/Enter while dictating, orb+Send, a repeat spoken turn after sending, real submitFromInput integration and zero runtime errors.
 - `qa_inline_diagram.js` - 12-check browser QA for tapping Diagram: pending sketch inline, single `POST /api/diagram_job` with the turn question/reply, sanitized SVG in a visible `.zs-diagram-card` below the answer and above the rail, stays on the tutor page, no duplicate job on repeat click, inline failure + Try again recovery, and adoption of existing hidden diagrams / in-progress hidden jobs without a duplicate job.
 - `qa_listen_highlight.js` - 15-check browser QA for Listen: short first sentence chunk, next-chunk prefetch during playback, exact `zivo.speech` timing sync, weighted audio-time fallback without timing, bold Markdown staying visible, Listen toggle/Stop pill restore with stale-chunk guard, TTS failure cleanup, auto Speak replies chunking/highlighting on plain text, and zero runtime errors.

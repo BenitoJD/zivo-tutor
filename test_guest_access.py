@@ -257,7 +257,7 @@ class GuestAccessHttpTests(unittest.TestCase):
             self.assertIn(b'zrc-card', raw)
             status, _, raw, _ = self._request('GET', '/login')
             self.assertEqual(status, 200)
-            self.assertIn(b'Continue without signing in', raw)
+            self.assertIn(b'Try it first, no account', raw)
             self.assertIn(b'/auth/guest', raw)
             cookie, gid = self._start_guest('/?q=Explain%20gravity%20simply')
             status, hdrs, _, _ = self._request('GET', '/', cookie=cookie)
